@@ -421,5 +421,7 @@
   "in 0.7": "ב-0.7",
   "no: it sees only the addresses, timing and sizes of the encrypted packets it passes to your hub": "לא: הוא רואה רק את הכתובות, הזמנים והגדלים של המנות המוצפנות שהוא מעביר לרכזת שלכם",
   "the apps": "האפליקציות",
-  "yours: the main device or an admin, a computer or router at home": "שלכם: המכשיר הראשי או מנהל, מחשב או נתב בבית"
+  "yours: the main device or an admin, a computer or router at home": "שלכם: המכשיר הראשי או מנהל, מחשב או נתב בבית",
+  "The app API": "ה-API של האפליקציות",
+  "The Protobuf messages between an app's screens and its engine (in the `cbb` service, in the app through `ffi/`, or a fake), errors, compatibility, and the contract vectors.": "הודעות Protobuf בין המסכים של אפליקציה למנוע שלה (בשירות `cbb`, בתוך האפליקציה דרך `ffi/`, או מנוע מדומה), שגיאות, תאימות ווקטורי החוזה."
 }

@@ -421,5 +421,7 @@
   "in 0.7": "في 0.7",
   "no: it sees only the addresses, timing and sizes of the encrypted packets it passes to your hub": "لا: لا يرى إلا عناوين الحزم المشفّرة التي يمرّرها إلى محورك وتوقيتها وأحجامها",
   "the apps": "التطبيقات",
-  "yours: the main device or an admin, a computer or router at home": "جهازك: الجهاز الرئيسي أو مشرف، حاسوب أو موجّه في المنزل"
+  "yours: the main device or an admin, a computer or router at home": "جهازك: الجهاز الرئيسي أو مشرف، حاسوب أو موجّه في المنزل",
+  "The app API": "واجهة برمجة التطبيقات",
+  "The Protobuf messages between an app's screens and its engine (in the `cbb` service, in the app through `ffi/`, or a fake), errors, compatibility, and the contract vectors.": "رسائل Protobuf بين شاشات التطبيق ومحرّكه (في خدمة `cbb`، أو داخل التطبيق عبر `ffi/`، أو محرّك وهمي)، والأخطاء، والتوافق، ومتجهات العقد."
 }

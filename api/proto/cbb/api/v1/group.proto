@@ -1,0 +1,202 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+// The group section, the main device's rights operations, and the admin
+// operations of core 0.6.
+syntax = "proto3";
+
+package cbb.api.v1;
+
+import "cbb/api/v1/common.proto";
+import "cbb/api/v1/devices.proto";
+import "cbb/api/v1/engine.proto";
+
+// group.snapshot
+message GroupSnapshot {}
+
+message GroupSnapshotResult {
+  // Group fingerprint as shown to the person.
+  string group = 1;
+  DeviceRef root = 2;
+  // How many times the root has changed.
+  uint64 root_generation = 3;
+  EngineHelloResult.Role role = 4;
+  Rights rights = 5;
+  // Core 0.6: an admin's freeze holds this device.
+  bool frozen = 6;
+  Stop stop = 7;
+  bool halted = 8;
+  // This device's rules are older than the group's: update cbb.
+  bool update_needed = 9;
+  // The group's lifetimes; 0 for the defaults (5 minutes, 60 seconds).
+  uint64 copy_ttl_ms = 10;
+  uint64 secret_ttl_ms = 11;
+  // Core 0.6: the lowest key level of admins and hubs.
+  KeyLevel key_level = 12;
+  // Core cpb: postmen and hubs need a proven hardware key.
+  bool hardware_for_helpers = 13;
+  // A root change is arriving.
+  bool change_arriving = 14;
+
+  enum Stop {
+    STOP_UNSPECIFIED = 0;
+    NONE = 1;
+    // Secrets stopped, copies still flow.
+    SECRETS = 2;
+    FULL = 3;
+  }
+}
+
+// group.notices
+message GroupNotices {}
+
+message GroupNoticesResult {
+  repeated Notice notices = 1;
+}
+
+message Notice {
+  string id = 1;
+  string kind = 2;
+  map<string, string> args = 3;
+  bool dismissable = 4;
+}
+
+// group.dismiss
+message GroupDismiss {
+  string id = 1;
+}
+
+// group.root_change_seen: the person saw the root change.
+message GroupRootChangeSeen {}
+
+// group.leave: forget the group on this device (not the main device).
+message GroupLeave {
+  // How long to give the farewell a chance to reach others; 0 for none.
+  uint64 wait_ms = 1;
+}
+
+// group.lifetimes (the main device; with core 0.6 also an admin).
+message GroupLifetimes {
+  // Absent keeps the value; 0 returns to the default.
+  optional uint64 copy_ms = 1;
+  optional uint64 secret_ms = 2;
+}
+
+message GroupLifetimesResult {
+  uint64 copy_ms = 1;
+  uint64 secret_ms = 2;
+}
+
+// group.key_level (core 0.6, the main device): the lowest key level of
+// admins and hubs.
+message GroupKeyLevel {
+  KeyLevel level = 1;
+}
+
+message GroupKeyLevelResult {
+  // Admins and hubs below the new level; they stay until removed.
+  repeated DeviceRef below = 1;
+}
+
+// group.hardware_for_helpers (core cpb, the main device).
+message GroupHardwareForHelpers {
+  bool on = 1;
+}
+
+message GroupHardwareForHelpersResult {
+  repeated DeviceRef below = 1;
+}
+
+// members.remove (the main device; with core 0.6 also an admin with the
+// power to remove).
+message MembersRemove {
+  bytes device = 1;
+}
+
+message MembersRemoveResult {
+  DeviceRef device = 1;
+}
+
+// members.rights (the main device).
+message MembersRights {
+  bytes device = 1;
+  Rights rights = 2;
+}
+
+message MembersRightsResult {
+  Rights rights = 1;
+}
+
+// members.secrets: whether the device reads secrets (the main device).
+message MembersSecrets {
+  bytes device = 1;
+  bool on = 2;
+}
+
+message MembersSecretsResult {}
+
+// members.commands: which commands a commander may send to the device,
+// and which of them need a person on the commander (the main device).
+message MembersCommands {
+  bytes device = 1;
+  bytes commander = 2;
+  repeated Command.Name automatic = 3;
+  repeated Command.Name confirmed = 4;
+  // Quick action slots the commander may call.
+  repeated uint32 action_slots = 5;
+}
+
+message MembersCommandsResult {}
+
+// admins.make (core 0.6, the main device): make a device an admin with
+// the admin key it offered when it paired.
+message AdminsMake {
+  bytes device = 1;
+  // Accept an admin key kept in a file.
+  bool allow_file_key = 2;
+}
+
+message AdminsMakeResult {
+  DeviceRef device = 1;
+}
+
+// admins.freeze (core 0.6, an admin): hold another admin.
+message AdminsFreeze {
+  bytes device = 1;
+}
+
+// admins.thaw (core 0.6, the main device): end every freeze on a device.
+message AdminsThaw {
+  bytes device = 1;
+}
+
+message AdminsFreezeResult {
+  DeviceRef device = 1;
+}
+
+// admins.resolve (core 0.6, the main device): void both histories of
+// every key that signed two.
+message AdminsResolve {}
+
+message AdminsResolveResult {
+  repeated DeviceRef devices = 1;
+}
+
+// A command to another device (commands.proto) is named here for the
+// rights operations.
+message Command {
+  enum Name {
+    NAME_UNSPECIFIED = 0;
+    MUTE = 1;
+    UNMUTE = 2;
+    SYNC_OFF = 3;
+    PASTE = 4;
+    PASTE_OFF = 5;
+    ACTIONS_OFF = 6;
+    AWAY_OFF = 7;
+    RELAY = 8;
+    ATTEST = 9;
+    SYNC_ON = 10;
+    ACTION = 11;
+  }
+}

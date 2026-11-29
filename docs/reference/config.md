@@ -85,6 +85,7 @@ These variables do not affect standard installations. See
 
 | Variable | Read by | Meaning |
 |---|---|---|
+| `CBB_API_WRITE` | `cbb-api` tests (`api/tests/schema.rs`, `api/tests/vectors.rs`) | Any value writes the generated Rust types (`api/src/v1.rs`) and the contract vectors (`testdata/api/vectors.json`) from the schema instead of checking them ([the app API](../api.md)). |
 | `CBB_ARCH` | Rust `cbb` build (`packaging/build.sh`) | Release archive architecture name (`amd64`, `arm64`, `armv7`, `armv6`, `mips`, `mipsle`) used by `cbb update`. |
 | `CBB_BENCH_SEED` | Bench random walk (G40) | Seed for replaying a bench random walk. |
 | `CBB_BUNDLE_ID` | `apps/ios/device.sh` | Bundle identifier for local iOS device builds (`dev.<team>.cbb` by default). |

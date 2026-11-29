@@ -1,0 +1,104 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+// A computer's own functions (the service engine, by capability):
+// receiving remote paste, the Bluetooth keyboard, TV remotes.
+syntax = "proto3";
+
+package cbb.api.v1;
+
+import "cbb/api/v1/common.proto";
+
+// computer.paste_receive: whether this computer accepts remote paste.
+message ComputerPasteReceive {
+  bool on = 1;
+  // Allow pressing Enter after a paste.
+  bool enter = 2;
+  // Also paste into the text console.
+  bool console = 3;
+  // Paste even when the session's lock state cannot be read.
+  bool no_lock_check = 4;
+}
+
+message ComputerPasteReceiveResult {
+  ComputerPasteReceive state = 1;
+}
+
+// computer.keyboard: the Linux Bluetooth keyboard (capability
+// keyboard.bluetooth).
+message ComputerKeyboard {
+  oneof op {
+    Empty status = 1;
+    Settings on = 2;
+    Empty off = 3;
+    // Stay discoverable for two minutes.
+    Empty pair = 4;
+    string type = 5 [(secret) = true];
+  }
+
+  message Empty {}
+
+  message Settings {
+    // "us" or "ru".
+    string layout = 1;
+    // Characters per second; 0 for the default.
+    uint32 rate = 2;
+    // Pastes go to the keyboard.
+    bool pastes = 3;
+  }
+}
+
+message ComputerKeyboardResult {
+  bool on = 1;
+  bool paired = 2;
+  bool connected = 3;
+  ComputerKeyboard.Settings settings = 4;
+}
+
+// computer.tv: Android TV, Google TV and Roku on the home network
+// (capability tv.remote).
+message ComputerTv {
+  oneof op {
+    Empty list = 1;
+    Add add = 2;
+    // The code the TV shows while pairing.
+    string code = 3 [(secret) = true];
+    Empty cancel = 4;
+    string remove = 5;
+    Pastes pastes = 6;
+    Type type = 7;
+  }
+
+  message Empty {}
+
+  message Add {
+    string address = 1;
+    // "android" or "roku".
+    string kind = 2;
+    string name = 3;
+    // Roku: the person agreed to unencrypted control on the home network.
+    bool consent = 4;
+  }
+
+  message Pastes {
+    string name = 1;
+    bool on = 2;
+  }
+
+  message Type {
+    string name = 1;
+    string text = 2 [(secret) = true];
+  }
+}
+
+message ComputerTvResult {
+  repeated Tv tvs = 1;
+
+  message Tv {
+    string name = 1;
+    string kind = 2;
+    string host = 3;
+    bool pastes = 4;
+    bool pairing = 5;
+  }
+}

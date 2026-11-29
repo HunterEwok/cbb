@@ -1,0 +1,103 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+// The engine section: who answers, what it can do, its settings.
+syntax = "proto3";
+
+package cbb.api.v1;
+
+import "cbb/api/v1/common.proto";
+
+// engine.hello: the first request of every connection.
+message EngineHello {
+  // "ios", "android", "aurora", "harmonyos", "mac", "windows", "linux",
+  // "console", "helper".
+  string app = 1;
+  string app_version = 2;
+  // BCP 47 language of the app's screens, for the engine's own texts.
+  string lang = 3;
+}
+
+message EngineHelloResult {
+  // API version the engine speaks; a client sends no field newer than it.
+  uint32 api = 1;
+  // "0.6" or "cpb": the core behind the engine.
+  string core = 2;
+  // "service", "inapp" or "fake": where the engine runs.
+  string place = 3;
+  // Version of cbb.
+  string version = 4;
+  // Version of the core (and of the CBB profile with the cpb core).
+  string core_version = 5;
+  ErrorMode errors = 6;
+  // What this engine can do on this device (docs/api.md, "Capabilities").
+  // A screen hides what is not listed; it never decides by platform.
+  repeated string capabilities = 7;
+  bool in_group = 8;
+  Role role = 9;
+
+  enum Role {
+    ROLE_UNSPECIFIED = 0;
+    // The main device: the group's root.
+    ROOT = 1;
+    // A device the main device made an admin (core 0.6 only).
+    ADMIN = 2;
+    MEMBER = 3;
+  }
+}
+
+// engine.status: a snapshot without secrets.
+message EngineStatus {}
+
+message EngineStatusResult {
+  DeviceRef device = 1;
+  EngineHelloResult.Role role = 2;
+  // Group fingerprint as shown to the person; empty in no group.
+  string group = 3;
+  Standing standing = 4;
+  bool away_on = 5;
+  // Why copies do not flow, most severe first; empty when all is well.
+  repeated Why why = 6;
+}
+
+// One reason why syncing is impaired.
+message Why {
+  string code = 1;
+  Level level = 2;
+  uint64 until_ms = 3;
+  DeviceRef device = 4;
+  repeated DeviceRef devices = 5;
+  string value = 6;
+  string detail = 7;
+
+  enum Level {
+    LEVEL_UNSPECIFIED = 0;
+    STOP = 1;
+    WARN = 2;
+    INFO = 3;
+  }
+}
+
+// events.subscribe: keeps the connection (or the ffi event callback) for
+// events. An empty list means every kind.
+message EventsSubscribe {
+  repeated string kinds = 1;
+}
+
+message EventsSubscribeResult {}
+
+// settings.get and settings.set: the device's own settings.
+message SettingsGet {}
+
+message SettingsSet {
+  // Absent fields keep their value.
+  optional uint64 max_copy = 1;
+  optional uint64 max_copy_away = 2;
+}
+
+message Settings {
+  // Largest copy, in bytes, this device sends or fetches at home.
+  uint64 max_copy = 1;
+  // The same away from home.
+  uint64 max_copy_away = 2;
+}

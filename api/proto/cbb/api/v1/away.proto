@@ -1,0 +1,88 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+// Away from home: hubs, relays and this device's own away state.
+syntax = "proto3";
+
+package cbb.api.v1;
+
+import "cbb/api/v1/common.proto";
+
+message Away {
+  bool on = 1;
+  // The hub this device goes through.
+  DeviceRef hub = 2;
+  // Waits for its hub; another device carries its copies meanwhile.
+  bool standby = 3;
+  DeviceRef through = 4;
+  Endpoint relay = 5;
+  Endpoint forwarder = 6;
+  // The keys of the tunnel are kept in a file.
+  bool keys_in_file = 7;
+  string error = 8;
+  string detail = 9;
+  // The main device: server credential periods are due or overdue.
+  bool period_due = 10;
+  bool period_overdue = 11;
+}
+
+message Endpoint {
+  string endpoint = 1;
+  bool connected = 2;
+  bool online = 3;
+  bool registered = 4;
+  // Unix milliseconds.
+  uint64 seen_ms = 5;
+  bool entries_stale = 6;
+  string error = 7;
+  string detail = 8;
+}
+
+// away.status
+message AwayStatus {}
+
+// away.set: this device's away-from-home sync on or off.
+message AwaySet {
+  bool on = 1;
+  // The person agreed to reach a server outside home.
+  bool consent = 2;
+}
+
+// away.relays (the main device): "address pin" entries, "default" for the
+// project's relay, empty for none.
+message AwayRelays {
+  repeated string relays = 1;
+  bool consent = 2;
+}
+
+message AwayRelaysResult {
+  repeated string relays = 1;
+}
+
+// away.hubs (core 0.6, the main device or an admin with the hub power):
+// the hubs in priority order, 1 to 16.
+message AwayHubs {
+  repeated bytes hubs = 1;
+}
+
+// away.serve: make a computer serve as a hub, or stop.
+message AwayServe {
+  // Empty for this computer; another computer gets a command.
+  bytes device = 1;
+  bool on = 2;
+  repeated string addrs = 3;
+  uint32 port = 4;
+  // host:port or "default".
+  string forwarder = 5;
+  // Base64 pin or "default".
+  string forwarder_key = 6;
+  bool obfuscate_off = 7;
+  bool vless_off = 8;
+  bool keep = 9;
+  bool consent = 10;
+  // Stop even while devices go through it.
+  bool force = 11;
+}
+
+// network.home: the networks this computer is on now are home.
+message NetworkHome {}

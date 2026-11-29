@@ -421,5 +421,7 @@
   "in 0.7": "0.7 版推出",
   "no: it sees only the addresses, timing and sizes of the encrypted packets it passes to your hub": "否：它只能看到转给你中心节点的加密数据包的地址、时间和大小",
   "the apps": "应用说明",
-  "yours: the main device or an admin, a computer or router at home": "你自己的：主设备或管理员，家里的一台电脑或路由器"
+  "yours: the main device or an admin, a computer or router at home": "你自己的：主设备或管理员，家里的一台电脑或路由器",
+  "The app API": "应用 API",
+  "The Protobuf messages between an app's screens and its engine (in the `cbb` service, in the app through `ffi/`, or a fake), errors, compatibility, and the contract vectors.": "应用界面与其引擎之间的 Protobuf 消息（引擎位于 `cbb` 服务中、通过 `ffi/` 位于应用内，或为模拟引擎）、错误、兼容性以及契约向量。"
 }

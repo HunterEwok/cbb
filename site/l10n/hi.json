@@ -420,5 +420,7 @@
   "in 0.7": "0.7 में",
   "no: it sees only the addresses, timing and sizes of the encrypted packets it passes to your hub": "नहीं: यह आपके हब तक पहुँचाए गए एन्क्रिप्टेड पैकेटों के सिर्फ़ पते, समय और आकार देखता है",
   "the apps": "ऐप",
-  "yours: the main device or an admin, a computer or router at home": "आपका: मुख्य डिवाइस या कोई एडमिन, घर पर मौजूद कंप्यूटर या राउटर"
+  "yours: the main device or an admin, a computer or router at home": "आपका: मुख्य डिवाइस या कोई एडमिन, घर पर मौजूद कंप्यूटर या राउटर",
+  "The app API": "ऐप API",
+  "The Protobuf messages between an app's screens and its engine (in the `cbb` service, in the app through `ffi/`, or a fake), errors, compatibility, and the contract vectors.": "ऐप की स्क्रीनों और उसके इंजन के बीच Protobuf संदेश (इंजन `cbb` सेवा में, `ffi/` के ज़रिए ऐप के भीतर, या नकली), त्रुटियाँ, संगतता और अनुबंध वेक्टर।"
 }

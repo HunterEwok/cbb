@@ -420,5 +420,7 @@
   "in 0.7": "в 0.7",
   "no: it sees only the addresses, timing and sizes of the encrypted packets it passes to your hub": "нет: он видит только адреса, время и размеры зашифрованных пакетов, которые передаёт вашему хабу",
   "the apps": "приложения",
-  "yours: the main device or an admin, a computer or router at home": "ваш: главное устройство или администратор, домашний компьютер или роутер"
+  "yours: the main device or an admin, a computer or router at home": "ваш: главное устройство или администратор, домашний компьютер или роутер",
+  "The app API": "API приложений",
+  "The Protobuf messages between an app's screens and its engine (in the `cbb` service, in the app through `ffi/`, or a fake), errors, compatibility, and the contract vectors.": "Сообщения Protobuf между экранами приложения и его движком (в службе `cbb`, в самом приложении через `ffi/` или поддельным), ошибки, совместимость и векторы договора."
 }

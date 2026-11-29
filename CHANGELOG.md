@@ -6,6 +6,11 @@ All notable changes to cbb are documented in this file. The format follows
 
 ## [Unreleased]
 
+### Added
+- The app API's schema: Protobuf messages for every operation, event and error between an
+  app and its engine, the Rust types generated from it (`cbb-api`) and contract vectors that
+  any client checks against ([the app API](docs/api.md)).
+
 ## [0.6.0] - 2026-11-27
 
 In short, for 0.6: every computer and small device runs one `cbb` in Rust on the same core as

@@ -1,0 +1,190 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+// The devices section: the list, its arrangement on screen, names.
+syntax = "proto3";
+
+package cbb.api.v1;
+
+import "cbb/api/v1/common.proto";
+import "cbb/api/v1/engine.proto";
+
+message Device {
+  bytes id = 1;
+  // The device's own name.
+  string name = 2;
+  // The name the main device gave it for showing; screens show it over
+  // name when set.
+  string display_name = 3;
+  DeviceKind kind = 4;
+  string os = 5;
+  string os_version = 6;
+  string version = 7;
+  bool online = 8;
+  // Unix milliseconds; 0 when never seen.
+  uint64 last_seen_ms = 9;
+  bool root = 10;
+  // Core 0.6 only.
+  bool admin = 11;
+  // Core 0.6 only: an admin's freeze holds the device.
+  bool frozen = 12;
+  // Serves as a hub or relay.
+  bool relay = 13;
+  // 1-based priority among hubs; 0 when not a hub.
+  uint32 hub_rank = 14;
+  Rights rights = 15;
+  Standing standing = 16;
+  KeyLevel key = 17;
+  // This device.
+  bool self = 18;
+  // A connected device that is not in the group's list.
+  bool unlisted = 19;
+  // Leaving the group (it said so before it forgot the group).
+  bool leaving = 20;
+}
+
+enum DeviceKind {
+  DEVICE_KIND_UNSPECIFIED = 0;
+  COMPUTER = 1;
+  PHONE = 2;
+  WATCH = 3;
+  // A small device: a board, a keyboard, a router.
+  SMALL = 4;
+}
+
+// What a device may do in the group.
+message Rights {
+  bool read = 1;
+  // Send copies.
+  bool publish = 2;
+  // Serve as a hub or relay.
+  bool relay = 3;
+  // Read secrets.
+  bool secrets = 4;
+}
+
+// Where the device keeps its key, as the main device knows it.
+enum KeyLevel {
+  KEY_LEVEL_UNSPECIFIED = 0;
+  // In a file.
+  KEY_FILES = 1;
+  // In a hardware key store the device claims.
+  KEY_HARDWARE = 2;
+  // In hardware, proven by the platform's attestation.
+  KEY_PROVEN = 3;
+}
+
+// devices.list
+message DevicesList {
+  // Include devices that are not connected now.
+  bool offline = 1;
+}
+
+message DevicesListResult {
+  repeated Device devices = 1;
+}
+
+// devices.view: the tiles and collections of the device screen.
+message DevicesView {}
+
+message DevicesViewResult {
+  repeated Tile tiles = 1;
+  uint32 online = 2;
+  uint32 others = 3;
+  // The person arranged the tiles; false for the default order.
+  bool custom = 4;
+  repeated Why warnings = 5;
+}
+
+message Tile {
+  oneof tile {
+    bytes device = 1;
+    Collection collection = 2;
+  }
+}
+
+message Collection {
+  string id = 1;
+  string name = 2;
+  repeated bytes devices = 3;
+}
+
+// devices.arrange: change the arrangement; answers the new view. An edit
+// that does not apply changes nothing.
+message DevicesArrange {
+  oneof op {
+    Move move = 1;
+    Into into = 2;
+    Out out = 3;
+    New new = 4;
+    Rename rename = 5;
+    Ungroup ungroup = 6;
+    Reset reset = 7;
+  }
+
+  // Item before another, or at the end of its level.
+  message Move {
+    Tile item = 1;
+    Tile before = 2;
+  }
+  message Into {
+    bytes device = 1;
+    string collection = 2;
+  }
+  message Out {
+    bytes device = 1;
+  }
+  message New {
+    string name = 1;
+    repeated bytes devices = 2;
+  }
+  message Rename {
+    string collection = 1;
+    string name = 2;
+  }
+  message Ungroup {
+    string collection = 1;
+  }
+  message Reset {}
+}
+
+// devices.rename_self: this device's own name (at most 64 bytes).
+message DevicesRenameSelf {
+  string name = 1;
+}
+
+message DevicesRenameSelfResult {
+  string previous = 1;
+}
+
+// devices.display_name: the name another device is shown by (the main
+// device; with core 0.6 also an admin). An empty name clears it.
+message DevicesDisplayName {
+  bytes device = 1;
+  string name = 2;
+}
+
+message DevicesDisplayNameResult {
+  string previous = 1;
+}
+
+// devices.why: why copies do not flow.
+message DevicesWhy {}
+
+message DevicesWhyResult {
+  repeated Why why = 1;
+}
+
+// devices.add_watch: add a watch that shows the group (core 0.6, the main
+// device only).
+message DevicesAddWatch {
+  // The watch's key, SubjectPublicKeyInfo.
+  bytes key = 1;
+  string name = 2;
+  // "watchos", "wearos" or "harmonyos".
+  string os = 3;
+}
+
+message DevicesAddWatchResult {
+  DeviceRef device = 1;
+}
