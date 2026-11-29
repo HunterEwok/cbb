@@ -215,6 +215,10 @@ fn a_phone_makes_a_group_and_works_in_it() {
     let _ = std::fs::remove_dir_all(&d);
 }
 
+fn op_create() -> Op {
+    Op::ProcessOpen(api::ProcessOpen { kind: Some(api::process_open::Kind::CreateGroup(Default::default())) })
+}
+
 #[test]
 fn without_a_key_for_the_main_device_there_is_no_new_group() {
     let app = app();
@@ -222,12 +226,19 @@ fn without_a_key_for_the_main_device_there_is_no_new_group() {
     let e = open(app, &d, false);
     let mut c = Calls { e: &e, id: 0 };
     assert!(!c.hello().capabilities.iter().any(|c| c == "group.create"));
-    let op = Op::ProcessOpen(api::ProcessOpen { kind: Some(api::process_open::Kind::CreateGroup(Default::default())) });
-    assert_eq!(c.call(op).unwrap_err().kind, api::error::Kind::Unavailable as i32);
+    assert_eq!(c.call(op_create()).unwrap_err().kind, api::error::Kind::Unavailable as i32);
     let card = c.call(Op::HostCard(Default::default())).unwrap_err();
     assert_eq!(card.code, "api/args");
     let settings = c.call(Op::SettingsGet(Default::default())).unwrap_err();
     assert_eq!(settings.code, "engine/unavailable");
+    // The app makes the main device's key and names it: a new group may
+    // be made then.
+    let short = c.call(Op::HostGroupKey(api::HostGroupKey { key: vec![4; 3] })).unwrap_err();
+    assert_eq!(short.code, "api/args");
+    c.ok(Op::HostGroupKey(api::HostGroupKey { key: app.root.public() }));
+    assert!(c.hello().capabilities.iter().any(|c| c == "group.create"));
+    let R::ProcessOpen(p) = c.ok(op_create()) else { panic!() };
+    assert!(matches!(p.state.unwrap().state, Some(Ps::ShowRecovery(_))));
     e.close();
     let _ = std::fs::remove_dir_all(&d);
 }

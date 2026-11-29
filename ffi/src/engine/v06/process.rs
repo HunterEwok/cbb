@@ -191,9 +191,6 @@ pub(super) fn open(inner: &Arc<Inner>, o: api::ProcessOpen) -> Answer {
         K::CreateGroup(c) => create_group(inner, c)?,
         K::ChangeRoot(_) => {
             inner.member()?;
-            inner
-                .group
-                .ok_or_else(|| refused("process/no_key", "This device has no key to be the main device with."))?;
             add(
                 inner,
                 Ps::NeedKey(s::NeedKey {}),
@@ -208,7 +205,7 @@ pub(super) fn open(inner: &Arc<Inner>, o: api::ProcessOpen) -> Answer {
 
 fn add_device(inner: &Arc<Inner>, a: api::process_open::AddDevice) -> Result<(String, api::ProcessState), api::Error> {
     let m = inner.member()?;
-    let key = inner.group.ok_or_else(error::not_admin)?;
+    let key = inner.group_key().ok_or_else(error::not_admin)?;
     let expires = if a.expires_s == 0 { 300 } else { a.expires_s.min(3600) };
     let req = json!({ "public": key_b64(key), "addrs": a.addrs, "expires": expires, "mdns": inner.cfg.mdns });
     let (w, ans) = m.window(req.to_string().as_bytes(), sign_with, key as *const KeyCtx as usize);
@@ -322,7 +319,7 @@ fn joining_state(v: &Value) -> Option<Ps> {
 
 fn invite(inner: &Arc<Inner>, i: api::process_open::Invite) -> Result<(String, api::ProcessState), api::Error> {
     let m = inner.member()?;
-    let key = inner.group.ok_or_else(error::not_admin)?;
+    let key = inner.group_key().ok_or_else(error::not_admin)?;
     let expires = if i.expires_s == 0 { 3600 } else { i.expires_s.min(86_400) };
     let req = json!({
         "public": key_b64(key), "expires": expires, "hub": hex(&i.hub),
@@ -383,7 +380,7 @@ fn create_group(
         return Err(refused("group/already", "This device is already in a group."));
     }
     let root =
-        inner.group.ok_or_else(|| error::unavailable("group.create: the app gave no key for the main device"))?;
+        inner.group_key().ok_or_else(|| error::unavailable("group.create: the app gave no key for the main device"))?;
     let name = if c.name.trim().is_empty() { inner.cfg.name.clone() } else { c.name.clone() };
     let req = json!({
         "dir": inner.cfg.dir, "name": name, "os": inner.cfg.os,
@@ -459,6 +456,11 @@ pub(super) fn answer(inner: &Arc<Inner>, a: api::ProcessAnswer) -> Answer {
             preview_leaving(inner, &a.process, recovery, leave)?;
         }
         (Waits::Preview, A::Confirm(true), Some(Answering::ChangeRoot(Some(recovery), over_waiting, leave))) => {
+            // The key of the new main device, which the app made for it
+            // (host.group_key) once the person said yes.
+            inner
+                .group_key()
+                .ok_or_else(|| refused("process/no_key", "This device has no key to be the main device with."))?;
             let r = inner.manage(
                 "change_root",
                 json!({ "recovery": recovery, "leave_out": leave, "over_waiting": over_waiting }),

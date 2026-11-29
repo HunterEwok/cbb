@@ -107,6 +107,7 @@ message Request {
     HostSignDigest host_sign_digest = 211;
     HostQrRead host_qr_read = 212;
     HostCard host_card = 213;
+    HostGroupKey host_group_key = 214;
     HostAttestEvidence host_attest_evidence = 220;
     HostAttestStatus host_attest_status = 221;
     HostAttestVerify host_attest_verify = 222;

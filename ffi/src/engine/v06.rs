@@ -81,7 +81,9 @@ pub(super) struct Inner {
     events: Events,
     log: Log,
     device: &'static KeyCtx,
-    group: Option<&'static KeyCtx>,
+    /// The key this device signs the group's changes with: the config's,
+    /// or the one host.group_key named since.
+    group: Mutex<Option<&'static KeyCtx>>,
     member: Mutex<Option<Arc<Member>>>,
     procs: process::Procs,
     halted: AtomicBool,
@@ -128,7 +130,7 @@ impl V06 {
         };
         let inner = Arc::new(Inner {
             device: key_ctx(host, &cfg.device_key),
-            group: (!cfg.group_key.is_empty()).then(|| key_ctx(host, &cfg.group_key)),
+            group: Mutex::new((!cfg.group_key.is_empty()).then(|| key_ctx(host, &cfg.group_key))),
             cfg,
             host,
             events: host.events(),
@@ -213,6 +215,10 @@ impl Inner {
         }
     }
 
+    fn group_key(&self) -> Option<&'static KeyCtx> {
+        *lock(&self.group)
+    }
+
     /// Stops the member and starts it again on the group it keeps, as
     /// after a panic; nothing once the engine closed.
     fn restart_member(self: &Arc<Self>) {
@@ -245,7 +251,7 @@ impl Inner {
     /// A signed change or command of cbb_member_manage, with the group key.
     fn manage(&self, action: &str, mut args: Value, kind: Kind) -> Result<Value, api::Error> {
         let m = self.member()?;
-        let key = self.group.ok_or_else(error::not_admin)?;
+        let key = self.group_key().ok_or_else(error::not_admin)?;
         put(&mut args, "action", json!(action));
         put(&mut args, "public", json!(b64::encode(&key.key)));
         json_answer(&m.manage(args.to_string().as_bytes(), sign_with, key as *const KeyCtx as usize), kind)
@@ -333,7 +339,7 @@ impl cbb_engine::Engine for V06 {
             [capability::MEDIA_SEND, capability::MEDIA_RECEIVE, capability::GROUP_ADMINS, capability::QR_READ]
                 .map(String::from)
                 .to_vec();
-        if !s.cfg.group_key.is_empty() {
+        if s.group_key().is_some() {
             caps.push(capability::GROUP_CREATE.into());
         }
         for c in &s.cfg.host_caps {
@@ -680,7 +686,7 @@ impl V06 {
         if hex(&c.device) == s.device_id()
             && let Some(C::Mute(_) | C::Unmute(_)) = &c.command
         {
-            s.group.ok_or_else(error::not_admin)?;
+            s.group_key().ok_or_else(error::not_admin)?;
             let until = match &c.command {
                 Some(C::Mute(m)) if m.for_ms > 0 => json!(convert::wall_ms().saturating_add(m.for_ms)),
                 Some(C::Mute(_)) => json!(0),
@@ -831,6 +837,13 @@ impl V06 {
                 R::HostQrRead(api::HostQrReadResult { texts: texts.unwrap_or_default() })
             }
             Op::HostCard(c) => R::HostCard(process::card(s, c)?),
+            Op::HostGroupKey(k) => {
+                if !k.key.is_empty() && k.key.len() != 65 {
+                    return Err(error::refused("api/args", "A group key is a 65-byte point."));
+                }
+                *lock(&s.group) = (!k.key.is_empty()).then(|| key_ctx(s.host, &k.key));
+                R::Done(api::Done {})
+            }
             Op::HostAttestEvidence(e) => {
                 let list: Vec<Value> = e
                     .evidence

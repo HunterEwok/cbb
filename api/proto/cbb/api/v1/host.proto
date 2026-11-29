@@ -59,6 +59,14 @@ message HostNewDeviceKeyResult {
   bytes public = 2;
 }
 
+// host.group_key: the key this device signs the group's changes with from
+// now on, as EngineConfig.group_key names it: the app made a new key for
+// the main device, to create a group or to become the main device.
+message HostGroupKey {
+  // 65-byte uncompressed SEC1 point; empty for none.
+  bytes key = 1;
+}
+
 // host.sign_digest
 message HostSignDigest {
   bytes pkcs8 = 1 [(secret) = true];

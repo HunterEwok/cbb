@@ -90,8 +90,9 @@ Every answer goes back with `cbb_free`. The host (`cbb_host`) gives the engine i
 each callable from any thread with its `ctx`, also briefly after `cbb_engine_close`:
 
 - `sign` signs a SHA-256 digest with ECDSA P-256 with the key whose public point it is given
-  (`EngineConfig.device_key` or `group_key`); the keys stay in the platform's key store, and the
-  host asks the person first when the key needs it.
+  (`EngineConfig.device_key` or `group_key`, or the key `host.group_key` named since: a new key
+  the app made to create a group or to become the main device); the keys stay in the platform's
+  key store, and the host asks the person first when the key needs it.
 - `event` gets each encoded `Event`; `log` each log line.
 - `transmit` carries APDUs to a YubiKey (`recovery.card`), as `cbb_piv` does.
 

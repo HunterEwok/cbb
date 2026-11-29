@@ -1734,6 +1734,15 @@ pub struct HostNewDeviceKeyResult {
     #[prost(bytes = "vec", tag = "2")]
     pub public: ::prost::alloc::vec::Vec<u8>,
 }
+/// host.group_key: the key this device signs the group's changes with from
+/// now on, as EngineConfig.group_key names it: the app made a new key for
+/// the main device, to create a group or to become the main device.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HostGroupKey {
+    /// 65-byte uncompressed SEC1 point; empty for none.
+    #[prost(bytes = "vec", tag = "1")]
+    pub key: ::prost::alloc::vec::Vec<u8>,
+}
 /// host.sign_digest
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct HostSignDigest {
@@ -2715,7 +2724,7 @@ pub struct Request {
     pub auth: ::prost::alloc::string::String,
     #[prost(
         oneof = "request::Op",
-        tags = "3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 26, 27, 28, 40, 41, 42, 43, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 67, 70, 71, 72, 73, 80, 81, 82, 83, 90, 91, 92, 93, 100, 101, 102, 103, 104, 105, 110, 111, 112, 113, 114, 120, 121, 122, 200, 201, 202, 203, 204, 205, 206, 210, 211, 212, 213, 220, 221, 222, 223, 230, 231, 232, 233, 234, 235, 236, 240, 241, 242, 243, 244, 250, 251, 252, 253, 254, 255, 256, 257, 260, 261"
+        tags = "3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 26, 27, 28, 40, 41, 42, 43, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 67, 70, 71, 72, 73, 80, 81, 82, 83, 90, 91, 92, 93, 100, 101, 102, 103, 104, 105, 110, 111, 112, 113, 114, 120, 121, 122, 200, 201, 202, 203, 204, 205, 206, 210, 211, 212, 213, 214, 220, 221, 222, 223, 230, 231, 232, 233, 234, 235, 236, 240, 241, 242, 243, 244, 250, 251, 252, 253, 254, 255, 256, 257, 260, 261"
     )]
     pub op: ::core::option::Option<request::Op>,
 }
@@ -2855,6 +2864,8 @@ pub mod request {
         HostQrRead(super::HostQrRead),
         #[prost(message, tag = "213")]
         HostCard(super::HostCard),
+        #[prost(message, tag = "214")]
+        HostGroupKey(super::HostGroupKey),
         #[prost(message, tag = "220")]
         HostAttestEvidence(super::HostAttestEvidence),
         #[prost(message, tag = "221")]
