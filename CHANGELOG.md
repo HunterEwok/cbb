@@ -36,6 +36,7 @@ All notable changes to cbb are documented in this file. The format follows
   second phone is an iPhone.
 
 ### Fixed
+- Aurora OS: a device that is not online no longer shows the live dot on its Home tile.
 - Android: a theme's name in Settings is no longer broken inside a word ("Chalkboar / d");
   a word wider than its swatch is set smaller to fit.
 - A device whose mDNS started again (as when its cache floods) is found again by the members:
