@@ -170,7 +170,10 @@ Field numbers of `Request.op` and `Response.result` are grouped by section:
 A process (pairing, joining, an invitation, creating a group, changing the main device) is
 opened with `process.open`, moves through `ProcessState` states sent as the event `process`,
 takes the person's answers with `process.answer`, and ends `done`, `failed` or `closed`. An
-engine without an event stream answers `process.next`.
+engine without an event stream answers `process.next`. Before the person joins by a remote invitation,
+`process.read_invite` says whether its text is one and whether it is a phone's. Changing the main
+device shows a preview of who stays; leaving devices out (`leave_out`) shows it again, and
+`confirm` writes the change as the last preview showed it.
 
 ## Errors and logs
 

@@ -71,11 +71,24 @@ message ProcessOpenResult {
   ProcessState state = 2;
 }
 
+// process.read_invite: what a remote invitation's text is, before the
+// person joins by it; text that is no invitation is refused
+// (join/not_invite).
+message ProcessReadInvite {
+  string invite = 1 [(secret) = true];
+}
+
+message ProcessReadInviteResult {
+  // The invitation is for a phone; one for a computer is taken there.
+  bool phone = 1;
+}
+
 // process.answer: the person's answer to the current state.
 message ProcessAnswer {
   string process = 1;
   oneof answer {
-    // confirm: yes or no.
+    // confirm: yes or no; preview: yes writes the change as the last
+    // preview showed it, no ends the process.
     bool confirm = 2;
     // show_recovery: the sheet is saved.
     bool saved = 3;
@@ -85,7 +98,8 @@ message ProcessAnswer {
     Card card = 5;
     // show_recovery: no YubiKey.
     bool skip = 6;
-    // preview: devices to leave out of the new root's group.
+    // preview: devices to leave out of the new root's group, replacing
+    // the earlier list; the preview shows the outcome again.
     LeaveOut leave_out = 7;
   }
 

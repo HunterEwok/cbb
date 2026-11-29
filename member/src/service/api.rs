@@ -542,6 +542,7 @@ impl cbb_engine::Engine for Conn {
             Op::ProcessOpen(o) => self.open(o),
             Op::ProcessAnswer(a) => self.answer(a),
             Op::ProcessNext(n) => next(&self.svc, n),
+            Op::ProcessReadInvite(r) => Ok(R::ProcessReadInvite(cbb_engine::v06::read_invite(&r)?)),
             Op::ProcessClose(c) => {
                 if let Some(p) = self.svc.api.procs.lock().unwrap().remove(&c.process) {
                     p.close();

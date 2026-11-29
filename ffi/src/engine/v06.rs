@@ -213,6 +213,21 @@ impl Inner {
         }
     }
 
+    /// Stops the member and starts it again on the group it keeps, as
+    /// after a panic; nothing once the engine closed.
+    fn restart_member(self: &Arc<Self>) {
+        let old = lock(&self.member).take();
+        if let Some(m) = old {
+            m.stop();
+        }
+        if self.closed.load(Ordering::SeqCst) {
+            return;
+        }
+        if let Err(e) = self.start_member() {
+            (self.log)(&format!("engine: the member did not start again: {}: {}", e.code, e.details));
+        }
+    }
+
     fn member(&self) -> Result<Arc<Member>, api::Error> {
         lock(&self.member).clone().ok_or_else(error::no_group)
     }
@@ -298,6 +313,10 @@ impl Inner {
             "panic" => {
                 let details = v.at("details").as_str().unwrap_or_default();
                 self.emit(E::EngineBug(error::bug("engine/panic", details)));
+                // The member that broke starts again, off the thread that
+                // tells of it.
+                let me = self.clone();
+                std::thread::spawn(move || me.restart_member());
             }
             // "write": the member's choice to write the phone's clipboard;
             // the API's clip_arrived carries the whole copy ("copy").
@@ -362,6 +381,7 @@ impl cbb_engine::Engine for V06 {
             | Op::DevicesView(_)
             | Op::DevicesArrange(_)
             | Op::DevicesRenameSelf(_)
+            | Op::DevicesDisplayName(_)
             | Op::DevicesWhy(_)
             | Op::DevicesAddWatch(_)) => self.devices(op),
             op @ (Op::GroupSnapshot(_)
@@ -383,6 +403,7 @@ impl cbb_engine::Engine for V06 {
             Op::ProcessAnswer(a) => process::answer(s, a),
             Op::ProcessNext(n) => process::next(s, n),
             Op::ProcessClose(c) => process::close(s, c),
+            Op::ProcessReadInvite(r) => Ok(R::ProcessReadInvite(cbb_engine::v06::read_invite(&r)?)),
             op => self.host(op),
         }
     }
@@ -513,6 +534,17 @@ impl V06 {
                 let me = s.group_view()?.at("me").at("device").as_str().unwrap_or_default().to_string();
                 let a = s.manage("rename", json!({ "device": me, "name": r.name }), Kind::Refused)?;
                 R::DevicesRenameSelf(api::DevicesRenameSelfResult {
+                    previous: a.at("name").as_str().unwrap_or_default().into(),
+                })
+            }
+            // With the core 0.6 the name another device is shown by is the
+            // one its record carries, which the root or an admin rewrites.
+            Op::DevicesDisplayName(d) => {
+                if d.name.is_empty() {
+                    return Err(error::refused("api/args", "With the core 0.6 a device keeps a name."));
+                }
+                let a = s.manage("rename", json!({ "device": hex(&d.device), "name": d.name }), Kind::Refused)?;
+                R::DevicesDisplayName(api::DevicesDisplayNameResult {
                     previous: a.at("name").as_str().unwrap_or_default().into(),
                 })
             }

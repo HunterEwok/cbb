@@ -90,6 +90,7 @@ message Request {
     ProcessAnswer process_answer = 111;
     ProcessNext process_next = 112;
     ProcessClose process_close = 113;
+    ProcessReadInvite process_read_invite = 114;
 
     ComputerPasteReceive computer_paste_receive = 120;
     ComputerKeyboard computer_keyboard = 121;
@@ -181,6 +182,7 @@ message Response {
 
     ProcessOpenResult process_open = 110;
     ProcessState process_state = 111;
+    ProcessReadInviteResult process_read_invite = 112;
 
     ComputerPasteReceiveResult computer_paste_receive = 120;
     ComputerKeyboardResult computer_keyboard = 121;

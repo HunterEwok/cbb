@@ -46,7 +46,8 @@ public class ProcessAnswer(
   )
   public val process: String = "",
   /**
-   * confirm: yes or no.
+   * confirm: yes or no; preview: yes writes the change as the last
+   * preview showed it, no ends the process.
    */
   @field:WireField(
     tag = 2,
@@ -96,7 +97,8 @@ public class ProcessAnswer(
   )
   public val skip: Boolean? = null,
   /**
-   * preview: devices to leave out of the new root's group.
+   * preview: devices to leave out of the new root's group, replacing
+   * the earlier list; the preview shows the outcome again.
    */
   @field:WireField(
     tag = 7,

@@ -553,6 +553,19 @@ impl Fake {
             let mut events = Vec::new();
             let next = if matches!(answer, A::Confirm(false)) {
                 step(Ps::Closed(api::process_state::Closed { reason: "declined".into() }))
+            } else if let (Ps::Preview(shown), A::LeaveOut(l)) = (&p.state, &answer) {
+                // The preview again, with the devices left out marked so;
+                // the yes that follows writes it.
+                let mut again = shown.clone();
+                for row in &mut again.rows {
+                    let id = row.device.as_ref().map(|d| d.id.clone()).unwrap_or_default();
+                    if l.devices.contains(&id) {
+                        row.outcome = "out".into();
+                    } else if row.outcome == "out" {
+                        row.outcome = "stays".into();
+                    }
+                }
+                waits(Ps::Preview(again))
             } else {
                 let p = st.processes.get_mut(&a.process).ok_or_else(|| error::bug("engine/process", "lost"))?;
                 p.waits = false;
@@ -905,6 +918,12 @@ impl Engine for Fake {
             Op::ProcessAnswer(a) => self.answer(a),
             Op::ProcessNext(n) => self.next(n),
             Op::ProcessClose(c) => self.close(c),
+            // An invitation of the fake is any text of cbb://join#, a
+            // phone's when it says so.
+            Op::ProcessReadInvite(r) => match r.invite.strip_prefix("cbb://join#") {
+                Some(rest) => Ok(R::ProcessReadInvite(api::ProcessReadInviteResult { phone: rest.contains("phone") })),
+                None => Err(error::refused("join/not_invite", "This is not an invitation of CBB.")),
+            },
             Op::HostPause(_) | Op::HostResume(_) | Op::HostFound(_) | Op::HostLost(_) | Op::HostUnlisten(_) => {
                 Ok(R::Done(api::Done {}))
             }

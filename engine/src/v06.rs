@@ -67,3 +67,19 @@ pub fn core_error(e: &Value, kind: Kind) -> api::Error {
     };
     api::Error { code: code.into(), kind: kind as i32, message, details }
 }
+
+/// process.read_invite on the core 0.6: the core's `read_invite`, the same
+/// in every engine.
+pub fn read_invite(r: &api::ProcessReadInvite) -> Result<api::ProcessReadInviteResult, api::Error> {
+    let req = serde_json::json!({ "abi": 1, "op": "read_invite", "args": { "text": r.invite } });
+    let v = json_answer(&cbb_core::api::call(req.to_string().as_bytes()), Kind::Refused)?;
+    if let Some(i) = v.get("invitation") {
+        return Ok(api::ProcessReadInviteResult { phone: i.at("phone").as_bool().unwrap_or(false) });
+    }
+    let refused = v.at("refused");
+    Err(error::refused(
+        "join/not_invite",
+        refused.at("message").as_str().unwrap_or("This is not an invitation of CBB."),
+    )
+    .details(refused.at("reason").as_str().unwrap_or_default()))
+}

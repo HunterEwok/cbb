@@ -290,4 +290,7 @@ fn the_host_operations_without_a_group_answer() {
         ..Default::default()
     };
     assert_eq!(c.call(Op::HostReleaseCheck(bad)).unwrap_err().code, "core/refused");
+
+    let not = c.call(Op::ProcessReadInvite(api::ProcessReadInvite { invite: "hello".into() })).unwrap_err();
+    assert_eq!(not.code, "join/not_invite");
 }

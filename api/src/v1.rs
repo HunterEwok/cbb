@@ -2439,6 +2439,20 @@ pub struct ProcessOpenResult {
     #[prost(message, optional, tag = "2")]
     pub state: ::core::option::Option<ProcessState>,
 }
+/// process.read_invite: what a remote invitation's text is, before the
+/// person joins by it; text that is no invitation is refused
+/// (join/not_invite).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ProcessReadInvite {
+    #[prost(string, tag = "1")]
+    pub invite: ::prost::alloc::string::String,
+}
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ProcessReadInviteResult {
+    /// The invitation is for a phone; one for a computer is taken there.
+    #[prost(bool, tag = "1")]
+    pub phone: bool,
+}
 /// process.answer: the person's answer to the current state.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ProcessAnswer {
@@ -2478,7 +2492,8 @@ pub mod process_answer {
     }
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
     pub enum Answer {
-        /// confirm: yes or no.
+        /// confirm: yes or no; preview: yes writes the change as the last
+        /// preview showed it, no ends the process.
         #[prost(bool, tag = "2")]
         Confirm(bool),
         /// show_recovery: the sheet is saved.
@@ -2493,7 +2508,8 @@ pub mod process_answer {
         /// show_recovery: no YubiKey.
         #[prost(bool, tag = "6")]
         Skip(bool),
-        /// preview: devices to leave out of the new root's group.
+        /// preview: devices to leave out of the new root's group, replacing
+        /// the earlier list; the preview shows the outcome again.
         #[prost(message, tag = "7")]
         LeaveOut(LeaveOut),
     }
@@ -2699,7 +2715,7 @@ pub struct Request {
     pub auth: ::prost::alloc::string::String,
     #[prost(
         oneof = "request::Op",
-        tags = "3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 26, 27, 28, 40, 41, 42, 43, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 67, 70, 71, 72, 73, 80, 81, 82, 83, 90, 91, 92, 93, 100, 101, 102, 103, 104, 105, 110, 111, 112, 113, 120, 121, 122, 200, 201, 202, 203, 204, 205, 206, 210, 211, 212, 213, 220, 221, 222, 223, 230, 231, 232, 233, 234, 235, 236, 240, 241, 242, 243, 244, 250, 251, 252, 253, 254, 255, 256, 257, 260, 261"
+        tags = "3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 26, 27, 28, 40, 41, 42, 43, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 67, 70, 71, 72, 73, 80, 81, 82, 83, 90, 91, 92, 93, 100, 101, 102, 103, 104, 105, 110, 111, 112, 113, 114, 120, 121, 122, 200, 201, 202, 203, 204, 205, 206, 210, 211, 212, 213, 220, 221, 222, 223, 230, 231, 232, 233, 234, 235, 236, 240, 241, 242, 243, 244, 250, 251, 252, 253, 254, 255, 256, 257, 260, 261"
     )]
     pub op: ::core::option::Option<request::Op>,
 }
@@ -2809,6 +2825,8 @@ pub mod request {
         ProcessNext(super::ProcessNext),
         #[prost(message, tag = "113")]
         ProcessClose(super::ProcessClose),
+        #[prost(message, tag = "114")]
+        ProcessReadInvite(super::ProcessReadInvite),
         #[prost(message, tag = "120")]
         ComputerPasteReceive(super::ComputerPasteReceive),
         #[prost(message, tag = "121")]
@@ -2900,7 +2918,7 @@ pub struct Response {
     pub id: u64,
     #[prost(
         oneof = "response::Result",
-        tags = "2, 3, 4, 5, 6, 20, 21, 22, 23, 24, 25, 40, 41, 42, 43, 44, 45, 60, 61, 62, 63, 64, 70, 71, 80, 81, 82, 90, 91, 100, 101, 110, 111, 120, 121, 122, 200, 201, 210, 211, 212, 213, 221, 222, 223, 230, 231, 232, 233, 235, 236, 240, 241, 250, 251, 253, 256, 257, 260"
+        tags = "2, 3, 4, 5, 6, 20, 21, 22, 23, 24, 25, 40, 41, 42, 43, 44, 45, 60, 61, 62, 63, 64, 70, 71, 80, 81, 82, 90, 91, 100, 101, 110, 111, 112, 120, 121, 122, 200, 201, 210, 211, 212, 213, 221, 222, 223, 230, 231, 232, 233, 235, 236, 240, 241, 250, 251, 253, 256, 257, 260"
     )]
     pub result: ::core::option::Option<response::Result>,
 }
@@ -2974,6 +2992,8 @@ pub mod response {
         ProcessOpen(super::ProcessOpenResult),
         #[prost(message, tag = "111")]
         ProcessState(super::ProcessState),
+        #[prost(message, tag = "112")]
+        ProcessReadInvite(super::ProcessReadInviteResult),
         #[prost(message, tag = "120")]
         ComputerPasteReceive(super::ComputerPasteReceiveResult),
         #[prost(message, tag = "121")]

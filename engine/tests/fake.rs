@@ -290,7 +290,14 @@ fn a_member_takes_the_main_device_with_its_recovery_key() {
     let preview = app.process_events().pop().unwrap();
     let Some(Ps::Preview(rows)) = preview.state else { panic!("{preview:?}") };
     assert_eq!(rows.rows.len(), 3);
-    app.answer(&p.process, api::process_answer::Answer::LeaveOut(Default::default())).unwrap();
+    // Leaving a device out shows the preview again; the yes writes it.
+    let out = rows.rows[0].device.clone().unwrap().id;
+    let leave = api::process_answer::LeaveOut { devices: vec![out] };
+    app.answer(&p.process, api::process_answer::Answer::LeaveOut(leave)).unwrap();
+    let again = app.process_events().pop().unwrap();
+    let Some(Ps::Preview(again)) = again.state else { panic!("{again:?}") };
+    assert_eq!(again.rows[0].outcome, "out");
+    app.answer(&p.process, api::process_answer::Answer::Confirm(true)).unwrap();
     let h = app.hello();
     assert_eq!(h.role, role(Role::Root));
     let R::GroupSnapshot(g) = app.ok(Op::GroupSnapshot(Default::default())) else { panic!() };
@@ -338,4 +345,13 @@ fn what_the_fake_cannot_do_is_unavailable() {
     let mut app = App::new("root");
     let e = app.call(Op::HostQrRead(Default::default())).unwrap_err();
     assert_eq!((e.code.as_str(), e.kind), ("engine/unavailable", api::error::Kind::Unavailable as i32));
+}
+
+#[test]
+fn an_invitation_reads_before_joining() {
+    let mut app = App::new("no_group");
+    let read = |app: &mut App, t: &str| app.call(Op::ProcessReadInvite(api::ProcessReadInvite { invite: t.into() }));
+    let Ok(R::ProcessReadInvite(r)) = read(&mut app, "cbb://join#phone") else { panic!() };
+    assert!(r.phone);
+    assert_eq!(read(&mut app, "hello").unwrap_err().code, "join/not_invite");
 }
