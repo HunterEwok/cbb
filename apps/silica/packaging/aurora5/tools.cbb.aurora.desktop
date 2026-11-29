@@ -5,7 +5,7 @@ Type=Application
 X-Nemo-Application-Type=silica-qt5
 Icon=tools.cbb.aurora
 # %U: sailjail passes on only the arguments Exec names, and the store's
-# screenshots start the app with -showcase (src/main.cpp).
+# screenshots start the app with cbb-showcase: (src/main.cpp).
 Exec=/usr/bin/tools.cbb.aurora %U
 Name=CBB
 X-Share-Methods=text;files

@@ -32,11 +32,13 @@ int main(int argc, char *argv[])
         std::printf("code %d\n%s\n%s\n", code, qPrintable(f.details), qPrintable(line));
         return code == 5 && f.details.contains(QStringLiteral("cbb_test_panic")) && after.isNull() ? 0 : 1;
     }
-    // -showcase [language]: the made-up group of the store's screenshots
+    // cbb-showcase:[language]: the made-up group of the store's screenshots
     // (App::showcase), in the language given, else as below; nothing of
-    // it is saved.
-    const bool showcase = argc >= 2 && std::strcmp(argv[1], "-showcase") == 0;
-    const QString showcaseLanguage = showcase && argc >= 3 ? QString::fromLocal8Bit(argv[2]) : QString();
+    // it is saved. A URL, as the only arguments sailjail passes on are
+    // the files and URLs of Exec's %U.
+    const char showcasePrefix[] = "cbb-showcase:";
+    const bool showcase = argc == 2 && std::strncmp(argv[1], showcasePrefix, sizeof showcasePrefix - 1) == 0;
+    const QString showcaseLanguage = showcase ? QString::fromLocal8Bit(argv[1] + sizeof showcasePrefix - 1) : QString();
     QScopedPointer<QGuiApplication> application(Shell::application(argc, argv));
     application->setOrganizationName(QStringLiteral("tools.cbb"));
     application->setApplicationName(QStringLiteral(CBB_APP_NAME));
