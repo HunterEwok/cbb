@@ -391,6 +391,9 @@ fn create_group(
         &crate::found::new_group(req.to_string().as_bytes(), sign_with, root as *const KeyCtx as usize),
         Kind::Refused,
     )?;
+    // The group runs from now on, as it would after the app's next start;
+    // the process waits until the person kept the recovery sheet.
+    inner.start_member()?;
     let r = made.at("recovery");
     let sheet = Ps::ShowRecovery(s::ShowRecovery { text: modules(r.at("text")), qr: text(r.at("qr")) });
     let work = Work::Created {
@@ -494,12 +497,9 @@ fn group_hex(group: &str) -> String {
     b64::decode_str(group).map(|b| hex(&b)).unwrap_or_else(|| group.to_string())
 }
 
-/// The group is made and the sheet kept: the member starts.
+/// The group runs and the sheet is kept: the process ends.
 fn created(inner: &Arc<Inner>, name: &str, group: String, device: api::DeviceRef) {
-    let state = match inner.start_member() {
-        Ok(()) => Ps::Done(s::Done { device: Some(device), group, admitted_by: None, root_generation: 1 }),
-        Err(e) => failed(e, false),
-    };
+    let state = Ps::Done(s::Done { device: Some(device), group, admitted_by: None, root_generation: 1 });
     set(inner, name, state, Waits::Nothing);
 }
 

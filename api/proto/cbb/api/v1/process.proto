@@ -57,7 +57,9 @@ message ProcessOpen {
     string request = 1;
   }
 
-  // Create a group with this device as the main device.
+  // Create a group with this device as the main device. The group runs
+  // from the start; the process ends once the person kept the recovery
+  // sheet (saved, a YubiKey, or skip).
   message CreateGroup {
     string name = 1;
   }

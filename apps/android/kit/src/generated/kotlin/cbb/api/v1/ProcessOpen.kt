@@ -886,7 +886,9 @@ public class ProcessOpen(
   }
 
   /**
-   * Create a group with this device as the main device.
+   * Create a group with this device as the main device. The group runs
+   * from the start; the process ends once the person kept the recovery
+   * sheet (saved, a YubiKey, or skip).
    */
   public class CreateGroup(
     @field:WireField(

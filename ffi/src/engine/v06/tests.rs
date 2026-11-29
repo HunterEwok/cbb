@@ -148,6 +148,8 @@ fn a_phone_makes_a_group_and_works_in_it() {
     assert_eq!(sheet.text.len(), 4);
     assert!(sheet.qr.starts_with("CBBR"));
     let answer = |a| Op::ProcessAnswer(api::ProcessAnswer { process: p.process.clone(), answer: Some(a) });
+    // The group runs while the sheet waits.
+    assert!(c.hello().in_group);
     let wrong = c.call(answer(api::process_answer::Answer::Confirm(true))).unwrap_err();
     assert_eq!(wrong.code, "process/answer");
     c.ok(answer(api::process_answer::Answer::Saved(true)));
