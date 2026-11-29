@@ -45,13 +45,16 @@ public class Endpoint(
     schemaIndex = 1,
   )
   public val connected: Boolean = false,
+  /**
+   * How many other devices of the group are at the relay now.
+   */
   @field:WireField(
     tag = 3,
-    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+    adapter = "com.squareup.wire.ProtoAdapter#UINT32",
     label = WireField.Label.OMIT_IDENTITY,
     schemaIndex = 2,
   )
-  public val online: Boolean = false,
+  public val online: Int = 0,
   @field:WireField(
     tag = 4,
     adapter = "com.squareup.wire.ProtoAdapter#BOOL",
@@ -148,7 +151,7 @@ public class Endpoint(
   public fun copy(
     endpoint: String = this.endpoint,
     connected: Boolean = this.connected,
-    online: Boolean = this.online,
+    online: Int = this.online,
     registered: Boolean = this.registered,
     seen_ms: Long = this.seen_ms,
     entries_stale: Boolean = this.entries_stale,
@@ -175,8 +178,8 @@ public class Endpoint(
         if (value.connected != false) {
           size += ProtoAdapter.BOOL.encodedSizeWithTag(2, value.connected)
         }
-        if (value.online != false) {
-          size += ProtoAdapter.BOOL.encodedSizeWithTag(3, value.online)
+        if (value.online != 0) {
+          size += ProtoAdapter.UINT32.encodedSizeWithTag(3, value.online)
         }
         if (value.registered != false) {
           size += ProtoAdapter.BOOL.encodedSizeWithTag(4, value.registered)
@@ -203,8 +206,8 @@ public class Endpoint(
         if (value.connected != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 2, value.connected)
         }
-        if (value.online != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 3, value.online)
+        if (value.online != 0) {
+          ProtoAdapter.UINT32.encodeWithTag(writer, 3, value.online)
         }
         if (value.registered != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 4, value.registered)
@@ -241,8 +244,8 @@ public class Endpoint(
         if (value.registered != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 4, value.registered)
         }
-        if (value.online != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 3, value.online)
+        if (value.online != 0) {
+          ProtoAdapter.UINT32.encodeWithTag(writer, 3, value.online)
         }
         if (value.connected != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 2, value.connected)
@@ -255,7 +258,7 @@ public class Endpoint(
       override fun decode(reader: ProtoReader): Endpoint {
         var endpoint: String = ""
         var connected: Boolean = false
-        var online: Boolean = false
+        var online: Int = 0
         var registered: Boolean = false
         var seen_ms: Long = 0L
         var entries_stale: Boolean = false
@@ -273,7 +276,7 @@ public class Endpoint(
           when (tag) {
             1 -> endpoint = ProtoAdapter.STRING.decode(reader)
             2 -> connected = ProtoAdapter.BOOL.decode(reader)
-            3 -> online = ProtoAdapter.BOOL.decode(reader)
+            3 -> online = ProtoAdapter.UINT32.decode(reader)
             4 -> registered = ProtoAdapter.BOOL.decode(reader)
             5 -> seen_ms = ProtoAdapter.UINT64.decode(reader)
             6 -> entries_stale = ProtoAdapter.BOOL.decode(reader)

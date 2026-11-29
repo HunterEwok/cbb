@@ -29,7 +29,8 @@ message Away {
 message Endpoint {
   string endpoint = 1;
   bool connected = 2;
-  bool online = 3;
+  // How many other devices of the group are at the relay now.
+  uint32 online = 3;
   bool registered = 4;
   // Unix milliseconds.
   uint64 seen_ms = 5;

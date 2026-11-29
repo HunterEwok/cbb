@@ -206,8 +206,9 @@ pub struct Endpoint {
     pub endpoint: ::prost::alloc::string::String,
     #[prost(bool, tag = "2")]
     pub connected: bool,
-    #[prost(bool, tag = "3")]
-    pub online: bool,
+    /// How many other devices of the group are at the relay now.
+    #[prost(uint32, tag = "3")]
+    pub online: u32,
     #[prost(bool, tag = "4")]
     pub registered: bool,
     /// Unix milliseconds.

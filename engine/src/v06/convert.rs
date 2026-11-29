@@ -312,7 +312,7 @@ pub fn away(v: &Value) -> api::Away {
         Some(api::Endpoint {
             endpoint: text(e.at("endpoint")),
             connected: e.at("connected").as_bool().unwrap_or(false),
-            online: e.at("online").as_array().is_some_and(|o| !o.is_empty()),
+            online: e.at("online").as_array().map_or(0, |o| o.len() as u32),
             registered: e.at("registered").as_bool().unwrap_or(false),
             seen_ms: 0,
             entries_stale: e.at("entries_stale").as_bool().unwrap_or(false),
@@ -410,6 +410,6 @@ mod tests {
         );
         assert!(a.on);
         assert_eq!(a.through.unwrap().id, vec![0x0a]);
-        assert!(a.relay.unwrap().online);
+        assert_eq!(a.relay.unwrap().online, 1);
     }
 }
