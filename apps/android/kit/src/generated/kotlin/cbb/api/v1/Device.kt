@@ -231,6 +231,17 @@ public class Device(
     schemaIndex = 21,
   )
   public val through_hub: Boolean = false,
+  /**
+   * Core 0.6 only: installed without the system's rights, so never an
+   * admin or a hub (D-79).
+   */
+  @field:WireField(
+    tag = 23,
+    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+    label = WireField.Label.OMIT_IDENTITY,
+    schemaIndex = 22,
+  )
+  public val rootless: Boolean = false,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<Device, Nothing>(ADAPTER, unknownFields) {
   @Deprecated(
@@ -265,6 +276,7 @@ public class Device(
     if (leaving != other.leaving) return false
     if (offers_admin != other.offers_admin) return false
     if (through_hub != other.through_hub) return false
+    if (rootless != other.rootless) return false
     return true
   }
 
@@ -294,6 +306,7 @@ public class Device(
       result = result * 37 + leaving.hashCode()
       result = result * 37 + offers_admin.hashCode()
       result = result * 37 + through_hub.hashCode()
+      result = result * 37 + rootless.hashCode()
       super.hashCode = result
     }
     return result
@@ -323,6 +336,7 @@ public class Device(
     result += """leaving=$leaving"""
     result += """offers_admin=$offers_admin"""
     result += """through_hub=$through_hub"""
+    result += """rootless=$rootless"""
     return result.joinToString(prefix = "Device{", separator = ", ", postfix = "}")
   }
 
@@ -349,8 +363,9 @@ public class Device(
     leaving: Boolean = this.leaving,
     offers_admin: Boolean = this.offers_admin,
     through_hub: Boolean = this.through_hub,
+    rootless: Boolean = this.rootless,
     unknownFields: ByteString = this.unknownFields,
-  ): Device = Device(id, name, display_name, kind, os, os_version, version, online, last_seen_ms, root, admin, frozen, relay, hub_rank, rights, standing, key, self, unlisted, leaving, offers_admin, through_hub, unknownFields)
+  ): Device = Device(id, name, display_name, kind, os, os_version, version, online, last_seen_ms, root, admin, frozen, relay, hub_rank, rights, standing, key, self, unlisted, leaving, offers_admin, through_hub, rootless, unknownFields)
 
   public companion object {
     @JvmField
@@ -430,6 +445,9 @@ public class Device(
         if (value.through_hub != false) {
           size += ProtoAdapter.BOOL.encodedSizeWithTag(22, value.through_hub)
         }
+        if (value.rootless != false) {
+          size += ProtoAdapter.BOOL.encodedSizeWithTag(23, value.rootless)
+        }
         return size
       }
 
@@ -500,11 +518,17 @@ public class Device(
         if (value.through_hub != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 22, value.through_hub)
         }
+        if (value.rootless != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 23, value.rootless)
+        }
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: Device) {
         writer.writeBytes(value.unknownFields)
+        if (value.rootless != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 23, value.rootless)
+        }
         if (value.through_hub != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 22, value.through_hub)
         }
@@ -596,10 +620,11 @@ public class Device(
         var leaving: Boolean = false
         var offers_admin: Boolean = false
         var through_hub: Boolean = false
+        var rootless: Boolean = false
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
-              4, 8, 9, 10, 11, 12, 13, 14, 17, 18, 19, 20, 21, 22 -> {
+              4, 8, 9, 10, 11, 12, 13, 14, 17, 18, 19, 20, 21, 22, 23 -> {
                 reader.readUnknownField(tag)
                 return@forEachTag Unit
               }
@@ -636,6 +661,7 @@ public class Device(
             20 -> leaving = ProtoAdapter.BOOL.decode(reader)
             21 -> offers_admin = ProtoAdapter.BOOL.decode(reader)
             22 -> through_hub = ProtoAdapter.BOOL.decode(reader)
+            23 -> rootless = ProtoAdapter.BOOL.decode(reader)
             else -> reader.readUnknownField(tag)
           }
         }
@@ -662,6 +688,7 @@ public class Device(
           leaving = leaving,
           offers_admin = offers_admin,
           through_hub = through_hub,
+          rootless = rootless,
           unknownFields = unknownFields
         )
       }

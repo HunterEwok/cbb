@@ -204,10 +204,12 @@ fn a_member_may_copy_but_not_manage() {
     let mut app = App::new("member");
     let R::ClipCurrent(c) = app.ok(Op::ClipCurrent(Default::default())) else { panic!() };
     let first = c.copy.expect("the scenario's copy");
-    assert!(first.unread);
+    assert!(!first.unread, "sealed to this device");
+    let R::ClipButton(b) = app.ok(Op::ClipButton(Default::default())) else { panic!() };
+    assert_eq!(b.copy.unwrap().id, first.id);
     app.ok(Op::ClipTook(api::ClipTook { copy: first.id.clone() }));
-    let R::ClipCurrent(c) = app.ok(Op::ClipCurrent(Default::default())) else { panic!() };
-    assert!(!c.copy.unwrap().unread);
+    let R::ClipButton(b) = app.ok(Op::ClipButton(Default::default())) else { panic!() };
+    assert!(b.copy.is_none(), "taken already");
 
     let R::ClipSend(s) = app.ok(Op::ClipSend(api::ClipSend { text: "pa55".into(), secret: true })) else { panic!() };
     let copy = s.copy.unwrap();

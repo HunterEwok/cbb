@@ -21,7 +21,8 @@ message Copy {
   string text = 5 [(secret) = true];
   // Images and files; absent for text.
   repeated MediaPart media = 6;
-  // Not yet written to this device's clipboard.
+  // Not sealed to this device, so it cannot read it: its text is empty and
+  // its media cannot be fetched.
   bool unread = 7;
   // Lifetime the sender stamped; 0 when the group's default applies.
   uint64 ttl_ms = 8;

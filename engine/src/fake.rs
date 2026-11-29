@@ -99,6 +99,8 @@ struct State {
     me: usize,
     devices: Vec<Dev>,
     current: Option<api::Copy>,
+    /// This device took the current copy into its clipboard.
+    taken: bool,
     standing: api::Standing,
     copy_ttl_ms: u64,
     secret_ttl_ms: u64,
@@ -205,6 +207,8 @@ impl State {
             ..Default::default()
         };
         self.current = Some(copy.clone());
+        // This device's own copy is in its clipboard already.
+        self.taken = true;
         copy
     }
 }
@@ -240,7 +244,6 @@ fn scenario(name: &str, my_name: &str, my_os: &str) -> Result<State, api::Error>
         age_ms: 90_000,
         kind: api::CopyKind::Text as i32,
         text: "Hello from the Mac".into(),
-        unread: true,
         ttl_ms: COPY_TTL_MS,
         ..Default::default()
     });
@@ -249,6 +252,7 @@ fn scenario(name: &str, my_name: &str, my_os: &str) -> Result<State, api::Error>
         me: 0,
         devices,
         current,
+        taken: false,
         standing: api::Standing::default(),
         copy_ttl_ms: COPY_TTL_MS,
         secret_ttl_ms: SECRET_TTL_MS,
@@ -669,11 +673,13 @@ impl Fake {
                     copy.media.iter().map(|p| api::MediaPart { file: format!("{into}/{}", p.path), ..p.clone() });
                 R::ClipMedia(api::ClipMediaResult { parts: parts.collect() })
             }
-            Op::ClipButton(_) => R::ClipButton(api::ClipButtonResult { sends: false, copy: st.current.clone() }),
-            Op::ClipOpened(_) => R::ClipButton(api::ClipButtonResult { sends: false, copy: st.current.clone() }),
+            Op::ClipButton(_) | Op::ClipOpened(_) => {
+                let copy = st.current.clone().filter(|_| !st.taken);
+                R::ClipButton(api::ClipButtonResult { sends: false, copy })
+            }
             Op::ClipTook(t) => {
-                if let Some(c) = st.current.as_mut().filter(|c| c.id == t.copy) {
-                    c.unread = false;
+                if st.current.as_ref().is_some_and(|c| c.id == t.copy) {
+                    st.taken = true;
                 }
                 R::Done(api::Done {})
             }

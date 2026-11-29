@@ -47,6 +47,9 @@ message Device {
   // Online only through another connected device that reaches it, a hub as
   // a rule; online is set with it.
   bool through_hub = 22;
+  // Core 0.6 only: installed without the system's rights, so never an
+  // admin or a hub (D-79).
+  bool rootless = 23;
 }
 
 enum DeviceKind {

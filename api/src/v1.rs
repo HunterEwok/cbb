@@ -306,7 +306,8 @@ pub struct Copy {
     /// Images and files; absent for text.
     #[prost(message, repeated, tag = "6")]
     pub media: ::prost::alloc::vec::Vec<MediaPart>,
-    /// Not yet written to this device's clipboard.
+    /// Not sealed to this device, so it cannot read it: its text is empty and
+    /// its media cannot be fetched.
     #[prost(bool, tag = "7")]
     pub unread: bool,
     /// Lifetime the sender stamped; 0 when the group's default applies.
@@ -1081,6 +1082,10 @@ pub struct Device {
     /// a rule; online is set with it.
     #[prost(bool, tag = "22")]
     pub through_hub: bool,
+    /// Core 0.6 only: installed without the system's rights, so never an
+    /// admin or a hub (D-79).
+    #[prost(bool, tag = "23")]
+    pub rootless: bool,
 }
 /// What a device may do in the group.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2416,7 +2421,9 @@ pub mod process_open {
         #[prost(string, tag = "1")]
         pub request: ::prost::alloc::string::String,
     }
-    /// Create a group with this device as the main device.
+    /// Create a group with this device as the main device. The group runs
+    /// from the start; the process ends once the person kept the recovery
+    /// sheet (saved, a YubiKey, or skip).
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
     pub struct CreateGroup {
         #[prost(string, tag = "1")]

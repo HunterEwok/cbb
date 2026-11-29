@@ -241,6 +241,7 @@ fn device(d: &Value) -> api::Device {
         leaving: false,
         offers_admin: d.at("offers_admin").as_bool().unwrap_or(false),
         through_hub: d.at("through_hub").as_bool().unwrap_or(false),
+        rootless: d.at("store").as_str() == Some("rootless"),
     }
 }
 

@@ -36,8 +36,13 @@ class Engine private constructor(private val handle: Pointer, @Suppress("unused"
         /** Gets each line the engine logs. */
         fun log(line: String)
 
-        /** Carries one APDU to a YubiKey (`recovery.card`); null without a card. */
-        fun transmit(apdu: ByteArray): ByteArray? = null
+        /**
+         * Carries bytes to a YubiKey (`recovery.card`), as `cbb_piv` does:
+         * one APDU and its answer over NFC; on USB-C's CCID interface the
+         * bytes to write (answering nothing) or, with none, one read of at
+         * most [cap] bytes. Null without a card.
+         */
+        fun transmit(apdu: ByteArray, cap: Int): ByteArray? = null
     }
 
     /** An error answer: [error] carries its code, kind, message and details (docs/api.md, "Errors and logs"). */
@@ -143,13 +148,14 @@ class Engine private constructor(private val handle: Pointer, @Suppress("unused"
             }
             s.transmit = TransmitFn { _, apdu, len, out, cap, outLen ->
                 val answer = try {
-                    host.transmit(apdu.getByteArray(0, len.toInt()))
+                    val data = if (len.toLong() > 0) apdu.getByteArray(0, len.toInt()) else ByteArray(0)
+                    host.transmit(data, cap.toLong().coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
                 } catch (e: Exception) {
                     host.log("engine: the card did not answer: $e")
                     null
                 }
                 if (answer == null || answer.size > cap.toLong()) return@TransmitFn -1
-                out.write(0, answer, 0, answer.size)
+                if (answer.isNotEmpty()) out.write(0, answer, 0, answer.size)
                 putSize(outLen, answer.size.toLong())
                 0
             }

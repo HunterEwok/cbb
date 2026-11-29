@@ -87,7 +87,8 @@ public class Copy(
   public val text: String = "",
   media: List<MediaPart> = emptyList(),
   /**
-   * Not yet written to this device's clipboard.
+   * Not sealed to this device, so it cannot read it: its text is empty and
+   * its media cannot be fetched.
    */
   @field:WireField(
     tag = 7,
