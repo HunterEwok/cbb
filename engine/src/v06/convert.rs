@@ -5,15 +5,15 @@
 //! member's operations") as the API's messages, and the API's arrangement
 //! edits as the member's JSON.
 
+use crate::error;
 use cbb_api::v1 as api;
 use cbb_core::bytes::b64;
-use cbb_engine::error;
 use serde_json::{Value, json};
 
 use super::At;
 
 /// The bytes of a hex text; nothing when it is no hex.
-pub(super) fn id_bytes(s: &str) -> Vec<u8> {
+pub fn id_bytes(s: &str) -> Vec<u8> {
     let s = s.trim();
     if !s.len().is_multiple_of(2) || !s.is_ascii() {
         return Vec::new();
@@ -25,20 +25,20 @@ pub(super) fn id_bytes(s: &str) -> Vec<u8> {
         .unwrap_or_default()
 }
 
-pub(super) fn device_ref(id: &str, name: &str) -> api::DeviceRef {
+pub fn device_ref(id: &str, name: &str) -> api::DeviceRef {
     api::DeviceRef { id: id_bytes(id), name: name.into() }
 }
 
 /// A device as manage's answers name it: `{device, name}`.
-pub(super) fn named(v: &Value) -> api::DeviceRef {
+pub fn named(v: &Value) -> api::DeviceRef {
     device_ref(&text(v.at("device")), &text(v.at("name")))
 }
 
-pub(super) fn text(v: &Value) -> String {
+pub fn text(v: &Value) -> String {
     v.as_str().unwrap_or_default().to_string()
 }
 
-pub(super) fn b64_field(v: &Value) -> Vec<u8> {
+pub fn b64_field(v: &Value) -> Vec<u8> {
     v.as_str().and_then(b64::decode_str).unwrap_or_default()
 }
 
@@ -46,8 +46,11 @@ fn int(v: &Value) -> u64 {
     v.as_u64().or_else(|| v.as_i64().map(|i| i.max(0).unsigned_abs())).unwrap_or_default()
 }
 
-fn wall_ms() -> u64 {
-    crate::join::wall_ms().max(0).unsigned_abs()
+/// The wall clock in Unix milliseconds.
+pub fn wall_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX))
 }
 
 /// A part of a manifest or of a fetch's answer.
@@ -62,12 +65,12 @@ fn part(p: &Value) -> api::MediaPart {
     }
 }
 
-pub(super) fn parts(v: &Value) -> Vec<api::MediaPart> {
+pub fn parts(v: &Value) -> Vec<api::MediaPart> {
     v.as_array().map(|ps| ps.iter().map(part).collect()).unwrap_or_default()
 }
 
 /// A copy, as `current` and the event `copy` give it.
-pub(super) fn copy(c: &Value) -> api::Copy {
+pub fn copy(c: &Value) -> api::Copy {
     let media = parts(c.at("media").at("parts"));
     let kind = match c.at("kind").as_str() {
         Some("secret") => api::CopyKind::Secret,
@@ -88,7 +91,7 @@ pub(super) fn copy(c: &Value) -> api::Copy {
 }
 
 /// The answer of swap and opened.
-pub(super) fn swap(v: &Value) -> api::ClipButtonResult {
+pub fn swap(v: &Value) -> api::ClipButtonResult {
     api::ClipButtonResult {
         sends: v.at("sends").as_bool().unwrap_or(false),
         copy: (!v.at("copy").is_null()).then(|| copy(v.at("copy"))),
@@ -97,7 +100,7 @@ pub(super) fn swap(v: &Value) -> api::ClipButtonResult {
 
 /// The member's standing, `{sync_off, sync_off_ms, muted, muted_ms}`, whose
 /// times are what is left (0 for until lifted), as the API's ends.
-pub(super) fn standing(v: &Value) -> api::Standing {
+pub fn standing(v: &Value) -> api::Standing {
     let until = |left: u64| if left == 0 { 0 } else { wall_ms().saturating_add(left) };
     api::Standing {
         sync_off: v.at("sync_off").as_bool().unwrap_or(false),
@@ -118,7 +121,7 @@ fn key_level(s: &str) -> api::KeyLevel {
 }
 
 /// The op `group` and the event `state`.
-pub(super) fn snapshot(g: &Value) -> api::GroupSnapshotResult {
+pub fn snapshot(g: &Value) -> api::GroupSnapshotResult {
     use api::engine_hello_result::Role;
     use api::group_snapshot_result::Stop;
     let me = text(g.at("me").at("device"));
@@ -159,7 +162,7 @@ pub(super) fn snapshot(g: &Value) -> api::GroupSnapshotResult {
     }
 }
 
-pub(super) fn notice(n: &Value) -> api::Notice {
+pub fn notice(n: &Value) -> api::Notice {
     let args = n
         .at("args")
         .as_object()
@@ -173,7 +176,7 @@ pub(super) fn notice(n: &Value) -> api::Notice {
     }
 }
 
-pub(super) fn whys(v: &Value) -> Vec<api::Why> {
+pub fn whys(v: &Value) -> Vec<api::Why> {
     use api::why::Level;
     let one = |w: &Value| api::Why {
         code: text(w.at("code")),
@@ -239,12 +242,12 @@ fn device(d: &Value) -> api::Device {
     }
 }
 
-pub(super) fn devices(v: &Value) -> Vec<api::Device> {
+pub fn devices(v: &Value) -> Vec<api::Device> {
     v.as_array().map(|ds| ds.iter().map(device).collect()).unwrap_or_default()
 }
 
 /// The view's tiles (`member/src/view.rs`).
-pub(super) fn view(v: &Value) -> api::DevicesViewResult {
+pub fn view(v: &Value) -> api::DevicesViewResult {
     let tile = |t: &Value| -> Option<api::Tile> {
         let t = if let Some(d) = t.at("device").as_str() {
             api::tile::Tile::Device(id_bytes(d))
@@ -275,7 +278,7 @@ fn tile_ref(t: Option<api::Tile>) -> Option<Value> {
 }
 
 /// An arrangement edit as the member's `arrange` (core/src/arrange.rs, Op).
-pub(super) fn arrange(a: api::DevicesArrange) -> Result<Value, api::Error> {
+pub fn arrange(a: api::DevicesArrange) -> Result<Value, api::Error> {
     use api::devices_arrange::Op;
     let hex = |d: &[u8]| cbb_core::bytes::hex(d);
     Ok(match a.op.ok_or_else(|| error::refused("api/args", "Say how to arrange the devices."))? {
@@ -296,7 +299,7 @@ pub(super) fn arrange(a: api::DevicesArrange) -> Result<Value, api::Error> {
 
 /// `away` and `away_status`: `{away, period_due, period_overdue}`, with
 /// `away` null while sync away from home is off.
-pub(super) fn away(v: &Value) -> api::Away {
+pub fn away(v: &Value) -> api::Away {
     let a = v.at("away");
     let hub = a.at("hub_device").as_str().filter(|s| !s.is_empty()).map(|d| device_ref(d, ""));
     let endpoint = |e: &Value| -> Option<api::Endpoint> {

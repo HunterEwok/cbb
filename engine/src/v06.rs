@@ -1,0 +1,69 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+//! What the engines on the core 0.6 share, in the app (`ffi/src/engine/v06.rs`)
+//! and in the service (`member/src/service/api.rs`): reading the core's
+//! JSON answers, its errors, and turning its answers and events into the
+//! API's messages ([`convert`]). It goes away with the core 0.6.
+
+use cbb_api::v1 as api;
+use serde_json::Value;
+
+use crate::error::{self, Details};
+
+pub mod convert;
+
+/// A field of a JSON object, or null: the core's answers are read without
+/// indexing.
+pub trait At {
+    fn at(&self, key: &str) -> &Value;
+}
+
+impl At for Value {
+    fn at(&self, key: &str) -> &Value {
+        self.get(key).unwrap_or(&Value::Null)
+    }
+}
+
+/// Sets a field of a JSON object; a value that is no object stays as it is.
+pub fn put(v: &mut Value, key: &str, val: Value) {
+    if let Some(o) = v.as_object_mut() {
+        o.insert(key.to_string(), val);
+    }
+}
+
+/// Whether a failure of the core 0.6 is a rule's refusal or something that
+/// may work when tried again: the core 0.6 says it in words only.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Kind {
+    Refused,
+    Failed,
+}
+
+/// The `ok` of an answer `{"ok"}` or `{"error"}` of the core 0.6.
+pub fn json_answer(b: &[u8], kind: Kind) -> Result<Value, api::Error> {
+    let v: Value = serde_json::from_slice(b).map_err(|e| error::bug("engine/answer", e.to_string()))?;
+    if let Some(ok) = v.get("ok") {
+        return Ok(ok.clone());
+    }
+    Err(core_error(v.at("error"), kind))
+}
+
+/// An error of the core 0.6, `{message, details}` or a text.
+pub fn core_error(e: &Value, kind: Kind) -> api::Error {
+    let (message, details) = match e {
+        Value::String(s) => (s.clone(), String::new()),
+        e => (
+            e.at("message").as_str().unwrap_or("The core gave no reason.").to_string(),
+            e.at("details").as_str().unwrap_or_default().to_string(),
+        ),
+    };
+    if details.contains("not in this version") || message.contains("not in this version") {
+        return error::unavailable(&message).details(details);
+    }
+    let (code, kind) = match kind {
+        Kind::Refused => ("core/refused", api::error::Kind::Refused),
+        Kind::Failed => ("core/failed", api::error::Kind::Failed),
+    };
+    api::Error { code: code.into(), kind: kind as i32, message, details }
+}

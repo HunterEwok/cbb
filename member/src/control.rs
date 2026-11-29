@@ -754,12 +754,37 @@ fn unwrap_envelope(v: serde_json::Value) -> Result<Header> {
 
 /// Reads messages from a connection.
 pub struct Reader<R: Read> {
-    r: BufReader<R>,
+    r: BufReader<Head<R>>,
+}
+
+/// A connection whose first byte was already read, to tell a JSON header
+/// from the app API's frame.
+struct Head<R> {
+    first: Option<u8>,
+    r: R,
+}
+
+impl<R: Read> Read for Head<R> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        match (self.first, buf.first_mut()) {
+            (Some(b), Some(slot)) => {
+                *slot = b;
+                self.first = None;
+                Ok(1)
+            }
+            _ => self.r.read(buf),
+        }
+    }
 }
 
 impl<R: Read> Reader<R> {
     pub fn new(r: R) -> Reader<R> {
-        Reader { r: BufReader::new(r) }
+        Reader { r: BufReader::new(Head { first: None, r }) }
+    }
+
+    /// A reader of a connection whose first byte, `first`, was read.
+    pub fn after(first: u8, r: R) -> Reader<R> {
+        Reader { r: BufReader::new(Head { first: Some(first), r }) }
     }
 
     /// Reads one message; None at the end of the stream.

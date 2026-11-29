@@ -103,6 +103,14 @@ impl Service {
             live.on_write(Box::new(move |w| svc.deliver_live(w)));
         }
         {
+            let svc = Arc::downgrade(self);
+            live.on_records(Box::new(move |_| {
+                if let Some(svc) = svc.upgrade() {
+                    svc.api_records_changed();
+                }
+            }));
+        }
+        {
             let (svc, w) = (self.clone(), Arc::downgrade(&live));
             live.mesh.on_command(Box::new(move |t| match w.upgrade() {
                 Some(l) => svc.live_command(&l, t),
@@ -210,6 +218,7 @@ impl Service {
     /// A copy from the group to write: to the watchers as a write. Images
     /// and files are fetched first, as deliver does on the old member.
     fn deliver_live(self: &Arc<Self>, w: live::Write) {
+        self.api_arrived(&w);
         let seq = {
             let mut l = self.latest.lock().unwrap();
             *l += 1;
@@ -960,8 +969,8 @@ impl Service {
     pub(super) fn live_pair_window(
         &self,
         live: &Arc<Live>,
-        mut r: control::Reader<UnixStream>,
-        out: &mut UnixStream,
+        mut r: control::Reader<impl std::io::Read + Send + 'static>,
+        out: &mut impl std::io::Write,
     ) -> Result<()> {
         if writers::signer(live.mesh.own(), &live.mesh.state()).is_none() {
             return Err(Error::msg(NOT_ADMITTER));
@@ -1088,8 +1097,8 @@ impl Service {
         &self,
         live: &Arc<Live>,
         m: &Message,
-        r: control::Reader<UnixStream>,
-        out: &mut UnixStream,
+        r: control::Reader<impl std::io::Read + Send + 'static>,
+        out: &mut impl std::io::Write,
     ) -> Result<()> {
         use cbb_core::records::body::{ROLE_MEMBER, ROLE_PHONE};
         let h = &m.header;
@@ -1132,8 +1141,8 @@ impl Service {
         open: &mut cbb_core::join::invitation::Open,
         pairs: &mpsc::Receiver<crate::live::invite::Pair>,
         lifetime: Duration,
-        mut r: control::Reader<UnixStream>,
-        out: &mut UnixStream,
+        mut r: control::Reader<impl std::io::Read + Send + 'static>,
+        out: &mut impl std::io::Write,
         live: &Arc<Live>,
         admitted: &mut Option<cbb_core::records::DeviceId>,
     ) -> Result<()> {
@@ -1228,7 +1237,7 @@ impl Service {
     /// found by mDNS (at `address` when given), or the window's QR code
     /// text, which names its addresses, ID and member key. Answers done;
     /// the service starts in the group it kept.
-    pub(super) fn live_join(&self, m: &Message, _r: control::Reader<UnixStream>, out: &mut UnixStream) -> Result<()> {
+    pub(super) fn live_join(&self, m: &Message, out: &mut impl std::io::Write) -> Result<()> {
         let h = &m.header;
         if in_group(&self.state_dir) {
             return Err(Error::msg("this device is already in a group"));

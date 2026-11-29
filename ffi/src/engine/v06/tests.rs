@@ -104,7 +104,7 @@ struct Calls<'a> {
 impl Calls<'_> {
     fn call(&mut self, op: Op) -> Result<R, api::Error> {
         self.id += 1;
-        let req = api::Request { api: cbb_engine::API, id: self.id, op: Some(op) };
+        let req = api::Request { api: cbb_engine::API, id: self.id, op: Some(op), ..Default::default() };
         let r = api::Response::decode(self.e.call(&req.encode_to_vec()).as_slice()).unwrap();
         assert_eq!(r.id, self.id);
         match r.result.unwrap() {

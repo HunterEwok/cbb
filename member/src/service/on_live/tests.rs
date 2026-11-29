@@ -240,7 +240,7 @@ fn a_computer_pairs_with_the_window_of_a_new_group() {
         let (c_cli, c_srv) = UnixStream::pair().unwrap();
         let h = Header { op: "join".into(), code, name: "laptop".into(), ..Default::default() };
         let mut out = c_srv.try_clone().unwrap();
-        let got = c.live_join(&Message::new(h, Vec::new()), control::Reader::new(c_srv), &mut out);
+        let got = c.live_join(&Message::new(h, Vec::new()), &mut out);
         drop(c_cli);
         got
     };
@@ -471,7 +471,7 @@ fn a_computer_joins_from_afar_with_an_invitation() {
         let h =
             Header { op: "join".into(), invite: text.clone(), consent: true, name: "far".into(), ..Default::default() };
         let mut out = c_srv.try_clone().unwrap();
-        let got = c.live_join(&Message::new(h, Vec::new()), control::Reader::new(c_srv), &mut out);
+        let got = c.live_join(&Message::new(h, Vec::new()), &mut out);
         let shown = control::Reader::new(c_cli).read().unwrap().unwrap().header.fingerprint;
         (got, shown)
     };
@@ -546,7 +546,7 @@ fn pair_at_home(a: &Arc<Service>, la: &Arc<Live>, dir: &Path, name: &str, caps: 
         ..Default::default()
     };
     let mut out = c_srv.try_clone().unwrap();
-    c.live_join(&Message::new(h, Vec::new()), control::Reader::new(c_srv), &mut out).unwrap();
+    c.live_join(&Message::new(h, Vec::new()), &mut out).unwrap();
     drop(c_cli);
     assert_eq!(at_a.join().unwrap().1.header.name, name);
     let lc = c.start_live(&config(dir, vec![SocketAddr::from((Ipv4Addr::LOCALHOST, port))])).unwrap();
@@ -629,7 +629,7 @@ fn a_computer_joins_from_afar_through_the_hub() {
     let (c_cli, c_srv) = UnixStream::pair().unwrap();
     let h = Header { op: "join".into(), invite: text.clone(), consent: true, name: "far".into(), ..Default::default() };
     let mut out = c_srv.try_clone().unwrap();
-    c.live_join(&Message::new(h, Vec::new()), control::Reader::new(c_srv), &mut out).unwrap();
+    c.live_join(&Message::new(h, Vec::new()), &mut out).unwrap();
     drop(c_cli);
     assert_eq!(admin.join().unwrap(), "far");
     inviting.join().unwrap().unwrap();

@@ -180,7 +180,8 @@ mod tests {
         assert!(matches!(response(&a), api::response::Result::Done(_)));
         let e = e.unwrap();
         let sync = api::request::Op::ClipSync(api::ClipSync { on: false, for_ms: 0 });
-        let r = e.call(&api::Request { api: cbb_engine::API, id: 3, op: Some(sync) }.encode_to_vec());
+        let r =
+            e.call(&api::Request { api: cbb_engine::API, id: 3, op: Some(sync), ..Default::default() }.encode_to_vec());
         assert!(matches!(response(&r), api::response::Result::Standing(s) if s.sync_off));
         let events = EVENTS.lock().unwrap();
         let last = api::Event::decode(events.last().unwrap().as_slice()).unwrap();

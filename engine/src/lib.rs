@@ -20,6 +20,8 @@ use error::Details;
 
 pub mod error;
 pub mod fake;
+#[cfg(feature = "v06")]
+pub mod v06;
 
 pub use cbb_api::API;
 
@@ -207,7 +209,12 @@ mod tests {
     #[test]
     fn hello_carries_the_version_and_the_mode() {
         let (d, _) = dispatcher();
-        let r = d.call(api::Request { api: API, id: 4, op: Some(request::Op::EngineHello(Default::default())) });
+        let r = d.call(api::Request {
+            api: API,
+            id: 4,
+            op: Some(request::Op::EngineHello(Default::default())),
+            ..Default::default()
+        });
         assert_eq!(r.id, 4);
         let Some(response::Result::EngineHello(h)) = r.result else { panic!("no hello") };
         assert_eq!((h.api, h.errors, h.core.as_str()), (API, api::ErrorMode::Release as i32, "test"));
@@ -216,8 +223,12 @@ mod tests {
     #[test]
     fn a_panic_is_a_bug_and_logged() {
         let (d, lines) = dispatcher();
-        let e =
-            error_of(d.call(api::Request { api: API, id: 7, op: Some(request::Op::ClipCurrent(Default::default())) }));
+        let e = error_of(d.call(api::Request {
+            api: API,
+            id: 7,
+            op: Some(request::Op::ClipCurrent(Default::default())),
+            ..Default::default()
+        }));
         assert_eq!((e.code.as_str(), e.kind), ("engine/panic", api::error::Kind::Bug as i32));
         assert!(e.details.contains("on purpose"));
         let lines = lines.lock().unwrap();
@@ -228,15 +239,21 @@ mod tests {
     #[test]
     fn requests_without_a_known_operation_or_version_are_refused() {
         let (d, _) = dispatcher();
-        let e = error_of(d.call(api::Request { api: API, id: 1, op: None }));
+        let e = error_of(d.call(api::Request { api: API, id: 1, op: None, ..Default::default() }));
         assert_eq!((e.code.as_str(), e.kind), ("engine/unavailable", api::error::Kind::Unavailable as i32));
         let e = error_of(d.call(api::Request {
             api: API + 1,
             id: 1,
             op: Some(request::Op::HostPause(Default::default())),
+            ..Default::default()
         }));
         assert_eq!((e.code.as_str(), e.kind), ("api/version", api::error::Kind::Refused as i32));
-        let e = error_of(d.call(api::Request { api: 0, id: 1, op: Some(request::Op::HostPause(Default::default())) }));
+        let e = error_of(d.call(api::Request {
+            api: 0,
+            id: 1,
+            op: Some(request::Op::HostPause(Default::default())),
+            ..Default::default()
+        }));
         assert_eq!(e.code, "api/version");
     }
 

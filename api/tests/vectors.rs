@@ -33,7 +33,7 @@ enum Case {
 }
 
 fn req(id: u64, op: request::Op) -> Case {
-    Case::Request(api::Request { api: cbb_api::API, id, op: Some(op) })
+    Case::Request(api::Request { api: cbb_api::API, id, op: Some(op), ..Default::default() })
 }
 
 fn resp(id: u64, result: response::Result) -> Case {
@@ -356,7 +356,9 @@ fn an_unknown_field_is_skipped_not_refused() {
     // Protobuf's rule, which docs/api.md, "Compatibility", builds on: a field
     // newer than the engine is dropped, so a field that changes the meaning
     // of an operation comes only with a new operation or capability.
-    let mut b = api::Request { api: 1, id: 9, op: Some(request::Op::ClipCurrent(api::ClipCurrent {})) }.encode_to_vec();
+    let mut b =
+        api::Request { api: 1, id: 9, op: Some(request::Op::ClipCurrent(api::ClipCurrent {})), ..Default::default() }
+            .encode_to_vec();
     b.extend_from_slice(&[0xf8, 0xff, 0x03, 0x01]); // field 65535, varint 1
     let m = api::Request::decode(b.as_slice()).expect("decodes");
     assert_eq!(m.id, 9);

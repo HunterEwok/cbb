@@ -28,6 +28,10 @@ message Request {
   uint32 api = 1;
   // Returned in the response.
   uint64 id = 2;
+  // The service engine: what confirms that the person at the screen asked
+  // for an admin operation on the control socket, as host.admin.confirm
+  // says (docs/api.md, "The engine in the service"). Empty elsewhere.
+  string auth = 300 [(secret) = true];
   oneof op {
     EngineHello engine_hello = 3;
     EngineStatus engine_status = 4;

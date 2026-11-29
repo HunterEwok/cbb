@@ -26,37 +26,10 @@ use serde_json::{Value, json};
 use super::Host;
 use crate::member::Member;
 
-mod convert;
 mod process;
 
-/// A field of a JSON object, or null: the core's answers are read without
-/// indexing, which the crate forbids.
-pub(super) trait At {
-    fn at(&self, key: &str) -> &Value;
-}
-
-impl At for Value {
-    fn at(&self, key: &str) -> &Value {
-        self.get(key).unwrap_or(&Value::Null)
-    }
-}
-
-/// Sets a field of a JSON object; a value that is no object stays as it is.
-pub(super) fn put(v: &mut Value, key: &str, val: Value) {
-    if let Some(o) = v.as_object_mut() {
-        o.insert(key.to_string(), val);
-    }
-}
-
-use convert::device_ref;
-
-/// Whether a failure of the core 0.6 is a rule's refusal or something that
-/// may work when tried again: the core 0.6 says it in words only.
-#[derive(Clone, Copy, PartialEq)]
-pub(super) enum Kind {
-    Refused,
-    Failed,
-}
+use cbb_engine::v06::convert::{self, device_ref};
+pub(super) use cbb_engine::v06::{At, Kind, core_error, json_answer, put};
 
 /// A key the host keeps, which the member's signing callbacks name.
 pub(super) struct KeyCtx {
@@ -122,34 +95,6 @@ pub struct V06 {
 
 fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
-}
-
-/// The answer of a JSON call of the core 0.6, `{"ok"}` or `{"error"}`.
-pub(super) fn json_answer(b: &[u8], kind: Kind) -> Result<Value, api::Error> {
-    let v: Value = serde_json::from_slice(b).map_err(|e| error::bug("engine/answer", e.to_string()))?;
-    if let Some(ok) = v.get("ok") {
-        return Ok(ok.clone());
-    }
-    Err(core_error(v.at("error"), kind))
-}
-
-/// An error of the core 0.6, `{message, details}` or a text.
-pub(super) fn core_error(e: &Value, kind: Kind) -> api::Error {
-    let (message, details) = match e {
-        Value::String(s) => (s.clone(), String::new()),
-        e => (
-            e.at("message").as_str().unwrap_or("The core gave no reason.").to_string(),
-            e.at("details").as_str().unwrap_or_default().to_string(),
-        ),
-    };
-    if details.contains("not in this version") || message.contains("not in this version") {
-        return error::unavailable(&message).details(details);
-    }
-    let (code, kind) = match kind {
-        Kind::Refused => ("core/refused", api::error::Kind::Refused),
-        Kind::Failed => ("core/failed", api::error::Kind::Failed),
-    };
-    api::Error { code: code.into(), kind: kind as i32, message, details }
 }
 
 fn text_of(v: &Value) -> String {

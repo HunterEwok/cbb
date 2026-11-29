@@ -22,8 +22,8 @@ use serde_json::{Value, json};
 
 use super::{At, put};
 
-use super::convert::{device_ref, text};
 use super::{Inner, KeyCtx, Kind, core_error, json_answer, lock, sign_with};
+use cbb_engine::v06::convert::{device_ref, text};
 
 /// What a state waits for from the person.
 #[derive(Clone, Copy, PartialEq)]
@@ -546,7 +546,7 @@ pub(super) fn card(inner: &Inner, c: api::HostCard) -> Result<api::HostCardResul
     Ok(api::HostCardResult {
         slot: r.at("slot").as_u64().unwrap_or_default() as u32,
         default_key: r.at("default_key").as_bool().unwrap_or(false),
-        secret: super::convert::b64_field(r.at("secret")),
+        secret: cbb_engine::v06::convert::b64_field(r.at("secret")),
     })
 }
 

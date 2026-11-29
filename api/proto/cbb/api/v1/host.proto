@@ -383,17 +383,31 @@ message HostReleaseNamedResult {
   string release = 1;
 }
 
-// host.admin.confirm: ask the system to confirm an admin operation
-// (the service engine on Windows: Windows Hello).
+// host.admin.confirm (the service engine): how the person confirms the
+// admin request `request` (an encoded Request) on the control socket. The
+// app sends the request again with Request.auth as `answer` says.
 message HostAdminConfirm {
-  string operation = 1;
-  bytes device = 2;
+  bytes request = 1;
 }
 
 message HostAdminConfirmResult {
-  // "kept" (within 5 minutes), "register" or "sign".
+  // "none": the request needs no confirmation here (the admin socket, or
+  // an operation that changes nothing for the group). "kept": confirmed
+  // within the last 5 minutes. "authorize" (a Mac): ask Authorization
+  // Services for `right`, showing `prompt` when given, and send the
+  // authorization's external form, base64, as auth. "process" (Linux):
+  // send the start time of the app's process, as /proc/self/stat gives
+  // it, as auth; polkit asks the person. "register" (Windows): no Windows
+  // Hello key yet (host.admin.register_key on the admin socket). "sign"
+  // (Windows): sign "cbb confirm v2\n" + `action` + "\n" + `challenge` with
+  // Windows Hello and send base64(challenge) + "." + base64(signature) as
+  // auth.
   string answer = 1;
   bytes challenge = 2;
+  string right = 3;
+  string prompt = 4;
+  // What the person confirms, as the system shows it.
+  string action = 5;
 }
 
 // host.admin.register_key: a Windows Hello public key for confirmations.

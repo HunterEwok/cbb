@@ -219,7 +219,9 @@ name = "cbb-engine"
 version = "0.1.0"
 dependencies = [
  "cbb-api",
+ "cbb-core",
  "prost",
+ "serde_json",
 ]
 
 [[package]]
@@ -249,7 +251,9 @@ dependencies = [
  "base64 0.23.1",
  "blake2 0.11.0",
  "bytes",
+ "cbb-api",
  "cbb-core",
+ "cbb-engine",
  "chacha20 0.10.2",
  "chacha20poly1305 0.11.0",
  "des",
@@ -264,6 +268,7 @@ dependencies = [
  "p256",
  "png",
  "proptest",
+ "prost",
  "qrcode",
  "rsa",
  "rustls",

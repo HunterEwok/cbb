@@ -28,7 +28,7 @@ impl App {
 
     fn call(&mut self, op: Op) -> Result<R, api::Error> {
         self.id += 1;
-        let r = self.d.call(api::Request { api: API, id: self.id, op: Some(op) });
+        let r = self.d.call(api::Request { api: API, id: self.id, op: Some(op), ..Default::default() });
         assert_eq!(r.id, self.id);
         match r.result.expect("a result") {
             R::Error(e) => Err(e),
@@ -328,7 +328,7 @@ fn processes_step_by_themselves_when_asked() {
         ..Default::default()
     };
     let op = Op::ProcessOpen(api::ProcessOpen { kind: Some(api::process_open::Kind::Join(join)) });
-    d.call(api::Request { api: API, id: 1, op: Some(op) });
+    d.call(api::Request { api: API, id: 1, op: Some(op), ..Default::default() });
     rx.recv_timeout(std::time::Duration::from_secs(30)).expect("the join ends by itself");
     assert_eq!(events.lock().unwrap().len(), 3);
 }

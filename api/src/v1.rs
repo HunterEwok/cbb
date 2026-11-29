@@ -2232,22 +2232,38 @@ pub struct HostReleaseNamedResult {
     #[prost(string, tag = "1")]
     pub release: ::prost::alloc::string::String,
 }
-/// host.admin.confirm: ask the system to confirm an admin operation
-/// (the service engine on Windows: Windows Hello).
+/// host.admin.confirm (the service engine): how the person confirms the
+/// admin request `request` (an encoded Request) on the control socket. The
+/// app sends the request again with Request.auth as `answer` says.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct HostAdminConfirm {
-    #[prost(string, tag = "1")]
-    pub operation: ::prost::alloc::string::String,
-    #[prost(bytes = "vec", tag = "2")]
-    pub device: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "1")]
+    pub request: ::prost::alloc::vec::Vec<u8>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct HostAdminConfirmResult {
-    /// "kept" (within 5 minutes), "register" or "sign".
+    /// "none": the request needs no confirmation here (the admin socket, or
+    /// an operation that changes nothing for the group). "kept": confirmed
+    /// within the last 5 minutes. "authorize" (a Mac): ask Authorization
+    /// Services for `right`, showing `prompt` when given, and send the
+    /// authorization's external form, base64, as auth. "process" (Linux):
+    /// send the start time of the app's process, as /proc/self/stat gives
+    /// it, as auth; polkit asks the person. "register" (Windows): no Windows
+    /// Hello key yet (host.admin.register_key on the admin socket). "sign"
+    /// (Windows): sign "cbb confirm v2\n" + `action` + "\n" + `challenge` with
+    /// Windows Hello and send base64(challenge) + "." + base64(signature) as
+    /// auth.
     #[prost(string, tag = "1")]
     pub answer: ::prost::alloc::string::String,
     #[prost(bytes = "vec", tag = "2")]
     pub challenge: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag = "3")]
+    pub right: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub prompt: ::prost::alloc::string::String,
+    /// What the person confirms, as the system shows it.
+    #[prost(string, tag = "5")]
+    pub action: ::prost::alloc::string::String,
 }
 /// host.admin.register_key: a Windows Hello public key for confirmations.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2646,6 +2662,11 @@ pub struct Request {
     /// Returned in the response.
     #[prost(uint64, tag = "2")]
     pub id: u64,
+    /// The service engine: what confirms that the person at the screen asked
+    /// for an admin operation on the control socket, as host.admin.confirm
+    /// says (docs/api.md, "The engine in the service"). Empty elsewhere.
+    #[prost(string, tag = "300")]
+    pub auth: ::prost::alloc::string::String,
     #[prost(
         oneof = "request::Op",
         tags = "3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 26, 27, 28, 40, 41, 42, 43, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 67, 70, 71, 72, 73, 80, 81, 82, 83, 90, 91, 92, 93, 100, 101, 102, 103, 104, 105, 110, 111, 112, 113, 120, 121, 122, 200, 201, 202, 203, 204, 205, 206, 210, 211, 212, 213, 220, 221, 222, 223, 230, 231, 232, 233, 234, 235, 236, 240, 241, 242, 243, 244, 250, 251, 252, 253, 254, 255, 256, 257, 260, 261"
