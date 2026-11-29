@@ -640,7 +640,7 @@ clipboard when the app is in the foreground (D-128).
 
 **Automatic sending: "Clipboard sync" (`CopyWatcher.kt`).** An optional accessibility service the
 user turns on in Android's Accessibility settings, reached only through the consent dialog
-(`AutoSendConsent.kt`). The dialog, titled "Send what you copy by itself?", says what the service
+(`AutoSendConsent.kt`). The dialog, titled "Turn on Clipboard sync?", says what the service
 reads (only that a copy happened, then the copied text for a moment), what it does with it (sends
 it end-to-end encrypted to the group's devices), and what it never does (read anything else on the
 screen, keep anything, or send anything to the project or outside the group). **Agree** opens the
