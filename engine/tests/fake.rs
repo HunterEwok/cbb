@@ -128,6 +128,10 @@ fn a_new_device_creates_a_group_after_saving_its_sheet() {
     let h = app.hello();
     assert!(h.in_group);
     assert_eq!(h.role, role(Role::Root));
+    // An ended process keeps its last state until the app lets it go.
+    let again = app.next(&p.process, 0);
+    assert!(matches!(again.state, Some(Ps::Done(_))));
+    app.ok(Op::ProcessClose(api::ProcessClose { process: p.process.clone() }));
     assert_eq!(
         app.code(Op::ProcessNext(api::ProcessNext { process: p.process, version: 0, timeout_ms: 0 })),
         "process/unknown"

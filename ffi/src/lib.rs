@@ -102,6 +102,8 @@ fn boxed(mut answer: Vec<u8>) -> Box<[u8]> {
 
 pub mod guard;
 
+pub mod engine;
+
 /// The answer of the last panic this library caught, for a function that
 /// could only answer null (docs/core-api.md, "Panics"), given back with
 /// `cbb_free`; null when nothing panicked or `answer_len` is null.
@@ -691,6 +693,93 @@ pub unsafe extern "C" fn cbb_member_stop(m: *mut member::Member) {
     }
 }
 
+/// Starts the app API's engine (src/engine.rs, docs/api.md): `config` is an
+/// encoded `EngineConfig`, `host` the platform's callbacks. Writes an
+/// encoded `Response` to `answer` (`done`, or the error), with its length
+/// in `answer_len`, to give back with `cbb_free`; returns the engine, or
+/// null when it did not start.
+///
+/// # Safety
+///
+/// `config` must point to `len` readable bytes, `host` to a `cbb_host`
+/// whose callbacks work with its `ctx` from any thread for the rest of the
+/// process, and `answer` and `answer_len` must be writable.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cbb_engine_open(
+    config: *const u8,
+    len: usize,
+    host: *const engine::Host,
+    answer: *mut *mut u8,
+    answer_len: *mut usize,
+) -> *mut engine::Engine {
+    if (config.is_null() && len != 0) || host.is_null() || answer.is_null() || answer_len.is_null() {
+        return core::ptr::null_mut();
+    }
+    let cfg: &[u8] = if len == 0 {
+        &[]
+    } else {
+        // SAFETY: the caller gives len readable bytes at config.
+        unsafe { core::slice::from_raw_parts(config, len) }
+    };
+    // SAFETY: the caller gives a cbb_host at host.
+    let host = unsafe { *host };
+    let (e, ans) = guard::or(|| (None, engine::panicked()), || engine::Engine::open(cfg, host));
+    let ans = boxed(ans);
+    // SAFETY: the caller gives writable pointers at answer and answer_len.
+    unsafe {
+        answer_len.write(ans.len());
+        answer.write(Box::into_raw(ans).cast::<u8>());
+    }
+    e.map_or(core::ptr::null_mut(), |e| Box::into_raw(Box::new(e)))
+}
+
+/// Answers an encoded `Request` with an encoded `Response`, its length in
+/// `answer_len`, to give back with `cbb_free`. An operation that waits for
+/// the network or a person blocks, so the app calls it off its main thread.
+///
+/// # Safety
+///
+/// `e` must be an engine of `cbb_engine_open`; `request` must point to
+/// `len` readable bytes and `answer_len` be writable.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cbb_engine_call(
+    e: *const engine::Engine,
+    request: *const u8,
+    len: usize,
+    answer_len: *mut usize,
+) -> *mut u8 {
+    // SAFETY: as the function's contract says.
+    let Some(e) = (unsafe { e.as_ref() }) else { return core::ptr::null_mut() };
+    if (request.is_null() && len != 0) || answer_len.is_null() {
+        return core::ptr::null_mut();
+    }
+    let req: &[u8] = if len == 0 {
+        &[]
+    } else {
+        // SAFETY: the caller gives len readable bytes at request.
+        unsafe { core::slice::from_raw_parts(request, len) }
+    };
+    let ans = boxed(guard::or(engine::panicked, || e.call(req)));
+    // SAFETY: the caller gives a writable size_t at answer_len.
+    unsafe { answer_len.write(ans.len()) };
+    Box::into_raw(ans).cast::<u8>()
+}
+
+/// Stops the engine. The pointer stays valid for the rest of the process,
+/// so that a call on another thread gets an answer instead of freed
+/// memory; closing it again does nothing.
+///
+/// # Safety
+///
+/// `e` must be null or an engine of `cbb_engine_open`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cbb_engine_close(e: *mut engine::Engine) {
+    // SAFETY: e is null or a box cbb_engine_open let go of and nothing frees.
+    if let Some(e) = unsafe { e.as_ref() } {
+        guard::or(|| (), || e.close());
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -814,6 +903,8 @@ mod tests {
             "uint32_t cbb_abi(void);",
             "uint8_t *cbb_call(const uint8_t *request, size_t len, size_t *answer_len);",
             "void cbb_free(uint8_t *answer, size_t len);",
+            "uint8_t *cbb_engine_call(const cbb_engine *e, const uint8_t *request, size_t len, size_t *answer_len);",
+            "void cbb_engine_close(cbb_engine *e);",
         ] {
             assert!(h.contains(decl), "{decl}");
         }

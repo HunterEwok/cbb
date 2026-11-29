@@ -74,6 +74,39 @@ for the recovery key and for the preview's answer. A step that does not wait mov
 `process.next`, or by itself every `step_ms` when that is not 0. Operations the fake does not have
 answer `engine/unavailable`.
 
+## The engine inside the app
+
+`ffi/` runs an engine in the app's own process (`ffi/src/engine.rs`), declared in
+`ffi/include/cbb_core.h`. Its bytes are Protobuf, unlike the core's JSON functions on
+[The core's entry point](core-api.md):
+
+| Function | What it does |
+|---|---|
+| `cbb_engine_open(config, len, host, answer, answer_len)` | Starts the engine `config` (an encoded `EngineConfig`) asks for, writes an encoded `Response` (`done` or the error) to `answer`, and returns the engine, `NULL` when it did not start. |
+| `cbb_engine_call(e, request, len, answer_len)` | Answers an encoded `Request` with an encoded `Response`. An operation that waits for the network or a person blocks, so the app calls it off its main thread. |
+| `cbb_engine_close(e)` | Stops the engine. The pointer stays valid for the rest of the process, so a call on another thread still gets an answer (`engine/closed`). |
+
+Every answer goes back with `cbb_free`. The host (`cbb_host`) gives the engine its callbacks,
+each callable from any thread with its `ctx`, also briefly after `cbb_engine_close`:
+
+- `sign` signs a SHA-256 digest with ECDSA P-256 with the key whose public point it is given
+  (`EngineConfig.device_key` or `group_key`); the keys stay in the platform's key store, and the
+  host asks the person first when the key needs it.
+- `event` gets each encoded `Event`; `log` each log line.
+- `transmit` carries APDUs to a YubiKey (`recovery.card`), as `cbb_piv` does.
+
+`EngineConfig.fake` starts the fake engine. Otherwise the engine runs on the core 0.6, only in
+a library built with the feature `member` (`ffi/src/engine/v06.rs`); without it the answer is
+`engine/unavailable`. It translates each operation into the core's own calls (`cbb_member_*`,
+`cbb_window_*`, `cbb_joiner_*`, `cbb_invite_*`, `cbb_group_new`, `cbb_piv`, `cbb_qr_read`) and
+keeps the group in `EngineConfig.dir`; `keys_in_file` tells the group that the host keeps its
+keys in a file, not in a hardware key store. Its `engine.hello` names core `0.6` and place
+`inapp`, with `media.send`, `media.receive`, `group.admins`, `qr.read`, `group.create` when the
+app gave a key for the main device, and what the host provides. A refusal of the core 0.6
+arrives as `core/refused`, a failure as `core/failed`, with the core's message in `details`;
+operations a phone does not have on this core (settings, join requests, quick actions, the
+computer's own functions) answer `engine/unavailable`.
+
 ## Messages
 
 The same messages go over the service socket and through ffi. Each operation is named

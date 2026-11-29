@@ -1,0 +1,233 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+//! The engine on the core 0.6 through the engine's functions, with keys in
+//! files as an app's key store would hold them: a phone makes a group and
+//! works in it.
+
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::indexing_slicing)]
+
+use std::sync::Mutex;
+
+use cbb_api::v1::{self as api, process_state::State as Ps, request::Op, response::Result as R};
+use cbb_core::identity::{ExternalKey, FileKey};
+use prost::Message;
+
+use crate::engine::{Engine, Host};
+
+/// The host's keys and what it received.
+struct App {
+    device: FileKey,
+    root: FileKey,
+    events: Mutex<Vec<api::Event>>,
+}
+
+unsafe extern "C" fn sign(
+    ctx: *mut core::ffi::c_void,
+    key: *const u8,
+    key_len: usize,
+    digest: *const u8,
+    sig: *mut u8,
+    sig_len: *mut usize,
+) -> i32 {
+    // SAFETY: ctx is the test's App, kept for the process; the engine gives
+    // key_len bytes at key, 32 at digest and room for 72 at sig.
+    unsafe {
+        let app = &*(ctx as *const App);
+        let key = core::slice::from_raw_parts(key, key_len);
+        let k = if key == app.device.public().as_slice() {
+            &app.device
+        } else if key == app.root.public().as_slice() {
+            &app.root
+        } else {
+            return 2;
+        };
+        let Ok(s) = k.sign_digest(&*(digest as *const [u8; 32])) else { return 1 };
+        core::ptr::copy_nonoverlapping(s.as_ptr(), sig, s.len());
+        *sig_len = s.len();
+    }
+    0
+}
+
+unsafe extern "C" fn event(ctx: *mut core::ffi::c_void, b: *const u8, len: usize) {
+    // SAFETY: as sign; the engine gives len bytes.
+    unsafe {
+        let app = &*(ctx as *const App);
+        let e = api::Event::decode(core::slice::from_raw_parts(b, len)).unwrap();
+        app.events.lock().unwrap().push(e);
+    }
+}
+
+fn app() -> &'static App {
+    let key = || FileKey::new(&cbb_core::identity::new_key().unwrap()).unwrap();
+    Box::leak(Box::new(App { device: key(), root: key(), events: Mutex::new(Vec::new()) }))
+}
+
+fn host(app: &'static App) -> Host {
+    Host {
+        ctx: app as *const App as *mut core::ffi::c_void,
+        sign: Some(sign),
+        event: Some(event),
+        log: None,
+        transmit: None,
+    }
+}
+
+fn dir(tag: &str) -> String {
+    let d = std::env::temp_dir().join(format!("cbb-ffi-engine-{tag}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).unwrap();
+    d.to_string_lossy().into_owned()
+}
+
+fn open(app: &'static App, dir: &str, group_key: bool) -> Engine {
+    let cfg = api::EngineConfig {
+        dir: dir.into(),
+        name: "iPhone".into(),
+        os: "ios".into(),
+        version: "0.7.0".into(),
+        device_key: app.device.public(),
+        group_key: if group_key { app.root.public() } else { Vec::new() },
+        no_mdns: true,
+        ..Default::default()
+    };
+    let (e, a) = Engine::open(&cfg.encode_to_vec(), host(app));
+    assert!(matches!(api::Response::decode(a.as_slice()).unwrap().result, Some(R::Done(_))));
+    e.unwrap()
+}
+
+struct Calls<'a> {
+    e: &'a Engine,
+    id: u64,
+}
+
+impl Calls<'_> {
+    fn call(&mut self, op: Op) -> Result<R, api::Error> {
+        self.id += 1;
+        let req = api::Request { api: cbb_engine::API, id: self.id, op: Some(op) };
+        let r = api::Response::decode(self.e.call(&req.encode_to_vec()).as_slice()).unwrap();
+        assert_eq!(r.id, self.id);
+        match r.result.unwrap() {
+            R::Error(e) => Err(e),
+            r => Ok(r),
+        }
+    }
+
+    fn ok(&mut self, op: Op) -> R {
+        self.call(op).unwrap_or_else(|e| panic!("{e:?}"))
+    }
+
+    fn hello(&mut self) -> api::EngineHelloResult {
+        match self.ok(Op::EngineHello(Default::default())) {
+            R::EngineHello(h) => h,
+            r => panic!("{r:?}"),
+        }
+    }
+}
+
+#[test]
+fn a_phone_makes_a_group_and_works_in_it() {
+    use api::engine_hello_result::Role;
+    let app = app();
+    let d = dir("made");
+    let e = open(app, &d, true);
+    let mut c = Calls { e: &e, id: 0 };
+
+    let h = c.hello();
+    assert_eq!((h.core.as_str(), h.place.as_str(), h.version.as_str(), h.in_group), ("0.6", "inapp", "0.7.0", false));
+    assert!(h.capabilities.iter().any(|c| c == "group.create"));
+    let none = c.call(Op::ClipSend(api::ClipSend { text: "x".into(), secret: false })).unwrap_err();
+    assert_eq!(none.code, "group/none");
+
+    let R::ProcessOpen(p) = c
+        .ok(Op::ProcessOpen(api::ProcessOpen { kind: Some(api::process_open::Kind::CreateGroup(Default::default())) }))
+    else {
+        panic!()
+    };
+    let Some(Ps::ShowRecovery(sheet)) = p.state.unwrap().state else { panic!("no sheet") };
+    assert_eq!(sheet.text.len(), 4);
+    assert!(sheet.qr.starts_with("CBBR"));
+    let answer = |a| Op::ProcessAnswer(api::ProcessAnswer { process: p.process.clone(), answer: Some(a) });
+    let wrong = c.call(answer(api::process_answer::Answer::Confirm(true))).unwrap_err();
+    assert_eq!(wrong.code, "process/answer");
+    c.ok(answer(api::process_answer::Answer::Saved(true)));
+    let R::ProcessState(st) =
+        c.ok(Op::ProcessNext(api::ProcessNext { process: p.process.clone(), version: 1, timeout_ms: 0 }))
+    else {
+        panic!()
+    };
+    assert!(matches!(st.state, Some(Ps::Done(_))), "{st:?}");
+
+    let h = c.hello();
+    assert!(h.in_group);
+    assert_eq!(h.role, Role::Root as i32);
+    let R::GroupSnapshot(g) = c.ok(Op::GroupSnapshot(Default::default())) else { panic!() };
+    assert_eq!(g.role, Role::Root as i32);
+    assert_eq!(g.root.unwrap().name, "iPhone");
+    let R::DevicesList(l) = c.ok(Op::DevicesList(api::DevicesList { offline: true })) else { panic!() };
+    assert!(l.devices.iter().any(|d| d.self_ && d.root), "{l:?}");
+
+    let R::ClipSend(s) = c.ok(Op::ClipSend(api::ClipSend { text: "hello".into(), secret: false })) else { panic!() };
+    let sent = s.copy.unwrap();
+    assert_eq!((sent.text.as_str(), sent.kind, sent.ttl_ms), ("hello", api::CopyKind::Text as i32, 300_000));
+    assert_eq!(sent.origin.unwrap().name, "iPhone");
+    // The group's current copy is one from another device: none yet.
+    let R::ClipCurrent(cur) = c.ok(Op::ClipCurrent(Default::default())) else { panic!() };
+    assert!(cur.copy.is_none());
+
+    let R::Standing(st) = c.ok(Op::ClipSync(api::ClipSync { on: false, for_ms: 0 })) else { panic!() };
+    assert!(st.sync_off);
+    assert!(app.events.lock().unwrap().iter().any(|e| matches!(e.event, Some(api::event::Event::ClipStanding(_)))));
+    let R::Standing(st) = c.ok(Op::ClipSync(api::ClipSync { on: true, for_ms: 0 })) else { panic!() };
+    assert!(!st.sync_off);
+
+    let R::GroupLifetimes(l) =
+        c.ok(Op::GroupLifetimes(api::GroupLifetimes { copy_ms: Some(600_000), secret_ms: None }))
+    else {
+        panic!()
+    };
+    assert_eq!(l.copy_ms, 600_000);
+    let R::GroupSnapshot(g) = c.ok(Op::GroupSnapshot(Default::default())) else { panic!() };
+    assert_eq!(g.copy_ttl_ms, 600_000);
+
+    let gone = c.call(Op::MembersRemove(api::MembersRemove { device: vec![9; 16] })).unwrap_err();
+    assert_eq!((gone.code.as_str(), gone.kind), ("core/refused", api::error::Kind::Refused as i32));
+    let alone = c.call(Op::GroupLeave(Default::default()));
+    assert!(alone.is_ok(), "the main device leaves when it is alone: {alone:?}");
+    assert!(!c.hello().in_group);
+    e.close();
+    let closed = c.call(Op::EngineStatus(Default::default())).unwrap_err();
+    assert_eq!(closed.code, "engine/closed");
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn without_a_key_for_the_main_device_there_is_no_new_group() {
+    let app = app();
+    let d = dir("nokey");
+    let e = open(app, &d, false);
+    let mut c = Calls { e: &e, id: 0 };
+    assert!(!c.hello().capabilities.iter().any(|c| c == "group.create"));
+    let op = Op::ProcessOpen(api::ProcessOpen { kind: Some(api::process_open::Kind::CreateGroup(Default::default())) });
+    assert_eq!(c.call(op).unwrap_err().kind, api::error::Kind::Unavailable as i32);
+    let card = c.call(Op::HostCard(Default::default())).unwrap_err();
+    assert_eq!(card.code, "api/args");
+    let settings = c.call(Op::SettingsGet(Default::default())).unwrap_err();
+    assert_eq!(settings.code, "engine/unavailable");
+    e.close();
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn an_engine_needs_a_folder_and_a_device_key() {
+    let app = app();
+    for cfg in [
+        api::EngineConfig { device_key: app.device.public(), ..Default::default() },
+        api::EngineConfig { dir: dir("nodevice"), ..Default::default() },
+    ] {
+        let (e, a) = Engine::open(&cfg.encode_to_vec(), host(app));
+        assert!(e.is_none());
+        let Some(R::Error(err)) = api::Response::decode(a.as_slice()).unwrap().result else { panic!() };
+        assert_eq!(err.code, "api/args");
+    }
+}

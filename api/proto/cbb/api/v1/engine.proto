@@ -132,6 +132,9 @@ message EngineConfig {
   bool no_mdns = 11;
   // Run the fake engine instead (tests, previews, screenshots).
   Fake fake = 12;
+  // The host keeps its keys in a file, not in a key store of the
+  // hardware (the group records the device's key level).
+  bool keys_in_file = 13;
 
   message Fake {
     // "no_group", "member" or "root".

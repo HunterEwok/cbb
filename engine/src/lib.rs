@@ -60,6 +60,9 @@ pub trait Engine: Send + Sync {
 
     /// Answers one operation other than `engine.hello`.
     fn call(&self, op: request::Op) -> Answer;
+
+    /// Stops the engine: its threads end and it sends no more events.
+    fn close(&self) {}
 }
 
 /// Decodes requests, checks them, hands them to the engine and encodes its
@@ -73,6 +76,11 @@ pub struct Dispatcher {
 impl Dispatcher {
     pub fn new(engine: Arc<dyn Engine>, errors: api::ErrorMode, log: Log) -> Dispatcher {
         Dispatcher { engine, errors, log }
+    }
+
+    /// Stops the engine behind the dispatcher.
+    pub fn close(&self) {
+        self.engine.close();
     }
 
     /// The error mode `engine.hello` reports.

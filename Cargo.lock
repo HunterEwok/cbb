@@ -228,9 +228,12 @@ version = "0.1.0"
 dependencies = [
  "aes",
  "base64 0.23.1",
+ "cbb-api",
  "cbb-core",
+ "cbb-engine",
  "cbb-member",
  "p256",
+ "prost",
  "qrcode",
  "rqrr",
  "serde",

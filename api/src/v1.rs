@@ -1002,6 +1002,10 @@ pub struct EngineConfig {
     /// Run the fake engine instead (tests, previews, screenshots).
     #[prost(message, optional, tag = "12")]
     pub fake: ::core::option::Option<engine_config::Fake>,
+    /// The host keeps its keys in a file, not in a key store of the
+    /// hardware (the group records the device's key level).
+    #[prost(bool, tag = "13")]
+    pub keys_in_file: bool,
 }
 /// Nested message and enum types in `EngineConfig`.
 pub mod engine_config {

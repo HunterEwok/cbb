@@ -58,7 +58,10 @@ before calling `cbb_call`.
 | `cbb_last_panic` | `uint8_t *cbb_last_panic(size_t *answer_len)` — Returns the error JSON (code `5`, `panic`) of the last caught panic, or `NULL` if none occurred or `answer_len` is `NULL`. Free with `cbb_free`. |
 | `cbb_test_panic` | `uint8_t *cbb_test_panic(size_t *answer_len)` — Triggers an intentional panic inside the panic guard and returns code `5` (`panic`) for wrapper tests. Free with `cbb_free`. |
 
-All C functions beside `cbb_call` return JSON answers in the form `{"ok": ...}` or
+The app API's engine (`cbb_engine_open`, `cbb_engine_call`, `cbb_engine_close`) speaks Protobuf
+instead; it is specified on [The app API](api.md), "The engine inside the app".
+
+All C functions beside `cbb_call` and the engine's return JSON answers in the form `{"ok": ...}` or
 `{"error": {"message": "...", "details": "..."}}` (without an `abi` field), except caught panics
 which return the standard code `5` panic envelope.
 
@@ -68,7 +71,9 @@ which return the standard code `5` panic envelope.
 
 - `join`: Enables `cbb_qr_read` and `cbb_group_new` (plus shared signing and QR helpers).
 - `member` (implies `join`): Embeds `cbb_member` into `libcbb_ffi` and exports `cbb_member_*`,
-  `cbb_piv`, `cbb_invite_*`, `cbb_window_*`, `cbb_joiner_*`, and full `cbb_group_new` support.
+  `cbb_piv`, `cbb_invite_*`, `cbb_window_*`, `cbb_joiner_*`, and full `cbb_group_new` support,
+  and runs the app API's engine on the core 0.6 (without it, `cbb_engine_open` runs only the fake
+  engine).
 - `tunnel` (implies `join` and `cbb-member/tunnel`): Builds the member's away-from-home WireGuard,
   AmneziaWG, and VLESS over XHTTP tunnel into the library. Every phone build produced by
   `ffi/bind.sh` enables `member` and `tunnel`.

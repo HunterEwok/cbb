@@ -14,6 +14,10 @@ All notable changes to cbb are documented in this file. The format follows
   too new request the same way, reports a panic as an error of kind `BUG`, and logs every error;
   the fake engine runs an app on a scripted group (`no_group`, `member`, `root`) for tests and
   previews ([the app API](docs/api.md#the-fake-engine)).
+- The app API's engine inside the app: `cbb_engine_open`, `cbb_engine_call` and
+  `cbb_engine_close` in `ffi/` run the fake engine, or an engine on the core 0.6 that keeps the
+  app's keys in the platform's key store through the host's callbacks
+  ([the app API](docs/api.md#the-engine-inside-the-app)).
 
 ## [0.6.0] - 2026-11-27
 

@@ -12,7 +12,8 @@
 //! (a phone in a group a Mac holds), `root` (a phone holding the group, with
 //! an admin Mac). A process takes its scripted steps on `process.next`, or by
 //! itself every `step_ms`; a step that needs the person waits for
-//! `process.answer`.
+//! `process.answer`. A process that ended keeps its last state until
+//! `process.close`.
 
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -349,12 +350,7 @@ fn enter(st: &mut State, name: &str, next: Step) -> Option<api::Event> {
     if let Ps::Done(_) = state {
         finish(st, kind);
     }
-    let p = st.processes.get(name)?;
-    let e = process_event(name, p);
-    if matches!(p.state, Ps::Done(_) | Ps::Closed(_)) {
-        st.processes.remove(name);
-    }
-    Some(e)
+    st.processes.get(name).map(|p| process_event(name, p))
 }
 
 /// The next scripted step of a process, unless it waits for the person.
@@ -543,7 +539,7 @@ impl Fake {
             let p = st
                 .processes
                 .get(&a.process)
-                .ok_or_else(|| error::refused("process/unknown", "This process has ended."))?;
+                .ok_or_else(|| error::refused("process/unknown", "There is no such process."))?;
             let fits = matches!(
                 (&p.state, &answer),
                 (Ps::Confirm(_), A::Confirm(_))
@@ -575,16 +571,13 @@ impl Fake {
             let p = st
                 .processes
                 .get(&n.process)
-                .ok_or_else(|| error::refused("process/unknown", "This process has ended."))?;
+                .ok_or_else(|| error::refused("process/unknown", "There is no such process."))?;
             let mut events = Vec::new();
             if p.version <= n.version {
                 events.extend(advance(&mut st, &n.process));
             }
-            let state = match (st.processes.get(&n.process), events.last()) {
-                (Some(p), _) => state_of(&n.process, p),
-                (None, Some(api::Event { event: Some(event::Event::Process(s)) })) => s.clone(),
-                _ => return Err(error::bug("engine/process", "a process ended without a state")),
-            };
+            let p = st.processes.get(&n.process).ok_or_else(|| error::bug("engine/process", "lost"))?;
+            let state = state_of(&n.process, p);
             (R::ProcessState(state), events)
         };
         self.emit(events);
@@ -594,11 +587,15 @@ impl Fake {
     fn close(&self, c: api::ProcessClose) -> Answer {
         let events = {
             let mut st = self.lock();
-            if !st.processes.contains_key(&c.process) {
-                return Err(error::refused("process/unknown", "This process has ended."));
-            }
+            let p = st
+                .processes
+                .get(&c.process)
+                .ok_or_else(|| error::refused("process/unknown", "There is no such process."))?;
+            let ended = matches!(p.state, Ps::Done(_) | Ps::Closed(_) | Ps::Failed(_));
             let closed = step(Ps::Closed(api::process_state::Closed { reason: "closed".into() }));
-            enter(&mut st, &c.process, closed).into_iter().collect::<Vec<_>>()
+            let events = if ended { Vec::new() } else { enter(&mut st, &c.process, closed).into_iter().collect() };
+            st.processes.remove(&c.process);
+            events
         };
         self.emit(events);
         Ok(R::Done(api::Done {}))

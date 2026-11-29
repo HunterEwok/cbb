@@ -230,6 +230,48 @@ cbb_joiner *cbb_joiner_new_admin(const uint8_t *request, size_t len, cbb_sign_fn
 uint8_t *cbb_joiner_next(const cbb_joiner *j, uint64_t version, uint64_t timeout_ms, size_t *answer_len);
 void cbb_joiner_free(cbb_joiner *j);
 
+/*
+ * The app API's engine (src/engine.rs, docs/api.md, "The engine inside the
+ * app"): Protobuf bytes, not JSON. config is an encoded EngineConfig; the
+ * answers are encoded Responses, given back with cbb_free. Its fake runs
+ * the fake engine; otherwise the engine runs on the core 0.6, only in a
+ * library built with the feature member.
+ *
+ * cbb_host is what the platform code does for the engine. Every callback
+ * may be called from any thread, also briefly after cbb_engine_close, so
+ * ctx stays valid for the process; a NULL callback is a host without it.
+ * sign signs a 32-byte SHA-256 digest with ECDSA P-256 with the key whose
+ * 65-byte public point is at key: the DER signature goes to sig (72 bytes
+ * of room), its length to sig_len; it returns 0 when it signed, and asks
+ * the person first when the key needs it. event gets each encoded Event,
+ * log each UTF-8 log line, transmit carries APDUs to a YubiKey as
+ * cbb_transmit_fn does.
+ */
+typedef int32_t (*cbb_key_sign_fn)(void *ctx, const uint8_t *key, size_t key_len, const uint8_t *digest, uint8_t *sig,
+                                   size_t *sig_len);
+typedef void (*cbb_bytes_fn)(void *ctx, const uint8_t *bytes, size_t len);
+typedef struct cbb_host {
+    void *ctx;
+    cbb_key_sign_fn sign;
+    cbb_bytes_fn event;
+    cbb_bytes_fn log;
+    cbb_transmit_fn transmit;
+} cbb_host;
+
+/*
+ * cbb_engine_open writes a Response (done, or the error) to answer and
+ * answer_len and returns the engine, NULL when it did not start.
+ * cbb_engine_call answers an encoded Request; an operation that waits for
+ * the network or a person blocks, so the app calls it off its main thread.
+ * cbb_engine_close stops the engine; the pointer stays valid for the rest
+ * of the process, so a call on another thread still gets an answer.
+ */
+typedef struct cbb_engine cbb_engine;
+cbb_engine *cbb_engine_open(const uint8_t *config, size_t len, const cbb_host *host, uint8_t **answer,
+                            size_t *answer_len);
+uint8_t *cbb_engine_call(const cbb_engine *e, const uint8_t *request, size_t len, size_t *answer_len);
+void cbb_engine_close(cbb_engine *e);
+
 #ifdef __cplusplus
 }
 #endif
