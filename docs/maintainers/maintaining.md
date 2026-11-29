@@ -988,6 +988,11 @@ required-reason APIs (defaults, file timestamps, the monotonic clock). Its data 
 Privacy answers in App Store Connect; `testflight.sh` refuses an archive whose app or extension
 lacks it.
 
+The App Store's screenshots come from CI's `ios-screens-iPhone` and `ios-screens-iPad` artifacts:
+iPhone Home and a device's card (`PhoneHomeUITests`, 1206 × 2622, scaled to the 6.9-inch
+1320 × 2868) and the iPad's sidebar, card and settings (`PadUITests`, 13-inch, turned to
+landscape 2752 × 2064).
+
 App Store Connect prompts for encryption export compliance on each uploaded build until
 `ITSAppUsesNonExemptEncryption` is set in `Info.plist`. App Store provisioning profiles expire
 annually: regenerate them in the Apple Developer portal and update `CBB_APPLE_PROFILES`.
