@@ -1218,5 +1218,19 @@ cd apps/android
 CBB_STORE_SCREENSHOTS=1 ./gradlew :app:testFullDebugUnitTest --tests tools.cbb.StoreScreenshotsTest
 ```
 
+The Aurora OS app's pictures (RuStore's Aurora OS card) are taken on a phone, with the same
+made-up group: the app started inside its sandbox with the URL `cbb-showcase:<language>` (a URL,
+as sailjail passes the app only the files and URLs of its `Exec` line's `%U`) shows the group and
+saves nothing. As `defaultuser` over SSH:
+
+```sh
+invoker --type=silica-qt5 -s /usr/bin/tools.cbb.aurora cbb-showcase:ru
+```
+
+Aurora lets no app but the system's take the screen, so the person at the phone takes each picture
+with both volume keys at once; they land in `~/Pictures/Screenshots`, 720 by 1440. RuStore asks
+for 9:16, so they are cut to 720 by 1280 (100 pixels off the top, the status bar, and 60 off the
+bottom).
+
 The Wear OS app's pictures are not drawn yet: Google Play needs at least one square screenshot of
 at least 384 by 384 for it.

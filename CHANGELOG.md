@@ -18,6 +18,8 @@ All notable changes to cbb are documented in this file. The format follows
   `testflight.sh` checks.
 - F-Droid's recipe names the release certificate, and the maintainers' guide covers Google Play
   and RuStore.
+- The Aurora OS app shows the made-up group of the store's pictures when started with the URL
+  `cbb-showcase:<language>`, and its `Exec` line passes it that URL.
 - The Android stores' pictures: four phone screenshots in 9:16 in English and Russian, drawn with
   the App Store's made-up group (`StoreScreenshotsTest`), a feature graphic in the App Store
   artwork's style, and an icon opaque to its edges, as RuStore asks.
