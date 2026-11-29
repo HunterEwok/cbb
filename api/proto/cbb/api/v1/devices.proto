@@ -41,6 +41,12 @@ message Device {
   bool unlisted = 19;
   // Leaving the group (it said so before it forgot the group).
   bool leaving = 20;
+  // Core 0.6 only: it offered an admin key when it joined and is no admin
+  // yet, so the main device may make it one (AdminsMake).
+  bool offers_admin = 21;
+  // Online only through another connected device that reaches it, a hub as
+  // a rule; online is set with it.
+  bool through_hub = 22;
 }
 
 enum DeviceKind {

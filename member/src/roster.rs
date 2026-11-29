@@ -150,6 +150,23 @@ pub fn devices(set: &RecordSet, me: &Me, hellos: &HashMap<DeviceId, Hello>, now_
     devices_in(&set.state(), &|h| set.is_admin(h), me, hellos, now_ms)
 }
 
+/// Adds to the list what the records and hellos do not tell: which devices
+/// offered an admin key at pairing and wait for the root to make them admins
+/// (`offers_admin`, from the keys kept in `mesh`'s folder), and which this
+/// device reaches only through a connected member (`through_hub`, shown
+/// online).
+pub fn reached(list: &mut [Device], mesh: &crate::mesh::Mesh) {
+    let through: std::collections::HashSet<String> =
+        mesh.connected().iter().flat_map(|p| mesh.reach_of(p)).map(|d| id_text(&d)).collect();
+    for d in list.iter_mut() {
+        d.offers_admin = !d.admin && !d.root && crate::offered::get(mesh.dir(), &d.id).ok().flatten().is_some();
+        if !d.this && !d.online && through.contains(&d.id) {
+            d.online = true;
+            d.through_hub = true;
+        }
+    }
+}
+
 /// As devices, from the state, with is_admin telling the keys of admins.
 fn devices_in(
     state: &State,

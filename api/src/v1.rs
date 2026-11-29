@@ -1073,6 +1073,14 @@ pub struct Device {
     /// Leaving the group (it said so before it forgot the group).
     #[prost(bool, tag = "20")]
     pub leaving: bool,
+    /// Core 0.6 only: it offered an admin key when it joined and is no admin
+    /// yet, so the main device may make it one (AdminsMake).
+    #[prost(bool, tag = "21")]
+    pub offers_admin: bool,
+    /// Online only through another connected device that reaches it, a hub as
+    /// a rule; online is set with it.
+    #[prost(bool, tag = "22")]
+    pub through_hub: bool,
 }
 /// What a device may do in the group.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2604,9 +2612,10 @@ pub mod process_state {
     pub struct Preview {
         #[prost(message, repeated, tag = "1")]
         pub rows: ::prost::alloc::vec::Vec<preview::Row>,
-        /// Devices not yet heard from.
-        #[prost(uint32, tag = "2")]
-        pub waiting: u32,
+        /// An earlier change of the main device whose records never came; the
+        /// person's yes writes over it, so screens ask for that first.
+        #[prost(bool, tag = "2")]
+        pub waiting: bool,
     }
     /// Nested message and enum types in `Preview`.
     pub mod preview {

@@ -647,6 +647,14 @@ pub struct Device {
     /// "Several hubs"); 0 when it may not serve.
     #[serde(default, skip_serializing_if = "is_zero_us")]
     pub hub_rank: usize,
+    /// It offered an admin key when it joined and is no admin yet, so the
+    /// root may make it one (`cbb_member::offered`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub offers_admin: bool,
+    /// Online only through a connected member that reaches it (protocol.md,
+    /// section 4, "Reach"), a hub as a rule; `online` is set with it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub through_hub: bool,
 }
 
 /// A header and its payload.

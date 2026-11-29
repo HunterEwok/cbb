@@ -43,7 +43,10 @@ enum Work {
     /// A new group, whose recovery secret may go on a YubiKey.
     Created { recovery: Value, group: String, device: api::DeviceRef },
     /// A change of the main device, with the recovery key once given.
-    ChangeRoot { recovery: Option<Value> },
+    /// A change of the main device: the recovery key once given, and
+    /// whether the preview showed a change whose records never came, which
+    /// the person's yes then writes over.
+    ChangeRoot { recovery: Option<Value>, over_waiting: bool },
 }
 
 struct Slot {
@@ -191,7 +194,7 @@ pub(super) fn open(inner: &Arc<Inner>, o: api::ProcessOpen) -> Answer {
             inner
                 .group
                 .ok_or_else(|| refused("process/no_key", "This device has no key to be the main device with."))?;
-            add(inner, Ps::NeedKey(s::NeedKey {}), Waits::Key, Work::ChangeRoot { recovery: None })
+            add(inner, Ps::NeedKey(s::NeedKey {}), Waits::Key, Work::ChangeRoot { recovery: None, over_waiting: false })
         }
         K::AdmitRequest(_) => return Err(error::unavailable("join requests: they come with the cpb core")),
     };
@@ -407,7 +410,7 @@ pub(super) fn answer(inner: &Arc<Inner>, a: api::ProcessAnswer) -> Answer {
             Work::Created { recovery, group, device } => {
                 Some(Answering::Created(recovery.clone(), group.clone(), device.clone()))
             }
-            Work::ChangeRoot { recovery } => Some(Answering::ChangeRoot(recovery.clone())),
+            Work::ChangeRoot { recovery, over_waiting } => Some(Answering::ChangeRoot(recovery.clone(), *over_waiting)),
             Work::Follow(_) => None,
         };
         (slot.waits, work)
@@ -426,7 +429,7 @@ pub(super) fn answer(inner: &Arc<Inner>, a: api::ProcessAnswer) -> Answer {
             piv(inner, req)?;
             created(inner, &a.process, group, device);
         }
-        (Waits::Key, A::Sheet(sh), Some(Answering::ChangeRoot(_))) => {
+        (Waits::Key, A::Sheet(sh), Some(Answering::ChangeRoot(..))) => {
             use api::process_answer::sheet::Sheet as S;
             let recovery = match sh.sheet {
                 Some(S::Text(t)) => json!({ "text": t }),
@@ -435,21 +438,29 @@ pub(super) fn answer(inner: &Arc<Inner>, a: api::ProcessAnswer) -> Answer {
             };
             preview(inner, &a.process, recovery)?;
         }
-        (Waits::Key, A::Card(c), Some(Answering::ChangeRoot(_))) => {
+        (Waits::Key, A::Card(c), Some(Answering::ChangeRoot(..))) => {
             let group = text(inner.group_view()?.at("group"));
             let req = json!({ "op": "open", "group": group_hex(&group), "pin": c.pin });
             let opened = piv(inner, req)?;
             preview(inner, &a.process, json!({ "secret": opened.at("secret") }))?;
         }
-        (Waits::Preview, A::Confirm(false), Some(Answering::ChangeRoot(_))) => {
+        (Waits::Preview, A::Confirm(false), Some(Answering::ChangeRoot(..))) => {
             set(inner, &a.process, Ps::Closed(s::Closed { reason: "declined".into() }), Waits::Nothing);
         }
-        (Waits::Preview, ans @ (A::LeaveOut(_) | A::Confirm(true)), Some(Answering::ChangeRoot(Some(recovery)))) => {
+        (
+            Waits::Preview,
+            ans @ (A::LeaveOut(_) | A::Confirm(true)),
+            Some(Answering::ChangeRoot(Some(recovery), over_waiting)),
+        ) => {
             let leave: Vec<String> = match ans {
                 A::LeaveOut(l) => l.devices.iter().map(|d| hex(d)).collect(),
                 _ => Vec::new(),
             };
-            let r = inner.manage("change_root", json!({ "recovery": recovery, "leave_out": leave }), Kind::Refused)?;
+            let r = inner.manage(
+                "change_root",
+                json!({ "recovery": recovery, "leave_out": leave, "over_waiting": over_waiting }),
+                Kind::Refused,
+            )?;
             let me = text(inner.group_view()?.at("me").at("device"));
             let done = s::Done {
                 device: Some(device_ref(&me, &inner.cfg.name)),
@@ -466,7 +477,7 @@ pub(super) fn answer(inner: &Arc<Inner>, a: api::ProcessAnswer) -> Answer {
 enum Answering {
     Invite(Arc<crate::invite::Invite>),
     Created(Value, String, api::DeviceRef),
-    ChangeRoot(Option<Value>),
+    ChangeRoot(Option<Value>, bool),
 }
 
 /// The group's ID in hex, as cbb_piv takes it, from the base64 or hex the
@@ -508,10 +519,11 @@ fn preview(inner: &Arc<Inner>, name: &str, recovery: Value) -> Result<(), api::E
                 .collect()
         })
         .unwrap_or_default();
+    let waiting = p.at("waiting").as_bool().unwrap_or(false);
     if let Some(slot) = lock(&inner.procs.map).get_mut(name) {
-        slot.work = Work::ChangeRoot { recovery: Some(recovery) };
+        slot.work = Work::ChangeRoot { recovery: Some(recovery), over_waiting: waiting };
     }
-    let state = Ps::Preview(s::Preview { rows, waiting: p.at("waiting").as_u64().unwrap_or_default() as u32 });
+    let state = Ps::Preview(s::Preview { rows, waiting });
     set(inner, name, state, Waits::Preview);
     Ok(())
 }

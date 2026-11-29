@@ -196,8 +196,9 @@ message ProcessState {
 
   message Preview {
     repeated Row rows = 1;
-    // Devices not yet heard from.
-    uint32 waiting = 2;
+    // An earlier change of the main device whose records never came; the
+    // person's yes writes over it, so screens ask for that first.
+    bool waiting = 2;
 
     message Row {
       DeviceRef device = 1;

@@ -577,7 +577,11 @@ impl Phone {
                     .collect();
                 Ok(json!({ "peers": ps }))
             }
-            "devices" => Ok(json!({ "devices": self.devices() })),
+            "devices" => {
+                let mut list = self.devices();
+                cbb_member::roster::reached(&mut list, &l.mesh);
+                Ok(json!({ "devices": list }))
+            }
             // Sync away from home: on with new tunnel keys, or off; and its
             // state, null while it is off.
             "away" => {

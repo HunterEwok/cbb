@@ -163,7 +163,7 @@ fn a_phone_makes_a_group_and_works_in_it() {
     assert_eq!(h.role, Role::Root as i32);
     let R::GroupSnapshot(g) = c.ok(Op::GroupSnapshot(Default::default())) else { panic!() };
     assert_eq!(g.role, Role::Root as i32);
-    assert_eq!(g.root.unwrap().name, "iPhone");
+    assert_eq!(g.root.as_ref().unwrap().name, "iPhone");
     let R::DevicesList(l) = c.ok(Op::DevicesList(api::DevicesList { offline: true })) else { panic!() };
     assert!(l.devices.iter().any(|d| d.self_ && d.root), "{l:?}");
 
@@ -180,6 +180,20 @@ fn a_phone_makes_a_group_and_works_in_it() {
     assert!(app.events.lock().unwrap().iter().any(|e| matches!(e.event, Some(api::event::Event::ClipStanding(_)))));
     let R::Standing(st) = c.ok(Op::ClipSync(api::ClipSync { on: true, for_ms: 0 })) else { panic!() };
     assert!(!st.sync_off);
+
+    // The main device mutes itself in its own member, and unmutes.
+    let me = g.root.unwrap().id;
+    let mute =
+        |c: api::command_send::Command| Op::CommandSend(api::CommandSend { device: me.clone(), command: Some(c) });
+    let R::CommandSend(r) = c.ok(mute(api::command_send::Command::Mute(api::command_send::Mute { for_ms: 0 }))) else {
+        panic!()
+    };
+    assert_eq!(r.status, api::CommandStatus::Done as i32);
+    let R::Standing(st) = c.ok(Op::ClipStanding(Default::default())) else { panic!() };
+    assert!(st.muted, "{st:?}");
+    c.ok(mute(api::command_send::Command::Unmute(Default::default())));
+    let R::Standing(st) = c.ok(Op::ClipStanding(Default::default())) else { panic!() };
+    assert!(!st.muted, "{st:?}");
 
     let R::GroupLifetimes(l) =
         c.ok(Op::GroupLifetimes(api::GroupLifetimes { copy_ms: Some(600_000), secret_ms: None }))
@@ -250,7 +264,11 @@ fn the_host_operations_without_a_group_answer() {
 
     let report = api::HostBugReport {
         kind: "panic".into(),
-        error: Some(api::Error { code: "engine/panic".into(), details: "panic: boom at ffi/src/x.rs:3:9".into(), ..Default::default() }),
+        error: Some(api::Error {
+            code: "engine/panic".into(),
+            details: "panic: boom at ffi/src/x.rs:3:9".into(),
+            ..Default::default()
+        }),
         app: "ios".into(),
         version: "0.6.0".into(),
         log: "one\ntwo".into(),
@@ -259,7 +277,9 @@ fn the_host_operations_without_a_group_answer() {
     };
     let R::HostBugReport(b) = c.ok(Op::HostBugReport(report)) else { panic!() };
     assert!(!b.fingerprint.is_empty() && ["ask", "send", "skip"].contains(&b.action.as_str()), "{b:?}");
-    let R::HostBug(st) = c.ok(Op::HostBugAllow(api::HostBugAllow { state: Vec::new(), always: true })) else { panic!() };
+    let R::HostBug(st) = c.ok(Op::HostBugAllow(api::HostBugAllow { state: Vec::new(), always: true })) else {
+        panic!()
+    };
     let R::HostBug(p) = c.ok(Op::HostBugPending(api::HostBugPending { state: st.state, now_ms: 1 })) else { panic!() };
     assert!(p.queue.is_empty());
 

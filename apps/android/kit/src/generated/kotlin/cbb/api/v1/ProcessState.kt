@@ -1667,15 +1667,16 @@ public class ProcessState(
   public class Preview(
     rows: List<Row> = emptyList(),
     /**
-     * Devices not yet heard from.
+     * An earlier change of the main device whose records never came; the
+     * person's yes writes over it, so screens ask for that first.
      */
     @field:WireField(
       tag = 2,
-      adapter = "com.squareup.wire.ProtoAdapter#UINT32",
+      adapter = "com.squareup.wire.ProtoAdapter#BOOL",
       label = WireField.Label.OMIT_IDENTITY,
       schemaIndex = 1,
     )
-    public val waiting: Int = 0,
+    public val waiting: Boolean = false,
     unknownFields: ByteString = ByteString.EMPTY,
   ) : Message<Preview, Nothing>(ADAPTER, unknownFields) {
     @field:WireField(
@@ -1721,7 +1722,7 @@ public class ProcessState(
 
     public fun copy(
       rows: List<Row> = this.rows,
-      waiting: Int = this.waiting,
+      waiting: Boolean = this.waiting,
       unknownFields: ByteString = this.unknownFields,
     ): Preview = Preview(rows, waiting, unknownFields)
 
@@ -1738,31 +1739,31 @@ public class ProcessState(
         override fun encodedSize(`value`: Preview): Int {
           var size = value.unknownFields.size
           size += Row.ADAPTER.asRepeated().encodedSizeWithTag(1, value.rows)
-          if (value.waiting != 0) {
-            size += ProtoAdapter.UINT32.encodedSizeWithTag(2, value.waiting)
+          if (value.waiting != false) {
+            size += ProtoAdapter.BOOL.encodedSizeWithTag(2, value.waiting)
           }
           return size
         }
 
         override fun encode(writer: ProtoWriter, `value`: Preview) {
           Row.ADAPTER.asRepeated().encodeWithTag(writer, 1, value.rows)
-          if (value.waiting != 0) {
-            ProtoAdapter.UINT32.encodeWithTag(writer, 2, value.waiting)
+          if (value.waiting != false) {
+            ProtoAdapter.BOOL.encodeWithTag(writer, 2, value.waiting)
           }
           writer.writeBytes(value.unknownFields)
         }
 
         override fun encode(writer: ReverseProtoWriter, `value`: Preview) {
           writer.writeBytes(value.unknownFields)
-          if (value.waiting != 0) {
-            ProtoAdapter.UINT32.encodeWithTag(writer, 2, value.waiting)
+          if (value.waiting != false) {
+            ProtoAdapter.BOOL.encodeWithTag(writer, 2, value.waiting)
           }
           Row.ADAPTER.asRepeated().encodeWithTag(writer, 1, value.rows)
         }
 
         override fun decode(reader: ProtoReader): Preview {
           val rows = mutableListOf<Row>()
-          var waiting: Int = 0
+          var waiting: Boolean = false
           val unknownFields = reader.forEachTag { tag ->
             if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
               when (tag) {
@@ -1774,7 +1775,7 @@ public class ProcessState(
             }
             when (tag) {
               1 -> rows.add(Row.ADAPTER.decode(reader))
-              2 -> waiting = ProtoAdapter.UINT32.decode(reader)
+              2 -> waiting = ProtoAdapter.BOOL.decode(reader)
               else -> reader.readUnknownField(tag)
             }
           }

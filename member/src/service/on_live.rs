@@ -403,6 +403,7 @@ impl Service {
                 d.hub = if d.this { serving } else { held.contains(&d.id) };
             }
         }
+        roster::reached(&mut list, &live.mesh);
         list
     }
 

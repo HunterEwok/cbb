@@ -644,6 +644,25 @@ impl V06 {
         use api::command_send::{Command as C, paste::What};
         let s = &self.inner;
         let device = json!(hex(&c.device));
+        // An admin phone mutes itself in its own member, with no command.
+        if hex(&c.device) == s.device_id()
+            && let Some(C::Mute(_) | C::Unmute(_)) = &c.command
+        {
+            s.group.ok_or_else(error::not_admin)?;
+            let until = match &c.command {
+                Some(C::Mute(m)) if m.for_ms > 0 => json!(convert::wall_ms().saturating_add(m.for_ms)),
+                Some(C::Mute(_)) => json!(0),
+                _ => Value::Null,
+            };
+            s.op("set_mute", json!({ "until_ms": until }), Kind::Refused)?;
+            let standing = convert::standing(&s.op("muted", json!({}), Kind::Failed)?);
+            s.emit(api::event::Event::ClipStanding(standing));
+            return Ok(R::CommandSend(api::CommandSendResult {
+                device: Some(device_ref(&s.device_id(), &s.cfg.name)),
+                status: api::CommandStatus::Done as i32,
+                reason: String::new(),
+            }));
+        }
         let (action, args) = match c.command.ok_or_else(|| error::refused("api/args", "Say which command to send."))? {
             C::Mute(m) => ("mute", json!({ "device": device, "for_ms": m.for_ms })),
             C::Unmute(_) => ("unmute", json!({ "device": device })),
@@ -661,7 +680,8 @@ impl V06 {
                 };
                 ("paste", json!({ "device": device, "text": text, "method": method, "enter": p.enter, "kind": kind }))
             }
-            C::Action(_) | C::Attest(_) | C::Relay(_) => {
+            C::Action(a) => ("action", json!({ "device": device, "name": a.id })),
+            C::Attest(_) | C::Relay(_) => {
                 return Err(error::unavailable("this command from a phone with the core 0.6"));
             }
         };
@@ -868,13 +888,17 @@ impl V06 {
             Op::HostPushOpen(o) => R::HostPushOpen(push_open(&core, o)?),
             Op::HostBugReport(b) => R::HostBugReport(bug_report(&core, b)?),
             Op::HostBugAllow(b) => {
-                let a = core(json!({ "abi": 1, "op": "bug_allow", "args": { "state": bug_state(&b.state)?, "always": b.always } }))?;
+                let a = core(
+                    json!({ "abi": 1, "op": "bug_allow", "args": { "state": bug_state(&b.state)?, "always": b.always } }),
+                )?;
                 R::HostBug(bug_result(&a))
             }
             // Cancelling sends nothing and keeps the state: the report that
             // waits is the app's.
             Op::HostBugCancel(b) => {
-                let a = core(json!({ "abi": 1, "op": "bug_pending", "args": { "state": bug_state(&b.state)?, "now_ms": convert::wall_ms() } }))?;
+                let a = core(
+                    json!({ "abi": 1, "op": "bug_pending", "args": { "state": bug_state(&b.state)?, "now_ms": convert::wall_ms() } }),
+                )?;
                 R::HostBug(bug_result(&a))
             }
             Op::HostBugSent(b) => {
@@ -884,7 +908,9 @@ impl V06 {
                 R::HostBug(bug_result(&a))
             }
             Op::HostBugPending(b) => {
-                let a = core(json!({ "abi": 1, "op": "bug_pending", "args": { "state": bug_state(&b.state)?, "now_ms": b.now_ms } }))?;
+                let a = core(
+                    json!({ "abi": 1, "op": "bug_pending", "args": { "state": bug_state(&b.state)?, "now_ms": b.now_ms } }),
+                )?;
                 R::HostBug(bug_result(&a))
             }
             Op::HostReleaseCheck(c) => R::HostReleaseCheck(release_check(&core, c)?),
@@ -898,7 +924,8 @@ fn json_bytes(b: &[u8], what: &str) -> Result<Value, api::Error> {
     if b.is_empty() {
         return Ok(Value::Null);
     }
-    serde_json::from_slice(b).map_err(|e| error::refused("api/args", &format!("The {what} does not decode.")).details(e.to_string()))
+    serde_json::from_slice(b)
+        .map_err(|e| error::refused("api/args", &format!("The {what} does not decode.")).details(e.to_string()))
 }
 
 fn bug_state(b: &[u8]) -> Result<Value, api::Error> {
@@ -922,7 +949,10 @@ fn bug_result(a: &Value) -> api::HostBugResult {
     api::HostBugResult { state: a.at("state").to_string().into_bytes(), queue: queue.unwrap_or_default() }
 }
 
-fn bug_report(core: &impl Fn(Value) -> Result<Value, api::Error>, b: api::HostBugReport) -> Result<api::HostBugReportResult, api::Error> {
+fn bug_report(
+    core: &impl Fn(Value) -> Result<Value, api::Error>,
+    b: api::HostBugReport,
+) -> Result<api::HostBugReportResult, api::Error> {
     let e = b.error.unwrap_or_default();
     let input = json!({
         "kind": b.kind, "name": e.code, "message": e.message, "details": e.details,
@@ -977,11 +1007,17 @@ fn push_registration(
     })
 }
 
-fn push_open(core: &impl Fn(Value) -> Result<Value, api::Error>, o: api::HostPushOpen) -> Result<api::HostPushOpenResult, api::Error> {
+fn push_open(
+    core: &impl Fn(Value) -> Result<Value, api::Error>,
+    o: api::HostPushOpen,
+) -> Result<api::HostPushOpenResult, api::Error> {
     use api::host_push_open_result::{Kind, PushCopy, PushEvent, PushWaits};
     let keys: Vec<Value> = o.keys.iter().map(|k| json!({ "key": b64::encode(&k.key), "seq": k.seq })).collect();
-    let origins: Vec<Value> =
-        o.origins.iter().map(|x| json!({ "key": b64::encode(&x.key), "rights": x.rights, "frozen": x.frozen })).collect();
+    let origins: Vec<Value> = o
+        .origins
+        .iter()
+        .map(|x| json!({ "key": b64::encode(&x.key), "rights": x.rights, "frozen": x.frozen }))
+        .collect();
     let sealing: Vec<Value> =
         o.sealing.iter().map(|x| json!({ "epoch": x.epoch, "secret": b64::encode(&x.secret) })).collect();
     let a = core(json!({ "abi": 1, "op": "push_open", "args": {
@@ -1043,7 +1079,10 @@ fn release_check(
         None => return Err(error::refused("api/args", "The check names no file.")),
     };
     let a = core(json!({ "abi": 1, "op": op, "args": args }))?;
-    Ok(api::HostReleaseCheckResult { value: a.at("value").to_string().into_bytes(), seen: a.at("seen").to_string().into_bytes() })
+    Ok(api::HostReleaseCheckResult {
+        value: a.at("value").to_string().into_bytes(),
+        seen: a.at("seen").to_string().into_bytes(),
+    })
 }
 
 #[cfg(test)]

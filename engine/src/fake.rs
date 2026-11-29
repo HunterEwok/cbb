@@ -500,7 +500,7 @@ fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>
                     outcome: if d.admin { "admin_lost" } else { "stays" }.into(),
                 })
                 .collect();
-            let preview = Ps::Preview(s::Preview { rows, waiting: 0 });
+            let preview = Ps::Preview(s::Preview { rows, waiting: false });
             (
                 Kind::ChangeRoot,
                 vec![waits(Ps::NeedKey(s::NeedKey {})), waits(preview), step(done(me, None, st.root_generation + 1))],

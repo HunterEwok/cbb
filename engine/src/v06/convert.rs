@@ -239,6 +239,8 @@ fn device(d: &Value) -> api::Device {
         self_: d.at("self").as_bool().unwrap_or(false),
         unlisted: d.get("listed").is_some_and(|l| l == &Value::Bool(false)),
         leaving: false,
+        offers_admin: d.at("offers_admin").as_bool().unwrap_or(false),
+        through_hub: d.at("through_hub").as_bool().unwrap_or(false),
     }
 }
 
