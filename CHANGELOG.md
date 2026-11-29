@@ -34,6 +34,8 @@ All notable changes to cbb are documented in this file. The format follows
   second phone is an iPhone.
 
 ### Fixed
+- Android: a theme's name in Settings is no longer broken inside a word ("Chalkboar / d");
+  a word wider than its swatch is set smaller to fit.
 - A device whose mDNS started again (as when its cache floods) is found again by the members:
   it announces itself only once its old goodbye has expired, instead of within that second,
   when the members only renewed the dying records.

@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -81,6 +82,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -1077,12 +1079,30 @@ private fun ThemeSwatches(selection: String, choose: (String) -> Unit) {
                             if (chosen) Text("✓", color = if (name == ThemeChoice.MATERIAL) swatch.onAccent else swatch.text, fontWeight = FontWeight.Bold, style = glyph(16.dp))
                         }
                         // As many lines as it takes: "Material You", the longer names in Spanish and Swahili, and large text.
-                        Text(stringResource(ThemeChoice.title(name)), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, color = palette.textDim)
+                        SwatchLabel(stringResource(ThemeChoice.title(name)), MaterialTheme.typography.labelSmall, palette.textDim)
                     }
                 }
                 repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
+    }
+}
+
+/**
+ * A swatch's name, broken only between its words: a word wider than the
+ * swatch's room (as "Chalkboard") is set smaller to fit, down to
+ * 70 percent, rather than broken inside.
+ */
+@Composable
+private fun SwatchLabel(text: String, style: TextStyle, color: Color) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val measurer = rememberTextMeasurer()
+        val widest = remember(text, style, measurer) {
+            text.split(' ').maxOf { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width }
+        }
+        val room = constraints.maxWidth
+        val scale = if (widest > room) (room.toFloat() / widest).coerceAtLeast(0.7f) else 1f
+        Text(text, Modifier.fillMaxWidth(), style = style.copy(fontSize = style.fontSize * scale), textAlign = TextAlign.Center, color = color)
     }
 }
 
