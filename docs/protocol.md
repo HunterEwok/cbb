@@ -364,6 +364,11 @@ rescanned every 10 s.
 - On stop, every record gets a goodbye. Goodbyes never carry the cache-flush bit, so they end
   only their own record. A service that stops sends its mDNS goodbyes before the member
   goodbyes (section 4).
+- A responder started again in a running service (as after its cache floods) announces only
+  once the old one's goodbyes have expired at the members: an announcement within that second
+  renews the dying records, and the members never learn that the device is back. The new
+  responder browses before the old one says goodbye, and announces when its own cache lets
+  the goodbye for this device go, or after 3 s at the latest.
 
 ### Browsing
 
@@ -433,6 +438,10 @@ version number.
   (30 s, and 5 s more), so that of two members that find each other the lower device ID still
   dials. It keeps doing so, with the same waits, until it holds the hub's tunnel offer
   (section 11) or the service stops; the address is not stored.
+- A computer that joined at home, at an address given or found, whose device ID is lower than
+  that of the member that admitted it (the window's key names it), dials that member there
+  at once, without those waits, until a connection to it is up: of the two it dials anyway,
+  and its first connection to the group so waits on no mDNS.
 - Addresses come from discovery; a member MUST NOT authenticate a peer by resolving a
   `.local` name, since the key in the handshake, not the name, says who the peer is. They are
   tried IPv4 first, then routable IPv6, then link-local IPv6. After a round of failures the

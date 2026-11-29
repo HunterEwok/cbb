@@ -30,6 +30,13 @@ All notable changes to cbb are documented in this file. The format follows
   and the iPhone's Home in every language is pictured for the App Store; the made-up group's
   second phone is an iPhone.
 
+### Fixed
+- A device whose mDNS started again (as when its cache floods) is found again by the members:
+  it announces itself only once its old goodbye has expired, instead of within that second,
+  when the members only renewed the dying records.
+- A computer that joins at home dials the member that admitted it at once when its device ID
+  is the lower, instead of waiting for mDNS to find that member.
+
 ## [0.6.0] - 2026-11-27
 
 In short, for 0.6: every computer and small device runs one `cbb` in Rust on the same core as

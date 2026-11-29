@@ -658,3 +658,14 @@ fn a_computer_joins_from_afar_through_the_hub() {
     lb.close();
     la.close();
 }
+
+/// A device that joined dials the member it joined through at once only
+/// when the rule has it dial that member anyway: its ID is the lower.
+#[test]
+fn the_lower_id_dials_the_member_it_joined_through() {
+    let low = cbb_core::format::DeviceId([1; 16]);
+    let high = cbb_core::format::DeviceId([2; 16]);
+    assert!(dials_first(&low, &high));
+    assert!(!dials_first(&high, &low));
+    assert!(!dials_first(&low, &low));
+}

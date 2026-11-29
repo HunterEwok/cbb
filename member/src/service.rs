@@ -226,8 +226,9 @@ struct Service {
     creating: Mutex<()>,
     /// The address this device joined at, given by hand, as an SSH forward
     /// or a VPN address that discovery cannot find: the group that starts
-    /// next keeps a connection there (keep_joined).
-    joined_at: Mutex<Option<SocketAddr>>,
+    /// next keeps a connection there (keep_joined), with the ID of the
+    /// member there when the window named its key.
+    joined_at: Mutex<Option<(SocketAddr, Option<cbb_core::format::DeviceId>)>>,
     /// The pairing window open here; one at a time.
     pairing: Mutex<Option<Pairing>>,
     /// The member port, for the address a pairing window shows.
