@@ -100,6 +100,15 @@ final class WatchModel: NSObject, ObservableObject {
 
     override init() {
         super.init()
+        #if DEBUG
+        // The made-up group for the App Store's screenshots, as the phone's
+        // -showcase (docs/testing.md): nothing is asked of a phone.
+        if ProcessInfo.processInfo.arguments.contains("-showcase") {
+            state = Self.showcase
+            reachable = true
+            return
+        }
+        #endif
         guard WCSession.isSupported() else { return }
         WCSession.default.delegate = self
         WCSession.default.activate()
@@ -184,6 +193,30 @@ final class WatchModel: NSObject, ObservableObject {
         log.notice("the phone left the group: the watch's admin key is deleted")
     }
 }
+
+#if DEBUG
+extension WatchModel {
+    /// The phone's -showcase group as the watch lists it.
+    static var showcase: WatchState {
+        var s = WatchState()
+        s.hasGroup = true
+        s.group = "showcase"
+        s.devices = [
+            .init(id: "ewok-iphone", name: "ewok-iphone", symbol: "iphone", online: true, phone: true),
+            .init(id: "mac", name: "studio-mac", symbol: "laptopcomputer", online: true),
+            .init(id: "thinkpad", name: "thinkpad", symbol: "laptopcomputer", online: true),
+            .init(id: "win", name: "win-desk", symbol: "desktopcomputer", online: false),
+            .init(id: "family", name: "iphone", symbol: "iphone", online: true),
+            .init(id: "deck", name: "steamdeck", symbol: "gamecontroller", online: false),
+            .init(id: "pi", name: "pi4", symbol: "cpu", online: true),
+        ]
+        s.away = .connected
+        s.sync = true
+        s.signs = false
+        return s
+    }
+}
+#endif
 
 extension WatchModel: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {

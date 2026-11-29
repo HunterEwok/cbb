@@ -39,8 +39,10 @@ run() {
 run "$cbb" version
 run "$helper" version
 run "$cbb" update -check
-# The release signed by the throwaway roots is refused.
-! grep -q "exit 0" "$work/with" || { echo "cbb update -check took a release of other roots" >&2; exit 1; }
+# The release signed by the throwaway roots (9.0.0) is never taken. The
+# check itself may succeed: a release build asks the real releases, and
+# once one is out it answers which is the newest.
+! grep -q "9\.0\.0" "$work/with" || { echo "cbb update -check took a release of other roots" >&2; exit 1; }
 # The helper is asked one thing a hook changes.
 said=$("$probe" "$helper" 2>&1) || { echo "$said" >&2; echo "hookprobe failed" >&2; exit 1; }
 case $said in

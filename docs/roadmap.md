@@ -318,7 +318,7 @@ documentation describes them.
   command on each computer. See [Consent to sync away from home](#consent-to-sync-away-from-home).
 - **59.** **Planned before 0.6 release.** App store signing setup (must precede the 0.6 tag because
   an Android signing key cannot change after install):
-  - RuStore (Android): upload the signed `cbb-fdroid-X.Y.Z.apk` (no self-updater, no Wear OS) rather
+  - RuStore (Android): upload the signed `cbb-rustore-android-X.Y.Z.apk`, the F-Droid build (no self-updater, no Wear OS) rather
     than an AAB so RuStore never holds the signing key and shares one certificate with GitHub and
     F-Droid builds.
   - RuStore (Aurora OS): sign Aurora 5 RPMs and device test builds with the `regular` developer

@@ -356,6 +356,7 @@
     <string name="pause_hour">एक घंटे के लिए</string>
     <string name="pause_quarter">15 मिनट के लिए</string>
     <string name="period_overdue">घर से बाहर सिंक के लिए समूह की कुंजियों की अवधि समाप्त हो गई है: जब तक यह फ़ोन मुख्य डिवाइस की कुंजी से उन्हें नवीनीकृत नहीं करता, उसका रिले और हब किसी डिवाइस को नहीं लेते।</string>
+    <string name="privacy_policy">गोपनीयता नीति</string>
     <string name="push_copy">कॉपी करें</string>
     <string name="push_copy_waits">एक कॉपी इंतज़ार में है। ऐप खोलें।</string>
     <string name="push_event_joined">आपके समूह में एक डिवाइस जुड़ा। देखने के लिए ऐप खोलें।</string>

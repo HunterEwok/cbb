@@ -1005,7 +1005,8 @@ verified by `apps/harmony/check.sh`).
 ## Releasing the Android app
 
 Each release publishes `cbb-X.Y.Z.apk` (`full` flavor), `cbb-fdroid-X.Y.Z.apk` (`fdroid` flavor),
-and `cbb-wear-X.Y.Z.apk` (Wear OS), signed with the project's release key
+the same file again as `cbb-rustore-android-X.Y.Z.apk` for RuStore, and `cbb-wear-X.Y.Z.apk` (Wear OS),
+signed with the project's release key
 ([maintaining.md](maintainers/maintaining.md#android-signing-key)).
 
 ### Updates
@@ -1043,7 +1044,7 @@ once a day on foreground launch.
   Uses a no-op `WatchLink` (`src/fdroid/.../WatchLink.kt`), UnifiedPush
   (`org.unifiedpush.android:connector` in `src/fdroid/.../PushPlatform.kt`) for sealed push, and
   `BuildConfig.STORE = "org.fdroid.fdroid"` with no installer permissions. RuStore takes the same
-  APK ([Maintaining: RuStore](maintainers/maintaining.md#rustore)).
+  APK, published as `cbb-rustore-android-X.Y.Z.apk` ([Maintaining: RuStore](maintainers/maintaining.md#rustore)).
 
 All three share application ID `tools.cbb`. `full` and `fdroid` share the release signing key, so
 users can switch between them in place while keeping group state and settings; `play` has Google

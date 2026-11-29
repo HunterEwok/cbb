@@ -18,8 +18,17 @@ All notable changes to cbb are documented in this file. The format follows
   `testflight.sh` checks.
 - F-Droid's recipe names the release certificate, and the maintainers' guide covers Google Play
   and RuStore.
+- Each release publishes the files for RuStore, named for it: the F-Droid build once more as
+  `cbb-rustore-android-X.Y.Z.apk`, and the Aurora OS 5 app's RPMs, signed with the developer
+  certificate, as `cbb-rustore-aurora-X.Y.Z-32bit.rpm` and `cbb-rustore-aurora-X.Y.Z-64bit.rpm`.
 - While cbb.tools is closed, its privacy policy and troubleshooting guide stay open in every
   language, for the app stores' links.
+- The iPhone and Android apps link to the privacy policy, in the app's language, from
+  Settings > About; the policy now says what the push service learns, what is kept and how to
+  delete it.
+- The watch app shows the same made-up group as the iPhone app's `-showcase` in debug builds,
+  and the iPhone's Home in every language is pictured for the App Store; the made-up group's
+  second phone is an iPhone.
 
 ## [0.6.0] - 2026-11-27
 

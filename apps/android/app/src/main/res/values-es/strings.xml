@@ -356,6 +356,7 @@
     <string name="pause_hour">Durante una hora</string>
     <string name="pause_quarter">Durante 15 minutos</string>
     <string name="period_overdue">Las claves del grupo para sincronizar fuera de casa han caducado: su relé y sus hubs no aceptan ningún dispositivo hasta que este teléfono las renueve con la clave del dispositivo principal.</string>
+    <string name="privacy_policy">Política de privacidad</string>
     <string name="push_copy">Copiar</string>
     <string name="push_copy_waits">Hay una copia esperando. Abre la app.</string>
     <string name="push_event_joined">Un dispositivo se unió a tu grupo. Abre la app para verlo.</string>

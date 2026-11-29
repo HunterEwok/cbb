@@ -20,7 +20,7 @@ import (
 // tools/e2e/previous.sh downloads) and this build's (CBB_TEST_ALONE) join one
 // group, the previous one also dialing this build directly, sync both
 // ways and take the record of a device admitted after them, and the
-// previous one takes its own removal. The previous release is driven only through its own command
+// group refuses the previous one once it is removed. The previous release is driven only through its own command
 // line, which may differ from this build's.
 func TestPreviousRelease(t *testing.T) {
 	prev, cur := os.Getenv("CBB_PREVIOUS"), os.Getenv("CBB_TEST_ALONE")
@@ -34,8 +34,13 @@ func TestPreviousRelease(t *testing.T) {
 	root := startService(t, &h, "root")
 	join := func(bin, name string) string {
 		t.Helper()
-		c, code := openWindow(t, root)
+		// The window's link, not its six digits: mDNS announces the window
+		// at the runner's own addresses, not at the loopback one given.
+		c, code, link := openWindowLink(t, root)
 		defer c.Close()
+		if link != "" {
+			code = link
+		}
 		dir := t.TempDir()
 		cmd := exec.Command(bin, "-state", dir, "pair", "-name", name, "-code", root.addr())
 		cmd.Stdin = strings.NewReader(code + "\n")
@@ -96,12 +101,17 @@ func TestPreviousRelease(t *testing.T) {
 		return err == nil && out == "from a device admitted later"
 	})
 
-	// Its removal reaches it.
+	// Its removal: the group refuses it and gives it no records, so it
+	// need not learn of it (design.md, "Removing a device"): the root no
+	// longer lists it and no member stays connected to it.
 	if _, err := root.do(t, control.Header{Op: control.OpRemove, Device: "previous"}, ""); err != nil {
 		t.Fatal(err)
 	}
-	waitFor(t, "the previous release takes its removal", func() bool {
-		out, _ := runCLI(prev, previous.socket, "", "status")
-		return strings.Contains(out, "removed")
+	waitFor(t, "the group refuses the previous release", func() bool {
+		if strings.Contains(" "+listed(root.devices(t))+" ", " previous ") {
+			return false
+		}
+		out, err := runCLI(prev, previous.socket, "", "status")
+		return err == nil && strings.Contains(out, "No members connected.")
 	})
 }

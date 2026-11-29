@@ -989,9 +989,13 @@ Privacy answers in App Store Connect; `testflight.sh` refuses an archive whose a
 lacks it.
 
 The App Store's screenshots come from CI's `ios-screens-iPhone` and `ios-screens-iPad` artifacts:
-iPhone Home and a device's card (`PhoneHomeUITests`, 1206 × 2622, scaled to the 6.9-inch
-1320 × 2868) and the iPad's sidebar, card and settings (`PadUITests`, 13-inch, turned to
-landscape 2752 × 2064).
+iPhone Home and a device's card (`PhoneHomeUITests`, 1206 × 2622, the required "iPhone with
+Dynamic Island (medium display)" size as it is) and the iPad's sidebar, card and settings
+(`PadUITests`, 13-inch, turned to landscape 2752 × 2064). The other slots are taken on the Mac's
+newest simulators: the same tests on the largest iPhone (1320 × 2868) and on iPhone Duo (its
+outer and inner displays), and the watch app launched with `-showcase`, which shows the same
+made-up group, captured with `xcrun simctl io <device> screenshot` (Apple Watch Ultra, one size
+for every language).
 
 App Store Connect prompts for encryption export compliance on each uploaded build until
 `ITSAppUsesNonExemptEncryption` is set in `Info.plist`. App Store provisioning profiles expire
@@ -1025,8 +1029,9 @@ To verify macOS signing and notarization without a release, trigger `release.yml
 ## Android signing key
 
 The `android` job in `.github/workflows/release.yml` builds three signed APKs from the tag—the full
-phone build (`cbb-X.Y.Z.apk`), the F-Droid build (`cbb-fdroid-X.Y.Z.apk`), and the Wear OS app
-(`cbb-wear-X.Y.Z.apk`)—verifies all three with `apksigner verify --print-certs`, and generates
+phone build (`cbb-X.Y.Z.apk`), the F-Droid build (`cbb-fdroid-X.Y.Z.apk`, published once more as
+`cbb-rustore-android-X.Y.Z.apk` for RuStore), and the Wear OS app (`cbb-wear-X.Y.Z.apk`)—verifies all three
+with `apksigner verify --print-certs`, and generates
 `sbom-android.cdx.json`. Android accepts app updates only when signed with the same key, so create
 the keystore once and keep an encrypted offline backup permanently:
 
@@ -1080,7 +1085,9 @@ Aurora OS installs an RPM only when signed with an Open Mobile Platform develope
 and uninstalling removes the app's OP-TEE key, so every build installed on a phone uses this
 certificate.
 
-CI's `Aurora app` jobs build unsigned RPMs. To build signed RPMs from any branch, run
+CI's `Aurora app` jobs build unsigned RPMs. Each release builds the signed RPMs for RuStore and
+publishes them (the `aurora` job, which waits for the approval below; a rehearsal builds them
+unsigned). To build signed RPMs from any branch, run
 [`.github/workflows/aurora.yml`](../../.github/workflows/aurora.yml) manually (**Actions → aurora →
 Run workflow**) and approve the deployment in the **aurora** environment (which requires maintainer
 review so arbitrary branches cannot access the key).
@@ -1094,8 +1101,9 @@ gh secret set CBB_AURORA_KEY_PASSWORD -R HunterEwok/cbb --env aurora
 ```
 
 `apps/silica/ci.sh` signs the RPMs inside the Platform SDK using `rpmsign-external` (passing the
-passphrase via `KEY_PASSPHRASE`) and uploads `tools.cbb.aurora-X.Y.Z-1.armv7hl.rpm` and
-`tools.cbb.aurora-X.Y.Z-1.aarch64.rpm` as workflow artifacts.
+passphrase via `KEY_PASSPHRASE`); the workflow names them for RuStore's two fields and uploads them
+as workflow artifacts: `cbb-rustore-aurora-X.Y.Z-32bit.rpm` (armv7hl) and
+`cbb-rustore-aurora-X.Y.Z-64bit.rpm` (aarch64). A phone installs the same files.
 
 ## F-Droid
 
@@ -1175,10 +1183,12 @@ In Play Console (the account is a personal one):
 RuStore takes the Android app and the Aurora OS app, each with the project's own signature, so
 RuStore holds no signing key:
 
-- **Android**: upload the signed `cbb-fdroid-X.Y.Z.apk` from the release, not a bundle. It has no
-  self-update and no Google services, and shares the release certificate with the GitHub and
-  F-Droid builds, so the three update each other.
-- **Aurora OS**: upload the `tools.cbb.aurora-X.Y.Z-1.armv7hl.rpm` and `aarch64` RPMs signed with
+- **Android**: upload the signed `cbb-rustore-android-X.Y.Z.apk` from the release, not a bundle. It is
+  the F-Droid build under RuStore's own name: no self-update and no Google services, and the
+  release certificate it shares with the GitHub and F-Droid builds lets the three update each
+  other.
+- **Aurora OS** (Aurora OS 5 only): upload `cbb-rustore-aurora-X.Y.Z-32bit.rpm` into the 32-bit
+  field and `cbb-rustore-aurora-X.Y.Z-64bit.rpm` into the 64-bit one, from the release, signed with
   the `regular` developer certificate ([Signing for Aurora OS](#signing-for-aurora-os)).
 
 Both need the RuStore Console developer account, the store texts (from

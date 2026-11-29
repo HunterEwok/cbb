@@ -528,6 +528,8 @@ jobs:
           "$apksigner" verify --print-certs wear/build/outputs/apk/release/wear-release.apk
           cp app/build/outputs/apk/full/release/app-full-release.apk "$RUNNER_TEMP/dist/cbb-$version.apk"
           cp app/build/outputs/apk/fdroid/release/app-fdroid-release.apk "$RUNNER_TEMP/dist/cbb-fdroid-$version.apk"
+          # RuStore takes the same build under its own name, so that each store has its file.
+          cp app/build/outputs/apk/fdroid/release/app-fdroid-release.apk "$RUNNER_TEMP/dist/cbb-rustore-android-$version.apk"
           cp wear/build/outputs/apk/release/wear-release.apk "$RUNNER_TEMP/dist/cbb-wear-$version.apk"
           # The bundles for Google Play, the play build and the Wear OS app, signed with the
           # upload key; they go to Google Play by hand (docs/maintainers/maintaining.md,
@@ -571,6 +573,14 @@ jobs:
           path: ${{ runner.temp }}/play/
           if-no-files-found: ignore
           retention-days: 7
+
+  aurora:
+    # The Aurora OS 5 app's RPMs for RuStore, signed with the developer certificate in
+    # the environment aurora (aurora.yml); a rehearsal builds them unsigned.
+    needs: [roots]
+    uses: ./.github/workflows/aurora.yml # zizmor: ignore[self-repository]
+    with:
+      sign: ${{ needs.roots.outputs.sign == 'true' }}
 
   swift-analyzed:
     # Whether CodeQL's analysis of the iPhone app already passed for the tagged
@@ -710,7 +720,7 @@ jobs:
     # The release's files, all in one artifact: on a tag pushed for the
     # release job below, in a rehearsal for whoever reads it. It only reads.
     if: (github.event_name == 'push' && github.ref_type == 'tag') || (github.event_name == 'workflow_dispatch' && inputs.tag != '')
-    needs: [build, macos-app, android, zxnext, openwrt-feed]
+    needs: [build, macos-app, android, aurora, zxnext, openwrt-feed]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -749,7 +759,7 @@ jobs:
           sh packaging/l10n-embed.sh packaging/windows/get.ps1 >dist/get.ps1
           cd dist
           set -- *.tar.gz *.zip get.sh get.ps1 *.cdx.json
-          for f in *.apk *.pkg; do [ -e "$f" ] && set -- "$@" "$f"; done
+          for f in *.apk *.pkg *.rpm; do [ -e "$f" ] && set -- "$@" "$f"; done
           sha256sum -- "$@" >SHA256SUMS
           cat SHA256SUMS
       - name: the winget manifest, from SHA256SUMS

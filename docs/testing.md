@@ -386,6 +386,8 @@ Every app is verified across all eight project languages (`zh`, `en`, `es`, `ru`
 - **iPhone Home (`PhoneHomeUITests`, skipped on iPad)**: Launches the same `-showcase` group with
   the tiles in every language and opens a device's card in English, attaching each screen
   (`phone-home-<language>`, `phone-card-en`) for the App Store's iPhone screenshots.
+- **Apple Watch (`-showcase`)**: The watch app's debug build launched with `-showcase` lists the
+  same made-up group without a paired iPhone, for the App Store's watch screenshots.
 - **iOS CI image**: `iPhone app` runs on GitHub's `xcode-27` image with Xcode 27.2 and the latest
   iOS runtime so clipped-text audits handle Devanagari conjuncts and Chinese punctuation accurately.
 - **Other big screens**: Android `TabletHomeTest` verifies sidebar section state across restarts.

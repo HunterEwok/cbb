@@ -741,6 +741,7 @@
   "Print": {"in": ["ios", "harmony:recovery_print"]},
   "Print or save as PDF": {"in": ["android:recovery_print"]},
   "Print this sheet or save it as a PDF now. It shows only this once.": {"in": ["android:recovery_show_once", "ios"]},
+  "Privacy policy": {"in": ["android:privacy_policy", "ios"]},
   "Proven hardware only": {"in": ["android:key_level_proven", "harmony:settings_level_proven", "ios", "mac", "tray"]},
   "Proven hardware only [aurora:SettingsPage]": {"en": "Proven hardware only", "in": ["aurora:SettingsPage"]},
   "Puts the error itself under each error message": {"in": ["aurora:SettingsPage", "harmony:settings_error_details_note"]},

@@ -587,6 +587,14 @@ internal fun ColumnScope.SettingsContent(model: AppModel, part: SettingsPart?) {
             }
             HorizontalDivider(color = palette.grid)
             Text(
+                stringResource(R.string.privacy_policy),
+                color = palette.accent,
+                modifier = Modifier.fillMaxWidth().focusRing().clickable(role = Role.Button) {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(privacyPolicy(context))))
+                }.padding(Tokens.spacingMedium),
+            )
+            HorizontalDivider(color = palette.grid)
+            Text(
                 stringResource(R.string.source),
                 color = palette.accent,
                 modifier = Modifier.fillMaxWidth().focusRing().clickable(role = Role.Button) {
@@ -595,6 +603,17 @@ internal fun ColumnScope.SettingsContent(model: AppModel, part: SettingsPart?) {
             )
         }
     }
+}
+
+/**
+ * The privacy policy on cbb.tools in the app's language, or in English where
+ * the site has no translation (Google Play's and Apple's rules: a link within
+ * the app). Android still calls Hebrew "iw".
+ */
+internal fun privacyPolicy(context: Context): String {
+    val app = context.resources.configuration.locales[0].language.let { if (it == "iw") "he" else it }
+    val lang = if (app in listOf("en", "ar", "es", "he", "hi", "ru", "sw", "zh")) app else "en"
+    return "https://cbb.tools/$lang/privacy.html"
 }
 
 /**
