@@ -75,6 +75,9 @@ struct NewAnswer {
     fingerprint: String,
     /// How long the window stays open, in seconds.
     expires: u64,
+    /// The member port the window answers on, for an app that announces
+    /// the window itself.
+    port: u16,
     /// The QR code's modules, a row of '1' and '0' each.
     modules: Vec<String>,
 }
@@ -280,7 +283,7 @@ impl Window {
         let modules = crate::join::modules(&qr)?;
         Ok((
             Window { live, shared },
-            NewAnswer { qr, digits, id: cbb_core::bytes::hex(&id), fingerprint, expires: secs, modules },
+            NewAnswer { qr, digits, id: cbb_core::bytes::hex(&id), fingerprint, expires: secs, port, modules },
         ))
     }
 

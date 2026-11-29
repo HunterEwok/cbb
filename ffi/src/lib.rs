@@ -492,7 +492,7 @@ pub unsafe extern "C" fn cbb_invite_free(i: *mut invite::Invite) {
 /// phone's admin key or the root's), which `sign` with `ctx` signs with
 /// until `cbb_window_free`; `addrs` the phone's home addresses without a
 /// port. The member port must listen (the member's `listen`). Writes the
-/// answer, `{"qr", "digits", "id", "fingerprint", "expires", "modules"}`, to `answer` and
+/// answer, `{"qr", "digits", "id", "fingerprint", "expires", "port", "modules"}`, to `answer` and
 /// `answer_len` and returns the window, or null when the answer is an
 /// error.
 ///

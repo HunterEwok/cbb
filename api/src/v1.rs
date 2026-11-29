@@ -2347,11 +2347,16 @@ pub struct ProcessOpen {
 /// Nested message and enum types in `ProcessOpen`.
 pub mod process_open {
     /// Add a device at home (the main device; with core 0.6 also an admin).
-    #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
     pub struct AddDevice {
         /// 0 for the default (5 minutes); at most an hour.
         #[prost(uint32, tag = "1")]
         pub expires_s: u32,
+        /// This device's home addresses without a port, best first, which the
+        /// QR code names with the member port's: a phone's app knows them, and
+        /// opens the port first (host.listen).
+        #[prost(string, repeated, tag = "2")]
+        pub addrs: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     }
     /// Join a group from this device.
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2536,6 +2541,22 @@ pub mod process_state {
         /// QR rows of '1' and '0', for apps without a QR drawer.
         #[prost(string, repeated, tag = "5")]
         pub modules: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+        /// What a host that announces the window itself (EngineConfig.no_mdns)
+        /// puts in its announcement (docs/protocol.md, "Discovery").
+        #[prost(message, optional, tag = "6")]
+        pub announce: ::core::option::Option<show_code::Announce>,
+    }
+    /// Nested message and enum types in `ShowCode`.
+    pub mod show_code {
+        #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+        pub struct Announce {
+            #[prost(uint32, tag = "1")]
+            pub port: u32,
+            #[prost(string, tag = "2")]
+            pub window: ::prost::alloc::string::String,
+            #[prost(string, tag = "3")]
+            pub fingerprint: ::prost::alloc::string::String,
+        }
     }
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
     pub struct Connecting {

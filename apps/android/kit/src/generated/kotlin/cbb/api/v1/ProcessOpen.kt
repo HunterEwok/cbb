@@ -18,6 +18,7 @@ import com.squareup.wire.WireField
 import com.squareup.wire.`internal`.JvmField
 import com.squareup.wire.`internal`.countNonNull
 import com.squareup.wire.`internal`.decodeMessageOrMerge
+import com.squareup.wire.`internal`.immutableCopyOf
 import com.squareup.wire.`internal`.sanitize
 import kotlin.Any
 import kotlin.AssertionError
@@ -30,6 +31,7 @@ import kotlin.Nothing
 import kotlin.String
 import kotlin.Suppress
 import kotlin.Unit
+import kotlin.collections.List
 import okio.ByteString
 
 /**
@@ -287,8 +289,22 @@ public class ProcessOpen(
       schemaIndex = 0,
     )
     public val expires_s: Int = 0,
+    addrs: List<String> = emptyList(),
     unknownFields: ByteString = ByteString.EMPTY,
   ) : Message<AddDevice, Nothing>(ADAPTER, unknownFields) {
+    /**
+     * This device's home addresses without a port, best first, which the
+     * QR code names with the member port's: a phone's app knows them, and
+     * opens the port first (host.listen).
+     */
+    @field:WireField(
+      tag = 2,
+      adapter = "com.squareup.wire.ProtoAdapter#STRING",
+      label = WireField.Label.REPEATED,
+      schemaIndex = 1,
+    )
+    public val addrs: List<String> = immutableCopyOf("addrs", addrs)
+
     @Deprecated(
       message = "Shouldn't be used in Kotlin",
       level = DeprecationLevel.HIDDEN,
@@ -300,6 +316,7 @@ public class ProcessOpen(
       if (other !is AddDevice) return false
       if (unknownFields != other.unknownFields) return false
       if (expires_s != other.expires_s) return false
+      if (addrs != other.addrs) return false
       return true
     }
 
@@ -308,6 +325,7 @@ public class ProcessOpen(
       if (result == 0) {
         result = unknownFields.hashCode()
         result = result * 37 + expires_s.hashCode()
+        result = result * 37 + addrs.hashCode()
         super.hashCode = result
       }
       return result
@@ -316,10 +334,15 @@ public class ProcessOpen(
     override fun toString(): String {
       val result = mutableListOf<String>()
       result += """expires_s=$expires_s"""
+      if (addrs.isNotEmpty()) result += """addrs=${sanitize(addrs)}"""
       return result.joinToString(prefix = "AddDevice{", separator = ", ", postfix = "}")
     }
 
-    public fun copy(expires_s: Int = this.expires_s, unknownFields: ByteString = this.unknownFields): AddDevice = AddDevice(expires_s, unknownFields)
+    public fun copy(
+      expires_s: Int = this.expires_s,
+      addrs: List<String> = this.addrs,
+      unknownFields: ByteString = this.unknownFields,
+    ): AddDevice = AddDevice(expires_s, addrs, unknownFields)
 
     public companion object {
       @JvmField
@@ -336,6 +359,7 @@ public class ProcessOpen(
           if (value.expires_s != 0) {
             size += ProtoAdapter.UINT32.encodedSizeWithTag(1, value.expires_s)
           }
+          size += ProtoAdapter.STRING.asRepeated().encodedSizeWithTag(2, value.addrs)
           return size
         }
 
@@ -343,11 +367,13 @@ public class ProcessOpen(
           if (value.expires_s != 0) {
             ProtoAdapter.UINT32.encodeWithTag(writer, 1, value.expires_s)
           }
+          ProtoAdapter.STRING.asRepeated().encodeWithTag(writer, 2, value.addrs)
           writer.writeBytes(value.unknownFields)
         }
 
         override fun encode(writer: ReverseProtoWriter, `value`: AddDevice) {
           writer.writeBytes(value.unknownFields)
+          ProtoAdapter.STRING.asRepeated().encodeWithTag(writer, 2, value.addrs)
           if (value.expires_s != 0) {
             ProtoAdapter.UINT32.encodeWithTag(writer, 1, value.expires_s)
           }
@@ -355,6 +381,7 @@ public class ProcessOpen(
 
         override fun decode(reader: ProtoReader): AddDevice {
           var expires_s: Int = 0
+          val addrs = mutableListOf<String>()
           val unknownFields = reader.forEachTag { tag ->
             if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
               when (tag) {
@@ -366,11 +393,13 @@ public class ProcessOpen(
             }
             when (tag) {
               1 -> expires_s = ProtoAdapter.UINT32.decode(reader)
+              2 -> addrs.add(ProtoAdapter.STRING.decode(reader))
               else -> reader.readUnknownField(tag)
             }
           }
           return AddDevice(
             expires_s = expires_s,
+            addrs = addrs,
             unknownFields = unknownFields
           )
         }

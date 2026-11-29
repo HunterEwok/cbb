@@ -202,7 +202,7 @@ fn add_device(inner: &Arc<Inner>, a: api::process_open::AddDevice) -> Result<(St
     let m = inner.member()?;
     let key = inner.group.ok_or_else(error::not_admin)?;
     let expires = if a.expires_s == 0 { 300 } else { a.expires_s.min(3600) };
-    let req = json!({ "public": key_b64(key), "expires": expires, "mdns": inner.cfg.mdns });
+    let req = json!({ "public": key_b64(key), "addrs": a.addrs, "expires": expires, "mdns": inner.cfg.mdns });
     let (w, ans) = m.window(req.to_string().as_bytes(), sign_with, key as *const KeyCtx as usize);
     let first = json_answer(&ans, Kind::Refused)?;
     let w = w.ok_or_else(|| error::bug("engine/window", "no window and no error"))?;
@@ -213,6 +213,11 @@ fn add_device(inner: &Arc<Inner>, a: api::process_open::AddDevice) -> Result<(St
         expires_ms: wall_ms()
             .saturating_add(first.at("expires").as_u64().unwrap_or(u64::from(expires)).saturating_mul(1000)),
         modules: modules(first.at("modules")),
+        announce: (!inner.cfg.mdns).then(|| s::show_code::Announce {
+            port: first.at("port").as_u64().unwrap_or_default() as u32,
+            window: text(first.at("id")),
+            fingerprint: text(first.at("fingerprint")),
+        }),
     });
     let stop = Arc::new(AtomicBool::new(false));
     let (name, st) = add(inner, code.clone(), Waits::Nothing, Work::Follow(stop.clone()));

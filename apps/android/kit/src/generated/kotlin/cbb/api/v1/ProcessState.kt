@@ -601,6 +601,17 @@ public class ProcessState(
     )
     public val expires_ms: Long = 0L,
     modules: List<String> = emptyList(),
+    /**
+     * What a host that announces the window itself (EngineConfig.no_mdns)
+     * puts in its announcement (docs/protocol.md, "Discovery").
+     */
+    @field:WireField(
+      tag = 6,
+      adapter = "cbb.api.v1.ProcessState${'$'}ShowCode${'$'}Announce#ADAPTER",
+      label = WireField.Label.OMIT_IDENTITY,
+      schemaIndex = 5,
+    )
+    public val announce: Announce? = null,
     unknownFields: ByteString = ByteString.EMPTY,
   ) : Message<ShowCode, Nothing>(ADAPTER, unknownFields) {
     /**
@@ -629,6 +640,7 @@ public class ProcessState(
       if (invite != other.invite) return false
       if (expires_ms != other.expires_ms) return false
       if (modules != other.modules) return false
+      if (announce != other.announce) return false
       return true
     }
 
@@ -641,6 +653,7 @@ public class ProcessState(
         result = result * 37 + invite.hashCode()
         result = result * 37 + expires_ms.hashCode()
         result = result * 37 + modules.hashCode()
+        result = result * 37 + (announce?.hashCode() ?: 0)
         super.hashCode = result
       }
       return result
@@ -653,6 +666,7 @@ public class ProcessState(
       result += """invite=${sanitize(invite)}"""
       result += """expires_ms=$expires_ms"""
       if (modules.isNotEmpty()) result += """modules=${sanitize(modules)}"""
+      if (announce != null) result += """announce=$announce"""
       return result.joinToString(prefix = "ShowCode{", separator = ", ", postfix = "}")
     }
 
@@ -662,8 +676,9 @@ public class ProcessState(
       invite: String = this.invite,
       expires_ms: Long = this.expires_ms,
       modules: List<String> = this.modules,
+      announce: Announce? = this.announce,
       unknownFields: ByteString = this.unknownFields,
-    ): ShowCode = ShowCode(qr, digits, invite, expires_ms, modules, unknownFields)
+    ): ShowCode = ShowCode(qr, digits, invite, expires_ms, modules, announce, unknownFields)
 
     public companion object {
       @JvmField
@@ -690,6 +705,9 @@ public class ProcessState(
             size += ProtoAdapter.UINT64.encodedSizeWithTag(4, value.expires_ms)
           }
           size += ProtoAdapter.STRING.asRepeated().encodedSizeWithTag(5, value.modules)
+          if (value.announce != null) {
+            size += Announce.ADAPTER.encodedSizeWithTag(6, value.announce)
+          }
           return size
         }
 
@@ -707,11 +725,17 @@ public class ProcessState(
             ProtoAdapter.UINT64.encodeWithTag(writer, 4, value.expires_ms)
           }
           ProtoAdapter.STRING.asRepeated().encodeWithTag(writer, 5, value.modules)
+          if (value.announce != null) {
+            Announce.ADAPTER.encodeWithTag(writer, 6, value.announce)
+          }
           writer.writeBytes(value.unknownFields)
         }
 
         override fun encode(writer: ReverseProtoWriter, `value`: ShowCode) {
           writer.writeBytes(value.unknownFields)
+          if (value.announce != null) {
+            Announce.ADAPTER.encodeWithTag(writer, 6, value.announce)
+          }
           ProtoAdapter.STRING.asRepeated().encodeWithTag(writer, 5, value.modules)
           if (value.expires_ms != 0L) {
             ProtoAdapter.UINT64.encodeWithTag(writer, 4, value.expires_ms)
@@ -733,6 +757,7 @@ public class ProcessState(
           var invite: String = ""
           var expires_ms: Long = 0L
           val modules = mutableListOf<String>()
+          var announce: Announce? = null
           val unknownFields = reader.forEachTag { tag ->
             if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
               when (tag) {
@@ -748,6 +773,7 @@ public class ProcessState(
               3 -> invite = ProtoAdapter.STRING.decode(reader)
               4 -> expires_ms = ProtoAdapter.UINT64.decode(reader)
               5 -> modules.add(ProtoAdapter.STRING.decode(reader))
+              6 -> announce = decodeMessageOrMerge(Announce.ADAPTER, reader, announce)
               else -> reader.readUnknownField(tag)
             }
           }
@@ -757,16 +783,172 @@ public class ProcessState(
             invite = invite,
             expires_ms = expires_ms,
             modules = modules,
+            announce = announce,
             unknownFields = unknownFields
           )
         }
 
         override fun redact(`value`: ShowCode): ShowCode = value.copy(
+          announce = value.announce?.let(Announce.ADAPTER::redact),
           unknownFields = ByteString.EMPTY
         )
       }
 
       private const val serialVersionUID: Long = 0L
+    }
+
+    public class Announce(
+      @field:WireField(
+        tag = 1,
+        adapter = "com.squareup.wire.ProtoAdapter#UINT32",
+        label = WireField.Label.OMIT_IDENTITY,
+        schemaIndex = 0,
+      )
+      public val port: Int = 0,
+      @field:WireField(
+        tag = 2,
+        adapter = "com.squareup.wire.ProtoAdapter#STRING",
+        label = WireField.Label.OMIT_IDENTITY,
+        schemaIndex = 1,
+      )
+      public val window: String = "",
+      @field:WireField(
+        tag = 3,
+        adapter = "com.squareup.wire.ProtoAdapter#STRING",
+        label = WireField.Label.OMIT_IDENTITY,
+        schemaIndex = 2,
+      )
+      public val fingerprint: String = "",
+      unknownFields: ByteString = ByteString.EMPTY,
+    ) : Message<Announce, Nothing>(ADAPTER, unknownFields) {
+      @Deprecated(
+        message = "Shouldn't be used in Kotlin",
+        level = DeprecationLevel.HIDDEN,
+      )
+      override fun newBuilder(): Nothing = throw AssertionError("Builders are deprecated and only available in a javaInterop build; see https://square.github.io/wire/wire_compiler/#kotlin")
+
+      override fun equals(other: Any?): Boolean {
+        if (other === this) return true
+        if (other !is Announce) return false
+        if (unknownFields != other.unknownFields) return false
+        if (port != other.port) return false
+        if (window != other.window) return false
+        if (fingerprint != other.fingerprint) return false
+        return true
+      }
+
+      override fun hashCode(): Int {
+        var result = super.hashCode
+        if (result == 0) {
+          result = unknownFields.hashCode()
+          result = result * 37 + port.hashCode()
+          result = result * 37 + window.hashCode()
+          result = result * 37 + fingerprint.hashCode()
+          super.hashCode = result
+        }
+        return result
+      }
+
+      override fun toString(): String {
+        val result = mutableListOf<String>()
+        result += """port=$port"""
+        result += """window=${sanitize(window)}"""
+        result += """fingerprint=${sanitize(fingerprint)}"""
+        return result.joinToString(prefix = "Announce{", separator = ", ", postfix = "}")
+      }
+
+      public fun copy(
+        port: Int = this.port,
+        window: String = this.window,
+        fingerprint: String = this.fingerprint,
+        unknownFields: ByteString = this.unknownFields,
+      ): Announce = Announce(port, window, fingerprint, unknownFields)
+
+      public companion object {
+        @JvmField
+        public val ADAPTER: ProtoAdapter<Announce> = object : ProtoAdapter<Announce>(
+          FieldEncoding.LENGTH_DELIMITED,
+          Announce::class,
+          "type.googleapis.com/cbb.api.v1.ProcessState.ShowCode.Announce",
+          PROTO_3,
+          null,
+          "cbb/api/v1/process.proto"
+        ) {
+          override fun encodedSize(`value`: Announce): Int {
+            var size = value.unknownFields.size
+            if (value.port != 0) {
+              size += ProtoAdapter.UINT32.encodedSizeWithTag(1, value.port)
+            }
+            if (value.window != "") {
+              size += ProtoAdapter.STRING.encodedSizeWithTag(2, value.window)
+            }
+            if (value.fingerprint != "") {
+              size += ProtoAdapter.STRING.encodedSizeWithTag(3, value.fingerprint)
+            }
+            return size
+          }
+
+          override fun encode(writer: ProtoWriter, `value`: Announce) {
+            if (value.port != 0) {
+              ProtoAdapter.UINT32.encodeWithTag(writer, 1, value.port)
+            }
+            if (value.window != "") {
+              ProtoAdapter.STRING.encodeWithTag(writer, 2, value.window)
+            }
+            if (value.fingerprint != "") {
+              ProtoAdapter.STRING.encodeWithTag(writer, 3, value.fingerprint)
+            }
+            writer.writeBytes(value.unknownFields)
+          }
+
+          override fun encode(writer: ReverseProtoWriter, `value`: Announce) {
+            writer.writeBytes(value.unknownFields)
+            if (value.fingerprint != "") {
+              ProtoAdapter.STRING.encodeWithTag(writer, 3, value.fingerprint)
+            }
+            if (value.window != "") {
+              ProtoAdapter.STRING.encodeWithTag(writer, 2, value.window)
+            }
+            if (value.port != 0) {
+              ProtoAdapter.UINT32.encodeWithTag(writer, 1, value.port)
+            }
+          }
+
+          override fun decode(reader: ProtoReader): Announce {
+            var port: Int = 0
+            var window: String = ""
+            var fingerprint: String = ""
+            val unknownFields = reader.forEachTag { tag ->
+              if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
+                when (tag) {
+                  1 -> {
+                    reader.readUnknownField(tag)
+                    return@forEachTag Unit
+                  }
+                }
+              }
+              when (tag) {
+                1 -> port = ProtoAdapter.UINT32.decode(reader)
+                2 -> window = ProtoAdapter.STRING.decode(reader)
+                3 -> fingerprint = ProtoAdapter.STRING.decode(reader)
+                else -> reader.readUnknownField(tag)
+              }
+            }
+            return Announce(
+              port = port,
+              window = window,
+              fingerprint = fingerprint,
+              unknownFields = unknownFields
+            )
+          }
+
+          override fun redact(`value`: Announce): Announce = value.copy(
+            unknownFields = ByteString.EMPTY
+          )
+        }
+
+        private const val serialVersionUID: Long = 0L
+      }
     }
   }
 

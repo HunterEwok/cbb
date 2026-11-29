@@ -25,6 +25,10 @@ message ProcessOpen {
   message AddDevice {
     // 0 for the default (5 minutes); at most an hour.
     uint32 expires_s = 1;
+    // This device's home addresses without a port, best first, which the
+    // QR code names with the member port's: a phone's app knows them, and
+    // opens the port first (host.listen).
+    repeated string addrs = 2;
   }
 
   // Join a group from this device.
@@ -146,6 +150,15 @@ message ProcessState {
     uint64 expires_ms = 4;
     // QR rows of '1' and '0', for apps without a QR drawer.
     repeated string modules = 5;
+    // What a host that announces the window itself (EngineConfig.no_mdns)
+    // puts in its announcement (docs/protocol.md, "Discovery").
+    Announce announce = 6;
+
+    message Announce {
+      uint32 port = 1;
+      string window = 2;
+      string fingerprint = 3;
+    }
   }
 
   message Connecting {
