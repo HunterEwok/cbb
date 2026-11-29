@@ -18,6 +18,9 @@ All notable changes to cbb are documented in this file. The format follows
   `testflight.sh` checks.
 - F-Droid's recipe names the release certificate, and the maintainers' guide covers Google Play
   and RuStore.
+- The Android stores' pictures: four phone screenshots in 9:16 in English and Russian, drawn with
+  the App Store's made-up group (`StoreScreenshotsTest`), a feature graphic in the App Store
+  artwork's style, and an icon opaque to its edges, as RuStore asks.
 - Each release publishes the files for RuStore, named for it: the F-Droid build once more as
   `cbb-rustore-android-X.Y.Z.apk`, and the Aurora OS 5 app's RPMs, signed with the developer
   certificate, as `cbb-rustore-aurora-X.Y.Z-32bit.rpm` and `cbb-rustore-aurora-X.Y.Z-64bit.rpm`.

@@ -14,7 +14,10 @@
 // on a transparent canvas, at every size the Mac's icon set takes. For
 // Android it writes the foreground of the adaptive icon, the light clipboard
 // on a transparent 432 by 432 canvas inside the launcher's safe zone; the
-// fill is the icon's background colour in res/values/ic_launcher.xml.
+// fill is the icon's background colour in res/values/ic_launcher.xml;
+// for the Android stores (fastlane's icon.png, which F-Droid shows and
+// Google Play and RuStore take) the iPhone's light one at 512 by 512, opaque
+// to its edges as RuStore asks.
 // For HarmonyOS, whose launcher masks the icon too, the iPhone's light one
 // at 1024 by 1024, as the app's and the ability's icon.
 // The single-colour glyph of the menu bar and the tray is in tray.go, and
@@ -41,6 +44,7 @@ const (
 	watchIcon   = "apps/ios/Watch/Assets.xcassets/AppIcon.appiconset/"
 	macIcon     = "apps/macos/CBBMac/Resources/Assets.xcassets/AppIcon.appiconset/"
 	androidIcon = "apps/android/shared/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png"
+	storeIcon   = "apps/android/app/fastlane/metadata/android/en-US/images/icon.png"
 	harmonyApp  = "apps/harmony/AppScope/resources/base/media/app_icon.png"
 	harmonyIcon = "apps/harmony/entry/src/main/resources/base/media/icon.png"
 	harmonyWear = "apps/harmony/wearable/src/main/resources/base/media/icon.png"
@@ -71,6 +75,7 @@ var icons = []iconSpec{
 	// 108 dp with the inner 66 dp always shown, at 4 pixels a dp: a
 	// transparent fill, as the launcher draws the background below.
 	{"apps/design/icon/light.png", androidIcon, color.RGBA{}, 432, 0.5, false},
+	{"apps/design/icon/light.png", storeIcon, paper, 512, 0.78, false},
 	{"apps/design/icon/light.png", harmonyApp, paper, 1024, 0.78, false},
 	{"apps/design/icon/light.png", harmonyIcon, paper, 1024, 0.78, false},
 	// The HarmonyOS watch's circle, as the Apple Watch's.

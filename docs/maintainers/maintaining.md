@@ -1192,5 +1192,31 @@ RuStore holds no signing key:
   the `regular` developer certificate ([Signing for Aurora OS](#signing-for-aurora-os)).
 
 Both need the RuStore Console developer account, the store texts (from
-`apps/android/app/fastlane/metadata/android/ru-RU` for Android), screenshots, and the privacy
-policy link.
+`apps/android/app/fastlane/metadata/android/ru-RU` for Android), the pictures
+([Store pictures](#store-pictures)), and the privacy policy link.
+
+## Store pictures
+
+The Android stores' pictures are in `apps/android/app/fastlane/metadata/android/<locale>/images`,
+where F-Droid reads them; Google Play and RuStore take the same files by hand:
+
+- `icon.png` (en-US, which F-Droid shows for every language): 512 by 512, opaque to its edges, as
+  RuStore asks; written by `go run ./tools/icon`, which CI checks.
+- `phoneScreenshots/1.png` to `4.png` (en-US and ru-RU): 1233 by 2193 pixels (9:16), opaque, under
+  3 MB: Home light and dark, a device's details and Settings, with the App Store's made-up group.
+- `featureGraphic.png` (en-US and ru-RU, the same picture, without words): 1024 by 500, opaque,
+  cut from the App Store's header artwork (the icon between six kinds of device); Google Play
+  requires it, and F-Droid shows it above the description. It is replaced by hand.
+
+They suit all three stores at once: Google Play takes 2 to 8 phone screenshots in 9:16 with sides
+from 320 to 3840 pixels, RuStore at least 3 of at most 2160 by 3840 and 3 MB, in 16:9 (9:16
+standing). After a change to the screens, draw them again (on Linux, as CI's Android jobs), look
+at them and commit them:
+
+```sh
+cd apps/android
+CBB_STORE_SCREENSHOTS=1 ./gradlew :app:testFullDebugUnitTest --tests tools.cbb.StoreScreenshotsTest
+```
+
+The Wear OS app's pictures are not drawn yet: Google Play needs at least one square screenshot of
+at least 384 by 384 for it.
