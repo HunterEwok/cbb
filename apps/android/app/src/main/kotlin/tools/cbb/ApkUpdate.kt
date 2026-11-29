@@ -156,9 +156,9 @@ class ApkUpdate(private val context: Context, private val roots: List<Releases.K
     private fun checkFrom(base: String): Found? {
         val keys = Releases.File(get(url(base, KEYS_FILE, null), Releases.MAX_FILE))
         val channel = Releases.File(get(url(base, CHANNEL_FILE, null), Releases.MAX_FILE))
-        val named = Releases.named(channel) ?: throw Releases.Refused("$CHANNEL_FILE names no valid release")
+        val named = Releases.named(ToolsEngine.of(context), channel) ?: throw Releases.Refused("$CHANNEL_FILE names no valid release")
         val release = Releases.File(get(url(base, RELEASE_FILE, named), Releases.MAX_FILE))
-        val (r, next) = Releases.check(keys, channel, release, roots, CHANNEL, System.currentTimeMillis(), seen())
+        val (r, next) = Releases.check(ToolsEngine.of(context), keys, channel, release, roots, CHANNEL, System.currentTimeMillis(), seen())
         prefs.edit().putLong(KEYS_SEQ, next.keysSeq).putLong(CHANNEL_SEQ, next.channelSeq).putLong(CHANNEL_KEYS_SEQ, next.channelKeysSeq)
             .putString(SEEN_VERSION, next.version).apply()
         if (Releases.compare(r.version, installed) <= 0) {

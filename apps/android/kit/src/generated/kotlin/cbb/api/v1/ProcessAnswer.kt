@@ -455,6 +455,17 @@ public class ProcessAnswer(
       schemaIndex = 1,
     )
     public val management: ByteString = ByteString.EMPTY,
+    /**
+     * How host.transmit reaches the card, as host.card says: "apdu" (the
+     * default) or "ccid_bulk".
+     */
+    @field:WireField(
+      tag = 3,
+      adapter = "com.squareup.wire.ProtoAdapter#STRING",
+      label = WireField.Label.OMIT_IDENTITY,
+      schemaIndex = 2,
+    )
+    public val transport: String = "",
     unknownFields: ByteString = ByteString.EMPTY,
   ) : Message<Card, Nothing>(ADAPTER, unknownFields) {
     @Deprecated(
@@ -469,6 +480,7 @@ public class ProcessAnswer(
       if (unknownFields != other.unknownFields) return false
       if (pin != other.pin) return false
       if (management != other.management) return false
+      if (transport != other.transport) return false
       return true
     }
 
@@ -478,6 +490,7 @@ public class ProcessAnswer(
         result = unknownFields.hashCode()
         result = result * 37 + pin.hashCode()
         result = result * 37 + management.hashCode()
+        result = result * 37 + transport.hashCode()
         super.hashCode = result
       }
       return result
@@ -487,14 +500,16 @@ public class ProcessAnswer(
       val result = mutableListOf<String>()
       result += """pin=${sanitize(pin)}"""
       result += """management=$management"""
+      result += """transport=${sanitize(transport)}"""
       return result.joinToString(prefix = "Card{", separator = ", ", postfix = "}")
     }
 
     public fun copy(
       pin: String = this.pin,
       management: ByteString = this.management,
+      transport: String = this.transport,
       unknownFields: ByteString = this.unknownFields,
-    ): Card = Card(pin, management, unknownFields)
+    ): Card = Card(pin, management, transport, unknownFields)
 
     public companion object {
       @JvmField
@@ -514,6 +529,9 @@ public class ProcessAnswer(
           if (value.management != okio.ByteString.EMPTY) {
             size += ProtoAdapter.BYTES.encodedSizeWithTag(2, value.management)
           }
+          if (value.transport != "") {
+            size += ProtoAdapter.STRING.encodedSizeWithTag(3, value.transport)
+          }
           return size
         }
 
@@ -524,11 +542,17 @@ public class ProcessAnswer(
           if (value.management != okio.ByteString.EMPTY) {
             ProtoAdapter.BYTES.encodeWithTag(writer, 2, value.management)
           }
+          if (value.transport != "") {
+            ProtoAdapter.STRING.encodeWithTag(writer, 3, value.transport)
+          }
           writer.writeBytes(value.unknownFields)
         }
 
         override fun encode(writer: ReverseProtoWriter, `value`: Card) {
           writer.writeBytes(value.unknownFields)
+          if (value.transport != "") {
+            ProtoAdapter.STRING.encodeWithTag(writer, 3, value.transport)
+          }
           if (value.management != okio.ByteString.EMPTY) {
             ProtoAdapter.BYTES.encodeWithTag(writer, 2, value.management)
           }
@@ -540,16 +564,19 @@ public class ProcessAnswer(
         override fun decode(reader: ProtoReader): Card {
           var pin: String = ""
           var management: ByteString = ByteString.EMPTY
+          var transport: String = ""
           val unknownFields = reader.forEachTag { tag ->
             when (tag) {
               1 -> pin = ProtoAdapter.STRING.decode(reader)
               2 -> management = ProtoAdapter.BYTES.decode(reader)
+              3 -> transport = ProtoAdapter.STRING.decode(reader)
               else -> reader.readUnknownField(tag)
             }
           }
           return Card(
             pin = pin,
             management = management,
+            transport = transport,
             unknownFields = unknownFields
           )
         }

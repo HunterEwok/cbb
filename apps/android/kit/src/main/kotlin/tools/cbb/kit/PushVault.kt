@@ -12,7 +12,8 @@ import kotlinx.serialization.json.JsonPrimitive
 /**
  * What the app keeps for push (docs/core-api.md, "Push"), the Android twin
  * of the Swift kit's `PushVault`, over a [Store] the app gives: on Android a
- * file sealed with a Keystore key of its own, apart from the member key.
+ * file sealed with a Keystore key of its own, apart from the member key; the
+ * [Engine] makes the keys and registrations.
  *
  * It holds what opens a body and a copy in it, and nothing that signs a
  * record: the push keys, the send key (which signs only registrations to
@@ -27,7 +28,7 @@ import kotlinx.serialization.json.JsonPrimitive
  * membership change), the slot, the last registration, the highest seq
  * given and what `push_open` needs.
  */
-class PushVault(private val store: Store) {
+class PushVault(private val store: Store, private val engine: Engine) {
     /** Named blobs the app keeps sealed on the device; null removes one. */
     interface Store {
         fun get(name: String): ByteArray?
@@ -356,7 +357,7 @@ class PushVault(private val store: Store) {
                 save(group, g)
                 return null
             }
-            val r = Push.registration(g.highest ?: g.seq, nowMs, Reason.AHEAD in why, 0)
+            val r = Push.registration(engine, g.highest ?: g.seq, nowMs, Reason.AHEAD in why, 0)
             g.kinds = 0
             g.seq = r.seq
             g.highest = r.highest
@@ -369,7 +370,7 @@ class PushVault(private val store: Store) {
         if (face == null) throw NoFace()
         val sameToken = (s.token?.contentEquals(token ?: ByteArray(0)) ?: (token == null)) && s.unifiedPush == unifiedPush
         if (s.sendKey == null || !sameToken || s.env != env) {
-            s.sendKey = Push.newKeys().sendKey
+            s.sendKey = Push.newKeys(engine).sendKey
             s.token = token
             s.unifiedPush = unifiedPush
             s.env = env
@@ -379,9 +380,9 @@ class PushVault(private val store: Store) {
             // over a challenge belong to the old key.
             s.challengeAtMs = null
         }
-        if (g.slot == null) g.slot = Push.newKeys().slot
+        if (g.slot == null) g.slot = Push.newKeys(engine).slot
         val drew = g.keys.isEmpty() || g.kinds == 0L || Reason.MEMBERSHIP in why
-        val key = if (drew) Push.newKeys().key else g.keys[0].key
+        val key = if (drew) Push.newKeys(engine).key else g.keys[0].key
         val wanted = Registered(
             token?.let(::hex) ?: unifiedPush?.let { it.url + "|" + hex(it.p256dh) + "|" + hex(it.auth) },
             env, kinds, hex(key), s.sendKey?.let(::hex), s.challenge?.let(::hex), hex(face),
@@ -400,7 +401,7 @@ class PushVault(private val store: Store) {
             return null
         }
         val r = Push.registration(
-            g.highest ?: g.seq, nowMs, Reason.AHEAD in why, kinds, env, token, unifiedPush, key, s.sendKey, g.slot, face, s.challenge,
+            engine, g.highest ?: g.seq, nowMs, Reason.AHEAD in why, kinds, env, token, unifiedPush, key, s.sendKey, g.slot, face, s.challenge,
         )
         if (challengeAlone) {
             g.challengedPeriod = period

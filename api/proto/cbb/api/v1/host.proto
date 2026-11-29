@@ -285,7 +285,9 @@ message HostPushOpenResult {
   }
   message PushEvent {
     bytes id = 1;
-    string event = 2;
+    // The event as the core numbers it (docs/core-api.md, "Push"): 1 joined,
+    // 2 removed, 3 waiting, 4 root, 5 own record, 6 stopped.
+    uint64 event = 2;
     bytes device = 3;
     uint64 time_ms = 4;
   }
@@ -374,6 +376,17 @@ message HostReleaseCheck {
   string name = 6;
   uint64 now_ms = 7;
   bytes seen = 8;
+  // The roots keys.json is checked under, for tests and drills that sign
+  // with roots of their own; none checks it under the roots the core pins.
+  repeated Root roots = 9;
+
+  message Root {
+    uint32 alg = 1;
+    // The SubjectPublicKeyInfo, DER.
+    bytes key = 2;
+    string name = 3;
+    string use = 4;
+  }
 }
 
 message HostReleaseCheckResult {

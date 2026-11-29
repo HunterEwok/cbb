@@ -172,7 +172,9 @@ pub fn notice(n: &Value) -> api::Notice {
         id: text(n.at("id")),
         kind: text(n.at("kind")),
         args,
-        dismissable: n.at("dismissable").as_bool().unwrap_or(false),
+        // As testdata/interop/member-group.json reads a notice that does
+        // not say: the member refuses to dismiss one that is not.
+        dismissable: n.at("dismissable").as_bool().unwrap_or(true),
     }
 }
 
@@ -249,17 +251,19 @@ pub fn devices(v: &Value) -> Vec<api::Device> {
     v.as_array().map(|ds| ds.iter().map(device).collect()).unwrap_or_default()
 }
 
-/// The view's tiles (`member/src/view.rs`).
+/// The view's tiles (`member/src/view.rs`): each device as the op
+/// `devices` gives it, named here by its ID.
 pub fn view(v: &Value) -> api::DevicesViewResult {
+    let id = |d: &Value| id_bytes(&text(d.at("id")));
     let tile = |t: &Value| -> Option<api::Tile> {
-        let t = if let Some(d) = t.at("device").as_str() {
-            api::tile::Tile::Device(id_bytes(d))
+        let t = if let Some(d) = t.get("device") {
+            api::tile::Tile::Device(id(d))
         } else {
-            let c = t.at("collection");
+            let c = t.get("collection")?;
             api::tile::Tile::Collection(api::Collection {
                 id: text(c.at("id")),
                 name: text(c.at("name")),
-                devices: c.at("devices").as_array()?.iter().map(|d| id_bytes(d.as_str().unwrap_or_default())).collect(),
+                devices: c.at("devices").as_array()?.iter().map(id).collect(),
             })
         };
         Some(api::Tile { tile: Some(t) })
@@ -399,6 +403,77 @@ mod tests {
         let op: cbb_core::arrange::Op = serde_json::from_value(v).unwrap();
         assert!(matches!(op, cbb_core::arrange::Op::Move { .. }));
         assert!(arrange(api::DevicesArrange { op: None }).is_err());
+    }
+
+    /// The member's view (member/src/view.rs, Tile) carries each device
+    /// whole; a tile that is neither is left out.
+    #[test]
+    fn the_view_names_each_tiles_devices() {
+        let v = view(&json!({
+            "tiles": [
+                {"device": {"id": "0a", "name": "Phone", "self": true}},
+                {"collection": {"id": "c1", "name": "Desk", "devices": [{"id": "0b"}, {"id": "0c"}]}},
+                {"other": {}},
+            ],
+            "online": 1, "others": 2, "custom": true,
+        }));
+        let tiles: Vec<_> = v.tiles.into_iter().map(|t| t.tile.unwrap()).collect();
+        assert_eq!(tiles.len(), 2);
+        assert!(matches!(&tiles[0], api::tile::Tile::Device(d) if d == &[0x0a]));
+        let api::tile::Tile::Collection(c) = &tiles[1] else { panic!() };
+        assert_eq!((c.id.as_str(), c.name.as_str(), c.devices.clone()), ("c1", "Desk", vec![vec![0x0b], vec![0x0c]]));
+        assert_eq!((v.online, v.others, v.custom), (1, 2, true));
+        let fresh = view(&json!({ "tiles": [], "custom": "no" }));
+        assert!(fresh.tiles.is_empty() && !fresh.custom);
+    }
+
+    /// testdata/interop/member-group.json: the member's group and notices,
+    /// as an admin phone sees them.
+    #[test]
+    fn the_members_group_and_notices_read_as_the_api() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../testdata/interop/member-group.json");
+        let v: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+        let g = snapshot(v.at("group"));
+        assert_eq!(g.group, "q83vEjRWeJCrze8SNFZ4kA==");
+        let root = g.root.unwrap();
+        assert_eq!((root.id, root.name.as_str()), (vec![1; 16], "Root phone"));
+        assert_eq!(g.role, api::engine_hello_result::Role::Admin as i32);
+        assert_eq!(g.stop, api::group_snapshot_result::Stop::Secrets as i32);
+        assert!(!g.halted && !g.frozen);
+        assert!(g.update_needed, "too old is an update needed");
+        assert!(g.change_arriving);
+        let mut me = v.at("group").clone();
+        me["me"]["device"] = me["root_device"].clone();
+        assert_eq!(snapshot(&me).role, api::engine_hello_result::Role::Root as i32);
+
+        let notices: Vec<api::Notice> = v.at("notices").as_array().unwrap().iter().map(notice).collect();
+        assert_eq!(
+            notices.iter().map(|n| n.kind.as_str()).collect::<Vec<_>>(),
+            ["admins_silent", "change_arriving", "root_room_waiting"]
+        );
+        assert_eq!(notices[0].args["days_left"], "5");
+        assert_eq!(notices[2].args["percent"], "72");
+        assert_eq!(notices.iter().map(|n| n.dismissable).collect::<Vec<_>>(), [true, false, true]);
+    }
+
+    /// Every edit the apps send becomes the core's (cbb_core::arrange::Op).
+    #[test]
+    fn every_arrangement_edit_is_the_cores() {
+        use api::devices_arrange::{Into, New, Op, Out, Rename, Reset, Ungroup};
+        for op in [
+            Op::Into(Into { device: vec![0xab], collection: "c1".into() }),
+            Op::Out(Out { device: vec![0xab] }),
+            Op::New(New { name: "Desk".into(), devices: vec![vec![0xab], vec![0xcd]] }),
+            Op::Rename(Rename { collection: "c1".into(), name: "Home".into() }),
+            Op::Ungroup(Ungroup { collection: "c1".into() }),
+            Op::Reset(Reset {}),
+        ] {
+            let v = arrange(api::DevicesArrange { op: Some(op) }).unwrap();
+            let parsed: Result<cbb_core::arrange::Op, _> = serde_json::from_value(v.clone());
+            assert!(parsed.is_ok(), "{v}");
+        }
+        let new = arrange(api::DevicesArrange { op: Some(Op::New(New { name: "D".into(), devices: Vec::new() })) });
+        assert_eq!(new.unwrap(), json!({ "op": "new", "name": "D", "devices": [] }));
     }
 
     #[test]

@@ -60,7 +60,6 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
-import tools.cbb.kit.Core
 import kotlinx.coroutines.launch
 import java.io.FileOutputStream
 import java.time.Instant
@@ -98,7 +97,7 @@ internal fun RecoverySection(model: AppModel) {
  * sheet of the dangerous screens (DangerousScreensTest).
  */
 @Composable
-internal fun RecoverySheetDialog(sheet: Core.RecoverySheet, made: Instant, model: AppModel? = null, done: () -> Unit) {
+internal fun RecoverySheetDialog(sheet: LiveGroup.RecoverySheet, made: Instant, model: AppModel? = null, done: () -> Unit) {
     val palette = LocalPalette.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -130,7 +129,7 @@ internal fun RecoverySheetDialog(sheet: Core.RecoverySheet, made: Instant, model
         if (onCard != null) return
         onCard = scope.launch {
             try {
-                val (note, ok) = m.sealOnCard(sheet.qr, pin, usb)
+                val (note, ok) = m.sealOnCard(pin, usb)
                 sealedNote = note
                 if (ok) sealed = true
             } finally {
@@ -233,7 +232,7 @@ internal fun RecoverySheetDialog(sheet: Core.RecoverySheet, made: Instant, model
 
 /** The page on screen: black on white, as printed. */
 @Composable
-private fun RecoveryPage(sheet: Core.RecoverySheet, made: Instant, modifier: Modifier) {
+private fun RecoveryPage(sheet: LiveGroup.RecoverySheet, made: Instant, modifier: Modifier) {
     val qr = stringResource(R.string.recovery_qr)
     Column(
         modifier.background(Color.White).padding(Tokens.spacingLarge),
@@ -261,7 +260,7 @@ internal fun keyRows(text: String): String =
  * Hands the sheet to Android's printing, whose dialog also saves it as a
  * PDF; the page is drawn here, so no copy of it is left in the app's files.
  */
-private fun printSheet(context: Context, sheet: Core.RecoverySheet, made: Instant) {
+private fun printSheet(context: Context, sheet: LiveGroup.RecoverySheet, made: Instant) {
     val manager = context.getSystemService(PrintManager::class.java) ?: throw IllegalStateException("no printing on this device")
     val name = context.getString(R.string.recovery_page_title)
     val attributes = PrintAttributes.Builder()
@@ -274,7 +273,7 @@ private fun printSheet(context: Context, sheet: Core.RecoverySheet, made: Instan
 /** One page: the title, the date, the QR code, the key and what to do with it. */
 private class SheetAdapter(
     private val context: Context,
-    private val sheet: Core.RecoverySheet,
+    private val sheet: LiveGroup.RecoverySheet,
     private val made: Instant,
     private val name: String,
 ) : PrintDocumentAdapter() {

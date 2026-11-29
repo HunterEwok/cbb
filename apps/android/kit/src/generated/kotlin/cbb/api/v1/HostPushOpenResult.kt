@@ -603,13 +603,17 @@ public class HostPushOpenResult(
       schemaIndex = 0,
     )
     public val id: ByteString = ByteString.EMPTY,
+    /**
+     * The event as the core numbers it (docs/core-api.md, "Push"): 1 joined,
+     * 2 removed, 3 waiting, 4 root, 5 own record, 6 stopped.
+     */
     @field:WireField(
       tag = 2,
-      adapter = "com.squareup.wire.ProtoAdapter#STRING",
+      adapter = "com.squareup.wire.ProtoAdapter#UINT64",
       label = WireField.Label.OMIT_IDENTITY,
       schemaIndex = 1,
     )
-    public val event: String = "",
+    public val event: Long = 0L,
     @field:WireField(
       tag = 3,
       adapter = "com.squareup.wire.ProtoAdapter#BYTES",
@@ -660,7 +664,7 @@ public class HostPushOpenResult(
     override fun toString(): String {
       val result = mutableListOf<String>()
       result += """id=$id"""
-      result += """event=${sanitize(event)}"""
+      result += """event=$event"""
       result += """device=$device"""
       result += """time_ms=$time_ms"""
       return result.joinToString(prefix = "PushEvent{", separator = ", ", postfix = "}")
@@ -668,7 +672,7 @@ public class HostPushOpenResult(
 
     public fun copy(
       id: ByteString = this.id,
-      event: String = this.event,
+      event: Long = this.event,
       device: ByteString = this.device,
       time_ms: Long = this.time_ms,
       unknownFields: ByteString = this.unknownFields,
@@ -689,8 +693,8 @@ public class HostPushOpenResult(
           if (value.id != okio.ByteString.EMPTY) {
             size += ProtoAdapter.BYTES.encodedSizeWithTag(1, value.id)
           }
-          if (value.event != "") {
-            size += ProtoAdapter.STRING.encodedSizeWithTag(2, value.event)
+          if (value.event != 0L) {
+            size += ProtoAdapter.UINT64.encodedSizeWithTag(2, value.event)
           }
           if (value.device != okio.ByteString.EMPTY) {
             size += ProtoAdapter.BYTES.encodedSizeWithTag(3, value.device)
@@ -705,8 +709,8 @@ public class HostPushOpenResult(
           if (value.id != okio.ByteString.EMPTY) {
             ProtoAdapter.BYTES.encodeWithTag(writer, 1, value.id)
           }
-          if (value.event != "") {
-            ProtoAdapter.STRING.encodeWithTag(writer, 2, value.event)
+          if (value.event != 0L) {
+            ProtoAdapter.UINT64.encodeWithTag(writer, 2, value.event)
           }
           if (value.device != okio.ByteString.EMPTY) {
             ProtoAdapter.BYTES.encodeWithTag(writer, 3, value.device)
@@ -725,8 +729,8 @@ public class HostPushOpenResult(
           if (value.device != okio.ByteString.EMPTY) {
             ProtoAdapter.BYTES.encodeWithTag(writer, 3, value.device)
           }
-          if (value.event != "") {
-            ProtoAdapter.STRING.encodeWithTag(writer, 2, value.event)
+          if (value.event != 0L) {
+            ProtoAdapter.UINT64.encodeWithTag(writer, 2, value.event)
           }
           if (value.id != okio.ByteString.EMPTY) {
             ProtoAdapter.BYTES.encodeWithTag(writer, 1, value.id)
@@ -735,13 +739,13 @@ public class HostPushOpenResult(
 
         override fun decode(reader: ProtoReader): PushEvent {
           var id: ByteString = ByteString.EMPTY
-          var event: String = ""
+          var event: Long = 0L
           var device: ByteString = ByteString.EMPTY
           var time_ms: Long = 0L
           val unknownFields = reader.forEachTag { tag ->
             if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
               when (tag) {
-                4 -> {
+                2, 4 -> {
                   reader.readUnknownField(tag)
                   return@forEachTag Unit
                 }
@@ -749,7 +753,7 @@ public class HostPushOpenResult(
             }
             when (tag) {
               1 -> id = ProtoAdapter.BYTES.decode(reader)
-              2 -> event = ProtoAdapter.STRING.decode(reader)
+              2 -> event = ProtoAdapter.UINT64.decode(reader)
               3 -> device = ProtoAdapter.BYTES.decode(reader)
               4 -> time_ms = ProtoAdapter.UINT64.decode(reader)
               else -> reader.readUnknownField(tag)

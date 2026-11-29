@@ -18,10 +18,10 @@ class BugReportsTest {
     fun keepsTheStateThroughAReport() {
         var saved: String? = null
         val posted = mutableListOf<String>()
-        val bugs = BugReports({ saved }, { saved = it }, { url, _ -> posted.add(url); """{"fixed_in":"0.6.1"}""" }, { 1_762_646_400_000 })
+        val bugs = BugReports(Tools.engine, { saved }, { saved = it }, { url, _ -> posted.add(url); """{"fixed_in":"0.6.1"}""" }, { 1_762_646_400_000 })
         val o = bugs.offer(
             BugReports.Input(
-                kind = "panic", code = 5, name = "panic", message = "Something in CBB broke.",
+                kind = "panic", name = "panic", message = "Something in CBB broke.",
                 details = "panic: boom at member/src/x.rs:1:2", app = "android", version = "0.6.0",
                 log = listOf("dialed 192.168.0.2:8764 for Pixel"), names = listOf("Pixel"),
             ),

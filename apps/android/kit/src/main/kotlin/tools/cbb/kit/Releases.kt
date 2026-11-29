@@ -3,11 +3,14 @@
 
 package tools.cbb.kit
 
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
+import cbb.api.v1.HostReleaseCheck
+import cbb.api.v1.HostReleaseNamed
+import cbb.api.v1.Request
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
+import okio.ByteString
+import okio.ByteString.Companion.toByteString
 
 /**
  * The signed files that describe a release (docs/protocol.md, section 16):
@@ -17,9 +20,10 @@ import kotlinx.serialization.json.jsonObject
  * expires. The same keys.json certifies the status key that signs
  * attest-status.json, the mirror of Google's revocation list for Android
  * attestations (section 17), and the keys of entries.json. The Rust core
- * checks them all (release_check, docs/core-api.md, "Release files"): both
- * signatures of every file, the roots it pins, the expiries and the sequence
- * numbers. The kit only carries the files and reads the answer.
+ * checks them all through the engine's host.release.check (docs/api.md;
+ * docs/core-api.md, "Release files"): both signatures of every file, the
+ * roots it pins, the expiries and the sequence numbers. The kit only carries
+ * the files and reads the answer.
  */
 object Releases {
     /** The largest body a file may carry. */
@@ -34,14 +38,11 @@ object Releases {
      * A release file as it was fetched: the kit reads nothing of it, the core reads its bytes as
      * every reader does (docs/core-api.md, "Release files").
      */
-    class File(val data: ByteArray) {
-        /** The file as the core's release calls take it: its bytes in base64. */
-        fun toJson(): JsonElement = JsonPrimitive(java.util.Base64.getEncoder().encodeToString(data))
-    }
+    class File(val data: ByteArray)
 
     /** A root key's half, for tests and drills that sign with roots of their own: the core uses the roots it pins when none are given. */
     class Key(val alg: Long, val key: ByteArray, val name: String, val use: String) {
-        fun toJson(): JsonObject = Wire.obj("alg" to Wire.num(alg), "key" to Wire.bytes(key), "name" to Wire.str(name), "use" to Wire.str(use))
+        internal fun root() = HostReleaseCheck.Root(alg = alg.toInt(), key = key.toByteString(), name = name, use = use)
 
         companion object {
             fun fromJson(o: JsonObject): Key = Key(o.optLong("alg") ?: 0, o.optBytes("key") ?: ByteArray(0), o.optString("name") ?: "", o.optString("use") ?: "")
@@ -127,27 +128,23 @@ object Releases {
     private fun hex(b: ByteArray): String = b.joinToString("") { "%02x".format(it) }
 
     /**
-     * Asks the core for the release call [op]: the file's fields and the Seen to keep. A file it
-     * refuses is [Refused], with its reason; any other refusal is the kit's mistake and stays the
-     * core's.
+     * Asks the engine to check [check] (its file set): the file's fields and the Seen to keep. A
+     * file the core refuses is [Refused], with its reason.
      */
-    private fun ask(op: String, roots: List<Key>?, nowMS: Long, seen: Seen, vararg files: Pair<String, JsonElement?>): Pair<JsonObject, Seen> {
-        val args = Wire.obj(
-            "roots" to roots?.let { r -> JsonArray(r.map { it.toJson() }) },
-            "now_ms" to Wire.num(nowMS),
-            "seen" to seen.toJson(),
-            *files,
-        )
+    private fun ask(engine: Engine, check: HostReleaseCheck, roots: List<Key>?, nowMS: Long, seen: Seen): Pair<JsonObject, Seen> {
+        val c = check.copy(roots = roots.orEmpty().map { it.root() }, now_ms = nowMS, seen = Wire.encode(seen.toJson()).toByteString())
         val ok = try {
-            Core.run(op, args).jsonObject
-        } catch (r: Core.Refusal) {
-            if (r.name != "signed") throw r
-            throw Refused(r.details?.takeIf { it.isNotEmpty() }?.let { "${r.message}: $it" } ?: r.message)
+            engine.call(Request(host_release_check = c)).host_release_check ?: throw Engine.Mismatch("host.release.check")
+        } catch (f: Engine.Failure) {
+            if (f.code != "core/refused") throw f
+            throw Refused(f.error.details.takeIf { it.isNotEmpty() }?.let { "${f.error.message}: $it" } ?: f.error.message)
         }
-        val value = ok.optObject("value") ?: throw Core.Mismatch("the answer to $op has no value")
-        val next = ok.optObject("seen") ?: throw Core.Mismatch("the answer to $op has no seen")
+        val value = Wire.parse(ok.value_.toByteArray()) ?: throw Engine.Mismatch("host.release.check: no value")
+        val next = Wire.parse(ok.seen.toByteArray()) ?: throw Engine.Mismatch("host.release.check: no seen")
         return value to Seen.fromJson(next)
     }
+
+    private fun ByteArray.bytes(): ByteString = toByteString()
 
     private fun release(o: JsonObject): Release = Release(
         o.optString("version") ?: "",
@@ -171,8 +168,9 @@ object Releases {
      * its release keys, the channel's name, both expiries, and that nothing is older than seen.
      * Returns the release and the Seen to keep.
      */
-    fun check(keys: File, channel: File, release: File, roots: List<Key>? = null, name: String, nowMS: Long, seen: Seen): Pair<Release, Seen> {
-        val (v, next) = ask("release_check", roots, nowMS, seen, "keys" to keys.toJson(), "channel" to channel.toJson(), "release" to release.toJson(), "name" to Wire.str(name))
+    fun check(engine: Engine, keys: File, channel: File, release: File, roots: List<Key>? = null, name: String, nowMS: Long, seen: Seen): Pair<Release, Seen> {
+        val c = HostReleaseCheck(release = release.data.bytes(), keys = keys.data.bytes(), channel = channel.data.bytes(), name = name)
+        val (v, next) = ask(engine, c, roots, nowMS, seen)
         return release(v) to next
     }
 
@@ -181,10 +179,10 @@ object Releases {
      * which release.json to fetch; [check] then checks both. Null when the file is not a channel
      * file.
      */
-    fun named(channel: File): String? = try {
-        Core.run("release_named", Wire.obj("channel" to channel.toJson())).jsonObject.optString("release")?.takeIf { parseVersion(it) != null }
-    } catch (r: Core.Refusal) {
-        if (r.name != "signed") throw r
+    fun named(engine: Engine, channel: File): String? = try {
+        engine.call(Request(host_release_named = HostReleaseNamed(channel = channel.data.bytes()))).host_release_named?.release?.takeIf { parseVersion(it) != null }
+    } catch (f: Engine.Failure) {
+        if (f.code != "core/refused") throw f
         null
     }
 
@@ -193,8 +191,8 @@ object Releases {
      * under a status key of it, its expiry, and that neither is older than seen. Returns the list
      * and the Seen to keep.
      */
-    fun checkStatus(keys: File, status: File, roots: List<Key>? = null, nowMS: Long, seen: Seen): Pair<Status, Seen> {
-        val (v, next) = ask("release_check_status", roots, nowMS, seen, "keys" to keys.toJson(), "status" to status.toJson())
+    fun checkStatus(engine: Engine, keys: File, status: File, roots: List<Key>? = null, nowMS: Long, seen: Seen): Pair<Status, Seen> {
+        val (v, next) = ask(engine, HostReleaseCheck(status = status.data.bytes(), keys = keys.data.bytes()), roots, nowMS, seen)
         val list = v.optArray("android_revoked")?.map { (it as JsonPrimitive).content } ?: emptyList()
         return Status(v.optLong("seq") ?: 0, v.optLong("time_ms") ?: 0, v.optLong("expires_ms") ?: 0, v.optLong("source_ms") ?: 0, list) to next
     }
@@ -226,8 +224,8 @@ object Releases {
      * release or channel key of it, its expiry, and that neither is older than seen. Returns the
      * list and the Seen to keep.
      */
-    fun checkEntries(set: EntriesSet, roots: List<Key>? = null, nowMS: Long, seen: Seen): Pair<Entries, Seen> {
-        val (v, next) = ask("release_check_entries", roots, nowMS, seen, "set" to Wire.bytes(set.data))
+    fun checkEntries(engine: Engine, set: EntriesSet, roots: List<Key>? = null, nowMS: Long, seen: Seen): Pair<Entries, Seen> {
+        val (v, next) = ask(engine, HostReleaseCheck(entries = set.data.bytes()), roots, nowMS, seen)
         val fws = v.optArray("forwarders")?.map { f ->
             val fo = f.jsonObject
             val ways = fo.optArray("vless")?.map { w ->

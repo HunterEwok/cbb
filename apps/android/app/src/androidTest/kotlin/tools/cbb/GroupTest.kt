@@ -14,6 +14,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
+import cbb.api.v1.CopyKind
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -305,7 +306,7 @@ class GroupTest {
         } catch (e: AssertionError) {
             throw AssertionError("${e.message}\n${appState()}")
         }
-        InstrumentationRegistry.getInstrumentation().runOnMainSync { model.newSheet = null }
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { model.sheetDone() }
         val out = try {
             Bench.joinWindow(dev, model.windowQr!!)
         } catch (e: AssertionError) {
@@ -410,7 +411,7 @@ class GroupTest {
             // The button waits until the computer's copy is here: pressed
             // before it, it would swap in the phone's own files instead
             // (D-128).
-            until(30, "${Bench.PC}'s files reach the phone") { model.group.latestCopy?.media?.isFiles == true }
+            until(30, "${Bench.PC}'s files reach the phone") { model.group.latestCopy?.kind == CopyKind.FILES }
             until(60, "the phone saves ${Bench.PC}'s file") {
                 runBlocking { model.sync() }
                 model.message?.text == R.string.files_saved

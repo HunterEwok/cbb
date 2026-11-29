@@ -114,6 +114,9 @@ message ProcessAnswer {
   message Card {
     string pin = 1 [(secret) = true];
     bytes management = 2 [(secret) = true];
+    // How host.transmit reaches the card, as host.card says: "apdu" (the
+    // default) or "ccid_bulk".
+    string transport = 3;
   }
   message LeaveOut {
     repeated bytes devices = 1;

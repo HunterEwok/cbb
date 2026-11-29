@@ -3,25 +3,28 @@
 
 package tools.cbb.kit
 
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
+import cbb.api.v1.HostBugAllow
+import cbb.api.v1.HostBugPending
+import cbb.api.v1.HostBugReport
+import cbb.api.v1.HostBugResult
+import cbb.api.v1.HostBugSent
+import cbb.api.v1.Request
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.boolean
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.put
+import okio.ByteString.Companion.toByteString
 
 /**
- * The bug report (docs/core-api.md, "Bug reports"): the core builds and
- * seals the report and keeps the state; this class keeps that state where
- * [load] and [save] say (the app's settings), posts with [post] and sends
- * again what waits. [post] takes the URL and the body and returns the
- * server's answer, or throws when the report did not go.
+ * The bug report (docs/core-api.md, "Bug reports"): the engine's host.bug
+ * operations (docs/api.md) build and seal the report and keep the state;
+ * this class keeps that state where [load] and [save] say (the app's
+ * settings), posts with [post] and sends again what waits. [post] takes the
+ * URL and the body and returns the server's answer, or throws when the
+ * report did not go.
  */
 class BugReports(
+    private val engine: Engine,
     private val load: () -> String?,
     private val save: (String) -> Unit,
     private val post: (url: String, body: ByteArray) -> String,
@@ -48,13 +51,12 @@ class BugReports(
     }
 
     /**
-     * The break the app tells: [kind] `panic` or `error`, the refusal's
-     * code, name, message and details, the app and system, CBB's [log]
+     * The break the app tells: [kind] `panic` or `error`, the error's
+     * [name] (its code), message and details, the app and system, CBB's [log]
      * (oldest first) and [names] that must not leave the device.
      */
     class Input(
         val kind: String,
-        val code: Int,
         val name: String,
         val message: String,
         val details: String,
@@ -69,57 +71,46 @@ class BugReports(
         val names: List<String> = emptyList(),
     )
 
-    private fun state(): JsonElement =
-        load()?.let { runCatching { kotlinx.serialization.json.Json.parseToJsonElement(it) }.getOrNull() } ?: JsonObject(emptyMap())
+    private fun state() = load().orEmpty().toByteArray().toByteString()
 
-    private fun keep(answer: JsonElement) {
-        answer.jsonObject["state"]?.let { save(it.toString()) }
-    }
+    private fun keep(r: HostBugResult?) = save((r ?: throw Engine.Mismatch("host.bug")).state.utf8())
 
     /** What the core makes of a break, with the state kept. */
     @Synchronized
     fun offer(i: Input): Offer {
-        val input = buildJsonObject {
-            put("kind", i.kind)
-            put("code", i.code)
-            put("name", i.name)
-            put("message", i.message)
-            put("details", i.details)
-            put("app", i.app)
-            put("version", i.version)
-            put("build", i.build)
-            put("os", i.os)
-            put("os_version", i.osVersion)
-            put("model", i.model)
-            put("arch", i.arch)
-            put("log", JsonArray(i.log.map { JsonPrimitive(it) }))
-            put("names", JsonArray(i.names.map { JsonPrimitive(it) }))
-            put("now_ms", now())
-        }
-        val a = Core.run("bug_report", buildJsonObject {
-            put("input", input)
-            put("state", state())
-        }).jsonObject
-        val report = a.getValue("report").jsonObject
+        val b = HostBugReport(
+            kind = i.kind,
+            error = cbb.api.v1.Error(code = i.name, message = i.message, details = i.details),
+            app = i.app,
+            version = i.version,
+            build = i.build,
+            os = i.os,
+            os_version = i.osVersion,
+            model = i.model,
+            arch = i.arch,
+            log = i.log.joinToString("\n"),
+            names = i.names,
+            now_ms = now(),
+            state = state(),
+        )
+        val a = engine.call(Request(host_bug_report = b)).host_bug_report ?: throw Engine.Mismatch("host.bug.report")
+        val report = Json.parseToJsonElement(a.report).jsonObject
         return Offer(
-            action = a.getValue("action").jsonPrimitive.content,
+            action = a.action,
             report = report,
-            fingerprint = a.getValue("fingerprint").jsonPrimitive.content,
-            version = report.getValue("version").jsonPrimitive.content,
-            post = a.getValue("post").jsonPrimitive.content,
-            url = a.getValue("url").jsonPrimitive.content,
-            offerAlways = a.getValue("offer_always").jsonPrimitive.boolean,
-            fixedIn = a.getValue("fixed_in").jsonPrimitive.content,
+            fingerprint = a.fingerprint,
+            version = report["version"]?.jsonPrimitive?.content.orEmpty(),
+            post = a.post.utf8(),
+            url = a.url,
+            offerAlways = a.offer_always,
+            fixedIn = a.fixed_in,
         )
     }
 
     /** The user allowed a report, and maybe always. */
     @Synchronized
     fun allow(always: Boolean) {
-        keep(Core.run("bug_allow", buildJsonObject {
-            put("state", state())
-            put("always", always)
-        }))
+        keep(engine.call(Request(host_bug_allow = HostBugAllow(state = state(), always = always))).host_bug)
     }
 
     /**
@@ -133,19 +124,20 @@ class BugReports(
         if (body.isEmpty()) return null
         val fixed = runCatching {
             val answer = post(url, body.toByteArray())
-            runCatching { kotlinx.serialization.json.Json.parseToJsonElement(answer).jsonObject["fixed_in"]?.jsonPrimitive?.content }
+            runCatching { Json.parseToJsonElement(answer).jsonObject["fixed_in"]?.jsonPrimitive?.content }
                 .getOrNull().orEmpty()
         }.getOrNull()
         synchronized(this) {
-            keep(Core.run("bug_sent", buildJsonObject {
-                put("state", state())
-                put("fingerprint", fingerprint)
-                put("version", version)
-                put("post", body)
-                put("ok", fixed != null)
-                put("fixed_in", fixed.orEmpty())
-                put("now_ms", now())
-            }))
+            val sent = HostBugSent(
+                state = state(),
+                fingerprint = fingerprint,
+                version = version,
+                post = body.toByteArray().toByteString(),
+                ok = fixed != null,
+                fixed_in = fixed.orEmpty(),
+                now_ms = now(),
+            )
+            keep(engine.call(Request(host_bug_sent = sent)).host_bug)
         }
         return fixed
     }
@@ -153,21 +145,12 @@ class BugReports(
     /** Sends the reports that wait, as when the network is back; returns how many went. */
     fun resend(url: String = URL): Int {
         val queue = synchronized(this) {
-            val a = Core.run("bug_pending", buildJsonObject {
-                put("state", state())
-                put("now_ms", now())
-            }).jsonObject
+            val a = engine.call(Request(host_bug_pending = HostBugPending(state = state(), now_ms = now()))).host_bug
+                ?: throw Engine.Mismatch("host.bug.pending")
             keep(a)
-            a.getValue("queue").jsonArray.map { it.jsonObject }
+            a.queue
         }
-        return queue.count { q ->
-            send(
-                q.getValue("fingerprint").jsonPrimitive.content,
-                q.getValue("version").jsonPrimitive.content,
-                q.getValue("post").jsonPrimitive.content,
-                url,
-            ) != null
-        }
+        return queue.count { q -> send(q.fingerprint, q.version, q.post.utf8(), url) != null }
     }
 
     companion object {

@@ -7,7 +7,8 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::indexing_slicing)]
 
-use std::sync::Mutex;
+use std::sync::{Condvar, Mutex};
+use std::time::{Duration, Instant};
 
 use cbb_api::v1::{self as api, process_state::State as Ps, request::Op, response::Result as R};
 use cbb_core::identity::{ExternalKey, FileKey};
@@ -15,11 +16,31 @@ use prost::Message;
 
 use crate::engine::{Engine, Host};
 
+mod two;
+
 /// The host's keys and what it received.
 struct App {
     device: FileKey,
     root: FileKey,
     events: Mutex<Vec<api::Event>>,
+    arrived: Condvar,
+}
+
+impl App {
+    /// The first of the events received so far that pick picks, waiting
+    /// for the next ones up to 30 s.
+    fn wait_for<T>(&self, what: &str, pick: impl Fn(&api::Event) -> Option<T>) -> T {
+        let deadline = Instant::now() + Duration::from_secs(30);
+        let mut events = self.events.lock().unwrap();
+        loop {
+            if let Some(t) = events.iter().find_map(&pick) {
+                return t;
+            }
+            let left = deadline.saturating_duration_since(Instant::now());
+            assert!(!left.is_zero(), "no {what} within 30 s");
+            events = self.arrived.wait_timeout(events, left).unwrap().0;
+        }
+    }
 }
 
 unsafe extern "C" fn sign(
@@ -55,12 +76,13 @@ unsafe extern "C" fn event(ctx: *mut core::ffi::c_void, b: *const u8, len: usize
         let app = &*(ctx as *const App);
         let e = api::Event::decode(core::slice::from_raw_parts(b, len)).unwrap();
         app.events.lock().unwrap().push(e);
+        app.arrived.notify_all();
     }
 }
 
 fn app() -> &'static App {
     let key = || FileKey::new(&cbb_core::identity::new_key().unwrap()).unwrap();
-    Box::leak(Box::new(App { device: key(), root: key(), events: Mutex::new(Vec::new()) }))
+    Box::leak(Box::new(App { device: key(), root: key(), events: Mutex::new(Vec::new()), arrived: Condvar::new() }))
 }
 
 fn host(app: &'static App) -> Host {
@@ -81,9 +103,13 @@ fn dir(tag: &str) -> String {
 }
 
 fn open(app: &'static App, dir: &str, group_key: bool) -> Engine {
+    open_named(app, dir, "iPhone", group_key)
+}
+
+fn open_named(app: &'static App, dir: &str, name: &str, group_key: bool) -> Engine {
     let cfg = api::EngineConfig {
         dir: dir.into(),
-        name: "iPhone".into(),
+        name: name.into(),
         os: "ios".into(),
         version: "0.7.0".into(),
         device_key: app.device.public(),
@@ -246,17 +272,37 @@ fn without_a_key_for_the_main_device_there_is_no_new_group() {
 }
 
 #[test]
-fn an_engine_needs_a_folder_and_a_device_key() {
+fn an_engine_needs_a_folder_and_a_device_key_for_a_group() {
     let app = app();
+    let kept = dir("keptgroup");
+    std::fs::create_dir_all(&kept).unwrap();
+    std::fs::write(std::path::Path::new(&kept).join(cbb_member::set::FILE_NAME), b"").unwrap();
     for cfg in [
         api::EngineConfig { device_key: app.device.public(), ..Default::default() },
-        api::EngineConfig { dir: dir("nodevice"), ..Default::default() },
+        api::EngineConfig { dir: dir("shortkey"), device_key: vec![4; 10], ..Default::default() },
+        api::EngineConfig { dir: kept.clone(), ..Default::default() },
     ] {
         let (e, a) = Engine::open(&cfg.encode_to_vec(), host(app));
         assert!(e.is_none());
         let Some(R::Error(err)) = api::Response::decode(a.as_slice()).unwrap().result else { panic!() };
         assert_eq!(err.code, "api/args");
     }
+    let _ = std::fs::remove_dir_all(&kept);
+}
+
+#[test]
+fn an_engine_without_a_key_answers_the_host_operations_alone() {
+    let app = app();
+    let d = dir("tools");
+    let cfg = api::EngineConfig { dir: d.clone(), ..Default::default() };
+    let (e, _) = Engine::open(&cfg.encode_to_vec(), host(app));
+    let e = e.expect("an engine without a key opens on a folder without a group");
+    let mut c = Calls { e: &e, id: 0 };
+    assert!(!c.hello().in_group);
+    let R::HostPushKey(k) = c.ok(Op::HostPushKey(Default::default())) else { panic!() };
+    assert_eq!(k.slot.len(), 16);
+    e.close();
+    let _ = std::fs::remove_dir_all(&d);
 }
 
 #[test]
@@ -306,4 +352,33 @@ fn the_host_operations_without_a_group_answer() {
 
     let not = c.call(Op::ProcessReadInvite(api::ProcessReadInvite { invite: "hello".into() })).unwrap_err();
     assert_eq!(not.code, "join/not_invite");
+}
+
+#[test]
+fn an_opened_push_event_keeps_its_number() {
+    let core = |_: serde_json::Value| -> Result<serde_json::Value, api::Error> {
+        Ok(serde_json::json!({ "kind": "event", "key_index": 1, "event": 4, "time_ms": 7 }))
+    };
+    let o = super::push_open(&core, api::HostPushOpen::default()).unwrap();
+    let Some(api::host_push_open_result::Kind::Event(e)) = o.kind else { panic!("{o:?}") };
+    assert_eq!((o.key_index, e.event, e.time_ms), (1, 4, 7));
+}
+
+#[test]
+fn a_release_check_passes_its_roots() {
+    let seen = Mutex::new(serde_json::Value::Null);
+    let core = |v: serde_json::Value| -> Result<serde_json::Value, api::Error> {
+        *seen.lock().unwrap() = v;
+        Ok(serde_json::json!({ "value": {}, "seen": {} }))
+    };
+    let root = api::host_release_check::Root { alg: 1, key: vec![1, 2], name: "r".into(), r#use: String::new() };
+    let c = api::HostReleaseCheck {
+        what: Some(api::host_release_check::What::Status(b"s".to_vec())),
+        roots: vec![root],
+        ..Default::default()
+    };
+    super::release_check(&core, c).unwrap();
+    let v = seen.lock().unwrap().clone();
+    assert_eq!(v["op"], "release_check_status");
+    assert_eq!(v["args"]["roots"], serde_json::json!([{ "alg": 1, "key": "AQI=", "name": "r", "use": "" }]));
 }

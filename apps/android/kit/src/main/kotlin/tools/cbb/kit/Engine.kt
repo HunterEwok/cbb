@@ -8,6 +8,7 @@ import cbb.api.v1.Event
 import cbb.api.v1.Request
 import cbb.api.v1.Response
 import com.sun.jna.Callback
+import com.sun.jna.IntegerType
 import com.sun.jna.Library
 import com.sun.jna.Memory
 import com.sun.jna.Native
@@ -53,6 +54,16 @@ class Engine private constructor(private val handle: Pointer, @Suppress("unused"
             if (error.details.isEmpty()) "engine: ${error.code}: ${error.message}" else "engine: ${error.code}: ${error.message}: ${error.details}"
     }
 
+    /** C's size_t: 64 bits on arm64-v8a, x86_64 and the JVM tests, 32 on armeabi-v7a. */
+    class SizeT(value: Long = 0) : IntegerType(Native.SIZE_T_SIZE, value, true) {
+        override fun toByte(): Byte = toLong().toByte()
+
+        override fun toShort(): Short = toLong().toShort()
+    }
+
+    /** The engine's answer is not the one asked for. */
+    class Mismatch(what: String) : Exception("the engine's answer to $what does not match the request")
+
     private val ids = AtomicLong()
 
     /** Sends [request] (its operation set) and returns the answer; an error answer throws [Failure]. */
@@ -60,7 +71,7 @@ class Engine private constructor(private val handle: Pointer, @Suppress("unused"
         val r = request.copy(api = API, id = ids.incrementAndGet())
         val bytes = Request.ADAPTER.encode(r)
         val len = Memory(Native.SIZE_T_SIZE.toLong())
-        val answer = lib.cbb_engine_call(handle, bytes, Core.SizeT(bytes.size.toLong()), len)
+        val answer = lib.cbb_engine_call(handle, bytes, SizeT(bytes.size.toLong()), len)
         val response = take(answer, len)
         response.error?.let { throw Failure(it) }
         return response
@@ -73,25 +84,25 @@ class Engine private constructor(private val handle: Pointer, @Suppress("unused"
 
     @Suppress("FunctionName")
     private interface Lib : Library {
-        fun cbb_engine_open(config: ByteArray, len: Core.SizeT, host: HostStruct, answer: PointerByReference, answerLen: Pointer): Pointer?
+        fun cbb_engine_open(config: ByteArray, len: SizeT, host: HostStruct, answer: PointerByReference, answerLen: Pointer): Pointer?
 
-        fun cbb_engine_call(e: Pointer, request: ByteArray, len: Core.SizeT, answerLen: Pointer): Pointer?
+        fun cbb_engine_call(e: Pointer, request: ByteArray, len: SizeT, answerLen: Pointer): Pointer?
 
         fun cbb_engine_close(e: Pointer)
 
-        fun cbb_free(answer: Pointer?, len: Core.SizeT)
+        fun cbb_free(answer: Pointer?, len: SizeT)
     }
 
     fun interface SignFn : Callback {
-        fun invoke(ctx: Pointer?, key: Pointer, keyLen: Core.SizeT, digest: Pointer, sig: Pointer, sigLen: Pointer): Int
+        fun invoke(ctx: Pointer?, key: Pointer, keyLen: SizeT, digest: Pointer, sig: Pointer, sigLen: Pointer): Int
     }
 
     fun interface BytesFn : Callback {
-        fun invoke(ctx: Pointer?, bytes: Pointer?, len: Core.SizeT)
+        fun invoke(ctx: Pointer?, bytes: Pointer?, len: SizeT)
     }
 
     fun interface TransmitFn : Callback {
-        fun invoke(ctx: Pointer?, apdu: Pointer, len: Core.SizeT, out: Pointer, cap: Core.SizeT, outLen: Pointer): Int
+        fun invoke(ctx: Pointer?, apdu: Pointer, len: SizeT, out: Pointer, cap: SizeT, outLen: Pointer): Int
     }
 
     /** cbb_host, as ffi/include/cbb_core.h declares it. */
@@ -117,6 +128,25 @@ class Engine private constructor(private val handle: Pointer, @Suppress("unused"
         // The callbacks stay reachable for the process: the engine may call
         // them briefly after close (cbb_core.h).
         private val hosts = java.util.Collections.synchronizedSet(HashSet<Any>())
+
+        /**
+         * An engine of no group, opened on a folder of its own ([dir]), for
+         * the operations that need none (docs/api.md, "The engine without a
+         * key"): push keys, registrations and bodies, bug reports, release
+         * files. Code that runs without the app's group, such as the push
+         * receiver, opens it; it signs nothing.
+         */
+        fun tools(dir: String, log: (String) -> Unit = {}): Engine =
+            open(
+                EngineConfig(dir = dir),
+                object : Host {
+                    override fun sign(key: ByteArray, digest: ByteArray): ByteArray = throw IllegalStateException("an engine of no group signs nothing")
+
+                    override fun event(event: Event) {}
+
+                    override fun log(line: String) = log(line)
+                },
+            )
 
         /** Starts the engine [config] asks for; a refusal throws [Failure]. */
         fun open(config: EngineConfig, host: Host): Engine {
@@ -165,7 +195,7 @@ class Engine private constructor(private val handle: Pointer, @Suppress("unused"
             val bytes = EngineConfig.ADAPTER.encode(config)
             val answer = PointerByReference()
             val len = Memory(Native.SIZE_T_SIZE.toLong())
-            val handle = lib.cbb_engine_open(bytes, Core.SizeT(bytes.size.toLong()), s, answer, len)
+            val handle = lib.cbb_engine_open(bytes, SizeT(bytes.size.toLong()), s, answer, len)
             val response = take(answer.value, len)
             response.error?.let {
                 hosts.remove(s)
@@ -192,7 +222,7 @@ class Engine private constructor(private val handle: Pointer, @Suppress("unused"
             try {
                 return Response.ADAPTER.decode(answer.getByteArray(0, n.toInt()))
             } finally {
-                lib.cbb_free(answer, Core.SizeT(n))
+                lib.cbb_free(answer, SizeT(n))
             }
         }
     }

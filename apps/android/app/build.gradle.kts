@@ -160,6 +160,8 @@ tasks.named("preBuild") { dependsOn(bindCore) }
 
 dependencies {
     implementation("tools.cbb:kit:0")
+    // The app API's messages, which the kit generates and the screens read (docs/api.md).
+    implementation("com.squareup.wire:wire-runtime:7.2.2")
     // JNA with its native parts, through which the kit calls the Rust core.
     implementation("net.java.dev.jna:jna:5.19.1@aar")
     // The same JNA as a jar for the unit tests on the host: the aar has only Android's libraries.

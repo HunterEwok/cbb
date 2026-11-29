@@ -2863,6 +2863,10 @@ jobs:
         # code it measures and not the crates it does not, so a test that
         # compares the two times runs here.
         run: cargo test --locked -p cbb-core --lib a_full_group_fills_in_about_the_time_of_its_signatures
+      - name: the engine inside the app on the core 0.6, with the member's tunnel
+        # The workspace's tests build cbb-ffi without its features; the
+        # engine's tests need the member inside the app (ffi/src/engine/v06).
+        run: cargo test --locked -p cbb-ffi --features member,tunnel --lib engine
       - name: cargo clippy for Windows, macOS and FreeBSD (the service builds there too)
         run: |
           for t in x86_64-pc-windows-gnu aarch64-apple-darwin x86_64-unknown-freebsd; do
@@ -3737,13 +3741,13 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # The three implementations read the same changed bodies and record sets
-  # alike (docs/differential.md); the nightly workflow runs it with a fresh
-  # seed and more cases.
+  # The two implementations read the same changed bodies alike
+  # (docs/differential.md); the nightly workflow runs it with a fresh seed
+  # and more cases.
   differential:
-    name: differential (Go, Rust, Kotlin)
+    name: differential (Go, Rust)
     needs: changes
-    if: needs.changes.outputs.core == 'true' || needs.changes.outputs.rust == 'true' || needs.changes.outputs.ios == 'true' || needs.changes.outputs.android == 'true' || needs.changes.outputs.tools == 'true'
+    if: needs.changes.outputs.core == 'true' || needs.changes.outputs.rust == 'true' || needs.changes.outputs.tools == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -3756,29 +3760,7 @@ jobs:
           cache: false
       - name: the Rust toolchain
         run: rustup toolchain install stable --profile minimal && rustup default stable
-      - name: Gradle from the cache
-        id: gradle
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.gradle/wrapper/dists
-          key: gradle-dist-${{ runner.os }}-${{ hashFiles('apps/android/gradle/wrapper/gradle-wrapper.properties') }}
-      - name: Gradle, its download tried three times when it is not in the cache
-        if: steps.gradle.outputs.cache-hit != 'true'
-        working-directory: apps/android
-        run: for _ in 1 2 3; do ./gradlew --no-daemon -q --version >/dev/null && exit 0; sleep 30; done; exit 1
-      - name: Gradle's dependencies from the cache
-        # Maven Central refuses a runner that asks it too often (status
-        # 429); what a build of this job fetched before comes from here,
-        # Robolectric's Android jars too, which it fetches into ~/.m2.
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.gradle/caches/modules-2/files-2.1
-            ~/.gradle/caches/modules-2/metadata-*
-            ~/.m2/repository/org/robolectric
-          key: gradle-deps-${{ runner.os }}-${{ github.job }}-m2-${{ hashFiles('apps/android/**/*.gradle.kts', 'apps/android/gradle.properties', 'apps/android/gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: gradle-deps-${{ runner.os }}-${{ github.job }}-
-      - name: a corpus of the fixed seed, read by all three
+      - name: a corpus of the fixed seed, read by both
         run: sh .github/differential.sh 1 20000 "$RUNNER_TEMP/differential"
       - name: the cases read differently
         if: failure()

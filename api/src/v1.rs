@@ -2077,8 +2077,10 @@ pub mod host_push_open_result {
     pub struct PushEvent {
         #[prost(bytes = "vec", tag = "1")]
         pub id: ::prost::alloc::vec::Vec<u8>,
-        #[prost(string, tag = "2")]
-        pub event: ::prost::alloc::string::String,
+        /// The event as the core numbers it (docs/core-api.md, "Push"): 1 joined,
+        /// 2 removed, 3 waiting, 4 root, 5 own record, 6 stopped.
+        #[prost(uint64, tag = "2")]
+        pub event: u64,
         #[prost(bytes = "vec", tag = "3")]
         pub device: ::prost::alloc::vec::Vec<u8>,
         #[prost(uint64, tag = "4")]
@@ -2209,7 +2211,7 @@ pub mod host_bug_result {
 }
 /// host.release.check: verify a fetched release, channel, revocation list
 /// or entry points file against the pinned keys.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct HostReleaseCheck {
     #[prost(bytes = "vec", tag = "4")]
     pub keys: ::prost::alloc::vec::Vec<u8>,
@@ -2221,11 +2223,27 @@ pub struct HostReleaseCheck {
     pub now_ms: u64,
     #[prost(bytes = "vec", tag = "8")]
     pub seen: ::prost::alloc::vec::Vec<u8>,
+    /// The roots keys.json is checked under, for tests and drills that sign
+    /// with roots of their own; none checks it under the roots the core pins.
+    #[prost(message, repeated, tag = "9")]
+    pub roots: ::prost::alloc::vec::Vec<host_release_check::Root>,
     #[prost(oneof = "host_release_check::What", tags = "1, 2, 3")]
     pub what: ::core::option::Option<host_release_check::What>,
 }
 /// Nested message and enum types in `HostReleaseCheck`.
 pub mod host_release_check {
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct Root {
+        #[prost(uint32, tag = "1")]
+        pub alg: u32,
+        /// The SubjectPublicKeyInfo, DER.
+        #[prost(bytes = "vec", tag = "2")]
+        pub key: ::prost::alloc::vec::Vec<u8>,
+        #[prost(string, tag = "3")]
+        pub name: ::prost::alloc::string::String,
+        #[prost(string, tag = "4")]
+        pub r#use: ::prost::alloc::string::String,
+    }
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
     pub enum What {
         #[prost(bytes, tag = "1")]
@@ -2501,6 +2519,10 @@ pub mod process_answer {
         pub pin: ::prost::alloc::string::String,
         #[prost(bytes = "vec", tag = "2")]
         pub management: ::prost::alloc::vec::Vec<u8>,
+        /// How host.transmit reaches the card, as host.card says: "apdu" (the
+        /// default) or "ccid_bulk".
+        #[prost(string, tag = "3")]
+        pub transport: ::prost::alloc::string::String,
     }
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
     pub struct LeaveOut {

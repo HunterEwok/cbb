@@ -433,7 +433,7 @@ pub(super) fn answer(inner: &Arc<Inner>, a: api::ProcessAnswer) -> Answer {
                 "op": "seal", "group": group_hex(&group), "pin": c.pin, "recovery": recovery,
                 "management": (!c.management.is_empty()).then(|| b64::encode(&c.management)),
             });
-            piv(inner, req)?;
+            piv(inner, with_transport(req, &c.transport))?;
             created(inner, &a.process, group, device);
         }
         (Waits::Key, A::Sheet(sh), Some(Answering::ChangeRoot(..))) => {
@@ -448,7 +448,7 @@ pub(super) fn answer(inner: &Arc<Inner>, a: api::ProcessAnswer) -> Answer {
         (Waits::Key, A::Card(c), Some(Answering::ChangeRoot(..))) => {
             let group = text(inner.group_view()?.at("group"));
             let req = json!({ "op": "open", "group": group_hex(&group), "pin": c.pin });
-            let opened = piv(inner, req)?;
+            let opened = piv(inner, with_transport(req, &c.transport))?;
             preview(inner, &a.process, json!({ "secret": opened.at("secret") }))?;
         }
         (Waits::Preview, A::Confirm(false), Some(Answering::ChangeRoot(..))) => {
@@ -539,6 +539,14 @@ fn preview_leaving(inner: &Arc<Inner>, name: &str, recovery: Value, leave: Vec<S
     Ok(())
 }
 
+/// The request with the transport the app named, if it named one.
+fn with_transport(mut req: Value, transport: &str) -> Value {
+    if !transport.is_empty() {
+        put(&mut req, "transport", json!(transport));
+    }
+    req
+}
+
 /// A step on a YubiKey through the host's card callback (src/piv.rs).
 fn piv(inner: &Inner, mut req: Value) -> Result<Value, api::Error> {
     let transmit =
@@ -567,10 +575,7 @@ pub(super) fn card(inner: &Inner, c: api::HostCard) -> Result<api::HostCardResul
         Op::Open(o) => json!({ "op": "open", "pin": o.pin }),
     };
     put(&mut req, "group", json!(c.group));
-    if !c.transport.is_empty() {
-        put(&mut req, "transport", json!(c.transport));
-    }
-    let r = piv(inner, req)?;
+    let r = piv(inner, with_transport(req, &c.transport))?;
     Ok(api::HostCardResult {
         slot: r.at("slot").as_u64().unwrap_or_default() as u32,
         default_key: r.at("default_key").as_bool().unwrap_or(false),

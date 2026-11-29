@@ -17,6 +17,8 @@ import com.squareup.wire.Syntax.PROTO_3
 import com.squareup.wire.WireField
 import com.squareup.wire.`internal`.JvmField
 import com.squareup.wire.`internal`.countNonNull
+import com.squareup.wire.`internal`.immutableCopyOf
+import com.squareup.wire.`internal`.redactElements
 import com.squareup.wire.`internal`.sanitize
 import kotlin.Any
 import kotlin.AssertionError
@@ -29,6 +31,7 @@ import kotlin.Nothing
 import kotlin.String
 import kotlin.Suppress
 import kotlin.Unit
+import kotlin.collections.List
 import okio.ByteString
 
 /**
@@ -93,8 +96,21 @@ public class HostReleaseCheck(
     schemaIndex = 7,
   )
   public val seen: ByteString = ByteString.EMPTY,
+  roots: List<Root> = emptyList(),
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<HostReleaseCheck, Nothing>(ADAPTER, unknownFields) {
+  /**
+   * The roots keys.json is checked under, for tests and drills that sign
+   * with roots of their own; none checks it under the roots the core pins.
+   */
+  @field:WireField(
+    tag = 9,
+    adapter = "cbb.api.v1.HostReleaseCheck${'$'}Root#ADAPTER",
+    label = WireField.Label.REPEATED,
+    schemaIndex = 8,
+  )
+  public val roots: List<Root> = immutableCopyOf("roots", roots)
+
   init {
     require(countNonNull(release, status, entries) <= 1) {
       "At most one of release, status, entries may be non-null"
@@ -119,6 +135,7 @@ public class HostReleaseCheck(
     if (name != other.name) return false
     if (now_ms != other.now_ms) return false
     if (seen != other.seen) return false
+    if (roots != other.roots) return false
     return true
   }
 
@@ -134,6 +151,7 @@ public class HostReleaseCheck(
       result = result * 37 + name.hashCode()
       result = result * 37 + now_ms.hashCode()
       result = result * 37 + seen.hashCode()
+      result = result * 37 + roots.hashCode()
       super.hashCode = result
     }
     return result
@@ -149,6 +167,7 @@ public class HostReleaseCheck(
     result += """name=${sanitize(name)}"""
     result += """now_ms=$now_ms"""
     result += """seen=$seen"""
+    if (roots.isNotEmpty()) result += """roots=$roots"""
     return result.joinToString(prefix = "HostReleaseCheck{", separator = ", ", postfix = "}")
   }
 
@@ -161,8 +180,9 @@ public class HostReleaseCheck(
     name: String = this.name,
     now_ms: Long = this.now_ms,
     seen: ByteString = this.seen,
+    roots: List<Root> = this.roots,
     unknownFields: ByteString = this.unknownFields,
-  ): HostReleaseCheck = HostReleaseCheck(release, status, entries, keys, channel, name, now_ms, seen, unknownFields)
+  ): HostReleaseCheck = HostReleaseCheck(release, status, entries, keys, channel, name, now_ms, seen, roots, unknownFields)
 
   public companion object {
     @JvmField
@@ -194,6 +214,7 @@ public class HostReleaseCheck(
         if (value.seen != okio.ByteString.EMPTY) {
           size += ProtoAdapter.BYTES.encodedSizeWithTag(8, value.seen)
         }
+        size += Root.ADAPTER.asRepeated().encodedSizeWithTag(9, value.roots)
         return size
       }
 
@@ -213,6 +234,7 @@ public class HostReleaseCheck(
         if (value.seen != okio.ByteString.EMPTY) {
           ProtoAdapter.BYTES.encodeWithTag(writer, 8, value.seen)
         }
+        Root.ADAPTER.asRepeated().encodeWithTag(writer, 9, value.roots)
         ProtoAdapter.BYTES.encodeWithTag(writer, 1, value.release)
         ProtoAdapter.BYTES.encodeWithTag(writer, 2, value.status)
         ProtoAdapter.BYTES.encodeWithTag(writer, 3, value.entries)
@@ -224,6 +246,7 @@ public class HostReleaseCheck(
         ProtoAdapter.BYTES.encodeWithTag(writer, 3, value.entries)
         ProtoAdapter.BYTES.encodeWithTag(writer, 2, value.status)
         ProtoAdapter.BYTES.encodeWithTag(writer, 1, value.release)
+        Root.ADAPTER.asRepeated().encodeWithTag(writer, 9, value.roots)
         if (value.seen != okio.ByteString.EMPTY) {
           ProtoAdapter.BYTES.encodeWithTag(writer, 8, value.seen)
         }
@@ -250,6 +273,7 @@ public class HostReleaseCheck(
         var name: String = ""
         var now_ms: Long = 0L
         var seen: ByteString = ByteString.EMPTY
+        val roots = mutableListOf<Root>()
         var what_tag: Int = 0
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
@@ -281,6 +305,7 @@ public class HostReleaseCheck(
             6 -> name = ProtoAdapter.STRING.decode(reader)
             7 -> now_ms = ProtoAdapter.UINT64.decode(reader)
             8 -> seen = ProtoAdapter.BYTES.decode(reader)
+            9 -> roots.add(Root.ADAPTER.decode(reader))
             else -> reader.readUnknownField(tag)
           }
         }
@@ -293,15 +318,197 @@ public class HostReleaseCheck(
           name = name,
           now_ms = now_ms,
           seen = seen,
+          roots = roots,
           unknownFields = unknownFields
         )
       }
 
       override fun redact(`value`: HostReleaseCheck): HostReleaseCheck = value.copy(
+        roots = value.roots.redactElements(Root.ADAPTER),
         unknownFields = ByteString.EMPTY
       )
     }
 
     private const val serialVersionUID: Long = 0L
+  }
+
+  public class Root(
+    @field:WireField(
+      tag = 1,
+      adapter = "com.squareup.wire.ProtoAdapter#UINT32",
+      label = WireField.Label.OMIT_IDENTITY,
+      schemaIndex = 0,
+    )
+    public val alg: Int = 0,
+    /**
+     * The SubjectPublicKeyInfo, DER.
+     */
+    @field:WireField(
+      tag = 2,
+      adapter = "com.squareup.wire.ProtoAdapter#BYTES",
+      label = WireField.Label.OMIT_IDENTITY,
+      schemaIndex = 1,
+    )
+    public val key: ByteString = ByteString.EMPTY,
+    @field:WireField(
+      tag = 3,
+      adapter = "com.squareup.wire.ProtoAdapter#STRING",
+      label = WireField.Label.OMIT_IDENTITY,
+      schemaIndex = 2,
+    )
+    public val name: String = "",
+    @field:WireField(
+      tag = 4,
+      adapter = "com.squareup.wire.ProtoAdapter#STRING",
+      label = WireField.Label.OMIT_IDENTITY,
+      schemaIndex = 3,
+    )
+    public val use: String = "",
+    unknownFields: ByteString = ByteString.EMPTY,
+  ) : Message<Root, Nothing>(ADAPTER, unknownFields) {
+    @Deprecated(
+      message = "Shouldn't be used in Kotlin",
+      level = DeprecationLevel.HIDDEN,
+    )
+    override fun newBuilder(): Nothing = throw AssertionError("Builders are deprecated and only available in a javaInterop build; see https://square.github.io/wire/wire_compiler/#kotlin")
+
+    override fun equals(other: Any?): Boolean {
+      if (other === this) return true
+      if (other !is Root) return false
+      if (unknownFields != other.unknownFields) return false
+      if (alg != other.alg) return false
+      if (key != other.key) return false
+      if (name != other.name) return false
+      if (use != other.use) return false
+      return true
+    }
+
+    override fun hashCode(): Int {
+      var result = super.hashCode
+      if (result == 0) {
+        result = unknownFields.hashCode()
+        result = result * 37 + alg.hashCode()
+        result = result * 37 + key.hashCode()
+        result = result * 37 + name.hashCode()
+        result = result * 37 + use.hashCode()
+        super.hashCode = result
+      }
+      return result
+    }
+
+    override fun toString(): String {
+      val result = mutableListOf<String>()
+      result += """alg=$alg"""
+      result += """key=$key"""
+      result += """name=${sanitize(name)}"""
+      result += """use=${sanitize(use)}"""
+      return result.joinToString(prefix = "Root{", separator = ", ", postfix = "}")
+    }
+
+    public fun copy(
+      alg: Int = this.alg,
+      key: ByteString = this.key,
+      name: String = this.name,
+      use: String = this.use,
+      unknownFields: ByteString = this.unknownFields,
+    ): Root = Root(alg, key, name, use, unknownFields)
+
+    public companion object {
+      @JvmField
+      public val ADAPTER: ProtoAdapter<Root> = object : ProtoAdapter<Root>(
+        FieldEncoding.LENGTH_DELIMITED,
+        Root::class,
+        "type.googleapis.com/cbb.api.v1.HostReleaseCheck.Root",
+        PROTO_3,
+        null,
+        "cbb/api/v1/host.proto"
+      ) {
+        override fun encodedSize(`value`: Root): Int {
+          var size = value.unknownFields.size
+          if (value.alg != 0) {
+            size += ProtoAdapter.UINT32.encodedSizeWithTag(1, value.alg)
+          }
+          if (value.key != okio.ByteString.EMPTY) {
+            size += ProtoAdapter.BYTES.encodedSizeWithTag(2, value.key)
+          }
+          if (value.name != "") {
+            size += ProtoAdapter.STRING.encodedSizeWithTag(3, value.name)
+          }
+          if (value.use != "") {
+            size += ProtoAdapter.STRING.encodedSizeWithTag(4, value.use)
+          }
+          return size
+        }
+
+        override fun encode(writer: ProtoWriter, `value`: Root) {
+          if (value.alg != 0) {
+            ProtoAdapter.UINT32.encodeWithTag(writer, 1, value.alg)
+          }
+          if (value.key != okio.ByteString.EMPTY) {
+            ProtoAdapter.BYTES.encodeWithTag(writer, 2, value.key)
+          }
+          if (value.name != "") {
+            ProtoAdapter.STRING.encodeWithTag(writer, 3, value.name)
+          }
+          if (value.use != "") {
+            ProtoAdapter.STRING.encodeWithTag(writer, 4, value.use)
+          }
+          writer.writeBytes(value.unknownFields)
+        }
+
+        override fun encode(writer: ReverseProtoWriter, `value`: Root) {
+          writer.writeBytes(value.unknownFields)
+          if (value.use != "") {
+            ProtoAdapter.STRING.encodeWithTag(writer, 4, value.use)
+          }
+          if (value.name != "") {
+            ProtoAdapter.STRING.encodeWithTag(writer, 3, value.name)
+          }
+          if (value.key != okio.ByteString.EMPTY) {
+            ProtoAdapter.BYTES.encodeWithTag(writer, 2, value.key)
+          }
+          if (value.alg != 0) {
+            ProtoAdapter.UINT32.encodeWithTag(writer, 1, value.alg)
+          }
+        }
+
+        override fun decode(reader: ProtoReader): Root {
+          var alg: Int = 0
+          var key: ByteString = ByteString.EMPTY
+          var name: String = ""
+          var use: String = ""
+          val unknownFields = reader.forEachTag { tag ->
+            if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
+              when (tag) {
+                1 -> {
+                  reader.readUnknownField(tag)
+                  return@forEachTag Unit
+                }
+              }
+            }
+            when (tag) {
+              1 -> alg = ProtoAdapter.UINT32.decode(reader)
+              2 -> key = ProtoAdapter.BYTES.decode(reader)
+              3 -> name = ProtoAdapter.STRING.decode(reader)
+              4 -> use = ProtoAdapter.STRING.decode(reader)
+              else -> reader.readUnknownField(tag)
+            }
+          }
+          return Root(
+            alg = alg,
+            key = key,
+            name = name,
+            use = use,
+            unknownFields = unknownFields
+          )
+        }
+
+        override fun redact(`value`: Root): Root = value.copy(
+          unknownFields = ByteString.EMPTY
+        )
+      }
+
+      private const val serialVersionUID: Long = 0L
+    }
   }
 }

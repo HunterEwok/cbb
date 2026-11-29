@@ -2,10 +2,10 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 HunterEwok
 
-# The differential comparison of the three implementations
+# The differential comparison of the two implementations
 # (docs/differential.md): a corpus from tools/difffuzz, the verdict test of
-# each of Go, the Rust core and the Kotlin kit, then the comparison, which fails on any case they read differently and writes
-# those cases to OUT/failures.jsonl.
+# each of Go and the Rust core, then the comparison, which fails on any case
+# they read differently and writes those cases to OUT/failures.jsonl.
 #
 # Usage: differential.sh SEED BODIES OUT, from the repository's root.
 set -eu
@@ -19,8 +19,6 @@ export CBB_VERDICTS="$out/corpus.jsonl"
 
 CBB_VERDICTS_OUT="$out/go-release.txt" go test ./internal/release -run '^TestVerdicts$' -count=1
 (cd core/ && CBB_VERDICTS_OUT="$out/rust.txt" cargo test --locked --release --lib verdicts::verdicts)
-# --rerun: Gradle does not see the corpus change between runs.
-(cd apps/android && CBB_VERDICTS_OUT="$out/kotlin.txt" ./gradlew --no-daemon -q -p kit test --tests '*.VerdictTest' --rerun)
 
 go run ./tools/difffuzz compare -corpus "$out/corpus.jsonl" -failures "$out/failures.jsonl" \
-	go="$out/go-release.txt" rust="$out/rust.txt" kotlin="$out/kotlin.txt"
+	go="$out/go-release.txt" rust="$out/rust.txt"

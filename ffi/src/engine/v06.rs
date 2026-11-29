@@ -112,7 +112,12 @@ impl V06 {
         if c.dir.is_empty() {
             return Err(error::refused("api/args", "The engine needs the app's folder."));
         }
-        if c.device_key.len() != 65 {
+        // Without a key the engine runs no group: it answers the host
+        // operations that keep no state (push, bug reports, releases, QR
+        // codes), as an extension or a background service opens one on a
+        // folder of its own.
+        let has_group = std::path::Path::new(&c.dir).join(cbb_member::set::FILE_NAME).exists();
+        if c.device_key.len() != 65 && (has_group || !c.device_key.is_empty()) {
             return Err(error::refused("api/args", "The engine needs this device's public key."));
         }
         let cfg = Cfg {
@@ -140,7 +145,7 @@ impl V06 {
             halted: AtomicBool::new(false),
             closed: AtomicBool::new(false),
         });
-        if std::path::Path::new(&inner.cfg.dir).join(cbb_member::set::FILE_NAME).exists() {
+        if has_group {
             inner.start_member()?;
         }
         Ok(V06 { inner })
@@ -1082,7 +1087,7 @@ fn push_open(
         "waits" => Kind::Waits(PushWaits { id: id(), origin: origin() }),
         "event" => Kind::Event(PushEvent {
             id: id(),
-            event: convert::text(a.at("event")),
+            event: a.at("event").as_u64().unwrap_or_default(),
             device: convert::b64_field(a.at("device")),
             time_ms: a.at("time_ms").as_u64().unwrap_or_default(),
         }),
@@ -1106,6 +1111,14 @@ fn release_check(
     }
     if !c.channel.is_empty() {
         put(&mut args, "channel", json!(b64::encode(&c.channel)));
+    }
+    if !c.roots.is_empty() {
+        let roots: Vec<Value> = c
+            .roots
+            .iter()
+            .map(|r| json!({ "alg": r.alg, "key": b64::encode(&r.key), "name": r.name, "use": r.r#use }))
+            .collect();
+        put(&mut args, "roots", json!(roots));
     }
     let op = match c.what {
         Some(What::Release(r)) => {
