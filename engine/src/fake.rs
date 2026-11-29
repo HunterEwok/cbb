@@ -1,0 +1,921 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+//! The fake engine (docs/api.md, "The fake engine"): a group held in memory,
+//! scripted by a scenario, for the apps' tests, previews and screenshots.
+//! It speaks the same API through the same dispatcher and ffi functions as
+//! the real engines, so an app runs on it unchanged. It keeps the rules a
+//! screen depends on (who may do what, what an answer a process takes), and
+//! nothing leaves the process.
+//!
+//! Scenarios: `no_group` (a new device: join or create a group), `member`
+//! (a phone in a group a Mac holds), `root` (a phone holding the group, with
+//! an admin Mac). A process takes its scripted steps on `process.next`, or by
+//! itself every `step_ms`; a step that needs the person waits for
+//! `process.answer`.
+
+use std::collections::{BTreeMap, VecDeque};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, Weak};
+use std::time::Duration;
+
+use cbb_api::v1::{self as api, event, process_state::State as Ps, request::Op, response::Result as R};
+use cbb_api::v1::{engine_hello_result::Role, group_snapshot_result::Stop};
+
+use crate::error::{self, Details};
+use crate::{Answer, Engine, Events, capability};
+
+/// The fake clock: every time the fake answers is measured from here.
+pub const NOW_MS: u64 = 1_800_000_000_000;
+
+const COPY_TTL_MS: u64 = 300_000;
+const SECRET_TTL_MS: u64 = 60_000;
+const GROUP: &str = "7f3a 91c2 0b44 e8d1";
+const FINGERPRINT: &str = "31415 92653 58979 32384";
+
+fn id(n: u8) -> Vec<u8> {
+    vec![n; 16]
+}
+
+#[derive(Clone)]
+struct Dev {
+    id: Vec<u8>,
+    name: String,
+    kind: api::DeviceKind,
+    os: String,
+    online: bool,
+    root: bool,
+    admin: bool,
+    frozen: bool,
+    rights: api::Rights,
+}
+
+impl Dev {
+    fn new(n: u8, name: &str, kind: api::DeviceKind, os: &str) -> Dev {
+        Dev {
+            id: id(n),
+            name: name.into(),
+            kind,
+            os: os.into(),
+            online: true,
+            root: false,
+            admin: false,
+            frozen: false,
+            rights: api::Rights { read: true, publish: true, relay: false, secrets: true },
+        }
+    }
+
+    fn r(&self) -> api::DeviceRef {
+        api::DeviceRef { id: self.id.clone(), name: self.name.clone() }
+    }
+}
+
+/// One step of a process: the state, and whether it waits for the person.
+struct Step {
+    state: Ps,
+    waits: bool,
+}
+
+struct Process {
+    kind: Kind,
+    version: u64,
+    state: Ps,
+    waits: bool,
+    script: VecDeque<Step>,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Kind {
+    AddDevice,
+    Join,
+    Invite,
+    CreateGroup,
+    ChangeRoot,
+}
+
+struct State {
+    in_group: bool,
+    me: usize,
+    devices: Vec<Dev>,
+    current: Option<api::Copy>,
+    standing: api::Standing,
+    copy_ttl_ms: u64,
+    secret_ttl_ms: u64,
+    root_generation: u64,
+    away: bool,
+    settings: api::Settings,
+    processes: BTreeMap<String, Process>,
+    next_process: u64,
+    next_copy: u8,
+    next_device: u8,
+}
+
+impl State {
+    fn me(&self) -> &Dev {
+        &self.devices[self.me]
+    }
+
+    fn role(&self) -> Role {
+        match self.me() {
+            _ if !self.in_group => Role::Unspecified,
+            d if d.root => Role::Root,
+            d if d.admin => Role::Admin,
+            _ => Role::Member,
+        }
+    }
+
+    fn in_group(&self) -> Result<(), api::Error> {
+        if self.in_group { Ok(()) } else { Err(error::no_group()) }
+    }
+
+    fn root(&self) -> Result<(), api::Error> {
+        self.in_group()?;
+        if self.me().root { Ok(()) } else { Err(error::not_root()) }
+    }
+
+    fn admin(&self) -> Result<(), api::Error> {
+        self.in_group()?;
+        let me = self.me();
+        if me.frozen {
+            return Err(error::refused("rights/frozen", "This device is frozen."));
+        }
+        if me.root || me.admin { Ok(()) } else { Err(error::not_admin()) }
+    }
+
+    /// Another device of the group, by its ID.
+    fn other(&self, device: &[u8]) -> Result<usize, api::Error> {
+        let i = self
+            .devices
+            .iter()
+            .position(|d| d.id == device)
+            .ok_or_else(|| error::refused("devices/unknown", "There is no such device in the group."))?;
+        if i == self.me {
+            return Err(error::refused("devices/self", "This device cannot do this to itself."));
+        }
+        Ok(i)
+    }
+
+    fn device(&self, d: &Dev) -> api::Device {
+        api::Device {
+            id: d.id.clone(),
+            name: d.name.clone(),
+            kind: d.kind as i32,
+            os: d.os.clone(),
+            online: d.online,
+            last_seen_ms: if d.online { NOW_MS } else { NOW_MS - 3_600_000 },
+            root: d.root,
+            admin: d.admin,
+            frozen: d.frozen,
+            relay: d.rights.relay,
+            rights: Some(d.rights),
+            key: api::KeyLevel::KeyHardware as i32,
+            self_: d.id == self.me().id,
+            ..Default::default()
+        }
+    }
+
+    fn snapshot(&self) -> api::GroupSnapshotResult {
+        let root = self.devices.iter().find(|d| d.root).map(Dev::r);
+        api::GroupSnapshotResult {
+            group: if self.in_group { GROUP.into() } else { String::new() },
+            root,
+            root_generation: self.root_generation,
+            role: self.role() as i32,
+            rights: Some(self.me().rights),
+            frozen: self.me().frozen,
+            stop: Stop::None as i32,
+            copy_ttl_ms: self.copy_ttl_ms,
+            secret_ttl_ms: self.secret_ttl_ms,
+            key_level: api::KeyLevel::KeyHardware as i32,
+            ..Default::default()
+        }
+    }
+
+    fn copy(&mut self, kind: api::CopyKind, text: String, media: Vec<api::MediaPart>) -> api::Copy {
+        self.next_copy = self.next_copy.wrapping_add(1);
+        let ttl_ms = if kind == api::CopyKind::Secret { self.secret_ttl_ms } else { self.copy_ttl_ms };
+        let copy = api::Copy {
+            id: vec![self.next_copy; 32],
+            origin: Some(self.me().r()),
+            kind: kind as i32,
+            text,
+            media,
+            ttl_ms,
+            ..Default::default()
+        };
+        self.current = Some(copy.clone());
+        copy
+    }
+}
+
+fn scenario(name: &str, my_name: &str, my_os: &str) -> Result<State, api::Error> {
+    let kind =
+        if matches!(my_os, "macos" | "windows" | "linux") { api::DeviceKind::Computer } else { api::DeviceKind::Phone };
+    let mut me = Dev::new(1, if my_name.is_empty() { "This device" } else { my_name }, kind, my_os);
+    let mut mac = Dev::new(2, "Mac", api::DeviceKind::Computer, "macos");
+    let mut office = Dev::new(3, "Office PC", api::DeviceKind::Computer, "windows");
+    office.online = false;
+    let (in_group, devices) = match name {
+        "no_group" => (false, vec![me]),
+        "member" => {
+            mac.root = true;
+            mac.rights.relay = true;
+            (true, vec![me, mac, office])
+        }
+        "root" => {
+            me.root = true;
+            mac.admin = true;
+            mac.rights.relay = true;
+            (true, vec![me, mac, office])
+        }
+        other => {
+            return Err(error::refused("engine/scenario", "The fake engine has no such scenario.")
+                .details(format!("scenario {other:?}; known: no_group, member, root")));
+        }
+    };
+    let current = in_group.then(|| api::Copy {
+        id: vec![0xc0; 32],
+        origin: Some(devices[1].r()),
+        age_ms: 90_000,
+        kind: api::CopyKind::Text as i32,
+        text: "Hello from the Mac".into(),
+        unread: true,
+        ttl_ms: COPY_TTL_MS,
+        ..Default::default()
+    });
+    Ok(State {
+        in_group,
+        me: 0,
+        devices,
+        current,
+        standing: api::Standing::default(),
+        copy_ttl_ms: COPY_TTL_MS,
+        secret_ttl_ms: SECRET_TTL_MS,
+        root_generation: u64::from(in_group),
+        away: false,
+        settings: api::Settings { max_copy: 200 << 20, max_copy_away: 20 << 20 },
+        processes: BTreeMap::new(),
+        next_process: 0,
+        next_copy: 0,
+        next_device: 10,
+    })
+}
+
+struct Inner {
+    st: Mutex<State>,
+    events: Events,
+    closed: AtomicBool,
+}
+
+/// The fake engine.
+pub struct Fake {
+    inner: Arc<Inner>,
+}
+
+impl Fake {
+    /// A fake engine on a scenario; `name` and `os` are this device's.
+    pub fn new(cfg: &api::engine_config::Fake, name: &str, os: &str, events: Events) -> Result<Fake, api::Error> {
+        let st = scenario(&cfg.scenario, name, os)?;
+        let inner = Arc::new(Inner { st: Mutex::new(st), events, closed: AtomicBool::new(false) });
+        if cfg.step_ms > 0 {
+            let weak = Arc::downgrade(&inner);
+            let every = Duration::from_millis(cfg.step_ms.into());
+            std::thread::Builder::new()
+                .name("cbb-fake-steps".into())
+                .spawn(move || steps(&weak, every))
+                .map_err(|e| error::bug("engine/thread", e.to_string()))?;
+        }
+        Ok(Fake { inner })
+    }
+
+    fn lock(&self) -> MutexGuard<'_, State> {
+        self.inner.st.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    fn emit(&self, events: Vec<api::Event>) {
+        for e in events {
+            (self.inner.events)(e);
+        }
+    }
+}
+
+impl Drop for Fake {
+    fn drop(&mut self) {
+        self.inner.closed.store(true, Ordering::Relaxed);
+    }
+}
+
+/// Moves every process that does not wait for the person one step on.
+fn steps(inner: &Weak<Inner>, every: Duration) {
+    loop {
+        std::thread::sleep(every);
+        let Some(inner) = inner.upgrade() else { return };
+        if inner.closed.load(Ordering::Relaxed) {
+            return;
+        }
+        let mut out = Vec::new();
+        {
+            let mut st = inner.st.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            let names: Vec<String> = st.processes.keys().cloned().collect();
+            for p in names {
+                if let Some(e) = advance(&mut st, &p) {
+                    out.push(e);
+                }
+            }
+        }
+        for e in out {
+            (inner.events)(e);
+        }
+    }
+}
+
+fn state_of(name: &str, p: &Process) -> api::ProcessState {
+    api::ProcessState { process: name.into(), version: p.version, state: Some(p.state.clone()) }
+}
+
+fn process_event(name: &str, p: &Process) -> api::Event {
+    api::Event { event: Some(event::Event::Process(state_of(name, p))) }
+}
+
+/// Sets a process to its next state and applies what reaching it does.
+fn enter(st: &mut State, name: &str, next: Step) -> Option<api::Event> {
+    let (kind, state) = {
+        let p = st.processes.get_mut(name)?;
+        p.version += 1;
+        p.state = next.state;
+        p.waits = next.waits;
+        (p.kind, p.state.clone())
+    };
+    if let Ps::Done(_) = state {
+        finish(st, kind);
+    }
+    let p = st.processes.get(name)?;
+    let e = process_event(name, p);
+    if matches!(p.state, Ps::Done(_) | Ps::Closed(_)) {
+        st.processes.remove(name);
+    }
+    Some(e)
+}
+
+/// The next scripted step of a process, unless it waits for the person.
+fn advance(st: &mut State, name: &str) -> Option<api::Event> {
+    let p = st.processes.get_mut(name)?;
+    if p.waits {
+        return None;
+    }
+    let next = p.script.pop_front()?;
+    enter(st, name, next)
+}
+
+/// What a finished process changes in the group.
+fn finish(st: &mut State, kind: Kind) {
+    match kind {
+        Kind::AddDevice | Kind::Invite => {
+            st.next_device = st.next_device.wrapping_add(1);
+            st.devices.push(Dev::new(st.next_device, "Pixel", api::DeviceKind::Phone, "android"));
+        }
+        Kind::Join => {
+            let mut mac = Dev::new(2, "Mac", api::DeviceKind::Computer, "macos");
+            mac.root = true;
+            mac.rights.relay = true;
+            st.devices.truncate(1);
+            st.devices.push(mac);
+            st.in_group = true;
+            st.root_generation = 1;
+        }
+        Kind::CreateGroup => {
+            st.devices.truncate(1);
+            st.devices[0].root = true;
+            st.in_group = true;
+            st.root_generation = 1;
+        }
+        Kind::ChangeRoot => {
+            for d in &mut st.devices {
+                d.root = false;
+            }
+            let me = st.me;
+            st.devices[me].root = true;
+            st.devices[me].admin = false;
+            st.root_generation += 1;
+        }
+    }
+}
+
+fn step(state: Ps) -> Step {
+    Step { state, waits: false }
+}
+
+fn waits(state: Ps) -> Step {
+    Step { state, waits: true }
+}
+
+fn confirm(name: &str, os: &str, by: Option<api::DeviceRef>) -> Ps {
+    Ps::Confirm(api::process_state::Confirm {
+        name: name.into(),
+        os: os.into(),
+        fingerprint: FINGERPRINT.into(),
+        accepted_by: by,
+    })
+}
+
+fn done(device: api::DeviceRef, by: Option<api::DeviceRef>, generation: u64) -> Ps {
+    Ps::Done(api::process_state::Done {
+        device: Some(device),
+        group: GROUP.into(),
+        admitted_by: by,
+        root_generation: generation,
+    })
+}
+
+/// The steps of a process, the first one included.
+fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>), api::Error> {
+    use api::process_open::Kind as K;
+    use api::process_state as s;
+    let pixel = api::DeviceRef { id: id(st.next_device.wrapping_add(1)), name: "Pixel".into() };
+    let me = st.me().r();
+    Ok(match kind {
+        K::AddDevice(_) => {
+            st.admin()?;
+            let code = Ps::ShowCode(s::ShowCode {
+                qr: "cbb://pair?fake".into(),
+                digits: "123456".into(),
+                expires_ms: NOW_MS + 300_000,
+                ..Default::default()
+            });
+            let connecting = Ps::Connecting(s::Connecting { name: "Pixel".into() });
+            let added = done(pixel, Some(me), st.root_generation);
+            (Kind::AddDevice, vec![step(code), step(connecting), waits(confirm("Pixel", "android", None)), step(added)])
+        }
+        K::Invite(_) => {
+            st.admin()?;
+            let code = Ps::ShowCode(s::ShowCode {
+                invite: "cbb://join#fake".into(),
+                expires_ms: NOW_MS + 3_600_000,
+                ..Default::default()
+            });
+            let connecting = Ps::Connecting(s::Connecting { name: "Pixel".into() });
+            let added = done(pixel, Some(me), st.root_generation);
+            (Kind::Invite, vec![step(code), step(connecting), waits(confirm("Pixel", "android", None)), step(added)])
+        }
+        K::Join(j) => {
+            if st.in_group {
+                return Err(error::refused("group/already", "This device is already in a group."));
+            }
+            if j.code.is_none() {
+                return Err(error::refused("api/args", "Give the code to join with."));
+            }
+            let mac = api::DeviceRef { id: id(2), name: "Mac".into() };
+            (
+                Kind::Join,
+                vec![
+                    step(Ps::Starting(s::Starting {})),
+                    step(Ps::Connecting(s::Connecting { name: "Mac".into() })),
+                    step(Ps::ShowFingerprint(s::ShowFingerprint { fingerprint: FINGERPRINT.into() })),
+                    step(done(me, Some(mac), 1)),
+                ],
+            )
+        }
+        K::CreateGroup(_) => {
+            if st.in_group {
+                return Err(error::refused("group/already", "This device is already in a group."));
+            }
+            let sheet = Ps::ShowRecovery(s::ShowRecovery {
+                text: vec![
+                    "ABCD EFGH IJKL MNOP".into(),
+                    "QRST UVWX YZ23 4567".into(),
+                    "ABCD EFGH IJKL MNOP".into(),
+                    "QRST UVWX YZ23 4567".into(),
+                ],
+                qr: "cbb://recovery#fake".into(),
+            });
+            (Kind::CreateGroup, vec![step(Ps::Starting(s::Starting {})), waits(sheet), step(done(me, None, 1))])
+        }
+        K::ChangeRoot(_) => {
+            st.in_group()?;
+            if st.me().root {
+                return Err(error::refused("group/is_root", "This device is already the main device."));
+            }
+            let rows = st
+                .devices
+                .iter()
+                .map(|d| s::preview::Row {
+                    device: Some(d.r()),
+                    os: d.os.clone(),
+                    outcome: if d.admin { "admin_lost" } else { "stays" }.into(),
+                })
+                .collect();
+            let preview = Ps::Preview(s::Preview { rows, waiting: 0 });
+            (
+                Kind::ChangeRoot,
+                vec![waits(Ps::NeedKey(s::NeedKey {})), waits(preview), step(done(me, None, st.root_generation + 1))],
+            )
+        }
+        K::AdmitRequest(_) => {
+            return Err(error::unavailable("process admit_request: join requests come with the cpb core"));
+        }
+    })
+}
+
+impl Fake {
+    fn open(&self, o: api::ProcessOpen) -> Answer {
+        let kind = o.kind.ok_or_else(|| error::refused("api/args", "Say which process to open."))?;
+        let (result, events) = {
+            let mut st = self.lock();
+            let (kind, steps) = script(&st, &kind)?;
+            let mut steps = VecDeque::from(steps);
+            let first = steps.pop_front().ok_or_else(|| error::bug("engine/script", "a process without steps"))?;
+            st.next_process += 1;
+            let name = format!("p{}", st.next_process);
+            let p = Process { kind, version: 1, state: first.state, waits: first.waits, script: steps };
+            let result = api::ProcessOpenResult { process: name.clone(), state: Some(state_of(&name, &p)) };
+            st.processes.insert(name, p);
+            (result, Vec::new())
+        };
+        self.emit(events);
+        Ok(R::ProcessOpen(result))
+    }
+
+    fn answer(&self, a: api::ProcessAnswer) -> Answer {
+        use api::process_answer::Answer as A;
+        let answer = a.answer.ok_or_else(|| error::refused("api/args", "Give the answer."))?;
+        let (result, events) = {
+            let mut st = self.lock();
+            let p = st
+                .processes
+                .get(&a.process)
+                .ok_or_else(|| error::refused("process/unknown", "This process has ended."))?;
+            let fits = matches!(
+                (&p.state, &answer),
+                (Ps::Confirm(_), A::Confirm(_))
+                    | (Ps::ShowRecovery(_), A::Saved(true) | A::Card(_) | A::Skip(true))
+                    | (Ps::NeedKey(_), A::Sheet(_) | A::Card(_))
+                    | (Ps::Preview(_), A::LeaveOut(_) | A::Confirm(true))
+            );
+            if !fits || !p.waits {
+                return Err(error::refused("process/answer", "This step does not take that answer."));
+            }
+            let mut events = Vec::new();
+            let next = if matches!(answer, A::Confirm(false)) {
+                step(Ps::Closed(api::process_state::Closed { reason: "declined".into() }))
+            } else {
+                let p = st.processes.get_mut(&a.process).ok_or_else(|| error::bug("engine/process", "lost"))?;
+                p.waits = false;
+                p.script.pop_front().ok_or_else(|| error::bug("engine/script", "no step after an answer"))?
+            };
+            events.extend(enter(&mut st, &a.process, next));
+            (R::Done(api::Done {}), events)
+        };
+        self.emit(events);
+        Ok(result)
+    }
+
+    fn next(&self, n: api::ProcessNext) -> Answer {
+        let (result, events) = {
+            let mut st = self.lock();
+            let p = st
+                .processes
+                .get(&n.process)
+                .ok_or_else(|| error::refused("process/unknown", "This process has ended."))?;
+            let mut events = Vec::new();
+            if p.version <= n.version {
+                events.extend(advance(&mut st, &n.process));
+            }
+            let state = match (st.processes.get(&n.process), events.last()) {
+                (Some(p), _) => state_of(&n.process, p),
+                (None, Some(api::Event { event: Some(event::Event::Process(s)) })) => s.clone(),
+                _ => return Err(error::bug("engine/process", "a process ended without a state")),
+            };
+            (R::ProcessState(state), events)
+        };
+        self.emit(events);
+        Ok(result)
+    }
+
+    fn close(&self, c: api::ProcessClose) -> Answer {
+        let events = {
+            let mut st = self.lock();
+            if !st.processes.contains_key(&c.process) {
+                return Err(error::refused("process/unknown", "This process has ended."));
+            }
+            let closed = step(Ps::Closed(api::process_state::Closed { reason: "closed".into() }));
+            enter(&mut st, &c.process, closed).into_iter().collect::<Vec<_>>()
+        };
+        self.emit(events);
+        Ok(R::Done(api::Done {}))
+    }
+
+    fn command(&self, c: api::CommandSend) -> Answer {
+        use api::command_send::Command as C;
+        let st = self.lock();
+        let command = c.command.ok_or_else(|| error::refused("api/args", "Say which command to send."))?;
+        match command {
+            C::Mute(_) | C::Unmute(_) | C::SyncOff(_) | C::SyncOn(_) | C::Paste(_) | C::PasteOff(_) => st.admin()?,
+            C::ActionsOff(_) | C::AwayOff(_) | C::Action(_) => st.admin()?,
+            C::Attest(_) | C::Relay(_) => st.root()?,
+        }
+        let i = st.other(&c.device)?;
+        let d = &st.devices[i];
+        let (status, reason) = if d.online {
+            (api::CommandStatus::Done, String::new())
+        } else {
+            (api::CommandStatus::FailedToReach, "the device is offline".into())
+        };
+        Ok(R::CommandSend(api::CommandSendResult { device: Some(d.r()), status: status as i32, reason }))
+    }
+
+    fn clip(&self, op: Op) -> Answer {
+        let mut st = self.lock();
+        st.in_group()?;
+        Ok(match op {
+            Op::ClipSend(s) => {
+                if !st.me().rights.publish {
+                    return Err(error::refused("rights/publish", "This device may not send copies."));
+                }
+                let kind = if s.secret { api::CopyKind::Secret } else { api::CopyKind::Text };
+                R::ClipSend(api::ClipSendResult { copy: Some(st.copy(kind, s.text, Vec::new())) })
+            }
+            Op::ClipSendMedia(m) => {
+                if m.parts.is_empty() {
+                    return Err(error::refused("api/args", "Give the images or files to send."));
+                }
+                let parts = m
+                    .parts
+                    .into_iter()
+                    .map(|p| api::MediaPart {
+                        size: if p.size == 0 { p.data.len() as u64 } else { p.size },
+                        data: Vec::new(),
+                        ..p
+                    })
+                    .collect();
+                R::ClipSendMedia(api::ClipSendMediaResult { copy: Some(st.copy(api::CopyKind::Media, m.text, parts)) })
+            }
+            Op::ClipCurrent(_) => R::ClipCurrent(api::ClipCurrentResult { copy: st.current.clone() }),
+            Op::ClipMedia(m) => {
+                let copy = st.current.as_ref().filter(|c| c.id == m.copy && !c.media.is_empty());
+                let copy =
+                    copy.ok_or_else(|| error::refused("clip/no_media", "This copy holds no images or files."))?;
+                let into = m.into.trim_end_matches('/');
+                let parts =
+                    copy.media.iter().map(|p| api::MediaPart { file: format!("{into}/{}", p.path), ..p.clone() });
+                R::ClipMedia(api::ClipMediaResult { parts: parts.collect() })
+            }
+            Op::ClipButton(_) => R::ClipButton(api::ClipButtonResult { sends: false, copy: st.current.clone() }),
+            Op::ClipOpened(_) => R::ClipButton(api::ClipButtonResult { sends: false, copy: st.current.clone() }),
+            Op::ClipTook(t) => {
+                if let Some(c) = st.current.as_mut().filter(|c| c.id == t.copy) {
+                    c.unread = false;
+                }
+                R::Done(api::Done {})
+            }
+            Op::ClipSync(s) => {
+                st.standing.sync_off = !s.on;
+                st.standing.sync_off_until_ms = if !s.on && s.for_ms > 0 { NOW_MS + s.for_ms } else { 0 };
+                let standing = st.standing.clone();
+                drop(st);
+                self.emit(vec![api::Event { event: Some(event::Event::ClipStanding(standing.clone())) }]);
+                R::Standing(standing)
+            }
+            Op::ClipStanding(_) => R::Standing(st.standing.clone()),
+            _ => return Err(error::bug("engine/route", "not a clipboard operation")),
+        })
+    }
+
+    fn group(&self, op: Op) -> Answer {
+        let mut st = self.lock();
+        let mut changed = false;
+        let result = match op {
+            Op::GroupSnapshot(_) => R::GroupSnapshot(st.snapshot()),
+            Op::GroupNotices(_) => R::GroupNotices(api::GroupNoticesResult::default()),
+            Op::GroupDismiss(_) | Op::GroupRootChangeSeen(_) => {
+                st.in_group()?;
+                R::Done(api::Done {})
+            }
+            Op::GroupLeave(_) => {
+                st.in_group()?;
+                if st.me().root && st.devices.len() > 1 {
+                    return Err(error::refused(
+                        "group/root_leaves",
+                        "The main device cannot leave while other devices are in the group.",
+                    ));
+                }
+                st.in_group = false;
+                st.devices.truncate(1);
+                st.devices[0].root = false;
+                st.devices[0].admin = false;
+                st.current = None;
+                R::Done(api::Done {})
+            }
+            Op::GroupLifetimes(l) => {
+                st.admin()?;
+                if let Some(ms) = l.copy_ms {
+                    if !(60_000..=3_600_000).contains(&ms) {
+                        return Err(error::refused("group/lifetime", "A copy lives from 1 minute to 1 hour."));
+                    }
+                    st.copy_ttl_ms = ms;
+                }
+                if let Some(ms) = l.secret_ms {
+                    if !(5_000..=60_000).contains(&ms) {
+                        return Err(error::refused("group/lifetime", "A secret lives from 5 seconds to 1 minute."));
+                    }
+                    st.secret_ttl_ms = ms;
+                }
+                changed = true;
+                R::GroupLifetimes(api::GroupLifetimesResult { copy_ms: st.copy_ttl_ms, secret_ms: st.secret_ttl_ms })
+            }
+            Op::GroupKeyLevel(_) => {
+                st.root()?;
+                R::GroupKeyLevel(api::GroupKeyLevelResult::default())
+            }
+            Op::MembersRemove(m) => {
+                st.admin()?;
+                let i = st.other(&m.device)?;
+                if st.devices[i].root {
+                    return Err(error::refused("rights/remove_root", "The main device cannot be removed."));
+                }
+                let d = st.devices.remove(i);
+                changed = true;
+                R::MembersRemove(api::MembersRemoveResult { device: Some(d.r()) })
+            }
+            Op::MembersRights(m) => {
+                st.root()?;
+                let i = st.other(&m.device)?;
+                let rights = m.rights.ok_or_else(|| error::refused("api/args", "Give the rights."))?;
+                st.devices[i].rights = rights;
+                changed = true;
+                R::MembersRights(api::MembersRightsResult { rights: Some(rights) })
+            }
+            Op::MembersSecrets(m) => {
+                st.root()?;
+                let i = st.other(&m.device)?;
+                st.devices[i].rights.secrets = m.on;
+                changed = true;
+                R::Done(api::Done {})
+            }
+            Op::AdminsMake(a) => {
+                st.root()?;
+                let i = st.other(&a.device)?;
+                st.devices[i].admin = true;
+                changed = true;
+                R::AdminsMake(api::AdminsMakeResult { device: Some(st.devices[i].r()) })
+            }
+            Op::AdminsFreeze(a) => {
+                st.admin()?;
+                let i = st.other(&a.device)?;
+                if st.devices[i].root || !st.devices[i].admin {
+                    return Err(error::refused("rights/freeze", "Only an admin computer can be frozen."));
+                }
+                st.devices[i].frozen = true;
+                changed = true;
+                R::AdminsFreeze(api::AdminsFreezeResult { device: Some(st.devices[i].r()) })
+            }
+            Op::AdminsThaw(a) => {
+                st.root()?;
+                let i = st.other(&a.device)?;
+                st.devices[i].frozen = false;
+                changed = true;
+                R::AdminsFreeze(api::AdminsFreezeResult { device: Some(st.devices[i].r()) })
+            }
+            Op::AdminsResolve(_) => {
+                st.root()?;
+                R::AdminsResolve(api::AdminsResolveResult::default())
+            }
+            _ => return Err(error::bug("engine/route", "not a group operation")),
+        };
+        let event = changed.then(|| api::Event { event: Some(event::Event::GroupChanged(st.snapshot())) });
+        drop(st);
+        self.emit(event.into_iter().collect());
+        Ok(result)
+    }
+
+    fn devices(&self, op: Op) -> Answer {
+        let mut st = self.lock();
+        Ok(match op {
+            Op::DevicesList(l) => {
+                let devices = st.devices.iter().filter(|d| l.offline || d.online || d.id == st.me().id);
+                R::DevicesList(api::DevicesListResult { devices: devices.map(|d| st.device(d)).collect() })
+            }
+            Op::DevicesView(_) => {
+                let others: Vec<&Dev> = st.devices.iter().filter(|d| d.id != st.me().id).collect();
+                let tiles = others.iter().map(|d| api::Tile { tile: Some(api::tile::Tile::Device(d.id.clone())) });
+                R::DevicesView(api::DevicesViewResult {
+                    tiles: tiles.collect(),
+                    online: others.iter().filter(|d| d.online).count() as u32,
+                    others: others.len() as u32,
+                    ..Default::default()
+                })
+            }
+            Op::DevicesRenameSelf(r) => {
+                let name = r.name.trim();
+                if name.is_empty() || name.chars().count() > 64 {
+                    return Err(error::refused("devices/name", "A name has 1 to 64 characters."));
+                }
+                let me = st.me;
+                let previous = std::mem::replace(&mut st.devices[me].name, name.into());
+                R::DevicesRenameSelf(api::DevicesRenameSelfResult { previous })
+            }
+            Op::DevicesWhy(_) => R::DevicesWhy(api::DevicesWhyResult::default()),
+            _ => return Err(error::bug("engine/route", "not a devices operation")),
+        })
+    }
+
+    fn away(&self, op: Op) -> Answer {
+        let mut st = self.lock();
+        st.in_group()?;
+        if let Op::AwaySet(s) = op {
+            if s.on && !s.consent {
+                return Err(error::refused("away/consent", "Agree to reach a server outside home first."));
+            }
+            st.away = s.on;
+        }
+        Ok(R::Away(api::Away { on: st.away, ..Default::default() }))
+    }
+}
+
+impl Engine for Fake {
+    fn hello(&self, _: &api::EngineHello) -> api::EngineHelloResult {
+        let st = self.lock();
+        let mut capabilities = vec![capability::MEDIA_SEND, capability::MEDIA_RECEIVE, capability::GROUP_ADMINS];
+        if st.me().kind == api::DeviceKind::Phone {
+            capabilities.extend([capability::PUSH, capability::PRESENCE, capability::GROUP_CREATE]);
+        }
+        api::EngineHelloResult {
+            core: "fake".into(),
+            place: "fake".into(),
+            version: env!("CARGO_PKG_VERSION").into(),
+            core_version: env!("CARGO_PKG_VERSION").into(),
+            capabilities: capabilities.into_iter().map(String::from).collect(),
+            in_group: st.in_group,
+            role: st.role() as i32,
+            ..Default::default()
+        }
+    }
+
+    fn call(&self, op: Op) -> Answer {
+        match op {
+            Op::EngineStatus(_) => {
+                let st = self.lock();
+                Ok(R::EngineStatus(api::EngineStatusResult {
+                    device: Some(st.me().r()),
+                    role: st.role() as i32,
+                    group: if st.in_group { GROUP.into() } else { String::new() },
+                    standing: Some(st.standing.clone()),
+                    away_on: st.away,
+                    why: Vec::new(),
+                }))
+            }
+            Op::EventsSubscribe(_) => Ok(R::Done(api::Done {})),
+            Op::SettingsGet(_) => Ok(R::Settings(self.lock().settings)),
+            Op::SettingsSet(s) => {
+                let mut st = self.lock();
+                if let Some(v) = s.max_copy {
+                    st.settings.max_copy = v;
+                }
+                if let Some(v) = s.max_copy_away {
+                    st.settings.max_copy_away = v;
+                }
+                Ok(R::Settings(st.settings))
+            }
+            op @ (Op::ClipSend(_)
+            | Op::ClipSendMedia(_)
+            | Op::ClipCurrent(_)
+            | Op::ClipMedia(_)
+            | Op::ClipButton(_)
+            | Op::ClipOpened(_)
+            | Op::ClipTook(_)
+            | Op::ClipSync(_)
+            | Op::ClipStanding(_)) => self.clip(op),
+            op @ (Op::DevicesList(_) | Op::DevicesView(_) | Op::DevicesRenameSelf(_) | Op::DevicesWhy(_)) => {
+                self.devices(op)
+            }
+            op @ (Op::GroupSnapshot(_)
+            | Op::GroupNotices(_)
+            | Op::GroupDismiss(_)
+            | Op::GroupRootChangeSeen(_)
+            | Op::GroupLeave(_)
+            | Op::GroupLifetimes(_)
+            | Op::GroupKeyLevel(_)
+            | Op::MembersRemove(_)
+            | Op::MembersRights(_)
+            | Op::MembersSecrets(_)
+            | Op::AdminsMake(_)
+            | Op::AdminsFreeze(_)
+            | Op::AdminsThaw(_)
+            | Op::AdminsResolve(_)) => self.group(op),
+            Op::CommandSend(c) => self.command(c),
+            Op::ActionsList(_) => Ok(R::ActionsList(api::ActionsListResult::default())),
+            op @ (Op::AwayStatus(_) | Op::AwaySet(_)) => self.away(op),
+            Op::ProcessOpen(o) => self.open(o),
+            Op::ProcessAnswer(a) => self.answer(a),
+            Op::ProcessNext(n) => self.next(n),
+            Op::ProcessClose(c) => self.close(c),
+            Op::HostPause(_) | Op::HostResume(_) | Op::HostFound(_) | Op::HostLost(_) | Op::HostUnlisten(_) => {
+                Ok(R::Done(api::Done {}))
+            }
+            Op::HostListen(l) => {
+                Ok(R::HostListen(api::HostListenResult { port: if l.port == 0 { 7400 } else { l.port } }))
+            }
+            Op::HostWait(_) => Ok(R::HostWait(api::HostWaitResult { connected: true })),
+            _ => Err(error::unavailable("this operation in the fake engine")),
+        }
+    }
+}

@@ -1,0 +1,70 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+//! The API's errors (docs/api.md, "Errors"): a stable `area/rule` code, a
+//! kind, a short English message the app replaces with its translation, and
+//! the details under it in debug mode.
+
+use cbb_api::v1::{self as api, error::Kind};
+
+/// Adds details to an error.
+pub trait Details {
+    fn details(self, details: impl Into<String>) -> api::Error;
+}
+
+impl Details for api::Error {
+    fn details(mut self, details: impl Into<String>) -> api::Error {
+        self.details = details.into();
+        self
+    }
+}
+
+fn new(code: &str, kind: Kind, message: &str) -> api::Error {
+    api::Error { code: code.into(), kind: kind as i32, message: message.into(), details: String::new() }
+}
+
+/// A rule forbids it; trying again does not help.
+pub fn refused(code: &str, message: &str) -> api::Error {
+    new(code, Kind::Refused, message)
+}
+
+/// The network, a card or a timeout: it may work when tried again.
+pub fn failed(code: &str, message: &str) -> api::Error {
+    new(code, Kind::Failed, message)
+}
+
+/// This engine cannot do it on this device; `what` names it in the details.
+pub fn unavailable(what: &str) -> api::Error {
+    new("engine/unavailable", Kind::Unavailable, "This device cannot do this.").details(what)
+}
+
+/// Something unexpected: shown with its details and offered for a bug report.
+pub fn bug(code: &str, details: impl Into<String>) -> api::Error {
+    new(code, Kind::Bug, "Something unexpected happened in cbb.").details(details)
+}
+
+/// The text of a caught panic.
+pub fn panic_text(panic: &Box<dyn std::any::Any + Send>) -> String {
+    if let Some(s) = panic.downcast_ref::<&str>() {
+        format!("panic: {s}")
+    } else if let Some(s) = panic.downcast_ref::<String>() {
+        format!("panic: {s}")
+    } else {
+        "panic".into()
+    }
+}
+
+/// The main device alone may do it.
+pub fn not_root() -> api::Error {
+    refused("rights/not_root", "Only the main device can do this.")
+}
+
+/// The main device or an admin may do it.
+pub fn not_admin() -> api::Error {
+    refused("rights/not_admin", "Only the main device or an admin can do this.")
+}
+
+/// The device is in no group.
+pub fn no_group() -> api::Error {
+    refused("group/none", "This device is in no group.")
+}

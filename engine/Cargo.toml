@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 HunterEwok
+
+# What every engine of the app API shares (docs/api.md, "Engines"): the
+# dispatcher that decodes a request, checks it and encodes the answer, the
+# errors, and the fake engine. The engines on the core 0.6 live beside the
+# code they drive: in ffi/ (in the app) and in member/ (in the service).
+[package]
+name = "cbb-engine"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "AGPL-3.0-only"
+description = "The engines of cbb's app API: the dispatcher, errors and the fake engine"
+publish = false
+
+[lib]
+name = "cbb_engine"
+
+[dependencies]
+cbb-api = { path = "../api" }
+prost = { version = "0.14", default-features = false, features = ["derive", "std"] }

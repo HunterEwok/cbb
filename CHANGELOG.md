@@ -10,6 +10,10 @@ All notable changes to cbb are documented in this file. The format follows
 - The app API's schema: Protobuf messages for every operation, event and error between an
   app and its engine, the Rust types generated from it (`cbb-api`) and contract vectors that
   any client checks against ([the app API](docs/api.md)).
+- The app API's dispatcher and fake engine (`cbb-engine`): every engine refuses a malformed or
+  too new request the same way, reports a panic as an error of kind `BUG`, and logs every error;
+  the fake engine runs an app on a scripted group (`no_group`, `member`, `root`) for tests and
+  previews ([the app API](docs/api.md#the-fake-engine)).
 
 ## [0.6.0] - 2026-11-27
 

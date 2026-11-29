@@ -959,6 +959,63 @@ pub struct Settings {
     #[prost(uint64, tag = "2")]
     pub max_copy_away: u64,
 }
+/// How an engine inside the app starts (ffi cbb_engine_open); not a request.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct EngineConfig {
+    /// The app's folder for the engine's files.
+    #[prost(string, tag = "1")]
+    pub dir: ::prost::alloc::string::String,
+    /// This device's name, as the person named it.
+    #[prost(string, tag = "2")]
+    pub name: ::prost::alloc::string::String,
+    /// "ios", "android", "aurora", "harmonyos", "macos", "windows", "linux".
+    #[prost(string, tag = "3")]
+    pub os: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub os_version: ::prost::alloc::string::String,
+    /// The app's version.
+    #[prost(string, tag = "5")]
+    pub version: ::prost::alloc::string::String,
+    /// The app's own switch (docs/reference/errors.md); unspecified follows
+    /// the build.
+    #[prost(enumeration = "ErrorMode", tag = "6")]
+    pub errors: i32,
+    /// This device's key, as its 65-byte uncompressed SEC1 point. The host
+    /// keeps the key and signs with it (cbb_host.sign).
+    #[prost(bytes = "vec", tag = "7")]
+    pub device_key: ::prost::alloc::vec::Vec<u8>,
+    /// The key this device signs the group's changes with, when it has one:
+    /// the main device's key, or (core 0.6) an admin key.
+    #[prost(bytes = "vec", tag = "8")]
+    pub group_key: ::prost::alloc::vec::Vec<u8>,
+    /// What the host itself provides: "push", "attest", "recovery.card",
+    /// "presence". The engine adds them to its capabilities.
+    #[prost(string, repeated, tag = "9")]
+    pub host: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Addresses host:port to dial besides the ones found on the network.
+    #[prost(string, repeated, tag = "10")]
+    pub peers: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Do not announce or browse with the engine's own mDNS (the platform
+    /// does it, host.found).
+    #[prost(bool, tag = "11")]
+    pub no_mdns: bool,
+    /// Run the fake engine instead (tests, previews, screenshots).
+    #[prost(message, optional, tag = "12")]
+    pub fake: ::core::option::Option<engine_config::Fake>,
+}
+/// Nested message and enum types in `EngineConfig`.
+pub mod engine_config {
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct Fake {
+        /// "no_group", "member" or "root".
+        #[prost(string, tag = "1")]
+        pub scenario: ::prost::alloc::string::String,
+        /// How often a process takes its next scripted step by itself; 0 for
+        /// only on process.next.
+        #[prost(uint32, tag = "2")]
+        pub step_ms: u32,
+    }
+}
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Device {
     #[prost(bytes = "vec", tag = "1")]

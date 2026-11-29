@@ -101,3 +101,43 @@ message Settings {
   // The same away from home.
   uint64 max_copy_away = 2;
 }
+
+// How an engine inside the app starts (ffi cbb_engine_open); not a request.
+message EngineConfig {
+  // The app's folder for the engine's files.
+  string dir = 1;
+  // This device's name, as the person named it.
+  string name = 2;
+  // "ios", "android", "aurora", "harmonyos", "macos", "windows", "linux".
+  string os = 3;
+  string os_version = 4;
+  // The app's version.
+  string version = 5;
+  // The app's own switch (docs/reference/errors.md); unspecified follows
+  // the build.
+  ErrorMode errors = 6;
+  // This device's key, as its 65-byte uncompressed SEC1 point. The host
+  // keeps the key and signs with it (cbb_host.sign).
+  bytes device_key = 7;
+  // The key this device signs the group's changes with, when it has one:
+  // the main device's key, or (core 0.6) an admin key.
+  bytes group_key = 8;
+  // What the host itself provides: "push", "attest", "recovery.card",
+  // "presence". The engine adds them to its capabilities.
+  repeated string host = 9;
+  // Addresses host:port to dial besides the ones found on the network.
+  repeated string peers = 10;
+  // Do not announce or browse with the engine's own mDNS (the platform
+  // does it, host.found).
+  bool no_mdns = 11;
+  // Run the fake engine instead (tests, previews, screenshots).
+  Fake fake = 12;
+
+  message Fake {
+    // "no_group", "member" or "root".
+    string scenario = 1;
+    // How often a process takes its next scripted step by itself; 0 for
+    // only on process.next.
+    uint32 step_ms = 2;
+  }
+}

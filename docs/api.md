@@ -22,6 +22,58 @@ named by its core and its place:
 The screens do not know which engine answers: they read `engine.hello` and hide what its
 `capabilities` lack.
 
+Every engine stands behind the same dispatcher (`cbb-engine`, `engine/src/lib.rs`), which:
+
+- refuses bytes that are no `Request` (`api/decode`) and a request whose `api` is 0 or newer than
+  the engine's (`api/version`);
+- answers a request without a known operation, which is what an operation newer than the engine
+  decodes as, with `engine/unavailable`;
+- fills `api` and `errors` in the answer to `engine.hello`;
+- turns a panic in the engine into an error of kind `BUG` (`engine/panic`);
+- logs every error it answers with its code, kind and details.
+
+### Capabilities
+
+| Capability | Meaning |
+|---|---|
+| `media.send`, `media.receive` | Images and files. |
+| `paste.receive` | This device takes remote paste. |
+| `keyboard.bluetooth` | The Linux Bluetooth keyboard. |
+| `tv.remote` | TV remotes on the home network. |
+| `actions.run` | This device runs quick actions. |
+| `relay.serve` | This device can carry the group's traffic away from home (never a phone). |
+| `push` | Push notifications. |
+| `attest` | The device attests its key. |
+| `recovery.card` | A YubiKey holds the recovery secret. |
+| `qr.read` | The engine reads QR codes from camera frames (`host.qr_read`). |
+| `admin.confirm` | The system confirms admin operations (the service engine). |
+| `presence` | A key that needs the person (Face ID, a fingerprint, a PIN) confirms dangerous commands. |
+| `group.create` | This device can create a group and hold it. |
+| `group.admins` | Core 0.6: admins, freezing and thawing them, and resolving two histories (`admins.*`). |
+
+An engine inside the app adds what the host itself provides (`EngineConfig.host`: `push`,
+`attest`, `recovery.card`, `presence`).
+
+### The fake engine
+
+`EngineConfig.fake` runs the fake engine (`engine/src/fake.rs`) through the same dispatcher, so an
+app runs on it unchanged for tests, previews and screenshots. It holds a group in memory, keeps the
+rules a screen depends on (who may do what, which answer a step takes), and reaches nothing outside
+the process. Its clock stands at `NOW_MS`.
+
+| `scenario` | The group |
+|---|---|
+| `no_group` | A new device: it joins (by any code) or creates a group. |
+| `member` | A member of a group whose main device is a Mac, with a computer offline and a copy waiting. |
+| `root` | The main device, with an admin Mac and a computer offline. |
+
+Its processes follow the states of the real ones: adding a device and inviting one show a code,
+connect, and wait for the person's `confirm`; joining connects, shows the fingerprint to compare and
+finishes; creating a group waits until the recovery sheet is `saved`; changing the main device waits
+for the recovery key and for the preview's answer. A step that does not wait moves on with
+`process.next`, or by itself every `step_ms` when that is not 0. Operations the fake does not have
+answer `engine/unavailable`.
+
 ## Messages
 
 The same messages go over the service socket and through ffi. Each operation is named
@@ -55,7 +107,7 @@ opened with `process.open`, moves through `ProcessState` states sent as the even
 takes the person's answers with `process.answer`, and ends `done`, `failed` or `closed`. An
 engine without an event stream answers `process.next`.
 
-## Errors
+## Errors and logs
 
 ```proto
 message Error { string code = 1; Kind kind = 2; string message = 3; string details = 4; }
@@ -69,9 +121,11 @@ message Error { string code = 1; Kind kind = 2; string message = 3; string detai
 - `details` is the cause: the original error and its chain, never keys, copies' contents or
   commands' arguments.
 
-`engine.hello` returns the error mode in effect (`ErrorMode`): in **debug** the app shows
-`code`, `kind` and `details` under the message and logs every error it shows; in **release** it
-shows the message only and logs the rest. An error of kind `BUG` is never hidden behind a
+`engine.hello` returns the error mode in effect (`ErrorMode`): the app's own switch when it gives
+one (`EngineConfig.errors`), else `CBB_DEBUG` ([Error messages and details](reference/errors.md)),
+else the build. The engine always fills `details`; the mode tells the app what to show. In
+**debug** the app shows `code`, `kind` and `details` under the message and logs every error it
+shows; in **release** it shows the message only and logs the rest. An error of kind `BUG` is never hidden behind a
 general text: release mode offers its details and a bug report.
 
 ## Secrets

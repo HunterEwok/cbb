@@ -215,6 +215,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "cbb-engine"
+version = "0.1.0"
+dependencies = [
+ "cbb-api",
+ "prost",
+]
+
+[[package]]
 name = "cbb-ffi"
 version = "0.1.0"
 dependencies = [
