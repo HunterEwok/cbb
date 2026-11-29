@@ -1354,8 +1354,6 @@ fn send_root_change(ev: &Events, c: &RootChange) {
     ev.send(&Event::RootChanged { from: &c.from, to: &c.to, seq: c.seq });
 }
 
-/// The notices of now that were not among the IDs shown, which then
-/// become now's.
 /// Marks online, and through a computer, the devices a connected computer
 /// reaches (`reached`, IDs in hex) that are not connected here.
 fn online_through(devices: &mut [Device], reached: &std::collections::HashSet<String>) {
@@ -1364,6 +1362,8 @@ fn online_through(devices: &mut [Device], reached: &std::collections::HashSet<St
     }
 }
 
+/// The notices of now that were not among the IDs shown, which then
+/// become now's.
 fn new_notices(shown: &mut Vec<String>, now: &[Value]) -> Vec<Value> {
     let id = |n: &Value| n["id"].as_str().map(String::from);
     let new = now.iter().filter(|n| id(n).is_some_and(|i| !shown.contains(&i))).cloned().collect();
