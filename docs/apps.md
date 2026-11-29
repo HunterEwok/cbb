@@ -150,8 +150,10 @@ In the user interface, the device that holds the group's root key is called the 
 4. **Devices** (tiles on Home and each device's detail card). Each tile shows the device glyph
    (laptop, computer, phone, tablet, TV, board, server, router, game console, watch, retro computer,
    or other; SF Symbols on Apple platforms, `FormGlyph` on Android), an online status dot, name, OS,
-   and role/status marks (**This phone**, **main device**, **admin**, **hub**, **frozen**). Tapping
-   a tile opens its detail card:
+   and role/status marks (**This phone**, **main device**, **admin**, **hub**, **frozen**). Phones
+   never connect to each other, and away from home a phone connects only to its hub, so a device a
+   connected computer reaches counts as online, as the core's `devices` says on every phone (iOS
+   and Android show it as "online through the hub"). Tapping a tile opens its detail card:
    - **Header and details:** Icon, name, online/offline status, badges (**main device**, **admin**,
      **hub**, **frozen**, plus **This phone** on iOS), OS and CBB version line, and a **More**
      section listing device type, MAC address, role, copy flags, standing, hub status, and device ID.

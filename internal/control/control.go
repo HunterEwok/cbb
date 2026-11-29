@@ -538,6 +538,7 @@ type Device struct {
 	Root       bool  `json:"root,omitempty"`         // it holds the group's root
 	Frozen     bool  `json:"frozen,omitempty"`       // an admin computer another admin froze: no admin, and refused
 	Online     bool  `json:"online,omitempty"`       // connected to this member now
+	Through    bool  `json:"through,omitempty"`      // on a phone: online only through a connected computer that reaches it
 	LastSeenMS int64 `json:"last_seen_ms,omitempty"` // when this member last saw it connected, Unix milliseconds; 0 if never
 	Self       bool  `json:"self,omitempty"`         // this device
 	Listed     bool  `json:"listed,omitempty"`       // it has a device record; a member that joined before the list existed may have none yet

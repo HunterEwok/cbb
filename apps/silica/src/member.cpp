@@ -722,7 +722,8 @@ void Member::readAway(const QJsonValue &away)
             const QVariantMap m = d.toMap();
             if (m.value(QStringLiteral("id")).toString() == hub) {
                 hubName = m.value(QStringLiteral("name")).toString();
-                online = m.value(QStringLiteral("online")).toBool();
+                // At home: connected here, not through another computer.
+                online = m.value(QStringLiteral("online")).toBool() && !m.value(QStringLiteral("through")).toBool();
             }
         }
         if (hub.isEmpty())

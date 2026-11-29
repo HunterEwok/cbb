@@ -554,15 +554,9 @@ impl Phone {
             "muted" => Ok(self.state()),
             "peers" => {
                 let all = arg("all").as_bool().unwrap_or(false);
-                // What each connected member says it reaches (protocol.md,
-                // section 4, "Reach"), so that the app shows the members
-                // behind a hub as online through it.
-                let reach: std::collections::HashMap<String, Vec<String>> = l
-                    .mesh
-                    .connected()
-                    .iter()
-                    .map(|p| (id_text(p), l.mesh.reach_of(p).iter().map(id_text).collect()))
-                    .collect();
+                // The devices online, those a connected computer reaches
+                // among them, through it (devices, protocol.md section 4,
+                // "Reach").
                 let ps: Vec<Value> = self
                     .devices()
                     .iter()
@@ -570,8 +564,7 @@ impl Phone {
                     .map(|d| {
                         json!({
                             "device": d.id, "name": d.name, "role": d.role, "os": d.os,
-                            "key_store": d.store, "mode": d.mode, "muted": d.muted,
-                            "reach": reach.get(&d.id).cloned().unwrap_or_default(),
+                            "key_store": d.store, "mode": d.mode, "muted": d.muted, "through": d.through,
                         })
                     })
                     .collect();
@@ -719,7 +712,15 @@ impl Phone {
             version: self.me.version.clone(),
             ..Default::default()
         };
-        roster::devices(&lock(&l.mesh.set()), &me, &l.mesh.hellos(), cbb_member::uptime::wall_ms())
+        let mut devices = roster::devices(&lock(&l.mesh.set()), &me, &l.mesh.hellos(), cbb_member::uptime::wall_ms());
+        // Phones never connect to each other, and away from home a phone
+        // connects only to its hub: a device a connected computer says it
+        // reaches is online through it (docs/protocol.md, section 4,
+        // "Reach"), on every phone alike.
+        let reached: std::collections::HashSet<String> =
+            l.mesh.connected().iter().flat_map(|p| l.mesh.reach_of(p)).map(|d| id_text(&d)).collect();
+        online_through(&mut devices, &reached);
+        devices
     }
 
     /// Why the phone does not sync: the facts its member and the group's
@@ -1355,6 +1356,14 @@ fn send_root_change(ev: &Events, c: &RootChange) {
 
 /// The notices of now that were not among the IDs shown, which then
 /// become now's.
+/// Marks online, and through a computer, the devices a connected computer
+/// reaches (`reached`, IDs in hex) that are not connected here.
+fn online_through(devices: &mut [Device], reached: &std::collections::HashSet<String>) {
+    for d in devices.iter_mut().filter(|d| !d.online && reached.contains(&d.id)) {
+        (d.online, d.through) = (true, true);
+    }
+}
+
 fn new_notices(shown: &mut Vec<String>, now: &[Value]) -> Vec<Value> {
     let id = |n: &Value| n["id"].as_str().map(String::from);
     let new = now.iter().filter(|n| id(n).is_some_and(|i| !shown.contains(&i))).cloned().collect();
@@ -1861,6 +1870,17 @@ mod tests {
         assert_eq!(note_root(&dir, &st).unwrap(), None, "told once");
         assert_eq!(root_seen(&dir).unwrap().pending, Some(want), "kept until the person saw it");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A device a connected computer reaches is online, as one connected
+    /// here is; one nobody reaches stays offline.
+    #[test]
+    fn a_device_a_computer_reaches_is_online() {
+        let dev = |id: &str, online: bool| Device { id: id.into(), online, ..Default::default() };
+        let mut ds = vec![dev("mac", true), dev("aurora", false), dev("pixel", false)];
+        online_through(&mut ds, &["aurora".to_string()].into_iter().collect());
+        let online: Vec<_> = ds.iter().map(|d| (d.id.as_str(), d.online, d.through)).collect();
+        assert_eq!(online, [("mac", true, false), ("aurora", true, true), ("pixel", false, false)]);
     }
 
     /// Only the notices not shown before are new.

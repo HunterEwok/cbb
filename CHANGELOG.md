@@ -46,6 +46,10 @@ All notable changes to cbb are documented in this file. The format follows
   member's own away-from-home state. A device with Everywhere on that has not met the group's
   hub at home yet says so (`hub_not_met`) instead of "the group has no hub", and a hub nobody
   has reached yet says that devices reach it after meeting it at home with Everywhere on.
+- Every phone shows a device a connected computer reaches as online: the core marks it online,
+  and through that computer, for the iPhone, Android, Aurora OS and HarmonyOS apps alike. Before,
+  only Android did, so the iPhone showed another phone at home, which no phone connects to
+  directly, as offline.
 
 ## [0.6.0] - 2026-11-27
 
