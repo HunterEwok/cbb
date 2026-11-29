@@ -231,3 +231,43 @@ fn an_engine_needs_a_folder_and_a_device_key() {
         assert_eq!(err.code, "api/args");
     }
 }
+
+#[test]
+fn the_host_operations_without_a_group_answer() {
+    let app = app();
+    let d = dir("host");
+    let e = open(app, &d, false);
+    let mut c = Calls { e: &e, id: 0 };
+
+    let R::HostPushKey(k) = c.ok(Op::HostPushKey(Default::default())) else { panic!() };
+    assert_eq!((k.key.len(), k.slot.len()), (32, 16));
+    assert!(!k.send_key.is_empty());
+    let R::HostPushLimits(l) = c.ok(Op::HostPushLimits(api::HostPushLimits { env: 1 })) else { panic!() };
+    assert!(l.token > 0 && l.kinds > 0);
+    let off = api::HostPushRegistration { now_ms: 1_762_646_400_000, kinds: 0, ..Default::default() };
+    let R::HostPushRegistration(r) = c.ok(Op::HostPushRegistration(off)) else { panic!() };
+    assert!(!r.frame.is_empty() && r.seq > 0);
+
+    let report = api::HostBugReport {
+        kind: "panic".into(),
+        error: Some(api::Error { code: "engine/panic".into(), details: "panic: boom at ffi/src/x.rs:3:9".into(), ..Default::default() }),
+        app: "ios".into(),
+        version: "0.6.0".into(),
+        log: "one\ntwo".into(),
+        now_ms: 1_762_646_400_000,
+        ..Default::default()
+    };
+    let R::HostBugReport(b) = c.ok(Op::HostBugReport(report)) else { panic!() };
+    assert!(!b.fingerprint.is_empty() && ["ask", "send", "skip"].contains(&b.action.as_str()), "{b:?}");
+    let R::HostBug(st) = c.ok(Op::HostBugAllow(api::HostBugAllow { state: Vec::new(), always: true })) else { panic!() };
+    let R::HostBug(p) = c.ok(Op::HostBugPending(api::HostBugPending { state: st.state, now_ms: 1 })) else { panic!() };
+    assert!(p.queue.is_empty());
+
+    let bad = api::HostReleaseCheck {
+        what: Some(api::host_release_check::What::Status(b"no".to_vec())),
+        keys: b"no".to_vec(),
+        now_ms: 1,
+        ..Default::default()
+    };
+    assert_eq!(c.call(Op::HostReleaseCheck(bad)).unwrap_err().code, "core/refused");
+}

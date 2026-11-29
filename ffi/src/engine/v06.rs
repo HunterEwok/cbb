@@ -846,9 +846,204 @@ impl V06 {
                     core(json!({ "abi": 1, "op": "release_named", "args": { "channel": b64::encode(&n.channel) } }))?;
                 R::HostReleaseNamed(api::HostReleaseNamedResult { release: convert::text(a.at("release")) })
             }
+            Op::HostPushKey(_) => {
+                let a = core(json!({ "abi": 1, "op": "push_key" }))?;
+                R::HostPushKey(api::HostPushKeyResult {
+                    key: convert::b64_field(a.at("key")),
+                    send_key: convert::b64_field(a.at("send_key")),
+                    slot: convert::b64_field(a.at("slot")),
+                })
+            }
+            Op::HostPushLimits(l) => {
+                let a = core(json!({ "abi": 1, "op": "push_limits", "args": { "env": l.env } }))?;
+                let n = |k: &str| a.at(k).as_u64().unwrap_or_default() as u32;
+                R::HostPushLimits(api::HostPushLimitsResult {
+                    known: a.at("known").as_bool().unwrap_or(false),
+                    body: n("body"),
+                    token: n("token"),
+                    kinds: n("kinds"),
+                })
+            }
+            Op::HostPushRegistration(r) => R::HostPushRegistration(push_registration(&core, r)?),
+            Op::HostPushOpen(o) => R::HostPushOpen(push_open(&core, o)?),
+            Op::HostBugReport(b) => R::HostBugReport(bug_report(&core, b)?),
+            Op::HostBugAllow(b) => {
+                let a = core(json!({ "abi": 1, "op": "bug_allow", "args": { "state": bug_state(&b.state)?, "always": b.always } }))?;
+                R::HostBug(bug_result(&a))
+            }
+            // Cancelling sends nothing and keeps the state: the report that
+            // waits is the app's.
+            Op::HostBugCancel(b) => {
+                let a = core(json!({ "abi": 1, "op": "bug_pending", "args": { "state": bug_state(&b.state)?, "now_ms": convert::wall_ms() } }))?;
+                R::HostBug(bug_result(&a))
+            }
+            Op::HostBugSent(b) => {
+                let a = core(json!({ "abi": 1, "op": "bug_sent", "args": {
+                    "state": bug_state(&b.state)?, "fingerprint": b.fingerprint, "version": b.version,
+                    "post": String::from_utf8_lossy(&b.post), "ok": b.ok, "fixed_in": b.fixed_in, "now_ms": b.now_ms } }))?;
+                R::HostBug(bug_result(&a))
+            }
+            Op::HostBugPending(b) => {
+                let a = core(json!({ "abi": 1, "op": "bug_pending", "args": { "state": bug_state(&b.state)?, "now_ms": b.now_ms } }))?;
+                R::HostBug(bug_result(&a))
+            }
+            Op::HostReleaseCheck(c) => R::HostReleaseCheck(release_check(&core, c)?),
             _ => return Err(error::unavailable("this operation in the app with the core 0.6")),
         })
     }
+}
+
+/// The core's JSON for bytes that hold JSON, null when empty.
+fn json_bytes(b: &[u8], what: &str) -> Result<Value, api::Error> {
+    if b.is_empty() {
+        return Ok(Value::Null);
+    }
+    serde_json::from_slice(b).map_err(|e| error::refused("api/args", &format!("The {what} does not decode.")).details(e.to_string()))
+}
+
+fn bug_state(b: &[u8]) -> Result<Value, api::Error> {
+    Ok(match json_bytes(b, "bug state")? {
+        Value::Null => json!({}),
+        v => v,
+    })
+}
+
+fn bug_result(a: &Value) -> api::HostBugResult {
+    let queue = a.at("queue").as_array().map(|q| {
+        q.iter()
+            .map(|x| api::host_bug_result::Queued {
+                fingerprint: convert::text(x.at("fingerprint")),
+                version: convert::text(x.at("version")),
+                post: convert::text(x.at("post")).into_bytes(),
+                at_ms: x.at("at_ms").as_u64().unwrap_or_default(),
+            })
+            .collect()
+    });
+    api::HostBugResult { state: a.at("state").to_string().into_bytes(), queue: queue.unwrap_or_default() }
+}
+
+fn bug_report(core: &impl Fn(Value) -> Result<Value, api::Error>, b: api::HostBugReport) -> Result<api::HostBugReportResult, api::Error> {
+    let e = b.error.unwrap_or_default();
+    let input = json!({
+        "kind": b.kind, "name": e.code, "message": e.message, "details": e.details,
+        "app": b.app, "version": b.version, "build": b.build, "os": b.os, "os_version": b.os_version,
+        "model": b.model, "arch": b.arch,
+        "log": b.log.lines().collect::<Vec<_>>(), "names": b.names, "now_ms": b.now_ms,
+    });
+    let a = core(json!({ "abi": 1, "op": "bug_report", "args": { "input": input, "state": bug_state(&b.state)? } }))?;
+    Ok(api::HostBugReportResult {
+        report: a.at("report").to_string(),
+        fingerprint: convert::text(a.at("fingerprint")),
+        post: convert::text(a.at("post")).into_bytes(),
+        url: convert::text(a.at("url")),
+        action: convert::text(a.at("action")),
+        offer_always: a.at("offer_always").as_bool().unwrap_or(false),
+        fixed_in: convert::text(a.at("fixed_in")),
+    })
+}
+
+fn push_registration(
+    core: &impl Fn(Value) -> Result<Value, api::Error>,
+    r: api::HostPushRegistration,
+) -> Result<api::HostPushRegistrationResult, api::Error> {
+    use api::host_push_registration::Target;
+    let opt = |b: &[u8]| (!b.is_empty()).then(|| b64::encode(b));
+    let mut args = json!({
+        "now_ms": r.now_ms, "restart": r.restart, "kinds": r.kinds,
+        "key": opt(&r.key), "send_key": opt(&r.send_key), "slot": opt(&r.slot),
+        "face": opt(&r.face), "challenge": opt(&r.challenge),
+    });
+    if r.highest_seq != 0 {
+        put(&mut args, "highest_seq", json!(r.highest_seq));
+    }
+    if r.env != 0 {
+        put(&mut args, "env", json!(r.env));
+    }
+    match r.target {
+        Some(Target::Token(t)) => put(&mut args, "token", json!(b64::encode(&t))),
+        Some(Target::Unifiedpush(u)) => put(
+            &mut args,
+            "unifiedpush",
+            json!({ "url": u.url, "p256dh": b64::encode(&u.p256dh), "auth": b64::encode(&u.auth) }),
+        ),
+        None => {}
+    }
+    let a = core(json!({ "abi": 1, "op": "push_registration", "args": args }))?;
+    Ok(api::HostPushRegistrationResult {
+        frame: convert::b64_field(a.at("frame")),
+        seq: a.at("seq").as_u64().unwrap_or_default(),
+        highest: a.at("highest").as_u64().unwrap_or_default(),
+        key_hint: convert::b64_field(a.at("key_hint")),
+    })
+}
+
+fn push_open(core: &impl Fn(Value) -> Result<Value, api::Error>, o: api::HostPushOpen) -> Result<api::HostPushOpenResult, api::Error> {
+    use api::host_push_open_result::{Kind, PushCopy, PushEvent, PushWaits};
+    let keys: Vec<Value> = o.keys.iter().map(|k| json!({ "key": b64::encode(&k.key), "seq": k.seq })).collect();
+    let origins: Vec<Value> =
+        o.origins.iter().map(|x| json!({ "key": b64::encode(&x.key), "rights": x.rights, "frozen": x.frozen })).collect();
+    let sealing: Vec<Value> =
+        o.sealing.iter().map(|x| json!({ "epoch": x.epoch, "secret": b64::encode(&x.secret) })).collect();
+    let a = core(json!({ "abi": 1, "op": "push_open", "args": {
+        "keys": keys, "body": b64::encode(&o.body), "me": b64::encode(&o.me), "origins": origins, "sealing": sealing,
+        "too_old": o.too_old, "halted": o.halted, "hints_only": o.hints_only, "now_ms": o.now_ms, "window_ms": o.window_ms } }))?;
+    let id = || convert::b64_field(a.at("id"));
+    let origin = || convert::b64_field(a.at("origin"));
+    let kind = match a.at("kind").as_str().unwrap_or("hint") {
+        "copy" => Kind::Copy(PushCopy {
+            id: id(),
+            origin: origin(),
+            r#type: convert::text(a.at("type")),
+            secret: a.at("secret").as_bool().unwrap_or(false),
+            ttl_ms: a.at("ttl_ms").as_u64().unwrap_or_default(),
+            text: convert::text(a.at("text")),
+        }),
+        "waits" => Kind::Waits(PushWaits { id: id(), origin: origin() }),
+        "event" => Kind::Event(PushEvent {
+            id: id(),
+            event: convert::text(a.at("event")),
+            device: convert::b64_field(a.at("device")),
+            time_ms: a.at("time_ms").as_u64().unwrap_or_default(),
+        }),
+        _ => Kind::Hint(true),
+    };
+    Ok(api::HostPushOpenResult { key_index: a.at("key_index").as_u64().unwrap_or_default() as u32, kind: Some(kind) })
+}
+
+fn release_check(
+    core: &impl Fn(Value) -> Result<Value, api::Error>,
+    c: api::HostReleaseCheck,
+) -> Result<api::HostReleaseCheckResult, api::Error> {
+    use api::host_release_check::What;
+    let mut args = json!({ "now_ms": c.now_ms, "name": c.name });
+    let seen = json_bytes(&c.seen, "seen state")?;
+    if !seen.is_null() {
+        put(&mut args, "seen", seen);
+    }
+    if !c.keys.is_empty() {
+        put(&mut args, "keys", json!(b64::encode(&c.keys)));
+    }
+    if !c.channel.is_empty() {
+        put(&mut args, "channel", json!(b64::encode(&c.channel)));
+    }
+    let op = match c.what {
+        Some(What::Release(r)) => {
+            put(&mut args, "release", json!(b64::encode(&r)));
+            "release_check"
+        }
+        Some(What::Status(st)) => {
+            put(&mut args, "status", json!(b64::encode(&st)));
+            "release_check_status"
+        }
+        // Without keys.json, the signed entry points as members pass them.
+        Some(What::Entries(e)) => {
+            put(&mut args, if c.keys.is_empty() { "set" } else { "entries" }, json!(b64::encode(&e)));
+            "release_check_entries"
+        }
+        None => return Err(error::refused("api/args", "The check names no file.")),
+    };
+    let a = core(json!({ "abi": 1, "op": op, "args": args }))?;
+    Ok(api::HostReleaseCheckResult { value: a.at("value").to_string().into_bytes(), seen: a.at("seen").to_string().into_bytes() })
 }
 
 #[cfg(test)]

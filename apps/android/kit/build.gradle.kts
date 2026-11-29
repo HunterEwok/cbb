@@ -9,6 +9,8 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     kotlin("jvm") version "2.4.21"
+    // The app API's Kotlin types, generated from api/proto (docs/api.md).
+    id("com.squareup.wire") version "7.2.2"
     // Test coverage for CI's summary (docs/testing.md, "Coverage").
     jacoco
 }
@@ -36,6 +38,16 @@ dependencies {
     compileOnly("net.java.dev.jna:jna:5.19.1")
     testImplementation("net.java.dev.jna:jna:5.19.1")
     testImplementation(kotlin("test"))
+}
+
+// The app API's messages (api/proto), generated into src/generated, which is
+// committed: CI builds the kit and fails when the generated code changed.
+wire {
+    sourcePath { srcDir(rootDir.resolve("../../../api/proto")) }
+    kotlin {
+        out = "$projectDir/src/generated/kotlin"
+        javaInterop = false
+    }
 }
 
 // The Rust core for the tests: the host's libcbb_ffi, built
