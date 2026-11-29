@@ -18,6 +18,10 @@ All notable changes to cbb are documented in this file. The format follows
   `cbb_engine_close` in `ffi/` run the fake engine, or an engine on the core 0.6 that keeps the
   app's keys in the platform's key store through the host's callbacks
   ([the app API](docs/api.md#the-engine-inside-the-app)).
+- The app API's engine in the service: `cbb` answers the API on its control and admin sockets
+  with the same checks as its JSON requests, and only to CBB's own programs, which it tells by
+  the code signature on a Mac and Windows and by where the program lies and who owns it on Linux
+  ([the app API](docs/api.md#the-engine-in-the-service)).
 
 ## [0.6.0] - 2026-11-27
 

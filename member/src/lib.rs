@@ -35,6 +35,7 @@ pub mod bugd;
 mod bugs;
 pub mod button;
 mod cli;
+mod clients;
 pub mod commands;
 mod confirm;
 pub mod content;

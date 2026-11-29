@@ -118,12 +118,37 @@ struct Caller {
 }
 
 /// Serves the API on a connection whose first byte, FRAME_MARK, was read.
-pub(super) fn serve(svc: &Arc<Service>, mut conn: UnixStream, mut out: UnixStream, admin: bool, accepted: u64) {
+pub(super) fn serve(svc: &Arc<Service>, conn: UnixStream, out: UnixStream, admin: bool, accepted: u64) {
+    serve_checked(svc, conn, out, admin, accepted, crate::clients::check)
+}
+
+/// Serves a connection whose program `check` takes; any other gets one
+/// answer, `api/client`, and the connection closes.
+fn serve_checked(
+    svc: &Arc<Service>,
+    mut conn: UnixStream,
+    mut out: UnixStream,
+    admin: bool,
+    accepted: u64,
+    check: impl Fn(&UnixStream) -> Result<(), String>,
+) {
     let mut first = Some(FRAME_MARK);
     let log: cbb_engine::Log = {
         let l = svc.log.clone();
         Arc::new(move |s: &str| l(&format!("cbb: api: {s}")))
     };
+    if let Err(why) = check(&out) {
+        let id = match read_frame(&mut conn, first.take()) {
+            Ok(Some(f)) => api::Request::decode(f.as_slice()).map(|r| r.id).unwrap_or(0),
+            _ => return,
+        };
+        let err = cbb_engine::error::refused("api/client", "Only CBB's own programs may talk to the service.")
+            .details(why.clone());
+        log(&format!("request {id}: api/client (REFUSED): {}\n  details: {why}", err.message));
+        let answer = api::Response { id, result: Some(R::Error(err)) };
+        let _ = write_frame(&mut out, &answer.encode_to_vec());
+        return;
+    }
     let mode = cbb_engine::error_mode(api::ErrorMode::Unspecified);
     loop {
         let frame = match read_frame(&mut conn, first.take()) {

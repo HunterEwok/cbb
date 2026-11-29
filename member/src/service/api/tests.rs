@@ -143,7 +143,9 @@ fn an_app_runs_on_the_service_socket() {
     assert_eq!(arrived.origin.unwrap().id, lb.mesh.device().0.to_vec());
     let R::ClipCurrent(c) = app.ok(Op::ClipCurrent(Default::default())) else { panic!() };
     assert_eq!(c.copy.unwrap().text, "over");
-    let R::ClipSend(sent) = app.ok(Op::ClipSend(api::ClipSend { text: "mine".into(), secret: false })) else { panic!() };
+    let R::ClipSend(sent) = app.ok(Op::ClipSend(api::ClipSend { text: "mine".into(), secret: false })) else {
+        panic!()
+    };
     assert_eq!(sent.copy.unwrap().text, "mine");
 
     // Removing a device changes the group: on the control socket the gate
@@ -166,8 +168,11 @@ fn an_app_runs_on_the_service_socket() {
     // On the admin socket nothing needs confirming.
     let mut admin = App::new(&a, true);
     let R::HostAdminConfirm(c) = admin.ok(Op::HostAdminConfirm(api::HostAdminConfirm {
-        request: api::Request { op: Some(Op::MembersRemove(api::MembersRemove { device: other })), ..Default::default() }
-            .encode_to_vec(),
+        request: api::Request {
+            op: Some(Op::MembersRemove(api::MembersRemove { device: other })),
+            ..Default::default()
+        }
+        .encode_to_vec(),
     })) else {
         panic!()
     };
@@ -197,9 +202,7 @@ fn the_pairing_window_is_a_process() {
     let la = a.start_live(&config(&base, Vec::new())).unwrap();
     let mut root = App::new(&a, true);
     // The pairing window as a process: its code, then let go.
-    let open = Op::ProcessOpen(api::ProcessOpen {
-        kind: Some(api::process_open::Kind::AddDevice(Default::default())),
-    });
+    let open = Op::ProcessOpen(api::ProcessOpen { kind: Some(api::process_open::Kind::AddDevice(Default::default())) });
     let R::ProcessOpen(p) = root.ok(open) else { panic!() };
     let mut version = p.state.unwrap().version;
     let code = loop {
@@ -219,4 +222,39 @@ fn the_pairing_window_is_a_process() {
     assert_eq!(e.code, "process/unknown");
 
     la.close();
+}
+
+#[test]
+fn a_program_that_is_not_cbb_gets_one_refusal() {
+    let base = std::env::temp_dir().join(format!("cbb-svc-api-client-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    std::fs::create_dir_all(&base).unwrap();
+    let lines = Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+    let l = lines.clone();
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(move |s| l.lock().unwrap().push(s.to_string()));
+    let svc = Service::new(&config(&base, Vec::new()), log, false);
+    let (mut cli, mut srv) = UnixStream::pair().unwrap();
+    let server = {
+        let svc = svc.clone();
+        std::thread::spawn(move || {
+            let mut mark = [0u8; 1];
+            srv.read_exact(&mut mark).unwrap();
+            assert_eq!(mark[0], FRAME_MARK);
+            let out = srv.try_clone().unwrap();
+            serve_checked(&svc, srv, out, false, 0, |_| Err("a stranger".into()));
+        })
+    };
+    let r =
+        api::Request { api: cbb_api::API, id: 9, op: Some(Op::ClipCurrent(Default::default())), ..Default::default() };
+    write_frame(&mut cli, &r.encode_to_vec()).unwrap();
+    let b = read_frame(&mut cli, None).unwrap().unwrap();
+    let a = api::Response::decode(b.as_slice()).unwrap();
+    let Some(R::Error(e)) = a.result else { panic!("{a:?}") };
+    assert_eq!((a.id, e.code.as_str(), e.kind), (9, "api/client", api::error::Kind::Refused as i32));
+    assert_eq!(e.details, "a stranger");
+    // Nothing more: the connection closes.
+    server.join().unwrap();
+    assert!(read_frame(&mut cli, None).unwrap().is_none());
+    assert!(lines.lock().unwrap().iter().any(|l| l.contains("api/client") && l.contains("a stranger")));
+    let _ = std::fs::remove_dir_all(&base);
 }

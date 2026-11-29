@@ -107,6 +107,38 @@ arrives as `core/refused`, a failure as `core/failed`, with the core's message i
 operations a phone does not have on this core (settings, join requests, quick actions, the
 computer's own functions) answer `engine/unavailable`.
 
+## The engine in the service
+
+The `cbb` service answers the API on its own sockets, the control socket and the admin socket
+(docs/protocol.md, section 8), beside the JSON requests (`member/src/service/api.rs`). A
+connection whose first byte is 0 speaks the API: each message is a frame of a 4-byte big-endian
+length, at most 1 MiB + 64 KiB, and that many bytes of an encoded `Request`, answered by a frame
+of an encoded `Response`. A connection carries any number of requests, one at a time; after
+`events.subscribe` it carries only `Event` frames, until the app hangs up.
+
+Only CBB's own programs speak the API there (`member/src/clients.rs`). The service asks the
+system which program is at the other end and takes it when it runs as root or as the service's
+user; on a Mac whose service is signed by a developer team, when its code is valid and signed by
+the same team; on Windows whose service is signed, when its program file is validly signed by
+the same certificate; otherwise, on Linux and in unsigned
+builds, when its program file lies in the service's own folder and, on Unix, that file and every
+folder above it belong to root and nobody else may write them. Any other program gets one
+answer, `api/client` with the reason in `details`, and the connection closes. The JSON requests
+keep the socket's own rules.
+
+Every operation passes the same checks as its JSON request: the control socket takes the admin
+operations only once the person confirmed them with the system's prompt. The app asks how with
+`host.admin.confirm`, giving the request; the answer says what to send again in `Request.auth`
+(`none`, `kept`, `authorize` on a Mac, `process` on Linux, `register` or `sign` on Windows; see
+`host.proto`). The admin socket needs none.
+
+Its `engine.hello` names core `0.6` and place `service`, with `paste.receive`, `tv.remote`,
+`actions.run`, `relay.serve`, `group.create`, `group.admins`, `keyboard.bluetooth` on Linux and
+`admin.confirm` where the system confirms. Images and files go through `cbb-helper` on a
+computer, so it lists neither `media.send` nor `media.receive`. Pairing, joining, invitations, a
+new group and a new main device are processes; their states arrive as `process` events and
+through `process.next`.
+
 ## Messages
 
 The same messages go over the service socket and through ffi. Each operation is named
