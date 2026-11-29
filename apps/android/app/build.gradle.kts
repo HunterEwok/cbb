@@ -31,29 +31,44 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    // The two builds of one source (docs/apps.md, "F-Droid"): full for the GitHub releases and
-    // the stores, with the Wear OS watch (Google Play services) and the app's own update;
-    // fdroid without either, built by F-Droid from the tag. Both have the same application id
-    // and, published reproducibly, the same signature, so one updates the other.
+    // The three builds of one source (docs/apps.md, "F-Droid"): full for the GitHub releases,
+    // with the Wear OS watch (Google Play services) and the app's own update; play for Google
+    // Play, the same without the app's own update, which Play forbids; fdroid without Play
+    // services or the update, built by F-Droid from the tag. All three have the same
+    // application id; full and fdroid, published reproducibly, the same signature, so one
+    // updates the other, while Google Play signs play with its own key.
     flavorDimensions += "build"
+    // The project's Firebase app for push (FCM), named by the build: -Pcbb.firebase.appId=…
+    // or CBB_FIREBASE_APP_ID and the like (the release workflow's), never a
+    // google-services.json in the repository. Without them the build has no push.
+    fun com.android.build.api.dsl.ApplicationProductFlavor.firebase() {
+        for ((field, name) in listOf("FIREBASE_APP_ID" to "appId", "FIREBASE_PROJECT_ID" to "projectId", "FIREBASE_API_KEY" to "apiKey", "FIREBASE_SENDER_ID" to "senderId")) {
+            val value = findProperty("cbb.firebase.$name") as String? ?: System.getenv("CBB_$field") ?: ""
+            require(value.all { it.isLetterOrDigit() || it in ":-_." }) { "cbb.firebase.$name has characters it may not" }
+            buildConfigField("String", field, "\"$value\"")
+        }
+    }
     productFlavors {
+        // STORE is the store that updates the build, or empty when the app updates itself
+        // (ApkUpdate).
         create("full") {
             dimension = "build"
-            buildConfigField("boolean", "SELF_UPDATE", "true")
-            // The project's Firebase app for push (FCM), named by the build: -Pcbb.firebase.appId=…
-            // or CBB_FIREBASE_APP_ID and the like (the release workflow's), never a
-            // google-services.json in the repository. Without them the build has no push.
-            for ((field, name) in listOf("FIREBASE_APP_ID" to "appId", "FIREBASE_PROJECT_ID" to "projectId", "FIREBASE_API_KEY" to "apiKey", "FIREBASE_SENDER_ID" to "senderId")) {
-                val value = findProperty("cbb.firebase.$name") as String? ?: System.getenv("CBB_$field") ?: ""
-                require(value.all { it.isLetterOrDigit() || it in ":-_." }) { "cbb.firebase.$name has characters it may not" }
-                buildConfigField("String", field, "\"$value\"")
-            }
+            buildConfigField("String", "STORE", "\"\"")
+            firebase()
+        }
+        create("play") {
+            dimension = "build"
+            buildConfigField("String", "STORE", "\"com.android.vending\"")
+            firebase()
         }
         create("fdroid") {
             dimension = "build"
-            buildConfigField("boolean", "SELF_UPDATE", "false")
+            buildConfigField("String", "STORE", "\"org.fdroid.fdroid\"")
         }
     }
+    // play is full without the app's own update: the same code for the watch and push
+    // (src/full/kotlin), and its own manifest without the installer's permissions.
+    sourceSets.getByName("play").kotlin.srcDir("src/full/kotlin")
 
     // The core's NDK (see bindCore): one version, so that the same tag gives the same APK.
     ndkVersion = ndkPinned
@@ -169,14 +184,16 @@ dependencies {
     implementation("org.conscrypt:conscrypt-android:2.9.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
-    // The Wear OS watch (../wear) through the Wearable Data Layer of Google Play services, the
-    // only way to a watch; without Play services there is no watch and the rest works as before.
-    // Only the full build has it (src/full/.../WatchLink.kt): F-Droid takes no Play services.
-    "fullImplementation"("com.google.android.gms:play-services-wearable:20.0.1")
-    "fullImplementation"("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.11.0")
-    // Push while the app is closed (PushPlatform): FCM in the full build, UnifiedPush through the
-    // user's distributor in the F-Droid build, which has no Google library.
-    "fullImplementation"("com.google.firebase:firebase-messaging:26.0.2")
+    // The full and play builds (src/full/kotlin): the Wear OS watch (../wear) through the
+    // Wearable Data Layer of Google Play services, the only way to a watch (without Play
+    // services there is no watch and the rest works as before), and push while the app is
+    // closed (PushPlatform) through FCM. F-Droid takes no Play services: its build has
+    // UnifiedPush through the user's distributor instead.
+    for (build in listOf("full", "play")) {
+        "${build}Implementation"("com.google.android.gms:play-services-wearable:20.0.1")
+        "${build}Implementation"("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.11.0")
+        "${build}Implementation"("com.google.firebase:firebase-messaging:26.0.2")
+    }
     "fdroidImplementation"("org.unifiedpush.android:connector:3.3.5")
     // The QR scanner: CameraX for the frames, ZXing to read them, without Google Play services.
     implementation("androidx.camera:camera-camera2:1.6.2")

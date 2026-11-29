@@ -2188,12 +2188,13 @@ jobs:
       - name: build both builds of the app and the Wear OS app, and run their unit tests
         working-directory: apps/android
         # The runner image has the Android SDK; Gradle fetches a missing platform. The app
-        # has two builds, full and fdroid (docs/apps.md, "F-Droid").
+        # has three builds, full, play and fdroid (docs/apps.md, "F-Droid").
         run: |
           # verifyRoborazziFullDebug is the full build's unit tests with the
           # screenshots compared with app/src/test/screenshots (ScreenshotTest).
-          ./gradlew --no-daemon :app:assembleDebug :app:assembleRelease \
-            :app:verifyRoborazziFullDebug :app:testFdroidDebugUnitTest :app:lintFullDebug :app:lintFdroidDebug \
+          ./gradlew --no-daemon :app:assembleDebug :app:assembleRelease :app:bundlePlayRelease \
+            :app:verifyRoborazziFullDebug :app:testFdroidDebugUnitTest \
+            :app:lintFullDebug :app:lintPlayDebug :app:lintFdroidDebug \
             :shared:testDebugUnitTest :shared:createDebugUnitTestCoverageReport :shared:lintDebug \
             :wear:assembleDebug :wear:assembleRelease :wear:lintDebug
           cp shared/build/reports/coverage/test/debug/report.xml "$GITHUB_WORKSPACE/coverage-kotlin-watch.xml"
@@ -2219,6 +2220,17 @@ jobs:
           cd ../..
           go run ./tools/sbom gradle -o "$RUNNER_TEMP/sbom-android.cdx.json" -version v0.0.0 apps/android/build/sbom/*.txt
           jq -e 'any(.components[]; .group == "androidx.core")' "$RUNNER_TEMP/sbom-android.cdx.json" >/dev/null
+      - name: the play build cannot install packages
+        # Google Play forbids an app it installed to update itself (docs/apps.md, "F-Droid").
+        working-directory: apps/android
+        run: |
+          aapt2=$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -n 1)
+          "$aapt2" dump permissions app/build/outputs/apk/play/release/app-play-release-unsigned.apk > play-permissions.txt
+          if grep -E 'REQUEST_INSTALL_PACKAGES|UPDATE_PACKAGES_WITHOUT_USER_ACTION' play-permissions.txt; then
+            echo "The play build must not carry these."
+            exit 1
+          fi
+          grep -q 'android.permission.INTERNET' play-permissions.txt
       - name: the F-Droid build has no Google Play services
         working-directory: apps/android
         run: |

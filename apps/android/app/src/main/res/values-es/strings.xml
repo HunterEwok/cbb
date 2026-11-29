@@ -22,6 +22,7 @@
     <string name="add_device">Añadir un dispositivo</string>
     <string name="admin">administrador</string>
     <string name="advanced_settings">Ajustes avanzados</string>
+    <string name="agree">Aceptar</string>
     <string name="all_devices">Todos los dispositivos</string>
     <string name="app_info">Información de la app</string>
     <string name="appearance">Apariencia</string>
@@ -33,6 +34,8 @@
     <string name="arrange_menu">Menú de ordenar: %1$s</string>
     <string name="arrange_reset">Volver al orden del grupo</string>
     <string name="auto_send_body">Android deja leer el portapapeles a una app solo mientras está en primer plano. Activa CBB en Accesibilidad y lo que copies irá a tus ordenadores sin tocar nada; Android dirá entonces «CBB ha pegado desde el portapapeles» cada vez. Sin eso, usa el mosaico Enviar portapapeles, el botón Enviar de la notificación o Compartir.</string>
+    <string name="auto_send_consent">Opcional. La sincronización del portapapeles usa el servicio de accesibilidad de Android solo para detectar cuándo copias texto. Entonces lee el portapapeles un momento y envía ese texto, cifrado de extremo a extremo, a los dispositivos de tu grupo. No lee nada más de la pantalla, no guarda nada y no envía nada ni a nosotros ni a nadie fuera de tu grupo. Además, convierte el botón de accesibilidad en un envío rápido. Puedes desactivarla cuando quieras en los ajustes de Accesibilidad.</string>
+    <string name="auto_send_consent_title">¿Enviar por sí solo lo que copias?</string>
     <string name="auto_send_off">Desactivado</string>
     <string name="auto_send_on">Activado</string>
     <string name="away_ask_title">¿Activar En todas partes?</string>
@@ -303,6 +306,7 @@
     <string name="no_computers">No hay ordenadores conectados.</string>
     <string name="no_devices_match">Ningún dispositivo coincide.</string>
     <string name="not_a_window_code">Esto no es ni el código QR de una ventana de emparejamiento ni sus seis dígitos. En un teléfono del grupo, toca + para mostrarlos.</string>
+    <string name="not_now">Ahora no</string>
     <string name="nothing_new">Nada nuevo que enviar ni obtener.</string>
     <string name="notice_ack_owed">Este teléfono tiene una eliminación que confirmar; lo hace con tu próxima acción de administrador.</string>
     <string name="notice_admins_silent">No hay noticias del administrador %1$s desde hace mucho: sus derechos de administrador terminan en %2$d días si no se conecta.</string>

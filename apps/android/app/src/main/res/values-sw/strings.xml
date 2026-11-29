@@ -22,6 +22,7 @@
     <string name="add_device">Ongeza kifaa</string>
     <string name="admin">msimamizi</string>
     <string name="advanced_settings">Mipangilio ya kina</string>
+    <string name="agree">Kubali</string>
     <string name="all_devices">Vifaa vyote</string>
     <string name="app_info">Maelezo ya programu</string>
     <string name="appearance">Mwonekano</string>
@@ -33,6 +34,8 @@
     <string name="arrange_menu">Menyu ya kupanga: %1$s</string>
     <string name="arrange_reset">Rudi kwenye mpangilio wa kikundi</string>
     <string name="auto_send_body">Android huruhusu programu kusoma ubao wa kunakili tu ikiwa mbele. Washa CBB katika Ufikivu, na unachonakili huenda kwenye kompyuta zako bila kugusa; kisha Android husema “CBB imebandika kutoka ubao wako wa kunakili” kila mara. Bila hiyo, tumia kigae cha Tuma ubao wa kunakili, kitufe cha Tuma cha arifa, au Shiriki.</string>
+    <string name="auto_send_consent">Si lazima. Usawazishaji wa ubao wa kunakili hutumia huduma ya ufikivu ya Android tu kutambua unaponakili maandishi. Kisha husoma ubao wa kunakili kwa muda mfupi na kutuma maandishi hayo, yaliyosimbwa kutoka mwisho hadi mwisho, kwenye vifaa vya kikundi chako. Haisomi kitu kingine chochote kwenye skrini, haihifadhi chochote na haitumi chochote kwetu wala kwa mtu yeyote nje ya kikundi chako. Pia hufanya kitufe cha ufikivu kuwa Tuma ya haraka. Unaweza kuizima wakati wowote katika mipangilio ya Ufikivu.</string>
+    <string name="auto_send_consent_title">Tuma unachonakili chenyewe?</string>
     <string name="auto_send_off">Kimezimwa</string>
     <string name="auto_send_on">Kimewashwa</string>
     <string name="away_ask_title">Uwashe Kila mahali?</string>
@@ -303,6 +306,7 @@
     <string name="no_computers">Hakuna kompyuta zilizounganishwa.</string>
     <string name="no_devices_match">Hakuna vifaa vinavyolingana.</string>
     <string name="not_a_window_code">Huu si msimbo wa QR wa dirisha la kuoanisha wala tarakimu zake sita. Kwenye simu ya kikundi, gusa + ili kuzionyesha.</string>
+    <string name="not_now">Si sasa</string>
     <string name="nothing_new">Hakuna kipya cha kutuma au kuleta.</string>
     <string name="notice_ack_owed">Simu hii ina uondoaji wa kuthibitisha; itafanya hivyo kwa hatua yako ijayo ya msimamizi.</string>
     <string name="notice_admins_silent">Hakuna habari kutoka kwa msimamizi %1$s kwa muda mrefu: haki zake za msimamizi zinaisha baada ya siku %2$d isipounganishwa.</string>

@@ -673,13 +673,15 @@ private fun ShareAsk(model: AppModel) {
     }
 }
 
-/** The setup of CopyWatcher: what it is for, whether it is on, and the way to the system's settings. */
+/** The setup of CopyWatcher: what it is for, whether it is on, and the way to the system's settings through AutoSendConsent. */
 @Composable
 private fun AutoSend() {
     val palette = LocalPalette.current
     val context = LocalContext.current
     var on by remember { mutableStateOf(CopyWatcher.isOn(context)) }
+    var consent by remember { mutableStateOf(false) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { on = CopyWatcher.isOn(context) }
+    if (consent) AutoSendConsent { consent = false }
     Section(stringResource(R.string.accessibility_label)) {
         Column(Modifier.padding(Tokens.spacingMedium), verticalArrangement = Arrangement.spacedBy(Tokens.spacingSmall)) {
             Text(
@@ -689,9 +691,8 @@ private fun AutoSend() {
             )
             Tip(R.string.auto_send_body)
             if (!on) {
-                TextButton(onClick = {
-                    context.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                }) { Text(stringResource(R.string.open_accessibility), color = palette.accent) }
+                // What the service reads comes first (AutoSendConsent), then the settings.
+                TextButton(onClick = { consent = true }) { Text(stringResource(R.string.open_accessibility), color = palette.accent) }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     Text(stringResource(R.string.restricted_hint), style = MaterialTheme.typography.bodySmall, color = palette.textDim)
                     TextButton(onClick = {

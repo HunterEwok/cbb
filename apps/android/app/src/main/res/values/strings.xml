@@ -22,6 +22,7 @@
     <string name="add_device">Add a device</string>
     <string name="admin">admin</string>
     <string name="advanced_settings">Advanced settings</string>
+    <string name="agree">Agree</string>
     <string name="all_devices">All devices</string>
     <string name="app_info">App info</string>
     <string name="app_name" translatable="false">CBB</string>
@@ -34,6 +35,8 @@
     <string name="arrange_menu">Arrange menu: %1$s</string>
     <string name="arrange_reset">Back to the group\'s order</string>
     <string name="auto_send_body">Android lets an app read the clipboard only while it is in front. Turn CBB on in Accessibility, and what you copy goes to your computers without a tap; Android then says “CBB pasted from your clipboard” each time. Without it, use the Send clipboard tile, the notification\'s Send button, or Share.</string>
+    <string name="auto_send_consent">Optional. Clipboard sync uses Android\'s accessibility service only to notice when you copy text. Then it reads the clipboard for a moment and sends that text, end-to-end encrypted, to the devices in your group. It reads nothing else on the screen, keeps nothing and sends nothing to us or to anyone outside your group. It also makes the accessibility button a quick Send. You can turn it off at any time in Accessibility settings.</string>
+    <string name="auto_send_consent_title">Send what you copy by itself?</string>
     <string name="auto_send_off">Off</string>
     <string name="auto_send_on">On</string>
     <string name="away_ask_title">Turn Everywhere on?</string>
@@ -306,6 +309,7 @@
     <string name="no_computers">No computers connected.</string>
     <string name="no_devices_match">No devices match.</string>
     <string name="not_a_window_code">This is neither a pairing window\'s QR code nor its six digits. On a phone of the group, tap + to show them.</string>
+    <string name="not_now">Not now</string>
     <string name="nothing_new">Nothing new to send or fetch.</string>
     <string name="notice_ack_owed">This phone has a removal to confirm; it does so with your next admin action.</string>
     <string name="notice_admins_silent">No word from the admin %1$s for a long time: its admin rights end in %2$d days unless it connects.</string>

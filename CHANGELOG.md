@@ -6,6 +6,19 @@ All notable changes to cbb are documented in this file. The format follows
 
 ## [Unreleased]
 
+### Added
+- A third Android build, `play`, for Google Play: the full build without the app's own update
+  and its installer permissions. The release builds its bundle and the Wear OS app's, signed
+  with a Google Play upload key, as the `google-play` workflow artifact, and CI checks that the
+  play build asks for no installer permission.
+- The Android app asks before "Clipboard sync" is turned on: a dialog, and a card on Home while
+  the service is off, say what the accessibility service reads, what it does with it and what
+  it never does; Agree opens Android's Accessibility settings, Not now changes nothing.
+- Every bundle of the iPhone app carries a privacy manifest (`PrivacyInfo.xcprivacy`), which
+  `testflight.sh` checks.
+- F-Droid's recipe names the release certificate, and the maintainers' guide covers Google Play
+  and RuStore.
+
 ## [0.6.0] - 2026-11-27
 
 In short, for 0.6: every computer and small device runs one `cbb` in Rust on the same core as

@@ -77,7 +77,7 @@ class ApkUpdate(private val context: Context, private val roots: List<Releases.K
     private val installed: String get() = versionName(context) ?: ""
 
     private fun initial(): State {
-        if (!BuildConfig.SELF_UPDATE) return State.Store(FDROID)
+        if (BuildConfig.STORE.isNotEmpty()) return State.Store(BuildConfig.STORE)
         installer(context)?.takeIf { it in STORES }?.let { return State.Store(it) }
         if (roots?.isEmpty() == true) return State.NoKeys
         prefs.getString(FAILED, null)?.let { return State.Failed(Exception(it)) }

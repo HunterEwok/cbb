@@ -123,7 +123,8 @@ secrets; see [A rehearsal of a release](#a-rehearsal-of-a-release)).
 | Secret | Purpose | Procedure |
 |---|---|---|
 | `CBB_ANDROID_KEYSTORE_BASE64`, `CBB_ANDROID_KEYSTORE_PASSWORD`, `CBB_ANDROID_KEY_ALIAS`, `CBB_ANDROID_KEY_PASSWORD` | Android release signing key | [Android signing key](#android-signing-key) |
-| `CBB_FIREBASE_APP_ID`, `CBB_FIREBASE_PROJECT_ID`, `CBB_FIREBASE_API_KEY`, `CBB_FIREBASE_SENDER_ID` | Firebase app credentials for Android full-build push | [Firebase for push](#firebase-for-push) |
+| `CBB_PLAY_UPLOAD_KEYSTORE_BASE64`, `CBB_PLAY_UPLOAD_KEYSTORE_PASSWORD`, `CBB_PLAY_UPLOAD_KEY_ALIAS`, `CBB_PLAY_UPLOAD_KEY_PASSWORD` | Google Play upload key for the Play bundles | [Google Play](#google-play) |
+| `CBB_FIREBASE_APP_ID`, `CBB_FIREBASE_PROJECT_ID`, `CBB_FIREBASE_API_KEY`, `CBB_FIREBASE_SENDER_ID` | Firebase app credentials for push in the Android full and play builds | [Firebase for push](#firebase-for-push) |
 | `CBB_WINDOWS_CERT_BASE64`, `CBB_WINDOWS_CERT_PASSWORD` | Windows Authenticode certificate | [Signing for Windows](#signing-for-windows) |
 | `CBB_APPLE_DEVID_APP_P12`, `CBB_APPLE_DEVID_APP_PASSWORD` | Apple Developer ID Application certificate | [Signing for macOS](#signing-for-macos) |
 | `CBB_APPLE_DEVID_INSTALLER_P12`, `CBB_APPLE_DEVID_INSTALLER_PASSWORD` | Apple Developer ID Installer certificate (`.pkg`) | [Signing for macOS](#signing-for-macos) |
@@ -981,6 +982,12 @@ a base64-encoded `.tar.gz` of the five `.mobileprovision` files matched by App I
 the tag (for example `0.6.0` for `v0.6.0-rc.1`), and its build number is `GITHUB_RUN_NUMBER`. A
 manual keys-check run from `main` builds and signs version `0.0.0` without uploading.
 
+Every bundle carries the same privacy manifest, `apps/ios/PrivacyInfo.xcprivacy`: no tracking,
+the push token and crash reports as data not linked to the person, and the reasons for the
+required-reason APIs (defaults, file timestamps, the monotonic clock). Its data must match the App
+Privacy answers in App Store Connect; `testflight.sh` refuses an archive whose app or extension
+lacks it.
+
 App Store Connect prompts for encryption export compliance on each uploaded build until
 `ITSAppUsesNonExemptEncryption` is set in `Info.plist`. App Store provisioning profiles expire
 annually: regenerate them in the Apple Developer portal and update `CBB_APPLE_PROFILES`.
@@ -1030,6 +1037,10 @@ Upload four secrets to the `release` environment:
 - `CBB_ANDROID_KEYSTORE_PASSWORD`: keystore password;
 - `CBB_ANDROID_KEY_ALIAS`: `cbb`;
 - `CBB_ANDROID_KEY_PASSWORD`: key password (same as keystore password for PKCS#12).
+
+The release certificate's SHA-256 is
+`1699cd3736fb41846f57c1dc16e4e4dd9212d70133907e6edf46b3e27ce6b36d` (`CN=CBB`), which F-Droid's
+recipe names and anyone can compare with `apksigner verify --print-certs`.
 
 Without these secrets, the release omits all APKs. To test the key without a release, run
 `release.yml` manually from `main` with an empty tag input; the job builds, signs, and verifies the
@@ -1089,9 +1100,10 @@ build recipe in `packaging/fdroid/tools.cbb.yml`, submitted to
 
 One-time submission steps:
 
-1. Fill in `AllowedAPKSigningKeys` with the release certificate SHA-256 from
-   `apksigner verify --print-certs cbb-fdroid-X.Y.Z.apk`, and confirm `ndk` matches `cbb.ndk` in
-   `apps/android/gradle.properties`.
+1. Confirm that `AllowedAPKSigningKeys` is the release certificate's SHA-256
+   (`1699cd3736fb41846f57c1dc16e4e4dd9212d70133907e6edf46b3e27ce6b36d`, from
+   `apksigner verify --print-certs cbb-fdroid-X.Y.Z.apk`), that `ndk` matches `cbb.ndk` in
+   `apps/android/gradle.properties`, and that the `Builds` entry names the latest release.
 2. Verify reproducibility on F-Droid's buildserver image in a clone of `fdroiddata`:
 
    ```sh
@@ -1105,3 +1117,65 @@ After acceptance, F-Droid's update check (`UpdateCheckData` reading
 signed `cbb-fdroid-X.Y.Z.apk` whenever F-Droid's build reproduces it bit for bit. CI's `fdroid`
 job runs `packaging/fdroid/reproduce.sh` on pull requests to catch reproducibility regressions before
 tagging.
+
+## Google Play
+
+Google Play publishes the `play` flavor ([App specification: F-Droid](../apps.md#f-droid)): the
+full build without the app's own update, as Google Play forbids an app it installed to update
+itself. Google Play signs what it publishes with its own app signing key, which Google creates
+when the first bundle is uploaded; the release key never goes to Google. Play builds and the
+GitHub or F-Droid builds therefore do not update each other: moving between them means
+uninstalling, and the phone joins its group again.
+
+The `android` job in `release.yml` builds two bundles signed with the **upload key** and keeps
+them as the `google-play` workflow artifact for 7 days, not as release assets:
+
+- `cbb-play-X.Y.Z.aab`: the phone, tablet and TV app (`:app:bundlePlayRelease`);
+- `cbb-wear-play-X.Y.Z.aab`: the Wear OS app, whose version code is the phone's plus
+  1000000000, because Google Play takes each version code once across all form factors.
+
+Create the upload key once and back it up as the release key is; if it is lost, Play Console
+resets it on request:
+
+```sh
+keytool -genkeypair -v -keystore cbb-play-upload.jks -alias upload \
+  -keyalg RSA -keysize 4096 -validity 36500 -dname "CN=cbb"
+base64 -i cbb-play-upload.jks | gh secret set CBB_PLAY_UPLOAD_KEYSTORE_BASE64 -R HunterEwok/cbb --env release
+gh secret set CBB_PLAY_UPLOAD_KEYSTORE_PASSWORD -R HunterEwok/cbb --env release
+printf upload | gh secret set CBB_PLAY_UPLOAD_KEY_ALIAS -R HunterEwok/cbb --env release
+gh secret set CBB_PLAY_UPLOAD_KEY_PASSWORD -R HunterEwok/cbb --env release
+```
+
+Without these secrets the release has no bundles for Google Play and warns. CI's `android` job
+builds the play bundle on every pull request and fails if the play APK asks for
+`REQUEST_INSTALL_PACKAGES` or `UPDATE_PACKAGES_WITHOUT_USER_ACTION`.
+
+In Play Console (the account is a personal one):
+
+1. Create the app `tools.cbb`, free, default language English (United States); its store texts
+   and pictures are in `apps/android/app/fastlane/metadata/android`.
+2. Upload `cbb-play-X.Y.Z.aab` to the **Closed testing** track, accepting Play App Signing with a
+   key Google generates; add the Wear OS form factor and upload `cbb-wear-play-X.Y.Z.aab` to its
+   closed track.
+3. Fill in **App content**: privacy policy (`docs/guide/privacy.md`), no ads, the Data safety form,
+   the declarations for the accessibility service (CopyWatcher, with the consent screen of
+   [App specification](../apps.md#android-the-clipboard-without-taps) and a short video), the
+   foreground service type `connectedDevice` (with a video), and the app's access for review (a
+   test group's QR code and the six-digit code in the review notes).
+4. A personal account opens production only after a closed test with at least 12 testers who
+   stay opted in for 14 days in a row; then apply for production access in Play Console.
+
+## RuStore
+
+RuStore takes the Android app and the Aurora OS app, each with the project's own signature, so
+RuStore holds no signing key:
+
+- **Android**: upload the signed `cbb-fdroid-X.Y.Z.apk` from the release, not a bundle. It has no
+  self-update and no Google services, and shares the release certificate with the GitHub and
+  F-Droid builds, so the three update each other.
+- **Aurora OS**: upload the `tools.cbb.aurora-X.Y.Z-1.armv7hl.rpm` and `aarch64` RPMs signed with
+  the `regular` developer certificate ([Signing for Aurora OS](#signing-for-aurora-os)).
+
+Both need the RuStore Console developer account, the store texts (from
+`apps/android/app/fastlane/metadata/android/ru-RU` for Android), screenshots, and the privacy
+policy link.

@@ -43,6 +43,9 @@ targets:
     type: application
     platform: iOS
     sources:
+      # Apple's privacy manifest, the same for every bundle.
+      - path: PrivacyInfo.xcprivacy
+        buildPhase: resources
       - CBB
       - Shared
     dependencies:
@@ -119,6 +122,9 @@ targets:
     type: app-extension
     platform: iOS
     sources:
+      # Apple's privacy manifest, the same for every bundle.
+      - path: PrivacyInfo.xcprivacy
+        buildPhase: resources
       - ShareExtension
       - Shared/Shared.swift
       - Shared/Images.swift
@@ -155,6 +161,9 @@ targets:
     type: app-extension
     platform: iOS
     sources:
+      # Apple's privacy manifest, the same for every bundle.
+      - path: PrivacyInfo.xcprivacy
+        buildPhase: resources
       - NotificationService
     dependencies:
       - package: CBBKit
@@ -183,6 +192,9 @@ targets:
     # Controls in Control Center need iOS 18.
     deploymentTarget: "18.0"
     sources:
+      # Apple's privacy manifest, the same for every bundle.
+      - path: PrivacyInfo.xcprivacy
+        buildPhase: resources
       - Widgets
       - Shared/OpenAndSyncIntent.swift
       # The house in Control Center and the settings it shares with the app.
@@ -210,6 +222,9 @@ targets:
     platform: watchOS
     deploymentTarget: "10.0"
     sources:
+      # Apple's privacy manifest, the same for every bundle.
+      - path: PrivacyInfo.xcprivacy
+        buildPhase: resources
       - Watch
       - Shared/WatchState.swift
       # The phone's colours.

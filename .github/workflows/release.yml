@@ -465,6 +465,12 @@ jobs:
           CBB_ANDROID_KEYSTORE_PASSWORD: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_ANDROID_KEYSTORE_PASSWORD || '' }}
           CBB_ANDROID_KEY_ALIAS: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_ANDROID_KEY_ALIAS || '' }}
           CBB_ANDROID_KEY_PASSWORD: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_ANDROID_KEY_PASSWORD || '' }}
+          # Google Play's upload key, which signs the bundles for Google Play; Google Play signs
+          # what it publishes with its own key (docs/maintainers/maintaining.md, "Google Play").
+          PLAY_KEYSTORE_BASE64: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_PLAY_UPLOAD_KEYSTORE_BASE64 || '' }}
+          PLAY_KEYSTORE_PASSWORD: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_PLAY_UPLOAD_KEYSTORE_PASSWORD || '' }}
+          PLAY_KEY_ALIAS: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_PLAY_UPLOAD_KEY_ALIAS || '' }}
+          PLAY_KEY_PASSWORD: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_PLAY_UPLOAD_KEY_PASSWORD || '' }}
           # The project's Firebase app, for push in the full build (docs/core-api.md, "Push");
           # without them the full build offers no push. The fdroid build never reads them.
           CBB_FIREBASE_APP_ID: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_FIREBASE_APP_ID || '' }}
@@ -494,8 +500,8 @@ jobs:
             rest=${core#*.}
             minor=${rest%%.*}
             patch=${rest#*.}
-            set -- -PversionName="$version" \
-              -PversionCode=$((major * 10000 + minor * 100 + patch > 0 ? major * 10000 + minor * 100 + patch : 1))
+            code=$((major * 10000 + minor * 100 + patch > 0 ? major * 10000 + minor * 100 + patch : 1))
+            set -- -PversionName="$version" -PversionCode="$code"
             ;;
           *)
             file=$(sed -n 's/^versionName=//p' version.properties)
@@ -503,6 +509,7 @@ jobs:
               echo "::error::apps/android/version.properties has $file, the tag is $GITHUB_REF_NAME"
               exit 1
             fi
+            code=$(sed -n 's/^versionCode=//p' version.properties)
             set --
             ;;
           esac
@@ -522,8 +529,32 @@ jobs:
           cp app/build/outputs/apk/full/release/app-full-release.apk "$RUNNER_TEMP/dist/cbb-$version.apk"
           cp app/build/outputs/apk/fdroid/release/app-fdroid-release.apk "$RUNNER_TEMP/dist/cbb-fdroid-$version.apk"
           cp wear/build/outputs/apk/release/wear-release.apk "$RUNNER_TEMP/dist/cbb-wear-$version.apk"
+          # The bundles for Google Play, the play build and the Wear OS app, signed with the
+          # upload key; they go to Google Play by hand (docs/maintainers/maintaining.md,
+          # "Google Play"), not to the release.
+          if [ -n "$PLAY_KEYSTORE_BASE64" ]; then
+            mkdir -p "$RUNNER_TEMP/play"
+            printf '%s' "$PLAY_KEYSTORE_BASE64" | base64 -d >"$RUNNER_TEMP/upload.jks"
+            export CBB_ANDROID_KEYSTORE="$RUNNER_TEMP/upload.jks" \
+              CBB_ANDROID_KEYSTORE_PASSWORD="$PLAY_KEYSTORE_PASSWORD" \
+              CBB_ANDROID_KEY_ALIAS="$PLAY_KEY_ALIAS" \
+              CBB_ANDROID_KEY_PASSWORD="$PLAY_KEY_PASSWORD"
+            ./gradlew --no-daemon :app:bundlePlayRelease "$@"
+            # Google Play takes each version code once across the phone and the watch, so
+            # the watch's bundle has the phone's plus 1000000000.
+            ./gradlew --no-daemon :wear:bundleRelease -PversionName="$version" -PversionCode=$((code + 1000000000))
+            rm -f "$CBB_ANDROID_KEYSTORE"
+            for aab in app/build/outputs/bundle/playRelease/app-play-release.aab wear/build/outputs/bundle/release/wear-release.aab; do
+              jarsigner -verify "$aab" >/dev/null
+            done
+            cp app/build/outputs/bundle/playRelease/app-play-release.aab "$RUNNER_TEMP/play/cbb-play-$version.aab"
+            cp wear/build/outputs/bundle/release/wear-release.aab "$RUNNER_TEMP/play/cbb-wear-play-$version.aab"
+          else
+            echo "::warning::no Google Play upload key in the secrets; no bundles for Google Play"
+          fi
           # What the three are built from (tools/sbom); the Rust core and the Go
-          # tunnel inside them are in the release's other bills of materials.
+          # tunnel inside them are in the release's other bills of materials. The play
+          # build carries the same libraries as the full one.
           ./gradlew --no-daemon --no-configuration-cache --init-script ../../packaging/sbom.init.gradle.kts \
             -Pcbb.sbom.configs=fullReleaseRuntimeClasspath,fdroidReleaseRuntimeClasspath,releaseRuntimeClasspath :app:cbbSbom :wear:cbbSbom
           (cd ../.. && go run ./tools/sbom gradle -o "$RUNNER_TEMP/dist/sbom-android.cdx.json" -version "$version" apps/android/build/sbom/*.txt)
@@ -533,6 +564,13 @@ jobs:
           path: ${{ runner.temp }}/dist/
           if-no-files-found: ignore
           retention-days: 1
+      # The bundles for Google Play, kept for a week to upload in Play Console.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: google-play
+          path: ${{ runner.temp }}/play/
+          if-no-files-found: ignore
+          retention-days: 7
 
   swift-analyzed:
     # Whether CodeQL's analysis of the iPhone app already passed for the tagged
