@@ -574,9 +574,11 @@
     <string name="why_forwarder_down_t">The forwarder does not take this hub.</string>
     <string name="why_frozen_d">Ask the group\'s owner to restore its rights.</string>
     <string name="why_frozen_t">This device\'s rights as a trusted device are paused.</string>
+    <string name="why_hub_not_met_d">Bring it home once while the hub is on: then it reaches the hub from anywhere.</string>
+    <string name="why_hub_not_met_t">Everywhere is on, but this device has not met the hub at home yet.</string>
     <string name="why_hub_unreachable_d">Check that the hub is on and online.</string>
     <string name="why_hub_unreachable_t">The hub %1$s does not answer.</string>
-    <string name="why_hub_waiting_d">Check that the other devices have Everywhere on.</string>
+    <string name="why_hub_waiting_d">Devices reach it away from home after they meet it at home with Everywhere on.</string>
     <string name="why_hub_waiting_t">This device is the hub, and no device has connected yet.</string>
     <string name="why_muted_d">Unmute it from a trusted device of the group.</string>
     <string name="why_muted_t">This device is muted: its copies do not reach the group.</string>

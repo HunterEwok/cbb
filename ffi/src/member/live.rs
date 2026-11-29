@@ -724,8 +724,14 @@ impl Phone {
 
     /// Why the phone does not sync: the facts its member and the group's
     /// records give; away, where a tunnel the app runs itself stands, in
-    /// place of the member's own.
+    /// place of the member's own, which stands otherwise (Everywhere on
+    /// reads as on even while no device is connected).
     fn why(&self, away: Option<cbb_core::why::AwayFacts>) -> Vec<cbb_core::why::Reason> {
+        cbb_core::why::diagnose(&self.why_facts(away), cbb_member::uptime::wall_ms())
+    }
+
+    /// The facts why reasons from.
+    fn why_facts(&self, away: Option<cbb_core::why::AwayFacts>) -> cbb_core::why::Facts {
         let l = &self.live;
         let devices = self.devices();
         let st = l.mesh.state();
@@ -742,6 +748,7 @@ impl Phone {
             peers: devices.iter().filter(|d| d.online && !d.this).cloned().collect(),
             removed: mine.is_none(),
             frozen: mine.is_some_and(|d| d.frozen),
+            away: l.away_status(),
             ..Default::default()
         };
         let mut facts = cbb_member::why::facts(&status, &devices);
@@ -750,7 +757,7 @@ impl Phone {
         }
         cbb_core::why::group_facts(&mut facts, &st, &me);
         facts.checkpoint_stuck = !lock(&l.mesh.set()).stuck_checkpoints().is_empty();
-        cbb_core::why::diagnose(&facts, cbb_member::uptime::wall_ms())
+        facts
     }
 
     /// The member's notices about the group (`cbb_member::notices`).
@@ -1909,6 +1916,15 @@ mod tests {
         let v = ok(&call("view", away))["view"].clone();
         assert!(v["warnings"].as_array().unwrap().iter().any(|r| r["code"] == "forwarder_down"), "{v}");
         assert!(error(&call("why", json!({ "away": 7 }))).starts_with("away:"));
+        // Without the app's own tunnel, why reads the member's: Everywhere
+        // on stands as on while no device is connected (not `away_off`), and
+        // with no hub's offer kept, as no hub met yet.
+        assert_eq!(m.0.why_facts(None).away, None, "Everywhere is off");
+        ok(&call("away", json!({ "on": true })));
+        let facts = m.0.why_facts(None);
+        assert_eq!(facts.away.map(|a| a.hub_device), Some(String::new()), "Everywhere is on, no hub's offer kept");
+        ok(&call("away", json!({ "on": false })));
+        assert_eq!(m.0.why_facts(None).away, None, "Everywhere is off again");
         // A collection the person makes is kept, and ungrouping undoes it.
         let made = json!({ "arrange": { "op": "new", "name": "Desk", "devices": [device] } });
         let v = ok(&call("arrange", made))["view"].clone();

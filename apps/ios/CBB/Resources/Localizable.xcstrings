@@ -3175,6 +3175,52 @@
         }
       }
     },
+    "Bring it home once while the hub is on: then it reaches the hub from anywhere.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أحضره إلى المنزل مرة واحدة والمحور يعمل: بعدها يصل إلى المحور من أي مكان."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llévalo a casa una vez con el hub encendido: después llegará al hub desde cualquier lugar."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הביאו אותו הביתה פעם אחת כשהרכזת דולקת: אחר כך הוא יגיע לרכזת מכל מקום."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "हब चालू रहते इसे एक बार घर लाएँ: फिर यह कहीं से भी हब तक पहुँचेगा।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Принесите его домой, пока хаб включён: потом оно дойдёт до хаба откуда угодно."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kilete nyumbani mara moja kitovu kikiwa kimewashwa: kisha kitakifikia kitovu kutoka popote."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在中心节点开机时把它带回家一次：之后它在任何地方都能连接中心节点。"
+          }
+        }
+      }
+    },
     "CBB": {
       "shouldTranslate": false
     },
@@ -3680,52 +3726,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "请确认中心节点已开机并联网。"
-          }
-        }
-      }
-    },
-    "Check that the other devices have Everywhere on.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تأكد من تفعيل «في كل مكان» على الأجهزة الأخرى."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Comprueba que los otros dispositivos tienen activado En todas partes."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ודאו שבמכשירים האחרים ״בכל מקום״ מופעל."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "जाँचें कि दूसरे डिवाइसों पर हर जगह चालू है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Проверьте, что на других устройствах включено «Везде»."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hakikisha vifaa vingine vimewasha Kila mahali."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请确认其他设备已开启“随处”。"
           }
         }
       }
@@ -5294,6 +5294,52 @@
         }
       }
     },
+    "Devices reach it away from home after they meet it at home with Everywhere on.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تصل إليه الأجهزة خارج المنزل بعد أن تلتقي به في المنزل و«في كل مكان» مفعّل."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los dispositivos llegan a él fuera de casa después de encontrarse con él en casa con En todas partes activado."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מכשירים מגיעים אליה מחוץ לבית אחרי שהם פוגשים אותה בבית כש״בכל מקום״ מופעל."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "डिवाइस घर पर हर जगह चालू रखकर इससे मिलने के बाद घर से बाहर इस तक पहुँचते हैं।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Устройства дойдут до него вне дома, когда встретят его дома с включённым «Везде»."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vifaa hukifikia ukiwa mbali na nyumbani baada ya kukutana nacho nyumbani vikiwa vimewasha Kila mahali."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设备在家开启“随处”并遇到它之后，离家时才能连接它。"
+          }
+        }
+      }
+    },
     "Did you keep the sheet?": {
       "localizations": {
         "ar": {
@@ -5980,6 +6026,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "“随处”已打开，但群组没有中心节点。"
+          }
+        }
+      }
+    },
+    "Everywhere is on, but this device has not met the hub at home yet.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«في كل مكان» مفعّل، لكن هذا الجهاز لم يلتقِ بالمحور في المنزل بعد."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En todas partes está activado, pero este dispositivo aún no se ha encontrado con el hub en casa."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "״בכל מקום״ מופעל, אבל המכשיר הזה עוד לא פגש את הרכזת בבית."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "हर जगह चालू है, पर यह डिवाइस अभी तक घर पर हब से नहीं मिला।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«Везде» включено, но это устройство ещё не встречало хаб дома."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kila mahali kimewashwa, lakini kifaa hiki bado hakijakutana na kitovu nyumbani."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“随处”已开启，但此设备尚未在家遇到中心节点。"
           }
         }
       }

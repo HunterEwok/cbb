@@ -1,4 +1,7 @@
 {
+ "Everywhere is on, but this device has not met the hub at home yet.": "״בכל מקום״ מופעל, אבל המכשיר הזה עוד לא פגש את הרכזת בבית.",
+ "Bring it home once while the hub is on: then it reaches the hub from anywhere.": "הביאו אותו הביתה פעם אחת כשהרכזת דולקת: אחר כך הוא יגיע לרכזת מכל מקום.",
+ "Devices reach it away from home after they meet it at home with Everywhere on.": "מכשירים מגיעים אליה מחוץ לבית אחרי שהם פוגשים אותה בבית כש״בכל מקום״ מופעל.",
  "{} needs a value": "{} דורש ערך",
  "is it running ({} status cbb)?": "האם הוא פועל ({} status cbb)?",
  "is it running (start it with cbb service)?": "האם הוא פועל (הפעילו אותו עם cbb service)?",
@@ -92,7 +95,6 @@
  "The relay does not answer.": "הממסר לא עונה.",
  "Check the internet connection; CBB tries again by itself.": "בדקו את החיבור לאינטרנט; CBB ינסה שוב בעצמו.",
  "This device is the hub, and no device has connected yet.": "המכשיר הזה הוא הרכזת, ועוד אף מכשיר לא התחבר.",
- "Check that the other devices have Everywhere on.": "ודאו שבמכשירים האחרים ״בכל מקום״ מופעל.",
  "An admin muted this device: its copies do not reach the group.": "מנהל השתיק את המכשיר הזה: ההעתקות שלו לא מגיעות לקבוצה.",
  "An admin muted this device until {}: its copies do not reach the group.": "מנהל השתיק את המכשיר הזה עד {}: ההעתקות שלו לא מגיעות לקבוצה.",
  "Ask an admin to unmute it.": "בקשו ממנהל לבטל את ההשתקה.",

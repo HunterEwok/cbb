@@ -1825,16 +1825,16 @@
         <translation>Попросите владельца группы вернуть ему права.</translation>
     </message>
     <message>
+        <source>Bring it home once while the hub is on: then it reaches the hub from anywhere.</source>
+        <translation>Принесите его домой, пока хаб включён: потом оно дойдёт до хаба откуда угодно.</translation>
+    </message>
+    <message>
         <source>CBB %1 is available.</source>
         <translation>Доступна CBB %1.</translation>
     </message>
     <message>
         <source>Check that the hub is on and online.</source>
         <translation>Проверьте, что хаб включён и в сети.</translation>
-    </message>
-    <message>
-        <source>Check that the other devices have Everywhere on.</source>
-        <translation>Проверьте, что на других устройствах включено «Везде».</translation>
     </message>
     <message>
         <source>Check the internet connection; CBB tries again by itself.</source>
@@ -1853,12 +1853,20 @@
         <translation>Устройства вне дома могут до него не дойти; CBB попробует снова сам.</translation>
     </message>
     <message>
+        <source>Devices reach it away from home after they meet it at home with Everywhere on.</source>
+        <translation>Устройства дойдут до него вне дома, когда встретят его дома с включённым «Везде».</translation>
+    </message>
+    <message>
         <source>Everything syncs.</source>
         <translation>Всё синхронизируется.</translation>
     </message>
     <message>
         <source>Everywhere is on, but the group has no hub.</source>
         <translation>«Везде» включено, но в группе нет хаба.</translation>
+    </message>
+    <message>
+        <source>Everywhere is on, but this device has not met the hub at home yet.</source>
+        <translation>«Везде» включено, но это устройство ещё не встречало хаб дома.</translation>
     </message>
     <message>
         <source>If this is your home network, mark it as home.</source>

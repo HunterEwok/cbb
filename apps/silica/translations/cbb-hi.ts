@@ -1825,16 +1825,16 @@
         <translation>समूह के मालिक से इसके अधिकार लौटाने को कहें।</translation>
     </message>
     <message>
+        <source>Bring it home once while the hub is on: then it reaches the hub from anywhere.</source>
+        <translation>हब चालू रहते इसे एक बार घर लाएँ: फिर यह कहीं से भी हब तक पहुँचेगा।</translation>
+    </message>
+    <message>
         <source>CBB %1 is available.</source>
         <translation>CBB %1 उपलब्ध है।</translation>
     </message>
     <message>
         <source>Check that the hub is on and online.</source>
         <translation>जाँचें कि हब चालू है और ऑनलाइन है।</translation>
-    </message>
-    <message>
-        <source>Check that the other devices have Everywhere on.</source>
-        <translation>जाँचें कि दूसरे डिवाइसों पर हर जगह चालू है।</translation>
     </message>
     <message>
         <source>Check the internet connection; CBB tries again by itself.</source>
@@ -1853,12 +1853,20 @@
         <translation>घर से बाहर के डिवाइस शायद इस तक न पहुँचें; CBB खुद फिर कोशिश करता है।</translation>
     </message>
     <message>
+        <source>Devices reach it away from home after they meet it at home with Everywhere on.</source>
+        <translation>डिवाइस घर पर हर जगह चालू रखकर इससे मिलने के बाद घर से बाहर इस तक पहुँचते हैं।</translation>
+    </message>
+    <message>
         <source>Everything syncs.</source>
         <translation>सब कुछ सिंक हो रहा है।</translation>
     </message>
     <message>
         <source>Everywhere is on, but the group has no hub.</source>
         <translation>हर जगह चालू है, पर समूह में कोई हब नहीं है।</translation>
+    </message>
+    <message>
+        <source>Everywhere is on, but this device has not met the hub at home yet.</source>
+        <translation>हर जगह चालू है, पर यह डिवाइस अभी तक घर पर हब से नहीं मिला।</translation>
     </message>
     <message>
         <source>If this is your home network, mark it as home.</source>

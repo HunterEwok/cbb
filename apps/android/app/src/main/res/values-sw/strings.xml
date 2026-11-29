@@ -570,9 +570,11 @@
     <string name="why_forwarder_down_t">Kisambazaji hakikubali kitovu hiki.</string>
     <string name="why_frozen_d">Omba mmiliki wa kikundi arejeshe haki zake.</string>
     <string name="why_frozen_t">Haki za kifaa hiki kama kifaa kinachoaminika zimesitishwa.</string>
+    <string name="why_hub_not_met_d">Kilete nyumbani mara moja kitovu kikiwa kimewashwa: kisha kitakifikia kitovu kutoka popote.</string>
+    <string name="why_hub_not_met_t">Kila mahali kimewashwa, lakini kifaa hiki bado hakijakutana na kitovu nyumbani.</string>
     <string name="why_hub_unreachable_d">Hakikisha kitovu kimewashwa na kiko mtandaoni.</string>
     <string name="why_hub_unreachable_t">Kitovu %1$s hakijibu.</string>
-    <string name="why_hub_waiting_d">Hakikisha vifaa vingine vimewasha Kila mahali.</string>
+    <string name="why_hub_waiting_d">Vifaa hukifikia ukiwa mbali na nyumbani baada ya kukutana nacho nyumbani vikiwa vimewasha Kila mahali.</string>
     <string name="why_hub_waiting_t">Kifaa hiki ndicho kitovu, na bado hakuna kifaa kilichounganishwa.</string>
     <string name="why_muted_d">Ondoa unyamazishaji wake kutoka kifaa kinachoaminika cha kikundi.</string>
     <string name="why_muted_t">Kifaa hiki kimenyamazishwa: nakala zake hazifiki kwa kikundi.</string>

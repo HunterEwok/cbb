@@ -41,6 +41,11 @@ All notable changes to cbb are documented in this file. The format follows
   when the members only renewed the dying records.
 - A computer that joins at home dials the member that admitted it at once when its device ID
   is the lower, instead of waiting for mDNS to find that member.
+- A phone with Everywhere on no longer reads "Turn on Everywhere" while no device is connected:
+  "Why it does not sync" on the iPhone, Android, Aurora OS and HarmonyOS apps takes the
+  member's own away-from-home state. A device with Everywhere on that has not met the group's
+  hub at home yet says so (`hub_not_met`) instead of "the group has no hub", and a hub nobody
+  has reached yet says that devices reach it after meeting it at home with Everywhere on.
 
 ## [0.6.0] - 2026-11-27
 

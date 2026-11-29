@@ -289,10 +289,11 @@ details** is on, each row also shows its code and `detail` text.
 | `away_off` | `stop` | — | No group peer is on this network; turn **Everywhere** on. |
 | `new_network` | `stop` | `devices` | Computer has not met its group on these interfaces (mark home via app button or `sudo cbb network`). |
 | `no_hub` | `stop` | `detail` | **Everywhere** is on, but the group has no hub. |
+| `hub_not_met` | `stop` | `detail` | **Everywhere** is on, but this device has not met the hub at home since: a hub gives a device its way in only on a connection at home. |
 | `tunnel_blocked` | `stop` | `device`, `detail` | Plain WireGuard tunnel to hub did not connect; network may block it. |
 | `hub_unreachable` | `stop` | `device`, `detail` | Hub did not answer even with an obfuscated tunnel. |
 | `relay_down` | `stop` | `detail` | Blind relay did not answer. |
-| `hub_waiting` | `stop` | `detail` | This device is the active hub and no peer has connected yet. |
+| `hub_waiting` | `stop` | `detail` | This device is the active hub and no peer has connected yet; devices reach it away from home once they met it at home with **Everywhere** on. |
 | `alone` | `stop` | `detail` | Connected to hub or relay, but no other group device is online. |
 | `secrets_stopped` | `warn` | — | Group stopped sending secrets until the main device decides. |
 | `no_secrets_here` | `warn` | — | Group does not seal secrets to this device. |

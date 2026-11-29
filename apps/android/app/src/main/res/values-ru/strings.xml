@@ -570,9 +570,11 @@
     <string name="why_forwarder_down_t">Сервер пересылки не принимает этот хаб.</string>
     <string name="why_frozen_d">Попросите владельца группы вернуть ему права.</string>
     <string name="why_frozen_t">Права доверенного устройства у этого устройства приостановлены.</string>
+    <string name="why_hub_not_met_d">Принесите его домой, пока хаб включён: потом оно дойдёт до хаба откуда угодно.</string>
+    <string name="why_hub_not_met_t">«Везде» включено, но это устройство ещё не встречало хаб дома.</string>
     <string name="why_hub_unreachable_d">Проверьте, что хаб включён и в сети.</string>
     <string name="why_hub_unreachable_t">Хаб %1$s не отвечает.</string>
-    <string name="why_hub_waiting_d">Проверьте, что на других устройствах включено «Везде».</string>
+    <string name="why_hub_waiting_d">Устройства дойдут до него вне дома, когда встретят его дома с включённым «Везде».</string>
     <string name="why_hub_waiting_t">Это устройство — хаб, и к нему ещё никто не подключился.</string>
     <string name="why_muted_d">Снимите заглушение с доверенного устройства группы.</string>
     <string name="why_muted_t">Это устройство заглушено: его копии не доходят до группы.</string>

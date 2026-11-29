@@ -570,9 +570,11 @@
     <string name="why_forwarder_down_t">המעביר לא מקבל את הרכזת הזו.</string>
     <string name="why_frozen_d">בקשו מהבעלים של הקבוצה להחזיר לו את ההרשאות.</string>
     <string name="why_frozen_t">ההרשאות של המכשיר הזה כמכשיר מהימן מושהות.</string>
+    <string name="why_hub_not_met_d">הביאו אותו הביתה פעם אחת כשהרכזת דולקת: אחר כך הוא יגיע לרכזת מכל מקום.</string>
+    <string name="why_hub_not_met_t">״בכל מקום״ מופעל, אבל המכשיר הזה עוד לא פגש את הרכזת בבית.</string>
     <string name="why_hub_unreachable_d">ודאו שהרכזת דולקת ומחוברת לרשת.</string>
     <string name="why_hub_unreachable_t">הרכזת %1$s לא עונה.</string>
-    <string name="why_hub_waiting_d">ודאו שבמכשירים האחרים ״בכל מקום״ מופעל.</string>
+    <string name="why_hub_waiting_d">מכשירים מגיעים אליה מחוץ לבית אחרי שהם פוגשים אותה בבית כש״בכל מקום״ מופעל.</string>
     <string name="why_hub_waiting_t">המכשיר הזה הוא הרכזת, ועוד אף מכשיר לא התחבר.</string>
     <string name="why_muted_d">בטלו את ההשתקה שלו ממכשיר מהימן של הקבוצה.</string>
     <string name="why_muted_t">המכשיר הזה מושתק: ההעתקות שלו לא מגיעות לקבוצה.</string>

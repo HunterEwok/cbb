@@ -570,9 +570,11 @@
     <string name="why_forwarder_down_t">مُعيد التوجيه لا يقبل هذا المحور.</string>
     <string name="why_frozen_d">اطلب من مالك المجموعة إعادة صلاحياته.</string>
     <string name="why_frozen_t">صلاحيات هذا الجهاز كجهاز موثوق موقوفة مؤقتًا.</string>
+    <string name="why_hub_not_met_d">أحضره إلى المنزل مرة واحدة والمحور يعمل: بعدها يصل إلى المحور من أي مكان.</string>
+    <string name="why_hub_not_met_t">«في كل مكان» مفعّل، لكن هذا الجهاز لم يلتقِ بالمحور في المنزل بعد.</string>
     <string name="why_hub_unreachable_d">تأكد من أن المحور يعمل ومتصل بالشبكة.</string>
     <string name="why_hub_unreachable_t">المحور %1$s لا يستجيب.</string>
-    <string name="why_hub_waiting_d">تأكد من تفعيل «في كل مكان» على الأجهزة الأخرى.</string>
+    <string name="why_hub_waiting_d">تصل إليه الأجهزة خارج المنزل بعد أن تلتقي به في المنزل و«في كل مكان» مفعّل.</string>
     <string name="why_hub_waiting_t">هذا الجهاز هو المحور، ولم يتصل به أي جهاز بعد.</string>
     <string name="why_muted_d">ألغِ كتمه من جهاز موثوق في المجموعة.</string>
     <string name="why_muted_t">هذا الجهاز مكتوم: لا تصل نُسخه إلى المجموعة.</string>
