@@ -1,43 +1,39 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-// The phone's place in its group once it joined: its device ID, the
-// group's ID and its role (member.json in the app's data folder). The
-// member keeps the group's set itself (group.cbor), and the key stays in
-// the key store.
+// Where the phone keeps its group: the engine's folder, group/ in the app's
+// data folder, which the engine keeps itself and empties when the phone
+// leaves (group.leave), while the keys stay in the key store and cbb.log
+// beside it. The phones of 0.6 before the engine kept the group's files in
+// the data folder itself, with member.json naming the group: the app moves
+// them into group/ once. A group made before 0.6, which this version no
+// longer runs (D-126), stays where it was until the phone leaves it.
 #pragma once
 
 #include "errors.h"
 
 #include <QString>
 
-struct Membership
-{
-    QString device;
-    // The group's ID in hex (docs/apps.md, "Screens").
-    QString group;
-    bool root = false; // the phone made the group or changed its root, and holds the root key
-    bool admin = false; // the group's records make this phone an admin, as the member's devices say
-    // The saved group was made before 0.6, which this version no longer
-    // runs (D-126): the app offers only to leave it.
-    bool before06 = false;
+namespace Membership {
 
-    bool isNull() const { return device.isEmpty() && !before06; }
-    bool isAdmin() const { return root || admin; }
+// The app's data folder.
+QString directory();
+// The engine's folder in it.
+QString engineDirectory();
 
-    // The group's tag: the first 8 bytes of the group ID in hex; empty
-    // when the phone is in no group of 0.6.
-    QString groupTag() const { return group.left(16); }
+// Whether the saved group was made before 0.6: a member.json that names no
+// group of 0.6.
+bool before06();
 
-    // The saved membership, a null one when the phone is in no group, or
-    // one with before06 set for a group made before 0.6.
-    static Membership load(Failure *failure);
-    // Saves member.json, written whole.
-    bool save(Failure *failure) const;
-    // Leaves the group on this phone: deletes every file the member keeps
-    // of it, then member.json.
-    static bool remove(Failure *failure);
+// Moves the files of a group of 0.6 kept before the engine into the
+// engine's folder, and member.json last; nothing when there are none.
+// False with failure set when a file does not move: the next start tries
+// again.
+bool moveToEngine(Failure *failure);
 
-    // The app's data directory, where the member keeps its files too.
-    static QString directory();
-};
+// Leaves a group made before 0.6: deletes every file its member kept, then
+// member.json, so that a leave cut short still shows the group and can be
+// done again.
+bool removeBefore06(Failure *failure);
+
+} // namespace Membership

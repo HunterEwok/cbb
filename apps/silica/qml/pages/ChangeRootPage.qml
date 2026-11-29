@@ -23,7 +23,10 @@ Page {
     property bool askingPin: false
     property string note: ""
 
-    Component.onDestruction: page.recovery = null
+    Component.onDestruction: {
+        page.recovery = null
+        app.cancelChangeRoot()
+    }
 
     function oldRoots() {
         var out = []
@@ -83,13 +86,8 @@ Page {
             page.waiting = waiting
         }
         onRootChangedHere: if (ok) pageStack.pop()
-        onCardOpened: {
-            if (!ok)
-                return
-            page.note = qsTr("The YubiKey opened the recovery key.")
-            // The secret goes to the core for this change only.
-            page.startWith({ "secret": secret })
-        }
+        // The secret stays in the engine, for this change only.
+        onCardOpened: if (ok) page.note = qsTr("The YubiKey opened the recovery key.")
     }
 
     RemorsePopup { id: remorse }
@@ -163,7 +161,14 @@ Page {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: qsTr("Continue")
                 enabled: !app.busy && pin.text.length >= 6
-                onClicked: { var p = pin.text; pin.text = ""; page.askingPin = false; app.openCard(p) }
+                onClicked: {
+                    var p = pin.text
+                    pin.text = ""
+                    page.askingPin = false
+                    page.leaveOut = page.oldRoots()
+                    page.pending = { "card": true }
+                    app.openCard(p, page.leaveOut)
+                }
             }
 
             Label {

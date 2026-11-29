@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 HunterEwok
+#
+# nanopb's options for the app API's messages (gen.sh): strings, bytes and
+# repeated fields, which have no fixed size, are allocated (PB_ENABLE_MALLOC)
+# and freed with pb_release; numbers and messages stay in place.
+* fallback_type:FT_POINTER

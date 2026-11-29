@@ -200,7 +200,8 @@ general text: release mode offers its details and a bug report.
 ## Secrets
 
 A field that may carry a secret, such as a secret copy's text, a key, a PIN or a recovery
-sheet, is marked with the option `[(secret) = true]` (`common.proto`). Nothing may log or show
+sheet, is marked with the option `[(cbb.api.v1.secret) = true]` (`common.proto`), named in full
+because `protoc` would take a bare `(secret)` for a message's own field named `secret`. Nothing may log or show
 such a field outside the place it is meant for.
 
 ## Compatibility

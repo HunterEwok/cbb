@@ -3,53 +3,30 @@
 
 #include "invite.h"
 
-#include "core.h"
-
-#include <cbb_core.h>
-
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QImage>
-#include <QJsonArray>
-#include <QJsonDocument>
-#include <QJsonObject>
-#include <QThread>
 
 namespace {
 
 // The longest side of a camera frame the QR reader gets.
 const int maxFrameSide = 1024;
 
-// How often the page's state is asked of the core.
-const int pollMs = 300;
-
-// Opens the invitation off the GUI thread: the core waits for the hub.
-class OpenThread : public QThread
-{
-public:
-    cbb_member *member = nullptr;
-    QByteArray request;
-    cbb_invite *invite = nullptr;
-    QJsonObject answer;
-    Failure failure;
-
-protected:
-    void run() override
-    {
-        uint8_t *out = nullptr;
-        size_t len = 0;
-        invite = cbb_invite_new(member, reinterpret_cast<const uint8_t *>(request.constData()), size_t(request.size()), Core::signAdminDigest,
-                                nullptr, &out, &len);
-        answer = Core::take(out, len, QStringLiteral("invite"), &failure);
-    }
-};
-
 } // namespace
 
-Invite::Invite(QObject *parent) : QObject(parent)
+Invite::Invite(Member *member, QObject *parent) : QObject(parent), m_member(member)
 {
-    m_poll.setInterval(pollMs);
-    connect(&m_poll, &QTimer::timeout, this, &Invite::poll);
+    connect(&m_process, &Process::state, this, &Invite::onState);
+    connect(&m_process, &Process::refused, this, [this](const Failure &f, bool pinNeeded) {
+        if (pinNeeded) {
+            // The page stays as it is while the PIN is asked.
+            if (!m_answering)
+                setState(QStringLiteral("idle"));
+            emit this->pinNeeded(m_answering);
+            return;
+        }
+        fail(f);
+    });
 }
 
 Invite::~Invite()
@@ -57,87 +34,71 @@ Invite::~Invite()
     close();
 }
 
-void Invite::setPreparing()
+void Invite::open(int seconds)
 {
     close();
     m_error.clear();
     m_joined.clear();
-    setState(QStringLiteral("preparing"));
-}
-
-void Invite::open(cbb_member *member, const QByteArray &publicKey, int seconds)
-{
-    close();
-    if (!member)
-        return fail({QCoreApplication::translate("Errors", "The phone is not connected to its group yet. Try again in a moment."), QStringLiteral("invite: no member")});
-    const QJsonObject req{
-        {QStringLiteral("public"), QString::fromLatin1(publicKey.toBase64())},
-        {QStringLiteral("expires"), seconds},
-    };
-    auto *thread = new OpenThread;
-    thread->member = member;
-    thread->request = QJsonDocument(req).toJson(QJsonDocument::Compact);
-    connect(thread, &QThread::finished, this, [this, thread]() {
-        thread->deleteLater();
-        if (m_state != QStringLiteral("opening")) {
-            // Cancelled while it waited for the hub.
-            cbb_invite_free(thread->invite);
-            return;
-        }
-        if (!thread->invite)
-            return fail(thread->failure.isNull() ? Failure{QCoreApplication::translate("Errors", "This build of CBB is broken."), QStringLiteral("invite: no invitation")}
-                                                 : thread->failure);
-        m_invite = thread->invite;
-        m_text = thread->answer.value(QStringLiteral("invite")).toString();
-        m_modules.clear();
-        for (const QJsonValue &row : thread->answer.value(QStringLiteral("modules")).toArray())
-            m_modules.append(row.toString());
-        m_expiresMs = double(QDateTime::currentMSecsSinceEpoch()) + thread->answer.value(QStringLiteral("expires")).toDouble() * 1000;
-        m_version = 0;
-        Errors::log(QStringLiteral("invite: open for %1 s").arg(thread->answer.value(QStringLiteral("expires")).toDouble()));
-        setState(QStringLiteral("open"));
-        m_poll.start();
-    });
+    m_answering = false;
+    cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_process_open_tag);
+    r.op.process_open.which_kind = cbb_api_v1_ProcessOpen_invite_tag;
+    r.op.process_open.kind.invite.expires_s = uint32_t(qMax(0, seconds));
+    // The invitation's kind of device stays the default, a computer.
     setState(QStringLiteral("opening"));
-    thread->start();
+    m_process.open(m_member->engine(), r, true);
 }
 
-void Invite::poll()
+void Invite::onState(const cbb_api_v1_ProcessState &st)
 {
-    if (!m_invite)
-        return;
-    size_t len = 0;
-    Failure failure;
-    const QJsonObject st = Core::take(cbb_invite_next(m_invite, m_version, 0, &len), len, QStringLiteral("invite"), &failure);
-    if (!failure.isNull())
-        return fail(failure);
-    const quint64 version = quint64(st.value(QStringLiteral("version")).toDouble());
-    if (version <= m_version)
-        return;
-    m_version = version;
-    const QString state = st.value(QStringLiteral("state")).toString();
-    const QJsonObject j = st.value(QStringLiteral("joining")).toObject();
-    m_joiningName = j.value(QStringLiteral("name")).toString();
-    m_joiningOs = j.value(QStringLiteral("os")).toString();
-    m_fingerprint = j.value(QStringLiteral("fingerprint")).toString();
-    if (state == QStringLiteral("done")) {
-        m_joined = st.value(QStringLiteral("name")).toString();
-        Errors::log(QStringLiteral("invite: %1 joined").arg(st.value(QStringLiteral("device")).toString()));
+    switch (st.which_state) {
+    case cbb_api_v1_ProcessState_show_code_tag: {
+        const cbb_api_v1_ProcessState_ShowCode &c = st.state.show_code;
+        m_text = Api::text(c.invite);
+        m_modules.clear();
+        for (pb_size_t i = 0; i < c.modules_count; ++i)
+            m_modules.append(Api::text(c.modules[i]));
+        m_expiresMs = double(c.expires_ms);
+        Errors::log(QStringLiteral("invite: open until %1").arg(QDateTime::fromMSecsSinceEpoch(qint64(c.expires_ms)).toString(Qt::ISODate)));
+        return setState(QStringLiteral("open"));
+    }
+    case cbb_api_v1_ProcessState_confirm_tag: {
+        const cbb_api_v1_ProcessState_Confirm &c = st.state.confirm;
+        m_joiningName = Api::text(c.name);
+        m_joiningOs = Api::text(c.os);
+        m_fingerprint = Api::text(c.fingerprint);
+        return setState(QStringLiteral("joining"));
+    }
+    case cbb_api_v1_ProcessState_done_tag: {
+        const cbb_api_v1_ProcessState_Done &d = st.state.done;
+        m_joined = d.has_device ? Api::text(d.device.name) : QString();
+        Errors::log(QStringLiteral("invite: %1 joined").arg(d.has_device ? Api::hex(d.device.id) : QString()));
         close();
         return setState(QStringLiteral("done"));
     }
-    if (state == QStringLiteral("failed")) {
-        const QJsonObject e = st.value(QStringLiteral("error")).toObject();
+    case cbb_api_v1_ProcessState_failed_tag:
+        if (st.state.failed.retry)
+            return setState(m_text.isEmpty() ? QStringLiteral("opening") : QStringLiteral("open"));
+        return fail(st.state.failed.has_error
+                        ? Api::failure(st.state.failed.error)
+                        : Failure{QCoreApplication::translate("Errors", "This build of CBB is broken."), QStringLiteral("invite: failed with no error")});
+    case cbb_api_v1_ProcessState_closed_tag:
         close();
-        return fail({e.value(QStringLiteral("message")).toString(), QStringLiteral("invite: %1").arg(e.value(QStringLiteral("details")).toString())});
+        return setState(QStringLiteral("idle"));
+    default:
+        return;
     }
-    setState(state);
 }
 
 void Invite::answer(bool yes)
 {
-    if (m_invite)
-        cbb_invite_answer(m_invite, yes ? 1 : 0);
+    if (!m_process.active())
+        return;
+    m_answering = yes;
+    cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_process_answer_tag);
+    r.op.process_answer.which_answer = cbb_api_v1_ProcessAnswer_confirm_tag;
+    r.op.process_answer.answer.confirm = yes;
+    // Yes signs the device's record with the admin key.
+    m_process.answer(r, yes);
 }
 
 void Invite::cancel()
@@ -157,11 +118,7 @@ void Invite::fail(const Failure &f)
 
 void Invite::close()
 {
-    m_poll.stop();
-    if (m_invite) {
-        cbb_invite_free(m_invite);
-        m_invite = nullptr;
-    }
+    m_process.close();
     m_text.clear();
     m_modules.clear();
     m_joiningName.clear();
@@ -177,18 +134,25 @@ void Invite::setState(const QString &state)
 
 QVariantMap Invite::read(const QString &text) const
 {
+    const EngineRef engine = m_member->engine();
     Failure failure;
-    const QJsonObject r = Core::call(QStringLiteral("read_invite"), QJsonObject{{QStringLiteral("text"), text.trimmed()}}, &failure).toObject();
-    if (!failure.isNull())
+    if (!engine) {
+        failure = {QCoreApplication::translate("Errors", "The phone has no key yet."), QStringLiteral("invite: no engine")};
         return {{QStringLiteral("error"), Errors::shown(failure)}};
-    const QJsonObject inv = r.value(QStringLiteral("invitation")).toObject();
-    if (inv.isEmpty()) {
-        const QJsonObject why = r.value(QStringLiteral("refused")).toObject();
-        return {{QStringLiteral("error"), Errors::shown({QCoreApplication::translate("Errors", "This is not a CBB invitation."),
-                                                          QStringLiteral("invite: %1").arg(why.value(QStringLiteral("message")).toString())})}};
+    }
+    Api::Arena a;
+    cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_process_read_invite_tag);
+    r.op.process_read_invite.invite = a.str(text.trimmed());
+    Api::Response answer(cbb_api_v1_Response_fields);
+    if (!engine->call(r, answer, &failure)) {
+        // The engine's words are English; this one the app says in the
+        // user's language.
+        if (failure.details.startsWith(QStringLiteral("engine: join/not_invite ")))
+            failure.message = QCoreApplication::translate("Errors", "This is not a CBB invitation.");
+        return {{QStringLiteral("error"), Errors::shown(failure)}};
     }
     // An invitation carries no expiry: the hub refuses one whose time is over.
-    if (!inv.value(QStringLiteral("phone")).toBool())
+    if (!answer->result.process_read_invite.phone)
         return {{QStringLiteral("error"), Errors::shown({QCoreApplication::translate("Errors", "This invitation is for another kind of device. Ask for one for this phone."),
                                                           QStringLiteral("invite: the invitation is not a phone's")})}};
     return {{QStringLiteral("phone"), true}};
@@ -196,20 +160,28 @@ QVariantMap Invite::read(const QString &text) const
 
 QString Invite::scan(const QVariant &frame) const
 {
+    const EngineRef engine = m_member->engine();
     QImage img = frame.value<QImage>();
-    if (img.isNull())
+    if (img.isNull() || !engine)
         return QString();
     if (img.width() > maxFrameSide || img.height() > maxFrameSide)
         img = img.scaled(maxFrameSide, maxFrameSide, Qt::KeepAspectRatio, Qt::FastTransformation);
     img = img.convertToFormat(QImage::Format_Grayscale8);
-    size_t len = 0;
+    Api::Arena a;
+    cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_host_qr_read_tag);
+    r.op.host_qr_read.gray = a.bytes(QByteArray(reinterpret_cast<const char *>(img.constBits()), img.bytesPerLine() * img.height()));
+    r.op.host_qr_read.width = uint32_t(img.width());
+    r.op.host_qr_read.height = uint32_t(img.height());
+    r.op.host_qr_read.stride = uint32_t(img.bytesPerLine());
+    Api::Response answer(cbb_api_v1_Response_fields);
     Failure failure;
-    const QJsonObject read = Core::take(cbb_qr_read(img.constBits(), size_t(img.width()), size_t(img.height()), size_t(img.bytesPerLine()), &len),
-                                        len, QStringLiteral("qr"), &failure);
-    for (const QJsonValue &t : read.value(QStringLiteral("texts")).toArray()) {
-        const QString text = t.toString().trimmed();
-        if (text.startsWith(QStringLiteral("cbb://join#")))
-            return text;
+    if (!engine->call(r, answer, &failure))
+        return QString();
+    const cbb_api_v1_HostQrReadResult &read = answer->result.host_qr_read;
+    for (pb_size_t i = 0; i < read.texts_count; ++i) {
+        const QString t = Api::text(read.texts[i]).trimmed();
+        if (t.startsWith(QStringLiteral("cbb://join#")))
+            return t;
     }
     return QString();
 }

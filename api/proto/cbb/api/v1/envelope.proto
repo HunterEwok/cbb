@@ -31,7 +31,7 @@ message Request {
   // The service engine: what confirms that the person at the screen asked
   // for an admin operation on the control socket, as host.admin.confirm
   // says (docs/api.md, "The engine in the service"). Empty elsewhere.
-  string auth = 300 [(secret) = true];
+  string auth = 300 [(cbb.api.v1.secret) = true];
   oneof op {
     EngineHello engine_hello = 3;
     EngineStatus engine_status = 4;

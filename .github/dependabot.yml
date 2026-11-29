@@ -120,6 +120,19 @@ updates:
       format-generator:
         patterns: ["*"]
 
+  # What apps/silica/api/gen.sh needs (requirements.txt, pinned by hash).
+  - package-ecosystem: "pip"
+    directory: "/apps/silica/api"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      timezone: "UTC"
+    cooldown:
+      default-days: 7
+    groups:
+      aurora-api-generator:
+        patterns: ["*"]
+
   - package-ecosystem: "npm"
     directories: ["/site", "/apps/harmony/nodetest"]
     schedule:

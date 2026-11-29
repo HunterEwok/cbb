@@ -27,7 +27,10 @@ QT += network dbus
 isEmpty(VERSION): VERSION = 0.0.0
 DEFINES += CBB_VERSION=\\\"$$VERSION\\\"
 
-INCLUDEPATH += $$PWD/src $$PWD/core/include
+INCLUDEPATH += $$PWD/src $$PWD/core/include $$PWD/src/api $$PWD/third_party/nanopb
+# The engine API's messages (src/api, written by api/gen.sh from
+# api/proto) are decoded with nanopb into memory it allocates.
+DEFINES += PB_ENABLE_MALLOC
 LIBS += $$PWD/core/$$QT_ARCH/libcbb_ffi.a -ldl -lpthread -lm
 
 SOURCES += \
@@ -37,19 +40,25 @@ SOURCES += \
     src/app.cpp \
     src/bugs.cpp \
     src/core.cpp \
+    src/engine.cpp \
     src/errors.cpp \
     src/events.cpp \
     src/join.cpp \
     src/member.cpp \
     src/membership.cpp \
     src/pairing06.cpp \
-    src/platform/osinfo.cpp
+    src/platform/osinfo.cpp \
+    $$files(src/api/cbb/api/v1/*.pb.c) \
+    third_party/nanopb/pb_common.c \
+    third_party/nanopb/pb_decode.c \
+    third_party/nanopb/pb_encode.c
 HEADERS += \
     src/invite.h \
     src/blekeyboard.h \
     src/app.h \
     src/bugs.h \
     src/core.h \
+    src/engine.h \
     src/errors.h \
     src/events.h \
     src/join.h \
@@ -59,7 +68,12 @@ HEADERS += \
     src/platform/keystore.h \
     src/pinrule.h \
     src/platform/osinfo.h \
-    src/platform/shell.h
+    src/platform/shell.h \
+    $$files(src/api/cbb/api/v1/*.pb.h) \
+    third_party/nanopb/pb.h \
+    third_party/nanopb/pb_common.h \
+    third_party/nanopb/pb_decode.h \
+    third_party/nanopb/pb_encode.h
 
 # Aurora 5: libauroraapp, and the key in OP-TEE through QCA and libckteec.
 equals(CBB_TARGET, aurora5) {

@@ -2,27 +2,21 @@
 // Copyright (C) 2026 HunterEwok
 
 // A remote invitation (docs/protocol.md, section 12), both sides of it on
-// this phone. As an admin: the core (ffi's cbb_invite_*) opens the
+// this phone. As an admin: the engine's invite process opens the
 // invitation's guest tunnel through a hub of the group it reaches, and runs
-// the pairing window; the
-// page shows the invitation's QR code, and asks the user about each device
-// that uses it by the fingerprint the device shows. As a phone without a
-// group: reads an invitation the user scanned or pasted, for the page that
-// accepts or declines it.
+// the pairing window; the page shows the invitation's QR code, and asks the
+// user about each device that uses it by the fingerprint the device shows.
+// As a phone without a group: reads an invitation the user scanned or
+// pasted, for the page that accepts or declines it.
 #pragma once
 
-#include "errors.h"
+#include "member.h"
 
-#include <QByteArray>
 #include <QObject>
 #include <QString>
 #include <QStringList>
-#include <QTimer>
 #include <QVariant>
 #include <QVariantMap>
-
-struct cbb_invite;
-struct cbb_member;
 
 class Invite : public QObject
 {
@@ -38,7 +32,7 @@ class Invite : public QObject
     Q_PROPERTY(QString error READ error NOTIFY changed)
 
 public:
-    explicit Invite(QObject *parent = nullptr);
+    explicit Invite(Member *member, QObject *parent = nullptr);
     ~Invite() override;
 
     // idle, preparing (finding the admin key), opening (waiting for the
@@ -57,10 +51,9 @@ public:
     QString joined() const { return m_joined; }
     QString error() const { return m_error; }
 
-    void setPreparing();
-    // Opens it with the admin key's public point, for seconds; the hub's
-    // answer is waited for off the GUI thread.
-    void open(cbb_member *member, const QByteArray &publicKey, int seconds);
+    // Opens it for seconds; the hub's answer is waited for off the GUI
+    // thread, and the admin key is found first.
+    void open(int seconds);
     // The user's answer about the device that used it.
     Q_INVOKABLE void answer(bool yes);
     // Ends it, or forgets how the last one ended.
@@ -77,15 +70,18 @@ public:
 
 signals:
     void changed();
+    // The admin key waits for its PIN; the app asks and opens again, or
+    // answers again (answer).
+    void pinNeeded(bool answering);
 
 private:
-    void poll();
+    void onState(const cbb_api_v1_ProcessState &st);
     void setState(const QString &state);
     void close();
 
-    cbb_invite *m_invite = nullptr;
-    QTimer m_poll;
-    quint64 m_version = 0;
+    Member *m_member;
+    Process m_process;
+    bool m_answering = false;
     QString m_state = QStringLiteral("idle");
     QString m_text;
     QStringList m_modules;

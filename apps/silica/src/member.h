@@ -1,21 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-// The phone as a member of its group: the Rust member's node in the app's
-// process (ffi's cbb_member_*, docs/core-api.md), with the key in the
-// key store. It dials the members it finds, puts what they send into the
-// clipboard, and sends what the user copied when the app comes to the
+// The phone as a member of its group, through the app API's engine inside
+// the app (engine.h, docs/api.md), with the key in the key store. The
+// engine runs once the phone has its key, with or without a group: it
+// dials the members it finds, and the phone puts what they send into the
+// clipboard and sends what the user copied when the app comes to the
 // front or the user asks (Aurora lets no app read the clipboard in the
 // background).
 #pragma once
 
-#include "membership.h"
+#include "engine.h"
 
 #include <QByteArray>
 #include <QDateTime>
 #include <QImage>
-#include <QJsonObject>
-#include <QJsonValue>
 #include <QList>
 #include <QObject>
 #include <QString>
@@ -24,30 +23,29 @@
 #include <QVariantList>
 #include <QVariantMap>
 
-struct cbb_member;
-class QThread;
-
 class Member : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(bool running READ running NOTIFY changed)
     Q_PROPERTY(QStringList peers READ peers NOTIFY changed)
-    // Every device of the group, as the member's devices op lists it: maps with
-    // device, name, role, os, admin, root, frozen, online, self and listed.
+    // Every device of the group (devices.list): maps as Api::device gives
+    // them.
     Q_PROPERTY(QVariantList devices READ devices NOTIFY devicesChanged)
-    // Why the phone does not sync (cbb_core::why, docs/apps.md "Why it does
-    // not sync"): maps with code, level, until_ms, device, devices, value and
-    // detail, the reason that stops the most first.
+    // Why the phone does not sync (devices.why, docs/apps.md "Why it does
+    // not sync"): maps as Api::why gives them, the reason that stops the
+    // most first.
     Q_PROPERTY(QVariantList why READ why NOTIFY devicesChanged)
-    // The group as its records stand (the member's group op,
-    // docs/core-api.md): root_device, key_level, stop, halted and the rest.
+    // The group as its records stand (group.snapshot): root_device,
+    // key_level ("proven", "hardware" or "files"), ttl_ms, secret_ttl_ms,
+    // halted, update_needed, and offers_admin, the devices that offered this
+    // phone an admin key when it paired and are no admins yet.
     Q_PROPERTY(QVariantMap groupState READ groupState NOTIFY devicesChanged)
-    // The member's notices about the group (docs/apps.md, "Notices"): maps
-    // with id, kind, args and dismissable.
+    // The notices about the group (group.notices, docs/apps.md, "Notices"):
+    // maps with id, kind, args and dismissable.
     Q_PROPERTY(QVariantList notices READ notices NOTIFY devicesChanged)
     // The group's main device changed (docs/apps.md, "Changing the main
     // device"), until the person saw it: from and to, the devices' names,
-    // and seq; empty when none.
+    // and seq, the root's generation; empty when none.
     Q_PROPERTY(QVariantMap rootChanged READ rootChanged NOTIFY devicesChanged)
     Q_PROPERTY(QString last READ last NOTIFY changed)
     // The last copy that came from another device (D-128): from which
@@ -91,14 +89,21 @@ public:
     explicit Member(QObject *parent = nullptr);
     ~Member() override;
 
-    bool running() const { return m_member != nullptr; }
-    // The core's member, for a pairing window or an invitation; null when stopped.
-    cbb_member *handle() const { return m_member; }
-    // The names of the members connected now.
+    // The phone runs a group: the engine runs, and it is in a group.
+    bool running() const { return m_engine && m_inGroup; }
+    // The engine, once the phone has its key; null before.
+    EngineRef engine() const { return m_engine; }
+    // This phone's device ID and the group's, in hex, and its role in the
+    // group's records; empty and "none" outside a group.
+    QString device() const { return m_device; }
+    QString group() const { return m_group; }
+    bool admin() const { return m_role == QLatin1String("admin") || isRoot(); }
+    bool isRoot() const { return m_role == QLatin1String("root"); }
+    // The names of the devices connected now.
     QStringList peers() const { return m_peers; }
     QVariantList devices() const { return m_devices; }
-    // The member's recent log lines, oldest first, for a bug report.
-    QStringList recentLog() const { return m_recentLog; }
+    // The engine's recent log lines, oldest first, for a bug report.
+    QStringList recentLog() const { return m_engine ? m_engine->recentLog() : QStringList(); }
     QVariantList why() const { return m_why; }
     QVariantMap groupState() const { return m_groupState; }
     QVariantList notices() const { return m_notices; }
@@ -112,7 +117,7 @@ public:
     QDateTime pausedUntil() const { return m_pausedUntil; }
     bool muted() const { return m_muted; }
     QDateTime mutedUntil() const { return m_mutedUntil; }
-    bool fetching() const { return m_fetch != nullptr; }
+    bool fetching() const { return m_fetching; }
     bool awayOn() const { return m_awayOn; }
     QString awayStatus() const { return m_awayStatus; }
     QString awayHub() const { return m_awayHub; }
@@ -124,13 +129,19 @@ public:
     bool periodDue() const { return m_periodDue; }
     bool periodOverdue() const { return m_periodOverdue; }
 
-    // Starts the member of membership as the phone named name.
-    void start(const Membership &membership, const QString &name, const QByteArray &publicKey, const QString &os,
-               const QString &osVersion);
+    // Opens the engine on cfg; false with failure set when it refuses. The
+    // group, if the engine runs one, starts with it.
+    bool start(const Engine::Config &cfg, Failure *failure);
+    // Stops the engine.
     void stop();
+    // The engine runs a group now, made or joined: the phone reads it.
+    void joined();
+    // Leaves the group (group.leave), which deletes the engine's files of
+    // it; the engine runs on without a group.
+    bool leave(Failure *failure);
 
-    // Opens the member port at home, which a pairing window of 0.6 needs
-    // (the member's listen op); a second call keeps it open.
+    // Opens the member port at home, which a pairing window needs
+    // (host.listen); a second call keeps it open.
     bool listen(Failure *failure);
 
     // The app's opening (docs/design.md, "The one button", D-128), which
@@ -147,7 +158,7 @@ public:
     // maxSendBytes together.
     Q_INVOKABLE void sendFiles(const QStringList &paths);
     // Makes a copy of images or files for a remote paste, as sendFiles
-    // would send them, and returns its event ID, or none with failure set.
+    // would send them, and returns its ID in hex, or none with failure set.
     QString copyFiles(const QStringList &paths, Failure *failure);
 
     // Keeps the group's copies out of the clipboard for minutes (0 for
@@ -163,14 +174,26 @@ public:
     // The person saw that the group's main device changed.
     Q_INVOKABLE void rootChangeSeen();
 
+    // The device tiles as the engine keeps them (devices.view, docs/apps.md,
+    // "What the member shows"): {tiles, custom}, each tile {device: id} or
+    // {collection: {id, name, devices}}; empty with failure set when it
+    // cannot.
+    QVariantMap view(Failure *failure) const;
+    // Changes the arrangement (devices.arrange) by op as the pages give it
+    // ({op: "move", item, before}, "into", "out", "new", "rename",
+    // "ungroup", "reset"); false with failure set when it does not fit.
+    bool arrange(const QVariantMap &op, Failure *failure);
+
 signals:
     void changed();
     void devicesChanged();
     void awayChanged();
+    // The phone's group, device or role changed.
+    void groupChanged();
     // The images or files of a copy are in folder, for a notification.
     void saved(const QString &folder, int count);
-    // Something in the member broke (docs/core-api.md, "Panics"): details
-    // say what and where. The app shows it and starts the member again.
+    // Something in the engine broke (engine.bug): details say what and
+    // where. The engine starts its member again by itself.
     void panicked(const QString &details);
 
 public:
@@ -178,61 +201,59 @@ public:
     void pollDevices();
     // Brings where sync away from home and the relay stand up to date.
     void pollAway();
-    // The device tiles as the member keeps them (docs/apps.md, "What the
-    // member shows"), with the user's change op applied and kept first
-    // (null for none): {tiles, online, others, custom}; empty with failure
-    // set when there is no member or the change does not fit.
-    QJsonObject view(const QJsonValue &op, Failure *failure) const;
 
 private:
-    Q_INVOKABLE void event(const QByteArray &json);
+    void onEvent(const QByteArray &bytes);
+    // Reads the group, this phone's ID and role from the engine again.
+    void readStatus();
+    // Hands the engine the admin key, found off the GUI thread, while the
+    // phone is an admin; none otherwise.
+    void handGroupKey();
+    bool ask(cbb_api_v1_Request &request, Api::Response &response, Failure *failure) const;
     void write(const QString &text, bool secret, qint64 ttlMs);
     void pollPeers();
-    // A device's name as the member's devices list it, else its ID.
+    // A device's name as the group's devices list it, else its ID.
     QString deviceName(const QString &id) const;
     void setLast(const QString &text, bool secret);
-    // Takes the group's copy (as the core's copy JSON): a text into the
-    // clipboard, images or files fetched into Downloads, one image into the
-    // clipboard too; then tells the core it took it.
-    void take(const QJsonObject &copy);
+    void showError(const Failure &failure);
+    // Takes the group's copy: a text into the clipboard, images or files
+    // fetched into Downloads, one image into the clipboard too; then tells
+    // the engine it took it.
+    void take(const cbb_api_v1_Copy &copy);
+    void took(const QByteArray &id);
     void sendImage(const QByteArray &png, const QString &key);
     // Sends a text the clipboard held, as the opening decided.
     void sendBoardText(const QString &text);
     // Sends images or files as one copy, up to maxSendBytes together, and
-    // returns its event ID, or none with failure set.
+    // returns its ID in hex, or none with failure set.
     QString copyMedia(const QStringList &paths, Failure *failure);
-    // The key the core's rule compares an image by: its PNG's SHA-256.
+    // The key the engine's rule compares an image by: its PNG's SHA-256.
     static QString imageKey(const QByteArray &png);
-    // Reads the pause and the mute from the core's answer, or asks for it.
-    void readMuted(const QJsonObject &state);
-    void pollMuted();
-    // Reads where sync away from home stands from the core's answer.
-    void readAway(const QJsonValue &away);
+    void readStanding(const cbb_api_v1_Standing &s);
+    void pollStanding();
+    void readAway(const cbb_api_v1_Away *away);
 
-    cbb_member *m_member = nullptr;
-    bool m_listening = false; // the member port is open (listen)
+    EngineRef m_engine;
+    bool m_inGroup = false;
+    QString m_device, m_group;
+    QString m_role = QStringLiteral("none");
+    bool m_listening = false; // the member port is open (host.listen)
     QTimer m_peerTimer;
     QStringList m_peers;
-    // The connected devices whose hello says an admin muted them, by ID:
-    // pollDevices marks them muted for their tiles.
-    QStringList m_mutedPeers;
     QVariantList m_devices;
-    QStringList m_recentLog;
     QVariantList m_why;
     QVariantMap m_groupState;
     QVariantList m_notices;
     QVariantMap m_rootChanged;
     QString m_last;
     QString m_error;
-    // The clipboard's text as the group last set it or the phone last sent it.
-    QString m_known;
     QString m_lastId, m_lastFrom, m_lastText;
     // The key of the image this phone put into the clipboard from the
-    // group: read back, it is encoded anew, so the core cannot tell it.
+    // group: read back, it is encoded anew, so the engine cannot tell it.
     QString m_tookImage;
-    // The ID of the group's copy that image came from.
+    // The ID of the group's copy that image came from, in hex.
     QString m_tookImageCopy;
-    QThread *m_fetch = nullptr;
+    bool m_fetching = false;
     bool m_paused = false;
     QDateTime m_pausedUntil;
     bool m_muted = false;
@@ -241,7 +262,7 @@ private:
     QString m_awayStatus = QStringLiteral("off");
     QString m_awayHub;
     QString m_awayError;
-    // The core's last error message, so that each is shown and logged once.
+    // The engine's last error message, so that each is shown and logged once.
     QString m_awayFailure;
     QString m_relayAt;
     bool m_relayConnected = false;

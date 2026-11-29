@@ -18,7 +18,7 @@ message Copy {
   CopyKind kind = 4;
   // Text, or the plain-text alternative of media; empty for a hidden
   // secret.
-  string text = 5 [(secret) = true];
+  string text = 5 [(cbb.api.v1.secret) = true];
   // Images and files; absent for text.
   repeated MediaPart media = 6;
   // Not sealed to this device, so it cannot read it: its text is empty and
@@ -51,12 +51,12 @@ message MediaPart {
   // filled by the engine when fetched.
   string file = 5;
   // Small clipboard data inline instead of a file (at most 1 MiB).
-  bytes data = 6 [(secret) = true];
+  bytes data = 6 [(cbb.api.v1.secret) = true];
 }
 
 // clip.send: send text or a secret.
 message ClipSend {
-  string text = 1 [(secret) = true];
+  string text = 1 [(cbb.api.v1.secret) = true];
   bool secret = 2;
 }
 
@@ -66,7 +66,7 @@ message ClipSendResult {
 
 // clip.send_media: send images and files.
 message ClipSendMedia {
-  string text = 1 [(secret) = true];
+  string text = 1 [(cbb.api.v1.secret) = true];
   repeated MediaPart parts = 2;
 }
 

@@ -2658,6 +2658,10 @@ pub mod process_state {
         pub text: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
         #[prost(string, tag = "2")]
         pub qr: ::prost::alloc::string::String,
+        /// The QR code's rows of '1' and '0', for apps without a QR drawer;
+        /// the engine inside the app fills them.
+        #[prost(string, repeated, tag = "3")]
+        pub modules: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     }
     #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
     pub struct NeedKey {}

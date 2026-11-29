@@ -1434,6 +1434,7 @@ public class ProcessState(
       schemaIndex = 1,
     )
     public val qr: String = "",
+    modules: List<String> = emptyList(),
     unknownFields: ByteString = ByteString.EMPTY,
   ) : Message<ShowRecovery, Nothing>(ADAPTER, unknownFields) {
     /**
@@ -1448,6 +1449,19 @@ public class ProcessState(
     )
     public val text: List<String> = immutableCopyOf("text", text)
 
+    /**
+     * The QR code's rows of '1' and '0', for apps without a QR drawer;
+     * the engine inside the app fills them.
+     */
+    @SecretOption(true)
+    @field:WireField(
+      tag = 3,
+      adapter = "com.squareup.wire.ProtoAdapter#STRING",
+      label = WireField.Label.REPEATED,
+      schemaIndex = 2,
+    )
+    public val modules: List<String> = immutableCopyOf("modules", modules)
+
     @Deprecated(
       message = "Shouldn't be used in Kotlin",
       level = DeprecationLevel.HIDDEN,
@@ -1460,6 +1474,7 @@ public class ProcessState(
       if (unknownFields != other.unknownFields) return false
       if (text != other.text) return false
       if (qr != other.qr) return false
+      if (modules != other.modules) return false
       return true
     }
 
@@ -1469,6 +1484,7 @@ public class ProcessState(
         result = unknownFields.hashCode()
         result = result * 37 + text.hashCode()
         result = result * 37 + qr.hashCode()
+        result = result * 37 + modules.hashCode()
         super.hashCode = result
       }
       return result
@@ -1478,14 +1494,16 @@ public class ProcessState(
       val result = mutableListOf<String>()
       if (text.isNotEmpty()) result += """text=${sanitize(text)}"""
       result += """qr=${sanitize(qr)}"""
+      if (modules.isNotEmpty()) result += """modules=${sanitize(modules)}"""
       return result.joinToString(prefix = "ShowRecovery{", separator = ", ", postfix = "}")
     }
 
     public fun copy(
       text: List<String> = this.text,
       qr: String = this.qr,
+      modules: List<String> = this.modules,
       unknownFields: ByteString = this.unknownFields,
-    ): ShowRecovery = ShowRecovery(text, qr, unknownFields)
+    ): ShowRecovery = ShowRecovery(text, qr, modules, unknownFields)
 
     public companion object {
       @JvmField
@@ -1503,6 +1521,7 @@ public class ProcessState(
           if (value.qr != "") {
             size += ProtoAdapter.STRING.encodedSizeWithTag(2, value.qr)
           }
+          size += ProtoAdapter.STRING.asRepeated().encodedSizeWithTag(3, value.modules)
           return size
         }
 
@@ -1511,11 +1530,13 @@ public class ProcessState(
           if (value.qr != "") {
             ProtoAdapter.STRING.encodeWithTag(writer, 2, value.qr)
           }
+          ProtoAdapter.STRING.asRepeated().encodeWithTag(writer, 3, value.modules)
           writer.writeBytes(value.unknownFields)
         }
 
         override fun encode(writer: ReverseProtoWriter, `value`: ShowRecovery) {
           writer.writeBytes(value.unknownFields)
+          ProtoAdapter.STRING.asRepeated().encodeWithTag(writer, 3, value.modules)
           if (value.qr != "") {
             ProtoAdapter.STRING.encodeWithTag(writer, 2, value.qr)
           }
@@ -1525,16 +1546,19 @@ public class ProcessState(
         override fun decode(reader: ProtoReader): ShowRecovery {
           val text = mutableListOf<String>()
           var qr: String = ""
+          val modules = mutableListOf<String>()
           val unknownFields = reader.forEachTag { tag ->
             when (tag) {
               1 -> text.add(ProtoAdapter.STRING.decode(reader))
               2 -> qr = ProtoAdapter.STRING.decode(reader)
+              3 -> modules.add(ProtoAdapter.STRING.decode(reader))
               else -> reader.readUnknownField(tag)
             }
           }
           return ShowRecovery(
             text = text,
             qr = qr,
+            modules = modules,
             unknownFields = unknownFields
           )
         }

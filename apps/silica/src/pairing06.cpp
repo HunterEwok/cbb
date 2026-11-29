@@ -3,27 +3,18 @@
 
 #include "pairing06.h"
 
-#include "core.h"
-
-#include <cbb_core.h>
-
 #include <QCoreApplication>
 #include <QHostAddress>
-#include <QJsonArray>
-#include <QJsonDocument>
-#include <QJsonObject>
 #include <QNetworkInterface>
+#include <QStringList>
 
 namespace {
 
-// How often the page's state is asked of the core, as Invite's.
-const int pollMs = 300;
-
 // The phone's home addresses for the window's QR code, without a port (the
-// core adds the member port's): private IPv4, at most four.
-QJsonArray homeAddresses()
+// engine adds the member port's): private IPv4, at most four.
+QStringList homeAddresses()
 {
-    QJsonArray out;
+    QStringList out;
     for (const QHostAddress &a : QNetworkInterface::allAddresses()) {
         bool v4 = false;
         const quint32 ip = a.toIPv4Address(&v4);
@@ -37,24 +28,28 @@ QJsonArray homeAddresses()
     return out;
 }
 
-// The core's {"message","details"} of a failed state.
-Failure failureOf(const QJsonObject &st, const QString &what)
+// The error of a failed state.
+Failure failureOf(const cbb_api_v1_ProcessState &st)
 {
-    const QJsonObject e = st.value(QStringLiteral("error")).toObject();
-    return {e.value(QStringLiteral("message")).toString(), QStringLiteral("%1: %2").arg(what, e.value(QStringLiteral("details")).toString())};
-}
-
-QByteArray compact(const QJsonObject &o)
-{
-    return QJsonDocument(o).toJson(QJsonDocument::Compact);
+    if (st.state.failed.has_error)
+        return Api::failure(st.state.failed.error);
+    return {QCoreApplication::translate("Errors", "This build of CBB is broken."), QStringLiteral("process: failed with no error")};
 }
 
 } // namespace
 
 PairWindow::PairWindow(QObject *parent) : QObject(parent)
 {
-    m_poll.setInterval(pollMs);
-    connect(&m_poll, &QTimer::timeout, this, &PairWindow::poll);
+    connect(&m_process, &Process::state, this, &PairWindow::onState);
+    connect(&m_process, &Process::refused, this, [this](const Failure &f, bool pinNeeded) {
+        if (pinNeeded) {
+            free();
+            setState(QStringLiteral("idle"));
+            emit this->pinNeeded();
+            return;
+        }
+        fail(f);
+    });
 }
 
 PairWindow::~PairWindow()
@@ -62,88 +57,74 @@ PairWindow::~PairWindow()
     free();
 }
 
-void PairWindow::setPreparing()
+void PairWindow::open(const EngineRef &engine)
 {
     free();
     m_error.clear();
     m_joined.clear();
-    setState(QStringLiteral("preparing"));
-}
-
-void PairWindow::open(cbb_member *member, const QByteArray &publicKey)
-{
-    free();
-    if (!member)
-        return fail({QCoreApplication::translate("Errors", "The phone is not connected to its group yet. Try again in a moment."), QStringLiteral("window: no member")});
-    const QJsonArray addrs = homeAddresses();
+    const QStringList addrs = homeAddresses();
     if (addrs.isEmpty())
-        return fail({QCoreApplication::translate("Errors", "Connect the phone to your home Wi-Fi to add a device."), QStringLiteral("window: no private IPv4 address")});
-    const QByteArray req = compact(QJsonObject{
-        {QStringLiteral("public"), QString::fromLatin1(publicKey.toBase64())},
-        {QStringLiteral("addrs"), addrs},
-        {QStringLiteral("expires"), 0},
-        // Aurora has no system DNS-SD for the app: the core announces it.
-        {QStringLiteral("mdns"), true},
-    });
-    uint8_t *answer = nullptr;
-    size_t len = 0;
-    Failure failure;
-    m_window = cbb_window_new(member, reinterpret_cast<const uint8_t *>(req.constData()), size_t(req.size()), Core::signAdminDigest, nullptr,
-                              &answer, &len);
-    const QJsonObject made = Core::take(answer, len, QStringLiteral("window"), &failure);
-    if (!m_window)
-        return fail(failure.isNull() ? Failure{QCoreApplication::translate("Errors", "This build of CBB is broken."), QStringLiteral("window: no window")} : failure);
-    m_qr = made.value(QStringLiteral("qr")).toString();
-    m_digits = made.value(QStringLiteral("digits")).toString();
-    m_modules.clear();
-    for (const QJsonValue &row : made.value(QStringLiteral("modules")).toArray())
-        m_modules.append(row.toString());
-    m_version = 0;
-    Errors::log(QStringLiteral("window: open for %1 s").arg(made.value(QStringLiteral("expires")).toDouble()));
-    setState(QStringLiteral("open"));
-    m_poll.start();
+        return fail({QCoreApplication::translate("Errors", "Connect the phone to your home Wi-Fi to add a device."),
+                     QStringLiteral("window: no private IPv4 address")});
+    Api::Arena a;
+    cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_process_open_tag);
+    r.op.process_open.which_kind = cbb_api_v1_ProcessOpen_add_device_tag;
+    cbb_api_v1_ProcessOpen_AddDevice &d = r.op.process_open.kind.add_device;
+    d.addrs_count = pb_size_t(addrs.size());
+    d.addrs = static_cast<char **>(a.array(size_t(addrs.size()), sizeof(char *)));
+    for (int i = 0; i < addrs.size(); ++i)
+        d.addrs[i] = a.str(addrs.at(i));
+    setState(QStringLiteral("preparing"));
+    m_process.open(engine, r, true);
 }
 
-void PairWindow::poll()
+void PairWindow::onState(const cbb_api_v1_ProcessState &st)
 {
-    if (!m_window)
-        return;
-    size_t len = 0;
-    Failure failure;
-    const QJsonObject st = Core::take(cbb_window_next(m_window, m_version, 0, &len), len, QStringLiteral("window"), &failure);
-    if (!failure.isNull())
-        return fail(failure);
-    const quint64 version = quint64(st.value(QStringLiteral("version")).toDouble());
-    if (version <= m_version)
-        return;
-    m_version = version;
-    const QString state = st.value(QStringLiteral("state")).toString();
-    if (state == QStringLiteral("done")) {
-        // One device per window: the core closed it.
-        free();
-        m_joined = st.value(QStringLiteral("name")).toString();
+    switch (st.which_state) {
+    case cbb_api_v1_ProcessState_show_code_tag: {
+        const cbb_api_v1_ProcessState_ShowCode &c = st.state.show_code;
+        m_qr = Api::text(c.qr);
+        m_digits = Api::text(c.digits);
+        m_modules.clear();
+        for (pb_size_t i = 0; i < c.modules_count; ++i)
+            m_modules.append(Api::text(c.modules[i]));
+        if (m_state == QStringLiteral("preparing"))
+            Errors::log(QStringLiteral("window: open"));
+        return setState(QStringLiteral("open"));
+    }
+    case cbb_api_v1_ProcessState_connecting_tag:
         m_error.clear();
-        Errors::log(QStringLiteral("window: %1 joined").arg(st.value(QStringLiteral("device")).toString()));
-        setState(state);
+        return setState(QStringLiteral("joining"));
+    case cbb_api_v1_ProcessState_done_tag: {
+        // One device per window: the engine closed it.
+        const cbb_api_v1_ProcessState_Done &d = st.state.done;
+        m_joined = d.has_device ? Api::text(d.device.name) : QString();
+        m_qr.clear();
+        m_modules.clear();
+        m_digits.clear();
+        m_error.clear();
+        Errors::log(QStringLiteral("window: %1 joined").arg(d.has_device ? Api::hex(d.device.id) : QString()));
+        setState(QStringLiteral("done"));
         emit admitted();
         return;
     }
-    if (state == QStringLiteral("failed")) {
-        // That attempt failed; the window stays open for another.
-        const Failure f = failureOf(st, QStringLiteral("window"));
-        m_error = Errors::shown(f);
-        return setState(QStringLiteral("open"));
+    case cbb_api_v1_ProcessState_failed_tag:
+        if (st.state.failed.retry) {
+            // That attempt failed; the window stays open for another.
+            m_error = Errors::shown(failureOf(st));
+            return setState(QStringLiteral("open"));
+        }
+        return fail(failureOf(st));
+    case cbb_api_v1_ProcessState_closed_tag:
+        // Its time is up, or three wrong codes.
+        m_qr.clear();
+        m_modules.clear();
+        m_digits.clear();
+        Errors::log(QStringLiteral("window: closed: %1").arg(Api::text(st.state.closed.reason)));
+        return setState(QStringLiteral("closed"));
+    default:
+        return;
     }
-    if (state == QStringLiteral("closed")) {
-        // Its time is up, or three wrong codes, which the core explains.
-        if (st.contains(QStringLiteral("error")))
-            m_error = Errors::shown(failureOf(st, QStringLiteral("window")));
-        free();
-        return setState(state);
-    }
-    if (state == QStringLiteral("joining"))
-        m_error.clear();
-    setState(state);
 }
 
 void PairWindow::close()
@@ -163,11 +144,7 @@ void PairWindow::fail(const Failure &f)
 
 void PairWindow::free()
 {
-    m_poll.stop();
-    if (m_window) {
-        cbb_window_free(m_window);
-        m_window = nullptr;
-    }
+    m_process.close();
     m_qr.clear();
     m_modules.clear();
     m_digits.clear();
@@ -181,92 +158,71 @@ void PairWindow::setState(const QString &state)
 
 Joiner::Joiner(QObject *parent) : QObject(parent)
 {
-    m_poll.setInterval(pollMs);
-    connect(&m_poll, &QTimer::timeout, this, &Joiner::poll);
+    connect(&m_process, &Process::state, this, &Joiner::onState);
+    connect(&m_process, &Process::refused, this, [this](const Failure &f, bool) { fail(f); });
 }
 
 Joiner::~Joiner()
 {
-    free();
+    m_process.close();
 }
 
-void Joiner::start(const QString &dir, const QString &qr, const QString &digits, const QString &name, const QString &os,
-                   const QByteArray &publicKey)
+void Joiner::start(const EngineRef &engine, const QString &qr, const QString &digits, const QString &name)
 {
-    free();
     m_error.clear();
     m_memberName.clear();
-    const QByteArray req = compact(QJsonObject{
-        {QStringLiteral("dir"), dir},
-        {QStringLiteral("qr"), qr.trimmed()},
-        {QStringLiteral("digits"), QString(digits).remove(QLatin1Char(' '))},
-        {QStringLiteral("name"), name},
-        {QStringLiteral("os"), os},
-        {QStringLiteral("public"), QString::fromLatin1(publicKey.toBase64())},
-    });
-    uint8_t *answer = nullptr;
-    size_t len = 0;
-    Failure failure;
-    m_joiner = cbb_joiner_new(reinterpret_cast<const uint8_t *>(req.constData()), size_t(req.size()), Core::signDigest, nullptr, &answer, &len);
-    Core::take(answer, len, QStringLiteral("joiner"), &failure);
-    if (!m_joiner)
-        return fail(failure.isNull() ? Failure{QCoreApplication::translate("Errors", "This build of CBB is broken."), QStringLiteral("joiner: no joiner")} : failure);
-    m_version = 0;
+    Api::Arena a;
+    cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_process_open_tag);
+    r.op.process_open.which_kind = cbb_api_v1_ProcessOpen_join_tag;
+    cbb_api_v1_ProcessOpen_Join &j = r.op.process_open.kind.join;
+    if (qr.trimmed().isEmpty()) {
+        j.which_code = cbb_api_v1_ProcessOpen_Join_digits_tag;
+        j.code.digits = a.str(QString(digits).remove(QLatin1Char(' ')));
+    } else {
+        j.which_code = cbb_api_v1_ProcessOpen_Join_qr_tag;
+        j.code.qr = a.str(qr.trimmed());
+    }
+    j.name = a.str(name);
     Errors::log(qr.isEmpty() ? QStringLiteral("joiner: looking for a window at home") : QStringLiteral("joiner: dialing the window of the code"));
     setState(QStringLiteral("dialing"));
-    m_poll.start();
+    m_process.open(engine, r);
 }
 
-void Joiner::poll()
+void Joiner::onState(const cbb_api_v1_ProcessState &st)
 {
-    if (!m_joiner)
-        return;
-    size_t len = 0;
-    Failure failure;
-    const QJsonObject st = Core::take(cbb_joiner_next(m_joiner, m_version, 0, &len), len, QStringLiteral("joiner"), &failure);
-    if (!failure.isNull())
-        return fail(failure);
-    const quint64 version = quint64(st.value(QStringLiteral("version")).toDouble());
-    if (version <= m_version)
-        return;
-    m_version = version;
-    const QString state = st.value(QStringLiteral("state")).toString();
-    if (state == QStringLiteral("done")) {
-        m_memberName = st.value(QStringLiteral("name")).toString();
-        const QString group = st.value(QStringLiteral("group")).toString();
-        const QString device = st.value(QStringLiteral("device")).toString();
-        free();
-        Errors::log(QStringLiteral("joiner: joined %1 as %2").arg(group.left(16), device));
-        setState(state);
-        emit joined(group, device);
+    switch (st.which_state) {
+    case cbb_api_v1_ProcessState_done_tag: {
+        const cbb_api_v1_ProcessState_Done &d = st.state.done;
+        m_memberName = d.has_admitted_by ? Api::text(d.admitted_by.name) : QString();
+        Errors::log(QStringLiteral("joiner: joined %1 as %2").arg(Api::text(d.group).left(16), d.has_device ? Api::hex(d.device.id) : QString()));
+        setState(QStringLiteral("done"));
+        emit joined();
         return;
     }
-    if (state == QStringLiteral("failed"))
-        return fail(failureOf(st, QStringLiteral("joiner")));
-    setState(state);
+    case cbb_api_v1_ProcessState_failed_tag:
+        if (!st.state.failed.retry)
+            fail(failureOf(st));
+        return;
+    case cbb_api_v1_ProcessState_closed_tag:
+        return fail({QCoreApplication::translate("WindowPage", "The time to add a device is up."),
+                     QStringLiteral("joiner: closed: %1").arg(Api::text(st.state.closed.reason))});
+    default:
+        return;
+    }
 }
 
 void Joiner::stop()
 {
-    free();
+    m_process.close();
     m_error.clear();
     setState(QStringLiteral("idle"));
 }
 
 void Joiner::fail(const Failure &f)
 {
-    free();
+    m_process.close();
     m_error = Errors::shown(f);
     setState(QStringLiteral("failed"));
-}
-
-void Joiner::free()
-{
-    m_poll.stop();
-    if (m_joiner) {
-        cbb_joiner_free(m_joiner);
-        m_joiner = nullptr;
-    }
 }
 
 void Joiner::setState(const QString &state)

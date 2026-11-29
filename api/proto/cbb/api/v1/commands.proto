@@ -38,7 +38,7 @@ message CommandSend {
   message Paste {
     oneof what {
       // At most 4096 bytes.
-      string text = 1 [(secret) = true];
+      string text = 1 [(cbb.api.v1.secret) = true];
       // Paste the group's current copy (text, secret or media).
       bytes copy = 2;
     }

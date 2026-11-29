@@ -487,6 +487,7 @@ fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>
                     "QRST UVWX YZ23 4567".into(),
                 ],
                 qr: "cbb://recovery#fake".into(),
+                modules: Vec::new(),
             });
             (Kind::CreateGroup, vec![step(Ps::Starting(s::Starting {})), waits(sheet), step(done(me, None, 1))])
         }

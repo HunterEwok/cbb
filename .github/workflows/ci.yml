@@ -3515,9 +3515,19 @@ jobs:
         with:
           name: phonelogic
           save: "true"
-      # The Aurora app's code that needs no screen (errors, the saved
-      # membership, the device events, the calls into the core, the key in
-      # a file) on desktop Qt 5, with gcov.
+      # apps/silica/src/api is nanopb's generator's output for api/proto,
+      # committed: written again here, it must not differ.
+      - name: the Aurora app's API types are the schema's (apps/silica/api/gen.sh)
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src python:3.13-slim sh -euc '
+            pip install -q --no-cache-dir --root-user-action=ignore --require-hashes --only-binary :all: -r apps/silica/api/requirements.txt
+            apps/silica/api/gen.sh'
+          git status --porcelain -- apps/silica/src/api
+          test -z "$(git status --porcelain -- apps/silica/src/api)" || { echo "run apps/silica/api/gen.sh and commit apps/silica/src/api"; exit 1; }
+      # The Aurora app's code that needs no screen (errors, where the group
+      # is kept, the device events, the engine inside the app with its fake
+      # and its processes, the calls into the core, the key in a file) on
+      # desktop Qt 5, with gcov.
       - name: the Aurora app's tests (apps/silica/tests/qt)
         env:
           CBB_FFI_LIB: ${{ github.workspace }}/target/debug/libcbb_ffi.a

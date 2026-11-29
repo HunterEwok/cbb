@@ -1,0 +1,548 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+#include "engine.h"
+
+#include "platform/keystore.h"
+
+#include <cbb_core.h>
+#include <pb_decode.h>
+#include <pb_encode.h>
+
+#include <QCoreApplication>
+#include <QMetaObject>
+#include <QMutex>
+#include <QMutexLocker>
+
+#include <cstdlib>
+#include <cstring>
+
+namespace Api {
+
+Arena::~Arena()
+{
+    for (void *p : m_blocks)
+        std::free(p);
+}
+
+void *Arena::array(size_t count, size_t size)
+{
+    void *p = std::calloc(count ? count : 1, size);
+    m_blocks.append(p);
+    return p;
+}
+
+char *Arena::str(const QString &s)
+{
+    const QByteArray u = s.toUtf8();
+    char *p = static_cast<char *>(array(size_t(u.size()) + 1, 1));
+    std::memcpy(p, u.constData(), size_t(u.size()));
+    return p;
+}
+
+pb_bytes_array_t *Arena::bytes(const QByteArray &b)
+{
+    if (b.isEmpty())
+        return nullptr;
+    auto *p = static_cast<pb_bytes_array_t *>(array(PB_BYTES_ARRAY_T_ALLOCSIZE(size_t(b.size())), 1));
+    p->size = pb_size_t(b.size());
+    std::memcpy(p->bytes, b.constData(), size_t(b.size()));
+    return p;
+}
+
+pb_bytes_array_t *Arena::id(const QString &hex)
+{
+    return bytes(QByteArray::fromHex(hex.toLatin1()));
+}
+
+QByteArray encode(const pb_msgdesc_t *fields, const void *message)
+{
+    size_t size = 0;
+    if (!pb_get_encoded_size(&size, fields, message))
+        return QByteArray();
+    QByteArray out(int(size), Qt::Uninitialized);
+    pb_ostream_t s = pb_ostream_from_buffer(reinterpret_cast<pb_byte_t *>(out.data()), size);
+    if (!pb_encode(&s, fields, message))
+        return QByteArray();
+    return out;
+}
+
+bool decode(const QByteArray &bytes, const pb_msgdesc_t *fields, void *message)
+{
+    pb_istream_t s = pb_istream_from_buffer(reinterpret_cast<const pb_byte_t *>(bytes.constData()), size_t(bytes.size()));
+    return pb_decode(&s, fields, message);
+}
+
+QString text(const char *s)
+{
+    return s ? QString::fromUtf8(s) : QString();
+}
+
+QByteArray bytes(const pb_bytes_array_t *b)
+{
+    return b ? QByteArray(reinterpret_cast<const char *>(b->bytes), int(b->size)) : QByteArray();
+}
+
+QString hex(const pb_bytes_array_t *b)
+{
+    return QString::fromLatin1(bytes(b).toHex());
+}
+
+Failure failure(const cbb_api_v1_Error &e)
+{
+    static const char *const kinds[] = {"unspecified", "refused", "failed", "unavailable", "bug"};
+    const int k = int(e.kind);
+    QString details = QStringLiteral("engine: %1 (%2)").arg(text(e.code), QString::fromLatin1(k >= 0 && k <= 4 ? kinds[k] : "unknown"));
+    const QString more = text(e.details);
+    if (!more.isEmpty())
+        details += QLatin1Char('\n') + more;
+    QString message = text(e.message);
+    if (message.isEmpty())
+        message = QCoreApplication::translate("Errors", "This build of CBB is broken.");
+    return Failure{message, details};
+}
+
+QVariantMap device(const cbb_api_v1_Device &d)
+{
+    QString role = QStringLiteral("member");
+    switch (d.kind) {
+    case cbb_api_v1_DeviceKind_PHONE: role = QStringLiteral("phone"); break;
+    case cbb_api_v1_DeviceKind_WATCH: role = QStringLiteral("watch"); break;
+    case cbb_api_v1_DeviceKind_SMALL: role = QStringLiteral("leaf"); break;
+    default: break;
+    }
+    QString store = QStringLiteral("file");
+    if (d.rootless)
+        store = QStringLiteral("rootless");
+    else if (d.key == cbb_api_v1_KeyLevel_KEY_PROVEN)
+        store = QStringLiteral("proven");
+    else if (d.key == cbb_api_v1_KeyLevel_KEY_HARDWARE)
+        store = QStringLiteral("hardware");
+    const QString display = text(d.display_name);
+    return QVariantMap{
+        {QStringLiteral("id"), hex(d.id)},
+        {QStringLiteral("name"), display.isEmpty() ? text(d.name) : display},
+        {QStringLiteral("role"), role},
+        {QStringLiteral("os"), text(d.os)},
+        {QStringLiteral("os_version"), text(d.os_version)},
+        {QStringLiteral("version"), text(d.version)},
+        {QStringLiteral("online"), d.online},
+        {QStringLiteral("root"), d.root},
+        {QStringLiteral("admin"), d.admin},
+        {QStringLiteral("frozen"), d.frozen},
+        {QStringLiteral("hub"), d.relay},
+        {QStringLiteral("self"), d.self},
+        {QStringLiteral("listed"), !d.unlisted},
+        {QStringLiteral("muted"), d.has_standing && d.standing.muted},
+        {QStringLiteral("mode"), d.has_standing && d.standing.sync_off ? QStringLiteral("own") : QStringLiteral("shared")},
+        {QStringLiteral("store"), store},
+        {QStringLiteral("offers_admin"), d.offers_admin},
+    };
+}
+
+static QString refName(const cbb_api_v1_DeviceRef &r)
+{
+    const QString name = text(r.name);
+    return name.isEmpty() ? hex(r.id) : name;
+}
+
+QVariantMap why(const cbb_api_v1_Why &w)
+{
+    static const char *const levels[] = {"", "stop", "warn", "info"};
+    const int l = int(w.level);
+    QStringList devices;
+    for (pb_size_t i = 0; i < w.devices_count; ++i)
+        devices << refName(w.devices[i]);
+    QVariantMap m{
+        {QStringLiteral("code"), text(w.code)},
+        {QStringLiteral("level"), QString::fromLatin1(l >= 0 && l <= 3 ? levels[l] : "")},
+        {QStringLiteral("value"), text(w.value)},
+        {QStringLiteral("detail"), text(w.detail)},
+        {QStringLiteral("devices"), devices},
+    };
+    if (w.until_ms)
+        m.insert(QStringLiteral("until_ms"), double(w.until_ms));
+    if (w.has_device)
+        m.insert(QStringLiteral("device"), refName(w.device));
+    return m;
+}
+
+QVariantMap notice(const cbb_api_v1_Notice &n)
+{
+    QVariantMap args;
+    for (pb_size_t i = 0; i < n.args_count; ++i)
+        args.insert(text(n.args[i].key), text(n.args[i].value));
+    return QVariantMap{
+        {QStringLiteral("id"), text(n.id)},
+        {QStringLiteral("kind"), text(n.kind)},
+        {QStringLiteral("args"), args},
+        {QStringLiteral("dismissable"), n.dismissable},
+    };
+}
+
+} // namespace Api
+
+// What the engine's callbacks reach: the keys to sign with and the engine
+// to tell, cleared when the engine goes. It stays for the process, since
+// the engine may call a moment after cbb_engine_close.
+struct Engine::Host
+{
+    std::atomic<Engine *> engine{nullptr};
+    QByteArray deviceKey, groupKey;
+    QMutex mutex; // over the keys and the log
+    QStringList log;
+};
+
+Engine::Engine(QObject *parent) : QObject(parent) {}
+
+Engine *Engine::open(const Config &cfg, Failure *failure, QObject *parent)
+{
+    Api::Arena a;
+    cbb_api_v1_EngineConfig c = cbb_api_v1_EngineConfig_init_zero;
+    c.dir = a.str(cfg.dir);
+    c.name = a.str(cfg.name);
+    c.os = a.str(cfg.os);
+    c.os_version = a.str(cfg.osVersion);
+    c.version = a.str(cfg.version);
+    c.errors = Errors::showDetails() ? cbb_api_v1_ErrorMode_DEBUG : cbb_api_v1_ErrorMode_RELEASE;
+    c.device_key = a.bytes(cfg.deviceKey);
+    c.group_key = a.bytes(cfg.groupKey);
+    c.keys_in_file = cfg.keysInFile;
+    c.host_count = pb_size_t(cfg.host.size());
+    c.host = static_cast<char **>(a.array(size_t(cfg.host.size()), sizeof(char *)));
+    for (int i = 0; i < cfg.host.size(); ++i)
+        c.host[i] = a.str(cfg.host.at(i));
+    if (!cfg.fakeScenario.isEmpty()) {
+        c.has_fake = true;
+        c.fake.scenario = a.str(cfg.fakeScenario);
+        c.fake.step_ms = cfg.fakeStepMs;
+    }
+    const QByteArray bytes = Api::encode(cbb_api_v1_EngineConfig_fields, &c);
+
+    auto *e = new Engine(parent);
+    e->m_deviceKey = cfg.deviceKey;
+    e->m_host = new Host;
+    e->m_host->engine.store(e);
+    e->m_host->deviceKey = cfg.deviceKey;
+    e->m_host->groupKey = cfg.groupKey;
+    cbb_host host;
+    std::memset(&host, 0, sizeof host);
+    host.ctx = e->m_host;
+    host.sign = &Engine::sign;
+    host.event = &Engine::onEvent;
+    host.log = &Engine::onLog;
+    host.transmit = &Engine::transmit;
+    uint8_t *answer = nullptr;
+    size_t len = 0;
+    e->m_engine = cbb_engine_open(reinterpret_cast<const uint8_t *>(bytes.constData()), size_t(bytes.size()), &host, &answer, &len);
+    Api::Response r(cbb_api_v1_Response_fields);
+    const bool read = answer && Api::decode(QByteArray(reinterpret_cast<const char *>(answer), int(len)), cbb_api_v1_Response_fields, &r.m);
+    if (answer)
+        cbb_free(answer, len);
+    if (!e->m_engine || !read || r->which_result == cbb_api_v1_Response_error_tag) {
+        *failure = read && r->which_result == cbb_api_v1_Response_error_tag
+            ? Api::failure(r->result.error)
+            : Failure{QCoreApplication::translate("Errors", "This build of CBB is broken."), QStringLiteral("engine: it did not start")};
+        // The host stays: the engine may still call it.
+        e->m_host->engine.store(nullptr);
+        e->m_host = nullptr;
+        delete e;
+        return nullptr;
+    }
+    return e;
+}
+
+Engine::~Engine()
+{
+    if (m_host)
+        m_host->engine.store(nullptr);
+    if (m_engine)
+        cbb_engine_close(m_engine);
+}
+
+bool Engine::call(cbb_api_v1_Request &request, Api::Response &response, Failure *failure)
+{
+    return send(encode(request), response, failure);
+}
+
+QByteArray Engine::encode(cbb_api_v1_Request &request)
+{
+    request.api = 1;
+    request.id = ++m_ids;
+    return Api::encode(cbb_api_v1_Request_fields, &request);
+}
+
+bool Engine::send(const QByteArray &bytes, Api::Response &response, Failure *failure)
+{
+    if (bytes.isEmpty()) {
+        *failure = {QCoreApplication::translate("Errors", "This build of CBB is broken."), QStringLiteral("engine: a request that does not encode")};
+        return false;
+    }
+    size_t len = 0;
+    uint8_t *answer = cbb_engine_call(m_engine, reinterpret_cast<const uint8_t *>(bytes.constData()), size_t(bytes.size()), &len);
+    if (!answer) {
+        *failure = {QCoreApplication::translate("Errors", "This build of CBB is broken."), QStringLiteral("engine: no answer")};
+        return false;
+    }
+    const bool read = Api::decode(QByteArray(reinterpret_cast<const char *>(answer), int(len)), cbb_api_v1_Response_fields, &response.m);
+    cbb_free(answer, len);
+    if (!read) {
+        *failure = {QCoreApplication::translate("Errors", "This build of CBB is broken."), QStringLiteral("engine: an answer that does not read")};
+        return false;
+    }
+    if (response->which_result == cbb_api_v1_Response_error_tag) {
+        *failure = Api::failure(response->result.error);
+        return false;
+    }
+    return true;
+}
+
+bool Engine::setGroupKey(const QByteArray &point, Failure *failure)
+{
+    Api::Arena a;
+    cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_host_group_key_tag);
+    r.op.host_group_key.key = a.bytes(point);
+    {
+        // The callback signs with the new key from now on.
+        QMutexLocker lock(&m_host->mutex);
+        m_host->groupKey = point;
+    }
+    Api::Response answer(cbb_api_v1_Response_fields);
+    return call(r, answer, failure);
+}
+
+QByteArray Engine::groupKey() const
+{
+    QMutexLocker lock(&m_host->mutex);
+    return m_host->groupKey;
+}
+
+QStringList Engine::recentLog() const
+{
+    QMutexLocker lock(&m_host->mutex);
+    return m_host->log;
+}
+
+int32_t Engine::sign(void *ctx, const uint8_t *key, size_t keyLen, const uint8_t *digest, uint8_t *sig, size_t *sigLen)
+{
+    auto *h = static_cast<Host *>(ctx);
+    const QByteArray point(reinterpret_cast<const char *>(key), int(keyLen));
+    KeyStore::Which which;
+    {
+        QMutexLocker lock(&h->mutex);
+        if (!h->deviceKey.isEmpty() && point == h->deviceKey)
+            which = KeyStore::Which::Member;
+        else if (!h->groupKey.isEmpty() && point == h->groupKey)
+            which = KeyStore::Which::Admin;
+        else
+            return 2;
+    }
+    Failure failure;
+    bool pinNeeded = false;
+    const QByteArray der = KeyStore::sign(QByteArray(reinterpret_cast<const char *>(digest), 32), &failure, which, &pinNeeded);
+    if (pinNeeded) {
+        if (Engine *e = h->engine.load())
+            e->m_pinNeeded.store(true);
+    }
+    if (der.isEmpty() || der.size() > 72) {
+        Errors::log(QStringLiteral("key: the key did not sign: %1 %2").arg(failure.message, failure.details));
+        return 1;
+    }
+    std::memcpy(sig, der.constData(), size_t(der.size()));
+    *sigLen = size_t(der.size());
+    return 0;
+}
+
+void Engine::onEvent(void *ctx, const uint8_t *bytes, size_t len)
+{
+    auto *h = static_cast<Host *>(ctx);
+    Engine *e = h->engine.load();
+    if (!e || !bytes)
+        return;
+    const QByteArray b(reinterpret_cast<const char *>(bytes), int(len));
+    QMetaObject::invokeMethod(e, "arrived", Qt::QueuedConnection, Q_ARG(QByteArray, b));
+}
+
+void Engine::onLog(void *ctx, const uint8_t *bytes, size_t len)
+{
+    auto *h = static_cast<Host *>(ctx);
+    if (!bytes)
+        return;
+    const QString line = QString::fromUtf8(reinterpret_cast<const char *>(bytes), int(len));
+    Errors::log(QStringLiteral("engine: ") + line);
+    QMutexLocker lock(&h->mutex);
+    h->log.append(line);
+    if (h->log.size() > 300)
+        h->log.removeFirst();
+}
+
+int32_t Engine::transmit(void *, const uint8_t *, size_t, uint8_t *, size_t, size_t *)
+{
+    // The YubiKey is the system's pcscd's (host.card with transport pcsc):
+    // the engine never asks the app to carry an APDU.
+    return 1;
+}
+
+static void deleteLater(Engine *e)
+{
+    e->deleteLater();
+}
+
+EngineRef share(Engine *engine)
+{
+    return EngineRef(engine, &deleteLater);
+}
+
+EngineThread::EngineThread(const EngineRef &engine, cbb_api_v1_Request &request, bool admin)
+    : response(cbb_api_v1_Response_fields), m_engine(engine), m_admin(admin)
+{
+    if (m_engine)
+        m_request = m_engine->encode(request);
+}
+
+void EngineThread::launch(const EngineRef &engine, cbb_api_v1_Request &request, QObject *context,
+                         std::function<void(EngineThread &)> done, bool admin)
+{
+    auto *t = new EngineThread(engine, request, admin);
+    QObject::connect(t, &QThread::finished, context, [t, done]() {
+        if (done)
+            done(*t);
+        t->deleteLater();
+    });
+    // Gone with its context, the thread still ends and goes.
+    QObject::connect(t, &QThread::finished, t, &QObject::deleteLater, Qt::QueuedConnection);
+    t->start();
+}
+
+void EngineThread::run()
+{
+    if (!m_engine) {
+        failure = {QCoreApplication::translate("Errors", "The phone is not connected to its group yet. Try again in a moment."),
+                   QStringLiteral("engine: not running")};
+        return;
+    }
+    if (m_admin) {
+        const KeyStore::Key key = KeyStore::ensure(KeyStore::Which::Admin);
+        if (key.state != KeyStore::State::Ready) {
+            pinNeeded = key.pinNeeded;
+            failure = key.failure;
+            return;
+        }
+        if (m_engine->groupKey() != key.publicKey && !m_engine->setGroupKey(key.publicKey, &failure))
+            return;
+        m_engine->resetPinNeeded();
+    }
+    m_engine->send(m_request, response, &failure);
+    if (m_admin)
+        pinNeeded = !failure.isNull() && m_engine->pinNeeded();
+}
+
+Process::Process(QObject *parent) : QObject(parent) {}
+
+Process::~Process()
+{
+    close();
+}
+
+void Process::open(const EngineRef &engine, cbb_api_v1_Request &request, bool admin)
+{
+    close();
+    m_engine = engine;
+    if (!m_engine) {
+        emit refused({QCoreApplication::translate("Errors", "The phone is not connected to its group yet. Try again in a moment."),
+                      QStringLiteral("process: no engine")},
+                     false);
+        return;
+    }
+    m_events = connect(m_engine.data(), &Engine::arrived, this, &Process::onEvent);
+    m_opening = true;
+    const int generation = ++m_generation;
+    const EngineRef opener = m_engine;
+    EngineThread::launch(m_engine, request, this, [this, generation, opener](EngineThread &t) {
+        if (generation != m_generation) {
+            // Closed while it opened: the engine's process goes too.
+            if (t.failure.isNull() && t.response->which_result == cbb_api_v1_Response_process_open_tag) {
+                Api::Arena a;
+                cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_process_close_tag);
+                r.op.process_close.process = a.str(Api::text(t.response->result.process_open.process));
+                EngineThread::launch(opener, r, opener.data(), nullptr);
+            }
+            return;
+        }
+        m_opening = false;
+        if (!t.failure.isNull() || t.response->which_result != cbb_api_v1_Response_process_open_tag) {
+            emit refused(t.failure.isNull() ? Failure{QCoreApplication::translate("Errors", "This build of CBB is broken."),
+                                                      QStringLiteral("process: open answered no process")}
+                                            : t.failure,
+                         t.pinNeeded);
+            return;
+        }
+        const cbb_api_v1_ProcessOpenResult &o = t.response->result.process_open;
+        m_id = Api::text(o.process);
+        m_version = 0;
+        take(o.state);
+        if (generation != m_generation || m_id.isEmpty())
+            return;
+        // A state that came before the answer was dropped: ask once.
+        Api::Arena a;
+        cbb_api_v1_Request next = Api::request(cbb_api_v1_Request_process_next_tag);
+        next.op.process_next.process = a.str(m_id);
+        next.op.process_next.version = m_version;
+        Api::Response r(cbb_api_v1_Response_fields);
+        Failure f;
+        if (m_engine->call(next, r, &f) && r->which_result == cbb_api_v1_Response_process_state_tag)
+            take(r->result.process_state);
+    }, admin);
+}
+
+void Process::answer(cbb_api_v1_Request &request, bool admin)
+{
+    if (m_id.isEmpty() || !m_engine)
+        return;
+    Api::Arena a;
+    request.op.process_answer.process = a.str(m_id);
+    const int generation = m_generation;
+    EngineThread::launch(m_engine, request, this, [this, generation](EngineThread &t) {
+        if (generation == m_generation && !t.failure.isNull())
+            emit refused(t.failure, t.pinNeeded);
+    }, admin);
+}
+
+void Process::close()
+{
+    ++m_generation;
+    m_opening = false;
+    if (m_events)
+        disconnect(m_events);
+    if (!m_id.isEmpty() && m_engine) {
+        Api::Arena a;
+        cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_process_close_tag);
+        r.op.process_close.process = a.str(m_id);
+        EngineThread::launch(m_engine, r, m_engine.data(), nullptr);
+    }
+    m_id.clear();
+    m_version = 0;
+}
+
+void Process::onEvent(const QByteArray &bytes)
+{
+    if (m_id.isEmpty())
+        return;
+    Api::Event e(cbb_api_v1_Event_fields);
+    if (Api::decode(bytes, cbb_api_v1_Event_fields, &e.m) && e->which_event == cbb_api_v1_Event_process_tag
+        && Api::text(e->event.process.process) == m_id)
+        take(e->event.process);
+}
+
+void Process::take(const cbb_api_v1_ProcessState &st)
+{
+    if (st.version <= m_version)
+        return;
+    m_version = st.version;
+    const bool ended = st.which_state == cbb_api_v1_ProcessState_done_tag || st.which_state == cbb_api_v1_ProcessState_closed_tag
+        || (st.which_state == cbb_api_v1_ProcessState_failed_tag && !st.state.failed.retry);
+    const int generation = m_generation;
+    emit state(st);
+    if (ended && generation == m_generation)
+        close();
+}

@@ -54,7 +54,7 @@ message HostWaitResult {
 message HostNewDeviceKey {}
 
 message HostNewDeviceKeyResult {
-  bytes pkcs8 = 1 [(secret) = true];
+  bytes pkcs8 = 1 [(cbb.api.v1.secret) = true];
   // 65-byte uncompressed SEC1 point.
   bytes public = 2;
 }
@@ -69,7 +69,7 @@ message HostGroupKey {
 
 // host.sign_digest
 message HostSignDigest {
-  bytes pkcs8 = 1 [(secret) = true];
+  bytes pkcs8 = 1 [(cbb.api.v1.secret) = true];
   bytes digest = 2;
 }
 
@@ -87,7 +87,7 @@ message HostQrRead {
 }
 
 message HostQrReadResult {
-  repeated string texts = 1 [(secret) = true];
+  repeated string texts = 1 [(cbb.api.v1.secret) = true];
 }
 
 // host.card: seal or open the recovery secret on a YubiKey (capability
@@ -104,12 +104,12 @@ message HostCard {
   string group = 4;
 
   message Seal {
-    string pin = 1 [(secret) = true];
-    string recovery = 2 [(secret) = true];
-    bytes management = 3 [(secret) = true];
+    string pin = 1 [(cbb.api.v1.secret) = true];
+    string recovery = 2 [(cbb.api.v1.secret) = true];
+    bytes management = 3 [(cbb.api.v1.secret) = true];
   }
   message Open {
-    string pin = 1 [(secret) = true];
+    string pin = 1 [(cbb.api.v1.secret) = true];
   }
 }
 
@@ -118,7 +118,7 @@ message HostCardResult {
   uint32 slot = 1;
   bool default_key = 2;
   // open: the recovery secret, for process change_root.
-  bytes secret = 3 [(secret) = true];
+  bytes secret = 3 [(cbb.api.v1.secret) = true];
 }
 
 // host.attest.evidence: this device's attestation of its key, sent to the
@@ -167,8 +167,8 @@ message HostPushFaceResult {
 message HostPushKey {}
 
 message HostPushKeyResult {
-  bytes key = 1 [(secret) = true];
-  bytes send_key = 2 [(secret) = true];
+  bytes key = 1 [(cbb.api.v1.secret) = true];
+  bytes send_key = 2 [(cbb.api.v1.secret) = true];
   bytes slot = 3;
 }
 
@@ -192,20 +192,20 @@ message HostPushRegistration {
   // 0 turns push off.
   uint32 kinds = 4;
   uint32 env = 5;
-  bytes key = 6 [(secret) = true];
-  bytes send_key = 7 [(secret) = true];
+  bytes key = 6 [(cbb.api.v1.secret) = true];
+  bytes send_key = 7 [(cbb.api.v1.secret) = true];
   bytes slot = 8;
   bytes face = 9;
   bytes challenge = 10;
   oneof target {
-    bytes token = 11 [(secret) = true];
+    bytes token = 11 [(cbb.api.v1.secret) = true];
     UnifiedPush unifiedpush = 12;
   }
 
   message UnifiedPush {
-    string url = 1 [(secret) = true];
+    string url = 1 [(cbb.api.v1.secret) = true];
     bytes p256dh = 2;
-    bytes auth = 3 [(secret) = true];
+    bytes auth = 3 [(cbb.api.v1.secret) = true];
   }
 }
 
@@ -247,7 +247,7 @@ message HostPushOpen {
   uint64 window_ms = 10;
 
   message Key {
-    bytes key = 1 [(secret) = true];
+    bytes key = 1 [(cbb.api.v1.secret) = true];
     uint64 seq = 2;
   }
   message Origin {
@@ -257,7 +257,7 @@ message HostPushOpen {
   }
   message Sealing {
     uint64 epoch = 1;
-    bytes secret = 2 [(secret) = true];
+    bytes secret = 2 [(cbb.api.v1.secret) = true];
   }
 }
 
@@ -277,7 +277,7 @@ message HostPushOpenResult {
     string type = 3;
     bool secret = 4;
     uint64 ttl_ms = 5;
-    string text = 6 [(secret) = true];
+    string text = 6 [(cbb.api.v1.secret) = true];
   }
   message PushWaits {
     bytes id = 1;
@@ -483,5 +483,5 @@ message HostReleaseWantedResult {
 message HostReleaseUpdateWay {}
 
 message HostReleaseUpdateWayResult {
-  bytes settings = 1 [(secret) = true];
+  bytes settings = 1 [(cbb.api.v1.secret) = true];
 }

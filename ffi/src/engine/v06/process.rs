@@ -395,7 +395,11 @@ fn create_group(
     // the process waits until the person kept the recovery sheet.
     inner.start_member()?;
     let r = made.at("recovery");
-    let sheet = Ps::ShowRecovery(s::ShowRecovery { text: modules(r.at("text")), qr: text(r.at("qr")) });
+    let sheet = Ps::ShowRecovery(s::ShowRecovery {
+        text: modules(r.at("text")),
+        qr: text(r.at("qr")),
+        modules: modules(r.at("modules")),
+    });
     let work = Work::Created {
         recovery: json!({ "qr": r.at("qr") }),
         group: text(made.at("group")),

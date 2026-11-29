@@ -923,7 +923,7 @@ impl Conn {
                 let lines = convert::text(sheet.at("sheet")).lines().map(str::to_string).collect();
                 let device = convert::device_ref(&convert::text(a.at("status").at("device")), &self.svc.name);
                 let group = convert::text(a.at("status").at("group"));
-                let state = Ps::ShowRecovery(ps::ShowRecovery { text: lines, qr: convert::text(sheet.at("qr")) });
+                let state = Ps::ShowRecovery(ps::ShowRecovery { text: lines, qr: convert::text(sheet.at("qr")), modules: Vec::new() });
                 add(&self.svc, state, Waits::Saved, Work::Created { device, group }, None)
             }
             Some(Pk::ChangeRoot(_)) => add(&self.svc, Ps::NeedKey(ps::NeedKey {}), Waits::Key, Work::Nothing, None),

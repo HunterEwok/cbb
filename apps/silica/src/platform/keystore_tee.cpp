@@ -52,11 +52,13 @@ const QString wrongKey = QStringLiteral("keys/admin_wrong");
 const QString memberTokenKey = QStringLiteral("keys/member_token");
 
 // Whether the member key's token must already be there: the app saw it
-// before, or the phone is in a group, whose certificate names the key.
+// before, or the phone is in a group, whose records name the key: the
+// engine's set (group/group.cbor), or member.json from before the engine.
 bool memberTokenKnown()
 {
-    return QSettings().value(memberTokenKey).toBool()
-        || QFile::exists(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/member.json"));
+    const QString data = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    return QSettings().value(memberTokenKey).toBool() || QFile::exists(data + QStringLiteral("/group/group.cbor"))
+        || QFile::exists(data + QStringLiteral("/member.json"));
 }
 // The tries Aurora's TA gives a user PIN before it locks (measured).
 const int pinTries = 7;

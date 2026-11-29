@@ -33,7 +33,7 @@ message ComputerKeyboard {
     Empty off = 3;
     // Stay discoverable for two minutes.
     Empty pair = 4;
-    string type = 5 [(secret) = true];
+    string type = 5 [(cbb.api.v1.secret) = true];
   }
 
   message Empty {}
@@ -62,7 +62,7 @@ message ComputerTv {
     Empty list = 1;
     Add add = 2;
     // The code the TV shows while pairing.
-    string code = 3 [(secret) = true];
+    string code = 3 [(cbb.api.v1.secret) = true];
     Empty cancel = 4;
     string remove = 5;
     Pastes pastes = 6;
@@ -87,7 +87,7 @@ message ComputerTv {
 
   message Type {
     string name = 1;
-    string text = 2 [(secret) = true];
+    string text = 2 [(cbb.api.v1.secret) = true];
   }
 }
 
