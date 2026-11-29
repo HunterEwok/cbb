@@ -28,6 +28,14 @@ on:
 permissions:
   contents: read
 
+env:
+  # Homebrew as the runner's image has it: the brew an install would update
+  # itself to first is a version no run has met, and one (7.0.14, 2026-11-29)
+  # refused every install on the runners.
+  HOMEBREW_NO_AUTO_UPDATE: "1"
+  HOMEBREW_NO_ANALYTICS: "1"
+  HOMEBREW_NO_INSTALL_CLEANUP: "1"
+
 # A newer push to main, or a newer commit of a pull request, makes an analysis still
 # running moot: it is cancelled for the newer one. A release's (a tag) never is.
 concurrency:

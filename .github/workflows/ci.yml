@@ -20,6 +20,12 @@ permissions:
 env:
   E2E_FEATURES: testhooks
   E2E_TAGS: testhooks
+  # Homebrew as the runner's image has it: the brew an install would update
+  # itself to first is a version no run has met, and one (7.0.14, 2026-11-29)
+  # refused every install on the runners.
+  HOMEBREW_NO_AUTO_UPDATE: "1"
+  HOMEBREW_NO_ANALYTICS: "1"
+  HOMEBREW_NO_INSTALL_CLEANUP: "1"
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -394,9 +400,6 @@ jobs:
       MACOS: ${{ needs.changes.outputs.macos }}
       RUST: ${{ needs.changes.outputs.rust }}
       KIT: ${{ needs.changes.outputs.ios }}
-      HOMEBREW_NO_AUTO_UPDATE: "1"
-      HOMEBREW_NO_ANALYTICS: "1"
-      HOMEBREW_NO_INSTALL_CLEANUP: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

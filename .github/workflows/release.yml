@@ -50,6 +50,12 @@ env:
   # decided by positive conditions alone: the roots job's output sign, and
   # "a tag pushed" on the jobs that publish.
   REHEARSAL_TAG: ${{ inputs.tag }}
+  # Homebrew as the runner's image has it: the brew an install would update
+  # itself to first is a version no run has met, and one (7.0.14, 2026-11-29)
+  # refused every install on the runners.
+  HOMEBREW_NO_AUTO_UPDATE: "1"
+  HOMEBREW_NO_ANALYTICS: "1"
+  HOMEBREW_NO_INSTALL_CLEANUP: "1"
 
 jobs:
   # Devices built here take keys.json only under the roots this tree pins;
