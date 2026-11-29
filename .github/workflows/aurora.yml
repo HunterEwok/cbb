@@ -75,7 +75,10 @@ jobs:
           # Named for what it is for: RuStore's Aurora OS card asks for a 32-bit RPM
           # (armv7hl) and a 64-bit one (aarch64); a phone installs the same file.
           rpm=$(find "$RUNNER_TEMP/rpm" -name "tools.cbb.aurora-*-1.$ARCH.rpm")
-          [ -n "$rpm" ] && [ "$(printf '%s\n' "$rpm" | wc -l)" -eq 1 ] || { echo "::error::not one RPM: $rpm"; exit 1; }
+          if [ -z "$rpm" ] || [ "$(printf '%s\n' "$rpm" | wc -l)" -ne 1 ]; then
+            echo "::error::not one RPM: $rpm"
+            exit 1
+          fi
           version=$(basename "$rpm" | sed "s/^tools\.cbb\.aurora-\(.*\)-1\.$ARCH\.rpm\$/\1/")
           case $ARCH in armv7hl) bits=32bit ;; aarch64) bits=64bit ;; esac
           mv "$rpm" "$RUNNER_TEMP/rpm/cbb-rustore-aurora-$version-$bits.rpm"
