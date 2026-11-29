@@ -271,7 +271,11 @@ App::App(QObject *parent) : QObject(parent), m_os(OsInfo::current()), m_startLan
         Errors::log(QStringLiteral("group: made before 0.6, which this version no longer runs"));
     else if (!m_member.isNull())
         Errors::log(QStringLiteral("group: %1 as %2").arg(m_member.groupTag(), m_member.device));
-    connect(&m_node, &Member::devicesChanged, this, [this]() { m_events.observe(m_node.devices()); });
+    // The made-up group of the screenshots is not the phone's to remember.
+    connect(&m_node, &Member::devicesChanged, this, [this]() {
+        if (!m_showcase)
+            m_events.observe(m_node.devices());
+    });
     // The admin token stays logged in only while the app is on the screen,
     // and is logged out once unused for five minutes, which adminPinHeld
     // checks.
@@ -1114,6 +1118,52 @@ void App::changePin(const QString &old, const QString &pin)
                         result == KeyStore::PinResult::Wrong ? status.triesLeft : -1);
     });
     thread->start();
+}
+
+void App::showcase()
+{
+    m_showcase = true;
+    Membership m;
+    m.device = QStringLiteral("5e1f0c2a9d4b7e31");
+    m.group = QStringLiteral("b7fe60c5a3d2f9e8");
+    m.root = true;
+    m.admin = true;
+    m_member = m;
+    m_keyLevel = QStringLiteral("hardware");
+    m_keyFingerprint = QStringLiteral("69b17d43c0a85e12");
+    Errors::log(QStringLiteral("showcase: the made-up group"));
+    emit groupChanged();
+    emit keyChanged();
+    // The App Store's group (apps/ios/CBB/App/Showcase.swift), this phone first.
+    const auto device = [](const QString &id, const QString &name, const QString &role, const QString &os, bool online,
+                           const QVariantMap &more) {
+        QVariantMap d{{QStringLiteral("id"), id},           {QStringLiteral("name"), name},
+                      {QStringLiteral("role"), role},       {QStringLiteral("os"), os},
+                      {QStringLiteral("online"), online},   {QStringLiteral("listed"), true},
+                      {QStringLiteral("mode"), QStringLiteral("shared")}};
+        for (auto i = more.begin(); i != more.end(); ++i)
+            d.insert(i.key(), i.value());
+        return QVariant(d);
+    };
+    const QString member = QStringLiteral("member");
+    m_node.showcase({
+        device(m.device, QStringLiteral("ewok-aurora"), QStringLiteral("phone"), QStringLiteral("aurora"), true,
+               {{QStringLiteral("self"), true}, {QStringLiteral("admin"), true}, {QStringLiteral("root"), true},
+                {QStringLiteral("os_version"), QStringLiteral("5.1.5")}, {QStringLiteral("version"), version()}}),
+        device(QStringLiteral("a41c9e07d25b6f83"), QStringLiteral("studio-mac"), member, QStringLiteral("macos"), true,
+               {{QStringLiteral("admin"), true}, {QStringLiteral("caps"), QStringList{QStringLiteral("admin"), QStringLiteral("dials"), QStringLiteral("hub")}},
+                {QStringLiteral("os_version"), QStringLiteral("26.1")}, {QStringLiteral("version"), version()}}),
+        device(QStringLiteral("0d93b2f6e81c4a57"), QStringLiteral("thinkpad"), member, QStringLiteral("linux"), true,
+               {{QStringLiteral("os_version"), QStringLiteral("Ubuntu 26.04")}, {QStringLiteral("version"), version()}}),
+        device(QStringLiteral("c7e2058a1f9d3b64"), QStringLiteral("win-desk"), member, QStringLiteral("windows"), false,
+               {{QStringLiteral("os_version"), QStringLiteral("11")}}),
+        device(QStringLiteral("39fa6d1e0b72c845"), QStringLiteral("iphone"), QStringLiteral("phone"), QStringLiteral("ios"), true,
+               {{QStringLiteral("admin"), true}}),
+        device(QStringLiteral("e58b14c3a6f0d927"), QStringLiteral("steamdeck"), member, QStringLiteral("linux"), false,
+               {{QStringLiteral("admin"), true}, {QStringLiteral("frozen"), true}, {QStringLiteral("os_version"), QStringLiteral("SteamOS 3.8")}}),
+        device(QStringLiteral("72d0c94be3a15f68"), QStringLiteral("pi4"), member, QStringLiteral("linux"), true,
+               {{QStringLiteral("os_version"), QStringLiteral("Raspberry Pi OS 13")}, {QStringLiteral("version"), version()}}),
+    });
 }
 
 void App::startMember()
