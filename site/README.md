@@ -250,6 +250,8 @@ Open that link once in each browser that should see the site: it sets a cookie f
 The key must be 16 to 128 letters, digits, `-` or `_` (the hex above is), and `/preview`
 takes a few tries a minute from one address.
 The secret stays on the server; anyone given the link sees the site too. `/attest/`,
-`/channel/`, `/status/`, the counter and `/static/` stay open. To launch, make the file
+`/channel/`, `/status/`, the counter, `/static/`, and the pages the app stores link to
+(`/<language>/privacy.html`, `/<language>/docs/guide/troubleshooting.html` and
+`/docs/images/`) stay open. To launch, make the file
 `map $cookie_cbb_preview $cbb_closed { default 0; }` and `sudo nginx -t && sudo systemctl
 reload nginx`.

@@ -18,6 +18,8 @@ All notable changes to cbb are documented in this file. The format follows
   `testflight.sh` checks.
 - F-Droid's recipe names the release certificate, and the maintainers' guide covers Google Play
   and RuStore.
+- While cbb.tools is closed, its privacy policy and troubleshooting guide stay open in every
+  language, for the app stores' links.
 
 ## [0.6.0] - 2026-11-27
 
