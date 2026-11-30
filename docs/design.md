@@ -354,7 +354,8 @@ apps speak the app API on the same sockets (docs/api.md, "The engine in the serv
 there the service also asks the system which program connected: only CBB's own programs,
 signed by the same Apple team or Windows certificate as the service, or put beside it by the
 administrator, get answers. A program of a user in the socket's group that is not CBB's cannot
-drive the service through the API, even with the person's confirmation.
+drive the service through the API, even with the person's confirmation, nor take the remote
+pastes or quick actions a JSON watcher offers to receive.
 
 ### Linux components
 

@@ -1826,6 +1826,17 @@ impl Service {
             ));
             target.clear();
         }
+        // Remote pastes and quick actions go only to CBB's own programs
+        // (crate::clients), as the app API does.
+        if (!target.is_empty() || act)
+            && let Err(why) = crate::clients::check(&out)
+        {
+            (self.log)(&format!(
+                "cbb: a watcher offers remote pastes or quick actions from a program that is not CBB's own ({why}); it gets neither"
+            ));
+            target.clear();
+            act = false;
+        }
         if act && uid.is_none() {
             (self.log)(
                 "cbb: a watcher offers to run the quick actions as a user the system does not name; it runs none",

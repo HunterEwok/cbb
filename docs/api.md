@@ -125,7 +125,8 @@ the same certificate; otherwise, on Linux and in unsigned
 builds, when its program file lies in the service's own folder and, on Unix, that file and every
 folder above it belong to root and nobody else may write them. Any other program gets one
 answer, `api/client` with the reason in `details`, and the connection closes. The JSON requests
-keep the socket's own rules.
+keep the socket's own rules, except a `watch` that offers a paste target or quick actions: the
+service hands remote pastes and actions only to a watcher that passes the same check.
 
 Every operation passes the same checks as its JSON request: the control socket takes the admin
 operations only once the person confirmed them with the system's prompt. The app asks how with

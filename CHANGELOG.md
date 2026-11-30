@@ -24,6 +24,8 @@ All notable changes to cbb are documented in this file. The format follows
   ([the app API](docs/api.md#the-engine-in-the-service)).
 
 ### Changed
+- The service hands remote pastes and quick actions only to CBB's own programs, checked as for
+  the app API ([the app API](docs/api.md#the-engine-in-the-service)).
 - The iPhone app carries its own signed **CBB** shortcut for Back Tap, added from **Settings →
   Add the Back Tap shortcut**: it hands the clipboard to the **Sync clipboard** action, so a
   double tap on the back of the phone sends as well as fetches. The bare **Sync clipboard** App

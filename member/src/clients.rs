@@ -19,7 +19,8 @@
 //!   administrator could have put it there.
 //!
 //! The JSON requests of 0.6 keep the socket's own access rules
-//! (docs/protocol.md, section 8).
+//! (docs/protocol.md, section 8), except a watcher that offers remote
+//! pastes or quick actions: it gets them only when it is such a program.
 
 use std::path::{Path, PathBuf};
 
