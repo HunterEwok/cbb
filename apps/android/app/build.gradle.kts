@@ -186,7 +186,7 @@ dependencies {
     testImplementation("net.java.dev.jna:jna:5.19.1")
     implementation(project(":shared"))
     // The kit's TLS: Conscrypt bundled, for TLS 1.3 with the exporter on every Android version.
-    implementation("org.conscrypt:conscrypt-android:2.9.0")
+    implementation("org.conscrypt:conscrypt-android:2.10.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
     // The full and play builds (src/full/kotlin): the Wear OS watch (../wear) through the
