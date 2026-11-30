@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import CBBAPI
+import CBBModel
 import SwiftUI
 
 /// One device beside the devices: a summary of what it is and where it
-/// stands, then what an admin Mac may do with it, each asking for the
-/// administrator's password (docs/apps.md, The Mac app).
+/// stands, then what an admin Mac may do with it, each confirmed with
+/// macOS's prompt (docs/apps.md, The Mac app).
 struct DeviceDetail: View {
     let id: String
     let close: () -> Void
@@ -28,7 +30,7 @@ struct DeviceDetail: View {
     @State private var forwarderKey = ""
     @State private var more = false
 
-    private var device: Control.Device? { model.devices.first { $0.id == id } }
+    private var device: Device? { model.devices.first { $0.id == id } }
 
     var body: some View {
         ScrollView {
@@ -57,7 +59,7 @@ struct DeviceDetail: View {
         .confirmationDialog(Text("Make \(device?.name ?? "") an admin?"), isPresented: $promoting) {
             Button { Task { await model.makeAdmin(id) } } label: { Text("Make it an admin") }
         } message: {
-            if device?.role == "phone" {
+            if device?.role == .phone {
                 Text("It can then add and remove devices. Its keys are in the phone's hardware, which never lets them out.")
             } else {
                 Text("It can then add and remove devices with cbb pair and cbb remove. Its key is a file on the computer, so do this only for a computer you keep safe.")
@@ -114,7 +116,7 @@ struct DeviceDetail: View {
 
     /// Its icon, name and whether it is online, its badges and, in one
     /// line, its system and CBB's version.
-    private func header(_ d: Control.Device) -> some View {
+    private func header(_ d: Device) -> some View {
         HStack(alignment: .top, spacing: Tokens.spacingMedium) {
             DeviceIcon(device: d, size: 56)
             VStack(alignment: .leading, spacing: 4) {
@@ -147,10 +149,10 @@ struct DeviceDetail: View {
         }
     }
 
-    static func badges(_ d: Control.Device) -> [String] {
+    static func badges(_ d: Device) -> [String] {
         var out: [String] = []
         if d.isSelf { out.append(String(localized: "This Mac")) }
-        if d.root { out.append(String(localized: "root")) } else if d.admin { out.append(String(localized: "admin")) }
+        if d.root { out.append(String(localized: "main device")) } else if d.admin { out.append(String(localized: "admin")) }
         if d.hub { out.append(String(localized: "hub")) }
         if d.frozen { out.append(String(localized: "frozen")) }
         return out
@@ -158,10 +160,10 @@ struct DeviceDetail: View {
 
     /// The house: this Mac's own sync, or, on an admin, another computer's
     /// that is online; the phones refuse.
-    @ViewBuilder private func syncCard(_ d: Control.Device) -> some View {
+    @ViewBuilder private func syncCard(_ d: Device) -> some View {
         if d.isSelf || d.mode != nil {
             let on = d.isSelf ? !model.syncOff : d.mode != "own"
-            let mayTurn = d.isSelf || (model.isAdmin && d.online && d.role == "member")
+            let mayTurn = d.isSelf || (model.isAdmin && d.online && d.isMember)
             Toggle(isOn: Binding(get: { on }, set: { new in Task { await model.setSync(new, on: d.isSelf ? nil : d.id) } })) {
                 Label { Text("Sync") } icon: { Image(systemName: on ? "house.fill" : "house") }
             }
@@ -173,7 +175,7 @@ struct DeviceDetail: View {
     }
 
     /// The row of icons: mute or unmute, on an admin.
-    @ViewBuilder private func iconRow(_ d: Control.Device) -> some View {
+    @ViewBuilder private func iconRow(_ d: Device) -> some View {
         if model.isAdmin, d.muted || d.online || d.isSelf {
             HStack {
                 muteLine(d)
@@ -185,7 +187,7 @@ struct DeviceDetail: View {
     }
 
     /// What the group knows of it, a row each.
-    private func summary(_ d: Control.Device) -> some View {
+    private func summary(_ d: Device) -> some View {
         VStack(spacing: 0) {
             row(Text("Type"), Text(d.kind.title))
             if let mac = d.mac {
@@ -228,7 +230,7 @@ struct DeviceDetail: View {
     /// This Mac's own settings as a hub: strict networks and its
     /// forwarder, kept apart from its addresses and port (cbb global hub
     /// -keep).
-    @ViewBuilder private func hubSettings(_ d: Control.Device) -> some View {
+    @ViewBuilder private func hubSettings(_ d: Device) -> some View {
         if d.isSelf, let away = model.status?.away, away.hub == true {
             VStack(alignment: .leading, spacing: Tokens.spacingSmall) {
                 // Strict networks: AmneziaWG for networks that block VPNs,
@@ -289,8 +291,8 @@ struct DeviceDetail: View {
 
     /// Whether this Mac, an admin, can make d a hub that only passes the
     /// copies on: another member that may be a hub, is no admin and not rootless.
-    private func mayPassOn(_ d: Control.Device) -> Bool {
-        !d.isSelf && !d.admin && !d.root && !d.frozen && d.can("hub") && d.store != "rootless"
+    private func mayPassOn(_ d: Device) -> Bool {
+        !d.isSelf && !d.admin && !d.root && !d.frozen && d.can("hub") && !d.rootless
     }
 
     private func row(_ label: Text, _ value: Text) -> some View {
@@ -305,7 +307,7 @@ struct DeviceDetail: View {
     }
 
     /// What this Mac may do with it: nothing unless it is an admin.
-    @ViewBuilder private func actions(_ d: Control.Device) -> some View {
+    @ViewBuilder private func actions(_ d: Device) -> some View {
         if !model.isAdmin {
             Text("This Mac is no admin of the group: the phone or an admin computer adds and removes devices.")
                 .font(.footnote).foregroundStyle(palette.textDim)
@@ -330,13 +332,13 @@ struct DeviceDetail: View {
                     line
                     action("snowflake", "Unfreeze") { thawing = true }
                 }
-                if !d.isSelf, d.admin, !d.root, !d.frozen, d.role == "member" {
+                if !d.isSelf, d.admin, !d.root, !d.frozen, d.isMember {
                     line
                     action("snowflake", "Freeze", danger: true) { freezing = true }
                 }
                 // A phone joins as a member, and the root makes it an admin
                 // here as a computer, with the admin key its hello offers.
-                if model.isRoot, !d.admin, !d.frozen, d.can("admin") || d.role == "phone" {
+                if model.isRoot, !d.admin, !d.frozen, d.can("admin") || d.role == .phone {
                     line
                     action("star", "Make it an admin") { promoting = true }
                 }
@@ -363,7 +365,7 @@ struct DeviceDetail: View {
     /// An admin mutes any device for the whole group, for a time or until
     /// an admin unmutes it, or ends its mute (docs/design.md, "Muting a
     /// device").
-    @ViewBuilder private func muteLine(_ d: Control.Device) -> some View {
+    @ViewBuilder private func muteLine(_ d: Device) -> some View {
         if d.muted {
             action("speaker.wave.2", "Unmute") { Task { await model.unmute(d.id) } }
         } else {
@@ -384,13 +386,13 @@ struct DeviceDetail: View {
 
     /// Whether the hub's line shows: always for a hub, otherwise only with
     /// the advanced settings on.
-    private func showsHubLine(_ d: Control.Device) -> Bool {
+    private func showsHubLine(_ d: Device) -> Bool {
         advanced || (d.isSelf ? model.status?.away?.hub == true : d.hub)
     }
 
     /// Whether it is a hub, and, with the advanced settings on, what this
     /// Mac may do about it, or why a device can never be a hub.
-    @ViewBuilder private func hubLine(_ d: Control.Device) -> some View {
+    @ViewBuilder private func hubLine(_ d: Device) -> some View {
         if d.isSelf ? model.status?.away?.hub == true : d.hub {
             Label { Text("This is the group's hub") } icon: { Image(systemName: "antenna.radiowaves.left.and.right") }
                 .foregroundStyle(palette.text)
@@ -419,14 +421,14 @@ struct DeviceDetail: View {
     /// never a member without the cap hub, a watch or a computer without root, and a
     /// computer only as the root or an admin with the hub power. Another
     /// computer turns sync away from home on itself, and is told so.
-    private func noHub(_ d: Control.Device) -> LocalizedStringKey? {
+    private func noHub(_ d: Device) -> LocalizedStringKey? {
         switch d.role {
-        case "phone": return "A phone is never a hub."
-        case "watch": return "A watch is never a hub."
+        case .phone: return "A phone is never a hub."
+        case .watch: return "A watch is never a hub."
         default: break
         }
         if !d.can("hub") { return "This device is never a hub." }
-        if d.store == "rootless" { return "It runs without administrator rights, so it is never a hub." }
+        if d.rootless { return "It runs without administrator rights, so it is never a hub." }
         if d.frozen { return "It is frozen: the main device unfreezes it first." }
         // A hub that reads the copies is the root or an admin; an admin
         // makes any other computer a hub that only passes them on.

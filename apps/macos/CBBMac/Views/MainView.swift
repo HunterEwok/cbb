@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import CBBAPI
+import CBBModel
 import SwiftUI
 
 /// How the window shows the devices; the toolbar switches.
@@ -123,6 +125,8 @@ struct MainView: View {
         .sheet(isPresented: $joining) { JoinSheet().modifier(Themed()) }
         .sheet(isPresented: $joiningByInvite) { JoinInviteSheet().modifier(Themed()) }
         .sheet(isPresented: $model.settingsShown) { SettingsView().environmentObject(model).modifier(Themed()) }
+        // The recovery sheet goes only with the user's word that it is kept.
+        .sheet(item: Binding(get: { model.newSheet }, set: { _ in })) { NewGroupSheet(sheet: $0).modifier(Themed()) }
         .sheet(item: Binding(get: { model.bug }, set: { if $0 == nil, model.bug != nil { Task { await model.cancelBug() } } })) {
             BugSheet(offer: $0).modifier(Themed())
         }
@@ -194,7 +198,7 @@ struct MainView: View {
     }
 
     /// The devices the search and the filter leave.
-    private var found: [Control.Device] {
+    private var found: [Device] {
         model.devices.filter { d in
             (query.isEmpty || d.name.localizedCaseInsensitiveContains(query) || (d.system?.localizedCaseInsensitiveContains(query) ?? false))
                 && (filter != .online || d.online) && (filter != .attention || d.frozen)
@@ -223,7 +227,7 @@ enum PauseTime: Int64, CaseIterable, Identifiable {
 
 /// A tile: the icon, the name, the system and whether it is online.
 struct DeviceTile: View {
-    let device: Control.Device
+    let device: Device
     let selected: Bool
     @EnvironmentObject private var model: MacModel
     @Environment(\.palette) private var palette
@@ -275,7 +279,7 @@ struct DeviceTile: View {
 /// until undone; a right click or a hold picks a time. The tile shows the
 /// new state at once.
 struct MuteCorner: View {
-    let device: Control.Device
+    let device: Device
     @EnvironmentObject private var model: MacModel
     @Environment(\.palette) private var palette
     @Environment(\.themeStyle) private var style
@@ -344,7 +348,7 @@ struct MuteCorner: View {
 
 /// A row of the list.
 struct DeviceRow: View {
-    let device: Control.Device
+    let device: Device
     let selected: Bool
     @Environment(\.palette) private var palette
 
@@ -369,7 +373,7 @@ struct DeviceRow: View {
 
 /// Where sync away from home stands, in a word.
 struct AwayBadge: View {
-    let away: Control.Away?
+    let away: Away?
     @Environment(\.palette) private var palette
 
     var body: some View {

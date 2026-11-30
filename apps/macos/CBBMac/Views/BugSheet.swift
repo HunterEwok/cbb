@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import CBBAPI
+import CBBModel
 import SwiftUI
 
 /// The bug report's question in release mode (docs/core-api.md, "Bug

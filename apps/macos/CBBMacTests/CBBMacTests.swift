@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import CBBAPI
+import CBBModel
 import Carbon.HIToolbox
 import SwiftUI
 import XCTest
@@ -28,145 +30,204 @@ final class CBBMacTests: XCTestCase {
         XCTAssertEqual(text, "{\"args\":{},\"len\":2,\"op\":\"copy\"}\nhi")
     }
 
-    /// An answer is read only once all of it has come, and its devices
-    /// keep what the service leaves out as false.
-    func testDecode() throws {
-        let line = #"{"len":3,"ok":{"devices":[{"id":"ab12","name":"deck","role":"member","caps":["admin","dials","hub"],"os":"linux","online":true,"self":true,"os_version":"Ubuntu 24.04","last_seen_ms":5,"mode":"own"},{"id":"cd34"}]}}"#
-        let whole = Data((line + "\nxyz").utf8)
-        XCTAssertNil(try Control.decode(whole.prefix(10)))
-        XCTAssertNil(try Control.decode(whole.dropLast()))
-        let (header, body, used) = try XCTUnwrap(try Control.decode(whole + Data("more".utf8)))
-        XCTAssertEqual(body, Data("xyz".utf8))
-        XCTAssertEqual(used, whole.count)
-        let devices = try XCTUnwrap(header.devices)
-        XCTAssertEqual(devices[0].osVersion, "Ubuntu 24.04")
-        XCTAssertTrue(devices[0].online && devices[0].isSelf)
-        XCTAssertEqual(devices[0].lastSeenMS, 5)
-        XCTAssertTrue(devices[0].can("hub"))
-        XCTAssertEqual(devices[0].mode, "own")
-        XCTAssertNil(devices[1].mode)
-        XCTAssertEqual(devices[1].name, "cd34")
-        XCTAssertFalse(devices[1].admin || devices[1].online)
-        XCTAssertEqual(devices[1].kind, .desktop)
-        XCTAssertEqual(devices[0].systemWithVersion, "Ubuntu 24.04")
+    /// A device reads from the group's list: its display name over its
+    /// name, its ID in hex, and what it may be.
+    func testDevice() {
+        var d = Cbb_Api_V1_Device()
+        d.id = Data([0xab, 0x12])
+        d.name = "deck"
+        d.displayName = "Deck"
+        d.kind = .computer
+        d.caps = ["admin", "dials", "hub"]
+        d.os = "linux"
+        d.osVersion = "Ubuntu 24.04"
+        d.online = true
+        d.self_p = true
+        d.lastSeenMs = 5
+        d.mode = "own"
+        d.standing.muted = true
+        d.standing.mutedUntilMs = 1_700_000_000_000
+        let dev = Device(d)
+        XCTAssertEqual(dev.id, "ab12")
+        XCTAssertEqual(dev.name, "Deck")
+        XCTAssertTrue(dev.online && dev.isSelf)
+        XCTAssertEqual(dev.lastSeenMS, 5)
+        XCTAssertTrue(dev.can("hub"))
+        XCTAssertEqual(dev.mode, "own")
+        XCTAssertTrue(dev.muted)
+        XCTAssertEqual(dev.mutedUntilMS, 1_700_000_000_000)
+        XCTAssertEqual(dev.systemWithVersion, "Ubuntu 24.04")
+        var bare = Cbb_Api_V1_Device()
+        bare.id = Data([0xcd, 0x34])
+        let other = Device(bare)
+        XCTAssertEqual(other.name, "cd34")
+        XCTAssertNil(other.mode)
+        XCTAssertFalse(other.admin || other.online || other.muted)
+        XCTAssertEqual(other.kind, .desktop)
+        var phone = bare
+        phone.kind = .phone
+        phone.caps = ["hub"]
+        XCTAssertFalse(Device(phone).can("hub"), "only a member has capabilities")
     }
 
-    /// The status's reasons why the Mac does not sync read back with their
-    /// parameters, and each code the core gives has words of its own.
-    func testWhy() throws {
-        let json = #"{"device":"me","group":"g","role":"member","version":"dev","why":[{"code":"tunnel_blocked","level":"stop","device":"pi","detail":"no answer"},{"code":"muted","level":"warn","until_ms":1700000000000}]}"#
-        let st = try JSONDecoder().decode(Control.Status.self, from: Data(json.utf8))
-        let why = try XCTUnwrap(st.why)
-        XCTAssertEqual(why.map(\.code), ["tunnel_blocked", "muted"])
-        XCTAssertEqual(why[0].device, "pi")
-        XCTAssertNotNil(why[1].until)
+    /// The engine's answers make one status: this Mac's ID in hex, the
+    /// reasons with their parameters, the removal and the newer records
+    /// among them, and the group's settings and conflicts.
+    func testStatus() throws {
+        var hello = Cbb_Api_V1_EngineHelloResult()
+        hello.version = "dev"
+        var s = Cbb_Api_V1_EngineStatusResult()
+        s.device.id = Data([0x0a])
+        s.group = "g"
+        s.update = "0.6.1"
+        s.bug = true
+        var blocked = Cbb_Api_V1_Why()
+        blocked.code = "tunnel_blocked"
+        blocked.level = .stop
+        blocked.device.name = "pi"
+        blocked.detail = "no answer"
+        var muted = Cbb_Api_V1_Why()
+        muted.code = "muted"
+        muted.level = .warn
+        muted.untilMs = 1_700_000_000_000
+        var newer = Cbb_Api_V1_Why()
+        newer.code = "newer"
+        newer.level = .info
+        newer.value = "4"
+        s.why = [blocked, muted, newer]
+        var g = Cbb_Api_V1_GroupSnapshotResult()
+        g.keyLevel = .keyFiles
+        g.copyTtlMs = 120_000
+        var c = Cbb_Api_V1_GroupSnapshotResult.Conflict()
+        c.kind = "admins"
+        var a = Cbb_Api_V1_DeviceRef()
+        a.name = "studio"
+        a.id = Data([0x0b])
+        var b = Cbb_Api_V1_DeviceRef()
+        b.name = "laptop"
+        c.devices = [a, b]
+        g.conflicts = [c]
+        let st = Status(hello: hello, status: s, group: g, away: .init(), notices: [])
+        XCTAssertEqual(st.device, "0a")
+        XCTAssertEqual(st.version, "dev")
+        XCTAssertEqual(st.update, "0.6.1")
+        XCTAssertTrue(st.bug)
+        XCTAssertFalse(st.removed)
+        XCTAssertNil(st.away)
+        XCTAssertEqual(st.why.map(\.code), ["tunnel_blocked", "muted", "newer"])
+        XCTAssertEqual(st.why[0].level, "stop")
+        XCTAssertEqual(st.why[0].device, "pi")
+        XCTAssertNotNil(st.why[1].until)
+        XCTAssertEqual(st.newer, 4)
+        XCTAssertEqual(st.keyLevel, .keyFiles)
+        XCTAssertEqual(st.ttlMS, 120_000)
+        XCTAssertEqual(st.secretTTLMS, 60_000, "an unset lifetime keeps the default")
+        XCTAssertEqual(st.conflicts, [Conflict(kind: "admins", signers: [.init(name: "studio", id: "0b"), .init(name: "laptop", id: nil)])])
+        var removed = Cbb_Api_V1_Why()
+        removed.code = "removed"
+        s.why = [removed]
+        XCTAssertTrue(Status(hello: hello, status: s, group: g, away: .init(), notices: []).removed)
+    }
+
+    /// Each reason the core gives (testdata/why) has words of its own.
+    func testWhyWords() throws {
         var url = URL(fileURLWithPath: #filePath)
         for _ in 0..<4 { url.deleteLastPathComponent() }
         let data = try Data(contentsOf: url.appendingPathComponent("testdata/why/vectors.json"))
-        struct Case: Decodable { var want: [WhyReason] }
-        for c in try JSONDecoder().decode([Case].self, from: data) {
-            for r in c.want {
+        let cases = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [[String: Any]])
+        var n = 0
+        for c in cases {
+            for w in c["want"] as? [[String: Any]] ?? [] {
+                let r = WhyReason(code: w["code"] as? String ?? "", level: w["level"] as? String ?? "")
                 XCTAssertNotEqual(WhyList.title(r), Text(verbatim: r.code), r.code)
+                n += 1
             }
         }
+        XCTAssertGreaterThan(n, 10)
     }
 
-    /// A mute goes out with its time as the service reads it, and a muted
-    /// device, this Mac's mute and its sync turned off read back; the mute shows an
-    /// alert that an admin ends.
-    func testMute() throws {
-        var h = Control.Header(op: "mute")
-        h.forMS = 900_000
-        XCTAssertEqual(String(decoding: try Control.encode(h), as: UTF8.self), "{\"args\":{\"for_ms\":900000},\"len\":0,\"op\":\"mute\"}\n")
-        let line = #"{"ok":{"status":{"device":"me","role":"member","version":"dev","group":"g","mode":"own","sync_until_ms":1700000000000,"muted":true,"muted_until_ms":0},"devices":[{"id":"ab12","muted":true,"muted_until_ms":1700000000000},{"id":"cd34"}]}}"#
-        let (header, _, _) = try XCTUnwrap(try Control.decode(Data((line + "\n").utf8)))
-        let st = try XCTUnwrap(header.status)
-        XCTAssertEqual(st.muted, true)
+    /// An admin's mute and this Mac's sync turned off read from the
+    /// status; the mute shows an alert that an admin ends.
+    func testMute() {
+        var s = Cbb_Api_V1_EngineStatusResult()
+        s.group = "g"
+        s.standing.syncOff = true
+        s.standing.syncOffUntilMs = 1_700_000_000_000
+        s.standing.muted = true
+        let st = Status(hello: .init(), status: s, group: .init(), away: .init(), notices: [])
+        XCTAssertTrue(st.muted)
         XCTAssertNil(MacModel.date(ms: st.mutedUntilMS))
-        XCTAssertEqual(st.mode, "own")
+        XCTAssertTrue(st.syncOff)
         XCTAssertEqual(MacModel.date(ms: st.syncUntilMS)?.timeIntervalSince1970, 1_700_000_000)
-        let devices = try XCTUnwrap(header.devices)
-        XCTAssertTrue(devices[0].muted)
-        XCTAssertEqual(devices[0].mutedUntilMS, 1_700_000_000_000)
-        XCTAssertFalse(devices[1].muted)
         let alerts = GroupAlerts.lines(st)
         XCTAssertEqual(alerts.count, 1)
         XCTAssertTrue(alerts[0].unmute)
-        XCTAssertTrue(GroupAlerts.lines(Control.Status(device: "me", group: "g", role: "member", version: "dev")).isEmpty)
-        // This Mac itself is unmuted on the plain socket, without the
-        // password; another device takes the administrator.
-        let own = try XCTUnwrap(MacModel.ownMute("me", on: false, me: "me"))
-        XCTAssertEqual(String(decoding: try Control.encode(own), as: UTF8.self), "{\"args\":{\"device\":\"me\"},\"len\":0,\"op\":\"unmute\"}\n")
-        XCTAssertEqual(MacModel.ownMute("me", on: true, forMS: 60000, me: "me")?.forMS, 60000)
-        XCTAssertNil(MacModel.ownMute("ab12", on: false, me: "me"))
-        XCTAssertNil(MacModel.ownMute("me", on: false, me: nil))
+        XCTAssertTrue(GroupAlerts.lines(Status()).isEmpty)
+        XCTAssertTrue(GroupAlerts.lines(nil).isEmpty)
     }
 
-    /// The member's notices in the status read with their arguments, each
-    /// kind in a sentence with the devices by name, and a kind of a later
-    /// version not at all; hiding one goes on the plain socket.
+    /// The member's notices read in a sentence each, with the devices by
+    /// name, and a kind of a later version not at all.
     func testNotices() throws {
-        let line = #"{"device":"me","role":"member","version":"dev","notices":[{"id":"r","kind":"root_room_waiting","args":{"percent":60}},{"id":"f","kind":"frozen_holding","args":{"device":"ab12"}},{"id":"CQkJ","kind":"returned_after_removal","args":{"device":"cd34","devices":1},"dismissable":true},{"id":"a","kind":"ack_owed","args":{"removals":1,"days_left":3}},{"id":"x","kind":"later"}]}"#
-        let st = try JSONDecoder().decode(Control.Status.self, from: Data(line.utf8))
-        let notices = try XCTUnwrap(st.notices)
-        XCTAssertEqual(notices.map(\.kind), ["root_room_waiting", "frozen_holding", "returned_after_removal", "ack_owed", "later"])
-        XCTAssertEqual(notices[3].args?.daysLeft, 3)
-        XCTAssertEqual(notices[2].dismissable, true)
+        func notice(_ kind: String, _ args: [String: String] = [:]) -> Cbb_Api_V1_Notice {
+            var n = Cbb_Api_V1_Notice()
+            n.id = kind
+            n.kind = kind
+            n.args = args
+            return n
+        }
         let names = ["ab12": "Studio"]
         // In whatever language the Mac speaks: the share and the names in
         // their sentences.
-        XCTAssertTrue(try XCTUnwrap(GroupNotices.text(notices[0], names: names)).contains("60%"))
-        XCTAssertTrue(try XCTUnwrap(GroupNotices.text(notices[1], names: names)).contains("Studio"))
-        XCTAssertTrue(try XCTUnwrap(GroupNotices.text(notices[2], names: names)).contains("cd34"))
-        XCTAssertNotNil(GroupNotices.text(notices[3], names: names))
-        XCTAssertNil(GroupNotices.text(notices[4], names: names))
+        XCTAssertTrue(try XCTUnwrap(GroupNotices.text(notice("root_room_waiting", ["percent": "60"]), names: names)).contains("60"))
+        XCTAssertTrue(try XCTUnwrap(GroupNotices.text(notice("frozen_holding", ["device": "ab12"]), names: names)).contains("Studio"))
+        XCTAssertTrue(try XCTUnwrap(GroupNotices.text(notice("returned_after_removal", ["device": "cd34", "devices": "1"]), names: names)).contains("cd34"))
+        XCTAssertNotNil(GroupNotices.text(notice("ack_owed", ["removals": "1", "days_left": "3"]), names: names))
+        XCTAssertNil(GroupNotices.text(notice("later"), names: names))
         for kind in ["change_arriving", "removals_waiting", "checkpoint_stuck"] {
-            XCTAssertNotNil(GroupNotices.text(Control.Notice(id: kind, kind: kind), names: [:]), kind)
+            XCTAssertNotNil(GroupNotices.text(notice(kind), names: [:]), kind)
         }
     }
 
-    /// What cbb pair -invite -app writes reads as this Mac's fingerprint.
-    func testJoinState() throws {
-        let j = try JSONDecoder().decode(MacModel.JoinState.self, from: Data(#"{"fingerprint":"AAAA BBBB CCCC"}"#.utf8))
-        XCTAssertEqual(j.fingerprint, "AAAA BBBB CCCC")
-        XCTAssertNil(j.done)
-        XCTAssertEqual(try JSONDecoder().decode(MacModel.JoinState.self, from: Data(#"{"fingerprint":"A","done":true}"#.utf8)).done, true)
-    }
-
-    /// What cbb pair -app writes in a group reads as the pairing window,
-    /// and its QR code draws.
+    /// The pairing window shows its six digits in two groups, and its QR
+    /// code draws.
     func testPairingWindow() throws {
-        let line = #"{"code":"654321","qr":"cbb://pair?addr=192.168.1.5:8764&c=654321","address":"192.168.1.5:8764","expires":300}"#
-        let w = try JSONDecoder().decode(MacModel.PairingWindow.self, from: Data(line.utf8))
-        XCTAssertEqual(w.expires, 300)
-        XCTAssertEqual(w.address, "192.168.1.5:8764")
+        let w = MacModel.PairingWindow(code: "654321", qr: "cbb://pair?addr=192.168.1.5:8764&c=654321", ends: Date())
         XCTAssertEqual(w.digits, "654 321")
-        XCTAssertNil(w.done)
+        XCTAssertNil(w.refused)
         let image = try XCTUnwrap(QRCode.image(w.qr))
         XCTAssertGreaterThan(image.size.width, 20)
-        let joined = #"{"code":"654321","qr":"cbb://pair?c=654321","expires":300,"refused":"the code did not match","done":true,"name":"laptop"}"#
-        let j = try JSONDecoder().decode(MacModel.PairingWindow.self, from: Data(joined.utf8))
-        XCTAssertEqual(j.refused, "the code did not match")
-        XCTAssertEqual(j.done, true)
-        XCTAssertEqual(j.name, "laptop")
-        let bad = #"{"code":"12","qr":"x","expires":1}"#
-        XCTAssertNil(try JSONDecoder().decode(MacModel.PairingWindow.self, from: Data(bad.utf8)).digits)
+        XCTAssertNil(MacModel.PairingWindow(code: "12", qr: "x", ends: Date()).digits)
+        XCTAssertNil(MacModel.PairingWindow(code: "١٢٣٤٥٦", qr: "x", ends: Date()).digits)
     }
 
-    /// The status says a bug report waits, and the service's answer to bug
-    /// reads as the sheet shows it.
-    func testBugOffer() throws {
-        let line = #"{"ok":{"status":{"device":"me","role":"member","version":"dev","bug":true}}}"#
-        let (header, _, _) = try XCTUnwrap(try Control.decode(Data((line + "\n").utf8)))
-        XCTAssertEqual(header.status?.bug, true)
-        let body = #"{"report":{"v":1,"details":"panic: boom at member/src/x.rs:1:2","where":"member/src/x.rs:1:2"},"fingerprint":"f","post":"","url":"https://bug.cbb.tools/","action":"ask","offer_always":true,"fixed_in":"0.6.1"}"#
-        let o = try XCTUnwrap(MacModel.bugOffer(Data(body.utf8)))
-        XCTAssertEqual(o.action, "ask")
-        XCTAssertTrue(o.offerAlways)
-        XCTAssertEqual(o.fixedIn, "0.6.1")
-        XCTAssertEqual(o.details, "panic: boom at member/src/x.rs:1:2")
-        XCTAssertTrue(o.report.contains("\"where\" : \"member/src/x.rs:1:2\""), o.report)
-        XCTAssertNil(MacModel.bugOffer(Data("{}".utf8)))
+    /// What the app asks without changing anything goes without macOS's
+    /// prompt and gives up after a while; a change asks first, and the
+    /// wait for a process's next step has no time limit.
+    func testEngineReads() {
+        XCTAssertTrue(ServiceEngine.reads(.engineStatus(.init())))
+        XCTAssertTrue(ServiceEngine.reads(.devicesView(.init())))
+        XCTAssertFalse(ServiceEngine.reads(.membersRemove(.init())))
+        XCTAssertFalse(ServiceEngine.reads(.processOpen(.init())))
+        XCTAssertEqual(ServiceEngine.patience(.engineStatus(.init())), 10)
+        XCTAssertEqual(ServiceEngine.patience(.processNext(.init())), 0)
+        XCTAssertEqual(ServiceEngine.patience(.membersRemove(.init())), 0)
+    }
+
+    /// A request goes out in a frame: its length in four bytes, then it;
+    /// a frame too large or empty is refused.
+    func testFrames() throws {
+        var req = ApiRequest()
+        req.op = .engineStatus(.init())
+        let body = try req.serializedData()
+        var buffer = try ApiFrames.frame(body)
+        XCTAssertEqual(buffer.count, body.count + 4)
+        var part = buffer.prefix(3)
+        XCTAssertNil(try ApiFrames.take(&part))
+        XCTAssertEqual(try ApiFrames.take(&buffer), body)
+        XCTAssertTrue(buffer.isEmpty)
+        XCTAssertThrowsError(try ApiFrames.frame(Data()))
+        XCTAssertThrowsError(try ApiFrames.frame(Data(count: ApiFrames.max + 1)))
     }
 
     func testBadHeader() {
@@ -174,15 +235,12 @@ final class CBBMacTests: XCTestCase {
         XCTAssertThrowsError(try Control.decode(Data(repeating: 0x41, count: Control.maxHeader + 1)))
     }
 
-    /// Every argument reaches cbb as one word, whatever a name holds.
+    /// Every argument reaches cbb as one word, whatever it holds.
     func testShellCommand() {
-        let line = Admin.shellCommand("/usr/local/bin/cbb", ["rename", "ab12", "Bob's \"Mac\" $(x)"], answer: false, details: true)
-        XCTAssertEqual(line, #"CBB_DEBUG=1 '/usr/local/bin/cbb' 'rename' 'ab12' 'Bob'\''s "Mac" $(x)'"#)
-        XCTAssertEqual(Admin.shellCommand("/usr/local/bin/cbb", ["global", "on"], answer: true, details: false), "echo yes | '/usr/local/bin/cbb' 'global' 'on'")
+        let line = Admin.shellCommand("/usr/local/bin/cbb", ["update", "Bob's \"Mac\" $(x)"], details: true)
+        XCTAssertEqual(line, #"CBB_DEBUG=1 '/usr/local/bin/cbb' 'update' 'Bob'\''s "Mac" $(x)'"#)
+        XCTAssertEqual(Admin.shellCommand("/usr/local/bin/cbb", ["update"], details: false), "'/usr/local/bin/cbb' 'update'")
         XCTAssertEqual(Admin.appleScript(shell: #"a "b" \c"#), #"do shell script "a \"b\" \\c" with administrator privileges"#)
-        // cbb pair -code reads the digits from a file, never from the command line.
-        XCTAssertEqual(Admin.shellCommand("/usr/local/bin/cbb", ["pair", "-code"], answer: false, input: "/tmp/in's.txt", details: false),
-                       #"'/usr/local/bin/cbb' 'pair' '-code' < '/tmp/in'\''s.txt'"#)
     }
 
     /// The six digits a pairing window shows are typed with or without a space
@@ -197,13 +255,6 @@ final class CBBMacTests: XCTestCase {
         XCTAssertNil(MacModel.shownCode("١٢٣٤٥٦"), "only ASCII digits")
     }
 
-    /// The update the group passed around reads from the status.
-    func testUpdate() throws {
-        let line = #"{"ok":{"status":{"device":"me","role":"member","version":"0.5.0","group":"g","update":"0.6.0"}}}"#
-        let (header, _, _) = try XCTUnwrap(try Control.decode(Data((line + "\n").utf8)))
-        XCTAssertEqual(header.status?.update, "0.6.0")
-    }
-
     func testAdminFailure() {
         XCTAssertEqual(Admin.failure("0:80: execution error: User canceled. (-128)"), .cancelled)
         XCTAssertEqual(
@@ -212,30 +263,13 @@ final class CBBMacTests: XCTestCase {
         )
     }
 
-    /// cbb runs as the user, with macOS's confirmation, except where it
-    /// needs root itself; its exit codes say a cancelled prompt and an
-    /// action only the administrator may take.
-    func testAdminAsUser() throws {
-        XCTAssertTrue(Admin.needsRoot(["update"]))
-        XCTAssertTrue(Admin.needsRoot(["pair", "-code"]))
-        XCTAssertTrue(Admin.needsRoot(["pair", "-invite", "-", "-app", "/tmp/x.json"]))
-        XCTAssertFalse(Admin.needsRoot(["pair", "-app", "/tmp/x.json"]))
-        XCTAssertFalse(Admin.needsRoot(["remove", "ab12"]))
-        XCTAssertEqual(try Admin.userResult(0, printed: "Removed.\n", stderr: ""), .done("Removed."))
-        XCTAssertEqual(try Admin.userResult(77, printed: "", stderr: "cbb: only the administrator"), .needsAdmin)
-        XCTAssertThrowsError(try Admin.userResult(75, printed: "", stderr: "")) { XCTAssertEqual($0 as? Admin.Failure, .cancelled) }
-        XCTAssertThrowsError(try Admin.userResult(1, printed: "", stderr: "cbb: no device \"x\" in the group\n")) {
-            XCTAssertEqual($0 as? Admin.Failure, .failed("no device \"x\" in the group", detail: "cbb: no device \"x\" in the group"))
-        }
-    }
-
     func testKind() {
-        var phone = Control.Device(id: "1", name: "phone", role: "phone", os: "ios")
+        var phone = Device(id: "1", name: "phone", role: .phone, os: "ios")
         XCTAssertEqual(phone.kind, .phone)
         phone.form = "tablet"
         XCTAssertEqual(phone.kind, .tablet)
-        XCTAssertEqual(Control.Device(id: "2", name: "mac", os: "macos").kind, .laptop)
-        XCTAssertEqual(Control.Device(id: "3", name: "board", os: "none").kind, .board)
+        XCTAssertEqual(Device(id: "2", name: "mac", os: "macos").kind, .laptop)
+        XCTAssertEqual(Device(id: "3", name: "board", role: .small, os: "none").kind, .board)
     }
 
     func testOrbitSpots() {
@@ -273,24 +307,42 @@ final class CBBMacTests: XCTestCase {
     }
 
     /// The window draws the member's view: its tiles in order, the
-    /// devices in them, and whether the user changed the order; a change
-    /// goes out as arrange takes it.
+    /// devices in them as the list gives them, and whether the user
+    /// changed the order.
     @MainActor
     func testView() throws {
-        let line = #"{"ok":{"view":{"tiles":[{"device":{"id":"me","self":true}},{"device":{"id":"a","online":true}},{"collection":{"id":"c1","name":"Office","devices":[{"id":"b"},{"id":"c"}]}}],"online":1,"others":3,"custom":true}}}"#
-        let (header, _, _) = try XCTUnwrap(try Control.decode(Data((line + "\n").utf8)))
+        func tile(_ id: UInt8) -> Cbb_Api_V1_Tile {
+            var t = Cbb_Api_V1_Tile()
+            t.device = Data([id])
+            return t
+        }
+        var office = Cbb_Api_V1_Collection()
+        office.id = "c1"
+        office.name = "Office"
+        office.devices = [Data([0x0b]), Data([0x0c])]
+        var c = Cbb_Api_V1_Tile()
+        c.collection = office
+        var view = Cbb_Api_V1_DevicesViewResult()
+        view.tiles = [tile(0x01), tile(0x0a), c]
+        view.custom = true
+        let list: [Cbb_Api_V1_Device] = ([0x01, 0x0a, 0x0b, 0x0c] as [UInt8]).map { id in
+            var d = Cbb_Api_V1_Device()
+            d.id = Data([id])
+            d.self_p = id == 0x01
+            d.online = id == 0x0a
+            return d
+        }
         let model = MacModel(defaults: try XCTUnwrap(UserDefaults(suiteName: "cbb-mac-view-test")))
-        model.show(status: Control.Status(device: "me", group: "g1", role: "member", version: "dev"), view: try XCTUnwrap(header.view))
-        XCTAssertEqual(model.arranged.map(\.id), ["d:me", "d:a", "c:c1"])
-        XCTAssertEqual(model.devices.map(\.id), ["me", "a", "b", "c"])
-        XCTAssertEqual(model.collection(holding: "c")?.name, "Office")
+        var st = Status()
+        st.device = "01"
+        st.group = "g1"
+        model.show(status: st, devices: list, view: view)
+        XCTAssertEqual(model.arranged.map(\.id), ["d:01", "d:0a", "c:c1"])
+        XCTAssertEqual(model.devices.map(\.id), ["01", "0a", "0b", "0c"])
+        XCTAssertEqual(model.collection(holding: "0c")?.name, "Office")
         XCTAssertTrue(model.customOrder)
         XCTAssertEqual(model.others.count, 3)
-
-        var h = Control.Header(op: "arrange")
-        h.arrange = try JSONDecoder().decode(Control.Change.self, from: Arrangement.Op.move(.device("a"), before: .collection("c1")).data)
-        let text = String(decoding: try Control.encode(h), as: UTF8.self)
-        XCTAssertEqual(text, #"{"args":{"arrange":{"before":{"collection":"c1"},"item":{"device":"a"},"op":"move"}},"len":0,"op":"arrange"}"# + "\n")
+        XCTAssertEqual(model.others.filter(\.online).map(\.id), ["0a"])
     }
 
     /// Settings fit their sheet: no row reaches past its edges (the language
@@ -301,7 +353,11 @@ final class CBBMacTests: XCTestCase {
     func testSettingsFit() throws {
         let model = MacModel(defaults: try XCTUnwrap(UserDefaults(suiteName: "cbb-mac-settings-test")))
         let version = "cbb v0.5.1-0.20261109114050-97499ee40fb3 darwin/arm64 with a longer tail"
-        model.show(status: Control.Status(device: "me", group: "g1", role: "member", version: version), view: Control.View())
+        var st = Status()
+        st.device = "01"
+        st.group = "g1"
+        st.version = version
+        model.show(status: st, devices: [], view: .init())
         let host = NSHostingView(rootView: SettingsView().environmentObject(model).modifier(Themed()))
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 900), styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
