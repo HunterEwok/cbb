@@ -72,7 +72,10 @@ tasks.test {
 }
 
 // build/reports/jacoco/test/jacocoTestReport.xml, which tools/coverage reads.
+// The app API's generated messages (src/generated, package cbb.api.v1) are
+// Wire's code, not the kit's, and stay out of the count.
 tasks.jacocoTestReport {
     dependsOn(tasks.test)
     reports { xml.required.set(true); html.required.set(false) }
+    classDirectories.setFrom(files(classDirectories.files.map { fileTree(it) { exclude("cbb/api/v1/**") } }))
 }

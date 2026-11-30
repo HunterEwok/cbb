@@ -19,22 +19,26 @@ bin=$here/node_modules/.bin
 rm -rf "$out"
 mkdir -p "$out"
 cd "$root/api/proto"
-# shellcheck disable=SC2046 # one argument per schema file
 flags="-p . -t static-module -w es6 --force-number --no-verify --no-convert --no-delimited --no-service"
 # The types come from the code's comments; the code goes without them.
-# shellcheck disable=SC2086 # the flags are words
+# shellcheck disable=SC2046,SC2086 # the flags are words, one argument per schema file
 "$bin/pbjs" $flags -o "$out/cbb.js" $(ls cbb/api/v1/*.proto)
 "$bin/pbts" --no-comments -o "$out/cbb.d.ts" "$out/cbb.js"
-# shellcheck disable=SC2086
+# shellcheck disable=SC2046,SC2086
 "$bin/pbjs" $flags --no-comments -o "$out/cbb.js" $(ls cbb/api/v1/*.proto)
 # 64-bit numbers are numbers: the types need no Long.
 sed -i.orig '/^import Long = require("long");$/d' "$out/cbb.d.ts"
-# The port of protobuf.js for OpenHarmony, in place of its minimal build.
+# The port of protobuf.js for OpenHarmony, in place of its minimal build;
+# $protobuf is the generated code's name, not the shell's.
+# shellcheck disable=SC2016
 sed -i.orig 's#^import \* as \$protobuf from "protobufjs/minimal";#import $protobuf from "@ohos/protobufjs";#' "$out/cbb.js"
+# shellcheck disable=SC2016
 sed -i.orig 's#^import \* as \$protobuf from "protobufjs";#import $protobuf from "@ohos/protobufjs";#' "$out/cbb.d.ts"
 # The code goes without its indentation, which is most of its size: the file
 # stays under the repository's limit for one file (tools/repocheck).
 sed -i.orig 's/^ *//' "$out/cbb.js"
 rm -f "$out/cbb.js.orig" "$out/cbb.d.ts.orig"
+# shellcheck disable=SC2016
 grep -q '^import \$protobuf from "@ohos/protobufjs";' "$out/cbb.js"
+# shellcheck disable=SC2016
 grep -q '^import \$protobuf from "@ohos/protobufjs";' "$out/cbb.d.ts"

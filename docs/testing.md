@@ -480,8 +480,8 @@ Below the coverage table, `tools/coverage` enforces three hard gates that fail C
 | `rust-core` | Lines in `core/src`, excluding `third_party/` and `rustTestOnly` | `cargo llvm-cov nextest` across the two `cbb (Rust)` shards, merged by `cbb (Rust), the coverage` |
 | `rust-member` | Lines in `member/src`, excluding `rustTestOnly` (Rust tests alone) | Same as `rust-core` |
 | `rust-service` | Lines in `member/src` from Rust member tests and Go service/connector/phone-tunnel tests combined | `cargo llvm-cov` in `service tests on the Rust cbb, the coverage` |
-| `swift-kit` | Lines (and branches) in `apps/ios/CBBKit/Sources` | `swift test --enable-code-coverage` in `test and build (macOS), homebrew, Mac app` |
-| `kotlin-kit` | Lines (and branches) in `apps/android/kit` | JaCoCo in `Android app` |
+| `swift-kit` | Lines (and branches) in `apps/ios/CBBKit/Sources`, excluding the generated app API messages (`Sources/CBBAPI`) | `swift test --enable-code-coverage` in `test and build (macOS), homebrew, Mac app` |
+| `kotlin-kit` | Lines (and branches) in `apps/android/kit`, excluding the generated app API messages (`src/generated`) | JaCoCo in `Android app` |
 | `kotlin-watch` | Lines (and branches) in `apps/android/shared` (`WatchState` and shared design) | `createDebugUnitTestCoverageReport` (JaCoCo) in `Android app` |
 | `js-tray` | Lines in `apps/desktop/frontend` scripts | Browser coverage under `TestWindow` (`CBB_JS_COVERAGE`, LCOV) in `tray app (ubuntu-latest)` |
 | `cpp-aurora` | Lines in headless Aurora C++ sources (`apps/silica/src`: `errors.cpp`, `events.cpp`, `membership.cpp`, `core.cpp`, `platform/keystore_file.cpp`) | `apps/silica/tests/qt/run.sh` (Qt 5 + `gcovr` LCOV) in `Aurora and HarmonyOS apps' code on the computer` |

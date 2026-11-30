@@ -59,7 +59,9 @@ pub fn core_error(e: &Value, kind: Kind) -> api::Error {
         ),
     };
     if details.contains("not in this version") || message.contains("not in this version") {
-        return error::unavailable(&message).details(details);
+        // The details keep the core's own words and its cause.
+        let said = if details.is_empty() { message } else { format!("{message}: {details}") };
+        return error::unavailable(&said);
     }
     let (code, kind) = match kind {
         Kind::Refused => ("core/refused", api::error::Kind::Refused),
@@ -82,4 +84,25 @@ pub fn read_invite(r: &api::ProcessReadInvite) -> Result<api::ProcessReadInviteR
         refused.at("message").as_str().unwrap_or("This is not an invitation of CBB."),
     )
     .details(refused.at("reason").as_str().unwrap_or_default()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_this_version_lacks_keeps_the_cores_words_and_cause() {
+        let e = core_error(
+            &serde_json::json!({
+                "message": "the admin's action \"x\" does not work in this build yet",
+                "details": "the admin's action \"x\" is not in this version",
+            }),
+            Kind::Failed,
+        );
+        assert_eq!(e.code, "engine/unavailable");
+        assert!(e.details.contains("does not work in this build yet"), "{}", e.details);
+        assert!(e.details.contains("is not in this version"), "{}", e.details);
+        let e = core_error(&serde_json::json!("x is not in this version"), Kind::Refused);
+        assert_eq!((e.code.as_str(), e.details.as_str()), ("engine/unavailable", "x is not in this version"));
+    }
 }
