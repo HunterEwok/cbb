@@ -83,6 +83,7 @@ All notable changes to cbb are documented in this file. The format follows
   1.85.3; CodeQL's actions 4.39.4 and Scorecard's 2.6.0.
 - The HarmonyOS app's tests under Node build its ArkTS with TypeScript 7's `tsc`, which reads
   copies of the `.ets` files as `.ts`; the source maps still name the `.ets` lines.
+- The roadmap plans a study of protobuf.js 8 for the HarmonyOS app's API messages (item 72).
 
 ### Fixed
 - A computer that stops takes no new connection in its last moments: a member that dialed it

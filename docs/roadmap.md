@@ -361,6 +361,12 @@ documentation describes them.
   release candidate build on the bench's Raspberry Pi 4 (calm and load stands side by side,
   restarting the day counter on any code change; [Testing: soak](testing.md#soak)) plus the
   24-hour container soak (`E10`, [Test bench](maintainers/testbench.md), section 10).
+- **72.** **Planned for 0.7.** protobuf.js 8 for the HarmonyOS app's API messages: the app runs
+  them on the OpenHarmony port (`@ohos/protobufjs` 3.0.2), so `protobufjs-cli` stays on 1.x and
+  Dependabot skips the major versions (`.github/dependabot.yml`). To study: which protobuf.js the
+  port is built on and whether it runs the code of protobuf.js 8's generator; whether protobuf.js
+  8's own runtime passes ArkTS's rules in place of the port; then `apps/harmony/api/gen.sh` for
+  the new generator and a run on a HarmonyOS device.
 
 ## Devices that are hard to type into
 
