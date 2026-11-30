@@ -2475,6 +2475,10 @@ pub mod process_open {
         /// opens the port first (host.listen).
         #[prost(string, repeated, tag = "2")]
         pub addrs: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+        /// Core 0.6, the main device: the phone that joins becomes an admin with
+        /// the admin key it offers.
+        #[prost(bool, tag = "3")]
+        pub admin: bool,
     }
     /// Join a group from this device.
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2625,7 +2629,10 @@ pub mod process_answer {
         #[prost(bool, tag = "6")]
         Skip(bool),
         /// preview: devices to leave out of the new root's group, replacing
-        /// the earlier list; the preview shows the outcome again.
+        /// the earlier list; the preview shows the outcome again. need_key
+        /// (where the engine shows no preview, the service): the devices that
+        /// leave with the change once the key comes, replacing the earlier
+        /// list.
         #[prost(message, tag = "7")]
         LeaveOut(LeaveOut),
     }

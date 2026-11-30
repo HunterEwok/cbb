@@ -29,6 +29,9 @@ message ProcessOpen {
     // QR code names with the member port's: a phone's app knows them, and
     // opens the port first (host.listen).
     repeated string addrs = 2;
+    // Core 0.6, the main device: the phone that joins becomes an admin with
+    // the admin key it offers.
+    bool admin = 3;
   }
 
   // Join a group from this device.
@@ -101,7 +104,10 @@ message ProcessAnswer {
     // show_recovery: no YubiKey.
     bool skip = 6;
     // preview: devices to leave out of the new root's group, replacing
-    // the earlier list; the preview shows the outcome again.
+    // the earlier list; the preview shows the outcome again. need_key
+    // (where the engine shows no preview, the service): the devices that
+    // leave with the change once the key comes, replacing the earlier
+    // list.
     LeaveOut leave_out = 7;
   }
 

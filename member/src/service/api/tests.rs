@@ -208,7 +208,9 @@ fn the_pairing_window_is_a_process() {
     let la = a.start_live(&config(&base, Vec::new())).unwrap();
     let mut root = App::new(&a, true);
     // The pairing window as a process: its code, then let go.
-    let open = Op::ProcessOpen(api::ProcessOpen { kind: Some(api::process_open::Kind::AddDevice(Default::default())) });
+    // On the root the window may make the phone that joins an admin.
+    let add = api::process_open::AddDevice { admin: true, ..Default::default() };
+    let open = Op::ProcessOpen(api::ProcessOpen { kind: Some(api::process_open::Kind::AddDevice(add)) });
     let R::ProcessOpen(p) = root.ok(open) else { panic!() };
     let mut version = p.state.unwrap().version;
     let code = loop {
@@ -226,6 +228,42 @@ fn the_pairing_window_is_a_process() {
     assert!(root.ok(Op::ProcessClose(api::ProcessClose { process: p.process.clone() })) == R::Done(api::Done {}));
     let e = root.error(Op::ProcessNext(api::ProcessNext { process: p.process, version: 0, timeout_ms: 0 }));
     assert_eq!(e.code, "process/unknown");
+
+    // The root renames a device; the answer names its earlier name.
+    let rename = api::DevicesDisplayName { device: la.mesh.device().0.to_vec(), name: "far desk".into() };
+    let R::DevicesDisplayName(r) = root.ok(Op::DevicesDisplayName(rename)) else { panic!() };
+    assert_eq!(r.previous, "desk");
+    let R::DevicesList(d) = root.ok(Op::DevicesList(api::DevicesList { offline: true })) else { panic!() };
+    assert!(d.devices.iter().any(|x| x.name == "far desk"));
+    let e = root.error(Op::DevicesDisplayName(api::DevicesDisplayName { device: vec![1; 16], name: String::new() }));
+    assert_eq!(e.code, "api/args");
+
+    // A change of the main device takes the devices that leave before the
+    // key; the root itself is refused and may try again.
+    let open =
+        Op::ProcessOpen(api::ProcessOpen { kind: Some(api::process_open::Kind::ChangeRoot(Default::default())) });
+    let R::ProcessOpen(p) = root.ok(open) else { panic!() };
+    assert!(matches!(p.state.unwrap().state, Some(Ps::NeedKey(_))));
+    let leave = |devices: Vec<Vec<u8>>| {
+        Op::ProcessAnswer(api::ProcessAnswer {
+            process: p.process.clone(),
+            answer: Some(api::process_answer::Answer::LeaveOut(api::process_answer::LeaveOut { devices })),
+        })
+    };
+    assert!(matches!(root.ok(leave(vec![vec![7; 16]])), R::Done(_)));
+    assert!(matches!(root.ok(leave(Vec::new())), R::Done(_)));
+    let sheet = Op::ProcessAnswer(api::ProcessAnswer {
+        process: p.process.clone(),
+        answer: Some(api::process_answer::Answer::Sheet(api::process_answer::Sheet {
+            sheet: Some(api::process_answer::sheet::Sheet::Text("no sheet".into())),
+        })),
+    });
+    assert!(matches!(root.ok(sheet), R::Done(_)));
+    let next = Op::ProcessNext(api::ProcessNext { process: p.process.clone(), version: 0, timeout_ms: 10_000 });
+    let R::ProcessState(s) = root.ok(next) else { panic!() };
+    let Some(Ps::Failed(f)) = s.state else { panic!("{s:?}") };
+    assert!(f.retry);
+    assert!(matches!(root.ok(leave(Vec::new())), R::Done(_)), "the list may change before another try");
 
     la.close();
 }

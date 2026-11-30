@@ -204,6 +204,9 @@ pub(super) fn open(inner: &Arc<Inner>, o: api::ProcessOpen) -> Answer {
 }
 
 fn add_device(inner: &Arc<Inner>, a: api::process_open::AddDevice) -> Result<(String, api::ProcessState), api::Error> {
+    if a.admin {
+        return Err(error::unavailable("making the phone that joins an admin from a phone with the core 0.6"));
+    }
     let m = inner.member()?;
     let key = inner.group_key().ok_or_else(error::not_admin)?;
     let expires = if a.expires_s == 0 { 300 } else { a.expires_s.min(3600) };

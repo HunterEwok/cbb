@@ -138,7 +138,9 @@ Its `engine.hello` names core `0.6` and place `service`, with `paste.receive`, `
 `admin.confirm` where the system confirms. Images and files go through `cbb-helper` on a
 computer, so it lists neither `media.send` nor `media.receive`. Pairing, joining, invitations, a
 new group and a new main device are processes; their states arrive as `process` events and
-through `process.next`.
+through `process.next`. A new main device shows no preview there: the
+devices that leave the group with the change come as `leave_out` while the process waits for the
+key. `devices.display_name` renames another device, as the root or an admin, in its record.
 
 The service keeps its own bug report when it broke and started again: `engine.status` says so
 (`bug`), `engine.bug` gives the report and what the bug state decides (ask, send or skip), and

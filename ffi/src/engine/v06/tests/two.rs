@@ -137,7 +137,11 @@ fn window(r: &Phone) -> (String, api::process_state::ShowCode) {
     let R::HostListen(l) = r.c().ok(Op::HostListen(api::HostListen { port: 0 })) else { panic!() };
     assert_ne!(l.port, 0);
     let (p, st) = r
-        .open(Open::AddDevice(api::process_open::AddDevice { addrs: vec!["127.0.0.1".into()], expires_s: 0 }))
+        .open(Open::AddDevice(api::process_open::AddDevice {
+            addrs: vec!["127.0.0.1".into()],
+            expires_s: 0,
+            admin: false,
+        }))
         .unwrap();
     let Some(Ps::ShowCode(code)) = st.state else { panic!("no code: {st:?}") };
     (p, code)
@@ -212,7 +216,8 @@ fn a_new_phone_joins_by_the_main_devices_window() {
 #[test]
 fn a_window_needs_the_member_port_open() {
     let (r, _) = root("noport");
-    let add = Open::AddDevice(api::process_open::AddDevice { addrs: vec!["127.0.0.1".into()], expires_s: 0 });
+    let add =
+        Open::AddDevice(api::process_open::AddDevice { addrs: vec!["127.0.0.1".into()], expires_s: 0, admin: false });
     assert!(r.open(add).is_err());
 }
 

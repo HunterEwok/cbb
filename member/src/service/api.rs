@@ -285,6 +285,14 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
             (header(control::op::KEY_LEVEL, json!({ "value": level }))?, none())
         }
         Op::MembersRemove(m) => (header("remove", json!({ "device": dev(&m.device) }))?, none()),
+        // With the core 0.6 the name another device is shown by is the one
+        // its record carries, which the root or an admin rewrites.
+        Op::DevicesDisplayName(d) => {
+            if d.name.is_empty() {
+                return Err(need("With the core 0.6 a device keeps a name."));
+            }
+            (header("rename", json!({ "device": dev(&d.device), "name": d.name }))?, none())
+        }
         Op::AdminsMake(a) => (
             header(control::op::MAKE_ADMIN, json!({ "device": dev(&a.device), "allow_file_key": a.allow_file_key }))?,
             none(),
@@ -409,7 +417,7 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
         Op::ProcessOpen(o) => {
             use api::process_open::{Kind as Pk, join::Code};
             match o.kind.as_ref().ok_or_else(|| need("Say which process to open."))? {
-                Pk::AddDevice(_) => (header("pair", json!({}))?, none()),
+                Pk::AddDevice(a) => (header("pair", json!({ "admins": a.admin }))?, none()),
                 Pk::Join(j) => {
                     let mut args = json!({});
                     if !j.name.is_empty() {
@@ -761,7 +769,8 @@ impl Conn {
             serde_json::from_slice(&m.payload).map_err(|e| error::bug("engine/bug", e.to_string()))?
         };
         let report = o.at("report");
-        let text = if report.is_null() { String::new() } else { serde_json::to_string_pretty(report).unwrap_or_default() };
+        let text =
+            if report.is_null() { String::new() } else { serde_json::to_string_pretty(report).unwrap_or_default() };
         Ok(R::EngineBug(api::EngineBugResult {
             report: text,
             details: convert::text(report.at("details")),
@@ -797,6 +806,9 @@ impl Conn {
                 R::Standing(standing)
             }
             Op::DevicesArrange(_) => R::DevicesView(convert::view(a.at("view"))),
+            Op::DevicesDisplayName(_) => {
+                R::DevicesDisplayName(api::DevicesDisplayNameResult { previous: convert::text(a.at("name")) })
+            }
             Op::GroupLifetimes(_) => {
                 let g = self.snapshot()?;
                 R::GroupLifetimes(api::GroupLifetimesResult { copy_ms: g.copy_ttl_ms, secret_ms: g.secret_ttl_ms })
@@ -897,7 +909,10 @@ impl Conn {
                 }));
             }
         };
-        if self.caller.admin || !control::needs_admin(&h) {
+        // The gate takes an admin's mute of its own device, by a user at
+        // the screen, without the system's prompt.
+        let own = self.caller.out.as_ref().is_some_and(|out| self.svc.own_device_op(out, &h));
+        if self.caller.admin || own || !control::needs_admin(&h) {
             return Ok(R::HostAdminConfirm(api::HostAdminConfirmResult {
                 answer: "none".into(),
                 ..Default::default()
@@ -957,10 +972,16 @@ impl Conn {
                 let lines = convert::text(sheet.at("sheet")).lines().map(str::to_string).collect();
                 let device = convert::device_ref(&convert::text(a.at("status").at("device")), &self.svc.name);
                 let group = convert::text(a.at("status").at("group"));
-                let state = Ps::ShowRecovery(ps::ShowRecovery { text: lines, qr: convert::text(sheet.at("qr")), modules: Vec::new() });
+                let state = Ps::ShowRecovery(ps::ShowRecovery {
+                    text: lines,
+                    qr: convert::text(sheet.at("qr")),
+                    modules: Vec::new(),
+                });
                 add(&self.svc, state, Waits::Saved, Work::Created { device, group }, None)
             }
-            Some(Pk::ChangeRoot(_)) => add(&self.svc, Ps::NeedKey(ps::NeedKey {}), Waits::Key, Work::Nothing, None),
+            Some(Pk::ChangeRoot(_)) => {
+                add(&self.svc, Ps::NeedKey(ps::NeedKey {}), Waits::Key, Work::LeaveOut(Vec::new()), None)
+            }
             _ => {
                 let first = match h.op.as_str() {
                     "join" if h.invite.trim().starts_with("cbb://join") => Ps::Starting(ps::Starting {}),
@@ -1002,15 +1023,31 @@ impl Conn {
                     Waits::Nothing,
                 );
             }
+            // Before the key: the devices that leave the group with the
+            // change, replacing the earlier list.
+            (Waits::Key, A::LeaveOut(l)) => {
+                let mut slot = p.slot.lock().unwrap();
+                if !matches!(slot.work, Work::LeaveOut(_)) {
+                    return Err(error::refused("process/answer", "This process does not take that answer now."));
+                }
+                slot.work = Work::LeaveOut(l.devices.iter().map(|d| hex(d)).collect());
+            }
             (Waits::Key, key @ (A::Sheet(_) | A::Card(_))) => {
+                let leave = match &p.slot.lock().unwrap().work {
+                    Work::LeaveOut(l) => l.clone(),
+                    _ => Vec::new(),
+                };
                 let (mut h, payload) = match key {
                     A::Sheet(s) => match s.sheet {
                         Some(Sheet::Text(t) | Sheet::Qr(t)) => {
-                            (header(control::op::RECOVER, json!({}))?, t.into_bytes())
+                            (header(control::op::RECOVER, json!({ "leave": leave }))?, t.into_bytes())
                         }
                         None => return Err(error::refused("api/args", "Give the recovery sheet.")),
                     },
-                    A::Card(c) => (header(control::op::RECOVER, json!({ "name": "yubikey" }))?, c.pin.into_bytes()),
+                    A::Card(c) => (
+                        header(control::op::RECOVER, json!({ "name": "yubikey", "leave": leave }))?,
+                        c.pin.into_bytes(),
+                    ),
                     _ => unreachable!(),
                 };
                 self.gate(&mut h)?;
@@ -1064,7 +1101,12 @@ enum Waits {
 
 enum Work {
     Nothing,
-    Created { device: api::DeviceRef, group: String },
+    /// A change of the main device: the devices (IDs) to leave out.
+    LeaveOut(Vec<String>),
+    Created {
+        device: api::DeviceRef,
+        group: String,
+    },
 }
 
 struct Slot {

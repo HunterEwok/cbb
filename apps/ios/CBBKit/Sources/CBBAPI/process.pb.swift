@@ -114,6 +114,10 @@ public nonisolated struct Cbb_Api_V1_ProcessOpen: Sendable {
     /// opens the port first (host.listen).
     public var addrs: [String] = []
 
+    /// Core 0.6, the main device: the phone that joins becomes an admin with
+    /// the admin key it offers.
+    public var admin: Bool = false
+
     public var unknownFields = SwiftProtobuf.UnknownStorage()
 
     public init() {}
@@ -337,7 +341,10 @@ public nonisolated struct Cbb_Api_V1_ProcessAnswer: Sendable {
   }
 
   /// preview: devices to leave out of the new root's group, replacing
-  /// the earlier list; the preview shows the outcome again.
+  /// the earlier list; the preview shows the outcome again. need_key
+  /// (where the engine shows no preview, the service): the devices that
+  /// leave with the change once the key comes, replacing the earlier
+  /// list.
   public var leaveOut: Cbb_Api_V1_ProcessAnswer.LeaveOut {
     get {
       if case .leaveOut(let v)? = answer {return v}
@@ -361,7 +368,10 @@ public nonisolated struct Cbb_Api_V1_ProcessAnswer: Sendable {
     /// show_recovery: no YubiKey.
     case skip(Bool)
     /// preview: devices to leave out of the new root's group, replacing
-    /// the earlier list; the preview shows the outcome again.
+    /// the earlier list; the preview shows the outcome again. need_key
+    /// (where the engine shows no preview, the service): the devices that
+    /// leave with the change once the key comes, replacing the earlier
+    /// list.
     case leaveOut(Cbb_Api_V1_ProcessAnswer.LeaveOut)
 
   }
@@ -1042,7 +1052,7 @@ nonisolated extension Cbb_Api_V1_ProcessOpen: SwiftProtobuf.Message, SwiftProtob
 
 nonisolated extension Cbb_Api_V1_ProcessOpen.AddDevice: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = Cbb_Api_V1_ProcessOpen.protoMessageName + ".AddDevice"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}expires_s\0\u{1}addrs\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}expires_s\0\u{1}addrs\0\u{1}admin\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1052,6 +1062,7 @@ nonisolated extension Cbb_Api_V1_ProcessOpen.AddDevice: SwiftProtobuf.Message, S
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularUInt32Field(value: &self.expiresS) }()
       case 2: try { try decoder.decodeRepeatedStringField(value: &self.addrs) }()
+      case 3: try { try decoder.decodeSingularBoolField(value: &self.admin) }()
       default: break
       }
     }
@@ -1064,12 +1075,16 @@ nonisolated extension Cbb_Api_V1_ProcessOpen.AddDevice: SwiftProtobuf.Message, S
     if !self.addrs.isEmpty {
       try visitor.visitRepeatedStringField(value: self.addrs, fieldNumber: 2)
     }
+    if self.admin != false {
+      try visitor.visitSingularBoolField(value: self.admin, fieldNumber: 3)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Cbb_Api_V1_ProcessOpen.AddDevice, rhs: Cbb_Api_V1_ProcessOpen.AddDevice) -> Bool {
     if lhs.expiresS != rhs.expiresS {return false}
     if lhs.addrs != rhs.addrs {return false}
+    if lhs.admin != rhs.admin {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
