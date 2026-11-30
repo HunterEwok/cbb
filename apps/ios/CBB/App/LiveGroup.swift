@@ -571,6 +571,28 @@ final class LiveGroup: GroupController {
             if case let .hostPushRenewals(r) = $0 { r.renewals } else { nil }
         }) ?? []
         for r in renewals { PushSetup.shared.renew(slot: r.slot, ahead: r.ahead) }
+        await takeOpening()
+    }
+
+    /// What the push vault last got from `takeOpening`, by its hash: the
+    /// vault is written only when it changes.
+    private var openingSaved: Int?
+
+    /// What opens a copy in a push while the app is closed (the sealing
+    /// secrets, the devices as origins, the window and the group's
+    /// standing), into the push vault whenever it changed: a rotation of
+    /// the sealing key or a change of the group's devices shows here at the
+    /// next poll.
+    private func takeOpening() async {
+        guard let o = try? await ask(.hostPushOpening(.init()), "host.push.opening", {
+            if case let .hostPushOpening(o) = $0 { o } else { nil }
+        }) else { return }
+        let hash = o.hashValue
+        guard hash != openingSaved else { return }
+        PushSetup.shared.opening(sealing: o.sealing.map { Push.Sealing(epoch: $0.epoch, secret: $0.secret) },
+                                 origins: o.origins.map { Push.Origin(key: $0.key, rights: $0.rights, frozen: $0.frozen) },
+                                 windowMS: o.windowMs, halted: o.halted, tooOld: o.tooOld)
+        openingSaved = hash
     }
 
     /// The group's key level (Records.keyLevels) on the root phone; nil

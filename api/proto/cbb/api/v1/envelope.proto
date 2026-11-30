@@ -120,6 +120,7 @@ message Request {
     HostPushSend host_push_send = 234;
     HostPushRenewals host_push_renewals = 235;
     HostPushOpen host_push_open = 236;
+    HostPushOpening host_push_opening = 237;
     HostBugOutbox host_bug_outbox = 240;
     HostBugSent host_bug_sent = 241;
     HostReleaseCheck host_release_check = 250;
@@ -202,6 +203,7 @@ message Response {
     HostPushRegistrationResult host_push_registration = 233;
     HostPushRenewalsResult host_push_renewals = 235;
     HostPushOpenResult host_push_open = 236;
+    HostPushOpeningResult host_push_opening = 237;
     HostBugOutboxResult host_bug_outbox = 240;
     HostReleaseCheckResult host_release_check = 250;
     HostReleaseNamedResult host_release_named = 251;

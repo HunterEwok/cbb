@@ -56,6 +56,7 @@ import cbb.api.v1.HostListen
 import cbb.api.v1.HostLost
 import cbb.api.v1.HostPeriod
 import cbb.api.v1.HostPushFace
+import cbb.api.v1.HostPushOpening
 import cbb.api.v1.HostPushRenewals
 import cbb.api.v1.HostPushSend
 import cbb.api.v1.HostWait
@@ -94,6 +95,7 @@ import tools.cbb.kit.Engine
 import tools.cbb.kit.FoundMember
 import tools.cbb.kit.LocalAddresses
 import tools.cbb.kit.Member
+import tools.cbb.kit.Push
 import tools.cbb.kit.Records as KitRecords
 import tools.cbb.kit.RecoveryCard
 import java.io.File
@@ -1505,7 +1507,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             // A phone's open window takes only the device that pairs; a
             // computer of the group takes members while its window is open.
             val want = found.filter { (it.group == null || it.group == tag) && it.device != self && (!it.pairing || it.device in computers) }.associate { m ->
-                m.device to listOfNotNull(b?.address(m.device)?.let { hostPort(it.hostString, it.port) })
+                m.device to b?.addresses(m.device).orEmpty().map { hostPort(it.address.hostAddress ?: it.hostString, it.port) }.distinct()
             }.filterValues { it.isNotEmpty() } + testMembers.filterKeys { it != self }.mapValues { listOf(it.value) }
             (want to dialing).also { dialing = want }
         }
@@ -1556,6 +1558,33 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         val renewals = runCatching { call(Request(host_push_renewals = HostPushRenewals())).host_push_renewals?.renewals }
             .onFailure { Log.w(TAG, "reading the push renewals", it) }.getOrNull() ?: return
         for (r in renewals) PushSetup.renew(context, r.slot.toByteArray(), r.ahead)
+        takeOpening()
+    }
+
+    /** What the push vault last got from [takeOpening], by its hash: the vault is written only when it changes. */
+    private var openingSaved: Int? = null
+
+    /**
+     * What opens a copy in a push while the app is closed (the sealing
+     * secrets, the devices as origins, the window and the group's
+     * standing), into the push vault whenever it changed: a rotation of the
+     * sealing key or a change of the group's devices shows here at the next
+     * poll.
+     */
+    private fun takeOpening() {
+        val o = runCatching { call(Request(host_push_opening = HostPushOpening())).host_push_opening }
+            .onFailure { Log.w(TAG, "reading what opens a push", it) }.getOrNull() ?: return
+        val hash = o.encode().contentHashCode()
+        if (hash == openingSaved) return
+        PushSetup.opening(
+            context,
+            o.sealing.map { Push.Sealing(it.epoch, it.secret.toByteArray()) },
+            o.origins.map { Push.Origin(it.key.toByteArray(), it.rights, it.frozen) },
+            o.window_ms,
+            o.halted,
+            o.too_old,
+        )
+        openingSaved = hash
     }
 
     /** The attestation of this phone's member key, which every peer gets (docs/protocol.md, section 17, "Evidence"), as the engine takes it. */

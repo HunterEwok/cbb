@@ -135,6 +135,12 @@ PB_BIND(cbb_api_v1_HostPushOpen_Origin, cbb_api_v1_HostPushOpen_Origin, AUTO)
 PB_BIND(cbb_api_v1_HostPushOpen_Sealing, cbb_api_v1_HostPushOpen_Sealing, AUTO)
 
 
+PB_BIND(cbb_api_v1_HostPushOpening, cbb_api_v1_HostPushOpening, AUTO)
+
+
+PB_BIND(cbb_api_v1_HostPushOpeningResult, cbb_api_v1_HostPushOpeningResult, AUTO)
+
+
 PB_BIND(cbb_api_v1_HostPushOpenResult, cbb_api_v1_HostPushOpenResult, AUTO)
 
 

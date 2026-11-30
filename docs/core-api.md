@@ -359,6 +359,7 @@ according to `len`, and multi-message responses mark the final message with `don
 | `push_face` | phone | none | `{"face"}`: 16-byte group face tag for the push service from the newest `keys.json` (base64), or `null` until available. |
 | `push` | phone | `frame` (optional base64 `push` message from `push_registration`; omit or `null` to clear) | `{}`. Verifies the registration frame and sends it to all current and future connected peers. |
 | `push_renewals` | phone | none | `{"renewals": [{slot, ahead}]}`: drains `push-renew` messages received from peers since the last call (one per `slot`, base64). |
+| `push_opening` | phone | none | `{sealing: [{epoch, secret}], origins: [{key, rights, frozen}], window_ms, halted, too_old}`: what opens a copy in a push while the app is closed, as `push_open` takes it: the sealing secrets of the epochs the phone holds (base64), the group's devices as origins (encoded member key, base64), the group's lifetime of an ordinary copy, and whether the group is stopped or its records too old. |
 | `why` | phone | `away` (optional `AwayFacts` object overriding the member's own tunnel state: `{hub, standby, hub_device, through, hidden, relay, relay_connected, forwarder, forwarder_registered, entries_stale, error}`) | `{"why": [{code, level, until_ms?, device?, devices?, value?, detail?}]}`. Blocking reasons ordered from highest severity (`stop`, `warn`, `info`); empty when syncing works normally (`cbb_core::why`). |
 | `notices` | phone | none | `{"notices": [{id, kind, args, dismissable}]}`. Active notices derived from the record set (`cbb_member::notices`): `change_arriving`, `removals_waiting`, `root_room_waiting` (`args.percent` on the root from 50% upward), `ack_owed` (`args.removals`, `args.days_left`), `frozen_holding` (`args.device`), `checkpoint_stuck`, and `returned_after_removal` (`args.device`, `args.devices`; the only dismissable notice, keyed by base64 record ID). |
 | `root_change_seen` | phone | none | `{}`. Marks the pending `root_changed` event as acknowledged in `root_seen.json`. |
@@ -507,7 +508,10 @@ notification, and the extension deduplicates notifications by ID.
   the user's installed distributor.
 
 Both apps fetch the group's push face via `push_face`, pass each saved registration to the member
-via `push`, and respond to `push-renew` notices drained from `push_renewals`. Apps regenerate a
+via `push`, and respond to `push-renew` notices drained from `push_renewals`. Each time they poll
+those they also read `push_opening` (`host.push.opening` in the app API) and write it into the push
+vault when it changed, so the notification extension opens a copy sealed to the phone's current
+epochs and shows its text. Apps regenerate a
 registration only when its inputs change (token, push switch, challenge, or membership change) or
 upon `push-renew`.
 

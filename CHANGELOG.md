@@ -90,6 +90,16 @@ All notable changes to cbb are documented in this file. The format follows
   copies of the `.ets` files as `.ts`; the source maps still name the `.ets` lines.
 
 ### Fixed
+- A push to a closed phone app shows the copy's text: the Android and iPhone apps had
+  nothing that gave their push vault the sealing secrets and the group's devices, so every
+  push read "something new in your group". The app API's `host.push.opening` gives them, and
+  the apps write them into the vault whenever they change.
+- After joining at home an Android phone no longer stays offline for minutes: it dialed only
+  the one address NSD resolved, which could be a link-local IPv6 address that reaches nothing
+  without its interface. It now dials every address of the computer, IPv4 first, and leaves
+  link-local IPv6 out, as the iPhone app does.
+- The log says why a copy, a command or a blob was not taken: it named only the causes below
+  the error, so an error without one logged an empty reason.
 - A device that joins with its keys in hardware is recorded so from the start: the joiner says
   where it keeps its keys at pairing (format, section 11.2, `store`), and the admitter writes
   `hardware` in its first record when it says so, as the hello says later. Computers with their

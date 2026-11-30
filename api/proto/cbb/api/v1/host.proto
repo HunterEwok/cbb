@@ -259,6 +259,20 @@ message HostPushOpen {
   }
 }
 
+// host.push.opening: what opens a copy in a push while the app is closed,
+// for the push vault, which the app writes again whenever it changes: this
+// phone's sealing secrets of the epochs it holds, the group's devices as
+// origins, the window of an ordinary copy and the group's standing.
+message HostPushOpening {}
+
+message HostPushOpeningResult {
+  repeated HostPushOpen.Sealing sealing = 1;
+  repeated HostPushOpen.Origin origins = 2;
+  uint64 window_ms = 3;
+  bool halted = 4;
+  bool too_old = 5;
+}
+
 message HostPushOpenResult {
   uint32 key_index = 1;
   oneof kind {
