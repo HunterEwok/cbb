@@ -315,8 +315,8 @@ documentation describes them.
   user consents once at install, at pairing, or in the app, allowing the main device or an admin to
   enable away-from-home sync or promote the computer to a hub remotely without typing a local
   command on each computer. See [Consent to sync away from home](#consent-to-sync-away-from-home).
-- **59.** **Planned before 0.6 release.** App store signing setup (must precede the 0.6 tag because
-  an Android signing key cannot change after install):
+- **59.** **Planned from 0.6.1.** Store uploads, signed as decided before the 0.6 tag because an
+  Android signing key cannot change after install; each release builds the files for them:
   - RuStore (Android): upload the signed `cbb-rustore-android-X.Y.Z.apk`, the F-Droid build (no self-updater, no Wear OS) rather
     than an AAB so RuStore never holds the signing key and shares one certificate with GitHub and
     F-Droid builds.
@@ -353,12 +353,13 @@ documentation describes them.
     verbs, `--json`, uniform errors, meaningful exit codes).
   - CI visual gallery across platforms, states, and languages alongside CLI output,
     pseudo-localization, review checklist, heuristic review, and tap-count task walkthroughs.
-- **70.** **Planned for 0.7.** The rest of the core and the binary format (D-131); Waves 1–5 are
-  built in `core/` and `member/` for 0.6. Wave 6 moves the sans-I/O member session into
-  `cbb_core`, replacing `core/src/sim/exchange.rs`, and runs a real ESP32 board in a group. Wave 7
-  freezes the format in `testdata/format/FROZEN`, brings cross-version N / N-1 compatibility per
-  D-131, and needs two consecutive clean security audit passes. See
-  [The core and the format in 0.6](#the-core-and-the-format-in-06).
+- **70.** **Planned for 0.7.** The core moves onto the Ciphered Private Bus (CPB), a separate
+  project with its own specification, models, proofs and audit, which CBB takes in released
+  versions and never changes on its own side. On top of it go the CBB profile (copies, secrets,
+  commands, hubs and admins written in the bus's channels, calls and rights) and the host adapters
+  (transport, storage, keys, randomness, time); the service and the apps reach the profile only
+  through the client API. 0.7 freezes CPB v1 and the CBB profile v1 and starts the promise of one
+  release back (D-131); 0.6 groups are set up again. See [The core in 0.7](#the-core-in-07).
 - **71.** **Planned for 0.7.** Release-gating soak runs: a seven-day `tools/soak` run on the
   release candidate build on the bench's Raspberry Pi 4 (calm and load stands side by side,
   restarting the day counter on any code change; [Testing: soak](testing.md#soak)) plus the
@@ -653,43 +654,54 @@ device or an admin can enable away-from-home sync or promote the computer to a h
 Rust service, control operations, and installers → small devices → phone kits and app UI → user
 guides, translations, and moving this specification to [Design](design.md).
 
-## The core and the format in 0.6
+## The core in 0.7
 
-Waves 1–5 built for 0.6; Waves 6 and 7 planned for 0.7 (item 70). The binary wire format and
-records core stay preliminary in 0.6 and freeze in 0.7 (D-131).
+0.6 runs on CBB's own core in `core/` and `member/`, whose binary format and records stay
+preliminary (D-131). In 0.7 the core is the Ciphered Private Bus (CPB, item 70), in three layers:
 
-1. **Wave 1 — Core hardening without format changes (built)**: CI firmware size tracking
+| Layer | What | Where |
+|---|---|---|
+| 1. The bus | Format, membership, pairing, keys, channels, calls, streams, relays | CPB's own repository and crate; whatever CBB needs from the bus goes to CPB as a request |
+| 2. The CBB profile and host adapters | Copies, secrets, commands, hubs and admins in the bus's terms; transport (TLS, VLESS, AmneziaWG), atomic storage, hardware keys, randomness, time | `core/`, which shrinks to this |
+| 3. The service and the apps | Interface only, through the client API | `member/`, `apps/`, `cbb-helper` |
+
+Only the group's root signs membership; an admin holds rights, not a signing key of the group.
+
+The order:
+
+1. The CBB profile as a document: every CBB function in the bus's primitives, and every gap as a
+   request to CPB.
+2. A small model of the profile's own rules, where it has any (who reads secrets, copy lifetimes).
+3. The profile in code on CPB's simulator, then the client API and the apps on it.
+4. The host adapters against CPB's interface, checked on CPB's deterministic simulator and on real
+   devices, the ESP32 board among them.
+5. CPB's core in place of the simulator; the contract and profile tests stay the same.
+6. One release moves over, with no two cores side by side: 0.6 groups are set up again, and 0.7
+   freezes CPB v1 and the profile v1.
+7. An external audit by people in two stages: CPB's core first, then the profile and the adapters.
+
+0.7 ships once CPB has passed its gate G3 (the core built to its model). If the bus is late, 0.7
+waits; CBB's own format is not frozen in its place.
+
+The 0.6 core stays in the repository as a reference core, outside the releases: a source of
+scenarios and adversarial cases for the profile and the adapters. Its waves, built for 0.6:
+
+1. **Wave 1 — Core hardening without format changes**: CI firmware size tracking
    (`tools/size`), saved copy clock mark, memory zeroization of secrets, external X-Wing vector,
    release test-hook guard, Windows TPM keys, and shorter channel expiry.
-2. **Wave 2 — Strict CBOR wire format (built, D-100)**: Strict CBOR encoder/decoder in `cbb_core`,
+2. **Wave 2 — Strict CBOR wire format (D-100)**: Strict CBOR encoder/decoder in `cbb_core`,
    `cbb` inspection output, algorithm numbers, second-signature slot, padded frames, and
    deterministic vectors in `testdata/format`.
-3. **Wave 3 — Deterministic record set (built, D-101–D-104, D-113–D-115)**: Self-contained signed
+3. **Wave 3 — Deterministic record set (D-101–D-104, D-113–D-115)**: Self-contained signed
    bodies keyed by hash, order-independent evaluation with no clock reads, forward-compatible field
    zones, rights bitmasks, format ceilings, three core admin presets, Quint model, and property
    tests.
-4. **Wave 4 — Certificate-free members (built, D-105, D-106, D-109)**: Fixed TLS key container
+4. **Wave 4 — Certificate-free members (D-105, D-106, D-109)**: Fixed TLS key container
    without SNI, period-only server credentials, post-quantum TLS key exchange, hub-derived tunnel
    keys, and key-matched invitations.
-5. **Wave 5 — Content, keys, and commands (built, D-108, D-112)**: Typed content envelope, weekly
+5. **Wave 5 — Content, keys, and commands (D-108, D-112)**: Typed content envelope, weekly
    sealing-key rotation, unified `KeyStore` trait, sealed signed commands, and guarded-device
    nonce/consent rules.
-6. **Wave 6 — Session in `cbb_core` and small-device board (open)**: Move the sans-I/O member
-   session from `member/` into `cbb_core` (replacing `core/src/sim/exchange.rs`) so computers,
-   phones, and microcontrollers run identical session code; run a physical ESP32 board in a real
-   group taking copies, commands, and grants (targeting ~512 KB flash as an aim, not a hard limit).
-7. **Wave 7 — Format freeze for 0.7 (open, D-131)**: Regenerate [Protocol](protocol.md) cleanly
-   from `cbb_core` with no unused mechanisms, declare `frozen` in `testdata/format/FROZEN`, complete
-   two consecutive security audit passes with no new high-severity findings, and verify N / N-1
-   cross-release interoperability in CI.
-
-Post-freeze items requiring no wire-format changes: locked ESP32 firmware builds, half of the
-sealing key in the Secure Enclave, a hardware-key microcontroller board, a single peer-routing
-selector, enabling the second signature, and multi-group app UI.
-
-Explicitly out of scope: expiring records or rights (record rules read no clock), cross-group
-rights (use a shared small group per D-111), a separate lightweight protocol for small devices
-(D-107), and new admin types (D-102).
 
 ## Future research (not planned)
 

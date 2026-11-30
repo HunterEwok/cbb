@@ -6,6 +6,8 @@ All notable changes to cbb are documented in this file. The format follows
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-11-30
+
 ### Added
 - The app API's schema: Protobuf messages for every operation, event and error between an
   app and its engine, the Rust types generated from it (`cbb-api`) and contract vectors that
@@ -51,6 +53,9 @@ All notable changes to cbb are documented in this file. The format follows
   second phone is an iPhone.
 
 ### Changed
+- The roadmap plans 0.7's core on the Ciphered Private Bus (CPB): the CBB profile and the host
+  adapters on top of it, the service and the apps through the client API, CPB v1 and the profile
+  v1 frozen in 0.7 (item 70); the store uploads of item 59 start with 0.6.1.
 - The iPhone kit's API generator takes the same pinned Python packages as the Aurora app's
   (protobuf 7.36.2, grpcio-tools 1.85.3, setuptools 84.2.1), and Dependabot now keeps them
   current; the generated Swift is unchanged.
@@ -83,13 +88,13 @@ All notable changes to cbb are documented in this file. The format follows
 - CI's advisories job also checks the crates of the core's and the member's fuzz targets,
   which take curve25519-dalek 5.1.0.
 - Dependencies: qrcode 0.15.0, bytes 1.12.2, zeroize 1.9.2 and x509-cert 0.3.1 (Rust);
-  golang.org/x/net 0.63.0 and golang.org/x/vuln 1.10.0 (Go); the Android Gradle plugin 9.5.3,
-  Gradle 9.9.2, CameraX 1.7.0, Compose BOM 2026.11.01 (the Android apps now build against
-  API 37.1), Robolectric 4.18.1 and the UnifiedPush connector 3.3.6; swift-crypto 5.1.2;
-  TypeScript 7.0.2 for the HarmonyOS app's tests under Node, and protobuf.js 7.6.6 with its
-  command line 1.3.3 for its messages and their tests; nanopb 0.4.9.3 for the Aurora app's
-  messages, its runtime and its generator, which runs with protobuf 7.36.2 and grpcio-tools
-  1.85.3; CodeQL's actions 4.39.4 and Scorecard's 2.6.0.
+  golang.org/x/net 0.63.0, golang.org/x/vuln 1.10.0 and Wails 3.2.0-nightly.20261123 (Go); the
+  Android Gradle plugin 9.5.3, Gradle 9.9.2, CameraX 1.7.0, Compose BOM 2026.11.01 (the Android
+  apps now build against API 37.1), Robolectric 4.18.1, the UnifiedPush connector 3.3.6 and
+  Conscrypt 2.10.0; swift-crypto 5.1.2; TypeScript 7.0.2 for the HarmonyOS app's tests under
+  Node, and protobuf.js 7.6.6 with its command line 1.3.3 for its messages and their tests;
+  nanopb 0.4.9.3 for the Aurora app's messages, its runtime and its generator, which runs with
+  protobuf 7.36.2 and grpcio-tools 1.85.3; CodeQL's actions 4.39.4 and Scorecard's 2.6.0.
 - The HarmonyOS app's tests under Node build its ArkTS with TypeScript 7's `tsc`, which reads
   copies of the `.ets` files as `.ts`; the source maps still name the `.ets` lines.
 - The roadmap plans a study of protobuf.js 8 for the HarmonyOS app's API messages (item 72).
@@ -104,9 +109,9 @@ All notable changes to cbb are documented in this file. The format follows
 ### Fixed
 - The Android app shows once in the list of apps: the one button without the app's screens
   is now the Send shortcut in the menu of a long press on CBB's icon, which can be dragged to
-  the home screen, in place of a second "cbb send" app. Pixel's Quick Tap, which opens only
-  apps, no longer reaches it; the tile, the widget, the notification, Share and the selection
-  menu still do.
+  the home screen, in place of a second "cbb send" app. Pixel's Quick Tap reaches it as CBB's
+  Send shortcut, and the tile, the widget, the notification, Share and the selection menu
+  still do.
 - Every app's device page says where the device keeps its keys (in a file, in hardware or in
   proven hardware), as the group's records say; only `cbb status` showed it.
 - A push to a closed phone app shows the copy's text: the Android and iPhone apps had
@@ -5556,7 +5561,8 @@ archives, so it has no release.
 - The release build packs the macOS archives with `packaging/macos`; CI now builds every
   release archive on each pull request with the same script, `packaging/archive.sh`.
 
-[Unreleased]: https://github.com/HunterEwok/cbb/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/HunterEwok/cbb/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/HunterEwok/cbb/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/HunterEwok/cbb/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/HunterEwok/cbb/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/HunterEwok/cbb/compare/v0.4.0...v0.4.1
