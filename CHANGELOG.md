@@ -35,6 +35,13 @@ All notable changes to cbb are documented in this file. The format follows
   and the iPhone's Home in every language is pictured for the App Store; the made-up group's
   second phone is an iPhone.
 
+### Changed
+- Dependencies: qrcode 0.15.0, bytes 1.12.2, zeroize 1.9.2 and x509-cert 0.3.1 (Rust);
+  golang.org/x/net 0.63.0 and golang.org/x/vuln 1.10.0 (Go); the Android Gradle plugin 9.5.3,
+  Gradle 9.9.2, CameraX 1.7.0, Compose BOM 2026.11.01, Robolectric 4.18.1 and the UnifiedPush
+  connector 3.3.6; swift-crypto 5.1.2; TypeScript 7.0.2 for the HarmonyOS app's tests under
+  Node; CodeQL's actions 4.39.4 and Scorecard's 2.6.0.
+
 ### Fixed
 - A computer that stops takes no new connection in its last moments: a member that dialed it
   again just then, through a forwarder, showed it online, and told its phones so, long after

@@ -194,11 +194,11 @@ dependencies {
         "${build}Implementation"("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.11.0")
         "${build}Implementation"("com.google.firebase:firebase-messaging:26.0.2")
     }
-    "fdroidImplementation"("org.unifiedpush.android:connector:3.3.5")
+    "fdroidImplementation"("org.unifiedpush.android:connector:3.3.6")
     // The QR scanner: CameraX for the frames, ZXing to read them, without Google Play services.
-    implementation("androidx.camera:camera-camera2:1.6.2")
-    implementation("androidx.camera:camera-lifecycle:1.6.2")
-    implementation("androidx.camera:camera-view:1.6.2")
+    implementation("androidx.camera:camera-camera2:1.7.0")
+    implementation("androidx.camera:camera-lifecycle:1.7.0")
+    implementation("androidx.camera:camera-view:1.7.0")
     implementation("com.google.zxing:core:3.5.4")
     constraints {
         // Guava comes in through the libraries above at 33.3.1, which GHSA-xxph-c9ww-hj94
@@ -206,7 +206,7 @@ dependencies {
         implementation("com.google.guava:guava:33.8.0-android")
     }
 
-    implementation(platform("androidx.compose:compose-bom:2026.09.00"))
+    implementation(platform("androidx.compose:compose-bom:2026.11.01"))
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
@@ -217,10 +217,10 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
     // The screens driven as a person would, on the JVM (ScreensTest).
-    testImplementation(platform("androidx.compose:compose-bom:2026.09.00"))
+    testImplementation(platform("androidx.compose:compose-bom:2026.11.01"))
     testImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
-    testImplementation("org.robolectric:robolectric:4.18")
+    testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation("androidx.test:core:1.7.0")
     testImplementation("androidx.test.ext:junit:1.3.0")
     // The screenshots (ScreenshotTest), drawn by Robolectric's native graphics.
@@ -229,7 +229,7 @@ dependencies {
 
     // The instrumented tests on an emulator (src/androidTest): the screens with Compose's
     // test rule, the system's own screens (notifications, the share sheet) with UI Automator.
-    androidTestImplementation(platform("androidx.compose:compose-bom:2026.09.00"))
+    androidTestImplementation(platform("androidx.compose:compose-bom:2026.11.01"))
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     // Compose's test rule brings Espresso 3.5, whose touches reach for
     // InputManager.getInstance, which Android 17 no longer has; 3.7 takes
