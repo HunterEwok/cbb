@@ -460,6 +460,8 @@ snapshot, posting local notifications for each enabled event kind (all enabled b
   a stored clipboard SHA-256 hash (`board/seen`). Incoming copies write to the clipboard only while
   `ApplicationActive`; single images save to `Pictures/CBB` (and clipboard), single videos to
   `Videos/CBB`, and other files to `Downloads/CBB/<timestamp>` with a notification.
+  The app has no push while closed: Aurora OS offers push only through an organization's Aurora
+  Center, which must enroll the phone (roadmap item 73).
 
 ## Apple Watch
 

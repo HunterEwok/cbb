@@ -180,9 +180,11 @@ documentation describes them.
   APNs, FCM, and UnifiedPush; `packaging/linux/cbb-push.service`), member pusher
   (`member/src/pusher.rs`, `member/tests/phone_push.rs`), iOS Notification Service Extension
   (`apps/ios/NotificationService/`, `apps/ios/CBB/App/PushSetup.swift`), and Android push platform
-  (`apps/android/app/src/full/kotlin/tools/cbb/PushPlatform.kt`). Remaining: deploying the push
-  service on `cbb.tools`, testing end to end on physical phones, verifying whether the iOS
-  Notification Service Extension can write to the clipboard without a tap, and verifying whether
+  (`apps/android/app/src/full/kotlin/tools/cbb/PushPlatform.kt`), with the push service running on
+  `cbb.tools` and delivery checked on an iPhone and a Pixel. Remaining: the apps do not yet give
+  their push vault what opens a copy (`PushSetup.opening` has no caller on iPhone or Android), so a
+  short text copy shows the neutral hint instead of its text; verifying whether the iOS
+  Notification Service Extension can write to the clipboard without a tap; and verifying whether
   iPhone Back Tap's execution budget suffices away from home over VLESS.
 - **60.** **Aurora OS and Sailfish OS app (`apps/silica`)**: Built—shared Qt 5.6 / Silica QML
   codebase over `cbb_core` (`cbb_call`), unsigned RPM builds in CI for Aurora 5 (`armv7hl`,
@@ -361,6 +363,12 @@ documentation describes them.
   release candidate build on the bench's Raspberry Pi 4 (calm and load stands side by side,
   restarting the day counter on any code change; [Testing: soak](testing.md#soak)) plus the
   24-hour container soak (`E10`, [Test bench](maintainers/testbench.md), section 10).
+- **73.** **Planned for 0.7.** Push for HarmonyOS and Aurora OS phones. HarmonyOS: Huawei Push
+  Kit (registration env 5) in `apps/harmony` and `cbb-push`, tried on a HarmonyOS phone. Aurora OS
+  has no open push service: its push goes only through an organization's own Aurora Center (device
+  management), which issues the app ID and the server keys and must enroll the phone, so a private
+  phone gets no push. Env 6 serves only such an organization; asking OMP whether consumer phones
+  have a path.
 
 ## Devices that are hard to type into
 
