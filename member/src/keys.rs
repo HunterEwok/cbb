@@ -221,8 +221,8 @@ thread_local! {
 }
 
 /// Keeps the secrets this test thread seals in files, as on a device
-/// without the hardware: for a test of the files' own form.
-#[cfg(test)]
+/// without the hardware: for a test of the files' own form (the tunnel's).
+#[cfg(all(test, feature = "tunnel"))]
 pub fn files_only_on_this_thread() {
     FILES_ONLY.with(|f| f.set(true));
 }

@@ -25,8 +25,8 @@ join = ["cbb-core/tls", "dep:qrcode", "dep:rqrr", "dep:serde", "dep:serde_json"]
 member = ["join", "dep:cbb-member", "cbb-engine/v06"]
 # tunnel: the member's tunnel (cbb-member's `tunnel`), WireGuard with
 # AmneziaWG and VLESS with XHTTP, for sync away from home on the member
-# inside the app; the iPhone's and Android's builds take it.
-tunnel = ["join", "dep:cbb-member", "cbb-member/tunnel"]
+# inside the app, which it needs; the iPhone's and Android's builds take it.
+tunnel = ["member", "cbb-member/tunnel"]
 # testhooks: the member reads the hooks of Go's service tests (CBB_TEST_*,
 # member/src/testbuild.rs), for the example phone-on-linux in those tests;
 # never an app's build.
@@ -54,4 +54,3 @@ aes = "0.9"
 [[example]]
 name = "phone-on-linux"
 required-features = ["member"]
-

@@ -81,7 +81,7 @@ testhooks = []
 fuzzing = []
 # Sync away from home. GotaTun needs 64-bit atomics, which 32-bit MIPS lacks,
 # so the MIPS builds leave it out (docs/roadmap.md, item 37).
-tunnel = ["cbb-core/web", "dep:rustls", "dep:gotatun", "dep:bytes", "dep:smoltcp", "dep:blake2", "dep:chacha20", "dep:chacha20poly1305", "dep:socket2"]
+tunnel = ["cbb-core/web", "dep:rustls", "dep:gotatun", "dep:bytes", "dep:smoltcp", "dep:blake2", "dep:chacha20", "dep:chacha20poly1305", "dep:socket2", "dep:rsa"]
 
 [dependencies]
 # The app API on the service's sockets (src/service/api.rs).
@@ -114,7 +114,7 @@ aes = "0.9"
 # The push service's way to FCM (src/pushd/fcm.rs): a Google service
 # account's key is RSA, and its OAuth assertion RS256. Signing only, in
 # constant time on crypto-bigint, which the core already brings.
-rsa = { version = "0.10.0", default-features = false, features = ["std", "encoding", "pkcs1v15"] }
+rsa = { version = "0.10.0", default-features = false, features = ["std", "encoding", "pkcs1v15"], optional = true }
 aes-gcm = { version = "0.11", default-features = false, features = ["aes", "alloc"] }
 # A YubiKey's management key (src/piv/recovery.rs): Triple DES up to firmware
 # 5.6, AES (the aes above) from 5.7, for the PIV challenge and response only.

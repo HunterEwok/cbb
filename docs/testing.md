@@ -602,6 +602,36 @@ physical Windows PCs, physical Android phones and hardware attestation, HarmonyO
 OpenWrt, Sailfish OS, Wear OS, Linux tray app, and physical ESP32 boards). Do not treat those
 platforms as hardware-verified until the test bench has run on them.
 
+## Warnings
+
+The code builds without warnings, and deprecated APIs are replaced as soon as their
+replacement works on the oldest system an app supports. CI fails on a warning:
+
+| Part | How a warning fails the build |
+|---|---|
+| Rust | `cargo clippy -- -D warnings` for the workspace and the builds CI makes besides (the MIPS builds without the tunnel, musl, Windows, macOS, FreeBSD, the firmware); cargo's own warnings, such as a dependency no build uses (`cargo::unused_dependencies`), fail the step from its output, since the oldest Rust the crates declare has no `[lints.cargo]` |
+| Kotlin | `allWarningsAsErrors` in every Gradle module; `-Pcbb.warnings=report` keeps them warnings for a local look. Wire's generated messages write a needless `!!` for a packed repeated field, so in the kit that one diagnostic (`UNNECESSARY_NOT_NULL_ASSERTION`) stays a warning |
+| Gradle | CI's builds run with `--warning-mode fail`, so a deprecation Gradle will remove fails them |
+| Swift, C | `SWIFT_TREAT_WARNINGS_AS_ERRORS` and `GCC_TREAT_WARNINGS_AS_ERRORS` for the debug builds in the iPhone and Mac apps' `project.yml` (a release is never held up by one); the kit's `swift test` with `-Xswiftc -warnings-as-errors` |
+| Go | `go vet` and `staticcheck` (CONTRIBUTING, "Go code"); coverage builds name only the packages a test binary can cover (`COVERPKG_INTERNAL` in `ci.yml`), without Go's warning that nothing matched |
+
+Where the replacement needs a newer system than the oldest one supported, the old call
+stays with the narrowest suppression and a comment that says why and from which version
+the new one works (`Keys.kt`: `canAuthenticate()` on Android 10).
+
+Warnings from other people's code are not ours to fix and are listed here, each with
+the reason: the ZX Spectrum Next toolchain's C, Wails's GTK calls in the tray's
+`linux_cgo.c`, the HarmonyOS SDK's CMake files, the npm packages that `protobufjs-cli`
+pulls in for `apps/harmony/api` (its newest release still needs `glob` 8), the
+`x/tools` module `govulncheck` downloads, and actions' own Node warnings.
+
+Once a week (Mondays) the nightly workflow's look-ahead jobs build with the next tools
+with the same checks: clippy on the Rust beta (`ahead-rust`) and the kit and the Mac app
+with the newest Xcode on the runner image, betas too (`ahead-apple`). A red look-ahead
+is fixed before the tool ships. Other tools arrive with Dependabot's weekly updates
+([maintaining](maintainers/maintaining.md), "Dependencies and SDKs"), whose pull
+requests CI checks the same way.
+
 ## Red tests
 
 Every failing test is a real defect until its root cause is fixed. Never skip, disable, or retry a

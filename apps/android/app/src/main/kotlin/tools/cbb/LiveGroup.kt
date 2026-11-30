@@ -1648,7 +1648,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         // The app's own write never goes out again, though a core started
         // since no longer knows it.
         val sends = s.sends && b != null && b !is Clipboard.Board.Own
-        if (sends && b != null) {
+        if (sends) {
             if (!connected()) throw Failure(Failure.Kind.NO_COMPUTERS)
             notMuted()
             when (b) {

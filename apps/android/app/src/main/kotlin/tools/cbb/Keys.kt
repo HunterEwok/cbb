@@ -288,6 +288,9 @@ object Keys {
         return r == BiometricManager.BIOMETRIC_SUCCESS || r == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED
     }
 
+    // Only on Android 10 (see the caller), whose BiometricManager has only
+    // canAuthenticate(); canAuthenticate(authenticators) comes in Android 11.
+    @Suppress("DEPRECATION")
     private fun hasBiometric(context: Context): Boolean =
         context.getSystemService(BiometricManager::class.java).canAuthenticate() == BiometricManager.BIOMETRIC_SUCCESS
 

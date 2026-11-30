@@ -93,6 +93,11 @@ All notable changes to cbb are documented in this file. The format follows
 - CodeQL analyzes the iPhone app's Swift and the Go files built only on macOS on every pull
   request, so that the ruleset of main finds CodeQL's results for every configuration main has.
 
+- The code builds without warnings and without deprecated APIs, and CI keeps it so: clippy's
+  and cargo's warnings, Kotlin's and Swift's warnings and Gradle's deprecations fail the build. The Android
+  app's PIN field for a YubiKey is Compose's secure text field, F-Droid's push picks a
+  distributor from the app's own screen, and the nightly workflow builds with the next Rust and
+  the newest Xcode once a week ([testing](docs/testing.md#warnings)).
 ### Fixed
 - The Android app shows once in the list of apps: the one button without the app's screens
   is now the Send shortcut in the menu of a long press on CBB's icon, which can be dragged to

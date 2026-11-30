@@ -3,7 +3,9 @@
 
 package tools.cbb
 
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.util.Base64
 import androidx.core.content.edit
 import org.unifiedpush.android.connector.FailedReason
@@ -36,14 +38,31 @@ object PushPlatform {
      */
     fun instance(c: Context): String = prefs(c).getString(INSTANCE, null) ?: INSTANCE_DEFAULT
 
+    /**
+     * Registers with the distributor in use, or the default one. Choosing the
+     * default may show the distributor's screen, which takes an activity: from
+     * the background (a group's change) only a distributor already in use is
+     * taken, and the next launch of the app chooses one.
+     */
     fun start(c: Context) {
-        UnifiedPush.tryUseCurrentOrDefaultDistributor(c) { ok ->
+        val activity = c.activity()
+        if (activity == null) {
+            if (UnifiedPush.getAckDistributor(c) != null) UnifiedPush.register(c, instance(c))
+            return
+        }
+        UnifiedPush.tryUseCurrentOrDefaultDistributor(activity) { ok ->
             if (ok) {
                 UnifiedPush.register(c, instance(c))
             } else {
                 PushSetup.lost(c, c.getString(R.string.push_no_distributor))
             }
         }
+    }
+
+    private tailrec fun Context.activity(): Activity? = when (this) {
+        is Activity -> this
+        is ContextWrapper -> baseContext.activity()
+        else -> null
     }
 
     /**

@@ -23,8 +23,17 @@ java {
     targetCompatibility = JavaVersion.VERSION_17
 }
 
+// Kotlin's warnings are errors (docs/testing.md, "Warnings"); -Pcbb.warnings=report keeps
+// them warnings, for the weekly look-ahead run.
+val warningsAreErrors = providers.gradleProperty("cbb.warnings").map { it != "report" }.orElse(true)
 kotlin {
-    compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
+        allWarningsAsErrors.set(warningsAreErrors)
+        // Wire 7.2.2 writes a needless !! for a packed repeated field
+        // (src/generated, MembersCommands): it stays a warning, not an error.
+        freeCompilerArgs.add("-Xwarning-level=UNNECESSARY_NOT_NULL_ASSERTION:warning")
+    }
 }
 
 dependencies {
@@ -55,7 +64,7 @@ wire {
 // it is up to date.
 val rust = rootDir.resolve("../../..").canonicalFile
 val coreDir = rust.resolve("target/release").path
-val buildCore by tasks.registering(Exec::class) {
+val buildCore = tasks.register<Exec>("buildCore") {
     workingDir = rust
     commandLine("cargo", "build", "--locked", "--release", "-p", "cbb-ffi", "--features", "member,tunnel")
     // As ffi/bind.sh: the library unwinds a panic, which its C functions answer.

@@ -221,7 +221,8 @@ Companion workflows outside `ci.yml`:
 - [`nightly.yml`](../../.github/workflows/nightly.yml): daily extended differential fuzzing,
   native Go and Cargo fuzz targets, 1,000-seed group simulation, slow core tests, mutation testing
   (`cargo-mutants`), reproducible-build checks, Miri on `ffi/`, ASan on `cbb` and `ffi/`, Rust core
-  branch coverage, and 10× unstable-test sweeps.
+  branch coverage, and 10× unstable-test sweeps; on Mondays, from its second schedule, only the
+  look-ahead with the Rust beta and the newest Xcode ([testing](../testing.md), "Warnings").
 - [`pins.yml`](../../.github/workflows/pins.yml): weekly check (`tools/pins`) for outdated
   manually pinned tool versions and nightly toolchains that Dependabot does not manage.
 - [`channel.yml`](../../.github/workflows/channel.yml),
@@ -230,6 +231,26 @@ Companion workflows outside `ci.yml`:
   [`release.yml`](../../.github/workflows/release.yml), and
   [`published.yml`](../../.github/workflows/published.yml): release channel, server monitoring,
   Aurora signing, and release automation described below.
+
+### Dependencies and SDKs
+
+- Take Dependabot's weekly pull requests the week they come, several combined into one
+  pull request when they arrive together. Hold a version back only with an `ignore` entry
+  in [`.github/dependabot.yml`](../../.github/dependabot.yml) that says why and what lifts
+  it, and skip only the versions known to fail, so a fixed release comes as a pull request.
+- An update that brings a deprecation fixes it in the same pull request: CI fails on
+  warnings ([testing](../testing.md), "Warnings").
+- Raise the SDKs every year on a schedule, not on a store's deadline:
+  - Android's `targetSdk` and `compileSdk` (now 37) in the first Android release after
+    Google's new API level comes out, well before Google Play's yearly requirement in
+    August;
+  - the iPhone, Watch and Mac apps with the Xcode that Apple requires for the App Store
+    each April, which CI's runner image brings first to the look-ahead;
+  - HarmonyOS's `compatibleSdkVersion` and the Aurora SDK when the stores ask for them.
+- Raise the oldest supported systems (now Android 10, Wear OS on Android 11, iOS 17, watchOS 10, macOS 14) once a
+  year, in the release after the September releases of Android and iOS, by one version
+  at a time, and only when the old one blocks a replacement of a deprecated API or the
+  share of its users is small; the change goes into the changelog.
 
 ### Workflow rules
 

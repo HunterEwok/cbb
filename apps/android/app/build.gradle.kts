@@ -17,6 +17,11 @@ val release = Properties().apply { rootDir.resolve("version.properties").reader(
 val ndkPinned = property("cbb.ndk") as String
 val rustPinned = property("cbb.rust") as String
 
+// Kotlin's warnings are errors (docs/testing.md, "Warnings"); -Pcbb.warnings=report keeps
+// them warnings, for the weekly look-ahead run.
+val warningsAreErrors = providers.gradleProperty("cbb.warnings").map { it != "report" }.orElse(true)
+kotlin { compilerOptions { allWarningsAsErrors.set(warningsAreErrors) } }
+
 android {
     namespace = "tools.cbb"
     // Android 17's first minor release (37.1), which Compose 1.13 builds against.
@@ -62,7 +67,7 @@ android {
     }
     // play is full without the app's own update: the same code for the watch and push
     // (src/full/kotlin), and its own manifest without the installer's permissions.
-    sourceSets.getByName("play").kotlin.srcDir("src/full/kotlin")
+    sourceSets.getByName("play").kotlin.directories += "src/full/kotlin"
 
     // The core's NDK (see bindCore): one version, so that the same tag gives the same APK.
     ndkVersion = ndkPinned
@@ -139,7 +144,9 @@ fun Exec.withPinnedNdk() {
         }
         val home = listOfNotNull(env.orNull?.let(::File), sdkDir.resolve("ndk/$pinned")).firstOrNull { revision(it) == pinned }
             ?: throw GradleException("no Android NDK $pinned: install it with sdkmanager \"ndk;$pinned\" or set ANDROID_NDK_HOME to it")
+        // Both names: cargo-ndk warns when they differ (the runner image sets ANDROID_NDK_ROOT).
         environment("ANDROID_NDK_HOME", home.path)
+        environment("ANDROID_NDK_ROOT", home.path)
     }
 }
 
@@ -164,7 +171,7 @@ val bindCore = tasks.register<Exec>("bindCore") {
     withPinnedNdk()
 }
 // The source set takes a folder, not a provider; preBuild builds what goes in it.
-android.sourceSets.getByName("main").jniLibs.srcDir(coreLibs.get().dir("jniLibs").asFile)
+android.sourceSets.getByName("main").jniLibs.directories += coreLibs.get().dir("jniLibs").asFile.path
 tasks.named("preBuild") { dependsOn(bindCore) }
 
 dependencies {

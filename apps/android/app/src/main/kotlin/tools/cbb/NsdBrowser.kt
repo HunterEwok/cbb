@@ -55,14 +55,14 @@ class NsdBrowser(context: Context, private val onChange: (Set<FoundMember>) -> U
         }
     }
 
-    fun start() = synchronized(lock) {
+    fun start(): Unit = synchronized(lock) {
         if (running) return
         running = true
         multicast.acquire()
         nsd.discoverServices(Discovery.SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, discovery)
     }
 
-    fun stop() = synchronized(lock) {
+    fun stop(): Unit = synchronized(lock) {
         if (!running) return
         running = false
         runCatching { nsd.stopServiceDiscovery(discovery) }
