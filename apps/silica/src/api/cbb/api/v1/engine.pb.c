@@ -18,6 +18,9 @@ PB_BIND(cbb_api_v1_EngineStatus, cbb_api_v1_EngineStatus, AUTO)
 PB_BIND(cbb_api_v1_EngineStatusResult, cbb_api_v1_EngineStatusResult, AUTO)
 
 
+PB_BIND(cbb_api_v1_EngineBugReport, cbb_api_v1_EngineBugReport, AUTO)
+
+
 PB_BIND(cbb_api_v1_EngineBug, cbb_api_v1_EngineBug, AUTO)
 
 

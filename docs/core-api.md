@@ -665,9 +665,11 @@ with numbers stripped so each `(fingerprint, version)` sends at most once. The r
 `{"fixed_in": "..."}` from `fixed.json` when a fixing release exists. Undelivered reports stay in
 `state` for up to 5 reports and 7 days (`bug_pending`).
 
-On computers, the `panic = "abort"` hook writes `panic.json` into the state directory. After
-restart, `status.bug` is `true`; the Mac and tray apps query `bug`, prompt the user, and call
-`bug_allow` or `bug_cancel` (or send immediately if **Always allow** is set).
+The engines keep this state in their folder and give the apps one way to file, ask about and
+post reports ([Bug reports](api.md#bug-reports)). On computers, the `panic = "abort"` hook
+writes `panic.json` into the state directory; after restart the service's `engine.status`
+names the waiting report (`bug`), which the apps read with `engine.bug` and answer with
+`engine.bug_answer` (or the service sends it at once if **Always allow** is set).
 
 On `cbb.tools`, nginx (`packaging/linux/nginx-bug.conf`, logging no client IP addresses, rate
 limiting each IPv4 address or IPv6 `/64` to 6 requests/minute) forwards POSTs to `cbb-bug`

@@ -36,6 +36,14 @@ All notable changes to cbb are documented in this file. The format follows
   app ([the apps](docs/apps.md#harmonyos)). **Share → CBB** queues what it is given and the app
   sends it the next time it opens, as on the iPhone, instead of starting a member of its own for a
   few seconds.
+- Every app files, asks about and posts bug reports the same way, through the app API's
+  engine, which keeps what was sent and what the person allowed in its folder
+  ([the app API](docs/api.md#bug-reports)). On the phones, **Always allow** and the reports that
+  waited to go again start afresh once with this version.
+- The app API's engine inside the app voids both histories of a split group for a root phone
+  (`admins.resolve`), as the service does. The app API no longer has `devices.rename_self`,
+  which `devices.display_name` covers, or `host.unlisten`.
+- The Aurora app makes and uses the keys it keeps in a file through the app API's engine.
 
 ## [0.6.0] - 2026-11-27
 

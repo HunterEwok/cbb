@@ -78,14 +78,15 @@ public final class Engine: @unchecked Sendable {
     }
 
     /// The process's one engine of no group (`tools`), opened the first time
-    /// on a folder of its own in the caches: the push keys and
-    /// registrations, the bug reports and the release files go through it.
-    /// A failed open throws again on the next call, which tries again.
+    /// on a folder of its own in the app's support files, which the system
+    /// keeps: the push keys and registrations, the bug reports (what was
+    /// sent and what the person allowed) and the release files go through
+    /// it. A failed open throws again on the next call, which tries again.
     @Sendable public static func shared() throws -> Engine {
         try sharedLock.withLock {
             if let e = sharedEngine { return e }
-            let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first ?? FileManager.default.temporaryDirectory
-            let dir = caches.appendingPathComponent("cbb-tools", isDirectory: true)
+            let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first ?? FileManager.default.temporaryDirectory
+            let dir = support.appendingPathComponent("cbb-tools", isDirectory: true)
             try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             let e = try tools(dir: dir)
             sharedEngine = e

@@ -30,8 +30,9 @@ import kotlin.Suppress
 import okio.ByteString
 
 /**
- * devices.display_name: the name another device is shown by (the main
- * device; with core 0.6 also an admin). An empty name clears it.
+ * devices.display_name: the name a device is shown by, this one's own as
+ * well as another's (the main device; with core 0.6 also an admin). An
+ * empty name clears it.
  */
 public class DevicesDisplayName(
   @field:WireField(

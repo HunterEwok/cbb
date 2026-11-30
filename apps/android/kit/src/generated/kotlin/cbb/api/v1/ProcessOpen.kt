@@ -290,6 +290,17 @@ public class ProcessOpen(
     )
     public val expires_s: Int = 0,
     addrs: List<String> = emptyList(),
+    /**
+     * Core 0.6, the main device: the phone that joins becomes an admin with
+     * the admin key it offers.
+     */
+    @field:WireField(
+      tag = 3,
+      adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+      label = WireField.Label.OMIT_IDENTITY,
+      schemaIndex = 2,
+    )
+    public val admin: Boolean = false,
     unknownFields: ByteString = ByteString.EMPTY,
   ) : Message<AddDevice, Nothing>(ADAPTER, unknownFields) {
     /**
@@ -317,6 +328,7 @@ public class ProcessOpen(
       if (unknownFields != other.unknownFields) return false
       if (expires_s != other.expires_s) return false
       if (addrs != other.addrs) return false
+      if (admin != other.admin) return false
       return true
     }
 
@@ -326,6 +338,7 @@ public class ProcessOpen(
         result = unknownFields.hashCode()
         result = result * 37 + expires_s.hashCode()
         result = result * 37 + addrs.hashCode()
+        result = result * 37 + admin.hashCode()
         super.hashCode = result
       }
       return result
@@ -335,14 +348,16 @@ public class ProcessOpen(
       val result = mutableListOf<String>()
       result += """expires_s=$expires_s"""
       if (addrs.isNotEmpty()) result += """addrs=${sanitize(addrs)}"""
+      result += """admin=$admin"""
       return result.joinToString(prefix = "AddDevice{", separator = ", ", postfix = "}")
     }
 
     public fun copy(
       expires_s: Int = this.expires_s,
       addrs: List<String> = this.addrs,
+      admin: Boolean = this.admin,
       unknownFields: ByteString = this.unknownFields,
-    ): AddDevice = AddDevice(expires_s, addrs, unknownFields)
+    ): AddDevice = AddDevice(expires_s, addrs, admin, unknownFields)
 
     public companion object {
       @JvmField
@@ -360,6 +375,9 @@ public class ProcessOpen(
             size += ProtoAdapter.UINT32.encodedSizeWithTag(1, value.expires_s)
           }
           size += ProtoAdapter.STRING.asRepeated().encodedSizeWithTag(2, value.addrs)
+          if (value.admin != false) {
+            size += ProtoAdapter.BOOL.encodedSizeWithTag(3, value.admin)
+          }
           return size
         }
 
@@ -368,11 +386,17 @@ public class ProcessOpen(
             ProtoAdapter.UINT32.encodeWithTag(writer, 1, value.expires_s)
           }
           ProtoAdapter.STRING.asRepeated().encodeWithTag(writer, 2, value.addrs)
+          if (value.admin != false) {
+            ProtoAdapter.BOOL.encodeWithTag(writer, 3, value.admin)
+          }
           writer.writeBytes(value.unknownFields)
         }
 
         override fun encode(writer: ReverseProtoWriter, `value`: AddDevice) {
           writer.writeBytes(value.unknownFields)
+          if (value.admin != false) {
+            ProtoAdapter.BOOL.encodeWithTag(writer, 3, value.admin)
+          }
           ProtoAdapter.STRING.asRepeated().encodeWithTag(writer, 2, value.addrs)
           if (value.expires_s != 0) {
             ProtoAdapter.UINT32.encodeWithTag(writer, 1, value.expires_s)
@@ -382,10 +406,11 @@ public class ProcessOpen(
         override fun decode(reader: ProtoReader): AddDevice {
           var expires_s: Int = 0
           val addrs = mutableListOf<String>()
+          var admin: Boolean = false
           val unknownFields = reader.forEachTag { tag ->
             if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
               when (tag) {
-                1 -> {
+                1, 3 -> {
                   reader.readUnknownField(tag)
                   return@forEachTag Unit
                 }
@@ -394,12 +419,14 @@ public class ProcessOpen(
             when (tag) {
               1 -> expires_s = ProtoAdapter.UINT32.decode(reader)
               2 -> addrs.add(ProtoAdapter.STRING.decode(reader))
+              3 -> admin = ProtoAdapter.BOOL.decode(reader)
               else -> reader.readUnknownField(tag)
             }
           }
           return AddDevice(
             expires_s = expires_s,
             addrs = addrs,
+            admin = admin,
             unknownFields = unknownFields
           )
         }

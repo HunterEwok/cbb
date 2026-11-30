@@ -174,8 +174,10 @@ App::App(QObject *parent)
         if (state != Qt::ApplicationActive)
             KeyStore::dropAdminPin();
     });
-    // Reports that waited for the network go now.
-    QTimer::singleShot(0, this, [this]() { m_bugs.resend(); });
+    // Reports that waited for the network go now, and one that waits for
+    // the person's answer is asked about.
+    Engine::setTools(phoneOs(), m_os.version);
+    QTimer::singleShot(0, this, [this]() { m_bugs.send(); });
     // Something in the engine broke; it starts its member again by itself.
     // The user sees what broke, the details only in debug mode
     // (Errors::showDetails).
@@ -189,18 +191,14 @@ App::App(QObject *parent)
                 names.append(d.toMap().value(QStringLiteral("name")).toString());
             for (const QString &l : m_node.recentLog())
                 log.append(l);
-            m_bugs.offer(QJsonObject{{QStringLiteral("kind"), QStringLiteral("panic")},
-                                     {QStringLiteral("name"), QStringLiteral("panic")},
-                                     {QStringLiteral("message"), QStringLiteral("Something in CBB broke, and it started again.")},
-                                     {QStringLiteral("details"), details},
-                                     {QStringLiteral("app"), QStringLiteral("aurora")},
-                                     {QStringLiteral("version"), version()},
-                                     {QStringLiteral("os"), phoneOs()},
-                                     {QStringLiteral("os_version"), m_os.version},
-                                     {QStringLiteral("model"), QSysInfo::prettyProductName()},
-                                     {QStringLiteral("arch"), QSysInfo::currentCpuArchitecture()},
-                                     {QStringLiteral("log"), log},
-                                     {QStringLiteral("names"), names}});
+            m_bugs.file(QJsonObject{{QStringLiteral("kind"), QStringLiteral("panic")},
+                                    {QStringLiteral("name"), QStringLiteral("panic")},
+                                    {QStringLiteral("message"), QStringLiteral("Something in CBB broke, and it started again.")},
+                                    {QStringLiteral("details"), details},
+                                    {QStringLiteral("model"), QSysInfo::prettyProductName()},
+                                    {QStringLiteral("arch"), QSysInfo::currentCpuArchitecture()},
+                                    {QStringLiteral("log"), log},
+                                    {QStringLiteral("names"), names}});
         }
     });
     // A phone that joined, at home or from afar: the engine runs the group.

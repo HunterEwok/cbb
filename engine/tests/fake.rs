@@ -357,3 +357,27 @@ fn an_invitation_reads_before_joining() {
     assert!(r.phone);
     assert_eq!(read(&mut app, "hello").unwrap_err().code, "join/not_invite");
 }
+
+#[test]
+fn a_bug_report_waits_for_the_answer() {
+    let mut app = App::new("member");
+    let status = |app: &mut App| match app.ok(Op::EngineStatus(Default::default())) {
+        R::EngineStatus(s) => s.bug,
+        r => panic!("{r:?}"),
+    };
+    assert!(!status(&mut app));
+    let report = api::EngineBugReport {
+        kind: "panic".into(),
+        error: Some(api::Error { code: "app/panic".into(), details: "the screen broke".into(), ..Default::default() }),
+        ..Default::default()
+    };
+    let R::EngineBug(b) = app.ok(Op::EngineBugReport(report)) else { panic!() };
+    assert_eq!((b.action.as_str(), b.details.as_str()), ("ask", "the screen broke"));
+    assert!(status(&mut app));
+    app.ok(Op::EngineBugAnswer(api::EngineBugAnswer { allow: false, always: false }));
+    let R::EngineBug(none) = app.ok(Op::EngineBug(Default::default())) else { panic!() };
+    assert!(none.report.is_empty() && !status(&mut app));
+    let R::HostBugOutbox(out) = app.ok(Op::HostBugOutbox(Default::default())) else { panic!() };
+    assert!(out.posts.is_empty());
+    assert_eq!(app.code(Op::HostBugSent(Default::default())), "bug/unknown");
+}

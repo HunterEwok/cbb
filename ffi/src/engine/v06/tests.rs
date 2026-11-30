@@ -232,6 +232,11 @@ fn a_phone_makes_a_group_and_works_in_it() {
     let R::GroupSnapshot(g) = c.ok(Op::GroupSnapshot(Default::default())) else { panic!() };
     assert_eq!(g.copy_ttl_ms, 600_000);
 
+    // The main phone resolves two histories as a computer does; with none,
+    // the core says so.
+    let none = c.call(Op::AdminsResolve(Default::default())).unwrap_err();
+    assert_eq!((none.code.as_str(), none.message.as_str()), ("core/refused", "no key of the group signed two histories"));
+
     let gone = c.call(Op::MembersRemove(api::MembersRemove { device: vec![9; 16] })).unwrap_err();
     assert_eq!((gone.code.as_str(), gone.kind), ("core/refused", api::error::Kind::Refused as i32));
     let alone = c.call(Op::GroupLeave(Default::default()));
@@ -321,26 +326,36 @@ fn the_host_operations_without_a_group_answer() {
     let R::HostPushRegistration(r) = c.ok(Op::HostPushRegistration(off)) else { panic!() };
     assert!(!r.frame.is_empty() && r.seq > 0);
 
-    let report = api::HostBugReport {
+    // Bug reports: the app files its break, the person allows it, and with
+    // no robot key in this build nothing waits to be posted.
+    let R::EngineStatus(st) = c.ok(Op::EngineStatus(Default::default())) else { panic!() };
+    assert!(!st.bug);
+    let report = api::EngineBugReport {
         kind: "panic".into(),
         error: Some(api::Error {
-            code: "engine/panic".into(),
-            details: "panic: boom at ffi/src/x.rs:3:9".into(),
+            code: "app/panic".into(),
+            details: "panic: boom at CBB/App/X.swift:3".into(),
             ..Default::default()
         }),
-        app: "ios".into(),
-        version: "0.6.0".into(),
-        log: "one\ntwo".into(),
-        now_ms: 1_762_646_400_000,
+        log: vec!["one".into(), "two".into()],
         ..Default::default()
     };
-    let R::HostBugReport(b) = c.ok(Op::HostBugReport(report)) else { panic!() };
-    assert!(!b.fingerprint.is_empty() && ["ask", "send", "skip"].contains(&b.action.as_str()), "{b:?}");
-    let R::HostBug(st) = c.ok(Op::HostBugAllow(api::HostBugAllow { state: Vec::new(), always: true })) else {
-        panic!()
-    };
-    let R::HostBug(p) = c.ok(Op::HostBugPending(api::HostBugPending { state: st.state, now_ms: 1 })) else { panic!() };
-    assert!(p.queue.is_empty());
+    // A build without the robot's key seals nothing: the core skips the
+    // report, and none waits.
+    let R::EngineBug(b) = c.ok(Op::EngineBugReport(report)) else { panic!() };
+    assert!(["ask", ""].contains(&b.action.as_str()), "{b:?}");
+    if b.action == "ask" {
+        assert!(b.report.contains("\"app\": \"ios\""), "{}", b.report);
+        let R::EngineStatus(st) = c.ok(Op::EngineStatus(Default::default())) else { panic!() };
+        assert!(st.bug);
+    }
+    assert!(matches!(c.ok(Op::EngineBugAnswer(api::EngineBugAnswer { allow: true, always: true })), R::Done(_)));
+    let R::EngineBug(none) = c.ok(Op::EngineBug(Default::default())) else { panic!() };
+    assert!(none.report.is_empty(), "{none:?}");
+    let R::HostBugOutbox(out) = c.ok(Op::HostBugOutbox(Default::default())) else { panic!() };
+    assert!(out.posts.is_empty(), "{out:?}");
+    let unknown = api::HostBugSent { fingerprint: "none".into(), ok: true, ..Default::default() };
+    assert_eq!(c.call(Op::HostBugSent(unknown)).unwrap_err().code, "bug/unknown");
 
     let bad = api::HostReleaseCheck {
         what: Some(api::host_release_check::What::Status(b"no".to_vec())),

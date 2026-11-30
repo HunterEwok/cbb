@@ -8,7 +8,7 @@
 
 #include "keystore.h"
 
-#include "core.h"
+#include "engine.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -28,11 +28,6 @@ QString path(Which which)
     const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     QDir().mkpath(dir);
     return dir + (which == Which::Admin ? QStringLiteral("/admin.key") : QStringLiteral("/device.key"));
-}
-
-QString b64(const QByteArray &b)
-{
-    return QString::fromLatin1(b.toBase64());
 }
 
 QByteArray b64(const QJsonValue &v)
@@ -79,11 +74,17 @@ Key ensure(Which which)
         return key;
     }
     Failure failure;
-    const QJsonObject made = Core::call(QStringLiteral("new_device_key"), QJsonValue(), &failure).toObject();
-    if (!failure.isNull()) {
+    Engine *tools = Engine::tools(&failure);
+    cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_host_new_device_key_tag);
+    Api::Response answer(cbb_api_v1_Response_fields);
+    if (!tools || !tools->call(r, answer, &failure)) {
         key.failure = failure;
         return key;
     }
+    const QByteArray pkcs8 = Api::bytes(answer->result.host_new_device_key.pkcs8);
+    const QByteArray point = Api::bytes(answer->result.host_new_device_key.public_);
+    const QJsonObject made{{QStringLiteral("pkcs8"), QString::fromLatin1(pkcs8.toBase64())},
+                           {QStringLiteral("public"), QString::fromLatin1(point.toBase64())}};
     QSaveFile out(path(which));
     const QByteArray data = QJsonDocument(made).toJson(QJsonDocument::Compact);
     if (!out.open(QIODevice::WriteOnly) || out.write(data) != data.size() ||
@@ -92,8 +93,8 @@ Key ensure(Which which)
         return key;
     }
     QMutexLocker l(&lock);
-    secretOf(which) = b64(made.value(QStringLiteral("pkcs8")));
-    key.publicKey = b64(made.value(QStringLiteral("public")));
+    secretOf(which) = pkcs8;
+    key.publicKey = point;
     key.created = true;
     key.state = State::Ready;
     return key;
@@ -110,9 +111,17 @@ QByteArray sign(const QByteArray &digest, Failure *failure, Which which, bool *)
         *failure = {QCoreApplication::translate("Errors", "The phone has no key yet."), QStringLiteral("key: sign before ensure")};
         return QByteArray();
     }
-    const QJsonObject args{{QStringLiteral("pkcs8"), b64(secret)}, {QStringLiteral("digest"), b64(digest)}};
-    const QJsonObject ok = Core::call(QStringLiteral("sign_digest"), args, failure).toObject();
-    return b64(ok.value(QStringLiteral("sig")));
+    Engine *tools = Engine::tools(failure);
+    if (!tools)
+        return QByteArray();
+    Api::Arena a;
+    cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_host_sign_digest_tag);
+    r.op.host_sign_digest.pkcs8 = a.bytes(secret);
+    r.op.host_sign_digest.digest = a.bytes(digest);
+    Api::Response answer(cbb_api_v1_Response_fields);
+    if (!tools->call(r, answer, failure))
+        return QByteArray();
+    return Api::bytes(answer->result.host_sign_digest.sig);
 }
 
 // A key in a file has no PIN of its own: the file is as safe as the app's

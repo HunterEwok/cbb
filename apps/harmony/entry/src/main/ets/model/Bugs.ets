@@ -1,37 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-// The bug report (docs/core-api.md, "Bug reports") through the engine's
-// host.bug operations (docs/api.md): the engine builds and seals the report
-// and keeps the state; this class keeps that state in the app's settings,
-// posts reports to bug.cbb.tools and sends again what waits, and holds the
-// report the app asks about in release mode.
+// Bug reports (docs/api.md, "Bug reports"): the app files a break with the
+// engine (engine.bug_report), which builds, filters and seals the report
+// and keeps what was sent and what the user allowed in its folder; one
+// report waits for the user's answer (engine.bug, engine.bug_answer). The
+// engine posts nothing itself: this class posts what host.bug.outbox hands
+// out to bug.cbb.tools and tells the engine how it went (host.bug.sent).
 
 import { http } from '@kit.NetworkKit';
-import { preferences } from '@kit.ArkData';
-import { util } from '@kit.ArkTS';
 import { cbb } from '../api/cbb';
 import { buffer } from '../core/Engine';
 import { Errors, Failure } from '../core/Errors';
 import { Member } from './Member';
 
-const STATE_KEY: string = 'bug_state';
-const URL: string = 'https://bug.cbb.tools/';
-
-interface ReportVersion {
-  version?: string;
-}
-
 interface FixedIn {
   fixed_in?: string;
-}
-
-// The report the app asks about: what goes, sealed, and where.
-class Offered {
-  fingerprint: string = '';
-  version: string = '';
-  post: Uint8Array = new Uint8Array(0);
-  url: string = '';
 }
 
 @ObservedV2
@@ -45,123 +29,114 @@ export class Bugs {
   // The report as it would go, for "Technical details".
   @Trace report: string = '';
 
-  private offered: Offered | undefined = undefined;
-  private prefs: preferences.Preferences | undefined = undefined;
   private member: Member | undefined = undefined;
 
-  init(prefs: preferences.Preferences, member: Member): void {
-    this.prefs = prefs;
+  init(member: Member): void {
     this.member = member;
   }
 
-  // The state as the engine last gave it: its JSON's bytes.
-  private state(): Uint8Array {
-    const text = this.prefs?.getSync(STATE_KEY, '') as string | undefined;
-    return new util.TextEncoder().encodeInto(text ?? '');
-  }
-
-  private keep(r: cbb.api.v1.Response | undefined): void {
-    const b = r?.hostBug?.state;
-    if (b !== null && b !== undefined && b.length > 0 && this.prefs !== undefined) {
-      this.prefs.putSync(STATE_KEY, util.TextDecoder.create('utf-8').decodeToString(b));
-      this.prefs.flush();
+  // The report that waits, from the engine's answer: asking turns true for
+  // one the app asks about.
+  private take(b: cbb.api.v1.IEngineBugResult | null | undefined): void {
+    const report = b?.report ?? '';
+    if (report.length === 0 || b?.action !== 'ask') {
+      return;
     }
+    this.offerAlways = b?.offerAlways === true;
+    this.fixedIn = b?.fixedIn ?? '';
+    this.report = report;
+    this.asking = true;
   }
 
-  // Offers the report of a break: the engine's action, ask (asking turns
-  // true), send (it goes without asking) or skip; '' when the engine
-  // refused the input, which goes to the log.
-  async offer(input: cbb.api.v1.IHostBugReport): Promise<string> {
+  // Files a break with the engine: its action, ask (asking turns true when
+  // the app asks, in release mode), send (it goes by itself: the user
+  // always allows) or skip; '' when the engine refused the input, which
+  // goes to the log.
+  async file(input: cbb.api.v1.IEngineBugReport, ask: boolean): Promise<string> {
     if (this.member === undefined) {
       return '';
     }
-    input.nowMs = Date.now();
-    input.state = this.state();
-    const a = await this.member.req({ hostBugReport: input }, 'bug: report');
+    const a = await this.member.req({ engineBugReport: input }, 'bug: report');
     if (a.ok === undefined) {
       const f = a.failure as Failure;
       Errors.log(`bug: no report: ${f.message} ${f.details}`);
       return '';
     }
-    const o = a.ok.hostBugReport;
-    const action = o?.action ?? '';
-    const report = o?.report ?? '';
-    let version = '';
-    try {
-      version = (JSON.parse(report) as ReportVersion).version ?? '';
-    } catch (e) {
-      version = '';
+    if (ask) {
+      this.take(a.ok.engineBug);
     }
-    const offered = new Offered();
-    offered.fingerprint = o?.fingerprint ?? '';
-    offered.version = version;
-    offered.post = o?.post ?? new Uint8Array(0);
-    offered.url = o?.url ?? '';
-    if (action === 'ask') {
-      this.offered = offered;
-      this.offerAlways = o?.offerAlways === true;
-      this.fixedIn = o?.fixedIn ?? '';
-      try {
-        this.report = JSON.stringify(JSON.parse(report), null, 2);
-      } catch (e) {
-        this.report = report;
-      }
-      this.asking = true;
-    } else if (action === 'send') {
-      this.send(offered);
-    }
-    return action;
+    await this.send();
+    return a.ok.engineBug?.action ?? '';
   }
 
   // The user allowed the report asked about, and maybe always.
   async allow(always: boolean): Promise<void> {
-    const o = this.offered;
-    if (o === undefined || this.member === undefined) {
-      return;
-    }
-    this.cancel();
-    this.keep((await this.member.req({ hostBugAllow: { state: this.state(), always: always } }, 'bug: allow')).ok);
-    this.send(o);
+    this.close();
+    await this.answer(true, always);
+    await this.send();
   }
 
   // The user cancelled it: nothing goes.
-  cancel(): void {
-    this.offered = undefined;
+  async cancel(): Promise<void> {
+    this.close();
+    await this.answer(false, false);
+  }
+
+  private close(): void {
     this.asking = false;
     this.report = '';
   }
 
-  // Sends the reports that wait, once the engine is open.
-  async resend(): Promise<void> {
+  private async answer(allow: boolean, always: boolean): Promise<void> {
     if (this.member === undefined) {
       return;
     }
-    const a = await this.member.req({ hostBugPending: { state: this.state(), nowMs: Date.now() } }, 'bug: pending');
+    const a = await this.member.req({ engineBugAnswer: { allow: allow, always: always } }, 'bug: answer');
     if (a.ok === undefined) {
-      return;
-    }
-    this.keep(a.ok);
-    for (const q of a.ok.hostBug?.queue ?? []) {
-      const o = new Offered();
-      o.fingerprint = q.fingerprint ?? '';
-      o.version = q.version ?? '';
-      o.post = q.post ?? new Uint8Array(0);
-      this.send(o);
+      Errors.log(`bug: no answer: ${(a.failure as Failure).details}`);
     }
   }
 
-  private async send(o: Offered): Promise<void> {
-    if (o.post.length === 0 || this.member === undefined) {
+  // Once the engine is open: posts the reports it hands out, the allowed
+  // ones and those that wait to go again, and asks about one that waits
+  // since the last time (in release mode; debug mode shows breaks whole).
+  async resend(): Promise<void> {
+    await this.send();
+    if (this.member === undefined || this.asking || Errors.showDetails()) {
+      return;
+    }
+    const a = await this.member.req({ engineBug: {} }, 'bug: waiting');
+    if (a.ok !== undefined) {
+      this.take(a.ok.engineBug);
+    }
+  }
+
+  private async send(): Promise<void> {
+    if (this.member === undefined) {
+      return;
+    }
+    const a = await this.member.req({ hostBugOutbox: {} }, 'bug: outbox');
+    if (a.ok === undefined) {
+      Errors.log(`bug: no outbox: ${(a.failure as Failure).details}`);
+      return;
+    }
+    for (const p of a.ok.hostBugOutbox?.posts ?? []) {
+      await this.post(p);
+    }
+  }
+
+  private async post(p: cbb.api.v1.HostBugOutboxResult.IPost): Promise<void> {
+    if (this.member === undefined) {
       return;
     }
     let ok = false;
     let fixed = '';
     const req = http.createHttp();
     try {
-      const r = await req.request(o.url.length > 0 ? o.url : URL, {
+      const r = await req.request(p.url ?? '', {
         method: http.RequestMethod.POST,
         header: { 'Content-Type': 'application/json' } as Record<string, string>,
-        extraData: buffer(o.post),
+        extraData: buffer(p.body ?? new Uint8Array(0)),
         expectDataType: http.HttpDataType.STRING,
         connectTimeout: 15000,
         readTimeout: 15000
@@ -181,12 +156,6 @@ export class Bugs {
     } finally {
       req.destroy();
     }
-    const a = await this.member.req({
-      hostBugSent: {
-        state: this.state(), fingerprint: o.fingerprint, version: o.version, post: o.post, ok: ok, fixedIn: fixed,
-        nowMs: Date.now()
-      }
-    }, 'bug: sent');
-    this.keep(a.ok);
+    await this.member.req({ hostBugSent: { fingerprint: p.fingerprint ?? '', ok: ok, fixedIn: fixed } }, 'bug: sent');
   }
 }

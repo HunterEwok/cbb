@@ -86,6 +86,8 @@ pub(super) struct Inner {
     group: Mutex<Option<&'static KeyCtx>>,
     member: Mutex<Option<Arc<Member>>>,
     procs: process::Procs,
+    /// The bug reports (docs/api.md, "Bug reports"), in the app's folder.
+    bugs: cbb_member::bugs::Bugs,
     halted: AtomicBool,
     closed: AtomicBool,
 }
@@ -113,9 +115,9 @@ impl V06 {
             return Err(error::refused("api/args", "The engine needs the app's folder."));
         }
         // Without a key the engine runs no group: it answers the host
-        // operations that keep no state (push, bug reports, releases, QR
-        // codes), as an extension or a background service opens one on a
-        // folder of its own.
+        // operations that keep no state (push, releases, QR codes) and the
+        // bug reports, as an extension or a background service opens one on
+        // a folder of its own.
         let has_group = std::path::Path::new(&c.dir).join(cbb_member::set::FILE_NAME).exists();
         if c.device_key.len() != 65 && (has_group || !c.device_key.is_empty()) {
             return Err(error::refused("api/args", "The engine needs this device's public key."));
@@ -142,12 +144,16 @@ impl V06 {
             log: host.log(),
             member: Mutex::new(None),
             procs: process::Procs::default(),
+            bugs: cbb_member::bugs::Bugs::in_app(std::path::Path::new(&c.dir)),
             halted: AtomicBool::new(false),
             closed: AtomicBool::new(false),
         });
         if has_group {
             inner.start_member()?;
         }
+        // A report the person allowed always goes now, one the core would
+        // not make again stops waiting.
+        inner.bugs.start(&inner.device_names(), &*inner.log);
         Ok(V06 { inner })
     }
 }
@@ -187,6 +193,30 @@ impl Inner {
     fn emit(&self, e: api::event::Event) {
         if !self.closed.load(Ordering::Relaxed) {
             (self.events)(api::Event { event: Some(e) });
+        }
+    }
+
+    /// The names of the group's devices, which a bug report replaces.
+    fn device_names(&self) -> Vec<String> {
+        if !self.in_group() {
+            return Vec::new();
+        }
+        let devices = self.op("devices", json!({}), Kind::Failed).map(|a| convert::devices(a.at("devices")));
+        devices.unwrap_or_default().into_iter().map(|d| d.name).filter(|n| !n.is_empty()).collect()
+    }
+
+    /// Files a break's report (docs/api.md, "Bug reports"), as this app.
+    fn file_bug(&self, r: api::EngineBugReport) {
+        let c = &self.cfg;
+        let e = r.error.unwrap_or_default();
+        let input = json!({
+            "kind": r.kind, "name": e.code, "message": e.message, "details": e.details,
+            "app": if r.app.is_empty() { c.os.clone() } else { r.app }, "version": c.version, "build": r.build,
+            "os": c.os, "os_version": c.os_version, "model": r.model, "arch": r.arch, "log": r.log, "names": r.names,
+        });
+        match self.bugs.report(input) {
+            Ok(()) => self.bugs.start(&self.device_names(), &*self.log),
+            Err(err) => (self.log)(&format!("engine: a bug report not kept: {}", err.for_log())),
         }
     }
 
@@ -323,6 +353,8 @@ impl Inner {
             })),
             "panic" => {
                 let details = v.at("details").as_str().unwrap_or_default();
+                // The app files it (engine.bug_report): the engine runs in the
+                // app's process, so its break is the app's.
                 self.emit(E::EngineBug(error::bug("engine/panic", details)));
                 // The member that broke starts again, off the thread that
                 // tells of it.
@@ -376,6 +408,19 @@ impl cbb_engine::Engine for V06 {
         match op {
             Op::EngineStatus(_) => self.status(),
             Op::EventsSubscribe(_) => done(),
+            Op::EngineBug(_) => Ok(R::EngineBug(s.bugs.answer(&s.device_names()).map_err(bug_error)?)),
+            Op::EngineBugAnswer(a) => {
+                if a.allow {
+                    s.bugs.allow(a.always, &s.device_names()).map_err(bug_error)?;
+                } else {
+                    s.bugs.cancel();
+                }
+                done()
+            }
+            Op::EngineBugReport(r) => {
+                s.file_bug(r);
+                Ok(R::EngineBug(s.bugs.answer(&s.device_names()).map_err(bug_error)?))
+            }
             Op::SettingsGet(_) | Op::SettingsSet(_) => {
                 Err(error::unavailable("settings: on a phone the app keeps them"))
             }
@@ -391,7 +436,6 @@ impl cbb_engine::Engine for V06 {
             op @ (Op::DevicesList(_)
             | Op::DevicesView(_)
             | Op::DevicesArrange(_)
-            | Op::DevicesRenameSelf(_)
             | Op::DevicesDisplayName(_)
             | Op::DevicesWhy(_)
             | Op::DevicesAddWatch(_)) => self.devices(op),
@@ -405,7 +449,8 @@ impl cbb_engine::Engine for V06 {
             | Op::MembersRemove(_)
             | Op::AdminsMake(_)
             | Op::AdminsFreeze(_)
-            | Op::AdminsThaw(_)) => self.group(op),
+            | Op::AdminsThaw(_)
+            | Op::AdminsResolve(_)) => self.group(op),
             Op::CommandSend(c) => self.command(c),
             op @ (Op::AwayStatus(_) | Op::AwaySet(_) | Op::AwayRelays(_) | Op::AwayHubs(_) | Op::AwayServe(_)) => {
                 self.away(op)
@@ -436,7 +481,11 @@ impl V06 {
         let s = &self.inner;
         if !s.in_group() {
             let me = device_ref(&s.device_id(), &s.cfg.name);
-            return Ok(R::EngineStatus(api::EngineStatusResult { device: Some(me), ..Default::default() }));
+            return Ok(R::EngineStatus(api::EngineStatusResult {
+                device: Some(me),
+                bug: s.bugs.waiting(),
+                ..Default::default()
+            }));
         }
         let g = s.group_view()?;
         let standing = convert::standing(&s.op("muted", json!({}), Kind::Failed)?);
@@ -449,9 +498,9 @@ impl V06 {
             standing: Some(standing),
             away_on: !away.at("away").is_null(),
             why: convert::whys(why.at("why")),
-            // The app keeps its own bug reports, and its store updates it.
+            // Its store updates the app.
             update: String::new(),
-            bug: false,
+            bug: s.bugs.waiting(),
         }))
     }
 
@@ -543,13 +592,6 @@ impl V06 {
             Op::DevicesArrange(a) => {
                 let arrange = convert::arrange(a)?;
                 R::DevicesView(convert::view(s.op("arrange", json!({ "arrange": arrange }), Kind::Refused)?.at("view")))
-            }
-            Op::DevicesRenameSelf(r) => {
-                let me = s.group_view()?.at("me").at("device").as_str().unwrap_or_default().to_string();
-                let a = s.manage("rename", json!({ "device": me, "name": r.name }), Kind::Refused)?;
-                R::DevicesRenameSelf(api::DevicesRenameSelfResult {
-                    previous: a.at("name").as_str().unwrap_or_default().into(),
-                })
             }
             // With the core 0.6 the name another device is shown by is the
             // one its record carries, which the root or an admin rewrites.
@@ -643,6 +685,13 @@ impl V06 {
                     Kind::Refused,
                 )?)),
             }),
+            Op::AdminsResolve(_) => {
+                let a = s.manage("resolve", json!({}), Kind::Refused)?;
+                let names = a.at("names").as_array().cloned().unwrap_or_default();
+                R::AdminsResolve(api::AdminsResolveResult {
+                    devices: names.iter().map(|n| device_ref("", n.as_str().unwrap_or_default())).collect(),
+                })
+            }
             Op::AdminsFreeze(a) => R::AdminsFreeze(api::AdminsFreezeResult {
                 device: Some(convert::named(&s.manage(
                     "freeze",
@@ -808,10 +857,6 @@ impl V06 {
                 let a = s.op("listen", json!({ "port": l.port }), Kind::Failed)?;
                 R::HostListen(api::HostListenResult { port: a.at("port").as_u64().unwrap_or_default() as u32 })
             }
-            Op::HostUnlisten(_) => {
-                s.op("unlisten", json!({}), Kind::Failed)?;
-                R::Done(api::Done {})
-            }
             Op::HostPause(_) => {
                 s.op("pause", json!({}), Kind::Failed)?;
                 R::Done(api::Done {})
@@ -939,32 +984,25 @@ impl V06 {
             }
             Op::HostPushRegistration(r) => R::HostPushRegistration(push_registration(&core, r)?),
             Op::HostPushOpen(o) => R::HostPushOpen(push_open(&core, o)?),
-            Op::HostBugReport(b) => R::HostBugReport(bug_report(&core, b)?),
-            Op::HostBugAllow(b) => {
-                let a = core(
-                    json!({ "abi": 1, "op": "bug_allow", "args": { "state": bug_state(&b.state)?, "always": b.always } }),
-                )?;
-                R::HostBug(bug_result(&a))
-            }
-            // Cancelling sends nothing and keeps the state: the report that
-            // waits is the app's.
-            Op::HostBugCancel(b) => {
-                let a = core(
-                    json!({ "abi": 1, "op": "bug_pending", "args": { "state": bug_state(&b.state)?, "now_ms": convert::wall_ms() } }),
-                )?;
-                R::HostBug(bug_result(&a))
+            Op::HostBugOutbox(_) => {
+                let posts = s.bugs.outbox().map_err(bug_error)?;
+                R::HostBugOutbox(api::HostBugOutboxResult {
+                    posts: posts
+                        .into_iter()
+                        .map(|(fingerprint, version, url, body)| api::host_bug_outbox_result::Post {
+                            fingerprint,
+                            version,
+                            url,
+                            body: body.into_bytes(),
+                        })
+                        .collect(),
+                })
             }
             Op::HostBugSent(b) => {
-                let a = core(json!({ "abi": 1, "op": "bug_sent", "args": {
-                    "state": bug_state(&b.state)?, "fingerprint": b.fingerprint, "version": b.version,
-                    "post": String::from_utf8_lossy(&b.post), "ok": b.ok, "fixed_in": b.fixed_in, "now_ms": b.now_ms } }))?;
-                R::HostBug(bug_result(&a))
-            }
-            Op::HostBugPending(b) => {
-                let a = core(
-                    json!({ "abi": 1, "op": "bug_pending", "args": { "state": bug_state(&b.state)?, "now_ms": b.now_ms } }),
-                )?;
-                R::HostBug(bug_result(&a))
+                s.bugs.sent(&b.fingerprint, b.ok, &b.fixed_in).map_err(|e| {
+                    error::refused("bug/unknown", "No report with this fingerprint waits.").details(e.for_log())
+                })?;
+                R::Done(api::Done {})
             }
             Op::HostReleaseCheck(c) => R::HostReleaseCheck(release_check(&core, c)?),
             _ => return Err(error::unavailable("this operation in the app with the core 0.6")),
@@ -981,48 +1019,9 @@ fn json_bytes(b: &[u8], what: &str) -> Result<Value, api::Error> {
         .map_err(|e| error::refused("api/args", &format!("The {what} does not decode.")).details(e.to_string()))
 }
 
-fn bug_state(b: &[u8]) -> Result<Value, api::Error> {
-    Ok(match json_bytes(b, "bug state")? {
-        Value::Null => json!({}),
-        v => v,
-    })
-}
-
-fn bug_result(a: &Value) -> api::HostBugResult {
-    let queue = a.at("queue").as_array().map(|q| {
-        q.iter()
-            .map(|x| api::host_bug_result::Queued {
-                fingerprint: convert::text(x.at("fingerprint")),
-                version: convert::text(x.at("version")),
-                post: convert::text(x.at("post")).into_bytes(),
-                at_ms: x.at("at_ms").as_u64().unwrap_or_default(),
-            })
-            .collect()
-    });
-    api::HostBugResult { state: a.at("state").to_string().into_bytes(), queue: queue.unwrap_or_default() }
-}
-
-fn bug_report(
-    core: &impl Fn(Value) -> Result<Value, api::Error>,
-    b: api::HostBugReport,
-) -> Result<api::HostBugReportResult, api::Error> {
-    let e = b.error.unwrap_or_default();
-    let input = json!({
-        "kind": b.kind, "name": e.code, "message": e.message, "details": e.details,
-        "app": b.app, "version": b.version, "build": b.build, "os": b.os, "os_version": b.os_version,
-        "model": b.model, "arch": b.arch,
-        "log": b.log.lines().collect::<Vec<_>>(), "names": b.names, "now_ms": b.now_ms,
-    });
-    let a = core(json!({ "abi": 1, "op": "bug_report", "args": { "input": input, "state": bug_state(&b.state)? } }))?;
-    Ok(api::HostBugReportResult {
-        report: a.at("report").to_string(),
-        fingerprint: convert::text(a.at("fingerprint")),
-        post: convert::text(a.at("post")).into_bytes(),
-        url: convert::text(a.at("url")),
-        action: convert::text(a.at("action")),
-        offer_always: a.at("offer_always").as_bool().unwrap_or(false),
-        fixed_in: convert::text(a.at("fixed_in")),
-    })
+/// A bug report's file that could not be read or written.
+fn bug_error(e: cbb_member::error::Error) -> api::Error {
+    error::failed("bug/files", "The bug report could not be kept.").details(e.for_log())
 }
 
 fn push_registration(

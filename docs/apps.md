@@ -809,7 +809,9 @@ app therefore uses an app-specific PIN enforced by OP-TEE wherever iPhone uses F
   new device (or moving the main device with the recovery key).
 - **Leaving and file-backed targets:** Leaving deletes the admin key if the token is logged in;
   otherwise the key stays unusable and is marked stale for replacement. Aurora OS 4 and Sailfish OS
-  use `src/platform/keystore_file.cpp` (level `file`) and require no PIN.
+  use `src/platform/keystore_file.cpp` (level `file`) and require no PIN; its keys are made and
+  used through the engine's `host.new_device_key` and `host.sign_digest` on the app's engine for
+  bug reports, which holds no group key.
 
 ## Collections and the order of the tiles
 
@@ -976,9 +978,9 @@ sync, Lab, and `Before06.ets` for incompatible pre-`group.cbor` directories.
 - **Notifications and errors (`model/Events.ets`, `core/Errors.ets`, `model/Bugs.ets`):** Posts
   local notifications for 4 event kinds (devices joined/removed, admin changes, freezes/unfreezes,
   main-device changes) plus received files. Seven taps on version in Settings reveal **Show error
-  details**. The engine restarts a broken member by itself; its `engine.bug` event shows the
-  failure and, in release builds, offers to send a bug report through the engine's `host.bug_*`
-  operations ([core-api.md](core-api.md), "Bug reports").
+  details**. The engine restarts a broken member by itself; its `engine_bug` event shows the
+  failure, the app files it with `engine.bug_report`, in release builds offers to send the
+  report, and posts what `host.bug.outbox` hands out ([api.md](api.md), "Bug reports").
 - **Building and checking:** The Rust core builds with OpenHarmony's free native SDK
   (`ffi/ohos-sdk.sh`, `apps/harmony/build.sh`). `apps/harmony/check.sh` runs OpenHarmony's ArkTS
   compiler and linter without a Huawei developer account, and `apps/harmony/nodetest/run.sh` runs

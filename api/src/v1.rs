@@ -885,13 +885,38 @@ pub struct EngineStatusResult {
     /// runs an older one; empty otherwise.
     #[prost(string, tag = "7")]
     pub update: ::prost::alloc::string::String,
-    /// The service broke and started again, and its bug report waits for the
-    /// person's answer (engine.bug).
+    /// A bug report waits for the person's answer (engine.bug).
     #[prost(bool, tag = "8")]
     pub bug: bool,
 }
-/// engine.bug (the service engine): the service's own bug report that
-/// waits for the person's answer, after it broke and started again.
+/// engine.bug_report: the app broke (the last time it ran, or now) and files
+/// its report; the answer is the report that waits, as engine.bug answers.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct EngineBugReport {
+    /// "panic" or "error".
+    #[prost(string, tag = "1")]
+    pub kind: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "2")]
+    pub error: ::core::option::Option<Error>,
+    /// The app's build, the device's model and the processor.
+    #[prost(string, tag = "3")]
+    pub build: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub model: ::prost::alloc::string::String,
+    #[prost(string, tag = "5")]
+    pub arch: ::prost::alloc::string::String,
+    /// The app's recent log lines, oldest first.
+    #[prost(string, repeated, tag = "6")]
+    pub log: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Which app: "ios", "android", "aurora", "harmonyos", "mac" or "tray".
+    #[prost(string, tag = "7")]
+    pub app: ::prost::alloc::string::String,
+    /// Names that must not leave the device, besides the group's devices the
+    /// engine knows itself: those the app shows.
+    #[prost(string, repeated, tag = "8")]
+    pub names: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+/// engine.bug: the report that waits for the person's answer.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct EngineBug {}
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -911,9 +936,9 @@ pub struct EngineBugResult {
     #[prost(string, tag = "5")]
     pub fixed_in: ::prost::alloc::string::String,
 }
-/// engine.bug_answer (the service engine): the person's answer to the
-/// report; allow sends it (and with always every later one), else the
-/// service forgets it.
+/// engine.bug_answer: the person's answer to the report that waits; allow
+/// sends it (and with always every later one by itself), else the engine
+/// forgets it.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct EngineBugAnswer {
     #[prost(bool, tag = "1")]
@@ -1301,19 +1326,9 @@ pub mod devices_arrange {
         Reset(Reset),
     }
 }
-/// devices.rename_self: this device's own name (at most 64 bytes).
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct DevicesRenameSelf {
-    #[prost(string, tag = "1")]
-    pub name: ::prost::alloc::string::String,
-}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct DevicesRenameSelfResult {
-    #[prost(string, tag = "1")]
-    pub previous: ::prost::alloc::string::String,
-}
-/// devices.display_name: the name another device is shown by (the main
-/// device; with core 0.6 also an admin). An empty name clears it.
+/// devices.display_name: the name a device is shown by, this one's own as
+/// well as another's (the main device; with core 0.6 also an admin). An
+/// empty name clears it.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct DevicesDisplayName {
     #[prost(bytes = "vec", tag = "1")]
@@ -1802,8 +1817,6 @@ pub struct HostListenResult {
     #[prost(uint32, tag = "1")]
     pub port: u32,
 }
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostUnlisten {}
 /// host.pause: the app went to the background.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct HostPause {}
@@ -2190,116 +2203,42 @@ pub mod host_push_open_result {
         Hint(bool),
     }
 }
-/// host.bug.report: filter and seal a bug report.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostBugReport {
-    /// "panic" or "error".
-    #[prost(string, tag = "1")]
-    pub kind: ::prost::alloc::string::String,
-    #[prost(message, optional, tag = "2")]
-    pub error: ::core::option::Option<Error>,
-    #[prost(string, tag = "3")]
-    pub app: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
-    pub version: ::prost::alloc::string::String,
-    #[prost(string, tag = "5")]
-    pub build: ::prost::alloc::string::String,
-    #[prost(string, tag = "6")]
-    pub os: ::prost::alloc::string::String,
-    #[prost(string, tag = "7")]
-    pub os_version: ::prost::alloc::string::String,
-    #[prost(string, tag = "8")]
-    pub model: ::prost::alloc::string::String,
-    #[prost(string, tag = "9")]
-    pub arch: ::prost::alloc::string::String,
-    #[prost(string, tag = "10")]
-    pub log: ::prost::alloc::string::String,
-    #[prost(string, repeated, tag = "11")]
-    pub names: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(uint64, tag = "12")]
-    pub now_ms: u64,
-    /// The app's saved bug state, as the last answer gave it.
-    #[prost(bytes = "vec", tag = "13")]
-    pub state: ::prost::alloc::vec::Vec<u8>,
-}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostBugReportResult {
-    #[prost(string, tag = "1")]
-    pub report: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
-    pub fingerprint: ::prost::alloc::string::String,
-    #[prost(bytes = "vec", tag = "3")]
-    pub post: ::prost::alloc::vec::Vec<u8>,
-    #[prost(string, tag = "4")]
-    pub url: ::prost::alloc::string::String,
-    /// "ask", "send" or "skip".
-    #[prost(string, tag = "5")]
-    pub action: ::prost::alloc::string::String,
-    #[prost(bool, tag = "6")]
-    pub offer_always: bool,
-    #[prost(string, tag = "7")]
-    pub fixed_in: ::prost::alloc::string::String,
-}
-/// host.bug.allow: the person agreed to send (and maybe always).
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostBugAllow {
-    #[prost(bytes = "vec", tag = "1")]
-    pub state: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bool, tag = "2")]
-    pub always: bool,
-}
-/// host.bug.cancel: discard the report that waits.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostBugCancel {
-    #[prost(bytes = "vec", tag = "1")]
-    pub state: ::prost::alloc::vec::Vec<u8>,
-}
-/// host.bug.sent: the app posted the report, or it failed and waits.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostBugSent {
-    #[prost(bytes = "vec", tag = "1")]
-    pub state: ::prost::alloc::vec::Vec<u8>,
-    #[prost(string, tag = "2")]
-    pub fingerprint: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
-    pub version: ::prost::alloc::string::String,
-    #[prost(bytes = "vec", tag = "4")]
-    pub post: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bool, tag = "5")]
-    pub ok: bool,
-    #[prost(string, tag = "6")]
-    pub fixed_in: ::prost::alloc::string::String,
-    #[prost(uint64, tag = "7")]
-    pub now_ms: u64,
-}
-/// host.bug.pending: reports that wait to be sent again.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostBugPending {
-    #[prost(bytes = "vec", tag = "1")]
-    pub state: ::prost::alloc::vec::Vec<u8>,
-    #[prost(uint64, tag = "2")]
-    pub now_ms: u64,
-}
+/// host.bug.outbox (an engine inside the app, which posts nothing itself):
+/// the bug reports to post now, the person's allowed ones and those whose
+/// time to try again came. The app posts each body to its url and answers
+/// host.bug.sent.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HostBugOutbox {}
 #[derive(Clone, PartialEq, ::prost::Message)]
-pub struct HostBugResult {
-    #[prost(bytes = "vec", tag = "1")]
-    pub state: ::prost::alloc::vec::Vec<u8>,
-    #[prost(message, repeated, tag = "2")]
-    pub queue: ::prost::alloc::vec::Vec<host_bug_result::Queued>,
+pub struct HostBugOutboxResult {
+    #[prost(message, repeated, tag = "1")]
+    pub posts: ::prost::alloc::vec::Vec<host_bug_outbox_result::Post>,
 }
-/// Nested message and enum types in `HostBugResult`.
-pub mod host_bug_result {
+/// Nested message and enum types in `HostBugOutboxResult`.
+pub mod host_bug_outbox_result {
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-    pub struct Queued {
+    pub struct Post {
         #[prost(string, tag = "1")]
         pub fingerprint: ::prost::alloc::string::String,
         #[prost(string, tag = "2")]
         pub version: ::prost::alloc::string::String,
-        #[prost(bytes = "vec", tag = "3")]
-        pub post: ::prost::alloc::vec::Vec<u8>,
-        #[prost(uint64, tag = "4")]
-        pub at_ms: u64,
+        #[prost(string, tag = "3")]
+        pub url: ::prost::alloc::string::String,
+        #[prost(bytes = "vec", tag = "4")]
+        pub body: ::prost::alloc::vec::Vec<u8>,
     }
+}
+/// host.bug.sent: the app posted a report of the outbox, or it did not go
+/// and waits for its next try.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HostBugSent {
+    #[prost(string, tag = "1")]
+    pub fingerprint: ::prost::alloc::string::String,
+    #[prost(bool, tag = "2")]
+    pub ok: bool,
+    /// The release the server says fixes the break, when it knows one.
+    #[prost(string, tag = "3")]
+    pub fixed_in: ::prost::alloc::string::String,
 }
 /// host.release.check: verify a fetched release, channel, revocation list
 /// or entry points file against the pinned keys.
@@ -2857,7 +2796,7 @@ pub struct Request {
     pub auth: ::prost::alloc::string::String,
     #[prost(
         oneof = "request::Op",
-        tags = "3, 4, 5, 6, 7, 8, 9, 20, 21, 22, 23, 24, 25, 26, 27, 28, 40, 41, 42, 43, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 67, 70, 71, 72, 73, 80, 81, 82, 83, 90, 91, 92, 93, 100, 101, 102, 103, 104, 105, 110, 111, 112, 113, 114, 120, 121, 122, 200, 201, 202, 203, 204, 205, 206, 210, 211, 212, 213, 214, 220, 221, 222, 223, 230, 231, 232, 233, 234, 235, 236, 240, 241, 242, 243, 244, 250, 251, 252, 253, 254, 255, 256, 257, 260, 261"
+        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 40, 41, 42, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 67, 70, 71, 72, 73, 80, 81, 82, 83, 90, 91, 92, 93, 100, 101, 102, 103, 104, 105, 110, 111, 112, 113, 114, 120, 121, 122, 200, 201, 202, 204, 205, 206, 210, 211, 212, 213, 214, 220, 221, 222, 223, 230, 231, 232, 233, 234, 235, 236, 240, 241, 250, 251, 252, 253, 254, 255, 256, 257, 260, 261"
     )]
     pub op: ::core::option::Option<request::Op>,
 }
@@ -2879,6 +2818,8 @@ pub mod request {
         EngineBug(super::EngineBug),
         #[prost(message, tag = "9")]
         EngineBugAnswer(super::EngineBugAnswer),
+        #[prost(message, tag = "10")]
+        EngineBugReport(super::EngineBugReport),
         #[prost(message, tag = "20")]
         ClipSend(super::ClipSend),
         #[prost(message, tag = "21")]
@@ -2903,8 +2844,6 @@ pub mod request {
         DevicesView(super::DevicesView),
         #[prost(message, tag = "42")]
         DevicesArrange(super::DevicesArrange),
-        #[prost(message, tag = "43")]
-        DevicesRenameSelf(super::DevicesRenameSelf),
         #[prost(message, tag = "44")]
         DevicesDisplayName(super::DevicesDisplayName),
         #[prost(message, tag = "45")]
@@ -2985,8 +2924,6 @@ pub mod request {
         HostLost(super::HostLost),
         #[prost(message, tag = "202")]
         HostListen(super::HostListen),
-        #[prost(message, tag = "203")]
-        HostUnlisten(super::HostUnlisten),
         #[prost(message, tag = "204")]
         HostPause(super::HostPause),
         #[prost(message, tag = "205")]
@@ -3026,15 +2963,9 @@ pub mod request {
         #[prost(message, tag = "236")]
         HostPushOpen(super::HostPushOpen),
         #[prost(message, tag = "240")]
-        HostBugReport(super::HostBugReport),
+        HostBugOutbox(super::HostBugOutbox),
         #[prost(message, tag = "241")]
-        HostBugAllow(super::HostBugAllow),
-        #[prost(message, tag = "242")]
-        HostBugCancel(super::HostBugCancel),
-        #[prost(message, tag = "243")]
         HostBugSent(super::HostBugSent),
-        #[prost(message, tag = "244")]
-        HostBugPending(super::HostBugPending),
         #[prost(message, tag = "250")]
         HostReleaseCheck(super::HostReleaseCheck),
         #[prost(message, tag = "251")]
@@ -3066,7 +2997,7 @@ pub struct Response {
     pub id: u64,
     #[prost(
         oneof = "response::Result",
-        tags = "2, 3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 40, 41, 42, 43, 44, 45, 60, 61, 62, 63, 64, 70, 71, 80, 81, 82, 90, 91, 100, 101, 110, 111, 112, 120, 121, 122, 200, 201, 210, 211, 212, 213, 221, 222, 223, 230, 231, 232, 233, 235, 236, 240, 241, 250, 251, 253, 256, 257, 260"
+        tags = "2, 3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 40, 41, 43, 44, 45, 60, 61, 62, 63, 64, 70, 71, 80, 81, 82, 90, 91, 100, 101, 110, 111, 112, 120, 121, 122, 200, 201, 210, 211, 212, 213, 221, 222, 223, 230, 231, 232, 233, 235, 236, 240, 250, 251, 253, 256, 257, 260"
     )]
     pub result: ::core::option::Option<response::Result>,
 }
@@ -3102,8 +3033,6 @@ pub mod response {
         DevicesList(super::DevicesListResult),
         #[prost(message, tag = "41")]
         DevicesView(super::DevicesViewResult),
-        #[prost(message, tag = "42")]
-        DevicesRenameSelf(super::DevicesRenameSelfResult),
         #[prost(message, tag = "43")]
         DevicesDisplayName(super::DevicesDisplayNameResult),
         #[prost(message, tag = "44")]
@@ -3181,9 +3110,7 @@ pub mod response {
         #[prost(message, tag = "236")]
         HostPushOpen(super::HostPushOpenResult),
         #[prost(message, tag = "240")]
-        HostBugReport(super::HostBugReportResult),
-        #[prost(message, tag = "241")]
-        HostBug(super::HostBugResult),
+        HostBugOutbox(super::HostBugOutboxResult),
         #[prost(message, tag = "250")]
         HostReleaseCheck(super::HostReleaseCheckResult),
         #[prost(message, tag = "251")]

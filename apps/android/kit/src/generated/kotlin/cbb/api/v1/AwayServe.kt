@@ -122,6 +122,18 @@ public class AwayServe(
     schemaIndex = 10,
   )
   public val force: Boolean = false,
+  /**
+   * Another computer that is no admin becomes a hub that only passes the
+   * copies on and reads none of them.
+   */
+  @field:WireField(
+    tag = 12,
+    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+    label = WireField.Label.OMIT_IDENTITY,
+    jsonName = "forwardOnly",
+    schemaIndex = 11,
+  )
+  public val forward_only: Boolean = false,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<AwayServe, Nothing>(ADAPTER, unknownFields) {
   @field:WireField(
@@ -153,6 +165,7 @@ public class AwayServe(
     if (keep != other.keep) return false
     if (consent != other.consent) return false
     if (force != other.force) return false
+    if (forward_only != other.forward_only) return false
     return true
   }
 
@@ -171,6 +184,7 @@ public class AwayServe(
       result = result * 37 + keep.hashCode()
       result = result * 37 + consent.hashCode()
       result = result * 37 + force.hashCode()
+      result = result * 37 + forward_only.hashCode()
       super.hashCode = result
     }
     return result
@@ -189,6 +203,7 @@ public class AwayServe(
     result += """keep=$keep"""
     result += """consent=$consent"""
     result += """force=$force"""
+    result += """forward_only=$forward_only"""
     return result.joinToString(prefix = "AwayServe{", separator = ", ", postfix = "}")
   }
 
@@ -204,8 +219,9 @@ public class AwayServe(
     keep: Boolean = this.keep,
     consent: Boolean = this.consent,
     force: Boolean = this.force,
+    forward_only: Boolean = this.forward_only,
     unknownFields: ByteString = this.unknownFields,
-  ): AwayServe = AwayServe(device, on, addrs, port, forwarder, forwarder_key, obfuscate_off, vless_off, keep, consent, force, unknownFields)
+  ): AwayServe = AwayServe(device, on, addrs, port, forwarder, forwarder_key, obfuscate_off, vless_off, keep, consent, force, forward_only, unknownFields)
 
   public companion object {
     @JvmField
@@ -250,6 +266,9 @@ public class AwayServe(
         if (value.force != false) {
           size += ProtoAdapter.BOOL.encodedSizeWithTag(11, value.force)
         }
+        if (value.forward_only != false) {
+          size += ProtoAdapter.BOOL.encodedSizeWithTag(12, value.forward_only)
+        }
         return size
       }
 
@@ -285,11 +304,17 @@ public class AwayServe(
         if (value.force != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 11, value.force)
         }
+        if (value.forward_only != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 12, value.forward_only)
+        }
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: AwayServe) {
         writer.writeBytes(value.unknownFields)
+        if (value.forward_only != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 12, value.forward_only)
+        }
         if (value.force != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 11, value.force)
         }
@@ -335,10 +360,11 @@ public class AwayServe(
         var keep: Boolean = false
         var consent: Boolean = false
         var force: Boolean = false
+        var forward_only: Boolean = false
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
-              2, 4, 7, 8, 9, 10, 11 -> {
+              2, 4, 7, 8, 9, 10, 11, 12 -> {
                 reader.readUnknownField(tag)
                 return@forEachTag Unit
               }
@@ -356,6 +382,7 @@ public class AwayServe(
             9 -> keep = ProtoAdapter.BOOL.decode(reader)
             10 -> consent = ProtoAdapter.BOOL.decode(reader)
             11 -> force = ProtoAdapter.BOOL.decode(reader)
+            12 -> forward_only = ProtoAdapter.BOOL.decode(reader)
             else -> reader.readUnknownField(tag)
           }
         }
@@ -371,6 +398,7 @@ public class AwayServe(
           keep = keep,
           consent = consent,
           force = force,
+          forward_only = forward_only,
           unknownFields = unknownFields
         )
       }

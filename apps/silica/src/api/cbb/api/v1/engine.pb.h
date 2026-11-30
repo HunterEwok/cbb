@@ -78,13 +78,33 @@ typedef struct _cbb_api_v1_EngineStatusResult {
     /* The newest signed release the group passed around, when this device
  runs an older one; empty otherwise. */
     char *update;
-    /* The service broke and started again, and its bug report waits for the
- person's answer (engine.bug). */
+    /* A bug report waits for the person's answer (engine.bug). */
     bool bug;
 } cbb_api_v1_EngineStatusResult;
 
-/* engine.bug (the service engine): the service's own bug report that
- waits for the person's answer, after it broke and started again. */
+/* engine.bug_report: the app broke (the last time it ran, or now) and files
+ its report; the answer is the report that waits, as engine.bug answers. */
+typedef struct _cbb_api_v1_EngineBugReport {
+    /* "panic" or "error". */
+    char *kind;
+    bool has_error;
+    cbb_api_v1_Error error;
+    /* The app's build, the device's model and the processor. */
+    char *build;
+    char *model;
+    char *arch;
+    /* The app's recent log lines, oldest first. */
+    pb_size_t log_count;
+    char **log;
+    /* Which app: "ios", "android", "aurora", "harmonyos", "mac" or "tray". */
+    char *app;
+    /* Names that must not leave the device, besides the group's devices the
+ engine knows itself: those the app shows. */
+    pb_size_t names_count;
+    char **names;
+} cbb_api_v1_EngineBugReport;
+
+/* engine.bug: the report that waits for the person's answer. */
 typedef struct _cbb_api_v1_EngineBug {
     char dummy_field;
 } cbb_api_v1_EngineBug;
@@ -101,9 +121,9 @@ typedef struct _cbb_api_v1_EngineBugResult {
     char *fixed_in;
 } cbb_api_v1_EngineBugResult;
 
-/* engine.bug_answer (the service engine): the person's answer to the
- report; allow sends it (and with always every later one), else the
- service forgets it. */
+/* engine.bug_answer: the person's answer to the report that waits; allow
+ sends it (and with always every later one by itself), else the engine
+ forgets it. */
 typedef struct _cbb_api_v1_EngineBugAnswer {
     bool allow;
     bool always;
@@ -223,6 +243,7 @@ extern "C" {
 
 
 
+
 #define cbb_api_v1_Why_level_ENUMTYPE cbb_api_v1_Why_Level
 
 
@@ -239,6 +260,7 @@ extern "C" {
 #define cbb_api_v1_EngineHelloResult_init_default {0, NULL, NULL, NULL, NULL, _cbb_api_v1_ErrorMode_MIN, 0, NULL, 0, _cbb_api_v1_EngineHelloResult_Role_MIN}
 #define cbb_api_v1_EngineStatus_init_default     {0}
 #define cbb_api_v1_EngineStatusResult_init_default {false, cbb_api_v1_DeviceRef_init_default, _cbb_api_v1_EngineHelloResult_Role_MIN, NULL, false, cbb_api_v1_Standing_init_default, 0, 0, NULL, NULL, 0}
+#define cbb_api_v1_EngineBugReport_init_default  {NULL, false, cbb_api_v1_Error_init_default, NULL, NULL, NULL, 0, NULL, NULL, 0, NULL}
 #define cbb_api_v1_EngineBug_init_default        {0}
 #define cbb_api_v1_EngineBugResult_init_default  {NULL, NULL, NULL, 0, NULL}
 #define cbb_api_v1_EngineBugAnswer_init_default  {0, 0}
@@ -254,6 +276,7 @@ extern "C" {
 #define cbb_api_v1_EngineHelloResult_init_zero   {0, NULL, NULL, NULL, NULL, _cbb_api_v1_ErrorMode_MIN, 0, NULL, 0, _cbb_api_v1_EngineHelloResult_Role_MIN}
 #define cbb_api_v1_EngineStatus_init_zero        {0}
 #define cbb_api_v1_EngineStatusResult_init_zero  {false, cbb_api_v1_DeviceRef_init_zero, _cbb_api_v1_EngineHelloResult_Role_MIN, NULL, false, cbb_api_v1_Standing_init_zero, 0, 0, NULL, NULL, 0}
+#define cbb_api_v1_EngineBugReport_init_zero     {NULL, false, cbb_api_v1_Error_init_zero, NULL, NULL, NULL, 0, NULL, NULL, 0, NULL}
 #define cbb_api_v1_EngineBug_init_zero           {0}
 #define cbb_api_v1_EngineBugResult_init_zero     {NULL, NULL, NULL, 0, NULL}
 #define cbb_api_v1_EngineBugAnswer_init_zero     {0, 0}
@@ -287,6 +310,14 @@ extern "C" {
 #define cbb_api_v1_EngineStatusResult_why_tag    6
 #define cbb_api_v1_EngineStatusResult_update_tag 7
 #define cbb_api_v1_EngineStatusResult_bug_tag    8
+#define cbb_api_v1_EngineBugReport_kind_tag      1
+#define cbb_api_v1_EngineBugReport_error_tag     2
+#define cbb_api_v1_EngineBugReport_build_tag     3
+#define cbb_api_v1_EngineBugReport_model_tag     4
+#define cbb_api_v1_EngineBugReport_arch_tag      5
+#define cbb_api_v1_EngineBugReport_log_tag       6
+#define cbb_api_v1_EngineBugReport_app_tag       7
+#define cbb_api_v1_EngineBugReport_names_tag     8
 #define cbb_api_v1_EngineBugResult_report_tag    1
 #define cbb_api_v1_EngineBugResult_details_tag   2
 #define cbb_api_v1_EngineBugResult_action_tag    3
@@ -362,6 +393,19 @@ X(a, STATIC,   SINGULAR, BOOL,     bug,               8)
 #define cbb_api_v1_EngineStatusResult_device_MSGTYPE cbb_api_v1_DeviceRef
 #define cbb_api_v1_EngineStatusResult_standing_MSGTYPE cbb_api_v1_Standing
 #define cbb_api_v1_EngineStatusResult_why_MSGTYPE cbb_api_v1_Why
+
+#define cbb_api_v1_EngineBugReport_FIELDLIST(X, a) \
+X(a, POINTER,  SINGULAR, STRING,   kind,              1) \
+X(a, STATIC,   OPTIONAL, MESSAGE,  error,             2) \
+X(a, POINTER,  SINGULAR, STRING,   build,             3) \
+X(a, POINTER,  SINGULAR, STRING,   model,             4) \
+X(a, POINTER,  SINGULAR, STRING,   arch,              5) \
+X(a, POINTER,  REPEATED, STRING,   log,               6) \
+X(a, POINTER,  SINGULAR, STRING,   app,               7) \
+X(a, POINTER,  REPEATED, STRING,   names,             8)
+#define cbb_api_v1_EngineBugReport_CALLBACK NULL
+#define cbb_api_v1_EngineBugReport_DEFAULT NULL
+#define cbb_api_v1_EngineBugReport_error_MSGTYPE cbb_api_v1_Error
 
 #define cbb_api_v1_EngineBug_FIELDLIST(X, a) \
 
@@ -451,6 +495,7 @@ extern const pb_msgdesc_t cbb_api_v1_EngineHello_msg;
 extern const pb_msgdesc_t cbb_api_v1_EngineHelloResult_msg;
 extern const pb_msgdesc_t cbb_api_v1_EngineStatus_msg;
 extern const pb_msgdesc_t cbb_api_v1_EngineStatusResult_msg;
+extern const pb_msgdesc_t cbb_api_v1_EngineBugReport_msg;
 extern const pb_msgdesc_t cbb_api_v1_EngineBug_msg;
 extern const pb_msgdesc_t cbb_api_v1_EngineBugResult_msg;
 extern const pb_msgdesc_t cbb_api_v1_EngineBugAnswer_msg;
@@ -468,6 +513,7 @@ extern const pb_msgdesc_t cbb_api_v1_EngineConfig_Fake_msg;
 #define cbb_api_v1_EngineHelloResult_fields &cbb_api_v1_EngineHelloResult_msg
 #define cbb_api_v1_EngineStatus_fields &cbb_api_v1_EngineStatus_msg
 #define cbb_api_v1_EngineStatusResult_fields &cbb_api_v1_EngineStatusResult_msg
+#define cbb_api_v1_EngineBugReport_fields &cbb_api_v1_EngineBugReport_msg
 #define cbb_api_v1_EngineBug_fields &cbb_api_v1_EngineBug_msg
 #define cbb_api_v1_EngineBugResult_fields &cbb_api_v1_EngineBugResult_msg
 #define cbb_api_v1_EngineBugAnswer_fields &cbb_api_v1_EngineBugAnswer_msg
@@ -484,6 +530,7 @@ extern const pb_msgdesc_t cbb_api_v1_EngineConfig_Fake_msg;
 /* cbb_api_v1_EngineHello_size depends on runtime parameters */
 /* cbb_api_v1_EngineHelloResult_size depends on runtime parameters */
 /* cbb_api_v1_EngineStatusResult_size depends on runtime parameters */
+/* cbb_api_v1_EngineBugReport_size depends on runtime parameters */
 /* cbb_api_v1_EngineBugResult_size depends on runtime parameters */
 /* cbb_api_v1_Why_size depends on runtime parameters */
 /* cbb_api_v1_EventsSubscribe_size depends on runtime parameters */

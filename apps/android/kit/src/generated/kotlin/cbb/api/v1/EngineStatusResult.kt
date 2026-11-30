@@ -75,6 +75,27 @@ public class EngineStatusResult(
   )
   public val away_on: Boolean = false,
   why: List<Why> = emptyList(),
+  /**
+   * The newest signed release the group passed around, when this device
+   * runs an older one; empty otherwise.
+   */
+  @field:WireField(
+    tag = 7,
+    adapter = "com.squareup.wire.ProtoAdapter#STRING",
+    label = WireField.Label.OMIT_IDENTITY,
+    schemaIndex = 6,
+  )
+  public val update: String = "",
+  /**
+   * A bug report waits for the person's answer (engine.bug).
+   */
+  @field:WireField(
+    tag = 8,
+    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+    label = WireField.Label.OMIT_IDENTITY,
+    schemaIndex = 7,
+  )
+  public val bug: Boolean = false,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<EngineStatusResult, Nothing>(ADAPTER, unknownFields) {
   /**
@@ -104,6 +125,8 @@ public class EngineStatusResult(
     if (standing != other.standing) return false
     if (away_on != other.away_on) return false
     if (why != other.why) return false
+    if (update != other.update) return false
+    if (bug != other.bug) return false
     return true
   }
 
@@ -117,6 +140,8 @@ public class EngineStatusResult(
       result = result * 37 + (standing?.hashCode() ?: 0)
       result = result * 37 + away_on.hashCode()
       result = result * 37 + why.hashCode()
+      result = result * 37 + update.hashCode()
+      result = result * 37 + bug.hashCode()
       super.hashCode = result
     }
     return result
@@ -130,6 +155,8 @@ public class EngineStatusResult(
     if (standing != null) result += """standing=$standing"""
     result += """away_on=$away_on"""
     if (why.isNotEmpty()) result += """why=$why"""
+    result += """update=${sanitize(update)}"""
+    result += """bug=$bug"""
     return result.joinToString(prefix = "EngineStatusResult{", separator = ", ", postfix = "}")
   }
 
@@ -140,8 +167,10 @@ public class EngineStatusResult(
     standing: Standing? = this.standing,
     away_on: Boolean = this.away_on,
     why: List<Why> = this.why,
+    update: String = this.update,
+    bug: Boolean = this.bug,
     unknownFields: ByteString = this.unknownFields,
-  ): EngineStatusResult = EngineStatusResult(device, role, group, standing, away_on, why, unknownFields)
+  ): EngineStatusResult = EngineStatusResult(device, role, group, standing, away_on, why, update, bug, unknownFields)
 
   public companion object {
     @JvmField
@@ -172,6 +201,12 @@ public class EngineStatusResult(
           size += ProtoAdapter.BOOL.encodedSizeWithTag(5, value.away_on)
         }
         size += Why.ADAPTER.asRepeated().encodedSizeWithTag(6, value.why)
+        if (value.update != "") {
+          size += ProtoAdapter.STRING.encodedSizeWithTag(7, value.update)
+        }
+        if (value.bug != false) {
+          size += ProtoAdapter.BOOL.encodedSizeWithTag(8, value.bug)
+        }
         return size
       }
 
@@ -192,11 +227,23 @@ public class EngineStatusResult(
           ProtoAdapter.BOOL.encodeWithTag(writer, 5, value.away_on)
         }
         Why.ADAPTER.asRepeated().encodeWithTag(writer, 6, value.why)
+        if (value.update != "") {
+          ProtoAdapter.STRING.encodeWithTag(writer, 7, value.update)
+        }
+        if (value.bug != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 8, value.bug)
+        }
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: EngineStatusResult) {
         writer.writeBytes(value.unknownFields)
+        if (value.bug != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 8, value.bug)
+        }
+        if (value.update != "") {
+          ProtoAdapter.STRING.encodeWithTag(writer, 7, value.update)
+        }
         Why.ADAPTER.asRepeated().encodeWithTag(writer, 6, value.why)
         if (value.away_on != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 5, value.away_on)
@@ -222,10 +269,12 @@ public class EngineStatusResult(
         var standing: Standing? = null
         var away_on: Boolean = false
         val why = mutableListOf<Why>()
+        var update: String = ""
+        var bug: Boolean = false
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
-              2, 5 -> {
+              2, 5, 8 -> {
                 reader.readUnknownField(tag)
                 return@forEachTag Unit
               }
@@ -242,6 +291,8 @@ public class EngineStatusResult(
             4 -> standing = decodeMessageOrMerge(Standing.ADAPTER, reader, standing)
             5 -> away_on = ProtoAdapter.BOOL.decode(reader)
             6 -> why.add(Why.ADAPTER.decode(reader))
+            7 -> update = ProtoAdapter.STRING.decode(reader)
+            8 -> bug = ProtoAdapter.BOOL.decode(reader)
             else -> reader.readUnknownField(tag)
           }
         }
@@ -252,6 +303,8 @@ public class EngineStatusResult(
           standing = standing,
           away_on = away_on,
           why = why,
+          update = update,
+          bug = bug,
           unknownFields = unknownFields
         )
       }

@@ -36,10 +36,6 @@ typedef struct _cbb_api_v1_HostListenResult {
     uint32_t port;
 } cbb_api_v1_HostListenResult;
 
-typedef struct _cbb_api_v1_HostUnlisten {
-    char dummy_field;
-} cbb_api_v1_HostUnlisten;
-
 /* host.pause: the app went to the background. */
 typedef struct _cbb_api_v1_HostPause {
     char dummy_field;
@@ -328,78 +324,34 @@ typedef struct _cbb_api_v1_HostPushOpenResult {
     } kind;
 } cbb_api_v1_HostPushOpenResult;
 
-/* host.bug.report: filter and seal a bug report. */
-typedef struct _cbb_api_v1_HostBugReport {
-    /* "panic" or "error". */
-    char *kind;
-    bool has_error;
-    cbb_api_v1_Error error;
-    char *app;
-    char *version;
-    char *build;
-    char *os;
-    char *os_version;
-    char *model;
-    char *arch;
-    char *log;
-    pb_size_t names_count;
-    char **names;
-    uint64_t now_ms;
-    /* The app's saved bug state, as the last answer gave it. */
-    pb_bytes_array_t *state;
-} cbb_api_v1_HostBugReport;
+/* host.bug.outbox (an engine inside the app, which posts nothing itself):
+ the bug reports to post now, the person's allowed ones and those whose
+ time to try again came. The app posts each body to its url and answers
+ host.bug.sent. */
+typedef struct _cbb_api_v1_HostBugOutbox {
+    char dummy_field;
+} cbb_api_v1_HostBugOutbox;
 
-typedef struct _cbb_api_v1_HostBugReportResult {
-    char *report;
+typedef struct _cbb_api_v1_HostBugOutboxResult {
+    pb_size_t posts_count;
+    struct _cbb_api_v1_HostBugOutboxResult_Post *posts;
+} cbb_api_v1_HostBugOutboxResult;
+
+typedef struct _cbb_api_v1_HostBugOutboxResult_Post {
     char *fingerprint;
-    pb_bytes_array_t *post;
+    char *version;
     char *url;
-    /* "ask", "send" or "skip". */
-    char *action;
-    bool offer_always;
-    char *fixed_in;
-} cbb_api_v1_HostBugReportResult;
+    pb_bytes_array_t *body;
+} cbb_api_v1_HostBugOutboxResult_Post;
 
-/* host.bug.allow: the person agreed to send (and maybe always). */
-typedef struct _cbb_api_v1_HostBugAllow {
-    pb_bytes_array_t *state;
-    bool always;
-} cbb_api_v1_HostBugAllow;
-
-/* host.bug.cancel: discard the report that waits. */
-typedef struct _cbb_api_v1_HostBugCancel {
-    pb_bytes_array_t *state;
-} cbb_api_v1_HostBugCancel;
-
-/* host.bug.sent: the app posted the report, or it failed and waits. */
+/* host.bug.sent: the app posted a report of the outbox, or it did not go
+ and waits for its next try. */
 typedef struct _cbb_api_v1_HostBugSent {
-    pb_bytes_array_t *state;
     char *fingerprint;
-    char *version;
-    pb_bytes_array_t *post;
     bool ok;
+    /* The release the server says fixes the break, when it knows one. */
     char *fixed_in;
-    uint64_t now_ms;
 } cbb_api_v1_HostBugSent;
-
-/* host.bug.pending: reports that wait to be sent again. */
-typedef struct _cbb_api_v1_HostBugPending {
-    pb_bytes_array_t *state;
-    uint64_t now_ms;
-} cbb_api_v1_HostBugPending;
-
-typedef struct _cbb_api_v1_HostBugResult {
-    pb_bytes_array_t *state;
-    pb_size_t queue_count;
-    struct _cbb_api_v1_HostBugResult_Queued *queue;
-} cbb_api_v1_HostBugResult;
-
-typedef struct _cbb_api_v1_HostBugResult_Queued {
-    char *fingerprint;
-    char *version;
-    pb_bytes_array_t *post;
-    uint64_t at_ms;
-} cbb_api_v1_HostBugResult_Queued;
 
 /* host.release.check: verify a fetched release, channel, revocation list
  or entry points file against the pinned keys. */
@@ -542,7 +494,6 @@ extern "C" {
 #define cbb_api_v1_HostLost_init_default         {NULL}
 #define cbb_api_v1_HostListen_init_default       {0}
 #define cbb_api_v1_HostListenResult_init_default {0}
-#define cbb_api_v1_HostUnlisten_init_default     {0}
 #define cbb_api_v1_HostPause_init_default        {0}
 #define cbb_api_v1_HostResume_init_default       {0}
 #define cbb_api_v1_HostWait_init_default         {0}
@@ -586,14 +537,10 @@ extern "C" {
 #define cbb_api_v1_HostPushOpenResult_PushCopy_init_default {NULL, NULL, NULL, 0, 0, NULL}
 #define cbb_api_v1_HostPushOpenResult_PushWaits_init_default {NULL, NULL}
 #define cbb_api_v1_HostPushOpenResult_PushEvent_init_default {NULL, 0, NULL, 0}
-#define cbb_api_v1_HostBugReport_init_default    {NULL, false, cbb_api_v1_Error_init_default, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, 0, NULL}
-#define cbb_api_v1_HostBugReportResult_init_default {NULL, NULL, NULL, NULL, NULL, 0, NULL}
-#define cbb_api_v1_HostBugAllow_init_default     {NULL, 0}
-#define cbb_api_v1_HostBugCancel_init_default    {NULL}
-#define cbb_api_v1_HostBugSent_init_default      {NULL, NULL, NULL, NULL, 0, NULL, 0}
-#define cbb_api_v1_HostBugPending_init_default   {NULL, 0}
-#define cbb_api_v1_HostBugResult_init_default    {NULL, 0, NULL}
-#define cbb_api_v1_HostBugResult_Queued_init_default {NULL, NULL, NULL, 0}
+#define cbb_api_v1_HostBugOutbox_init_default    {0}
+#define cbb_api_v1_HostBugOutboxResult_init_default {0, NULL}
+#define cbb_api_v1_HostBugOutboxResult_Post_init_default {NULL, NULL, NULL, NULL}
+#define cbb_api_v1_HostBugSent_init_default      {NULL, 0, NULL}
 #define cbb_api_v1_HostReleaseCheck_init_default {0, {NULL}, NULL, NULL, NULL, 0, NULL, 0, NULL}
 #define cbb_api_v1_HostReleaseCheck_Root_init_default {0, NULL, NULL, NULL}
 #define cbb_api_v1_HostReleaseCheckResult_init_default {NULL, NULL}
@@ -615,7 +562,6 @@ extern "C" {
 #define cbb_api_v1_HostLost_init_zero            {NULL}
 #define cbb_api_v1_HostListen_init_zero          {0}
 #define cbb_api_v1_HostListenResult_init_zero    {0}
-#define cbb_api_v1_HostUnlisten_init_zero        {0}
 #define cbb_api_v1_HostPause_init_zero           {0}
 #define cbb_api_v1_HostResume_init_zero          {0}
 #define cbb_api_v1_HostWait_init_zero            {0}
@@ -659,14 +605,10 @@ extern "C" {
 #define cbb_api_v1_HostPushOpenResult_PushCopy_init_zero {NULL, NULL, NULL, 0, 0, NULL}
 #define cbb_api_v1_HostPushOpenResult_PushWaits_init_zero {NULL, NULL}
 #define cbb_api_v1_HostPushOpenResult_PushEvent_init_zero {NULL, 0, NULL, 0}
-#define cbb_api_v1_HostBugReport_init_zero       {NULL, false, cbb_api_v1_Error_init_zero, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, 0, NULL}
-#define cbb_api_v1_HostBugReportResult_init_zero {NULL, NULL, NULL, NULL, NULL, 0, NULL}
-#define cbb_api_v1_HostBugAllow_init_zero        {NULL, 0}
-#define cbb_api_v1_HostBugCancel_init_zero       {NULL}
-#define cbb_api_v1_HostBugSent_init_zero         {NULL, NULL, NULL, NULL, 0, NULL, 0}
-#define cbb_api_v1_HostBugPending_init_zero      {NULL, 0}
-#define cbb_api_v1_HostBugResult_init_zero       {NULL, 0, NULL}
-#define cbb_api_v1_HostBugResult_Queued_init_zero {NULL, NULL, NULL, 0}
+#define cbb_api_v1_HostBugOutbox_init_zero       {0}
+#define cbb_api_v1_HostBugOutboxResult_init_zero {0, NULL}
+#define cbb_api_v1_HostBugOutboxResult_Post_init_zero {NULL, NULL, NULL, NULL}
+#define cbb_api_v1_HostBugSent_init_zero         {NULL, 0, NULL}
 #define cbb_api_v1_HostReleaseCheck_init_zero    {0, {NULL}, NULL, NULL, NULL, 0, NULL, 0, NULL}
 #define cbb_api_v1_HostReleaseCheck_Root_init_zero {0, NULL, NULL, NULL}
 #define cbb_api_v1_HostReleaseCheckResult_init_zero {NULL, NULL}
@@ -791,44 +733,14 @@ extern "C" {
 #define cbb_api_v1_HostPushOpenResult_waits_tag  3
 #define cbb_api_v1_HostPushOpenResult_event_tag  4
 #define cbb_api_v1_HostPushOpenResult_hint_tag   5
-#define cbb_api_v1_HostBugReport_kind_tag        1
-#define cbb_api_v1_HostBugReport_error_tag       2
-#define cbb_api_v1_HostBugReport_app_tag         3
-#define cbb_api_v1_HostBugReport_version_tag     4
-#define cbb_api_v1_HostBugReport_build_tag       5
-#define cbb_api_v1_HostBugReport_os_tag          6
-#define cbb_api_v1_HostBugReport_os_version_tag  7
-#define cbb_api_v1_HostBugReport_model_tag       8
-#define cbb_api_v1_HostBugReport_arch_tag        9
-#define cbb_api_v1_HostBugReport_log_tag         10
-#define cbb_api_v1_HostBugReport_names_tag       11
-#define cbb_api_v1_HostBugReport_now_ms_tag      12
-#define cbb_api_v1_HostBugReport_state_tag       13
-#define cbb_api_v1_HostBugReportResult_report_tag 1
-#define cbb_api_v1_HostBugReportResult_fingerprint_tag 2
-#define cbb_api_v1_HostBugReportResult_post_tag  3
-#define cbb_api_v1_HostBugReportResult_url_tag   4
-#define cbb_api_v1_HostBugReportResult_action_tag 5
-#define cbb_api_v1_HostBugReportResult_offer_always_tag 6
-#define cbb_api_v1_HostBugReportResult_fixed_in_tag 7
-#define cbb_api_v1_HostBugAllow_state_tag        1
-#define cbb_api_v1_HostBugAllow_always_tag       2
-#define cbb_api_v1_HostBugCancel_state_tag       1
-#define cbb_api_v1_HostBugSent_state_tag         1
-#define cbb_api_v1_HostBugSent_fingerprint_tag   2
-#define cbb_api_v1_HostBugSent_version_tag       3
-#define cbb_api_v1_HostBugSent_post_tag          4
-#define cbb_api_v1_HostBugSent_ok_tag            5
-#define cbb_api_v1_HostBugSent_fixed_in_tag      6
-#define cbb_api_v1_HostBugSent_now_ms_tag        7
-#define cbb_api_v1_HostBugPending_state_tag      1
-#define cbb_api_v1_HostBugPending_now_ms_tag     2
-#define cbb_api_v1_HostBugResult_state_tag       1
-#define cbb_api_v1_HostBugResult_queue_tag       2
-#define cbb_api_v1_HostBugResult_Queued_fingerprint_tag 1
-#define cbb_api_v1_HostBugResult_Queued_version_tag 2
-#define cbb_api_v1_HostBugResult_Queued_post_tag 3
-#define cbb_api_v1_HostBugResult_Queued_at_ms_tag 4
+#define cbb_api_v1_HostBugOutboxResult_posts_tag 1
+#define cbb_api_v1_HostBugOutboxResult_Post_fingerprint_tag 1
+#define cbb_api_v1_HostBugOutboxResult_Post_version_tag 2
+#define cbb_api_v1_HostBugOutboxResult_Post_url_tag 3
+#define cbb_api_v1_HostBugOutboxResult_Post_body_tag 4
+#define cbb_api_v1_HostBugSent_fingerprint_tag   1
+#define cbb_api_v1_HostBugSent_ok_tag            2
+#define cbb_api_v1_HostBugSent_fixed_in_tag      3
 #define cbb_api_v1_HostReleaseCheck_release_tag  1
 #define cbb_api_v1_HostReleaseCheck_status_tag   2
 #define cbb_api_v1_HostReleaseCheck_entries_tag  3
@@ -887,11 +799,6 @@ X(a, STATIC,   SINGULAR, UINT32,   port,              1)
 X(a, STATIC,   SINGULAR, UINT32,   port,              1)
 #define cbb_api_v1_HostListenResult_CALLBACK NULL
 #define cbb_api_v1_HostListenResult_DEFAULT NULL
-
-#define cbb_api_v1_HostUnlisten_FIELDLIST(X, a) \
-
-#define cbb_api_v1_HostUnlisten_CALLBACK NULL
-#define cbb_api_v1_HostUnlisten_DEFAULT NULL
 
 #define cbb_api_v1_HostPause_FIELDLIST(X, a) \
 
@@ -1182,77 +1089,31 @@ X(a, STATIC,   SINGULAR, UINT64,   time_ms,           4)
 #define cbb_api_v1_HostPushOpenResult_PushEvent_CALLBACK NULL
 #define cbb_api_v1_HostPushOpenResult_PushEvent_DEFAULT NULL
 
-#define cbb_api_v1_HostBugReport_FIELDLIST(X, a) \
-X(a, POINTER,  SINGULAR, STRING,   kind,              1) \
-X(a, STATIC,   OPTIONAL, MESSAGE,  error,             2) \
-X(a, POINTER,  SINGULAR, STRING,   app,               3) \
-X(a, POINTER,  SINGULAR, STRING,   version,           4) \
-X(a, POINTER,  SINGULAR, STRING,   build,             5) \
-X(a, POINTER,  SINGULAR, STRING,   os,                6) \
-X(a, POINTER,  SINGULAR, STRING,   os_version,        7) \
-X(a, POINTER,  SINGULAR, STRING,   model,             8) \
-X(a, POINTER,  SINGULAR, STRING,   arch,              9) \
-X(a, POINTER,  SINGULAR, STRING,   log,              10) \
-X(a, POINTER,  REPEATED, STRING,   names,            11) \
-X(a, STATIC,   SINGULAR, UINT64,   now_ms,           12) \
-X(a, POINTER,  SINGULAR, BYTES,    state,            13)
-#define cbb_api_v1_HostBugReport_CALLBACK NULL
-#define cbb_api_v1_HostBugReport_DEFAULT NULL
-#define cbb_api_v1_HostBugReport_error_MSGTYPE cbb_api_v1_Error
+#define cbb_api_v1_HostBugOutbox_FIELDLIST(X, a) \
 
-#define cbb_api_v1_HostBugReportResult_FIELDLIST(X, a) \
-X(a, POINTER,  SINGULAR, STRING,   report,            1) \
-X(a, POINTER,  SINGULAR, STRING,   fingerprint,       2) \
-X(a, POINTER,  SINGULAR, BYTES,    post,              3) \
-X(a, POINTER,  SINGULAR, STRING,   url,               4) \
-X(a, POINTER,  SINGULAR, STRING,   action,            5) \
-X(a, STATIC,   SINGULAR, BOOL,     offer_always,      6) \
-X(a, POINTER,  SINGULAR, STRING,   fixed_in,          7)
-#define cbb_api_v1_HostBugReportResult_CALLBACK NULL
-#define cbb_api_v1_HostBugReportResult_DEFAULT NULL
+#define cbb_api_v1_HostBugOutbox_CALLBACK NULL
+#define cbb_api_v1_HostBugOutbox_DEFAULT NULL
 
-#define cbb_api_v1_HostBugAllow_FIELDLIST(X, a) \
-X(a, POINTER,  SINGULAR, BYTES,    state,             1) \
-X(a, STATIC,   SINGULAR, BOOL,     always,            2)
-#define cbb_api_v1_HostBugAllow_CALLBACK NULL
-#define cbb_api_v1_HostBugAllow_DEFAULT NULL
+#define cbb_api_v1_HostBugOutboxResult_FIELDLIST(X, a) \
+X(a, POINTER,  REPEATED, MESSAGE,  posts,             1)
+#define cbb_api_v1_HostBugOutboxResult_CALLBACK NULL
+#define cbb_api_v1_HostBugOutboxResult_DEFAULT NULL
+#define cbb_api_v1_HostBugOutboxResult_posts_MSGTYPE cbb_api_v1_HostBugOutboxResult_Post
 
-#define cbb_api_v1_HostBugCancel_FIELDLIST(X, a) \
-X(a, POINTER,  SINGULAR, BYTES,    state,             1)
-#define cbb_api_v1_HostBugCancel_CALLBACK NULL
-#define cbb_api_v1_HostBugCancel_DEFAULT NULL
-
-#define cbb_api_v1_HostBugSent_FIELDLIST(X, a) \
-X(a, POINTER,  SINGULAR, BYTES,    state,             1) \
-X(a, POINTER,  SINGULAR, STRING,   fingerprint,       2) \
-X(a, POINTER,  SINGULAR, STRING,   version,           3) \
-X(a, POINTER,  SINGULAR, BYTES,    post,              4) \
-X(a, STATIC,   SINGULAR, BOOL,     ok,                5) \
-X(a, POINTER,  SINGULAR, STRING,   fixed_in,          6) \
-X(a, STATIC,   SINGULAR, UINT64,   now_ms,            7)
-#define cbb_api_v1_HostBugSent_CALLBACK NULL
-#define cbb_api_v1_HostBugSent_DEFAULT NULL
-
-#define cbb_api_v1_HostBugPending_FIELDLIST(X, a) \
-X(a, POINTER,  SINGULAR, BYTES,    state,             1) \
-X(a, STATIC,   SINGULAR, UINT64,   now_ms,            2)
-#define cbb_api_v1_HostBugPending_CALLBACK NULL
-#define cbb_api_v1_HostBugPending_DEFAULT NULL
-
-#define cbb_api_v1_HostBugResult_FIELDLIST(X, a) \
-X(a, POINTER,  SINGULAR, BYTES,    state,             1) \
-X(a, POINTER,  REPEATED, MESSAGE,  queue,             2)
-#define cbb_api_v1_HostBugResult_CALLBACK NULL
-#define cbb_api_v1_HostBugResult_DEFAULT NULL
-#define cbb_api_v1_HostBugResult_queue_MSGTYPE cbb_api_v1_HostBugResult_Queued
-
-#define cbb_api_v1_HostBugResult_Queued_FIELDLIST(X, a) \
+#define cbb_api_v1_HostBugOutboxResult_Post_FIELDLIST(X, a) \
 X(a, POINTER,  SINGULAR, STRING,   fingerprint,       1) \
 X(a, POINTER,  SINGULAR, STRING,   version,           2) \
-X(a, POINTER,  SINGULAR, BYTES,    post,              3) \
-X(a, STATIC,   SINGULAR, UINT64,   at_ms,             4)
-#define cbb_api_v1_HostBugResult_Queued_CALLBACK NULL
-#define cbb_api_v1_HostBugResult_Queued_DEFAULT NULL
+X(a, POINTER,  SINGULAR, STRING,   url,               3) \
+X(a, POINTER,  SINGULAR, BYTES,    body,              4)
+#define cbb_api_v1_HostBugOutboxResult_Post_CALLBACK NULL
+#define cbb_api_v1_HostBugOutboxResult_Post_DEFAULT NULL
+
+#define cbb_api_v1_HostBugSent_FIELDLIST(X, a) \
+X(a, POINTER,  SINGULAR, STRING,   fingerprint,       1) \
+X(a, STATIC,   SINGULAR, BOOL,     ok,                2) \
+X(a, POINTER,  SINGULAR, STRING,   fixed_in,          3)
+#define cbb_api_v1_HostBugSent_CALLBACK NULL
+#define cbb_api_v1_HostBugSent_DEFAULT NULL
 
 #define cbb_api_v1_HostReleaseCheck_FIELDLIST(X, a) \
 X(a, POINTER,  ONEOF,    BYTES,    (what,release,what.release),   1) \
@@ -1364,7 +1225,6 @@ extern const pb_msgdesc_t cbb_api_v1_HostFound_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostLost_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostListen_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostListenResult_msg;
-extern const pb_msgdesc_t cbb_api_v1_HostUnlisten_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostPause_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostResume_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostWait_msg;
@@ -1408,14 +1268,10 @@ extern const pb_msgdesc_t cbb_api_v1_HostPushOpenResult_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostPushOpenResult_PushCopy_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostPushOpenResult_PushWaits_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostPushOpenResult_PushEvent_msg;
-extern const pb_msgdesc_t cbb_api_v1_HostBugReport_msg;
-extern const pb_msgdesc_t cbb_api_v1_HostBugReportResult_msg;
-extern const pb_msgdesc_t cbb_api_v1_HostBugAllow_msg;
-extern const pb_msgdesc_t cbb_api_v1_HostBugCancel_msg;
+extern const pb_msgdesc_t cbb_api_v1_HostBugOutbox_msg;
+extern const pb_msgdesc_t cbb_api_v1_HostBugOutboxResult_msg;
+extern const pb_msgdesc_t cbb_api_v1_HostBugOutboxResult_Post_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostBugSent_msg;
-extern const pb_msgdesc_t cbb_api_v1_HostBugPending_msg;
-extern const pb_msgdesc_t cbb_api_v1_HostBugResult_msg;
-extern const pb_msgdesc_t cbb_api_v1_HostBugResult_Queued_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostReleaseCheck_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostReleaseCheck_Root_msg;
 extern const pb_msgdesc_t cbb_api_v1_HostReleaseCheckResult_msg;
@@ -1439,7 +1295,6 @@ extern const pb_msgdesc_t cbb_api_v1_HostReleaseUpdateWayResult_msg;
 #define cbb_api_v1_HostLost_fields &cbb_api_v1_HostLost_msg
 #define cbb_api_v1_HostListen_fields &cbb_api_v1_HostListen_msg
 #define cbb_api_v1_HostListenResult_fields &cbb_api_v1_HostListenResult_msg
-#define cbb_api_v1_HostUnlisten_fields &cbb_api_v1_HostUnlisten_msg
 #define cbb_api_v1_HostPause_fields &cbb_api_v1_HostPause_msg
 #define cbb_api_v1_HostResume_fields &cbb_api_v1_HostResume_msg
 #define cbb_api_v1_HostWait_fields &cbb_api_v1_HostWait_msg
@@ -1483,14 +1338,10 @@ extern const pb_msgdesc_t cbb_api_v1_HostReleaseUpdateWayResult_msg;
 #define cbb_api_v1_HostPushOpenResult_PushCopy_fields &cbb_api_v1_HostPushOpenResult_PushCopy_msg
 #define cbb_api_v1_HostPushOpenResult_PushWaits_fields &cbb_api_v1_HostPushOpenResult_PushWaits_msg
 #define cbb_api_v1_HostPushOpenResult_PushEvent_fields &cbb_api_v1_HostPushOpenResult_PushEvent_msg
-#define cbb_api_v1_HostBugReport_fields &cbb_api_v1_HostBugReport_msg
-#define cbb_api_v1_HostBugReportResult_fields &cbb_api_v1_HostBugReportResult_msg
-#define cbb_api_v1_HostBugAllow_fields &cbb_api_v1_HostBugAllow_msg
-#define cbb_api_v1_HostBugCancel_fields &cbb_api_v1_HostBugCancel_msg
+#define cbb_api_v1_HostBugOutbox_fields &cbb_api_v1_HostBugOutbox_msg
+#define cbb_api_v1_HostBugOutboxResult_fields &cbb_api_v1_HostBugOutboxResult_msg
+#define cbb_api_v1_HostBugOutboxResult_Post_fields &cbb_api_v1_HostBugOutboxResult_Post_msg
 #define cbb_api_v1_HostBugSent_fields &cbb_api_v1_HostBugSent_msg
-#define cbb_api_v1_HostBugPending_fields &cbb_api_v1_HostBugPending_msg
-#define cbb_api_v1_HostBugResult_fields &cbb_api_v1_HostBugResult_msg
-#define cbb_api_v1_HostBugResult_Queued_fields &cbb_api_v1_HostBugResult_Queued_msg
 #define cbb_api_v1_HostReleaseCheck_fields &cbb_api_v1_HostReleaseCheck_msg
 #define cbb_api_v1_HostReleaseCheck_Root_fields &cbb_api_v1_HostReleaseCheck_Root_msg
 #define cbb_api_v1_HostReleaseCheckResult_fields &cbb_api_v1_HostReleaseCheckResult_msg
@@ -1540,14 +1391,9 @@ extern const pb_msgdesc_t cbb_api_v1_HostReleaseUpdateWayResult_msg;
 /* cbb_api_v1_HostPushOpenResult_PushCopy_size depends on runtime parameters */
 /* cbb_api_v1_HostPushOpenResult_PushWaits_size depends on runtime parameters */
 /* cbb_api_v1_HostPushOpenResult_PushEvent_size depends on runtime parameters */
-/* cbb_api_v1_HostBugReport_size depends on runtime parameters */
-/* cbb_api_v1_HostBugReportResult_size depends on runtime parameters */
-/* cbb_api_v1_HostBugAllow_size depends on runtime parameters */
-/* cbb_api_v1_HostBugCancel_size depends on runtime parameters */
+/* cbb_api_v1_HostBugOutboxResult_size depends on runtime parameters */
+/* cbb_api_v1_HostBugOutboxResult_Post_size depends on runtime parameters */
 /* cbb_api_v1_HostBugSent_size depends on runtime parameters */
-/* cbb_api_v1_HostBugPending_size depends on runtime parameters */
-/* cbb_api_v1_HostBugResult_size depends on runtime parameters */
-/* cbb_api_v1_HostBugResult_Queued_size depends on runtime parameters */
 /* cbb_api_v1_HostReleaseCheck_size depends on runtime parameters */
 /* cbb_api_v1_HostReleaseCheck_Root_size depends on runtime parameters */
 /* cbb_api_v1_HostReleaseCheckResult_size depends on runtime parameters */
@@ -1566,6 +1412,7 @@ extern const pb_msgdesc_t cbb_api_v1_HostReleaseUpdateWayResult_msg;
 #define cbb_api_v1_HostAttestStatusResult_size   12
 #define cbb_api_v1_HostAttestVerifyResult_size   12
 #define cbb_api_v1_HostAttestVerify_size         0
+#define cbb_api_v1_HostBugOutbox_size            0
 #define cbb_api_v1_HostListenResult_size         6
 #define cbb_api_v1_HostListen_size               6
 #define cbb_api_v1_HostNewDeviceKey_size         0
@@ -1581,7 +1428,6 @@ extern const pb_msgdesc_t cbb_api_v1_HostReleaseUpdateWayResult_msg;
 #define cbb_api_v1_HostReleaseUpdateWay_size     0
 #define cbb_api_v1_HostReleaseWanted_size        0
 #define cbb_api_v1_HostResume_size               0
-#define cbb_api_v1_HostUnlisten_size             0
 #define cbb_api_v1_HostWaitResult_size           2
 #define cbb_api_v1_HostWait_size                 6
 

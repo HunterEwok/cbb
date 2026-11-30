@@ -179,8 +179,7 @@ public nonisolated struct Cbb_Api_V1_EngineStatusResult: Sendable {
   /// runs an older one; empty otherwise.
   public var update: String = String()
 
-  /// The service broke and started again, and its bug report waits for the
-  /// person's answer (engine.bug).
+  /// A bug report waits for the person's answer (engine.bug).
   public var bug: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -191,8 +190,50 @@ public nonisolated struct Cbb_Api_V1_EngineStatusResult: Sendable {
   fileprivate var _standing: Cbb_Api_V1_Standing? = nil
 }
 
-/// engine.bug (the service engine): the service's own bug report that
-/// waits for the person's answer, after it broke and started again.
+/// engine.bug_report: the app broke (the last time it ran, or now) and files
+/// its report; the answer is the report that waits, as engine.bug answers.
+public nonisolated struct Cbb_Api_V1_EngineBugReport: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// "panic" or "error".
+  public var kind: String = String()
+
+  public var error: Cbb_Api_V1_Error {
+    get {_error ?? Cbb_Api_V1_Error()}
+    set {_error = newValue}
+  }
+  /// Returns true if `error` has been explicitly set.
+  public var hasError: Bool {self._error != nil}
+  /// Clears the value of `error`. Subsequent reads from it will return its default value.
+  public mutating func clearError() {self._error = nil}
+
+  /// The app's build, the device's model and the processor.
+  public var build: String = String()
+
+  public var model: String = String()
+
+  public var arch: String = String()
+
+  /// The app's recent log lines, oldest first.
+  public var log: [String] = []
+
+  /// Which app: "ios", "android", "aurora", "harmonyos", "mac" or "tray".
+  public var app: String = String()
+
+  /// Names that must not leave the device, besides the group's devices the
+  /// engine knows itself: those the app shows.
+  public var names: [String] = []
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _error: Cbb_Api_V1_Error? = nil
+}
+
+/// engine.bug: the report that waits for the person's answer.
 public nonisolated struct Cbb_Api_V1_EngineBug: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -227,9 +268,9 @@ public nonisolated struct Cbb_Api_V1_EngineBugResult: Sendable {
   public init() {}
 }
 
-/// engine.bug_answer (the service engine): the person's answer to the
-/// report; allow sends it (and with always every later one), else the
-/// service forgets it.
+/// engine.bug_answer: the person's answer to the report that waits; allow
+/// sends it (and with always every later one by itself), else the engine
+/// forgets it.
 public nonisolated struct Cbb_Api_V1_EngineBugAnswer: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -685,6 +726,75 @@ nonisolated extension Cbb_Api_V1_EngineStatusResult: SwiftProtobuf.Message, Swif
     if lhs.why != rhs.why {return false}
     if lhs.update != rhs.update {return false}
     if lhs.bug != rhs.bug {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_EngineBugReport: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".EngineBugReport"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}error\0\u{1}build\0\u{1}model\0\u{1}arch\0\u{1}log\0\u{1}app\0\u{1}names\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.kind) }()
+      case 2: try { try decoder.decodeSingularMessageField(value: &self._error) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.build) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.model) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.arch) }()
+      case 6: try { try decoder.decodeRepeatedStringField(value: &self.log) }()
+      case 7: try { try decoder.decodeSingularStringField(value: &self.app) }()
+      case 8: try { try decoder.decodeRepeatedStringField(value: &self.names) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if !self.kind.isEmpty {
+      try visitor.visitSingularStringField(value: self.kind, fieldNumber: 1)
+    }
+    try { if let v = self._error {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    } }()
+    if !self.build.isEmpty {
+      try visitor.visitSingularStringField(value: self.build, fieldNumber: 3)
+    }
+    if !self.model.isEmpty {
+      try visitor.visitSingularStringField(value: self.model, fieldNumber: 4)
+    }
+    if !self.arch.isEmpty {
+      try visitor.visitSingularStringField(value: self.arch, fieldNumber: 5)
+    }
+    if !self.log.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.log, fieldNumber: 6)
+    }
+    if !self.app.isEmpty {
+      try visitor.visitSingularStringField(value: self.app, fieldNumber: 7)
+    }
+    if !self.names.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.names, fieldNumber: 8)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_EngineBugReport, rhs: Cbb_Api_V1_EngineBugReport) -> Bool {
+    if lhs.kind != rhs.kind {return false}
+    if lhs._error != rhs._error {return false}
+    if lhs.build != rhs.build {return false}
+    if lhs.model != rhs.model {return false}
+    if lhs.arch != rhs.arch {return false}
+    if lhs.log != rhs.log {return false}
+    if lhs.app != rhs.app {return false}
+    if lhs.names != rhs.names {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

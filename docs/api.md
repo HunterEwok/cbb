@@ -106,7 +106,8 @@ keys in a file, not in a hardware key store. Its `engine.hello` names core `0.6`
 app gave a key for the main device, and what the host provides. A refusal of the core 0.6
 arrives as `core/refused`, a failure as `core/failed`, with the core's message in `details`;
 operations a phone does not have on this core (settings, join requests, quick actions, the
-computer's own functions) answer `engine/unavailable`.
+computer's own functions) answer `engine/unavailable`. It keeps its bug reports in
+`EngineConfig.dir` and hands their posts to the app ([Bug reports](#bug-reports)).
 
 ## The engine in the service
 
@@ -144,9 +145,8 @@ devices that leave the group with the change come as `leave_out` while the proce
 key. `devices.display_name` renames another device, as the root or an admin, in its record. Its
 `group.snapshot` names the conflicts of the records that stop the group, with their devices.
 
-The service keeps its own bug report when it broke and started again: `engine.status` says so
-(`bug`), `engine.bug` gives the report and what the bug state decides (ask, send or skip), and
-`engine.bug_answer` allows it, always or once, or forgets it. `engine.status` also names the
+The service files its own break when it broke and started again, and posts its reports itself
+([Bug reports](#bug-reports)). `engine.status` also names the
 newest signed release the group passed around when this computer runs an older one (`update`);
 installing it stays `cbb update`, which the system's installer runs after the administrator's
 password.
@@ -209,6 +209,32 @@ else the build. The engine always fills `details`; the mode tells the app what t
 **debug** the app shows `code`, `kind` and `details` under the message and logs every error it
 shows; in **release** it shows the message only and logs the rest. An error of kind `BUG` is never hidden behind a
 general text: release mode offers its details and a bug report.
+
+## Bug reports
+
+Every engine keeps the bug reports in its folder: what was sent, what the person allowed, and
+the reports that wait to go again ([Bug reports](core-api.md#bug-reports) for the report
+itself). The same operations serve every app:
+
+- `engine.bug_report` files a break the app tells (`EngineBugReport`: `kind` `panic` or `error`,
+  the error, the build and device, the log, oldest first, and `names` the app shows, which never
+  leave the device). The engine adds its own version, system and device names, builds, filters
+  and seals the report, and answers `EngineBugResult`: the report as **Technical details** shows
+  it, what the app does (`ask`, `send` or `skip`), whether the dialog offers **Always allow**, and
+  the version that fixes this break.
+- `engine.bug` gives the report that waits for the person's answer, empty when none does;
+  `engine.status` says one waits (`bug`). One report waits at a time.
+- `engine.bug_answer` allows it, once or always, or forgets it. An allowed report, and every
+  later one once the person always allows, goes without asking.
+
+The engine in the service files its own break when it started again and posts its reports
+itself. The engine inside the app posts nothing: it tells of its own break as the `engine_bug`
+event, and the app files it with `engine.bug_report`. The app then posts what
+`host.bug.outbox` hands out (the URL and the sealed body of each report allowed or waiting to go
+again) and tells how each went with `host.bug.sent` (whether it went, and the version the server
+named as fixing it); a report that did not go waits for the next outbox, as when the network is
+back. A phone app keeps its reports in an engine of its own that holds no group key, so they
+survive leaving a group.
 
 ## Secrets
 

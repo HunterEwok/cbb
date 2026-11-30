@@ -509,11 +509,6 @@ impl cbb_engine::Engine for Conn {
             Op::DevicesWhy(_) => {
                 Ok(R::DevicesWhy(api::DevicesWhyResult { why: convert::whys(self.status_json()?.at("why")) }))
             }
-            Op::DevicesRenameSelf(r) => {
-                let me = convert::text(self.status_json()?.at("device"));
-                let a = self.run(header("rename", json!({ "device": me, "name": r.name }))?, Vec::new(), K::Refused)?;
-                Ok(R::DevicesRenameSelf(api::DevicesRenameSelfResult { previous: convert::text(a.at("name")) }))
-            }
             Op::GroupSnapshot(_) => Ok(R::GroupSnapshot(self.snapshot()?)),
             Op::GroupNotices(_) => {
                 let s = self.status_json()?;
@@ -527,13 +522,29 @@ impl cbb_engine::Engine for Conn {
             Op::AwayStatus(_) => Ok(R::Away(self.away(&self.status_json()?))),
             Op::HostAdminConfirm(c) => self.confirm(&c.request),
             Op::EngineBug(_) => self.bug(),
+            Op::EngineBugReport(r) => {
+                let e = r.error.unwrap_or_default();
+                let svc = &self.svc;
+                svc.bugs
+                    .report(json!({
+                        "kind": r.kind, "name": e.code, "message": e.message, "details": e.details,
+                        "app": if r.app.is_empty() { "cbb".to_string() } else { r.app },
+                        "version": super::VERSION, "build": r.build, "os": std::env::consts::OS,
+                        "model": r.model, "arch": r.arch, "log": r.log, "names": r.names,
+                    }))
+                    .map_err(|e| service_error(&e, K::Failed))?;
+                // A report the person allowed always goes now, one the core
+                // would not make again stops waiting.
+                svc.bugs.start(&svc.device_names(), &*svc.log);
+                self.bug()
+            }
             Op::EngineBugAnswer(a) => {
-                let (op, payload) = if a.allow {
-                    ("bug_allow", json!({ "always": a.always }).to_string().into_bytes())
+                let svc = &self.svc;
+                if a.allow {
+                    svc.bugs.allow(a.always, &svc.device_names()).map_err(|e| service_error(&e, K::Failed))?;
                 } else {
-                    ("bug_cancel", Vec::new())
-                };
-                ok_of(&self.message(header(op, json!({}))?, payload)?)?;
+                    svc.bugs.cancel();
+                }
                 done()
             }
             Op::HostReleaseHeld(h) => {
@@ -759,26 +770,10 @@ impl Conn {
         Ok(R::ActionsList(api::ActionsListResult { actions: actions.iter().map(action).collect() }))
     }
 
-    /// The service's own bug report that waits (docs/core-api.md, "Bug
-    /// reports"): what the core made of the panic before the last start.
+    /// The bug report that waits (docs/api.md, "Bug reports").
     fn bug(&self) -> Answer {
-        let m = self.message(header("bug", json!({}))?, Vec::new())?;
-        ok_of(&m)?;
-        let o: Value = if m.payload.is_empty() {
-            Value::Null
-        } else {
-            serde_json::from_slice(&m.payload).map_err(|e| error::bug("engine/bug", e.to_string()))?
-        };
-        let report = o.at("report");
-        let text =
-            if report.is_null() { String::new() } else { serde_json::to_string_pretty(report).unwrap_or_default() };
-        Ok(R::EngineBug(api::EngineBugResult {
-            report: text,
-            details: convert::text(report.at("details")),
-            action: convert::text(o.at("action")),
-            offer_always: o.at("offer_always").as_bool().unwrap_or(false),
-            fixed_in: convert::text(o.at("fixed_in")),
-        }))
+        let svc = &self.svc;
+        Ok(R::EngineBug(svc.bugs.answer(&svc.device_names()).map_err(|e| service_error(&e, K::Failed))?))
     }
 
     fn away(&self, s: &Value) -> api::Away {
@@ -898,11 +893,6 @@ impl Conn {
         let op = r.op.ok_or_else(|| error::refused("api/args", "Say which request to confirm."))?;
         let mut h = match request_of(&op)? {
             Some((h, _)) => h,
-            // DevicesRenameSelf names this device in its request.
-            None if matches!(op, Op::DevicesRenameSelf(_)) => {
-                let Op::DevicesRenameSelf(n) = op else { unreachable!() };
-                header("rename", json!({ "device": convert::text(self.status_json()?.at("device")), "name": n.name }))?
-            }
             None => {
                 return Ok(R::HostAdminConfirm(api::HostAdminConfirmResult {
                     answer: "none".into(),

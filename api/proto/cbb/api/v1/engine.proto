@@ -61,13 +61,39 @@ message EngineStatusResult {
   // The newest signed release the group passed around, when this device
   // runs an older one; empty otherwise.
   string update = 7;
-  // The service broke and started again, and its bug report waits for the
-  // person's answer (engine.bug).
+  // A bug report waits for the person's answer (engine.bug).
   bool bug = 8;
 }
 
-// engine.bug (the service engine): the service's own bug report that
-// waits for the person's answer, after it broke and started again.
+// Bug reports (docs/core-api.md, "Bug reports"), the same in every engine:
+// the app files its breaks with engine.bug_report (an engine inside the app
+// tells of its own as the event engine_bug, and the app files it as one of
+// its own); the service files its own; one report at a time waits for the
+// person's answer.
+// The engine keeps what was sent and what the person allowed, builds,
+// filters and seals each report, and sends it: the service itself, an
+// engine inside the app through the app (host.bug.outbox).
+
+// engine.bug_report: the app broke (the last time it ran, or now) and files
+// its report; the answer is the report that waits, as engine.bug answers.
+message EngineBugReport {
+  // "panic" or "error".
+  string kind = 1;
+  Error error = 2;
+  // The app's build, the device's model and the processor.
+  string build = 3;
+  string model = 4;
+  string arch = 5;
+  // The app's recent log lines, oldest first.
+  repeated string log = 6;
+  // Which app: "ios", "android", "aurora", "harmonyos", "mac" or "tray".
+  string app = 7;
+  // Names that must not leave the device, besides the group's devices the
+  // engine knows itself: those the app shows.
+  repeated string names = 8;
+}
+
+// engine.bug: the report that waits for the person's answer.
 message EngineBug {}
 
 message EngineBugResult {
@@ -82,9 +108,9 @@ message EngineBugResult {
   string fixed_in = 5;
 }
 
-// engine.bug_answer (the service engine): the person's answer to the
-// report; allow sends it (and with always every later one), else the
-// service forgets it.
+// engine.bug_answer: the person's answer to the report that waits; allow
+// sends it (and with always every later one by itself), else the engine
+// forgets it.
 message EngineBugAnswer {
   bool allow = 1;
   bool always = 2;

@@ -1,15 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! Bug reports on a computer (docs/core-api.md, "Bug reports"). The
-//! service is built with `panic = "abort"`: a panic ends it and the system
-//! starts it again. Before it ends, the hook installed here writes what
-//! broke and the service's recent log lines to `panic.json` in the state
-//! folder. After the restart the status says `bug`, and the Mac and tray
-//! apps ask the user ("Oops, something broke") through the ops `bug`,
-//! `bug_allow` and `bug_cancel`; with "Always allow" the service sends it
-//! by itself. The core builds, filters and seals the report and keeps the
-//! state, in `bug.json`; the service posts it with curl.
+//! Bug reports (docs/core-api.md, "Bug reports"), for every engine of the
+//! app API (docs/api.md, "Bug reports"): the service on a computer and the
+//! engine inside a phone's app keep them the same way, in their folder.
+//!
+//! One report at a time waits for the person's answer, in `panic.json`:
+//! the engine's own break, or one the app filed (`report`). The service is
+//! built with `panic = "abort"`: a panic ends it and the system starts it
+//! again; before it ends, the hook installed here writes what broke and the
+//! service's recent log lines there. The apps ask the person ("Oops,
+//! something broke") and answer; with "Always allow" the engine sends by
+//! itself. The core builds, filters and seals the report and keeps the
+//! state, in `bug.json`. The service posts with curl; an engine inside the
+//! app posts nothing itself: a report to send waits in the state's queue,
+//! which the app takes (`outbox`), posts and answers (`sent`).
 
 use std::collections::VecDeque;
 use std::io::Write as _;
@@ -81,30 +86,64 @@ fn write_panic(dir: &Path, body: &Value) {
     let _ = crate::files::write_atomic(&dir.join(PANIC_FILE), body.to_string().as_bytes(), 0o600);
 }
 
-/// The computer's side of the bug reports, in the service's state folder.
+/// An engine's bug reports, in its folder.
 pub struct Bugs {
     dir: PathBuf,
     lock: Mutex<()>,
+    /// The engine posts the reports itself (the service, with curl), or the
+    /// app takes them from the queue.
+    posts: bool,
 }
 
 impl Bugs {
+    /// The service's, which posts with curl.
     pub fn new(dir: &Path) -> Bugs {
-        Bugs { dir: dir.to_path_buf(), lock: Mutex::new(()) }
+        Bugs { dir: dir.to_path_buf(), lock: Mutex::new(()), posts: true }
     }
 
-    /// The panic that waits to be reported: its details and log lines.
-    fn pending(&self) -> Option<(String, Vec<String>)> {
+    /// An engine's inside the app, whose app posts the reports.
+    pub fn in_app(dir: &Path) -> Bugs {
+        Bugs { dir: dir.to_path_buf(), lock: Mutex::new(()), posts: false }
+    }
+
+    /// The report that waits, as the core's input without names and time:
+    /// one the app filed, or the service's panic with its details and log
+    /// lines.
+    fn pending(&self) -> Option<Value> {
         let v: Value = serde_json::from_slice(&std::fs::read(self.dir.join(PANIC_FILE)).ok()?).ok()?;
+        if let Some(i) = v.get("input").filter(|i| i.is_object()) {
+            return Some(i.clone());
+        }
         let details = v.get("details")?.as_str()?.to_string();
-        let log = v
+        let log: Vec<String> = v
             .get("log")
             .and_then(Value::as_array)
             .map(|a| a.iter().filter_map(|l| l.as_str().map(str::to_string)).collect())
             .unwrap_or_default();
-        Some((details, log))
+        Some(json!({
+            "kind": "panic",
+            "code": 5,
+            "name": "panic",
+            "message": "Something in CBB broke, and it started again.",
+            "details": details,
+            "app": "cbb",
+            "version": crate::service::VERSION,
+            "os": std::env::consts::OS,
+            "arch": std::env::consts::ARCH,
+            "log": log,
+        }))
     }
 
-    /// Whether a panic waits for the user's answer.
+    /// Files a break's report, the core's input without names and time
+    /// (docs/core-api.md, "bug_report"): it waits for the person's answer,
+    /// in place of one that waited.
+    pub fn report(&self, input: Value) -> Result<()> {
+        let _g = self.lock.lock().unwrap();
+        let body = json!({ "input": input, "at_ms": crate::uptime::wall_ms() });
+        crate::files::write_atomic(&self.dir.join(PANIC_FILE), body.to_string().as_bytes(), 0o600)
+    }
+
+    /// Whether a report waits for the user's answer.
     pub fn waiting(&self) -> bool {
         self.dir.join(PANIC_FILE).exists()
     }
@@ -138,27 +177,38 @@ impl Bugs {
         a.get("ok").cloned().ok_or_else(|| Error::msg("the core's answer has no ok"))
     }
 
-    /// The report of the panic that waits, as the core makes it (`ask`,
-    /// `send` or `skip` and the report), with names replaced; None when no
-    /// panic waits.
+    /// The report that waits, as the core makes it (`ask`, `send` or
+    /// `skip` and the report), with names replaced; None when none waits.
     pub fn offer(&self, names: &[String]) -> Result<Option<Value>> {
         let _g = self.lock.lock().unwrap();
-        let Some((details, log)) = self.pending() else { return Ok(None) };
-        let input = json!({
-            "kind": "panic",
-            "code": 5,
-            "name": "panic",
-            "message": "Something in CBB broke, and it started again.",
-            "details": details,
-            "app": "cbb",
-            "version": crate::service::VERSION,
-            "os": std::env::consts::OS,
-            "arch": std::env::consts::ARCH,
-            "log": log,
-            "names": names,
-            "now_ms": crate::uptime::wall_ms(),
-        });
+        let Some(mut input) = self.pending() else { return Ok(None) };
+        // The names the report was filed with, and the group's now.
+        let mut all: Vec<String> = input
+            .get("names")
+            .and_then(Value::as_array)
+            .map(|a| a.iter().filter_map(|n| n.as_str().map(str::to_string)).collect())
+            .unwrap_or_default();
+        all.extend(names.iter().cloned());
+        all.sort();
+        all.dedup();
+        input["names"] = json!(all);
+        input["now_ms"] = json!(crate::uptime::wall_ms());
         Self::core("bug_report", json!({ "input": input, "state": self.state() })).map(Some)
+    }
+
+    /// The report that waits as engine.bug answers it (docs/api.md, "Bug
+    /// reports"): empty when none waits.
+    pub fn answer(&self, names: &[String]) -> Result<cbb_api::v1::EngineBugResult> {
+        let Some(o) = self.offer(names)? else { return Ok(Default::default()) };
+        let text = |v: &Value| v.as_str().unwrap_or_default().to_string();
+        let report = o.get("report").cloned().unwrap_or(Value::Null);
+        Ok(cbb_api::v1::EngineBugResult {
+            report: if report.is_null() { String::new() } else { serde_json::to_string_pretty(&report).unwrap_or_default() },
+            details: report.get("details").map(text).unwrap_or_default(),
+            action: o.get("action").map(text).unwrap_or_default(),
+            offer_always: o.get("offer_always").and_then(Value::as_bool).unwrap_or(false),
+            fixed_in: o.get("fixed_in").map(text).unwrap_or_default(),
+        })
     }
 
     /// The user allowed the report, and maybe always: it goes, and the
@@ -184,9 +234,9 @@ impl Bugs {
         let _ = std::fs::remove_file(self.dir.join(PANIC_FILE));
     }
 
-    /// At the start: a report the user allowed always goes by itself, one
-    /// the core would not make again stops waiting, and the reports that
-    /// could not be sent go again.
+    /// At the start, and after a new report: one the user allowed always
+    /// goes by itself, one the core would not make again stops waiting,
+    /// and the service sends again the reports that could not go.
     pub fn start(&self, names: &[String], log: &(dyn Fn(&str) + Send + Sync)) {
         match self.offer(names) {
             Ok(Some(o)) => match o.get("action").and_then(Value::as_str) {
@@ -202,6 +252,9 @@ impl Bugs {
             },
             Ok(None) => {}
             Err(e) => log(&format!("cbb: no bug report: {}", e.for_log())),
+        }
+        if !self.posts {
+            return;
         }
         let pending = {
             let _g = self.lock.lock().unwrap();
@@ -221,9 +274,14 @@ impl Bugs {
         self.send(&s(o.get("fingerprint")), &s(o.pointer("/report/version")), &s(o.get("post")), &s(o.get("url")));
     }
 
-    /// Posts a report's body, and keeps whether it went.
+    /// Posts a report's body, and keeps whether it went; inside the app it
+    /// waits in the queue for the app (`outbox`).
     fn send(&self, fingerprint: &str, version: &str, body: &str, url: &str) {
         if body.is_empty() {
+            return;
+        }
+        if !self.posts {
+            self.keep_sent(fingerprint, version, body, false, "");
             return;
         }
         let fixed = post(url, body.as_bytes()).ok().map(|answer| {
@@ -232,19 +290,53 @@ impl Bugs {
                 .and_then(|v| v.get("fixed_in").and_then(Value::as_str).map(str::to_string))
                 .unwrap_or_default()
         });
+        self.keep_sent(fingerprint, version, body, fixed.is_some(), &fixed.unwrap_or_default());
+    }
+
+    fn keep_sent(&self, fingerprint: &str, version: &str, body: &str, ok: bool, fixed_in: &str) {
         let _g = self.lock.lock().unwrap();
         let args = json!({
             "state": self.state(),
             "fingerprint": fingerprint,
             "version": version,
             "post": body,
-            "ok": fixed.is_some(),
-            "fixed_in": fixed.unwrap_or_default(),
+            "ok": ok,
+            "fixed_in": fixed_in,
             "now_ms": crate::uptime::wall_ms(),
         });
         if let Ok(a) = Self::core("bug_sent", args) {
             let _ = self.keep(&a);
         }
+    }
+
+    /// The reports for the app to post now (an engine inside the app): the
+    /// queue, without those too old: fingerprint, version, url and body.
+    pub fn outbox(&self) -> Result<Vec<(String, String, String, String)>> {
+        let _g = self.lock.lock().unwrap();
+        let p = Self::core("bug_pending", json!({ "state": self.state(), "now_ms": crate::uptime::wall_ms() }))?;
+        self.keep(&p)?;
+        let queue = p.get("queue").and_then(Value::as_array).cloned().unwrap_or_default();
+        Ok(queue
+            .iter()
+            .map(|q| {
+                let s = |k: &str| q.get(k).and_then(Value::as_str).unwrap_or_default().to_string();
+                (s("fingerprint"), s("version"), cbb_core::bug::URL.to_string(), s("post"))
+            })
+            .collect())
+    }
+
+    /// The app posted a report of the outbox (ok, maybe with the release
+    /// that fixes it), or it did not go and waits for its next try.
+    pub fn sent(&self, fingerprint: &str, ok: bool, fixed_in: &str) -> Result<()> {
+        let st = self.state();
+        let q = st
+            .get("queue")
+            .and_then(Value::as_array)
+            .and_then(|q| q.iter().find(|q| q.get("fingerprint").and_then(Value::as_str) == Some(fingerprint)).cloned())
+            .ok_or_else(|| Error::msg("no report with this fingerprint waits"))?;
+        let s = |k: &str| q.get(k).and_then(Value::as_str).unwrap_or_default().to_string();
+        self.keep_sent(fingerprint, &s("version"), &s("post"), ok, fixed_in);
+        Ok(())
     }
 }
 
@@ -431,8 +523,7 @@ mod tests {
         assert!(v["log"].as_array().unwrap().iter().any(|l| l == "before the panic"), "{v}");
         let b = Bugs::new(&dir);
         assert!(b.waiting());
-        let (d, _) = b.pending().unwrap();
-        assert_eq!(d, details);
+        assert_eq!(b.pending().unwrap()["details"], details);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -458,6 +549,42 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// A report the app files waits like a panic of the engine's, and an
+    /// engine inside the app hands the reports to send to the app.
+    #[test]
+    fn an_app_files_its_report_and_posts_it_from_the_outbox() {
+        let dir = fresh("app");
+        let b = Bugs::in_app(&dir);
+        b.report(json!({
+            "kind": "error", "code": 5, "name": "app/broke", "message": "The app broke.",
+            "details": "in the screen of 192.168.0.2 for Office Mac", "app": "ios", "version": "0.6.0", "os": "ios",
+            "log": ["a line"], "names": ["Office Mac"]
+        }))
+        .unwrap();
+        assert!(b.waiting());
+        let o = b.offer(&[]).unwrap().unwrap();
+        assert_eq!(o["report"]["app"], "ios", "{o}");
+        let details = o["report"]["details"].to_string();
+        assert!(!details.contains("192.168.0.2") && !details.contains("Office Mac"), "{o}");
+        // Nothing posts here: a report to send waits in the queue, and the
+        // app answers how it went.
+        b.send("fp", "0.6.0", "{\"sealed\":1}", cbb_core::bug::URL);
+        let out = b.outbox().unwrap();
+        assert_eq!(out.len(), 1);
+        assert_eq!((out[0].0.as_str(), out[0].1.as_str(), out[0].3.as_str()), ("fp", "0.6.0", "{\"sealed\":1}"));
+        b.sent("fp", false, "").unwrap();
+        assert_eq!(b.outbox().unwrap().len(), 1, "a report that did not go waits");
+        b.sent("fp", true, "0.6.1").unwrap();
+        assert!(b.outbox().unwrap().is_empty());
+        assert_eq!(b.state()["sent"][0]["fixed_in"], "0.6.1");
+        assert!(b.sent("fp", true, "").is_err(), "no such report waits now");
+        // The start leaves the queue to the app.
+        b.send("fp2", "0.6.0", "{}", cbb_core::bug::URL);
+        b.start(&[], &|_: &str| {});
+        assert_eq!(b.outbox().unwrap().len(), 1);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     #[test]
     fn a_broken_state_or_panic_file_reads_as_none() {
         let dir = fresh("broken");
@@ -469,7 +596,7 @@ mod tests {
         std::fs::write(dir.join(PANIC_FILE), r#"{"log":["x"]}"#).unwrap();
         assert!(b.pending().is_none());
         std::fs::write(dir.join(PANIC_FILE), r#"{"details":"d","log":[1,"x"]}"#).unwrap();
-        assert_eq!(b.pending().unwrap().1, vec!["x".to_string()]);
+        assert_eq!(b.pending().unwrap()["log"], json!(["x"]));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

@@ -31,60 +31,35 @@ import kotlin.Unit
 import okio.ByteString
 
 /**
- * host.bug.sent: the app posted the report, or it failed and waits.
+ * host.bug.sent: the app posted a report of the outbox, or it did not go
+ * and waits for its next try.
  */
 public class HostBugSent(
   @field:WireField(
     tag = 1,
-    adapter = "com.squareup.wire.ProtoAdapter#BYTES",
+    adapter = "com.squareup.wire.ProtoAdapter#STRING",
     label = WireField.Label.OMIT_IDENTITY,
     schemaIndex = 0,
   )
-  public val state: ByteString = ByteString.EMPTY,
+  public val fingerprint: String = "",
   @field:WireField(
     tag = 2,
-    adapter = "com.squareup.wire.ProtoAdapter#STRING",
+    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
     label = WireField.Label.OMIT_IDENTITY,
     schemaIndex = 1,
   )
-  public val fingerprint: String = "",
+  public val ok: Boolean = false,
+  /**
+   * The release the server says fixes the break, when it knows one.
+   */
   @field:WireField(
     tag = 3,
     adapter = "com.squareup.wire.ProtoAdapter#STRING",
     label = WireField.Label.OMIT_IDENTITY,
+    jsonName = "fixedIn",
     schemaIndex = 2,
   )
-  public val version: String = "",
-  @field:WireField(
-    tag = 4,
-    adapter = "com.squareup.wire.ProtoAdapter#BYTES",
-    label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 3,
-  )
-  public val post: ByteString = ByteString.EMPTY,
-  @field:WireField(
-    tag = 5,
-    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
-    label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 4,
-  )
-  public val ok: Boolean = false,
-  @field:WireField(
-    tag = 6,
-    adapter = "com.squareup.wire.ProtoAdapter#STRING",
-    label = WireField.Label.OMIT_IDENTITY,
-    jsonName = "fixedIn",
-    schemaIndex = 5,
-  )
   public val fixed_in: String = "",
-  @field:WireField(
-    tag = 7,
-    adapter = "com.squareup.wire.ProtoAdapter#UINT64",
-    label = WireField.Label.OMIT_IDENTITY,
-    jsonName = "nowMs",
-    schemaIndex = 6,
-  )
-  public val now_ms: Long = 0L,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<HostBugSent, Nothing>(ADAPTER, unknownFields) {
   @Deprecated(
@@ -97,13 +72,9 @@ public class HostBugSent(
     if (other === this) return true
     if (other !is HostBugSent) return false
     if (unknownFields != other.unknownFields) return false
-    if (state != other.state) return false
     if (fingerprint != other.fingerprint) return false
-    if (version != other.version) return false
-    if (post != other.post) return false
     if (ok != other.ok) return false
     if (fixed_in != other.fixed_in) return false
-    if (now_ms != other.now_ms) return false
     return true
   }
 
@@ -111,13 +82,9 @@ public class HostBugSent(
     var result = super.hashCode
     if (result == 0) {
       result = unknownFields.hashCode()
-      result = result * 37 + state.hashCode()
       result = result * 37 + fingerprint.hashCode()
-      result = result * 37 + version.hashCode()
-      result = result * 37 + post.hashCode()
       result = result * 37 + ok.hashCode()
       result = result * 37 + fixed_in.hashCode()
-      result = result * 37 + now_ms.hashCode()
       super.hashCode = result
     }
     return result
@@ -125,26 +92,18 @@ public class HostBugSent(
 
   override fun toString(): String {
     val result = mutableListOf<String>()
-    result += """state=$state"""
     result += """fingerprint=${sanitize(fingerprint)}"""
-    result += """version=${sanitize(version)}"""
-    result += """post=$post"""
     result += """ok=$ok"""
     result += """fixed_in=${sanitize(fixed_in)}"""
-    result += """now_ms=$now_ms"""
     return result.joinToString(prefix = "HostBugSent{", separator = ", ", postfix = "}")
   }
 
   public fun copy(
-    state: ByteString = this.state,
     fingerprint: String = this.fingerprint,
-    version: String = this.version,
-    post: ByteString = this.post,
     ok: Boolean = this.ok,
     fixed_in: String = this.fixed_in,
-    now_ms: Long = this.now_ms,
     unknownFields: ByteString = this.unknownFields,
-  ): HostBugSent = HostBugSent(state, fingerprint, version, post, ok, fixed_in, now_ms, unknownFields)
+  ): HostBugSent = HostBugSent(fingerprint, ok, fixed_in, unknownFields)
 
   public companion object {
     @JvmField
@@ -158,116 +117,68 @@ public class HostBugSent(
     ) {
       override fun encodedSize(`value`: HostBugSent): Int {
         var size = value.unknownFields.size
-        if (value.state != okio.ByteString.EMPTY) {
-          size += ProtoAdapter.BYTES.encodedSizeWithTag(1, value.state)
-        }
         if (value.fingerprint != "") {
-          size += ProtoAdapter.STRING.encodedSizeWithTag(2, value.fingerprint)
-        }
-        if (value.version != "") {
-          size += ProtoAdapter.STRING.encodedSizeWithTag(3, value.version)
-        }
-        if (value.post != okio.ByteString.EMPTY) {
-          size += ProtoAdapter.BYTES.encodedSizeWithTag(4, value.post)
+          size += ProtoAdapter.STRING.encodedSizeWithTag(1, value.fingerprint)
         }
         if (value.ok != false) {
-          size += ProtoAdapter.BOOL.encodedSizeWithTag(5, value.ok)
+          size += ProtoAdapter.BOOL.encodedSizeWithTag(2, value.ok)
         }
         if (value.fixed_in != "") {
-          size += ProtoAdapter.STRING.encodedSizeWithTag(6, value.fixed_in)
-        }
-        if (value.now_ms != 0L) {
-          size += ProtoAdapter.UINT64.encodedSizeWithTag(7, value.now_ms)
+          size += ProtoAdapter.STRING.encodedSizeWithTag(3, value.fixed_in)
         }
         return size
       }
 
       override fun encode(writer: ProtoWriter, `value`: HostBugSent) {
-        if (value.state != okio.ByteString.EMPTY) {
-          ProtoAdapter.BYTES.encodeWithTag(writer, 1, value.state)
-        }
         if (value.fingerprint != "") {
-          ProtoAdapter.STRING.encodeWithTag(writer, 2, value.fingerprint)
-        }
-        if (value.version != "") {
-          ProtoAdapter.STRING.encodeWithTag(writer, 3, value.version)
-        }
-        if (value.post != okio.ByteString.EMPTY) {
-          ProtoAdapter.BYTES.encodeWithTag(writer, 4, value.post)
+          ProtoAdapter.STRING.encodeWithTag(writer, 1, value.fingerprint)
         }
         if (value.ok != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 5, value.ok)
+          ProtoAdapter.BOOL.encodeWithTag(writer, 2, value.ok)
         }
         if (value.fixed_in != "") {
-          ProtoAdapter.STRING.encodeWithTag(writer, 6, value.fixed_in)
-        }
-        if (value.now_ms != 0L) {
-          ProtoAdapter.UINT64.encodeWithTag(writer, 7, value.now_ms)
+          ProtoAdapter.STRING.encodeWithTag(writer, 3, value.fixed_in)
         }
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: HostBugSent) {
         writer.writeBytes(value.unknownFields)
-        if (value.now_ms != 0L) {
-          ProtoAdapter.UINT64.encodeWithTag(writer, 7, value.now_ms)
-        }
         if (value.fixed_in != "") {
-          ProtoAdapter.STRING.encodeWithTag(writer, 6, value.fixed_in)
+          ProtoAdapter.STRING.encodeWithTag(writer, 3, value.fixed_in)
         }
         if (value.ok != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 5, value.ok)
-        }
-        if (value.post != okio.ByteString.EMPTY) {
-          ProtoAdapter.BYTES.encodeWithTag(writer, 4, value.post)
-        }
-        if (value.version != "") {
-          ProtoAdapter.STRING.encodeWithTag(writer, 3, value.version)
+          ProtoAdapter.BOOL.encodeWithTag(writer, 2, value.ok)
         }
         if (value.fingerprint != "") {
-          ProtoAdapter.STRING.encodeWithTag(writer, 2, value.fingerprint)
-        }
-        if (value.state != okio.ByteString.EMPTY) {
-          ProtoAdapter.BYTES.encodeWithTag(writer, 1, value.state)
+          ProtoAdapter.STRING.encodeWithTag(writer, 1, value.fingerprint)
         }
       }
 
       override fun decode(reader: ProtoReader): HostBugSent {
-        var state: ByteString = ByteString.EMPTY
         var fingerprint: String = ""
-        var version: String = ""
-        var post: ByteString = ByteString.EMPTY
         var ok: Boolean = false
         var fixed_in: String = ""
-        var now_ms: Long = 0L
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
-              5, 7 -> {
+              2 -> {
                 reader.readUnknownField(tag)
                 return@forEachTag Unit
               }
             }
           }
           when (tag) {
-            1 -> state = ProtoAdapter.BYTES.decode(reader)
-            2 -> fingerprint = ProtoAdapter.STRING.decode(reader)
-            3 -> version = ProtoAdapter.STRING.decode(reader)
-            4 -> post = ProtoAdapter.BYTES.decode(reader)
-            5 -> ok = ProtoAdapter.BOOL.decode(reader)
-            6 -> fixed_in = ProtoAdapter.STRING.decode(reader)
-            7 -> now_ms = ProtoAdapter.UINT64.decode(reader)
+            1 -> fingerprint = ProtoAdapter.STRING.decode(reader)
+            2 -> ok = ProtoAdapter.BOOL.decode(reader)
+            3 -> fixed_in = ProtoAdapter.STRING.decode(reader)
             else -> reader.readUnknownField(tag)
           }
         }
         return HostBugSent(
-          state = state,
           fingerprint = fingerprint,
-          version = version,
-          post = post,
           ok = ok,
           fixed_in = fixed_in,
-          now_ms = now_ms,
           unknownFields = unknownFields
         )
       }

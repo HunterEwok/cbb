@@ -98,7 +98,10 @@ public class ProcessAnswer(
   public val skip: Boolean? = null,
   /**
    * preview: devices to leave out of the new root's group, replacing
-   * the earlier list; the preview shows the outcome again.
+   * the earlier list; the preview shows the outcome again. need_key
+   * (where the engine shows no preview, the service): the devices that
+   * leave with the change once the key comes, replacing the earlier
+   * list.
    */
   @field:WireField(
     tag = 7,

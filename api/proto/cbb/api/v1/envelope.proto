@@ -40,6 +40,7 @@ message Request {
     SettingsSet settings_set = 7;
     EngineBug engine_bug = 8;
     EngineBugAnswer engine_bug_answer = 9;
+    EngineBugReport engine_bug_report = 10;
 
     ClipSend clip_send = 20;
     ClipSendMedia clip_send_media = 21;
@@ -54,7 +55,6 @@ message Request {
     DevicesList devices_list = 40;
     DevicesView devices_view = 41;
     DevicesArrange devices_arrange = 42;
-    DevicesRenameSelf devices_rename_self = 43;
     DevicesDisplayName devices_display_name = 44;
     DevicesWhy devices_why = 45;
     DevicesAddWatch devices_add_watch = 46;
@@ -101,7 +101,6 @@ message Request {
     HostFound host_found = 200;
     HostLost host_lost = 201;
     HostListen host_listen = 202;
-    HostUnlisten host_unlisten = 203;
     HostPause host_pause = 204;
     HostResume host_resume = 205;
     HostWait host_wait = 206;
@@ -121,11 +120,8 @@ message Request {
     HostPushSend host_push_send = 234;
     HostPushRenewals host_push_renewals = 235;
     HostPushOpen host_push_open = 236;
-    HostBugReport host_bug_report = 240;
-    HostBugAllow host_bug_allow = 241;
-    HostBugCancel host_bug_cancel = 242;
-    HostBugSent host_bug_sent = 243;
-    HostBugPending host_bug_pending = 244;
+    HostBugOutbox host_bug_outbox = 240;
+    HostBugSent host_bug_sent = 241;
     HostReleaseCheck host_release_check = 250;
     HostReleaseNamed host_release_named = 251;
     HostReleaseOffer host_release_offer = 252;
@@ -162,7 +158,6 @@ message Response {
 
     DevicesListResult devices_list = 40;
     DevicesViewResult devices_view = 41;
-    DevicesRenameSelfResult devices_rename_self = 42;
     DevicesDisplayNameResult devices_display_name = 43;
     DevicesWhyResult devices_why = 44;
     DevicesAddWatchResult devices_add_watch = 45;
@@ -207,8 +202,7 @@ message Response {
     HostPushRegistrationResult host_push_registration = 233;
     HostPushRenewalsResult host_push_renewals = 235;
     HostPushOpenResult host_push_open = 236;
-    HostBugReportResult host_bug_report = 240;
-    HostBugResult host_bug = 241;
+    HostBugOutboxResult host_bug_outbox = 240;
     HostReleaseCheckResult host_release_check = 250;
     HostReleaseNamedResult host_release_named = 251;
     HostReleaseHeldResult host_release_held = 253;

@@ -202,17 +202,9 @@ typedef struct _cbb_api_v1_DevicesArrange {
     } op;
 } cbb_api_v1_DevicesArrange;
 
-/* devices.rename_self: this device's own name (at most 64 bytes). */
-typedef struct _cbb_api_v1_DevicesRenameSelf {
-    char *name;
-} cbb_api_v1_DevicesRenameSelf;
-
-typedef struct _cbb_api_v1_DevicesRenameSelfResult {
-    char *previous;
-} cbb_api_v1_DevicesRenameSelfResult;
-
-/* devices.display_name: the name another device is shown by (the main
- device; with core 0.6 also an admin). An empty name clears it. */
+/* devices.display_name: the name a device is shown by, this one's own as
+ well as another's (the main device; with core 0.6 also an admin). An
+ empty name clears it. */
 typedef struct _cbb_api_v1_DevicesDisplayName {
     pb_bytes_array_t *device;
     char *name;
@@ -286,8 +278,6 @@ extern "C" {
 
 
 
-
-
 /* Initializer values for message structs */
 #define cbb_api_v1_Device_init_default           {NULL, NULL, NULL, _cbb_api_v1_DeviceKind_MIN, NULL, NULL, NULL, 0, 0, 0, 0, 0, 0, 0, false, cbb_api_v1_Rights_init_default, false, cbb_api_v1_Standing_init_default, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, 0, NULL, NULL}
 #define cbb_api_v1_Rights_init_default           {0, 0, 0, 0}
@@ -305,8 +295,6 @@ extern "C" {
 #define cbb_api_v1_DevicesArrange_Rename_init_default {NULL, NULL}
 #define cbb_api_v1_DevicesArrange_Ungroup_init_default {NULL}
 #define cbb_api_v1_DevicesArrange_Reset_init_default {0}
-#define cbb_api_v1_DevicesRenameSelf_init_default {NULL}
-#define cbb_api_v1_DevicesRenameSelfResult_init_default {NULL}
 #define cbb_api_v1_DevicesDisplayName_init_default {NULL, NULL}
 #define cbb_api_v1_DevicesDisplayNameResult_init_default {NULL}
 #define cbb_api_v1_DevicesWhy_init_default       {0}
@@ -329,8 +317,6 @@ extern "C" {
 #define cbb_api_v1_DevicesArrange_Rename_init_zero {NULL, NULL}
 #define cbb_api_v1_DevicesArrange_Ungroup_init_zero {NULL}
 #define cbb_api_v1_DevicesArrange_Reset_init_zero {0}
-#define cbb_api_v1_DevicesRenameSelf_init_zero   {NULL}
-#define cbb_api_v1_DevicesRenameSelfResult_init_zero {NULL}
 #define cbb_api_v1_DevicesDisplayName_init_zero  {NULL, NULL}
 #define cbb_api_v1_DevicesDisplayNameResult_init_zero {NULL}
 #define cbb_api_v1_DevicesWhy_init_zero          {0}
@@ -401,8 +387,6 @@ extern "C" {
 #define cbb_api_v1_DevicesArrange_rename_tag     5
 #define cbb_api_v1_DevicesArrange_ungroup_tag    6
 #define cbb_api_v1_DevicesArrange_reset_tag      7
-#define cbb_api_v1_DevicesRenameSelf_name_tag    1
-#define cbb_api_v1_DevicesRenameSelfResult_previous_tag 1
 #define cbb_api_v1_DevicesDisplayName_device_tag 1
 #define cbb_api_v1_DevicesDisplayName_name_tag   2
 #define cbb_api_v1_DevicesDisplayNameResult_previous_tag 1
@@ -556,16 +540,6 @@ X(a, POINTER,  SINGULAR, STRING,   collection,        1)
 #define cbb_api_v1_DevicesArrange_Reset_CALLBACK NULL
 #define cbb_api_v1_DevicesArrange_Reset_DEFAULT NULL
 
-#define cbb_api_v1_DevicesRenameSelf_FIELDLIST(X, a) \
-X(a, POINTER,  SINGULAR, STRING,   name,              1)
-#define cbb_api_v1_DevicesRenameSelf_CALLBACK NULL
-#define cbb_api_v1_DevicesRenameSelf_DEFAULT NULL
-
-#define cbb_api_v1_DevicesRenameSelfResult_FIELDLIST(X, a) \
-X(a, POINTER,  SINGULAR, STRING,   previous,          1)
-#define cbb_api_v1_DevicesRenameSelfResult_CALLBACK NULL
-#define cbb_api_v1_DevicesRenameSelfResult_DEFAULT NULL
-
 #define cbb_api_v1_DevicesDisplayName_FIELDLIST(X, a) \
 X(a, POINTER,  SINGULAR, BYTES,    device,            1) \
 X(a, POINTER,  SINGULAR, STRING,   name,              2)
@@ -617,8 +591,6 @@ extern const pb_msgdesc_t cbb_api_v1_DevicesArrange_New_msg;
 extern const pb_msgdesc_t cbb_api_v1_DevicesArrange_Rename_msg;
 extern const pb_msgdesc_t cbb_api_v1_DevicesArrange_Ungroup_msg;
 extern const pb_msgdesc_t cbb_api_v1_DevicesArrange_Reset_msg;
-extern const pb_msgdesc_t cbb_api_v1_DevicesRenameSelf_msg;
-extern const pb_msgdesc_t cbb_api_v1_DevicesRenameSelfResult_msg;
 extern const pb_msgdesc_t cbb_api_v1_DevicesDisplayName_msg;
 extern const pb_msgdesc_t cbb_api_v1_DevicesDisplayNameResult_msg;
 extern const pb_msgdesc_t cbb_api_v1_DevicesWhy_msg;
@@ -643,8 +615,6 @@ extern const pb_msgdesc_t cbb_api_v1_DevicesAddWatchResult_msg;
 #define cbb_api_v1_DevicesArrange_Rename_fields &cbb_api_v1_DevicesArrange_Rename_msg
 #define cbb_api_v1_DevicesArrange_Ungroup_fields &cbb_api_v1_DevicesArrange_Ungroup_msg
 #define cbb_api_v1_DevicesArrange_Reset_fields &cbb_api_v1_DevicesArrange_Reset_msg
-#define cbb_api_v1_DevicesRenameSelf_fields &cbb_api_v1_DevicesRenameSelf_msg
-#define cbb_api_v1_DevicesRenameSelfResult_fields &cbb_api_v1_DevicesRenameSelfResult_msg
 #define cbb_api_v1_DevicesDisplayName_fields &cbb_api_v1_DevicesDisplayName_msg
 #define cbb_api_v1_DevicesDisplayNameResult_fields &cbb_api_v1_DevicesDisplayNameResult_msg
 #define cbb_api_v1_DevicesWhy_fields &cbb_api_v1_DevicesWhy_msg
@@ -665,8 +635,6 @@ extern const pb_msgdesc_t cbb_api_v1_DevicesAddWatchResult_msg;
 /* cbb_api_v1_DevicesArrange_New_size depends on runtime parameters */
 /* cbb_api_v1_DevicesArrange_Rename_size depends on runtime parameters */
 /* cbb_api_v1_DevicesArrange_Ungroup_size depends on runtime parameters */
-/* cbb_api_v1_DevicesRenameSelf_size depends on runtime parameters */
-/* cbb_api_v1_DevicesRenameSelfResult_size depends on runtime parameters */
 /* cbb_api_v1_DevicesDisplayName_size depends on runtime parameters */
 /* cbb_api_v1_DevicesDisplayNameResult_size depends on runtime parameters */
 /* cbb_api_v1_DevicesWhyResult_size depends on runtime parameters */

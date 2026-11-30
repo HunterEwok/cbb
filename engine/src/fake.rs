@@ -111,6 +111,8 @@ struct State {
     next_process: u64,
     next_copy: u8,
     next_device: u8,
+    /// The bug report that waits for the person's answer.
+    bug: Option<api::EngineBugResult>,
 }
 
 impl State {
@@ -263,6 +265,7 @@ fn scenario(name: &str, my_name: &str, my_os: &str) -> Result<State, api::Error>
         next_process: 0,
         next_copy: 0,
         next_device: 10,
+        bug: None,
     })
 }
 
@@ -821,14 +824,19 @@ impl Fake {
                     ..Default::default()
                 })
             }
-            Op::DevicesRenameSelf(r) => {
+            Op::DevicesDisplayName(r) => {
+                st.admin()?;
                 let name = r.name.trim();
                 if name.is_empty() || name.chars().count() > 64 {
                     return Err(error::refused("devices/name", "A name has 1 to 64 characters."));
                 }
-                let me = st.me;
-                let previous = std::mem::replace(&mut st.devices[me].name, name.into());
-                R::DevicesRenameSelf(api::DevicesRenameSelfResult { previous })
+                let i = st
+                    .devices
+                    .iter()
+                    .position(|d| d.id == r.device)
+                    .ok_or_else(|| error::refused("devices/unknown", "There is no such device in the group."))?;
+                let previous = std::mem::replace(&mut st.devices[i].name, name.into());
+                R::DevicesDisplayName(api::DevicesDisplayNameResult { previous })
             }
             Op::DevicesWhy(_) => R::DevicesWhy(api::DevicesWhyResult::default()),
             _ => return Err(error::bug("engine/route", "not a devices operation")),
@@ -877,10 +885,31 @@ impl Engine for Fake {
                     group: if st.in_group { GROUP.into() } else { String::new() },
                     standing: Some(st.standing.clone()),
                     away_on: st.away,
+                    bug: st.bug.is_some(),
                     ..Default::default()
                 }))
             }
             Op::EventsSubscribe(_) => Ok(R::Done(api::Done {})),
+            // A report the app files waits for the person's answer; the fake
+            // sends nothing.
+            Op::EngineBugReport(r) => {
+                let e = r.error.unwrap_or_default();
+                let bug = api::EngineBugResult {
+                    report: format!("{{\n  \"kind\": \"{}\",\n  \"name\": \"{}\"\n}}", r.kind, e.code),
+                    details: e.details,
+                    action: "ask".into(),
+                    ..Default::default()
+                };
+                self.lock().bug = Some(bug.clone());
+                Ok(R::EngineBug(bug))
+            }
+            Op::EngineBug(_) => Ok(R::EngineBug(self.lock().bug.clone().unwrap_or_default())),
+            Op::EngineBugAnswer(_) => {
+                self.lock().bug = None;
+                Ok(R::Done(api::Done {}))
+            }
+            Op::HostBugOutbox(_) => Ok(R::HostBugOutbox(api::HostBugOutboxResult::default())),
+            Op::HostBugSent(_) => Err(error::refused("bug/unknown", "No report with this fingerprint waits.")),
             Op::SettingsGet(_) => Ok(R::Settings(self.lock().settings)),
             Op::SettingsSet(s) => {
                 let mut st = self.lock();
@@ -901,7 +930,7 @@ impl Engine for Fake {
             | Op::ClipTook(_)
             | Op::ClipSync(_)
             | Op::ClipStanding(_)) => self.clip(op),
-            op @ (Op::DevicesList(_) | Op::DevicesView(_) | Op::DevicesRenameSelf(_) | Op::DevicesWhy(_)) => {
+            op @ (Op::DevicesList(_) | Op::DevicesView(_) | Op::DevicesDisplayName(_) | Op::DevicesWhy(_)) => {
                 self.devices(op)
             }
             op @ (Op::GroupSnapshot(_)
@@ -935,7 +964,6 @@ impl Engine for Fake {
             | Op::HostResume(_)
             | Op::HostFound(_)
             | Op::HostLost(_)
-            | Op::HostUnlisten(_)
             | Op::HostGroupKey(_) => Ok(R::Done(api::Done {})),
             Op::HostListen(l) => {
                 Ok(R::HostListen(api::HostListenResult { port: if l.port == 0 { 7400 } else { l.port } }))

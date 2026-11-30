@@ -148,6 +148,15 @@ public:
     static Engine *open(const Config &cfg, Failure *failure, QObject *parent = nullptr);
     ~Engine() override;
 
+    // The process's one engine of no group, opened the first time on the
+    // folder engine-tools in the app's data: the bug reports and the keys in
+    // files go through it (docs/api.md, "The engine without a key"). The
+    // system its bug reports name (os, osVersion) is the one setTools gave
+    // before it opened. Null with failure set when it does not start; the
+    // next call tries again. Any thread.
+    static Engine *tools(Failure *failure);
+    static void setTools(const QString &os, const QString &osVersion);
+
     // Sends request, its op set, and fills response; false with failure set
     // on an error answer. Any thread.
     bool call(cbb_api_v1_Request &request, Api::Response &response, Failure *failure);

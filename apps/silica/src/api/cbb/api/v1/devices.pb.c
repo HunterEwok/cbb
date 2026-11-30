@@ -54,12 +54,6 @@ PB_BIND(cbb_api_v1_DevicesArrange_Ungroup, cbb_api_v1_DevicesArrange_Ungroup, AU
 PB_BIND(cbb_api_v1_DevicesArrange_Reset, cbb_api_v1_DevicesArrange_Reset, AUTO)
 
 
-PB_BIND(cbb_api_v1_DevicesRenameSelf, cbb_api_v1_DevicesRenameSelf, AUTO)
-
-
-PB_BIND(cbb_api_v1_DevicesRenameSelfResult, cbb_api_v1_DevicesRenameSelfResult, AUTO)
-
-
 PB_BIND(cbb_api_v1_DevicesDisplayName, cbb_api_v1_DevicesDisplayName, AUTO)
 
 

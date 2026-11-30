@@ -17,6 +17,7 @@ import com.squareup.wire.Syntax.PROTO_3
 import com.squareup.wire.WireField
 import com.squareup.wire.`internal`.JvmField
 import com.squareup.wire.`internal`.decodeMessageOrMerge
+import com.squareup.wire.`internal`.immutableCopyOf
 import com.squareup.wire.`internal`.sanitize
 import kotlin.Any
 import kotlin.AssertionError
@@ -29,6 +30,7 @@ import kotlin.Nothing
 import kotlin.String
 import kotlin.Suppress
 import kotlin.Unit
+import kotlin.collections.List
 import okio.ByteString
 
 public class Device(
@@ -242,8 +244,79 @@ public class Device(
     schemaIndex = 22,
   )
   public val rootless: Boolean = false,
+  /**
+   * Core 0.6 only: the records let it be a hub (the main device, an admin
+   * with the hub right, or a hub that only passes copies on).
+   */
+  @field:WireField(
+    tag = 24,
+    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+    label = WireField.Label.OMIT_IDENTITY,
+    jsonName = "mayHub",
+    schemaIndex = 23,
+  )
+  public val may_hub: Boolean = false,
+  /**
+   * Core 0.6 only: a hub that only passes the copies on; none is sealed
+   * to it.
+   */
+  @field:WireField(
+    tag = 25,
+    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+    label = WireField.Label.OMIT_IDENTITY,
+    jsonName = "forwardOnly",
+    schemaIndex = 24,
+  )
+  public val forward_only: Boolean = false,
+  /**
+   * Its sync mode as its hello says ("own", "shared", "receive" or
+   * "send"); empty when it says none or is not connected.
+   */
+  @field:WireField(
+    tag = 26,
+    adapter = "com.squareup.wire.ProtoAdapter#STRING",
+    label = WireField.Label.OMIT_IDENTITY,
+    schemaIndex = 25,
+  )
+  public val mode: String = "",
+  /**
+   * Its network card's hardware address, as its hello says, for waking it;
+   * empty when it says none.
+   */
+  @field:WireField(
+    tag = 27,
+    adapter = "com.squareup.wire.ProtoAdapter#STRING",
+    label = WireField.Label.OMIT_IDENTITY,
+    schemaIndex = 26,
+  )
+  public val mac: String = "",
+  caps: List<String> = emptyList(),
+  /**
+   * What its hello says the device is ("laptop", "desktop", "phone",
+   * "tablet", "tv", "board", "server", "router", "console", "watch",
+   * "retro" or "other"); empty when it says none or is not connected.
+   */
+  @field:WireField(
+    tag = 29,
+    adapter = "com.squareup.wire.ProtoAdapter#STRING",
+    label = WireField.Label.OMIT_IDENTITY,
+    schemaIndex = 28,
+  )
+  public val form: String = "",
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<Device, Nothing>(ADAPTER, unknownFields) {
+  /**
+   * Core 0.6 only: what its record lets it be, "admin", "hub" and "dials",
+   * or what its hello says while no record lists it.
+   */
+  @field:WireField(
+    tag = 28,
+    adapter = "com.squareup.wire.ProtoAdapter#STRING",
+    label = WireField.Label.REPEATED,
+    schemaIndex = 27,
+  )
+  public val caps: List<String> = immutableCopyOf("caps", caps)
+
   @Deprecated(
     message = "Shouldn't be used in Kotlin",
     level = DeprecationLevel.HIDDEN,
@@ -277,6 +350,12 @@ public class Device(
     if (offers_admin != other.offers_admin) return false
     if (through_hub != other.through_hub) return false
     if (rootless != other.rootless) return false
+    if (may_hub != other.may_hub) return false
+    if (forward_only != other.forward_only) return false
+    if (mode != other.mode) return false
+    if (mac != other.mac) return false
+    if (caps != other.caps) return false
+    if (form != other.form) return false
     return true
   }
 
@@ -307,6 +386,12 @@ public class Device(
       result = result * 37 + offers_admin.hashCode()
       result = result * 37 + through_hub.hashCode()
       result = result * 37 + rootless.hashCode()
+      result = result * 37 + may_hub.hashCode()
+      result = result * 37 + forward_only.hashCode()
+      result = result * 37 + mode.hashCode()
+      result = result * 37 + mac.hashCode()
+      result = result * 37 + caps.hashCode()
+      result = result * 37 + form.hashCode()
       super.hashCode = result
     }
     return result
@@ -337,6 +422,12 @@ public class Device(
     result += """offers_admin=$offers_admin"""
     result += """through_hub=$through_hub"""
     result += """rootless=$rootless"""
+    result += """may_hub=$may_hub"""
+    result += """forward_only=$forward_only"""
+    result += """mode=${sanitize(mode)}"""
+    result += """mac=${sanitize(mac)}"""
+    if (caps.isNotEmpty()) result += """caps=${sanitize(caps)}"""
+    result += """form=${sanitize(form)}"""
     return result.joinToString(prefix = "Device{", separator = ", ", postfix = "}")
   }
 
@@ -364,8 +455,14 @@ public class Device(
     offers_admin: Boolean = this.offers_admin,
     through_hub: Boolean = this.through_hub,
     rootless: Boolean = this.rootless,
+    may_hub: Boolean = this.may_hub,
+    forward_only: Boolean = this.forward_only,
+    mode: String = this.mode,
+    mac: String = this.mac,
+    caps: List<String> = this.caps,
+    form: String = this.form,
     unknownFields: ByteString = this.unknownFields,
-  ): Device = Device(id, name, display_name, kind, os, os_version, version, online, last_seen_ms, root, admin, frozen, relay, hub_rank, rights, standing, key, self, unlisted, leaving, offers_admin, through_hub, rootless, unknownFields)
+  ): Device = Device(id, name, display_name, kind, os, os_version, version, online, last_seen_ms, root, admin, frozen, relay, hub_rank, rights, standing, key, self, unlisted, leaving, offers_admin, through_hub, rootless, may_hub, forward_only, mode, mac, caps, form, unknownFields)
 
   public companion object {
     @JvmField
@@ -448,6 +545,22 @@ public class Device(
         if (value.rootless != false) {
           size += ProtoAdapter.BOOL.encodedSizeWithTag(23, value.rootless)
         }
+        if (value.may_hub != false) {
+          size += ProtoAdapter.BOOL.encodedSizeWithTag(24, value.may_hub)
+        }
+        if (value.forward_only != false) {
+          size += ProtoAdapter.BOOL.encodedSizeWithTag(25, value.forward_only)
+        }
+        if (value.mode != "") {
+          size += ProtoAdapter.STRING.encodedSizeWithTag(26, value.mode)
+        }
+        if (value.mac != "") {
+          size += ProtoAdapter.STRING.encodedSizeWithTag(27, value.mac)
+        }
+        size += ProtoAdapter.STRING.asRepeated().encodedSizeWithTag(28, value.caps)
+        if (value.form != "") {
+          size += ProtoAdapter.STRING.encodedSizeWithTag(29, value.form)
+        }
         return size
       }
 
@@ -521,11 +634,43 @@ public class Device(
         if (value.rootless != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 23, value.rootless)
         }
+        if (value.may_hub != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 24, value.may_hub)
+        }
+        if (value.forward_only != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 25, value.forward_only)
+        }
+        if (value.mode != "") {
+          ProtoAdapter.STRING.encodeWithTag(writer, 26, value.mode)
+        }
+        if (value.mac != "") {
+          ProtoAdapter.STRING.encodeWithTag(writer, 27, value.mac)
+        }
+        ProtoAdapter.STRING.asRepeated().encodeWithTag(writer, 28, value.caps)
+        if (value.form != "") {
+          ProtoAdapter.STRING.encodeWithTag(writer, 29, value.form)
+        }
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: Device) {
         writer.writeBytes(value.unknownFields)
+        if (value.form != "") {
+          ProtoAdapter.STRING.encodeWithTag(writer, 29, value.form)
+        }
+        ProtoAdapter.STRING.asRepeated().encodeWithTag(writer, 28, value.caps)
+        if (value.mac != "") {
+          ProtoAdapter.STRING.encodeWithTag(writer, 27, value.mac)
+        }
+        if (value.mode != "") {
+          ProtoAdapter.STRING.encodeWithTag(writer, 26, value.mode)
+        }
+        if (value.forward_only != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 25, value.forward_only)
+        }
+        if (value.may_hub != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 24, value.may_hub)
+        }
         if (value.rootless != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 23, value.rootless)
         }
@@ -621,10 +766,16 @@ public class Device(
         var offers_admin: Boolean = false
         var through_hub: Boolean = false
         var rootless: Boolean = false
+        var may_hub: Boolean = false
+        var forward_only: Boolean = false
+        var mode: String = ""
+        var mac: String = ""
+        val caps = mutableListOf<String>()
+        var form: String = ""
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
-              4, 8, 9, 10, 11, 12, 13, 14, 17, 18, 19, 20, 21, 22, 23 -> {
+              4, 8, 9, 10, 11, 12, 13, 14, 17, 18, 19, 20, 21, 22, 23, 24, 25 -> {
                 reader.readUnknownField(tag)
                 return@forEachTag Unit
               }
@@ -662,6 +813,12 @@ public class Device(
             21 -> offers_admin = ProtoAdapter.BOOL.decode(reader)
             22 -> through_hub = ProtoAdapter.BOOL.decode(reader)
             23 -> rootless = ProtoAdapter.BOOL.decode(reader)
+            24 -> may_hub = ProtoAdapter.BOOL.decode(reader)
+            25 -> forward_only = ProtoAdapter.BOOL.decode(reader)
+            26 -> mode = ProtoAdapter.STRING.decode(reader)
+            27 -> mac = ProtoAdapter.STRING.decode(reader)
+            28 -> caps.add(ProtoAdapter.STRING.decode(reader))
+            29 -> form = ProtoAdapter.STRING.decode(reader)
             else -> reader.readUnknownField(tag)
           }
         }
@@ -689,6 +846,12 @@ public class Device(
           offers_admin = offers_admin,
           through_hub = through_hub,
           rootless = rootless,
+          may_hub = may_hub,
+          forward_only = forward_only,
+          mode = mode,
+          mac = mac,
+          caps = caps,
+          form = form,
           unknownFields = unknownFields
         )
       }

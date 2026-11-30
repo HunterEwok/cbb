@@ -4979,114 +4979,6 @@ export const cbb = $root.cbb = (() => {
                 return DevicesArrange;
             })();
 
-            v1.DevicesRenameSelf = (function() {
-
-                function DevicesRenameSelf(properties) {
-                    if (properties)
-                        for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
-                            if (properties[keys[i]] != null)
-                                this[keys[i]] = properties[keys[i]];
-                }
-
-                DevicesRenameSelf.prototype.name = "";
-
-                DevicesRenameSelf.create = function create(properties) {
-                    return new DevicesRenameSelf(properties);
-                };
-
-                DevicesRenameSelf.encode = function encode(message, writer) {
-                    if (!writer)
-                        writer = $Writer.create();
-                    if (message.name != null && Object.hasOwnProperty.call(message, "name"))
-                        writer.uint32(10).string(message.name);
-                    return writer;
-                };
-
-                DevicesRenameSelf.decode = function decode(reader, length, error) {
-                    if (!(reader instanceof $Reader))
-                        reader = $Reader.create(reader);
-                    let end = length === undefined ? reader.len : reader.pos + length, message = new $root.cbb.api.v1.DevicesRenameSelf();
-                    while (reader.pos < end) {
-                        let tag = reader.uint32();
-                        if (tag === error)
-                            break;
-                        switch (tag >>> 3) {
-                        case 1: {
-                                message.name = reader.string();
-                                break;
-                            }
-                        default:
-                            reader.skipType(tag & 7);
-                            break;
-                        }
-                    }
-                    return message;
-                };
-
-                DevicesRenameSelf.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
-                    if (typeUrlPrefix === undefined) {
-                        typeUrlPrefix = "type.googleapis.com";
-                    }
-                    return typeUrlPrefix + "/cbb.api.v1.DevicesRenameSelf";
-                };
-
-                return DevicesRenameSelf;
-            })();
-
-            v1.DevicesRenameSelfResult = (function() {
-
-                function DevicesRenameSelfResult(properties) {
-                    if (properties)
-                        for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
-                            if (properties[keys[i]] != null)
-                                this[keys[i]] = properties[keys[i]];
-                }
-
-                DevicesRenameSelfResult.prototype.previous = "";
-
-                DevicesRenameSelfResult.create = function create(properties) {
-                    return new DevicesRenameSelfResult(properties);
-                };
-
-                DevicesRenameSelfResult.encode = function encode(message, writer) {
-                    if (!writer)
-                        writer = $Writer.create();
-                    if (message.previous != null && Object.hasOwnProperty.call(message, "previous"))
-                        writer.uint32(10).string(message.previous);
-                    return writer;
-                };
-
-                DevicesRenameSelfResult.decode = function decode(reader, length, error) {
-                    if (!(reader instanceof $Reader))
-                        reader = $Reader.create(reader);
-                    let end = length === undefined ? reader.len : reader.pos + length, message = new $root.cbb.api.v1.DevicesRenameSelfResult();
-                    while (reader.pos < end) {
-                        let tag = reader.uint32();
-                        if (tag === error)
-                            break;
-                        switch (tag >>> 3) {
-                        case 1: {
-                                message.previous = reader.string();
-                                break;
-                            }
-                        default:
-                            reader.skipType(tag & 7);
-                            break;
-                        }
-                    }
-                    return message;
-                };
-
-                DevicesRenameSelfResult.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
-                    if (typeUrlPrefix === undefined) {
-                        typeUrlPrefix = "type.googleapis.com";
-                    }
-                    return typeUrlPrefix + "/cbb.api.v1.DevicesRenameSelfResult";
-                };
-
-                return DevicesRenameSelfResult;
-            })();
-
             v1.DevicesDisplayName = (function() {
 
                 function DevicesDisplayName(properties) {
@@ -5770,6 +5662,117 @@ export const cbb = $root.cbb = (() => {
                 };
 
                 return EngineStatusResult;
+            })();
+
+            v1.EngineBugReport = (function() {
+
+                function EngineBugReport(properties) {
+                    this.log = [];
+                    this.names = [];
+                    if (properties)
+                        for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+                            if (properties[keys[i]] != null)
+                                this[keys[i]] = properties[keys[i]];
+                }
+
+                EngineBugReport.prototype.kind = "";
+                EngineBugReport.prototype.error = null;
+                EngineBugReport.prototype.build = "";
+                EngineBugReport.prototype.model = "";
+                EngineBugReport.prototype.arch = "";
+                EngineBugReport.prototype.log = $util.emptyArray;
+                EngineBugReport.prototype.app = "";
+                EngineBugReport.prototype.names = $util.emptyArray;
+
+                EngineBugReport.create = function create(properties) {
+                    return new EngineBugReport(properties);
+                };
+
+                EngineBugReport.encode = function encode(message, writer) {
+                    if (!writer)
+                        writer = $Writer.create();
+                    if (message.kind != null && Object.hasOwnProperty.call(message, "kind"))
+                        writer.uint32(10).string(message.kind);
+                    if (message.error != null && Object.hasOwnProperty.call(message, "error"))
+                        $root.cbb.api.v1.Error.encode(message.error, writer.uint32(18).fork()).ldelim();
+                    if (message.build != null && Object.hasOwnProperty.call(message, "build"))
+                        writer.uint32(26).string(message.build);
+                    if (message.model != null && Object.hasOwnProperty.call(message, "model"))
+                        writer.uint32(34).string(message.model);
+                    if (message.arch != null && Object.hasOwnProperty.call(message, "arch"))
+                        writer.uint32(42).string(message.arch);
+                    if (message.log != null && message.log.length)
+                        for (let i = 0; i < message.log.length; ++i)
+                            writer.uint32(50).string(message.log[i]);
+                    if (message.app != null && Object.hasOwnProperty.call(message, "app"))
+                        writer.uint32(58).string(message.app);
+                    if (message.names != null && message.names.length)
+                        for (let i = 0; i < message.names.length; ++i)
+                            writer.uint32(66).string(message.names[i]);
+                    return writer;
+                };
+
+                EngineBugReport.decode = function decode(reader, length, error) {
+                    if (!(reader instanceof $Reader))
+                        reader = $Reader.create(reader);
+                    let end = length === undefined ? reader.len : reader.pos + length, message = new $root.cbb.api.v1.EngineBugReport();
+                    while (reader.pos < end) {
+                        let tag = reader.uint32();
+                        if (tag === error)
+                            break;
+                        switch (tag >>> 3) {
+                        case 1: {
+                                message.kind = reader.string();
+                                break;
+                            }
+                        case 2: {
+                                message.error = $root.cbb.api.v1.Error.decode(reader, reader.uint32());
+                                break;
+                            }
+                        case 3: {
+                                message.build = reader.string();
+                                break;
+                            }
+                        case 4: {
+                                message.model = reader.string();
+                                break;
+                            }
+                        case 5: {
+                                message.arch = reader.string();
+                                break;
+                            }
+                        case 6: {
+                                if (!(message.log && message.log.length))
+                                    message.log = [];
+                                message.log.push(reader.string());
+                                break;
+                            }
+                        case 7: {
+                                message.app = reader.string();
+                                break;
+                            }
+                        case 8: {
+                                if (!(message.names && message.names.length))
+                                    message.names = [];
+                                message.names.push(reader.string());
+                                break;
+                            }
+                        default:
+                            reader.skipType(tag & 7);
+                            break;
+                        }
+                    }
+                    return message;
+                };
+
+                EngineBugReport.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+                    if (typeUrlPrefix === undefined) {
+                        typeUrlPrefix = "type.googleapis.com";
+                    }
+                    return typeUrlPrefix + "/cbb.api.v1.EngineBugReport";
+                };
+
+                return EngineBugReport;
             })();
 
             v1.EngineBug = (function() {
@@ -6580,6 +6583,7 @@ export const cbb = $root.cbb = (() => {
                 Request.prototype.settingsSet = null;
                 Request.prototype.engineBug = null;
                 Request.prototype.engineBugAnswer = null;
+                Request.prototype.engineBugReport = null;
                 Request.prototype.clipSend = null;
                 Request.prototype.clipSendMedia = null;
                 Request.prototype.clipCurrent = null;
@@ -6592,7 +6596,6 @@ export const cbb = $root.cbb = (() => {
                 Request.prototype.devicesList = null;
                 Request.prototype.devicesView = null;
                 Request.prototype.devicesArrange = null;
-                Request.prototype.devicesRenameSelf = null;
                 Request.prototype.devicesDisplayName = null;
                 Request.prototype.devicesWhy = null;
                 Request.prototype.devicesAddWatch = null;
@@ -6633,7 +6636,6 @@ export const cbb = $root.cbb = (() => {
                 Request.prototype.hostFound = null;
                 Request.prototype.hostLost = null;
                 Request.prototype.hostListen = null;
-                Request.prototype.hostUnlisten = null;
                 Request.prototype.hostPause = null;
                 Request.prototype.hostResume = null;
                 Request.prototype.hostWait = null;
@@ -6653,11 +6655,8 @@ export const cbb = $root.cbb = (() => {
                 Request.prototype.hostPushSend = null;
                 Request.prototype.hostPushRenewals = null;
                 Request.prototype.hostPushOpen = null;
-                Request.prototype.hostBugReport = null;
-                Request.prototype.hostBugAllow = null;
-                Request.prototype.hostBugCancel = null;
+                Request.prototype.hostBugOutbox = null;
                 Request.prototype.hostBugSent = null;
-                Request.prototype.hostBugPending = null;
                 Request.prototype.hostReleaseCheck = null;
                 Request.prototype.hostReleaseNamed = null;
                 Request.prototype.hostReleaseOffer = null;
@@ -6672,7 +6671,7 @@ export const cbb = $root.cbb = (() => {
                 let $oneOfFields;
 
                 Object.defineProperty(Request.prototype, "op", {
-                    get: $util.oneOfGetter($oneOfFields = ["engineHello", "engineStatus", "eventsSubscribe", "settingsGet", "settingsSet", "engineBug", "engineBugAnswer", "clipSend", "clipSendMedia", "clipCurrent", "clipMedia", "clipButton", "clipOpened", "clipTook", "clipSync", "clipStanding", "devicesList", "devicesView", "devicesArrange", "devicesRenameSelf", "devicesDisplayName", "devicesWhy", "devicesAddWatch", "groupSnapshot", "groupNotices", "groupDismiss", "groupRootChangeSeen", "groupLeave", "groupLifetimes", "groupKeyLevel", "groupHardwareForHelpers", "membersRemove", "membersRights", "membersSecrets", "membersCommands", "adminsMake", "adminsFreeze", "adminsThaw", "adminsResolve", "commandSend", "actionsList", "actionsSet", "actionsRemove", "awayStatus", "awaySet", "awayRelays", "awayHubs", "awayServe", "networkHome", "processOpen", "processAnswer", "processNext", "processClose", "processReadInvite", "computerPasteReceive", "computerKeyboard", "computerTv", "hostFound", "hostLost", "hostListen", "hostUnlisten", "hostPause", "hostResume", "hostWait", "hostNewDeviceKey", "hostSignDigest", "hostQrRead", "hostCard", "hostGroupKey", "hostAttestEvidence", "hostAttestStatus", "hostAttestVerify", "hostPeriod", "hostPushFace", "hostPushKey", "hostPushLimits", "hostPushRegistration", "hostPushSend", "hostPushRenewals", "hostPushOpen", "hostBugReport", "hostBugAllow", "hostBugCancel", "hostBugSent", "hostBugPending", "hostReleaseCheck", "hostReleaseNamed", "hostReleaseOffer", "hostReleaseHeld", "hostReleaseStore", "hostReleaseGet", "hostReleaseWanted", "hostReleaseUpdateWay", "hostAdminConfirm", "hostAdminRegisterKey"]),
+                    get: $util.oneOfGetter($oneOfFields = ["engineHello", "engineStatus", "eventsSubscribe", "settingsGet", "settingsSet", "engineBug", "engineBugAnswer", "engineBugReport", "clipSend", "clipSendMedia", "clipCurrent", "clipMedia", "clipButton", "clipOpened", "clipTook", "clipSync", "clipStanding", "devicesList", "devicesView", "devicesArrange", "devicesDisplayName", "devicesWhy", "devicesAddWatch", "groupSnapshot", "groupNotices", "groupDismiss", "groupRootChangeSeen", "groupLeave", "groupLifetimes", "groupKeyLevel", "groupHardwareForHelpers", "membersRemove", "membersRights", "membersSecrets", "membersCommands", "adminsMake", "adminsFreeze", "adminsThaw", "adminsResolve", "commandSend", "actionsList", "actionsSet", "actionsRemove", "awayStatus", "awaySet", "awayRelays", "awayHubs", "awayServe", "networkHome", "processOpen", "processAnswer", "processNext", "processClose", "processReadInvite", "computerPasteReceive", "computerKeyboard", "computerTv", "hostFound", "hostLost", "hostListen", "hostPause", "hostResume", "hostWait", "hostNewDeviceKey", "hostSignDigest", "hostQrRead", "hostCard", "hostGroupKey", "hostAttestEvidence", "hostAttestStatus", "hostAttestVerify", "hostPeriod", "hostPushFace", "hostPushKey", "hostPushLimits", "hostPushRegistration", "hostPushSend", "hostPushRenewals", "hostPushOpen", "hostBugOutbox", "hostBugSent", "hostReleaseCheck", "hostReleaseNamed", "hostReleaseOffer", "hostReleaseHeld", "hostReleaseStore", "hostReleaseGet", "hostReleaseWanted", "hostReleaseUpdateWay", "hostAdminConfirm", "hostAdminRegisterKey"]),
                     set: $util.oneOfSetter($oneOfFields)
                 });
 
@@ -6701,6 +6700,8 @@ export const cbb = $root.cbb = (() => {
                         $root.cbb.api.v1.EngineBug.encode(message.engineBug, writer.uint32(66).fork()).ldelim();
                     if (message.engineBugAnswer != null && Object.hasOwnProperty.call(message, "engineBugAnswer"))
                         $root.cbb.api.v1.EngineBugAnswer.encode(message.engineBugAnswer, writer.uint32(74).fork()).ldelim();
+                    if (message.engineBugReport != null && Object.hasOwnProperty.call(message, "engineBugReport"))
+                        $root.cbb.api.v1.EngineBugReport.encode(message.engineBugReport, writer.uint32(82).fork()).ldelim();
                     if (message.clipSend != null && Object.hasOwnProperty.call(message, "clipSend"))
                         $root.cbb.api.v1.ClipSend.encode(message.clipSend, writer.uint32(162).fork()).ldelim();
                     if (message.clipSendMedia != null && Object.hasOwnProperty.call(message, "clipSendMedia"))
@@ -6725,8 +6726,6 @@ export const cbb = $root.cbb = (() => {
                         $root.cbb.api.v1.DevicesView.encode(message.devicesView, writer.uint32(330).fork()).ldelim();
                     if (message.devicesArrange != null && Object.hasOwnProperty.call(message, "devicesArrange"))
                         $root.cbb.api.v1.DevicesArrange.encode(message.devicesArrange, writer.uint32(338).fork()).ldelim();
-                    if (message.devicesRenameSelf != null && Object.hasOwnProperty.call(message, "devicesRenameSelf"))
-                        $root.cbb.api.v1.DevicesRenameSelf.encode(message.devicesRenameSelf, writer.uint32(346).fork()).ldelim();
                     if (message.devicesDisplayName != null && Object.hasOwnProperty.call(message, "devicesDisplayName"))
                         $root.cbb.api.v1.DevicesDisplayName.encode(message.devicesDisplayName, writer.uint32(354).fork()).ldelim();
                     if (message.devicesWhy != null && Object.hasOwnProperty.call(message, "devicesWhy"))
@@ -6807,8 +6806,6 @@ export const cbb = $root.cbb = (() => {
                         $root.cbb.api.v1.HostLost.encode(message.hostLost, writer.uint32(1610).fork()).ldelim();
                     if (message.hostListen != null && Object.hasOwnProperty.call(message, "hostListen"))
                         $root.cbb.api.v1.HostListen.encode(message.hostListen, writer.uint32(1618).fork()).ldelim();
-                    if (message.hostUnlisten != null && Object.hasOwnProperty.call(message, "hostUnlisten"))
-                        $root.cbb.api.v1.HostUnlisten.encode(message.hostUnlisten, writer.uint32(1626).fork()).ldelim();
                     if (message.hostPause != null && Object.hasOwnProperty.call(message, "hostPause"))
                         $root.cbb.api.v1.HostPause.encode(message.hostPause, writer.uint32(1634).fork()).ldelim();
                     if (message.hostResume != null && Object.hasOwnProperty.call(message, "hostResume"))
@@ -6847,16 +6844,10 @@ export const cbb = $root.cbb = (() => {
                         $root.cbb.api.v1.HostPushRenewals.encode(message.hostPushRenewals, writer.uint32(1882).fork()).ldelim();
                     if (message.hostPushOpen != null && Object.hasOwnProperty.call(message, "hostPushOpen"))
                         $root.cbb.api.v1.HostPushOpen.encode(message.hostPushOpen, writer.uint32(1890).fork()).ldelim();
-                    if (message.hostBugReport != null && Object.hasOwnProperty.call(message, "hostBugReport"))
-                        $root.cbb.api.v1.HostBugReport.encode(message.hostBugReport, writer.uint32(1922).fork()).ldelim();
-                    if (message.hostBugAllow != null && Object.hasOwnProperty.call(message, "hostBugAllow"))
-                        $root.cbb.api.v1.HostBugAllow.encode(message.hostBugAllow, writer.uint32(1930).fork()).ldelim();
-                    if (message.hostBugCancel != null && Object.hasOwnProperty.call(message, "hostBugCancel"))
-                        $root.cbb.api.v1.HostBugCancel.encode(message.hostBugCancel, writer.uint32(1938).fork()).ldelim();
+                    if (message.hostBugOutbox != null && Object.hasOwnProperty.call(message, "hostBugOutbox"))
+                        $root.cbb.api.v1.HostBugOutbox.encode(message.hostBugOutbox, writer.uint32(1922).fork()).ldelim();
                     if (message.hostBugSent != null && Object.hasOwnProperty.call(message, "hostBugSent"))
-                        $root.cbb.api.v1.HostBugSent.encode(message.hostBugSent, writer.uint32(1946).fork()).ldelim();
-                    if (message.hostBugPending != null && Object.hasOwnProperty.call(message, "hostBugPending"))
-                        $root.cbb.api.v1.HostBugPending.encode(message.hostBugPending, writer.uint32(1954).fork()).ldelim();
+                        $root.cbb.api.v1.HostBugSent.encode(message.hostBugSent, writer.uint32(1930).fork()).ldelim();
                     if (message.hostReleaseCheck != null && Object.hasOwnProperty.call(message, "hostReleaseCheck"))
                         $root.cbb.api.v1.HostReleaseCheck.encode(message.hostReleaseCheck, writer.uint32(2002).fork()).ldelim();
                     if (message.hostReleaseNamed != null && Object.hasOwnProperty.call(message, "hostReleaseNamed"))
@@ -6931,6 +6922,10 @@ export const cbb = $root.cbb = (() => {
                                 message.engineBugAnswer = $root.cbb.api.v1.EngineBugAnswer.decode(reader, reader.uint32());
                                 break;
                             }
+                        case 10: {
+                                message.engineBugReport = $root.cbb.api.v1.EngineBugReport.decode(reader, reader.uint32());
+                                break;
+                            }
                         case 20: {
                                 message.clipSend = $root.cbb.api.v1.ClipSend.decode(reader, reader.uint32());
                                 break;
@@ -6977,10 +6972,6 @@ export const cbb = $root.cbb = (() => {
                             }
                         case 42: {
                                 message.devicesArrange = $root.cbb.api.v1.DevicesArrange.decode(reader, reader.uint32());
-                                break;
-                            }
-                        case 43: {
-                                message.devicesRenameSelf = $root.cbb.api.v1.DevicesRenameSelf.decode(reader, reader.uint32());
                                 break;
                             }
                         case 44: {
@@ -7143,10 +7134,6 @@ export const cbb = $root.cbb = (() => {
                                 message.hostListen = $root.cbb.api.v1.HostListen.decode(reader, reader.uint32());
                                 break;
                             }
-                        case 203: {
-                                message.hostUnlisten = $root.cbb.api.v1.HostUnlisten.decode(reader, reader.uint32());
-                                break;
-                            }
                         case 204: {
                                 message.hostPause = $root.cbb.api.v1.HostPause.decode(reader, reader.uint32());
                                 break;
@@ -7224,23 +7211,11 @@ export const cbb = $root.cbb = (() => {
                                 break;
                             }
                         case 240: {
-                                message.hostBugReport = $root.cbb.api.v1.HostBugReport.decode(reader, reader.uint32());
+                                message.hostBugOutbox = $root.cbb.api.v1.HostBugOutbox.decode(reader, reader.uint32());
                                 break;
                             }
                         case 241: {
-                                message.hostBugAllow = $root.cbb.api.v1.HostBugAllow.decode(reader, reader.uint32());
-                                break;
-                            }
-                        case 242: {
-                                message.hostBugCancel = $root.cbb.api.v1.HostBugCancel.decode(reader, reader.uint32());
-                                break;
-                            }
-                        case 243: {
                                 message.hostBugSent = $root.cbb.api.v1.HostBugSent.decode(reader, reader.uint32());
-                                break;
-                            }
-                        case 244: {
-                                message.hostBugPending = $root.cbb.api.v1.HostBugPending.decode(reader, reader.uint32());
                                 break;
                             }
                         case 250: {
@@ -7371,7 +7346,6 @@ export const cbb = $root.cbb = (() => {
                 Response.prototype.standing = null;
                 Response.prototype.devicesList = null;
                 Response.prototype.devicesView = null;
-                Response.prototype.devicesRenameSelf = null;
                 Response.prototype.devicesDisplayName = null;
                 Response.prototype.devicesWhy = null;
                 Response.prototype.devicesAddWatch = null;
@@ -7410,8 +7384,7 @@ export const cbb = $root.cbb = (() => {
                 Response.prototype.hostPushRegistration = null;
                 Response.prototype.hostPushRenewals = null;
                 Response.prototype.hostPushOpen = null;
-                Response.prototype.hostBugReport = null;
-                Response.prototype.hostBug = null;
+                Response.prototype.hostBugOutbox = null;
                 Response.prototype.hostReleaseCheck = null;
                 Response.prototype.hostReleaseNamed = null;
                 Response.prototype.hostReleaseHeld = null;
@@ -7422,7 +7395,7 @@ export const cbb = $root.cbb = (() => {
                 let $oneOfFields;
 
                 Object.defineProperty(Response.prototype, "result", {
-                    get: $util.oneOfGetter($oneOfFields = ["error", "done", "engineHello", "engineStatus", "settings", "engineBug", "clipSend", "clipSendMedia", "clipCurrent", "clipMedia", "clipButton", "standing", "devicesList", "devicesView", "devicesRenameSelf", "devicesDisplayName", "devicesWhy", "devicesAddWatch", "groupSnapshot", "groupNotices", "groupLifetimes", "groupKeyLevel", "groupHardwareForHelpers", "membersRemove", "membersRights", "adminsMake", "adminsFreeze", "adminsResolve", "commandSend", "actionsList", "away", "awayRelays", "processOpen", "processState", "processReadInvite", "computerPasteReceive", "computerKeyboard", "computerTv", "hostListen", "hostWait", "hostNewDeviceKey", "hostSignDigest", "hostQrRead", "hostCard", "hostAttestStatus", "hostAttestVerify", "hostPeriod", "hostPushFace", "hostPushKey", "hostPushLimits", "hostPushRegistration", "hostPushRenewals", "hostPushOpen", "hostBugReport", "hostBug", "hostReleaseCheck", "hostReleaseNamed", "hostReleaseHeld", "hostReleaseWanted", "hostReleaseUpdateWay", "hostAdminConfirm"]),
+                    get: $util.oneOfGetter($oneOfFields = ["error", "done", "engineHello", "engineStatus", "settings", "engineBug", "clipSend", "clipSendMedia", "clipCurrent", "clipMedia", "clipButton", "standing", "devicesList", "devicesView", "devicesDisplayName", "devicesWhy", "devicesAddWatch", "groupSnapshot", "groupNotices", "groupLifetimes", "groupKeyLevel", "groupHardwareForHelpers", "membersRemove", "membersRights", "adminsMake", "adminsFreeze", "adminsResolve", "commandSend", "actionsList", "away", "awayRelays", "processOpen", "processState", "processReadInvite", "computerPasteReceive", "computerKeyboard", "computerTv", "hostListen", "hostWait", "hostNewDeviceKey", "hostSignDigest", "hostQrRead", "hostCard", "hostAttestStatus", "hostAttestVerify", "hostPeriod", "hostPushFace", "hostPushKey", "hostPushLimits", "hostPushRegistration", "hostPushRenewals", "hostPushOpen", "hostBugOutbox", "hostReleaseCheck", "hostReleaseNamed", "hostReleaseHeld", "hostReleaseWanted", "hostReleaseUpdateWay", "hostAdminConfirm"]),
                     set: $util.oneOfSetter($oneOfFields)
                 });
 
@@ -7463,8 +7436,6 @@ export const cbb = $root.cbb = (() => {
                         $root.cbb.api.v1.DevicesListResult.encode(message.devicesList, writer.uint32(322).fork()).ldelim();
                     if (message.devicesView != null && Object.hasOwnProperty.call(message, "devicesView"))
                         $root.cbb.api.v1.DevicesViewResult.encode(message.devicesView, writer.uint32(330).fork()).ldelim();
-                    if (message.devicesRenameSelf != null && Object.hasOwnProperty.call(message, "devicesRenameSelf"))
-                        $root.cbb.api.v1.DevicesRenameSelfResult.encode(message.devicesRenameSelf, writer.uint32(338).fork()).ldelim();
                     if (message.devicesDisplayName != null && Object.hasOwnProperty.call(message, "devicesDisplayName"))
                         $root.cbb.api.v1.DevicesDisplayNameResult.encode(message.devicesDisplayName, writer.uint32(346).fork()).ldelim();
                     if (message.devicesWhy != null && Object.hasOwnProperty.call(message, "devicesWhy"))
@@ -7541,10 +7512,8 @@ export const cbb = $root.cbb = (() => {
                         $root.cbb.api.v1.HostPushRenewalsResult.encode(message.hostPushRenewals, writer.uint32(1882).fork()).ldelim();
                     if (message.hostPushOpen != null && Object.hasOwnProperty.call(message, "hostPushOpen"))
                         $root.cbb.api.v1.HostPushOpenResult.encode(message.hostPushOpen, writer.uint32(1890).fork()).ldelim();
-                    if (message.hostBugReport != null && Object.hasOwnProperty.call(message, "hostBugReport"))
-                        $root.cbb.api.v1.HostBugReportResult.encode(message.hostBugReport, writer.uint32(1922).fork()).ldelim();
-                    if (message.hostBug != null && Object.hasOwnProperty.call(message, "hostBug"))
-                        $root.cbb.api.v1.HostBugResult.encode(message.hostBug, writer.uint32(1930).fork()).ldelim();
+                    if (message.hostBugOutbox != null && Object.hasOwnProperty.call(message, "hostBugOutbox"))
+                        $root.cbb.api.v1.HostBugOutboxResult.encode(message.hostBugOutbox, writer.uint32(1922).fork()).ldelim();
                     if (message.hostReleaseCheck != null && Object.hasOwnProperty.call(message, "hostReleaseCheck"))
                         $root.cbb.api.v1.HostReleaseCheckResult.encode(message.hostReleaseCheck, writer.uint32(2002).fork()).ldelim();
                     if (message.hostReleaseNamed != null && Object.hasOwnProperty.call(message, "hostReleaseNamed"))
@@ -7627,10 +7596,6 @@ export const cbb = $root.cbb = (() => {
                             }
                         case 41: {
                                 message.devicesView = $root.cbb.api.v1.DevicesViewResult.decode(reader, reader.uint32());
-                                break;
-                            }
-                        case 42: {
-                                message.devicesRenameSelf = $root.cbb.api.v1.DevicesRenameSelfResult.decode(reader, reader.uint32());
                                 break;
                             }
                         case 43: {
@@ -7786,11 +7751,7 @@ export const cbb = $root.cbb = (() => {
                                 break;
                             }
                         case 240: {
-                                message.hostBugReport = $root.cbb.api.v1.HostBugReportResult.decode(reader, reader.uint32());
-                                break;
-                            }
-                        case 241: {
-                                message.hostBug = $root.cbb.api.v1.HostBugResult.decode(reader, reader.uint32());
+                                message.hostBugOutbox = $root.cbb.api.v1.HostBugOutboxResult.decode(reader, reader.uint32());
                                 break;
                             }
                         case 250: {
@@ -10379,52 +10340,6 @@ export const cbb = $root.cbb = (() => {
                 };
 
                 return HostListenResult;
-            })();
-
-            v1.HostUnlisten = (function() {
-
-                function HostUnlisten(properties) {
-                    if (properties)
-                        for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
-                            if (properties[keys[i]] != null)
-                                this[keys[i]] = properties[keys[i]];
-                }
-
-                HostUnlisten.create = function create(properties) {
-                    return new HostUnlisten(properties);
-                };
-
-                HostUnlisten.encode = function encode(message, writer) {
-                    if (!writer)
-                        writer = $Writer.create();
-                    return writer;
-                };
-
-                HostUnlisten.decode = function decode(reader, length, error) {
-                    if (!(reader instanceof $Reader))
-                        reader = $Reader.create(reader);
-                    let end = length === undefined ? reader.len : reader.pos + length, message = new $root.cbb.api.v1.HostUnlisten();
-                    while (reader.pos < end) {
-                        let tag = reader.uint32();
-                        if (tag === error)
-                            break;
-                        switch (tag >>> 3) {
-                        default:
-                            reader.skipType(tag & 7);
-                            break;
-                        }
-                    }
-                    return message;
-                };
-
-                HostUnlisten.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
-                    if (typeUrlPrefix === undefined) {
-                        typeUrlPrefix = "type.googleapis.com";
-                    }
-                    return typeUrlPrefix + "/cbb.api.v1.HostUnlisten";
-                };
-
-                return HostUnlisten;
             })();
 
             v1.HostPause = (function() {
@@ -13178,130 +13093,34 @@ export const cbb = $root.cbb = (() => {
                 return HostPushOpenResult;
             })();
 
-            v1.HostBugReport = (function() {
+            v1.HostBugOutbox = (function() {
 
-                function HostBugReport(properties) {
-                    this.names = [];
+                function HostBugOutbox(properties) {
                     if (properties)
                         for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
                             if (properties[keys[i]] != null)
                                 this[keys[i]] = properties[keys[i]];
                 }
 
-                HostBugReport.prototype.kind = "";
-                HostBugReport.prototype.error = null;
-                HostBugReport.prototype.app = "";
-                HostBugReport.prototype.version = "";
-                HostBugReport.prototype.build = "";
-                HostBugReport.prototype.os = "";
-                HostBugReport.prototype.osVersion = "";
-                HostBugReport.prototype.model = "";
-                HostBugReport.prototype.arch = "";
-                HostBugReport.prototype.log = "";
-                HostBugReport.prototype.names = $util.emptyArray;
-                HostBugReport.prototype.nowMs = $util.Long ? $util.Long.fromBits(0,0,true) : 0;
-                HostBugReport.prototype.state = $util.newBuffer([]);
-
-                HostBugReport.create = function create(properties) {
-                    return new HostBugReport(properties);
+                HostBugOutbox.create = function create(properties) {
+                    return new HostBugOutbox(properties);
                 };
 
-                HostBugReport.encode = function encode(message, writer) {
+                HostBugOutbox.encode = function encode(message, writer) {
                     if (!writer)
                         writer = $Writer.create();
-                    if (message.kind != null && Object.hasOwnProperty.call(message, "kind"))
-                        writer.uint32(10).string(message.kind);
-                    if (message.error != null && Object.hasOwnProperty.call(message, "error"))
-                        $root.cbb.api.v1.Error.encode(message.error, writer.uint32(18).fork()).ldelim();
-                    if (message.app != null && Object.hasOwnProperty.call(message, "app"))
-                        writer.uint32(26).string(message.app);
-                    if (message.version != null && Object.hasOwnProperty.call(message, "version"))
-                        writer.uint32(34).string(message.version);
-                    if (message.build != null && Object.hasOwnProperty.call(message, "build"))
-                        writer.uint32(42).string(message.build);
-                    if (message.os != null && Object.hasOwnProperty.call(message, "os"))
-                        writer.uint32(50).string(message.os);
-                    if (message.osVersion != null && Object.hasOwnProperty.call(message, "osVersion"))
-                        writer.uint32(58).string(message.osVersion);
-                    if (message.model != null && Object.hasOwnProperty.call(message, "model"))
-                        writer.uint32(66).string(message.model);
-                    if (message.arch != null && Object.hasOwnProperty.call(message, "arch"))
-                        writer.uint32(74).string(message.arch);
-                    if (message.log != null && Object.hasOwnProperty.call(message, "log"))
-                        writer.uint32(82).string(message.log);
-                    if (message.names != null && message.names.length)
-                        for (let i = 0; i < message.names.length; ++i)
-                            writer.uint32(90).string(message.names[i]);
-                    if (message.nowMs != null && Object.hasOwnProperty.call(message, "nowMs"))
-                        writer.uint32(96).uint64(message.nowMs);
-                    if (message.state != null && Object.hasOwnProperty.call(message, "state"))
-                        writer.uint32(106).bytes(message.state);
                     return writer;
                 };
 
-                HostBugReport.decode = function decode(reader, length, error) {
+                HostBugOutbox.decode = function decode(reader, length, error) {
                     if (!(reader instanceof $Reader))
                         reader = $Reader.create(reader);
-                    let end = length === undefined ? reader.len : reader.pos + length, message = new $root.cbb.api.v1.HostBugReport();
+                    let end = length === undefined ? reader.len : reader.pos + length, message = new $root.cbb.api.v1.HostBugOutbox();
                     while (reader.pos < end) {
                         let tag = reader.uint32();
                         if (tag === error)
                             break;
                         switch (tag >>> 3) {
-                        case 1: {
-                                message.kind = reader.string();
-                                break;
-                            }
-                        case 2: {
-                                message.error = $root.cbb.api.v1.Error.decode(reader, reader.uint32());
-                                break;
-                            }
-                        case 3: {
-                                message.app = reader.string();
-                                break;
-                            }
-                        case 4: {
-                                message.version = reader.string();
-                                break;
-                            }
-                        case 5: {
-                                message.build = reader.string();
-                                break;
-                            }
-                        case 6: {
-                                message.os = reader.string();
-                                break;
-                            }
-                        case 7: {
-                                message.osVersion = reader.string();
-                                break;
-                            }
-                        case 8: {
-                                message.model = reader.string();
-                                break;
-                            }
-                        case 9: {
-                                message.arch = reader.string();
-                                break;
-                            }
-                        case 10: {
-                                message.log = reader.string();
-                                break;
-                            }
-                        case 11: {
-                                if (!(message.names && message.names.length))
-                                    message.names = [];
-                                message.names.push(reader.string());
-                                break;
-                            }
-                        case 12: {
-                                message.nowMs = reader.uint64();
-                                break;
-                            }
-                        case 13: {
-                                message.state = reader.bytes();
-                                break;
-                            }
                         default:
                             reader.skipType(tag & 7);
                             break;
@@ -13310,92 +13129,54 @@ export const cbb = $root.cbb = (() => {
                     return message;
                 };
 
-                HostBugReport.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+                HostBugOutbox.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
                     if (typeUrlPrefix === undefined) {
                         typeUrlPrefix = "type.googleapis.com";
                     }
-                    return typeUrlPrefix + "/cbb.api.v1.HostBugReport";
+                    return typeUrlPrefix + "/cbb.api.v1.HostBugOutbox";
                 };
 
-                return HostBugReport;
+                return HostBugOutbox;
             })();
 
-            v1.HostBugReportResult = (function() {
+            v1.HostBugOutboxResult = (function() {
 
-                function HostBugReportResult(properties) {
+                function HostBugOutboxResult(properties) {
+                    this.posts = [];
                     if (properties)
                         for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
                             if (properties[keys[i]] != null)
                                 this[keys[i]] = properties[keys[i]];
                 }
 
-                HostBugReportResult.prototype.report = "";
-                HostBugReportResult.prototype.fingerprint = "";
-                HostBugReportResult.prototype.post = $util.newBuffer([]);
-                HostBugReportResult.prototype.url = "";
-                HostBugReportResult.prototype.action = "";
-                HostBugReportResult.prototype.offerAlways = false;
-                HostBugReportResult.prototype.fixedIn = "";
+                HostBugOutboxResult.prototype.posts = $util.emptyArray;
 
-                HostBugReportResult.create = function create(properties) {
-                    return new HostBugReportResult(properties);
+                HostBugOutboxResult.create = function create(properties) {
+                    return new HostBugOutboxResult(properties);
                 };
 
-                HostBugReportResult.encode = function encode(message, writer) {
+                HostBugOutboxResult.encode = function encode(message, writer) {
                     if (!writer)
                         writer = $Writer.create();
-                    if (message.report != null && Object.hasOwnProperty.call(message, "report"))
-                        writer.uint32(10).string(message.report);
-                    if (message.fingerprint != null && Object.hasOwnProperty.call(message, "fingerprint"))
-                        writer.uint32(18).string(message.fingerprint);
-                    if (message.post != null && Object.hasOwnProperty.call(message, "post"))
-                        writer.uint32(26).bytes(message.post);
-                    if (message.url != null && Object.hasOwnProperty.call(message, "url"))
-                        writer.uint32(34).string(message.url);
-                    if (message.action != null && Object.hasOwnProperty.call(message, "action"))
-                        writer.uint32(42).string(message.action);
-                    if (message.offerAlways != null && Object.hasOwnProperty.call(message, "offerAlways"))
-                        writer.uint32(48).bool(message.offerAlways);
-                    if (message.fixedIn != null && Object.hasOwnProperty.call(message, "fixedIn"))
-                        writer.uint32(58).string(message.fixedIn);
+                    if (message.posts != null && message.posts.length)
+                        for (let i = 0; i < message.posts.length; ++i)
+                            $root.cbb.api.v1.HostBugOutboxResult.Post.encode(message.posts[i], writer.uint32(10).fork()).ldelim();
                     return writer;
                 };
 
-                HostBugReportResult.decode = function decode(reader, length, error) {
+                HostBugOutboxResult.decode = function decode(reader, length, error) {
                     if (!(reader instanceof $Reader))
                         reader = $Reader.create(reader);
-                    let end = length === undefined ? reader.len : reader.pos + length, message = new $root.cbb.api.v1.HostBugReportResult();
+                    let end = length === undefined ? reader.len : reader.pos + length, message = new $root.cbb.api.v1.HostBugOutboxResult();
                     while (reader.pos < end) {
                         let tag = reader.uint32();
                         if (tag === error)
                             break;
                         switch (tag >>> 3) {
                         case 1: {
-                                message.report = reader.string();
-                                break;
-                            }
-                        case 2: {
-                                message.fingerprint = reader.string();
-                                break;
-                            }
-                        case 3: {
-                                message.post = reader.bytes();
-                                break;
-                            }
-                        case 4: {
-                                message.url = reader.string();
-                                break;
-                            }
-                        case 5: {
-                                message.action = reader.string();
-                                break;
-                            }
-                        case 6: {
-                                message.offerAlways = reader.bool();
-                                break;
-                            }
-                        case 7: {
-                                message.fixedIn = reader.string();
+                                if (!(message.posts && message.posts.length))
+                                    message.posts = [];
+                                message.posts.push($root.cbb.api.v1.HostBugOutboxResult.Post.decode(reader, reader.uint32()));
                                 break;
                             }
                         default:
@@ -13406,129 +13187,89 @@ export const cbb = $root.cbb = (() => {
                     return message;
                 };
 
-                HostBugReportResult.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+                HostBugOutboxResult.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
                     if (typeUrlPrefix === undefined) {
                         typeUrlPrefix = "type.googleapis.com";
                     }
-                    return typeUrlPrefix + "/cbb.api.v1.HostBugReportResult";
+                    return typeUrlPrefix + "/cbb.api.v1.HostBugOutboxResult";
                 };
 
-                return HostBugReportResult;
-            })();
+                HostBugOutboxResult.Post = (function() {
 
-            v1.HostBugAllow = (function() {
+                    function Post(properties) {
+                        if (properties)
+                            for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+                                if (properties[keys[i]] != null)
+                                    this[keys[i]] = properties[keys[i]];
+                    }
 
-                function HostBugAllow(properties) {
-                    if (properties)
-                        for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
-                            if (properties[keys[i]] != null)
-                                this[keys[i]] = properties[keys[i]];
-                }
+                    Post.prototype.fingerprint = "";
+                    Post.prototype.version = "";
+                    Post.prototype.url = "";
+                    Post.prototype.body = $util.newBuffer([]);
 
-                HostBugAllow.prototype.state = $util.newBuffer([]);
-                HostBugAllow.prototype.always = false;
+                    Post.create = function create(properties) {
+                        return new Post(properties);
+                    };
 
-                HostBugAllow.create = function create(properties) {
-                    return new HostBugAllow(properties);
-                };
+                    Post.encode = function encode(message, writer) {
+                        if (!writer)
+                            writer = $Writer.create();
+                        if (message.fingerprint != null && Object.hasOwnProperty.call(message, "fingerprint"))
+                            writer.uint32(10).string(message.fingerprint);
+                        if (message.version != null && Object.hasOwnProperty.call(message, "version"))
+                            writer.uint32(18).string(message.version);
+                        if (message.url != null && Object.hasOwnProperty.call(message, "url"))
+                            writer.uint32(26).string(message.url);
+                        if (message.body != null && Object.hasOwnProperty.call(message, "body"))
+                            writer.uint32(34).bytes(message.body);
+                        return writer;
+                    };
 
-                HostBugAllow.encode = function encode(message, writer) {
-                    if (!writer)
-                        writer = $Writer.create();
-                    if (message.state != null && Object.hasOwnProperty.call(message, "state"))
-                        writer.uint32(10).bytes(message.state);
-                    if (message.always != null && Object.hasOwnProperty.call(message, "always"))
-                        writer.uint32(16).bool(message.always);
-                    return writer;
-                };
-
-                HostBugAllow.decode = function decode(reader, length, error) {
-                    if (!(reader instanceof $Reader))
-                        reader = $Reader.create(reader);
-                    let end = length === undefined ? reader.len : reader.pos + length, message = new $root.cbb.api.v1.HostBugAllow();
-                    while (reader.pos < end) {
-                        let tag = reader.uint32();
-                        if (tag === error)
-                            break;
-                        switch (tag >>> 3) {
-                        case 1: {
-                                message.state = reader.bytes();
+                    Post.decode = function decode(reader, length, error) {
+                        if (!(reader instanceof $Reader))
+                            reader = $Reader.create(reader);
+                        let end = length === undefined ? reader.len : reader.pos + length, message = new $root.cbb.api.v1.HostBugOutboxResult.Post();
+                        while (reader.pos < end) {
+                            let tag = reader.uint32();
+                            if (tag === error)
+                                break;
+                            switch (tag >>> 3) {
+                            case 1: {
+                                    message.fingerprint = reader.string();
+                                    break;
+                                }
+                            case 2: {
+                                    message.version = reader.string();
+                                    break;
+                                }
+                            case 3: {
+                                    message.url = reader.string();
+                                    break;
+                                }
+                            case 4: {
+                                    message.body = reader.bytes();
+                                    break;
+                                }
+                            default:
+                                reader.skipType(tag & 7);
                                 break;
                             }
-                        case 2: {
-                                message.always = reader.bool();
-                                break;
-                            }
-                        default:
-                            reader.skipType(tag & 7);
-                            break;
                         }
-                    }
-                    return message;
-                };
+                        return message;
+                    };
 
-                HostBugAllow.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
-                    if (typeUrlPrefix === undefined) {
-                        typeUrlPrefix = "type.googleapis.com";
-                    }
-                    return typeUrlPrefix + "/cbb.api.v1.HostBugAllow";
-                };
-
-                return HostBugAllow;
-            })();
-
-            v1.HostBugCancel = (function() {
-
-                function HostBugCancel(properties) {
-                    if (properties)
-                        for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
-                            if (properties[keys[i]] != null)
-                                this[keys[i]] = properties[keys[i]];
-                }
-
-                HostBugCancel.prototype.state = $util.newBuffer([]);
-
-                HostBugCancel.create = function create(properties) {
-                    return new HostBugCancel(properties);
-                };
-
-                HostBugCancel.encode = function encode(message, writer) {
-                    if (!writer)
-                        writer = $Writer.create();
-                    if (message.state != null && Object.hasOwnProperty.call(message, "state"))
-                        writer.uint32(10).bytes(message.state);
-                    return writer;
-                };
-
-                HostBugCancel.decode = function decode(reader, length, error) {
-                    if (!(reader instanceof $Reader))
-                        reader = $Reader.create(reader);
-                    let end = length === undefined ? reader.len : reader.pos + length, message = new $root.cbb.api.v1.HostBugCancel();
-                    while (reader.pos < end) {
-                        let tag = reader.uint32();
-                        if (tag === error)
-                            break;
-                        switch (tag >>> 3) {
-                        case 1: {
-                                message.state = reader.bytes();
-                                break;
-                            }
-                        default:
-                            reader.skipType(tag & 7);
-                            break;
+                    Post.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+                        if (typeUrlPrefix === undefined) {
+                            typeUrlPrefix = "type.googleapis.com";
                         }
-                    }
-                    return message;
-                };
+                        return typeUrlPrefix + "/cbb.api.v1.HostBugOutboxResult.Post";
+                    };
 
-                HostBugCancel.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
-                    if (typeUrlPrefix === undefined) {
-                        typeUrlPrefix = "type.googleapis.com";
-                    }
-                    return typeUrlPrefix + "/cbb.api.v1.HostBugCancel";
-                };
+                    return Post;
+                })();
 
-                return HostBugCancel;
+                return HostBugOutboxResult;
             })();
 
             v1.HostBugSent = (function() {
@@ -13540,13 +13281,9 @@ export const cbb = $root.cbb = (() => {
                                 this[keys[i]] = properties[keys[i]];
                 }
 
-                HostBugSent.prototype.state = $util.newBuffer([]);
                 HostBugSent.prototype.fingerprint = "";
-                HostBugSent.prototype.version = "";
-                HostBugSent.prototype.post = $util.newBuffer([]);
                 HostBugSent.prototype.ok = false;
                 HostBugSent.prototype.fixedIn = "";
-                HostBugSent.prototype.nowMs = $util.Long ? $util.Long.fromBits(0,0,true) : 0;
 
                 HostBugSent.create = function create(properties) {
                     return new HostBugSent(properties);
@@ -13555,20 +13292,12 @@ export const cbb = $root.cbb = (() => {
                 HostBugSent.encode = function encode(message, writer) {
                     if (!writer)
                         writer = $Writer.create();
-                    if (message.state != null && Object.hasOwnProperty.call(message, "state"))
-                        writer.uint32(10).bytes(message.state);
                     if (message.fingerprint != null && Object.hasOwnProperty.call(message, "fingerprint"))
-                        writer.uint32(18).string(message.fingerprint);
-                    if (message.version != null && Object.hasOwnProperty.call(message, "version"))
-                        writer.uint32(26).string(message.version);
-                    if (message.post != null && Object.hasOwnProperty.call(message, "post"))
-                        writer.uint32(34).bytes(message.post);
+                        writer.uint32(10).string(message.fingerprint);
                     if (message.ok != null && Object.hasOwnProperty.call(message, "ok"))
-                        writer.uint32(40).bool(message.ok);
+                        writer.uint32(16).bool(message.ok);
                     if (message.fixedIn != null && Object.hasOwnProperty.call(message, "fixedIn"))
-                        writer.uint32(50).string(message.fixedIn);
-                    if (message.nowMs != null && Object.hasOwnProperty.call(message, "nowMs"))
-                        writer.uint32(56).uint64(message.nowMs);
+                        writer.uint32(26).string(message.fixedIn);
                     return writer;
                 };
 
@@ -13582,31 +13311,15 @@ export const cbb = $root.cbb = (() => {
                             break;
                         switch (tag >>> 3) {
                         case 1: {
-                                message.state = reader.bytes();
-                                break;
-                            }
-                        case 2: {
                                 message.fingerprint = reader.string();
                                 break;
                             }
-                        case 3: {
-                                message.version = reader.string();
-                                break;
-                            }
-                        case 4: {
-                                message.post = reader.bytes();
-                                break;
-                            }
-                        case 5: {
+                        case 2: {
                                 message.ok = reader.bool();
                                 break;
                             }
-                        case 6: {
+                        case 3: {
                                 message.fixedIn = reader.string();
-                                break;
-                            }
-                        case 7: {
-                                message.nowMs = reader.uint64();
                                 break;
                             }
                         default:
@@ -13625,207 +13338,6 @@ export const cbb = $root.cbb = (() => {
                 };
 
                 return HostBugSent;
-            })();
-
-            v1.HostBugPending = (function() {
-
-                function HostBugPending(properties) {
-                    if (properties)
-                        for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
-                            if (properties[keys[i]] != null)
-                                this[keys[i]] = properties[keys[i]];
-                }
-
-                HostBugPending.prototype.state = $util.newBuffer([]);
-                HostBugPending.prototype.nowMs = $util.Long ? $util.Long.fromBits(0,0,true) : 0;
-
-                HostBugPending.create = function create(properties) {
-                    return new HostBugPending(properties);
-                };
-
-                HostBugPending.encode = function encode(message, writer) {
-                    if (!writer)
-                        writer = $Writer.create();
-                    if (message.state != null && Object.hasOwnProperty.call(message, "state"))
-                        writer.uint32(10).bytes(message.state);
-                    if (message.nowMs != null && Object.hasOwnProperty.call(message, "nowMs"))
-                        writer.uint32(16).uint64(message.nowMs);
-                    return writer;
-                };
-
-                HostBugPending.decode = function decode(reader, length, error) {
-                    if (!(reader instanceof $Reader))
-                        reader = $Reader.create(reader);
-                    let end = length === undefined ? reader.len : reader.pos + length, message = new $root.cbb.api.v1.HostBugPending();
-                    while (reader.pos < end) {
-                        let tag = reader.uint32();
-                        if (tag === error)
-                            break;
-                        switch (tag >>> 3) {
-                        case 1: {
-                                message.state = reader.bytes();
-                                break;
-                            }
-                        case 2: {
-                                message.nowMs = reader.uint64();
-                                break;
-                            }
-                        default:
-                            reader.skipType(tag & 7);
-                            break;
-                        }
-                    }
-                    return message;
-                };
-
-                HostBugPending.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
-                    if (typeUrlPrefix === undefined) {
-                        typeUrlPrefix = "type.googleapis.com";
-                    }
-                    return typeUrlPrefix + "/cbb.api.v1.HostBugPending";
-                };
-
-                return HostBugPending;
-            })();
-
-            v1.HostBugResult = (function() {
-
-                function HostBugResult(properties) {
-                    this.queue = [];
-                    if (properties)
-                        for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
-                            if (properties[keys[i]] != null)
-                                this[keys[i]] = properties[keys[i]];
-                }
-
-                HostBugResult.prototype.state = $util.newBuffer([]);
-                HostBugResult.prototype.queue = $util.emptyArray;
-
-                HostBugResult.create = function create(properties) {
-                    return new HostBugResult(properties);
-                };
-
-                HostBugResult.encode = function encode(message, writer) {
-                    if (!writer)
-                        writer = $Writer.create();
-                    if (message.state != null && Object.hasOwnProperty.call(message, "state"))
-                        writer.uint32(10).bytes(message.state);
-                    if (message.queue != null && message.queue.length)
-                        for (let i = 0; i < message.queue.length; ++i)
-                            $root.cbb.api.v1.HostBugResult.Queued.encode(message.queue[i], writer.uint32(18).fork()).ldelim();
-                    return writer;
-                };
-
-                HostBugResult.decode = function decode(reader, length, error) {
-                    if (!(reader instanceof $Reader))
-                        reader = $Reader.create(reader);
-                    let end = length === undefined ? reader.len : reader.pos + length, message = new $root.cbb.api.v1.HostBugResult();
-                    while (reader.pos < end) {
-                        let tag = reader.uint32();
-                        if (tag === error)
-                            break;
-                        switch (tag >>> 3) {
-                        case 1: {
-                                message.state = reader.bytes();
-                                break;
-                            }
-                        case 2: {
-                                if (!(message.queue && message.queue.length))
-                                    message.queue = [];
-                                message.queue.push($root.cbb.api.v1.HostBugResult.Queued.decode(reader, reader.uint32()));
-                                break;
-                            }
-                        default:
-                            reader.skipType(tag & 7);
-                            break;
-                        }
-                    }
-                    return message;
-                };
-
-                HostBugResult.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
-                    if (typeUrlPrefix === undefined) {
-                        typeUrlPrefix = "type.googleapis.com";
-                    }
-                    return typeUrlPrefix + "/cbb.api.v1.HostBugResult";
-                };
-
-                HostBugResult.Queued = (function() {
-
-                    function Queued(properties) {
-                        if (properties)
-                            for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
-                                if (properties[keys[i]] != null)
-                                    this[keys[i]] = properties[keys[i]];
-                    }
-
-                    Queued.prototype.fingerprint = "";
-                    Queued.prototype.version = "";
-                    Queued.prototype.post = $util.newBuffer([]);
-                    Queued.prototype.atMs = $util.Long ? $util.Long.fromBits(0,0,true) : 0;
-
-                    Queued.create = function create(properties) {
-                        return new Queued(properties);
-                    };
-
-                    Queued.encode = function encode(message, writer) {
-                        if (!writer)
-                            writer = $Writer.create();
-                        if (message.fingerprint != null && Object.hasOwnProperty.call(message, "fingerprint"))
-                            writer.uint32(10).string(message.fingerprint);
-                        if (message.version != null && Object.hasOwnProperty.call(message, "version"))
-                            writer.uint32(18).string(message.version);
-                        if (message.post != null && Object.hasOwnProperty.call(message, "post"))
-                            writer.uint32(26).bytes(message.post);
-                        if (message.atMs != null && Object.hasOwnProperty.call(message, "atMs"))
-                            writer.uint32(32).uint64(message.atMs);
-                        return writer;
-                    };
-
-                    Queued.decode = function decode(reader, length, error) {
-                        if (!(reader instanceof $Reader))
-                            reader = $Reader.create(reader);
-                        let end = length === undefined ? reader.len : reader.pos + length, message = new $root.cbb.api.v1.HostBugResult.Queued();
-                        while (reader.pos < end) {
-                            let tag = reader.uint32();
-                            if (tag === error)
-                                break;
-                            switch (tag >>> 3) {
-                            case 1: {
-                                    message.fingerprint = reader.string();
-                                    break;
-                                }
-                            case 2: {
-                                    message.version = reader.string();
-                                    break;
-                                }
-                            case 3: {
-                                    message.post = reader.bytes();
-                                    break;
-                                }
-                            case 4: {
-                                    message.atMs = reader.uint64();
-                                    break;
-                                }
-                            default:
-                                reader.skipType(tag & 7);
-                                break;
-                            }
-                        }
-                        return message;
-                    };
-
-                    Queued.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
-                        if (typeUrlPrefix === undefined) {
-                            typeUrlPrefix = "type.googleapis.com";
-                        }
-                        return typeUrlPrefix + "/cbb.api.v1.HostBugResult.Queued";
-                    };
-
-                    return Queued;
-                })();
-
-                return HostBugResult;
             })();
 
             v1.HostReleaseCheck = (function() {

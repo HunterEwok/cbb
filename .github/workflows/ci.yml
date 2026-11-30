@@ -3509,7 +3509,7 @@ jobs:
           packages: qtbase5-dev gcovr
           cache: phonelogic
       - name: the core for the computer, which both apps' tests call
-        run: cargo build --locked -p cbb-ffi
+        run: cargo build --locked -p cbb-ffi --features member,tunnel
       - name: the Rust build into this pull request's cache
         uses: ./.github/actions/rust-cache # zizmor: ignore[self-repository]
         with:

@@ -10,9 +10,11 @@
 #include <pb_encode.h>
 
 #include <QCoreApplication>
+#include <QDir>
 #include <QMetaObject>
 #include <QMutex>
 #include <QMutexLocker>
+#include <QStandardPaths>
 
 #include <cstdlib>
 #include <cstring>
@@ -250,6 +252,40 @@ Engine *Engine::open(const Config &cfg, Failure *failure, QObject *parent)
         return nullptr;
     }
     return e;
+}
+
+namespace {
+
+QMutex toolsLock;
+Engine *toolsEngine = nullptr;
+QString toolsOs = QStringLiteral("aurora");
+QString toolsOsVersion;
+
+} // namespace
+
+void Engine::setTools(const QString &os, const QString &osVersion)
+{
+    QMutexLocker l(&toolsLock);
+    if (!os.isEmpty())
+        toolsOs = os;
+    toolsOsVersion = osVersion;
+}
+
+Engine *Engine::tools(Failure *failure)
+{
+    QMutexLocker l(&toolsLock);
+    if (toolsEngine)
+        return toolsEngine;
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/engine-tools");
+    QDir().mkpath(dir);
+    Config cfg;
+    cfg.dir = dir;
+    cfg.name = QStringLiteral("tools");
+    cfg.os = toolsOs;
+    cfg.osVersion = toolsOsVersion;
+    cfg.version = QCoreApplication::applicationVersion();
+    toolsEngine = open(cfg, failure);
+    return toolsEngine;
 }
 
 Engine::~Engine()

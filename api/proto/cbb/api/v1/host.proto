@@ -33,8 +33,6 @@ message HostListenResult {
   uint32 port = 1;
 }
 
-message HostUnlisten {}
-
 // host.pause: the app went to the background.
 message HostPause {}
 
@@ -293,74 +291,30 @@ message HostPushOpenResult {
   }
 }
 
-// host.bug.report: filter and seal a bug report.
-message HostBugReport {
-  // "panic" or "error".
-  string kind = 1;
-  Error error = 2;
-  string app = 3;
-  string version = 4;
-  string build = 5;
-  string os = 6;
-  string os_version = 7;
-  string model = 8;
-  string arch = 9;
-  string log = 10;
-  repeated string names = 11;
-  uint64 now_ms = 12;
-  // The app's saved bug state, as the last answer gave it.
-  bytes state = 13;
-}
+// host.bug.outbox (an engine inside the app, which posts nothing itself):
+// the bug reports to post now, the person's allowed ones and those whose
+// time to try again came. The app posts each body to its url and answers
+// host.bug.sent.
+message HostBugOutbox {}
 
-message HostBugReportResult {
-  string report = 1;
-  string fingerprint = 2;
-  bytes post = 3;
-  string url = 4;
-  // "ask", "send" or "skip".
-  string action = 5;
-  bool offer_always = 6;
-  string fixed_in = 7;
-}
+message HostBugOutboxResult {
+  repeated Post posts = 1;
 
-// host.bug.allow: the person agreed to send (and maybe always).
-message HostBugAllow {
-  bytes state = 1;
-  bool always = 2;
-}
-
-// host.bug.cancel: discard the report that waits.
-message HostBugCancel {
-  bytes state = 1;
-}
-
-// host.bug.sent: the app posted the report, or it failed and waits.
-message HostBugSent {
-  bytes state = 1;
-  string fingerprint = 2;
-  string version = 3;
-  bytes post = 4;
-  bool ok = 5;
-  string fixed_in = 6;
-  uint64 now_ms = 7;
-}
-
-// host.bug.pending: reports that wait to be sent again.
-message HostBugPending {
-  bytes state = 1;
-  uint64 now_ms = 2;
-}
-
-message HostBugResult {
-  bytes state = 1;
-  repeated Queued queue = 2;
-
-  message Queued {
+  message Post {
     string fingerprint = 1;
     string version = 2;
-    bytes post = 3;
-    uint64 at_ms = 4;
+    string url = 3;
+    bytes body = 4;
   }
+}
+
+// host.bug.sent: the app posted a report of the outbox, or it did not go
+// and waits for its next try.
+message HostBugSent {
+  string fingerprint = 1;
+  bool ok = 2;
+  // The release the server says fixes the break, when it knows one.
+  string fixed_in = 3;
 }
 
 // host.release.check: verify a fetched release, channel, revocation list

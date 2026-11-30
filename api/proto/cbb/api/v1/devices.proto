@@ -176,17 +176,9 @@ message DevicesArrange {
   message Reset {}
 }
 
-// devices.rename_self: this device's own name (at most 64 bytes).
-message DevicesRenameSelf {
-  string name = 1;
-}
-
-message DevicesRenameSelfResult {
-  string previous = 1;
-}
-
-// devices.display_name: the name another device is shown by (the main
-// device; with core 0.6 also an admin). An empty name clears it.
+// devices.display_name: the name a device is shown by, this one's own as
+// well as another's (the main device; with core 0.6 also an admin). An
+// empty name clears it.
 message DevicesDisplayName {
   bytes device = 1;
   string name = 2;

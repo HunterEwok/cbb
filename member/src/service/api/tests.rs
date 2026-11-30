@@ -111,6 +111,16 @@ fn an_app_runs_on_the_service_socket() {
     let R::EngineBug(bug) = app.ok(Op::EngineBug(Default::default())) else { panic!("no bug answer") };
     assert!(bug.report.is_empty() && bug.action.is_empty());
     assert!(matches!(app.ok(Op::EngineBugAnswer(api::EngineBugAnswer { allow: false, always: false })), R::Done(_)));
+    // The Mac app files its own break as the phones do; this build has no
+    // robot key, so the core skips it and none waits.
+    let report = api::EngineBugReport {
+        kind: "error".into(),
+        error: Some(api::Error { code: "app/broke".into(), details: "the window broke".into(), ..Default::default() }),
+        app: "mac".into(),
+        ..Default::default()
+    };
+    let R::EngineBug(bug) = app.ok(Op::EngineBugReport(report)) else { panic!("no bug answer") };
+    assert!(["ask", ""].contains(&bug.action.as_str()), "{bug:?}");
 
     let R::DevicesList(d) = app.ok(Op::DevicesList(api::DevicesList { offline: true })) else { panic!() };
     assert_eq!(d.devices.len(), 3);

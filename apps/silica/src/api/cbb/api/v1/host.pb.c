@@ -18,9 +18,6 @@ PB_BIND(cbb_api_v1_HostListen, cbb_api_v1_HostListen, AUTO)
 PB_BIND(cbb_api_v1_HostListenResult, cbb_api_v1_HostListenResult, AUTO)
 
 
-PB_BIND(cbb_api_v1_HostUnlisten, cbb_api_v1_HostUnlisten, AUTO)
-
-
 PB_BIND(cbb_api_v1_HostPause, cbb_api_v1_HostPause, AUTO)
 
 
@@ -150,28 +147,16 @@ PB_BIND(cbb_api_v1_HostPushOpenResult_PushWaits, cbb_api_v1_HostPushOpenResult_P
 PB_BIND(cbb_api_v1_HostPushOpenResult_PushEvent, cbb_api_v1_HostPushOpenResult_PushEvent, AUTO)
 
 
-PB_BIND(cbb_api_v1_HostBugReport, cbb_api_v1_HostBugReport, AUTO)
+PB_BIND(cbb_api_v1_HostBugOutbox, cbb_api_v1_HostBugOutbox, AUTO)
 
 
-PB_BIND(cbb_api_v1_HostBugReportResult, cbb_api_v1_HostBugReportResult, AUTO)
+PB_BIND(cbb_api_v1_HostBugOutboxResult, cbb_api_v1_HostBugOutboxResult, AUTO)
 
 
-PB_BIND(cbb_api_v1_HostBugAllow, cbb_api_v1_HostBugAllow, AUTO)
-
-
-PB_BIND(cbb_api_v1_HostBugCancel, cbb_api_v1_HostBugCancel, AUTO)
+PB_BIND(cbb_api_v1_HostBugOutboxResult_Post, cbb_api_v1_HostBugOutboxResult_Post, AUTO)
 
 
 PB_BIND(cbb_api_v1_HostBugSent, cbb_api_v1_HostBugSent, AUTO)
-
-
-PB_BIND(cbb_api_v1_HostBugPending, cbb_api_v1_HostBugPending, AUTO)
-
-
-PB_BIND(cbb_api_v1_HostBugResult, cbb_api_v1_HostBugResult, AUTO)
-
-
-PB_BIND(cbb_api_v1_HostBugResult_Queued, cbb_api_v1_HostBugResult_Queued, AUTO)
 
 
 PB_BIND(cbb_api_v1_HostReleaseCheck, cbb_api_v1_HostReleaseCheck, AUTO)

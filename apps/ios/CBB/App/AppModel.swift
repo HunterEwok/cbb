@@ -537,19 +537,21 @@ final class AppModel: ObservableObject {
         if let live = group as? LiveGroup {
             live.onPanic = { [weak self] details, log in self?.broke(kind: "panic", name: "panic", details: details, log: log) }
             live.onReceived = { [weak self] r in self?.received = r }
+            // Reports that waited for the network go now, and one that
+            // waits for the person's answer is asked about.
             let bugs = self.bugs
-            Task.detached { bugs.resend() }
+            Task.detached {
+                _ = try? bugs.send()
+                let waiting = try? bugs.waiting()
+                await MainActor.run { if waiting?.action == "ask", !Self.showsErrorDetails { self.bug = waiting } }
+            }
         }
     }
 
     // MARK: Bug reports
 
-    /// The bug reports' state in the app's defaults, posted with URLSession.
-    nonisolated let bugs = BugReports(
-        load: { UserDefaults.standard.data(forKey: "BugState") },
-        save: { UserDefaults.standard.set($0, forKey: "BugState") },
-        post: AppModel.postBug
-    )
+    /// The bug reports, kept by the engine and posted with URLSession.
+    nonisolated let bugs = BugReports(post: AppModel.postBug)
 
     /// Something broke: in debug mode `message` shows it whole; in release
     /// mode the core's report is offered (asked, sent by itself when the
@@ -557,11 +559,8 @@ final class AppModel: ObservableObject {
     func broke(kind: String, name: String, details: String, log lines: [String]) {
         log.error("\(kind, privacy: .public): \(details, privacy: .public)")
         let summary = String(localized: "Something in CBB broke. It started again.", bundle: .app)
-        var i = BugReports.Input(kind: kind, name: name, message: "Something in CBB broke, and it started again.",
-                                 details: details, app: "ios", version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
+        var i = BugReports.Input(kind: kind, name: name, message: "Something in CBB broke, and it started again.", details: details)
         i.build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
-        i.os = "ios"
-        i.os_version = ProcessInfo.processInfo.operatingSystemVersionString
         i.model = Self.machine
         #if arch(arm64)
         i.arch = "arm64"
@@ -572,7 +571,7 @@ final class AppModel: ObservableObject {
         i.names = devices.map(\.name)
         let bugs = self.bugs
         Task.detached {
-            let offer = try? bugs.offer(i)
+            let offer = try? bugs.file(i)
             await MainActor.run {
                 if Self.showsErrorDetails {
                     self.message = summary + "\n\n" + details
@@ -580,7 +579,8 @@ final class AppModel: ObservableObject {
                 }
                 switch offer?.action {
                 case "ask": self.bug = offer
-                case "send": if let offer { Task.detached { bugs.send(offer) } }
+                // Allowed always: the engine queued it.
+                case "send": Task.detached { _ = try? bugs.send() }
                 default: self.message = summary
                 }
             }
@@ -590,17 +590,22 @@ final class AppModel: ObservableObject {
     /// The user allowed the report on screen, and maybe always; it goes in
     /// the background.
     func allowBug(always: Bool) {
-        guard let o = bug else { return }
+        guard bug != nil else { return }
         bug = nil
         let bugs = self.bugs
         Task.detached {
-            try? bugs.allow(always: always)
-            bugs.send(o)
+            try? bugs.answer(allow: true, always: always)
+            _ = try? bugs.send()
         }
     }
 
     /// The user cancelled the report: nothing goes.
-    func cancelBug() { bug = nil }
+    func cancelBug() {
+        guard bug != nil else { return }
+        bug = nil
+        let bugs = self.bugs
+        Task.detached { try? bugs.answer(allow: false) }
+    }
 
     /// The device's model identifier, as iPhone17,1.
     nonisolated static var machine: String {

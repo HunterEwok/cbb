@@ -124,6 +124,34 @@ public class Away(
     schemaIndex = 10,
   )
   public val period_overdue: Boolean = false,
+  /**
+   * This computer serves as a hub of the group.
+   */
+  @field:WireField(
+    tag = 12,
+    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+    label = WireField.Label.OMIT_IDENTITY,
+    schemaIndex = 11,
+  )
+  public val serving: Boolean = false,
+  /**
+   * On a hub: its tunnel hides as AmneziaWG, and its clients may come over
+   * VLESS to its forwarder.
+   */
+  @field:WireField(
+    tag = 13,
+    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+    label = WireField.Label.OMIT_IDENTITY,
+    schemaIndex = 12,
+  )
+  public val obfuscated: Boolean = false,
+  @field:WireField(
+    tag = 14,
+    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+    label = WireField.Label.OMIT_IDENTITY,
+    schemaIndex = 13,
+  )
+  public val vless: Boolean = false,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<Away, Nothing>(ADAPTER, unknownFields) {
   @Deprecated(
@@ -147,6 +175,9 @@ public class Away(
     if (detail != other.detail) return false
     if (period_due != other.period_due) return false
     if (period_overdue != other.period_overdue) return false
+    if (serving != other.serving) return false
+    if (obfuscated != other.obfuscated) return false
+    if (vless != other.vless) return false
     return true
   }
 
@@ -165,6 +196,9 @@ public class Away(
       result = result * 37 + detail.hashCode()
       result = result * 37 + period_due.hashCode()
       result = result * 37 + period_overdue.hashCode()
+      result = result * 37 + serving.hashCode()
+      result = result * 37 + obfuscated.hashCode()
+      result = result * 37 + vless.hashCode()
       super.hashCode = result
     }
     return result
@@ -183,6 +217,9 @@ public class Away(
     result += """detail=${sanitize(detail)}"""
     result += """period_due=$period_due"""
     result += """period_overdue=$period_overdue"""
+    result += """serving=$serving"""
+    result += """obfuscated=$obfuscated"""
+    result += """vless=$vless"""
     return result.joinToString(prefix = "Away{", separator = ", ", postfix = "}")
   }
 
@@ -198,8 +235,11 @@ public class Away(
     detail: String = this.detail,
     period_due: Boolean = this.period_due,
     period_overdue: Boolean = this.period_overdue,
+    serving: Boolean = this.serving,
+    obfuscated: Boolean = this.obfuscated,
+    vless: Boolean = this.vless,
     unknownFields: ByteString = this.unknownFields,
-  ): Away = Away(on, hub, standby, through, relay, forwarder, keys_in_file, error, detail, period_due, period_overdue, unknownFields)
+  ): Away = Away(on, hub, standby, through, relay, forwarder, keys_in_file, error, detail, period_due, period_overdue, serving, obfuscated, vless, unknownFields)
 
   public companion object {
     @JvmField
@@ -246,6 +286,15 @@ public class Away(
         if (value.period_overdue != false) {
           size += ProtoAdapter.BOOL.encodedSizeWithTag(11, value.period_overdue)
         }
+        if (value.serving != false) {
+          size += ProtoAdapter.BOOL.encodedSizeWithTag(12, value.serving)
+        }
+        if (value.obfuscated != false) {
+          size += ProtoAdapter.BOOL.encodedSizeWithTag(13, value.obfuscated)
+        }
+        if (value.vless != false) {
+          size += ProtoAdapter.BOOL.encodedSizeWithTag(14, value.vless)
+        }
         return size
       }
 
@@ -283,11 +332,29 @@ public class Away(
         if (value.period_overdue != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 11, value.period_overdue)
         }
+        if (value.serving != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 12, value.serving)
+        }
+        if (value.obfuscated != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 13, value.obfuscated)
+        }
+        if (value.vless != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 14, value.vless)
+        }
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: Away) {
         writer.writeBytes(value.unknownFields)
+        if (value.vless != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 14, value.vless)
+        }
+        if (value.obfuscated != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 13, value.obfuscated)
+        }
+        if (value.serving != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 12, value.serving)
+        }
         if (value.period_overdue != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 11, value.period_overdue)
         }
@@ -335,10 +402,13 @@ public class Away(
         var detail: String = ""
         var period_due: Boolean = false
         var period_overdue: Boolean = false
+        var serving: Boolean = false
+        var obfuscated: Boolean = false
+        var vless: Boolean = false
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
-              1, 3, 7, 10, 11 -> {
+              1, 3, 7, 10, 11, 12, 13, 14 -> {
                 reader.readUnknownField(tag)
                 return@forEachTag Unit
               }
@@ -356,6 +426,9 @@ public class Away(
             9 -> detail = ProtoAdapter.STRING.decode(reader)
             10 -> period_due = ProtoAdapter.BOOL.decode(reader)
             11 -> period_overdue = ProtoAdapter.BOOL.decode(reader)
+            12 -> serving = ProtoAdapter.BOOL.decode(reader)
+            13 -> obfuscated = ProtoAdapter.BOOL.decode(reader)
+            14 -> vless = ProtoAdapter.BOOL.decode(reader)
             else -> reader.readUnknownField(tag)
           }
         }
@@ -371,6 +444,9 @@ public class Away(
           detail = detail,
           period_due = period_due,
           period_overdue = period_overdue,
+          serving = serving,
+          obfuscated = obfuscated,
+          vless = vless,
           unknownFields = unknownFields
         )
       }

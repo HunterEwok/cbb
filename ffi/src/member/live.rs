@@ -846,6 +846,11 @@ impl Phone {
                     mesh.write_by(&key, |set, k| writers::remove(set, k, &a.device, now))?.0
                 }
                 "rename" => mesh.write_by(&key, |set, k| writers::rename(set, k, &a.device, &a.name, now))?.0,
+                // The root voids both histories of every key that signed two.
+                "resolve" => {
+                    let (who, _) = mesh.write_by(&key, |set, k| writers::resolve(set, k, now))?;
+                    return Ok(json!({ "names": who }));
+                }
                 "freeze" | "thaw" => {
                     if named_me() {
                         return Err(Error::msg("a device cannot freeze or unfreeze itself"));

@@ -5,219 +5,160 @@
 
 #include "errors.h"
 
-#include <QCoreApplication>
-#include <QDateTime>
-#include <QDir>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QNetworkReply>
 #include <QNetworkRequest>
-#include <QSettings>
-#include <QStandardPaths>
 #include <QUrl>
-
-namespace {
-
-const char stateKey[] = "bug/state";
-const char url[] = "https://bug.cbb.tools/";
-
-uint64_t nowMs()
-{
-    return uint64_t(QDateTime::currentMSecsSinceEpoch());
-}
-
-} // namespace
 
 Bugs::Bugs(QObject *parent) : QObject(parent) {}
 
-Bugs::~Bugs()
-{
-    delete m_engine;
-}
+Bugs::~Bugs() = default;
 
 Engine *Bugs::engine()
 {
-    if (m_engine)
-        return m_engine;
-    const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/engine-tools");
-    QDir().mkpath(dir);
-    Engine::Config cfg;
-    cfg.dir = dir;
-    cfg.name = QStringLiteral("tools");
-    cfg.os = QStringLiteral("aurora");
-    cfg.version = QCoreApplication::applicationVersion();
     Failure failure;
-    m_engine = Engine::open(cfg, &failure);
-    if (!m_engine)
+    Engine *e = Engine::tools(&failure);
+    if (!e)
         Errors::log(QStringLiteral("bug: no engine: %1 %2").arg(failure.message, failure.details));
-    return m_engine;
-}
-
-QByteArray Bugs::state() const
-{
-    return QSettings().value(QLatin1String(stateKey)).toByteArray();
-}
-
-void Bugs::keep(const Api::Response &answer)
-{
-    if (answer->which_result != cbb_api_v1_Response_host_bug_tag)
-        return;
-    const QByteArray s = Api::bytes(answer->result.host_bug.state);
-    if (!s.isEmpty())
-        QSettings().setValue(QLatin1String(stateKey), s);
-}
-
-bool Bugs::offerAlways() const
-{
-    return m_offer.value(QStringLiteral("offer_always")).toBool();
-}
-
-QString Bugs::fixedIn() const
-{
-    return m_offer.value(QStringLiteral("fixed_in")).toString();
+    return e;
 }
 
 QString Bugs::report() const
 {
-    return QString::fromUtf8(QJsonDocument::fromJson(m_offer.value(QStringLiteral("report")).toString().toUtf8()).toJson(QJsonDocument::Indented));
+    return m_report;
 }
 
-QString Bugs::offer(const QJsonObject &input)
+QString Bugs::take(const Api::Response &answer)
+{
+    if (answer->which_result != cbb_api_v1_Response_engine_bug_tag)
+        return QString();
+    const cbb_api_v1_EngineBugResult &b = answer->result.engine_bug;
+    const QString action = Api::text(b.action);
+    if (action == QStringLiteral("ask") && !Api::text(b.report).isEmpty()) {
+        m_report = Api::text(b.report);
+        m_offerAlways = b.offer_always;
+        m_fixedIn = Api::text(b.fixed_in);
+        emit changed();
+    }
+    return Api::text(b.report).isEmpty() ? QString() : action;
+}
+
+QString Bugs::file(const QJsonObject &input)
 {
     Engine *e = engine();
     if (!e)
         return QString();
     Api::Arena a;
-    cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_host_bug_report_tag);
-    cbb_api_v1_HostBugReport &b = r.op.host_bug_report;
+    cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_engine_bug_report_tag);
+    cbb_api_v1_EngineBugReport &b = r.op.engine_bug_report;
     const auto text = [&](const char *key) { return a.str(input.value(QLatin1String(key)).toString()); };
     b.kind = text("kind");
     b.has_error = true;
     b.error.code = text("name");
     b.error.message = text("message");
     b.error.details = text("details");
-    b.app = text("app");
-    b.version = text("version");
-    b.os = text("os");
-    b.os_version = text("os_version");
+    b.app = a.str(QStringLiteral("aurora"));
     b.model = text("model");
     b.arch = text("arch");
-    QStringList log;
-    for (const QJsonValue &l : input.value(QStringLiteral("log")).toArray())
-        log << l.toString();
-    b.log = a.str(log.join(QLatin1Char('\n')));
-    const QJsonArray names = input.value(QStringLiteral("names")).toArray();
-    b.names_count = pb_size_t(names.size());
-    b.names = static_cast<char **>(a.array(size_t(names.size()), sizeof(char *)));
-    for (int i = 0; i < names.size(); ++i)
-        b.names[i] = a.str(names.at(i).toString());
-    b.now_ms = nowMs();
-    b.state = a.bytes(state());
+    const auto list = [&](const char *key, pb_size_t *count) {
+        const QJsonArray v = input.value(QLatin1String(key)).toArray();
+        *count = pb_size_t(v.size());
+        auto **out = static_cast<char **>(a.array(size_t(v.size()), sizeof(char *)));
+        for (int i = 0; i < v.size(); ++i)
+            out[i] = a.str(v.at(i).toString());
+        return out;
+    };
+    b.log = list("log", &b.log_count);
+    b.names = list("names", &b.names_count);
     Api::Response answer(cbb_api_v1_Response_fields);
     Failure failure;
     if (!e->call(r, answer, &failure)) {
         Errors::log(QStringLiteral("bug: no report: %1 %2").arg(failure.message, failure.details));
         return QString();
     }
-    const cbb_api_v1_HostBugReportResult &res = answer->result.host_bug_report;
-    const QString action = Api::text(res.action);
-    const QString report = Api::text(res.report);
-    const QString version = QJsonDocument::fromJson(report.toUtf8()).object().value(QStringLiteral("version")).toString();
-    if (action == QStringLiteral("ask")) {
-        m_offer = QJsonObject{
-            {QStringLiteral("report"), report},
-            {QStringLiteral("fingerprint"), Api::text(res.fingerprint)},
-            {QStringLiteral("version"), version},
-            {QStringLiteral("url"), Api::text(res.url)},
-            {QStringLiteral("offer_always"), res.offer_always},
-            {QStringLiteral("fixed_in"), Api::text(res.fixed_in)},
-        };
-        m_offerPost = Api::bytes(res.post);
-        emit changed();
-    } else if (action == QStringLiteral("send")) {
-        send(Api::text(res.fingerprint), version, Api::bytes(res.post), Api::text(res.url));
-    }
+    const QString action = take(answer);
+    // Allowed always: the engine queued it.
+    if (action == QStringLiteral("send"))
+        send();
     return action;
 }
 
-void Bugs::allow(bool always)
-{
-    if (m_offer.isEmpty())
-        return;
-    const QJsonObject o = m_offer;
-    const QByteArray post = m_offerPost;
-    m_offer = QJsonObject();
-    m_offerPost.clear();
-    emit changed();
-    if (Engine *e = engine()) {
-        Api::Arena a;
-        cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_host_bug_allow_tag);
-        r.op.host_bug_allow.state = a.bytes(state());
-        r.op.host_bug_allow.always = always;
-        Api::Response answer(cbb_api_v1_Response_fields);
-        Failure failure;
-        if (e->call(r, answer, &failure))
-            keep(answer);
-    }
-    send(o.value(QStringLiteral("fingerprint")).toString(), o.value(QStringLiteral("version")).toString(), post,
-         o.value(QStringLiteral("url")).toString());
-}
-
-void Bugs::cancel()
-{
-    m_offer = QJsonObject();
-    m_offerPost.clear();
-    emit changed();
-}
-
-void Bugs::send(const QString &fingerprint, const QString &version, const QByteArray &post, const QString &to)
-{
-    if (post.isEmpty())
-        return;
-    QNetworkRequest req(QUrl(to.isEmpty() ? QString::fromLatin1(url) : to));
-    req.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
-    QNetworkReply *reply = m_net.post(req, post);
-    connect(reply, &QNetworkReply::finished, this, [this, reply, fingerprint, version, post]() {
-        reply->deleteLater();
-        const bool ok = reply->error() == QNetworkReply::NoError && reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 200;
-        const QString fixed = ok ? QJsonDocument::fromJson(reply->read(4096)).object().value(QStringLiteral("fixed_in")).toString() : QString();
-        if (!ok)
-            Errors::log(QStringLiteral("bug: the report did not go, it waits: %1").arg(reply->errorString()));
-        Engine *e = engine();
-        if (!e)
-            return;
-        Api::Arena a;
-        cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_host_bug_sent_tag);
-        cbb_api_v1_HostBugSent &s = r.op.host_bug_sent;
-        s.state = a.bytes(state());
-        s.fingerprint = a.str(fingerprint);
-        s.version = a.str(version);
-        s.post = a.bytes(post);
-        s.ok = ok;
-        s.fixed_in = a.str(fixed);
-        s.now_ms = nowMs();
-        Api::Response answer(cbb_api_v1_Response_fields);
-        Failure failure;
-        if (e->call(r, answer, &failure))
-            keep(answer);
-    });
-}
-
-void Bugs::resend()
+void Bugs::answer(bool allow, bool always)
 {
     Engine *e = engine();
     if (!e)
         return;
-    Api::Arena a;
-    cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_host_bug_pending_tag);
-    r.op.host_bug_pending.state = a.bytes(state());
-    r.op.host_bug_pending.now_ms = nowMs();
+    cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_engine_bug_answer_tag);
+    r.op.engine_bug_answer.allow = allow;
+    r.op.engine_bug_answer.always = always;
     Api::Response answer(cbb_api_v1_Response_fields);
     Failure failure;
     if (!e->call(r, answer, &failure))
+        Errors::log(QStringLiteral("bug: the answer did not keep: %1 %2").arg(failure.message, failure.details));
+}
+
+void Bugs::allow(bool always)
+{
+    if (m_report.isEmpty())
         return;
-    keep(answer);
-    const cbb_api_v1_HostBugResult &res = answer->result.host_bug;
-    for (pb_size_t i = 0; i < res.queue_count; ++i)
-        send(Api::text(res.queue[i].fingerprint), Api::text(res.queue[i].version), Api::bytes(res.queue[i].post), QString());
+    m_report.clear();
+    emit changed();
+    answer(true, always);
+    send();
+}
+
+void Bugs::cancel()
+{
+    if (m_report.isEmpty())
+        return;
+    m_report.clear();
+    emit changed();
+    answer(false, false);
+}
+
+void Bugs::send()
+{
+    Engine *e = engine();
+    if (!e)
+        return;
+    cbb_api_v1_Request outbox = Api::request(cbb_api_v1_Request_host_bug_outbox_tag);
+    Api::Response answer(cbb_api_v1_Response_fields);
+    Failure failure;
+    if (!e->call(outbox, answer, &failure)) {
+        Errors::log(QStringLiteral("bug: no outbox: %1 %2").arg(failure.message, failure.details));
+        return;
+    }
+    const cbb_api_v1_HostBugOutboxResult &out = answer->result.host_bug_outbox;
+    for (pb_size_t i = 0; i < out.posts_count; ++i) {
+        const QString fingerprint = Api::text(out.posts[i].fingerprint);
+        QNetworkRequest req(QUrl(Api::text(out.posts[i].url)));
+        req.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
+        QNetworkReply *reply = m_net.post(req, Api::bytes(out.posts[i].body));
+        connect(reply, &QNetworkReply::finished, this, [this, reply, fingerprint]() {
+            reply->deleteLater();
+            const bool ok = reply->error() == QNetworkReply::NoError && reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 200;
+            const QString fixed = ok ? QJsonDocument::fromJson(reply->read(4096)).object().value(QStringLiteral("fixed_in")).toString() : QString();
+            if (!ok)
+                Errors::log(QStringLiteral("bug: the report did not go, it waits: %1").arg(reply->errorString()));
+            Engine *en = engine();
+            if (!en)
+                return;
+            Api::Arena a;
+            cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_host_bug_sent_tag);
+            r.op.host_bug_sent.fingerprint = a.str(fingerprint);
+            r.op.host_bug_sent.ok = ok;
+            r.op.host_bug_sent.fixed_in = a.str(fixed);
+            Api::Response sent(cbb_api_v1_Response_fields);
+            Failure failure;
+            en->call(r, sent, &failure);
+        });
+    }
+    // One that waits for the person's answer since the last time.
+    if (m_report.isEmpty() && !Errors::showDetails()) {
+        cbb_api_v1_Request bug = Api::request(cbb_api_v1_Request_engine_bug_tag);
+        Api::Response waiting(cbb_api_v1_Response_fields);
+        if (e->call(bug, waiting, &failure))
+            take(waiting);
+    }
 }

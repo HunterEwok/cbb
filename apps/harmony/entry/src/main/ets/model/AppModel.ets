@@ -129,7 +129,7 @@ export class AppModel {
     this.dir = dir;
     this.prefs = prefs;
     this.events.init(prefs);
-    this.bugs.init(prefs, this.member);
+    this.bugs.init(this.member);
     this.deviceList = prefs.getSync('device_list', false) as boolean;
     this.wideLayout = prefs.getSync('wide_layout', 'orbit') as string;
     this.advanced = prefs.getSync('advanced', false) as boolean;
@@ -852,18 +852,16 @@ export class AppModel {
   }
 
   // The engine broke and started what broke again (docs/api.md, "Errors and
-  // logs"): in release mode the app asks to send a report, in debug mode
-  // the error shows whole and nothing is asked.
+  // logs"): the app files it with the engine; in release mode the app asks
+  // to send the report, in debug mode the error shows whole and nothing is
+  // asked.
   private panicked(details: string): void {
     this.show(Errors.shown(new Failure(t('bug_broke_restarted'), details)));
-    if (!Errors.showDetails()) {
-      this.bugs.offer({
-        kind: 'panic', error: { code: 'panic', message: 'Something in CBB broke, and it started again.', details: details },
-        app: OS, version: AppStorage.get<string>('version') ?? '', os: OS, osVersion: osVersion(),
-        model: deviceInfo.productModel, arch: deviceInfo.abiList, log: this.member.recentLog.join('\n'),
-        names: this.member.devices.map((d: Device) => d.name)
-      });
-    }
+    this.bugs.file({
+      kind: 'panic', error: { code: 'panic', message: 'Something in CBB broke, and it started again.', details: details },
+      model: deviceInfo.productModel, arch: deviceInfo.abiList, log: this.member.recentLog,
+      names: this.member.devices.map((d: Device) => d.name)
+    }, !Errors.showDetails());
   }
 
   setDeviceList(on: boolean): void {

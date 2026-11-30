@@ -66,7 +66,7 @@ class AppModel(private val app: Context) {
      * release mode [bug] holds the report to ask about ("Oops, something
      * broke"), which the user allows or cancels.
      */
-    val bugs by lazy { BugReports(ToolsEngine.of(app), { settings.bugState }, { settings.bugState = it }, ::postBug) }
+    val bugs by lazy { BugReports(ToolsEngine.of(app), ::postBug) }
     var bug by mutableStateOf<BugReports.Offer?>(null)
         private set
 
@@ -95,8 +95,13 @@ class AppModel(private val app: Context) {
     init {
         loadTiles()
         group.onPanic = { details, log -> broke("panic", "panic", details, log) }
-        // Reports that waited for the network go now.
-        Thread({ runCatching { bugs.resend() }.onFailure { Log.w(TAG, "sending the waiting bug reports", it) } }, "bugs").start()
+        // Reports that waited for the network go now, and one that waits for
+        // the person's answer is asked about.
+        Thread({
+            runCatching { bugs.send() }.onFailure { Log.w(TAG, "sending the waiting bug reports", it) }
+            val waiting = runCatching { bugs.waiting() }.getOrNull()
+            if (waiting?.action == "ask" && !settings.showsErrorDetails) Handler(Looper.getMainLooper()).post { bug = waiting }
+        }, "bugs").start()
         // A command from an admin changes this phone's mode on the node's thread.
         group.onModeChanged = {
             Handler(Looper.getMainLooper()).post { devices = group.devices }
@@ -1284,13 +1289,11 @@ class AppModel(private val app: Context) {
         Log.e(TAG, "$kind: $details")
         Thread({
             val offer = runCatching {
-                bugs.offer(
+                bugs.file(
                     BugReports.Input(
                         kind = kind, name = name,
                         message = "Something in CBB broke, and it started again.",
-                        details = details, app = "android",
-                        version = ApkUpdate.versionName(app).orEmpty(),
-                        os = "android", osVersion = Build.VERSION.RELEASE.orEmpty(),
+                        details = details,
                         model = Build.MODEL.orEmpty(), arch = Build.SUPPORTED_ABIS.firstOrNull().orEmpty(),
                         log = log, names = group.devices.map { it.name },
                     ),
@@ -1303,7 +1306,8 @@ class AppModel(private val app: Context) {
                 }
                 when (offer?.action) {
                     "ask" -> bug = offer
-                    "send" -> Thread({ bugs.send(offer) }, "bugs").start()
+                    // Allowed always: the engine queued it.
+                    "send" -> Thread({ runCatching { bugs.send() } }, "bugs").start()
                     else -> message = Note(R.string.bug_broke_restarted, error = true)
                 }
             }
@@ -1312,17 +1316,21 @@ class AppModel(private val app: Context) {
 
     /** The user allowed the report on screen, and maybe always; it goes in the background. */
     fun allowBug(always: Boolean) {
-        val o = bug ?: return
+        bug ?: return
         bug = null
         Thread({
-            bugs.allow(always)
-            bugs.send(o)
+            runCatching {
+                bugs.answer(allow = true, always = always)
+                bugs.send()
+            }.onFailure { Log.w(TAG, "sending the bug report", it) }
         }, "bugs").start()
     }
 
     /** The user cancelled the report: nothing goes. */
     fun cancelBug() {
+        bug ?: return
         bug = null
+        Thread({ runCatching { bugs.answer(allow = false) } }, "bugs").start()
     }
 
     /** Posts a report's body; the server's answer, or an exception when it did not go. */
