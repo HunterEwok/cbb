@@ -321,13 +321,13 @@ fn processes_step_by_themselves_when_asked() {
     let events = Arc::new(Mutex::new(Vec::new()));
     let (tx, rx) = std::sync::mpsc::channel();
     let e = events.clone();
+    // The event is kept before the test is woken, so that it counts it.
     let sink: Events = Arc::new(move |ev: api::Event| {
-        if let Some(event::Event::Process(s)) = &ev.event
-            && matches!(s.state, Some(Ps::Done(_)))
-        {
+        let done = matches!(&ev.event, Some(event::Event::Process(s)) if matches!(s.state, Some(Ps::Done(_))));
+        e.lock().unwrap().push(ev);
+        if done {
             let _ = tx.send(());
         }
-        e.lock().unwrap().push(ev);
     });
     let cfg = api::engine_config::Fake { scenario: "no_group".into(), step_ms: 1 };
     let fake = Fake::new(&cfg, "", "ios", sink).unwrap();
