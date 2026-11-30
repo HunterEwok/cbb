@@ -8,7 +8,7 @@ require (
 	github.com/HunterEwok/cbb v0.0.0
 	github.com/coder/websocket v1.8.15
 	github.com/godbus/dbus/v5 v5.2.2
-	github.com/wailsapp/wails/v3 v3.2.0-nightly.20261103
+	github.com/wailsapp/wails/v3 v3.2.0-nightly.20261123
 	golang.org/x/sys v0.50.0
 	rsc.io/qr v0.2.0
 )
