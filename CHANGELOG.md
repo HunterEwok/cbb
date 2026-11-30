@@ -78,8 +78,9 @@ All notable changes to cbb are documented in this file. The format follows
   Gradle 9.9.2, CameraX 1.7.0, Compose BOM 2026.11.01 (the Android apps now build against
   API 37.1), Robolectric 4.18.1 and the UnifiedPush connector 3.3.6; swift-crypto 5.1.2;
   TypeScript 7.0.2 for the HarmonyOS app's tests under Node, and protobuf.js 7.6.6 with its
-  command line 1.3.3 for its messages and their tests; CodeQL's actions 4.39.4 and
-  Scorecard's 2.6.0.
+  command line 1.3.3 for its messages and their tests; nanopb 0.4.9.3 for the Aurora app's
+  messages, its runtime and its generator, which runs with protobuf 7.36.2 and grpcio-tools
+  1.85.3; CodeQL's actions 4.39.4 and Scorecard's 2.6.0.
 - The HarmonyOS app's tests under Node build its ArkTS with TypeScript 7's `tsc`, which reads
   copies of the `.ets` files as `.ts`; the source maps still name the `.ets` lines.
 
