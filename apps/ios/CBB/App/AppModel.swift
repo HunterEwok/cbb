@@ -19,7 +19,7 @@ protocol GroupController: AnyObject {
     /// The device tiles as the member keeps them, with the user's change op
     /// applied first (docs/apps.md, "What the member shows"); nil while no
     /// member runs. A change that does not fit throws and changes nothing.
-    func view(_ op: Arrangement.Op?) throws -> Arrangement.View<CoreMember.TileDevice>?
+    func view(_ op: Arrangement.Op?) throws -> Arrangement.View<String>?
     /// Whether this phone may add and remove devices.
     var isAdmin: Bool { get }
     var computers: [AppModel.Computer] { get }
@@ -79,7 +79,7 @@ protocol GroupController: AnyObject {
     /// Puts text where a computer's focus is; only an admin phone does.
     func paste(_ id: String, text: String, method: String, enter: Bool, secret: Bool) async throws
     /// Pastes a picture or files where a computer's focus is; only an admin phone does.
-    func pasteMedia(_ id: String, parts: [CoreMember.Part], enter: Bool) async throws
+    func pasteMedia(_ id: String, parts: [Cbb_Api_V1_MediaPart], enter: Bool) async throws
     /// Runs a quick action on a device; only an admin phone does.
     func runAction(_ id: String, name: String) async throws
     /// Turns every quick action off on a device; only an admin phone does.
@@ -113,7 +113,7 @@ protocol GroupController: AnyObject {
     /// Opens a remote invitation through a hub of the group, for a device
     /// far away; ask asks the user about the device that uses it, ended gets
     /// its name or why it ended without one.
-    func invite(lifetime: Int, ask: @escaping @MainActor (CorePairing.Inviting.Request) async -> Bool,
+    func invite(lifetime: Int, ask: @escaping @MainActor (Asking) async -> Bool,
                 ended: @escaping @MainActor (Result<String, Error>) -> Void) async throws -> AppModel.Invitation
     /// The phone at a blind relay; nil without a group.
     func relayStatus() async -> AppModel.BlindRelay?
@@ -141,7 +141,17 @@ protocol GroupController: AnyObject {
     func changeRoot(_ recovery: RecoveryInput, leaveOut: [String], overWaiting: Bool) async throws
     /// Makes a group on this phone and returns its recovery sheet, which
     /// the app shows once.
-    func newGroup() async throws -> Core.RecoverySheet
+    func newGroup() async throws -> RecoverySheet
+    /// The person kept the recovery sheet the group was made with.
+    func sheetKept()
+    /// Seals the new group's recovery key on a YubiKey instead of the
+    /// sheet; plugged tells when the key was found.
+    func sealOnCard(pin: String, plugged: @escaping @MainActor () -> Void) async throws
+    /// Whether text is a remote invitation of CBB; throws when it is one
+    /// that cannot be used.
+    func readInvite(_ text: String) throws -> Bool
+    /// Drops a change of root the person did not confirm.
+    func cancelChangeRoot()
     /// Opens the group's home window: shown gets its QR code and
     /// six digits; returns the name of the device that joined.
     func openWindow(shown: @escaping @MainActor (_ qr: String, _ digits: String) -> Void) async throws -> String
@@ -151,7 +161,11 @@ protocol GroupController: AnyObject {
 }
 
 extension GroupController {
-    func newGroup() async throws -> Core.RecoverySheet { throw PendingGroup.Failure.notReady }
+    func newGroup() async throws -> RecoverySheet { throw PendingGroup.Failure.notReady }
+    func sheetKept() {}
+    func sealOnCard(pin: String, plugged: @escaping @MainActor () -> Void) async throws { throw PendingGroup.Failure.notReady }
+    func readInvite(_ text: String) throws -> Bool { false }
+    func cancelChangeRoot() {}
     func openWindow(shown: @escaping @MainActor (_ qr: String, _ digits: String) -> Void) async throws -> String {
         throw PendingGroup.Failure.notReady
     }
@@ -164,31 +178,31 @@ extension GroupController {
     func changeRoot(_ recovery: RecoveryInput, leaveOut: [String], overWaiting: Bool) async throws { throw LiveGroup.Failure.noGroup }
     /// A stand-in tag for the tests' and previews' groups.
     var groupTag: String? { hasGroup ? "group" : nil }
-    func view(_ op: Arrangement.Op?) throws -> Arrangement.View<CoreMember.TileDevice>? { nil }
+    func view(_ op: Arrangement.Op?) throws -> Arrangement.View<String>? { nil }
     func unfreeze(_ id: String) async throws {}
-    func freeze(_ id: String) async throws { throw PhoneGroup.Failure.notAdmin }
-    func makeHub(_ id: String) async throws { throw PhoneGroup.Failure.notAdmin }
+    func freeze(_ id: String) async throws { throw LiveGroup.Failure.notAdmin }
+    func makeHub(_ id: String) async throws { throw LiveGroup.Failure.notAdmin }
     var removed: Bool { false }
     func leave() async throws { throw LiveGroup.Failure.noGroup }
     var isRoot: Bool { false }
     var before06: Bool { false }
     var keyLevel: String? { nil }
-    func setKeyLevel(_ level: String) async throws { throw PhoneGroup.Failure.notRoot }
+    func setKeyLevel(_ level: String) async throws { throw LiveGroup.Failure.notRoot }
     var ttlMS: (copy: Int64, secret: Int64) { (Records.defaultTtlMS, Records.defaultSecretTtlMS) }
-    func setTtl(ms: Int64?, secretMS: Int64?) async throws { throw PhoneGroup.Failure.notAdmin }
+    func setTtl(ms: Int64?, secretMS: Int64?) async throws { throw LiveGroup.Failure.notAdmin }
     func opened(mayRead: Bool) async throws -> AppModel.SyncResult? { nil }
     func copyReceived(_ id: String) async throws -> AppModel.SyncResult? { nil }
-    func addWatch(_ request: WatchState.KeyRequest) async throws -> WatchState.Admission { throw PhoneGroup.Failure.notRoot }
+    func addWatch(_ request: WatchState.KeyRequest) async throws -> WatchState.Admission { throw LiveGroup.Failure.notRoot }
     func watchActions(for id: String) -> [String] { [] }
-    func watchBody(_ ask: WatchState.Ask) throws -> Data { throw PhoneGroup.Failure.notForWatch }
-    func deliverFromWatch(_ signed: WatchState.Signed) async throws { throw PhoneGroup.Failure.notForWatch }
+    func watchBody(_ ask: WatchState.Ask) throws -> Data { throw LiveGroup.Failure.notForWatch }
+    func deliverFromWatch(_ signed: WatchState.Signed) async throws { throw LiveGroup.Failure.notForWatch }
     func joinByInvite(_ text: String, shown: @escaping @MainActor (String) -> Void) async throws { throw PendingGroup.Failure.notReady }
     func rename(_ id: String, to name: String) async throws {}
     func setMode(_ id: String, to mode: String) async throws {}
     func setSync(_ on: Bool, forMS: Int64) throws {}
     func setMuted(_ id: String, _ on: Bool, forMS: Int64) async throws {}
     func paste(_ id: String, text: String, method: String, enter: Bool, secret: Bool) async throws {}
-    func pasteMedia(_ id: String, parts: [CoreMember.Part], enter: Bool) async throws {}
+    func pasteMedia(_ id: String, parts: [Cbb_Api_V1_MediaPart], enter: Bool) async throws {}
     func runAction(_ id: String, name: String) async throws {}
     func actionsOff(_ id: String) async throws {}
     func awayStatus() async -> (on: Bool, status: AwayFromHome.Status, error: Error?, hub: String?, hubs: [String])? { nil }
@@ -196,9 +210,9 @@ extension GroupController {
     func setForeground(_ on: Bool) {}
     func setBackground(_ on: Bool) {}
     func backgroundPass(_ running: Bool) {}
-    func invite(lifetime: Int, ask: @escaping @MainActor (CorePairing.Inviting.Request) async -> Bool,
+    func invite(lifetime: Int, ask: @escaping @MainActor (Asking) async -> Bool,
                 ended: @escaping @MainActor (Result<String, Error>) -> Void) async throws -> AppModel.Invitation {
-        throw CoreMember.Failure.notConnected
+        throw LiveGroup.Failure.notConnected
     }
     func relayStatus() async -> AppModel.BlindRelay? { nil }
     func setRelay(address: String, pin: String) async throws {}
@@ -383,7 +397,6 @@ final class AppModel: ObservableObject {
     /// to be accepted or declined (docs/apps.md, Start).
     struct PendingInvite: Equatable, Identifiable {
         let text: String
-        let invitation: Core.Invitation
         var id: String { text }
     }
     @Published var pendingInvite: PendingInvite?
@@ -486,7 +499,7 @@ final class AppModel: ObservableObject {
         var text: String
         var expires: Date
         var file: URL
-        var request: CorePairing.Inviting.Request?
+        var request: Asking?
     }
 
     @Published private(set) var invite: Invite?
@@ -518,7 +531,7 @@ final class AppModel: ObservableObject {
         isAdmin = group.isAdmin
         loadTiles()
         if let live = group as? LiveGroup {
-            live.onPanic = { [weak self] details, log in self?.broke(kind: "panic", code: 5, name: "panic", details: details, log: log) }
+            live.onPanic = { [weak self] details, log in self?.broke(kind: "panic", name: "panic", details: details, log: log) }
             live.onReceived = { [weak self] r in self?.received = r }
             let bugs = self.bugs
             Task.detached { bugs.resend() }
@@ -537,10 +550,10 @@ final class AppModel: ObservableObject {
     /// Something broke: in debug mode `message` shows it whole; in release
     /// mode the core's report is offered (asked, sent by itself when the
     /// user allowed always, or not made again).
-    func broke(kind: String, code: Int, name: String, details: String, log lines: [String]) {
+    func broke(kind: String, name: String, details: String, log lines: [String]) {
         log.error("\(kind, privacy: .public): \(details, privacy: .public)")
         let summary = String(localized: "Something in CBB broke. It started again.", bundle: .app)
-        var i = BugReports.Input(kind: kind, code: code, name: name, message: "Something in CBB broke, and it started again.",
+        var i = BugReports.Input(kind: kind, name: name, message: "Something in CBB broke, and it started again.",
                                  details: details, app: "ios", version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
         i.build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
         i.os = "ios"
@@ -645,20 +658,17 @@ final class AppModel: ObservableObject {
             return false
         }
         do {
-            switch try Core.readInvite(text) {
-            case let .refused(_, why):
-                let summary = String(localized: "This is not a CBB invitation.", bundle: .app)
-                message = Self.showsErrorDetails ? summary + "\n\n" + why : summary
+            guard try group.readInvite(text) else {
+                message = String(localized: "This invitation is for another kind of device. Ask for one for this phone.", bundle: .app)
                 return false
-            case let .invitation(inv):
-                guard inv.phone else {
-                    message = String(localized: "This invitation is for another kind of device. Ask for one for this phone.", bundle: .app)
-                    return false
-                }
-                message = nil
-                pendingInvite = PendingInvite(text: text, invitation: inv)
-                return true
             }
+            message = nil
+            pendingInvite = PendingInvite(text: text)
+            return true
+        } catch let f as Engine.Failure where f.code == "join/not_invite" {
+            let summary = String(localized: "This is not a CBB invitation.", bundle: .app)
+            message = Self.showsErrorDetails ? summary + "\n\n" + f.message : summary
+            return false
         } catch {
             message = Self.describe(error)
             return false
@@ -702,7 +712,7 @@ final class AppModel: ObservableObject {
 
     /// The recovery sheet of the group of 0.6 this phone just made, shown
     /// once until the person says it is kept.
-    @Published var newSheet: Core.RecoverySheet?
+    @Published var newSheet: RecoverySheet?
     /// The open window's QR code and its six digits, while "Add a device"
     /// shows them.
     @Published private(set) var windowQr: String?
@@ -1083,7 +1093,7 @@ final class AppModel: ObservableObject {
 
     /// Asks the user about a device that used the invitation, for up to 5
     /// minutes (docs/protocol.md, section 12).
-    private func ask(_ req: CorePairing.Inviting.Request) async -> Bool {
+    private func ask(_ req: Asking) async -> Bool {
         answer?.resume(returning: false)
         invite?.request = req
         let timeout = Task { [weak self] in
@@ -1179,7 +1189,7 @@ final class AppModel: ObservableObject {
         do {
             try await group.rename(id, to: name)
             message = String(localized: "Renamed. The other devices show the new name as soon as they hear of it.", bundle: .app)
-        } catch PhoneGroup.Failure.invalidName {
+        } catch let f as Engine.Failure where f.code == "api/args" {
             message = String(localized: "A name has 1 to 64 characters.", bundle: .app)
         } catch {
             message = Self.describe(error)
@@ -1203,6 +1213,9 @@ final class AppModel: ObservableObject {
         group.rootChangeSeen()
         rootChanged = nil
     }
+
+    /// The person left the change of root without making it.
+    func cancelChangeRoot() { group.cancelChangeRoot() }
 
     /// Who stays after moving the group's root to this phone; nil, with
     /// the message set, when the key does not fit or the member refuses.
@@ -1321,7 +1334,7 @@ final class AppModel: ObservableObject {
 
     /// Pastes a picture or files where a computer's focus is; true when it did.
     @discardableResult
-    func pasteMedia(_ id: String, parts: [CoreMember.Part], enter: Bool) async -> Bool {
+    func pasteMedia(_ id: String, parts: [Cbb_Api_V1_MediaPart], enter: Bool) async -> Bool {
         do {
             try await group.pasteMedia(id, parts: parts, enter: enter)
             message = String(localized: "Pasted.", bundle: .app)
@@ -1381,22 +1394,18 @@ final class AppModel: ObservableObject {
     /// Whether a YubiKey is plugged into the USB-C port now (CryptoTokenKit).
     func yubiKeyPlugged() async -> Bool { await YubiKeyUsb.pluggedSlot() != nil }
 
-    /// Seals the recovery sheet just made onto a YubiKey plugged in or held
-    /// to the phone (CryptoTokenKit or Core NFC; docs/protocol.md, "The
-    /// recovery key on a YubiKey (0.6)"), after its PIN, into the first empty
-    /// retired slot for group. Sealing needs no touch. True once the card
-    /// holds it.
-    func sealOnCard(sheet: String, pin: String, group: String) async -> Bool {
+    /// Seals the recovery key of the group just made onto a YubiKey
+    /// plugged in or held to the phone (CryptoTokenKit or Core NFC;
+    /// docs/protocol.md, "The recovery key on a YubiKey (0.6)"), after its
+    /// PIN, into the first empty retired slot named for the group. Sealing
+    /// needs no touch. True once the card holds it.
+    func sealOnCard(pin: String) async -> Bool {
         do {
-            let sealed = try await YubiKeys.withCard(
-                prompt: String(localized: "Hold the YubiKey to the top of the phone.", bundle: .app),
-                done: String(localized: "The recovery key is on the YubiKey.", bundle: .app),
-                plugged: { self.message = String(localized: "Writing to the YubiKey. Keep it plugged in until it is done.", bundle: .app) }
-            ) { (card: SmartCard) throws -> RecoveryCard.Sealed in
-                try RecoveryCard.seal(card, pin: pin, sheet: sheet, group: group)
+            try await group.sealOnCard(pin: pin) {
+                self.message = String(localized: "Writing to the YubiKey. Keep it plugged in until it is done.", bundle: .app)
             }
             message = String(localized: "The recovery key is on the YubiKey. The YubiKey and the sheet hold the same key: keep both, in different places.", bundle: .app)
-            log.info("yubikey: sealed in slot \(String(sealed.slot, radix: 16), privacy: .public), factory management key \(sealed.defaultKey, privacy: .public)")
+            log.info("yubikey: the recovery key is sealed")
             return true
         } catch is CancellationError {
             return false
@@ -1406,30 +1415,11 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// Opens the recovery secret on a YubiKey held to the phone, after its
-    /// PIN and a touch, for one change of root; nil when it did not.
-    func openCard(pin: String) async -> Data? {
-        guard let group = group.groupTag else {
-            message = Self.describe(LiveGroup.Failure.noGroup)
-            return nil
-        }
-        do {
-            let secret = try await YubiKeys.withCard(
-                prompt: String(localized: "Hold the YubiKey with the recovery key to the top of the phone.", bundle: .app),
-                done: String(localized: "The YubiKey opened the recovery key.", bundle: .app),
-                plugged: { self.message = String(localized: "Touch the YubiKey when it blinks, and keep it plugged in until this message goes.", bundle: .app) }
-            ) { (card: SmartCard) throws -> Data in
-                try RecoveryCard.open(card, pin: pin, group: group)
-            }
-            message = nil
-            return secret
-        } catch is CancellationError {
-            message = nil
-            return nil
-        } catch {
-            message = Self.describe(error)
-            return nil
-        }
+    /// The person kept the recovery sheet of the group just made: the
+    /// sheet goes and the group's making ends.
+    func sheetKept() {
+        newSheet = nil
+        group.sheetKept()
     }
 
     /// How long a copy and a secret live, in milliseconds (D-129).
@@ -1453,7 +1443,7 @@ final class AppModel: ObservableObject {
         do {
             try await group.setKeyLevel(level)
             message = String(localized: "Saved. Every device of the group follows it.", bundle: .app)
-        } catch PhoneGroup.Failure.belowKeyLevel {
+        } catch LiveGroup.Failure.belowKeyLevel {
             message = String(localized: "This phone's own key is not proven, so the group cannot ask for proven keys yet.", bundle: .app)
         } catch {
             message = Self.describe(error)
@@ -1526,13 +1516,13 @@ final class AppModel: ObservableObject {
     }
 
     /// Shows the member's view: its tiles, each device as the group lists it.
-    private func show(_ v: Arrangement.View<CoreMember.TileDevice>) {
+    private func show(_ v: Arrangement.View<String>) {
         let byID = Dictionary(devices.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         arranged = v.tiles.compactMap { t in
             switch t {
-            case .device(let d): byID[d.id].map { .device($0) }
+            case .device(let id): byID[id].map { .device($0) }
             case let .collection(id, name, ds):
-                .collection(Arrangement.Collection(id: id, name: name, devices: ds.map(\.id)), ds.compactMap { byID[$0.id] })
+                .collection(Arrangement.Collection(id: id, name: name, devices: ds), ds.compactMap { byID[$0] })
             }
         }
         customOrder = v.custom
@@ -1594,15 +1584,6 @@ final class AppModel: ObservableObject {
         if let f = error as? PendingGroup.Failure {
             return f == .notReady ? String(localized: "Adding a computer is not ready yet.", bundle: .app) : String(localized: "No computers connected.", bundle: .app)
         }
-        if let f = error as? CorePairing.Failure {
-            if f.wrongCode {
-                return String(localized: "The code did not match. Scan the device's code again.", bundle: .app)
-            }
-            if f.message.contains("add it as an admin") {
-                return String(localized: "This phone asks to join as an admin, which only the group's main device can grant. Scan it with the main device, or join on it without asking to be an admin.", bundle: .app)
-            }
-            return String(localized: "The device refused to join. Try again on it.", bundle: .app)
-        }
         if let f = error as? LiveGroup.Failure {
             switch f {
             case .noNetwork: return String(localized: "Connect this phone to your home Wi-Fi, then try again.", bundle: .app)
@@ -1618,6 +1599,14 @@ final class AppModel: ObservableObject {
                 return String(localized: "This phone is in no group, so there is nothing to leave.", bundle: .app)
             case .hubUnreachable:
                 return String(localized: "The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.", bundle: .app)
+            case .notConnected: return String(localized: "The computer is not connected to this phone. Try again when it shows online.", bundle: .app)
+            case .muted: return String(localized: "An admin muted this phone, so its copies stay on it.", bundle: .app)
+            case .rootless:
+                return String(localized: "This computer is installed without root, so any of its programs can read its keys. It can never be an admin.", bundle: .app)
+            case .belowKeyLevel:
+                return String(localized: "The group's admin keys setting does not let this device's keys be an admin. Change it in Settings, Admin keys.", bundle: .app)
+            case .fileKey:
+                return String(localized: "This computer keeps its keys in a file. Make it an admin first on its page, which warns what that means.", bundle: .app)
             case let .rootLeaves(others):
                 let names = others.formatted(.list(type: .and))
                 return String(localized: "This phone is the group's main device, and the group has other devices: \(names). Remove them first, or let an admin phone move the group to itself.", bundle: .app)
@@ -1648,12 +1637,21 @@ final class AppModel: ObservableObject {
         if let r = error as? LiveGroup.CommandRefused {
             return String(localized: "The computer refused: \(r.reason)", bundle: .app)
         }
-        if let f = error as? CoreMember.Failure {
-            switch f {
-            case .notConnected: return String(localized: "The computer is not connected to this phone. Try again when it shows online.", bundle: .app)
-            case .timedOut: return String(localized: "The computer did not answer. It may run an older version of CBB.", bundle: .app)
-            case .muted: return String(localized: "An admin muted this phone, so its copies stay on it.", bundle: .app)
-            case .gone: break
+        if let f = error as? Engine.Failure {
+            // The core 0.6 tells a pairing's failures in words only.
+            let words = f.error.message + " " + f.error.details
+            if words.contains("wrong code") {
+                return String(localized: "The code did not match. Scan the device's code again.", bundle: .app)
+            }
+            if words.contains("add it as an admin") {
+                return String(localized: "This phone asks to join as an admin, which only the group's main device can grant. Scan it with the main device, or join on it without asking to be an admin.", bundle: .app)
+            }
+            if f.code == "join/not_invite" { return String(localized: "This is not a CBB invitation.", bundle: .app) }
+            if f.code.hasPrefix("rights/") { return String(localized: "Only an admin phone can do this.", bundle: .app) }
+            switch f.error.kind {
+            case .unavailable: return String(localized: "Could not reach the computer. Is it on the same network as this phone, and does its firewall let CBB in?", bundle: .app)
+            case .refused: return String(localized: "The computer refused. Run cbb pair on it again.", bundle: .app)
+            default: break
             }
         }
         if let f = error as? Content.Failure, case .tooLarge = f {
@@ -1662,20 +1660,11 @@ final class AppModel: ObservableObject {
         if let f = error as? Content.Failure, f == .unread {
             return String(localized: "This copy was not sealed to this phone, so it cannot be read here. Copy it again on that device.", bundle: .app)
         }
-        if error is Content.Failure || (error as? CoreMember.Failure) == .gone {
+        if error is Content.Failure {
             return String(localized: "Could not get the image from the computers. Copy it there again, then try again.", bundle: .app)
         }
         if error is LiveGroup.ClipboardUnreadable {
             return String(localized: "Could not read the clipboard, so it was left as it is. Allow pasting for CBB, or copy the text again.", bundle: .app)
-        }
-        if let f = error as? PhoneGroup.Failure, f == .rootless {
-            return String(localized: "This computer is installed without root, so any of its programs can read its keys. It can never be an admin.", bundle: .app)
-        }
-        if let f = error as? PhoneGroup.Failure, f == .belowKeyLevel {
-            return String(localized: "The group's admin keys setting does not let this device's keys be an admin. Change it in Settings, Admin keys.", bundle: .app)
-        }
-        if let f = error as? PhoneGroup.Failure, f == .fileKey {
-            return String(localized: "This computer keeps its keys in a file. Make it an admin first on its page, which warns what that means.", bundle: .app)
         }
         if error is LiveGroup.Failure {
             return String(localized: "Could not reach the computer. Is it on the same network as this phone, and does its firewall let CBB in?", bundle: .app)

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-import CCbbCore
 import Foundation
 
 /// A connection to a smart card, as the app gets one over NFC
@@ -12,10 +11,11 @@ public protocol SmartCard: AnyObject {
 }
 
 /// The group's recovery secret on a YubiKey (docs/protocol.md, "The recovery
-/// key on a YubiKey (0.6)"): the core speaks PIV (`cbb_piv`, docs/core-api.md)
-/// and the app only carries each APDU to the card. The root phone seals the
-/// sheet's secret onto the card; a phone in the group opens it with the PIN
-/// to change the root. The same as the Kotlin kit's RecoveryCard.
+/// key on a YubiKey (0.6)"): the engine speaks PIV through the host's
+/// `transmit` (docs/api.md) and the app only carries each APDU to the card.
+/// The root phone seals the sheet's secret onto the card; a phone in the
+/// group opens it with the PIN to change the root. This names what the core
+/// refuses, as the Kotlin kit's RecoveryCard does.
 public enum RecoveryCard {
     public enum Kind: Sendable, Equatable {
         /// The PIN is wrong; Failure.left says how many tries are left.
@@ -52,7 +52,7 @@ public enum RecoveryCard {
         }
 
         /// The kind of the core's message (member/src/piv.rs and piv/recovery.rs).
-        static func of(message m: String, details: String) -> Failure {
+        public static func of(message m: String, details: String) -> Failure {
             var f = Failure(kind: .card, message: m, details: details)
             if m.contains("wrong PIN") {
                 f = Failure(kind: .wrongPIN, message: m, details: details)
@@ -75,82 +75,4 @@ public enum RecoveryCard {
             return f
         }
     }
-
-    /// What sealing did: the retired PIV slot that took the key (0x95 down
-    /// to 0x82), and whether the card still has its factory management key,
-    /// which cbb uses as it is and never changes.
-    public struct Sealed: Decodable, Equatable, Sendable {
-        public var slot: Int
-        public var defaultKey: Bool
-
-        enum CodingKeys: String, CodingKey {
-            case slot, defaultKey = "default_key"
-        }
-    }
-
-    /// Seals the recovery key's secret onto the card, into the first empty
-    /// retired slot: sheet is the sheet's QR code or its text; group is the
-    /// group's ID in hex (or its first 16 hex digits), which names the slot.
-    public static func seal(_ card: SmartCard, pin: String, sheet: String, group: String) throws -> Sealed {
-        struct A: Encodable { var op = "seal", pin: String, recovery: [String: String], group: String }
-        return try run(card, A(pin: pin, recovery: ["text": sheet], group: group), as: Sealed.self)
-    }
-
-    /// Opens the group's secret after the PIN and a touch, for a change of
-    /// root (RecoveryInput.secret); the caller drops it after that one use.
-    public static func open(_ card: SmartCard, pin: String, group: String) throws -> Data {
-        struct A: Encodable { var op = "open", pin: String, group: String }
-        struct R: Decodable { var secret: Data }
-        return try run(card, A(pin: pin, group: group), as: R.self).secret
-    }
-
-    private struct Reply<R: Decodable>: Decodable {
-        var ok: R?
-        var error: Refused?
-    }
-
-    private struct Refused: Decodable {
-        var message: String
-        var details: String?
-    }
-
-    /// The card of one cbb_piv call, which the core calls during it only.
-    fileprivate final class Carrier {
-        let card: SmartCard
-        init(_ card: SmartCard) { self.card = card }
-    }
-
-    private static func run<A: Encodable, R: Decodable>(_ card: SmartCard, _ request: A, as _: R.Type) throws -> R {
-        let bytes = try JSONEncoder().encode(request)
-        let carrier = Carrier(card)
-        var count = 0
-        let answer: UnsafeMutablePointer<UInt8>? = withExtendedLifetime(carrier) {
-            let raw = Unmanaged.passUnretained(carrier).toOpaque()
-            return bytes.withUnsafeBytes { r in
-                cbb_piv(r.bindMemory(to: UInt8.self).baseAddress, r.count, recoveryCardTransmit, raw, &count)
-            }
-        }
-        guard let answer else { throw Core.Mismatch(reason: "the core gave no answer to the YubiKey step") }
-        defer { cbb_free(answer, count) }
-        let reply: Reply<R>
-        do {
-            reply = try JSONDecoder().decode(Reply<R>.self, from: Data(bytes: answer, count: count))
-        } catch {
-            throw Core.Mismatch(reason: "the core's answer to the YubiKey step does not read: \(error)")
-        }
-        if let e = reply.error { throw Failure.of(message: e.message, details: e.details ?? "") }
-        guard let ok = reply.ok else { throw Core.Mismatch(reason: "the core's answer to the YubiKey step has neither ok nor error") }
-        return ok
-    }
-}
-
-/// cbb_transmit_fn: one APDU to the card of the call.
-private func recoveryCardTransmit(_ ctx: UnsafeMutableRawPointer?, _ apdu: UnsafePointer<UInt8>?, _ len: Int,
-                                  _ out: UnsafeMutablePointer<UInt8>?, _ cap: Int, _ outLen: UnsafeMutablePointer<Int>?) -> Int32 {
-    guard let ctx, let apdu, let out, let outLen else { return 1 }
-    let carrier = Unmanaged<RecoveryCard.Carrier>.fromOpaque(ctx).takeUnretainedValue()
-    guard let r = try? carrier.card.transmit(Data(bytes: apdu, count: len)), r.count <= cap else { return 1 }
-    r.copyBytes(to: out, count: r.count)
-    outLen.pointee = r.count
-    return 0
 }

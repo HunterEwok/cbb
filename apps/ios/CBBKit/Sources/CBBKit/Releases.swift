@@ -11,9 +11,10 @@ import Foundation
 /// expires. The same keys.json certifies the status key that signs
 /// attest-status.json, the mirror of Google's revocation list for Android
 /// attestations (section 17), and the keys of entries.json. The Rust core
-/// checks them all (release_check, docs/core-api.md, "Release files"): both
-/// signatures of every file, the roots it pins, the expiries and the
-/// sequence numbers. The kit only carries the files and reads the answer.
+/// checks them all through the engine's host.release.check (docs/api.md;
+/// docs/core-api.md, "Release files"): both signatures of every file, the
+/// roots it pins, the expiries and the sequence numbers. The kit only
+/// carries the files and reads the answer.
 public enum Releases {
     /// The largest body a file may carry.
     public static let maxBody = 256 << 10
@@ -29,15 +30,10 @@ public enum Releases {
     /// A release file as it was fetched: the kit reads nothing of it, the
     /// core reads its bytes as every reader does (docs/core-api.md,
     /// "Release files").
-    public struct File: Encodable, Equatable, Sendable {
+    public struct File: Equatable, Sendable {
         public let data: Data
 
         public init(_ data: Data) { self.data = data }
-
-        public func encode(to encoder: Encoder) throws {
-            var c = encoder.singleValueContainer()
-            try c.encode(data.base64EncodedString())
-        }
     }
 
     /// A root key's half, for tests and drills that sign with roots of
@@ -171,54 +167,44 @@ public enum Releases {
     /// The signed entry points as members pass them, `{"keys": keys.json,
     /// "entries": entries.json}`, as they were received or kept: the core
     /// reads them.
-    public struct EntriesSet: Encodable, Equatable, Sendable {
+    public struct EntriesSet: Equatable, Sendable {
         public let data: Data
 
         public init(_ data: Data) { self.data = data }
+    }
 
-        public func encode(to encoder: Encoder) throws {
-            var c = encoder.singleValueContainer()
-            try c.encode(data.base64EncodedString())
+    /// Asks the engine to check `check` (its file set): the file's body
+    /// and the Seen to keep. A file the core refuses is Refused, with its
+    /// reason; any other refusal is the kit's mistake and stays the engine's.
+    static func ask<T: Decodable>(_ engine: Engine, _ check: Cbb_Api_V1_HostReleaseCheck, roots: [Key]?, nowMS: Int64,
+                                  seen: Seen, as _: T.Type) throws -> (T, Seen) {
+        var c = check
+        c.roots = (roots ?? []).map { k in
+            var r = Cbb_Api_V1_HostReleaseCheck.Root()
+            (r.alg, r.key, r.name, r.use) = (UInt32(clamping: k.alg), k.key, k.name, k.use)
+            return r
         }
-    }
-
-    /// The arguments of the core's release calls.
-    struct Args: Encodable {
-        var keys: File? = nil
-        var channel: File? = nil
-        var release: File? = nil
-        var status: File? = nil
-        var entries: File? = nil
-        var set: EntriesSet? = nil
-        var name: String? = nil
-        var roots: [Key]?
-        var now_ms: Int64
-        var seen: Seen
-    }
-
-    struct Answer<T: Decodable>: Decodable {
-        var value: T
-        var seen: Seen
-    }
-
-    /// Asks the core: a file it refuses is Refused, with its reason; any
-    /// other refusal is the kit's mistake and stays the core's.
-    static func ask<T: Decodable>(_ op: String, _ args: Args, as _: T.Type) throws -> (T, Seen) {
+        c.nowMs = UInt64(max(0, nowMS))
+        c.seen = try JSONEncoder().encode(seen)
+        let ok: Cbb_Api_V1_HostReleaseCheckResult
         do {
-            let a = try Core.run(op, args, as: Answer<T>.self)
-            return (a.value, a.seen)
-        } catch let r as Core.Refusal where r.name == "signed" {
-            guard let d = r.details, !d.isEmpty else { throw Refused(r.message) }
-            throw Refused("\(r.message): \(d)")
+            ok = try engine.ask(.hostReleaseCheck(c), "host.release.check") { if case let .hostReleaseCheck(a) = $0 { a } else { nil } }
+        } catch let f as Engine.Failure where f.code == "core/refused" {
+            throw Refused(f.error.details.isEmpty ? f.message : "\(f.message): \(f.error.details)")
         }
+        let d = JSONDecoder()
+        return (try d.decode(T.self, from: ok.value), try d.decode(Seen.self, from: ok.seen))
     }
 
     /// Checks entries.json: keys.json under the roots (the pinned ones when
     /// nil), the list under a release or channel key of it, its expiry, and
     /// that neither is older than seen. Returns the list and the Seen to
     /// keep.
-    public static func checkEntries(_ set: EntriesSet, roots: [Key]? = nil, nowMS: Int64, seen: Seen) throws -> (Entries, Seen) {
-        try ask("release_check_entries", Args(set: set, roots: roots, now_ms: nowMS, seen: seen), as: Entries.self)
+    public static func checkEntries(_ engine: Engine, _ set: EntriesSet, roots: [Key]? = nil, nowMS: Int64,
+                                    seen: Seen) throws -> (Entries, Seen) {
+        var c = Cbb_Api_V1_HostReleaseCheck()
+        c.entries = set.data
+        return try ask(engine, c, roots: roots, nowMS: nowMS, seen: seen, as: Entries.self)
     }
 
     /// Checks a channel file and the release.json it names: keys.json under
@@ -226,18 +212,21 @@ public enum Releases {
     /// release or channel keys and release.json under its release keys, the
     /// channel's name, both expiries, and that nothing is older than seen.
     /// Returns the release and the Seen to keep.
-    public static func check(keys: File, channel: File, release: File, roots: [Key]? = nil, name: String, nowMS: Int64,
-                             seen: Seen) throws -> (Release, Seen) {
-        try ask("release_check", Args(keys: keys, channel: channel, release: release, name: name, roots: roots, now_ms: nowMS,
-                                      seen: seen), as: Release.self)
+    public static func check(_ engine: Engine, keys: File, channel: File, release: File, roots: [Key]? = nil, name: String,
+                             nowMS: Int64, seen: Seen) throws -> (Release, Seen) {
+        var c = Cbb_Api_V1_HostReleaseCheck()
+        (c.release, c.keys, c.channel, c.name) = (release.data, keys.data, channel.data, name)
+        return try ask(engine, c, roots: roots, nowMS: nowMS, seen: seen, as: Release.self)
     }
 
     /// Checks attest-status.json: keys.json under the roots (the pinned ones
     /// when nil), the list under a status key of it, its expiry, and that
     /// neither is older than seen. Returns the list and the Seen to keep.
-    public static func checkStatus(keys: File, status: File, roots: [Key]? = nil, nowMS: Int64, seen: Seen) throws -> (Status, Seen) {
-        try ask("release_check_status", Args(keys: keys, status: status, roots: roots, now_ms: nowMS, seen: seen),
-                as: Status.self)
+    public static func checkStatus(_ engine: Engine, keys: File, status: File, roots: [Key]? = nil, nowMS: Int64,
+                                   seen: Seen) throws -> (Status, Seen) {
+        var c = Cbb_Api_V1_HostReleaseCheck()
+        (c.status, c.keys) = (status.data, keys.data)
+        return try ask(engine, c, roots: roots, nowMS: nowMS, seen: seen, as: Status.self)
     }
 
     /// X, Y, Z and the release candidate's number, Int.max for a release.

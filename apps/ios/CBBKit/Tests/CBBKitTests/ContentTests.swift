@@ -5,8 +5,8 @@
 import Foundation
 import XCTest
 
-/// The names and the store of the images and files a phone copies
-/// (Media, Content), against the vectors in testdata/interop.
+/// The names of the files a phone shares (Media, Content), against the
+/// vectors in testdata/interop.
 final class ContentTests: XCTestCase {
     func testCleanNames() {
         for (given, want) in [("report.pdf", "report.pdf"), ("a/b:c?.txt", "a_b_c_.txt"), ("CON.txt", "CON_.txt"), ("lpt1", "lpt1_"),
@@ -18,10 +18,7 @@ final class ContentTests: XCTestCase {
             XCTAssertEqual(got, want, given)
             XCTAssertTrue(Media.checkName(got), got)
         }
-        let m = Content.files(store: MemoryContent(), files: [("a.txt", Data(count: 1)), ("A.txt", Data(count: 2)), ("a.txt", Data(count: 3)), ("CON", Data())])
-        XCTAssertEqual(m.parts.map(\.path), ["a.txt", "A (2).txt", "a (3).txt", "CON_"])
-        XCTAssertTrue(m.isValid)
-        XCTAssertEqual(m.size, 6)
+        XCTAssertEqual(Content.names(["a.txt", "A.txt", "a.txt", "CON", ".x", "a/b"]), ["a.txt", "A (2).txt", "a (3).txt", "CON_", ".x", "a_b"])
     }
 
     /// testdata/interop/media-names.json, as Go's TestNameVectors writes
@@ -44,20 +41,16 @@ final class ContentTests: XCTestCase {
         }
     }
 
-    func testMemoryContentKeepsTheNewest() {
-        // Twice maxBytes, for a copy's parts and its sealed blob.
-        let store = MemoryContent(maxBytes: 10)
-        let one = store.put(Data(repeating: 1, count: 6))
-        let two = store.put(Data(repeating: 2, count: 6), blob: true)
-        let three = store.put(Data(repeating: 3, count: 10))
-        XCTAssertNil(store.bytes(sha256: one))
-        XCTAssertEqual(store.bytes(sha256: three)?.count, 10)
-        // Only blobs are served, never the parts in the open.
-        XCTAssertNil(store.open(sha256: three))
-        XCTAssertEqual(store.open(sha256: two)?.size, 6)
-        // One part over the limit is still kept, alone.
-        let big = store.put(Data(count: 40), blob: true)
-        XCTAssertNil(store.open(sha256: two))
-        XCTAssertEqual(store.open(sha256: big)?.size, 40)
+    /// A picture keeps its type; files carry their bytes under names every
+    /// system takes, none twice.
+    func testMediaParts() {
+        let picture = Cbb_Api_V1_MediaPart.picture(Data([1, 2]), type: "image/png")
+        XCTAssertEqual(picture.type, "image/png")
+        XCTAssertEqual(picture.data, Data([1, 2]))
+        XCTAssertTrue(picture.path.isEmpty)
+        let files = Cbb_Api_V1_MediaPart.files([("a.txt", Data([1])), ("A.txt", Data([2]))])
+        XCTAssertEqual(files.map(\.path), Content.names(["a.txt", "A.txt"]))
+        XCTAssertEqual(files.map(\.data), [Data([1]), Data([2])])
+        XCTAssertNotEqual(files[0].path.lowercased(), files[1].path.lowercased())
     }
 }

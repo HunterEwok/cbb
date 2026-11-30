@@ -32,10 +32,16 @@ final class ShowcaseGroup: GroupController {
 
     /// A notice that may be hidden and one that may not, as the member
     /// tells them.
-    private static let someNotices: [Notice] = (try? JSONDecoder().decode([Notice].self, from: Data("""
-        [{"id": "recovery", "kind": "recovery_not_saved", "args": {}, "dismissable": true},
-         {"id": "silent", "kind": "admins_silent", "args": {"device": "deck", "days_left": 12}, "dismissable": false}]
-        """.utf8))) ?? []
+    private static let someNotices: [Notice] = [
+        notice("recovery", "recovery_not_saved", [:], dismissable: true),
+        notice("silent", "admins_silent", ["device": "deck", "days_left": "12"], dismissable: false),
+    ]
+
+    private static func notice(_ id: String, _ kind: String, _ args: [String: String], dismissable: Bool) -> Notice {
+        var n = Notice()
+        (n.id, n.kind, n.args, n.dismissable) = (id, kind, args, dismissable)
+        return n
+    }
 
     let before06: Bool
     private(set) var notices: [Notice]

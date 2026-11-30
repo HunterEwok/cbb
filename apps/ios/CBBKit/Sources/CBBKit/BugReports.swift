@@ -3,8 +3,9 @@
 
 import Foundation
 
-/// The bug report (docs/core-api.md, "Bug reports"): the core builds and
-/// seals the report and keeps the state; this class keeps that state where
+/// The bug report (docs/core-api.md, "Bug reports"): the engine's host.bug
+/// operations (docs/api.md) build and seal the report and keep the state,
+/// as JSON (`State`); this class keeps that state where
 /// `load` and `save` say (the app's settings), posts with `post` and sends
 /// again what waits. `post` takes the URL and the body and returns the
 /// server's answer, or throws when the report did not go.
@@ -12,7 +13,7 @@ public final class BugReports: @unchecked Sendable {
     /// Where reports go (`cbb_core::bug::URL`).
     public static let url = "https://bug.cbb.tools/"
 
-    /// What the app keeps between reports, as the core gives it.
+    /// What the app keeps between reports, as the engine gives it.
     public struct State: Codable, Equatable, Sendable {
         public struct Sent: Codable, Equatable, Sendable {
             public var fingerprint: String
@@ -73,7 +74,7 @@ public final class BugReports: @unchecked Sendable {
     /// What the core made of a break: the report, the body to post, what
     /// the app does (`ask`, `send` or `skip`), whether the dialog offers
     /// "Always allow", and the version that fixes this break.
-    public struct Offer: Decodable, Sendable, Identifiable {
+    public struct Offer: Sendable, Identifiable {
         public var report: Report
         public var fingerprint: String
         public var post: String
@@ -84,10 +85,11 @@ public final class BugReports: @unchecked Sendable {
         public var id: String { fingerprint }
     }
 
-    /// The break the app tells.
-    public struct Input: Encodable, Sendable {
+    /// The break the app tells: `kind` panic or error, the error's `name`
+    /// (its code), message and details, the app and system, CBB's `log`
+    /// (oldest first) and `names` that must not leave the device.
+    public struct Input: Sendable {
         public var kind: String
-        public var code: Int
         public var name: String
         public var message: String
         public var details: String
@@ -100,51 +102,59 @@ public final class BugReports: @unchecked Sendable {
         public var arch = ""
         public var log: [String] = []
         public var names: [String] = []
-        public var now_ms: Int64 = 0
 
-        public init(kind: String, code: Int, name: String, message: String, details: String, app: String, version: String) {
-            (self.kind, self.code, self.name, self.message, self.details, self.app, self.version) =
-                (kind, code, name, message, details, app, version)
+        public init(kind: String, name: String, message: String, details: String, app: String, version: String) {
+            (self.kind, self.name, self.message, self.details, self.app, self.version) = (kind, name, message, details, app, version)
         }
     }
 
+    private let engine: @Sendable () throws -> Engine
     private let load: () -> Data?
     private let save: (Data) -> Void
     private let post: (String, Data) throws -> Data
     private let now: () -> Int64
     private let lock = NSLock()
 
-    public init(load: @escaping () -> Data?, save: @escaping (Data) -> Void, post: @escaping (String, Data) throws -> Data,
+    public init(engine: @escaping @Sendable () throws -> Engine = Engine.shared, load: @escaping () -> Data?, save: @escaping (Data) -> Void,
+                post: @escaping (String, Data) throws -> Data,
                 now: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }) {
-        (self.load, self.save, self.post, self.now) = (load, save, post, now)
+        (self.engine, self.load, self.save, self.post, self.now) = (engine, load, save, post, now)
     }
 
-    private var state: State {
-        load().flatMap { try? JSONDecoder().decode(State.self, from: $0) } ?? State()
-    }
+    /// The state as the engine reads it: what `save` kept, or none.
+    private var state: Data { load() ?? Data() }
 
-    private func keep(_ s: State) {
-        if let d = try? JSONEncoder().encode(s) { save(d) }
+    private func keep(_ r: ApiResponse.OneOf_Result?, _ what: String) throws -> Cbb_Api_V1_HostBugResult {
+        guard case let .hostBug(b)? = r else { throw Engine.Mismatch(what) }
+        save(b.state)
+        return b
     }
-
-    private struct WithState: Decodable { var state: State }
 
     /// What the core makes of a break.
-    public func offer(_ input: Input) throws -> Offer {
-        struct Args: Encodable { var input: Input; var state: State }
-        var i = input
-        i.now_ms = now()
+    public func offer(_ i: Input) throws -> Offer {
+        var b = Cbb_Api_V1_HostBugReport()
+        b.kind = i.kind
+        b.error = Engine.Failure(code: i.name, message: i.message, details: i.details).error
+        (b.app, b.version, b.build, b.os, b.osVersion, b.model, b.arch) = (i.app, i.version, i.build, i.os, i.os_version, i.model, i.arch)
+        b.log = i.log.joined(separator: "\n")
+        b.names = i.names
         lock.lock()
         defer { lock.unlock() }
-        return try Core.run("bug_report", Args(input: i, state: state))
+        b.nowMs = UInt64(max(0, now()))
+        b.state = state
+        let a = try engine().ask(.hostBugReport(b), "host.bug.report") { if case let .hostBugReport(a) = $0 { a } else { nil } }
+        let report = try JSONDecoder().decode(Report.self, from: Data(a.report.utf8))
+        return Offer(report: report, fingerprint: a.fingerprint, post: String(decoding: a.post, as: UTF8.self), url: a.url,
+                     action: a.action, offer_always: a.offerAlways, fixed_in: a.fixedIn)
     }
 
     /// The user allowed a report, and maybe always.
     public func allow(always: Bool) throws {
-        struct Args: Encodable { var state: State; var always: Bool }
+        var r = Cbb_Api_V1_HostBugAllow()
         lock.lock()
         defer { lock.unlock() }
-        keep(try Core.run("bug_allow", Args(state: state, always: always), as: WithState.self).state)
+        (r.state, r.always) = (state, always)
+        _ = try keep(engine().call(.hostBugAllow(r)), "host.bug.allow")
     }
 
     /// Posts the report; one that does not go waits for `resend`. Returns
@@ -157,19 +167,12 @@ public final class BugReports: @unchecked Sendable {
         guard !body.isEmpty else { return nil }
         struct Answer: Decodable { var fixed_in: String? }
         let fixed: String? = (try? post(url, Data(body.utf8))).map { (try? JSONDecoder().decode(Answer.self, from: $0))?.fixed_in ?? "" }
-        struct Args: Encodable {
-            var state: State
-            var fingerprint, version, post: String
-            var ok: Bool
-            var fixed_in: String
-            var now_ms: Int64
-        }
+        var r = Cbb_Api_V1_HostBugSent()
         lock.lock()
         defer { lock.unlock() }
-        if let s = try? Core.run("bug_sent", Args(state: state, fingerprint: fingerprint, version: version, post: body,
-                                                 ok: fixed != nil, fixed_in: fixed ?? "", now_ms: now()), as: WithState.self) {
-            keep(s.state)
-        }
+        (r.state, r.fingerprint, r.version, r.post) = (state, fingerprint, version, Data(body.utf8))
+        (r.ok, r.fixedIn, r.nowMs) = (fixed != nil, fixed ?? "", UInt64(max(0, now())))
+        _ = try? keep(engine().call(.hostBugSent(r)), "host.bug.sent")
         return fixed
     }
 
@@ -177,12 +180,11 @@ public final class BugReports: @unchecked Sendable {
     /// how many went.
     @discardableResult
     public func resend(url: String = BugReports.url) -> Int {
-        struct Args: Encodable { var state: State; var now_ms: Int64 }
-        struct Pending: Decodable { var queue: [State.Queued]; var state: State }
+        var r = Cbb_Api_V1_HostBugPending()
         lock.lock()
-        let pending = try? Core.run("bug_pending", Args(state: state, now_ms: now()), as: Pending.self)
-        if let pending { keep(pending.state) }
+        (r.state, r.nowMs) = (state, UInt64(max(0, now())))
+        let pending = try? keep(engine().call(.hostBugPending(r)), "host.bug.pending")
         lock.unlock()
-        return (pending?.queue ?? []).filter { send($0.fingerprint, $0.version, $0.post, url) != nil }.count
+        return (pending?.queue ?? []).filter { send($0.fingerprint, $0.version, String(decoding: $0.post, as: UTF8.self), url) != nil }.count
     }
 }

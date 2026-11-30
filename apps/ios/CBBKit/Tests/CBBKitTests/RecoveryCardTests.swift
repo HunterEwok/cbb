@@ -6,26 +6,10 @@ import Foundation
 import XCTest
 
 /// The recovery key on a YubiKey (RecoveryCard): the core's refusals reach
-/// the app as kinds it explains, and a card that leaves mid-step is a
-/// refusal of the core, not a crash. The card's own steps are checked on
-/// the core's fake card (TestFFIPhoneYubiKey).
+/// the app as kinds it explains. The card's own steps through the engine
+/// are checked in EngineTests and on the core's fake card
+/// (TestFFIPhoneYubiKey).
 final class RecoveryCardTests: XCTestCase {
-    private let group = "0123456789abcdef"
-
-    /// A card that is gone before it answers.
-    private final class Gone: SmartCard {
-        var sent = 0
-        func transmit(_: Data) throws -> Data {
-            sent += 1
-            throw RecoveryCard.Failure(kind: .card, message: "gone")
-        }
-    }
-
-    /// A card that answers every APDU "file not found".
-    private final class NoPIV: SmartCard {
-        func transmit(_: Data) throws -> Data { Data([0x6A, 0x82]) }
-    }
-
     func testKindsOfTheCoresMessages() {
         let cases: [(String, RecoveryCard.Kind)] = [
             ("wrong PIN for the YubiKey; 2 attempts left before it is blocked", .wrongPIN),
@@ -47,24 +31,5 @@ final class RecoveryCardTests: XCTestCase {
         let wrong = RecoveryCard.Failure.of(message: cases[0].0, details: "")
         XCTAssertEqual(wrong.left, 2)
         XCTAssertEqual(RecoveryCard.Failure.of(message: "x", details: "y").description, "yubikey: x: y")
-    }
-
-    func testACardThatLeavesIsACardFailure() {
-        let card = Gone()
-        XCTAssertThrowsError(try RecoveryCard.open(card, pin: "123456", group: group)) { error in
-            guard let f = error as? RecoveryCard.Failure else { return XCTFail("\(error)") }
-            XCTAssertEqual(f.kind, .card)
-            XCTAssertTrue(f.message.contains("left the phone"), f.message)
-        }
-        XCTAssertEqual(card.sent, 1, "the core stops at the first APDU the card does not answer")
-    }
-
-    func testACardWithoutPIVIsRefused() {
-        XCTAssertThrowsError(try RecoveryCard.open(NoPIV(), pin: "123456", group: group)) { error in
-            XCTAssertTrue(error is RecoveryCard.Failure, "\(error)")
-        }
-        XCTAssertThrowsError(try RecoveryCard.seal(NoPIV(), pin: "123456", sheet: "a typo", group: group)) { error in
-            XCTAssertTrue(error is RecoveryCard.Failure, "\(error)")
-        }
     }
 }

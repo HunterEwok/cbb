@@ -7,16 +7,16 @@ import XCTest
 @testable import CBBKit
 
 final class BugReportsTests: XCTestCase {
-    /// The kit carries the core's state through a report, and nothing
+    /// The kit carries the engine's state through a report, and nothing
     /// private leaves the device.
     func testKeepsTheStateThroughAReport() throws {
         var saved: Data?
         var posted: [String] = []
-        let bugs = BugReports(load: { saved }, save: { saved = $0 }, post: { url, _ in
+        let bugs = BugReports(engine: { Tools.engine }, load: { saved }, save: { saved = $0 }, post: { url, _ in
             posted.append(url)
             return Data(#"{"fixed_in":"0.6.1"}"#.utf8)
         }, now: { 1_762_646_400_000 })
-        var i = BugReports.Input(kind: "panic", code: 5, name: "panic", message: "Something in CBB broke.",
+        var i = BugReports.Input(kind: "panic", name: "panic", message: "Something in CBB broke.",
                                  details: "panic: boom at member/src/x.rs:1:2", app: "ios", version: "0.6.0")
         i.log = ["dialed 192.168.0.2:8764 for Pixel"]
         i.names = ["Pixel"]

@@ -52,12 +52,13 @@ struct ChangeRootView: View {
             .disabled(loading || model.busy)
             .alert(Text("Use the YubiKey with the recovery key"), isPresented: $askingCard) {
                 YubiKeyPinField(pin: $pin)
-                Button { openCard() } label: { Text("Use the YubiKey") }.disabled(!YubiKeyPinField.fits(pin))
+                Button { useCard() } label: { Text("Use the YubiKey") }.disabled(!YubiKeyPinField.fits(pin))
                 Button(role: .cancel) { pin = "" } label: { Text("Cancel") }
             } message: {
                 Text("Type the YubiKey's PIN, then hold the YubiKey to the phone or plug it into the USB-C port until it is done.")
             }
         }
+        .onDisappear { model.cancelChangeRoot() }
     }
 
     /// The recovery key: the sheet's QR code, or its text typed.
@@ -87,17 +88,10 @@ struct ChangeRootView: View {
     @ViewBuilder private func list(_ p: ChangePreview) -> some View {
         Section {
             ForEach(p.rows) { row in
-                if row.outcome == "removed_earlier" {
+                Toggle(isOn: Binding(get: { !leaveOut.contains(row.id) }, set: { stays in toggle(row.id, stays) })) {
                     VStack(alignment: .leading) {
-                        Text(verbatim: row.name)
-                        Text("Removed earlier").font(.footnote).foregroundStyle(palette.textDim)
-                    }
-                } else {
-                    Toggle(isOn: Binding(get: { !leaveOut.contains(row.device) }, set: { stays in toggle(row.device, stays) })) {
-                        VStack(alignment: .leading) {
-                            Text(verbatim: row.name)
-                            Self.outcome(row).font(.footnote).foregroundStyle(palette.textDim)
-                        }
+                        Text(verbatim: row.device.name)
+                        Self.outcome(row).font(.footnote).foregroundStyle(palette.textDim)
                     }
                 }
             }
@@ -130,7 +124,7 @@ struct ChangeRootView: View {
         case "admin_kept": Text("Stays, and stays an admin")
         case "admin_lost": Text("Stays, no longer an admin: make it an admin again later")
         case "frozen": Text("Stays, frozen until you unfreeze it")
-        default: row.frozen ? Text("Stays, frozen until you unfreeze it") : Text("Stays")
+        default: Text("Stays")
         }
     }
 
@@ -149,13 +143,12 @@ struct ChangeRootView: View {
         }
     }
 
-    /// Opens the recovery key on a YubiKey, then reads it as from the sheet.
-    private func openCard() {
+    /// Opens the recovery key on a YubiKey, after its PIN and a touch, as
+    /// from the sheet.
+    private func useCard() {
         let pin = pin
         self.pin = ""
-        Task {
-            if let secret = await model.openCard(pin: pin) { start(.secret(secret)) } else { failure = model.message }
-        }
+        start(.card(pin: pin))
     }
 
     /// The person ticked or unticked a device: the core writes the list again.

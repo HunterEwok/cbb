@@ -110,7 +110,7 @@ struct PasteView: View {
             model.message = String(localized: "The picture could not be read, or is larger than 100 MB.", bundle: .app)
             return
         }
-        if await model.pasteMedia(device.id, parts: [.data(copied.data, type: copied.type)], enter: enter) { dismiss() }
+        if await model.pasteMedia(device.id, parts: [.picture(copied.data, type: copied.type)], enter: enter) { dismiss() }
     }
 
     /// The picture as the group carries it: its own bytes when they are
@@ -126,7 +126,7 @@ struct PasteView: View {
     private func sendFiles(_ urls: [URL]) async {
         sending = true
         defer { sending = false }
-        var parts: [CoreMember.Part] = []
+        var files: [(name: String, data: Data)] = []
         var total: Int64 = 0
         for url in urls {
             let scoped = url.startAccessingSecurityScopedResource()
@@ -140,10 +140,10 @@ struct PasteView: View {
                 model.message = String(localized: "The files are larger than 100 MB together.", bundle: .app)
                 return
             }
-            parts.append(.bytes(data, path: url.lastPathComponent))
+            files.append((url.lastPathComponent, data))
         }
-        guard !parts.isEmpty else { return }
-        if await model.pasteMedia(device.id, parts: parts, enter: enter) { dismiss() }
+        guard !files.isEmpty else { return }
+        if await model.pasteMedia(device.id, parts: Cbb_Api_V1_MediaPart.files(files), enter: enter) { dismiss() }
     }
 
     /// The clipboard's text, read off the main thread: the read waits while
