@@ -35,7 +35,7 @@ testhooks = ["cbb-member?/testhooks"]
 [dependencies]
 cbb-core = { path = "../core", features = ["std"] }
 cbb-member = { path = "../member", default-features = false, optional = true }
-qrcode = { version = "0.14.1", default-features = false, optional = true }
+qrcode = { version = "0.15.0", default-features = false, optional = true }
 rqrr = { version = "0.11.0", default-features = false, optional = true }
 serde = { version = "1", features = ["derive"], optional = true }
 serde_json = { version = "1", optional = true }
