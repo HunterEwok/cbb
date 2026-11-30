@@ -203,7 +203,11 @@ impl Bugs {
         let text = |v: &Value| v.as_str().unwrap_or_default().to_string();
         let report = o.get("report").cloned().unwrap_or(Value::Null);
         Ok(cbb_api::v1::EngineBugResult {
-            report: if report.is_null() { String::new() } else { serde_json::to_string_pretty(&report).unwrap_or_default() },
+            report: if report.is_null() {
+                String::new()
+            } else {
+                serde_json::to_string_pretty(&report).unwrap_or_default()
+            },
             details: report.get("details").map(text).unwrap_or_default(),
             action: o.get("action").map(text).unwrap_or_default(),
             offer_always: o.get("offer_always").and_then(Value::as_bool).unwrap_or(false),

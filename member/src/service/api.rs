@@ -16,7 +16,7 @@
 use std::collections::BTreeMap;
 use std::io::{PipeReader, PipeWriter, Read, Write};
 use std::sync::Condvar;
-use std::sync::atomic::AtomicU64;
+use std::sync::atomic::AtomicU32;
 
 use cbb_api::v1::{self as api, event::Event as E, process_state as ps, process_state::State as Ps};
 use cbb_api::v1::{request::Op, response::Result as R};
@@ -50,7 +50,7 @@ type Ans<T> = std::result::Result<T, api::Error>;
 pub(super) struct Api {
     subscribers: Mutex<Vec<mpsc::SyncSender<api::Event>>>,
     procs: Mutex<BTreeMap<String, Arc<Proc>>>,
-    next: AtomicU64,
+    next: AtomicU32, // 32 bits: 32-bit MIPS has no 64-bit atomics
 }
 
 impl Api {

@@ -960,11 +960,9 @@ impl Engine for Fake {
                 Some(rest) => Ok(R::ProcessReadInvite(api::ProcessReadInviteResult { phone: rest.contains("phone") })),
                 None => Err(error::refused("join/not_invite", "This is not an invitation of CBB.")),
             },
-            Op::HostPause(_)
-            | Op::HostResume(_)
-            | Op::HostFound(_)
-            | Op::HostLost(_)
-            | Op::HostGroupKey(_) => Ok(R::Done(api::Done {})),
+            Op::HostPause(_) | Op::HostResume(_) | Op::HostFound(_) | Op::HostLost(_) | Op::HostGroupKey(_) => {
+                Ok(R::Done(api::Done {}))
+            }
             Op::HostListen(l) => {
                 Ok(R::HostListen(api::HostListenResult { port: if l.port == 0 { 7400 } else { l.port } }))
             }

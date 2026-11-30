@@ -235,7 +235,10 @@ fn a_phone_makes_a_group_and_works_in_it() {
     // The main phone resolves two histories as a computer does; with none,
     // the core says so.
     let none = c.call(Op::AdminsResolve(Default::default())).unwrap_err();
-    assert_eq!((none.code.as_str(), none.message.as_str()), ("core/refused", "no key of the group signed two histories"));
+    assert_eq!(
+        (none.code.as_str(), none.message.as_str()),
+        ("core/refused", "no key of the group signed two histories")
+    );
 
     let gone = c.call(Op::MembersRemove(api::MembersRemove { device: vec![9; 16] })).unwrap_err();
     assert_eq!((gone.code.as_str(), gone.kind), ("core/refused", api::error::Kind::Refused as i32));
