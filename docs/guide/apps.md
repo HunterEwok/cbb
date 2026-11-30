@@ -92,7 +92,9 @@ How copying and pasting work depends on your phone's operating system:
   - **Send** in the ongoing CBB notification
   - The **Send clipboard** home-screen widget
   - **Share → Connect Beyond Borders** or the text selection menu (up to 100 MB for files)
-  - The **cbb send** launcher entry (usable with Pixel Quick Tap or Samsung Back-Tap)
+  - **Send** in the menu of a long press on the CBB icon, which you can also drag to the home
+    screen as its own button; on a Pixel, Quick Tap runs it too (**Settings** → **System** →
+    **Gestures** → **Quick Tap** → **Open app**, then the gear beside CBB)
   - The **Sync** tile in Android Quick Settings toggles sync on or off (long-press to open the
     app).
 - **Aurora OS and HarmonyOS:** Opening the app syncs as above. **Share → Connect Beyond Borders**

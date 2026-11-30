@@ -7,8 +7,8 @@
 # codeql-swift.yml, since its analysis takes about 45 minutes. The default setup must stay off
 # (Settings → Advanced Security → CodeQL analysis), or GitHub rejects these results.
 #
-# Not required by the ruleset of main (only ci's "ci-ok" is). Alerts show under Security →
-# Code scanning.
+# Its jobs are not required checks of main's ruleset (ci's "ci-ok" is), but their results are,
+# through the ruleset's Code scanning rule. Alerts show under Security → Code scanning.
 name: codeql
 
 on:
@@ -46,10 +46,8 @@ jobs:
             runner: ubuntu-latest
           # Go checks only the files of the system it builds for, so the files for Windows
           # and macOS alone (remote paste, the control socket's access list, the keychain)
-          # are analyzed on their own runners, each with a category of its own. On pull
-          # requests the macOS files are analyzed by ci.yml's macOS job, which builds Go
-          # on macOS anyway (macOS runners are few); here only on main and weekly
-          # (analyze-macos below).
+          # are analyzed on their own runners, each with a category of its own; macOS's
+          # in analyze-macos below.
           - language: go
             build-mode: autobuild
             runner: windows-latest
@@ -120,9 +118,9 @@ jobs:
     # Whether a push to main changed what only macOS builds of the Go code compile:
     # the files for darwin (and the BSDs, which macOS is built as), the module's
     # dependencies, or this workflow. Only then does the push take a macOS runner
-    # for analyze-macos: the pull request had the same code analyzed in ci.yml's
-    # macOS job already, and macOS runners are few. The weekly run and a run by
-    # hand always analyze, and keep main's alerts for macOS current.
+    # for analyze-macos: its pull request had the same code analyzed already, and
+    # macOS runners are few. The weekly run and a run by hand always analyze, and
+    # keep main's alerts for macOS current.
     name: macOS's own Go changed
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
@@ -148,13 +146,14 @@ jobs:
           fi
 
   analyze-macos:
-    # The Go files for macOS alone, as the matrix above analyzes Windows's. On pull
-    # requests ci.yml's job "test and build (macOS), homebrew, Mac app" runs these
-    # same steps under the same category, so a pull request takes no macOS runner
-    # of its own for them; on a push to main, only when macos-changed says so.
+    # The Go files for macOS alone, as the matrix above analyzes Windows's. On every
+    # pull request, whatever it changes: the ruleset of main merges a pull request
+    # only once Code scanning has CodeQL's results for every configuration main has,
+    # and /language:go/macos is one of them. On a push to main, only when
+    # macos-changed says so.
     name: analyze (go, macos)
     needs: macos-changed
-    if: ${{ !cancelled() && github.event_name != 'pull_request' && (github.event_name != 'push' || needs.macos-changed.outputs.changed == 'true') }}
+    if: ${{ !cancelled() && (github.event_name != 'push' || needs.macos-changed.outputs.changed == 'true') }}
     runs-on: macos-latest
     timeout-minutes: 60
     permissions:

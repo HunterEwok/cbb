@@ -67,6 +67,11 @@ The maintainer follows these rules; they are written down to keep the history co
   A test removed together with what it tests, by a decision of docs/decisions.md, gets a
   line in `tools/repocheck/removed-tests.txt` in the same change: the file, the test, the
   decision and why.
+- **One bug, every client.** A bug found in one app or in `cbb` is looked for in every
+  other client that has the same path: the iPhone, Mac, Android, Wear OS, HarmonyOS, Aurora
+  OS and watch apps, `cbb` on computers and small devices, and the core and `ffi/` under
+  them. The pull request that fixes it fixes every client that has it, or names those left
+  and why.
 - **Installers.** Every platform has the same three: a one-line `get` that downloads a
   release and checks it against `SHA256SUMS`, an `install` for an unpacked archive, and an
   `uninstall` that the install leaves on the machine. `get.sh` serves Linux and macOS,

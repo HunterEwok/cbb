@@ -11,11 +11,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.captureScreenRoboImage
@@ -79,6 +80,9 @@ class DangerousScreensTest(private val lang: String) {
     }
 
     /** The picture of every window, and the words on it. */
+    // RoborazziTaskType.Record writes the picture whatever the task: an
+    // experimental option of Roborazzi's.
+    @OptIn(ExperimentalRoborazziApi::class)
     private fun shoot(screen: String) {
         val dir = out!!.also { it.mkdirs() }
         // Written on every run: these pictures are for reading, not compared.

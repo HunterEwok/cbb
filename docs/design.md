@@ -619,7 +619,17 @@ it follows two rules of its own (D-128):
    the copy's own lifetime runs out. Coming back from the system's own windows (the notification shade, a
    fingerprint or Face ID prompt, a permission dialog, a rotation) is not an opening.
 
-What the app itself wrote into the phone's clipboard is never a new copy (no echo). On the
+What the app itself wrote into the phone's clipboard is never a new copy (no echo), and every
+phone app tells its own write the same way, as the computers do: right after writing, it notes
+the clipboard's change mark and the key of what it wrote, as the core compares copies (a text by
+itself, an image by the hash of the file the group sent). While the mark is unchanged, the button
+and the opening hand the core that key without reading the clipboard, so an image the app put
+there is never read back, encoded anew or refused, and never goes out again. The marks are the
+iPhone's change count, the time Android stamps on a clip (an image the app wrote also by its
+address, which only the app hands out) and a count of the HarmonyOS pasteboard's change events;
+Aurora OS gives no reliable mark, so the app knows its own image by the key the clipboard gives
+back. A clipboard holding something the button does not send from it (files, or another type)
+stays as it is, and the app says so in one sentence; files go to the group through sharing. On the
 iPhone the button is the system's Paste button, which iOS lets read the clipboard without
 asking, and the "CBB: sync" shortcut takes its text from Shortcuts' "Get Clipboard"; reading
 the clipboard when the app opens and while it is on screen asks the person to allow pasting
@@ -715,6 +725,11 @@ sync away from home, the admins, and remote paste.
   `cbb leave` does it through the service, or by
   itself when the service does not run. The phones, the tray app and the Mac app have a
   "Leave the group" button (docs/apps.md). The group keeps the device's entry until an admin removes it.
+  Every device deletes its member key when it leaves, and the next group knows it by a new
+  one: removing its old entry revoked the old key, and a group never takes a removed key
+  back. An admitter refuses a removed key before it writes anything, and the joiner hears
+  `taken` (pairing error 8). An Android phone that left with an older version, which kept
+  its member key, makes a new one the next time the app opens outside a group.
 
 ### Discovery
 

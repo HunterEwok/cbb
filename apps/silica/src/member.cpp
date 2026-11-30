@@ -308,6 +308,7 @@ void Member::opened()
     const QMimeData *data = QGuiApplication::clipboard()->mimeData();
     QByteArray png;
     QString key;
+    bool own = false;
     if (data && data->hasImage() && !data->hasText()) {
         const QImage image = qvariant_cast<QImage>(data->imageData());
         if (!image.isNull()) {
@@ -315,22 +316,25 @@ void Member::opened()
             buf.open(QIODevice::WriteOnly);
             image.save(&buf, "PNG");
             key = imageKey(png);
-            // Read back, the image the phone took is encoded anew, so the
-            // engine cannot tell it: nothing changed while the group still
-            // holds that copy.
-            if (key == m_tookImage) {
-                cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_clip_current_tag);
-                Api::Response cur(cbb_api_v1_Response_fields);
-                Failure f;
-                if (ask(r, cur, &f) && cur->result.clip_current.has_copy && Api::hex(cur->result.clip_current.copy.id) == m_tookImageCopy)
-                    return;
-                key.clear();
+            // What the app itself wrote never goes out again
+            // (docs/design.md, "The one button"). Aurora OS gives no change
+            // count, and an image read back is encoded anew, so the app
+            // knows its own by that encoding and hands the core the key of
+            // the copy it took.
+            if (!m_ownRead.isEmpty() && key == m_ownRead) {
+                key = m_ownKey;
                 png.clear();
+                own = true;
             }
         }
     } else {
         key = QGuiApplication::clipboard()->text();
     }
+    // Something the app does not send (files, or another type) stays as
+    // it is, rather than the group's copy going over it.
+    if (key.isEmpty() && data && !data->formats().isEmpty())
+        return showError({tr("The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB."),
+                          QStringLiteral("member: the clipboard holds ") + data->formats().join(QStringLiteral(", "))});
     const bool moved = !key.isEmpty() && hashOf(key) != seenHash();
     seen(key);
     Api::Arena arena;
@@ -344,10 +348,10 @@ void Member::opened()
     const cbb_api_v1_ClipButtonResult &b = a->result.clip_button;
     if (b.sends) {
         // A muted phone's copies stay its own; the main page says so.
-        if (m_muted)
+        if (m_muted || own)
             return;
         if (!png.isEmpty())
-            sendImage(png, key);
+            sendImage(png);
         else
             sendBoardText(key);
         return;
@@ -399,9 +403,9 @@ QString Member::imageKey(const QByteArray &png)
     return QChar(0) + QStringLiteral("image:") + QString::fromLatin1(QCryptographicHash::hash(png, QCryptographicHash::Sha256).toHex());
 }
 
-void Member::sendImage(const QByteArray &png, const QString &key)
+void Member::sendImage(const QByteArray &png)
 {
-    if (key == m_tookImage || png.size() > maxSendBytes)
+    if (png.size() > maxSendBytes)
         return;
     Api::Arena arena;
     cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_clip_send_media_tag);
@@ -569,8 +573,12 @@ void Member::take(const cbb_api_v1_Copy &copy)
                 QBuffer buf(&png);
                 buf.open(QIODevice::WriteOnly);
                 img.save(&buf, "PNG");
-                m_tookImage = imageKey(png);
-                m_tookImageCopy = QString::fromLatin1(id.toHex());
+                m_ownRead = imageKey(png);
+                QFile f(image);
+                m_ownKey = f.open(QIODevice::ReadOnly) ? imageKey(f.readAll()) : QString();
+                if (m_ownKey.isEmpty())
+                    m_ownRead.clear();
+                seen(m_ownKey);
             }
         }
         m_error.clear();

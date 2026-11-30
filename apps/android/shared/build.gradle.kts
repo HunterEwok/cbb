@@ -9,6 +9,11 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// Kotlin's warnings are errors (docs/testing.md, "Warnings"); -Pcbb.warnings=report keeps
+// them warnings, for the weekly look-ahead run.
+val warningsAreErrors = providers.gradleProperty("cbb.warnings").map { it != "report" }.orElse(true)
+kotlin { compilerOptions { allWarningsAsErrors.set(warningsAreErrors) } }
+
 android {
     namespace = "tools.cbb.shared"
     // Android 17's first minor release (37.1), which Compose 1.13 builds against.

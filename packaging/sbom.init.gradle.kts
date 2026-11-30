@@ -13,26 +13,33 @@
 // under the root project; the build's own projects are left out.
 
 allprojects {
+    // What the task needs is taken while the build is configured, since Gradle 10 refuses
+    // Task.project once tasks run.
+    val wantedConfigs = providers.gradleProperty("cbb.sbom.configs")
+    val out = rootProject.layout.buildDirectory.dir("sbom")
+    val configs = configurations
+    val projectName = name
+    val projectPath = path
     tasks.register("cbbSbom") {
         description = "Lists the modules of -Pcbb.sbom.configs for tools/sbom."
         doLast {
-            val wanted = (project.findProperty("cbb.sbom.configs") as String?)
+            val wanted = wantedConfigs.orNull
                 ?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }
                 ?: throw GradleException("cbbSbom needs -Pcbb.sbom.configs")
-            val out = project.rootProject.layout.buildDirectory.dir("sbom").get().asFile
-            out.mkdirs()
+            val dir = out.get().asFile
+            dir.mkdirs()
             var written = 0
             for (name in wanted) {
-                val cfg = project.configurations.findByName(name) ?: continue
+                val cfg = configs.findByName(name) ?: continue
                 val modules = cfg.incoming.resolutionResult.allComponents
                     .mapNotNull { it.id as? org.gradle.api.artifacts.component.ModuleComponentIdentifier }
                     .map { "${it.group}:${it.module}:${it.version}" }
                     .toSortedSet()
-                File(out, "${project.name}-$name.txt").writeText(modules.joinToString("\n", postfix = "\n"))
+                File(dir, "$projectName-$name.txt").writeText(modules.joinToString("\n", postfix = "\n"))
                 written++
             }
             if (written == 0) {
-                throw GradleException("${project.path} has none of the configurations $wanted")
+                throw GradleException("$projectPath has none of the configurations $wanted")
             }
         }
     }

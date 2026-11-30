@@ -8,11 +8,19 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
     id("io.github.takahirom.roborazzi")
+    // The project's Firebase app for push (FCM) from google-services.json beside this file,
+    // for the full and play builds only (see below).
+    id("com.google.gms.google-services")
 }
 
 val release = Properties().apply { rootDir.resolve("version.properties").reader().use { load(it) } }
 val ndkPinned = property("cbb.ndk") as String
 val rustPinned = property("cbb.rust") as String
+
+// Kotlin's warnings are errors (docs/testing.md, "Warnings"); -Pcbb.warnings=report keeps
+// them warnings, for the weekly look-ahead run.
+val warningsAreErrors = providers.gradleProperty("cbb.warnings").map { it != "report" }.orElse(true)
+kotlin { compilerOptions { allWarningsAsErrors.set(warningsAreErrors) } }
 
 android {
     namespace = "tools.cbb"
@@ -41,28 +49,16 @@ android {
     // application id; full and fdroid, published reproducibly, the same signature, so one
     // updates the other, while Google Play signs play with its own key.
     flavorDimensions += "build"
-    // The project's Firebase app for push (FCM), named by the build: -Pcbb.firebase.appId=…
-    // or CBB_FIREBASE_APP_ID and the like (the release workflow's), never a
-    // google-services.json in the repository. Without them the build has no push.
-    fun com.android.build.api.dsl.ApplicationProductFlavor.firebase() {
-        for ((field, name) in listOf("FIREBASE_APP_ID" to "appId", "FIREBASE_PROJECT_ID" to "projectId", "FIREBASE_API_KEY" to "apiKey", "FIREBASE_SENDER_ID" to "senderId")) {
-            val value = findProperty("cbb.firebase.$name") as String? ?: System.getenv("CBB_$field") ?: ""
-            require(value.all { it.isLetterOrDigit() || it in ":-_." }) { "cbb.firebase.$name has characters it may not" }
-            buildConfigField("String", field, "\"$value\"")
-        }
-    }
     productFlavors {
         // STORE is the store that updates the build, or empty when the app updates itself
         // (ApkUpdate).
         create("full") {
             dimension = "build"
             buildConfigField("String", "STORE", "\"\"")
-            firebase()
         }
         create("play") {
             dimension = "build"
             buildConfigField("String", "STORE", "\"com.android.vending\"")
-            firebase()
         }
         create("fdroid") {
             dimension = "build"
@@ -71,7 +67,7 @@ android {
     }
     // play is full without the app's own update: the same code for the watch and push
     // (src/full/kotlin), and its own manifest without the installer's permissions.
-    sourceSets.getByName("play").kotlin.srcDir("src/full/kotlin")
+    sourceSets.getByName("play").kotlin.directories += "src/full/kotlin"
 
     // The core's NDK (see bindCore): one version, so that the same tag gives the same APK.
     ndkVersion = ndkPinned
@@ -148,7 +144,9 @@ fun Exec.withPinnedNdk() {
         }
         val home = listOfNotNull(env.orNull?.let(::File), sdkDir.resolve("ndk/$pinned")).firstOrNull { revision(it) == pinned }
             ?: throw GradleException("no Android NDK $pinned: install it with sdkmanager \"ndk;$pinned\" or set ANDROID_NDK_HOME to it")
+        // Both names: cargo-ndk warns when they differ (the runner image sets ANDROID_NDK_ROOT).
         environment("ANDROID_NDK_HOME", home.path)
+        environment("ANDROID_NDK_ROOT", home.path)
     }
 }
 
@@ -173,7 +171,7 @@ val bindCore = tasks.register<Exec>("bindCore") {
     withPinnedNdk()
 }
 // The source set takes a folder, not a provider; preBuild builds what goes in it.
-android.sourceSets.getByName("main").jniLibs.srcDir(coreLibs.get().dir("jniLibs").asFile)
+android.sourceSets.getByName("main").jniLibs.directories += coreLibs.get().dir("jniLibs").asFile.path
 tasks.named("preBuild") { dependsOn(bindCore) }
 
 dependencies {
@@ -186,7 +184,7 @@ dependencies {
     testImplementation("net.java.dev.jna:jna:5.19.1")
     implementation(project(":shared"))
     // The kit's TLS: Conscrypt bundled, for TLS 1.3 with the exporter on every Android version.
-    implementation("org.conscrypt:conscrypt-android:2.9.0")
+    implementation("org.conscrypt:conscrypt-android:2.10.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
     // The full and play builds (src/full/kotlin): the Wear OS watch (../wear) through the
@@ -197,7 +195,8 @@ dependencies {
     for (build in listOf("full", "play")) {
         "${build}Implementation"("com.google.android.gms:play-services-wearable:20.0.1")
         "${build}Implementation"("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.11.0")
-        "${build}Implementation"("com.google.firebase:firebase-messaging:26.0.2")
+        "${build}Implementation"(platform("com.google.firebase:firebase-bom:35.2.0"))
+        "${build}Implementation"("com.google.firebase:firebase-messaging")
     }
     "fdroidImplementation"("org.unifiedpush.android:connector:3.3.6")
     // The QR scanner: CameraX for the frames, ZXing to read them, without Google Play services.
@@ -244,4 +243,15 @@ dependencies {
     androidTestImplementation("androidx.test:rules:1.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test.uiautomator:uiautomator:2.4.1")
+}
+
+// Google's services plugin reads google-services.json for the full and play builds. The fdroid
+// build takes nothing from it: its tasks are off, so the F-Droid APK, which F-Droid builds from
+// the tag with the plugin removed (packaging/fdroid/tools.cbb.yml), stays the same as ours. A
+// checkout without the file (a fork) builds without push.
+googleServices {
+    missingGoogleServicesStrategy = com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy.IGNORE
+}
+tasks.configureEach {
+    if (name.startsWith("process") && name.contains("Fdroid") && name.endsWith("GoogleServices")) enabled = false
 }

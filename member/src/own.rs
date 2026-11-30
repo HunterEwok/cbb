@@ -121,6 +121,21 @@ fn make(hardware: &dyn Fn() -> Option<Arc<dyn ExternalKey>>) -> Result<Made> {
     Ok((k, s, Some(der)))
 }
 
+/// Where this computer's keys live, as its hello says and its joining says
+/// (docs/protocol.md, section 17): `rootless` for an install without root,
+/// `file` while it holds the group's root key (the CA key is a file) or
+/// its member key is in one, else `hardware`.
+pub fn store_word(own: &Own) -> u64 {
+    use cbb_core::records::body::{STORE_FILE, STORE_HARDWARE, STORE_ROOTLESS};
+    if crate::rootless::is() {
+        STORE_ROOTLESS
+    } else if own.root.is_none() && own.member.held().is_some() {
+        STORE_HARDWARE
+    } else {
+        STORE_FILE
+    }
+}
+
 impl Own {
     /// The keys an app holds itself (a phone's, signing through its
     /// callback): nothing is kept in a file.

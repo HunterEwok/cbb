@@ -31,6 +31,11 @@ INCLUDEPATH += $$PWD/src $$PWD/core/include $$PWD/src/api $$PWD/third_party/nano
 # The engine API's messages (src/api, written by api/gen.sh from
 # api/proto) are decoded with nanopb into memory it allocates.
 DEFINES += PB_ENABLE_MALLOC
+# The SDK's spec gives the C files (nanopb and the messages) the C++ flag
+# -fvisibility-inlines-hidden, which gcc warns about for each; they keep
+# -fvisibility=hidden only.
+QMAKE_CFLAGS_HIDESYMS = -fvisibility=hidden
+QMAKE_CFLAGS -= -fvisibility-inlines-hidden
 LIBS += $$PWD/core/$$QT_ARCH/libcbb_ffi.a -ldl -lpthread -lm
 
 SOURCES += \

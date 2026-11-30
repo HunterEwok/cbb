@@ -19,6 +19,12 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_EMIT_LOC_STRINGS: YES
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+  configs:
+    # Warnings are errors in the debug builds, which CI makes (docs/testing.md,
+    # "Warnings"); a release build is never held up by one.
+    Debug:
+      SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+      GCC_TREAT_WARNINGS_AS_ERRORS: YES
 targets:
   CBBMac:
     type: application

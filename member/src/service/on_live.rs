@@ -1496,14 +1496,7 @@ fn self_named(live: &Live, target: &str) -> bool {
 /// group's root key (the CA key is a file) or its member key is in one,
 /// else `hardware`.
 fn own_store(own: &Own) -> u64 {
-    use cbb_core::records::body::{STORE_FILE, STORE_HARDWARE, STORE_ROOTLESS};
-    if crate::rootless::is() {
-        STORE_ROOTLESS
-    } else if own.root.is_none() && own.member.held().is_some() {
-        STORE_HARDWARE
-    } else {
-        STORE_FILE
-    }
+    crate::own::store_word(own)
 }
 
 /// The conflicts of the group's records, as `cbb status` shows them: the

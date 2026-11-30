@@ -248,6 +248,12 @@
     "rule": "pair/info/invite",
     "type": "id 16",
     "needed": false
+   },
+   {
+    "n": 10,
+    "rule": "pair/info/store",
+    "type": "uint 1..3",
+    "needed": false
    }
   ],
   "pair/info/device": [],

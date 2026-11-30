@@ -6,7 +6,9 @@
 # the same bytes twice (.github/reproducible.sh), the group simulation with fresh
 # seeds (docs/testing.md, "The simulation"), and the members' tests run many times
 # over, to find the ones
-# that fail only now and then (docs/testing.md, "Unstable tests"). It only
+# that fail only now and then (docs/testing.md, "Unstable tests"). On Mondays
+# its second schedule runs only the look-ahead: the next tools' warnings
+# (docs/testing.md, "Warnings"). It only
 # reads the repository; a failure prints the cases, which become vectors of
 # testdata/interop.
 name: nightly
@@ -14,6 +16,8 @@ name: nightly
 on:
   schedule:
     - cron: "17 2 * * *"
+    # The look-ahead (the ahead-* jobs), weekly.
+    - cron: "41 3 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -21,6 +25,7 @@ permissions:
 
 jobs:
   differential:
+    if: github.event.schedule != '41 3 * * 1'
     name: differential, a fresh seed
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -48,6 +53,7 @@ jobs:
           if-no-files-found: ignore
 
   go-fuzz:
+    if: github.event.schedule != '41 3 * * 1'
     name: go fuzz (${{ matrix.target }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -83,6 +89,7 @@ jobs:
           if-no-files-found: ignore
 
   simulation:
+    if: github.event.schedule != '41 3 * * 1'
     name: the group simulation, a thousand fresh seeds
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -106,6 +113,7 @@ jobs:
   # timing tests of the secrets' comparisons (core/src/secret.rs), one
   # thread so that no neighbour skews the times.
   slow-tests:
+    if: github.event.schedule != '41 3 * * 1'
     name: the core's slow tests
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -124,6 +132,7 @@ jobs:
         run: cargo test --release -p cbb-core --lib -- --ignored timing --test-threads=1
 
   cargo-fuzz:
+    if: github.event.schedule != '41 3 * * 1'
     name: cargo fuzz (${{ matrix.target }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -166,6 +175,7 @@ jobs:
           if-no-files-found: ignore
 
   cargo-fuzz-service:
+    if: github.event.schedule != '41 3 * * 1'
     name: cargo fuzz, the service (${{ matrix.target }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -201,6 +211,7 @@ jobs:
   # tools/mutants/missed.txt does not name fails the job (no new survivor,
   # plans of 0.6); the list's baseline gets tests or reasons.
   mutants-rust:
+    if: github.event.schedule != '41 3 * * 1'
     name: cargo mutants (shard ${{ matrix.shard }}/8)
     runs-on: ubuntu-latest
     timeout-minutes: 150
@@ -247,6 +258,7 @@ jobs:
   # each mutant runs alone (the whole core's tests take longer than a
   # mutant's time).
   mutants-service:
+    if: github.event.schedule != '41 3 * * 1'
     name: cargo mutants (${{ matrix.crate }}, shard ${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
     timeout-minutes: 150
@@ -299,6 +311,7 @@ jobs:
           if-no-files-found: ignore
 
   reproducible:
+    if: github.event.schedule != '41 3 * * 1'
     name: reproducible build (${{ matrix.target }})
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -321,6 +334,7 @@ jobs:
           rustup toolchain install stable --profile minimal
           sh .github/reproducible.sh "$TARGET"
   miri:
+    if: github.event.schedule != '41 3 * * 1'
     name: miri (the C functions of ffi)
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -334,6 +348,7 @@ jobs:
         run: cargo +nightly miri test --locked -p cbb-ffi --features join --lib
 
   asan:
+    if: github.event.schedule != '41 3 * * 1'
     name: address sanitizer (the Rust cbb and ffi)
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -370,6 +385,7 @@ jobs:
   # (docs/testing.md, "Coverage"): the row rust-core/branches of the table,
   # held to its floor in tools/coverage/floor.json.
   rust-core-branches:
+    if: github.event.schedule != '41 3 * * 1'
     name: rust core, branch coverage
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -401,6 +417,7 @@ jobs:
   # the Rust service with its helper and alone, and the summary lists every test that
   # failed and how often; docs/testing.md, "Unstable tests", keeps the list.
   unstable:
+    if: github.event.schedule != '41 3 * * 1'
     name: unstable tests (${{ matrix.member }})
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -460,6 +477,7 @@ jobs:
   # The tray app's tests ten times over, its window's in a browser among them
   # (apps/desktop), with the same summary.
   unstable-tray:
+    if: github.event.schedule != '41 3 * * 1'
     name: unstable tests (tray app)
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -505,3 +523,54 @@ jobs:
           name: unstable-tray
           path: ${{ runner.temp }}/tests.json
           if-no-files-found: ignore
+
+  # The look-ahead (docs/testing.md, "Warnings"): the lints of the next Rust
+  # and the warnings of the newest Xcode on the runner image, with the checks
+  # CI makes errors, so that a deprecation is fixed weeks before a new
+  # toolchain or image turns a pull request red. The other tools come with
+  # Dependabot's weekly updates, whose pull requests CI checks the same way.
+  ahead-rust:
+    name: ahead, the Rust beta's lints
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '41 3 * * 1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: the Rust beta
+        run: rustup toolchain install beta --profile minimal --component clippy && rustup default beta
+      - name: clippy across the workspace, its warnings errors
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+
+  ahead-apple:
+    name: ahead, the newest Xcode's warnings
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '41 3 * * 1'
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: the newest Xcode on the image, betas too
+        run: |
+          xcode=$(find /Applications -maxdepth 1 -name 'Xcode_*.app' | sort -V | tail -n 1)
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
+      - name: the Rust toolchain
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+      - name: the Rust core, which the kit links
+        run: sh ffi/bind.sh host "$RUNNER_TEMP/core"
+      - name: the phone kit, its warnings errors
+        working-directory: apps/ios/CBBKit
+        run: swift build --build-tests -Xswiftc -warnings-as-errors -Xlinker -L"$RUNNER_TEMP/core"
+      - name: the Mac app, its warnings errors
+        working-directory: apps/macos
+        run: |
+          brew install xcodegen
+          xcodegen generate
+          log="$RUNNER_TEMP/mac.log"
+          xcodebuild build-for-testing -project CBBMac.xcodeproj -scheme CBBMac -destination 'platform=macOS,arch=arm64' \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= >"$log" 2>&1 || { tail -n 100 "$log"; exit 1; }
+          # The project's own files' warnings; none is the state CI keeps.
+          if grep -E "^$GITHUB_WORKSPACE/.*: warning: " "$log" | sort -u | tee "$RUNNER_TEMP/warnings.txt" | grep -q .; then exit 1; fi

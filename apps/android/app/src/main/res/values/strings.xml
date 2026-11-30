@@ -108,11 +108,14 @@
     <string name="create_group">Create a group</string>
     <string name="create_group_main_hint">The device that makes the group holds its main key: best one that is always with you, such as your phone.</string>
     <string name="device_id">Device ID</string>
+    <string name="device_keys_file">Keys in a file</string>
+    <string name="device_keys_hardware">Keys in hardware</string>
+    <string name="device_keys_proven">Keys in proven hardware</string>
     <string name="devices">Devices</string>
     <string name="error_action_refused">The device did not run the action.</string>
     <string name="error_arrangement">The tiles stay as they were: that change does not fit.</string>
     <string name="error_below_key_level">The group\'s admin keys setting does not let this device\'s keys be an admin. Change it in Settings, Admin keys.</string>
-    <string name="error_clipboard_unreadable">Could not read the clipboard, so it was left as it is. Copy the text again, then try again.</string>
+    <string name="error_clipboard_unreadable">The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB.</string>
     <string name="error_command_refused">The computer refused.</string>
     <string name="error_copy_unread">This copy was not sealed to this phone, so it cannot be read here. Copy it again on that device.</string>
     <string name="error_details_body">Error messages show the error underneath them, to find out what failed. Tap the version seven times to see this switch.</string>
@@ -465,14 +468,13 @@
     <string name="search_devices">Search devices</string>
     <string name="send">Send</string>
     <string name="send_copy">Send what I copied</string>
-    <string name="send_launcher" translatable="false">cbb send</string>
     <string name="send_share">Send to the computers</string>
     <string name="sent">Sent to the computers.</string>
     <string name="settings">Settings</string>
     <string name="share_allow">Allow</string>
     <string name="share_allowed_none">None: the phone asks every app.</string>
     <string name="share_always">Always for this app</string>
-    <string name="share_ask_body">Share, the selection menu and the cbb send entry let any app hand CBB a text or start a sync, so the phone asks first. “Always for this app” lets that one app go without asking.</string>
+    <string name="share_ask_body">Share, the selection menu and the Send shortcut let any app hand CBB a text or start a sync, so the phone asks first. “Always for this app” lets that one app go without asking.</string>
     <string name="share_ask_switch">Apps that send without asking</string>
     <string name="share_confirm_body">%1$s handed CBB a text of %2$d characters. It goes to every computer of the group.</string>
     <string name="share_confirm_title">Send this text to your computers?</string>

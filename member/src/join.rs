@@ -107,8 +107,13 @@ pub fn member(
         Ok(f) => f,
         Err(e) => {
             s.refuse(open, now_ms());
-            let why =
-                if e.find::<crate::admitting::Declined>().is_some() { PairError::Declined } else { PairError::Refused };
+            let why = if e.find::<crate::admitting::Declined>().is_some() {
+                PairError::Declined
+            } else if e.find::<crate::admitting::Taken>().is_some() {
+                PairError::Taken
+            } else {
+                PairError::Refused
+            };
             let _ = send(conn, &error_frame(why));
             return Err(e);
         }
@@ -131,6 +136,7 @@ fn joiner_why(e: PairError, other: &'static str) -> &'static str {
         PairError::Expired => "the window's time is over: open a new one with cbb pair",
         PairError::Busy => "another device is pairing with that window: try again in a moment",
         PairError::Declined => "whoever invited this device did not admit it",
+        PairError::Taken => "the group removed this device's key: run cbb leave, which makes a new key, and pair again",
         _ => other,
     }
 }

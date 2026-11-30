@@ -6,6 +6,7 @@ package tools.cbb.kit
 import cbb.api.v1.ClipCurrent
 import cbb.api.v1.EngineHelloResult
 import cbb.api.v1.ProcessAnswer
+import cbb.api.v1.ProcessState
 import cbb.api.v1.ProcessNext
 import cbb.api.v1.ProcessOpen
 import okio.ByteString.Companion.toByteString
@@ -117,7 +118,7 @@ class EngineTest {
                 val opened = e.call(Request(process_open = ProcessOpen(create_group = ProcessOpen.CreateGroup()))).process_open!!
                 assertNotNull(opened.state?.show_recovery, "the recovery sheet comes first")
                 e.call(Request(process_answer = ProcessAnswer(process = opened.process, saved = true)))
-                var state = opened.state!!
+                var state: ProcessState = opened.state
                 while (state.done == null && state.failed == null && state.closed == null) {
                     state = e.call(Request(process_next = ProcessNext(process = opened.process, version = state.version, timeout_ms = 30_000))).process_state!!
                 }

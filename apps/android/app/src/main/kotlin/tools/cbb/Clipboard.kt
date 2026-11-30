@@ -7,6 +7,7 @@ import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.os.PersistableBundle
@@ -80,24 +81,74 @@ object Clipboard {
      */
     class Unreadable(detail: String, cause: Throwable? = null) : Exception(detail, cause)
 
-    /** What the button found on the clipboard: a text, or an image as the group carries it. */
+    /**
+     * What the button found on the clipboard: a text, an image as the group
+     * carries it, or what the app itself wrote there, which it does not
+     * read back.
+     */
     sealed class Board {
         data class Text(val text: String) : Board()
 
         class Image(val image: Images.Copied) : Board()
+
+        /** The app's own write, by the key the core compares it by; it never goes out again. */
+        data class Own(val ownKey: String) : Board()
 
         /** What the button compares with the group's copy. */
         val key: String
             get() = when (this) {
                 is Text -> text
                 is Image -> image.key
+                is Own -> ownKey
             }
     }
 
     /**
+     * What the app itself wrote into the clipboard last (docs/design.md,
+     * "The one button"): the key the core compares it by, with the time
+     * Android stamped on a text's clip or an image's address. A text's key
+     * stays in memory only; an image's, a hash, keeps across starts.
+     */
+    @Volatile
+    private var ownText: Pair<String, Long>? = null
+
+    private fun ownPrefs(context: Context) = context.getSharedPreferences("board_own", Context.MODE_PRIVATE)
+
+    /** Notes the app's own write right after it: a text as Android stamped it, an image by its address. */
+    internal fun wrote(context: Context, cm: ClipboardManager, key: String, uri: Uri?) {
+        if (uri == null) {
+            ownText = key to (runCatching { cm.primaryClipDescription?.timestamp }.getOrNull() ?: 0L)
+            ownPrefs(context).edit().clear().apply()
+        } else {
+            ownText = null
+            ownPrefs(context).edit().putString(OWN_KEY, key).putString(OWN_URI, uri.toString()).apply()
+        }
+    }
+
+    /**
+     * The key of the app's own write when the clipboard still holds it: a
+     * text by the stamp Android gave that write; an image by its address,
+     * which only this app hands out, for a file it never writes again.
+     * Null otherwise.
+     */
+    private fun ownKey(context: Context, clip: ClipData): String? {
+        val uri = clip.getItemAt(0).uri?.toString()
+        if (uri == null) {
+            val stamp = clip.description.timestamp
+            return ownText?.let { (key, s) -> key.takeIf { s != 0L && s == stamp } }
+        }
+        val p = ownPrefs(context)
+        return p.getString(OWN_KEY, null)?.takeIf { p.getString(OWN_URI, null) == uri }
+    }
+
+    private const val OWN_KEY = "key"
+    private const val OWN_URI = "uri"
+
+    /**
      * What is on the clipboard for the button, or null when it is empty;
-     * throws Unreadable when it holds something else. An image is read
-     * whole, so call it off the main thread.
+     * throws Unreadable when it holds something else. What the app itself
+     * wrote there is not read again (Board.Own). An image is read whole,
+     * so call it off the main thread.
      */
     fun readForSync(context: Context): Board? {
         val cm = context.getSystemService(ClipboardManager::class.java)
@@ -107,6 +158,7 @@ object Clipboard {
             throw Unreadable("the clipboard could not be read", e)
         } ?: return null
         if (clip.itemCount == 0) return null
+        ownKey(context, clip)?.let { return Board.Own(it) }
         val item = clip.getItemAt(0)
         val d = clip.description
         // Only an image another app's provider hands over (Files.foreign).
@@ -141,6 +193,7 @@ object Clipboard {
         }
         cm.setPrimaryClip(clip)
         changed()
+        wrote(context, cm, Images.key(file), uri)
     }
 
     /**
@@ -156,6 +209,7 @@ object Clipboard {
         }
         cm.setPrimaryClip(clip)
         changed()
+        wrote(context, cm, text, null)
         val written = changes
         if (kind == Member.Kind.SECRET) {
             Handler(Looper.getMainLooper()).postDelayed({

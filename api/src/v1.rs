@@ -2146,6 +2146,25 @@ pub mod host_push_open {
         pub secret: ::prost::alloc::vec::Vec<u8>,
     }
 }
+/// host.push.opening: what opens a copy in a push while the app is closed,
+/// for the push vault, which the app writes again whenever it changes: this
+/// phone's sealing secrets of the epochs it holds, the group's devices as
+/// origins, the window of an ordinary copy and the group's standing.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HostPushOpening {}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct HostPushOpeningResult {
+    #[prost(message, repeated, tag = "1")]
+    pub sealing: ::prost::alloc::vec::Vec<host_push_open::Sealing>,
+    #[prost(message, repeated, tag = "2")]
+    pub origins: ::prost::alloc::vec::Vec<host_push_open::Origin>,
+    #[prost(uint64, tag = "3")]
+    pub window_ms: u64,
+    #[prost(bool, tag = "4")]
+    pub halted: bool,
+    #[prost(bool, tag = "5")]
+    pub too_old: bool,
+}
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct HostPushOpenResult {
     #[prost(uint32, tag = "1")]
@@ -2796,7 +2815,7 @@ pub struct Request {
     pub auth: ::prost::alloc::string::String,
     #[prost(
         oneof = "request::Op",
-        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 40, 41, 42, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 67, 70, 71, 72, 73, 80, 81, 82, 83, 90, 91, 92, 93, 100, 101, 102, 103, 104, 105, 110, 111, 112, 113, 114, 120, 121, 122, 200, 201, 202, 204, 205, 206, 210, 211, 212, 213, 214, 220, 221, 222, 223, 230, 231, 232, 233, 234, 235, 236, 240, 241, 250, 251, 252, 253, 254, 255, 256, 257, 260, 261"
+        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 40, 41, 42, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 67, 70, 71, 72, 73, 80, 81, 82, 83, 90, 91, 92, 93, 100, 101, 102, 103, 104, 105, 110, 111, 112, 113, 114, 120, 121, 122, 200, 201, 202, 204, 205, 206, 210, 211, 212, 213, 214, 220, 221, 222, 223, 230, 231, 232, 233, 234, 235, 236, 237, 240, 241, 250, 251, 252, 253, 254, 255, 256, 257, 260, 261"
     )]
     pub op: ::core::option::Option<request::Op>,
 }
@@ -2962,6 +2981,8 @@ pub mod request {
         HostPushRenewals(super::HostPushRenewals),
         #[prost(message, tag = "236")]
         HostPushOpen(super::HostPushOpen),
+        #[prost(message, tag = "237")]
+        HostPushOpening(super::HostPushOpening),
         #[prost(message, tag = "240")]
         HostBugOutbox(super::HostBugOutbox),
         #[prost(message, tag = "241")]
@@ -2997,7 +3018,7 @@ pub struct Response {
     pub id: u64,
     #[prost(
         oneof = "response::Result",
-        tags = "2, 3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 40, 41, 43, 44, 45, 60, 61, 62, 63, 64, 70, 71, 80, 81, 82, 90, 91, 100, 101, 110, 111, 112, 120, 121, 122, 200, 201, 210, 211, 212, 213, 221, 222, 223, 230, 231, 232, 233, 235, 236, 240, 250, 251, 253, 256, 257, 260"
+        tags = "2, 3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 40, 41, 43, 44, 45, 60, 61, 62, 63, 64, 70, 71, 80, 81, 82, 90, 91, 100, 101, 110, 111, 112, 120, 121, 122, 200, 201, 210, 211, 212, 213, 221, 222, 223, 230, 231, 232, 233, 235, 236, 237, 240, 250, 251, 253, 256, 257, 260"
     )]
     pub result: ::core::option::Option<response::Result>,
 }
@@ -3109,6 +3130,8 @@ pub mod response {
         HostPushRenewals(super::HostPushRenewalsResult),
         #[prost(message, tag = "236")]
         HostPushOpen(super::HostPushOpenResult),
+        #[prost(message, tag = "237")]
+        HostPushOpening(super::HostPushOpeningResult),
         #[prost(message, tag = "240")]
         HostBugOutbox(super::HostBugOutboxResult),
         #[prost(message, tag = "250")]

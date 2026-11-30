@@ -558,7 +558,8 @@ internal fun LastReceived(model: AppModel) {
             if (r.text.isNotEmpty()) Text(r.text, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
         Spacer(Modifier.width(Tokens.spacingSmall))
-        QuietButton(stringResource(R.string.push_copy), enabled = !model.busy, onClick = { scope.launch { model.copyReceived() } })
+        // Beside the text the button takes only its own width, so the text keeps the rest.
+        QuietButton(stringResource(R.string.push_copy), enabled = !model.busy, fill = false, onClick = { scope.launch { model.copyReceived() } })
     }
 }
 

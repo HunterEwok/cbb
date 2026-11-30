@@ -7,8 +7,12 @@ import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.net.wifi.WifiManager
+import android.os.Build
 import tools.cbb.kit.Discovery
 import tools.cbb.kit.FoundMember
+import java.net.Inet4Address
+import java.net.Inet6Address
+import java.net.InetAddress
 import java.net.InetSocketAddress
 
 /**
@@ -26,7 +30,7 @@ class NsdBrowser(context: Context, private val onChange: (Set<FoundMember>) -> U
         .createMulticastLock("cbb").apply { setReferenceCounted(false) }
 
     private val lock = Any()
-    private val found = mutableMapOf<String, Pair<FoundMember, InetSocketAddress>>()
+    private val found = mutableMapOf<String, Pair<FoundMember, List<InetSocketAddress>>>()
     private val pending = ArrayDeque<NsdServiceInfo>()
     private var resolving = false
     private var running = false
@@ -51,14 +55,14 @@ class NsdBrowser(context: Context, private val onChange: (Set<FoundMember>) -> U
         }
     }
 
-    fun start() = synchronized(lock) {
+    fun start(): Unit = synchronized(lock) {
         if (running) return
         running = true
         multicast.acquire()
         nsd.discoverServices(Discovery.SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, discovery)
     }
 
-    fun stop() = synchronized(lock) {
+    fun stop(): Unit = synchronized(lock) {
         if (!running) return
         running = false
         runCatching { nsd.stopServiceDiscovery(discovery) }
@@ -67,8 +71,11 @@ class NsdBrowser(context: Context, private val onChange: (Set<FoundMember>) -> U
         found.clear()
     }
 
-    /** The address of a found member, to dial. */
-    fun address(device: String): InetSocketAddress? = synchronized(lock) { found[device]?.second }
+    /** The best address of a found member, to dial. */
+    fun address(device: String): InetSocketAddress? = addresses(device).firstOrNull()
+
+    /** Every address of a found member, best first ([usable]). */
+    fun addresses(device: String): List<InetSocketAddress> = synchronized(lock) { found[device]?.second.orEmpty() }
 
     /** NsdManager resolves one service at a time before Android 14; the found ones wait their turn. */
     private fun resolveNext() {
@@ -82,12 +89,11 @@ class NsdBrowser(context: Context, private val onChange: (Set<FoundMember>) -> U
             object : NsdManager.ResolveListener {
                 override fun onResolveFailed(serviceInfo: NsdServiceInfo, errorCode: Int) = done()
 
-                @Suppress("DEPRECATION") // host: one address is all the dialer needs
                 override fun onServiceResolved(r: NsdServiceInfo) {
                     val m = Discovery.member(r.serviceName, r.attributes)
-                    val host = r.host
-                    if (m != null && host != null) {
-                        synchronized(lock) { found[m.device] = m to InetSocketAddress(host, r.port) }
+                    val hosts = usable(hostsOf(r))
+                    if (m != null && hosts.isNotEmpty()) {
+                        synchronized(lock) { found[m.device] = m to hosts.map { InetSocketAddress(it, r.port) } }
                         publish()
                     }
                     done()
@@ -96,10 +102,33 @@ class NsdBrowser(context: Context, private val onChange: (Set<FoundMember>) -> U
         )
     }
 
+    /** Every address NSD resolved: all of them from Android 14, the one it picked before. */
+    private fun hostsOf(r: NsdServiceInfo): List<InetAddress> =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            r.hostAddresses
+        } else {
+            @Suppress("DEPRECATION")
+            listOfNotNull(r.host)
+        }
+
     private fun done() {
         synchronized(lock) { resolving = false }
         resolveNext()
     }
 
     private fun publish() = onChange(synchronized(lock) { found.values.map { it.first }.toSet() })
+
+    companion object {
+        /**
+         * The addresses worth dialing, best first: IPv4, then IPv6 that is
+         * not link-local. A link-local IPv6 address (fe80::) reaches nothing
+         * without its interface, which the engine's address does not carry,
+         * so it stays only when NSD gave nothing else.
+         */
+        fun usable(hosts: List<InetAddress>): List<InetAddress> {
+            val linkLocal = { a: InetAddress -> a is Inet6Address && a.isLinkLocalAddress }
+            val good = hosts.filterNot(linkLocal).sortedBy { if (it is Inet4Address) 0 else 1 }
+            return good.ifEmpty { hosts }.distinct()
+        }
+    }
 }

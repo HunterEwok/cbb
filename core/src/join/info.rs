@@ -40,6 +40,10 @@ pub struct Info {
     pub device: Option<Vec<u8>>,
     /// The one-time ID of the invitation it joins by.
     pub invite: Option<[u8; 16]>,
+    /// Where the joiner says its keys live, as a record's `store` (1 file,
+    /// 2 hardware, 3 rootless); 0 when it does not say. Without evidence the
+    /// admitter takes its word for hardware (format 11.2).
+    pub store: u64,
 }
 
 /// Reports whether a name may stand in a record: 1 to 64 bytes, no control
@@ -61,6 +65,7 @@ impl Info {
             keys: None,
             device: None,
             invite: None,
+            store: 0,
         }
     }
 
@@ -102,6 +107,9 @@ impl Info {
         }
         if let Some(i) = &self.invite {
             m.push((9, Value::Bytes(i)));
+        }
+        if self.store != 0 {
+            m.push((10, Value::Uint(self.store)));
         }
         Value::Map(m).encode()
     }
@@ -154,7 +162,8 @@ impl Info {
             None => None,
             Some(i) => Some(i.as_bytes().and_then(|b| <[u8; 16]>::try_from(b).ok()).ok_or(RULE_SHAPE)?),
         };
-        Ok(Info { name: name.to_string(), os, caps, role, admin, admin_pop, keys, device, invite })
+        let store = opt_uint(&v, 10)?;
+        Ok(Info { name: name.to_string(), os, caps, role, admin, admin_pop, keys, device, invite, store })
     }
 }
 

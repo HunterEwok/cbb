@@ -106,11 +106,14 @@
     <string name="create_group">Unda kikundi</string>
     <string name="create_group_main_hint">Kifaa kinachounda kikundi hushika ufunguo wake mkuu: bora kiwe kile kilicho nawe kila wakati, kama simu yako.</string>
     <string name="device_id">Kitambulisho cha kifaa</string>
+    <string name="device_keys_file">Funguo kwenye faili</string>
+    <string name="device_keys_hardware">Funguo kwenye maunzi</string>
+    <string name="device_keys_proven">Funguo kwenye maunzi yaliyothibitishwa</string>
     <string name="devices">Vifaa</string>
     <string name="error_action_refused">Kifaa hakikuendesha kitendo.</string>
     <string name="error_arrangement">Vigae vinabaki kama vilivyokuwa: badiliko hilo halifai.</string>
     <string name="error_below_key_level">Mpangilio wa funguo za msimamizi wa kikundi hauruhusu funguo za kifaa hiki kuwa msimamizi. Ubadilishe katika Mipangilio, Funguo za msimamizi.</string>
-    <string name="error_clipboard_unreadable">Haikuweza kusoma ubao wa kunakili, kwa hivyo uliachwa kama ulivyo. Nakili maandishi tena, kisha ujaribu tena.</string>
+    <string name="error_clipboard_unreadable">Ubao wa kunakili una kitu ambacho CBB haitumi kutoka ubao wa kunakili, kwa hiyo umeachwa kama ulivyo. Nakili maandishi au picha, au shiriki faili na CBB.</string>
     <string name="error_command_refused">Kompyuta ilikataa.</string>
     <string name="error_copy_unread">Nakala hii haikufungwa kwa ajili ya simu hii, kwa hivyo haiwezi kusomwa hapa. Inakili tena kwenye kifaa hicho.</string>
     <string name="error_details_body">Ujumbe wa hitilafu huonyesha hitilafu chini yake, ili kujua kilichoshindwa. Gusa toleo mara saba ili kuona swichi hii.</string>
@@ -468,7 +471,7 @@
     <string name="share_allow">Ruhusu</string>
     <string name="share_allowed_none">Hakuna: simu huuliza kila programu.</string>
     <string name="share_always">Kila wakati kwa programu hii</string>
-    <string name="share_ask_body">Shiriki, menyu ya uteuzi na kipengee cha cbb send huruhusu programu yoyote kuipa CBB maandishi au kuanzisha usawazishaji, kwa hivyo simu huuliza kwanza. “Kila wakati kwa programu hii” huiruhusu programu hiyo bila kuuliza.</string>
+    <string name="share_ask_body">Shiriki, menyu ya uteuzi na njia ya mkato ya “Tuma” huruhusu programu yoyote kuipa CBB maandishi au kuanzisha usawazishaji, kwa hivyo simu huuliza kwanza. “Kila wakati kwa programu hii” huiruhusu programu hiyo bila kuuliza.</string>
     <string name="share_ask_switch">Programu zinazotuma bila kuuliza</string>
     <string name="share_confirm_body">%1$s kimeipa CBB maandishi ya herufi %2$d. Yanaenda kwa kila kompyuta ya kikundi.</string>
     <string name="share_confirm_title">Utume maandishi haya kwenye kompyuta zako?</string>

@@ -383,7 +383,7 @@ impl Live {
                 let Some(l) = w.upgrade() else { return };
                 match l.mesh.fetch(&b, &from, l.mesh.away_limit()) {
                     Ok(()) => return,
-                    Err(e) => l.logf(&format!("cbb: fetching a copy for the hub's clients: {}", e.details())),
+                    Err(e) => l.logf(&format!("cbb: fetching a copy for the hub's clients: {}", e.for_log())),
                 }
                 drop(l);
                 std::thread::sleep(Duration::from_secs(2));

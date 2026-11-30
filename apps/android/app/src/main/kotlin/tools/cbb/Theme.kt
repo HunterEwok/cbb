@@ -218,9 +218,12 @@ fun AccentButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifie
     }
 }
 
-/** The quieter button next to the big one: the accent colour on a surface. */
+/**
+ * The quieter button next to the big one: the accent colour on a surface. It
+ * fills the width unless fill is false, as beside a text in a row.
+ */
 @Composable
-fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, fill: Boolean = true) {
     val palette = LocalPalette.current
     OutlinedButton(
         onClick = onClick,
@@ -229,7 +232,7 @@ fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
         colors = ButtonDefaults.outlinedButtonColors(containerColor = palette.surface.copy(alpha = 0.85f), contentColor = palette.accent),
         border = null,
         contentPadding = PaddingValues(horizontal = Tokens.spacingMedium, vertical = Tokens.spacingSmall),
-        modifier = modifier.focusRing(RoundedCornerShape(LocalStyle.current.radiusButton)).fillMaxWidth().heightIn(min = 52.dp),
+        modifier = modifier.focusRing(RoundedCornerShape(LocalStyle.current.radiusButton)).then(if (fill) Modifier.fillMaxWidth() else Modifier).heightIn(min = 52.dp),
     ) {
         Text(text, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
     }

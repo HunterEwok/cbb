@@ -717,6 +717,40 @@ public nonisolated struct Cbb_Api_V1_HostPushOpen: Sendable {
   public init() {}
 }
 
+/// host.push.opening: what opens a copy in a push while the app is closed,
+/// for the push vault, which the app writes again whenever it changes: this
+/// phone's sealing secrets of the epochs it holds, the group's devices as
+/// origins, the window of an ordinary copy and the group's standing.
+public nonisolated struct Cbb_Api_V1_HostPushOpening: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public nonisolated struct Cbb_Api_V1_HostPushOpeningResult: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var sealing: [Cbb_Api_V1_HostPushOpen.Sealing] = []
+
+  public var origins: [Cbb_Api_V1_HostPushOpen.Origin] = []
+
+  public var windowMs: UInt64 = 0
+
+  public var halted: Bool = false
+
+  public var tooOld: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 public nonisolated struct Cbb_Api_V1_HostPushOpenResult: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -2740,6 +2774,75 @@ nonisolated extension Cbb_Api_V1_HostPushOpen.Sealing: SwiftProtobuf.Message, Sw
   public static func ==(lhs: Cbb_Api_V1_HostPushOpen.Sealing, rhs: Cbb_Api_V1_HostPushOpen.Sealing) -> Bool {
     if lhs.epoch != rhs.epoch {return false}
     if lhs.secret != rhs.secret {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_HostPushOpening: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".HostPushOpening"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap()
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    // Load everything into unknown fields
+    while try decoder.nextFieldNumber() != nil {}
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_HostPushOpening, rhs: Cbb_Api_V1_HostPushOpening) -> Bool {
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_HostPushOpeningResult: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".HostPushOpeningResult"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}sealing\0\u{1}origins\0\u{3}window_ms\0\u{1}halted\0\u{3}too_old\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeRepeatedMessageField(value: &self.sealing) }()
+      case 2: try { try decoder.decodeRepeatedMessageField(value: &self.origins) }()
+      case 3: try { try decoder.decodeSingularUInt64Field(value: &self.windowMs) }()
+      case 4: try { try decoder.decodeSingularBoolField(value: &self.halted) }()
+      case 5: try { try decoder.decodeSingularBoolField(value: &self.tooOld) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.sealing.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.sealing, fieldNumber: 1)
+    }
+    if !self.origins.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.origins, fieldNumber: 2)
+    }
+    if self.windowMs != 0 {
+      try visitor.visitSingularUInt64Field(value: self.windowMs, fieldNumber: 3)
+    }
+    if self.halted != false {
+      try visitor.visitSingularBoolField(value: self.halted, fieldNumber: 4)
+    }
+    if self.tooOld != false {
+      try visitor.visitSingularBoolField(value: self.tooOld, fieldNumber: 5)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_HostPushOpeningResult, rhs: Cbb_Api_V1_HostPushOpeningResult) -> Bool {
+    if lhs.sealing != rhs.sealing {return false}
+    if lhs.origins != rhs.origins {return false}
+    if lhs.windowMs != rhs.windowMs {return false}
+    if lhs.halted != rhs.halted {return false}
+    if lhs.tooOld != rhs.tooOld {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

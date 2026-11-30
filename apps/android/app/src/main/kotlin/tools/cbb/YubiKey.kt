@@ -23,20 +23,18 @@ import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.maxLengthTrim
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.core.content.ContextCompat
 import tools.cbb.kit.CardLink
@@ -308,20 +306,19 @@ internal fun YubiKeyPinDialog(
     go: (String) -> Unit,
 ) {
     val palette = LocalPalette.current
-    var pin by remember { mutableStateOf("") }
+    // Six to eight characters, not only digits; hidden as it is typed.
+    val field = rememberTextFieldState()
+    val pin = field.text.toString()
     AlertDialog(
         onDismissRequest = dismiss,
         title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(Tokens.spacingSmall)) {
                 Text(body)
-                OutlinedTextField(
-                    value = pin,
-                    // Six to eight characters, not only digits.
-                    onValueChange = { v -> pin = v.take(8) },
-                    singleLine = true,
+                OutlinedSecureTextField(
+                    state = field,
                     label = { Text(stringResource(R.string.yubikey_pin)) },
-                    visualTransformation = PasswordVisualTransformation(),
+                    inputTransformation = InputTransformation.maxLengthTrim(8),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
                 )
             }

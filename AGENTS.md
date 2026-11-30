@@ -39,6 +39,9 @@ HarmonyOS) on the same core through `ffi/`.
   `third_party/` directory beside the code that uses it, with its LICENSE and a README.
 - Never skip, disable or weaken a test or a check to get CI green, and never write a red
   test off; fix the cause.
+- A bug found in one client is looked for in every other client with the same path (the
+  apps, `cbb`, the core and `ffi/`), and fixed in all of them together (CONTRIBUTING, "One
+  bug, every client").
 - No old names come back: no aliases, no "formerly", no retired words (`repocheck` checks).
 - Apple signing never blocks development: CI signs ad hoc (`CODE_SIGN_IDENTITY=-`). The
   project's Apple developer account exists: the release workflow signs and notarizes with it

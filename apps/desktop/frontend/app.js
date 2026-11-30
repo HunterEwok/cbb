@@ -836,7 +836,8 @@ function renderDetail() {
   pane.hidden = false;
   const kind = kindOf(d);
   // One line in sight; the rest under More.
-  const summary = [systemWithVersion(d), d.version && "CBB " + d.version].filter(Boolean).join(" · ");
+  const keys = { file: "Keys in a file", rootless: "Keys in a file", hardware: "Keys in hardware", proven: "Keys in proven hardware" }[d.store];
+  const summary = [systemWithVersion(d), d.version && "CBB " + d.version, keys && t(keys)].filter(Boolean).join(" · ");
   const lines = [[t("Type"), t(kinds[kind])]];
   if (d.mac) lines.push([t("MAC address"), d.mac, true]);
   else if (kind === "phone" || kind === "tablet") lines.push([t("MAC address"), t("hidden by the system")]);

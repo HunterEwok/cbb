@@ -44,7 +44,6 @@ jobs:
       rust: ${{ steps.parts.outputs.rust }}
       ios: ${{ steps.parts.outputs.ios }}
       iosapp: ${{ steps.parts.outputs.iosapp }}
-      swift: ${{ steps.parts.outputs.swift }}
       macos: ${{ steps.parts.outputs.macos }}
       desktop: ${{ steps.parts.outputs.desktop }}
       android: ${{ steps.parts.outputs.android }}
@@ -203,6 +202,9 @@ jobs:
     timeout-minutes: 30
     env:
       COVERPKG: ./cmd/...,./internal/...
+      # For a test binary of one package under internal/, which no command
+      # imports: -coverpkg with ./cmd/... would warn that nothing matches.
+      COVERPKG_INTERNAL: ./internal/...
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -223,7 +225,7 @@ jobs:
         run: go test -coverpkg="$COVERPKG" -coverprofile=cover-go-all.out ./cmd/... ./internal/...
       - name: the desktop clipboards under headless sway and Xvfb
         run: |
-          go test -c -cover -coverpkg="$COVERPKG" -o "$RUNNER_TEMP/desktop.test" ./internal/desktop
+          go test -c -cover -coverpkg="$COVERPKG_INTERNAL" -o "$RUNNER_TEMP/desktop.test" ./internal/desktop
           export XDG_RUNTIME_DIR="$RUNNER_TEMP/xdg"
           mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
           WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman sway >"$RUNNER_TEMP/sway.log" 2>&1 &
@@ -239,7 +241,7 @@ jobs:
           CBB_TEST_WAYLAND=1 CBB_TEST_X11=1 "$RUNNER_TEMP/desktop.test" -test.coverprofile=cover-go-desktop.out
       - name: the uinput keyboard against the kernel
         run: |
-          go test -c -cover -coverpkg="$COVERPKG" -o "$RUNNER_TEMP/uinput.test" ./internal/uinput
+          go test -c -cover -coverpkg="$COVERPKG_INTERNAL" -o "$RUNNER_TEMP/uinput.test" ./internal/uinput
           sudo modprobe uinput
           sudo CBB_TEST_UINPUT=1 "$RUNNER_TEMP/uinput.test" -test.run TestKeyboard -test.coverprofile="$PWD/cover-go-uinput.out"
           sudo chown "$(id -u)" cover-go-uinput.out
@@ -247,7 +249,7 @@ jobs:
         env:
           CGO_ENABLED: "0"
         run: |
-          go test -c -cover -coverpkg="$COVERPKG" -o "$RUNNER_TEMP/mdns.test" ./internal/mdns
+          go test -c -cover -coverpkg="$COVERPKG_INTERNAL" -o "$RUNNER_TEMP/mdns.test" ./internal/mdns
           mkdir -p "$RUNNER_TEMP/mdns-cover"
           docker run --rm -v "$RUNNER_TEMP/mdns.test:/t/mdns.test:ro" -v "$RUNNER_TEMP/mdns-cover:/out" debian:stable-slim sh -euc '
             apt-get update -qq
@@ -276,7 +278,7 @@ jobs:
       - name: the desktop connector against that cbb's service
         env:
           CBB_TEST_RUST_SERVICE: ${{ runner.temp }}/e2e/cbb
-        run: go test -coverpkg="$COVERPKG" -coverprofile=cover-go-connector.out ./internal/connector
+        run: go test -coverpkg="$COVERPKG_INTERNAL" -coverprofile=cover-go-connector.out ./internal/connector
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-go-linux-all
@@ -389,11 +391,6 @@ jobs:
     # be gone, before the next one installs.
     runs-on: macos-latest
     timeout-minutes: 90
-    # security-events for the CodeQL analysis of the Go files for macOS below.
-    permissions:
-      actions: read
-      contents: read
-      security-events: write
     env:
       GO: ${{ needs.changes.outputs.core == 'true' || needs.changes.outputs.tools == 'true' }}
       CORE: ${{ needs.changes.outputs.core }}
@@ -422,7 +419,7 @@ jobs:
         if: env.KIT == 'true'
         working-directory: apps/ios/CBBKit
         run: |
-          swift test --enable-code-coverage -Xlinker -L"$RUNNER_TEMP/core"
+          swift test --enable-code-coverage -Xswiftc -warnings-as-errors -Xlinker -L"$RUNNER_TEMP/core"
           cp "$(swift test --show-codecov-path)" "$GITHUB_WORKSPACE/coverage-swift-kit.json"
       - name: the kit's Rust build into this pull request's cache
         if: env.KIT == 'true'
@@ -436,30 +433,6 @@ jobs:
           name: coverage-swift-kit
           path: coverage-swift-kit.json
           retention-days: 7
-      # CodeQL's analysis of the Go files for macOS alone (remote paste, the
-      # control socket's access list, the keychain), which codeql.yml runs on
-      # main and weekly: here on pull requests, on this machine that builds Go
-      # on macOS anyway, rather than on a macOS runner of its own. The same
-      # build mode and category as codeql.yml's, so Code scanning compares the
-      # two. Before go test, which CodeQL's tracer would slow; like codeql.yml,
-      # not a gate: a failed analysis shows as a warning, not a failed job.
-      - name: CodeQL for the Go files for macOS
-        if: env.GO == 'true'
-        continue-on-error: true
-        uses: github/codeql-action/init@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
-        with:
-          languages: go
-          build-mode: autobuild
-      - name: CodeQL's build of the Go programs
-        if: env.GO == 'true'
-        continue-on-error: true
-        uses: github/codeql-action/autobuild@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
-      - name: CodeQL's analysis of the Go files for macOS
-        if: env.GO == 'true'
-        continue-on-error: true
-        uses: github/codeql-action/analyze@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
-        with:
-          category: /language:go/macos
       - name: go test
         if: env.GO == 'true'
         # The service's tests take close to go test's default 10 minutes
@@ -629,7 +602,7 @@ jobs:
         working-directory: apps/macos
         run: |
           set -o pipefail
-          xcodebuild test -project CBBMac.xcodeproj -scheme CBBMac -destination 'platform=macOS' \
+          xcodebuild test -project CBBMac.xcodeproj -scheme CBBMac -destination 'platform=macOS,arch=arm64' \
             -resultBundlePath "$RUNNER_TEMP/mac.xcresult" \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= | tail -n 200
       # The windows' pictures in every language (ReadersUITests), to look at
@@ -2006,9 +1979,10 @@ jobs:
     # The iPhone app's CodeQL analysis, which takes a macOS runner for about half
     # an hour, starts with the other jobs and waits in the account's queue for
     # the first free macOS runner; it is not in ci-ok, and its results show
-    # under Security → Code scanning (codeql-swift.yml).
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.swift == 'true' }}
+    # under Security → Code scanning (codeql-swift.yml). It runs on every pull
+    # request, whatever it changes: the ruleset of main merges a pull request
+    # only once Code scanning has CodeQL's results for every configuration main
+    # has, and /language:swift is one of them.
     uses: ./.github/workflows/codeql-swift.yml # zizmor: ignore[self-repository]
     permissions:
       actions: read
@@ -2173,7 +2147,7 @@ jobs:
           restore-keys: gradle-deps-${{ runner.os }}-${{ github.job }}-
       - name: the protocol core's tests
         working-directory: apps/android
-        run: ./gradlew --no-daemon -p kit test jacocoTestReport
+        run: ./gradlew --no-daemon --warning-mode fail -p kit test jacocoTestReport
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-kotlin-kit
@@ -2195,7 +2169,7 @@ jobs:
         run: |
           # verifyRoborazziFullDebug is the full build's unit tests with the
           # screenshots compared with app/src/test/screenshots (ScreenshotTest).
-          ./gradlew --no-daemon :app:assembleDebug :app:assembleRelease :app:bundlePlayRelease \
+          ./gradlew --no-daemon --warning-mode fail :app:assembleDebug :app:assembleRelease :app:bundlePlayRelease \
             :app:verifyRoborazziFullDebug :app:testFdroidDebugUnitTest \
             :app:lintFullDebug :app:lintPlayDebug :app:lintFdroidDebug \
             :shared:testDebugUnitTest :shared:createDebugUnitTestCoverageReport :shared:lintDebug \
@@ -2218,7 +2192,7 @@ jobs:
       - name: the Android apps' software bill of materials, as the release makes it (tools/sbom)
         working-directory: apps/android
         run: |
-          ./gradlew --no-daemon --no-configuration-cache --init-script ../../packaging/sbom.init.gradle.kts \
+          ./gradlew --no-daemon --warning-mode fail --no-configuration-cache --init-script ../../packaging/sbom.init.gradle.kts \
             -Pcbb.sbom.configs=fullReleaseRuntimeClasspath,fdroidReleaseRuntimeClasspath,releaseRuntimeClasspath :app:cbbSbom :wear:cbbSbom
           cd ../..
           go run ./tools/sbom gradle -o "$RUNNER_TEMP/sbom-android.cdx.json" -version v0.0.0 apps/android/build/sbom/*.txt
@@ -2603,6 +2577,9 @@ jobs:
     timeout-minutes: 30
     env:
       COVERPKG: ./cmd/...,./internal/...
+      # For a test binary of one package under internal/, which no command
+      # imports: -coverpkg with ./cmd/... would warn that nothing matches.
+      COVERPKG_INTERNAL: ./internal/...
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -2656,7 +2633,7 @@ jobs:
           # GOCOVERDIR for it and the helpers it starts.
           mkdir -p target/go-tests
           for p in service connector; do
-            go test -c -cover -coverpkg="$COVERPKG" -o "target/go-tests/$p.test" "./internal/$p"
+            go test -c -cover -coverpkg="$COVERPKG_INTERNAL" -o "target/go-tests/$p.test" "./internal/$p"
           done
       - name: the Rust build into this pull request's cache
         uses: ./.github/actions/rust-cache # zizmor: ignore[self-repository]
@@ -2855,7 +2832,7 @@ jobs:
           no-recommends: "true"
       - name: the Rust toolchain, with the targets of the cross builds and of clippy, and a cross compiler for the Raspberry Pi
         run: |
-          rustup toolchain install stable --profile minimal --component rustfmt,clippy --target aarch64-unknown-linux-gnu,arm-unknown-linux-musleabihf,x86_64-pc-windows-gnu,aarch64-apple-darwin,x86_64-unknown-freebsd
+          rustup toolchain install stable --profile minimal --component rustfmt,clippy --target aarch64-unknown-linux-gnu,arm-unknown-linux-musleabihf,x86_64-unknown-linux-musl,x86_64-pc-windows-gnu,aarch64-apple-darwin,x86_64-unknown-freebsd
           rustup default stable
       - name: cargo check on the oldest Rust the crates declare (rust-version)
         # Every crate of the workspace declares 1.95; the lock file must build there.
@@ -2865,14 +2842,24 @@ jobs:
       - name: cargo fmt
         run: cargo fmt --all --check
       - name: cargo clippy
+        # -D warnings makes rustc's and clippy's warnings errors; cargo's own
+        # (a dependency no build uses, cargo::unused_dependencies) are failed
+        # here from the output, since the oldest Rust (above) has no
+        # [lints.cargo] (docs/testing.md, "Warnings").
         run: |
-          cargo clippy --locked --workspace --all-targets -- -D warnings
-          cargo clippy --locked -p cbb-member --features benchtime --all-targets -- -D warnings # the bench's time-scaled build
-          cargo clippy --locked -p cbb-member --features testhooks --all-targets -- -D warnings # the hooks of Go's service tests
-          cargo clippy --locked -p cbb-ffi --features member --all-targets -- -D warnings
-          cargo clippy --locked -p cbb-ffi --features member,tunnel --all-targets -- -D warnings
-          cargo clippy --locked -p cbb-ffi --features tunnel --all-targets -- -D warnings
-          cargo clippy --locked -p cbb-core --features fuzzing -- -D warnings # the fuzz targets' readers, without std
+          set -o pipefail
+          log="$RUNNER_TEMP/clippy.log"
+          clippy() { cargo clippy --locked "$@" -- -D warnings 2>&1 | tee -a "$log"; }
+          clippy --workspace --all-targets
+          clippy -p cbb-member --features benchtime --all-targets # the bench's time-scaled build
+          clippy -p cbb-member --features testhooks --all-targets # the hooks of Go's service tests
+          clippy -p cbb-member --no-default-features --all-targets # the MIPS builds, without the tunnel
+          clippy -p cbb-member --target x86_64-unknown-linux-musl --all-targets # the static Linux builds
+          clippy -p cbb-ffi --features member --all-targets
+          clippy -p cbb-ffi --features member,tunnel --all-targets
+          clippy -p cbb-ffi --features tunnel --all-targets
+          clippy -p cbb-core --features fuzzing # the fuzz targets' readers, without std
+          if grep '^warning' "$log"; then exit 1; fi
       - name: the core's timed tests, in a build no coverage slows
         # cbb (Rust) runs the core's tests under coverage, which slows the
         # code it measures and not the crates it does not, so a test that
@@ -2880,13 +2867,18 @@ jobs:
         run: cargo test --locked -p cbb-core --lib a_full_group_fills_in_about_the_time_of_its_signatures
       - name: the engine inside the app on the core 0.6, with the member's tunnel
         # The workspace's tests build cbb-ffi without its features; the
-        # engine's tests need the member inside the app (ffi/src/engine/v06).
-        run: cargo test --locked -p cbb-ffi --features member,tunnel --lib engine
+        # engine's tests and the phone's admissions need the member inside
+        # the app (ffi/src/engine/v06, ffi/src/pair06.rs).
+        run: cargo test --locked -p cbb-ffi --features member,tunnel --lib -- engine pair06
       - name: cargo clippy for Windows, macOS and FreeBSD (the service builds there too)
+        # cargo's own warnings fail it too, as the step cargo clippy.
         run: |
+          set -o pipefail
+          log="$RUNNER_TEMP/clippy-targets.log"
           for t in x86_64-pc-windows-gnu aarch64-apple-darwin x86_64-unknown-freebsd; do
-            cargo clippy --locked -p cbb-member --target "$t" --all-targets -- -D warnings
+            cargo clippy --locked -p cbb-member --target "$t" --all-targets -- -D warnings 2>&1 | tee -a "$log"
           done
+          if grep '^warning' "$log"; then exit 1; fi
       - name: cargo build for the Raspberry Pi
         env:
           CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER: aarch64-linux-gnu-gcc
@@ -3604,7 +3596,8 @@ jobs:
           TARGET: ${{ matrix.target }}
         run: |
           if [ "$TARGET" = android ]; then
-            export ANDROID_NDK_HOME="${ANDROID_NDK_LATEST_HOME:-}"
+            # Both names, or cargo-ndk warns that the image's ANDROID_NDK_ROOT differs.
+            export ANDROID_NDK_HOME="${ANDROID_NDK_LATEST_HOME:-}" ANDROID_NDK_ROOT="${ANDROID_NDK_LATEST_HOME:-}"
             cargo install --locked cargo-ndk@4.1.2
           fi
           sh ffi/bind.sh "$TARGET" "$RUNNER_TEMP/phonecore"

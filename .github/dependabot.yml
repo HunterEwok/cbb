@@ -19,6 +19,9 @@
 # and the age of the esp-hal commit: Dependabot proposes none of them.
 # The cooldown waits a week after a release before proposing it, so a compromised release
 # has time to be noticed and pulled.
+# The pull requests are taken the week they come (docs/maintainers/maintaining.md,
+# "Dependencies and SDKs"); a version is held back only by an ignore entry below that
+# says why and what lifts it.
 version: 2
 
 updates:
@@ -134,6 +137,19 @@ updates:
       aurora-api-generator:
         patterns: ["*"]
 
+  # What apps/ios/CBBKit/api/gen.sh needs (requirements.txt, pinned by hash).
+  - package-ecosystem: "pip"
+    directory: "/apps/ios/CBBKit/api"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      timezone: "UTC"
+    cooldown:
+      default-days: 7
+    groups:
+      iphone-api-generator:
+        patterns: ["*"]
+
   - package-ecosystem: "npm"
     directories: ["/site", "/apps/harmony/nodetest", "/apps/harmony/api"]
     schedule:
@@ -145,6 +161,16 @@ updates:
     groups:
       npm:
         patterns: ["*"]
+    ignore:
+      # The HarmonyOS app runs its API messages on the OpenHarmony port of protobuf.js
+      # (@ohos/protobufjs), and its tests under Node stand protobuf.js 7 in for the port.
+      # protobuf.js 8's generator (protobufjs-cli 2) writes code for protobuf.js 8's runtime,
+      # which apps/harmony/api/gen.sh does not take and the port is not known to run. Lift this
+      # when the port runs protobuf.js 8's code.
+      - dependency-name: "protobufjs"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "protobufjs-cli"
+        update-types: ["version-update:semver-major"]
 
   # The iPhone kit's Swift packages (apps/ios/CBBKit/Package.resolved).
   - package-ecosystem: "swift"
