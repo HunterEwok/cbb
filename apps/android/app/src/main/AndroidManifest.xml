@@ -77,17 +77,17 @@
             android:name=".SendActivity"
             android:excludeFromRecents="true"
             android:exported="false"
-            android:label="@string/send_launcher"
+            android:label="@string/send"
             android:launchMode="singleTask"
             android:noHistory="true"
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
-        <!-- The same from other apps: Share, the selection menu, the launcher entry. It asks first. -->
+        <!-- The same from other apps: Share, the selection menu, the Send shortcut. It asks first. -->
         <activity
             android:name=".OutsideSendActivity"
             android:excludeFromRecents="true"
             android:exported="true"
-            android:label="@string/send_launcher"
+            android:label="@string/send"
             android:launchMode="singleTask"
             android:noHistory="true"
             android:taskAffinity=""
