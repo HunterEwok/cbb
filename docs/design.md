@@ -715,6 +715,11 @@ sync away from home, the admins, and remote paste.
   `cbb leave` does it through the service, or by
   itself when the service does not run. The phones, the tray app and the Mac app have a
   "Leave the group" button (docs/apps.md). The group keeps the device's entry until an admin removes it.
+  Every device deletes its member key when it leaves, and the next group knows it by a new
+  one: removing its old entry revoked the old key, and a group never takes a removed key
+  back. An admitter refuses a removed key before it writes anything, and the joiner hears
+  `taken` (pairing error 8). An Android phone that left with an older version, which kept
+  its member key, makes a new one the next time the app opens outside a group.
 
 ### Discovery
 

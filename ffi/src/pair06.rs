@@ -66,7 +66,11 @@ pub(crate) fn admit(
     // admin key the joiner's hellos offer.
     let choice = Choice { rights: profile.rights, admin: None, guarded: false };
     let d = decide::joiner_record(&state, signer, own_device, joiner, info, profile, Checked::default(), choice)
-        .map_err(|r| Error::msg(format!("the device cannot join: {}", r.message())))?;
+        .map_err(|r| match r {
+            // The joiner hears `taken`, not a bare refusal.
+            decide::Refusal::Taken => Error::with("the device cannot join", cbb_member::admitting::Taken),
+            r => Error::msg(format!("the device cannot join: {}", r.message())),
+        })?;
     let joiner_hash = d.key.hash();
     set.write_record(&state, key, Kind::device(d), now_ms)
         .map_err(|e| Error::msg(format!("cannot write the device's record: {e}")))?;
@@ -192,6 +196,27 @@ mod tests {
         assert_eq!(d.rights, RIGHT_READ | RIGHT_SEND | RIGHT_SECRETS | RIGHT_HUB);
         // A phone or a watch is never a hub by its caps.
         assert_eq!(home_profile(ROLE_PHONE, CAP_HUB).rights & RIGHT_HUB, 0);
+    }
+
+    #[test]
+    fn a_removed_key_hears_taken_and_writes_nothing() {
+        let (mut set, own, _j, _a, mut m, info, jp) = approved("removed", ROLE_PHONE);
+        let root = own.root.clone().unwrap();
+        let now = cbb_member::uptime::wall_ms().max(0).unsigned_abs();
+        let profile = home_profile(info.role, info.caps);
+        admit(&mut set, root.as_ref(), &own.member.public(), &jp, &info, &profile, &mut m, now).unwrap();
+        let hash = Key::es256(jp.to_vec()).hash();
+        let st = set.state();
+        set.write_removal(&st, root.as_ref(), &[hash], now).unwrap();
+        assert!(set.state().revoked.contains(&hash));
+        // The phone left and comes back with the same key, as an app that
+        // kept its member key would.
+        let (_s, _o, _j, _a, mut again, _i, _p) = approved("removed-again", ROLE_PHONE);
+        let before = set.digest();
+        let e =
+            admit(&mut set, root.as_ref(), &own.member.public(), &jp, &info, &profile, &mut again, now).unwrap_err();
+        assert!(e.find::<cbb_member::admitting::Taken>().is_some(), "{e}");
+        assert_eq!(set.digest(), before);
     }
 
     #[test]

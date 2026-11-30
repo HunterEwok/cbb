@@ -2880,8 +2880,9 @@ jobs:
         run: cargo test --locked -p cbb-core --lib a_full_group_fills_in_about_the_time_of_its_signatures
       - name: the engine inside the app on the core 0.6, with the member's tunnel
         # The workspace's tests build cbb-ffi without its features; the
-        # engine's tests need the member inside the app (ffi/src/engine/v06).
-        run: cargo test --locked -p cbb-ffi --features member,tunnel --lib engine
+        # engine's tests and the phone's admissions need the member inside
+        # the app (ffi/src/engine/v06, ffi/src/pair06.rs).
+        run: cargo test --locked -p cbb-ffi --features member,tunnel --lib -- engine pair06
       - name: cargo clippy for Windows, macOS and FreeBSD (the service builds there too)
         run: |
           for t in x86_64-pc-windows-gnu aarch64-apple-darwin x86_64-unknown-freebsd; do

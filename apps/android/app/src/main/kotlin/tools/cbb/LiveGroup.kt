@@ -417,6 +417,24 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     private fun memberSigner(): KeystoreSigner = Keys.loadOrCreate(context, Keys.MEMBER)
 
     /**
+     * Outside a group, the member key a group knew goes once, so the phone
+     * joins again as a new device: removing its old record revoked that
+     * key, and a group refuses a revoked key. Leaving deletes it as well;
+     * this covers a phone that left before leaving did. A key made outside
+     * any group is kept until the phone is in one.
+     */
+    private fun renewKeyOutsideGroup() {
+        val prefs = context.getSharedPreferences("keys", Context.MODE_PRIVATE)
+        if (file.exists() || File(nodeDir, GROUP_FILE).exists()) {
+            if (prefs.contains(KEY_UNUSED)) prefs.edit().remove(KEY_UNUSED).commit()
+            return
+        }
+        if (prefs.getBoolean(KEY_UNUSED, false)) return
+        runCatching { Keys.remove(Keys.MEMBER) }.onFailure { Log.w(TAG, "deleting the member key outside a group", it) }
+        prefs.edit().putBoolean(KEY_UNUSED, true).commit()
+    }
+
+    /**
      * What a group key signs for: an action the person asked for, whose
      * every signature asks with reason; prompts counts them.
      */
@@ -521,6 +539,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
     /** Opens the engine on the app's folder and, when it runs a group, starts finding the computers. */
     private fun open() {
+        renewKeyOutsideGroup()
         val member = runCatching { memberSigner() }.onFailure { Log.e(TAG, "this phone's key", it) }.getOrNull() ?: return
         nodeDir.mkdirs()
         val config = EngineConfig(
@@ -984,8 +1003,9 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     /**
      * Takes this phone out of its group (D-83, docs/design.md, "Leaving the
      * group"): the engine stops and deletes the group's files, and the
-     * phone deletes its keys and the tunnel's settings; the sync mode and
-     * the other settings stay. The root leaves only when the group has no
+     * phone deletes its keys, its member key among them, and the tunnel's
+     * settings; the sync mode and the other settings stay. The phone joins
+     * again as a new device. The root leaves only when the group has no
      * other device. The group keeps listing the phone until an admin
      * removes it.
      */
@@ -1018,9 +1038,14 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         SealedFile(File(file.parentFile, "seal-secret"), "cbb.seal").delete()
         File(context.filesDir, "attest-status").deleteRecursively()
         runCatching { call(Request(host_group_key = HostGroupKey())) }
-        for (alias in listOf(Keys.ROOT, Keys.ADMIN)) runCatching { Keys.remove(alias) }
+        synchronized(lock) { engine.also { engine = null } }?.close()
+        // The member key goes too: removing the phone's record revokes it,
+        // so a phone that joined again with it would be refused.
+        for (alias in listOf(Keys.ROOT, Keys.ADMIN, Keys.MEMBER)) runCatching { Keys.remove(alias) }
         runCatching { Keys.clearPeriodKeys() }
         Log.i(TAG, "this phone left its group: its keys and the group's files are deleted")
+        // A new member key for the next group: the engine opens again on it.
+        open()
     }
 
     /** Gives a device another name (docs/protocol.md, section 10): its record again, signed with this phone's root or admin key. */
@@ -1822,6 +1847,12 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
     companion object {
         private const val TAG = "cbb"
+
+        /** The engine's group file in its folder, there while the phone is in a group of 0.6. */
+        private const val GROUP_FILE = "group.cbor"
+
+        /** The preference that says the member key was made outside any group and no group knows it yet. */
+        private const val KEY_UNUSED = "member.unused"
 
         /** The preference that keeps the clipboard's hash as the app last saw it. */
         private const val SEEN = "seen"

@@ -532,6 +532,7 @@ fn why(e: PairError, other: &'static str) -> &'static str {
         PairError::Expired => "the window's time is up: open a new one",
         PairError::Busy => "another device is pairing with that window: try again in a moment",
         PairError::Declined => "whoever made the invitation did not admit this phone",
+        PairError::Taken => "the group removed this phone's key: it joins again only with a new one",
         _ => other,
     }
 }

@@ -90,6 +90,12 @@ All notable changes to cbb are documented in this file. The format follows
   copies of the `.ets` files as `.ts`; the source maps still name the `.ets` lines.
 
 ### Fixed
+- A phone removed from its group can join again: the Android app kept its member key when it
+  left, and a group refuses a removed key, so the admitter refused the phone with a bare
+  pairing error 6. The Android app now deletes the member key when it leaves, as the other
+  apps do, and makes a new one when it opens outside a group with the key a group knew; an
+  admitter refuses a removed key before it writes anything, with pairing error 8 (`taken`)
+  and a message that says so.
 - A computer that stops takes no new connection in its last moments: a member that dialed it
   again just then, through a forwarder, showed it online, and told its phones so, long after
   it had gone. A computer tells its phones only of members whose hello has come, as
