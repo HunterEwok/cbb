@@ -86,7 +86,7 @@ public final class CoreMember: @unchecked Sendable {
         }
     }
 
-    /// A connected member as its hello and reach messages present it.
+    /// A member online, as its hello presents it, or through a computer.
     public struct Peer: Decodable, Equatable, Sendable {
         public var device: String
         public var name: String
@@ -103,8 +103,9 @@ public final class CoreMember: @unchecked Sendable {
         /// The tunnel key and preshared key it offers the group's hubs.
         public var tunnelKey: Data?
         public var tunnelPSK: Data?
-        /// The members it says it is connected to.
-        public var reach: [String]
+        /// Online through a connected computer that reaches it, not
+        /// connected to this phone (docs/protocol.md, section 4, "Reach").
+        public var through: Bool
         /// Whether its connection carries records only.
         public var recordsOnly: Bool
         public var features: [String]
@@ -113,17 +114,17 @@ public final class CoreMember: @unchecked Sendable {
 
         enum CodingKeys: String, CodingKey {
             case device, name, role, os, keyStore = "key_store", mode, muted, mutedForMS = "muted_for_ms", actions, info
-            case adminKey = "admin_key", tunnelKey = "tunnel_key", tunnelPSK = "tunnel_psk", reach, recordsOnly = "records_only", features, chain
+            case adminKey = "admin_key", tunnelKey = "tunnel_key", tunnelPSK = "tunnel_psk", through, recordsOnly = "records_only", features, chain
         }
 
         public init(device: String, name: String = "", role: String = "member", os: String = "", keyStore: String = "", mode: String = "",
                     muted: Bool = false, mutedForMS: Int64 = 0, actions: [String] = [], info: Member.DeviceInfo? = nil, adminKey: Data? = nil,
-                    tunnelKey: Data? = nil, tunnelPSK: Data? = nil, reach: [String] = [], recordsOnly: Bool = false, features: [String] = [],
+                    tunnelKey: Data? = nil, tunnelPSK: Data? = nil, through: Bool = false, recordsOnly: Bool = false, features: [String] = [],
                     chain: [Data] = []) {
             (self.device, self.name, self.role, self.os, self.keyStore, self.mode) = (device, name, role, os, keyStore, mode)
             (self.muted, self.mutedForMS, self.actions, self.info, self.adminKey) = (muted, mutedForMS, actions, info, adminKey)
-            (self.tunnelKey, self.tunnelPSK, self.reach, self.recordsOnly, self.features, self.chain) =
-                (tunnelKey, tunnelPSK, reach, recordsOnly, features, chain)
+            (self.tunnelKey, self.tunnelPSK, self.through, self.recordsOnly, self.features, self.chain) =
+                (tunnelKey, tunnelPSK, through, recordsOnly, features, chain)
         }
 
         public init(from decoder: Decoder) throws {
@@ -138,7 +139,7 @@ public final class CoreMember: @unchecked Sendable {
             adminKey = (try? c.decodeIfPresent(Data.self, forKey: .adminKey)) ?? nil
             tunnelKey = (try? c.decodeIfPresent(Data.self, forKey: .tunnelKey)) ?? nil
             tunnelPSK = (try? c.decodeIfPresent(Data.self, forKey: .tunnelPSK)) ?? nil
-            reach = ((try? c.decodeIfPresent([String].self, forKey: .reach)) ?? nil) ?? []
+            through = ((try? c.decodeIfPresent(Bool.self, forKey: .through)) ?? nil) ?? false
             recordsOnly = ((try? c.decodeIfPresent(Bool.self, forKey: .recordsOnly)) ?? nil) ?? false
             features = ((try? c.decodeIfPresent([String].self, forKey: .features)) ?? nil) ?? []
             chain = ((try? c.decodeIfPresent([Data].self, forKey: .chain)) ?? nil) ?? []

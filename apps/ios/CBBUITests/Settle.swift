@@ -45,8 +45,17 @@ extension XCUIElement {
     /// a key reaches the app's state and then the accessibility tree a
     /// moment later, more so on a loaded simulator, so reading isSelected
     /// at once can see the state before it.
+    ///
+    /// The time limit bounds when a check may start, not how long it takes:
+    /// one snapshot of the accessibility tree can take 19 seconds on CI's
+    /// small machine, and a waiter that ran out of time in the middle of one
+    /// threw away a check that found the element chosen (CI, 2026-11-29).
     func becomesSelected(timeout: TimeInterval = 5) -> Bool {
-        let done = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: self)
-        return XCTWaiter().wait(for: [done], timeout: timeout) == .completed
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat {
+            if exists && isSelected { return true }
+            Thread.sleep(forTimeInterval: 0.2)
+        } while Date() < deadline
+        return false
     }
 }

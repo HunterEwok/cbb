@@ -1825,16 +1825,16 @@
         <translation>اطلب من مالك المجموعة إعادة صلاحياته.</translation>
     </message>
     <message>
+        <source>Bring it home once while the hub is on: then it reaches the hub from anywhere.</source>
+        <translation>أحضره إلى المنزل مرة واحدة والمحور يعمل: بعدها يصل إلى المحور من أي مكان.</translation>
+    </message>
+    <message>
         <source>CBB %1 is available.</source>
         <translation>يتوفر CBB %1.</translation>
     </message>
     <message>
         <source>Check that the hub is on and online.</source>
         <translation>تأكد من أن المحور يعمل ومتصل بالشبكة.</translation>
-    </message>
-    <message>
-        <source>Check that the other devices have Everywhere on.</source>
-        <translation>تأكد من تفعيل «في كل مكان» على الأجهزة الأخرى.</translation>
     </message>
     <message>
         <source>Check the internet connection; CBB tries again by itself.</source>
@@ -1853,12 +1853,20 @@
         <translation>قد لا تصل إليه الأجهزة خارج المنزل؛ يعيد CBB المحاولة تلقائيًا.</translation>
     </message>
     <message>
+        <source>Devices reach it away from home after they meet it at home with Everywhere on.</source>
+        <translation>تصل إليه الأجهزة خارج المنزل بعد أن تلتقي به في المنزل و«في كل مكان» مفعّل.</translation>
+    </message>
+    <message>
         <source>Everything syncs.</source>
         <translation>كل شيء تتم مزامنته.</translation>
     </message>
     <message>
         <source>Everywhere is on, but the group has no hub.</source>
         <translation>«في كل مكان» مفعّل، لكن ليس للمجموعة محور.</translation>
+    </message>
+    <message>
+        <source>Everywhere is on, but this device has not met the hub at home yet.</source>
+        <translation>«في كل مكان» مفعّل، لكن هذا الجهاز لم يلتقِ بالمحور في المنزل بعد.</translation>
     </message>
     <message>
         <source>If this is your home network, mark it as home.</source>

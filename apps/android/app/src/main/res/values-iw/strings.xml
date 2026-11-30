@@ -22,6 +22,7 @@
     <string name="add_device">הוספת מכשיר</string>
     <string name="admin">מנהל</string>
     <string name="advanced_settings">הגדרות מתקדמות</string>
+    <string name="agree">מסכימים</string>
     <string name="all_devices">כל המכשירים</string>
     <string name="app_info">פרטי האפליקציה</string>
     <string name="appearance">מראה</string>
@@ -33,6 +34,8 @@
     <string name="arrange_menu">תפריט סידור: %1$s</string>
     <string name="arrange_reset">חזרה לסדר של הקבוצה</string>
     <string name="auto_send_body">Android מתיר לאפליקציה לקרוא את הלוח רק כשהיא בחזית. הפעילו את CBB בנגישות, ומה שתעתיקו יגיע למחשבים שלכם בלי הקשה; Android יאמר אז „CBB הדביקה מהלוח” בכל פעם. בלי זה, השתמשו באריח שליחת הלוח, בכפתור השליחה בהתראה או בשיתוף.</string>
+    <string name="auto_send_consent">לבחירתכם. סנכרון הלוח משתמש בשירות הנגישות של Android רק כדי להבחין מתי אתם מעתיקים טקסט. אז הוא קורא את הלוח לרגע ושולח את הטקסט הזה, בהצפנה מקצה לקצה, למכשירים בקבוצה שלכם. הוא לא קורא שום דבר אחר במסך, לא שומר דבר ולא שולח דבר אלינו או לאף אחד מחוץ לקבוצה שלכם. הוא גם הופך את כפתור הנגישות לשליחה מהירה. אפשר לכבות אותו בכל עת בהגדרות הנגישות.</string>
+    <string name="auto_send_consent_title">להפעיל סנכרון לוח?</string>
     <string name="auto_send_off">כבוי</string>
     <string name="auto_send_on">פועל</string>
     <string name="away_ask_title">להפעיל את ״בכל מקום״?</string>
@@ -303,6 +306,7 @@
     <string name="no_computers">אין מחשבים מחוברים.</string>
     <string name="no_devices_match">אין מכשירים תואמים.</string>
     <string name="not_a_window_code">זה לא קוד ה-QR של חלון צימוד וגם לא שש הספרות שלו. בטלפון של הקבוצה, הקישו על + כדי להציג אותם.</string>
+    <string name="not_now">לא עכשיו</string>
     <string name="nothing_new">אין שום דבר חדש לשלוח או להביא.</string>
     <string name="notice_ack_owed">לטלפון הזה יש הסרה לאשר; הוא יעשה זאת בפעולת הניהול הבאה שלכם.</string>
     <string name="notice_admins_silent">אין חדשות מהמנהל %1$s כבר זמן רב: הרשאות הניהול שלו יסתיימו בעוד %2$d ימים אם לא יתחבר.</string>
@@ -352,6 +356,7 @@
     <string name="pause_hour">למשך שעה</string>
     <string name="pause_quarter">למשך 15 דקות</string>
     <string name="period_overdue">תוקף המפתחות של הקבוצה לסנכרון מחוץ לבית פג: הממסר והרכזות שלה לא מקבלים אף מכשיר עד שהטלפון הזה יחדש אותם במפתח של המכשיר הראשי.</string>
+    <string name="privacy_policy">מדיניות פרטיות</string>
     <string name="push_copy">העתקה</string>
     <string name="push_copy_waits">העתקה ממתינה. פתחו את האפליקציה.</string>
     <string name="push_event_joined">מכשיר הצטרף לקבוצה שלכם. פתחו את האפליקציה כדי לראות אותו.</string>
@@ -565,9 +570,11 @@
     <string name="why_forwarder_down_t">המעביר לא מקבל את הרכזת הזו.</string>
     <string name="why_frozen_d">בקשו מהבעלים של הקבוצה להחזיר לו את ההרשאות.</string>
     <string name="why_frozen_t">ההרשאות של המכשיר הזה כמכשיר מהימן מושהות.</string>
+    <string name="why_hub_not_met_d">הביאו אותו הביתה פעם אחת כשהרכזת דולקת: אחר כך הוא יגיע לרכזת מכל מקום.</string>
+    <string name="why_hub_not_met_t">״בכל מקום״ מופעל, אבל המכשיר הזה עוד לא פגש את הרכזת בבית.</string>
     <string name="why_hub_unreachable_d">ודאו שהרכזת דולקת ומחוברת לרשת.</string>
     <string name="why_hub_unreachable_t">הרכזת %1$s לא עונה.</string>
-    <string name="why_hub_waiting_d">ודאו שבמכשירים האחרים ״בכל מקום״ מופעל.</string>
+    <string name="why_hub_waiting_d">מכשירים מגיעים אליה מחוץ לבית אחרי שהם פוגשים אותה בבית כש״בכל מקום״ מופעל.</string>
     <string name="why_hub_waiting_t">המכשיר הזה הוא הרכזת, ועוד אף מכשיר לא התחבר.</string>
     <string name="why_muted_d">בטלו את ההשתקה שלו ממכשיר מהימן של הקבוצה.</string>
     <string name="why_muted_t">המכשיר הזה מושתק: ההעתקות שלו לא מגיעות לקבוצה.</string>

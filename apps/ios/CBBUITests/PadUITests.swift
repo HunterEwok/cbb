@@ -81,9 +81,8 @@ final class PadUITests: XCTestCase {
         // The sidebar's row; the same words also stand on a button outside it.
         app.collectionViews["Sidebar"].staticTexts["Appearance"].tap()
         XCTAssertTrue(app.buttons["Blueprint"].waitForExistence(timeout: 10), "the look opens beside the sidebar")
+        // The picture's wait for a still screen goes before the key too.
         picture("pad-settings")
-
-        app.settle("the look")
         app.typeKey("1", modifierFlags: .command)
         XCTAssertTrue(mac.waitForExistence(timeout: 5), "Command-1 goes back to all devices")
     }
@@ -118,8 +117,8 @@ final class PadUITests: XCTestCase {
     func testLargestText() throws {
         let app = try launch(extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         XCTAssertTrue(app.staticTexts["All devices"].waitForExistence(timeout: 30))
+        // The picture waited for the screen to stand still.
         picture("pad-home-largest-text")
-        app.settle("Home at the largest text")
         try app.performAccessibilityAudit(for: [.textClipped]) { issue in
             // The system's own bars are not the app's to fix.
             guard let e = issue.element, e.isHittable else { return true }

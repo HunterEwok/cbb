@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -81,6 +82,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -587,6 +589,14 @@ internal fun ColumnScope.SettingsContent(model: AppModel, part: SettingsPart?) {
             }
             HorizontalDivider(color = palette.grid)
             Text(
+                stringResource(R.string.privacy_policy),
+                color = palette.accent,
+                modifier = Modifier.fillMaxWidth().focusRing().clickable(role = Role.Button) {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(privacyPolicy(context))))
+                }.padding(Tokens.spacingMedium),
+            )
+            HorizontalDivider(color = palette.grid)
+            Text(
                 stringResource(R.string.source),
                 color = palette.accent,
                 modifier = Modifier.fillMaxWidth().focusRing().clickable(role = Role.Button) {
@@ -595,6 +605,17 @@ internal fun ColumnScope.SettingsContent(model: AppModel, part: SettingsPart?) {
             )
         }
     }
+}
+
+/**
+ * The privacy policy on cbb.tools in the app's language, or in English where
+ * the site has no translation (Google Play's and Apple's rules: a link within
+ * the app). Android still calls Hebrew "iw".
+ */
+internal fun privacyPolicy(context: Context): String {
+    val app = context.resources.configuration.locales[0].language.let { if (it == "iw") "he" else it }
+    val lang = if (app in listOf("en", "ar", "es", "he", "hi", "ru", "sw", "zh")) app else "en"
+    return "https://cbb.tools/$lang/privacy.html"
 }
 
 /**
@@ -673,13 +694,15 @@ private fun ShareAsk(model: AppModel) {
     }
 }
 
-/** The setup of CopyWatcher: what it is for, whether it is on, and the way to the system's settings. */
+/** The setup of CopyWatcher: what it is for, whether it is on, and the way to the system's settings through AutoSendConsent. */
 @Composable
 private fun AutoSend() {
     val palette = LocalPalette.current
     val context = LocalContext.current
     var on by remember { mutableStateOf(CopyWatcher.isOn(context)) }
+    var consent by remember { mutableStateOf(false) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { on = CopyWatcher.isOn(context) }
+    if (consent) AutoSendConsent { consent = false }
     Section(stringResource(R.string.accessibility_label)) {
         Column(Modifier.padding(Tokens.spacingMedium), verticalArrangement = Arrangement.spacedBy(Tokens.spacingSmall)) {
             Text(
@@ -689,9 +712,8 @@ private fun AutoSend() {
             )
             Tip(R.string.auto_send_body)
             if (!on) {
-                TextButton(onClick = {
-                    context.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                }) { Text(stringResource(R.string.open_accessibility), color = palette.accent) }
+                // What the service reads comes first (AutoSendConsent), then the settings.
+                TextButton(onClick = { consent = true }) { Text(stringResource(R.string.open_accessibility), color = palette.accent) }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     Text(stringResource(R.string.restricted_hint), style = MaterialTheme.typography.bodySmall, color = palette.textDim)
                     TextButton(onClick = {
@@ -1057,12 +1079,30 @@ private fun ThemeSwatches(selection: String, choose: (String) -> Unit) {
                             if (chosen) Text("✓", color = if (name == ThemeChoice.MATERIAL) swatch.onAccent else swatch.text, fontWeight = FontWeight.Bold, style = glyph(16.dp))
                         }
                         // As many lines as it takes: "Material You", the longer names in Spanish and Swahili, and large text.
-                        Text(stringResource(ThemeChoice.title(name)), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, color = palette.textDim)
+                        SwatchLabel(stringResource(ThemeChoice.title(name)), MaterialTheme.typography.labelSmall, palette.textDim)
                     }
                 }
                 repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
+    }
+}
+
+/**
+ * A swatch's name, broken only between its words: a word wider than the
+ * swatch's room (as "Chalkboard") is set smaller to fit, down to
+ * 70 percent, rather than broken inside.
+ */
+@Composable
+private fun SwatchLabel(text: String, style: TextStyle, color: Color) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val measurer = rememberTextMeasurer()
+        val widest = remember(text, style, measurer) {
+            text.split(' ').maxOf { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width }
+        }
+        val room = constraints.maxWidth
+        val scale = if (widest > room) (room.toFloat() / widest).coerceAtLeast(0.7f) else 1f
+        Text(text, Modifier.fillMaxWidth(), style = style.copy(fontSize = style.fontSize * scale), textAlign = TextAlign.Center, color = color)
     }
 }
 

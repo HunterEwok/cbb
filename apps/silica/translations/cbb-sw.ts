@@ -1825,16 +1825,16 @@
         <translation>Omba mmiliki wa kikundi arejeshe haki zake.</translation>
     </message>
     <message>
+        <source>Bring it home once while the hub is on: then it reaches the hub from anywhere.</source>
+        <translation>Kilete nyumbani mara moja kitovu kikiwa kimewashwa: kisha kitakifikia kitovu kutoka popote.</translation>
+    </message>
+    <message>
         <source>CBB %1 is available.</source>
         <translation>CBB %1 inapatikana.</translation>
     </message>
     <message>
         <source>Check that the hub is on and online.</source>
         <translation>Hakikisha kitovu kimewashwa na kiko mtandaoni.</translation>
-    </message>
-    <message>
-        <source>Check that the other devices have Everywhere on.</source>
-        <translation>Hakikisha vifaa vingine vimewasha Kila mahali.</translation>
     </message>
     <message>
         <source>Check the internet connection; CBB tries again by itself.</source>
@@ -1853,12 +1853,20 @@
         <translation>Vifaa vilivyo mbali na nyumbani huenda visikifikie; CBB hujaribu tena yenyewe.</translation>
     </message>
     <message>
+        <source>Devices reach it away from home after they meet it at home with Everywhere on.</source>
+        <translation>Vifaa hukifikia ukiwa mbali na nyumbani baada ya kukutana nacho nyumbani vikiwa vimewasha Kila mahali.</translation>
+    </message>
+    <message>
         <source>Everything syncs.</source>
         <translation>Kila kitu kinasawazishwa.</translation>
     </message>
     <message>
         <source>Everywhere is on, but the group has no hub.</source>
         <translation>Kila mahali kimewashwa, lakini kikundi hakina kitovu.</translation>
+    </message>
+    <message>
+        <source>Everywhere is on, but this device has not met the hub at home yet.</source>
+        <translation>Kila mahali kimewashwa, lakini kifaa hiki bado hakijakutana na kitovu nyumbani.</translation>
     </message>
     <message>
         <source>If this is your home network, mark it as home.</source>

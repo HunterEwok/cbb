@@ -91,7 +91,8 @@ public:
     explicit Member(QObject *parent = nullptr);
     ~Member() override;
 
-    bool running() const { return m_member != nullptr; }
+    // Running, or showing the made-up group of the store's screenshots.
+    bool running() const { return m_member != nullptr || m_showcase; }
     // The core's member, for a pairing window or an invitation; null when stopped.
     cbb_member *handle() const { return m_member; }
     // The names of the members connected now.
@@ -128,6 +129,10 @@ public:
     void start(const Membership &membership, const QString &name, const QByteArray &publicKey, const QString &os,
                const QString &osVersion);
     void stop();
+    // The made-up group of the store's screenshots (App::showcase): these
+    // devices, and nothing else; the member does not start, and every
+    // action does nothing, as without a member.
+    void showcase(const QVariantList &devices);
 
     // Opens the member port at home, which a pairing window of 0.6 needs
     // (the member's listen op); a second call keeps it open.
@@ -224,6 +229,7 @@ private:
     QVariantMap m_rootChanged;
     QString m_last;
     QString m_error;
+    bool m_showcase = false;
     // The clipboard's text as the group last set it or the phone last sent it.
     QString m_known;
     QString m_lastId, m_lastFrom, m_lastText;

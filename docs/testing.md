@@ -383,6 +383,15 @@ Every app is verified across all eight project languages (`zh`, `en`, `es`, `ru`
   (`apps/ios/CBB/App/Showcase.swift`, local fixture only) to verify the sidebar, detail card beside
   tiles, arrow keys, Escape (sent via `XCUIKeyboardKey.simulatorEscape`, `U+241B`), Settings,
   Command-1, portrait layout, Arabic right-to-left card placement, and largest-text clipping.
+- **iPhone Home (`PhoneHomeUITests`, skipped on iPad)**: Launches the same `-showcase` group with
+  the tiles in every language and opens a device's card in English, attaching each screen
+  (`phone-home-<language>`, `phone-card-en`) for the App Store's iPhone screenshots.
+- **Apple Watch (`-showcase`)**: The watch app's debug build launched with `-showcase` lists the
+  same made-up group without a paired iPhone, for the App Store's watch screenshots.
+- **Android store pictures (`StoreScreenshotsTest`, only with `CBB_STORE_SCREENSHOTS` set)**: Draws
+  Home, a device's details and Settings with the same made-up group (`AppModel.showcase`, which
+  reads no live group), in English and Russian, under Robolectric's native
+  graphics into fastlane's `images` ([Maintaining: Store pictures](maintainers/maintaining.md#store-pictures)).
 - **iOS CI image**: `iPhone app` runs on GitHub's `xcode-27` image with Xcode 27.2 and the latest
   iOS runtime so clipped-text audits handle Devanagari conjuncts and Chinese punctuation accurately.
 - **Other big screens**: Android `TabletHomeTest` verifies sidebar section state across restarts.

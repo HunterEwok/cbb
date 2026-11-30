@@ -582,18 +582,19 @@ func TestFFIPhoneReach(t *testing.T) {
 		return false
 	})
 	call := phoneCall(t, next, in)
-	// The phone's view of pi, the only member it is connected to.
-	piPeer := func() map[string]any {
+	// The phone's view of a member online: connected to it, as pi is, or
+	// online through a connected computer that reaches it, as m2 is.
+	peer := func(id string) map[string]any {
 		for _, p := range call("peers", nil)["peers"].([]any) {
-			if m, _ := p.(map[string]any); m["device"] == string(piID) {
+			if m, _ := p.(map[string]any); m["device"] == id {
 				return m
 			}
 		}
 		return nil
 	}
 	waitFor(t, "pi tells the phone it reaches m2", func() bool {
-		p := piPeer()
-		return p != nil && fmt.Sprint(p["reach"]) == fmt.Sprint([]any{string(m2ID)})
+		p, m := peer(string(piID)), peer(string(m2ID))
+		return p != nil && p["through"] != true && m != nil && m["through"] == true
 	})
 
 	// m2, an admin computer with sync away from home on, becomes a hub of
@@ -637,9 +638,11 @@ func TestFFIPhoneReach(t *testing.T) {
 	})
 
 	m2.stop()
-	waitFor(t, "pi tells the phone it reaches no one now", func() bool {
-		p := piPeer()
-		return p != nil && fmt.Sprint(p["reach"]) == fmt.Sprint([]any{})
+	waitUpTo(t, 10*time.Second, "pi tells the phone it reaches no one now", func() bool {
+		p, m := peer(string(piID)), peer(string(m2ID))
+		return p != nil && m == nil
+	}, func() string {
+		return fmt.Sprintf("the phone sees pi as %v, m2 as %v", peer(string(piID)), peer(string(m2ID)))
 	})
 }
 

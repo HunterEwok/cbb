@@ -32,6 +32,13 @@ int main(int argc, char *argv[])
         std::printf("code %d\n%s\n%s\n", code, qPrintable(f.details), qPrintable(line));
         return code == 5 && f.details.contains(QStringLiteral("cbb_test_panic")) && after.isNull() ? 0 : 1;
     }
+    // cbb-showcase:[language]: the made-up group of the store's screenshots
+    // (App::showcase), in the language given, else as below; nothing of
+    // it is saved. A URL, as the only arguments sailjail passes on are
+    // the files and URLs of Exec's %U.
+    const char showcasePrefix[] = "cbb-showcase:";
+    const bool showcase = argc == 2 && std::strncmp(argv[1], showcasePrefix, sizeof showcasePrefix - 1) == 0;
+    const QString showcaseLanguage = showcase ? QString::fromLocal8Bit(argv[1] + sizeof showcasePrefix - 1) : QString();
     QScopedPointer<QGuiApplication> application(Shell::application(argc, argv));
     application->setOrganizationName(QStringLiteral("tools.cbb"));
     application->setApplicationName(QStringLiteral(CBB_APP_NAME));
@@ -39,7 +46,7 @@ int main(int argc, char *argv[])
     // The translation of the language Settings chose, else the system's,
     // from the package's share folder (tools.cbb.aurora.pro), English when
     // it has none.
-    const QString chosen = QSettings().value(QStringLiteral("ui/language")).toString();
+    const QString chosen = !showcaseLanguage.isEmpty() ? showcaseLanguage : QSettings().value(QStringLiteral("ui/language")).toString();
     const QLocale locale = chosen.isEmpty() ? QLocale() : QLocale(chosen);
     // Numbers and dates follow the chosen language too (Aurora's guide:
     // QLocale::setDefault, QML has no way of its own), and Arabic and
@@ -63,6 +70,9 @@ int main(int argc, char *argv[])
     view->rootContext()->setContextProperty(QStringLiteral("app"), &app);
     view->setSource(Shell::mainQml());
     view->show();
-    app.setUpKey();
+    if (showcase)
+        app.showcase();
+    else
+        app.setUpKey();
     return application->exec();
 }

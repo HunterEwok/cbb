@@ -134,6 +134,15 @@ void Member::start(const Membership &membership, const QString &name, const QByt
     emit changed();
 }
 
+void Member::showcase(const QVariantList &devices)
+{
+    m_showcase = true;
+    m_devices = devices;
+    m_groupState = QVariantMap{{QStringLiteral("stop"), QStringLiteral("none")}, {QStringLiteral("key_level"), QStringLiteral("hardware")}};
+    emit devicesChanged();
+    emit changed();
+}
+
 void Member::stop()
 {
     if (!m_member)
@@ -713,7 +722,8 @@ void Member::readAway(const QJsonValue &away)
             const QVariantMap m = d.toMap();
             if (m.value(QStringLiteral("id")).toString() == hub) {
                 hubName = m.value(QStringLiteral("name")).toString();
-                online = m.value(QStringLiteral("online")).toBool();
+                // At home: connected here, not through another computer.
+                online = m.value(QStringLiteral("online")).toBool() && !m.value(QStringLiteral("through")).toBool();
             }
         }
         if (hub.isEmpty())

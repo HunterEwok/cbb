@@ -1825,16 +1825,16 @@
         <translation>请群组的所有者恢复它的权限。</translation>
     </message>
     <message>
+        <source>Bring it home once while the hub is on: then it reaches the hub from anywhere.</source>
+        <translation>在中心节点开机时把它带回家一次：之后它在任何地方都能连接中心节点。</translation>
+    </message>
+    <message>
         <source>CBB %1 is available.</source>
         <translation>CBB %1 已可用。</translation>
     </message>
     <message>
         <source>Check that the hub is on and online.</source>
         <translation>请确认中心节点已开机并联网。</translation>
-    </message>
-    <message>
-        <source>Check that the other devices have Everywhere on.</source>
-        <translation>请确认其他设备已开启“随处”。</translation>
     </message>
     <message>
         <source>Check the internet connection; CBB tries again by itself.</source>
@@ -1853,12 +1853,20 @@
         <translation>离家在外的设备可能无法连接到它；CBB 会自动重试。</translation>
     </message>
     <message>
+        <source>Devices reach it away from home after they meet it at home with Everywhere on.</source>
+        <translation>设备在家开启“随处”并遇到它之后，离家时才能连接它。</translation>
+    </message>
+    <message>
         <source>Everything syncs.</source>
         <translation>一切都在同步。</translation>
     </message>
     <message>
         <source>Everywhere is on, but the group has no hub.</source>
         <translation>“随处”已打开，但群组没有中心节点。</translation>
+    </message>
+    <message>
+        <source>Everywhere is on, but this device has not met the hub at home yet.</source>
+        <translation>“随处”已开启，但此设备尚未在家遇到中心节点。</translation>
     </message>
     <message>
         <source>If this is your home network, mark it as home.</source>

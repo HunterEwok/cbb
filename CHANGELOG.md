@@ -6,6 +6,58 @@ All notable changes to cbb are documented in this file. The format follows
 
 ## [Unreleased]
 
+### Added
+- A third Android build, `play`, for Google Play: the full build without the app's own update
+  and its installer permissions. The release builds its bundle and the Wear OS app's, signed
+  with a Google Play upload key, as the `google-play` workflow artifact, and CI checks that the
+  play build asks for no installer permission.
+- The Android app asks before "Clipboard sync" is turned on: a dialog, and a card on Home while
+  the service is off, say what the accessibility service reads, what it does with it and what
+  it never does; Agree opens Android's Accessibility settings, Not now changes nothing.
+- Every bundle of the iPhone app carries a privacy manifest (`PrivacyInfo.xcprivacy`), which
+  `testflight.sh` checks.
+- F-Droid's recipe names the release certificate, and the maintainers' guide covers Google Play
+  and RuStore.
+- The Aurora OS app shows the made-up group of the store's pictures when started with the URL
+  `cbb-showcase:<language>`, and its `Exec` line passes it that URL.
+- The Android stores' pictures: four phone screenshots in 9:16 in English and Russian, drawn with
+  the App Store's made-up group (`StoreScreenshotsTest`), a feature graphic in the App Store
+  artwork's style, and an icon opaque to its edges, as RuStore asks.
+- Each release publishes the files for RuStore, named for it: the F-Droid build once more as
+  `cbb-rustore-android-X.Y.Z.apk`, and the Aurora OS 5 app's RPMs, signed with the developer
+  certificate, as `cbb-rustore-aurora-X.Y.Z-32bit.rpm` and `cbb-rustore-aurora-X.Y.Z-64bit.rpm`.
+- While cbb.tools is closed, its privacy policy and troubleshooting guide stay open in every
+  language, for the app stores' links.
+- The iPhone and Android apps link to the privacy policy, in the app's language, from
+  Settings > About; the policy now says what the push service learns, what is kept and how to
+  delete it.
+- The watch app shows the same made-up group as the iPhone app's `-showcase` in debug builds,
+  and the iPhone's Home in every language is pictured for the App Store; the made-up group's
+  second phone is an iPhone.
+
+### Fixed
+- A computer that stops takes no new connection in its last moments: a member that dialed it
+  again just then, through a forwarder, showed it online, and told its phones so, long after
+  it had gone. A computer tells its phones only of members whose hello has come, as
+  docs/protocol.md says.
+- Aurora OS: a device that is not online no longer shows the live dot on its Home tile.
+- Android: a theme's name in Settings is no longer broken inside a word ("Chalkboar / d");
+  a word wider than its swatch is set smaller to fit.
+- A device whose mDNS started again (as when its cache floods) is found again by the members:
+  it announces itself only once its old goodbye has expired, instead of within that second,
+  when the members only renewed the dying records.
+- A computer that joins at home dials the member that admitted it at once when its device ID
+  is the lower, instead of waiting for mDNS to find that member.
+- A phone with Everywhere on no longer reads "Turn on Everywhere" while no device is connected:
+  "Why it does not sync" on the iPhone, Android, Aurora OS and HarmonyOS apps takes the
+  member's own away-from-home state. A device with Everywhere on that has not met the group's
+  hub at home yet says so (`hub_not_met`) instead of "the group has no hub", and a hub nobody
+  has reached yet says that devices reach it after meeting it at home with Everywhere on.
+- Every phone shows a device a connected computer reaches as online: the core marks it online,
+  and through that computer, for the iPhone, Android, Aurora OS and HarmonyOS apps alike. Before,
+  only Android did, so the iPhone showed another phone at home, which no phone connects to
+  directly, as offline.
+
 ## [0.6.0] - 2026-11-27
 
 In short, for 0.6: every computer and small device runs one `cbb` in Rust on the same core as

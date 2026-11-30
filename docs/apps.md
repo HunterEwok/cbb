@@ -150,8 +150,10 @@ In the user interface, the device that holds the group's root key is called the 
 4. **Devices** (tiles on Home and each device's detail card). Each tile shows the device glyph
    (laptop, computer, phone, tablet, TV, board, server, router, game console, watch, retro computer,
    or other; SF Symbols on Apple platforms, `FormGlyph` on Android), an online status dot, name, OS,
-   and role/status marks (**This phone**, **main device**, **admin**, **hub**, **frozen**). Tapping
-   a tile opens its detail card:
+   and role/status marks (**This phone**, **main device**, **admin**, **hub**, **frozen**). Phones
+   never connect to each other, and away from home a phone connects only to its hub, so a device a
+   connected computer reaches counts as online, as the core's `devices` says on every phone (iOS
+   and Android show it as "online through the hub"). Tapping a tile opens its detail card:
    - **Header and details:** Icon, name, online/offline status, badges (**main device**, **admin**,
      **hub**, **frozen**, plus **This phone** on iOS), OS and CBB version line, and a **More**
      section listing device type, MAC address, role, copy flags, standing, hub status, and device ID.
@@ -289,10 +291,11 @@ details** is on, each row also shows its code and `detail` text.
 | `away_off` | `stop` | — | No group peer is on this network; turn **Everywhere** on. |
 | `new_network` | `stop` | `devices` | Computer has not met its group on these interfaces (mark home via app button or `sudo cbb network`). |
 | `no_hub` | `stop` | `detail` | **Everywhere** is on, but the group has no hub. |
+| `hub_not_met` | `stop` | `detail` | **Everywhere** is on, but this device has not met the hub at home since: a hub gives a device its way in only on a connection at home. |
 | `tunnel_blocked` | `stop` | `device`, `detail` | Plain WireGuard tunnel to hub did not connect; network may block it. |
 | `hub_unreachable` | `stop` | `device`, `detail` | Hub did not answer even with an obfuscated tunnel. |
 | `relay_down` | `stop` | `detail` | Blind relay did not answer. |
-| `hub_waiting` | `stop` | `detail` | This device is the active hub and no peer has connected yet. |
+| `hub_waiting` | `stop` | `detail` | This device is the active hub and no peer has connected yet; devices reach it away from home once they met it at home with **Everywhere** on. |
 | `alone` | `stop` | `detail` | Connected to hub or relay, but no other group device is online. |
 | `secrets_stopped` | `warn` | — | Group stopped sending secrets until the main device decides. |
 | `no_secrets_here` | `warn` | — | Group does not seal secrets to this device. |
@@ -638,8 +641,16 @@ notification) maintains connections to group peers and acquires a multicast lock
 browsing. Incoming copies update `lastReceived` in the background and are written to the Android
 clipboard when the app is in the foreground (D-128).
 
-**Automatic sending: "Clipboard sync" (`CopyWatcher.kt`).** An optional accessibility service enabled
-by the user from Settings:
+**Automatic sending: "Clipboard sync" (`CopyWatcher.kt`).** An optional accessibility service the
+user turns on in Android's Accessibility settings, reached only through the consent dialog
+(`AutoSendConsent.kt`). The dialog, titled "Turn on Clipboard sync?", says what the service
+reads (only that a copy happened, then the copied text for a moment), what it does with it (sends
+it end-to-end encrypted to the group's devices), and what it never does (read anything else on the
+screen, keep anything, or send anything to the project or outside the group). **Agree** opens the
+Accessibility settings; **Not now**, Back, or a tap outside closes it and changes nothing. Two ways
+lead to it: a card on Home (`AutoSendCard`, on phones and tablets, not TVs) shown while the service
+is off until the user taps **Not now**, and the **Open Accessibility settings** button in Settings.
+Google Play requires this prominent disclosure for an app that is not an accessibility tool.
 
 1. Watches for `TYPE_VIEW_CLICKED` events matching platform and common app "Copy" labels across
    system languages, and on Android 13 and later watches `TYPE_WINDOWS_CHANGED` for the system
@@ -997,7 +1008,8 @@ verified by `apps/harmony/check.sh`).
 ## Releasing the Android app
 
 Each release publishes `cbb-X.Y.Z.apk` (`full` flavor), `cbb-fdroid-X.Y.Z.apk` (`fdroid` flavor),
-and `cbb-wear-X.Y.Z.apk` (Wear OS), signed with the project's release key
+the same file again as `cbb-rustore-android-X.Y.Z.apk` for RuStore, and `cbb-wear-X.Y.Z.apk` (Wear OS),
+signed with the project's release key
 ([maintaining.md](maintainers/maintaining.md#android-signing-key)).
 
 ### Updates
@@ -1016,24 +1028,30 @@ once a day on foreground launch.
   committing to `PackageInstaller` with `USER_ACTION_NOT_REQUIRED` (Android 12 and later). Android
   prompts once to allow **Install unknown apps** for the first self-update.
 - **When hidden:** Copies installed by an app store (Google Play, F-Droid, Amazon, Samsung, Huawei,
-  Aurora), the `fdroid` flavor (`BuildConfig.SELF_UPDATE = false`), and builds without pinned
-  release roots hide the Updates section.
+  Aurora), the `play` and `fdroid` flavors (`BuildConfig.STORE` names the store that updates them),
+  and builds without pinned release roots hide the Updates section.
 
 ### F-Droid
 
-`apps/android/app/build.gradle.kts` defines two Gradle flavors from one source tree:
+`apps/android/app/build.gradle.kts` defines three Gradle flavors from one source tree:
 
 - **`full` (`cbb-X.Y.Z.apk`):** Includes `play-services-wearable` (`src/full/kotlin/tools/cbb/WatchLink.kt`)
   for Wear OS, `firebase-messaging` (`src/full/kotlin/tools/cbb/PushPlatform.kt`) for FCM sealed
-  push, and self-update (`BuildConfig.SELF_UPDATE = true` with installer permissions in
+  push, and self-update (`BuildConfig.STORE` empty, with installer permissions in
   `src/full/AndroidManifest.xml`).
+- **`play` (`cbb-play-X.Y.Z.aab`, for Google Play):** The full build's code (`src/full/kotlin`) and
+  services (`src/play/AndroidManifest.xml`) without self-update or installer permissions, which
+  Google Play forbids (`BuildConfig.STORE = "com.android.vending"`). Google Play signs it with its
+  own key ([Maintaining: Google Play](maintainers/maintaining.md#google-play)).
 - **`fdroid` (`cbb-fdroid-X.Y.Z.apk`):** Contains no Google Play services or Firebase dependencies.
   Uses a no-op `WatchLink` (`src/fdroid/.../WatchLink.kt`), UnifiedPush
   (`org.unifiedpush.android:connector` in `src/fdroid/.../PushPlatform.kt`) for sealed push, and
-  `BuildConfig.SELF_UPDATE = false` with no installer permissions.
+  `BuildConfig.STORE = "org.fdroid.fdroid"` with no installer permissions. RuStore takes the same
+  APK, published as `cbb-rustore-android-X.Y.Z.apk` ([Maintaining: RuStore](maintainers/maintaining.md#rustore)).
 
-Both flavors share application ID `tools.cbb` and signing key so users can switch between them
-in place while keeping group state and settings. To support F-Droid reproducible builds
+All three share application ID `tools.cbb`. `full` and `fdroid` share the release signing key, so
+users can switch between them in place while keeping group state and settings; `play` has Google
+Play's key, so moving to or from it means installing again. To support F-Droid reproducible builds
 (`packaging/fdroid/tools.cbb.yml`), the build fixes:
 
 - Version metadata in `apps/android/version.properties` (kept in sync with `CHANGELOG.md` by
@@ -1045,7 +1063,8 @@ in place while keeping group state and settings. To support F-Droid reproducible
 
 CI's `fdroid` job runs `packaging/fdroid/reproduce.sh` to build the `fdroid` APK twice (the second
 from a clean copy without `.git`, different directory, timezone, and umask) and verifies byte-for-byte
-equality; the `android` job verifies no Google Play services enter `fdroid`. Fastlane store
+equality; the `android` job verifies no Google Play services enter `fdroid` and no installer
+permission enters `play`. Fastlane store
 metadata and icon live in `apps/android/app/fastlane/metadata/android` (`en-US` and `ru-RU`).
 
 ## Languages

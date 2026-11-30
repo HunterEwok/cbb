@@ -24,7 +24,7 @@
 //! its sync off or on, "CHANGE <copy as JSON>" for each copy that became
 //! the group's, and "LOG <line>" for each log line. It takes "COPY
 //! <text>" (printing "REFUSED <reason>" when the member does not send it),
-//! "PEERS", answered "PEERS <count>", "SYNC OFF <ms>", "SYNC ON" and
+//! "PEERS", answered "PEERS <count of members connected here>", "SYNC OFF <ms>", "SYNC ON" and
 //! "MUTED", answered "MUTED <sync off> <muted>", "DEVICES", answered
 //! "DEVICES <the devices as a JSON array>", "CALL <request as JSON>",
 //! answered "ANSWER <answer as JSON>" (cbb_member_call), and "MANAGE
@@ -238,7 +238,10 @@ fn serve(key: &SigningKey, req: &str, admin: Option<(&SigningKey, &str)>, window
             }
         } else if line == "PEERS" {
             let a = call(serde_json::json!({ "op": "peers" }).to_string());
-            println!("PEERS {}", a["ok"]["peers"].as_array().map_or(0, Vec::len));
+            // The members connected here: not those online through a
+            // connected computer.
+            let direct = |ps: &Vec<serde_json::Value>| ps.iter().filter(|p| p["through"] != true).count();
+            println!("PEERS {}", a["ok"]["peers"].as_array().map_or(0, direct));
         } else if line == "DEVICES" {
             let a = call(serde_json::json!({ "op": "devices" }).to_string());
             println!("DEVICES {}", a["ok"]["devices"]);

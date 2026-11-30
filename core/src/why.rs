@@ -82,6 +82,10 @@ pub struct Facts {
     pub unreached: Vec<String>,
     /// Sync away from home; None while it is off.
     pub away: Option<AwayFacts>,
+    /// The group's records let another device than this one be a hub
+    /// (`State::hub_order`): with sync away from home on and no hub's offer
+    /// kept, this device has not met that hub at home yet.
+    pub hub_named: bool,
 }
 
 /// Another device of the group.
@@ -198,6 +202,7 @@ pub fn group_facts(f: &mut Facts, st: &State, me: &DeviceId) {
     f.nothing_here = st.nothing_to.contains(me);
     f.update_needed = st.update_needed || st.too_old;
     f.newer = st.newer.len();
+    f.hub_named = st.hub_order().iter().any(|h| h != me);
 }
 
 /// The reasons from facts, the one that stops the most first; empty when everything syncs. A device in no group
@@ -316,8 +321,8 @@ pub fn diagnose(f: &Facts, _now_ms: i64) -> Vec<Reason> {
 }
 
 /// Why no member is connected: the group's only device, a network where it
-/// has not met its group, sync away from home off, no hub, the relay or the
-/// hub out of reach.
+/// has not met its group, sync away from home off, no hub, a hub not met at
+/// home yet, the relay or the hub out of reach.
 fn not_connected(f: &Facts) -> Reason {
     if f.devices.is_empty() {
         return Reason::new("only_device", Level::Info);
@@ -332,6 +337,10 @@ fn not_connected(f: &Facts) -> Reason {
     } else if a.hub && !a.standby {
         // A serving hub waits for the others to come.
         Reason::new("hub_waiting", Level::Stop)
+    } else if a.hub_device.is_empty() && f.hub_named {
+        // A hub gives its offer only on a member connection at home, with
+        // sync away from home on here (docs/protocol.md, section 11).
+        Reason::new("hub_not_met", Level::Stop)
     } else if a.hub_device.is_empty() {
         Reason::new("no_hub", Level::Stop)
     } else if a.through {

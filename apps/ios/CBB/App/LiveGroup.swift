@@ -89,6 +89,8 @@ final class LiveGroup: GroupController {
     /// connections and makes none, but for a background refresh.
     private var background = false
     private var online: Set<String> = []
+    /// Those of online that a connected computer reaches, not connected here.
+    private var throughs: Set<String> = []
     /// Where the connected members' hellos say their keys live.
     private var keyStores: [String: String] = [:]
     /// What the connected members' hellos say about their devices.
@@ -243,7 +245,8 @@ final class LiveGroup: GroupController {
         guard let gs = group06 else { return [] }
         return gs.devices.map {
             let me = $0.device == g.device
-            return .init(id: $0.device, name: $0.name, online: me || online.contains($0.device), role: $0.role == "computer" ? "member" : $0.role,
+            return .init(id: $0.device, name: $0.name, online: me || online.contains($0.device),
+                         throughHub: !me && throughs.contains($0.device), role: $0.role == "computer" ? "member" : $0.role,
                          os: $0.os.isEmpty ? nil : $0.os, isSelf: me, admin: $0.admin, isRoot: $0.device == gs.rootDevice,
                          canMakeAdmin: gs.isRoot && !me && $0.offersAdmin, keysInFile: keyStores[$0.device] == Records.file, frozen: $0.frozen,
                          device: me ? Self.ownDevice : infos[$0.device], mode: me ? modeBox.mode : modes[$0.device],
@@ -402,6 +405,7 @@ final class LiveGroup: GroupController {
     /// Keeps what the connected members' hellos and reach messages say.
     private func take(peers ps: [CoreMember.Peer]) {
         online = Set(ps.map(\.device))
+        throughs = Set(ps.filter(\.through).map(\.device))
         infos = Dictionary(ps.compactMap { p in p.info.map { (p.device, $0) } }, uniquingKeysWith: { a, _ in a })
         modes = Dictionary(ps.compactMap { p in p.mode.isEmpty ? nil : (p.device, p.mode) }, uniquingKeysWith: { a, _ in a })
         mutes = Dictionary(ps.compactMap { p in p.mutedUntilMS().map { (p.device, $0) } }, uniquingKeysWith: { a, _ in a })
@@ -626,7 +630,7 @@ final class LiveGroup: GroupController {
         for url in [file, memberDir] + ["credentials.json", "entries.json", "attest-status", "share-queue"].map(dir.appendingPathComponent) {
             try? FileManager.default.removeItem(at: url)
         }
-        (online, keyStores, infos, modes, actions, mutes) = ([], [:], [:], [:], [:], [:])
+        (online, throughs, keyStores, infos, modes, actions, mutes) = ([], [], [:], [:], [:], [:], [:])
         authorization.end()
         (state, group06, before06) = (nil, nil, false)
         keysLog.notice("this phone left its group: its keys and the group's files are deleted")

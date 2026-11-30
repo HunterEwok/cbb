@@ -1,4 +1,7 @@
 {
+ "Everywhere is on, but this device has not met the hub at home yet.": "En todas partes está activado, pero este dispositivo aún no se ha encontrado con el hub en casa.",
+ "Bring it home once while the hub is on: then it reaches the hub from anywhere.": "Llévalo a casa una vez con el hub encendido: después llegará al hub desde cualquier lugar.",
+ "Devices reach it away from home after they meet it at home with Everywhere on.": "Los dispositivos llegan a él fuera de casa después de encontrarse con él en casa con En todas partes activado.",
  "{} needs a value": "{} necesita un valor",
  "is it running ({} status cbb)?": "¿está en marcha ({} status cbb)?",
  "is it running (start it with cbb service)?": "¿está en marcha (inícialo con cbb service)?",
@@ -92,7 +95,6 @@
  "The relay does not answer.": "El relé no responde.",
  "Check the internet connection; CBB tries again by itself.": "Comprueba la conexión a internet; CBB vuelve a intentarlo por sí solo.",
  "This device is the hub, and no device has connected yet.": "Este dispositivo es el hub y aún no se ha conectado ningún dispositivo.",
- "Check that the other devices have Everywhere on.": "Comprueba que los otros dispositivos tienen activado En todas partes.",
  "An admin muted this device: its copies do not reach the group.": "Un administrador silenció este dispositivo: sus copias no llegan al grupo.",
  "An admin muted this device until {}: its copies do not reach the group.": "Un administrador silenció este dispositivo hasta {}: sus copias no llegan al grupo.",
  "Ask an admin to unmute it.": "Pide a un administrador que le quite el silencio.",

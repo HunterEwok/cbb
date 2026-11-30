@@ -41,6 +41,8 @@ export interface Device {
   root?: boolean;
   frozen?: boolean;
   online?: boolean;
+  // Online through a connected computer that reaches it, not connected here.
+  through?: boolean;
   self?: boolean;
   listed?: boolean;
   caps?: string[];
@@ -946,7 +948,8 @@ export class Member {
       for (const d of this.devices) {
         if (d.id === hub) {
           hubName = d.name;
-          online = d.online === true;
+          // At home: connected here, not through another computer.
+          online = d.online === true && d.through !== true;
         }
       }
       if (hub.length === 0) {

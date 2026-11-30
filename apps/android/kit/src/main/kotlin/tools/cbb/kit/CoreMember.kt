@@ -110,7 +110,7 @@ class CoreMember private constructor(internal val handle: Pointer, private val c
         }
     }
 
-    /** A connected member as the records and its hello name it, with the members it says it reaches. */
+    /** A member online as the records and its hello name it; [through] a connected computer that reaches it, not connected here. */
     data class Peer(
         val device: String,
         val name: String,
@@ -119,7 +119,7 @@ class CoreMember private constructor(internal val handle: Pointer, private val c
         val keyStore: String,
         val mode: String,
         val muted: Boolean,
-        val reach: List<String>,
+        val through: Boolean,
     ) {
         companion object {
             internal fun fromJson(o: JsonObject): Peer = Peer(
@@ -130,7 +130,7 @@ class CoreMember private constructor(internal val handle: Pointer, private val c
                 o.optString("key_store") ?: "",
                 o.optString("mode") ?: "",
                 o.optBool("muted") ?: false,
-                o.strings("reach"),
+                o.optBool("through") ?: false,
             )
         }
     }
@@ -677,8 +677,5 @@ class CoreMember private constructor(internal val handle: Pointer, private val c
                 else -> null
             }
         }
-
-        private fun JsonObject.strings(key: String): List<String> =
-            (get(key) as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }.orEmpty()
     }
 }

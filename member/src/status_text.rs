@@ -164,6 +164,11 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
             tr!("Everywhere is on, but the group has no hub."),
             tr!("Make a computer at home the hub, in its advanced settings.")
         ),
+        "hub_not_met" => format!(
+            "{} {}",
+            tr!("Everywhere is on, but this device has not met the hub at home yet."),
+            tr!("Bring it home once while the hub is on: then it reaches the hub from anywhere.")
+        ),
         "tunnel_blocked" => format!(
             "{} {}",
             tr!("The tunnel to the hub {} does not get through.", r.device),
@@ -185,7 +190,7 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
         "hub_waiting" => format!(
             "{} {}",
             tr!("This device is the hub, and no device has connected yet."),
-            tr!("Check that the other devices have Everywhere on.")
+            tr!("Devices reach it away from home after they meet it at home with Everywhere on.")
         ),
         "muted" if r.until_ms > 0 => format!(
             "{} {}",

@@ -364,6 +364,12 @@ pub fn fallback() -> Duration {
     test_fallback().unwrap_or(FALLBACK)
 }
 
+/// Whether the fallback test runs, in which the members with a greater
+/// device ID cannot be dialed (test_fallback).
+pub fn greater_unreachable() -> bool {
+    test_fallback().is_some()
+}
+
 /// At most this many connections may be in their TLS handshake at once.
 const MAX_HANDSHAKES: usize = 16;
 /// At most this many of them from one source (crate::pair::source), other
@@ -983,8 +989,11 @@ fn browse<P: Peers>(
     let mut found: HashMap<DeviceId, Addrs> = HashMap::new();
     let mut said = false;
     let mut flood = Flood::default();
+    // After a flood: the new daemon's browse, started before the old daemon
+    // said goodbye, and when this device is announced again at the latest.
+    let mut next: Option<Held> = None;
     loop {
-        if !browse_with(&node, tag, port, as_phone, log, &daemon, &mut found, &mut flood)? {
+        if !browse_with(&node, tag, port, as_phone, log, &daemon, next.take(), &mut found, &mut flood)? {
             let _ = daemon.shutdown();
             return Ok(());
         }
@@ -995,29 +1004,58 @@ fn browse<P: Peers>(
             ));
             said = true;
         }
-        let _ = daemon.shutdown();
-        // The members found are still dialed meanwhile.
-        let pause = flood.pause(Instant::now());
-        if !pause.is_zero() {
-            node.nap(pause);
-        }
-        loop {
+        // The new daemon browses before the old one goes, so that it hears
+        // the old one's goodbye for this device and can tell when the
+        // members have forgotten it (browse_with). The members found are
+        // still dialed meanwhile.
+        let new = loop {
             if node.is_closed() {
+                let _ = daemon.shutdown();
                 return Ok(());
             }
             match mdns_sd::ServiceDaemon::new() {
-                Ok(d) => {
-                    daemon = d;
-                    break;
-                }
+                Ok(d) => break d,
                 Err(e) => {
                     log(&format!("cbb: cannot start mDNS again: {e}; trying again in 10 s"));
                     node.nap(Duration::from_secs(10));
                 }
             }
+        };
+        let pause = flood.pause(Instant::now());
+        // A pause outlasts the goodbye anyway; the browse is left for later,
+        // as its events would pile up meanwhile.
+        let events = if pause < GOODBYE_WAIT { new.browse(SERVICE).ok() } else { None };
+        if let Ok(done) = daemon.shutdown() {
+            let _ = done.recv_timeout(GOODBYE_WAIT);
         }
+        daemon = new;
+        if !pause.is_zero() {
+            node.nap(pause);
+        }
+        next = events.map(|events| Held { events, until: Instant::now() + GOODBYE_WAIT });
     }
 }
+
+/// Whether a device held back after a flood is announced now: once the
+/// new daemon saw the goodbye for it go, or at the latest at until.
+fn announce_now(hold: Option<Instant>, gone: bool, now: Instant) -> bool {
+    hold.is_some_and(|until| gone || now >= until)
+}
+
+/// A new daemon's browse after a flood, and when this device is announced
+/// at the latest.
+struct Held {
+    events: mdns_sd::Receiver<mdns_sd::ServiceEvent>,
+    until: Instant,
+}
+
+/// The old daemon's goodbye for this device leaves its records in each
+/// member's cache for a second (RFC 6762, section 10.1): an announcement
+/// in that second only renews them, and the members never learn that this
+/// device is back. So the new daemon announces it once its own cache has
+/// let the goodbye go (a ServiceRemoved for this device), or, if it never
+/// heard it, after this long.
+const GOODBYE_WAIT: Duration = Duration::from_secs(3);
 
 /// Publishes and browses with daemon until the node closes (false) or the
 /// daemon's cache is flooded (true), which the caller answers with a new
@@ -1030,6 +1068,7 @@ fn browse_with<P: Peers>(
     as_phone: bool,
     log: &(dyn Fn(&str) + Send + Sync),
     daemon: &mdns_sd::ServiceDaemon,
+    held: Option<Held>,
     found: &mut HashMap<DeviceId, Addrs>,
     flood: &mut Flood,
 ) -> Result<bool, mdns_sd::Error> {
@@ -1136,16 +1175,35 @@ fn browse_with<P: Peers>(
     // between two looks would otherwise keep announcing the old ID.
     let mut wid = node.window_id();
     let mut at = where_();
-    publish(window, &at)?;
+    // After a flood, this device is announced once the members have let
+    // the old daemon's goodbye go (GOODBYE_WAIT).
+    let mut hold = held.as_ref().map(|h| h.until);
+    let events = match held {
+        Some(h) => h.events,
+        None => {
+            publish(window, &at)?;
+            daemon.browse(SERVICE)?
+        }
+    };
     let mut checked = Instant::now();
     let mut published = Instant::now();
     let mut cache_checked = Instant::now();
-    let events = daemon.browse(SERVICE)?;
     let mut untold = Untold::default();
     loop {
         let ev = events.recv_timeout(CACHE_CHECK);
         if node.is_closed() {
             break;
+        }
+        let gone = match &ev {
+            Ok(mdns_sd::ServiceEvent::ServiceRemoved(_, name)) => instance_id(name).as_ref() == Some(&me),
+            _ => false,
+        };
+        if announce_now(hold, gone, Instant::now()) {
+            hold = None;
+            (window, wid, at) = (node.window_open(), node.window_id(), where_());
+            published = Instant::now();
+            checked = Instant::now();
+            publish(window, &at)?;
         }
         if cache_checked.elapsed() >= CACHE_CHECK {
             cache_checked = Instant::now();
@@ -1163,7 +1221,8 @@ fn browse_with<P: Peers>(
             }
         }
         let changed = node.window_open() != window || node.window_id() != wid;
-        if (changed || checked.elapsed() >= RECHECK || away != at.as_ref().is_some_and(Vec::is_empty))
+        if hold.is_none()
+            && (changed || checked.elapsed() >= RECHECK || away != at.as_ref().is_some_and(Vec::is_empty))
             && published.elapsed() >= REPUBLISH_GAP
         {
             checked = Instant::now();
@@ -1286,6 +1345,9 @@ fn browse_with<P: Peers>(
                 // though, so that sync away from home may reach it through
                 // the relay meanwhile (a false goodbye costs a call there).
                 let Some(id) = instance_id(&fullname) else { continue };
+                if id == me {
+                    continue;
+                }
                 node.found(&id, false);
                 let known = node.known();
                 if goodbye_stops(&known, &id)
@@ -1470,9 +1532,21 @@ mod tests {
         assert!(hello_comes(&sock, "127.0.0.1".parse().unwrap()));
     }
 
-    /// A link-local address of this device's own is dialed through the
-    /// interface that has it, whichever interface mDNS heard it on; another
-    /// device's through the interface it was heard on.
+    /// A device held back after a flood is announced when the goodbye for it
+    /// has gone, or at the latest once every member has dropped it, which
+    /// takes a second; one not held back is announced as usual.
+    #[test]
+    fn announced_after_the_goodbye() {
+        let t = Instant::now();
+        let until = t + GOODBYE_WAIT;
+        assert!(!announce_now(None, true, t));
+        assert!(!announce_now(Some(until), false, t));
+        assert!(announce_now(Some(until), true, t));
+        assert!(announce_now(Some(until), false, until));
+        assert!(GOODBYE_WAIT > Duration::from_secs(1), "a goodbye's records live a second (RFC 6762, 10.1)");
+        assert!(GOODBYE_WAIT < FIRST_PAUSE);
+    }
+
     /// The cache is checked often; a daemon too busy to answer counts as
     /// flooded after MAX_MISSES checks; floods that keep coming pause
     /// browsing longer each time, and a calm spell starts again.
@@ -1538,6 +1612,9 @@ mod tests {
         assert_eq!(evicts(found[..1].iter(), &known, &ids[1]), None, "only known devices found");
     }
 
+    /// A link-local address of this device's own is dialed through the
+    /// interface that has it, whichever interface mDNS heard it on; another
+    /// device's through the interface it was heard on.
     #[test]
     fn own_link_local_takes_its_interface() {
         let own = vec![

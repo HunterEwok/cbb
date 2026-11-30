@@ -2,6 +2,7 @@
 
 import CBBKit
 import Foundation
+import UIKit
 
 #if DEBUG
 /// A group made up for screenshots and the UI tests of Home, in debug
@@ -50,7 +51,7 @@ final class ShowcaseGroup: GroupController {
         .init(id: "thinkpad", name: "thinkpad", online: true, os: "linux",
               device: .init(form: "laptop", osVersion: "Ubuntu 26.04", version: "0.6.0"), mode: "all"),
         .init(id: "win", name: "win-desk", online: false, os: "windows", device: .init(form: "desktop", osVersion: "11")),
-        .init(id: "pixel", name: "pixel-9", online: true, role: "phone", os: "android", admin: true),
+        .init(id: "family", name: "iphone", online: true, role: "phone", os: "ios", admin: true),
         .init(id: "deck", name: "steamdeck", online: false, os: "linux", admin: true, frozen: true,
               device: .init(form: "console", osVersion: "SteamOS 3.8")),
         .init(id: "pi", name: "pi4", online: true, os: "linux",
@@ -58,9 +59,12 @@ final class ShowcaseGroup: GroupController {
     ]
     private var syncOff: AppModel.Hold?
     var devices: [AppModel.Computer] {
-        noDevices ? [] : [.init(id: "me", name: "ewok-ipad", online: true, role: "phone", os: "ios", isSelf: true, admin: true, isRoot: true,
-               device: .init(form: "tablet", osVersion: "27.0"), syncOff: syncOff)] + computers
+        noDevices ? [] : [.init(id: "me", name: pad ? "ewok-ipad" : "ewok-iphone", online: true, role: "phone", os: "ios", isSelf: true,
+               admin: true, isRoot: true, device: .init(form: pad ? "tablet" : "phone", osVersion: "27.0"), syncOff: syncOff)] + computers
     }
+
+    /// This device is named for what it is: an iPad or an iPhone.
+    private var pad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
     func prepare() throws {}
     func refresh() async {}

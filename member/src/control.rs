@@ -624,6 +624,10 @@ pub struct Device {
     pub frozen: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub online: bool,
+    /// On a phone: online through a connected computer that reaches it,
+    /// not connected here (docs/protocol.md, section 4, "Reach").
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub through: bool,
     /// When this member last saw it connected, Unix milliseconds.
     #[serde(default, skip_serializing_if = "is_zero_i")]
     pub last_seen_ms: i64,

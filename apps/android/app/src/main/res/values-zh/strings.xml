@@ -22,6 +22,7 @@
     <string name="add_device">添加设备</string>
     <string name="admin">管理员</string>
     <string name="advanced_settings">高级设置</string>
+    <string name="agree">同意</string>
     <string name="all_devices">所有设备</string>
     <string name="app_info">应用信息</string>
     <string name="appearance">外观</string>
@@ -33,6 +34,8 @@
     <string name="arrange_menu">整理菜单：%1$s</string>
     <string name="arrange_reset">恢复群组的顺序</string>
     <string name="auto_send_body">Android 只允许应用在前台时读取剪贴板。在“无障碍”中打开 CBB，你复制的内容无需点按就会发到你的电脑；Android 每次都会提示“CBB 粘贴了剪贴板中的内容”。不打开时，可使用“发送剪贴板”快捷设置、通知中的“发送”按钮或“分享”。</string>
+    <string name="auto_send_consent">可选。剪贴板同步使用 Android 无障碍服务，只为察觉你何时复制了文本。随后它会短暂读取剪贴板，并将该文本经端到端加密发送到你群组中的设备。它不会读取屏幕上的其他任何内容，不保存任何内容，也不会向我们或你群组以外的任何人发送任何内容。它还会让无障碍按钮成为快速“发送”。你可以随时在无障碍设置中关闭它。</string>
+    <string name="auto_send_consent_title">开启剪贴板同步？</string>
     <string name="auto_send_off">关</string>
     <string name="auto_send_on">开</string>
     <string name="away_ask_title">开启“随处”？</string>
@@ -303,6 +306,7 @@
     <string name="no_computers">没有已连接的电脑。</string>
     <string name="no_devices_match">没有匹配的设备。</string>
     <string name="not_a_window_code">这既不是配对窗口的二维码，也不是它的六位数字。请在群组中的一部手机上点按 + 来显示它们。</string>
+    <string name="not_now">以后再说</string>
     <string name="nothing_new">没有新的内容需要发送或获取。</string>
     <string name="notice_ack_owed">这部手机有一项移除待确认；它会在你下一次管理操作时确认。</string>
     <string name="notice_admins_silent">管理员 %1$s 已很久没有消息：除非它连接，否则其管理员权限将在 %2$d 天后结束。</string>
@@ -352,6 +356,7 @@
     <string name="pause_hour">1 小时</string>
     <string name="pause_quarter">15 分钟</string>
     <string name="period_overdue">群组用于离家同步的密钥已过期：在这部手机用主设备密钥续期之前，它的中继和中心节点不接受任何设备。</string>
+    <string name="privacy_policy">隐私政策</string>
     <string name="push_copy">复制</string>
     <string name="push_copy_waits">有副本在等待。请打开应用。</string>
     <string name="push_event_joined">有设备加入了你的群组。请打开应用查看。</string>
@@ -565,9 +570,11 @@
     <string name="why_forwarder_down_t">转发器未接受此中心节点。</string>
     <string name="why_frozen_d">请群组的所有者恢复它的权限。</string>
     <string name="why_frozen_t">此设备作为受信任设备的权限已暂停。</string>
+    <string name="why_hub_not_met_d">在中心节点开机时把它带回家一次：之后它在任何地方都能连接中心节点。</string>
+    <string name="why_hub_not_met_t">“随处”已开启，但此设备尚未在家遇到中心节点。</string>
     <string name="why_hub_unreachable_d">请确认中心节点已开机并联网。</string>
     <string name="why_hub_unreachable_t">中心节点 %1$s 没有响应。</string>
-    <string name="why_hub_waiting_d">请确认其他设备已开启“随处”。</string>
+    <string name="why_hub_waiting_d">设备在家开启“随处”并遇到它之后，离家时才能连接它。</string>
     <string name="why_hub_waiting_t">此设备是中心节点，但尚无设备连接。</string>
     <string name="why_muted_d">请在群组的受信任设备上取消它的静音。</string>
     <string name="why_muted_t">此设备已静音：它的副本不会到达群组。</string>

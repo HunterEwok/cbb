@@ -1,4 +1,7 @@
 {
+ "Everywhere is on, but this device has not met the hub at home yet.": "«Везде» включено, но это устройство ещё не встречало хаб дома.",
+ "Bring it home once while the hub is on: then it reaches the hub from anywhere.": "Принесите его домой, пока хаб включён: потом оно дойдёт до хаба откуда угодно.",
+ "Devices reach it away from home after they meet it at home with Everywhere on.": "Устройства дойдут до него вне дома, когда встретят его дома с включённым «Везде».",
  "{} needs a value": "{} требует значения",
  "is it running ({} status cbb)?": "она запущена ({} status cbb)?",
  "is it running (start it with cbb service)?": "она запущена (запустите её через cbb service)?",
@@ -92,7 +95,6 @@
  "The relay does not answer.": "Ретранслятор не отвечает.",
  "Check the internet connection; CBB tries again by itself.": "Проверьте подключение к интернету; CBB попробует снова сам.",
  "This device is the hub, and no device has connected yet.": "Это устройство — хаб, и к нему ещё никто не подключился.",
- "Check that the other devices have Everywhere on.": "Проверьте, что на других устройствах включено «Везде».",
  "An admin muted this device: its copies do not reach the group.": "Администратор заглушил это устройство: его копии не доходят до группы.",
  "An admin muted this device until {}: its copies do not reach the group.": "Администратор заглушил это устройство до {}: его копии не доходят до группы.",
  "Ask an admin to unmute it.": "Попросите администратора снять заглушение.",

@@ -128,6 +128,13 @@ public:
     Q_INVOKABLE void closeTip(const QString &name);
     void setDeviceList(bool on);
 
+    // The made-up group of the store's screenshots, as on the iPhone and
+    // Android (docs/maintainers/maintaining.md, "Store pictures"): main.cpp
+    // calls it, instead of setUpKey, when the app is started with
+    // cbb-showcase:. Nothing is saved and nothing leaves the phone: the key
+    // store is not asked, the member does not start, and the group is only
+    // in memory.
+    void showcase();
     // Finds or makes the phone's key, off the GUI thread.
     Q_INVOKABLE void setUpKey();
     // Stops a join by an invitation.
@@ -292,6 +299,7 @@ private:
     Bugs m_bugs;
     BleKeyboard m_keyboard;
     bool m_busy = false;
+    bool m_showcase = false;
     QString m_error;
     QString m_startLanguage;
     int m_arrangement = 0;
