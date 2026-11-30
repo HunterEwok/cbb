@@ -596,7 +596,24 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             .onFailure { Log.w(TAG, "the group's state", it) }.getOrNull()
         me = runCatching { call(Request(engine_status = EngineStatus())).engine_status?.device?.id?.hex() }.getOrNull() ?: me
         standing = runCatching { call(Request(clip_standing = ClipStanding())).standing }.getOrNull() ?: standing
+        runCatching { call(Request(devices_list = DevicesList(offline = true))).devices_list?.devices }.getOrNull()?.let { list ->
+            val computers = list.filter { !it.self && it.kind != DeviceKind.PHONE && it.kind != DeviceKind.WATCH }.map { it.id.hex() }.toSet()
+            if (computers != groupComputers) {
+                groupComputers = computers
+                // One an open window kept back is dialed now.
+                relay(groupTag)
+            }
+        }
     }
+
+    /**
+     * The group's computers as the records name them, in hex: one that
+     * announces an open pairing window is still dialed, since its member
+     * port takes members beside the device that pairs. Android's NSD reads
+     * an announcement once, so one skipped while its window was open, as
+     * right after this phone joined by it, would stay unknown.
+     */
+    @Volatile private var groupComputers: Set<String> = emptySet()
 
     /**
      * Hands the engine the group's key this phone holds by its role: the
@@ -1484,7 +1501,10 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         val (want, before) = synchronized(lock) {
             if (!inGroup) return
             val b = browser
-            val want = found.filter { (it.group == null || it.group == tag) && it.device != self && !it.pairing }.associate { m ->
+            val computers = groupComputers
+            // A phone's open window takes only the device that pairs; a
+            // computer of the group takes members while its window is open.
+            val want = found.filter { (it.group == null || it.group == tag) && it.device != self && (!it.pairing || it.device in computers) }.associate { m ->
                 m.device to listOfNotNull(b?.address(m.device)?.let { hostPort(it.hostString, it.port) })
             }.filterValues { it.isNotEmpty() } + testMembers.filterKeys { it != self }.mapValues { listOf(it.value) }
             (want to dialing).also { dialing = want }

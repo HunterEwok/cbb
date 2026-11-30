@@ -90,6 +90,11 @@ All notable changes to cbb are documented in this file. The format follows
   copies of the `.ets` files as `.ts`; the source maps still name the `.ets` lines.
 
 ### Fixed
+- A phone that joins at home connects at once: the Android and iPhone apps skipped a member that
+  announced an open pairing window, so right after joining by a computer's window, whose
+  announcement Android reads once, the phone never dialed it until the app restarted. A
+  computer of the group is now dialed while its window is open, as `cbb` does; only a phone's
+  window, which takes nothing but the device that pairs, is skipped.
 - A phone removed from its group can join again: the Android app kept its member key when it
   left, and a group refuses a removed key, so the admitter refused the phone with a bare
   pairing error 6. The Android app now deletes the member key when it leaves, as the other

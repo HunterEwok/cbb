@@ -531,7 +531,10 @@ final class LiveGroup: GroupController {
                     try? e.ask(.groupNotices(.init()), "group.notices") { if case let .groupNotices(n) = $0 { n.notices } else { nil } })
         }.value
         if let snap { snapshot = snap }
-        if let devs { list = devs }
+        if let devs {
+            list = devs
+            relay?.computers(Set(devs.filter { !$0.self_p && $0.kind != .phone && $0.kind != .watch }.map(\.id.hex)))
+        }
         if let id = status?.device.id, !id.isEmpty { me = id.hex }
         if let st { standing = st }
         if let ns { notices = ns }
@@ -1463,6 +1466,7 @@ final class LiveGroup: GroupController {
     private func startBrowsing() {
         guard inGroup, browser == nil, let e = engine else { return }
         let relay = Relay(group: groupTag, device: me ?? "", engine: e)
+        relay.computers(Set(list.filter { !$0.self_p && $0.kind != .phone && $0.kind != .watch }.map(\.id.hex)))
         let browser = BonjourBrowser(log: { browseLog.notice("\($0, privacy: .public)") }) { found in relay.update(found) }
         relay.attach(browser: browser)
         browser.start()
@@ -1656,6 +1660,11 @@ final class LiveGroup: GroupController {
         private var last: Set<FoundMember> = []
         /// The devices handed to the engine now, with their addresses.
         private var handed: [String: [String]] = [:]
+        /// The group's computers as the records name them, in hex: one
+        /// that announces an open pairing window is still dialed, since its
+        /// member port takes members beside the device that pairs; a
+        /// phone's window takes only the device that pairs.
+        private var groupComputers: Set<String> = []
         /// The group tag the members publish; nil before the engine said it.
         let group: String?
         /// This phone's device ID, never dialed: its browser may find its
@@ -1678,10 +1687,23 @@ final class LiveGroup: GroupController {
             return IPv4Address(host) != nil || IPv6Address(host) != nil
         }
 
+        /// Takes the group's computers from the records, and hands the
+        /// engine any that an open window kept back.
+        func computers(_ ids: Set<String>) {
+            let changed = lock.withLock { () -> Bool in
+                defer { groupComputers = ids }
+                return groupComputers != ids
+            }
+            if changed { update(lock.withLock { last }) }
+        }
+
         func update(_ found: Set<FoundMember>) {
             let (b, members): (BonjourBrowser?, Set<FoundMember>) = lock.withLock {
                 last = found
-                return (browser, found.filter { (group == nil || $0.group == nil || $0.group == group) && $0.device != device && !$0.pairing })
+                return (browser, found.filter {
+                    (group == nil || $0.group == nil || $0.group == group) && $0.device != device
+                        && (!$0.pairing || groupComputers.contains($0.device))
+                })
             }
             guard let b else { return }
             let engine = engine
