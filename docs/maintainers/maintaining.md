@@ -44,11 +44,10 @@ already in place.
   iPhone app. Instead, two custom workflows upload SARIF results:
   - [`.github/workflows/codeql.yml`](../../.github/workflows/codeql.yml) scans GitHub Actions, Go
     (Linux and Windows), Rust, and Java/Kotlin on every pull request, on pushes to `main`, and
-    weekly. Go files compiled only on macOS run inside `ci.yml`'s macOS job on pull requests, and
-    in `codeql.yml`'s `analyze (go, macos)` job on pushes to `main` that touch macOS Go files and
-    on the weekly schedule.
+    weekly. Go files compiled only on macOS run in its `analyze (go, macos)` job on every pull
+    request, on pushes to `main` that touch macOS Go files, and on the weekly schedule.
   - [`.github/workflows/codeql-swift.yml`](../../.github/workflows/codeql-swift.yml) scans the
-    iPhone app and `CBBKit` on pull requests (called from `ci.yml` when `apps/ios` changes), on
+    iPhone app and `CBBKit` on every pull request (called from `ci.yml`), on
     pushes to `main` touching `apps/ios/**`, weekly, by manual dispatch, and during releases when
     `main` has no passing analysis for the tagged commit.
 - [`.github/workflows/scorecard.yml`](../../.github/workflows/scorecard.yml) runs OpenSSF Scorecard
@@ -95,6 +94,9 @@ Branch ruleset **Production Branch Protection** (active, targeting the default b
   and `prcheck` (from [`.github/workflows/prcheck.yml`](../../.github/workflows/prcheck.yml)) from
   the GitHub Actions app, with branches up to date before merging. Because `ci-ok` aggregates
   every CI job, individual jobs can change without editing the ruleset.
+- [x] Require code scanning results from CodeQL (alerts: errors and warnings; security alerts:
+  medium or higher). It waits for CodeQL's results for every configuration `main` has, so every
+  CodeQL analysis, Swift and the Go files built only on macOS included, runs on every pull request.
 - [x] Keep the bypass list empty.
 
 Tag ruleset **releases** (active, targeting `refs/tags/v*`):
@@ -166,8 +168,7 @@ areas skip their jobs while `ci-ok` still counts them as passed. The jobs are:
 - **build (Linux, FreeBSD, Windows)**: builds release targets across Linux (including ARMv6 for
   Raspberry Pi Zero W), FreeBSD, and Windows (`CGO_ENABLED=0` for Go helpers; see
   [Design: build](../design.md#build)).
-- **test and build (macOS), homebrew, Mac app** (`buildmac`): runs `CBBKit` tests, macOS Go CodeQL
-  analysis, `go test -race`, macOS release builds with ad hoc hardened-runtime signing and hook
+- **test and build (macOS), homebrew, Mac app** (`buildmac`): runs `CBBKit` tests, `go test -race`, macOS release builds with ad hoc hardened-runtime signing and hook
   checks, Homebrew formula install test (`packaging/homebrew/formula.sh`), Mac app tests and
   unsigned `.pkg` install/uninstall test, and iOS Rust core build.
 - **test (linux/mips under qemu)** and **cbb for MIPS (no tunnel)** (`rustmips`): big-endian and
@@ -188,7 +189,7 @@ areas skip their jobs while `ci-ok` still counts them as passed. The jobs are:
   (`.github/hooks-refused.sh`).
 - **phone kit (Linux)**, **iPhone app** (iPhone and iPad simulators), and **codeql-swift**: `CBBKit`
   tests and Go cross-tests on Linux, XcodeGen + `xcodebuild test` without signing on simulators,
-  and Swift CodeQL analysis when `apps/ios` changes.
+  and Swift CodeQL analysis on every pull request.
 - **tray app**: builds and tests `apps/desktop` (including browser UI and screenshot checks) on
   Linux and Windows.
 - **Android app**, **Android app on an emulator**, and **F-Droid build reproduces**: Kotlin `kit`

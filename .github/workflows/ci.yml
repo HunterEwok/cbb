@@ -44,7 +44,6 @@ jobs:
       rust: ${{ steps.parts.outputs.rust }}
       ios: ${{ steps.parts.outputs.ios }}
       iosapp: ${{ steps.parts.outputs.iosapp }}
-      swift: ${{ steps.parts.outputs.swift }}
       macos: ${{ steps.parts.outputs.macos }}
       desktop: ${{ steps.parts.outputs.desktop }}
       android: ${{ steps.parts.outputs.android }}
@@ -389,11 +388,6 @@ jobs:
     # be gone, before the next one installs.
     runs-on: macos-latest
     timeout-minutes: 90
-    # security-events for the CodeQL analysis of the Go files for macOS below.
-    permissions:
-      actions: read
-      contents: read
-      security-events: write
     env:
       GO: ${{ needs.changes.outputs.core == 'true' || needs.changes.outputs.tools == 'true' }}
       CORE: ${{ needs.changes.outputs.core }}
@@ -436,30 +430,6 @@ jobs:
           name: coverage-swift-kit
           path: coverage-swift-kit.json
           retention-days: 7
-      # CodeQL's analysis of the Go files for macOS alone (remote paste, the
-      # control socket's access list, the keychain), which codeql.yml runs on
-      # main and weekly: here on pull requests, on this machine that builds Go
-      # on macOS anyway, rather than on a macOS runner of its own. The same
-      # build mode and category as codeql.yml's, so Code scanning compares the
-      # two. Before go test, which CodeQL's tracer would slow; like codeql.yml,
-      # not a gate: a failed analysis shows as a warning, not a failed job.
-      - name: CodeQL for the Go files for macOS
-        if: env.GO == 'true'
-        continue-on-error: true
-        uses: github/codeql-action/init@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
-        with:
-          languages: go
-          build-mode: autobuild
-      - name: CodeQL's build of the Go programs
-        if: env.GO == 'true'
-        continue-on-error: true
-        uses: github/codeql-action/autobuild@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
-      - name: CodeQL's analysis of the Go files for macOS
-        if: env.GO == 'true'
-        continue-on-error: true
-        uses: github/codeql-action/analyze@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
-        with:
-          category: /language:go/macos
       - name: go test
         if: env.GO == 'true'
         # The service's tests take close to go test's default 10 minutes
@@ -2006,9 +1976,10 @@ jobs:
     # The iPhone app's CodeQL analysis, which takes a macOS runner for about half
     # an hour, starts with the other jobs and waits in the account's queue for
     # the first free macOS runner; it is not in ci-ok, and its results show
-    # under Security → Code scanning (codeql-swift.yml).
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.swift == 'true' }}
+    # under Security → Code scanning (codeql-swift.yml). It runs on every pull
+    # request, whatever it changes: the ruleset of main merges a pull request
+    # only once Code scanning has CodeQL's results for every configuration main
+    # has, and /language:swift is one of them.
     uses: ./.github/workflows/codeql-swift.yml # zizmor: ignore[self-repository]
     permissions:
       actions: read
