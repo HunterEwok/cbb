@@ -370,7 +370,12 @@ Every app is verified across all eight project languages (`zh`, `en`, `es`, `ru`
   to be run; its rows run on past the screen, and the audit steps the text up itself, so a row
   near the bottom edge, pushed past it by the rows above, counts as clipped although it wraps
   whole: clipped text within two rows of the edge is let through there, and the test then
-  scrolls to the version at the foot of the list. On iPhone and iPad, `ReadersUITests`
+  scrolls to the version at the foot of the list. A text the audit marks as clipped although
+  it shows whole (at a larger size some letters, such as Hindi vowel signs or a Chinese closing
+  quote, draw a little past the text's width; a padding does not help) is written with
+  `Text.hairSpaced` (`apps/ios/CBB/Views/HairSpaced.swift`): a hair space on each side, read by
+  VoiceOver without them. It goes only on a text the audit marks, never ahead of it, and the
+  audit is never weakened for it. On iPhone and iPad, `ReadersUITests`
   also tests Home's legacy-group and member notice cards in English and Arabic using `-showcase
   -showcaseAlerts -showcaseNoDevices` (a group with no device tiles, since the audit counts text
   running past the screen edge as clipped), confirming that **Hide** hides only dismissible notices. Text and iPhone button

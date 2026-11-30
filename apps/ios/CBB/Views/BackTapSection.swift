@@ -20,8 +20,14 @@ struct BackTapSection: View {
         if let file = Self.file {
             Section {
                 ShareLink(item: file, preview: SharePreview(Text(verbatim: "CBB"))) {
-                    // It wraps in a long language at a large text size.
-                    Label { Text("Add the Back Tap shortcut").fixedSize(horizontal: false, vertical: true) } icon: { Image(systemName: "hand.tap") }
+                    Label {
+                        // The Hindi and the Chinese draw past their width; it
+                        // wraps in a long language at a large text size.
+                        Text.hairSpaced(Text("Add the Back Tap shortcut"))
+                            .fixedSize(horizontal: false, vertical: true)
+                    } icon: {
+                        Image(systemName: "hand.tap")
+                    }
                 }
                 .accessibilityIdentifier("back-tap")
             } header: {
