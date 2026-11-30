@@ -1072,6 +1072,11 @@ test on a phone the debug certificate of the computer that builds, removed after
 the Firebase app, download its `google-services.json` again from the Firebase console and
 replace the file. A build without the file compiles normally without push support.
 
+The certificate entries do not change between releases, since every release is signed with the
+same key; only a new signing key (the release key or Google Play's app signing key) needs its
+SHA-1 added to the API key's Android restrictions, or push stops working in builds signed with
+it. The release key's SHA-1 is `AF:1C:C5:71:BB:98:BB:91:69:29:FA:58:34:AD:39:92:FB:6E:3C:EA`.
+
 On `cbb.tools`, `cbb-push` sends FCM HTTP v1 requests using a service account restricted to the
 *Firebase Cloud Messaging API Admin* role. Its JSON key resides at `/etc/cbb/push/fcm.json` (owned
 by `root:root`, mode `0600`) and is injected via systemd credentials
