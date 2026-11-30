@@ -105,6 +105,12 @@ fn an_app_runs_on_the_service_socket() {
     let R::EngineStatus(s) = app.ok(Op::EngineStatus(Default::default())) else { panic!("no status") };
     assert_eq!(s.device.unwrap().id, la.mesh.device().0.to_vec());
     assert_eq!(s.group, la.tag());
+    assert!(!s.bug && s.update.is_empty(), "nothing broke and no newer release");
+
+    // No bug report waits: an empty report, and the answer changes nothing.
+    let R::EngineBug(bug) = app.ok(Op::EngineBug(Default::default())) else { panic!("no bug answer") };
+    assert!(bug.report.is_empty() && bug.action.is_empty());
+    assert!(matches!(app.ok(Op::EngineBugAnswer(api::EngineBugAnswer { allow: false, always: false })), R::Done(_)));
 
     let R::DevicesList(d) = app.ok(Op::DevicesList(api::DevicesList { offline: true })) else { panic!() };
     assert_eq!(d.devices.len(), 3);

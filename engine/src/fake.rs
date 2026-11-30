@@ -877,7 +877,7 @@ impl Engine for Fake {
                     group: if st.in_group { GROUP.into() } else { String::new() },
                     standing: Some(st.standing.clone()),
                     away_on: st.away,
-                    why: Vec::new(),
+                    ..Default::default()
                 }))
             }
             Op::EventsSubscribe(_) => Ok(R::Done(api::Done {})),

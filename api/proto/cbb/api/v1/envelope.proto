@@ -38,6 +38,8 @@ message Request {
     EventsSubscribe events_subscribe = 5;
     SettingsGet settings_get = 6;
     SettingsSet settings_set = 7;
+    EngineBug engine_bug = 8;
+    EngineBugAnswer engine_bug_answer = 9;
 
     ClipSend clip_send = 20;
     ClipSendMedia clip_send_media = 21;
@@ -149,6 +151,7 @@ message Response {
     EngineHelloResult engine_hello = 4;
     EngineStatusResult engine_status = 5;
     Settings settings = 6;
+    EngineBugResult engine_bug = 7;
 
     ClipSendResult clip_send = 20;
     ClipSendMediaResult clip_send_media = 21;

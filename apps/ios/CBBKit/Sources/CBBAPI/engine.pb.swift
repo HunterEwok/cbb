@@ -175,12 +175,73 @@ public nonisolated struct Cbb_Api_V1_EngineStatusResult: Sendable {
   /// Why copies do not flow, most severe first; empty when all is well.
   public var why: [Cbb_Api_V1_Why] = []
 
+  /// The newest signed release the group passed around, when this device
+  /// runs an older one; empty otherwise.
+  public var update: String = String()
+
+  /// The service broke and started again, and its bug report waits for the
+  /// person's answer (engine.bug).
+  public var bug: Bool = false
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
   fileprivate var _device: Cbb_Api_V1_DeviceRef? = nil
   fileprivate var _standing: Cbb_Api_V1_Standing? = nil
+}
+
+/// engine.bug (the service engine): the service's own bug report that
+/// waits for the person's answer, after it broke and started again.
+public nonisolated struct Cbb_Api_V1_EngineBug: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public nonisolated struct Cbb_Api_V1_EngineBugResult: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// The report as "Technical details" shows it; empty when none waits.
+  public var report: String = String()
+
+  /// What broke: the error's chain, never keys or copies.
+  public var details: String = String()
+
+  /// "ask", "send" or "skip", as the bug state decides.
+  public var action: String = String()
+
+  public var offerAlways: Bool = false
+
+  /// The release that fixes this break, when one is known.
+  public var fixedIn: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// engine.bug_answer (the service engine): the person's answer to the
+/// report; allow sends it (and with always every later one), else the
+/// service forgets it.
+public nonisolated struct Cbb_Api_V1_EngineBugAnswer: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var allow: Bool = false
+
+  public var always: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
 }
 
 /// One reason why syncing is impaired.
@@ -562,7 +623,7 @@ nonisolated extension Cbb_Api_V1_EngineStatus: SwiftProtobuf.Message, SwiftProto
 
 nonisolated extension Cbb_Api_V1_EngineStatusResult: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".EngineStatusResult"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}device\0\u{1}role\0\u{1}group\0\u{1}standing\0\u{3}away_on\0\u{1}why\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}device\0\u{1}role\0\u{1}group\0\u{1}standing\0\u{3}away_on\0\u{1}why\0\u{1}update\0\u{1}bug\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -576,6 +637,8 @@ nonisolated extension Cbb_Api_V1_EngineStatusResult: SwiftProtobuf.Message, Swif
       case 4: try { try decoder.decodeSingularMessageField(value: &self._standing) }()
       case 5: try { try decoder.decodeSingularBoolField(value: &self.awayOn) }()
       case 6: try { try decoder.decodeRepeatedMessageField(value: &self.why) }()
+      case 7: try { try decoder.decodeSingularStringField(value: &self.update) }()
+      case 8: try { try decoder.decodeSingularBoolField(value: &self.bug) }()
       default: break
       }
     }
@@ -604,6 +667,12 @@ nonisolated extension Cbb_Api_V1_EngineStatusResult: SwiftProtobuf.Message, Swif
     if !self.why.isEmpty {
       try visitor.visitRepeatedMessageField(value: self.why, fieldNumber: 6)
     }
+    if !self.update.isEmpty {
+      try visitor.visitSingularStringField(value: self.update, fieldNumber: 7)
+    }
+    if self.bug != false {
+      try visitor.visitSingularBoolField(value: self.bug, fieldNumber: 8)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -614,6 +683,112 @@ nonisolated extension Cbb_Api_V1_EngineStatusResult: SwiftProtobuf.Message, Swif
     if lhs._standing != rhs._standing {return false}
     if lhs.awayOn != rhs.awayOn {return false}
     if lhs.why != rhs.why {return false}
+    if lhs.update != rhs.update {return false}
+    if lhs.bug != rhs.bug {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_EngineBug: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".EngineBug"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap()
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    // Load everything into unknown fields
+    while try decoder.nextFieldNumber() != nil {}
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_EngineBug, rhs: Cbb_Api_V1_EngineBug) -> Bool {
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_EngineBugResult: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".EngineBugResult"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}report\0\u{1}details\0\u{1}action\0\u{3}offer_always\0\u{3}fixed_in\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.report) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.details) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.action) }()
+      case 4: try { try decoder.decodeSingularBoolField(value: &self.offerAlways) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.fixedIn) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.report.isEmpty {
+      try visitor.visitSingularStringField(value: self.report, fieldNumber: 1)
+    }
+    if !self.details.isEmpty {
+      try visitor.visitSingularStringField(value: self.details, fieldNumber: 2)
+    }
+    if !self.action.isEmpty {
+      try visitor.visitSingularStringField(value: self.action, fieldNumber: 3)
+    }
+    if self.offerAlways != false {
+      try visitor.visitSingularBoolField(value: self.offerAlways, fieldNumber: 4)
+    }
+    if !self.fixedIn.isEmpty {
+      try visitor.visitSingularStringField(value: self.fixedIn, fieldNumber: 5)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_EngineBugResult, rhs: Cbb_Api_V1_EngineBugResult) -> Bool {
+    if lhs.report != rhs.report {return false}
+    if lhs.details != rhs.details {return false}
+    if lhs.action != rhs.action {return false}
+    if lhs.offerAlways != rhs.offerAlways {return false}
+    if lhs.fixedIn != rhs.fixedIn {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_EngineBugAnswer: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".EngineBugAnswer"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}allow\0\u{1}always\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularBoolField(value: &self.allow) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.always) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.allow != false {
+      try visitor.visitSingularBoolField(value: self.allow, fieldNumber: 1)
+    }
+    if self.always != false {
+      try visitor.visitSingularBoolField(value: self.always, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_EngineBugAnswer, rhs: Cbb_Api_V1_EngineBugAnswer) -> Bool {
+    if lhs.allow != rhs.allow {return false}
+    if lhs.always != rhs.always {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

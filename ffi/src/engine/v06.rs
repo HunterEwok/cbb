@@ -449,6 +449,9 @@ impl V06 {
             standing: Some(standing),
             away_on: !away.at("away").is_null(),
             why: convert::whys(why.at("why")),
+            // The app keeps its own bug reports, and its store updates it.
+            update: String::new(),
+            bug: false,
         }))
     }
 

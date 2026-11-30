@@ -272,6 +272,49 @@ public nonisolated struct Cbb_Api_V1_Device: @unchecked Sendable {
     set {_uniqueStorage()._rootless = newValue}
   }
 
+  /// Core 0.6 only: the records let it be a hub (the main device, an admin
+  /// with the hub right, or a hub that only passes copies on).
+  public var mayHub: Bool {
+    get {_storage._mayHub}
+    set {_uniqueStorage()._mayHub = newValue}
+  }
+
+  /// Core 0.6 only: a hub that only passes the copies on; none is sealed
+  /// to it.
+  public var forwardOnly: Bool {
+    get {_storage._forwardOnly}
+    set {_uniqueStorage()._forwardOnly = newValue}
+  }
+
+  /// Its sync mode as its hello says ("own", "shared", "receive" or
+  /// "send"); empty when it says none or is not connected.
+  public var mode: String {
+    get {_storage._mode}
+    set {_uniqueStorage()._mode = newValue}
+  }
+
+  /// Its network card's hardware address, as its hello says, for waking it;
+  /// empty when it says none.
+  public var mac: String {
+    get {_storage._mac}
+    set {_uniqueStorage()._mac = newValue}
+  }
+
+  /// Core 0.6 only: what its record lets it be, "admin", "hub" and "dials",
+  /// or what its hello says while no record lists it.
+  public var caps: [String] {
+    get {_storage._caps}
+    set {_uniqueStorage()._caps = newValue}
+  }
+
+  /// What its hello says the device is ("laptop", "desktop", "phone",
+  /// "tablet", "tv", "board", "server", "router", "console", "watch",
+  /// "retro" or "other"); empty when it says none or is not connected.
+  public var form: String {
+    get {_storage._form}
+    set {_uniqueStorage()._form = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -729,7 +772,7 @@ nonisolated extension Cbb_Api_V1_KeyLevel: SwiftProtobuf._ProtoNameProviding {
 
 nonisolated extension Cbb_Api_V1_Device: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Device"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{3}display_name\0\u{1}kind\0\u{1}os\0\u{3}os_version\0\u{1}version\0\u{1}online\0\u{3}last_seen_ms\0\u{1}root\0\u{1}admin\0\u{1}frozen\0\u{1}relay\0\u{3}hub_rank\0\u{1}rights\0\u{1}standing\0\u{1}key\0\u{1}self\0\u{1}unlisted\0\u{1}leaving\0\u{3}offers_admin\0\u{3}through_hub\0\u{1}rootless\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{3}display_name\0\u{1}kind\0\u{1}os\0\u{3}os_version\0\u{1}version\0\u{1}online\0\u{3}last_seen_ms\0\u{1}root\0\u{1}admin\0\u{1}frozen\0\u{1}relay\0\u{3}hub_rank\0\u{1}rights\0\u{1}standing\0\u{1}key\0\u{1}self\0\u{1}unlisted\0\u{1}leaving\0\u{3}offers_admin\0\u{3}through_hub\0\u{1}rootless\0\u{3}may_hub\0\u{3}forward_only\0\u{1}mode\0\u{1}mac\0\u{1}caps\0\u{1}form\0")
 
   fileprivate class _StorageClass {
     var _id: Data = Data()
@@ -755,6 +798,12 @@ nonisolated extension Cbb_Api_V1_Device: SwiftProtobuf.Message, SwiftProtobuf._M
     var _offersAdmin: Bool = false
     var _throughHub: Bool = false
     var _rootless: Bool = false
+    var _mayHub: Bool = false
+    var _forwardOnly: Bool = false
+    var _mode: String = String()
+    var _mac: String = String()
+    var _caps: [String] = []
+    var _form: String = String()
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -788,6 +837,12 @@ nonisolated extension Cbb_Api_V1_Device: SwiftProtobuf.Message, SwiftProtobuf._M
       _offersAdmin = source._offersAdmin
       _throughHub = source._throughHub
       _rootless = source._rootless
+      _mayHub = source._mayHub
+      _forwardOnly = source._forwardOnly
+      _mode = source._mode
+      _mac = source._mac
+      _caps = source._caps
+      _form = source._form
     }
   }
 
@@ -829,6 +884,12 @@ nonisolated extension Cbb_Api_V1_Device: SwiftProtobuf.Message, SwiftProtobuf._M
         case 21: try { try decoder.decodeSingularBoolField(value: &_storage._offersAdmin) }()
         case 22: try { try decoder.decodeSingularBoolField(value: &_storage._throughHub) }()
         case 23: try { try decoder.decodeSingularBoolField(value: &_storage._rootless) }()
+        case 24: try { try decoder.decodeSingularBoolField(value: &_storage._mayHub) }()
+        case 25: try { try decoder.decodeSingularBoolField(value: &_storage._forwardOnly) }()
+        case 26: try { try decoder.decodeSingularStringField(value: &_storage._mode) }()
+        case 27: try { try decoder.decodeSingularStringField(value: &_storage._mac) }()
+        case 28: try { try decoder.decodeRepeatedStringField(value: &_storage._caps) }()
+        case 29: try { try decoder.decodeSingularStringField(value: &_storage._form) }()
         default: break
         }
       }
@@ -910,6 +971,24 @@ nonisolated extension Cbb_Api_V1_Device: SwiftProtobuf.Message, SwiftProtobuf._M
       if _storage._rootless != false {
         try visitor.visitSingularBoolField(value: _storage._rootless, fieldNumber: 23)
       }
+      if _storage._mayHub != false {
+        try visitor.visitSingularBoolField(value: _storage._mayHub, fieldNumber: 24)
+      }
+      if _storage._forwardOnly != false {
+        try visitor.visitSingularBoolField(value: _storage._forwardOnly, fieldNumber: 25)
+      }
+      if !_storage._mode.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._mode, fieldNumber: 26)
+      }
+      if !_storage._mac.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._mac, fieldNumber: 27)
+      }
+      if !_storage._caps.isEmpty {
+        try visitor.visitRepeatedStringField(value: _storage._caps, fieldNumber: 28)
+      }
+      if !_storage._form.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._form, fieldNumber: 29)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -942,6 +1021,12 @@ nonisolated extension Cbb_Api_V1_Device: SwiftProtobuf.Message, SwiftProtobuf._M
         if _storage._offersAdmin != rhs_storage._offersAdmin {return false}
         if _storage._throughHub != rhs_storage._throughHub {return false}
         if _storage._rootless != rhs_storage._rootless {return false}
+        if _storage._mayHub != rhs_storage._mayHub {return false}
+        if _storage._forwardOnly != rhs_storage._forwardOnly {return false}
+        if _storage._mode != rhs_storage._mode {return false}
+        if _storage._mac != rhs_storage._mac {return false}
+        if _storage._caps != rhs_storage._caps {return false}
+        if _storage._form != rhs_storage._form {return false}
         return true
       }
       if !storagesAreEqual {return false}

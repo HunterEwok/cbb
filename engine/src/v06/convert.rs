@@ -244,6 +244,12 @@ fn device(d: &Value) -> api::Device {
         offers_admin: d.at("offers_admin").as_bool().unwrap_or(false),
         through_hub: d.at("through_hub").as_bool().unwrap_or(false),
         rootless: d.at("store").as_str() == Some("rootless"),
+        may_hub: d.at("may_hub").as_bool().unwrap_or(false),
+        forward_only: d.at("forward_only").as_bool().unwrap_or(false),
+        mode: text(d.at("mode")),
+        mac: text(d.at("mac")),
+        caps: d.at("caps").as_array().map(|c| c.iter().map(text).collect()).unwrap_or_default(),
+        form: text(d.at("form")),
     }
 }
 
@@ -336,6 +342,9 @@ pub fn away(v: &Value) -> api::Away {
         detail: text(a.at("detail")),
         period_due: v.at("period_due").as_bool().unwrap_or(false),
         period_overdue: v.at("period_overdue").as_bool().unwrap_or(false),
+        serving: a.at("hub").as_bool().unwrap_or(false),
+        obfuscated: a.at("obfuscated").as_bool().unwrap_or(false),
+        vless: a.at("vless").as_bool().unwrap_or(false),
     }
 }
 
@@ -362,6 +371,28 @@ mod tests {
         assert_eq!((c.id, c.kind, c.media.len(), c.ttl_ms), (vec![1, 2], api::CopyKind::Files as i32, 1, 0));
         let s = copy(&json!({ "id": "01", "origin": "02", "kind": "secret", "text": "pw", "ttl_ms": 60000 }));
         assert_eq!((s.kind, s.ttl_ms), (api::CopyKind::Secret as i32, 60_000));
+    }
+
+    #[test]
+    fn a_device_says_whether_it_may_be_a_hub_and_how_it_syncs() {
+        let d = devices(&json!([{ "id": "0a", "name": "pi", "role": "member", "may_hub": true,
+            "forward_only": true, "mode": "receive", "mac": "aa:bb:cc:dd:ee:ff", "hub": true,
+            "caps": ["admin", "hub"], "form": "board" }]));
+        assert_eq!(d.len(), 1);
+        assert_eq!((d[0].caps.clone(), d[0].form.as_str()), (vec!["admin".to_string(), "hub".to_string()], "board"));
+        assert!(d[0].may_hub && d[0].forward_only && d[0].relay);
+        assert_eq!((d[0].mode.as_str(), d[0].mac.as_str()), ("receive", "aa:bb:cc:dd:ee:ff"));
+        let bare = devices(&json!([{ "id": "0b", "name": "deck" }]));
+        assert!(!bare[0].may_hub && !bare[0].forward_only && bare[0].mode.is_empty());
+        assert!(bare[0].caps.is_empty() && bare[0].form.is_empty());
+    }
+
+    #[test]
+    fn a_hub_says_how_its_tunnel_hides() {
+        let a = away(&json!({ "away": { "hub": true, "obfuscated": true, "vless": true } }));
+        assert!(a.on && a.serving && a.obfuscated && a.vless);
+        let off = away(&json!({ "away": null }));
+        assert!(!off.on && !off.serving);
     }
 
     #[test]

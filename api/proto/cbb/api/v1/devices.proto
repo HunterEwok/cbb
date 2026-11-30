@@ -50,6 +50,25 @@ message Device {
   // Core 0.6 only: installed without the system's rights, so never an
   // admin or a hub (D-79).
   bool rootless = 23;
+  // Core 0.6 only: the records let it be a hub (the main device, an admin
+  // with the hub right, or a hub that only passes copies on).
+  bool may_hub = 24;
+  // Core 0.6 only: a hub that only passes the copies on; none is sealed
+  // to it.
+  bool forward_only = 25;
+  // Its sync mode as its hello says ("own", "shared", "receive" or
+  // "send"); empty when it says none or is not connected.
+  string mode = 26;
+  // Its network card's hardware address, as its hello says, for waking it;
+  // empty when it says none.
+  string mac = 27;
+  // Core 0.6 only: what its record lets it be, "admin", "hub" and "dials",
+  // or what its hello says while no record lists it.
+  repeated string caps = 28;
+  // What its hello says the device is ("laptop", "desktop", "phone",
+  // "tablet", "tv", "board", "server", "router", "console", "watch",
+  // "retro" or "other"); empty when it says none or is not connected.
+  string form = 29;
 }
 
 enum DeviceKind {

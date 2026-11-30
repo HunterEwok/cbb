@@ -345,6 +345,7 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
                 "name": if a.on { "hub" } else { "hub-off" }, "addrs": a.addrs, "port": a.port,
                 "forwarder": a.forwarder, "forwarder_key": a.forwarder_key, "obfuscate_off": a.obfuscate_off,
                 "vless_off": a.vless_off, "keep": a.keep, "consent": a.consent, "force": a.force,
+                "forward_only": a.forward_only,
             });
             if !a.device.is_empty() {
                 put(&mut args, "device", json!(dev(&a.device)));
@@ -517,6 +518,16 @@ impl cbb_engine::Engine for Conn {
             Op::ActionsList(_) => self.actions(&self.status_json()?),
             Op::AwayStatus(_) => Ok(R::Away(self.away(&self.status_json()?))),
             Op::HostAdminConfirm(c) => self.confirm(&c.request),
+            Op::EngineBug(_) => self.bug(),
+            Op::EngineBugAnswer(a) => {
+                let (op, payload) = if a.allow {
+                    ("bug_allow", json!({ "always": a.always }).to_string().into_bytes())
+                } else {
+                    ("bug_cancel", Vec::new())
+                };
+                ok_of(&self.message(header(op, json!({}))?, payload)?)?;
+                done()
+            }
             Op::HostReleaseHeld(h) => {
                 let m = self
                     .message(header(if h.entries { "entries_get" } else { "release_held" }, json!({}))?, Vec::new())?;
@@ -656,6 +667,8 @@ impl Conn {
             standing: Some(Self::standing(&s)),
             away_on: !s.at("away").is_null(),
             why: convert::whys(s.at("why")),
+            update: convert::text(s.at("update")),
+            bug: s.at("bug").as_bool().unwrap_or(false),
         }))
     }
 
@@ -735,6 +748,27 @@ impl Conn {
     fn actions(&self, s: &Value) -> Answer {
         let actions = s.at("actions").as_array().cloned().unwrap_or_default();
         Ok(R::ActionsList(api::ActionsListResult { actions: actions.iter().map(action).collect() }))
+    }
+
+    /// The service's own bug report that waits (docs/core-api.md, "Bug
+    /// reports"): what the core made of the panic before the last start.
+    fn bug(&self) -> Answer {
+        let m = self.message(header("bug", json!({}))?, Vec::new())?;
+        ok_of(&m)?;
+        let o: Value = if m.payload.is_empty() {
+            Value::Null
+        } else {
+            serde_json::from_slice(&m.payload).map_err(|e| error::bug("engine/bug", e.to_string()))?
+        };
+        let report = o.at("report");
+        let text = if report.is_null() { String::new() } else { serde_json::to_string_pretty(report).unwrap_or_default() };
+        Ok(R::EngineBug(api::EngineBugResult {
+            report: text,
+            details: convert::text(report.at("details")),
+            action: convert::text(o.at("action")),
+            offer_always: o.at("offer_always").as_bool().unwrap_or(false),
+            fixed_in: convert::text(o.at("fixed_in")),
+        }))
     }
 
     fn away(&self, s: &Value) -> api::Away {

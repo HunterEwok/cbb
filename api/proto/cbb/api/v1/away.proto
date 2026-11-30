@@ -24,6 +24,12 @@ message Away {
   // The main device: server credential periods are due or overdue.
   bool period_due = 10;
   bool period_overdue = 11;
+  // This computer serves as a hub of the group.
+  bool serving = 12;
+  // On a hub: its tunnel hides as AmneziaWG, and its clients may come over
+  // VLESS to its forwarder.
+  bool obfuscated = 13;
+  bool vless = 14;
 }
 
 message Endpoint {
@@ -83,6 +89,9 @@ message AwayServe {
   bool consent = 10;
   // Stop even while devices go through it.
   bool force = 11;
+  // Another computer that is no admin becomes a hub that only passes the
+  // copies on and reads none of them.
+  bool forward_only = 12;
 }
 
 // network.home: the networks this computer is on now are home.

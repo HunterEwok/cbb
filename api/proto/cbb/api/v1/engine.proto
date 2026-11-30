@@ -58,6 +58,36 @@ message EngineStatusResult {
   bool away_on = 5;
   // Why copies do not flow, most severe first; empty when all is well.
   repeated Why why = 6;
+  // The newest signed release the group passed around, when this device
+  // runs an older one; empty otherwise.
+  string update = 7;
+  // The service broke and started again, and its bug report waits for the
+  // person's answer (engine.bug).
+  bool bug = 8;
+}
+
+// engine.bug (the service engine): the service's own bug report that
+// waits for the person's answer, after it broke and started again.
+message EngineBug {}
+
+message EngineBugResult {
+  // The report as "Technical details" shows it; empty when none waits.
+  string report = 1;
+  // What broke: the error's chain, never keys or copies.
+  string details = 2;
+  // "ask", "send" or "skip", as the bug state decides.
+  string action = 3;
+  bool offer_always = 4;
+  // The release that fixes this break, when one is known.
+  string fixed_in = 5;
+}
+
+// engine.bug_answer (the service engine): the person's answer to the
+// report; allow sends it (and with always every later one), else the
+// service forgets it.
+message EngineBugAnswer {
+  bool allow = 1;
+  bool always = 2;
 }
 
 // One reason why syncing is impaired.

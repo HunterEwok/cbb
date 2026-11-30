@@ -140,6 +140,13 @@ computer, so it lists neither `media.send` nor `media.receive`. Pairing, joining
 new group and a new main device are processes; their states arrive as `process` events and
 through `process.next`.
 
+The service keeps its own bug report when it broke and started again: `engine.status` says so
+(`bug`), `engine.bug` gives the report and what the bug state decides (ask, send or skip), and
+`engine.bug_answer` allows it, always or once, or forgets it. `engine.status` also names the
+newest signed release the group passed around when this computer runs an older one (`update`);
+installing it stays `cbb update`, which the system's installer runs after the administrator's
+password.
+
 ## Messages
 
 The same messages go over the service socket and through ffi. Each operation is named

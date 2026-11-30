@@ -199,6 +199,15 @@ pub struct Away {
     pub period_due: bool,
     #[prost(bool, tag = "11")]
     pub period_overdue: bool,
+    /// This computer serves as a hub of the group.
+    #[prost(bool, tag = "12")]
+    pub serving: bool,
+    /// On a hub: its tunnel hides as AmneziaWG, and its clients may come over
+    /// VLESS to its forwarder.
+    #[prost(bool, tag = "13")]
+    pub obfuscated: bool,
+    #[prost(bool, tag = "14")]
+    pub vless: bool,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Endpoint {
@@ -283,6 +292,10 @@ pub struct AwayServe {
     /// Stop even while devices go through it.
     #[prost(bool, tag = "11")]
     pub force: bool,
+    /// Another computer that is no admin becomes a hub that only passes the
+    /// copies on and reads none of them.
+    #[prost(bool, tag = "12")]
+    pub forward_only: bool,
 }
 /// network.home: the networks this computer is on now are home.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -868,6 +881,45 @@ pub struct EngineStatusResult {
     /// Why copies do not flow, most severe first; empty when all is well.
     #[prost(message, repeated, tag = "6")]
     pub why: ::prost::alloc::vec::Vec<Why>,
+    /// The newest signed release the group passed around, when this device
+    /// runs an older one; empty otherwise.
+    #[prost(string, tag = "7")]
+    pub update: ::prost::alloc::string::String,
+    /// The service broke and started again, and its bug report waits for the
+    /// person's answer (engine.bug).
+    #[prost(bool, tag = "8")]
+    pub bug: bool,
+}
+/// engine.bug (the service engine): the service's own bug report that
+/// waits for the person's answer, after it broke and started again.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct EngineBug {}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct EngineBugResult {
+    /// The report as "Technical details" shows it; empty when none waits.
+    #[prost(string, tag = "1")]
+    pub report: ::prost::alloc::string::String,
+    /// What broke: the error's chain, never keys or copies.
+    #[prost(string, tag = "2")]
+    pub details: ::prost::alloc::string::String,
+    /// "ask", "send" or "skip", as the bug state decides.
+    #[prost(string, tag = "3")]
+    pub action: ::prost::alloc::string::String,
+    #[prost(bool, tag = "4")]
+    pub offer_always: bool,
+    /// The release that fixes this break, when one is known.
+    #[prost(string, tag = "5")]
+    pub fixed_in: ::prost::alloc::string::String,
+}
+/// engine.bug_answer (the service engine): the person's answer to the
+/// report; allow sends it (and with always every later one), else the
+/// service forgets it.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct EngineBugAnswer {
+    #[prost(bool, tag = "1")]
+    pub allow: bool,
+    #[prost(bool, tag = "2")]
+    pub always: bool,
 }
 /// One reason why syncing is impaired.
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -1087,6 +1139,31 @@ pub struct Device {
     /// admin or a hub (D-79).
     #[prost(bool, tag = "23")]
     pub rootless: bool,
+    /// Core 0.6 only: the records let it be a hub (the main device, an admin
+    /// with the hub right, or a hub that only passes copies on).
+    #[prost(bool, tag = "24")]
+    pub may_hub: bool,
+    /// Core 0.6 only: a hub that only passes the copies on; none is sealed
+    /// to it.
+    #[prost(bool, tag = "25")]
+    pub forward_only: bool,
+    /// Its sync mode as its hello says ("own", "shared", "receive" or
+    /// "send"); empty when it says none or is not connected.
+    #[prost(string, tag = "26")]
+    pub mode: ::prost::alloc::string::String,
+    /// Its network card's hardware address, as its hello says, for waking it;
+    /// empty when it says none.
+    #[prost(string, tag = "27")]
+    pub mac: ::prost::alloc::string::String,
+    /// Core 0.6 only: what its record lets it be, "admin", "hub" and "dials",
+    /// or what its hello says while no record lists it.
+    #[prost(string, repeated, tag = "28")]
+    pub caps: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// What its hello says the device is ("laptop", "desktop", "phone",
+    /// "tablet", "tv", "board", "server", "router", "console", "watch",
+    /// "retro" or "other"); empty when it says none or is not connected.
+    #[prost(string, tag = "29")]
+    pub form: ::prost::alloc::string::String,
 }
 /// What a device may do in the group.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2758,7 +2835,7 @@ pub struct Request {
     pub auth: ::prost::alloc::string::String,
     #[prost(
         oneof = "request::Op",
-        tags = "3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 26, 27, 28, 40, 41, 42, 43, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 67, 70, 71, 72, 73, 80, 81, 82, 83, 90, 91, 92, 93, 100, 101, 102, 103, 104, 105, 110, 111, 112, 113, 114, 120, 121, 122, 200, 201, 202, 203, 204, 205, 206, 210, 211, 212, 213, 214, 220, 221, 222, 223, 230, 231, 232, 233, 234, 235, 236, 240, 241, 242, 243, 244, 250, 251, 252, 253, 254, 255, 256, 257, 260, 261"
+        tags = "3, 4, 5, 6, 7, 8, 9, 20, 21, 22, 23, 24, 25, 26, 27, 28, 40, 41, 42, 43, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 67, 70, 71, 72, 73, 80, 81, 82, 83, 90, 91, 92, 93, 100, 101, 102, 103, 104, 105, 110, 111, 112, 113, 114, 120, 121, 122, 200, 201, 202, 203, 204, 205, 206, 210, 211, 212, 213, 214, 220, 221, 222, 223, 230, 231, 232, 233, 234, 235, 236, 240, 241, 242, 243, 244, 250, 251, 252, 253, 254, 255, 256, 257, 260, 261"
     )]
     pub op: ::core::option::Option<request::Op>,
 }
@@ -2776,6 +2853,10 @@ pub mod request {
         SettingsGet(super::SettingsGet),
         #[prost(message, tag = "7")]
         SettingsSet(super::SettingsSet),
+        #[prost(message, tag = "8")]
+        EngineBug(super::EngineBug),
+        #[prost(message, tag = "9")]
+        EngineBugAnswer(super::EngineBugAnswer),
         #[prost(message, tag = "20")]
         ClipSend(super::ClipSend),
         #[prost(message, tag = "21")]
@@ -2963,7 +3044,7 @@ pub struct Response {
     pub id: u64,
     #[prost(
         oneof = "response::Result",
-        tags = "2, 3, 4, 5, 6, 20, 21, 22, 23, 24, 25, 40, 41, 42, 43, 44, 45, 60, 61, 62, 63, 64, 70, 71, 80, 81, 82, 90, 91, 100, 101, 110, 111, 112, 120, 121, 122, 200, 201, 210, 211, 212, 213, 221, 222, 223, 230, 231, 232, 233, 235, 236, 240, 241, 250, 251, 253, 256, 257, 260"
+        tags = "2, 3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 40, 41, 42, 43, 44, 45, 60, 61, 62, 63, 64, 70, 71, 80, 81, 82, 90, 91, 100, 101, 110, 111, 112, 120, 121, 122, 200, 201, 210, 211, 212, 213, 221, 222, 223, 230, 231, 232, 233, 235, 236, 240, 241, 250, 251, 253, 256, 257, 260"
     )]
     pub result: ::core::option::Option<response::Result>,
 }
@@ -2981,6 +3062,8 @@ pub mod response {
         EngineStatus(super::EngineStatusResult),
         #[prost(message, tag = "6")]
         Settings(super::Settings),
+        #[prost(message, tag = "7")]
+        EngineBug(super::EngineBugResult),
         #[prost(message, tag = "20")]
         ClipSend(super::ClipSendResult),
         #[prost(message, tag = "21")]

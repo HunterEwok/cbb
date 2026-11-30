@@ -87,6 +87,26 @@ typedef struct _cbb_api_v1_Device {
     /* Core 0.6 only: installed without the system's rights, so never an
  admin or a hub (D-79). */
     bool rootless;
+    /* Core 0.6 only: the records let it be a hub (the main device, an admin
+ with the hub right, or a hub that only passes copies on). */
+    bool may_hub;
+    /* Core 0.6 only: a hub that only passes the copies on; none is sealed
+ to it. */
+    bool forward_only;
+    /* Its sync mode as its hello says ("own", "shared", "receive" or
+ "send"); empty when it says none or is not connected. */
+    char *mode;
+    /* Its network card's hardware address, as its hello says, for waking it;
+ empty when it says none. */
+    char *mac;
+    /* Core 0.6 only: what its record lets it be, "admin", "hub" and "dials",
+ or what its hello says while no record lists it. */
+    pb_size_t caps_count;
+    char **caps;
+    /* What its hello says the device is ("laptop", "desktop", "phone",
+ "tablet", "tv", "board", "server", "router", "console", "watch",
+ "retro" or "other"); empty when it says none or is not connected. */
+    char *form;
 } cbb_api_v1_Device;
 
 /* devices.list */
@@ -269,7 +289,7 @@ extern "C" {
 
 
 /* Initializer values for message structs */
-#define cbb_api_v1_Device_init_default           {NULL, NULL, NULL, _cbb_api_v1_DeviceKind_MIN, NULL, NULL, NULL, 0, 0, 0, 0, 0, 0, 0, false, cbb_api_v1_Rights_init_default, false, cbb_api_v1_Standing_init_default, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0, 0, 0, 0}
+#define cbb_api_v1_Device_init_default           {NULL, NULL, NULL, _cbb_api_v1_DeviceKind_MIN, NULL, NULL, NULL, 0, 0, 0, 0, 0, 0, 0, false, cbb_api_v1_Rights_init_default, false, cbb_api_v1_Standing_init_default, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, 0, NULL, NULL}
 #define cbb_api_v1_Rights_init_default           {0, 0, 0, 0}
 #define cbb_api_v1_DevicesList_init_default      {0}
 #define cbb_api_v1_DevicesListResult_init_default {0, NULL}
@@ -293,7 +313,7 @@ extern "C" {
 #define cbb_api_v1_DevicesWhyResult_init_default {0, NULL}
 #define cbb_api_v1_DevicesAddWatch_init_default  {NULL, NULL, NULL}
 #define cbb_api_v1_DevicesAddWatchResult_init_default {false, cbb_api_v1_DeviceRef_init_default}
-#define cbb_api_v1_Device_init_zero              {NULL, NULL, NULL, _cbb_api_v1_DeviceKind_MIN, NULL, NULL, NULL, 0, 0, 0, 0, 0, 0, 0, false, cbb_api_v1_Rights_init_zero, false, cbb_api_v1_Standing_init_zero, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0, 0, 0, 0}
+#define cbb_api_v1_Device_init_zero              {NULL, NULL, NULL, _cbb_api_v1_DeviceKind_MIN, NULL, NULL, NULL, 0, 0, 0, 0, 0, 0, 0, false, cbb_api_v1_Rights_init_zero, false, cbb_api_v1_Standing_init_zero, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, 0, NULL, NULL}
 #define cbb_api_v1_Rights_init_zero              {0, 0, 0, 0}
 #define cbb_api_v1_DevicesList_init_zero         {0}
 #define cbb_api_v1_DevicesListResult_init_zero   {0, NULL}
@@ -346,6 +366,12 @@ extern "C" {
 #define cbb_api_v1_Device_offers_admin_tag       21
 #define cbb_api_v1_Device_through_hub_tag        22
 #define cbb_api_v1_Device_rootless_tag           23
+#define cbb_api_v1_Device_may_hub_tag            24
+#define cbb_api_v1_Device_forward_only_tag       25
+#define cbb_api_v1_Device_mode_tag               26
+#define cbb_api_v1_Device_mac_tag                27
+#define cbb_api_v1_Device_caps_tag               28
+#define cbb_api_v1_Device_form_tag               29
 #define cbb_api_v1_DevicesList_offline_tag       1
 #define cbb_api_v1_DevicesListResult_devices_tag 1
 #define cbb_api_v1_DevicesViewResult_tiles_tag   1
@@ -410,7 +436,13 @@ X(a, STATIC,   SINGULAR, BOOL,     unlisted,         19) \
 X(a, STATIC,   SINGULAR, BOOL,     leaving,          20) \
 X(a, STATIC,   SINGULAR, BOOL,     offers_admin,     21) \
 X(a, STATIC,   SINGULAR, BOOL,     through_hub,      22) \
-X(a, STATIC,   SINGULAR, BOOL,     rootless,         23)
+X(a, STATIC,   SINGULAR, BOOL,     rootless,         23) \
+X(a, STATIC,   SINGULAR, BOOL,     may_hub,          24) \
+X(a, STATIC,   SINGULAR, BOOL,     forward_only,     25) \
+X(a, POINTER,  SINGULAR, STRING,   mode,             26) \
+X(a, POINTER,  SINGULAR, STRING,   mac,              27) \
+X(a, POINTER,  REPEATED, STRING,   caps,             28) \
+X(a, POINTER,  SINGULAR, STRING,   form,             29)
 #define cbb_api_v1_Device_CALLBACK NULL
 #define cbb_api_v1_Device_DEFAULT NULL
 #define cbb_api_v1_Device_rights_MSGTYPE cbb_api_v1_Rights

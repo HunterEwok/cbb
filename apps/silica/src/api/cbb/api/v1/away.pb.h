@@ -44,6 +44,12 @@ typedef struct _cbb_api_v1_Away {
     /* The main device: server credential periods are due or overdue. */
     bool period_due;
     bool period_overdue;
+    /* This computer serves as a hub of the group. */
+    bool serving;
+    /* On a hub: its tunnel hides as AmneziaWG, and its clients may come over
+ VLESS to its forwarder. */
+    bool obfuscated;
+    bool vless;
 } cbb_api_v1_Away;
 
 /* away.status */
@@ -96,6 +102,9 @@ typedef struct _cbb_api_v1_AwayServe {
     bool consent;
     /* Stop even while devices go through it. */
     bool force;
+    /* Another computer that is no admin becomes a hub that only passes the
+ copies on and reads none of them. */
+    bool forward_only;
 } cbb_api_v1_AwayServe;
 
 /* network.home: the networks this computer is on now are home. */
@@ -109,23 +118,23 @@ extern "C" {
 #endif
 
 /* Initializer values for message structs */
-#define cbb_api_v1_Away_init_default             {0, false, cbb_api_v1_DeviceRef_init_default, 0, false, cbb_api_v1_DeviceRef_init_default, false, cbb_api_v1_Endpoint_init_default, false, cbb_api_v1_Endpoint_init_default, 0, NULL, NULL, 0, 0}
+#define cbb_api_v1_Away_init_default             {0, false, cbb_api_v1_DeviceRef_init_default, 0, false, cbb_api_v1_DeviceRef_init_default, false, cbb_api_v1_Endpoint_init_default, false, cbb_api_v1_Endpoint_init_default, 0, NULL, NULL, 0, 0, 0, 0, 0}
 #define cbb_api_v1_Endpoint_init_default         {NULL, 0, 0, 0, 0, 0, NULL, NULL}
 #define cbb_api_v1_AwayStatus_init_default       {0}
 #define cbb_api_v1_AwaySet_init_default          {0, 0}
 #define cbb_api_v1_AwayRelays_init_default       {0, NULL, 0}
 #define cbb_api_v1_AwayRelaysResult_init_default {0, NULL}
 #define cbb_api_v1_AwayHubs_init_default         {0, NULL}
-#define cbb_api_v1_AwayServe_init_default        {NULL, 0, 0, NULL, 0, NULL, NULL, 0, 0, 0, 0, 0}
+#define cbb_api_v1_AwayServe_init_default        {NULL, 0, 0, NULL, 0, NULL, NULL, 0, 0, 0, 0, 0, 0}
 #define cbb_api_v1_NetworkHome_init_default      {0}
-#define cbb_api_v1_Away_init_zero                {0, false, cbb_api_v1_DeviceRef_init_zero, 0, false, cbb_api_v1_DeviceRef_init_zero, false, cbb_api_v1_Endpoint_init_zero, false, cbb_api_v1_Endpoint_init_zero, 0, NULL, NULL, 0, 0}
+#define cbb_api_v1_Away_init_zero                {0, false, cbb_api_v1_DeviceRef_init_zero, 0, false, cbb_api_v1_DeviceRef_init_zero, false, cbb_api_v1_Endpoint_init_zero, false, cbb_api_v1_Endpoint_init_zero, 0, NULL, NULL, 0, 0, 0, 0, 0}
 #define cbb_api_v1_Endpoint_init_zero            {NULL, 0, 0, 0, 0, 0, NULL, NULL}
 #define cbb_api_v1_AwayStatus_init_zero          {0}
 #define cbb_api_v1_AwaySet_init_zero             {0, 0}
 #define cbb_api_v1_AwayRelays_init_zero          {0, NULL, 0}
 #define cbb_api_v1_AwayRelaysResult_init_zero    {0, NULL}
 #define cbb_api_v1_AwayHubs_init_zero            {0, NULL}
-#define cbb_api_v1_AwayServe_init_zero           {NULL, 0, 0, NULL, 0, NULL, NULL, 0, 0, 0, 0, 0}
+#define cbb_api_v1_AwayServe_init_zero           {NULL, 0, 0, NULL, 0, NULL, NULL, 0, 0, 0, 0, 0, 0}
 #define cbb_api_v1_NetworkHome_init_zero         {0}
 
 /* Field tags (for use in manual encoding/decoding) */
@@ -148,6 +157,9 @@ extern "C" {
 #define cbb_api_v1_Away_detail_tag               9
 #define cbb_api_v1_Away_period_due_tag           10
 #define cbb_api_v1_Away_period_overdue_tag       11
+#define cbb_api_v1_Away_serving_tag              12
+#define cbb_api_v1_Away_obfuscated_tag           13
+#define cbb_api_v1_Away_vless_tag                14
 #define cbb_api_v1_AwaySet_on_tag                1
 #define cbb_api_v1_AwaySet_consent_tag           2
 #define cbb_api_v1_AwayRelays_relays_tag         1
@@ -165,6 +177,7 @@ extern "C" {
 #define cbb_api_v1_AwayServe_keep_tag            9
 #define cbb_api_v1_AwayServe_consent_tag         10
 #define cbb_api_v1_AwayServe_force_tag           11
+#define cbb_api_v1_AwayServe_forward_only_tag    12
 
 /* Struct field encoding specification for nanopb */
 #define cbb_api_v1_Away_FIELDLIST(X, a) \
@@ -178,7 +191,10 @@ X(a, STATIC,   SINGULAR, BOOL,     keys_in_file,      7) \
 X(a, POINTER,  SINGULAR, STRING,   error,             8) \
 X(a, POINTER,  SINGULAR, STRING,   detail,            9) \
 X(a, STATIC,   SINGULAR, BOOL,     period_due,       10) \
-X(a, STATIC,   SINGULAR, BOOL,     period_overdue,   11)
+X(a, STATIC,   SINGULAR, BOOL,     period_overdue,   11) \
+X(a, STATIC,   SINGULAR, BOOL,     serving,          12) \
+X(a, STATIC,   SINGULAR, BOOL,     obfuscated,       13) \
+X(a, STATIC,   SINGULAR, BOOL,     vless,            14)
 #define cbb_api_v1_Away_CALLBACK NULL
 #define cbb_api_v1_Away_DEFAULT NULL
 #define cbb_api_v1_Away_hub_MSGTYPE cbb_api_v1_DeviceRef
@@ -236,7 +252,8 @@ X(a, STATIC,   SINGULAR, BOOL,     obfuscate_off,     7) \
 X(a, STATIC,   SINGULAR, BOOL,     vless_off,         8) \
 X(a, STATIC,   SINGULAR, BOOL,     keep,              9) \
 X(a, STATIC,   SINGULAR, BOOL,     consent,          10) \
-X(a, STATIC,   SINGULAR, BOOL,     force,            11)
+X(a, STATIC,   SINGULAR, BOOL,     force,            11) \
+X(a, STATIC,   SINGULAR, BOOL,     forward_only,     12)
 #define cbb_api_v1_AwayServe_CALLBACK NULL
 #define cbb_api_v1_AwayServe_DEFAULT NULL
 
