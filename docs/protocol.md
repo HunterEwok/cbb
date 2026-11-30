@@ -3170,8 +3170,9 @@ device.
 - A **device record** says it in `store`: `file`, `hardware`, `rootless`, or `proven` once the group's
   root checked a proof of hardware (an attestation, "Evidence" below), with `kind`, the kind
   of hardware (`android-tee`, `android-strongbox`, or `tpm` for a TPM's proof), and `proof`, the hex SHA-256 of the
-  attestation's leaf certificate. The signer writes what the device's hello said when it
-  made the record, and a record that renames a device, or that makes it an admin, keeps its
+  attestation's leaf certificate. The signer writes what the device said when it made the
+  record: its `Info` at pairing (format, section 11.2), so that a device with its keys in
+  hardware is recorded so from its first record, and its hello later, and a record that renames a device, or that makes it an admin, keeps its
   `store`, `kind` and `proof`. A record without `store`, or
   with a value the reader does not know, counts as `hardware` for a `phone` and as `file`
   for every other role. `cbb status` and the

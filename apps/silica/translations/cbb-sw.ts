@@ -1212,6 +1212,10 @@
         <translation>Picha</translation>
     </message>
     <message>
+        <source>The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB.</source>
+        <translation>Ubao wa kunakili una kitu ambacho CBB haitumi kutoka ubao wa kunakili, kwa hiyo umeachwa kama ulivyo. Nakili maandishi au picha, au shiriki faili na CBB.</translation>
+    </message>
+    <message>
         <source>The files are too large: up to 50 MB go together.</source>
         <translation>Faili ni kubwa mno: hadi MB 50 zinaenda pamoja.</translation>
     </message>
@@ -2109,6 +2113,18 @@
     <message>
         <source>Computer</source>
         <translation>Kompyuta</translation>
+    </message>
+    <message>
+        <source>Keys in a file</source>
+        <translation>Funguo kwenye faili</translation>
+    </message>
+    <message>
+        <source>Keys in hardware</source>
+        <translation>Funguo kwenye maunzi</translation>
+    </message>
+    <message>
+        <source>Keys in proven hardware</source>
+        <translation>Funguo kwenye maunzi yaliyothibitishwa</translation>
     </message>
     <message>
         <source>Main device</source>

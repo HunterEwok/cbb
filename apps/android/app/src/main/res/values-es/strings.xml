@@ -106,11 +106,14 @@
     <string name="create_group">Crear un grupo</string>
     <string name="create_group_main_hint">El dispositivo que crea el grupo guarda su clave principal: mejor uno que siempre lleves contigo, como tu teléfono.</string>
     <string name="device_id">ID del dispositivo</string>
+    <string name="device_keys_file">Claves en un archivo</string>
+    <string name="device_keys_hardware">Claves en hardware</string>
+    <string name="device_keys_proven">Claves en hardware verificado</string>
     <string name="devices">Dispositivos</string>
     <string name="error_action_refused">El dispositivo no ejecutó la acción.</string>
     <string name="error_arrangement">Los mosaicos se quedan como estaban: ese cambio no encaja.</string>
     <string name="error_below_key_level">El ajuste de claves de administrador del grupo no permite que las claves de este dispositivo sean de administrador. Cámbialo en Ajustes, Claves de administrador.</string>
-    <string name="error_clipboard_unreadable">No se pudo leer el portapapeles, así que se dejó como estaba. Vuelve a copiar el texto e inténtalo de nuevo.</string>
+    <string name="error_clipboard_unreadable">El portapapeles contiene algo que CBB no envía desde el portapapeles, así que se dejó como estaba. Copia un texto o una imagen, o comparte los archivos con CBB.</string>
     <string name="error_command_refused">El ordenador lo rechazó.</string>
     <string name="error_copy_unread">Esta copia no se selló para este teléfono, así que no se puede leer aquí. Vuelve a copiarla en ese dispositivo.</string>
     <string name="error_details_body">Los mensajes de error muestran el error debajo, para averiguar qué falló. Toca la versión siete veces para ver este interruptor.</string>
@@ -468,7 +471,7 @@
     <string name="share_allow">Permitir</string>
     <string name="share_allowed_none">Ninguna: el teléfono pregunta a cada app.</string>
     <string name="share_always">Siempre para esta app</string>
-    <string name="share_ask_body">Compartir, el menú de selección y la entrada cbb send permiten a cualquier app pasarle un texto a CBB o iniciar una sincronización, así que el teléfono pregunta antes. «Siempre para esta app» deja pasar a esa app sin preguntar.</string>
+    <string name="share_ask_body">Compartir, el menú de selección y el acceso directo «Enviar» permiten a cualquier app pasarle un texto a CBB o iniciar una sincronización, así que el teléfono pregunta antes. «Siempre para esta app» deja pasar a esa app sin preguntar.</string>
     <string name="share_ask_switch">Apps que envían sin preguntar</string>
     <string name="share_confirm_body">%1$s pasó a CBB un texto de %2$d caracteres. Va a todos los ordenadores del grupo.</string>
     <string name="share_confirm_title">¿Enviar este texto a tus ordenadores?</string>

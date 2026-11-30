@@ -88,7 +88,8 @@ internal fun DeviceDetail(model: AppModel, id: String, close: (() -> Unit)? = nu
 
 /**
  * The card's head (docs/apps.md, Devices): the icon, the name, the online
- * dot and the badges (root, admin, hub), one line "system · CBB version",
+ * dot and the badges (root, admin, hub), one line "system · CBB version ·
+ * where its keys are",
  * and on an admin phone ⋯ with what changes the device in the group.
  */
 @Composable
@@ -115,7 +116,13 @@ private fun Header(model: AppModel, d: LiveGroup.Device, close: (() -> Unit)?) {
                 )
                 for (b in badges(d)) Badge(stringResource(b))
             }
-            val line = listOfNotNull(d.systemWithVersion, d.device?.version?.let { "CBB $it" }).joinToString(" · ")
+            val keys = when (d.keys) {
+                "file" -> stringResource(R.string.device_keys_file)
+                "hardware" -> stringResource(R.string.device_keys_hardware)
+                "proven" -> stringResource(R.string.device_keys_proven)
+                else -> null
+            }
+            val line = listOfNotNull(d.systemWithVersion, d.device?.version?.let { "CBB $it" }, keys).joinToString(" · ")
             if (line.isNotEmpty()) Text(line, style = MaterialTheme.typography.bodySmall, color = palette.textDim)
         }
         if (model.isAdmin) DeviceMenu(model, d)

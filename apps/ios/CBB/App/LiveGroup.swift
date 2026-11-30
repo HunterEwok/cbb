@@ -500,6 +500,12 @@ final class LiveGroup: GroupController {
             c.isRoot = d.root
             c.canMakeAdmin = root && !me && d.offersAdmin
             c.keysInFile = d.key == .keyFiles
+            c.keys = switch d.key {
+            case .keyFiles: "file"
+            case .keyHardware: "hardware"
+            case .keyProven: "proven"
+            default: nil
+            }
             c.rootless = d.rootless
             c.frozen = d.frozen
             c.device = me ? Self.ownDevice : Member.DeviceInfo(osVersion: d.osVersion.isEmpty ? nil : d.osVersion,
@@ -531,7 +537,10 @@ final class LiveGroup: GroupController {
                     try? e.ask(.groupNotices(.init()), "group.notices") { if case let .groupNotices(n) = $0 { n.notices } else { nil } })
         }.value
         if let snap { snapshot = snap }
-        if let devs { list = devs }
+        if let devs {
+            list = devs
+            relay?.computers(Set(devs.filter { !$0.self_p && $0.kind != .phone && $0.kind != .watch }.map(\.id.hex)))
+        }
         if let id = status?.device.id, !id.isEmpty { me = id.hex }
         if let st { standing = st }
         if let ns { notices = ns }
@@ -568,6 +577,28 @@ final class LiveGroup: GroupController {
             if case let .hostPushRenewals(r) = $0 { r.renewals } else { nil }
         }) ?? []
         for r in renewals { PushSetup.shared.renew(slot: r.slot, ahead: r.ahead) }
+        await takeOpening()
+    }
+
+    /// What the push vault last got from `takeOpening`, by its hash: the
+    /// vault is written only when it changes.
+    private var openingSaved: Int?
+
+    /// What opens a copy in a push while the app is closed (the sealing
+    /// secrets, the devices as origins, the window and the group's
+    /// standing), into the push vault whenever it changed: a rotation of
+    /// the sealing key or a change of the group's devices shows here at the
+    /// next poll.
+    private func takeOpening() async {
+        guard let o = try? await ask(.hostPushOpening(.init()), "host.push.opening", {
+            if case let .hostPushOpening(o) = $0 { o } else { nil }
+        }) else { return }
+        let hash = o.hashValue
+        guard hash != openingSaved else { return }
+        PushSetup.shared.opening(sealing: o.sealing.map { Push.Sealing(epoch: $0.epoch, secret: $0.secret) },
+                                 origins: o.origins.map { Push.Origin(key: $0.key, rights: $0.rights, frozen: $0.frozen) },
+                                 windowMS: o.windowMs, halted: o.halted, tooOld: o.tooOld)
+        openingSaved = hash
     }
 
     /// The group's key level (Records.keyLevels) on the root phone; nil
@@ -1463,6 +1494,7 @@ final class LiveGroup: GroupController {
     private func startBrowsing() {
         guard inGroup, browser == nil, let e = engine else { return }
         let relay = Relay(group: groupTag, device: me ?? "", engine: e)
+        relay.computers(Set(list.filter { !$0.self_p && $0.kind != .phone && $0.kind != .watch }.map(\.id.hex)))
         let browser = BonjourBrowser(log: { browseLog.notice("\($0, privacy: .public)") }) { found in relay.update(found) }
         relay.attach(browser: browser)
         browser.start()
@@ -1656,6 +1688,11 @@ final class LiveGroup: GroupController {
         private var last: Set<FoundMember> = []
         /// The devices handed to the engine now, with their addresses.
         private var handed: [String: [String]] = [:]
+        /// The group's computers as the records name them, in hex: one
+        /// that announces an open pairing window is still dialed, since its
+        /// member port takes members beside the device that pairs; a
+        /// phone's window takes only the device that pairs.
+        private var groupComputers: Set<String> = []
         /// The group tag the members publish; nil before the engine said it.
         let group: String?
         /// This phone's device ID, never dialed: its browser may find its
@@ -1678,10 +1715,23 @@ final class LiveGroup: GroupController {
             return IPv4Address(host) != nil || IPv6Address(host) != nil
         }
 
+        /// Takes the group's computers from the records, and hands the
+        /// engine any that an open window kept back.
+        func computers(_ ids: Set<String>) {
+            let changed = lock.withLock { () -> Bool in
+                defer { groupComputers = ids }
+                return groupComputers != ids
+            }
+            if changed { update(lock.withLock { last }) }
+        }
+
         func update(_ found: Set<FoundMember>) {
             let (b, members): (BonjourBrowser?, Set<FoundMember>) = lock.withLock {
                 last = found
-                return (browser, found.filter { (group == nil || $0.group == nil || $0.group == group) && $0.device != device && !$0.pairing })
+                return (browser, found.filter {
+                    (group == nil || $0.group == nil || $0.group == group) && $0.device != device
+                        && (!$0.pairing || groupComputers.contains($0.device))
+                })
             }
             guard let b else { return }
             let engine = engine
@@ -1750,20 +1800,23 @@ final class LiveGroup: GroupController {
     @discardableResult
     private func take(_ c: Cbb_Api_V1_Copy) async throws -> Bool {
         var photos = false
+        var wrote: String?
         guard inGroup else { throw PendingGroup.Failure.noComputers }
         if c.kind == .files {
             guard await connected() else { throw PendingGroup.Failure.noComputers }
             photos = try await save(c)
         } else if let part = Images.part(of: c) {
-            try await receive(c, image: part)
+            wrote = try await receive(c, image: part)
         } else if !c.text.isEmpty {
             write(c.text, secret: Self.isSecret(c), ttlMS: c.ttlMs > 0 ? Int64(clamping: c.ttlMs) : nil)
+            wrote = c.text
         }
         var t = Cbb_Api_V1_ClipTook()
         t.copy = c.id
         _ = try? await call(.clipTook(t))
-        // The app's own write is no copy: the next opening does not send it.
-        seen(UIPasteboard.general.changeCount, key: c.kind != .media && c.kind != .files && !c.text.isEmpty ? c.text : nil)
+        // The app's own write is no copy: neither the next opening nor the
+        // button reads it back while the change count stays.
+        if let wrote { seen(UIPasteboard.general.changeCount, key: wrote) }
         return photos
     }
 
@@ -1850,12 +1903,16 @@ final class LiveGroup: GroupController {
     func sync(board given: AppModel.Board?) async throws -> AppModel.SyncResult {
         guard inGroup else { throw PendingGroup.Failure.noComputers }
         let board: AppModel.Board
-        if let given { board = given } else { board = try await Self.readBoard() }
+        let count = UIPasteboard.general.changeCount
+        if count == seenCount, let own = seenKey {
+            // What the app itself wrote is still there: not read back.
+            board = AppModel.Board(own: own)
+        } else if let given { board = given } else { board = try await Self.readBoard() }
         var b = Cbb_Api_V1_ClipButton()
         b.board = board.key ?? ""
         let s = try await decide(.clipButton(b), "clip.button")
         var sent: AppModel.SyncResult?
-        if s.sends { sent = try await send(board) }
+        if s.sends, board.own == nil { sent = try await send(board) }
         guard s.hasCopy else {
             if let sent { return sent }
             if !(await connected()) { throw PendingGroup.Failure.noComputers }
@@ -1992,13 +2049,16 @@ final class LiveGroup: GroupController {
 
     /// Fetches a computer's image whole and puts it on this phone's
     /// clipboard, with its text.
-    private func receive(_ c: Cbb_Api_V1_Copy, image part: Cbb_Api_V1_MediaPart) async throws {
+    /// Answers the key the core compares the image by.
+    private func receive(_ c: Cbb_Api_V1_Copy, image part: Cbb_Api_V1_MediaPart) async throws -> String {
         let (dir, parts) = try await fetch(c, limit: Images.maxCopy)
         defer { try? FileManager.default.removeItem(at: dir) }
         guard let got = parts.first(where: { !$0.dir && $0.type == part.type }) else { throw Content.Failure.noParts }
         let data = try Data(contentsOf: URL(fileURLWithPath: got.file))
-        Images.write(data, type: part.type.isEmpty ? "image/png" : part.type, alt: c.text)
-        await Gallery.keep(data, type: part.type.isEmpty ? "image/png" : part.type)
+        let type = part.type.isEmpty ? "image/png" : part.type
+        Images.write(data, type: type, alt: c.text)
+        await Gallery.keep(data, type: type)
+        return Images.Copied(type: type, data: data).key
     }
 
     /// How long a secret stays in the clipboard when it carries no lifetime

@@ -19,18 +19,20 @@ test = false
 bench = false
 
 [features]
-# Each part, alone or together; none is the program around them.
-p256 = []
-json = []
-records = []
-seal = []
-copy = []
-pair = []
-tls = ["cbb-core/tls", "dep:rustls"]
-api = ["cbb-core/tls"]
+# Each part, alone or together; none is the program around them, without
+# the core.
+p256 = ["dep:cbb-core"]
+json = ["dep:serde_json"]
+records = ["dep:cbb-core"]
+seal = ["dep:cbb-core"]
+copy = ["dep:cbb-core"]
+pair = ["dep:cbb-core"]
+tls = ["dep:cbb-core", "cbb-core/tls", "dep:rustls"]
+api = ["dep:cbb-core", "cbb-core/tls"]
 
-[dependencies]
-cbb-core = { path = "../../core" }
+# Only the device's program uses them: on the host it is empty.
+[target.'cfg(target_os = "none")'.dependencies]
+cbb-core = { path = "../../core", optional = true }
 getrandom = { version = "0.4", default-features = false }
 rustls = { version = "0.23.46", default-features = false, optional = true }
-serde_json = { version = "1", default-features = false, features = ["alloc"] }
+serde_json = { version = "1", default-features = false, features = ["alloc"], optional = true }

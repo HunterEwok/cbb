@@ -103,10 +103,21 @@ function status(d) {
     return d.online ? qsTr("Online") : qsTr("Offline")
 }
 
-// One line for its card: its system and its CBB version.
+// Where its keys are, as the group's records say.
+function keys(d) {
+    if (d.store === "proven")
+        return qsTr("Keys in proven hardware")
+    if (d.store === "hardware")
+        return qsTr("Keys in hardware")
+    if (d.store === "file" || d.store === "rootless")
+        return qsTr("Keys in a file")
+    return ""
+}
+
+// One line for its card: its system, its CBB version and where its keys are.
 function line(d) {
     var v = d.version ? "CBB " + d.version : ""
-    return [system(d), v].filter(function(s) { return s !== "" }).join(" · ")
+    return [system(d), v, keys(d)].filter(function(s) { return s !== "" }).join(" · ")
 }
 
 // Its name, or the start of its ID when it has none.

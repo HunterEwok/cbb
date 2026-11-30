@@ -1748,6 +1748,7 @@ TABLES = {
         (7, "pair/info/keys", "envelope", False),
         (8, "pair/info/device", "map pair/info/device", False),
         (9, "pair/info/invite", "id 16", False),
+        (10, "pair/info/store", "uint 1..3", False),
     ],
     "pair/info/device": [],
     "invite": [
@@ -2127,7 +2128,7 @@ LATER = {
     ("welcome", 4): "absent", ("welcome", 7): "absent",
     ("invite/path", 6): "unusable", ("invite/profile", 2): "bits 15",
     ("offer", 3): "unusable", ("offer", 4): "unusable",
-    ("member-credentials", 3): "unusable", ("pair/info", 3): "bits 7",
+    ("member-credentials", 3): "unusable", ("pair/info", 3): "bits 7", ("pair/info", 10): "absent",
     ("forward/register", 4): "unusable", ("forward/registered", 4): "unusable",
     ("guest", 7): "absent", ("result", 5): "absent", ("waiting/request", 5): "absent",
     ("hello", 2): "bits 7", ("hello", 4): "absent", ("hello", 5): "absent", ("hello", 8): "absent",
@@ -2321,6 +2322,7 @@ def future_vectors():
     case("an info, the zero invitation ID: refused", "pair/info", {**info, 9: bytes(16)})
     case("an info, a role of a later version: refused", "pair/info", {**info, 4: 5})
     case("an info, an admin key of a later algorithm: refused", "pair/info", {**info, 5: [99, b"k"]})
+    case("an info, a key store of a later version: none", "pair/info", {**info, 10: 4})
     case("a profile, unknown rights bits ignored", "invite/profile", {1: 1, 2: 16 | 2})
     case("a profile, home only of a later version: refused", "invite/profile", {1: 1, 3: 2})
     case("a path, settings of a later version: unusable", "invite/path", {1: 2, 6: {**obf, 3: 2000}})

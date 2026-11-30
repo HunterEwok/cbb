@@ -1212,6 +1212,10 @@
         <translation>صورة</translation>
     </message>
     <message>
+        <source>The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB.</source>
+        <translation>تحتوي الحافظة على شيء لا يرسله CBB من الحافظة، فتُركت كما هي. انسخ نصًا أو صورة، أو شارك الملفات مع CBB.</translation>
+    </message>
+    <message>
         <source>The files are too large: up to 50 MB go together.</source>
         <translation>الملفات كبيرة جدًا: يمكن إرسال ما يصل إلى 50 ميغابايت معًا.</translation>
     </message>
@@ -2109,6 +2113,18 @@
     <message>
         <source>Computer</source>
         <translation>حاسوب</translation>
+    </message>
+    <message>
+        <source>Keys in a file</source>
+        <translation>المفاتيح في ملف</translation>
+    </message>
+    <message>
+        <source>Keys in hardware</source>
+        <translation>المفاتيح في العتاد</translation>
+    </message>
+    <message>
+        <source>Keys in proven hardware</source>
+        <translation>المفاتيح في عتاد موثَّق</translation>
     </message>
     <message>
         <source>Main device</source>

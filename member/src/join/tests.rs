@@ -77,15 +77,14 @@ fn invitation() -> Invitation {
 /// with its root key, by the invitation it keeps open. Gives the joiner's
 /// result, the member's, the member's set and the open invitation.
 fn pair(joiner_invitation: Invitation, open: Open) -> (Result<Box<Admitted>>, Result<Info>, RecordSet, Open) {
-    pair_with(joiner_invitation, open, false)
+    pair_with(joiner_invitation, open, Answer::Admit)
 }
 
-/// pair, with the member's admin declining the joiner once it proved the
-/// secret when `decline`.
+/// pair, with the member's answer once the joiner proved the secret.
 fn pair_with(
     joiner_invitation: Invitation,
     open: Open,
-    decline: bool,
+    answer: Answer,
 ) -> (Result<Box<Admitted>>, Result<Info>, RecordSet, Open) {
     let (root, laptop, tv) = (Arc::new(K::new(1)), K::new(2), K::new(3));
     let set = Arc::new(Mutex::new(group(&root, &laptop)));
@@ -118,8 +117,10 @@ fn pair_with(
         let way = Way { open: &mut open, network: Network::Home };
         let joiner_key = Key::es256(joiner.to_vec());
         let r = member(&mut stream, ms, way, &|| NOW, &mut |info, s| {
-            if decline {
-                return Err(Error::with("the device was not admitted", crate::admitting::Declined));
+            match answer {
+                Answer::Admit => {}
+                Answer::Decline => return Err(Error::with("the device was not admitted", crate::admitting::Declined)),
+                Answer::Taken => return Err(Error::with("cannot admit the device", crate::admitting::Taken)),
             }
             let mut set = member_set.lock().unwrap();
             let mut d = Device::new(joiner_key.clone(), &info.name, info.role);
@@ -222,13 +223,37 @@ fn a_wrong_invitation_lets_nothing_in() {
     assert!(!open.used);
 }
 
+/// The member's answer to a device that proved the invitation's secret.
+#[derive(Clone, Copy)]
+enum Answer {
+    Admit,
+    Decline,
+    /// The group removed the device's key.
+    Taken,
+}
+
+/// A device the group removed comes back with its old key: the joiner
+/// hears that its key was removed, not a bare refusal, and nothing is
+/// written.
+#[test]
+fn a_removed_device_hears_its_key_is_taken() {
+    let inv = invitation();
+    let (j, m, set, open) = pair_with(inv.clone(), open(&inv), Answer::Taken);
+    let e = j.err().unwrap();
+    assert!(e.find::<Failure>().is_some_and(|f| f.0 == PairError::Taken), "{e:?}");
+    assert!(e.message().contains("removed this device's key"), "{e:?}");
+    assert!(m.err().unwrap().find::<crate::admitting::Taken>().is_some());
+    assert!(set.state().device_by_key(&K::new(3).key().hash()).is_none(), "nothing written");
+    assert!(!open.used && open.failures == 1);
+}
+
 /// The admin declines a device that proved the invitation's secret: the
 /// joiner hears so, nothing is written, and the attempt ends at once,
 /// counted as failed, so that the invitation takes the next one.
 #[test]
 fn a_declined_device_ends_its_attempt() {
     let inv = invitation();
-    let (j, m, set, mut open) = pair_with(inv.clone(), open(&inv), true);
+    let (j, m, set, mut open) = pair_with(inv.clone(), open(&inv), Answer::Decline);
     let e = j.err().unwrap();
     assert!(e.message().contains("did not admit"), "{e:?}");
     assert!(m.err().unwrap().find::<crate::admitting::Declined>().is_some());

@@ -4,12 +4,13 @@
 package tools.cbb
 
 import android.content.Context
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -128,6 +129,8 @@ class StoreScreenshotsTest(private val locale: String) {
         ),
     )
 
+    // Recorded whatever the task: an experimental option of Roborazzi's.
+    @OptIn(ExperimentalRoborazziApi::class)
     private val record = RoborazziOptions(taskType = RoborazziTaskType.Record)
 
     /** Draws a picture into out, then writes it again without its alpha channel: the stores take opaque pictures. */

@@ -1212,6 +1212,10 @@
         <translation>Una imagen</translation>
     </message>
     <message>
+        <source>The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB.</source>
+        <translation>El portapapeles contiene algo que CBB no envía desde el portapapeles, así que se dejó como estaba. Copia un texto o una imagen, o comparte los archivos con CBB.</translation>
+    </message>
+    <message>
         <source>The files are too large: up to 50 MB go together.</source>
         <translation>Los archivos son demasiado grandes: van juntos hasta 50 MB.</translation>
     </message>
@@ -2109,6 +2113,18 @@
     <message>
         <source>Computer</source>
         <translation>Ordenador</translation>
+    </message>
+    <message>
+        <source>Keys in a file</source>
+        <translation>Claves en un archivo</translation>
+    </message>
+    <message>
+        <source>Keys in hardware</source>
+        <translation>Claves en hardware</translation>
+    </message>
+    <message>
+        <source>Keys in proven hardware</source>
+        <translation>Claves en hardware verificado</translation>
     </message>
     <message>
         <source>Main device</source>

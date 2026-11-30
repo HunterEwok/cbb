@@ -259,11 +259,12 @@ object PushSetup {
      * What opens a copy here, which the app writes on every rotation of its
      * sealing key and whenever the group's devices change: the sealing
      * secrets of the epochs in the group's window (any other is erased), the
-     * devices as origins, the window and whether the group is halted.
+     * devices as origins, the window, whether the group is halted and
+     * whether its records are too old.
      */
-    fun opening(c: Context, sealing: List<Push.Sealing>, origins: List<Push.Origin>, windowMs: Long?, halted: Boolean) {
+    fun opening(c: Context, sealing: List<Push.Sealing>, origins: List<Push.Origin>, windowMs: Long?, halted: Boolean, tooOld: Boolean) {
         val tag = prefs(c).getString("group", null) ?: return
-        runCatching { vault(c).opening(tag, sealing, origins, windowMs, halted) }.onFailure { failed(c, it) }
+        runCatching { vault(c).opening(tag, sealing, origins, windowMs, halted, tooOld) }.onFailure { failed(c, it) }
     }
 
     /** Every group registers again where something changed (after a new token or challenge). */

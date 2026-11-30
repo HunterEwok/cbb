@@ -106,11 +106,14 @@
     <string name="create_group">创建群组</string>
     <string name="create_group_main_hint">创建群组的设备保存群组的主密钥：最好是随身携带的设备，比如手机。</string>
     <string name="device_id">设备 ID</string>
+    <string name="device_keys_file">密钥在文件中</string>
+    <string name="device_keys_hardware">密钥在硬件中</string>
+    <string name="device_keys_proven">密钥在经认证的硬件中</string>
     <string name="devices">设备</string>
     <string name="error_action_refused">设备未运行该操作。</string>
     <string name="error_arrangement">磁贴保持原样：该更改不适用。</string>
     <string name="error_below_key_level">群组的管理员密钥设置不允许此设备的密钥成为管理员。请在“设置”>“管理员密钥”中更改。</string>
-    <string name="error_clipboard_unreadable">无法读取剪贴板，所以保持原样。请重新复制文本，然后重试。</string>
+    <string name="error_clipboard_unreadable">剪贴板里的内容 CBB 不会从剪贴板发送，因此保持原样。请复制文字或图片，文件请通过“分享”发给 CBB。</string>
     <string name="error_command_refused">电脑拒绝了。</string>
     <string name="error_copy_unread">此副本未针对这部手机加密封装，因此无法在此读取。请在那台设备上重新复制。</string>
     <string name="error_details_body">错误消息下方会显示错误本身，便于找出失败原因。点按版本号七次即可看到此开关。</string>
@@ -468,7 +471,7 @@
     <string name="share_allow">允许</string>
     <string name="share_allowed_none">无：手机会询问每个应用。</string>
     <string name="share_always">对此应用始终允许</string>
-    <string name="share_ask_body">“分享”、选择菜单和 cbb send 入口可以让任何应用将文本交给 CBB 或开始同步，因此手机会先询问。“始终允许此应用”可让该应用无需询问。</string>
+    <string name="share_ask_body">“分享”、选择菜单和“发送”快捷方式可以让任何应用将文本交给 CBB 或开始同步，因此手机会先询问。“始终允许此应用”可让该应用无需询问。</string>
     <string name="share_ask_switch">无需询问即可发送的应用</string>
     <string name="share_confirm_body">%1$s 交给 CBB 一段 %2$d 个字符的文本。它会发送到群组中的每台电脑。</string>
     <string name="share_confirm_title">将此文本发送到你的电脑？</string>

@@ -617,3 +617,16 @@ fn calls_while_the_engine_closes_answer_or_fail() {
     assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 2000);
     assert_eq!(r.c().call(Op::ClipCurrent(Default::default())).unwrap_err().code, "engine/closed");
 }
+
+#[test]
+fn a_phone_gives_its_push_vault_what_opens_a_copy() {
+    let (r, b, _) = two("opening");
+    connect(&r, &b);
+    let R::HostPushOpening(o) = b.c().ok(Op::HostPushOpening(Default::default())) else { panic!() };
+    assert!(!o.sealing.is_empty(), "the sealing secrets of the epochs it holds");
+    assert!(o.sealing.iter().all(|s| s.secret.len() == 32));
+    assert_eq!(o.origins.len(), 2, "both devices are origins");
+    assert!(o.origins.iter().all(|x| !x.key.is_empty() && !x.frozen));
+    assert_eq!(o.window_ms, 300_000, "the group's lifetime of an ordinary copy");
+    assert!(!o.halted && !o.too_old);
+}

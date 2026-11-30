@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 0ca24184d720 -->
+<!-- source: e174b02b757f -->
 # Programu
 
 Kwa yeyote anayetumia programu za Connect Beyond Borders kwenye simu, kompyuta kibao, saa, TV, au kompyuta. Kwa kusakinisha huduma ya chinichini kwenye kompyuta, vipanga njia, na seva, tazama [Kusakinisha](install.md). Kwa maelezo ya kihandisi, tazama [Vipimo vya programu](../apps.md).
@@ -57,7 +57,7 @@ Jinsi kunakili na kubandika vinavyofanya kazi inategemea mfumo wa uendeshaji wa 
   - **Tuma** kwenye arifa inayoendelea ya CBB
   - Wijeti ya skrini ya mwanzo ya **Tuma ubao wa kunakili**
   - **Shiriki → Connect Beyond Borders** au menyu ya uteuzi wa maandishi (hadi MB 100 kwa faili)
-  - Kipengee cha kizinduzi cha **cbb send** (kinachoweza kutumika na Pixel Quick Tap au Samsung Back-Tap)
+  - **Tuma** katika menyu ya kubonyeza kwa muda mrefu ikoni ya CBB, ambayo pia unaweza kuiburuta kwenye skrini ya mwanzo kama kitufe chake; kwenye Pixel, Quick Tap huiendesha pia (**Mipangilio** → **Mfumo** → **Ishara** → **Quick Tap** → **Fungua programu**, kisha gia iliyo kando ya CBB)
   - Kigae cha **Sawazisha** katika Mipangilio ya Haraka ya Android huwasha au kuzima usawazishaji (bonyeza kwa muda mrefu ili kufungua programu).
 - **Aurora OS na HarmonyOS:** Kufungua programu husawazisha kama ilivyo hapo juu. **Shiriki → Connect Beyond Borders** hutuma maandishi, picha, na faili (hadi MB 50 kwa pamoja); kwenye HarmonyOS huziweka kwenye foleni na **CBB** huzituma utakapoifungua tena. Aurora OS huonyesha hali na vitendo vya haraka vya usawazishaji kwenye jalada lake la programu; HarmonyOS inajumuisha wijeti ya skrini ya mwanzo na hali ya Live View.
 

@@ -93,6 +93,11 @@
    "later": "refuse"
   },
   {
+   "table": "pair/info",
+   "n": 10,
+   "later": "absent"
+  },
+  {
    "table": "invite/path",
    "n": 2,
    "later": "refuse"
@@ -620,6 +625,12 @@
    "table": "pair/info",
    "value": "a3016e6b69746368656e207461626c6574040105821863416b",
    "rule": "pair/info/admin"
+  },
+  {
+   "name": "an info, a key store of a later version: none",
+   "table": "pair/info",
+   "value": "a3016e6b69746368656e207461626c657404010a04",
+   "read": "a2016e6b69746368656e207461626c65740401"
   },
   {
    "name": "a profile, unknown rights bits ignored",

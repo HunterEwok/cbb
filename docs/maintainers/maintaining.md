@@ -126,7 +126,6 @@ secrets; see [A rehearsal of a release](#a-rehearsal-of-a-release)).
 |---|---|---|
 | `CBB_ANDROID_KEYSTORE_BASE64`, `CBB_ANDROID_KEYSTORE_PASSWORD`, `CBB_ANDROID_KEY_ALIAS`, `CBB_ANDROID_KEY_PASSWORD` | Android release signing key | [Android signing key](#android-signing-key) |
 | `CBB_PLAY_UPLOAD_KEYSTORE_BASE64`, `CBB_PLAY_UPLOAD_KEYSTORE_PASSWORD`, `CBB_PLAY_UPLOAD_KEY_ALIAS`, `CBB_PLAY_UPLOAD_KEY_PASSWORD` | Google Play upload key for the Play bundles | [Google Play](#google-play) |
-| `CBB_FIREBASE_APP_ID`, `CBB_FIREBASE_PROJECT_ID`, `CBB_FIREBASE_API_KEY`, `CBB_FIREBASE_SENDER_ID` | Firebase app credentials for push in the Android full and play builds | [Firebase for push](#firebase-for-push) |
 | `CBB_WINDOWS_CERT_BASE64`, `CBB_WINDOWS_CERT_PASSWORD` | Windows Authenticode certificate | [Signing for Windows](#signing-for-windows) |
 | `CBB_APPLE_DEVID_APP_P12`, `CBB_APPLE_DEVID_APP_PASSWORD` | Apple Developer ID Application certificate | [Signing for macOS](#signing-for-macos) |
 | `CBB_APPLE_DEVID_INSTALLER_P12`, `CBB_APPLE_DEVID_INSTALLER_PASSWORD` | Apple Developer ID Installer certificate (`.pkg`) | [Signing for macOS](#signing-for-macos) |
@@ -222,7 +221,8 @@ Companion workflows outside `ci.yml`:
 - [`nightly.yml`](../../.github/workflows/nightly.yml): daily extended differential fuzzing,
   native Go and Cargo fuzz targets, 1,000-seed group simulation, slow core tests, mutation testing
   (`cargo-mutants`), reproducible-build checks, Miri on `ffi/`, ASan on `cbb` and `ffi/`, Rust core
-  branch coverage, and 10× unstable-test sweeps.
+  branch coverage, and 10× unstable-test sweeps; on Mondays, from its second schedule, only the
+  look-ahead with the Rust beta and the newest Xcode ([testing](../testing.md), "Warnings").
 - [`pins.yml`](../../.github/workflows/pins.yml): weekly check (`tools/pins`) for outdated
   manually pinned tool versions and nightly toolchains that Dependabot does not manage.
 - [`channel.yml`](../../.github/workflows/channel.yml),
@@ -231,6 +231,26 @@ Companion workflows outside `ci.yml`:
   [`release.yml`](../../.github/workflows/release.yml), and
   [`published.yml`](../../.github/workflows/published.yml): release channel, server monitoring,
   Aurora signing, and release automation described below.
+
+### Dependencies and SDKs
+
+- Take Dependabot's weekly pull requests the week they come, several combined into one
+  pull request when they arrive together. Hold a version back only with an `ignore` entry
+  in [`.github/dependabot.yml`](../../.github/dependabot.yml) that says why and what lifts
+  it, and skip only the versions known to fail, so a fixed release comes as a pull request.
+- An update that brings a deprecation fixes it in the same pull request: CI fails on
+  warnings ([testing](../testing.md), "Warnings").
+- Raise the SDKs every year on a schedule, not on a store's deadline:
+  - Android's `targetSdk` and `compileSdk` (now 37) in the first Android release after
+    Google's new API level comes out, well before Google Play's yearly requirement in
+    August;
+  - the iPhone, Watch and Mac apps with the Xcode that Apple requires for the App Store
+    each April, which CI's runner image brings first to the look-ahead;
+  - HarmonyOS's `compatibleSdkVersion` and the Aurora SDK when the stores ask for them.
+- Raise the oldest supported systems (now Android 10, Wear OS on Android 11, iOS 17, watchOS 10, macOS 14) once a
+  year, in the release after the September releases of Android and iOS, by one version
+  at a time, and only when the old one blocks a replacement of a deprecated API or the
+  share of its users is small; the change goes into the changelog.
 
 ### Workflow rules
 
@@ -1062,13 +1082,23 @@ APKs as workflow artifacts without publishing.
 The Android full build receives closed-app push notifications through Firebase Cloud Messaging
 (FCM); the F-Droid build uses UnifiedPush and requires no Firebase configuration.
 
-The Firebase project contains one Android app (`tools.cbb`) with Analytics disabled.
-`apps/android/app/build.gradle.kts` reads four values from `release` environment secrets
-(`CBB_FIREBASE_APP_ID`, `CBB_FIREBASE_PROJECT_ID`, `CBB_FIREBASE_API_KEY`, and
-`CBB_FIREBASE_SENDER_ID`) or local Gradle properties (`-Pcbb.firebase.appId=...`, `projectId`,
-`apiKey`, `senderId`), restricting the web API key to the Firebase Installations and Cloud Messaging
-APIs and to `tools.cbb`'s signing certificate. Never commit `google-services.json`. Without these
-values, the full build compiles normally without push support.
+The Firebase project (`cbb-primary`) contains one Android app (`tools.cbb`) with Analytics and
+Gemini disabled. Its `google-services.json` lies in `apps/android/app/`, and Google's services
+Gradle plugin reads it for the full and play builds, as the Firebase console's instructions set
+it up, with the Firebase BoM for the library's version. The plugin's tasks are off for the
+fdroid build, and F-Droid's recipe removes the plugin and the file
+(`packaging/fdroid/tools.cbb.yml`). These values are not secret, since every APK carries them;
+the API key is restricted to the Firebase Installations and FCM Registration APIs and to
+`tools.cbb`'s signing certificates (the release key, Google Play's app signing key, and for a
+test on a phone the debug certificate of the computer that builds, removed after). To change
+the Firebase app, download its `google-services.json` again from the Firebase console and
+replace the file. A build without the file compiles normally without push support. GitHub's secret scanning
+skips the file (`.github/secret_scanning.yml`), since the key in it is public.
+
+The certificate entries do not change between releases, since every release is signed with the
+same key; only a new signing key (the release key or Google Play's app signing key) needs its
+SHA-1 added to the API key's Android restrictions, or push stops working in builds signed with
+it. The release key's SHA-1 is `AF:1C:C5:71:BB:98:BB:91:69:29:FA:58:34:AD:39:92:FB:6E:3C:EA`.
 
 On `cbb.tools`, `cbb-push` sends FCM HTTP v1 requests using a service account restricted to the
 *Firebase Cloud Messaging API Admin* role. Its JSON key resides at `/etc/cbb/push/fcm.json` (owned

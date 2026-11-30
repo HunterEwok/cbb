@@ -35,6 +35,11 @@ settings:
     # only, as their entitlement.
     CBB_SHARED_KEYCHAIN: ""
   configs:
+    # Warnings are errors in the debug builds, which CI makes (docs/testing.md,
+    # "Warnings"); a release build is never held up by one.
+    Debug:
+      SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+      GCC_TREAT_WARNINGS_AS_ERRORS: YES
     Release:
       CBB_PUSH_KEYCHAIN: $(AppIdentifierPrefix)tools.cbb.push
       CBB_SHARED_KEYCHAIN: $(AppIdentifierPrefix)tools.cbb.shared

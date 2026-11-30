@@ -250,7 +250,7 @@ class PushTest {
         assertNotNull(vault.register("g1", me, null, up, Push.Env.UNIFIED_PUSH, 1, FACE, nowMs = t1))
         val newKey = assertNotNull(vault.register("g1", me, null, up2, Push.Env.UNIFIED_PUSH, 1, FACE, nowMs = t1 + 60_000))
         assertFalse(newKey.keyHint!!.contentEquals(hint))
-        assertTrue(vault.keep(bytes(43, 16) + newKey.keyHint!!, t1 + 120_000), "the new key's challenge is kept at once")
+        assertTrue(vault.keep(bytes(43, 16) + newKey.keyHint, t1 + 120_000), "the new key's challenge is kept at once")
         assertNotNull(vault.register("g1", me, null, up2, Push.Env.UNIFIED_PUSH, 1, FACE, nowMs = t1 + 180_000), "and registered over")
         // FCM, which only the push service reaches, keeps every new challenge.
         val fcm = PushVault(MemoryStore(), Tools.engine)

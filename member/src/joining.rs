@@ -147,6 +147,9 @@ pub fn over_with(
     let mut stream = tls::Stream::new(s, sock);
     let mut info = Info::new(me.name, me.os, cbb_core::records::body::ROLE_MEMBER);
     info.caps = me.caps;
+    // Where its keys live, as its hello will say (docs/protocol.md, section
+    // 17): the admitter takes its word for hardware in its first record.
+    info.store = crate::own::store_word(&own);
     // A computer that may be an admin offers its admin key with its proof
     // over this session: the root keeps it, and cbb admin there makes it
     // an admin later. One installed without root never is (D-79), nor one

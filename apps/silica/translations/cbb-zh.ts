@@ -1212,6 +1212,10 @@
         <translation>一张图片</translation>
     </message>
     <message>
+        <source>The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB.</source>
+        <translation>剪贴板里的内容 CBB 不会从剪贴板发送，因此保持原样。请复制文字或图片，文件请通过“分享”发给 CBB。</translation>
+    </message>
+    <message>
         <source>The files are too large: up to 50 MB go together.</source>
         <translation>文件太大：一次最多发送 50 MB。</translation>
     </message>
@@ -2109,6 +2113,18 @@
     <message>
         <source>Computer</source>
         <translation>电脑</translation>
+    </message>
+    <message>
+        <source>Keys in a file</source>
+        <translation>密钥在文件中</translation>
+    </message>
+    <message>
+        <source>Keys in hardware</source>
+        <translation>密钥在硬件中</translation>
+    </message>
+    <message>
+        <source>Keys in proven hardware</source>
+        <translation>密钥在经认证的硬件中</translation>
     </message>
     <message>
         <source>Main device</source>

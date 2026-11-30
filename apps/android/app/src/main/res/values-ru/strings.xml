@@ -106,11 +106,14 @@
     <string name="create_group">Создать группу</string>
     <string name="create_group_main_hint">Устройство, которое создаёт группу, хранит её главный ключ: лучше то, что всегда с вами, например телефон.</string>
     <string name="device_id">ID устройства</string>
+    <string name="device_keys_file">Ключи в файле</string>
+    <string name="device_keys_hardware">Ключи в оборудовании</string>
+    <string name="device_keys_proven">Ключи в проверенном оборудовании</string>
     <string name="devices">Устройства</string>
     <string name="error_action_refused">Устройство не выполнило действие.</string>
     <string name="error_arrangement">Плитки остались как были: такое изменение не подходит.</string>
     <string name="error_below_key_level">Настройка группы «Ключи администраторов» не позволяет ключам этого устройства быть администратором. Измените её в Настройках, раздел «Ключи администраторов».</string>
-    <string name="error_clipboard_unreadable">Не удалось прочитать буфер обмена, поэтому он оставлен как есть. Скопируйте текст ещё раз и повторите.</string>
+    <string name="error_clipboard_unreadable">В буфере обмена то, что CBB из буфера не отправляет, поэтому он оставлен как есть. Скопируйте текст или картинку, а файлы отправьте в CBB через «Поделиться».</string>
     <string name="error_command_refused">Компьютер отказался.</string>
     <string name="error_copy_unread">Эта копия запечатана не для этого телефона, поэтому здесь её не прочитать. Скопируйте её ещё раз на том устройстве.</string>
     <string name="error_details_body">Под сообщением об ошибке показывается сама ошибка, чтобы понять, что не так. Этот переключатель появляется после семи нажатий на версию.</string>
@@ -468,7 +471,7 @@
     <string name="share_allow">Разрешить</string>
     <string name="share_allowed_none">Нет: телефон спрашивает каждое приложение.</string>
     <string name="share_always">Всегда для этого приложения</string>
-    <string name="share_ask_body">Через «Поделиться», меню выделения и пункт cbb send любое приложение может передать CBB текст или запустить синхронизацию, поэтому телефон сначала спрашивает. «Всегда для этого приложения» снимает вопрос только для него.</string>
+    <string name="share_ask_body">Через «Поделиться», меню выделения и ярлык «Отправить» любое приложение может передать CBB текст или запустить синхронизацию, поэтому телефон сначала спрашивает. «Всегда для этого приложения» снимает вопрос только для него.</string>
     <string name="share_ask_switch">Приложения, которые отправляют без вопроса</string>
     <string name="share_confirm_body">%1$s передаёт CBB текст (символов: %2$d). Он уйдёт на все компьютеры группы.</string>
     <string name="share_confirm_title">Отправить этот текст на компьютеры?</string>

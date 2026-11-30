@@ -213,11 +213,13 @@ final class PushSetup {
     /// What opens a copy here, which the app writes on every rotation of
     /// its sealing key and whenever the group's devices change: the sealing
     /// secrets of the epochs in the group's window (any other is erased),
-    /// the devices as origins, the window and whether the group is halted.
-    func opening(sealing: [Push.Sealing], origins: [Push.Origin], windowMS: UInt64?, halted: Bool) {
+    /// the devices as origins, the window, whether the group is halted and
+    /// whether its records are too old.
+    func opening(sealing: [Push.Sealing], origins: [Push.Origin], windowMS: UInt64?, halted: Bool, tooOld: Bool) {
         guard Self.accessGroup != nil, let group else { return }
         do {
-            try vault.opening(group.tag, sealing: sealing, origins: origins, windowMS: windowMS, halted: halted)
+            try vault.opening(group.tag, sealing: sealing, origins: origins, windowMS: windowMS, halted: halted,
+                              tooOld: tooOld)
         } catch {
             fail(error)
         }

@@ -104,7 +104,7 @@ In the user interface, the device that holds the group's root key is called the 
        and sends them on the next foreground launch. Ad-hoc debug builds lack the app group
        entitlement, so their share extension reports no group.
      - **Android:** The **Send clipboard** home-screen widget (`SendWidget`), ongoing notification
-       **Send** action, accessibility button/gesture, and **cbb send** launcher alias swap the
+       **Send** action, accessibility button/gesture, and the **Send** shortcut of the app's icon swap the
        clipboard through a brief transparent activity. The Quick Settings tile (`SyncTileService`)
        toggles **Sync** on tap (lit when on, struck through when off) and opens the app on long
        press or when not in a group.
@@ -158,7 +158,8 @@ In the user interface, the device that holds the group's root key is called the 
    connected computer reaches counts as online, as the core's `devices` says on every phone (iOS
    and Android show it as "online through the hub"). Tapping a tile opens its detail card:
    - **Header and details:** Icon, name, online/offline status, badges (**main device**, **admin**,
-     **hub**, **frozen**, plus **This phone** on iOS), OS and CBB version line, and a **More**
+     **hub**, **frozen**, plus **This phone** on iOS), a line of OS, CBB version and where its keys
+     are (in a file, in hardware, in proven hardware), and a **More**
      section listing device type, MAC address, role, copy flags, standing, hub status, and device ID.
      (On Android, `LiveGroup.devices06` populates `osVersion`, `version`, `mac`, and `form` for
      this phone only.)
@@ -460,6 +461,8 @@ snapshot, posting local notifications for each enabled event kind (all enabled b
   a stored clipboard SHA-256 hash (`board/seen`). Incoming copies write to the clipboard only while
   `ApplicationActive`; single images save to `Pictures/CBB` (and clipboard), single videos to
   `Videos/CBB`, and other files to `Downloads/CBB/<timestamp>` with a notification.
+  The app has no push while closed: Aurora OS offers push only through an organization's Aurora
+  Center, which must enroll the phone (roadmap item 73).
 
 ## Apple Watch
 
@@ -532,7 +535,7 @@ polls status and devices every 4 seconds.
   and filters appear with more than 12 other devices. Every tile includes the corner mute/sync
   button (`MuteCorner`).
 - **Device card (`DeviceDetail.swift`):** Shows name, online dot, badges (**This Mac**, **main
-  device**, **admin**, **hub**, **frozen**), OS and CBB version, **Sync** switch (`cbb sync -on` on
+  device**, **admin**, **hub**, **frozen**), OS, CBB version and where its keys are, **Sync** switch (`cbb sync -on` on
   admins for remote computers), **Mute** / **Unmute** (direct control socket `mute`/`unmute` for
   this Mac; `cbb mute -on` / `cbb unmute -on` for other devices), and **More** (type, MAC address,
   role, copies, standing, away/hub status, last seen, device ID).
@@ -595,7 +598,7 @@ clipboard agent keep syncing independently.
   the tray, and launching `cbb-desktop` again reopens the window. Search and filters appear with
   more than 12 other devices.
 - **Device card and tiles (`frontend/app.js`):** Shows name, online dot, badges (**This computer**,
-  **main device**, **admin**, **hub**, **frozen**), OS and CBB version, **Sync** switch, **Mute** /
+  **main device**, **admin**, **hub**, **frozen**), OS, CBB version and where its keys are, **Sync** switch, **Mute** /
   **Unmute** (direct control socket for this computer; `cbb mute -on` / `cbb unmute -on` for other
   devices), **More**, and hub controls (non-hub hub line and tunnel/forwarder controls appear when
   **Advanced settings** is enabled; supports forward-only hubs via `MakeHub` /
@@ -687,10 +690,11 @@ restricted settings** before Android lets the user enable an accessibility servi
   (`OutsideSendActivity`, exported). Prompts **Allow** or **Always for this app**, identifying the
   calling app only from Android's system referrer (ignoring intent extras). Approved apps appear in
   Settings with an option to **Ask every app again**.
-- **cbb send** launcher alias (`SendLauncher`): Assignable to Pixel Quick Tap or Samsung Good Lock
-  RegiStar Back-Tap. Launches from the home screen or system UI sync immediately; launches from any
-  other app prompt with **Always for this app** so another app cannot silently pull group copies
-  onto the clipboard.
+- **Send** shortcut of the app's icon (`res/xml/shortcuts.xml`, opening `OutsideSendActivity`):
+  in the menu of a long press on the icon, and its own icon once dragged to the home screen, so the
+  launcher lists one app. Gesture apps that start shortcuts can use it. Launches from the home
+  screen or system UI sync immediately; launches from any other app prompt with **Always for this
+  app** so another app cannot silently pull group copies onto the clipboard.
 - System accessibility button or gesture when **Clipboard sync** is enabled.
 - Opening the app (opening-app rule).
 

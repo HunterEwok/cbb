@@ -964,6 +964,31 @@ impl V06 {
                     core(json!({ "abi": 1, "op": "release_named", "args": { "channel": b64::encode(&n.channel) } }))?;
                 R::HostReleaseNamed(api::HostReleaseNamedResult { release: convert::text(a.at("release")) })
             }
+            Op::HostPushOpening(_) => {
+                use api::host_push_open::{Origin, Sealing};
+                let r = s.op("push_opening", json!({}), Kind::Failed)?;
+                let list = |k: &str| r.at(k).as_array().cloned().unwrap_or_default();
+                R::HostPushOpening(api::HostPushOpeningResult {
+                    sealing: list("sealing")
+                        .iter()
+                        .map(|x| Sealing {
+                            epoch: x.at("epoch").as_u64().unwrap_or_default(),
+                            secret: convert::b64_field(x.at("secret")),
+                        })
+                        .collect(),
+                    origins: list("origins")
+                        .iter()
+                        .map(|x| Origin {
+                            key: convert::b64_field(x.at("key")),
+                            rights: x.at("rights").as_u64().unwrap_or_default(),
+                            frozen: x.at("frozen").as_bool().unwrap_or(false),
+                        })
+                        .collect(),
+                    window_ms: r.at("window_ms").as_u64().unwrap_or_default(),
+                    halted: r.at("halted").as_bool().unwrap_or(true),
+                    too_old: r.at("too_old").as_bool().unwrap_or(false),
+                })
+            }
             Op::HostPushKey(_) => {
                 let a = core(json!({ "abi": 1, "op": "push_key" }))?;
                 R::HostPushKey(api::HostPushKeyResult {

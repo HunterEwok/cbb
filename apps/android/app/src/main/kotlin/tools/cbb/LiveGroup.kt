@@ -56,6 +56,7 @@ import cbb.api.v1.HostListen
 import cbb.api.v1.HostLost
 import cbb.api.v1.HostPeriod
 import cbb.api.v1.HostPushFace
+import cbb.api.v1.HostPushOpening
 import cbb.api.v1.HostPushRenewals
 import cbb.api.v1.HostPushSend
 import cbb.api.v1.HostWait
@@ -94,6 +95,7 @@ import tools.cbb.kit.Engine
 import tools.cbb.kit.FoundMember
 import tools.cbb.kit.LocalAddresses
 import tools.cbb.kit.Member
+import tools.cbb.kit.Push
 import tools.cbb.kit.Records as KitRecords
 import tools.cbb.kit.RecoveryCard
 import java.io.File
@@ -171,6 +173,8 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         val canMakeAdmin: Boolean = false,
         /** Its keys sit in a file: a thief with it can copy them. */
         val keysInFile: Boolean = false,
+        /** Where its keys are, as the group's records say: "file", "hardware" or "proven"; null if unknown. */
+        val keys: String? = null,
         /** It is a rootless install: never an admin or a hub (D-79). */
         val rootless: Boolean = false,
         /** An admin computer another admin froze: the root or an admin phone unfreezes or removes it. */
@@ -379,7 +383,14 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
                     },
                     os = d.os.ifEmpty { null }, isSelf = self, admin = d.admin, isRoot = d.root,
                     canMakeAdmin = root && !self && d.offers_admin,
-                    keysInFile = d.key == KeyLevel.KEY_FILES, rootless = d.rootless, frozen = d.frozen,
+                    keysInFile = d.key == KeyLevel.KEY_FILES,
+                    keys = when (d.key) {
+                        KeyLevel.KEY_FILES -> "file"
+                        KeyLevel.KEY_HARDWARE -> "hardware"
+                        KeyLevel.KEY_PROVEN -> "proven"
+                        else -> null
+                    },
+                    rootless = d.rootless, frozen = d.frozen,
                     device = if (self) ownDevice.cleaned else Member.DeviceInfo(osVersion = d.os_version.ifEmpty { null }, version = d.version.ifEmpty { null }).cleaned,
                     mode = if (self) syncMode else if (d.standing?.sync_off == true) "own" else null,
                     hub = when {
@@ -415,6 +426,24 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     }
 
     private fun memberSigner(): KeystoreSigner = Keys.loadOrCreate(context, Keys.MEMBER)
+
+    /**
+     * Outside a group, the member key a group knew goes once, so the phone
+     * joins again as a new device: removing its old record revoked that
+     * key, and a group refuses a revoked key. Leaving deletes it as well;
+     * this covers a phone that left before leaving did. A key made outside
+     * any group is kept until the phone is in one.
+     */
+    private fun renewKeyOutsideGroup() {
+        val prefs = context.getSharedPreferences("keys", Context.MODE_PRIVATE)
+        if (file.exists() || File(nodeDir, GROUP_FILE).exists()) {
+            if (prefs.contains(KEY_UNUSED)) prefs.edit().remove(KEY_UNUSED).commit()
+            return
+        }
+        if (prefs.getBoolean(KEY_UNUSED, false)) return
+        runCatching { Keys.remove(Keys.MEMBER) }.onFailure { Log.w(TAG, "deleting the member key outside a group", it) }
+        prefs.edit().putBoolean(KEY_UNUSED, true).commit()
+    }
 
     /**
      * What a group key signs for: an action the person asked for, whose
@@ -521,6 +550,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
     /** Opens the engine on the app's folder and, when it runs a group, starts finding the computers. */
     private fun open() {
+        renewKeyOutsideGroup()
         val member = runCatching { memberSigner() }.onFailure { Log.e(TAG, "this phone's key", it) }.getOrNull() ?: return
         nodeDir.mkdirs()
         val config = EngineConfig(
@@ -577,7 +607,24 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             .onFailure { Log.w(TAG, "the group's state", it) }.getOrNull()
         me = runCatching { call(Request(engine_status = EngineStatus())).engine_status?.device?.id?.hex() }.getOrNull() ?: me
         standing = runCatching { call(Request(clip_standing = ClipStanding())).standing }.getOrNull() ?: standing
+        runCatching { call(Request(devices_list = DevicesList(offline = true))).devices_list?.devices }.getOrNull()?.let { list ->
+            val computers = list.filter { !it.self && it.kind != DeviceKind.PHONE && it.kind != DeviceKind.WATCH }.map { it.id.hex() }.toSet()
+            if (computers != groupComputers) {
+                groupComputers = computers
+                // One an open window kept back is dialed now.
+                relay(groupTag)
+            }
+        }
     }
+
+    /**
+     * The group's computers as the records name them, in hex: one that
+     * announces an open pairing window is still dialed, since its member
+     * port takes members beside the device that pairs. Android's NSD reads
+     * an announcement once, so one skipped while its window was open, as
+     * right after this phone joined by it, would stay unknown.
+     */
+    @Volatile private var groupComputers: Set<String> = emptySet()
 
     /**
      * Hands the engine the group's key this phone holds by its role: the
@@ -984,8 +1031,9 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     /**
      * Takes this phone out of its group (D-83, docs/design.md, "Leaving the
      * group"): the engine stops and deletes the group's files, and the
-     * phone deletes its keys and the tunnel's settings; the sync mode and
-     * the other settings stay. The root leaves only when the group has no
+     * phone deletes its keys, its member key among them, and the tunnel's
+     * settings; the sync mode and the other settings stay. The phone joins
+     * again as a new device. The root leaves only when the group has no
      * other device. The group keeps listing the phone until an admin
      * removes it.
      */
@@ -1018,9 +1066,14 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         SealedFile(File(file.parentFile, "seal-secret"), "cbb.seal").delete()
         File(context.filesDir, "attest-status").deleteRecursively()
         runCatching { call(Request(host_group_key = HostGroupKey())) }
-        for (alias in listOf(Keys.ROOT, Keys.ADMIN)) runCatching { Keys.remove(alias) }
+        synchronized(lock) { engine.also { engine = null } }?.close()
+        // The member key goes too: removing the phone's record revokes it,
+        // so a phone that joined again with it would be refused.
+        for (alias in listOf(Keys.ROOT, Keys.ADMIN, Keys.MEMBER)) runCatching { Keys.remove(alias) }
         runCatching { Keys.clearPeriodKeys() }
         Log.i(TAG, "this phone left its group: its keys and the group's files are deleted")
+        // A new member key for the next group: the engine opens again on it.
+        open()
     }
 
     /** Gives a device another name (docs/protocol.md, section 10): its record again, signed with this phone's root or admin key. */
@@ -1459,8 +1512,11 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         val (want, before) = synchronized(lock) {
             if (!inGroup) return
             val b = browser
-            val want = found.filter { (it.group == null || it.group == tag) && it.device != self && !it.pairing }.associate { m ->
-                m.device to listOfNotNull(b?.address(m.device)?.let { hostPort(it.hostString, it.port) })
+            val computers = groupComputers
+            // A phone's open window takes only the device that pairs; a
+            // computer of the group takes members while its window is open.
+            val want = found.filter { (it.group == null || it.group == tag) && it.device != self && (!it.pairing || it.device in computers) }.associate { m ->
+                m.device to b?.addresses(m.device).orEmpty().map { hostPort(it.address.hostAddress ?: it.hostString, it.port) }.distinct()
             }.filterValues { it.isNotEmpty() } + testMembers.filterKeys { it != self }.mapValues { listOf(it.value) }
             (want to dialing).also { dialing = want }
         }
@@ -1511,6 +1567,33 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         val renewals = runCatching { call(Request(host_push_renewals = HostPushRenewals())).host_push_renewals?.renewals }
             .onFailure { Log.w(TAG, "reading the push renewals", it) }.getOrNull() ?: return
         for (r in renewals) PushSetup.renew(context, r.slot.toByteArray(), r.ahead)
+        takeOpening()
+    }
+
+    /** What the push vault last got from [takeOpening], by its hash: the vault is written only when it changes. */
+    private var openingSaved: Int? = null
+
+    /**
+     * What opens a copy in a push while the app is closed (the sealing
+     * secrets, the devices as origins, the window and the group's
+     * standing), into the push vault whenever it changed: a rotation of the
+     * sealing key or a change of the group's devices shows here at the next
+     * poll.
+     */
+    private fun takeOpening() {
+        val o = runCatching { call(Request(host_push_opening = HostPushOpening())).host_push_opening }
+            .onFailure { Log.w(TAG, "reading what opens a push", it) }.getOrNull() ?: return
+        val hash = o.encode().contentHashCode()
+        if (hash == openingSaved) return
+        PushSetup.opening(
+            context,
+            o.sealing.map { Push.Sealing(it.epoch, it.secret.toByteArray()) },
+            o.origins.map { Push.Origin(it.key.toByteArray(), it.rights, it.frozen) },
+            o.window_ms,
+            o.halted,
+            o.too_old,
+        )
+        openingSaved = hash
     }
 
     /** The attestation of this phone's member key, which every peer gets (docs/protocol.md, section 17, "Evidence"), as the engine takes it. */
@@ -1562,22 +1645,26 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         val s: ClipButtonResult = (if (opening) call(Request(clip_opened = ClipOpened(board = key, changed = changed))) else call(Request(clip_button = ClipButton(board = key)))).clip_button
             ?: ClipButtonResult()
         Log.i(TAG, "${if (opening) "opening" else "the button"}: sends ${s.sends}, takes ${s.copy?.id?.hex()?.take(12)}")
-        if (s.sends && b != null) {
+        // The app's own write never goes out again, though a core started
+        // since no longer knows it.
+        val sends = s.sends && b != null && b !is Clipboard.Board.Own
+        if (sends) {
             if (!connected()) throw Failure(Failure.Kind.NO_COMPUTERS)
             notMuted()
             when (b) {
                 is Clipboard.Board.Text -> call(Request(clip_send = ClipSend(text = b.text)))
                 is Clipboard.Board.Image -> sendMedia(Files.Shared.Image(b.image))
+                is Clipboard.Board.Own -> {}
             }
         }
         val w = s.copy
         if (w == null) {
-            if (s.sends) return SyncResult.SENT to null
+            if (sends) return SyncResult.SENT to null
             if (!connected()) throw Failure(Failure.Kind.NO_COMPUTERS)
             return SyncResult.NOTHING_NEW to null
         }
         val got = take(w)
-        return (if (s.sends) SyncResult.SWAPPED else SyncResult.FETCHED) to got
+        return (if (sends) SyncResult.SWAPPED else SyncResult.FETCHED) to got
     }
 
     /** The image part of a copy, GIF before PNG before JPEG, or null for files and text. */
@@ -1822,6 +1909,12 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
     companion object {
         private const val TAG = "cbb"
+
+        /** The engine's group file in its folder, there while the phone is in a group of 0.6. */
+        private const val GROUP_FILE = "group.cbor"
+
+        /** The preference that says the member key was made outside any group and no group knows it yet. */
+        private const val KEY_UNUSED = "member.unused"
 
         /** The preference that keeps the clipboard's hash as the app last saw it. */
         private const val SEEN = "seen"

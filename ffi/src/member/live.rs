@@ -615,6 +615,18 @@ impl Phone {
                 l.mesh.set_own_push(p.frame.map(|B64(f)| f))?;
                 done()
             }
+            "push_opening" => {
+                let o = l.mesh.push_opening();
+                let sealing: Vec<Value> =
+                    o.sealing.iter().map(|(e, s)| json!({ "epoch": e, "secret": b64_value(&s[..]) })).collect();
+                let origins: Vec<Value> = o
+                    .origins
+                    .iter()
+                    .map(|(k, r, f)| json!({ "key": b64_value(k), "rights": r, "frozen": f }))
+                    .collect();
+                Ok(json!({ "sealing": sealing, "origins": origins, "window_ms": o.window_ms,
+                    "halted": o.halted, "too_old": o.too_old }))
+            }
             "push_renewals" => {
                 let r: Vec<Value> = l
                     .mesh

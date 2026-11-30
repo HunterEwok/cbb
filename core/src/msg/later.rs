@@ -122,6 +122,7 @@ pub static OPTIONAL: &[Optional] = &[
     o(&t::INFO, 7, Refuse, "the keys statement"),
     o(&t::INFO, 8, Refuse, "the hello's device map"),
     o(&t::INFO, 9, Refuse, "an invitation's ID"),
+    o(&t::INFO, 10, Absent, "where the keys live: a later word reads as in a file"),
     o(&t::DISMISS, 3, Refuse, "the key: absent would dismiss every request of the invitation"),
     // The servers.
     o(&t::FWD_REGISTER, 4, Unusable, "absent settings would mean plain WireGuard"),

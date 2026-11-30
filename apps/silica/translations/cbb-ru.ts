@@ -1212,6 +1212,10 @@
         <translation>Изображение</translation>
     </message>
     <message>
+        <source>The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB.</source>
+        <translation>В буфере обмена то, что CBB из буфера не отправляет, поэтому он оставлен как есть. Скопируйте текст или картинку, а файлы отправьте в CBB через «Поделиться».</translation>
+    </message>
+    <message>
         <source>The files are too large: up to 50 MB go together.</source>
         <translation>Файлы слишком большие: вместе можно отправить до 50 МБ.</translation>
     </message>
@@ -2109,6 +2113,18 @@
     <message>
         <source>Computer</source>
         <translation>Компьютер</translation>
+    </message>
+    <message>
+        <source>Keys in a file</source>
+        <translation>Ключи в файле</translation>
+    </message>
+    <message>
+        <source>Keys in hardware</source>
+        <translation>Ключи в оборудовании</translation>
+    </message>
+    <message>
+        <source>Keys in proven hardware</source>
+        <translation>Ключи в проверенном оборудовании</translation>
     </message>
     <message>
         <source>Main device</source>

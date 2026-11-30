@@ -208,7 +208,7 @@ impl Mesh {
             match self.fetch_from(&p, &blob.sha256, blob.size, &part, &rx) {
                 Ok(()) => return self.content.finish(&blob.sha256, blob.size),
                 Err(e) => {
-                    self.logf(&format!("fetching a blob from {} failed: {}", hex(&p.0[..4]), e.details()));
+                    self.logf(&format!("fetching a blob from {} failed: {}", hex(&p.0[..4]), e.for_log()));
                     last = e;
                 }
             }

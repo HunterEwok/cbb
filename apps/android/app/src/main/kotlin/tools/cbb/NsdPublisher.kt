@@ -39,7 +39,6 @@ class NsdPublisher(context: Context, private val device: String, private val por
             for ((k, v) in txt) setAttribute(k, v)
         }
         runCatching { nsd.registerService(info, NsdManager.PROTOCOL_DNS_SD, listener) }.onFailure { published = false }
-        Unit
     }
 
     /** Stops publishing; NsdManager sends the goodbye. */
@@ -47,6 +46,5 @@ class NsdPublisher(context: Context, private val device: String, private val por
         if (!published) return
         published = false
         runCatching { nsd.unregisterService(listener) }
-        Unit
     }
 }

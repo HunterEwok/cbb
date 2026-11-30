@@ -108,8 +108,8 @@ internal fun RootChangedCard(model: AppModel) {
         Text(stringResource(R.string.root_changed_title), style = MaterialTheme.typography.titleMedium, color = palette.text)
         Text(stringResource(R.string.root_changed_body, c.to, c.from), style = MaterialTheme.typography.bodyMedium, color = palette.textDim)
         Row(horizontalArrangement = Arrangement.spacedBy(Tokens.spacingSmall)) {
-            QuietButton(stringResource(R.string.root_changed_ok), onClick = { model.rootChangeSeen() })
-            QuietButton(stringResource(R.string.root_changed_not_me), onClick = { notMe = true })
+            QuietButton(stringResource(R.string.root_changed_ok), modifier = Modifier.weight(1f), onClick = { model.rootChangeSeen() })
+            QuietButton(stringResource(R.string.root_changed_not_me), modifier = Modifier.weight(1f), onClick = { notMe = true })
         }
     }
     if (notMe) {

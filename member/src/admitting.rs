@@ -104,6 +104,22 @@ impl std::fmt::Display for Declined {
 
 impl std::error::Error for Declined {}
 
+/// The group removed the joiner's key, or another device holds its ID: a
+/// removed device comes back only with a new key, and the joiner hears
+/// `taken`.
+#[derive(Debug)]
+pub struct Taken;
+
+impl std::fmt::Display for Taken {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(
+            "the device's key was removed from the group, or its ID is taken: it joins again only with a new key",
+        )
+    }
+}
+
+impl std::error::Error for Taken {}
+
 /// Runs the member's side of a pairing by the invitation `way` keeps open,
 /// from the network it names: once the joiner proved the secret, confirm
 /// is asked (a remote invitation asks the admin; a home window, where the
@@ -159,6 +175,11 @@ pub fn admit(
         pop_holds = s.admin_pop_holds();
         mesh.write(|set, signer| {
             let st = set.state();
+            // A record for a removed key or a taken ID would not count:
+            // the joiner hears why instead of a bare refusal.
+            if st.id_taken(&joiner_key.device_id()) || st.revoked.contains(&joiner_key.hash()) {
+                return Err(Error::with("cannot admit the device", Taken));
+            }
             let by_root = st.roots.last() == Some(&Key::es256(signer.public()).hash());
             let mut d = Device::new(joiner_key.clone(), &info.name, info.role);
             d.rights = rights_of(info.role, info.caps);

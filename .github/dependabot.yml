@@ -19,6 +19,9 @@
 # and the age of the esp-hal commit: Dependabot proposes none of them.
 # The cooldown waits a week after a release before proposing it, so a compromised release
 # has time to be noticed and pulled.
+# The pull requests are taken the week they come (docs/maintainers/maintaining.md,
+# "Dependencies and SDKs"); a version is held back only by an ignore entry below that
+# says why and what lifts it.
 version: 2
 
 updates:
@@ -132,6 +135,19 @@ updates:
       default-days: 7
     groups:
       aurora-api-generator:
+        patterns: ["*"]
+
+  # What apps/ios/CBBKit/api/gen.sh needs (requirements.txt, pinned by hash).
+  - package-ecosystem: "pip"
+    directory: "/apps/ios/CBBKit/api"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      timezone: "UTC"
+    cooldown:
+      default-days: 7
+    groups:
+      iphone-api-generator:
         patterns: ["*"]
 
   - package-ecosystem: "npm"

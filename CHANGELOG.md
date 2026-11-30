@@ -51,6 +51,15 @@ All notable changes to cbb are documented in this file. The format follows
   second phone is an iPhone.
 
 ### Changed
+- The iPhone kit's API generator takes the same pinned Python packages as the Aurora app's
+  (protobuf 7.36.2, grpcio-tools 1.85.3, setuptools 84.2.1), and Dependabot now keeps them
+  current; the generated Swift is unchanged.
+- The Android full and play builds register for FCM by the app's Firebase installation ID:
+  `register()` and `unregister()` with the token in `onRegistered`, in place of the token calls
+  Firebase 26 deprecates.
+- The Android full and play builds take the project's Firebase app from its
+  `google-services.json` in the repository through Google's services Gradle plugin and the
+  Firebase BoM, in place of four release secrets; the fdroid build takes nothing from them.
 - The service hands remote pastes and quick actions only to CBB's own programs, checked as for
   the app API ([the app API](docs/api.md#the-engine-in-the-service)).
 - The iPhone app carries its own signed **CBB** shortcut for Back Tap, added from **Settings →
@@ -87,7 +96,54 @@ All notable changes to cbb are documented in this file. The format follows
 - CodeQL analyzes the iPhone app's Swift and the Go files built only on macOS on every pull
   request, so that the ruleset of main finds CodeQL's results for every configuration main has.
 
+- The code builds without warnings and without deprecated APIs, and CI keeps it so: clippy's
+  and cargo's warnings, Kotlin's and Swift's warnings and Gradle's deprecations fail the build. The Android
+  app's PIN field for a YubiKey is Compose's secure text field, F-Droid's push picks a
+  distributor from the app's own screen, and the nightly workflow builds with the next Rust and
+  the newest Xcode once a week ([testing](docs/testing.md#warnings)).
 ### Fixed
+- The Android app shows once in the list of apps: the one button without the app's screens
+  is now the Send shortcut in the menu of a long press on CBB's icon, which can be dragged to
+  the home screen, in place of a second "cbb send" app. Pixel's Quick Tap, which opens only
+  apps, no longer reaches it; the tile, the widget, the notification, Share and the selection
+  menu still do.
+- Every app's device page says where the device keeps its keys (in a file, in hardware or in
+  proven hardware), as the group's records say; only `cbb status` showed it.
+- A push to a closed phone app shows the copy's text: the Android and iPhone apps had
+  nothing that gave their push vault the sealing secrets and the group's devices, so every
+  push read "something new in your group". The app API's `host.push.opening` gives them, and
+  the apps write them into the vault whenever they change.
+- After joining at home an Android phone no longer stays offline for minutes: it dialed only
+  the one address NSD resolved, which could be a link-local IPv6 address that reaches nothing
+  without its interface. It now dials every address of the computer, IPv4 first, and leaves
+  link-local IPv6 out, as the iPhone app does.
+- The log says why a copy, a command or a blob was not taken: it named only the causes below
+  the error, so an error without one logged an empty reason.
+- A device that joins with its keys in hardware is recorded so from the start: the joiner says
+  where it keeps its keys at pairing (format, section 11.2, `store`), and the admitter writes
+  `hardware` in its first record when it says so, as the hello says later. Computers with their
+  keys in the TPM or the Secure Enclave and phones no longer show "in a file" right after joining.
+- On Android the line of the last received copy keeps its text beside Copy, which no longer
+  takes the whole width and squeezed the text to one letter a line; the two buttons of the card
+  that says the main device changed share the row.
+- The phone apps tell what they wrote into the clipboard themselves one way: by the
+  clipboard's change mark and the key of what they wrote, as the computers do. The Android
+  button no longer calls an image it took from the group unreadable; the iPhone button no longer
+  sends the text of an image it took back over it; the HarmonyOS and Aurora OS apps no longer
+  read their own image back encoded anew. A clipboard holding something the button does not
+  send (files, or another type) stays as it is on every phone, and all four apps say so in the
+  same words.
+- A phone that joins at home connects at once: the Android and iPhone apps skipped a member that
+  announced an open pairing window, so right after joining by a computer's window, whose
+  announcement Android reads once, the phone never dialed it until the app restarted. A
+  computer of the group is now dialed while its window is open, as `cbb` does; only a phone's
+  window, which takes nothing but the device that pairs, is skipped.
+- A phone removed from its group can join again: the Android app kept its member key when it
+  left, and a group refuses a removed key, so the admitter refused the phone with a bare
+  pairing error 6. The Android app now deletes the member key when it leaves, as the other
+  apps do, and makes a new one when it opens outside a group with the key a group knew; an
+  admitter refuses a removed key before it writes anything, with pairing error 8 (`taken`)
+  and a message that says so.
 - A computer that stops takes no new connection in its last moments: a member that dialed it
   again just then, through a forwarder, showed it online, and told its phones so, long after
   it had gone. A computer tells its phones only of members whose hello has come, as

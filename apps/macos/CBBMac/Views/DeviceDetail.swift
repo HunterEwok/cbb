@@ -135,7 +135,8 @@ struct DeviceDetail: View {
                         }
                     }
                 }
-                let line = [d.systemWithVersion, d.version.map { "CBB " + $0 }].compactMap { $0 }.joined(separator: " · ")
+                let line = [d.systemWithVersion, d.version.map { "CBB " + $0 }, Self.keys(d)].compactMap { $0 }
+                    .joined(separator: " · ")
                 if !line.isEmpty {
                     Text(verbatim: line).font(.caption).foregroundStyle(palette.textDim).lineLimit(2)
                 }
@@ -146,6 +147,16 @@ struct DeviceDetail: View {
                 .buttonStyle(.borderless)
                 .keyboardShortcut(.cancelAction)
                 .accessibilityLabel(Text("Close"))
+        }
+    }
+
+    /// Where the device's keys are, as the group's records say.
+    static func keys(_ d: Device) -> String? {
+        switch d.key {
+        case .keyFiles: String(localized: "Keys in a file")
+        case .keyHardware: String(localized: "Keys in hardware")
+        case .keyProven: String(localized: "Keys in proven hardware")
+        default: nil
         }
     }
 

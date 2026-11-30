@@ -1195,13 +1195,17 @@ Joiner's `Info` (encoded inside `ADa`):
 | 7 | `keys` | envelope | |
 | 8 | `device` | map pair/info/device | |
 | 9 | `invite` | id 16 | |
+| 10 | `store` | uint 1..3 | |
 
 `role` and `caps` use the numbering of `device` records; unknown `caps` bits grant nothing. `admin`
 and `admin-pop` appear together and only for role `phone` or a `member` with the `admin` capability.
 `admin-pop` is the admin key's 64-byte ES256 signature over
 `"cbb admin pop v1" ‖ 0x00 ‖ tls_exporter`, where `tls_exporter` is the pairing session's TLS
 exporter (`EXPERIMENTAL-cbb-pair-v3`). `keys` is the joiner's epoch-1 keys statement; `device` uses
-the `hello/device` table; `invite` is the invitation ID when joining by invitation.
+the `hello/device` table; `invite` is the invitation ID when joining by invitation. `store` is where the joiner keeps its
+keys, numbered as the device record's `store` (1 `file`, 2 `hardware`, 3 `rootless`); the
+admitter writes `hardware` in the joiner's first record when it says so, `file` for anything else
+or nothing, and `proven` only for a checked proof. A later value reads as absent.
 
 `Welcome` (fields 3 and 8 are retired and refused as `welcome/retired`):
 

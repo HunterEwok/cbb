@@ -129,6 +129,20 @@ export function line(d: Device): string {
   return [system(d), v].filter((s: string) => s.length > 0).join(' · ');
 }
 
+// Where its keys are, as the group's records say.
+export function keys(d: Device): string {
+  switch (d.keys) {
+    case 'file':
+      return t('device_keys_file');
+    case 'hardware':
+      return t('device_keys_hardware');
+    case 'proven':
+      return t('device_keys_proven');
+    default:
+      return '';
+  }
+}
+
 // Its name, or the start of its ID when it has none.
 export function nameOf(d: Device): string {
   return d.name.length > 0 ? d.name : d.id.substring(0, 8);

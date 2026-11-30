@@ -328,6 +328,20 @@ fn result_frame(id: &[u8; 16], by: &DeviceId, status: u64, reason: &str) -> Vec<
     frame::write(&Value::Map(f))
 }
 
+/// What opens a copy in a push while the phone's app is closed
+/// (`Mesh::push_opening`).
+pub struct PushOpening {
+    /// The sealing secrets, by epoch.
+    pub sealing: Vec<(u64, cbb_core::secret::Zeroizing<[u8; 32]>)>,
+    /// Each device's member key (encoded), rights and whether it is frozen.
+    pub origins: Vec<(Vec<u8>, u64, bool)>,
+    /// How old an ordinary copy may be and still show.
+    pub window_ms: u64,
+    /// Whether the group is stopped here: nothing opens.
+    pub halted: bool,
+    pub too_old: bool,
+}
+
 impl Mesh {
     /// Opens the member of the group kept in dir, with the device's own
     /// keys; an error when the device is in no group.
@@ -938,7 +952,7 @@ impl Mesh {
                 }
             }
             Some(Err(e)) => {
-                self.logf(&format!("the {what} from {} were not taken: {}", hex(&conn.peer.0[..4]), e.details()))
+                self.logf(&format!("the {what} from {} were not taken: {}", hex(&conn.peer.0[..4]), e.for_log()))
             }
             Some(Ok(false)) | None => {}
         }
@@ -974,6 +988,31 @@ impl Mesh {
             old.1 |= r.1;
         } else {
             q.push(r);
+        }
+    }
+
+    /// What opens a copy in a push to this phone while its app is closed
+    /// (`push_open`, docs/core-api.md, "Push"), for the app's push vault:
+    /// the sealing secrets of the epochs this device holds, the group's
+    /// devices as origins, the window of an ordinary copy and its standing.
+    pub fn push_opening(&self) -> PushOpening {
+        let state = self.state();
+        let sealing = {
+            use cbb_core::keystore::KeyStore as _;
+            let store = self.store.lock().unwrap();
+            store
+                .epochs()
+                .iter()
+                .filter_map(|e| store.sealing(e.epoch).map(|s| (e.epoch, cbb_core::secret::Zeroizing::new(s))))
+                .collect()
+        };
+        let origins = state.devices.iter().map(|d| (d.key.encode(), d.rights, d.frozen)).collect();
+        PushOpening {
+            sealing,
+            origins,
+            window_ms: state.ttl_ms.unwrap_or(cbb_core::records::body::DEFAULT_COPY_TTL_MS),
+            halted: state.stopped(),
+            too_old: state.too_old,
         }
     }
 
@@ -1023,7 +1062,7 @@ impl Mesh {
                 }
             }
             Ok(false) => {}
-            Err(e) => self.logf(&format!("cbb: sending the copy made before a reader was known: {}", e.details())),
+            Err(e) => self.logf(&format!("cbb: sending the copy made before a reader was known: {}", e.for_log())),
         }
     }
 
@@ -1670,7 +1709,7 @@ impl Mesh {
         let taken = match taken {
             Ok(t) => t,
             Err(e) => {
-                self.logf(&format!("a copy from {} was not taken: {}", hex(&conn.peer.0[..4]), e.details()));
+                self.logf(&format!("a copy from {} was not taken: {}", hex(&conn.peer.0[..4]), e.for_log()));
                 return Ok(());
             }
         };
@@ -1737,7 +1776,7 @@ impl Mesh {
         match made {
             Ok(f) => Some(f),
             Err(e) => {
-                self.logf(&format!("cbb: {}", e.details()));
+                self.logf(&format!("cbb: {}", e.for_log()));
                 None
             }
         }
@@ -1771,7 +1810,7 @@ impl Mesh {
             }
             Err(r) => {
                 if let Some(e) = &r.fault {
-                    self.logf(&format!("a command was not kept: {}", e.details()));
+                    self.logf(&format!("a command was not kept: {}", e.for_log()));
                 }
                 if let Some(f) = r.answer {
                     let _ = conn.tx.try_send(f);

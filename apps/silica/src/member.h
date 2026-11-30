@@ -227,7 +227,7 @@ private:
     // the engine it took it.
     void take(const cbb_api_v1_Copy &copy);
     void took(const QByteArray &id);
-    void sendImage(const QByteArray &png, const QString &key);
+    void sendImage(const QByteArray &png);
     // Sends a text the clipboard held, as the opening decided.
     void sendBoardText(const QString &text);
     // Sends images or files as one copy, up to maxSendBytes together, and
@@ -255,11 +255,11 @@ private:
     QString m_error;
     bool m_showcase = false;
     QString m_lastId, m_lastFrom, m_lastText;
-    // The key of the image this phone put into the clipboard from the
-    // group: read back, it is encoded anew, so the engine cannot tell it.
-    QString m_tookImage;
-    // The ID of the group's copy that image came from, in hex.
-    QString m_tookImageCopy;
+    // The image this phone put into the clipboard from the group: its key
+    // as the clipboard gives it back, encoded anew, and the key the core
+    // compares the copy by, its file's hash.
+    QString m_ownRead;
+    QString m_ownKey;
     bool m_fetching = false;
     bool m_paused = false;
     QDateTime m_pausedUntil;
