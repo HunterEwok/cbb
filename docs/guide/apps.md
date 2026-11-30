@@ -71,9 +71,17 @@ How copying and pasting work depends on your phone's operating system:
 - **iPhone:** iOS lets apps read the clipboard only in the foreground. On first setup, allow
   **Paste from Other Apps** in iOS Settings so iOS does not prompt each time (if you decline, a
   system paste button appears on **Home**). Outside the app, swap your clipboard with the group
-  in one gesture using the **Sync clipboard** shortcut (assigned to Back Tap or the Action
-  button) or the **Sync clipboard** home-screen widget. Use the **Sync** control in Control
-  Center (iOS 18 or later) to toggle sync on or off. **Share → Connect Beyond Borders** queues
+  in one gesture with the app's **CBB** shortcut or the **Sync clipboard** home-screen widget.
+  To set up the shortcut for a double tap on the back of the phone:
+  1. In **CBB**, open **Settings** and tap **Add the Back Tap shortcut**.
+  2. Choose **Shortcuts**, then **Add Shortcut**.
+  3. In iOS **Settings**, open **Accessibility** → **Touch** → **Back Tap** → **Double Tap**
+     and choose **CBB**.
+
+  Tapping the back of the phone twice then sends what you copied, or fetches what a computer
+  copied, without opening the app. You can also assign the **CBB** shortcut to the Action
+  button, or run it by saying its name to Siri. Use the **Sync** control in Control Center
+  (iOS 18 or later) to toggle sync on or off. **Share → Connect Beyond Borders** queues
   text, links, images, or files (up to 50 MB together) and sends them the next time you open
   **CBB**. On iOS 17 or later, Dynamic Island and the Lock Screen show active pairing, tunnel
   connection time, and sync confirmation (never clipboard text).

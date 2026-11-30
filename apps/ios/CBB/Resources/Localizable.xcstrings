@@ -1611,6 +1611,52 @@
         }
       }
     },
+    "Add the Back Tap shortcut": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إضافة اختصار النقر على الخلف"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir el atajo de Tocar atrás"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספת קיצור להקשה מאחור"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पीछे टैप करें शॉर्टकट जोड़ें"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить команду для «Коснуться сзади»"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ongeza njia ya mkato ya Back Tap"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加“轻点背面”快捷指令"
+          }
+        }
+      }
+    },
     "Adding a computer is not ready yet.": {
       "localizations": {
         "ar": {
@@ -2945,6 +2991,52 @@
         }
       }
     },
+    "Back Tap": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "النقر على الخلف"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tocar atrás"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקשה מאחור"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पीछे टैप करें"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Коснуться сзади"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back Tap"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轻点背面"
+          }
+        }
+      }
+    },
     "Back to the group's order": {
       "localizations": {
         "ar": {
@@ -3772,6 +3864,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "请检查网络连接；CBB 会自动重试。"
+          }
+        }
+      }
+    },
+    "Choose Shortcuts and add it. Then in Settings, Accessibility, Touch, Back Tap, choose CBB for Double Tap: tapping the back of the phone twice then sends what it copied or fetches what a computer copied.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختر الاختصارات وأضفه. ثم في الإعدادات، تسهيلات الاستخدام، اللمس، النقر على الخلف، اختر CBB للنقر المزدوج: النقر مرتين على ظهر الهاتف يرسل ما نسخته أو يجلب ما نسخه حاسوب."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige Atajos y añádelo. Luego, en Ajustes, Accesibilidad, Tocar, Tocar atrás, elige CBB para Doble toque: un doble toque en la parte trasera del teléfono envía lo que copiaste o trae lo que copió un ordenador."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בחרו ב״קיצורים״ והוסיפו אותו. אחר כך ב״הגדרות״, ״נגישות״, ״מגע״, ״הקשה מאחור״, בחרו ב-CBB עבור ״הקשה כפולה״: הקשה כפולה על גב הטלפון שולחת את מה שהעתקתם או מביאה את מה שמחשב העתיק."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "शॉर्टकट्स चुनें और इसे जोड़ें। फिर सेटिंग्ज़ में अभिगम्यता, स्पर्श, पीछे टैप करें खोलें और डबल टैप के लिए CBB चुनें: फ़ोन के पीछे दो बार टैप करने पर आपका कॉपी किया हुआ भेजा जाता है या कंप्यूटर का कॉपी किया हुआ आ जाता है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выберите «Команды» и добавьте её. Затем в «Настройках» откройте «Универсальный доступ», «Касание», «Коснуться сзади» и выберите CBB для «Двойного касания»: двойное касание по задней панели телефона отправит то, что вы скопировали, или заберёт то, что скопировал компьютер."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chagua Shortcuts na uiongeze. Kisha katika Settings, Accessibility, Touch, Back Tap, chagua CBB kwa Double Tap: kugusa mara mbili nyuma ya simu kunatuma ulichonakili au kunaleta kile kompyuta ilichonakili."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择“快捷指令”并添加它。然后在“设置”中前往“辅助功能”、“触控”、“轻点背面”，为“轻点两下”选择 CBB：轻点两下手机背面，即可发送手机复制的内容，或取回电脑复制的内容。"
           }
         }
       }

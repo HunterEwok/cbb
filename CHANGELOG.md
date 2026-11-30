@@ -23,6 +23,14 @@ All notable changes to cbb are documented in this file. The format follows
   the code signature on a Mac and Windows and by where the program lies and who owns it on Linux
   ([the app API](docs/api.md#the-engine-in-the-service)).
 
+### Changed
+- The iPhone app carries its own signed **CBB** shortcut for Back Tap, added from **Settings →
+  Add the Back Tap shortcut**: it hands the clipboard to the **Sync clipboard** action, so a
+  double tap on the back of the phone sends as well as fetches. The bare **Sync clipboard** App
+  Shortcut, which could only fetch, is gone ([the apps](docs/guide/apps.md)).
+- The iPhone's Shortcuts action and background refresh wait for a computer as the engine tells,
+  instead of asking every quarter or half second.
+
 ## [0.6.0] - 2026-11-27
 
 In short, for 0.6: every computer and small device runs one `cbb` in Rust on the same core as

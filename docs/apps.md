@@ -90,11 +90,14 @@ In the user interface, the device that holds the group's root key is called the 
      to **Allow**; if declined or unreadable, Home shows an icon-only system `PasteButton`. On
      Android, if automatic foreground reading fails, Home shows **Send what I copied**.
    - **One-tap triggers outside the app:**
-     - **iOS:** The **Sync clipboard** App Intent (`SyncClipboardIntent`, available in Shortcuts,
-       Spotlight, Back Tap, and Action button) runs without opening the app and fetches the latest
-       copy (or sends text passed from Shortcuts' Get Clipboard action). The **Sync clipboard**
-       home-screen widget (`SyncWidget`, iOS 18 and later) opens the app briefly to swap the
-       clipboard. The **Sync** Control Center control (`SyncControl`, iOS 18 and later) toggles
+     - **iOS:** The app's **CBB** shortcut (`apps/ios/Shortcuts/CBB.plist`, signed by
+       `apps/ios/Shortcuts/sign.sh` on a Mac into `CBB/Resources/CBB.shortcut`) runs Get
+       Clipboard, then the **Sync clipboard** action (`SyncClipboardIntent`) with its text, so it
+       sends what the phone copied or fetches the latest copy without opening the app; the
+       action alone cannot read the clipboard from the background. **Settings → Add the Back Tap
+       shortcut** hands the file to the Shortcuts app through the share sheet, and its footer
+       names the way to Back Tap, which iOS offers no link to. The **Sync clipboard**
+       home-screen widget (`SyncWidget`) opens the app briefly to swap the clipboard. The **Sync** Control Center control (`SyncControl`, iOS 18 and later) toggles
        **Sync** when in a group (it has no long press and does nothing without a group).
        **Share > Connect Beyond Borders** (`ShareViewController.swift`) accepts text, links, images,
        or files up to 50 MiB, stores them in `ShareQueue` inside the `group.tools.cbb` app group,

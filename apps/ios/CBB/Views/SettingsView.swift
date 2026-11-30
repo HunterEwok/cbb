@@ -61,6 +61,7 @@ struct SettingsView: View {
                 }
                 .listRowBackground(palette.surface)
             }
+            if part == nil { BackTapSection() }
             if part == nil {
                 Section {
                     Toggle(isOn: $advanced) {
