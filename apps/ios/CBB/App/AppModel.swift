@@ -98,6 +98,9 @@ protocol GroupController: AnyObject {
     func copyReceived(_ id: String) async throws -> AppModel.SyncResult?
     /// Updates which computers are online.
     func refresh() async
+    /// Waits until a computer connects, up to timeoutMS milliseconds, as the
+    /// engine tells (host.wait); true when one is connected.
+    func waitConnected(timeoutMS: UInt32) async -> Bool
     /// Sync away from home: whether it is on, where it stands and its last
     /// failure; nil without a group.
     func awayStatus() async -> (on: Bool, status: AwayFromHome.Status, error: Error?, hub: String?, hubs: [String])?
@@ -210,6 +213,7 @@ extension GroupController {
     func setForeground(_ on: Bool) {}
     func setBackground(_ on: Bool) {}
     func backgroundPass(_ running: Bool) {}
+    func waitConnected(timeoutMS: UInt32) async -> Bool { computers.contains { $0.online } }
     func invite(lifetime: Int, ask: @escaping @MainActor (Asking) async -> Bool,
                 ended: @escaping @MainActor (Result<String, Error>) -> Void) async throws -> AppModel.Invitation {
         throw LiveGroup.Failure.notConnected
@@ -944,18 +948,14 @@ final class AppModel: ObservableObject {
     /// computer to connect, with text from Shortcuts' Get Clipboard, which
     /// an app in the background cannot read itself. Returns what it says.
     func syncFromShortcut(text: String? = nil, wait: Duration = .seconds(5), progress: Progress? = nil) async -> String {
-        let deadline = ContinuousClock.now + wait
+        defer { progress?.completedUnitCount = progress?.totalUnitCount ?? 0 }
         if group.hasGroup, !computers.contains(where: \.online) {
             let line = String(localized: "Connecting to the computers…", bundle: .app)
             progress?.localizedDescription = line
             Island.show(.exchange, line)
+            _ = await group.waitConnected(timeoutMS: Self.milliseconds(wait))
         }
-        defer { progress?.completedUnitCount = progress?.totalUnitCount ?? 0 }
-        while group.hasGroup, ContinuousClock.now < deadline {
-            await refresh()
-            if computers.contains(where: \.online) { break }
-            try? await Task.sleep(for: .milliseconds(250))
-        }
+        if group.hasGroup { await refresh() }
         progress?.completedUnitCount = 1
         progress?.localizedDescription = String(localized: "Syncing…", bundle: .app)
         // Siri and the Shortcuts app may speak or show the answer on the
@@ -971,16 +971,18 @@ final class AppModel: ObservableObject {
     func refreshInBackground(wait: Duration = .seconds(20), records: Duration = .seconds(3)) async {
         group.backgroundPass(true)
         defer { group.backgroundPass(false) }
-        let deadline = ContinuousClock.now + wait
-        while group.hasGroup, ContinuousClock.now < deadline {
-            await refresh()
-            if computers.contains(where: \.online) {
-                try? await Task.sleep(for: records)
-                await refresh()
-                return
-            }
-            try? await Task.sleep(for: .milliseconds(500))
-        }
+        guard group.hasGroup else { return }
+        let connected = await group.waitConnected(timeoutMS: Self.milliseconds(wait))
+        await refresh()
+        guard connected else { return }
+        try? await Task.sleep(for: records)
+        await refresh()
+    }
+
+    /// A duration in whole milliseconds, as the engine takes a time limit.
+    nonisolated static func milliseconds(_ d: Duration) -> UInt32 {
+        let (s, atto) = d.components
+        return UInt32(clamping: max(0, s) * 1000 + atto / 1_000_000_000_000_000)
     }
 
     /// Updates which computers are online.

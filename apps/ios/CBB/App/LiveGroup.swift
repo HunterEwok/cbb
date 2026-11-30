@@ -1919,8 +1919,15 @@ final class LiveGroup: GroupController {
     /// one: back from the background, the connections iOS dropped take a
     /// moment to come back. Keeps the devices, and so the dots, in step.
     private func connected() async -> Bool {
+        await waitConnected(timeoutMS: Self.connectWaitMS)
+    }
+
+    /// Waits until a computer connects, up to timeoutMS, as the engine
+    /// tells (host.wait), and keeps the devices in step.
+    func waitConnected(timeoutMS: UInt32) async -> Bool {
+        guard inGroup else { return false }
         var w = Cbb_Api_V1_HostWait()
-        w.timeoutMs = Self.connectWaitMS
+        w.timeoutMs = timeoutMS
         let on: Bool = (try? await ask(.hostWait(w), "host.wait") { if case let .hostWait(r) = $0 { r.connected } else { nil } }) ?? false
         await refresh()
         return on

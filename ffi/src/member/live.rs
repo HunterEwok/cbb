@@ -11,7 +11,7 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
 use cbb_core::certs;
@@ -233,9 +233,18 @@ pub struct Phone {
     port: Mutex<Option<Listener>>,
     log: Arc<dyn Fn(&str) + Send + Sync>,
     stopped: AtomicBool,
+    /// Rung each time a member connection comes up, and when the member
+    /// stops: what "wait" waits on.
+    up: Arc<(Mutex<()>, Condvar)>,
     panics: u64,
     /// What the phone itself sent or took last, for the one button's rule.
     own: cbb_member::button::Own,
+}
+
+/// Wakes whoever waits for a connection (the "wait" request).
+fn ring(up: &(Mutex<()>, Condvar)) {
+    let _held = lock(&up.0);
+    up.1.notify_all();
 }
 
 /// The recovery key the app gives: `{"qr"}` or `{"text"}` of the sheet, or
@@ -364,6 +373,11 @@ impl Phone {
                 None => Err(Error::msg("the member stopped")),
             }));
         }
+        let up = Arc::new((Mutex::new(()), Condvar::new()));
+        {
+            let up = up.clone();
+            live.mesh.on_connected(Box::new(move |_| ring(&up)));
+        }
         let panics = crate::guard::watch(Box::new(move |details: &str| ev.send(&Event::Panic { details })));
         let p = Phone {
             live,
@@ -373,6 +387,7 @@ impl Phone {
             port: Mutex::new(None),
             log,
             stopped: AtomicBool::new(false),
+            up,
             panics,
             own: cbb_member::button::Own::default(),
         };
@@ -526,9 +541,19 @@ impl Phone {
             "wait" => {
                 let ms = arg("timeout_ms").as_u64().unwrap_or(5_000).min(60_000);
                 let until = Instant::now().checked_add(Duration::from_millis(ms)).unwrap_or_else(Instant::now);
-                while l.mesh.connected().is_empty() && Instant::now() < until && !self.stopped.load(Ordering::SeqCst) {
-                    std::thread::sleep(Duration::from_millis(50));
+                // The lock is held from the look at the connections to the
+                // wait, and ring takes it, so a connection that comes up in
+                // between is not missed.
+                let (m, rung) = &*self.up;
+                let mut held = lock(m);
+                while l.mesh.connected().is_empty() && !self.stopped.load(Ordering::SeqCst) {
+                    let left = until.saturating_duration_since(Instant::now());
+                    if left.is_zero() {
+                        break;
+                    }
+                    held = rung.wait_timeout(held, left).unwrap_or_else(|e| e.into_inner()).0;
                 }
+                drop(held);
                 Ok(json!({ "connected": !l.mesh.connected().is_empty() }))
             }
             "set_mute" => {
@@ -792,6 +817,7 @@ impl Phone {
                 ln.stop();
             }
             self.live.close();
+            ring(&self.up);
         }
     }
 
