@@ -89,8 +89,9 @@ public:
     explicit Member(QObject *parent = nullptr);
     ~Member() override;
 
-    // The phone runs a group: the engine runs, and it is in a group.
-    bool running() const { return m_engine && m_inGroup; }
+    // The phone runs a group: the engine runs, and it is in a group; or it
+    // shows the made-up group of the store's screenshots.
+    bool running() const { return (m_engine && m_inGroup) || m_showcase; }
     // The engine, once the phone has its key; null before.
     EngineRef engine() const { return m_engine; }
     // This phone's device ID and the group's, in hex, and its role in the
@@ -139,6 +140,11 @@ public:
     // Leaves the group (group.leave), which deletes the engine's files of
     // it; the engine runs on without a group.
     bool leave(Failure *failure);
+    // The made-up group of the store's screenshots (App::showcase): this
+    // phone as device of group, the root, and these devices, nothing else;
+    // the engine does not start, and every action does nothing, as without
+    // an engine.
+    void showcase(const QString &device, const QString &group, const QVariantList &devices);
 
     // Opens the member port at home, which a pairing window needs
     // (host.listen); a second call keeps it open.
@@ -247,6 +253,7 @@ private:
     QVariantMap m_rootChanged;
     QString m_last;
     QString m_error;
+    bool m_showcase = false;
     QString m_lastId, m_lastFrom, m_lastText;
     // The key of the image this phone put into the clipboard from the
     // group: read back, it is encoded anew, so the engine cannot tell it.

@@ -1,4 +1,7 @@
 {
+ "Everywhere is on, but this device has not met the hub at home yet.": "Kila mahali kimewashwa, lakini kifaa hiki bado hakijakutana na kitovu nyumbani.",
+ "Bring it home once while the hub is on: then it reaches the hub from anywhere.": "Kilete nyumbani mara moja kitovu kikiwa kimewashwa: kisha kitakifikia kitovu kutoka popote.",
+ "Devices reach it away from home after they meet it at home with Everywhere on.": "Vifaa hukifikia ukiwa mbali na nyumbani baada ya kukutana nacho nyumbani vikiwa vimewasha Kila mahali.",
  "{} needs a value": "{} inahitaji thamani",
  "is it running ({} status cbb)?": "je, inaendeshwa ({} status cbb)?",
  "is it running (start it with cbb service)?": "je, inaendeshwa (ianzishe kwa cbb service)?",
@@ -92,7 +95,6 @@
  "The relay does not answer.": "Relei haijibu.",
  "Check the internet connection; CBB tries again by itself.": "Angalia muunganisho wa intaneti; CBB hujaribu tena yenyewe.",
  "This device is the hub, and no device has connected yet.": "Kifaa hiki ndicho kitovu, na bado hakuna kifaa kilichounganishwa.",
- "Check that the other devices have Everywhere on.": "Hakikisha vifaa vingine vimewasha Kila mahali.",
  "An admin muted this device: its copies do not reach the group.": "Msimamizi amenyamazisha kifaa hiki: nakala zake hazifiki kwa kikundi.",
  "An admin muted this device until {}: its copies do not reach the group.": "Msimamizi amenyamazisha kifaa hiki hadi {}: nakala zake hazifiki kwa kikundi.",
  "Ask an admin to unmute it.": "Omba msimamizi aondoe unyamazishaji.",

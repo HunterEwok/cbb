@@ -58,8 +58,10 @@ final class ReadersUITests: XCTestCase {
     /// (`settle`), on what a person can reach. Only an
     /// element of the system's own may fail it: the status bar. Contrast is
     /// measured on the screen's picture (`contrast`).
-    private func audit(_ app: XCUIApplication, _ types: XCUIAccessibilityAuditType, _ screen: String, lastRows: Bool = false) {
-        app.settle(screen)
+    /// `settled`: the screen has just settled for its picture, and nothing
+    /// has acted on it since.
+    private func audit(_ app: XCUIApplication, _ types: XCUIAccessibilityAuditType, _ screen: String, lastRows: Bool = false, settled: Bool = false) {
+        if !settled { app.settle(screen) }
         do {
             try app.performAccessibilityAudit(for: types) { issue in
                 guard let e = issue.element else {
@@ -119,25 +121,61 @@ final class ReadersUITests: XCTestCase {
     /// large text, which the app marks with the identifier largeText.
     private func contrast(_ app: XCUIApplication, _ screen: String) {
         // The audit before it can leave the screen moving (on an iPad its
-        // tree shrank during the walk by index below), and the picture and
-        // the elements must be of one still screen.
+        // tree shrank during a walk by index), and the picture and the
+        // elements must be of one still screen.
         app.settle(screen)
         let shot = XCUIScreen.main.screenshot()
-        let bounds = app.frame
-        let view = Self.inView(app)
-        let status = app.statusBars.firstMatch.exists ? app.statusBars.firstMatch.frame : .null
-        let elements = app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex
-        // Only what the user sees: a sheet hides the screen under it from
-        // touch, not from the element tree.
-        for e in elements where !e.label.isEmpty && e.frame.width > 1 && e.frame.height > 1 && view.contains(e.frame) && !status.intersects(e.frame) && e.isHittable {
-            guard let ratio = Self.contrast(e.frame, in: shot, screen: bounds) else {
+        // One snapshot of the element tree, read in memory: each attribute
+        // read on a live element queries the app's tree again, which takes
+        // seconds on CI's small machine (Settle.swift), and a screen has
+        // some forty texts and buttons with five reads each.
+        guard let tree = try? app.snapshot() else {
+            XCTFail("\(screen): no snapshot of the screen")
+            return
+        }
+        let all = Self.elements(tree)
+        let view = Self.inView(snapshot: all)
+        let status = all.first { $0.elementType == .statusBar }?.frame ?? .null
+        for e in all where (e.elementType == .staticText || e.elementType == .button) && !e.label.isEmpty
+            && e.frame.width > 1 && e.frame.height > 1 && view.contains(e.frame) && !status.intersects(e.frame) {
+            // WCAG's large text (the app marks it so) needs 3:1.
+            let least = e.identifier == "largeText" ? 3.0 : 4.5
+            let ratio = Self.contrast(e.frame, in: shot, screen: tree.frame)
+            if let ratio, ratio >= least { continue }
+            // Only what the user sees: a sheet hides the screen under it
+            // from touch, not from the element tree. Asked of the live
+            // element, and only for a text that would fail.
+            guard Self.hittable(app, e) else { continue }
+            guard let ratio else {
                 XCTFail("\(screen): no picture of '\(e.label)' at \(e.frame)")
                 continue
             }
-            // WCAG's large text (the app marks it so) needs 3:1.
-            let least = e.identifier == "largeText" ? 3.0 : 4.5
             XCTAssertGreaterThanOrEqual(ratio, least, "\(screen): '\(e.label)' at \(e.frame) has a contrast of \(ratio)")
         }
+    }
+
+    /// Every element of a snapshot, in the order a query finds them: each
+    /// before its children.
+    static func elements(_ root: XCUIElementSnapshot) -> [XCUIElementSnapshot] {
+        var out: [XCUIElementSnapshot] = []
+        var stack = [root]
+        while let e = stack.popLast() {
+            out.append(e)
+            stack.append(contentsOf: e.children.reversed())
+        }
+        return out
+    }
+
+    /// Whether the live element a snapshot's element stands for can be
+    /// touched: the one of its type and label at its frame. One no longer
+    /// there counts as touchable, so that its check still fails.
+    static func hittable(_ app: XCUIApplication, _ e: XCUIElementSnapshot) -> Bool {
+        let same = app.descendants(matching: e.elementType).matching(NSPredicate(format: "label == %@", e.label))
+        for i in 0..<same.count {
+            let live = same.element(boundBy: i)
+            if live.frame == e.frame { return live.isHittable }
+        }
+        return true
     }
 
     /// The contrast between the darkest and the lightest pixel of a frame
@@ -178,14 +216,23 @@ final class ReadersUITests: XCTestCase {
     /// The part of the window a person sees whole: below the navigation
     /// bar and above the tab bar, which blur what scrolls under them.
     static func inView(_ app: XCUIApplication) -> CGRect {
-        var view = app.windows.firstMatch.frame
-        let nav = app.navigationBars.firstMatch
-        if nav.exists, nav.frame.maxY > view.minY, nav.frame.maxY < view.maxY {
-            view = CGRect(x: view.minX, y: nav.frame.maxY, width: view.width, height: view.maxY - nav.frame.maxY)
+        let nav = app.navigationBars.firstMatch, tabs = app.tabBars.firstMatch
+        return inView(window: app.windows.firstMatch.frame, nav: nav.exists ? nav.frame : nil, tabs: tabs.exists ? tabs.frame : nil)
+    }
+
+    /// The same, from a snapshot's elements (`elements`).
+    static func inView(snapshot all: [XCUIElementSnapshot]) -> CGRect {
+        let first = { (type: XCUIElement.ElementType) in all.first { $0.elementType == type }?.frame }
+        return inView(window: first(.window) ?? .null, nav: first(.navigationBar), tabs: first(.tabBar))
+    }
+
+    static func inView(window: CGRect, nav: CGRect?, tabs: CGRect?) -> CGRect {
+        var view = window
+        if let nav, nav.maxY > view.minY, nav.maxY < view.maxY {
+            view = CGRect(x: view.minX, y: nav.maxY, width: view.width, height: view.maxY - nav.maxY)
         }
-        let tabs = app.tabBars.firstMatch
-        if tabs.exists, tabs.frame.minY > view.minY, tabs.frame.minY < view.maxY {
-            view = CGRect(x: view.minX, y: view.minY, width: view.width, height: tabs.frame.minY - view.minY)
+        if let tabs, tabs.minY > view.minY, tabs.minY < view.maxY {
+            view = CGRect(x: view.minX, y: view.minY, width: view.width, height: tabs.minY - view.minY)
         }
         return view
     }
@@ -242,7 +289,7 @@ final class ReadersUITests: XCTestCase {
                 XCTAssertEqual(languageFirst, Self.rightToLeft.contains(language) ? !en : en, "\(language): the top row does not run \(Self.rightToLeft.contains(language) ? "right to left" : "left to right")")
             }
             picture("start-\(language)")
-            audit(app, checks, "the Start screen in \(language)")
+            audit(app, checks, "the Start screen in \(language)", settled: true)
 
             settings.tap()
             // A loaded simulator can lose a tap, as StartUITests'
@@ -261,7 +308,7 @@ final class ReadersUITests: XCTestCase {
             // be run: on the screen a person sees. Its rows run on past the
             // screen, so the last rows in view are let through for clipped
             // text (`audit`, lastRows).
-            audit(app, checks, "Settings in \(language)", lastRows: true)
+            audit(app, checks, "Settings in \(language)", lastRows: true, settled: true)
             // The version, at the foot of Settings, is reached by scrolling.
             let version = app.descendants(matching: .any).matching(identifier: "version").firstMatch
             let list = app.collectionViews.firstMatch
@@ -298,7 +345,7 @@ final class ReadersUITests: XCTestCase {
             let silent = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'deck'")).firstMatch
             XCTAssertTrue(silent.exists, "\(language): no notice of the silent admin")
             picture("group-cards-\(language)")
-            audit(app, checks, "Home's cards about the group in \(language)")
+            audit(app, checks, "Home's cards about the group in \(language)", settled: true)
 
             let hide = app.buttons[tr("Hide", language)]
             XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == %@", tr("Hide", language))).count, 1, "\(language): only the recovery key's notice may be hidden")
@@ -366,12 +413,12 @@ final class ReadersUITests: XCTestCase {
             app = launch(language: language, extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
             XCTAssertTrue(app.buttons[tr("Create a group", language)].waitForExistence(timeout: 30))
             picture("start-\(language)-largest-text")
-            audit(app, .textClipped, "the Start screen in \(language) at the largest text")
+            audit(app, .textClipped, "the Start screen in \(language) at the largest text", settled: true)
             assertGrows(start, textHeights(app), "the Start screen in \(language)")
             app.buttons[tr("Settings", language)].tap()
             XCTAssertTrue(app.navigationBars[tr("Settings", language)].waitForExistence(timeout: 10))
             picture("settings-\(language)-largest-text")
-            audit(app, .textClipped, "Settings in \(language) at the largest text")
+            audit(app, .textClipped, "Settings in \(language) at the largest text", settled: true)
             assertGrows(settings, textHeights(app), "Settings in \(language)")
             app.terminate()
         }

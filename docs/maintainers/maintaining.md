@@ -123,7 +123,8 @@ secrets; see [A rehearsal of a release](#a-rehearsal-of-a-release)).
 | Secret | Purpose | Procedure |
 |---|---|---|
 | `CBB_ANDROID_KEYSTORE_BASE64`, `CBB_ANDROID_KEYSTORE_PASSWORD`, `CBB_ANDROID_KEY_ALIAS`, `CBB_ANDROID_KEY_PASSWORD` | Android release signing key | [Android signing key](#android-signing-key) |
-| `CBB_FIREBASE_APP_ID`, `CBB_FIREBASE_PROJECT_ID`, `CBB_FIREBASE_API_KEY`, `CBB_FIREBASE_SENDER_ID` | Firebase app credentials for Android full-build push | [Firebase for push](#firebase-for-push) |
+| `CBB_PLAY_UPLOAD_KEYSTORE_BASE64`, `CBB_PLAY_UPLOAD_KEYSTORE_PASSWORD`, `CBB_PLAY_UPLOAD_KEY_ALIAS`, `CBB_PLAY_UPLOAD_KEY_PASSWORD` | Google Play upload key for the Play bundles | [Google Play](#google-play) |
+| `CBB_FIREBASE_APP_ID`, `CBB_FIREBASE_PROJECT_ID`, `CBB_FIREBASE_API_KEY`, `CBB_FIREBASE_SENDER_ID` | Firebase app credentials for push in the Android full and play builds | [Firebase for push](#firebase-for-push) |
 | `CBB_WINDOWS_CERT_BASE64`, `CBB_WINDOWS_CERT_PASSWORD` | Windows Authenticode certificate | [Signing for Windows](#signing-for-windows) |
 | `CBB_APPLE_DEVID_APP_P12`, `CBB_APPLE_DEVID_APP_PASSWORD` | Apple Developer ID Application certificate | [Signing for macOS](#signing-for-macos) |
 | `CBB_APPLE_DEVID_INSTALLER_P12`, `CBB_APPLE_DEVID_INSTALLER_PASSWORD` | Apple Developer ID Installer certificate (`.pkg`) | [Signing for macOS](#signing-for-macos) |
@@ -981,6 +982,21 @@ a base64-encoded `.tar.gz` of the five `.mobileprovision` files matched by App I
 the tag (for example `0.6.0` for `v0.6.0-rc.1`), and its build number is `GITHUB_RUN_NUMBER`. A
 manual keys-check run from `main` builds and signs version `0.0.0` without uploading.
 
+Every bundle carries the same privacy manifest, `apps/ios/PrivacyInfo.xcprivacy`: no tracking,
+the push token and crash reports as data not linked to the person, and the reasons for the
+required-reason APIs (defaults, file timestamps, the monotonic clock). Its data must match the App
+Privacy answers in App Store Connect; `testflight.sh` refuses an archive whose app or extension
+lacks it.
+
+The App Store's screenshots come from CI's `ios-screens-iPhone` and `ios-screens-iPad` artifacts:
+iPhone Home and a device's card (`PhoneHomeUITests`, 1206 × 2622, the required "iPhone with
+Dynamic Island (medium display)" size as it is) and the iPad's sidebar, card and settings
+(`PadUITests`, 13-inch, turned to landscape 2752 × 2064). The other slots are taken on the Mac's
+newest simulators: the same tests on the largest iPhone (1320 × 2868) and on iPhone Duo (its
+outer and inner displays), and the watch app launched with `-showcase`, which shows the same
+made-up group, captured with `xcrun simctl io <device> screenshot` (Apple Watch Ultra, one size
+for every language).
+
 App Store Connect prompts for encryption export compliance on each uploaded build until
 `ITSAppUsesNonExemptEncryption` is set in `Info.plist`. App Store provisioning profiles expire
 annually: regenerate them in the Apple Developer portal and update `CBB_APPLE_PROFILES`.
@@ -1013,8 +1029,9 @@ To verify macOS signing and notarization without a release, trigger `release.yml
 ## Android signing key
 
 The `android` job in `.github/workflows/release.yml` builds three signed APKs from the tag—the full
-phone build (`cbb-X.Y.Z.apk`), the F-Droid build (`cbb-fdroid-X.Y.Z.apk`), and the Wear OS app
-(`cbb-wear-X.Y.Z.apk`)—verifies all three with `apksigner verify --print-certs`, and generates
+phone build (`cbb-X.Y.Z.apk`), the F-Droid build (`cbb-fdroid-X.Y.Z.apk`, published once more as
+`cbb-rustore-android-X.Y.Z.apk` for RuStore), and the Wear OS app (`cbb-wear-X.Y.Z.apk`)—verifies all three
+with `apksigner verify --print-certs`, and generates
 `sbom-android.cdx.json`. Android accepts app updates only when signed with the same key, so create
 the keystore once and keep an encrypted offline backup permanently:
 
@@ -1030,6 +1047,10 @@ Upload four secrets to the `release` environment:
 - `CBB_ANDROID_KEYSTORE_PASSWORD`: keystore password;
 - `CBB_ANDROID_KEY_ALIAS`: `cbb`;
 - `CBB_ANDROID_KEY_PASSWORD`: key password (same as keystore password for PKCS#12).
+
+The release certificate's SHA-256 is
+`1699cd3736fb41846f57c1dc16e4e4dd9212d70133907e6edf46b3e27ce6b36d` (`CN=CBB`), which F-Droid's
+recipe names and anyone can compare with `apksigner verify --print-certs`.
 
 Without these secrets, the release omits all APKs. To test the key without a release, run
 `release.yml` manually from `main` with an empty tag input; the job builds, signs, and verifies the
@@ -1064,7 +1085,9 @@ Aurora OS installs an RPM only when signed with an Open Mobile Platform develope
 and uninstalling removes the app's OP-TEE key, so every build installed on a phone uses this
 certificate.
 
-CI's `Aurora app` jobs build unsigned RPMs. To build signed RPMs from any branch, run
+CI's `Aurora app` jobs build unsigned RPMs. Each release builds the signed RPMs for RuStore and
+publishes them (the `aurora` job, which waits for the approval below; a rehearsal builds them
+unsigned). To build signed RPMs from any branch, run
 [`.github/workflows/aurora.yml`](../../.github/workflows/aurora.yml) manually (**Actions → aurora →
 Run workflow**) and approve the deployment in the **aurora** environment (which requires maintainer
 review so arbitrary branches cannot access the key).
@@ -1078,8 +1101,9 @@ gh secret set CBB_AURORA_KEY_PASSWORD -R HunterEwok/cbb --env aurora
 ```
 
 `apps/silica/ci.sh` signs the RPMs inside the Platform SDK using `rpmsign-external` (passing the
-passphrase via `KEY_PASSPHRASE`) and uploads `tools.cbb.aurora-X.Y.Z-1.armv7hl.rpm` and
-`tools.cbb.aurora-X.Y.Z-1.aarch64.rpm` as workflow artifacts.
+passphrase via `KEY_PASSPHRASE`); the workflow names them for RuStore's two fields and uploads them
+as workflow artifacts: `cbb-rustore-aurora-X.Y.Z-32bit.rpm` (armv7hl) and
+`cbb-rustore-aurora-X.Y.Z-64bit.rpm` (aarch64). A phone installs the same files.
 
 ## F-Droid
 
@@ -1089,9 +1113,10 @@ build recipe in `packaging/fdroid/tools.cbb.yml`, submitted to
 
 One-time submission steps:
 
-1. Fill in `AllowedAPKSigningKeys` with the release certificate SHA-256 from
-   `apksigner verify --print-certs cbb-fdroid-X.Y.Z.apk`, and confirm `ndk` matches `cbb.ndk` in
-   `apps/android/gradle.properties`.
+1. Confirm that `AllowedAPKSigningKeys` is the release certificate's SHA-256
+   (`1699cd3736fb41846f57c1dc16e4e4dd9212d70133907e6edf46b3e27ce6b36d`, from
+   `apksigner verify --print-certs cbb-fdroid-X.Y.Z.apk`), that `ndk` matches `cbb.ndk` in
+   `apps/android/gradle.properties`, and that the `Builds` entry names the latest release.
 2. Verify reproducibility on F-Droid's buildserver image in a clone of `fdroiddata`:
 
    ```sh
@@ -1105,3 +1130,107 @@ After acceptance, F-Droid's update check (`UpdateCheckData` reading
 signed `cbb-fdroid-X.Y.Z.apk` whenever F-Droid's build reproduces it bit for bit. CI's `fdroid`
 job runs `packaging/fdroid/reproduce.sh` on pull requests to catch reproducibility regressions before
 tagging.
+
+## Google Play
+
+Google Play publishes the `play` flavor ([App specification: F-Droid](../apps.md#f-droid)): the
+full build without the app's own update, as Google Play forbids an app it installed to update
+itself. Google Play signs what it publishes with its own app signing key, which Google creates
+when the first bundle is uploaded; the release key never goes to Google. Play builds and the
+GitHub or F-Droid builds therefore do not update each other: moving between them means
+uninstalling, and the phone joins its group again.
+
+The `android` job in `release.yml` builds two bundles signed with the **upload key** and keeps
+them as the `google-play` workflow artifact for 7 days, not as release assets:
+
+- `cbb-play-X.Y.Z.aab`: the phone, tablet and TV app (`:app:bundlePlayRelease`);
+- `cbb-wear-play-X.Y.Z.aab`: the Wear OS app, whose version code is the phone's plus
+  1000000000, because Google Play takes each version code once across all form factors.
+
+Create the upload key once and back it up as the release key is; if it is lost, Play Console
+resets it on request:
+
+```sh
+keytool -genkeypair -v -keystore cbb-play-upload.jks -alias upload \
+  -keyalg RSA -keysize 4096 -validity 36500 -dname "CN=cbb"
+base64 -i cbb-play-upload.jks | gh secret set CBB_PLAY_UPLOAD_KEYSTORE_BASE64 -R HunterEwok/cbb --env release
+gh secret set CBB_PLAY_UPLOAD_KEYSTORE_PASSWORD -R HunterEwok/cbb --env release
+printf upload | gh secret set CBB_PLAY_UPLOAD_KEY_ALIAS -R HunterEwok/cbb --env release
+gh secret set CBB_PLAY_UPLOAD_KEY_PASSWORD -R HunterEwok/cbb --env release
+```
+
+Without these secrets the release has no bundles for Google Play and warns. CI's `android` job
+builds the play bundle on every pull request and fails if the play APK asks for
+`REQUEST_INSTALL_PACKAGES` or `UPDATE_PACKAGES_WITHOUT_USER_ACTION`.
+
+In Play Console (the account is a personal one):
+
+1. Create the app `tools.cbb`, free, default language English (United States); its store texts
+   and pictures are in `apps/android/app/fastlane/metadata/android`.
+2. Upload `cbb-play-X.Y.Z.aab` to the **Closed testing** track, accepting Play App Signing with a
+   key Google generates; add the Wear OS form factor and upload `cbb-wear-play-X.Y.Z.aab` to its
+   closed track.
+3. Fill in **App content**: privacy policy (`docs/guide/privacy.md`), no ads, the Data safety form,
+   the declarations for the accessibility service (CopyWatcher, with the consent screen of
+   [App specification](../apps.md#android-the-clipboard-without-taps) and a short video), the
+   foreground service type `connectedDevice` (with a video), and the app's access for review (a
+   test group's QR code and the six-digit code in the review notes).
+4. A personal account opens production only after a closed test with at least 12 testers who
+   stay opted in for 14 days in a row; then apply for production access in Play Console.
+
+## RuStore
+
+RuStore takes the Android app and the Aurora OS app, each with the project's own signature, so
+RuStore holds no signing key:
+
+- **Android**: upload the signed `cbb-rustore-android-X.Y.Z.apk` from the release, not a bundle. It is
+  the F-Droid build under RuStore's own name: no self-update and no Google services, and the
+  release certificate it shares with the GitHub and F-Droid builds lets the three update each
+  other.
+- **Aurora OS** (Aurora OS 5 only): upload `cbb-rustore-aurora-X.Y.Z-32bit.rpm` into the 32-bit
+  field and `cbb-rustore-aurora-X.Y.Z-64bit.rpm` into the 64-bit one, from the release, signed with
+  the `regular` developer certificate ([Signing for Aurora OS](#signing-for-aurora-os)).
+
+Both need the RuStore Console developer account, the store texts (from
+`apps/android/app/fastlane/metadata/android/ru-RU` for Android), the pictures
+([Store pictures](#store-pictures)), and the privacy policy link.
+
+## Store pictures
+
+The Android stores' pictures are in `apps/android/app/fastlane/metadata/android/<locale>/images`,
+where F-Droid reads them; Google Play and RuStore take the same files by hand:
+
+- `icon.png` (en-US, which F-Droid shows for every language): 512 by 512, opaque to its edges, as
+  RuStore asks; written by `go run ./tools/icon`, which CI checks.
+- `phoneScreenshots/1.png` to `4.png` (en-US and ru-RU): 1233 by 2193 pixels (9:16), opaque, under
+  3 MB: Home light and dark, a device's details and Settings, with the App Store's made-up group.
+- `featureGraphic.png` (en-US and ru-RU, the same picture, without words): 1024 by 500, opaque,
+  cut from the App Store's header artwork (the icon between six kinds of device); Google Play
+  requires it, and F-Droid shows it above the description. It is replaced by hand.
+
+They suit all three stores at once: Google Play takes 2 to 8 phone screenshots in 9:16 with sides
+from 320 to 3840 pixels, RuStore at least 3 of at most 2160 by 3840 and 3 MB, in 16:9 (9:16
+standing). After a change to the screens, draw them again (on Linux, as CI's Android jobs), look
+at them and commit them:
+
+```sh
+cd apps/android
+CBB_STORE_SCREENSHOTS=1 ./gradlew :app:testFullDebugUnitTest --tests tools.cbb.StoreScreenshotsTest
+```
+
+The Aurora OS app's pictures (RuStore's Aurora OS card) are taken on a phone, with the same
+made-up group: the app started inside its sandbox with the URL `cbb-showcase:<language>` (a URL,
+as sailjail passes the app only the files and URLs of its `Exec` line's `%U`) shows the group and
+saves nothing. As `defaultuser` over SSH:
+
+```sh
+invoker --type=silica-qt5 -s /usr/bin/tools.cbb.aurora cbb-showcase:ru
+```
+
+Aurora lets no app but the system's take the screen, so the person at the phone takes each picture
+with both volume keys at once; they land in `~/Pictures/Screenshots`, 720 by 1440. RuStore asks
+for 9:16, so they are cut to 720 by 1280 (100 pixels off the top, the status bar, and 60 off the
+bottom).
+
+The Wear OS app's pictures are not drawn yet: Google Play needs at least one square screenshot of
+at least 384 by 384 for it.

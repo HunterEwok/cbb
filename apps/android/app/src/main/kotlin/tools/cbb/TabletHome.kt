@@ -462,6 +462,7 @@ private fun DeviceSection(
         }
         Alerts(model)
         LostPhoneCard(model)
+        AutoSendCard(model)
         model.message?.let { NoteText(it, dim = true) }
         FallbackSend(model)
         LastReceived(model)

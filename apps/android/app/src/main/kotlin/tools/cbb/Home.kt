@@ -188,6 +188,7 @@ private fun HomeMain(model: AppModel, open: (HomePage) -> Unit, openCollection: 
         Summary(model)
         Alerts(model)
         LostPhoneCard(model)
+        AutoSendCard(model)
         model.message?.let { NoteText(it, dim = true) }
         FallbackSend(model)
         LastReceived(model)

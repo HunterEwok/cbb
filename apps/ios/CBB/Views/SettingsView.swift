@@ -171,6 +171,9 @@ struct SettingsView: View {
                 // The share extension reads it from the app group.
                 .onChange(of: errorDetails, initial: true) { _, on in Shared.defaults.set(on, forKey: "ShowErrorDetails") }
             }
+            Link(destination: Self.privacyPolicy) {
+                Text("Privacy policy")
+            }
             Link(destination: URL(string: "https://github.com/HunterEwok/cbb")!) {
                 Text("Source code and license (AGPL-3.0)")
             }
@@ -178,6 +181,15 @@ struct SettingsView: View {
             Text("About")
         }
         .listRowBackground(palette.surface)
+    }
+
+    /// The privacy policy on cbb.tools in the app's language, or in
+    /// English where the site has no translation (App Review Guidelines
+    /// 5.1.1: a link within the app).
+    static var privacyPolicy: URL {
+        let site = ["en", "ar", "es", "he", "hi", "ru", "sw", "zh"]
+        let app = String((Bundle.main.preferredLocalizations.first ?? "en").prefix(2))
+        return URL(string: "https://cbb.tools/\(site.contains(app) ? app : "en")/privacy.html")!
     }
 
     /// Which keys may be the group's admins and hubs, on the root phone

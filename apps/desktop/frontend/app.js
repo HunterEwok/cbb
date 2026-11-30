@@ -1138,6 +1138,7 @@ function whyTitle(r) {
     case "away_off": return t("No device of the group is on this network.");
     case "new_network": return t("This computer has not met its group on this network.");
     case "no_hub": return t("Everywhere is on, but the group has no hub.");
+    case "hub_not_met": return t("Everywhere is on, but this device has not met the hub at home yet.");
     case "tunnel_blocked": return t("The tunnel to the hub %s does not get through.", r.device);
     case "hub_unreachable": return t("The hub %s does not answer.", r.device);
     case "alone": return t("Connected, but no other device of the group is online.");
@@ -1176,11 +1177,12 @@ function whyAction(r) {
     case "away_off": return t("Turn on Everywhere to sync away from home.");
     case "new_network": return t("If this is your home network, mark it as home.");
     case "no_hub": return t("Make a computer at home the hub, on its page in the app.");
+    case "hub_not_met": return t("Bring it home once while the hub is on: then it reaches the hub from anywhere.");
     case "tunnel_blocked": return t("This network may block tunnels: turn on Strict networks on the hub.");
     case "hub_unreachable": return t("Check that the hub is on and online.");
     case "alone": return t("Turn on another device of the group.");
     case "relay_down": return t("Check the internet connection; CBB tries again by itself.");
-    case "hub_waiting": return t("Check that the other devices have Everywhere on.");
+    case "hub_waiting": return t("Devices reach it away from home after they meet it at home with Everywhere on.");
     case "muted": return t("Unmute it from a trusted device of the group.");
     case "forwarder_down": return t("Devices away from home may not reach it; CBB tries again by itself.");
     case "entries_stale": return t("Update CBB on a computer of the group.");

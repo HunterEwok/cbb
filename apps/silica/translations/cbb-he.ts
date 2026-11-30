@@ -1825,16 +1825,16 @@
         <translation>בקשו מהבעלים של הקבוצה להחזיר לו את ההרשאות.</translation>
     </message>
     <message>
+        <source>Bring it home once while the hub is on: then it reaches the hub from anywhere.</source>
+        <translation>הביאו אותו הביתה פעם אחת כשהרכזת דולקת: אחר כך הוא יגיע לרכזת מכל מקום.</translation>
+    </message>
+    <message>
         <source>CBB %1 is available.</source>
         <translation>CBB %1 זמין.</translation>
     </message>
     <message>
         <source>Check that the hub is on and online.</source>
         <translation>ודאו שהרכזת דולקת ומחוברת לרשת.</translation>
-    </message>
-    <message>
-        <source>Check that the other devices have Everywhere on.</source>
-        <translation>ודאו שבמכשירים האחרים ״בכל מקום״ מופעל.</translation>
     </message>
     <message>
         <source>Check the internet connection; CBB tries again by itself.</source>
@@ -1853,12 +1853,20 @@
         <translation>ייתכן שמכשירים מחוץ לבית לא יגיעו אליה; CBB ינסה שוב בעצמו.</translation>
     </message>
     <message>
+        <source>Devices reach it away from home after they meet it at home with Everywhere on.</source>
+        <translation>מכשירים מגיעים אליה מחוץ לבית אחרי שהם פוגשים אותה בבית כש״בכל מקום״ מופעל.</translation>
+    </message>
+    <message>
         <source>Everything syncs.</source>
         <translation>הכול מסתנכרן.</translation>
     </message>
     <message>
         <source>Everywhere is on, but the group has no hub.</source>
         <translation>״בכל מקום״ מופעל, אבל לקבוצה אין רכזת.</translation>
+    </message>
+    <message>
+        <source>Everywhere is on, but this device has not met the hub at home yet.</source>
+        <translation>״בכל מקום״ מופעל, אבל המכשיר הזה עוד לא פגש את הרכזת בבית.</translation>
     </message>
     <message>
         <source>If this is your home network, mark it as home.</source>

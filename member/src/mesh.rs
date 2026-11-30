@@ -870,6 +870,8 @@ impl Mesh {
     /// when the peer's are older.
     fn on_hello(&self, conn: &Conn, h: &Hello) {
         self.hellos.lock().unwrap().insert(conn.peer, h.clone());
+        // A member is online, and so reached, once its hello came.
+        self.send_reach();
         if cbb_core::wire::archive_name_valid(&h.device.archive) {
             self.archives.lock().unwrap().insert(conn.peer, h.device.archive.clone());
         }
@@ -1292,6 +1294,14 @@ impl Mesh {
         }
         {
             let mut conns = self.conns.lock().unwrap();
+            // A member that stops takes no new connection: one made in its
+            // last moments, as a peer dials it again after its goodbye,
+            // would stay open on the peer's side behind a forwarder, the
+            // member online there although it is gone.
+            if self.is_closed() {
+                conn.close();
+                return Err(Error::msg("this device is stopping"));
+            }
             if let Some(old) = conns.get(&peer)
                 && old.lower_dialed
                 && !lower_dialed

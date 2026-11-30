@@ -50,7 +50,7 @@ BackgroundItem {
             color: tile.highlighted ? Theme.highlightColor : Theme.primaryColor
         }
         Rectangle {
-            visible: tile.device.online || tile.device.self
+            visible: !!(tile.device.online || tile.device.self)
             anchors.right: parent.right
             anchors.top: parent.top
             width: Theme.paddingMedium

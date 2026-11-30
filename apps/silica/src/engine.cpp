@@ -129,6 +129,7 @@ QVariantMap device(const cbb_api_v1_Device &d)
         {QStringLiteral("os_version"), text(d.os_version)},
         {QStringLiteral("version"), text(d.version)},
         {QStringLiteral("online"), d.online},
+        {QStringLiteral("through_hub"), d.through_hub},
         {QStringLiteral("root"), d.root},
         {QStringLiteral("admin"), d.admin},
         {QStringLiteral("frozen"), d.frozen},

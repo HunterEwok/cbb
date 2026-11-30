@@ -1,4 +1,7 @@
 {
+ "Everywhere is on, but this device has not met the hub at home yet.": "हर जगह चालू है, पर यह डिवाइस अभी तक घर पर हब से नहीं मिला।",
+ "Bring it home once while the hub is on: then it reaches the hub from anywhere.": "हब चालू रहते इसे एक बार घर लाएँ: फिर यह कहीं से भी हब तक पहुँचेगा।",
+ "Devices reach it away from home after they meet it at home with Everywhere on.": "डिवाइस घर पर हर जगह चालू रखकर इससे मिलने के बाद घर से बाहर इस तक पहुँचते हैं।",
  "{} needs a value": "{} को एक मान चाहिए",
  "is it running ({} status cbb)?": "क्या यह चल रही है ({} status cbb)?",
  "is it running (start it with cbb service)?": "क्या यह चल रही है (cbb service से शुरू करें)?",
@@ -92,7 +95,6 @@
  "The relay does not answer.": "रिले जवाब नहीं दे रहा।",
  "Check the internet connection; CBB tries again by itself.": "इंटरनेट कनेक्शन जाँचें; CBB खुद फिर कोशिश करता है।",
  "This device is the hub, and no device has connected yet.": "यह डिवाइस हब है, और अभी तक कोई डिवाइस नहीं जुड़ा।",
- "Check that the other devices have Everywhere on.": "जाँचें कि दूसरे डिवाइसों पर हर जगह चालू है।",
  "An admin muted this device: its copies do not reach the group.": "एक एडमिन ने इस डिवाइस को म्यूट किया है: इसकी कॉपियाँ समूह तक नहीं पहुँचतीं।",
  "An admin muted this device until {}: its copies do not reach the group.": "एक एडमिन ने इस डिवाइस को {} तक म्यूट किया है: इसकी कॉपियाँ समूह तक नहीं पहुँचतीं।",
  "Ask an admin to unmute it.": "किसी एडमिन से इसे अनम्यूट करने को कहें।",

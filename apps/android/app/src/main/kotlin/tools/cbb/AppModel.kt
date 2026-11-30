@@ -585,7 +585,25 @@ class AppModel(private val app: Context) {
 
     /** Updates the devices and which of them are online. */
     suspend fun refresh() {
+        if (showcasing) return
         update()
+    }
+
+    /** Home shows a made-up group (showcase), and the live group is not read. */
+    private var showcasing = false
+
+    /**
+     * Shows [devices] as the group, this phone the root and an admin, for the
+     * stores' screenshots (StoreScreenshotsTest; docs/testing.md, "The apps'
+     * languages, accessibility and screenshots"): Robolectric has no
+     * Keystore, so no live group. Nothing reaches the member.
+     */
+    internal fun showcase(devices: List<LiveGroup.Device>) {
+        showcasing = true
+        isAdmin = true
+        isRoot = true
+        this.devices = devices
+        phase = Phase.HOME
     }
 
     private suspend fun update() {

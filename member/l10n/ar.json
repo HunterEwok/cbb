@@ -1,4 +1,7 @@
 {
+ "Everywhere is on, but this device has not met the hub at home yet.": "«في كل مكان» مفعّل، لكن هذا الجهاز لم يلتقِ بالمحور في المنزل بعد.",
+ "Bring it home once while the hub is on: then it reaches the hub from anywhere.": "أحضره إلى المنزل مرة واحدة والمحور يعمل: بعدها يصل إلى المحور من أي مكان.",
+ "Devices reach it away from home after they meet it at home with Everywhere on.": "تصل إليه الأجهزة خارج المنزل بعد أن تلتقي به في المنزل و«في كل مكان» مفعّل.",
  "{} needs a value": "يحتاج {} إلى قيمة",
  "is it running ({} status cbb)?": "هل هي تعمل ({} status cbb)؟",
  "is it running (start it with cbb service)?": "هل هي تعمل (ابدأها بـ cbb service)؟",
@@ -92,7 +95,6 @@
  "The relay does not answer.": "المُرحِّل لا يستجيب.",
  "Check the internet connection; CBB tries again by itself.": "تحقق من الاتصال بالإنترنت؛ يعيد CBB المحاولة تلقائيًا.",
  "This device is the hub, and no device has connected yet.": "هذا الجهاز هو المحور، ولم يتصل به أي جهاز بعد.",
- "Check that the other devices have Everywhere on.": "تأكد من تفعيل «في كل مكان» على الأجهزة الأخرى.",
  "An admin muted this device: its copies do not reach the group.": "كتم مشرفٌ هذا الجهاز: لا تصل نُسخه إلى المجموعة.",
  "An admin muted this device until {}: its copies do not reach the group.": "كتم مشرفٌ هذا الجهاز حتى {}: لا تصل نُسخه إلى المجموعة.",
  "Ask an admin to unmute it.": "اطلب من مشرف إلغاء الكتم.",

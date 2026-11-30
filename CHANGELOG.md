@@ -22,6 +22,33 @@ All notable changes to cbb are documented in this file. The format follows
   with the same checks as its JSON requests, and only to CBB's own programs, which it tells by
   the code signature on a Mac and Windows and by where the program lies and who owns it on Linux
   ([the app API](docs/api.md#the-engine-in-the-service)).
+- A third Android build, `play`, for Google Play: the full build without the app's own update
+  and its installer permissions. The release builds its bundle and the Wear OS app's, signed
+  with a Google Play upload key, as the `google-play` workflow artifact, and CI checks that the
+  play build asks for no installer permission.
+- The Android app asks before "Clipboard sync" is turned on: a dialog, and a card on Home while
+  the service is off, say what the accessibility service reads, what it does with it and what
+  it never does; Agree opens Android's Accessibility settings, Not now changes nothing.
+- Every bundle of the iPhone app carries a privacy manifest (`PrivacyInfo.xcprivacy`), which
+  `testflight.sh` checks.
+- F-Droid's recipe names the release certificate, and the maintainers' guide covers Google Play
+  and RuStore.
+- The Aurora OS app shows the made-up group of the store's pictures when started with the URL
+  `cbb-showcase:<language>`, and its `Exec` line passes it that URL.
+- The Android stores' pictures: four phone screenshots in 9:16 in English and Russian, drawn with
+  the App Store's made-up group (`StoreScreenshotsTest`), a feature graphic in the App Store
+  artwork's style, and an icon opaque to its edges, as RuStore asks.
+- Each release publishes the files for RuStore, named for it: the F-Droid build once more as
+  `cbb-rustore-android-X.Y.Z.apk`, and the Aurora OS 5 app's RPMs, signed with the developer
+  certificate, as `cbb-rustore-aurora-X.Y.Z-32bit.rpm` and `cbb-rustore-aurora-X.Y.Z-64bit.rpm`.
+- While cbb.tools is closed, its privacy policy and troubleshooting guide stay open in every
+  language, for the app stores' links.
+- The iPhone and Android apps link to the privacy policy, in the app's language, from
+  Settings > About; the policy now says what the push service learns, what is kept and how to
+  delete it.
+- The watch app shows the same made-up group as the iPhone app's `-showcase` in debug builds,
+  and the iPhone's Home in every language is pictured for the App Store; the made-up group's
+  second phone is an iPhone.
 
 ### Changed
 - The service hands remote pastes and quick actions only to CBB's own programs, checked as for
@@ -46,6 +73,37 @@ All notable changes to cbb are documented in this file. The format follows
 - The Aurora app makes and uses the keys it keeps in a file through the app API's engine.
 - CI's advisories job also checks the crates of the core's and the member's fuzz targets,
   which take curve25519-dalek 5.1.0.
+- Dependencies: qrcode 0.15.0, bytes 1.12.2, zeroize 1.9.2 and x509-cert 0.3.1 (Rust);
+  golang.org/x/net 0.63.0 and golang.org/x/vuln 1.10.0 (Go); the Android Gradle plugin 9.5.3,
+  Gradle 9.9.2, CameraX 1.7.0, Compose BOM 2026.11.01, Robolectric 4.18.1 and the UnifiedPush
+  connector 3.3.6; swift-crypto 5.1.2; TypeScript 7.0.2 for the HarmonyOS app's tests under
+  Node, and protobuf.js 7.6.6 with its command line 1.3.3 for its messages and their tests;
+  CodeQL's actions 4.39.4 and Scorecard's 2.6.0.
+- The HarmonyOS app's tests under Node build its ArkTS with TypeScript 7's `tsc`, which reads
+  copies of the `.ets` files as `.ts`; the source maps still name the `.ets` lines.
+
+### Fixed
+- A computer that stops takes no new connection in its last moments: a member that dialed it
+  again just then, through a forwarder, showed it online, and told its phones so, long after
+  it had gone. A computer tells its phones only of members whose hello has come, as
+  docs/protocol.md says.
+- Aurora OS: a device that is not online no longer shows the live dot on its Home tile.
+- Android: a theme's name in Settings is no longer broken inside a word ("Chalkboar / d");
+  a word wider than its swatch is set smaller to fit.
+- A device whose mDNS started again (as when its cache floods) is found again by the members:
+  it announces itself only once its old goodbye has expired, instead of within that second,
+  when the members only renewed the dying records.
+- A computer that joins at home dials the member that admitted it at once when its device ID
+  is the lower, instead of waiting for mDNS to find that member.
+- A phone with Everywhere on no longer reads "Turn on Everywhere" while no device is connected:
+  "Why it does not sync" on the iPhone, Android, Aurora OS and HarmonyOS apps takes the
+  member's own away-from-home state. A device with Everywhere on that has not met the group's
+  hub at home yet says so (`hub_not_met`) instead of "the group has no hub", and a hub nobody
+  has reached yet says that devices reach it after meeting it at home with Everywhere on.
+- Every phone shows a device a connected computer reaches as online: the core marks it online,
+  and through that computer, for the iPhone, Android, Aurora OS and HarmonyOS apps alike. Before,
+  only Android did, so the iPhone showed another phone at home, which no phone connects to
+  directly, as offline.
 
 ## [0.6.0] - 2026-11-27
 

@@ -128,6 +128,19 @@ bool Member::start(const Engine::Config &cfg, Failure *failure)
     return true;
 }
 
+void Member::showcase(const QString &device, const QString &group, const QVariantList &devices)
+{
+    m_showcase = true;
+    m_device = device;
+    m_group = group;
+    m_role = QStringLiteral("root");
+    m_devices = devices;
+    m_groupState = QVariantMap{{QStringLiteral("stop"), QStringLiteral("none")}, {QStringLiteral("key_level"), QStringLiteral("hardware")}};
+    emit groupChanged();
+    emit devicesChanged();
+    emit changed();
+}
+
 void Member::stop()
 {
     if (!m_engine)
@@ -804,7 +817,8 @@ void Member::readAway(const cbb_api_v1_Away *away)
             const QVariantMap m = d.toMap();
             if (m.value(QStringLiteral("id")).toString() == hub) {
                 hubName = m.value(QStringLiteral("name")).toString();
-                online = m.value(QStringLiteral("online")).toBool();
+                // At home: connected here, not through another computer.
+                online = m.value(QStringLiteral("online")).toBool() && !m.value(QStringLiteral("through_hub")).toBool();
             }
         }
         if (hub.isEmpty())

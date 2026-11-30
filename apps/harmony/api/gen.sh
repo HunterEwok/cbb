@@ -32,6 +32,9 @@ sed -i.orig '/^import Long = require("long");$/d' "$out/cbb.d.ts"
 # The port of protobuf.js for OpenHarmony, in place of its minimal build.
 sed -i.orig 's#^import \* as \$protobuf from "protobufjs/minimal";#import $protobuf from "@ohos/protobufjs";#' "$out/cbb.js"
 sed -i.orig 's#^import \* as \$protobuf from "protobufjs";#import $protobuf from "@ohos/protobufjs";#' "$out/cbb.d.ts"
+# The code goes without its indentation, which is most of its size: the file
+# stays under the repository's limit for one file (tools/repocheck).
+sed -i.orig 's/^ *//' "$out/cbb.js"
 rm -f "$out/cbb.js.orig" "$out/cbb.d.ts.orig"
 grep -q '^import \$protobuf from "@ohos/protobufjs";' "$out/cbb.js"
 grep -q '^import \$protobuf from "@ohos/protobufjs";' "$out/cbb.d.ts"

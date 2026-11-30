@@ -579,15 +579,9 @@ impl Phone {
             "muted" => Ok(self.state()),
             "peers" => {
                 let all = arg("all").as_bool().unwrap_or(false);
-                // What each connected member says it reaches (protocol.md,
-                // section 4, "Reach"), so that the app shows the members
-                // behind a hub as online through it.
-                let reach: std::collections::HashMap<String, Vec<String>> = l
-                    .mesh
-                    .connected()
-                    .iter()
-                    .map(|p| (id_text(p), l.mesh.reach_of(p).iter().map(id_text).collect()))
-                    .collect();
+                // The devices online, those a connected computer reaches
+                // among them, through it (devices, protocol.md section 4,
+                // "Reach").
                 let ps: Vec<Value> = self
                     .devices()
                     .iter()
@@ -595,18 +589,13 @@ impl Phone {
                     .map(|d| {
                         json!({
                             "device": d.id, "name": d.name, "role": d.role, "os": d.os,
-                            "key_store": d.store, "mode": d.mode, "muted": d.muted,
-                            "reach": reach.get(&d.id).cloned().unwrap_or_default(),
+                            "key_store": d.store, "mode": d.mode, "muted": d.muted, "through": d.through_hub,
                         })
                     })
                     .collect();
                 Ok(json!({ "peers": ps }))
             }
-            "devices" => {
-                let mut list = self.devices();
-                cbb_member::roster::reached(&mut list, &l.mesh);
-                Ok(json!({ "devices": list }))
-            }
+            "devices" => Ok(json!({ "devices": self.devices() })),
             // Sync away from home: on with new tunnel keys, or off; and its
             // state, null while it is off.
             "away" => {
@@ -748,13 +737,26 @@ impl Phone {
             version: self.me.version.clone(),
             ..Default::default()
         };
-        roster::devices(&lock(&l.mesh.set()), &me, &l.mesh.hellos(), cbb_member::uptime::wall_ms())
+        let mut devices = roster::devices(&lock(&l.mesh.set()), &me, &l.mesh.hellos(), cbb_member::uptime::wall_ms());
+        // Phones never connect to each other, and away from home a phone
+        // connects only to its hub: a device a connected computer says it
+        // reaches is online through it (docs/protocol.md, section 4,
+        // "Reach"), on every phone alike; and the devices that offered an
+        // admin key wait for the root.
+        roster::reached(&mut devices, &l.mesh);
+        devices
     }
 
     /// Why the phone does not sync: the facts its member and the group's
     /// records give; away, where a tunnel the app runs itself stands, in
-    /// place of the member's own.
+    /// place of the member's own, which stands otherwise (Everywhere on
+    /// reads as on even while no device is connected).
     fn why(&self, away: Option<cbb_core::why::AwayFacts>) -> Vec<cbb_core::why::Reason> {
+        cbb_core::why::diagnose(&self.why_facts(away), cbb_member::uptime::wall_ms())
+    }
+
+    /// The facts why reasons from.
+    fn why_facts(&self, away: Option<cbb_core::why::AwayFacts>) -> cbb_core::why::Facts {
         let l = &self.live;
         let devices = self.devices();
         let st = l.mesh.state();
@@ -771,6 +773,7 @@ impl Phone {
             peers: devices.iter().filter(|d| d.online && !d.this).cloned().collect(),
             removed: mine.is_none(),
             frozen: mine.is_some_and(|d| d.frozen),
+            away: l.away_status(),
             ..Default::default()
         };
         let mut facts = cbb_member::why::facts(&status, &devices);
@@ -779,7 +782,7 @@ impl Phone {
         }
         cbb_core::why::group_facts(&mut facts, &st, &me);
         facts.checkpoint_stuck = !lock(&l.mesh.set()).stuck_checkpoints().is_empty();
-        cbb_core::why::diagnose(&facts, cbb_member::uptime::wall_ms())
+        facts
     }
 
     /// The member's notices about the group (`cbb_member::notices`).
@@ -1944,6 +1947,15 @@ mod tests {
         let v = ok(&call("view", away))["view"].clone();
         assert!(v["warnings"].as_array().unwrap().iter().any(|r| r["code"] == "forwarder_down"), "{v}");
         assert!(error(&call("why", json!({ "away": 7 }))).starts_with("away:"));
+        // Without the app's own tunnel, why reads the member's: Everywhere
+        // on stands as on while no device is connected (not `away_off`), and
+        // with no hub's offer kept, as no hub met yet.
+        assert_eq!(m.0.why_facts(None).away, None, "Everywhere is off");
+        ok(&call("away", json!({ "on": true })));
+        let facts = m.0.why_facts(None);
+        assert_eq!(facts.away.map(|a| a.hub_device), Some(String::new()), "Everywhere is on, no hub's offer kept");
+        ok(&call("away", json!({ "on": false })));
+        assert_eq!(m.0.why_facts(None).away, None, "Everywhere is off again");
         // A collection the person makes is kept, and ungrouping undoes it.
         let made = json!({ "arrange": { "op": "new", "name": "Desk", "devices": [device] } });
         let v = ok(&call("arrange", made))["view"].clone();

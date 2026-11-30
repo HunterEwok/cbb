@@ -142,10 +142,16 @@ impl Service {
         // device has no connection; with mDNS only once discovery had a
         // moment and found none of the group, or found one that did not
         // dial within the fallback's wait, so that of two members the lower
-        // ID still dials (section 4, "Who dials whom").
-        if let Some(addr) = self.joined_at.lock().unwrap().take() {
+        // ID still dials (section 4, "Who dials whom"). The member it joined
+        // through, when this device has the lower ID and so dials it anyway,
+        // is dialed at once: its first connection waits on no mDNS.
+        if let Some((addr, admin)) = self.joined_at.lock().unwrap().take() {
             let wait = cfg.mdns.then(|| (DISCOVERY_MOMENT, discovery::fallback() + Duration::from_secs(5)));
-            keep_joined(Arc::downgrade(&live), addr, wait, log.clone());
+            // In the fallback test the member there cannot be dialed
+            // (discovery::greater_unreachable), so only its fallback dial
+            // connects.
+            let first = admin.filter(|a| dials_first(&live.mesh.device(), a) && !discovery::greater_unreachable());
+            keep_joined(Arc::downgrade(&live), addr, first, wait, log.clone());
         }
         {
             // On the group's root: where a member's keys live, as its hello
@@ -1282,7 +1288,7 @@ impl Service {
             match crate::joining::at_home(&self.state_dir, a, &me, invitation.clone(), fp) {
                 Ok(_) => {
                     // The new member dials first the address it joined at.
-                    *self.joined_at.lock().unwrap() = Some(a);
+                    *self.joined_at.lock().unwrap() = Some((a, fp.map(|f| f.id())));
                     (self.log)(&format!("cbb: joined a group of 0.6 as {name}"));
                     return control::write(
                         out,
@@ -1410,6 +1416,12 @@ fn refusal(live: &Live, h: &Header) -> Option<&'static str> {
     Some(why)
 }
 
+/// Whether this device dials the other first when both dial: the lower ID
+/// does (docs/protocol.md, section 4, "Who dials whom").
+fn dials_first(me: &cbb_core::format::DeviceId, other: &cbb_core::format::DeviceId) -> bool {
+    me < other
+}
+
 /// How long discovery has to find a device of the group before a device
 /// that joined at an address dials it.
 const DISCOVERY_MOMENT: Duration = Duration::from_secs(3);
@@ -1421,6 +1433,7 @@ const DISCOVERY_MOMENT: Duration = Duration::from_secs(3);
 fn keep_joined(
     live: std::sync::Weak<Live>,
     addr: std::net::SocketAddr,
+    first: Option<cbb_core::format::DeviceId>,
     wait: Option<(Duration, Duration)>,
     log: Arc<dyn Fn(&str) + Send + Sync>,
 ) {
@@ -1433,16 +1446,25 @@ fn keep_joined(
             if l.is_closed() {
                 return;
             }
-            let waits = wait.is_some_and(|(moment, grace)| {
-                start.elapsed() < moment || (l.any_at_home() && start.elapsed() < grace)
-            });
-            if waits || !l.mesh.connected().is_empty() {
+            let connected = l.mesh.connected();
+            let waits = match first {
+                // The member there, which this device dials by the rule,
+                // until a connection to it is up.
+                Some(id) => connected.contains(&id),
+                None => {
+                    !connected.is_empty()
+                        || wait.is_some_and(|(moment, grace)| {
+                            start.elapsed() < moment || (l.any_at_home() && start.elapsed() < grace)
+                        })
+                }
+            };
+            if waits {
                 drop(l);
                 std::thread::sleep(MIN);
                 continue;
             }
             let start = Instant::now();
-            if let Err(e) = l.mesh.dial(addr, None) {
+            if let Err(e) = l.mesh.dial(addr, first) {
                 log(&format!("cbb: connection at {addr}, where this device joined: {}", e.for_log()));
             }
             drop(l);

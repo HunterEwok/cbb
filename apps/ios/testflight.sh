@@ -124,7 +124,8 @@ tail -n 5 "$tmp/archive.log"
 
 # Every app and extension in the archive carries this build's numbers: App
 # Store Connect refuses an upload whose bundles say otherwise, and only after
-# the archive has been signed and sent.
+# the archive has been signed and sent. Each carries the privacy manifest
+# (PrivacyInfo.xcprivacy) too, which App Review asks of every bundle.
 bad=0
 find "$archive/Products/Applications" -name Info.plist \( -path '*.app/Info.plist' -o -path '*.appex/Info.plist' \) >"$tmp/bundles"
 while IFS= read -r plist; do
@@ -132,6 +133,10 @@ while IFS= read -r plist; do
 	short=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist" 2>/dev/null || echo none)
 	if [ "$got" != "$build" ] || [ "$short" != "$version" ]; then
 		echo "testflight.sh: ${plist#"$archive"/} is $short ($got), not $version ($build)" >&2
+		bad=1
+	fi
+	if [ ! -f "$(dirname "$plist")/PrivacyInfo.xcprivacy" ]; then
+		echo "testflight.sh: ${plist#"$archive"/} has no PrivacyInfo.xcprivacy beside it" >&2
 		bad=1
 	fi
 done <"$tmp/bundles"

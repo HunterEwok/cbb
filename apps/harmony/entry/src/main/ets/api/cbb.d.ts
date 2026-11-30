@@ -1608,8 +1608,6 @@ export namespace cbb {
                 constructor(properties?: cbb.api.v1.ISettingsSet);
                 public maxCopy?: (number|null);
                 public maxCopyAway?: (number|null);
-                public _maxCopy?: "maxCopy";
-                public _maxCopyAway?: "maxCopyAway";
                 public static create(properties?: cbb.api.v1.ISettingsSet): cbb.api.v1.SettingsSet;
                 public static encode(message: cbb.api.v1.ISettingsSet, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.SettingsSet;
@@ -2294,8 +2292,6 @@ export namespace cbb {
                 constructor(properties?: cbb.api.v1.IGroupLifetimes);
                 public copyMs?: (number|null);
                 public secretMs?: (number|null);
-                public _copyMs?: "copyMs";
-                public _secretMs?: "secretMs";
                 public static create(properties?: cbb.api.v1.IGroupLifetimes): cbb.api.v1.GroupLifetimes;
                 public static encode(message: cbb.api.v1.IGroupLifetimes, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.GroupLifetimes;

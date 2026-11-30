@@ -22,6 +22,7 @@
     <string name="add_device">إضافة جهاز</string>
     <string name="admin">مشرف</string>
     <string name="advanced_settings">إعدادات متقدمة</string>
+    <string name="agree">موافق</string>
     <string name="all_devices">كل الأجهزة</string>
     <string name="app_info">معلومات التطبيق</string>
     <string name="appearance">المظهر</string>
@@ -33,6 +34,8 @@
     <string name="arrange_menu">قائمة الترتيب: %1$s</string>
     <string name="arrange_reset">العودة إلى ترتيب المجموعة</string>
     <string name="auto_send_body">لا يسمح Android للتطبيق بقراءة الحافظة إلا وهو في الواجهة. شغّل CBB في تسهيلات الاستخدام، فيذهب ما تنسخه إلى حواسيبك دون لمس؛ وسيقول Android حينها «لصق CBB من الحافظة» في كل مرة. دون ذلك، استخدم مربع «إرسال الحافظة» أو زر «إرسال» في الإشعار أو «مشاركة».</string>
+    <string name="auto_send_consent">اختياري. تستخدم مزامنة الحافظة خدمة تسهيلات الاستخدام في Android فقط لتلاحظ متى تنسخ نصًا. عندها تقرأ الحافظة للحظة وترسل ذلك النص مشفّرًا من طرف إلى طرف إلى أجهزة مجموعتك. لا تقرأ أي شيء آخر على الشاشة، ولا تحتفظ بشيء، ولا ترسل شيئًا إلينا أو إلى أي أحد خارج مجموعتك. كما تجعل زر تسهيلات الاستخدام إرسالًا سريعًا. يمكنك إيقافها في أي وقت من إعدادات تسهيلات الاستخدام.</string>
+    <string name="auto_send_consent_title">تشغيل مزامنة الحافظة؟</string>
     <string name="auto_send_off">متوقف</string>
     <string name="auto_send_on">يعمل</string>
     <string name="away_ask_title">تشغيل «في كل مكان»؟</string>
@@ -303,6 +306,7 @@
     <string name="no_computers">لا توجد حواسيب متصلة.</string>
     <string name="no_devices_match">لا توجد أجهزة مطابقة.</string>
     <string name="not_a_window_code">هذا ليس رمز QR لنافذة اقتران ولا أرقامها الستة. على هاتف من المجموعة، اضغط + لعرضها.</string>
+    <string name="not_now">ليس الآن</string>
     <string name="nothing_new">لا جديد للإرسال أو الجلب.</string>
     <string name="notice_ack_owed">لدى هذا الهاتف إزالة ليؤكدها؛ وسيفعل ذلك مع إجرائك التالي كمشرف.</string>
     <string name="notice_admins_silent">لا أخبار من المشرف %1$s منذ وقت طويل: تنتهي صلاحياته كمشرف بعد %2$d يومًا ما لم يتصل.</string>
@@ -352,6 +356,7 @@
     <string name="pause_hour">لمدة ساعة</string>
     <string name="pause_quarter">لمدة 15 دقيقة</string>
     <string name="period_overdue">انتهت صلاحية مفاتيح المجموعة للمزامنة خارج المنزل: لا يقبل المُرحِّل والمحاور أي جهاز حتى يجددها هذا الهاتف بمفتاح الجهاز الرئيسي.</string>
+    <string name="privacy_policy">سياسة الخصوصية</string>
     <string name="push_copy">نسخ</string>
     <string name="push_copy_waits">هناك نسخة بانتظارك. افتح التطبيق.</string>
     <string name="push_event_joined">انضم جهاز إلى مجموعتك. افتح التطبيق لرؤيته.</string>
@@ -565,9 +570,11 @@
     <string name="why_forwarder_down_t">مُعيد التوجيه لا يقبل هذا المحور.</string>
     <string name="why_frozen_d">اطلب من مالك المجموعة إعادة صلاحياته.</string>
     <string name="why_frozen_t">صلاحيات هذا الجهاز كجهاز موثوق موقوفة مؤقتًا.</string>
+    <string name="why_hub_not_met_d">أحضره إلى المنزل مرة واحدة والمحور يعمل: بعدها يصل إلى المحور من أي مكان.</string>
+    <string name="why_hub_not_met_t">«في كل مكان» مفعّل، لكن هذا الجهاز لم يلتقِ بالمحور في المنزل بعد.</string>
     <string name="why_hub_unreachable_d">تأكد من أن المحور يعمل ومتصل بالشبكة.</string>
     <string name="why_hub_unreachable_t">المحور %1$s لا يستجيب.</string>
-    <string name="why_hub_waiting_d">تأكد من تفعيل «في كل مكان» على الأجهزة الأخرى.</string>
+    <string name="why_hub_waiting_d">تصل إليه الأجهزة خارج المنزل بعد أن تلتقي به في المنزل و«في كل مكان» مفعّل.</string>
     <string name="why_hub_waiting_t">هذا الجهاز هو المحور، ولم يتصل به أي جهاز بعد.</string>
     <string name="why_muted_d">ألغِ كتمه من جهاز موثوق في المجموعة.</string>
     <string name="why_muted_t">هذا الجهاز مكتوم: لا تصل نُسخه إلى المجموعة.</string>

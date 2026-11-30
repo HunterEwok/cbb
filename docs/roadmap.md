@@ -225,10 +225,11 @@ documentation describes them.
     ([Maintaining: Android signing key](maintainers/maintaining.md#android-signing-key)) so
     sideloaded release APKs and self-updates remain installable under Android's developer
     registration requirement.
-  - Decide whether to publish on Google Play and with which key: Play App Signing uses a separate
-    Play-managed key (preventing cross-updates with GitHub APKs), whereas uploading with the
-    release key keeps one key across channels. Coordinate with the Wear OS app (which must share
-    the phone app's key) and F-Droid.
+  - Google Play: the `play` flavor and its bundles are built, signed with an upload key, and
+    Play App Signing holds a key of Google's, so the release key never goes to Google and Play
+    builds do not update GitHub or F-Droid ones
+    ([Maintaining: Google Play](maintainers/maintaining.md#google-play)). Remaining: the closed
+    test (12 testers for 14 days) and production access.
 - **40.** **Planned.** Apple Vision Pro (`visionOS`):
   1. Offer the iPad app in compatibility mode through TestFlight and the App Store (no build
      changes required).
@@ -239,9 +240,9 @@ documentation describes them.
      sync.
 - **43.** **Planned for 0.7.** App store submission requirements:
   - **Apple App Store (iPhone, Apple Watch, Mac)**:
-    - Add `PrivacyInfo.xcprivacy` declaring required-reason APIs (`UserDefaults`, file timestamps,
-      and similar) and set `ITSAppUsesNonExemptEncryption` in each `Info.plist`, documenting the
-      standard-encryption export answer in [Maintaining](maintainers/maintaining.md).
+    - Set `ITSAppUsesNonExemptEncryption` in each `Info.plist`, documenting the
+      standard-encryption export answer in [Maintaining](maintainers/maintaining.md). (Every
+      bundle carries `PrivacyInfo.xcprivacy`.)
     - Upload France's encryption declaration to App Store Connect, put the code Apple gives into
       the iPhone app's `Info.plist`, and only then offer the app in France.
     - A Mac App Store build: sandboxed, with the core inside the app instead of the root service,
@@ -251,13 +252,8 @@ documentation describes them.
       metadata and inside the app, ensure store text does not promise automatic background sending
       on iPhone, and provide beta description and feedback address for external TestFlight review.
   - **Google Play and IzzyOnDroid**:
-    - Add a dedicated prominent disclosure screen for the accessibility service reachable from Home
-      (a card "Send my copies by themselves, optional"), not only from Settings, clearly stating
-      what the service reads and does not read, with **Agree** and **Not now** (Back counts as
-      **Not now**); open Android Accessibility settings only after **Agree**, and reflect actual
-      service state in Settings.
-    - Cover remote paste through the accessibility service explicitly in the disclosure, store
-      listing, Play Console declaration, and review video.
+    - Cover the accessibility service's consent (`AutoSendConsent`) in the store listing, Play
+      Console declaration, and review video.
     - Verify on a physical phone whether `canRetrieveWindowContent` and cross-app events are needed
       for copy detection or only for remote paste's focused field, requesting only what is used.
     - Handle Android 17 Advanced Protection (and OEMs that disable accessibility services on
@@ -319,16 +315,14 @@ documentation describes them.
   command on each computer. See [Consent to sync away from home](#consent-to-sync-away-from-home).
 - **59.** **Planned before 0.6 release.** App store signing setup (must precede the 0.6 tag because
   an Android signing key cannot change after install):
-  - Record the Android release key SHA-256 fingerprint (`alias cbb`, stored in the **release**
-    environment) in [Maintaining: Android signing key](maintainers/maintaining.md#android-signing-key).
-  - RuStore (Android): upload the signed `cbb-fdroid-X.Y.Z.apk` (no self-updater, no Wear OS) rather
+  - RuStore (Android): upload the signed `cbb-rustore-android-X.Y.Z.apk`, the F-Droid build (no self-updater, no Wear OS) rather
     than an AAB so RuStore never holds the signing key and shares one certificate with GitHub and
     F-Droid builds.
   - RuStore (Aurora OS): sign Aurora 5 RPMs and device test builds with the `regular` developer
     certificate (via the `aurora` workflow after maintainer approval), never the public test key
     refused by Aurora 5.2.
-  - F-Droid: submit with `AllowedAPKSigningKeys` set to the release certificate following
-    [Maintaining](maintainers/maintaining.md).
+  - F-Droid: submit `packaging/fdroid/tools.cbb.yml` (its `AllowedAPKSigningKeys` is the release
+    certificate) following [Maintaining](maintainers/maintaining.md#f-droid).
 - **62.** **Planned for 0.7.** Sound, files, and screenshots on the ZX Spectrum Next (building on
   `.cbb show`):
   - `.cbb play`: decode the group's latest audio (MP3, AAC, WAV) on the Pi and play via I2S into

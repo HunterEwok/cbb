@@ -1825,16 +1825,16 @@
         <translation>Pide al propietario del grupo que le devuelva sus derechos.</translation>
     </message>
     <message>
+        <source>Bring it home once while the hub is on: then it reaches the hub from anywhere.</source>
+        <translation>Llévalo a casa una vez con el hub encendido: después llegará al hub desde cualquier lugar.</translation>
+    </message>
+    <message>
         <source>CBB %1 is available.</source>
         <translation>CBB %1 está disponible.</translation>
     </message>
     <message>
         <source>Check that the hub is on and online.</source>
         <translation>Comprueba que el hub está encendido y conectado.</translation>
-    </message>
-    <message>
-        <source>Check that the other devices have Everywhere on.</source>
-        <translation>Comprueba que los otros dispositivos tienen activado En todas partes.</translation>
     </message>
     <message>
         <source>Check the internet connection; CBB tries again by itself.</source>
@@ -1853,12 +1853,20 @@
         <translation>Los dispositivos fuera de casa podrían no alcanzarlo; CBB vuelve a intentarlo por sí solo.</translation>
     </message>
     <message>
+        <source>Devices reach it away from home after they meet it at home with Everywhere on.</source>
+        <translation>Los dispositivos llegan a él fuera de casa después de encontrarse con él en casa con En todas partes activado.</translation>
+    </message>
+    <message>
         <source>Everything syncs.</source>
         <translation>Todo se sincroniza.</translation>
     </message>
     <message>
         <source>Everywhere is on, but the group has no hub.</source>
         <translation>En todas partes está activado, pero el grupo no tiene hub.</translation>
+    </message>
+    <message>
+        <source>Everywhere is on, but this device has not met the hub at home yet.</source>
+        <translation>En todas partes está activado, pero este dispositivo aún no se ha encontrado con el hub en casa.</translation>
     </message>
     <message>
         <source>If this is your home network, mark it as home.</source>

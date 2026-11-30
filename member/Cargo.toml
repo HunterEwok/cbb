@@ -98,7 +98,7 @@ libc = "0.2.189"
 log = "0.4.34"
 mdns-sd = "0.22.0"
 prost = { version = "0.14", default-features = false, features = ["derive", "std"] }
-qrcode = { version = "0.14.1", default-features = false }
+qrcode = { version = "0.15.0", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.11"
