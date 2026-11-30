@@ -471,7 +471,7 @@
     <string name="share_allow">התרה</string>
     <string name="share_allowed_none">אין: הטלפון שואל כל אפליקציה.</string>
     <string name="share_always">תמיד לאפליקציה הזו</string>
-    <string name="share_ask_body">שיתוף, תפריט הבחירה והרשומה cbb send מאפשרים לכל אפליקציה להעביר ל-CBB טקסט או להתחיל סנכרון, ולכן הטלפון שואל קודם. „תמיד לאפליקציה הזו” מאפשר לאפליקציה הזו לעבור בלי לשאול.</string>
+    <string name="share_ask_body">שיתוף, תפריט הבחירה וקיצור הדרך „שליחה” מאפשרים לכל אפליקציה להעביר ל-CBB טקסט או להתחיל סנכרון, ולכן הטלפון שואל קודם. „תמיד לאפליקציה הזו” מאפשר לאפליקציה הזו לעבור בלי לשאול.</string>
     <string name="share_ask_switch">אפליקציות ששולחות בלי לשאול</string>
     <string name="share_confirm_body">%1$s העביר ל-CBB טקסט של %2$d תווים. הוא הולך לכל מחשב בקבוצה.</string>
     <string name="share_confirm_title">לשלוח את הטקסט הזה למחשבים שלכם?</string>

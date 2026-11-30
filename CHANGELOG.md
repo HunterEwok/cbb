@@ -90,6 +90,11 @@ All notable changes to cbb are documented in this file. The format follows
   copies of the `.ets` files as `.ts`; the source maps still name the `.ets` lines.
 
 ### Fixed
+- The Android app shows once in the list of apps: the one button without the app's screens
+  is now the Send shortcut in the menu of a long press on CBB's icon, which can be dragged to
+  the home screen, in place of a second "cbb send" app. Pixel's Quick Tap, which opens only
+  apps, no longer reaches it; the tile, the widget, the notification, Share and the selection
+  menu still do.
 - Every app's device page says where the device keeps its keys (in a file, in hardware or in
   proven hardware), as the group's records say; only `cbb status` showed it.
 - A push to a closed phone app shows the copy's text: the Android and iPhone apps had

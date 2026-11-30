@@ -869,7 +869,7 @@
   "Seven wrong PINs locked the admin key for good; the phone stays in the group as a member.": "PIN saba zisizo sahihi zimefunga ufunguo wa msimamizi kabisa; simu inabaki kwenye kikundi kama mwanachama.",
   "Share": "Shiriki",
   "Share the invitation": "Shiriki mwaliko",
-  "Share, the selection menu and the cbb send entry let any app hand CBB a text or start a sync, so the phone asks first. “Always for this app” lets that one app go without asking.": "Shiriki, menyu ya uteuzi na kipengee cha cbb send huruhusu programu yoyote kuipa CBB maandishi au kuanzisha usawazishaji, kwa hivyo simu huuliza kwanza. “Kila wakati kwa programu hii” huiruhusu programu hiyo bila kuuliza.",
+  "Share, the selection menu and the Send shortcut let any app hand CBB a text or start a sync, so the phone asks first. “Always for this app” lets that one app go without asking.": "Shiriki, menyu ya uteuzi na njia ya mkato ya “Tuma” huruhusu programu yoyote kuipa CBB maandishi au kuanzisha usawazishaji, kwa hivyo simu huuliza kwanza. “Kila wakati kwa programu hii” huiruhusu programu hiyo bila kuuliza.",
   "Shared": "Inashirikiwa",
   "Show a QR code here and scan it with the phone app, or make a group of computers with cbb new.": "Onyesha msimbo wa QR hapa na uuchanganue kwa programu ya simu, au uunde kikundi cha kompyuta kwa cbb new.",
   "Show as %1$s": "Onyesha kama %1$s",

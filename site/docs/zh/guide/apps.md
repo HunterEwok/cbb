@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 0ca24184d720 -->
+<!-- source: 98b66f03a492 -->
 # 应用
 
 写给在手机、平板电脑、手表、电视或电脑上使用 Connect Beyond Borders 应用的人。在电脑、路由器和服务器上安装后台服务见[安装](install.md)。工程细节见[应用规格说明](../apps.md)。
@@ -57,7 +57,7 @@ Connect Beyond Borders 为手机、平板电脑、手表、Android TV 和桌面�
   - 常驻 CBB 通知中的**发送**
   - 主屏幕上的**发送剪贴板**小组件
   - **分享 → Connect Beyond Borders** 或文本选择菜单（文件最多 100 MB）
-  - **cbb send** 启动器入口（可配合 Pixel 轻点背面或三星 Back-Tap 使用）
+  - 长按 CBB 图标弹出的菜单中的**发送**，也可以把它拖到主屏幕上作为单独的按钮
   - Android 快捷设置中的**同步**磁贴可切换同步开关（长按可打开应用）。
 - **Aurora OS 和 HarmonyOS**：打开应用即可按上述方式同步。**分享 → Connect Beyond Borders** 可发送文本、图片和文件（合计最多 50 MB）；在 HarmonyOS 上会先加入队列，并在你下次打开 **CBB** 时发送。Aurora OS 会在应用封面上显示状态和快捷同步操作；HarmonyOS 提供主屏幕小组件和实况窗状态显示。
 

@@ -471,7 +471,7 @@
     <string name="share_allow">Permitir</string>
     <string name="share_allowed_none">Ninguna: el teléfono pregunta a cada app.</string>
     <string name="share_always">Siempre para esta app</string>
-    <string name="share_ask_body">Compartir, el menú de selección y la entrada cbb send permiten a cualquier app pasarle un texto a CBB o iniciar una sincronización, así que el teléfono pregunta antes. «Siempre para esta app» deja pasar a esa app sin preguntar.</string>
+    <string name="share_ask_body">Compartir, el menú de selección y el acceso directo «Enviar» permiten a cualquier app pasarle un texto a CBB o iniciar una sincronización, así que el teléfono pregunta antes. «Siempre para esta app» deja pasar a esa app sin preguntar.</string>
     <string name="share_ask_switch">Apps que envían sin preguntar</string>
     <string name="share_confirm_body">%1$s pasó a CBB un texto de %2$d caracteres. Va a todos los ordenadores del grupo.</string>
     <string name="share_confirm_title">¿Enviar este texto a tus ordenadores?</string>

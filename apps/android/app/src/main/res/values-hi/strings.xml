@@ -471,7 +471,7 @@
     <string name="share_allow">अनुमति दें</string>
     <string name="share_allowed_none">कोई नहीं: फ़ोन हर ऐप से पूछता है।</string>
     <string name="share_always">इस ऐप के लिए हमेशा</string>
-    <string name="share_ask_body">शेयर, चयन मेनू और cbb send प्रविष्टि किसी भी ऐप को CBB को टेक्स्ट देने या सिंक शुरू करने देते हैं, इसलिए फ़ोन पहले पूछता है। “इस ऐप के लिए हमेशा” उस ऐप को बिना पूछे जाने देता है।</string>
+    <string name="share_ask_body">शेयर, चयन मेनू और “भेजें” शॉर्टकट किसी भी ऐप को CBB को टेक्स्ट देने या सिंक शुरू करने देते हैं, इसलिए फ़ोन पहले पूछता है। “इस ऐप के लिए हमेशा” उस ऐप को बिना पूछे जाने देता है।</string>
     <string name="share_ask_switch">बिना पूछे भेजने वाले ऐप</string>
     <string name="share_confirm_body">%1$s ने CBB को %2$d अक्षरों का टेक्स्ट दिया। यह समूह के हर कंप्यूटर पर जाता है।</string>
     <string name="share_confirm_title">यह टेक्स्ट अपने कंप्यूटरों पर भेजें?</string>

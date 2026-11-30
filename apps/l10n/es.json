@@ -869,7 +869,7 @@
   "Seven wrong PINs locked the admin key for good; the phone stays in the group as a member.": "Siete PIN incorrectos bloquearon la clave de administrador para siempre; el teléfono sigue en el grupo como miembro.",
   "Share": "Compartir",
   "Share the invitation": "Compartir la invitación",
-  "Share, the selection menu and the cbb send entry let any app hand CBB a text or start a sync, so the phone asks first. “Always for this app” lets that one app go without asking.": "Compartir, el menú de selección y la entrada cbb send permiten a cualquier app pasarle un texto a CBB o iniciar una sincronización, así que el teléfono pregunta antes. «Siempre para esta app» deja pasar a esa app sin preguntar.",
+  "Share, the selection menu and the Send shortcut let any app hand CBB a text or start a sync, so the phone asks first. “Always for this app” lets that one app go without asking.": "Compartir, el menú de selección y el acceso directo «Enviar» permiten a cualquier app pasarle un texto a CBB o iniciar una sincronización, así que el teléfono pregunta antes. «Siempre para esta app» deja pasar a esa app sin preguntar.",
   "Shared": "Compartido",
   "Show a QR code here and scan it with the phone app, or make a group of computers with cbb new.": "Muestra aquí un código QR y escanéalo con la app del teléfono, o crea un grupo de ordenadores con cbb new.",
   "Show as %1$s": "Mostrar como %1$s",

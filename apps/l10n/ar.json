@@ -869,7 +869,7 @@
   "Seven wrong PINs locked the admin key for good; the phone stays in the group as a member.": "قفلت سبعة رموز PIN خاطئة مفتاح المشرف نهائيًا؛ يبقى الهاتف في المجموعة عضوًا.",
   "Share": "مشاركة",
   "Share the invitation": "مشاركة الدعوة",
-  "Share, the selection menu and the cbb send entry let any app hand CBB a text or start a sync, so the phone asks first. “Always for this app” lets that one app go without asking.": "تتيح المشاركة وقائمة التحديد وإدخال cbb send لأي تطبيق أن يسلّم CBB نصًا أو يبدأ مزامنة، لذا يسأل الهاتف أولًا. «دائمًا لهذا التطبيق» يترك ذلك التطبيق يمرّ دون سؤال.",
+  "Share, the selection menu and the Send shortcut let any app hand CBB a text or start a sync, so the phone asks first. “Always for this app” lets that one app go without asking.": "تتيح المشاركة وقائمة التحديد واختصار «إرسال» لأي تطبيق أن يسلّم CBB نصًا أو يبدأ مزامنة، لذا يسأل الهاتف أولًا. «دائمًا لهذا التطبيق» يترك ذلك التطبيق يمرّ دون سؤال.",
   "Shared": "مشترك",
   "Show a QR code here and scan it with the phone app, or make a group of computers with cbb new.": "اعرض رمز QR هنا وامسحه باستخدام تطبيق الهاتف، أو أنشئ مجموعة حواسيب باستخدام cbb new.",
   "Show as %1$s": "العرض كـ %1$s",

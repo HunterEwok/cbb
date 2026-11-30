@@ -471,7 +471,7 @@
     <string name="share_allow">Ruhusu</string>
     <string name="share_allowed_none">Hakuna: simu huuliza kila programu.</string>
     <string name="share_always">Kila wakati kwa programu hii</string>
-    <string name="share_ask_body">Shiriki, menyu ya uteuzi na kipengee cha cbb send huruhusu programu yoyote kuipa CBB maandishi au kuanzisha usawazishaji, kwa hivyo simu huuliza kwanza. “Kila wakati kwa programu hii” huiruhusu programu hiyo bila kuuliza.</string>
+    <string name="share_ask_body">Shiriki, menyu ya uteuzi na njia ya mkato ya “Tuma” huruhusu programu yoyote kuipa CBB maandishi au kuanzisha usawazishaji, kwa hivyo simu huuliza kwanza. “Kila wakati kwa programu hii” huiruhusu programu hiyo bila kuuliza.</string>
     <string name="share_ask_switch">Programu zinazotuma bila kuuliza</string>
     <string name="share_confirm_body">%1$s kimeipa CBB maandishi ya herufi %2$d. Yanaenda kwa kila kompyuta ya kikundi.</string>
     <string name="share_confirm_title">Utume maandishi haya kwenye kompyuta zako?</string>

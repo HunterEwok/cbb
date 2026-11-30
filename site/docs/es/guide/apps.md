@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 0ca24184d720 -->
+<!-- source: 98b66f03a492 -->
 # Las apps
 
 Para cualquiera que use las apps de Connect Beyond Borders en un teléfono, una tableta, un reloj, un televisor o un ordenador. Para instalar el servicio en segundo plano en ordenadores, routers y servidores, consulta [Instalación](install.md). Para los detalles técnicos, consulta [Especificación de las apps](../apps.md).
@@ -57,7 +57,7 @@ La forma de copiar y pegar depende del sistema operativo de tu teléfono:
   - **Enviar** en la notificación permanente de CBB
   - El widget de la pantalla de inicio **Enviar portapapeles**
   - **Compartir → Connect Beyond Borders** o el menú de selección de texto (hasta 100 MB para archivos)
-  - La entrada del lanzador **cbb send** (usable con Toque rápido en Pixel o Back-Tap en Samsung)
+  - **Enviar** en el menú que aparece al mantener pulsado el icono de CBB, que también puedes arrastrar a la pantalla de inicio como un botón propio
   - El mosaico **Sincronizar** en los Ajustes rápidos de Android activa o desactiva la sincronización (mantén pulsado para abrir la app).
 - **Aurora OS y HarmonyOS:** Abrir la app sincroniza como arriba. **Compartir → Connect Beyond Borders** envía texto, imágenes y archivos (hasta 50 MB juntos); en HarmonyOS los pone en cola y **CBB** los envía la próxima vez que lo abras. Aurora OS muestra el estado y acciones rápidas de sincronización en la portada de la app; HarmonyOS incluye un widget de pantalla de inicio y estado en Live View.
 

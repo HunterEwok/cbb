@@ -468,14 +468,13 @@
     <string name="search_devices">Search devices</string>
     <string name="send">Send</string>
     <string name="send_copy">Send what I copied</string>
-    <string name="send_launcher" translatable="false">cbb send</string>
     <string name="send_share">Send to the computers</string>
     <string name="sent">Sent to the computers.</string>
     <string name="settings">Settings</string>
     <string name="share_allow">Allow</string>
     <string name="share_allowed_none">None: the phone asks every app.</string>
     <string name="share_always">Always for this app</string>
-    <string name="share_ask_body">Share, the selection menu and the cbb send entry let any app hand CBB a text or start a sync, so the phone asks first. “Always for this app” lets that one app go without asking.</string>
+    <string name="share_ask_body">Share, the selection menu and the Send shortcut let any app hand CBB a text or start a sync, so the phone asks first. “Always for this app” lets that one app go without asking.</string>
     <string name="share_ask_switch">Apps that send without asking</string>
     <string name="share_confirm_body">%1$s handed CBB a text of %2$d characters. It goes to every computer of the group.</string>
     <string name="share_confirm_title">Send this text to your computers?</string>

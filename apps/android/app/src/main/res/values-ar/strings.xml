@@ -471,7 +471,7 @@
     <string name="share_allow">سماح</string>
     <string name="share_allowed_none">لا شيء: يسأل الهاتف كل تطبيق.</string>
     <string name="share_always">دائمًا لهذا التطبيق</string>
-    <string name="share_ask_body">تتيح المشاركة وقائمة التحديد وإدخال cbb send لأي تطبيق أن يسلّم CBB نصًا أو يبدأ مزامنة، لذا يسأل الهاتف أولًا. «دائمًا لهذا التطبيق» يترك ذلك التطبيق يمرّ دون سؤال.</string>
+    <string name="share_ask_body">تتيح المشاركة وقائمة التحديد واختصار «إرسال» لأي تطبيق أن يسلّم CBB نصًا أو يبدأ مزامنة، لذا يسأل الهاتف أولًا. «دائمًا لهذا التطبيق» يترك ذلك التطبيق يمرّ دون سؤال.</string>
     <string name="share_ask_switch">تطبيقات ترسل دون سؤال</string>
     <string name="share_confirm_body">سلّم %1$s إلى CBB نصًا من %2$d حرفًا. يذهب إلى كل حاسوب في المجموعة.</string>
     <string name="share_confirm_title">إرسال هذا النص إلى حواسيبك؟</string>

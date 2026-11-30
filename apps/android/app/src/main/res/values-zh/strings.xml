@@ -471,7 +471,7 @@
     <string name="share_allow">允许</string>
     <string name="share_allowed_none">无：手机会询问每个应用。</string>
     <string name="share_always">对此应用始终允许</string>
-    <string name="share_ask_body">“分享”、选择菜单和 cbb send 入口可以让任何应用将文本交给 CBB 或开始同步，因此手机会先询问。“始终允许此应用”可让该应用无需询问。</string>
+    <string name="share_ask_body">“分享”、选择菜单和“发送”快捷方式可以让任何应用将文本交给 CBB 或开始同步，因此手机会先询问。“始终允许此应用”可让该应用无需询问。</string>
     <string name="share_ask_switch">无需询问即可发送的应用</string>
     <string name="share_confirm_body">%1$s 交给 CBB 一段 %2$d 个字符的文本。它会发送到群组中的每台电脑。</string>
     <string name="share_confirm_title">将此文本发送到你的电脑？</string>

@@ -66,6 +66,10 @@
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
             </intent-filter>
+            <!-- Send, in the menu of a long press on the app's icon (res/xml/shortcuts.xml). -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
 
         <!-- The one button without the app's screens, from this app: tile, notification, widget. -->
@@ -114,17 +118,6 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
-        <!-- "cbb send" in the launcher, for Quick Tap and back-tap apps that open an app. -->
-        <activity-alias
-            android:name=".SendLauncher"
-            android:exported="true"
-            android:label="@string/send_launcher"
-            android:targetActivity=".OutsideSendActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
 
         <!-- The Copy button of a push notification (PushSetup). -->
         <receiver

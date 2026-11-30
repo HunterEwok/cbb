@@ -869,7 +869,7 @@
   "Seven wrong PINs locked the admin key for good; the phone stays in the group as a member.": "连续七次输错 PIN，管理员密钥已被永久锁定；手机仍作为成员留在群组中。",
   "Share": "分享",
   "Share the invitation": "分享邀请",
-  "Share, the selection menu and the cbb send entry let any app hand CBB a text or start a sync, so the phone asks first. “Always for this app” lets that one app go without asking.": "“分享”、选择菜单和 cbb send 入口可以让任何应用将文本交给 CBB 或开始同步，因此手机会先询问。“始终允许此应用”可让该应用无需询问。",
+  "Share, the selection menu and the Send shortcut let any app hand CBB a text or start a sync, so the phone asks first. “Always for this app” lets that one app go without asking.": "“分享”、选择菜单和“发送”快捷方式可以让任何应用将文本交给 CBB 或开始同步，因此手机会先询问。“始终允许此应用”可让该应用无需询问。",
   "Shared": "共享",
   "Show a QR code here and scan it with the phone app, or make a group of computers with cbb new.": "在这里显示二维码并用手机应用扫描，或用 cbb new 创建电脑群组。",
   "Show as %1$s": "显示为 %1$s",

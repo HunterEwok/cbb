@@ -19,8 +19,9 @@ import kotlinx.coroutines.launch
 
 /**
  * The one button without the app's screens, for a moment and transparent:
- * from the Quick Settings tile, the notification, the "cbb send" launcher
- * entry (for Quick Tap or a back-tap app), Share and the selection menu.
+ * from the Quick Settings tile, the notification, the Send shortcut of the
+ * app's icon (for a home-screen icon or a gesture app), Share and the
+ * selection menu.
  * Once it has the input focus it reads the clipboard, which only an app
  * with the focus may, sends or fetches by the Home button's rule (or sends
  * the shared or selected text), says what it did in a toast and closes.
@@ -217,10 +218,10 @@ open class SendActivity : Activity() {
 }
 
 /**
- * The exported entries: Share, the selection menu and the "cbb send"
- * launcher entry (for Quick Tap or a back-tap app). Any app can open it, so
- * it asks first, unless the user allowed that app always, or the home
- * screen or the system opened the launcher entry.
+ * The exported entries: Share, the selection menu and the Send shortcut of
+ * the app's icon. Any app can open it, so it asks first, unless the user
+ * allowed that app always, or the home screen or the system opened the
+ * shortcut.
  */
 class OutsideSendActivity : SendActivity() {
     override val outside = true

@@ -104,7 +104,7 @@ In the user interface, the device that holds the group's root key is called the 
        and sends them on the next foreground launch. Ad-hoc debug builds lack the app group
        entitlement, so their share extension reports no group.
      - **Android:** The **Send clipboard** home-screen widget (`SendWidget`), ongoing notification
-       **Send** action, accessibility button/gesture, and **cbb send** launcher alias swap the
+       **Send** action, accessibility button/gesture, and the **Send** shortcut of the app's icon swap the
        clipboard through a brief transparent activity. The Quick Settings tile (`SyncTileService`)
        toggles **Sync** on tap (lit when on, struck through when off) and opens the app on long
        press or when not in a group.
@@ -690,10 +690,11 @@ restricted settings** before Android lets the user enable an accessibility servi
   (`OutsideSendActivity`, exported). Prompts **Allow** or **Always for this app**, identifying the
   calling app only from Android's system referrer (ignoring intent extras). Approved apps appear in
   Settings with an option to **Ask every app again**.
-- **cbb send** launcher alias (`SendLauncher`): Assignable to Pixel Quick Tap or Samsung Good Lock
-  RegiStar Back-Tap. Launches from the home screen or system UI sync immediately; launches from any
-  other app prompt with **Always for this app** so another app cannot silently pull group copies
-  onto the clipboard.
+- **Send** shortcut of the app's icon (`res/xml/shortcuts.xml`, opening `OutsideSendActivity`):
+  in the menu of a long press on the icon, and its own icon once dragged to the home screen, so the
+  launcher lists one app. Gesture apps that start shortcuts can use it. Launches from the home
+  screen or system UI sync immediately; launches from any other app prompt with **Always for this
+  app** so another app cannot silently pull group copies onto the clipboard.
 - System accessibility button or gesture when **Clipboard sync** is enabled.
 - Opening the app (opening-app rule).
 
