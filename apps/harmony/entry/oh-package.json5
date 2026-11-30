@@ -8,6 +8,7 @@
   "author": "HunterEwok",
   "license": "AGPL-3.0-only",
   "dependencies": {
-    "libcbb_napi.so": "file:./src/main/cpp/types/libcbb_napi"
+    "libcbb_napi.so": "file:./src/main/cpp/types/libcbb_napi",
+    "@ohos/protobufjs": "3.0.2"
   }
 }
