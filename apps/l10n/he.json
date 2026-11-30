@@ -1,5 +1,4 @@
 {
-  "${applicationName} sync": "סנכרון ב־${applicationName}",
   "%1 characters a second": "%1 תווים בשנייה",
   "%1 files": "%1 קבצים",
   "%1 files [aurora:Notifier]": "%1 קבצים",
@@ -909,7 +908,6 @@
   "Sync away from home is on": "הסנכרון מחוץ לבית פועל",
   "Sync away from home is on.": "הסנכרון מחוץ לבית פועל.",
   "Sync clipboard": "סנכרון הלוח",
-  "Sync clipboard with ${applicationName}": "סנכרון הלוח עם ${applicationName}",
   "Sync is off": "הסנכרון כבוי",
   "Sync is off here: the clipboard is this Mac's own.": "הסנכרון כבוי כאן: הלוח שייך ל-Mac הזה בלבד.",
   "Sync is off here: the clipboard is this computer's own.": "הסנכרון כבוי כאן: הלוח שייך למחשב הזה בלבד.",

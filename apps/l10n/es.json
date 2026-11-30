@@ -1,5 +1,4 @@
 {
-  "${applicationName} sync": "Sincronizar con ${applicationName}",
   "%1 characters a second": "%1 caracteres por segundo",
   "%1 files": "%1 archivos",
   "%1 files [aurora:Notifier]": "%1 archivos",
@@ -909,7 +908,6 @@
   "Sync away from home is on": "La sincronización fuera de casa está activada",
   "Sync away from home is on.": "La sincronización fuera de casa está activada.",
   "Sync clipboard": "Sincronizar portapapeles",
-  "Sync clipboard with ${applicationName}": "Sincronizar portapapeles con ${applicationName}",
   "Sync is off": "La sincronización está desactivada",
   "Sync is off here: the clipboard is this Mac's own.": "La sincronización está desactivada aquí: el portapapeles es solo de este Mac.",
   "Sync is off here: the clipboard is this computer's own.": "La sincronización está desactivada aquí: el portapapeles es solo de este ordenador.",

@@ -1,5 +1,4 @@
 {
-  "${applicationName} sync": "Sawazisha kwa ${applicationName}",
   "%1 characters a second": "Herufi %1 kwa sekunde",
   "%1 files": "Faili %1",
   "%1 files [aurora:Notifier]": "faili %1",
@@ -909,7 +908,6 @@
   "Sync away from home is on": "Kusawazisha ukiwa mbali na nyumbani kumewashwa",
   "Sync away from home is on.": "Kusawazisha ukiwa mbali na nyumbani kumewashwa.",
   "Sync clipboard": "Sawazisha ubao wa kunakili",
-  "Sync clipboard with ${applicationName}": "Sawazisha ubao wa kunakili na ${applicationName}",
   "Sync is off": "Usawazishaji umezimwa",
   "Sync is off here: the clipboard is this Mac's own.": "Usawazishaji umezimwa hapa: ubao wa kunakili ni wa Mac hii pekee.",
   "Sync is off here: the clipboard is this computer's own.": "Usawazishaji umezimwa hapa: ubao wa kunakili ni wa kompyuta hii pekee.",

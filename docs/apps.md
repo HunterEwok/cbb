@@ -1053,7 +1053,7 @@ metadata and icon live in `apps/android/app/fastlane/metadata/android` (`en-US` 
 - Every user-facing string comes from platform localization catalogs generated from a single source,
   `apps/l10n/<language>.json`, by `go run ./tools/strings` (`tools/strings/catalog/catalog.go`):
   - Apple String Catalogs (`*.xcstrings`) for iOS, ShareExtension, NotificationService, Watch,
-    Widgets, AppShortcuts, InfoPlist, and macOS.
+    Widgets, InfoPlist, and macOS.
   - Android XML (`apps/android/app/src/main/res/values*/strings.xml` and `apps/android/wear/...`).
   - Qt translation files (`apps/silica/translations/cbb-<language>.ts`).
   - HarmonyOS resources (`apps/harmony/{entry,wearable}/src/main/resources/*/element/string.json`).

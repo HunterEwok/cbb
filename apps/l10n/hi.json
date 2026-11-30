@@ -1,5 +1,4 @@
 {
-  "${applicationName} sync": "${applicationName} से सिंक",
   "%1 characters a second": "%1 अक्षर प्रति सेकंड",
   "%1 files": "%1 फ़ाइलें",
   "%1 files [aurora:Notifier]": "%1 फ़ाइलें",
@@ -909,7 +908,6 @@
   "Sync away from home is on": "घर से बाहर सिंक चालू है",
   "Sync away from home is on.": "घर से बाहर सिंक चालू है।",
   "Sync clipboard": "क्लिपबोर्ड सिंक करें",
-  "Sync clipboard with ${applicationName}": "${applicationName} के साथ क्लिपबोर्ड सिंक करें",
   "Sync is off": "सिंक बंद है",
   "Sync is off here: the clipboard is this Mac's own.": "यहाँ सिंक बंद है: क्लिपबोर्ड केवल इस Mac का है।",
   "Sync is off here: the clipboard is this computer's own.": "यहाँ सिंक बंद है: क्लिपबोर्ड केवल इस कंप्यूटर का है।",

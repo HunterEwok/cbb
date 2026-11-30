@@ -1,5 +1,4 @@
 {
-  "${applicationName} sync": "المزامنة عبر ${applicationName}",
   "%1 characters a second": "%1 حرفًا في الثانية",
   "%1 files": "ملفات: %1",
   "%1 files [aurora:Notifier]": "ملفات: %1",
@@ -909,7 +908,6 @@
   "Sync away from home is on": "المزامنة خارج المنزل تعمل",
   "Sync away from home is on.": "المزامنة خارج المنزل تعمل.",
   "Sync clipboard": "مزامنة الحافظة",
-  "Sync clipboard with ${applicationName}": "مزامنة الحافظة مع ${applicationName}",
   "Sync is off": "المزامنة متوقفة",
   "Sync is off here: the clipboard is this Mac's own.": "المزامنة متوقفة هنا: الحافظة خاصة بهذا الـ Mac.",
   "Sync is off here: the clipboard is this computer's own.": "المزامنة متوقفة هنا: الحافظة خاصة بهذا الحاسوب.",

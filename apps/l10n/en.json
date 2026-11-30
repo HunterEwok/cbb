@@ -1,5 +1,4 @@
 {
-  "${applicationName} sync": {"in": ["ios-shortcuts"]},
   "%1 characters a second": {"in": ["aurora:KeyboardPage"]},
   "%1 files": {"in": ["aurora:Member"]},
   "%1 files [aurora:Notifier]": {"en": "%1 files", "in": ["aurora:Notifier"]},
@@ -911,7 +910,6 @@
   "Sync away from home is on": {"in": ["mac"]},
   "Sync away from home is on.": {"in": ["mac", "tray"]},
   "Sync clipboard": {"in": ["harmony:widget_name", "ios", "ios-widgets"]},
-  "Sync clipboard with ${applicationName}": {"in": ["ios-shortcuts"]},
   "Sync is off": {"in": ["android:sync_off", "android:tile_sync_off", "aurora:CoverPage", "aurora:DeviceCard", "aurora:MainPage", "harmony:main_sync_off"]},
   "Sync is off here: the clipboard is this Mac's own.": {"in": ["mac"]},
   "Sync is off here: the clipboard is this computer's own.": {"in": ["tray"]},

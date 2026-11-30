@@ -1,5 +1,4 @@
 {
-  "${applicationName} sync": "${applicationName} 同步",
   "%1 characters a second": "每秒 %1 个字符",
   "%1 files": "%1 个文件",
   "%1 files [aurora:Notifier]": "%1 个文件",
@@ -909,7 +908,6 @@
   "Sync away from home is on": "离家同步已开启",
   "Sync away from home is on.": "离家同步已开启。",
   "Sync clipboard": "同步剪贴板",
-  "Sync clipboard with ${applicationName}": "与 ${applicationName} 同步剪贴板",
   "Sync is off": "同步已关闭",
   "Sync is off here: the clipboard is this Mac's own.": "此处同步已关闭：剪贴板仅属于这台 Mac。",
   "Sync is off here: the clipboard is this computer's own.": "此处同步已关闭：剪贴板仅属于这台电脑。",

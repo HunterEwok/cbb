@@ -1,5 +1,4 @@
 {
-  "${applicationName} sync": "${applicationName} синхронизировать",
   "%1 characters a second": "%1 знаков в секунду",
   "%1 files": "Файлов: %1",
   "%1 files [aurora:Notifier]": "файлов: %1",
@@ -909,7 +908,6 @@
   "Sync away from home is on": "Синхронизация вне дома включена",
   "Sync away from home is on.": "Синхронизация вне дома включена.",
   "Sync clipboard": "Синхронизировать буфер обмена",
-  "Sync clipboard with ${applicationName}": "Синхронизировать буфер обмена с ${applicationName}",
   "Sync is off": "Синхронизация выключена",
   "Sync is off here: the clipboard is this Mac's own.": "Синхронизация выключена: буфер обмена только этого Mac.",
   "Sync is off here: the clipboard is this computer's own.": "Синхронизация выключена: буфер обмена только этого компьютера.",
