@@ -106,6 +106,9 @@
     <string name="create_group">Создать группу</string>
     <string name="create_group_main_hint">Устройство, которое создаёт группу, хранит её главный ключ: лучше то, что всегда с вами, например телефон.</string>
     <string name="device_id">ID устройства</string>
+    <string name="device_keys_file">Ключи в файле</string>
+    <string name="device_keys_hardware">Ключи в оборудовании</string>
+    <string name="device_keys_proven">Ключи в проверенном оборудовании</string>
     <string name="devices">Устройства</string>
     <string name="error_action_refused">Устройство не выполнило действие.</string>
     <string name="error_arrangement">Плитки остались как были: такое изменение не подходит.</string>

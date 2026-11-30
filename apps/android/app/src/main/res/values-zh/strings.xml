@@ -106,6 +106,9 @@
     <string name="create_group">创建群组</string>
     <string name="create_group_main_hint">创建群组的设备保存群组的主密钥：最好是随身携带的设备，比如手机。</string>
     <string name="device_id">设备 ID</string>
+    <string name="device_keys_file">密钥在文件中</string>
+    <string name="device_keys_hardware">密钥在硬件中</string>
+    <string name="device_keys_proven">密钥在经认证的硬件中</string>
     <string name="devices">设备</string>
     <string name="error_action_refused">设备未运行该操作。</string>
     <string name="error_arrangement">磁贴保持原样：该更改不适用。</string>

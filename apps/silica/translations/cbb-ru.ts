@@ -2115,6 +2115,18 @@
         <translation>Компьютер</translation>
     </message>
     <message>
+        <source>Keys in a file</source>
+        <translation>Ключи в файле</translation>
+    </message>
+    <message>
+        <source>Keys in hardware</source>
+        <translation>Ключи в оборудовании</translation>
+    </message>
+    <message>
+        <source>Keys in proven hardware</source>
+        <translation>Ключи в проверенном оборудовании</translation>
+    </message>
+    <message>
         <source>Main device</source>
         <translation>Главное устройство</translation>
     </message>

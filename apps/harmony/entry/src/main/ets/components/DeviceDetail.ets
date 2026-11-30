@@ -10,7 +10,7 @@
 
 import { router } from '@kit.ArkUI';
 import { t } from '../core/Text';
-import { kind, line, mark, nameOf, role, status } from '../common/Devices';
+import { keys, kind, line, mark, nameOf, role, status } from '../common/Devices';
 import { app } from '../model/AppModel';
 import { Device as DeviceInfo } from '../model/Member';
 
@@ -109,7 +109,8 @@ export struct DeviceDetail {
           Text([mark(this.device() as DeviceInfo), (this.device() as DeviceInfo).self === true ? '' : status(this.device() as DeviceInfo)]
             .filter((s: string) => s.length > 0).join(' · '))
             .fontColor($r('app.color.secondary'))
-          Text(line(this.device() as DeviceInfo)).fontColor($r('app.color.accent'))
+          Text([line(this.device() as DeviceInfo), keys(this.device() as DeviceInfo)]
+            .filter((s: string) => s.length > 0).join(' · ')).fontColor($r('app.color.accent'))
 
           // This phone's sync, or for an admin another device's, through a
           // mode command it signs.

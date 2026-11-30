@@ -265,6 +265,9 @@ final class AppModel: ObservableObject {
         /// Its keys sit in a file, as its hello or else its record says: a
         /// thief with it can copy them.
         var keysInFile = false
+        /// Where its keys are, as the group's records say: "file",
+        /// "hardware" or "proven"; nil when unknown.
+        var keys: String?
         /// It is a rootless install, as its hello or else its record says:
         /// never an admin or a hub (D-79).
         var rootless = false

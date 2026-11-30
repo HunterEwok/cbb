@@ -2115,6 +2115,18 @@
         <translation>מחשב</translation>
     </message>
     <message>
+        <source>Keys in a file</source>
+        <translation>מפתחות בקובץ</translation>
+    </message>
+    <message>
+        <source>Keys in hardware</source>
+        <translation>מפתחות בחומרה</translation>
+    </message>
+    <message>
+        <source>Keys in proven hardware</source>
+        <translation>מפתחות בחומרה מאומתת</translation>
+    </message>
+    <message>
         <source>Main device</source>
         <translation>מכשיר ראשי</translation>
     </message>

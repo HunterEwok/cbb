@@ -2115,6 +2115,18 @@
         <translation>कंप्यूटर</translation>
     </message>
     <message>
+        <source>Keys in a file</source>
+        <translation>कुंजियाँ फ़ाइल में</translation>
+    </message>
+    <message>
+        <source>Keys in hardware</source>
+        <translation>कुंजियाँ हार्डवेयर में</translation>
+    </message>
+    <message>
+        <source>Keys in proven hardware</source>
+        <translation>कुंजियाँ प्रमाणित हार्डवेयर में</translation>
+    </message>
+    <message>
         <source>Main device</source>
         <translation>मुख्य डिवाइस</translation>
     </message>

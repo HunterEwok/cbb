@@ -158,7 +158,8 @@ In the user interface, the device that holds the group's root key is called the 
    connected computer reaches counts as online, as the core's `devices` says on every phone (iOS
    and Android show it as "online through the hub"). Tapping a tile opens its detail card:
    - **Header and details:** Icon, name, online/offline status, badges (**main device**, **admin**,
-     **hub**, **frozen**, plus **This phone** on iOS), OS and CBB version line, and a **More**
+     **hub**, **frozen**, plus **This phone** on iOS), a line of OS, CBB version and where its keys
+     are (in a file, in hardware, in proven hardware), and a **More**
      section listing device type, MAC address, role, copy flags, standing, hub status, and device ID.
      (On Android, `LiveGroup.devices06` populates `osVersion`, `version`, `mac`, and `form` for
      this phone only.)
@@ -534,7 +535,7 @@ polls status and devices every 4 seconds.
   and filters appear with more than 12 other devices. Every tile includes the corner mute/sync
   button (`MuteCorner`).
 - **Device card (`DeviceDetail.swift`):** Shows name, online dot, badges (**This Mac**, **main
-  device**, **admin**, **hub**, **frozen**), OS and CBB version, **Sync** switch (`cbb sync -on` on
+  device**, **admin**, **hub**, **frozen**), OS, CBB version and where its keys are, **Sync** switch (`cbb sync -on` on
   admins for remote computers), **Mute** / **Unmute** (direct control socket `mute`/`unmute` for
   this Mac; `cbb mute -on` / `cbb unmute -on` for other devices), and **More** (type, MAC address,
   role, copies, standing, away/hub status, last seen, device ID).
@@ -597,7 +598,7 @@ clipboard agent keep syncing independently.
   the tray, and launching `cbb-desktop` again reopens the window. Search and filters appear with
   more than 12 other devices.
 - **Device card and tiles (`frontend/app.js`):** Shows name, online dot, badges (**This computer**,
-  **main device**, **admin**, **hub**, **frozen**), OS and CBB version, **Sync** switch, **Mute** /
+  **main device**, **admin**, **hub**, **frozen**), OS, CBB version and where its keys are, **Sync** switch, **Mute** /
   **Unmute** (direct control socket for this computer; `cbb mute -on` / `cbb unmute -on` for other
   devices), **More**, and hub controls (non-hub hub line and tunnel/forwarder controls appear when
   **Advanced settings** is enabled; supports forward-only hubs via `MakeHub` /

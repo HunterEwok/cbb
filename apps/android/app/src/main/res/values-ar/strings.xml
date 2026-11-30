@@ -106,6 +106,9 @@
     <string name="create_group">إنشاء مجموعة</string>
     <string name="create_group_main_hint">الجهاز الذي ينشئ المجموعة يحفظ مفتاحها الرئيسي: الأفضل أن يكون جهازًا معك دائمًا، مثل هاتفك.</string>
     <string name="device_id">معرّف الجهاز</string>
+    <string name="device_keys_file">المفاتيح في ملف</string>
+    <string name="device_keys_hardware">المفاتيح في العتاد</string>
+    <string name="device_keys_proven">المفاتيح في عتاد موثَّق</string>
     <string name="devices">الأجهزة</string>
     <string name="error_action_refused">لم يشغّل الجهاز الإجراء.</string>
     <string name="error_arrangement">تبقى المربعات كما كانت: ذلك التغيير غير مناسب.</string>

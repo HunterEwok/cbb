@@ -2115,6 +2115,18 @@
         <translation>حاسوب</translation>
     </message>
     <message>
+        <source>Keys in a file</source>
+        <translation>المفاتيح في ملف</translation>
+    </message>
+    <message>
+        <source>Keys in hardware</source>
+        <translation>المفاتيح في العتاد</translation>
+    </message>
+    <message>
+        <source>Keys in proven hardware</source>
+        <translation>المفاتيح في عتاد موثَّق</translation>
+    </message>
+    <message>
         <source>Main device</source>
         <translation>الجهاز الرئيسي</translation>
     </message>

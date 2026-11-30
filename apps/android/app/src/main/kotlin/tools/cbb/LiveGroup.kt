@@ -173,6 +173,8 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         val canMakeAdmin: Boolean = false,
         /** Its keys sit in a file: a thief with it can copy them. */
         val keysInFile: Boolean = false,
+        /** Where its keys are, as the group's records say: "file", "hardware" or "proven"; null if unknown. */
+        val keys: String? = null,
         /** It is a rootless install: never an admin or a hub (D-79). */
         val rootless: Boolean = false,
         /** An admin computer another admin froze: the root or an admin phone unfreezes or removes it. */
@@ -381,7 +383,14 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
                     },
                     os = d.os.ifEmpty { null }, isSelf = self, admin = d.admin, isRoot = d.root,
                     canMakeAdmin = root && !self && d.offers_admin,
-                    keysInFile = d.key == KeyLevel.KEY_FILES, rootless = d.rootless, frozen = d.frozen,
+                    keysInFile = d.key == KeyLevel.KEY_FILES,
+                    keys = when (d.key) {
+                        KeyLevel.KEY_FILES -> "file"
+                        KeyLevel.KEY_HARDWARE -> "hardware"
+                        KeyLevel.KEY_PROVEN -> "proven"
+                        else -> null
+                    },
+                    rootless = d.rootless, frozen = d.frozen,
                     device = if (self) ownDevice.cleaned else Member.DeviceInfo(osVersion = d.os_version.ifEmpty { null }, version = d.version.ifEmpty { null }).cleaned,
                     mode = if (self) syncMode else if (d.standing?.sync_off == true) "own" else null,
                     hub = when {

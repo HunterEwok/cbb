@@ -106,6 +106,9 @@
     <string name="create_group">Unda kikundi</string>
     <string name="create_group_main_hint">Kifaa kinachounda kikundi hushika ufunguo wake mkuu: bora kiwe kile kilicho nawe kila wakati, kama simu yako.</string>
     <string name="device_id">Kitambulisho cha kifaa</string>
+    <string name="device_keys_file">Funguo kwenye faili</string>
+    <string name="device_keys_hardware">Funguo kwenye maunzi</string>
+    <string name="device_keys_proven">Funguo kwenye maunzi yaliyothibitishwa</string>
     <string name="devices">Vifaa</string>
     <string name="error_action_refused">Kifaa hakikuendesha kitendo.</string>
     <string name="error_arrangement">Vigae vinabaki kama vilivyokuwa: badiliko hilo halifai.</string>

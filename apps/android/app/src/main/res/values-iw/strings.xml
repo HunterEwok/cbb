@@ -106,6 +106,9 @@
     <string name="create_group">יצירת קבוצה</string>
     <string name="create_group_main_hint">המכשיר שיוצר את הקבוצה שומר את המפתח הראשי שלה: עדיף מכשיר שתמיד איתכם, כמו הטלפון.</string>
     <string name="device_id">מזהה מכשיר</string>
+    <string name="device_keys_file">מפתחות בקובץ</string>
+    <string name="device_keys_hardware">מפתחות בחומרה</string>
+    <string name="device_keys_proven">מפתחות בחומרה מאומתת</string>
     <string name="devices">מכשירים</string>
     <string name="error_action_refused">המכשיר לא הפעיל את הפעולה.</string>
     <string name="error_arrangement">האריחים נשארים כמו שהיו: השינוי הזה לא מתאים.</string>

@@ -2115,6 +2115,18 @@
         <translation>Ordenador</translation>
     </message>
     <message>
+        <source>Keys in a file</source>
+        <translation>Claves en un archivo</translation>
+    </message>
+    <message>
+        <source>Keys in hardware</source>
+        <translation>Claves en hardware</translation>
+    </message>
+    <message>
+        <source>Keys in proven hardware</source>
+        <translation>Claves en hardware verificado</translation>
+    </message>
+    <message>
         <source>Main device</source>
         <translation>Dispositivo principal</translation>
     </message>

@@ -108,6 +108,9 @@
     <string name="create_group">Create a group</string>
     <string name="create_group_main_hint">The device that makes the group holds its main key: best one that is always with you, such as your phone.</string>
     <string name="device_id">Device ID</string>
+    <string name="device_keys_file">Keys in a file</string>
+    <string name="device_keys_hardware">Keys in hardware</string>
+    <string name="device_keys_proven">Keys in proven hardware</string>
     <string name="devices">Devices</string>
     <string name="error_action_refused">The device did not run the action.</string>
     <string name="error_arrangement">The tiles stay as they were: that change does not fit.</string>

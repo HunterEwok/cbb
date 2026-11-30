@@ -500,6 +500,12 @@ final class LiveGroup: GroupController {
             c.isRoot = d.root
             c.canMakeAdmin = root && !me && d.offersAdmin
             c.keysInFile = d.key == .keyFiles
+            c.keys = switch d.key {
+            case .keyFiles: "file"
+            case .keyHardware: "hardware"
+            case .keyProven: "proven"
+            default: nil
+            }
             c.rootless = d.rootless
             c.frozen = d.frozen
             c.device = me ? Self.ownDevice : Member.DeviceInfo(osVersion: d.osVersion.isEmpty ? nil : d.osVersion,

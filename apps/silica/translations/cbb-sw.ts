@@ -2115,6 +2115,18 @@
         <translation>Kompyuta</translation>
     </message>
     <message>
+        <source>Keys in a file</source>
+        <translation>Funguo kwenye faili</translation>
+    </message>
+    <message>
+        <source>Keys in hardware</source>
+        <translation>Funguo kwenye maunzi</translation>
+    </message>
+    <message>
+        <source>Keys in proven hardware</source>
+        <translation>Funguo kwenye maunzi yaliyothibitishwa</translation>
+    </message>
+    <message>
         <source>Main device</source>
         <translation>Kifaa kikuu</translation>
     </message>

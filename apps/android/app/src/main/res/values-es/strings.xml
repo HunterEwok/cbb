@@ -106,6 +106,9 @@
     <string name="create_group">Crear un grupo</string>
     <string name="create_group_main_hint">El dispositivo que crea el grupo guarda su clave principal: mejor uno que siempre lleves contigo, como tu teléfono.</string>
     <string name="device_id">ID del dispositivo</string>
+    <string name="device_keys_file">Claves en un archivo</string>
+    <string name="device_keys_hardware">Claves en hardware</string>
+    <string name="device_keys_proven">Claves en hardware verificado</string>
     <string name="devices">Dispositivos</string>
     <string name="error_action_refused">El dispositivo no ejecutó la acción.</string>
     <string name="error_arrangement">Los mosaicos se quedan como estaban: ese cambio no encaja.</string>

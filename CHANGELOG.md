@@ -90,6 +90,8 @@ All notable changes to cbb are documented in this file. The format follows
   copies of the `.ets` files as `.ts`; the source maps still name the `.ets` lines.
 
 ### Fixed
+- Every app's device page says where the device keeps its keys (in a file, in hardware or in
+  proven hardware), as the group's records say; only `cbb status` showed it.
 - A push to a closed phone app shows the copy's text: the Android and iPhone apps had
   nothing that gave their push vault the sealing secrets and the group's devices, so every
   push read "something new in your group". The app API's `host.push.opening` gives them, and

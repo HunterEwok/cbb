@@ -2115,6 +2115,18 @@
         <translation>电脑</translation>
     </message>
     <message>
+        <source>Keys in a file</source>
+        <translation>密钥在文件中</translation>
+    </message>
+    <message>
+        <source>Keys in hardware</source>
+        <translation>密钥在硬件中</translation>
+    </message>
+    <message>
+        <source>Keys in proven hardware</source>
+        <translation>密钥在经认证的硬件中</translation>
+    </message>
+    <message>
         <source>Main device</source>
         <translation>主设备</translation>
     </message>

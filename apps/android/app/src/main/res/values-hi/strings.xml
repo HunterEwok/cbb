@@ -106,6 +106,9 @@
     <string name="create_group">समूह बनाएँ</string>
     <string name="create_group_main_hint">जो डिवाइस समूह बनाता है, वही उसकी मुख्य कुंजी रखता है: बेहतर है कि वह हमेशा आपके पास रहे, जैसे आपका फ़ोन।</string>
     <string name="device_id">डिवाइस ID</string>
+    <string name="device_keys_file">कुंजियाँ फ़ाइल में</string>
+    <string name="device_keys_hardware">कुंजियाँ हार्डवेयर में</string>
+    <string name="device_keys_proven">कुंजियाँ प्रमाणित हार्डवेयर में</string>
     <string name="devices">डिवाइस</string>
     <string name="error_action_refused">डिवाइस ने क्रिया नहीं चलाई।</string>
     <string name="error_arrangement">टाइलें जैसी थीं वैसी ही रहती हैं: वह बदलाव फ़िट नहीं होता।</string>

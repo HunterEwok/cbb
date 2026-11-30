@@ -177,7 +177,8 @@ struct DeviceDetailView: View {
                         }
                     }
                 }
-                let line = [d.systemWithVersion, d.device?.version.map { "CBB " + $0 }].compactMap { $0 }.joined(separator: " · ")
+                let line = [d.systemWithVersion, d.device?.version.map { "CBB " + $0 }, Self.keys(d)].compactMap { $0 }
+                    .joined(separator: " · ")
                 if !line.isEmpty {
                     Text(verbatim: line).font(.caption).foregroundStyle(palette.textDim)
                 }
@@ -190,6 +191,16 @@ struct DeviceDetailView: View {
     }
 
     /// Its badges: this phone, main device or admin, hub, frozen.
+    /// Where the device's keys are, as the group's records say.
+    static func keys(_ d: AppModel.Computer) -> String? {
+        switch d.keys {
+        case "file": String(localized: "Keys in a file", bundle: .app)
+        case "hardware": String(localized: "Keys in hardware", bundle: .app)
+        case "proven": String(localized: "Keys in proven hardware", bundle: .app)
+        default: nil
+        }
+    }
+
     static func badges(_ d: AppModel.Computer, hub: Bool) -> [String] {
         var out: [String] = []
         if d.isSelf { out.append(String(localized: "This phone", bundle: .app)) }

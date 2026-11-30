@@ -58,6 +58,9 @@ export interface Device {
   mac?: string;
   // An admin muted it, as its standing says.
   muted?: boolean;
+  // Where its keys are, as the group's records say: "file", "hardware" or
+  // "proven"; "" when unknown.
+  keys?: string;
 }
 
 // Why the phone does not sync (docs/apps.md "Why it does not sync"), the
@@ -131,8 +134,22 @@ export function deviceOf(d: cbb.api.v1.IDevice): Device {
     os: d.os ?? '', admin: d.admin === true, root: d.root === true, frozen: d.frozen === true,
     online: d.online === true, through: d.throughHub === true, self: d.self === true, listed: d.unlisted !== true, caps: d.caps ?? [],
     mode: d.mode ?? '', version: d.version ?? '', os_version: d.osVersion ?? '', mac: d.mac ?? '',
-    muted: d.standing?.muted === true
+    muted: d.standing?.muted === true, keys: keysOf(d.key)
   };
+}
+
+// Where a device's keys are, as Device.keys names it.
+function keysOf(k: cbb.api.v1.KeyLevel | null | undefined): string {
+  switch (k) {
+    case cbb.api.v1.KeyLevel.KEY_FILES:
+      return 'file';
+    case cbb.api.v1.KeyLevel.KEY_HARDWARE:
+      return 'hardware';
+    case cbb.api.v1.KeyLevel.KEY_PROVEN:
+      return 'proven';
+    default:
+      return '';
+  }
 }
 
 // The key level as the pages name it.
