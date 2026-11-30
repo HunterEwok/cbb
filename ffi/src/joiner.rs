@@ -76,6 +76,10 @@ struct NewArgs {
     /// A remote invitation's text, to join from afar in place of a window.
     #[serde(default)]
     invite: String,
+    /// Where the phone keeps its keys: "hardware" or "file"; the admitter
+    /// takes its word for its first record. Empty says nothing.
+    #[serde(default)]
+    store: String,
 }
 
 #[derive(Clone, Serialize)]
@@ -223,6 +227,12 @@ impl Joiner {
         let sh = shared.clone();
         let mut info = Info::new(&a.name, cbb_core::format::print::os_number(&a.os), ROLE_PHONE);
         info.caps = 0;
+        info.store = match a.store.as_str() {
+            "hardware" => cbb_core::records::body::STORE_HARDWARE,
+            "file" => cbb_core::records::body::STORE_FILE,
+            "" => 0,
+            s => return Err(Error::msg(format!("the key store is hardware or file, not {s:?}"))),
+        };
         std::thread::Builder::new()
             .name("pair-join".into())
             .spawn(move || {

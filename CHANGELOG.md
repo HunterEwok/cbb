@@ -90,6 +90,10 @@ All notable changes to cbb are documented in this file. The format follows
   copies of the `.ets` files as `.ts`; the source maps still name the `.ets` lines.
 
 ### Fixed
+- A device that joins with its keys in hardware is recorded so from the start: the joiner says
+  where it keeps its keys at pairing (format, section 11.2, `store`), and the admitter writes
+  `hardware` in its first record when it says so, as the hello says later. Computers with their
+  keys in the TPM or the Secure Enclave and phones no longer show "in a file" right after joining.
 - On Android the line of the last received copy keeps its text beside Copy, which no longer
   takes the whole width and squeezed the text to one letter a line; the two buttons of the card
   that says the main device changed share the row.

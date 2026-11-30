@@ -292,6 +292,7 @@ pub static INFO: Table = Table {
         f(7, "pair/info/keys", ENV, false),
         f(8, "pair/info/device", Ty::Map(&INFO_DEVICE), false),
         f(9, "pair/info/invite", INVITE_ID, false),
+        f(10, "pair/info/store", Ty::Uint { min: 1, max: 3 }, false),
     ],
 };
 

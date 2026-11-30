@@ -266,6 +266,7 @@ fn join(inner: &Arc<Inner>, j: api::process_open::Join) -> Result<(String, api::
     let mut req = json!({
         "dir": inner.cfg.dir, "name": if j.name.is_empty() { inner.cfg.name.clone() } else { j.name.clone() },
         "os": inner.cfg.os, "public": key_b64(inner.device),
+        "store": if inner.cfg.keys_in_file { "file" } else { "hardware" },
     });
     match j.code.ok_or_else(|| refused("api/args", "Give the code to join with."))? {
         Code::Qr(q) => put(&mut req, "qr", json!(q)),

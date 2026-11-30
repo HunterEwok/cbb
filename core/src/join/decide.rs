@@ -22,7 +22,7 @@
 
 use crate::records::body::{
     AdminKind, CAP_HUB, Device, POWER_ADMIT, RIGHT_HUB, RIGHT_READ, RIGHT_SECRETS, RIGHT_SEND, ROLE_LEAF, STORE_FILE,
-    STORE_PROVEN,
+    STORE_HARDWARE, STORE_PROVEN,
 };
 use crate::records::eval::DeviceState;
 use crate::records::{Key, KeyHash, State};
@@ -168,11 +168,16 @@ pub fn joiner_record(
     d.os = info.os;
     d.caps = info.caps;
     d.guarded = guarded;
+    // Evidence the admitter checked proves the store; without it the
+    // admitter takes the joiner's word for a hardware key store, as the
+    // root takes a member's hello, so an honest device that keeps its keys
+    // in hardware is recorded so from the start (the owner, 2026-11-30).
     match (checked.proof, info.role) {
         (Some(p), r) if r != ROLE_LEAF && (1..=3).contains(&p) => {
             d.store = STORE_PROVEN;
             d.proof = p;
         }
+        _ if info.store == STORE_HARDWARE => d.store = STORE_HARDWARE,
         _ => d.store = STORE_FILE,
     }
     match signer {

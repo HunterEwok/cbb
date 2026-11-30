@@ -550,7 +550,19 @@ fn who_admits_whom() {
     let d = joiner_record_any(&st, Signer::Admin, laptop_dev.as_ref(), &point(&tv), &ask, Checked::default(), wide)
         .unwrap();
     assert_eq!(d.rights, RIGHT_READ | RIGHT_SEND);
-    assert_eq!(d.store, STORE_FILE, "no evidence: a file, whatever the device says");
+    assert_eq!(d.store, STORE_FILE, "no evidence and no word: a file");
+    // Without evidence the joiner's word for hardware stands; a proof is
+    // never taken on its word.
+    let mut said = info("tv", ROLE_MEMBER);
+    said.caps = CAP_HUB;
+    said.store = STORE_HARDWARE;
+    let d = joiner_record_any(&st, Signer::Admin, laptop_dev.as_ref(), &point(&tv), &said, Checked::default(), wide)
+        .unwrap();
+    assert_eq!((d.store, d.proof), (STORE_HARDWARE, 0), "its word: hardware");
+    said.store = STORE_ROOTLESS;
+    let d = joiner_record_any(&st, Signer::Admin, laptop_dev.as_ref(), &point(&tv), &said, Checked::default(), wide)
+        .unwrap();
+    assert_eq!(d.store, STORE_FILE, "rootless is the root's word on its hello, not the joiner's");
     assert!(d.admin.is_none());
 
     // An ordinary leaf: any admin; a guarded one: the root alone.
