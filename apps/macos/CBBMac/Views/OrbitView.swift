@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import CBBAPI
+import CBBModel
 import SwiftUI
 
 /// The devices around this Mac, on one or two orbits, as the iPhone app
 /// draws them on big screens: this Mac is the centre; a device, this Mac
 /// too, opens its details.
 struct OrbitView: View {
-    let devices: [Control.Device]
-    let me: Control.Device?
+    let devices: [Device]
+    let me: Device?
     let selected: String?
     let select: (String) -> Void
     @Environment(\.palette) private var palette
@@ -79,7 +81,7 @@ struct OrbitView: View {
 
 /// A device on an orbit: its icon with the live dot, its name.
 struct OrbitNode: View {
-    let device: Control.Device
+    let device: Device
     let chosen: Bool
     let open: () -> Void
     @Environment(\.palette) private var palette

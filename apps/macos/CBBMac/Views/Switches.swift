@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import CBBAPI
+import CBBModel
 import AppKit
 import SwiftUI
 
@@ -162,7 +164,7 @@ struct RecoverySheet: View {
     /// device starts among them.
     @State private var leave: Set<String> = []
 
-    private var others: [Control.Device] { model.devices.filter { !$0.isSelf } }
+    private var others: [Device] { model.devices.filter { !$0.isSelf } }
     private var secret: String { (card ? pin : key).trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {

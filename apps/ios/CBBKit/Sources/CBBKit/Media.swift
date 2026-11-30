@@ -3,126 +3,12 @@
 
 import Foundation
 
-/// The manifest of a media event: images or files (docs/format.md,
-/// section 10.3), checked as Go's package clip does. The kit takes the
-/// event and its plain-text alternative; fetching the content comes later.
+/// The names of a copy's files (docs/format.md, section 10.3), checked as
+/// Go's package clip does: the app makes the names of the files the user
+/// shares ones every system takes before they go to the engine.
 public enum Media {
-    /// The largest copy, all its parts together, that the group carries.
-    public static let maxMedia: Int64 = 1 << 30
-    /// A blob's segment before sealing, and after (the core's
-    /// `copies::blob::SEGMENT` and `SEALED_SEGMENT`).
-    public static let segment = 64 << 10
-    public static let sealedSegment: Int64 = Int64(segment) + 16
-
-    /// The size of the sealed blob of n bytes of parts, as a fetch's limit
-    /// counts it (the core's `copies::blob::sealed_size`).
-    public static func blobSize(_ n: Int64) -> Int64 { (n + Int64(segment) - 1) / Int64(segment) * sealedSegment }
-    public static let maxParts = 10_000
-    public static let maxTypes = 8
-    public static let maxPaths = 2 << 20
     public static let maxPath = 16 << 10
     public static let maxName = 765
-    /// The largest plain-text alternative of a media event, in bytes of UTF-8.
-    public static let maxAltText = 256 << 10
-    public static let types: Set<String> = ["image/png", "image/jpeg", "image/gif", "text/html"]
-
-    /// What a media event's content is.
-    public struct Manifest: Codable, Equatable, Sendable {
-        public var size: Int64
-        public var parts: [Part]
-
-        public init(size: Int64, parts: [Part]) { (self.size, self.parts) = (size, parts) }
-
-        public init(from decoder: Decoder) throws {
-            let c = try decoder.container(keyedBy: CodingKeys.self)
-            size = try c.decodeIfPresent(Int64.self, forKey: .size) ?? 0
-            parts = try c.decodeIfPresent([Part].self, forKey: .parts) ?? []
-        }
-
-        /// Whether it is a copy of files, not clipboard data.
-        public var isFiles: Bool { parts.first?.path != nil }
-
-        /// Whether it passes Go's Manifest.Validate.
-        public var isValid: Bool {
-            guard !parts.isEmpty, parts.count <= Media.maxParts else { return false }
-            let files = isFiles
-            if !files && parts.count > Media.maxTypes { return false }
-            var total: Int64 = 0
-            var paths = 0
-            // Paths compare byte for byte, as the spec says, not as Swift
-            // compares strings: two names in NFC and NFD are two paths. They
-            // compare as a receiver writes them: two that savePath makes one
-            // would land in one place.
-            var seen = Set<[UInt8]>()
-            for p in parts {
-                let key: String
-                if files {
-                    guard let path = p.path, p.type == nil, Media.checkPath(path) else { return false }
-                    paths += path.utf8.count
-                    key = Media.savePath(path)
-                } else {
-                    guard let type = p.type, !p.dir, Media.types.contains(type) else { return false }
-                    key = type
-                }
-                guard seen.insert(Array(key.utf8)).inserted else { return false }
-                if p.dir {
-                    if p.size != 0 || p.sha256 != nil { return false }
-                    continue
-                }
-                guard p.sha256?.count == 32, p.size >= 0, p.size <= Media.maxMedia else { return false }
-                total += p.size
-            }
-            guard paths <= Media.maxPaths, total == size, total <= Media.maxMedia else { return false }
-            if files {
-                // No file is inside another, by the paths as a receiver
-                // writes them.
-                let saved = parts.map { (Array(Media.savePath($0.path!).utf8), $0.dir) }
-                var dirs: [[UInt8]: Bool] = [:]
-                for (path, dir) in saved { dirs[path] = dir }
-                for (path, _) in saved {
-                    for (i, b) in path.enumerated() where b == 0x2F {
-                        if dirs[Array(path[..<i])] == false { return false }
-                    }
-                }
-            }
-            return true
-        }
-    }
-
-    /// One item of a manifest: clipboard data of a type, or a file or
-    /// folder at a path.
-    public struct Part: Codable, Equatable, Sendable {
-        public var type: String?
-        public var path: String?
-        public var dir: Bool
-        public var size: Int64
-        public var sha256: Data?
-
-        enum CodingKeys: String, CodingKey { case type, path, dir, size, sha256 }
-
-        public init(type: String? = nil, path: String? = nil, dir: Bool = false, size: Int64 = 0, sha256: Data? = nil) {
-            (self.type, self.path, self.dir, self.size, self.sha256) = (type, path, dir, size, sha256)
-        }
-
-        public init(from decoder: Decoder) throws {
-            let c = try decoder.container(keyedBy: CodingKeys.self)
-            type = try c.decodeIfPresent(String.self, forKey: .type).flatMap { $0.isEmpty ? nil : $0 }
-            path = try c.decodeIfPresent(String.self, forKey: .path).flatMap { $0.isEmpty ? nil : $0 }
-            dir = try c.decodeIfPresent(Bool.self, forKey: .dir) ?? false
-            size = try c.decodeIfPresent(Int64.self, forKey: .size) ?? 0
-            // An empty hash stays: a folder has none, as in Go, not even an empty one.
-            sha256 = try c.decodeIfPresent(Data.self, forKey: .sha256)
-        }
-
-        public func encode(to encoder: Encoder) throws {
-            var c = encoder.container(keyedBy: CodingKeys.self)
-            try c.encodeIfPresent(type, forKey: .type)
-            try c.encodeIfPresent(path, forKey: .path)
-            if dir { try c.encode(true, forKey: .dir) }
-            if size != 0 { try c.encode(size, forKey: .size) }
-            try c.encodeIfPresent(sha256, forKey: .sha256)
-        }
-    }
 
     /// Whether path is names joined by "/", each one checkName takes, at
     /// most maxPath bytes as a receiver writes it (savePath).

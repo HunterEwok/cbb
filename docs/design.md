@@ -346,6 +346,17 @@ Bluetooth keyboard.
   key to the hub through the guest tunnel and the hub's offer came, ten minutes at most
   (`TestAloneJoinInvite`).
 
+#### Who talks to the service
+
+The command line, the desktop connector and the console helper speak JSON on the control and
+admin sockets, which the system's file rights guard (docs/protocol.md, section 8). The desktop
+apps speak the app API on the same sockets (docs/api.md, "The engine in the service"), and
+there the service also asks the system which program connected: only CBB's own programs,
+signed by the same Apple team or Windows certificate as the service, or put beside it by the
+administrator, get answers. A program of a user in the socket's group that is not CBB's cannot
+drive the service through the API, even with the person's confirmation, nor take the remote
+pastes or quick actions a JSON watcher offers to receive.
+
 ### Linux components
 
 Connect Beyond Borders for Linux is one program that runs as up to three processes with different rights

@@ -81,7 +81,7 @@ object PushSetup {
         return runCatching { vault(c).load(tag).frame }.getOrNull()
     }
 
-    fun vault(c: Context) = PushVault(SealedStore.of(c))
+    fun vault(c: Context) = PushVault(SealedStore.of(c), ToolsEngine.of(c))
 
     private fun marks(c: Context) = PushMarks(SealedStore.of(c))
 
@@ -329,7 +329,7 @@ object PushSetup {
             val g = runCatching { v.load(tag) }.getOrNull() ?: continue
             val ctx = g.context(marks(c).hintsOnly(tag, g)) ?: continue
             val o = try {
-                Push.open(body, ctx, System.currentTimeMillis())
+                Push.open(ToolsEngine.of(c), body, ctx, System.currentTimeMillis())
             } catch (e: Exception) {
                 continue
             }

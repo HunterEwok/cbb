@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import CBBAPI
+import CBBModel
 import CoreImage
 import CoreImage.CIFilterBuiltins
 import SwiftUI
@@ -92,7 +94,7 @@ struct AddDeviceSheet: View {
         } else {
             HStack(spacing: Tokens.spacingMedium) {
                 ProgressView().controlSize(.small)
-                Text("Allow cbb to run as the administrator; the code shows next.").foregroundStyle(palette.textDim)
+                Text("Opening the pairing window…").foregroundStyle(palette.textDim)
             }
         }
     }

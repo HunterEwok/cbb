@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import CBBAPI
+import CBBModel
 import ServiceManagement
 import SwiftUI
 
@@ -61,7 +63,7 @@ struct TrayLabel: View {
             .onChange(of: model.status) { _, status in
                 guard !checked, let status else { return }
                 checked = true
-                if status.group?.isEmpty != false, status.removed != true {
+                if status.group.isEmpty, !status.removed {
                     openWindow(id: "main")
                     NSApp.activate(ignoringOtherApps: true)
                 }

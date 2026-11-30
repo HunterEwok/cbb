@@ -2,21 +2,15 @@
 // Copyright (C) 2026 HunterEwok
 
 // Joining a group of 0.6 from afar by a remote invitation (docs/protocol.md,
-// section 12), through ffi's cbb_joiner_* with the invitation's text: the
+// section 12), as the engine's join process with the invitation's text: the
 // phone dials the hub through the invitation's guest tunnel and shows its
-// fingerprint, which the inviting admin compares; once admitted, the set is
-// kept where the member then starts, and the member reaches the hub through
-// that tunnel until the hub's offer comes. A phone joins at home by a
-// pairing window's QR code (pairing06.h).
+// fingerprint, which the inviting admin compares; once admitted, the group
+// runs in the engine, which reaches the hub through that tunnel until the
+// hub's offer comes. A phone joins at home by a pairing window's QR code
+// (pairing06.h).
 #pragma once
 
-#include "errors.h"
-
-#include <QObject>
-#include <QString>
-#include <QTimer>
-
-struct cbb_joiner;
+#include "engine.h"
 
 class Join : public QObject
 {
@@ -41,28 +35,23 @@ public:
     // The invitation the phone joins by.
     QString invite() const { return m_invite; }
 
-    // Joins by a remote invitation's text, which the user accepted, as the
-    // phone named name with system os and the member key's public point,
-    // keeping the set in dir.
-    void startInvite(const QString &invite, const QString &dir, const QString &name, const QString &os, const QByteArray &publicKey);
+    // Joins on engine by a remote invitation's text, which the user
+    // accepted, as the phone named name.
+    void startInvite(const EngineRef &engine, const QString &invite, const QString &name);
     Q_INVOKABLE void stop();
     // Ends the join with f shown on the page.
     void fail(const Failure &f);
 
 signals:
     void changed();
-    // The phone joined the group (its ID in hex) as the device device; the
-    // set is in dir.
-    void joined(const QString &group, const QString &device);
+    // The phone joined the group; the engine runs it.
+    void joined();
 
 private:
-    void poll();
-    void free();
+    void onState(const cbb_api_v1_ProcessState &st);
     void setState(const QString &state);
 
-    cbb_joiner *m_joiner = nullptr;
-    QTimer m_poll;
-    quint64 m_version = 0;
+    Process m_process;
     bool m_answered = false;
     QString m_state = QStringLiteral("idle");
     QString m_error;

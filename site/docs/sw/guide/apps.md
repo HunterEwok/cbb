@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: b8e7e372d74f -->
+<!-- source: 0ca24184d720 -->
 # Programu
 
 Kwa yeyote anayetumia programu za Connect Beyond Borders kwenye simu, kompyuta kibao, saa, TV, au kompyuta. Kwa kusakinisha huduma ya chinichini kwenye kompyuta, vipanga njia, na seva, tazama [Kusakinisha](install.md). Kwa maelezo ya kihandisi, tazama [Vipimo vya programu](../apps.md).
@@ -47,14 +47,19 @@ Chini ya kichwa, **Mwanzo** huonyesha taarifa zozote za kikundi, nakala ya karib
 Jinsi kunakili na kubandika vinavyofanya kazi inategemea mfumo wa uendeshaji wa simu yako:
 
 - **Kufungua programu (simu zote):** Unapofungua **CBB** au kurudi kwake kutoka chinichini, hutuma ubao wako wa kunakili ikiwa ulinakili kitu kipya; vinginevyo huleta nakala ya karibuni zaidi ya kikundi. Programu ikibaki wazi kwenye skrini, nakala zinazoingia huingia kwenye ubao wako wa kunakili kiotomatiki.
-- **iPhone:** iOS huruhusu programu kusoma ubao wa kunakili zikiwa mbele pekee. Wakati wa usanidi wa kwanza, ruhusu **Bandika kutoka Programu Nyingine** katika Mipangilio ya iOS ili iOS isiulize kila mara (ukikataa, kitufe cha kubandika cha mfumo huonekana kwenye **Mwanzo**). Nje ya programu, badilishana ubao wako wa kunakili na kikundi kwa ishara moja ukitumia njia ya mkato ya **Sawazisha ubao wa kunakili** (iliyowekwa kwenye Back Tap au kitufe cha Kitendo) au wijeti ya skrini ya mwanzo ya **Sawazisha ubao wa kunakili**. Tumia kidhibiti cha **Sawazisha** katika Control Center (iOS 18 au mpya zaidi) kuwasha au kuzima usawazishaji. **Shiriki → Connect Beyond Borders** huweka kwenye foleni maandishi, viungo, picha, au faili (hadi MB 50 kwa pamoja) na kuzituma utakapofungua **CBB** tena. Kwenye iOS 17 au mpya zaidi, Dynamic Island na Skrini ya Kufunga huonyesha kuoanisha kunakoendelea, muda wa muunganisho wa handaki, na uthibitisho wa usawazishaji (kamwe si maandishi ya ubao wa kunakili).
+- **iPhone:** iOS huruhusu programu kusoma ubao wa kunakili zikiwa mbele pekee. Wakati wa usanidi wa kwanza, ruhusu **Bandika kutoka Programu Nyingine** katika Mipangilio ya iOS ili iOS isiulize kila mara (ukikataa, kitufe cha kubandika cha mfumo huonekana kwenye **Mwanzo**). Nje ya programu, badilishana ubao wako wa kunakili na kikundi kwa ishara moja ukitumia njia ya mkato ya **CBB** ya programu au wijeti ya skrini ya mwanzo ya **Sawazisha ubao wa kunakili**. Ili kuendesha njia ya mkato kwa kugusa mara mbili nyuma ya simu:
+  1. Katika **CBB**, fungua **Mipangilio** na uguse **Ongeza njia ya mkato ya Back Tap**.
+  2. Chagua **Shortcuts**, kisha **Add Shortcut**.
+  3. Katika **Mipangilio** ya iOS, fungua **Accessibility** → **Touch** → **Back Tap** → **Double Tap** na uchague **CBB**.
+
+  Baada ya hapo, kugusa nyuma ya simu mara mbili hutuma ulichonakili, au huleta kile kompyuta ilichonakili, bila kufungua programu. Unaweza pia kuweka njia ya mkato ya **CBB** kwenye kitufe cha Kitendo, au kuiendesha kwa kutaja jina lake kwa Siri. Tumia kidhibiti cha **Sawazisha** katika Control Center (iOS 18 au mpya zaidi) kuwasha au kuzima usawazishaji. **Shiriki → Connect Beyond Borders** huweka kwenye foleni maandishi, viungo, picha, au faili (hadi MB 50 kwa pamoja) na kuzituma utakapofungua **CBB** tena. Kwenye iOS 17 au mpya zaidi, Dynamic Island na Skrini ya Kufunga huonyesha kuoanisha kunakoendelea, muda wa muunganisho wa handaki, na uthibitisho wa usawazishaji (kamwe si maandishi ya ubao wa kunakili).
 - **Android:** Nakala kutoka kwenye kompyuta zako hufika kwenye ubao wa kunakili wa simu yako kiotomatiki chinichini. Ili kutuma nakala kutoka simu yako kiotomatiki pia, washa **Usawazishaji wa ubao wa kunakili** katika **Mipangilio** (huduma ya ufikivu; kwenye Android 13 au mpya zaidi, usakinishaji wa APK unahitaji **Ruhusu mipangilio iliyozuiliwa** katika Maelezo ya programu kwanza). Bila **Usawazishaji wa ubao wa kunakili**, tuma kwa mguso mmoja ukitumia:
   - **Tuma** kwenye arifa inayoendelea ya CBB
   - Wijeti ya skrini ya mwanzo ya **Tuma ubao wa kunakili**
   - **Shiriki → Connect Beyond Borders** au menyu ya uteuzi wa maandishi (hadi MB 100 kwa faili)
   - Kipengee cha kizinduzi cha **cbb send** (kinachoweza kutumika na Pixel Quick Tap au Samsung Back-Tap)
   - Kigae cha **Sawazisha** katika Mipangilio ya Haraka ya Android huwasha au kuzima usawazishaji (bonyeza kwa muda mrefu ili kufungua programu).
-- **Aurora OS na HarmonyOS:** Kufungua programu husawazisha kama ilivyo hapo juu. **Shiriki → Connect Beyond Borders** hutuma maandishi, picha, na faili (hadi MB 50 kwa pamoja). Aurora OS huonyesha hali na vitendo vya haraka vya usawazishaji kwenye jalada lake la programu; HarmonyOS inajumuisha wijeti ya skrini ya mwanzo na hali ya Live View.
+- **Aurora OS na HarmonyOS:** Kufungua programu husawazisha kama ilivyo hapo juu. **Shiriki → Connect Beyond Borders** hutuma maandishi, picha, na faili (hadi MB 50 kwa pamoja); kwenye HarmonyOS huziweka kwenye foleni na **CBB** huzituma utakapoifungua tena. Aurora OS huonyesha hali na vitendo vya haraka vya usawazishaji kwenye jalada lake la programu; HarmonyOS inajumuisha wijeti ya skrini ya mwanzo na hali ya Live View.
 
 Kwa picha, maandishi yenye muundo, na mahali faili zilizopokelewa zinapohifadhiwa, tazama [Picha, faili na maandishi yenye muundo](images-and-files.md).
 

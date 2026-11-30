@@ -14,26 +14,26 @@ import XCTest
 /// of the sealing key, and what the extension's keychain group holds.
 final class PushTests: XCTestCase {
     func testKeysAndLimits() throws {
-        let a = try Push.newKeys(), b = try Push.newKeys()
+        let a = try Push.newKeys(Tools.engine), b = try Push.newKeys(Tools.engine)
         XCTAssertEqual(a.key.count, 32)
         XCTAssertFalse(a.sendKey.isEmpty)
         XCTAssertNotEqual(a.key, b.key)
         XCTAssertNotEqual(a.sendKey, b.sendKey)
         XCTAssertEqual(a.slot.count, 16)
         XCTAssertNotEqual(a.slot, b.slot)
-        let apns = try Push.limits(env: Push.Env.apns)
+        let apns = try Push.limits(Tools.engine, env: Push.Env.apns)
         XCTAssertTrue(apns.known)
         XCTAssertEqual(apns.kinds, Push.Kinds([.copies, .events]).rawValue)
-        XCTAssertFalse(try Push.limits(env: 200).known)
+        XCTAssertFalse(try Push.limits(Tools.engine, env: 200).known)
     }
 
     func testRegistrationMovesForward() throws {
-        let k = try Push.newKeys()
+        let k = try Push.newKeys(Tools.engine)
         let token = Data(repeating: 7, count: 32)
         let face = Data(repeating: 4, count: 16)
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         func reg(_ highest: UInt64?, restart: Bool = false, at: Date = now) throws -> Push.Registration {
-            try Push.registration(highestSeq: highest, restart: restart, now: at, kinds: [.copies], env: Push.Env.apns,
+            try Push.registration(Tools.engine, highestSeq: highest, restart: restart, now: at, kinds: [.copies], env: Push.Env.apns,
                                   token: token, key: k.key, sendKey: k.sendKey, slot: k.slot, face: face)
         }
         let r = try reg(nil)
@@ -44,7 +44,7 @@ final class PushTests: XCTestCase {
         XCTAssertEqual(back.seq, r.seq)
         let next = try reg(r.seq)
         XCTAssertEqual(next.seq, r.seq + 1)
-        let off = try Push.registration(highestSeq: next.highest, now: now, kinds: [], env: nil, token: nil, key: nil,
+        let off = try Push.registration(Tools.engine, highestSeq: next.highest, now: now, kinds: [], env: nil, token: nil, key: nil,
                                         sendKey: nil, slot: nil, face: nil)
         XCTAssertEqual(r.keyHint?.count, 8)
         XCTAssertNil(off.keyHint)
@@ -63,28 +63,28 @@ final class PushTests: XCTestCase {
         XCTAssertEqual(falseAhead.seq, r.seq)
         XCTAssertEqual(falseAhead.highest, r.seq + 1000)
         // Another face signs other bytes.
-        let other = try Push.registration(highestSeq: r.seq, now: now, kinds: [.copies], env: Push.Env.apns, token: token,
+        let other = try Push.registration(Tools.engine, highestSeq: r.seq, now: now, kinds: [.copies], env: Push.Env.apns, token: token,
                                           key: k.key, sendKey: k.sendKey, slot: k.slot, face: Data(repeating: 5, count: 16))
         XCTAssertNotEqual(other.frame, next.frame)
         // A key that is not 32 bytes, a face that is not 16 or none: code 18.
         for (key, face) in [(Data(count: 31), face), (k.key, Data(count: 15)), (k.key, nil)] as [(Data, Data?)] {
-            XCTAssertThrowsError(try Push.registration(highestSeq: nil, kinds: [.copies], env: Push.Env.apns, token: token,
+            XCTAssertThrowsError(try Push.registration(Tools.engine, highestSeq: nil, kinds: [.copies], env: Push.Env.apns, token: token,
                                                        key: key, sendKey: k.sendKey, slot: k.slot, face: face)) { e in
-                XCTAssertEqual((e as? Core.Refusal)?.code, 18)
+                XCTAssertEqual((e as? Engine.Failure)?.code, "core/refused")
             }
         }
     }
 
     func testABodyNoKeyOpensIsRefused() throws {
-        let c = Push.Context(keys: [Push.KeyAndSeq(key: try Push.newKeys().key, seq: 1)], me: Data(count: 16))
-        XCTAssertThrowsError(try Push.open(Data(count: 2972), in: c)) { e in
-            XCTAssertEqual((e as? Core.Refusal)?.code, 18)
+        let c = Push.Context(keys: [Push.KeyAndSeq(key: try Push.newKeys(Tools.engine).key, seq: 1)], me: Data(count: 16))
+        XCTAssertThrowsError(try Push.open(Tools.engine, Data(count: 2972), in: c)) { e in
+            XCTAssertEqual((e as? Engine.Failure)?.code, "core/refused")
         }
     }
 
     #if canImport(Security)
     private func vault() -> PushVault {
-        PushVault(accessGroup: nil, service: "tools.cbb.push.test-\(UUID().uuidString)")
+        PushVault(accessGroup: nil, service: "tools.cbb.push.test-\(UUID().uuidString)", engine: { Tools.engine })
     }
 
     private func clean(_ vault: PushVault) {
@@ -316,7 +316,7 @@ final class PushTests: XCTestCase {
             let c = try XCTUnwrap(try vault.load("g").context(hintsOnly: false))
             XCTAssertEqual(c.sealing, step.sealing, step.name)
             for (name, b) in v.bodies.sorted(by: { $0.key < $1.key }) {
-                let o = try Push.open(b.body, in: c, now: Date(timeIntervalSince1970: Double(b.now_ms) / 1000))
+                let o = try Push.open(Tools.engine, b.body, in: c, now: Date(timeIntervalSince1970: Double(b.now_ms) / 1000))
                 if step.opens.contains(name) {
                     XCTAssertEqual(o.kind, "copy", "\(step.name) \(name)")
                     XCTAssertEqual(o.text, b.text, "\(step.name) \(name)")
@@ -329,7 +329,7 @@ final class PushTests: XCTestCase {
             var held = c
             held.hintsOnly = true
             let first = try XCTUnwrap(v.bodies["first"])
-            XCTAssertNil(try Push.open(first.body, in: held, now: Date(timeIntervalSince1970: Double(first.now_ms) / 1000)).text)
+            XCTAssertNil(try Push.open(Tools.engine, first.body, in: held, now: Date(timeIntervalSince1970: Double(first.now_ms) / 1000)).text)
         }
     }
 

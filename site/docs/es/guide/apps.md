@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: b8e7e372d74f -->
+<!-- source: 0ca24184d720 -->
 # Las apps
 
 Para cualquiera que use las apps de Connect Beyond Borders en un teléfono, una tableta, un reloj, un televisor o un ordenador. Para instalar el servicio en segundo plano en ordenadores, routers y servidores, consulta [Instalación](install.md). Para los detalles técnicos, consulta [Especificación de las apps](../apps.md).
@@ -47,14 +47,19 @@ Debajo de la cabecera, **Inicio** muestra los avisos del grupo, la última copia
 La forma de copiar y pegar depende del sistema operativo de tu teléfono:
 
 - **Abrir la app (todos los teléfonos):** Cuando abres **CBB** o vuelves a ella desde segundo plano, envía tu portapapeles si copiaste algo nuevo; si no, trae la última copia del grupo. Mientras la app permanece abierta en pantalla, las copias entrantes entran automáticamente en tu portapapeles.
-- **iPhone:** iOS solo deja a las apps leer el portapapeles en primer plano. En la primera configuración, permite **Pegar desde otras apps** en los Ajustes de iOS para que iOS no pregunte cada vez (si lo rechazas, aparece un botón de pegado del sistema en **Inicio**). Fuera de la app, intercambia tu portapapeles con el grupo en un solo gesto con el atajo **Sincronizar portapapeles** (asignado a Tocar atrás o al botón de Acción) o con el widget de la pantalla de inicio **Sincronizar portapapeles**. Usa el control **Sincronizar** en el Centro de control (iOS 18 o posterior) para activar o desactivar la sincronización. **Compartir → Connect Beyond Borders** pone en cola texto, enlaces, imágenes o archivos (hasta 50 MB juntos) y los envía la próxima vez que abras **CBB**. En iOS 17 o posterior, la Dynamic Island y la pantalla de bloqueo muestran un emparejamiento activo, el tiempo de conexión del túnel y la confirmación de sincronización (nunca el texto del portapapeles).
+- **iPhone:** iOS solo deja a las apps leer el portapapeles en primer plano. En la primera configuración, permite **Pegar desde otras apps** en los Ajustes de iOS para que iOS no pregunte cada vez (si lo rechazas, aparece un botón de pegado del sistema en **Inicio**). Fuera de la app, intercambia tu portapapeles con el grupo en un solo gesto con el atajo **CBB** de la app o con el widget de la pantalla de inicio **Sincronizar portapapeles**. Para usar el atajo con un doble toque en la parte trasera del teléfono:
+  1. En **CBB**, abre **Ajustes** y toca **Añadir el atajo de Tocar atrás**.
+  2. Elige **Atajos** y después **Añadir atajo**.
+  3. En los **Ajustes** de iOS, abre **Accesibilidad** → **Tocar** → **Tocar atrás** → **Doble toque** y elige **CBB**.
+
+  A partir de entonces, dos toques en la parte trasera del teléfono envían lo que copiaste, o traen lo que copió un ordenador, sin abrir la app. También puedes asignar el atajo **CBB** al botón de Acción o ejecutarlo diciendo su nombre a Siri. Usa el control **Sincronizar** en el Centro de control (iOS 18 o posterior) para activar o desactivar la sincronización. **Compartir → Connect Beyond Borders** pone en cola texto, enlaces, imágenes o archivos (hasta 50 MB juntos) y los envía la próxima vez que abras **CBB**. En iOS 17 o posterior, la Dynamic Island y la pantalla de bloqueo muestran un emparejamiento activo, el tiempo de conexión del túnel y la confirmación de sincronización (nunca el texto del portapapeles).
 - **Android:** Las copias de tus ordenadores llegan automáticamente al portapapeles de tu teléfono en segundo plano. Para enviar también automáticamente las copias de tu teléfono, activa **Sincronización del portapapeles** en **Ajustes** (un servicio de accesibilidad; en Android 13 o posterior, las instalaciones por APK requieren primero **Permitir ajustes restringidos** en Información de la app). Sin **Sincronización del portapapeles**, envía con un toque usando:
   - **Enviar** en la notificación permanente de CBB
   - El widget de la pantalla de inicio **Enviar portapapeles**
   - **Compartir → Connect Beyond Borders** o el menú de selección de texto (hasta 100 MB para archivos)
   - La entrada del lanzador **cbb send** (usable con Toque rápido en Pixel o Back-Tap en Samsung)
   - El mosaico **Sincronizar** en los Ajustes rápidos de Android activa o desactiva la sincronización (mantén pulsado para abrir la app).
-- **Aurora OS y HarmonyOS:** Abrir la app sincroniza como arriba. **Compartir → Connect Beyond Borders** envía texto, imágenes y archivos (hasta 50 MB juntos). Aurora OS muestra el estado y acciones rápidas de sincronización en la portada de la app; HarmonyOS incluye un widget de pantalla de inicio y estado en Live View.
+- **Aurora OS y HarmonyOS:** Abrir la app sincroniza como arriba. **Compartir → Connect Beyond Borders** envía texto, imágenes y archivos (hasta 50 MB juntos); en HarmonyOS los pone en cola y **CBB** los envía la próxima vez que lo abras. Aurora OS muestra el estado y acciones rápidas de sincronización en la portada de la app; HarmonyOS incluye un widget de pantalla de inicio y estado en Live View.
 
 Para imágenes, texto con formato y dónde se guardan los archivos recibidos, consulta [Imágenes, archivos y texto con formato](images-and-files.md).
 

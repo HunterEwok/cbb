@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-// The bug report (docs/core-api.md, "Bug reports"): the core builds and
-// seals the report and keeps the state; this class keeps that state in the
-// app's settings, posts reports to bug.cbb.tools and sends again what
-// waits, and holds the report the app asks about in release mode.
+// Bug reports (docs/api.md, "Bug reports"): the app files a break with the
+// engine (on an engine of no group of its own), which builds, filters and
+// seals the report and keeps what was sent and what the person allowed in
+// its folder; one report waits for the person's answer. The engine posts
+// nothing itself: this class posts to bug.cbb.tools what it hands out, and
+// holds the report the app asks about in release mode.
 #pragma once
+
+#include "engine.h"
 
 #include <QJsonObject>
 #include <QNetworkAccessManager>
@@ -27,32 +31,41 @@ class Bugs : public QObject
 
 public:
     explicit Bugs(QObject *parent = nullptr);
+    ~Bugs() override;
 
-    bool asking() const { return !m_offer.isEmpty(); }
-    bool offerAlways() const;
-    QString fixedIn() const;
+    bool asking() const { return !m_report.isEmpty(); }
+    bool offerAlways() const { return m_offerAlways; }
+    QString fixedIn() const { return m_fixedIn; }
     QString report() const;
 
-    // Offers the report of a break: the core's action, ask (asking turns
-    // true), send (it goes without asking) or skip; empty when the core
-    // refused the input, which goes to the log.
-    QString offer(const QJsonObject &input);
+    // Files the report of a break: input has kind ("panic" or "error"),
+    // name, message, details, model, arch, log (lines) and names. Returns
+    // the engine's action, ask (asking turns true), send (it goes without
+    // asking) or skip; empty when none waits, or the engine refused the
+    // input, which goes to the log.
+    QString file(const QJsonObject &input);
 
     // The user allowed the report asked about, and maybe always.
     Q_INVOKABLE void allow(bool always);
     // The user cancelled it: nothing goes.
     Q_INVOKABLE void cancel();
-    // Sends the reports that wait, as at start.
-    void resend();
+    // Posts the reports the engine hands out (the allowed ones and those
+    // that wait to go again), and asks about one that waits, as at start.
+    void send();
 
 signals:
     void changed();
 
 private:
-    QJsonObject state() const;
-    void keep(const QJsonValue &answer);
-    void send(const QString &fingerprint, const QString &version, const QString &post, const QString &url);
+    // The process's engine of no group the reports go through.
+    Engine *engine();
+    // Takes the report of an engine.bug answer: asking when it says ask.
+    QString take(const Api::Response &answer);
+    void answer(bool allow, bool always);
 
-    QJsonObject m_offer;
+    // The report asked about, whether "Always allow" shows, the fixing version.
+    QString m_report;
+    bool m_offerAlways = false;
+    QString m_fixedIn;
     QNetworkAccessManager m_net;
 };

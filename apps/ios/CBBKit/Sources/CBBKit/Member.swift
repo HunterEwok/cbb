@@ -3,7 +3,7 @@
 import Foundation
 
 /// The few shapes of the member protocol (docs/protocol.md) that the app
-/// itself reads: the core speaks the protocol (CoreMember).
+/// itself reads: the engine speaks the protocol (Engine).
 public enum Member {
     /// The kind of an event: a secret is kept only briefly (section 5);
     /// media is images or files, of which the kit takes the text.

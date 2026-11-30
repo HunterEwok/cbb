@@ -1,59 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-// Remote invitations (docs/protocol.md, section 12): an admin opens one
-// through a hub of the group, shares its text or QR code, and admits the
-// device that uses it once the user compared its fingerprint. And reading
-// one the phone got, before it joins by it. The Aurora app's Invite, ported.
+// Remote invitations (docs/protocol.md, section 12) as the engine's process
+// invite: an admin opens one through a hub of the group, shares its text or
+// QR code, and admits the device that uses it once the user compared its
+// fingerprint. And reading one the phone got, before it joins by it.
 
-import cbb, { Handle } from 'libcbb_napi.so';
-import { call, read } from '../core/Core';
+import { cbb } from '../api/cbb';
+import { failureOf, hex } from '../core/Engine';
 import { Errors, Failure } from '../core/Errors';
-import { ensure } from '../core/Keys';
 import { t } from '../core/Text';
 import { Member } from './Member';
-
-// How often the page's state is asked of the core.
-const POLL_MS: number = 300;
-
-interface Opened {
-  invite?: string;
-  modules?: string[];
-  expires?: number;
-}
-
-interface Joining {
-  name?: string;
-  os?: string;
-  fingerprint?: string;
-}
-
-interface StateError {
-  message?: string;
-  details?: string;
-}
-
-interface InviteState {
-  version?: number;
-  state?: string;
-  joining?: Joining;
-  name?: string;
-  device?: string;
-  error?: StateError;
-}
-
-interface Invitation {
-  phone?: boolean;
-}
-
-interface Refused {
-  message?: string;
-}
-
-interface ReadInvite {
-  invitation?: Invitation;
-  refused?: Refused;
-}
 
 // What the user scanned or pasted, read: the text to join with, or the
 // error. An invitation carries no expiry: the hub refuses one whose time is
@@ -67,30 +24,25 @@ export function isInvitation(text: string): boolean {
   return text.trim().startsWith('cbb://join#');
 }
 
-export function readInvitation(text: string): InvitationText {
+// Reads an invitation on member's engine, before the phone joins by it.
+export async function readInvitation(member: Member, text: string): Promise<InvitationText> {
   const out = new InvitationText();
   out.text = text.trim();
-  const r = call<ReadInvite>('read_invite', { 'text': out.text } as Record<string, Object>);
+  const r = await member.req({ processReadInvite: { invite: out.text } }, 'invite: read');
   if (r.ok === undefined) {
     out.error = Errors.shown(r.failure as Failure);
     return out;
   }
-  const inv = r.ok.invitation;
-  if (inv === undefined) {
-    out.error = Errors.shown(new Failure(t('error_invite_not'), `invite: ${r.ok.refused?.message ?? ''}`));
-    return out;
-  }
-  if (inv.phone !== true) {
+  if (r.ok.processReadInvite?.phone !== true) {
     out.error = Errors.shown(new Failure(t('error_invite_not_phone'), 'invite: the invitation is not a phone\'s'));
-    return out;
   }
   return out;
 }
 
 @ObservedV2
 export class Invite {
-  // idle, preparing (finding the admin key), opening (waiting for the hub),
-  // open, joining (the user is asked), done or failed.
+  // idle, opening (waiting for the hub), open, joining (the user is asked),
+  // done or failed.
   @Trace state: string = 'idle';
   // The invitation's text, cbb://join#..., and its QR code's rows.
   @Trace text: string = '';
@@ -104,58 +56,38 @@ export class Invite {
   @Trace joined: string = '';
   @Trace error: string = '';
 
-  private handle: Handle | null = null;
-  private timer: number = -1;
-  private version: number = 0;
-  private polling: boolean = false;
+  private member: Member | undefined = undefined;
+  private process: string = '';
 
-  // Opens one for seconds, signed with the admin key.
+  // Opens one for seconds; the group's key signs the record of the device
+  // admitted, after the user's consent.
   async open(member: Member, seconds: number): Promise<void> {
     await this.close();
+    this.member = member;
     this.error = '';
     this.joined = '';
-    this.state = 'preparing';
-    const core = member.core();
-    if (core === null) {
-      this.fail(new Failure(t('error_not_running'), 'invite: no member'));
+    if (!member.running) {
+      this.fail(new Failure(t('error_not_running'), 'invite: no group'));
       return;
     }
-    const key = await ensure('admin');
-    if (key.ok === undefined) {
-      this.fail(key.failure as Failure);
-      return;
-    }
-    const request: Record<string, Object> = { 'public': key.ok.public, 'expires': seconds };
     this.state = 'opening';
-    const made = await cbb.inviteNew(core, JSON.stringify(request), 'admin');
-    if (this.state !== 'opening') {
-      // Cancelled while it waited for the hub.
-      if (made.handle !== null) {
-        await cbb.inviteFree(made.handle);
-      }
+    const opened = await member.openProcess({ invite: { expiresS: seconds, phone: false } }, 'invite',
+      (s: cbb.api.v1.ProcessState) => this.step(s));
+    if (opened.ok === undefined) {
+      this.fail(opened.failure as Failure);
       return;
     }
-    const answer = read<Opened>(made.answer, 'invite');
-    if (made.handle === null || answer.ok === undefined) {
-      this.fail(answer.failure ?? new Failure(t('error_broken'), 'invite: no invitation'));
+    if (this.cancelled()) {
+      member.closeProcess(opened.ok);
       return;
     }
-    this.handle = made.handle;
-    this.text = answer.ok.invite ?? '';
-    this.modules = answer.ok.modules ?? [];
-    this.expiresMs = Date.now() + (answer.ok.expires ?? 0) * 1000;
-    this.version = 0;
-    Errors.log(`invite: open for ${answer.ok.expires ?? 0} s`);
-    this.state = 'open';
-    this.timer = setInterval(() => {
-      this.poll();
-    }, POLL_MS);
+    this.process = opened.ok;
   }
 
   // The user's answer about the device that used it.
   answer(yes: boolean): void {
-    if (this.handle !== null) {
-      cbb.inviteAnswer(this.handle, yes);
+    if (this.member !== undefined && this.process.length > 0) {
+      this.member.answer({ process: this.process, confirm: yes }, 'invite: answer');
     }
   }
 
@@ -167,44 +99,56 @@ export class Invite {
     this.joined = '';
   }
 
-  private async poll(): Promise<void> {
-    const h = this.handle;
-    if (h === null || this.polling) {
+  private step(s: cbb.api.v1.ProcessState): void {
+    if (this.state === 'idle') {
       return;
     }
-    this.polling = true;
-    const st = read<InviteState>(await cbb.inviteNext(h, this.version, 0), 'invite');
-    this.polling = false;
-    if (this.handle !== h) {
+    const code = s.showCode;
+    if (code !== null && code !== undefined) {
+      if (this.text !== (code.invite ?? '')) {
+        this.text = code.invite ?? '';
+        this.modules = code.modules ?? [];
+        this.expiresMs = (code.expiresMs ?? 0) > 0 ? code.expiresMs as number : Date.now();
+        Errors.log('invite: open');
+      }
+      this.state = 'open';
       return;
     }
-    if (st.ok === undefined) {
-      this.fail(st.failure as Failure);
+    const c = s.confirm;
+    if (c !== null && c !== undefined) {
+      this.joiningName = c.name ?? '';
+      this.joiningOs = c.os ?? '';
+      this.fingerprint = c.fingerprint ?? '';
+      this.state = 'joining';
       return;
     }
-    const version = st.ok.version ?? 0;
-    if (version <= this.version) {
-      return;
-    }
-    this.version = version;
-    const j = st.ok.joining ?? ({} as Joining);
-    this.joiningName = j.name ?? '';
-    this.joiningOs = j.os ?? '';
-    this.fingerprint = j.fingerprint ?? '';
-    const state = st.ok.state ?? '';
-    if (state === 'done') {
-      this.joined = st.ok.name ?? '';
-      Errors.log(`invite: ${st.ok.device ?? ''} joined`);
-      await this.close();
+    if (s.done !== null && s.done !== undefined) {
+      this.joined = s.done.device?.name ?? '';
+      Errors.log(`invite: ${hex(s.done.device?.id)} joined`);
+      this.process = '';
+      this.clearShown();
       this.state = 'done';
       return;
     }
-    if (state === 'failed') {
-      const e = st.ok.error ?? ({} as StateError);
-      this.fail(new Failure(e.message ?? t('error_invite_failed'), `invite: ${e.details ?? ''}`));
+    const f = s.failed;
+    if (f !== null && f !== undefined) {
+      if (f.retry === true) {
+        return;
+      }
+      this.process = '';
+      const e = f.error;
+      this.fail(e !== null && e !== undefined ? failureOf(e, 'invite') : new Failure(t('error_invite_failed'), 'invite: failed'));
       return;
     }
-    this.state = state;
+    if (s.closed !== null && s.closed !== undefined) {
+      this.process = '';
+      this.fail(new Failure(t('error_invite_failed'), `invite: closed: ${s.closed.reason ?? ''}`));
+    }
+  }
+
+  // Closed or stopped while it waited.
+  private cancelled(): boolean {
+    return this.state === 'idle';
   }
 
   private fail(f: Failure): void {
@@ -213,20 +157,20 @@ export class Invite {
     this.state = 'failed';
   }
 
-  private async close(): Promise<void> {
-    if (this.timer >= 0) {
-      clearInterval(this.timer);
-      this.timer = -1;
-    }
-    const h = this.handle;
-    this.handle = null;
+  private clearShown(): void {
     this.text = '';
     this.modules = [];
     this.joiningName = '';
     this.joiningOs = '';
     this.fingerprint = '';
-    if (h !== null) {
-      await cbb.inviteFree(h);
+  }
+
+  private async close(): Promise<void> {
+    const p = this.process;
+    this.process = '';
+    this.clearShown();
+    if (p.length > 0 && this.member !== undefined) {
+      await this.member.closeProcess(p);
     }
   }
 }

@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Differential fuzzing
 
-For engineers and security reviewers: how CI verifies that the Go release parser, the Rust core,
-and the Kotlin kit agree on mutated network inputs, which native fuzz targets run nightly, and how
+For engineers and security reviewers: how CI verifies that the Go release parser and the Rust core
+agree on mutated network inputs, which native fuzz targets run nightly, and how
 to turn a divergence into a permanent test vector.
 
 Interoperability vectors ([Testing](testing.md#interop-vectors)) pin verdicts for hand-authored and
@@ -25,10 +25,9 @@ on each mutated body.
   and writes one verdict line per case to `CBB_VERDICTS_OUT`:
   - Go: `TestVerdicts` in `internal/release` (release files)
   - Rust core: `verdicts::verdicts` in `core/src/verdicts.rs`
-  - Kotlin kit: `VerdictTest` in `apps/android/kit`
 
-  The Swift kit has no separate verdict test because it parses network bodies solely through the
-  Rust core (D-126). When `CBB_VERDICTS` is unset, each verdict test runs a small built-in corpus
+  The phone kits have no verdict test of their own because they parse network bodies solely
+  through the Rust core, by way of the app API's engine ([App API](api.md)). When `CBB_VERDICTS` is unset, each verdict test runs a small built-in corpus
   during normal test runs.
 - **Comparator (`tools/difffuzz compare`)**: Reads the corpus and every implementation's verdict
   file, fails on any disagreement, prints differing cases (body, base64, and each verdict), and
@@ -41,8 +40,8 @@ Each verdict line has one of four values:
 - `refused`: The implementation rejected the body.
 - `taken`: The implementation accepted the body.
 - `skip`: The implementation does not parse bodies of that kind (matches any other verdict).
-- An unexpected exception (such as `threw ...` in the Kotlin kit): Treated as a distinct verdict so
-  crashes and unhandled errors surface as disagreements.
+- Any other line: Treated as a distinct verdict, so an implementation that writes something
+  unexpected surfaces as a disagreement.
 
 ## CI and nightly runs
 

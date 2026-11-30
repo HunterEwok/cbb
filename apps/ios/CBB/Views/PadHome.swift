@@ -471,7 +471,7 @@ struct PasteDrop: ViewModifier {
                 model.message = String(localized: "The picture could not be read, or is larger than 100 MB.", bundle: .app)
                 return
             }
-            await model.pasteMedia(device.id, parts: [.data(copied.data, type: copied.type)], enter: false)
+            await model.pasteMedia(device.id, parts: [.picture(copied.data, type: copied.type)], enter: false)
             return
         }
         if providers.count == 1, let p = providers.first, p.hasItemConformingToTypeIdentifier(UTType.plainText.identifier),
@@ -480,7 +480,7 @@ struct PasteDrop: ViewModifier {
             await model.paste(device.id, text: text, method: "paste", enter: false, secret: false)
             return
         }
-        var parts: [CoreMember.Part] = []
+        var files: [(name: String, data: Data)] = []
         var total: Int64 = 0
         for p in providers {
             guard let file = await Self.file(p) else {
@@ -492,9 +492,9 @@ struct PasteDrop: ViewModifier {
                 model.message = String(localized: "The files are larger than 100 MB together.", bundle: .app)
                 return
             }
-            parts.append(.bytes(file.data, path: file.name))
+            files.append((file.name, file.data))
         }
-        if !parts.isEmpty { await model.pasteMedia(device.id, parts: parts, enter: false) }
+        if !files.isEmpty { await model.pasteMedia(device.id, parts: Cbb_Api_V1_MediaPart.files(files), enter: false) }
     }
 
     private static func data(_ p: NSItemProvider, _ type: UTType) async -> Data? {

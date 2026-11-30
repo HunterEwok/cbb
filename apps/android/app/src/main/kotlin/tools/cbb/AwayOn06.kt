@@ -3,7 +3,7 @@
 
 package tools.cbb
 
-import tools.cbb.kit.CoreMember
+import cbb.api.v1.Away
 
 /**
  * Sync away from home and the group's relay on a group of 0.6 (docs/apps.md,
@@ -19,17 +19,20 @@ object AwayOn06 {
      * until a hub offered its tunnel; through it; or at home, where the
      * member reaches the hub without it.
      */
-    fun awayStatus(a: CoreMember.AwayState?, reached: (String) -> Boolean): AwayFromHome.Status = when {
-        a == null -> AwayFromHome.Status.OFF
-        a.through -> AwayFromHome.Status.CONNECTED
-        a.hubDevice.isEmpty() -> AwayFromHome.Status.WAITING_FOR_HUB
-        reached(a.hubDevice) -> AwayFromHome.Status.AT_HOME
-        else -> AwayFromHome.Status.CONNECTING
+    fun awayStatus(a: Away?, reached: (String) -> Boolean): AwayFromHome.Status {
+        val hub = a?.hub?.id?.hex().orEmpty()
+        return when {
+            a == null || !a.on -> AwayFromHome.Status.OFF
+            a.through != null -> AwayFromHome.Status.CONNECTED
+            hub.isEmpty() -> AwayFromHome.Status.WAITING_FOR_HUB
+            reached(hub) -> AwayFromHome.Status.AT_HOME
+            else -> AwayFromHome.Status.CONNECTING
+        }
     }
 
     /** Where the link to the group's relay stands, with the reason it failed; off while the group has no relay or sync away from home is off. */
-    fun relayStatus(a: CoreMember.AwayState?): Pair<RelayOnPhone.Status, String?> {
-        val r = a?.relay ?: return RelayOnPhone.Status.OFF to null
+    fun relayStatus(a: Away?): Pair<RelayOnPhone.Status, String?> {
+        val r = a?.takeIf { it.on }?.relay ?: return RelayOnPhone.Status.OFF to null
         return when {
             r.connected -> RelayOnPhone.Status.CONNECTED to null
             r.error.isNotEmpty() -> RelayOnPhone.Status.FAILED to reason(r.error, r.detail)

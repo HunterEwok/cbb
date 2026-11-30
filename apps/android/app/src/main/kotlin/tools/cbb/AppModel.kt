@@ -14,16 +14,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import tools.cbb.kit.ChangePreview
-import tools.cbb.kit.Notice
+import cbb.api.v1.Notice
+import cbb.api.v1.ProcessState
+import tools.cbb.kit.Engine
 import tools.cbb.kit.RecoveryCard
-import tools.cbb.kit.RecoveryInput
 import tools.cbb.kit.Arrangement
 import tools.cbb.kit.BugReports
-import tools.cbb.kit.Core
 import tools.cbb.kit.Content
-import tools.cbb.kit.CorePairing
-import tools.cbb.kit.PhoneGroup
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -69,7 +66,7 @@ class AppModel(private val app: Context) {
      * release mode [bug] holds the report to ask about ("Oops, something
      * broke"), which the user allows or cancels.
      */
-    val bugs = BugReports({ settings.bugState }, { settings.bugState = it }, ::postBug)
+    val bugs by lazy { BugReports(ToolsEngine.of(app), ::postBug) }
     var bug by mutableStateOf<BugReports.Offer?>(null)
         private set
 
@@ -97,9 +94,14 @@ class AppModel(private val app: Context) {
 
     init {
         loadTiles()
-        group.onPanic = { details, log -> broke("panic", 5, "panic", details, log) }
-        // Reports that waited for the network go now.
-        Thread({ runCatching { bugs.resend() }.onFailure { Log.w(TAG, "sending the waiting bug reports", it) } }, "bugs").start()
+        group.onPanic = { details, log -> broke("panic", "panic", details, log) }
+        // Reports that waited for the network go now, and one that waits for
+        // the person's answer is asked about.
+        Thread({
+            runCatching { bugs.send() }.onFailure { Log.w(TAG, "sending the waiting bug reports", it) }
+            val waiting = runCatching { bugs.waiting() }.getOrNull()
+            if (waiting?.action == "ask" && !settings.showsErrorDetails) Handler(Looper.getMainLooper()).post { bug = waiting }
+        }, "bugs").start()
         // A command from an admin changes this phone's mode on the node's thread.
         group.onModeChanged = {
             Handler(Looper.getMainLooper()).post { devices = group.devices }
@@ -204,7 +206,7 @@ class AppModel(private val app: Context) {
      * when it expires, the file to share as the fallback, and the device
      * waiting for the user's answer.
      */
-    data class Invite(val text: String, val expires: Instant, val file: File, val request: CorePairing.Inviting.Request? = null)
+    data class Invite(val text: String, val expires: Instant, val file: File, val request: LiveGroup.Asking? = null)
 
     var invite by mutableStateOf<Invite?>(null)
         private set
@@ -267,7 +269,7 @@ class AppModel(private val app: Context) {
     }
 
     /** A remote invitation the user scanned, opened or pasted, which waits to be accepted or declined (docs/apps.md, Start). */
-    data class PendingInvite(val text: String, val invitation: Core.Invitation)
+    data class PendingInvite(val text: String)
 
     var pendingInvite by mutableStateOf<PendingInvite?>(null)
         private set
@@ -293,22 +295,19 @@ class AppModel(private val app: Context) {
             return false
         }
         return try {
-            when (val r = Core.readInvite(t)) {
-                is Core.InviteReading.Refused -> {
-                    message = Note(R.string.invitation_not_one, if (settings.showsErrorDetails) r.message else null, error = true)
-                    false
-                }
-                is Core.InviteReading.Read -> {
-                    if (!r.invitation.phone) {
-                        message = Note(R.string.invitation_not_phone, error = true)
-                        false
-                    } else {
-                        message = null
-                        pendingInvite = PendingInvite(t, r.invitation)
-                        true
-                    }
-                }
+            if (!group.readInvite(t)) {
+                message = Note(R.string.invitation_not_phone, error = true)
+                false
+            } else {
+                message = null
+                pendingInvite = PendingInvite(t)
+                true
             }
+        } catch (e: Engine.Failure) {
+            if (e.code != "join/not_invite") throw e
+            Log.i(TAG, "not an invitation: ${e.error.message}: ${e.error.details}")
+            message = Note(R.string.invitation_not_one, if (settings.showsErrorDetails) e.toString() else null, error = true)
+            false
         } catch (e: Exception) {
             message = describe(e)
             false
@@ -354,7 +353,14 @@ class AppModel(private val app: Context) {
     // Pairing on 0.6: the window and the joiner
 
     /** The recovery sheet of the group of 0.6 this phone just made, shown once until the person says it is kept. */
-    var newSheet by mutableStateOf<Core.RecoverySheet?>(null)
+    var newSheet by mutableStateOf<LiveGroup.RecoverySheet?>(null)
+        private set
+
+    /** The person kept the new group's recovery sheet, or chose to keep no copy: the group's creation ends. */
+    fun sheetDone() {
+        newSheet = null
+        Thread({ group.sheetKept() }, "sheet").start()
+    }
 
     /** The open window's QR code and its six digits, while "Add a device" shows them. */
     var windowQr by mutableStateOf<String?>(null)
@@ -630,7 +636,7 @@ class AppModel(private val app: Context) {
         val awayError = a?.takeIf { awayStatus == AwayFromHome.Status.CONNECTING && it.error.isNotEmpty() }?.let { Exception(if (it.detail.isEmpty()) it.error else "${it.error} (${it.detail})") }
         notifier.away(awayError != null)
         if (awayError != null) Log.w(TAG, "sync away from home: ${awayError.message}")
-        away = Away(a != null && !a.hub && awayStatus != AwayFromHome.Status.OFF, awayStatus, awayError?.let { describe(it, R.string.away_error, log = false) })
+        away = Away(a != null && awayStatus != AwayFromHome.Status.OFF, awayStatus, awayError?.let { describe(it, R.string.away_error, log = false) })
         val (relayStatus, relayErr) = AwayOn06.relayStatus(a)
         if (relayErr != relayError) {
             relayError = relayErr
@@ -640,7 +646,7 @@ class AppModel(private val app: Context) {
             relayStatus,
             relayErr?.let { Note(R.string.relay_failed, if (settings.showsErrorDetails) it else null, error = true) },
             a?.relay?.endpoint?.takeIf { it.isNotEmpty() }?.let { HubState.Forwarder(it, "") },
-            a?.relay?.online?.size ?: 0,
+            a?.relay?.online ?: 0,
             editable = root,
             periodOverdue = root && withContext(Dispatchers.IO) { group.periodOverdue06 },
         )
@@ -688,7 +694,7 @@ class AppModel(private val app: Context) {
     }
 
     /** Asks the user about a device that used the invitation, for up to 5 minutes. */
-    private suspend fun ask(req: CorePairing.Inviting.Request): Boolean = withContext(Dispatchers.Main) {
+    private suspend fun ask(req: LiveGroup.Asking): Boolean = withContext(Dispatchers.Main) {
         val d = CompletableDeferred<Boolean>()
         answer = d
         invite = invite?.copy(request = req)
@@ -787,8 +793,8 @@ class AppModel(private val app: Context) {
             Note(R.string.renamed)
         } catch (e: CancellationException) {
             throw e
-        } catch (e: PhoneGroup.Failure) {
-            if (e.message == PhoneGroup.INVALID_NAME) Note(R.string.rename_invalid, error = true) else describe(e)
+        } catch (e: Engine.Failure) {
+            if (e.code == LiveGroup.INVALID_NAME) Note(R.string.rename_invalid, error = true) else describe(e)
         } catch (e: Exception) {
             describe(e)
         }
@@ -880,9 +886,26 @@ class AppModel(private val app: Context) {
         rootChanged = null
     }
 
-    /** The "who stays" list of a change of root with the recovery key, leaveOut unticked; null after a failure, which [message] says. */
-    suspend fun changePreview(recovery: RecoveryInput, leaveOut: List<String>): ChangePreview? = try {
-        withContext(Dispatchers.IO) { group.changePreview(recovery, leaveOut) }
+    /**
+     * Starts a change of root with the recovery key (a YubiKey's after its
+     * PIN): the "who stays" list, every device staying; null after a
+     * failure, which [message] says.
+     */
+    suspend fun changePreview(recovery: LiveGroup.RecoveryInput): ProcessState.Preview? = try {
+        if (recovery is LiveGroup.RecoveryInput.Card) cardPrompt = R.string.yubikey_hold
+        group.changePreview(recovery).also { if (recovery is LiveGroup.RecoveryInput.Card) message = Note(R.string.yubikey_opened) }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        message = describe(e)
+        null
+    } finally {
+        cardPrompt = null
+    }
+
+    /** The "who stays" list again with leaveOut unticked; null after a failure, which [message] says. */
+    suspend fun changePreview(leaveOut: List<String>): ProcessState.Preview? = try {
+        group.changePreview(leaveOut)
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
@@ -890,11 +913,14 @@ class AppModel(private val app: Context) {
         null
     }
 
-    /** Makes this phone the group's root with the recovery key, after the fingerprint or the screen lock; whether it did. */
-    suspend fun changeRoot(recovery: RecoveryInput, leaveOut: List<String>, overWaiting: Boolean): Boolean {
+    /** The person left the change of root. */
+    fun cancelChangeRoot() = group.cancelChangeRoot()
+
+    /** Makes this phone the group's root as the last preview showed it, after the fingerprint or the screen lock; whether it did. */
+    suspend fun changeRoot(): Boolean {
         var done = false
         message = try {
-            group.changeRoot(recovery, leaveOut, overWaiting)
+            group.changeRoot()
             done = true
             Note(R.string.root_changed_here)
         } catch (e: CancellationException) {
@@ -1061,37 +1087,21 @@ class AppModel(private val app: Context) {
     }
 
     /**
-     * Seals the recovery key of sheet (its QR code) onto the YubiKey found,
-     * after its PIN, into its first empty retired slot: on USB it says the
-     * key is being written (sealing needs no touch), over NFC to hold it to
-     * the phone again. It returns what to
-     * tell the person, and whether the key is on the card.
+     * Seals the new group's recovery key onto the YubiKey found, after its
+     * PIN, into its first empty retired slot: on USB it says the key is
+     * being written (sealing needs no touch), over NFC to hold it to the
+     * phone again. It returns what to tell the person, and whether the key
+     * is on the card.
      */
-    suspend fun sealOnCard(sheet: String, pin: String, usb: Boolean): Pair<Note, Boolean> = try {
+    suspend fun sealOnCard(pin: String, usb: Boolean): Pair<Note, Boolean> = try {
         cardPrompt = if (usb) R.string.yubikey_writing else R.string.yubikey_hold
-        val sealed = group.sealOnCard(sheet, pin) { cardPrompt = R.string.yubikey_writing }
-        Log.i(TAG, "yubikey: sealed in slot ${sealed.slot.toString(16)}, factory management key ${sealed.defaultKey}")
+        group.sealOnCard(pin) { cardPrompt = R.string.yubikey_writing }
+        Log.i(TAG, "yubikey: the recovery key is sealed")
         Note(R.string.yubikey_sealed) to true
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
         describe(e) to false
-    } finally {
-        cardPrompt = null
-    }
-
-    /**
-     * Opens the recovery key on a YubiKey held to the phone, after its PIN,
-     * for a change of root; null after a failure, which [message] says.
-     */
-    suspend fun openCard(pin: String): ByteArray? = try {
-        cardPrompt = R.string.yubikey_hold
-        group.openCard(pin) { cardPrompt = R.string.yubikey_touch_usb }.also { message = Note(R.string.yubikey_opened) }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        message = describe(e)
-        null
     } finally {
         cardPrompt = null
     }
@@ -1103,7 +1113,7 @@ class AppModel(private val app: Context) {
             Note(R.string.key_level_saved)
         } catch (e: CancellationException) {
             throw e
-        } catch (e: PhoneGroup.BelowKeyLevel) {
+        } catch (e: LiveGroup.BelowKeyLevel) {
             Note(R.string.key_level_own_key)
         } catch (e: Exception) {
             describe(e)
@@ -1245,6 +1255,7 @@ class AppModel(private val app: Context) {
                 LiveGroup.Failure.Kind.NO_GROUP -> R.string.error_nothing_to_leave
                 LiveGroup.Failure.Kind.ROOT_LEAVES -> R.string.error_root_leaves
                 LiveGroup.Failure.Kind.HUB_UNREACHABLE -> R.string.error_hub_unreachable
+                LiveGroup.Failure.Kind.ONLY_ROOT -> R.string.error_not_admin
             }
             is RecoveryCard.Failure -> when (e.kind) {
                 RecoveryCard.Kind.WRONG_PIN -> R.string.error_yubikey_wrong_pin
@@ -1265,13 +1276,19 @@ class AppModel(private val app: Context) {
             is Content.TooLarge -> R.string.error_image_too_large
             is Content.Unread -> R.string.error_copy_unread
             is LiveGroup.Muted -> R.string.error_muted
-            is LiveGroup.Unavailable, is LiveGroup.NotConnected, is Content.Mismatch -> R.string.error_image_unavailable
-            is CorePairing.Failure -> if (e.wrongCode) R.string.error_wrong_code else R.string.error_refused
-            is PhoneGroup.Failure -> R.string.error_generic
-            is PhoneGroup.FileKey -> R.string.error_file_key
-            is PhoneGroup.BelowKeyLevel -> R.string.error_below_key_level
-            is PhoneGroup.Rootless -> R.string.error_rootless
-            is PhoneGroup.Before06 -> R.string.before06_body
+            is LiveGroup.Unavailable, is LiveGroup.NotConnected -> R.string.error_image_unavailable
+            is Engine.Failure -> when {
+                e.code == "join/not_invite" -> R.string.invitation_not_one
+                e.code.startsWith("rights/") -> R.string.error_not_admin
+                e.code == "group/root_leaves" -> R.string.error_root_leaves
+                e.error.kind == cbb.api.v1.Error.Kind.UNAVAILABLE -> R.string.error_unreachable
+                e.error.kind == cbb.api.v1.Error.Kind.REFUSED -> R.string.error_refused
+                else -> R.string.error_generic
+            }
+            is LiveGroup.FileKey -> R.string.error_file_key
+            is LiveGroup.BelowKeyLevel -> R.string.error_below_key_level
+            is LiveGroup.Rootless -> R.string.error_rootless
+            is LiveGroup.Before06 -> R.string.before06_body
             is Keys.NoScreenLock -> R.string.error_no_screen_lock
             is Keys.NoBiometric -> R.string.error_no_biometric
             is Keys.OldKey -> R.string.error_old_key
@@ -1286,17 +1303,15 @@ class AppModel(private val app: Context) {
      * release mode the core's report is offered (asked, sent by itself
      * when the user allowed always, or not made again).
      */
-    private fun broke(kind: String, code: Int, name: String, details: String, log: List<String>) {
+    private fun broke(kind: String, name: String, details: String, log: List<String>) {
         Log.e(TAG, "$kind: $details")
         Thread({
             val offer = runCatching {
-                bugs.offer(
+                bugs.file(
                     BugReports.Input(
-                        kind = kind, code = code, name = name,
+                        kind = kind, name = name,
                         message = "Something in CBB broke, and it started again.",
-                        details = details, app = "android",
-                        version = ApkUpdate.versionName(app).orEmpty(),
-                        os = "android", osVersion = Build.VERSION.RELEASE.orEmpty(),
+                        details = details,
                         model = Build.MODEL.orEmpty(), arch = Build.SUPPORTED_ABIS.firstOrNull().orEmpty(),
                         log = log, names = group.devices.map { it.name },
                     ),
@@ -1309,7 +1324,8 @@ class AppModel(private val app: Context) {
                 }
                 when (offer?.action) {
                     "ask" -> bug = offer
-                    "send" -> Thread({ bugs.send(offer) }, "bugs").start()
+                    // Allowed always: the engine queued it.
+                    "send" -> Thread({ runCatching { bugs.send() } }, "bugs").start()
                     else -> message = Note(R.string.bug_broke_restarted, error = true)
                 }
             }
@@ -1318,17 +1334,21 @@ class AppModel(private val app: Context) {
 
     /** The user allowed the report on screen, and maybe always; it goes in the background. */
     fun allowBug(always: Boolean) {
-        val o = bug ?: return
+        bug ?: return
         bug = null
         Thread({
-            bugs.allow(always)
-            bugs.send(o)
+            runCatching {
+                bugs.answer(allow = true, always = always)
+                bugs.send()
+            }.onFailure { Log.w(TAG, "sending the bug report", it) }
         }, "bugs").start()
     }
 
     /** The user cancelled the report: nothing goes. */
     fun cancelBug() {
+        bug ?: return
         bug = null
+        Thread({ runCatching { bugs.answer(allow = false) } }, "bugs").start()
     }
 
     /** Posts a report's body; the server's answer, or an exception when it did not go. */

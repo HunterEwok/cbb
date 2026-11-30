@@ -21,12 +21,12 @@ enum Images {
     /// The uniform types of the image types the group carries.
     static let utis: [(UTType, String)] = [(.gif, "image/gif"), (.png, "image/png"), (.jpeg, "image/jpeg")]
 
-    /// The image part of a media event, GIF before PNG before JPEG, or nil for files
-    /// and other data.
-    static func part(of m: Media.Manifest?) -> Media.Part? {
-        guard let m, !m.isFiles else { return nil }
+    /// The image part of a copy, GIF before PNG before JPEG, or nil for
+    /// files, text and other data.
+    static func part(of c: Cbb_Api_V1_Copy) -> Cbb_Api_V1_MediaPart? {
+        guard c.kind == .media else { return nil }
         for t in types {
-            if let p = m.parts.first(where: { $0.type == t && $0.sha256 != nil }) { return p }
+            if let p = c.media.first(where: { $0.type == t && $0.path.isEmpty }) { return p }
         }
         return nil
     }

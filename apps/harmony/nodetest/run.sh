@@ -12,7 +12,7 @@
 # tools/coverage's rows ets-harmony and ets-harmony-watch (docs/testing.md,
 # "Coverage"). It builds
 # the core with cargo unless CBB_FFI_LIB names a libcbb_ffi.a, and installs
-# TypeScript with npm ci (package-lock.json).
+# TypeScript's tsc and protobuf.js with npm ci (package-lock.json).
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../../.." && pwd)
@@ -22,13 +22,13 @@ mkdir -p "$out"
 
 lib=${CBB_FFI_LIB:-}
 if [ -z "$lib" ]; then
-	(cd "$root" && cargo build --locked -p cbb-ffi)
+	(cd "$root" && cargo build --locked -p cbb-ffi --features member,tunnel)
 	lib=$root/target/debug/libcbb_ffi.a
 fi
 cc -std=c11 -Wall -Wextra -Werror -I"$root/ffi/include" "$here/core-call.c" "$lib" -ldl -lpthread -lm -o "$out/core-call"
 
 (cd "$here" && npm ci --ignore-scripts --no-audit --no-fund --silent)
-node "$here/build.cjs" "$here/node_modules/typescript" "$out/js"
+node "$here/build.cjs" "$out/js"
 
 export CBB_TEST_OUT="$out/js" CBB_CORE_CALL="$out/core-call"
 if [ $# -ge 2 ]; then

@@ -1,0 +1,259 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+// The envelope: one request, one response, events. The same messages go
+// over the service socket and through ffi (docs/api.md).
+//
+// Field numbers are grouped by section: engine 1-19, clipboard 20-39,
+// devices 40-59, group and rights 60-89, commands 90-99, away 100-109,
+// processes 110-119, computer 120-129, host 200-299. A removed field is
+// reserved, never reused.
+syntax = "proto3";
+
+package cbb.api.v1;
+
+import "cbb/api/v1/away.proto";
+import "cbb/api/v1/clip.proto";
+import "cbb/api/v1/commands.proto";
+import "cbb/api/v1/common.proto";
+import "cbb/api/v1/computer.proto";
+import "cbb/api/v1/devices.proto";
+import "cbb/api/v1/engine.proto";
+import "cbb/api/v1/group.proto";
+import "cbb/api/v1/host.proto";
+import "cbb/api/v1/process.proto";
+
+message Request {
+  // API version of the client.
+  uint32 api = 1;
+  // Returned in the response.
+  uint64 id = 2;
+  // The service engine: what confirms that the person at the screen asked
+  // for an admin operation on the control socket, as host.admin.confirm
+  // says (docs/api.md, "The engine in the service"). Empty elsewhere.
+  string auth = 300 [(cbb.api.v1.secret) = true];
+  oneof op {
+    EngineHello engine_hello = 3;
+    EngineStatus engine_status = 4;
+    EventsSubscribe events_subscribe = 5;
+    SettingsGet settings_get = 6;
+    SettingsSet settings_set = 7;
+    EngineBug engine_bug = 8;
+    EngineBugAnswer engine_bug_answer = 9;
+    EngineBugReport engine_bug_report = 10;
+
+    ClipSend clip_send = 20;
+    ClipSendMedia clip_send_media = 21;
+    ClipCurrent clip_current = 22;
+    ClipMedia clip_media = 23;
+    ClipButton clip_button = 24;
+    ClipOpened clip_opened = 25;
+    ClipTook clip_took = 26;
+    ClipSync clip_sync = 27;
+    ClipStanding clip_standing = 28;
+
+    DevicesList devices_list = 40;
+    DevicesView devices_view = 41;
+    DevicesArrange devices_arrange = 42;
+    DevicesDisplayName devices_display_name = 44;
+    DevicesWhy devices_why = 45;
+    DevicesAddWatch devices_add_watch = 46;
+
+    GroupSnapshot group_snapshot = 60;
+    GroupNotices group_notices = 61;
+    GroupDismiss group_dismiss = 62;
+    GroupRootChangeSeen group_root_change_seen = 63;
+    GroupLeave group_leave = 64;
+    GroupLifetimes group_lifetimes = 65;
+    GroupKeyLevel group_key_level = 66;
+    GroupHardwareForHelpers group_hardware_for_helpers = 67;
+    MembersRemove members_remove = 70;
+    MembersRights members_rights = 71;
+    MembersSecrets members_secrets = 72;
+    MembersCommands members_commands = 73;
+    AdminsMake admins_make = 80;
+    AdminsFreeze admins_freeze = 81;
+    AdminsThaw admins_thaw = 82;
+    AdminsResolve admins_resolve = 83;
+
+    CommandSend command_send = 90;
+    ActionsList actions_list = 91;
+    ActionsSet actions_set = 92;
+    ActionsRemove actions_remove = 93;
+
+    AwayStatus away_status = 100;
+    AwaySet away_set = 101;
+    AwayRelays away_relays = 102;
+    AwayHubs away_hubs = 103;
+    AwayServe away_serve = 104;
+    NetworkHome network_home = 105;
+
+    ProcessOpen process_open = 110;
+    ProcessAnswer process_answer = 111;
+    ProcessNext process_next = 112;
+    ProcessClose process_close = 113;
+    ProcessReadInvite process_read_invite = 114;
+
+    ComputerPasteReceive computer_paste_receive = 120;
+    ComputerKeyboard computer_keyboard = 121;
+    ComputerTv computer_tv = 122;
+
+    HostFound host_found = 200;
+    HostLost host_lost = 201;
+    HostListen host_listen = 202;
+    HostPause host_pause = 204;
+    HostResume host_resume = 205;
+    HostWait host_wait = 206;
+    HostNewDeviceKey host_new_device_key = 210;
+    HostSignDigest host_sign_digest = 211;
+    HostQrRead host_qr_read = 212;
+    HostCard host_card = 213;
+    HostGroupKey host_group_key = 214;
+    HostAttestEvidence host_attest_evidence = 220;
+    HostAttestStatus host_attest_status = 221;
+    HostAttestVerify host_attest_verify = 222;
+    HostPeriod host_period = 223;
+    HostPushFace host_push_face = 230;
+    HostPushKey host_push_key = 231;
+    HostPushLimits host_push_limits = 232;
+    HostPushRegistration host_push_registration = 233;
+    HostPushSend host_push_send = 234;
+    HostPushRenewals host_push_renewals = 235;
+    HostPushOpen host_push_open = 236;
+    HostBugOutbox host_bug_outbox = 240;
+    HostBugSent host_bug_sent = 241;
+    HostReleaseCheck host_release_check = 250;
+    HostReleaseNamed host_release_named = 251;
+    HostReleaseOffer host_release_offer = 252;
+    HostReleaseHeld host_release_held = 253;
+    HostReleaseStore host_release_store = 254;
+    HostReleaseGet host_release_get = 255;
+    HostReleaseWanted host_release_wanted = 256;
+    HostReleaseUpdateWay host_release_update_way = 257;
+    HostAdminConfirm host_admin_confirm = 260;
+    HostAdminRegisterKey host_admin_register_key = 261;
+  }
+}
+
+// The answer of an operation that returns nothing but success.
+message Done {}
+
+message Response {
+  uint64 id = 1;
+  oneof result {
+    Error error = 2;
+    Done done = 3;
+
+    EngineHelloResult engine_hello = 4;
+    EngineStatusResult engine_status = 5;
+    Settings settings = 6;
+    EngineBugResult engine_bug = 7;
+
+    ClipSendResult clip_send = 20;
+    ClipSendMediaResult clip_send_media = 21;
+    ClipCurrentResult clip_current = 22;
+    ClipMediaResult clip_media = 23;
+    ClipButtonResult clip_button = 24;
+    Standing standing = 25;
+
+    DevicesListResult devices_list = 40;
+    DevicesViewResult devices_view = 41;
+    DevicesDisplayNameResult devices_display_name = 43;
+    DevicesWhyResult devices_why = 44;
+    DevicesAddWatchResult devices_add_watch = 45;
+
+    GroupSnapshotResult group_snapshot = 60;
+    GroupNoticesResult group_notices = 61;
+    GroupLifetimesResult group_lifetimes = 62;
+    GroupKeyLevelResult group_key_level = 63;
+    GroupHardwareForHelpersResult group_hardware_for_helpers = 64;
+    MembersRemoveResult members_remove = 70;
+    MembersRightsResult members_rights = 71;
+    AdminsMakeResult admins_make = 80;
+    AdminsFreezeResult admins_freeze = 81;
+    AdminsResolveResult admins_resolve = 82;
+
+    CommandSendResult command_send = 90;
+    ActionsListResult actions_list = 91;
+
+    Away away = 100;
+    AwayRelaysResult away_relays = 101;
+
+    ProcessOpenResult process_open = 110;
+    ProcessState process_state = 111;
+    ProcessReadInviteResult process_read_invite = 112;
+
+    ComputerPasteReceiveResult computer_paste_receive = 120;
+    ComputerKeyboardResult computer_keyboard = 121;
+    ComputerTvResult computer_tv = 122;
+
+    HostListenResult host_listen = 200;
+    HostWaitResult host_wait = 201;
+    HostNewDeviceKeyResult host_new_device_key = 210;
+    HostSignDigestResult host_sign_digest = 211;
+    HostQrReadResult host_qr_read = 212;
+    HostCardResult host_card = 213;
+    HostAttestStatusResult host_attest_status = 221;
+    HostAttestVerifyResult host_attest_verify = 222;
+    HostPeriodResult host_period = 223;
+    HostPushFaceResult host_push_face = 230;
+    HostPushKeyResult host_push_key = 231;
+    HostPushLimitsResult host_push_limits = 232;
+    HostPushRegistrationResult host_push_registration = 233;
+    HostPushRenewalsResult host_push_renewals = 235;
+    HostPushOpenResult host_push_open = 236;
+    HostBugOutboxResult host_bug_outbox = 240;
+    HostReleaseCheckResult host_release_check = 250;
+    HostReleaseNamedResult host_release_named = 251;
+    HostReleaseHeldResult host_release_held = 253;
+    HostReleaseWantedResult host_release_wanted = 256;
+    HostReleaseUpdateWayResult host_release_update_way = 257;
+    HostAdminConfirmResult host_admin_confirm = 260;
+  }
+}
+
+message Event {
+  oneof event {
+    // A copy arrived for this device's clipboard.
+    Copy clip_arrived = 20;
+    // This device's Standing changed (another device muted it, or it
+    // turned its own sync off).
+    Standing clip_standing = 21;
+    // Core cpb: a large secret did not reach some readers.
+    SecretUndelivered clip_secret_undelivered = 22;
+
+    GroupSnapshotResult group_changed = 60;
+    Notice group_notice = 61;
+    RootChanged group_root_changed = 62;
+    // Core cpb: the group stopped on two histories of one author.
+    Halted group_halted = 63;
+    // Core cpb: a join request waits for the main device.
+    JoinRequest group_join_request = 64;
+
+    ProcessState process = 110;
+
+    // Debug mode only.
+    string engine_log = 1;
+    // An error of kind BUG, for the bug report.
+    Error engine_bug = 2;
+  }
+
+  message SecretUndelivered {
+    bytes copy = 1;
+    repeated DeviceRef devices = 2;
+  }
+  message RootChanged {
+    DeviceRef from = 1;
+    DeviceRef to = 2;
+    uint64 root_generation = 3;
+  }
+  message Halted {
+    // What the person should do, as a code of the message catalogue.
+    string advice = 1;
+  }
+  message JoinRequest {
+    string request = 1;
+    string name = 2;
+    DeviceRef accepted_by = 3;
+  }
+}

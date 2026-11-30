@@ -35,12 +35,12 @@ class ReleasesTest {
             val file = { k: String -> files[c.getValue(k).jsonPrimitive.int] }
             val s = c.getValue("seen").jsonObject
             val seen = Releases.Seen.fromJson(s)
-            val got = runCatching { Releases.check(file("keys"), file("channel"), file("release"), roots, v.str("channel"), now, seen) }
+            val got = runCatching { Releases.check(Tools.engine, file("keys"), file("channel"), file("release"), roots, v.str("channel"), now, seen) }
             assertEquals(c.getValue("ok").jsonPrimitive.boolean, got.isSuccess, "$name: ${got.exceptionOrNull()?.message}")
             got.getOrNull()?.let { (r, next) ->
                 assertEquals(c.str("version"), r.version, name)
                 assertEquals(r.version, next.version, name)
-                assertEquals(r.version, Releases.named(file("channel")), name)
+                assertEquals(r.version, Releases.named(Tools.engine, file("channel")), name)
                 assertTrue(r.direct("0.5.3") && !r.direct("0.3.9"), name)
             }
         }
@@ -60,7 +60,7 @@ class ReleasesTest {
             val file = { k: String -> files[c.getValue(k).jsonPrimitive.int] }
             val s = c.getValue("seen").jsonObject
             val seen = Releases.Seen.fromJson(s)
-            val got = runCatching { Releases.checkStatus(file("keys"), file("status"), roots, now, seen) }
+            val got = runCatching { Releases.checkStatus(Tools.engine, file("keys"), file("status"), roots, now, seen) }
             assertEquals(c.getValue("ok").jsonPrimitive.boolean, got.isSuccess, "$name: ${got.exceptionOrNull()?.message}")
             got.getOrNull()?.let { (st, next) ->
                 assertEquals(c.getValue("revoked").jsonArray.map { it.jsonPrimitive.content }, st.androidRevoked, name)
@@ -82,7 +82,7 @@ class ReleasesTest {
             val s = c.getValue("seen").jsonObject
             val seen = Releases.Seen.fromJson(s)
             val set = entriesSet(c)
-            val got = runCatching { Releases.checkEntries(set, roots, now, seen) }
+            val got = runCatching { Releases.checkEntries(Tools.engine, set, roots, now, seen) }
             assertEquals(c.getValue("ok").jsonPrimitive.boolean, got.isSuccess, "$name: ${got.exceptionOrNull()?.message}")
             got.getOrNull()?.let { (e, next) ->
                 assertEquals(c.optLong("seq"), e.seq, name)
@@ -109,12 +109,12 @@ class ReleasesTest {
         for (c in cases) {
             val name = c.str("name")
             val release = Releases.File(Base64.getDecoder().decode(c.str("release")))
-            val got = runCatching { Releases.check(keys, channel, release, roots, v.str("channel"), now, Releases.Seen()) }
+            val got = runCatching { Releases.check(Tools.engine, keys, channel, release, roots, v.str("channel"), now, Releases.Seen()) }
             got.exceptionOrNull()?.let { if (it !is Releases.Refused) throw it }
             assertEquals(c.getValue("ok").jsonPrimitive.boolean, got.isSuccess, "$name: ${got.exceptionOrNull()?.message}")
         }
         // A channel file the core cannot read names nothing.
-        assertNull(Releases.named(Releases.File("{}".toByteArray())))
+        assertNull(Releases.named(Tools.engine, Releases.File("{}".toByteArray())))
     }
 
     @Test

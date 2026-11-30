@@ -278,12 +278,9 @@ documentation describes them.
     scoping every core call and persisted state file by group.
   - Temporary guest devices whose device record carries an expiration date and leaves the group
     automatically without manual removal.
-- **47.** **Planned.** Two-tap iPhone Back Tap setup: bundle a signed Shortcuts file
-  (`shortcuts sign --mode anyone` on macOS) invoking the app's Sync clipboard action, add an "Add
-  the double-tap shortcut" button in Settings and post-pairing onboarding that opens the shortcut
-  for import, and show a card guiding the user to Settings → Accessibility → Touch → Back Tap →
-  Double Tap. Sign with the release bundle identifier for TestFlight builds (`apps/ios/testflight.sh`)
-  and verify first with a Personal Team build.
+- **47.** **Planned.** Offer the iPhone's Back Tap shortcut (Settings → Add the Back Tap
+  shortcut) once more right after pairing, on a card that leads to Settings → Accessibility →
+  Touch → Back Tap → Double Tap.
 - **50.** **Planned for 0.7.** OpenWrt LuCI interface (`luci-app-cbb`) in the project's `apk` feed:
   JavaScript view with a small `rpcd` backend querying the service over its control socket under a
   minimal ACL, showing devices, QR pairing, away-from-home and hub controls, and network zones.

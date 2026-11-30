@@ -50,6 +50,7 @@ go.work.sum
 /site/out-lighthouse/
 /site/node_modules/
 /apps/harmony/nodetest/node_modules/
+/apps/harmony/api/node_modules/
 
 # The Rust workspace and the ESP32 firmware
 /target/

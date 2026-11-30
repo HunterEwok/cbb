@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import CBBAPI
+import CBBModel
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -263,7 +265,7 @@ struct TileDrop: DropDelegate {
 /// how many are online, with a mark when one of them needs attention.
 struct CollectionTile: View {
     let collection: Arrangement.Collection
-    let devices: [Control.Device]
+    let devices: [Device]
     @Environment(\.palette) private var palette
 
     private var online: Int { devices.filter(\.online).count }
@@ -327,7 +329,7 @@ struct AttentionMark: View {
 /// online, then its devices.
 struct CollectionSection: View {
     let collection: Arrangement.Collection
-    let devices: [Control.Device]
+    let devices: [Device]
     let level: [Arrangement.Ref]
     let selected: String?
     let select: (String) -> Void

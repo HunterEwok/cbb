@@ -58,7 +58,10 @@ before calling `cbb_call`.
 | `cbb_last_panic` | `uint8_t *cbb_last_panic(size_t *answer_len)` — Returns the error JSON (code `5`, `panic`) of the last caught panic, or `NULL` if none occurred or `answer_len` is `NULL`. Free with `cbb_free`. |
 | `cbb_test_panic` | `uint8_t *cbb_test_panic(size_t *answer_len)` — Triggers an intentional panic inside the panic guard and returns code `5` (`panic`) for wrapper tests. Free with `cbb_free`. |
 
-All C functions beside `cbb_call` return JSON answers in the form `{"ok": ...}` or
+The app API's engine (`cbb_engine_open`, `cbb_engine_call`, `cbb_engine_close`) speaks Protobuf
+instead; it is specified on [The app API](api.md), "The engine inside the app".
+
+All C functions beside `cbb_call` and the engine's return JSON answers in the form `{"ok": ...}` or
 `{"error": {"message": "...", "details": "..."}}` (without an `abi` field), except caught panics
 which return the standard code `5` panic envelope.
 
@@ -68,7 +71,9 @@ which return the standard code `5` panic envelope.
 
 - `join`: Enables `cbb_qr_read` and `cbb_group_new` (plus shared signing and QR helpers).
 - `member` (implies `join`): Embeds `cbb_member` into `libcbb_ffi` and exports `cbb_member_*`,
-  `cbb_piv`, `cbb_invite_*`, `cbb_window_*`, `cbb_joiner_*`, and full `cbb_group_new` support.
+  `cbb_piv`, `cbb_invite_*`, `cbb_window_*`, `cbb_joiner_*`, and full `cbb_group_new` support,
+  and runs the app API's engine on the core 0.6 (without it, `cbb_engine_open` runs only the fake
+  engine).
 - `tunnel` (implies `join` and `cbb-member/tunnel`): Builds the member's away-from-home WireGuard,
   AmneziaWG, and VLESS over XHTTP tunnel into the library. Every phone build produced by
   `ffi/bind.sh` enables `member` and `tunnel`.
@@ -332,7 +337,7 @@ according to `len`, and multi-message responses mark the final message with `don
 | `bug_allow` | computer | payload `{"always"}` (boolean) | `{}`. Sends the pending bug report and optionally enables automatic sending. |
 | `bug_cancel` | computer | none | `{}`. Discards the pending bug report without sending. |
 | `dismiss` | computer | `value`: notice `id` (base64 record ID) | `{}`. Hides a dismissable notice from `status.notices` on this device; allowed on the control socket without admin confirmation. |
-| `devices` | both | none | `{"devices"}`: list of group devices `[{id, name, role, caps, os, store, skew_ms, form, os_version, version, mac, mode, muted, muted_until_ms, admin, root, frozen, online, through, last_seen_ms, self, listed, may_hub, forward_only, hub, hub_rank}]` (`control::Device`; empty or zero fields omitted). Combines group records with connected peers' hellos (`mode` is `shared` or `own`; `muted_until_ms` and `last_seen_ms` are Unix milliseconds, `0` for indefinite mute), followed by connected unlisted peers (`listed: false`). On a phone, a device a connected computer reaches is `online` with `through` ([Protocol](protocol.md), section 4, "Reach"); phones never connect to each other. `hub` indicates whether the device serves as a hub as known locally (on a phone, whether the `hubs` record lists it); `hub_rank` is the 1-based hub priority order ([Protocol](protocol.md), section 11). On a phone, `skew_ms`, local `form`, and local `mac` are omitted. |
+| `devices` | both | none | `{"devices"}`: list of group devices `[{id, name, role, caps, os, store, skew_ms, form, os_version, version, mac, mode, muted, muted_until_ms, admin, root, frozen, online, last_seen_ms, self, listed, may_hub, forward_only, hub, hub_rank, offers_admin, through_hub}]` (`control::Device`; empty or zero fields omitted). Combines group records with connected peers' hellos (`mode` is `shared` or `own`; `muted_until_ms` and `last_seen_ms` are Unix milliseconds, `0` for indefinite mute), followed by connected unlisted peers (`listed: false`). `hub` indicates whether the device serves as a hub as known locally (on a phone, whether the `hubs` record lists it); `hub_rank` is the 1-based hub priority order ([Protocol](protocol.md), section 11). `offers_admin` marks a device that offered an admin key at pairing and is no admin yet; `through_hub` marks a device that is online only through a connected member that reaches it ([Protocol](protocol.md), section 4, "Reach"), with `online` set; on a phone, phones never connect to each other, so a device a connected computer reaches shows this way. On a phone, `skew_ms`, local `form`, and local `mac` are omitted. |
 | `view` | both | `away` (optional on a phone, same object as `why`) | `{"view": {"tiles", "online", "others", "custom", "warnings?"}}`: ordered tiles and collections (`{"device"}` or `{"collection": {id, name, devices}}`), online and total peer counts, whether a custom order exists, and `warnings` matching `why` when syncing is impaired (`member/src/view.rs`; [App specification](apps.md)). |
 | `arrange` | both | `arrange` (`{"op": "move"|"into"|"out"|"new"|"rename"|"ungroup"|"reset", ...}`, as in `testdata/arrangement/vectors.json`), `away` (optional on a phone) | Same as `view`, after saving the updated arrangement in `arrangement.json`. Rejects invalid edits atomically. |
 | `group` | phone | none | `{group, root, root_device, me: {device, role, admin, frozen, leaf}, stop, halted, update_needed, too_old, change_arriving, key_level, ttl_ms, secret_ttl_ms, devices: [{device, name, os, role, admin, frozen, hub, offers_admin}]}`. `group` and `root` are base64; `root_device` and `device` are hex; `role` is `computer`, `phone`, `watch`, `leaf`, or `unknown`; `stop` is `none`, `secrets`, or `full`; `key_level` is `proven`, `hardware`, or `files`; `ttl_ms` and `secret_ttl_ms` are `null` when using defaults (`300 000` and `60 000` ms); `offers_admin` is `true` when the device offered an admin key during pairing with this phone and is not yet an admin. Removed devices are omitted. |
@@ -660,9 +665,11 @@ with numbers stripped so each `(fingerprint, version)` sends at most once. The r
 `{"fixed_in": "..."}` from `fixed.json` when a fixing release exists. Undelivered reports stay in
 `state` for up to 5 reports and 7 days (`bug_pending`).
 
-On computers, the `panic = "abort"` hook writes `panic.json` into the state directory. After
-restart, `status.bug` is `true`; the Mac and tray apps query `bug`, prompt the user, and call
-`bug_allow` or `bug_cancel` (or send immediately if **Always allow** is set).
+The engines keep this state in their folder and give the apps one way to file, ask about and
+post reports ([Bug reports](api.md#bug-reports)). On computers, the `panic = "abort"` hook
+writes `panic.json` into the state directory; after restart the service's `engine.status`
+names the waiting report (`bug`), which the apps read with `engine.bug` and answer with
+`engine.bug_answer` (or the service sends it at once if **Always allow** is set).
 
 On `cbb.tools`, nginx (`packaging/linux/nginx-bug.conf`, logging no client IP addresses, rate
 limiting each IPv4 address or IPv6 `/64` to 6 requests/minute) forwards POSTs to `cbb-bug`

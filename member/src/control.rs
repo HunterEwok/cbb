@@ -624,10 +624,6 @@ pub struct Device {
     pub frozen: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub online: bool,
-    /// On a phone: online through a connected computer that reaches it,
-    /// not connected here (docs/protocol.md, section 4, "Reach").
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub through: bool,
     /// When this member last saw it connected, Unix milliseconds.
     #[serde(default, skip_serializing_if = "is_zero_i")]
     pub last_seen_ms: i64,
@@ -651,6 +647,14 @@ pub struct Device {
     /// "Several hubs"); 0 when it may not serve.
     #[serde(default, skip_serializing_if = "is_zero_us")]
     pub hub_rank: usize,
+    /// It offered an admin key when it joined and is no admin yet, so the
+    /// root may make it one (`cbb_member::offered`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub offers_admin: bool,
+    /// Online only through a connected member that reaches it (protocol.md,
+    /// section 4, "Reach"), a hub as a rule; `online` is set with it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub through_hub: bool,
 }
 
 /// A header and its payload.
@@ -758,12 +762,37 @@ fn unwrap_envelope(v: serde_json::Value) -> Result<Header> {
 
 /// Reads messages from a connection.
 pub struct Reader<R: Read> {
-    r: BufReader<R>,
+    r: BufReader<Head<R>>,
+}
+
+/// A connection whose first byte was already read, to tell a JSON header
+/// from the app API's frame.
+struct Head<R> {
+    first: Option<u8>,
+    r: R,
+}
+
+impl<R: Read> Read for Head<R> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        match (self.first, buf.first_mut()) {
+            (Some(b), Some(slot)) => {
+                *slot = b;
+                self.first = None;
+                Ok(1)
+            }
+            _ => self.r.read(buf),
+        }
+    }
 }
 
 impl<R: Read> Reader<R> {
     pub fn new(r: R) -> Reader<R> {
-        Reader { r: BufReader::new(r) }
+        Reader { r: BufReader::new(Head { first: None, r }) }
+    }
+
+    /// A reader of a connection whose first byte, `first`, was read.
+    pub fn after(first: u8, r: R) -> Reader<R> {
+        Reader { r: BufReader::new(Head { first: Some(first), r }) }
     }
 
     /// Reads one message; None at the end of the stream.

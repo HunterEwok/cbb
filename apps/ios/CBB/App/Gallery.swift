@@ -43,9 +43,9 @@ enum Gallery {
 
     /// The kind of a copy of files that Photos takes: exactly one file, at
     /// the top, an image or a video.
-    static func kind(of m: Media.Manifest) -> Kind? {
-        guard m.parts.count == 1, let p = m.parts.first, !p.dir, let path = p.path, !path.contains("/") else { return nil }
-        return kind(path: path)
+    static func kind(of media: [Cbb_Api_V1_MediaPart]) -> Kind? {
+        guard media.count == 1, let p = media.first, !p.dir, !p.path.isEmpty, !p.path.contains("/") else { return nil }
+        return kind(path: p.path)
     }
 
     /// Whether the app may add to Photos, asking the user the first time.
@@ -87,10 +87,12 @@ enum Gallery {
     /// Adds the one image or video of a copy of files to Photos; false when
     /// it is not one, the user did not allow it, or Photos refused it, so
     /// that the caller saves it in Received instead.
-    static func add(_ parts: [CoreMember.Fetched], of m: Media.Manifest) async -> Bool {
-        guard let kind = kind(of: m), let p = parts.first(where: { !$0.dir }), let path = p.path, await allowed() else { return false }
+    /// parts are the copy's parts as the engine fetched them, each with
+    /// the file it is in.
+    static func add(_ parts: [Cbb_Api_V1_MediaPart], of media: [Cbb_Api_V1_MediaPart]) async -> Bool {
+        guard let kind = kind(of: media), let p = parts.first(where: { !$0.dir }), !p.path.isEmpty, await allowed() else { return false }
         do {
-            try await add(URL(fileURLWithPath: p.file), kind: kind, name: path)
+            try await add(URL(fileURLWithPath: p.file), kind: kind, name: p.path)
             return true
         } catch {
             log.error("adding \(kind == .image ? "an image" : "a video", privacy: .public) to Photos: \(String(reflecting: error), privacy: .public)")

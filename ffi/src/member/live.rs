@@ -11,7 +11,7 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
 use cbb_core::certs;
@@ -233,9 +233,18 @@ pub struct Phone {
     port: Mutex<Option<Listener>>,
     log: Arc<dyn Fn(&str) + Send + Sync>,
     stopped: AtomicBool,
+    /// Rung each time a member connection comes up, and when the member
+    /// stops: what "wait" waits on.
+    up: Arc<(Mutex<()>, Condvar)>,
     panics: u64,
     /// What the phone itself sent or took last, for the one button's rule.
     own: cbb_member::button::Own,
+}
+
+/// Wakes whoever waits for a connection (the "wait" request).
+fn ring(up: &(Mutex<()>, Condvar)) {
+    let _held = lock(&up.0);
+    up.1.notify_all();
 }
 
 /// The recovery key the app gives: `{"qr"}` or `{"text"}` of the sheet, or
@@ -364,6 +373,11 @@ impl Phone {
                 None => Err(Error::msg("the member stopped")),
             }));
         }
+        let up = Arc::new((Mutex::new(()), Condvar::new()));
+        {
+            let up = up.clone();
+            live.mesh.on_connected(Box::new(move |_| ring(&up)));
+        }
         let panics = crate::guard::watch(Box::new(move |details: &str| ev.send(&Event::Panic { details })));
         let p = Phone {
             live,
@@ -373,6 +387,7 @@ impl Phone {
             port: Mutex::new(None),
             log,
             stopped: AtomicBool::new(false),
+            up,
             panics,
             own: cbb_member::button::Own::default(),
         };
@@ -526,9 +541,19 @@ impl Phone {
             "wait" => {
                 let ms = arg("timeout_ms").as_u64().unwrap_or(5_000).min(60_000);
                 let until = Instant::now().checked_add(Duration::from_millis(ms)).unwrap_or_else(Instant::now);
-                while l.mesh.connected().is_empty() && Instant::now() < until && !self.stopped.load(Ordering::SeqCst) {
-                    std::thread::sleep(Duration::from_millis(50));
+                // The lock is held from the look at the connections to the
+                // wait, and ring takes it, so a connection that comes up in
+                // between is not missed.
+                let (m, rung) = &*self.up;
+                let mut held = lock(m);
+                while l.mesh.connected().is_empty() && !self.stopped.load(Ordering::SeqCst) {
+                    let left = until.saturating_duration_since(Instant::now());
+                    if left.is_zero() {
+                        break;
+                    }
+                    held = rung.wait_timeout(held, left).unwrap_or_else(|e| e.into_inner()).0;
                 }
+                drop(held);
                 Ok(json!({ "connected": !l.mesh.connected().is_empty() }))
             }
             "set_mute" => {
@@ -564,7 +589,7 @@ impl Phone {
                     .map(|d| {
                         json!({
                             "device": d.id, "name": d.name, "role": d.role, "os": d.os,
-                            "key_store": d.store, "mode": d.mode, "muted": d.muted, "through": d.through,
+                            "key_store": d.store, "mode": d.mode, "muted": d.muted, "through": d.through_hub,
                         })
                     })
                     .collect();
@@ -716,10 +741,9 @@ impl Phone {
         // Phones never connect to each other, and away from home a phone
         // connects only to its hub: a device a connected computer says it
         // reaches is online through it (docs/protocol.md, section 4,
-        // "Reach"), on every phone alike.
-        let reached: std::collections::HashSet<String> =
-            l.mesh.connected().iter().flat_map(|p| l.mesh.reach_of(p)).map(|d| id_text(&d)).collect();
-        online_through(&mut devices, &reached);
+        // "Reach"), on every phone alike; and the devices that offered an
+        // admin key wait for the root.
+        roster::reached(&mut devices, &l.mesh);
         devices
     }
 
@@ -796,6 +820,7 @@ impl Phone {
                 ln.stop();
             }
             self.live.close();
+            ring(&self.up);
         }
     }
 
@@ -824,6 +849,11 @@ impl Phone {
                     mesh.write_by(&key, |set, k| writers::remove(set, k, &a.device, now))?.0
                 }
                 "rename" => mesh.write_by(&key, |set, k| writers::rename(set, k, &a.device, &a.name, now))?.0,
+                // The root voids both histories of every key that signed two.
+                "resolve" => {
+                    let (who, _) = mesh.write_by(&key, |set, k| writers::resolve(set, k, now))?;
+                    return Ok(json!({ "names": who }));
+                }
                 "freeze" | "thaw" => {
                     if named_me() {
                         return Err(Error::msg("a device cannot freeze or unfreeze itself"));
@@ -1354,14 +1384,6 @@ fn send_root_change(ev: &Events, c: &RootChange) {
     ev.send(&Event::RootChanged { from: &c.from, to: &c.to, seq: c.seq });
 }
 
-/// Marks online, and through a computer, the devices a connected computer
-/// reaches (`reached`, IDs in hex) that are not connected here.
-fn online_through(devices: &mut [Device], reached: &std::collections::HashSet<String>) {
-    for d in devices.iter_mut().filter(|d| !d.online && reached.contains(&d.id)) {
-        (d.online, d.through) = (true, true);
-    }
-}
-
 /// The notices of now that were not among the IDs shown, which then
 /// become now's.
 fn new_notices(shown: &mut Vec<String>, now: &[Value]) -> Vec<Value> {
@@ -1870,17 +1892,6 @@ mod tests {
         assert_eq!(note_root(&dir, &st).unwrap(), None, "told once");
         assert_eq!(root_seen(&dir).unwrap().pending, Some(want), "kept until the person saw it");
         let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    /// A device a connected computer reaches is online, as one connected
-    /// here is; one nobody reaches stays offline.
-    #[test]
-    fn a_device_a_computer_reaches_is_online() {
-        let dev = |id: &str, online: bool| Device { id: id.into(), online, ..Default::default() };
-        let mut ds = vec![dev("mac", true), dev("aurora", false), dev("pixel", false)];
-        online_through(&mut ds, &["aurora".to_string()].into_iter().collect());
-        let online: Vec<_> = ds.iter().map(|d| (d.id.as_str(), d.online, d.through)).collect();
-        assert_eq!(online, [("mac", true, false), ("aurora", true, true), ("pixel", false, false)]);
     }
 
     /// Only the notices not shown before are new.

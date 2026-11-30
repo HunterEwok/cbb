@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
+import CBBAPI
+import CBBModel
 import SwiftUI
 
 /// Joining a group far away with an invitation (MacModel.joinInvite): its
-/// text, which cbb pair -invite takes as the administrator, then this Mac's
-/// key fingerprint, which whoever invited it compares before admitting it.
+/// text, then this Mac's key fingerprint, which whoever invited it compares
+/// before admitting it.
 struct JoinInviteSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.palette) private var palette
@@ -33,7 +35,7 @@ struct JoinInviteSheet: View {
                     .foregroundStyle(palette.textDim)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                Text("Allow cbb to run as the administrator; this Mac's key fingerprint shows next.")
+                Text("Connecting to the group's hub…")
                     .foregroundStyle(palette.textDim)
                     .fixedSize(horizontal: false, vertical: true)
             }

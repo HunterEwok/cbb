@@ -427,7 +427,7 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 | A9 | Languages: all eight (zh en es ru ar sw he hi) in the tray, Android, iPhone and Mac UI tests, nothing English left over or cut off, Arabic and Hebrew from right to left; accessibility labels; every text of every app translated with its placeholders (repocheck); the language menu when the system's language has none | ui | |
 | A10 | The F-Droid flavour without Wear OS: builds reproducibly, works without Play services [P33] | ui | |
 | A11 | The iPhone's background app refresh runs and syncs | person | iPhone |
-| A12 | "Sync clipboard" without opening the app: App Intents and App Shortcuts, Back Tap, the Action button, the home-screen widget on both phones, the Control Center control; one line says what it did | ui | |
+| A12 | "Sync clipboard" without opening the app: the app's CBB shortcut added from Settings and run by Back Tap, the Action button, the home-screen widget on both phones, the Control Center control; one line says what it did | ui | |
 | A13 | The iPhone's share extension: text and links at once, images and files up to 50 MB, waits until a computer fetched them, at most a minute; a debug build without the app group says there is no group | ui | Apple account |
 | A14 | The Start screen: Create a group, Join a group, Restore with the recovery key, the language and settings before a group | ui | |
 | A15 | Themes: ten colours in System, Dark and Light; tiles and list; every device icon | ui | |

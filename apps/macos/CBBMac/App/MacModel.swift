@@ -1,18 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import AppKit
+import CBBAPI
+import CBBModel
 import os
 import SwiftUI
 
 private let log = Logger(subsystem: "tools.cbb.mac", category: "app")
 
 /// What the app knows of the service on this Mac: its status and the
-/// group's devices, read from the control socket every few seconds. The
-/// clipboard itself syncs without the app, through the pasteboard agent.
+/// group's devices, read from the engine in the service (ServiceEngine)
+/// every few seconds. The clipboard itself syncs without the app, through
+/// the pasteboard agent.
 @MainActor
 final class MacModel: ObservableObject {
-    @Published private(set) var status: Control.Status?
-    @Published private(set) var devices: [Control.Device] = []
+    @Published private(set) var status: Status?
+    @Published private(set) var devices: [Device] = []
     /// The devices and collections, this Mac among them, in the user's
     /// order as the service keeps it (docs/apps.md, "What the member
     /// shows"), and whether the user changed it.
@@ -28,7 +31,7 @@ final class MacModel: ObservableObject {
     @Published private(set) var pendingMute: [String: Bool] = [:]
     @Published private(set) var busy = false
     /// Whether a pairing window is open (AddDeviceSheet), and its digits
-    /// and QR code once cbb wrote them.
+    /// and QR code once the service opened it.
     @Published private(set) var pairing = false
     @Published private(set) var window: PairingWindow?
     /// The window asks before Everywhere turns on (D-82); the menu bar's
@@ -36,28 +39,29 @@ final class MacModel: ObservableObject {
     @Published var askingAway = false
     /// Settings, a sheet on the window, which the menu bar item opens too.
     @Published var settingsShown = false
-    private var windowFile: URL?
-    private var windowCancelled = false
     /// The bug report the window asks about (BugSheet), in release mode.
     @Published private(set) var bug: BugOffer?
     private var askingBug = false
-    /// Whether a remote invitation is open (InviteSheet), and its state
-    /// once cbb wrote it.
+    /// Whether a remote invitation is open (InviteSheet), and its state.
     @Published private(set) var inviting = false
     @Published private(set) var invitation: Invitation?
-    private var inviteFiles: (state: URL, answers: URL)?
-    private var inviteCancelled = false
     /// Whether a join by invitation is under way (JoinInviteSheet), and
-    /// this Mac's key fingerprint once cbb wrote it.
+    /// this Mac's key fingerprint once the service shows it.
     @Published private(set) var joiningByInvite = false
     @Published private(set) var joinFingerprint: String?
-    private var joinFile: URL?
-    private var joinCancelled = false
+    /// The recovery sheet of a group made here (NewGroupSheet), until the
+    /// user kept it.
+    @Published private(set) var newSheet: NewSheet?
     /// Whether macOS lets the app press keys for remote paste.
     @Published private(set) var pasteAllowed = Injector.allowed
 
+    /// The processes open now, by what they are: closing a sheet closes its
+    /// process.
+    private var processes: [Flow: String] = [:]
+    private enum Flow { case window, invite, join, newGroup }
+
     private let defaults: UserDefaults
-    private let client = ControlClient()
+    private let engine = ServiceEngine()
     private let pasteTarget = PasteTarget()
     private var timer: Timer?
 
@@ -65,10 +69,10 @@ final class MacModel: ObservableObject {
         self.defaults = defaults
     }
 
-    var inGroup: Bool { status?.group?.isEmpty == false && status?.removed != true }
-    var this: Control.Device? { devices.first { $0.isSelf } }
-    var others: [Control.Device] { devices.filter { !$0.isSelf } }
-    var isAdmin: Bool { this?.admin == true }
+    var inGroup: Bool { status?.group.isEmpty == false && status?.removed != true }
+    var this: Device? { devices.first { $0.isSelf } }
+    var others: [Device] { devices.filter { !$0.isSelf } }
+    var isAdmin: Bool { this?.admin == true || this?.root == true }
     var isRoot: Bool { this?.root == true }
     var awayOn: Bool { status?.away != nil }
 
@@ -96,14 +100,23 @@ final class MacModel: ObservableObject {
     func refresh() async {
         pasteAllowed = Injector.allowed
         do {
-            let (answer, _) = try await client.request(.init(op: "status"))
-            var view = Control.View()
-            if let st = answer.status, st.group?.isEmpty == false, st.removed != true {
-                view = try await client.request(.init(op: "view")).0.view ?? Control.View()
+            let hello = try await engine.ask(.engineHello(.init()), "engine.hello") { if case let .engineHello(h) = $0 { h } else { nil } }
+            let st = try await engine.ask(.engineStatus(.init()), "engine.status") { if case let .engineStatus(s) = $0 { s } else { nil } }
+            var group = Cbb_Api_V1_GroupSnapshotResult(), away = Cbb_Api_V1_Away(), notices: [Cbb_Api_V1_Notice] = []
+            var view = Cbb_Api_V1_DevicesViewResult(), list: [Cbb_Api_V1_Device] = []
+            let removed = st.why.contains { $0.code == "removed" }
+            if !st.group.isEmpty, !removed {
+                group = try await engine.ask(.groupSnapshot(.init()), "group.snapshot") { if case let .groupSnapshot(g) = $0 { g } else { nil } }
+                away = try await engine.ask(.awayStatus(.init()), "away.status") { if case let .away(a) = $0 { a } else { nil } }
+                notices = try await engine.ask(.groupNotices(.init()), "group.notices") { if case let .groupNotices(n) = $0 { n.notices } else { nil } }
+                var all = Cbb_Api_V1_DevicesList()
+                all.offline = true
+                list = try await engine.ask(.devicesList(all), "devices.list") { if case let .devicesList(d) = $0 { d.devices } else { nil } }
+                view = try await engine.ask(.devicesView(.init()), "devices.view") { if case let .devicesView(v) = $0 { v } else { nil } }
             }
-            show(status: answer.status, view: view)
+            show(status: Status(hello: hello, status: st, group: group, away: away, notices: notices), devices: list, view: view)
             problem = nil
-            if answer.status?.bug == true, bug == nil, !askingBug { await askBug() }
+            if st.bug, bug == nil, !askingBug { await askBug() }
         } catch {
             problem = Self.describe(error)
         }
@@ -126,78 +139,71 @@ final class MacModel: ObservableObject {
     func askBug() async {
         askingBug = true
         defer { askingBug = false }
-        guard let answer = try? await client.request(.init(op: "bug")), !answer.1.isEmpty,
-              let offer = Self.bugOffer(answer.1) else { return }
-        log.error("the service broke and started again: \(offer.details, privacy: .public)")
-        if Self.showsErrorDetails || offer.action != "ask" {
+        guard let b = try? await engine.ask(.engineBug(.init()), "engine.bug", { if case let .engineBug(b) = $0 { b } else { nil } }),
+              !b.report.isEmpty else { return }
+        log.error("the service broke and started again: \(b.details, privacy: .public)")
+        if Self.showsErrorDetails || b.action != "ask" {
             if Self.showsErrorDetails {
-                message = String(localized: "Something in CBB broke. It started again.") + "\n\n" + offer.details
+                message = String(localized: "Something in CBB broke. It started again.") + "\n\n" + b.details
             }
             await cancelBug()
             return
         }
-        bug = BugOffer(report: offer.report, offerAlways: offer.offerAlways, fixedIn: offer.fixedIn)
-    }
-
-    /// What the service's bug answer holds: what the app does, the report
-    /// as readable text, its details, "Always allow" and fixed_in.
-    nonisolated static func bugOffer(_ data: Data) -> (action: String, report: String, details: String, offerAlways: Bool, fixedIn: String)? {
-        guard let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let report = o["report"] as? [String: Any] else { return nil }
-        let text = (try? JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]))
-            .map { String(decoding: $0, as: UTF8.self) } ?? ""
-        return (o["action"] as? String ?? "", text, report["details"] as? String ?? "", o["offer_always"] as? Bool ?? false, o["fixed_in"] as? String ?? "")
+        bug = BugOffer(report: b.report, offerAlways: b.offerAlways, fixedIn: b.fixedIn)
     }
 
     /// The user allowed the report, and maybe always: the service sends it.
     func allowBug(always: Bool) async {
         bug = nil
-        let payload = (try? JSONSerialization.data(withJSONObject: ["always": always])) ?? Data()
-        do {
-            _ = try await client.request(.init(op: "bug_allow"), payload: payload)
-        } catch {
-            message = Self.describe(error)
-        }
+        await answerBug(allow: true, always: always)
     }
 
     /// The user did not allow the report: the service forgets it.
     func cancelBug() async {
         bug = nil
+        await answerBug(allow: false, always: false)
+    }
+
+    private func answerBug(allow: Bool, always: Bool) async {
+        var a = Cbb_Api_V1_EngineBugAnswer()
+        (a.allow, a.always) = (allow, always)
         do {
-            _ = try await client.request(.init(op: "bug_cancel"))
+            try await engine.call(.engineBugAnswer(a))
         } catch {
             message = Self.describe(error)
         }
     }
 
     /// Shows what the service said: its status, then the group's tiles.
-    func show(status: Control.Status?, view: Control.View) {
+    func show(status: Status?, devices list: [Cbb_Api_V1_Device], view: Cbb_Api_V1_DevicesViewResult) {
         self.status = status
-        show(view: view)
+        show(devices: list, view: view)
     }
 
-    /// Shows the member's tiles, and the devices in them.
-    func show(view: Control.View) {
-        var all: [Control.Device] = []
-        arranged = (view.tiles ?? []).compactMap { t in
-            if let d = t.device {
-                all.append(d)
-                return .device(d)
+    /// Shows the member's tiles, and the devices in them: each as the list
+    /// gives it, with what its tile says beside.
+    func show(devices list: [Cbb_Api_V1_Device], view: Cbb_Api_V1_DevicesViewResult) {
+        let byID = Dictionary(list.map { ($0.id.hex, Device($0)) }, uniquingKeysWith: { a, _ in a })
+        show(view: Arrangement.View(view) { byID[$0] })
+    }
+
+    /// Shows tiles already made.
+    func show(view: Arrangement.View<Device>) {
+        arranged = view.tiles.map { t in
+            switch t {
+            case .device(let d): .device(d)
+            case let .collection(id, name, ds): .collection(Arrangement.Collection(id: id, name: name, devices: ds.map(\.id)), ds)
             }
-            guard let c = t.collection else { return nil }
-            let ds = c.devices ?? []
-            all += ds
-            return .collection(Arrangement.Collection(id: c.id, name: c.name, devices: ds.map(\.id)), ds)
         }
-        devices = all
-        customOrder = view.custom ?? false
+        devices = view.devices
+        customOrder = view.custom
     }
 
     /// A tile below this Mac's: a device, or a collection with its devices
     /// as the group lists them.
     enum Arranged: Identifiable, Equatable {
-        case device(Control.Device)
-        case collection(Arrangement.Collection, [Control.Device])
+        case device(Device)
+        case collection(Arrangement.Collection, [Device])
 
         var id: String {
             switch self {
@@ -215,7 +221,7 @@ final class MacModel: ObservableObject {
     }
 
     /// The collection with the ID, as the window shows it.
-    func collection(_ id: String) -> (Arrangement.Collection, [Control.Device])? {
+    func collection(_ id: String) -> (Arrangement.Collection, [Device])? {
         for case let .collection(c, ds) in arranged where c.id == id { return (c, ds) }
         return nil
     }
@@ -237,13 +243,11 @@ final class MacModel: ObservableObject {
     /// Sends a change of the tiles to the service, which keeps it; one
     /// that does not fit leaves them as they were and says so.
     func arrange(_ op: Arrangement.Op) {
-        guard let change = try? JSONDecoder().decode(Control.Change.self, from: op.data) else { return }
-        var h = Control.Header(op: "arrange")
-        h.arrange = change
         Task {
             do {
-                let view = try await client.request(h).0.view ?? Control.View()
-                show(view: view)
+                let view = try await engine.ask(.devicesArrange(op.request), "devices.arrange") { if case let .devicesView(v) = $0 { v } else { nil } }
+                let byID = Dictionary(devices.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+                show(view: Arrangement.View(view) { byID[$0] })
             } catch {
                 let (_, detail) = Self.summary(error)
                 log.error("arrange: \(detail, privacy: .public)")
@@ -259,91 +263,195 @@ final class MacModel: ObservableObject {
         pasteAllowed = Injector.allowed
     }
 
-    /// Makes a new group with this Mac as its root, as cbb new does as the
-    /// administrator.
+    /// The recovery sheet of a group made here, which the user keeps on
+    /// paper before the window goes on.
+    struct NewSheet: Equatable, Identifiable {
+        var lines: [String]
+        var qr: String
+        var id: String { qr }
+    }
+
+    /// Makes a new group with this Mac as its main device: the window shows
+    /// the recovery sheet (NewGroupSheet) until the user kept it.
     func createGroup() async {
-        await admin(["new"], done: String(localized: "The group is made: this Mac is its main device. Add a device with the + button."))
+        await act { [self] in
+            var c = Cbb_Api_V1_ProcessOpen()
+            c.kind = .createGroup(.init())
+            let opened = try await engine.ask(.processOpen(c), "process.open") { if case let .processOpen(o) = $0 { o } else { nil } }
+            processes[.newGroup] = opened.process
+            if case let .showRecovery(r)? = opened.state.state {
+                newSheet = NewSheet(lines: r.text, qr: r.qr)
+            }
+            return ""
+        }
+    }
+
+    /// The user kept the recovery sheet: the process ends, and the group
+    /// runs.
+    func sheetKept() async {
+        newSheet = nil
+        guard let p = processes.removeValue(forKey: .newGroup) else { return }
+        await act { [self] in
+            try await answer(p, .saved(true))
+            _ = try await follow(p) { _ in }
+            return String(localized: "The group is made: this Mac is its main device. Add a device with the + button.")
+        }
     }
 
     /// Installs the newest signed release the group passed around, as cbb
-    /// update does as the administrator.
-    func update() async { await admin(["update"], done: String(localized: "CBB is updated.")) }
+    /// update does as the administrator: the installer needs the
+    /// administrator, which the service never is for the app.
+    func update() async {
+        let details = Self.showsErrorDetails
+        await act {
+            _ = try await Admin.run(["update"], details: details)
+            return String(localized: "CBB is updated.")
+        }
+    }
 
     /// Moves the group to this Mac with its recovery key, typed from the
-    /// sheet or its QR code's text, on cbb recovery's standard input; this
-    /// Mac is the group's main device at once. The devices in leave (their
-    /// IDs) leave the group in the same act; with card, secret is the PIN
-    /// of the YubiKey that holds the key.
+    /// sheet or its QR code's text; this Mac is the group's main device at
+    /// once. The devices in leave (their IDs) leave the group in the same
+    /// act; with card, secret is the PIN of the YubiKey that holds the key.
     func recover(_ secret: String, leave: [String] = [], card: Bool = false) async {
         let secret = secret.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !secret.isEmpty else { return }
-        var arguments = ["recovery"]
-        for id in leave { arguments += ["-leave", id] }
-        if card { arguments.append("-yubikey") }
-        await admin(arguments, input: secret + "\n", done: String(localized: "This Mac is the group's main device now."))
+        await act { [self] in
+            var o = Cbb_Api_V1_ProcessOpen()
+            o.kind = .changeRoot(.init())
+            let opened = try await engine.ask(.processOpen(o), "process.open") { if case let .processOpen(r) = $0 { r } else { nil } }
+            let p = opened.process
+            do {
+                var out = Cbb_Api_V1_ProcessAnswer.LeaveOut()
+                out.devices = leave.compactMap { Data(hex: $0) }
+                try await answer(p, .leaveOut(out))
+                if card {
+                    var c = Cbb_Api_V1_ProcessAnswer.Card()
+                    c.pin = secret
+                    try await answer(p, .card(c))
+                } else {
+                    var s = Cbb_Api_V1_ProcessAnswer.Sheet()
+                    s.sheet = .text(secret)
+                    try await answer(p, .sheet(s))
+                }
+                _ = try await follow(p, version: opened.state.version) { _ in }
+            } catch {
+                await close(p)
+                throw error
+            }
+            return String(localized: "This Mac is the group's main device now.")
+        }
     }
 
-    /// Sets how long a copy and a secret live in the group (cbb ttl,
-    /// D-129), in milliseconds; nil keeps one as it is.
+    /// Sets how long a copy and a secret live in the group (D-129), in
+    /// milliseconds; nil keeps one as it is.
     func setTTL(copyMS: Int64?, secretMS: Int64?) async {
-        func value(_ ms: Int64?) -> String { ms.map { "\($0 / 1000)s" } ?? "-" }
-        await admin(["ttl", value(copyMS), value(secretMS)], done: String(localized: "Saved. Every device of the group follows it."))
+        var l = Cbb_Api_V1_GroupLifetimes()
+        if let copyMS { l.copyMs = UInt64(max(0, copyMS)) }
+        if let secretMS { l.secretMs = UInt64(max(0, secretMS)) }
+        await change(.groupLifetimes(l), done: String(localized: "Saved. Every device of the group follows it."))
     }
 
-    /// Sets which keys may be the group's admins and hubs (cbb keys), on the
-    /// main device: proven, hardware or files.
-    func setKeyLevel(_ level: String) async {
-        await admin(["keys", level], done: String(localized: "Saved. Every device of the group follows it."))
+    /// Sets which keys may be the group's admins and hubs, on the main
+    /// device.
+    func setKeyLevel(_ level: Cbb_Api_V1_KeyLevel) async {
+        var k = Cbb_Api_V1_GroupKeyLevel()
+        k.level = level
+        await change(.groupKeyLevel(k), done: String(localized: "Saved. Every device of the group follows it."))
     }
 
+    /// Renames a device in its record, as the root or an admin.
     func rename(_ id: String, to name: String) async {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { return }
-        await admin(["rename", id, name], done: String(localized: "Renamed."))
+        guard !name.isEmpty, let device = Data(hex: id) else { return }
+        var r = Cbb_Api_V1_DevicesDisplayName()
+        (r.device, r.name) = (device, name)
+        await change(.devicesDisplayName(r), done: String(localized: "Renamed."))
     }
 
-    func remove(_ id: String) async { await admin(["remove", id], done: String(localized: "Removed from the group.")) }
+    func remove(_ id: String) async {
+        guard let device = Data(hex: id) else { return }
+        var r = Cbb_Api_V1_MembersRemove()
+        r.device = device
+        await change(.membersRemove(r), done: String(localized: "Removed from the group."))
+    }
+
     /// The dialog that asks first warns that the computer's key is a file,
-    /// which -allow-file-key consents to.
-    func makeAdmin(_ id: String) async { await admin(["admin", "-allow-file-key", id], done: String(localized: "It is an admin now.")) }
-    /// Takes this Mac out of its group (cbb leave, D-83): its keys and the
-    /// group's files go, its settings stay, and it may join again.
-    func leave() async { await admin(["leave", "-yes"], done: String(localized: "Left the group. This Mac can join a group again.")) }
-    func freeze(_ id: String) async { await admin(["freeze", id], done: String(localized: "Frozen.")) }
+    /// which allowFileKey consents to.
+    func makeAdmin(_ id: String) async {
+        guard let device = Data(hex: id) else { return }
+        var a = Cbb_Api_V1_AdminsMake()
+        (a.device, a.allowFileKey) = (device, true)
+        await change(.adminsMake(a), done: String(localized: "It is an admin now."))
+    }
+
+    /// Takes this Mac out of its group (D-83): its keys and the group's
+    /// files go, its settings stay, and it may join again.
+    func leave() async {
+        await change(.groupLeave(.init()), done: String(localized: "Left the group. This Mac can join a group again."))
+    }
+
+    func freeze(_ id: String) async {
+        guard let device = Data(hex: id) else { return }
+        var f = Cbb_Api_V1_AdminsFreeze()
+        f.device = device
+        await change(.adminsFreeze(f), done: String(localized: "Frozen."))
+    }
+
+    func unfreeze(_ id: String) async {
+        guard let device = Data(hex: id) else { return }
+        var t = Cbb_Api_V1_AdminsThaw()
+        t.device = device
+        await change(.adminsThaw(t), done: String(localized: "Unfrozen."))
+    }
+
     /// Makes a device a hub of the group for sync away from home, reached
-    /// through the project's forwarder: this Mac as cbb global hub does, or
-    /// another computer, to which cbb sends a signed hub command. This Mac
-    /// turns sync away from home on with it where it is off, after the
-    /// question the app showed, which cbb asks again. A hub that reads the
-    /// copies is an admin; with forwardOnly a computer that is no admin
-    /// becomes a hub that only passes them on and reads none.
-    func makeHub(_ d: Control.Device, forwardOnly: Bool = false) async {
-        if !d.isSelf, forwardOnly {
-            await admin(["global", "hub", "-on", d.id, "-forward-only"],
-                        done: String(localized: "It is a hub now that only passes the copies on, and reads none of them."))
-            return
+    /// through the project's forwarder: this Mac, or another computer, to
+    /// which the service sends a signed hub command. This Mac turns sync
+    /// away from home on first where it is off, after the question the app
+    /// showed. A hub that reads the copies is an admin; with forwardOnly a
+    /// computer that is no admin becomes a hub that only passes them on and
+    /// reads none.
+    func makeHub(_ d: Device, forwardOnly: Bool = false) async {
+        await act { [self] in
+            if d.isSelf, !awayOn {
+                var on = Cbb_Api_V1_AwaySet()
+                (on.on, on.consent) = (true, true)
+                try await engine.call(.awaySet(on))
+            }
+            var s = Cbb_Api_V1_AwayServe()
+            (s.on, s.consent) = (true, true)
+            if !d.isSelf {
+                s.device = Data(hex: d.id) ?? Data()
+                s.forwardOnly = forwardOnly
+            }
+            try await engine.call(.awayServe(s))
+            return !d.isSelf && forwardOnly
+                ? String(localized: "It is a hub now that only passes the copies on, and reads none of them.")
+                : String(localized: "It is a hub now.")
         }
-        let turnOn = d.isSelf && !awayOn
-        var args = d.isSelf ? ["global", "hub", "-firewall", "no"] : ["global", "hub", "-on", d.id]
-        if turnOn { args.insert("-away-on", at: 2) }
-        await admin(args, answer: turnOn, done: String(localized: "It is a hub now."))
     }
+
     /// Makes a hub stop being one: this Mac, or another device, to which
-    /// cbb sends a signed hub command. Its clients go to the next hub; the
-    /// app warned first when there is none.
-    func stopHub(_ d: Control.Device) async {
-        let args = d.isSelf ? ["global", "hub", "off", "-yes"] : ["global", "hub", "off", "-on", d.id, "-yes"]
-        await admin(args, done: String(localized: "It is no hub any more."))
+    /// the service sends a signed hub command. Its clients go to the next
+    /// hub; the app warned first when there is none.
+    func stopHub(_ d: Device) async {
+        var s = Cbb_Api_V1_AwayServe()
+        (s.on, s.force) = (false, true)
+        if !d.isSelf { s.device = Data(hex: d.id) ?? Data() }
+        await change(.awayServe(s), done: String(localized: "It is no hub any more."))
     }
-    /// Takes the networks this Mac is on now as ones where the group is, as
-    /// cbb network does with administrator privileges.
+
+    /// Takes the networks this Mac is on now as ones where the group is.
     func homeNetwork() async {
-        await admin(["network"], done: String(localized: "This network counts as home now."))
+        await change(.networkHome(.init()), done: String(localized: "This network counts as home now."))
     }
+
     /// Whether the group has a hub other than d that this Mac knows of.
-    func otherHub(than d: Control.Device) -> Bool {
+    func otherHub(than d: Device) -> Bool {
         devices.contains { $0.id != d.id && $0.hub }
     }
+
     /// How a hub's tunnel hides: plain WireGuard, AmneziaWG or VLESS over
     /// it, which the two switches of strict networks set.
     enum HubTunnel: String, CaseIterable, Identifiable {
@@ -354,7 +462,7 @@ final class MacModel: ObservableObject {
     /// How this Mac's tunnel hides while it is a hub.
     var hubTunnel: HubTunnel {
         guard let a = status?.away else { return .plain }
-        return a.vless == true ? .vless : a.obfuscated == true ? .obfuscate : .plain
+        return a.vless ? .vless : a.obfuscated ? .obfuscate : .plain
     }
 
     /// Sets how this hub's tunnel hides (VLESS, which a hub with a
@@ -362,41 +470,46 @@ final class MacModel: ObservableObject {
     /// with forwarder, its forwarder ("default" for the project's), keeping
     /// its addresses and port.
     func setHub(_ tunnel: HubTunnel, forwarder: String? = nil, key: String? = nil) async {
-        var args = ["global", "hub", "-keep", "-firewall", "no"]
+        var s = Cbb_Api_V1_AwayServe()
+        (s.on, s.keep, s.consent) = (true, true, true)
         switch tunnel {
-        case .plain: args += ["-no-obfuscate", "-no-vless"]
-        case .obfuscate: args.append("-no-vless")
+        case .plain: (s.obfuscateOff, s.vlessOff) = (true, true)
+        case .obfuscate: s.vlessOff = true
         case .vless: break
         }
         if let forwarder, !forwarder.isEmpty {
-            args += ["-forwarder", forwarder]
-            if let key, !key.isEmpty { args += ["-forwarder-key", key] }
+            s.forwarder = forwarder
+            if let key, !key.isEmpty { s.forwarderKey = key }
         }
-        await admin(args, done: String(localized: "The hub's settings are saved."))
+        await change(.awayServe(s), done: String(localized: "The hub's settings are saved."))
     }
 
     /// On the group's root: voids both histories of every key that signed two.
     func resolve() async {
-        await admin(["resolve"], done: String(localized: "Both histories are void. The device signs its records again by itself."))
+        await change(.adminsResolve(.init()), done: String(localized: "Both histories are void. The device signs its records again by itself."))
     }
-    func unfreeze(_ id: String) async { await admin(["unfreeze", id], done: String(localized: "Unfrozen.")) }
 
     /// Turns sync on or off: this Mac's with id nil, or on an admin another
-    /// device's, which cbb sends it as a signed command.
+    /// device's, which the service sends it as a signed command.
     func setSync(_ on: Bool, on id: String? = nil) async {
-        guard let id else { return await turnSync(on) }
-        await admin(["sync", "-on", id, on ? "on" : "off"], done: String(localized: "Sync is set."))
+        guard let id, let device = Data(hex: id) else { return await turnSync(on) }
+        var c = Cbb_Api_V1_CommandSend()
+        c.device = device
+        c.command = on ? .syncOn(.init()) : .syncOff(.init())
+        await change(.commandSend(c), done: String(localized: "Sync is set."))
     }
 
-    /// Turns sync away from home on or off; on needs the user's yes to the
-    /// warning the app showed, which cbb asks for.
+    /// Turns sync away from home on or off; on comes after the user's yes
+    /// to the warning the app showed.
     func setAway(_ on: Bool) async {
-        await admin(["global", on ? "on" : "off"], answer: on, done: on ? String(localized: "Sync away from home is on.") : String(localized: "Sync away from home is off."))
+        var a = Cbb_Api_V1_AwaySet()
+        (a.on, a.consent) = (on, on)
+        await change(.awaySet(a), done: on ? String(localized: "Sync away from home is on.") : String(localized: "Sync away from home is off."))
     }
 
     /// Whether sync is off on this Mac now, and until when, nil for until
     /// it is turned on again.
-    var syncOff: Bool { status?.mode == "own" }
+    var syncOff: Bool { status?.syncOff == true }
     var syncOffUntil: Date? { Self.date(ms: status?.syncUntilMS) }
     /// Whether an admin muted this Mac, and until when.
     var muted: Bool { status?.muted == true }
@@ -404,14 +517,14 @@ final class MacModel: ObservableObject {
 
     /// Whether a device's tile shows it muted: the answer still awaited,
     /// else its mute; for this Mac, its sync turned off.
-    func shownMuted(_ d: Control.Device) -> Bool {
+    func shownMuted(_ d: Device) -> Bool {
         if let p = pendingMute[d.id] { return p }
         return d.isSelf ? syncOff : d.muted
     }
 
     /// Whether this Mac may mute the device from its tile: its own sync
     /// always, another device only as an admin.
-    func mayMute(_ d: Control.Device) -> Bool { d.isSelf || isAdmin }
+    func mayMute(_ d: Device) -> Bool { d.isSelf || isAdmin }
 
     /// Turns this Mac's sync off, or on, from its tile, showing the new
     /// state while the service answers.
@@ -428,161 +541,123 @@ final class MacModel: ObservableObject {
 
     /// Turns this Mac's sync on, or off for forMS milliseconds, 0 for until
     /// turned on again: the clipboard is then this Mac's own. Any user of
-    /// the Mac may, over the plain socket.
+    /// the Mac may.
     func turnSync(_ on: Bool, forMS: Int64 = 0) async {
-        var h = Control.Header(op: "sync")
-        h.on = on
-        if !on, forMS > 0 { h.forMS = forMS }
-        await act {
-            _ = try await self.client.request(h)
-            return on ? String(localized: "Sync is on here: copies go to the group and come from it.") : String(localized: "Sync is off here: the clipboard is this Mac's own.")
-        }
+        var s = Cbb_Api_V1_ClipSync()
+        s.on = on
+        if !on, forMS > 0 { s.forMs = UInt64(forMS) }
+        await change(.clipSync(s), done: on
+            ? String(localized: "Sync is on here: copies go to the group and come from it.")
+            : String(localized: "Sync is off here: the clipboard is this Mac's own."))
     }
 
     /// On an admin: mutes a device for the whole group, for forMS
     /// milliseconds, 0 for until an admin unmutes it; its copies then stay
-    /// its own.
-    /// This Mac itself goes over the plain socket, which the service takes
-    /// for muting or unmuting its own device, so no password is asked.
+    /// its own. An admin mutes this Mac itself without the system's prompt.
     func mute(_ id: String, forMS: Int64 = 0) async {
+        guard let device = Data(hex: id) else { return }
         pendingMute[id] = true
         defer { pendingMute[id] = nil }
-        let done = String(localized: "Muted: its copies do not reach the group.")
-        if let h = Self.ownMute(id, on: true, forMS: forMS, me: status?.device) {
-            return await plain(h, done: done)
-        }
-        var arguments = ["mute", "-on", id]
-        if forMS > 0 { arguments += ["-for", "\(forMS)ms"] }
-        await admin(arguments, done: done)
+        var m = Cbb_Api_V1_CommandSend.Mute()
+        m.forMs = UInt64(max(0, forMS))
+        var c = Cbb_Api_V1_CommandSend()
+        c.device = device
+        c.command = .mute(m)
+        await change(.commandSend(c), done: String(localized: "Muted: its copies do not reach the group."))
     }
 
     func unmute(_ id: String) async {
+        guard let device = Data(hex: id) else { return }
         pendingMute[id] = false
         defer { pendingMute[id] = nil }
-        let done = String(localized: "Unmuted: its copies reach the group again.")
-        if let h = Self.ownMute(id, on: false, me: status?.device) {
-            return await plain(h, done: done)
-        }
-        await admin(["unmute", "-on", id], done: done)
+        var c = Cbb_Api_V1_CommandSend()
+        c.device = device
+        c.command = .unmute(.init())
+        await change(.commandSend(c), done: String(localized: "Unmuted: its copies reach the group again."))
     }
 
-    /// The request that mutes or unmutes this Mac itself on the plain
-    /// socket; nil for another device, which takes the administrator.
-    nonisolated static func ownMute(_ id: String, on: Bool, forMS: Int64 = 0, me: String?) -> Control.Header? {
-        guard let me, !me.isEmpty, id == me else { return nil }
-        var h = Control.Header(op: on ? "mute" : "unmute")
-        h.device = id
-        if on, forMS > 0 { h.forMS = forMS }
-        return h
-    }
+    /// A pairing window as the sheet shows it: its six digits, which a new
+    /// computer types, its QR code's text, which a new phone scans, when it
+    /// closes, and the last device that failed.
+    struct PairingWindow: Equatable {
+        var code: String
+        var qr: String
+        var ends: Date
+        var refused: String?
 
-    private func plain(_ h: Control.Header, done: String) async {
-        await act {
-            _ = try await self.client.request(h)
-            return done
-        }
-    }
-
-    /// What cbb pair -app writes in a group (member/src/admit_cli.rs): the
-    /// window's six digits, its QR code's text, its address and how long it
-    /// stays open, the last device that failed and the one that joined;
-    /// with when it closes.
-    struct PairingWindow: Decodable, Equatable {
-        let code: String
-        let qr: String
-        let address: String?
-        let expires: Int
-        let refused: String?
-        let done: Bool?
-        let name: String?
-        var ends = Date()
-
-        private enum CodingKeys: String, CodingKey { case code, qr, address, expires, refused, done, name }
-
-        /// The six digits as "123 456"; nil when cbb wrote no such code.
+        /// The six digits as "123 456"; nil when the service gave no such
+        /// code.
         var digits: String? {
             guard code.count == 6, code.allSatisfy({ $0.isASCII && $0.isNumber }) else { return nil }
             return String(code.prefix(3)) + " " + String(code.suffix(3))
         }
     }
 
-    /// Opens a pairing window for a new device on the root or an admin: cbb
-    /// pair -app runs as the administrator and writes the window's six
-    /// digits, which a new computer types, and its QR code, which a new
-    /// phone scans (D-119), into a file the app made; closeWindow removes
-    /// the file, and cbb closes the window. With asAdmin, on the group's
-    /// root, the phone that joins becomes an admin. Returns when the window
-    /// closes.
+    /// Opens a pairing window for a new device on the root or an admin
+    /// (D-119). With asAdmin, on the group's root, the phone that joins
+    /// becomes an admin. Returns when the window closes: a device joined,
+    /// it ran out, or the sheet closed it (closeWindow).
     func openWindow(asAdmin: Bool = false) async {
         guard !pairing else { return }
-        let file = FileManager.default.temporaryDirectory.appendingPathComponent("cbb-window-\(UUID().uuidString).json")
-        guard FileManager.default.createFile(atPath: file.path, contents: nil, attributes: [.posixPermissions: 0o600]) else {
-            message = Self.describe(Admin.Failure.failed(String(localized: "The app could not make the file for the QR code."), detail: file.path))
-            return
-        }
         pairing = true
-        windowFile = file
-        windowCancelled = false
-        let poll = Task { [weak self] in
-            var ends: Date?
-            while !Task.isCancelled {
-                if let data = try? Data(contentsOf: file), var w = try? JSONDecoder().decode(PairingWindow.self, from: data) {
-                    let end = ends ?? Date().addingTimeInterval(TimeInterval(w.expires))
-                    ends = end
-                    w.ends = end
-                    if self?.window != w { self?.window = w }
-                }
-                try? await Task.sleep(for: .milliseconds(400))
-            }
+        defer {
+            processes[.window] = nil
+            window = nil
+            pairing = false
         }
-        let details = Self.showsErrorDetails
-        await act { [weak self] in
-            do {
-                _ = try await Admin.run(["pair", "-app", file.path] + (asAdmin ? ["-admin"] : []), details: details)
-            } catch {
-                if self?.windowCancelled == true { throw Admin.Failure.cancelled }
-                throw error
+        await act { [self] in
+            var a = Cbb_Api_V1_ProcessOpen.AddDevice()
+            a.admin = asAdmin
+            var o = Cbb_Api_V1_ProcessOpen()
+            o.kind = .addDevice(a)
+            let opened = try await engine.ask(.processOpen(o), "process.open") { if case let .processOpen(r) = $0 { r } else { nil } }
+            processes[.window] = opened.process
+            let end = try await follow(opened.process, first: opened.state) { [weak self] st in
+                switch st {
+                case let .showCode(c):
+                    let w = PairingWindow(code: c.digits, qr: c.qr, ends: Self.date(ms: Int64(clamping: c.expiresMs)) ?? Date(), refused: self?.window?.refused)
+                    if self?.window != w { self?.window = w }
+                case let .failed(f) where f.retry:
+                    self?.window?.refused = f.error.message
+                default:
+                    break
+                }
             }
+            if case .closed = end { return "" }
             return String(localized: "It joined the group.")
         }
-        poll.cancel()
-        try? FileManager.default.removeItem(at: file)
-        windowFile = nil
-        window = nil
-        pairing = false
     }
 
-    /// Closes the pairing window: cbb sees its file gone and hangs up.
+    /// Closes the pairing window.
     func closeWindow() {
-        guard let file = windowFile else { return }
-        windowCancelled = true
-        try? FileManager.default.removeItem(at: file)
+        guard let p = processes[.window] else { return }
+        Task { await close(p) }
     }
 
     /// Joins a group by the six digits of a pairing window open on one of
-    /// its devices: cbb pair -code as the administrator, with the digits on
-    /// its standard input, never its command line (D-119).
+    /// its devices (D-119).
     func joinGroup(_ text: String) async {
         guard let digits = Self.shownCode(text) else {
             message = String(localized: "Type the six digits the pairing window shows.")
             return
         }
-        await admin(["pair", "-code"], input: digits + "\n", done: String(localized: "Joined the group."))
-    }
-
-    /// What cbb pair -invite -app writes (member/src/lib.rs, join_invited):
-    /// this Mac's key fingerprint, and done once it joined.
-    struct JoinState: Decodable, Equatable {
-        let fingerprint: String
-        let done: Bool?
+        await act { [self] in
+            var j = Cbb_Api_V1_ProcessOpen.Join()
+            j.code = .digits(digits)
+            var o = Cbb_Api_V1_ProcessOpen()
+            o.kind = .join(j)
+            let opened = try await engine.ask(.processOpen(o), "process.open") { if case let .processOpen(r) = $0 { r } else { nil } }
+            processes[.join] = opened.process
+            defer { processes[.join] = nil }
+            _ = try await follow(opened.process, first: opened.state) { _ in }
+            return String(localized: "Joined the group.")
+        }
     }
 
     /// Joins a group far away by an invitation (docs/protocol.md, section
-    /// 12): cbb pair -invite - -app as the administrator, with the
-    /// invitation's text and the user's yes to sync away from home on its
-    /// standard input, never its command line; it writes this Mac's key
-    /// fingerprint into a file the app made, which whoever invited it
-    /// compares. cancelJoin removes the file, and cbb gives up.
+    /// 12), with the user's yes to sync away from home, which the sheet
+    /// asked: the window shows this Mac's key fingerprint, which whoever
+    /// invited it compares. cancelJoin gives up.
     func joinInvite(_ text: String) async {
         guard !joiningByInvite, !busy else { return }
         let invitation = text.filter { !$0.isWhitespace }
@@ -590,142 +665,111 @@ final class MacModel: ObservableObject {
             message = String(localized: "This is not a CBB invitation.")
             return
         }
-        let file = FileManager.default.temporaryDirectory.appendingPathComponent("cbb-join-\(UUID().uuidString).json")
-        guard FileManager.default.createFile(atPath: file.path, contents: nil, attributes: [.posixPermissions: 0o600]) else {
-            message = Self.describe(Admin.Failure.failed(String(localized: "The app could not make the file for the QR code."), detail: file.path))
-            return
-        }
         joiningByInvite = true
-        joinFile = file
-        joinCancelled = false
-        let poll = Task { [weak self] in
-            while !Task.isCancelled {
-                if let data = try? Data(contentsOf: file), let j = try? JSONDecoder().decode(JoinState.self, from: data),
-                   self?.joinFingerprint != j.fingerprint {
-                    self?.joinFingerprint = j.fingerprint
-                }
-                try? await Task.sleep(for: .milliseconds(400))
-            }
+        defer {
+            processes[.join] = nil
+            joinFingerprint = nil
+            joiningByInvite = false
         }
-        let details = Self.showsErrorDetails
-        await act { [weak self] in
-            do {
-                _ = try await Admin.run(["pair", "-invite", "-", "-app", file.path], input: invitation + "\nyes\n", details: details)
-            } catch {
-                if self?.joinCancelled == true { throw Admin.Failure.cancelled }
-                throw error
+        await act { [self] in
+            var j = Cbb_Api_V1_ProcessOpen.Join()
+            j.code = .invite(invitation)
+            j.consent = true
+            var o = Cbb_Api_V1_ProcessOpen()
+            o.kind = .join(j)
+            let opened = try await engine.ask(.processOpen(o), "process.open") { if case let .processOpen(r) = $0 { r } else { nil } }
+            processes[.join] = opened.process
+            let end = try await follow(opened.process, first: opened.state) { [weak self] st in
+                if case let .showFingerprint(f) = st, self?.joinFingerprint != f.fingerprint { self?.joinFingerprint = f.fingerprint }
             }
+            if case .closed = end { return "" }
             return String(localized: "Joined the group.")
         }
-        poll.cancel()
-        try? FileManager.default.removeItem(at: file)
-        joinFile = nil
-        joinFingerprint = nil
-        joiningByInvite = false
     }
 
-    /// Gives up the join by invitation: cbb sees its file gone and hangs up.
+    /// Gives up the join by invitation.
     func cancelJoin() {
-        guard let file = joinFile else { return }
-        joinCancelled = true
-        try? FileManager.default.removeItem(at: file)
+        guard let p = processes[.join] else { return }
+        Task { await close(p) }
     }
 
-    /// Hides the group's notice on this Mac, as a phone's user hides it
-    /// (Control.Status.notices); any user of the Mac may, over the plain
-    /// socket.
-    func dismiss(_ notice: Control.Notice) async {
-        var h = Control.Header(op: "dismiss")
-        h.value = notice.id
-        await plain(h, done: "")
+    /// Hides the group's notice on this Mac, as a phone's user hides it.
+    func dismiss(_ notice: Cbb_Api_V1_Notice) async {
+        var d = Cbb_Api_V1_GroupDismiss()
+        d.id = notice.id
+        await change(.groupDismiss(d), done: "")
     }
 
-    /// What cbb invite -app writes (member/src/admit_cli.rs): the
-    /// invitation's text, how long it is valid, the device that asks to
-    /// join, and the name of the one that joined; with when it ends.
-    struct Invitation: Decodable, Equatable {
-        struct Joining: Decodable, Equatable {
+    /// A remote invitation as the sheet shows it: its text, when it ends,
+    /// and the device that asks to join.
+    struct Invitation: Equatable {
+        struct Joining: Equatable {
             let name: String
             let os: String
             let fingerprint: String
         }
 
-        let invite: String
-        let expires: Int
-        let joining: Joining?
-        let done: Bool?
-        let name: String?
-        var ends = Date()
-
-        private enum CodingKeys: String, CodingKey { case invite, expires, joining, done, name }
+        var invite: String
+        var ends: Date
+        var joining: Joining?
     }
 
     /// Opens a remote invitation for a device far away (docs/protocol.md,
-    /// section 12) on the group's hub: cbb invite -app runs as the
-    /// administrator, writes the invitation's state into a file the app
-    /// made, and reads the user's answer about the device that uses it from
-    /// another; cancelInvite removes the first, and cbb hangs up.
+    /// section 12) on the group's hub, valid for an hour; the user answers
+    /// about the device that uses it (answerInvite), and cancelInvite ends
+    /// it.
     func invite() async {
         guard !inviting, !busy else { return }
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("cbb-invite-\(UUID().uuidString)")
-        let state = dir.appendingPathComponent("invite.json"), answers = dir.appendingPathComponent("answers")
-        do {
-            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
-        } catch {
-            message = Self.describe(error)
-            return
-        }
-        defer { try? FileManager.default.removeItem(at: dir) }
-        guard FileManager.default.createFile(atPath: state.path, contents: nil, attributes: [.posixPermissions: 0o600]),
-              FileManager.default.createFile(atPath: answers.path, contents: nil, attributes: [.posixPermissions: 0o600]) else {
-            message = Self.describe(Admin.Failure.failed(String(localized: "The app could not make the file for the QR code."), detail: dir.path))
-            return
-        }
         inviting = true
-        inviteFiles = (state, answers)
-        inviteCancelled = false
-        let poll = Task { [weak self] in
-            var ends: Date?
-            while !Task.isCancelled {
-                if let data = try? Data(contentsOf: state), var inv = try? JSONDecoder().decode(Invitation.self, from: data) {
-                    let end = ends ?? Date().addingTimeInterval(TimeInterval(inv.expires))
-                    ends = end
-                    inv.ends = end
-                    if self?.invitation != inv { self?.invitation = inv }
-                }
-                try? await Task.sleep(for: .milliseconds(400))
-            }
+        defer {
+            processes[.invite] = nil
+            invitation = nil
+            inviting = false
         }
-        let details = Self.showsErrorDetails
-        await act { [weak self] in
-            do {
-                _ = try await Admin.run(["invite", "-for", "1h", "-app", state.path, "-answers", answers.path], details: details)
-            } catch {
-                if self?.inviteCancelled == true { throw Admin.Failure.cancelled }
-                throw error
+        await act { [self] in
+            var i = Cbb_Api_V1_ProcessOpen.Invite()
+            i.expiresS = 3600
+            var o = Cbb_Api_V1_ProcessOpen()
+            o.kind = .invite(i)
+            let opened = try await engine.ask(.processOpen(o), "process.open") { if case let .processOpen(r) = $0 { r } else { nil } }
+            processes[.invite] = opened.process
+            let end = try await follow(opened.process, first: opened.state) { [weak self] st in
+                guard let self else { return }
+                switch st {
+                case let .showCode(c):
+                    let ends = Self.date(ms: Int64(clamping: c.expiresMs)) ?? Date().addingTimeInterval(3600)
+                    let inv = Invitation(invite: c.invite.isEmpty ? c.qr : c.invite, ends: ends, joining: nil)
+                    if invitation != inv { invitation = inv }
+                case let .confirm(c):
+                    invitation?.joining = Invitation.Joining(name: c.name, os: c.os, fingerprint: c.fingerprint)
+                case .connecting:
+                    invitation?.joining = nil
+                default:
+                    break
+                }
             }
+            if case .closed = end { return "" }
             return String(localized: "The device joined the group; it appears in the list once it connects.")
         }
-        poll.cancel()
-        inviteFiles = nil
-        invitation = nil
-        inviting = false
     }
 
     /// The user's answer about the device that used the invitation: yes
     /// admits it.
     func answerInvite(_ yes: Bool) {
-        guard let answers = inviteFiles?.answers, let h = try? FileHandle(forWritingTo: answers) else { return }
-        defer { try? h.close() }
-        _ = try? h.seekToEnd()
-        try? h.write(contentsOf: Data((yes ? "yes\n" : "no\n").utf8))
+        guard let p = processes[.invite] else { return }
+        Task {
+            do {
+                try await answer(p, .confirm(yes))
+            } catch {
+                message = Self.describe(error)
+            }
+        }
     }
 
-    /// Ends the invitation: cbb sees its file gone and hangs up.
+    /// Ends the invitation.
     func cancelInvite() {
-        guard let state = inviteFiles?.state else { return }
-        inviteCancelled = true
-        try? FileManager.default.removeItem(at: state)
+        guard let p = processes[.invite] else { return }
+        Task { await close(p) }
     }
 
     /// The six digits a pairing window shows, as typed: spaces and dashes
@@ -736,10 +780,54 @@ final class MacModel: ObservableObject {
         return kept
     }
 
-    private func admin(_ arguments: [String], answer: Bool = false, input: String? = nil, done: String) async {
-        let details = Self.showsErrorDetails
-        await act {
-            _ = try await Admin.run(arguments, answer: answer, input: input, details: details)
+    // MARK: Processes
+
+    /// Answers the process p.
+    private func answer(_ p: String, _ a: Cbb_Api_V1_ProcessAnswer.OneOf_Answer) async throws {
+        var r = Cbb_Api_V1_ProcessAnswer()
+        r.process = p
+        r.answer = a
+        try await engine.call(.processAnswer(r))
+    }
+
+    /// Closes the process p; one that ended already is gone.
+    private func close(_ p: String) async {
+        var c = Cbb_Api_V1_ProcessClose()
+        c.process = p
+        _ = try? await engine.call(.processClose(c))
+    }
+
+    /// Follows the process p from its state first (or from version) until
+    /// it ends, handing each state to `seen`: its last state, Done or
+    /// Closed; a Failed one that does not try again throws its error.
+    private func follow(_ p: String, first: Cbb_Api_V1_ProcessState? = nil, version: UInt64 = 0,
+                        _ seen: @escaping @MainActor (Cbb_Api_V1_ProcessState.OneOf_State) -> Void) async throws -> Cbb_Api_V1_ProcessState.OneOf_State {
+        var at = first?.version ?? version
+        var state = first?.state
+        while true {
+            if let s = state {
+                seen(s)
+                switch s {
+                case .done, .closed: return s
+                case let .failed(f) where !f.retry: throw ApiFailure(f.error)
+                default: break
+                }
+            }
+            var n = Cbb_Api_V1_ProcessNext()
+            (n.process, n.version, n.timeoutMs) = (p, at, 30_000)
+            let next = try await engine.ask(.processNext(n), "process.next") { if case let .processState(s) = $0 { s } else { nil } }
+            // The same version again: the wait ran out with nothing new.
+            state = next.version > at ? next.state : nil
+            at = max(at, next.version)
+        }
+    }
+
+    // MARK: Actions
+
+    /// Sends op, which changes something, and says done.
+    private func change(_ op: ApiRequest.OneOf_Op, done: String) async {
+        await act { [self] in
+            try await engine.call(op)
             return done
         }
     }
@@ -750,6 +838,8 @@ final class MacModel: ObservableObject {
         do {
             let done = try await work()
             message = done.isEmpty ? nil : done
+        } catch is ServiceEngine.Cancelled {
+            message = nil
         } catch Admin.Failure.cancelled {
             message = nil
         } catch {
@@ -789,6 +879,8 @@ final class MacModel: ObservableObject {
             return (String(localized: "No permission to use the service: add your user to the _cbb group and log in again."), "EACCES")
         case Control.Failure.refused(let text, let detail):
             return (text, detail ?? String(reflecting: error))
+        case let f as ApiFailure:
+            return (f.message.isEmpty ? String(localized: "The service answered something unexpected.") : f.message, f.description)
         case Admin.Failure.noCommand:
             return (String(localized: "cbb is not installed in /usr/local/bin or /opt/homebrew/bin."), String(reflecting: error))
         case Admin.Failure.failed(let text, let detail):

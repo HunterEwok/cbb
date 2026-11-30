@@ -2,58 +2,27 @@
 // Copyright (C) 2026 HunterEwok
 
 // Pairing in a group of 0.6 (docs/apps.md, "Screens"; docs/protocol.md,
-// "Pairing in 0.6"). PairWindow: an admin phone opens its member's home
-// window (ffi's cbb_window_*), shows its QR code and six digits and has the
-// core announce it by mDNS; a dialing device proves the digits, and nobody
-// is asked. Joiner: a phone without a group dials the window whose QR code
-// it scanned, or finds the window announced at home and proves the six
-// digits the person typed (cbb_joiner_*), and keeps the group's set where
-// its member then starts. The Aurora app's PairWindow and Joiner, ported.
+// "Pairing in 0.6") as the engine's processes (docs/api.md, "Processes").
+// PairWindow: an admin phone opens its home window (process add_device),
+// shows its QR code and six digits, and the engine announces it by mDNS; a
+// dialing device proves the digits, and nobody is asked. Joiner: a phone
+// without a group dials the window whose QR code it scanned, or finds the
+// window announced at home and proves the six digits the person typed
+// (process join), and the engine runs the group once it is in.
 
-import cbb, { Handle } from 'libcbb_napi.so';
-import { read } from '../core/Core';
+import { cbb } from '../api/cbb';
+import { failureOf, hex } from '../core/Engine';
 import { Errors, Failure } from '../core/Errors';
-import { ensure } from '../core/Keys';
 import { t } from '../core/Text';
 import { Member } from './Member';
 import { qrAddresses } from './Net';
 
-// How often the page's state is asked of the core, as Invite's.
-const POLL_MS: number = 300;
 // The QR code text of a pairing window.
 export const WINDOW_QR: string = 'cbb://pair?';
 
-interface Opened {
-  qr?: string;
-  digits?: string;
-  modules?: string[];
-  expires?: number;
-}
-
-interface StateError {
-  message?: string;
-  details?: string;
-}
-
-interface WindowState {
-  version?: number;
-  state?: string;
-  name?: string;
-  device?: string;
-  error?: StateError;
-}
-
-interface JoinerState {
-  version?: number;
-  state?: string;
-  group?: string;
-  device?: string;
-  name?: string;
-  error?: StateError;
-}
-
-function failureOf(e: StateError | undefined, what: string): Failure {
-  return new Failure(e?.message ?? t('error_broken'), `${what}: ${e?.details ?? ''}`);
+function stateFailure(s: cbb.api.v1.ProcessState.IFailed | null | undefined, what: string): Failure {
+  const e = s?.error;
+  return e !== null && e !== undefined ? failureOf(e, what) : new Failure(t('error_broken'), `${what}: failed`);
 }
 
 @ObservedV2
@@ -71,21 +40,19 @@ export class PairWindow {
   @Trace joined: string = '';
   @Trace error: string = '';
 
-  private handle: Handle | null = null;
-  private timer: number = -1;
-  private version: number = 0;
-  private polling: boolean = false;
+  private member: Member | undefined = undefined;
+  private process: string = '';
 
-  // Opens the window on member with the admin key (the root's on the root),
-  // which signs after the user's consent.
+  // Opens the window on member; the group's key signs the record of the
+  // device that joins, after the user's consent.
   async open(member: Member): Promise<void> {
     await this.free();
+    this.member = member;
     this.error = '';
     this.joined = '';
     this.state = 'preparing';
-    const core = member.core();
-    if (core === null) {
-      this.fail(new Failure(t('error_not_running'), 'window: no member'));
+    if (!member.running) {
+      this.fail(new Failure(t('error_not_running'), 'window: no group'));
       return;
     }
     const addrs = qrAddresses().map((a: string) => a.substring(0, a.lastIndexOf(':')));
@@ -98,38 +65,20 @@ export class PairWindow {
       this.fail(listened);
       return;
     }
-    const key = await ensure('admin');
-    if (key.ok === undefined) {
-      this.fail(key.failure as Failure);
+    if (this.cancelled()) {
+      return; // closed meanwhile
+    }
+    const opened = await member.openProcess({ addDevice: { addrs: addrs } }, 'window',
+      (s: cbb.api.v1.ProcessState) => this.step(s));
+    if (opened.ok === undefined) {
+      this.fail(opened.failure as Failure);
       return;
     }
-    if (this.state !== 'preparing') {
-      return; // closed while the key was found
-    }
-    // HarmonyOS gives the app no DNS-SD of its own here: the core announces it.
-    const request: Record<string, Object> = { 'public': key.ok.public, 'addrs': addrs, 'expires': 0, 'mdns': true };
-    const made = await cbb.windowNew(core, JSON.stringify(request), 'admin');
-    if (this.state !== 'preparing') {
-      if (made.handle !== null) {
-        await cbb.windowFree(made.handle);
-      }
+    if (this.cancelled()) {
+      member.closeProcess(opened.ok);
       return;
     }
-    const answer = read<Opened>(made.answer, 'window');
-    if (made.handle === null || answer.ok === undefined) {
-      this.fail(answer.failure ?? new Failure(t('error_broken'), 'window: no window'));
-      return;
-    }
-    this.handle = made.handle;
-    this.qr = answer.ok.qr ?? '';
-    this.digits = answer.ok.digits ?? '';
-    this.modules = answer.ok.modules ?? [];
-    this.version = 0;
-    Errors.log(`window: open for ${answer.ok.expires ?? 0} s`);
-    this.state = 'open';
-    this.timer = setInterval(() => {
-      this.poll();
-    }, POLL_MS);
+    this.process = opened.ok;
   }
 
   // Closes it, or forgets how the last one ended.
@@ -140,53 +89,59 @@ export class PairWindow {
     this.joined = '';
   }
 
-  private async poll(): Promise<void> {
-    const h = this.handle;
-    if (h === null || this.polling) {
+  private step(s: cbb.api.v1.ProcessState): void {
+    if (this.state === 'idle') {
       return;
     }
-    this.polling = true;
-    const st = read<WindowState>(await cbb.windowNext(h, this.version, 0), 'window');
-    this.polling = false;
-    if (this.handle !== h) {
-      return;
-    }
-    if (st.ok === undefined) {
-      this.fail(st.failure as Failure);
-      return;
-    }
-    const version = st.ok.version ?? 0;
-    if (version <= this.version) {
-      return;
-    }
-    this.version = version;
-    const state = st.ok.state ?? '';
-    if (state === 'done') {
-      // One device per window: the core closed it.
-      await this.free();
-      this.joined = st.ok.name ?? '';
-      this.error = '';
-      Errors.log(`window: ${st.ok.device ?? ''} joined`);
-      this.state = 'done';
-      return;
-    }
-    if (state === 'failed') {
-      // That attempt failed; the window stays open for another.
-      this.error = Errors.shown(failureOf(st.ok.error, 'window'));
+    const code = s.showCode;
+    if (code !== null && code !== undefined) {
+      if (this.qr !== (code.qr ?? '')) {
+        this.qr = code.qr ?? '';
+        this.digits = code.digits ?? '';
+        this.modules = code.modules ?? [];
+        Errors.log('window: open');
+      }
       this.state = 'open';
       return;
     }
-    if (state === 'closed') {
-      // Its time is up, or three wrong codes, which the core explains.
-      this.error = st.ok.error !== undefined ? Errors.shown(failureOf(st.ok.error, 'window')) : '';
-      await this.free();
-      this.state = 'closed';
+    if (s.connecting !== null && s.connecting !== undefined) {
+      this.error = '';
+      this.state = 'joining';
       return;
     }
-    if (state === 'joining') {
+    if (s.done !== null && s.done !== undefined) {
+      // One device per window: the engine closed it.
+      this.joined = s.done.device?.name ?? '';
       this.error = '';
+      Errors.log(`window: ${hex(s.done.device?.id)} joined`);
+      this.process = '';
+      this.clearCode();
+      this.state = 'done';
+      return;
     }
-    this.state = state;
+    if (s.failed !== null && s.failed !== undefined) {
+      if (s.failed.retry === true) {
+        // That attempt failed; the window stays open for another.
+        this.error = Errors.shown(stateFailure(s.failed, 'window'));
+        this.state = 'open';
+        return;
+      }
+      this.process = '';
+      this.fail(stateFailure(s.failed, 'window'));
+      return;
+    }
+    if (s.closed !== null && s.closed !== undefined) {
+      // Its time is up, or three wrong codes.
+      this.error = Errors.shown(new Failure(t('error_timed_out'), `window: closed: ${s.closed.reason ?? ''}`));
+      this.process = '';
+      this.clearCode();
+      this.state = 'closed';
+    }
+  }
+
+  // Closed or stopped while it waited.
+  private cancelled(): boolean {
+    return this.state === 'idle';
   }
 
   private fail(f: Failure): void {
@@ -195,18 +150,18 @@ export class PairWindow {
     this.state = 'failed';
   }
 
-  private async free(): Promise<void> {
-    if (this.timer >= 0) {
-      clearInterval(this.timer);
-      this.timer = -1;
-    }
-    const h = this.handle;
-    this.handle = null;
+  private clearCode(): void {
     this.qr = '';
     this.modules = [];
     this.digits = '';
-    if (h !== null) {
-      await cbb.windowFree(h);
+  }
+
+  private async free(): Promise<void> {
+    const p = this.process;
+    this.process = '';
+    this.clearCode();
+    if (p.length > 0 && this.member !== undefined) {
+      await this.member.closeProcess(p);
     }
   }
 }
@@ -219,46 +174,34 @@ export class Joiner {
   @Trace memberName: string = '';
   @Trace error: string = '';
 
-  // The phone joined the group (its ID in hex) as the device device.
+  // The phone joined the group (its ID) as the device device (in hex).
   onJoined: (group: string, device: string) => void = () => {};
 
-  private handle: Handle | null = null;
-  private timer: number = -1;
-  private version: number = 0;
-  private polling: boolean = false;
+  private member: Member | undefined = undefined;
+  private process: string = '';
 
-  // Joins as the phone named name with system os, keeping the set in dir;
-  // qr is a window's QR code text, or empty to find the one window
-  // announced at home and prove digits, the six the person typed.
-  async start(dir: string, qr: string, digits: string, name: string, os: string): Promise<void> {
+  // Joins on member's engine as the phone named name; qr is a window's QR
+  // code text, or empty to find the one window announced at home and prove
+  // digits, the six the person typed.
+  async start(member: Member, qr: string, digits: string, name: string): Promise<void> {
     await this.free();
+    this.member = member;
     this.error = '';
     this.memberName = '';
     this.state = 'dialing';
-    const key = await ensure('member');
-    if (key.ok === undefined) {
-      this.fail(key.failure as Failure);
+    const join: cbb.api.v1.ProcessOpen.IJoin = qr.trim().length > 0 ? { qr: qr.trim(), name: name } :
+      { digits: digits, name: name };
+    const opened = await member.openProcess({ join: join }, 'joiner', (s: cbb.api.v1.ProcessState) => this.step(s));
+    if (opened.ok === undefined) {
+      this.fail(opened.failure as Failure);
       return;
     }
-    const request: Record<string, Object> = { 'dir': dir, 'qr': qr.trim(), 'digits': digits, 'name': name, 'os': os, 'public': key.ok.public };
-    const made = await cbb.joinerNew(JSON.stringify(request));
-    if (this.state !== 'dialing') {
-      if (made.handle !== null) {
-        await cbb.joinerFree(made.handle);
-      }
+    if (this.cancelled()) {
+      member.closeProcess(opened.ok);
       return;
     }
-    const answer = read<JoinerState>(made.answer, 'joiner');
-    if (made.handle === null || answer.ok === undefined) {
-      this.fail(answer.failure ?? new Failure(t('error_broken'), 'joiner: no joiner'));
-      return;
-    }
-    this.handle = made.handle;
-    this.version = 0;
+    this.process = opened.ok;
     Errors.log(qr.length === 0 ? 'joiner: looking for a window at home' : 'joiner: dialing the window of the code');
-    this.timer = setInterval(() => {
-      this.poll();
-    }, POLL_MS);
   }
 
   async stop(): Promise<void> {
@@ -267,42 +210,36 @@ export class Joiner {
     this.error = '';
   }
 
-  private async poll(): Promise<void> {
-    const h = this.handle;
-    if (h === null || this.polling) {
+  private step(s: cbb.api.v1.ProcessState): void {
+    if (this.state === 'idle') {
       return;
     }
-    this.polling = true;
-    const st = read<JoinerState>(await cbb.joinerNext(h, this.version, 0), 'joiner');
-    this.polling = false;
-    if (this.handle !== h) {
-      return;
-    }
-    if (st.ok === undefined) {
-      this.fail(st.failure as Failure);
-      return;
-    }
-    const version = st.ok.version ?? 0;
-    if (version <= this.version) {
-      return;
-    }
-    this.version = version;
-    const state = st.ok.state ?? '';
-    if (state === 'done') {
-      this.memberName = st.ok.name ?? '';
-      const group = st.ok.group ?? '';
-      const device = st.ok.device ?? '';
-      await this.free();
+    if (s.done !== null && s.done !== undefined) {
+      this.memberName = s.done.admittedBy?.name ?? '';
+      const group = s.done.group ?? '';
+      const device = hex(s.done.device?.id);
+      this.process = '';
       Errors.log(`joiner: joined ${group.substring(0, 16)} as ${device}`);
       this.state = 'done';
       this.onJoined(group, device);
       return;
     }
-    if (state === 'failed') {
-      this.fail(failureOf(st.ok.error, 'joiner'));
+    if (s.failed !== null && s.failed !== undefined) {
+      if (s.failed.retry !== true) {
+        this.process = '';
+        this.fail(stateFailure(s.failed, 'joiner'));
+      }
       return;
     }
-    this.state = state;
+    if (s.closed !== null && s.closed !== undefined) {
+      this.process = '';
+      this.fail(new Failure(t('error_broken'), `joiner: closed: ${s.closed.reason ?? ''}`));
+    }
+  }
+
+  // Closed or stopped while it waited.
+  private cancelled(): boolean {
+    return this.state === 'idle';
   }
 
   private fail(f: Failure): void {
@@ -312,14 +249,10 @@ export class Joiner {
   }
 
   private async free(): Promise<void> {
-    if (this.timer >= 0) {
-      clearInterval(this.timer);
-      this.timer = -1;
-    }
-    const h = this.handle;
-    this.handle = null;
-    if (h !== null) {
-      await cbb.joinerFree(h);
+    const p = this.process;
+    this.process = '';
+    if (p.length > 0 && this.member !== undefined) {
+      await this.member.closeProcess(p);
     }
   }
 }

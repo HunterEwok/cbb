@@ -28,6 +28,16 @@ enum Shared {
             .appendingPathComponent("cbb/group.json")
     }
 
+    /// The engine's folder beside the group's file (docs/api.md, "The
+    /// engine inside the app"): the group's set and the copies' images and
+    /// files.
+    static var memberDir: URL { groupFile.deletingLastPathComponent().appendingPathComponent("member", isDirectory: true) }
+
+    /// Whether the phone is in a group: the engine keeps the group's set in
+    /// its folder (group.cbor), which the extension may look at, though it
+    /// opens no engine of its own.
+    static var hasGroup: Bool { FileManager.default.fileExists(atPath: memberDir.appendingPathComponent("group.cbor").path) }
+
     /// The settings the app and the extension share: the app group's, or
     /// the app's own without the app group.
     static let defaults: UserDefaults = container.flatMap { _ in UserDefaults(suiteName: appGroup) } ?? .standard

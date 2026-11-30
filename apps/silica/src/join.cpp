@@ -3,117 +3,90 @@
 
 #include "join.h"
 
-#include "core.h"
-
-#include <cbb_core.h>
-
 #include <QCoreApplication>
-#include <QJsonDocument>
-#include <QJsonObject>
-
-namespace {
-
-// How often the page's state is asked of the core, as the window's.
-const int pollMs = 300;
-
-} // namespace
 
 Join::Join(QObject *parent) : QObject(parent)
 {
-    m_poll.setInterval(pollMs);
-    connect(&m_poll, &QTimer::timeout, this, &Join::poll);
+    connect(&m_process, &Process::state, this, &Join::onState);
+    connect(&m_process, &Process::refused, this, [this](const Failure &f, bool) { fail(f); });
 }
 
 Join::~Join()
 {
-    free();
+    m_process.close();
 }
 
-void Join::startInvite(const QString &invite, const QString &dir, const QString &name, const QString &os, const QByteArray &publicKey)
+void Join::startInvite(const EngineRef &engine, const QString &invite, const QString &name)
 {
-    free();
     m_error.clear();
     m_fingerprint.clear();
     m_answered = false;
     m_invite = invite.trimmed();
-    const QByteArray req = QJsonDocument(QJsonObject{
-                                             {QStringLiteral("dir"), dir},
-                                             {QStringLiteral("qr"), QString()},
-                                             {QStringLiteral("invite"), m_invite},
-                                             {QStringLiteral("name"), name},
-                                             {QStringLiteral("os"), os},
-                                             {QStringLiteral("public"), QString::fromLatin1(publicKey.toBase64())},
-                                         })
-                               .toJson(QJsonDocument::Compact);
-    uint8_t *answer = nullptr;
-    size_t len = 0;
-    Failure failure;
-    m_joiner = cbb_joiner_new(reinterpret_cast<const uint8_t *>(req.constData()), size_t(req.size()), Core::signDigest, nullptr, &answer, &len);
-    const QJsonObject first = Core::take(answer, len, QStringLiteral("join"), &failure);
-    if (!m_joiner)
-        return fail(failure.isNull() ? Failure{QCoreApplication::translate("Errors", "This build of CBB is broken."), QStringLiteral("join: no joiner")} : failure);
-    m_fingerprint = first.value(QStringLiteral("fingerprint")).toString();
-    m_version = 0;
+    Api::Arena a;
+    cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_process_open_tag);
+    r.op.process_open.which_kind = cbb_api_v1_ProcessOpen_join_tag;
+    cbb_api_v1_ProcessOpen_Join &j = r.op.process_open.kind.join;
+    j.which_code = cbb_api_v1_ProcessOpen_Join_invite_tag;
+    j.code.invite = a.str(m_invite);
+    j.name = a.str(name);
+    // The person accepted the invitation, and with it its hub's servers.
+    j.consent = true;
     Errors::log(QStringLiteral("join: dialing the hub of the invitation"));
     setState(QStringLiteral("dialing"));
-    m_poll.start();
+    m_process.open(engine, r);
 }
 
-void Join::poll()
+void Join::onState(const cbb_api_v1_ProcessState &st)
 {
-    if (!m_joiner)
-        return;
-    size_t len = 0;
-    Failure failure;
-    const QJsonObject st = Core::take(cbb_joiner_next(m_joiner, m_version, 0, &len), len, QStringLiteral("join"), &failure);
-    if (!failure.isNull())
-        return fail(failure);
-    const quint64 version = quint64(st.value(QStringLiteral("version")).toDouble());
-    if (version <= m_version)
-        return;
-    m_version = version;
-    m_answered = m_answered || st.value(QStringLiteral("answered")).toBool();
-    const QString state = st.value(QStringLiteral("state")).toString();
-    if (state == QStringLiteral("done")) {
-        const QString group = st.value(QStringLiteral("group")).toString();
-        const QString device = st.value(QStringLiteral("device")).toString();
-        free();
-        Errors::log(QStringLiteral("join: joined %1 as %2 by an invitation").arg(group.left(16), device));
+    switch (st.which_state) {
+    case cbb_api_v1_ProcessState_show_fingerprint_tag:
+        m_fingerprint = Api::text(st.state.show_fingerprint.fingerprint);
+        return setState(m_answered ? QStringLiteral("joining") : QStringLiteral("dialing"));
+    case cbb_api_v1_ProcessState_connecting_tag:
+    case cbb_api_v1_ProcessState_confirm_tag:
+    case cbb_api_v1_ProcessState_sent_to_root_tag:
+        // The hub answered through the guest tunnel.
+        m_answered = true;
+        return setState(QStringLiteral("joining"));
+    case cbb_api_v1_ProcessState_done_tag: {
+        const cbb_api_v1_ProcessState_Done &d = st.state.done;
+        Errors::log(QStringLiteral("join: joined %1 as %2 by an invitation")
+                        .arg(Api::text(d.group).left(16), d.has_device ? Api::hex(d.device.id) : QString()));
         setState(QStringLiteral("joined"));
-        emit joined(group, device);
+        emit joined();
         return;
     }
-    if (state == QStringLiteral("failed")) {
-        const QJsonObject e = st.value(QStringLiteral("error")).toObject();
-        const QString details = QStringLiteral("join: %1").arg(e.value(QStringLiteral("details")).toString());
+    case cbb_api_v1_ProcessState_failed_tag: {
+        if (st.state.failed.retry)
+            return;
+        const Failure f = st.state.failed.has_error
+            ? Api::failure(st.state.failed.error)
+            : Failure{QCoreApplication::translate("Errors", "This build of CBB is broken."), QStringLiteral("join: failed with no error")};
         if (!m_answered)
-            return fail({QCoreApplication::translate("Errors", "The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again."), details});
-        return fail({e.value(QStringLiteral("message")).toString(), details});
+            return fail({QCoreApplication::translate("Errors", "The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again."),
+                         f.details});
+        return fail(f);
     }
-    setState(m_answered ? QStringLiteral("joining") : QStringLiteral("dialing"));
+    case cbb_api_v1_ProcessState_closed_tag:
+        return fail({QCoreApplication::translate("Errors", "The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again."),
+                     QStringLiteral("join: closed: %1").arg(Api::text(st.state.closed.reason))});
+    default:
+        return;
+    }
 }
 
 void Join::stop()
 {
-    free();
+    m_process.close();
     m_error.clear();
     setState(QStringLiteral("idle"));
 }
 
 void Join::fail(const Failure &f)
 {
-    free();
+    m_process.close();
     m_error = Errors::shown(f);
     setState(QStringLiteral("failed"));
-}
-
-void Join::free()
-{
-    m_poll.stop();
-    if (m_joiner) {
-        cbb_joiner_free(m_joiner);
-        m_joiner = nullptr;
-    }
 }
 
 void Join::setState(const QString &state)

@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 HunterEwok
+#
+# What gen.sh needs from PyPI for protoc (grpcio-tools), pinned by hash: CI
+# installs it with "pip install --require-hashes --only-binary :all: -r" in
+# python:3.13-slim (the "the phone kit's API types are the schema's" step of
+# ci.yml). The hashes are the Linux wheels for x86_64 and aarch64;
+# Dependabot keeps them current.
+protobuf==5.29.3 \
+    --hash=sha256:0a18ed4a24198528f2333802eb075e59dea9d679ab7a6c5efb017a59004d849f
+grpcio-tools==1.70.0 \
+    --hash=sha256:c6da2585c0950cdb650df1ff6d85b3fe31e22f8370b9ee11f8fe641d5b4bf096 \
+    --hash=sha256:9c021b040d0a9f5bb96a725c4d2b95008aad127d6bed124a7bbe854973014f5b
+grpcio==1.70.0 \
+    --hash=sha256:f32090238b720eb585248654db8e3afc87b48d26ac423c8dde8334a232ff53c9 \
+    --hash=sha256:f19375f0300b96c0117aca118d400e76fede6db6e91f3c34b7b035822e06c35f
+setuptools==75.8.0 \
+    --hash=sha256:e3982f444617239225d675215d51f6ba05f845d4eec313da4418fdbb56fb27e3

@@ -1,0 +1,10 @@
+{
+  "name": "cbb-harmony-api",
+  "private": true,
+  "description": "Writes the app API's messages for the HarmonyOS app (gen.sh)",
+  "license": "AGPL-3.0-only",
+  "devDependencies": {
+    "protobufjs": "7.6.6",
+    "protobufjs-cli": "1.3.3"
+  }
+}

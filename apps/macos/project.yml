@@ -8,6 +8,10 @@ options:
     macOS: "14.0"
   developmentLanguage: en
   createIntermediateGroups: true
+packages:
+  # The API's messages and the screens' model, shared with the phone app.
+  CBBKit:
+    path: ../ios/CBBKit
 settings:
   base:
     SWIFT_VERSION: "5.0"
@@ -23,11 +27,16 @@ targets:
       - CBBMac
       # The phone's colours and glass.
       - ../ios/CBB/Theme
-      # The arrangement of the tiles, the same model as the phone's.
-      - ../ios/CBBKit/Sources/CBBKit/Arrangement.swift
-      # Why the device does not sync: the core's reasons and their screen.
-      - ../ios/CBBKit/Sources/CBBKit/Why.swift
+      # Why the device does not sync: the reasons' screen, shared with the
+      # phone.
       - ../ios/CBB/Views/WhyView.swift
+    dependencies:
+      # The API's messages (CBBAPI) and the tiles and reasons (CBBModel);
+      # the Mac app talks to the service and links no core.
+      - package: CBBKit
+        product: CBBAPI
+      - package: CBBKit
+        product: CBBModel
     info:
       path: CBBMac/Info.plist
       properties:

@@ -52,14 +52,14 @@ struct WindowView: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             }
             .task { if await model.addByWindow() { dismiss() } }
-            .fullScreenCover(item: Binding(get: { model.newSheet.map(ShownSheet.init) }, set: { if $0 == nil { model.newSheet = nil } })) { s in
-                RecoverySheetView(sheet: s.sheet, group: model.group.groupTag, made: Date()) { model.newSheet = nil }
+            .fullScreenCover(item: Binding(get: { model.newSheet.map(ShownSheet.init) }, set: { if $0 == nil { model.sheetKept() } })) { s in
+                RecoverySheetView(sheet: s.sheet, group: model.group.groupTag, made: Date()) { model.sheetKept() }
             }
         }
     }
 
     private struct ShownSheet: Identifiable {
-        let sheet: Core.RecoverySheet
+        let sheet: RecoverySheet
         var id: String { sheet.qr }
     }
 }

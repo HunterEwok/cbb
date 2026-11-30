@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+// Commands to other devices, and a computer's own quick actions.
+syntax = "proto3";
+
+package cbb.api.v1;
+
+import "cbb/api/v1/common.proto";
+
+// command.send: the target checks that the sender may send it.
+message CommandSend {
+  bytes device = 1;
+  oneof command {
+    Mute mute = 2;
+    Empty unmute = 3;
+    Mute sync_off = 4;
+    Empty sync_on = 5;
+    Paste paste = 6;
+    Empty paste_off = 7;
+    Empty actions_off = 8;
+    Empty away_off = 9;
+    Action action = 10;
+    // Core cpb, the main device: check the target's key.
+    Empty attest = 11;
+    // Core cpb: serve as a relay.
+    Relay relay = 12;
+  }
+
+  message Empty {}
+
+  message Mute {
+    // 0 until lifted.
+    uint64 for_ms = 1;
+  }
+
+  // Needs a person on the sender (Face ID, fingerprint, PIN).
+  message Paste {
+    oneof what {
+      // At most 4096 bytes.
+      string text = 1 [(cbb.api.v1.secret) = true];
+      // Paste the group's current copy (text, secret or media).
+      bytes copy = 2;
+    }
+    bool secret = 3;
+    // Type the text instead of pasting it (not for media).
+    bool type = 4;
+    // Press Enter after it.
+    bool enter = 5;
+  }
+
+  message Action {
+    // ActionInfo.id from the target's list.
+    string id = 1;
+  }
+
+  message Relay {
+    bool on = 1;
+  }
+}
+
+message CommandSendResult {
+  DeviceRef device = 1;
+  CommandStatus status = 2;
+  // Why the target refused or could not be reached; never the target's
+  // rule (it stays in the target's log).
+  string reason = 3;
+}
+
+// A quick action of a computer.
+message ActionInfo {
+  // Stable identifier: the name with core 0.6, the slot with core cpb.
+  string id = 1;
+  string name = 2;
+  bool on = 3;
+  // Built in, as opposed to the person's own command.
+  bool preset = 4;
+  // Who may call it.
+  repeated bytes by = 5;
+  // Any device of the group may call it.
+  bool any_device = 6;
+  // The person's own command line; only on the computer itself.
+  string command = 7;
+}
+
+// actions.list: this computer's quick actions.
+message ActionsList {}
+
+message ActionsListResult {
+  repeated ActionInfo actions = 1;
+}
+
+// actions.set: add or change one.
+message ActionsSet {
+  ActionInfo action = 1;
+}
+
+// actions.remove: remove the person's own action (presets turn off).
+message ActionsRemove {
+  string id = 1;
+}
