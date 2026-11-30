@@ -16,7 +16,10 @@ val rustPinned = property("cbb.rust") as String
 
 android {
     namespace = "tools.cbb"
-    compileSdk = 37
+    // Android 17's first minor release (37.1), which Compose 1.13 builds against.
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "tools.cbb"
