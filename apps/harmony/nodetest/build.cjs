@@ -4,7 +4,8 @@
 // Turns the app's ArkTS into JavaScript for the tests under Node (run.sh):
 //   node build.cjs TYPESCRIPT OUT
 // with TypeScript's transpiler, file by file and without type checks, each
-// with its source map, so that coverage names the .ets lines. The pages and
+// with its source map, so that coverage names the .ets lines; the API's
+// messages (ets/api/cbb.js, protobuf.js's code) go to CommonJS too. The pages and
 // components, which ArkTS's UI syntax keeps from TypeScript, are left out:
 // the tests here reach only the model, core and common code.
 'use strict';
@@ -22,10 +23,11 @@ function walk(dir) {
       if (!['pages', 'components', 'widget', 'entryability', 'entrybackupability', 'entryformability', 'wearability'].includes(e.name)) walk(p);
       continue;
     }
-    if (!p.endsWith('.ets')) continue;
+    if (!p.endsWith('.ets') && !p.endsWith('.js')) continue;
     const r = ts.transpileModule(fs.readFileSync(p, 'utf8'), {
       fileName: p.replace(/\.ets$/, '.ts'),
-      reportDiagnostics: true,
+      // protobuf.js's own code is not the app's: only its syntax counts.
+      reportDiagnostics: !p.endsWith('.js'),
       compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, experimentalDecorators: true, sourceMap: true },
     });
     for (const d of r.diagnostics || []) {
@@ -33,6 +35,11 @@ function walk(dir) {
       failed = true;
     }
     const dst = path.join(out, path.relative(app, p)).replace(/\.ets$/, '.js');
+    if (p.endsWith('.js')) {
+      fs.mkdirSync(path.dirname(dst), { recursive: true });
+      fs.writeFileSync(dst, r.outputText);
+      continue;
+    }
     fs.mkdirSync(path.dirname(dst), { recursive: true });
     const map = JSON.parse(r.sourceMapText);
     map.sources = [p];

@@ -2,29 +2,32 @@
 // Copyright (C) 2026 HunterEwok
 
 // The Previewer's stand-in for libcbb_napi.so (mock-config.json5): it speaks
-// the core's ABI and answers every request with an error, so the pages
-// show as on a phone with no key and no group, and the error details say
-// why. Never part of a build for a phone.
+// the core's ABI and the app API and answers every request with an error,
+// so the pages show as on a phone with no key and no group, and the error
+// details say why. Never part of a build for a phone.
+
+import { cbb } from '../main/ets/api/cbb';
 
 const ABI: number = 1;
 const NO_CORE: string = '{"abi":1,"error":{"code":1,"name":"previewer","message":"The Previewer has no core.",' +
   '"details":"previewer: libcbb_napi.so is a stand-in"}}';
 
-interface Made {
+interface Opened {
   handle: Object | null;
-  answer: string;
+  answer: ArrayBuffer;
 }
 
-function made(): Promise<Made> {
-  return Promise.resolve<Made>({ handle: null, answer: NO_CORE });
+// The engine's error answer, encoded.
+function refused(): ArrayBuffer {
+  const b = cbb.api.v1.Response.encode({
+    error: { code: 'previewer/no_core', kind: cbb.api.v1.Error.Kind.UNAVAILABLE, message: 'The Previewer has no core.',
+      details: 'previewer: libcbb_napi.so is a stand-in' }
+  }).finish();
+  return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
 }
 
 function answer(): Promise<string> {
   return Promise.resolve<string>(NO_CORE);
-}
-
-function none(): Promise<void> {
-  return Promise.resolve();
 }
 
 const mock: Record<string, Object> = {
@@ -33,26 +36,12 @@ const mock: Record<string, Object> = {
   'setAuth': (): void => {},
   'keyEnsure': answer,
   'keyForget': answer,
-  'groupNew': answer,
   'setCard': (): void => {},
-  'setWatch': (): void => {},
-  'piv': answer,
   'qrRead': (): string => NO_CORE,
-  'memberStart': made,
-  'memberCall': answer,
-  'memberManage': answer,
-  'memberManageWatch': answer,
-  'memberStop': none,
-  'inviteNew': made,
-  'inviteNext': answer,
-  'inviteAnswer': (): void => {},
-  'inviteFree': none,
-  'windowNew': made,
-  'windowNext': answer,
-  'windowFree': none,
-  'joinerNew': made,
-  'joinerNext': answer,
-  'joinerFree': none,
+  'engineOpen': (): Promise<Opened> => Promise.resolve<Opened>({ handle: null, answer: refused() }),
+  'engineCall': (): Promise<ArrayBuffer> => Promise.resolve<ArrayBuffer>(refused()),
+  'engineKeys': (): void => {},
+  'engineClose': (): Promise<void> => Promise.resolve(),
 };
 
 export default mock;

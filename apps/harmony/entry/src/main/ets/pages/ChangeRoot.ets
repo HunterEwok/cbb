@@ -38,6 +38,7 @@ struct ChangeRoot {
   aboutToDisappear(): void {
     this.recovery = undefined;
     this.pin = '';
+    app.cancelChangeRoot();
   }
 
   hasCard(): boolean {
@@ -83,14 +84,14 @@ struct ChangeRoot {
     const pin = this.pin;
     this.pin = '';
     this.askingPin = false;
-    const secret = await app.openCard(getContext(this) as common.UIAbilityContext, pin, () => {
+    const opened = await app.openCard(getContext(this) as common.UIAbilityContext, pin, () => {
       this.note = t('yubikey_touch_usb');
     });
     this.note = '';
-    if (secret !== undefined) {
+    if (opened) {
       this.note = t('yubikey_opened');
-      // The secret goes to the core for this change only.
-      await this.start({ 'secret': secret } as Record<string, Object>);
+      // The engine holds the card's key for this change only.
+      await this.start({ 'card': true } as Record<string, Object>);
     }
   }
 

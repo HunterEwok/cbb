@@ -32,6 +32,10 @@ All notable changes to cbb are documented in this file. The format follows
   Shortcut, which could only fetch, is gone ([the apps](docs/guide/apps.md)).
 - The iPhone's Shortcuts action and background refresh wait for a computer as the engine tells,
   instead of asking every quarter or half second.
+- The HarmonyOS app and its watch talk to the group only through the app API's engine inside the
+  app ([the apps](docs/apps.md#harmonyos)). **Share → CBB** queues what it is given and the app
+  sends it the next time it opens, as on the iPhone, instead of starting a member of its own for a
+  few seconds.
 
 ## [0.6.0] - 2026-11-27
 

@@ -1,23 +1,26 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-// The phone as a member of its group: the Rust member's node in the app's
-// process (ffi's cbb_member_*, docs/core-api.md), with the member key in
-// HUKS. It dials the members it finds, puts what they send into the
-// pasteboard, and sends what the user copied when the user taps the paste
-// button: HarmonyOS lets an app read the pasteboard only then, without the
-// restricted READ_PASTEBOARD permission. The Aurora app's Member, ported.
+// The phone and its group through the app API's engine inside the app
+// (docs/api.md, "The engine inside the app"; core/Engine.ets), with the
+// member key in HUKS. The engine dials the members it finds; the phone puts
+// what they send into the pasteboard, and sends what the user copied when
+// the user taps the paste button: HarmonyOS lets an app read the pasteboard
+// only then, without the restricted READ_PASTEBOARD permission. Pairing,
+// joining, invitations, a new group and a change of root are the engine's
+// processes, whose states come as its events.
 
-import cbb, { Handle } from 'libcbb_napi.so';
 import { pasteboard } from '@kit.BasicServicesKit';
 import { http } from '@kit.NetworkKit';
 import { cryptoFramework } from '@kit.CryptoArchitectureKit';
 import { fileIo } from '@kit.CoreFileKit';
 import { image } from '@kit.ImageKit';
-import { read, Result } from '../core/Core';
-import { shortLine, toBase64 } from '../core/Bytes';
+import { util } from '@kit.ArkTS';
+import { cbb } from '../api/cbb';
+import { Result } from '../core/Core';
+import { fromBase64, shortLine } from '../core/Bytes';
+import { Engine, failureOf, hex, unhex } from '../core/Engine';
 import { Errors, Failure } from '../core/Errors';
-import { Membership } from '../core/Membership';
 import { OS, osVersion } from '../core/Phone';
 import { t } from '../core/Text';
 import { ensure } from '../core/Keys';
@@ -25,16 +28,18 @@ import { ensure } from '../core/Keys';
 // The most bytes the phone fetches of a copy, or sends of shared files.
 const MAX_FETCH_BYTES: number = 200 * 1024 * 1024;
 export const MAX_SEND_BYTES: number = 50 * 1024 * 1024;
-// How often the devices, the mute and sync away from home are brought up to date.
+// How often what the engine sends no event for is read again: how sync away
+// from home stands.
 const POLL_MS: number = 3000;
 export const IMAGE_TYPES: string[] = ['image/png', 'image/jpeg', 'image/gif'];
-// How long a secret the button took stays in the pasteboard (docs/design.md, "Secrets").
-const SECRET_TTL_MS: number = 60000;
+// The member port, the computers' (docs/protocol.md, "Ports").
+const MEMBER_PORT: number = 8764;
 
-// A device of the group, as the member's devices op lists it.
+// A device of the group, as the pages read it.
 export interface Device {
   id: string;
   name: string;
+  // phone, watch, or member for a computer or a small device.
   role?: string;
   os?: string;
   admin?: boolean;
@@ -49,26 +54,12 @@ export interface Device {
   version?: string;
   os_version?: string;
   mac?: string;
-}
-
-// What the group's records stop and what ends it (the member's alerts).
-// The root's settings as the records hold them (the member's root_view).
-interface Peer {
-  device: string;
-  name?: string;
+  // An admin muted it, as its standing says.
   muted?: boolean;
 }
 
-interface Peers {
-  peers?: Peer[];
-}
-
-interface Devices {
-  devices?: Device[];
-}
-
-// Why the phone does not sync (cbb_core::why, docs/apps.md "Why it does not
-// sync"), the reason that stops the most first.
+// Why the phone does not sync (docs/apps.md "Why it does not sync"), the
+// reason that stops the most first; the devices by their names.
 export interface Why {
   code: string;
   level?: string; // stop, warn or info
@@ -79,33 +70,8 @@ export interface Why {
   detail?: string;
 }
 
-// A device as the group view names it: whether it offered this phone an
-// admin key when it paired and is no admin yet.
-interface GroupDevice {
-  device?: string;
-  offers_admin?: boolean;
-}
-
-// The member's group of 0.6, the part the app reads: its key level and
-// how long copies and secrets live (D-129), null for the default.
-interface GroupMe {
-  device?: string;
-}
-
-interface GroupView {
-  key_level?: string;
-  devices?: GroupDevice[];
-  me?: GroupMe;
-  ttl_ms?: number | null;
-  secret_ttl_ms?: number | null;
-}
-
-interface Whys {
-  why?: Why[];
-}
-
-// A notice of the member about the group (docs/apps.md, "Notices"): its
-// kind, its arguments, and whether the person may hide it.
+// A notice about the group (docs/apps.md, "Notices"): its kind, its
+// arguments, and whether the person may hide it.
 export interface Notice {
   id: string;
   kind: string;
@@ -113,11 +79,7 @@ export interface Notice {
   dismissable?: boolean;
 }
 
-interface Notices {
-  notices?: Notice[];
-}
-
-// A tile of the member's view (docs/apps.md, "What the member shows").
+// A tile of the engine's view (docs/apps.md, "What the member shows").
 export interface ViewCollection {
   id: string;
   name: string;
@@ -129,7 +91,7 @@ export interface ViewTile {
   collection?: ViewCollection;
 }
 
-// The device tiles as the member keeps them: in the user's order with this
+// The device tiles as the engine keeps them: in the user's order with this
 // device among them, how many of the others are online, and whether the
 // user changed the order.
 export interface View {
@@ -139,47 +101,6 @@ export interface View {
   custom?: boolean;
 }
 
-interface Viewed {
-  view?: View;
-}
-
-interface Muted {
-  sync_off?: boolean;
-  sync_off_ms?: number;
-  muted?: boolean;
-  muted_ms?: number;
-}
-
-// What the paste button's swap or the app's opening does (D-128): whether
-// the pasteboard goes to the group, and the group's copy that comes in.
-interface Swap {
-  sends?: boolean;
-  copy?: Copy;
-}
-
-interface Server {
-  endpoint?: string;
-  connected?: boolean;
-  online?: string[];
-  error?: string;
-  detail?: string;
-}
-
-interface Away {
-  keys_in_file?: boolean;
-  hub_device?: string;
-  through?: boolean;
-  error?: string;
-  detail?: string;
-  // The blind relay it meets the group at.
-  relay?: Server;
-}
-
-interface Attest {
-  pending?: number;
-  revoked?: number;
-}
-
 // The mirror of Google's revocation list of Android attestations, signed
 // with the project's release keys (docs/protocol.md, section 17).
 const ATTEST_MIRROR: string = 'https://cbb.tools/attest/';
@@ -187,73 +108,59 @@ const ATTEST_EVERY_MS: number = 24 * 3600 * 1000;
 // A signed file of the mirror is far smaller.
 const ATTEST_MAX: number = 2 * 1024 * 1024;
 
-interface AwayAnswer {
-  away?: Away;
-  // On the root phone of a group of 0.6: the group's server credentials
-  // need its root key, or expired already.
-  period_due?: boolean;
-  period_overdue?: boolean;
-}
-
-interface Copy {
-  id: string;
-  origin?: string;
-  kind?: string;
-  text?: string;
-  ttl_ms?: number;
-}
-
-// How long a copy and a secret live when the copy does not say (D-129).
+// How long a copy and a secret live when the group does not say (D-129).
 const DEFAULT_TTL_MS = 300000;
 const DEFAULT_SECRET_TTL_MS = 60000;
 
-interface Part {
-  type?: string;
-  file?: string;
-  path?: string;
-  dir?: boolean;
+// What a process's states go to, until it ends.
+type ProcessFollower = (s: cbb.api.v1.ProcessState) => void;
+
+function has<T>(x: T | null | undefined): boolean {
+  return x !== null && x !== undefined;
 }
 
-interface CopyMade {
-  copy?: Copy;
+// A device of the engine as the pages read it.
+export function deviceOf(d: cbb.api.v1.IDevice): Device {
+  const kind = d.kind ?? cbb.api.v1.DeviceKind.DEVICE_KIND_UNSPECIFIED;
+  const display = d.displayName ?? '';
+  return {
+    id: hex(d.id), name: display.length > 0 ? display : d.name ?? '',
+    role: kind === cbb.api.v1.DeviceKind.PHONE ? 'phone' : kind === cbb.api.v1.DeviceKind.WATCH ? 'watch' : 'member',
+    os: d.os ?? '', admin: d.admin === true, root: d.root === true, frozen: d.frozen === true,
+    online: d.online === true, self: d.self === true, listed: d.unlisted !== true, caps: d.caps ?? [],
+    mode: d.mode ?? '', version: d.version ?? '', os_version: d.osVersion ?? '', mac: d.mac ?? '',
+    muted: d.standing?.muted === true
+  };
 }
 
-interface Fetched {
-  parts?: Part[];
+// The key level as the pages name it.
+export function levelName(l: cbb.api.v1.KeyLevel | null | undefined): string {
+  if (l === cbb.api.v1.KeyLevel.KEY_PROVEN) {
+    return 'proven';
+  }
+  return l === cbb.api.v1.KeyLevel.KEY_FILES ? 'files' : 'hardware';
 }
 
-interface MemberEvent {
-  type: string;
-  line?: string;
-  from?: string;
-  to?: string;
-  text?: string;
-  kind?: string;
-  ttl_ms?: number;
-  copy?: Copy;
-  details?: string;
-}
-
-interface Started {
-  device?: string;
-}
-
-interface WatchActions {
-  actions?: string[];
+export function levelOf(name: string): cbb.api.v1.KeyLevel {
+  if (name === 'proven') {
+    return cbb.api.v1.KeyLevel.KEY_PROVEN;
+  }
+  return name === 'files' ? cbb.api.v1.KeyLevel.KEY_FILES : cbb.api.v1.KeyLevel.KEY_HARDWARE;
 }
 
 @ObservedV2
 export class Member {
+  // The engine runs a group.
   @Trace running: boolean = false;
-  // The names of the members connected now.
+  // The names of the devices connected now.
   @Trace peers: string[] = [];
-  // The connected devices an admin muted, as their hellos say.
+  // The connected devices an admin muted.
   @Trace mutedPeers: string[] = [];
   @Trace devices: Device[] = [];
   @Trace why: Why[] = [];
-  // The member's notices about the group, on Home.
+  // The notices about the group, on Home.
   @Trace notices: Notice[] = [];
-  // The change of root the member told of last, by the devices' names,
+  // The change of root the engine told of last, by the devices' names,
   // until the person saw it; empty when there is none.
   @Trace rootChangedFrom: string = '';
   @Trace rootChangedTo: string = '';
@@ -268,7 +175,7 @@ export class Member {
   // How long a copy and a secret live, in milliseconds (D-129).
   @Trace ttlMs: number = DEFAULT_TTL_MS;
   @Trace secretTtlMs: number = DEFAULT_SECRET_TTL_MS;
-  // The tiles; viewed is false until the member gave them.
+  // The tiles; viewed is false until the engine gave them.
   @Trace view: View = { tiles: [] };
   @Trace viewed: boolean = false;
   // What the pasteboard got or sent last, shortened, for the main page.
@@ -300,40 +207,54 @@ export class Member {
   // The blind relay the phone meets the group at, "" for none, and whether
   // the link is up.
   @Trace relayAt: string = '';
-  // On the root phone of a group of 0.6, the group's server credentials
-  // expired: its relay and its hubs' forwarders take nobody until the root
-  // key renews them.
+  // On the root phone, the group's server credentials expired: its relay
+  // and its hubs' forwarders take nobody until the root key renews them.
   @Trace periodOverdue: boolean = false;
-  private periodDueAway: boolean = false;
   @Trace relayConnected: boolean = false;
   @Trace relayOnline: number = 0;
   @Trace relayError: string = '';
   // The root's next period of the server credentials waits for the user.
   @Trace periodDue: boolean = false;
+  // This phone's device ID in hex, the group's ID and its role (root,
+  // admin or member), once the engine runs a group.
+  @Trace me: string = '';
+  @Trace group: string = '';
+  @Trace role: string = '';
 
   // The images or files of a copy are in folder.
   onSaved: (folder: string, count: number) => void = () => {};
   // The devices changed, for the notifications.
   onDevices: (devices: Device[]) => void = () => {};
-  // Something in the member broke (docs/core-api.md, "Panics"): details say
-  // what and where. The app shows it and starts the member again.
+  // The engine runs a group now (made, joined or kept from before), or its
+  // role in it changed.
+  onGroup: () => void = () => {};
+  // Something in the engine broke (docs/api.md, "Errors and logs"): details
+  // say what and where. The engine starts its member again by itself; the
+  // app shows it.
   onPanic: (details: string) => void = () => {};
 
-  // The member's recent log lines, oldest first, for a bug report.
+  // The engine's recent log lines, oldest first, for a bug report.
   recentLog: string[] = [];
 
-  private handle: Handle | null = null;
-  // The member port is open (listen), for a pairing window of 0.6.
+  private engine: Engine | null = null;
+  private opening: boolean = false;
+  private deviceKey: Uint8Array = new Uint8Array(0);
+  private groupKey: Uint8Array = new Uint8Array(0);
+  private processes: Map<string, ProcessFollower> = new Map<string, ProcessFollower>();
+  // The last state of a process nobody follows yet: its events may come
+  // before the answer that opened it.
+  private early: Map<string, cbb.api.v1.ProcessState> = new Map<string, cbb.api.v1.ProcessState>();
+  // The member port is open (listen), for a pairing window.
   private listening: boolean = false;
   private timer: number = -1;
   private dir: string = '';
   private tookImage: string = '';
   private awayFailure: string = '';
+  private periodDueAway: boolean = false;
   // Bumped by every change of the pasteboard, so that a secret leaves it
   // only when nothing replaced it.
   private boardChanges: number = 0;
   private watching: boolean = false;
-  private starting: boolean = false;
   // Whether the app is on the screen: only then does the phone write the
   // group's copies (D-128).
   private foreground: boolean = false;
@@ -341,72 +262,99 @@ export class Member {
   // know; and the key of what it held then.
   private seenChanges: number = -1;
   private seenKey: string = '';
+  // A refresh asked while one runs runs once more after it.
+  private refreshing: boolean = false;
+  private refreshAgain: boolean = false;
 
-  // The core's member, for adding a device and invitations; null when stopped.
-  core(): Handle | null {
-    return this.handle;
+  // Whether the engine is open, with or without a group.
+  isOpen(): boolean {
+    return this.engine !== null;
   }
 
-  // Starts the member of m as the phone named name; a second call while it
-  // starts does nothing.
-  async start(m: Membership, dir: string, name: string): Promise<void> {
-    if (this.handle !== null || this.starting) {
+  // Opens the engine on the app's folder dir as the phone named name; a
+  // second call while it is open or opening does nothing. The engine runs
+  // the group kept there, if any.
+  async open(dir: string, name: string): Promise<void> {
+    if (this.engine !== null || this.opening) {
       return;
     }
-    this.starting = true;
+    this.opening = true;
     try {
-      await this.begin(m, dir, name);
+      await this.begin(dir, name);
     } finally {
-      this.starting = false;
+      this.opening = false;
     }
   }
 
-  private async begin(m: Membership, dir: string, name: string): Promise<void> {
+  private async begin(dir: string, name: string): Promise<void> {
     this.dir = dir;
     const key = await ensure('member');
     if (key.ok === undefined) {
       this.error = Errors.shown(key.failure as Failure);
       return;
     }
-    const request: Record<string, Object> = {
-      'dir': dir,
-      'name': name,
-      'os': OS,
-      'os_version': osVersion(),
-      'version': AppStorage.get<string>('version') ?? '',
-      'device': m.member.device,
-      'public': key.ok.public
+    this.deviceKey = new Uint8Array(fromBase64(key.ok.public));
+    const config: cbb.api.v1.IEngineConfig = {
+      dir: dir, name: name, os: OS, osVersion: osVersion(), version: AppStorage.get<string>('version') ?? '',
+      errors: Errors.showDetails() ? cbb.api.v1.ErrorMode.DEBUG : cbb.api.v1.ErrorMode.RELEASE,
+      deviceKey: this.deviceKey, host: ['recovery.card'], noMdns: false
     };
-    const made = await cbb.memberStart(JSON.stringify(request), (e: string) => {
-      this.event(e);
+    const opened = await Engine.open(config, this.deviceKey, new Uint8Array(0), {
+      event: (e: cbb.api.v1.Event) => this.event(e),
+      log: (line: string) => this.logged(line)
     });
-    const answer = read<Started>(made.answer, 'member');
-    if (made.handle === null) {
-      this.error = Errors.shown(answer.failure ?? new Failure(t('error_broken'), 'member: no member'));
+    if (opened.ok === undefined) {
+      this.error = Errors.shown(opened.failure as Failure);
       return;
     }
-    this.handle = made.handle;
-    this.running = true;
+    this.engine = opened.ok;
     this.error = '';
     this.watchBoard();
-    Errors.log(`member: started in the group ${m.groupTag()}`);
-    this.timer = setInterval(() => {
-      this.poll();
-    }, POLL_MS);
-    await this.pollMuted();
-    await this.pollDevices();
-  }
-
-  async stop(): Promise<void> {
-    const h = this.handle;
-    if (h === null) {
+    const hello = await this.req({ engineHello: { app: OS, appVersion: AppStorage.get<string>('version') ?? '' } },
+      'engine: hello');
+    if (hello.ok === undefined) {
+      this.error = Errors.shown(hello.failure as Failure);
       return;
     }
-    this.handle = null;
+    Errors.log(`engine: open, in a group: ${hello.ok.engineHello?.inGroup === true}`);
+    if (hello.ok.engineHello?.inGroup === true) {
+      await this.joined();
+    }
+  }
+
+  // The engine runs a group now: the phone reads it, hands the engine the
+  // group's key it holds, and keeps the group's state up to date.
+  private async joined(): Promise<void> {
+    this.running = true;
+    await this.refresh();
+    await this.handGroupKey();
+    if (this.timer < 0) {
+      this.timer = setInterval(() => {
+        this.poll();
+      }, POLL_MS);
+    }
+    await this.pollAway();
+    this.onGroup();
+  }
+
+  // Stops the engine: its group stays in the app's files for the next open.
+  async stop(): Promise<void> {
+    const e = this.engine;
+    if (e === null) {
+      return;
+    }
+    this.engine = null;
     this.listening = false;
     clearInterval(this.timer);
     this.timer = -1;
-    await cbb.memberStop(h);
+    this.processes.clear();
+    this.early.clear();
+    await e.close();
+    this.clear();
+    Errors.log('engine: stopped');
+  }
+
+  private clear(): void {
     this.running = false;
     this.peers = [];
     this.mutedPeers = [];
@@ -419,18 +367,56 @@ export class Member {
     this.paused = false;
     this.muted = false;
     this.fetching = false;
+    this.me = '';
+    this.group = '';
+    this.role = '';
     this.readAway(undefined);
     this.periodDue = false;
-    Errors.log('member: stopped');
   }
 
-  // Opens the member port at home, which a pairing window of 0.6 needs
-  // (the member's listen op); a second call keeps it open.
+  // Takes this phone out of its group (D-83): the engine stops and deletes
+  // the group's files. The root leaves only when the group has no other
+  // device.
+  async leave(): Promise<Failure | undefined> {
+    if (!this.running) {
+      return undefined;
+    }
+    const r = await this.req({ groupLeave: {} }, 'group: leave');
+    if (r.failure !== undefined) {
+      return r.failure;
+    }
+    await this.stop();
+    return undefined;
+  }
+
+  // Sends request to the engine for what: the answer, or the failure.
+  async req(request: cbb.api.v1.IRequest, what: string): Promise<Result<cbb.api.v1.Response>> {
+    const e = this.engine;
+    if (e === null) {
+      return Result.failed<cbb.api.v1.Response>(new Failure(t('error_not_running'), `${what}: no engine`));
+    }
+    return e.call(request, what);
+  }
+
+  // An admin's change for what, which the group's key signs after the
+  // user's consent; the group's state is read again after it.
+  async manage(request: cbb.api.v1.IRequest, what: string): Promise<Result<cbb.api.v1.Response>> {
+    const r = await this.req(request, what);
+    await this.refresh();
+    return r;
+  }
+
+  // Opens the member port at home, which a pairing window needs: the
+  // computers' port when it is free, else any.
   async listen(): Promise<Failure | undefined> {
     if (this.listening) {
       return undefined;
     }
-    const r = await this.call<Object>('listen', { 'kind': 'home' } as Record<string, Object>);
+    let r = await this.req({ hostListen: { port: MEMBER_PORT } }, 'listen');
+    if (r.ok === undefined) {
+      Errors.log(`listen: port ${MEMBER_PORT}: ${(r.failure as Failure).details}`);
+      r = await this.req({ hostListen: { port: 0 } }, 'listen');
+    }
     if (r.ok === undefined) {
       return r.failure;
     }
@@ -438,50 +424,104 @@ export class Member {
     return undefined;
   }
 
-  // Asks the member: {"op","args"}.
-  async call<T>(op: string, args?: Object): Promise<Result<T>> {
-    const h = this.handle;
-    if (h === null) {
-      return Result.failed<T>(new Failure(t('error_not_running'), `member: ${op}: not running`));
+  // Opens a process (docs/api.md, "Processes"); its states go to follow,
+  // the first one too, until it ends or close(). Answers its name.
+  async openProcess(open: cbb.api.v1.IProcessOpen, what: string, follow: ProcessFollower): Promise<Result<string>> {
+    const r = await this.req({ processOpen: open }, what);
+    if (r.ok === undefined) {
+      return Result.failed<string>(r.failure as Failure);
     }
-    const request: Record<string, Object> = { 'op': op, 'args': args ?? ({} as Record<string, Object>) };
-    return read<T>(await cbb.memberCall(h, JSON.stringify(request)), `member: ${op}`);
+    const o = r.ok.processOpen;
+    const name = o?.process ?? '';
+    if (o === null || o === undefined || name.length === 0) {
+      return Result.failed<string>(new Failure(t('error_broken'), `${what}: no process`));
+    }
+    this.processes.set(name, follow);
+    let first = o.state as cbb.api.v1.ProcessState | null | undefined;
+    const came = this.early.get(name);
+    this.early.delete(name);
+    if (came !== undefined && (!has(first) || (came.version ?? 0) > (first?.version ?? 0))) {
+      first = came;
+    }
+    if (first !== null && first !== undefined) {
+      this.deliver(name, first);
+    }
+    return Result.of<string>(name);
   }
 
-  // An admin's change, signed with the admin key after the user's consent
-  // (the member's manage, docs/core-api.md).
-  async manage<T>(request: Record<string, Object>): Promise<Result<T>> {
-    const h = this.handle;
-    if (h === null) {
-      return Result.failed<T>(new Failure(t('error_not_running'), 'member: manage: not running'));
-    }
-    const r = read<T>(await cbb.memberManage(h, JSON.stringify(request), 'admin'), `member: ${String(request['action'])}`);
-    await this.pollDevices();
-    return r;
+  // The person's answer to a process's state.
+  async answer(p: cbb.api.v1.IProcessAnswer, what: string): Promise<Failure | undefined> {
+    return (await this.req({ processAnswer: p }, what)).failure;
   }
 
-  // What the app's watch, an admin, may do to device from the wrist
-  // (manage watch_actions, which signs nothing).
-  async watchActions(device: string): Promise<string[]> {
-    const h = this.handle;
-    if (h === null) {
-      return [];
+  // Lets go of a process: it is cancelled if it still runs.
+  async closeProcess(name: string): Promise<void> {
+    if (name.length === 0) {
+      return;
     }
-    const request: Record<string, Object> = { 'action': 'watch_actions', 'device': device, 'public': '' };
-    const r = read<WatchActions>(await cbb.memberManage(h, JSON.stringify(request), 'admin'), 'member: watch_actions');
-    return r.ok?.actions ?? [];
+    this.processes.delete(name);
+    await this.req({ processClose: { process: name } }, 'process: close');
   }
 
-  // What the watch asked from the wrist, signed on the watch through the
-  // function setWatch gave the core (cbb_member_manage_watch).
-  async manageWatch<T>(request: Record<string, Object>): Promise<Result<T>> {
-    const h = this.handle;
-    if (h === null) {
-      return Result.failed<T>(new Failure(t('error_not_running'), 'member: watch: not running'));
+  private deliver(name: string, s: cbb.api.v1.ProcessState): void {
+    const f = this.processes.get(name);
+    if (f === undefined) {
+      this.early.set(name, s);
+      // Only the last few of processes nobody follows are kept.
+      if (this.early.size > 8) {
+        const oldest = this.early.keys().next().value as string;
+        this.early.delete(oldest);
+      }
+      return;
     }
-    const r = read<T>(await cbb.memberManageWatch(h, JSON.stringify(request)), `watch: ${String(request['action'])}`);
-    await this.pollDevices();
-    return r;
+    if (has(s.done) || has(s.closed) || (has(s.failed) && s.failed?.retry !== true)) {
+      this.processes.delete(name);
+    }
+    if (has(s.done)) {
+      // A join or a new group that ended: the engine runs the group now.
+      this.checkGroup();
+    }
+    f(s);
+  }
+
+  // After a process: a group the engine runs now starts here, or is read
+  // again.
+  async checkGroup(): Promise<void> {
+    if (this.running) {
+      await this.refresh();
+      return;
+    }
+    const s = await this.req({ engineStatus: {} }, 'engine: status');
+    if (s.ok !== undefined && (s.ok.engineStatus?.group ?? '').length > 0) {
+      await this.joined();
+    }
+  }
+
+  // Hands the engine the group's key this phone holds by its role: the
+  // root's or an admin's admin key in HUKS, none on a member.
+  private async handGroupKey(): Promise<void> {
+    let key = new Uint8Array(0);
+    if (this.role === 'root' || this.role === 'admin') {
+      const k = await ensure('admin');
+      if (k.ok === undefined) {
+        Errors.log(`engine: the group's key: ${(k.failure as Failure).details}`);
+        return;
+      }
+      key = new Uint8Array(fromBase64(k.ok.public));
+    }
+    await this.setGroupKey(key);
+  }
+
+  // The key the engine signs the group's changes with from now on, a new
+  // root key for a new group or a change of root; empty for none.
+  async setGroupKey(key: Uint8Array): Promise<Failure | undefined> {
+    const e = this.engine;
+    if (e === null) {
+      return new Failure(t('error_not_running'), 'engine: the group\'s key: no engine');
+    }
+    this.groupKey = key;
+    e.keys(this.deviceKey, key);
+    return (await this.req({ hostGroupKey: { key: key } }, 'engine: the group\'s key')).failure;
   }
 
   // The one button (docs/design.md, "The one button", D-128): reads the
@@ -493,7 +533,7 @@ export class Member {
   // pasteboard the app may not read is no error then). Answers whether it
   // sent.
   async sendPasteboard(quiet?: boolean): Promise<boolean> {
-    if (this.handle === null || this.muted) {
+    if (!this.running || this.muted) {
       return false;
     }
     let data: pasteboard.PasteData;
@@ -502,7 +542,7 @@ export class Member {
     } catch (e) {
       const f = Errors.unexpected(t('error_pasteboard'), e as Object);
       if (quiet === true) {
-        Errors.log(`member: the pasteboard: ${f.details}`);
+        Errors.log(`clip: the pasteboard: ${f.details}`);
       } else {
         this.error = Errors.shown(f);
       }
@@ -528,24 +568,25 @@ export class Member {
       key = data.getPrimaryText() ?? '';
     }
     this.seen(this.boardChanges, key);
-    const swap = await this.call<Swap>('swap', { 'board': key } as Record<string, Object>);
+    const swap = await this.req({ clipButton: { board: key } }, 'clip: button');
     if (swap.ok === undefined) {
       this.error = Errors.shown(swap.failure as Failure);
       return false;
     }
+    const s = swap.ok.clipButton;
     let sent = false;
-    if (swap.ok.sends === true) {
+    if (s?.sends === true) {
       sent = png !== undefined ? await this.sendImage(png) : await this.sendText(key);
     }
-    if (swap.ok.copy !== undefined) {
-      await this.takeCopy(swap.ok.copy);
+    if (s !== null && s !== undefined && has(s.copy)) {
+      await this.takeCopy(s.copy as cbb.api.v1.ICopy);
     }
     return sent;
   }
 
   // Sends a text the pasteboard held to the group.
   private async sendText(text: string): Promise<boolean> {
-    const sent = await this.call<Object>('copy', { 'text': text, 'board': true } as Record<string, Object>);
+    const sent = await this.req({ clipSend: { text: text } }, 'clip: send');
     if (sent.ok === undefined) {
       this.error = Errors.shown(sent.failure as Failure);
       return false;
@@ -563,39 +604,53 @@ export class Member {
   setForeground(on: boolean): void {
     const opening = on && !this.foreground;
     this.foreground = on;
+    if (this.engine !== null) {
+      this.req(on ? { hostResume: {} } : { hostPause: {} }, on ? 'engine: resume' : 'engine: pause');
+    }
     if (opening) {
       this.opened();
     }
   }
 
   private async opened(): Promise<void> {
-    if (this.handle === null || this.paused || !this.watching || this.seenChanges !== this.boardChanges) {
+    if (!this.running || this.paused || !this.watching || this.seenChanges !== this.boardChanges) {
       return;
     }
-    const a = await this.call<Swap>('opened', { 'board': this.seenKey, 'changed': false } as Record<string, Object>);
+    const a = await this.req({ clipOpened: { board: this.seenKey, changed: false } }, 'clip: opened');
     if (a.ok === undefined) {
-      Errors.log(`member: opening: ${(a.failure as Failure).details}`);
+      Errors.log(`clip: opening: ${(a.failure as Failure).details}`);
       return;
     }
-    if (a.ok.copy !== undefined) {
-      await this.takeCopy(a.ok.copy);
+    const c = a.ok.clipButton?.copy;
+    if (c !== null && c !== undefined) {
+      await this.takeCopy(c);
     }
   }
 
   // Puts a copy of the group into the pasteboard, as the button or the
-  // opening took it: a text, or images and files fetched; then the core
+  // opening took it: a text, or images and files fetched; then the engine
   // knows the phone took it.
-  private async takeCopy(copy: Copy): Promise<void> {
-    if (copy.kind === 'media') {
+  private async takeCopy(copy: cbb.api.v1.ICopy): Promise<void> {
+    const kind = copy.kind ?? cbb.api.v1.CopyKind.COPY_KIND_UNSPECIFIED;
+    if (kind === cbb.api.v1.CopyKind.MEDIA || kind === cbb.api.v1.CopyKind.FILES) {
       await this.take(copy);
       return;
     }
-    if ((copy.text ?? '').length === 0) {
+    const text = copy.text ?? '';
+    if (text.length === 0) {
       return;
     }
-    this.write(copy.text ?? '', copy.kind === 'secret', copy.kind === 'secret' ? (copy.ttl_ms ?? SECRET_TTL_MS) : 0);
-    await this.call<Object>('took', { 'id': copy.id } as Record<string, Object>);
+    const secret = kind === cbb.api.v1.CopyKind.SECRET;
+    this.write(text, secret, secret ? ttlOf(copy, this.secretTtlMs) : 0);
+    await this.took(copy);
     this.dismissReceived();
+  }
+
+  private async took(copy: cbb.api.v1.ICopy): Promise<void> {
+    const r = await this.req({ clipTook: { copy: copy.id } }, 'clip: took');
+    if (r.failure !== undefined) {
+      Errors.log(`clip: took: ${r.failure.details}`);
+    }
   }
 
   // Notes the pasteboard as the app saw it: its change count and key.
@@ -605,18 +660,20 @@ export class Member {
   }
 
   // A copy from another device, for the main page's last received line.
-  private cameIn(copy: Copy): void {
-    const me = this.devices.find((d: Device) => d.self === true);
-    if (copy.origin === undefined || (me !== undefined && copy.origin === me.id)) {
+  private cameIn(copy: cbb.api.v1.ICopy): void {
+    const origin = hex(copy.origin?.id);
+    if (origin.length === 0 || origin === this.me) {
       return;
     }
-    const from = this.devices.find((d: Device) => d.id === copy.origin);
-    this.lastId = copy.id;
-    this.lastFrom = from !== undefined ? from.name : copy.origin;
-    this.lastText = copy.kind === 'secret' || copy.kind === 'media' ? '' : copy.text ?? '';
+    const kind = copy.kind ?? cbb.api.v1.CopyKind.COPY_KIND_UNSPECIFIED;
+    const id = hex(copy.id);
+    const named = copy.origin?.name ?? '';
+    this.lastId = id;
+    this.lastFrom = named.length > 0 ? named : this.nameOf(origin);
+    this.lastText = kind === cbb.api.v1.CopyKind.TEXT ? copy.text ?? '' : '';
     // The line goes when the copy's lifetime runs out (D-129).
-    const id = copy.id;
-    const ttl = copy.ttl_ms ?? (copy.kind === 'secret' ? DEFAULT_SECRET_TTL_MS : DEFAULT_TTL_MS);
+    const secret = kind === cbb.api.v1.CopyKind.SECRET || kind === cbb.api.v1.CopyKind.SECRET_HIDDEN;
+    const ttl = ttlOf(copy, secret ? this.secretTtlMs : this.ttlMs);
     setTimeout(() => {
       if (this.lastId === id) {
         this.dismissReceived();
@@ -629,13 +686,14 @@ export class Member {
   async copyReceived(): Promise<void> {
     const id = this.lastId;
     this.dismissReceived();
-    const a = await this.call<Swap>('opened', { 'board': '', 'changed': false } as Record<string, Object>);
+    const a = await this.req({ clipOpened: { board: '', changed: false } }, 'clip: opened');
     if (a.ok === undefined) {
       this.error = Errors.shown(a.failure as Failure);
       return;
     }
-    if (a.ok.copy !== undefined && a.ok.copy.id === id) {
-      await this.takeCopy(a.ok.copy);
+    const c = a.ok.clipButton?.copy;
+    if (c !== null && c !== undefined && hex(c.id) === id) {
+      await this.takeCopy(c);
     }
   }
 
@@ -647,41 +705,24 @@ export class Member {
 
   // Makes the group's copy of files (paths in the app's sandbox), up to
   // MAX_SEND_BYTES together; a lone image goes as clipboard data. It
-  // answers the copy's ID, or the failure to show.
+  // answers the copy's ID in hex, or the failure to show.
   private async copyFiles(files: string[], types: string[]): Promise<Result<string>> {
-    const parts: Record<string, Object>[] = [];
-    let total = 0;
-    for (let i = 0; i < files.length; i++) {
-      try {
-        total += fileIo.statSync(files[i]).size;
-      } catch (e) {
-        continue;
-      }
-      const name = files[i].substring(files[i].lastIndexOf('/') + 1);
-      if (files.length === 1 && IMAGE_TYPES.includes(types[i])) {
-        parts.push({ 'type': types[i], 'file': files[i] } as Record<string, Object>);
-      } else {
-        parts.push({ 'path': name, 'file': files[i] } as Record<string, Object>);
-      }
+    const parts = partsOf(files, types);
+    if (parts instanceof Failure) {
+      return Result.failed<string>(parts);
     }
-    if (parts.length === 0) {
-      return Result.failed<string>(new Failure(t('error_share_nothing'), 'share: no readable file'));
-    }
-    if (total > MAX_SEND_BYTES) {
-      return Result.failed<string>(new Failure(t('error_share_too_large'), `share: ${total} bytes`));
-    }
-    const sent = await this.call<CopyMade>('copy_media', { 'parts': parts } as Record<string, Object>);
+    const sent = await this.req({ clipSendMedia: { parts: parts } }, 'clip: send media');
     if (sent.ok === undefined) {
       return Result.failed<string>(sent.failure as Failure);
     }
-    return Result.of<string>(sent.ok.copy?.id ?? '');
+    return Result.of<string>(hex(sent.ok.clipSendMedia?.copy?.id));
   }
 
-  // Sends to the group what was dropped beside a big screen's tiles, as the
-  // Share menu would: files from the app's cache, or a text. Answers
-  // whether it sent.
+  // Sends to the group what was dropped beside a big screen's tiles, or
+  // what Share left for the app (Share.ets), as the Share menu would: files
+  // from the app's cache, or a text. Answers whether it sent.
   async sendDropped(text: string, files: string[], types: string[]): Promise<boolean> {
-    if (this.handle === null || this.muted) {
+    if (!this.running || this.muted) {
       return false;
     }
     if (files.length > 0) {
@@ -690,29 +731,25 @@ export class Member {
         this.error = Errors.shown(made.failure as Failure);
         return false;
       }
-      Errors.log(`member: sent ${files.length} dropped files`);
+      Errors.log(`clip: sent ${files.length} files`);
       this.error = '';
       return true;
     }
     if (text.length === 0) {
       return false;
     }
-    const sent = await this.call<Object>('copy', { 'text': text } as Record<string, Object>);
-    if (sent.ok === undefined) {
-      this.error = Errors.shown(sent.failure as Failure);
+    if (!(await this.sendText(text))) {
       return false;
     }
-    Errors.log('member: sent a dropped text');
-    this.error = '';
-    this.setLast(text, false);
+    Errors.log('clip: sent a text');
     return true;
   }
 
   // The group's copy of the files the user picked to paste on another
-  // device, which the paste command names: its ID.
+  // device, which the paste command names: its ID in hex.
   async copyForPaste(files: string[], types: string[]): Promise<Result<string>> {
-    if (this.handle === null) {
-      return Result.failed<string>(new Failure(t('error_broken'), 'paste: no member'));
+    if (!this.running) {
+      return Result.failed<string>(new Failure(t('error_not_running'), 'paste: no group'));
     }
     return this.copyFiles(files, types);
   }
@@ -720,84 +757,120 @@ export class Member {
   // Keeps the group's copies out of the pasteboard for minutes (0 for
   // until resume), or takes them again; the phone's own still go out.
   async pause(minutes: number): Promise<void> {
-    const a = await this.call<Muted>('sync', { 'on': false, 'for_ms': minutes * 60000 } as Record<string, Object>);
+    const a = await this.req({ clipSync: { on: false, forMs: minutes * 60000 } }, 'clip: sync off');
     if (a.ok === undefined) {
       this.error = Errors.shown(a.failure as Failure);
       return;
     }
-    Errors.log(minutes > 0 ? `member: sync is off for ${minutes} min` : 'member: sync is off until turned on');
-    this.readMuted(a.ok);
+    Errors.log(minutes > 0 ? `clip: sync is off for ${minutes} min` : 'clip: sync is off until turned on');
+    this.readStanding(a.ok.standing);
   }
 
   async resume(): Promise<void> {
-    const a = await this.call<Muted>('sync', { 'on': true } as Record<string, Object>);
+    const a = await this.req({ clipSync: { on: true } }, 'clip: sync on');
     if (a.ok === undefined) {
       this.error = Errors.shown(a.failure as Failure);
       return;
     }
-    Errors.log('member: sync is on');
-    this.readMuted(a.ok);
+    Errors.log('clip: sync is on');
+    this.readStanding(a.ok.standing);
   }
 
   // Turns sync away from home on, with new tunnel keys that the hellos offer
-  // the group's hubs, or off, forgetting them.
+  // the group's hubs, or off, forgetting them; on is the person's consent to
+  // reach a server outside home.
   async setAway(on: boolean): Promise<void> {
-    const a = await this.call<AwayAnswer>('away', { 'on': on } as Record<string, Object>);
+    const a = await this.req({ awaySet: { on: on, consent: on } }, 'away: set');
     if (a.ok === undefined) {
       this.error = Errors.shown(a.failure as Failure);
       await this.pollAway();
       return;
     }
-    Errors.log(on ? 'member: sync away from home is on' : 'member: sync away from home is off');
+    Errors.log(on ? 'away: sync away from home is on' : 'away: sync away from home is off');
     this.readAway(a.ok.away);
   }
 
+  // Reads the group's devices, state, tiles and notices again.
   async pollDevices(): Promise<void> {
-    if (this.handle === null) {
+    await this.refresh();
+  }
+
+  private async refresh(): Promise<void> {
+    if (this.engine === null) {
       return;
     }
-    const d = await this.call<Devices>('devices');
+    if (this.refreshing) {
+      this.refreshAgain = true;
+      return;
+    }
+    this.refreshing = true;
+    try {
+      do {
+        this.refreshAgain = false;
+        await this.readAll();
+      } while (this.refreshAgain && this.engine !== null);
+    } finally {
+      this.refreshing = false;
+    }
+  }
+
+  private async readAll(): Promise<void> {
+    const st = await this.req({ engineStatus: {} }, 'engine: status');
+    if (st.ok !== undefined) {
+      const s = st.ok.engineStatus;
+      this.me = hex(s?.device?.id);
+      this.group = s?.group ?? '';
+      this.readStanding(s?.standing);
+    }
+    const d = await this.req({ devicesList: { offline: true } }, 'devices');
     if (d.ok === undefined) {
       const f = d.failure as Failure;
-      Errors.log(`member: the devices: ${f.message} (${f.details})`);
+      Errors.log(`devices: ${f.message} (${f.details})`);
       return;
     }
-    const devices = d.ok.devices ?? [];
-    const w = await this.call<Whys>('why');
-    const why = w.ok !== undefined ? (w.ok.why ?? []) : this.why;
-    const g = await this.call<GroupView>('group');
-    const level = g.ok?.key_level;
-    if (level !== undefined && level !== this.keyLevel) {
-      this.keyLevel = level;
-    }
+    const devices = (d.ok.devicesList?.devices ?? []).map((x: cbb.api.v1.IDevice) => deviceOf(x));
+    const w = await this.req({ devicesWhy: {} }, 'why');
+    const why = w.ok !== undefined ? (w.ok.devicesWhy?.why ?? []).map((r: cbb.api.v1.IWhy) => this.whyOf(r, devices)) :
+      this.why;
+    const g = await this.req({ groupSnapshot: {} }, 'group');
     if (g.ok !== undefined) {
-      const listed = g.ok.devices ?? [];
-      const me = g.ok.me?.device ?? '';
-      const removed = listed.length > 0 && me.length > 0 && !listed.some((d: GroupDevice) => d.device === me);
-      if (removed !== this.removed) {
-        this.removed = removed;
-      }
-      const offers = (g.ok.devices ?? []).filter((d: GroupDevice) => d.offers_admin === true)
-        .map((d: GroupDevice) => d.device ?? '');
-      if (JSON.stringify(offers) !== JSON.stringify(this.offersAdmin)) {
-        this.offersAdmin = offers;
-      }
-      const ttl = g.ok.ttl_ms ?? DEFAULT_TTL_MS;
-      const secretTtl = g.ok.secret_ttl_ms ?? DEFAULT_SECRET_TTL_MS;
-      if (ttl !== this.ttlMs) {
-        this.ttlMs = ttl;
-      }
-      if (secretTtl !== this.secretTtlMs) {
-        this.secretTtlMs = secretTtl;
-      }
+      this.readSnapshot(g.ok.groupSnapshot);
     }
-    await this.readView(await this.call<Viewed>('view'));
-    const n = await this.call<Notices>('notices');
-    if (n.ok !== undefined && JSON.stringify(n.ok.notices ?? []) !== JSON.stringify(this.notices)) {
-      this.notices = n.ok.notices ?? [];
+    const removed = devices.length > 0 && !devices.some((x: Device) => x.self === true);
+    if (removed !== this.removed) {
+      this.removed = removed;
+    }
+    const offers = (d.ok.devicesList?.devices ?? []).filter((x: cbb.api.v1.IDevice) => x.offersAdmin === true)
+      .map((x: cbb.api.v1.IDevice) => hex(x.id));
+    if (JSON.stringify(offers) !== JSON.stringify(this.offersAdmin)) {
+      this.offersAdmin = offers;
+    }
+    this.readView(await this.req({ devicesView: {} }, 'view'), devices);
+    const n = await this.req({ groupNotices: {} }, 'notices');
+    if (n.ok !== undefined) {
+      const notices = (n.ok.groupNotices?.notices ?? []).map((x: cbb.api.v1.INotice): Notice => {
+        const args: Record<string, string> = {};
+        const m = x.args ?? {};
+        Object.keys(m).forEach((k: string) => {
+          args[k] = m[k];
+        });
+        return { id: x.id ?? '', kind: x.kind ?? '', args: args, dismissable: x.dismissable === true };
+      });
+      if (JSON.stringify(notices) !== JSON.stringify(this.notices)) {
+        this.notices = notices;
+      }
     }
     if (JSON.stringify(why) !== JSON.stringify(this.why)) {
       this.why = why;
+    }
+    const peers = devices.filter((x: Device) => x.online === true && x.self !== true);
+    const names = peers.map((x: Device) => x.name.length > 0 ? x.name : x.id.substring(0, 8));
+    if (names.join('\n') !== this.peers.join('\n')) {
+      this.peers = names;
+    }
+    const muted = peers.filter((x: Device) => x.muted === true).map((x: Device) => x.id);
+    if (muted.join('\n') !== this.mutedPeers.join('\n')) {
+      this.mutedPeers = muted;
     }
     if (JSON.stringify(devices) !== JSON.stringify(this.devices)) {
       this.devices = devices;
@@ -805,47 +878,126 @@ export class Member {
     }
   }
 
-  // Sends the user's change of the tiles' order (docs/apps.md, "What the
-  // member shows": move, into, out, new, rename, ungroup or reset), which
-  // the member keeps; a change that does not fit is refused, in failure.
-  async arrange(op: Object): Promise<Failure | undefined> {
-    if (this.handle === null) {
-      return new Failure('no member runs', 'member: arrange without a member');
+  private readSnapshot(s: cbb.api.v1.IGroupSnapshotResult | null | undefined): void {
+    if (s === null || s === undefined) {
+      return;
     }
-    const a = await this.call<Viewed>('arrange', { 'arrange': op } as Record<string, Object>);
-    await this.readView(a);
-    return a.failure;
+    const level = levelName(s.keyLevel);
+    if (level !== this.keyLevel) {
+      this.keyLevel = level;
+    }
+    const ttl = (s.copyTtlMs ?? 0) > 0 ? s.copyTtlMs as number : DEFAULT_TTL_MS;
+    const secretTtl = (s.secretTtlMs ?? 0) > 0 ? s.secretTtlMs as number : DEFAULT_SECRET_TTL_MS;
+    if (ttl !== this.ttlMs) {
+      this.ttlMs = ttl;
+    }
+    if (secretTtl !== this.secretTtlMs) {
+      this.secretTtlMs = secretTtl;
+    }
+    const r = s.role ?? cbb.api.v1.EngineHelloResult.Role.ROLE_UNSPECIFIED;
+    const role = r === cbb.api.v1.EngineHelloResult.Role.ROOT ? 'root' :
+      r === cbb.api.v1.EngineHelloResult.Role.ADMIN ? 'admin' : 'member';
+    if ((s.group ?? '').length > 0 && s.group !== this.group) {
+      this.group = s.group as string;
+    }
+    if (role !== this.role) {
+      const before = this.role;
+      this.role = role;
+      if (before.length > 0) {
+        this.handGroupKey();
+        this.onGroup();
+      }
+    }
   }
 
-  private async readView(a: Result<Viewed>): Promise<void> {
-    if (a.ok === undefined || a.ok.view === undefined) {
+  private whyOf(r: cbb.api.v1.IWhy, devices: Device[]): Why {
+    const name = (ref: cbb.api.v1.IDeviceRef | null | undefined): string => {
+      const n = ref?.name ?? '';
+      if (n.length > 0) {
+        return n;
+      }
+      const id = hex(ref?.id);
+      const d = devices.find((x: Device) => x.id === id);
+      return d !== undefined && d.name.length > 0 ? d.name : id;
+    };
+    const l = r.level ?? cbb.api.v1.Why.Level.LEVEL_UNSPECIFIED;
+    const out: Why = {
+      code: r.code ?? '',
+      level: l === cbb.api.v1.Why.Level.STOP ? 'stop' : l === cbb.api.v1.Why.Level.WARN ? 'warn' : 'info'
+    };
+    if ((r.untilMs ?? 0) > 0) {
+      out.until_ms = r.untilMs as number;
+    }
+    if (has(r.device)) {
+      out.device = name(r.device);
+    }
+    if ((r.devices ?? []).length > 0) {
+      out.devices = (r.devices ?? []).map((x: cbb.api.v1.IDeviceRef) => name(x));
+    }
+    if ((r.value ?? '').length > 0) {
+      out.value = r.value as string;
+    }
+    if ((r.detail ?? '').length > 0) {
+      out.detail = r.detail as string;
+    }
+    return out;
+  }
+
+  // Sends the user's change of the tiles' order (docs/apps.md, "What the
+  // member shows": move, into, out, new, rename, ungroup or reset), which
+  // the engine keeps; a change that does not fit is refused, in failure.
+  async arrange(op: Record<string, Object>): Promise<Failure | undefined> {
+    if (!this.running) {
+      return new Failure(t('error_not_running'), 'arrange: no group');
+    }
+    const a = await this.req({ devicesArrange: arrangeOf(op) }, 'arrange');
+    if (a.failure !== undefined) {
+      Errors.log(`arrange: ${a.failure.message} (${a.failure.details})`);
+      return a.failure;
+    }
+    this.readView(await this.req({ devicesView: {} }, 'view'), this.devices);
+    return undefined;
+  }
+
+  private readView(a: Result<cbb.api.v1.Response>, devices: Device[]): void {
+    const v = a.ok?.devicesView;
+    if (v === null || v === undefined) {
       if (a.failure !== undefined) {
-        Errors.log(`member: the view: ${a.failure.message} (${a.failure.details})`);
+        Errors.log(`view: ${a.failure.message} (${a.failure.details})`);
       }
       return;
     }
-    const v = a.ok.view;
-    if (!this.viewed || JSON.stringify(v) !== JSON.stringify(this.view)) {
-      this.view = v;
+    const byId = (id: Uint8Array | null | undefined): Device => {
+      const h = hex(id);
+      return devices.find((x: Device) => x.id === h) ?? { id: h, name: '' };
+    };
+    const tiles: ViewTile[] = [];
+    for (const tile of v.tiles ?? []) {
+      if (has(tile.device)) {
+        tiles.push({ device: byId(tile.device) });
+      } else if (has(tile.collection)) {
+        const c = tile.collection as cbb.api.v1.ICollection;
+        tiles.push({
+          collection: {
+            id: c.id ?? '', name: c.name ?? '',
+            devices: (c.devices ?? []).map((id: Uint8Array) => byId(id))
+          }
+        });
+      }
+    }
+    const view: View = { tiles: tiles, online: v.online ?? 0, others: v.others ?? 0, custom: v.custom === true };
+    if (!this.viewed || JSON.stringify(view) !== JSON.stringify(this.view)) {
+      this.view = view;
       this.viewed = true;
     }
   }
 
   private async poll(): Promise<void> {
-    const a = await this.call<Peers>('peers');
-    if (a.ok !== undefined) {
-      const names = (a.ok.peers ?? []).map((p: Peer) => p.name !== undefined && p.name.length > 0 ? p.name : p.device.substring(0, 8));
-      if (names.join('\n') !== this.peers.join('\n')) {
-        this.peers = names;
-      }
-      const muted = (a.ok.peers ?? []).filter((p: Peer) => p.muted === true).map((p: Peer) => p.device);
-      if (muted.join('\n') !== this.mutedPeers.join('\n')) {
-        this.mutedPeers = muted;
-      }
+    if (!this.running) {
+      return;
     }
-    // A pause or a mute that ran out ends on its own.
-    await this.pollMuted();
-    await this.pollDevices();
+    // A pause or a mute that ran out ends on its own; the engine tells of
+    // it, and of the devices, as they change.
     await this.pollAway();
     if (this.periodDueAway !== this.periodDue) {
       this.periodDue = this.periodDueAway;
@@ -855,26 +1007,28 @@ export class Member {
   private attestFetched: number = 0;
 
   // On the root: fetches the revocation list of Android attestations from
-  // the mirror at most once a day and hands it to the member, which checks
+  // the mirror at most once a day and hands it to the engine, which checks
   // it with the release keys; then answers how many Android peers'
   // evidence waits for the root key (member/src/phone_attest.rs).
   async attestPending(): Promise<number> {
     if (Date.now() - this.attestFetched >= ATTEST_EVERY_MS) {
       this.attestFetched = Date.now();
-      const keys = await this.fetchJson('keys.json');
-      const status = keys !== undefined ? await this.fetchJson('attest-status.json') : undefined;
+      const keys = await this.fetchText('keys.json');
+      const status = keys !== undefined ? await this.fetchText('attest-status.json') : undefined;
       if (keys !== undefined && status !== undefined) {
-        const a = await this.call<Attest>('attest_status', { 'keys': keys, 'status': status } as Record<string, Object>);
+        const enc = new util.TextEncoder();
+        const a = await this.req({ hostAttestStatus: { keys: enc.encodeInto(keys), status: enc.encodeInto(status) } },
+          'attest: status');
         if (a.ok === undefined) {
           Errors.log(`attest: the revocation list was not taken: ${(a.failure as Failure).details}`);
         }
       }
     }
-    const a = await this.call<Attest>('attest');
-    return a.ok?.pending ?? 0;
+    const a = await this.req({ hostAttestStatus: {} }, 'attest');
+    return a.ok?.hostAttestStatus?.pending ?? 0;
   }
 
-  private async fetchJson(name: string): Promise<Object | undefined> {
+  private async fetchText(name: string): Promise<string | undefined> {
     const req = http.createHttp();
     try {
       const r = await req.request(ATTEST_MIRROR + name, {
@@ -888,7 +1042,7 @@ export class Member {
         Errors.log(`attest: ${name} from the mirror: HTTP ${r.responseCode}`);
         return undefined;
       }
-      return JSON.parse(body) as Object;
+      return body;
     } catch (e) {
       Errors.log(`attest: ${name} from the mirror: ${(e as Error).message}`);
       return undefined;
@@ -897,23 +1051,16 @@ export class Member {
     }
   }
 
-  private async pollMuted(): Promise<void> {
-    const a = await this.call<Muted>('muted');
-    if (a.ok !== undefined) {
-      this.readMuted(a.ok);
+  private readStanding(s: cbb.api.v1.IStanding | null | undefined): void {
+    if (s === null || s === undefined) {
+      return;
     }
-  }
-
-  private readMuted(a: Muted): void {
-    // The core gives what is left, 0 for until it is lifted.
-    const until = (left: number | undefined): number => left !== undefined && left > 0 ? Date.now() + left : 0;
-    const paused = a.sync_off === true;
-    const muted = a.muted === true;
-    const pausedUntil = paused ? until(a.sync_off_ms) : 0;
-    const mutedUntil = muted ? until(a.muted_ms) : 0;
-    // Within a few seconds the same end: the poll's own drift.
-    const same = (x: number, y: number): boolean => (x === 0) === (y === 0) && Math.abs(x - y) < 5000;
-    if (paused === this.paused && muted === this.muted && same(pausedUntil, this.pausedUntil) && same(mutedUntil, this.mutedUntil)) {
+    const paused = s.syncOff === true;
+    const muted = s.muted === true;
+    const pausedUntil = paused ? s.syncOffUntilMs ?? 0 : 0;
+    const mutedUntil = muted ? s.mutedUntilMs ?? 0 : 0;
+    if (paused === this.paused && muted === this.muted && pausedUntil === this.pausedUntil &&
+      mutedUntil === this.mutedUntil) {
       return;
     }
     this.paused = paused;
@@ -923,22 +1070,22 @@ export class Member {
   }
 
   private async pollAway(): Promise<void> {
-    const a = await this.call<AwayAnswer>('away_status');
+    const a = await this.req({ awayStatus: {} }, 'away');
     if (a.ok === undefined) {
       const f = a.failure as Failure;
-      Errors.log(`member: sync away from home: ${f.message} (${f.details})`);
+      Errors.log(`away: ${f.message} (${f.details})`);
       return;
     }
-    this.periodDueAway = a.ok.period_due === true;
-    if (this.periodOverdue !== (a.ok.period_overdue === true)) {
-      this.periodOverdue = a.ok.period_overdue === true;
+    this.periodDueAway = a.ok.away?.periodDue === true;
+    if (this.periodOverdue !== (a.ok.away?.periodOverdue === true)) {
+      this.periodOverdue = a.ok.away?.periodOverdue === true;
     }
     this.readAway(a.ok.away);
   }
 
-  private readAway(away: Away | undefined): void {
-    const on = away !== undefined && away.keys_in_file === true;
-    const hub = away?.hub_device ?? '';
+  private readAway(away: cbb.api.v1.IAway | null | undefined): void {
+    const on = away !== null && away !== undefined && away.on === true;
+    const hub = hex(away?.hub?.id);
     let status = 'off';
     let hubName = '';
     if (on) {
@@ -949,9 +1096,12 @@ export class Member {
           online = d.online === true;
         }
       }
+      if (hubName.length === 0) {
+        hubName = away?.hub?.name ?? '';
+      }
       if (hub.length === 0) {
         status = 'waiting';
-      } else if (away?.through === true) {
+      } else if (has(away?.through)) {
         status = 'connected';
       } else if (online) {
         status = 'home';
@@ -977,7 +1127,7 @@ export class Member {
     const r = away?.relay;
     const relayAt = r?.endpoint ?? '';
     const relayConnected = r?.connected === true;
-    const relayOnline = r?.online?.length ?? 0;
+    const relayOnline = r?.online ?? 0;
     const relayError = (r?.error ?? '').length > 0 ? Errors.shown(new Failure(r?.error ?? '', r?.detail ?? '')) : '';
     if (relayAt !== this.relayAt || relayConnected !== this.relayConnected || relayOnline !== this.relayOnline ||
       relayError !== this.relayError) {
@@ -990,75 +1140,91 @@ export class Member {
 
   // Hides a notice that may be hidden, until something about it changes.
   async dismissNotice(id: string): Promise<void> {
-    const a = await this.call<Object>('dismiss', { 'id': id } as Record<string, Object>);
+    const a = await this.req({ groupDismiss: { id: id } }, 'notices: dismiss');
     if (a.ok === undefined) {
       this.error = Errors.shown(a.failure as Failure);
     }
-    await this.pollDevices();
+    await this.refresh();
   }
 
-  // The person saw the change of root: the member does not tell it again,
+  // The person saw the change of root: the engine does not tell it again,
   // not even after a restart.
   async rootChangeSeen(): Promise<void> {
     this.rootChangedFrom = '';
     this.rootChangedTo = '';
-    await this.call<Object>('root_change_seen');
+    await this.req({ groupRootChangeSeen: {} }, 'group: root change seen');
   }
 
   // A device's name as the group's devices show it, else its ID.
-  private nameOf(id: string): string {
+  nameOf(id: string): string {
     const d = this.devices.find((x: Device) => x.id === id);
     return d !== undefined && d.name.length > 0 ? d.name : id;
   }
 
-  // The core's event, on the main thread (the module's threadsafe function).
-  private event(json: string): void {
-    let e: MemberEvent;
-    try {
-      e = JSON.parse(json) as MemberEvent;
-    } catch (err) {
-      Errors.log(`member: an event does not read: ${String(err)}`);
+  private logged(line: string): void {
+    Errors.log(`engine: ${line}`);
+    this.recentLog.push(line);
+    if (this.recentLog.length > 300) {
+      this.recentLog.shift();
+    }
+  }
+
+  // The engine's event, on the main thread (the module's threadsafe function).
+  private event(e: cbb.api.v1.Event): void {
+    if (has(e.process)) {
+      const s = e.process as cbb.api.v1.ProcessState;
+      this.deliver(s.process ?? '', s);
+    } else if (has(e.clipArrived)) {
+      this.arrived(e.clipArrived as cbb.api.v1.ICopy);
+    } else if (has(e.clipStanding)) {
+      this.readStanding(e.clipStanding);
+    } else if (has(e.groupChanged)) {
+      this.readSnapshot(e.groupChanged);
+      this.refresh();
+    } else if (has(e.groupNotice)) {
+      Errors.log(`group: a notice: ${e.groupNotice?.kind ?? ''}`);
+      this.refresh();
+    } else if (has(e.groupRootChanged)) {
+      // Every device shows it until the person saw it, and nobody turns it off.
+      const r = e.groupRootChanged as cbb.api.v1.Event.IRootChanged;
+      Errors.log(`group: the root changed (step ${r.rootGeneration ?? 0})`);
+      const from = r.from?.name ?? '';
+      const to = r.to?.name ?? '';
+      this.rootChangedFrom = from.length > 0 ? from : this.nameOf(hex(r.from?.id));
+      this.rootChangedTo = to.length > 0 ? to : this.nameOf(hex(r.to?.id));
+      this.refresh();
+    } else if (has(e.groupHalted)) {
+      Errors.log(`group: halted: ${e.groupHalted?.advice ?? ''}`);
+      this.refresh();
+    } else if (has(e.engineBug)) {
+      // The engine starts its member again by itself.
+      const b = e.engineBug as cbb.api.v1.IError;
+      Errors.log(`engine: broke: ${b.code ?? ''}: ${b.details ?? ''}`);
+      this.onPanic(failureOf(b, 'engine').details);
+    }
+  }
+
+  // A copy that came: the main page's last received line, and while the app
+  // is on the screen and sync is on, into the pasteboard (D-128): a text at
+  // once, images or files fetched.
+  private arrived(c: cbb.api.v1.ICopy): void {
+    this.cameIn(c);
+    const origin = hex(c.origin?.id);
+    if (c.unread === true || origin === this.me || !this.foreground || this.paused) {
       return;
     }
-    if (e.type === 'log') {
-      Errors.log(e.line ?? '');
-      this.recentLog.push(e.line ?? '');
-      if (this.recentLog.length > 300) {
-        this.recentLog.shift();
-      }
-    } else if (e.type === 'panic') {
-      Errors.log(`member: ${e.details ?? ''}`);
-      this.onPanic(e.details ?? '');
-    } else if (e.type === 'write') {
-      // While on the screen the phone listens like a computer; in the
-      // background it writes nothing (D-128).
-      if (this.foreground) {
-        this.write(e.text ?? '', e.kind === 'secret', e.ttl_ms ?? 0);
-      }
-    } else if (e.type === 'mute' || e.type === 'sync') {
-      this.pollMuted();
-    } else if (e.type === 'root_changed') {
-      // Every device shows it until the person saw it, and nobody turns it off.
-      Errors.log(`member: the group's root changed from ${e.from ?? ''} to ${e.to ?? ''}`);
-      this.rootChangedFrom = this.nameOf(e.from ?? '');
-      this.rootChangedTo = this.nameOf(e.to ?? '');
-      this.pollDevices();
-    } else if (e.type === 'state' || e.type === 'notice') {
-      this.pollDevices();
-    } else if (e.type === 'copy') {
-      // Images or files from another device come by themselves while sync
-      // is on, as texts do through write.
-      if (e.copy !== undefined) {
-        this.cameIn(e.copy);
-        // A text written as it came is the app's own write, no copy to send back.
-        if (this.foreground && e.copy.kind !== 'media' && (e.copy.text ?? '').length > 0) {
-          this.call<Object>('took', { 'id': e.copy.id } as Record<string, Object>);
-        }
-      }
-      if (e.copy !== undefined && e.copy.kind === 'media' && !this.paused && this.foreground) {
-        this.take(e.copy);
-      }
+    const kind = c.kind ?? cbb.api.v1.CopyKind.COPY_KIND_UNSPECIFIED;
+    if (kind === cbb.api.v1.CopyKind.MEDIA || kind === cbb.api.v1.CopyKind.FILES) {
+      this.take(c);
+      return;
     }
+    const text = c.text ?? '';
+    if (text.length === 0 || kind === cbb.api.v1.CopyKind.SECRET_HIDDEN) {
+      return;
+    }
+    const secret = kind === cbb.api.v1.CopyKind.SECRET;
+    this.write(text, secret, secret ? ttlOf(c, this.secretTtlMs) : 0);
+    this.took(c);
   }
 
   // Puts the group's text into the pasteboard. A secret stays on this
@@ -1101,16 +1267,11 @@ export class Member {
     });
   }
 
-  // The key the core's rule compares an image by: its PNG's SHA-256.
+  // The key the engine's rule compares an image by: its PNG's SHA-256.
   private static imageKey(png: ArrayBuffer): string {
     const md = cryptoFramework.createMd('SHA256');
     md.updateSync({ data: new Uint8Array(png) });
-    const sum = md.digestSync().data;
-    let hex = '';
-    for (let i = 0; i < sum.length; i++) {
-      hex += sum[i].toString(16).padStart(2, '0');
-    }
-    return `\u0000image:${hex}`;
+    return `\u0000image:${hex(md.digestSync().data)}`;
   }
 
   // A pasteboard image as PNG, undefined when it does not pack.
@@ -1132,8 +1293,8 @@ export class Member {
     if (Member.imageKey(png) === this.tookImage || png.byteLength > MAX_SEND_BYTES) {
       return false;
     }
-    const part: Record<string, Object> = { 'type': 'image/png', 'data': toBase64(png) };
-    const sent = await this.call<Object>('copy_media', { 'parts': [part], 'board': true } as Record<string, Object>);
+    const sent = await this.req({ clipSendMedia: { parts: [{ type: 'image/png', data: new Uint8Array(png) }] } },
+      'clip: send image');
     if (sent.ok === undefined) {
       this.error = Errors.shown(sent.failure as Failure);
       return false;
@@ -1145,8 +1306,8 @@ export class Member {
 
   // Takes the group's images or files: fetched into the app's folder of
   // received copies (the main page saves them where the user picks), one
-  // image into the pasteboard too; then tells the core it took them.
-  private async take(copy: Copy): Promise<void> {
+  // image into the pasteboard too; then tells the engine it took them.
+  private async take(copy: cbb.api.v1.ICopy): Promise<void> {
     if (this.fetching) {
       return;
     }
@@ -1155,22 +1316,22 @@ export class Member {
     const folder = `${this.dir}/received/${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ` +
       `${pad(d.getHours())}.${pad(d.getMinutes())}.${pad(d.getSeconds())}`;
     this.fetching = true;
-    const got = await this.call<Fetched>('fetch', { 'id': copy.id, 'max': MAX_FETCH_BYTES, 'out': folder } as Record<string, Object>);
+    const got = await this.req({ clipMedia: { copy: copy.id, into: folder, max: MAX_FETCH_BYTES } }, 'clip: fetch');
     this.fetching = false;
     if (got.ok === undefined) {
       this.error = Errors.shown(got.failure as Failure);
       return;
     }
-    await this.call<Object>('took', { 'id': copy.id } as Record<string, Object>);
+    await this.took(copy);
     let files = 0;
     let picture = '';
-    for (const p of got.ok.parts ?? []) {
+    for (const p of got.ok.clipMedia?.parts ?? []) {
       if (p.dir === true) {
         continue;
       }
       files++;
-      if (IMAGE_TYPES.includes(p.type ?? '') && p.file !== undefined) {
-        picture = p.file;
+      if (IMAGE_TYPES.includes(p.type ?? '') && (p.file ?? '').length > 0) {
+        picture = p.file as string;
       }
     }
     if (files === 1 && picture.length > 0) {
@@ -1179,7 +1340,7 @@ export class Member {
     this.error = '';
     this.received = folder;
     this.last = files === 1 && picture.length > 0 ? t('last_image') : t('last_files', files);
-    Errors.log(`member: saved ${files} files of the group's copy`);
+    Errors.log(`clip: saved ${files} files of the group's copy`);
     this.onSaved(folder, files);
   }
 
@@ -1194,7 +1355,7 @@ export class Member {
       this.tookImage = Member.imageKey(await packer.packToData(pixels, { format: 'image/png', quality: 100 }));
       packer.release();
     } catch (e) {
-      Errors.log(`member: the image stays a file: ${String(e)}`);
+      Errors.log(`clip: the image stays a file: ${String(e)}`);
     }
   }
 
@@ -1203,3 +1364,77 @@ export class Member {
   }
 }
 
+// How long a copy lives: as it says, else the group's lifetime fallback.
+function ttlOf(c: cbb.api.v1.ICopy, fallback: number): number {
+  return (c.ttlMs ?? 0) > 0 ? c.ttlMs as number : fallback;
+}
+
+// The parts of a media copy of files in the app's sandbox, up to
+// MAX_SEND_BYTES together, a lone image as clipboard data; a failure when
+// none is readable or they are too large together.
+export function partsOf(files: string[], types: string[]): cbb.api.v1.IMediaPart[] | Failure {
+  const parts: cbb.api.v1.IMediaPart[] = [];
+  let total = 0;
+  for (let i = 0; i < files.length; i++) {
+    try {
+      total += fileIo.statSync(files[i]).size;
+    } catch (e) {
+      continue;
+    }
+    const name = files[i].substring(files[i].lastIndexOf('/') + 1);
+    if (files.length === 1 && IMAGE_TYPES.includes(types[i])) {
+      parts.push({ type: types[i], file: files[i] });
+    } else {
+      parts.push({ path: name, file: files[i] });
+    }
+  }
+  if (parts.length === 0) {
+    return new Failure(t('error_share_nothing'), 'share: no readable file');
+  }
+  if (total > MAX_SEND_BYTES) {
+    return new Failure(t('error_share_too_large'), `share: ${total} bytes`);
+  }
+  return parts;
+}
+
+// How an arrangement's operation names a tile: a device by its ID in hex,
+// or a collection by its ID.
+function tileOf(r: Object | undefined): cbb.api.v1.ITile | null {
+  if (r === undefined) {
+    return null;
+  }
+  const ref = r as Record<string, Object>;
+  const device = ref['device'];
+  if (device !== undefined) {
+    return { device: unhex(device as string) };
+  }
+  return { collection: { id: (ref['collection'] ?? '') as string } };
+}
+
+// A change of the tiles' arrangement as the pages make it ({"op": "move",
+// ...}, common/Arrange.ets) as the engine takes it.
+export function arrangeOf(op: Record<string, Object>): cbb.api.v1.IDevicesArrange {
+  const str = (k: string): string => (op[k] ?? '') as string;
+  switch (str('op')) {
+    case 'move': {
+      const m: cbb.api.v1.DevicesArrange.IMove = { item: tileOf(op['item']) };
+      const before = tileOf(op['before']);
+      if (before !== null) {
+        m.before = before;
+      }
+      return { move: m };
+    }
+    case 'into':
+      return { into: { device: unhex(str('device')), collection: str('collection') } };
+    case 'out':
+      return { out: { device: unhex(str('device')) } };
+    case 'new':
+      return { new: { name: str('name'), devices: ((op['devices'] ?? []) as string[]).map((d: string) => unhex(d)) } };
+    case 'rename':
+      return { rename: { collection: str('collection'), name: str('name') } };
+    case 'ungroup':
+      return { ungroup: { collection: str('collection') } };
+    default:
+      return { reset: {} };
+  }
+}

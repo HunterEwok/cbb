@@ -37,10 +37,10 @@ In the user interface, the device that holds the group's root key is called the 
      Settings button and the language menu on Start. Aurora OS (`MainPage.qml`) puts **Settings**
      in the pull-down menu, with language inside `SettingsPage.qml`. HarmonyOS (`Start.ets`) places
      language inside **Settings**.
-   - **Create a group:** Calls the Rust core (`CorePairing.newGroup` on iOS and Android,
-     `cbb_group_new` on Aurora OS and HarmonyOS) to generate a root key in hardware security storage
-     (Secure Enclave on iPhone/iPad, StrongBox or TEE on Android, OP-TEE behind an app PIN on Aurora
-     OS 5, HUKS on HarmonyOS; file keys on Aurora OS 4 and Sailfish OS). It displays the recovery
+   - **Create a group:** Runs the engine's `create_group` process ([api.md](api.md),
+     "Processes") with a root key in hardware security storage (Secure Enclave on iPhone/iPad,
+     StrongBox or TEE on Android, OP-TEE behind an app PIN on Aurora OS 5, HUKS on HarmonyOS; file
+     keys on Aurora OS 4 and Sailfish OS). It displays the recovery
      key screen once (**Write on a sheet** and **Write to YubiKey**). On iOS and Android it opens
      the home pairing window behind the recovery sheet; on Aurora OS and HarmonyOS the user opens
      the pairing window from **Add a device**. Because the recovery key is part of the group ID,
@@ -914,9 +914,17 @@ app computes or stores its own tile order.
 ## HarmonyOS
 
 The app for HarmonyOS 5 and later (`apps/harmony`, native ArkTS/ArkUI without an Android
-compatibility layer) mirrors the Aurora OS architecture over the Rust core. A Node-API native module
-(`libcbb_napi.so`, `entry/src/main/cpp/napi_init.cpp`) wraps every C function of
-`ffi/include/cbb_core.h`, running blocking and signing calls on worker threads with Promises. Its
+compatibility layer) talks to its group only through the engine inside the app ([api.md](api.md),
+"The engine inside the app"). A Node-API native module (`libcbb_napi.so`,
+`entry/src/main/cpp/napi_init.cpp`) wraps `cbb_engine_open`, `cbb_engine_call` and
+`cbb_engine_close`, running calls on worker threads with Promises, and answers the engine's `sign`
+with the HUKS key whose point it is given, its `transmit` with the YubiKey of `setCard`, and its
+events and log lines on the main thread. The messages are protobuf.js's static code
+(`entry/src/main/ets/api`, written by `apps/harmony/api/gen.sh`); `core/Engine.ets` sets each
+request's version and ID and turns an error into a `Failure` with its code and details. Pairing,
+joining, invitations, making the group and changing its main device run as the engine's processes
+(`model/Pairing06.ets`, `model/Join.ets`, `model/Invite.ets`, `model/AppModel.ets`); the stateless
+core stays for the keyboard's layouts, QR codes from the camera and the core's version. Its
 protocol OS identifier is `harmonyos`. It provides all standard phone screens—Start, Home (tiles,
 list, and wide-screen orbit), Device detail (without Quick actions), Open window, Join window,
 Invitations, Recovery key, Change main device, Arrange and collections, Settings, Why it does not
@@ -927,29 +935,29 @@ sync, Lab, and `Before06.ets` for incompatible pre-`group.cbor` directories.
   (face, fingerprint, or PIN at ATL3) with a 30-second auth timeout (`tokenReuse = 25` s) so
   multi-signature operations prompt once.
 - **Clipboard and Share (`common/Clipboard.ets`, `common/Share.ets`, `shareextability/`,
-  `model/OneShot.ets`):** Incoming copies write freely while in the foreground (secrets set
+  `model/ShareQueue.ets`):** Incoming copies write freely while in the foreground (secrets set
   `ShareOption.LOCALDEVICE` and clear on TTL if unchanged). Reading the clipboard uses the system
   `PasteButton` (the app does not request `ohos.permission.READ_PASTEBOARD`). Opening the app uses
   `pasteboard.on('update')` change counts to apply the opening rule (D-128); tapping `PasteButton`
-  swaps the clipboard. **Share > CBB** (`ShareExtAbility`, `pages/ShareSheet.ets`) starts a
-  short-lived member in `${filesDir}/share-member` (`OneShot.ets`), sends text, links, images, or
-  files up to 50 MiB, waits up to 8 seconds for a peer (plus up to 60 seconds for file fetches), and
-  stops. Single received images go to the pasteboard; other files wait for saving via
+  swaps the clipboard. **Share > CBB** (`ShareExtAbility`, `pages/ShareSheet.ets`) queues text,
+  links, images, or files up to 50 MiB in `${filesDir}/share-queue/` (`ShareQueue.ets`, each item's
+  `item.json` written last), as the iPhone's Share extension does; the app sends the queue the next
+  time its engine starts, and the sheet says so. Single received images go to the pasteboard; other files wait for saving via
   `DocumentViewPicker`.
 - **QR codes (`common/Scan.ets`, `components/QrView.ets`):** Scan Kit reads pairing windows,
   invitations, and recovery sheets. `QrView.ets` renders QR codes from core modules for **Add a
   device**, **Send an invitation**, and the recovery sheet.
 - **Remote paste (`pages/Paste.ets`):** Admin phones send pasted or typed text (with optional Enter
-  and secret flag) and up to 20 picked files (`DocumentViewPicker`) via `cbb_member_manage` `paste`.
+  and secret flag) and up to 20 picked files (`DocumentViewPicker`) as the command `paste`.
 - **Away from home and blind relay (`pages/Relay.ets`, `model/AppModel.ets`):** Uses the Rust
-  member's user-space tunnel and blind relay. The main device configures the relay (`relay` action)
+  member's user-space tunnel and blind relay. The main device configures the relay (`away.relays`)
   and renews 30-day server credentials inside periodic `AppModel.duties()` (1 minute after start,
   then every 6 hours).
 - **Attestations (`model/AppModel.ets`, `model/Member.ets`):** Inside `AppModel.duties()`, the main
   device fetches `keys.json` and `attest-status.json` from `https://cbb.tools/attest/` at most once
-  every 24 hours and runs `manage` action `attest` via `cbb_core::attest` whenever peer attestations
-  are pending ([protocol.md](protocol.md), section 17).
-- **YubiKey (`common/YubiKey.ets`):** Connects `cbb_piv` to NFC reader mode
+  every 24 hours and hands them to the engine (`host.attest_status`, `host.attest_verify`) whenever
+  peer attestations are pending ([protocol.md](protocol.md), section 17).
+- **YubiKey (`common/YubiKey.ets`):** Connects the engine's card steps to NFC reader mode
   (`ohos.permission.NFC_TAG`, IsoDep, transport `apdu`) and USB-C CCID devices (`usbManager`,
   `setCard` bulk flag, transport `ccid_bulk`) for sealing on `Recovery.ets` and opening on
   `ChangeRoot.ets`.
@@ -968,12 +976,13 @@ sync, Lab, and `Before06.ets` for incompatible pre-`group.cbor` directories.
 - **Notifications and errors (`model/Events.ets`, `core/Errors.ets`, `model/Bugs.ets`):** Posts
   local notifications for 4 event kinds (devices joined/removed, admin changes, freezes/unfreezes,
   main-device changes) plus received files. Seven taps on version in Settings reveal **Show error
-  details**. Member panics restart the member and prompt to send a bug report in release builds
-  ([core-api.md](core-api.md), "Bug reports").
+  details**. The engine restarts a broken member by itself; its `engine.bug` event shows the
+  failure and, in release builds, offers to send a bug report through the engine's `host.bug_*`
+  operations ([core-api.md](core-api.md), "Bug reports").
 - **Building and checking:** The Rust core builds with OpenHarmony's free native SDK
   (`ffi/ohos-sdk.sh`, `apps/harmony/build.sh`). `apps/harmony/check.sh` runs OpenHarmony's ArkTS
   compiler and linter without a Huawei developer account, and `apps/harmony/nodetest/run.sh` runs
-  the Hypium and watch logic tests under Node.js. Building and signing the `.hap` package requires
+  the Hypium and watch logic tests under Node.js, with protobuf.js for the generated messages. Building and signing the `.hap` package requires
   DevEco Studio or HarmonyOS CLI tools and a Huawei developer account.
 
 ### HarmonyOS watches
@@ -991,11 +1000,11 @@ verified by `apps/harmony/check.sh`).
   with inline collection headers.
 - **Wear Engine setup:** Requires Wear Engine approval from Huawei, the AppGallery Connect client ID
   in `module.json5`, and the signing certificate fingerprint in `WatchState.FINGERPRINT`.
-- **Admin key hooks:** `wearable/.../model/AdminKey.ets`, `model/Link.ets`, `model/Watch.ets`, and
-  `cbb_member_manage_watch` implement HUKS screen-lock-gated P-256 key creation, `add_watch`,
-  `watch_actions`, and 600-byte chunked signing verification (`PART_BYTES = 600`). As on Apple Watch
-  and Wear OS, wrist signing is disabled in the current build (`WatchState.signs = false`, D-124;
-  see [Roadmap](roadmap.md)).
+- **Admin key:** `wearable/.../model/AdminKey.ets`, `model/Link.ets`, and `model/Watch.ets`
+  implement HUKS screen-lock-gated P-256 key creation, and the root phone writes the watch's record
+  with `devices.add_watch`. As on Apple Watch and Wear OS, the watch signs nothing from the wrist
+  in a group of 0.6 (`WatchState.signs = false`, D-124; see [Roadmap](roadmap.md)): the phone answers
+  an action with "later".
 
 ## Releasing the Android app
 

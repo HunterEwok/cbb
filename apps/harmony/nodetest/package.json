@@ -4,6 +4,7 @@
   "description": "The HarmonyOS app's ohosTest suite under Node (run.sh)",
   "license": "AGPL-3.0-only",
   "devDependencies": {
+    "protobufjs": "7.5.3",
     "typescript": "6.0.2"
   }
 }

@@ -179,6 +179,8 @@ Field numbers of `Request.op` and `Response.result` are grouped by section:
 | 120–129 | the computer's own functions: remote paste, keyboard, TV remotes | `computer.proto` |
 | 200–299 | host: what the app's platform code does for the engine; screens never call it | `host.proto` |
 
+### Processes
+
 A process (pairing, joining, an invitation, creating a group, changing the main device) is
 opened with `process.open`, moves through `ProcessState` states sent as the event `process`,
 takes the person's answers with `process.answer`, and ends `done`, `failed` or `closed`. An

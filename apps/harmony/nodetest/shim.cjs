@@ -4,7 +4,8 @@
 // What stands in for the phone when the app's ArkTS runs under Node, as
 // build.cjs built it into CBB_TEST_OUT (run.sh): Hypium's describe, it and
 // expect; ArkUI's decorators; the kits, as objects that do nothing, except
-// @kit.ArkTS's util, which Node's own Buffer and TextEncoder play; and
+// @kit.ArkTS's util, which Node's own Buffer and TextEncoder play;
+// protobuf.js for its OpenHarmony port (@ohos/protobufjs); and
 // libcbb_napi.so's abi and call, which go to the real core through
 // core-call (CBB_CORE_CALL). Anything else of the native module throws.
 'use strict';
@@ -64,6 +65,7 @@ Module._load = function (request, ...rest) {
   if (request === 'BuildProfile') return { __esModule: true, default: { DEBUG: true } };
   if (request === 'libcbb_napi.so') return napi;
   if (request === '@kit.ArkTS') return { util };
+  if (request === '@ohos/protobufjs') return { __esModule: true, default: require('protobufjs/minimal') };
   if (request.startsWith('@kit.') || request.startsWith('@ohos.')) return new Proxy({}, { get: (_, k) => (k === '__esModule' ? false : nothing()) });
   return load.call(this, request, ...rest);
 };

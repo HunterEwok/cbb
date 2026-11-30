@@ -96,8 +96,9 @@ How copying and pasting work depends on your phone's operating system:
   - The **Sync** tile in Android Quick Settings toggles sync on or off (long-press to open the
     app).
 - **Aurora OS and HarmonyOS:** Opening the app syncs as above. **Share → Connect Beyond Borders**
-  sends text, images, and files (up to 50 MB together). Aurora OS shows status and quick sync
-  actions on its app cover; HarmonyOS includes a home-screen widget and Live View status.
+  sends text, images, and files (up to 50 MB together); on HarmonyOS it queues them and **CBB**
+  sends them the next time you open it. Aurora OS shows status and quick sync actions on its app
+  cover; HarmonyOS includes a home-screen widget and Live View status.
 
 For images, formatted text, and where received files are saved, see
 [Images, files and formatted text](images-and-files.md).
