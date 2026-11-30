@@ -19,6 +19,11 @@ import tools.cbb.kit.Push
  * gradle.properties or -P, never a google-services.json in the repository);
  * a build without one has no push, and Settings offers none. The F-Droid
  * build's (src/fdroid) is UnifiedPush.
+ *
+ * FCM registers by the app's Firebase installation ID (the manifest's
+ * `firebase_messaging_installation_id_enabled`): [FirebaseMessaging.register]
+ * and [FirebaseMessaging.unregister] start the work, and the token itself
+ * comes to [PushMessages.onRegistered], also when FCM changes it on its own.
  */
 object PushPlatform {
     private const val TAG = "cbb"
@@ -51,13 +56,8 @@ object PushPlatform {
         prefs(c).edit { remove(OWED) }
         val m = FirebaseMessaging.getInstance()
         m.isAutoInitEnabled = true
-        m.token.addOnCompleteListener { t ->
-            if (t.isSuccessful) {
-                t.result?.let { PushSetup.got(c, PushSetup.Token(it.toByteArray(), null)) }
-            } else {
-                PushSetup.failed(c, t.exception ?: IllegalStateException("FCM gave no token"))
-            }
-        }
+        // The token comes to PushMessages.onRegistered.
+        m.register().addOnFailureListener { PushSetup.failed(c, it) }
     }
 
     /**
@@ -74,7 +74,7 @@ object PushPlatform {
     fun giveUp(c: Context) {
         app(c) ?: return
         prefs(c).edit { putBoolean(OWED, true) }
-        FirebaseMessaging.getInstance().deleteToken()
+        FirebaseMessaging.getInstance().unregister()
             .addOnSuccessListener { prefs(c).edit { remove(OWED) } }
             .addOnFailureListener { Log.e(TAG, "push: the FCM token was not deleted; tried again at the next start", it) }
     }
@@ -86,13 +86,13 @@ object PushPlatform {
         app(c) ?: return
         val m = FirebaseMessaging.getInstance()
         m.isAutoInitEnabled = false
-        m.deleteToken().addOnFailureListener { Log.e(TAG, "push: the FCM token was not deleted", it) }
+        m.unregister().addOnFailureListener { Log.e(TAG, "push: the FCM token was not deleted", it) }
     }
 }
 
-/** FCM's messages: a new token, and the data messages of the push service (body "c", challenge "k"). */
+/** FCM's messages: the token, and the data messages of the push service (body "c", challenge "k"). */
 class PushMessages : FirebaseMessagingService() {
-    override fun onNewToken(token: String) {
+    override fun onRegistered(token: String) {
         PushSetup.got(applicationContext, PushSetup.Token(token.toByteArray(), null))
     }
 

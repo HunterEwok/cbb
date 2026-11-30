@@ -500,7 +500,9 @@ notification, and the extension deduplicates notifications by ID.
 - **Android**: `PushVault.kt` seals the push vault under a dedicated Android Keystore AES-256-GCM
   key excluded from backups, and `PushSetup.kt` mirrors iOS behavior. Full builds use FCM with
   Firebase identifiers from build properties (`cbb.firebase.*` or `CBB_FIREBASE_*`, never a
-  committed `google-services.json`, disabling push if absent). F-Droid builds use UnifiedPush via
+  committed `google-services.json`, disabling push if absent). FCM registers by the Firebase
+  installation ID (manifest `firebase_messaging_installation_id_enabled`): `register()` and
+  `unregister()`, with the token delivered to `onRegistered`. F-Droid builds use UnifiedPush via
   the user's installed distributor.
 
 Both apps fetch the group's push face via `push_face`, pass each saved registration to the member

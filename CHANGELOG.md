@@ -51,6 +51,9 @@ All notable changes to cbb are documented in this file. The format follows
   second phone is an iPhone.
 
 ### Changed
+- The Android full and play builds register for FCM by the app's Firebase installation ID:
+  `register()` and `unregister()` with the token in `onRegistered`, in place of the token calls
+  Firebase 26 deprecates.
 - The service hands remote pastes and quick actions only to CBB's own programs, checked as for
   the app API ([the app API](docs/api.md#the-engine-in-the-service)).
 - The iPhone app carries its own signed **CBB** shortcut for Back Tap, added from **Settings →
