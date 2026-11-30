@@ -1361,3 +1361,95 @@ apps/android/app/src/androidTest/kotlin/tools/cbb/GroupTest.kt c1_phoneHubAtHome
 internal/service/phone_servers_test.go TestFFIPhoneHub D-134: a phone is no hub; TestFFIPhoneIsNoHub tests that the root names no forwarder for it and its member starts no hub
 apps/ios/CBBKit/Tests/CBBKitTests/DiscoveryTests.swift testWithKnown D-5: a phone dials only the members browsing finds at home and reaches any other through the hub's tunnel, so the kit keeps no list of known addresses to dial; testHomeAddresses keeps its checks of home addresses
 apps/android/kit/src/test/kotlin/tools/cbb/kit/DiscoveryTest.kt withKnown D-5: a phone dials only the members browsing finds at home and reaches any other through the hub's tunnel, so the kit keeps no list of known addresses to dial
+apps/android/kit/src/test/kotlin/tools/cbb/kit/ArrangementTest.kt badJSONStartsFresh D-135: the engine reads and writes the tiles' order (core/src/arrange, passes_the_vectors); the kit parses no file of it
+apps/android/kit/src/test/kotlin/tools/cbb/kit/ArrangementTest.kt changesGoAsTheMemberReadsThem D-135: the kit hands changes to the engine; changesGoAsTheEngineTakesThem tests it
+apps/android/kit/src/test/kotlin/tools/cbb/kit/AwayKitTest.kt theRelayIsTheGroupsAndSaysWhyItIsNotConnected D-135: the engine answers it; ffi/src/engine/v06/tests a_phone_is_no_hub_and_the_relay_is_the_groups
+apps/android/kit/src/test/kotlin/tools/cbb/kit/AwayKitTest.kt theRootNamesNoForwarderForAPhone D-135: the engine answers it; ffi/src/engine/v06/tests a_phone_is_no_hub_and_the_relay_is_the_groups and TestFFIPhoneIsNoHub
+apps/android/kit/src/test/kotlin/tools/cbb/kit/BugReportsTest.kt keepsTheStateThroughAReport D-135: the engine keeps a report's state in its folder (core/src/api.rs bug_report_calls); filesAReportAndPostsWhatTheEngineHandsOut tests the kit's part
+apps/android/kit/src/test/kotlin/tools/cbb/kit/ContentTest.kt cleanNames D-135: the engine cleans the names of files (core/src/vectors.rs media_names)
+apps/android/kit/src/test/kotlin/tools/cbb/kit/ContentTest.kt memoryContentKeepsTheNewest D-135: the kit keeps no content of its own; the engine does
+apps/android/kit/src/test/kotlin/tools/cbb/kit/ContentTest.kt nameVectors D-135: the engine takes the names of media-names.json (core/src/vectors.rs media_names)
+apps/android/kit/src/test/kotlin/tools/cbb/kit/ContentTest.kt nodesFetch D-135: the engine fetches a copy's content; ffi/src/engine/v06/tests a_phones_picture_and_files_reach_the_other_phone
+apps/android/kit/src/test/kotlin/tools/cbb/kit/CoreMemberSwitchesTest.kt switches D-135: the member's switches are the API's requests; ffi/src/engine/v06/tests two_phones_sync_and_carry_out_the_main_devices_commands
+apps/android/kit/src/test/kotlin/tools/cbb/kit/CoreMemberTest.kt changesTheRootWithTheRecoveryKey D-135: ffi/src/engine/v06/tests the_other_phone_becomes_the_main_device_with_the_recovery_key
+apps/android/kit/src/test/kotlin/tools/cbb/kit/CoreMemberTest.kt refusesAnIdentityThatDoesNotCheck D-135: ffi/src/engine an_engine_needs_a_folder_and_a_device_key_for_a_group
+apps/android/kit/src/test/kotlin/tools/cbb/kit/CoreMemberTest.kt saysWhyItDoesNotSync D-135: ffi/src/engine/v06/tests a_lone_phone_says_why_it_does_not_sync
+apps/android/kit/src/test/kotlin/tools/cbb/kit/CoreMemberTest.kt startsAnswersAndStops D-135: EngineTest theFakeEngineAnswersTheApi and ffi/src/engine a_phone_makes_a_group_and_works_in_it
+apps/android/kit/src/test/kotlin/tools/cbb/kit/CoreMemberTest.kt stopsWhileCalled D-135: ffi/src/engine/v06/tests calls_while_the_engine_closes_answer_or_fail
+apps/android/kit/src/test/kotlin/tools/cbb/kit/CoreMemberTest.kt theRootSignsItsOwnRecordsInTheCore D-135: ffi/src/engine/v06/tests the_main_device_signs_its_own_records
+apps/android/kit/src/test/kotlin/tools/cbb/kit/CoreMemberTest.kt twoPhonesSyncAndAnswerCommands D-135: ffi/src/engine/v06/tests two_phones_sync_and_carry_out_the_main_devices_commands
+apps/android/kit/src/test/kotlin/tools/cbb/kit/CorePairingTest.kt newGroupHasTheRootAndItsPhone D-135: EngineTest aPhoneMakesAGroupWithItsKeys
+apps/android/kit/src/test/kotlin/tools/cbb/kit/CoreTest.kt concurrent D-135: EngineTest manyThreadsCallAtOnce
+apps/android/kit/src/test/kotlin/tools/cbb/kit/CoreTest.kt panicIsAnAnswer D-135: ffi/src/guard.rs a_panic_is_an_answer_and_an_event
+apps/android/kit/src/test/kotlin/tools/cbb/kit/CoreTest.kt run D-135: EngineTest theFakeEngineAnswersTheApi
+apps/android/kit/src/test/kotlin/tools/cbb/kit/GroupStateTest.kt events D-135: the kit decodes no JSON of the core; the API's messages are generated code, checked by the API's contract tests
+apps/android/kit/src/test/kotlin/tools/cbb/kit/GroupStateTest.kt group D-135: the kit decodes no JSON of the core; the API's messages are generated code, checked by the API's contract tests
+apps/android/kit/src/test/kotlin/tools/cbb/kit/GroupStateTest.kt notices D-135: the kit decodes no JSON of the core; the API's messages are generated code, checked by the API's contract tests
+apps/android/kit/src/test/kotlin/tools/cbb/kit/GroupStateTest.kt preview D-135: the kit decodes no JSON of the core; the API's messages are generated code, checked by the API's contract tests
+apps/android/kit/src/test/kotlin/tools/cbb/kit/GroupStateTest.kt recoveryInput D-135: the kit decodes no JSON of the core; the API's messages are generated code, checked by the API's contract tests
+apps/android/kit/src/test/kotlin/tools/cbb/kit/InviteKitTest.kt aJoinerRefusesABadInvitation D-135: the engine reads invitations (core/src/api.rs reads_invitations)
+apps/android/kit/src/test/kotlin/tools/cbb/kit/InviteKitTest.kt anAdminWithoutAHubCannotInvite D-135: ffi/src/engine/v06/tests a_main_device_without_a_hub_cannot_invite
+apps/android/kit/src/test/kotlin/tools/cbb/kit/InviteKitTest.kt refusesWhatIsNoInvitation D-135: the engine reads invitations (core/src/api.rs reads_invitations)
+apps/android/kit/src/test/kotlin/tools/cbb/kit/KitValuesTest.kt aManifestOfClipboardDataFollowsGo D-135: the engine makes and reads manifests (core/src/bounds a_manifest_at_its_bounds)
+apps/android/kit/src/test/kotlin/tools/cbb/kit/KitValuesTest.kt aManifestOfFilesFollowsGo D-135: the engine makes and reads manifests (core/src/bounds a_manifest_at_its_bounds)
+apps/android/kit/src/test/kotlin/tools/cbb/kit/KitValuesTest.kt aPhoneGroupIsSavedAndReadAgain D-135: the engine keeps the group in its folder; ffi/src/engine/v06/tests a_phone_makes_a_group_and_works_in_it
+apps/android/kit/src/test/kotlin/tools/cbb/kit/KitValuesTest.kt namesAreMadeOnesEverySystemTakes D-135: the engine cleans names (core/src/vectors.rs media_names)
+apps/android/kit/src/test/kotlin/tools/cbb/kit/KitValuesTest.kt whyReadsTheCoresReasonsAndHandsItTheTunnels D-135: the engine gives the reasons (core/src/why.rs vectors)
+apps/android/kit/src/test/kotlin/tools/cbb/kit/VerdictTest.kt verdicts D-135: the kit reads network bodies only through the engine; Go and Rust read them alike in CI's job differential (Go, Rust)
+apps/android/kit/src/test/kotlin/tools/cbb/kit/WindowTest.kt aClosedWindowLetsNoOneJoin D-135: ffi/src/engine/v06/tests a_closed_window_lets_no_one_join
+apps/android/kit/src/test/kotlin/tools/cbb/kit/WindowTest.kt aGroupFromBefore06IsNamedAndKept D-126: groups are 0.6 only, and the engine keeps no group made before 0.6
+apps/android/kit/src/test/kotlin/tools/cbb/kit/WindowTest.kt aGroupOf06KeepsItsIDsAndNoCertificates D-135: the engine keeps the group in its folder; ffi/src/engine/v06/tests a_phone_makes_a_group_and_works_in_it
+apps/android/kit/src/test/kotlin/tools/cbb/kit/WindowTest.kt aJoinerRefusesACodeThatIsNoWindows D-135: ffi/src/engine/v06/tests a_joiner_takes_six_digits_and_a_windows_code
+apps/android/kit/src/test/kotlin/tools/cbb/kit/WindowTest.kt aJoinerTakesSixDigits D-135: ffi/src/engine/v06/tests a_joiner_takes_six_digits_and_a_windows_code
+apps/android/kit/src/test/kotlin/tools/cbb/kit/WindowTest.kt aPhoneThatMadeItsGroupLetsANewPhoneJoinByItsWindow D-135: ffi/src/engine/v06/tests a_new_phone_joins_by_the_main_devices_window
+apps/android/kit/src/test/kotlin/tools/cbb/kit/WindowTest.kt aWindowLetsOneDeviceJoinAndThenCloses D-135: ffi/src/engine/v06/tests a_window_lets_one_device_join_and_then_closes
+apps/android/kit/src/test/kotlin/tools/cbb/kit/WindowTest.kt aWindowNeedsTheMemberPortOpen D-135: ffi/src/engine/v06/tests a_window_needs_the_member_port_open
+apps/android/kit/src/test/kotlin/tools/cbb/kit/WindowTest.kt aWrongCodeJoinsNoOneAndWritesNothingAndThreeCloseTheWindow D-135: ffi/src/engine/v06/tests a_wrong_code_joins_no_one_and_writes_nothing_and_three_close_the_window
+apps/ios/CBBKit/Tests/CBBKitTests/ArrangementTests.swift testBadJSONStartsFresh D-135: the engine reads and writes the tiles' order (core/src/arrange, passes_the_vectors); the kit parses no file of it
+apps/ios/CBBKit/Tests/CBBKitTests/ArrangementTests.swift testChangesAsTheMemberReadsThem D-135: the kit hands changes to the engine; testChangesGoAsTheEngineTakesThem tests it
+apps/ios/CBBKit/Tests/CBBKitTests/AwayOn06Tests.swift testAwayStateReadsTheMembersAnswer D-135: the kit reads the API's away status; testAwayStatus and testRelayStatus test it
+apps/ios/CBBKit/Tests/CBBKitTests/AwayOn06Tests.swift testPeriodsDecode D-135: the kit decodes no JSON of the member; testAwayStatus reads the API's away status
+apps/ios/CBBKit/Tests/CBBKitTests/BugReportsTests.swift testKeepsTheStateThroughAReport D-135: the engine keeps a report's state in its folder (core/src/api.rs bug_report_calls); testFilesAReportAndPostsWhatTheEngineHandsOut tests the kit's part
+apps/ios/CBBKit/Tests/CBBKitTests/ContentTests.swift testMemoryContentKeepsTheNewest D-135: the kit keeps no content of its own; the engine does
+apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift testInvitingRefuses D-135: ffi/src/engine/v06/tests a_main_device_without_a_hub_cannot_invite
+apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift testKeepsTheTilesOrder D-135: the engine keeps the tiles' order (core/src/arrange, passes_the_vectors); testChangesGoAsTheEngineTakesThem tests the kit's part
+apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift testNodesFetch D-135: the engine fetches a copy's content; ffi/src/engine/v06/tests a_phones_picture_and_files_reach_the_other_phone
+apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift testPausesAndResumes D-135: pausing is the API's request; ffi/src/engine/v06/tests two_phones_sync_and_carry_out_the_main_devices_commands
+apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift testReadsTheEvents D-135: the engine's events reach the host; EngineTests testAProcessFollowsItsScript
+apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift testReconnectsAtOnceAfterAModeChange D-135: a mode is the API's request; ffi/src/engine/v06/tests two_phones_sync_and_carry_out_the_main_devices_commands
+apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift testRefusesABadStart D-135: EngineTests testAConfigTheEngineRefuses
+apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift testRefusesWhatItDoesNotKnowAndStops D-135: EngineTests testARefusalIsAFailure
+apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift testSaysWhyItDoesNotSync D-135: ffi/src/engine/v06/tests a_lone_phone_says_why_it_does_not_sync
+apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift testSmallCalls D-135: EngineTests testTheFakeEngineAnswersTheApi
+apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift testStopsWhileCalled D-135: ffi/src/engine/v06/tests calls_while_the_engine_closes_answer_or_fail
+apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift testSyncsTheButtonAndCommands D-135: ffi/src/engine/v06/tests two_phones_sync_and_carry_out_the_main_devices_commands
+apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift testTheRootPhonesAwayCalls D-135: ffi/src/engine/v06/tests a_phone_is_no_hub_and_the_relay_is_the_groups and TestFFIPhoneAway
+apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift testTheRootSignsItsOwnRecordsInTheCore D-135: ffi/src/engine/v06/tests the_main_device_signs_its_own_records
+apps/ios/CBBKit/Tests/CBBKitTests/CorePairingTests.swift testNewGroupHasTheRootAndItsPhone D-135: EngineTests testAPhoneMakesAGroupWithItsKeys
+apps/ios/CBBKit/Tests/CBBKitTests/CoreTests.swift testConcurrent D-135: EngineTests testManyThreadsCallAtOnce
+apps/ios/CBBKit/Tests/CBBKitTests/CoreTests.swift testPanicIsAnAnswer D-135: ffi/src/guard.rs a_panic_is_an_answer_and_an_event
+apps/ios/CBBKit/Tests/CBBKitTests/CoreTests.swift testRun D-135: EngineTests testTheFakeEngineAnswersTheApi
+apps/ios/CBBKit/Tests/CBBKitTests/GroupStateTests.swift testEvents D-135: the kit decodes no JSON of the core; the API's messages are generated code, checked by the API's contract tests
+apps/ios/CBBKit/Tests/CBBKitTests/GroupStateTests.swift testGroup D-135: the kit decodes no JSON of the core; the API's messages are generated code, checked by the API's contract tests
+apps/ios/CBBKit/Tests/CBBKitTests/GroupStateTests.swift testPreview D-135: the kit decodes no JSON of the core; the API's messages are generated code, checked by the API's contract tests
+apps/ios/CBBKit/Tests/CBBKitTests/GroupStateTests.swift testRecoveryInput D-135: the kit decodes no JSON of the core; the API's messages are generated code, checked by the API's contract tests
+apps/ios/CBBKit/Tests/CBBKitTests/KitValuesTests.swift testAManifestOfClipboardDataFollowsGo D-135: the engine makes and reads manifests (core/src/bounds a_manifest_at_its_bounds)
+apps/ios/CBBKit/Tests/CBBKitTests/KitValuesTests.swift testAManifestOfFilesFollowsGo D-135: the engine makes and reads manifests (core/src/bounds a_manifest_at_its_bounds)
+apps/ios/CBBKit/Tests/CBBKitTests/KitValuesTests.swift testWhyReadsTheCoresReasonsAndHandsItTheTunnels D-135: the engine gives the reasons (core/src/why.rs vectors); testWhyReason reads them
+apps/ios/CBBKit/Tests/CBBKitTests/PhoneGroupTests.swift testCreateSaveLoad D-135: the engine keeps the group in its folder; ffi/src/engine/v06/tests a_phone_makes_a_group_and_works_in_it
+apps/ios/CBBKit/Tests/CBBKitTests/PhoneGroupTests.swift testValidName D-135: the kit names no group file of its own, the engine keeps the group in its folder; ffi/src/engine/v06/tests a_phone_makes_a_group_and_works_in_it
+apps/ios/CBBKit/Tests/CBBKitTests/WindowTests.swift testAClosedWindowLetsNoOneJoin D-135: ffi/src/engine/v06/tests a_closed_window_lets_no_one_join
+apps/ios/CBBKit/Tests/CBBKitTests/WindowTests.swift testAJoinerRefusesACodeThatIsNoWindows D-135: ffi/src/engine/v06/tests a_joiner_takes_six_digits_and_a_windows_code
+apps/ios/CBBKit/Tests/CBBKitTests/WindowTests.swift testAJoinerTakesSixDigits D-135: ffi/src/engine/v06/tests a_joiner_takes_six_digits_and_a_windows_code
+apps/ios/CBBKit/Tests/CBBKitTests/WindowTests.swift testAPhoneThatMadeItsGroupLetsANewPhoneJoinByItsWindow D-135: ffi/src/engine/v06/tests a_new_phone_joins_by_the_main_devices_window
+apps/ios/CBBKit/Tests/CBBKitTests/WindowTests.swift testAWindowFoundByBonjourMakesTheCodeTheCoreReads D-135: the engine reads a found window's code (ffi/src/qr.rs reads_a_join_code); testBonjourBrowser tests the browsing
+apps/ios/CBBKit/Tests/CBBKitTests/WindowTests.swift testAWindowLetsOneDeviceJoinAndThenCloses D-135: ffi/src/engine/v06/tests a_window_lets_one_device_join_and_then_closes
+apps/ios/CBBKit/Tests/CBBKitTests/WindowTests.swift testAWindowNeedsTheMemberPortOpen D-135: ffi/src/engine/v06/tests a_window_needs_the_member_port_open
+apps/ios/CBBKit/Tests/CBBKitTests/WindowTests.swift testAWrongCodeJoinsNoOneAndWritesNothingAndThreeCloseTheWindow D-135: ffi/src/engine/v06/tests a_wrong_code_joins_no_one_and_writes_nothing_and_three_close_the_window
+apps/macos/CBBMacTests/CBBMacTests.swift testAdminAsUser D-135: the app asks the service through the API; testAdminFailure keeps the administrator's prompt and its exit codes
+apps/macos/CBBMacTests/CBBMacTests.swift testBugOffer D-135: the status says a report waits as the API's EngineStatus; testStatus reads it
+apps/macos/CBBMacTests/CBBMacTests.swift testDecode D-135: the app reads the API's frames, not the service's JSON; testFrames and testEngineReads test it
+apps/macos/CBBMacTests/CBBMacTests.swift testJoinState D-135: the Mac joins by the engine's process, not by a file of cbb pair; testPairingWindow and testShownCode test what it shows
+apps/macos/CBBMacTests/CBBMacTests.swift testUpdate D-135: the update the group passed around is the API's EngineStatus; testStatus reads it
+apps/macos/CBBMacTests/CBBMacTests.swift testWhy D-135: the reasons are the API's; testStatus reads them with their parameters and testWhyWords gives each its words
+ffi/src/member/live.rs a_device_a_computer_reaches_is_online D-135: the phones' device list comes from the engine, which marks a device a computer reaches by member::roster::reached (member/src/mesh/tests.rs a_computer_tells_a_phone_what_it_reaches)
