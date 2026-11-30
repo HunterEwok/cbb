@@ -369,6 +369,13 @@ documentation describes them.
   management), which issues the app ID and the server keys and must enroll the phone, so a private
   phone gets no push. Env 6 serves only such an organization; asking OMP whether consumer phones
   have a path.
+- **74.** **Planned for 0.7.** The phones' button takes files copied into the phone's clipboard,
+  as the computers do: files copied in the iPhone's Files app (`public.file-url` and item
+  providers), the `content://` addresses another app's provider hands over on Android (only
+  foreign ones, as Share reads them), the HarmonyOS pasteboard's URI records and the Aurora OS
+  clipboard's local file URLs, each sent as a files copy up to the Share limit. Today a phone
+  sends files only through Share and Paste on it, and the button leaves copied files in the
+  clipboard as they are.
 
 ## Devices that are hard to type into
 
