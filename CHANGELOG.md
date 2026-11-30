@@ -37,6 +37,11 @@ All notable changes to cbb are documented in this file. The format follows
   and the iPhone's Home in every language is pictured for the App Store; the made-up group's
   second phone is an iPhone.
 
+### Changed
+- The roadmap plans 0.7's core on the Ciphered Private Bus (CPB): the CBB profile and the host
+  adapters on top of it, the service and the apps through the client API, CPB v1 and the profile
+  v1 frozen in 0.7 (item 70); the store uploads of item 59 start with 0.6.1.
+
 ### Fixed
 - A computer that stops takes no new connection in its last moments: a member that dialed it
   again just then, through a forwarder, showed it online, and told its phones so, long after
