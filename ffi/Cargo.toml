@@ -22,7 +22,7 @@ crate-type = ["lib", "staticlib", "cdylib"]
 join = ["cbb-core/tls", "dep:qrcode", "dep:rqrr", "dep:serde", "dep:serde_json"]
 # member: cbb's node inside the app, with the app's key
 # (src/member.rs); only the Aurora app's build takes it.
-member = ["join", "dep:cbb-member"]
+member = ["join", "dep:cbb-member", "cbb-engine/v06"]
 # tunnel: the member's tunnel (cbb-member's `tunnel`), WireGuard with
 # AmneziaWG and VLESS with XHTTP, for sync away from home on the member
 # inside the app; the iPhone's and Android's builds take it.
@@ -33,9 +33,12 @@ tunnel = ["join", "dep:cbb-member", "cbb-member/tunnel"]
 testhooks = ["cbb-member?/testhooks"]
 
 [dependencies]
+cbb-api = { path = "../api" }
 cbb-core = { path = "../core", features = ["std"] }
+cbb-engine = { path = "../engine" }
 cbb-member = { path = "../member", default-features = false, optional = true }
-qrcode = { version = "0.14.1", default-features = false, optional = true }
+prost = { version = "0.14", default-features = false, features = ["derive", "std"] }
+qrcode = { version = "0.15.0", default-features = false, optional = true }
 rqrr = { version = "0.11.0", default-features = false, optional = true }
 serde = { version = "1", features = ["derive"], optional = true }
 serde_json = { version = "1", optional = true }

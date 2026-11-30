@@ -5,10 +5,9 @@ package tools.cbb
 
 import android.content.Context
 import android.graphics.BitmapFactory
+import cbb.api.v1.Copy
+import cbb.api.v1.MediaPart
 import tools.cbb.kit.Content
-import tools.cbb.kit.Media
-import tools.cbb.kit.Member
-import tools.cbb.kit.CoreMember
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -25,36 +24,46 @@ object Images {
     /** The largest image the phone fetches or sends, as the computers' default limit at home. */
     const val MAX_COPY = 100L shl 20
 
+    /** The types a copy carries as they are (core/src/media.rs, TYPES); any other image goes as PNG. */
+    private val TYPES = setOf("image/png", "image/jpeg", "image/gif", "text/html")
+
     /** How many received images the cache keeps: the clipboard may still point at the one before. */
     private const val KEEP = 3
 
     const val DIR = "received"
 
-    private val TYPES = listOf("image/gif", "image/png", "image/jpeg")
-
-    /** The image part of a media event, GIF before PNG before JPEG, or null for files and other data. */
-    fun part(m: Media.Manifest?): Media.Part? {
-        if (m == null || m.isFiles) return null
-        return TYPES.firstNotNullOfOrNull { t -> m.parts.firstOrNull { it.type == t && it.sha256 != null } }
-    }
-
     /** What the button compares for an image: its hash, which no text equals. */
     fun key(sha256: ByteArray): String = "\u0000image:" + sha256.joinToString("") { "%02x".format(it) }
+
+    /** The key of an image fetched into a file. */
+    fun key(file: File): String {
+        val md = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { s ->
+            val buf = ByteArray(64 shl 10)
+            while (true) {
+                val n = s.read(buf)
+                if (n < 0) break
+                md.update(buf, 0, n)
+            }
+        }
+        return key(md.digest())
+    }
 
     /**
      * Fetches the image part of e into the cache, once, and returns its
      * file; it keeps the last few and removes the older ones. It throws
      * when no computer has it, it is too large or does not match.
      */
-    fun fetch(context: Context, node: CoreMember, e: CoreMember.Copy, part: Media.Part): File {
+    fun fetch(context: Context, group: LiveGroup, e: Copy, part: MediaPart): File {
         val dir = File(context.cacheDir, DIR).apply { mkdirs() }
-        val f = File(dir, "copy-${e.id}.${extension(part.type.orEmpty())}")
+        val f = File(dir, "copy-${e.id.hex()}.${extension(part.type)}")
         if (f.length() == part.size && f.exists()) return f
         val tmp = File(dir, f.name + ".part")
         try {
-            val got = Files.fetch(context, node, e).firstOrNull { !it.dir && it.type == part.type && it.size == part.size }
+            val got = Files.fetch(context, group, e).firstOrNull { !it.dir && it.type == part.type && it.size == part.size && it.file_.isNotEmpty() }
                 ?: throw LiveGroup.Unavailable("the copy came without its image")
-            if (!got.file.renameTo(tmp) && !runCatching { got.file.copyTo(tmp, overwrite = true) }.isSuccess) throw IOException("the image could not be saved")
+            val from = File(got.file_)
+            if (!from.renameTo(tmp) && !runCatching { from.copyTo(tmp, overwrite = true) }.isSuccess) throw IOException("the image could not be saved")
             if (!tmp.renameTo(f)) throw IOException("the image could not be saved")
         } finally {
             tmp.delete()

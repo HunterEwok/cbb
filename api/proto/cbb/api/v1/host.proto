@@ -1,0 +1,441 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+// The host section: what the app's platform code does for the engine.
+// Screens never call it.
+syntax = "proto3";
+
+package cbb.api.v1;
+
+import "cbb/api/v1/common.proto";
+
+// host.found: the platform found a device of the group (phones).
+message HostFound {
+  // The platform's name for the peer.
+  string key = 1;
+  // host:port, including loopback for tunnels.
+  repeated string addrs = 2;
+  bytes device = 3;
+}
+
+// host.lost
+message HostLost {
+  string key = 1;
+}
+
+// host.listen: open the port for pairing at home.
+message HostListen {
+  // 0 for any free port.
+  uint32 port = 1;
+}
+
+message HostListenResult {
+  uint32 port = 1;
+}
+
+// host.pause: the app went to the background.
+message HostPause {}
+
+message HostResume {}
+
+// host.wait: wait until a device connects (background refresh).
+message HostWait {
+  uint32 timeout_ms = 1;
+}
+
+message HostWaitResult {
+  bool connected = 1;
+}
+
+// host.new_device_key: a device key kept in a file (platforms without a
+// key store).
+message HostNewDeviceKey {}
+
+message HostNewDeviceKeyResult {
+  bytes pkcs8 = 1 [(cbb.api.v1.secret) = true];
+  // 65-byte uncompressed SEC1 point.
+  bytes public = 2;
+}
+
+// host.group_key: the key this device signs the group's changes with from
+// now on, as EngineConfig.group_key names it: the app made a new key for
+// the main device, to create a group or to become the main device.
+message HostGroupKey {
+  // 65-byte uncompressed SEC1 point; empty for none.
+  bytes key = 1;
+}
+
+// host.sign_digest
+message HostSignDigest {
+  bytes pkcs8 = 1 [(cbb.api.v1.secret) = true];
+  bytes digest = 2;
+}
+
+message HostSignDigestResult {
+  bytes sig = 1;
+}
+
+// host.qr_read: decode QR codes from a camera frame (capability qr.read).
+message HostQrRead {
+  // 8-bit grayscale.
+  bytes gray = 1;
+  uint32 width = 2;
+  uint32 height = 3;
+  uint32 stride = 4;
+}
+
+message HostQrReadResult {
+  repeated string texts = 1 [(cbb.api.v1.secret) = true];
+}
+
+// host.card: seal or open the recovery secret on a YubiKey (capability
+// recovery.card). The card exchange itself goes through the host's card
+// callback.
+message HostCard {
+  oneof op {
+    Seal seal = 1;
+    Open open = 2;
+  }
+  // "apdu", "ccid_bulk" or "pcsc".
+  string transport = 3;
+  // The group, in hex or its first 16 hex digits.
+  string group = 4;
+
+  message Seal {
+    string pin = 1 [(cbb.api.v1.secret) = true];
+    string recovery = 2 [(cbb.api.v1.secret) = true];
+    bytes management = 3 [(cbb.api.v1.secret) = true];
+  }
+  message Open {
+    string pin = 1 [(cbb.api.v1.secret) = true];
+  }
+}
+
+message HostCardResult {
+  // seal: the slot written and whether the card kept its default key.
+  uint32 slot = 1;
+  bool default_key = 2;
+  // open: the recovery secret, for process change_root.
+  bytes secret = 3 [(cbb.api.v1.secret) = true];
+}
+
+// host.attest.evidence: this device's attestation of its key, sent to the
+// group.
+message HostAttestEvidence {
+  repeated bytes evidence = 1;
+}
+
+// host.attest.status: the signed revocation list of attestation keys.
+message HostAttestStatus {
+  bytes keys = 1;
+  bytes status = 2;
+}
+
+message HostAttestStatusResult {
+  uint32 revoked = 1;
+  uint32 pending = 2;
+}
+
+// host.attest.verify (core 0.6, the main device): check the attestations
+// that wait.
+message HostAttestVerify {}
+
+message HostAttestVerifyResult {
+  uint32 recorded = 1;
+  uint32 pending = 2;
+}
+
+// host.period (core 0.6, the main device): sign the server credential
+// periods that are due.
+message HostPeriod {}
+
+message HostPeriodResult {
+  bool due = 1;
+  bool overdue = 2;
+}
+
+// host.push.face: the group's tag for the push service.
+message HostPushFace {}
+
+message HostPushFaceResult {
+  bytes face = 1;
+}
+
+// host.push.key: a new push key, send key and slot.
+message HostPushKey {}
+
+message HostPushKeyResult {
+  bytes key = 1 [(cbb.api.v1.secret) = true];
+  bytes send_key = 2 [(cbb.api.v1.secret) = true];
+  bytes slot = 3;
+}
+
+// host.push.limits
+message HostPushLimits {
+  uint32 env = 1;
+}
+
+message HostPushLimitsResult {
+  bool known = 1;
+  uint32 body = 2;
+  uint32 token = 3;
+  uint32 kinds = 4;
+}
+
+// host.push.registration: the frame that registers this phone for push.
+message HostPushRegistration {
+  uint64 now_ms = 1;
+  uint64 highest_seq = 2;
+  bool restart = 3;
+  // 0 turns push off.
+  uint32 kinds = 4;
+  uint32 env = 5;
+  bytes key = 6 [(cbb.api.v1.secret) = true];
+  bytes send_key = 7 [(cbb.api.v1.secret) = true];
+  bytes slot = 8;
+  bytes face = 9;
+  bytes challenge = 10;
+  oneof target {
+    bytes token = 11 [(cbb.api.v1.secret) = true];
+    UnifiedPush unifiedpush = 12;
+  }
+
+  message UnifiedPush {
+    string url = 1 [(cbb.api.v1.secret) = true];
+    bytes p256dh = 2;
+    bytes auth = 3 [(cbb.api.v1.secret) = true];
+  }
+}
+
+message HostPushRegistrationResult {
+  bytes frame = 1;
+  uint64 seq = 2;
+  uint64 highest = 3;
+  bytes key_hint = 4;
+}
+
+// host.push.send: send the registration frame to the group (empty clears).
+message HostPushSend {
+  bytes frame = 1;
+}
+
+// host.push.renewals: renewal requests that arrived since the last call.
+message HostPushRenewals {}
+
+message HostPushRenewalsResult {
+  repeated Renewal renewals = 1;
+
+  message Renewal {
+    bytes slot = 1;
+    bool ahead = 2;
+  }
+}
+
+// host.push.open: open a push body in the notification extension.
+message HostPushOpen {
+  repeated Key keys = 1;
+  bytes body = 2;
+  bytes me = 3;
+  repeated Origin origins = 4;
+  repeated Sealing sealing = 5;
+  bool too_old = 6;
+  bool halted = 7;
+  bool hints_only = 8;
+  uint64 now_ms = 9;
+  uint64 window_ms = 10;
+
+  message Key {
+    bytes key = 1 [(cbb.api.v1.secret) = true];
+    uint64 seq = 2;
+  }
+  message Origin {
+    bytes key = 1;
+    uint64 rights = 2;
+    bool frozen = 3;
+  }
+  message Sealing {
+    uint64 epoch = 1;
+    bytes secret = 2 [(cbb.api.v1.secret) = true];
+  }
+}
+
+message HostPushOpenResult {
+  uint32 key_index = 1;
+  oneof kind {
+    PushCopy copy = 2;
+    PushWaits waits = 3;
+    PushEvent event = 4;
+    bool hint = 5;
+  }
+
+  message PushCopy {
+    bytes id = 1;
+    bytes origin = 2;
+    // "text", "media", "files" or "other".
+    string type = 3;
+    bool secret = 4;
+    uint64 ttl_ms = 5;
+    string text = 6 [(cbb.api.v1.secret) = true];
+  }
+  message PushWaits {
+    bytes id = 1;
+    bytes origin = 2;
+  }
+  message PushEvent {
+    bytes id = 1;
+    // The event as the core numbers it (docs/core-api.md, "Push"): 1 joined,
+    // 2 removed, 3 waiting, 4 root, 5 own record, 6 stopped.
+    uint64 event = 2;
+    bytes device = 3;
+    uint64 time_ms = 4;
+  }
+}
+
+// host.bug.outbox (an engine inside the app, which posts nothing itself):
+// the bug reports to post now, the person's allowed ones and those whose
+// time to try again came. The app posts each body to its url and answers
+// host.bug.sent.
+message HostBugOutbox {}
+
+message HostBugOutboxResult {
+  repeated Post posts = 1;
+
+  message Post {
+    string fingerprint = 1;
+    string version = 2;
+    string url = 3;
+    bytes body = 4;
+  }
+}
+
+// host.bug.sent: the app posted a report of the outbox, or it did not go
+// and waits for its next try.
+message HostBugSent {
+  string fingerprint = 1;
+  bool ok = 2;
+  // The release the server says fixes the break, when it knows one.
+  string fixed_in = 3;
+}
+
+// host.release.check: verify a fetched release, channel, revocation list
+// or entry points file against the pinned keys.
+message HostReleaseCheck {
+  oneof what {
+    bytes release = 1;
+    bytes status = 2;
+    bytes entries = 3;
+  }
+  bytes keys = 4;
+  bytes channel = 5;
+  string name = 6;
+  uint64 now_ms = 7;
+  bytes seen = 8;
+  // The roots keys.json is checked under, for tests and drills that sign
+  // with roots of their own; none checks it under the roots the core pins.
+  repeated Root roots = 9;
+
+  message Root {
+    uint32 alg = 1;
+    // The SubjectPublicKeyInfo, DER.
+    bytes key = 2;
+    string name = 3;
+    string use = 4;
+  }
+}
+
+message HostReleaseCheckResult {
+  // The verified body, as the core decodes it.
+  bytes value = 1;
+  bytes seen = 2;
+}
+
+// host.release.named: the version a channel file names, unverified.
+message HostReleaseNamed {
+  bytes channel = 1;
+}
+
+message HostReleaseNamedResult {
+  string release = 1;
+}
+
+// host.admin.confirm (the service engine): how the person confirms the
+// admin request `request` (an encoded Request) on the control socket. The
+// app sends the request again with Request.auth as `answer` says.
+message HostAdminConfirm {
+  bytes request = 1;
+}
+
+message HostAdminConfirmResult {
+  // "none": the request needs no confirmation here (the admin socket, or
+  // an operation that changes nothing for the group). "kept": confirmed
+  // within the last 5 minutes. "authorize" (a Mac): ask Authorization
+  // Services for `right`, showing `prompt` when given, and send the
+  // authorization's external form, base64, as auth. "process" (Linux):
+  // send the start time of the app's process, as /proc/self/stat gives
+  // it, as auth; polkit asks the person. "register" (Windows): no Windows
+  // Hello key yet (host.admin.register_key on the admin socket). "sign"
+  // (Windows): sign "cbb confirm v2\n" + `action` + "\n" + `challenge` with
+  // Windows Hello and send base64(challenge) + "." + base64(signature) as
+  // auth.
+  string answer = 1;
+  bytes challenge = 2;
+  string right = 3;
+  string prompt = 4;
+  // What the person confirms, as the system shows it.
+  string action = 5;
+}
+
+// host.admin.register_key: a Windows Hello public key for confirmations.
+message HostAdminRegisterKey {
+  string user = 1;
+  bytes key = 2;
+}
+
+// host.release.offer: a signed release or entry points file to keep if
+// newer and pass to the group (the service engine).
+message HostReleaseOffer {
+  oneof what {
+    // JSON {keys, channel, release}.
+    bytes release = 1;
+    // JSON {keys, entries}.
+    bytes entries = 2;
+  }
+}
+
+// host.release.held: the newest held release or entry points file.
+message HostReleaseHeld {
+  bool entries = 1;
+}
+
+message HostReleaseHeldResult {
+  bytes file = 1;
+}
+
+// host.release.store: keep a verified release archive to serve the group.
+// The archive comes as a file, not in the message.
+message HostReleaseStore {
+  // SHA-256 of the archive.
+  bytes sha256 = 1;
+  string file = 2;
+}
+
+// host.release.get: fetch an archive from the cache or the group into a
+// file.
+message HostReleaseGet {
+  bytes sha256 = 1;
+  string into = 2;
+}
+
+// host.release.wanted: archives the group asked this hub for.
+message HostReleaseWanted {}
+
+message HostReleaseWantedResult {
+  repeated string names = 1;
+}
+
+// host.release.update_way: how cbb update reaches the server.
+message HostReleaseUpdateWay {}
+
+message HostReleaseUpdateWayResult {
+  bytes settings = 1 [(cbb.api.v1.secret) = true];
+}

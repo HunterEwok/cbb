@@ -11,11 +11,9 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
+import cbb.api.v1.Copy
+import cbb.api.v1.MediaPart
 import tools.cbb.kit.Content
-import tools.cbb.kit.Media
-import tools.cbb.kit.Member
-import tools.cbb.kit.CoreMember
-import tools.cbb.kit.Core
 import tools.cbb.kit.Blob
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -143,16 +141,13 @@ object Files {
      * its hash. It throws when the copy is over the limit, is not sealed to
      * this phone, or no connected device has it whole.
      */
-    fun fetch(context: Context, node: CoreMember, e: CoreMember.Copy): List<CoreMember.Fetched> {
-        val m = e.media ?: throw IllegalArgumentException("the copy holds no images or files")
-        if (m.size > Images.MAX_COPY) throw Content.TooLarge(m.size, Images.MAX_COPY)
+    fun fetch(context: Context, group: LiveGroup, e: Copy): List<MediaPart> {
+        if (e.media.isEmpty()) throw IllegalArgumentException("the copy holds no images or files")
+        val size = e.media.sumOf { it.size }
+        if (size > Images.MAX_COPY) throw Content.TooLarge(size, Images.MAX_COPY)
         if (e.unread) throw Content.Unread()
-        val out = File(File(context.cacheDir, FETCHED).apply { deleteRecursively(); mkdirs() }, e.id)
-        return try {
-            node.fetch(e.id, Blob.sizeOf(Images.MAX_COPY), out)
-        } catch (x: Core.Refusal) {
-            throw LiveGroup.Unavailable(x.message, x)
-        }
+        val out = File(File(context.cacheDir, FETCHED).apply { deleteRecursively(); mkdirs() }, e.id.hex())
+        return group.fetchMedia(e, out, Blob.sizeOf(Images.MAX_COPY))
     }
 
     /**
@@ -160,23 +155,23 @@ object Files {
      * Downloads/CBB, with its folders, or one image or video in the
      * gallery's album "CBB". A name taken there gets a number from Android.
      */
-    fun save(context: Context, node: CoreMember, e: CoreMember.Copy, m: Media.Manifest): Saved {
+    fun save(context: Context, group: LiveGroup, e: Copy): Saved {
         var saved = 0
         // The copy's sealed blob holds the bytes of all its files, fetched
         // and opened before any is saved.
         val parts = try {
-            fetch(context, node, e)
+            fetch(context, group, e)
         } catch (x: Exception) {
             File(context.cacheDir, FETCHED).deleteRecursively()
             throw x
         }
-        val files = parts.filter { !it.dir && it.path != null }
+        val files = parts.filter { !it.dir && it.path.isNotEmpty() && it.file_.isNotEmpty() }
         val one = files.singleOrNull()
-        val oneType = one?.let { it.type?.takeIf(::forGallery) ?: typeOf(it.path!!) }
+        val oneType = one?.let { it.type.takeIf(::forGallery) ?: typeOf(it.path) }
         val gallery = one != null && forGallery(oneType)
         for (p in files) {
-            val path = p.path!!
-            val f = p.file
+            val path = p.path
+            val f = File(p.file_)
             try {
                 val name = path.substringAfterLast('/')
                 if (gallery) {

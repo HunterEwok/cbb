@@ -35,7 +35,7 @@ final class ReleaseTests: XCTestCase {
         XCTAssertEqual(Releases.maxFile, v.max_file)
         for c in v.vectors {
             let file = { (i: Int) in Releases.File(v.files[i].data) }
-            let got = Result { try Releases.check(keys: file(c.keys), channel: file(c.channel), release: file(c.release), roots: v.roots,
+            let got = Result { try Releases.check(Tools.engine, keys: file(c.keys), channel: file(c.channel), release: file(c.release), roots: v.roots,
                                                   name: v.channel, nowMS: v.now_ms, seen: c.seen) }
             switch got {
             case let .success((r, next)):
@@ -71,7 +71,7 @@ final class ReleaseTests: XCTestCase {
         let v = try JSONDecoder().decode(V.self, from: Data(contentsOf: url.appendingPathComponent("testdata/interop/go-release.json")))
         XCTAssertEqual(v.status.count, 18)
         for c in v.status {
-            let got = Result { try Releases.checkStatus(keys: Releases.File(v.files[c.keys].data), status: Releases.File(v.files[c.status].data),
+            let got = Result { try Releases.checkStatus(Tools.engine, keys: Releases.File(v.files[c.keys].data), status: Releases.File(v.files[c.status].data),
                                                         roots: v.roots, nowMS: v.now_ms, seen: c.seen) }
             switch got {
             case let .success((st, next)):
@@ -105,7 +105,7 @@ final class ReleaseTests: XCTestCase {
         let v = try JSONDecoder().decode(V.self, from: Data(contentsOf: url.appendingPathComponent("testdata/interop/go-entries.json")))
         XCTAssertEqual(v.vectors.count, 14)
         for c in v.vectors {
-            let got = Result { try Releases.checkEntries(entriesSet(c.keys, c.entries), roots: v.roots, nowMS: v.now_ms, seen: c.seen) }
+            let got = Result { try Releases.checkEntries(Tools.engine, entriesSet(c.keys, c.entries), roots: v.roots, nowMS: v.now_ms, seen: c.seen) }
             switch got {
             case let .success((e, next)):
                 XCTAssertTrue(c.ok, c.name)
@@ -141,7 +141,7 @@ final class ReleaseTests: XCTestCase {
         let v = try JSONDecoder().decode(V.self, from: Data(contentsOf: url.appendingPathComponent("testdata/interop/go-release-envelopes.json")))
         XCTAssertEqual(v.envelopes.count, 61)
         for c in v.envelopes {
-            let got = Result { try Releases.check(keys: Releases.File(v.keys.data), channel: Releases.File(v.channel_file.data), release: Releases.File(c.release),
+            let got = Result { try Releases.check(Tools.engine, keys: Releases.File(v.keys.data), channel: Releases.File(v.channel_file.data), release: Releases.File(c.release),
                                                   roots: v.roots, name: v.channel, nowMS: v.now_ms, seen: Releases.Seen()) }
             switch got {
             case .success: XCTAssertTrue(c.ok, c.name)

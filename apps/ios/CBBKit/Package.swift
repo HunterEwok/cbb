@@ -1,25 +1,40 @@
 // swift-tools-version:5.9
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// CBBKit is the phone app's way to the Rust core (CCbbCore): the member,
-// pairing, the recovery key and the group's state, with no UI. It runs on
-// Linux too. The core's static library comes from ffi/bind.sh: the kit's
-// tests run as swift test -Xlinker -L<its folder>.
+// CBBKit is the phone app's way to the app API's engine inside the app
+// (CCbbCore's cbb_engine_*, docs/api.md), with no UI; CBBAPI is the API's
+// messages, written from api/proto by api/gen.sh; CBBModel is what the
+// screens read of them, the device tiles and why a device does not sync.
+// The Mac app shares CBBAPI and CBBModel, without the core.
+// It runs on Linux too. The core's static library comes from ffi/bind.sh:
+// the kit's tests run as swift test -Xlinker -L<its folder>.
 import PackageDescription
 
 let package = Package(
     name: "CBBKit",
     platforms: [.iOS(.v17), .macOS(.v14)],
-    products: [.library(name: "CBBKit", targets: ["CBBKit"])],
+    products: [
+        .library(name: "CBBKit", targets: ["CBBKit"]),
+        .library(name: "CBBAPI", targets: ["CBBAPI"]),
+        .library(name: "CBBModel", targets: ["CBBModel"]),
+    ],
     dependencies: [
         // CryptoKit's API, on Linux too; on Apple platforms it uses CryptoKit.
         .package(url: "https://github.com/apple/swift-crypto.git", "4.0.0"..<"6.0.0"),
+        // The API's messages (Protobuf), and the generator api/gen.sh runs.
+        .package(url: "https://github.com/apple/swift-protobuf.git", "1.41.0"..<"2.0.0"),
     ],
     targets: [
         // The Rust core's C functions (ffi/include/cbb_core.h).
         .systemLibrary(name: "CCbbCore"),
+        .target(name: "CBBAPI", dependencies: [
+            .product(name: "SwiftProtobuf", package: "swift-protobuf"),
+        ]),
+        .target(name: "CBBModel", dependencies: ["CBBAPI"]),
         .target(name: "CBBKit", dependencies: [
             "CCbbCore",
+            "CBBAPI",
+            "CBBModel",
             .product(name: "Crypto", package: "swift-crypto"),
         ], linkerSettings: [
             .linkedLibrary("cbb_ffi"),

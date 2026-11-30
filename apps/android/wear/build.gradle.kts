@@ -16,7 +16,10 @@ val release = Properties().apply { rootDir.resolve("version.properties").reader(
 
 android {
     namespace = "tools.cbb.wear"
-    compileSdk = 37
+    // Android 17's first minor release (37.1), which Compose 1.13 builds against.
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "tools.cbb"
@@ -61,7 +64,7 @@ dependencies {
     implementation("com.google.android.gms:play-services-wearable:20.0.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.11.0")
 
-    implementation(platform("androidx.compose:compose-bom:2026.09.00"))
+    implementation(platform("androidx.compose:compose-bom:2026.11.01"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.wear.compose:compose-foundation:1.5.0")

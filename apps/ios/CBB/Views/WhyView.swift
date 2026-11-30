@@ -3,6 +3,8 @@
 
 #if canImport(CBBKit)
 import CBBKit
+#else
+import CBBModel
 #endif
 import SwiftUI
 

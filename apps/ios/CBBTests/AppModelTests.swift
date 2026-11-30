@@ -93,8 +93,9 @@ final class AppModelTests: XCTestCase {
 
     /// A notice names a device the group lists by its name, and one it
     /// does not list by its ID.
-    func testNoticeNamesTheDevice() throws {
-        let n = try JSONDecoder().decode(Notice.self, from: Data(#"{"id":"s","kind":"admins_silent","args":{"device":"deck","days_left":12}}"#.utf8))
+    func testNoticeNamesTheDevice() {
+        var n = Notice()
+        (n.id, n.kind, n.args) = ("s", "admins_silent", ["device": "deck", "days_left": "12"])
         XCTAssertEqual(NoticesCard.text(n, names: ["deck": "steamdeck"]),
                        String(localized: "No word from the admin \("steamdeck") for a long time: its admin rights end in \(12) days unless it connects.", bundle: .app))
         XCTAssertEqual(NoticesCard.text(n, names: [:]),
@@ -149,11 +150,11 @@ final class AppModelTests: XCTestCase {
     final class FakeGroup: GroupController {
         var hasGroup = false
         /// The member's view, the changes sent to it, and whether it refuses them.
-        var tiles: Arrangement.View<CoreMember.TileDevice>?
+        var tiles: Arrangement.View<String>?
         var ops: [Arrangement.Op] = []
         var refuse = false
         struct Refused: Error {}
-        func view(_ op: Arrangement.Op?) throws -> Arrangement.View<CoreMember.TileDevice>? {
+        func view(_ op: Arrangement.Op?) throws -> Arrangement.View<String>? {
             if let op {
                 if refuse { throw Refused() }
                 ops.append(op)
@@ -185,18 +186,18 @@ final class AppModelTests: XCTestCase {
             syncOff = on ? nil : AppModel.Hold(ms: forMS > 0 ? Int64(Date().timeIntervalSince1970 * 1000) + forMS : 0)
         }
         func setMuted(_ id: String, _ on: Bool, forMS: Int64) async throws {
-            guard isAdmin else { throw PhoneGroup.Failure.notAdmin }
+            guard isAdmin else { throw LiveGroup.Failure.notAdmin }
             if let i = computers.firstIndex(where: { $0.id == id }) {
                 computers[i].muted = on ? AppModel.Hold(ms: forMS > 0 ? Int64(Date().timeIntervalSince1970 * 1000) + forMS : 0) : nil
             }
         }
         func remove(_ id: String) async throws { computers.removeAll { $0.id == id } }
         func rename(_ id: String, to name: String) async throws {
-            guard !name.isEmpty else { throw PhoneGroup.Failure.invalidName }
+            guard !name.isEmpty else { throw Engine.Failure(code: "api/args", kind: .refused, message: "a name has 1 to 64 characters") }
             if let i = computers.firstIndex(where: { $0.id == id }) { computers[i].name = name }
         }
         func makeAdmin(_ id: String) async throws {
-            guard let i = computers.firstIndex(where: { $0.id == id && $0.canMakeAdmin }) else { throw PhoneGroup.Failure.notRoot }
+            guard let i = computers.firstIndex(where: { $0.id == id && $0.canMakeAdmin }) else { throw LiveGroup.Failure.notRoot }
             (computers[i].admin, computers[i].canMakeAdmin) = (true, false)
         }
         var removed = false
@@ -298,7 +299,7 @@ final class AppModelTests: XCTestCase {
         XCTAssertNil(AppModel.Hold(ms: 1_000))
         XCTAssertNil(AppModel.Hold(ms: nil))
         XCTAssertEqual(AppModel.Hold(ms: 0), AppModel.Hold(until: nil))
-        XCTAssertEqual(AppModel.describe(CoreMember.Failure.muted, details: false, log: false), String(localized: "An admin muted this phone, so its copies stay on it.", bundle: .app))
+        XCTAssertEqual(AppModel.describe(LiveGroup.Failure.muted, details: false, log: false), String(localized: "An admin muted this phone, so its copies stay on it.", bundle: .app))
     }
 
     func testMakeAdmin() async {
@@ -327,8 +328,8 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(m.arranged.map(\.id), ["d:me", "d:a", "d:b", "d:c"])
         XCTAssertFalse(m.customOrder)
 
-        g.tiles = .init(tiles: [.device(.init(id: "me")), .collection(id: "c1", name: "Office", devices: [.init(id: "a"), .init(id: "c")]),
-                                .device(.init(id: "b"))], online: 2, others: 3, custom: true)
+        g.tiles = .init(tiles: [.device("me"), .collection(id: "c1", name: "Office", devices: ["a", "c"]), .device("b")],
+                        online: 2, others: 3, custom: true)
         XCTAssertEqual(m.newCollection("Office", devices: ["a", "c"]), "c1")
         XCTAssertEqual(g.ops, [.new(name: "Office", devices: ["a", "c"])])
         XCTAssertEqual(m.arranged.map(\.id), ["d:me", "c:c1", "d:b"])

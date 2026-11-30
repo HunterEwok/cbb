@@ -43,23 +43,23 @@ class PushTest {
 
     @Test
     fun keysLimitsAndRegistration() {
-        val a = Push.newKeys()
-        val b = Push.newKeys()
+        val a = Push.newKeys(Tools.engine)
+        val b = Push.newKeys(Tools.engine)
         assertEquals(32, a.key.size)
         assertEquals(16, a.slot.size)
         assertFalse(a.key.contentEquals(b.key) || a.sendKey.contentEquals(b.sendKey) || a.slot.contentEquals(b.slot))
-        val fcm = Push.limits(Push.Env.FCM)
+        val fcm = Push.limits(Tools.engine, Push.Env.FCM)
         assertTrue(fcm.known)
         assertEquals(Push.Kinds.COPIES or Push.Kinds.EVENTS, fcm.kinds)
-        assertFalse(Push.limits(200).known)
+        assertFalse(Push.limits(Tools.engine, 200).known)
         val now = 1_800_000_000_000L
         fun reg(highest: Long?, restart: Boolean = false, face: ByteArray? = FACE, key: ByteArray = a.key) =
-            Push.registration(highest, now, restart, Push.Kinds.COPIES, Push.Env.FCM, bytes(7, 160), key = key, sendKey = a.sendKey, slot = a.slot, face = face)
+            Push.registration(Tools.engine, highest, now, restart, Push.Kinds.COPIES, Push.Env.FCM, bytes(7, 160), key = key, sendKey = a.sendKey, slot = a.slot, face = face)
         val r = reg(null)
         assertEquals(now, r.seq)
         assertEquals(now, r.highest)
         assertEquals(8, r.keyHint?.size)
-        val off = Push.registration(r.highest, now, kinds = 0)
+        val off = Push.registration(Tools.engine, r.highest, now, kinds = 0)
         assertEquals(r.seq + 1, off.seq)
         assertNull(off.keyHint)
         // Saved while the clock was two days ahead: above it until a member
@@ -76,21 +76,21 @@ class PushTest {
         assertEquals(now + 1000, falseAhead.highest)
         // Another face signs other bytes.
         assertFalse(reg(r.seq, face = bytes(5, 16)).frame.contentEquals(reg(r.seq).frame))
-        // A key not 32 bytes, a face not 16 or none: code 18.
+        // A key not 32 bytes, a face not 16 or none: the core refuses.
         for (bad in listOf({ reg(null, key = ByteArray(31)) }, { reg(null, face = ByteArray(15)) }, { reg(null, face = null) })) {
-            assertEquals(18, assertFailsWith<Core.Refusal> { bad() }.code)
+            assertEquals("core/refused", assertFailsWith<Engine.Failure> { bad() }.code)
         }
         // A UnifiedPush endpoint the core takes, and a plain-HTTP one it refuses.
         val p256dh = UNIFIED_POINT
-        Push.registration(null, now, kinds = 1, env = Push.Env.UNIFIED_PUSH, unifiedPush = Push.UnifiedPush("https://up.example.org/x", p256dh, bytes(1, 16)), key = a.key, sendKey = a.sendKey, slot = a.slot, face = FACE)
-        assertFailsWith<Core.Refusal> {
-            Push.registration(null, now, kinds = 1, env = Push.Env.UNIFIED_PUSH, unifiedPush = Push.UnifiedPush("http://up.example.org/x", p256dh, bytes(1, 16)), key = a.key, sendKey = a.sendKey, slot = a.slot, face = FACE)
+        Push.registration(Tools.engine, null, now, kinds = 1, env = Push.Env.UNIFIED_PUSH, unifiedPush = Push.UnifiedPush("https://up.example.org/x", p256dh, bytes(1, 16)), key = a.key, sendKey = a.sendKey, slot = a.slot, face = FACE)
+        assertFailsWith<Engine.Failure> {
+            Push.registration(Tools.engine, null, now, kinds = 1, env = Push.Env.UNIFIED_PUSH, unifiedPush = Push.UnifiedPush("http://up.example.org/x", p256dh, bytes(1, 16)), key = a.key, sendKey = a.sendKey, slot = a.slot, face = FACE)
         }
     }
 
     @Test
     fun theVaultRegistersOnlyWhatChanged() {
-        val vault = PushVault(MemoryStore())
+        val vault = PushVault(MemoryStore(), Tools.engine)
         val me = bytes(1, 16)
         val token = bytes(7, 160)
         val devices = PushVault.Devices(listOf(me, bytes(2, 16), bytes(3, 16)), me)
@@ -179,7 +179,7 @@ class PushTest {
      */
     @Test
     fun leavingTurnsPushOffThereAndRetiresTheSendKey() {
-        val vault = PushVault(MemoryStore())
+        val vault = PushVault(MemoryStore(), Tools.engine)
         val me = bytes(1, 16)
         val token = bytes(7, 160)
         val on = assertNotNull(vault.register("left", me, token, env = Push.Env.FCM, kinds = 1, face = FACE))
@@ -216,7 +216,7 @@ class PushTest {
      */
     @Test
     fun unifiedPushChallengesAreKeptSparingly() {
-        val vault = PushVault(MemoryStore())
+        val vault = PushVault(MemoryStore(), Tools.engine)
         val me = bytes(1, 16)
         val up = Push.UnifiedPush("https://up.example.org/x", UNIFIED_POINT, bytes(1, 16))
         val t0 = 1_800_000_000_000L
@@ -253,7 +253,7 @@ class PushTest {
         assertTrue(vault.keep(bytes(43, 16) + newKey.keyHint!!, t1 + 120_000), "the new key's challenge is kept at once")
         assertNotNull(vault.register("g1", me, null, up2, Push.Env.UNIFIED_PUSH, 1, FACE, nowMs = t1 + 180_000), "and registered over")
         // FCM, which only the push service reaches, keeps every new challenge.
-        val fcm = PushVault(MemoryStore())
+        val fcm = PushVault(MemoryStore(), Tools.engine)
         fcm.register("g", me, bytes(7, 160), env = Push.Env.FCM, kinds = 1, face = FACE, nowMs = t0)
         val h = fcm.sender().keyHint!!
         assertTrue(fcm.keep(bytes(10, 16) + h, t0))
@@ -267,7 +267,7 @@ class PushTest {
     @Test
     fun aRealCopyShowsAcrossARotation() {
         val v = Interop.read("push-open.json").jsonObject
-        val vault = PushVault(MemoryStore())
+        val vault = PushVault(MemoryStore(), Tools.engine)
         vault.save("g", PushVault.Group(keys = listOf(Push.KeyAndSeq(b64(v.str("key")), v.getValue("seq").jsonPrimitive.long)), me = b64(v.str("me"))))
         val origins = v.getValue("origins").jsonArray.map { val o = it.jsonObject; Push.Origin(b64(o.str("key")), o.getValue("rights").jsonPrimitive.long) }
         val steps = v.getValue("steps").jsonArray
@@ -280,7 +280,7 @@ class PushTest {
             val opens = step.getValue("opens").jsonArray.map { it.jsonPrimitive.content }
             for ((name, b) in v.getValue("bodies").jsonObject) {
                 val body = b.jsonObject
-                val o = Push.open(b64(body.str("body")), c, body.getValue("now_ms").jsonPrimitive.long)
+                val o = Push.open(Tools.engine, b64(body.str("body")), c, body.getValue("now_ms").jsonPrimitive.long)
                 val what = "${step.str("name")} $name"
                 if (name in opens) {
                     assertEquals("copy", o.kind, what)
@@ -292,14 +292,14 @@ class PushTest {
             }
             val held = Push.Context(c.keys, c.me, c.origins, c.sealing, hintsOnly = true, windowMs = c.windowMs)
             val first = v.getValue("bodies").jsonObject.getValue("first").jsonObject
-            assertNull(Push.open(b64(first.str("body")), held, first.getValue("now_ms").jsonPrimitive.long).text)
+            assertNull(Push.open(Tools.engine, b64(first.str("body")), held, first.getValue("now_ms").jsonPrimitive.long).text)
         }
     }
 
     /** The vault holds what opens a body and a copy, and no field of a key that signs a record. */
     @Test
     fun theVaultHoldsNoSigningKey() {
-        val vault = PushVault(MemoryStore())
+        val vault = PushVault(MemoryStore(), Tools.engine)
         val me = bytes(1, 16)
         vault.register("g1", me, bytes(7, 160), env = Push.Env.FCM, kinds = 3, face = FACE, devices = PushVault.Devices(listOf(me), me))
         vault.opening("g1", listOf(Push.Sealing(1, ByteArray(32))), listOf(Push.Origin(ByteArray(70), 1)), 120_000, false)

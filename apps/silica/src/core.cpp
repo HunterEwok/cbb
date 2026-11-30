@@ -3,14 +3,10 @@
 
 #include "core.h"
 
-#include "platform/keystore.h"
-
 #include <cbb_core.h>
 
 #include <QCoreApplication>
 #include <QJsonDocument>
-
-#include <cstring>
 
 namespace Core {
 
@@ -90,50 +86,6 @@ QJsonValue testPanic(Failure *failure)
                     .arg(e.value(QStringLiteral("code")).toInt())
                     .arg(e.value(QStringLiteral("details")).toString())};
     return QJsonValue(e.value(QStringLiteral("code")).toInt());
-}
-
-QJsonObject take(uint8_t *answer, size_t len, const QString &what, Failure *failure)
-{
-    if (!answer) {
-        *failure = {QCoreApplication::translate("Errors", "This build of CBB is broken."), QStringLiteral("%1: no answer").arg(what)};
-        return QJsonObject();
-    }
-    const QJsonObject a = QJsonDocument::fromJson(QByteArray(reinterpret_cast<const char *>(answer), int(len))).object();
-    cbb_free(answer, len);
-    if (a.contains(QStringLiteral("error"))) {
-        const QJsonObject e = a.value(QStringLiteral("error")).toObject();
-        *failure = {e.value(QStringLiteral("message")).toString(), QStringLiteral("%1: %2").arg(what, e.value(QStringLiteral("details")).toString())};
-        return QJsonObject();
-    }
-    return a.value(QStringLiteral("ok")).toObject();
-}
-
-namespace {
-
-int32_t signWith(KeyStore::Which which, const uint8_t *digest, uint8_t *sig, size_t *sigLen, bool *pinNeeded = nullptr)
-{
-    Failure failure;
-    const QByteArray der = KeyStore::sign(QByteArray(reinterpret_cast<const char *>(digest), 32), &failure, which, pinNeeded);
-    if (der.isEmpty() || der.size() > 72) {
-        Errors::log(QStringLiteral("key: the key did not sign: %1 %2").arg(failure.message, failure.details));
-        return 1;
-    }
-    std::memcpy(sig, der.constData(), size_t(der.size()));
-    *sigLen = size_t(der.size());
-    return 0;
-}
-
-} // namespace
-
-int32_t signDigest(void *, const uint8_t *digest, uint8_t *sig, size_t *sigLen)
-{
-    return signWith(KeyStore::Which::Member, digest, sig, sigLen);
-}
-
-int32_t signAdminDigest(void *ctx, const uint8_t *digest, uint8_t *sig, size_t *sigLen)
-{
-    auto *admin = static_cast<AdminSign *>(ctx);
-    return signWith(KeyStore::Which::Admin, digest, sig, sigLen, admin ? &admin->pinNeeded : nullptr);
 }
 
 } // namespace Core

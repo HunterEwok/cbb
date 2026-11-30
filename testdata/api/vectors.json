@@ -1,0 +1,140 @@
+{
+  "comment": "Contract vectors of the app API (docs/api.md): each message's bytes. Decode, encode, compare. Written by api/tests/vectors.rs.",
+  "vectors": [
+    {
+      "name": "engine.hello",
+      "message": "Request",
+      "hex": "080110011a100a03696f731205302e372e301a027275"
+    },
+    {
+      "name": "engine.hello answer",
+      "message": "Response",
+      "hex": "0801225108011203302e361a05696e6170702205302e372e302a05302e362e3030023a0a6d656469612e73656e643a0d6d656469612e726563656976653a04707573683a0c67726f75702e61646d696e7340014803"
+    },
+    {
+      "name": "clip.send",
+      "message": "Request",
+      "hex": "08011002a201070a0568656c6c6f"
+    },
+    {
+      "name": "clip.send secret",
+      "message": "Request",
+      "hex": "08011003a2010c0a0870613535776f72641001"
+    },
+    {
+      "name": "clip.send_media",
+      "message": "Request",
+      "hex": "08011004aa012912270a09696d6167652f706e67120873686f742e706e672080102a0d2f746d702f73686f742e706e67"
+    },
+    {
+      "name": "clip.current answer",
+      "message": "Response",
+      "hex": "0805b2014f0a4d0a20070707070707070707070707070707070707070707070707070707070707070712170a100101010101010101010101010101010112034d616318dc0b20012a0568656c6c6f380140e0a712"
+    },
+    {
+      "name": "clip.current empty",
+      "message": "Response",
+      "hex": "0806b20100"
+    },
+    {
+      "name": "clip.sync off",
+      "message": "Request",
+      "hex": "08011007da01051080dddb01"
+    },
+    {
+      "name": "devices.arrange new",
+      "message": "Request",
+      "hex": "08011008d2022c222a0a044465736b121002020202020202020202020202020202121003030303030303030303030303030303"
+    },
+    {
+      "name": "devices.list answer",
+      "message": "Response",
+      "hex": "0809c202340a320a100101010101010101010101010101010112034d616320012a056d61636f73400150017a06080110012001880102900101"
+    },
+    {
+      "name": "members.remove",
+      "message": "Request",
+      "hex": "0801100ab204120a1004040404040404040404040404040404"
+    },
+    {
+      "name": "members.rights",
+      "message": "Request",
+      "hex": "0801100bba04160a100404040404040404040404040404040412020801"
+    },
+    {
+      "name": "group.lifetimes",
+      "message": "Request",
+      "hex": "0801100c8a040408c0cf24"
+    },
+    {
+      "name": "admins.freeze",
+      "message": "Request",
+      "hex": "0801100d8a05120a1005050505050505050505050505050505"
+    },
+    {
+      "name": "command.send paste",
+      "message": "Request",
+      "hex": "0801100ed2051e0a1001010101010101010101010101010101320a0a066c73202d6c612801"
+    },
+    {
+      "name": "command.send answer unknown",
+      "message": "Response",
+      "hex": "080ed2051b0a170a100101010101010101010101010101010112034d61631004"
+    },
+    {
+      "name": "away.set",
+      "message": "Request",
+      "hex": "0801100faa060408011001"
+    },
+    {
+      "name": "process.open join",
+      "message": "Request",
+      "hex": "08011010f20611120f12063132333435362205506978656c"
+    },
+    {
+      "name": "process confirm",
+      "message": "Event",
+      "hex": "f206310a027031100332290a05506978656c1207616e64726f696422170a100101010101010101010101010101010112034d6163"
+    },
+    {
+      "name": "process.answer confirm",
+      "message": "Request",
+      "hex": "08011011fa06060a0270311001"
+    },
+    {
+      "name": "error refused",
+      "message": "Response",
+      "hex": "081212360a0f7269676874732f6e6f745f726f6f7410011a214f6e6c7920746865206d61696e206465766963652063616e20646f20746869732e"
+    },
+    {
+      "name": "error unavailable",
+      "message": "Response",
+      "hex": "081312620a12656e67696e652f756e617661696c61626c6510031a1b54686973206465766963652063616e6e6f7420646f20746869732e222d67726f75702e68617264776172655f666f725f68656c70657273206e65656473207468652063706220636f7265"
+    },
+    {
+      "name": "done",
+      "message": "Response",
+      "hex": "08141a00"
+    },
+    {
+      "name": "clip arrived",
+      "message": "Event",
+      "hex": "a2014d0a20080808080808080808080808080808080808080808080808080808080808080812190a10020202020202020202020202020202021205506978656c20042a0870613535776f726440e0d403"
+    },
+    {
+      "name": "standing muted",
+      "message": "Event",
+      "hex": "aa011b18012a170a100101010101010101010101010101010112034d6163"
+    },
+    {
+      "name": "host.pause",
+      "message": "Request",
+      "hex": "08011015e20c00"
+    },
+    {
+      "name": "host.listen answer",
+      "message": "Response",
+      "hex": "0816c20c0308e839"
+    }
+  ]
+}

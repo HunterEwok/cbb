@@ -1,0 +1,383 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+//! The fake engine through the dispatcher, as an app sees it: the
+//! scenarios, the rules a screen depends on, and every process to its end.
+
+use std::sync::{Arc, Mutex};
+
+use cbb_api::v1::{self as api, event, process_state::State as Ps, request::Op, response::Result as R};
+use cbb_engine::fake::Fake;
+use cbb_engine::{API, Dispatcher, Events};
+
+struct App {
+    d: Dispatcher,
+    events: Arc<Mutex<Vec<api::Event>>>,
+    id: u64,
+}
+
+impl App {
+    fn new(scenario: &str) -> App {
+        let events = Arc::new(Mutex::new(Vec::new()));
+        let e = events.clone();
+        let sink: Events = Arc::new(move |ev| e.lock().unwrap().push(ev));
+        let cfg = api::engine_config::Fake { scenario: scenario.into(), step_ms: 0 };
+        let fake = Fake::new(&cfg, "Pixel 10", "android", sink).expect("scenario");
+        App { d: Dispatcher::new(Arc::new(fake), api::ErrorMode::Debug, Arc::new(|_: &str| {})), events, id: 0 }
+    }
+
+    fn call(&mut self, op: Op) -> Result<R, api::Error> {
+        self.id += 1;
+        let r = self.d.call(api::Request { api: API, id: self.id, op: Some(op), ..Default::default() });
+        assert_eq!(r.id, self.id);
+        match r.result.expect("a result") {
+            R::Error(e) => Err(e),
+            other => Ok(other),
+        }
+    }
+
+    fn ok(&mut self, op: Op) -> R {
+        self.call(op).unwrap_or_else(|e| panic!("refused: {e:?}"))
+    }
+
+    fn code(&mut self, op: Op) -> String {
+        match self.call(op) {
+            Err(e) => e.code,
+            Ok(r) => panic!("not refused: {r:?}"),
+        }
+    }
+
+    fn hello(&mut self) -> api::EngineHelloResult {
+        match self.ok(Op::EngineHello(api::EngineHello { app: "test".into(), ..Default::default() })) {
+            R::EngineHello(h) => h,
+            r => panic!("{r:?}"),
+        }
+    }
+
+    fn open(&mut self, kind: api::process_open::Kind) -> api::ProcessOpenResult {
+        match self.ok(Op::ProcessOpen(api::ProcessOpen { kind: Some(kind) })) {
+            R::ProcessOpen(p) => p,
+            r => panic!("{r:?}"),
+        }
+    }
+
+    fn next(&mut self, p: &str, version: u64) -> api::ProcessState {
+        match self.ok(Op::ProcessNext(api::ProcessNext { process: p.into(), version, timeout_ms: 0 })) {
+            R::ProcessState(s) => s,
+            r => panic!("{r:?}"),
+        }
+    }
+
+    fn answer(&mut self, p: &str, a: api::process_answer::Answer) -> Result<R, api::Error> {
+        self.call(Op::ProcessAnswer(api::ProcessAnswer { process: p.into(), answer: Some(a) }))
+    }
+
+    fn devices(&mut self) -> Vec<api::Device> {
+        match self.ok(Op::DevicesList(api::DevicesList { offline: true })) {
+            R::DevicesList(l) => l.devices,
+            r => panic!("{r:?}"),
+        }
+    }
+
+    fn process_events(&self) -> Vec<api::ProcessState> {
+        let events = self.events.lock().unwrap();
+        events
+            .iter()
+            .filter_map(|e| match &e.event {
+                Some(event::Event::Process(s)) => Some(s.clone()),
+                _ => None,
+            })
+            .collect()
+    }
+}
+
+fn role(r: api::engine_hello_result::Role) -> i32 {
+    r as i32
+}
+
+#[test]
+fn an_unknown_scenario_is_refused() {
+    let sink: Events = Arc::new(|_| {});
+    let cfg = api::engine_config::Fake { scenario: "moon".into(), step_ms: 0 };
+    let e = Fake::new(&cfg, "", "ios", sink).err().expect("refused");
+    assert_eq!(e.code, "engine/scenario");
+}
+
+#[test]
+fn a_new_device_creates_a_group_after_saving_its_sheet() {
+    use api::engine_hello_result::Role;
+    let mut app = App::new("no_group");
+    let h = app.hello();
+    assert!(!h.in_group);
+    assert_eq!((h.core.as_str(), h.place.as_str(), h.api), ("fake", "fake", API));
+    assert_eq!(app.code(Op::ClipSend(api::ClipSend { text: "x".into(), secret: false })), "group/none");
+
+    let p = app.open(api::process_open::Kind::CreateGroup(api::process_open::CreateGroup { name: "Home".into() }));
+    assert!(matches!(p.state.as_ref().unwrap().state, Some(Ps::Starting(_))));
+    let s = app.next(&p.process, 1);
+    let Some(Ps::ShowRecovery(sheet)) = s.state else { panic!("{s:?}") };
+    assert_eq!(sheet.text.len(), 4);
+    // The sheet waits for the person: next does not move it on.
+    assert_eq!(app.next(&p.process, s.version).version, s.version);
+    let wrong = app.answer(&p.process, api::process_answer::Answer::Confirm(true)).unwrap_err();
+    assert_eq!(wrong.code, "process/answer");
+    app.answer(&p.process, api::process_answer::Answer::Saved(true)).unwrap();
+    let last = app.process_events().pop().unwrap();
+    assert!(matches!(last.state, Some(Ps::Done(_))), "{last:?}");
+
+    let h = app.hello();
+    assert!(h.in_group);
+    assert_eq!(h.role, role(Role::Root));
+    // An ended process keeps its last state until the app lets it go.
+    let again = app.next(&p.process, 0);
+    assert!(matches!(again.state, Some(Ps::Done(_))));
+    app.ok(Op::ProcessClose(api::ProcessClose { process: p.process.clone() }));
+    assert_eq!(
+        app.code(Op::ProcessNext(api::ProcessNext { process: p.process, version: 0, timeout_ms: 0 })),
+        "process/unknown"
+    );
+}
+
+#[test]
+fn a_new_device_joins_and_sees_the_fingerprint_to_compare() {
+    use api::process_open::{Join, join::Code};
+    let mut app = App::new("no_group");
+    let no_code = app.call(Op::ProcessOpen(api::ProcessOpen {
+        kind: Some(api::process_open::Kind::Join(Join { code: None, name: "Pixel".into(), consent: false })),
+    }));
+    assert_eq!(no_code.unwrap_err().code, "api/args");
+    let p = app.open(api::process_open::Kind::Join(Join {
+        code: Some(Code::Digits("123456".into())),
+        name: "Pixel".into(),
+        consent: false,
+    }));
+    let mut version = 1;
+    let mut seen = Vec::new();
+    for _ in 0..3 {
+        let s = app.next(&p.process, version);
+        version = s.version;
+        seen.push(s.state.unwrap());
+    }
+    assert!(matches!(seen[0], Ps::Connecting(_)));
+    let Ps::ShowFingerprint(f) = &seen[1] else { panic!("{seen:?}") };
+    assert_eq!(f.fingerprint.split(' ').count(), 4, "four groups of five digits");
+    let Ps::Done(d) = &seen[2] else { panic!("{seen:?}") };
+    assert_eq!(d.admitted_by.as_ref().unwrap().name, "Mac");
+    assert!(app.hello().in_group);
+    assert_eq!(app.devices().len(), 2);
+}
+
+#[test]
+fn the_main_device_adds_a_device_only_after_the_person_confirms() {
+    let mut app = App::new("root");
+    let before = app.devices().len();
+    let p = app.open(api::process_open::Kind::AddDevice(Default::default()));
+    let Some(Ps::ShowCode(code)) = &p.state.as_ref().unwrap().state else { panic!("{p:?}") };
+    assert_eq!(code.digits.len(), 6);
+    let s = app.next(&p.process, 1);
+    assert!(matches!(s.state, Some(Ps::Connecting(_))));
+    let s = app.next(&p.process, s.version);
+    let Some(Ps::Confirm(c)) = &s.state else { panic!("{s:?}") };
+    assert!(!c.fingerprint.is_empty());
+    assert_eq!(app.devices().len(), before);
+    app.answer(&p.process, api::process_answer::Answer::Confirm(true)).unwrap();
+    assert_eq!(app.devices().len(), before + 1);
+    let changes = app.process_events();
+    assert!(matches!(changes.last().unwrap().state, Some(Ps::Done(_))));
+}
+
+#[test]
+fn a_declined_device_stays_out() {
+    let mut app = App::new("root");
+    let before = app.devices().len();
+    let p = app.open(api::process_open::Kind::Invite(Default::default()));
+    let s = app.next(&p.process, 1);
+    app.next(&p.process, s.version);
+    app.answer(&p.process, api::process_answer::Answer::Confirm(false)).unwrap();
+    let last = app.process_events().pop().unwrap();
+    assert!(matches!(last.state, Some(Ps::Closed(c)) if c.reason == "declined"));
+    assert_eq!(app.devices().len(), before);
+}
+
+#[test]
+fn a_member_may_copy_but_not_manage() {
+    let mut app = App::new("member");
+    let R::ClipCurrent(c) = app.ok(Op::ClipCurrent(Default::default())) else { panic!() };
+    let first = c.copy.expect("the scenario's copy");
+    assert!(!first.unread, "sealed to this device");
+    let R::ClipButton(b) = app.ok(Op::ClipButton(Default::default())) else { panic!() };
+    assert_eq!(b.copy.unwrap().id, first.id);
+    app.ok(Op::ClipTook(api::ClipTook { copy: first.id.clone() }));
+    let R::ClipButton(b) = app.ok(Op::ClipButton(Default::default())) else { panic!() };
+    assert!(b.copy.is_none(), "taken already");
+
+    let R::ClipSend(s) = app.ok(Op::ClipSend(api::ClipSend { text: "pa55".into(), secret: true })) else { panic!() };
+    let copy = s.copy.unwrap();
+    assert_eq!((copy.kind, copy.ttl_ms), (api::CopyKind::Secret as i32, 60_000));
+
+    let office = app.devices().into_iter().find(|d| d.name == "Office PC").unwrap();
+    assert_eq!(app.code(Op::MembersRemove(api::MembersRemove { device: office.id.clone() })), "rights/not_admin");
+    assert_eq!(
+        app.code(Op::MembersRights(api::MembersRights { device: office.id.clone(), rights: None })),
+        "rights/not_root"
+    );
+    assert_eq!(
+        app.code(Op::ProcessOpen(api::ProcessOpen {
+            kind: Some(api::process_open::Kind::AddDevice(Default::default()))
+        })),
+        "rights/not_admin"
+    );
+    let mute = api::command_send::Command::Mute(api::command_send::Mute { for_ms: 0 });
+    assert_eq!(
+        app.code(Op::CommandSend(api::CommandSend { device: office.id, command: Some(mute) })),
+        "rights/not_admin"
+    );
+}
+
+#[test]
+fn the_main_device_manages_and_the_group_reports_it() {
+    let mut app = App::new("root");
+    let devices = app.devices();
+    let mac = devices.iter().find(|d| d.name == "Mac").unwrap().clone();
+    let office = devices.iter().find(|d| d.name == "Office PC").unwrap().clone();
+    let me = devices.iter().find(|d| d.self_).unwrap().clone();
+    assert!(me.root);
+
+    let mute = |for_ms| Some(api::command_send::Command::Mute(api::command_send::Mute { for_ms }));
+    let R::CommandSend(r) = app.ok(Op::CommandSend(api::CommandSend { device: mac.id.clone(), command: mute(0) }))
+    else {
+        panic!()
+    };
+    assert_eq!(r.status, api::CommandStatus::Done as i32);
+    let R::CommandSend(r) = app.ok(Op::CommandSend(api::CommandSend { device: office.id.clone(), command: mute(0) }))
+    else {
+        panic!()
+    };
+    assert_eq!(r.status, api::CommandStatus::FailedToReach as i32);
+    assert_eq!(app.code(Op::CommandSend(api::CommandSend { device: me.id.clone(), command: mute(0) })), "devices/self");
+
+    assert_eq!(app.code(Op::AdminsFreeze(api::AdminsFreeze { device: office.id.clone() })), "rights/freeze");
+    app.ok(Op::AdminsFreeze(api::AdminsFreeze { device: mac.id.clone() }));
+    assert!(app.devices().iter().find(|d| d.id == mac.id).unwrap().frozen);
+
+    let lifetimes = api::GroupLifetimes { copy_ms: Some(10), secret_ms: None };
+    assert_eq!(app.code(Op::GroupLifetimes(lifetimes)), "group/lifetime");
+    app.ok(Op::GroupLifetimes(api::GroupLifetimes { copy_ms: Some(600_000), secret_ms: None }));
+    assert_eq!(app.code(Op::GroupLeave(Default::default())), "group/root_leaves");
+
+    app.ok(Op::MembersRemove(api::MembersRemove { device: office.id.clone() }));
+    assert_eq!(app.devices().len(), 2);
+    let changes: Vec<_> = app
+        .events
+        .lock()
+        .unwrap()
+        .iter()
+        .filter_map(|e| match &e.event {
+            Some(event::Event::GroupChanged(s)) => Some(s.copy_ttl_ms),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(changes.len(), 3, "freeze, lifetimes, removal");
+    assert_eq!(*changes.last().unwrap(), 600_000);
+}
+
+#[test]
+fn a_member_takes_the_main_device_with_its_recovery_key() {
+    use api::engine_hello_result::Role;
+    let mut app = App::new("member");
+    let p = app.open(api::process_open::Kind::ChangeRoot(Default::default()));
+    assert!(matches!(p.state.as_ref().unwrap().state, Some(Ps::NeedKey(_))));
+    let sheet = api::process_answer::Sheet { sheet: Some(api::process_answer::sheet::Sheet::Text("ABCD".into())) };
+    app.answer(&p.process, api::process_answer::Answer::Sheet(sheet)).unwrap();
+    let preview = app.process_events().pop().unwrap();
+    let Some(Ps::Preview(rows)) = preview.state else { panic!("{preview:?}") };
+    assert_eq!(rows.rows.len(), 3);
+    // Leaving a device out shows the preview again; the yes writes it.
+    let out = rows.rows[0].device.clone().unwrap().id;
+    let leave = api::process_answer::LeaveOut { devices: vec![out] };
+    app.answer(&p.process, api::process_answer::Answer::LeaveOut(leave)).unwrap();
+    let again = app.process_events().pop().unwrap();
+    let Some(Ps::Preview(again)) = again.state else { panic!("{again:?}") };
+    assert_eq!(again.rows[0].outcome, "out");
+    app.answer(&p.process, api::process_answer::Answer::Confirm(true)).unwrap();
+    let h = app.hello();
+    assert_eq!(h.role, role(Role::Root));
+    let R::GroupSnapshot(g) = app.ok(Op::GroupSnapshot(Default::default())) else { panic!() };
+    assert_eq!(g.root_generation, 2);
+}
+
+#[test]
+fn sync_off_reports_the_standing() {
+    let mut app = App::new("member");
+    let R::Standing(s) = app.ok(Op::ClipSync(api::ClipSync { on: false, for_ms: 3_600_000 })) else { panic!() };
+    assert!(s.sync_off);
+    assert_eq!(s.sync_off_until_ms, cbb_engine::fake::NOW_MS + 3_600_000);
+    let events = app.events.lock().unwrap();
+    assert!(matches!(events.last().unwrap().event, Some(event::Event::ClipStanding(_))));
+}
+
+#[test]
+fn processes_step_by_themselves_when_asked() {
+    let events = Arc::new(Mutex::new(Vec::new()));
+    let (tx, rx) = std::sync::mpsc::channel();
+    let e = events.clone();
+    let sink: Events = Arc::new(move |ev: api::Event| {
+        if let Some(event::Event::Process(s)) = &ev.event
+            && matches!(s.state, Some(Ps::Done(_)))
+        {
+            let _ = tx.send(());
+        }
+        e.lock().unwrap().push(ev);
+    });
+    let cfg = api::engine_config::Fake { scenario: "no_group".into(), step_ms: 1 };
+    let fake = Fake::new(&cfg, "", "ios", sink).unwrap();
+    let d = Dispatcher::new(Arc::new(fake), api::ErrorMode::Debug, Arc::new(|_: &str| {}));
+    let join = api::process_open::Join {
+        code: Some(api::process_open::join::Code::Qr("cbb://pair?x".into())),
+        ..Default::default()
+    };
+    let op = Op::ProcessOpen(api::ProcessOpen { kind: Some(api::process_open::Kind::Join(join)) });
+    d.call(api::Request { api: API, id: 1, op: Some(op), ..Default::default() });
+    rx.recv_timeout(std::time::Duration::from_secs(30)).expect("the join ends by itself");
+    assert_eq!(events.lock().unwrap().len(), 3);
+}
+
+#[test]
+fn what_the_fake_cannot_do_is_unavailable() {
+    let mut app = App::new("root");
+    let e = app.call(Op::HostQrRead(Default::default())).unwrap_err();
+    assert_eq!((e.code.as_str(), e.kind), ("engine/unavailable", api::error::Kind::Unavailable as i32));
+}
+
+#[test]
+fn an_invitation_reads_before_joining() {
+    let mut app = App::new("no_group");
+    let read = |app: &mut App, t: &str| app.call(Op::ProcessReadInvite(api::ProcessReadInvite { invite: t.into() }));
+    let Ok(R::ProcessReadInvite(r)) = read(&mut app, "cbb://join#phone") else { panic!() };
+    assert!(r.phone);
+    assert_eq!(read(&mut app, "hello").unwrap_err().code, "join/not_invite");
+}
+
+#[test]
+fn a_bug_report_waits_for_the_answer() {
+    let mut app = App::new("member");
+    let status = |app: &mut App| match app.ok(Op::EngineStatus(Default::default())) {
+        R::EngineStatus(s) => s.bug,
+        r => panic!("{r:?}"),
+    };
+    assert!(!status(&mut app));
+    let report = api::EngineBugReport {
+        kind: "panic".into(),
+        error: Some(api::Error { code: "app/panic".into(), details: "the screen broke".into(), ..Default::default() }),
+        ..Default::default()
+    };
+    let R::EngineBug(b) = app.ok(Op::EngineBugReport(report)) else { panic!() };
+    assert_eq!((b.action.as_str(), b.details.as_str()), ("ask", "the screen broke"));
+    assert!(status(&mut app));
+    app.ok(Op::EngineBugAnswer(api::EngineBugAnswer { allow: false, always: false }));
+    let R::EngineBug(none) = app.ok(Op::EngineBug(Default::default())) else { panic!() };
+    assert!(none.report.is_empty() && !status(&mut app));
+    let R::HostBugOutbox(out) = app.ok(Op::HostBugOutbox(Default::default())) else { panic!() };
+    assert!(out.posts.is_empty());
+    assert_eq!(app.code(Op::HostBugSent(Default::default())), "bug/unknown");
+}

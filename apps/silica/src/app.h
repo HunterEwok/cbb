@@ -16,8 +16,6 @@
 
 #include <QJsonObject>
 #include <QObject>
-
-#include <functional>
 #include <QString>
 #include <QStringList>
 #include <QTimer>
@@ -40,7 +38,8 @@ class App : public QObject
     Q_PROPERTY(bool admin READ admin NOTIFY groupChanged)
     Q_PROPERTY(bool root READ root NOTIFY groupChanged)
     // The saved group was made before 0.6, which this version no longer
-    // runs (D-126): Home says a new group is needed and offers Leave.
+    // runs (D-126): Home says a new group is needed and offers Leave
+    // (Membership::before06).
     Q_PROPERTY(bool before06 READ before06 NOTIFY groupChanged)
     Q_PROPERTY(Join *join READ join CONSTANT)
     // Pairing in a group of 0.6: the admin's window and the new phone's
@@ -96,13 +95,14 @@ public:
     // The last error as shown (with its details when Errors::showDetails()).
     QString error() const { return m_error; }
 
-    // The group's tag and this phone's device ID once it joined, else empty.
-    QString group() const { return m_member.groupTag(); }
-    QString device() const { return m_member.device; }
-    // Whether the group's root made this phone an admin.
-    bool admin() const { return m_member.isAdmin(); }
-    bool root() const { return m_member.root; }
-    bool before06() const { return m_member.before06; }
+    // The group's tag, its ID's first 8 bytes in hex, and this phone's
+    // device ID once it joined, else empty.
+    QString group() const { return m_node.group().left(16); }
+    QString device() const { return m_node.device(); }
+    // Whether the group's records make this phone an admin, or its root.
+    bool admin() const { return m_node.admin(); }
+    bool root() const { return m_node.isRoot(); }
+    bool before06() const { return m_before06; }
     Join *join() { return &m_join; }
     PairWindow *window() { return &m_window; }
     Joiner *joiner() { return &m_joiner; }
@@ -184,20 +184,23 @@ public:
     Q_INVOKABLE bool arrange(const QVariantMap &op);
     // On 0.6, moving the group's main device to this phone with the
     // recovery key, the sheet's {qr} or {text} (docs/apps.md, "Changing the
-    // main device"): changePreview asks who stays with leaveOut unticked,
-    // signing nothing (changePreviewed); changeRoot, after the admin PIN,
-    // makes the admin key in the TEE the root key and signs the change
-    // (rootChangedHere). The recovery is the sheet, or the secret a YubiKey
-    // on USB-C opened (openCard).
+    // main device"), as the engine's change_root process: changePreview
+    // asks who stays with leaveOut unticked, signing nothing
+    // (changePreviewed); changeRoot, after the admin PIN, makes the admin
+    // key in the TEE the root key and signs the change (rootChangedHere);
+    // cancelChangeRoot ends a change the person left. The recovery is the
+    // sheet, or a YubiKey on USB-C (openCard).
     Q_INVOKABLE void changePreview(const QVariantMap &recovery, const QStringList &leaveOut);
     Q_INVOKABLE void changeRoot(const QVariantMap &recovery, const QStringList &leaveOut, bool overWaiting);
+    Q_INVOKABLE void cancelChangeRoot();
     // The recovery key on a YubiKey plugged into the USB-C port, through the
-    // system's pcscd (cbb_piv's transport pcsc; docs/apps.md): openCard
-    // opens it after the PIN and a touch, for changeRoot's recovery
-    // {"secret"} (cardOpened); sealCard seals the sheet just made onto it, in
-    // its first empty retired slot, with its management key as the card
-    // keeps it (cardSealed). Both name the group, whose slot it is.
-    Q_INVOKABLE void openCard(const QString &pin);
+    // system's pcscd (the engine's card transport pcsc; docs/apps.md):
+    // openCard opens it after the PIN and a touch for a change of the main
+    // device, with leaveOut unticked (cardOpened, then changePreviewed);
+    // sealCard seals the sheet just made onto it, in its first empty
+    // retired slot, with its management key as the card keeps it
+    // (cardSealed), which ends the group's making.
+    Q_INVOKABLE void openCard(const QString &pin, const QStringList &leaveOut);
     Q_INVOKABLE void sealCard(const QString &pin);
     // Saves the sheet just made as a PDF in Documents and returns its path,
     // empty when it could not (the error is shown).
@@ -221,8 +224,9 @@ public:
     QString recoveryText() const { return m_recoveryText; }
     QStringList recoveryModules() const { return m_recoveryModules; }
     QStringList belowLevel() const { return m_belowLevel; }
-    // Leaves the group on this phone: stops the member and deletes the
-    // membership. The group still lists the phone until an admin removes it.
+    // Leaves the group on this phone: the engine deletes its files of the
+    // group (group.leave), and the keys go. The group still lists the phone
+    // until an admin removes it.
     Q_INVOKABLE void leave();
     // The admin key's PIN, which the TEE checks (docs/protocol.md, section
     // 3): pinNeeded asks for it before the admin key signs; enterPin hands
@@ -246,7 +250,7 @@ signals:
     void managed(const QString &action, const QString &device, bool ok);
     void changePreviewed(bool ok, const QVariantList &rows, bool waiting);
     void rootChangedHere(bool ok);
-    void cardOpened(bool ok, const QString &secret);
+    void cardOpened(bool ok);
     void cardSealed(bool ok);
     void arrangementChanged();
     void adminPinChanged();
@@ -271,29 +275,34 @@ private:
     void refreshAdminPin();
     void setAdminPin(const QString &state);
     void show(const QString &error);
-    // Signs action for device with extra in the request (manage's), then
-    // calls done with the member's answer when it worked.
-    void runManage(const QString &action, const QString &device, const QJsonObject &extra,
-                   std::function<void(const QJsonObject &)> done);
-    // Starts the member once the phone has both its key and a group.
+    // Sends an admin's request (request's op set), signed with the admin
+    // key off the GUI thread, after the PIN; done gets the answer when it
+    // worked, and managed(action, device, ok) tells either way.
+    void runAdmin(const QString &action, const QString &device, std::function<void(cbb_api_v1_Request &, Api::Arena &)> build,
+                  std::function<void(const Api::Response &)> done);
+    // Starts the engine once the phone has its key.
     void startMember();
     QString phoneName() const;
     QString phoneOs() const;
     int arrangement() const { return m_arrangement; }
     bool hasArrangement() const;
-    // Keeps next as the membership, or shows why it could not.
-    bool keep(const Membership &next);
+    // The making of the group and the change of its main device, as the
+    // engine's processes go.
+    void onCreated(const cbb_api_v1_ProcessState &st);
+    void onChange(const cbb_api_v1_ProcessState &st);
+    // Answers the change of root's step that waits for the recovery key.
+    void answerRecovery();
 
     OsInfo m_os;
     QString m_core;
     QString m_keyLevel = QStringLiteral("none");
     QString m_keyFingerprint;
     QByteArray m_publicKey;
-    Membership m_member;
+    bool m_before06 = false;
+    Member m_node;
     Join m_join;
     PairWindow m_window;
     Joiner m_joiner;
-    Member m_node;
     Invite m_invite;
     Events m_events;
     Bugs m_bugs;
@@ -308,4 +317,17 @@ private:
     QString m_recoveryText;
     QStringList m_recoveryModules;
     QStringList m_belowLevel;
+    int m_inviteSeconds = 3600;
+    // The making of the group: its process, and whether the answer under
+    // way seals the sheet on a YubiKey.
+    Process m_create;
+    bool m_sealing = false;
+    // The change of the main device: its process, the recovery key it reads
+    // ({qr}, {text} or {card: pin}), the devices to leave out, whether they
+    // were sent, and the last preview.
+    Process m_change;
+    QVariantMap m_changeRecovery;
+    QStringList m_changeLeaveOut;
+    bool m_changeLeaveSent = false;
+    bool m_changeConfirming = false;
 };

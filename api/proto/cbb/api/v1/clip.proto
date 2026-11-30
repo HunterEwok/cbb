@@ -1,0 +1,134 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+// The clipboard section: send, read and take the group's copy.
+syntax = "proto3";
+
+package cbb.api.v1;
+
+import "cbb/api/v1/common.proto";
+
+// A copy of the group as a screen sees it.
+message Copy {
+  // Copy ID; the sync button and clip.took name the copy by it.
+  bytes id = 1;
+  DeviceRef origin = 2;
+  // Since this device received the copy, by its own clock.
+  uint64 age_ms = 3;
+  CopyKind kind = 4;
+  // Text, or the plain-text alternative of media; empty for a hidden
+  // secret.
+  string text = 5 [(cbb.api.v1.secret) = true];
+  // Images and files; absent for text.
+  repeated MediaPart media = 6;
+  // Not sealed to this device, so it cannot read it: its text is empty and
+  // its media cannot be fetched.
+  bool unread = 7;
+  // Lifetime the sender stamped; 0 when the group's default applies.
+  uint64 ttl_ms = 8;
+}
+
+enum CopyKind {
+  COPY_KIND_UNSPECIFIED = 0;
+  TEXT = 1;
+  MEDIA = 2;
+  FILES = 3;
+  SECRET = 4;
+  // A secret this device does not read: "a secret was copied, it is not
+  // shown here" (cpb core only).
+  SECRET_HIDDEN = 5;
+}
+
+// One image or file of a media copy.
+message MediaPart {
+  // MIME type, for example "image/png".
+  string type = 1;
+  // Name or relative path inside the copy.
+  string path = 2;
+  bool dir = 3;
+  uint64 size = 4;
+  // Where the bytes are on this device: given by the app when sending,
+  // filled by the engine when fetched.
+  string file = 5;
+  // Small clipboard data inline instead of a file (at most 1 MiB).
+  bytes data = 6 [(cbb.api.v1.secret) = true];
+}
+
+// clip.send: send text or a secret.
+message ClipSend {
+  string text = 1 [(cbb.api.v1.secret) = true];
+  bool secret = 2;
+}
+
+message ClipSendResult {
+  Copy copy = 1;
+}
+
+// clip.send_media: send images and files.
+message ClipSendMedia {
+  string text = 1 [(cbb.api.v1.secret) = true];
+  repeated MediaPart parts = 2;
+}
+
+message ClipSendMediaResult {
+  Copy copy = 1;
+}
+
+// clip.current: the group's current copy.
+message ClipCurrent {}
+
+message ClipCurrentResult {
+  // Absent when there is none. An expired copy never gives way to an
+  // older one.
+  Copy copy = 1;
+}
+
+// clip.media: fetch the parts of a media copy into a new directory.
+message ClipMedia {
+  bytes copy = 1;
+  // A new directory on this device.
+  string into = 2;
+  // Largest total size to fetch, in bytes; 0 for the device's setting.
+  uint64 max = 3;
+}
+
+message ClipMediaResult {
+  repeated MediaPart parts = 1;
+}
+
+// clip.button: the phone's sync button.
+message ClipButton {
+  // Key of the phone's clipboard as the app sees it now.
+  string board = 1;
+}
+
+message ClipButtonResult {
+  // Send the phone's clipboard to the group first.
+  bool sends = 1;
+  // Then write this copy to the phone's clipboard; absent for none.
+  Copy copy = 2;
+}
+
+// clip.opened: the app came to the foreground.
+message ClipOpened {
+  string board = 1;
+  // The clipboard changed since the app last looked.
+  bool changed = 2;
+}
+
+// clip.took: the copy was written to this device's clipboard or saved.
+message ClipTook {
+  bytes copy = 1;
+}
+
+message ClipTookResult {}
+
+// clip.sync: this device's own sync on or off.
+message ClipSync {
+  bool on = 1;
+  // Only with on = false: for how long; 0 until turned back on.
+  uint64 for_ms = 2;
+}
+
+// clip.standing: this device's own Standing.
+message ClipStanding {}

@@ -217,3 +217,14 @@ func TestTestOnlyFiles(t *testing.T) {
 		t.Error("lib.rs does not count")
 	}
 }
+
+// TestGeneratedSwift: the kit's own Swift counts, the app API's messages
+// that swift-protobuf generated do not.
+func TestGeneratedSwift(t *testing.T) {
+	if llvmParts["swift-kit"]("/w/apps/ios/CBBKit/Sources/CBBAPI/clip.pb.swift") {
+		t.Error("a generated message counts")
+	}
+	if !llvmParts["swift-kit"]("/w/apps/ios/CBBKit/Sources/CBBKit/Engine.swift") {
+		t.Error("the kit's own code does not count")
+	}
+}

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import CBBAPI
+import CBBModel
 import SwiftUI
 
 /// What the group's records stop and what ends it, from cbb status: the
@@ -30,8 +32,10 @@ struct GroupAlerts: View {
                             if line.resolve {
                                 Button { Task { await model.resolve() } } label: { Text("Void both histories") }
                             }
-                            ForEach(line.remove, id: \.self) { name in
-                                Button(role: .destructive) { Task { await model.remove(name) } } label: { Text("Remove \(name)") }
+                            ForEach(line.remove, id: \.self) { signer in
+                                if let id = signer.id {
+                                    Button(role: .destructive) { Task { await model.remove(id) } } label: { Text("Remove \(signer.name)") }
+                                }
                             }
                         }
                         .disabled(model.busy)
@@ -51,42 +55,44 @@ struct GroupAlerts: View {
     struct Line: Identifiable {
         var text: String
         var resolve = false
-        var remove: [String] = []
+        var remove: [Conflict.Signer] = []
         /// An admin's mute of this Mac, which an admin ends.
         var unmute = false
         var id: String { text }
     }
 
-    static func lines(_ st: Control.Status?) -> [Line] {
+    static func lines(_ st: Status?) -> [Line] {
         guard let st else { return [] }
         var out: [Line] = []
         switch st.stop {
-        case "full":
+        case .full:
             out.append(Line(text: String(localized: "The group is stopped: its devices exchange only their records, no clipboard, until the group's main device decides.")))
-        case "secrets":
+        case .secrets:
             out.append(Line(text: String(localized: "The group sends no secrets until its owner decides.")))
         default:
             break
         }
-        for c in st.conflicts ?? [] {
-            let who = c.devices.isEmpty ? String(localized: "devices unknown here") : ListFormatter.localizedString(byJoining: c.devices)
+        for c in st.conflicts {
+            let names = c.signers.map(\.name)
+            let who = names.isEmpty ? String(localized: "devices unknown here") : ListFormatter.localizedString(byJoining: names)
             switch c.kind {
             case "two_histories":
                 out.append(Line(text: String(localized: "\(who) signed two histories with one key, as a stolen key or a restore from a backup would."), resolve: true))
             case "admins":
-                out.append(Line(text: String(localized: "Admins removed or froze each other without seeing it: \(who). The main device removes one of them."), remove: c.devices))
+                out.append(Line(text: String(localized: "Admins removed or froze each other without seeing it: \(who). The main device removes one of them."), remove: c.signers))
             default:
                 break
             }
         }
-        if st.muted == true {
+        if st.muted {
             if let until = MacModel.date(ms: st.mutedUntilMS) {
                 out.append(Line(text: String(localized: "An admin muted this Mac until \(until.formatted(date: .abbreviated, time: .shortened)): its copies do not reach the group."), unmute: true))
             } else {
                 out.append(Line(text: String(localized: "An admin muted this Mac: its copies do not reach the group until an admin unmutes it."), unmute: true))
             }
         }
-        if let n = st.newer, n > 0 {
+        if st.newer > 0 {
+            let n = st.newer
             out.append(Line(text: String(localized: "The group holds \(n) records of a later version: update CBB to read them.")))
         }
         return out
@@ -109,7 +115,7 @@ struct GroupNotices: View {
                         Label { Text(verbatim: s.text).fixedSize(horizontal: false, vertical: true) } icon: { Image(systemName: "info.circle") }
                             .foregroundStyle(palette.text)
                         Spacer()
-                        if s.notice.dismissable == true {
+                        if s.notice.dismissable {
                             Button { Task { await model.dismiss(s.notice) } } label: { Text("Hide") }
                                 .disabled(model.busy)
                         }
@@ -124,22 +130,22 @@ struct GroupNotices: View {
 
     /// A notice this app shows, with its sentence.
     struct Shown: Identifiable {
-        let notice: Control.Notice
+        let notice: Cbb_Api_V1_Notice
         let text: String
         var id: String { notice.id }
     }
 
     /// The notice in a sentence, with the devices by name; nil for a kind
     /// this app does not show.
-    static func text(_ n: Control.Notice, names: [String: String]) -> String? {
-        let device = n.args?.device.map { names[$0] ?? $0 } ?? ""
+    static func text(_ n: Cbb_Api_V1_Notice, names: [String: String]) -> String? {
+        let device = n.args["device"].map { names[$0] ?? $0 } ?? ""
         switch n.kind {
         case "change_arriving":
             return String(localized: "A change of the group's main device is on its way.")
         case "removals_waiting":
             return String(localized: "Removals wait until every admin has seen them.")
         case "root_room_waiting":
-            let share = "\(n.args?.percent ?? 0)%"
+            let share = "\(n.args["percent"] ?? "0")%"
             return String(localized: "Removals that wait for admins fill \(share) of the main device's room for records: bring those admins online.")
         case "ack_owed":
             return String(localized: "This Mac has a removal to confirm; it does so with your next admin action.")

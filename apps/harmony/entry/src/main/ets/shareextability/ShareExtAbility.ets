@@ -2,9 +2,9 @@
 // Copyright (C) 2026 HunterEwok
 
 // CBB in the system's Share menu (docs/apps.md, "HarmonyOS"), as the
-// iPhone's share extension: a sheet inside the share panel that sends the
-// text, the link, or the images and files at once (model/OneShot.ets),
-// without opening the app, and closes itself once they are sent.
+// iPhone's share extension: a sheet inside the share panel that keeps the
+// text, the link, or the images and files for the app, which sends them the
+// next time it runs (model/ShareQueue.ets), and closes itself.
 
 import { ShareExtensionAbility, UIExtensionContentSession, Want } from '@kit.AbilityKit';
 import { preferences } from '@kit.ArkData';
@@ -12,11 +12,10 @@ import { Errors } from '../core/Errors';
 import { setPrompt } from '../core/Keys';
 import { setResources, t } from '../core/Text';
 import { sharedOf } from '../common/Share';
-import { sendOnce } from '../model/OneShot';
-import { phoneName } from '../core/Phone';
+import { queueShared } from '../model/ShareQueue';
 import { sheet } from '../model/Sheet';
 
-// How long the sheet shows that it sent before it closes.
+// How long the sheet shows that it kept them before it closes.
 const SENT_MS: number = 1200;
 
 export default class ShareExtAbility extends ShareExtensionAbility {
@@ -26,7 +25,7 @@ export default class ShareExtAbility extends ShareExtensionAbility {
     setResources(this.context.resourceManager);
     setPrompt(t('auth_title'));
     sheet.phase = 'sending';
-    sheet.message = t('share_sending');
+    sheet.message = '';
     sheet.close = () => {
       session.terminateSelf().catch((e: Error) => Errors.log(`share: closing: ${e.message}`));
     };
@@ -43,14 +42,14 @@ export default class ShareExtAbility extends ShareExtensionAbility {
         return;
       }
       Errors.log(`share: ${shared.text.length > 0 ? 'a text' : ''} ${shared.files.length} files, from the Share menu`);
-      const failure = await sendOnce(this.context.filesDir, shared, phoneName());
+      const failure = queueShared(this.context.filesDir, shared);
       if (failure !== undefined) {
         sheet.phase = 'failed';
         sheet.message = Errors.shown(failure);
         return;
       }
       sheet.phase = 'sent';
-      sheet.message = t('share_sent');
+      sheet.message = t('share_queued');
       setTimeout(() => sheet.close(), SENT_MS);
     } catch (e) {
       sheet.phase = 'failed';

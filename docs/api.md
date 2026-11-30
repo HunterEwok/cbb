@@ -1,0 +1,275 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+# The app API
+
+For engineers who write an app's screens or an engine behind them. This page specifies the
+messages between an app and its engine: the Protobuf schema in `api/proto/cbb/api/v1/`, the
+Rust types generated from it (the `cbb-api` crate), and the contract vectors in
+`testdata/api/vectors.json`. The core's own JSON entry point is on
+[The core's entry point](core-api.md); the protocol between devices is on [Protocol](protocol.md).
+
+## Engines
+
+An app talks to one engine through one API. An engine is the code that answers the API; it is
+named by its core and its place:
+
+| Field | Values | Meaning |
+|---|---|---|
+| `core` | `0.6`, `cpb` | The core the engine runs on. |
+| `place` | `service` | Inside the `cbb` service, behind its local socket. |
+| | `inapp` | Inside the app's own process, through `ffi/` (sandboxed store builds, phones). |
+| | `fake` | A scripted engine for tests and previews. |
+
+The screens do not know which engine answers: they read `engine.hello` and hide what its
+`capabilities` lack.
+
+Every engine stands behind the same dispatcher (`cbb-engine`, `engine/src/lib.rs`), which:
+
+- refuses bytes that are no `Request` (`api/decode`) and a request whose `api` is 0 or newer than
+  the engine's (`api/version`);
+- answers a request without a known operation, which is what an operation newer than the engine
+  decodes as, with `engine/unavailable`;
+- fills `api` and `errors` in the answer to `engine.hello`;
+- turns a panic in the engine into an error of kind `BUG` (`engine/panic`);
+- logs every error it answers with its code, kind and details.
+
+### Capabilities
+
+| Capability | Meaning |
+|---|---|
+| `media.send`, `media.receive` | Images and files. |
+| `paste.receive` | This device takes remote paste. |
+| `keyboard.bluetooth` | The Linux Bluetooth keyboard. |
+| `tv.remote` | TV remotes on the home network. |
+| `actions.run` | This device runs quick actions. |
+| `relay.serve` | This device can carry the group's traffic away from home (never a phone). |
+| `push` | Push notifications. |
+| `attest` | The device attests its key. |
+| `recovery.card` | A YubiKey holds the recovery secret. |
+| `qr.read` | The engine reads QR codes from camera frames (`host.qr_read`). |
+| `admin.confirm` | The system confirms admin operations (the service engine). |
+| `presence` | A key that needs the person (Face ID, a fingerprint, a PIN) confirms dangerous commands. |
+| `group.create` | This device can create a group and hold it. |
+| `group.admins` | Core 0.6: admins, freezing and thawing them, and resolving two histories (`admins.*`). |
+
+An engine inside the app adds what the host itself provides (`EngineConfig.host`: `push`,
+`attest`, `recovery.card`, `presence`).
+
+### The fake engine
+
+`EngineConfig.fake` runs the fake engine (`engine/src/fake.rs`) through the same dispatcher, so an
+app runs on it unchanged for tests, previews and screenshots. It holds a group in memory, keeps the
+rules a screen depends on (who may do what, which answer a step takes), and reaches nothing outside
+the process. Its clock stands at `NOW_MS`.
+
+| `scenario` | The group |
+|---|---|
+| `no_group` | A new device: it joins (by any code) or creates a group. |
+| `member` | A member of a group whose main device is a Mac, with a computer offline and a copy waiting. |
+| `root` | The main device, with an admin Mac and a computer offline. |
+
+Its processes follow the states of the real ones: adding a device and inviting one show a code,
+connect, and wait for the person's `confirm`; joining connects, shows the fingerprint to compare and
+finishes; creating a group waits until the recovery sheet is `saved`; changing the main device waits
+for the recovery key and for the preview's answer. A step that does not wait moves on with
+`process.next`, or by itself every `step_ms` when that is not 0. Operations the fake does not have
+answer `engine/unavailable`.
+
+## The engine inside the app
+
+`ffi/` runs an engine in the app's own process (`ffi/src/engine.rs`), declared in
+`ffi/include/cbb_core.h`. Its bytes are Protobuf, unlike the core's JSON functions on
+[The core's entry point](core-api.md):
+
+| Function | What it does |
+|---|---|
+| `cbb_engine_open(config, len, host, answer, answer_len)` | Starts the engine `config` (an encoded `EngineConfig`) asks for, writes an encoded `Response` (`done` or the error) to `answer`, and returns the engine, `NULL` when it did not start. |
+| `cbb_engine_call(e, request, len, answer_len)` | Answers an encoded `Request` with an encoded `Response`. An operation that waits for the network or a person blocks, so the app calls it off its main thread. |
+| `cbb_engine_close(e)` | Stops the engine. The pointer stays valid for the rest of the process, so a call on another thread still gets an answer (`engine/closed`). |
+
+Every answer goes back with `cbb_free`. The host (`cbb_host`) gives the engine its callbacks,
+each callable from any thread with its `ctx`, also briefly after `cbb_engine_close`:
+
+- `sign` signs a SHA-256 digest with ECDSA P-256 with the key whose public point it is given
+  (`EngineConfig.device_key` or `group_key`, or the key `host.group_key` named since: a new key
+  the app made to create a group or to become the main device); the keys stay in the platform's
+  key store, and the host asks the person first when the key needs it.
+- `event` gets each encoded `Event`; `log` each log line.
+- `transmit` carries APDUs to a YubiKey (`recovery.card`), as `cbb_piv` does.
+
+`EngineConfig.fake` starts the fake engine. Otherwise the engine runs on the core 0.6, only in
+a library built with the feature `member` (`ffi/src/engine/v06.rs`); without it the answer is
+`engine/unavailable`. It translates each operation into the core's own calls (`cbb_member_*`,
+`cbb_window_*`, `cbb_joiner_*`, `cbb_invite_*`, `cbb_group_new`, `cbb_piv`, `cbb_qr_read`) and
+keeps the group in `EngineConfig.dir`; `keys_in_file` tells the group that the host keeps its
+keys in a file, not in a hardware key store. Its `engine.hello` names core `0.6` and place
+`inapp`, with `media.send`, `media.receive`, `group.admins`, `qr.read`, `group.create` when the
+app gave a key for the main device, and what the host provides. A refusal of the core 0.6
+arrives as `core/refused`, a failure as `core/failed`, with the core's message in `details`;
+operations a phone does not have on this core (settings, join requests, quick actions, the
+computer's own functions) answer `engine/unavailable`. It keeps its bug reports in
+`EngineConfig.dir` and hands their posts to the app ([Bug reports](#bug-reports)).
+
+## The engine in the service
+
+The `cbb` service answers the API on its own sockets, the control socket and the admin socket
+(docs/protocol.md, section 8), beside the JSON requests (`member/src/service/api.rs`). A
+connection whose first byte is 0 speaks the API: each message is a frame of a 4-byte big-endian
+length, at most 1 MiB + 64 KiB, and that many bytes of an encoded `Request`, answered by a frame
+of an encoded `Response`. A connection carries any number of requests, one at a time; after
+`events.subscribe` it carries only `Event` frames, until the app hangs up.
+
+Only CBB's own programs speak the API there (`member/src/clients.rs`). The service asks the
+system which program is at the other end and takes it when it runs as root or as the service's
+user; on a Mac whose service is signed by a developer team, when its code is valid and signed by
+the same team; on Windows whose service is signed, when its program file is validly signed by
+the same certificate; otherwise, on Linux and in unsigned
+builds, when its program file lies in the service's own folder and, on Unix, that file and every
+folder above it belong to root and nobody else may write them. Any other program gets one
+answer, `api/client` with the reason in `details`, and the connection closes. The JSON requests
+keep the socket's own rules, except a `watch` that offers a paste target or quick actions: the
+service hands remote pastes and actions only to a watcher that passes the same check.
+
+Every operation passes the same checks as its JSON request: the control socket takes the admin
+operations only once the person confirmed them with the system's prompt. The app asks how with
+`host.admin.confirm`, giving the request; the answer says what to send again in `Request.auth`
+(`none`, `kept`, `authorize` on a Mac, `process` on Linux, `register` or `sign` on Windows; see
+`host.proto`). The admin socket needs none.
+
+Its `engine.hello` names core `0.6` and place `service`, with `paste.receive`, `tv.remote`,
+`actions.run`, `relay.serve`, `group.create`, `group.admins`, `keyboard.bluetooth` on Linux and
+`admin.confirm` where the system confirms. Images and files go through `cbb-helper` on a
+computer, so it lists neither `media.send` nor `media.receive`. Pairing, joining, invitations, a
+new group and a new main device are processes; their states arrive as `process` events and
+through `process.next`. A new main device shows no preview there: the
+devices that leave the group with the change come as `leave_out` while the process waits for the
+key. `devices.display_name` renames another device, as the root or an admin, in its record. Its
+`group.snapshot` names the conflicts of the records that stop the group, with their devices.
+
+The service files its own break when it broke and started again, and posts its reports itself
+([Bug reports](#bug-reports)). `engine.status` also names the
+newest signed release the group passed around when this computer runs an older one (`update`);
+installing it stays `cbb update`, which the system's installer runs after the administrator's
+password.
+
+## Messages
+
+The same messages go over the service socket and through ffi. Each operation is named
+`section.verb` and has its own message (`clip.send` is `ClipSend`, its answer
+`ClipSendResult`).
+
+- **`Request`** `{api, id, op}`: `api` is the client's API version (`cbb_api::API`, now 1);
+  `id` comes back in the response; `op` is one operation.
+- **`Response`** `{id, result}`: the operation's result, `Done` for an operation that returns
+  nothing but success, or `Error`.
+- **`Event`**: a copy arrived (`clip_arrived`), this device's standing changed, the group
+  changed, a notice, the main device changed, the group halted, a join request, a process
+  state, and in debug mode the engine's log and its bugs.
+
+Field numbers of `Request.op` and `Response.result` are grouped by section:
+
+| Numbers | Section | File |
+|---|---|---|
+| 1–19 | engine: hello, status, events, settings | `engine.proto` |
+| 20–39 | clipboard | `clip.proto` |
+| 40–59 | devices | `devices.proto` |
+| 60–89 | group, members' rights, admins | `group.proto` |
+| 90–99 | commands to devices, quick actions | `commands.proto` |
+| 100–109 | away from home | `away.proto` |
+| 110–119 | processes: pairing, joining, invitations, a new group, a new main device | `process.proto` |
+| 120–129 | the computer's own functions: remote paste, keyboard, TV remotes | `computer.proto` |
+| 200–299 | host: what the app's platform code does for the engine; screens never call it | `host.proto` |
+
+### Processes
+
+A process (pairing, joining, an invitation, creating a group, changing the main device) is
+opened with `process.open`, moves through `ProcessState` states sent as the event `process`,
+takes the person's answers with `process.answer`, and ends `done`, `failed` or `closed`. An
+engine without an event stream answers `process.next`. Before the person joins by a remote invitation,
+`process.read_invite` says whether its text is one and whether it is a phone's. Changing the main
+device shows a preview of who stays; leaving devices out (`leave_out`) shows it again, and
+`confirm` writes the change as the last preview showed it.
+
+## Errors and logs
+
+```proto
+message Error { string code = 1; Kind kind = 2; string message = 3; string details = 4; }
+```
+
+- `code` is a stable `area/rule` code, such as `rights/not_root`.
+- `kind`: `REFUSED` (a rule forbids it; trying again will not help), `FAILED` (network, card,
+  timeout; it may work again), `UNAVAILABLE` (this engine cannot do it), `BUG` (an unexpected
+  error or a panic).
+- `message` is a short English fallback; the app shows the translation of `code`.
+- `details` is the cause: the original error and its chain, never keys, copies' contents or
+  commands' arguments.
+
+`engine.hello` returns the error mode in effect (`ErrorMode`): the app's own switch when it gives
+one (`EngineConfig.errors`), else `CBB_DEBUG` ([Error messages and details](reference/errors.md)),
+else the build. The engine always fills `details`; the mode tells the app what to show. In
+**debug** the app shows `code`, `kind` and `details` under the message and logs every error it
+shows; in **release** it shows the message only and logs the rest. An error of kind `BUG` is never hidden behind a
+general text: release mode offers its details and a bug report.
+
+## Bug reports
+
+Every engine keeps the bug reports in its folder: what was sent, what the person allowed, and
+the reports that wait to go again ([Bug reports](core-api.md#bug-reports) for the report
+itself). The same operations serve every app:
+
+- `engine.bug_report` files a break the app tells (`EngineBugReport`: `kind` `panic` or `error`,
+  the error, the build and device, the log, oldest first, and `names` the app shows, which never
+  leave the device). The engine adds its own version, system and device names, builds, filters
+  and seals the report, and answers `EngineBugResult`: the report as **Technical details** shows
+  it, what the app does (`ask`, `send` or `skip`), whether the dialog offers **Always allow**, and
+  the version that fixes this break.
+- `engine.bug` gives the report that waits for the person's answer, empty when none does;
+  `engine.status` says one waits (`bug`). One report waits at a time.
+- `engine.bug_answer` allows it, once or always, or forgets it. An allowed report, and every
+  later one once the person always allows, goes without asking.
+
+The engine in the service files its own break when it started again and posts its reports
+itself. The engine inside the app posts nothing: it tells of its own break as the `engine_bug`
+event, and the app files it with `engine.bug_report`. The app then posts what
+`host.bug.outbox` hands out (the URL and the sealed body of each report allowed or waiting to go
+again) and tells how each went with `host.bug.sent` (whether it went, and the version the server
+named as fixing it); a report that did not go waits for the next outbox, as when the network is
+back. A phone app keeps its reports in an engine of its own that holds no group key, so they
+survive leaving a group.
+
+## Secrets
+
+A field that may carry a secret, such as a secret copy's text, a key, a PIN or a recovery
+sheet, is marked with the option `[(cbb.api.v1.secret) = true]` (`common.proto`), named in full
+because `protoc` would take a bare `(secret)` for a message's own field named `secret`. Nothing may log or show
+such a field outside the place it is meant for.
+
+## Compatibility
+
+- A field number is never reused; a removed field is `reserved`.
+- Protobuf skips an unknown field, so a field newer than the engine is dropped without an error.
+  A field that changes what an operation does (a limit, a confirmation) therefore comes only with
+  a new operation or a new capability in `engine.hello`.
+- `uint64` carries counts, sizes and times in milliseconds; in ArkTS and TypeScript it arrives
+  as a `Long`.
+- A media copy's part carries a file path (`MediaPart.file`) or, for small clipboard data up to
+  1 MiB, its bytes (`MediaPart.data`).
+
+## The generated code and the checks
+
+`api/src/v1.rs` is generated from the schema with `prost-build` and `protox` (no `protoc`
+needed) and committed. `cargo test -p cbb-api` checks:
+
+- `tests/schema.rs`: the committed code matches the schema.
+- `tests/vectors.rs`: `testdata/api/vectors.json` holds the bytes of messages of every
+  section; each decodes and encodes back to the same bytes, and an unknown field is skipped.
+  A client in another language runs the same vectors: decode, encode, compare.
+
+After a change to the schema:
+
+```sh
+CBB_API_WRITE=1 cargo test -p cbb-api   # write src/v1.rs and the vectors
+cargo test -p cbb-api                   # check them
+```
+
+A changed vector is a changed contract: a field's number or type changed, which breaks the apps
+that use it.

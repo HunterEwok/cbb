@@ -3,16 +3,23 @@
 
 package tools.cbb.kit
 
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
+import cbb.api.v1.HostPushKey
+import cbb.api.v1.HostPushLimits
+import cbb.api.v1.HostPushOpen
+import cbb.api.v1.HostPushOpenResult
+import cbb.api.v1.HostPushRegistration
+import cbb.api.v1.Request
+import okio.ByteString
+import okio.ByteString.Companion.toByteString
 
 /**
  * Push to the phone whose app is closed (docs/core-api.md, "Push"): the
- * core's four calls, the Android twin of the Swift kit's `Push`. The app
- * draws the keys and makes each group's registration; its background code
- * opens what arrives. No number of the format lives here but the platforms'
- * env values the app names: the core checks them.
+ * engine's host.push operations (docs/api.md), the Android twin of the Swift
+ * kit's `Push`. The app draws the keys and makes each group's registration;
+ * its background code opens what arrives, through an engine of no group
+ * ([Engine.tools]) when the app's own is not open. No number of the format
+ * lives here but the platforms' env values the app names: the core checks
+ * them.
  */
 object Push {
     /** The platforms as the env registry numbers them. */
@@ -30,18 +37,17 @@ object Push {
     /** A new push key and slot (one per group) and send key (one per token, for every group). */
     class Keys(val key: ByteArray, val sendKey: ByteArray, val slot: ByteArray)
 
-    fun newKeys(): Keys {
-        val ok = Core.run("push_key") as? JsonObject ?: throw Core.Mismatch("the answer to push_key is not an object")
-        return Keys(need(ok, "key"), need(ok, "send_key"), need(ok, "slot"))
+    fun newKeys(engine: Engine): Keys {
+        val k = engine.call(Request(host_push_key = HostPushKey())).host_push_key ?: throw Engine.Mismatch("host.push.key")
+        return Keys(k.key.toByteArray(), k.send_key.toByteArray(), k.slot.toByteArray())
     }
 
     /** What the core knows of a platform. */
     class Limits(val known: Boolean, val body: Long, val token: Long, val kinds: Long)
 
-    fun limits(env: Long): Limits {
-        val ok = Core.run("push_limits", Wire.obj("env" to Wire.num(env))) as? JsonObject
-            ?: throw Core.Mismatch("the answer to push_limits is not an object")
-        return Limits(ok.optBool("known") ?: false, ok.optLong("body") ?: 0, ok.optLong("token") ?: 0, ok.optLong("kinds") ?: 0)
+    fun limits(engine: Engine, env: Long): Limits {
+        val l = engine.call(Request(host_push_limits = HostPushLimits(env = env.toInt()))).host_push_limits ?: throw Engine.Mismatch("host.push.limits")
+        return Limits(l.known, l.body.toLong(), l.token.toLong(), l.kinds.toLong())
     }
 
     /** A UnifiedPush endpoint as the distributor gave it, with the app's RFC 8291 keys. */
@@ -69,6 +75,7 @@ object Push {
      * [unifiedPush].
      */
     fun registration(
+        engine: Engine,
         highestSeq: Long?,
         nowMs: Long,
         restart: Boolean = false,
@@ -83,38 +90,32 @@ object Push {
         challenge: ByteArray? = null,
     ): Registration {
         val on = kinds != 0L
-        val up = unifiedPush?.takeIf { on }?.let {
-            Wire.obj("url" to Wire.str(it.url), "p256dh" to Wire.bytes(it.p256dh), "auth" to Wire.bytes(it.auth))
-        }
-        val ok = Core.run(
-            "push_registration",
-            Wire.obj(
-                "highest_seq" to Wire.num(highestSeq),
-                "restart" to (if (restart) JsonPrimitive(true) else null),
-                "now_ms" to Wire.num(maxOf(0, nowMs)),
-                "kinds" to Wire.num(kinds),
-                "env" to Wire.num(env?.takeIf { on }),
-                "token" to Wire.bytes(token?.takeIf { on }),
-                "unifiedpush" to up,
-                "key" to Wire.bytes(key?.takeIf { on }),
-                "send_key" to Wire.bytes(sendKey?.takeIf { on }),
-                "slot" to Wire.bytes(slot?.takeIf { on }),
-                "face" to Wire.bytes(face?.takeIf { on }),
-                "challenge" to Wire.bytes(challenge?.takeIf { on }),
-            ),
-        ) as? JsonObject ?: throw Core.Mismatch("the answer to push_registration is not an object")
-        return Registration(
-            need(ok, "frame"),
-            ok.optLong("seq") ?: throw Core.Mismatch("push_registration: no seq"),
-            ok.optLong("highest") ?: throw Core.Mismatch("push_registration: no highest"),
-            ok.optBytes("key_hint"),
+        fun b(x: ByteArray?): ByteString = x?.takeIf { on }?.toByteString() ?: ByteString.EMPTY
+        val r = HostPushRegistration(
+            now_ms = maxOf(0, nowMs),
+            highest_seq = highestSeq ?: 0,
+            restart = restart,
+            kinds = kinds.toInt(),
+            env = env?.takeIf { on }?.toInt() ?: 0,
+            key = b(key),
+            send_key = b(sendKey),
+            slot = b(slot),
+            face = b(face),
+            challenge = b(challenge),
+            token = token?.takeIf { on && unifiedPush == null }?.toByteString(),
+            unifiedpush = unifiedPush?.takeIf { on }?.let {
+                HostPushRegistration.UnifiedPush(url = it.url, p256dh = it.p256dh.toByteString(), auth = it.auth.toByteString())
+            },
         )
+        val a = engine.call(Request(host_push_registration = r)).host_push_registration ?: throw Engine.Mismatch("host.push.registration")
+        if (a.frame.size == 0) throw Engine.Mismatch("host.push.registration: no frame")
+        return Registration(a.frame.toByteArray(), a.seq, a.highest, a.key_hint.takeIf { it.size > 0 }?.toByteArray())
     }
 
     /** A push key with the registration number it was sent with. */
     class KeyAndSeq(val key: ByteArray, val seq: Long)
 
-    /** A device the app last saved, as `push_open` checks an origin. */
+    /** A device the app last saved, as host.push.open checks an origin. */
     class Origin(val key: ByteArray, val rights: Long, val frozen: Boolean = false)
 
     /** One of the phone's sealing secrets, of an epoch in the group's window. */
@@ -147,38 +148,34 @@ object Push {
         val windowMs: Long? = null,
     )
 
-    /** Opens a body with the group's keys; throws a [Core.Refusal] (code 18) when none opens it. */
-    fun open(body: ByteArray, c: Context, nowMs: Long): Opened {
-        val ok = Core.run(
-            "push_open",
-            Wire.obj(
-                "keys" to JsonArray(c.keys.map { Wire.obj("key" to Wire.bytes(it.key), "seq" to Wire.num(it.seq)) }),
-                "body" to Wire.bytes(body),
-                "me" to Wire.bytes(c.me),
-                "origins" to JsonArray(c.origins.map {
-                    Wire.obj("key" to Wire.bytes(it.key), "rights" to Wire.num(it.rights), "frozen" to JsonPrimitive(it.frozen))
-                }),
-                "sealing" to JsonArray(c.sealing.map { Wire.obj("epoch" to Wire.num(it.epoch), "secret" to Wire.bytes(it.secret)) }),
-                "too_old" to JsonPrimitive(c.tooOld),
-                "halted" to JsonPrimitive(c.halted),
-                "hints_only" to JsonPrimitive(c.hintsOnly),
-                "now_ms" to Wire.num(maxOf(0, nowMs)),
-                "window_ms" to Wire.num(c.windowMs),
-            ),
-        ) as? JsonObject ?: throw Core.Mismatch("the answer to push_open is not an object")
-        return Opened(
-            kind = ok.optString("kind") ?: throw Core.Mismatch("push_open: no kind"),
-            keyIndex = (ok.optLong("key_index") ?: 0).toInt(),
-            id = ok.optBytes("id"),
-            origin = ok.optBytes("origin"),
-            type = ok.optString("type"),
-            secret = ok.optBool("secret"),
-            ttlMs = ok.optLong("ttl_ms"),
-            text = ok.optString("text"),
-            event = ok.optLong("event"),
-            device = ok.optBytes("device"),
-            timeMs = ok.optLong("time_ms"),
+    /** Opens a body with the group's keys; throws [Engine.Failure] (`core/refused`) when none opens it. */
+    fun open(engine: Engine, body: ByteArray, c: Context, nowMs: Long): Opened {
+        val o = HostPushOpen(
+            keys = c.keys.map { HostPushOpen.Key(key = it.key.toByteString(), seq = it.seq) },
+            body = body.toByteString(),
+            me = c.me.toByteString(),
+            origins = c.origins.map { HostPushOpen.Origin(key = it.key.toByteString(), rights = it.rights, frozen = it.frozen) },
+            sealing = c.sealing.map { HostPushOpen.Sealing(epoch = it.epoch, secret = it.secret.toByteString()) },
+            too_old = c.tooOld,
+            halted = c.halted,
+            hints_only = c.hintsOnly,
+            now_ms = maxOf(0, nowMs),
+            window_ms = c.windowMs ?: 0,
         )
+        val a = engine.call(Request(host_push_open = o)).host_push_open ?: throw Engine.Mismatch("host.push.open")
+        return opened(a)
+    }
+
+    private fun ByteString.orNull(): ByteArray? = takeIf { it.size > 0 }?.toByteArray()
+
+    private fun opened(a: HostPushOpenResult): Opened {
+        val i = a.key_index
+        a.copy?.let { c ->
+            return Opened("copy", i, c.id.orNull(), c.origin.orNull(), c.type, c.secret, c.ttl_ms, c.text, null, null, null)
+        }
+        a.waits?.let { w -> return Opened("waits", i, w.id.orNull(), w.origin.orNull(), null, null, null, null, null, null, null) }
+        a.event?.let { e -> return Opened("event", i, e.id.orNull(), null, null, null, null, null, e.event, e.device.orNull(), e.time_ms) }
+        return Opened("hint", i, null, null, null, null, null, null, null, null, null)
     }
 
     /** What one push carries: the sealed body, the push service's challenge (24 bytes), or both. */
@@ -220,5 +217,4 @@ object Push {
         return Delivery(b64(data["c"]), b64(data["k"]))
     }
 
-    private fun need(o: JsonObject, key: String): ByteArray = o.optBytes(key) ?: throw Core.Mismatch("push: the answer has no $key")
 }

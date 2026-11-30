@@ -90,9 +90,9 @@ final class ShareModel: ObservableObject {
         guard !media.isEmpty else { return nil }
         if media.count == 1, media[0].hasItemConformingToTypeIdentifier(UTType.image.identifier) {
             guard let image = await Images.load(media[0]), image.data.count <= maxShared else { throw TooLarge() }
-            return .media([.data(image.data, type: image.type)])
+            return .media([.picture(image.data, type: image.type)])
         }
-        var files: [(name: String, bytes: Data)] = []
+        var files: [(name: String, data: Data)] = []
         var total = 0
         for p in media {
             guard let (name, data) = await file(p) else { continue }
@@ -101,9 +101,7 @@ final class ShareModel: ObservableObject {
             files.append((name, data))
         }
         guard !files.isEmpty else { return nil }
-        // Each name made one every system takes, and unique (Content.files).
-        let names = Content.files(store: MemoryContent(maxBytes: 0), files: files.map { ($0.name, Data()) }).parts.compactMap(\.path)
-        return .media(zip(names, files).map { CoreMember.Part.bytes($1.bytes, path: $0) })
+        return .media(Cbb_Api_V1_MediaPart.files(files))
     }
 
     /// The name and bytes of a shared file.
@@ -177,16 +175,16 @@ enum OneShot {
     /// What Share sends: a text, or images or files.
     enum What {
         case text(String)
-        case media([CoreMember.Part])
+        case media([Cbb_Api_V1_MediaPart])
     }
 
     static func send(_ what: What) async throws {
-        guard try PhoneGroup.load(from: Shared.groupFile) != nil else { throw Failure.noGroup }
+        guard Shared.hasGroup else { throw Failure.noGroup }
         switch what {
         case let .text(text):
             try ShareQueue.add(text: text)
         case let .media(parts):
-            try ShareQueue.add(parts: parts.compactMap { p in p.data.map { ($0, p.type, p.path) } })
+            try ShareQueue.add(parts: parts.map { p in (p.data, p.type.isEmpty ? nil : p.type, p.path.isEmpty ? nil : p.path) })
         }
     }
 }

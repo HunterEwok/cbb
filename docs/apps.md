@@ -37,10 +37,10 @@ In the user interface, the device that holds the group's root key is called the 
      Settings button and the language menu on Start. Aurora OS (`MainPage.qml`) puts **Settings**
      in the pull-down menu, with language inside `SettingsPage.qml`. HarmonyOS (`Start.ets`) places
      language inside **Settings**.
-   - **Create a group:** Calls the Rust core (`CorePairing.newGroup` on iOS and Android,
-     `cbb_group_new` on Aurora OS and HarmonyOS) to generate a root key in hardware security storage
-     (Secure Enclave on iPhone/iPad, StrongBox or TEE on Android, OP-TEE behind an app PIN on Aurora
-     OS 5, HUKS on HarmonyOS; file keys on Aurora OS 4 and Sailfish OS). It displays the recovery
+   - **Create a group:** Runs the engine's `create_group` process ([api.md](api.md),
+     "Processes") with a root key in hardware security storage (Secure Enclave on iPhone/iPad,
+     StrongBox or TEE on Android, OP-TEE behind an app PIN on Aurora OS 5, HUKS on HarmonyOS; file
+     keys on Aurora OS 4 and Sailfish OS). It displays the recovery
      key screen once (**Write on a sheet** and **Write to YubiKey**). On iOS and Android it opens
      the home pairing window behind the recovery sheet; on Aurora OS and HarmonyOS the user opens
      the pairing window from **Add a device**. Because the recovery key is part of the group ID,
@@ -90,11 +90,14 @@ In the user interface, the device that holds the group's root key is called the 
      to **Allow**; if declined or unreadable, Home shows an icon-only system `PasteButton`. On
      Android, if automatic foreground reading fails, Home shows **Send what I copied**.
    - **One-tap triggers outside the app:**
-     - **iOS:** The **Sync clipboard** App Intent (`SyncClipboardIntent`, available in Shortcuts,
-       Spotlight, Back Tap, and Action button) runs without opening the app and fetches the latest
-       copy (or sends text passed from Shortcuts' Get Clipboard action). The **Sync clipboard**
-       home-screen widget (`SyncWidget`, iOS 18 and later) opens the app briefly to swap the
-       clipboard. The **Sync** Control Center control (`SyncControl`, iOS 18 and later) toggles
+     - **iOS:** The app's **CBB** shortcut (`apps/ios/Shortcuts/CBB.plist`, signed by
+       `apps/ios/Shortcuts/sign.sh` on a Mac into `CBB/Resources/CBB.shortcut`) runs Get
+       Clipboard, then the **Sync clipboard** action (`SyncClipboardIntent`) with its text, so it
+       sends what the phone copied or fetches the latest copy without opening the app; the
+       action alone cannot read the clipboard from the background. **Settings → Add the Back Tap
+       shortcut** hands the file to the Shortcuts app through the share sheet, and its footer
+       names the way to Back Tap, which iOS offers no link to. The **Sync clipboard**
+       home-screen widget (`SyncWidget`) opens the app briefly to swap the clipboard. The **Sync** Control Center control (`SyncControl`, iOS 18 and later) toggles
        **Sync** when in a group (it has no long press and does nothing without a group).
        **Share > Connect Beyond Borders** (`ShareViewController.swift`) accepts text, links, images,
        or files up to 50 MiB, stores them in `ShareQueue` inside the `group.tools.cbb` app group,
@@ -817,7 +820,9 @@ app therefore uses an app-specific PIN enforced by OP-TEE wherever iPhone uses F
   new device (or moving the main device with the recovery key).
 - **Leaving and file-backed targets:** Leaving deletes the admin key if the token is logged in;
   otherwise the key stays unusable and is marked stale for replacement. Aurora OS 4 and Sailfish OS
-  use `src/platform/keystore_file.cpp` (level `file`) and require no PIN.
+  use `src/platform/keystore_file.cpp` (level `file`) and require no PIN; its keys are made and
+  used through the engine's `host.new_device_key` and `host.sign_digest` on the app's engine for
+  bug reports, which holds no group key.
 
 ## Collections and the order of the tiles
 
@@ -922,9 +927,17 @@ app computes or stores its own tile order.
 ## HarmonyOS
 
 The app for HarmonyOS 5 and later (`apps/harmony`, native ArkTS/ArkUI without an Android
-compatibility layer) mirrors the Aurora OS architecture over the Rust core. A Node-API native module
-(`libcbb_napi.so`, `entry/src/main/cpp/napi_init.cpp`) wraps every C function of
-`ffi/include/cbb_core.h`, running blocking and signing calls on worker threads with Promises. Its
+compatibility layer) talks to its group only through the engine inside the app ([api.md](api.md),
+"The engine inside the app"). A Node-API native module (`libcbb_napi.so`,
+`entry/src/main/cpp/napi_init.cpp`) wraps `cbb_engine_open`, `cbb_engine_call` and
+`cbb_engine_close`, running calls on worker threads with Promises, and answers the engine's `sign`
+with the HUKS key whose point it is given, its `transmit` with the YubiKey of `setCard`, and its
+events and log lines on the main thread. The messages are protobuf.js's static code
+(`entry/src/main/ets/api`, written by `apps/harmony/api/gen.sh`); `core/Engine.ets` sets each
+request's version and ID and turns an error into a `Failure` with its code and details. Pairing,
+joining, invitations, making the group and changing its main device run as the engine's processes
+(`model/Pairing06.ets`, `model/Join.ets`, `model/Invite.ets`, `model/AppModel.ets`); the stateless
+core stays for the keyboard's layouts, QR codes from the camera and the core's version. Its
 protocol OS identifier is `harmonyos`. It provides all standard phone screens—Start, Home (tiles,
 list, and wide-screen orbit), Device detail (without Quick actions), Open window, Join window,
 Invitations, Recovery key, Change main device, Arrange and collections, Settings, Why it does not
@@ -935,29 +948,29 @@ sync, Lab, and `Before06.ets` for incompatible pre-`group.cbor` directories.
   (face, fingerprint, or PIN at ATL3) with a 30-second auth timeout (`tokenReuse = 25` s) so
   multi-signature operations prompt once.
 - **Clipboard and Share (`common/Clipboard.ets`, `common/Share.ets`, `shareextability/`,
-  `model/OneShot.ets`):** Incoming copies write freely while in the foreground (secrets set
+  `model/ShareQueue.ets`):** Incoming copies write freely while in the foreground (secrets set
   `ShareOption.LOCALDEVICE` and clear on TTL if unchanged). Reading the clipboard uses the system
   `PasteButton` (the app does not request `ohos.permission.READ_PASTEBOARD`). Opening the app uses
   `pasteboard.on('update')` change counts to apply the opening rule (D-128); tapping `PasteButton`
-  swaps the clipboard. **Share > CBB** (`ShareExtAbility`, `pages/ShareSheet.ets`) starts a
-  short-lived member in `${filesDir}/share-member` (`OneShot.ets`), sends text, links, images, or
-  files up to 50 MiB, waits up to 8 seconds for a peer (plus up to 60 seconds for file fetches), and
-  stops. Single received images go to the pasteboard; other files wait for saving via
+  swaps the clipboard. **Share > CBB** (`ShareExtAbility`, `pages/ShareSheet.ets`) queues text,
+  links, images, or files up to 50 MiB in `${filesDir}/share-queue/` (`ShareQueue.ets`, each item's
+  `item.json` written last), as the iPhone's Share extension does; the app sends the queue the next
+  time its engine starts, and the sheet says so. Single received images go to the pasteboard; other files wait for saving via
   `DocumentViewPicker`.
 - **QR codes (`common/Scan.ets`, `components/QrView.ets`):** Scan Kit reads pairing windows,
   invitations, and recovery sheets. `QrView.ets` renders QR codes from core modules for **Add a
   device**, **Send an invitation**, and the recovery sheet.
 - **Remote paste (`pages/Paste.ets`):** Admin phones send pasted or typed text (with optional Enter
-  and secret flag) and up to 20 picked files (`DocumentViewPicker`) via `cbb_member_manage` `paste`.
+  and secret flag) and up to 20 picked files (`DocumentViewPicker`) as the command `paste`.
 - **Away from home and blind relay (`pages/Relay.ets`, `model/AppModel.ets`):** Uses the Rust
-  member's user-space tunnel and blind relay. The main device configures the relay (`relay` action)
+  member's user-space tunnel and blind relay. The main device configures the relay (`away.relays`)
   and renews 30-day server credentials inside periodic `AppModel.duties()` (1 minute after start,
   then every 6 hours).
 - **Attestations (`model/AppModel.ets`, `model/Member.ets`):** Inside `AppModel.duties()`, the main
   device fetches `keys.json` and `attest-status.json` from `https://cbb.tools/attest/` at most once
-  every 24 hours and runs `manage` action `attest` via `cbb_core::attest` whenever peer attestations
-  are pending ([protocol.md](protocol.md), section 17).
-- **YubiKey (`common/YubiKey.ets`):** Connects `cbb_piv` to NFC reader mode
+  every 24 hours and hands them to the engine (`host.attest_status`, `host.attest_verify`) whenever
+  peer attestations are pending ([protocol.md](protocol.md), section 17).
+- **YubiKey (`common/YubiKey.ets`):** Connects the engine's card steps to NFC reader mode
   (`ohos.permission.NFC_TAG`, IsoDep, transport `apdu`) and USB-C CCID devices (`usbManager`,
   `setCard` bulk flag, transport `ccid_bulk`) for sealing on `Recovery.ets` and opening on
   `ChangeRoot.ets`.
@@ -976,12 +989,13 @@ sync, Lab, and `Before06.ets` for incompatible pre-`group.cbor` directories.
 - **Notifications and errors (`model/Events.ets`, `core/Errors.ets`, `model/Bugs.ets`):** Posts
   local notifications for 4 event kinds (devices joined/removed, admin changes, freezes/unfreezes,
   main-device changes) plus received files. Seven taps on version in Settings reveal **Show error
-  details**. Member panics restart the member and prompt to send a bug report in release builds
-  ([core-api.md](core-api.md), "Bug reports").
+  details**. The engine restarts a broken member by itself; its `engine_bug` event shows the
+  failure, the app files it with `engine.bug_report`, in release builds offers to send the
+  report, and posts what `host.bug.outbox` hands out ([api.md](api.md), "Bug reports").
 - **Building and checking:** The Rust core builds with OpenHarmony's free native SDK
   (`ffi/ohos-sdk.sh`, `apps/harmony/build.sh`). `apps/harmony/check.sh` runs OpenHarmony's ArkTS
   compiler and linter without a Huawei developer account, and `apps/harmony/nodetest/run.sh` runs
-  the Hypium and watch logic tests under Node.js. Building and signing the `.hap` package requires
+  the Hypium and watch logic tests under Node.js, with protobuf.js for the generated messages. Building and signing the `.hap` package requires
   DevEco Studio or HarmonyOS CLI tools and a Huawei developer account.
 
 ### HarmonyOS watches
@@ -999,11 +1013,11 @@ verified by `apps/harmony/check.sh`).
   with inline collection headers.
 - **Wear Engine setup:** Requires Wear Engine approval from Huawei, the AppGallery Connect client ID
   in `module.json5`, and the signing certificate fingerprint in `WatchState.FINGERPRINT`.
-- **Admin key hooks:** `wearable/.../model/AdminKey.ets`, `model/Link.ets`, `model/Watch.ets`, and
-  `cbb_member_manage_watch` implement HUKS screen-lock-gated P-256 key creation, `add_watch`,
-  `watch_actions`, and 600-byte chunked signing verification (`PART_BYTES = 600`). As on Apple Watch
-  and Wear OS, wrist signing is disabled in the current build (`WatchState.signs = false`, D-124;
-  see [Roadmap](roadmap.md)).
+- **Admin key:** `wearable/.../model/AdminKey.ets`, `model/Link.ets`, and `model/Watch.ets`
+  implement HUKS screen-lock-gated P-256 key creation, and the root phone writes the watch's record
+  with `devices.add_watch`. As on Apple Watch and Wear OS, the watch signs nothing from the wrist
+  in a group of 0.6 (`WatchState.signs = false`, D-124; see [Roadmap](roadmap.md)): the phone answers
+  an action with "later".
 
 ## Releasing the Android app
 
@@ -1072,7 +1086,7 @@ metadata and icon live in `apps/android/app/fastlane/metadata/android` (`en-US` 
 - Every user-facing string comes from platform localization catalogs generated from a single source,
   `apps/l10n/<language>.json`, by `go run ./tools/strings` (`tools/strings/catalog/catalog.go`):
   - Apple String Catalogs (`*.xcstrings`) for iOS, ShareExtension, NotificationService, Watch,
-    Widgets, AppShortcuts, InfoPlist, and macOS.
+    Widgets, InfoPlist, and macOS.
   - Android XML (`apps/android/app/src/main/res/values*/strings.xml` and `apps/android/wear/...`).
   - Qt translation files (`apps/silica/translations/cbb-<language>.ts`).
   - HarmonyOS resources (`apps/harmony/{entry,wearable}/src/main/resources/*/element/string.json`).

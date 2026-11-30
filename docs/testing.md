@@ -17,7 +17,7 @@ and test commands, see [Contributing](../CONTRIBUTING.md#development). For the f
 | Interop vectors | Go, Rust core, Swift kit, and Kotlin kit agree on shared formats and rules | `testdata/interop` | Every pull request in CI |
 | Frozen format vectors | Binary CBOR format, envelopes, records, commands, grants, credentials, copies, and push payloads match deterministic generators and independent readers | `testdata/format`, `the frozen format (testdata/format)` job | Every pull request in CI |
 | Formal model | Record evaluation rules satisfy safety invariants in Quint | `docs/model/records-v3.qnt`, `model of the records' rules (Quint)` job | Pull requests touching the core or model |
-| Differential fuzzing | Go, Rust core, and Kotlin kit produce identical verdicts on mutated inputs | `differential (Go, Rust, Kotlin)` job; nightly `differential, a fresh seed` | Every relevant pull request; nightly |
+| Differential fuzzing | Go and the Rust core produce identical verdicts on mutated inputs | `differential (Go, Rust)` job; nightly `differential, a fresh seed` | Every relevant pull request; nightly |
 | Cross tests | Implementations interoperate over real connections | Go service tests starting `cbb`, phone kit tests joining groups through `cbb_core` | Every pull request in CI |
 | Service tests | Full multi-member groups running real services over loopback or local networks | `internal/service`, `member/tests` | Every pull request in CI |
 | System tests | Built binaries on real operating systems: containers, sockets, clipboards, installers, upgrades, and hook isolation | `e2e`, `mdns with avahi`, `desktop clipboards`, `packaging`, `windows installer`, `OpenWrt`, `upgrade from the last release`, `test (freebsd)`, `test (linux/mips under qemu)`, `docker image`, `cbb (Rust), the optimized builds and the installers`, `a release build ignores the test hooks` | Every pull request in CI |
@@ -86,8 +86,8 @@ reader. The `the frozen format (testdata/format)` CI job runs on every pull requ
 Any change to the wire format must update [Protocol](protocol.md), [Wire format](format.md), the
 vectors, and every implementation in the same pull request.
 
-[Differential fuzzing](differential.md) mutates vectors from `testdata/interop` and checks that Go,
-the Rust core, and the Kotlin kit return identical verdicts; any disagreement is promoted to a
+[Differential fuzzing](differential.md) mutates vectors from `testdata/interop` and checks that Go
+and the Rust core return identical verdicts; any disagreement is promoted to a
 permanent vector.
 
 ## Cross tests
@@ -370,7 +370,12 @@ Every app is verified across all eight project languages (`zh`, `en`, `es`, `ru`
   to be run; its rows run on past the screen, and the audit steps the text up itself, so a row
   near the bottom edge, pushed past it by the rows above, counts as clipped although it wraps
   whole: clipped text within two rows of the edge is let through there, and the test then
-  scrolls to the version at the foot of the list. On iPhone and iPad, `ReadersUITests`
+  scrolls to the version at the foot of the list. A text the audit marks as clipped although
+  it shows whole (at a larger size some letters, such as Hindi vowel signs or a Chinese closing
+  quote, draw a little past the text's width; a padding does not help) is written with
+  `Text.hairSpaced` (`apps/ios/CBB/Views/HairSpaced.swift`): a hair space on each side, read by
+  VoiceOver without them. It goes only on a text the audit marks, never ahead of it, and the
+  audit is never weakened for it. On iPhone and iPad, `ReadersUITests`
   also tests Home's legacy-group and member notice cards in English and Arabic using `-showcase
   -showcaseAlerts -showcaseNoDevices` (a group with no device tiles, since the audit counts text
   running past the screen edge as clipped), confirming that **Hide** hides only dismissible notices. Text and iPhone button
@@ -480,8 +485,8 @@ Below the coverage table, `tools/coverage` enforces three hard gates that fail C
 | `rust-core` | Lines in `core/src`, excluding `third_party/` and `rustTestOnly` | `cargo llvm-cov nextest` across the two `cbb (Rust)` shards, merged by `cbb (Rust), the coverage` |
 | `rust-member` | Lines in `member/src`, excluding `rustTestOnly` (Rust tests alone) | Same as `rust-core` |
 | `rust-service` | Lines in `member/src` from Rust member tests and Go service/connector/phone-tunnel tests combined | `cargo llvm-cov` in `service tests on the Rust cbb, the coverage` |
-| `swift-kit` | Lines (and branches) in `apps/ios/CBBKit/Sources` | `swift test --enable-code-coverage` in `test and build (macOS), homebrew, Mac app` |
-| `kotlin-kit` | Lines (and branches) in `apps/android/kit` | JaCoCo in `Android app` |
+| `swift-kit` | Lines (and branches) in `apps/ios/CBBKit/Sources`, excluding the generated app API messages (`Sources/CBBAPI`) | `swift test --enable-code-coverage` in `test and build (macOS), homebrew, Mac app` |
+| `kotlin-kit` | Lines (and branches) in `apps/android/kit`, excluding the generated app API messages (`src/generated`) | JaCoCo in `Android app` |
 | `kotlin-watch` | Lines (and branches) in `apps/android/shared` (`WatchState` and shared design) | `createDebugUnitTestCoverageReport` (JaCoCo) in `Android app` |
 | `js-tray` | Lines in `apps/desktop/frontend` scripts | Browser coverage under `TestWindow` (`CBB_JS_COVERAGE`, LCOV) in `tray app (ubuntu-latest)` |
 | `cpp-aurora` | Lines in headless Aurora C++ sources (`apps/silica/src`: `errors.cpp`, `events.cpp`, `membership.cpp`, `core.cpp`, `platform/keystore_file.cpp`) | `apps/silica/tests/qt/run.sh` (Qt 5 + `gcovr` LCOV) in `Aurora and HarmonyOS apps' code on the computer` |

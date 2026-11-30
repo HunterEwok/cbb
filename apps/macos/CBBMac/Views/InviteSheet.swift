@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
+import CBBAPI
+import CBBModel
 import SwiftUI
 
 /// A remote invitation for a device far away (docs/protocol.md, section
-/// 12): its QR code, which cbb invite -app writes once it runs as the
-/// administrator (MacModel.invite), with its text as the fallback, and the
-/// question about the device that uses it, which the user admits only if
-/// it shows the same fingerprint. Cancel removes the file, and cbb hangs up.
+/// 12): its QR code, once the group's hub opened it (MacModel.invite),
+/// with its text as the fallback, and the question about the device that
+/// uses it, which the user admits only if it shows the same fingerprint.
+/// Cancel ends the invitation.
 struct InviteSheet: View {
     @EnvironmentObject private var model: MacModel
     @Environment(\.palette) private var palette
@@ -56,7 +58,7 @@ struct InviteSheet: View {
             } else {
                 HStack(spacing: Tokens.spacingMedium) {
                     ProgressView().controlSize(.small)
-                    Text("Allow cbb to run as the administrator; the invitation opens on the group's hub next.").foregroundStyle(palette.textDim)
+                    Text("Opening the invitation on the group's hub…").foregroundStyle(palette.textDim)
                 }
             }
             HStack {

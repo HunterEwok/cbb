@@ -6,20 +6,16 @@
 // it tells the watch the group as the phone sees it whenever that changes,
 // and turns the phone's sync or sync away from home on or off when the
 // watch asks, as Home's switches do. The root makes the watch an admin with
-// a key the watch makes and keeps; the watch's wearer then picks emergency
-// actions, which the phone has the core sign on the watch: each record or
-// command goes to the watch whole, and the watch checks it before it signs.
+// a key the watch makes and keeps; in a group of 0.6 the watch signs
+// nothing from the wrist (D-124), so it offers no actions.
 
 import { common } from '@kit.AbilityKit';
 import { preferences } from '@kit.ArkData';
-import cbb from 'libcbb_napi.so';
 import { fromBase64, toBase64 } from '../core/Bytes';
 import { Errors, Failure } from '../core/Errors';
 import { t } from '../core/Text';
 import { form } from '../common/Devices';
-import {
-  decodeAsk, encode, fit, signNotes, WatchAsk, WatchDevice, WatchNote, WatchState
-} from '../common/WatchState';
+import { decodeAsk, encode, fit, WatchAsk, WatchDevice, WatchNote, WatchState } from '../common/WatchState';
 import { Wear } from '../common/Wear';
 import { app } from './AppModel';
 import { Device } from './Member';
@@ -27,7 +23,7 @@ import { Device } from './Member';
 // How often the phone looks for its watch, and for a change to tell it.
 const LOOK_MS: number = 30000;
 const CHANGE_MS: number = 2000;
-// How long the watch's wearer has to make its key or confirm a signature.
+// How long the watch's wearer has to make its key.
 const WEARER_MS: number = 120000;
 const KEPT: string = 'watch_admin';
 
@@ -39,16 +35,6 @@ interface WatchAdmin {
   public: string;
   group: string;
   signer: string;
-}
-
-// A command's answer: done, or refused or failed with why.
-interface CommandResult {
-  status?: string;
-  reason?: string;
-}
-
-interface WatchAnswer {
-  result?: CommandResult;
 }
 
 // The state the watch shows, from the app: the devices in the phone's
@@ -113,7 +99,7 @@ export class Watch {
   private watching: number = -1;
   private told: string = '';
   private actions: Map<string, string[]> = new Map<string, string[]>();
-  // The answer the phone waits for from the watch: its key or a signature.
+  // The answer the phone waits for from the watch: its key.
   private waiting: ((a: WatchAsk | undefined) => void) | undefined = undefined;
   private waitingFor: string = '';
 
@@ -128,8 +114,6 @@ export class Watch {
         this.kept = undefined;
       }
     }
-    // The core asks the watch to sign through here (cbb_member_manage_watch).
-    cbb.setWatch((body: ArrayBuffer): Promise<ArrayBuffer> => this.signOnWatch(new Uint8Array(body)));
     this.look();
     this.looking = setInterval(() => this.look(), LOOK_MS);
   }
@@ -204,12 +188,13 @@ export class Watch {
       }
     } else if (a.type === 'away') {
       app.member.setAway(a.on);
-    } else if (a.type === 'key' || a.type === 'signed') {
+    } else if (a.type === 'key') {
       if (this.waitingFor === a.type) {
         this.answer(a);
       }
     } else if (a.type === 'act') {
-      this.act(a.action ?? '', a.device ?? '');
+      // The watch signs nothing in a group of 0.6 (D-124).
+      this.note({ type: 'done', ok: false, message: t('watch_later') });
     }
   }
 
@@ -289,51 +274,6 @@ export class Watch {
     this.told = '';
     this.tell();
     Errors.log(`watch: made an admin, ${k.device}`);
-  }
-
-  // Shows the watch a record or command in parts and waits for its
-  // signature; it rejects when the watch said no or did not answer.
-  private async signOnWatch(body: Uint8Array): Promise<ArrayBuffer> {
-    const answer = this.wait('signed');
-    for (const n of signNotes(body)) {
-      if (!(await this.note(n))) {
-        this.answer(undefined);
-        throw new Error('the watch is not reachable');
-      }
-    }
-    const a = await answer;
-    const sig = a?.sig ?? '';
-    if (sig.length === 0) {
-      throw new Error(a === undefined ? 'the watch did not answer' : 'the wearer did not sign');
-    }
-    return fromBase64(sig);
-  }
-
-  // An emergency action the watch's wearer picked, signed on the watch.
-  private async act(action: string, device: string): Promise<void> {
-    const k = this.kept;
-    if (k === undefined || !this.stillAdmin()) {
-      await this.note({ type: 'done', ok: false, message: 'the watch is no admin of the group' });
-      return;
-    }
-    const request: Record<string, Object> = {
-      'action': action.replace(new RegExp('-', 'g'), '_'), 'device': device, 'watch': k.device, 'public': k.public
-    };
-    const r = await app.member.manageWatch<WatchAnswer>(request);
-    let failure = r.failure;
-    const result = r.ok?.result;
-    if (failure === undefined && result !== undefined && result.status !== 'done') {
-      failure = new Failure(t('error_command_refused'), `watch: ${result.status ?? ''}: ${result.reason ?? ''}`);
-    }
-    if (failure !== undefined) {
-      Errors.log(`watch: ${action} ${device}: ${failure.message} (${failure.details})`);
-      await this.note({ type: 'done', ok: false, message: failure.message });
-      return;
-    }
-    Errors.log(`watch: ${action} ${device}`);
-    await this.note({ type: 'done', ok: true });
-    this.told = '';
-    this.tell();
   }
 }
 

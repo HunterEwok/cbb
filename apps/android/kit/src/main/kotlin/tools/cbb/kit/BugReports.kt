@@ -3,175 +3,98 @@
 
 package tools.cbb.kit
 
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.boolean
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonArray
+import cbb.api.v1.EngineBug
+import cbb.api.v1.EngineBugAnswer
+import cbb.api.v1.EngineBugReport
+import cbb.api.v1.EngineBugResult
+import cbb.api.v1.HostBugOutbox
+import cbb.api.v1.HostBugSent
+import cbb.api.v1.Request
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.put
 
 /**
- * The bug report (docs/core-api.md, "Bug reports"): the core builds and
- * seals the report and keeps the state; this class keeps that state where
- * [load] and [save] say (the app's settings), posts with [post] and sends
- * again what waits. [post] takes the URL and the body and returns the
- * server's answer, or throws when the report did not go.
+ * Bug reports (docs/api.md, "Bug reports"): the app files a break with the
+ * engine, which builds, filters and seals the report and keeps what was
+ * sent and what the person allowed in its folder; one report waits for the
+ * person's answer. The engine posts nothing itself: this class posts what
+ * it hands out with [post], which takes the URL and the body and returns
+ * the server's answer, or throws when the report did not go.
  */
 class BugReports(
-    private val load: () -> String?,
-    private val save: (String) -> Unit,
+    private val engine: Engine,
     private val post: (url: String, body: ByteArray) -> String,
-    private val now: () -> Long = System::currentTimeMillis,
 ) {
     /**
-     * What the core made of a break: the report as "Technical details" shows
-     * it, the body to post, what the app does ([action]: `ask`, `send` or
-     * `skip`), whether the dialog offers "Always allow", and the version that
-     * fixes this break, as the server said.
+     * The report that waits: as "Technical details" shows it, what the app
+     * does ([action]: `ask`, `send` or `skip`), whether the dialog offers
+     * "Always allow", and the version that fixes this break.
      */
-    class Offer(
-        val action: String,
-        val report: JsonObject,
-        val fingerprint: String,
-        val version: String,
-        val post: String,
-        val url: String,
-        val offerAlways: Boolean,
-        val fixedIn: String,
-    ) {
-        /** The report as text, for "Technical details". */
-        val text: String get() = report.toString()
-    }
+    class Offer(val action: String, val text: String, val details: String, val offerAlways: Boolean, val fixedIn: String)
 
     /**
-     * The break the app tells: [kind] `panic` or `error`, the refusal's
-     * code, name, message and details, the app and system, CBB's [log]
+     * The break the app tells: [kind] `panic` or `error`, the error's [name]
+     * (its code), message and details, the build and device, CBB's [log]
      * (oldest first) and [names] that must not leave the device.
      */
     class Input(
         val kind: String,
-        val code: Int,
         val name: String,
         val message: String,
         val details: String,
-        val app: String,
-        val version: String,
         val build: String = "",
-        val os: String = "",
-        val osVersion: String = "",
         val model: String = "",
         val arch: String = "",
         val log: List<String> = emptyList(),
         val names: List<String> = emptyList(),
     )
 
-    private fun state(): JsonElement =
-        load()?.let { runCatching { kotlinx.serialization.json.Json.parseToJsonElement(it) }.getOrNull() } ?: JsonObject(emptyMap())
-
-    private fun keep(answer: JsonElement) {
-        answer.jsonObject["state"]?.let { save(it.toString()) }
+    private fun offer(r: EngineBugResult?): Offer? {
+        val b = r ?: throw Engine.Mismatch("engine.bug")
+        if (b.report.isEmpty()) return null
+        return Offer(b.action, b.report, b.details, b.offer_always, b.fixed_in)
     }
 
-    /** What the core makes of a break, with the state kept. */
-    @Synchronized
-    fun offer(i: Input): Offer {
-        val input = buildJsonObject {
-            put("kind", i.kind)
-            put("code", i.code)
-            put("name", i.name)
-            put("message", i.message)
-            put("details", i.details)
-            put("app", i.app)
-            put("version", i.version)
-            put("build", i.build)
-            put("os", i.os)
-            put("os_version", i.osVersion)
-            put("model", i.model)
-            put("arch", i.arch)
-            put("log", JsonArray(i.log.map { JsonPrimitive(it) }))
-            put("names", JsonArray(i.names.map { JsonPrimitive(it) }))
-            put("now_ms", now())
-        }
-        val a = Core.run("bug_report", buildJsonObject {
-            put("input", input)
-            put("state", state())
-        }).jsonObject
-        val report = a.getValue("report").jsonObject
-        return Offer(
-            action = a.getValue("action").jsonPrimitive.content,
-            report = report,
-            fingerprint = a.getValue("fingerprint").jsonPrimitive.content,
-            version = report.getValue("version").jsonPrimitive.content,
-            post = a.getValue("post").jsonPrimitive.content,
-            url = a.getValue("url").jsonPrimitive.content,
-            offerAlways = a.getValue("offer_always").jsonPrimitive.boolean,
-            fixedIn = a.getValue("fixed_in").jsonPrimitive.content,
+    /** Files a break; the report that waits for the person's answer, or null when none does. */
+    fun file(i: Input): Offer? {
+        val r = EngineBugReport(
+            kind = i.kind,
+            error = cbb.api.v1.Error(code = i.name, message = i.message, details = i.details),
+            build = i.build,
+            model = i.model,
+            arch = i.arch,
+            log = i.log,
+            app = "android",
+            names = i.names,
         )
+        return offer(engine.call(Request(engine_bug_report = r)).engine_bug)
     }
 
-    /** The user allowed a report, and maybe always. */
-    @Synchronized
-    fun allow(always: Boolean) {
-        keep(Core.run("bug_allow", buildJsonObject {
-            put("state", state())
-            put("always", always)
-        }))
+    /** The report that waits for the person's answer, or null. */
+    fun waiting(): Offer? = offer(engine.call(Request(engine_bug = EngineBug())).engine_bug)
+
+    /** The person's answer: allow sends the report (and with [always] every later one by itself). */
+    fun answer(allow: Boolean, always: Boolean = false) {
+        engine.call(Request(engine_bug_answer = EngineBugAnswer(allow = allow, always = always)))
     }
 
     /**
-     * Posts the report; one that does not go waits and goes with [resend].
-     * Returns the version the server says fixes the break, empty when it
-     * says none, or null when the report did not go.
+     * Posts the reports the engine hands out: the allowed ones and those
+     * that wait to go again, as when the network is back. Returns how many
+     * went.
      */
-    fun send(o: Offer): String? = send(o.fingerprint, o.version, o.post, o.url)
-
-    private fun send(fingerprint: String, version: String, body: String, url: String): String? {
-        if (body.isEmpty()) return null
-        val fixed = runCatching {
-            val answer = post(url, body.toByteArray())
-            runCatching { kotlinx.serialization.json.Json.parseToJsonElement(answer).jsonObject["fixed_in"]?.jsonPrimitive?.content }
-                .getOrNull().orEmpty()
-        }.getOrNull()
-        synchronized(this) {
-            keep(Core.run("bug_sent", buildJsonObject {
-                put("state", state())
-                put("fingerprint", fingerprint)
-                put("version", version)
-                put("post", body)
-                put("ok", fixed != null)
-                put("fixed_in", fixed.orEmpty())
-                put("now_ms", now())
-            }))
+    fun send(): Int {
+        val posts = engine.call(Request(host_bug_outbox = HostBugOutbox())).host_bug_outbox?.posts
+            ?: throw Engine.Mismatch("host.bug.outbox")
+        return posts.count { p ->
+            val fixed = runCatching {
+                val answer = post(p.url, p.body.toByteArray())
+                runCatching { Json.parseToJsonElement(answer).jsonObject["fixed_in"]?.jsonPrimitive?.content }
+                    .getOrNull().orEmpty()
+            }.getOrNull()
+            engine.call(Request(host_bug_sent = HostBugSent(fingerprint = p.fingerprint, ok = fixed != null, fixed_in = fixed.orEmpty())))
+            fixed != null
         }
-        return fixed
-    }
-
-    /** Sends the reports that wait, as when the network is back; returns how many went. */
-    fun resend(url: String = URL): Int {
-        val queue = synchronized(this) {
-            val a = Core.run("bug_pending", buildJsonObject {
-                put("state", state())
-                put("now_ms", now())
-            }).jsonObject
-            keep(a)
-            a.getValue("queue").jsonArray.map { it.jsonObject }
-        }
-        return queue.count { q ->
-            send(
-                q.getValue("fingerprint").jsonPrimitive.content,
-                q.getValue("version").jsonPrimitive.content,
-                q.getValue("post").jsonPrimitive.content,
-                url,
-            ) != null
-        }
-    }
-
-    companion object {
-        /** Where reports go (cbb_core::bug::URL). */
-        const val URL = "https://bug.cbb.tools/"
     }
 }

@@ -2,36 +2,18 @@
 // Copyright (C) 2026 HunterEwok
 
 // Joining a group of 0.6 from afar by a remote invitation (docs/protocol.md,
-// section 12), through ffi's cbb_joiner_* with the invitation's text: the
+// section 12) as the engine's process join with the invitation's text: the
 // phone dials the hub through the invitation's guest tunnel and shows its
-// fingerprint, which the inviting admin compares; once admitted, the set is
-// kept where the member then starts, and the member reaches the hub through
-// that tunnel until the hub's offer comes. The Aurora app's Join, ported; a
-// phone joins at home through the pairing window (Pairing06.ets).
+// fingerprint, which the inviting admin compares; once admitted, the engine
+// runs the group and reaches the hub through that tunnel until the hub's
+// offer comes. A phone joins at home through the pairing window
+// (Pairing06.ets).
 
-import cbb, { Handle } from 'libcbb_napi.so';
-import { read } from '../core/Core';
+import { cbb } from '../api/cbb';
+import { failureOf, hex } from '../core/Engine';
 import { Errors, Failure } from '../core/Errors';
-import { ensure } from '../core/Keys';
 import { t } from '../core/Text';
-
-// How often the page's state is asked of the core, as the window's.
-const POLL_MS: number = 300;
-
-interface StateError {
-  message?: string;
-  details?: string;
-}
-
-interface JoinState {
-  version?: number;
-  state?: string;
-  group?: string;
-  device?: string;
-  fingerprint?: string;
-  answered?: boolean;
-  error?: StateError;
-}
+import { Member } from './Member';
 
 @ObservedV2
 export class Join {
@@ -43,50 +25,35 @@ export class Join {
   // inviting admin compares.
   @Trace fingerprint: string = '';
 
-  // The phone joined the group (its ID in hex) as the device device.
+  // The phone joined the group (its ID) as the device device (in hex).
   onJoined: (group: string, device: string) => void = () => {};
 
-  private handle: Handle | null = null;
-  private timer: number = -1;
-  private version: number = 0;
-  private polling: boolean = false;
+  private member: Member | undefined = undefined;
+  private process: string = '';
   private answered: boolean = false;
 
-  // Joins by a remote invitation's text, which the user accepted, as the
-  // phone named name with system os, keeping the set in dir.
-  async startInvite(dir: string, invite: string, name: string, os: string): Promise<void> {
+  // Joins on member's engine by a remote invitation's text, which the user
+  // accepted (the consent to reach a server outside home), as the phone
+  // named name.
+  async startInvite(member: Member, invite: string, name: string): Promise<void> {
     await this.free();
+    this.member = member;
     this.error = '';
     this.fingerprint = '';
     this.answered = false;
     this.state = 'dialing';
-    const key = await ensure('member');
-    if (key.ok === undefined) {
-      this.fail(key.failure as Failure);
+    const opened = await member.openProcess({ join: { invite: invite.trim(), name: name, consent: true } }, 'join',
+      (s: cbb.api.v1.ProcessState) => this.step(s));
+    if (opened.ok === undefined) {
+      this.fail(opened.failure as Failure);
       return;
     }
-    const request: Record<string, Object> = {
-      'dir': dir, 'qr': '', 'invite': invite.trim(), 'name': name, 'os': os, 'public': key.ok.public
-    };
-    const made = await cbb.joinerNew(JSON.stringify(request));
-    if (this.state !== 'dialing') {
-      if (made.handle !== null) {
-        await cbb.joinerFree(made.handle);
-      }
+    if (this.cancelled()) {
+      member.closeProcess(opened.ok);
       return;
     }
-    const answer = read<JoinState>(made.answer, 'join');
-    if (made.handle === null || answer.ok === undefined) {
-      this.fail(answer.failure ?? new Failure(t('error_broken'), 'join: no joiner'));
-      return;
-    }
-    this.handle = made.handle;
-    this.fingerprint = answer.ok.fingerprint ?? '';
-    this.version = 0;
+    this.process = opened.ok;
     Errors.log('join: dialing the hub of the invitation');
-    this.timer = setInterval(() => {
-      this.poll();
-    }, POLL_MS);
   }
 
   async stop(): Promise<void> {
@@ -95,44 +62,47 @@ export class Join {
     this.error = '';
   }
 
-  private async poll(): Promise<void> {
-    const h = this.handle;
-    if (h === null || this.polling) {
+  private step(s: cbb.api.v1.ProcessState): void {
+    if (this.state === 'idle') {
       return;
     }
-    this.polling = true;
-    const st = read<JoinState>(await cbb.joinerNext(h, this.version, 0), 'join');
-    this.polling = false;
-    if (this.handle !== h) {
-      return;
+    const shown = s.showFingerprint;
+    if (shown !== null && shown !== undefined) {
+      this.fingerprint = shown.fingerprint ?? '';
     }
-    if (st.ok === undefined) {
-      this.fail(st.failure as Failure);
-      return;
-    }
-    const version = st.ok.version ?? 0;
-    if (version <= this.version) {
-      return;
-    }
-    this.version = version;
-    this.answered = this.answered || (st.ok.answered ?? false);
-    const state = st.ok.state ?? '';
-    if (state === 'done') {
-      const group = st.ok.group ?? '';
-      const device = st.ok.device ?? '';
-      await this.free();
+    this.answered = this.answered || (s.connecting !== null && s.connecting !== undefined) ||
+      (s.confirm !== null && s.confirm !== undefined) || (s.sentToRoot !== null && s.sentToRoot !== undefined);
+    if (s.done !== null && s.done !== undefined) {
+      const group = s.done.group ?? '';
+      const device = hex(s.done.device?.id);
+      this.process = '';
       Errors.log(`join: joined ${group.substring(0, 16)} as ${device} by an invitation`);
       this.state = 'joined';
       this.onJoined(group, device);
       return;
     }
-    if (state === 'failed') {
-      const details = `join: ${st.ok.error?.details ?? ''}`;
-      this.fail(this.answered ? new Failure(st.ok.error?.message ?? t('error_broken'), details) :
-        new Failure(t('error_invite_no_hub'), details));
+    const f = s.failed;
+    if (f !== null && f !== undefined) {
+      if (f.retry === true) {
+        return;
+      }
+      this.process = '';
+      const e = f.error;
+      const failure = e !== null && e !== undefined ? failureOf(e, 'join') : new Failure(t('error_broken'), 'join: failed');
+      this.fail(this.answered ? failure : new Failure(t('error_invite_no_hub'), failure.details));
+      return;
+    }
+    if (s.closed !== null && s.closed !== undefined) {
+      this.process = '';
+      this.fail(new Failure(t('error_broken'), `join: closed: ${s.closed.reason ?? ''}`));
       return;
     }
     this.state = this.answered ? 'joining' : 'dialing';
+  }
+
+  // Closed or stopped while it waited.
+  private cancelled(): boolean {
+    return this.state === 'idle';
   }
 
   private fail(f: Failure): void {
@@ -142,14 +112,10 @@ export class Join {
   }
 
   private async free(): Promise<void> {
-    if (this.timer >= 0) {
-      clearInterval(this.timer);
-      this.timer = -1;
-    }
-    const h = this.handle;
-    this.handle = null;
-    if (h !== null) {
-      await cbb.joinerFree(h);
+    const p = this.process;
+    this.process = '';
+    if (p.length > 0 && this.member !== undefined) {
+      await this.member.closeProcess(p);
     }
   }
 }

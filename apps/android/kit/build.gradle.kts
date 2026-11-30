@@ -9,6 +9,8 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     kotlin("jvm") version "2.4.21"
+    // The app API's Kotlin types, generated from api/proto (docs/api.md).
+    id("com.squareup.wire") version "7.2.2"
     // Test coverage for CI's summary (docs/testing.md, "Coverage").
     jacoco
 }
@@ -38,6 +40,16 @@ dependencies {
     testImplementation(kotlin("test"))
 }
 
+// The app API's messages (api/proto), generated into src/generated, which is
+// committed: CI builds the kit and fails when the generated code changed.
+wire {
+    sourcePath { srcDir(rootDir.resolve("../../../api/proto")) }
+    kotlin {
+        out = "$projectDir/src/generated/kotlin"
+        javaInterop = false
+    }
+}
+
 // The Rust core for the tests: the host's libcbb_ffi, built
 // in the Rust workspace at the top (needs cargo), which decides itself whether
 // it is up to date.
@@ -60,7 +72,10 @@ tasks.test {
 }
 
 // build/reports/jacoco/test/jacocoTestReport.xml, which tools/coverage reads.
+// The app API's generated messages (src/generated, package cbb.api.v1) are
+// Wire's code, not the kit's, and stay out of the count.
 tasks.jacocoTestReport {
     dependsOn(tasks.test)
     reports { xml.required.set(true); html.required.set(false) }
+    classDirectories.setFrom(files(classDirectories.files.map { fileTree(it) { exclude("cbb/api/v1/**") } }))
 }

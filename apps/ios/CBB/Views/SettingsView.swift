@@ -61,6 +61,7 @@ struct SettingsView: View {
                 }
                 .listRowBackground(palette.surface)
             }
+            if part == nil { BackTapSection() }
             if part == nil {
                 Section {
                     Toggle(isOn: $advanced) {
@@ -399,10 +400,8 @@ struct ThemeSwatches: View {
                             }
                             .padding(3)
                             .overlay(Circle().stroke(chosen ? palette.accent : palette.line, lineWidth: 2))
-                        // A hair space on each side: some names' last letter draws a
-                        // little past the text's own width (the Hindi names of Swiss and
-                        // Hardware), which the accessibility audit reports as clipped text.
-                        (Text(verbatim: "\u{200A}") + Text(ThemeChoice.title(theme.name)) + Text(verbatim: "\u{200A}"))
+                        // The Hindi names of Swiss and Hardware draw past their width.
+                        Text.hairSpaced(Text(ThemeChoice.title(theme.name)))
                             .font(.caption2).multilineTextAlignment(.center)
                             .foregroundStyle(chosen ? palette.text : palette.textDim)
                     }

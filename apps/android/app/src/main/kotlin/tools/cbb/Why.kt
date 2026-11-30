@@ -25,7 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import tools.cbb.kit.WhyReason
+import cbb.api.v1.Why
 import java.text.DateFormat
 import java.util.Date
 
@@ -37,7 +37,7 @@ import java.util.Date
  */
 @Composable
 internal fun WhySection(model: AppModel, details: Boolean) {
-    var reasons by remember { mutableStateOf<List<WhyReason>?>(null) }
+    var reasons by remember { mutableStateOf<List<Why>?>(null) }
     LaunchedEffect(Unit) {
         while (true) {
             reasons = withContext(Dispatchers.IO) { model.group.why() }
@@ -68,13 +68,13 @@ internal fun WhySection(model: AppModel, details: Boolean) {
 }
 
 @Composable
-private fun WhyRow(r: WhyReason, main: Boolean, details: Boolean) {
+private fun WhyRow(r: Why, main: Boolean, details: Boolean) {
     val palette = LocalPalette.current
     Column(Modifier.fillMaxWidth().testTag("why-" + r.code)) {
         Text(
             whyTitle(r),
             fontWeight = if (main) FontWeight.SemiBold else FontWeight.Normal,
-            color = if (r.level == "stop") palette.danger else palette.text,
+            color = if (r.level == Why.Level.STOP) palette.danger else palette.text,
         )
         whyAction(r)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = palette.textDim) }
         if (details) {
@@ -90,27 +90,28 @@ private fun WhyRow(r: WhyReason, main: Boolean, details: Boolean) {
 
 /** What is wrong, in the app's words. */
 @Composable
-internal fun whyTitle(r: WhyReason): String {
-    val names = r.devices.joinToString(", ")
-    val date = if (r.untilMS > 0) DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(r.untilMS)) else ""
+internal fun whyTitle(r: Why): String {
+    val names = r.devices.joinToString(", ") { it.name.ifEmpty { it.id.hex() } }
+    val device = r.device?.let { it.name.ifEmpty { it.id.hex() } } ?: ""
+    val date = if (r.until_ms > 0) DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(r.until_ms)) else ""
     return when (r.code) {
         "not_in_group" -> stringResource(R.string.why_not_in_group_t)
         "removed" -> stringResource(R.string.why_removed_t)
         "frozen" -> stringResource(R.string.why_frozen_t)
         "stopped" -> stringResource(R.string.why_stopped_t)
         "secrets_stopped" -> stringResource(R.string.why_secrets_stopped_t)
-        "sync_off" -> if (r.untilMS > 0) stringResource(R.string.why_sync_off_until_t, date) else stringResource(R.string.why_sync_off_t)
+        "sync_off" -> if (r.until_ms > 0) stringResource(R.string.why_sync_off_until_t, date) else stringResource(R.string.why_sync_off_t)
         "only_device" -> stringResource(R.string.why_only_device_t)
         "away_off" -> stringResource(R.string.why_away_off_t)
         "new_network" -> stringResource(R.string.why_new_network_t)
         "no_hub" -> stringResource(R.string.why_no_hub_t)
         "hub_not_met" -> stringResource(R.string.why_hub_not_met_t)
-        "tunnel_blocked" -> stringResource(R.string.why_tunnel_blocked_t, r.device)
-        "hub_unreachable" -> stringResource(R.string.why_hub_unreachable_t, r.device)
+        "tunnel_blocked" -> stringResource(R.string.why_tunnel_blocked_t, device)
+        "hub_unreachable" -> stringResource(R.string.why_hub_unreachable_t, device)
         "alone" -> stringResource(R.string.why_alone_t)
         "relay_down" -> stringResource(R.string.why_relay_down_t)
         "hub_waiting" -> stringResource(R.string.why_hub_waiting_t)
-        "muted" -> if (r.untilMS > 0) stringResource(R.string.why_muted_until_t, date) else stringResource(R.string.why_muted_t)
+        "muted" -> if (r.until_ms > 0) stringResource(R.string.why_muted_until_t, date) else stringResource(R.string.why_muted_t)
         "forwarder_down" -> stringResource(R.string.why_forwarder_down_t)
         "entries_stale" -> stringResource(R.string.why_entries_stale_t)
         "newer" -> stringResource(R.string.why_newer_t)
@@ -118,7 +119,7 @@ internal fun whyTitle(r: WhyReason): String {
         "devices_offline" -> stringResource(R.string.why_devices_offline_t, names)
         "devices_sync_off" -> stringResource(R.string.why_devices_sync_off_t, names)
         "devices_muted" -> stringResource(R.string.why_devices_muted_t, names)
-        "update" -> stringResource(R.string.why_update_t, r.value)
+        "update" -> stringResource(R.string.why_update_t, r.value_)
         "admins_conflict" -> stringResource(R.string.why_admins_conflict_t)
         "root_two_histories" -> stringResource(R.string.why_root_two_histories_t)
         "recovery_fork" -> stringResource(R.string.why_recovery_fork_t)
@@ -134,7 +135,7 @@ internal fun whyTitle(r: WhyReason): String {
 
 /** What to do, null when there is nothing to do. */
 @Composable
-internal fun whyAction(r: WhyReason): String? = when (r.code) {
+internal fun whyAction(r: Why): String? = when (r.code) {
     "not_in_group" -> stringResource(R.string.why_not_in_group_d)
     "removed" -> stringResource(R.string.why_removed_d)
     "frozen" -> stringResource(R.string.why_frozen_d)

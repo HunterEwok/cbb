@@ -1,0 +1,255 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+// Processes: steps that need a person and take time (pairing, joining,
+// invitations, creating a group, changing the root). Both cores send the
+// same states; an engine sends only the states it has.
+syntax = "proto3";
+
+package cbb.api.v1;
+
+import "cbb/api/v1/common.proto";
+
+// process.open
+message ProcessOpen {
+  oneof kind {
+    AddDevice add_device = 1;
+    Join join = 2;
+    Invite invite = 3;
+    AdmitRequest admit_request = 4;
+    CreateGroup create_group = 5;
+    ChangeRoot change_root = 6;
+  }
+
+  // Add a device at home (the main device; with core 0.6 also an admin).
+  message AddDevice {
+    // 0 for the default (5 minutes); at most an hour.
+    uint32 expires_s = 1;
+    // This device's home addresses without a port, best first, which the
+    // QR code names with the member port's: a phone's app knows them, and
+    // opens the port first (host.listen).
+    repeated string addrs = 2;
+    // Core 0.6, the main device: the phone that joins becomes an admin with
+    // the admin key it offers.
+    bool admin = 3;
+  }
+
+  // Join a group from this device.
+  message Join {
+    oneof code {
+      string qr = 1;
+      string digits = 2;
+      string invite = 3 [(cbb.api.v1.secret) = true];
+    }
+    string name = 4;
+    // The person agreed to reach a server outside home (an invitation).
+    bool consent = 5;
+  }
+
+  // Invite a device from afar through a hub.
+  message Invite {
+    // 0 for the default (an hour); at most a day.
+    uint32 expires_s = 1;
+    // Empty for any connected hub.
+    bytes hub = 2;
+    bool phone = 3;
+  }
+
+  // Answer a join request on the main device (core cpb).
+  message AdmitRequest {
+    string request = 1;
+  }
+
+  // Create a group with this device as the main device. The group runs
+  // from the start; the process ends once the person kept the recovery
+  // sheet (saved, a YubiKey, or skip).
+  message CreateGroup {
+    string name = 1;
+  }
+
+  // Make this device the main device with the recovery key.
+  message ChangeRoot {}
+}
+
+message ProcessOpenResult {
+  string process = 1;
+  ProcessState state = 2;
+}
+
+// process.read_invite: what a remote invitation's text is, before the
+// person joins by it; text that is no invitation is refused
+// (join/not_invite).
+message ProcessReadInvite {
+  string invite = 1 [(cbb.api.v1.secret) = true];
+}
+
+message ProcessReadInviteResult {
+  // The invitation is for a phone; one for a computer is taken there.
+  bool phone = 1;
+}
+
+// process.answer: the person's answer to the current state.
+message ProcessAnswer {
+  string process = 1;
+  oneof answer {
+    // confirm: yes or no; preview: yes writes the change as the last
+    // preview showed it, no ends the process.
+    bool confirm = 2;
+    // show_recovery: the sheet is saved.
+    bool saved = 3;
+    // need_key: the recovery sheet.
+    Sheet sheet = 4;
+    // need_key or show_recovery: a YubiKey.
+    Card card = 5;
+    // show_recovery: no YubiKey.
+    bool skip = 6;
+    // preview: devices to leave out of the new root's group, replacing
+    // the earlier list; the preview shows the outcome again. need_key
+    // (where the engine shows no preview, the service): the devices that
+    // leave with the change once the key comes, replacing the earlier
+    // list.
+    LeaveOut leave_out = 7;
+  }
+
+  message Sheet {
+    oneof sheet {
+      string text = 1 [(cbb.api.v1.secret) = true];
+      string qr = 2 [(cbb.api.v1.secret) = true];
+    }
+  }
+  message Card {
+    string pin = 1 [(cbb.api.v1.secret) = true];
+    bytes management = 2 [(cbb.api.v1.secret) = true];
+    // How host.transmit reaches the card, as host.card says: "apdu" (the
+    // default) or "ccid_bulk".
+    string transport = 3;
+  }
+  message LeaveOut {
+    repeated bytes devices = 1;
+  }
+}
+
+message ProcessAnswerResult {}
+
+// process.next: where there is no event stream, wait for a newer state.
+message ProcessNext {
+  string process = 1;
+  uint64 version = 2;
+  uint32 timeout_ms = 3;
+}
+
+// process.close: cancel or let go of a process.
+message ProcessClose {
+  string process = 1;
+}
+
+message ProcessCloseResult {}
+
+// A state of a process; also sent as the event "process".
+message ProcessState {
+  string process = 1;
+  uint64 version = 2;
+  oneof state {
+    Starting starting = 3;
+    ShowCode show_code = 4;
+    Connecting connecting = 5;
+    Confirm confirm = 6;
+    SentToRoot sent_to_root = 7;
+    ShowFingerprint show_fingerprint = 8;
+    ShowRecovery show_recovery = 9;
+    NeedKey need_key = 10;
+    TouchCard touch_card = 11;
+    Preview preview = 12;
+    Done done = 13;
+    Failed failed = 14;
+    Closed closed = 15;
+  }
+
+  message Starting {}
+
+  // Show this for the other device to read.
+  message ShowCode {
+    string qr = 1 [(cbb.api.v1.secret) = true];
+    string digits = 2 [(cbb.api.v1.secret) = true];
+    string invite = 3 [(cbb.api.v1.secret) = true];
+    uint64 expires_ms = 4;
+    // QR rows of '1' and '0', for apps without a QR drawer.
+    repeated string modules = 5;
+    // What a host that announces the window itself (EngineConfig.no_mdns)
+    // puts in its announcement (docs/protocol.md, "Discovery").
+    Announce announce = 6;
+
+    message Announce {
+      uint32 port = 1;
+      string window = 2;
+      string fingerprint = 3;
+    }
+  }
+
+  message Connecting {
+    string name = 1;
+  }
+
+  // Ask the person; answer with process.answer confirm.
+  message Confirm {
+    string name = 1;
+    string os = 2;
+    // Fingerprint of the new device's key, to compare (empty with core 0.6
+    // at home).
+    string fingerprint = 3;
+    DeviceRef accepted_by = 4;
+  }
+
+  // Core cpb: the request went to the main device.
+  message SentToRoot {
+    string name = 1;
+  }
+
+  message ShowFingerprint {
+    string fingerprint = 1;
+  }
+
+  message ShowRecovery {
+    // The four lines of the recovery sheet.
+    repeated string text = 1 [(cbb.api.v1.secret) = true];
+    string qr = 2 [(cbb.api.v1.secret) = true];
+    // The QR code's rows of '1' and '0', for apps without a QR drawer;
+    // the engine inside the app fills them.
+    repeated string modules = 3 [(cbb.api.v1.secret) = true];
+  }
+
+  message NeedKey {}
+
+  message TouchCard {}
+
+  message Preview {
+    repeated Row rows = 1;
+    // An earlier change of the main device whose records never came; the
+    // person's yes writes over it, so screens ask for that first.
+    bool waiting = 2;
+
+    message Row {
+      DeviceRef device = 1;
+      string os = 2;
+      // "stays", "out", "admin_kept", "admin_lost" or "frozen".
+      string outcome = 3;
+    }
+  }
+
+  message Done {
+    DeviceRef device = 1;
+    string group = 2;
+    DeviceRef admitted_by = 3;
+    uint64 root_generation = 4;
+  }
+
+  message Failed {
+    Error error = 1;
+    // The process stays open for another try.
+    bool retry = 2;
+  }
+
+  message Closed {
+    string reason = 1;
+  }
+}

@@ -3,13 +3,14 @@
 
 // libcbb_napi.so: the Rust core's C functions (ffi/include/cbb_core.h,
 // docs/core-api.md) for the app's ArkTS, one function each, and the keys in
-// HUKS (keys.h). Requests and answers are the core's JSON as strings, bytes
-// on the wire as ArrayBuffers. Every function that may block, or that hands
-// the core a key that signs, runs on a worker thread and answers a Promise:
-// the admin key waits there for the user's face or fingerprint, which the
-// app asks for on its main thread (setAuth), so nothing that signs may run
-// on that thread. The handles (a member, a join, a window, a joiner, an
-// invitation) are opaque objects the app gives back to free them.
+// HUKS (keys.h): the engine of the app API (docs/api.md, "The engine inside
+// the app"), whose requests, answers and events are encoded messages in
+// ArrayBuffers, and the core's quick JSON calls as strings. Every function
+// that may block, or that hands the engine a key that signs, runs on a
+// worker thread and answers a Promise: the admin key waits there for the
+// user's face or fingerprint, which the app asks for on its main thread
+// (setAuth), so nothing that signs may run on that thread. The engine is an
+// opaque handle.
 
 #include "keys.h"
 
@@ -56,13 +57,6 @@ int64_t intOf(napi_env env, napi_value v)
     int64_t n = 0;
     napi_get_value_int64(env, v, &n);
     return n;
-}
-
-bool boolOf(napi_env env, napi_value v)
-{
-    bool b = false;
-    napi_get_value_bool(env, v, &b);
-    return b;
 }
 
 napi_value str(napi_env env, const std::string &s)
@@ -141,11 +135,6 @@ keys::Which whichOf(napi_env env, napi_value v)
     return stringOf(env, v) == "admin" ? keys::Which::Admin : keys::Which::Member;
 }
 
-cbb_sign_fn signerOf(keys::Which which)
-{
-    return which == keys::Which::Admin ? keys::signAdmin : keys::signMember;
-}
-
 // ---- work off the main thread ----
 
 // A Promise settled by work on a worker thread: exec runs there, done on
@@ -200,33 +189,10 @@ template <typename T> T *handleOf(napi_env env, napi_value v)
     return static_cast<T *>(p);
 }
 
-// A handle made with an answer: {handle, answer}; handle is null when the
-// core refused, and answer then says why.
-napi_value made(napi_env env, void *p, const std::string &answer)
-{
-    napi_value o = nullptr;
-    napi_create_object(env, &o);
-    napi_value h = nullptr;
-    if (p)
-        h = handle(env, p);
-    else
-        napi_get_null(env, &h);
-    napi_set_named_property(env, o, "handle", h);
-    napi_set_named_property(env, o, "answer", str(env, answer));
-    return o;
-}
-
 // ---- events from the core's threads ----
 
-// A callback of the app's that the core's threads call with JSON: the
-// member's events, a relay link's. The core may call it after the member
-// stopped (cbb_member_stop), so it lives for the rest of the process, and
-// a closed one drops what comes.
-struct Events {
-    napi_threadsafe_function fn = nullptr;
-    std::atomic<bool> open{true};
-};
-
+// A line from the engine's threads to the app's function on its main
+// thread (a threadsafe function's call).
 void callEvent(napi_env env, napi_value js, void *, void *data)
 {
     auto *line = static_cast<std::string *>(data);
@@ -235,26 +201,6 @@ void callEvent(napi_env env, napi_value js, void *, void *data)
         napi_call_function(env, undefined(env), js, 1, &arg, nullptr);
     }
     delete line;
-}
-
-Events *eventsOf(napi_env env, napi_value js)
-{
-    auto *e = new Events;
-    napi_value name = str(env, "cbb-events");
-    napi_create_threadsafe_function(env, js, nullptr, name, 0, 1, nullptr, nullptr, nullptr, callEvent, &e->fn);
-    // The app may end while the core still holds it.
-    napi_unref_threadsafe_function(env, e->fn);
-    return e;
-}
-
-void onEvent(void *ctx, const uint8_t *event, size_t len)
-{
-    auto *e = static_cast<Events *>(ctx);
-    if (!e || !e->open.load())
-        return;
-    auto *line = new std::string(reinterpret_cast<const char *>(event), len);
-    if (napi_call_threadsafe_function(e->fn, line, napi_tsfn_nonblocking) != napi_ok)
-        delete line;
 }
 
 // ---- the user's face or fingerprint for the admin key ----
@@ -401,30 +347,6 @@ int32_t transmitCard(void *, const uint8_t *apdu, size_t len, uint8_t *out, size
     return 0;
 }
 
-// ---- the watch as an admin ----
-
-// The app's function that sends a record or command to the watch, which
-// shows it and signs it with its admin key, and answers a Promise of the
-// signature, DER (setWatch).
-napi_threadsafe_function watchFn = nullptr;
-
-// How long the watch's wearer has to look at what it signs and confirm.
-constexpr auto watchTimeout = std::chrono::minutes(2);
-
-// The core's cbb_sign_body_fn over the app's function; ctx is ignored.
-int32_t signOnWatch(void *, const uint8_t *body, size_t len, uint8_t *sig, size_t *sigLen)
-{
-    if (!watchFn)
-        return 2;
-    std::string why;
-    const std::vector<uint8_t> s = askApp(watchFn, std::vector<uint8_t>(body, body + len), "watch", watchTimeout, &why);
-    if (s.empty() || s.size() > 72)
-        return 1;
-    std::memcpy(sig, s.data(), s.size());
-    *sigLen = s.size();
-    return 0;
-}
-
 // ---- the core ----
 
 napi_value abi(napi_env env, napi_callback_info)
@@ -488,20 +410,9 @@ napi_value keyForget(napi_env env, napi_callback_info)
     });
 }
 
-// groupNew(request: string): Promise<string>, signed with the admin key.
-napi_value groupNew(napi_env env, napi_callback_info info)
-{
-    Args a(env, info);
-    const std::string req = stringOf(env, a.v[0]);
-    return laterString(env, [req]() {
-        size_t len = 0;
-        return take(cbb_group_new(reinterpret_cast<const uint8_t *>(req.data()), req.size(), keys::signAdmin, nullptr, &len), len);
-    });
-}
-
 // setCard(fn: (apdu: ArrayBuffer) => Promise<ArrayBuffer>, bulk?: boolean):
-// void, the YubiKey that piv speaks to; bulk when fn moves the bytes of its
-// CCID interface on USB.
+// void, the YubiKey that the engine speaks to; bulk when fn moves the bytes
+// of its CCID interface on USB.
 napi_value setCard(napi_env env, napi_callback_info info)
 {
     Args a(env, info);
@@ -515,30 +426,6 @@ napi_value setCard(napi_env env, napi_callback_info info)
     napi_create_threadsafe_function(env, a.v[0], nullptr, name, 0, 1, nullptr, nullptr, nullptr, callAuth, &cardFn);
     napi_unref_threadsafe_function(env, cardFn);
     return undefined(env);
-}
-
-// setWatch(fn: (body: ArrayBuffer) => Promise<ArrayBuffer>): void, the
-// watch that memberManageWatch has sign.
-napi_value setWatch(napi_env env, napi_callback_info info)
-{
-    Args a(env, info);
-    if (watchFn)
-        napi_release_threadsafe_function(watchFn, napi_tsfn_release);
-    napi_value name = str(env, "cbb-watch");
-    napi_create_threadsafe_function(env, a.v[0], nullptr, name, 0, 1, nullptr, nullptr, nullptr, callAuth, &watchFn);
-    napi_unref_threadsafe_function(env, watchFn);
-    return undefined(env);
-}
-
-// piv(request: string): Promise<string>, cbb_piv on the app's YubiKey.
-napi_value piv(napi_env env, napi_callback_info info)
-{
-    Args a(env, info);
-    const std::string req = stringOf(env, a.v[0]);
-    return laterString(env, [req]() {
-        size_t len = 0;
-        return take(cbb_piv(reinterpret_cast<const uint8_t *>(req.data()), req.size(), transmitCard, nullptr, &len), len);
-    });
 }
 
 // qrRead(gray: ArrayBuffer, width, height, stride): string
@@ -555,244 +442,185 @@ napi_value qrRead(napi_env env, napi_callback_info info)
     return str(env, take(cbb_qr_read(gray.data(), width, height, stride, &len), len));
 }
 
-// ---- the member ----
+// ---- the engine: the app API (docs/api.md) ----
 
-struct Member {
-    cbb_member *m = nullptr;
-    Events *events = nullptr;
+// What the engine's callbacks reach: the keys it signs with and the app's
+// functions for its events and log lines. It stays for the process, since
+// the engine may call it a moment after cbb_engine_close; a closed one
+// drops what comes.
+struct EngineHost {
+    std::mutex mutex; // over the keys
+    std::vector<uint8_t> device, group;
+    napi_threadsafe_function events = nullptr; // (event: ArrayBuffer) => void
+    napi_threadsafe_function log = nullptr;    // (line: string) => void
+    std::atomic<bool> open{true};
 };
 
-// memberStart(request: string, onEvent: (json: string) => void): Promise<{handle, answer}>
-napi_value memberStart(napi_env env, napi_callback_info info)
+struct Engine {
+    cbb_engine *e = nullptr;
+    EngineHost *host = nullptr;
+};
+
+void callBytes(napi_env env, napi_value js, void *, void *data)
+{
+    auto *b = static_cast<std::vector<uint8_t> *>(data);
+    if (env && js) {
+        napi_value arg = buffer(env, *b);
+        napi_call_function(env, undefined(env), js, 1, &arg, nullptr);
+    }
+    delete b;
+}
+
+// The engine's sign: the key whose point it names, the member key without
+// asking, the admin key after the user's face, fingerprint or PIN.
+int32_t engineSign(void *ctx, const uint8_t *key, size_t keyLen, const uint8_t *digest, uint8_t *sig, size_t *sigLen)
+{
+    auto *h = static_cast<EngineHost *>(ctx);
+    const std::vector<uint8_t> point(key, key + keyLen);
+    keys::Which which;
+    {
+        std::lock_guard<std::mutex> lock(h->mutex);
+        if (!h->device.empty() && point == h->device)
+            which = keys::Which::Member;
+        else if (!h->group.empty() && point == h->group)
+            which = keys::Which::Admin;
+        else
+            return 2;
+    }
+    return which == keys::Which::Admin ? keys::signAdmin(nullptr, digest, sig, sigLen) : keys::signMember(nullptr, digest, sig, sigLen);
+}
+
+void engineEvent(void *ctx, const uint8_t *bytes, size_t len)
+{
+    auto *h = static_cast<EngineHost *>(ctx);
+    if (!h->open.load() || !h->events)
+        return;
+    auto *b = new std::vector<uint8_t>(bytes, bytes + len);
+    if (napi_call_threadsafe_function(h->events, b, napi_tsfn_nonblocking) != napi_ok)
+        delete b;
+}
+
+void engineLog(void *ctx, const uint8_t *bytes, size_t len)
+{
+    auto *h = static_cast<EngineHost *>(ctx);
+    if (!h->open.load() || !h->log)
+        return;
+    auto *line = new std::string(reinterpret_cast<const char *>(bytes), len);
+    if (napi_call_threadsafe_function(h->log, line, napi_tsfn_nonblocking) != napi_ok)
+        delete line;
+}
+
+// engineOpen(config: ArrayBuffer, deviceKey: ArrayBuffer, groupKey:
+// ArrayBuffer, onEvent: (event: ArrayBuffer) => void, onLog: (line: string)
+// => void): Promise<{handle, answer: ArrayBuffer}>, the engine over an
+// encoded EngineConfig; handle is null when it did not start, and answer,
+// an encoded Response, says why.
+napi_value engineOpen(napi_env env, napi_callback_info info)
 {
     Args a(env, info);
-    const std::string req = stringOf(env, a.v[0]);
-    auto *member = new Member;
-    member->events = eventsOf(env, a.v[1]);
-    auto answer = std::make_shared<std::string>();
+    const std::vector<uint8_t> config = bytesOf(env, a.v[0]);
+    auto *host = new EngineHost;
+    host->device = bytesOf(env, a.v[1]);
+    host->group = bytesOf(env, a.v[2]);
+    napi_create_threadsafe_function(env, a.v[3], nullptr, str(env, "cbb-engine-events"), 0, 1, nullptr, nullptr, nullptr, callBytes,
+                                    &host->events);
+    napi_unref_threadsafe_function(env, host->events);
+    napi_create_threadsafe_function(env, a.v[4], nullptr, str(env, "cbb-engine-log"), 0, 1, nullptr, nullptr, nullptr, callEvent,
+                                    &host->log);
+    napi_unref_threadsafe_function(env, host->log);
+    auto engine = std::make_shared<Engine *>(nullptr);
+    auto answer = std::make_shared<std::vector<uint8_t>>();
     return later(
         env,
-        [req, member, answer]() {
+        [config, host, engine, answer]() {
+            cbb_host h;
+            std::memset(&h, 0, sizeof h);
+            h.ctx = host;
+            h.sign = engineSign;
+            h.event = engineEvent;
+            h.log = engineLog;
+            h.transmit = transmitCard;
             uint8_t *out = nullptr;
             size_t len = 0;
-            member->m = cbb_member_start(reinterpret_cast<const uint8_t *>(req.data()), req.size(), keys::signMember, onEvent,
-                                         member->events, &out, &len);
-            *answer = take(out, len);
-        },
-        [member, answer](napi_env env) {
-            if (!member->m) {
-                member->events->open.store(false);
-                delete member; // its events stay, as the core may hold them
-                return made(env, nullptr, *answer);
+            cbb_engine *e = cbb_engine_open(config.data(), config.size(), &h, &out, &len);
+            if (out) {
+                answer->assign(out, out + len);
+                cbb_free(out, len);
             }
-            return made(env, member, *answer);
+            if (e)
+                *engine = new Engine{e, host};
+            else
+                host->open.store(false); // the host stays, as the engine may still call it
+        },
+        [engine, answer](napi_env env) {
+            napi_value o = nullptr;
+            napi_create_object(env, &o);
+            napi_value h = nullptr;
+            if (*engine)
+                h = handle(env, *engine);
+            else
+                napi_get_null(env, &h);
+            napi_set_named_property(env, o, "handle", h);
+            napi_set_named_property(env, o, "answer", buffer(env, *answer));
+            return o;
         });
 }
 
-// memberCall(handle, request: string): Promise<string>; fetch, command and
-// wait block on the network.
-napi_value memberCall(napi_env env, napi_callback_info info)
+// engineCall(handle, request: ArrayBuffer): Promise<ArrayBuffer>, an
+// encoded Request's encoded Response; an operation that waits for the
+// network or a person blocks a worker thread, never the main one.
+napi_value engineCall(napi_env env, napi_callback_info info)
 {
     Args a(env, info);
-    Member *member = handleOf<Member>(env, a.v[0]);
-    const std::string req = stringOf(env, a.v[1]);
-    return laterString(env, [member, req]() {
-        if (!member)
-            return errorAnswer({"", "member: no handle"});
-        size_t len = 0;
-        return take(cbb_member_call(member->m, reinterpret_cast<const uint8_t *>(req.data()), req.size(), &len), len);
-    });
-}
-
-// memberManage(handle, request: string, which): Promise<string>
-napi_value memberManage(napi_env env, napi_callback_info info)
-{
-    Args a(env, info);
-    Member *member = handleOf<Member>(env, a.v[0]);
-    const std::string req = stringOf(env, a.v[1]);
-    const cbb_sign_fn sign = signerOf(whichOf(env, a.v[2]));
-    return laterString(env, [member, req, sign]() {
-        if (!member)
-            return errorAnswer({"", "member: no handle"});
-        size_t len = 0;
-        return take(cbb_member_manage(member->m, reinterpret_cast<const uint8_t *>(req.data()), req.size(), sign, nullptr, &len), len);
-    });
-}
-
-// memberManageWatch(handle, request: string): Promise<string>, what the
-// watch asked from the wrist, signed on the watch (cbb_member_manage_watch).
-napi_value memberManageWatch(napi_env env, napi_callback_info info)
-{
-    Args a(env, info);
-    Member *member = handleOf<Member>(env, a.v[0]);
-    const std::string req = stringOf(env, a.v[1]);
-    return laterString(env, [member, req]() {
-        if (!member)
-            return errorAnswer({"", "member: no handle"});
-        size_t len = 0;
-        return take(cbb_member_manage_watch(member->m, reinterpret_cast<const uint8_t *>(req.data()), req.size(), signOnWatch, nullptr, &len),
-                    len);
-    });
-}
-
-// memberStop(handle): Promise<void>. The member stays valid for the rest of
-// the process (cbb_member_stop), so the handle is not freed.
-napi_value memberStop(napi_env env, napi_callback_info info)
-{
-    Args a(env, info);
-    Member *member = handleOf<Member>(env, a.v[0]);
+    Engine *engine = handleOf<Engine>(env, a.v[0]);
+    const std::vector<uint8_t> req = bytesOf(env, a.v[1]);
+    auto out = std::make_shared<std::vector<uint8_t>>();
     return later(
         env,
-        [member]() {
-            if (!member)
+        [engine, req, out]() {
+            if (!engine)
                 return;
-            member->events->open.store(false);
-            cbb_member_stop(member->m);
-        },
-        [](napi_env env) { return undefined(env); });
-}
-
-// ---- remote invitations ----
-
-// inviteNew(member, request: string, which): Promise<{handle, answer}>
-napi_value inviteNew(napi_env env, napi_callback_info info)
-{
-    Args a(env, info);
-    Member *member = handleOf<Member>(env, a.v[0]);
-    const std::string req = stringOf(env, a.v[1]);
-    const cbb_sign_fn sign = signerOf(whichOf(env, a.v[2]));
-    auto invite = std::make_shared<cbb_invite *>(nullptr);
-    auto answer = std::make_shared<std::string>();
-    return later(
-        env,
-        [member, req, sign, invite, answer]() {
-            if (!member) {
-                *answer = errorAnswer({"", "invite: no member"});
-                return;
-            }
-            uint8_t *out = nullptr;
             size_t len = 0;
-            *invite = cbb_invite_new(member->m, reinterpret_cast<const uint8_t *>(req.data()), req.size(), sign, nullptr, &out, &len);
-            *answer = take(out, len);
+            uint8_t *answer = cbb_engine_call(engine->e, req.data(), req.size(), &len);
+            if (answer) {
+                out->assign(answer, answer + len);
+                cbb_free(answer, len);
+            }
         },
-        [invite, answer](napi_env env) { return made(env, *invite, *answer); });
+        [out](napi_env env) { return buffer(env, *out); });
 }
 
-// inviteNext(handle, version, timeoutMs): Promise<string>
-napi_value inviteNext(napi_env env, napi_callback_info info)
+// engineKeys(handle, deviceKey: ArrayBuffer, groupKey: ArrayBuffer): void,
+// the keys' points the engine's sign takes from now on: the group key
+// changes when the phone becomes an admin or the root.
+napi_value engineKeys(napi_env env, napi_callback_info info)
 {
     Args a(env, info);
-    const cbb_invite *i = handleOf<cbb_invite>(env, a.v[0]);
-    const auto version = uint64_t(intOf(env, a.v[1]));
-    const auto timeout = uint64_t(intOf(env, a.v[2]));
-    return laterString(env, [i, version, timeout]() {
-        size_t len = 0;
-        return take(cbb_invite_next(i, version, timeout, &len), len);
-    });
-}
-
-// inviteAnswer(handle, yes: boolean): void
-napi_value inviteAnswer(napi_env env, napi_callback_info info)
-{
-    Args a(env, info);
-    const cbb_invite *i = handleOf<cbb_invite>(env, a.v[0]);
-    if (i)
-        cbb_invite_answer(i, boolOf(env, a.v[1]) ? 1 : 0);
+    Engine *engine = handleOf<Engine>(env, a.v[0]);
+    if (engine) {
+        std::lock_guard<std::mutex> lock(engine->host->mutex);
+        engine->host->device = bytesOf(env, a.v[1]);
+        engine->host->group = bytesOf(env, a.v[2]);
+    }
     return undefined(env);
 }
 
-// inviteFree(handle): Promise<void>; waits for the window to close.
-napi_value inviteFree(napi_env env, napi_callback_info info)
+// engineClose(handle): Promise<void>. The engine stays valid for the rest
+// of the process (cbb_engine_close), so the handle is not freed, and its
+// events and log lines stop.
+napi_value engineClose(napi_env env, napi_callback_info info)
 {
     Args a(env, info);
-    cbb_invite *i = handleOf<cbb_invite>(env, a.v[0]);
-    return later(env, [i]() { cbb_invite_free(i); }, [](napi_env env) { return undefined(env); });
-}
-
-// ---- pairing in a group of 0.6 ----
-
-// windowNew(member, request: string, which): Promise<{handle, answer}>
-napi_value windowNew(napi_env env, napi_callback_info info)
-{
-    Args a(env, info);
-    Member *member = handleOf<Member>(env, a.v[0]);
-    const std::string req = stringOf(env, a.v[1]);
-    const cbb_sign_fn sign = signerOf(whichOf(env, a.v[2]));
-    auto window = std::make_shared<cbb_window *>(nullptr);
-    auto answer = std::make_shared<std::string>();
+    Engine *engine = handleOf<Engine>(env, a.v[0]);
+    if (engine)
+        engine->host->open.store(false);
     return later(
         env,
-        [member, req, sign, window, answer]() {
-            if (!member) {
-                *answer = errorAnswer({"", "window: no member"});
-                return;
-            }
-            uint8_t *out = nullptr;
-            size_t len = 0;
-            *window = cbb_window_new(member->m, reinterpret_cast<const uint8_t *>(req.data()), req.size(), sign, nullptr, &out, &len);
-            *answer = take(out, len);
+        [engine]() {
+            if (engine)
+                cbb_engine_close(engine->e);
         },
-        [window, answer](napi_env env) { return made(env, *window, *answer); });
-}
-
-// windowNext(handle, version, timeoutMs): Promise<string>
-napi_value windowNext(napi_env env, napi_callback_info info)
-{
-    Args a(env, info);
-    const cbb_window *w = handleOf<cbb_window>(env, a.v[0]);
-    const auto version = uint64_t(intOf(env, a.v[1]));
-    const auto timeout = uint64_t(intOf(env, a.v[2]));
-    return laterString(env, [w, version, timeout]() {
-        size_t len = 0;
-        return take(cbb_window_next(w, version, timeout, &len), len);
-    });
-}
-
-// windowFree(handle): Promise<void>; closes the window.
-napi_value windowFree(napi_env env, napi_callback_info info)
-{
-    Args a(env, info);
-    cbb_window *w = handleOf<cbb_window>(env, a.v[0]);
-    return later(env, [w]() { cbb_window_free(w); }, [](napi_env env) { return undefined(env); });
-}
-
-// joinerNew(request: string): Promise<{handle, answer}>, signing with the member key.
-napi_value joinerNew(napi_env env, napi_callback_info info)
-{
-    Args a(env, info);
-    const std::string req = stringOf(env, a.v[0]);
-    auto joiner = std::make_shared<cbb_joiner *>(nullptr);
-    auto answer = std::make_shared<std::string>();
-    return later(
-        env,
-        [req, joiner, answer]() {
-            uint8_t *out = nullptr;
-            size_t len = 0;
-            *joiner = cbb_joiner_new(reinterpret_cast<const uint8_t *>(req.data()), req.size(), keys::signMember, nullptr, &out, &len);
-            *answer = take(out, len);
-        },
-        [joiner, answer](napi_env env) { return made(env, *joiner, *answer); });
-}
-
-// joinerNext(handle, version, timeoutMs): Promise<string>
-napi_value joinerNext(napi_env env, napi_callback_info info)
-{
-    Args a(env, info);
-    const cbb_joiner *j = handleOf<cbb_joiner>(env, a.v[0]);
-    const auto version = uint64_t(intOf(env, a.v[1]));
-    const auto timeout = uint64_t(intOf(env, a.v[2]));
-    return laterString(env, [j, version, timeout]() {
-        size_t len = 0;
-        return take(cbb_joiner_next(j, version, timeout, &len), len);
-    });
-}
-
-// joinerFree(handle): Promise<void>
-napi_value joinerFree(napi_env env, napi_callback_info info)
-{
-    Args a(env, info);
-    cbb_joiner *j = handleOf<cbb_joiner>(env, a.v[0]);
-    return later(env, [j]() { cbb_joiner_free(j); }, [](napi_env env) { return undefined(env); });
+        [](napi_env env) { return undefined(env); });
 }
 
 // ---- the module ----
@@ -805,26 +633,12 @@ napi_value init(napi_env env, napi_value exports)
         {"setAuth", nullptr, setAuth, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"keyEnsure", nullptr, keyEnsure, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"keyForget", nullptr, keyForget, nullptr, nullptr, nullptr, napi_default, nullptr},
-        {"groupNew", nullptr, groupNew, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"setCard", nullptr, setCard, nullptr, nullptr, nullptr, napi_default, nullptr},
-        {"setWatch", nullptr, setWatch, nullptr, nullptr, nullptr, napi_default, nullptr},
-        {"piv", nullptr, piv, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"qrRead", nullptr, qrRead, nullptr, nullptr, nullptr, napi_default, nullptr},
-        {"memberStart", nullptr, memberStart, nullptr, nullptr, nullptr, napi_default, nullptr},
-        {"memberCall", nullptr, memberCall, nullptr, nullptr, nullptr, napi_default, nullptr},
-        {"memberManage", nullptr, memberManage, nullptr, nullptr, nullptr, napi_default, nullptr},
-        {"memberManageWatch", nullptr, memberManageWatch, nullptr, nullptr, nullptr, napi_default, nullptr},
-        {"memberStop", nullptr, memberStop, nullptr, nullptr, nullptr, napi_default, nullptr},
-        {"inviteNew", nullptr, inviteNew, nullptr, nullptr, nullptr, napi_default, nullptr},
-        {"inviteNext", nullptr, inviteNext, nullptr, nullptr, nullptr, napi_default, nullptr},
-        {"inviteAnswer", nullptr, inviteAnswer, nullptr, nullptr, nullptr, napi_default, nullptr},
-        {"inviteFree", nullptr, inviteFree, nullptr, nullptr, nullptr, napi_default, nullptr},
-        {"windowNew", nullptr, windowNew, nullptr, nullptr, nullptr, napi_default, nullptr},
-        {"windowNext", nullptr, windowNext, nullptr, nullptr, nullptr, napi_default, nullptr},
-        {"windowFree", nullptr, windowFree, nullptr, nullptr, nullptr, napi_default, nullptr},
-        {"joinerNew", nullptr, joinerNew, nullptr, nullptr, nullptr, napi_default, nullptr},
-        {"joinerNext", nullptr, joinerNext, nullptr, nullptr, nullptr, napi_default, nullptr},
-        {"joinerFree", nullptr, joinerFree, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"engineOpen", nullptr, engineOpen, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"engineCall", nullptr, engineCall, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"engineKeys", nullptr, engineKeys, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"engineClose", nullptr, engineClose, nullptr, nullptr, nullptr, napi_default, nullptr},
     };
     napi_define_properties(env, exports, sizeof(fns) / sizeof(fns[0]), fns);
     return exports;

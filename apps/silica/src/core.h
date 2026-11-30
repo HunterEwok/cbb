@@ -1,18 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-// The Rust core's one entry point (docs/core-api.md), the group's rules every
-// member shares, through the C functions of ffi/ (cbb_core.h): the app
-// asks the core instead of writing the rules again in C++.
+// The Rust core's one entry point for what needs no group (docs/core-api.md):
+// the keyboard's layouts for the phone as a Bluetooth keyboard, the core's
+// version and the check of its panic guard, through cbb_call of ffi/
+// (cbb_core.h). Everything about the group goes through the engine
+// (engine.h).
 #pragma once
 
 #include "errors.h"
 
 #include <QJsonObject>
 #include <QJsonValue>
-
-#include <cstddef>
-#include <cstdint>
 
 namespace Core {
 
@@ -28,22 +27,8 @@ QJsonValue call(const QString &op, const QJsonValue &args, Failure *failure);
 // The linked core as `cbb version` names it: "core X, abi N, source S".
 QString versionLine(Failure *failure);
 
-// An answer of ffi's join and member functions, which it frees: its ok,
-// or its error in failure, the details under what.
-QJsonObject take(uint8_t *answer, size_t len, const QString &what, Failure *failure);
-
 // Panics inside the core's guard (cbb_test_panic), as the wrappers' tests
 // do: the answer is code 5 `panic`, in failure, and the app goes on.
 QJsonValue testPanic(Failure *failure);
-
-// The core's signing callback (cbb_sign_fn): the key store signs the digest.
-int32_t signDigest(void *ctx, const uint8_t *digest, uint8_t *sig, size_t *sigLen);
-// The same with the admin key, for a phone that joins as an admin. ctx is
-// null or an AdminSign, which says whether the key waited for its PIN.
-int32_t signAdminDigest(void *ctx, const uint8_t *digest, uint8_t *sig, size_t *sigLen);
-struct AdminSign
-{
-    bool pinNeeded = false;
-};
 
 } // namespace Core

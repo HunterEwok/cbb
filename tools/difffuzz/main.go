@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-// Command difffuzz compares how the three implementations (Go, the
-// Rust core and the Kotlin kit) read the bodies that come from the network.
+// Command difffuzz compares how the two implementations (Go and the Rust
+// core) read the bodies that come from the network.
 //
 //	go run ./tools/difffuzz gen -seed 1 -n 20000 -o corpus.jsonl
 //	go run ./tools/difffuzz compare -corpus corpus.jsonl go=go-release.txt rust=rust.txt ...

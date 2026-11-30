@@ -1116,6 +1116,10 @@ A connection carries one request: the service reads the first message and dispat
 `op`; an unknown `op` fails. An answer has no `op`. A failure is
 `{"error":"...","done":true}`.
 
+A connection whose first byte is 0, which no JSON header begins with, speaks the app API
+instead: length-prefixed Protobuf frames, only from CBB's own programs (docs/api.md, "The
+engine in the service").
+
 ### Watcher protocol
 
 A desktop connector or the Mac's pasteboard agent keeps a `watch` connection open.

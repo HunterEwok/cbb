@@ -27,7 +27,7 @@ struct RecoverySection: View {
 /// saved to Files), onto a YubiKey, or both; leaving with neither asks first.
 /// The phone keeps no copy once the view closes.
 struct RecoverySheetView: View {
-    let sheet: Core.RecoverySheet
+    let sheet: RecoverySheet
     /// The group's tag, which names the YubiKey's slot.
     let group: String?
     let made: Date
@@ -228,14 +228,14 @@ struct RecoverySheetView: View {
         }
     }
 
-    /// Seals this sheet's key onto the YubiKey, in the group's slot.
+    /// Seals the group's recovery key onto the YubiKey, in the group's slot.
     private func seal() {
-        guard YubiKeyPinField.fits(pin), let group else { return }
+        guard YubiKeyPinField.fits(pin), group != nil else { return }
         let pin = pin
         self.pin = ""
         failure = nil
         Task {
-            if await model.sealOnCard(sheet: sheet.qr, pin: pin, group: group) {
+            if await model.sealOnCard(pin: pin) {
                 onCard = true
                 step = .choice
             }
@@ -268,7 +268,7 @@ private struct PDFFile: FileDocument {
 /// The page that is printed: black on white, the QR code, the key in groups
 /// of four, the date and what to do with it.
 struct RecoveryPage: View {
-    let sheet: Core.RecoverySheet
+    let sheet: RecoverySheet
     let made: Date
 
     var body: some View {
@@ -309,7 +309,7 @@ struct RecoveryPage: View {
 
     /// The page as a PDF of A4 in the temporary folder, which removePDF
     /// deletes.
-    @MainActor static func pdf(sheet: Core.RecoverySheet, made: Date) throws -> URL {
+    @MainActor static func pdf(sheet: RecoverySheet, made: Date) throws -> URL {
         let url = pdfURL
         try? FileManager.default.removeItem(at: url)
         let renderer = ImageRenderer(content: RecoveryPage(sheet: sheet, made: made).frame(width: 520))

@@ -185,6 +185,8 @@ struct Service {
     /// The member of 0.6, on a group kept in its records (on_live.rs); the
     /// old member does not run then.
     live: RwLock<Option<Arc<crate::live::Live>>>,
+    /// The app API's processes and subscribers (api.rs).
+    api: api::Api,
     watchers: Mutex<Vec<Watcher>>,
     /// The pace of each user's confirmation prompts (confirm.rs).
     prompts: crate::confirm::Pace,
@@ -601,6 +603,7 @@ impl Service {
         Arc::new(Service {
             live: RwLock::new(None),
             watchers: Mutex::new(Vec::new()),
+            api: api::Api::default(),
             prompts: crate::confirm::Pace::new(),
             grants: Mutex::new(HashMap::new()),
             peripherals: Arc::new(crate::peripheral::Peripherals::new(&cfg.state_dir, &cfg.name)),
@@ -1317,7 +1320,56 @@ impl Service {
         boards
     }
 
-    fn serve(&self, conn: UnixStream, admin: bool) {
+    /// Whether the request h, which came on conn (the admin socket when
+    /// admin, accepted at `accepted`), may run: on the control socket an
+    /// operation that changes the group needs the user at the screen to
+    /// confirm it with the system's prompt (confirm.rs), where this system
+    /// has one, one prompt of a user at a time. The JSON requests and the
+    /// app API's go through the same gate.
+    fn gate(&self, out: &UnixStream, h: &Header, admin: bool, accepted: u64) -> Result<()> {
+        if !control::needs_admin(h) || admin {
+            return Ok(());
+        }
+        if control::is_own_device_op(&h.op)
+            && self.live().is_some_and(|l| crate::writers::signer(l.mesh.own(), &l.mesh.state()).is_none())
+        {
+            return Err(Error::msg(on_live::MUTE_NOT_ADMIN));
+        }
+        if self.own_device_op(out, h) {
+            return Ok(());
+        }
+        let user = peer::uid(out).map(|u| u.to_string()).unwrap_or_default();
+        let res = if crate::confirm::supported() {
+            self.prompts.begin(&user, Instant::now()).and_then(|()| {
+                let res = crate::confirm::check(out, h, accepted);
+                self.prompts.end(&user, &res, Instant::now());
+                res
+            })
+        } else {
+            Err(Error::msg(format!(
+                "{:?} changes the group, so the service takes it only on its admin socket, which only the administrator reaches",
+                h.op
+            )))
+        };
+        res?;
+        (self.log)(&format!("cbb: {} confirmed by the user {user} at the screen", crate::confirm::action(h)));
+        Ok(())
+    }
+
+    /// Waits for the group to settle before a request that needs it; Err
+    /// with why while the group's files do not open (only leave is taken
+    /// then).
+    fn ready(&self, op: &str) -> std::result::Result<(), String> {
+        if op != control::op::LEAVE && !on_live::needs_no_group(op) {
+            self.settle();
+        }
+        match self.broken.lock().unwrap().clone() {
+            Some(detail) if op != control::op::LEAVE => Err(detail),
+            _ => Ok(()),
+        }
+    }
+
+    fn serve(self: &Arc<Self>, mut conn: UnixStream, admin: bool) {
         // When the connection came, which a confirmation checks the calling
         // process against (confirm::check).
         let accepted = crate::confirm::clock();
@@ -1328,7 +1380,17 @@ impl Service {
         // A connection waits for its first request this long at most.
         let _ = conn.set_read_timeout(Some(FIRST_REQUEST_TIME));
         let idle = conn.try_clone();
-        let mut r = control::Reader::new(conn);
+        // The app API's frames begin with a zero byte, the JSON headers
+        // with "{" (docs/api.md, "The engine in the service").
+        let mut first = [0u8; 1];
+        if !matches!(std::io::Read::read(&mut conn, &mut first), Ok(1)) {
+            return;
+        }
+        if first[0] == api::FRAME_MARK {
+            api::serve(self, conn, out, admin, accepted);
+            return;
+        }
+        let mut r = control::Reader::after(first[0], conn);
         let m = match r.read() {
             Ok(Some(m)) => m,
             _ => return,
@@ -1352,47 +1414,11 @@ impl Service {
             let _ = control::write(&mut out, &answer);
             return;
         }
-        if control::needs_admin(&m.header)
-            && !admin
-            && control::is_own_device_op(&m.header.op)
-            && self.live().is_some_and(|l| crate::writers::signer(l.mesh.own(), &l.mesh.state()).is_none())
-        {
-            let _ = control::write(&mut out, &control::failure(&Error::msg(on_live::MUTE_NOT_ADMIN)));
+        if let Err(e) = self.gate(&out, &m.header, admin, accepted) {
+            let _ = control::write(&mut out, &control::failure(&e));
             return;
         }
-        if control::needs_admin(&m.header) && !admin && !self.own_device_op(&out, &m.header) {
-            // The user at the screen confirms it with the system's prompt
-            // instead (confirm.rs), where this system has one, one prompt
-            // of a user at a time.
-            let user = peer::uid(&out).map(|u| u.to_string()).unwrap_or_default();
-            let res = if crate::confirm::supported() {
-                self.prompts.begin(&user, Instant::now()).and_then(|()| {
-                    let res = crate::confirm::check(&out, &m.header, accepted);
-                    self.prompts.end(&user, &res, Instant::now());
-                    res
-                })
-            } else {
-                Err(Error::msg(format!(
-                    "{:?} changes the group, so the service takes it only on its admin socket, which only the administrator reaches",
-                    m.header.op
-                )))
-            };
-            match res {
-                Ok(()) => (self.log)(&format!(
-                    "cbb: {} confirmed by the user {user} at the screen",
-                    crate::confirm::action(&m.header)
-                )),
-                Err(e) => {
-                    let _ = control::write(&mut out, &control::failure(&e));
-                    return;
-                }
-            }
-        }
-        if m.header.op != control::op::LEAVE && !on_live::needs_no_group(&m.header.op) {
-            self.settle();
-        }
-        let broken = self.broken.lock().unwrap().clone();
-        if let Some(detail) = broken.filter(|_| m.header.op != control::op::LEAVE) {
+        if let Err(detail) = self.ready(&m.header.op) {
             let h = Header { error: BROKEN_LIVE.to_string(), detail, done: true, ..Default::default() };
             let _ = control::write(&mut out, &control::reply(h, Vec::new()));
             return;
@@ -1432,7 +1458,7 @@ impl Service {
             && (m.header.invite.is_empty() || m.header.invite.trim().starts_with(cbb_core::join::invitation::PREFIX))
             && !m.header.listen
         {
-            if let Err(e) = self.live_join(&m, r, &mut out) {
+            if let Err(e) = self.live_join(&m, &mut out) {
                 (self.log)(&format!("cbb: join: {}", e.for_log()));
                 let _ = control::write(&mut out, &control::failure(&e));
             }
@@ -1801,6 +1827,17 @@ impl Service {
             ));
             target.clear();
         }
+        // Remote pastes and quick actions go only to CBB's own programs
+        // (crate::clients), as the app API does.
+        if (!target.is_empty() || act)
+            && let Err(why) = crate::clients::check(&out)
+        {
+            (self.log)(&format!(
+                "cbb: a watcher offers remote pastes or quick actions from a program that is not CBB's own ({why}); it gets neither"
+            ));
+            target.clear();
+            act = false;
+        }
         if act && uid.is_none() {
             (self.log)(
                 "cbb: a watcher offers to run the quick actions as a user the system does not name; it runs none",
@@ -2123,6 +2160,7 @@ fn act_takers<T>(
         .collect()
 }
 
+mod api;
 pub(crate) mod on_live;
 
 #[cfg(test)]

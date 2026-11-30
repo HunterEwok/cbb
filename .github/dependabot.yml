@@ -11,7 +11,8 @@
 # dependency-name), or the firmware's `cargo build --locked` fails. esp-hal and its crates are
 # pinned to a git commit on purpose and are left alone. gradle covers the Android app and its kit.
 # npm covers the checks of the website in CI (site/package.json) and the TypeScript that runs
-# the HarmonyOS app's tests under Node (apps/harmony/nodetest/package.json).
+# the HarmonyOS app's tests under Node (apps/harmony/nodetest/package.json) and the generator of its
+# API messages (apps/harmony/api/package.json).
 # swift covers the iPhone kit's packages. Versions written out by hand in the workflows (qemu,
 # zig, the ESP32 toolchain, the cargo tools CI installs) are checked weekly by tools/pins, as are
 # the Go modules go.mod pins at a commit (gVisor, amneziawg-go), the code copied under third_party
@@ -120,8 +121,21 @@ updates:
       format-generator:
         patterns: ["*"]
 
+  # What apps/silica/api/gen.sh needs (requirements.txt, pinned by hash).
+  - package-ecosystem: "pip"
+    directory: "/apps/silica/api"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      timezone: "UTC"
+    cooldown:
+      default-days: 7
+    groups:
+      aurora-api-generator:
+        patterns: ["*"]
+
   - package-ecosystem: "npm"
-    directories: ["/site", "/apps/harmony/nodetest"]
+    directories: ["/site", "/apps/harmony/nodetest", "/apps/harmony/api"]
     schedule:
       interval: "weekly"
       day: "monday"

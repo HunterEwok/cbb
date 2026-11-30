@@ -2,46 +2,83 @@
 // Copyright (C) 2026 HunterEwok
 
 // Turns the app's ArkTS into JavaScript for the tests under Node (run.sh):
-//   node build.cjs TYPESCRIPT OUT
-// with TypeScript's transpiler, file by file and without type checks, each
-// with its source map, so that coverage names the .ets lines. The pages and
-// components, which ArkTS's UI syntax keeps from TypeScript, are left out:
-// the tests here reach only the model, core and common code.
+//   node build.cjs OUT
+// with TypeScript's tsc (node_modules, package-lock.json), without type
+// checks, each file with its source map, so that coverage names the .ets
+// lines; the API's messages (ets/api/cbb.js, protobuf.js's code) go to
+// CommonJS too. tsc reads no .ets file, so the files are copied as .ts into
+// OUT/src first. The pages and components, which ArkTS's UI syntax keeps
+// from TypeScript, are left out: the tests here reach only the model, core
+// and common code.
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const ts = require(process.argv[2]);
-const out = process.argv[3];
+const { spawnSync } = require('child_process');
+const out = path.resolve(process.argv[2]);
 const app = path.resolve(__dirname, '..');
-let failed = false;
+const src = path.join(out, 'src');
+const emit = path.join(out, 'emit');
+const skipped = ['pages', 'components', 'widget', 'entryability', 'entrybackupability', 'entryformability', 'wearability'];
+// Each copy's original, by its path relative to app with the emitted name.
+const origins = new Map();
 
 function walk(dir) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
     if (e.isDirectory()) {
-      if (!['pages', 'components', 'widget', 'entryability', 'entrybackupability', 'entryformability', 'wearability'].includes(e.name)) walk(p);
+      if (!skipped.includes(e.name)) walk(p);
       continue;
     }
-    if (!p.endsWith('.ets')) continue;
-    const r = ts.transpileModule(fs.readFileSync(p, 'utf8'), {
-      fileName: p.replace(/\.ets$/, '.ts'),
-      reportDiagnostics: true,
-      compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, experimentalDecorators: true, sourceMap: true },
-    });
-    for (const d of r.diagnostics || []) {
-      console.error(`${path.relative(app, p)}: ${ts.flattenDiagnosticMessageText(d.messageText, '\n')}`);
-      failed = true;
-    }
-    const dst = path.join(out, path.relative(app, p)).replace(/\.ets$/, '.js');
-    fs.mkdirSync(path.dirname(dst), { recursive: true });
-    const map = JSON.parse(r.sourceMapText);
-    map.sources = [p];
-    fs.writeFileSync(dst, r.outputText.replace(/\/\/# sourceMappingURL=.*$/m, '') +
-      '//# sourceMappingURL=data:application/json;base64,' + Buffer.from(JSON.stringify(map)).toString('base64') + '\n');
+    if (!p.endsWith('.ets') && !p.endsWith('.js')) continue;
+    const rel = path.relative(app, p);
+    const copy = path.join(src, rel.replace(/\.ets$/, '.ts'));
+    fs.mkdirSync(path.dirname(copy), { recursive: true });
+    fs.copyFileSync(p, copy);
+    origins.set(rel.replace(/\.ets$/, '.js'), p);
   }
 }
 
+fs.rmSync(src, { recursive: true, force: true });
+fs.rmSync(emit, { recursive: true, force: true });
 walk(path.join(app, 'entry/src/main/ets'));
 walk(path.join(app, 'wearable/src/main/ets'));
 walk(path.join(app, 'entry/src/ohosTest/ets'));
-process.exit(failed ? 1 : 0);
+
+// Emit only: one output per input, no type checks; protobuf.js's own code
+// (allowJs) is not the app's, so only its syntax counts.
+fs.writeFileSync(path.join(src, 'tsconfig.json'), JSON.stringify({
+  compilerOptions: {
+    target: 'ES2022', module: 'commonjs', experimentalDecorators: true, sourceMap: true,
+    noCheck: true, isolatedModules: true, allowJs: true, noEmitOnError: true,
+    rootDir: '.', outDir: emit, types: [],
+  },
+  include: ['**/*.ts', '**/*.js'],
+}, null, 2));
+// Run from the copies, so that the diagnostics name their paths from app.
+const tsc = spawnSync(path.join(__dirname, 'node_modules/.bin/tsc'), ['-p', 'tsconfig.json', '--pretty', 'false'],
+  { cwd: src, encoding: 'utf8' });
+const said = `${tsc.stdout || ''}${tsc.stderr || ''}`.trim();
+if (tsc.error || tsc.status !== 0 || said.length > 0) {
+  // As the app's .ets files, which the copies stand for.
+  console.error(said.replace(/^([^\s(]+)\.ts\(/gm, (m, f) => (origins.get(`${f}.js`) || '').endsWith('.ets') ? `${f}.ets(` : m) ||
+    String(tsc.error || `tsc exited with ${tsc.status}`));
+  process.exit(1);
+}
+
+for (const [rel, origin] of origins) {
+  const js = path.join(emit, rel);
+  const dst = path.join(out, rel);
+  fs.mkdirSync(path.dirname(dst), { recursive: true });
+  const code = fs.readFileSync(js, 'utf8').replace(/\/\/# sourceMappingURL=.*$/m, '');
+  if (origin.endsWith('.js')) {
+    fs.writeFileSync(dst, code);
+    continue;
+  }
+  const map = JSON.parse(fs.readFileSync(`${js}.map`, 'utf8'));
+  map.sources = [origin];
+  delete map.sourceRoot;
+  fs.writeFileSync(dst, code + '//# sourceMappingURL=data:application/json;base64,' +
+    Buffer.from(JSON.stringify(map)).toString('base64') + '\n');
+}
+fs.rmSync(src, { recursive: true, force: true });
+fs.rmSync(emit, { recursive: true, force: true });

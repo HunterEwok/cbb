@@ -1,4 +1,4 @@
-# Nightly: the differential comparison of the three implementations with a
+# Nightly: the differential comparison of the two implementations with a
 # fresh seed and more cases than a pull request's run, the native fuzz
 # targets of the readers of network input (docs/differential.md),
 # mutation testing of the records' code (docs/testing.md, "Mutation
@@ -34,7 +34,7 @@ jobs:
           cache: false
       - name: the Rust toolchain
         run: rustup toolchain install stable --profile minimal && rustup default stable
-      - name: a corpus of a fresh seed, read by all three
+      - name: a corpus of a fresh seed, read by both
         run: |
           seed=$(date +%s)
           echo "seed $seed: go run ./tools/difffuzz gen -seed $seed -n 200000 -sets 5000 makes the same corpus"

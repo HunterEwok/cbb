@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import CBBAPI
+import CBBModel
 import AppKit
 import SwiftUI
 
@@ -45,7 +47,7 @@ struct SettingsView: View {
         .sheet(isPresented: $recovering) { RecoverySheet().environmentObject(model).modifier(Themed()) }
         .sheet(isPresented: $why) { WhySheet().environmentObject(model).modifier(Themed()) }
         .alert(Text("Admin keys"), isPresented: $askingFiles) {
-            Button { Task { await model.setKeyLevel("files") } } label: { Text("Keys in files too") }
+            Button { Task { await model.setKeyLevel(.keyFiles) } } label: { Text("Keys in files too") }
             Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {
             Text("Which devices may be the group's admins and hubs. Keys in hardware never leave the device; whoever gets a key in a file can copy it. Admins already in the group stay until you remove them.")
@@ -78,12 +80,12 @@ struct SettingsView: View {
                 ForEach(Self.choices(Self.secretTTLChoices, secret), id: \.self) { ms in Text(verbatim: Self.lifetime(ms)).tag(ms) }
             } label: { Text("Secret lifetime") }
             if model.isRoot {
-                Picker(selection: Binding(get: { model.status?.keyLevel ?? "hardware" }, set: { new in
-                    if new == "files" { askingFiles = true } else { Task { await model.setKeyLevel(new) } }
+                Picker(selection: Binding(get: { model.status?.keyLevel ?? .keyHardware }, set: { new in
+                    if new == .keyFiles { askingFiles = true } else { Task { await model.setKeyLevel(new) } }
                 })) {
-                    Text("Proven hardware only").tag("proven")
-                    Text("Keys in hardware").tag("hardware")
-                    Text("Keys in files too").tag("files")
+                    Text("Proven hardware only").tag(Cbb_Api_V1_KeyLevel.keyProven)
+                    Text("Keys in hardware").tag(Cbb_Api_V1_KeyLevel.keyHardware)
+                    Text("Keys in files too").tag(Cbb_Api_V1_KeyLevel.keyFiles)
                 } label: { Text("Admin keys") }
             }
         } header: { Text("Group") }
@@ -328,7 +330,7 @@ struct WhySheet: View {
     var body: some View {
         VStack(spacing: 0) {
             Form {
-                WhyList(reasons: model.status.map { $0.why ?? [] }, details: errorDetails) {
+                WhyList(reasons: model.status.map(\.why), details: errorDetails) {
                     Task { await model.homeNetwork() }
                 }
             }

@@ -23,7 +23,7 @@ import Security
 /// previous one kept for late bodies, but not after a membership change),
 /// the slot, the last registration (its seq and frame, which the member's
 /// sync sends to the group's members), the highest seq given, and what
-/// `push_open` needs.
+/// `push_open` needs. The `Engine` makes the keys and registrations.
 public final class PushVault: @unchecked Sendable {
     public enum Failure: Error, CustomStringConvertible {
         case keychain(OSStatus)
@@ -114,11 +114,15 @@ public final class PushVault: @unchecked Sendable {
     /// the entitlement, where push is off anyway, and the tests).
     let accessGroup: String?
     let service: String
+    /// The engine of no group that draws the keys and builds the
+    /// registrations, opened when first needed.
+    let engine: @Sendable () throws -> Engine
     private let lock = NSLock()
 
-    public init(accessGroup: String?, service: String = PushVault.service) {
+    public init(accessGroup: String?, service: String = PushVault.service, engine: @escaping @Sendable () throws -> Engine = Engine.shared) {
         self.accessGroup = accessGroup
         self.service = service
+        self.engine = engine
     }
 
     /// The sender's item lives under a service of its own, so that
@@ -354,8 +358,8 @@ public final class PushVault: @unchecked Sendable {
                 try save(group, g)
                 return nil
             }
-            let r = try Push.registration(highestSeq: g.highest ?? g.seq, restart: reasons.contains(.ahead), now: now,
-                                          kinds: [], env: nil, token: nil, key: nil, sendKey: nil, slot: nil, face: nil)
+            let r = try Push.registration(try engine(), highestSeq: g.highest ?? g.seq, restart: reasons.contains(.ahead), now: now,
+                                                  kinds: [], env: nil, token: nil, key: nil, sendKey: nil, slot: nil, face: nil)
             g.kinds = 0
             g.seq = r.seq
             g.highest = r.highest
@@ -367,24 +371,24 @@ public final class PushVault: @unchecked Sendable {
         guard let token, let env else { throw Failure.incomplete }
         guard let face else { throw Failure.noFace }
         if s.sendKey == nil || s.token != token || s.env != env {
-            s.sendKey = try Push.newKeys().sendKey
+            s.sendKey = try Push.newKeys(try engine()).sendKey
             s.token = token
             s.env = env
             s.keyHint = nil
             s.challenge = nil
         }
-        if g.slot == nil { g.slot = try Push.newKeys().slot }
+        if g.slot == nil { g.slot = try Push.newKeys(try engine()).slot }
         let drew = g.keys.isEmpty || g.kinds == 0 || reasons.contains(.membership)
-        let key = drew ? try Push.newKeys().key : g.keys[0].key
+        let key = drew ? try Push.newKeys(try engine()).key : g.keys[0].key
         let wanted = Registered(token: token, env: env, kinds: kinds.rawValue, key: key, sendKey: s.sendKey, face: face,
                                 challenge: s.challenge)
         if !drew, reasons.isDisjoint(with: [.renew, .ahead]), g.registered == wanted {
             try save(group, g)
             return nil
         }
-        let r = try Push.registration(highestSeq: g.highest ?? g.seq, restart: reasons.contains(.ahead), now: now,
-                                      kinds: kinds, env: env, token: token, key: key, sendKey: s.sendKey, slot: g.slot,
-                                      face: face, challenge: s.challenge)
+        let r = try Push.registration(try engine(), highestSeq: g.highest ?? g.seq, restart: reasons.contains(.ahead), now: now,
+                                              kinds: kinds, env: env, token: token, key: key, sendKey: s.sendKey,
+                                              slot: g.slot, face: face, challenge: s.challenge)
         // The body's seq is in its associated data: the key under the
         // previous seq stays for bodies already on their way, one entry;
         // after a membership change none, so a removed member's bodies open

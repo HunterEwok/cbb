@@ -709,6 +709,17 @@ fn a_computer_tells_a_phone_what_it_reaches() {
     ]));
     assert!(b.send(&a.device(), reach));
     until("the computer keeps the reach", || a.reach_of(&b.device()) == vec![c]);
+    // The device list shows c online through the phone, and a device that
+    // offered an admin key at pairing as one the root may make an admin.
+    let c_id = crate::roster::id_text(&c);
+    crate::offered::keep(a.dir(), &c_id, &[4; 65]).unwrap();
+    let me = crate::roster::Me { id: a_id, ..Default::default() };
+    let mut list = crate::roster::devices(&a.set().lock().unwrap(), &me, &a.hellos(), 0);
+    crate::roster::reached(&mut list, &a);
+    let shown = list.iter().find(|d| d.id == c_id).unwrap();
+    assert!(shown.online && shown.through_hub && shown.offers_admin, "{shown:?}");
+    let phone = list.iter().find(|d| d.id == crate::roster::id_text(&b.device())).unwrap();
+    assert!(phone.online && !phone.through_hub && !phone.offers_admin, "{phone:?}");
     b.close();
     until("the reach goes with the connection", || a.reach_of(&b.device()).is_empty());
     a.close();

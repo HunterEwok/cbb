@@ -2,27 +2,17 @@
 // Copyright (C) 2026 HunterEwok
 
 // Pairing in a group of 0.6 (docs/apps.md, "Screens"; docs/protocol.md,
-// "Pairing in 0.6"). PairWindow: an admin phone opens its member's home
-// window (ffi's cbb_window_*), shows its QR code and six digits and
-// announces it by mDNS; a dialing device proves the digits, and nobody is
-// asked. Joiner: a phone without a group finds the window announced at home
-// and proves the six digits the person typed from its screen (or dials the
-// QR code's text the person pasted) through ffi's cbb_joiner_*, and keeps
-// the group's set where its member then starts. The core runs the pairing;
-// these classes only poll it.
+// "Pairing in 0.6"), as processes of the engine (docs/api.md,
+// "Processes"). PairWindow: an admin phone opens its home window
+// (add_device), shows its QR code and six digits, and the engine announces
+// it by mDNS; a dialing device proves the digits, and nobody is asked.
+// Joiner: a phone without a group joins (join), the engine finding the
+// window announced at home and proving the six digits the person typed from
+// its screen, or dialing the QR code's text the person pasted; the group
+// then runs in the engine.
 #pragma once
 
-#include "errors.h"
-
-#include <QByteArray>
-#include <QObject>
-#include <QString>
-#include <QStringList>
-#include <QTimer>
-
-struct cbb_member;
-struct cbb_window;
-struct cbb_joiner;
+#include "engine.h"
 
 class PairWindow : public QObject
 {
@@ -51,11 +41,9 @@ public:
     QString joined() const { return m_joined; }
     QString error() const { return m_error; }
 
-    void setPreparing();
-    // Opens the window on member, whose port listens, with the admitting
-    // key's public point (the admin or root key, which signs off the GUI
-    // thread's way through Core::signAdminDigest).
-    void open(cbb_member *member, const QByteArray &publicKey);
+    // Opens the window on engine, whose member port listens; the admin key
+    // signs the device that joins.
+    void open(const EngineRef &engine);
     // Closes it, or forgets how the last one ended.
     Q_INVOKABLE void close();
     void fail(const Failure &f);
@@ -64,15 +52,15 @@ signals:
     void changed();
     // A device joined; the app looks at its devices again.
     void admitted();
+    // The admin key waits for its PIN; the app asks and opens again.
+    void pinNeeded();
 
 private:
-    void poll();
+    void onState(const cbb_api_v1_ProcessState &st);
     void free();
     void setState(const QString &state);
 
-    cbb_window *m_window = nullptr;
-    QTimer m_poll;
-    quint64 m_version = 0;
+    Process m_process;
     QString m_state = QStringLiteral("idle");
     QString m_qr;
     QStringList m_modules;
@@ -98,29 +86,23 @@ public:
     QString memberName() const { return m_memberName; }
     QString error() const { return m_error; }
 
-    // Joins as the phone named name with system os and the member key's
-    // public point, keeping the set in dir; qr is a window's QR code text,
-    // or empty to find the one window announced at home and prove digits,
-    // the six the person typed from its screen.
-    void start(const QString &dir, const QString &qr, const QString &digits, const QString &name, const QString &os,
-               const QByteArray &publicKey);
+    // Joins on engine as the phone named name: qr is a window's QR code
+    // text, or empty to find the one window announced at home and prove
+    // digits, the six the person typed from its screen.
+    void start(const EngineRef &engine, const QString &qr, const QString &digits, const QString &name);
     Q_INVOKABLE void stop();
     void fail(const Failure &f);
 
 signals:
     void changed();
-    // The phone joined the group (its ID in hex) as the device device; the
-    // set is in dir.
-    void joined(const QString &group, const QString &device);
+    // The phone joined the group; the engine runs it.
+    void joined();
 
 private:
-    void poll();
-    void free();
+    void onState(const cbb_api_v1_ProcessState &st);
     void setState(const QString &state);
 
-    cbb_joiner *m_joiner = nullptr;
-    QTimer m_poll;
-    quint64 m_version = 0;
+    Process m_process;
     QString m_state = QStringLiteral("idle");
     QString m_memberName;
     QString m_error;

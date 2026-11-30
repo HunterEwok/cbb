@@ -7,39 +7,27 @@ import XCTest
 @testable import CBBKit
 
 final class BugReportsTests: XCTestCase {
-    /// The kit carries the core's state through a report, and nothing
-    /// private leaves the device.
-    func testKeepsTheStateThroughAReport() throws {
-        var saved: Data?
+    /// The kit files a break with the engine and posts what it hands out;
+    /// nothing private leaves the device.
+    func testFilesAReportAndPostsWhatTheEngineHandsOut() throws {
         var posted: [String] = []
-        let bugs = BugReports(load: { saved }, save: { saved = $0 }, post: { url, _ in
+        let bugs = BugReports(engine: { Tools.engine }, post: { url, _ in
             posted.append(url)
             return Data(#"{"fixed_in":"0.6.1"}"#.utf8)
-        }, now: { 1_762_646_400_000 })
-        var i = BugReports.Input(kind: "panic", code: 5, name: "panic", message: "Something in CBB broke.",
-                                 details: "panic: boom at member/src/x.rs:1:2", app: "ios", version: "0.6.0")
+        })
+        var i = BugReports.Input(kind: "panic", name: "app/panic", message: "Something in CBB broke.",
+                                 details: "panic: boom at LiveGroup.swift:1 for Pixel")
         i.log = ["dialed 192.168.0.2:8764 for Pixel"]
         i.names = ["Pixel"]
-        let o = try bugs.offer(i)
-        XCTAssertEqual(o.report.where, "member/src/x.rs:1:2")
-        let log = o.report.log.joined()
-        XCTAssertFalse(log.contains("192.168.0.2") || log.contains("Pixel"), log)
-        XCTAssertEqual(o.url, BugReports.url)
-        XCTAssertFalse(o.offer_always)
-        if o.post.isEmpty {
-            // This build has no robot key yet: nothing is posted.
-            XCTAssertEqual(o.action, "skip")
-            XCTAssertNil(bugs.send(o))
-            XCTAssertTrue(posted.isEmpty)
-        } else {
+        if let o = try bugs.file(i) {
             XCTAssertEqual(o.action, "ask")
-            XCTAssertEqual(bugs.send(o), "0.6.1")
+            XCTAssertFalse(o.text.contains("192.168.0.2") || o.text.contains("Pixel"), o.text)
+            try bugs.answer(allow: true)
         }
-        try bugs.allow(always: false)
-        try bugs.allow(always: false)
-        XCTAssertEqual(try JSONDecoder().decode(BugReports.State.self, from: XCTUnwrap(saved)).allowed, 2)
-        XCTAssertTrue(try bugs.offer(i).offer_always)
-        XCTAssertEqual(bugs.resend(), 0)
-        XCTAssertFalse(o.report.text.isEmpty)
+        // This build may have no robot key: then the engine skips the
+        // report and none waits.
+        XCTAssertNil(try bugs.waiting())
+        XCTAssertEqual(try bugs.send(), posted.count)
+        XCTAssertEqual(try bugs.send(), 0)
     }
 }

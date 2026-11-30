@@ -2,11 +2,12 @@
 
 import AppIntents
 
-/// The Home button as an action of the Shortcuts app, for Back Tap, the
-/// Action button and Siri: it fetches a copy from another device that
-/// waits, or sends Text, by the same rule, and says what it did, without
-/// opening the app. An app in the background cannot read the clipboard, so
-/// a shortcut hands it over with Get Clipboard.
+/// The Home button as an action of the Shortcuts app: it fetches a copy
+/// from another device that waits, or sends Text, by the same rule, and
+/// says what it did, without opening the app. An app in the background
+/// cannot read the clipboard, so the app's own shortcut (Shortcuts/CBB.plist,
+/// for Back Tap, the Action button and Siri) runs Get Clipboard first and
+/// hands its text over.
 struct SyncClipboardIntent: AppIntent, ProgressReportingIntent {
     static let title: LocalizedStringResource = "Sync clipboard"
     static let description = IntentDescription("Fetches what another device copied in the last minute, or sends the text, as from Get Clipboard, to your devices.")
@@ -26,16 +27,5 @@ struct SyncClipboardIntent: AppIntent, ProgressReportingIntent {
         progress.totalUnitCount = 2
         let said = await AppModel.shared.syncFromShortcut(text: text, progress: progress)
         return .result(dialog: "\(said)")
-    }
-}
-
-/// Offers the action in Shortcuts and Spotlight as soon as the app is
-/// installed, without the user building a shortcut.
-struct CBBShortcuts: AppShortcutsProvider {
-    static var appShortcuts: [AppShortcut] {
-        AppShortcut(intent: SyncClipboardIntent(),
-                    phrases: ["Sync clipboard with \(.applicationName)", "\(.applicationName) sync"],
-                    shortTitle: "Sync clipboard",
-                    systemImageName: "arrow.up.arrow.down")
     }
 }

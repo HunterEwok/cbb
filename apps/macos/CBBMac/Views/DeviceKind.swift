@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import CBBAPI
+import CBBModel
 import SwiftUI
 
 /// What a device is, for its icon: the iPhone app's kinds, with SF Symbols.
@@ -41,15 +43,17 @@ enum DeviceKind: String, CaseIterable {
     }
 }
 
-extension Control.Device {
-    /// Its kind as its hello says, or else as its role and system tell: a
-    /// Mac is taken for a laptop, another computer for a desktop.
+extension Device {
+    /// Its kind as its hello says, or else as the group's list and its
+    /// system tell: a Mac is taken for a laptop, another computer for a
+    /// desktop.
     var kind: DeviceKind {
         if let form, let k = DeviceKind(rawValue: form) { return k }
         return switch (role, os) {
-        case ("phone", _): .phone
+        case (.phone, _): .phone
+        case (.watch, _): .watch
         case (_, "none"): .board
-        case ("watch", _): .watch
+        case (.small, _): .board
         case (_, "macos"): .laptop
         case (_, "ios"), (_, "android"), (_, "aurora"), (_, "sailfish"), (_, "harmonyos"): .phone
         default: .desktop
@@ -92,8 +96,8 @@ extension Control.Device {
 
     var roleTitle: LocalizedStringKey {
         switch role {
-        case "phone": "Phone app"
-        case "watch": "Watch"
+        case .phone: "Phone app"
+        case .watch: "Watch"
         default: "Member"
         }
     }
@@ -101,7 +105,7 @@ extension Control.Device {
 
 /// A device's icon on a soft square, bright while it is online.
 struct DeviceIcon: View {
-    let device: Control.Device
+    let device: Device
     var size: CGFloat = 44
     @Environment(\.palette) private var palette
 

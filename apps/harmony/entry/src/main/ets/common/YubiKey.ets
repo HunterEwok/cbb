@@ -179,8 +179,8 @@ async function onUsb(d: usbManager.USBDevice, work: (transport: string) => Promi
 }
 
 // Waits for a YubiKey, held to the phone in reader mode or plugged into the
-// USB port, whichever comes first, and runs work with it: work's calls of
-// cbb.piv, with the transport work is given, talk to that card. plugged is
+// USB port, whichever comes first, and runs work with it: the engine's card
+// steps that work answers with the transport it is given talk to that card. plugged is
 // called when it is one on USB, so the screen can ask for the touch.
 export async function withCard(context: common.UIAbilityContext, work: (transport: string) => Promise<string>,
   plugged: () => void = () => {}): Promise<CardRun> {

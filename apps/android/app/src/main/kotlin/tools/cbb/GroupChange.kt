@@ -47,9 +47,9 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.SecureFlagPolicy
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.launch
-import tools.cbb.kit.ChangePreview
-import tools.cbb.kit.Notice
-import tools.cbb.kit.RecoveryInput
+import cbb.api.v1.ProcessState
+import cbb.api.v1.Notice
+import tools.cbb.LiveGroup.RecoveryInput
 
 /**
  * The member's notices about the group, on Home (docs/apps.md, "Notices"):
@@ -158,33 +158,35 @@ internal fun ChangeRootSection(model: AppModel) {
 private fun ChangeRootDialog(model: AppModel, close: () -> Unit) {
     val palette = LocalPalette.current
     val scope = rememberCoroutineScope()
-    var recovery by remember { mutableStateOf<RecoveryInput?>(null) }
-    var preview by remember { mutableStateOf<ChangePreview?>(null) }
+    var preview by remember { mutableStateOf<ProcessState.Preview?>(null) }
     var leaveOut by remember { mutableStateOf(emptySet<String>()) }
     var overWaiting by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { model.message = null }
 
-    fun start(r: RecoveryInput) {
-        if (recovery != null || busy) return
+    fun start(r: RecoveryInput): kotlinx.coroutines.Job? {
+        if (preview != null || busy) return null
         busy = true
-        scope.launch {
+        return scope.launch {
             val old = model.devices.filter { it.isRoot }.map { it.id }
-            model.changePreview(r, old)?.let {
-                recovery = r
-                leaveOut = old.toSet()
-                preview = it
+            val first = model.changePreview(r)
+            val p = if (first != null && old.isNotEmpty()) model.changePreview(old) else first
+            if (p != null) {
+                leaveOut = if (p !== first) old.toSet() else emptySet()
+                preview = p
             }
-            busy = false
-        }
+        }.also { it.invokeOnCompletion { busy = false } }
     }
 
     fun toggle(device: String, stays: Boolean) {
-        val r = recovery ?: return
+        if (preview == null) return
         leaveOut = if (stays) leaveOut - device else leaveOut + device
         val out = leaveOut.toList()
-        scope.launch { model.changePreview(r, out)?.let { preview = it } }
+        scope.launch { model.changePreview(out)?.let { preview = it } }
     }
+
+    // The change ends with the dialog, unless it was written.
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { model.cancelChangeRoot() } }
 
     Dialog(
         onDismissRequest = close,
@@ -199,7 +201,7 @@ private fun ChangeRootDialog(model: AppModel, close: () -> Unit) {
             Text(stringResource(R.string.change_root), style = MaterialTheme.typography.titleLarge, color = palette.text)
             val p = preview
             if (p == null) {
-                RecoveryKeyInput(model, enabled = !busy, read = ::start)
+                RecoveryKeyInput(model, enabled = !busy) { start(it) }
                 if (YubiKeys.available(LocalContext.current)) {
                     var askingPin by remember { mutableStateOf(false) }
                     var onCard by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
@@ -210,14 +212,9 @@ private fun ChangeRootDialog(model: AppModel, close: () -> Unit) {
                             stringResource(R.string.yubikey_open_body),
                             dismiss = { askingPin = false },
                         ) { pin ->
-                            onCard = scope.launch {
-                                try {
-                                    // The secret goes to the core for this change only.
-                                    model.openCard(pin)?.let { start(RecoveryInput.Secret(it)) }
-                                } finally {
-                                    onCard = null
-                                }
-                            }
+                            askingPin = false
+                            // The secret stays in the engine, for this change only.
+                            onCard = start(RecoveryInput.Card(pin))?.also { it.invokeOnCompletion { onCard = null } }
                         }
                     }
                     YubiKeyPrompt(model) { onCard?.cancel() }
@@ -225,22 +222,24 @@ private fun ChangeRootDialog(model: AppModel, close: () -> Unit) {
             } else {
                 Text(stringResource(R.string.change_root_who_stays), fontWeight = FontWeight.SemiBold, color = palette.text)
                 for (row in p.rows) {
+                    val id = row.device?.id?.hex() ?: ""
+                    val name = row.device?.name?.ifEmpty { null } ?: id
                     if (row.outcome == "removed_earlier") {
                         Column(Modifier.fillMaxWidth().padding(vertical = Tokens.spacingSmall)) {
-                            Text(row.name, color = palette.text)
+                            Text(name, color = palette.text)
                             Text(stringResource(R.string.change_root_removed_earlier), style = MaterialTheme.typography.bodySmall, color = palette.textDim)
                         }
                     } else {
-                        val stays = row.device !in leaveOut
+                        val stays = id !in leaveOut
                         // This phone stays: it becomes the main device.
-                        val self = model.devices.any { it.isSelf && it.id == row.device }
+                        val self = model.devices.any { it.isSelf && it.id == id }
                         Row(
-                            Modifier.fillMaxWidth().clickable(role = Role.Switch, enabled = !busy && !self) { toggle(row.device, !stays) }
+                            Modifier.fillMaxWidth().clickable(role = Role.Switch, enabled = !busy && !self) { toggle(id, !stays) }
                                 .padding(vertical = Tokens.spacingSmall),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Column(Modifier.weight(1f)) {
-                                Text(row.name, color = palette.text)
+                                Text(name, color = palette.text)
                                 Text(stringResource(outcome(row)), style = MaterialTheme.typography.bodySmall, color = palette.textDim)
                             }
                             Switch(checked = stays, onCheckedChange = null, enabled = !self)
@@ -266,10 +265,9 @@ private fun ChangeRootDialog(model: AppModel, close: () -> Unit) {
                     stringResource(R.string.change_root_confirm),
                     enabled = !busy && (!p.waiting || overWaiting),
                     onClick = {
-                        val r = recovery ?: return@AccentButton
                         busy = true
                         scope.launch {
-                            val done = model.changeRoot(r, leaveOut.toList(), overWaiting)
+                            val done = model.changeRoot()
                             busy = false
                             if (done) close()
                         }
@@ -318,10 +316,10 @@ private fun RecoveryKeyInput(model: AppModel, enabled: Boolean, read: (RecoveryI
 }
 
 /** What the change does to a device, in words. */
-private fun outcome(row: ChangePreview.Row): Int = when (row.outcome) {
+private fun outcome(row: ProcessState.Preview.Row): Int = when (row.outcome) {
     "out" -> R.string.change_root_out
     "admin_kept" -> R.string.change_root_admin_kept
     "admin_lost" -> R.string.change_root_admin_lost
     "frozen" -> R.string.change_root_frozen
-    else -> if (row.frozen) R.string.change_root_frozen else R.string.change_root_stays
+    else -> R.string.change_root_stays
 }

@@ -6,10 +6,9 @@ import Crypto
 import Foundation
 import XCTest
 
-/// The values the kit reads from the member and the core and hands them:
-/// the records' names and levels, a hello's device and a key's evidence,
-/// manifests and names as Go checks them, notices and the list a change of
-/// root shows, the reasons why a phone does not sync, the home network's
+/// The values the kit reads and hands the engine: the records' names and
+/// levels, a hello's device and a key's evidence, names as Go checks them,
+/// notices and the list a change of root shows, the home network's
 /// addresses, and the keys that sign.
 final class KitValuesTests: XCTestCase {
     private func decode<T: Decodable>(_: T.Type, _ json: String) throws -> T { try JSONDecoder().decode(T.self, from: Data(json.utf8)) }
@@ -49,51 +48,6 @@ final class KitValuesTests: XCTestCase {
         XCTAssertTrue(outside.salt.isEmpty && outside.chain.isEmpty)
     }
 
-    private let sum = Data(repeating: 7, count: 32)
-
-    /// Files: each path checked as a receiver writes it, no folder twice, no file inside another file.
-    func testAManifestOfFilesFollowsGo() throws {
-        typealias P = Media.Part
-        func file(_ path: String, size: Int64 = 1, sha: Data? = nil, type: String? = nil) -> P {
-            P(type: type, path: path, dir: false, size: size, sha256: sha ?? sum)
-        }
-        func folder(_ path: String, size: Int64 = 0, sha: Data? = nil) -> P { P(type: nil, path: path, dir: true, size: size, sha256: sha) }
-        func valid(_ parts: P...) -> Bool { Media.Manifest(size: parts.reduce(0) { $0 + $1.size }, parts: parts).isValid }
-        let ok = Media.Manifest(size: 3, parts: [folder("dir"), file("dir/a.txt", size: 3)])
-        XCTAssertTrue(ok.isFiles && ok.isValid)
-        XCTAssertEqual(try JSONDecoder().decode(Media.Manifest.self, from: JSONEncoder().encode(ok)), ok)
-        XCTAssertFalse(valid(file("a/../b")), "a path with ..")
-        XCTAssertFalse(valid(file("a", type: "image/png")), "a file with a type")
-        XCTAssertFalse(valid(file("con.txt")), "a reserved name")
-        XCTAssertFalse(valid(file("a"), file("a/b")), "a file in a file")
-        XCTAssertFalse(valid(folder("d", size: 1)), "a folder with bytes")
-        XCTAssertFalse(valid(folder("d", sha: sum)), "a folder with a hash")
-        XCTAssertFalse(valid(file("a", sha: Data(count: 31))), "a short hash")
-        XCTAssertFalse(valid(file("a"), file("a")), "a path twice")
-        XCTAssertFalse(Media.Manifest(size: 2, parts: [file("a")]).isValid, "a size that is not the parts'")
-        XCTAssertTrue(valid(file("COM1x")))
-        let empty = try decode(Media.Manifest.self, "{}")
-        XCTAssertEqual(empty.size, 0)
-        XCTAssertFalse(empty.isValid)
-    }
-
-    func testAManifestOfClipboardDataFollowsGo() throws {
-        let png = Media.Part(type: "image/png", path: nil, dir: false, size: 2, sha256: sum)
-        XCTAssertTrue(Media.Manifest(size: 2, parts: [png]).isValid)
-        XCTAssertFalse(Media.Manifest(size: 2, parts: [Media.Part(type: "image/webp", path: nil, dir: false, size: 2, sha256: sum)]).isValid)
-        XCTAssertFalse(Media.Manifest(size: 4, parts: [png, png]).isValid, "a type twice")
-        XCTAssertFalse(Media.Manifest(size: 0, parts: [Media.Part(type: "image/png", path: nil, dir: true, size: 0, sha256: nil)]).isValid)
-        XCTAssertEqual(try JSONDecoder().decode(Media.Part.self, from: JSONEncoder().encode(png)), png)
-        let d = Media.Part(type: nil, path: "d", dir: true, size: 0, sha256: nil)
-        let folder = try JSONSerialization.jsonObject(with: JSONEncoder().encode(d)) as? [String: Any]
-        XCTAssertEqual(folder?["dir"] as? Bool, true)
-        XCTAssertNil(folder?["size"], "a folder writes no size")
-        XCTAssertEqual(try JSONDecoder().decode(Media.Part.self, from: JSONEncoder().encode(d)), d)
-        XCTAssertEqual(Media.blobSize(0), 0)
-        XCTAssertEqual(Media.blobSize(1), Media.sealedSegment)
-        XCTAssertEqual(Media.blobSize(Int64(Media.segment) + 1), 2 * Media.sealedSegment)
-    }
-
     func testNamesAreMadeOnesEverySystemTakes() {
         XCTAssertEqual(Media.cleanName("a/b"), "a_b")
         XCTAssertEqual(Media.cleanName("CON.txt"), "CON_.txt")
@@ -110,35 +64,13 @@ final class KitValuesTests: XCTestCase {
         XCTAssertFalse(Media.checkPath(""))
     }
 
-    func testNoticesAndTheListOfAChangeOfRoot() throws {
-        let n = try decode(Notice.self, #"{"id":"n1","kind":"admins_silent","args":{"days":35,"who":"Mac","sure":true,"x":null}}"#)
-        XCTAssertEqual(n.args, ["days": "35", "who": "Mac", "sure": "true", "x": ""])
-        XCTAssertTrue(n.dismissable)
-        XCTAssertEqual(try decode(Notice.self, "{}").kind, "")
-        let p = try decode(ChangePreview.self, #"{"rows":[{"device":"d","name":"Mac","os":"macos","outcome":"stays","frozen":true},{}],"waiting":true}"#)
-        XCTAssertTrue(p.waiting)
-        XCTAssertEqual(p.rows.map(\.id), ["d", ""])
-        XCTAssertTrue(p.rows[0].frozen)
-        XCTAssertEqual(p.rows[1].outcome, "")
-        XCTAssertEqual(try decode(ChangePreview.self, "{}").rows, [])
-        for (input, key) in [(RecoveryInput.qr("q"), "qr"), (.text("t"), "text"), (.secret(Data([1])), "secret")] {
-            XCTAssertTrue(String(decoding: try JSONEncoder().encode(input), as: UTF8.self).contains("\"\(key)\""))
-        }
-    }
-
-    func testWhyReadsTheCoresReasonsAndHandsItTheTunnels() throws {
-        let r = try decode(WhyReason.self, #"{"code":"muted","level":"warn","until_ms":5000,"device":"hub","devices":["a"],"value":"3","detail":"d"}"#)
-        XCTAssertEqual(r, WhyReason(code: "muted", level: "warn", untilMS: 5000, device: "hub", devices: ["a"], value: "3", detail: "d"))
-        XCTAssertEqual(r.until, Date(timeIntervalSince1970: 5))
-        XCTAssertNil(WhyReason(code: "c", level: "info", untilMS: 0).until)
-        var away = WhyAway()
-        away.hubDevice = "d"
-        away.entriesStale = true
-        let o = try JSONSerialization.jsonObject(with: JSONEncoder().encode(away)) as? [String: Any]
-        XCTAssertEqual(o?["hub_device"] as? String, "d")
-        XCTAssertEqual(o?["entries_stale"] as? Bool, true)
-        XCTAssertEqual(o?.count, 11)
-        XCTAssertEqual(try JSONDecoder().decode(WhyAway.self, from: JSONEncoder().encode(away)), away)
+    func testNoticesAndTheListOfAChangeOfRoot() {
+        var n = Notice()
+        n.id = "n1"
+        XCTAssertEqual(n.id, "n1")
+        var row = ChangePreview.Row()
+        row.device.id = Data([0xab, 0x01])
+        XCTAssertEqual(row.id, "ab01")
     }
 
     func testTheHomeNetworksAddresses() {
@@ -182,11 +114,12 @@ final class KitValuesTests: XCTestCase {
         }
         XCTAssertThrowsError(try WholeOnly().signature(digest: Data(count: 32))) { XCTAssertTrue($0 is WholeDataOnly) }
         XCTAssertFalse(WholeDataOnly().description.isEmpty)
-        let k = SoftwareSigner()
+        XCTAssertThrowsError(try SoftwareSigner().signature(digest: Data(count: 32))) { XCTAssertTrue($0 is WholeDataOnly) }
+        let k = SoftwareSigner(engine: Tools.engine)
         let digest = Data(SHA256.hash(data: Data("data".utf8)))
         let sig = try P256.Signing.ECDSASignature(derRepresentation: k.signature(digest: digest))
         XCTAssertTrue(k.key.publicKey.isValidSignature(sig, for: Data("data".utf8)))
-        XCTAssertEqual(Core.Mismatch(reason: "r").description, "core: r")
+        XCTAssertEqual(Engine.Mismatch("r").description, "the engine's answer to r does not match the request")
     }
 
     #if canImport(Security) && canImport(Network)

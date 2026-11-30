@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import CBBAPI
+import CBBModel
 import SwiftUI
 
 /// Joining a group from the app: the six digits of a pairing window open on
-/// a device of the group, which cbb pair -code takes as the administrator
-/// (MacModel.joinGroup). On 0.6 a device in no group dials the window
+/// a device of the group (MacModel.joinGroup). On 0.6 a device in no group dials the window
 /// (D-119).
 struct JoinSheet: View {
     @Environment(\.dismiss) private var dismiss

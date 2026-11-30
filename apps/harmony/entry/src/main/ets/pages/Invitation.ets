@@ -11,6 +11,7 @@ import { Errors, Failure } from '../core/Errors';
 import { t } from '../core/Text';
 import { scanQr } from '../common/Scan';
 import { InvitationText, isInvitation, readInvitation } from '../model/Invite';
+import { app } from '../model/AppModel';
 import { EMPHASIZED_BUTTON, ErrorText, NORMAL_BUTTON, PageTitle } from '../components/Common';
 
 @Entry
@@ -27,13 +28,13 @@ struct Invitation {
     }
   }
 
-  take(text: string): void {
+  async take(text: string): Promise<void> {
     this.error = '';
     if (!isInvitation(text)) {
       this.error = Errors.shown(new Failure(t('error_invite_not'), 'invite: the text does not start with cbb://join#'));
       return;
     }
-    const r = readInvitation(text);
+    const r = await readInvitation(app.member, text);
     if (r.error.length > 0) {
       this.error = r.error;
       return;

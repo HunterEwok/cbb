@@ -8,7 +8,8 @@ import UserNotifications
 /// "Push"): it tries each group's push keys from the push keychain group,
 /// which holds what opens a body and a copy (the push keys, the send key,
 /// the sealing secrets of the epochs in the group's window) and nothing
-/// that signs a record, and shows what `push_open` found. Only a copy whose
+/// that signs a record, and shows what the engine's host.push.open found
+/// (an engine of no group, `Engine.shared`). Only a copy whose
 /// origin's signature holds shows its text, never a secret's; the rest says
 /// "open the app". The words are the app's translations (apps/l10n, place
 /// `ios-push`), never a string from the body.
@@ -56,11 +57,12 @@ final class NotificationService: UNNotificationServiceExtension {
     /// The body opened with the first group whose keys open it.
     static func open(_ body: Data) -> (String, Push.Opened)? {
         let vault = vault
+        guard let engine = try? Engine.shared() else { return nil }
         for group in (try? vault.groups()) ?? [] {
             guard let g = try? vault.load(group),
                   let c = g.context(hintsOnly: PushMarks.hintsOnly(group, g, in: defaults))
             else { continue }
-            if let o = try? Push.open(body, in: c) { return (group, o) }
+            if let o = try? Push.open(engine, body, in: c) { return (group, o) }
         }
         return nil
     }

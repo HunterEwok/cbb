@@ -42,7 +42,7 @@ A variable set in the process environment takes precedence over the same key in 
 |---|---|---|
 | `CBB_ADMIN_SOCKET` | `cbb` | Override the admin socket path (defaults to `admin.sock` beside the control socket, or `admin\admin.sock` on Windows). |
 | `CBB_CONTAINER` | Service | Set by the Docker image (`docker`): marks the service as running in a container with file-backed keys, preventing `cbb new` and suppressing admin key offers unless `CBB_KEYS_IN_FILE=yes`. |
-| `CBB_DEBUG` | `cbb`, service, tray app, `cbb-forward`, `cbb-relay`, `cbb-push` | In `cbb`, `1`/`true`/`yes` shows underlying error details and `0`/`false`/`no` hides them (overrides build default; overridden by `-debug`). In the service environment, `1` also logs WireGuard tunnel details and peer connection closes/resets. In `cbb-forward`, `cbb-relay`, and `cbb-push`, `1` logs periodic counts and verbose diagnostics. The Mac and tray apps pass `CBB_DEBUG` to `cbb` according to their **Show error details** setting. |
+| `CBB_DEBUG` | `cbb`, service, tray app, `cbb-forward`, `cbb-relay`, `cbb-push` | In `cbb`, `1`/`true`/`yes` shows underlying error details and `0`/`false`/`no` hides them (overrides build default; overridden by `-debug`). In the service environment, `1` also logs WireGuard tunnel details and peer connection closes/resets. In `cbb-forward`, `cbb-relay`, and `cbb-push`, `1` logs periodic counts and verbose diagnostics. The Mac and tray apps pass `CBB_DEBUG` to `cbb` according to their **Show error details** setting. An engine of the app API reports the same mode in `engine.hello` unless the app gives its own ([the app API](../api.md#errors-and-logs)). |
 | `CBB_HOME_CGNAT` | Service, installers | `1` treats `100.64.0.0/10` (carrier-grade NAT range) as part of the home network in service checks, firewall rules, and outbound network limits (`cgnat.conf` on Linux, Windows Firewall rule). Unset or `0` treats it as external. Managed with `--home-cgnat on\|off` (`-HomeCgnat on\|off` on Windows). |
 | `CBB_INTERFACES` | Service | Comma- or space-separated network interface names (for example `br-lan,br-iot`) restricting mDNS and the member port. Unset or empty uses all interfaces. Set automatically from UCI zones on OpenWrt. |
 | `CBB_KEYS_IN_FILE` | Service (in a container) | `yes` allows a container (`CBB_CONTAINER` set) to create a group or offer an admin key stored in files inside its volume. |
@@ -85,6 +85,7 @@ These variables do not affect standard installations. See
 
 | Variable | Read by | Meaning |
 |---|---|---|
+| `CBB_API_WRITE` | `cbb-api` tests (`api/tests/schema.rs`, `api/tests/vectors.rs`) | Any value writes the generated Rust types (`api/src/v1.rs`) and the contract vectors (`testdata/api/vectors.json`) from the schema instead of checking them ([the app API](../api.md)). |
 | `CBB_ARCH` | Rust `cbb` build (`packaging/build.sh`) | Release archive architecture name (`amd64`, `arm64`, `armv7`, `armv6`, `mips`, `mipsle`) used by `cbb update`. |
 | `CBB_BENCH_SEED` | Bench random walk (G40) | Seed for replaying a bench random walk. |
 | `CBB_BUNDLE_ID` | `apps/ios/device.sh` | Bundle identifier for local iOS device builds (`dev.<team>.cbb` by default). |

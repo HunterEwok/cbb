@@ -363,9 +363,9 @@
   "id": "cbb-audit-10",
   "tests": [
    {
-    "lang": "swift",
-    "file": "apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift",
-    "name": "testTheRootSignsItsOwnRecordsInTheCore"
+    "lang": "rust",
+    "file": "ffi/src/engine/v06/tests/two.rs",
+    "name": "the_main_device_signs_its_own_records"
    },
    {
     "lang": "rust",
@@ -383,9 +383,9 @@
   "id": "cbb-audit-11",
   "tests": [
    {
-    "lang": "swift",
-    "file": "apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift",
-    "name": "testTheRootSignsItsOwnRecordsInTheCore"
+    "lang": "rust",
+    "file": "ffi/src/engine/v06/tests/two.rs",
+    "name": "the_main_device_signs_its_own_records"
    },
    {
     "lang": "rust",
@@ -403,9 +403,9 @@
   "id": "cbb-audit-12",
   "tests": [
    {
-    "lang": "swift",
-    "file": "apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift",
-    "name": "testTheRootSignsItsOwnRecordsInTheCore"
+    "lang": "rust",
+    "file": "ffi/src/engine/v06/tests/two.rs",
+    "name": "the_main_device_signs_its_own_records"
    },
    {
     "lang": "rust",
@@ -423,9 +423,9 @@
   "id": "cbb-audit-13",
   "tests": [
    {
-    "lang": "swift",
-    "file": "apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift",
-    "name": "testTheRootSignsItsOwnRecordsInTheCore"
+    "lang": "rust",
+    "file": "ffi/src/engine/v06/tests/two.rs",
+    "name": "the_main_device_signs_its_own_records"
    },
    {
     "lang": "rust",
@@ -443,9 +443,9 @@
   "id": "cbb-audit-14",
   "tests": [
    {
-    "lang": "swift",
-    "file": "apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift",
-    "name": "testTheRootSignsItsOwnRecordsInTheCore"
+    "lang": "rust",
+    "file": "ffi/src/engine/v06/tests/two.rs",
+    "name": "the_main_device_signs_its_own_records"
    },
    {
     "lang": "rust",
@@ -866,11 +866,6 @@
     "lang": "swift",
     "file": "apps/ios/CBBKit/Tests/CBBKitTests/ContentTests.swift",
     "name": "testNameVectors"
-   },
-   {
-    "lang": "kotlin",
-    "file": "apps/android/kit/src/test/kotlin/tools/cbb/kit/ContentTest.kt",
-    "name": "nameVectors"
    }
   ]
  },
@@ -1018,9 +1013,9 @@
   "id": "cbb-audit-52",
   "tests": [
    {
-    "lang": "swift",
-    "file": "apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift",
-    "name": "testSyncsTheButtonAndCommands"
+    "lang": "rust",
+    "file": "ffi/src/engine/v06/tests/two.rs",
+    "name": "two_phones_sync_and_carry_out_the_main_devices_commands"
    },
    {
     "lang": "go",
@@ -1093,9 +1088,9 @@
   "id": "cbb-audit-53",
   "tests": [
    {
-    "lang": "swift",
-    "file": "apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift",
-    "name": "testSyncsTheButtonAndCommands"
+    "lang": "rust",
+    "file": "ffi/src/engine/v06/tests/two.rs",
+    "name": "two_phones_sync_and_carry_out_the_main_devices_commands"
    },
    {
     "lang": "go",
@@ -1168,9 +1163,9 @@
   "id": "cbb-audit-54",
   "tests": [
    {
-    "lang": "swift",
-    "file": "apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift",
-    "name": "testSyncsTheButtonAndCommands"
+    "lang": "rust",
+    "file": "ffi/src/engine/v06/tests/two.rs",
+    "name": "two_phones_sync_and_carry_out_the_main_devices_commands"
    },
    {
     "lang": "go",
@@ -1243,9 +1238,9 @@
   "id": "cbb-audit-55",
   "tests": [
    {
-    "lang": "swift",
-    "file": "apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift",
-    "name": "testSyncsTheButtonAndCommands"
+    "lang": "rust",
+    "file": "ffi/src/engine/v06/tests/two.rs",
+    "name": "two_phones_sync_and_carry_out_the_main_devices_commands"
    },
    {
     "lang": "go",
@@ -1318,9 +1313,9 @@
   "id": "cbb-audit-56",
   "tests": [
    {
-    "lang": "swift",
-    "file": "apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift",
-    "name": "testSyncsTheButtonAndCommands"
+    "lang": "rust",
+    "file": "ffi/src/engine/v06/tests/two.rs",
+    "name": "two_phones_sync_and_carry_out_the_main_devices_commands"
    },
    {
     "lang": "go",
@@ -1393,9 +1388,9 @@
   "id": "cbb-audit-58",
   "tests": [
    {
-    "lang": "swift",
-    "file": "apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift",
-    "name": "testSyncsTheButtonAndCommands"
+    "lang": "rust",
+    "file": "ffi/src/engine/v06/tests/two.rs",
+    "name": "two_phones_sync_and_carry_out_the_main_devices_commands"
    },
    {
     "lang": "go",
@@ -1468,9 +1463,9 @@
   "id": "cbb-audit-59",
   "tests": [
    {
-    "lang": "swift",
-    "file": "apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift",
-    "name": "testSyncsTheButtonAndCommands"
+    "lang": "rust",
+    "file": "ffi/src/engine/v06/tests/two.rs",
+    "name": "two_phones_sync_and_carry_out_the_main_devices_commands"
    },
    {
     "lang": "go",
@@ -1543,9 +1538,9 @@
   "id": "cbb-audit-60",
   "tests": [
    {
-    "lang": "swift",
-    "file": "apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift",
-    "name": "testSyncsTheButtonAndCommands"
+    "lang": "rust",
+    "file": "ffi/src/engine/v06/tests/two.rs",
+    "name": "two_phones_sync_and_carry_out_the_main_devices_commands"
    },
    {
     "lang": "go",
@@ -1618,9 +1613,9 @@
   "id": "cbb-audit-61",
   "tests": [
    {
-    "lang": "swift",
-    "file": "apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift",
-    "name": "testSyncsTheButtonAndCommands"
+    "lang": "rust",
+    "file": "ffi/src/engine/v06/tests/two.rs",
+    "name": "two_phones_sync_and_carry_out_the_main_devices_commands"
    },
    {
     "lang": "go",
@@ -1693,9 +1688,9 @@
   "id": "cbb-audit-62",
   "tests": [
    {
-    "lang": "swift",
-    "file": "apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift",
-    "name": "testSyncsTheButtonAndCommands"
+    "lang": "rust",
+    "file": "ffi/src/engine/v06/tests/two.rs",
+    "name": "two_phones_sync_and_carry_out_the_main_devices_commands"
    },
    {
     "lang": "go",
@@ -1768,9 +1763,9 @@
   "id": "cbb-audit-63",
   "tests": [
    {
-    "lang": "swift",
-    "file": "apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift",
-    "name": "testSyncsTheButtonAndCommands"
+    "lang": "rust",
+    "file": "ffi/src/engine/v06/tests/two.rs",
+    "name": "two_phones_sync_and_carry_out_the_main_devices_commands"
    },
    {
     "lang": "go",
@@ -1858,9 +1853,9 @@
   "id": "cbb-audit-66",
   "tests": [
    {
-    "lang": "swift",
-    "file": "apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift",
-    "name": "testTheRootSignsItsOwnRecordsInTheCore"
+    "lang": "rust",
+    "file": "ffi/src/engine/v06/tests/two.rs",
+    "name": "the_main_device_signs_its_own_records"
    }
   ]
  },
@@ -1868,9 +1863,9 @@
   "id": "cbb-audit-67",
   "tests": [
    {
-    "lang": "swift",
-    "file": "apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift",
-    "name": "testTheRootSignsItsOwnRecordsInTheCore"
+    "lang": "rust",
+    "file": "ffi/src/engine/v06/tests/two.rs",
+    "name": "the_main_device_signs_its_own_records"
    }
   ]
  },
@@ -1878,9 +1873,9 @@
   "id": "cbb-audit-68",
   "tests": [
    {
-    "lang": "swift",
-    "file": "apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift",
-    "name": "testTheRootSignsItsOwnRecordsInTheCore"
+    "lang": "rust",
+    "file": "ffi/src/engine/v06/tests/two.rs",
+    "name": "the_main_device_signs_its_own_records"
    }
   ]
  },
@@ -2043,9 +2038,9 @@
   "id": "cbb-audit-71",
   "tests": [
    {
-    "lang": "swift",
-    "file": "apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift",
-    "name": "testSyncsTheButtonAndCommands"
+    "lang": "rust",
+    "file": "ffi/src/engine/v06/tests/two.rs",
+    "name": "two_phones_sync_and_carry_out_the_main_devices_commands"
    }
   ]
  },
@@ -2173,9 +2168,9 @@
   "id": "cbb-audit-76",
   "tests": [
    {
-    "lang": "swift",
-    "file": "apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift",
-    "name": "testSyncsTheButtonAndCommands"
+    "lang": "rust",
+    "file": "ffi/src/engine/v06/tests/two.rs",
+    "name": "two_phones_sync_and_carry_out_the_main_devices_commands"
    },
    {
     "lang": "go",
@@ -2358,9 +2353,9 @@
   "id": "cbb-audit-81",
   "tests": [
    {
-    "lang": "swift",
-    "file": "apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift",
-    "name": "testTheRootSignsItsOwnRecordsInTheCore"
+    "lang": "rust",
+    "file": "ffi/src/engine/v06/tests/two.rs",
+    "name": "the_main_device_signs_its_own_records"
    }
   ]
  },
@@ -2368,9 +2363,9 @@
   "id": "cbb-audit-85",
   "tests": [
    {
-    "lang": "swift",
-    "file": "apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift",
-    "name": "testTheRootSignsItsOwnRecordsInTheCore"
+    "lang": "rust",
+    "file": "ffi/src/engine/v06/tests/two.rs",
+    "name": "the_main_device_signs_its_own_records"
    }
   ]
  },
@@ -2393,9 +2388,9 @@
   "id": "cbb-audit-90",
   "tests": [
    {
-    "lang": "swift",
-    "file": "apps/ios/CBBKit/Tests/CBBKitTests/CoreMemberTests.swift",
-    "name": "testTheRootSignsItsOwnRecordsInTheCore"
+    "lang": "rust",
+    "file": "ffi/src/engine/v06/tests/two.rs",
+    "name": "the_main_device_signs_its_own_records"
    }
   ]
  },

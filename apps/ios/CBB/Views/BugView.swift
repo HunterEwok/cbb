@@ -36,7 +36,7 @@ struct BugView: View {
                     }
                     Button { details.toggle() } label: { Text("Technical details").font(.footnote) }
                     if details {
-                        Text(offer.report.text)
+                        Text(offer.text)
                             .font(.caption.monospaced())
                             .textSelection(.enabled)
                     }
