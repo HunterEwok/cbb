@@ -42,11 +42,21 @@ object PushPlatform {
         app(c) ?: return
         // A token is wanted again: a deletion still owed is moot.
         prefs(c).edit { remove(OWED) }
-        val m = FirebaseMessaging.getInstance()
-        m.isAutoInitEnabled = true
-        // The token comes to PushMessages.onRegistered.
-        m.register().addOnFailureListener { PushSetup.failed(c, it) }
+        // Off the main thread: turning auto-init on registers at once when
+        // the installation's token wants refreshing, and that waits for the
+        // Firebase installation ID, which Firebase refuses on the main thread.
+        worker.execute {
+            runCatching {
+                val m = FirebaseMessaging.getInstance()
+                m.isAutoInitEnabled = true
+                // The token comes to PushMessages.onRegistered.
+                m.register().addOnFailureListener { PushSetup.failed(c, it) }
+            }.onFailure { PushSetup.failed(c, it) }
+        }
     }
+
+    /** The one thread that turns registration on, in order. */
+    private val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
 
     /**
      * A removal was applied: nothing to do on FCM, whose token only the push
