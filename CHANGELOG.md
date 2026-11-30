@@ -51,6 +51,9 @@ All notable changes to cbb are documented in this file. The format follows
   second phone is an iPhone.
 
 ### Changed
+- The iPhone kit's API generator takes the same pinned Python packages as the Aurora app's
+  (protobuf 7.36.2, grpcio-tools 1.85.3, setuptools 84.2.1), and Dependabot now keeps them
+  current; the generated Swift is unchanged.
 - The Android full and play builds register for FCM by the app's Firebase installation ID:
   `register()` and `unregister()` with the token in `onRegistered`, in place of the token calls
   Firebase 26 deprecates.

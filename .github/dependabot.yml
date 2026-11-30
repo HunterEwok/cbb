@@ -137,6 +137,19 @@ updates:
       aurora-api-generator:
         patterns: ["*"]
 
+  # What apps/ios/CBBKit/api/gen.sh needs (requirements.txt, pinned by hash).
+  - package-ecosystem: "pip"
+    directory: "/apps/ios/CBBKit/api"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      timezone: "UTC"
+    cooldown:
+      default-days: 7
+    groups:
+      iphone-api-generator:
+        patterns: ["*"]
+
   - package-ecosystem: "npm"
     directories: ["/site", "/apps/harmony/nodetest", "/apps/harmony/api"]
     schedule:

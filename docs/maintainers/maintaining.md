@@ -1092,7 +1092,8 @@ the API key is restricted to the Firebase Installations and FCM Registration API
 `tools.cbb`'s signing certificates (the release key, Google Play's app signing key, and for a
 test on a phone the debug certificate of the computer that builds, removed after). To change
 the Firebase app, download its `google-services.json` again from the Firebase console and
-replace the file. A build without the file compiles normally without push support.
+replace the file. A build without the file compiles normally without push support. GitHub's secret scanning
+skips the file (`.github/secret_scanning.yml`), since the key in it is public.
 
 The certificate entries do not change between releases, since every release is signed with the
 same key; only a new signing key (the release key or Google Play's app signing key) needs its
