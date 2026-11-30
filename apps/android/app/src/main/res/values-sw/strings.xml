@@ -110,7 +110,7 @@
     <string name="error_action_refused">Kifaa hakikuendesha kitendo.</string>
     <string name="error_arrangement">Vigae vinabaki kama vilivyokuwa: badiliko hilo halifai.</string>
     <string name="error_below_key_level">Mpangilio wa funguo za msimamizi wa kikundi hauruhusu funguo za kifaa hiki kuwa msimamizi. Ubadilishe katika Mipangilio, Funguo za msimamizi.</string>
-    <string name="error_clipboard_unreadable">Haikuweza kusoma ubao wa kunakili, kwa hivyo uliachwa kama ulivyo. Nakili maandishi tena, kisha ujaribu tena.</string>
+    <string name="error_clipboard_unreadable">Ubao wa kunakili una kitu ambacho CBB haitumi kutoka ubao wa kunakili, kwa hiyo umeachwa kama ulivyo. Nakili maandishi au picha, au shiriki faili na CBB.</string>
     <string name="error_command_refused">Kompyuta ilikataa.</string>
     <string name="error_copy_unread">Nakala hii haikufungwa kwa ajili ya simu hii, kwa hivyo haiwezi kusomwa hapa. Inakili tena kwenye kifaa hicho.</string>
     <string name="error_details_body">Ujumbe wa hitilafu huonyesha hitilafu chini yake, ili kujua kilichoshindwa. Gusa toleo mara saba ili kuona swichi hii.</string>

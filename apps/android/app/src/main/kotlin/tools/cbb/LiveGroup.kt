@@ -1607,22 +1607,26 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         val s: ClipButtonResult = (if (opening) call(Request(clip_opened = ClipOpened(board = key, changed = changed))) else call(Request(clip_button = ClipButton(board = key)))).clip_button
             ?: ClipButtonResult()
         Log.i(TAG, "${if (opening) "opening" else "the button"}: sends ${s.sends}, takes ${s.copy?.id?.hex()?.take(12)}")
-        if (s.sends && b != null) {
+        // The app's own write never goes out again, though a core started
+        // since no longer knows it.
+        val sends = s.sends && b != null && b !is Clipboard.Board.Own
+        if (sends && b != null) {
             if (!connected()) throw Failure(Failure.Kind.NO_COMPUTERS)
             notMuted()
             when (b) {
                 is Clipboard.Board.Text -> call(Request(clip_send = ClipSend(text = b.text)))
                 is Clipboard.Board.Image -> sendMedia(Files.Shared.Image(b.image))
+                is Clipboard.Board.Own -> {}
             }
         }
         val w = s.copy
         if (w == null) {
-            if (s.sends) return SyncResult.SENT to null
+            if (sends) return SyncResult.SENT to null
             if (!connected()) throw Failure(Failure.Kind.NO_COMPUTERS)
             return SyncResult.NOTHING_NEW to null
         }
         val got = take(w)
-        return (if (s.sends) SyncResult.SWAPPED else SyncResult.FETCHED) to got
+        return (if (sends) SyncResult.SWAPPED else SyncResult.FETCHED) to got
     }
 
     /** The image part of a copy, GIF before PNG before JPEG, or null for files and text. */

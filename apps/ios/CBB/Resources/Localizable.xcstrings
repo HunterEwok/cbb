@@ -4972,52 +4972,6 @@
         }
       }
     },
-    "Could not read the clipboard, so it was left as it is. Allow pasting for CBB, or copy the text again.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تعذّرت قراءة الحافظة، فتُركت كما هي. اسمح لـCBB باللصق، أو انسخ النص مجددًا."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se pudo leer el portapapeles, así que se dejó como estaba. Permite pegar a CBB o vuelve a copiar el texto."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "לא ניתן היה לקרוא את הלוח, ולכן הוא נשאר כפי שהיה. אפשרו הדבקה ל-CBB, או העתיקו את הטקסט שוב."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "क्लिपबोर्ड पढ़ा नहीं जा सका, इसलिए उसे वैसा ही छोड़ दिया गया। CBB को पेस्ट करने दें, या टेक्स्ट फिर से कॉपी करें।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Не удалось прочитать буфер обмена, поэтому он оставлен как есть. Разрешите CBB вставку или скопируйте текст ещё раз."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Haikuweza kusoma ubao wa kunakili, kwa hivyo uliachwa kama ulivyo. Ruhusu CBB kubandika, au nakili maandishi tena."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无法读取剪贴板，所以保持原样。请允许 CBB 粘贴，或重新复制文本。"
-          }
-        }
-      }
-    },
     "Create a group": {
       "localizations": {
         "ar": {
@@ -19780,6 +19734,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "剪贴板中没有文本。"
+          }
+        }
+      }
+    },
+    "The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تحتوي الحافظة على شيء لا يرسله CBB من الحافظة، فتُركت كما هي. انسخ نصًا أو صورة، أو شارك الملفات مع CBB."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El portapapeles contiene algo que CBB no envía desde el portapapeles, así que se dejó como estaba. Copia un texto o una imagen, o comparte los archivos con CBB."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בלוח ההעתקה יש משהו ש-CBB לא שולחת מלוח ההעתקה, ולכן הוא נשאר כמו שהוא. העתיקו טקסט או תמונה, או שתפו קבצים עם CBB."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "क्लिपबोर्ड में कुछ ऐसा है जिसे CBB क्लिपबोर्ड से नहीं भेजता, इसलिए उसे वैसे ही छोड़ दिया गया। कोई टेक्स्ट या इमेज कॉपी करें, या फ़ाइलें CBB से साझा करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В буфере обмена то, что CBB из буфера не отправляет, поэтому он оставлен как есть. Скопируйте текст или картинку, а файлы отправьте в CBB через «Поделиться»."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ubao wa kunakili una kitu ambacho CBB haitumi kutoka ubao wa kunakili, kwa hiyo umeachwa kama ulivyo. Nakili maandishi au picha, au shiriki faili na CBB."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剪贴板里的内容 CBB 不会从剪贴板发送，因此保持原样。请复制文字或图片，文件请通过“分享”发给 CBB。"
           }
         }
       }

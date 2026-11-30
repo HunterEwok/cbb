@@ -112,7 +112,7 @@
     <string name="error_action_refused">The device did not run the action.</string>
     <string name="error_arrangement">The tiles stay as they were: that change does not fit.</string>
     <string name="error_below_key_level">The group\'s admin keys setting does not let this device\'s keys be an admin. Change it in Settings, Admin keys.</string>
-    <string name="error_clipboard_unreadable">Could not read the clipboard, so it was left as it is. Copy the text again, then try again.</string>
+    <string name="error_clipboard_unreadable">The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB.</string>
     <string name="error_command_refused">The computer refused.</string>
     <string name="error_copy_unread">This copy was not sealed to this phone, so it cannot be read here. Copy it again on that device.</string>
     <string name="error_details_body">Error messages show the error underneath them, to find out what failed. Tap the version seven times to see this switch.</string>

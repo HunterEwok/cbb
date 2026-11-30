@@ -250,7 +250,6 @@ export class Member {
   private listening: boolean = false;
   private timer: number = -1;
   private dir: string = '';
-  private tookImage: string = '';
   private awayFailure: string = '';
   private periodDueAway: boolean = false;
   // Bumped by every change of the pasteboard, so that a secret leaves it
@@ -538,36 +537,55 @@ export class Member {
     if (!this.running || this.muted) {
       return false;
     }
-    let data: pasteboard.PasteData;
-    try {
-      data = await pasteboard.getSystemPasteboard().getData();
-    } catch (e) {
-      const f = Errors.unexpected(t('error_pasteboard'), e as Object);
-      if (quiet === true) {
-        Errors.log(`clip: the pasteboard: ${f.details}`);
-      } else {
-        this.error = Errors.shown(f);
-      }
-      return false;
-    }
-    let pixels: image.PixelMap | undefined = undefined;
-    for (let i = 0; i < data.getRecordCount(); i++) {
-      const record = data.getRecord(i);
-      if (record.mimeType === pasteboard.MIMETYPE_PIXELMAP && record.pixelMap !== undefined) {
-        pixels = record.pixelMap;
-        break;
-      }
-    }
     let png: ArrayBuffer | undefined = undefined;
     let key = '';
-    if (pixels !== undefined) {
-      png = await this.packed(pixels);
-      if (png === undefined) {
+    // What the app itself wrote is still there: not read back, and it
+    // never goes out again (docs/design.md, "The one button").
+    const own = this.watching && this.seenChanges === this.boardChanges && this.seenKey.length > 0;
+    if (own) {
+      key = this.seenKey;
+    } else {
+      let data: pasteboard.PasteData;
+      try {
+        data = await pasteboard.getSystemPasteboard().getData();
+      } catch (e) {
+        const f = Errors.unexpected(t('error_pasteboard'), e as Object);
+        if (quiet === true) {
+          Errors.log(`clip: the pasteboard: ${f.details}`);
+        } else {
+          this.error = Errors.shown(f);
+        }
         return false;
       }
-      key = Member.imageKey(png);
-    } else {
-      key = data.getPrimaryText() ?? '';
+      let pixels: image.PixelMap | undefined = undefined;
+      const types: string[] = [];
+      for (let i = 0; i < data.getRecordCount(); i++) {
+        const record = data.getRecord(i);
+        types.push(record.mimeType);
+        if (pixels === undefined && record.mimeType === pasteboard.MIMETYPE_PIXELMAP && record.pixelMap !== undefined) {
+          pixels = record.pixelMap;
+        }
+      }
+      if (pixels !== undefined) {
+        png = await this.packed(pixels);
+        if (png === undefined) {
+          return false;
+        }
+        key = Member.imageKey(png);
+      } else {
+        key = data.getPrimaryText() ?? '';
+      }
+      // Something the button does not send (files, or another type) stays
+      // as it is, rather than the group's copy going over it.
+      if (key.length === 0 && types.length > 0) {
+        const f = new Failure(t('error_clipboard_unreadable'), `clip: the pasteboard holds ${types.join(', ')}`);
+        if (quiet === true) {
+          Errors.log(f.details);
+        } else {
+          this.error = Errors.shown(f);
+        }
+        return false;
+      }
     }
     this.seen(this.boardChanges, key);
     const swap = await this.req({ clipButton: { board: key } }, 'clip: button');
@@ -577,7 +595,7 @@ export class Member {
     }
     const s = swap.ok.clipButton;
     let sent = false;
-    if (s?.sends === true) {
+    if (s?.sends === true && !own) {
       sent = png !== undefined ? await this.sendImage(png) : await this.sendText(key);
     }
     if (s !== null && s !== undefined && has(s.copy)) {
@@ -1241,10 +1259,12 @@ export class Member {
       data.setProperty(props);
     }
     const board = pasteboard.getSystemPasteboard();
+    // The count before the write: its change event may come before or
+    // after the write answers.
+    const mark = this.boardChanges;
     board.setData(data).then(() => {
-      const mark = this.boardChanges;
-      // The app's own write is no copy: the next opening finds the
-      // pasteboard as it left it.
+      // The app's own write is no copy: neither the next opening nor the
+      // button reads it back.
       this.seen(mark + 1, text);
       if (secret && ttlMs > 0) {
         setTimeout(() => {
@@ -1277,6 +1297,18 @@ export class Member {
     return `\u0000image:${hex(md.digestSync().data)}`;
   }
 
+  // The bytes of the file at path.
+  private static fileBytes(path: string): ArrayBuffer {
+    const f = fileIo.openSync(path, fileIo.OpenMode.READ_ONLY);
+    try {
+      const buf = new ArrayBuffer(fileIo.statSync(path).size);
+      fileIo.readSync(f.fd, buf);
+      return buf;
+    } finally {
+      fileIo.closeSync(f);
+    }
+  }
+
   // A pasteboard image as PNG, undefined when it does not pack.
   private async packed(pixels: image.PixelMap): Promise<ArrayBuffer | undefined> {
     const packer = image.createImagePacker();
@@ -1290,10 +1322,9 @@ export class Member {
     }
   }
 
-  // Sends an image the pasteboard held to the group, unless it is the one
-  // the phone took or too large.
+  // Sends an image the pasteboard held to the group, unless it is too large.
   private async sendImage(png: ArrayBuffer): Promise<boolean> {
-    if (Member.imageKey(png) === this.tookImage || png.byteLength > MAX_SEND_BYTES) {
+    if (png.byteLength > MAX_SEND_BYTES) {
       return false;
     }
     const sent = await this.req({ clipSendMedia: { parts: [{ type: 'image/png', data: new Uint8Array(png) }] } },
@@ -1347,16 +1378,20 @@ export class Member {
     this.onSaved(folder, files);
   }
 
-  // One image of the group into the pasteboard, kept out of the next sending.
+  // One image of the group into the pasteboard. The app's own write is no
+  // copy: it notes the change and the image's key as the core compares it,
+  // the hash of the file the group sent, so the button does not read it back.
   private async putImage(path: string): Promise<void> {
     try {
       const source = image.createImageSource(path);
       const pixels = await source.createPixelMap();
       source.release();
+      const key = Member.imageKey(Member.fileBytes(path));
+      // The count before the write: its change event may come before or
+      // after the write answers.
+      const mark = this.boardChanges;
       await pasteboard.getSystemPasteboard().setData(pasteboard.createData(pasteboard.MIMETYPE_PIXELMAP, pixels));
-      const packer = image.createImagePacker();
-      this.tookImage = Member.imageKey(await packer.packToData(pixels, { format: 'image/png', quality: 100 }));
-      packer.release();
+      this.seen(mark + 1, key);
     } catch (e) {
       Errors.log(`clip: the image stays a file: ${String(e)}`);
     }

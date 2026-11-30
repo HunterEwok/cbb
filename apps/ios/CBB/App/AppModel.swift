@@ -330,9 +330,13 @@ final class AppModel: ObservableObject {
     struct Board {
         var text: String?
         var image: Images.Copied?
+        /// What the app itself wrote into the clipboard, by the key the core
+        /// compares it by, while the clipboard still holds it (docs/design.md,
+        /// "The one button"): it is not read back and never goes out again.
+        var own: String?
         /// What the button compares with the group's text: an image by its
         /// hash, which no text equals.
-        var key: String? { image?.key ?? text }
+        var key: String? { own ?? image?.key ?? text }
 
         /// The board an item provider of the paste button holds: a text
         /// first, as most copies with an image carry its text too.
@@ -1671,7 +1675,7 @@ final class AppModel: ObservableObject {
             return String(localized: "Could not get the image from the computers. Copy it there again, then try again.", bundle: .app)
         }
         if error is LiveGroup.ClipboardUnreadable {
-            return String(localized: "Could not read the clipboard, so it was left as it is. Allow pasting for CBB, or copy the text again.", bundle: .app)
+            return String(localized: "The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB.", bundle: .app)
         }
         if error is LiveGroup.Failure {
             return String(localized: "Could not reach the computer. Is it on the same network as this phone, and does its firewall let CBB in?", bundle: .app)

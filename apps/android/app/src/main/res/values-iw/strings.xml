@@ -110,7 +110,7 @@
     <string name="error_action_refused">המכשיר לא הפעיל את הפעולה.</string>
     <string name="error_arrangement">האריחים נשארים כמו שהיו: השינוי הזה לא מתאים.</string>
     <string name="error_below_key_level">הגדרת מפתחות המנהל של הקבוצה לא מאפשרת למפתחות של המכשיר הזה להיות מנהל. שנו אותה בהגדרות, מפתחות מנהל.</string>
-    <string name="error_clipboard_unreadable">לא ניתן היה לקרוא את הלוח, ולכן הוא נשאר כפי שהיה. העתיקו את הטקסט שוב ונסו שוב.</string>
+    <string name="error_clipboard_unreadable">בלוח ההעתקה יש משהו ש-CBB לא שולחת מלוח ההעתקה, ולכן הוא נשאר כמו שהוא. העתיקו טקסט או תמונה, או שתפו קבצים עם CBB.</string>
     <string name="error_command_refused">המחשב סירב.</string>
     <string name="error_copy_unread">ההעתקה הזו לא הוצפנה עבור הטלפון הזה, ולכן אי אפשר לקרוא אותה כאן. העתיקו אותה שוב במכשיר ההוא.</string>
     <string name="error_details_body">הודעות שגיאה מציגות את השגיאה מתחתיהן, כדי לברר מה נכשל. הקישו על הגרסה שבע פעמים כדי לראות את המתג הזה.</string>

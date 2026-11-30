@@ -110,7 +110,7 @@
     <string name="error_action_refused">لم يشغّل الجهاز الإجراء.</string>
     <string name="error_arrangement">تبقى المربعات كما كانت: ذلك التغيير غير مناسب.</string>
     <string name="error_below_key_level">إعداد مفاتيح المشرفين في المجموعة لا يسمح لمفاتيح هذا الجهاز بأن تكون مشرفًا. غيّره في الإعدادات، مفاتيح المشرفين.</string>
-    <string name="error_clipboard_unreadable">تعذّرت قراءة الحافظة، فتُركت كما هي. انسخ النص مجددًا، ثم حاول مرة أخرى.</string>
+    <string name="error_clipboard_unreadable">تحتوي الحافظة على شيء لا يرسله CBB من الحافظة، فتُركت كما هي. انسخ نصًا أو صورة، أو شارك الملفات مع CBB.</string>
     <string name="error_command_refused">رفض الحاسوب.</string>
     <string name="error_copy_unread">لم تُختم هذه النسخة لهذا الهاتف، لذا لا يمكن قراءتها هنا. انسخها مرة أخرى على ذلك الجهاز.</string>
     <string name="error_details_body">تعرض رسائل الخطأ الخطأَ تحتها، لمعرفة ما الذي فشل. اضغط على الإصدار سبع مرات لرؤية هذا المفتاح.</string>

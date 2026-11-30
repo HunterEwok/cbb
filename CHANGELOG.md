@@ -90,6 +90,13 @@ All notable changes to cbb are documented in this file. The format follows
   copies of the `.ets` files as `.ts`; the source maps still name the `.ets` lines.
 
 ### Fixed
+- The phone apps tell what they wrote into the clipboard themselves one way: by the
+  clipboard's change mark and the key of what they wrote, as the computers do. The Android
+  button no longer calls an image it took from the group unreadable; the iPhone button no longer
+  sends the text of an image it took back over it; the HarmonyOS and Aurora OS apps no longer
+  read their own image back encoded anew. A clipboard holding something the button does not
+  send (files, or another type) stays as it is on every phone, and all four apps say so in the
+  same words.
 - A phone that joins at home connects at once: the Android and iPhone apps skipped a member that
   announced an open pairing window, so right after joining by a computer's window, whose
   announcement Android reads once, the phone never dialed it until the app restarted. A

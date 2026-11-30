@@ -110,7 +110,7 @@
     <string name="error_action_refused">设备未运行该操作。</string>
     <string name="error_arrangement">磁贴保持原样：该更改不适用。</string>
     <string name="error_below_key_level">群组的管理员密钥设置不允许此设备的密钥成为管理员。请在“设置”>“管理员密钥”中更改。</string>
-    <string name="error_clipboard_unreadable">无法读取剪贴板，所以保持原样。请重新复制文本，然后重试。</string>
+    <string name="error_clipboard_unreadable">剪贴板里的内容 CBB 不会从剪贴板发送，因此保持原样。请复制文字或图片，文件请通过“分享”发给 CBB。</string>
     <string name="error_command_refused">电脑拒绝了。</string>
     <string name="error_copy_unread">此副本未针对这部手机加密封装，因此无法在此读取。请在那台设备上重新复制。</string>
     <string name="error_details_body">错误消息下方会显示错误本身，便于找出失败原因。点按版本号七次即可看到此开关。</string>

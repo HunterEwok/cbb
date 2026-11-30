@@ -109,6 +109,7 @@
     {"name": "device_unmute", "value": "取消静音"},
     {"name": "done", "value": "完成"},
     {"name": "error_broken", "value": "此 CBB 版本已损坏。"},
+    {"name": "error_clipboard_unreadable", "value": "剪贴板里的内容 CBB 不会从剪贴板发送，因此保持原样。请复制文字或图片，文件请通过“分享”发给 CBB。"},
     {"name": "error_command_refused", "value": "设备未接受该命令。"},
     {"name": "error_image", "value": "无法读取该图片。"},
     {"name": "error_invite_failed", "value": "无法加入另一部手机的群组。请重试。"},

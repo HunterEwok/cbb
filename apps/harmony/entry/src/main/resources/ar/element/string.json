@@ -109,6 +109,7 @@
     {"name": "device_unmute", "value": "إلغاء الكتم"},
     {"name": "done", "value": "تم"},
     {"name": "error_broken", "value": "هذا الإصدار من CBB معطوب."},
+    {"name": "error_clipboard_unreadable", "value": "تحتوي الحافظة على شيء لا يرسله CBB من الحافظة، فتُركت كما هي. انسخ نصًا أو صورة، أو شارك الملفات مع CBB."},
     {"name": "error_command_refused", "value": "لم يقبل الجهاز الأمر."},
     {"name": "error_image", "value": "تعذّرت قراءة الصورة."},
     {"name": "error_invite_failed", "value": "تعذّر الانضمام إلى مجموعة الهاتف الآخر. حاول مرة أخرى."},

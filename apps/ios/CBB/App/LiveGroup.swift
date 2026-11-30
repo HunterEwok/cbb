@@ -1772,20 +1772,23 @@ final class LiveGroup: GroupController {
     @discardableResult
     private func take(_ c: Cbb_Api_V1_Copy) async throws -> Bool {
         var photos = false
+        var wrote: String?
         guard inGroup else { throw PendingGroup.Failure.noComputers }
         if c.kind == .files {
             guard await connected() else { throw PendingGroup.Failure.noComputers }
             photos = try await save(c)
         } else if let part = Images.part(of: c) {
-            try await receive(c, image: part)
+            wrote = try await receive(c, image: part)
         } else if !c.text.isEmpty {
             write(c.text, secret: Self.isSecret(c), ttlMS: c.ttlMs > 0 ? Int64(clamping: c.ttlMs) : nil)
+            wrote = c.text
         }
         var t = Cbb_Api_V1_ClipTook()
         t.copy = c.id
         _ = try? await call(.clipTook(t))
-        // The app's own write is no copy: the next opening does not send it.
-        seen(UIPasteboard.general.changeCount, key: c.kind != .media && c.kind != .files && !c.text.isEmpty ? c.text : nil)
+        // The app's own write is no copy: neither the next opening nor the
+        // button reads it back while the change count stays.
+        if let wrote { seen(UIPasteboard.general.changeCount, key: wrote) }
         return photos
     }
 
@@ -1872,12 +1875,16 @@ final class LiveGroup: GroupController {
     func sync(board given: AppModel.Board?) async throws -> AppModel.SyncResult {
         guard inGroup else { throw PendingGroup.Failure.noComputers }
         let board: AppModel.Board
-        if let given { board = given } else { board = try await Self.readBoard() }
+        let count = UIPasteboard.general.changeCount
+        if count == seenCount, let own = seenKey {
+            // What the app itself wrote is still there: not read back.
+            board = AppModel.Board(own: own)
+        } else if let given { board = given } else { board = try await Self.readBoard() }
         var b = Cbb_Api_V1_ClipButton()
         b.board = board.key ?? ""
         let s = try await decide(.clipButton(b), "clip.button")
         var sent: AppModel.SyncResult?
-        if s.sends { sent = try await send(board) }
+        if s.sends, board.own == nil { sent = try await send(board) }
         guard s.hasCopy else {
             if let sent { return sent }
             if !(await connected()) { throw PendingGroup.Failure.noComputers }
@@ -2014,13 +2021,16 @@ final class LiveGroup: GroupController {
 
     /// Fetches a computer's image whole and puts it on this phone's
     /// clipboard, with its text.
-    private func receive(_ c: Cbb_Api_V1_Copy, image part: Cbb_Api_V1_MediaPart) async throws {
+    /// Answers the key the core compares the image by.
+    private func receive(_ c: Cbb_Api_V1_Copy, image part: Cbb_Api_V1_MediaPart) async throws -> String {
         let (dir, parts) = try await fetch(c, limit: Images.maxCopy)
         defer { try? FileManager.default.removeItem(at: dir) }
         guard let got = parts.first(where: { !$0.dir && $0.type == part.type }) else { throw Content.Failure.noParts }
         let data = try Data(contentsOf: URL(fileURLWithPath: got.file))
-        Images.write(data, type: part.type.isEmpty ? "image/png" : part.type, alt: c.text)
-        await Gallery.keep(data, type: part.type.isEmpty ? "image/png" : part.type)
+        let type = part.type.isEmpty ? "image/png" : part.type
+        Images.write(data, type: type, alt: c.text)
+        await Gallery.keep(data, type: type)
+        return Images.Copied(type: type, data: data).key
     }
 
     /// How long a secret stays in the clipboard when it carries no lifetime
