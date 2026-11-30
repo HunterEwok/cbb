@@ -187,11 +187,13 @@ To stay within the five-runner macOS concurrency limit, CI keeps macOS work comp
 - Changes that touch only Go skip `iPhone app` (`iosapp` in `.github/ci-changes.sh`), while the
   Swift kit's tests still run.
 - Shorter macOS tasks share one runner in `test and build (macOS), homebrew, Mac app`: Swift kit
-  tests, CodeQL analysis for macOS-only Go files, `go test -race`, macOS release archives and hook
+  tests, `go test -race`, macOS release archives and hook
   checks, Homebrew formula and installer tests, Mac app tests and `.pkg` verification, and
   `ffi/bind.sh ios` with the latest stable Rust.
-- `codeql-swift.yml` runs on pull requests modifying `apps/ios/**` alongside the other jobs and
-  takes the next free macOS runner.
+- `codeql-swift.yml` (Swift) and `codeql.yml`'s `analyze (go, macos)` (the Go files built only on
+  macOS) run on every pull request alongside the other jobs and take the next free macOS runners:
+  the ruleset of `main` merges a pull request only once Code scanning has CodeQL's results for
+  every configuration `main` has.
 
 Jobs with heavy Rust builds (`iPhone app`, `codeql-swift`, the Swift kit step of `test and build
 (macOS), homebrew, Mac app`, `phone core (android)`, `service tests on the Rust cbb, the build`,
