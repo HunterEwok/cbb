@@ -145,6 +145,16 @@ updates:
     groups:
       npm:
         patterns: ["*"]
+    ignore:
+      # The HarmonyOS app runs its API messages on the OpenHarmony port of protobuf.js
+      # (@ohos/protobufjs), and its tests under Node stand protobuf.js 7 in for the port.
+      # protobuf.js 8's generator (protobufjs-cli 2) writes code for protobuf.js 8's runtime,
+      # which apps/harmony/api/gen.sh does not take and the port is not known to run. Lift this
+      # when the port runs protobuf.js 8's code.
+      - dependency-name: "protobufjs"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "protobufjs-cli"
+        update-types: ["version-update:semver-major"]
 
   # The iPhone kit's Swift packages (apps/ios/CBBKit/Package.resolved).
   - package-ecosystem: "swift"
