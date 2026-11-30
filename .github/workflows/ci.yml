@@ -3658,10 +3658,12 @@ jobs:
           fi
       - name: OSV-Scanner
         # govulncheck checks the service's Go module in the check job; this checks the
-        # cbb's crates, the Android apps' libraries and the tray app's module.
+        # cbb's crates with their fuzz targets', the Android apps' libraries and the
+        # tray app's module.
         run: |
           go run github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.6.0 scan source \
-            -L Cargo.lock -L esp32/Cargo.lock -L apps/desktop/go.mod \
+            -L Cargo.lock -L esp32/Cargo.lock -L core/fuzz/Cargo.lock -L member/fuzz/Cargo.lock \
+            -L apps/desktop/go.mod \
             -L apps/android/app/gradle.lockfile -L apps/android/shared/gradle.lockfile \
             -L apps/android/wear/gradle.lockfile -L apps/android/kit/gradle.lockfile
       - name: cargo-deny, the crates' licenses and sources

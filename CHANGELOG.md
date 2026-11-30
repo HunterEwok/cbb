@@ -44,6 +44,8 @@ All notable changes to cbb are documented in this file. The format follows
   (`admins.resolve`), as the service does. The app API no longer has `devices.rename_self`,
   which `devices.display_name` covers, or `host.unlisten`.
 - The Aurora app makes and uses the keys it keeps in a file through the app API's engine.
+- CI's advisories job also checks the crates of the core's and the member's fuzz targets,
+  which take curve25519-dalek 5.1.0.
 
 ## [0.6.0] - 2026-11-27
 
