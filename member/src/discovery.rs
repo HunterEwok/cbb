@@ -364,6 +364,12 @@ pub fn fallback() -> Duration {
     test_fallback().unwrap_or(FALLBACK)
 }
 
+/// Whether the fallback test runs, in which the members with a greater
+/// device ID cannot be dialed (test_fallback).
+pub fn greater_unreachable() -> bool {
+    test_fallback().is_some()
+}
+
 /// At most this many connections may be in their TLS handshake at once.
 const MAX_HANDSHAKES: usize = 16;
 /// At most this many of them from one source (crate::pair::source), other

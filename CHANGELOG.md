@@ -36,6 +36,10 @@ All notable changes to cbb are documented in this file. The format follows
   second phone is an iPhone.
 
 ### Fixed
+- A computer that stops takes no new connection in its last moments: a member that dialed it
+  again just then, through a forwarder, showed it online, and told its phones so, long after
+  it had gone. A computer tells its phones only of members whose hello has come, as
+  docs/protocol.md says.
 - Aurora OS: a device that is not online no longer shows the live dot on its Home tile.
 - Android: a theme's name in Settings is no longer broken inside a word ("Chalkboar / d");
   a word wider than its swatch is set smaller to fit.

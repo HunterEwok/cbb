@@ -27,15 +27,24 @@ impl Mesh {
         if state.device(&self.device()).map(|d| d.role) != Some(ROLE_MEMBER) {
             return;
         }
+        // Held from before the connections are read, so that of two calls
+        // at once (one connection starting, another ending) the later
+        // set of connections is the one a phone keeps: else a call that read
+        // a connection just before it ended could tell the phone it after
+        // the call for the end did.
+        let mut sent = self.reach_out.lock().unwrap();
         let conns: Vec<(DeviceId, std::sync::Arc<super::Conn>)> =
             self.conns.lock().unwrap().iter().map(|(id, c)| (*id, c.clone())).collect();
         // A device the records refuse (removed, frozen) is neither told
-        // nor named.
-        let counts = |id: &DeviceId| state.device(id).is_some_and(|d| !d.frozen);
+        // nor named; nor is one whose hello has not come on this
+        // connection, which is not online yet (as in the status), such as
+        // a member that dials while it stops.
+        let hellos = self.hellos.lock().unwrap();
+        let counts = |id: &DeviceId| state.device(id).is_some_and(|d| !d.frozen) && hellos.contains_key(id);
         let conns: Vec<_> = conns.into_iter().filter(|(id, _)| counts(id)).collect();
+        drop(hellos);
         let mut all: Vec<DeviceId> = conns.iter().map(|(id, _)| *id).collect();
         all.sort();
-        let mut sent = self.reach_out.lock().unwrap();
         sent.retain(|id, _| all.contains(id));
         for (id, c) in &conns {
             if state.device(id).map(|d| d.role) != Some(ROLE_PHONE) {

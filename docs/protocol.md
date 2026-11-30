@@ -552,6 +552,8 @@ core's tables (`msg::tables`, `msg::wave4`, `msg::member`) and in the vectors of
    timer.
 4. A side that stops (service stop, Rejoin) SHOULD send what is queued and then `bye`, within
    one second, and close the socket. Receiving `bye` ends the connection without an error.
+   From then on it takes no new connection, dialed or accepted: one made in its last moments
+   could stay open at the peer behind a forwarder, showing it online although it is gone.
 
 Rules for the receiver:
 

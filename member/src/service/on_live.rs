@@ -139,7 +139,10 @@ impl Service {
         // is dialed at once: its first connection waits on no mDNS.
         if let Some((addr, admin)) = self.joined_at.lock().unwrap().take() {
             let wait = cfg.mdns.then(|| (DISCOVERY_MOMENT, discovery::fallback() + Duration::from_secs(5)));
-            let first = admin.filter(|a| dials_first(&live.mesh.device(), a));
+            // In the fallback test the member there cannot be dialed
+            // (discovery::greater_unreachable), so only its fallback dial
+            // connects.
+            let first = admin.filter(|a| dials_first(&live.mesh.device(), a) && !discovery::greater_unreachable());
             keep_joined(Arc::downgrade(&live), addr, first, wait, log.clone());
         }
         {
