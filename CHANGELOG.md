@@ -90,6 +90,9 @@ All notable changes to cbb are documented in this file. The format follows
   copies of the `.ets` files as `.ts`; the source maps still name the `.ets` lines.
 
 ### Fixed
+- On Android the line of the last received copy keeps its text beside Copy, which no longer
+  takes the whole width and squeezed the text to one letter a line; the two buttons of the card
+  that says the main device changed share the row.
 - The phone apps tell what they wrote into the clipboard themselves one way: by the
   clipboard's change mark and the key of what they wrote, as the computers do. The Android
   button no longer calls an image it took from the group unreadable; the iPhone button no longer
