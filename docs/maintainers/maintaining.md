@@ -1066,7 +1066,7 @@ Gradle plugin reads it for the full and play builds, as the Firebase console's i
 it up, with the Firebase BoM for the library's version. The plugin's tasks are off for the
 fdroid build, and F-Droid's recipe removes the plugin and the file
 (`packaging/fdroid/tools.cbb.yml`). These values are not secret, since every APK carries them;
-the API key is restricted to the Firebase Installations and Cloud Messaging APIs and to
+the API key is restricted to the Firebase Installations and FCM Registration APIs and to
 `tools.cbb`'s signing certificates (the release key, Google Play's app signing key, and for a
 test on a phone the debug certificate of the computer that builds, removed after). To change
 the Firebase app, download its `google-services.json` again from the Firebase console and
