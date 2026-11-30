@@ -124,7 +124,6 @@ secrets; see [A rehearsal of a release](#a-rehearsal-of-a-release)).
 |---|---|---|
 | `CBB_ANDROID_KEYSTORE_BASE64`, `CBB_ANDROID_KEYSTORE_PASSWORD`, `CBB_ANDROID_KEY_ALIAS`, `CBB_ANDROID_KEY_PASSWORD` | Android release signing key | [Android signing key](#android-signing-key) |
 | `CBB_PLAY_UPLOAD_KEYSTORE_BASE64`, `CBB_PLAY_UPLOAD_KEYSTORE_PASSWORD`, `CBB_PLAY_UPLOAD_KEY_ALIAS`, `CBB_PLAY_UPLOAD_KEY_PASSWORD` | Google Play upload key for the Play bundles | [Google Play](#google-play) |
-| `CBB_FIREBASE_APP_ID`, `CBB_FIREBASE_PROJECT_ID`, `CBB_FIREBASE_API_KEY`, `CBB_FIREBASE_SENDER_ID` | Firebase app credentials for push in the Android full and play builds | [Firebase for push](#firebase-for-push) |
 | `CBB_WINDOWS_CERT_BASE64`, `CBB_WINDOWS_CERT_PASSWORD` | Windows Authenticode certificate | [Signing for Windows](#signing-for-windows) |
 | `CBB_APPLE_DEVID_APP_P12`, `CBB_APPLE_DEVID_APP_PASSWORD` | Apple Developer ID Application certificate | [Signing for macOS](#signing-for-macos) |
 | `CBB_APPLE_DEVID_INSTALLER_P12`, `CBB_APPLE_DEVID_INSTALLER_PASSWORD` | Apple Developer ID Installer certificate (`.pkg`) | [Signing for macOS](#signing-for-macos) |
@@ -1061,13 +1060,17 @@ APKs as workflow artifacts without publishing.
 The Android full build receives closed-app push notifications through Firebase Cloud Messaging
 (FCM); the F-Droid build uses UnifiedPush and requires no Firebase configuration.
 
-The Firebase project contains one Android app (`tools.cbb`) with Analytics disabled.
-`apps/android/app/build.gradle.kts` reads four values from `release` environment secrets
-(`CBB_FIREBASE_APP_ID`, `CBB_FIREBASE_PROJECT_ID`, `CBB_FIREBASE_API_KEY`, and
-`CBB_FIREBASE_SENDER_ID`) or local Gradle properties (`-Pcbb.firebase.appId=...`, `projectId`,
-`apiKey`, `senderId`), restricting the web API key to the Firebase Installations and Cloud Messaging
-APIs and to `tools.cbb`'s signing certificate. Never commit `google-services.json`. Without these
-values, the full build compiles normally without push support.
+The Firebase project (`cbb-primary`) contains one Android app (`tools.cbb`) with Analytics and
+Gemini disabled. Its `google-services.json` lies in `apps/android/app/`, and Google's services
+Gradle plugin reads it for the full and play builds, as the Firebase console's instructions set
+it up, with the Firebase BoM for the library's version. The plugin's tasks are off for the
+fdroid build, and F-Droid's recipe removes the plugin and the file
+(`packaging/fdroid/tools.cbb.yml`). These values are not secret, since every APK carries them;
+the API key is restricted to the Firebase Installations and Cloud Messaging APIs and to
+`tools.cbb`'s signing certificates (the release key, Google Play's app signing key, and for a
+test on a phone the debug certificate of the computer that builds, removed after). To change
+the Firebase app, download its `google-services.json` again from the Firebase console and
+replace the file. A build without the file compiles normally without push support.
 
 On `cbb.tools`, `cbb-push` sends FCM HTTP v1 requests using a service account restricted to the
 *Firebase Cloud Messaging API Admin* role. Its JSON key resides at `/etc/cbb/push/fcm.json` (owned

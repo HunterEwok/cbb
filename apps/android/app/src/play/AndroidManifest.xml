@@ -16,6 +16,10 @@
                     android:scheme="wear" />
             </intent-filter>
         </service>
+        <!-- FCM registers nothing until push is turned on (PushPlatform.start). -->
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
+            android:value="false" />
         <!-- FCM registers by the Firebase installation ID: register() and onRegistered (PushPlatform). -->
         <meta-data
             android:name="firebase_messaging_installation_id_enabled"
