@@ -1427,7 +1427,7 @@ impl KeyLevel {
 /// group.snapshot
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GroupSnapshot {}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct GroupSnapshotResult {
     /// Group fingerprint as shown to the person.
     #[prost(string, tag = "1")]
@@ -1465,9 +1465,24 @@ pub struct GroupSnapshotResult {
     /// A root change is arriving.
     #[prost(bool, tag = "14")]
     pub change_arriving: bool,
+    /// Core 0.6: the conflicts of the records that stop the group until the
+    /// main device decides.
+    #[prost(message, repeated, tag = "15")]
+    pub conflicts: ::prost::alloc::vec::Vec<group_snapshot_result::Conflict>,
 }
 /// Nested message and enum types in `GroupSnapshotResult`.
 pub mod group_snapshot_result {
+    #[derive(Clone, PartialEq, ::prost::Message)]
+    pub struct Conflict {
+        /// "admins" (admins removed or froze each other without seeing it),
+        /// "fork", "two_histories" (a key signed two histories), "admits" or
+        /// "ids".
+        #[prost(string, tag = "1")]
+        pub kind: ::prost::alloc::string::String,
+        /// The signers' devices; a device the records do not name has no id.
+        #[prost(message, repeated, tag = "2")]
+        pub devices: ::prost::alloc::vec::Vec<super::DeviceRef>,
+    }
     #[derive(
         Clone,
         Copy,

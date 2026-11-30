@@ -716,6 +716,7 @@ impl Conn {
                 .at("notices")
                 .as_array()
                 .is_some_and(|n| n.iter().any(|n| n.at("kind").as_str() == Some("change_arriving"))),
+            conflicts: conflicts(s.at("conflicts"), &list),
             ..Default::default()
         })
     }
@@ -1068,6 +1069,39 @@ impl Conn {
         }
         done()
     }
+}
+
+/// The status's conflicts, whose devices it names, as the API's: a name
+/// one device of the group has gets its id.
+fn conflicts(c: &Value, devices: &[Value]) -> Vec<api::group_snapshot_result::Conflict> {
+    let id_of = |name: &str| {
+        let mut same = devices.iter().filter(|d| d.at("name").as_str() == Some(name));
+        match (same.next(), same.next()) {
+            (Some(d), None) => convert::text(d.at("id")),
+            _ => String::new(),
+        }
+    };
+    c.as_array()
+        .map(|list| {
+            list.iter()
+                .map(|c| api::group_snapshot_result::Conflict {
+                    kind: convert::text(c.at("kind")),
+                    devices: c
+                        .at("devices")
+                        .as_array()
+                        .map(|d| {
+                            d.iter()
+                                .map(|n| {
+                                    let name = n.as_str().unwrap_or_default();
+                                    convert::device_ref(&id_of(name), name)
+                                })
+                                .collect()
+                        })
+                        .unwrap_or_default(),
+                })
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 /// An action of the status (`control::Action`) as the API's.

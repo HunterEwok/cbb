@@ -133,6 +133,13 @@ public nonisolated struct Cbb_Api_V1_GroupSnapshotResult: @unchecked Sendable {
     set {_uniqueStorage()._changeArriving = newValue}
   }
 
+  /// Core 0.6: the conflicts of the records that stop the group until the
+  /// main device decides.
+  public var conflicts: [Cbb_Api_V1_GroupSnapshotResult.Conflict] {
+    get {_storage._conflicts}
+    set {_uniqueStorage()._conflicts = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum Stop: SwiftProtobuf.Enum, Swift.CaseIterable {
@@ -177,6 +184,24 @@ public nonisolated struct Cbb_Api_V1_GroupSnapshotResult: @unchecked Sendable {
       .full,
     ]
 
+  }
+
+  public nonisolated struct Conflict: Sendable {
+    // SwiftProtobuf.Message conformance is added in an extension below. See the
+    // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+    // methods supported on all messages.
+
+    /// "admins" (admins removed or froze each other without seeing it),
+    /// "fork", "two_histories" (a key signed two histories), "admits" or
+    /// "ids".
+    public var kind: String = String()
+
+    /// The signers' devices; a device the records do not name has no id.
+    public var devices: [Cbb_Api_V1_DeviceRef] = []
+
+    public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+    public init() {}
   }
 
   public init() {}
@@ -720,7 +745,7 @@ nonisolated extension Cbb_Api_V1_GroupSnapshot: SwiftProtobuf.Message, SwiftProt
 
 nonisolated extension Cbb_Api_V1_GroupSnapshotResult: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".GroupSnapshotResult"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}group\0\u{1}root\0\u{3}root_generation\0\u{1}role\0\u{1}rights\0\u{1}frozen\0\u{1}stop\0\u{1}halted\0\u{3}update_needed\0\u{3}copy_ttl_ms\0\u{3}secret_ttl_ms\0\u{3}key_level\0\u{3}hardware_for_helpers\0\u{3}change_arriving\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}group\0\u{1}root\0\u{3}root_generation\0\u{1}role\0\u{1}rights\0\u{1}frozen\0\u{1}stop\0\u{1}halted\0\u{3}update_needed\0\u{3}copy_ttl_ms\0\u{3}secret_ttl_ms\0\u{3}key_level\0\u{3}hardware_for_helpers\0\u{3}change_arriving\0\u{1}conflicts\0")
 
   fileprivate class _StorageClass {
     var _group: String = String()
@@ -737,6 +762,7 @@ nonisolated extension Cbb_Api_V1_GroupSnapshotResult: SwiftProtobuf.Message, Swi
     var _keyLevel: Cbb_Api_V1_KeyLevel = .unspecified
     var _hardwareForHelpers: Bool = false
     var _changeArriving: Bool = false
+    var _conflicts: [Cbb_Api_V1_GroupSnapshotResult.Conflict] = []
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -761,6 +787,7 @@ nonisolated extension Cbb_Api_V1_GroupSnapshotResult: SwiftProtobuf.Message, Swi
       _keyLevel = source._keyLevel
       _hardwareForHelpers = source._hardwareForHelpers
       _changeArriving = source._changeArriving
+      _conflicts = source._conflicts
     }
   }
 
@@ -793,6 +820,7 @@ nonisolated extension Cbb_Api_V1_GroupSnapshotResult: SwiftProtobuf.Message, Swi
         case 12: try { try decoder.decodeSingularEnumField(value: &_storage._keyLevel) }()
         case 13: try { try decoder.decodeSingularBoolField(value: &_storage._hardwareForHelpers) }()
         case 14: try { try decoder.decodeSingularBoolField(value: &_storage._changeArriving) }()
+        case 15: try { try decoder.decodeRepeatedMessageField(value: &_storage._conflicts) }()
         default: break
         }
       }
@@ -847,6 +875,9 @@ nonisolated extension Cbb_Api_V1_GroupSnapshotResult: SwiftProtobuf.Message, Swi
       if _storage._changeArriving != false {
         try visitor.visitSingularBoolField(value: _storage._changeArriving, fieldNumber: 14)
       }
+      if !_storage._conflicts.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._conflicts, fieldNumber: 15)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -870,6 +901,7 @@ nonisolated extension Cbb_Api_V1_GroupSnapshotResult: SwiftProtobuf.Message, Swi
         if _storage._keyLevel != rhs_storage._keyLevel {return false}
         if _storage._hardwareForHelpers != rhs_storage._hardwareForHelpers {return false}
         if _storage._changeArriving != rhs_storage._changeArriving {return false}
+        if _storage._conflicts != rhs_storage._conflicts {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -881,6 +913,41 @@ nonisolated extension Cbb_Api_V1_GroupSnapshotResult: SwiftProtobuf.Message, Swi
 
 nonisolated extension Cbb_Api_V1_GroupSnapshotResult.Stop: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0STOP_UNSPECIFIED\0\u{1}NONE\0\u{1}SECRETS\0\u{1}FULL\0")
+}
+
+nonisolated extension Cbb_Api_V1_GroupSnapshotResult.Conflict: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = Cbb_Api_V1_GroupSnapshotResult.protoMessageName + ".Conflict"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}devices\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.kind) }()
+      case 2: try { try decoder.decodeRepeatedMessageField(value: &self.devices) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.kind.isEmpty {
+      try visitor.visitSingularStringField(value: self.kind, fieldNumber: 1)
+    }
+    if !self.devices.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.devices, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_GroupSnapshotResult.Conflict, rhs: Cbb_Api_V1_GroupSnapshotResult.Conflict) -> Bool {
+    if lhs.kind != rhs.kind {return false}
+    if lhs.devices != rhs.devices {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
 }
 
 nonisolated extension Cbb_Api_V1_GroupNotices: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {

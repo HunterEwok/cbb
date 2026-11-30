@@ -12,6 +12,9 @@ PB_BIND(cbb_api_v1_GroupSnapshot, cbb_api_v1_GroupSnapshot, AUTO)
 PB_BIND(cbb_api_v1_GroupSnapshotResult, cbb_api_v1_GroupSnapshotResult, AUTO)
 
 
+PB_BIND(cbb_api_v1_GroupSnapshotResult_Conflict, cbb_api_v1_GroupSnapshotResult_Conflict, AUTO)
+
+
 PB_BIND(cbb_api_v1_GroupNotices, cbb_api_v1_GroupNotices, AUTO)
 
 

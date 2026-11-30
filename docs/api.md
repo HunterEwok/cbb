@@ -140,7 +140,8 @@ computer, so it lists neither `media.send` nor `media.receive`. Pairing, joining
 new group and a new main device are processes; their states arrive as `process` events and
 through `process.next`. A new main device shows no preview there: the
 devices that leave the group with the change come as `leave_out` while the process waits for the
-key. `devices.display_name` renames another device, as the root or an admin, in its record.
+key. `devices.display_name` renames another device, as the root or an admin, in its record. Its
+`group.snapshot` names the conflicts of the records that stop the group, with their devices.
 
 The service keeps its own bug report when it broke and started again: `engine.status` says so
 (`bug`), `engine.bug` gives the report and what the bug state decides (ask, send or skip), and

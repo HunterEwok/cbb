@@ -302,3 +302,18 @@ fn a_program_that_is_not_cbb_gets_one_refusal() {
     assert!(lines.lock().unwrap().iter().any(|l| l.contains("api/client") && l.contains("a stranger")));
     let _ = std::fs::remove_dir_all(&base);
 }
+
+#[test]
+fn a_conflict_names_its_devices_by_id_where_a_name_is_one_devices() {
+    let devices = vec![
+        json!({ "id": "01".repeat(16), "name": "desk" }),
+        json!({ "id": "02".repeat(16), "name": "twin" }),
+        json!({ "id": "03".repeat(16), "name": "twin" }),
+    ];
+    let c = conflicts(&json!([{ "kind": "admins", "devices": ["desk", "twin", "a1b2c3d4"] }]), &devices);
+    assert_eq!(c.len(), 1);
+    assert_eq!(c[0].kind, "admins");
+    let ids: Vec<_> = c[0].devices.iter().map(|d| (d.name.as_str(), d.id.len())).collect();
+    assert_eq!(ids, [("desk", 16), ("twin", 0), ("a1b2c3d4", 0)]);
+    assert!(conflicts(&Value::Null, &devices).is_empty());
+}

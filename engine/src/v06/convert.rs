@@ -159,6 +159,9 @@ pub fn snapshot(g: &Value) -> api::GroupSnapshotResult {
         key_level: key_level(g.at("key_level").as_str().unwrap_or_default()) as i32,
         hardware_for_helpers: false,
         change_arriving: g.at("change_arriving").as_bool().unwrap_or(false),
+        // The phone's group view names no conflicts; why says the group
+        // stopped.
+        conflicts: Vec::new(),
     }
 }
 

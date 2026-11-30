@@ -37,6 +37,18 @@ message GroupSnapshotResult {
   bool hardware_for_helpers = 13;
   // A root change is arriving.
   bool change_arriving = 14;
+  // Core 0.6: the conflicts of the records that stop the group until the
+  // main device decides.
+  repeated Conflict conflicts = 15;
+
+  message Conflict {
+    // "admins" (admins removed or froze each other without seeing it),
+    // "fork", "two_histories" (a key signed two histories), "admits" or
+    // "ids".
+    string kind = 1;
+    // The signers' devices; a device the records do not name has no id.
+    repeated DeviceRef devices = 2;
+  }
 
   enum Stop {
     STOP_UNSPECIFIED = 0;

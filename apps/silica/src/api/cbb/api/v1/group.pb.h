@@ -67,7 +67,21 @@ typedef struct _cbb_api_v1_GroupSnapshotResult {
     bool hardware_for_helpers;
     /* A root change is arriving. */
     bool change_arriving;
+    /* Core 0.6: the conflicts of the records that stop the group until the
+ main device decides. */
+    pb_size_t conflicts_count;
+    struct _cbb_api_v1_GroupSnapshotResult_Conflict *conflicts;
 } cbb_api_v1_GroupSnapshotResult;
+
+typedef struct _cbb_api_v1_GroupSnapshotResult_Conflict {
+    /* "admins" (admins removed or froze each other without seeing it),
+ "fork", "two_histories" (a key signed two histories), "admits" or
+ "ids". */
+    char *kind;
+    /* The signers' devices; a device the records do not name has no id. */
+    pb_size_t devices_count;
+    struct _cbb_api_v1_DeviceRef *devices;
+} cbb_api_v1_GroupSnapshotResult_Conflict;
 
 /* group.notices */
 typedef struct _cbb_api_v1_GroupNotices {
@@ -268,6 +282,7 @@ extern "C" {
 
 
 
+
 #define cbb_api_v1_GroupKeyLevel_level_ENUMTYPE cbb_api_v1_KeyLevel
 
 
@@ -294,7 +309,8 @@ extern "C" {
 
 /* Initializer values for message structs */
 #define cbb_api_v1_GroupSnapshot_init_default    {0}
-#define cbb_api_v1_GroupSnapshotResult_init_default {NULL, false, cbb_api_v1_DeviceRef_init_default, 0, _cbb_api_v1_EngineHelloResult_Role_MIN, false, cbb_api_v1_Rights_init_default, 0, _cbb_api_v1_GroupSnapshotResult_Stop_MIN, 0, 0, 0, 0, _cbb_api_v1_KeyLevel_MIN, 0, 0}
+#define cbb_api_v1_GroupSnapshotResult_init_default {NULL, false, cbb_api_v1_DeviceRef_init_default, 0, _cbb_api_v1_EngineHelloResult_Role_MIN, false, cbb_api_v1_Rights_init_default, 0, _cbb_api_v1_GroupSnapshotResult_Stop_MIN, 0, 0, 0, 0, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0, NULL}
+#define cbb_api_v1_GroupSnapshotResult_Conflict_init_default {NULL, 0, NULL}
 #define cbb_api_v1_GroupNotices_init_default     {0}
 #define cbb_api_v1_GroupNoticesResult_init_default {0, NULL}
 #define cbb_api_v1_Notice_init_default           {NULL, NULL, 0, NULL, 0}
@@ -325,7 +341,8 @@ extern "C" {
 #define cbb_api_v1_AdminsResolveResult_init_default {0, NULL}
 #define cbb_api_v1_Command_init_default          {0}
 #define cbb_api_v1_GroupSnapshot_init_zero       {0}
-#define cbb_api_v1_GroupSnapshotResult_init_zero {NULL, false, cbb_api_v1_DeviceRef_init_zero, 0, _cbb_api_v1_EngineHelloResult_Role_MIN, false, cbb_api_v1_Rights_init_zero, 0, _cbb_api_v1_GroupSnapshotResult_Stop_MIN, 0, 0, 0, 0, _cbb_api_v1_KeyLevel_MIN, 0, 0}
+#define cbb_api_v1_GroupSnapshotResult_init_zero {NULL, false, cbb_api_v1_DeviceRef_init_zero, 0, _cbb_api_v1_EngineHelloResult_Role_MIN, false, cbb_api_v1_Rights_init_zero, 0, _cbb_api_v1_GroupSnapshotResult_Stop_MIN, 0, 0, 0, 0, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0, NULL}
+#define cbb_api_v1_GroupSnapshotResult_Conflict_init_zero {NULL, 0, NULL}
 #define cbb_api_v1_GroupNotices_init_zero        {0}
 #define cbb_api_v1_GroupNoticesResult_init_zero  {0, NULL}
 #define cbb_api_v1_Notice_init_zero              {NULL, NULL, 0, NULL, 0}
@@ -371,6 +388,9 @@ extern "C" {
 #define cbb_api_v1_GroupSnapshotResult_key_level_tag 12
 #define cbb_api_v1_GroupSnapshotResult_hardware_for_helpers_tag 13
 #define cbb_api_v1_GroupSnapshotResult_change_arriving_tag 14
+#define cbb_api_v1_GroupSnapshotResult_conflicts_tag 15
+#define cbb_api_v1_GroupSnapshotResult_Conflict_kind_tag 1
+#define cbb_api_v1_GroupSnapshotResult_Conflict_devices_tag 2
 #define cbb_api_v1_GroupNoticesResult_notices_tag 1
 #define cbb_api_v1_Notice_id_tag                 1
 #define cbb_api_v1_Notice_kind_tag               2
@@ -428,11 +448,20 @@ X(a, STATIC,   SINGULAR, UINT64,   copy_ttl_ms,      10) \
 X(a, STATIC,   SINGULAR, UINT64,   secret_ttl_ms,    11) \
 X(a, STATIC,   SINGULAR, UENUM,    key_level,        12) \
 X(a, STATIC,   SINGULAR, BOOL,     hardware_for_helpers,  13) \
-X(a, STATIC,   SINGULAR, BOOL,     change_arriving,  14)
+X(a, STATIC,   SINGULAR, BOOL,     change_arriving,  14) \
+X(a, POINTER,  REPEATED, MESSAGE,  conflicts,        15)
 #define cbb_api_v1_GroupSnapshotResult_CALLBACK NULL
 #define cbb_api_v1_GroupSnapshotResult_DEFAULT NULL
 #define cbb_api_v1_GroupSnapshotResult_root_MSGTYPE cbb_api_v1_DeviceRef
 #define cbb_api_v1_GroupSnapshotResult_rights_MSGTYPE cbb_api_v1_Rights
+#define cbb_api_v1_GroupSnapshotResult_conflicts_MSGTYPE cbb_api_v1_GroupSnapshotResult_Conflict
+
+#define cbb_api_v1_GroupSnapshotResult_Conflict_FIELDLIST(X, a) \
+X(a, POINTER,  SINGULAR, STRING,   kind,              1) \
+X(a, POINTER,  REPEATED, MESSAGE,  devices,           2)
+#define cbb_api_v1_GroupSnapshotResult_Conflict_CALLBACK NULL
+#define cbb_api_v1_GroupSnapshotResult_Conflict_DEFAULT NULL
+#define cbb_api_v1_GroupSnapshotResult_Conflict_devices_MSGTYPE cbb_api_v1_DeviceRef
 
 #define cbb_api_v1_GroupNotices_FIELDLIST(X, a) \
 
@@ -604,6 +633,7 @@ X(a, POINTER,  REPEATED, MESSAGE,  devices,           1)
 
 extern const pb_msgdesc_t cbb_api_v1_GroupSnapshot_msg;
 extern const pb_msgdesc_t cbb_api_v1_GroupSnapshotResult_msg;
+extern const pb_msgdesc_t cbb_api_v1_GroupSnapshotResult_Conflict_msg;
 extern const pb_msgdesc_t cbb_api_v1_GroupNotices_msg;
 extern const pb_msgdesc_t cbb_api_v1_GroupNoticesResult_msg;
 extern const pb_msgdesc_t cbb_api_v1_Notice_msg;
@@ -637,6 +667,7 @@ extern const pb_msgdesc_t cbb_api_v1_Command_msg;
 /* Defines for backwards compatibility with code written before nanopb-0.4.0 */
 #define cbb_api_v1_GroupSnapshot_fields &cbb_api_v1_GroupSnapshot_msg
 #define cbb_api_v1_GroupSnapshotResult_fields &cbb_api_v1_GroupSnapshotResult_msg
+#define cbb_api_v1_GroupSnapshotResult_Conflict_fields &cbb_api_v1_GroupSnapshotResult_Conflict_msg
 #define cbb_api_v1_GroupNotices_fields &cbb_api_v1_GroupNotices_msg
 #define cbb_api_v1_GroupNoticesResult_fields &cbb_api_v1_GroupNoticesResult_msg
 #define cbb_api_v1_Notice_fields &cbb_api_v1_Notice_msg
@@ -669,6 +700,7 @@ extern const pb_msgdesc_t cbb_api_v1_Command_msg;
 
 /* Maximum encoded size of messages (where known) */
 /* cbb_api_v1_GroupSnapshotResult_size depends on runtime parameters */
+/* cbb_api_v1_GroupSnapshotResult_Conflict_size depends on runtime parameters */
 /* cbb_api_v1_GroupNoticesResult_size depends on runtime parameters */
 /* cbb_api_v1_Notice_size depends on runtime parameters */
 /* cbb_api_v1_Notice_ArgsEntry_size depends on runtime parameters */
