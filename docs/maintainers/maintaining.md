@@ -59,7 +59,7 @@ already in place.
   every push to `main`, and `scorecard.yml`'s first job waits up to five minutes for its run on
   the same commit. That wait is a job of its own because the scorecard API publishes a score only
   from a job whose steps are all `uses:`; a score it refuses fails the run
-  (`fail_on_publish_error`).
+  (`fail_on_publish_error`), and the findings still go to Code scanning.
 
 ### Actions
 
