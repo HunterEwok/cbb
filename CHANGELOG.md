@@ -6,6 +6,10 @@ All notable changes to cbb are documented in this file. The format follows
 
 ## [Unreleased]
 
+### Added
+- Store screenshots of the Wear OS app for Google Play, in English and Russian, drawn by a test
+  like the phone's.
+
 ### Changed
 - `cbb help` is one screen of the commands most people need, grouped by task. `cbb help advanced`
   shows the admins', away-from-home and remote-control commands, `cbb help all` every command a
@@ -23,6 +27,8 @@ All notable changes to cbb are documented in this file. The format follows
   package manager's whole command instead of "its own update command", and `cbb update` in the
   Docker image knows it is there. `cbb status`, the Mac app and the tray app show the same
   command in place of their update button, which ran `cbb update` and changed nothing there.
+- The Wear OS app's switches that are on take the theme's colour instead of Wear's own purple,
+  and a word too wide for a switch, such as the Russian for "Sync", breaks with a hyphen.
 
 ## [0.6.2] - 2026-12-01
 

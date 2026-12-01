@@ -1246,6 +1246,9 @@ where F-Droid reads them; Google Play and RuStore take the same files by hand:
 - `featureGraphic.png` (en-US and ru-RU, the same picture, without words): 1024 by 500, opaque,
   cut from the App Store's header artwork (the icon between six kinds of device); Google Play
   requires it, and F-Droid shows it above the description. It is replaced by hand.
+- `wearScreenshots/1.png` to `3.png` (en-US and ru-RU): the Wear OS app, 454 by 454 pixels,
+  square and opaque, without the watch's frame or round mask, as Google Play asks of a Wear OS
+  app: the switches, the devices and the latest events, with the same made-up group.
 
 They suit all three stores at once: Google Play takes 2 to 8 phone screenshots in 9:16 with sides
 from 320 to 3840 pixels, RuStore at least 3 of at most 2160 by 3840 and 3 MB, in 16:9 (9:16
@@ -1255,6 +1258,7 @@ at them and commit them:
 ```sh
 cd apps/android
 CBB_STORE_SCREENSHOTS=1 ./gradlew :app:testFullDebugUnitTest --tests tools.cbb.StoreScreenshotsTest
+CBB_STORE_SCREENSHOTS=1 ./gradlew :wear:testDebugUnitTest --tests tools.cbb.wear.StoreScreenshotsTest
 ```
 
 The Aurora OS app's pictures (RuStore's Aurora OS card) are taken on a phone, with the same
@@ -1271,5 +1275,3 @@ with both volume keys at once; they land in `~/Pictures/Screenshots`, 720 by 144
 for 9:16, so they are cut to 720 by 1280 (100 pixels off the top, the status bar, and 60 off the
 bottom).
 
-The Wear OS app's pictures are not drawn yet: Google Play needs at least one square screenshot of
-at least 384 by 384 for it.
