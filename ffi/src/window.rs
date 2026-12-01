@@ -229,7 +229,7 @@ impl Window {
                     s.error = None;
                 });
                 let mut open = sh.open.lock().unwrap_or_else(|e| e.into_inner());
-                let got = attempt(&l, k.as_ref(), &mut open, sock, session, exporter);
+                let got = attempt(&l, k.as_ref(), &mut open, sock, session, exporter, &sh.closed);
                 let failures = open.failures;
                 drop(open);
                 match got {
@@ -303,13 +303,21 @@ impl Window {
     }
 }
 
-impl Drop for Window {
-    fn drop(&mut self) {
+impl Window {
+    /// Closes the window at once: no new attempt starts and an attempt
+    /// under way admits no one.
+    pub fn close(&self) {
         if !self.shared.closed.swap(true, Ordering::SeqCst) {
             self.live.mesh.on_pair(None);
         }
         drop(self.shared.announced.lock().unwrap_or_else(|e| e.into_inner()).take());
         self.shared.changed.notify_all();
+    }
+}
+
+impl Drop for Window {
+    fn drop(&mut self) {
+        self.close();
     }
 }
 
@@ -360,9 +368,11 @@ fn attempt(
     sock: TcpStream,
     session: cbb_core::tls::Session,
     exporter: PairExporter,
+    closed: &AtomicBool,
 ) -> Result<(String, String)> {
     let way = cbb_member::join::Way { open, network: Network::Home };
-    admit_on(live, key, way, sock, session, exporter, None, &mut |_| true)
+    // A window closed while the device proved its code admits it no more.
+    admit_on(live, key, way, sock, session, exporter, None, &mut |_| !closed.load(Ordering::SeqCst))
 }
 
 /// One pairing attempt of a window or an invitation on the phone's member

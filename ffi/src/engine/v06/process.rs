@@ -40,6 +40,8 @@ enum Work {
     Follow(Arc<AtomicBool>),
     /// The same, for an invitation, which takes the admin's answer.
     Invite(Arc<AtomicBool>, Arc<crate::invite::Invite>),
+    /// The same, for the home window, which closes with its process.
+    Window(Arc<AtomicBool>, Arc<crate::window::Window>),
     /// A new group, whose recovery secret may go on a YubiKey.
     Created { recovery: Value, group: String, device: api::DeviceRef },
     /// A change of the main device, with the recovery key once given.
@@ -63,7 +65,17 @@ impl Slot {
 
     fn stop(&self) {
         match &self.work {
-            Work::Follow(stop) | Work::Invite(stop, _) => stop.store(true, Ordering::SeqCst),
+            Work::Follow(stop) => stop.store(true, Ordering::SeqCst),
+            // The window or invitation ends here, not when its thread lets
+            // go of it: a device that comes after the close gets no way in.
+            Work::Invite(stop, inv) => {
+                stop.store(true, Ordering::SeqCst);
+                inv.close();
+            }
+            Work::Window(stop, w) => {
+                stop.store(true, Ordering::SeqCst);
+                w.close();
+            }
             _ => {}
         }
     }
@@ -228,8 +240,8 @@ fn add_device(inner: &Arc<Inner>, a: api::process_open::AddDevice) -> Result<(St
         }),
     });
     let stop = Arc::new(AtomicBool::new(false));
-    let (name, st) = add(inner, code.clone(), Waits::Nothing, Work::Follow(stop.clone()));
     let w = Arc::new(w);
+    let (name, st) = add(inner, code.clone(), Waits::Nothing, Work::Window(stop.clone(), w.clone()));
     follow(
         inner,
         name.clone(),
@@ -426,7 +438,7 @@ pub(super) fn answer(inner: &Arc<Inner>, a: api::ProcessAnswer) -> Answer {
             Work::ChangeRoot { recovery, over_waiting, leave_out } => {
                 Some(Answering::ChangeRoot(recovery.clone(), *over_waiting, leave_out.clone()))
             }
-            Work::Follow(_) => None,
+            Work::Follow(_) | Work::Window(..) => None,
         };
         (slot.waits, work)
     };

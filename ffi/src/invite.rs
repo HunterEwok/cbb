@@ -235,13 +235,19 @@ impl Invite {
     pub fn answer(&self, yes: bool) {
         let _ = self.answers.try_send(yes);
     }
+
+    /// Ends the invitation at once: it takes no more attempts and admits
+    /// no one, whatever answer is still on its way.
+    pub fn close(&self) {
+        self.closed.store(true, Ordering::SeqCst);
+    }
 }
 
 impl Drop for Invite {
     /// Ends the invitation and waits until its window ended, so that its
     /// key's callback is not called after the app lets go of it.
     fn drop(&mut self) {
-        self.closed.store(true, Ordering::SeqCst);
+        self.close();
         if let Some(w) = self.waiter.take() {
             let _ = w.join();
         }
