@@ -3082,11 +3082,23 @@ fn update_settings_rootless() {
     let r = run(&["update", "-installed-by", "winget"]);
     want("-installed-by winget", &r, 0, "", "");
     let r = run(&["update", "-auto", "on"]);
-    want("-auto on from winget", &r, 1, "", "this copy is updated by winget: winget upgrade HunterEwok.cbb, then cbb install");
+    want(
+        "-auto on from winget",
+        &r,
+        1,
+        "",
+        "this copy is updated by winget: winget upgrade HunterEwok.cbb, then cbb install",
+    );
     let r = run(&["update", "-installed-by", "docker"]);
     want("-installed-by docker", &r, 0, "", "");
     let r = run(&["update", "-auto", "on"]);
-    want("-auto on from docker", &r, 1, "", "this copy is updated by Docker: docker compose pull && docker compose up -d");
+    want(
+        "-auto on from docker",
+        &r,
+        1,
+        "",
+        "this copy is updated by Docker: docker compose pull && docker compose up -d",
+    );
     let r = run(&["update", "-installed-by", "brew"]);
     want("-installed-by brew again", &r, 0, "", "");
     let saved = std::fs::read_to_string(state.join("cbb-update/update.json")).unwrap();
