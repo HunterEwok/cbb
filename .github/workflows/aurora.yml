@@ -1,11 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Builds the Aurora app's RPMs from the branch it is run on and signs them with
-# the developer certificate, for a phone and for RuStore: run by hand ("Run
-# workflow") or by the release, it waits for the maintainer's approval in the
-# environment aurora, which alone holds the certificate's key
-# (docs/maintainers/maintaining.md, "Signing for Aurora OS"). A release's
-# rehearsal builds them unsigned. CI builds the same RPMs unsigned on every
-# pull request.
+# Builds the Aurora app's RPMs and signs them with the developer certificate,
+# for a phone and for RuStore: run by hand from main ("Run workflow") or by the
+# release. The environment aurora, which alone holds the certificate's key,
+# admits only main and release tags (docs/maintainers/maintaining.md, "Signing
+# for Aurora OS"). A release's rehearsal builds them unsigned. CI builds the
+# same RPMs unsigned on every pull request.
 name: aurora
 
 on:
