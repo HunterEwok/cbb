@@ -160,7 +160,10 @@ fn two(tag: &str) -> (Phone, Phone, String) {
     let (w, code) = window(&r);
     let b = Phone::new(&format!("{tag}-phone"), "Phone 1", false);
     let (j, _) = b.open(join_qr(&code.qr)).unwrap();
-    assert!(matches!(b.end(&j), Ps::Done(_)));
+    {
+        let e = b.end(&j);
+        assert!(matches!(e, Ps::Done(_)), "{e:?}");
+    }
     assert!(matches!(r.end(&w), Ps::Done(_)));
     (r, b, sheet)
 }
@@ -190,7 +193,8 @@ fn a_new_phone_joins_by_the_main_devices_window() {
 
     let b = Phone::new("window-tablet", "Tablet", false);
     let (j, _) = b.open(join_qr(&code.qr)).unwrap();
-    let Ps::Done(done) = b.end(&j) else { panic!() };
+    let e = b.end(&j);
+    let Ps::Done(done) = e else { panic!("{e:?}") };
     let Ps::Done(admitted) = r.end(&w) else { panic!() };
     assert_eq!(done.admitted_by.unwrap().name, "Root phone", "the device that let it in");
     assert_eq!(admitted.device.unwrap().name, "Tablet");
@@ -273,7 +277,8 @@ fn a_closed_window_lets_no_one_join() {
     r.c().ok(Op::ProcessClose(api::ProcessClose { process: w }));
     let b = Phone::new("closed-tablet", "Tablet", false);
     if let Ok((p, _)) = b.open(join_qr(&code.qr)) {
-        assert!(matches!(b.end(&p), Ps::Failed(_)));
+        let e = b.end(&p);
+        assert!(matches!(e, Ps::Failed(_)), "{e:?}");
     }
     assert!(!b.has_set());
     assert_eq!(r.names(), ["Root phone"]);

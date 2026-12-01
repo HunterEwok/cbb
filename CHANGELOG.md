@@ -6,6 +6,8 @@ All notable changes to cbb are documented in this file. The format follows
 
 ## [Unreleased]
 
+## [0.6.3] - 2026-12-01
+
 ### Added
 - Store screenshots of the Wear OS app for Google Play, in English and Russian, drawn by a test
   like the phone's.
@@ -59,6 +61,8 @@ All notable changes to cbb are documented in this file. The format follows
   and `gif` among `cbb copy`'s types.
 - The Wear OS app's switches that are on take the theme's colour instead of Wear's own purple,
   and a word too wide for a switch, such as the Russian for "Sync", breaks with a hyphen.
+- A pairing window or an invitation that the app closes, or whose `cbb pair` ends, ends at once,
+  even while a device is pairing with it.
 
 ## [0.6.2] - 2026-12-01
 
@@ -5634,7 +5638,8 @@ archives, so it has no release.
 - The release build packs the macOS archives with `packaging/macos`; CI now builds every
   release archive on each pull request with the same script, `packaging/archive.sh`.
 
-[Unreleased]: https://github.com/HunterEwok/cbb/compare/v0.6.2...HEAD
+[Unreleased]: https://github.com/HunterEwok/cbb/compare/v0.6.3...HEAD
+[0.6.3]: https://github.com/HunterEwok/cbb/compare/v0.6.2...v0.6.3
 [0.6.2]: https://github.com/HunterEwok/cbb/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/HunterEwok/cbb/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/HunterEwok/cbb/compare/v0.5.0...v0.6.0

@@ -64,7 +64,12 @@ var watches sync.Map
 // runs and whose local UDP port it returns: start runs after the mark, so
 // only the client's own requests count. A packet that comes back is let
 // through; a refusal is what the web server shows (vlesstest.Watch), not
-// a time without an answer.
+// a time without an answer. Until one of the two, the packet goes again
+// each second from a port of its own: a flow of the client that ended
+// before its request reached the web server, as one can on a slow
+// machine, takes no later packet from its port (roundTrip), and a new
+// port starts a new flow. More tries only give a packet more chances to
+// come back.
 func refused(t *testing.T, l tunnel.VLESS, start func() netip.AddrPort) bool {
 	t.Helper()
 	v, ok := watches.Load(l.Endpoint)
@@ -74,23 +79,45 @@ func refused(t *testing.T, l tunnel.VLESS, start func() netip.AddrPort) bool {
 	w := v.(*vlesstest.Watch)
 	mark := w.Mark()
 	to := start()
-	conn, err := net.DialUDP("udp", nil, net.UDPAddrFromAddrPort(to))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer conn.Close()
+	refusal := w.Refused(mark)
 	back := make(chan bool, 1)
-	go func() {
-		b := make([]byte, 64)
-		n, err := conn.Read(b)
-		back <- err == nil && string(b[:n]) == "a packet"
+	var conns []*net.UDPConn
+	defer func() {
+		for _, c := range conns {
+			c.Close()
+		}
 	}()
-	conn.Write([]byte("a packet"))
-	select {
-	case <-back:
-		return false
-	case <-w.Refused(mark):
-		return true
+	send := func() {
+		conn, err := net.DialUDP("udp", nil, net.UDPAddrFromAddrPort(to))
+		if err != nil {
+			t.Fatal(err)
+		}
+		conns = append(conns, conn)
+		go func() {
+			b := make([]byte, 64)
+			n, err := conn.Read(b)
+			if errors.Is(err, net.ErrClosed) {
+				return
+			}
+			select {
+			case back <- err == nil && string(b[:n]) == "a packet":
+			default:
+			}
+		}()
+		conn.Write([]byte("a packet"))
+	}
+	send()
+	again := time.NewTicker(time.Second)
+	defer again.Stop()
+	for {
+		select {
+		case <-back:
+			return false
+		case <-refusal:
+			return true
+		case <-again.C:
+			send()
+		}
 	}
 }
 

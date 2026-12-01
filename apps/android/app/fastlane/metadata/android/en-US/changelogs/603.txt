@@ -1,0 +1,1 @@
+0.6.3: the app runs on 32-bit x86 phones and tablets too. Android TV gets its own store pictures, and the TV launcher's banner shows the whole name. The Wear OS app's switches take the app's colours, and long words in them break with a hyphen.
