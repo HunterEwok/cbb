@@ -1131,6 +1131,10 @@ base64 -i hunterewok_cert.pem | gh secret set CBB_AURORA_CERT_BASE64 -R HunterEw
 gh secret set CBB_AURORA_KEY_PASSWORD -R HunterEwok/cbb --env aurora
 ```
 
+The signing job logs the SHA-256 of the certificate it signs with ("developer certificate:
+sha256 …"); it matches `shasum -a 256 hunterewok_cert.pem` of the maintainer's copy when the
+secrets hold the right certificate.
+
 `apps/silica/ci.sh` signs the RPMs inside the Platform SDK using `rpmsign-external` (passing the
 passphrase via `KEY_PASSPHRASE`); the workflow names them for RuStore's two fields and uploads them
 as workflow artifacts: `cbb-rustore-aurora-X.Y.Z-32bit.rpm` (armv7hl) and
