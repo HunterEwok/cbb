@@ -26,20 +26,20 @@ Binaries: https://github.com/HunterEwok/cbb/releases/download/v%v/cbb-fdroid-%v.
 AllowedAPKSigningKeys: 1699cd3736fb41846f57c1dc16e4e4dd9212d70133907e6edf46b3e27ce6b36d
 
 Builds:
-  - versionName: 0.6.0
-    versionCode: 600
-    commit: v0.6.0
+  - versionName: 0.6.1
+    versionCode: 601
+    commit: v0.6.1
     subdir: apps/android/app
     # Rust for the core's library (ffi/), the version of cbb.rust in
     # apps/android/gradle.properties, with cargo-ndk.
     srclibs:
       - rustup@1.28.2
-    # The Wear OS app and the full build's Google Play services, which the fdroid
-    # flavor never uses.
+    # The Wear OS app and the full and play builds' Google Play services and Firebase, which
+    # the fdroid flavor never uses; F-Droid's scanner reads every line of the build files.
     rm:
       - apps/android/wear
     prebuild:
-      - sed -i -e '/play-services/d' build.gradle.kts
+      - sed -i -e '/play-services/d' -e '/com.google.firebase/d' build.gradle.kts
       # Google's services plugin and the Firebase app it reads, which the fdroid flavor
       # never uses (its tasks are off for fdroid, so the APK is the same without them).
       - sed -i -e '/google-services/d' -e '/^googleServices {/,/^}/d' -e '/^tasks.configureEach {/,/^}/d' build.gradle.kts
@@ -56,5 +56,5 @@ Builds:
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
 UpdateCheckData: apps/android/version.properties|versionCode=(\d+)|apps/android/version.properties|versionName=(\S+)
-CurrentVersion: 0.6.0
-CurrentVersionCode: 600
+CurrentVersion: 0.6.1
+CurrentVersionCode: 601

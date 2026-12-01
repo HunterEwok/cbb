@@ -12,6 +12,8 @@ All notable changes to cbb are documented in this file. The format follows
 - The OpenSSF Scorecard score is published again: the scorecard API refused every run since
   23 November, because its job also waited for the Gradle wrapper's check; the wait is a job of
   its own, and a refused score now fails the run.
+- F-Droid's recipe names 0.6.1 and removes the full and play builds' Firebase lines before it
+  builds, as it does their Google Play services, so that F-Droid's scanner finds none.
 
 ## [0.6.1] - 2026-11-30
 
