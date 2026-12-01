@@ -7,6 +7,12 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Changed
+- `cbb help` is one screen of the commands most people need, grouped by task. `cbb help advanced`
+  shows the admins', away-from-home and remote-control commands, `cbb help all` every command a
+  person types, and `cbb help COMMAND` one command. The help says "main device" for the group's
+  root, as the apps do.
+
+### Changed
 - The `aurora` environment, which holds the Aurora OS developer certificate, admits only `main`
   and release tags and needs no approval: a release signs its RPMs without waiting.
 
