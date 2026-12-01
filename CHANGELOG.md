@@ -9,6 +9,8 @@ All notable changes to cbb are documented in this file. The format follows
 ### Added
 - Store screenshots of the Wear OS app for Google Play, in English and Russian, drawn by a test
   like the phone's.
+- Store screenshots of the app on Android TV and Google Play's TV banner, in English and
+  Russian, drawn by a test like the phone's.
 - The Android app runs on 32-bit x86 phones and tablets: the core is built for x86 too, beside
   ARM64, ARMv7 and x86-64. The app leaves out the libraries of other processors, so no store
   offers it to a phone it cannot start on, and every APK and bundle is checked for it.
@@ -32,6 +34,7 @@ All notable changes to cbb are documented in this file. The format follows
   and release tags and needs no approval: a release signs its RPMs without waiting.
 
 ### Fixed
+- The TV launcher's banner no longer cuts off the left edge of the "C" in "CBB".
 - `cbb update` on a copy from Homebrew, winget, Docker or a distribution package names that
   package manager's whole command instead of "its own update command", and `cbb update` in the
   Docker image knows it is there. `cbb status`, the Mac app and the tray app show the same

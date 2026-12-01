@@ -1301,6 +1301,11 @@ where F-Droid reads them; Google Play and RuStore take the same files by hand:
 - `wearScreenshots/1.png` to `3.png` (en-US and ru-RU): the Wear OS app, 454 by 454 pixels,
   square and opaque, without the watch's frame or round mask, as Google Play asks of a Wear OS
   app: the switches, the devices and the latest events, with the same made-up group.
+- `tvScreenshots/1.png` to `4.png` (en-US and ru-RU): the app on a TV, 1920 by 1080 (16:9),
+  opaque: Home light and dark, a device's details and Appearance, with the TV an ordinary member of
+  the same made-up group, as Google Play asks of an Android TV app.
+- `tvBanner.png` (en-US): Google Play's TV banner, 1280 by 720, the TV launcher's banner
+  (`@drawable/banner`) drawn larger.
 
 They suit all three stores at once: Google Play takes 2 to 8 phone screenshots in 9:16 with sides
 from 320 to 3840 pixels, RuStore at least 3 of at most 2160 by 3840 and 3 MB, in 16:9 (9:16
@@ -1309,7 +1314,7 @@ at them and commit them:
 
 ```sh
 cd apps/android
-CBB_STORE_SCREENSHOTS=1 ./gradlew :app:testFullDebugUnitTest --tests tools.cbb.StoreScreenshotsTest
+CBB_STORE_SCREENSHOTS=1 ./gradlew :app:testFullDebugUnitTest --tests tools.cbb.StoreScreenshotsTest --tests tools.cbb.TvStoreScreenshotsTest
 CBB_STORE_SCREENSHOTS=1 ./gradlew :wear:testDebugUnitTest --tests tools.cbb.wear.StoreScreenshotsTest
 ```
 
