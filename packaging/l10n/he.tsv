@@ -10,18 +10,11 @@ Firewall: closed the hub's UDP port %s.	חומת אש: יציאת UDP %s של ה
   In Firewall > Rules on WAN: Pass, protocol UDP, source any, destination WAN address, port %s	  ב-Firewall > Rules ב-WAN: Pass, פרוטוקול UDP, מקור any, יעד WAN address, יציאה %s
 %s [y/N]	%s [y/N]
 No terminal to answer on; taken as No.	אין מסוף לענות בו; נחשב כ"לא".
-No firewall rules were added. CBB works only while the firewall allows the rules above. To add them by hand:	לא נוספו כללי חומת אש. CBB עובד רק כל עוד חומת האש מאפשרת את הכללים שלמעלה. כדי להוסיף אותם ידנית:
-Firewall: no active firewall was found; no firewall rules are needed. If pf or ipfw is turned on later, run the installer again.	חומת אש: לא נמצאה חומת אש פעילה; אין צורך בכללים. אם pf או ipfw יופעלו בהמשך, הרץ את תוכנית ההתקנה שוב.
-Firewall: %s (active). CBB requires these rules:	חומת אש: %s (פעילה). CBB צריך את הכללים האלה:
-CBB does not change pfSense's rules, and runs there unsupported. Add them by hand:	CBB לא משנה את הכללים של pfSense, ורץ שם ללא תמיכה. הוסף אותם ידנית:
  (express installation)	 (התקנה מהירה)
  (as answered before)	 (לפי התשובה הקודמת)
 With Yes, CBB keeps these rules in its own pf anchor, which its plugin hook adds to OPNsense's ruleset; uninstalling removes both.	עם "כן", CBB שומר את הכללים האלה בעוגן pf משלו, שה-hook של התוסף שלו מוסיף לכללים של OPNsense; הסרת ההתקנה מסירה את שניהם.
 With Yes, CBB keeps these rules in its own pf anchor and adds the lines that load it at the end of %s; uninstalling removes both.	עם "כן", CBB שומר את הכללים האלה בעוגן pf משלו ומוסיף את השורות שטוענות אותו בסוף %s; הסרת ההתקנה מסירה את שניהם.
 With Yes, CBB adds these rules to ipfw's set %s at every start, and removes them on uninstall.	עם "כן", CBB מוסיף את הכללים האלה לקבוצה %s של ipfw בכל הפעלה, ומסיר אותם בהסרת ההתקנה.
-Add these rules now?	להוסיף את הכללים האלה עכשיו?
-To let CBB add and manage them, run the installer again with --express.	כדי ש-CBB יוסיף וינהל אותם, הרץ את תוכנית ההתקנה שוב עם --express.
-Added the rules above%s. CBB manages them from now on.	הכללים שלמעלה נוספו%s. מעכשיו CBB מנהל אותם.
 run it as root	הרץ אותו כ-root
 neither pf nor ipfw is active; nothing was added.	לא pf ולא ipfw פעילים; לא נוסף דבר.
 failed (exit status %s). For every command it ran: CBB_ERROR_DETAILS=1, and run it again.	נכשל (קוד יציאה %s). לכל פקודה שהריץ: CBB_ERROR_DETAILS=1, והרץ אותו שוב.
@@ -94,12 +87,8 @@ Not checked: the archive's build attestation (it needs gh, signed in). SHA256SUM
   %s. Allow incoming UDP 5353 from %s. Purpose: finding the group's devices (mDNS).	  %s. לאפשר UDP 5353 נכנס מ-%s. מטרה: מציאת המכשירים של הקבוצה (mDNS).
 ufw: removed the CBB rules.	ufw: כללי CBB הוסרו.
 firewalld: removed the CBB rules and service.	firewalld: כללי CBB והשירות שלו הוסרו.
-No firewall rules were added. CBB works only while the firewall allows the rules above. To add them by hand, run:	לא נוספו כללי חומת אש. CBB עובד רק כל עוד חומת האש מאפשרת את הכללים שלמעלה. כדי להוסיף אותם ידנית, הרץ:
 Then make them permanent the way this system keeps its %s rules.	אחר כך הפוך אותם לקבועים בדרך שבה המערכת הזו שומרת את כללי %s שלה.
-Firewall: no active firewall was found; no firewall rules are needed. If a firewall is turned on later, run the installer again.	חומת אש: לא נמצאה חומת אש פעילה; אין צורך בכללים. אם חומת אש תופעל בהמשך, הרץ את תוכנית ההתקנה שוב.
-cbb does not manage %s rules: rules added at run time do not survive a restart.	cbb לא מנהל כללי %s: כללים שנוספים בזמן ריצה לא שורדים הפעלה מחדש.
  (kept from an earlier installation)	 (נשמר מהתקנה קודמת)
-With Yes, CBB adds these rules, keeps them current on every update and removes them on uninstall.	עם "כן", CBB מוסיף את הכללים האלה, מעדכן אותם בכל עדכון ומסיר אותם בהסרת ההתקנה.
 run it with sudo	הרץ אותו עם sudo
 no ufw or firewalld is active; nothing was added.	לא ufw ולא firewalld פעילים; לא נוסף דבר.
 %s needs root; a rootless install has no console or uinput helper	%s צריך root; להתקנה ללא root אין עוזר console או uinput
@@ -125,7 +114,6 @@ the desktop agent of %s did not start again; it starts at their next login	סו�
 cbb global allow failed; run sudo cbb global allow once the service runs.	cbb global allow נכשל; הרץ sudo cbb global allow כשהשירות רץ.
 CBB is running on TCP port %s. To remove it: sudo sh %s/uninstall.sh	CBB רץ ביציאת TCP %s. להסרה: sudo sh %s/uninstall.sh
 Next: open a pairing window on a device of the group, then run sudo -u cbb %s pair -code here and type the six digits it shows.	הבא: פתח חלון צימוד במכשיר של הקבוצה, ואז הרץ כאן sudo -u cbb %s pair -code והקלד את שש הספרות שהוא מציג.
-Next: open a pairing window on a device of the group, then run sudo %s pair -code here and type the six digits it shows.	הבא: פתח חלון צימוד במכשיר של הקבוצה, ואז הרץ כאן sudo %s pair -code והקלד את שש הספרות שהוא מציג.
 CBB is removed. Its keys stay in %s/cbb for a reinstall; --purge removes them.	CBB הוסר. המפתחות שלו נשארים ב-%s/cbb להתקנה מחדש; --purge מסיר אותם.
 CBB is removed. Its keys stay in /var/lib/cbb for a reinstall; --purge removes them.	CBB הוסר. המפתחות שלו נשארים ב-/var/lib/cbb להתקנה מחדש; --purge מסיר אותם.
 %s does not run on this Mac	%s לא רץ על ה-Mac הזה
@@ -133,16 +121,7 @@ CBB is removed. Its keys stay in /var/lib/cbb for a reinstall; --purge removes t
 --in-place needs a path of letters, digits and / . _ + -, not %s	--in-place צריך נתיב של אותיות, ספרות ו-/ . _ + -, לא %s
 %s is a link, likely Homebrew's; run this with --in-place %s	%s הוא קישור, כנראה של Homebrew; הרץ את זה עם --in-place %s
 100.64.0.0/10 counts as the home network on this Mac (--home-cgnat on).	100.64.0.0/10 נחשב לרשת הביתית ב-Mac הזה (--home-cgnat on).
-Firewall: the macOS application firewall (on). CBB requires this rule:	חומת אש: חומת האש של היישומים של macOS (פועלת). CBB צריך את הכלל הזה:
-Firewall: the macOS application firewall (off). CBB requires this rule:	חומת אש: חומת האש של היישומים של macOS (כבויה). CBB צריך את הכלל הזה:
-  1. Allow incoming connections to %s. Purpose: connections from the group's devices on TCP %s and finding them on UDP 5353 (mDNS). The application firewall allows a program on every port and from every address; CBB itself accepts only the home network.	  1. לאפשר חיבורים נכנסים אל %s. מטרה: חיבורים מהמכשירים של הקבוצה ב-TCP %s ומציאתם ב-UDP 5353 (mDNS). חומת האש של היישומים מאפשרת לתוכנה כל יציאה וכל כתובת; CBB עצמו מקבל רק את הרשת הביתית.
-With Yes, CBB adds this rule, keeps it current on every update and removes it on uninstall.	עם "כן", CBB מוסיף את הכלל הזה, מעדכן אותו בכל עדכון ומסיר אותו בהסרת ההתקנה.
-Add this rule now? [y/N]	להוסיף את הכלל הזה עכשיו? [y/N]
-Added the rule above%s. CBB manages it from now on.	הכלל שלמעלה נוסף%s. מעכשיו CBB מנהל אותו.
-No firewall rule was added. CBB works only while the firewall allows the rule above. To add it by hand, run:	לא נוסף כלל חומת אש. CBB עובד רק כל עוד חומת האש מאפשרת את הכלל שלמעלה. כדי להוסיף אותו ידנית, הרץ:
-To let CBB add and manage it, run the installer again with --express.	כדי ש-CBB יוסיף וינהל אותו, הרץ את תוכנית ההתקנה שוב עם --express.
 CBB is running on TCP port %s, in its group.	CBB רץ ביציאת TCP %s, בקבוצה שלו.
-CBB is running on TCP port %s. Join a group: open a pairing window on a device of the group, then run sudo cbb pair -code and type the six digits it shows; or start a group: sudo cbb new.	CBB רץ ביציאת TCP %s. הצטרף לקבוצה: פתח חלון צימוד במכשיר של הקבוצה, ואז הרץ sudo cbb pair -code והקלד את שש הספרות שהוא מציג; או צור קבוצה: sudo cbb new.
 CBB is removed, with this Mac's keys; it left its group.	CBB הוסר, יחד עם המפתחות של ה-Mac הזה; הוא עזב את הקבוצה שלו.
 CBB is removed. Its keys stay in %s/state for a reinstall; --purge removes them.	CBB הוסר. המפתחות שלו נשארים ב-%s/state להתקנה מחדש; --purge מסיר אותם.
 this installer is for OpenWrt	תוכנית התקנה זו מיועדת ל-OpenWrt
@@ -207,14 +186,6 @@ narrowing %s	מצמצם את %s
 allowing cbb in Windows Firewall	מאפשר את cbb בחומת האש של Windows
 the local subnet	תת-הרשת המקומית
 the local subnet and 100.64.0.0/10	תת-הרשת המקומית ו-100.64.0.0/10
-Firewall: Windows Firewall (on for %s). CBB requires these rules:	חומת אש: חומת האש של Windows (פועלת עבור %s). CBB צריך את הכללים האלה:
-Firewall: Windows Firewall (off). CBB requires these rules:	חומת אש: חומת האש של Windows (כבויה). CBB צריך את הכללים האלה:
-  1. Allow incoming TCP %s from %s to %s. Purpose: connections from the group's devices.	  1. לאפשר TCP %s נכנס מ-%s אל %s. מטרה: חיבורים מהמכשירים של הקבוצה.
-  2. Allow incoming UDP 5353 from %s to %s. Purpose: finding the group's devices (mDNS).	  2. לאפשר UDP 5353 נכנס מ-%s אל %s. מטרה: מציאת המכשירים של הקבוצה (mDNS).
-Add these rules now? [y/N]	להוסיף את הכללים האלה עכשיו? [y/N]
-Add these rules now? [y/N] No console to answer on; taken as No.	להוסיף את הכללים האלה עכשיו? [y/N] אין מסוף לענות בו; נחשב כ"לא".
-No firewall rules were added. CBB works only while the firewall allows the rules above. To add them by hand, run in an administrator PowerShell:	לא נוספו כללי חומת אש. CBB עובד רק כל עוד חומת האש מאפשרת את הכללים שלמעלה. כדי להוסיף אותם ידנית, הרץ ב-PowerShell של מנהל:
-To let CBB add and manage them, run the installer again with -Express ($env:CBB_FIREWALL = "express" for get.ps1).	כדי ש-CBB יוסיף וינהל אותם, הרץ את תוכנית ההתקנה שוב עם -Express ($env:CBB_FIREWALL = "express" עבור get.ps1).
 CBB also adds an outbound rule that keeps its service on the home network and, with cbb global on, its group's servers.	CBB מוסיף גם כלל יוצא שמשאיר את השירות שלו ברשת הביתית ובשרתים של הקבוצה שלו, כש-cbb global פועל.
 keeping the service on the home network	משאיר את השירות ברשת הביתית
 starting the service	מפעיל את השירות
@@ -237,7 +208,6 @@ Update automatically? [y/N] No console to answer on; not now. Later: cbb update 
 Could not turn automatic updates %s; run cbb update -auto %s as administrator.	לא ניתן להעביר עדכונים אוטומטיים למצב %s; הרץ cbb update -auto %s כמנהל.
 CBB %s is running on TCP port %s; %s may use it.	CBB %s רץ ביציאת TCP %s; %s יכול להשתמש בו.
 It stays in its group.	הוא נשאר בקבוצה שלו.
-Next, to join a group: open a pairing window on a device of the group, then, in a terminal opened as administrator, run cbb pair -code and type the six digits it shows; or start a group there: cbb new.	הבא, כדי להצטרף לקבוצה: פתח חלון צימוד במכשיר של הקבוצה, ואז במסוף שנפתח כמנהל הרץ cbb pair -code והקלד את שש הספרות שהוא מציג; או צור שם קבוצה: cbb new.
 To remove it: Settings, Apps, CBB, Uninstall.	להסרה: הגדרות, אפליקציות, CBB, הסר התקנה.
 Y	כ
 Yes	כן
@@ -262,3 +232,20 @@ the rights that confirm admin actions were not written; the Mac app asks for the
 %s has SLH-DSA-SHA2-128s but does not check it as cbb signs it; update openssl (or CBB_VERIFY=skip to install unchecked)	%s כולל SLH-DSA-SHA2-128s אך אינו בודק אותו כפי ש-cbb חותם; עדכנו את openssl (או CBB_VERIFY=skip כדי להתקין בלי בדיקה)
 no root keys to check the release against in %s; not installing (CBB_VERIFY=skip installs it unchecked)	אין ב-%s מפתחות שורש לבדיקת הגרסה; לא מתקין אותה (CBB_VERIFY=skip מתקין אותה בלי בדיקה)
 Checked against the roots in %s, not the built-in ones.	נבדק מול השורשים שב-%s, לא מול המובנים.
+The macOS firewall is on. The group's devices reach CBB on TCP %s and find it over mDNS (UDP 5353); CBB accepts them only from the home network.	חומת האש של macOS פועלת. המכשירים בקבוצה מתחברים ל-CBB ב-TCP %s ומוצאים אותו דרך mDNS (UDP 5353); CBB מקבל אותם רק מהרשת הביתית.
+Let CBB allow itself through the firewall and keep that rule current? [y/N]	לאפשר ל-CBB להתיר לעצמו מעבר בחומת האש ולשמור על הכלל הזה מעודכן? [y/N]
+The macOS firewall is on: CBB allowed itself through it%s and keeps that rule current.	חומת האש של macOS פועלת: CBB התיר לעצמו מעבר בה%s ושומר על הכלל הזה מעודכן.
+The macOS firewall is on and blocks CBB, so the group's devices cannot reach this Mac. To allow it, run:	חומת האש של macOS פועלת וחוסמת את CBB, ולכן המכשירים בקבוצה לא יכולים להגיע ל-Mac הזה. כדי להתיר זאת, הרץ:
+Or run the installer again with --express, and CBB does it for you.	או הרץ את תוכנית ההתקנה שוב עם --express, ו-CBB יעשה זאת בשבילך.
+CBB is running on TCP port %s.	CBB פועל ביציאת TCP %s.
+The firewall (%s) is on and blocks CBB, so the group's devices cannot reach this computer. To allow them:	חומת האש (%s) פועלת וחוסמת את CBB, ולכן המכשירים בקבוצה לא יכולים להגיע למחשב הזה. כדי להתיר אותם:
+The firewall (%s) is on. The group's devices reach CBB here, from the home network only:	חומת האש (%s) פועלת. המכשירים בקבוצה מתחברים כאן ל-CBB, רק מהרשת הביתית:
+Let CBB allow them and keep these rules current?	לאפשר ל-CBB להתיר אותם ולשמור על הכללים האלה מעודכנים?
+The firewall (%s) is on: CBB allowed the group's devices through it%s and keeps these rules current.	חומת האש (%s) פועלת: CBB התיר בה מעבר למכשירים בקבוצה%s ושומר על הכללים האלה מעודכנים.
+CBB does not change pfSense's rules, and runs there unsupported.	CBB אינו משנה את הכללים של pfSense, ופועל שם ללא תמיכה.
+Windows Firewall is on. The group's devices reach CBB on TCP %s and find it over mDNS (UDP 5353), from %s only.	חומת האש של Windows פועלת. המכשירים בקבוצה מתחברים ל-CBB ב-TCP %s ומוצאים אותו דרך mDNS (UDP 5353), רק מ%s.
+Let CBB allow them and keep these rules current? [y/N]	לאפשר ל-CBB להתיר אותם ולשמור על הכללים האלה מעודכנים? [y/N]
+No console to answer on; taken as No.	אין מסוף לענות בו; נחשב כ"לא".
+Windows Firewall is on: CBB allowed the group's devices through it%s and keeps these rules current.	חומת האש של Windows פועלת: CBB התיר בה מעבר למכשירים בקבוצה%s ושומר על הכללים האלה מעודכנים.
+Windows Firewall is on and blocks CBB, so the group's devices cannot reach this computer. To allow them, run in an administrator PowerShell:	חומת האש של Windows פועלת וחוסמת את CBB, ולכן המכשירים בקבוצה לא יכולים להגיע למחשב הזה. כדי להתיר אותם, הרץ ב-PowerShell של מנהל מערכת:
+Or run the installer again with -Express ($env:CBB_FIREWALL = "express" for get.ps1), and CBB does it for you.	או הרץ את תוכנית ההתקנה שוב עם -Express ($env:CBB_FIREWALL = "express" עבור get.ps1), ו-CBB יעשה זאת בשבילך.

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: d11a83f383ef -->
+<!-- source: 68e7e7dfa450 -->
 # 安装
 
 写给在电脑、路由器或家用服务器上安装、更新、校验或卸载 Connect Beyond Borders 的人。手机、平板电脑、手表和电视应用见[应用](apps.md)。
@@ -185,10 +185,10 @@ docker compose -f compose.home.yaml exec cbb cbb pair -code
 
 Connect Beyond Borders 需要来自家庭网络的传入 **TCP 端口 8764**（或你自定义的成员端口）和 **UDP 端口 5353**（mDNS），仅限家庭网络。
 
-安装程序会检测你的防火墙（Linux 上的 `ufw`、`firewalld`、`nftables` 或 `iptables`；FreeBSD 上的 `pf`、`ipfw` 或 OPNsense；macOS 应用程序防火墙；Windows 防火墙），列出所需的每条规则，并提示 `Add these rules now? [y/N]`（在 macOS 上为 `Add this rule now? [y/N]`）：
+安装程序会检测你的防火墙（Linux 上的 `ufw`、`firewalld`、`nftables` 或 `iptables`；FreeBSD 上的 `pf`、`ipfw` 或 OPNsense；macOS 应用程序防火墙；Windows 防火墙）。防火墙关闭时，它不会提及防火墙。防火墙开启时，它会列出所需的端口，并询问是否允许 Connect Beyond Borders 放行这些端口并保持规则为最新：
 
-- **是**：安装程序会添加这些规则、在升级时保持更新，并在卸载时移除它们，不会修改任何其他规则。
-- **否**（默认选项，以及在未连接交互式终端时）：安装程序不添加任何规则，并打印确切的命令供你自行运行。
+- **是**：安装程序会添加这些规则，用一行说明，在升级时保持更新，并在卸载时移除它们，不会修改任何其他规则。防火墙关闭时，你之前允许的规则会保持最新，以备你开启它的那一天。
+- **否**（默认选项，以及在未连接交互式终端时）：安装程序不添加任何规则，说明防火墙阻止了 Connect Beyond Borders，并打印确切的命令供你自行运行。
 - **无人值守选项**：
   - 在 Linux、macOS 和 FreeBSD 上：传入 `--express` 以不经询问直接添加规则，或传入 `--no-firewall` 以拒绝并打印命令。
   - 在 Windows 上：在运行 `get.ps1` 前设置 `$env:CBB_FIREWALL = "express"` 或 `$env:CBB_FIREWALL = "no"`（或在运行 `install.ps1` 时传入 `-Express` 或 `-NoFirewall`）。

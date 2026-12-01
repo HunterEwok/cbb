@@ -149,7 +149,9 @@ The service files its own break when it broke and started again, and posts its r
 ([Bug reports](#bug-reports)). `engine.status` also names the
 newest signed release the group passed around when this computer runs an older one (`update`);
 installing it stays `cbb update`, which the system's installer runs after the administrator's
-password.
+password. When a package manager installed the computer's copy (Homebrew, winget, Docker, a
+distribution package), `update_command` names that manager's command, which the app shows to
+copy instead of its button.
 
 ## Messages
 

@@ -10,18 +10,11 @@ Firewall: closed the hub's UDP port %s.	防火墙：已关闭中心节点的 UDP
   In Firewall > Rules on WAN: Pass, protocol UDP, source any, destination WAN address, port %s	  在 WAN 的 Firewall > Rules 中：Pass，协议 UDP，来源 any，目标 WAN address，端口 %s
 %s [y/N]	%s [y/N]
 No terminal to answer on; taken as No.	没有可回答的终端；按“否”处理。
-No firewall rules were added. CBB works only while the firewall allows the rules above. To add them by hand:	未添加防火墙规则。只有防火墙允许上述规则时 CBB 才能工作。手动添加：
-Firewall: no active firewall was found; no firewall rules are needed. If pf or ipfw is turned on later, run the installer again.	防火墙：未发现启用的防火墙，不需要规则。如果以后启用 pf 或 ipfw，请再次运行安装程序。
-Firewall: %s (active). CBB requires these rules:	防火墙：%s（已启用）。CBB 需要以下规则：
-CBB does not change pfSense's rules, and runs there unsupported. Add them by hand:	CBB 不会修改 pfSense 的规则，在那里运行不受支持。请手动添加：
  (express installation)	（快速安装）
  (as answered before)	（按之前的回答）
 With Yes, CBB keeps these rules in its own pf anchor, which its plugin hook adds to OPNsense's ruleset; uninstalling removes both.	选择“是”时，CBB 把这些规则放在自己的 pf 锚点中，由其插件挂钩加入 OPNsense 的规则集；卸载时两者都会移除。
 With Yes, CBB keeps these rules in its own pf anchor and adds the lines that load it at the end of %s; uninstalling removes both.	选择“是”时，CBB 把这些规则放在自己的 pf 锚点中，并在 %s 末尾添加加载它的行；卸载时两者都会移除。
 With Yes, CBB adds these rules to ipfw's set %s at every start, and removes them on uninstall.	选择“是”时，CBB 每次启动都会把这些规则加入 ipfw 的集合 %s，卸载时移除。
-Add these rules now?	现在添加这些规则吗？
-To let CBB add and manage them, run the installer again with --express.	要让 CBB 添加并管理它们，请使用 --express 再次运行安装程序。
-Added the rules above%s. CBB manages them from now on.	已添加上述规则%s。今后由 CBB 管理。
 run it as root	请以 root 运行
 neither pf nor ipfw is active; nothing was added.	pf 和 ipfw 都未启用；未添加任何内容。
 failed (exit status %s). For every command it ran: CBB_ERROR_DETAILS=1, and run it again.	失败（退出状态 %s）。要查看运行的每条命令：设置 CBB_ERROR_DETAILS=1，然后再次运行。
@@ -94,12 +87,8 @@ Not checked: the archive's build attestation (it needs gh, signed in). SHA256SUM
   %s. Allow incoming UDP 5353 from %s. Purpose: finding the group's devices (mDNS).	  %s. 允许来自 %s 的入站 UDP 5353。用途：查找群组的设备（mDNS）。
 ufw: removed the CBB rules.	ufw：已移除 CBB 的规则。
 firewalld: removed the CBB rules and service.	firewalld：已移除 CBB 的规则和服务。
-No firewall rules were added. CBB works only while the firewall allows the rules above. To add them by hand, run:	未添加防火墙规则。只有防火墙允许上述规则时 CBB 才能工作。要手动添加，请运行：
 Then make them permanent the way this system keeps its %s rules.	然后按本系统保存 %s 规则的方式使其永久生效。
-Firewall: no active firewall was found; no firewall rules are needed. If a firewall is turned on later, run the installer again.	防火墙：未发现启用的防火墙，不需要规则。如果以后启用防火墙，请再次运行安装程序。
-cbb does not manage %s rules: rules added at run time do not survive a restart.	cbb 不管理 %s 规则：运行时添加的规则在重启后不会保留。
  (kept from an earlier installation)	（沿用之前的安装）
-With Yes, CBB adds these rules, keeps them current on every update and removes them on uninstall.	选择“是”时，CBB 会添加这些规则，每次更新时保持最新，卸载时移除。
 run it with sudo	请用 sudo 运行
 no ufw or firewalld is active; nothing was added.	ufw 和 firewalld 都未启用；未添加任何内容。
 %s needs root; a rootless install has no console or uinput helper	%s 需要 root；无 root 安装没有 console 和 uinput 辅助程序
@@ -125,7 +114,6 @@ the desktop agent of %s did not start again; it starts at their next login	%s �
 cbb global allow failed; run sudo cbb global allow once the service runs.	cbb global allow 失败；服务运行后请执行 sudo cbb global allow。
 CBB is running on TCP port %s. To remove it: sudo sh %s/uninstall.sh	CBB 正在 TCP 端口 %s 上运行。卸载：sudo sh %s/uninstall.sh
 Next: open a pairing window on a device of the group, then run sudo -u cbb %s pair -code here and type the six digits it shows.	下一步：在群组中的某台设备上打开配对窗口，然后在这里运行 sudo -u cbb %s pair -code，并输入它显示的六位数字。
-Next: open a pairing window on a device of the group, then run sudo %s pair -code here and type the six digits it shows.	下一步：在群组中的某台设备上打开配对窗口，然后在这里运行 sudo %s pair -code，并输入它显示的六位数字。
 CBB is removed. Its keys stay in %s/cbb for a reinstall; --purge removes them.	CBB 已移除。其密钥保留在 %s/cbb 中以便重新安装；--purge 会删除它们。
 CBB is removed. Its keys stay in /var/lib/cbb for a reinstall; --purge removes them.	CBB 已移除。其密钥保留在 /var/lib/cbb 中以便重新安装；--purge 会删除它们。
 %s does not run on this Mac	%s 无法在这台 Mac 上运行
@@ -133,16 +121,7 @@ CBB is removed. Its keys stay in /var/lib/cbb for a reinstall; --purge removes t
 --in-place needs a path of letters, digits and / . _ + -, not %s	--in-place 需要由字母、数字和 / . _ + - 组成的路径，而不是 %s
 %s is a link, likely Homebrew's; run this with --in-place %s	%s 是一个链接，可能来自 Homebrew；请带 --in-place %s 运行
 100.64.0.0/10 counts as the home network on this Mac (--home-cgnat on).	在这台 Mac 上，100.64.0.0/10 算作家庭网络（--home-cgnat on）。
-Firewall: the macOS application firewall (on). CBB requires this rule:	防火墙：macOS 应用程序防火墙（已开启）。CBB 需要这条规则：
-Firewall: the macOS application firewall (off). CBB requires this rule:	防火墙：macOS 应用程序防火墙（已关闭）。CBB 需要这条规则：
-  1. Allow incoming connections to %s. Purpose: connections from the group's devices on TCP %s and finding them on UDP 5353 (mDNS). The application firewall allows a program on every port and from every address; CBB itself accepts only the home network.	  1. 允许到 %s 的入站连接。用途：群组设备通过 TCP %s 的连接，以及通过 UDP 5353（mDNS）查找它们。应用程序防火墙会允许程序使用所有端口、接受所有地址；CBB 自身只接受家庭网络。
-With Yes, CBB adds this rule, keeps it current on every update and removes it on uninstall.	选择“是”时，CBB 会添加这条规则，每次更新时保持最新，卸载时移除。
-Add this rule now? [y/N]	现在添加这条规则吗？[y/N]
-Added the rule above%s. CBB manages it from now on.	已添加上述规则%s。今后由 CBB 管理。
-No firewall rule was added. CBB works only while the firewall allows the rule above. To add it by hand, run:	未添加防火墙规则。只有防火墙允许上述规则时 CBB 才能工作。要手动添加，请运行：
-To let CBB add and manage it, run the installer again with --express.	要让 CBB 添加并管理它，请使用 --express 再次运行安装程序。
 CBB is running on TCP port %s, in its group.	CBB 正在 TCP 端口 %s 上运行，已在群组中。
-CBB is running on TCP port %s. Join a group: open a pairing window on a device of the group, then run sudo cbb pair -code and type the six digits it shows; or start a group: sudo cbb new.	CBB 正在 TCP 端口 %s 上运行。加入群组：在群组中的某台设备上打开配对窗口，然后运行 sudo cbb pair -code，并输入它显示的六位数字；或创建群组：sudo cbb new。
 CBB is removed, with this Mac's keys; it left its group.	CBB 已移除，连同这台 Mac 的密钥；它已离开群组。
 CBB is removed. Its keys stay in %s/state for a reinstall; --purge removes them.	CBB 已移除。其密钥保留在 %s/state 中以便重新安装；--purge 会删除它们。
 this installer is for OpenWrt	此安装程序用于 OpenWrt
@@ -207,14 +186,6 @@ narrowing %s	收紧 %s 的权限
 allowing cbb in Windows Firewall	在 Windows 防火墙中允许 cbb
 the local subnet	本地子网
 the local subnet and 100.64.0.0/10	本地子网和 100.64.0.0/10
-Firewall: Windows Firewall (on for %s). CBB requires these rules:	防火墙：Windows 防火墙（已为 %s 开启）。CBB 需要以下规则：
-Firewall: Windows Firewall (off). CBB requires these rules:	防火墙：Windows 防火墙（已关闭）。CBB 需要以下规则：
-  1. Allow incoming TCP %s from %s to %s. Purpose: connections from the group's devices.	  1. 允许入站 TCP %s，来源 %s，目标 %s。用途：群组设备的连接。
-  2. Allow incoming UDP 5353 from %s to %s. Purpose: finding the group's devices (mDNS).	  2. 允许从 %s 到 %s 的入站 UDP 5353。用途：查找群组的设备（mDNS）。
-Add these rules now? [y/N]	现在添加这些规则吗？[y/N]
-Add these rules now? [y/N] No console to answer on; taken as No.	现在添加这些规则吗？[y/N] 没有可回答的控制台；按“否”处理。
-No firewall rules were added. CBB works only while the firewall allows the rules above. To add them by hand, run in an administrator PowerShell:	未添加防火墙规则。只有防火墙允许上述规则时 CBB 才能工作。要手动添加，请在管理员 PowerShell 中运行：
-To let CBB add and manage them, run the installer again with -Express ($env:CBB_FIREWALL = "express" for get.ps1).	要让 CBB 添加并管理它们，请使用 -Express 再次运行安装程序（get.ps1 使用 $env:CBB_FIREWALL = "express"）。
 CBB also adds an outbound rule that keeps its service on the home network and, with cbb global on, its group's servers.	CBB 还会添加一条出站规则，把其服务限制在家庭网络内，启用 cbb global on 时还包括其群组的服务器。
 keeping the service on the home network	把服务限制在家庭网络内
 starting the service	启动服务
@@ -237,7 +208,6 @@ Update automatically? [y/N] No console to answer on; not now. Later: cbb update 
 Could not turn automatic updates %s; run cbb update -auto %s as administrator.	无法将自动更新设为 %s；请以管理员身份运行 cbb update -auto %s。
 CBB %s is running on TCP port %s; %s may use it.	CBB %s 正在 TCP 端口 %s 上运行；%s 可以使用它。
 It stays in its group.	它仍在原来的群组中。
-Next, to join a group: open a pairing window on a device of the group, then, in a terminal opened as administrator, run cbb pair -code and type the six digits it shows; or start a group there: cbb new.	下一步，加入群组：在群组中的某台设备上打开配对窗口，然后在以管理员身份打开的终端中运行 cbb pair -code，并输入它显示的六位数字；或在那里创建群组：cbb new。
 To remove it: Settings, Apps, CBB, Uninstall.	卸载：设置、应用、CBB、卸载。
 Y	是
 Yes	是的
@@ -262,3 +232,20 @@ the rights that confirm admin actions were not written; the Mac app asks for the
 %s has SLH-DSA-SHA2-128s but does not check it as cbb signs it; update openssl (or CBB_VERIFY=skip to install unchecked)	%s 支持 SLH-DSA-SHA2-128s，但不能按 cbb 的签名方式验证它；请更新 openssl（或用 CBB_VERIFY=skip 跳过验证安装）
 no root keys to check the release against in %s; not installing (CBB_VERIFY=skip installs it unchecked)	%s 中没有用于检查版本的根密钥；不安装（CBB_VERIFY=skip 会不经检查安装）
 Checked against the roots in %s, not the built-in ones.	已按 %s 中的根密钥检查，而非内置的根密钥。
+The macOS firewall is on. The group's devices reach CBB on TCP %s and find it over mDNS (UDP 5353); CBB accepts them only from the home network.	macOS 防火墙已开启。群组的设备通过 TCP %s 连接 CBB，并通过 mDNS（UDP 5353）找到它；CBB 只接受来自家庭网络的连接。
+Let CBB allow itself through the firewall and keep that rule current? [y/N]	让 CBB 在防火墙中放行自己并保持这条规则为最新吗？[y/N]
+The macOS firewall is on: CBB allowed itself through it%s and keeps that rule current.	macOS 防火墙已开启：CBB 已在其中放行自己%s，并保持这条规则为最新。
+The macOS firewall is on and blocks CBB, so the group's devices cannot reach this Mac. To allow it, run:	macOS 防火墙已开启并阻止了 CBB，因此群组的设备无法连接这台 Mac。要放行它，请运行：
+Or run the installer again with --express, and CBB does it for you.	或者使用 --express 再次运行安装程序，由 CBB 替你完成。
+CBB is running on TCP port %s.	CBB 正在 TCP 端口 %s 上运行。
+The firewall (%s) is on and blocks CBB, so the group's devices cannot reach this computer. To allow them:	防火墙（%s）已开启并阻止了 CBB，因此群组的设备无法连接这台计算机。要放行它们：
+The firewall (%s) is on. The group's devices reach CBB here, from the home network only:	防火墙（%s）已开启。群组的设备只从家庭网络连接这里的 CBB：
+Let CBB allow them and keep these rules current?	让 CBB 放行它们并保持这些规则为最新吗？
+The firewall (%s) is on: CBB allowed the group's devices through it%s and keeps these rules current.	防火墙（%s）已开启：CBB 已放行群组的设备%s，并保持这些规则为最新。
+CBB does not change pfSense's rules, and runs there unsupported.	CBB 不会更改 pfSense 的规则，并在那里以不受支持的方式运行。
+Windows Firewall is on. The group's devices reach CBB on TCP %s and find it over mDNS (UDP 5353), from %s only.	Windows 防火墙已开启。群组的设备通过 TCP %s 连接 CBB，并通过 mDNS（UDP 5353）找到它，仅限来自%s。
+Let CBB allow them and keep these rules current? [y/N]	让 CBB 放行它们并保持这些规则为最新吗？[y/N]
+No console to answer on; taken as No.	没有可回答的控制台；按“否”处理。
+Windows Firewall is on: CBB allowed the group's devices through it%s and keeps these rules current.	Windows 防火墙已开启：CBB 已放行群组的设备%s，并保持这些规则为最新。
+Windows Firewall is on and blocks CBB, so the group's devices cannot reach this computer. To allow them, run in an administrator PowerShell:	Windows 防火墙已开启并阻止了 CBB，因此群组的设备无法连接这台计算机。要放行它们，请在管理员 PowerShell 中运行：
+Or run the installer again with -Express ($env:CBB_FIREWALL = "express" for get.ps1), and CBB does it for you.	或者使用 -Express 再次运行安装程序（get.ps1 用 $env:CBB_FIREWALL = "express"），由 CBB 替你完成。

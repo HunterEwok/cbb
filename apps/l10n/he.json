@@ -1263,6 +1263,8 @@
   "To act as a Bluetooth keyboard for a TV, a tablet or a computer.": "כדי לשמש מקלדת Bluetooth לטלוויזיה, לטאבלט או למחשב.",
   "To confirm each change to your group with your face, fingerprint or PIN.": "כדי לאשר כל שינוי בקבוצה בפנים, בטביעת אצבע או בקוד PIN.",
   "To give a new watch the key, remove this one from the devices first.": "כדי לתת את המפתח לשעון חדש, הסירו קודם את השעון הזה מהמכשירים.",
+  "To install it, run in Terminal:": "כדי להתקין אותה, הריצו במסוף:",
+  "To install it, run in a terminal:": "כדי להתקין אותה, הריצו במסוף:",
   "To move the group to another device of it: on a phone, choose Move the group to this phone in its settings and scan the code; on a computer, run cbb recovery and type the key.": "כדי להעביר את הקבוצה למכשיר אחר שלה: בטלפון, בחרו בהגדרות שלו ״להעביר את הקבוצה לטלפון הזה״ וסרקו את הקוד; במחשב, הריצו cbb recovery והקלידו את המפתח.",
   "Too many wrong codes. Try again with a new code.": "יותר מדי קודים שגויים. נסו שוב עם קוד חדש.",
   "Touch the YubiKey when it blinks, and keep it plugged in until this message goes.": "געו ב-YubiKey כשהוא מהבהב, והשאירו אותו מחובר עד שההודעה הזו תיעלם.",

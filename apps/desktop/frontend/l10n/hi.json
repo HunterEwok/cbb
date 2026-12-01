@@ -309,6 +309,7 @@
   "This network counts as home now.": "यह नेटवर्क अब घरेलू माना जाता है।",
   "This network may block tunnels: turn on Strict networks on the hub.": "यह नेटवर्क सुरंगें रोक सकता है: हब पर सख़्त नेटवर्क चालू करें।",
   "Tiles": "टाइलें",
+  "To install it, run in a terminal:": "इसे इंस्टॉल करने के लिए टर्मिनल में चलाएँ:",
   "Turn Everywhere on?": "हर जगह चालू करें?",
   "Turn on": "चालू करें",
   "Turn on Everywhere to sync away from home.": "घर से बाहर सिंक करने के लिए हर जगह चालू करें।",

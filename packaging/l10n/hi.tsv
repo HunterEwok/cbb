@@ -10,18 +10,11 @@ Firewall: closed the hub's UDP port %s.	फ़ायरवॉल: हब का 
   In Firewall > Rules on WAN: Pass, protocol UDP, source any, destination WAN address, port %s	  WAN पर Firewall > Rules में: Pass, प्रोटोकॉल UDP, स्रोत any, गंतव्य WAN address, पोर्ट %s
 %s [y/N]	%s [y/N]
 No terminal to answer on; taken as No.	जवाब देने के लिए कोई टर्मिनल नहीं; "नहीं" माना गया।
-No firewall rules were added. CBB works only while the firewall allows the rules above. To add them by hand:	कोई फ़ायरवॉल नियम नहीं जोड़ा गया। CBB तभी काम करता है जब फ़ायरवॉल ऊपर के नियमों की अनुमति देता है। उन्हें हाथ से जोड़ने के लिए:
-Firewall: no active firewall was found; no firewall rules are needed. If pf or ipfw is turned on later, run the installer again.	फ़ायरवॉल: कोई सक्रिय फ़ायरवॉल नहीं मिला; किसी नियम की ज़रूरत नहीं। अगर बाद में pf या ipfw चालू हो, तो इंस्टॉलर फिर से चलाएँ।
-Firewall: %s (active). CBB requires these rules:	फ़ायरवॉल: %s (सक्रिय)। CBB को ये नियम चाहिए:
-CBB does not change pfSense's rules, and runs there unsupported. Add them by hand:	CBB pfSense के नियम नहीं बदलता, और वहाँ बिना समर्थन के चलता है। उन्हें हाथ से जोड़ें:
  (express installation)	 (त्वरित इंस्टॉलेशन)
  (as answered before)	 (पहले दिए जवाब के अनुसार)
 With Yes, CBB keeps these rules in its own pf anchor, which its plugin hook adds to OPNsense's ruleset; uninstalling removes both.	"हाँ" पर, CBB ये नियम अपने pf anchor में रखता है, जिसे उसका प्लगइन hook OPNsense के नियमों में जोड़ता है; अनइंस्टॉल करने से दोनों हट जाते हैं।
 With Yes, CBB keeps these rules in its own pf anchor and adds the lines that load it at the end of %s; uninstalling removes both.	"हाँ" पर, CBB ये नियम अपने pf anchor में रखता है और उसे लोड करने वाली पंक्तियाँ %s के अंत में जोड़ता है; अनइंस्टॉल करने से दोनों हट जाते हैं।
 With Yes, CBB adds these rules to ipfw's set %s at every start, and removes them on uninstall.	"हाँ" पर, CBB हर शुरुआत में ये नियम ipfw के सेट %s में जोड़ता है, और अनइंस्टॉल पर हटा देता है।
-Add these rules now?	ये नियम अभी जोड़ें?
-To let CBB add and manage them, run the installer again with --express.	CBB को इन्हें जोड़ने और सँभालने देने के लिए, इंस्टॉलर --express के साथ फिर से चलाएँ।
-Added the rules above%s. CBB manages them from now on.	ऊपर के नियम जोड़ दिए गए%s। अब से CBB इन्हें सँभालता है।
 run it as root	इसे root के रूप में चलाएँ
 neither pf nor ipfw is active; nothing was added.	न pf सक्रिय है न ipfw; कुछ नहीं जोड़ा गया।
 failed (exit status %s). For every command it ran: CBB_ERROR_DETAILS=1, and run it again.	विफल (निकास स्थिति %s)। इसके चलाए हर कमांड के लिए: CBB_ERROR_DETAILS=1, और इसे फिर से चलाएँ।
@@ -94,12 +87,8 @@ Not checked: the archive's build attestation (it needs gh, signed in). SHA256SUM
   %s. Allow incoming UDP 5353 from %s. Purpose: finding the group's devices (mDNS).	  %s. आने वाले UDP 5353 की अनुमति दें, %s से। उद्देश्य: समूह के डिवाइस ढूँढना (mDNS)।
 ufw: removed the CBB rules.	ufw: CBB के नियम हटा दिए गए।
 firewalld: removed the CBB rules and service.	firewalld: CBB के नियम और सेवा हटा दिए गए।
-No firewall rules were added. CBB works only while the firewall allows the rules above. To add them by hand, run:	कोई फ़ायरवॉल नियम नहीं जोड़ा गया। CBB तभी काम करता है जब फ़ायरवॉल ऊपर के नियमों की अनुमति देता है। उन्हें हाथ से जोड़ने के लिए, चलाएँ:
 Then make them permanent the way this system keeps its %s rules.	फिर उन्हें उसी तरह स्थायी बनाएँ जिस तरह यह सिस्टम अपने %s नियम रखता है।
-Firewall: no active firewall was found; no firewall rules are needed. If a firewall is turned on later, run the installer again.	फ़ायरवॉल: कोई सक्रिय फ़ायरवॉल नहीं मिला; किसी नियम की ज़रूरत नहीं। अगर बाद में कोई फ़ायरवॉल चालू हो, तो इंस्टॉलर फिर से चलाएँ।
-cbb does not manage %s rules: rules added at run time do not survive a restart.	cbb %s नियम नहीं सँभालता: चलते समय जोड़े गए नियम रीस्टार्ट के बाद नहीं बचते।
  (kept from an earlier installation)	 (पिछले इंस्टॉलेशन से रखा गया)
-With Yes, CBB adds these rules, keeps them current on every update and removes them on uninstall.	"हाँ" पर, CBB ये नियम जोड़ता है, हर अपडेट पर इन्हें मौजूदा रखता है और अनइंस्टॉल पर हटा देता है।
 run it with sudo	इसे sudo के साथ चलाएँ
 no ufw or firewalld is active; nothing was added.	न ufw सक्रिय है न firewalld; कुछ नहीं जोड़ा गया।
 %s needs root; a rootless install has no console or uinput helper	%s को root चाहिए; root के बिना इंस्टॉल में कोई console या uinput सहायक नहीं होता
@@ -125,7 +114,6 @@ the desktop agent of %s did not start again; it starts at their next login	%s �
 cbb global allow failed; run sudo cbb global allow once the service runs.	cbb global allow विफल रहा; सेवा चलने पर sudo cbb global allow चलाएँ।
 CBB is running on TCP port %s. To remove it: sudo sh %s/uninstall.sh	CBB TCP पोर्ट %s पर चल रहा है। इसे हटाने के लिए: sudo sh %s/uninstall.sh
 Next: open a pairing window on a device of the group, then run sudo -u cbb %s pair -code here and type the six digits it shows.	आगे: समूह के किसी डिवाइस पर पेयरिंग विंडो खोलें, फिर यहाँ sudo -u cbb %s pair -code चलाएँ और वह जो छह अंक दिखाती है उन्हें टाइप करें।
-Next: open a pairing window on a device of the group, then run sudo %s pair -code here and type the six digits it shows.	आगे: समूह के किसी डिवाइस पर पेयरिंग विंडो खोलें, फिर यहाँ sudo %s pair -code चलाएँ और वह जो छह अंक दिखाती है उन्हें टाइप करें।
 CBB is removed. Its keys stay in %s/cbb for a reinstall; --purge removes them.	CBB हटा दिया गया। इसकी कुंजियाँ दोबारा इंस्टॉल के लिए %s/cbb में रहती हैं; --purge उन्हें हटाता है।
 CBB is removed. Its keys stay in /var/lib/cbb for a reinstall; --purge removes them.	CBB हटा दिया गया। इसकी कुंजियाँ दोबारा इंस्टॉल के लिए /var/lib/cbb में रहती हैं; --purge उन्हें हटाता है।
 %s does not run on this Mac	%s इस Mac पर नहीं चलता
@@ -133,16 +121,7 @@ CBB is removed. Its keys stay in /var/lib/cbb for a reinstall; --purge removes t
 --in-place needs a path of letters, digits and / . _ + -, not %s	--in-place को अक्षरों, अंकों और / . _ + - का पथ चाहिए, %s नहीं
 %s is a link, likely Homebrew's; run this with --in-place %s	%s एक लिंक है, शायद Homebrew का; इसे --in-place %s के साथ चलाएँ
 100.64.0.0/10 counts as the home network on this Mac (--home-cgnat on).	इस Mac पर 100.64.0.0/10 होम नेटवर्क माना जाता है (--home-cgnat on)।
-Firewall: the macOS application firewall (on). CBB requires this rule:	फ़ायरवॉल: macOS का एप्लिकेशन फ़ायरवॉल (चालू)। CBB को यह नियम चाहिए:
-Firewall: the macOS application firewall (off). CBB requires this rule:	फ़ायरवॉल: macOS का एप्लिकेशन फ़ायरवॉल (बंद)। CBB को यह नियम चाहिए:
-  1. Allow incoming connections to %s. Purpose: connections from the group's devices on TCP %s and finding them on UDP 5353 (mDNS). The application firewall allows a program on every port and from every address; CBB itself accepts only the home network.	  1. %s पर आने वाले कनेक्शनों की अनुमति दें। उद्देश्य: TCP %s पर समूह के डिवाइसों से कनेक्शन और UDP 5353 पर उन्हें ढूँढना (mDNS)। एप्लिकेशन फ़ायरवॉल किसी प्रोग्राम को हर पोर्ट पर और हर पते से अनुमति देता है; CBB खुद केवल होम नेटवर्क स्वीकार करता है।
-With Yes, CBB adds this rule, keeps it current on every update and removes it on uninstall.	"हाँ" पर, CBB यह नियम जोड़ता है, हर अपडेट पर इसे मौजूदा रखता है और अनइंस्टॉल पर हटा देता है।
-Add this rule now? [y/N]	यह नियम अभी जोड़ें? [y/N]
-Added the rule above%s. CBB manages it from now on.	ऊपर का नियम जोड़ दिया गया%s। अब से CBB इसे सँभालता है।
-No firewall rule was added. CBB works only while the firewall allows the rule above. To add it by hand, run:	कोई फ़ायरवॉल नियम नहीं जोड़ा गया। CBB तभी काम करता है जब फ़ायरवॉल ऊपर के नियम की अनुमति देता है। इसे हाथ से जोड़ने के लिए, चलाएँ:
-To let CBB add and manage it, run the installer again with --express.	CBB को इसे जोड़ने और सँभालने देने के लिए, इंस्टॉलर --express के साथ फिर से चलाएँ।
 CBB is running on TCP port %s, in its group.	CBB TCP पोर्ट %s पर चल रहा है, अपने समूह में।
-CBB is running on TCP port %s. Join a group: open a pairing window on a device of the group, then run sudo cbb pair -code and type the six digits it shows; or start a group: sudo cbb new.	CBB TCP पोर्ट %s पर चल रहा है। किसी समूह से जुड़ें: समूह के किसी डिवाइस पर पेयरिंग विंडो खोलें, फिर sudo cbb pair -code चलाएँ और वह जो छह अंक दिखाती है उन्हें टाइप करें; या समूह शुरू करें: sudo cbb new।
 CBB is removed, with this Mac's keys; it left its group.	CBB हटा दिया गया, इस Mac की कुंजियों के साथ; इसने अपना समूह छोड़ दिया।
 CBB is removed. Its keys stay in %s/state for a reinstall; --purge removes them.	CBB हटा दिया गया। इसकी कुंजियाँ दोबारा इंस्टॉल के लिए %s/state में रहती हैं; --purge उन्हें हटाता है।
 this installer is for OpenWrt	यह इंस्टॉलर OpenWrt के लिए है
@@ -207,14 +186,6 @@ narrowing %s	%s सीमित किया जा रहा है
 allowing cbb in Windows Firewall	Windows Firewall में cbb की अनुमति दी जा रही है
 the local subnet	स्थानीय सबनेट
 the local subnet and 100.64.0.0/10	स्थानीय सबनेट और 100.64.0.0/10
-Firewall: Windows Firewall (on for %s). CBB requires these rules:	फ़ायरवॉल: Windows Firewall (%s के लिए चालू)। CBB को ये नियम चाहिए:
-Firewall: Windows Firewall (off). CBB requires these rules:	फ़ायरवॉल: Windows Firewall (बंद)। CBB को ये नियम चाहिए:
-  1. Allow incoming TCP %s from %s to %s. Purpose: connections from the group's devices.	  1. आने वाले TCP %s की अनुमति दें, %s से %s तक। उद्देश्य: समूह के डिवाइसों से कनेक्शन।
-  2. Allow incoming UDP 5353 from %s to %s. Purpose: finding the group's devices (mDNS).	  2. आने वाले UDP 5353 की अनुमति दें, %s से %s तक। उद्देश्य: समूह के डिवाइस ढूँढना (mDNS)।
-Add these rules now? [y/N]	ये नियम अभी जोड़ें? [y/N]
-Add these rules now? [y/N] No console to answer on; taken as No.	ये नियम अभी जोड़ें? [y/N] जवाब देने के लिए कोई कंसोल नहीं; "नहीं" माना गया।
-No firewall rules were added. CBB works only while the firewall allows the rules above. To add them by hand, run in an administrator PowerShell:	कोई फ़ायरवॉल नियम नहीं जोड़ा गया। CBB तभी काम करता है जब फ़ायरवॉल ऊपर के नियमों की अनुमति देता है। उन्हें हाथ से जोड़ने के लिए, व्यवस्थापक PowerShell में चलाएँ:
-To let CBB add and manage them, run the installer again with -Express ($env:CBB_FIREWALL = "express" for get.ps1).	CBB को इन्हें जोड़ने और सँभालने देने के लिए, इंस्टॉलर -Express के साथ फिर से चलाएँ (get.ps1 के लिए $env:CBB_FIREWALL = "express")।
 CBB also adds an outbound rule that keeps its service on the home network and, with cbb global on, its group's servers.	CBB एक बाहर जाने वाला नियम भी जोड़ता है जो इसकी सेवा को होम नेटवर्क पर रखता है और, cbb global चालू होने पर, इसके समूह के सर्वरों पर।
 keeping the service on the home network	सेवा को होम नेटवर्क पर रखा जा रहा है
 starting the service	सेवा शुरू की जा रही है
@@ -237,7 +208,6 @@ Update automatically? [y/N] No console to answer on; not now. Later: cbb update 
 Could not turn automatic updates %s; run cbb update -auto %s as administrator.	स्वचालित अपडेट %s नहीं किए जा सके; व्यवस्थापक के रूप में cbb update -auto %s चलाएँ।
 CBB %s is running on TCP port %s; %s may use it.	CBB %s TCP पोर्ट %s पर चल रहा है; %s इसे इस्तेमाल कर सकते हैं।
 It stays in its group.	यह अपने समूह में बना रहता है।
-Next, to join a group: open a pairing window on a device of the group, then, in a terminal opened as administrator, run cbb pair -code and type the six digits it shows; or start a group there: cbb new.	आगे, किसी समूह से जुड़ने के लिए: समूह के किसी डिवाइस पर पेयरिंग विंडो खोलें, फिर व्यवस्थापक के रूप में खोले गए टर्मिनल में cbb pair -code चलाएँ और वह जो छह अंक दिखाती है उन्हें टाइप करें; या वहाँ समूह शुरू करें: cbb new।
 To remove it: Settings, Apps, CBB, Uninstall.	इसे हटाने के लिए: Settings, Apps, CBB, Uninstall।
 Y	हाँ
 Yes	हाँ
@@ -262,3 +232,20 @@ the rights that confirm admin actions were not written; the Mac app asks for the
 %s has SLH-DSA-SHA2-128s but does not check it as cbb signs it; update openssl (or CBB_VERIFY=skip to install unchecked)	%s में SLH-DSA-SHA2-128s है, पर यह उसे उस तरह नहीं जाँचता जैसे cbb हस्ताक्षर करता है; openssl अपडेट करें (या बिना जाँच इंस्टॉल करने के लिए CBB_VERIFY=skip)
 no root keys to check the release against in %s; not installing (CBB_VERIFY=skip installs it unchecked)	%s में रिलीज़ की जाँच के लिए कोई रूट कुंजी नहीं; इसे इंस्टॉल नहीं किया जा रहा (CBB_VERIFY=skip इसे बिना जाँच इंस्टॉल करता है)
 Checked against the roots in %s, not the built-in ones.	%s की रूट कुंजियों से जाँचा गया, अंतर्निहित कुंजियों से नहीं।
+The macOS firewall is on. The group's devices reach CBB on TCP %s and find it over mDNS (UDP 5353); CBB accepts them only from the home network.	macOS फ़ायरवॉल चालू है। ग्रुप के डिवाइस CBB तक TCP %s पर पहुँचते हैं और उसे mDNS (UDP 5353) से ढूँढते हैं; CBB उन्हें केवल घर के नेटवर्क से स्वीकार करता है।
+Let CBB allow itself through the firewall and keep that rule current? [y/N]	CBB को फ़ायरवॉल में खुद को अनुमति देने और यह नियम अद्यतन रखने दें? [y/N]
+The macOS firewall is on: CBB allowed itself through it%s and keeps that rule current.	macOS फ़ायरवॉल चालू है: CBB ने उसमें खुद को अनुमति दी%s और यह नियम अद्यतन रखता है।
+The macOS firewall is on and blocks CBB, so the group's devices cannot reach this Mac. To allow it, run:	macOS फ़ायरवॉल चालू है और CBB को रोकता है, इसलिए ग्रुप के डिवाइस इस Mac तक नहीं पहुँच सकते। अनुमति देने के लिए चलाएँ:
+Or run the installer again with --express, and CBB does it for you.	या इंस्टॉलर --express के साथ फिर से चलाएँ, और CBB यह आपके लिए कर देगा।
+CBB is running on TCP port %s.	CBB TCP पोर्ट %s पर चल रहा है।
+The firewall (%s) is on and blocks CBB, so the group's devices cannot reach this computer. To allow them:	फ़ायरवॉल (%s) चालू है और CBB को रोकता है, इसलिए ग्रुप के डिवाइस इस कंप्यूटर तक नहीं पहुँच सकते। उन्हें अनुमति देने के लिए:
+The firewall (%s) is on. The group's devices reach CBB here, from the home network only:	फ़ायरवॉल (%s) चालू है। ग्रुप के डिवाइस यहाँ CBB तक केवल घर के नेटवर्क से पहुँचते हैं:
+Let CBB allow them and keep these rules current?	CBB को उन्हें अनुमति देने और ये नियम अद्यतन रखने दें?
+The firewall (%s) is on: CBB allowed the group's devices through it%s and keeps these rules current.	फ़ायरवॉल (%s) चालू है: CBB ने ग्रुप के डिवाइसों को उसमें से अनुमति दी%s और ये नियम अद्यतन रखता है।
+CBB does not change pfSense's rules, and runs there unsupported.	CBB pfSense के नियम नहीं बदलता, और वहाँ बिना सपोर्ट के चलता है।
+Windows Firewall is on. The group's devices reach CBB on TCP %s and find it over mDNS (UDP 5353), from %s only.	Windows फ़ायरवॉल चालू है। ग्रुप के डिवाइस CBB तक TCP %s पर पहुँचते हैं और उसे mDNS (UDP 5353) से ढूँढते हैं, केवल %s से।
+Let CBB allow them and keep these rules current? [y/N]	CBB को उन्हें अनुमति देने और ये नियम अद्यतन रखने दें? [y/N]
+No console to answer on; taken as No.	जवाब देने के लिए कोई कंसोल नहीं; "नहीं" माना गया।
+Windows Firewall is on: CBB allowed the group's devices through it%s and keeps these rules current.	Windows फ़ायरवॉल चालू है: CBB ने ग्रुप के डिवाइसों को उसमें से अनुमति दी%s और ये नियम अद्यतन रखता है।
+Windows Firewall is on and blocks CBB, so the group's devices cannot reach this computer. To allow them, run in an administrator PowerShell:	Windows फ़ायरवॉल चालू है और CBB को रोकता है, इसलिए ग्रुप के डिवाइस इस कंप्यूटर तक नहीं पहुँच सकते। अनुमति देने के लिए, एडमिनिस्ट्रेटर PowerShell में चलाएँ:
+Or run the installer again with -Express ($env:CBB_FIREWALL = "express" for get.ps1), and CBB does it for you.	या इंस्टॉलर -Express के साथ फिर से चलाएँ (get.ps1 के लिए $env:CBB_FIREWALL = "express"), और CBB यह आपके लिए कर देगा।

@@ -888,6 +888,11 @@ pub struct EngineStatusResult {
     /// A bug report waits for the person's answer (engine.bug).
     #[prost(bool, tag = "8")]
     pub bug: bool,
+    /// The command that installs update on a computer whose copy a package
+    /// manager installed (brew upgrade cbb ...), shown to the person instead
+    /// of a button; empty when cbb update installs it, and in the phones.
+    #[prost(string, tag = "9")]
+    pub update_command: ::prost::alloc::string::String,
 }
 /// engine.bug_report: the app broke (the last time it ran, or now) and files
 /// its report; the answer is the report that waits, as engine.bug answers.

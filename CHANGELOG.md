@@ -6,6 +6,18 @@ All notable changes to cbb are documented in this file. The format follows
 
 ## [Unreleased]
 
+### Changed
+- The installers say nothing about a firewall that is off. With one on, they say in one line that
+  CBB allowed itself through it, or, when CBB does not manage its rules, that it blocks CBB and
+  what to run. The macOS, Windows and desktop Linux installers no longer print how to join a
+  group: the app does that.
+
+### Fixed
+- `cbb update` on a copy from Homebrew, winget, Docker or a distribution package names that
+  package manager's whole command instead of "its own update command", and `cbb update` in the
+  Docker image knows it is there. `cbb status`, the Mac app and the tray app show the same
+  command in place of their update button, which ran `cbb update` and changed nothing there.
+
 ## [0.6.2] - 2026-12-01
 
 ### Fixed

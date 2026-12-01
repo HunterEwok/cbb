@@ -500,6 +500,7 @@ impl V06 {
             why: convert::whys(why.at("why")),
             // Its store updates the app.
             update: String::new(),
+            update_command: String::new(),
             bug: s.bugs.waiting(),
         }))
     }

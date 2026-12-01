@@ -33,6 +33,10 @@ struct Status: Equatable {
     /// The newest signed release the group passed around, when this Mac
     /// runs an older one; empty otherwise.
     var update = ""
+    /// The command that installs update when a package manager installed
+    /// CBB here (Homebrew), shown instead of the button; empty when the
+    /// button's cbb update installs it.
+    var updateCommand = ""
     /// Why this Mac does not sync, the reason that stops the most first.
     var why: [WhyReason] = []
     /// The service broke and started again, and its bug report waits.
@@ -55,6 +59,7 @@ struct Status: Equatable {
         muted = s.standing.muted
         mutedUntilMS = Int64(clamping: s.standing.mutedUntilMs)
         update = s.update
+        updateCommand = s.updateCommand
         bug = s.bug
         why = s.why.map(WhyReason.init)
         removed = s.why.contains { $0.code == "removed" }

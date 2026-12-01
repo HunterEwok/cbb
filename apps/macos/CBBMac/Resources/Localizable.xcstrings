@@ -16791,6 +16791,52 @@
         }
       }
     },
+    "To install it, run in Terminal:": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لتثبيتها، شغّل في الطرفية:"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para instalarla, ejecuta en Terminal:"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כדי להתקין אותה, הריצו במסוף:"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इसे इंस्टॉल करने के लिए टर्मिनल में चलाएँ:"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чтобы установить её, выполните в Терминале:"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ili kuisakinisha, endesha katika Terminal:"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要安装它，请在“终端”中运行："
+          }
+        }
+      }
+    },
     "Turn Everywhere on?": {
       "localizations": {
         "ar": {

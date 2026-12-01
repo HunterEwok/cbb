@@ -272,12 +272,10 @@ if [ -x "$fw" ]; then
 		"$fw" --remove "$(cat "$listed")" >/dev/null 2>&1 || true
 		rm -f "$listed"
 	fi
+	on=
 	if "$fw" --getglobalstate 2>/dev/null | grep -q enabled; then
-		say "Firewall: the macOS application firewall (on). CBB requires this rule:"
-	else
-		say "Firewall: the macOS application firewall (off). CBB requires this rule:"
+		on=yes
 	fi
-	say "  1. Allow incoming connections to %s. Purpose: connections from the group's devices on TCP %s and finding them on UDP 5353 (mDNS). The application firewall allows a program on every port and from every address; CBB itself accepts only the home network." "$service" "$port"
 	yes=$firewall
 	how=
 	if [ "$yes" = express ]; then
@@ -289,9 +287,12 @@ if [ -x "$fw" ]; then
 			yes=yes how=$(t " (kept from an earlier installation)")
 		fi
 	fi
-	if [ "$yes" != yes ] && [ "$yes" != no ] && [ "$yes" != express ]; then
-		say "With Yes, CBB adds this rule, keeps it current on every update and removes it on uninstall."
-		t "Add this rule now? [y/N]"
+	# With the firewall off, nothing needs saying: a rule answered Yes
+	# before is kept current for the day it is turned on, and nothing is
+	# asked.
+	if [ -n "$on" ] && [ "$yes" != yes ] && [ "$yes" != no ] && [ "$yes" != express ]; then
+		say "The macOS firewall is on. The group's devices reach CBB on TCP %s and find it over mDNS (UDP 5353); CBB accepts them only from the home network." "$port"
+		t "Let CBB allow itself through the firewall and keep that rule current? [y/N]"
 		printf ' '
 		yes=
 		how=
@@ -312,12 +313,14 @@ if [ -x "$fw" ]; then
 		"$fw" --add "$service" >/dev/null
 		"$fw" --unblockapp "$service" >/dev/null
 		echo "$service" >"$listed"
-		say "Added the rule above%s. CBB manages it from now on." "$how"
-	else
-		say "No firewall rule was added. CBB works only while the firewall allows the rule above. To add it by hand, run:"
+		if [ -n "$on" ]; then
+			say "The macOS firewall is on: CBB allowed itself through it%s and keeps that rule current." "$how"
+		fi
+	elif [ -n "$on" ]; then
+		say "The macOS firewall is on and blocks CBB, so the group's devices cannot reach this Mac. To allow it, run:"
 		echo "  sudo $fw --add \"$service\""
 		echo "  sudo $fw --unblockapp \"$service\""
-		say "To let CBB add and manage it, run the installer again with --express."
+		say "Or run the installer again with --express, and CBB does it for you."
 	fi
 fi
 
@@ -372,5 +375,5 @@ fi
 if [ -f "/Library/Application Support/cbb/state/identity.json" ]; then
 	say "CBB is running on TCP port %s, in its group." "$port"
 else
-	say "CBB is running on TCP port %s. Join a group: open a pairing window on a device of the group, then run sudo cbb pair -code and type the six digits it shows; or start a group: sudo cbb new." "$port"
+	say "CBB is running on TCP port %s." "$port"
 fi

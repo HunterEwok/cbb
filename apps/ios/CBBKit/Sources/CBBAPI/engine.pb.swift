@@ -182,6 +182,11 @@ public nonisolated struct Cbb_Api_V1_EngineStatusResult: Sendable {
   /// A bug report waits for the person's answer (engine.bug).
   public var bug: Bool = false
 
+  /// The command that installs update on a computer whose copy a package
+  /// manager installed (brew upgrade cbb ...), shown to the person instead
+  /// of a button; empty when cbb update installs it, and in the phones.
+  public var updateCommand: String = String()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -664,7 +669,7 @@ nonisolated extension Cbb_Api_V1_EngineStatus: SwiftProtobuf.Message, SwiftProto
 
 nonisolated extension Cbb_Api_V1_EngineStatusResult: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".EngineStatusResult"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}device\0\u{1}role\0\u{1}group\0\u{1}standing\0\u{3}away_on\0\u{1}why\0\u{1}update\0\u{1}bug\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}device\0\u{1}role\0\u{1}group\0\u{1}standing\0\u{3}away_on\0\u{1}why\0\u{1}update\0\u{1}bug\0\u{3}update_command\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -680,6 +685,7 @@ nonisolated extension Cbb_Api_V1_EngineStatusResult: SwiftProtobuf.Message, Swif
       case 6: try { try decoder.decodeRepeatedMessageField(value: &self.why) }()
       case 7: try { try decoder.decodeSingularStringField(value: &self.update) }()
       case 8: try { try decoder.decodeSingularBoolField(value: &self.bug) }()
+      case 9: try { try decoder.decodeSingularStringField(value: &self.updateCommand) }()
       default: break
       }
     }
@@ -714,6 +720,9 @@ nonisolated extension Cbb_Api_V1_EngineStatusResult: SwiftProtobuf.Message, Swif
     if self.bug != false {
       try visitor.visitSingularBoolField(value: self.bug, fieldNumber: 8)
     }
+    if !self.updateCommand.isEmpty {
+      try visitor.visitSingularStringField(value: self.updateCommand, fieldNumber: 9)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -726,6 +735,7 @@ nonisolated extension Cbb_Api_V1_EngineStatusResult: SwiftProtobuf.Message, Swif
     if lhs.why != rhs.why {return false}
     if lhs.update != rhs.update {return false}
     if lhs.bug != rhs.bug {return false}
+    if lhs.updateCommand != rhs.updateCommand {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

@@ -96,6 +96,19 @@ public class EngineStatusResult(
     schemaIndex = 7,
   )
   public val bug: Boolean = false,
+  /**
+   * The command that installs update on a computer whose copy a package
+   * manager installed (brew upgrade cbb ...), shown to the person instead
+   * of a button; empty when cbb update installs it, and in the phones.
+   */
+  @field:WireField(
+    tag = 9,
+    adapter = "com.squareup.wire.ProtoAdapter#STRING",
+    label = WireField.Label.OMIT_IDENTITY,
+    jsonName = "updateCommand",
+    schemaIndex = 8,
+  )
+  public val update_command: String = "",
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<EngineStatusResult, Nothing>(ADAPTER, unknownFields) {
   /**
@@ -127,6 +140,7 @@ public class EngineStatusResult(
     if (why != other.why) return false
     if (update != other.update) return false
     if (bug != other.bug) return false
+    if (update_command != other.update_command) return false
     return true
   }
 
@@ -142,6 +156,7 @@ public class EngineStatusResult(
       result = result * 37 + why.hashCode()
       result = result * 37 + update.hashCode()
       result = result * 37 + bug.hashCode()
+      result = result * 37 + update_command.hashCode()
       super.hashCode = result
     }
     return result
@@ -157,6 +172,7 @@ public class EngineStatusResult(
     if (why.isNotEmpty()) result += """why=$why"""
     result += """update=${sanitize(update)}"""
     result += """bug=$bug"""
+    result += """update_command=${sanitize(update_command)}"""
     return result.joinToString(prefix = "EngineStatusResult{", separator = ", ", postfix = "}")
   }
 
@@ -169,8 +185,9 @@ public class EngineStatusResult(
     why: List<Why> = this.why,
     update: String = this.update,
     bug: Boolean = this.bug,
+    update_command: String = this.update_command,
     unknownFields: ByteString = this.unknownFields,
-  ): EngineStatusResult = EngineStatusResult(device, role, group, standing, away_on, why, update, bug, unknownFields)
+  ): EngineStatusResult = EngineStatusResult(device, role, group, standing, away_on, why, update, bug, update_command, unknownFields)
 
   public companion object {
     @JvmField
@@ -207,6 +224,9 @@ public class EngineStatusResult(
         if (value.bug != false) {
           size += ProtoAdapter.BOOL.encodedSizeWithTag(8, value.bug)
         }
+        if (value.update_command != "") {
+          size += ProtoAdapter.STRING.encodedSizeWithTag(9, value.update_command)
+        }
         return size
       }
 
@@ -233,11 +253,17 @@ public class EngineStatusResult(
         if (value.bug != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 8, value.bug)
         }
+        if (value.update_command != "") {
+          ProtoAdapter.STRING.encodeWithTag(writer, 9, value.update_command)
+        }
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: EngineStatusResult) {
         writer.writeBytes(value.unknownFields)
+        if (value.update_command != "") {
+          ProtoAdapter.STRING.encodeWithTag(writer, 9, value.update_command)
+        }
         if (value.bug != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 8, value.bug)
         }
@@ -271,6 +297,7 @@ public class EngineStatusResult(
         val why = mutableListOf<Why>()
         var update: String = ""
         var bug: Boolean = false
+        var update_command: String = ""
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
@@ -293,6 +320,7 @@ public class EngineStatusResult(
             6 -> why.add(Why.ADAPTER.decode(reader))
             7 -> update = ProtoAdapter.STRING.decode(reader)
             8 -> bug = ProtoAdapter.BOOL.decode(reader)
+            9 -> update_command = ProtoAdapter.STRING.decode(reader)
             else -> reader.readUnknownField(tag)
           }
         }
@@ -305,6 +333,7 @@ public class EngineStatusResult(
           why = why,
           update = update,
           bug = bug,
+          update_command = update_command,
           unknownFields = unknownFields
         )
       }

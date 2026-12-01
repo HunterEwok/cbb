@@ -1701,7 +1701,7 @@ fn cmd_update(g: &Global, args: &[String]) -> Result<()> {
         st.method = m;
         return update::save_state(&dir, &st);
     }
-    let method = if st.method.is_empty() { "get" } else { st.method.as_str() }.to_string();
+    let method = update::method(&st);
     if let Some(a) = auto {
         if !root {
             return need_root();
@@ -1722,11 +1722,8 @@ fn cmd_update(g: &Global, args: &[String]) -> Result<()> {
             "off" => false,
             _ => return Err(Error::msg("-auto takes on or off")),
         };
-        if on && method != "get" {
-            return Err(Error::msg(format!(
-                "this copy came from {method}, which updates it: {}",
-                method_command(&method)
-            )));
+        if let Some(how) = update::method_command(&method).filter(|_| on) {
+            return Err(Error::msg(format!("this copy came from {method}, which updates it: {how}")));
         }
         update::set_timer(on, &exe)?;
         st.auto = Some(on);
@@ -1857,14 +1854,15 @@ fn cmd_update(g: &Global, args: &[String]) -> Result<()> {
             }
         }
         let v = service::VERSION;
+        let other = update::method_command(&method);
         match () {
             _ if !found.newer => log(&format!("CBB {} is the newest release; this device runs {v}.", r.version)),
-            _ if method != "get" => {
+            _ if other.is_some() => {
                 if !timer {
                     log(&format!(
                         "CBB {} is available; this device runs {v}. It came from {method}, which updates it: {}",
                         r.version,
-                        method_command(&method)
+                        other.unwrap_or_default()
                     ));
                 }
             }
@@ -2001,15 +1999,6 @@ impl update::Group for ServiceLink<'_> {
             .ok()
             .and_then(|m| serde_json::from_slice::<Option<Vec<String>>>(&m.payload).ok().flatten())
             .unwrap_or_default()
-    }
-}
-
-/// The command that updates a copy from method.
-fn method_command(method: &str) -> &'static str {
-    match method {
-        "package" => "apk update && apk upgrade",
-        "docker" => "docker compose pull && docker compose up -d",
-        _ => "its own update command",
     }
 }
 

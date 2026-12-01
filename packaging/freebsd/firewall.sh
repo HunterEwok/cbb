@@ -306,25 +306,26 @@ ask() {
 	is_yes "$reply"
 }
 
+# manual says what the firewall blocks and what to run when cbb does not
+# manage its rules.
 manual() {
-	say "No firewall rules were added. CBB works only while the firewall allows the rules above. To add them by hand:"
-	commands "$1"
+	say "The firewall (%s) is on and blocks CBB, so the group's devices cannot reach this computer. To allow them:" "$1"
+	rules "$2"
+	commands "$2"
 }
 
 setup() {
 	mode=$1 port=$2
 	k=$(kind)
+	# With no firewall on, nothing needs saying.
 	if [ "$k" = none ]; then
 		close
-		say "Firewall: no active firewall was found; no firewall rules are needed. If pf or ipfw is turned on later, run the installer again."
 		return
 	fi
-	say "Firewall: %s (active). CBB requires these rules:" "$k"
-	rules "$port"
 	if [ "$k" = pfsense ]; then
 		close
-		say "CBB does not change pfSense's rules, and runs there unsupported. Add them by hand:"
-		commands "$port"
+		say "CBB does not change pfSense's rules, and runs there unsupported."
+		manual "$k" "$port"
 		return
 	fi
 	install -d -m 0755 $etc
@@ -337,6 +338,8 @@ setup() {
 		case $kept in
 		yes | no) yes=$kept how=$(t " (as answered before)") ;;
 		*)
+			say "The firewall (%s) is on. The group's devices reach CBB here, from the home network only:" "$k"
+			rules "$port"
 			if [ "$k" = opnsense ]; then
 				say "With Yes, CBB keeps these rules in its own pf anchor, which its plugin hook adds to OPNsense's ruleset; uninstalling removes both."
 			elif [ "$k" = pf ]; then
@@ -344,11 +347,11 @@ setup() {
 			else
 				say "With Yes, CBB adds these rules to ipfw's set %s at every start, and removes them on uninstall." "$set17"
 			fi
-			if ask "$(t "Add these rules now?")"; then
+			if ask "$(t "Let CBB allow them and keep these rules current?")"; then
 				yes=yes
 			elif [ $? -eq 2 ]; then
 				manual "$k" "$port"
-				say "To let CBB add and manage them, run the installer again with --express."
+				say "Or run the installer again with --express, and CBB does it for you."
 				return
 			else
 				yes=no
@@ -361,11 +364,11 @@ setup() {
 	chmod 0644 "$answer"
 	if [ "$yes" = yes ]; then
 		open "$port"
-		say "Added the rules above%s. CBB manages them from now on." "$how"
+		say "The firewall (%s) is on: CBB allowed the group's devices through it%s and keeps these rules current." "$k" "$how"
 	else
 		close
 		manual "$k" "$port"
-		say "To let CBB add and manage them, run the installer again with --express."
+		say "Or run the installer again with --express, and CBB does it for you."
 	fi
 }
 

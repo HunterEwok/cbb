@@ -10,18 +10,11 @@ Firewall: closed the hub's UDP port %s.	Cortafuegos: se cerró el puerto UDP %s 
   In Firewall > Rules on WAN: Pass, protocol UDP, source any, destination WAN address, port %s	  En Firewall > Rules en WAN: Pass, protocolo UDP, origen any, destino WAN address, puerto %s
 %s [y/N]	%s [s/N]
 No terminal to answer on; taken as No.	No hay terminal para responder; se toma como No.
-No firewall rules were added. CBB works only while the firewall allows the rules above. To add them by hand:	No se añadió ninguna regla del cortafuegos. CBB solo funciona mientras el cortafuegos permita las reglas de arriba. Para añadirlas a mano:
-Firewall: no active firewall was found; no firewall rules are needed. If pf or ipfw is turned on later, run the installer again.	Cortafuegos: no se encontró ningún cortafuegos activo; no hacen falta reglas. Si más adelante activa pf o ipfw, ejecute el instalador de nuevo.
-Firewall: %s (active). CBB requires these rules:	Cortafuegos: %s (activo). CBB necesita estas reglas:
-CBB does not change pfSense's rules, and runs there unsupported. Add them by hand:	CBB no cambia las reglas de pfSense y allí funciona sin soporte. Añádalas a mano:
  (express installation)	 (instalación rápida)
  (as answered before)	 (según la respuesta anterior)
 With Yes, CBB keeps these rules in its own pf anchor, which its plugin hook adds to OPNsense's ruleset; uninstalling removes both.	Con Sí, CBB guarda estas reglas en su propio ancla de pf, que su complemento añade a las reglas de OPNsense; al desinstalar se quitan ambos.
 With Yes, CBB keeps these rules in its own pf anchor and adds the lines that load it at the end of %s; uninstalling removes both.	Con Sí, CBB guarda estas reglas en su propio ancla de pf y añade al final de %s las líneas que la cargan; al desinstalar se quitan ambas cosas.
 With Yes, CBB adds these rules to ipfw's set %s at every start, and removes them on uninstall.	Con Sí, CBB añade estas reglas al conjunto %s de ipfw en cada arranque y las quita al desinstalar.
-Add these rules now?	¿Añadir estas reglas ahora?
-To let CBB add and manage them, run the installer again with --express.	Para que CBB las añada y las gestione, ejecute el instalador de nuevo con --express.
-Added the rules above%s. CBB manages them from now on.	Se añadieron las reglas de arriba%s. CBB las gestiona a partir de ahora.
 run it as root	ejecútelo como root
 neither pf nor ipfw is active; nothing was added.	ni pf ni ipfw están activos; no se añadió nada.
 failed (exit status %s). For every command it ran: CBB_ERROR_DETAILS=1, and run it again.	falló (código de salida %s). Para ver cada orden que ejecutó: CBB_ERROR_DETAILS=1, y ejecútelo de nuevo.
@@ -94,12 +87,8 @@ Not checked: the archive's build attestation (it needs gh, signed in). SHA256SUM
   %s. Allow incoming UDP 5353 from %s. Purpose: finding the group's devices (mDNS).	  %s. Permitir UDP 5353 entrante desde %s. Para: encontrar los dispositivos del grupo (mDNS).
 ufw: removed the CBB rules.	ufw: se quitaron las reglas de CBB.
 firewalld: removed the CBB rules and service.	firewalld: se quitaron las reglas y el servicio de CBB.
-No firewall rules were added. CBB works only while the firewall allows the rules above. To add them by hand, run:	No se añadió ninguna regla del cortafuegos. CBB solo funciona mientras el cortafuegos permita las reglas de arriba. Para añadirlas a mano, ejecute:
 Then make them permanent the way this system keeps its %s rules.	Después hágalas permanentes de la forma en que este sistema guarda sus reglas de %s.
-Firewall: no active firewall was found; no firewall rules are needed. If a firewall is turned on later, run the installer again.	Cortafuegos: no se encontró ningún cortafuegos activo; no hacen falta reglas. Si más adelante activa un cortafuegos, ejecute el instalador de nuevo.
-cbb does not manage %s rules: rules added at run time do not survive a restart.	cbb no gestiona reglas de %s: las reglas añadidas en marcha no sobreviven a un reinicio.
  (kept from an earlier installation)	 (conservadas de una instalación anterior)
-With Yes, CBB adds these rules, keeps them current on every update and removes them on uninstall.	Con Sí, CBB añade estas reglas, las mantiene al día en cada actualización y las quita al desinstalar.
 run it with sudo	ejecútelo con sudo
 no ufw or firewalld is active; nothing was added.	ni ufw ni firewalld están activos; no se añadió nada.
 %s needs root; a rootless install has no console or uinput helper	%s necesita root; una instalación sin root no tiene los ayudantes console ni uinput
@@ -125,7 +114,6 @@ the desktop agent of %s did not start again; it starts at their next login	el ag
 cbb global allow failed; run sudo cbb global allow once the service runs.	cbb global allow falló; ejecute sudo cbb global allow cuando el servicio esté en marcha.
 CBB is running on TCP port %s. To remove it: sudo sh %s/uninstall.sh	CBB funciona en el puerto TCP %s. Para quitarlo: sudo sh %s/uninstall.sh
 Next: open a pairing window on a device of the group, then run sudo -u cbb %s pair -code here and type the six digits it shows.	Siguiente: abra una ventana de emparejamiento en un dispositivo del grupo, luego ejecute aquí sudo -u cbb %s pair -code y escriba los seis dígitos que muestra.
-Next: open a pairing window on a device of the group, then run sudo %s pair -code here and type the six digits it shows.	Siguiente: abra una ventana de emparejamiento en un dispositivo del grupo, luego ejecute aquí sudo %s pair -code y escriba los seis dígitos que muestra.
 CBB is removed. Its keys stay in %s/cbb for a reinstall; --purge removes them.	CBB se quitó. Sus claves quedan en %s/cbb para reinstalarlo; --purge las borra.
 CBB is removed. Its keys stay in /var/lib/cbb for a reinstall; --purge removes them.	CBB se quitó. Sus claves quedan en /var/lib/cbb para reinstalarlo; --purge las borra.
 %s does not run on this Mac	%s no funciona en este Mac
@@ -133,16 +121,7 @@ CBB is removed. Its keys stay in /var/lib/cbb for a reinstall; --purge removes t
 --in-place needs a path of letters, digits and / . _ + -, not %s	--in-place necesita una ruta de letras, dígitos y / . _ + -, no %s
 %s is a link, likely Homebrew's; run this with --in-place %s	%s es un enlace, probablemente de Homebrew; ejecute esto con --in-place %s
 100.64.0.0/10 counts as the home network on this Mac (--home-cgnat on).	En este Mac, 100.64.0.0/10 cuenta como red de casa (--home-cgnat on).
-Firewall: the macOS application firewall (on). CBB requires this rule:	Cortafuegos: el cortafuegos de aplicaciones de macOS (activado). CBB necesita esta regla:
-Firewall: the macOS application firewall (off). CBB requires this rule:	Cortafuegos: el cortafuegos de aplicaciones de macOS (desactivado). CBB necesita esta regla:
-  1. Allow incoming connections to %s. Purpose: connections from the group's devices on TCP %s and finding them on UDP 5353 (mDNS). The application firewall allows a program on every port and from every address; CBB itself accepts only the home network.	  1. Permitir conexiones entrantes a %s. Para: las conexiones de los dispositivos del grupo por TCP %s y encontrarlos por UDP 5353 (mDNS). El cortafuegos de aplicaciones permite un programa en todos los puertos y desde todas las direcciones; CBB mismo solo acepta la red de casa.
-With Yes, CBB adds this rule, keeps it current on every update and removes it on uninstall.	Con Sí, CBB añade esta regla, la mantiene al día en cada actualización y la quita al desinstalar.
-Add this rule now? [y/N]	¿Añadir esta regla ahora? [s/N]
-Added the rule above%s. CBB manages it from now on.	Se añadió la regla de arriba%s. CBB la gestiona a partir de ahora.
-No firewall rule was added. CBB works only while the firewall allows the rule above. To add it by hand, run:	No se añadió la regla del cortafuegos. CBB solo funciona mientras el cortafuegos permita la regla de arriba. Para añadirla a mano, ejecute:
-To let CBB add and manage it, run the installer again with --express.	Para que CBB la añada y la gestione, ejecute el instalador de nuevo con --express.
 CBB is running on TCP port %s, in its group.	CBB funciona en el puerto TCP %s, en su grupo.
-CBB is running on TCP port %s. Join a group: open a pairing window on a device of the group, then run sudo cbb pair -code and type the six digits it shows; or start a group: sudo cbb new.	CBB funciona en el puerto TCP %s. Para unirse a un grupo: abra una ventana de emparejamiento en un dispositivo del grupo, luego ejecute sudo cbb pair -code y escriba los seis dígitos que muestra; o para crear un grupo: sudo cbb new.
 CBB is removed, with this Mac's keys; it left its group.	CBB se quitó, con las claves de este Mac; salió de su grupo.
 CBB is removed. Its keys stay in %s/state for a reinstall; --purge removes them.	CBB se quitó. Sus claves quedan en %s/state para reinstalarlo; --purge las borra.
 this installer is for OpenWrt	este instalador es para OpenWrt
@@ -207,14 +186,6 @@ narrowing %s	restringiendo %s
 allowing cbb in Windows Firewall	permitiendo cbb en el Firewall de Windows
 the local subnet	la subred local
 the local subnet and 100.64.0.0/10	la subred local y 100.64.0.0/10
-Firewall: Windows Firewall (on for %s). CBB requires these rules:	Cortafuegos: Firewall de Windows (activado para %s). CBB necesita estas reglas:
-Firewall: Windows Firewall (off). CBB requires these rules:	Cortafuegos: Firewall de Windows (desactivado). CBB necesita estas reglas:
-  1. Allow incoming TCP %s from %s to %s. Purpose: connections from the group's devices.	  1. Permitir TCP %s entrante desde %s hacia %s. Para: las conexiones de los dispositivos del grupo.
-  2. Allow incoming UDP 5353 from %s to %s. Purpose: finding the group's devices (mDNS).	  2. Permitir UDP 5353 entrante desde %s hacia %s. Para: encontrar los dispositivos del grupo (mDNS).
-Add these rules now? [y/N]	¿Añadir estas reglas ahora? [s/N]
-Add these rules now? [y/N] No console to answer on; taken as No.	¿Añadir estas reglas ahora? [s/N] No hay consola para responder; se toma como No.
-No firewall rules were added. CBB works only while the firewall allows the rules above. To add them by hand, run in an administrator PowerShell:	No se añadió ninguna regla del cortafuegos. CBB solo funciona mientras el cortafuegos permita las reglas de arriba. Para añadirlas a mano, ejecute en un PowerShell de administrador:
-To let CBB add and manage them, run the installer again with -Express ($env:CBB_FIREWALL = "express" for get.ps1).	Para que CBB las añada y las gestione, ejecute el instalador de nuevo con -Express ($env:CBB_FIREWALL = "express" para get.ps1).
 CBB also adds an outbound rule that keeps its service on the home network and, with cbb global on, its group's servers.	CBB también añade una regla de salida que limita su servicio a la red de casa y, con cbb global on, a los servidores de su grupo.
 keeping the service on the home network	limitando el servicio a la red de casa
 starting the service	iniciando el servicio
@@ -237,7 +208,6 @@ Update automatically? [y/N] No console to answer on; not now. Later: cbb update 
 Could not turn automatic updates %s; run cbb update -auto %s as administrator.	No se pudieron poner las actualizaciones automáticas en %s; ejecute cbb update -auto %s como administrador.
 CBB %s is running on TCP port %s; %s may use it.	CBB %s funciona en el puerto TCP %s; %s puede usarlo.
 It stays in its group.	Sigue en su grupo.
-Next, to join a group: open a pairing window on a device of the group, then, in a terminal opened as administrator, run cbb pair -code and type the six digits it shows; or start a group there: cbb new.	Siguiente, para unirse a un grupo: abra una ventana de emparejamiento en un dispositivo del grupo y luego, en una terminal abierta como administrador, ejecute cbb pair -code y escriba los seis dígitos que muestra; o cree allí un grupo: cbb new.
 To remove it: Settings, Apps, CBB, Uninstall.	Para quitarlo: Configuración, Aplicaciones, CBB, Desinstalar.
 Y	S
 Yes	Sí
@@ -262,3 +232,20 @@ the rights that confirm admin actions were not written; the Mac app asks for the
 %s has SLH-DSA-SHA2-128s but does not check it as cbb signs it; update openssl (or CBB_VERIFY=skip to install unchecked)	%s tiene SLH-DSA-SHA2-128s pero no la comprueba como la firma cbb; actualice openssl (o CBB_VERIFY=skip para instalar sin comprobar)
 no root keys to check the release against in %s; not installing (CBB_VERIFY=skip installs it unchecked)	no hay claves raíz en %s para comprobar la versión; no se instala (CBB_VERIFY=skip la instala sin comprobar)
 Checked against the roots in %s, not the built-in ones.	Comprobado con las raíces de %s, no con las incorporadas.
+The macOS firewall is on. The group's devices reach CBB on TCP %s and find it over mDNS (UDP 5353); CBB accepts them only from the home network.	El cortafuegos de macOS está activado. Los dispositivos del grupo llegan a CBB por TCP %s y lo encuentran por mDNS (UDP 5353); CBB solo los acepta desde la red de casa.
+Let CBB allow itself through the firewall and keep that rule current? [y/N]	¿Dejar que CBB se permita a sí mismo en el cortafuegos y mantenga esa regla al día? [s/N]
+The macOS firewall is on: CBB allowed itself through it%s and keeps that rule current.	El cortafuegos de macOS está activado: CBB se permitió a sí mismo%s y mantiene esa regla al día.
+The macOS firewall is on and blocks CBB, so the group's devices cannot reach this Mac. To allow it, run:	El cortafuegos de macOS está activado y bloquea a CBB, así que los dispositivos del grupo no pueden llegar a este Mac. Para permitirlo, ejecute:
+Or run the installer again with --express, and CBB does it for you.	O ejecute el instalador de nuevo con --express, y CBB lo hace por usted.
+CBB is running on TCP port %s.	CBB se ejecuta en el puerto TCP %s.
+The firewall (%s) is on and blocks CBB, so the group's devices cannot reach this computer. To allow them:	El cortafuegos (%s) está activado y bloquea a CBB, así que los dispositivos del grupo no pueden llegar a este ordenador. Para permitirlos:
+The firewall (%s) is on. The group's devices reach CBB here, from the home network only:	El cortafuegos (%s) está activado. Los dispositivos del grupo llegan aquí a CBB, solo desde la red de casa:
+Let CBB allow them and keep these rules current?	¿Dejar que CBB los permita y mantenga estas reglas al día?
+The firewall (%s) is on: CBB allowed the group's devices through it%s and keeps these rules current.	El cortafuegos (%s) está activado: CBB permitió el paso a los dispositivos del grupo%s y mantiene estas reglas al día.
+CBB does not change pfSense's rules, and runs there unsupported.	CBB no cambia las reglas de pfSense y funciona allí sin soporte.
+Windows Firewall is on. The group's devices reach CBB on TCP %s and find it over mDNS (UDP 5353), from %s only.	El Firewall de Windows está activado. Los dispositivos del grupo llegan a CBB por TCP %s y lo encuentran por mDNS (UDP 5353), solo desde %s.
+Let CBB allow them and keep these rules current? [y/N]	¿Dejar que CBB los permita y mantenga estas reglas al día? [s/N]
+No console to answer on; taken as No.	No hay consola para responder; se toma como No.
+Windows Firewall is on: CBB allowed the group's devices through it%s and keeps these rules current.	El Firewall de Windows está activado: CBB permitió el paso a los dispositivos del grupo%s y mantiene estas reglas al día.
+Windows Firewall is on and blocks CBB, so the group's devices cannot reach this computer. To allow them, run in an administrator PowerShell:	El Firewall de Windows está activado y bloquea a CBB, así que los dispositivos del grupo no pueden llegar a este ordenador. Para permitirlos, ejecute en un PowerShell de administrador:
+Or run the installer again with -Express ($env:CBB_FIREWALL = "express" for get.ps1), and CBB does it for you.	O ejecute el instalador de nuevo con -Express ($env:CBB_FIREWALL = "express" para get.ps1), y CBB lo hace por usted.

@@ -711,7 +711,14 @@ func (d *Desk) updateTray() {
 	menu.Add(d.T("Open CBB")).OnClick(func(*application.Context) { d.Open() })
 	menu.Add(d.T("Settings")).OnClick(func(*application.Context) { d.openFor("settings") })
 	if s.Problem == "" && s.Status != nil && s.Status.Update != "" {
-		menu.Add(fmt.Sprintf(d.T("Update to %s"), s.Status.Update)).SetEnabled(!s.Busy).OnClick(func(*application.Context) { go d.Update() })
+		item := menu.Add(fmt.Sprintf(d.T("Update to %s"), s.Status.Update))
+		if s.Status.UpdateCommand != "" {
+			// A package manager updates this copy: the window shows its
+			// command.
+			item.OnClick(func(*application.Context) { d.Open() })
+		} else {
+			item.SetEnabled(!s.Busy).OnClick(func(*application.Context) { go d.Update() })
+		}
 	}
 	menu.AddSeparator()
 	menu.Add(d.T("Quit")).OnClick(func(*application.Context) { d.app.Quit() })

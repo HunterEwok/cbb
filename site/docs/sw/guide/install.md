@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: d11a83f383ef -->
+<!-- source: 68e7e7dfa450 -->
 # Kusakinisha
 
 Kwa yeyote anayesakinisha, kusasisha, kukagua, au kuondoa Connect Beyond Borders kwenye kompyuta, kipanga njia, au seva ya nyumbani. Kwa programu za simu, kompyuta kibao, saa, na TV, tazama [Programu](apps.md).
@@ -185,10 +185,10 @@ Fungua dirisha la kuoanisha kwenye simu yako au kompyuta ya msimamizi kwanza, ki
 
 Connect Beyond Borders inahitaji **mlango wa TCP 8764** unaoingia (au mlango wako maalum wa mwanachama) na **mlango wa UDP 5353** (mDNS), kutoka mtandao wako wa nyumbani pekee.
 
-Kisakinishi hutambua ngome yako (`ufw`, `firewalld`, `nftables`, au `iptables` kwenye Linux; `pf`, `ipfw`, au OPNsense kwenye FreeBSD; ngome ya programu ya macOS; Windows Firewall), huorodhesha kila kanuni inayohitajika, na kuuliza `Add these rules now? [y/N]` (`Add this rule now? [y/N]` kwenye macOS):
+Kisakinishi hutambua ngome yako (`ufw`, `firewalld`, `nftables`, au `iptables` kwenye Linux; `pf`, `ipfw`, au OPNsense kwenye FreeBSD; ngome ya programu ya macOS; Windows Firewall). Ngome ikiwa imezimwa, hakisemi chochote kuihusu. Ikiwa imewashwa, huorodhesha milango inayohitajika na kuuliza kama Connect Beyond Borders inaweza kuiruhusu na kuziweka kanuni zikiwa za sasa:
 
-- **Ndiyo:** Kisakinishi huongeza kanuni, huzisasisha wakati wa uboreshaji, na kuziondoa unapoondoa usakinishaji bila kubadilisha kanuni nyingine yoyote.
-- **Hapana** (chaguo-msingi, na wakati hakuna terminal shirikishi): Kisakinishi hakiongezi kanuni zozote na huchapisha amri kamili ili uziendeshe mwenyewe.
+- **Ndiyo:** Kisakinishi huongeza kanuni, hulisema hilo kwa mstari mmoja, huzisasisha wakati wa uboreshaji, na kuziondoa unapoondoa usakinishaji bila kubadilisha kanuni nyingine yoyote. Ngome ikiwa imezimwa, kanuni ulizoruhusu awali hubaki za sasa kwa siku utakayoiwasha.
+- **Hapana** (chaguo-msingi, na wakati hakuna terminal shirikishi): Kisakinishi hakiongezi kanuni zozote, husema kwamba ngome inazuia Connect Beyond Borders, na huchapisha amri kamili ili uziendeshe mwenyewe.
 - **Chaguo za bila kuingilia:**
   - Kwenye Linux, macOS, na FreeBSD: pitisha `--express` ili kuongeza kanuni bila kuuliza, au `--no-firewall` ili kukataa na kuchapisha amri.
   - Kwenye Windows: weka `$env:CBB_FIREWALL = "express"` au `$env:CBB_FIREWALL = "no"` kabla ya kuendesha `get.ps1` (au pitisha `-Express` au `-NoFirewall` kwa `install.ps1`).

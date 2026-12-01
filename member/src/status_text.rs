@@ -22,7 +22,8 @@ pub fn write_status(st: &Status, devs: &[Device], now_ms: i64, limit: &str) -> S
     let mut w = String::new();
     let _ = writeln!(w, "{}", st.version);
     if !st.update.is_empty() {
-        let _ = writeln!(w, "CBB {} is available. To install it: {}", st.update, update_command());
+        let how = if st.update_command.is_empty() { update_command() } else { &st.update_command };
+        let _ = writeln!(w, "CBB {} is available. To install it: {how}", st.update);
     }
     if st.group.is_empty() {
         if st.left_old_group {
@@ -776,6 +777,11 @@ mod tests {
         let left = Status { left_old_group: true, update: "0.7.0".into(), ..st };
         let w = write_status(&left, &[], 0, "");
         assert!(w.contains("CBB 0.7.0 is available") && w.contains("made before 0.6"), "{w}");
+        assert!(w.contains(&format!("To install it: {}\n", update_command())), "{w}");
+        // A copy a package manager installed names that manager's command.
+        let brew = Status { update_command: "brew upgrade cbb".into(), ..left };
+        let w = write_status(&brew, &[], 0, "");
+        assert!(w.contains("CBB 0.7.0 is available. To install it: brew upgrade cbb\n"), "{w}");
     }
 
     /// The lines of a device the group refuses, of a stopped group, of a

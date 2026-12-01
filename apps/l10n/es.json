@@ -1263,6 +1263,8 @@
   "To act as a Bluetooth keyboard for a TV, a tablet or a computer.": "Para actuar como teclado Bluetooth de un televisor, una tableta o un ordenador.",
   "To confirm each change to your group with your face, fingerprint or PIN.": "Para confirmar cada cambio en tu grupo con tu cara, tu huella o tu PIN.",
   "To give a new watch the key, remove this one from the devices first.": "Para dar la clave a un reloj nuevo, quita primero este de los dispositivos.",
+  "To install it, run in Terminal:": "Para instalarla, ejecuta en Terminal:",
+  "To install it, run in a terminal:": "Para instalarla, ejecuta en una terminal:",
   "To move the group to another device of it: on a phone, choose Move the group to this phone in its settings and scan the code; on a computer, run cbb recovery and type the key.": "Para mover el grupo a otro de sus dispositivos: en un teléfono, elige Mover el grupo a este teléfono en sus ajustes y escanea el código; en un ordenador, ejecuta cbb recovery y escribe la clave.",
   "Too many wrong codes. Try again with a new code.": "Demasiados códigos incorrectos. Vuelve a intentarlo con un código nuevo.",
   "Touch the YubiKey when it blinks, and keep it plugged in until this message goes.": "Toca la YubiKey cuando parpadee y mantenla conectada hasta que desaparezca este mensaje.",

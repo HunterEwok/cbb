@@ -537,6 +537,4 @@ if [ "$helper" = no ]; then
 	if ! pair_now "$cbb" cbb; then
 		say "Next: open a pairing window on a device of the group, then run sudo -u cbb %s pair -code here and type the six digits it shows." "$run"
 	fi
-else
-	say "Next: open a pairing window on a device of the group, then run sudo %s pair -code here and type the six digits it shows." "$run"
 fi

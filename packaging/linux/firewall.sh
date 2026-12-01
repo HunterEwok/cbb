@@ -337,11 +337,13 @@ ask() {
 	is_yes "$reply"
 }
 
-# manual says what to run when cbb does not manage the rules.
+# manual says what the firewall blocks and what to run when cbb does not
+# manage its rules.
 manual() {
 	k=$1
 	shift
-	say "No firewall rules were added. CBB works only while the firewall allows the rules above. To add them by hand, run:"
+	say "The firewall (%s) is on and blocks CBB, so the group's devices cannot reach this computer. To allow them:" "$k"
+	rules "$k" "$@"
 	commands "$k" "$@"
 	case $k in
 	nftables | iptables) say "Then make them permanent the way this system keeps its %s rules." "$k" ;;
@@ -356,21 +358,22 @@ present() {
 		ufw status 2>/dev/null | grep -Eq '# cbb( mDNS)? *$'
 }
 
+# setup opens the ports with the user's consent. With no firewall on it
+# says nothing; with one CBB manages it says what it did in a line, and
+# with one it does not manage, what to open.
 setup() {
 	mode=$1
 	shift
 	k=$(kind)
 	if [ "$k" = none ]; then
 		close
-		say "Firewall: no active firewall was found; no firewall rules are needed. If a firewall is turned on later, run the installer again."
 		return
 	fi
-	say "Firewall: %s (active). CBB requires these rules:" "$k"
-	rules "$k" "$@"
 	case $k in
 	nftables | iptables | fw4)
+		# Rules added at run time do not survive a restart: the user keeps
+		# them the way the system does.
 		close
-		say "cbb does not manage %s rules: rules added at run time do not survive a restart." "$k"
 		manual "$k" "$@"
 		return
 		;;
@@ -391,14 +394,15 @@ setup() {
 			if present; then
 				yes=yes how=$(t " (kept from an earlier installation)")
 			else
-				say "With Yes, CBB adds these rules, keeps them current on every update and removes them on uninstall."
-				if ask "$(t "Add these rules now?")"; then
+				say "The firewall (%s) is on. The group's devices reach CBB here, from the home network only:" "$k"
+				rules "$k" "$@"
+				if ask "$(t "Let CBB allow them and keep these rules current?")"; then
 					yes=yes
 				elif [ $? -eq 2 ]; then
 					# Not an answer: nothing is added or removed, and the next run
 					# with a terminal asks again.
 					manual "$k" "$@"
-					say "To let CBB add and manage them, run the installer again with --express."
+					say "Or run the installer again with --express, and CBB does it for you."
 					return
 				else
 					yes=no
@@ -412,11 +416,11 @@ setup() {
 	chmod 0644 "$answer"
 	if [ "$yes" = yes ]; then
 		open "$@"
-		say "Added the rules above%s. CBB manages them from now on." "$how"
+		say "The firewall (%s) is on: CBB allowed the group's devices through it%s and keeps these rules current." "$k" "$how"
 	else
 		close
 		manual "$k" "$@"
-		say "To let CBB add and manage them, run the installer again with --express."
+		say "Or run the installer again with --express, and CBB does it for you."
 	fi
 }
 
