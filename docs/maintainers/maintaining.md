@@ -56,8 +56,10 @@ already in place.
   `gradle-wrapper.jar` only when the first workflow containing the wrapper validation step passes
   on `main`'s latest commit:
   [`.github/workflows/android-wrapper.yml`](../../.github/workflows/android-wrapper.yml) runs on
-  every push to `main`, sorts alphabetically before `ci.yml`, and completes before `scorecard.yml`
-  runs.
+  every push to `main`, and `scorecard.yml`'s first job waits up to five minutes for its run on
+  the same commit. That wait is a job of its own because the scorecard API publishes a score only
+  from a job whose steps are all `uses:`; a score it refuses fails the run
+  (`fail_on_publish_error`), and the findings still go to Code scanning.
 
 ### Actions
 
@@ -1130,6 +1132,10 @@ base64 -i hunterewok_key.pem | gh secret set CBB_AURORA_KEY_BASE64 -R HunterEwok
 base64 -i hunterewok_cert.pem | gh secret set CBB_AURORA_CERT_BASE64 -R HunterEwok/cbb --env aurora
 gh secret set CBB_AURORA_KEY_PASSWORD -R HunterEwok/cbb --env aurora
 ```
+
+The signing job logs the SHA-256 of the certificate it signs with ("developer certificate:
+sha256 …"); it matches `shasum -a 256 hunterewok_cert.pem` of the maintainer's copy when the
+secrets hold the right certificate.
 
 `apps/silica/ci.sh` signs the RPMs inside the Platform SDK using `rpmsign-external` (passing the
 passphrase via `KEY_PASSPHRASE`); the workflow names them for RuStore's two fields and uploads them
