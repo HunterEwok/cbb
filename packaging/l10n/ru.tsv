@@ -231,20 +231,20 @@ the polkit actions that confirm admin actions were not written; the apps ask for
 the rights that confirm admin actions were not written; the Mac app asks for the administrator's password instead	права для подтверждения админ-действий не записаны; приложение для Mac будет спрашивать пароль администратора
 %s has SLH-DSA-SHA2-128s but does not check it as cbb signs it; update openssl (or CBB_VERIFY=skip to install unchecked)	%s знает SLH-DSA-SHA2-128s, но проверяет её не так, как подписывает cbb; обновите openssl (или CBB_VERIFY=skip, чтобы установить без проверки)
 no root keys to check the release against in %s; not installing (CBB_VERIFY=skip installs it unchecked)	в %s нет корневых ключей для проверки выпуска; установка отменена (CBB_VERIFY=skip устанавливает без проверки)
-Checked against the roots in %s, not the built-in ones.	Проверено по корням из %s, а не по встроенным.
+Checked against the roots in %s, not the built-in ones.	Проверено по корневым ключам из %s, а не по встроенным.
 The macOS firewall is on. The group's devices reach CBB on TCP %s and find it over mDNS (UDP 5353); CBB accepts them only from the home network.	Брандмауэр macOS включён. Устройства группы подключаются к CBB по TCP %s и находят его через mDNS (UDP 5353); CBB принимает их только из домашней сети.
-Let CBB allow itself through the firewall and keep that rule current? [y/N]	Разрешить CBB пропустить себя через брандмауэр и следить за этим правилом? [д/Н]
+Let CBB allow itself through the firewall and keep that rule current? [y/N]	Разрешить CBB открыть себе входящие подключения в брандмауэре и следить за этим правилом? [д/Н]
 The macOS firewall is on: CBB allowed itself through it%s and keeps that rule current.	Брандмауэр macOS включён: CBB разрешил себе входящие подключения%s и следит за этим правилом.
 The macOS firewall is on and blocks CBB, so the group's devices cannot reach this Mac. To allow it, run:	Брандмауэр macOS включён и не пропускает CBB, поэтому устройства группы не могут подключиться к этому Mac. Чтобы разрешить, выполните:
 Or run the installer again with --express, and CBB does it for you.	Или запустите установщик снова с --express, и CBB сделает это сам.
 CBB is running on TCP port %s.	CBB работает на TCP-порту %s.
 The firewall (%s) is on and blocks CBB, so the group's devices cannot reach this computer. To allow them:	Брандмауэр (%s) включён и не пропускает CBB, поэтому устройства группы не могут подключиться к этому компьютеру. Чтобы разрешить:
 The firewall (%s) is on. The group's devices reach CBB here, from the home network only:	Брандмауэр (%s) включён. Устройства группы подключаются к CBB здесь, только из домашней сети:
-Let CBB allow them and keep these rules current?	Разрешить CBB пропускать их и следить за этими правилами?
+Let CBB allow them and keep these rules current?	Разрешить CBB открыть им доступ и следить за этими правилами?
 The firewall (%s) is on: CBB allowed the group's devices through it%s and keeps these rules current.	Брандмауэр (%s) включён: CBB разрешил подключения устройств группы%s и следит за этими правилами.
 CBB does not change pfSense's rules, and runs there unsupported.	CBB не меняет правила pfSense и работает там без поддержки.
-Windows Firewall is on. The group's devices reach CBB on TCP %s and find it over mDNS (UDP 5353), from %s only.	Брандмауэр Windows включён. Устройства группы подключаются к CBB по TCP %s и находят его через mDNS (UDP 5353), только из сети «%s».
-Let CBB allow them and keep these rules current? [y/N]	Разрешить CBB пропускать их и следить за этими правилами? [д/Н]
+Windows Firewall is on. The group's devices reach CBB on TCP %s and find it over mDNS (UDP 5353), from %s only.	Брандмауэр Windows включён. Устройства группы подключаются к CBB по TCP %s и находят его через mDNS (UDP 5353), только из %s.
+Let CBB allow them and keep these rules current? [y/N]	Разрешить CBB открыть им доступ и следить за этими правилами? [д/Н]
 No console to answer on; taken as No.	Нет консоли для ответа; считаем, что «нет».
 Windows Firewall is on: CBB allowed the group's devices through it%s and keeps these rules current.	Брандмауэр Windows включён: CBB разрешил подключения устройств группы%s и следит за этими правилами.
 Windows Firewall is on and blocks CBB, so the group's devices cannot reach this computer. To allow them, run in an administrator PowerShell:	Брандмауэр Windows включён и не пропускает CBB, поэтому устройства группы не могут подключиться к этому компьютеру. Чтобы разрешить, выполните в PowerShell от имени администратора:

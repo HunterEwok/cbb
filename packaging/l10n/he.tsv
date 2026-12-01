@@ -231,7 +231,7 @@ the polkit actions that confirm admin actions were not written; the apps ask for
 the rights that confirm admin actions were not written; the Mac app asks for the administrator's password instead	ההרשאות שמאשרות פעולות ניהול לא נכתבו; יישום ה-Mac יבקש במקום זאת את סיסמת המנהל
 %s has SLH-DSA-SHA2-128s but does not check it as cbb signs it; update openssl (or CBB_VERIFY=skip to install unchecked)	%s כולל SLH-DSA-SHA2-128s אך אינו בודק אותו כפי ש-cbb חותם; עדכנו את openssl (או CBB_VERIFY=skip כדי להתקין בלי בדיקה)
 no root keys to check the release against in %s; not installing (CBB_VERIFY=skip installs it unchecked)	אין ב-%s מפתחות שורש לבדיקת הגרסה; לא מתקין אותה (CBB_VERIFY=skip מתקין אותה בלי בדיקה)
-Checked against the roots in %s, not the built-in ones.	נבדק מול השורשים שב-%s, לא מול המובנים.
+Checked against the roots in %s, not the built-in ones.	נבדק מול מפתחות השורש שב-%s, לא מול המובנים.
 The macOS firewall is on. The group's devices reach CBB on TCP %s and find it over mDNS (UDP 5353); CBB accepts them only from the home network.	חומת האש של macOS פועלת. המכשירים בקבוצה מתחברים ל-CBB ב-TCP %s ומוצאים אותו דרך mDNS (UDP 5353); CBB מקבל אותם רק מהרשת הביתית.
 Let CBB allow itself through the firewall and keep that rule current? [y/N]	לאפשר ל-CBB להתיר לעצמו מעבר בחומת האש ולשמור על הכלל הזה מעודכן? [y/N]
 The macOS firewall is on: CBB allowed itself through it%s and keeps that rule current.	חומת האש של macOS פועלת: CBB התיר לעצמו מעבר בה%s ושומר על הכלל הזה מעודכן.

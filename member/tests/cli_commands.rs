@@ -3078,15 +3078,15 @@ fn update_settings_rootless() {
     let r = run(&["update", "-installed-by", "brew"]);
     want("-installed-by brew", &r, 0, "", "");
     let r = run(&["update", "-auto", "on"]);
-    want("-auto on from brew", &r, 1, "", "this copy came from brew, which updates it: brew upgrade cbb && sudo sh");
+    want("-auto on from brew", &r, 1, "", "this copy is updated by Homebrew: brew upgrade cbb && sudo sh");
     let r = run(&["update", "-installed-by", "winget"]);
     want("-installed-by winget", &r, 0, "", "");
     let r = run(&["update", "-auto", "on"]);
-    want("-auto on from winget", &r, 1, "", "which updates it: winget upgrade HunterEwok.cbb, then cbb install");
+    want("-auto on from winget", &r, 1, "", "this copy is updated by winget: winget upgrade HunterEwok.cbb, then cbb install");
     let r = run(&["update", "-installed-by", "docker"]);
     want("-installed-by docker", &r, 0, "", "");
     let r = run(&["update", "-auto", "on"]);
-    want("-auto on from docker", &r, 1, "", "which updates it: docker compose pull && docker compose up -d");
+    want("-auto on from docker", &r, 1, "", "this copy is updated by Docker: docker compose pull && docker compose up -d");
     let r = run(&["update", "-installed-by", "brew"]);
     want("-installed-by brew again", &r, 0, "", "");
     let saved = std::fs::read_to_string(state.join("cbb-update/update.json")).unwrap();

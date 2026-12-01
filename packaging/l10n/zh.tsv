@@ -238,14 +238,14 @@ The macOS firewall is on: CBB allowed itself through it%s and keeps that rule cu
 The macOS firewall is on and blocks CBB, so the group's devices cannot reach this Mac. To allow it, run:	macOS 防火墙已开启并阻止了 CBB，因此群组的设备无法连接这台 Mac。要放行它，请运行：
 Or run the installer again with --express, and CBB does it for you.	或者使用 --express 再次运行安装程序，由 CBB 替你完成。
 CBB is running on TCP port %s.	CBB 正在 TCP 端口 %s 上运行。
-The firewall (%s) is on and blocks CBB, so the group's devices cannot reach this computer. To allow them:	防火墙（%s）已开启并阻止了 CBB，因此群组的设备无法连接这台计算机。要放行它们：
+The firewall (%s) is on and blocks CBB, so the group's devices cannot reach this computer. To allow them:	防火墙（%s）已开启并阻止了 CBB，因此群组的设备无法连接这台电脑。要放行它们：
 The firewall (%s) is on. The group's devices reach CBB here, from the home network only:	防火墙（%s）已开启。群组的设备只从家庭网络连接这里的 CBB：
 Let CBB allow them and keep these rules current?	让 CBB 放行它们并保持这些规则为最新吗？
 The firewall (%s) is on: CBB allowed the group's devices through it%s and keeps these rules current.	防火墙（%s）已开启：CBB 已放行群组的设备%s，并保持这些规则为最新。
-CBB does not change pfSense's rules, and runs there unsupported.	CBB 不会更改 pfSense 的规则，并在那里以不受支持的方式运行。
+CBB does not change pfSense's rules, and runs there unsupported.	CBB 不会更改 pfSense 的规则，且在 pfSense 上不受支持。
 Windows Firewall is on. The group's devices reach CBB on TCP %s and find it over mDNS (UDP 5353), from %s only.	Windows 防火墙已开启。群组的设备通过 TCP %s 连接 CBB，并通过 mDNS（UDP 5353）找到它，仅限来自%s。
 Let CBB allow them and keep these rules current? [y/N]	让 CBB 放行它们并保持这些规则为最新吗？[y/N]
 No console to answer on; taken as No.	没有可回答的控制台；按“否”处理。
 Windows Firewall is on: CBB allowed the group's devices through it%s and keeps these rules current.	Windows 防火墙已开启：CBB 已放行群组的设备%s，并保持这些规则为最新。
-Windows Firewall is on and blocks CBB, so the group's devices cannot reach this computer. To allow them, run in an administrator PowerShell:	Windows 防火墙已开启并阻止了 CBB，因此群组的设备无法连接这台计算机。要放行它们，请在管理员 PowerShell 中运行：
+Windows Firewall is on and blocks CBB, so the group's devices cannot reach this computer. To allow them, run in an administrator PowerShell:	Windows 防火墙已开启并阻止了 CBB，因此群组的设备无法连接这台电脑。要放行它们，请在管理员 PowerShell 中运行：
 Or run the installer again with -Express ($env:CBB_FIREWALL = "express" for get.ps1), and CBB does it for you.	或者使用 -Express 再次运行安装程序（get.ps1 用 $env:CBB_FIREWALL = "express"），由 CBB 替你完成。

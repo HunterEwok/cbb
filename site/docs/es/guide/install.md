@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 68e7e7dfa450 -->
+<!-- source: 8b28216687a1 -->
 # Instalación
 
 Para cualquiera que instale, actualice, verifique o desinstale Connect Beyond Borders en un ordenador, un router o un servidor doméstico. Para las apps de teléfono, tableta, reloj y televisor, consulta [Las apps](apps.md).
@@ -183,11 +183,11 @@ Abre primero una ventana de emparejamiento en tu teléfono o en un ordenador adm
 
 ## El cortafuegos
 
-Connect Beyond Borders necesita tráfico entrante en el **puerto TCP 8764** (o tu puerto de miembro personalizado) y en el **puerto UDP 5353** (mDNS), solo desde tu red doméstica.
+Connect Beyond Borders necesita tráfico entrante en el **puerto TCP 8764** (o tu puerto de miembro personalizado) y en el **puerto UDP 5353** (mDNS), solo desde tu red de casa.
 
 El instalador detecta tu cortafuegos (`ufw`, `firewalld`, `nftables` o `iptables` en Linux; `pf`, `ipfw` u OPNsense en FreeBSD; el cortafuegos de aplicaciones de macOS; el Firewall de Windows). Si el cortafuegos está desactivado, no dice nada de él. Si está activado, enumera los puertos que necesita y pregunta si Connect Beyond Borders puede permitirlos y mantener las reglas al día:
 
-- **Sí:** El instalador añade las reglas, lo dice en una línea, las mantiene actualizadas en las actualizaciones y las quita al desinstalar sin tocar ninguna otra regla. Con el cortafuegos desactivado, las reglas que permitiste antes siguen al día para cuando lo actives.
+- **Sí:** El instalador añade las reglas, lo dice en una línea, las mantiene al día tras cada actualización y las quita al desinstalar sin tocar ninguna otra regla. En macOS y Windows, con el cortafuegos desactivado, las reglas que permitiste antes siguen al día para cuando lo actives.
 - **No** (la opción por defecto, y cuando no hay una terminal interactiva conectada): El instalador no añade reglas, avisa de que el cortafuegos bloquea Connect Beyond Borders e imprime los comandos exactos para que los ejecutes tú mismo.
 - **Opciones desatendidas:**
   - En Linux, macOS y FreeBSD: pasa `--express` para añadir las reglas sin preguntar, o `--no-firewall` para rechazarlas e imprimir los comandos.
@@ -195,7 +195,7 @@ El instalador detecta tu cortafuegos (`ufw`, `firewalld`, `nftables` o `iptables
 
 Comportamiento según el cortafuegos:
 
-- `nftables` e `iptables` siempre imprimen solo los comandos manuales, porque las reglas en tiempo de ejecución no sobreviven a un reinicio.
+- Con `nftables` e `iptables`, el instalador siempre imprime solo los comandos manuales, porque las reglas en tiempo de ejecución no sobreviven a un reinicio.
 - En FreeBSD, `pf` coloca las reglas en su propia ancla `cbb`, cargada mediante tres líneas marcadas añadidas al final de `/etc/pf.conf` (se quitan al desinstalar). `ipfw` en FreeBSD las añade en el conjunto de reglas 17 y las recarga en cada arranque.
 - Si activas un cortafuegos después de instalar Connect Beyond Borders, vuelve a ejecutar el instalador.
 

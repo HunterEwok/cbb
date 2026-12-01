@@ -109,8 +109,20 @@ pub fn method_command(method: &str) -> Option<&'static str> {
         "winget" => "winget upgrade HunterEwok.cbb, then cbb install in a terminal opened as administrator",
         "docker" => "docker compose pull && docker compose up -d",
         "package" if Path::new("/etc/openwrt_release").exists() => "apk update && apk upgrade cbb",
-        _ => "the system's package manager, which installed CBB",
+        _ => "upgrade the cbb package with the system's package manager",
     })
+}
+
+/// What updates a copy that came from method, as a person names it: "This
+/// copy is updated by Homebrew: ...".
+pub fn method_name(method: &str) -> &'static str {
+    match method {
+        "brew" => "Homebrew",
+        "winget" => "winget",
+        "docker" => "Docker",
+        "package" if Path::new("/etc/openwrt_release").exists() => "apk",
+        _ => "the system's package manager",
+    }
 }
 
 pub fn save_state(dir: &Path, st: &State) -> Result<()> {
@@ -1423,6 +1435,10 @@ mod tests {
         }
         assert!(method_command("brew").unwrap_or_default().starts_with("brew upgrade cbb && sudo sh "));
         assert!(method_command("winget").unwrap_or_default().starts_with("winget upgrade HunterEwok.cbb"));
+        // A person's name for each, never the recorded word.
+        assert_eq!(method_name("brew"), "Homebrew");
+        assert_eq!(method_name("docker"), "Docker");
+        assert_ne!(method_name("package"), "package");
     }
 
     #[test]

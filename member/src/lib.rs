@@ -157,7 +157,7 @@ Usage: cbb <command> [arguments]
 
 Start
   new                  Create a group, with this computer as its main device
-  pair -code           Join a group: type the six digits a device of it shows
+  pair -code           Join a group: type the six digits a group device shows
   leave                Leave the group
 
 Every day
@@ -165,7 +165,7 @@ Every day
   paste [-o DIR]       Print the group's text, or save its files in DIR
   watch                Print every text the group sends here
   sync [on|off]        Pause or resume syncing on this device
-  status               Show this device, its group and its devices
+  status               Show this device, its group and the group's devices
 
 Devices
   pair                 Add a device: show six digits and a QR code
@@ -192,20 +192,21 @@ const HELP_ADVANCED: &str = "Admins (on the group's main device or an admin)
                           with a key in a file).
   ttl [copy [secret]]     Show or set how long a copy lives in the group: an ordinary
                           copy 1m to 1h (5m by default), a secret 5s to 1m (1m by
-                          default); every device's copies then carry it; - keeps one.
+                          default); every device's copies then carry it; - keeps a
+                          value as it is.
   sync -on DEVICE on|off  Turn sync on or off on another device of the group.
   mute -on DEVICE [-for DURATION]
                           Keep a device's copies from the group for a while, or until
                           another admin's cbb unmute -on.
   unmute -on DEVICE       End a device's mute.
-  freeze <name or ID>     Stop an admin computer, as a stolen one, until the main device
-                          decides.
+  freeze <name or ID>     Stop an admin computer, such as a stolen one, until the main
+                          device decides.
   unfreeze <name or ID>   Make a frozen admin computer an admin again (on the main device).
   recovery [-yubikey] [-leave <name or ID>]...
                           Make this computer the group's main device with the recovery
                           key, typed from the sheet or sealed on a YubiKey, when the main
                           device is lost; -leave names a device, such as the lost one,
-                          that the group refuses.
+                          to remove from the group.
 
 Away from home
   global [on|off]         Show, or turn on or off, sync over the internet on this device;
@@ -227,13 +228,14 @@ Remote control
                           action off -on DEVICE or -all turns them off elsewhere.
   keyboard [on [-layout us|ru] [-rate N] [-pastes] | off | pair | type [TEXT]]
                           Make this Linux computer a Bluetooth keyboard for a TV, a tablet
-                          or a computer near it: pair shows it to a new one for two minutes,
-                          type types TEXT or standard input there.
-  remote [add [-appletv | -roku -consent] [-name NAME] ADDRESS | code < CODE | cancel
+                          or a computer near it: pair lets a new one find it for two
+                          minutes, type types TEXT or standard input there.
+  remote [add [-appletv | -roku -consent] [-name NAME] ADDRESS | code | cancel
          | remove TV | pastes TV on|off | type [-tv TV] [TEXT]]
                           Be the remote of a TV on the home network: an Android TV, a
-                          Google TV or an Apple TV pairs with the code it shows, a Roku over
-                          plain HTTP; type types TEXT or standard input in its text field.
+                          Google TV or an Apple TV pairs with the code it shows, which code
+                          reads from standard input, a Roku over plain HTTP; type types TEXT
+                          or standard input in its text field.
 ";
 
 /// The everyday commands in full, the first part of cbb help all.
@@ -241,11 +243,11 @@ const HELP_ALL_FIRST: &str = "Usage: cbb <command> [arguments]
 
 Start
   new                     Create a group with this computer as its main device.
-  pair -code [address] [-name name] [-caps LIST]
+  pair -code [ADDRESS:PORT] [-name NAME] [-caps LIST]
                           In no group: join a pairing window by its six digits, typed here;
                           -caps joins as a member that can do a comma-separated subset of
                           admin,dials,hub (by default all three).
-  pair -invite file|- [-app FILE]
+  pair -invite FILE|- [-app FILE]
                           Join from afar with an invitation from cbb invite
                           (its file, or with - its text pasted on standard input);
                           -app writes the key fingerprint into the desktop app's file.
@@ -255,7 +257,7 @@ Start
 Every day
   copy [-secret]          Send standard input to the group.
   copy [-text TEXT] FILE...
-                          Send files and folders to the group; -type png|jpeg|html FILE
+                          Send files and folders to the group; -type png|jpeg|gif|html FILE
                           sends one image or HTML as clipboard data.
   paste [-terminal [-lines] [-secret]]
                           Print this member's clipboard text; -terminal makes it
@@ -271,7 +273,7 @@ Every day
 Devices
   pair                    In a group, on its main device or an admin: open a pairing window,
                           whose six digits and QR code a new computer or phone joins by.
-  invite [-for 1h] [-o file | -app FILE -answers FILE] [-hub DEVICE]
+  invite [-for DURATION] [-o FILE | -app FILE -answers FILE] [-hub DEVICE]
                           Invite a device from afar, on the main device or an admin: shows a
                           QR code for the app and writes a file for a computer. Through the
                           group's hub, the first connected one or -hub's.
@@ -282,7 +284,7 @@ Devices
 This computer
   update [-check]         Install the newest signed release, as root or administrator;
                           -check only says whether there is one. The previous version
-                          goes back when the new one does not start.
+                          comes back if the new one does not start.
   version                 Print the version and the platform.
   help [advanced|all|COMMAND]
                           Print the short help, the advanced commands, every command,
@@ -306,7 +308,7 @@ Rarely needed
   config [max-copy|max-copy-away SIZE]
                           Show or set the largest copy of images and files this device
                           sends or fetches, at home and away from home.
-  update -auto [on|off]   Show, or turn on or off, updating once a day by itself.
+  update -auto [on|off]   Show, or turn on or off, daily automatic updates.
   update -mirror [URL|default]
                           Show or set where updates come from: GitHub, then dl.cbb.tools,
                           or another https:// mirror.
@@ -317,7 +319,7 @@ The state directory is /var/lib/cbb (CBB_STATE), the control socket /run/cbb/con
 (CBB_SOCKET); on OpenWrt /etc/cbb/state and /var/run/cbb/control.sock; installed without
 root (install.sh --rootless, CBB_ROOTLESS=1), ~/.local/state/cbb and
 $XDG_RUNTIME_DIR/cbb/control.sock. CBB_INTERFACES limits the member port and mDNS to the
-network devices it names. Before the command, -state DIR and -socket PATH name others, and
+network devices it names. Before the command, -state DIR and -socket PATH set others, and
 -debug, or CBB_DEBUG=1, shows the details of errors.
 The commands that systems and installers start (service, agent, paste-helper, next) are in
 the command reference: https://cbb.tools/docs/
@@ -1813,7 +1815,7 @@ fn cmd_update(g: &Global, args: &[String]) -> Result<()> {
             _ => return Err(Error::msg("-auto takes on or off")),
         };
         if let Some(how) = update::method_command(&method).filter(|_| on) {
-            return Err(Error::msg(format!("this copy came from {method}, which updates it: {how}")));
+            return Err(Error::msg(format!("this copy is updated by {}: {how}", update::method_name(&method))));
         }
         update::set_timer(on, &exe)?;
         st.auto = Some(on);
@@ -1950,8 +1952,9 @@ fn cmd_update(g: &Global, args: &[String]) -> Result<()> {
             _ if other.is_some() => {
                 if !timer {
                     log(&format!(
-                        "CBB {} is available; this device runs {v}. It came from {method}, which updates it: {}",
+                        "CBB {} is available; this device runs {v}. This copy is updated by {}: {}",
                         r.version,
+                        update::method_name(&method),
                         other.unwrap_or_default()
                     ));
                 }

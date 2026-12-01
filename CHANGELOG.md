@@ -36,6 +36,12 @@ All notable changes to cbb are documented in this file. The format follows
   package manager's whole command instead of "its own update command", and `cbb update` in the
   Docker image knows it is there. `cbb status`, the Mac app and the tray app show the same
   command in place of their update button, which ran `cbb update` and changed nothing there.
+- Wording in the new firewall lines of the installers, in seven languages, and in the apps'
+  "To install it" line in Arabic, Hebrew and Spanish; the Russian Windows installer names the
+  allowed network correctly. The install guide says that only macOS and Windows keep allowed
+  rules current while the firewall is off; on Linux and FreeBSD the installer removes them.
+- `cbb help` fixes: the arguments of `pair -code`, `pair -invite`, `invite -for` and `remote`,
+  and `gif` among `cbb copy`'s types.
 - The Wear OS app's switches that are on take the theme's colour instead of Wear's own purple,
   and a word too wide for a switch, such as the Russian for "Sync", breaks with a hyphen.
 

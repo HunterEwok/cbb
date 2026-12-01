@@ -231,21 +231,21 @@ the polkit actions that confirm admin actions were not written; the apps ask for
 the rights that confirm admin actions were not written; the Mac app asks for the administrator's password instead	haki zinazothibitisha vitendo vya msimamizi hazikuandikwa; programu ya Mac itauliza nenosiri la msimamizi badala yake
 %s has SLH-DSA-SHA2-128s but does not check it as cbb signs it; update openssl (or CBB_VERIFY=skip to install unchecked)	%s ina SLH-DSA-SHA2-128s lakini haiikagui jinsi cbb inavyosaini; sasisha openssl (au CBB_VERIFY=skip kusakinisha bila kukagua)
 no root keys to check the release against in %s; not installing (CBB_VERIFY=skip installs it unchecked)	hakuna funguo za mzizi katika %s za kukagua toleo; halisakinishwi (CBB_VERIFY=skip hulisakinisha bila kukaguliwa)
-Checked against the roots in %s, not the built-in ones.	Imekaguliwa kwa mizizi iliyo katika %s, si ile iliyojengwa ndani.
+Checked against the roots in %s, not the built-in ones.	Imekaguliwa kwa funguo za mzizi zilizo katika %s, si zile zilizojengwa ndani.
 The macOS firewall is on. The group's devices reach CBB on TCP %s and find it over mDNS (UDP 5353); CBB accepts them only from the home network.	Firewall ya macOS imewashwa. Vifaa vya kikundi hufikia CBB kwa TCP %s na kuipata kupitia mDNS (UDP 5353); CBB huvikubali kutoka mtandao wa nyumbani pekee.
-Let CBB allow itself through the firewall and keep that rule current? [y/N]	Iruhusu CBB ijiruhusu kupitia firewall na kuiweka kanuni hiyo ikiwa ya sasa? [y/N]
-The macOS firewall is on: CBB allowed itself through it%s and keeps that rule current.	Firewall ya macOS imewashwa: CBB imejiruhusu kuipitia%s na huiweka kanuni hiyo ikiwa ya sasa.
+Let CBB allow itself through the firewall and keep that rule current? [y/N]	Acha CBB ijiruhusu kupitia firewall na kuiweka kanuni hiyo ikisasishwa? [y/N]
+The macOS firewall is on: CBB allowed itself through it%s and keeps that rule current.	Firewall ya macOS imewashwa: CBB imejiruhusu kuipitia%s na huiweka kanuni hiyo ikisasishwa.
 The macOS firewall is on and blocks CBB, so the group's devices cannot reach this Mac. To allow it, run:	Firewall ya macOS imewashwa na inazuia CBB, kwa hiyo vifaa vya kikundi haviwezi kufikia Mac hii. Ili kuiruhusu, endesha:
 Or run the installer again with --express, and CBB does it for you.	Au endesha kisakinishi tena kwa --express, na CBB itakufanyia.
-CBB is running on TCP port %s.	CBB inaendesha kwenye mlango wa TCP %s.
+CBB is running on TCP port %s.	CBB inaendeshwa kwenye mlango wa TCP %s.
 The firewall (%s) is on and blocks CBB, so the group's devices cannot reach this computer. To allow them:	Firewall (%s) imewashwa na inazuia CBB, kwa hiyo vifaa vya kikundi haviwezi kufikia kompyuta hii. Ili kuviruhusu:
 The firewall (%s) is on. The group's devices reach CBB here, from the home network only:	Firewall (%s) imewashwa. Vifaa vya kikundi hufikia CBB hapa, kutoka mtandao wa nyumbani pekee:
-Let CBB allow them and keep these rules current?	Iruhusu CBB iviruhusu na kuziweka kanuni hizi zikiwa za sasa?
-The firewall (%s) is on: CBB allowed the group's devices through it%s and keeps these rules current.	Firewall (%s) imewashwa: CBB imeruhusu vifaa vya kikundi kuipitia%s na huziweka kanuni hizi zikiwa za sasa.
-CBB does not change pfSense's rules, and runs there unsupported.	CBB haibadilishi kanuni za pfSense, na huendesha huko bila usaidizi.
+Let CBB allow them and keep these rules current?	Acha CBB iviruhusu na kuziweka kanuni hizi zikisasishwa?
+The firewall (%s) is on: CBB allowed the group's devices through it%s and keeps these rules current.	Firewall (%s) imewashwa: CBB imeruhusu vifaa vya kikundi kuipitia%s na huziweka kanuni hizi zikisasishwa.
+CBB does not change pfSense's rules, and runs there unsupported.	CBB haibadilishi kanuni za pfSense, na huendeshwa huko bila kuungwa mkono.
 Windows Firewall is on. The group's devices reach CBB on TCP %s and find it over mDNS (UDP 5353), from %s only.	Windows Firewall imewashwa. Vifaa vya kikundi hufikia CBB kwa TCP %s na kuipata kupitia mDNS (UDP 5353), kutoka %s pekee.
-Let CBB allow them and keep these rules current? [y/N]	Iruhusu CBB iviruhusu na kuziweka kanuni hizi zikiwa za sasa? [y/N]
+Let CBB allow them and keep these rules current? [y/N]	Acha CBB iviruhusu na kuziweka kanuni hizi zikisasishwa? [y/N]
 No console to answer on; taken as No.	Hakuna console ya kujibu; imechukuliwa kama Hapana.
-Windows Firewall is on: CBB allowed the group's devices through it%s and keeps these rules current.	Windows Firewall imewashwa: CBB imeruhusu vifaa vya kikundi kuipitia%s na huziweka kanuni hizi zikiwa za sasa.
+Windows Firewall is on: CBB allowed the group's devices through it%s and keeps these rules current.	Windows Firewall imewashwa: CBB imeruhusu vifaa vya kikundi kuipitia%s na huziweka kanuni hizi zikisasishwa.
 Windows Firewall is on and blocks CBB, so the group's devices cannot reach this computer. To allow them, run in an administrator PowerShell:	Windows Firewall imewashwa na inazuia CBB, kwa hiyo vifaa vya kikundi haviwezi kufikia kompyuta hii. Ili kuviruhusu, endesha katika PowerShell ya msimamizi:
 Or run the installer again with -Express ($env:CBB_FIREWALL = "express" for get.ps1), and CBB does it for you.	Au endesha kisakinishi tena kwa -Express ($env:CBB_FIREWALL = "express" kwa get.ps1), na CBB itakufanyia.

@@ -242,7 +242,7 @@ fn admin_hint(g: &Global) {
 /// one or -hub's.
 pub(crate) fn invite(g: &Global, args: &[String]) -> Result<()> {
     const USE: &str =
-        "cbb invite [-phone] [-for 1h] [-o file | -app FILE -answers FILE] [-hub DEVICE]   (valid for up to 24h)";
+        "cbb invite [-phone] [-for DURATION] [-o FILE | -app FILE -answers FILE] [-hub DEVICE]   (valid for up to 24h)";
     let (mut valid, mut out, mut hub) = (INVITE_LIFETIME_MS, INVITE_FILE.to_string(), String::new());
     let mut phone = false;
     let (mut app, mut answers) = (None, None);

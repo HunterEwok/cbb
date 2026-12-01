@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 68e7e7dfa450 -->
+<!-- source: 8b28216687a1 -->
 # Kusakinisha
 
 Kwa yeyote anayesakinisha, kusasisha, kukagua, au kuondoa Connect Beyond Borders kwenye kompyuta, kipanga njia, au seva ya nyumbani. Kwa programu za simu, kompyuta kibao, saa, na TV, tazama [Programu](apps.md).
@@ -185,9 +185,9 @@ Fungua dirisha la kuoanisha kwenye simu yako au kompyuta ya msimamizi kwanza, ki
 
 Connect Beyond Borders inahitaji **mlango wa TCP 8764** unaoingia (au mlango wako maalum wa mwanachama) na **mlango wa UDP 5353** (mDNS), kutoka mtandao wako wa nyumbani pekee.
 
-Kisakinishi hutambua ngome yako (`ufw`, `firewalld`, `nftables`, au `iptables` kwenye Linux; `pf`, `ipfw`, au OPNsense kwenye FreeBSD; ngome ya programu ya macOS; Windows Firewall). Ngome ikiwa imezimwa, hakisemi chochote kuihusu. Ikiwa imewashwa, huorodhesha milango inayohitajika na kuuliza kama Connect Beyond Borders inaweza kuiruhusu na kuziweka kanuni zikiwa za sasa:
+Kisakinishi hutambua ngome yako (`ufw`, `firewalld`, `nftables`, au `iptables` kwenye Linux; `pf`, `ipfw`, au OPNsense kwenye FreeBSD; ngome ya programu ya macOS; Windows Firewall). Ngome ikiwa imezimwa, hakisemi chochote kuihusu. Ikiwa imewashwa, huorodhesha milango inayohitajika na kuuliza kama Connect Beyond Borders inaweza kuiruhusu na kuziweka kanuni zikisasishwa:
 
-- **Ndiyo:** Kisakinishi huongeza kanuni, hulisema hilo kwa mstari mmoja, huzisasisha wakati wa uboreshaji, na kuziondoa unapoondoa usakinishaji bila kubadilisha kanuni nyingine yoyote. Ngome ikiwa imezimwa, kanuni ulizoruhusu awali hubaki za sasa kwa siku utakayoiwasha.
+- **Ndiyo:** Kisakinishi huongeza kanuni, hulisema hilo kwa mstari mmoja, huzisasisha wakati wa uboreshaji, na kuziondoa unapoondoa usakinishaji bila kubadilisha kanuni nyingine yoyote. Kwenye macOS na Windows, ngome ikiwa imezimwa, kanuni ulizoruhusu awali hubaki zikisasishwa hadi utakapoiwasha.
 - **Hapana** (chaguo-msingi, na wakati hakuna terminal shirikishi): Kisakinishi hakiongezi kanuni zozote, husema kwamba ngome inazuia Connect Beyond Borders, na huchapisha amri kamili ili uziendeshe mwenyewe.
 - **Chaguo za bila kuingilia:**
   - Kwenye Linux, macOS, na FreeBSD: pitisha `--express` ili kuongeza kanuni bila kuuliza, au `--no-firewall` ili kukataa na kuchapisha amri.
@@ -195,7 +195,7 @@ Kisakinishi hutambua ngome yako (`ufw`, `firewalld`, `nftables`, au `iptables` k
 
 Tabia maalum za ngome:
 
-- `nftables` na `iptables` huchapisha amri za kuendesha kwa mkono pekee kila mara, kwa sababu kanuni za wakati wa uendeshaji hazibaki baada ya kuwasha upya.
+- Kwa `nftables` na `iptables`, kisakinishi huchapisha amri za kuendesha kwa mkono pekee kila mara, kwa sababu kanuni za wakati wa uendeshaji hazibaki baada ya kuwasha upya.
 - `pf` ya FreeBSD huweka kanuni katika nanga yake ya `cbb`, inayopakiwa kupitia mistari mitatu iliyowekewa alama inayoongezwa mwishoni mwa `/etc/pf.conf` (inaondolewa wakati wa kuondoa usakinishaji). `ipfw` ya FreeBSD huziongeza katika seti ya kanuni 17 na kuzipakia upya kila inapoanza.
 - Ukiwasha ngome baada ya kusakinisha Connect Beyond Borders, endesha kisakinishi tena.
 

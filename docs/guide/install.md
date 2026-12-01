@@ -245,12 +245,12 @@ port 5353** (mDNS), from your home network only.
 
 The installer detects your firewall (`ufw`, `firewalld`, `nftables`, or `iptables` on Linux;
 `pf`, `ipfw`, or OPNsense on FreeBSD; the macOS application firewall; Windows Firewall). When the
-firewall is off, it says nothing about it. When the firewall is on, it lists the ports it needs and
+firewall is off, the installer says nothing about it. When the firewall is on, it lists the ports it needs and
 asks whether Connect Beyond Borders may allow them and keep the rules current:
 
 - **Yes:** The installer adds the rules, says so in one line, keeps them updated on upgrades, and
-  removes them on uninstall without changing any other rules. With the firewall off, rules you
-  allowed earlier stay current for the day you turn it on.
+  removes them on uninstall without changing any other rules. On macOS and Windows, rules you
+  allowed earlier stay current while the firewall is off, ready for the day you turn it on.
 - **No** (the default, and when no interactive terminal is attached): The installer adds no rules,
   says that the firewall blocks Connect Beyond Borders, and prints the exact commands for you to
   run yourself.
@@ -262,7 +262,7 @@ asks whether Connect Beyond Borders may allow them and keep the rules current:
 
 Firewall-specific behavior:
 
-- `nftables` and `iptables` always print manual commands only, because runtime rules do not
+- For `nftables` and `iptables`, the installer always prints manual commands only, because runtime rules do not
   survive a reboot.
 - FreeBSD `pf` places the rules in its own `cbb` anchor, loaded through three marked lines added
   to the end of `/etc/pf.conf` (removed on uninstall). FreeBSD `ipfw` adds them in rule set 17

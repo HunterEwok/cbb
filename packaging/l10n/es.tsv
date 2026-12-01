@@ -233,11 +233,11 @@ the rights that confirm admin actions were not written; the Mac app asks for the
 no root keys to check the release against in %s; not installing (CBB_VERIFY=skip installs it unchecked)	no hay claves raíz en %s para comprobar la versión; no se instala (CBB_VERIFY=skip la instala sin comprobar)
 Checked against the roots in %s, not the built-in ones.	Comprobado con las raíces de %s, no con las incorporadas.
 The macOS firewall is on. The group's devices reach CBB on TCP %s and find it over mDNS (UDP 5353); CBB accepts them only from the home network.	El cortafuegos de macOS está activado. Los dispositivos del grupo llegan a CBB por TCP %s y lo encuentran por mDNS (UDP 5353); CBB solo los acepta desde la red de casa.
-Let CBB allow itself through the firewall and keep that rule current? [y/N]	¿Dejar que CBB se permita a sí mismo en el cortafuegos y mantenga esa regla al día? [s/N]
-The macOS firewall is on: CBB allowed itself through it%s and keeps that rule current.	El cortafuegos de macOS está activado: CBB se permitió a sí mismo%s y mantiene esa regla al día.
+Let CBB allow itself through the firewall and keep that rule current? [y/N]	¿Dejar que CBB permita su paso por el cortafuegos y mantenga esa regla al día? [s/N]
+The macOS firewall is on: CBB allowed itself through it%s and keeps that rule current.	El cortafuegos de macOS está activado: CBB permitió su paso por él%s y mantiene esa regla al día.
 The macOS firewall is on and blocks CBB, so the group's devices cannot reach this Mac. To allow it, run:	El cortafuegos de macOS está activado y bloquea a CBB, así que los dispositivos del grupo no pueden llegar a este Mac. Para permitirlo, ejecute:
-Or run the installer again with --express, and CBB does it for you.	O ejecute el instalador de nuevo con --express, y CBB lo hace por usted.
-CBB is running on TCP port %s.	CBB se ejecuta en el puerto TCP %s.
+Or run the installer again with --express, and CBB does it for you.	O ejecute el instalador de nuevo con --express, y CBB lo hará por usted.
+CBB is running on TCP port %s.	CBB funciona en el puerto TCP %s.
 The firewall (%s) is on and blocks CBB, so the group's devices cannot reach this computer. To allow them:	El cortafuegos (%s) está activado y bloquea a CBB, así que los dispositivos del grupo no pueden llegar a este ordenador. Para permitirlos:
 The firewall (%s) is on. The group's devices reach CBB here, from the home network only:	El cortafuegos (%s) está activado. Los dispositivos del grupo llegan aquí a CBB, solo desde la red de casa:
 Let CBB allow them and keep these rules current?	¿Dejar que CBB los permita y mantenga estas reglas al día?
@@ -248,4 +248,4 @@ Let CBB allow them and keep these rules current? [y/N]	¿Dejar que CBB los permi
 No console to answer on; taken as No.	No hay consola para responder; se toma como No.
 Windows Firewall is on: CBB allowed the group's devices through it%s and keeps these rules current.	El Firewall de Windows está activado: CBB permitió el paso a los dispositivos del grupo%s y mantiene estas reglas al día.
 Windows Firewall is on and blocks CBB, so the group's devices cannot reach this computer. To allow them, run in an administrator PowerShell:	El Firewall de Windows está activado y bloquea a CBB, así que los dispositivos del grupo no pueden llegar a este ordenador. Para permitirlos, ejecute en un PowerShell de administrador:
-Or run the installer again with -Express ($env:CBB_FIREWALL = "express" for get.ps1), and CBB does it for you.	O ejecute el instalador de nuevo con -Express ($env:CBB_FIREWALL = "express" para get.ps1), y CBB lo hace por usted.
+Or run the installer again with -Express ($env:CBB_FIREWALL = "express" for get.ps1), and CBB does it for you.	O ejecute el instalador de nuevo con -Express ($env:CBB_FIREWALL = "express" para get.ps1), y CBB lo hará por usted.

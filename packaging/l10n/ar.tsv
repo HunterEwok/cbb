@@ -231,21 +231,21 @@ the polkit actions that confirm admin actions were not written; the apps ask for
 the rights that confirm admin actions were not written; the Mac app asks for the administrator's password instead	لم تُكتب الصلاحيات التي تؤكد إجراءات الإدارة؛ سيطلب تطبيق Mac كلمة مرور المسؤول بدلًا من ذلك
 %s has SLH-DSA-SHA2-128s but does not check it as cbb signs it; update openssl (or CBB_VERIFY=skip to install unchecked)	%s يدعم SLH-DSA-SHA2-128s لكنه لا يتحقق منه كما يوقّع cbb؛ حدِّث openssl (أو CBB_VERIFY=skip للتثبيت دون تحقق)
 no root keys to check the release against in %s; not installing (CBB_VERIFY=skip installs it unchecked)	لا توجد مفاتيح جذر في %s للتحقق من الإصدار؛ لن يُثبَّت (CBB_VERIFY=skip يثبّته دون تحقق)
-Checked against the roots in %s, not the built-in ones.	تم التحقق بالجذور الموجودة في %s، لا بالجذور المدمجة.
+Checked against the roots in %s, not the built-in ones.	تم التحقق بمفاتيح الجذر الموجودة في %s، لا بالمدمجة.
 The macOS firewall is on. The group's devices reach CBB on TCP %s and find it over mDNS (UDP 5353); CBB accepts them only from the home network.	جدار حماية macOS مُفعّل. تصل أجهزة المجموعة إلى CBB عبر TCP %s وتجده عبر mDNS (UDP 5353)؛ ولا يقبلها CBB إلا من الشبكة المنزلية.
-Let CBB allow itself through the firewall and keep that rule current? [y/N]	هل تسمح لـ CBB بالسماح لنفسه عبر جدار الحماية وإبقاء هذه القاعدة محدّثة؟ [y/N]
-The macOS firewall is on: CBB allowed itself through it%s and keeps that rule current.	جدار حماية macOS مُفعّل: سمح CBB لنفسه عبره%s ويُبقي هذه القاعدة محدّثة.
-The macOS firewall is on and blocks CBB, so the group's devices cannot reach this Mac. To allow it, run:	جدار حماية macOS مُفعّل ويحجب CBB، لذا لا تستطيع أجهزة المجموعة الوصول إلى جهاز Mac هذا. للسماح به، شغّل:
+Let CBB allow itself through the firewall and keep that rule current? [y/N]	هل تدع CBB يسمح لنفسه بالمرور عبر جدار الحماية ويُبقي هذه القاعدة محدّثة؟ [y/N]
+The macOS firewall is on: CBB allowed itself through it%s and keeps that rule current.	جدار حماية macOS مُفعّل: سمح CBB لنفسه بالمرور عبره%s ويُبقي هذه القاعدة محدّثة.
+The macOS firewall is on and blocks CBB, so the group's devices cannot reach this Mac. To allow it, run:	جدار حماية macOS مُفعّل ويحجب CBB، لذا لا تستطيع أجهزة المجموعة الوصول إلى جهاز Mac هذا. للسماح له، شغّل:
 Or run the installer again with --express, and CBB does it for you.	أو شغّل المثبّت مرة أخرى مع --express، وسيقوم CBB بذلك نيابةً عنك.
 CBB is running on TCP port %s.	يعمل CBB على منفذ TCP %s.
-The firewall (%s) is on and blocks CBB, so the group's devices cannot reach this computer. To allow them:	جدار الحماية (%s) مُفعّل ويحجب CBB، لذا لا تستطيع أجهزة المجموعة الوصول إلى هذا الحاسوب. للسماح بها:
+The firewall (%s) is on and blocks CBB, so the group's devices cannot reach this computer. To allow them:	جدار الحماية (%s) مُفعّل ويحجب CBB، لذا لا تستطيع أجهزة المجموعة الوصول إلى هذا الحاسوب. للسماح لها:
 The firewall (%s) is on. The group's devices reach CBB here, from the home network only:	جدار الحماية (%s) مُفعّل. تصل أجهزة المجموعة إلى CBB هنا، من الشبكة المنزلية فقط:
-Let CBB allow them and keep these rules current?	هل تسمح لـ CBB بالسماح بها وإبقاء هذه القواعد محدّثة؟
+Let CBB allow them and keep these rules current?	هل تدع CBB يسمح لها بالمرور ويُبقي هذه القواعد محدّثة؟
 The firewall (%s) is on: CBB allowed the group's devices through it%s and keeps these rules current.	جدار الحماية (%s) مُفعّل: سمح CBB لأجهزة المجموعة بالمرور عبره%s ويُبقي هذه القواعد محدّثة.
 CBB does not change pfSense's rules, and runs there unsupported.	لا يغيّر CBB قواعد pfSense، ويعمل هناك دون دعم.
 Windows Firewall is on. The group's devices reach CBB on TCP %s and find it over mDNS (UDP 5353), from %s only.	جدار حماية Windows مُفعّل. تصل أجهزة المجموعة إلى CBB عبر TCP %s وتجده عبر mDNS (UDP 5353)، من %s فقط.
-Let CBB allow them and keep these rules current? [y/N]	هل تسمح لـ CBB بالسماح بها وإبقاء هذه القواعد محدّثة؟ [y/N]
+Let CBB allow them and keep these rules current? [y/N]	هل تدع CBB يسمح لها بالمرور ويُبقي هذه القواعد محدّثة؟ [y/N]
 No console to answer on; taken as No.	لا توجد وحدة تحكم للإجابة؛ اعتُبرت الإجابة لا.
 Windows Firewall is on: CBB allowed the group's devices through it%s and keeps these rules current.	جدار حماية Windows مُفعّل: سمح CBB لأجهزة المجموعة بالمرور عبره%s ويُبقي هذه القواعد محدّثة.
-Windows Firewall is on and blocks CBB, so the group's devices cannot reach this computer. To allow them, run in an administrator PowerShell:	جدار حماية Windows مُفعّل ويحجب CBB، لذا لا تستطيع أجهزة المجموعة الوصول إلى هذا الحاسوب. للسماح بها، شغّل في PowerShell بصلاحيات المسؤول:
+Windows Firewall is on and blocks CBB, so the group's devices cannot reach this computer. To allow them, run in an administrator PowerShell:	جدار حماية Windows مُفعّل ويحجب CBB، لذا لا تستطيع أجهزة المجموعة الوصول إلى هذا الحاسوب. للسماح لها، شغّل في PowerShell بصلاحيات المسؤول:
 Or run the installer again with -Express ($env:CBB_FIREWALL = "express" for get.ps1), and CBB does it for you.	أو شغّل المثبّت مرة أخرى مع -Express ($env:CBB_FIREWALL = "express" لـ get.ps1)، وسيقوم CBB بذلك نيابةً عنك.

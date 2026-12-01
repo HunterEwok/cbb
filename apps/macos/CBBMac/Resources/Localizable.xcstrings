@@ -16796,19 +16796,19 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "لتثبيتها، شغّل في الطرفية:"
+            "value": "لتثبيته، شغّل في الوحدة الطرفية:"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Para instalarla, ejecuta en Terminal:"
+            "value": "Para instalarlo, ejecuta en Terminal:"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "כדי להתקין אותה, הריצו במסוף:"
+            "value": "כדי להתקין אותו, הריצו ב״מסוף״:"
           }
         },
         "hi": {

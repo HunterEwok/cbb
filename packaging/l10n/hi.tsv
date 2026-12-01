@@ -232,20 +232,20 @@ the rights that confirm admin actions were not written; the Mac app asks for the
 %s has SLH-DSA-SHA2-128s but does not check it as cbb signs it; update openssl (or CBB_VERIFY=skip to install unchecked)	%s में SLH-DSA-SHA2-128s है, पर यह उसे उस तरह नहीं जाँचता जैसे cbb हस्ताक्षर करता है; openssl अपडेट करें (या बिना जाँच इंस्टॉल करने के लिए CBB_VERIFY=skip)
 no root keys to check the release against in %s; not installing (CBB_VERIFY=skip installs it unchecked)	%s में रिलीज़ की जाँच के लिए कोई रूट कुंजी नहीं; इसे इंस्टॉल नहीं किया जा रहा (CBB_VERIFY=skip इसे बिना जाँच इंस्टॉल करता है)
 Checked against the roots in %s, not the built-in ones.	%s की रूट कुंजियों से जाँचा गया, अंतर्निहित कुंजियों से नहीं।
-The macOS firewall is on. The group's devices reach CBB on TCP %s and find it over mDNS (UDP 5353); CBB accepts them only from the home network.	macOS फ़ायरवॉल चालू है। ग्रुप के डिवाइस CBB तक TCP %s पर पहुँचते हैं और उसे mDNS (UDP 5353) से ढूँढते हैं; CBB उन्हें केवल घर के नेटवर्क से स्वीकार करता है।
-Let CBB allow itself through the firewall and keep that rule current? [y/N]	CBB को फ़ायरवॉल में खुद को अनुमति देने और यह नियम अद्यतन रखने दें? [y/N]
-The macOS firewall is on: CBB allowed itself through it%s and keeps that rule current.	macOS फ़ायरवॉल चालू है: CBB ने उसमें खुद को अनुमति दी%s और यह नियम अद्यतन रखता है।
-The macOS firewall is on and blocks CBB, so the group's devices cannot reach this Mac. To allow it, run:	macOS फ़ायरवॉल चालू है और CBB को रोकता है, इसलिए ग्रुप के डिवाइस इस Mac तक नहीं पहुँच सकते। अनुमति देने के लिए चलाएँ:
+The macOS firewall is on. The group's devices reach CBB on TCP %s and find it over mDNS (UDP 5353); CBB accepts them only from the home network.	macOS फ़ायरवॉल चालू है। समूह के डिवाइस CBB तक TCP %s पर पहुँचते हैं और उसे mDNS (UDP 5353) से ढूँढते हैं; CBB उन्हें केवल घर के नेटवर्क से स्वीकार करता है।
+Let CBB allow itself through the firewall and keep that rule current? [y/N]	CBB को फ़ायरवॉल में खुद को अनुमति देने और यह नियम अपडेट रखने दें? [y/N]
+The macOS firewall is on: CBB allowed itself through it%s and keeps that rule current.	macOS फ़ायरवॉल चालू है: CBB ने उसमें खुद को अनुमति दी%s और यह नियम अपडेट रखता है।
+The macOS firewall is on and blocks CBB, so the group's devices cannot reach this Mac. To allow it, run:	macOS फ़ायरवॉल चालू है और CBB को रोकता है, इसलिए समूह के डिवाइस इस Mac तक नहीं पहुँच सकते। अनुमति देने के लिए चलाएँ:
 Or run the installer again with --express, and CBB does it for you.	या इंस्टॉलर --express के साथ फिर से चलाएँ, और CBB यह आपके लिए कर देगा।
 CBB is running on TCP port %s.	CBB TCP पोर्ट %s पर चल रहा है।
-The firewall (%s) is on and blocks CBB, so the group's devices cannot reach this computer. To allow them:	फ़ायरवॉल (%s) चालू है और CBB को रोकता है, इसलिए ग्रुप के डिवाइस इस कंप्यूटर तक नहीं पहुँच सकते। उन्हें अनुमति देने के लिए:
-The firewall (%s) is on. The group's devices reach CBB here, from the home network only:	फ़ायरवॉल (%s) चालू है। ग्रुप के डिवाइस यहाँ CBB तक केवल घर के नेटवर्क से पहुँचते हैं:
-Let CBB allow them and keep these rules current?	CBB को उन्हें अनुमति देने और ये नियम अद्यतन रखने दें?
-The firewall (%s) is on: CBB allowed the group's devices through it%s and keeps these rules current.	फ़ायरवॉल (%s) चालू है: CBB ने ग्रुप के डिवाइसों को उसमें से अनुमति दी%s और ये नियम अद्यतन रखता है।
-CBB does not change pfSense's rules, and runs there unsupported.	CBB pfSense के नियम नहीं बदलता, और वहाँ बिना सपोर्ट के चलता है।
-Windows Firewall is on. The group's devices reach CBB on TCP %s and find it over mDNS (UDP 5353), from %s only.	Windows फ़ायरवॉल चालू है। ग्रुप के डिवाइस CBB तक TCP %s पर पहुँचते हैं और उसे mDNS (UDP 5353) से ढूँढते हैं, केवल %s से।
-Let CBB allow them and keep these rules current? [y/N]	CBB को उन्हें अनुमति देने और ये नियम अद्यतन रखने दें? [y/N]
+The firewall (%s) is on and blocks CBB, so the group's devices cannot reach this computer. To allow them:	फ़ायरवॉल (%s) चालू है और CBB को रोकता है, इसलिए समूह के डिवाइस इस कंप्यूटर तक नहीं पहुँच सकते। उन्हें अनुमति देने के लिए:
+The firewall (%s) is on. The group's devices reach CBB here, from the home network only:	फ़ायरवॉल (%s) चालू है। समूह के डिवाइस यहाँ CBB तक केवल घर के नेटवर्क से पहुँचते हैं:
+Let CBB allow them and keep these rules current?	CBB को उन्हें अनुमति देने और ये नियम अपडेट रखने दें?
+The firewall (%s) is on: CBB allowed the group's devices through it%s and keeps these rules current.	फ़ायरवॉल (%s) चालू है: CBB ने उसमें समूह के डिवाइसों को अनुमति दी%s और ये नियम अपडेट रखता है।
+CBB does not change pfSense's rules, and runs there unsupported.	CBB pfSense के नियम नहीं बदलता, और वहाँ असमर्थित रूप से चलता है।
+Windows Firewall is on. The group's devices reach CBB on TCP %s and find it over mDNS (UDP 5353), from %s only.	Windows Firewall चालू है। समूह के डिवाइस CBB तक TCP %s पर पहुँचते हैं और उसे mDNS (UDP 5353) से ढूँढते हैं, केवल %s से।
+Let CBB allow them and keep these rules current? [y/N]	CBB को उन्हें अनुमति देने और ये नियम अपडेट रखने दें? [y/N]
 No console to answer on; taken as No.	जवाब देने के लिए कोई कंसोल नहीं; "नहीं" माना गया।
-Windows Firewall is on: CBB allowed the group's devices through it%s and keeps these rules current.	Windows फ़ायरवॉल चालू है: CBB ने ग्रुप के डिवाइसों को उसमें से अनुमति दी%s और ये नियम अद्यतन रखता है।
-Windows Firewall is on and blocks CBB, so the group's devices cannot reach this computer. To allow them, run in an administrator PowerShell:	Windows फ़ायरवॉल चालू है और CBB को रोकता है, इसलिए ग्रुप के डिवाइस इस कंप्यूटर तक नहीं पहुँच सकते। अनुमति देने के लिए, एडमिनिस्ट्रेटर PowerShell में चलाएँ:
+Windows Firewall is on: CBB allowed the group's devices through it%s and keeps these rules current.	Windows Firewall चालू है: CBB ने उसमें समूह के डिवाइसों को अनुमति दी%s और ये नियम अपडेट रखता है।
+Windows Firewall is on and blocks CBB, so the group's devices cannot reach this computer. To allow them, run in an administrator PowerShell:	Windows Firewall चालू है और CBB को रोकता है, इसलिए समूह के डिवाइस इस कंप्यूटर तक नहीं पहुँच सकते। अनुमति देने के लिए, व्यवस्थापक PowerShell में चलाएँ:
 Or run the installer again with -Express ($env:CBB_FIREWALL = "express" for get.ps1), and CBB does it for you.	या इंस्टॉलर -Express के साथ फिर से चलाएँ (get.ps1 के लिए $env:CBB_FIREWALL = "express"), और CBB यह आपके लिए कर देगा।

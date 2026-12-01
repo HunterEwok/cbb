@@ -197,7 +197,7 @@ func updates(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		if err != nil {
 			return err
 		}
-		if !strings.Contains(out, "It came from docker, which updates it: docker compose pull && docker compose up -d") {
+		if !strings.Contains(out, "This copy is updated by Docker: docker compose pull && docker compose up -d") {
 			return fmt.Errorf("cbb update of a Docker install printed %q", out)
 		}
 		return runsVersion(ctx, d, "0.6.1")

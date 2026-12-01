@@ -147,7 +147,7 @@ fn keyboard_line(k: &Keyboard) -> String {
 }
 
 /// What cbb remote takes, as Go's remoteUsage.
-const REMOTE_USE: &str = "cbb remote [add [-appletv | -roku -consent] [-name NAME] ADDRESS | code < CODE | cancel | remove TV | pastes TV on|off | type [-tv TV] [TEXT]]";
+const REMOTE_USE: &str = "cbb remote [add [-appletv | -roku -consent] [-name NAME] ADDRESS | code | cancel | remove TV | pastes TV on|off | type [-tv TV] [TEXT]]";
 
 /// cbb remote: shows the TVs this device is the remote of, pairs with one,
 /// sends the remote pastes to one, or types a text on one, as Go's
