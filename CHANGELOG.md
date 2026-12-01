@@ -7,10 +7,16 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Changed
+- `cbb help` is one screen of the commands most people need, grouped by task. `cbb help advanced`
+  shows the admins', away-from-home and remote-control commands, `cbb help all` every command a
+  person types, and `cbb help COMMAND` one command. The help says "main device" for the group's
+  root, as the apps do.
 - The installers say nothing about a firewall that is off. With one on, they say in one line that
   CBB allowed itself through it, or, when CBB does not manage its rules, that it blocks CBB and
   what to run. The macOS, Windows and desktop Linux installers no longer print how to join a
   group: the app does that.
+- The `aurora` environment, which holds the Aurora OS developer certificate, admits only `main`
+  and release tags and needs no approval: a release signs its RPMs without waiting.
 
 ### Fixed
 - `cbb update` on a copy from Homebrew, winget, Docker or a distribution package names that

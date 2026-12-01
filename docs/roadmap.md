@@ -321,7 +321,7 @@ documentation describes them.
     than an AAB so RuStore never holds the signing key and shares one certificate with GitHub and
     F-Droid builds.
   - RuStore (Aurora OS): sign Aurora 5 RPMs and device test builds with the `regular` developer
-    certificate (via the `aurora` workflow after maintainer approval), never the public test key
+    certificate (via the `aurora` workflow from `main` or a release tag), never the public test key
     refused by Aurora 5.2.
   - F-Droid: submit `packaging/fdroid/tools.cbb.yml` (its `AllowedAPKSigningKeys` is the release
     certificate) following [Maintaining](maintainers/maintaining.md#f-droid).

@@ -2618,6 +2618,33 @@ fn run_basics() {
             Case { name: "help", args: &["help"], stdout: "Usage: cbb", ..Case::default() },
             Case { name: "help flag", args: &["-h"], stdout: "Usage: cbb", ..Case::default() },
             Case {
+                name: "help advanced",
+                args: &["help", "advanced"],
+                stdout: "Admins (on the group's main device",
+                ..Case::default()
+            },
+            Case { name: "help all", args: &["help", "all"], stdout: "Rarely needed\n  resolve", ..Case::default() },
+            Case {
+                name: "help one command",
+                args: &["help", "global"],
+                stdout: "  global hubs <name or ID>...",
+                ..Case::default()
+            },
+            Case {
+                name: "help an unknown command",
+                args: &["help", "frobnicate"],
+                code: 1,
+                stderr: "no command \"frobnicate\"; cbb help all lists every command",
+                ..Case::default()
+            },
+            Case {
+                name: "help two topics",
+                args: &["help", "all", "pair"],
+                code: 2,
+                stderr: "usage: cbb help",
+                ..Case::default()
+            },
+            Case {
                 name: "unknown command",
                 args: &["frobnicate"],
                 code: 2,
