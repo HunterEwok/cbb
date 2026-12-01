@@ -6,6 +6,10 @@ All notable changes to cbb are documented in this file. The format follows
 
 ## [Unreleased]
 
+### Changed
+- The `aurora` environment, which holds the Aurora OS developer certificate, admits only `main`
+  and release tags and needs no approval: a release signs its RPMs without waiting.
+
 ## [0.6.2] - 2026-12-01
 
 ### Fixed

@@ -78,8 +78,9 @@ already in place.
   branches and tags*: tag pattern `v*` and branch `main`. Configure no required reviewers because
   pushing a release tag is the maintainer's approval.
 - [ ] **aurora**: holds the Aurora OS developer certificate
-  ([Signing for Aurora OS](#signing-for-aurora-os)). Require the maintainer as reviewer and allow
-  every branch.
+  ([Signing for Aurora OS](#signing-for-aurora-os)). Restrict **Deployment branches and tags** to
+  tag pattern `v*` and branch `main`, as for **release**, and configure no required reviewers: only
+  a release tag or a run from `main` reaches the key.
 
 ### Rulesets
 
@@ -1120,11 +1121,11 @@ and uninstalling removes the app's OP-TEE key, so every build installed on a pho
 certificate.
 
 CI's `Aurora app` jobs build unsigned RPMs. Each release builds the signed RPMs for RuStore and
-publishes them (the `aurora` job, which waits for the approval below; a rehearsal builds them
-unsigned). To build signed RPMs from any branch, run
-[`.github/workflows/aurora.yml`](../../.github/workflows/aurora.yml) manually (**Actions → aurora →
-Run workflow**) and approve the deployment in the **aurora** environment (which requires maintainer
-review so arbitrary branches cannot access the key).
+publishes them (the `aurora` job; a rehearsal builds them unsigned). To build signed RPMs between
+releases, run [`.github/workflows/aurora.yml`](../../.github/workflows/aurora.yml) manually from
+`main` (**Actions → aurora → Run workflow**); the **aurora** environment admits only `main` and
+release tags, so a run from another branch gets no key and fails. A branch's RPM can still be signed
+on the maintainer's Mac.
 
 Upload the three secrets from `ci-keys.dmg` on the maintainer's Mac:
 
