@@ -6,6 +6,15 @@ All notable changes to cbb are documented in this file. The format follows
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-01
+
+### Fixed
+- The Google Play bundles stay out of the release, as meant: they went into 0.6.1's files
+  without a line in `SHA256SUMS`, so the published workflow's `release-sign verify` refused the
+  release and the Homebrew tap and the signed Docker image stayed on 0.6.0. The release now
+  checks that `SHA256SUMS` names every one of its files, and `release-sign publish` makes the
+  same check before it publishes.
+
 ## [0.6.1] - 2026-11-30
 
 ### Added
@@ -5571,7 +5580,8 @@ archives, so it has no release.
 - The release build packs the macOS archives with `packaging/macos`; CI now builds every
   release archive on each pull request with the same script, `packaging/archive.sh`.
 
-[Unreleased]: https://github.com/HunterEwok/cbb/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/HunterEwok/cbb/compare/v0.6.2...HEAD
+[0.6.2]: https://github.com/HunterEwok/cbb/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/HunterEwok/cbb/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/HunterEwok/cbb/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/HunterEwok/cbb/compare/v0.4.1...v0.5.0

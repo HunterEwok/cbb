@@ -26,9 +26,9 @@ Binaries: https://github.com/HunterEwok/cbb/releases/download/v%v/cbb-fdroid-%v.
 AllowedAPKSigningKeys: 1699cd3736fb41846f57c1dc16e4e4dd9212d70133907e6edf46b3e27ce6b36d
 
 Builds:
-  - versionName: 0.6.1
-    versionCode: 601
-    commit: v0.6.1
+  - versionName: 0.6.2
+    versionCode: 602
+    commit: v0.6.2
     subdir: apps/android/app
     # Rust for the core's library (ffi/), the version of cbb.rust in
     # apps/android/gradle.properties, with cargo-ndk.
@@ -56,5 +56,5 @@ Builds:
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
 UpdateCheckData: apps/android/version.properties|versionCode=(\d+)|apps/android/version.properties|versionName=(\S+)
-CurrentVersion: 0.6.1
-CurrentVersionCode: 601
+CurrentVersion: 0.6.2
+CurrentVersionCode: 602

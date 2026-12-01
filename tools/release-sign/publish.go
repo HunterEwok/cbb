@@ -636,6 +636,11 @@ func checkSigned(files map[string]release.File, dir string) error {
 			return err
 		}
 	}
+	// The same check of SHA256SUMS as verify and mirror make after it is
+	// published, which can no longer change it.
+	if err := checkSums(dir, r); err != nil {
+		return err
+	}
 	if zx, ok := files[zxnextName]; ok {
 		z, err := release.CheckZXNext(files["keys.json"], zx, pinnedRoots(), now(), "")
 		if err != nil {

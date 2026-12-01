@@ -478,7 +478,8 @@ release-sign publish -version X.Y.Z [-min-from X.Y.Z]
    90 days) with a YubiKey root key (PIN and touch).
 4. Signs `release.json`, `zxnext.json` (when `cbb-zxnext.tar.gz` is present), and `stable.json`
    (for non-prereleases, valid 14 days) with the release key (Touch ID per file).
-5. Verifies all signed files and assets under the pinned roots as a client device would.
+5. Verifies all signed files and assets under the pinned roots as a client device would, and that
+   `SHA256SUMS` gives every file of `release.json` its sum, as `verify` and `mirror` check later.
 6. Uploads `release.json` (and `zxnext.json`) to the draft, prompts for confirmation, publishes the
    release, and commits `keys.json` and `stable.json` to the `channel` branch.
 

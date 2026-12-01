@@ -410,6 +410,26 @@ func TestPublishKeepsTheSequence(t *testing.T) {
 	}
 }
 
+// TestPublishRefusesAFileWithoutASum: a draft file that SHA256SUMS does not
+// name would fail verify and mirror once published, so publish stops before
+// it uploads anything.
+func TestPublishRefusesAFileWithoutASum(t *testing.T) {
+	g := newFakeGitHub(t)
+	k := testKeys(t)
+	g.draft("v0.6.0")
+	write(t, filepath.Join(g.release("v0.6.0"), "cbb-play-0.6.0.aab"), []byte("bundle"))
+	err := publish([]string{"-root", "file:" + k.root1, "-release-key", "file:" + k.release, "-version", "0.6.0"})
+	if err == nil || !strings.Contains(err.Error(), "cbb-play-0.6.0.aab") {
+		t.Fatalf("publish gave %v", err)
+	}
+	if !g.drafts["v0.6.0"] || g.branch {
+		t.Errorf("published anyway: %+v", g)
+	}
+	if _, err := os.Stat(filepath.Join(g.release("v0.6.0"), "release.json")); err == nil {
+		t.Error("release.json was uploaded")
+	}
+}
+
 // TestExtendRefusesAnUncertifiedKey: the channel key must be in keys.json.
 func TestExtendRefusesAnUncertifiedKey(t *testing.T) {
 	g := newFakeGitHub(t)

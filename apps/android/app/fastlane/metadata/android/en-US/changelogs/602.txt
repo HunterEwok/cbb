@@ -1,0 +1,1 @@
+0.6.2: the same app as 0.6.1. This release fixes how the project publishes its release files, so that the Homebrew tap, the Docker image and the download mirror take the new version.
