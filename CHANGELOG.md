@@ -6,15 +6,6 @@ All notable changes to cbb are documented in this file. The format follows
 
 ## [Unreleased]
 
-### Fixed
-- The release signs the Aurora OS app's RPMs for RuStore again: the release passed the
-  environment aurora's certificate to the Aurora build empty, so both RPMs failed to sign.
-- The OpenSSF Scorecard score is published again: the scorecard API refused every run since
-  23 November, because its job also waited for the Gradle wrapper's check; the wait is a job of
-  its own, and a refused score now fails the run.
-- F-Droid's recipe names 0.6.1 and removes the full and play builds' Firebase lines before it
-  builds, as it does their Google Play services, so that F-Droid's scanner finds none.
-
 ## [0.6.1] - 2026-11-30
 
 ### Added
@@ -116,6 +107,16 @@ All notable changes to cbb are documented in this file. The format follows
   distributor from the app's own screen, and the nightly workflow builds with the next Rust and
   the newest Xcode once a week ([testing](docs/testing.md#warnings)).
 ### Fixed
+- The Android app's opening follows its sync mode, as the iPhone app's does: in the mode send it
+  took the group's copy into the clipboard as the app came to the front. Both apps' openings also
+  send nothing in the mode receive.
+- The release signs the Aurora OS app's RPMs for RuStore again: the release passed the
+  environment aurora's certificate to the Aurora build empty, so both RPMs failed to sign.
+- The OpenSSF Scorecard score is published again: the scorecard API refused every run since
+  23 November, because its job also waited for the Gradle wrapper's check; the wait is a job of
+  its own, and a refused score now fails the run.
+- F-Droid's recipe names 0.6.1 and removes the full and play builds' Firebase lines before it
+  builds, as it does their Google Play services, so that F-Droid's scanner finds none.
 - The Android app shows once in the list of apps: the one button without the app's screens
   is now the Send shortcut in the menu of a long press on CBB's icon, which can be dragged to
   the home screen, in place of a second "cbb send" app. Pixel's Quick Tap reaches it as CBB's

@@ -1874,8 +1874,9 @@ final class LiveGroup: GroupController {
     /// The app's opening (docs/design.md, "The one button", D-128): it swaps
     /// nothing. A clipboard changed since the app last saw it (the change
     /// count) goes out, when the user lets the app read it (mayRead);
-    /// otherwise the phone takes the group's copy. A changed clipboard the
-    /// app may not read stays as it is. nil when nothing went either way.
+    /// otherwise the phone takes the group's copy, each only in a sync mode
+    /// that sends or takes by itself. A changed clipboard the app may not
+    /// read stays as it is. nil when nothing went either way.
     func opened(mayRead: Bool) async throws -> AppModel.SyncResult? {
         guard inGroup else { return nil }
         _ = await connected()
@@ -1888,7 +1889,9 @@ final class LiveGroup: GroupController {
         var o = Cbb_Api_V1_ClipOpened()
         (o.board, o.changed) = (key, changed)
         let s = try await decide(.clipOpened(o), "clip.opened")
-        if s.sends, let board { return try await send(board) }
+        // Opening is the phone syncing by itself, so it follows the sync mode:
+        // in the mode receive it sends nothing, in the mode send it takes nothing.
+        if s.sends, let board, Member.sends(syncMode) { return try await send(board) }
         guard s.hasCopy, Member.receives(syncMode) else { return nil }
         let photos = try await take(s.copy)
         return fetched(s.copy, photos: photos)

@@ -1630,7 +1630,8 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
      * holds goes to the group and the group's copy comes into the clipboard;
      * an empty clipboard, or one holding the group's copy, only takes.
      * Opening (opening = true) swaps nothing: a clipboard changed since the
-     * app last saw it goes out, otherwise the phone takes the group's copy.
+     * app last saw it goes out, otherwise the phone takes the group's copy,
+     * each only in a sync mode that sends or takes by itself.
      * board reads the clipboard. Returns what happened and what to put in
      * the clipboard; the phone sends before it takes, so nothing it held is
      * lost.
@@ -1645,9 +1646,12 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         val s: ClipButtonResult = (if (opening) call(Request(clip_opened = ClipOpened(board = key, changed = changed))) else call(Request(clip_button = ClipButton(board = key)))).clip_button
             ?: ClipButtonResult()
         Log.i(TAG, "${if (opening) "opening" else "the button"}: sends ${s.sends}, takes ${s.copy?.id?.hex()?.take(12)}")
-        // The app's own write never goes out again, though a core started
-        // since no longer knows it.
-        val sends = s.sends && b != null && b !is Clipboard.Board.Own
+        // Opening is the phone syncing by itself, so it follows the sync
+        // mode: in the mode send it takes nothing, in the mode receive it
+        // sends nothing. The app's own write never goes out again, though a
+        // core started since no longer knows it.
+        val mode = syncMode
+        val sends = s.sends && b != null && b !is Clipboard.Board.Own && (!opening || Member.sends(mode))
         if (sends) {
             if (!connected()) throw Failure(Failure.Kind.NO_COMPUTERS)
             notMuted()
@@ -1657,7 +1661,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
                 is Clipboard.Board.Own -> {}
             }
         }
-        val w = s.copy
+        val w = s.copy?.takeIf { !opening || Member.receives(mode) }
         if (w == null) {
             if (sends) return SyncResult.SENT to null
             if (!connected()) throw Failure(Failure.Kind.NO_COMPUTERS)

@@ -181,7 +181,7 @@ class GroupTest {
         until(30, "${Bench.PC}'s copy on the phone's clipboard without the button; it has ${clip()}") { clip() == text }
     }
 
-    /** M7: in the mode send the phone leaves its clipboard alone; shared again, it takes copies. */
+    /** M7: in the mode send the phone leaves its clipboard alone, as it opens too; shared again, it takes copies. */
     @Test
     fun a5_sendModeKeepsClipboard() {
         model.group.setOwnMode("send")
@@ -197,6 +197,10 @@ class GroupTest {
             }
             compose.waitForIdle()
             assertEquals("in the mode send the phone took ${Bench.PC}'s copy", before, clip())
+            // Opening (D-128) is the phone syncing by itself too: it takes nothing in this mode.
+            runBlocking { model.opened() }
+            compose.waitForIdle()
+            assertEquals("in the mode send the app's opening took ${Bench.PC}'s copy", before, clip())
         } finally {
             model.group.setOwnMode("shared")
         }
