@@ -35,6 +35,8 @@ Not yet tested on a phone.
 
 %install
 %make_install
+# Jolla's store warns of an unstripped binary, and the build strips none.
+%{__strip} %{buildroot}%{_bindir}/%{name}
 
 %files
 %defattr(-,root,root,-)

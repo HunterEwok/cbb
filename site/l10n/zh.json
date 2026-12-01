@@ -429,5 +429,15 @@
   "the apps": "应用说明",
   "yours: the main device or an admin, a computer or router at home": "你自己的：主设备或管理员，家里的一台电脑或路由器",
   "The app API": "应用 API",
-  "The Protobuf messages between an app's screens and its engine (in the `cbb` service, in the app through `ffi/`, or a fake), errors, compatibility, and the contract vectors.": "应用界面与其引擎之间的 Protobuf 消息（引擎位于 `cbb` 服务中、通过 `ffi/` 位于应用内，或为模拟引擎）、错误、兼容性以及契约向量。"
+  "The Protobuf messages between an app's screens and its engine (in the `cbb` service, in the app through `ffi/`, or a fake), errors, compatibility, and the contract vectors.": "应用界面与其引擎之间的 Protobuf 消息（引擎位于 `cbb` 服务中、通过 `ffi/` 位于应用内，或为模拟引擎）、错误、兼容性以及契约向量。",
+  "What the phone apps may use": "手机应用可能用到的权限",
+  "Each permission serves one feature, and the phone asks you before the app uses most of them.": "每项权限只服务于一个功能，其中大多数在应用使用前都会先由手机征得你的同意。",
+  "The clipboard: to send what you copy to your group and to put your group's copies into it. On Android, sending without a tap uses an accessibility service that only notices copying, after you agree to it on a screen that explains it.": "剪贴板：把你复制的内容发送到群组，并把群组的复制内容放进剪贴板。在 Android 上，无需点按的发送通过一项只留意复制操作的无障碍服务完成，须在说明它的界面上经你同意后才会开启。",
+  "The local network and the internet: to find your devices at home, and away from home to reach your hub, forwarder or relay. On HarmonyOS the app also reads which Wi-Fi network the phone is on, to tell home from elsewhere; that stays on the phone.": "本地网络和互联网：在家时找到你的设备，在外时连接你的中心节点、转发器或中继。在 HarmonyOS 上，应用还会读取手机连接的是哪个 Wi-Fi 网络，以区分家里和其他地方；这一信息只留在手机上。",
+  "The camera: to scan a pairing QR code, only while the scanner is open. No picture is kept.": "相机：扫描配对二维码，仅在扫描界面打开时使用。不保存任何照片。",
+  "NFC: to talk to a YubiKey held to the phone, for the recovery key.": "NFC：与贴近手机的 YubiKey 通信，用于恢复密钥。",
+  "Face, fingerprint or PIN: to unlock the phone's security chip before it signs a change to your group. The phone checks it; the app never sees it.": "面容、指纹或密码：在手机签名对群组的更改之前解锁其安全芯片。由手机进行验证，应用永远看不到它们。",
+  "Bluetooth: to make the phone a keyboard for a TV or computer you pair it with, and on HarmonyOS to reach your watch.": "蓝牙：让手机成为你与之配对的电视或电脑的键盘；在 HarmonyOS 上还用于连接你的手表。",
+  "Notifications and running in the background: to show what happens in your group and to keep syncing while the app is closed.": "通知和后台运行：显示群组中发生的事情，并在应用关闭时继续同步。",
+  "Printing, on HarmonyOS: to print your recovery card when you ask for it.": "打印（HarmonyOS）：在你要求时打印恢复卡片。"
 }

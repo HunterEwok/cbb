@@ -1286,6 +1286,45 @@ Both need the RuStore Console developer account, the store texts (from
 `apps/android/app/fastlane/metadata/android/ru-RU` for Android), the pictures
 ([Store pictures](#store-pictures)), and the privacy policy link.
 
+## Sailfish OS stores
+
+Each release carries the Sailfish OS app as `cbb-sailfish-X.Y.Z-armv7hl.rpm` and
+`cbb-sailfish-X.Y.Z-aarch64.rpm` (the release's `sailfish` job, `apps/silica/ci.sh` with
+`SYSTEM=sailfish`), unsigned, after Harbour's own validator passed them (`HARBOUR=1`, which runs
+the Platform SDK's `rpmvalidation` on each RPM and fails the job on an error):
+
+- **Jolla Store**: upload both RPMs at [Jolla Harbour](https://harbour.jolla.com) ("Add app",
+  with the Jolla account; no separate developer account). Jolla checks each version by hand and
+  signs what it publishes. Its rules allow only the system libraries on Harbour's list, so the
+  package carries the Rust core inside it and requires nothing of its own (`harbour-cbb.spec`).
+- **OpenRepos** ([openrepos.net](https://openrepos.net)) and **Chum**: the same RPMs, as the
+  community stores take them.
+
+## Signing for HarmonyOS
+
+AppGallery takes the HarmonyOS app as a HAP signed with the release certificate and profile that
+AppGallery Connect gives for `tools.cbb.harmony`. As with Aurora OS, the key never reaches CI or
+`build-profile.json5`: the HAP is built unsigned (`apps/harmony/build.sh hap`, with the HarmonyOS
+command line tools) and signed on the maintainer's computer:
+
+```sh
+export HAP_SIGN_TOOL=PATH/hap-sign-tool.jar  # the SDK's toolchains/lib
+export CBB_HARMONY_KEYSTORE_PASSWORD=...     # from the password manager, for this shell only
+sh apps/harmony/sign.sh ~/.config/cbb-release/harmony entry-default-unsigned.hap cbb-harmony-X.Y.Z.hap
+sh apps/harmony/sign.sh ~/.config/cbb-release/harmony wearable-default-unsigned.hap cbb-harmony-watch-X.Y.Z.hap
+```
+
+`~/.config/cbb-release/harmony` holds `key.p12` (the key store made with the certificate
+request, CSR, that AppGallery Connect asks for), `app.cer` (the release certificate) and `app.p7b`
+(the release profile). The watch app reaches the phone app through Wear Engine only with the
+signing certificate's SHA-256 fingerprint, as AppGallery Connect shows it, in `FINGERPRINT` of
+`apps/harmony/wearable/src/main/ets/common/WatchState.ets`, and Wear Engine's `client_id` in the
+watch module's `module.json5`. The app asks for no restricted permission: it reads the clipboard
+only through the system's paste button, so `ohos.permission.READ_PASTEBOARD` is not requested.
+Before the first upload AppGallery needs the privacy policy link (whose "What the phone apps may
+use" lists each permission's purpose) and the continuous task's reason (keeping the group in
+sync while the app is in the background).
+
 ## Store pictures
 
 The Android stores' pictures are in `apps/android/app/fastlane/metadata/android/<locale>/images`,

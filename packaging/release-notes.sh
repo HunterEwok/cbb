@@ -129,6 +129,8 @@ gh attestation verify cbb-linux-arm64.tar.gz --repo HunterEwok/cbb
 | \`cbb-fdroid-$version.apk\` | the F-Droid build: no Wear OS watch, updated by F-Droid, signed with the same key |
 | \`cbb-rustore-aurora-$version-32bit.rpm\` | Aurora OS 5 on 32-bit ARM (armv7hl), for RuStore or a phone, signed with the developer certificate |
 | \`cbb-rustore-aurora-$version-64bit.rpm\` | Aurora OS 5 on 64-bit ARM (aarch64), the same |
+| \`cbb-sailfish-$version-armv7hl.rpm\` | Sailfish OS 4.6 and later on 32-bit ARM, unsigned, as Jolla's store and OpenRepos take it |
+| \`cbb-sailfish-$version-aarch64.rpm\` | Sailfish OS 4.6 and later on 64-bit ARM, the same |
 | \`get.sh\` | the installer for Linux, OpenWrt, macOS and FreeBSD |
 | \`get.ps1\` | the Windows installer |
 | \`SHA256SUMS\` | SHA-256 checksums of all of the above |

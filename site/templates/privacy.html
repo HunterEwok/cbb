@@ -31,6 +31,19 @@
   </div></div>
   <p>{{t "The servers at cbb.tools keep no logs. The details are in %s." (link (printf "/%s/docs/guide/how-it-works.html" .Lang.Code) (t "how it works"))}}</p>
 
+  <h2 id="permissions">{{t "What the phone apps may use"}}</h2>
+  <p>{{t "Each permission serves one feature, and the phone asks you before the app uses most of them."}}</p>
+  <ul>
+    <li>{{t "The clipboard: to send what you copy to your group and to put your group's copies into it. On Android, sending without a tap uses an accessibility service that only notices copying, after you agree to it on a screen that explains it."}}</li>
+    <li>{{t "The local network and the internet: to find your devices at home, and away from home to reach your hub, forwarder or relay. On HarmonyOS the app also reads which Wi-Fi network the phone is on, to tell home from elsewhere; that stays on the phone."}}</li>
+    <li>{{t "The camera: to scan a pairing QR code, only while the scanner is open. No picture is kept."}}</li>
+    <li>{{t "NFC: to talk to a YubiKey held to the phone, for the recovery key."}}</li>
+    <li>{{t "Face, fingerprint or PIN: to unlock the phone's security chip before it signs a change to your group. The phone checks it; the app never sees it."}}</li>
+    <li>{{t "Bluetooth: to make the phone a keyboard for a TV or computer you pair it with, and on HarmonyOS to reach your watch."}}</li>
+    <li>{{t "Notifications and running in the background: to show what happens in your group and to keep syncing while the app is closed."}}</li>
+    <li>{{t "Printing, on HarmonyOS: to print your recovery card when you ask for it."}}</li>
+  </ul>
+
   <h2 id="programs">{{t "What the programs send"}}</h2>
   <ul>
     <li>{{t "Updates, when you turn them on (the installers and the Android app ask): a computer or the Android app asks GitHub whether there is a new version and downloads it from there, or from %s when GitHub does not answer. They see your address and that you use Connect Beyond Borders, nothing about your group." (code "dl.cbb.tools")}}</li>

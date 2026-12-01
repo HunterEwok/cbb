@@ -641,6 +641,54 @@ jobs:
     with:
       sign: ${{ needs.roots.outputs.sign == 'true' }}
 
+  sailfish:
+    # The Sailfish OS app's RPMs, unsigned: Jolla's store (Harbour) signs what it
+    # publishes, and OpenRepos and Chum take them as they are. Each is checked by
+    # Harbour's own validator first (apps/silica/ci.sh with HARBOUR=1).
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [armv7hl, aarch64]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: room for the Platform SDK
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - name: the Platform SDK's downloads from the cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/psdk/dl
+          key: psdk-sailfish-${{ matrix.arch }}-${{ hashFiles('apps/silica/psdk.sh') }}
+      - name: apt packages for the next step
+        uses: ./.github/actions/apt # zizmor: ignore[self-repository]
+        with:
+          packages: p7zip-full imagemagick gcc-arm-linux-gnueabihf libc6-dev-armhf-cross gcc-aarch64-linux-gnu libc6-dev-arm64-cross
+          cache: silica
+      - name: the RPM, checked by Harbour's validator (apps/silica/ci.sh)
+        env:
+          ARCH: ${{ matrix.arch }}
+          SYSTEM: sailfish
+          HARBOUR: 1
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          apps/silica/ci.sh "$RUNNER_TEMP/psdk" "$ARCH" "$RUNNER_TEMP/rpm"
+          rpm=$(find "$RUNNER_TEMP/rpm" -name "harbour-cbb-*-1.$ARCH.rpm")
+          if [ -z "$rpm" ] || [ "$(printf '%s\n' "$rpm" | wc -l)" -ne 1 ]; then
+            echo "::error::not one RPM: $rpm"
+            exit 1
+          fi
+          version=$(basename "$rpm" | sed "s/^harbour-cbb-\(.*\)-1\.$ARCH\.rpm\$/\1/")
+          mv "$rpm" "$RUNNER_TEMP/rpm/cbb-sailfish-$version-$ARCH.rpm"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cbb-sailfish-${{ matrix.arch }}
+          path: ${{ runner.temp }}/rpm/*.rpm
+          retention-days: 14
+
   swift-analyzed:
     # Whether CodeQL's analysis of the iPhone app already passed for the tagged
     # commit on main: codeql-swift.yml runs after a merge that changed the app,
@@ -779,7 +827,7 @@ jobs:
     # The release's files, all in one artifact: on a tag pushed for the
     # release job below, in a rehearsal for whoever reads it. It only reads.
     if: (github.event_name == 'push' && github.ref_type == 'tag') || (github.event_name == 'workflow_dispatch' && inputs.tag != '')
-    needs: [build, macos-app, android, aurora, zxnext, openwrt-feed]
+    needs: [build, macos-app, android, aurora, sailfish, zxnext, openwrt-feed]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

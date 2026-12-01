@@ -429,5 +429,15 @@
   "the apps": "التطبيقات",
   "yours: the main device or an admin, a computer or router at home": "جهازك: الجهاز الرئيسي أو مشرف، حاسوب أو موجّه في المنزل",
   "The app API": "واجهة برمجة التطبيقات",
-  "The Protobuf messages between an app's screens and its engine (in the `cbb` service, in the app through `ffi/`, or a fake), errors, compatibility, and the contract vectors.": "رسائل Protobuf بين شاشات التطبيق ومحرّكه (في خدمة `cbb`، أو داخل التطبيق عبر `ffi/`، أو محرّك وهمي)، والأخطاء، والتوافق، ومتجهات العقد."
+  "The Protobuf messages between an app's screens and its engine (in the `cbb` service, in the app through `ffi/`, or a fake), errors, compatibility, and the contract vectors.": "رسائل Protobuf بين شاشات التطبيق ومحرّكه (في خدمة `cbb`، أو داخل التطبيق عبر `ffi/`، أو محرّك وهمي)، والأخطاء، والتوافق، ومتجهات العقد.",
+  "What the phone apps may use": "ما الذي قد تستخدمه تطبيقات الهاتف",
+  "Each permission serves one feature, and the phone asks you before the app uses most of them.": "كل إذن يخدم ميزة واحدة، ويسألك الهاتف قبل أن يستخدم التطبيق معظمها.",
+  "The clipboard: to send what you copy to your group and to put your group's copies into it. On Android, sending without a tap uses an accessibility service that only notices copying, after you agree to it on a screen that explains it.": "الحافظة: لإرسال ما تنسخه إلى مجموعتك ووضع نسخ المجموعة فيها. على Android، يتم الإرسال دون نقر عبر خدمة إمكانية الوصول التي لا تلاحظ إلا النسخ، وذلك بعد موافقتك عليها في شاشة تشرحها.",
+  "The local network and the internet: to find your devices at home, and away from home to reach your hub, forwarder or relay. On HarmonyOS the app also reads which Wi-Fi network the phone is on, to tell home from elsewhere; that stays on the phone.": "الشبكة المحلية والإنترنت: للعثور على أجهزتك في المنزل، والوصول خارج المنزل إلى محورك أو مُعيد التوجيه أو المُرحِّل. على HarmonyOS يقرأ التطبيق أيضًا شبكة Wi-Fi المتصل بها الهاتف، للتمييز بين المنزل وغيره؛ ويبقى ذلك على الهاتف.",
+  "The camera: to scan a pairing QR code, only while the scanner is open. No picture is kept.": "الكاميرا: لمسح رمز QR للاقتران، فقط أثناء فتح الماسح. لا تُحفظ أي صورة.",
+  "NFC: to talk to a YubiKey held to the phone, for the recovery key.": "NFC: للتواصل مع مفتاح YubiKey المُقرَّب من الهاتف، من أجل مفتاح الاسترداد.",
+  "Face, fingerprint or PIN: to unlock the phone's security chip before it signs a change to your group. The phone checks it; the app never sees it.": "الوجه أو البصمة أو رمز PIN: لفتح شريحة الأمان في الهاتف قبل أن يوقّع تغييرًا في مجموعتك. يتحقق منها الهاتف، ولا يراها التطبيق أبدًا.",
+  "Bluetooth: to make the phone a keyboard for a TV or computer you pair it with, and on HarmonyOS to reach your watch.": "البلوتوث: لجعل الهاتف لوحة مفاتيح لتلفاز أو حاسوب تقرنه به، وعلى HarmonyOS للوصول إلى ساعتك.",
+  "Notifications and running in the background: to show what happens in your group and to keep syncing while the app is closed.": "الإشعارات والعمل في الخلفية: لعرض ما يحدث في مجموعتك ومواصلة المزامنة والتطبيق مغلق.",
+  "Printing, on HarmonyOS: to print your recovery card when you ask for it.": "الطباعة، على HarmonyOS: لطباعة بطاقة الاسترداد عندما تطلب ذلك."
 }
