@@ -9,8 +9,17 @@ All notable changes to cbb are documented in this file. The format follows
 ### Added
 - Store screenshots of the Wear OS app for Google Play, in English and Russian, drawn by a test
   like the phone's.
+- The Android app runs on 32-bit x86 phones and tablets: the core is built for x86 too, beside
+  ARM64, ARMv7 and x86-64. The app leaves out the libraries of other processors, so no store
+  offers it to a phone it cannot start on, and every APK and bundle is checked for it.
+- Each release sends its Google Play bundles, the phone's and the Wear OS app's, to Google
+  Play's internal testing track with the release notes (`tools/playupload`).
 
 ### Changed
+- RuStore gets the Android app as a bundle, `cbb-rustore-android-X.Y.Z.aab`, signed with
+  RuStore's own upload key and published by RuStore with the app signing key it holds, as Google
+  Play does; the release no longer carries `cbb-rustore-android-X.Y.Z.apk`. The release fails if
+  a store's bundle carries the release key or the other store's.
 - `cbb help` is one screen of the commands most people need, grouped by task. `cbb help advanced`
   shows the admins', away-from-home and remote-control commands, `cbb help all` every command a
   person types, and `cbb help COMMAND` one command. The help says "main device" for the group's

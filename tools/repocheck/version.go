@@ -4,17 +4,23 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
 	"path"
 	"regexp"
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
 
 // androidVersion is the file with the Android apps' version, which their
 // builds and F-Droid read (docs/apps.md, "F-Droid").
 const androidVersion = "apps/android/version.properties"
+
+// releaseNotes is where F-Droid and Google Play (tools/playupload) read a
+// release's notes, one file per version code.
+const releaseNotes = "apps/android/app/fastlane/metadata/android/en-US/changelogs/"
 
 // released matches a release's heading in CHANGELOG.md.
 var released = regexp.MustCompile(`(?m)^## \[(\d+)\.(\d+)\.(\d+)\] - `)
@@ -96,5 +102,32 @@ func checkAndroidVersion(files map[string][]byte) []string {
 	if want := strconv.Itoa(n[0]*10000 + n[1]*100 + n[2]); props["versionCode"] != want {
 		problems = append(problems, fmt.Sprintf("%s: versionCode is %q, want %s for the last release", androidVersion, props["versionCode"], want))
 	}
-	return problems
+	return append(problems, checkReleaseNotes(files, props["versionCode"])...)
+}
+
+// checkReleaseNotes checks that the release pull request wrote the
+// release's notes for F-Droid and Google Play, within their 500 characters,
+// once the repository keeps such notes at all.
+func checkReleaseNotes(files map[string][]byte, code string) []string {
+	kept := false
+	for name := range files {
+		if strings.HasPrefix(name, releaseNotes) {
+			kept = true
+			break
+		}
+	}
+	if !kept || code == "" {
+		return nil
+	}
+	name := releaseNotes + code + ".txt"
+	notes, ok := files[name]
+	if !ok {
+		return []string{name + ": missing; the release's notes for F-Droid and Google Play"}
+	}
+	if n := utf8.RuneCount(bytes.TrimSpace(notes)); n > 500 {
+		return []string{fmt.Sprintf("%s: %d characters, F-Droid and Google Play take at most 500", name, n)}
+	} else if n == 0 {
+		return []string{name + ": empty"}
+	}
+	return nil
 }

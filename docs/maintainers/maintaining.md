@@ -119,7 +119,7 @@ Store all release keys as environment secrets in **Settings → Environments →
 repository secrets (a repository secret is accessible to any workflow on any branch).
 
 The jobs that read these secrets name the `release` environment: `build`, `macos-app`, `testflight`,
-`android`, and `openwrt-feed` in `.github/workflows/release.yml`, and `homebrew` in
+`android`, `google-play`, and `openwrt-feed` in `.github/workflows/release.yml`, and `homebrew` in
 `.github/workflows/published.yml`. `tools/repocheck` fails if any job in either workflow reads a
 secret outside the `release` environment. To verify secrets without releasing, trigger a manual run
 from `main` with an empty tag input (a manual run with a tag input is a rehearsal that reads no
@@ -129,6 +129,8 @@ secrets; see [A rehearsal of a release](#a-rehearsal-of-a-release)).
 |---|---|---|
 | `CBB_ANDROID_KEYSTORE_BASE64`, `CBB_ANDROID_KEYSTORE_PASSWORD`, `CBB_ANDROID_KEY_ALIAS`, `CBB_ANDROID_KEY_PASSWORD` | Android release signing key | [Android signing key](#android-signing-key) |
 | `CBB_PLAY_UPLOAD_KEYSTORE_BASE64`, `CBB_PLAY_UPLOAD_KEYSTORE_PASSWORD`, `CBB_PLAY_UPLOAD_KEY_ALIAS`, `CBB_PLAY_UPLOAD_KEY_PASSWORD` | Google Play upload key for the Play bundles | [Google Play](#google-play) |
+| `CBB_PLAY_SERVICE_ACCOUNT_JSON` | Google Cloud service account key that sends the Play bundles to the internal testing track | [Google Play](#google-play) |
+| `CBB_RUSTORE_ANDROID_UPLOAD_KEYSTORE_BASE64`, `CBB_RUSTORE_ANDROID_UPLOAD_KEYSTORE_PASSWORD`, `CBB_RUSTORE_ANDROID_UPLOAD_KEY_ALIAS`, `CBB_RUSTORE_ANDROID_UPLOAD_KEY_PASSWORD` | RuStore upload key for the RuStore bundle | [RuStore](#rustore) |
 | `CBB_WINDOWS_CERT_BASE64`, `CBB_WINDOWS_CERT_PASSWORD` | Windows Authenticode certificate | [Signing for Windows](#signing-for-windows) |
 | `CBB_APPLE_DEVID_APP_P12`, `CBB_APPLE_DEVID_APP_PASSWORD` | Apple Developer ID Application certificate | [Signing for macOS](#signing-for-macos) |
 | `CBB_APPLE_DEVID_INSTALLER_P12`, `CBB_APPLE_DEVID_INSTALLER_PASSWORD` | Apple Developer ID Installer certificate (`.pkg`) | [Signing for macOS](#signing-for-macos) |
@@ -287,7 +289,8 @@ Companion workflows outside `ci.yml`:
      `apps/silica/packaging/sailfish/harbour-cbb.spec`: update `Version:` to `X.Y.Z`
      (`tools/repocheck` checks these against `CHANGELOG.md`).
    - `apps/android/app/fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`: add the
-     F-Droid release notes (at most 500 characters).
+     release notes F-Droid and Google Play show (at most 500 characters; `tools/repocheck` fails
+     without them).
 2. Merge the pull request once `ci-ok` and `prcheck` pass.
 3. Tag `main` and push the tag (never build releases on a workstation):
 
@@ -1054,10 +1057,13 @@ To verify macOS signing and notarization without a release, trigger `release.yml
 ## Android signing key
 
 The `android` job in `.github/workflows/release.yml` builds three signed APKs from the tag—the full
-phone build (`cbb-X.Y.Z.apk`), the F-Droid build (`cbb-fdroid-X.Y.Z.apk`, published once more as
-`cbb-rustore-android-X.Y.Z.apk` for RuStore), and the Wear OS app (`cbb-wear-X.Y.Z.apk`)—verifies all three
-with `apksigner verify --print-certs`, and generates
-`sbom-android.cdx.json`. Android accepts app updates only when signed with the same key, so create
+phone build (`cbb-X.Y.Z.apk`), the F-Droid build (`cbb-fdroid-X.Y.Z.apk`), and the Wear OS app
+(`cbb-wear-X.Y.Z.apk`)—verifies all three with `apksigner verify --print-certs`, checks with
+`apps/android/abis.sh` that every processor the phone's APKs carry libraries for (`arm64-v8a`,
+`armeabi-v7a`, `x86`, `x86_64`) has the core `libcbb_ffi.so`, and generates
+`sbom-android.cdx.json`. The store bundles ([Google Play](#google-play), [RuStore](#rustore)) are
+signed with each store's own upload key; the job fails if a bundle carries the release key's
+certificate or the other store's. Android accepts app updates only when signed with the same key, so create
 the keystore once and keep an encrypted offline backup permanently:
 
 ```sh
@@ -1198,7 +1204,32 @@ printf upload | gh secret set CBB_PLAY_UPLOAD_KEY_ALIAS -R HunterEwok/cbb --env 
 gh secret set CBB_PLAY_UPLOAD_KEY_PASSWORD -R HunterEwok/cbb --env release
 ```
 
-Without these secrets the release has no bundles for Google Play and warns. CI's `android` job
+Without these secrets the release has no bundles for Google Play and warns.
+
+After the draft release exists, the `google-play` job sends both bundles to the **Internal
+testing** track in one edit with `tools/playupload` (the Google Play Developer API): the phone's
+bundle to `internal`, the Wear OS app's to the Wear OS form factor's own track (`wear:internal`),
+with the release notes of `apps/android/app/fastlane/metadata/android/<locale>/changelogs/<versionCode>.txt`
+(the phone's version code). It skips pre-releases, whose version code is the release's too, and
+never touches production: moving a release to closed testing or production stays a click in Play
+Console. Without `CBB_PLAY_SERVICE_ACCOUNT_JSON` it warns and the bundles go up by hand from the
+`google-play` artifact. Create the service account once:
+
+1. In Google Cloud Console, in the project `cbb-primary`, enable the **Google Play Android
+   Developer API** and create the service account `play-upload` with no project role; add a JSON
+   key to it.
+2. In Play Console, **Users and permissions → Invite new users**: the service account's address,
+   with the app `tools.cbb` only and only **Release apps to testing tracks** (and **View app
+   information**).
+3. Store the key and delete the downloaded file:
+
+   ```sh
+   gh secret set CBB_PLAY_SERVICE_ACCOUNT_JSON -R HunterEwok/cbb --env release < play-upload.json
+   rm play-upload.json
+   ```
+
+The Wear OS form factor must be added in Play Console (**Test and release → Advanced settings →
+Form factors**) before its track takes a bundle. CI's `android` job
 builds the play bundle on every pull request and fails if the play APK asks for
 `REQUEST_INSTALL_PACKAGES` or `UPDATE_PACKAGES_WITHOUT_USER_ACTION`.
 
@@ -1219,16 +1250,37 @@ In Play Console (the account is a personal one):
 
 ## RuStore
 
-RuStore takes the Android app and the Aurora OS app, each with the project's own signature, so
-RuStore holds no signing key:
+RuStore takes the Android app as a bundle and the Aurora OS app as RPMs:
 
-- **Android**: upload the signed `cbb-rustore-android-X.Y.Z.apk` from the release, not a bundle. It is
-  the F-Droid build under RuStore's own name: no self-update and no Google services, and the
-  release certificate it shares with the GitHub and F-Droid builds lets the three update each
-  other.
+- **Android**: upload `cbb-rustore-android-X.Y.Z.aab` from the `rustore` workflow artifact (kept
+  for 7 days, not a release asset). It is the `fdroid` flavor's bundle (`:app:bundleFdroidRelease`):
+  no self-update, no Google services, push through UnifiedPush, no Wear OS app. As with Google
+  Play, the bundle is signed with an **upload key**, and RuStore signs what it publishes with the
+  **app signing key** it was given once, made by the project and never the release key: RuStore's
+  build and the GitHub, F-Droid or Google Play builds do not update each other.
 - **Aurora OS** (Aurora OS 5 only): upload `cbb-rustore-aurora-X.Y.Z-32bit.rpm` into the 32-bit
   field and `cbb-rustore-aurora-X.Y.Z-64bit.rpm` into the 64-bit one, from the release, signed with
   the `regular` developer certificate ([Signing for Aurora OS](#signing-for-aurora-os)).
+
+The two Android keys live on the maintainer's Mac in `~/.config/cbb-release/rustore-android/`,
+with their passwords in the password manager. They were made once:
+
+```sh
+cd ~/.config/cbb-release/rustore-android
+keytool -genkeypair -v -keystore cbb-rustore-android-signing.jks -alias cbb \
+  -keyalg RSA -keysize 4096 -validity 36500 -dname "CN=cbb Android"
+keytool -genkeypair -v -keystore cbb-rustore-android-upload.jks -alias upload \
+  -keyalg RSA -keysize 4096 -validity 36500 -dname "CN=cbb Android"
+keytool -exportcert -rfc -alias upload -keystore cbb-rustore-android-upload.jks -file upload-cert.pem
+base64 -i cbb-rustore-android-upload.jks | gh secret set CBB_RUSTORE_ANDROID_UPLOAD_KEYSTORE_BASE64 -R HunterEwok/cbb --env release
+gh secret set CBB_RUSTORE_ANDROID_UPLOAD_KEYSTORE_PASSWORD -R HunterEwok/cbb --env release
+printf upload | gh secret set CBB_RUSTORE_ANDROID_UPLOAD_KEY_ALIAS -R HunterEwok/cbb --env release
+gh secret set CBB_RUSTORE_ANDROID_UPLOAD_KEY_PASSWORD -R HunterEwok/cbb --env release
+```
+
+In RuStore Console, the app's signing key went up encrypted with the PEPK tool and the command
+RuStore Console shows (it holds RuStore's encryption key), together with `upload-cert.pem`.
+Without the four secrets the release has no RuStore bundle and warns.
 
 Both need the RuStore Console developer account, the store texts (from
 `apps/android/app/fastlane/metadata/android/ru-RU` for Android), the pictures

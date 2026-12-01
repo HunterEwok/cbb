@@ -1026,9 +1026,13 @@ verified by `apps/harmony/check.sh`).
 ## Releasing the Android app
 
 Each release publishes `cbb-X.Y.Z.apk` (`full` flavor), `cbb-fdroid-X.Y.Z.apk` (`fdroid` flavor),
-the same file again as `cbb-rustore-android-X.Y.Z.apk` for RuStore, and `cbb-wear-X.Y.Z.apk` (Wear OS),
-signed with the project's release key
-([maintaining.md](maintainers/maintaining.md#android-signing-key)).
+and `cbb-wear-X.Y.Z.apk` (Wear OS), signed with the project's release key
+([maintaining.md](maintainers/maintaining.md#android-signing-key)), and builds the store bundles
+as workflow artifacts: `cbb-play-X.Y.Z.aab` and `cbb-wear-play-X.Y.Z.aab` for Google Play,
+`cbb-rustore-android-X.Y.Z.aab` for RuStore. The phone app carries the core for the four
+processors Android 10 runs on (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`); `abiFilters` keeps
+out the folders of other processors that libraries such as JNA bring, so no store offers the app
+to a phone it cannot start on, and `apps/android/abis.sh` checks every APK and bundle for it.
 
 ### Updates
 
@@ -1064,8 +1068,9 @@ once a day on foreground launch.
 - **`fdroid` (`cbb-fdroid-X.Y.Z.apk`):** Contains no Google Play services or Firebase dependencies.
   Uses a no-op `WatchLink` (`src/fdroid/.../WatchLink.kt`), UnifiedPush
   (`org.unifiedpush.android:connector` in `src/fdroid/.../PushPlatform.kt`) for sealed push, and
-  `BuildConfig.STORE = "org.fdroid.fdroid"` with no installer permissions. RuStore takes the same
-  APK, published as `cbb-rustore-android-X.Y.Z.apk` ([Maintaining: RuStore](maintainers/maintaining.md#rustore)).
+  `BuildConfig.STORE = "org.fdroid.fdroid"` with no installer permissions. RuStore takes its
+  bundle, `cbb-rustore-android-X.Y.Z.aab`, which RuStore signs with its own app signing key
+  ([Maintaining: RuStore](maintainers/maintaining.md#rustore)).
 
 All three share application ID `tools.cbb`. `full` and `fdroid` share the release signing key, so
 users can switch between them in place while keeping group state and settings; `play` has Google

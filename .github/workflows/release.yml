@@ -477,6 +477,12 @@ jobs:
           PLAY_KEYSTORE_PASSWORD: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_PLAY_UPLOAD_KEYSTORE_PASSWORD || '' }}
           PLAY_KEY_ALIAS: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_PLAY_UPLOAD_KEY_ALIAS || '' }}
           PLAY_KEY_PASSWORD: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_PLAY_UPLOAD_KEY_PASSWORD || '' }}
+          # RuStore's upload key, which signs the bundle for RuStore; RuStore signs what it
+          # publishes with the app signing key it was given (docs/maintainers/maintaining.md, "RuStore").
+          RUSTORE_KEYSTORE_BASE64: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_RUSTORE_ANDROID_UPLOAD_KEYSTORE_BASE64 || '' }}
+          RUSTORE_KEYSTORE_PASSWORD: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_RUSTORE_ANDROID_UPLOAD_KEYSTORE_PASSWORD || '' }}
+          RUSTORE_KEY_ALIAS: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_RUSTORE_ANDROID_UPLOAD_KEY_ALIAS || '' }}
+          RUSTORE_KEY_PASSWORD: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_RUSTORE_ANDROID_UPLOAD_KEY_PASSWORD || '' }}
         run: |
           mkdir -p "$RUNNER_TEMP/dist"
           if [ -z "$KEYSTORE_BASE64" ]; then
@@ -513,7 +519,7 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$(sed -n 's/^cbb.ndk=//p' gradle.properties)" >/dev/null </dev/null
           # The Rust the core's libraries are built with (ffi/), and cargo-ndk.
           rustup toolchain install "$(sed -n 's/^cbb.rust=//p' gradle.properties)" --profile minimal \
-            --target aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+            --target aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
           cargo install --locked cargo-ndk@4.1.2
           # The full build for GitHub and the fdroid one, which F-Droid builds again from the
           # tag and publishes with this signature when the two are the same (docs/apps.md, "F-Droid").
@@ -522,11 +528,20 @@ jobs:
           apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
           "$apksigner" verify --print-certs app/build/outputs/apk/full/release/app-full-release.apk
           "$apksigner" verify --print-certs app/build/outputs/apk/fdroid/release/app-fdroid-release.apk
+          # Each store's bundle is signed with that store's upload key, never with the release
+          # key nor another store's: the certificates' SHA-256, lower case without colons.
+          release_cert=$("$apksigner" verify --print-certs app/build/outputs/apk/full/release/app-full-release.apk |
+            sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          [ -n "$release_cert" ] || { echo "::error::no certificate in the full APK"; exit 1; }
+          bundle_cert() {
+            keytool -printcert -jarfile "$1" | sed -n 's/^.*SHA256: //p' | head -n 1 | tr -d ':' | tr 'A-F' 'a-f'
+          }
+          play_cert=
           "$apksigner" verify --print-certs wear/build/outputs/apk/release/wear-release.apk
+          # Every processor the APKs carry libraries for has the core (abis.sh).
+          sh abis.sh app/build/outputs/apk/full/release/app-full-release.apk app/build/outputs/apk/fdroid/release/app-fdroid-release.apk
           cp app/build/outputs/apk/full/release/app-full-release.apk "$RUNNER_TEMP/dist/cbb-$version.apk"
           cp app/build/outputs/apk/fdroid/release/app-fdroid-release.apk "$RUNNER_TEMP/dist/cbb-fdroid-$version.apk"
-          # RuStore takes the same build under its own name, so that each store has its file.
-          cp app/build/outputs/apk/fdroid/release/app-fdroid-release.apk "$RUNNER_TEMP/dist/cbb-rustore-android-$version.apk"
           cp wear/build/outputs/apk/release/wear-release.apk "$RUNNER_TEMP/dist/cbb-wear-$version.apk"
           # The bundles for Google Play, the play build and the Wear OS app, signed with the
           # upload key; they go to Google Play by hand (docs/maintainers/maintaining.md,
@@ -545,11 +560,47 @@ jobs:
             rm -f "$CBB_ANDROID_KEYSTORE"
             for aab in app/build/outputs/bundle/playRelease/app-play-release.aab wear/build/outputs/bundle/release/wear-release.aab; do
               jarsigner -verify "$aab" >/dev/null
+              cert=$(bundle_cert "$aab")
+              if [ -z "$cert" ] || [ "$cert" = "$release_cert" ]; then
+                echo "::error::$aab is not signed with Google Play's upload key"
+                exit 1
+              fi
+              play_cert=$cert
             done
+            sh abis.sh app/build/outputs/bundle/playRelease/app-play-release.aab
             cp app/build/outputs/bundle/playRelease/app-play-release.aab "$RUNNER_TEMP/play/cbb-play-$version.aab"
             cp wear/build/outputs/bundle/release/wear-release.aab "$RUNNER_TEMP/play/cbb-wear-play-$version.aab"
           else
             echo "::warning::no Google Play upload key in the secrets; no bundles for Google Play"
+          fi
+          # The bundle for RuStore: the fdroid build (no Google services, push through
+          # UnifiedPush, no update of its own), signed with RuStore's upload key; it goes to
+          # RuStore by hand (docs/maintainers/maintaining.md, "RuStore"), not to the release.
+          # RuStore has no watch, so the phone's bundle alone, with the phone's version code.
+          if [ -n "$RUSTORE_KEYSTORE_BASE64" ]; then
+            mkdir -p "$RUNNER_TEMP/rustore"
+            printf '%s' "$RUSTORE_KEYSTORE_BASE64" | base64 -d >"$RUNNER_TEMP/rustore-upload.jks"
+            export CBB_ANDROID_KEYSTORE="$RUNNER_TEMP/rustore-upload.jks" \
+              CBB_ANDROID_KEYSTORE_PASSWORD="$RUSTORE_KEYSTORE_PASSWORD" \
+              CBB_ANDROID_KEY_ALIAS="$RUSTORE_KEY_ALIAS" \
+              CBB_ANDROID_KEY_PASSWORD="$RUSTORE_KEY_PASSWORD"
+            ./gradlew --no-daemon :app:bundleFdroidRelease "$@"
+            rm -f "$CBB_ANDROID_KEYSTORE"
+            aab=app/build/outputs/bundle/fdroidRelease/app-fdroid-release.aab
+            jarsigner -verify "$aab" >/dev/null
+            sh abis.sh "$aab"
+            # Signed with RuStore's upload key, not the release key nor Google Play's: RuStore
+            # took its upload certificate once, and the release key's would let RuStore's build
+            # claim to update GitHub's and F-Droid's.
+            cert=$(bundle_cert "$aab")
+            if [ -z "$cert" ] || [ "$cert" = "$release_cert" ] || [ "$cert" = "$play_cert" ]; then
+              echo "::error::$aab is not signed with RuStore's upload key"
+              exit 1
+            fi
+            echo "RuStore's bundle: upload certificate SHA-256 $cert"
+            cp "$aab" "$RUNNER_TEMP/rustore/cbb-rustore-android-$version.aab"
+          else
+            echo "::warning::no RuStore upload key in the secrets; no bundle for RuStore"
           fi
           # What the three are built from (tools/sbom); the Rust core and the Go
           # tunnel inside them are in the release's other bills of materials. The play
@@ -568,6 +619,13 @@ jobs:
         with:
           name: google-play
           path: ${{ runner.temp }}/play/
+          if-no-files-found: ignore
+          retention-days: 7
+      # The bundle for RuStore, kept for a week to upload in RuStore Console.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rustore
+          path: ${{ runner.temp }}/rustore/
           if-no-files-found: ignore
           retention-days: 7
 
@@ -750,7 +808,7 @@ jobs:
             -target x86_64-unknown-linux-musl,aarch64-unknown-linux-musl,armv7-unknown-linux-musleabihf,arm-unknown-linux-musleabihf,mips-unknown-linux-musl,mipsel-unknown-linux-musl,x86_64-unknown-freebsd,aarch64-unknown-freebsd,x86_64-apple-darwin,aarch64-apple-darwin,x86_64-pc-windows-gnu,aarch64-pc-windows-gnullvm
           go run ./tools/sbom cargo -o dist/sbom-phone-core.cdx.json -version "$TAG" -manifest Cargo.toml \
             -package cbb-ffi \
-            -target aarch64-apple-ios,aarch64-apple-ios-sim,aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+            -target aarch64-apple-ios,aarch64-apple-ios-sim,aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
           go run ./tools/sbom swift -o dist/sbom-ios-kit.cdx.json -version "$TAG" apps/ios/CBBKit/Package.resolved
       - name: checksums
         run: |
@@ -759,8 +817,9 @@ jobs:
           sh packaging/l10n-embed.sh packaging/get.sh >dist/get.sh
           sh packaging/l10n-embed.sh packaging/windows/get.ps1 >dist/get.ps1
           cd dist
-          # The Google Play bundles came with every other artifact; they go to
-          # Google Play by hand from the google-play artifact, not to the release.
+          # The bundles for Google Play and RuStore came with every other artifact; they
+          # go to the stores by hand from the google-play and rustore artifacts, not to
+          # the release.
           rm -f -- *.aab
           set -- *.tar.gz *.zip get.sh get.ps1 *.cdx.json
           for f in *.apk *.pkg *.rpm; do [ -e "$f" ] && set -- "$@" "$f"; done
@@ -853,6 +912,45 @@ jobs:
           gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" \
             --title "cbb $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" \
             --generate-notes --verify-tag --draft $prerelease
+
+  google-play:
+    # The bundles of the google-play artifact to Google Play's internal testing track,
+    # the phone's and the Wear OS app's, with the release notes of fastlane's changelogs
+    # (tools/playupload; docs/maintainers/maintaining.md, "Google Play"). A release only,
+    # not a pre-release: a pre-release's version code is the release's too, and Google
+    # Play takes each version code once. Moving to a wider track stays in Play Console.
+    if: github.event_name == 'push' && github.ref_type == 'tag' && !contains(github.ref_name, '-')
+    needs: [release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: release # the service account's key
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: google-play
+          path: ${{ runner.temp }}/play
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false # a release builds from scratch
+      - name: send the bundles to the internal testing track
+        env:
+          SERVICE_ACCOUNT_JSON: ${{ secrets.CBB_PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$SERVICE_ACCOUNT_JSON" ]; then
+            echo "::warning::no CBB_PLAY_SERVICE_ACCOUNT_JSON in the secrets; the bundles go to Google Play by hand"
+            exit 0
+          fi
+          version=${GITHUB_REF_NAME#v}
+          key=$RUNNER_TEMP/play-service-account.json
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$SERVICE_ACCOUNT_JSON" >"$key"
+          go run ./tools/playupload -key "$key" -track internal \
+            -notes apps/android/app/fastlane/metadata/android \
+            "$RUNNER_TEMP/play/cbb-play-$version.aab" "$RUNNER_TEMP/play/cbb-wear-play-$version.aab"
 
   docker:
     # The image of packaging/docker, from the release's own Linux archives, so

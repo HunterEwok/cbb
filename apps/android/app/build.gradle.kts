@@ -37,6 +37,12 @@ android {
         // too; a build by hand from a branch may pass its own: -PversionName=1.2.3-dev.
         versionCode = (findProperty("versionCode") as String? ?: release.getProperty("versionCode")).toInt()
         versionName = findProperty("versionName") as String? ?: release.getProperty("versionName")
+        // The processors Android 10 runs on, each with the core (ffi/bind.sh android builds
+        // the four): a library's folder for another one (JNA's armeabi and MIPS) would only
+        // offer the app to a phone that cannot run it. abis.sh checks every build.
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+        }
         // The instrumented tests on an emulator in a group with the bench's fleet
         // (src/androidTest, tools/bench's phone suite).
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

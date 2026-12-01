@@ -127,7 +127,6 @@ gh attestation verify cbb-linux-arm64.tar.gz --repo HunterEwok/cbb
 | \`cbb-$version.apk\` | Android 10 and later, signed with the project's release key |
 | \`cbb-wear-$version.apk\` | Wear OS 3 and later, through the paired Android phone, signed with the same key |
 | \`cbb-fdroid-$version.apk\` | the F-Droid build: no Wear OS watch, updated by F-Droid, signed with the same key |
-| \`cbb-rustore-android-$version.apk\` | the same build as the F-Droid one, for RuStore |
 | \`cbb-rustore-aurora-$version-32bit.rpm\` | Aurora OS 5 on 32-bit ARM (armv7hl), for RuStore or a phone, signed with the developer certificate |
 | \`cbb-rustore-aurora-$version-64bit.rpm\` | Aurora OS 5 on 64-bit ARM (aarch64), the same |
 | \`get.sh\` | the installer for Linux, OpenWrt, macOS and FreeBSD |
