@@ -307,8 +307,14 @@ struct MenuContent: View {
         Button { open(); model.settingsShown = true } label: { Text("Settings…") }
             .keyboardShortcut(",")
         if model.problem == nil, let version = model.status?.update, !version.isEmpty {
-            Button { Task { await model.update() } } label: { Text("Update to \(version)") }
-                .disabled(model.busy)
+            // Homebrew's copy updates through brew: the window's card shows
+            // its command.
+            if model.status?.updateCommand.isEmpty == false {
+                Button { open() } label: { Text("Update to \(version)") }
+            } else {
+                Button { Task { await model.update() } } label: { Text("Update to \(version)") }
+                    .disabled(model.busy)
+            }
         }
         Divider()
         Button { NSApp.terminate(nil) } label: { Text("Quit") }.keyboardShortcut("q")

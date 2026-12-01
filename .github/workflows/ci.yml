@@ -513,8 +513,19 @@ jobs:
           opt="$(brew --prefix)/opt/cbb"
           share="$opt/share/cbb/packaging/macos"
           daemon=tools.cbb
+          fw=/usr/libexec/ApplicationFirewall/socketfilterfw
+          # The installer speaks of the firewall only when it is on; the
+          # rule is added and the answer kept either way.
+          said() {
+            if "$fw" --getglobalstate | grep -q enabled; then
+              grep -q "$1" "$RUNNER_TEMP/install.out"
+            elif grep -qi firewall "$RUNNER_TEMP/install.out"; then
+              echo "install.sh spoke of a firewall that is off" >&2
+              exit 1
+            fi
+          }
           sudo sh "$share/install.sh" --express --in-place "$opt/bin/cbb" | tee "$RUNNER_TEMP/install.out"
-          grep -q 'express installation' "$RUNNER_TEMP/install.out"
+          said 'express installation'
           grep -qx yes /etc/cbb/firewall.answer
           # The service, which holds the group's keys, runs a root-owned copy, never the
           # binary Homebrew's user may replace; the agent runs Homebrew's.
@@ -530,11 +541,11 @@ jobs:
           plutil -lint "/Library/LaunchDaemons/$daemon.plist" "/Library/LaunchAgents/$daemon.agent.plist"
           for _ in $(seq 20); do sudo "$opt/bin/cbb" status && break; sleep 0.5; done
           sudo "$opt/bin/cbb" status | grep -q 'Not in a group'
-          fw=/usr/libexec/ApplicationFirewall/socketfilterfw
           sudo "$fw" --listapps | grep -qF "$service"
           # Again, as after an upgrade: it restarts the service and keeps the answer.
           sudo sh "$share/install.sh" --in-place "$opt/bin/cbb" | tee "$RUNNER_TEMP/install.out"
-          grep -q 'as answered before' "$RUNNER_TEMP/install.out"
+          said 'as answered before'
+          grep -qx yes /etc/cbb/firewall.answer
           sudo "$fw" --listapps | grep -qF "$service"
           for _ in $(seq 20); do sudo "$opt/bin/cbb" status && break; sleep 0.5; done
           sudo sh "$share/uninstall.sh" --purge
@@ -1341,7 +1352,7 @@ jobs:
         run: |
           printf 'NAME="SteamOS"\nID=steamos\n' >"$RUNNER_TEMP/os-release"
           sudo CBB_OS_RELEASE="$RUNNER_TEMP/os-release" CBB_FIREWALL=no sh packaging/linux/install.sh --auto-update off "$RUNNER_TEMP/cbb" | tee "$RUNNER_TEMP/out"
-          grep -q 'sudo /opt/cbb/bin/cbb pair' "$RUNNER_TEMP/out"
+          grep -qF 'sudo sh /opt/cbb/share/uninstall.sh' "$RUNNER_TEMP/out"
           test -x /opt/cbb/bin/cbb
           test ! -e /usr/local/bin/cbb
           test ! -e /usr/lib/sysusers.d/cbb.conf
@@ -2160,7 +2171,7 @@ jobs:
         working-directory: apps/android
         run: |
           rustup toolchain install "$(sed -n 's/^cbb.rust=//p' gradle.properties)" --profile minimal \
-            --target aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+            --target aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
           cargo install --locked cargo-ndk@4.1.2
       - name: build both builds of the app and the Wear OS app, and run their unit tests
         working-directory: apps/android
@@ -2169,12 +2180,15 @@ jobs:
         run: |
           # verifyRoborazziFullDebug is the full build's unit tests with the
           # screenshots compared with app/src/test/screenshots (ScreenshotTest).
-          ./gradlew --no-daemon --warning-mode fail :app:assembleDebug :app:assembleRelease :app:bundlePlayRelease \
+          ./gradlew --no-daemon --warning-mode fail :app:assembleDebug :app:assembleRelease :app:bundlePlayRelease :app:bundleFdroidRelease \
             :app:verifyRoborazziFullDebug :app:testFdroidDebugUnitTest \
             :app:lintFullDebug :app:lintPlayDebug :app:lintFdroidDebug \
             :shared:testDebugUnitTest :shared:createDebugUnitTestCoverageReport :shared:lintDebug \
             :wear:assembleDebug :wear:assembleRelease :wear:lintDebug
           cp shared/build/reports/coverage/test/debug/report.xml "$GITHUB_WORKSPACE/coverage-kotlin-watch.xml"
+          # Every processor the phone app's APKs and bundles carry libraries for has the
+          # core (abis.sh), as the release checks before a store sees them.
+          sh abis.sh app/build/outputs/apk/*/release/*.apk app/build/outputs/bundle/*Release/*.aab
       # What the phone and the watch share (WatchState and the design), for the
       # coverage job's row kotlin-watch.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -2262,7 +2276,7 @@ jobs:
         working-directory: apps/android
         run: |
           rustup toolchain install "$(sed -n 's/^cbb.rust=//p' gradle.properties)" --profile minimal \
-            --target aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+            --target aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
           cargo install --locked cargo-ndk@4.1.2
       - name: the fleet's cbb, and cbb-helper, cbb-forward and cbb-relay beside it
         run: |
@@ -2393,7 +2407,7 @@ jobs:
         working-directory: one/apps/android
         run: |
           rustup toolchain install "$(sed -n 's/^cbb.rust=//p' gradle.properties)" --profile minimal \
-            --target aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+            --target aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
           cargo install --locked cargo-ndk@4.1.2
       - name: Gradle from the cache
         id: gradle

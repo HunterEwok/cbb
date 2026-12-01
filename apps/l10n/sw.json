@@ -1263,6 +1263,8 @@
   "To act as a Bluetooth keyboard for a TV, a tablet or a computer.": "Ili kufanya kazi kama kibodi ya Bluetooth kwa TV, kompyuta kibao au kompyuta.",
   "To confirm each change to your group with your face, fingerprint or PIN.": "Ili kuthibitisha kila badiliko la kikundi chako kwa uso, alama ya kidole au PIN.",
   "To give a new watch the key, remove this one from the devices first.": "Ili kuipa saa mpya ufunguo, ondoa hii kwenye vifaa kwanza.",
+  "To install it, run in Terminal:": "Ili kuisakinisha, endesha katika Terminal:",
+  "To install it, run in a terminal:": "Ili kuisakinisha, endesha katika terminal:",
   "To move the group to another device of it: on a phone, choose Move the group to this phone in its settings and scan the code; on a computer, run cbb recovery and type the key.": "Kuhamishia kikundi kwenye kifaa kingine chake: kwenye simu, chagua Hamishia kikundi kwenye simu hii katika mipangilio yake na uchanganue msimbo; kwenye kompyuta, endesha cbb recovery na uandike ufunguo.",
   "Too many wrong codes. Try again with a new code.": "Misimbo mingi mno isiyo sahihi. Jaribu tena kwa msimbo mpya.",
   "Touch the YubiKey when it blinks, and keep it plugged in until this message goes.": "Gusa YubiKey inapomweka, na uiache imechomekwa hadi ujumbe huu uondoke.",

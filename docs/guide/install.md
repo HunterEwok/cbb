@@ -244,14 +244,16 @@ Connect Beyond Borders needs incoming **TCP port 8764** (or your custom member p
 port 5353** (mDNS), from your home network only.
 
 The installer detects your firewall (`ufw`, `firewalld`, `nftables`, or `iptables` on Linux;
-`pf`, `ipfw`, or OPNsense on FreeBSD; the macOS application firewall; Windows Firewall), lists
-every rule it needs, and prompts `Add these rules now? [y/N]` (`Add this rule now? [y/N]` on
-macOS):
+`pf`, `ipfw`, or OPNsense on FreeBSD; the macOS application firewall; Windows Firewall). When the
+firewall is off, the installer says nothing about it. When the firewall is on, it lists the ports it needs and
+asks whether Connect Beyond Borders may allow them and keep the rules current:
 
-- **Yes:** The installer adds the rules, keeps them updated on upgrades, and removes them on
-  uninstall without changing any other rules.
-- **No** (the default, and when no interactive terminal is attached): The installer adds no rules
-  and prints the exact commands for you to run yourself.
+- **Yes:** The installer adds the rules, says so in one line, keeps them updated on upgrades, and
+  removes them on uninstall without changing any other rules. On macOS and Windows, rules you
+  allowed earlier stay current while the firewall is off, ready for the day you turn it on.
+- **No** (the default, and when no interactive terminal is attached): The installer adds no rules,
+  says that the firewall blocks Connect Beyond Borders, and prints the exact commands for you to
+  run yourself.
 - **Unattended options:**
   - On Linux, macOS, and FreeBSD: pass `--express` to add rules without asking, or
     `--no-firewall` to decline and print the commands.
@@ -260,7 +262,7 @@ macOS):
 
 Firewall-specific behavior:
 
-- `nftables` and `iptables` always print manual commands only, because runtime rules do not
+- For `nftables` and `iptables`, the installer always prints manual commands only, because runtime rules do not
   survive a reboot.
 - FreeBSD `pf` places the rules in its own `cbb` anchor, loaded through three marked lines added
   to the end of `/etc/pf.conf` (removed on uninstall). FreeBSD `ipfw` adds them in rule set 17

@@ -317,9 +317,11 @@ documentation describes them.
   command on each computer. See [Consent to sync away from home](#consent-to-sync-away-from-home).
 - **59.** **Planned from 0.6.1.** Store uploads, signed as decided before the 0.6 tag because an
   Android signing key cannot change after install; each release builds the files for them:
-  - RuStore (Android): upload the signed `cbb-rustore-android-X.Y.Z.apk`, the F-Droid build (no self-updater, no Wear OS) rather
-    than an AAB so RuStore never holds the signing key and shares one certificate with GitHub and
-    F-Droid builds.
+  - RuStore (Android): upload `cbb-rustore-android-X.Y.Z.aab`, the `fdroid` flavor's bundle (no
+    self-updater, no Wear OS), signed with RuStore's upload key; RuStore publishes it with the
+    app signing key the project gave it, from 0.6.3.
+  - Google Play: the `google-play` job sends the phone's and the Wear OS app's bundles to the
+    internal testing track; closed testing and production stay in Play Console.
   - RuStore (Aurora OS): sign Aurora 5 RPMs and device test builds with the `regular` developer
     certificate (via the `aurora` workflow from `main` or a release tag), never the public test key
     refused by Aurora 5.2.
@@ -383,6 +385,11 @@ documentation describes them.
   clipboard's local file URLs, each sent as a files copy up to the Share limit. Today a phone
   sends files only through Share and Paste on it, and the button leaves copied files in the
   clipboard as they are.
+- **75.** **Planned for 0.7.** R8 for the Android apps, shrinking only (`isMinifyEnabled` with
+  `-dontobfuscate`): unused code of the libraries leaves the APKs and bundles, the names stay
+  real, so crash reports and Google Play's reports need no mapping file. Keep rules for JNA,
+  the core's JNI entry points, kotlinx.serialization and the protobuf messages; the release's
+  UI tests and the reproducible F-Droid build run on the shrunk build.
 
 ## Devices that are hard to type into
 

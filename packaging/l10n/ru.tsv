@@ -10,18 +10,11 @@ Firewall: closed the hub's UDP port %s.	Брандмауэр: UDP-порт ха�
   In Firewall > Rules on WAN: Pass, protocol UDP, source any, destination WAN address, port %s	  В Firewall > Rules на WAN: Pass, протокол UDP, источник any, назначение WAN address, порт %s
 %s [y/N]	%s [д/Н]
 No terminal to answer on; taken as No.	Нет терминала для ответа; считаем, что «нет».
-No firewall rules were added. CBB works only while the firewall allows the rules above. To add them by hand:	Правила брандмауэра не добавлены. CBB работает, только пока брандмауэр разрешает правила выше. Чтобы добавить их вручную:
-Firewall: no active firewall was found; no firewall rules are needed. If pf or ipfw is turned on later, run the installer again.	Брандмауэр: активный брандмауэр не найден, правила не нужны. Если позже включите pf или ipfw, запустите установщик ещё раз.
-Firewall: %s (active). CBB requires these rules:	Брандмауэр: %s (включён). CBB нужны такие правила:
-CBB does not change pfSense's rules, and runs there unsupported. Add them by hand:	CBB не меняет правила pfSense и работает там без поддержки. Добавьте их вручную:
  (express installation)	 (быстрая установка)
  (as answered before)	 (как ответили раньше)
 With Yes, CBB keeps these rules in its own pf anchor, which its plugin hook adds to OPNsense's ruleset; uninstalling removes both.	Если ответить «да», CBB держит эти правила в своём якоре pf, который его плагин добавляет в правила OPNsense; удаление CBB убирает и то и другое.
 With Yes, CBB keeps these rules in its own pf anchor and adds the lines that load it at the end of %s; uninstalling removes both.	Если ответить «да», CBB держит эти правила в своём якоре pf и добавляет строки, которые его загружают, в конец %s; удаление CBB убирает и то и другое.
 With Yes, CBB adds these rules to ipfw's set %s at every start, and removes them on uninstall.	Если ответить «да», CBB добавляет эти правила в набор ipfw %s при каждом запуске и убирает их при удалении.
-Add these rules now?	Добавить эти правила сейчас?
-To let CBB add and manage them, run the installer again with --express.	Чтобы CBB добавил их и следил за ними, запустите установщик ещё раз с --express.
-Added the rules above%s. CBB manages them from now on.	Правила выше добавлены%s. Теперь за ними следит CBB.
 run it as root	запустите от root
 neither pf nor ipfw is active; nothing was added.	ни pf, ни ipfw не включены; ничего не добавлено.
 failed (exit status %s). For every command it ran: CBB_ERROR_DETAILS=1, and run it again.	ошибка (код выхода %s). Чтобы увидеть каждую выполненную команду, задайте CBB_ERROR_DETAILS=1 и запустите ещё раз.
@@ -94,12 +87,8 @@ Not checked: the archive's build attestation (it needs gh, signed in). SHA256SUM
   %s. Allow incoming UDP 5353 from %s. Purpose: finding the group's devices (mDNS).	  %s. Разрешить входящие UDP 5353 из %s. Зачем: поиск устройств группы (mDNS).
 ufw: removed the CBB rules.	ufw: правила CBB удалены.
 firewalld: removed the CBB rules and service.	firewalld: правила и служба CBB удалены.
-No firewall rules were added. CBB works only while the firewall allows the rules above. To add them by hand, run:	Правила брандмауэра не добавлены. CBB работает, только пока брандмауэр разрешает правила выше. Чтобы добавить их вручную, выполните:
 Then make them permanent the way this system keeps its %s rules.	Затем сделайте их постоянными тем способом, каким эта система хранит правила %s.
-Firewall: no active firewall was found; no firewall rules are needed. If a firewall is turned on later, run the installer again.	Брандмауэр: активный брандмауэр не найден, правила не нужны. Если позже включите брандмауэр, запустите установщик ещё раз.
-cbb does not manage %s rules: rules added at run time do not survive a restart.	cbb не управляет правилами %s: правила, добавленные во время работы, не переживают перезагрузку.
  (kept from an earlier installation)	 (сохранено от прошлой установки)
-With Yes, CBB adds these rules, keeps them current on every update and removes them on uninstall.	Если ответить «да», CBB добавит эти правила, будет обновлять их при каждом обновлении и уберёт при удалении.
 run it with sudo	запустите через sudo
 no ufw or firewalld is active; nothing was added.	ни ufw, ни firewalld не включены; ничего не добавлено.
 %s needs root; a rootless install has no console or uinput helper	%s требует root; у установки без root нет помощников console и uinput
@@ -125,7 +114,6 @@ the desktop agent of %s did not start again; it starts at their next login	аг�
 cbb global allow failed; run sudo cbb global allow once the service runs.	cbb global allow не удалось; выполните sudo cbb global allow, когда служба заработает.
 CBB is running on TCP port %s. To remove it: sudo sh %s/uninstall.sh	CBB работает на TCP-порту %s. Удалить: sudo sh %s/uninstall.sh
 Next: open a pairing window on a device of the group, then run sudo -u cbb %s pair -code here and type the six digits it shows.	Дальше: откройте окно сопряжения на устройстве группы, затем запустите здесь sudo -u cbb %s pair -code и введите шесть цифр, которые оно показывает.
-Next: open a pairing window on a device of the group, then run sudo %s pair -code here and type the six digits it shows.	Дальше: откройте окно сопряжения на устройстве группы, затем запустите здесь sudo %s pair -code и введите шесть цифр, которые оно показывает.
 CBB is removed. Its keys stay in %s/cbb for a reinstall; --purge removes them.	CBB удалён. Его ключи остаются в %s/cbb для переустановки; --purge удаляет и их.
 CBB is removed. Its keys stay in /var/lib/cbb for a reinstall; --purge removes them.	CBB удалён. Его ключи остаются в /var/lib/cbb для переустановки; --purge удаляет и их.
 %s does not run on this Mac	%s не запускается на этом Mac
@@ -133,16 +121,7 @@ CBB is removed. Its keys stay in /var/lib/cbb for a reinstall; --purge removes t
 --in-place needs a path of letters, digits and / . _ + -, not %s	--in-place требует путь из букв, цифр и / . _ + -, а не %s
 %s is a link, likely Homebrew's; run this with --in-place %s	%s — ссылка, вероятно от Homebrew; запустите это с --in-place %s
 100.64.0.0/10 counts as the home network on this Mac (--home-cgnat on).	На этом Mac 100.64.0.0/10 считается домашней сетью (--home-cgnat on).
-Firewall: the macOS application firewall (on). CBB requires this rule:	Брандмауэр: брандмауэр приложений macOS (включён). CBB нужно такое правило:
-Firewall: the macOS application firewall (off). CBB requires this rule:	Брандмауэр: брандмауэр приложений macOS (выключен). CBB нужно такое правило:
-  1. Allow incoming connections to %s. Purpose: connections from the group's devices on TCP %s and finding them on UDP 5353 (mDNS). The application firewall allows a program on every port and from every address; CBB itself accepts only the home network.	  1. Разрешить входящие подключения к %s. Зачем: подключения устройств группы по TCP %s и их поиск по UDP 5353 (mDNS). Брандмауэр приложений разрешает программе все порты и все адреса; сам CBB принимает только домашнюю сеть.
-With Yes, CBB adds this rule, keeps it current on every update and removes it on uninstall.	Если ответить «да», CBB добавит это правило, будет обновлять его при каждом обновлении и уберёт при удалении.
-Add this rule now? [y/N]	Добавить это правило сейчас? [д/Н]
-Added the rule above%s. CBB manages it from now on.	Правило выше добавлено%s. Теперь за ним следит CBB.
-No firewall rule was added. CBB works only while the firewall allows the rule above. To add it by hand, run:	Правило брандмауэра не добавлено. CBB работает, только пока брандмауэр разрешает правило выше. Чтобы добавить его вручную, выполните:
-To let CBB add and manage it, run the installer again with --express.	Чтобы CBB добавил его и следил за ним, запустите установщик ещё раз с --express.
 CBB is running on TCP port %s, in its group.	CBB работает на TCP-порту %s, в своей группе.
-CBB is running on TCP port %s. Join a group: open a pairing window on a device of the group, then run sudo cbb pair -code and type the six digits it shows; or start a group: sudo cbb new.	CBB работает на TCP-порту %s. Войти в группу: откройте окно сопряжения на устройстве группы, затем запустите sudo cbb pair -code и введите шесть цифр, которые оно показывает; или создать группу: sudo cbb new.
 CBB is removed, with this Mac's keys; it left its group.	CBB удалён вместе с ключами этого Mac; он вышел из группы.
 CBB is removed. Its keys stay in %s/state for a reinstall; --purge removes them.	CBB удалён. Его ключи остаются в %s/state для переустановки; --purge удаляет и их.
 this installer is for OpenWrt	этот установщик для OpenWrt
@@ -207,14 +186,6 @@ narrowing %s	ограничение доступа к %s
 allowing cbb in Windows Firewall	разрешение cbb в брандмауэре Windows
 the local subnet	локальной подсети
 the local subnet and 100.64.0.0/10	локальной подсети и 100.64.0.0/10
-Firewall: Windows Firewall (on for %s). CBB requires these rules:	Брандмауэр: брандмауэр Windows (включён для %s). CBB нужны такие правила:
-Firewall: Windows Firewall (off). CBB requires these rules:	Брандмауэр: брандмауэр Windows (выключен). CBB нужны такие правила:
-  1. Allow incoming TCP %s from %s to %s. Purpose: connections from the group's devices.	  1. Разрешить входящие TCP %s из %s к %s. Зачем: подключения устройств группы.
-  2. Allow incoming UDP 5353 from %s to %s. Purpose: finding the group's devices (mDNS).	  2. Разрешить входящие UDP 5353 из %s к %s. Зачем: поиск устройств группы (mDNS).
-Add these rules now? [y/N]	Добавить эти правила сейчас? [д/Н]
-Add these rules now? [y/N] No console to answer on; taken as No.	Добавить эти правила сейчас? [д/Н] Нет консоли для ответа; считаем, что «нет».
-No firewall rules were added. CBB works only while the firewall allows the rules above. To add them by hand, run in an administrator PowerShell:	Правила брандмауэра не добавлены. CBB работает, только пока брандмауэр разрешает правила выше. Чтобы добавить их вручную, выполните в PowerShell администратора:
-To let CBB add and manage them, run the installer again with -Express ($env:CBB_FIREWALL = "express" for get.ps1).	Чтобы CBB добавил их и следил за ними, запустите установщик ещё раз с -Express ($env:CBB_FIREWALL = "express" для get.ps1).
 CBB also adds an outbound rule that keeps its service on the home network and, with cbb global on, its group's servers.	CBB также добавляет исходящее правило, которое ограничивает его службу домашней сетью, а с cbb global on ещё и серверами его группы.
 keeping the service on the home network	ограничение службы домашней сетью
 starting the service	запуск службы
@@ -237,7 +208,6 @@ Update automatically? [y/N] No console to answer on; not now. Later: cbb update 
 Could not turn automatic updates %s; run cbb update -auto %s as administrator.	Не удалось переключить автообновления в %s; выполните cbb update -auto %s от имени администратора.
 CBB %s is running on TCP port %s; %s may use it.	CBB %s работает на TCP-порту %s; %s может им пользоваться.
 It stays in its group.	Он остаётся в своей группе.
-Next, to join a group: open a pairing window on a device of the group, then, in a terminal opened as administrator, run cbb pair -code and type the six digits it shows; or start a group there: cbb new.	Дальше, чтобы войти в группу: откройте окно сопряжения на устройстве группы, затем в терминале, открытом от имени администратора, запустите cbb pair -code и введите шесть цифр, которые оно показывает; или создайте там группу: cbb new.
 To remove it: Settings, Apps, CBB, Uninstall.	Удалить: Параметры, Приложения, CBB, Удалить.
 Y	Д
 Yes	Да
@@ -261,4 +231,21 @@ the polkit actions that confirm admin actions were not written; the apps ask for
 the rights that confirm admin actions were not written; the Mac app asks for the administrator's password instead	права для подтверждения админ-действий не записаны; приложение для Mac будет спрашивать пароль администратора
 %s has SLH-DSA-SHA2-128s but does not check it as cbb signs it; update openssl (or CBB_VERIFY=skip to install unchecked)	%s знает SLH-DSA-SHA2-128s, но проверяет её не так, как подписывает cbb; обновите openssl (или CBB_VERIFY=skip, чтобы установить без проверки)
 no root keys to check the release against in %s; not installing (CBB_VERIFY=skip installs it unchecked)	в %s нет корневых ключей для проверки выпуска; установка отменена (CBB_VERIFY=skip устанавливает без проверки)
-Checked against the roots in %s, not the built-in ones.	Проверено по корням из %s, а не по встроенным.
+Checked against the roots in %s, not the built-in ones.	Проверено по корневым ключам из %s, а не по встроенным.
+The macOS firewall is on. The group's devices reach CBB on TCP %s and find it over mDNS (UDP 5353); CBB accepts them only from the home network.	Брандмауэр macOS включён. Устройства группы подключаются к CBB по TCP %s и находят его через mDNS (UDP 5353); CBB принимает их только из домашней сети.
+Let CBB allow itself through the firewall and keep that rule current? [y/N]	Разрешить CBB открыть себе входящие подключения в брандмауэре и следить за этим правилом? [д/Н]
+The macOS firewall is on: CBB allowed itself through it%s and keeps that rule current.	Брандмауэр macOS включён: CBB разрешил себе входящие подключения%s и следит за этим правилом.
+The macOS firewall is on and blocks CBB, so the group's devices cannot reach this Mac. To allow it, run:	Брандмауэр macOS включён и не пропускает CBB, поэтому устройства группы не могут подключиться к этому Mac. Чтобы разрешить, выполните:
+Or run the installer again with --express, and CBB does it for you.	Или запустите установщик снова с --express, и CBB сделает это сам.
+CBB is running on TCP port %s.	CBB работает на TCP-порту %s.
+The firewall (%s) is on and blocks CBB, so the group's devices cannot reach this computer. To allow them:	Брандмауэр (%s) включён и не пропускает CBB, поэтому устройства группы не могут подключиться к этому компьютеру. Чтобы разрешить:
+The firewall (%s) is on. The group's devices reach CBB here, from the home network only:	Брандмауэр (%s) включён. Устройства группы подключаются к CBB здесь, только из домашней сети:
+Let CBB allow them and keep these rules current?	Разрешить CBB открыть им доступ и следить за этими правилами?
+The firewall (%s) is on: CBB allowed the group's devices through it%s and keeps these rules current.	Брандмауэр (%s) включён: CBB разрешил подключения устройств группы%s и следит за этими правилами.
+CBB does not change pfSense's rules, and runs there unsupported.	CBB не меняет правила pfSense и работает там без поддержки.
+Windows Firewall is on. The group's devices reach CBB on TCP %s and find it over mDNS (UDP 5353), from %s only.	Брандмауэр Windows включён. Устройства группы подключаются к CBB по TCP %s и находят его через mDNS (UDP 5353), только из %s.
+Let CBB allow them and keep these rules current? [y/N]	Разрешить CBB открыть им доступ и следить за этими правилами? [д/Н]
+No console to answer on; taken as No.	Нет консоли для ответа; считаем, что «нет».
+Windows Firewall is on: CBB allowed the group's devices through it%s and keeps these rules current.	Брандмауэр Windows включён: CBB разрешил подключения устройств группы%s и следит за этими правилами.
+Windows Firewall is on and blocks CBB, so the group's devices cannot reach this computer. To allow them, run in an administrator PowerShell:	Брандмауэр Windows включён и не пропускает CBB, поэтому устройства группы не могут подключиться к этому компьютеру. Чтобы разрешить, выполните в PowerShell от имени администратора:
+Or run the installer again with -Express ($env:CBB_FIREWALL = "express" for get.ps1), and CBB does it for you.	Или запустите установщик снова с -Express ($env:CBB_FIREWALL = "express" для get.ps1), и CBB сделает это сам.

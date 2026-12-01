@@ -1265,6 +1265,8 @@
   "To act as a Bluetooth keyboard for a TV, a tablet or a computer.": {"in": ["harmony:reason_bluetooth"]},
   "To confirm each change to your group with your face, fingerprint or PIN.": {"in": ["harmony:reason_biometric"]},
   "To give a new watch the key, remove this one from the devices first.": {"in": ["android:watch_replace", "harmony:watch_replace", "ios"]},
+  "To install it, run in Terminal:": {"in": ["mac"]},
+  "To install it, run in a terminal:": {"in": ["tray"]},
   "To move the group to another device of it: on a phone, choose Move the group to this phone in its settings and scan the code; on a computer, run cbb recovery and type the key.": {"in": ["ios", "android:recovery_page_how"]},
   "Too many wrong codes. Try again with a new code.": {"in": ["android:error_too_many_codes", "ios"]},
   "Touch the YubiKey when it blinks, and keep it plugged in until this message goes.": {"in": ["ios", "android:yubikey_touch_usb", "harmony:yubikey_touch_usb"]},

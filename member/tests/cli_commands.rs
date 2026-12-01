@@ -2618,6 +2618,33 @@ fn run_basics() {
             Case { name: "help", args: &["help"], stdout: "Usage: cbb", ..Case::default() },
             Case { name: "help flag", args: &["-h"], stdout: "Usage: cbb", ..Case::default() },
             Case {
+                name: "help advanced",
+                args: &["help", "advanced"],
+                stdout: "Admins (on the group's main device",
+                ..Case::default()
+            },
+            Case { name: "help all", args: &["help", "all"], stdout: "Rarely needed\n  resolve", ..Case::default() },
+            Case {
+                name: "help one command",
+                args: &["help", "global"],
+                stdout: "  global hubs <name or ID>...",
+                ..Case::default()
+            },
+            Case {
+                name: "help an unknown command",
+                args: &["help", "frobnicate"],
+                code: 1,
+                stderr: "no command \"frobnicate\"; cbb help all lists every command",
+                ..Case::default()
+            },
+            Case {
+                name: "help two topics",
+                args: &["help", "all", "pair"],
+                code: 2,
+                stderr: "usage: cbb help",
+                ..Case::default()
+            },
+            Case {
                 name: "unknown command",
                 args: &["frobnicate"],
                 code: 2,
@@ -3051,7 +3078,29 @@ fn update_settings_rootless() {
     let r = run(&["update", "-installed-by", "brew"]);
     want("-installed-by brew", &r, 0, "", "");
     let r = run(&["update", "-auto", "on"]);
-    want("-auto on from brew", &r, 1, "", "this copy came from brew, which updates it");
+    want("-auto on from brew", &r, 1, "", "this copy is updated by Homebrew: brew upgrade cbb && sudo sh");
+    let r = run(&["update", "-installed-by", "winget"]);
+    want("-installed-by winget", &r, 0, "", "");
+    let r = run(&["update", "-auto", "on"]);
+    want(
+        "-auto on from winget",
+        &r,
+        1,
+        "",
+        "this copy is updated by winget: winget upgrade HunterEwok.cbb, then cbb install",
+    );
+    let r = run(&["update", "-installed-by", "docker"]);
+    want("-installed-by docker", &r, 0, "", "");
+    let r = run(&["update", "-auto", "on"]);
+    want(
+        "-auto on from docker",
+        &r,
+        1,
+        "",
+        "this copy is updated by Docker: docker compose pull && docker compose up -d",
+    );
+    let r = run(&["update", "-installed-by", "brew"]);
+    want("-installed-by brew again", &r, 0, "", "");
     let saved = std::fs::read_to_string(state.join("cbb-update/update.json")).unwrap();
     assert!(saved.contains("\"brew\""), "{saved}");
     let _ = std::fs::remove_dir_all(&dir);

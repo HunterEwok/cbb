@@ -6,9 +6,47 @@ All notable changes to cbb are documented in this file. The format follows
 
 ## [Unreleased]
 
+### Added
+- Store screenshots of the Wear OS app for Google Play, in English and Russian, drawn by a test
+  like the phone's.
+- Store screenshots of the app on Android TV and Google Play's TV banner, in English and
+  Russian, drawn by a test like the phone's.
+- The Android app runs on 32-bit x86 phones and tablets: the core is built for x86 too, beside
+  ARM64, ARMv7 and x86-64. The app leaves out the libraries of other processors, so no store
+  offers it to a phone it cannot start on, and every APK and bundle is checked for it.
+- Each release sends its Google Play bundles, the phone's and the Wear OS app's, to Google
+  Play's internal testing track with the release notes (`tools/playupload`).
+
 ### Changed
+- RuStore gets the Android app as a bundle, `cbb-rustore-android-X.Y.Z.aab`, signed with
+  RuStore's own upload key and published by RuStore with the app signing key it holds, as Google
+  Play does; the release no longer carries `cbb-rustore-android-X.Y.Z.apk`. The release fails if
+  a store's bundle carries the release key or the other store's.
+- `cbb help` is one screen of the commands most people need, grouped by task. `cbb help advanced`
+  shows the admins', away-from-home and remote-control commands, `cbb help all` every command a
+  person types, and `cbb help COMMAND` one command. The help says "main device" for the group's
+  root, as the apps do.
+- The installers say nothing about a firewall that is off. With one on, they say in one line that
+  CBB allowed itself through it, or, when CBB does not manage its rules, that it blocks CBB and
+  what to run. The macOS, Windows and desktop Linux installers no longer print how to join a
+  group: the app does that.
 - The `aurora` environment, which holds the Aurora OS developer certificate, admits only `main`
   and release tags and needs no approval: a release signs its RPMs without waiting.
+
+### Fixed
+- The TV launcher's banner no longer cuts off the left edge of the "C" in "CBB".
+- `cbb update` on a copy from Homebrew, winget, Docker or a distribution package names that
+  package manager's whole command instead of "its own update command", and `cbb update` in the
+  Docker image knows it is there. `cbb status`, the Mac app and the tray app show the same
+  command in place of their update button, which ran `cbb update` and changed nothing there.
+- Wording in the new firewall lines of the installers, in seven languages, and in the apps'
+  "To install it" line in Arabic, Hebrew and Spanish; the Russian Windows installer names the
+  allowed network correctly. The install guide says that only macOS and Windows keep allowed
+  rules current while the firewall is off; on Linux and FreeBSD the installer removes them.
+- `cbb help` fixes: the arguments of `pair -code`, `pair -invite`, `invite -for` and `remote`,
+  and `gif` among `cbb copy`'s types.
+- The Wear OS app's switches that are on take the theme's colour instead of Wear's own purple,
+  and a word too wide for a switch, such as the Russian for "Sync", breaks with a hyphen.
 
 ## [0.6.2] - 2026-12-01
 

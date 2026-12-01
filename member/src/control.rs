@@ -384,6 +384,11 @@ pub struct Status {
     pub release: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub update: String,
+    /// The command that installs update when cbb update does not, since a
+    /// package manager installed this copy (brew upgrade cbb ...); empty
+    /// when cbb update installs it, or when there is no update.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub update_command: String,
     /// The TVs this device is the remote of, as Go's control.TV.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tvs: Vec<serde_json::Value>,

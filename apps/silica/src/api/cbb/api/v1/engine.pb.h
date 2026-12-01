@@ -80,6 +80,10 @@ typedef struct _cbb_api_v1_EngineStatusResult {
     char *update;
     /* A bug report waits for the person's answer (engine.bug). */
     bool bug;
+    /* The command that installs update on a computer whose copy a package
+ manager installed (brew upgrade cbb ...), shown to the person instead
+ of a button; empty when cbb update installs it, and in the phones. */
+    char *update_command;
 } cbb_api_v1_EngineStatusResult;
 
 /* engine.bug_report: the app broke (the last time it ran, or now) and files
@@ -259,7 +263,7 @@ extern "C" {
 #define cbb_api_v1_EngineHello_init_default      {NULL, NULL, NULL}
 #define cbb_api_v1_EngineHelloResult_init_default {0, NULL, NULL, NULL, NULL, _cbb_api_v1_ErrorMode_MIN, 0, NULL, 0, _cbb_api_v1_EngineHelloResult_Role_MIN}
 #define cbb_api_v1_EngineStatus_init_default     {0}
-#define cbb_api_v1_EngineStatusResult_init_default {false, cbb_api_v1_DeviceRef_init_default, _cbb_api_v1_EngineHelloResult_Role_MIN, NULL, false, cbb_api_v1_Standing_init_default, 0, 0, NULL, NULL, 0}
+#define cbb_api_v1_EngineStatusResult_init_default {false, cbb_api_v1_DeviceRef_init_default, _cbb_api_v1_EngineHelloResult_Role_MIN, NULL, false, cbb_api_v1_Standing_init_default, 0, 0, NULL, NULL, 0, NULL}
 #define cbb_api_v1_EngineBugReport_init_default  {NULL, false, cbb_api_v1_Error_init_default, NULL, NULL, NULL, 0, NULL, NULL, 0, NULL}
 #define cbb_api_v1_EngineBug_init_default        {0}
 #define cbb_api_v1_EngineBugResult_init_default  {NULL, NULL, NULL, 0, NULL}
@@ -275,7 +279,7 @@ extern "C" {
 #define cbb_api_v1_EngineHello_init_zero         {NULL, NULL, NULL}
 #define cbb_api_v1_EngineHelloResult_init_zero   {0, NULL, NULL, NULL, NULL, _cbb_api_v1_ErrorMode_MIN, 0, NULL, 0, _cbb_api_v1_EngineHelloResult_Role_MIN}
 #define cbb_api_v1_EngineStatus_init_zero        {0}
-#define cbb_api_v1_EngineStatusResult_init_zero  {false, cbb_api_v1_DeviceRef_init_zero, _cbb_api_v1_EngineHelloResult_Role_MIN, NULL, false, cbb_api_v1_Standing_init_zero, 0, 0, NULL, NULL, 0}
+#define cbb_api_v1_EngineStatusResult_init_zero  {false, cbb_api_v1_DeviceRef_init_zero, _cbb_api_v1_EngineHelloResult_Role_MIN, NULL, false, cbb_api_v1_Standing_init_zero, 0, 0, NULL, NULL, 0, NULL}
 #define cbb_api_v1_EngineBugReport_init_zero     {NULL, false, cbb_api_v1_Error_init_zero, NULL, NULL, NULL, 0, NULL, NULL, 0, NULL}
 #define cbb_api_v1_EngineBug_init_zero           {0}
 #define cbb_api_v1_EngineBugResult_init_zero     {NULL, NULL, NULL, 0, NULL}
@@ -310,6 +314,7 @@ extern "C" {
 #define cbb_api_v1_EngineStatusResult_why_tag    6
 #define cbb_api_v1_EngineStatusResult_update_tag 7
 #define cbb_api_v1_EngineStatusResult_bug_tag    8
+#define cbb_api_v1_EngineStatusResult_update_command_tag 9
 #define cbb_api_v1_EngineBugReport_kind_tag      1
 #define cbb_api_v1_EngineBugReport_error_tag     2
 #define cbb_api_v1_EngineBugReport_build_tag     3
@@ -387,7 +392,8 @@ X(a, STATIC,   OPTIONAL, MESSAGE,  standing,          4) \
 X(a, STATIC,   SINGULAR, BOOL,     away_on,           5) \
 X(a, POINTER,  REPEATED, MESSAGE,  why,               6) \
 X(a, POINTER,  SINGULAR, STRING,   update,            7) \
-X(a, STATIC,   SINGULAR, BOOL,     bug,               8)
+X(a, STATIC,   SINGULAR, BOOL,     bug,               8) \
+X(a, POINTER,  SINGULAR, STRING,   update_command,    9)
 #define cbb_api_v1_EngineStatusResult_CALLBACK NULL
 #define cbb_api_v1_EngineStatusResult_DEFAULT NULL
 #define cbb_api_v1_EngineStatusResult_device_MSGTYPE cbb_api_v1_DeviceRef

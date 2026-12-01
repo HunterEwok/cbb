@@ -5,7 +5,10 @@ For users and administrators running `cbb` from the command line on Linux, macOS
 FreeBSD, OpenWrt, OPNsense, or small devices. This page lists every `cbb` command, flag, and
 installer option.
 
-Run `cbb help` for a short summary of the installed version and `cbb version` to print the version,
+Run `cbb help` for the commands most people need, `cbb help advanced` for the admins',
+away-from-home and remote-control commands, `cbb help all` for every command a person types, and
+`cbb help COMMAND` for one command. The commands that systems and installers start (`service`,
+`agent`, `paste-helper`, `next`) are only on this page. `cbb version` prints the version,
 platform, and core ABI.
 
 ## Sockets, permissions, and language
@@ -79,7 +82,7 @@ Commands are listed in alphabetical order.
 | `cbb global relay default \| ADDRESS:PORT -key KEY [ADDRESS:PORT -key KEY...] [-yes]` | On the main device: configures 1 to 16 blind relays in the group's settings for syncing without a hub. `default` selects the project's open relay (`cbb.tools:8765`) without `-key`. Displays what a relay can observe and prompts for `yes` unless `-yes` is passed. |
 | `cbb global relay off` | On the main device: removes all blind relays from the group's settings. |
 | `cbb handover NAME` | Unavailable: changing the main device requires the recovery key (`cbb recovery`). Returns an error pointing to `cbb recovery` ([Decisions](../decisions.md), D-117). |
-| `cbb help` | Prints the short command summary (also `-h`, `-help`, `--help`). |
+| `cbb help [advanced\|all\|COMMAND]` | Prints the short command summary (also `-h`, `-help`, `--help`, and `cbb` alone, which exits with code 2); `advanced` adds the admins', away-from-home and remote-control commands, `all` lists every command a person types, `COMMAND` its entries. |
 | `cbb install [options]` | Windows only: runs `packaging\windows\install.ps1` beside `cbb.exe` in an administrator terminal, forwarding installer options (for example `-Express`, `-Port N`, `-HomeCgnat on`). Use after `winget install` or `winget upgrade`. |
 | `cbb invite [-phone] [-for DURATION] [-o FILE \| -app FILE -answers FILE] [-hub DEVICE]` | On the main device or an admin: creates a single-use remote invitation through this hub or a connected hub (`-hub` picks a specific hub). By default creates a computer invitation file (`cbb.cbbinvite`, overridden by `-o`); with `-phone` prints a QR code for a phone app. Valid for `1h` by default, up to `24h` (`-for`). Waits for the joining device, displays its key fingerprint, and admits it after you type `yes`. `-app` and `-answers` provide JSON status and answer files for desktop apps. |
 | `cbb keyboard [on [-layout us\|ru] [-rate N] [-pastes] \| off \| pair \| type [TEXT]]` | Linux only (requires `cbb-helper` and BlueZ 5.50+ with Bluetooth 4.0+): turns this computer into a Bluetooth LE keyboard. With no arguments, shows current status. `on` registers the keyboard (`-layout` defaults to `us`; `-rate` sets 5 to 60 characters/s, default 20; `-pastes` routes incoming remote pastes to the Bluetooth keyboard). `pair` makes the keyboard discoverable for 2 minutes. `type` sends `TEXT` or standard input (up to 4,096 characters). `off` disables it. |

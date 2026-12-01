@@ -10,18 +10,11 @@ Firewall: closed the hub's UDP port %s.	Firewall: mlango wa UDP %s wa kitovu ume
   In Firewall > Rules on WAN: Pass, protocol UDP, source any, destination WAN address, port %s	  Katika Firewall > Rules kwenye WAN: Pass, itifaki UDP, chanzo any, lengwa WAN address, mlango %s
 %s [y/N]	%s [y/N]
 No terminal to answer on; taken as No.	Hakuna terminal ya kujibu; imechukuliwa kama Hapana.
-No firewall rules were added. CBB works only while the firewall allows the rules above. To add them by hand:	Hakuna kanuni za firewall zilizoongezwa. CBB hufanya kazi tu wakati firewall inaruhusu kanuni zilizo hapo juu. Kuziongeza kwa mkono:
-Firewall: no active firewall was found; no firewall rules are needed. If pf or ipfw is turned on later, run the installer again.	Firewall: hakuna firewall inayotumika iliyopatikana; hakuna kanuni zinazohitajika. Ikiwa pf au ipfw itawashwa baadaye, endesha kisakinishi tena.
-Firewall: %s (active). CBB requires these rules:	Firewall: %s (inatumika). CBB inahitaji kanuni hizi:
-CBB does not change pfSense's rules, and runs there unsupported. Add them by hand:	CBB haibadilishi kanuni za pfSense, na huendeshwa huko bila usaidizi. Ziongeze kwa mkono:
  (express installation)	 (usakinishaji wa haraka)
  (as answered before)	 (kama ilivyojibiwa awali)
 With Yes, CBB keeps these rules in its own pf anchor, which its plugin hook adds to OPNsense's ruleset; uninstalling removes both.	Ukijibu Ndiyo, CBB huweka kanuni hizi katika nanga yake ya pf, ambayo hook ya programu-jalizi yake huiongeza kwenye kanuni za OPNsense; kuondoa usakinishaji huondoa vyote viwili.
 With Yes, CBB keeps these rules in its own pf anchor and adds the lines that load it at the end of %s; uninstalling removes both.	Ukijibu Ndiyo, CBB huweka kanuni hizi katika nanga yake ya pf na kuongeza mistari inayoipakia mwishoni mwa %s; kuondoa usakinishaji huondoa vyote viwili.
 With Yes, CBB adds these rules to ipfw's set %s at every start, and removes them on uninstall.	Ukijibu Ndiyo, CBB huongeza kanuni hizi kwenye seti %s ya ipfw kila inapoanza, na kuziondoa wakati wa kuondoa usakinishaji.
-Add these rules now?	Ongeza kanuni hizi sasa?
-To let CBB add and manage them, run the installer again with --express.	Ili CBB iziongeze na kuzisimamia, endesha kisakinishi tena kwa --express.
-Added the rules above%s. CBB manages them from now on.	Kanuni zilizo hapo juu zimeongezwa%s. Kuanzia sasa CBB inazisimamia.
 run it as root	iendeshe kama root
 neither pf nor ipfw is active; nothing was added.	si pf wala ipfw inayotumika; hakuna kilichoongezwa.
 failed (exit status %s). For every command it ran: CBB_ERROR_DETAILS=1, and run it again.	imeshindwa (hali ya kutoka %s). Kwa kila amri iliyoendesha: CBB_ERROR_DETAILS=1, kisha iendeshe tena.
@@ -94,12 +87,8 @@ Not checked: the archive's build attestation (it needs gh, signed in). SHA256SUM
   %s. Allow incoming UDP 5353 from %s. Purpose: finding the group's devices (mDNS).	  %s. Ruhusu UDP 5353 inayoingia kutoka %s. Lengo: kupata vifaa vya kikundi (mDNS).
 ufw: removed the CBB rules.	ufw: kanuni za CBB zimeondolewa.
 firewalld: removed the CBB rules and service.	firewalld: kanuni za CBB na huduma yake zimeondolewa.
-No firewall rules were added. CBB works only while the firewall allows the rules above. To add them by hand, run:	Hakuna kanuni za firewall zilizoongezwa. CBB hufanya kazi tu wakati firewall inaruhusu kanuni zilizo hapo juu. Kuziongeza kwa mkono, endesha:
 Then make them permanent the way this system keeps its %s rules.	Kisha zifanye za kudumu kwa njia ambayo mfumo huu huhifadhi kanuni zake za %s.
-Firewall: no active firewall was found; no firewall rules are needed. If a firewall is turned on later, run the installer again.	Firewall: hakuna firewall inayotumika iliyopatikana; hakuna kanuni zinazohitajika. Ikiwa firewall itawashwa baadaye, endesha kisakinishi tena.
-cbb does not manage %s rules: rules added at run time do not survive a restart.	cbb haisimamii kanuni za %s: kanuni zinazoongezwa wakati wa kuendesha hazidumu baada ya kuwasha upya.
  (kept from an earlier installation)	 (imebaki kutoka usakinishaji wa awali)
-With Yes, CBB adds these rules, keeps them current on every update and removes them on uninstall.	Ukijibu Ndiyo, CBB huongeza kanuni hizi, huzisasisha kila sasisho na kuziondoa wakati wa kuondoa usakinishaji.
 run it with sudo	iendeshe kwa sudo
 no ufw or firewalld is active; nothing was added.	si ufw wala firewalld inayotumika; hakuna kilichoongezwa.
 %s needs root; a rootless install has no console or uinput helper	%s inahitaji root; usakinishaji bila root hauna msaidizi wa console au uinput
@@ -125,7 +114,6 @@ the desktop agent of %s did not start again; it starts at their next login	wakal
 cbb global allow failed; run sudo cbb global allow once the service runs.	cbb global allow imeshindwa; endesha sudo cbb global allow huduma ikishaanza.
 CBB is running on TCP port %s. To remove it: sudo sh %s/uninstall.sh	CBB inaendeshwa kwenye mlango wa TCP %s. Kuiondoa: sudo sh %s/uninstall.sh
 Next: open a pairing window on a device of the group, then run sudo -u cbb %s pair -code here and type the six digits it shows.	Kinachofuata: fungua dirisha la kuoanisha kwenye kifaa cha kikundi, kisha endesha sudo -u cbb %s pair -code hapa na uandike tarakimu sita zinazoonyeshwa.
-Next: open a pairing window on a device of the group, then run sudo %s pair -code here and type the six digits it shows.	Kinachofuata: fungua dirisha la kuoanisha kwenye kifaa cha kikundi, kisha endesha sudo %s pair -code hapa na uandike tarakimu sita zinazoonyeshwa.
 CBB is removed. Its keys stay in %s/cbb for a reinstall; --purge removes them.	CBB imeondolewa. Funguo zake zinabaki katika %s/cbb kwa usakinishaji upya; --purge huziondoa.
 CBB is removed. Its keys stay in /var/lib/cbb for a reinstall; --purge removes them.	CBB imeondolewa. Funguo zake zinabaki katika /var/lib/cbb kwa usakinishaji upya; --purge huziondoa.
 %s does not run on this Mac	%s haiendeshi kwenye Mac hii
@@ -133,16 +121,7 @@ CBB is removed. Its keys stay in /var/lib/cbb for a reinstall; --purge removes t
 --in-place needs a path of letters, digits and / . _ + -, not %s	--in-place inahitaji njia ya herufi, tarakimu na / . _ + -, si %s
 %s is a link, likely Homebrew's; run this with --in-place %s	%s ni kiungo, huenda cha Homebrew; endesha hii kwa --in-place %s
 100.64.0.0/10 counts as the home network on this Mac (--home-cgnat on).	100.64.0.0/10 inahesabiwa kama mtandao wa nyumbani kwenye Mac hii (--home-cgnat on).
-Firewall: the macOS application firewall (on). CBB requires this rule:	Firewall: firewall ya programu ya macOS (imewashwa). CBB inahitaji kanuni hii:
-Firewall: the macOS application firewall (off). CBB requires this rule:	Firewall: firewall ya programu ya macOS (imezimwa). CBB inahitaji kanuni hii:
-  1. Allow incoming connections to %s. Purpose: connections from the group's devices on TCP %s and finding them on UDP 5353 (mDNS). The application firewall allows a program on every port and from every address; CBB itself accepts only the home network.	  1. Ruhusu miunganisho inayoingia kwa %s. Lengo: miunganisho kutoka kwa vifaa vya kikundi kwenye TCP %s na kuvipata kwenye UDP 5353 (mDNS). Firewall ya programu huruhusu programu kwenye kila mlango na kutoka kila anwani; CBB yenyewe hukubali mtandao wa nyumbani pekee.
-With Yes, CBB adds this rule, keeps it current on every update and removes it on uninstall.	Ukijibu Ndiyo, CBB huongeza kanuni hii, huisasisha kila sasisho na kuiondoa wakati wa kuondoa usakinishaji.
-Add this rule now? [y/N]	Ongeza kanuni hii sasa? [y/N]
-Added the rule above%s. CBB manages it from now on.	Kanuni iliyo hapo juu imeongezwa%s. Kuanzia sasa CBB inaisimamia.
-No firewall rule was added. CBB works only while the firewall allows the rule above. To add it by hand, run:	Hakuna kanuni ya firewall iliyoongezwa. CBB hufanya kazi tu wakati firewall inaruhusu kanuni iliyo hapo juu. Kuiongeza kwa mkono, endesha:
-To let CBB add and manage it, run the installer again with --express.	Ili CBB iiongeze na kuisimamia, endesha kisakinishi tena kwa --express.
 CBB is running on TCP port %s, in its group.	CBB inaendeshwa kwenye mlango wa TCP %s, katika kikundi chake.
-CBB is running on TCP port %s. Join a group: open a pairing window on a device of the group, then run sudo cbb pair -code and type the six digits it shows; or start a group: sudo cbb new.	CBB inaendeshwa kwenye mlango wa TCP %s. Jiunge na kikundi: fungua dirisha la kuoanisha kwenye kifaa cha kikundi, kisha endesha sudo cbb pair -code na uandike tarakimu sita zinazoonyeshwa; au anzisha kikundi: sudo cbb new.
 CBB is removed, with this Mac's keys; it left its group.	CBB imeondolewa, pamoja na funguo za Mac hii; imeondoka kwenye kikundi chake.
 CBB is removed. Its keys stay in %s/state for a reinstall; --purge removes them.	CBB imeondolewa. Funguo zake zinabaki katika %s/state kwa usakinishaji upya; --purge huziondoa.
 this installer is for OpenWrt	kisakinishi hiki ni cha OpenWrt
@@ -207,14 +186,6 @@ narrowing %s	inabana %s
 allowing cbb in Windows Firewall	inaruhusu cbb katika Windows Firewall
 the local subnet	subnet ya ndani
 the local subnet and 100.64.0.0/10	subnet ya ndani na 100.64.0.0/10
-Firewall: Windows Firewall (on for %s). CBB requires these rules:	Firewall: Windows Firewall (imewashwa kwa %s). CBB inahitaji kanuni hizi:
-Firewall: Windows Firewall (off). CBB requires these rules:	Firewall: Windows Firewall (imezimwa). CBB inahitaji kanuni hizi:
-  1. Allow incoming TCP %s from %s to %s. Purpose: connections from the group's devices.	  1. Ruhusu TCP %s inayoingia kutoka %s kwenda %s. Lengo: miunganisho kutoka kwa vifaa vya kikundi.
-  2. Allow incoming UDP 5353 from %s to %s. Purpose: finding the group's devices (mDNS).	  2. Ruhusu UDP 5353 inayoingia kutoka %s kwenda %s. Lengo: kupata vifaa vya kikundi (mDNS).
-Add these rules now? [y/N]	Ongeza kanuni hizi sasa? [y/N]
-Add these rules now? [y/N] No console to answer on; taken as No.	Ongeza kanuni hizi sasa? [y/N] Hakuna console ya kujibu; imechukuliwa kama Hapana.
-No firewall rules were added. CBB works only while the firewall allows the rules above. To add them by hand, run in an administrator PowerShell:	Hakuna kanuni za firewall zilizoongezwa. CBB hufanya kazi tu wakati firewall inaruhusu kanuni zilizo hapo juu. Kuziongeza kwa mkono, endesha katika PowerShell ya msimamizi:
-To let CBB add and manage them, run the installer again with -Express ($env:CBB_FIREWALL = "express" for get.ps1).	Ili CBB iziongeze na kuzisimamia, endesha kisakinishi tena kwa -Express ($env:CBB_FIREWALL = "express" kwa get.ps1).
 CBB also adds an outbound rule that keeps its service on the home network and, with cbb global on, its group's servers.	CBB pia huongeza kanuni ya kutoka inayoweka huduma yake kwenye mtandao wa nyumbani na, cbb global ikiwa imewashwa, kwenye seva za kikundi chake.
 keeping the service on the home network	inaweka huduma kwenye mtandao wa nyumbani
 starting the service	inaanzisha huduma
@@ -237,7 +208,6 @@ Update automatically? [y/N] No console to answer on; not now. Later: cbb update 
 Could not turn automatic updates %s; run cbb update -auto %s as administrator.	Imeshindwa kuweka masasisho ya kiotomatiki %s; endesha cbb update -auto %s kama msimamizi.
 CBB %s is running on TCP port %s; %s may use it.	CBB %s inaendeshwa kwenye mlango wa TCP %s; %s wanaweza kuitumia.
 It stays in its group.	Inabaki katika kikundi chake.
-Next, to join a group: open a pairing window on a device of the group, then, in a terminal opened as administrator, run cbb pair -code and type the six digits it shows; or start a group there: cbb new.	Kinachofuata, kujiunga na kikundi: fungua dirisha la kuoanisha kwenye kifaa cha kikundi, kisha katika terminal iliyofunguliwa kama msimamizi endesha cbb pair -code na uandike tarakimu sita zinazoonyeshwa; au anzisha kikundi huko: cbb new.
 To remove it: Settings, Apps, CBB, Uninstall.	Kuiondoa: Settings, Apps, CBB, Uninstall.
 Y	Y
 Yes	Ndiyo
@@ -261,4 +231,21 @@ the polkit actions that confirm admin actions were not written; the apps ask for
 the rights that confirm admin actions were not written; the Mac app asks for the administrator's password instead	haki zinazothibitisha vitendo vya msimamizi hazikuandikwa; programu ya Mac itauliza nenosiri la msimamizi badala yake
 %s has SLH-DSA-SHA2-128s but does not check it as cbb signs it; update openssl (or CBB_VERIFY=skip to install unchecked)	%s ina SLH-DSA-SHA2-128s lakini haiikagui jinsi cbb inavyosaini; sasisha openssl (au CBB_VERIFY=skip kusakinisha bila kukagua)
 no root keys to check the release against in %s; not installing (CBB_VERIFY=skip installs it unchecked)	hakuna funguo za mzizi katika %s za kukagua toleo; halisakinishwi (CBB_VERIFY=skip hulisakinisha bila kukaguliwa)
-Checked against the roots in %s, not the built-in ones.	Imekaguliwa kwa mizizi iliyo katika %s, si ile iliyojengwa ndani.
+Checked against the roots in %s, not the built-in ones.	Imekaguliwa kwa funguo za mzizi zilizo katika %s, si zile zilizojengwa ndani.
+The macOS firewall is on. The group's devices reach CBB on TCP %s and find it over mDNS (UDP 5353); CBB accepts them only from the home network.	Firewall ya macOS imewashwa. Vifaa vya kikundi hufikia CBB kwa TCP %s na kuipata kupitia mDNS (UDP 5353); CBB huvikubali kutoka mtandao wa nyumbani pekee.
+Let CBB allow itself through the firewall and keep that rule current? [y/N]	Acha CBB ijiruhusu kupitia firewall na kuiweka kanuni hiyo ikisasishwa? [y/N]
+The macOS firewall is on: CBB allowed itself through it%s and keeps that rule current.	Firewall ya macOS imewashwa: CBB imejiruhusu kuipitia%s na huiweka kanuni hiyo ikisasishwa.
+The macOS firewall is on and blocks CBB, so the group's devices cannot reach this Mac. To allow it, run:	Firewall ya macOS imewashwa na inazuia CBB, kwa hiyo vifaa vya kikundi haviwezi kufikia Mac hii. Ili kuiruhusu, endesha:
+Or run the installer again with --express, and CBB does it for you.	Au endesha kisakinishi tena kwa --express, na CBB itakufanyia.
+CBB is running on TCP port %s.	CBB inaendeshwa kwenye mlango wa TCP %s.
+The firewall (%s) is on and blocks CBB, so the group's devices cannot reach this computer. To allow them:	Firewall (%s) imewashwa na inazuia CBB, kwa hiyo vifaa vya kikundi haviwezi kufikia kompyuta hii. Ili kuviruhusu:
+The firewall (%s) is on. The group's devices reach CBB here, from the home network only:	Firewall (%s) imewashwa. Vifaa vya kikundi hufikia CBB hapa, kutoka mtandao wa nyumbani pekee:
+Let CBB allow them and keep these rules current?	Acha CBB iviruhusu na kuziweka kanuni hizi zikisasishwa?
+The firewall (%s) is on: CBB allowed the group's devices through it%s and keeps these rules current.	Firewall (%s) imewashwa: CBB imeruhusu vifaa vya kikundi kuipitia%s na huziweka kanuni hizi zikisasishwa.
+CBB does not change pfSense's rules, and runs there unsupported.	CBB haibadilishi kanuni za pfSense, na huendeshwa huko bila kuungwa mkono.
+Windows Firewall is on. The group's devices reach CBB on TCP %s and find it over mDNS (UDP 5353), from %s only.	Windows Firewall imewashwa. Vifaa vya kikundi hufikia CBB kwa TCP %s na kuipata kupitia mDNS (UDP 5353), kutoka %s pekee.
+Let CBB allow them and keep these rules current? [y/N]	Acha CBB iviruhusu na kuziweka kanuni hizi zikisasishwa? [y/N]
+No console to answer on; taken as No.	Hakuna console ya kujibu; imechukuliwa kama Hapana.
+Windows Firewall is on: CBB allowed the group's devices through it%s and keeps these rules current.	Windows Firewall imewashwa: CBB imeruhusu vifaa vya kikundi kuipitia%s na huziweka kanuni hizi zikisasishwa.
+Windows Firewall is on and blocks CBB, so the group's devices cannot reach this computer. To allow them, run in an administrator PowerShell:	Windows Firewall imewashwa na inazuia CBB, kwa hiyo vifaa vya kikundi haviwezi kufikia kompyuta hii. Ili kuviruhusu, endesha katika PowerShell ya msimamizi:
+Or run the installer again with -Express ($env:CBB_FIREWALL = "express" for get.ps1), and CBB does it for you.	Au endesha kisakinishi tena kwa -Express ($env:CBB_FIREWALL = "express" kwa get.ps1), na CBB itakufanyia.

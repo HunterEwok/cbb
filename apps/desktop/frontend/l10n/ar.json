@@ -309,6 +309,7 @@
   "This network counts as home now.": "تُعدّ هذه الشبكة الآن شبكة المنزل.",
   "This network may block tunnels: turn on Strict networks on the hub.": "قد تحجب هذه الشبكة الأنفاق: فعّل «الشبكات الصارمة» على المحور.",
   "Tiles": "مربعات",
+  "To install it, run in a terminal:": "لتثبيته، شغّل في الطرفية:",
   "Turn Everywhere on?": "تشغيل «في كل مكان»؟",
   "Turn on": "تشغيل",
   "Turn on Everywhere to sync away from home.": "شغّل «في كل مكان» للمزامنة خارج المنزل.",

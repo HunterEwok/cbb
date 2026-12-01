@@ -340,12 +340,25 @@ function renderAlerts(st) {
     card.className = "update";
     const p = document.createElement("p");
     p.textContent = t("CBB %s is out.", st.update);
-    const b = document.createElement("button");
-    b.className = "accent";
-    b.id = "update";
-    b.textContent = t("Update to %s", st.update);
-    b.disabled = state.busy;
-    card.append(p, b);
+    if (st.update_command) {
+      // A package manager installed CBB here and updates it: its command,
+      // to copy into a terminal.
+      const how = document.createElement("div");
+      const run = document.createElement("p");
+      run.className = "small";
+      run.textContent = t("To install it, run in a terminal:");
+      const code = document.createElement("code");
+      code.textContent = st.update_command;
+      how.append(p, run, code);
+      card.append(how);
+    } else {
+      const b = document.createElement("button");
+      b.className = "accent";
+      b.id = "update";
+      b.textContent = t("Update to %s", st.update);
+      b.disabled = state.busy;
+      card.append(p, b);
+    }
     box.append(card);
   }
   for (const l of lines) {

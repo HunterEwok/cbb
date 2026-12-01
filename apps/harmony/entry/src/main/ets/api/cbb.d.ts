@@ -1437,6 +1437,7 @@ export namespace cbb {
                 why?: (cbb.api.v1.IWhy[]|null);
                 update?: (string|null);
                 bug?: (boolean|null);
+                updateCommand?: (string|null);
             }
 
             class EngineStatusResult implements IEngineStatusResult {
@@ -1449,6 +1450,7 @@ export namespace cbb {
                 public why: cbb.api.v1.IWhy[];
                 public update: string;
                 public bug: boolean;
+                public updateCommand: string;
                 public static create(properties?: cbb.api.v1.IEngineStatusResult): cbb.api.v1.EngineStatusResult;
                 public static encode(message: cbb.api.v1.IEngineStatusResult, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.EngineStatusResult;

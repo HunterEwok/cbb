@@ -173,6 +173,7 @@ button.toggle[aria-pressed="true"] { background: var(--accent); color: var(--on-
 button.toggle[aria-pressed="false"] { color: var(--text-dim); }
 #alerts .update { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 #alerts .update p { margin: 0; }
+#alerts .update code { display: block; margin-top: 4px; user-select: text; -webkit-user-select: text; overflow-wrap: anywhere; }
 #alerts .update button { min-height: 36px; }
 
 /* The start window. */

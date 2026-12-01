@@ -328,6 +328,7 @@ impl Service {
         // The newest signed release the group passed around, offered when
         // newer than this device's version.
         let release = live.mesh.releases().and_then(|r| r.version(uptime::wall_ms()));
+        let update = release.clone().filter(|v| crate::releases::offered(v)).unwrap_or_default();
         let status = Status {
             device: id_text(&me),
             group: live.tag(),
@@ -344,7 +345,8 @@ impl Service {
             keyboard: peripherals.as_ref().and_then(|p| p.keyboard.clone()),
             tvs: peripherals.map(|p| p.tvs).unwrap_or_default(),
             release: release.clone().unwrap_or_default(),
-            update: release.filter(|v| crate::releases::offered(v)).unwrap_or_default(),
+            update_command: if update.is_empty() { String::new() } else { update_command() },
+            update,
             actions: action_status(&actions::load(&self.state_dir).unwrap_or_default()),
             removed: mine.is_none(),
             frozen: mine.is_some_and(|d| d.frozen),
@@ -1530,4 +1532,12 @@ fn live_conflicts(st: &cbb_core::records::State) -> Vec<control::Conflict> {
                 .collect(),
         })
         .collect()
+}
+
+/// The command that installs a newer release here when cbb update does not:
+/// the package manager's that installed this copy, as cbb update names it;
+/// empty for a copy cbb update replaces itself.
+fn update_command() -> String {
+    let st = crate::update::load_state(&crate::update::paths().0).unwrap_or_default();
+    crate::update::method_command(&crate::update::method(&st)).unwrap_or_default().to_string()
 }

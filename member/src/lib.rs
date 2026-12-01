@@ -145,135 +145,227 @@ use std::time::Duration;
 use cbb_core::{certs, clip};
 use error::{Context, Error, Result};
 
-const USAGE: &str = "Usage: cbb <command> [arguments]
+/// What cbb and cbb help print: the commands most people need, one line
+/// each, grouped by task (docs/reference/cli.md, "Help"). cbb help advanced
+/// adds the admins', away-from-home and remote-control commands, cbb help
+/// all every command a person types; the commands that systems and
+/// installers start (service, agent, paste-helper, next) are only in the
+/// command reference.
+const HELP: &str = "Connect Beyond Borders: one clipboard for your computers and phones.
 
-Commands:
-  copy [-secret]          Send standard input to the group.
-  copy [-text TEXT] FILE...
-                          Send files and folders to the group; -type png|jpeg|html FILE
-                          sends one image or HTML as clipboard data.
-  paste [-terminal [-lines] [-secret]]
-                          Print this member's clipboard text; -terminal makes it
-                          safe to paste into a terminal.
-  paste -o DIR            Save the clipboard's images or files in the folder DIR.
+Usage: cbb <command> [arguments]
+
+Start
+  new                  Create a group, with this computer as its main device
+  pair -code           Join a group: type the six digits a group device shows
+  leave                Leave the group
+
+Every day
+  copy [FILE...]       Send standard input, or files, to the group
+  paste [-o DIR]       Print the group's text, or save its files in DIR
+  watch                Print every text the group sends here
+  sync [on|off]        Pause or resume syncing on this device
+  status               Show this device, its group and the group's devices
+
+Devices
+  pair                 Add a device: show six digits and a QR code
+  invite               Add a device from afar
+  rename DEVICE NAME   Give a device another name
+  remove DEVICE        Remove a device from the group
+
+This computer
+  update               Install the newest release
+  version              Print the version
+
+More: cbb help advanced (admins, away from home, remote control)
+      cbb help all (every command). One command: cbb help COMMAND.
+Guide: https://cbb.tools/docs/
+";
+
+/// The commands of cbb help advanced, in cbb help all too.
+const HELP_ADVANCED: &str = "Admins (on the group's main device or an admin)
+  pair -admin             Open a pairing window whose new device becomes an admin.
+  admin <name or ID>      Make a phone or a computer an admin (on the main device).
+  keys [proven|hardware|files]
+                          Show or set which keys may be the main device, an admin or a hub
+                          (on the main device; hardware by default, files for a main device
+                          with a key in a file).
+  ttl [copy [secret]]     Show or set how long a copy lives in the group: an ordinary
+                          copy 1m to 1h (5m by default), a secret 5s to 1m (1m by
+                          default); every device's copies then carry it; - keeps a
+                          value as it is.
+  sync -on DEVICE on|off  Turn sync on or off on another device of the group.
+  mute -on DEVICE [-for DURATION]
+                          Keep a device's copies from the group for a while, or until
+                          another admin's cbb unmute -on.
+  unmute -on DEVICE       End a device's mute.
+  freeze <name or ID>     Stop an admin computer, such as a stolen one, until the main
+                          device decides.
+  unfreeze <name or ID>   Make a frozen admin computer an admin again (on the main device).
+  recovery [-yubikey] [-leave <name or ID>]...
+                          Make this computer the group's main device with the recovery
+                          key, typed from the sheet or sealed on a YubiKey, when the main
+                          device is lost; -leave names a device, such as the lost one,
+                          to remove from the group.
+
+Away from home
+  global [on|off]         Show, or turn on or off, sync over the internet on this device;
+                          cbb global -h lists the rest (hub, move, relay, allow, entries).
+  global hub address:port Make this device the group's hub for sync over the internet.
+  global relay address:port
+                          Meet the group's other devices over the internet at a relay.
+
+Remote control
   paste -on DEVICE [-type] [-enter] [-secret]
                           On an admin: put standard input, or this clipboard, where the
                           focus is on another device that allows remote paste.
   paste-receive [on [-enter] [-console] [-no-lock-check] | off]
                           Show, or turn on or off, remote paste on this device;
                           off -on DEVICE or off -all on an admin turns it off elsewhere.
-  watch [-0]              Print every text the group sends here, one per line
-                          (with -0, each followed by a zero byte).
-  keyboard [on [-layout us|ru] [-rate N] [-pastes] | off | pair | type [TEXT]]
-                          Make this Linux computer a Bluetooth keyboard for a TV, a tablet
-                          or a computer near it: pair shows it to a new one for two minutes,
-                          type types TEXT or standard input there.
-  remote [add [-appletv | -roku -consent] [-name NAME] ADDRESS | code < CODE | cancel
-         | remove TV | pastes TV on|off | type [-tv TV] [TEXT]]
-                          Be the remote of a TV on the home network: an Android TV, a
-                          Google TV or an Apple TV pairs with the code it shows, a Roku over
-                          plain HTTP; type types TEXT or standard input in its text field.
   action [enable NAME [-by KINDS] [-any-key] | disable NAME | off]
                           Show this device's quick actions, or turn one on or off here.
   action -on DEVICE NAME  On an admin: run the quick action NAME on another device;
                           action off -on DEVICE or -all turns them off elsewhere.
-  status                  Show this device, its group and the group's devices.
-  remove <name or ID>     Remove a device from the group.
-  rename <name or ID> <new name>
-                          Give a device of the group another name (on an admin).
-  admin <name or ID>      Make a phone or a computer an admin (on the group's root).
-  keys [proven|hardware|files]
-                          Show or set which keys may be the group's root, an admin or a hub
-                          (on the root; hardware by default, files for a root with a key in a file).
-  ttl [copy [secret]]     Show or set how long a copy lives in the group: an ordinary copy 1m to
-                          1h (5m by default), a secret 5s to 1m (1m by default); on the root or
-                          an admin, and every device's copies then carry it; - keeps one.
-  recovery [-yubikey] [-leave <name or ID>]...
-                          Make this computer the group's root with the recovery key, typed
-                          from the sheet or sealed on a YubiKey, when the root is lost;
-                          -leave names a device, such as the lost root, that the group refuses.
-  freeze <name or ID>     Stop an admin computer, as a stolen one, until the root decides.
-  unfreeze <name or ID>   Make a frozen admin computer an admin again (on the group's root).
-  resolve                 Void both histories of a key that signed two (on the group's root).
-  global [on|off]         Show, or turn on or off, sync over the internet on this device;
-                          cbb global -h lists the rest (hub, move, relay, allow, entries).
-  global hub address:port Make this device the group's hub for sync over the internet.
-  global relay address:port
-                          Meet the group's other devices over the internet at a relay.
-  global hubs <name or ID>...
-                          Set the group's main hubs, in the order they serve, before the
-                          others (on the root, or an admin that may be a hub).
-  forward                 Run a forwarder for hubs that clients cannot reach directly
-                          (cbb-forward, beside cbb).
-  relay -group TAG        Run a blind relay for groups without a hub (cbb-relay, beside cbb).
-  new                     Create a group with this computer as its root.
-  leave [-yes]            Leave the group: delete this device's keys and the group's files,
-                          keep the settings; then it can join this group or another one.
-  sync [on | off [-for DURATION]]
-                          Show or set whether this clipboard syncs with the group; off
-                          for a while, or until cbb sync on. A new device syncs.
-  sync -on DEVICE on|off  On an admin: turn sync on or off on another device of the group.
-  mute -on DEVICE [-for DURATION]
-                          On an admin: keep a device's copies from the group for a
-                          while, or until another admin's cbb unmute -on.
-  unmute -on DEVICE       On an admin: end a device's mute.
-  config [max-copy|max-copy-away SIZE]
-                          Show or set the largest copy of images and files this device
-                          sends or fetches, at home and away from home.
-  pair [-admin]           In a group, on its root or an admin: open a pairing window, whose
-                          six digits and QR code a new computer or phone joins by; with
-                          -admin the new device becomes an admin.
-  pair -code [address] [-name name] [-caps LIST]
+  keyboard [on [-layout us|ru] [-rate N] [-pastes] | off | pair | type [TEXT]]
+                          Make this Linux computer a Bluetooth keyboard for a TV, a tablet
+                          or a computer near it: pair lets a new one find it for two
+                          minutes, type types TEXT or standard input there.
+  remote [add [-appletv | -roku -consent] [-name NAME] ADDRESS | code | cancel
+         | remove TV | pastes TV on|off | type [-tv TV] [TEXT]]
+                          Be the remote of a TV on the home network: an Android TV, a
+                          Google TV or an Apple TV pairs with the code it shows, which code
+                          reads from standard input, a Roku over plain HTTP; type types TEXT
+                          or standard input in its text field.
+";
+
+/// The everyday commands in full, the first part of cbb help all.
+const HELP_ALL_FIRST: &str = "Usage: cbb <command> [arguments]
+
+Start
+  new                     Create a group with this computer as its main device.
+  pair -code [ADDRESS:PORT] [-name NAME] [-caps LIST]
                           In no group: join a pairing window by its six digits, typed here;
                           -caps joins as a member that can do a comma-separated subset of
                           admin,dials,hub (by default all three).
-  pair -invite file|- [-app FILE]
+  pair -invite FILE|- [-app FILE]
                           Join from afar with an invitation from cbb invite
                           (its file, or with - its text pasted on standard input);
                           -app writes the key fingerprint into the desktop app's file.
-  invite [-for 1h] [-o file | -app FILE -answers FILE] [-hub DEVICE]
-                          Invite a device from afar, on the root or an admin: shows a QR
-                          code for the app and writes a file for a computer. Through the
+  leave [-yes]            Leave the group: delete this device's keys and the group's files,
+                          keep the settings; then it can join this group or another one.
+
+Every day
+  copy [-secret]          Send standard input to the group.
+  copy [-text TEXT] FILE...
+                          Send files and folders to the group; -type png|jpeg|gif|html FILE
+                          sends one image or HTML as clipboard data.
+  paste [-terminal [-lines] [-secret]]
+                          Print this member's clipboard text; -terminal makes it
+                          safe to paste into a terminal.
+  paste -o DIR            Save the clipboard's images or files in the folder DIR.
+  watch [-0]              Print every text the group sends here, one per line
+                          (with -0, each followed by a zero byte).
+  sync [on | off [-for DURATION]]
+                          Show or set whether this clipboard syncs with the group; off
+                          for a while, or until cbb sync on. A new device syncs.
+  status                  Show this device, its group and the group's devices.
+
+Devices
+  pair                    In a group, on its main device or an admin: open a pairing window,
+                          whose six digits and QR code a new computer or phone joins by.
+  invite [-for DURATION] [-o FILE | -app FILE -answers FILE] [-hub DEVICE]
+                          Invite a device from afar, on the main device or an admin: shows a
+                          QR code for the app and writes a file for a computer. Through the
                           group's hub, the first connected one or -hub's.
+  rename <name or ID> <new name>
+                          Give a device of the group another name (on an admin).
+  remove <name or ID>     Remove a device from the group.
+
+This computer
   update [-check]         Install the newest signed release, as root or administrator;
                           -check only says whether there is one. The previous version
-                          goes back when the new one does not start.
-  update -auto [on|off]   Show, or turn on or off, updating once a day by itself.
+                          comes back if the new one does not start.
+  version                 Print the version and the platform.
+  help [advanced|all|COMMAND]
+                          Print the short help, the advanced commands, every command,
+                          or one command.
+
+";
+
+/// The rarely needed commands, the last part of cbb help all.
+const HELP_ALL_LAST: &str = "
+Rarely needed
+  resolve                 Void both histories of a key that signed two (on the main device).
+  global hubs <name or ID>...
+                          Set the group's main hubs, in the order they serve, before the
+                          others (on the main device, or an admin that may be a hub).
+  forward                 Run a forwarder for hubs that clients cannot reach directly
+                          (cbb-forward, beside cbb).
+  relay -group TAG        Run a blind relay for groups without a hub (cbb-relay, beside
+                          cbb).
+  network                 Take the network this computer is on now as one where the group
+                          is: it publishes itself and takes connections only on those.
+  config [max-copy|max-copy-away SIZE]
+                          Show or set the largest copy of images and files this device
+                          sends or fetches, at home and away from home.
+  update -auto [on|off]   Show, or turn on or off, daily automatic updates.
   update -mirror [URL|default]
                           Show or set where updates come from: GitHub, then dl.cbb.tools,
                           or another https:// mirror.
-  version                 Print the version and the platform.
-  help                    Print this help.
-
-Rarely needed:
-  network                 Take the network this computer is on now as one where the group
-                          is: it publishes itself and takes connections only on those.
   install [options]       Windows, after winget: install the service from this copy
                           (the options of install.ps1, such as -Express).
-  service [-name name] [-port port] [-peer host:port]... [-no-mdns] [-no-listen]
-          [-tunnel-via host:port] [-caps list] [-user name]
-                          Run the service (started by systemd, procd, launchd, an rc script
-                          or Windows); -tunnel-via sends the tunnel's packets to a local UDP
-                          port that leads to the hub (cbb next link -udp on the ZX Spectrum
-                          Next); -caps: what this member says it can do in its hellos
-                          (as for pair; its device record decides); -user: started as root, open the mDNS sockets, then run as
-                          this user (FreeBSD's rc script).
-  agent                   Link this desktop's clipboard to the service (started at sign-in).
-  paste-helper tmux|console|uinput
-                          Take remote pastes into tmux (started by cbb.conf)
-                          or the Linux text console (the cbb-console unit), or press
-                          their keys for the desktop (uinput, the cbb-uinput unit).
-  next paste|copy|pair    The same for the ZX Spectrum Next's .cbb dot command, in frames
-                          its Z80 reads (member/README.md).
 
 The state directory is /var/lib/cbb (CBB_STATE), the control socket /run/cbb/control.sock
 (CBB_SOCKET); on OpenWrt /etc/cbb/state and /var/run/cbb/control.sock; installed without
 root (install.sh --rootless, CBB_ROOTLESS=1), ~/.local/state/cbb and
 $XDG_RUNTIME_DIR/cbb/control.sock. CBB_INTERFACES limits the member port and mDNS to the
-network devices it names. Before the command, -state DIR and -socket PATH name others, and
+network devices it names. Before the command, -state DIR and -socket PATH set others, and
 -debug, or CBB_DEBUG=1, shows the details of errors.
-The design is in docs/design.md.
+The commands that systems and installers start (service, agent, paste-helper, next) are in
+the command reference: https://cbb.tools/docs/
 ";
+
+/// Every command a person types, as cbb help all prints it.
+fn help_all() -> String {
+    format!("{HELP_ALL_FIRST}{HELP_ADVANCED}{HELP_ALL_LAST}")
+}
+
+/// cbb help [advanced|all|COMMAND]: the short help, the advanced commands,
+/// every command, or the entries of one command in cbb help all.
+fn help(topic: Option<&str>) -> Result<String> {
+    Ok(match topic {
+        None => HELP.to_string(),
+        Some("advanced") => format!("Usage: cbb <command> [arguments]\n\n{HELP_ADVANCED}"),
+        Some("all") => help_all(),
+        Some(cmd) => {
+            let entries = help_entries(&help_all(), cmd);
+            if entries.is_empty() {
+                return Err(Error::msg(format!("no command \"{cmd}\"; cbb help all lists every command")));
+            }
+            entries
+        }
+    })
+}
+
+/// The entries of cbb help all whose command is cmd: an entry starts two
+/// spaces in, and its further lines further in.
+fn help_entries(all: &str, cmd: &str) -> String {
+    let mut out = String::new();
+    let mut take = false;
+    for line in all.lines() {
+        let entry = line.starts_with("  ") && !line.starts_with("   ");
+        if entry {
+            take = line.split_whitespace().next() == Some(cmd);
+        } else if !line.starts_with("   ") {
+            take = false;
+        }
+        if take {
+            out.push_str(line);
+            out.push('\n');
+        }
+    }
+    out
+}
 
 /// Reports whether this is an OpenWrt router, whose /var is in RAM and
 /// which keeps /etc across upgrades.
@@ -315,7 +407,7 @@ pub fn main() {
     }
     let code = match args.first().map(String::as_str) {
         None => {
-            eprint!("{USAGE}");
+            eprint!("{HELP}");
             2
         }
         Some(cmd) => {
@@ -381,10 +473,10 @@ pub fn main() {
                     println!("{}", core_version());
                     Ok(())
                 }
-                "help" | "-h" | "-help" | "--help" => {
-                    print!("{USAGE}");
-                    Ok(())
-                }
+                "help" | "-h" | "-help" | "--help" => match rest {
+                    [] | [_] => help(rest.first().map(String::as_str)).map(|text| print!("{text}")),
+                    _ => Err(Error::msg("usage: cbb help [advanced|all|COMMAND]")),
+                },
                 // cbb cbb status: the program's name typed twice, as after a
                 // path to cbb.exe.
                 "cbb" if !rest.is_empty() => {
@@ -1701,7 +1793,7 @@ fn cmd_update(g: &Global, args: &[String]) -> Result<()> {
         st.method = m;
         return update::save_state(&dir, &st);
     }
-    let method = if st.method.is_empty() { "get" } else { st.method.as_str() }.to_string();
+    let method = update::method(&st);
     if let Some(a) = auto {
         if !root {
             return need_root();
@@ -1722,11 +1814,8 @@ fn cmd_update(g: &Global, args: &[String]) -> Result<()> {
             "off" => false,
             _ => return Err(Error::msg("-auto takes on or off")),
         };
-        if on && method != "get" {
-            return Err(Error::msg(format!(
-                "this copy came from {method}, which updates it: {}",
-                method_command(&method)
-            )));
+        if let Some(how) = update::method_command(&method).filter(|_| on) {
+            return Err(Error::msg(format!("this copy is updated by {}: {how}", update::method_name(&method))));
         }
         update::set_timer(on, &exe)?;
         st.auto = Some(on);
@@ -1857,14 +1946,16 @@ fn cmd_update(g: &Global, args: &[String]) -> Result<()> {
             }
         }
         let v = service::VERSION;
+        let other = update::method_command(&method);
         match () {
             _ if !found.newer => log(&format!("CBB {} is the newest release; this device runs {v}.", r.version)),
-            _ if method != "get" => {
+            _ if other.is_some() => {
                 if !timer {
                     log(&format!(
-                        "CBB {} is available; this device runs {v}. It came from {method}, which updates it: {}",
+                        "CBB {} is available; this device runs {v}. This copy is updated by {}: {}",
                         r.version,
-                        method_command(&method)
+                        update::method_name(&method),
+                        other.unwrap_or_default()
                     ));
                 }
             }
@@ -2004,15 +2095,6 @@ impl update::Group for ServiceLink<'_> {
     }
 }
 
-/// The command that updates a copy from method.
-fn method_command(method: &str) -> &'static str {
-    match method {
-        "package" => "apk update && apk upgrade",
-        "docker" => "docker compose pull && docker compose up -d",
-        _ => "its own update command",
-    }
-}
-
 /// A time in UTC as 2006-01-02T15:04:05Z, for the update log.
 fn stamp(ms: i64) -> String {
     let secs = ms.div_euclid(1000);
@@ -2042,7 +2124,34 @@ fn core_version() -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{control, core_version, hint, on_actions, qr, terminal_text};
+    use super::{HELP, control, core_version, help, help_all, hint, on_actions, qr, terminal_text};
+
+    /// The short help fits one screen of 80 columns, and every command it
+    /// and cbb help advanced name is in cbb help all, which cbb help COMMAND
+    /// reads.
+    #[test]
+    fn help_levels() {
+        assert!(HELP.lines().count() <= 30, "{HELP}");
+        let all = help_all();
+        for text in [HELP, &all] {
+            for line in text.lines() {
+                assert!(line.chars().count() <= 92, "too long: {line}");
+            }
+        }
+        assert!(HELP.lines().all(|l| l.chars().count() <= 80));
+        let advanced = help(Some("advanced")).unwrap();
+        for text in [HELP, advanced.as_str()] {
+            for line in text.lines().filter(|l| l.starts_with("  ") && !l.starts_with("   ")) {
+                let cmd = line.split_whitespace().next().unwrap();
+                assert!(!help(Some(cmd)).unwrap().is_empty(), "{cmd} is not in cbb help all");
+            }
+        }
+        // The commands systems start are only in the reference.
+        for cmd in ["service", "agent", "paste-helper", "next"] {
+            assert!(help(Some(cmd)).is_err(), "{cmd}");
+        }
+        assert!(help(Some("update")).unwrap().contains("update -mirror"));
+    }
 
     #[test]
     fn only_the_actions_that_are_on() {

@@ -76,8 +76,8 @@ ios-sim)
 	cp "target/$t/release/libcbb_ffi.a" "$out/iphonesimulator/"
 	;;
 android)
-	rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android >/dev/null
-	for abi in arm64-v8a armeabi-v7a x86_64; do
+	rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android >/dev/null
+	for abi in arm64-v8a armeabi-v7a x86 x86_64; do
 		cargo ndk --platform 29 -t "$abi" -o "$out/jniLibs" build --locked -p cbb-ffi --features member,tunnel --release
 	done
 	;;

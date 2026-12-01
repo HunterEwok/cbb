@@ -63,6 +63,10 @@ message EngineStatusResult {
   string update = 7;
   // A bug report waits for the person's answer (engine.bug).
   bool bug = 8;
+  // The command that installs update on a computer whose copy a package
+  // manager installed (brew upgrade cbb ...), shown to the person instead
+  // of a button; empty when cbb update installs it, and in the phones.
+  string update_command = 9;
 }
 
 // Bug reports (docs/core-api.md, "Bug reports"), the same in every engine:

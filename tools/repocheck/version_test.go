@@ -39,6 +39,43 @@ func TestCheckAndroidVersion(t *testing.T) {
 	}
 }
 
+func TestCheckReleaseNotes(t *testing.T) {
+	const changelog = "# Changelog\n\n## [Unreleased]\n\n## [0.12.3] - 2026-12-01\n"
+	files := func(notes map[string]string) map[string][]byte {
+		f := map[string][]byte{androidVersion: []byte("versionName=0.12.3\nversionCode=1203\n"), "CHANGELOG.md": []byte(changelog)}
+		for code, text := range notes {
+			f[releaseNotes+code+".txt"] = []byte(text)
+		}
+		return f
+	}
+	tests := []struct {
+		name  string
+		notes map[string]string
+		want  string
+	}{
+		{name: "this release's notes", notes: map[string]string{"1202": "Old.", "1203": "New.\n"}},
+		{name: "no notes kept at all", notes: nil},
+		{name: "forgotten", notes: map[string]string{"1202": "Old."}, want: "1203.txt: missing"},
+		{name: "empty", notes: map[string]string{"1203": "\n"}, want: "1203.txt: empty"},
+		{name: "too long", notes: map[string]string{"1203": strings.Repeat("\u044f", 501)}, want: "501 characters"},
+		{name: "at the limit", notes: map[string]string{"1203": strings.Repeat("\u044f", 500)}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := checkAndroidVersion(files(tt.notes))
+			if tt.want == "" {
+				if got != nil {
+					t.Fatalf("got %q", got)
+				}
+				return
+			}
+			if len(got) != 1 || !strings.Contains(got[0], tt.want) {
+				t.Fatalf("got %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestCheckSpecVersions(t *testing.T) {
 	const changelog = "# Changelog\n\n## [Unreleased]\n\n## [0.12.3] - 2026-12-01\n"
 	const spec = "apps/silica/packaging/aurora5/tools.cbb.aurora.spec"

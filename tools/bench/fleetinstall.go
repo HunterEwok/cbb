@@ -134,7 +134,7 @@ func installers(ctx context.Context, r *Report, f *Fleet, builds map[string]stri
 		if before != after {
 			return fmt.Errorf("install.sh %s changed bare nftables rules:\n%s", flags, footprintDiff(before, after))
 		}
-		for _, want := range []string{"Firewall: nftables (active)", "nft insert rule inet filter input ip saddr", "tcp dport " + port + " accept", "udp dport 5353 accept"} {
+		for _, want := range []string{"The firewall (nftables) is on and blocks CBB", "nft insert rule inet filter input ip saddr", "tcp dport " + port + " accept", "udp dport 5353 accept"} {
 			if !strings.Contains(out, want) {
 				return fmt.Errorf("install.sh %s did not print %q: %q", flags, want, out)
 			}

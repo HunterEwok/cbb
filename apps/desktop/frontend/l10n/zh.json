@@ -309,6 +309,7 @@
   "This network counts as home now.": "此网络现在算作家庭网络。",
   "This network may block tunnels: turn on Strict networks on the hub.": "此网络可能会阻止隧道：请在中心节点上打开“严格网络”。",
   "Tiles": "磁贴",
+  "To install it, run in a terminal:": "要安装它，请在终端中运行：",
   "Turn Everywhere on?": "开启“随处”？",
   "Turn on": "开启",
   "Turn on Everywhere to sync away from home.": "开启“随处”，以便离家时也能同步。",

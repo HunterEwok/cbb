@@ -78,6 +78,53 @@ pub fn load_state(dir: &Path) -> Result<State> {
     }
 }
 
+/// How this copy came, as the installer recorded it with cbb update
+/// -installed-by: get when none did, docker in the project's image, which
+/// runs no installer (packaging/docker/Dockerfile sets CBB_CONTAINER).
+pub fn method(st: &State) -> String {
+    method_in(st, std::env::var("CBB_CONTAINER").as_deref() == Ok("docker"))
+}
+
+fn method_in(st: &State, docker: bool) -> String {
+    match st.method.as_str() {
+        "" if docker => "docker".into(),
+        "" => "get".into(),
+        m => m.into(),
+    }
+}
+
+/// The command that installs a newer release on a copy that came from
+/// method, when cbb update does not install it itself: a package
+/// manager's, which owns the files. None for get, which cbb update
+/// replaces by itself.
+pub fn method_command(method: &str) -> Option<&'static str> {
+    Some(match method {
+        "get" => return None,
+        "brew" if cfg!(target_os = "macos") => {
+            "brew upgrade cbb && sudo sh \"$(brew --prefix cbb)/share/cbb/packaging/macos/install.sh\" --in-place \"$(brew --prefix cbb)/bin/cbb\""
+        }
+        "brew" => {
+            "brew upgrade cbb && sudo sh \"$(brew --prefix cbb)/share/cbb/packaging/linux/install.sh\" \"$(brew --prefix cbb)/bin/cbb\""
+        }
+        "winget" => "winget upgrade HunterEwok.cbb, then cbb install in a terminal opened as administrator",
+        "docker" => "docker compose pull && docker compose up -d",
+        "package" if Path::new("/etc/openwrt_release").exists() => "apk update && apk upgrade cbb",
+        _ => "upgrade the cbb package with the system's package manager",
+    })
+}
+
+/// What updates a copy that came from method, as a person names it: "This
+/// copy is updated by Homebrew: ...".
+pub fn method_name(method: &str) -> &'static str {
+    match method {
+        "brew" => "Homebrew",
+        "winget" => "winget",
+        "docker" => "Docker",
+        "package" if Path::new("/etc/openwrt_release").exists() => "apk",
+        _ => "the system's package manager",
+    }
+}
+
 pub fn save_state(dir: &Path, st: &State) -> Result<()> {
     mkdir_private(dir)?;
     let data = serde_json::to_vec_pretty(st).context("cannot encode the update state")?;
@@ -1371,6 +1418,27 @@ mod tests {
         assert_eq!(m.url("release.json", "0.6.1"), "https://example.org/cbb/v0.6.1/release.json");
         assert!(Source::mirror("http://example.org").is_err() && Source::mirror("https://x/?a").is_err());
         assert!(archive_name().is_some());
+    }
+
+    #[test]
+    fn methods_and_their_commands() {
+        let st = |m: &str| State { method: m.into(), ..State::default() };
+        assert_eq!(method_in(&st(""), false), "get");
+        assert_eq!(method_in(&st(""), true), "docker", "the image runs no installer");
+        assert_eq!(method_in(&st("brew"), true), "brew");
+        assert_eq!(method_command("get"), None, "cbb update installs it itself");
+        // Every method an installer records but get names its own command,
+        // never a placeholder.
+        for m in ["brew", "winget", "docker", "package"] {
+            let how = method_command(m).unwrap_or_default();
+            assert!(!how.is_empty() && !how.contains("its own"), "{m}: {how:?}");
+        }
+        assert!(method_command("brew").unwrap_or_default().starts_with("brew upgrade cbb && sudo sh "));
+        assert!(method_command("winget").unwrap_or_default().starts_with("winget upgrade HunterEwok.cbb"));
+        // A person's name for each, never the recorded word.
+        assert_eq!(method_name("brew"), "Homebrew");
+        assert_eq!(method_name("docker"), "Docker");
+        assert_ne!(method_name("package"), "package");
     }
 
     #[test]

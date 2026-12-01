@@ -1263,6 +1263,8 @@
   "To act as a Bluetooth keyboard for a TV, a tablet or a computer.": "Чтобы работать Bluetooth-клавиатурой для телевизора, планшета или компьютера.",
   "To confirm each change to your group with your face, fingerprint or PIN.": "Чтобы подтверждать каждое изменение группы лицом, отпечатком или PIN.",
   "To give a new watch the key, remove this one from the devices first.": "Чтобы дать ключ другим часам, сначала удалите эти из устройств.",
+  "To install it, run in Terminal:": "Чтобы установить её, выполните в Терминале:",
+  "To install it, run in a terminal:": "Чтобы установить её, выполните в терминале:",
   "To move the group to another device of it: on a phone, choose Move the group to this phone in its settings and scan the code; on a computer, run cbb recovery and type the key.": "Чтобы перенести группу на другое её устройство: на телефоне выберите в настройках «Перенести группу на этот телефон» и отсканируйте код; на компьютере запустите cbb recovery и введите ключ.",
   "Too many wrong codes. Try again with a new code.": "Слишком много неверных кодов. Попробуйте снова с новым кодом.",
   "Touch the YubiKey when it blinks, and keep it plugged in until this message goes.": "Коснитесь YubiKey, когда он замигает, и не вынимайте его, пока это сообщение не исчезнет.",

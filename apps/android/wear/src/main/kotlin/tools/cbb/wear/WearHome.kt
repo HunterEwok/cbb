@@ -27,6 +27,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -94,7 +97,7 @@ fun WearHome(model: WearModel) {
                                 enabled = !model.switching,
                                 modifier = Modifier.fillMaxWidth(),
                                 icon = { SwitchGlyph("house", palette.accent, 24.dp) },
-                                label = { Text(stringResource(R.string.sync)) },
+                                label = { Text(stringResource(R.string.sync), style = wrapping()) },
                             )
                         }
                     }
@@ -106,8 +109,8 @@ fun WearHome(model: WearModel) {
                                 enabled = !model.switching,
                                 modifier = Modifier.fillMaxWidth(),
                                 icon = { SwitchGlyph("globe", palette.accent, 24.dp) },
-                                label = { Text(stringResource(R.string.away)) },
-                                secondaryLabel = { Text(stringResource(awayLine(away))) },
+                                label = { Text(stringResource(R.string.away), style = wrapping()) },
+                                secondaryLabel = { Text(stringResource(awayLine(away)), style = wrapping(MaterialTheme.typography.labelSmall), maxLines = 3) },
                             )
                         }
                     }
@@ -239,6 +242,14 @@ private fun question(action: String, name: String?, device: String): String = wh
     else -> stringResource(R.string.ask_action, name ?: "", device)
 }
 
+/**
+ * A switch's text that breaks a long word with a hyphen where the language
+ * allows, not anywhere: Russian's word for "Sync" is wider than a round watch's
+ * switch.
+ */
+@Composable
+private fun wrapping(base: TextStyle = MaterialTheme.typography.labelMedium) = base.copy(hyphens = Hyphens.Auto, lineBreak = LineBreak.Paragraph)
+
 private fun awayLine(away: WatchState.Away): Int = when (away) {
     WatchState.Away.OFF -> R.string.away_off
     WatchState.Away.AT_HOME -> R.string.away_at_home
@@ -247,10 +258,15 @@ private fun awayLine(away: WatchState.Away): Int = when (away) {
     WatchState.Away.WAITING -> R.string.away_waiting
 }
 
-/** The phone's colour on the watch's dark theme. */
+/**
+ * The phone's colour on the watch's dark theme. A switch that is on fills with
+ * primaryContainer: the theme's surface, not Wear Material's own purple.
+ */
 private fun scheme(p: Palette) = ColorScheme(
     primary = p.accent,
     onPrimary = p.onAccent,
+    primaryContainer = p.surface,
+    onPrimaryContainer = p.text,
     background = p.background,
     onBackground = p.text,
     surfaceContainerLow = p.surface,

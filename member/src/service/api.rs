@@ -687,6 +687,7 @@ impl Conn {
             away_on: !s.at("away").is_null(),
             why: convert::whys(s.at("why")),
             update: convert::text(s.at("update")),
+            update_command: convert::text(s.at("update_command")),
             bug: s.at("bug").as_bool().unwrap_or(false),
         }))
     }

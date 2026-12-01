@@ -1263,6 +1263,8 @@
   "To act as a Bluetooth keyboard for a TV, a tablet or a computer.": "टीवी, टैबलेट या कंप्यूटर के लिए ब्लूटूथ कीबोर्ड की तरह काम करने के लिए।",
   "To confirm each change to your group with your face, fingerprint or PIN.": "अपने समूह के हर बदलाव की पुष्टि चेहरे, फ़िंगरप्रिंट या PIN से करने के लिए।",
   "To give a new watch the key, remove this one from the devices first.": "नई घड़ी को कुंजी देने के लिए, पहले इस घड़ी को डिवाइसों से हटाएँ।",
+  "To install it, run in Terminal:": "इसे इंस्टॉल करने के लिए टर्मिनल में चलाएँ:",
+  "To install it, run in a terminal:": "इसे इंस्टॉल करने के लिए टर्मिनल में चलाएँ:",
   "To move the group to another device of it: on a phone, choose Move the group to this phone in its settings and scan the code; on a computer, run cbb recovery and type the key.": "समूह को उसके किसी दूसरे डिवाइस पर ले जाने के लिए: फ़ोन पर, उसकी सेटिंग्स में “समूह को इस फ़ोन पर ले आएँ” चुनें और कोड स्कैन करें; कंप्यूटर पर, cbb recovery चलाएँ और कुंजी लिखें।",
   "Too many wrong codes. Try again with a new code.": "बहुत सारे ग़लत कोड। नए कोड के साथ दोबारा कोशिश करें।",
   "Touch the YubiKey when it blinks, and keep it plugged in until this message goes.": "YubiKey के चमकने पर उसे छुएँ, और यह संदेश जाने तक उसे लगाए रखें।",

@@ -245,6 +245,4 @@ if [ "$helper" = no ]; then
 	if ! pair_now "$cbb" ""; then
 		say "Next: open a pairing window on a device of the group, then run %s pair -code here and type the six digits it shows." "$run"
 	fi
-else
-	say "Next: open a pairing window on a device of the group, then run %s pair -code here and type the six digits it shows." "$run"
 fi

@@ -21,6 +21,9 @@ guaranteed ([Versions and compatibility](../reference/compatibility.md)).
      `apk update && apk upgrade` (OpenWrt package feed).
    - **Docker:** Run `docker compose -f FILE pull && docker compose -f FILE up -d` with your
      compose file.
+   - Not sure how a computer was installed? Run `sudo cbb update` there: a copy from a package
+     manager prints that manager's whole command instead of updating itself, and `cbb status`
+     names the same command.
    - **Phones:** Update through the app store, TestFlight, F-Droid, or the release package.
 3. Run `cbb status` on any computer in the group. Any device running a version older than the
    newest release the group knows is marked `(old)`.

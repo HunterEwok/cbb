@@ -7392,6 +7392,7 @@ EngineStatusResult.prototype.awayOn = false;
 EngineStatusResult.prototype.why = $util.emptyArray;
 EngineStatusResult.prototype.update = "";
 EngineStatusResult.prototype.bug = false;
+EngineStatusResult.prototype.updateCommand = "";
 
 EngineStatusResult.create = function create(properties) {
 return new EngineStatusResult(properties);
@@ -7421,6 +7422,8 @@ if (message.update != null && Object.hasOwnProperty.call(message, "update"))
 writer.uint32(58).string(message.update);
 if (message.bug != null && Object.hasOwnProperty.call(message, "bug"))
 writer.uint32(64).bool(message.bug);
+if (message.updateCommand != null && Object.hasOwnProperty.call(message, "updateCommand"))
+writer.uint32(74).string(message.updateCommand);
 return writer;
 };
 
@@ -7479,6 +7482,10 @@ break;
 }
 case 8: {
 message.bug = reader.bool();
+break;
+}
+case 9: {
+message.updateCommand = reader.string();
 break;
 }
 default:

@@ -309,6 +309,7 @@
   "This network counts as home now.": "Теперь эта сеть считается домашней.",
   "This network may block tunnels: turn on Strict networks on the hub.": "Эта сеть может блокировать туннели: включите «Строгие сети» на хабе.",
   "Tiles": "Плитки",
+  "To install it, run in a terminal:": "Чтобы установить её, выполните в терминале:",
   "Turn Everywhere on?": "Включить «Везде»?",
   "Turn on": "Включить",
   "Turn on Everywhere to sync away from home.": "Включите «Везде», чтобы синхронизироваться вне дома.",

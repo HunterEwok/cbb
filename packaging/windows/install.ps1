@@ -365,13 +365,7 @@ if ($cgnat) {
 	$fromText = T 'the local subnet and 100.64.0.0/10'
 	$fromArg = 'LocalSubnet, 100.64.0.0/10'
 }
-if ($on.Count -gt 0) {
-	Write-Host (T 'Firewall: Windows Firewall (on for %s). CBB requires these rules:' ($on -join ', '))
-} else {
-	Write-Host (T 'Firewall: Windows Firewall (off). CBB requires these rules:')
-}
-Write-Host (T '  1. Allow incoming TCP %s from %s to %s. Purpose: connections from the group''s devices.' $Port $fromText $cbb)
-Write-Host (T '  2. Allow incoming UDP 5353 from %s to %s. Purpose: finding the group''s devices (mDNS).' $fromText $cbb)
+$fwOn = $on.Count -gt 0
 # The answer is kept in the service's key, which uninstall.ps1 removes.
 $answer = $firewall
 $how = if ($answer -eq 'express') { T ' (express installation)' } else { '' }
@@ -387,14 +381,16 @@ if ($answer -eq 'ask') {
 		$how = T ' (kept from an earlier installation)'
 	}
 }
-if ($answer -notin @('yes', 'no', 'express')) {
-	Write-Host (T 'With Yes, CBB adds these rules, keeps them current on every update and removes them on uninstall.')
+# With the firewall off nothing needs saying: rules answered Yes before are
+# kept current for the day it is turned on, and nothing is asked.
+if ($fwOn -and $answer -notin @('yes', 'no', 'express')) {
+	Write-Host (T 'Windows Firewall is on. The group''s devices reach CBB on TCP %s and find it over mDNS (UDP 5353), from %s only.' $Port $fromText)
 	if ([Environment]::UserInteractive -and -not [Console]::IsInputRedirected) {
-		$reply = Read-Host (T 'Add these rules now? [y/N]')
+		$reply = Read-Host (T 'Let CBB allow them and keep these rules current? [y/N]')
 		$how = ''
 		$answer = if (Test-Yes $reply) { 'yes' } else { 'no' }
 	} else {
-		Write-Host (T 'Add these rules now? [y/N] No console to answer on; taken as No.')
+		Write-Host (T 'No console to answer on; taken as No.')
 	}
 }
 if ($answer -in @('yes', 'no', 'express')) {
@@ -409,14 +405,18 @@ if ($managed) {
 	New-NetFirewallRule -Group $name -DisplayName 'CBB mDNS (UDP 5353)' -Direction Inbound -Action Allow `
 		-Protocol UDP -LocalPort 5353 -Program $cbb -RemoteAddress $from -Profile Any `
 		-Description 'cbb finds the other devices at home with mDNS.' | Out-Null
-	Write-Host (T 'Added the rules above%s. CBB manages them from now on.' $how)
-} else {
-	Write-Host (T 'No firewall rules were added. CBB works only while the firewall allows the rules above. To add them by hand, run in an administrator PowerShell:')
+	if ($fwOn) {
+		Write-Host (T 'Windows Firewall is on: CBB allowed the group''s devices through it%s and keeps these rules current.' $how)
+	}
+} elseif ($fwOn) {
+	Write-Host (T 'Windows Firewall is on and blocks CBB, so the group''s devices cannot reach this computer. To allow them, run in an administrator PowerShell:')
 	Write-Host "  New-NetFirewallRule -Group cbb -DisplayName 'CBB (TCP $Port)' -Direction Inbound -Action Allow -Protocol TCP -LocalPort $Port -Program '$cbb' -RemoteAddress $fromArg"
 	Write-Host "  New-NetFirewallRule -Group cbb -DisplayName 'CBB mDNS (UDP 5353)' -Direction Inbound -Action Allow -Protocol UDP -LocalPort 5353 -Program '$cbb' -RemoteAddress $fromArg"
-	Write-Host (T 'To let CBB add and manage them, run the installer again with -Express ($env:CBB_FIREWALL = "express" for get.ps1).')
+	Write-Host (T 'Or run the installer again with -Express ($env:CBB_FIREWALL = "express" for get.ps1), and CBB does it for you.')
 }
-Write-Host (T 'CBB also adds an outbound rule that keeps its service on the home network and, with cbb global on, its group''s servers.')
+if ($fwOn) {
+	Write-Host (T 'CBB also adds an outbound rule that keeps its service on the home network and, with cbb global on, its group''s servers.')
+}
 
 $step = T 'keeping the service on the home network'
 # The service may reach only the home network, as its systemd unit allows
@@ -578,10 +578,9 @@ if ($method -eq 'get') {
 }
 
 Write-Host (T 'CBB %s is running on TCP port %s; %s may use it.' $v $Port $user)
-# An update of a device in a group keeps its group: no need to join.
+# An update of a device in a group keeps its group; joining one is the tray
+# app's.
 if (Test-Path (Join-Path $dataDir 'state\identity.json')) {
 	Write-Host (T 'It stays in its group.')
-} else {
-	Write-Host (T 'Next, to join a group: open a pairing window on a device of the group, then, in a terminal opened as administrator, run cbb pair -code and type the six digits it shows; or start a group there: cbb new.')
 }
 Write-Host (T 'To remove it: Settings, Apps, CBB, Uninstall.')

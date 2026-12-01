@@ -389,6 +389,10 @@ type Status struct {
 	// when none checked out.
 	Release string `json:"release,omitempty"`
 	Update  string `json:"update,omitempty"`
+	// UpdateCommand installs Update when a package manager installed this
+	// copy (brew upgrade cbb ...), shown instead of an Update button; ""
+	// when cbb update installs it.
+	UpdateCommand string `json:"update_command,omitempty"`
 }
 
 // Media describes images and files on this device: the largest copy it

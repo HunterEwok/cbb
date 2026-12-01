@@ -2172,14 +2172,21 @@ wire format and the keys are in docs/protocol.md, section 16.
   automatically?" as they ask about the firewall (`--auto-update`), and `cbb update -auto
   on|off` changes it later.
 - **Homebrew, winget, Docker and distribution packages:** these update through their own
-  tool. The installers record the method (`get`, `brew`, `winget`, `docker`, `package`), and
-  `cbb update` prints the tool's command (`brew upgrade`, `winget upgrade`, `docker compose
-  pull`) instead of replacing files. The release workflow publishes the formula and the
-  winget manifest from the same sums.
+  tool. The installers record the method (`get`, `brew`, `winget`, `package`); the Docker
+  image runs no installer, so a copy with none recorded counts as `docker` where the image's
+  `CBB_CONTAINER=docker` is set. `cbb update` prints the tool's whole command instead of
+  replacing files (`update::method_command`: `brew upgrade cbb` and the Homebrew `install.sh`
+  step, `winget upgrade HunterEwok.cbb` and `cbb install`, `docker compose pull && docker
+  compose up -d`, `apk update && apk upgrade cbb` on OpenWrt), and the service gives the
+  same command in its status (`update_command`), which `cbb status` and the apps show
+  instead of an update button. The release workflow publishes the formula and the winget
+  manifest from the same sums.
 - **The tray app** checks with the service and shows "Update to X" with a button that runs
-  `cbb update` through UAC or pkexec, like its other admin actions.
+  `cbb update` through UAC or pkexec, like its other admin actions; for a copy a package
+  manager installed it shows that manager's command instead.
 - **The Mac app** comes in the release's installer package (`packaging/macos/pkg.sh`) and
-  through Homebrew; it has no updater of its own.
+  through Homebrew; it has no updater of its own. Its "Update to X" runs `cbb update`, and
+  for Homebrew's copy it shows brew's command to copy into Terminal instead.
 - **Android, sideloaded APK:** the app checks the manifest, downloads the APK, checks its
   SHA-256 and that its signing certificate matches the installed app's, and hands it to
   `PackageInstaller` (`ApkUpdate.kt`, docs/apps.md, "Updates"). On Android 12 and later an

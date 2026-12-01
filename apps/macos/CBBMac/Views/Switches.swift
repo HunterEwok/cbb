@@ -98,12 +98,30 @@ struct UpdateCard: View {
         if let version = model.status?.update, !version.isEmpty {
             HStack(spacing: Tokens.spacingMedium) {
                 Image(systemName: "arrow.down.circle").font(.title2).foregroundStyle(palette.accent)
-                Text("CBB \(version) is out.")
-                Spacer()
-                Button { Task { await model.update() } } label: { Text("Update to \(version)") }
-                    .buttonStyle(AccentButtonStyle())
-                    .fixedSize()
-                    .disabled(model.busy)
+                if let command = model.status?.updateCommand, !command.isEmpty {
+                    // A package manager installed CBB here and updates it:
+                    // its command, to copy into Terminal.
+                    VStack(alignment: .leading, spacing: Tokens.spacingSmall) {
+                        Text("CBB \(version) is out.")
+                        Text("To install it, run in Terminal:").foregroundStyle(.secondary)
+                        Text(verbatim: command)
+                            .font(.system(.callout, design: .monospaced))
+                            .textSelection(.enabled)
+                    }
+                    Spacer()
+                    Button {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(command, forType: .string)
+                    } label: { Text("Copy") }
+                        .fixedSize()
+                } else {
+                    Text("CBB \(version) is out.")
+                    Spacer()
+                    Button { Task { await model.update() } } label: { Text("Update to \(version)") }
+                        .buttonStyle(AccentButtonStyle())
+                        .fixedSize()
+                        .disabled(model.busy)
+                }
             }
             .padding(Tokens.spacingMedium)
             .glassCard()

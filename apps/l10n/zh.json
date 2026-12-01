@@ -1263,6 +1263,8 @@
   "To act as a Bluetooth keyboard for a TV, a tablet or a computer.": "用于充当电视、平板电脑或电脑的蓝牙键盘。",
   "To confirm each change to your group with your face, fingerprint or PIN.": "用面容、指纹或 PIN 确认对群组的每项更改。",
   "To give a new watch the key, remove this one from the devices first.": "要将密钥交给新手表，请先从设备中移除这块手表。",
+  "To install it, run in Terminal:": "要安装它，请在“终端”中运行：",
+  "To install it, run in a terminal:": "要安装它，请在终端中运行：",
   "To move the group to another device of it: on a phone, choose Move the group to this phone in its settings and scan the code; on a computer, run cbb recovery and type the key.": "要把群组移到群组中的另一台设备：在手机上，在设置中选择“把群组移到这部手机”并扫描二维码；在电脑上，运行 cbb recovery 并输入密钥。",
   "Too many wrong codes. Try again with a new code.": "错误代码次数过多。请用新代码重试。",
   "Touch the YubiKey when it blinks, and keep it plugged in until this message goes.": "YubiKey 闪烁时请触摸它，并保持插入，直到此消息消失。",

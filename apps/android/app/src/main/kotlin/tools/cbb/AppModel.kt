@@ -593,15 +593,16 @@ class AppModel(private val app: Context) {
     private var showcasing = false
 
     /**
-     * Shows [devices] as the group, this phone the root and an admin, for the
+     * Shows [devices] as the group, this phone the root and an admin (or, with
+     * root false, an ordinary member, as a TV joins), for the
      * stores' screenshots (StoreScreenshotsTest; docs/testing.md, "The apps'
      * languages, accessibility and screenshots"): Robolectric has no
      * Keystore, so no live group. Nothing reaches the member.
      */
-    internal fun showcase(devices: List<LiveGroup.Device>) {
+    internal fun showcase(devices: List<LiveGroup.Device>, root: Boolean = true) {
         showcasing = true
-        isAdmin = true
-        isRoot = true
+        isAdmin = root
+        isRoot = root
         this.devices = devices
         phase = Phase.HOME
     }

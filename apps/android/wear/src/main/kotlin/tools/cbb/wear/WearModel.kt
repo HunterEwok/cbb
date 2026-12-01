@@ -79,6 +79,15 @@ class WearModel(private val context: Context, private val scope: CoroutineScope)
         }
     }
 
+    /**
+     * Shows [s] as the phone's state, for the store pictures
+     * (StoreScreenshotsTest): Robolectric has no phone. Nothing reaches the phone.
+     */
+    internal fun showcase(s: WatchState) {
+        state = s
+        reachable = true
+    }
+
     fun stop() {
         data.removeListener(this)
     }
