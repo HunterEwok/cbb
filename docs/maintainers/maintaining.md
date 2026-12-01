@@ -56,8 +56,10 @@ already in place.
   `gradle-wrapper.jar` only when the first workflow containing the wrapper validation step passes
   on `main`'s latest commit:
   [`.github/workflows/android-wrapper.yml`](../../.github/workflows/android-wrapper.yml) runs on
-  every push to `main`, sorts alphabetically before `ci.yml`, and completes before `scorecard.yml`
-  runs.
+  every push to `main`, and `scorecard.yml`'s first job waits up to five minutes for its run on
+  the same commit. That wait is a job of its own because the scorecard API publishes a score only
+  from a job whose steps are all `uses:`; a score it refuses fails the run
+  (`fail_on_publish_error`).
 
 ### Actions
 

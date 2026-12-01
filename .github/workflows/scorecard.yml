@@ -17,24 +17,17 @@ permissions:
   contents: read
 
 jobs:
-  scorecard:
+  # Binary-Artifacts lets gradle-wrapper.jar pass only when android-wrapper.yml,
+  # which checks the jar, has a successful run on this commit; a push to main
+  # starts both workflows at once, so the score waits for that run to end
+  # first, five minutes at most. The wait is a job of its own: the scorecard
+  # API publishes a score only from a job whose steps are all `uses:`.
+  wrapper-checked:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     permissions:
-      # The findings to Code scanning, and the published score, which the
-      # scorecard API accepts only with the workflow's OIDC token.
-      security-events: write
-      id-token: write
-      # To wait for android-wrapper's run below.
       actions: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      # Binary-Artifacts lets gradle-wrapper.jar pass only when
-      # android-wrapper.yml, which checks the jar, has a successful run on
-      # this commit; a push to main starts both workflows at once, so this
-      # one waits for that run to end first, five minutes at most.
       - name: wait for android-wrapper's check of the Gradle wrapper
         env:
           GH_TOKEN: ${{ github.token }}
@@ -50,11 +43,27 @@ jobs:
             sleep 5
           done
           echo "::warning::android-wrapper has not finished on this commit after five minutes"
+
+  scorecard:
+    needs: [wrapper-checked]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      # The findings to Code scanning, and the published score, which the
+      # scorecard API accepts only with the workflow's OIDC token.
+      security-events: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # A score the API refuses fails the run, so that it is seen.
       - uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0
         with:
           results_file: results.sarif
           results_format: sarif
           publish_results: true
+          fail_on_publish_error: true
       - uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
         with:
           sarif_file: results.sarif

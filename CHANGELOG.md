@@ -9,6 +9,9 @@ All notable changes to cbb are documented in this file. The format follows
 ### Fixed
 - The release signs the Aurora OS app's RPMs for RuStore again: the release passed the
   environment aurora's certificate to the Aurora build empty, so both RPMs failed to sign.
+- The OpenSSF Scorecard score is published again: the scorecard API refused every run since
+  23 November, because its job also waited for the Gradle wrapper's check; the wait is a job of
+  its own, and a refused score now fails the run.
 
 ## [0.6.1] - 2026-11-30
 
