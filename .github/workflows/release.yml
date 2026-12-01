@@ -483,6 +483,12 @@ jobs:
           RUSTORE_KEYSTORE_PASSWORD: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_RUSTORE_ANDROID_UPLOAD_KEYSTORE_PASSWORD || '' }}
           RUSTORE_KEY_ALIAS: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_RUSTORE_ANDROID_UPLOAD_KEY_ALIAS || '' }}
           RUSTORE_KEY_PASSWORD: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_RUSTORE_ANDROID_UPLOAD_KEY_PASSWORD || '' }}
+          # AppGallery's upload key, which signs the bundle for AppGallery; Huawei signs what it
+          # publishes with its own key (docs/maintainers/maintaining.md, "AppGallery").
+          APPGALLERY_KEYSTORE_BASE64: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_APPGALLERY_ANDROID_UPLOAD_KEYSTORE_BASE64 || '' }}
+          APPGALLERY_KEYSTORE_PASSWORD: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_APPGALLERY_ANDROID_UPLOAD_KEYSTORE_PASSWORD || '' }}
+          APPGALLERY_KEY_ALIAS: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_APPGALLERY_ANDROID_UPLOAD_KEY_ALIAS || '' }}
+          APPGALLERY_KEY_PASSWORD: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_APPGALLERY_ANDROID_UPLOAD_KEY_PASSWORD || '' }}
         run: |
           mkdir -p "$RUNNER_TEMP/dist"
           if [ -z "$KEYSTORE_BASE64" ]; then
@@ -537,6 +543,7 @@ jobs:
             keytool -printcert -jarfile "$1" | sed -n 's/^.*SHA256: //p' | head -n 1 | tr -d ':' | tr 'A-F' 'a-f'
           }
           play_cert=
+          rustore_cert=
           "$apksigner" verify --print-certs wear/build/outputs/apk/release/wear-release.apk
           # Every processor the APKs carry libraries for has the core (abis.sh).
           sh abis.sh app/build/outputs/apk/full/release/app-full-release.apk app/build/outputs/apk/fdroid/release/app-fdroid-release.apk
@@ -598,9 +605,37 @@ jobs:
               exit 1
             fi
             echo "RuStore's bundle: upload certificate SHA-256 $cert"
+            rustore_cert=$cert
             cp "$aab" "$RUNNER_TEMP/rustore/cbb-rustore-android-$version.aab"
           else
             echo "::warning::no RuStore upload key in the secrets; no bundle for RuStore"
+          fi
+          # The bundle for AppGallery's Android app: the same fdroid build (Huawei's phones
+          # without Google services), signed with AppGallery's own upload key; it goes to
+          # AppGallery by hand (docs/maintainers/maintaining.md, "AppGallery"), not to the
+          # release. No watch: the Wear OS app needs Google's services.
+          if [ -n "$APPGALLERY_KEYSTORE_BASE64" ]; then
+            mkdir -p "$RUNNER_TEMP/appgallery"
+            printf '%s' "$APPGALLERY_KEYSTORE_BASE64" | base64 -d >"$RUNNER_TEMP/appgallery-upload.jks"
+            export CBB_ANDROID_KEYSTORE="$RUNNER_TEMP/appgallery-upload.jks" \
+              CBB_ANDROID_KEYSTORE_PASSWORD="$APPGALLERY_KEYSTORE_PASSWORD" \
+              CBB_ANDROID_KEY_ALIAS="$APPGALLERY_KEY_ALIAS" \
+              CBB_ANDROID_KEY_PASSWORD="$APPGALLERY_KEY_PASSWORD"
+            ./gradlew --no-daemon :app:bundleFdroidRelease "$@"
+            rm -f "$CBB_ANDROID_KEYSTORE"
+            aab=app/build/outputs/bundle/fdroidRelease/app-fdroid-release.aab
+            jarsigner -verify "$aab" >/dev/null
+            sh abis.sh "$aab"
+            # Each store's build is its own: none of them may claim to update another's.
+            cert=$(bundle_cert "$aab")
+            if [ -z "$cert" ] || [ "$cert" = "$release_cert" ] || [ "$cert" = "$play_cert" ] || [ "$cert" = "$rustore_cert" ]; then
+              echo "::error::$aab is not signed with AppGallery's upload key"
+              exit 1
+            fi
+            echo "AppGallery's bundle: upload certificate SHA-256 $cert"
+            cp "$aab" "$RUNNER_TEMP/appgallery/cbb-appgallery-android-$version.aab"
+          else
+            echo "::warning::no AppGallery upload key in the secrets; no bundle for AppGallery"
           fi
           # What the three are built from (tools/sbom); the Rust core and the Go
           # tunnel inside them are in the release's other bills of materials. The play
@@ -626,6 +661,13 @@ jobs:
         with:
           name: rustore
           path: ${{ runner.temp }}/rustore/
+          if-no-files-found: ignore
+          retention-days: 7
+      # The bundle for AppGallery's Android app, kept for a week to upload in AppGallery Connect.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: appgallery
+          path: ${{ runner.temp }}/appgallery/
           if-no-files-found: ignore
           retention-days: 7
 
@@ -865,9 +907,9 @@ jobs:
           sh packaging/l10n-embed.sh packaging/get.sh >dist/get.sh
           sh packaging/l10n-embed.sh packaging/windows/get.ps1 >dist/get.ps1
           cd dist
-          # The bundles for Google Play and RuStore came with every other artifact; they
-          # go to the stores by hand from the google-play and rustore artifacts, not to
-          # the release.
+          # The bundles for Google Play, RuStore and AppGallery came with every other
+          # artifact; they go to the stores by hand from the google-play, rustore and
+          # appgallery artifacts, not to the release.
           rm -f -- *.aab
           set -- *.tar.gz *.zip get.sh get.ps1 *.cdx.json
           for f in *.apk *.pkg *.rpm; do [ -e "$f" ] && set -- "$@" "$f"; done
