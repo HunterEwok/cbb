@@ -1299,8 +1299,9 @@ AppGallery keeps a HarmonyOS app and an Android app as two separate apps with tw
   key**; with App Signing turned on in AppGallery Connect, Huawei makes and keeps the app signing
   key and signs what it publishes, so AppGallery's build and the GitHub, F-Droid, Google Play or
   RuStore builds do not update each other.
-- **HarmonyOS**: the phone's and the watch's HAP, signed on the maintainer's computer
-  ([Signing for HarmonyOS](#signing-for-harmonyos)).
+- **HarmonyOS** (`tools.cbb.ark`, named for Ark, HarmonyOS's own app platform, since AppGallery
+  refuses the system's and the vendor's names in a package name): the phone's and the watch's
+  HAP, signed on the maintainer's computer ([Signing for HarmonyOS](#signing-for-harmonyos)).
 
 The Android upload key lives on the maintainer's Mac in `~/.config/cbb-release/appgallery-android/`,
 with its password in the password manager. It is made once:
@@ -1337,7 +1338,7 @@ the Platform SDK's `rpmvalidation` on each RPM and fails the job on an error):
 ## Signing for HarmonyOS
 
 AppGallery takes the HarmonyOS app as a HAP signed with the release certificate and profile that
-AppGallery Connect gives for `tools.cbb.harmony`. As with Aurora OS, the key never reaches CI or
+AppGallery Connect gives for `tools.cbb.ark`. As with Aurora OS, the key never reaches CI or
 `build-profile.json5`: the HAP is built unsigned (`apps/harmony/build.sh hap`, with the HarmonyOS
 command line tools) and signed on the maintainer's computer:
 

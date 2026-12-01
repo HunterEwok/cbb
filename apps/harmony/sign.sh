@@ -9,7 +9,7 @@
 #   sign.sh DIR IN.hap OUT.hap
 # DIR holds the files AppGallery Connect gives for the app: key.p12 (the
 # key store made with its certificate request), app.cer (the release
-# certificate) and app.p7b (the release profile of tools.cbb.harmony); the
+# certificate) and app.p7b (the release profile of tools.cbb.ark); the
 # key's alias comes from CBB_HARMONY_KEY_ALIAS (cbb by default). The
 # passwords come from CBB_HARMONY_KEYSTORE_PASSWORD and
 # CBB_HARMONY_KEY_PASSWORD (the key store's when unset), never from a file

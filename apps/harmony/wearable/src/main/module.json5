@@ -34,7 +34,7 @@
     // Wear Engine also wants the app's client_id from AppGallery Connect here,
     // added with the signing config.
     "metadata": [
-      { "name": "wearEngineRemoteAppNameList", "value": "tools.cbb.harmony" }
+      { "name": "wearEngineRemoteAppNameList", "value": "tools.cbb.ark" }
     ]
   }
 }

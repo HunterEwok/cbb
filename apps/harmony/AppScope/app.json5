@@ -2,7 +2,7 @@
 // Copyright (C) 2026 HunterEwok
 {
   "app": {
-    "bundleName": "tools.cbb.harmony",
+    "bundleName": "tools.cbb.ark",
     "vendor": "cbb",
     "versionCode": 1,
     "versionName": "0.6.0",

@@ -17,7 +17,7 @@ import { util } from '@kit.ArkTS';
 // fingerprint of the certificate both are signed with, which Wear Engine
 // checks: set once the app has its signing certificate from AppGallery
 // Connect.
-export const BUNDLE: string = 'tools.cbb.harmony';
+export const BUNDLE: string = 'tools.cbb.ark';
 export const FINGERPRINT: string = '';
 
 // The most a message carries: Wear Engine's short messages are about 1 KB.
