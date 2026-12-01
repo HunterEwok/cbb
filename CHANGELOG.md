@@ -49,6 +49,8 @@ All notable changes to cbb are documented in this file. The format follows
   and `gif` among `cbb copy`'s types.
 - The Wear OS app's switches that are on take the theme's colour instead of Wear's own purple,
   and a word too wide for a switch, such as the Russian for "Sync", breaks with a hyphen.
+- A pairing window or an invitation that the app closes, or whose `cbb pair` ends, ends at once,
+  even while a device is pairing with it.
 
 ## [0.6.2] - 2026-12-01
 

@@ -1059,7 +1059,16 @@ impl Service {
                 // A device that dials after the client hung up finds the
                 // window closed.
                 Ok(_) if hung.load(Ordering::SeqCst) => {}
-                Ok((sock, s, x)) => match crate::admitting::at_home(&live.mesh, sock, s, x, &mut open) {
+                // A window whose cbb pair ended while the device proved
+                // its code admits it no more.
+                Ok((sock, s, x)) => match crate::admitting::admit(
+                    &live.mesh,
+                    sock,
+                    s,
+                    x,
+                    crate::join::Way { open: &mut open, network: cbb_core::join::invitation::Network::Home },
+                    &mut |_| !hung.load(Ordering::SeqCst),
+                ) {
                     // A connection that ended before the device began an
                     // attempt (one that dialed before the window opened, or
                     // found another window's key here) tried nothing: it is
