@@ -6,6 +6,10 @@ All notable changes to cbb are documented in this file. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- The release signs the Aurora OS app's RPMs for RuStore again: the release passed the
+  environment aurora's certificate to the Aurora build empty, so both RPMs failed to sign.
+
 ## [0.6.1] - 2026-11-30
 
 ### Added

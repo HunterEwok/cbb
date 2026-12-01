@@ -576,6 +576,10 @@ jobs:
     # the environment aurora (aurora.yml); a rehearsal builds them unsigned.
     needs: [roots]
     uses: ./.github/workflows/aurora.yml # zizmor: ignore[self-repository]
+    # A called workflow reads its environment's secrets only when the caller passes its
+    # own on: without this the environment aurora's certificate comes in empty. This job
+    # has no environment, so only the repository's secrets go along, to our own workflow.
+    secrets: inherit # zizmor: ignore[secrets-inherit]
     with:
       sign: ${{ needs.roots.outputs.sign == 'true' }}
 
