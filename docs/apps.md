@@ -80,7 +80,7 @@ In the user interface, the device that holds the group's root key is called the 
    - **Opening-app sync rule (D-128):** Home has no manual Send button. On launch or return from the
      background (ignoring system sheets or screen rotation), the app sends the clipboard if it
      changed since the app last saw it, or fetches the group's current copy if not, without
-     swapping. While the app stays in the foreground, incoming copies write to the clipboard
+     swapping; in the mode send it fetches nothing, in the mode receive it sends nothing. While the app stays in the foreground, incoming copies write to the clipboard
      automatically; in the background, no phone app writes to the clipboard (including Android,
      `LiveGroup.kt`).
    - **Last received copy:** A compact bar below notices shows the latest received copy, its sender,

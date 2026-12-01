@@ -612,7 +612,8 @@ it follows two rules of its own (D-128):
    phone then works with its own clipboard again. Opening swaps nothing: a phone whose clipboard changed since the app last saw it (the system's
    change count, read without the text) sends that copy, as a watcher reports a copy, and
    otherwise it takes the group's buffer, so a phone that copied nothing never sends back an
-   old text. A group copy that waited and so did not reach the phone's clipboard is not lost
+   old text. Like any listening device it follows its sync mode: in the mode send an opening
+   takes nothing, in the mode receive it sends nothing. A group copy that waited and so did not reach the phone's clipboard is not lost
    silently: the app shows the last copy that came, with its device, and takes it into the
    clipboard with one tap. The line shows only while that copy is not in the phone's
    clipboard: it hides when the person takes it, when a newer copy comes, and at once when
