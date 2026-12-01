@@ -6,6 +6,13 @@ All notable changes to cbb are documented in this file. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- The Google Play bundles stay out of the release, as meant: they went into 0.6.1's files
+  without a line in `SHA256SUMS`, so the published workflow's `release-sign verify` refused the
+  release and the Homebrew tap and the signed Docker image stayed on 0.6.0. The release now
+  checks that `SHA256SUMS` names every one of its files, and `release-sign publish` makes the
+  same check before it publishes.
+
 ## [0.6.1] - 2026-11-30
 
 ### Added

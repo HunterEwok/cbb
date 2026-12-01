@@ -759,6 +759,9 @@ jobs:
           sh packaging/l10n-embed.sh packaging/get.sh >dist/get.sh
           sh packaging/l10n-embed.sh packaging/windows/get.ps1 >dist/get.ps1
           cd dist
+          # The Google Play bundles came with every other artifact; they go to
+          # Google Play by hand from the google-play artifact, not to the release.
+          rm -f -- *.aab
           set -- *.tar.gz *.zip get.sh get.ps1 *.cdx.json
           for f in *.apk *.pkg *.rpm; do [ -e "$f" ] && set -- "$@" "$f"; done
           sha256sum -- "$@" >SHA256SUMS
@@ -776,6 +779,21 @@ jobs:
           # Every file of release.json has a line in SHA256SUMS (release-sign
           # verify and mirror check it), this one too.
           (cd dist && sha256sum winget-manifest.zip >>SHA256SUMS)
+      - name: every file of the release has a line in SHA256SUMS
+        # release-sign verify and mirror refuse a published release whose
+        # release.json names a file that SHA256SUMS does not, and a published
+        # release cannot change.
+        run: |
+          cd dist
+          missing=
+          for f in *; do
+            [ "$f" = SHA256SUMS ] && continue
+            awk -v f="$f" '$2 == f { found = 1 } END { exit !found }' SHA256SUMS || missing="$missing $f"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::SHA256SUMS names no line for:$missing"
+            exit 1
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-files
