@@ -1,5 +1,6 @@
 # What build.sh and DevEco Studio make: the core's library, hvigor's and
-# ohpm's caches, the build outputs and the developer's own settings.
+# ohpm's caches, the build outputs and the developer's own settings. The
+# lock files stay: ohpm installs the versions and hashes they name.
 /build/
 /core/
 /.hvigor/
@@ -10,5 +11,3 @@
 /entry/.cxx/
 /local.properties
 /.idea/
-/oh-package-lock.json5
-/entry/oh-package-lock.json5
