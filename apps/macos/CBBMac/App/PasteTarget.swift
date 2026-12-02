@@ -199,11 +199,7 @@ struct FetchedCopy {
     }
 }
 
-extension Injector {
-    /// Writes a fetched copy into the pasteboard, then presses Cmd+V, and
-    /// Return when enter is set. The pasteboard keeps it, as the group's
-    /// copy it is; the transient marker keeps the agent from sending it
-    /// back as a new copy.
+extension PasteTarget {
     /// The most pixels of a received image that this Mac decodes, as the
     /// pasteboard agent bounds it: 8 bytes a pixel, decoded and written
     /// again as an uncompressed TIFF, make 384 MiB.
@@ -222,7 +218,13 @@ extension Injector {
         guard !overflow, pixels <= maxPixels else { return nil }
         return NSImage(data: data)?.tiffRepresentation
     }
+}
 
+extension Injector {
+    /// Writes a fetched copy into the pasteboard, then presses Cmd+V, and
+    /// Return when enter is set. The pasteboard keeps it, as the group's
+    /// copy it is; the transient marker keeps the agent from sending it
+    /// back as a new copy.
     static func pasteCopy(_ copy: FetchedCopy, enter: Bool) -> Failure? {
         let written = onMainThread { () -> Bool in
             let pb = NSPasteboard.general

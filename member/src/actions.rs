@@ -657,7 +657,8 @@ pub struct PasteConsent {
 }
 
 /// The user's consent in dir (the user's settings' cbb folder): none when
-/// there is no file.
+/// there is no file. The paste helpers, Unix's only, read it.
+#[cfg(any(unix, test))]
 pub fn paste_consent(dir: &Path) -> Result<PasteConsent> {
     match std::fs::read(dir.join(PASTE_CONSENT_FILE)) {
         Ok(d) => serde_json::from_slice(&d).context(PASTE_CONSENT_FILE),

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import CBBKit
 import Foundation
 
 /// What the app and its share extension both use: the group's file in the
@@ -81,8 +80,14 @@ enum ShareQueue {
         let tmp = dir.appendingPathComponent("." + name, isDirectory: true)
         try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
         // What was shared stays out of the phone's backups, as the group's
-        // folder does.
-        AppFolder.protect(dir)
+        // folder does (AppFolder.protect, in CBBKit, which the widgets that
+        // share this file do not link).
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        var folder = dir
+        try? folder.setResourceValues(values)
+        try? FileManager.default.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+                                               ofItemAtPath: dir.path)
         var item = Item(text: text)
         for (i, (data, type, path)) in parts.enumerated() {
             try data.write(to: tmp.appendingPathComponent("\(i)"), options: .completeFileProtectionUntilFirstUserAuthentication)

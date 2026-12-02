@@ -97,7 +97,7 @@ bool KeyboardObjects::handleMessage(const QDBusMessage &m, const QDBusConnection
     // answered.
     // BlueZ may have restarted under a new name: the bus is asked again
     // before a caller is refused.
-    if (m.service() != m_k->bluez() && m.service() != m_k->bluez(true))
+    if (m.service() != m_k->bluezOwner() && m.service() != m_k->bluezOwner(true))
         return refuse(QStringLiteral("org.freedesktop.DBus.Error.AccessDenied"));
 
     if (path == root && iface == objectManager && name == QLatin1String("GetManagedObjects")) {
@@ -580,7 +580,7 @@ bool BleKeyboard::send(const QByteArray &report)
     c.value = report;
     // To BlueZ alone: a signal with no destination goes to every program on
     // the system bus that listens.
-    const QString owner = bluez();
+    const QString owner = bluezOwner();
     if (owner.isEmpty())
         return false;
     QDBusMessage s = QDBusMessage::createTargetedSignal(owner, c.path, propsIface, QStringLiteral("PropertiesChanged"));
@@ -588,7 +588,7 @@ bool BleKeyboard::send(const QByteArray &report)
     return m_bus.send(s);
 }
 
-QString BleKeyboard::bluez(bool fresh) const
+QString BleKeyboard::bluezOwner(bool fresh) const
 {
     if (!fresh && !m_bluez.isEmpty())
         return m_bluez;

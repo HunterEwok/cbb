@@ -132,7 +132,7 @@ private:
     // The unique name on the system bus that owns org.bluez: the only caller
     // the keyboard's objects answer, and the only receiver of its reports.
     // Kept from the last time the bus said it; fresh asks the bus again.
-    QString bluez(bool fresh = false) const;
+    QString bluezOwner(bool fresh = false) const;
     Q_SLOT void onDeviceChanged(const QDBusMessage &message);
 
     QDBusConnection m_bus;

@@ -595,11 +595,16 @@ fn a_closed_window_refuses_the_joiner() {
     l.addrs = vec![root.addr()];
     let wrong = l.text();
     has(&other.err(true, json!({"op": "join", "code": wrong})), "is not the window's member");
-    // The same while this root's window is open: the window's next word
-    // is the device that paired, not a try.
+    // The same while this root's window is open: the connection, which
+    // sends nothing to pair with, ends before it reaches the window, whose
+    // next word is the device that paired, not a try.
     let (_rconn, mut r, _, link) = root.window(false);
     has(&other.err(true, json!({"op": "join", "code": wrong})), "is not the window's member");
-    wait_for("the window drops the connection", || root.log().contains("tried nothing").then_some(()), || root.log());
+    wait_for(
+        "the connection ends before the window",
+        || root.log().contains("the device sent nothing to pair with").then_some(()),
+        || root.log(),
+    );
     other.ok(true, json!({"op": "join", "code": link}));
     let closed = read(&mut r).unwrap_or_else(|| panic!("the window did not close:\n{}", root.log()));
     assert!(closed.error().is_empty() && closed.done(), "the window said {:?}\n{}", closed.h, root.log());

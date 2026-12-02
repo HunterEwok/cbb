@@ -567,10 +567,9 @@ jobs:
       - name: the Mac app, its warnings errors
         working-directory: apps/macos
         run: |
-          brew install xcodegen
-          xcodegen generate
+          sh "$GITHUB_WORKSPACE/apps/ios/xcodegen.sh" . # pinned by its SHA-256, with the kit's package pins
           log="$RUNNER_TEMP/mac.log"
-          xcodebuild build-for-testing -project CBBMac.xcodeproj -scheme CBBMac -destination 'platform=macOS,arch=arm64' \
+          xcodebuild build-for-testing -project CBBMac.xcodeproj -disableAutomaticPackageResolution -scheme CBBMac -destination 'platform=macOS,arch=arm64' \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= >"$log" 2>&1 || { tail -n 100 "$log"; exit 1; }
           # The project's own files' warnings; none is the state CI keeps.
           if grep -E "^$GITHUB_WORKSPACE/.*: warning: " "$log" | sort -u | tee "$RUNNER_TEMP/warnings.txt" | grep -q .; then exit 1; fi

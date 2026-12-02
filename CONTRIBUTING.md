@@ -309,9 +309,8 @@ The app (macOS with Xcode):
 
 ```sh
 sh ffi/bind.sh ios apps/ios/CbbCore   # the Rust core and tunnel the kit links; needs Rust
-brew install xcodegen
-cd apps/ios && xcodegen generate   # CBB.xcodeproj and Info.plist are not committed
-xcodebuild test -project CBB.xcodeproj -scheme CBB \
+sh apps/ios/xcodegen.sh apps/ios   # pinned XcodeGen; CBB.xcodeproj and Info.plist are not committed
+xcodebuild test -project apps/ios/CBB.xcodeproj -scheme CBB \
   -destination 'platform=iOS Simulator,name=iPhone 16' CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=  # any installed iPhone simulator
 ```
 
@@ -353,8 +352,8 @@ cd apps/desktop && go vet ./... && go test ./... && go build -o cbb-desktop .
 The Mac app (macOS with Xcode):
 
 ```sh
-cd apps/macos && xcodegen generate   # CBBMac.xcodeproj and Info.plist are not committed
-xcodebuild test -project CBBMac.xcodeproj -scheme CBBMac \
+sh apps/ios/xcodegen.sh apps/macos   # CBBMac.xcodeproj and Info.plist are not committed
+xcodebuild test -project apps/macos/CBBMac.xcodeproj -scheme CBBMac \
   -destination 'platform=macOS' CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=
 ```
 

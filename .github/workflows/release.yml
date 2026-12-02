@@ -340,10 +340,9 @@ jobs:
           if [ "$GITHUB_REF_TYPE" != tag ] && [ -z "$REHEARSAL_TAG" ]; then version=0.0.0-dev; fi
           case $version in '' | *[!0-9a-z.-]*) echo "::error::not a version: $version"; exit 1 ;; esac
           echo "VERSION=$version" >>"$GITHUB_ENV"
-          brew install xcodegen
-          xcodegen generate
+          sh "$GITHUB_WORKSPACE/apps/ios/xcodegen.sh" . # pinned by its SHA-256, with the kit's package pins
           # Unsigned here; sign.sh signs it below with the hardened runtime.
-          xcodebuild build -project CBBMac.xcodeproj -scheme CBBMac -configuration Release \
+          xcodebuild build -project CBBMac.xcodeproj -disableAutomaticPackageResolution -scheme CBBMac -configuration Release \
             -destination 'generic/platform=macOS' -derivedDataPath "$RUNNER_TEMP/derived" \
             ARCHS='arm64 x86_64' ONLY_ACTIVE_ARCH=NO \
             MARKETING_VERSION="${version%%-*}" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
@@ -425,8 +424,7 @@ jobs:
       - name: generate the Xcode project
         working-directory: apps/ios
         run: |
-          brew install xcodegen
-          xcodegen generate
+          sh "$GITHUB_WORKSPACE/apps/ios/xcodegen.sh" . # pinned by its SHA-256, with the kit's package pins
       - name: sign the app for the App Store and upload it to TestFlight
         env:
           P12: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_APPLE_DISTRIBUTION_P12 || '' }}

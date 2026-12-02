@@ -15,6 +15,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -299,7 +300,8 @@ func TestSEHelperRunsItsOwnCopy(t *testing.T) {
 	if got, _ := os.ReadFile(path); !bytes.Equal(got, seSwift) {
 		t.Fatalf("%s holds %q, not the built-in script", path, got)
 	}
-	if fi, err := os.Stat(filepath.Dir(path)); err != nil || fi.Mode().Perm() != 0o700 {
+	// Windows keeps no Unix mode: its temporary folder is the user's own.
+	if fi, err := os.Stat(filepath.Dir(path)); err != nil || (runtime.GOOS != "windows" && fi.Mode().Perm() != 0o700) {
 		t.Fatalf("its folder: %v, %v", fi, err)
 	}
 	again, err := seHelper()

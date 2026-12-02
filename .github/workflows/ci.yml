@@ -606,14 +606,13 @@ jobs:
         if: env.MACOS == 'true'
         working-directory: apps/macos
         run: |
-          brew install xcodegen
-          xcodegen generate
+          sh "$GITHUB_WORKSPACE/apps/ios/xcodegen.sh" . # pinned by its SHA-256, with the kit's package pins
       - name: build and test, signed ad hoc
         if: env.MACOS == 'true'
         working-directory: apps/macos
         run: |
           set -o pipefail
-          xcodebuild test -project CBBMac.xcodeproj -scheme CBBMac -destination 'platform=macOS,arch=arm64' \
+          xcodebuild test -project CBBMac.xcodeproj -disableAutomaticPackageResolution -scheme CBBMac -destination 'platform=macOS,arch=arm64' \
             -resultBundlePath "$RUNNER_TEMP/mac.xcresult" \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= | tail -n 200
       # The windows' pictures in every language (ReadersUITests), to look at
@@ -637,7 +636,7 @@ jobs:
         # signed ad hoc and the package unsigned.
         run: |
           set -o pipefail
-          (cd apps/macos && xcodebuild build -project CBBMac.xcodeproj -scheme CBBMac -configuration Release \
+          (cd apps/macos && xcodebuild build -project CBBMac.xcodeproj -disableAutomaticPackageResolution -scheme CBBMac -configuration Release \
             -destination 'generic/platform=macOS' -derivedDataPath "$RUNNER_TEMP/derived" \
             ARCHS='arm64 x86_64' ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO | tail -n 50)
           app="$RUNNER_TEMP/derived/Build/Products/Release/CBB.app"
@@ -1858,8 +1857,7 @@ jobs:
       - name: generate the Xcode project
         working-directory: apps/ios
         run: |
-          brew install xcodegen
-          xcodegen generate
+          sh "$GITHUB_WORKSPACE/apps/ios/xcodegen.sh" . # pinned by its SHA-256, with the kit's package pins
       - name: build and test on the simulator, signed ad hoc
         working-directory: apps/ios
         run: |
@@ -1913,7 +1911,7 @@ jobs:
               kill "$boot" 2>/dev/null || true
               wait "$boot" || true
               rm -rf "$RUNNER_TEMP/ios-$1.xcresult"
-              xcodebuild test-without-building -project CBB.xcodeproj -scheme CBB -destination "id=$1" \
+              xcodebuild test-without-building -project CBB.xcodeproj -disableAutomaticPackageResolution -scheme CBB -destination "id=$1" \
                 -resultBundlePath "$RUNNER_TEMP/ios-$1.xcresult" \
                 "${sign[@]}" "${only[@]}" >"$log" 2>&1 &
               pid=$!
@@ -1964,7 +1962,7 @@ jobs:
             return 1
           }
           # Built once, then tested on one simulator at a time.
-          xcodebuild build-for-testing -project CBB.xcodeproj -scheme CBB -destination "id=$device" \
+          xcodebuild build-for-testing -project CBB.xcodeproj -disableAutomaticPackageResolution -scheme CBB -destination "id=$device" \
             "${sign[@]}" | tail -n 50
           test_on "$device"
       # The screens' pictures in every language (ReadersUITests), to look at

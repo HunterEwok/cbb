@@ -208,8 +208,9 @@ class AppModel(private val app: Context) {
      */
     data class Invite(val text: String, val expires: Instant, val file: File, val request: LiveGroup.Asking? = null)
 
+    // Set here only; internal for the unit tests that show its screen.
     var invite by mutableStateOf<Invite?>(null)
-        private set
+        internal set
 
     /** How the last invitation ended, or why it did not open. */
     var inviteNote by mutableStateOf<Note?>(null)

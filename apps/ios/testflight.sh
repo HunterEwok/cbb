@@ -8,7 +8,7 @@
 #
 #   KEYCHAIN=... PROFILES=... sh apps/ios/testflight.sh VERSION BUILD OUTDIR [upload]
 #
-# Run from the repository root, after xcodegen generate in apps/ios and the
+# Run from the repository root, after sh apps/ios/xcodegen.sh apps/ios and the
 # library the app links (ffi/bind.sh ios),
 # as the release workflow does. KEYCHAIN holds the Apple Distribution identity
 # (packaging/macos/keychain.sh); PROFILES is a base64 tar.gz of the five App
@@ -113,7 +113,7 @@ EOF
 archive=$out/CBB.xcarchive
 rm -rf "$archive"
 # The whole log only when it fails: it runs to many thousands of lines.
-if ! xcodebuild archive -project apps/ios/CBB.xcodeproj -scheme CBB -configuration Release \
+if ! xcodebuild archive -project apps/ios/CBB.xcodeproj -disableAutomaticPackageResolution -scheme CBB -configuration Release \
 	-destination 'generic/platform=iOS' -archivePath "$archive" -xcconfig "$xcconfig" >"$tmp/archive.log" 2>&1; then
 	grep -E 'error: ' "$tmp/archive.log" >&2 || true
 	tail -n 100 "$tmp/archive.log" >&2

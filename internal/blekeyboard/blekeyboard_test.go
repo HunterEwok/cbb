@@ -266,12 +266,13 @@ func TestPairingAsksTheUser(t *testing.T) {
 	}
 	defer k.Close()
 	asked := make(chan Host, 1)
-	var hide func()
+	// The agent's goroutine schedules the hiding; the test takes it here.
+	hide := make(chan func(), 1)
 	k.mu.Lock()
 	k.asked = func(h Host) { asked <- h }
 	k.afterFun = func(d time.Duration, f func()) {
 		if d == time.Second {
-			hide = f
+			hide <- f
 		}
 	}
 	k.mu.Unlock()
@@ -309,7 +310,7 @@ func TestPairingAsksTheUser(t *testing.T) {
 		t.Error("the device the user let in is not trusted")
 	}
 	// One bond a window: the window is over.
-	if !k.VisibleUntil().IsZero() || hide == nil {
+	if !k.VisibleUntil().IsZero() || len(hide) != 1 {
 		t.Fatal("still visible after a device paired")
 	}
 	if err := ag.Call(agentIface+".RequestAuthorization", 0, phone).Err; err == nil {
