@@ -11,6 +11,7 @@ import (
 	"crypto/tls"
 	"encoding/binary"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -21,6 +22,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"testing"
 	"time"
 
@@ -1187,5 +1189,89 @@ func TestDroppedRegistrationLeavesNoClients(t *testing.T) {
 	}
 	if got, ok := f.route(hub2, response(100, 8), now); !ok || got != client {
 		t.Fatalf("the hub's answer went to %v (%v)", got, ok)
+	}
+}
+
+// A hub sends nothing after its registration (docs/protocol.md, section
+// 13): one that does loses the registration, so that the forwarder reads
+// nothing past the setup's limit.
+func TestRegistrationEndsWhenTheHubSendsMore(t *testing.T) {
+	f, pin := startForwarder(t, Limits{})
+	cert, tag, g := member(t)
+	k, _ := ecdh.X25519().GenerateKey(rand.Reader)
+	tc, a := rawOpen(t, f, pin, cert, k.PublicKey().Bytes(), k, g.auth(t))
+	if a.Error != "" || a.ID == 0 {
+		t.Fatalf("registering: %+v", a)
+	}
+	defer tc.Close()
+	waitUntil(f, func() bool { return f.regs[tag] != nil })
+	if _, err := tc.Write(make([]byte, 4096)); err != nil {
+		t.Fatal(err)
+	}
+	waitUntil(f, func() bool { return f.regs[tag] == nil })
+	if _, err := tc.Read(make([]byte, 1)); err == nil {
+		t.Error("the forwarder kept the connection of a hub that sent more")
+	}
+}
+
+// failingAccepts answers its errors to Accept first, then what the
+// listener under it accepts.
+type failingAccepts struct {
+	net.Listener
+	mu   sync.Mutex
+	errs []error
+}
+
+func (l *failingAccepts) Accept() (net.Conn, error) {
+	l.mu.Lock()
+	if len(l.errs) > 0 {
+		err := l.errs[0]
+		l.errs = l.errs[1:]
+		l.mu.Unlock()
+		return nil, err
+	}
+	l.mu.Unlock()
+	return l.Listener.Accept()
+}
+
+// An accept that fails for want of a file descriptor is tried again, and
+// a hub registers after it; another failure stops the forwarder, which
+// answers it, so that the service starts again.
+func TestAcceptFailures(t *testing.T) {
+	emfile := &net.OpError{Op: "accept", Net: "tcp", Err: os.NewSyscallError("accept4", syscall.EMFILE)}
+	if !passingAcceptError(emfile) || passingAcceptError(errors.New("the listener is broken")) {
+		t.Fatal("which accept errors pass")
+	}
+
+	cert, _ := NewCert()
+	f, err := Listen(Config{Cert: cert, Listen: "127.0.0.1:0", Logf: t.Logf})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.mu.changed = sync.NewCond(&f.mu.Mutex)
+	f.tcp = &failingAccepts{Listener: f.tcp, errs: []error{emfile, emfile}}
+	served := make(chan error, 1)
+	go func() { served <- f.Serve(context.Background()) }()
+	hub, tag, g := member(t)
+	k, _ := ecdh.X25519().GenerateKey(rand.Reader)
+	tc, a := rawOpen(t, f, Pin(cert.Leaf), hub, k.PublicKey().Bytes(), k, g.auth(t))
+	if a.Error != "" || a.ID == 0 {
+		t.Fatalf("registering after two accepts failed for want of a descriptor: %+v", a)
+	}
+	waitUntil(f, func() bool { return f.regs[tag] != nil })
+	tc.Close()
+
+	f2, err := Listen(Config{Cert: cert, Listen: "127.0.0.1:0", Logf: t.Logf})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f2.mu.changed = sync.NewCond(&f2.mu.Mutex)
+	f2.tcp = &failingAccepts{Listener: f2.tcp, errs: []error{errors.New("the listener is broken")}}
+	if err := f2.Serve(context.Background()); err == nil || !strings.Contains(err.Error(), "the listener is broken") {
+		t.Errorf("Serve after a failure that does not pass: %v", err)
+	}
+	f.Close()
+	if err := <-served; err != nil {
+		t.Errorf("Serve after Close: %v", err)
 	}
 }

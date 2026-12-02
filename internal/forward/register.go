@@ -13,9 +13,11 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/netip"
+	"syscall"
 	"time"
 
 	"github.com/HunterEwok/cbb/internal/blind"
@@ -77,23 +79,34 @@ func serverKeyOf(certs []*x509.Certificate) ([32]byte, error) {
 	return blind.KeyHash(blind.AlgES256, pub), nil
 }
 
-// acceptRegistrations takes the hubs' TLS connections.
-func (f *Forwarder) acceptRegistrations() {
+// acceptRegistrations takes the hubs' TLS connections. After an error that
+// passes (no file descriptor free, a connection gone before it was taken)
+// it waits and tries again, as net/http does, a little longer each time up
+// to a second; another error ends it, and it answers that error, so that
+// Serve returns it and the service is started again.
+func (f *Forwarder) acceptRegistrations() error {
+	var pause time.Duration
 	for {
 		conn, err := f.tcp.Accept()
 		if err != nil {
 			select {
 			case <-f.done:
-				return
+				return nil
 			default:
 			}
-			var ne net.Error
-			if errors.As(err, &ne) && ne.Timeout() {
-				continue
+			if !passingAcceptError(err) {
+				return fmt.Errorf("accepting registrations: %w", err)
 			}
-			f.logf("cbb forward: accepting registrations: %v", err)
-			return
+			pause = min(max(2*pause, 5*time.Millisecond), time.Second)
+			f.logf("cbb forward: accepting registrations: %v; trying again in %v", err, pause)
+			select {
+			case <-f.done:
+				return nil
+			case <-time.After(pause):
+			}
+			continue
 		}
+		pause = 0
 		var from netip.Addr
 		if ta, ok := conn.RemoteAddr().(*net.TCPAddr); ok {
 			from = ta.AddrPort().Addr().Unmap()
@@ -119,6 +132,22 @@ func (f *Forwarder) acceptRegistrations() {
 			f.serveRegistration(conn, false, from)
 		}()
 	}
+}
+
+// passingAcceptError reports whether an error of Accept passes: a timeout,
+// no file descriptor or buffer free, or a connection that ended before it
+// was taken.
+func passingAcceptError(err error) bool {
+	var ne net.Error
+	if errors.As(err, &ne) && ne.Timeout() {
+		return true
+	}
+	for _, e := range []error{syscall.EMFILE, syscall.ENFILE, syscall.ENOBUFS, syscall.ENOMEM, syscall.ECONNABORTED, syscall.ECONNRESET} {
+		if errors.Is(err, e) {
+			return true
+		}
+	}
+	return false
 }
 
 // registrationOverVLESS takes a hub's registration that came over VLESS,
@@ -205,8 +234,11 @@ func (f *Forwarder) serveRegistration(raw net.Conn, unknown bool, from netip.Add
 	}()
 	gone := make(chan struct{})
 	go func() {
-		// The hub sends nothing more; reading tells when it goes.
-		_, _ = io.Copy(io.Discard, r.conn)
+		// The hub sends nothing more (docs/protocol.md, section 13): reading
+		// tells when it goes, and a byte it sends all the same ends the
+		// registration, so that nothing is read past the setup's limit.
+		var b [1]byte
+		_, _ = r.conn.Read(b[:])
 		close(gone)
 	}()
 	for {

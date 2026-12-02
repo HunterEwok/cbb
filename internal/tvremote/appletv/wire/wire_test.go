@@ -5,6 +5,7 @@ package wire
 
 import (
 	"bytes"
+	"encoding/binary"
 	"errors"
 	"math/big"
 	"net"
@@ -232,7 +233,20 @@ func TestPlist(t *testing.T) {
 	if got, err := DecodePlist(b); err != nil || !reflect.DeepEqual(got, big) {
 		t.Errorf("300 objects: %v", err)
 	}
-	for _, bad := range [][]byte{nil, []byte("bplist00"), append([]byte("bplist00\x08"), make([]byte, 32)...)} {
+	// One object, a UTF-16 string, an array or a dictionary whose count
+	// says 2^63+1, which twice that wraps to 2, and two bytes after it: a
+	// count past the list's end.
+	huge := func(marker byte) []byte {
+		b := []byte("bplist00")
+		b = append(b, marker, 0x13, 0x80, 0, 0, 0, 0, 0, 0, 0x01, 0, 0)
+		b = append(b, 8)                         // the offset table: object 0 at 8
+		b = append(b, 0, 0, 0, 0, 0, 0, 1, 1)    // offsets and references of a byte
+		b = binary.BigEndian.AppendUint64(b, 1)  // one object
+		b = binary.BigEndian.AppendUint64(b, 0)  // the top one
+		b = binary.BigEndian.AppendUint64(b, 20) // the offset table's place
+		return b
+	}
+	for _, bad := range [][]byte{nil, []byte("bplist00"), append([]byte("bplist00\x08"), make([]byte, 32)...), huge(0x6F), huge(0xAF), huge(0xDF)} {
 		if _, err := DecodePlist(bad); !errors.Is(err, ErrPlist) {
 			t.Errorf("DecodePlist(%x) = %v", bad, err)
 		}

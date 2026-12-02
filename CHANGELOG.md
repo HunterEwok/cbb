@@ -91,6 +91,9 @@ All notable changes to cbb are documented in this file. The format follows
   the PIN once they hand it over.
 - The Bluetooth keyboard of Linux computers and the Aurora OS app sends what it types only to a
   paired host and only through BlueZ, and answers no other program on the system bus.
+- The forwarder ends a hub's registration when the hub sends anything after it, retries an
+  accept error that passes and stops on any other, instead of spinning.
+- The Apple TV remote refuses a property list whose count runs past its end.
 
 ## [0.6.3] - 2026-12-01
 

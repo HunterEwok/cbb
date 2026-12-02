@@ -402,12 +402,19 @@ func (f *Forwarder) VLESSPort() uint16 {
 }
 
 // Serve forwards packets and takes registrations until ctx is done or the
-// forwarder is closed.
+// forwarder is closed; when registrations can no longer be taken, it stops
+// and answers why.
 func (f *Forwarder) Serve(ctx context.Context) error {
 	f.wg.Add(3)
+	accepting := make(chan error, 1)
 	go func() {
 		defer f.wg.Done()
-		f.acceptRegistrations()
+		err := f.acceptRegistrations()
+		if err != nil {
+			f.logf("cbb forward: %v; stopping, for the service to start again", err)
+			f.Close()
+		}
+		accepting <- err
 	}()
 	go func() {
 		defer f.wg.Done()
@@ -424,6 +431,9 @@ func (f *Forwarder) Serve(ctx context.Context) error {
 	err := f.forward()
 	f.Close()
 	f.wg.Wait()
+	if aerr := <-accepting; aerr != nil {
+		return aerr
+	}
 	if ctx.Err() != nil {
 		return nil
 	}
