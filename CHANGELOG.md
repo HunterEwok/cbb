@@ -22,6 +22,9 @@ All notable changes to cbb are documented in this file. The format follows
 - The installers of Linux without `cbb-helper` and of OpenWrt now start pairing when the
   device is in no group, reading the six digits from the terminal also under `curl ... | sh`;
   on OpenWrt, which has no `su`, root pairs with `cbb pair -code -name router`.
+- The Android build's lint and Gradle plugin tools use fixed releases of Guava, Commons Lang,
+  HttpClient, Bouncy Castle, jose4j, JDOM and the Kotlin Gradle plugin, and the CI tools use
+  tar 8, so the dependency scan finds no known vulnerabilities.
 - On Linux the service lets the programs of a user in the socket's group use the app API, as
   the socket's own rules say; the limit is in the threat model.
 - A stopped group's members exchange only their records with a peer.
