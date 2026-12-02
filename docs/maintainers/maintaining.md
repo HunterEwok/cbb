@@ -1379,10 +1379,28 @@ sh apps/harmony/sign.sh ~/.config/cbb-release/harmony wearable-default-unsigned.
 ```
 
 `~/.config/cbb-release/harmony` holds `key.p12` (the key store made with the certificate
-request, CSR, that AppGallery Connect asks for), `release.cer` (the release certificate) and `release.p7b`
-(the release profile). The watch app reaches the phone app through Wear Engine only with the
-signing certificate's SHA-256 fingerprint, as AppGallery Connect shows it, in `FINGERPRINT` of
-`apps/harmony/wearable/src/main/ets/common/WatchState.ets`, and Wear Engine's `client_id` in the
+request, CSR, that AppGallery Connect asks for), `release.cer` (the release certificate) and
+`release.p7b` (the release profile), and beside them `debug.p12` and `debug.cer`, a key of its own
+with its debug certificate, for a debug profile once a phone is registered. They were made once:
+
+```sh
+cd ~/.config/cbb-release/harmony
+keytool -genkeypair -alias cbb -keyalg EC -groupname secp256r1 -sigalg SHA256withECDSA \
+  -keystore key.p12 -storetype pkcs12 -validity 36500 -dname "CN=cbb HarmonyOS"
+keytool -certreq -alias cbb -keystore key.p12 -sigalg SHA256withECDSA -file release.csr
+keytool -genkeypair -alias cbb-debug -keyalg EC -groupname secp256r1 -sigalg SHA256withECDSA \
+  -keystore debug.p12 -storetype pkcs12 -validity 36500 -dname "CN=cbb HarmonyOS debug"
+keytool -certreq -alias cbb-debug -keystore debug.p12 -sigalg SHA256withECDSA -file debug.csr
+```
+
+In AppGallery Connect, under "Certificates, App ID & Profile", `release.csr` became the release
+certificate and `debug.csr` the debug one, and the release profile of `tools.cbb.ark` names the
+release certificate, with no restricted permission. A `.cer` from AppGallery Connect is a chain:
+Huawei's root, Huawei's intermediate, and last the app's own certificate, whose public key is the
+CSR's (`openssl req -in release.csr -noout -pubkey` against the last certificate's). That last
+certificate's SHA-256 fingerprint is in `FINGERPRINT` of both copies of `common/WatchState.ets`:
+the watch app reaches the phone app through Wear Engine only with it, and `sign.sh` refuses a
+package whose signature does not carry that certificate. Wear Engine's `client_id` goes in the
 watch module's `module.json5`. The app asks for no restricted permission: it reads the clipboard
 only through the system's paste button, so `ohos.permission.READ_PASTEBOARD` is not requested.
 Before the first upload AppGallery needs the privacy policy link (whose "What the phone apps may

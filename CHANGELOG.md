@@ -11,6 +11,8 @@ All notable changes to cbb are documented in this file. The format follows
   with the Russian "What's new" of its version.
 - Store screenshots of the app on a tablet for RuStore and Google Play, 1920 by 1080, in English
   and Russian, drawn by a test like the phone's.
+- The HarmonyOS app pins its AppGallery release certificate: the watch app finds the phone app
+  through Wear Engine by it, and the signing script refuses a package signed with another.
 
 ## [0.6.3] - 2026-12-01
 

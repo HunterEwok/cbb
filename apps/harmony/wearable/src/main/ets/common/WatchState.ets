@@ -14,11 +14,11 @@
 import { util } from '@kit.ArkTS';
 
 // The app's bundle name, the same on the phone and the watch, and the
-// fingerprint of the certificate both are signed with, which Wear Engine
-// checks: set once the app has its signing certificate from AppGallery
-// Connect.
+// SHA-256 fingerprint of the release certificate AppGallery Connect gave
+// for it, which both are signed with and Wear Engine checks; sign.sh
+// refuses a package signed with any other certificate.
 export const BUNDLE: string = 'tools.cbb.ark';
-export const FINGERPRINT: string = '';
+export const FINGERPRINT: string = '1D:9E:99:24:4C:C4:8B:A8:FC:41:A7:17:08:E4:E5:27:D2:D3:47:9A:3C:16:15:A5:38:8C:77:49:74:C7:8D:FB';
 
 // The most a message carries: Wear Engine's short messages are about 1 KB.
 export const MAX_MESSAGE: number = 1000;

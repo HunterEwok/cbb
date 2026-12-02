@@ -45,5 +45,25 @@ java -jar "$jar" sign-app -mode localSign -signAlg SHA256withECDSA \
 	-appCertFile "$dir/release.cer" -profileFile "$dir/release.p7b" \
 	-inFile "$in" -outFile "$out"
 java -jar "$jar" verify-app -inFile "$out" -outCertChain "$out.cer" -outProfile "$out.p7b" >/dev/null
-rm -f "$out.cer" "$out.p7b"
-echo "signed: $out"
+# The chain the signature carries must hold the release certificate whose
+# fingerprint the app pins for Wear Engine (common/WatchState.ets): AppGallery
+# Connect's .cer is a chain, Huawei's root and intermediate first, and only
+# that one certificate is the app's.
+want=$(sed -n "s/^export const FINGERPRINT: string = '\([0-9A-F:]*\)';$/\1/p" "$(dirname "$0")/entry/src/main/ets/common/WatchState.ets")
+[ -n "$want" ] || {
+	rm -f "$out" "$out.cer" "$out.p7b"
+	echo "sign.sh: no FINGERPRINT in entry/src/main/ets/common/WatchState.ets" >&2
+	exit 1
+}
+found=$(awk -v base="$out.cer" '/-----BEGIN CERTIFICATE-----/ { n++ } n { print > (base "." n ".pem") }' "$out.cer" &&
+	for pem in "$out.cer".*.pem; do
+		openssl x509 -in "$pem" -noout -fingerprint -sha256 | sed 's/^.*=//'
+	done)
+rm -f "$out.cer" "$out.cer".*.pem "$out.p7b"
+printf '%s\n' "$found" | grep -qx "$want" || {
+	rm -f "$out"
+	echo "sign.sh: $out is not signed with the release certificate $want; its chain holds:" >&2
+	printf '%s\n' "$found" >&2
+	exit 1
+}
+echo "signed: $out (release certificate $want)"
