@@ -1086,7 +1086,12 @@ Upload four secrets to the `release` environment:
 
 The release certificate's SHA-256 is
 `1699cd3736fb41846f57c1dc16e4e4dd9212d70133907e6edf46b3e27ce6b36d` (`CN=CBB`), which F-Droid's
-recipe names and anyone can compare with `apksigner verify --print-certs`.
+recipe names (`AllowedAPKSigningKeys` in `packaging/fdroid/tools.cbb.yml`) and anyone can compare
+with `apksigner verify --print-certs`. The release reads it from that recipe and stops when an APK
+carries another certificate. `apps/android/cert.sh` checks each APK's and bundle's signature and
+gives its certificate's SHA-256, hashed from the certificate itself (`apksigner verify
+--print-certs-pem`, `keytool -printcert -rfc`), not read from the tools' text for people; CI runs it
+on the debug builds.
 
 Without these secrets, the release omits all APKs. To test the key without a release, run
 `release.yml` manually from `main` with an empty tag input; the job builds, signs, and verifies the

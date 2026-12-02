@@ -535,20 +535,27 @@ jobs:
           # tag and publishes with this signature when the two are the same (docs/apps.md, "F-Droid").
           ./gradlew --no-daemon :app:assembleFullRelease :app:assembleFdroidRelease :wear:assembleRelease "$@"
           rm -f "$CBB_ANDROID_KEYSTORE"
-          apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
-          "$apksigner" verify --print-certs app/build/outputs/apk/full/release/app-full-release.apk
-          "$apksigner" verify --print-certs app/build/outputs/apk/fdroid/release/app-fdroid-release.apk
+          # cert.sh checks each signature and gives its certificate's SHA-256, read from the
+          # certificate itself (PEM), not from the tools' text for people.
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          export APKSIGNER
+          # The three APKs carry the release key, the one F-Droid takes the fdroid build
+          # with (packaging/fdroid/tools.cbb.yml): a release signed with another key would
+          # reach no one, since a phone updates an app only with the key it has.
+          release_cert=$(sed -n 's/^AllowedAPKSigningKeys: //p' ../../packaging/fdroid/tools.cbb.yml)
+          [ -n "$release_cert" ] || { echo "::error::no AllowedAPKSigningKeys in packaging/fdroid/tools.cbb.yml"; exit 1; }
+          for apk in app/build/outputs/apk/full/release/app-full-release.apk \
+            app/build/outputs/apk/fdroid/release/app-fdroid-release.apk wear/build/outputs/apk/release/wear-release.apk; do
+            cert=$(sh cert.sh "$apk")
+            if [ "$cert" != "$release_cert" ]; then
+              echo "::error::$apk is signed with $cert, not the release key $release_cert"
+              exit 1
+            fi
+          done
           # Each store's bundle is signed with that store's upload key, never with the release
-          # key nor another store's: the certificates' SHA-256, lower case without colons.
-          release_cert=$("$apksigner" verify --print-certs app/build/outputs/apk/full/release/app-full-release.apk |
-            sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
-          [ -n "$release_cert" ] || { echo "::error::no certificate in the full APK"; exit 1; }
-          bundle_cert() {
-            keytool -printcert -jarfile "$1" | sed -n 's/^.*SHA256: //p' | head -n 1 | tr -d ':' | tr 'A-F' 'a-f'
-          }
+          # key nor another store's.
           play_cert=
           rustore_cert=
-          "$apksigner" verify --print-certs wear/build/outputs/apk/release/wear-release.apk
           # Every processor the APKs carry libraries for has the core (abis.sh).
           sh abis.sh app/build/outputs/apk/full/release/app-full-release.apk app/build/outputs/apk/fdroid/release/app-fdroid-release.apk
           cp app/build/outputs/apk/full/release/app-full-release.apk "$RUNNER_TEMP/dist/cbb-$version.apk"
@@ -570,8 +577,7 @@ jobs:
             ./gradlew --no-daemon :wear:bundleRelease -PversionName="$version" -PversionCode=$((code + 1000000000))
             rm -f "$CBB_ANDROID_KEYSTORE"
             for aab in app/build/outputs/bundle/playRelease/app-play-release.aab wear/build/outputs/bundle/release/wear-release.aab; do
-              jarsigner -verify "$aab" >/dev/null
-              cert=$(bundle_cert "$aab")
+              cert=$(sh cert.sh "$aab")
               if [ -z "$cert" ] || [ "$cert" = "$release_cert" ]; then
                 echo "::error::$aab is not signed with Google Play's upload key"
                 exit 1
@@ -598,12 +604,11 @@ jobs:
             ./gradlew --no-daemon :app:bundleFdroidRelease "$@"
             rm -f "$CBB_ANDROID_KEYSTORE"
             aab=app/build/outputs/bundle/fdroidRelease/app-fdroid-release.aab
-            jarsigner -verify "$aab" >/dev/null
             sh abis.sh "$aab"
             # Signed with RuStore's upload key, not the release key nor Google Play's: RuStore
             # took its upload certificate once, and the release key's would let RuStore's build
             # claim to update GitHub's and F-Droid's.
-            cert=$(bundle_cert "$aab")
+            cert=$(sh cert.sh "$aab")
             if [ -z "$cert" ] || [ "$cert" = "$release_cert" ] || [ "$cert" = "$play_cert" ]; then
               echo "::error::$aab is not signed with RuStore's upload key"
               exit 1
@@ -628,10 +633,9 @@ jobs:
             ./gradlew --no-daemon :app:bundleFdroidRelease "$@"
             rm -f "$CBB_ANDROID_KEYSTORE"
             aab=app/build/outputs/bundle/fdroidRelease/app-fdroid-release.aab
-            jarsigner -verify "$aab" >/dev/null
             sh abis.sh "$aab"
             # Each store's build is its own: none of them may claim to update another's.
-            cert=$(bundle_cert "$aab")
+            cert=$(sh cert.sh "$aab")
             if [ -z "$cert" ] || [ "$cert" = "$release_cert" ] || [ "$cert" = "$play_cert" ] || [ "$cert" = "$rustore_cert" ]; then
               echo "::error::$aab is not signed with AppGallery's upload key"
               exit 1
