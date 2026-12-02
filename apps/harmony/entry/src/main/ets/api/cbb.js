@@ -18330,6 +18330,7 @@ HostAdminConfirmResult.prototype.challenge = $util.newBuffer([]);
 HostAdminConfirmResult.prototype.right = "";
 HostAdminConfirmResult.prototype.prompt = "";
 HostAdminConfirmResult.prototype.action = "";
+HostAdminConfirmResult.prototype.message = $util.newBuffer([]);
 
 HostAdminConfirmResult.create = function create(properties) {
 return new HostAdminConfirmResult(properties);
@@ -18352,6 +18353,8 @@ if (message.prompt != null && Object.hasOwnProperty.call(message, "prompt"))
 writer.uint32(34).string(message.prompt);
 if (message.action != null && Object.hasOwnProperty.call(message, "action"))
 writer.uint32(42).string(message.action);
+if (message.message != null && Object.hasOwnProperty.call(message, "message"))
+writer.uint32(50).bytes(message.message);
 return writer;
 };
 
@@ -18396,6 +18399,10 @@ break;
 }
 case 5: {
 message.action = reader.string();
+break;
+}
+case 6: {
+message.message = reader.bytes();
 break;
 }
 default:

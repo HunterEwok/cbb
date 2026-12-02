@@ -164,7 +164,7 @@ pub(crate) fn copy(g: &Global, paths: &[String], typ: &str, text: &str) -> Resul
         return Err(Error::msg(format!("the copy is {}; CBB carries at most 1 GiB", size_text(total))));
     }
     let mut h = Header { op: "copy_media".into(), ..Default::default() };
-    let conn = open(g, &mut h)?;
+    let conn = open(g, &mut h, &[])?;
     let mut w = conn.try_clone().context("cannot reach the service")?;
     let mut r = Reader::new(conn);
     if let Err(e) = send(&mut w, h, &parts, text) {
@@ -250,7 +250,7 @@ pub(crate) fn paste_to(g: &Global, dir: &str) -> Result<()> {
         return Err(Error::msg(format!("{dir} is not a folder")));
     }
     let mut h = Header { op: "paste_media".into(), ..Default::default() };
-    let conn = open(g, &mut h)?;
+    let conn = open(g, &mut h, &[])?;
     let mut w = conn.try_clone().context("cannot reach the service")?;
     control::write(&mut w, &Message::new(h, Vec::new()))?;
     let mut r = Reader::new(conn);

@@ -928,7 +928,7 @@ prompt, and the service checks that confirmation itself, never what the caller s
 - **This device itself** (muting or unmuting it, its own sync): no prompt.
 - **The group's everyday changes** (removing or renaming a device, freezing an admin, muting
   another device, sending remote pastes, the quick actions, updates): one confirmation lasts
-  five minutes. None of them lets a device in, sends copies anywhere new or lets anything type
+  30 seconds, on computers and phones alike. None of them lets a device in, sends copies anywhere new or lets anything type
   on this computer.
 - **What cannot be undone, changes who holds the group, or lets another device in for good**
   (making a group, leaving it, recovering its root, making a device an admin, the key level;
@@ -939,16 +939,18 @@ prompt, and the service checks that confirmation itself, never what the caller s
   confirmed each time.
 
 Each prompt says what it confirms: its text, then the action as `cbb` writes it, with its
-device (`cbb remove Laptop`), so that a prompt a program raised does not pass for the one the
-user expects. A user has one prompt at a time, and after a cancelled one the next waits 5
+device and every other field of the request that decides what it does (`cbb remove "Laptop"`),
+whole: a character that would hide shows as its code, and a request naming something longer
+than 64 bytes is refused rather than shown cut. So a prompt a program raised does not pass for
+the one the user expects. A user has one prompt at a time, and after a cancelled one the next waits 5
 seconds, doubling up to five minutes; on Windows at most six challenges a minute. The service
 logs every confirmed action with its user.
 
 Who shows the prompt differs. On Linux polkit's agent shows it, with the action the service
 names, and the service paces it. On Windows the service itself shows the action in the user's
 session (`WTSSendMessage`) before it gives the challenge, and paces the challenges; the
-Windows Hello key then signs that action, which the service derives from the request again, so
-a signature confirms no other action or device. On a Mac each operation confirmed each time
+Windows Hello key then signs that action and the SHA-256 of the request's payload, which the
+service derives from the request again, so a signature confirms no other request. On a Mac each operation confirmed each time
 has a right of its own (`tools.cbb.admin.each.make_admin` and so on), whose prompt, naming the
 action, the installer wrote as root, and the service checks the right of the operation it
 takes; the everyday changes share a right whose prompt `cbb` completes with the action, and a
@@ -959,7 +961,7 @@ system's prompt and the user's fingerprint, face or password are what confirm, n
 the admin socket is out of reach, and the service takes it once confirmed:
 
 - **macOS**: rights in the authorization database, `tools.cbb.admin` (shared in the session
-  for 300 seconds), and each time `tools.cbb.admin.each` (an operation not listed) and one
+  for 30 seconds), and each time `tools.cbb.admin.each` (an operation not listed) and one
   `tools.cbb.admin.each.OPERATION` for each operation confirmed each time, all for an
   administrator of the Mac, which the installer writes as root (`cbb confirm-setup`; the
   service, as `_cbb`, cannot), and the uninstaller removes. `cbb` asks for the operation's
@@ -968,8 +970,8 @@ the admin socket is out of reach, and the service takes it once confirmed:
   authorization's external form in the request's `auth`; the service checks that it holds the
   right, without a prompt of its own, and refuses a right that is not in the database, which
   the system's default rule would otherwise decide.
-- **Linux**: two polkit actions of the same names, `auth_admin_keep` and `auth_admin`, for
-  the active session only, which the installer writes to `/usr/share/polkit-1/actions`
+- **Linux**: two polkit actions of the same names, both `auth_admin`, so polkit asks each
+  time, for the active session only, which the installer writes to `/usr/share/polkit-1/actions`
   (`cbb confirm-setup`), owned by the service's user (`org.freedesktop.policykit.owner`), so
   that polkit answers the service about another user's process. A service running as root
   writes them itself at start; one that is not root never tries, and logs at start when they
@@ -979,7 +981,8 @@ the admin socket is out of reach, and the service takes it once confirmed:
   came is refused, so a process that took the ID of one that connected and left is never asked
   about, and the service reads nothing of other users' processes (its unit hides them). The
   action goes to polkit's dialog as the detail `cbb_action`; polkit's agent asks in the user's
-  session, with the fingerprint where it is set up.
+  session, with the fingerprint where it is set up. The service keeps an everyday change's
+  confirmation for that user for 30 seconds itself.
 - **Windows**: Windows Hello. `cbb` makes the user's Windows Hello key once and registers its
   public key with the service as the administrator, through the UAC prompt
   (`confirm-keys.json` in the state folder, by the user's SID). For each confirmation the
@@ -987,7 +990,7 @@ the admin socket is out of reach, and the service takes it once confirmed:
   cannot say it), then gives a challenge on the control socket (`confirm`), bound to that
   action; `cbb` signs it with the key, which shows Windows Hello's prompt, and the service
   checks the signature, for the same action, for the user
-  at the other end, in an active session; it remembers that user's five minutes itself. Only
+  at the other end, in an active session; it remembers that user's 30 seconds itself. Only
   a member of the PC's Administrators group registers a key, and at every confirmation the
   service checks that the user still is one: a user taken out of it loses the key. The key is
   an RSA key of 2048 bits or more; `cbb confirm-key -remove SID` removes one.
@@ -996,8 +999,8 @@ Where nothing confirms (no polkit, a session without an agent, an SSH login, a u
 not), `cbb` exits with 77 and the apps run it as the administrator; a cancelled
 prompt exits with 75 and the apps say nothing. What needs root itself still does: installing
 an update, and joining a group, where `cbb` writes the service's files. Any program of the
-user may start a confirmation, but only the system's prompt passes it, and within the five
-minutes only the everyday changes go through without one. The phones do the same with their
+user may start a confirmation, but only the system's prompt passes it, and within the 30
+seconds only the everyday changes go through without one. The phones do the same with their
 own keys: on Android the app's own prompt (fingerprint, face or PIN) lets the admin key sign
 for five minutes, never the screen unlock alone and never on a locked phone, while the
 group's root key asks at each signature.

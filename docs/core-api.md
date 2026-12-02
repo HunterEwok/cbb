@@ -686,8 +686,8 @@ limiting each IPv4 address or IPv6 `/64` to 6 requests/minute) forwards POSTs to
 (`member/src/bugd.rs`, `packaging/linux/cbb-bug.service`):
 
 - Rejects bodies larger than `2 * MAX_POST` (`413`).
-- Stores at most 20 reports per `(fingerprint, version)` per day (`PER_BREAK`); extras return `200`
-  and are discarded so clients do not retry.
+- Stores at most 20 reports per `(fingerprint, version)` per day (`PER_BREAK`); extras return `503`,
+  so clients keep theirs and send them later.
 - Returns `503` (so clients retry later) once daily storage reaches 5000 reports (`PER_DAY`), total
   disk usage reaches 2 GiB (`MAX_TOTAL`), an IPv4 address or IPv6 `/64` reaches 100 reports/day
   (`PER_SOURCE`), or an IPv6 `/48` reaches 500 reports/day (`PER_WIDE`), tracked in memory per day

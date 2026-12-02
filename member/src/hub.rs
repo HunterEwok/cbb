@@ -253,18 +253,25 @@ fn dial_noted(port: u16, from: Ipv6Addr, dialed: &Dialed) -> std::io::Result<Tcp
 }
 
 /// The tunnel address of a connection from `from` to the loopback listener
-/// at `to` that is one of the dials noted in `dialed`: from 127.0.0.1, by a
-/// socket of this process's user in `table` (/proc/net/tcp), from a noted
-/// port.
-fn dialed_from(dialed: &Dialed, table: &str, from: SocketAddr, to: Option<SocketAddr>) -> Option<Ipv6Addr> {
+/// at `to` that is one of the dials noted in `dialed`: from 127.0.0.1, from
+/// a noted port, by a socket of this process's user in the table that
+/// `table` reads (/proc/net/tcp). The table is read only for a noted port,
+/// so that a flood of strangers' connections costs no reading of it each.
+fn dialed_from(
+    dialed: &Dialed,
+    table: impl FnOnce() -> String,
+    from: SocketAddr,
+    to: Option<SocketAddr>,
+) -> Option<Ipv6Addr> {
     let own_ip = match from {
         SocketAddr::V4(a) => *a.ip() == std::net::Ipv4Addr::LOCALHOST,
         SocketAddr::V6(a) => a.ip().to_ipv4_mapped() == Some(std::net::Ipv4Addr::LOCALHOST),
     };
-    if !own_ip || !crate::tunnel::own_user(table, from, to) {
+    if !own_ip {
         return None;
     }
-    dialed.lock().ok()?.get(&from.port()).copied()
+    let addr = dialed.lock().ok()?.get(&from.port()).copied()?;
+    crate::tunnel::own_user(&table(), from, to).then_some(addr)
 }
 
 /// The loopback port a connection through the tunnel from a client's address
@@ -417,7 +424,7 @@ impl Hub {
     /// user cannot take the port from another loopback address), by a
     /// socket of this process's user, and from a port the hub noted.
     pub fn dialed_from(&self, from: SocketAddr, to: Option<SocketAddr>) -> Option<Ipv6Addr> {
-        dialed_from(&self.dialed, &crate::tunnel::tcp_table(), from, to)
+        dialed_from(&self.dialed, crate::tunnel::tcp_table, from, to)
     }
 
     /// The hub's WireGuard UDP port.
@@ -1259,15 +1266,17 @@ mod tests {
         dialed.lock().unwrap().insert(40_000, a);
         let to = Some(SocketAddr::from(([127, 0, 0, 1], 5000)));
         let from = SocketAddr::from(([127, 0, 0, 1], 40_000));
-        assert_eq!(dialed_from(&dialed, "", from, to), Some(a));
-        assert_eq!(dialed_from(&dialed, "", SocketAddr::from(([127, 0, 0, 2], 40_000)), to), None);
-        assert_eq!(dialed_from(&dialed, "", SocketAddr::from(([127, 0, 0, 1], 40_001)), to), None);
+        assert_eq!(dialed_from(&dialed, String::new, from, to), Some(a));
+        // A stranger's connection is closed without reading the table.
+        let unread = || -> String { panic!("the table was read for a stranger") };
+        assert_eq!(dialed_from(&dialed, unread, SocketAddr::from(([127, 0, 0, 2], 40_000)), to), None);
+        assert_eq!(dialed_from(&dialed, unread, SocketAddr::from(([127, 0, 0, 1], 40_001)), to), None);
         // Another user's socket, as the kernel's table would show it.
         let other = crate::sys::euid() + 1;
         let table = format!(
             "  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode\n   0: 0100007F:9C40 0100007F:1388 01 00000000:00000000 00:00000000 00000000 {other:5} 0 1 1\n"
         );
-        assert_eq!(dialed_from(&dialed, &table, from, to), None);
+        assert_eq!(dialed_from(&dialed, || table, from, to), None);
     }
 
     /// An initiation that every tunnel of its client tries is charged a

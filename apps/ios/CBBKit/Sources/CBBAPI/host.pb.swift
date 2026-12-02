@@ -1065,15 +1065,14 @@ public nonisolated struct Cbb_Api_V1_HostAdminConfirmResult: Sendable {
 
   /// "none": the request needs no confirmation here (the admin socket, or
   /// an operation that changes nothing for the group). "kept": confirmed
-  /// within the last 5 minutes. "authorize" (a Mac): ask Authorization
+  /// within the last 30 seconds. "authorize" (a Mac): ask Authorization
   /// Services for `right`, showing `prompt` when given, and send the
   /// authorization's external form, base64, as auth. "process" (Linux):
   /// send the start time of the app's process, as /proc/self/stat gives
   /// it, as auth; polkit asks the person. "register" (Windows): no Windows
   /// Hello key yet (host.admin.register_key on the admin socket). "sign"
-  /// (Windows): sign "cbb confirm v2\n" + `action` + "\n" + `challenge` with
-  /// Windows Hello and send base64(challenge) + "." + base64(signature) as
-  /// auth.
+  /// (Windows): sign `message` with Windows Hello and send
+  /// base64(challenge) + "." + base64(signature) as auth.
   public var answer: String = String()
 
   public var challenge: Data = Data()
@@ -1084,6 +1083,10 @@ public nonisolated struct Cbb_Api_V1_HostAdminConfirmResult: Sendable {
 
   /// What the person confirms, as the system shows it.
   public var action: String = String()
+
+  /// "sign": the bytes to sign, "cbb confirm v3\n" + `action` + "\n" + the
+  /// SHA-256 of the request's payload + `challenge`.
+  public var message: Data = Data()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -3489,7 +3492,7 @@ nonisolated extension Cbb_Api_V1_HostAdminConfirm: SwiftProtobuf.Message, SwiftP
 
 nonisolated extension Cbb_Api_V1_HostAdminConfirmResult: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".HostAdminConfirmResult"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}answer\0\u{1}challenge\0\u{1}right\0\u{1}prompt\0\u{1}action\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}answer\0\u{1}challenge\0\u{1}right\0\u{1}prompt\0\u{1}action\0\u{1}message\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3502,6 +3505,7 @@ nonisolated extension Cbb_Api_V1_HostAdminConfirmResult: SwiftProtobuf.Message, 
       case 3: try { try decoder.decodeSingularStringField(value: &self.right) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.prompt) }()
       case 5: try { try decoder.decodeSingularStringField(value: &self.action) }()
+      case 6: try { try decoder.decodeSingularBytesField(value: &self.message) }()
       default: break
       }
     }
@@ -3523,6 +3527,9 @@ nonisolated extension Cbb_Api_V1_HostAdminConfirmResult: SwiftProtobuf.Message, 
     if !self.action.isEmpty {
       try visitor.visitSingularStringField(value: self.action, fieldNumber: 5)
     }
+    if !self.message.isEmpty {
+      try visitor.visitSingularBytesField(value: self.message, fieldNumber: 6)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -3532,6 +3539,7 @@ nonisolated extension Cbb_Api_V1_HostAdminConfirmResult: SwiftProtobuf.Message, 
     if lhs.right != rhs.right {return false}
     if lhs.prompt != rhs.prompt {return false}
     if lhs.action != rhs.action {return false}
+    if lhs.message != rhs.message {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

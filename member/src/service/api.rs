@@ -620,14 +620,14 @@ impl cbb_engine::Engine for Conn {
 
 impl Conn {
     /// The gate (Service::gate) for h, with the request's auth.
-    fn gate(&self, h: &mut Header) -> Ans<()> {
+    fn gate(&self, h: &mut Header, payload: &[u8]) -> Ans<()> {
         let c = &self.caller;
         if c.admin || !control::needs_admin(h) {
             return Ok(());
         }
         let out = c.out.as_ref().ok_or_else(|| error::bug("engine/gate", "a request with no connection"))?;
         h.auth = c.auth.clone();
-        let res = self.svc.gate(out, h, c.admin, c.accepted);
+        let res = self.svc.gate(out, h, payload, c.admin, c.accepted);
         h.auth.clear();
         res.map_err(|e| service_error(&e, K::Refused))
     }
@@ -635,7 +635,7 @@ impl Conn {
     /// Runs one request of the JSON table after the gate: its answer, or why
     /// not.
     fn message(&self, mut h: Header, payload: Vec<u8>) -> Ans<Message> {
-        self.gate(&mut h)?;
+        self.gate(&mut h, &payload)?;
         if let Err(detail) = self.svc.ready(&h.op) {
             return Err(core_error(&json!({ "message": BROKEN_LIVE, "details": detail }), K::Failed));
         }
@@ -915,8 +915,8 @@ impl Conn {
             error::refused("api/decode", "The request to confirm could not be read.").details(e.to_string())
         })?;
         let op = r.op.ok_or_else(|| error::refused("api/args", "Say which request to confirm."))?;
-        let mut h = match request_of(&op)? {
-            Some((h, _)) => h,
+        let (mut h, payload) = match request_of(&op)? {
+            Some(r) => r,
             None => {
                 return Ok(R::HostAdminConfirm(api::HostAdminConfirmResult {
                     answer: "none".into(),
@@ -954,12 +954,18 @@ impl Conn {
         } else {
             let out =
                 self.caller.out.as_ref().ok_or_else(|| error::bug("engine/gate", "a request with no connection"))?;
-            let a = crate::confirm::answer(out, &crate::confirm::challenge_request(&h))
+            let a = crate::confirm::answer(out, &crate::confirm::challenge_request(&h, &payload))
                 .map_err(|e| service_error(&e, K::Refused))?;
             ok_of(&a)?;
+            let challenge = b64::decode_str(&a.header.value).unwrap_or_default();
             api::HostAdminConfirmResult {
                 answer: a.header.name.clone(),
-                challenge: b64::decode_str(&a.header.value).unwrap_or_default(),
+                message: if challenge.is_empty() {
+                    Vec::new()
+                } else {
+                    crate::confirm::hello_message(&h, &payload, &challenge)
+                },
+                challenge,
                 action: crate::confirm::action(&h),
                 ..Default::default()
             }
@@ -974,7 +980,7 @@ impl Conn {
             return Err(error::unavailable("join requests: they come with the cpb core"));
         };
         let Op::ProcessOpen(o) = op else { unreachable!() };
-        self.gate(&mut h)?;
+        self.gate(&mut h, &payload)?;
         if let Err(detail) = self.svc.ready(&h.op) {
             return Err(core_error(&json!({ "message": BROKEN_LIVE, "details": detail }), K::Failed));
         }
@@ -1069,7 +1075,7 @@ impl Conn {
                     ),
                     _ => unreachable!(),
                 };
-                self.gate(&mut h)?;
+                self.gate(&mut h, &payload)?;
                 p.set(&self.svc, Ps::TouchCard(ps::TouchCard {}), Waits::Nothing);
                 let state = match self
                     .svc

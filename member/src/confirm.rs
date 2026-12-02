@@ -6,8 +6,9 @@
 //! goes to the admin socket, which only root reaches (D-62); a user of the
 //! apps confirms it instead with the system's own prompt, without running
 //! cbb as the administrator: Touch ID or the password on a Mac, polkit's
-//! dialog on Linux, Windows Hello on Windows. One confirmation lasts five
-//! minutes for the group's everyday changes; what cannot be undone, or
+//! dialog on Linux, Windows Hello on Windows. One confirmation lasts 30
+//! seconds for the group's everyday changes (the owner's decision,
+//! 2026-12-02: one window on every device); what cannot be undone, or
 //! changes who holds the group, asks every time.
 //!
 //! The service checks the confirmation itself, from the system, never from
@@ -27,7 +28,7 @@ use crate::sys::UnixStream;
 
 /// How long one confirmation of an everyday change lasts, in seconds.
 #[cfg_attr(not(any(target_os = "macos", windows)), allow(dead_code))]
-pub const KEEP_SECS: u32 = 300;
+pub const KEEP_SECS: u32 = 30;
 
 /// What the service says when the user cancelled the prompt; cbb then exits
 /// with CANCELLED_EXIT, and the apps say nothing.
@@ -42,8 +43,8 @@ pub const UNAVAILABLE: &str =
 pub const CANCELLED_EXIT: i32 = 75;
 pub const NEED_ADMIN_EXIT: i32 = 77;
 
-/// The right, or polkit action, that one confirmation for five minutes
-/// gives.
+/// The right, or polkit action, of the everyday changes, which one
+/// confirmation covers for KEEP_SECS.
 pub const RIGHT_KEPT: &str = "tools.cbb.admin";
 /// The right that is asked for each time.
 pub const RIGHT_EACH: &str = "tools.cbb.admin.each";
@@ -74,8 +75,8 @@ pub const EACH_TIME: [&str; 16] = [
     "remote",
 ];
 
-/// The group's everyday changes, which one confirmation covers for five
-/// minutes: none of them lets a device in or sends copies anywhere new.
+/// The group's everyday changes, which one confirmation covers for
+/// KEEP_SECS: none of them lets a device in or sends copies anywhere new.
 /// Every other operation, also one added later and not listed here, is
 /// confirmed each time.
 pub const KEPT: [&str; 18] = [
@@ -129,24 +130,71 @@ pub fn prompt(right: &str) -> &'static str {
 const PROMPT_KEPT: &str = "Confirm a change to your CBB group.";
 const PROMPT_EACH: &str = "Confirm an important change to your CBB group: it cannot be undone.";
 
-/// What the prompt names besides its text: the action and the device or
-/// value it is for, as cbb's command line would put them, so that the user
-/// sees what they confirm. Only printable characters, at most 80 of them:
-/// the names come from the caller.
+/// What the prompt names besides its text: the action as cbb's command
+/// line would put it, with every field of the request that decides what it
+/// does, so that the user sees what they confirm. The device, the name, the
+/// new name and the value come in that order, each in quotes; any other
+/// field as `field=value`. Nothing is cut: a quote shows every character,
+/// and one that would hide (a control character, a character with no
+/// width) shows as its code.
 pub fn action(h: &Header) -> String {
     let mut out = format!("cbb {}", h.op.replace('_', "-"));
-    for part in [&h.name, &h.device] {
+    for part in [&h.device, &h.name, &h.new_name, &h.value] {
         if !part.is_empty() {
             out.push(' ');
-            out.push_str(part);
+            out.push_str(&quoted(part));
         }
     }
-    let mut clean: String = out.chars().filter(|c| !c.is_control()).collect();
-    if clean.chars().count() > 80 {
-        clean = clean.chars().take(79).collect();
-        clean.push('…');
+    let Ok(serde_json::Value::Object(fields)) = serde_json::to_value(h) else { return out };
+    for (k, v) in fields {
+        if matches!(
+            k.as_str(),
+            "op" | "auth" | "seq" | "len" | "done" | "error" | "details" | "device" | "name" | "new_name" | "value"
+        ) {
+            continue;
+        }
+        let v = match &v {
+            serde_json::Value::String(s) => quoted(s),
+            other => other.to_string().chars().map(shown).collect(),
+        };
+        out.push_str(&format!(" {k}={v}"));
     }
-    clean
+    out
+}
+
+/// Whether the action of h is one a prompt shows whole: each of its device,
+/// name, new name and value at most as long as a device's name may be (64
+/// bytes, docs/format.md section 4.1). A longer one is refused rather than
+/// shown cut, so that no part of what is confirmed falls out of sight.
+pub fn action_fits(h: &Header) -> Result<()> {
+    for part in [&h.device, &h.name, &h.new_name, &h.value] {
+        if part.len() > 64 {
+            return Err(Error::msg("the request names something longer than a prompt shows whole"));
+        }
+    }
+    Ok(())
+}
+
+/// s in quotes, with each character that would not show written as its
+/// code.
+fn quoted(s: &str) -> String {
+    let mut out = String::from("\"");
+    for c in s.chars() {
+        match c {
+            '"' | '\\' => {
+                out.push('\\');
+                out.push(c);
+            }
+            c => out.push_str(&shown(c)),
+        }
+    }
+    out.push('"');
+    out
+}
+
+/// c as it shows, or its code for one that would hide.
+fn shown(c: char) -> String {
+    if c.is_control() || cbb_core::format::is_hidden(c) { format!("\\u{{{:x}}}", c as u32) } else { c.to_string() }
 }
 
 /// The prompt's text for h in the user's language, and on a line of its
@@ -328,14 +376,16 @@ pub fn supported() -> bool {
 /// The service's check of the admin request h, which came on the control
 /// socket on conn, accepted at `accepted` (clock()): Ok when the user at
 /// the screen confirmed it.
-#[cfg_attr(not(target_os = "linux"), allow(unused_variables))]
-pub fn check(conn: &UnixStream, h: &Header, accepted: u64) -> Result<()> {
+// Each system uses some of the arguments: the payload only Windows.
+#[allow(unused_variables)]
+pub fn check(conn: &UnixStream, h: &Header, payload: &[u8], accepted: u64) -> Result<()> {
+    action_fits(h)?;
     #[cfg(target_os = "macos")]
     return mac::check(&h.auth, &system_right(&h.op));
     #[cfg(target_os = "linux")]
     return linux::check(conn, h, accepted);
     #[cfg(all(windows, feature = "tunnel"))]
-    return win::check(conn, h);
+    return win::check(conn, h, payload);
     #[cfg(not(any(target_os = "macos", target_os = "linux", all(windows, feature = "tunnel"))))]
     Err(Error::msg(UNAVAILABLE))
 }
@@ -421,7 +471,8 @@ pub fn setup_cli(args: &[String]) -> Result<()> {
 /// challenge with Windows Hello, which ask sends for (a request on the
 /// control socket); on Linux it says when cbb started, which polkit checks.
 #[cfg_attr(not(all(windows, feature = "tunnel")), allow(unused_variables))]
-pub fn prepare(h: &mut Header, ask: &dyn Fn(Header) -> Result<Header>) -> Result<()> {
+pub fn prepare(h: &mut Header, payload: &[u8], ask: &dyn Fn(Header) -> Result<Header>) -> Result<()> {
+    action_fits(h)?;
     #[cfg(target_os = "macos")]
     {
         // An operation's own right says its action in the prompt the
@@ -431,7 +482,7 @@ pub fn prepare(h: &mut Header, ask: &dyn Fn(Header) -> Result<Header>) -> Result
         h.auth = mac::authorize(&r, text.as_deref())?;
     }
     #[cfg(all(windows, feature = "tunnel"))]
-    win::prepare(h, ask)?;
+    win::prepare(h, payload, ask)?;
     #[cfg(target_os = "linux")]
     {
         h.auth = linux::start_time(std::process::id() as i32)
@@ -455,36 +506,61 @@ pub fn register_cli(args: &[String], request: &dyn Fn(Header) -> Result<Header>)
     Ok(())
 }
 
-/// cbb's request for a challenge to confirm h on Windows (OP_CHALLENGE):
-/// the operation, with the name and device that make its action.
+/// cbb's request for a challenge to confirm the request h with payload on
+/// Windows (OP_CHALLENGE): the request's header, whole but for what does not
+/// decide what it does, as JSON in `value`, and the SHA-256 of its payload,
+/// in hex, in `name`. The service shows that action itself and binds the
+/// challenge to it.
 #[cfg_attr(not(all(windows, feature = "tunnel")), allow(dead_code))]
-pub fn challenge_request(h: &Header) -> Header {
+pub fn challenge_request(h: &Header, payload: &[u8]) -> Header {
+    let asked = Header { auth: String::new(), seq: 0, len: 0, done: false, ..h.clone() };
     Header {
         op: OP_CHALLENGE.into(),
-        value: h.op.clone(),
-        name: h.name.clone(),
-        device: h.device.clone(),
+        value: serde_json::to_string(&asked).unwrap_or_default(),
+        name: cbb_core::bytes::sha256(payload).iter().map(|b| format!("{b:02x}")).collect(),
         ..Default::default()
     }
 }
 
-/// The request a challenge request c is for, as far as its action goes: the
-/// service shows that action itself and binds the challenge to it.
+/// The request a challenge request c is for, and its payload's SHA-256.
 #[cfg_attr(not(all(windows, feature = "tunnel")), allow(dead_code))]
-pub fn challenged(c: &Header) -> Header {
-    Header { op: c.value.clone(), name: c.name.clone(), device: c.device.clone(), ..Default::default() }
+pub fn challenged(c: &Header) -> Result<(Header, [u8; 32])> {
+    let bad = || Error::msg("the confirm request names no request");
+    let h: Header = serde_json::from_str(&c.value).map_err(|_| bad())?;
+    if c.name.len() != 64 || !c.name.is_ascii() {
+        return Err(bad());
+    }
+    let mut digest = [0u8; 32];
+    for (i, d) in digest.iter_mut().enumerate() {
+        *d = u8::from_str_radix(&c.name[2 * i..2 * i + 2], 16).map_err(|_| bad())?;
+    }
+    action_fits(&h)?;
+    Ok((h, digest))
 }
 
-/// What a confirmation on Windows signs: the action the user was shown
-/// (action, with its device or name) and the service's challenge, after a
-/// fixed prefix that nothing else signs. The service derives the action
-/// from the request itself, so a signature for one action confirms no
-/// other.
+/// What a confirmation names: the action the user was shown (action, every
+/// field of the request) and, after a newline, the SHA-256 of the
+/// request's payload.
 #[cfg_attr(not(all(windows, feature = "tunnel")), allow(dead_code))]
-pub fn hello_message(h: &Header, challenge: &[u8]) -> Vec<u8> {
-    let mut m = b"cbb confirm v2\n".to_vec();
-    m.extend_from_slice(action(h).as_bytes());
+fn confirmed(h: &Header, digest: &[u8; 32]) -> Vec<u8> {
+    let mut m = action(h).into_bytes();
     m.push(b'\n');
+    m.extend_from_slice(digest);
+    m
+}
+
+/// What a confirmation on Windows signs: what it names (confirmed) and the
+/// service's challenge, after a fixed prefix that nothing else signs. The
+/// service derives all of it from the request itself, so a signature for
+/// one request confirms no other.
+#[cfg_attr(not(all(windows, feature = "tunnel")), allow(dead_code))]
+pub fn hello_message(h: &Header, payload: &[u8], challenge: &[u8]) -> Vec<u8> {
+    signed(&confirmed(h, &cbb_core::bytes::sha256(payload)), challenge)
+}
+
+fn signed(confirmed: &[u8], challenge: &[u8]) -> Vec<u8> {
+    let mut m = b"cbb confirm v3\n".to_vec();
+    m.extend_from_slice(confirmed);
     m.extend_from_slice(challenge);
     m
 }
@@ -503,13 +579,15 @@ pub fn polkit_policy(owner: &str) -> String {
          <!-- Written by cbb (docs/design.md, \"Confirming admin actions\"). -->\n\
          <policyconfig>\n  <vendor>CBB</vendor>\n  <vendor_url>https://cbb.tools</vendor_url>\n",
     );
-    for (right, keep) in [(RIGHT_KEPT, true), (RIGHT_EACH, false)] {
+    for right in [RIGHT_KEPT, RIGHT_EACH] {
         out.push_str(&format!("  <action id=\"{right}\">\n"));
         for (lang, text) in prompts(right) {
             let attr = if lang.is_empty() { String::new() } else { format!(" xml:lang=\"{lang}\"") };
             out.push_str(&format!("    <message{attr}>{} $(cbb_action)</message>\n", xml_escape(text)));
         }
-        let active = if keep { "auth_admin_keep" } else { "auth_admin" };
+        // polkit asks each time; the service itself keeps an everyday
+        // change's confirmation for KEEP_SECS (linux::check).
+        let active = "auth_admin";
         out.push_str(&format!(
             "    <defaults>\n      <allow_any>no</allow_any>\n      <allow_inactive>no</allow_inactive>\n      \
              <allow_active>{active}</allow_active>\n    </defaults>\n"
@@ -536,6 +614,7 @@ mod linux {
     use std::os::fd::AsRawFd;
     use std::path::Path;
     use std::process::{Command, Stdio};
+    use std::time::{Duration, Instant};
 
     use super::{CANCELLED, UNAVAILABLE};
     use crate::error::{Context, Error, Result};
@@ -600,6 +679,12 @@ mod linux {
             return Err(Error::msg("the request did not say when its process started").context(UNAVAILABLE));
         };
         let action = super::right(&h.op);
+        // An everyday change within KEEP_SECS of the user's last one that
+        // polkit confirmed needs no new dialog; polkit itself asks each time.
+        let keep = action == super::RIGHT_KEPT;
+        if keep && kept(uid, Instant::now()) {
+            return Ok(());
+        }
         let out = match Command::new(pkcheck())
             .args(["--action-id", action, "--process", &format!("{pid},{start},{uid}")])
             .args(["--detail", DETAIL, &super::action(h), "--allow-user-interaction"])
@@ -611,7 +696,28 @@ mod linux {
             Ok(o) => o,
             Err(e) => return Err(Error::msg(format!("pkcheck: {e}")).context(UNAVAILABLE)),
         };
-        verdict(out.status.code(), &String::from_utf8_lossy(&out.stderr))
+        verdict(out.status.code(), &String::from_utf8_lossy(&out.stderr))?;
+        if keep {
+            keep_for(uid, Instant::now());
+        }
+        Ok(())
+    }
+
+    /// By user: until when an everyday change needs no dialog.
+    static KEPT: std::sync::Mutex<Option<std::collections::HashMap<u32, Instant>>> = std::sync::Mutex::new(None);
+
+    /// Whether uid's last confirmed everyday change still covers one at now.
+    pub fn kept(uid: u32, now: Instant) -> bool {
+        let mut g = KEPT.lock().unwrap_or_else(|e| e.into_inner());
+        let m = g.get_or_insert_with(Default::default);
+        m.retain(|_, until| now < *until);
+        m.contains_key(&uid)
+    }
+
+    /// Notes that uid confirmed an everyday change at now.
+    pub fn keep_for(uid: u32, now: Instant) {
+        let mut g = KEPT.lock().unwrap_or_else(|e| e.into_inner());
+        g.get_or_insert_with(Default::default).insert(uid, now + Duration::from_secs(super::KEEP_SECS.into()));
     }
 
     /// The user the service runs as, who owns the actions; none for root,
@@ -1051,14 +1157,17 @@ mod win {
 
     struct State {
         dir: PathBuf,
-        /// The nonce, the user's SID, the operation, its action, when given.
-        challenges: Vec<(Vec<u8>, String, String, String, Instant)>,
+        challenges: Vec<Challenge>,
         kept: HashMap<String, Instant>,
         /// When each user was last given challenges, within the minute.
         asked: HashMap<String, Vec<Instant>>,
     }
 
     static STATE: Mutex<Option<State>> = Mutex::new(None);
+
+    /// A challenge given: the nonce, the user's SID, the operation, what it
+    /// confirms (confirmed), when given.
+    type Challenge = (Vec<u8>, String, String, Vec<u8>, Instant);
 
     pub fn install(dir: &Path) {
         *STATE.lock().unwrap_or_else(|e| e.into_inner()) =
@@ -1094,7 +1203,7 @@ mod win {
     /// it say another action.
     pub fn challenge(conn: &UnixStream, h: &Header) -> Result<Message> {
         let sid = user(conn)?;
-        let wanted = super::challenged(h);
+        let (wanted, digest) = super::challenged(h)?;
         let next = with(|st| {
             if kept(st, &sid, &wanted.op) {
                 return Ok("kept");
@@ -1132,7 +1241,7 @@ mod win {
                     nonce.clone(),
                     sid.clone(),
                     wanted.op.clone(),
-                    super::action(&wanted),
+                    super::confirmed(&wanted, &digest),
                     Instant::now(),
                 ));
                 Ok(())
@@ -1180,7 +1289,7 @@ mod win {
     /// The service's check: the user's last confirmation still lasts, or
     /// h.auth signs a challenge given to this user for this operation, with
     /// the key the user registered.
-    pub fn check(conn: &UnixStream, h: &Header) -> Result<()> {
+    pub fn check(conn: &UnixStream, h: &Header, payload: &[u8]) -> Result<()> {
         let sid = user(conn)?;
         // An administrator of this PC now, not only when the key was
         // registered: a user taken out of the Administrators loses it, and
@@ -1213,14 +1322,14 @@ mod win {
                     c.0 == challenge
                         && c.1 == sid
                         && c.2 == h.op
-                        && c.3 == super::action(h)
+                        && c.3 == super::confirmed(h, &cbb_core::bytes::sha256(payload))
                         && c.4.elapsed() < CHALLENGE_TIME
                 })
                 .ok_or_else(|| Error::msg("the confirmation came too late or for another action; try again"))?;
             st.challenges.remove(at);
             let key =
                 keys(&st.dir).get(&sid).and_then(|k| b64.decode(k).ok()).ok_or_else(|| Error::msg(UNAVAILABLE))?;
-            if !cbb_core::tls::web::verify_rsa_pkcs1_sha256(&key, &super::hello_message(h, &challenge), &sig) {
+            if !cbb_core::tls::web::verify_rsa_pkcs1_sha256(&key, &super::hello_message(h, payload, &challenge), &sig) {
                 return Err(Error::msg("the Windows Hello signature does not match this user's key"));
             }
             if super::right(&h.op) == RIGHT_KEPT {
@@ -1349,18 +1458,18 @@ mod win {
 
     // cbb's side, as the user.
 
-    pub fn prepare(h: &mut Header, ask: &dyn Fn(Header) -> Result<Header>) -> Result<()> {
+    pub fn prepare(h: &mut Header, payload: &[u8], ask: &dyn Fn(Header) -> Result<Header>) -> Result<()> {
         let mut registered = false;
         loop {
             // The service shows the action in the user's session itself.
-            let a = ask(super::challenge_request(h))?;
+            let a = ask(super::challenge_request(h, payload))?;
             match a.name.as_str() {
                 "kept" => return Ok(()),
                 "sign" => {
                     let b64 = &base64::engine::general_purpose::STANDARD;
                     let nonce =
                         b64.decode(&a.value).map_err(|_| Error::msg("the service's challenge is not base64"))?;
-                    match sign(&super::hello_message(h, &nonce))? {
+                    match sign(&super::hello_message(h, payload, &nonce))? {
                         Some(sig) => {
                             h.auth = format!("{}.{}", a.value, b64.encode(sig));
                             return Ok(());
@@ -1598,34 +1707,54 @@ mod tests {
         }
     }
 
-    /// The challenge cbb asks for carries what makes the action, so that
-    /// the service shows, and binds the challenge to, the action cbb sends.
+    /// The challenge cbb asks for carries the whole request and its
+    /// payload's digest, so that the service shows, and binds the challenge
+    /// to, the request cbb sends.
     #[test]
     fn challenges_name_the_action() {
-        let h = Header { op: "make_admin".into(), device: "laptop".into(), name: "x".into(), ..Default::default() };
-        let c = challenge_request(&h);
+        let h = Header {
+            op: "make_admin".into(),
+            device: "laptop".into(),
+            name: "x".into(),
+            auth: "secret".into(),
+            seq: 7,
+            ..Default::default()
+        };
+        let c = challenge_request(&h, b"payload");
         assert_eq!(c.op, OP_CHALLENGE);
-        assert_eq!(action(&challenged(&c)), action(&h));
-        assert_eq!(challenged(&c).op, "make_admin");
-        assert!(prompt_for(&challenged(&c)).ends_with("cbb make-admin x laptop"));
+        let (asked, digest) = challenged(&c).unwrap();
+        assert_eq!(action(&asked), action(&h));
+        assert_eq!(digest, cbb_core::bytes::sha256(b"payload"));
+        assert!(asked.auth.is_empty() && asked.seq == 0, "no secret in what the service shows");
+        assert_eq!(asked.op, "make_admin");
+        assert!(prompt_for(&asked).ends_with("cbb make-admin \"laptop\" \"x\""));
+        // A request that does not fit a prompt, or names no request, has no
+        // challenge.
+        let long = Header { op: "rename".into(), name: "x".repeat(65), ..Default::default() };
+        assert!(challenged(&challenge_request(&long, b"")).is_err());
+        assert!(challenged(&Header { op: OP_CHALLENGE.into(), ..Default::default() }).is_err());
+        let mut c = challenge_request(&h, b"");
+        c.name.truncate(10);
+        assert!(challenged(&c).is_err());
     }
 
-    /// What Windows Hello signs names the action, its device and the
-    /// challenge.
+    /// What Windows Hello signs names the action, every field of the
+    /// request, its payload and the challenge.
     #[test]
     fn hello() {
         let challenge: Vec<u8> = (1..=2).collect();
         let h = |op: &str, device: &str| Header { op: op.into(), device: device.into(), ..Default::default() };
-        assert_eq!(hello_message(&h("remove", "laptop"), &challenge), b"cbb confirm v2\ncbb remove laptop\n\x01\x02");
-        // Another device, or another action, is another message.
-        assert_ne!(
-            hello_message(&h("remove", "laptop"), &challenge),
-            hello_message(&h("remove", "tablet"), &challenge)
-        );
-        assert_ne!(
-            hello_message(&h("remove", "laptop"), &challenge),
-            hello_message(&h("freeze", "laptop"), &challenge)
-        );
+        let mut want = b"cbb confirm v3\ncbb remove \"laptop\"\n".to_vec();
+        want.extend_from_slice(&cbb_core::bytes::sha256(b""));
+        want.extend_from_slice(&[1, 2]);
+        assert_eq!(hello_message(&h("remove", "laptop"), b"", &challenge), want);
+        // Another device, another action, another field or another payload
+        // is another message.
+        let one = hello_message(&h("remove", "laptop"), b"", &challenge);
+        assert_ne!(one, hello_message(&h("remove", "tablet"), b"", &challenge));
+        assert_ne!(one, hello_message(&h("freeze", "laptop"), b"", &challenge));
+        assert_ne!(one, hello_message(&Header { consent: true, ..h("remove", "laptop") }, b"", &challenge));
+        assert_ne!(one, hello_message(&h("remove", "laptop"), b"x", &challenge));
         assert!(crate::control::is_admin(OP_REGISTER) && !crate::control::is_admin(OP_CHALLENGE));
     }
 
@@ -1645,8 +1774,8 @@ mod tests {
         let p = polkit_policy("cbb");
         assert!(p.contains("<action id=\"tools.cbb.admin\">") && p.contains("<action id=\"tools.cbb.admin.each\">"));
         assert!(
-            p.contains("<allow_active>auth_admin_keep</allow_active>")
-                && p.contains("<allow_active>auth_admin</allow_active>")
+            !p.contains("auth_admin_keep") && p.matches("<allow_active>auth_admin</allow_active>").count() == 2,
+            "polkit asks each time"
         );
         assert_eq!(p.matches("<allow_any>no</allow_any>").count(), 2);
         assert_eq!(p.matches("<annotate key=\"org.freedesktop.policykit.owner\">unix-user:cbb</annotate>").count(), 2);
@@ -1667,20 +1796,44 @@ mod tests {
     #[test]
     fn prompt_names_the_action() {
         let h = Header { op: "make_admin".into(), device: "Laptop".into(), ..Default::default() };
-        assert_eq!(action(&h), "cbb make-admin Laptop");
-        assert!(prompt_for(&h).starts_with(PROMPT_EACH) && prompt_for(&h).ends_with("\n\ncbb make-admin Laptop"));
+        assert_eq!(action(&h), "cbb make-admin \"Laptop\"");
+        assert!(prompt_for(&h).starts_with(PROMPT_EACH) && prompt_for(&h).ends_with("\n\ncbb make-admin \"Laptop\""));
         let h = Header { op: "away".into(), name: "relay".into(), ..Default::default() };
-        assert_eq!(action(&h), "cbb away relay");
+        assert_eq!(action(&h), "cbb away \"relay\"");
+        // Every field that decides what the request does, in quotes or as
+        // field=value.
         let h = Header {
             op: "rename".into(),
-            device: "a\nb\u{1b}[2Jc".into(),
-            name: "x".repeat(200),
+            device: "a".into(),
+            name: "b".into(),
+            new_name: "c".into(),
+            value: "d".into(),
+            consent: true,
+            method: "type".into(),
+            ..Default::default()
+        };
+        assert_eq!(action(&h), "cbb rename \"a\" \"b\" \"c\" \"d\" consent=true method=\"type\"");
+        // What would change how it reads shows as its code; nothing is cut.
+        let h = Header {
+            op: "rename".into(),
+            device: "a\nb\u{1b}[2Jc\u{200b}\"\\".into(),
+            name: "x".repeat(64),
             ..Default::default()
         };
         let a = action(&h);
         assert!(!a.chars().any(char::is_control), "{a:?}");
-        assert_eq!(a.chars().count(), 80);
-        assert!(a.ends_with('…'));
+        assert!(a.starts_with("cbb rename \"a\\u{a}b\\u{1b}[2Jc\\u{200b}\\\"\\\\\" \""), "{a}");
+        assert!(a.ends_with(&format!("\"{}\"", "x".repeat(64))), "{a}");
+        // A part longer than a prompt shows whole is refused.
+        assert!(action_fits(&h).is_ok());
+        for long in [
+            Header { device: "x".repeat(65), ..Default::default() },
+            Header { name: "x".repeat(65), ..Default::default() },
+            Header { new_name: "x".repeat(65), ..Default::default() },
+            Header { value: "x".repeat(65), ..Default::default() },
+        ] {
+            assert!(action_fits(&long).is_err());
+        }
     }
 
     /// One prompt of a user at a time; after a cancelled one a pause that
@@ -1735,6 +1888,22 @@ mod tests {
                 (OP_REGISTER.to_string(), "S-1-5-21-1".to_string(), String::new())
             ]
         );
+    }
+
+    /// On Linux the service keeps a user's everyday confirmation for
+    /// KEEP_SECS, for that user only.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_confirmation_is_kept_for_its_seconds() {
+        let t = std::time::Instant::now();
+        let s = std::time::Duration::from_secs;
+        let (uid, other) = (4_000_000_001, 4_000_000_002);
+        assert!(!linux::kept(uid, t));
+        linux::keep_for(uid, t);
+        assert!(linux::kept(uid, t) && linux::kept(uid, t + s(u64::from(KEEP_SECS) - 1)));
+        assert!(!linux::kept(other, t), "another user's confirmation");
+        assert!(!linux::kept(uid, t + s(KEEP_SECS.into())), "past its seconds");
+        assert_eq!(KEEP_SECS, 30);
     }
 
     #[cfg(target_os = "linux")]

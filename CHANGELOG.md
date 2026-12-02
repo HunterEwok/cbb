@@ -19,6 +19,16 @@ All notable changes to cbb are documented in this file. The format follows
 - The Android and Aurora OS apps keep the clipboard they last saw in memory only; after a
   start, the first opening sends what the clipboard holds.
 - On Android, only the home screen the user chose opens the Send shortcut without a question.
+- The bug report receiver answers 503 past a break's count for the day, so that apps keep the
+  report and send it later.
+- On the control socket only the user at the screen allows or cancels a bug report.
+- A confirmed everyday admin change on a computer lasts 30 seconds instead of five minutes; on
+  Linux polkit asks each time and the service keeps the 30 seconds itself.
+- An admin prompt shows every field of the request whole, and refuses one that names something
+  longer than 64 bytes; on Windows the Windows Hello signature covers the whole request and its
+  payload (`cbb confirm v3`, and `message` in `host.admin.confirm`).
+- On Windows the service opens the process at the other end of a control connection when it
+  accepts it and holds it while the connection lives, and trusts it only while it runs.
 - On a Mac the service's own copy of `cbb` sits in `/Library/Application Support/cbb-bin`;
   an update moves it there.
 

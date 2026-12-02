@@ -1067,8 +1067,8 @@ socket's and makes again at each start unless the system, the administrators or 
 it), with mode 0600: only root and the
 service's user (on Windows the system, administrators and the service's account) can
 connect. `CBB_ADMIN_SOCKET` overrides its path for clients. The control socket takes only
-`copy`, `paste`, `copy_media`, `copied_media`, `paste_media`, `config`, `status`, `devices`, `muted`, `sync` without `device`, `release`, `release_get`, `release_held`, `entries`, `entries_get`, `keys` (from root only), `confirm` and `watch` (with
-the watcher's `copied`, `clipboard`, `injected` and `acted`), and every other operation only once the user at the screen
+`copy`, `paste`, `copy_media`, `copied_media`, `paste_media` (with their `part` and `data`), `config`, `status`, `version`, `devices`, `view`, `arrange`, `muted`, `dismiss`, `sync` without `device`, `release`, `release_get`, `release_held`, `entries`, `entries_get`, `keys` (from root only), `confirm`, `bug`, `bug_allow` and `bug_cancel` (the last two from the user at the screen only), and `watch` (with
+the watcher's `copied`, `clipboard`, `answer`, `reply`, `write`, `inject`, `injected`, `act` and `acted`), and every other operation only once the user at the screen
 confirmed it with the system's prompt, which the service checks itself (below); the admin socket takes them
 all without one, and MUST be the only other way to them. So a program of a user in the group can use the clipboard but cannot admit, remove,
 rename, freeze or make admin a device, take over, or change sync away from home. `cbb` dials the socket each operation needs.
@@ -1076,23 +1076,29 @@ rename, freeze or make admin a device, take over, or change sync away from home.
 An admin operation on the control socket carries `auth` in its `args` where the system needs
 it, and the service takes it only when the confirmation holds (docs/design.md, "Confirming admin
 actions"): on macOS `auth` is the base64 external form (32 bytes) of the caller's authorization,
-which must hold the right `tools.cbb.admin` for five minutes, or for an operation confirmed
+which must hold the right `tools.cbb.admin` for 30 seconds, or for an operation confirmed
 each time `tools.cbb.admin.each.` and the operation (`tools.cbb.admin.each` for one not
 listed). One
-confirmation covers the group's everyday changes for five minutes (`sync` of another device,
+confirmation covers the group's everyday changes for 30 seconds (`sync` of another device,
 `mute`, `unmute`, `rename`, `remove`, `freeze`, `thaw`, `resolve`, `ttl`, `network`,
 `paste_on`, the quick actions' operations, `release_file`, `release_want` and `update_way`);
 every other operation, such as `new`, `leave`, `take_over`, `recover`, `hand_over`,
 `key_level`, `takeover_delay`, `make_admin`, `pair`, `join`, `invite`, `away`, `hubs`,
 `paste_receive`, `keyboard` and `remote`, is confirmed each time, and `confirm_key` only on
 the admin socket. On Linux polkit
-must authorize the calling process for the action of the same name, and `auth` is empty; on
+must authorize the calling process for the action of the same name each time, and the service
+itself keeps an everyday change's confirmation for the user for 30 seconds; on
 Windows `auth` is `CHALLENGE.SIGNATURE`, both base64, the challenge from a `confirm` request
-whose `value` is the operation and whose `name` and `device` are the request's (the service
-shows that action in the user's session first): the RSASSA-PKCS1-v1_5 SHA-256 signature,
-by the user's registered Windows Hello key, of `cbb confirm v2\n`, the action as the prompt
-names it (`cbb`, the operation with `-` for `_`, then `name` and `device` when set, each after a
-space, without control characters and cut to 80 characters), `\n` and the challenge's 32 bytes.
+whose `value` is the request's header as JSON (without `auth`, `seq`, `len` and `done`) and
+whose `name` is the SHA-256 of its payload in hex (the service shows that action in the user's
+session first): the RSASSA-PKCS1-v1_5 SHA-256 signature, by the user's registered Windows Hello
+key, of `cbb confirm v3\n`, the action as the prompt names it, `\n`, the payload's SHA-256
+and the challenge's 32 bytes. The action is `cbb`, the operation with `-` for `_`, then
+`device`, `name`, `new_name` and `value` when set, each in double quotes, then every other field
+the header carries as ` field=value` (a text in quotes, anything else as JSON), leaving out `op`,
+`auth`, `seq`, `len`, `done`, `error` and `details`; in a quote `"` and `\` take a `\` before
+them, and a control character or one with no width shows as `\u{HEX}`. Nothing is cut: a
+request whose `device`, `name`, `new_name` or `value` is longer than 64 bytes is refused.
 `mute` and `unmute` of the device itself, by the user at the screen, need no `auth` unless
 another admin muted it. A refusal says
 `the confirmation was cancelled` when the user cancelled the prompt, and `this computer cannot
@@ -1190,7 +1196,9 @@ A desktop connector or the Mac's pasteboard agent keeps a `watch` connection ope
   user's screen or console. So the service MUST read the user at the other end of a watcher
   that offers an `inject` target or `act` from the system (`SO_PEERCRED` on Linux,
   `LOCAL_PEERCRED` on a Mac and FreeBSD, on Windows the process at the other end, from
-  `SIO_AF_UNIX_GETPEERPID`, with its user and session) and hand it a paste or an action only
+  `SIO_AF_UNIX_GETPEERPID`, with its user and session: opened when the connection is accepted
+  and held while it lives, so that its ID names no other process, and trusted only while it
+  runs and the socket still names it) and hand it a paste or an action only
   when that user may take it: root and the service's own user (on Windows the system and
   the service's account) take every target, and `console` only they; `desktop` and `act` go
   to the user of an active session (on Linux and FreeBSD an active graphical logind session

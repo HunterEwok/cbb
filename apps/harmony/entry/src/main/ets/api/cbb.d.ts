@@ -3555,6 +3555,7 @@ export namespace cbb {
                 right?: (string|null);
                 prompt?: (string|null);
                 action?: (string|null);
+                message?: (Uint8Array|null);
             }
 
             class HostAdminConfirmResult implements IHostAdminConfirmResult {
@@ -3564,6 +3565,7 @@ export namespace cbb {
                 public right: string;
                 public prompt: string;
                 public action: string;
+                public message: Uint8Array;
                 public static create(properties?: cbb.api.v1.IHostAdminConfirmResult): cbb.api.v1.HostAdminConfirmResult;
                 public static encode(message: cbb.api.v1.IHostAdminConfirmResult, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostAdminConfirmResult;

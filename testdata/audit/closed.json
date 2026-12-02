@@ -2778,5 +2778,60 @@
     "name": "TestEntriesNeverGoBack"
    }
   ]
+ },
+ {
+  "id": "cbb-audit-128",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "member/src/bugd.rs",
+    "name": "keeps_reports_within_the_days_limits"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-129",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "member/src/service.rs",
+    "name": "only_the_user_at_the_screen_answers_a_bug_report"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-130",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "member/src/confirm.rs",
+    "name": "hello"
+   },
+   {
+    "lang": "rust",
+    "file": "member/src/confirm.rs",
+    "name": "prompt_names_the_action"
+   },
+   {
+    "lang": "rust",
+    "file": "member/src/confirm.rs",
+    "name": "challenges_name_the_action"
+   },
+   {
+    "lang": "rust",
+    "file": "member/src/confirm.rs",
+    "name": "a_confirmation_is_kept_for_its_seconds"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-131",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "member/src/sys/uds_windows.rs",
+    "name": "an_accepted_connection_holds_its_process"
+   }
+  ]
  }
 ]

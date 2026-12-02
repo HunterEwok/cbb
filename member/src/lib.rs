@@ -1040,7 +1040,7 @@ fn in_group(g: &Global) -> bool {
 /// Sends one request to the service and returns its answer.
 pub(crate) fn request(g: &Global, m: &control::Message) -> Result<control::Message> {
     let mut m = m.clone();
-    let conn = open(g, &mut m.header)?;
+    let conn = open(g, &mut m.header, &m.payload)?;
     let res = send(conn, &m);
     // Ending a mute another admin set is not this device's own matter: the
     // service asks for the confirmation, which cbb gives and sends again.
@@ -1051,7 +1051,9 @@ pub(crate) fn request(g: &Global, m: &control::Message) -> Result<control::Messa
                 && m.header.auth.is_empty()
                 && confirm::supported() =>
         {
-            confirm::prepare(&mut m.header, &|q| request(g, &control::Message::new(q, Vec::new())).map(|m| m.header))?;
+            confirm::prepare(&mut m.header, &m.payload, &|q| {
+                request(g, &control::Message::new(q, Vec::new())).map(|m| m.header)
+            })?;
             send(connect(g)?, &m)
         }
         res => res,
@@ -1070,7 +1072,7 @@ fn send(conn: UnixStream, m: &control::Message) -> Result<control::Message> {
 /// Without the administrator's, an admin request goes on the control
 /// socket, where the user confirms it with the system's prompt
 /// (confirm.rs), which fills in h.auth.
-pub(crate) fn open(g: &Global, h: &mut control::Header) -> Result<UnixStream> {
+pub(crate) fn open(g: &Global, h: &mut control::Header, payload: &[u8]) -> Result<UnixStream> {
     Ok(if control::needs_admin(h) {
         let path = control::admin_socket(&g.socket);
         match UnixStream::connect(&path) {
@@ -1082,7 +1084,7 @@ pub(crate) fn open(g: &Global, h: &mut control::Header) -> Result<UnixStream> {
             Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied && confirm::supported() => {
                 // Confirmed first: the service waits a short time only for
                 // a connection's first request.
-                confirm::prepare(h, &|q| request(g, &control::Message::new(q, Vec::new())).map(|m| m.header))?;
+                confirm::prepare(h, payload, &|q| request(g, &control::Message::new(q, Vec::new())).map(|m| m.header))?;
                 connect(g)?
             }
             Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {

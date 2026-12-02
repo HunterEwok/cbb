@@ -2340,15 +2340,14 @@ pub struct HostAdminConfirm {
 pub struct HostAdminConfirmResult {
     /// "none": the request needs no confirmation here (the admin socket, or
     /// an operation that changes nothing for the group). "kept": confirmed
-    /// within the last 5 minutes. "authorize" (a Mac): ask Authorization
+    /// within the last 30 seconds. "authorize" (a Mac): ask Authorization
     /// Services for `right`, showing `prompt` when given, and send the
     /// authorization's external form, base64, as auth. "process" (Linux):
     /// send the start time of the app's process, as /proc/self/stat gives
     /// it, as auth; polkit asks the person. "register" (Windows): no Windows
     /// Hello key yet (host.admin.register_key on the admin socket). "sign"
-    /// (Windows): sign "cbb confirm v2\n" + `action` + "\n" + `challenge` with
-    /// Windows Hello and send base64(challenge) + "." + base64(signature) as
-    /// auth.
+    /// (Windows): sign `message` with Windows Hello and send
+    /// base64(challenge) + "." + base64(signature) as auth.
     #[prost(string, tag = "1")]
     pub answer: ::prost::alloc::string::String,
     #[prost(bytes = "vec", tag = "2")]
@@ -2360,6 +2359,10 @@ pub struct HostAdminConfirmResult {
     /// What the person confirms, as the system shows it.
     #[prost(string, tag = "5")]
     pub action: ::prost::alloc::string::String,
+    /// "sign": the bytes to sign, "cbb confirm v3\n" + `action` + "\n" + the
+    /// SHA-256 of the request's payload + `challenge`.
+    #[prost(bytes = "vec", tag = "6")]
+    pub message: ::prost::alloc::vec::Vec<u8>,
 }
 /// host.admin.register_key: a Windows Hello public key for confirmations.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
