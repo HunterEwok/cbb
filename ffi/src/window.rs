@@ -23,12 +23,13 @@ use std::time::{Duration, Instant};
 
 use cbb_core::error::{Error, Result};
 use cbb_core::identity::ExternalKey;
+use cbb_core::join::PairError;
 use cbb_core::join::invitation::{MAX_FAILURES, Network, Open, WindowLink};
 use cbb_core::join::session::{Adb, MemberSession, error_frame};
-use cbb_core::join::{PairError, PairExporter};
 use cbb_core::records::Key;
 use cbb_core::tls::bykey;
 use cbb_member::live::Live;
+use cbb_member::live::invite::Pair as Pairing;
 use cbb_member::roster::id_text;
 use serde::{Deserialize, Serialize};
 
@@ -213,12 +214,14 @@ impl Window {
             *shared.announced.lock().unwrap_or_else(|e| e.into_inner()) = Some(ann);
         }
         let (sh, k, l) = (shared.clone(), key.clone(), live.clone());
-        mesh.on_pair(Some(Box::new(move |sock, session, exporter| {
+        mesh.on_pair(Some(Box::new(move |p| {
             if sh.closed.load(Ordering::SeqCst) {
                 return;
             }
+            // Only a device that sent its first frame gets here: one that
+            // sends nothing never holds the window.
             if sh.busy.swap(true, Ordering::SeqCst) {
-                refuse(sock, session, PairError::Busy);
+                refuse(p.sock, p.session, PairError::Busy);
                 return;
             }
             let (sh2, k, l) = (sh.clone(), k.clone(), l.clone());
@@ -229,7 +232,7 @@ impl Window {
                     s.error = None;
                 });
                 let mut open = sh.open.lock().unwrap_or_else(|e| e.into_inner());
-                let got = attempt(&l, k.as_ref(), &mut open, sock, session, exporter, &sh.closed);
+                let got = attempt(&l, k.as_ref(), &mut open, p, &sh.closed);
                 let failures = open.failures;
                 drop(open);
                 match got {
@@ -365,14 +368,12 @@ fn attempt(
     live: &Live,
     key: &dyn ExternalKey,
     open: &mut Open,
-    sock: TcpStream,
-    session: cbb_core::tls::Session,
-    exporter: PairExporter,
+    p: Pairing,
     closed: &AtomicBool,
 ) -> Result<(String, String)> {
     let way = cbb_member::join::Way { open, network: Network::Home };
     // A window closed while the device proved its code admits it no more.
-    admit_on(live, key, way, sock, session, exporter, None, &mut |_| !closed.load(Ordering::SeqCst))
+    admit_on(live, key, way, p, None, &mut |_| !closed.load(Ordering::SeqCst))
 }
 
 /// One pairing attempt of a window or an invitation on the phone's member
@@ -382,18 +383,16 @@ fn attempt(
 /// writes its record, bounded by `profile` (the invitation's), or by the
 /// home profile of the role it asks for when None, and sends the Welcome.
 /// Gives the device's ID and name once it is in the group.
-#[allow(clippy::too_many_arguments, reason = "each is one input of the admission")]
 pub(crate) fn admit_on(
     live: &Live,
     key: &dyn ExternalKey,
     way: cbb_member::join::Way<'_>,
-    sock: TcpStream,
-    session: cbb_core::tls::Session,
-    exporter: PairExporter,
+    p: Pairing,
     profile: Option<&cbb_core::join::invitation::Profile>,
     confirm: &mut dyn FnMut(&cbb_member::admitting::Asked<'_>) -> bool,
 ) -> Result<(String, String)> {
     let mesh = &live.mesh;
+    let Pairing { sock, session, exporter, first } = p;
     let joiner = bykey::peer_key(session.peer_certificates()).ok_or_else(|| Error::msg("the device showed no key"))?;
     let own_pub = mesh.own().member.public();
     let own: [u8; 65] =
@@ -416,7 +415,7 @@ pub(crate) fn admit_on(
     let joiner_key = Key::es256(joiner.to_vec());
     let mut statement = None;
     let mut pop_holds = false;
-    let info = cbb_member::join::member(&mut conn, s, way, &now, &mut |info, s| {
+    let info = cbb_member::join::member(&mut conn, first, s, way, &now, &mut |info, s| {
         let asked = cbb_member::admitting::Asked {
             info,
             device: joiner_key.device_id(),

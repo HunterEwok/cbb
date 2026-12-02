@@ -20115,6 +20115,7 @@ ProcessAnswer.prototype.sheet = null;
 ProcessAnswer.prototype.card = null;
 ProcessAnswer.prototype.skip = null;
 ProcessAnswer.prototype.leaveOut = null;
+ProcessAnswer.prototype.version = $util.Long ? $util.Long.fromBits(0,0,true) : 0;
 
 let $oneOfFields;
 
@@ -20148,6 +20149,8 @@ if (message.skip != null && Object.hasOwnProperty.call(message, "skip"))
 writer.uint32(48).bool(message.skip);
 if (message.leaveOut != null && Object.hasOwnProperty.call(message, "leaveOut"))
 $root.cbb.api.v1.ProcessAnswer.LeaveOut.encode(message.leaveOut, writer.uint32(58).fork(), q + 1).ldelim();
+if (message.version != null && Object.hasOwnProperty.call(message, "version"))
+writer.uint32(64).uint64(message.version);
 return writer;
 };
 
@@ -20200,6 +20203,10 @@ break;
 }
 case 7: {
 message.leaveOut = $root.cbb.api.v1.ProcessAnswer.LeaveOut.decode(reader, reader.uint32(), undefined, long + 1);
+break;
+}
+case 8: {
+message.version = reader.uint64();
 break;
 }
 default:

@@ -457,7 +457,7 @@ fn a_computer_joins_from_afar_with_an_invitation() {
                     prints.push(j.fingerprint);
                     let yes = asked > 0;
                     asked += 1;
-                    let answer = Header { op: "answer".into(), consent: yes, ..Default::default() };
+                    let answer = Header { op: "answer".into(), consent: yes, device: j.id, ..Default::default() };
                     control::write(&mut w, &Message::new(answer, Vec::new())).unwrap();
                 }
             }
@@ -617,8 +617,8 @@ fn a_computer_joins_from_afar_through_the_hub() {
                 if m.header.done {
                     return m.header.name;
                 }
-                if m.header.joining.is_some() {
-                    let answer = Header { op: "answer".into(), consent: true, ..Default::default() };
+                if let Some(j) = m.header.joining {
+                    let answer = Header { op: "answer".into(), consent: true, device: j.id, ..Default::default() };
                     control::write(&mut w, &Message::new(answer, Vec::new())).unwrap();
                 }
             }

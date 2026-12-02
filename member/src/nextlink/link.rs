@@ -1161,8 +1161,8 @@ mod tests {
             crate::admitting::home_window(crate::admitting::home_window_ms(), Duration::from_secs(300));
         let id = open.invitation.id;
         let open = Mutex::new(open);
-        desk.on_pair(Some(Box::new(move |sock, s, x| {
-            let got = crate::admitting::at_home(&d2, sock, s, x, &mut open.lock().unwrap());
+        desk.on_pair(Some(Box::new(move |p| {
+            let got = crate::admitting::at_home(&d2, p, &mut open.lock().unwrap());
             let _ = tx.lock().unwrap().send(got.map(|i| i.name));
         })));
         let d3 = desk.clone();
@@ -1178,7 +1178,8 @@ mod tests {
         let code = format!("{}-{}", &digits[..3], &digits[3..]);
         let e = join_window(&g, dial(), &code, Some(id), Some(cbb_core::format::KeyHash([7; 32]))).unwrap_err();
         assert!(e.message().contains("the computer is not the window's member"), "{e:?}");
-        assert!(rx.recv_timeout(Duration::from_secs(10)).unwrap().is_err(), "the member admitted no one");
+        // It closed before its first frame: the window heard of no attempt,
+        // and the next answer the window gives is the next dial's.
         let wrong = if digits == "000000" { "000-001" } else { "000-000" };
         assert!(join_window(&g, dial(), wrong, Some(id), None).is_err());
         assert!(rx.recv_timeout(Duration::from_secs(10)).unwrap().is_err());

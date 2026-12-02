@@ -275,8 +275,10 @@ An admin phone or root phone creates a remote invitation through a connected hub
   - Answer: `{"version", "state", "joining"?, "name"?, "device"?, "error"?}`. `state` is `open`,
     `joining` (`joining` is `{"device", "name", "os", "fingerprint"}`; prompt the user and call
     `cbb_invite_answer`), `done`, or `failed`.
-- **`cbb_invite_answer(i, yes)`**
-  Admits the joining device when `yes` is non-zero, or declines it when `0`.
+- **`cbb_invite_answer(i, yes, fingerprint, len)`**
+  Admits the joining device when `yes` is non-zero, or declines it when `0`. `fingerprint` (UTF-8,
+  `len` bytes) is the `joining.fingerprint` the user was shown; an answer that names another
+  device is ignored, so an answer meant for one device never admits the next.
 - **`cbb_invite_free(i)`**
   Closes the invitation and blocks until its worker thread exits so `sign` is never invoked after
   return.

@@ -2710,7 +2710,7 @@
    {
     "lang": "rust",
     "file": "member/src/clients.rs",
-    "name": "the_audit_token_names_the_program_at_the_other_end"
+    "name": "the_kernel_names_the_program_at_the_other_end"
    },
    {
     "lang": "rust",
@@ -2831,6 +2831,46 @@
     "lang": "rust",
     "file": "member/src/sys/uds_windows.rs",
     "name": "an_accepted_connection_holds_its_process"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-132",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "ffi/src/engine/v06/tests/two.rs",
+    "name": "a_dialer_that_sends_nothing_keeps_no_one_out"
+   },
+   {
+    "lang": "rust",
+    "file": "member/src/mesh/tests.rs",
+    "name": "the_member_port_takes_members_and_pairings"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-133",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "ffi/src/engine/v06/process.rs",
+    "name": "an_ended_process_keeps_no_recovery_key"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-134",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "ffi/src/invite.rs",
+    "name": "an_answer_counts_for_the_device_it_names"
+   },
+   {
+    "lang": "rust",
+    "file": "engine/tests/fake.rs",
+    "name": "the_main_device_adds_a_device_only_after_the_person_confirms"
    }
   ]
  }

@@ -108,6 +108,12 @@ impl Stream {
         Stream { session, sock, buf: vec![0u8; 16 << 10] }
     }
 
+    /// The session and the socket back: what the session read and did not
+    /// give yet stays in it.
+    pub fn into_parts(self) -> (Session, TcpStream) {
+        (self.session, self.sock)
+    }
+
     /// Sends a close_notify.
     pub fn close(&mut self) {
         if self.session.close().is_ok() {

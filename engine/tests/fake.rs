@@ -68,8 +68,14 @@ impl App {
         }
     }
 
+    /// Answers the state the process shows now.
     fn answer(&mut self, p: &str, a: api::process_answer::Answer) -> Result<R, api::Error> {
-        self.call(Op::ProcessAnswer(api::ProcessAnswer { process: p.into(), answer: Some(a) }))
+        let version = self.next(p, 0).version;
+        self.answer_at(p, version, a)
+    }
+
+    fn answer_at(&mut self, p: &str, version: u64, a: api::process_answer::Answer) -> Result<R, api::Error> {
+        self.call(Op::ProcessAnswer(api::ProcessAnswer { process: p.into(), answer: Some(a), version }))
     }
 
     fn devices(&mut self) -> Vec<api::Device> {
@@ -180,7 +186,11 @@ fn the_main_device_adds_a_device_only_after_the_person_confirms() {
     let Some(Ps::Confirm(c)) = &s.state else { panic!("{s:?}") };
     assert!(!c.fingerprint.is_empty());
     assert_eq!(app.devices().len(), before);
-    app.answer(&p.process, api::process_answer::Answer::Confirm(true)).unwrap();
+    // An answer to an earlier state is refused: it was for another question.
+    let stale = app.answer_at(&p.process, s.version - 1, api::process_answer::Answer::Confirm(true)).unwrap_err();
+    assert_eq!(stale.code, "process/stale");
+    assert_eq!(app.devices().len(), before);
+    app.answer_at(&p.process, s.version, api::process_answer::Answer::Confirm(true)).unwrap();
     assert_eq!(app.devices().len(), before + 1);
     let changes = app.process_events();
     assert!(matches!(changes.last().unwrap().state, Some(Ps::Done(_))));

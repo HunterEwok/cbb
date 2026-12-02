@@ -25,7 +25,6 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, mpsc};
 use std::time::{Duration, Instant};
 
-use cbb_core::join::PairExporter;
 use cbb_core::join::invitation::{Invitation, Path, PathKind};
 use cbb_core::records::DeviceId;
 
@@ -34,10 +33,10 @@ use crate::discovery::Peers as _;
 use crate::error::{Context as _, Error, Result};
 #[cfg(feature = "tunnel")]
 use crate::hub;
-use crate::tls;
 
-/// A pairing connection of a guest, its handshake over.
-pub type Pair = (TcpStream, tls::Session, PairExporter);
+/// A pairing connection of a guest, its handshake over and its first frame
+/// read.
+pub type Pair = crate::mesh::Pairing;
 
 /// How long an invitation waits for the hub's tunnel that is starting.
 const TUNNEL_START: Duration = Duration::from_secs(10);
@@ -277,7 +276,7 @@ impl Live {
                         if let Err(mpsc::TrySendError::Full(p) | mpsc::TrySendError::Disconnected(p)) =
                             pairs.try_send(p)
                         {
-                            let _ = p.0.shutdown(Shutdown::Both);
+                            let _ = p.sock.shutdown(Shutdown::Both);
                         }
                     }
                     Err(e) => self.logf(&format!("cbb: a pairing through a guest tunnel: {}", e.for_log())),

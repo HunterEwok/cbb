@@ -212,8 +212,8 @@ mod tests {
             crate::admitting::home_window(crate::admitting::home_window_ms(), Duration::from_secs(300));
         let id = open.invitation.id;
         let open = Mutex::new(open);
-        desk.on_pair(Some(Box::new(move |sock, s, x| {
-            let got = crate::admitting::at_home(&d2, sock, s, x, &mut open.lock().unwrap());
+        desk.on_pair(Some(Box::new(move |p| {
+            let got = crate::admitting::at_home(&d2, p, &mut open.lock().unwrap());
             let _ = tx.lock().unwrap().send(got.is_ok());
         })));
         let d3 = desk.clone();
@@ -236,7 +236,8 @@ mod tests {
         let typed = || Invitation::typed(id, &digits).unwrap();
         let e = at_home(&dir, addr, &me, typed(), Some(KeyHash([7; 32]))).err().unwrap();
         assert!(e.message().contains("is not the window's member"), "{e:?}");
-        assert!(!rx.recv_timeout(Duration::from_secs(10)).unwrap(), "the member heard nothing");
+        // It closed before its first frame: the window heard of no attempt,
+        // so the next answer it gives is the next dial's.
         let fp = desk.own().hash();
         let a = at_home(&dir, addr, &me, typed(), Some(fp)).unwrap();
         assert!(rx.recv_timeout(Duration::from_secs(10)).unwrap());

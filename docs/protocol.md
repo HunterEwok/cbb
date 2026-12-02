@@ -482,8 +482,12 @@ in their handshake or in a pairing attempt, at most 4 of them from one source (a
 the /64 of a global IPv6 address; every device of a home network shares its unique-local and
 link-local /64s, so those count address by address; loopback connections, which the tunnels'
 and relays' ports share, count only in all). A connection from another device that sends
-nothing for 3 s is closed. With no window open, a pairing connection gets its refusal after a
-first frame of at most 64 KiB, within 10 s in all.
+nothing for 3 s is closed. A pairing connection reaches the open window only once its first
+frame (message 64) came, within 3 s of its handshake from another device of the home network
+or within 10 s from the loopback address (a tunnel's or relay's), still holding its handshake
+place meanwhile: one that sends nothing never holds the window's one attempt. With no window
+open, a pairing connection gets its refusal after a first frame of at most 64 KiB, within 10 s
+in all.
 
 #### Frames
 

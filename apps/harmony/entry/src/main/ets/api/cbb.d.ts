@@ -3876,6 +3876,7 @@ export namespace cbb {
                 card?: (cbb.api.v1.ProcessAnswer.ICard|null);
                 skip?: (boolean|null);
                 leaveOut?: (cbb.api.v1.ProcessAnswer.ILeaveOut|null);
+                version?: (number|null);
             }
 
             class ProcessAnswer implements IProcessAnswer {
@@ -3887,6 +3888,7 @@ export namespace cbb {
                 public card?: (cbb.api.v1.ProcessAnswer.ICard|null);
                 public skip?: (boolean|null);
                 public leaveOut?: (cbb.api.v1.ProcessAnswer.ILeaveOut|null);
+                public version: number;
                 public answer?: ("confirm"|"saved"|"sheet"|"card"|"skip"|"leaveOut");
                 public static create(properties?: cbb.api.v1.IProcessAnswer): cbb.api.v1.ProcessAnswer;
                 public static encode(message: cbb.api.v1.IProcessAnswer, writer?: $protobuf.Writer): $protobuf.Writer;

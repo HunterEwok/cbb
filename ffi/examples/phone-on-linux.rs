@@ -35,7 +35,8 @@
 //! which makes a remote invitation with the admin key and prints "INVITE
 //! <text>", then "INVITE JOINING <name> <fingerprint>" for each device that
 //! uses it, "INVITE DONE <name>" or "INVITE FAILED <message>"; "INVITE
-//! ANSWER <yes|no>" answers about the joining device. "WATCH ADD <name>"
+//! ANSWER <yes|no> <fingerprint>" answers about the joining device with that
+//! fingerprint. "WATCH ADD <name>"
 //! adds a watch as the root does (add_watch), answered "WATCH ADDED <answer
 //! as JSON>", and "WATCH <request as JSON>" asks for an action from the
 //! wrist (cbb_member_manage_watch), answered "WATCH SAW <what the watch was
@@ -303,10 +304,12 @@ fn serve(key: &SigningKey, req: &str, admin: Option<(&SigningKey, &str)>, window
                 Some((k, public)) => println!("MANAGED {}", manage(m, k, public, req)),
                 None => println!("MANAGED {{\"error\":{{\"message\":\"this phone is not an admin\"}}}}"),
             }
-        } else if let Some(yes) = line.strip_prefix("INVITE ANSWER ") {
+        } else if let Some(answer) = line.strip_prefix("INVITE ANSWER ") {
+            let (yes, fingerprint) = answer.split_once(' ').unwrap_or((answer, ""));
             if let Some(i) = &inviting {
-                // SAFETY: the invitation lives until inviting is dropped.
-                unsafe { cbb_invite_answer(i.0, i32::from(yes == "yes")) };
+                // SAFETY: the invitation lives until inviting is dropped, and
+                // the fingerprint's bytes during the call.
+                unsafe { cbb_invite_answer(i.0, i32::from(yes == "yes"), fingerprint.as_ptr(), fingerprint.len()) };
             }
         } else if let Some(secs) = line.strip_prefix("INVITE ") {
             inviting = None;

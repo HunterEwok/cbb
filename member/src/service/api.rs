@@ -1027,7 +1027,20 @@ impl Conn {
         let waits = p.slot.lock().unwrap().waits;
         match (waits, answer) {
             (Waits::Confirm, A::Confirm(yes)) => {
-                let line = json!({ "op": "answer", "args": { "consent": yes } }).to_string();
+                let device = {
+                    let slot = p.slot.lock().unwrap();
+                    if a.version != slot.version {
+                        return Err(error::refused(
+                            "process/stale",
+                            "The question this answers has changed: answer the one shown now.",
+                        ));
+                    }
+                    match &slot.work {
+                        Work::Asking(d) => d.clone(),
+                        _ => String::new(),
+                    }
+                };
+                let line = json!({ "op": "answer", "args": { "consent": yes, "device": device } }).to_string();
                 let mut input = p.input.lock().unwrap();
                 let w = input
                     .as_mut()
@@ -1159,6 +1172,8 @@ enum Waits {
 
 enum Work {
     Nothing,
+    /// An invitation asks about a device: its ID, which the answer names.
+    Asking(String),
     /// A change of the main device: the devices (IDs) to leave out.
     LeaveOut(Vec<String>),
     Created {
@@ -1330,6 +1345,7 @@ fn follow(svc: &Service, p: &Proc, ans: PipeReader) {
                 fingerprint: j.fingerprint.clone(),
                 accepted_by: None,
             };
+            p.slot.lock().unwrap().work = Work::Asking(j.id.clone());
             p.set(svc, Ps::Confirm(confirm), Waits::Confirm);
         } else if h.refused {
             let e = core_error(&json!({ "message": "A device did not pair.", "details": h.detail }), K::Failed);

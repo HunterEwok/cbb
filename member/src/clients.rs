@@ -415,7 +415,7 @@ mod tests {
 
     #[cfg(target_os = "macos")]
     #[test]
-    fn the_audit_token_names_the_program_at_the_other_end() {
+    fn the_kernel_names_the_program_at_the_other_end() {
         let (a, _b) = UnixStream::pair().unwrap();
         assert_eq!(program(&a).unwrap().canonicalize().unwrap(), own_program().unwrap());
     }

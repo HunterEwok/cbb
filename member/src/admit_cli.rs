@@ -318,7 +318,10 @@ pub(crate) fn invite(g: &Global, args: &[String]) -> Result<()> {
         let yes = read_line(256).is_ok_and(|l| l.trim().eq_ignore_ascii_case("yes"));
         control::write(
             &mut w,
-            &Message::new(Header { op: "answer".into(), consent: yes, ..Default::default() }, Vec::new()),
+            &Message::new(
+                Header { op: "answer".into(), consent: yes, device: j.id.clone(), ..Default::default() },
+                Vec::new(),
+            ),
         )?;
         if !yes {
             println!("Not admitted. The invitation stays open for another attempt.");
@@ -364,7 +367,10 @@ fn invite_app(g: &Global, h: Header, app: &str, answers: &str) -> Result<()> {
         let yes = next_answer(&mut answers, &mut used)?;
         control::write(
             &mut w,
-            &Message::new(Header { op: "answer".into(), consent: yes, ..Default::default() }, Vec::new()),
+            &Message::new(
+                Header { op: "answer".into(), consent: yes, device: j.id.clone(), ..Default::default() },
+                Vec::new(),
+            ),
         )?;
         write(serde_json::json!({}))?;
     }

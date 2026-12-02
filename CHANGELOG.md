@@ -27,6 +27,13 @@ All notable changes to cbb are documented in this file. The format follows
 - An admin prompt shows every field of the request whole, and refuses one that names something
   longer than 64 bytes; on Windows the Windows Hello signature covers the whole request and its
   payload (`cbb confirm v3`, and `message` in `host.admin.confirm`).
+- A pairing connection reaches a pairing window, on a phone or a computer, only once its first
+  frame came, so one that sends nothing no longer keeps other devices out.
+- The admin's answer about a device that used an invitation names that device (its state's
+  version in the app API, its fingerprint in the core, its ID on a computer): a late answer no
+  longer admits the next device.
+- The phones' core forgets the recovery key once the person answered the recovery sheet or the
+  change of the main device ended, and keeps it and the YubiKey PIN in memory that is wiped.
 - On Windows the service opens the process at the other end of a control connection when it
   accepts it and holds it while the connection lives, and trusts it only while it runs.
 - On a Mac the service's own copy of `cbb` sits in `/Library/Application Support/cbb-bin`;

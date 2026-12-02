@@ -160,7 +160,7 @@ func TestFFIInviteThroughHub(t *testing.T) {
 	if asked := next("INVITE JOINING "); asked != "deck "+fp.Fingerprint {
 		t.Fatalf("the phone asked about %q; the deck shows %s", asked, fp.Fingerprint)
 	}
-	fmt.Fprintln(in, "INVITE ANSWER yes")
+	fmt.Fprintln(in, "INVITE ANSWER yes "+fp.Fingerprint)
 	if done := next("INVITE DONE "); done != "deck" {
 		t.Fatalf("the invitation ended with %q", done)
 	}

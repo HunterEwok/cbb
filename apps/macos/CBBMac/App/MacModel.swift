@@ -783,10 +783,16 @@ final class MacModel: ObservableObject {
     // MARK: Processes
 
     /// Answers the process p.
+    /// The version of each process's state that the user was last shown.
+    private var shownVersions: [String: UInt64] = [:]
+
     private func answer(_ p: String, _ a: Cbb_Api_V1_ProcessAnswer.OneOf_Answer) async throws {
         var r = Cbb_Api_V1_ProcessAnswer()
         r.process = p
         r.answer = a
+        // The version of the state the user answers, so that a late answer
+        // never answers a later question.
+        r.version = shownVersions[p] ?? 0
         try await engine.call(.processAnswer(r))
     }
 
@@ -804,8 +810,10 @@ final class MacModel: ObservableObject {
                         _ seen: @escaping @MainActor (Cbb_Api_V1_ProcessState.OneOf_State) -> Void) async throws -> Cbb_Api_V1_ProcessState.OneOf_State {
         var at = first?.version ?? version
         var state = first?.state
+        var stateVersion = at
         while true {
             if let s = state {
+                shownVersions[p] = stateVersion
                 seen(s)
                 switch s {
                 case .done, .closed: return s
@@ -818,6 +826,7 @@ final class MacModel: ObservableObject {
             let next = try await engine.ask(.processNext(n), "process.next") { if case let .processState(s) = $0 { s } else { nil } }
             // The same version again: the wait ran out with nothing new.
             state = next.version > at ? next.state : nil
+            stateVersion = next.version
             at = max(at, next.version)
         }
     }

@@ -377,7 +377,7 @@ const MAX_HANDSHAKES: usize = 16;
 const MAX_HANDSHAKES_PER_SOURCE: usize = 4;
 /// How long a connection from another device has to start its TLS
 /// handshake: a member sends its client hello as soon as it connects.
-const HELLO_TIMEOUT: Duration = Duration::from_secs(3);
+pub(crate) const HELLO_TIMEOUT: Duration = Duration::from_secs(3);
 
 /// The connections in their handshake, in all and by source.
 #[derive(Default)]

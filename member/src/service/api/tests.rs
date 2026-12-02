@@ -258,6 +258,7 @@ fn the_pairing_window_is_a_process() {
         Op::ProcessAnswer(api::ProcessAnswer {
             process: p.process.clone(),
             answer: Some(api::process_answer::Answer::LeaveOut(api::process_answer::LeaveOut { devices })),
+            ..Default::default()
         })
     };
     assert!(matches!(root.ok(leave(vec![vec![7; 16]])), R::Done(_)));
@@ -267,6 +268,7 @@ fn the_pairing_window_is_a_process() {
         answer: Some(api::process_answer::Answer::Sheet(api::process_answer::Sheet {
             sheet: Some(api::process_answer::sheet::Sheet::Text("no sheet".into())),
         })),
+        ..Default::default()
     });
     assert!(matches!(root.ok(sheet), R::Done(_)));
     let next = Op::ProcessNext(api::ProcessNext { process: p.process.clone(), version: 0, timeout_ms: 10_000 });

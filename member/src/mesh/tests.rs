@@ -525,8 +525,8 @@ fn the_member_port_takes_members_and_pairings() {
     let addr = ln.local_addr().unwrap();
     let (tx, rx) = mpsc::channel();
     let tx = Mutex::new(tx);
-    a.on_pair(Some(Box::new(move |_sock, _s, _x| {
-        let _ = tx.lock().unwrap().send(());
+    a.on_pair(Some(Box::new(move |p| {
+        let _ = tx.lock().unwrap().send(p.first);
     })));
     let a2 = a.clone();
     std::thread::spawn(move || {
@@ -554,11 +554,23 @@ fn the_member_port_takes_members_and_pairings() {
         &tls::clock(),
     )
     .unwrap();
-    let sock = TcpStream::connect(addr).unwrap();
-    sock.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
-    let mut s = tls::Session::client(Arc::new(ccfg), bykey::unsent_name()).unwrap();
-    tls::handshake(&mut s, &sock, "the handshake").unwrap();
-    rx.recv_timeout(Duration::from_secs(10)).expect("the pairing reached the window");
+    let pairing = || {
+        let sock = TcpStream::connect(addr).unwrap();
+        sock.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+        let mut s = tls::Session::client(Arc::new(ccfg.clone()), bykey::unsent_name()).unwrap();
+        tls::handshake(&mut s, &sock, "the handshake").unwrap();
+        tls::Stream::new(s, sock)
+    };
+    // One that sends nothing does not reach it, nor keeps another out.
+    let _silent = pairing();
+    let mut joiner = pairing();
+    // A frame of the smallest grid size: the window reads its length.
+    let mut first = vec![0, 0, 0, 64];
+    first.resize(4 + 64, 0);
+    std::io::Write::write_all(&mut joiner, &first).unwrap();
+    let got = rx.recv_timeout(Duration::from_secs(10)).expect("the pairing reached the window");
+    assert_eq!(got, first, "the window gets the first frame");
+    assert!(rx.recv_timeout(Duration::from_millis(200)).is_err(), "the silent one reached the window");
     // A stranger on the member protocol is refused.
     let ccfg = bykey::client(
         &bykey::OwnKey::pkcs8(&der).unwrap(),

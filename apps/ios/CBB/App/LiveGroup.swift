@@ -1014,7 +1014,9 @@ final class LiveGroup: GroupController {
                         if let s = try? await caSigner(reason: reason) { token = host.unlock(s) } else { yes = false }
                     }
                     var a = Cbb_Api_V1_ProcessAnswer()
-                    (a.process, a.confirm) = (p, yes)
+                    // The version of the question asked, so that a late
+                    // answer never answers the next device's.
+                    (a.process, a.confirm, a.version) = (p, yes, st.version)
                     try await call(.processAnswer(a))
                 case let .done(d)?:
                     ended(.success(d.device.name))

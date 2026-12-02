@@ -197,7 +197,11 @@ takes the person's answers with `process.answer`, and ends `done`, `failed` or `
 engine without an event stream answers `process.next`. Before the person joins by a remote invitation,
 `process.read_invite` says whether its text is one and whether it is a phone's. Changing the main
 device shows a preview of who stays; leaving devices out (`leave_out`) shows it again, and
-`confirm` writes the change as the last preview showed it.
+`confirm` writes the change as the last preview showed it. An answer to a `confirm` state (a
+device that used an invitation) carries that state's `version`; one for another version is
+refused with `process/stale`, so a late answer never admits the next device. The core binds the
+answer to the device's fingerprint as well, and on a computer `cbb invite` answers with the
+device's ID.
 
 ## Errors and logs
 

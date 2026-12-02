@@ -59,7 +59,7 @@ struct Waiting<'a>(&'a AtomicUsize);
 impl<'a> Waiting<'a> {
     /// A place, if fewer than max are taken.
     fn take(n: &'a AtomicUsize, max: usize) -> Option<Waiting<'a>> {
-        n.fetch_update(Ordering::SeqCst, Ordering::SeqCst, |v| (v < max).then_some(v + 1)).ok().map(|_| Waiting(n))
+        n.try_update(Ordering::SeqCst, Ordering::SeqCst, |v| (v < max).then_some(v + 1)).ok().map(|_| Waiting(n))
     }
 }
 
@@ -108,10 +108,20 @@ pub type OnOther = Box<dyn Fn(&DeviceId, u64, &[u8]) + Send + Sync>;
 /// What runs when a member connection with a device is up, after the
 /// hello went: the service sends `tunnel` to a hub then.
 pub type OnConnected = Box<dyn Fn(&DeviceId) + Send + Sync>;
-/// A pairing a device opened on the member port (ALPN `cbb-pair/3`): its
-/// socket, the TLS session and the session's pairing exporter, for the
-/// pairing window (`join::member`).
-pub type OnPair = Box<dyn Fn(TcpStream, tls::Session, cbb_core::join::PairExporter) + Send + Sync>;
+/// A pairing a device opened on the member port (ALPN `cbb-pair/3`), or
+/// through a guest tunnel, once its first frame came: its socket, the TLS
+/// session, the session's pairing exporter and message 64, for the pairing
+/// window (`join::member`). A connection that sends no first frame in time
+/// never reaches the window, so one that sends nothing holds no attempt.
+pub struct Pairing {
+    pub sock: TcpStream,
+    pub session: tls::Session,
+    pub exporter: cbb_core::join::PairExporter,
+    pub first: Vec<u8>,
+}
+
+/// Where a pairing goes while a window is open.
+pub type OnPair = Box<dyn Fn(Pairing) + Send + Sync>;
 /// The set changed (new records came, or this device wrote one).
 pub type OnSet = Box<dyn Fn(&RecordSet) + Send + Sync>;
 
@@ -340,6 +350,21 @@ impl Read for Reader<'_> {
             fed.map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e.for_log()))?;
         }
     }
+}
+
+/// A pairing's first frame (`join::first_frame`) on sock: within
+/// `discovery::HELLO_TIMEOUT` from another device of the home network, as
+/// its handshake had to start; within the handshake's time from the
+/// loopback address, where a joiner comes from far through a tunnel or a
+/// relay.
+fn first_frame(sock: TcpStream, session: tls::Session, exporter: cbb_core::join::PairExporter) -> Result<Pairing> {
+    let near = sock.peer_addr().is_ok_and(|a| !a.ip().to_canonical().is_loopback());
+    let wait = if near { crate::discovery::HELLO_TIMEOUT } else { HANDSHAKE_TIMEOUT };
+    sock.set_read_timeout(Some(wait)).map_err(|e| Error::with("cannot set the timeout", e))?;
+    let mut conn = tls::Stream::new(session, sock);
+    let first = crate::join::first_frame(&mut conn)?;
+    let (session, sock) = conn.into_parts();
+    Ok(Pairing { sock, session, exporter, first })
 }
 
 fn hex(b: &[u8]) -> String {
@@ -1283,7 +1308,7 @@ impl Mesh {
     /// connection that may only pair: a guest's through the hub's tunnel
     /// (docs/protocol.md, section 12). Gives the connection, its session
     /// and the pairing exporter.
-    pub fn pair_handshake(&self, sock: TcpStream) -> Result<(TcpStream, tls::Session, cbb_core::join::PairExporter)> {
+    pub fn pair_handshake(&self, sock: TcpStream) -> Result<Pairing> {
         sock.set_read_timeout(Some(HANDSHAKE_TIMEOUT)).map_err(|e| Error::with("cannot set the timeout", e))?;
         let cfg = bykey::server(&self.own.tls_key()?, bykey::any_key(), cbb_core::alpn::PAIR, &tls::clock())?;
         let (cfg, exporter) = bykey::exporting_server(cfg);
@@ -1293,7 +1318,7 @@ impl Mesh {
             return Err(Error::msg("the device did not ask to pair"));
         }
         let x = bykey::pairing_exporter(&s, &exporter)?;
-        Ok((sock, s, x))
+        first_frame(sock, s, x)
     }
 
     /// Takes a connection on the member port, where members connect
@@ -1317,16 +1342,28 @@ impl Mesh {
         let (cfg, exporter) = bykey::exporting_server(cfg);
         let mut s = tls::Session::server(Arc::new(cfg))?;
         let shook = tls::handshake(&mut s, &sock, "the handshake failed");
-        handshaken();
+        let pairs = shook.is_ok() && cbb_core::alpn::is_pair(s.alpn_protocol());
+        if !pairs {
+            handshaken();
+        }
         shook?;
-        if cbb_core::alpn::is_pair(s.alpn_protocol()) {
-            let x = bykey::pairing_exporter(&s, &exporter)?;
+        if pairs {
+            const CLOSED: &str = "a device asked to pair, but no pairing window is open";
+            if self.on_pair.read().unwrap().is_none() {
+                handshaken();
+                return Err(Error::msg(CLOSED));
+            }
+            // The first frame comes while the connection holds its
+            // handshake slot, which bounds the connections that wait.
+            let p = bykey::pairing_exporter(&s, &exporter).and_then(|x| first_frame(sock, s, x));
+            handshaken();
+            let p = p?;
             return match &*self.on_pair.read().unwrap() {
                 Some(f) => {
-                    f(sock, s, x);
+                    f(p);
                     Ok(None)
                 }
-                None => Err(Error::msg("a device asked to pair, but no pairing window is open")),
+                None => Err(Error::msg(CLOSED)),
             };
         }
         let point = bykey::peer_key(s.peer_certificates()).ok_or_else(|| Error::msg("the peer showed no key"))?;

@@ -16,6 +16,7 @@ use std::time::{Duration, Instant};
 
 use cbb_api::v1::{self as api, process_state as s, process_state::State as Ps, response::Result as R};
 use cbb_core::bytes::{b64, hex};
+use cbb_core::secret::Zeroizing;
 use cbb_engine::Answer;
 use cbb_engine::error::{self, refused};
 use serde_json::{Value, json};
@@ -43,12 +44,26 @@ enum Work {
     /// The same, for the home window, which closes with its process.
     Window(Arc<AtomicBool>, Arc<crate::window::Window>),
     /// A new group, whose recovery secret may go on a YubiKey.
-    Created { recovery: Value, group: String, device: api::DeviceRef },
-    /// A change of the main device, with the recovery key once given.
+    Created { recovery: Kept, group: String, device: api::DeviceRef },
     /// A change of the main device: the recovery key once given, and
     /// whether the preview showed a change whose records never came, which
     /// the person's yes then writes over.
-    ChangeRoot { recovery: Option<Value>, over_waiting: bool, leave_out: Vec<String> },
+    ChangeRoot { recovery: Option<Kept>, over_waiting: bool, leave_out: Vec<String> },
+    /// A process whose work is over: once it ends it keeps nothing, the
+    /// recovery key least of all.
+    Finished,
+}
+
+/// The recovery key as a process keeps it until it ends: its JSON, wiped
+/// when dropped.
+type Kept = Zeroizing<String>;
+
+fn keep(v: &Value) -> Kept {
+    Zeroizing::new(v.to_string())
+}
+
+fn kept(k: &Kept) -> Value {
+    serde_json::from_str(k).unwrap_or(Value::Null)
 }
 
 struct Slot {
@@ -61,6 +76,15 @@ struct Slot {
 impl Slot {
     fn ended(&self) -> bool {
         matches!(self.state, Ps::Done(_) | Ps::Closed(_)) || matches!(&self.state, Ps::Failed(f) if !f.retry)
+    }
+
+    /// Once the process ended, its work keeps nothing: the recovery key of
+    /// a new group or of a change of the main device goes, wiped, at the
+    /// sheet's answer or the change's end, not when the app closes it.
+    fn settle(&mut self) {
+        if self.ended() && matches!(self.work, Work::Created { .. } | Work::ChangeRoot { .. }) {
+            self.work = Work::Finished;
+        }
     }
 
     fn stop(&self) {
@@ -114,6 +138,7 @@ fn set(inner: &Inner, name: &str, state: Ps, waits: Waits) {
         slot.version = slot.version.saturating_add(1);
         slot.state = state;
         slot.waits = waits;
+        slot.settle();
         state_of(name, slot)
     };
     inner.procs.changed.notify_all();
@@ -417,7 +442,7 @@ fn create_group(
         modules: modules(r.at("modules")),
     });
     let work = Work::Created {
-        recovery: json!({ "qr": r.at("qr") }),
+        recovery: keep(&json!({ "qr": r.at("qr") })),
         group: text(made.at("group")),
         device: device_ref(&text(made.at("device")), &name),
     };
@@ -427,9 +452,14 @@ fn create_group(
 pub(super) fn answer(inner: &Arc<Inner>, a: api::ProcessAnswer) -> Answer {
     use api::process_answer::Answer as A;
     let answer = a.answer.ok_or_else(|| refused("api/args", "Give the answer."))?;
-    let (waits, work) = {
+    let (waits, work, version, asked) = {
         let map = lock(&inner.procs.map);
         let slot = map.get(&a.process).ok_or_else(|| refused("process/unknown", "There is no such process."))?;
+        // The device a confirm is about, by its key's fingerprint.
+        let asked = match &slot.state {
+            Ps::Confirm(c) => c.fingerprint.clone(),
+            _ => String::new(),
+        };
         let work = match &slot.work {
             Work::Invite(_, inv) => Some(Answering::Invite(inv.clone())),
             Work::Created { recovery, group, device } => {
@@ -438,19 +468,20 @@ pub(super) fn answer(inner: &Arc<Inner>, a: api::ProcessAnswer) -> Answer {
             Work::ChangeRoot { recovery, over_waiting, leave_out } => {
                 Some(Answering::ChangeRoot(recovery.clone(), *over_waiting, leave_out.clone()))
             }
-            Work::Follow(_) | Work::Window(..) => None,
+            Work::Follow(_) | Work::Window(..) | Work::Finished => None,
         };
-        (slot.waits, work)
+        (slot.waits, work, slot.version, asked)
     };
     let wrong = || Err(refused("process/answer", "This step does not take that answer."));
     match (waits, answer, work) {
-        (Waits::Confirm, A::Confirm(yes), Some(Answering::Invite(inv))) => inv.answer(yes),
+        (Waits::Confirm, A::Confirm(_), _) if a.version != version => return Err(stale()),
+        (Waits::Confirm, A::Confirm(yes), Some(Answering::Invite(inv))) => inv.answer(yes, &asked),
         (Waits::Sheet, A::Saved(true) | A::Skip(true), Some(Answering::Created(_, group, device))) => {
             created(inner, &a.process, group, device);
         }
         (Waits::Sheet, A::Card(c), Some(Answering::Created(recovery, group, device))) => {
             let req = json!({
-                "op": "seal", "group": group_hex(&group), "pin": c.pin, "recovery": recovery,
+                "op": "seal", "group": group_hex(&group), "pin": c.pin, "recovery": kept(&recovery),
                 "management": (!c.management.is_empty()).then(|| b64::encode(&c.management)),
             });
             piv(inner, with_transport(req, &c.transport))?;
@@ -476,7 +507,7 @@ pub(super) fn answer(inner: &Arc<Inner>, a: api::ProcessAnswer) -> Answer {
         }
         (Waits::Preview, A::LeaveOut(l), Some(Answering::ChangeRoot(Some(recovery), ..))) => {
             let leave = l.devices.iter().map(|d| hex(d)).collect();
-            preview_leaving(inner, &a.process, recovery, leave)?;
+            preview_leaving(inner, &a.process, kept(&recovery), leave)?;
         }
         (Waits::Preview, A::Confirm(true), Some(Answering::ChangeRoot(Some(recovery), over_waiting, leave))) => {
             // The key of the new main device, which the app made for it
@@ -486,7 +517,7 @@ pub(super) fn answer(inner: &Arc<Inner>, a: api::ProcessAnswer) -> Answer {
                 .ok_or_else(|| refused("process/no_key", "This device has no key to be the main device with."))?;
             let r = inner.manage(
                 "change_root",
-                json!({ "recovery": recovery, "leave_out": leave, "over_waiting": over_waiting }),
+                json!({ "recovery": kept(&recovery), "leave_out": leave, "over_waiting": over_waiting }),
                 Kind::Refused,
             )?;
             let me = text(inner.group_view()?.at("me").at("device"));
@@ -502,10 +533,15 @@ pub(super) fn answer(inner: &Arc<Inner>, a: api::ProcessAnswer) -> Answer {
     Ok(R::Done(api::Done {}))
 }
 
+/// A confirm for a state that is no longer the process's.
+fn stale() -> api::Error {
+    refused("process/stale", "The question this answers has changed: answer the one shown now.")
+}
+
 enum Answering {
     Invite(Arc<crate::invite::Invite>),
-    Created(Value, String, api::DeviceRef),
-    ChangeRoot(Option<Value>, bool, Vec<String>),
+    Created(Kept, String, api::DeviceRef),
+    ChangeRoot(Option<Kept>, bool, Vec<String>),
 }
 
 /// The group's ID in hex, as cbb_piv takes it, from the base64 or hex the
@@ -552,7 +588,7 @@ fn preview_leaving(inner: &Arc<Inner>, name: &str, recovery: Value, leave: Vec<S
         .unwrap_or_default();
     let waiting = p.at("waiting").as_bool().unwrap_or(false);
     if let Some(slot) = lock(&inner.procs.map).get_mut(name) {
-        slot.work = Work::ChangeRoot { recovery: Some(recovery), over_waiting: waiting, leave_out: leave };
+        slot.work = Work::ChangeRoot { recovery: Some(keep(&recovery)), over_waiting: waiting, leave_out: leave };
     }
     let state = Ps::Preview(s::Preview { rows, waiting });
     set(inner, name, state, Waits::Preview);
@@ -636,4 +672,31 @@ pub(super) fn close(inner: &Inner, c: api::ProcessClose) -> Answer {
         inner.emit(api::event::Event::Process(ev));
     }
     Ok(R::Done(api::Done {}))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A process that ended keeps no recovery key; one under way keeps it.
+    #[test]
+    fn an_ended_process_keeps_no_recovery_key() {
+        let slot = |state, work| Slot { version: 1, state, waits: Waits::Nothing, work };
+        let created = || Work::Created {
+            recovery: keep(&json!({ "qr": "CBBR" })),
+            group: String::new(),
+            device: Default::default(),
+        };
+        let mut s = slot(Ps::ShowRecovery(Default::default()), created());
+        s.settle();
+        assert!(matches!(&s.work, Work::Created { recovery, .. } if kept(recovery) == json!({ "qr": "CBBR" })));
+        let mut s = slot(Ps::Done(Default::default()), created());
+        s.settle();
+        assert!(matches!(s.work, Work::Finished), "the sheet was answered");
+        let change =
+            Work::ChangeRoot { recovery: Some(keep(&json!({ "text": "x" }))), over_waiting: false, leave_out: vec![] };
+        let mut s = slot(Ps::Closed(Default::default()), change);
+        s.settle();
+        assert!(matches!(s.work, Work::Finished), "the change was declined");
+    }
 }

@@ -170,7 +170,8 @@ uint8_t *cbb_group_new(const uint8_t *request, size_t len, cbb_sign_fn sign, voi
  * state past version and answers {"version","state","joining","name",
  * "device","error"}, state open, joining (joining is
  * {"device","name","os","fingerprint"}: the app asks the user and answers
- * with cbb_invite_answer), done or failed. cbb_invite_free ends it and
+ * with cbb_invite_answer, naming that fingerprint, so that an answer late
+ * for another device admits no one), done or failed. cbb_invite_free ends it and
  * waits for its window to close.
  */
 typedef struct cbb_invite cbb_invite;
@@ -178,7 +179,7 @@ typedef struct cbb_invite cbb_invite;
 cbb_invite *cbb_invite_new(const cbb_member *m, const uint8_t *request, size_t len, cbb_sign_fn sign, void *ctx,
                            uint8_t **answer, size_t *answer_len);
 uint8_t *cbb_invite_next(const cbb_invite *i, uint64_t version, uint64_t timeout_ms, size_t *answer_len);
-void cbb_invite_answer(const cbb_invite *i, int32_t yes);
+void cbb_invite_answer(const cbb_invite *i, int32_t yes, const uint8_t *fingerprint, size_t len);
 void cbb_invite_free(cbb_invite *i);
 
 /*

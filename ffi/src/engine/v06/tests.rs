@@ -173,7 +173,8 @@ fn a_phone_makes_a_group_and_works_in_it() {
     let Some(Ps::ShowRecovery(sheet)) = p.state.unwrap().state else { panic!("no sheet") };
     assert_eq!(sheet.text.len(), 4);
     assert!(sheet.qr.starts_with("CBBR"));
-    let answer = |a| Op::ProcessAnswer(api::ProcessAnswer { process: p.process.clone(), answer: Some(a) });
+    let answer =
+        |a| Op::ProcessAnswer(api::ProcessAnswer { process: p.process.clone(), answer: Some(a), ..Default::default() });
     // The group runs while the sheet waits.
     assert!(c.hello().in_group);
     let wrong = c.call(answer(api::process_answer::Answer::Confirm(true))).unwrap_err();

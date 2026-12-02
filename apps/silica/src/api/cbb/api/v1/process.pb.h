@@ -133,6 +133,11 @@ typedef struct _cbb_api_v1_ProcessAnswer {
      list. */
         cbb_api_v1_ProcessAnswer_LeaveOut leave_out;
     } answer;
+    /* The version of the state the answer is to (ProcessState.version). A
+ confirm whose version is not the process's now is refused
+ (process/stale): a late answer to a question that ended never answers
+ the next device's. */
+    uint64_t version;
 } cbb_api_v1_ProcessAnswer;
 
 typedef struct _cbb_api_v1_ProcessAnswerResult {
@@ -303,7 +308,7 @@ extern "C" {
 #define cbb_api_v1_ProcessOpenResult_init_default {NULL, false, cbb_api_v1_ProcessState_init_default}
 #define cbb_api_v1_ProcessReadInvite_init_default {NULL}
 #define cbb_api_v1_ProcessReadInviteResult_init_default {0}
-#define cbb_api_v1_ProcessAnswer_init_default    {NULL, 0, {0}}
+#define cbb_api_v1_ProcessAnswer_init_default    {NULL, 0, {0}, 0}
 #define cbb_api_v1_ProcessAnswer_Sheet_init_default {0, {NULL}}
 #define cbb_api_v1_ProcessAnswer_Card_init_default {NULL, NULL, NULL}
 #define cbb_api_v1_ProcessAnswer_LeaveOut_init_default {0, NULL}
@@ -337,7 +342,7 @@ extern "C" {
 #define cbb_api_v1_ProcessOpenResult_init_zero   {NULL, false, cbb_api_v1_ProcessState_init_zero}
 #define cbb_api_v1_ProcessReadInvite_init_zero   {NULL}
 #define cbb_api_v1_ProcessReadInviteResult_init_zero {0}
-#define cbb_api_v1_ProcessAnswer_init_zero       {NULL, 0, {0}}
+#define cbb_api_v1_ProcessAnswer_init_zero       {NULL, 0, {0}, 0}
 #define cbb_api_v1_ProcessAnswer_Sheet_init_zero {0, {NULL}}
 #define cbb_api_v1_ProcessAnswer_Card_init_zero  {NULL, NULL, NULL}
 #define cbb_api_v1_ProcessAnswer_LeaveOut_init_zero {0, NULL}
@@ -397,6 +402,7 @@ extern "C" {
 #define cbb_api_v1_ProcessAnswer_card_tag        5
 #define cbb_api_v1_ProcessAnswer_skip_tag        6
 #define cbb_api_v1_ProcessAnswer_leave_out_tag   7
+#define cbb_api_v1_ProcessAnswer_version_tag     8
 #define cbb_api_v1_ProcessNext_process_tag       1
 #define cbb_api_v1_ProcessNext_version_tag       2
 #define cbb_api_v1_ProcessNext_timeout_ms_tag    3
@@ -529,7 +535,8 @@ X(a, STATIC,   ONEOF,    BOOL,     (answer,saved,answer.saved),   3) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (answer,sheet,answer.sheet),   4) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (answer,card,answer.card),   5) \
 X(a, STATIC,   ONEOF,    BOOL,     (answer,skip,answer.skip),   6) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (answer,leave_out,answer.leave_out),   7)
+X(a, STATIC,   ONEOF,    MESSAGE,  (answer,leave_out,answer.leave_out),   7) \
+X(a, STATIC,   SINGULAR, UINT64,   version,           8)
 #define cbb_api_v1_ProcessAnswer_CALLBACK NULL
 #define cbb_api_v1_ProcessAnswer_DEFAULT NULL
 #define cbb_api_v1_ProcessAnswer_answer_sheet_MSGTYPE cbb_api_v1_ProcessAnswer_Sheet

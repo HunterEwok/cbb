@@ -2555,6 +2555,12 @@ pub struct ProcessReadInviteResult {
 pub struct ProcessAnswer {
     #[prost(string, tag = "1")]
     pub process: ::prost::alloc::string::String,
+    /// The version of the state the answer is to (ProcessState.version). A
+    /// confirm whose version is not the process's now is refused
+    /// (process/stale): a late answer to a question that ended never answers
+    /// the next device's.
+    #[prost(uint64, tag = "8")]
+    pub version: u64,
     #[prost(oneof = "process_answer::Answer", tags = "2, 3, 4, 5, 6, 7")]
     pub answer: ::core::option::Option<process_answer::Answer>,
 }

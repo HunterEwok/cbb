@@ -934,7 +934,9 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
                         // The window waits for the user, up to the 5 minutes the device waits.
                         val yes = runBlocking { ask(Asking("", c.name, c.os, c.fingerprint)) && activity != null }
                         if (yes) signing = Signing(R.string.reason_add, null, Prompts())
-                        call(Request(process_answer = ProcessAnswer(process = p, confirm = yes)))
+                        // The version of the question asked, so that a late answer never answers the
+                        // next device's.
+                        call(Request(process_answer = ProcessAnswer(process = p, confirm = yes, version = s.version)))
                     }
                     s.done?.let {
                         ended(Result.success(it.device?.name ?: ""))
