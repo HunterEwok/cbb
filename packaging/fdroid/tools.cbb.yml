@@ -38,6 +38,8 @@ Builds:
     # the fdroid flavor never uses; F-Droid's scanner reads every line of the build files.
     rm:
       - apps/android/wear
+      # The lock file names them too; the fdroid flavor's versions are the build files' own.
+      - apps/android/app/gradle.lockfile
     prebuild:
       - sed -i -e '/play-services/d' -e '/com.google.firebase/d' build.gradle.kts
       # Google's services plugin and the Firebase app it reads, which the fdroid flavor

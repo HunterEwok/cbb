@@ -214,11 +214,13 @@ cd apps/android && ./gradlew :shared:testDebugUnitTest :wear:assembleDebug :wear
 
 Gradle checks every dependency it downloads against its SHA-256 in
 `apps/android/gradle/verification-metadata.xml`, and the kit's own build (`-p kit`) against
-`apps/android/kit/gradle/verification-metadata.xml`. A change of a dependency, Dependabot's
-weekly one too, needs both files written again, from the same tasks CI and the release run,
-on an empty Gradle cache: a warm cache holds metadata Gradle parsed before, so it leaves out
-the parent POMs and BOMs that CI's empty cache reads. The second pass checks them (the
-release tasks build unsigned):
+`apps/android/kit/gradle/verification-metadata.xml`, and resolves every configuration to the
+versions in the projects' `gradle.lockfile`. A
+change of a dependency, Dependabot's weekly one too, needs the lock files and both metadata
+files written again, the metadata from the same tasks CI and the release run, on an empty
+Gradle cache: a warm cache holds metadata Gradle parsed before, so it leaves out the parent
+POMs and BOMs that CI's empty cache reads. The last pass checks them (the release tasks
+build unsigned):
 
 ```sh
 cd apps/android
@@ -227,6 +229,10 @@ t=":app:assembleDebug :app:assembleRelease :app:bundlePlayRelease :app:bundleFdr
    :app:verifyRoborazziFullDebug :app:testFdroidDebugUnitTest :app:lintFullDebug :app:lintPlayDebug
    :app:lintFdroidDebug :shared:testDebugUnitTest :shared:lintDebug :wear:assembleDebug
    :wear:assembleRelease :wear:lintDebug :wear:bundleRelease"
+w="--write-verification-metadata sha256"
+./gradlew --refresh-dependencies $w --write-locks :app:dependencies :shared:dependencies \
+   :wear:dependencies
+./gradlew --refresh-dependencies $w --write-locks -p kit dependencies
 ./gradlew --refresh-dependencies --write-verification-metadata sha256 --continue $t
 ./gradlew --refresh-dependencies --write-verification-metadata sha256 -p kit test jacocoTestReport
 export GRADLE_USER_HOME=$(mktemp -d)

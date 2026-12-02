@@ -15,6 +15,9 @@ plugins {
     jacoco
 }
 
+// The versions in gradle.lockfile, as in the app's build.
+dependencyLocking { lockAllConfigurations() }
+
 group = "tools.cbb"
 version = "0"
 

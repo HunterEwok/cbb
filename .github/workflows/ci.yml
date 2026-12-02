@@ -3686,21 +3686,20 @@ jobs:
           restore-keys: gradle-deps-${{ runner.os }}-${{ github.job }}-
       - name: the versions Gradle resolves
         working-directory: apps/android
-        # The init script locks every configuration, so --write-locks writes each
-        # project's gradle.lockfile for the scan. Only the release runtime classpaths
-        # are resolved: they are what the APKs carry, while lint and the other build
-        # tools (with their own Bouncy Castle and HttpClient) never reach a phone.
-        # A dependency Gradle could not resolve would be missing from the lockfile,
-        # so that fails the job.
+        # The builds lock every configuration; the scan reads lock files written
+        # again with the release runtime classpaths only: they are what the APKs
+        # carry, while lint and the other build tools (with their own Bouncy Castle
+        # and HttpClient) never reach a phone. A dependency Gradle could not resolve
+        # would be missing from the lockfile, so that fails the job.
         run: |
-          init="$GITHUB_WORKSPACE/.github/gradle/lock-all.init.gradle.kts"
+          rm app/gradle.lockfile shared/gradle.lockfile wear/gradle.lockfile kit/gradle.lockfile
           release="--configuration releaseRuntimeClasspath"
           # The app's full build carries everything its fdroid build does, and more.
           # shellcheck disable=SC2086 # $release is two words on purpose
-          ./gradlew --no-daemon -q --init-script "$init" --write-locks \
+          ./gradlew --no-daemon -q --write-locks \
             :app:dependencies --configuration fullReleaseRuntimeClasspath \
             :shared:dependencies $release :wear:dependencies $release > deps.txt
-          ./gradlew --no-daemon -q --init-script "$init" --write-locks \
+          ./gradlew --no-daemon -q --write-locks \
             -p kit dependencies --configuration runtimeClasspath >> deps.txt
           if grep ' FAILED$' deps.txt; then
             echo "Gradle could not resolve these dependencies."

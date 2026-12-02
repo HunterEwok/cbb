@@ -10,3 +10,12 @@ plugins {
     // Firebase's values for push in the full and play builds (app/google-services.json).
     id("com.google.gms.google-services") version "4.6.0" apply false
 }
+
+// Every configuration resolves to the versions in the projects' gradle.lockfile
+// (CONTRIBUTING, "Development"). The plugins are not locked: --write-locks leaves junit,
+// which the Roborazzi plugin brings, out of buildscript-gradle.lockfile, and the next build
+// refuses it. The plugins' versions are the ones above, and verification-metadata.xml holds
+// the SHA-256 of every file they bring.
+allprojects {
+    dependencyLocking { lockAllConfigurations() }
+}
