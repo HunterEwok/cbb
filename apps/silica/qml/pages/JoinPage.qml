@@ -38,6 +38,7 @@ Page {
             PageHeader { title: qsTr("Join with an invitation") }
 
             Label {
+                textFormat: Text.PlainText
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
@@ -48,6 +49,7 @@ Page {
             }
 
             Label {
+                textFormat: Text.PlainText
                 visible: app.join.fingerprint !== "" && (app.join.state === "dialing" || app.join.state === "joining")
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
@@ -59,6 +61,7 @@ Page {
             }
 
             Label {
+                textFormat: Text.PlainText
                 visible: app.join.state === "dialing"
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: qsTr("Connecting to the group's hub…")
@@ -73,6 +76,7 @@ Page {
             }
 
             Label {
+                textFormat: Text.PlainText
                 visible: app.join.error !== "" && app.join.state !== "joined"
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin

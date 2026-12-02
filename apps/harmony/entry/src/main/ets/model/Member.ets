@@ -306,6 +306,8 @@ export class Member {
 
   private async begin(dir: string, name: string): Promise<void> {
     this.dir = dir;
+    // Nothing reaches the files received before the app started: they go.
+    this.dropReceived();
     const key = await ensure('member');
     if (key.ok === undefined) {
       this.error = Errors.shown(key.failure as Failure);
@@ -1362,6 +1364,9 @@ export class Member {
     if (this.fetching) {
       return;
     }
+    // The group's copy before it is replaced: only the latest is kept, so
+    // that the folder holds at most one copy (MAX_FETCH_BYTES).
+    this.dropReceived();
     const d = new Date();
     const pad = (n: number): string => n.toString().padStart(2, '0');
     const folder = `${this.dir}/received/${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ` +
@@ -1411,6 +1416,20 @@ export class Member {
       this.seen(mark + 1, key);
     } catch (e) {
       Errors.log(`clip: the image stays a file: ${String(e)}`);
+    }
+  }
+
+  // Deletes the folder of received copies, which the main page's Save no
+  // longer reaches then.
+  private dropReceived(): void {
+    this.received = '';
+    const path = `${this.dir}/received`;
+    try {
+      if (fileIo.accessSync(path)) {
+        fileIo.rmdirSync(path);
+      }
+    } catch (e) {
+      Errors.log(`clip: the received files stay: ${Errors.unexpected('', e as Object).details}`);
     }
   }
 

@@ -52,6 +52,7 @@ BackgroundItem {
         width: parent.width - 2 * Theme.paddingSmall
 
         Label {
+            textFormat: Text.PlainText
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             text: tile.collection.name
@@ -60,6 +61,7 @@ BackgroundItem {
             truncationMode: TruncationMode.Fade
         }
         Label {
+            textFormat: Text.PlainText
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             text: qsTr("%1 of %2 online").arg(Arrange.online(tile.collection.devices)).arg(tile.collection.devices.length)

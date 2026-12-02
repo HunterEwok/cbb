@@ -104,6 +104,7 @@ Page {
             PageHeader { title: qsTr("Move the group to this phone") }
 
             Label {
+                textFormat: Text.PlainText
                 visible: page.recovery === null
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
@@ -139,6 +140,7 @@ Page {
             }
 
             Label {
+                textFormat: Text.PlainText
                 visible: page.recovery === null && page.askingPin
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
@@ -172,6 +174,7 @@ Page {
             }
 
             Label {
+                textFormat: Text.PlainText
                 visible: page.note !== ""
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
@@ -181,6 +184,7 @@ Page {
             }
 
             Label {
+                textFormat: Text.PlainText
                 visible: page.recovery !== null
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
@@ -202,6 +206,7 @@ Page {
             }
 
             Label {
+                textFormat: Text.PlainText
                 visible: page.recovery !== null && page.waiting
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
@@ -228,6 +233,7 @@ Page {
             }
 
             Label {
+                textFormat: Text.PlainText
                 visible: page.recovery !== null
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
@@ -245,6 +251,7 @@ Page {
             }
 
             Label {
+                textFormat: Text.PlainText
                 visible: app.error !== ""
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin

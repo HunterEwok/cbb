@@ -3008,5 +3008,45 @@
     "name": "dials_at_most_max_found"
    }
   ]
+ },
+ {
+  "id": "cbb-audit-146",
+  "tests": [
+   {
+    "lang": "ets",
+    "file": "apps/harmony/entry/src/ohosTest/ets/test/Leave.test.ets",
+    "name": "deletes_the_received_files_and_the_share_queue"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-147",
+  "tests": [
+   {
+    "lang": "ets",
+    "file": "apps/harmony/entry/src/ohosTest/ets/test/Widget.test.ets",
+    "name": "turns_sync_off_only_for_its_own_widget"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-148",
+  "tests": [
+   {
+    "lang": "go",
+    "file": "tools/repocheck/plaintext_test.go",
+    "name": "TestAuroraLabelsShowPlainText"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-149",
+  "tests": [
+   {
+    "lang": "go",
+    "file": "internal/blekeyboard/blekeyboard_test.go",
+    "name": "TestOnlyBluezCallsTheKeyboard"
+   }
+  ]
  }
 ]

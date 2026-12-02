@@ -66,6 +66,7 @@ Column {
 
         SectionHeader { text: qsTr("This phone was removed from the group") }
         Label {
+            textFormat: Text.PlainText
             x: Theme.horizontalPageMargin
             width: parent.width - 2 * Theme.horizontalPageMargin
             wrapMode: Text.Wrap
@@ -90,6 +91,7 @@ Column {
 
         SectionHeader { text: qsTr("The group's main device changed") }
         Label {
+            textFormat: Text.PlainText
             x: Theme.horizontalPageMargin
             width: parent.width - 2 * Theme.horizontalPageMargin
             wrapMode: Text.Wrap
@@ -109,6 +111,7 @@ Column {
             }
         }
         Label {
+            textFormat: Text.PlainText
             visible: card.notMe
             x: Theme.horizontalPageMargin
             width: parent.width - 2 * Theme.horizontalPageMargin
@@ -118,6 +121,7 @@ Column {
             text: qsTr("Someone has the group's recovery key")
         }
         Label {
+            textFormat: Text.PlainText
             visible: card.notMe
             x: Theme.horizontalPageMargin
             width: parent.width - 2 * Theme.horizontalPageMargin
@@ -144,6 +148,7 @@ Column {
             height: Math.max(label.height, hide.height)
             Label {
                 id: label
+                textFormat: Text.PlainText
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin - (hide.visible ? hide.width : 0)
                 wrapMode: Text.Wrap

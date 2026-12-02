@@ -142,7 +142,8 @@ In the user interface, the device that holds the group's root key is called the 
      - **Aurora OS:** `Downloads/CBB/<timestamp>` for files, `Pictures/CBB` for a single image (also
        copied to the clipboard), and `Videos/CBB` for a single video.
      - **HarmonyOS:** Single received image goes to the pasteboard; other files wait for the user to
-       save through `DocumentViewPicker`.
+       save through `DocumentViewPicker`. Only the latest copy's files are kept in the app's
+       `received/` folder: the next copy, a restart and leaving the group delete them.
 
 3. **Add a device.** Opens a 5-minute pairing window on the main device or an admin phone
    (`PairingView.swift` / `AddDeviceView.swift`, `Pairing06.kt`, `WindowPage.qml`,
@@ -771,6 +772,11 @@ removed automatically. Uses the same US and Russian layout tables (`internal/key
 against `testdata/interop/keyboard.json`) and tests against a fake BlueZ on a private D-Bus
 (`internal/blekeyboard/bluetest`).
 
+On Linux and Aurora OS alike the input reports notify only over an encrypted link
+(`encrypt-notify`), so a host that did not pair cannot subscribe to what is typed; the keyboard's
+D-Bus objects answer only the bus name that owns `org.bluez`, and its reports go to that name
+alone rather than to every program on the system bus.
+
 **Aurora OS Bluetooth LE keyboard:** `apps/silica/src/blekeyboard.cpp` registers the same HID over
 GATT service with BlueZ using the sandbox `Bluetooth` permission, obtaining HID reports and the
 report map from the core's `keyboard` operation. **Settings > Advanced settings > Lab > Bluetooth
@@ -823,9 +829,10 @@ app therefore uses an app-specific PIN enforced by OP-TEE wherever iPhone uses F
   `pinrule.h` checks rejecting repeats, runs, doubled patterns, 5 or more identical digits, two
   simple segments, palindromes, counting pairs, 6- and 8-digit dates, year-suffix repeats, and 80
   common keypad PINs (existing pre-rule PINs of 4+ characters still unlock their token). The PIN
-  dialog advises not to reuse the phone's unlock code. Once handed to OP-TEE, the PIN is wiped from
-  memory; the token stays logged in for 5 minutes from last use and logs out immediately when the
-  app leaves the foreground. **Settings > Change the admin PIN** updates it after verifying the
+  dialog advises not to reuse the phone's unlock code. Once handed to OP-TEE, the app wipes its own
+  bytes of the PIN (the rule is checked on a copy it wipes too) and clears the dialog's fields; the
+  copies Qt Quick keeps of a field's text are out of its reach. The token stays logged in for 30
+  seconds from last use (D-137) and logs out immediately when the app leaves the foreground. **Settings > Change the admin PIN** updates it after verifying the
   current PIN.
 - **Wrong PIN lockout:** OP-TEE enforces 7 attempts. The dialog reports remaining tries from token
   flags and the app's counter (saying only that some tries were used if the local counter was lost).
@@ -992,6 +999,9 @@ sync, Lab, and `Before06.ets` for incompatible pre-`group.cbor` directories.
   **Sync clipboard** (`SyncCard.ets`: sync button plus sync-toggle/online-count row), app-icon
   long-press shortcut, Intents Kit (`SyncClipboard` and `ToggleSync`), and Live View (`Live.ets`:
   adding a device, away from home, and quick-sync result; requires Huawei Live View approval).
+  The app's ability is exported, so it turns sync off or on only for a tap that carries the random
+  token kept with the widget's state (`common/Widgets.ets`); a sync from anywhere sends only to
+  the user's own group, after the system lets the app read the pasteboard.
 - **Bluetooth LE keyboard (`model/Keyboard.ets`, `pages/Keyboard.ets`):** Serves HID over GATT via
   `@kit.ConnectivityKit` (`ble` GATT server and advertising) using core report maps and reports,
   typing the clipboard on `PasteButton` tap. Omits the report-mode LED output characteristic (`2a4d`

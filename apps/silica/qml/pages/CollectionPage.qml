@@ -51,6 +51,7 @@ Page {
                 inCollection: page.collection
             }
             Label {
+                textFormat: Text.PlainText
                 visible: page.entry !== null && page.entry.devices.length === 0
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * x

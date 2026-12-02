@@ -433,11 +433,20 @@ napi_value qrRead(napi_env env, napi_callback_info info)
 {
     Args a(env, info);
     const std::vector<uint8_t> gray = bytesOf(env, a.v[0]);
-    const auto width = size_t(intOf(env, a.v[1]));
-    const auto height = size_t(intOf(env, a.v[2]));
-    const auto stride = size_t(intOf(env, a.v[3]));
-    if (gray.size() < stride * height || width > stride)
+    const int64_t w = intOf(env, a.v[1]);
+    const int64_t h = intOf(env, a.v[2]);
+    const int64_t s = intOf(env, a.v[3]);
+    // Each side positive, no longer than the core reads (qr::MAX_SIDE),
+    // and a row's stride at most four times that, before any product, so
+    // that stride * height cannot wrap.
+    constexpr int64_t maxSide = 4096;
+    if (w <= 0 || h <= 0 || s <= 0 || w > maxSide || h > maxSide || s > 4 * maxSide || w > s)
+        return str(env, errorAnswer({"", "qr: the frame's size is out of range"}));
+    if (gray.size() < uint64_t(s) * uint64_t(h))
         return str(env, errorAnswer({"", "qr: the frame is smaller than its size"}));
+    const auto width = size_t(w);
+    const auto height = size_t(h);
+    const auto stride = size_t(s);
     size_t len = 0;
     return str(env, take(cbb_qr_read(gray.data(), width, height, stride, &len), len));
 }

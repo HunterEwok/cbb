@@ -26,6 +26,7 @@ Dialog {
                 cancelText: qsTr("Cancel")
             }
             Label {
+                textFormat: Text.PlainText
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
@@ -33,6 +34,7 @@ Dialog {
                 text: qsTr("Sorry! Allow us to send a short report so that we can fix it? It holds only what broke, the versions of CBB and the system, the device's model and CBB's own records. Your texts, files, keys, device names and addresses are not in it. The report is anonymous.")
             }
             Label {
+                textFormat: Text.PlainText
                 visible: app.bugs.fixedIn !== ""
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
@@ -51,6 +53,7 @@ Dialog {
                 height: Theme.itemSizeExtraSmall
                 onClicked: open = !open
                 Label {
+                    textFormat: Text.PlainText
                     x: Theme.horizontalPageMargin
                     anchors.verticalCenter: parent.verticalCenter
                     font.pixelSize: Theme.fontSizeExtraSmall
@@ -59,6 +62,7 @@ Dialog {
                 }
             }
             Label {
+                textFormat: Text.PlainText
                 visible: detailsLink.open
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin

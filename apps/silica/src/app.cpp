@@ -27,6 +27,8 @@
 #include <QThread>
 #include <QUrl>
 
+#include <cstring>
+
 namespace {
 
 // Runs KeyStore::ensure in a thread of its own and hands the key back.
@@ -1094,7 +1096,12 @@ void App::cancelPin()
 
 bool App::pinAllowed(const QString &pin) const
 {
-    return PinRule::check(pin.toStdString()) == PinRule::Verdict::Ok;
+    // The rule reads the UTF-8 bytes, which are wiped after it.
+    QByteArray bytes = pin.toUtf8();
+    const bool ok = PinRule::allows(bytes.constData(), size_t(bytes.size()));
+    if (!bytes.isEmpty())
+        std::memset(bytes.data(), 0, size_t(bytes.size()));
+    return ok;
 }
 
 void App::changePin(const QString &old, const QString &pin)

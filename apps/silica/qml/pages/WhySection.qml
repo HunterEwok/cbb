@@ -92,6 +92,7 @@ Column {
     SectionHeader { text: qsTr("Why it does not sync") }
 
     Label {
+        textFormat: Text.PlainText
         visible: app.member.why.length === 0
         x: Theme.horizontalPageMargin
         width: parent.width - 2 * Theme.horizontalPageMargin
@@ -108,6 +109,7 @@ Column {
             bottomPadding: Theme.paddingMedium
 
             Label {
+                textFormat: Text.PlainText
                 visible: index === 1
                 x: Theme.horizontalPageMargin
                 font.pixelSize: Theme.fontSizeSmall
@@ -115,6 +117,7 @@ Column {
                 text: qsTr("Also")
             }
             Label {
+                textFormat: Text.PlainText
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
@@ -123,6 +126,7 @@ Column {
                 text: section.title(modelData)
             }
             Label {
+                textFormat: Text.PlainText
                 visible: text !== ""
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
@@ -132,6 +136,7 @@ Column {
                 text: section.action(modelData)
             }
             Label {
+                textFormat: Text.PlainText
                 visible: app.errorDetails
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin

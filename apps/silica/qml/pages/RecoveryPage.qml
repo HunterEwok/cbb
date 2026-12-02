@@ -47,6 +47,7 @@ Page {
                 spacing: Theme.paddingLarge
                 DialogHeader { acceptText: qsTr("Leave without saving") }
                 Label {
+                    textFormat: Text.PlainText
                     x: Theme.horizontalPageMargin
                     width: parent.width - 2 * Theme.horizontalPageMargin
                     wrapMode: Text.Wrap
@@ -55,6 +56,7 @@ Page {
                     text: qsTr("Leave without saving the recovery key?")
                 }
                 Label {
+                    textFormat: Text.PlainText
                     x: Theme.horizontalPageMargin
                     width: parent.width - 2 * Theme.horizontalPageMargin
                     wrapMode: Text.Wrap
@@ -80,6 +82,7 @@ Page {
             }
 
             Label {
+                textFormat: Text.PlainText
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
@@ -109,6 +112,7 @@ Page {
                 onClicked: page.step = "yubikey"
             }
             Label {
+                textFormat: Text.PlainText
                 visible: page.shown && page.step === "choice" && (page.saved || page.sheetSeen)
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
@@ -146,6 +150,7 @@ Page {
                 }
             }
             Label {
+                textFormat: Text.PlainText
                 visible: page.shown && page.step === "sheet"
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
@@ -162,6 +167,7 @@ Page {
                 onClicked: { var at = app.saveSheet(); if (at !== "") page.savedAt = at }
             }
             Label {
+                textFormat: Text.PlainText
                 visible: page.shown && page.step === "sheet"
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
@@ -193,6 +199,7 @@ Page {
                 onClicked: { var p = pin.text; pin.text = ""; app.sealCard(p) }
             }
             Label {
+                textFormat: Text.PlainText
                 visible: page.shown && page.step === "yubikey" && app.busy
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
@@ -201,6 +208,7 @@ Page {
                 text: qsTr("Writing to the YubiKey. Keep it plugged in until it is done.")
             }
             Label {
+                textFormat: Text.PlainText
                 visible: page.shown && page.step === "yubikey" && page.sealed
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
@@ -210,6 +218,7 @@ Page {
             }
 
             Label {
+                textFormat: Text.PlainText
                 visible: app.error !== ""
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin

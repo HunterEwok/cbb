@@ -36,12 +36,14 @@ BackgroundItem {
         anchors.rightMargin: Theme.horizontalPageMargin
         anchors.verticalCenter: parent.verticalCenter
         Label {
+            textFormat: Text.PlainText
             width: parent.width
             text: Devices.name(row.device)
             color: row.highlighted ? Theme.highlightColor : Theme.primaryColor
             truncationMode: TruncationMode.Fade
         }
         Label {
+            textFormat: Text.PlainText
             width: parent.width
             text: [Devices.kind(row.device), Devices.system(row.device), Devices.mark(row.device)].filter(function(s) { return s !== "" }).join(" · ")
             font.pixelSize: Theme.fontSizeExtraSmall

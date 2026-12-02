@@ -43,8 +43,9 @@ operating system's local clipboard (readable by any process running under the si
    the `cbb` group (`_cbb` on macOS). On phones, authority keys stay in hardware behind biometrics
    or passcode. On Aurora OS 5, the root or admin key sits in OP-TEE behind the app's own PIN
    (D-94); because Aurora OS provides no trusted input path, the PIN passes through app memory to
-   OP-TEE and is wiped immediately, stopping anyone holding an unlocked phone (compromised code
-   inside the app or root is out of scope).
+   OP-TEE, and the app wipes its own bytes of it at once and clears the dialog's fields (copies
+   Qt Quick keeps of a field's text are out of its reach), stopping anyone holding an unlocked
+   phone (compromised code inside the app or root is out of scope).
 2. **The home network.** Every member connection uses mutual TLS 1.3 verifying a peer's member key
    against the group's signed device records. The member port accepts only private, unique-local,
    and link-local addresses (and on routers, only home-zone interfaces).

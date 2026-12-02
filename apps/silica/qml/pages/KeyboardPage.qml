@@ -40,6 +40,7 @@ Page {
             }
 
             Label {
+                textFormat: Text.PlainText
                 visible: page.kb.on
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * x
@@ -64,6 +65,7 @@ Page {
                 onClicked: page.kb.makeVisible()
             }
             Label {
+                textFormat: Text.PlainText
                 visible: page.kb.on && page.kb.state !== "failed"
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * x
@@ -113,6 +115,7 @@ Page {
                 onClicked: page.kb.typeClipboard()
             }
             Label {
+                textFormat: Text.PlainText
                 visible: page.kb.typed !== "" && page.kb.typed !== "typed"
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * x

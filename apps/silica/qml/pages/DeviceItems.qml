@@ -302,6 +302,7 @@ Column {
                 onClicked: items.openCollection ? items.openCollection(entry.id) : pageStack.push(Qt.resolvedUrl("CollectionPage.qml"), { collection: entry.id })
                 onPressAndHold: items.arrange(items.level, at, "")
                 Label {
+                    textFormat: Text.PlainText
                     x: Theme.horizontalPageMargin
                     width: parent.width - 2 * x
                     anchors.verticalCenter: parent.verticalCenter

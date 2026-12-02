@@ -167,6 +167,7 @@ type Keyboard struct {
 	advertise bool // an advertisement is registered
 	agent     bool // the pairing agent is registered
 	hosts     []dbus.ObjectPath
+	owner     string // org.bluez's unique name, as the bus said it last (bluez)
 	stopWatch func()
 	typing    sync.Mutex
 
@@ -433,12 +434,14 @@ func (k *Keyboard) send(r [8]byte) error {
 // and descriptors, the advertisement and the agent on the bus.
 func (k *Keyboard) export() error {
 	hid := root + "/hid"
-	report := k.char(hid, "report", uuidReport, []string{"encrypt-read", "notify"}, make([]byte, 8))
+	// The input reports, which carry what is typed, notify only over an
+	// encrypted link: BlueZ refuses a host that did not pair to subscribe.
+	report := k.char(hid, "report", uuidReport, []string{"encrypt-read", "encrypt-notify"}, make([]byte, 8))
 	report.desc("ref", uuidReportRef, []byte{0, 1}) // report ID 0, input
 	out := k.char(hid, "output", uuidReport, []string{"encrypt-read", "encrypt-write", "write-without-response"}, []byte{0})
 	out.desc("ref", uuidReportRef, []byte{0, 2}) // report ID 0, output
 	k.report = report
-	k.boot = k.char(hid, "boot_input", uuidBootInput, []string{"encrypt-read", "notify"}, make([]byte, 8))
+	k.boot = k.char(hid, "boot_input", uuidBootInput, []string{"encrypt-read", "encrypt-notify"}, make([]byte, 8))
 	k.char(hid, "boot_output", uuidBootOutput, []string{"encrypt-read", "encrypt-write", "write-without-response"}, []byte{0})
 	// HID 1.11, no country, normally connectable.
 	k.char(hid, "info", uuidHIDInfo, []string{"encrypt-read"}, []byte{0x11, 0x01, 0x00, 0x02})
@@ -493,7 +496,10 @@ func (k *Keyboard) char(svc dbus.ObjectPath, name, uuid string, flags []string, 
 // when it registers.
 type application struct{ k *Keyboard }
 
-func (a application) GetManagedObjects() (map[dbus.ObjectPath]map[string]map[string]dbus.Variant, *dbus.Error) {
+func (a application) GetManagedObjects(s dbus.Sender) (map[dbus.ObjectPath]map[string]map[string]dbus.Variant, *dbus.Error) {
+	if err := a.k.fromBluez(s); err != nil {
+		return nil, err
+	}
 	out := map[dbus.ObjectPath]map[string]map[string]dbus.Variant{}
 	for p, uuid := range services {
 		out[p] = map[string]map[string]dbus.Variant{serviceIface: {
@@ -539,15 +545,21 @@ func (c *characteristic) value() []byte {
 }
 
 func (c *characteristic) desc(name, uuid string, v []byte) {
-	c.descs = append(c.descs, &descriptor{path: c.path + "/" + dbus.ObjectPath(name), uuid: uuid, val: v})
+	c.descs = append(c.descs, &descriptor{k: c.k, path: c.path + "/" + dbus.ObjectPath(name), uuid: uuid, val: v})
 }
 
-func (c *characteristic) ReadValue(opts map[string]dbus.Variant) ([]byte, *dbus.Error) {
+func (c *characteristic) ReadValue(s dbus.Sender, opts map[string]dbus.Variant) ([]byte, *dbus.Error) {
+	if err := c.k.fromBluez(s); err != nil {
+		return nil, err
+	}
 	c.k.sawHost(opts)
 	return c.value(), nil
 }
 
-func (c *characteristic) WriteValue(v []byte, _ map[string]dbus.Variant) *dbus.Error {
+func (c *characteristic) WriteValue(s dbus.Sender, v []byte, _ map[string]dbus.Variant) *dbus.Error {
+	if err := c.k.fromBluez(s); err != nil {
+		return err
+	}
 	if !slices.Contains(c.flags, "write-without-response") && !slices.Contains(c.flags, "encrypt-write") {
 		return dbus.NewError("org.bluez.Error.NotPermitted", nil)
 	}
@@ -557,8 +569,11 @@ func (c *characteristic) WriteValue(v []byte, _ map[string]dbus.Variant) *dbus.E
 	return nil
 }
 
-func (c *characteristic) StartNotify() *dbus.Error {
-	if !slices.Contains(c.flags, "notify") {
+func (c *characteristic) StartNotify(s dbus.Sender) *dbus.Error {
+	if err := c.k.fromBluez(s); err != nil {
+		return err
+	}
+	if !slices.Contains(c.flags, "notify") && !slices.Contains(c.flags, "encrypt-notify") {
 		return dbus.NewError("org.bluez.Error.NotSupported", nil)
 	}
 	c.mu.Lock()
@@ -574,7 +589,10 @@ func (c *characteristic) StartNotify() *dbus.Error {
 	return nil
 }
 
-func (c *characteristic) StopNotify() *dbus.Error {
+func (c *characteristic) StopNotify(s dbus.Sender) *dbus.Error {
+	if err := c.k.fromBluez(s); err != nil {
+		return err
+	}
 	c.mu.Lock()
 	was := c.notifying
 	c.notifying = false
@@ -598,17 +616,65 @@ func (c *characteristic) notify(v []byte) error {
 	c.mu.Lock()
 	c.val = slices.Clone(v)
 	c.mu.Unlock()
-	return c.k.conn.Emit(c.path, propsIface+".PropertiesChanged", charIface, map[string]dbus.Variant{"Value": dbus.MakeVariant(v)}, []string{})
+	// To BlueZ alone: a signal without a destination reaches every program
+	// on the system bus that listens.
+	owner := c.k.bluez(false)
+	if owner == "" {
+		return errors.New("BlueZ is not on the bus")
+	}
+	body := []any{charIface, map[string]dbus.Variant{"Value": dbus.MakeVariant(v)}, []string{}}
+	msg := &dbus.Message{Type: dbus.TypeSignal, Headers: map[dbus.HeaderField]dbus.Variant{
+		dbus.FieldPath:        dbus.MakeVariant(c.path),
+		dbus.FieldInterface:   dbus.MakeVariant(propsIface),
+		dbus.FieldMember:      dbus.MakeVariant("PropertiesChanged"),
+		dbus.FieldDestination: dbus.MakeVariant(owner),
+		dbus.FieldSignature:   dbus.MakeVariant(dbus.SignatureOf(body...)),
+	}, Body: body}
+	return c.k.conn.Send(msg, nil).Err
+}
+
+// bluez gives the unique name of org.bluez's owner on the bus, the only
+// caller the keyboard's objects answer and the only receiver of its
+// reports: the one the bus said last, or with fresh, what it says now.
+func (k *Keyboard) bluez(fresh bool) string {
+	k.mu.Lock()
+	owner := k.owner
+	k.mu.Unlock()
+	if owner != "" && !fresh {
+		return owner
+	}
+	owner = ""
+	if err := k.conn.BusObject().Call("org.freedesktop.DBus.GetNameOwner", 0, bluezBus).Store(&owner); err != nil {
+		owner = ""
+	}
+	k.mu.Lock()
+	k.owner = owner
+	k.mu.Unlock()
+	return owner
+}
+
+// fromBluez refuses a call that BlueZ did not make: any program on the
+// system bus may call the keyboard's objects. BlueZ may have restarted
+// under a new name, so the bus is asked again before a caller is refused.
+func (k *Keyboard) fromBluez(s dbus.Sender) *dbus.Error {
+	if s != "" && (string(s) == k.bluez(false) || string(s) == k.bluez(true)) {
+		return nil
+	}
+	return dbus.NewError("org.freedesktop.DBus.Error.AccessDenied", []any{"only BlueZ calls the keyboard"})
 }
 
 // A descriptor is a characteristic's descriptor, read only.
 type descriptor struct {
+	k    *Keyboard
 	path dbus.ObjectPath
 	uuid string
 	val  []byte
 }
 
-func (d *descriptor) ReadValue(map[string]dbus.Variant) ([]byte, *dbus.Error) {
+func (d *descriptor) ReadValue(s dbus.Sender, _ map[string]dbus.Variant) ([]byte, *dbus.Error) {
+	if err := d.k.fromBluez(s); err != nil {
+		return nil, err
+	}
 	return slices.Clone(d.val), nil
 }
 
@@ -622,7 +688,10 @@ func (advertisement) Release() *dbus.Error { return nil }
 // a pairing without a code then, and refuses it otherwise.
 type agent struct{ k *Keyboard }
 
-func (a agent) pairing() *dbus.Error {
+func (a agent) pairing(s dbus.Sender) *dbus.Error {
+	if err := a.k.fromBluez(s); err != nil {
+		return err
+	}
 	if a.k.VisibleUntil().IsZero() {
 		return dbus.NewError("org.bluez.Error.Rejected", []any{"the keyboard is not discoverable now"})
 	}
@@ -638,7 +707,13 @@ func (a agent) RequestPasskey(dbus.ObjectPath) (uint32, *dbus.Error) {
 	return 0, dbus.NewError("org.bluez.Error.Rejected", nil)
 }
 func (a agent) DisplayPasskey(dbus.ObjectPath, uint32, uint16) *dbus.Error { return nil }
-func (a agent) RequestConfirmation(dbus.ObjectPath, uint32) *dbus.Error    { return a.pairing() }
-func (a agent) RequestAuthorization(dbus.ObjectPath) *dbus.Error           { return a.pairing() }
-func (a agent) AuthorizeService(dbus.ObjectPath, string) *dbus.Error       { return a.pairing() }
-func (a agent) Cancel() *dbus.Error                                        { return nil }
+func (a agent) RequestConfirmation(s dbus.Sender, _ dbus.ObjectPath, _ uint32) *dbus.Error {
+	return a.pairing(s)
+}
+func (a agent) RequestAuthorization(s dbus.Sender, _ dbus.ObjectPath) *dbus.Error {
+	return a.pairing(s)
+}
+func (a agent) AuthorizeService(s dbus.Sender, _ dbus.ObjectPath, _ string) *dbus.Error {
+	return a.pairing(s)
+}
+func (a agent) Cancel() *dbus.Error { return nil }

@@ -68,6 +68,7 @@ Page {
             // The root's key renews the group's server keys; until it does,
             // the relay and the hubs' forwarders take nobody.
             Label {
+                textFormat: Text.PlainText
                 visible: app.member.periodOverdue
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
@@ -83,6 +84,7 @@ Page {
                 onClicked: app.renewPeriod()
             }
             Label {
+                textFormat: Text.PlainText
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
@@ -115,6 +117,7 @@ Page {
                 EnterKey.onClicked: page.meet()
             }
             Label {
+                textFormat: Text.PlainText
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
@@ -122,6 +125,7 @@ Page {
                 text: page.line()
             }
             Label {
+                textFormat: Text.PlainText
                 visible: app.member.relayError !== ""
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
@@ -150,6 +154,7 @@ Page {
                 }
             }
             Label {
+                textFormat: Text.PlainText
                 visible: page.note !== "" || app.error !== ""
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin

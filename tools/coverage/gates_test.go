@@ -28,12 +28,14 @@ func TestAuditGate(t *testing.T) {
 	writeIn(t, root, "b/lib.rs", "#[test]\nfn held() {}\n")
 	writeIn(t, root, "c/T.swift", "    func testHeld() throws {}\n")
 	writeIn(t, root, "d/T.kt", "    fun held() {}\n    fun `held too`() {}\n")
+	writeIn(t, root, "e/T.test.ets", "    it('held', 0, () => {\n")
 	list := writeIn(t, root, "closed.json", `[
  {"id": "x-1", "tests": [{"lang": "go", "file": "a/a_test.go", "name": "TestHeld"},
                          {"lang": "rust", "file": "b/lib.rs", "name": "held"}]},
  {"id": "x-2", "tests": [{"lang": "swift", "file": "c/T.swift", "name": "testHeld"},
                          {"lang": "kotlin", "file": "d/T.kt", "name": "held"},
-                         {"lang": "kotlin", "file": "d/T.kt", "name": "held too"}]}
+                         {"lang": "kotlin", "file": "d/T.kt", "name": "held too"},
+                         {"lang": "ets", "file": "e/T.test.ets", "name": "held"}]}
 ]`)
 	g, err := auditGate(list, root)
 	if err != nil || g.failed() || g.met != 2 || g.of != 2 {

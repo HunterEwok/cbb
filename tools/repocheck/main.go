@@ -38,6 +38,9 @@
 //     (l10n.go);
 //   - every job of the release workflows that reads a secret runs in the
 //     deployment environment release (secrets.go);
+//   - no iPhone bundle holds a keychain access group it does not need
+//     (entitlements.go), and every Label of the Aurora OS app shows plain
+//     text (plaintext.go);
 //   - no compiled program (ELF, Mach-O, PE) and no file over 1 MiB is
 //     committed: build output belongs outside the repository, and a large
 //     file stays in git's history for good;
@@ -154,6 +157,7 @@ func checkRepo(testsSince string) (problems []string, checked int, err error) {
 	problems = append(problems, checkInstallerL10n(contents)...)
 	problems = append(problems, checkAppStrings(contents)...)
 	problems = append(problems, checkEntitlements(contents)...)
+	problems = append(problems, checkPlainLabels(contents)...)
 	if testsSince != "" {
 		lost, err := checkTestsKept(testsSince, contents)
 		if err != nil {

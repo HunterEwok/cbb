@@ -80,6 +80,17 @@ All notable changes to cbb are documented in this file. The format follows
 - Phones keep dialing the group's devices when the home network says one is gone or announces it
   at another address, and among many devices found prefer those the group's records name, as
   computers do; the Android and iPhone apps keep at most as many found devices as a group has.
+- The HarmonyOS app keeps only the group's latest received images or files, deletes them when it
+  starts, and deletes them and what the Share menu left to send when the phone leaves the group.
+- On HarmonyOS only the app's own widget turns sync off or on; another app that opens CBB with
+  that action only opens it.
+- The HarmonyOS app's lines in the system log are private there unless error details are on, and
+  its QR reader refuses a frame size out of range before it computes with it.
+- The Aurora OS app's labels show text as plain text, never as markup, and repocheck keeps it so.
+- The Aurora OS app checks a new admin PIN's rule on bytes it wipes, and its PIN dialogs forget
+  the PIN once they hand it over.
+- The Bluetooth keyboard of Linux computers and the Aurora OS app sends what it types only to a
+  paired host and only through BlueZ, and answers no other program on the system bus.
 
 ## [0.6.3] - 2026-12-01
 

@@ -539,7 +539,7 @@ PinResult pinTooSimple(Failure *failure, PinStatus *after)
 
 bool passesRule(const QByteArray &pin)
 {
-    return PinRule::check(pin.toStdString()) == PinRule::Verdict::Ok;
+    return PinRule::allows(pin.constData(), size_t(pin.size()));
 }
 
 PinResult pinFailed(Failure *failure, PinStatus *after, const QString &why)

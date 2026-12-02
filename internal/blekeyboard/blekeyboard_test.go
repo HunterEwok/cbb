@@ -181,3 +181,49 @@ func TestForgetsStaleBond(t *testing.T) {
 		t.Errorf("hosts kept: %v", hosts)
 	}
 }
+
+// Another program on the system bus is not BlueZ: the keyboard answers it
+// nothing, neither a subscription to what is typed nor a pairing.
+func TestOnlyBluezCallsTheKeyboard(t *testing.T) {
+	f := bluetest.Start(t)
+	conn := f.Connect(t)
+	k, err := Open(conn, "deck", "", t.Logf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer k.Close()
+	// Visible for as long as the test runs: the keyboard's timer is not run.
+	k.mu.Lock()
+	k.afterFun = func(time.Duration, func()) {}
+	k.mu.Unlock()
+	if err := k.Visible(time.Minute); err != nil {
+		t.Fatal(err)
+	}
+	other := f.Connect(t)
+	at := func(path dbus.ObjectPath) dbus.BusObject { return other.Object(conn.Names()[0], path) }
+	denied := func(what string, call *dbus.Call) {
+		t.Helper()
+		var e dbus.Error
+		if !errors.As(call.Err, &e) || e.Name != "org.freedesktop.DBus.Error.AccessDenied" {
+			t.Errorf("%s from another program: %v", what, call.Err)
+		}
+	}
+	denied("StartNotify", at(bluetest.Report).Call(charIface+".StartNotify", 0))
+	denied("ReadValue", at(root+"/hid/map").Call(charIface+".ReadValue", 0, map[string]dbus.Variant{}))
+	denied("WriteValue", at(root+"/hid/protocol").Call(charIface+".WriteValue", 0, []byte{0}, map[string]dbus.Variant{}))
+	denied("a descriptor", at(root+"/hid/report/ref").Call(descIface+".ReadValue", 0, map[string]dbus.Variant{}))
+	denied("GetManagedObjects", at(root).Call(objectManager+".GetManagedObjects", 0))
+	denied("a pairing", at(root+"/agent").Call(agentIface+".RequestAuthorization", 0, dbus.ObjectPath("/org/bluez/hci0/dev_AA")))
+	if k.Connected() {
+		t.Fatal("connected to a program that is not BlueZ")
+	}
+	// BlueZ itself is answered.
+	_, stop := f.Subscribe(t)
+	defer stop()
+	if !k.Connected() {
+		t.Fatal("not connected after BlueZ's host subscribed")
+	}
+	if err := f.Keyboard(root+"/agent").Call(agentIface+".RequestAuthorization", 0, dbus.ObjectPath("/org/bluez/hci0/dev_AA")).Err; err != nil {
+		t.Fatalf("BlueZ's pairing while visible: %v", err)
+	}
+}

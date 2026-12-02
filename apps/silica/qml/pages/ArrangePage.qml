@@ -35,6 +35,7 @@ Page {
             visible: model.shown
             contentHeight: model.shown ? Theme.itemSizeSmall : 0
             Label {
+                textFormat: Text.PlainText
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * x
                 anchors.verticalCenter: parent.verticalCenter
