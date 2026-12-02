@@ -13,15 +13,27 @@
 //!   connection's audit token);
 //! - on Windows whose service is signed (Authenticode), its program file is
 //!   signed, validly, by the same certificate;
-//! - otherwise (Linux, and unsigned builds) its program file lies in the
-//!   service's own folder, and on Unix that file and every folder above it
-//!   belong to root and nobody else may write them, so only the
+//! - on an unsigned Mac or Windows build, its program file lies in the
+//!   service's own folder, and on the Mac that file and every folder above
+//!   it belong to root and nobody else may write them, so only the
 //!   administrator could have put it there.
+//!
+//! The program counts only where the system ties it to the connection and
+//! keeps other code out of it: the Mac's audit token names the program that
+//! runs now, and its hardened runtime and Windows' signatures keep a
+//! signed program the vendor's. On Linux and the other Unix systems nothing
+//! does: a program of the user may connect and then start CBB's in its
+//! place, or start CBB's with a library of its own, so a check of the
+//! program file would only look like one. There the socket's own access
+//! rules decide (docs/protocol.md, section 8): every program of a user who
+//! may reach the socket counts as CBB's (docs/threat-model.md, "Residual
+//! risks").
 //!
 //! The JSON requests of 0.6 keep the socket's own access rules
 //! (docs/protocol.md, section 8), except a watcher that offers remote
 //! pastes or quick actions: it gets them only when it is such a program.
 
+#[cfg(any(target_os = "macos", windows))]
 use std::path::{Path, PathBuf};
 
 use crate::sys::UnixStream;
@@ -32,6 +44,12 @@ pub fn check(conn: &UnixStream) -> Result<(), String> {
     if crate::peer::uid(conn).is_some_and(crate::peer::privileged) {
         return Ok(());
     }
+    by_program(conn)
+}
+
+/// The check of the program at the other end of conn, for a caller that
+/// is neither root nor the service's own user.
+fn by_program(conn: &UnixStream) -> Result<(), String> {
     #[cfg(target_os = "macos")]
     if let Some(team) = mac::own_team() {
         return mac::signed_by(conn, &team);
@@ -45,11 +63,20 @@ pub fn check(conn: &UnixStream) -> Result<(), String> {
             None => Err(format!("{} carries no valid signature", program.display())),
         };
     }
-    let program = program(conn).ok_or_else(|| "the system does not say which program connected".to_string())?;
-    in_place(&program, &own_program()?)
+    #[cfg(any(target_os = "macos", windows))]
+    {
+        let program = program(conn).ok_or_else(|| "the system does not say which program connected".to_string())?;
+        in_place(&program, &own_program()?)
+    }
+    #[cfg(not(any(target_os = "macos", windows)))]
+    {
+        let _ = conn;
+        Ok(())
+    }
 }
 
 /// The service's own program file.
+#[cfg(any(target_os = "macos", windows))]
 fn own_program() -> std::result::Result<PathBuf, String> {
     std::env::current_exe()
         .and_then(|p| p.canonicalize())
@@ -58,6 +85,7 @@ fn own_program() -> std::result::Result<PathBuf, String> {
 
 /// Whether program lies in the folder of the service's program `own`, and
 /// on Unix only the administrator could have put it there.
+#[cfg(any(target_os = "macos", windows))]
 fn in_place(program: &Path, own: &Path) -> std::result::Result<(), String> {
     let program = program.canonicalize().map_err(|e| format!("{}: {e}", program.display()))?;
     if program.parent() != own.parent() {
@@ -77,44 +105,6 @@ fn in_place(program: &Path, own: &Path) -> std::result::Result<(), String> {
 }
 
 /// The program file of the process at the other end of conn.
-#[cfg(any(target_os = "linux", target_os = "android"))]
-fn program(conn: &UnixStream) -> Option<PathBuf> {
-    use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
-    let fd = conn.as_raw_fd();
-    let mut cred = libc::ucred { pid: 0, uid: 0, gid: 0 };
-    let mut len = std::mem::size_of::<libc::ucred>() as libc::socklen_t;
-    // SAFETY: cred and len are valid for the kernel to write a ucred, and
-    // the descriptor stays open while conn lives.
-    let ok = unsafe { libc::getsockopt(fd, libc::SOL_SOCKET, libc::SO_PEERCRED, (&raw mut cred).cast(), &mut len) };
-    if ok != 0 || cred.pid <= 0 {
-        return None;
-    }
-    // The process's own descriptor (Linux 6.5): if the process ended and
-    // another took its number while its program was read, the descriptor
-    // tells.
-    const SO_PEERPIDFD: libc::c_int = 77;
-    let mut pidfd: libc::c_int = -1;
-    let mut len = std::mem::size_of::<libc::c_int>() as libc::socklen_t;
-    // SAFETY: as above, for an int.
-    let has_fd = unsafe { libc::getsockopt(fd, libc::SOL_SOCKET, SO_PEERPIDFD, (&raw mut pidfd).cast(), &mut len) }
-        == 0
-        && pidfd >= 0;
-    // SAFETY: the kernel gave pidfd to this process, which owns it now.
-    let pidfd = has_fd.then(|| unsafe { OwnedFd::from_raw_fd(pidfd) });
-    let path = std::fs::read_link(format!("/proc/{}/exe", cred.pid)).ok()?;
-    if let Some(pidfd) = &pidfd {
-        // SAFETY: pidfd_send_signal with signal 0 only checks that the
-        // process lives; the descriptor is open.
-        let alive =
-            unsafe { libc::syscall(libc::SYS_pidfd_send_signal, pidfd.as_raw_fd(), 0, std::ptr::null::<u8>(), 0) } == 0;
-        if !alive {
-            return None;
-        }
-    }
-    Some(path)
-}
-
-/// The program file of the process at the other end of conn.
 #[cfg(target_os = "macos")]
 fn program(conn: &UnixStream) -> Option<PathBuf> {
     mac::program(conn)
@@ -124,13 +114,6 @@ fn program(conn: &UnixStream) -> Option<PathBuf> {
 #[cfg(windows)]
 fn program(conn: &UnixStream) -> Option<PathBuf> {
     win::program(conn.peer_pid()?)
-}
-
-/// The program file of the process at the other end of conn: unknown on
-/// the other systems, where only root and the service's user are taken.
-#[cfg(not(any(target_os = "linux", target_os = "android", target_os = "macos", windows)))]
-fn program(_: &UnixStream) -> Option<PathBuf> {
-    None
 }
 
 #[cfg(target_os = "macos")]
@@ -147,7 +130,6 @@ mod mac {
 
     const K_CF_STRING_ENCODING_UTF8: u32 = 0x0800_0100;
     const SOL_LOCAL: libc::c_int = 0;
-    const LOCAL_PEERPID: libc::c_int = 2;
     const LOCAL_PEERTOKEN: libc::c_int = 6;
     const K_SEC_CS_SIGNING_INFORMATION: u32 = 1 << 1;
 
@@ -194,7 +176,22 @@ mod mac {
 
     #[link(name = "proc")]
     unsafe extern "C" {
-        fn proc_pidpath(pid: libc::c_int, buf: *mut c_void, size: u32) -> libc::c_int;
+        fn proc_pidpath_audittoken(token: *mut c_void, buf: *mut c_void, size: u32) -> libc::c_int;
+    }
+
+    /// The audit token of the process at the other end of conn.
+    fn token(conn: &UnixStream) -> Result<[u8; 32], String> {
+        let mut token = [0u8; 32];
+        let mut len = token.len() as libc::socklen_t;
+        // SAFETY: token has room for an audit token and len says so; the
+        // descriptor stays open while conn lives.
+        let ok = unsafe {
+            libc::getsockopt(conn.as_raw_fd(), SOL_LOCAL, LOCAL_PEERTOKEN, token.as_mut_ptr().cast(), &mut len)
+        };
+        if ok != 0 || len as usize != token.len() {
+            return Err("the system does not say which program connected".into());
+        }
+        Ok(token)
     }
 
     /// Releases Core Foundation objects when dropped.
@@ -261,16 +258,7 @@ mod mac {
     /// Whether the code at the other end of conn is valid and signed by
     /// the developer team `team`.
     pub fn signed_by(conn: &UnixStream, team: &str) -> Result<(), String> {
-        let mut token = [0u8; 32];
-        let mut len = token.len() as libc::socklen_t;
-        // SAFETY: token has room for an audit token and len says so; the
-        // descriptor stays open while conn lives.
-        let ok = unsafe {
-            libc::getsockopt(conn.as_raw_fd(), SOL_LOCAL, LOCAL_PEERTOKEN, token.as_mut_ptr().cast(), &mut len)
-        };
-        if ok != 0 || len as usize != token.len() {
-            return Err("the system does not say which program connected".into());
-        }
+        let token = token(conn)?;
         let mut o = Owned(Vec::new());
         let fail = || "the program's signature could not be read".to_string();
         // SAFETY: the objects are valid Core Foundation objects held by o
@@ -309,19 +297,16 @@ mod mac {
         }
     }
 
-    /// The program file of the process at the other end of conn.
+    /// The program file of the process at the other end of conn, from its
+    /// audit token: the program it runs now, which the system refuses to
+    /// name once the process started another (the token's version moves).
     pub fn program(conn: &UnixStream) -> Option<PathBuf> {
-        let mut pid: libc::pid_t = 0;
-        let mut len = std::mem::size_of::<libc::pid_t>() as libc::socklen_t;
-        // SAFETY: pid and len are valid for the kernel to write.
-        let ok =
-            unsafe { libc::getsockopt(conn.as_raw_fd(), SOL_LOCAL, LOCAL_PEERPID, (&raw mut pid).cast(), &mut len) };
-        if ok != 0 || pid <= 0 {
-            return None;
-        }
+        let mut token = token(conn).ok()?;
         let mut buf = vec![0u8; 4096];
-        // SAFETY: buf has the room the call is told.
-        let n = unsafe { proc_pidpath(pid, buf.as_mut_ptr().cast(), buf.len() as u32) };
+        // SAFETY: token is an audit token and buf has the room the call is
+        // told.
+        let n =
+            unsafe { proc_pidpath_audittoken(token.as_mut_ptr().cast(), buf.as_mut_ptr().cast(), buf.len() as u32) };
         if n <= 0 {
             return None;
         }
@@ -411,6 +396,7 @@ mod win {
 mod tests {
     use super::*;
 
+    #[cfg(target_os = "macos")]
     #[test]
     fn a_program_beside_the_service_and_owned_by_root_is_taken() {
         let own = own_program().unwrap();
@@ -427,10 +413,22 @@ mod tests {
         let _ = std::fs::remove_file(&elsewhere);
     }
 
-    #[cfg(any(target_os = "linux", target_os = "android"))]
+    #[cfg(target_os = "macos")]
     #[test]
     fn the_kernel_names_the_program_at_the_other_end() {
         let (a, _b) = UnixStream::pair().unwrap();
         assert_eq!(program(&a).unwrap().canonicalize().unwrap(), own_program().unwrap());
+    }
+
+    /// Where the system ties no program to a connection, whoever may reach
+    /// the socket counts, whatever program connected: here a user who is
+    /// neither root nor the service's own, as the desktop session's agent
+    /// runs.
+    #[cfg(not(any(target_os = "macos", windows)))]
+    #[test]
+    fn the_sockets_rules_decide_where_no_program_is_tied_to_the_connection() {
+        let (a, _b) = UnixStream::pair().unwrap();
+        assert_eq!(by_program(&a), Ok(()));
+        assert_eq!(check(&a), Ok(()));
     }
 }

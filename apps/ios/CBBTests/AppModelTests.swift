@@ -34,6 +34,17 @@ final class AppModelTests: XCTestCase {
 
     /// Six digits typed from a window's screen, spaces aside, go to the
     /// window found at home.
+    /// A phone the group removed is no longer among its devices; leaving
+    /// still names the group whose push keys and secrets go (threat 32).
+    func testLeavingARemovedPhonesGroupForgetsItsPush() {
+        let push = PushSetup.shared
+        let tag = String(repeating: "5a", count: 16)
+        push.group(tag: tag, me: nil, devices: [String(repeating: "01", count: 16)])
+        XCTAssertEqual(push.kept, tag)
+        push.left()
+        XCTAssertNil(push.kept)
+    }
+
     func testJoinByWindowTakesSixDigits() async {
         let g = FakeGroup()
         let m = AppModel(group: g)
@@ -50,6 +61,26 @@ final class AppModelTests: XCTestCase {
         let m = AppModel(group: g, defaults: freshDefaults())
         let said = await m.syncFromShortcut(wait: .seconds(1))
         XCTAssertEqual(said, String(localized: "Sent to the computers.", bundle: .app))
+    }
+
+    /// Send as a secret, from the long press on the icon: the next opening
+    /// syncs as the button does, its text as a secret, and only once; the
+    /// button itself sends no secret.
+    func testSendAsASecretFromTheIcon() async {
+        let g = FakeGroup()
+        g.hasGroup = true
+        g.computers = [.init(id: "a", name: "pi", online: true)]
+        let m = AppModel(group: g, defaults: freshDefaults())
+        let item = UIApplicationShortcutItem(type: QuickActions.secret, localizedTitle: "")
+        XCTAssertFalse(QuickActions.take(UIApplicationShortcutItem(type: "other", localizedTitle: ""), into: m))
+        XCTAssertFalse(m.secretPending)
+        XCTAssertTrue(QuickActions.take(item, into: m))
+        await m.opened()
+        XCTAssertEqual(g.syncedSecret, true)
+        XCTAssertFalse(m.secretPending)
+        g.syncedSecret = nil
+        await m.sync()
+        XCTAssertEqual(g.syncedSecret, false)
     }
 
     /// The Shortcuts action can run on a locked phone's lock screen, so its
@@ -109,6 +140,33 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(AppModel.said(.fetched(from: nil, preview: nil)), String(localized: "Ready to paste.", bundle: .app))
         XCTAssertEqual(LiveGroup.preview("  first line  \nsecond"), "first line")
         XCTAssertEqual(LiveGroup.preview(String(repeating: "a", count: 40), max: 30), String(repeating: "a", count: 30) + "…")
+    }
+
+    /// A copy an app marked concealed, as password managers do, goes to
+    /// the group as a secret; any other copy as an ordinary one.
+    func testAConcealedCopyGoesAsASecret() {
+        XCTAssertTrue(LiveGroup.concealed(["public.utf8-plain-text", "org.nspasteboard.ConcealedType"]))
+        XCTAssertFalse(LiveGroup.concealed(["public.utf8-plain-text"]))
+        XCTAssertFalse(AppModel.Board(text: "plain").secret)
+    }
+
+    /// A copy's notification, which shows its text, goes once the copy's
+    /// lifetime ended; other notifications stay.
+    func testTheNotificationOfACopyGoesWithIt() {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        let delivered: [(id: String, category: String, date: Date)] = [
+            ("old", "copy", now.addingTimeInterval(-301)), ("new", "copy", now.addingTimeInterval(-10)),
+            ("event", "", now.addingTimeInterval(-3600)),
+        ]
+        XCTAssertEqual(Notifier.expiredCopies(delivered, lifetimeMS: 300_000, now: now), ["old"])
+    }
+
+    /// Push stays off until the person turns it on.
+    func testPushIsOffUntilTurnedOn() {
+        let kept = UserDefaults.standard.object(forKey: PushSetup.onKey)
+        defer { UserDefaults.standard.set(kept, forKey: PushSetup.onKey) }
+        UserDefaults.standard.removeObject(forKey: PushSetup.onKey)
+        XCTAssertFalse(PushSetup.shared.on)
     }
 
     func testSyncFromShortcutWithoutAGroupDoesNotWait() async {
@@ -177,7 +235,11 @@ final class AppModelTests: XCTestCase {
             computers = [.init(id: "a", name: "pi", online: true)]
         }
         var syncResult: AppModel.SyncResult = .sent(to: [])
-        func sync(board: AppModel.Board?) async throws -> AppModel.SyncResult { syncResult }
+        var syncedSecret: Bool?
+        func sync(board: AppModel.Board?, secret: Bool) async throws -> AppModel.SyncResult {
+            syncedSecret = secret
+            return syncResult
+        }
         var refreshed = 0
         func refresh() async { refreshed += 1 }
         var devices: [AppModel.Computer] { computers + [.init(id: "me", name: "iPhone", online: true, role: "phone", isSelf: true, syncOff: syncOff)] }

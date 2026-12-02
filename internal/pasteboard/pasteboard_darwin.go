@@ -189,6 +189,11 @@ func (b *Board) WriteImage(typ string, data []byte, text string) (int64, error) 
 	default:
 		return 0, errors.New("pasteboard: no image of type " + typ)
 	}
+	// AppKit decodes it and writes it again as an uncompressed TIFF: a
+	// small file of very many pixels is refused first, as on Windows.
+	if err := checkImage(typ, data); err != nil {
+		return 0, err
+	}
 	ct := C.CString(text)
 	defer C.free(unsafe.Pointer(ct))
 	cd := C.CBytes(data)

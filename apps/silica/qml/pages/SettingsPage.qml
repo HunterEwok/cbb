@@ -198,6 +198,7 @@ Page {
                 onClicked: pageStack.push(Qt.resolvedUrl("ChangePinDialog.qml"))
             }
             Label {
+                textFormat: Text.PlainText
                 visible: app.adminPin === "locked" || page.pinNote !== ""
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin

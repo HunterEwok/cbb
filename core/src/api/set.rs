@@ -834,9 +834,11 @@ fn view(set: &RecordSet, st: &State) -> Map<String, Value> {
             o.insert("rights".into(), names(d.rights, RIGHTS));
             o.insert("caps".into(), names(d.caps, CAPS));
             o.insert("os".into(), Value::from(d.os));
+            // A store is one value, not bits: rootless (3) is not file and
+            // hardware.
             o.insert(
                 "store".into(),
-                names(d.store, STORES).as_array().and_then(|a| a.first().cloned()).unwrap_or(Value::Null),
+                STORES.iter().find(|(_, v)| *v == d.store).map_or(Value::Null, |(t, _)| Value::String((*t).into())),
             );
             if let Some(a) = &d.admin {
                 o.insert("admin".into(), b64_value(&a.0));
@@ -1067,11 +1069,14 @@ mod tests {
         let (w, _) = signed(
             "set_write",
             json!({"set": w["set"], "signer": public(&root),
-            "record": device(&key(3), "laptop", json!({"caps": ["dials"]})), "time_ms": 2}),
+            "record": device(&key(3), "laptop", json!({"caps": ["dials"], "store": "rootless"})), "time_ms": 2}),
             &[&root],
         );
         let names: Vec<&str> = w["devices"].as_array().unwrap().iter().map(|d| d["name"].as_str().unwrap()).collect();
         assert_eq!(names.len(), 2);
+        // A store is shown as its one value.
+        let laptop = w["devices"].as_array().unwrap().iter().find(|d| d["name"] == "laptop").unwrap();
+        assert_eq!(laptop["store"], "rootless");
         assert!(names.contains(&"phone") && names.contains(&"laptop"));
         assert_eq!(w["stop"], "");
 

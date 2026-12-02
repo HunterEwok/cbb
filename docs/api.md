@@ -101,7 +101,10 @@ a library built with the feature `member` (`ffi/src/engine/v06.rs`); without it 
 `engine/unavailable`. It translates each operation into the core's own calls (`cbb_member_*`,
 `cbb_window_*`, `cbb_joiner_*`, `cbb_invite_*`, `cbb_group_new`, `cbb_piv`, `cbb_qr_read`) and
 keeps the group in `EngineConfig.dir`; `keys_in_file` tells the group that the host keeps its
-keys in a file, not in a hardware key store. Its `engine.hello` names core `0.6` and place
+keys in a file, not in a hardware key store; `folder_key`, 32 bytes the host keeps in its key
+store for this device only, wraps the local key of `local.json` that the folder's files are
+sealed under (one kept in the clear is wrapped at the next open), so that the folder alone
+opens nothing. The iPhone app also keeps its folders out of the device's backups. Its `engine.hello` names core `0.6` and place
 `inapp`, with `media.send`, `media.receive`, `group.admins`, `qr.read`, `group.create` when the
 app gave a key for the main device, and what the host provides. A refusal of the core 0.6
 arrives as `core/refused`, a failure as `core/failed`, with the core's message in `details`;
@@ -122,9 +125,14 @@ Only CBB's own programs speak the API there (`member/src/clients.rs`). The servi
 system which program is at the other end and takes it when it runs as root or as the service's
 user; on a Mac whose service is signed by a developer team, when its code is valid and signed by
 the same team; on Windows whose service is signed, when its program file is validly signed by
-the same certificate; otherwise, on Linux and in unsigned
-builds, when its program file lies in the service's own folder and, on Unix, that file and every
-folder above it belong to root and nobody else may write them. Any other program gets one
+the same certificate; in unsigned Mac and Windows builds, when its program file lies in the
+service's own folder and, on the Mac, that file and every folder above it belong to root and
+nobody else may write them. The program counts only where the system ties it to the connection
+and keeps other code out of it (the Mac's audit token and hardened runtime, Windows'
+signatures). On Linux and the other Unix systems a program of the user may connect and then
+start CBB's in its place, or start CBB's with a library of its own, so there the socket's own
+rules decide: every program of a user who may reach the socket counts as CBB's
+([threat model](threat-model.md), "Residual risks"). Any other program gets one
 answer, `api/client` with the reason in `details`, and the connection closes. The JSON requests
 keep the socket's own rules, except a `watch` that offers a paste target or quick actions: the
 service hands remote pastes and actions only to a watcher that passes the same check.
@@ -140,7 +148,10 @@ Its `engine.hello` names core `0.6` and place `service`, with `paste.receive`, `
 `admin.confirm` where the system confirms. Images and files go through `cbb-helper` on a
 computer, so it lists neither `media.send` nor `media.receive`. Pairing, joining, invitations, a
 new group and a new main device are processes; their states arrive as `process` events and
-through `process.next`. A new main device shows no preview there: the
+through `process.next`. A process belongs to the user who opened it, whom the system names at
+the other end of the connection: its name is 128 random bits, its states go only to that user's
+subscribers, and `process.next`, `process.answer` and `process.close` from another user find no
+such process (`process/unknown`). A new main device shows no preview there: the
 devices that leave the group with the change come as `leave_out` while the process waits for the
 key. `devices.display_name` renames another device, as the root or an admin, in its record. Its
 `group.snapshot` names the conflicts of the records that stop the group, with their devices.
@@ -189,7 +200,11 @@ takes the person's answers with `process.answer`, and ends `done`, `failed` or `
 engine without an event stream answers `process.next`. Before the person joins by a remote invitation,
 `process.read_invite` says whether its text is one and whether it is a phone's. Changing the main
 device shows a preview of who stays; leaving devices out (`leave_out`) shows it again, and
-`confirm` writes the change as the last preview showed it.
+`confirm` writes the change as the last preview showed it. An answer to a `confirm` state (a
+device that used an invitation) carries that state's `version`; one for another version is
+refused with `process/stale`, so a late answer never admits the next device. The core binds the
+answer to the device's fingerprint as well, and on a computer `cbb invite` answers with the
+device's ID.
 
 ## Errors and logs
 

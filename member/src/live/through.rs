@@ -228,7 +228,7 @@ impl Live {
             match l.mesh.pair_handshake(far) {
                 Ok(p) => {
                     if let Err(mpsc::TrySendError::Full(p) | mpsc::TrySendError::Disconnected(p)) = pairs.try_send(p) {
-                        let _ = p.0.shutdown(Shutdown::Both);
+                        let _ = p.sock.shutdown(Shutdown::Both);
                     }
                 }
                 Err(e) => l.logf(&format!("cbb: a pairing through the hub: {}", e.for_log())),

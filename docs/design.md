@@ -352,10 +352,13 @@ The command line, the desktop connector and the console helper speak JSON on the
 admin sockets, which the system's file rights guard (docs/protocol.md, section 8). The desktop
 apps speak the app API on the same sockets (docs/api.md, "The engine in the service"), and
 there the service also asks the system which program connected: only CBB's own programs,
-signed by the same Apple team or Windows certificate as the service, or put beside it by the
-administrator, get answers. A program of a user in the socket's group that is not CBB's cannot
-drive the service through the API, even with the person's confirmation, nor take the remote
-pastes or quick actions a JSON watcher offers to receive.
+signed by the same Apple team or Windows certificate as the service, or in an unsigned build
+put beside it by the administrator, get answers. A program of a user in the socket's group that
+is not CBB's cannot drive the service through the API, even with the person's confirmation, nor
+take the remote pastes or quick actions a JSON watcher offers to receive. On Linux and the other
+Unix systems nothing ties a program to its connection or keeps another program's code out of
+CBB's, so there the socket's group decides alone: every program of a user in it counts as CBB's
+(threat model, "Residual risks").
 
 ### Linux components
 
@@ -610,7 +613,9 @@ it follows two rules of its own (D-128):
    back from the background (both alike), the phone works as a device that always listens
    while it is on screen; closing it and sending it to the background are alike too, and the
    phone then works with its own clipboard again. Opening swaps nothing: a phone whose clipboard changed since the app last saw it (the system's
-   change count, read without the text) sends that copy, as a watcher reports a copy, and
+   change count, read without the text; on Android and Aurora OS, which have none, the text the
+   app last saw, kept in memory only, so that the first opening after a start sends what the
+   clipboard holds) sends that copy, as a watcher reports a copy, and
    otherwise it takes the group's buffer, so a phone that copied nothing never sends back an
    old text. Like any listening device it follows its sync mode: in the mode send an opening
    takes nothing, in the mode receive it sends nothing. A group copy that waited and so did not reach the phone's clipboard is not lost
@@ -923,7 +928,7 @@ prompt, and the service checks that confirmation itself, never what the caller s
 - **This device itself** (muting or unmuting it, its own sync): no prompt.
 - **The group's everyday changes** (removing or renaming a device, freezing an admin, muting
   another device, sending remote pastes, the quick actions, updates): one confirmation lasts
-  five minutes. None of them lets a device in, sends copies anywhere new or lets anything type
+  30 seconds, on computers and phones alike. None of them lets a device in, sends copies anywhere new or lets anything type
   on this computer.
 - **What cannot be undone, changes who holds the group, or lets another device in for good**
   (making a group, leaving it, recovering its root, making a device an admin, the key level;
@@ -934,16 +939,18 @@ prompt, and the service checks that confirmation itself, never what the caller s
   confirmed each time.
 
 Each prompt says what it confirms: its text, then the action as `cbb` writes it, with its
-device (`cbb remove Laptop`), so that a prompt a program raised does not pass for the one the
-user expects. A user has one prompt at a time, and after a cancelled one the next waits 5
+device and every other field of the request that decides what it does (`cbb remove "Laptop"`),
+whole: a character that would hide shows as its code, and a request naming something longer
+than 64 bytes is refused rather than shown cut. So a prompt a program raised does not pass for
+the one the user expects. A user has one prompt at a time, and after a cancelled one the next waits 5
 seconds, doubling up to five minutes; on Windows at most six challenges a minute. The service
 logs every confirmed action with its user.
 
 Who shows the prompt differs. On Linux polkit's agent shows it, with the action the service
 names, and the service paces it. On Windows the service itself shows the action in the user's
 session (`WTSSendMessage`) before it gives the challenge, and paces the challenges; the
-Windows Hello key then signs that action, which the service derives from the request again, so
-a signature confirms no other action or device. On a Mac each operation confirmed each time
+Windows Hello key then signs that action and the SHA-256 of the request's payload, which the
+service derives from the request again, so a signature confirms no other request. On a Mac each operation confirmed each time
 has a right of its own (`tools.cbb.admin.each.make_admin` and so on), whose prompt, naming the
 action, the installer wrote as root, and the service checks the right of the operation it
 takes; the everyday changes share a right whose prompt `cbb` completes with the action, and a
@@ -954,7 +961,7 @@ system's prompt and the user's fingerprint, face or password are what confirm, n
 the admin socket is out of reach, and the service takes it once confirmed:
 
 - **macOS**: rights in the authorization database, `tools.cbb.admin` (shared in the session
-  for 300 seconds), and each time `tools.cbb.admin.each` (an operation not listed) and one
+  for 30 seconds), and each time `tools.cbb.admin.each` (an operation not listed) and one
   `tools.cbb.admin.each.OPERATION` for each operation confirmed each time, all for an
   administrator of the Mac, which the installer writes as root (`cbb confirm-setup`; the
   service, as `_cbb`, cannot), and the uninstaller removes. `cbb` asks for the operation's
@@ -963,8 +970,8 @@ the admin socket is out of reach, and the service takes it once confirmed:
   authorization's external form in the request's `auth`; the service checks that it holds the
   right, without a prompt of its own, and refuses a right that is not in the database, which
   the system's default rule would otherwise decide.
-- **Linux**: two polkit actions of the same names, `auth_admin_keep` and `auth_admin`, for
-  the active session only, which the installer writes to `/usr/share/polkit-1/actions`
+- **Linux**: two polkit actions of the same names, both `auth_admin`, so polkit asks each
+  time, for the active session only, which the installer writes to `/usr/share/polkit-1/actions`
   (`cbb confirm-setup`), owned by the service's user (`org.freedesktop.policykit.owner`), so
   that polkit answers the service about another user's process. A service running as root
   writes them itself at start; one that is not root never tries, and logs at start when they
@@ -974,7 +981,8 @@ the admin socket is out of reach, and the service takes it once confirmed:
   came is refused, so a process that took the ID of one that connected and left is never asked
   about, and the service reads nothing of other users' processes (its unit hides them). The
   action goes to polkit's dialog as the detail `cbb_action`; polkit's agent asks in the user's
-  session, with the fingerprint where it is set up.
+  session, with the fingerprint where it is set up. The service keeps an everyday change's
+  confirmation for that user for 30 seconds itself.
 - **Windows**: Windows Hello. `cbb` makes the user's Windows Hello key once and registers its
   public key with the service as the administrator, through the UAC prompt
   (`confirm-keys.json` in the state folder, by the user's SID). For each confirmation the
@@ -982,7 +990,7 @@ the admin socket is out of reach, and the service takes it once confirmed:
   cannot say it), then gives a challenge on the control socket (`confirm`), bound to that
   action; `cbb` signs it with the key, which shows Windows Hello's prompt, and the service
   checks the signature, for the same action, for the user
-  at the other end, in an active session; it remembers that user's five minutes itself. Only
+  at the other end, in an active session; it remembers that user's 30 seconds itself. Only
   a member of the PC's Administrators group registers a key, and at every confirmation the
   service checks that the user still is one: a user taken out of it loses the key. The key is
   an RSA key of 2048 bits or more; `cbb confirm-key -remove SID` removes one.
@@ -991,11 +999,13 @@ Where nothing confirms (no polkit, a session without an agent, an SSH login, a u
 not), `cbb` exits with 77 and the apps run it as the administrator; a cancelled
 prompt exits with 75 and the apps say nothing. What needs root itself still does: installing
 an update, and joining a group, where `cbb` writes the service's files. Any program of the
-user may start a confirmation, but only the system's prompt passes it, and within the five
-minutes only the everyday changes go through without one. The phones do the same with their
-own keys: on Android the app's own prompt (fingerprint, face or PIN) lets the admin key sign
-for five minutes, never the screen unlock alone and never on a locked phone, while the
-group's root key asks at each signature.
+user may start a confirmation, but only the system's prompt passes it, and within the 30
+seconds only the everyday changes go through without one. The phones do the same with their
+own keys, for the same 30 seconds: on the iPhone one Face ID, on Android the app's own prompt
+(fingerprint, face or PIN), never the screen unlock alone and never on a locked phone, on
+HarmonyOS the system's prompt and on Aurora OS the admin PIN; the group's root key on Android
+asks at each signature. An Android admin key made before 0.6.4 keeps the five minutes the
+Keystore was given when it was made.
 
 ### Images and files
 
@@ -1024,7 +1034,10 @@ as copy: nothing is ever deleted on the source.
 
 Images travel as PNG (screenshots) or JPEG (photos, which would grow about five times as
 PNG); the sender converts HEIC and TIFF, and a receiver converts JPEG to PNG when an
-application asks for PNG. A copied folder keeps its tree, up to 10 000 entries.
+application asks for PNG. A copied folder keeps its tree, up to 10 000 entries. A receiver
+that decodes an image for its clipboard (Windows and the Mac, the Mac app, the Aurora and
+HarmonyOS apps) reads its size from the header first and decodes none past about 48
+megapixels (384 MiB decoded): a small file of very many pixels stays a file.
 
 HTML is read next to the text, never with a secret, and goes as a copy with images or files
 whose text is its alternative, so the phones and the devices without HTML get the text.
@@ -1923,6 +1936,15 @@ no secrets and BASIC's lines need Enter.
   bracketed (cmd.exe, sh), which no target can tell, so without the leave for Enter such
   a text is refused on every target. So a paste can at most put text in front of the
   user, not run it.
+- **The user's own consent, as that user.** The service's switches alone do not make a
+  session press Enter or skip the lock check: `cbb paste-receive on -enter` and
+  `-no-lock-check` also write them in the settings of the user who runs it
+  (`paste-consent.json` in the user's cbb settings folder, under `sudo` for the user who
+  ran it and for root, whose text console helper reads root's), and the session's agent,
+  the tmux and console helpers and the Mac app press Return (after a paste, or for a line
+  break typed or put on a console) or skip the lock check only when that file allows it
+  too. The service's account cannot write it, so taking that account does not let it type
+  and run a command in a user's session. The Next's consent is its own `.cbb install`.
 - **Any admin turns it off on any member** with a signed command, like sync on and off
   (D-55), when an admin device is lost: it takes effect at once, needs no consent, and only
   the device's own user turns it on again.
@@ -2120,9 +2142,15 @@ wire format and the keys are in docs/protocol.md, section 16.
 - **The key never sits in CI.** The release workflow builds the files and the Docker image
   into a draft and stops. `release-sign publish` on the owner's Mac checks the build
   attestations against the tag the owner pushed, signs, checks the result under the pinned
-  roots and publishes the release. Only then a second workflow checks the signature and
-  updates Homebrew. A stolen GitHub token can publish files but not a manifest any program
-  accepts.
+  roots and publishes the release, after comparing the files GitHub serves with those it
+  checked, just before and just after publishing (one that differs after is deleted). Only
+  then a second workflow checks the signature and updates Homebrew. A stolen GitHub token can
+  publish files but not a manifest any program accepts.
+- **The installer itself.** `get.sh` and `get.ps1` check everything they install, but nothing
+  checks them before they run: `curl | sudo sh` runs what the server sends. The release
+  notes therefore give the install line that downloads `get.sh` and checks its SHA-256
+  first, and `release-sign publish` refuses notes whose SHA-256 is not that of the `get.sh`
+  it signs into `release.json`.
 - The check refuses a signature that fails, an expired `keys.json` or `stable.json`, a
   version lower than the highest the device has ever seen (not only the installed one), and
   a file whose SHA-256 differs. `get.sh` and `get.ps1` carry the root keys and check the
@@ -2490,7 +2518,11 @@ service. The rest of the plan is in [roadmap.md](roadmap.md#device-keys-in-hardw
   again without the mark. The engine remembers secret texts, including the marked items it
   skipped, and such an offer makes no event (see the sync model).
 - Explicit actions may carry a secret: "send even if secret" on the Mac and the console
-  paste. Secret events are kept only in memory and
+  paste.
+- A phone sends a marked copy as a secret when the person sends it: the iPhone reads
+  `org.nspasteboard.ConcealedType`, Android `android.content.extra.IS_SENSITIVE`, and Aurora
+  OS the `x-kde-passwordManagerHint` type. HarmonyOS's pasteboard has no such mark, so its
+  copies go as ordinary ones. Secret events are kept only in memory and
   expire after their own lifetime (the group's, 60 seconds by default), judged by the event's age. When a secret that a connector
   wrote expires, the connector gives up the clipboard, so the desktop does not keep it.
 - Secrets stay out of swap where the system allows it: on Linux the service's unit sets

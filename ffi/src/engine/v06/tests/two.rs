@@ -55,7 +55,11 @@ impl Phone {
     }
 
     fn answer(&self, p: &str, a: api::process_answer::Answer) -> Result<R, api::Error> {
-        self.c().call(Op::ProcessAnswer(api::ProcessAnswer { process: p.into(), answer: Some(a) }))
+        self.c().call(Op::ProcessAnswer(api::ProcessAnswer {
+            process: p.into(),
+            answer: Some(a),
+            ..Default::default()
+        }))
     }
 
     /// The process's states from version v on until one want takes,
@@ -215,6 +219,42 @@ fn a_new_phone_joins_by_the_main_devices_window() {
     assert_eq!(tiles, [r.id(), b.id()], "the tiles, this device first");
     // In a group, it joins no other.
     assert_eq!(b.open(join_qr(&code.qr)).unwrap_err().code, "group/already");
+}
+
+/// A device of the home network that opens pairings and sends nothing
+/// never holds the window: the new phone joins all the while, and no try is
+/// counted against the window.
+#[test]
+fn a_dialer_that_sends_nothing_keeps_no_one_out() {
+    use p256::pkcs8::EncodePrivateKey as _;
+    let (r, _) = root("silent");
+    let (w, code) = window(&r);
+    let port = u16::try_from(code.announce.as_ref().expect("the window's port").port).unwrap();
+    let stranger = p256::ecdsa::SigningKey::from_slice(&[9; 32]).unwrap();
+    let der = stranger.to_pkcs8_der().unwrap().as_bytes().to_vec();
+    let silent = || {
+        let cfg = cbb_core::tls::bykey::client(
+            &cbb_core::tls::bykey::OwnKey::pkcs8(&der).unwrap(),
+            None,
+            cbb_core::tls::bykey::any_key(),
+            cbb_core::alpn::PAIR,
+            &cbb_member::tls::clock(),
+        )
+        .unwrap();
+        let sock = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+        let mut s =
+            cbb_core::tls::Session::client(std::sync::Arc::new(cfg), cbb_core::tls::bykey::unsent_name()).unwrap();
+        cbb_member::tls::handshake(&mut s, &sock, "the handshake").unwrap();
+        (sock, s)
+    };
+    let _held = [silent(), silent()];
+    let b = Phone::new("silent-tablet", "Tablet", false);
+    let (j, _) = b.open(join_qr(&code.qr)).unwrap();
+    let e = b.end(&j);
+    assert!(matches!(e, Ps::Done(_)), "{e:?}");
+    let Ps::Done(admitted) = r.end(&w) else { panic!() };
+    assert_eq!(admitted.device.unwrap().name, "Tablet");
+    assert_eq!(r.retries(&w), 0, "the silent dialers counted no try");
 }
 
 #[test]

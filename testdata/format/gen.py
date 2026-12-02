@@ -297,6 +297,19 @@ CTX_FETCH = b"cbb recovery fetch v3"
 T0 = 1793000000000  # 2026-10-26, display only
 
 
+def hidden_char(ch):
+    """A character a list must not show as it is (core/src/format/mod.rs,
+    is_hidden): controls, the line and paragraph separators, the bidi
+    controls and marks, and the default-ignorable characters but the
+    zero-width joiner and U+FE00 to U+FE0F."""
+    o = ord(ch)
+    return (o <= 0x1f or 0x7f <= o <= 0x9f or o in (0xad, 0x34f, 0x61c, 0x3164, 0xfeff, 0xffa0)
+            or 0x115f <= o <= 0x1160 or 0x17b4 <= o <= 0x17b5 or 0x180b <= o <= 0x180f
+            or 0x200b <= o <= 0x200c or 0x200e <= o <= 0x200f or 0x2028 <= o <= 0x202e
+            or 0x2060 <= o <= 0x206f or 0xfff0 <= o <= 0xfff8 or 0x1bca0 <= o <= 0x1bca3
+            or 0x1d173 <= o <= 0x1d17a or 0xe0000 <= o <= 0xe0fff)
+
+
 def _bounds():
     """The core's registry of bounds (core/src/bounds.rs, written out as bounds.json):
     the numbers the vectors below are built at."""
@@ -663,7 +676,8 @@ def record_vectors():
     bad_body("control character in a name", "records/device/name", m)
     for what, ch in [("a C1 control", "\u009b"), ("a line separator", "\u2028"),
                      ("a paragraph separator", "\u2029"), ("a right-to-left override", "\u202e"),
-                     ("a bidi isolate", "\u2066")]:
+                     ("a bidi isolate", "\u2066"), ("a zero-width space", "\u200b"),
+                     ("a soft hyphen", "\u00ad"), ("a byte order mark", "\ufeff")]:
         m = dict(lap_m)
         m[11] = "Lap" + ch + "top"
         bad_body("name with " + what, "records/device/name", m)
@@ -3553,7 +3567,7 @@ def orders_rule(t, b):
         return "take" if 10 not in o or (isinstance(o[10], int) and 1 <= o[10] <= 2592000000) else "orders/mute"
     if t == 10:
         name = o.get(10)
-        hidden = lambda ch: ord(ch) < 0x20 or 0x7f <= ord(ch) <= 0x9f or 0x2028 <= ord(ch) <= 0x202e or 0x2066 <= ord(ch) <= 0x2069
+        hidden = hidden_char
         if not (isinstance(name, str) and 1 <= len(name.encode()) <= 32 and not any(hidden(ch) for ch in name)):
             return "orders/device"
         if 11 in o:
@@ -3569,7 +3583,7 @@ def orders_rule(t, b):
 
 
 def _plain(x, most=255):
-    hidden = lambda ch: ord(ch) < 0x20 or 0x7f <= ord(ch) <= 0x9f or 0x2028 <= ord(ch) <= 0x202e or 0x2066 <= ord(ch) <= 0x2069
+    hidden = hidden_char
     return isinstance(x, str) and 1 <= len(x.encode()) <= most and not any(hidden(ch) for ch in x)
 
 

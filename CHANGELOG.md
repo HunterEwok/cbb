@@ -7,6 +7,139 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
+- The phone apps offer **Send as a secret**: beside **Send** in the Share menu for a text, and in
+  the menu of a long press on the app's icon (Aurora OS: in the share menu).
+- The apps and `cbb status` show a device that two admins admitted differently: it stays blocked
+  until the main device admits it itself, removes it, or removes one of the two admins.
+- The push service keeps several connections to Apple's and Google's push services, so pushes
+  of different groups never wait on each other; each address has one push with them at a time.
+
+### Changed
+- On Linux the service lets the programs of a user in the socket's group use the app API, as
+  the socket's own rules say; the limit is in the threat model.
+- A stopped group's members exchange only their records with a peer.
+- The Android and Aurora OS apps keep the clipboard they last saw in memory only; after a
+  start, the first opening sends what the clipboard holds.
+- On Android, only the home screen the user chose opens the Send shortcut without a question.
+- The bug report receiver answers 503 past a break's count for the day, so that apps keep the
+  report and send it later.
+- On the control socket only the user at the screen allows or cancels a bug report.
+- A confirmed everyday admin change on a computer lasts 30 seconds instead of five minutes; on
+  Linux polkit asks each time and the service keeps the 30 seconds itself.
+- An admin prompt shows every field of the request whole, and refuses one that names something
+  longer than 64 bytes; on Windows the Windows Hello signature covers the whole request and its
+  payload (`cbb confirm v3`, and `message` in `host.admin.confirm`).
+- A pairing connection reaches a pairing window, on a phone or a computer, only once its first
+  frame came, so one that sends nothing no longer keeps other devices out.
+- The admin's answer about a device that used an invitation names that device (its state's
+  version in the app API, its fingerprint in the core, its ID on a computer): a late answer no
+  longer admits the next device.
+- The phones' core forgets the recovery key once the person answered the recovery sheet or the
+  change of the main device ended, and keeps it and the YubiKey PIN in memory that is wiped.
+- The iPhone's share extension holds no keychain access group: it only queues what it shares
+  for the app, and `repocheck` keeps each iPhone bundle to the keychain groups it needs.
+- An iPhone that its group removed deletes that group's push keys and secrets when it leaves,
+  as Android does: it keeps the group's tag after the group stops listing it.
+- The phones send a copy that a password manager marked as a secret: the iPhone reads the
+  concealed type, Android the sensitive mark, and Aurora OS KDE's password manager hint.
+- The iPhone and Android apps keep the key that wraps their engine folder's local key in the
+  keychain or behind a Keystore key (`EngineConfig.folder_key`), so the folder alone opens
+  nothing; a key kept in the clear is wrapped at the next start. The iPhone keeps its folders
+  out of the device's backups.
+- The HarmonyOS and Aurora OS 5 apps wrap their engine folder's local key too: HarmonyOS with a
+  key sealed by HUKS, Aurora OS 5 with a key derived inside the app's OP-TEE token.
+- The HarmonyOS app commits its `ohpm` lock files, so a build installs the versions and hashes
+  they name.
+- The iPhone's member key lives in the Secure Enclave, signing without Face ID; a keychain
+  key from an earlier version is made again there while the phone is in no group, and a
+  simulator's keychain key goes to the group as a key in a file.
+- A copy's push notification, which shows its text, goes when the group's copy lifetime ends
+  (Android by itself, the iPhone the next time the app runs); the iPhone writes the group's
+  copies to its clipboard for this device only, so Universal Clipboard does not carry them, and
+  marks a received secret concealed.
+- The iPhone and Android apps close the making of a group once its recovery sheet is kept, and
+  offer no Remove for the main device, which changes only with the recovery key; the texts that
+  said an admin phone moves the group to itself are gone.
+- Push on the phones is off until the person turns on **Notify me when the app is closed**,
+  whose note now says what the push services learn.
+- One confirmation lasts 30 seconds on the phones too: one Face ID on the iPhone, a new
+  Android admin key's Keystore window, and the Aurora admin PIN's login (D-137).
+- On Windows the service opens the process at the other end of a control connection when it
+  accepts it and holds it while the connection lives, and trusts it only while it runs.
+- On a Mac the service's own copy of `cbb` sits in `/Library/Application Support/cbb-bin`;
+  an update moves it there.
+- Every build uses the Rust that `rust-toolchain.toml` names, and every Cargo run in CI keeps
+  `Cargo.lock` (`--locked`); the check's linters install by hash from `.github/tools`, which
+  Dependabot updates; the HarmonyOS build fails when `ohpm install` changes a lock file; the
+  Android builds resolve every dependency to the versions in their lock files
+  (`gradle.lockfile`), and their verification metadata covers the parent POMs and BOMs read
+  with an empty Gradle cache.
+
+### Fixed
+- Stricter checks of names, window links, CBOR documents, intros and records from a device the
+  group does not know yet, in the core and in the Go helper.
+- Stricter checks of what members, hubs, the relay, the forwarder and the push service take
+  from the network, and of what release-sign publishes.
+- Files shared to the HarmonyOS app and copies pasted with `cbb paste -o` are written only
+  where they belong.
+- An Android key attestation proves a key only when the Keystore made it; an imported key, or
+  a description that does not say, is a key in hardware.
+- The pairing window's code and digits, the joining page and an invitation's QR code stay out of
+  screenshots and the recent apps' preview on Android and HarmonyOS, and go blank in the iPhone's
+  app switcher; so does the recovery sheet on HarmonyOS.
+- On Android, an action that ends takes away only its own permission for the group's key to
+  sign, never that of another action still open, as on the iPhone.
+- Phones keep dialing the group's devices when the home network says one is gone or announces it
+  at another address, and among many devices found prefer those the group's records name, as
+  computers do; the Android and iPhone apps keep at most as many found devices as a group has.
+- The HarmonyOS app keeps only the group's latest received images or files, deletes them when it
+  starts, and deletes them and what the Share menu left to send when the phone leaves the group.
+- On HarmonyOS only the app's own widget turns sync off or on; another app that opens CBB with
+  that action only opens it.
+- The HarmonyOS app's lines in the system log are private there unless error details are on, and
+  its QR reader refuses a frame size out of range before it computes with it.
+- The Aurora OS app's labels show text as plain text, never as markup, and repocheck keeps it so.
+- The Aurora OS app checks a new admin PIN's rule on bytes it wipes, and its PIN dialogs forget
+  the PIN once they hand it over.
+- The Bluetooth keyboard of Linux computers and the Aurora OS app sends what it types only to a
+  paired host and only through BlueZ, and answers no other program on the system bus.
+- The forwarder ends a hub's registration when the hub sends anything after it, retries an
+  accept error that passes and stops on any other, instead of spinning.
+- The Apple TV remote refuses a property list whose count runs past its end.
+- The forwarder keeps a period's newest credential when an older one checked meanwhile is
+  kept; bounds the sessions of a group and of one client address; does not move a hub to
+  another hub's or a client's address on a hello; and charges a client's handshakes to its
+  group once they match it, so that handshakes forged from its address do not keep it out.
+- The keys helper of Linux computers reads a short line and serves a few connections at a time.
+- A session presses Enter after a remote paste, types a line break, or skips the lock check only
+  when its user allowed it as that user too: `cbb paste-receive on -enter` and `-no-lock-check`
+  write the user's own `paste-consent.json`, which the desktop connector, the tmux and console
+  helpers and the Mac app read. Run `cbb paste-receive on` with your flags once after updating.
+- A Linux computer's Bluetooth keyboard shows the device that asks to pair and lets it bond only
+  on the user's yes, one device each time, authorizes only its HID service and only for that
+  device, and `cbb keyboard` lists the paired devices and forgets one (`accept`, `refuse`,
+  `forget`).
+- A TV's name, from the network or the user, is kept and logged with printable characters only,
+  at most 64.
+- The Mac, the Mac app and the Aurora OS and HarmonyOS apps read a received image's size first
+  and decode none of more than about 48 megapixels for the clipboard.
+- FreeBSD: the firewall script rewrites `pf.conf` through a file beside it, never through one in
+  `/tmp`, and the service's supervisor keeps its pid file in `/var/run`, root's own.
+- Windows: the installer makes the data folder with its narrow access list in the same step, so
+  nothing in it is ever open to other users, and removes the old `run` folder without following
+  links in it.
+- `release-sign` runs only the Secure Enclave script built into it (or the one
+  `CBB_RELEASE_SIGN_DIR` names), from a new private folder, and `publish` compares the files GitHub
+  serves with those it checked just before and after publishing, deleting a release that changed.
+- The release notes install with `get.sh` checked against its SHA-256 before it runs, on macOS
+  too, and `release-sign publish` refuses notes that do not pin the `get.sh` it signs.
+- The release builds with zig and cargo-zigbuild pinned by hash, with one pinned Rust version
+  (`packaging/build.sh`), and checks the Gradle wrapper beside the Android release key.
+- Gradle checks every dependency of the Android apps against its SHA-256
+  (`verification-metadata.xml`, for the app and for the kit).
+- The Apple apps' projects come from XcodeGen pinned by its SHA-256 (`apps/ios/xcodegen.sh`), and
+  their builds take exactly the Swift packages the kit's `Package.resolved` names, the ones the
+  SBOM lists.
 - A published release sends the Android bundle to RuStore's moderation through RuStore's API,
   with the Russian "What's new" of its version.
 - Store screenshots of the app on a tablet for RuStore and Google Play, 1920 by 1080, in English

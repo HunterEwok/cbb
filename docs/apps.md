@@ -101,7 +101,10 @@ In the user interface, the device that holds the group's root key is called the 
        **Sync** when in a group (it has no long press and does nothing without a group).
        **Share > Connect Beyond Borders** (`ShareViewController.swift`) accepts text, links, images,
        or files up to 50 MiB, stores them in `ShareQueue` inside the `group.tools.cbb` app group,
-       and sends them on the next foreground launch. Ad-hoc debug builds lack the app group
+       and sends them on the next foreground launch. For a text or a link it offers **Send** and
+       **Send as a secret** (the item's `secret` flag). The quick action **Send as a secret** in the
+       menu of a long press on the app's icon (`UIApplicationShortcutItems`, `QuickActions.swift`)
+       makes that opening sync as the button does, the clipboard's text going as a secret. Ad-hoc debug builds lack the app group
        entitlement, so their share extension reports no group.
      - **Android:** The **Send clipboard** home-screen widget (`SendWidget`), ongoing notification
        **Send** action, accessibility button/gesture, and the **Send** shortcut of the app's icon swap the
@@ -142,13 +145,20 @@ In the user interface, the device that holds the group's root key is called the 
      - **Aurora OS:** `Downloads/CBB/<timestamp>` for files, `Pictures/CBB` for a single image (also
        copied to the clipboard), and `Videos/CBB` for a single video.
      - **HarmonyOS:** Single received image goes to the pasteboard; other files wait for the user to
-       save through `DocumentViewPicker`.
+       save through `DocumentViewPicker`. Only the latest copy's files are kept in the app's
+       `received/` folder: the next copy, a restart and leaving the group delete them.
 
 3. **Add a device.** Opens a 5-minute pairing window on the main device or an admin phone
    (`PairingView.swift` / `AddDeviceView.swift`, `Pairing06.kt`, `WindowPage.qml`,
    `OpenWindow.ets`), showing a QR code and 6 digits while announcing `_cbb._tcp` (`p=1`, `f`, `i`)
    on the home network. The joining device scans the QR code or enters the 6 digits and joins
    directly without a second confirmation prompt.
+   The window's page, the joining page and an invitation's QR code are kept out of screenshots,
+   screen recordings and the recent apps' preview, as the recovery sheet is: `FLAG_SECURE` on
+   Android, the window's privacy mode on HarmonyOS (`common/Private.ets`). iOS lets no app refuse
+   a screenshot, so there those pages and the recovery sheet only go blank in the app switcher
+   (`Shielded.swift`); Aurora OS shows the app's cover there, never a page, and has no way to
+   refuse a screenshot either.
 
 4. **Devices** (tiles on Home and each device's detail card). Each tile shows the device glyph
    (laptop, computer, phone, tablet, TV, board, server, router, game console, watch, retro computer,
@@ -287,6 +297,7 @@ details** is on, each row also shows its code and `detail` text.
 | `recovery_fork` | `stop` | — | Recovery key signed two changes at one step; group halted permanently. |
 | `root_two_histories` | `stop` | — | Main device key signed two histories; group waits for main device resolution or recovery. |
 | `admins_conflict` | `stop` | — | Two admins conflict over a device; main device must resolve. |
+| `admits_conflict` | `warn` | `devices` | Two admins admitted these devices differently, so they count for nothing until the main device admits each itself, removes it, or removes one of the two admins. |
 | `owner_disagrees` | `stop` | `devices` | Peers follow a different main device; leave and join again. |
 | `frozen` | `stop` | — | Group records froze this device's keys. |
 | `nothing_here` | `stop` | — | Group records grant this device no clipboard exchange. |
@@ -435,12 +446,14 @@ snapshot, posting local notifications for each enabled event kind (all enabled b
   `BackgroundRefresh.swift`, `apps/ios/NotificationService/NotificationService.swift`): Five event
   switches—devices joined or removed, admin changes, freezes or unfreezes, main-device changes
   (`takeover`), and hub unreachable for 2 minutes (`Notifier.hubGrace = .seconds(120)`). With
-  **Notify me when the app is closed** enabled (default in release builds carrying the app group),
+  **Notify me when the app is closed** turned on (off until the person turns it on; release builds carrying the app group),
   group peers wake the phone through a sealed push decrypted in `NotificationService` via
   `PushVault` (showing up to 300 characters with a **Copy** action for ordinary text, never secrets,
-  or an event notice). Otherwise, `BackgroundRefresh` requests iOS `BGAppRefreshTask` (`tools.cbb.refresh`),
+  or an event notice). A copy's notification goes once the group's copy lifetime has passed, the
+  next time the app runs (`Notifier.clearCopies`); Android's goes by itself (`setTimeoutAfter`).
+  Otherwise, `BackgroundRefresh` requests iOS `BGAppRefreshTask` (`tools.cbb.refresh`),
   waiting up to 20 seconds for an online peer plus 3 seconds for records without touching the
-  clipboard. Release builds request notification permission at launch through `PushSetup.start()`;
+  clipboard. Turning the switch on requests notification permission (`PushSetup.set(on:)`);
   otherwise `Notifier.askOnce()` asks when first joining a group.
 - **Android** (`apps/android/app/src/main/kotlin/tools/cbb/GroupEvents.kt`, `SyncService.kt`,
   `PushSetup.kt`, `PushPlatform.kt`): Same 5 switches and 7 events (sorted by name, removals last,
@@ -456,7 +469,8 @@ snapshot, posting local notifications for each enabled event kind (all enabled b
   changes, freezes or unfreezes, main-device changes; it does not implement the 2-minute hub-unreachable
   event). The app cover displays sync/mute state, connected device count, last copy, and latest
   event, with **one** cover action to pause or resume sync. System sharing (`ShareProvider`,
-  `X-Share Method text` and `X-Share Method files`) sends text, images, and files up to 50 MiB.
+  `X-Share Method text`, `secret` and `files`) sends text, images, and files up to 50 MiB; the
+  `secret` method, **Send as a secret**, sends a text as a secret.
   Opening the app applies the opening rule (D-128) via the core's `opened` and `took` calls against
   a stored clipboard SHA-256 hash (`board/seen`). Incoming copies write to the clipboard only while
   `ApplicationActive`; single images save to `Pictures/CBB` (and clipboard), single videos to
@@ -664,7 +678,7 @@ Google Play requires this prominent disclosure for an app that is not an accessi
 2. Shows a 1-pixel `TYPE_ACCESSIBILITY_OVERLAY` window briefly to gain input focus (falling back to
    a non-exported transparent `SendActivity` after 700 ms), reads the clipboard, and sends it to the
    group. Copies marked `android.content.extra.IS_SENSITIVE` (password managers and received
-   secrets) are skipped automatically, while manual taps still send them.
+   secrets) are skipped automatically, while manual taps still send them, as secrets.
 3. On Android 12 and later, the system displays "CBB pasted from your clipboard" on each read.
 
 Permissions declared in `apps/android/app/src/main/res/xml/accessibility_copy.xml`:
@@ -687,13 +701,16 @@ restricted settings** before Android lets the user enable an accessibility servi
 - Home-screen widget **Send clipboard** (`SendWidget.kt`).
 - **Send** action in the ongoing service notification.
 - Text selection (`ACTION_PROCESS_TEXT`) and **Share > Send to the computers**
-  (`OutsideSendActivity`, exported). Prompts **Allow** or **Always for this app**, identifying the
+  (`OutsideSendActivity`, exported), and beside them **Send as a secret** (`OutsideSecretActivity`,
+  for a text, also a shortcut in the menu of a long press on the icon), which sends the text, or
+  the clipboard, as a secret. Prompts **Allow** or **Always for this app**, identifying the
   calling app only from Android's system referrer (ignoring intent extras). Approved apps appear in
   Settings with an option to **Ask every app again**.
 - **Send** shortcut of the app's icon (`res/xml/shortcuts.xml`, opening `OutsideSendActivity`):
   in the menu of a long press on the icon, and its own icon once dragged to the home screen, so the
   launcher lists one app. Gesture apps that start shortcuts can use it. Launches from the home
-  screen or system UI sync immediately; launches from any other app prompt with **Always for this
+  screen the user chose or the system UI sync immediately; launches from any other app, even one
+  that says it is a home screen, and a Share without text prompt with **Always for this
   app** so another app cannot silently pull group copies onto the clipboard.
 - System accessibility button or gesture when **Clipboard sync** is enabled.
 - Opening the app (opening-app rule).
@@ -756,10 +773,21 @@ Xbox and Nintendo Switch require USB HID such as the Nano ESP32).
 `cbb-helper` (`internal/peripheral/keyboard_linux.go` and `internal/blekeyboard`) to register a HID
 over GATT (HOGP) service with BlueZ, preserving classic Bluetooth input devices. `cbb keyboard pair`
 makes the adapter discoverable for 2 minutes with a temporary default `NoInputNoOutput` pairing
-agent. Bonded hosts (up to 16) are tracked in `keyboard-hosts` so stale authentication bonds are
-removed automatically. Uses the same US and Russian layout tables (`internal/keyboard`, verified
+agent. The agent shows the first device that asks to pair (its name, printable characters only,
+and its address) and lets it bond only on the user's yes within 20 seconds: at the terminal
+`cbb keyboard pair` asks, elsewhere `cbb keyboard accept ADDRESS` or `refuse ADDRESS` answers.
+It takes one device a window, which then closes, makes that device trusted, and authorizes only
+the HID service and only for it; any other device or service is refused. `cbb keyboard` lists
+the paired hosts and `cbb keyboard forget ADDRESS` removes one, never another of the computer's
+Bluetooth devices. Bonded hosts (up to 16) are tracked in `keyboard-hosts` so stale
+authentication bonds are removed automatically. Uses the same US and Russian layout tables (`internal/keyboard`, verified
 against `testdata/interop/keyboard.json`) and tests against a fake BlueZ on a private D-Bus
 (`internal/blekeyboard/bluetest`).
+
+On Linux and Aurora OS alike the input reports notify only over an encrypted link
+(`encrypt-notify`), so a host that did not pair cannot subscribe to what is typed; the keyboard's
+D-Bus objects answer only the bus name that owns `org.bluez`, and its reports go to that name
+alone rather than to every program on the system bus.
 
 **Aurora OS Bluetooth LE keyboard:** `apps/silica/src/blekeyboard.cpp` registers the same HID over
 GATT service with BlueZ using the sandbox `Bluetooth` permission, obtaining HID reports and the
@@ -807,15 +835,21 @@ app therefore uses an app-specific PIN enforced by OP-TEE wherever iPhone uses F
   second token in slot `"APP"`, initialized with the user's PIN and an SO PIN that is replaced with
   an unstored random value once the user's PIN succeeds (verified directly against the token rather
   than clearable app settings). Other apps cannot access either token.
+- **Folder key (`KeyStore::folderKey`):** The member token also holds a secret key `cbb-folder`,
+  never extractable; HMAC-SHA256 under it of a fixed label is the 32-byte key that wraps the
+  engine folder's local key (`EngineConfig.folder_key`), so the folder's files alone open
+  nothing. The file store of Sailfish OS and Aurora 4 gives no folder key: a key beside the
+  folder would guard it no better than the folder's own permissions.
 - **PIN rules and prompts (`src/pinrule.h`, `tests/pinrule_test.cpp`):** Required before generating
   or signing with the admin key (creating a group, adding devices, device admin actions, main-device
   settings, changing the main device). A new or changed PIN must be 6 to 64 digits and pass
   `pinrule.h` checks rejecting repeats, runs, doubled patterns, 5 or more identical digits, two
   simple segments, palindromes, counting pairs, 6- and 8-digit dates, year-suffix repeats, and 80
   common keypad PINs (existing pre-rule PINs of 4+ characters still unlock their token). The PIN
-  dialog advises not to reuse the phone's unlock code. Once handed to OP-TEE, the PIN is wiped from
-  memory; the token stays logged in for 5 minutes from last use and logs out immediately when the
-  app leaves the foreground. **Settings > Change the admin PIN** updates it after verifying the
+  dialog advises not to reuse the phone's unlock code. Once handed to OP-TEE, the app wipes its own
+  bytes of the PIN (the rule is checked on a copy it wipes too) and clears the dialog's fields; the
+  copies Qt Quick keeps of a field's text are out of its reach. The token stays logged in for 30
+  seconds from last use (D-137) and logs out immediately when the app leaves the foreground. **Settings > Change the admin PIN** updates it after verifying the
   current PIN.
 - **Wrong PIN lockout:** OP-TEE enforces 7 attempts. The dialog reports remaining tries from token
   flags and the app's counter (saying only that some tries were used if the local counter was lost).
@@ -950,7 +984,10 @@ sync, Lab, and `Before06.ets` for incompatible pre-`group.cbor` directories.
 - **Keys (`cpp/keys.cpp`, `ets/core/Keys.ets`):** P-256 keys in HUKS inside the TEE (level
   `hardware`). The member key signs silently; the admin/root key requires User Authentication Kit
   (face, fingerprint, or PIN at ATL3) with a 30-second auth timeout (`tokenReuse = 25` s) so
-  multi-signature operations prompt once.
+  multi-signature operations prompt once. The key that wraps the engine folder's local key
+  (`EngineConfig.folder_key`, `Keys.folderKey`) is 32 random bytes in `${filesDir}/folder-key`,
+  sealed with AES-256-GCM by the HUKS key `cbb-folder` that never leaves the TEE; a file that is
+  there but does not open is never replaced by a new key.
 - **Clipboard and Share (`common/Clipboard.ets`, `common/Share.ets`, `shareextability/`,
   `model/ShareQueue.ets`):** Incoming copies write freely while in the foreground (secrets set
   `ShareOption.LOCALDEVICE` and clear on TTL if unchanged). Reading the clipboard uses the system
@@ -959,7 +996,10 @@ sync, Lab, and `Before06.ets` for incompatible pre-`group.cbor` directories.
   swaps the clipboard. **Share > CBB** (`ShareExtAbility`, `pages/ShareSheet.ets`) queues text,
   links, images, or files up to 50 MiB in `${filesDir}/share-queue/` (`ShareQueue.ets`, each item's
   `item.json` written last), as the iPhone's Share extension does; the app sends the queue the next
-  time its engine starts, and the sheet says so. Single received images go to the pasteboard; other files wait for saving via
+  time its engine starts, and the sheet says so. A text waits on the sheet for **Send** or **Send as
+  a secret**; the app's shortcut **Send as a secret** (`shortcuts_config.json`, action `secret`)
+  swaps the clipboard as the paste button does, its text going as a secret. A copy whose share
+  option is not cross-device goes as a secret. Single received images go to the pasteboard; other files wait for saving via
   `DocumentViewPicker`.
 - **QR codes (`common/Scan.ets`, `components/QrView.ets`):** Scan Kit reads pairing windows,
   invitations, and recovery sheets. `QrView.ets` renders QR codes from core modules for **Add a
@@ -982,6 +1022,9 @@ sync, Lab, and `Before06.ets` for incompatible pre-`group.cbor` directories.
   **Sync clipboard** (`SyncCard.ets`: sync button plus sync-toggle/online-count row), app-icon
   long-press shortcut, Intents Kit (`SyncClipboard` and `ToggleSync`), and Live View (`Live.ets`:
   adding a device, away from home, and quick-sync result; requires Huawei Live View approval).
+  The app's ability is exported, so it turns sync off or on only for a tap that carries the random
+  token kept with the widget's state (`common/Widgets.ets`); a sync from anywhere sends only to
+  the user's own group, after the system lets the app read the pasteboard.
 - **Bluetooth LE keyboard (`model/Keyboard.ets`, `pages/Keyboard.ets`):** Serves HID over GATT via
   `@kit.ConnectivityKit` (`ble` GATT server and advertising) using core report maps and reports,
   typing the clipboard on `PasteButton` tap. Omits the report-mode LED output characteristic (`2a4d`

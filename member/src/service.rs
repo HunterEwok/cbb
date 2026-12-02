@@ -1326,7 +1326,15 @@ impl Service {
     /// confirm it with the system's prompt (confirm.rs), where this system
     /// has one, one prompt of a user at a time. The JSON requests and the
     /// app API's go through the same gate.
-    fn gate(&self, out: &UnixStream, h: &Header, admin: bool, accepted: u64) -> Result<()> {
+    fn gate(&self, out: &UnixStream, h: &Header, payload: &[u8], admin: bool, accepted: u64) -> Result<()> {
+        // The device's consent to send its bug reports is the user's at the
+        // screen to give or take back, not any program's in the group.
+        if !consent_taken(admin, &h.op, || peer::may_take(peer::uid(out), DESKTOP, peer::at_screen_surely)) {
+            return Err(Error::msg(format!(
+                "{:?} answers this device's bug report, which only the user at the screen does",
+                h.op
+            )));
+        }
         if !control::needs_admin(h) || admin {
             return Ok(());
         }
@@ -1341,7 +1349,7 @@ impl Service {
         let user = peer::uid(out).map(|u| u.to_string()).unwrap_or_default();
         let res = if crate::confirm::supported() {
             self.prompts.begin(&user, Instant::now()).and_then(|()| {
-                let res = crate::confirm::check(out, h, accepted);
+                let res = crate::confirm::check(out, h, payload, accepted);
                 self.prompts.end(&user, &res, Instant::now());
                 res
             })
@@ -1414,7 +1422,7 @@ impl Service {
             let _ = control::write(&mut out, &answer);
             return;
         }
-        if let Err(e) = self.gate(&out, &m.header, admin, accepted) {
+        if let Err(e) = self.gate(&out, &m.header, &m.payload, admin, accepted) {
             let _ = control::write(&mut out, &control::failure(&e));
             return;
         }
@@ -2163,6 +2171,13 @@ fn act_takers<T>(
 mod api;
 pub(crate) mod on_live;
 
+/// Whether the service takes op from its caller: an answer to this
+/// device's bug report only on the admin socket or from the user at the
+/// screen (at_screen), anything else here.
+fn consent_taken(admin: bool, op: &str, at_screen: impl FnOnce() -> peer::Verdict) -> bool {
+    admin || !control::is_consent_op(op) || at_screen() == peer::Verdict::Allowed
+}
+
 #[cfg(test)]
 mod tests {
     #[cfg(unix)]
@@ -2255,7 +2270,7 @@ mod tests {
 
     #[cfg(unix)]
     use super::ControlUsers;
-    use super::{MAX_CONTROL_PER_USER, accept_control};
+    use super::{MAX_CONTROL_PER_USER, accept_control, consent_taken};
 
     /// Without the app a Mac says that it pastes through it; a console its
     /// user did not allow is named as such.
@@ -2270,6 +2285,20 @@ mod tests {
     use crate::sys::{UnixListener, UnixStream};
     use std::io::Read;
     use std::time::Duration;
+
+    /// The device's consent to send bug reports: given or taken back only
+    /// on the admin socket or by the user at the screen.
+    #[test]
+    fn only_the_user_at_the_screen_answers_a_bug_report() {
+        use crate::peer::Verdict::{Allowed, Refused, Unchecked};
+        for op in ["bug_allow", "bug_cancel"] {
+            assert!(consent_taken(false, op, || Allowed));
+            assert!(!consent_taken(false, op, || Refused), "{op}");
+            assert!(!consent_taken(false, op, || Unchecked), "{op}");
+            assert!(consent_taken(true, op, || Refused), "{op} on the admin socket");
+        }
+        assert!(consent_taken(false, "bug", || Refused), "reading the offer needs no one at the screen");
+    }
 
     #[test]
     #[cfg(unix)]

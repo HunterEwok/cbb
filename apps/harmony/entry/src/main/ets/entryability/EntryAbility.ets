@@ -18,6 +18,7 @@ import { versionLine } from '../core/Core';
 import { setPrompt } from '../core/Keys';
 import { osVersion } from '../core/Phone';
 import { setResources, t } from '../core/Text';
+import { fromWidget } from '../common/Widgets';
 import { app } from '../model/AppModel';
 import { watch } from '../model/Watch';
 import { glance } from '../model/Glance';
@@ -51,10 +52,19 @@ export default class EntryAbility extends UIAbility {
   }
 
   // The quick action a widget, a shortcut or an intent opened the app with.
+  // Any app may open this ability, so turning sync off or on is taken only
+  // from the app's own widget, by its token; sync, and secret (Send as a
+  // secret), which send what the system lets the app read to the user's own
+  // group, from any.
   private takeAction(want: Want): void {
     const given = want.parameters?.['action'];
     const action = typeof given === 'string' ? given : '';
-    if (action === 'sync' || action === 'sync_toggle') {
+    const token = want.parameters?.['token'];
+    if (action === 'sync_toggle' && !(typeof token === 'string' && fromWidget(this.context, token))) {
+      Errors.log('app: a quick action sync_toggle not from the widget; the app only opens');
+      return;
+    }
+    if (action === 'sync' || action === 'secret' || action === 'sync_toggle') {
       Errors.log(`app: quick action ${action}`);
       glance.quick(action);
     }

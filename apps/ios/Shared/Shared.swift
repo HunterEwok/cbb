@@ -3,9 +3,8 @@
 import Foundation
 
 /// What the app and its share extension both use: the group's file in the
-/// app group's container and the label of this phone's member key, which
-/// the keychain access group shared by both holds (the entitlements, with
-/// the Apple developer account). Without the app group, as in a simulator
+/// app group's container (the entitlement, with the Apple developer
+/// account). Only the app holds keys. Without the app group, as in a simulator
 /// build signed ad hoc, the app keeps its file in its own Application
 /// Support and the extension finds no group.
 enum Shared {
@@ -69,23 +68,36 @@ enum ShareQueue {
             var path: String?
         }
         var text: String?
+        /// Whether the text goes as a secret (Share's Send as a secret).
+        var secret: Bool?
         var parts: [Part] = []
     }
 
     static var dir: URL { Shared.groupFile.deletingLastPathComponent().appendingPathComponent("share-queue", isDirectory: true) }
 
-    /// Keeps a text, or parts as (bytes, type, path), for the app to send.
-    static func add(text: String? = nil, parts: [(Data, String?, String?)] = [], in dir: URL = dir) throws {
+    /// Keeps a text, as a secret or not, or parts as (bytes, type, path),
+    /// for the app to send.
+    static func add(text: String? = nil, secret: Bool = false, parts: [(Data, String?, String?)] = [], in dir: URL = dir) throws {
         // Named by time, so the app sends them in order.
         let name = String(format: "%013.0f-", Date().timeIntervalSince1970 * 1000) + UUID().uuidString
         let tmp = dir.appendingPathComponent("." + name, isDirectory: true)
         try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
-        var item = Item(text: text)
+        // What was shared stays out of the phone's backups, as the group's
+        // folder does (AppFolder.protect, in CBBKit, which the widgets that
+        // share this file do not link).
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        var folder = dir
+        try? folder.setResourceValues(values)
+        try? FileManager.default.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+                                               ofItemAtPath: dir.path)
+        var item = Item(text: text, secret: secret ? true : nil)
         for (i, (data, type, path)) in parts.enumerated() {
             try data.write(to: tmp.appendingPathComponent("\(i)"), options: .completeFileProtectionUntilFirstUserAuthentication)
             item.parts.append(.init(file: "\(i)", type: type, path: path))
         }
-        try JSONEncoder().encode(item).write(to: tmp.appendingPathComponent("item.json"))
+        try JSONEncoder().encode(item).write(to: tmp.appendingPathComponent("item.json"),
+                                             options: .completeFileProtectionUntilFirstUserAuthentication)
         // Whole or not at all: the app reads only folders without the dot.
         try FileManager.default.moveItem(at: tmp, to: dir.appendingPathComponent(name, isDirectory: true))
     }

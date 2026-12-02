@@ -43,6 +43,17 @@ final class EngineTests: XCTestCase {
         XCTAssertNoThrow(try e.call(.clipCurrent(.init())))
     }
 
+    /// The app's folders stay out of the device's backups.
+    func testAnAppFolderStaysOutOfBackups() throws {
+        #if canImport(Darwin)
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("cbb-folder-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        AppFolder.protect(dir)
+        XCTAssertEqual(try dir.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup, true)
+        #endif
+    }
+
     func testARefusalIsAFailure() throws {
         let e = try fake("no_group")
         defer { e.close() }

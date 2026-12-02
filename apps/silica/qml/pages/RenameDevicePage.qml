@@ -33,6 +33,7 @@ Dialog {
             EnterKey.onClicked: dialog.accept()
         }
         Label {
+            textFormat: Text.PlainText
             x: Theme.horizontalPageMargin
             width: parent.width - 2 * Theme.horizontalPageMargin
             wrapMode: Text.Wrap

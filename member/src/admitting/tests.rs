@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-use std::net::TcpListener;
+use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::Duration;
@@ -59,8 +59,8 @@ fn a_phone_pairs_at_home_on_the_member_port() {
     let (window, digits) = home_window(crate::admitting::home_window_ms(), Duration::from_secs(300));
     let typed = Invitation::typed(window.invitation.id, &digits).unwrap();
     let window = Mutex::new(window);
-    desk.on_pair(Some(Box::new(move |sock, s, x| {
-        let r = at_home(&d2, sock, s, x, &mut window.lock().unwrap());
+    desk.on_pair(Some(Box::new(move |p| {
+        let r = at_home(&d2, p, &mut window.lock().unwrap());
         let _ = tx.lock().unwrap().send(r.map(|i| i.name));
     })));
     let d3 = desk.clone();

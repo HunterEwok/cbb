@@ -34,6 +34,9 @@ pub struct Facts {
     pub stop: String,
     /// Two admins conflict: the group stops until a root resolves it.
     pub admins_conflict: bool,
+    /// Devices that count for nothing until the root decides: two admins
+    /// admitted each differently, or two keys share its ID; by name.
+    pub admits_conflict: Vec<String>,
     /// The group's current root has two histories: the group stops.
     pub root_two_histories: bool,
     /// Two records at one step of the recovery chain: the group stops for
@@ -195,6 +198,7 @@ pub fn group_facts(f: &mut Facts, st: &State, me: &DeviceId) {
         Stop::Full => "full".to_string(),
     };
     f.admins_conflict = st.conflicts.iter().any(|c| c.kind == ConflictKind::Admins);
+    f.admits_conflict = st.conflicts.iter().flat_map(|c| c.blocked.iter().map(|(_, name)| name.clone())).collect();
     f.root_two_histories = st.root_pair.is_some();
     f.recovery_fork = st.fork.is_some();
     f.change_arriving = st.first_missing.is_some() || st.list_missing.is_some();
@@ -237,6 +241,11 @@ pub fn diagnose(f: &Facts, _now_ms: i64) -> Vec<Reason> {
     }
     if f.frozen {
         out.push(Reason::new("frozen", Level::Stop));
+    }
+    if !f.admits_conflict.is_empty() {
+        let mut r = Reason::new("admits_conflict", Level::Warn);
+        r.devices = f.admits_conflict.clone();
+        out.push(r);
     }
     if f.nothing_here {
         out.push(Reason::new("nothing_here", Level::Stop));

@@ -89,6 +89,8 @@ private:
     QString m_joiningName;
     QString m_joiningOs;
     QString m_fingerprint;
+    // The version of the state that asked about the device.
+    uint64_t m_askedVersion = 0;
     QString m_joined;
     QString m_error;
 };

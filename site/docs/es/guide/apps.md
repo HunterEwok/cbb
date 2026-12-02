@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: e174b02b757f -->
+<!-- source: 4fff371a926e -->
 # Las apps
 
 Para cualquiera que use las apps de Connect Beyond Borders en un teléfono, una tableta, un reloj, un televisor o un ordenador. Para instalar el servicio en segundo plano en ordenadores, routers y servidores, consulta [Instalación](install.md). Para los detalles técnicos, consulta [Especificación de las apps](../apps.md).
@@ -99,7 +99,7 @@ Los ajustes básicos aparecen primero en la pantalla **Ajustes**:
 
 - **Apariencia y tema:** Elige apariencia **Sistema**, **Oscuro** o **Claro** y uno de **once temas** (Pizarra, Plano, Preciso, Cristal, Suave, Suizo, Hardware, Art déco, Cristal líquido, Terminal y Retro). Android 12 y posteriores también ofrecen **Material You** (colores del fondo de pantalla); Aurora OS sigue el ambiente del sistema.
 - **Idioma:** Seguir el idioma del sistema o elegir entre ocho idiomas: inglés, chino (simplificado), español, ruso, árabe, suajili, hebreo e hindi. El árabe y el hebreo muestran la interfaz de derecha a izquierda.
-- **Notificaciones:** Activa o desactiva interruptores individuales para dispositivos que se unen o salen, cambios de administrador, congelaciones, cambios del dispositivo principal y problemas de conexión del hub. En iPhone y Android, **Avisarme cuando la app esté cerrada** activa avisos push sellados que despiertan el teléfono sin revelar tus copias.
+- **Notificaciones:** Activa o desactiva interruptores individuales para dispositivos que se unen o salen, cambios de administrador, congelaciones, cambios del dispositivo principal y problemas de conexión del hub. En iPhone y Android, **Avisarme cuando la app esté cerrada** (desactivado hasta que lo actives) activa avisos push sellados que despiertan el teléfono sin revelar tus copias; el interruptor indica qué llegan a saber Apple o Google y el servicio push del proyecto.
 - **Clave de recuperación** (en el dispositivo principal) o **Mover el grupo a este teléfono** (en otros teléfonos).
 - **Abandonar el grupo:** Borra las claves de este teléfono y los datos del grupo manteniendo tus preferencias.
 - **Acerca de y detalles de errores:** Toca la fila **Versión** siete veces para mostrar **Mostrar detalles de los errores**, que muestra la causa subyacente debajo de los mensajes de error cortos cuando informas de un problema. En Android (APK completo de la versión), **Acerca de** también incluye comprobación de actualizaciones y ajustes de actualización automática.

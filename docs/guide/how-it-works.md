@@ -40,7 +40,9 @@ Connect Beyond Borders protects every copy in layers:
   [Limits and lifetimes](../reference/limits.md#copies).
 - **Passwords and secrets**: Connect Beyond Borders skips items that a password manager marks as
   secret. Secrets that you send deliberately stay in memory only, expire after a short lifetime
-  (60 seconds by default), and clear from clipboards when their time ends.
+  (60 seconds by default), and clear from clipboards when their time ends. On a phone, **Send as a
+  secret** in the Share menu, or in the menu of a long press on the app's icon, sends a text as a
+  secret.
 - **No clipboard history**: Connect Beyond Borders keeps no history of past copies. Every copy
   carries a group-wide lifetime (5 minutes by default for ordinary copies, and 60 seconds for
   secrets). Once that time passes, devices stop writing the copy to clipboards.

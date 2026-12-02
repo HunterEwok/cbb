@@ -1829,6 +1829,10 @@
         <translation>בקשו מהבעלים של הקבוצה להחזיר לו את ההרשאות.</translation>
     </message>
     <message>
+        <source>Blocked until the main device decides: %1. Two admins admitted them differently.</source>
+        <translation>חסומים עד שהמכשיר הראשי יחליט: %1. שני מנהלים קיבלו אותם בצורה שונה.</translation>
+    </message>
+    <message>
         <source>Bring it home once while the hub is on: then it reaches the hub from anywhere.</source>
         <translation>הביאו אותו הביתה פעם אחת כשהרכזת דולקת: אחר כך הוא יגיע לרכזת מכל מקום.</translation>
     </message>
@@ -1915,6 +1919,10 @@
     <message>
         <source>On the group's main device, decide in its alerts.</source>
         <translation>במכשיר הראשי של הקבוצה, החליטו בהתראות שלו.</translation>
+    </message>
+    <message>
+        <source>On the main device, admit the device yourself, remove it, or remove one of the two admins.</source>
+        <translation>במכשיר הראשי, קבלו את המכשיר בעצמכם, הסירו אותו או הסירו אחד משני המנהלים.</translation>
     </message>
     <message>
         <source>Start a group or join one.</source>

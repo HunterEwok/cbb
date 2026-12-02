@@ -256,7 +256,7 @@ export class AppModel {
     this.sendingQueued = true;
     try {
       for (const q of queuedShares(this.dir)) {
-        if (!(await this.member.sendDropped(q.shared.text, q.shared.files, q.shared.types))) {
+        if (!(await this.member.sendDropped(q.shared.text, q.shared.files, q.shared.types, q.shared.secret))) {
           break;
         }
         dropShare(q);

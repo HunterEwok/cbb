@@ -5,7 +5,8 @@
 // message for the user and, under it in debug mode, the real error, its type,
 // code and causes. Debug mode follows the build, and the setting "Show error
 // details" turns it on in a release build too. Every shown failure goes to
-// the log with its details either way.
+// the log with its details either way, private in the system log in
+// release mode.
 
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { preferences } from '@kit.ArkData';
@@ -50,8 +51,15 @@ export class Errors {
     await Errors.prefs.flush();
   }
 
+  // A line for the system log, which other apps' logs share: private there
+  // (it shows as <private>) unless failures show their details, as in a
+  // debug build or with the setting on.
   static log(line: string): void {
-    hilog.info(DOMAIN, TAG, '%{public}s', line);
+    if (Errors.showDetails()) {
+      hilog.info(DOMAIN, TAG, '%{public}s', line);
+    } else {
+      hilog.info(DOMAIN, TAG, '%{private}s', line);
+    }
   }
 
   // The text a page shows for f, logged with its details.

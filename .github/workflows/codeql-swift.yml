@@ -72,9 +72,8 @@ jobs:
         # build below links.
         run: |
           sh ffi/bind.sh ios-sim apps/ios/CbbCore
-          brew install xcodegen
-          (cd apps/ios && xcodegen generate)
-          xcodebuild -resolvePackageDependencies -project apps/ios/CBB.xcodeproj -scheme CBB
+          sh apps/ios/xcodegen.sh apps/ios # pinned by its SHA-256, with the kit's package pins
+          xcodebuild -resolvePackageDependencies -project apps/ios/CBB.xcodeproj -disableAutomaticPackageResolution -scheme CBB
       - name: the Rust build into this pull request's cache
         if: github.event_name == 'pull_request'
         uses: ./.github/actions/rust-cache # zizmor: ignore[self-repository]
@@ -91,7 +90,7 @@ jobs:
         # the tracer extracts the same sources from both.
         run: |
           set -o pipefail
-          xcodebuild build -project apps/ios/CBB.xcodeproj -scheme CBB \
+          xcodebuild build -project apps/ios/CBB.xcodeproj -disableAutomaticPackageResolution -scheme CBB \
             -destination 'generic/platform=iOS Simulator' ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
             CODE_SIGNING_ALLOWED=NO | tail -n 50
       - uses: github/codeql-action/analyze@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4

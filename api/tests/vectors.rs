@@ -231,6 +231,7 @@ fn cases() -> Vec<(&'static str, Case)> {
                 request::Op::ProcessAnswer(api::ProcessAnswer {
                     process: "p1".into(),
                     answer: Some(api::process_answer::Answer::Confirm(true)),
+                    version: 3,
                 }),
             ),
         ),

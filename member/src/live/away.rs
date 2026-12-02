@@ -542,7 +542,7 @@ impl Live {
             let Some(link) = started.into_iter().find(crate::tunnel::Link::answered) else { continue };
             away.handshaked(id, &psk)?;
             away.set_through(Some(&hub.device));
-            let res = self.mesh.dial(link.local(), Some(*id));
+            let res = self.mesh.dial_away(link.local(), Some(*id));
             away.set_through(None);
             return res.map(|_| true).or_else(|e| {
                 away.failed(Some(&e));
@@ -783,23 +783,32 @@ impl Live {
             .or_else(|_| start(std::net::Ipv4Addr::UNSPECIFIED.into()))
             .map_err(|e| e.context(format!("the hub could not listen on UDP port {port}")))?;
         let hub = Arc::new(hub);
-        let w = Arc::downgrade(self);
+        let (w, h) = (Arc::downgrade(self), Arc::downgrade(&hub));
         std::thread::spawn(move || {
+            let to = ln.local_addr().ok();
             for sock in ln.incoming() {
-                let (Some(l), Ok(sock)) = (w.upgrade(), sock) else { return };
+                let (Some(l), Some(hub), Ok(sock)) = (w.upgrade(), h.upgrade(), sock) else { return };
+                // Only the hub's own dials come through its tunnel, each
+                // from the client's tunnel address (docs/protocol.md,
+                // section 11); any other connection to the port is closed.
+                let from = sock.peer_addr().ok().and_then(|a| hub.dialed_from(a, to));
+                drop(hub);
+                let Some(from) = from else { continue };
                 let mesh = l.mesh.clone();
                 drop(l);
                 std::thread::spawn(move || {
-                    let _ = mesh.accept_tunneled(sock);
+                    let _ = mesh.accept_tunneled(sock, from);
                 });
             }
         });
         let (w, h) = (Arc::downgrade(self), Arc::downgrade(&hub));
         std::thread::spawn(move || {
+            let to = guest_ln.local_addr().ok();
             for sock in guest_ln.incoming() {
                 let (Some(l), Some(hub), Ok(sock)) = (w.upgrade(), h.upgrade(), sock) else { return };
-                // The hub notes the address before its connection is made.
-                let from = sock.peer_addr().ok().and_then(|a| hub.tunnel_addr(a.port()));
+                // The hub notes the address before its connection is made,
+                // from 127.0.0.1 and as this user.
+                let from = sock.peer_addr().ok().and_then(|a| hub.dialed_from(a, to));
                 drop(hub);
                 let Some(from) = from.filter(crate::hub::is_guest) else { continue };
                 std::thread::spawn(move || l.serve_guest(sock, from));

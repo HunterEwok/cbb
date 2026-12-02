@@ -22,6 +22,16 @@ fi
 (cd "$root" && sh ffi/bind.sh harmony "$here/core/ffi")
 if [ "${1:-}" = hap ]; then
 	cd "$here"
+	# ohpm has no frozen install: the lock files it would write must be the
+	# ones committed, which name every package's version and hash.
+	locks="oh-package-lock.json5 entry/oh-package-lock.json5"
+	# shellcheck disable=SC2086 # $locks is a list on purpose
+	before=$(cat $locks | sha256sum)
 	ohpm install
+	# shellcheck disable=SC2086
+	if [ "$(cat $locks | sha256sum)" != "$before" ]; then
+		echo "ohpm install changed the lock files; a change of oh-package.json5 commits them written again" >&2
+		exit 1
+	fi
 	hvigorw assembleHap --mode module -p product=default --no-daemon
 fi

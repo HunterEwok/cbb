@@ -88,7 +88,11 @@ for f in cbb-helper cbb-forward cbb-relay; do
 		rm -f "/usr/local/bin/$f"
 	fi
 done
-rm -rf /Library/Logs/cbb /usr/local/share/cbb /etc/cbb
+fw=/usr/libexec/ApplicationFirewall/socketfilterfw
+if [ -f /etc/cbb/firewall ] && [ -x "$fw" ]; then
+	"$fw" --remove "$(cat /etc/cbb/firewall)" >/dev/null 2>&1 || true
+fi
+rm -rf /Library/Logs/cbb /usr/local/share/cbb /etc/cbb "/Library/Application Support/cbb-bin"
 # The app the package installed; one put there by hand or from source stays.
 if pkgutil --pkg-info tools.cbb.pkg >/dev/null 2>&1; then
 	pkill -x CBB 2>/dev/null || true
@@ -96,14 +100,6 @@ if pkgutil --pkg-info tools.cbb.pkg >/dev/null 2>&1; then
 	pkgutil --forget tools.cbb.pkg >/dev/null
 fi
 support="/Library/Application Support/cbb"
-rm -rf "${support:?}/bin"
-fw=/usr/libexec/ApplicationFirewall/socketfilterfw
-if [ -f "$support/firewall" ]; then
-	if [ -x "$fw" ]; then
-		"$fw" --remove "$(cat "$support/firewall")" >/dev/null 2>&1 || true
-	fi
-	rm -f "$support/firewall"
-fi
 if [ "$purge" = yes ]; then
 	rm -rf "$support"
 	say "CBB is removed, with this Mac's keys; it left its group."

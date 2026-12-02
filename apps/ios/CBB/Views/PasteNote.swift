@@ -94,6 +94,8 @@ struct InviteSheet: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button { dismiss() } label: { Text("Done") } }
             }
+            // The code lets whoever sees it ask to join.
+            .shielded()
             .alert(Text("Admit \(model.invite?.request?.name ?? "")?"), isPresented: Binding(
                 get: { model.invite?.request != nil }, set: { if !$0 { model.answer(false) } }
             )) {

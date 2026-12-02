@@ -33,15 +33,14 @@ public class HostAdminConfirmResult(
   /**
    * "none": the request needs no confirmation here (the admin socket, or
    * an operation that changes nothing for the group). "kept": confirmed
-   * within the last 5 minutes. "authorize" (a Mac): ask Authorization
+   * within the last 30 seconds. "authorize" (a Mac): ask Authorization
    * Services for `right`, showing `prompt` when given, and send the
    * authorization's external form, base64, as auth. "process" (Linux):
    * send the start time of the app's process, as /proc/self/stat gives
    * it, as auth; polkit asks the person. "register" (Windows): no Windows
    * Hello key yet (host.admin.register_key on the admin socket). "sign"
-   * (Windows): sign "cbb confirm v2\n" + `action` + "\n" + `challenge` with
-   * Windows Hello and send base64(challenge) + "." + base64(signature) as
-   * auth.
+   * (Windows): sign `message` with Windows Hello and send
+   * base64(challenge) + "." + base64(signature) as auth.
    */
   @field:WireField(
     tag = 1,
@@ -81,6 +80,17 @@ public class HostAdminConfirmResult(
     schemaIndex = 4,
   )
   public val action: String = "",
+  /**
+   * "sign": the bytes to sign, "cbb confirm v3\n" + `action` + "\n" + the
+   * SHA-256 of the request's payload + `challenge`.
+   */
+  @field:WireField(
+    tag = 6,
+    adapter = "com.squareup.wire.ProtoAdapter#BYTES",
+    label = WireField.Label.OMIT_IDENTITY,
+    schemaIndex = 5,
+  )
+  public val message: ByteString = ByteString.EMPTY,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<HostAdminConfirmResult, Nothing>(ADAPTER, unknownFields) {
   @Deprecated(
@@ -98,6 +108,7 @@ public class HostAdminConfirmResult(
     if (right != other.right) return false
     if (prompt != other.prompt) return false
     if (action != other.action) return false
+    if (message != other.message) return false
     return true
   }
 
@@ -110,6 +121,7 @@ public class HostAdminConfirmResult(
       result = result * 37 + right.hashCode()
       result = result * 37 + prompt.hashCode()
       result = result * 37 + action.hashCode()
+      result = result * 37 + message.hashCode()
       super.hashCode = result
     }
     return result
@@ -122,6 +134,7 @@ public class HostAdminConfirmResult(
     result += """right=${sanitize(right)}"""
     result += """prompt=${sanitize(prompt)}"""
     result += """action=${sanitize(action)}"""
+    result += """message=$message"""
     return result.joinToString(prefix = "HostAdminConfirmResult{", separator = ", ", postfix = "}")
   }
 
@@ -131,8 +144,9 @@ public class HostAdminConfirmResult(
     right: String = this.right,
     prompt: String = this.prompt,
     action: String = this.action,
+    message: ByteString = this.message,
     unknownFields: ByteString = this.unknownFields,
-  ): HostAdminConfirmResult = HostAdminConfirmResult(answer, challenge, right, prompt, action, unknownFields)
+  ): HostAdminConfirmResult = HostAdminConfirmResult(answer, challenge, right, prompt, action, message, unknownFields)
 
   public companion object {
     @JvmField
@@ -162,6 +176,9 @@ public class HostAdminConfirmResult(
         if (value.action != "") {
           size += ProtoAdapter.STRING.encodedSizeWithTag(5, value.action)
         }
+        if (value.message != okio.ByteString.EMPTY) {
+          size += ProtoAdapter.BYTES.encodedSizeWithTag(6, value.message)
+        }
         return size
       }
 
@@ -181,11 +198,17 @@ public class HostAdminConfirmResult(
         if (value.action != "") {
           ProtoAdapter.STRING.encodeWithTag(writer, 5, value.action)
         }
+        if (value.message != okio.ByteString.EMPTY) {
+          ProtoAdapter.BYTES.encodeWithTag(writer, 6, value.message)
+        }
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: HostAdminConfirmResult) {
         writer.writeBytes(value.unknownFields)
+        if (value.message != okio.ByteString.EMPTY) {
+          ProtoAdapter.BYTES.encodeWithTag(writer, 6, value.message)
+        }
         if (value.action != "") {
           ProtoAdapter.STRING.encodeWithTag(writer, 5, value.action)
         }
@@ -209,6 +232,7 @@ public class HostAdminConfirmResult(
         var right: String = ""
         var prompt: String = ""
         var action: String = ""
+        var message: ByteString = ByteString.EMPTY
         val unknownFields = reader.forEachTag { tag ->
           when (tag) {
             1 -> answer = ProtoAdapter.STRING.decode(reader)
@@ -216,6 +240,7 @@ public class HostAdminConfirmResult(
             3 -> right = ProtoAdapter.STRING.decode(reader)
             4 -> prompt = ProtoAdapter.STRING.decode(reader)
             5 -> action = ProtoAdapter.STRING.decode(reader)
+            6 -> message = ProtoAdapter.BYTES.decode(reader)
             else -> reader.readUnknownField(tag)
           }
         }
@@ -225,6 +250,7 @@ public class HostAdminConfirmResult(
           right = right,
           prompt = prompt,
           action = action,
+          message = message,
           unknownFields = unknownFields
         )
       }

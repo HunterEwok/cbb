@@ -99,8 +99,9 @@ final class LiveGroup: GroupController {
     static let browseFor: TimeInterval = 10
     static let pairingSettle: TimeInterval = 2
     /// How long one Face ID check covers the root key's signatures for the
-    /// actions that follow it.
-    static let authorizedFor: TimeInterval = 300
+    /// actions that follow it: 30 seconds, as on every device (docs/design.md,
+    /// "Confirming admin actions").
+    static let authorizedFor: TimeInterval = 30
     static let memberLabel = Shared.memberLabel
     /// Whether the root and admin keys live in the Secure Enclave behind
     /// Face ID. The simulator reports a Secure Enclave but cannot make a key
@@ -308,6 +309,10 @@ final class LiveGroup: GroupController {
         do {
             member = try memberSigner()
             try FileManager.default.createDirectory(at: memberDir, withIntermediateDirectories: true)
+            // The group's folder (the member's, the share queue) stays out
+            // of the phone's backups.
+            AppFolder.protect(memberDir.deletingLastPathComponent())
+            AppFolder.protect(memberDir)
         } catch {
             keysLog.error("this phone's key: \(String(reflecting: error), privacy: .public)")
             return
@@ -321,6 +326,12 @@ final class LiveGroup: GroupController {
         c.version = Self.ownDevice.version ?? ""
         c.errors = Shared.showsErrorDetails ? .debug : .release
         c.deviceKey = Self.point(member.publicKeyDER)
+        // The key that wraps the folder's local key, kept in the keychain
+        // of this phone only.
+        c.folderKey = AppFolder.key()
+        // The group records where the key lives: a keychain key, as a
+        // simulator's, is a key in a file to the group.
+        c.keysInFile = !KeychainIdentity.inSecureEnclave(member.key)
         c.host = ["recovery.card", "push"]
         // The app browses itself: the core's own mDNS would need the
         // multicast entitlement.
@@ -713,8 +724,17 @@ final class LiveGroup: GroupController {
         _ = try memberSigner()
     }
 
+    /// This phone's member key: in the Secure Enclave where there is one,
+    /// signing without Face ID so that the phone syncs in the background.
+    /// A keychain key from an earlier version is made again in the enclave
+    /// while the phone is in no group; in a group it stays, since the
+    /// group knows the phone by it, until the phone leaves.
     private func memberSigner() throws -> SecKeySigner {
-        try SecKeySigner(key(label: Self.memberLabel, secureEnclave: false))
+        if Self.secureEnclave, !Shared.hasGroup, let k = try KeychainIdentity.loadKey(label: Self.memberLabel),
+           !KeychainIdentity.inSecureEnclave(k) {
+            KeychainIdentity.removeKey(label: Self.memberLabel)
+        }
+        return try SecKeySigner(key(label: Self.memberLabel, secureEnclave: Self.secureEnclave))
     }
 
     // MARK: Making and joining
@@ -758,6 +778,8 @@ final class LiveGroup: GroupController {
             do { try await call(.processAnswer(a)) } catch {
                 pairLog.error("ending the group's creation: \(String(reflecting: error), privacy: .public)")
             }
+            // Let go of the process, and of the recovery key with it.
+            closeProcess(p)
         }
     }
 
@@ -1014,7 +1036,9 @@ final class LiveGroup: GroupController {
                         if let s = try? await caSigner(reason: reason) { token = host.unlock(s) } else { yes = false }
                     }
                     var a = Cbb_Api_V1_ProcessAnswer()
-                    (a.process, a.confirm) = (p, yes)
+                    // The version of the question asked, so that a late
+                    // answer never answers the next device's.
+                    (a.process, a.confirm, a.version) = (p, yes, st.version)
                     try await call(.processAnswer(a))
                 case let .done(d)?:
                     ended(.success(d.device.name))
@@ -1512,6 +1536,7 @@ final class LiveGroup: GroupController {
                 if let text = item.text {
                     var s = Cbb_Api_V1_ClipSend()
                     s.text = text
+                    s.secret = item.secret ?? false
                     try await call(.clipSend(s))
                 } else {
                     let parts: [Cbb_Api_V1_MediaPart] = try item.parts.map { p in
@@ -1725,13 +1750,23 @@ final class LiveGroup: GroupController {
             if changed { update(lock.withLock { last }) }
         }
 
+        /// The most members resolved and handed to the engine: as many as a
+        /// group has devices (records::MAX_DEVICES). Anyone on the network
+        /// may announce the group's tag, so the group's computers go first.
+        static let maxKept = 256
+
         func update(_ found: Set<FoundMember>) {
-            let (b, members): (BonjourBrowser?, Set<FoundMember>) = lock.withLock {
+            let (b, members): (BonjourBrowser?, [FoundMember]) = lock.withLock {
                 last = found
-                return (browser, found.filter {
+                let wanted = found.filter {
                     (group == nil || $0.group == nil || $0.group == group) && $0.device != device
                         && (!$0.pairing || groupComputers.contains($0.device))
-                })
+                }
+                let ordered = wanted.sorted { a, b in
+                    let (ka, kb) = (groupComputers.contains(a.device), groupComputers.contains(b.device))
+                    return ka != kb ? ka : a.device < b.device
+                }
+                return (browser, Array(ordered.prefix(Self.maxKept)))
             }
             guard let b else { return }
             let engine = engine
@@ -1902,15 +1937,17 @@ final class LiveGroup: GroupController {
     /// the group and the group's copy comes into the clipboard; an empty
     /// clipboard, or one holding the group's copy, only takes. board is
     /// what the paste button or Shortcuts handed over; without it the
-    /// button reads the clipboard.
-    func sync(board given: AppModel.Board?) async throws -> AppModel.SyncResult {
+    /// button reads the clipboard. secret sends a text as a secret (Send as
+    /// a secret, from the long press on the icon).
+    func sync(board given: AppModel.Board?, secret: Bool) async throws -> AppModel.SyncResult {
         guard inGroup else { throw PendingGroup.Failure.noComputers }
-        let board: AppModel.Board
+        var board: AppModel.Board
         let count = UIPasteboard.general.changeCount
         if count == seenCount, let own = seenKey {
             // What the app itself wrote is still there: not read back.
             board = AppModel.Board(own: own)
         } else if let given { board = given } else { board = try await Self.readBoard() }
+        if secret { board.secret = true }
         var b = Cbb_Api_V1_ClipButton()
         b.board = board.key ?? ""
         let s = try await decide(.clipButton(b), "clip.button")
@@ -1937,7 +1974,7 @@ final class LiveGroup: GroupController {
             _ = try await sendMedia([p])
         } else if let t = board.text {
             var s = Cbb_Api_V1_ClipSend()
-            s.text = t
+            (s.text, s.secret) = (t, board.secret)
             try await call(.clipSend(s))
         }
         return .sent(to: devices.filter { $0.online && !$0.isSelf }.map(\.name).sorted())
@@ -1963,9 +2000,16 @@ final class LiveGroup: GroupController {
             if text == nil, image == nil, pb.numberOfItems > 0 {
                 throw ClipboardUnreadable(items: pb.numberOfItems, hasStrings: pb.hasStrings, types: pb.types, changeCount: pb.changeCount)
             }
-            return AppModel.Board(text: text, image: image)
+            return AppModel.Board(text: text, image: image, secret: text != nil && Self.concealed(pb.types))
         }.value
     }
+
+    /// The type an app adds to a copy it marks concealed, as password
+    /// managers do (nspasteboard.org): such a copy goes out as a secret.
+    nonisolated static let concealedType = "org.nspasteboard.ConcealedType"
+
+    /// Whether a clipboard with these types holds a concealed copy.
+    nonisolated static func concealed(_ types: [String]) -> Bool { types.contains(concealedType) }
 
     /// The start of a text the button fetched, on one line, for the line
     /// that says it is ready to paste.
@@ -2071,12 +2115,16 @@ final class LiveGroup: GroupController {
     /// Puts a text into the phone's clipboard; a secret stays on this phone
     /// only and for its lifetime, as its sender stamped it.
     private func write(_ text: String, secret: Bool, ttlMS: Int64? = nil) {
+        // Local only: the group carries its copies itself, and Universal
+        // Clipboard would hand them to Apple devices outside it. A secret
+        // is marked concealed, as password managers mark theirs, and leaves
+        // when its lifetime ends.
         if secret {
             let ttl = ttlMS.map { TimeInterval($0) / 1000 } ?? Self.secretTTL
-            UIPasteboard.general.setItems([[UTType.plainText.identifier: text]],
+            UIPasteboard.general.setItems([[UTType.plainText.identifier: text, Self.concealedType: Data()]],
                                           options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(ttl)])
         } else {
-            UIPasteboard.general.string = text
+            UIPasteboard.general.setItems([[UTType.plainText.identifier: text]], options: [.localOnly: true])
         }
     }
 

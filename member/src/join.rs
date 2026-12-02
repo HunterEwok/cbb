@@ -79,20 +79,27 @@ pub fn joiner(
     }
 }
 
-/// The member's side: runs the session to its end. `admit` is called once
+/// A pairing's first frame, message 64, which the joiner sends as soon as
+/// its TLS session is up (`crate::mesh::Pairing`).
+pub fn first_frame(conn: &mut impl Read) -> Result<Vec<u8>> {
+    read(conn, frame::LIMIT_PAIRING).map_err(|e| e.context("the device sent nothing to pair with"))
+}
+
+/// The member's side: runs the session to its end from its first frame
+/// m64 (first_frame). `admit` is called once
 /// the session is approved (the joiner proved the invitation's secret) with the joiner's Info and the session: it
 /// writes the joiner's record and gives the frames of
 /// [`MemberSession::welcome`]. An error from it refuses the joiner. Gives
 /// the joiner's Info once it confirmed it kept its identity.
 pub fn member(
     conn: &mut (impl Read + Write),
+    m64: Vec<u8>,
     mut s: MemberSession,
     way: Way<'_>,
     now_ms: &dyn Fn() -> u64,
     admit: Admit<'_>,
 ) -> Result<Info> {
     let Way { open, network } = way;
-    let m64 = read(conn, frame::LIMIT_PAIRING)?;
     let m65 = match s.start_invited(open, network, &m64, now_ms()) {
         Ok(f) => f,
         Err(e) => return Err(end(conn, e, "the device was not let in")),
@@ -118,11 +125,20 @@ pub fn member(
             return Err(e);
         }
     };
+    // The joiner's record is written: the Welcome closes the window or
+    // invitation, whether or not message 68 comes (docs/protocol.md,
+    // section 11.1), and the device is admitted.
+    s.welcomed(open, now_ms()).map_err(|e| failed("cannot close the window", e))?;
     for f in &frames {
-        send(conn, f)?;
+        if send(conn, f).is_err() {
+            return Ok(info);
+        }
     }
-    let m68 = read(conn, frame::LIMIT_PAIRING)?;
-    s.done(&m68, open, now_ms()).map_err(|e| failed("the device did not keep its place", e))?;
+    // Message 68 only says the joiner kept its identity; without it the
+    // device is in the group all the same.
+    if let Ok(m68) = read(conn, frame::LIMIT_PAIRING) {
+        let _ = s.done(&m68);
+    }
     Ok(info)
 }
 

@@ -4,6 +4,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -113,6 +114,22 @@ func renewEntries(from, out string, keys release.File, k release.Signer) error {
 	if err != nil {
 		return fmt.Errorf("%s: %w", entriesName, err)
 	}
+	// What extend wrote last never goes back: a branch behind it may only
+	// lag with the same list, never put an older list back.
+	if last, err := readFile(filepath.Join(out, entriesName)); err == nil {
+		var l release.Entries
+		if err := json.Unmarshal(last.Body, &l); err != nil {
+			return fmt.Errorf("the %s signed last: %w", entriesName, err)
+		}
+		if e.Seq < l.Seq {
+			if !sameEntries(e, l) {
+				return fmt.Errorf("the branch's %s %d lists other entries than %d, which was signed last: someone put an older one back; nothing was signed", entriesName, e.Seq, l.Seq)
+			}
+			e.Seq = l.Seq
+		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
 	e.Seq++
 	e.TimeMS = now().UnixMilli()
 	e.ExpiresMS = e.TimeMS + entriesLife.Milliseconds()
@@ -128,6 +145,16 @@ func renewEntries(from, out string, keys release.File, k release.Signer) error {
 	}
 	fmt.Fprintf(stdout, "%s %d valid until %s\n", entriesName, e.Seq, expiry(n))
 	return nil
+}
+
+// sameEntries reports whether a and b list the same entries, whatever
+// their numbers and times.
+func sameEntries(a, b release.Entries) bool {
+	a.Seq, a.TimeMS, a.ExpiresMS = 0, 0, 0
+	b.Seq, b.TimeMS, b.ExpiresMS = 0, 0, 0
+	x, errA := json.Marshal(a)
+	y, errB := json.Marshal(b)
+	return errA == nil && errB == nil && bytes.Equal(x, y)
 }
 
 // takeEntries replaces the list in a checkout of the branch channel with

@@ -16,9 +16,10 @@
 //! - An admin key goes into the record only with its proof of possession,
 //!   and only in a record a root signs. Its powers are one of the core's
 //!   three sets ([`AdminKind::grants`]); no client sets the bits itself.
-//! - Where a key is stored is never taken on the device's word: a store
-//!   counts as proven only with evidence the admitter checked; anything
-//!   else is a file.
+//! - Where a key is stored: a store counts as proven only with evidence
+//!   the admitter checked. Without it the device's word that its keys are
+//!   in hardware is recorded as hardware (not proven), as a root takes a
+//!   member's hello (the owner, 2026-11-30); anything else is a file.
 
 use crate::records::body::{
     AdminKind, CAP_HUB, Device, POWER_ADMIT, RIGHT_HUB, RIGHT_READ, RIGHT_SECRETS, RIGHT_SEND, ROLE_LEAF, STORE_FILE,

@@ -125,7 +125,7 @@ These variables do not affect standard installations. See
 | `CBB_RELEASE_DIR` | `get.sh`, `get.ps1`, `cbb update` (`testhooks` build only) | Local directory supplying release files instead of downloading over the network. Ignored by release builds of `cbb`. |
 | `CBB_RELEASE_PQ_DIR` | `tools/release-sign` | Directory holding age-encrypted post-quantum halves of hardware release keys (`~/.config/cbb-release/pq` by default). |
 | `CBB_RELEASE_ROOTS` | `get.sh`, `get.ps1`, `cbb` (`testhooks` build only) | Alternate release root keys file used with `CBB_RELEASE_DIR`. Ignored by release builds of `cbb`. |
-| `CBB_RELEASE_SIGN_DIR` | `tools/release-sign` | Alternate directory for `tools/release-sign` files. |
+| `CBB_RELEASE_SIGN_DIR` | unset | Folder of `tools/release-sign`'s sources, whose `se.swift` then runs; unset, the copy built into the program runs. |
 | `CBB_RELEASE_TAG` | `internal/release` tests | Set by release workflows so `TestPinnedRootsComplete` requires both signature halves on every pinned root key. |
 | `CBB_REPO` | `tools/e2e/previous.sh` | GitHub repository (`owner/repo`) queried for previous releases (`HunterEwok/cbb` by default). |
 | `CBB_SCREENSHOT_OUT` | Tray window tests | Directory for saving failed screenshot diffs (`cbb-screenshots` in the system temp dir by default). |

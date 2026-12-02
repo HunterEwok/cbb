@@ -458,6 +458,7 @@ pub fn main() {
                 "confirm-setup" => confirm::setup_cli(rest),
                 // Run by cbb itself as the user who ran it with sudo.
                 "own-command" => own_command_cli(rest),
+                "own-paste-consent" => own_paste_consent_cli(rest),
                 "version" | "-version" | "--version" => {
                     // A build for tests only is never to be mistaken for a
                     // release: the time-scaled one's certificates last
@@ -511,7 +512,7 @@ pub(crate) fn flag(a: &str) -> Option<&str> {
 pub(crate) fn host_name() -> String {
     let name = sys::host_name();
     let name: String = name.split('.').next().unwrap_or("").chars().take(64).collect();
-    if cbb_core::join::info::valid_name(&name) { name } else { "member".into() }
+    if cbb_core::format::name_ok(&name) { name } else { "member".into() }
 }
 
 pub(crate) fn resolve(s: &str) -> Result<SocketAddr> {
@@ -948,7 +949,7 @@ fn cmd_service(g: &Global, args: &[String]) -> Result<()> {
         }
         i += 2;
     }
-    if !cbb_core::join::info::valid_name(&cfg.name) {
+    if !cbb_core::format::name_ok(&cfg.name) {
         return Err(Error::msg("the device name must be 1 to 64 bytes without control characters"));
     }
     if let Some(u) = run_user {
@@ -1040,7 +1041,7 @@ fn in_group(g: &Global) -> bool {
 /// Sends one request to the service and returns its answer.
 pub(crate) fn request(g: &Global, m: &control::Message) -> Result<control::Message> {
     let mut m = m.clone();
-    let conn = open(g, &mut m.header)?;
+    let conn = open(g, &mut m.header, &m.payload)?;
     let res = send(conn, &m);
     // Ending a mute another admin set is not this device's own matter: the
     // service asks for the confirmation, which cbb gives and sends again.
@@ -1051,7 +1052,9 @@ pub(crate) fn request(g: &Global, m: &control::Message) -> Result<control::Messa
                 && m.header.auth.is_empty()
                 && confirm::supported() =>
         {
-            confirm::prepare(&mut m.header, &|q| request(g, &control::Message::new(q, Vec::new())).map(|m| m.header))?;
+            confirm::prepare(&mut m.header, &m.payload, &|q| {
+                request(g, &control::Message::new(q, Vec::new())).map(|m| m.header)
+            })?;
             send(connect(g)?, &m)
         }
         res => res,
@@ -1070,7 +1073,7 @@ fn send(conn: UnixStream, m: &control::Message) -> Result<control::Message> {
 /// Without the administrator's, an admin request goes on the control
 /// socket, where the user confirms it with the system's prompt
 /// (confirm.rs), which fills in h.auth.
-pub(crate) fn open(g: &Global, h: &mut control::Header) -> Result<UnixStream> {
+pub(crate) fn open(g: &Global, h: &mut control::Header, payload: &[u8]) -> Result<UnixStream> {
     Ok(if control::needs_admin(h) {
         let path = control::admin_socket(&g.socket);
         match UnixStream::connect(&path) {
@@ -1082,7 +1085,7 @@ pub(crate) fn open(g: &Global, h: &mut control::Header) -> Result<UnixStream> {
             Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied && confirm::supported() => {
                 // Confirmed first: the service waits a short time only for
                 // a connection's first request.
-                confirm::prepare(h, &|q| request(g, &control::Message::new(q, Vec::new())).map(|m| m.header))?;
+                confirm::prepare(h, payload, &|q| request(g, &control::Message::new(q, Vec::new())).map(|m| m.header))?;
                 connect(g)?
             }
             Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
@@ -1342,8 +1345,8 @@ fn cmd_sync(g: &Global, args: &[String]) -> Result<()> {
 
 /// The tunnel address of a device (docs/protocol.md, section 11):
 /// fd00:cbb::/32 followed by the first 96 bits of its ID (32 lowercase hex
-/// characters).
-#[cfg(feature = "tunnel")]
+/// characters). Builds without the tunnel take it too: an intro from away
+/// counts under it.
 pub(crate) fn tunnel_addr(id: &str) -> Option<std::net::Ipv6Addr> {
     if !certs::is_id(id) {
         return None;
@@ -1419,7 +1422,17 @@ fn cmd_paste_receive(g: &Global, args: &[String]) -> Result<()> {
         ));
     }
     let (all, device) = (h.all, h.device.clone());
+    // What this device's own switch allows, the user who runs this says
+    // as that user too, for the session's agent (actions::PASTE_CONSENT_FILE).
+    let consent = match h.name.as_str() {
+        "on" => Some(actions::PasteConsent { enter: h.enter, no_lock_check: h.no_lock_check }),
+        "off" if !all && device.is_empty() => Some(actions::PasteConsent::default()),
+        _ => None,
+    };
     let m = request(g, &control::Message::new(h, Vec::new()))?;
+    if let Some(c) = consent {
+        own_paste_consent(c)?;
+    }
     if all {
         println!("{}", tr!("Remote paste is off on every device of the group."));
         return Ok(());
@@ -1620,6 +1633,61 @@ fn own_command(name: &str, command: &[String]) -> Result<()> {
         };
     }
     actions::set_own_command(&dir.join("cbb"), name, command)
+}
+
+/// Writes what the user who runs cbb allows a remote paste in the user's
+/// session, in that user's settings, never with root's rights: under sudo
+/// cbb writes it as that user, and also root's own, which the text
+/// console's helper reads.
+fn own_paste_consent(c: actions::PasteConsent) -> Result<()> {
+    #[cfg(unix)]
+    if let Some((uid, gid, home)) = actions::sudo_user() {
+        use std::os::unix::process::CommandExt;
+        let exe = std::env::current_exe().map_err(|e| Error::with("cannot find cbb", e))?;
+        let mut cmd = std::process::Command::new(exe);
+        cmd.arg("own-paste-consent");
+        if c.enter {
+            cmd.arg("enter");
+        }
+        if c.no_lock_check {
+            cmd.arg("no-lock-check");
+        }
+        let status = cmd
+            .env_clear()
+            .env("HOME", &home)
+            .env("PATH", "/usr/bin:/bin")
+            .current_dir("/")
+            .uid(uid)
+            .gid(gid)
+            .status()
+            .map_err(|e| Error::with("cannot run cbb as the user", e))?;
+        if !status.success() {
+            return Err(Error::msg(tr!("cannot write the consent in this user's settings folder")));
+        }
+    }
+    let dir = actions::own_settings_dir().ok_or_else(|| {
+        Error::msg(tr!(
+            "cannot find this user's settings folder, so the session would not press Enter or skip the lock check"
+        ))
+    })?;
+    actions::set_paste_consent(&dir, c)
+}
+
+/// cbb own-paste-consent [enter] [no-lock-check]: what cbb runs as the user
+/// who ran cbb paste-receive with sudo, to write the user's consent.
+fn own_paste_consent_cli(args: &[String]) -> Result<()> {
+    let mut c = actions::PasteConsent::default();
+    for a in args {
+        match a.as_str() {
+            "enter" => c.enter = true,
+            "no-lock-check" => c.no_lock_check = true,
+            _ => return Err(cli::usage("cbb own-paste-consent [enter] [no-lock-check]")),
+        }
+    }
+    let dir = actions::user_config_dir()
+        .map(|d| d.join("cbb"))
+        .ok_or_else(|| Error::msg(tr!("cannot find this user's settings folder")))?;
+    actions::set_paste_consent(&dir, c)
 }
 
 /// cbb own-command NAME -- [COMMAND...]: what cbb runs as the user who ran

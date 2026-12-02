@@ -47,7 +47,11 @@ const LEVEL_SOFTWARE: i64 = 0;
 const LEVEL_STRONGBOX: i64 = 2;
 const BOOT_VERIFIED: i64 = 0;
 const BOOT_SELF_SIGNED: i64 = 1;
+const TAG_ORIGIN: u32 = 702;
 const TAG_ROOT_OF_TRUST: u32 = 704;
+/// KeyOrigin GENERATED: the Keystore made the key, so its private half was
+/// never outside.
+const ORIGIN_GENERATED: i64 = 0;
 
 /// The challenge a phone's key is made with, so that its attestation proves
 /// it belongs to this device and, when there is one, this group:
@@ -194,6 +198,7 @@ pub fn check(chain: &[Vec<u8>], spki: &[u8], challenge: &[u8], policy: &Policy<'
         KIND_TEE
     };
     let why = match kd.root {
+        _ if kd.origin != Some(ORIGIN_GENERATED) => "the key was not made in the Keystore",
         Some((locked, _)) if !locked => "the phone's bootloader is unlocked",
         Some((_, BOOT_SELF_SIGNED)) => "the phone boots a system signed with its own key",
         Some((_, state)) if state != BOOT_VERIFIED => "the phone's boot is not verified",
@@ -360,12 +365,13 @@ fn serial_hex(b: &[u8]) -> String {
 
 /// attestationVersion, attestationSecurityLevel, keyMintVersion,
 /// keyMintSecurityLevel, attestationChallenge, uniqueId, softwareEnforced,
-/// hardwareEnforced; only the hardware-enforced root of trust counts, as
-/// (deviceLocked, verifiedBootState).
+/// hardwareEnforced; only the hardware-enforced origin and root of trust
+/// count, the root as (deviceLocked, verifiedBootState).
 struct KeyDescription {
     attestation_level: i64,
     key_mint_level: i64,
     challenge: Vec<u8>,
+    origin: Option<i64>,
     root: Option<(bool, i64)>,
 }
 
@@ -384,9 +390,20 @@ impl KeyDescription {
             attestation_level: enumerated(field(1)?, der)?,
             key_mint_level: enumerated(field(3)?, der)?,
             challenge: field(4)?.expect(0x04)?.content(der).to_vec(),
+            origin: None,
             root: None,
         };
         for a in field(7)?.expect(0x30)?.children(der)? {
+            if a.cls == 2 && a.number == TAG_ORIGIN {
+                let inner = a.children(der)?;
+                let [o] = inner.as_slice() else { return Err(bad("origin")) };
+                let o = integer(o.expect(0x02)?.content(der))?;
+                if o < 0 {
+                    return Err(bad("origin"));
+                }
+                kd.origin = Some(o);
+                continue;
+            }
             if a.cls != 2 || a.number != TAG_ROOT_OF_TRUST {
                 continue;
             }
@@ -406,10 +423,14 @@ impl KeyDescription {
 }
 
 fn enumerated(t: &Tlv, der: &[u8]) -> Result<i64, Invalid> {
-    let b = t.expect(0x0a)?.content(der);
-    let Some(&first) = b.first() else { return Err(bad("an empty enumerated")) };
+    integer(t.expect(0x0a)?.content(der))
+}
+
+/// The value of an INTEGER or ENUMERATED of at most four bytes.
+fn integer(b: &[u8]) -> Result<i64, Invalid> {
+    let Some(&first) = b.first() else { return Err(bad("an empty number")) };
     if b.len() > 4 {
-        return Err(Invalid::new(format!("an enumerated of {} bytes", b.len())));
+        return Err(Invalid::new(format!("a number of {} bytes", b.len())));
     }
     let start: i64 = if first & 0x80 != 0 { -1 } else { 0 };
     Ok(b.iter().fold(start, |v, &x| v << 8 | i64::from(x)))

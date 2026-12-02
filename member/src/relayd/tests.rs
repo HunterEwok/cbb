@@ -492,6 +492,73 @@ fn open_relay_forgets_strangers() {
     }
 }
 
+/// An open relay keeps a period's first key while the group is away, until
+/// its credentials expire: a member with a period key of its own cannot
+/// take the tag meanwhile. The periods it remembers are charged to the
+/// source that registered each first, and a full network gets no new tag.
+#[test]
+fn an_away_groups_period_keeps_its_key() {
+    use super::period::{REMEMBERED_CAPS, Shown};
+    let r = relay(true, Limits::default());
+    let inner = r.inner();
+    let shown = |signer: u8, until_ms: u64| Shown {
+        signer: [signer; 32],
+        hubs: 1,
+        members: Some((1, vec![])),
+        until_ms,
+        by_period: true,
+    };
+    let from = v4(10, 0, 0, 1);
+    let mut st = inner.lock();
+    inner.take_period_locked(&mut st, "period a", &shown(1, 2_000), from, 1_000);
+    // No device of the group is on the relay: the period stays.
+    super::server::Inner::prune_periods_locked(&mut st, 1_500);
+    let refused = super::server::Inner::check_period_locked(&st, "period a", &shown(2, 2_000), from);
+    assert_eq!(refused.as_deref(), Some("another key registered this group's period first"));
+    assert!(super::server::Inner::check_period_locked(&st, "period a", &shown(1, 3_000), from).is_none());
+    // Once its credentials expired it goes, and its source pays no more.
+    super::server::Inner::prune_periods_locked(&mut st, 2_000);
+    assert!(st.periods.is_empty() && st.remembered.held(from, Level::All) == 0);
+    // One network remembers no more than its share of new tags.
+    for i in 0..REMEMBERED_CAPS.network {
+        inner.take_period_locked(
+            &mut st,
+            &format!("period {i}"),
+            &shown(1, 9_000),
+            v4(10, 0, 0, (i % 250) as u8),
+            1_000,
+        );
+    }
+    let full = super::server::Inner::check_period_locked(&st, "period new", &shown(1, 9_000), v4(10, 0, 0, 7));
+    assert!(full.is_some_and(|m| m.contains("cannot remember another group")));
+    assert!(super::server::Inner::check_period_locked(&st, "period new", &shown(1, 9_000), v4(10, 1, 0, 7)).is_none());
+}
+
+/// An admin's members' credential with the highest version does not keep
+/// the period key's out: the root's replaces it whatever its number.
+#[test]
+fn an_admins_highest_version_does_not_lock_the_root_out() {
+    use super::period::Shown;
+    let r = relay(true, Limits::default());
+    let inner = r.inner();
+    let from = v4(10, 0, 0, 1);
+    let shown = |version: u64, by_period: bool| Shown {
+        signer: [1; 32],
+        hubs: 1,
+        members: Some((version, vec![])),
+        until_ms: 9_000,
+        by_period,
+    };
+    let mut st = inner.lock();
+    inner.take_period_locked(&mut st, "period a", &shown(u64::MAX, false), from, 1_000);
+    assert!(super::server::Inner::check_period_locked(&st, "period a", &shown(2, true), from).is_none());
+    inner.take_period_locked(&mut st, "period a", &shown(2, true), from, 1_000);
+    let p = &st.periods["period a"];
+    assert!(p.members_by_period && p.members_version == 2);
+    // Another admin's older one is still refused.
+    assert!(super::server::Inner::check_period_locked(&st, "period a", &shown(1, false), from).is_some());
+}
+
 /// A group on the operator's list cannot register, one put on it is
 /// dropped, one taken off registers again, and the others go on all the
 /// while; a broken list keeps the one before (Go's TestRefusedGroups for

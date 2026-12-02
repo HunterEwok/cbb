@@ -178,6 +178,18 @@ func (h *Host) Keyboard(ctx context.Context, m *control.Message) error {
 			return err
 		}
 		return k.Visible(visibleFor)
+	case "accept", "refuse":
+		k, err := h.openKeyboard()
+		if err != nil {
+			return err
+		}
+		return k.Answer(m.Device, m.Name == "accept")
+	case "forget":
+		k, err := h.openKeyboard()
+		if err != nil {
+			return err
+		}
+		return k.Forget(m.Device)
 	case "type":
 		k, err := h.openKeyboard()
 		if err != nil {
@@ -186,7 +198,7 @@ func (h *Host) Keyboard(ctx context.Context, m *control.Message) error {
 		text := strings.ReplaceAll(string(m.Payload), "\r\n", "\n")
 		return k.Type(ctx, text, set.Layout, set.Rate)
 	default:
-		return fmt.Errorf("cbb keyboard takes on, off, pair or type, not %q", m.Name)
+		return fmt.Errorf("cbb keyboard takes on, off, pair, accept, refuse, forget or type, not %q", m.Name)
 	}
 	if err := blekeyboard.Save(h.Dir, set); err != nil {
 		return fmt.Errorf("saving the keyboard settings: %w", err)
@@ -241,6 +253,14 @@ func (h *Host) KeyboardStatus() *control.Keyboard {
 		st.Connected = k.Connected()
 		if t := k.VisibleUntil(); !t.IsZero() {
 			st.VisibleUntilMS = t.UnixMilli()
+		}
+		if a, ok := k.Asking(); ok {
+			st.Asking = &control.KeyboardHost{Name: a.Name, Address: a.Address}
+		}
+		if hosts, err := k.Hosts(); err == nil {
+			for _, x := range hosts {
+				st.Hosts = append(st.Hosts, control.KeyboardHost{Name: x.Name, Address: x.Address})
+			}
 		}
 	case set.On && kerr != nil:
 		st.Problem = kerr.Error()

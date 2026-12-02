@@ -200,6 +200,8 @@ func CheckAndroid(chain [][]byte, spki, challenge []byte, p Policy) (Result, err
 	}
 	res.Store = StoreProven
 	switch {
+	case kd.origin != originGenerated:
+		res.Store, res.Why = StoreHardware, "the key was not made in the Keystore"
 	case kd.root == nil:
 		res.Store, res.Why = StoreHardware, "the key description has no root of trust"
 	case !kd.root.locked:
@@ -247,6 +249,9 @@ type keyDescription struct {
 	attestationLevel, keyMintLevel int
 	challenge                      []byte
 	root                           *rootOfTrust
+	// origin is the hardware-enforced origin (tag 702), or -1 when the
+	// list has none.
+	origin int
 }
 
 type rootOfTrust struct {
@@ -254,13 +259,21 @@ type rootOfTrust struct {
 	state  int
 }
 
-// The tag of the root of trust in an AuthorizationList.
-const tagRootOfTrust = 704
+// The tags of the origin and the root of trust in an AuthorizationList.
+const (
+	tagOrigin      = 702
+	tagRootOfTrust = 704
+)
+
+// originGenerated is KeyOrigin GENERATED: the Keystore made the key, so
+// its private half was never outside.
+const originGenerated = 0
 
 // parseKeyDescription reads a KeyDescription: attestationVersion,
 // attestationSecurityLevel, keyMintVersion (keymasterVersion before),
 // keyMintSecurityLevel, attestationChallenge, uniqueId, softwareEnforced
-// and hardwareEnforced. Only the hardware-enforced root of trust counts.
+// and hardwareEnforced. Only the hardware-enforced origin and root of
+// trust count.
 func parseKeyDescription(der []byte) (*keyDescription, error) {
 	var seq asn1.RawValue
 	if rest, err := asn1.Unmarshal(der, &seq); err != nil || len(rest) != 0 || seq.Tag != asn1.TagSequence {
@@ -290,6 +303,7 @@ func parseKeyDescription(der []byte) (*keyDescription, error) {
 		return nil, errors.New("attestationChallenge is no octet string")
 	}
 	kd.challenge = fields[4].Bytes
+	kd.origin = -1
 	hw := fields[7]
 	if hw.Tag != asn1.TagSequence {
 		return nil, errors.New("hardwareEnforced is no sequence")
@@ -299,7 +313,18 @@ func parseKeyDescription(der []byte) (*keyDescription, error) {
 		if rest, err = asn1.Unmarshal(rest, &f); err != nil {
 			return nil, fmt.Errorf("hardwareEnforced: %w", err)
 		}
-		if f.Class != asn1.ClassContextSpecific || f.Tag != tagRootOfTrust {
+		if f.Class != asn1.ClassContextSpecific {
+			continue
+		}
+		if f.Tag == tagOrigin {
+			var o int
+			if rest, err := asn1.Unmarshal(f.Bytes, &o); err != nil || len(rest) != 0 || o < 0 {
+				return nil, errors.New("origin is no integer")
+			}
+			kd.origin = o
+			continue
+		}
+		if f.Tag != tagRootOfTrust {
 			continue
 		}
 		var r struct {

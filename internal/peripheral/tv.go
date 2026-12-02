@@ -148,11 +148,12 @@ func (h *Host) addTV(ctx context.Context, st *tvremote.State, m *control.Message
 			return errors.New("a Roku takes keys over plain HTTP: the text crosses the home network unencrypted, and anyone on it can type on the Roku too; add it with -consent if that is all right")
 		}
 		name, err := roku.New(host, TVDial).Name(ctx)
+		name = tvremote.CleanName(name)
 		if err != nil {
 			return tvError(tvremote.TV{Name: host, Kind: kind}, "reaching", err)
 		}
-		if m.NewName != "" {
-			name = m.NewName
+		if n := tvremote.CleanName(m.NewName); n != "" {
+			name = n
 		}
 		if err := st.Put(tvremote.TV{Name: name, Kind: kind, Host: host}); err != nil {
 			return err
@@ -164,10 +165,10 @@ func (h *Host) addTV(ctx context.Context, st *tvremote.State, m *control.Message
 		return nil
 	case tvremote.AppleTV:
 		h.endTVPairing()
-		name := m.NewName
+		name := tvremote.CleanName(m.NewName)
 		if name == "" {
 			// The name the TV shows in its Settings, as it announces it.
-			name = AppleTVName(ctx, host)
+			name = tvremote.CleanName(AppleTVName(ctx, host))
 		}
 		p, err := appletv.Pair(ctx, host, "CBB "+h.Name)
 		if err != nil {
@@ -199,7 +200,7 @@ func (h *Host) addTV(ctx context.Context, st *tvremote.State, m *control.Message
 	}
 	h.tv.mu.Lock()
 	defer h.tv.mu.Unlock()
-	h.tv.pairing, h.tv.host, h.tv.name = p, host, m.NewName
+	h.tv.pairing, h.tv.host, h.tv.name = p, host, tvremote.CleanName(m.NewName)
 	h.tv.timer = time.AfterFunc(tvPairWait, h.endTVPairing)
 	return nil
 }
@@ -222,7 +223,7 @@ func (h *Host) tvCode(st *tvremote.State, code string) error {
 	}
 	h.endTVPairing()
 	if name == "" {
-		name = p.TV
+		name = tvremote.CleanName(p.TV)
 	}
 	if name == "" {
 		name = host

@@ -104,7 +104,7 @@ impl Card {
         }
         let version = m.get(4).and_then(Value::as_uint).filter(|v| *v >= 1).ok_or(RULE_SHAPE)?;
         let expires_ms = m.get(7).and_then(Value::as_uint).filter(|v| *v >= 1).ok_or(RULE_SHAPE)?;
-        let name = m.get(10).and_then(Value::as_text).filter(|n| crate::join::info::valid_name(n)).ok_or(RULE_NAME)?;
+        let name = m.get(10).and_then(Value::as_text).filter(|n| crate::format::name_ok(n)).ok_or(RULE_NAME)?;
         let eps = m.get(11).and_then(Value::as_array).ok_or(RULE_ENDPOINTS)?;
         if eps.is_empty() || eps.len() > MAX_ENDPOINTS || !crate::msg::each_once(eps) {
             return Err(RULE_ENDPOINTS);

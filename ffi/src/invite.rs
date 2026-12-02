@@ -105,15 +105,20 @@ impl Shared {
 /// An open invitation of an admin phone.
 pub struct Invite {
     shared: Arc<Shared>,
-    answers: mpsc::SyncSender<bool>,
+    answers: mpsc::SyncSender<Answered>,
     closed: Arc<AtomicBool>,
     waiter: Option<JoinHandle<()>>,
 }
 
+/// The app's answer, and the fingerprint of the device it is about.
+type Answered = (bool, String);
+
 /// The app's answer about a device that proved the invitation's secret:
 /// the state says joining with the device until the answer, or until the
-/// admin's time or the invitation is up.
-fn ask(shared: &Shared, closed: &AtomicBool, asked: &mpsc::Receiver<bool>, joining: Joining) -> bool {
+/// admin's time or the invitation is up. Only an answer that names the
+/// device's fingerprint counts.
+fn ask(shared: &Shared, closed: &AtomicBool, asked: &mpsc::Receiver<Answered>, joining: Joining) -> bool {
+    let about = joining.fingerprint.clone();
     // Drops an answer left from before.
     while asked.try_recv().is_ok() {}
     shared.set(|st| {
@@ -126,7 +131,10 @@ fn ask(shared: &Shared, closed: &AtomicBool, asked: &mpsc::Receiver<bool>, joini
             break false;
         }
         match asked.recv_timeout(Duration::from_millis(200)) {
-            Ok(yes) => break yes,
+            // An answer counts only for the device it names: a late answer
+            // to a question that ended admits no other device.
+            Ok((yes, of)) if of == about => break yes,
+            Ok(_) => {}
             Err(mpsc::RecvTimeoutError::Timeout) => {}
             Err(mpsc::RecvTimeoutError::Disconnected) => break false,
         }
@@ -190,7 +198,7 @@ impl Invite {
             NewAnswer { invite: text.clone(), expires: o.lifetime.as_secs(), modules: crate::join::modules(&text)? };
         let shared = new_shared();
         let closed = Arc::new(AtomicBool::new(false));
-        let (answers, asked) = mpsc::sync_channel::<bool>(1);
+        let (answers, asked) = mpsc::sync_channel::<Answered>(1);
         let waiter = {
             let (shared, closed) = (shared.clone(), closed.clone());
             std::thread::spawn(move || {
@@ -231,9 +239,10 @@ impl Invite {
         answer(Ok(st.clone()))
     }
 
-    /// The admin's answer about the joining device: yes admits it.
-    pub fn answer(&self, yes: bool) {
-        let _ = self.answers.try_send(yes);
+    /// The admin's answer about the joining device with this fingerprint
+    /// (the state's `joining`): yes admits it.
+    pub fn answer(&self, yes: bool, fingerprint: &str) {
+        let _ = self.answers.try_send((yes, fingerprint.to_string()));
     }
 
     /// Ends the invitation at once: it takes no more attempts and admits
@@ -263,7 +272,7 @@ fn run_live(
     o: &mut cbb_member::live::invite::Opening,
     shared: &Shared,
     closed: &AtomicBool,
-    asked: &mpsc::Receiver<bool>,
+    asked: &mpsc::Receiver<Answered>,
     admitted: &mut Option<cbb_core::records::DeviceId>,
 ) -> Result<(String, String)> {
     use cbb_core::join::invitation::Network;
@@ -278,7 +287,7 @@ fn run_live(
         if left.is_zero() {
             return Err(Error::msg("the invitation's time is over: no device joined with it"));
         }
-        let (sock, session, exporter) = match o.pairs.recv_timeout(left.min(Duration::from_secs(1))) {
+        let p = match o.pairs.recv_timeout(left.min(Duration::from_secs(1))) {
             Ok(p) => p,
             Err(mpsc::RecvTimeoutError::Timeout) => continue,
             Err(mpsc::RecvTimeoutError::Disconnected) => return Err(Error::msg("the hub let the invitation go")),
@@ -295,7 +304,7 @@ fn run_live(
             ask(shared, closed, asked, joining)
         };
         let way = cbb_member::join::Way { open: &mut o.open, network: Network::Guest };
-        match crate::window::admit_on(live, key, way, sock, session, exporter, Some(&profile), &mut confirm) {
+        match crate::window::admit_on(live, key, way, p, Some(&profile), &mut confirm) {
             Ok(got) => {
                 *admitted = device;
                 return Ok(got);
@@ -311,5 +320,53 @@ fn run_live(
                 shared.set(|st| st.error = Some(ErrorAnswer::of(&e)));
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn joining(fingerprint: &str) -> Joining {
+        Joining { device: String::new(), name: "Tablet".into(), os: String::new(), fingerprint: fingerprint.into() }
+    }
+
+    /// An answer counts only for the device whose fingerprint it names: a
+    /// yes for another device admits no one.
+    #[test]
+    fn an_answer_counts_for_the_device_it_names() {
+        let shared = new_shared();
+        let closed = Arc::new(AtomicBool::new(false));
+        let (tx, rx) = mpsc::sync_channel::<Answered>(1);
+        let answer = |sh: Arc<Shared>, tx: mpsc::SyncSender<Answered>, first: &'static str| {
+            std::thread::spawn(move || {
+                // Once the question is out.
+                let mut st = sh.st.lock().unwrap();
+                while st.state != "joining" {
+                    st = sh.changed.wait(st).unwrap();
+                }
+                drop(st);
+                tx.send((true, first.into())).unwrap();
+                tx.send((true, "the device's".into())).unwrap();
+            })
+        };
+        let t = answer(shared.clone(), tx.clone(), "another device's");
+        assert!(ask(&shared, &closed, &rx, joining("the device's")), "the answer naming it");
+        t.join().unwrap();
+        // A yes for another device, and then the question ends: no one.
+        let closed = Arc::new(AtomicBool::new(false));
+        let sh = shared.clone();
+        let c = closed.clone();
+        let t = std::thread::spawn(move || {
+            let mut st = sh.st.lock().unwrap();
+            while st.state != "joining" {
+                st = sh.changed.wait(st).unwrap();
+            }
+            drop(st);
+            tx.send((true, "another device's".into())).unwrap();
+            c.store(true, Ordering::SeqCst);
+        });
+        assert!(!ask(&shared, &closed, &rx, joining("the device's")), "a yes for another device");
+        t.join().unwrap();
     }
 }

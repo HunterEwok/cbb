@@ -6,10 +6,14 @@
 // the phone has a group, whether sync is on and how many devices are online,
 // kept in the preferences "widget" with the widgets' IDs. The app writes the
 // state and pushes it to each widget; the form ability, in a process of its
-// own, adds and removes the IDs and gives a new widget the state.
+// own, adds and removes the IDs and gives a new widget the state. The store
+// also keeps a random token that only the app's own widgets carry, so that
+// the app takes a widget's tap to turn sync off (sync_toggle) from them
+// alone: the app's ability is exported, and any app can open it.
 
 import { common } from '@kit.AbilityKit';
 import { preferences } from '@kit.ArkData';
+import { cryptoFramework } from '@kit.CryptoArchitectureKit';
 import { formBindingData, formProvider } from '@kit.FormKit';
 import { Errors } from '../core/Errors';
 
@@ -48,13 +52,38 @@ export function removeWidget(context: common.Context, id: string): void {
   s.flushSync();
 }
 
-// The state as the widget's data.
+// The widgets' token, made once: 16 random bytes in hex.
+function token(s: preferences.Preferences): string {
+  const kept = s.getSync('token', '') as string;
+  if (kept.length > 0) {
+    return kept;
+  }
+  const bytes = cryptoFramework.createRandom().generateRandomSync(16).data;
+  const made = Array.from(bytes).map((b: number) => b.toString(16).padStart(2, '0')).join('');
+  s.putSync('token', made);
+  s.flushSync();
+  return made;
+}
+
+// Whether given is the token the app's own widgets carry.
+export function fromWidget(context: common.Context, given: string): boolean {
+  return sameToken(store(context).getSync('token', '') as string, given);
+}
+
+// Whether a tap's token given is the widgets' token kept; none kept, none
+// matches.
+export function sameToken(kept: string, given: string): boolean {
+  return kept.length > 0 && given === kept;
+}
+
+// The state as the widget's data, with the token its taps carry.
 export function widgetData(context: common.Context): formBindingData.FormBindingData {
   const s = store(context);
   const data: Record<string, Object> = {
     'group': s.getSync('group', false) as boolean,
     'syncOn': s.getSync('syncOn', true) as boolean,
-    'online': s.getSync('online', 0) as number
+    'online': s.getSync('online', 0) as number,
+    'token': token(s)
   };
   return formBindingData.createFormBindingData(data);
 }

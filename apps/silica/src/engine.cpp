@@ -210,6 +210,7 @@ Engine *Engine::open(const Config &cfg, Failure *failure, QObject *parent)
     c.errors = Errors::showDetails() ? cbb_api_v1_ErrorMode_DEBUG : cbb_api_v1_ErrorMode_RELEASE;
     c.device_key = a.bytes(cfg.deviceKey);
     c.group_key = a.bytes(cfg.groupKey);
+    c.folder_key = a.bytes(cfg.folderKey);
     c.keys_in_file = cfg.keysInFile;
     c.host_count = pb_size_t(cfg.host.size());
     c.host = static_cast<char **>(a.array(size_t(cfg.host.size()), sizeof(char *)));

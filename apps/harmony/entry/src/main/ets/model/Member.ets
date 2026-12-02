@@ -23,7 +23,7 @@ import { Engine, failureOf, hex, unhex } from '../core/Engine';
 import { Errors, Failure } from '../core/Errors';
 import { OS, osVersion } from '../core/Phone';
 import { t } from '../core/Text';
-import { ensure } from '../core/Keys';
+import { ensure, folderKey } from '../core/Keys';
 
 // The most bytes the phone fetches of a copy, or sends of shared files.
 const MAX_FETCH_BYTES: number = 200 * 1024 * 1024;
@@ -32,6 +32,17 @@ export const MAX_SEND_BYTES: number = 50 * 1024 * 1024;
 // from home stands.
 const POLL_MS: number = 3000;
 export const IMAGE_TYPES: string[] = ['image/png', 'image/jpeg', 'image/gif'];
+
+// The most pixels of a received image that the app decodes for the
+// pasteboard, as the computers bound it: 8 bytes a pixel make 384 MiB.
+export const MAX_IMAGE_PIXELS: number = 48 * 1024 * 1024;
+
+// Whether an image of width by height, as its header gives them, may be
+// decoded: a small file of very many pixels stays a file.
+export function imageFits(width: number, height: number): boolean {
+  return Number.isInteger(width) && Number.isInteger(height) && width > 0 && height > 0 &&
+    width * height <= MAX_IMAGE_PIXELS;
+}
 // The member port, the computers' (docs/protocol.md, "Ports").
 const MEMBER_PORT: number = 8764;
 
@@ -304,8 +315,23 @@ export class Member {
     }
   }
 
+  // The key that wraps the folder's local key, kept in the folder sealed by
+  // HUKS (the file folder-key), so the files alone open nothing. Empty
+  // when HUKS cannot open it now: the engine then opens nothing a key wrapped,
+  // and a key is never made over one that did not open.
+  private async folderKey(dir: string): Promise<Uint8Array> {
+    const kept = await folderKey(`${dir}/folder-key`);
+    if (kept.ok === undefined) {
+      Errors.log(`the folder's key: ${(kept.failure as Failure).message} | ${(kept.failure as Failure).details}`);
+      return new Uint8Array(0);
+    }
+    return new Uint8Array(fromBase64(kept.ok.key));
+  }
+
   private async begin(dir: string, name: string): Promise<void> {
     this.dir = dir;
+    // Nothing reaches the files received before the app started: they go.
+    this.dropReceived();
     const key = await ensure('member');
     if (key.ok === undefined) {
       this.error = Errors.shown(key.failure as Failure);
@@ -315,7 +341,7 @@ export class Member {
     const config: cbb.api.v1.IEngineConfig = {
       dir: dir, name: name, os: OS, osVersion: osVersion(), version: AppStorage.get<string>('version') ?? '',
       errors: Errors.showDetails() ? cbb.api.v1.ErrorMode.DEBUG : cbb.api.v1.ErrorMode.RELEASE,
-      deviceKey: this.deviceKey, host: ['recovery.card'], noMdns: false
+      deviceKey: this.deviceKey, host: ['recovery.card'], noMdns: false, folderKey: await this.folderKey(dir)
     };
     const opened = await Engine.open(config, this.deviceKey, new Uint8Array(0), {
       event: (e: cbb.api.v1.Event) => this.event(e),
@@ -548,14 +574,18 @@ export class Member {
   // last, and the group's copy comes into the pasteboard; an empty
   // pasteboard only takes. Called from the paste button's tap, the one
   // moment HarmonyOS lets the app read it, and from a quick sync (quiet: a
-  // pasteboard the app may not read is no error then). Answers whether it
-  // sent.
-  async sendPasteboard(quiet?: boolean): Promise<boolean> {
+  // pasteboard the app may not read is no error then). The text goes as a
+  // secret when the copying app kept it on this device, or with secret
+  // (the shortcut Send as a secret). Answers whether it sent.
+  async sendPasteboard(quiet?: boolean, secret?: boolean): Promise<boolean> {
     if (!this.running || this.muted) {
       return false;
     }
     let png: ArrayBuffer | undefined = undefined;
     let key = '';
+    // The copying app kept the copy on this device (a share option other
+    // than cross-device, as password managers set): it goes as a secret.
+    let concealed = false;
     // What the app itself wrote is still there: not read back, and it
     // never goes out again (docs/design.md, "The one button").
     const own = this.watching && this.seenChanges === this.boardChanges && this.seenKey.length > 0;
@@ -574,6 +604,7 @@ export class Member {
         }
         return false;
       }
+      concealed = data.getProperty().shareOption !== pasteboard.ShareOption.CROSSDEVICE;
       let pixels: image.PixelMap | undefined = undefined;
       const types: string[] = [];
       for (let i = 0; i < data.getRecordCount(); i++) {
@@ -613,7 +644,7 @@ export class Member {
     const s = swap.ok.clipButton;
     let sent = false;
     if (s?.sends === true && !own) {
-      sent = png !== undefined ? await this.sendImage(png) : await this.sendText(key);
+      sent = png !== undefined ? await this.sendImage(png) : await this.sendText(key, secret === true || concealed);
     }
     if (s !== null && s !== undefined && has(s.copy)) {
       await this.takeCopy(s.copy as cbb.api.v1.ICopy);
@@ -621,15 +652,15 @@ export class Member {
     return sent;
   }
 
-  // Sends a text the pasteboard held to the group.
-  private async sendText(text: string): Promise<boolean> {
-    const sent = await this.req({ clipSend: { text: text } }, 'clip: send');
+  // Sends a text the pasteboard held to the group, as a secret or not.
+  private async sendText(text: string, secret: boolean): Promise<boolean> {
+    const sent = await this.req({ clipSend: { text: text, secret: secret } }, 'clip: send');
     if (sent.ok === undefined) {
       this.error = Errors.shown(sent.failure as Failure);
       return false;
     }
     this.error = '';
-    this.setLast(text, false);
+    this.setLast(text, secret);
     return true;
   }
 
@@ -757,8 +788,9 @@ export class Member {
 
   // Sends to the group what was dropped beside a big screen's tiles, or
   // what Share left for the app (Share.ets), as the Share menu would: files
-  // from the app's cache, or a text. Answers whether it sent.
-  async sendDropped(text: string, files: string[], types: string[]): Promise<boolean> {
+  // from the app's cache, or a text, as a secret when the user chose Send as
+  // a secret. Answers whether it sent.
+  async sendDropped(text: string, files: string[], types: string[], secret?: boolean): Promise<boolean> {
     if (!this.running || this.muted) {
       return false;
     }
@@ -775,10 +807,10 @@ export class Member {
     if (text.length === 0) {
       return false;
     }
-    if (!(await this.sendText(text))) {
+    if (!(await this.sendText(text, secret === true))) {
       return false;
     }
-    Errors.log('clip: sent a text');
+    Errors.log(secret === true ? 'clip: sent a text as a secret' : 'clip: sent a text');
     return true;
   }
 
@@ -1362,6 +1394,9 @@ export class Member {
     if (this.fetching) {
       return;
     }
+    // The group's copy before it is replaced: only the latest is kept, so
+    // that the folder holds at most one copy (MAX_FETCH_BYTES).
+    this.dropReceived();
     const d = new Date();
     const pad = (n: number): string => n.toString().padStart(2, '0');
     const folder = `${this.dir}/received/${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ` +
@@ -1401,6 +1436,12 @@ export class Member {
   private async putImage(path: string): Promise<void> {
     try {
       const source = image.createImageSource(path);
+      const info = await source.getImageInfo();
+      if (!imageFits(info.size.width, info.size.height)) {
+        source.release();
+        Errors.log(`clip: the image stays a file: ${info.size.width} by ${info.size.height} pixels`);
+        return;
+      }
       const pixels = await source.createPixelMap();
       source.release();
       const key = Member.imageKey(Member.fileBytes(path));
@@ -1411,6 +1452,20 @@ export class Member {
       this.seen(mark + 1, key);
     } catch (e) {
       Errors.log(`clip: the image stays a file: ${String(e)}`);
+    }
+  }
+
+  // Deletes the folder of received copies, which the main page's Save no
+  // longer reaches then.
+  private dropReceived(): void {
+    this.received = '';
+    const path = `${this.dir}/received`;
+    try {
+      if (fileIo.accessSync(path)) {
+        fileIo.rmdirSync(path);
+      }
+    } catch (e) {
+      Errors.log(`clip: the received files stay: ${Errors.unexpected('', e as Object).details}`);
     }
   }
 

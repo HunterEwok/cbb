@@ -10,6 +10,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"strconv"
 	"strings"
@@ -59,12 +60,20 @@ type Helper struct {
 	mu sync.Mutex // one paste at a time
 }
 
+// maxLine bounds a request: a word and a grant, far shorter than this.
+const maxLine = 512
+
+// maxConns bounds the connections served at a time; one more is closed at
+// once.
+const maxConns = 8
+
 // Serve answers on ln until ctx ends.
 func (h *Helper) Serve(ctx context.Context, ln *net.UnixListener) error {
 	go func() {
 		<-ctx.Done()
 		ln.Close()
 	}()
+	slots := make(chan struct{}, maxConns)
 	for {
 		c, err := ln.AcceptUnix()
 		if err != nil {
@@ -73,14 +82,22 @@ func (h *Helper) Serve(ctx context.Context, ln *net.UnixListener) error {
 			}
 			return err
 		}
-		go h.serve(c)
+		select {
+		case slots <- struct{}{}:
+			go func() {
+				defer func() { <-slots }()
+				h.serve(c)
+			}()
+		default:
+			c.Close()
+		}
 	}
 }
 
 func (h *Helper) serve(c *net.UnixConn) {
 	defer c.Close()
 	c.SetDeadline(time.Now().Add(5 * time.Second))
-	line, err := bufio.NewReader(c).ReadString('\n')
+	line, err := bufio.NewReader(io.LimitReader(c, maxLine)).ReadString('\n')
 	if err != nil {
 		return
 	}

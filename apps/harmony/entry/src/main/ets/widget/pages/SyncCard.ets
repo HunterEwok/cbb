@@ -4,7 +4,8 @@
 // The home-screen widget "Sync clipboard", the iPhone's and Android's twin:
 // a tap on Sync opens the app, which syncs at once (EntryAbility, action
 // sync); the line under it shows whether sync is on and how many devices are
-// online, and a tap on it turns sync on or off (action sync_toggle).
+// online, and a tap on it turns sync on or off (action sync_toggle, with
+// the token only the app's widgets carry, common/Widgets.ets).
 
 const storage = new LocalStorage();
 
@@ -14,9 +15,10 @@ struct SyncCard {
   @LocalStorageProp('group') group: boolean = false;
   @LocalStorageProp('syncOn') syncOn: boolean = true;
   @LocalStorageProp('online') online: number = 0;
+  @LocalStorageProp('token') token: string = '';
 
   open(action: string): void {
-    postCardAction(this, { action: 'router', abilityName: 'EntryAbility', params: { action: action } });
+    postCardAction(this, { action: 'router', abilityName: 'EntryAbility', params: { action: action, token: this.token } });
   }
 
   build() {

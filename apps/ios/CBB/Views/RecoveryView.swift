@@ -108,9 +108,7 @@ struct RecoverySheetView: View {
         }
         .interactiveDismissDisabled()
         // The app switcher's snapshot shows a blank page, not the key.
-        .overlay {
-            if phase != .active { AppBackground().ignoresSafeArea() }
-        }
+        .shielded()
         .task { makePDF() }
         // The PDF stays on disk only while the app is in front.
         .onChange(of: phase) { _, now in

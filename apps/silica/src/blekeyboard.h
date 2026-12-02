@@ -129,9 +129,14 @@ private:
     void step();
     bool send(const QByteArray &report);
     void finish(const QString &typed);
+    // The unique name on the system bus that owns org.bluez: the only caller
+    // the keyboard's objects answer, and the only receiver of its reports.
+    // Kept from the last time the bus said it; fresh asks the bus again.
+    QString bluezOwner(bool fresh = false) const;
     Q_SLOT void onDeviceChanged(const QDBusMessage &message);
 
     QDBusConnection m_bus;
+    mutable QString m_bluez;
     KeyboardObjects m_objects;
     QString m_adapter;
     QString m_state = QStringLiteral("off");

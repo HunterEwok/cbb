@@ -10,9 +10,11 @@ import (
 	"crypto/sha256"
 	"crypto/x509"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"encoding/pem"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -33,13 +35,22 @@ type fakeGitHub struct {
 	unattested map[string]bool
 	branch     bool
 	commits    int
+	// tags are the releases by their id; onEdit runs as a release is
+	// published, afterUpload after release.json is uploaded.
+	tags        []string
+	onEdit      func()
+	afterUpload func()
+	deleted     []string
+	// notes, when set, are the draft's notes.
+	notes string
 }
 
 func newFakeGitHub(t *testing.T) *fakeGitHub {
 	g := &fakeGitHub{t: t, dir: t.TempDir(), drafts: map[string]bool{}, attested: true}
-	prev := gh
-	gh = g.run
-	t.Cleanup(func() { gh = prev })
+	prev, prevSigned := gh, signedDir
+	signed := t.TempDir()
+	gh, signedDir = g.run, func() string { return signed }
+	t.Cleanup(func() { gh, signedDir = prev, prevSigned })
 	return g
 }
 
@@ -47,6 +58,18 @@ func newFakeGitHub(t *testing.T) *fakeGitHub {
 func (g *fakeGitHub) draft(tag string) {
 	archives(g.t, g.release(tag))
 	g.drafts[tag] = true
+	g.tags = append(g.tags, tag)
+}
+
+// id is the release's id, as GitHub's API names it.
+func (g *fakeGitHub) id(tag string) int {
+	for i, t := range g.tags {
+		if t == tag {
+			return i + 1
+		}
+	}
+	g.tags = append(g.tags, tag)
+	return len(g.tags)
 }
 
 func (g *fakeGitHub) release(tag string) string {
@@ -95,8 +118,11 @@ func (g *fakeGitHub) run(args ...string) ([]byte, error) {
 		if !ok {
 			return nil, errors.New("release not found")
 		}
-		return json.Marshal(map[string]any{"isDraft": draft,
-			"body": "notes\n\n```\nghcr.io/hunterewok/cbb@sha256:" + strings.Repeat("ab", 32) + "\n```\n"})
+		body := "notes\n\n```\nghcr.io/hunterewok/cbb@sha256:" + strings.Repeat("ab", 32) + "\n```\n"
+		if g.notes != "" {
+			body = g.notes
+		}
+		return json.Marshal(map[string]any{"isDraft": draft, "databaseId": g.id(args[2]), "body": body})
 	case args[0] == "release" && args[1] == "download":
 		if _, ok := g.drafts[args[2]]; !ok {
 			return nil, errors.New("release not found")
@@ -130,10 +156,38 @@ func (g *fakeGitHub) run(args ...string) ([]byte, error) {
 				}
 			}
 		}
+		if g.afterUpload != nil {
+			g.afterUpload()
+		}
 		return nil, nil
 	case args[0] == "release" && args[1] == "edit":
 		g.drafts[args[2]] = false
+		if g.onEdit != nil {
+			g.onEdit()
+		}
 		return nil, nil
+	case args[0] == "release" && args[1] == "delete":
+		g.deleted = append(g.deleted, args[2])
+		delete(g.drafts, args[2])
+		return nil, nil
+	case args[0] == "api" && strings.Contains(args[1], "/releases/"):
+		var id int
+		fmt.Sscanf(args[1][strings.LastIndex(args[1], "/")+1:], "%d", &id)
+		if id < 1 || id > len(g.tags) {
+			return nil, errors.New("HTTP 404")
+		}
+		type asset struct {
+			Name   string `json:"name"`
+			Digest string `json:"digest"`
+		}
+		assets := []asset{}
+		entries, _ := os.ReadDir(g.release(g.tags[id-1]))
+		for _, e := range entries {
+			data, _ := os.ReadFile(filepath.Join(g.release(g.tags[id-1]), e.Name()))
+			sum := sha256.Sum256(data)
+			assets = append(assets, asset{e.Name(), "sha256:" + hex.EncodeToString(sum[:])})
+		}
+		return json.Marshal(map[string]any{"assets": assets})
 	case args[0] == "api" && strings.Contains(args[1], "/contents/"):
 		name := strings.TrimSuffix(args[1][strings.Index(args[1], "/contents/")+len("/contents/"):], "?ref=channel")
 		data, err := os.ReadFile(filepath.Join(g.channel(), name))
@@ -430,6 +484,78 @@ func TestPublishRefusesAFileWithoutASum(t *testing.T) {
 	}
 }
 
+// TestPublishLooksAtTheDraftAgain: a draft file replaced after publish
+// checked it stops publish before it publishes, and one replaced as the
+// release is published takes the release down again; an added file counts
+// too.
+func TestPublishLooksAtTheDraftAgain(t *testing.T) {
+	for _, when := range []string{"before", "after", "added"} {
+		t.Run(when, func(t *testing.T) {
+			g := newFakeGitHub(t)
+			k := testKeys(t)
+			g.draft("v0.6.0")
+			swap := func() {
+				name := "cbb-linux-amd64.tar.gz"
+				if when == "added" {
+					name = "get.sh"
+				}
+				write(t, filepath.Join(g.release("v0.6.0"), name), []byte("another file"))
+			}
+			if when == "after" {
+				g.onEdit = swap
+			} else {
+				g.afterUpload = swap
+			}
+			err := publish([]string{"-root", "file:" + k.root1, "-release-key", "file:" + k.release, "-version", "0.6.0", "-docker", "none"})
+			if err == nil || !strings.Contains(err.Error(), "changed after the checks") {
+				t.Fatalf("publish gave %v", err)
+			}
+			if when == "after" {
+				if len(g.deleted) != 1 || g.deleted[0] != "v0.6.0" {
+					t.Errorf("the release was not deleted: %v", g.deleted)
+				}
+			} else if !g.drafts["v0.6.0"] || len(g.deleted) != 0 {
+				t.Errorf("published anyway: %+v", g)
+			}
+			if g.commits != 0 {
+				t.Errorf("the channel names the release: %d commits", g.commits)
+			}
+		})
+	}
+}
+
+// TestPublishWantsGetSHPinned: a release with get.sh is published only
+// when its notes pin get.sh by the SHA-256 release.json gives it.
+func TestPublishWantsGetSHPinned(t *testing.T) {
+	g := newFakeGitHub(t)
+	k := testKeys(t)
+	g.draft("v0.6.0")
+	getsh := []byte("#!/bin/sh\necho install\n")
+	write(t, filepath.Join(g.release("v0.6.0"), "get.sh"), getsh)
+	sums, err := os.OpenFile(filepath.Join(g.release("v0.6.0"), "SHA256SUMS"), os.O_APPEND|os.O_WRONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sum := sha256.Sum256(getsh)
+	fmt.Fprintf(sums, "%x  get.sh\n", sum)
+	sums.Close()
+	args := []string{"-root", "file:" + k.root1, "-release-key", "file:" + k.release, "-version", "0.6.0", "-docker", "none"}
+	g.notes = "curl -fsSL .../get.sh | sudo sh\n"
+	if err := publish(args); err == nil || !strings.Contains(err.Error(), "pin get.sh") {
+		t.Fatalf("publish gave %v", err)
+	}
+	if !g.drafts["v0.6.0"] {
+		t.Fatal("published notes that do not pin get.sh")
+	}
+	g.notes = fmt.Sprintf("echo \"%x  get.sh\" | sha256sum -c - && sudo sh get.sh\n", sum)
+	if err := publish(args); err != nil {
+		t.Fatal(err)
+	}
+	if g.drafts["v0.6.0"] {
+		t.Error("not published")
+	}
+}
+
 // TestExtendRefusesAnUncertifiedKey: the channel key must be in keys.json.
 func TestExtendRefusesAnUncertifiedKey(t *testing.T) {
 	g := newFakeGitHub(t)
@@ -440,6 +566,37 @@ func TestExtendRefusesAnUncertifiedKey(t *testing.T) {
 	}
 	if extend([]string{"-key", "file:" + k.channel, "-out", t.TempDir(), "-from", g.channel(), "-releases", g.dir}) == nil {
 		t.Error("renewed with a key keys.json does not certify")
+	}
+}
+
+// TestExtendNeverGoesBack: a branch put back to the channel file of an
+// older release gets no new signature from the channel key.
+func TestExtendNeverGoesBack(t *testing.T) {
+	g := newFakeGitHub(t)
+	k := testKeys(t)
+	keyFlags := []string{"-root", "file:" + k.root1, "-release-key", "file:" + k.release}
+	g.draft("v0.6.0")
+	if err := publish(append(keyFlags, "-version", "0.6.0", "-channel", "cbb.tools="+k.channelPub)); err != nil {
+		t.Fatal(err)
+	}
+	old, err := os.ReadFile(filepath.Join(g.channel(), stableChannel+".json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	g.draft("v0.6.1")
+	if err := publish(append(keyFlags, "-version", "0.6.1")); err != nil {
+		t.Fatal(err)
+	}
+	out := t.TempDir()
+	call(t, extend, "-key", "file:"+k.channel, "-out", out, "-from", g.channel(), "-releases", g.dir)
+	os.WriteFile(filepath.Join(g.channel(), stableChannel+".json"), old, 0o644)
+	if err := extend([]string{"-key", "file:" + k.channel, "-out", out, "-from", g.channel(), "-releases", g.dir}); err == nil || !strings.Contains(err.Error(), "older than 0.6.1") {
+		t.Errorf("renewed the channel file of 0.6.0: %v", err)
+	}
+	var c release.Channel
+	g.file(out, stableChannel+".json", &c)
+	if c.Release != "0.6.1" {
+		t.Errorf("the renewed channel file names %s", c.Release)
 	}
 }
 
@@ -454,6 +611,10 @@ func TestDropAChannelKey(t *testing.T) {
 		t.Fatal(err)
 	}
 	call(t, extend, "-key", "file:"+k.channel, "-out", t.TempDir(), "-from", g.channel(), "-releases", g.dir)
+	first, err := os.ReadFile(filepath.Join(g.channel(), "keys.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
 	if err := renew(append(keyFlags, "-drop", "cbb.tools")); err != nil {
 		t.Fatal(err)
 	}
@@ -464,6 +625,26 @@ func TestDropAChannelKey(t *testing.T) {
 	}
 	if extend([]string{"-key", "file:" + k.channel, "-out", t.TempDir(), "-from", g.channel(), "-releases", g.dir}) == nil {
 		t.Error("a dropped channel key renewed the channel")
+	}
+	// The branch put back to keys.json 1, which still lists the key: the
+	// root signs nothing from it, nor does the release key.
+	second, _ := os.ReadFile(filepath.Join(g.channel(), "keys.json"))
+	os.WriteFile(filepath.Join(g.channel(), "keys.json"), first, 0o644)
+	if err := renew(append(keyFlags, "-new-keys")); err == nil || !strings.Contains(err.Error(), "put an older one back") {
+		t.Errorf("renewed from an older keys.json: %v", err)
+	}
+	g.draft("v0.6.1")
+	if err := publish(append(keyFlags, "-version", "0.6.1")); err == nil {
+		t.Error("published from an older keys.json")
+	}
+	// Put back, keys.json 2 renews again.
+	os.WriteFile(filepath.Join(g.channel(), "keys.json"), second, 0o644)
+	if err := renew(append(keyFlags, "-new-keys")); err != nil {
+		t.Fatal(err)
+	}
+	g.file(g.channel(), "keys.json", &ks)
+	if ks.Seq != 3 || len(ks.Keys) != 2 {
+		t.Errorf("keys.json is %+v", ks)
 	}
 }
 
@@ -532,6 +713,45 @@ func TestEntries(t *testing.T) {
 	g.file(m, entriesName, &me)
 	if me.Seq != 2 {
 		t.Errorf("the mirror holds entries.json %d", me.Seq)
+	}
+}
+
+// TestEntriesNeverGoBack: extend renews the entries a branch lags behind
+// with, under a number past the last it signed, and refuses a branch that
+// put another, older list back.
+func TestEntriesNeverGoBack(t *testing.T) {
+	g := newFakeGitHub(t)
+	k := testKeys(t)
+	g.draft("v0.6.0")
+	if err := publish([]string{"-root", "file:" + k.root1, "-release-key", "file:" + k.release,
+		"-version", "0.6.0", "-channel", "cbb.tools=" + k.channelPub}); err != nil {
+		t.Fatal(err)
+	}
+	in := write(t, filepath.Join(t.TempDir(), "in.json"), []byte(`{"forwarders":[{"name":"cbb.tools:8764",
+		"vless":[{"transport":"xhttp","server_name":"cbb.tools","port":443,"path":"/banMEJvnYJJap8S"}]}],
+		"relays":[{"name":"cbb.tools:8765","endpoints":["relay.cbb.tools:8765"]}]}`))
+	call(t, entries, "-key", "file:"+k.channel, "-in", in, g.channel())
+	served := t.TempDir()
+	extendArgs := []string{"-key", "file:" + k.channel, "-out", served, "-from", g.channel(), "-releases", g.dir}
+	call(t, extend, extendArgs...)
+	// The branch has not taken entries.json 2: the same list goes on.
+	advance(7 * 24 * time.Hour)
+	if out := string(call(t, extend, extendArgs...)); !strings.Contains(out, "entries.json 3") {
+		t.Errorf("extend printed %q", out)
+	}
+	// Another list under an older number: refused, and nothing signed.
+	var e release.Entries
+	g.file(g.channel(), entriesName, &e)
+	e.Relays[0].Endpoints = []string{"elsewhere.example.org:8765"}
+	write(t, filepath.Join(g.channel(), entriesName), must(json.Marshal(must(signWith(must(signer("file:"+k.channel)), e)))))
+	advance(7 * 24 * time.Hour)
+	if err := extend(extendArgs); err == nil || !strings.Contains(err.Error(), "older one back") {
+		t.Errorf("extend took an older list back: %v", err)
+	}
+	var kept release.Entries
+	g.file(served, entriesName, &kept)
+	if kept.Seq != 3 || kept.Relays[0].Endpoints[0] != "relay.cbb.tools:8765" {
+		t.Errorf("served entries.json %d %v", kept.Seq, kept.Relays)
 	}
 }
 

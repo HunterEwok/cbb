@@ -22,6 +22,16 @@
     },
     {
       "class": "frozen",
+      "name": "format::cbor::MAX_ITEMS",
+      "reached": [
+        "a_document_holds_a_bounded_number_of_items"
+      ],
+      "refusal": "cbor/count",
+      "value": 65536,
+      "widest": "65 536 items of one document: an array of 65 535 elements and its head"
+    },
+    {
+      "class": "frozen",
       "name": "format::cbor::MAX_INT",
       "reached": [
         "vec:profile.json:uint 2^63"
@@ -951,6 +961,16 @@
       "refusal": "intro/size",
       "value": 65,
       "widest": "a head for each recovery seq and the first"
+    },
+    {
+      "class": "reader",
+      "name": "join::intro::MAX_FRAME",
+      "reached": [
+        "an_intro_counts_the_recovery_heads_apart"
+      ],
+      "refusal": "",
+      "value": 3315475,
+      "widest": "an intro frame a member reads: the widest intro and its envelope"
     },
     {
       "class": "reader",

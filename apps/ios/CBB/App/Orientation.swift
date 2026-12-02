@@ -32,6 +32,15 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         completionHandler(.newData)
     }
 
+    /// The scene's delegate hears the long press on the icon's quick
+    /// actions (QuickActions.swift).
+    func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession,
+                     options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        let c = UISceneConfiguration(name: nil, sessionRole: connectingSceneSession.role)
+        c.delegateClass = QuickActions.self
+        return c
+    }
+
     func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
         guard let window else { return .portrait }
         return Self.mask(idiom: UIDevice.current.userInterfaceIdiom, regular: window.traitCollection.horizontalSizeClass == .regular)

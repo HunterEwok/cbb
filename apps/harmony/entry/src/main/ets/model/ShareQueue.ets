@@ -21,6 +21,7 @@ const ITEM: string = 'item.json';
 
 interface Kept {
   text: string;
+  secret?: boolean;
   files: string[];
   types: string[];
 }
@@ -70,7 +71,7 @@ export function queueShared(filesDir: string, s: Shared): Failure | undefined {
     return new Failure(t('error_share_too_large'), `share: ${total} bytes`);
   }
   const dir = `${filesDir}/${QUEUE}/${Date.now()}-${Math.floor(Math.random() * 1000000)}`;
-  const kept: Kept = { text: s.text, files: [], types: [] };
+  const kept: Kept = { text: s.text, secret: s.secret, files: [], types: [] };
   try {
     fileIo.mkdirSync(dir, true);
     for (let i = 0; i < s.files.length; i++) {
@@ -116,6 +117,7 @@ export function queuedShares(filesDir: string): QueuedShare[] {
       const q = new QueuedShare();
       q.dir = dir;
       q.shared.text = kept.text ?? '';
+      q.shared.secret = kept.secret === true;
       q.shared.files = (kept.files ?? []).map((f: string) => `${dir}/${f}`);
       q.shared.types = kept.types ?? [];
       out.push(q);

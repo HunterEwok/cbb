@@ -28,7 +28,9 @@ load_rc_config $name
 : "${cbb_group:=cbb}"
 
 rundir=/var/run/${name}
-pidfile=${rundir}/daemon.pid
+# The supervisor's pid file is written by root, so it lives in /var/run,
+# a folder only root may change, never in the service's own ${rundir}.
+pidfile=/var/run/${name}.pid
 procname=/usr/sbin/daemon
 command=/usr/sbin/daemon
 # cbb must start as root: a socket on port 5353 shares it with avahi or

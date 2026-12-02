@@ -4,13 +4,17 @@
 //! The group's records v3 in the state directory: the set file
 //! (`cbb_core::setfile`) in group.cbor, pinned and marked under the
 //! device's local key, which local.json keeps sealed by the hardware where
-//! it can be (as seal.json keeps the secret for sealed messages). A state
+//! it can be (as seal.json keeps the secret for sealed messages), or, in an
+//! app, wrapped by the key the app keeps in its system's key store
+//! ([`wrap_local`]), so that the folder alone opens nothing. A state
 //! directory of a group made before 0.6 moves aside to before-0.6 first
 //! ([`leave_group_before_0_6`]): 0.6 reads no older group, and such a group
 //! is made again.
 
+use std::collections::HashMap;
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::{Mutex, PoisonError};
 
 use cbb_core::records::RecordSet;
 use cbb_core::setfile;
@@ -47,21 +51,67 @@ struct LocalFile {
     v: i64,
     #[serde(flatten)]
     sealed: crate::keys::Sealed,
+    /// The secret is wrapped by the app's key ([`wrap_local`]): a nonce and
+    /// the AES-256-GCM box of the key.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    app: bool,
 }
 
-/// Reads the device's local key from dir/local.json, making it on first
-/// use.
-pub fn local_key(dir: &Path) -> Result<[u8; 32]> {
-    let path = dir.join(LOCAL_FILE);
-    let data = match std::fs::read(&path) {
-        Ok(d) => d,
-        Err(e) if e.kind() == io::ErrorKind::NotFound => {
-            let mut key = [0u8; 32];
-            getrandom::fill(&mut key)
-                .map_err(|_| Error::msg("cannot make the local key: the system has no randomness"))?;
-            // Sealed by the hardware where it can be; a helper that fails
-            // leaves it in the file, as a device with no hardware keeps it.
-            let sealed = match crate::keys::seal(&key) {
+/// The keys apps keep in their systems' key stores, by the folder whose
+/// local key each wraps.
+static APP_KEYS: Mutex<Option<HashMap<PathBuf, cbb_core::secret::Zeroizing<[u8; 32]>>>> = Mutex::new(None);
+
+/// What local.json's wrapped key is bound to.
+const WRAP_AAD: &[u8] = b"cbb local key v1";
+
+/// Has dir's local key wrapped by key, which an app keeps in its system's
+/// key store for this device only (the iPhone's keychain, Android's
+/// Keystore), so that the folder alone, as a backup carries it, opens
+/// nothing (docs/cryptography.md, "Keys"). A local key the file keeps in
+/// the clear is wrapped at its next read; one the hardware sealed stays so.
+pub fn wrap_local(dir: &Path, key: [u8; 32]) {
+    APP_KEYS
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .get_or_insert_with(HashMap::new)
+        .insert(dir.to_path_buf(), cbb_core::secret::Zeroizing::new(key));
+}
+
+fn app_key(dir: &Path) -> Option<cbb_core::secret::Zeroizing<[u8; 32]>> {
+    APP_KEYS.lock().unwrap_or_else(PoisonError::into_inner).as_ref()?.get(dir).cloned()
+}
+
+fn wrap(app: &[u8; 32], key: &[u8; 32]) -> Result<Vec<u8>> {
+    use aes_gcm::aead::{Aead, KeyInit, Payload};
+    let mut nonce = [0u8; 12];
+    getrandom::fill(&mut nonce).map_err(|_| Error::msg("cannot wrap the local key: the system has no randomness"))?;
+    let boxed = aes_gcm::Aes256Gcm::new(app.into())
+        .encrypt(&nonce.into(), Payload { msg: key, aad: WRAP_AAD })
+        .map_err(|_| Error::msg("cannot wrap the local key"))?;
+    Ok([nonce.as_slice(), &boxed].concat())
+}
+
+fn unwrap_key(app: &[u8; 32], wrapped: &[u8]) -> Option<cbb_core::secret::Zeroizing<Vec<u8>>> {
+    use aes_gcm::aead::{Aead, KeyInit, Payload};
+    let (nonce, boxed) = wrapped.split_at_checked(12)?;
+    let nonce: [u8; 12] = nonce.try_into().ok()?;
+    aes_gcm::Aes256Gcm::new(app.into())
+        .decrypt(&nonce.into(), Payload { msg: boxed, aad: WRAP_AAD })
+        .ok()
+        .map(cbb_core::secret::Zeroizing::new)
+}
+
+/// Writes local.json holding key: sealed by the hardware where it can be,
+/// else wrapped by the app's key, else in the clear.
+fn write_local(path: &Path, key: &[u8; 32], app: Option<&[u8; 32]>) -> Result<()> {
+    let f = match app {
+        Some(app) => {
+            LocalFile { v: 1, sealed: crate::keys::Sealed { secret: wrap(app, key)?, ..Default::default() }, app: true }
+        }
+        None => {
+            // A helper that fails leaves the key in the file, as a device
+            // with no hardware keeps it.
+            let sealed = match crate::keys::seal(key) {
                 Ok(s) => s,
                 Err(e) => {
                     crate::service::log_line(&format!("cbb: the local key stays in a file: {}", e.for_log()));
@@ -69,8 +119,25 @@ pub fn local_key(dir: &Path) -> Result<[u8; 32]> {
                 }
             }
             .unwrap_or_else(|| crate::keys::Sealed { secret: key.to_vec(), ..Default::default() });
-            let data = serde_json::to_vec_pretty(&LocalFile { v: 1, sealed }).context("cannot encode the local key")?;
-            files::write_atomic(&path, &data, 0o600)?;
+            LocalFile { v: 1, sealed, app: false }
+        }
+    };
+    let data = cbb_core::secret::Zeroizing::new(serde_json::to_vec_pretty(&f).context("cannot encode the local key")?);
+    files::write_atomic(path, &data, 0o600)
+}
+
+/// Reads the device's local key from dir/local.json, making it on first
+/// use.
+pub fn local_key(dir: &Path) -> Result<[u8; 32]> {
+    let path = dir.join(LOCAL_FILE);
+    let app = app_key(dir);
+    let data = match std::fs::read(&path) {
+        Ok(d) => d,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => {
+            let mut key = [0u8; 32];
+            getrandom::fill(&mut key)
+                .map_err(|_| Error::msg("cannot make the local key: the system has no randomness"))?;
+            write_local(&path, &key, app.as_deref())?;
             return Ok(key);
         }
         Err(e) => return Err(Error::with(format!("cannot read {}", path.display()), e)),
@@ -79,15 +146,32 @@ pub fn local_key(dir: &Path) -> Result<[u8; 32]> {
     if f.v != 1 {
         return Err(Error::msg(format!("{} is of unknown version {}", path.display(), f.v)));
     }
-    let secret = cbb_core::secret::Zeroizing::new(if f.sealed.is_sealed() {
-        crate::keys::unseal(&f.sealed).map_err(|e| e.context(path.display().to_string()))?
+    let secret = if f.app {
+        let Some(app) = app.as_deref() else {
+            return Err(Error::msg(format!(
+                "{} is wrapped by the app's key, which the app did not give",
+                path.display()
+            )));
+        };
+        unwrap_key(app, &f.sealed.secret).ok_or_else(|| {
+            Error::msg(format!("{} does not open with the app's key: the key store lost it", path.display()))
+        })?
+    } else if f.sealed.is_sealed() {
+        cbb_core::secret::Zeroizing::new(
+            crate::keys::unseal(&f.sealed).map_err(|e| e.context(path.display().to_string()))?,
+        )
     } else {
-        std::mem::take(&mut f.sealed.secret)
-    });
-    secret
+        cbb_core::secret::Zeroizing::new(std::mem::take(&mut f.sealed.secret))
+    };
+    let key: [u8; 32] = secret
         .as_slice()
         .try_into()
-        .map_err(|_| Error::msg(format!("{} is damaged: the key is not 32 bytes", path.display())))
+        .map_err(|_| Error::msg(format!("{} is damaged: the key is not 32 bytes", path.display())))?;
+    // A key in the clear, from before the app gave its key, is wrapped now.
+    if let (false, false, Some(app)) = (f.app, f.sealed.is_sealed(), app.as_deref()) {
+        write_local(&path, &key, Some(app))?;
+    }
+    Ok(key)
 }
 
 /// The group's set from dir/group.cbor, its records' marks and its pin
@@ -167,6 +251,35 @@ mod tests {
         std::fs::write(dir.join(LOCAL_FILE), br#"{"v":2,"secret":"AAAA"}"#).unwrap();
         assert!(local_key(&dir).is_err());
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn an_apps_key_wraps_the_local_key() {
+        let dir = temp("wrapped");
+        // A key in the clear, as an app before its key store kept one.
+        let clear = local_key(&dir).unwrap();
+        let app = [7u8; 32];
+        wrap_local(&dir, app);
+        assert_eq!(local_key(&dir).unwrap(), clear);
+        let text = std::fs::read_to_string(dir.join(LOCAL_FILE)).unwrap();
+        let f: LocalFile = serde_json::from_str(&text).unwrap();
+        assert!(f.app, "{text}");
+        assert!(!f.sealed.secret.windows(32).any(|w| w == clear), "the key is no longer in the file");
+        assert_eq!(local_key(&dir).unwrap(), clear);
+        // Without the app's key, or with another, the folder opens nothing.
+        wrap_local(&dir, [8u8; 32]);
+        assert!(local_key(&dir).is_err());
+        APP_KEYS.lock().unwrap().as_mut().unwrap().remove(&dir);
+        assert!(local_key(&dir).unwrap_err().to_string().contains("did not give"));
+        // A new folder's key is wrapped from the start.
+        let fresh = temp("wrapped-new");
+        wrap_local(&fresh, app);
+        let k = local_key(&fresh).unwrap();
+        let f: LocalFile = serde_json::from_slice(&std::fs::read(fresh.join(LOCAL_FILE)).unwrap()).unwrap();
+        assert!(f.app && f.sealed.secret.len() == 12 + 32 + 16);
+        assert_eq!(local_key(&fresh).unwrap(), k);
+        std::fs::remove_dir_all(&dir).unwrap();
+        std::fs::remove_dir_all(&fresh).unwrap();
     }
 
     #[test]

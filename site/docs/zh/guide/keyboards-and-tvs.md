@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 30d3986ec6a3 -->
+<!-- source: d820e1488d1b -->
 # 键盘和电视
 
 适合想往未运行 Connect Beyond Borders 的电视、平板电脑、游戏机或电脑中输入长密码、网址或搜索词的人。你群组中的一台设备可以充当蓝牙键盘、USB 键盘或网络电视遥控器。
@@ -62,7 +62,7 @@ Xbox 和 Nintendo Switch 只接受 USB 键盘，因此这些游戏机请使用 A
    sudo cbb keyboard pair
    ```
 
-3. 在目标设备上打开蓝牙设置，与 `CBB <your computer name>` 配对。
+3. 在目标设备上打开蓝牙设置，与 `CBB <your computer name>` 配对。`cbb keyboard pair` 会按名称和地址显示请求配对的设备；在 20 秒内输入 `y` 以允许配对。每次仅配对一台设备；如需配对另一台，请再次运行 `cbb keyboard pair`。
 4. 检查连接并输入文本：
 
    ```sh
@@ -72,7 +72,7 @@ Xbox 和 Nintendo Switch 只接受 USB 键盘，因此这些游戏机请使用 A
 
 **结果：**`cbb keyboard` 会确认设备已连接，`cbb keyboard type` 发送完文本后会打印 `Typed.`。你的 Linux 电脑自己的蓝牙键盘和鼠标仍可正常使用。
 
-要关闭蓝牙键盘，请运行 `sudo cbb keyboard off`。
+`cbb keyboard` 会列出已配对的设备；`sudo cbb keyboard forget ADDRESS` 可移除其中一台。要关闭蓝牙键盘，请运行 `sudo cbb keyboard off`。
 
 ## 将 Nano ESP32 作为 USB 或蓝牙键盘
 

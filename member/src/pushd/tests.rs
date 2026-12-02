@@ -292,6 +292,42 @@ fn body(b: u8) -> Vec<u8> {
     vec![b; push::MAX_BODY]
 }
 
+/// A stranger that sends its TLS handshake a byte at a time holds its
+/// connection no longer than the hello's wait in all: the wait is one
+/// deadline, not a timeout per read.
+#[test]
+fn a_trickled_handshake_is_cut_at_the_hello_deadline() {
+    use std::io::{Read, Write};
+    let w = world(Budgets { hello_wait: Duration::from_millis(300), ..Budgets::default() });
+    let mut t = std::net::TcpStream::connect(w.service.addr()).unwrap();
+    t.set_read_timeout(Some(Duration::from_millis(50))).unwrap();
+    // A handshake record of 200 bytes, sent one byte every 50 ms (10 s in
+    // all if it were taken).
+    let mut closed = false;
+    let start = std::time::Instant::now();
+    t.write_all(&[0x16, 0x03, 0x01, 0x00, 0xc8]).unwrap();
+    for _ in 0..200 {
+        if t.write_all(&[0]).is_err() {
+            closed = true;
+            break;
+        }
+        let mut b = [0u8; 64];
+        match t.read(&mut b) {
+            Ok(0) => {
+                closed = true;
+                break;
+            }
+            Err(e) if e.kind() != std::io::ErrorKind::WouldBlock && e.kind() != std::io::ErrorKind::TimedOut => {
+                closed = true;
+                break;
+            }
+            _ => {}
+        }
+    }
+    assert!(closed, "the service waited for the whole trickle");
+    assert!(start.elapsed() < Duration::from_secs(5), "{:?}", start.elapsed());
+}
+
 #[test]
 fn a_listed_member_gets_each_copy_through_once() {
     let w = world(Budgets::default());
@@ -472,7 +508,13 @@ fn a_send_that_does_not_hold_is_refused_and_too_many_close_the_connection() {
 
 #[test]
 fn a_body_on_its_way_is_never_made_a_repeat() {
-    let w = world(Budgets { unconfirmed: (3600.0, 100.0), unconfirmed_token: (3600.0, 100.0), ..Budgets::default() });
+    // Every connection is of one payer here (the loopback address).
+    let w = world(Budgets {
+        unconfirmed: (3600.0, 100.0),
+        unconfirmed_token: (3600.0, 100.0),
+        at_platform: 2,
+        ..Budgets::default()
+    });
     let phone = send_key(3);
     let token = [7u8; 32];
     let t0 = now_seq(0);
@@ -1278,7 +1320,7 @@ fn a_strangers_asks_do_not_spend_the_phones_challenges() {
 /// older registration stays stale.
 #[test]
 fn two_sends_at_once_keep_the_higher_number() {
-    let w = world(Budgets::default());
+    let w = world(Budgets { at_platform: 2, ..Budgets::default() });
     let mut a = conn(&w, 1, 1);
     let mut b = conn(&w, 1, 2);
     let (phone, token) = (send_key(3), [7u8; 32]);
@@ -1304,6 +1346,29 @@ fn two_sends_at_once_keep_the_higher_number() {
     assert_eq!(seqs, [(1, 10), (2, 20)]);
     let r = S { slot: slot_a, ..s(&phone, push::ENV_APNS, &token, t0 + 1) }.send(&mut a, &body(5));
     assert_eq!(r.status, push::SENT_STALE);
+    w.service.stop();
+}
+
+/// A payer has one send with the platform at a time: another of its sends
+/// meanwhile, to any token from any group, is told to wait, and passes once
+/// the first is back.
+#[test]
+fn a_payer_has_one_send_with_the_platform_at_a_time() {
+    let w = world(Budgets::default());
+    let mut a = conn(&w, 1, 1);
+    let mut b = conn(&w, 2, 2);
+    let t0 = now_seq(0);
+    let before = w.fake.hold(1);
+    std::thread::scope(|sc| {
+        let held = sc.spawn(|| send(&mut a, &send_key(3), push::ENV_APNS, &[7u8; 32], t0, &body(1)).status);
+        w.fake.wait_entered(before + 1);
+        let r = send(&mut b, &send_key(4), push::ENV_APNS, &[8u8; 32], t0, &body(2));
+        assert_eq!((r.status, r.retry_ms), (push::SENT_BUDGET, Some(IN_FLIGHT_WAIT_MS)));
+        w.fake.release();
+        assert_eq!(held.join().unwrap(), push::SENT);
+    });
+    assert_eq!(send(&mut b, &send_key(4), push::ENV_APNS, &[8u8; 32], t0, &body(2)).status, push::SENT);
+    assert!(w.service.inner.lock().sending.is_empty(), "the payer's turn was let go");
     w.service.stop();
 }
 
@@ -1478,7 +1543,7 @@ fn the_first_challenge_confirms_however_slow_the_platform() {
 /// the one the phone kept last confirms.
 #[test]
 fn two_first_sends_in_flight_together_carry_one_generation() {
-    let w = world(Budgets::default());
+    let w = world(Budgets { at_platform: 2, ..Budgets::default() });
     let phone = send_key(3);
     let t0 = now_seq(0);
     let token = [70u8; 32];
@@ -1518,7 +1583,7 @@ fn two_first_sends_in_flight_together_carry_one_generation() {
 /// past the dropped one, so no challenge of the earlier life matches it.
 #[test]
 fn a_binding_made_again_while_a_first_send_is_away_takes_no_challenge_of_its_earlier_life() {
-    let w = world(Budgets::default());
+    let w = world(Budgets { at_platform: 2, ..Budgets::default() });
     let (phone, token) = (send_key(3), [71u8; 32]);
     let t0 = now_seq(0);
     let mut b = conn(&w, 2, 2);

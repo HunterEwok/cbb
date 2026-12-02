@@ -58,6 +58,7 @@ Page {
             }
 
             Label {
+                textFormat: Text.PlainText
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
@@ -78,6 +79,7 @@ Page {
             // Why the device did not take it, right under the text, where
             // the keyboard does not hide it.
             Label {
+                textFormat: Text.PlainText
                 visible: page.tried && !app.busy && app.error !== ""
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
@@ -116,6 +118,7 @@ Page {
                 text: qsTr("A secret")
             }
             Label {
+                textFormat: Text.PlainText
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
@@ -138,6 +141,7 @@ Page {
                 })
             }
             Label {
+                textFormat: Text.PlainText
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap

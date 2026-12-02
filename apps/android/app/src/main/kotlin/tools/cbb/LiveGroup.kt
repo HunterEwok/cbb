@@ -100,7 +100,6 @@ import tools.cbb.kit.Records as KitRecords
 import tools.cbb.kit.RecoveryCard
 import java.io.File
 import java.io.IOException
-import java.security.MessageDigest
 import java.security.Signature
 import java.time.Instant
 import java.util.concurrent.Executors
@@ -451,8 +450,12 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
      */
     private class Signing(val reason: Int, val subtitle: String?, val prompts: Prompts)
 
-    /** The action the group key signs for now; none while the person asked for nothing, and then the group key signs nothing. */
-    @Volatile private var signing: Signing? = null
+    /** The actions the group key signs for now; none while the person asked for nothing, and then the group key signs nothing. */
+    private val signing = Permits<Signing>()
+
+    private fun allow(s: Signing): Signing = signing.allow(s)
+
+    private fun disallow(s: Signing) = signing.disallow(s)
 
     /**
      * Runs block on Dispatchers.IO while the group key may sign for the
@@ -462,12 +465,11 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     private suspend fun <T> asking(reason: Int, subtitle: String? = null, prompts: Prompts = Prompts(), block: () -> T): T {
         if (activity == null) throw Failure(Failure.Kind.NO_SCREEN)
         return withContext(Dispatchers.IO) {
-            val s = Signing(reason, subtitle, prompts)
-            signing = s
+            val s = allow(Signing(reason, subtitle, prompts))
             try {
                 block()
             } finally {
-                if (signing === s) signing = null
+                disallow(s)
             }
         }
     }
@@ -514,7 +516,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             if (point(member.publicKeyDER).contentEquals(key)) return member.signDigest(digest)
             val alias = listOf(Keys.ROOT, Keys.ADMIN).firstOrNull { a -> Keys.load(a)?.let { point(it.publicKeyDER).contentEquals(key) } == true }
                 ?: throw IllegalStateException("the engine named a key this phone does not have")
-            val s = signing ?: throw IllegalStateException("the group's key signs only for an action the person asked for")
+            val s = signing.latest() ?: throw IllegalStateException("the group's key signs only for an action the person asked for")
             return authorized(alias, s.reason, s.subtitle, s.prompts).signDigest(digest)
         }
 
@@ -548,6 +550,26 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         return e.call(request)
     }
 
+    /**
+     * The key that wraps the engine folder's local key (EngineConfig.folder_key,
+     * 32 bytes), kept beside the folder sealed by a Keystore key that never
+     * leaves the phone, so that the folder alone opens nothing. Empty when the
+     * Keystore cannot open it now: the engine then opens nothing a key
+     * wrapped, and a key is never made over one that did not open.
+     */
+    private fun folderKey(): ByteArray {
+        val sealed = SealedFile(File(file.parentFile, FOLDER_KEY_FILE), FOLDER_KEY_ALIAS)
+        return try {
+            sealed.read()?.takeIf { it.size == 32 } ?: ByteArray(32).also {
+                java.security.SecureRandom().nextBytes(it)
+                sealed.write(it)
+            }
+        } catch (x: Exception) {
+            Log.e(TAG, "the folder's key", x)
+            ByteArray(0)
+        }
+    }
+
     /** Opens the engine on the app's folder and, when it runs a group, starts finding the computers. */
     private fun open() {
         renewKeyOutsideGroup()
@@ -557,6 +579,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             dir = nodeDir.path, name = validName(deviceName), os = "android", os_version = Build.VERSION.RELEASE,
             version = ownDevice.version ?: "", errors = if (Settings(context).showsErrorDetails) ErrorMode.DEBUG else ErrorMode.RELEASE,
             device_key = point(member.publicKeyDER).toByteString(), host = listOf("recovery.card", "push", "attest"), no_mdns = true,
+            folder_key = folderKey().toByteString(),
         )
         val e = try {
             Engine.open(config, Host())
@@ -731,6 +754,9 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         creating = null
         runCatching { call(Request(process_answer = ProcessAnswer(process = p, saved = true))) }
             .onFailure { Log.w(TAG, "ending the group's creation", it) }
+        // Let go of the process, and of the recovery key with it.
+        runCatching { call(Request(process_close = ProcessClose(process = p))) }
+            .onFailure { Log.w(TAG, "closing the group's creation", it) }
     }
 
     /**
@@ -745,8 +771,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         if (!hasGroup || !isAdmin) throw Failure(Failure.Kind.NO_GROUP)
         if (activity == null) throw Failure(Failure.Kind.NO_SCREEN)
         // The device that joins gets its record signed with the group's key, while the window is open.
-        val sign = Signing(R.string.reason_add, null, Prompts(1))
-        signing = sign
+        val sign = allow(Signing(R.string.reason_add, null, Prompts(1)))
         val (opened, port) = try {
             withContext(Dispatchers.IO) {
                 val port = listen() ?: throw Failure(Failure.Kind.UNREACHABLE)
@@ -757,7 +782,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
                 o to port
             }
         } catch (e: Exception) {
-            if (signing === sign) signing = null
+            disallow(sign)
             throw e
         }
         val p = opened.process
@@ -785,7 +810,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
                 version = st.version
             }
         } finally {
-            if (signing === sign) signing = null
+            disallow(sign)
             withContext(NonCancellable + Dispatchers.IO) {
                 closeProcess(p)
                 announced?.stop()
@@ -929,13 +954,17 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         val first = st
         Thread({
             var s = first
+            // The invitation's own permission to sign, once the user admitted a device.
+            var mine: Signing? = null
             try {
                 while (true) {
                     s.confirm?.let { c ->
                         // The window waits for the user, up to the 5 minutes the device waits.
                         val yes = runBlocking { ask(Asking("", c.name, c.os, c.fingerprint)) && activity != null }
-                        if (yes) signing = Signing(R.string.reason_add, null, Prompts())
-                        call(Request(process_answer = ProcessAnswer(process = p, confirm = yes)))
+                        if (yes && mine == null) mine = allow(Signing(R.string.reason_add, null, Prompts()))
+                        // The version of the question asked, so that a late answer never answers the
+                        // next device's.
+                        call(Request(process_answer = ProcessAnswer(process = p, confirm = yes, version = s.version)))
                     }
                     s.done?.let {
                         ended(Result.success(it.device?.name ?: ""))
@@ -956,7 +985,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             } catch (e: Exception) {
                 ended(Result.failure(e))
             } finally {
-                signing = null
+                mine?.let(::disallow)
                 closeProcess(p)
             }
         }, "invitation").apply { isDaemon = true }.start()
@@ -1636,11 +1665,11 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
      * the clipboard; the phone sends before it takes, so nothing it held is
      * lost.
      */
-    fun sync(opening: Boolean = false, board: () -> Clipboard.Board?): Pair<SyncResult, Got?> {
+    fun sync(opening: Boolean = false, secret: Boolean = false, board: () -> Clipboard.Board?): Pair<SyncResult, Got?> {
         if (!hasGroup) throw Failure(Failure.Kind.NO_COMPUTERS)
         val b = board()
         val key = b?.key.orEmpty()
-        val changed = key.isNotEmpty() && boardSeen != seenOf(key)
+        val changed = key.isNotEmpty() && boardSeen != key
         seen(key)
         // The button works in every mode; only what the phone takes by itself follows it.
         val s: ClipButtonResult = (if (opening) call(Request(clip_opened = ClipOpened(board = key, changed = changed))) else call(Request(clip_button = ClipButton(board = key)))).clip_button
@@ -1656,7 +1685,8 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             if (!connected()) throw Failure(Failure.Kind.NO_COMPUTERS)
             notMuted()
             when (b) {
-                is Clipboard.Board.Text -> call(Request(clip_send = ClipSend(text = b.text)))
+                // A secret when the copying app marked it so, or the user sent it as one.
+                is Clipboard.Board.Text -> call(Request(clip_send = ClipSend(text = b.text, secret = b.secret || secret)))
                 is Clipboard.Board.Image -> sendMedia(Files.Shared.Image(b.image))
                 is Clipboard.Board.Own -> {}
             }
@@ -1715,20 +1745,18 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     }
 
     /**
-     * The clipboard as the app last saw it, as a hash (D-128): Android has
-     * no change count, so opening compares the clipboard with it to tell a
-     * copy made since. It keeps across starts, so a copy made while the app
-     * was closed goes out as it opens.
+     * The clipboard as the app last saw it (D-128): Android has no change
+     * count, so opening compares the clipboard with it to tell a copy made
+     * since. It stays in memory only, since anything kept of a text on disk
+     * would give a short secret back; after a start, the first opening sends
+     * what the clipboard holds.
      */
-    private val boardSeen: String? get() = seenPrefs.getString(SEEN, null)
-
-    private val seenPrefs by lazy { context.getSharedPreferences("board", Context.MODE_PRIVATE) }
-
-    private fun seenOf(key: String): String = MessageDigest.getInstance("SHA-256").digest(key.toByteArray()).joinToString("") { "%02x".format(it) }
+    @Volatile
+    private var boardSeen: String? = null
 
     /** Notes that the clipboard holds key, as the app read it or wrote it itself. */
     private fun seen(key: String) {
-        if (key.isNotEmpty()) seenPrefs.edit().putString(SEEN, seenOf(key)).apply()
+        if (key.isNotEmpty()) boardSeen = key
     }
 
     /** Throws [Muted] while an admin mutes this phone: its copies stay on it. */
@@ -1880,13 +1908,16 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             if (quiet) null else throw x
         }
 
-    /** Sends a text the phone's clipboard holds, unless it is the group's current text already. */
-    fun send(text: String): SyncResult {
+    /**
+     * Sends a text the phone's clipboard holds, unless it is the group's
+     * current text already; as a secret when the user chose so.
+     */
+    fun send(text: String, secret: Boolean = false): SyncResult {
         if (!hasGroup || !connected()) throw Failure(Failure.Kind.NO_COMPUTERS)
         val cur = latestCopy
         if (cur != null && !cur.unread && (cur.kind == CopyKind.TEXT || cur.kind == CopyKind.SECRET) && cur.text == text) return SyncResult.NOTHING_NEW
         notMuted()
-        call(Request(clip_send = ClipSend(text = text)))
+        call(Request(clip_send = ClipSend(text = text, secret = secret)))
         return SyncResult.SENT
     }
 
@@ -1916,12 +1947,13 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
         /** The engine's group file in its folder, there while the phone is in a group of 0.6. */
         private const val GROUP_FILE = "group.cbor"
+        private const val FOLDER_KEY_FILE = "folder-key"
+        private const val FOLDER_KEY_ALIAS = "cbb.folder"
 
         /** The preference that says the member key was made outside any group and no group knows it yet. */
         private const val KEY_UNUSED = "member.unused"
 
         /** The preference that keeps the clipboard's hash as the app last saw it. */
-        private const val SEEN = "seen"
 
         /** How often the phone reads the push face and renewals the member keeps. */
         private const val PUSH_POLL_MS = 15_000L

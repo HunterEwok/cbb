@@ -36,10 +36,11 @@ const FETCH_AHEAD: u64 = 1 << 20;
 /// How long a fetch waits for the next chunk.
 const CHUNK_WAIT: Duration = Duration::from_secs(15);
 
-/// What a fetch hears of its blob.
+/// What a peer sent for a fetch, with the peer: a fetch takes it only
+/// from the peer it asked.
 pub(super) enum Got {
-    Chunk(Chunk),
-    Missing,
+    Chunk(DeviceId, Chunk),
+    Missing(DeviceId),
 }
 
 /// A copy with images or files this member sealed: its manifest, its
@@ -64,6 +65,11 @@ pub(super) enum In {
 /// Reads one frame of the member protocol, or a chunk frame, whose length
 /// word has its top bit set.
 pub(super) fn read_any(r: &mut impl Read) -> Result<In> {
+    read_limited(r, frame::LIMIT_MEMBER)
+}
+
+/// As [`read_any`], with a message frame of at most `limit` bytes.
+pub(super) fn read_limited(r: &mut impl Read, limit: usize) -> Result<In> {
     let mut head = [0u8; 4];
     r.read_exact(&mut head).map_err(|e| Error::with("cannot read a frame", e))?;
     if head[0] & 0x80 != 0 {
@@ -75,7 +81,8 @@ pub(super) fn read_any(r: &mut impl Read) -> Result<In> {
         r.read_exact(&mut b).map_err(|e| Error::with("the connection broke in the middle of a chunk", e))?;
         return Ok(In::Chunk(wire::decode_chunk(&b)?));
     }
-    let n = frame::length(head, frame::LIMIT_MEMBER).map_err(|rule| Error::msg(format!("a frame breaks {rule}")))?;
+    let n = frame::length(head, limit.min(frame::LIMIT_MEMBER))
+        .map_err(|rule| Error::msg(format!("a frame breaks {rule}")))?;
     let mut body = vec![0u8; n];
     r.read_exact(&mut body).map_err(|e| Error::with("cannot read a frame", e))?;
     frame::message(&body).map_err(|rule| Error::msg(format!("a frame breaks {rule}")))?;
@@ -218,7 +225,7 @@ impl Mesh {
 
     /// Fetches the blob or archive `sum` of `size` bytes from `peer` into
     /// the partial file `part`, continuing what an earlier fetch left.
-    fn fetch_from(
+    pub(super) fn fetch_from(
         &self,
         peer: &DeviceId,
         sum: &[u8; 32],
@@ -240,14 +247,18 @@ impl Mesh {
             let end = offset + len;
             while offset < end {
                 match rx.recv_timeout(CHUNK_WAIT) {
-                    Ok(Got::Chunk(c)) if c.offset == offset && !c.data.is_empty() => {
+                    Ok(Got::Chunk(from, c)) if from == *peer && c.offset == offset && !c.data.is_empty() => {
                         let n = (c.data.len() as u64).min(end - offset);
                         f.write_all(&c.data[..n as usize]).context("keep the blob being fetched")?;
                         offset += n;
                     }
-                    // Left from a fetch that was cancelled.
-                    Ok(Got::Chunk(_)) => {}
-                    Ok(Got::Missing) => return Err(Error::msg("the member does not hold the blob")),
+                    // Left from a fetch that was cancelled, or from a peer
+                    // this fetch did not ask.
+                    Ok(Got::Chunk(..)) => {}
+                    Ok(Got::Missing(from)) if from == *peer => {
+                        return Err(Error::msg("the member does not hold the blob"));
+                    }
+                    Ok(Got::Missing(_)) => {}
                     Err(RecvTimeoutError::Timeout | RecvTimeoutError::Disconnected) => {
                         let _ = self.send_to(peer, range(m::T_GET, sum, 0, 0));
                         return Err(Error::msg(format!("no chunk came for {} s", CHUNK_WAIT.as_secs())));
@@ -304,11 +315,12 @@ impl Mesh {
         self.content.open_into(blob.map(|b| (b.sha256.as_slice(), BlobKey(&b.key))), manifest, out)
     }
 
-    /// A chunk of a blob from a peer: to the fetch that waits for it.
-    pub(super) fn take_chunk(&self, c: Chunk) {
+    /// A chunk of a blob from the peer `from`: to the fetch that waits
+    /// for it, which takes it only from the peer it asked.
+    pub(super) fn take_chunk(&self, from: DeviceId, c: Chunk) {
         let tx = self.fetches.lock().unwrap().get(&c.sha256).cloned();
         if let Some(tx) = tx {
-            let _ = tx.try_send(Got::Chunk(c));
+            let _ = tx.try_send(Got::Chunk(from, c));
         }
     }
 
@@ -362,12 +374,13 @@ impl Mesh {
         Ok(())
     }
 
-    /// A peer's `missing`: the fetch of that blob tries elsewhere.
-    pub(super) fn take_missing(&self, msg: &[u8]) {
+    /// The peer `from`'s `missing`: the fetch of that blob that asked it
+    /// tries elsewhere.
+    pub(super) fn take_missing(&self, from: DeviceId, msg: &[u8]) {
         let Some((sum, _, _)) = read_range(msg) else { return };
         let tx = self.fetches.lock().unwrap().get(&sum).cloned();
         if let Some(tx) = tx {
-            let _ = tx.try_send(Got::Missing);
+            let _ = tx.try_send(Got::Missing(from));
         }
     }
 }

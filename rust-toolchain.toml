@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 HunterEwok
+
+# The one Rust that builds, tests and releases everything: CI's jobs, the
+# release's programs (packaging/build.sh), the phones' libraries (the Android
+# app's cbb.rust and F-Droid's recipe name the same version, which repocheck
+# checks) and a developer's own cargo. A job that looks ahead puts another
+# toolchain over it with RUSTUP_TOOLCHAIN; tools/pins says when a newer one
+# is out.
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"

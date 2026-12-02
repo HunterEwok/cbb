@@ -79,7 +79,11 @@ func main() {
 	if !ok {
 		usage()
 	}
-	if err := cmd(os.Args[2:]); err != nil {
+	err := cmd(os.Args[2:])
+	for _, dir := range tempDirs {
+		os.RemoveAll(dir)
+	}
+	if err != nil {
 		fmt.Fprintln(os.Stderr, "release-sign:", err)
 		os.Exit(1)
 	}
@@ -627,25 +631,35 @@ func classicalSigner(spec string) (crypto.Signer, error) {
 //go:embed se.swift
 var seSwift []byte
 
-// seHelper returns the path of se.swift: beside the sources when
-// CBB_RELEASE_SIGN_DIR names them or the working directory is the
-// repository's, otherwise the copy built into this program, written to a
-// temporary file, so that release-sign runs from anywhere.
+// seHelper returns the path of se.swift, the script that asks the Secure
+// Enclave to sign: the copy built into this program, written into a new
+// folder only this user may open (os.MkdirTemp, mode 0700) as a new file
+// (O_EXCL), so that no file someone else made, and no se.swift that the
+// working directory happens to hold, is run. The sources' copy is used only
+// when CBB_RELEASE_SIGN_DIR names their folder. main removes the folder.
 func seHelper() (string, error) {
-	dir := os.Getenv("CBB_RELEASE_SIGN_DIR")
-	if dir == "" {
-		dir = filepath.Join("tools", "release-sign")
+	if dir := os.Getenv("CBB_RELEASE_SIGN_DIR"); dir != "" {
+		return filepath.Join(dir, "se.swift"), nil
 	}
-	path := filepath.Join(dir, "se.swift")
-	if _, err := os.Stat(path); err == nil || os.Getenv("CBB_RELEASE_SIGN_DIR") != "" {
-		return path, nil
-	}
-	path = filepath.Join(os.TempDir(), "cbb-se-"+hexSum(seSwift)[:16]+".swift")
-	if err := os.WriteFile(path, seSwift, 0o600); err != nil {
+	dir, err := os.MkdirTemp("", "cbb-se-")
+	if err != nil {
 		return "", err
 	}
-	return path, nil
+	tempDirs = append(tempDirs, dir)
+	path := filepath.Join(dir, "se.swift")
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return "", err
+	}
+	if _, err := f.Write(seSwift); err != nil {
+		f.Close()
+		return "", err
+	}
+	return path, f.Close()
 }
+
+// tempDirs are the folders seHelper made, which main removes at the end.
+var tempDirs []string
 
 // drillFaults are the faults drill -fault puts in keys.json, each a body
 // that every reader refuses (docs/protocol.md, section 16).

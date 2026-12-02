@@ -922,6 +922,12 @@ pub fn is_own_device_op(op: &str) -> bool {
     matches!(op, "mute" | "unmute")
 }
 
+/// Whether op answers this device's bug report: on the control socket the
+/// service takes it only from the user at the screen.
+pub fn is_consent_op(op: &str) -> bool {
+    matches!(op, "bug_allow" | "bug_cancel")
+}
+
 /// The admin socket next to the control socket at `socket`.
 pub fn admin_socket(socket: &std::path::Path) -> std::path::PathBuf {
     // On Windows it sits in a folder of its own, whose access list lets

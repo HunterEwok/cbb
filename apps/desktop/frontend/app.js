@@ -1168,6 +1168,7 @@ function whyTitle(r) {
     case "devices_muted": return t("Muted: %s.", names);
     case "update": return t("CBB %s is available.", r.value);
     case "admins_conflict": return t("Two admins disagree about a device: the group waits for its main device.");
+    case "admits_conflict": return t("Blocked until the main device decides: %s. Two admins admitted them differently.", names);
     case "root_two_histories": return t("The main device's key signed two different histories, so the group stopped.");
     case "recovery_fork": return t("The group's recovery key was used twice, so the group stopped for good.");
     case "change_arriving": return t("A change of the group's main device is on its way.");
@@ -1201,6 +1202,7 @@ function whyAction(r) {
     case "forwarder_down": return t("Devices away from home may not reach it; CBB tries again by itself.");
     case "entries_stale": return t("Update CBB on a computer of the group.");
     case "admins_conflict": return t("On the group's main device, decide in its alerts.");
+    case "admits_conflict": return t("On the main device, admit the device yourself, remove it, or remove one of the two admins.");
     case "root_two_histories": return t("Move the group to a new main device with the group's recovery key.");
     case "recovery_fork": return t("Make a new group and join your devices to it.");
     case "change_arriving": return t("Keep this device on near the group's other devices until it arrives.");

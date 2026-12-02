@@ -298,6 +298,8 @@ private:
     QString m_keyLevel = QStringLiteral("none");
     QString m_keyFingerprint;
     QByteArray m_publicKey;
+    // The key that wraps the engine folder's local key (KeyStore::folderKey).
+    QByteArray m_folderKey;
     bool m_before06 = false;
     Member m_node;
     Join m_join;

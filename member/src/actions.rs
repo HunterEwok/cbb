@@ -640,6 +640,76 @@ pub fn set_own_command(dir: &Path, name: &str, command: &[String]) -> Result<()>
     files::write_atomic(&dir.join(OWN_FILE), &data, 0o600)
 }
 
+/// Where a user says, as that user, what a remote paste may do in the
+/// user's session beyond putting text in (Go's actions.ConsentFile): press
+/// Enter, or type a line break as Return, and paste where nothing tells
+/// whether the session is locked. The session's agents and paste helpers
+/// do either only when it is here as well as in the service's switches, so
+/// that an account of the service cannot do it on its own word.
+pub const PASTE_CONSENT_FILE: &str = "paste-consent.json";
+
+/// What the user allows a remote paste in the session.
+#[derive(Serialize, Deserialize, Default, Clone, Copy, PartialEq, Eq, Debug)]
+#[serde(default)]
+pub struct PasteConsent {
+    pub enter: bool,
+    pub no_lock_check: bool,
+}
+
+/// The user's consent in dir (the user's settings' cbb folder): none when
+/// there is no file. The paste helpers, Unix's only, read it.
+#[cfg(any(unix, test))]
+pub fn paste_consent(dir: &Path) -> Result<PasteConsent> {
+    match std::fs::read(dir.join(PASTE_CONSENT_FILE)) {
+        Ok(d) => serde_json::from_slice(&d).context(PASTE_CONSENT_FILE),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(PasteConsent::default()),
+        Err(e) => Err(e).context(format!("cannot read {}", dir.join(PASTE_CONSENT_FILE).display())),
+    }
+}
+
+/// Writes the user's consent in dir, as the user whose folder it is (as
+/// set_own_command). A link in place of the folder or the file is refused.
+pub fn set_paste_consent(dir: &Path, c: PasteConsent) -> Result<()> {
+    for p in [dir.to_path_buf(), dir.join(PASTE_CONSENT_FILE)] {
+        if std::fs::symlink_metadata(&p).is_ok_and(|m| m.file_type().is_symlink()) {
+            return Err(Error::msg(format!("{} is a link, not changed", p.display())));
+        }
+    }
+    std::fs::create_dir_all(dir).context(format!("cannot create {}", dir.display()))?;
+    let data = serde_json::to_vec_pretty(&c).map_err(|e| Error::with("encoding the consent", e))?;
+    files::write_atomic(&dir.join(PASTE_CONSENT_FILE), &data, 0o600)
+}
+
+/// The cbb folder of the settings of the user this process runs as: under
+/// sudo root's own, not the sudo user's, and root's from its account when
+/// a unit gives it no HOME, for the paste helpers that run as root (the
+/// text console's).
+pub fn own_settings_dir() -> Option<PathBuf> {
+    #[cfg(unix)]
+    // SAFETY: geteuid has no preconditions and cannot fail.
+    if unsafe { libc::geteuid() } == 0
+        && (sudo_home().is_some() || std::env::var_os("HOME").is_none_or(|h| h.is_empty()))
+    {
+        // SAFETY: getpwuid_r writes into pw and buf, which live for the
+        // call; the home it points at lies in buf.
+        let home = unsafe {
+            let mut pw: libc::passwd = std::mem::zeroed();
+            let mut buf = vec![0 as libc::c_char; 4096];
+            let mut out: *mut libc::passwd = std::ptr::null_mut();
+            if libc::getpwuid_r(0, &mut pw, buf.as_mut_ptr(), buf.len(), &mut out) != 0 || out.is_null() {
+                return None;
+            }
+            std::ffi::CStr::from_ptr(pw.pw_dir).to_string_lossy().into_owned()
+        };
+        if home.is_empty() {
+            return None;
+        }
+        let base = if cfg!(target_os = "macos") { "Library/Application Support" } else { ".config" };
+        return Some(Path::new(&home).join(base).join("cbb"));
+    }
+    user_config_dir().map(|d| d.join("cbb"))
+}
+
 /// The user who ran cbb with sudo, when cbb runs as root: the user's id,
 /// group and home.
 #[cfg(unix)]
@@ -653,6 +723,27 @@ pub fn sudo_user() -> Option<(u32, u32, PathBuf)> {
 #[cfg(test)]
 mod own_tests {
     use super::*;
+
+    /// cbb paste-receive writes the user's consent where the session's
+    /// agent reads it (Go's actions.ConsentFile), only the user may read
+    /// it, and none is no consent.
+    #[test]
+    fn paste_consent_for_the_agent() {
+        let dir = std::env::temp_dir().join(format!("cbb-consent-{}", std::process::id())).join("cbb");
+        assert_eq!(paste_consent(&dir).unwrap(), PasteConsent::default());
+        let c = PasteConsent { enter: true, no_lock_check: false };
+        set_paste_consent(&dir, c).unwrap();
+        assert_eq!(paste_consent(&dir).unwrap(), c);
+        let text = std::fs::read_to_string(dir.join(PASTE_CONSENT_FILE)).unwrap();
+        assert!(text.contains("\"enter\": true") && text.contains("\"no_lock_check\": false"), "{text}");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(dir.join(PASTE_CONSENT_FILE)).unwrap().permissions().mode();
+            assert_eq!(mode & 0o777, 0o600);
+        }
+        let _ = std::fs::remove_dir_all(dir.parent().unwrap());
+    }
 
     /// cbb action add writes the user's own command where the session's
     /// agent reads it (Go's actions.OwnFile), only the user may read it,

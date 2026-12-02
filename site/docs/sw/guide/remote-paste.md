@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 92bb7661d223 -->
+<!-- source: 16a1435dbef4 -->
 # Kubandika kwa mbali
 
 Kwa yeyote anayetaka kubandika maandishi, picha, au faili kutoka kwenye simu au kompyuta ya msimamizi moja kwa moja kwenye programu iliyolengwa kwenye kompyuta nyingine — kwa mfano, nywila kwenye sehemu ya kuingia, amri kwenye terminal, au picha ya skrini kwenye gumzo.
@@ -23,6 +23,8 @@ Bendera za hiari za `cbb paste-receive on`:
 - `-enter`: Huruhusu ubandikaji wa mbali kubonyeza Enter baada ya maudhui. Bila `-enter`, maandishi yoyote yenye kikatizo cha mstari hukataliwa ili ubandikaji usiweze kuendesha amri kwa bahati mbaya kwenye terminal.
 - `-console`: Huruhusu kubandika kwa mbali kwenye kiweko cha maandishi cha Linux na vipindi vya `tmux` vya `root` (haipatikani kwenye usakinishaji wa bila root).
 - `-no-lock-check`: Kwenye Linux na FreeBSD bila `logind`, huruhusu kubandika kwa mbali wakati mfumo hauwezi kuripoti hali ya kufungwa kwa kipindi (kifunga skrini kinachoendeshwa bado huzuia ubandikaji).
+
+`-enter` na `-no-lock-check` pia huhifadhiwa katika mipangilio yako mwenyewe ya mtumiaji (`paste-consent.json`), kama wewe, hata chini ya `sudo`. Sehemu ya Connect Beyond Borders inayoandika kwenye kipindi chako hubonyeza Enter au huruka ukaguzi wa hali ya kufungwa pale tu mipangilio yako mwenyewe inaporuhusu hilo pia, kwa hiyo endesha `cbb paste-receive on` kama mtumiaji ambaye kipindi chake kinapokea ubandikaji. Baada ya sasisho kutoka toleo la awali, iendeshe mara moja tena kwa bendera unazotumia.
 
 **Matokeo:** Endesha `cbb paste-receive` bila hoja zozote ili kuthibitisha kuwa kubandika kwa mbali kumewashwa na kuona ni chaguo zipi zinazotumika.
 

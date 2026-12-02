@@ -121,7 +121,11 @@ go vet ./...
 go tool staticcheck ./...
 go tool govulncheck ./...
 go tool actionlint             # GitHub Actions workflows
-pipx run zizmor==1.31.1 --offline --min-severity low .github/workflows   # their security
+# The check job's Python and npm tools, pinned by hash in .github/tools, once into a venv:
+python3 -m venv /tmp/lint && /tmp/lint/bin/pip install -q --require-hashes --only-binary :all: -r .github/tools/build-requirements.txt
+/tmp/lint/bin/pip install -q --require-hashes --no-build-isolation --only-binary :all: --no-binary reuse -r .github/tools/lint-requirements.txt
+mkdir -p /tmp/npm && cp .github/tools/package*.json /tmp/npm/ && npm ci --prefix /tmp/npm --ignore-scripts
+/tmp/lint/bin/zizmor --offline --min-severity low .github/workflows   # their security
 go run ./tools/prcheck -base origin/main   # the branch's authors and co-authors (PR_TITLE, PR_BODY: the texts)
 go run ./tools/repocheck       # English only, license headers, copied code, no programs or files over 1 MiB, documentation links and names
 go run ./tools/tokens -check   # apps/design/tokens.json -> Swift and Kotlin, WCAG contrast
@@ -129,9 +133,9 @@ go run ./tools/strings -check  # apps/l10n -> the apps' String Catalogs, strings
 go run ./tools/strings -lint   # the apps' words: the termbase apps/l10n/terms.json and Vale (docs/apps.md, "Words in the apps")
 go run ./tools/icon -check     # the apps' icons
 sh .github/shellcheck.sh       # every shell script
-pipx run typos==1.51.1         # spelling of the English text (_typos.toml)
-npx --yes @biomejs/biome@2.6.2 ci   # the tray app's HTML, CSS and JavaScript (biome.json)
-pipx run reuse==6.2.0 lint     # every file's copyright and license (REUSE.toml)
+/tmp/lint/bin/typos            # spelling of the English text (_typos.toml)
+/tmp/npm/node_modules/.bin/biome ci   # the tray app's HTML, CSS and JavaScript (biome.json)
+/tmp/lint/bin/reuse lint       # every file's copyright and license (REUSE.toml)
 go test -race ./...           # on a Mac too before a push: a fault of one system's race build shows only there
 go build -o /dev/null ./cmd/...
 GOOS=linux GOARCH=arm GOARM=6 go build -o /dev/null ./cmd/cbb-helper   # Raspberry Pi Zero W
@@ -149,11 +153,16 @@ the two that take minutes each, when the core or the model changes; the header o
 its promises for longer random runs):
 
 ```sh
-npx @informalsystems/quint@0.33.1 test --backend=typescript docs/model/records-v3.qnt
-npx @informalsystems/quint@0.33.1 run --backend=typescript --invariant=promises --max-steps=25 --max-samples=500 docs/model/records-v3.qnt
+mkdir -p /tmp/npm && cp .github/tools/package*.json /tmp/npm/ && npm ci --prefix /tmp/npm --ignore-scripts   # Quint, by hash
+/tmp/npm/node_modules/.bin/quint test --backend=typescript docs/model/records-v3.qnt
+/tmp/npm/node_modules/.bin/quint run --backend=typescript --invariant=promises --max-steps=25 --max-samples=500 docs/model/records-v3.qnt
 ```
 
-cbb and the Rust workspace (the `rust` job in CI):
+cbb and the Rust workspace (the `rust` job in CI). `rust-toolchain.toml` names the one Rust
+that CI, the release and the phones' libraries build with, and rustup takes it for every
+`cargo` run in the repository; the Android app's `cbb.rust` and F-Droid's recipe name the same
+version (repocheck checks), and a job that looks ahead puts another toolchain over it with
+`RUSTUP_TOOLCHAIN`:
 
 The core and the phones' bindings deny panics outside their tests (`core/src/lib.rs`,
 `ffi/src/lib.rs`): read with `get`, add with `checked_` or `saturating_` operations, and
@@ -201,6 +210,33 @@ cd apps/android && ./gradlew -p kit test
 cd apps/android && ./gradlew :app:assembleDebug :app:testFullDebugUnitTest :app:testFdroidDebugUnitTest :app:lintFullDebug :app:lintFdroidDebug
 sh packaging/fdroid/reproduce.sh . /tmp/cbb-reproduce   # the F-Droid build is reproducible
 cd apps/android && ./gradlew :shared:testDebugUnitTest :wear:assembleDebug :wear:lintDebug
+```
+
+Gradle checks every dependency it downloads against its SHA-256 in
+`apps/android/gradle/verification-metadata.xml`, and the kit's own build (`-p kit`) against
+`apps/android/kit/gradle/verification-metadata.xml`, and resolves every configuration to the
+versions in the projects' `gradle.lockfile`. A
+change of a dependency, Dependabot's weekly one too, needs the lock files and both metadata
+files written again, the metadata from the same tasks CI and the release run, on an empty
+Gradle cache: a warm cache holds metadata Gradle parsed before, so it leaves out the parent
+POMs and BOMs that CI's empty cache reads. The last pass checks them (the release tasks
+build unsigned):
+
+```sh
+cd apps/android
+export GRADLE_USER_HOME=$(mktemp -d)
+t=":app:assembleDebug :app:assembleRelease :app:bundlePlayRelease :app:bundleFdroidRelease
+   :app:verifyRoborazziFullDebug :app:testFdroidDebugUnitTest :app:lintFullDebug :app:lintPlayDebug
+   :app:lintFdroidDebug :shared:testDebugUnitTest :shared:lintDebug :wear:assembleDebug
+   :wear:assembleRelease :wear:lintDebug :wear:bundleRelease"
+w="--write-verification-metadata sha256"
+./gradlew --refresh-dependencies $w --write-locks :app:dependencies :shared:dependencies \
+   :wear:dependencies
+./gradlew --refresh-dependencies $w --write-locks -p kit dependencies
+./gradlew --refresh-dependencies --write-verification-metadata sha256 --continue $t
+./gradlew --refresh-dependencies --write-verification-metadata sha256 -p kit test jacocoTestReport
+export GRADLE_USER_HOME=$(mktemp -d)
+./gradlew --continue $t && ./gradlew -p kit test jacocoTestReport
 ```
 
 The phone kit (Swift package, runs on Linux too), with the Rust core it links:
@@ -309,9 +345,8 @@ The app (macOS with Xcode):
 
 ```sh
 sh ffi/bind.sh ios apps/ios/CbbCore   # the Rust core and tunnel the kit links; needs Rust
-brew install xcodegen
-cd apps/ios && xcodegen generate   # CBB.xcodeproj and Info.plist are not committed
-xcodebuild test -project CBB.xcodeproj -scheme CBB \
+sh apps/ios/xcodegen.sh apps/ios   # pinned XcodeGen; CBB.xcodeproj and Info.plist are not committed
+xcodebuild test -project apps/ios/CBB.xcodeproj -scheme CBB \
   -destination 'platform=iOS Simulator,name=iPhone 16' CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=  # any installed iPhone simulator
 ```
 
@@ -353,8 +388,8 @@ cd apps/desktop && go vet ./... && go test ./... && go build -o cbb-desktop .
 The Mac app (macOS with Xcode):
 
 ```sh
-cd apps/macos && xcodegen generate   # CBBMac.xcodeproj and Info.plist are not committed
-xcodebuild test -project CBBMac.xcodeproj -scheme CBBMac \
+sh apps/ios/xcodegen.sh apps/macos   # CBBMac.xcodeproj and Info.plist are not committed
+xcodebuild test -project apps/macos/CBBMac.xcodeproj -scheme CBBMac \
   -destination 'platform=macOS' CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=
 ```
 

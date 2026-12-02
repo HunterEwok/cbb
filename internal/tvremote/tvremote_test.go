@@ -6,6 +6,7 @@ package tvremote
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 )
 
@@ -59,5 +60,33 @@ func TestCheckHost(t *testing.T) {
 		if !ok && host != "" && !errors.Is(err, ErrOutside) {
 			t.Errorf("CheckHost(%q): %v, not ErrOutside", host, err)
 		}
+	}
+}
+
+// TestCleanName checks that a TV's name from the network is kept with
+// printable characters only, and no longer than MaxName.
+func TestCleanName(t *testing.T) {
+	for in, want := range map[string]string{
+		"Living Room":                     "Living Room",
+		"Salle de s\u00e9jour \U0001F4FA": "Salle de s\u00e9jour \U0001F4FA",
+		"TV\r\ncbb: forged line":          "TVcbb: forged line",
+		"\x1b[2J\x1b]0;title\x07Kitchen":  "[2J]0;titleKitchen",
+		"a\u202eb\u200bc":                 "abc",
+		strings.Repeat("\u00e9", 100):     strings.Repeat("\u00e9", MaxName),
+		" \t ":                            "",
+	} {
+		if got := CleanName(in); got != want {
+			t.Errorf("CleanName(%q) = %q, want %q", in, got, want)
+		}
+	}
+	var s State
+	if err := s.Put(TV{Name: "Den\n", Kind: Roku, Host: "192.168.1.9"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Put(TV{Name: "\x1b", Kind: AppleTV, Host: "192.168.1.10"}); err != nil {
+		t.Fatal(err)
+	}
+	if s.TVs[0].Name != "Den" || s.TVs[1].Name != "192.168.1.10" {
+		t.Fatalf("kept %q and %q", s.TVs[0].Name, s.TVs[1].Name)
 	}
 }

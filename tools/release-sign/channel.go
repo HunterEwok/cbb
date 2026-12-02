@@ -139,7 +139,23 @@ func extend(args []string) error {
 	if !certified {
 		return errors.New("keys.json does not certify this channel key; release-sign publish -channel adds it")
 	}
+	// What extend wrote last never goes back: a branch put back to an older
+	// release is refused, and the number stays above the last one signed
+	// while the branch has not taken it yet.
 	next := c
+	if last, err := fetchFile(filepath.Join(*out, stableChannel+".json")); err == nil {
+		var l release.Channel
+		if err := json.Unmarshal(last.Body, &l); err != nil {
+			return fmt.Errorf("the channel file signed last, in %s: %w", *out, err)
+		}
+		if release.Compare(c.Release, l.Release) < 0 {
+			return fmt.Errorf("the branch's %s.json names %s, older than %s, which the channel file signed last named: someone put an older one back; nothing was signed",
+				stableChannel, c.Release, l.Release)
+		}
+		next.Seq = max(next.Seq, l.Seq)
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("the channel file signed last: %w", err)
+	}
 	next.Seq++
 	next.TimeMS = now().UnixMilli()
 	next.ExpiresMS = next.TimeMS + channelLife.Milliseconds()

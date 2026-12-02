@@ -4,19 +4,26 @@
 
 # Writes the notes of a release to standard output:
 #
-#   sh packaging/release-notes.sh v1.2.3
+#   sh packaging/release-notes.sh v1.2.3 dist/get.sh
 #
 # what Connect Beyond Borders is, the version's section of CHANGELOG.md, how to install
-# it, how to verify the files, where the source and the license are, and
+# it with get.sh pinned by its SHA-256 (the second argument is the get.sh
+# the release carries, which release-sign publish checks against the signed
+# release.json), how to verify the files, where the source and the license are, and
 # where to report problems. The release workflow publishes them; GitHub
 # appends the list of merged pull requests.
 set -eu
 
-if [ $# -ne 1 ]; then
-	echo "usage: sh packaging/release-notes.sh vX.Y.Z" >&2
+if [ $# -ne 2 ]; then
+	echo "usage: sh packaging/release-notes.sh vX.Y.Z GET.SH" >&2
 	exit 2
 fi
 tag=$1
+if command -v sha256sum >/dev/null; then
+	getsh=$(sha256sum <"$2" | cut -d' ' -f1)
+else
+	getsh=$(shasum -a 256 <"$2" | cut -d' ' -f1)
+fi
 version=${tag#v}
 root=$(cd "$(dirname "$0")/.." && pwd)
 repo=https://github.com/HunterEwok/cbb
@@ -63,22 +70,19 @@ $changes
 
 ## Install
 
-**Linux** with systemd (x86-64, ARM64, ARMv7, ARMv6):
+**Linux** with systemd (x86-64, ARM64, ARMv7, ARMv6), **macOS** and **FreeBSD**: the installer,
+checked against its SHA-256 before it runs (on macOS, \`shasum -a 256 -c -\` instead of
+\`sha256sum -c -\`):
 
 \`\`\`sh
-curl -fsSL $repo/releases/download/$tag/get.sh | sudo sh
+curl -fsSLo get.sh $repo/releases/download/$tag/get.sh
+echo "$getsh  get.sh" | sha256sum -c - && sudo CBB_VERSION=$tag sh get.sh
 \`\`\`
 
-\`get.sh\` downloads the archive for the machine, checks it against \`SHA256SUMS\`, installs
-the service and, when ufw is active, allows CBB's ports from the home network only.
-
-**macOS** (Apple silicon; \`amd64\` instead of \`arm64\` for Intel), in Terminal:
-
-\`\`\`sh
-curl -fsSLO $repo/releases/download/$tag/cbb-darwin-arm64.tar.gz
-tar -xzf cbb-darwin-arm64.tar.gz
-sudo sh cbb/packaging/macos/install.sh cbb/cbb
-\`\`\`
+\`get.sh\` downloads the archive for the machine, checks it against \`SHA256SUMS\` and the
+release's signatures, installs the service and, when the firewall is on, allows CBB's ports
+from the home network only. The SHA-256 above is the one the signed \`release.json\` gives
+for \`get.sh\`.
 
 Or with Homebrew, on macOS or Linux (x86-64, ARM64): \`brew install hunterewok/tap/cbb\`,
 then the command it prints to start the service.
@@ -92,7 +96,8 @@ the watch (with \`adb install\` over the watch's wireless debugging).
 leaves out \`cbb-helper\`, which such a device without a desktop, a TPM or Bluetooth needs none of:
 
 \`\`\`sh
-curl -fsSL $repo/releases/download/$tag/get.sh | sudo CBB_VERSION=$tag sh -s -- --no-helper
+curl -fsSLo get.sh $repo/releases/download/$tag/get.sh
+echo "$getsh  get.sh" | sha256sum -c - && sudo CBB_VERSION=$tag sh get.sh --no-helper
 \`\`\`
 
 Then follow the [quick start]($repo/blob/$tag/docs/guide/quickstart.md): \`sudo cbb pair\` on each

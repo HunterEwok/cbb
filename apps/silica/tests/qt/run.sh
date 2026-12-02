@@ -39,10 +39,10 @@ cover=
 [ $# -ge 1 ] && cover=--coverage
 # shellcheck disable=SC2046 # pkg-config's flags are lists on purpose
 c++ -std=c++17 -fPIC -O0 -g -Wall -Wextra -Werror $cover -DPB_ENABLE_MALLOC -I"$out" -I"$src" -I"$src/api" -I"$nanopb" \
-	-I"$root/ffi/include" $(pkg-config --cflags Qt5Core Qt5Test) \
+	-I"$root/ffi/include" $(pkg-config --cflags Qt5Core Qt5Gui Qt5Test) \
 	"$here/tst_silica.cpp" "$src/errors.cpp" "$src/events.cpp" "$src/membership.cpp" "$src/core.cpp" "$src/engine.cpp" \
 	"$src/platform/keystore_file.cpp" "$out/moc_events.cpp" "$out/moc_engine.cpp" "$out"/*.o "$lib" \
-	$(pkg-config --libs Qt5Core Qt5Test) -ldl -lpthread -lm -o "$out/tst_silica"
+	$(pkg-config --libs Qt5Core Qt5Gui Qt5Test) -ldl -lpthread -lm -o "$out/tst_silica"
 (cd "$out" && QT_QPA_PLATFORM=offscreen ./tst_silica)
 
 if [ -n "$cover" ]; then

@@ -147,6 +147,8 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Network
 windows = { version = "0.62", features = ["Foundation", "Security_Credentials", "Security_Cryptography", "Security_Cryptography_Core", "Storage_Streams"] }
 
 [dev-dependencies]
+# The release-signing keys of the tests (cbb_core::release::testing).
+cbb-core = { path = "../core", features = ["std", "tls", "testkit"] }
 # Signs the releases the update tests check.
 p256 = { version = "0.14", default-features = false, features = ["alloc", "arithmetic", "ecdsa", "pkcs8"] }
 # The properties of the service's copies: their order, the clock, the rule.

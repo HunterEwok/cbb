@@ -53,9 +53,28 @@ const periodLifetime = 35 * 24 * time.Hour
 // forwarder keeps.
 const rememberedGroups = 100_000
 
+// unknownSource pays for the entries of registrations whose address is not
+// known (over VLESS without the client's address): one network of its own,
+// with a network's cap, so that no address ever means no cap.
+var unknownSource = netip.IPv4Unspecified()
+
+// payer is who pays for an entry added from from.
+func payer(from netip.Addr) netip.Addr {
+	if !from.IsValid() {
+		return unknownSource
+	}
+	return from
+}
+
 // errTableFull is what a registration with a new tag is refused with when
 // the table, or its network's share of it, is full.
 var errTableFull = errors.New("this forwarder cannot remember another group now; try again later")
+
+// errAnotherKey and errOlder refuse a credential that an entry outranks.
+var (
+	errAnotherKey = errors.New("another key registered this group's period first")
+	errOlder      = errors.New("the group's hubs' credential is older than one this forwarder saw")
+)
 
 // versions is all the forwarder keeps about the groups that registered with
 // a credential (docs/protocol.md, section 13): under a hash of each
@@ -146,16 +165,24 @@ func (v *versions) hash(parts ...[]byte) string {
 // table has room for it; else the same period key must have signed it, at the
 // version kept or later.
 func (v *versions) check(p *shown, from netip.Addr) error {
+	from = payer(from)
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	e, ok := v.entries[v.hash([]byte(p.tag))]
-	switch {
-	case !ok:
+	if !ok {
 		return v.roomLocked(from)
+	}
+	return v.supersededLocked(e, p)
+}
+
+// supersededLocked says why p may not take e's place: another key holds
+// the period, or e has a newer version.
+func (v *versions) supersededLocked(e versionEntry, p *shown) error {
+	switch {
 	case v.hash([]byte(p.tag), p.signer[:]) != e.Key:
-		return errors.New("another key registered this group's period first")
+		return errAnotherKey
 	case p.version < e.Version:
-		return errors.New("the group's hubs' credential is older than one this forwarder saw")
+		return errOlder
 	}
 	return nil
 }
@@ -207,6 +234,7 @@ func (v *versions) pruneLocked() {
 // returns errTableFull, keeping nothing, when the tag is new and there is no
 // room for it.
 func (v *versions) keep(p *shown, from netip.Addr) error {
+	from = payer(from)
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	t := v.hash([]byte(p.tag))
@@ -218,7 +246,13 @@ func (v *versions) keep(p *shown, from netip.Addr) error {
 	if ok && e.Version == p.version && e.Key == key && e.Expires >= expires {
 		return nil
 	}
-	if !ok {
+	if ok {
+		// Checked again under the lock that writes: a registration
+		// checked before another was kept may not undo it.
+		if err := v.supersededLocked(e, p); err != nil {
+			return err
+		}
+	} else {
 		if err := v.roomLocked(from); err != nil {
 			return err
 		}

@@ -39,6 +39,7 @@ Page {
             PageHeader { title: qsTr("Join a group") }
 
             Label {
+                textFormat: Text.PlainText
                 visible: page.step === "done"
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
@@ -57,6 +58,7 @@ Page {
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Label {
+                    textFormat: Text.PlainText
                     anchors.verticalCenter: parent.verticalCenter
                     color: Theme.secondaryHighlightColor
                     text: qsTr("Looking for the group's phone on this network…")
@@ -64,6 +66,7 @@ Page {
             }
 
             Label {
+                textFormat: Text.PlainText
                 visible: page.step !== "done"
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
@@ -84,6 +87,7 @@ Page {
             }
 
             Label {
+                textFormat: Text.PlainText
                 visible: app.joiner.error !== ""
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin

@@ -100,10 +100,11 @@ func TestAloneInvite(t *testing.T) {
 	if _, err := s.Do(&control.Message{Header: control.Header{Op: control.OpJoin, Invite: m.Invite, Consent: true}}); err != nil {
 		t.Fatal(err)
 	}
-	if ask, err := inv.Receive(); err != nil || ask.Joining == nil || ask.Joining.Name != "stranger" || ask.Done {
+	ask, err := inv.Receive()
+	if err != nil || ask.Joining == nil || ask.Joining.Name != "stranger" || ask.Done {
 		t.Fatalf("the Rust hub asked %+v, %v", ask, err)
 	}
-	if err := inv.Send(&control.Message{Header: control.Header{Op: control.OpAnswer}}); err != nil {
+	if err := inv.Send(&control.Message{Header: control.Header{Op: control.OpAnswer, Device: ask.Joining.ID}}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.Receive(); err == nil || !strings.Contains(err.Error(), "did not admit it") {
@@ -124,14 +125,14 @@ func TestAloneInvite(t *testing.T) {
 	if err != nil || fp.Fingerprint == "" {
 		t.Fatalf("join: %+v, %v", fp, err)
 	}
-	ask, err := inv.Receive()
+	ask, err = inv.Receive()
 	if err != nil || ask.Joining == nil {
 		t.Fatalf("the Rust hub asked %+v, %v", ask, err)
 	}
 	if ask.Joining.Name != "deck" || ask.Joining.Fingerprint != fp.Fingerprint {
 		t.Errorf("the Rust hub asks about %+v, the deck shows %s", ask.Joining, fp.Fingerprint)
 	}
-	if err := inv.Send(&control.Message{Header: control.Header{Op: control.OpAnswer, Consent: true}}); err != nil {
+	if err := inv.Send(&control.Message{Header: control.Header{Op: control.OpAnswer, Consent: true, Device: ask.Joining.ID}}); err != nil {
 		t.Fatal(err)
 	}
 	if m, err := inv.Receive(); err != nil || !m.Done || m.Name != "deck" {
@@ -184,7 +185,7 @@ func TestAloneJoinInvite(t *testing.T) {
 	if err != nil || ask.Joining == nil || ask.Joining.Name != "rust" {
 		t.Fatalf("the hub asked %+v, %v", ask, err)
 	}
-	if err := inv.Send(&control.Message{Header: control.Header{Op: control.OpAnswer, Consent: true}}); err != nil {
+	if err := inv.Send(&control.Message{Header: control.Header{Op: control.OpAnswer, Consent: true, Device: ask.Joining.ID}}); err != nil {
 		t.Fatal(err)
 	}
 	if m, err := inv.Receive(); err != nil || !m.Done || m.Name != "rust" {

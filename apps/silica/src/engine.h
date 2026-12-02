@@ -132,6 +132,9 @@ public:
         // The member key's and the admin key's public points, 65 bytes;
         // none for an engine without a group (tools).
         QByteArray deviceKey, groupKey;
+        // The key that wraps the folder's local key (EngineConfig.folder_key),
+        // 32 bytes, or none.
+        QByteArray folderKey;
         // The keys are in files, not in the TEE (EngineConfig.keys_in_file).
         bool keysInFile = false;
         // What the app does itself (EngineConfig.host), as "recovery.card".

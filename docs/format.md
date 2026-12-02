@@ -68,7 +68,7 @@ profile implemented by `cbb_core::format::cbor`.
 | `cbor/map-order` | Order map keys strictly increasing (no duplicate keys). For shortest-form unsigned integers, this equals the deterministic bytewise order of RFC 8949. |
 | `cbor/utf8` | Require valid UTF-8 per RFC 3629: no overlong forms, no surrogates, and no code points above `U+10FFFF`. Control-character rules are defined per field. |
 | `cbor/depth` | Limit container (array and map) nesting to a depth of 8. |
-| `cbor/count` | Limit any array or map to at most 65 535 elements; individual field rows are typically stricter. |
+| `cbor/count` | Limit any array or map to at most 65 535 elements, and one document to 65 536 items in all; individual field rows are typically stricter. |
 | `cbor/trailing`, `cbor/truncated` | Require the input bytes to contain exactly one complete CBOR item with no trailing bytes. |
 
 These rules give every value a single canonical encoding: re-encoding a decoded value produces the
@@ -92,7 +92,13 @@ array of arrays, sorted by the canonical encoding of each element's first item).
 designated as *once* contains each element at most once in sender-chosen order.
 
 **Hidden characters.** Hidden characters are code points `U+0000`–`U+001F`, `U+007F`–`U+009F`,
-`U+2028`–`U+202E`, and `U+2066`–`U+2069` (`format::is_hidden`). Rows stating "no hidden character"
+`U+00AD`, `U+034F`, `U+061C`, `U+115F`–`U+1160`, `U+17B4`–`U+17B5`, `U+180B`–`U+180F`,
+`U+200B`–`U+200C`, `U+200E`–`U+200F`, `U+2028`–`U+202E`, `U+2060`–`U+206F`, `U+3164`, `U+FEFF`,
+`U+FFA0`, `U+FFF0`–`U+FFF8`, `U+1BCA0`–`U+1BCA3`, `U+1D173`–`U+1D17A` and `U+E0000`–`U+E0FFF`:
+the controls, the line and paragraph separators, the bidi controls and marks, and Unicode's
+default-ignorable code points except the zero-width joiner `U+200D` and the variation selectors
+`U+FE00`–`U+FE0F`, which emoji are made of (`format::is_hidden`). A device's name, in its record,
+in a joiner's Info and on a server's card, follows the same rule (`format::name_ok`). Rows stating "no hidden character"
 refuse text containing any of these code points; the debug printer escapes them as `\uXXXX`.
 
 ## 2. Common values

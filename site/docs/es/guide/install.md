@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 8b28216687a1 -->
+<!-- source: f1e6aa4cb546 -->
 # Instalación
 
 Para cualquiera que instale, actualice, verifique o desinstale Connect Beyond Borders en un ordenador, un router o un servidor doméstico. Para las apps de teléfono, tableta, reloj y televisor, consulta [Las apps](apps.md).
@@ -248,6 +248,8 @@ Los registros de actualizaciones automáticas se guardan en `update.log` en:
 Los dispositivos de un grupo comparten avisos de la versión firmada más reciente que haya visto cualquiera de ellos, de modo que `cbb status` y las apps de escritorio te avisan cuando hay una actualización disponible. Cada dispositivo sigue verificando las firmas por sí mismo y descargando su propio archivo.
 
 ## Comprobar una descarga
+
+El propio instalador se ejecuta antes de que nada lo compruebe. Para comprobarlo primero, usa la línea de instalación de las notas de la versión: descarga `get.sh` y comprueba su SHA-256, el que indica el `release.json` firmado para él, antes de ejecutarlo.
 
 Cada archivo de versión se comprueba de tres maneras:
 

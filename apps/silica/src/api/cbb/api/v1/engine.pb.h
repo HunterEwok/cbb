@@ -221,6 +221,12 @@ typedef struct _cbb_api_v1_EngineConfig {
     /* The host keeps its keys in a file, not in a key store of the
  hardware (the group records the device's key level). */
     bool keys_in_file;
+    /* 32 bytes the host keeps in its system's key store for this device
+ only (the iPhone's keychain, Android's Keystore), never in dir: the
+ engine wraps the key its files are sealed under with it, so that dir
+ alone, as a backup carries it, opens nothing. Empty for a host with
+ no key store; the same key at every open. */
+    pb_bytes_array_t *folder_key;
 } cbb_api_v1_EngineConfig;
 
 
@@ -274,7 +280,7 @@ extern "C" {
 #define cbb_api_v1_SettingsGet_init_default      {0}
 #define cbb_api_v1_SettingsSet_init_default      {false, 0, false, 0}
 #define cbb_api_v1_Settings_init_default         {0, 0}
-#define cbb_api_v1_EngineConfig_init_default     {NULL, NULL, NULL, NULL, NULL, _cbb_api_v1_ErrorMode_MIN, NULL, NULL, 0, NULL, 0, NULL, 0, false, cbb_api_v1_EngineConfig_Fake_init_default, 0}
+#define cbb_api_v1_EngineConfig_init_default     {NULL, NULL, NULL, NULL, NULL, _cbb_api_v1_ErrorMode_MIN, NULL, NULL, 0, NULL, 0, NULL, 0, false, cbb_api_v1_EngineConfig_Fake_init_default, 0, NULL}
 #define cbb_api_v1_EngineConfig_Fake_init_default {NULL, 0}
 #define cbb_api_v1_EngineHello_init_zero         {NULL, NULL, NULL}
 #define cbb_api_v1_EngineHelloResult_init_zero   {0, NULL, NULL, NULL, NULL, _cbb_api_v1_ErrorMode_MIN, 0, NULL, 0, _cbb_api_v1_EngineHelloResult_Role_MIN}
@@ -290,7 +296,7 @@ extern "C" {
 #define cbb_api_v1_SettingsGet_init_zero         {0}
 #define cbb_api_v1_SettingsSet_init_zero         {false, 0, false, 0}
 #define cbb_api_v1_Settings_init_zero            {0, 0}
-#define cbb_api_v1_EngineConfig_init_zero        {NULL, NULL, NULL, NULL, NULL, _cbb_api_v1_ErrorMode_MIN, NULL, NULL, 0, NULL, 0, NULL, 0, false, cbb_api_v1_EngineConfig_Fake_init_zero, 0}
+#define cbb_api_v1_EngineConfig_init_zero        {NULL, NULL, NULL, NULL, NULL, _cbb_api_v1_ErrorMode_MIN, NULL, NULL, 0, NULL, 0, NULL, 0, false, cbb_api_v1_EngineConfig_Fake_init_zero, 0, NULL}
 #define cbb_api_v1_EngineConfig_Fake_init_zero   {NULL, 0}
 
 /* Field tags (for use in manual encoding/decoding) */
@@ -357,6 +363,7 @@ extern "C" {
 #define cbb_api_v1_EngineConfig_no_mdns_tag      11
 #define cbb_api_v1_EngineConfig_fake_tag         12
 #define cbb_api_v1_EngineConfig_keys_in_file_tag 13
+#define cbb_api_v1_EngineConfig_folder_key_tag   14
 
 /* Struct field encoding specification for nanopb */
 #define cbb_api_v1_EngineHello_FIELDLIST(X, a) \
@@ -486,7 +493,8 @@ X(a, POINTER,  REPEATED, STRING,   host,              9) \
 X(a, POINTER,  REPEATED, STRING,   peers,            10) \
 X(a, STATIC,   SINGULAR, BOOL,     no_mdns,          11) \
 X(a, STATIC,   OPTIONAL, MESSAGE,  fake,             12) \
-X(a, STATIC,   SINGULAR, BOOL,     keys_in_file,     13)
+X(a, STATIC,   SINGULAR, BOOL,     keys_in_file,     13) \
+X(a, POINTER,  SINGULAR, BYTES,    folder_key,       14)
 #define cbb_api_v1_EngineConfig_CALLBACK NULL
 #define cbb_api_v1_EngineConfig_DEFAULT NULL
 #define cbb_api_v1_EngineConfig_fake_MSGTYPE cbb_api_v1_EngineConfig_Fake

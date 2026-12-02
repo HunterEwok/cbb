@@ -91,18 +91,32 @@ func TestKeyboard(t *testing.T) {
 		hide = f
 	}
 	k.mu.Unlock()
+	asked := make(chan Host, 1)
+	k.mu.Lock()
+	k.asked = func(h Host) { asked <- h }
+	k.mu.Unlock()
 	if err := k.Visible(300 * time.Millisecond); err != nil {
 		t.Fatal(err)
 	}
+	tv := dbus.ObjectPath("/org/bluez/hci0/dev_AA")
+	f.AddDevice(tv, "TV", "AA:BB:CC:DD:EE:01", false)
 	ag := f.Keyboard(root + "/agent")
-	if err := ag.Call(agentIface+".RequestAuthorization", 0, dbus.ObjectPath("/org/bluez/hci0/dev_AA")).Err; err != nil {
-		t.Fatalf("a pairing while visible: %v", err)
+	// The device asks while visible; the user says no.
+	call := ag.Go(agentIface+".RequestAuthorization", 0, nil, tv)
+	if h := <-asked; h.Name != "TV" || h.Address != "AA:BB:CC:DD:EE:01" {
+		t.Fatalf("asking: %+v", h)
+	}
+	if err := k.Answer("aa:bb:cc:dd:ee:01", false); err != nil {
+		t.Fatal(err)
+	}
+	if err := (<-call.Done).Err; err == nil {
+		t.Fatal("a pairing the user refused was taken")
 	}
 	mu.Lock()
 	clock = clock.Add(300 * time.Millisecond)
 	mu.Unlock()
 	hide()
-	if err := ag.Call(agentIface+".RequestAuthorization", 0, dbus.ObjectPath("/org/bluez/hci0/dev_AA")).Err; err == nil {
+	if err := ag.Call(agentIface+".RequestAuthorization", 0, tv).Err; err == nil {
 		t.Fatal("a pairing was taken after the keyboard stopped being visible")
 	}
 	if d := f.Discoverable(); !slices.Equal(d, []bool{false, true, false}) || !f.Pairable() {
@@ -179,5 +193,161 @@ func TestForgetsStaleBond(t *testing.T) {
 	// The hosts are kept: none left once the TV's bond went.
 	if hosts := loadHosts(dir); len(hosts) != 0 {
 		t.Errorf("hosts kept: %v", hosts)
+	}
+}
+
+// Another program on the system bus is not BlueZ: the keyboard answers it
+// nothing, neither a subscription to what is typed nor a pairing.
+func TestOnlyBluezCallsTheKeyboard(t *testing.T) {
+	f := bluetest.Start(t)
+	conn := f.Connect(t)
+	k, err := Open(conn, "deck", "", t.Logf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer k.Close()
+	// Visible for as long as the test runs: the keyboard's timer is not run.
+	k.mu.Lock()
+	k.afterFun = func(time.Duration, func()) {}
+	k.mu.Unlock()
+	if err := k.Visible(time.Minute); err != nil {
+		t.Fatal(err)
+	}
+	other := f.Connect(t)
+	at := func(path dbus.ObjectPath) dbus.BusObject { return other.Object(conn.Names()[0], path) }
+	denied := func(what string, call *dbus.Call) {
+		t.Helper()
+		var e dbus.Error
+		if !errors.As(call.Err, &e) || e.Name != "org.freedesktop.DBus.Error.AccessDenied" {
+			t.Errorf("%s from another program: %v", what, call.Err)
+		}
+	}
+	denied("StartNotify", at(bluetest.Report).Call(charIface+".StartNotify", 0))
+	denied("ReadValue", at(root+"/hid/map").Call(charIface+".ReadValue", 0, map[string]dbus.Variant{}))
+	denied("WriteValue", at(root+"/hid/protocol").Call(charIface+".WriteValue", 0, []byte{0}, map[string]dbus.Variant{}))
+	denied("a descriptor", at(root+"/hid/report/ref").Call(descIface+".ReadValue", 0, map[string]dbus.Variant{}))
+	denied("GetManagedObjects", at(root).Call(objectManager+".GetManagedObjects", 0))
+	denied("a pairing", at(root+"/agent").Call(agentIface+".RequestAuthorization", 0, dbus.ObjectPath("/org/bluez/hci0/dev_AA")))
+	if k.Connected() {
+		t.Fatal("connected to a program that is not BlueZ")
+	}
+	denied("a cancel", at(root+"/agent").Call(agentIface+".Cancel", 0))
+	// BlueZ itself is answered.
+	_, stop := f.Subscribe(t)
+	defer stop()
+	if !k.Connected() {
+		t.Fatal("not connected after BlueZ's host subscribed")
+	}
+	asked := make(chan Host, 1)
+	k.mu.Lock()
+	k.asked = func(h Host) { asked <- h }
+	k.mu.Unlock()
+	dev := dbus.ObjectPath("/org/bluez/hci0/dev_AA")
+	f.AddDevice(dev, "TV", "AA:BB:CC:DD:EE:01", false)
+	call := f.Keyboard(root+"/agent").Go(agentIface+".RequestAuthorization", 0, nil, dev)
+	<-asked
+	if err := k.Answer("AA:BB:CC:DD:EE:01", true); err != nil {
+		t.Fatal(err)
+	}
+	if err := (<-call.Done).Err; err != nil {
+		t.Fatalf("BlueZ's pairing while visible, let in: %v", err)
+	}
+}
+
+// TestPairingAsksTheUser checks that a pairing waits for the user's yes,
+// takes one device a window, makes it trusted, authorizes the HID service
+// for it alone, and that the keyboard lists and forgets its hosts only.
+func TestPairingAsksTheUser(t *testing.T) {
+	f := bluetest.Start(t)
+	dir := t.TempDir()
+	k, err := Open(f.Connect(t), "deck", dir, t.Logf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer k.Close()
+	asked := make(chan Host, 1)
+	// The agent's goroutine schedules the hiding; the test takes it here.
+	hide := make(chan func(), 1)
+	k.mu.Lock()
+	k.asked = func(h Host) { asked <- h }
+	k.afterFun = func(d time.Duration, f func()) {
+		if d == time.Second {
+			hide <- f
+		}
+	}
+	k.mu.Unlock()
+	tv, phone := dbus.ObjectPath("/org/bluez/hci0/dev_AA"), dbus.ObjectPath("/org/bluez/hci0/dev_BB")
+	headphones := dbus.ObjectPath("/org/bluez/hci0/dev_CC")
+	f.AddDevice(tv, "Living room TV\n\x1b[31m", "AA:BB:CC:DD:EE:01", false)
+	f.AddDevice(phone, "Phone", "AA:BB:CC:DD:EE:02", false)
+	f.AddDevice(headphones, "Headphones", "AA:BB:CC:DD:EE:03", true)
+	ag := f.Keyboard(root + "/agent")
+	if err := k.Visible(time.Minute); err != nil {
+		t.Fatal(err)
+	}
+	call := ag.Go(agentIface+".RequestConfirmation", 0, nil, tv, uint32(123456))
+	h := <-asked
+	if h.Name != "Living room TV[31m" {
+		t.Fatalf("the name shown: %q", h.Name)
+	}
+	if got, ok := k.Asking(); !ok || got != h {
+		t.Fatalf("Asking = %+v %v", got, ok)
+	}
+	// Another device meanwhile is refused at once.
+	if err := ag.Call(agentIface+".RequestAuthorization", 0, phone).Err; err == nil {
+		t.Fatal("a second device was asked about while the first waits")
+	}
+	if err := k.Answer("AA:BB:CC:DD:EE:02", true); err == nil {
+		t.Fatal("an answer for a device that does not ask was taken")
+	}
+	if err := k.Answer(h.Address, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := (<-call.Done).Err; err != nil {
+		t.Fatalf("the pairing the user let in: %v", err)
+	}
+	if !f.Trusted(tv) {
+		t.Error("the device the user let in is not trusted")
+	}
+	// One bond a window: the window is over.
+	if !k.VisibleUntil().IsZero() || len(hide) != 1 {
+		t.Fatal("still visible after a device paired")
+	}
+	if err := ag.Call(agentIface+".RequestAuthorization", 0, phone).Err; err == nil {
+		t.Fatal("a second device paired in the same window")
+	}
+	authorize := func(dev dbus.ObjectPath, uuid string) error {
+		return ag.Call(agentIface+".AuthorizeService", 0, dev, uuid).Err
+	}
+	if err := authorize(tv, "00001812-0000-1000-8000-00805f9b34fb"); err != nil {
+		t.Errorf("the HID service for the device that paired: %v", err)
+	}
+	if err := authorize(tv, "0000110b-0000-1000-8000-00805f9b34fb"); err == nil {
+		t.Error("another service was authorized")
+	}
+	if err := authorize(phone, "1812"); err == nil {
+		t.Error("the HID service was authorized for another device")
+	}
+	// The TV is a host once BlueZ says it is paired; the headphones,
+	// paired with the computer, never are.
+	f.AddDevice(tv, "Living room TV", "AA:BB:CC:DD:EE:01", true)
+	hosts, err := k.Hosts()
+	if err != nil || len(hosts) != 1 || hosts[0].Address != "AA:BB:CC:DD:EE:01" {
+		t.Fatalf("hosts: %+v %v", hosts, err)
+	}
+	if err := k.Forget("AA:BB:CC:DD:EE:03"); err == nil {
+		t.Fatal("the headphones' bond was removed")
+	}
+	if err := k.Forget("aa:bb:cc:dd:ee:01"); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.Removed(); len(got) != 1 || got[0] != tv {
+		t.Fatalf("removed %v", got)
+	}
+	if hosts, _ := k.Hosts(); len(hosts) != 0 {
+		t.Fatalf("hosts after forgetting: %+v", hosts)
+	}
+	if kept := loadHosts(dir); len(kept) != 0 {
+		t.Fatalf("hosts kept: %v", kept)
 	}
 }

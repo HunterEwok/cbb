@@ -12,7 +12,7 @@ import { move } from '../../../main/ets/common/Arrange';
 import { whyAction, whyDetail, whyTitle } from '../../../main/ets/common/Why';
 import { Tile } from '../../../main/ets/model/AppModel';
 import { between, GroupEvent, Seen } from '../../../main/ets/model/Events';
-import { Device } from '../../../main/ets/model/Member';
+import { Device, imageFits, MAX_IMAGE_PIXELS } from '../../../main/ets/model/Member';
 import { isHome, netAddress } from '../../../main/ets/model/Net';
 
 function tile(id: string): Tile {
@@ -84,6 +84,16 @@ export default function modelTest() {
       expect(toBase64(b)).assertEqual('AAH+/w==');
       expect(new Uint8Array(fromBase64('AAH+/w==')).join(',')).assertEqual('0,1,254,255');
       expect(shortLine('a\n b   c', 100)).assertEqual('a b c');
+    });
+
+    it('decodes_only_images_that_fit', 0, () => {
+      expect(imageFits(4000, 3000)).assertTrue();
+      expect(imageFits(8000, 6000)).assertTrue();
+      expect(imageFits(16384, 16384)).assertFalse();
+      expect(imageFits(MAX_IMAGE_PIXELS, 1)).assertTrue();
+      expect(imageFits(MAX_IMAGE_PIXELS + 1, 1)).assertFalse();
+      expect(imageFits(0, 10)).assertFalse();
+      expect(imageFits(-1, -1)).assertFalse();
     });
 
     it('links_the_core', 0, () => {

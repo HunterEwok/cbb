@@ -52,6 +52,8 @@ struct WindowView: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             }
             .task { if await model.addByWindow() { dismiss() } }
+            // The code and the digits let whoever sees them join.
+            .shielded()
             .fullScreenCover(item: Binding(get: { model.newSheet.map(ShownSheet.init) }, set: { if $0 == nil { model.sheetKept() } })) { s in
                 RecoverySheetView(sheet: s.sheet, group: model.group.groupTag, made: Date()) { model.sheetKept() }
             }
@@ -115,6 +117,8 @@ struct JoinByWindowView: View {
         .frame(maxWidth: Tokens.readableWidth)
         .padding(Tokens.spacingLarge)
         .frame(maxWidth: .infinity)
+        // What the person types or pastes is the window's code.
+        .shielded()
         .onDisappear { joining?.cancel() }
     }
 

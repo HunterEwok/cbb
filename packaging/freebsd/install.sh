@@ -147,6 +147,11 @@ for server in cbb-forward cbb-relay; do
 	fi
 done
 install -d -m 0755 /usr/local/etc/rc.d /usr/local/share/cbb /usr/local/etc/cbb
+# A running service is stopped by the rc.d script that started it, before
+# the new one replaces it: the two may keep the pid file in different places.
+if [ -f /usr/local/etc/rc.d/cbb ]; then
+	service cbb onestop >/dev/null 2>&1 || true
+fi
 install -m 0555 "$here/cbb" /usr/local/etc/rc.d/cbb
 install -d -o cbb -g cbb -m 0700 /var/db/cbb
 

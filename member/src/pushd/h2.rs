@@ -17,7 +17,7 @@
 use std::io::{Read, Write};
 
 use std::net::{SocketAddr, TcpStream, ToSocketAddrs};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use rustls::pki_types::ServerName;
@@ -31,6 +31,7 @@ pub type Tls = StreamOwned<ClientConnection, TcpStream>;
 /// The way to a platform's hosts: TLS 1.3 that must agree on HTTP/2, to
 /// each host's own address on port 443, or to `at` for every host (a test's
 /// fake service).
+#[derive(Clone)]
 pub struct Reach {
     tls: Arc<ClientConfig>,
     at: Option<SocketAddr>,
@@ -79,6 +80,68 @@ impl Reach {
             return Err(Error::msg(format!("{host} does not speak HTTP/2")));
         }
         Conn::start(tls)
+    }
+}
+
+/// Connections to one host, kept for the next request. A request takes a
+/// free one or dials another, so requests at once never wait on each other
+/// (a stream at a time on each connection, RFC 9113 allows more than one
+/// connection to a host). There are never more than the requests that were
+/// under way at once, which the push service bounds: one per payer, among
+/// its connections.
+pub struct Pool {
+    reach: Reach,
+    pub host: &'static str,
+    timeout: Duration,
+    free: Mutex<Vec<Conn<Tls>>>,
+}
+
+impl Pool {
+    pub fn new(reach: Reach, host: &'static str, timeout: Duration) -> Pool {
+        Pool { reach, host, timeout, free: Mutex::new(Vec::new()) }
+    }
+
+    /// A free connection that still takes streams, or None.
+    fn take(&self) -> Option<Conn<Tls>> {
+        let mut free = self.free.lock().unwrap_or_else(|e| e.into_inner());
+        while let Some(c) = free.pop() {
+            if !c.gone() {
+                return Some(c);
+            }
+        }
+        None
+    }
+
+    fn give(&self, c: Conn<Tls>) {
+        if !c.gone() {
+            self.free.lock().unwrap_or_else(|e| e.into_inner()).push(c);
+        }
+    }
+
+    /// Posts on a kept connection, and once more on a fresh one when the
+    /// kept one has closed.
+    pub fn post(&self, path: &str, headers: &[(&str, &str)], body: &[u8]) -> Result<Answer> {
+        let mut last = Error::msg(format!("cannot reach {}", self.host));
+        for _ in 0..2 {
+            let mut c = match self.take() {
+                Some(c) => c,
+                None => self.reach.dial(self.host, self.timeout)?,
+            };
+            match c.post(self.host, path, headers, body) {
+                Ok(a) => {
+                    self.give(c);
+                    return Ok(a);
+                }
+                Err(e) => last = e,
+            }
+        }
+        Err(last)
+    }
+
+    /// The connections kept now.
+    #[cfg(test)]
+    pub fn kept(&self) -> usize {
+        self.free.lock().unwrap().len()
     }
 }
 
@@ -418,9 +481,14 @@ impl<S: Read + Write> Conn<S> {
                             p = p.get(5..).unwrap_or(&[]);
                         }
                     }
-                    block.extend_from_slice(p);
-                    if flags & END_HEADERS != 0 && answer.status.is_none() {
-                        answer.status = status_of(&block);
+                    // `:status` comes first in a block (RFC 9113, 8.3): a
+                    // frame's worth of it is kept, the rest passed over.
+                    let room = MAX_FRAME.saturating_sub(block.len());
+                    block.extend_from_slice(&p[..p.len().min(room)]);
+                    if flags & END_HEADERS != 0 {
+                        if answer.status.is_none() {
+                            answer.status = status_of(&block);
+                        }
                         block.clear();
                     }
                 }
@@ -550,6 +618,24 @@ mod tests {
         assert!(w.iter().any(|f| f.0 == WINDOW_UPDATE && f.2 == 0), "the connection's window given back");
         assert_eq!(c.peer_max_frame, 32_768);
         assert!(!c.gone());
+    }
+
+    /// A header block spread over many CONTINUATION frames is read for its
+    /// status and kept no larger than a frame; the trailers after it change
+    /// nothing.
+    #[test]
+    fn a_long_header_block_is_kept_to_a_frame() {
+        let mut frames = vec![frame(HEADERS, 0, 1, &[0x08, 3, b'4', b'0', b'4'])];
+        let filler = vec![0u8; MAX_FRAME];
+        for _ in 0..64 {
+            frames.push(frame(CONTINUATION, 0, 1, &filler));
+        }
+        frames.push(frame(CONTINUATION, END_HEADERS, 1, &[]));
+        frames.push(frame(DATA, 0, 1, b"{}"));
+        frames.push(frame(HEADERS, END_HEADERS | END_STREAM, 1, &[0x88]));
+        let mut c = conn(&frames);
+        let a = c.post("h", "/", &[], b"x").unwrap();
+        assert_eq!(a, Answer { status: Some(404), body: b"{}".to_vec() });
     }
 
     /// A reset, a GOAWAY before or after this side's stream, a frame over

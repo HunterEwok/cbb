@@ -1090,6 +1090,13 @@ pub struct EngineConfig {
     /// hardware (the group records the device's key level).
     #[prost(bool, tag = "13")]
     pub keys_in_file: bool,
+    /// 32 bytes the host keeps in its system's key store for this device
+    /// only (the iPhone's keychain, Android's Keystore), never in dir: the
+    /// engine wraps the key its files are sealed under with it, so that dir
+    /// alone, as a backup carries it, opens nothing. Empty for a host with
+    /// no key store; the same key at every open.
+    #[prost(bytes = "vec", tag = "14")]
+    pub folder_key: ::prost::alloc::vec::Vec<u8>,
 }
 /// Nested message and enum types in `EngineConfig`.
 pub mod engine_config {
@@ -2340,15 +2347,14 @@ pub struct HostAdminConfirm {
 pub struct HostAdminConfirmResult {
     /// "none": the request needs no confirmation here (the admin socket, or
     /// an operation that changes nothing for the group). "kept": confirmed
-    /// within the last 5 minutes. "authorize" (a Mac): ask Authorization
+    /// within the last 30 seconds. "authorize" (a Mac): ask Authorization
     /// Services for `right`, showing `prompt` when given, and send the
     /// authorization's external form, base64, as auth. "process" (Linux):
     /// send the start time of the app's process, as /proc/self/stat gives
     /// it, as auth; polkit asks the person. "register" (Windows): no Windows
     /// Hello key yet (host.admin.register_key on the admin socket). "sign"
-    /// (Windows): sign "cbb confirm v2\n" + `action` + "\n" + `challenge` with
-    /// Windows Hello and send base64(challenge) + "." + base64(signature) as
-    /// auth.
+    /// (Windows): sign `message` with Windows Hello and send
+    /// base64(challenge) + "." + base64(signature) as auth.
     #[prost(string, tag = "1")]
     pub answer: ::prost::alloc::string::String,
     #[prost(bytes = "vec", tag = "2")]
@@ -2360,6 +2366,10 @@ pub struct HostAdminConfirmResult {
     /// What the person confirms, as the system shows it.
     #[prost(string, tag = "5")]
     pub action: ::prost::alloc::string::String,
+    /// "sign": the bytes to sign, "cbb confirm v3\n" + `action` + "\n" + the
+    /// SHA-256 of the request's payload + `challenge`.
+    #[prost(bytes = "vec", tag = "6")]
+    pub message: ::prost::alloc::vec::Vec<u8>,
 }
 /// host.admin.register_key: a Windows Hello public key for confirmations.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2552,6 +2562,12 @@ pub struct ProcessReadInviteResult {
 pub struct ProcessAnswer {
     #[prost(string, tag = "1")]
     pub process: ::prost::alloc::string::String,
+    /// The version of the state the answer is to (ProcessState.version). A
+    /// confirm whose version is not the process's now is refused
+    /// (process/stale): a late answer to a question that ended never answers
+    /// the next device's.
+    #[prost(uint64, tag = "8")]
+    pub version: u64,
     #[prost(oneof = "process_answer::Answer", tags = "2, 3, 4, 5, 6, 7")]
     pub answer: ::core::option::Option<process_answer::Answer>,
 }

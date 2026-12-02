@@ -1017,9 +1017,9 @@ impl Service {
         let opened_ms = u64::try_from(opened_at.as_millis()).unwrap_or(u64::MAX);
         let (mut open, digits) = crate::admitting::home_window(opened_ms, crate::admitting::WINDOW_LIFETIME);
         let (tx, rx) = mpsc::sync_channel(1);
-        live.mesh.on_pair(Some(Box::new(move |sock, s, x| {
+        live.mesh.on_pair(Some(Box::new(move |p| {
             // One device at a time; another is dropped.
-            let _ = tx.try_send((sock, s, x));
+            let _ = tx.try_send(p);
         })));
         live.set_window(Some(open.invitation.id));
         let port = *self.port.lock().unwrap();
@@ -1061,11 +1061,9 @@ impl Service {
                 Ok(_) if hung.load(Ordering::SeqCst) => {}
                 // A window whose cbb pair ended while the device proved
                 // its code admits it no more.
-                Ok((sock, s, x)) => match crate::admitting::admit(
+                Ok(p) => match crate::admitting::admit(
                     &live.mesh,
-                    sock,
-                    s,
-                    x,
+                    p,
                     crate::join::Way { open: &mut open, network: cbb_core::join::invitation::Network::Home },
                     &mut |_| !hung.load(Ordering::SeqCst),
                 ) {
@@ -1166,15 +1164,16 @@ impl Service {
     ) -> Result<()> {
         use cbb_core::join::invitation::Network;
         let now = || crate::uptime::wall_ms().max(0) as u64;
-        // The client's answers, and its hang-up.
-        let (answers, asked) = mpsc::sync_channel::<bool>(1);
+        // The client's answers, each naming the device it is for, and its
+        // hang-up.
+        let (answers, asked) = mpsc::sync_channel::<(bool, String)>(1);
         let hung = Arc::new(AtomicBool::new(false));
         {
             let hung = hung.clone();
             std::thread::spawn(move || {
                 while let Ok(Some(m)) = r.read() {
                     if m.header.op == "answer" {
-                        let _ = answers.try_send(m.header.consent);
+                        let _ = answers.try_send((m.header.consent, m.header.device));
                     }
                 }
                 hung.store(true, Ordering::SeqCst);
@@ -1192,7 +1191,7 @@ impl Service {
             if left.is_zero() {
                 return Err(Error::msg("the invitation's time is over: no device joined with it"));
             }
-            let (sock, s, x) = match pairs.recv_timeout(left.min(Duration::from_secs(1))) {
+            let p = match pairs.recv_timeout(left.min(Duration::from_secs(1))) {
                 Ok(p) => p,
                 Err(RecvTimeoutError::Timeout) if !STOP.load(Ordering::SeqCst) => continue,
                 Err(_) => return Err(Error::msg("the service is stopping")),
@@ -1217,7 +1216,11 @@ impl Service {
                 let until = Instant::now() + crate::pair::CONFIRM_WAIT;
                 while !hung.load(Ordering::SeqCst) && Instant::now() < until {
                     match asked.recv_timeout(Duration::from_millis(200)) {
-                        Ok(yes) => return yes,
+                        // An answer counts only for the device it names: a
+                        // late answer to a question that ended admits no
+                        // other device.
+                        Ok((yes, about)) if about == id_text(&a.device) => return yes,
+                        Ok(_) => {}
                         Err(RecvTimeoutError::Timeout) => {}
                         Err(RecvTimeoutError::Disconnected) => return false,
                     }
@@ -1225,7 +1228,7 @@ impl Service {
                 false
             };
             let way = crate::join::Way { open: &mut *open, network: Network::Guest };
-            match crate::admitting::admit(&live.mesh, sock, s, x, way, &mut confirm) {
+            match crate::admitting::admit(&live.mesh, p, way, &mut confirm) {
                 Ok(info) => {
                     *admitted = device;
                     (self.log)(&format!("cbb: {} joined the group with an invitation", info.name));

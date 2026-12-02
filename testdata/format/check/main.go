@@ -1346,11 +1346,11 @@ func recordSets(m map[any]any) (int, bool) {
 	return n, ok
 }
 
-// hidden tells a character a list must not show as it is: C0, DEL, C1,
-// U+2028, U+2029 and the bidi controls.
-func hidden(r rune) bool {
-	return r <= 0x1f || (r >= 0x7f && r <= 0x9f) || (r >= 0x2028 && r <= 0x202e) || (r >= 0x2066 && r <= 0x2069)
-}
+// hidden tells a character a list must not show as it is: controls, the
+// line and paragraph separators, the bidi controls and marks, and the
+// default-ignorable characters but the zero-width joiner and U+FE00 to
+// U+FE0F (core/src/format/mod.rs, is_hidden).
+func hidden(r rune) bool { return hiddenRune(r) }
 
 // nameOK: a device's name, 1 to 64 bytes, no hidden character.
 func nameOK(v any) bool {

@@ -47,7 +47,11 @@ object AndroidAttestation {
     private const val LEVEL_STRONGBOX = 2
     private const val BOOT_VERIFIED = 0
     private const val BOOT_SELF_SIGNED = 1
+    private const val TAG_ORIGIN = 702
     private const val TAG_ROOT_OF_TRUST = 704
+
+    /** KeyOrigin GENERATED: the Keystore made the key, so its private half was never outside. */
+    private const val ORIGIN_GENERATED = 0
 
     /** keyCertSign's index in X509Certificate.getKeyUsage. */
     private const val KEY_CERT_SIGN = 5
@@ -108,6 +112,7 @@ object AndroidAttestation {
         }
         val kind = if (kd.attestationLevel == LEVEL_STRONGBOX && kd.keyMintLevel == LEVEL_STRONGBOX) KIND_STRONGBOX else KIND_TEE
         val why = when {
+            kd.origin != ORIGIN_GENERATED -> "the key was not made in the Keystore"
             kd.root == null -> "the key description has no root of trust"
             !kd.root.locked -> "the phone's bootloader is unlocked"
             kd.root.state == BOOT_SELF_SIGNED -> "the phone boots a system signed with its own key"
@@ -149,17 +154,29 @@ object AndroidAttestation {
 
     private class RootOfTrust(val locked: Boolean, val state: Int)
 
-    private class KeyDescription(val attestationLevel: Int, val keyMintLevel: Int, val challenge: ByteArray, val root: RootOfTrust?) {
+    /** [origin] is the hardware-enforced origin (tag 702), null when the list has none. */
+    private class KeyDescription(val attestationLevel: Int, val keyMintLevel: Int, val challenge: ByteArray, val origin: Int?, val root: RootOfTrust?) {
         companion object {
-            /** attestationVersion, attestationSecurityLevel, keyMintVersion, keyMintSecurityLevel, attestationChallenge, uniqueId, softwareEnforced, hardwareEnforced. */
+            /**
+             * attestationVersion, attestationSecurityLevel, keyMintVersion, keyMintSecurityLevel, attestationChallenge, uniqueId,
+             * softwareEnforced, hardwareEnforced; only the hardware-enforced origin and root of trust count.
+             */
             fun parse(der: ByteArray): KeyDescription {
                 val top = Tlv.read(der, 0)
                 if (top.tag != 0x30 || top.end != der.size) throw MalformedException("not a sequence")
                 val f = top.children(der)
                 if (f.size < 8) throw MalformedException("${f.size} fields")
                 val challenge = f[4].expect(0x04).content(der)
+                var origin: Int? = null
                 var root: RootOfTrust? = null
                 for (a in f[7].expect(0x30).children(der)) {
+                    if (a.cls == 2 && a.number == TAG_ORIGIN) {
+                        val o = a.children(der)
+                        if (o.size != 1) throw MalformedException("origin")
+                        origin = number(o[0].expect(0x02).content(der))
+                        if (origin < 0) throw MalformedException("origin")
+                        continue
+                    }
                     if (a.cls != 2 || a.number != TAG_ROOT_OF_TRUST) continue
                     val r = a.children(der).single().expect(0x30).children(der)
                     if (r.size < 3) throw MalformedException("rootOfTrust")
@@ -167,12 +184,14 @@ object AndroidAttestation {
                     if (locked.size != 1) throw MalformedException("deviceLocked")
                     root = RootOfTrust(locked[0] != 0.toByte(), enumerated(r[2], der))
                 }
-                return KeyDescription(enumerated(f[1], der), enumerated(f[3], der), challenge, root)
+                return KeyDescription(enumerated(f[1], der), enumerated(f[3], der), challenge, origin, root)
             }
 
-            private fun enumerated(t: Tlv, der: ByteArray): Int {
-                val b = t.expect(0x0a).content(der)
-                if (b.isEmpty() || b.size > 4) throw MalformedException("an enumerated of ${b.size} bytes")
+            private fun enumerated(t: Tlv, der: ByteArray): Int = number(t.expect(0x0a).content(der))
+
+            /** The value of an INTEGER or ENUMERATED of at most four bytes. */
+            private fun number(b: ByteArray): Int {
+                if (b.isEmpty() || b.size > 4) throw MalformedException("a number of ${b.size} bytes")
                 return b.fold(if (b[0] < 0) -1 else 0) { v, x -> (v shl 8) or (x.toInt() and 0xff) }
             }
         }

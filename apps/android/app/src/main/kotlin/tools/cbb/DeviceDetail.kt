@@ -183,11 +183,12 @@ private fun DeviceMenu(model: AppModel, d: LiveGroup.Device) {
             if (model.isAdmin && !d.isSelf && d.role == "member" && d.admin && !d.isRoot && !d.frozen) {
                 item(R.string.freeze, danger = true) { freezing = true }()
             }
-            if (!d.isSelf) item(R.string.remove, danger = true) { removing = true }()
+            // The main device is never removed: it changes only with the recovery key (D-117).
+            if (!d.isSelf && !d.isRoot) item(R.string.remove, danger = true) { removing = true }()
         }
     }
     if (removing) {
-        RemoveConfirm(d.name, d.isRoot, dismiss = { removing = false }) { scope.launch { model.remove(d.id) } }
+        RemoveConfirm(d.name, dismiss = { removing = false }) { scope.launch { model.remove(d.id) } }
     }
     if (promoting) {
         Confirm(
@@ -567,15 +568,14 @@ internal fun MuteChoice(dismiss: () -> Unit, choose: (Long) -> Unit) {
 }
 
 /**
- * Asks before a device is removed; removing the root is taking the group
- * over. Apart from its menu so that the sheet of the dangerous screens
- * (DangerousScreensTest) draws it without a group.
+ * Asks before a device is removed. Apart from its menu so that the sheet of
+ * the dangerous screens (DangerousScreensTest) draws it without a group.
  */
 @Composable
-internal fun RemoveConfirm(name: String, isRoot: Boolean, dismiss: () -> Unit, confirm: () -> Unit) {
+internal fun RemoveConfirm(name: String, dismiss: () -> Unit, confirm: () -> Unit) {
     Confirm(
         title = stringResource(R.string.remove_title, name),
-        body = stringResource(if (isRoot) R.string.remove_root_body else R.string.remove_body),
+        body = stringResource(R.string.remove_body),
         action = stringResource(R.string.remove),
         dismiss = dismiss,
         confirm = confirm,

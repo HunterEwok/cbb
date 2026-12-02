@@ -2438,5 +2438,805 @@
     "name": "a_computer_pairs_with_the_window_of_a_new_group"
    }
   ]
+ },
+ {
+  "id": "cbb-audit-98",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "core/src/join/tests/session.rs",
+    "name": "the_welcome_closes_the_window_without_message_68"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-99",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "core/src/format/tests.rs",
+    "name": "a_document_holds_a_bounded_number_of_items"
+   },
+   {
+    "lang": "go",
+    "file": "internal/blind/blind_test.go",
+    "name": "TestItemsInAll"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-100",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "core/src/format/tests.rs",
+    "name": "names_refuse_what_a_list_cannot_show"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-101",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "core/src/join/guest.rs",
+    "name": "debug_shows_no_guest_key"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-102",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "core/src/api/set.rs",
+    "name": "writes_adds_and_views_a_group"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-103",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "core/src/records/tests/sync.rs",
+    "name": "an_unknown_key_gets_no_device"
+   },
+   {
+    "lang": "rust",
+    "file": "core/tests/last_root.rs",
+    "name": "a_member_fed_by_for_peer_reaches_n_plus_one"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-104",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "core/src/join/tests.rs",
+    "name": "one_host_cannot_keep_intros_out"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-105",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "core/src/records/tests/root_pair.rs",
+    "name": "a_pair_with_forged_signatures_is_refused"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-106",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "core/src/join/tests.rs",
+    "name": "a_window_link_reads_back"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-107",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "core/src/records/tests.rs",
+    "name": "an_admin_signs_only_a_new_devices_first_record"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-108",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "member/src/hub.rs",
+    "name": "a_clients_handshakes_keep_the_index_table_bounded"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-109",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "member/src/pushd/tests.rs",
+    "name": "a_trickled_handshake_is_cut_at_the_hello_deadline"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-110",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "member/src/mesh/tests.rs",
+    "name": "few_unknown_keys_wait_for_their_intro_at_once"
+   },
+   {
+    "lang": "rust",
+    "file": "member/src/mesh/tests.rs",
+    "name": "an_intro_frame_is_bounded_by_the_widest_intro"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-111",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "member/src/hub.rs",
+    "name": "only_the_hubs_own_dial_names_a_tunnel_address"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-112",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "member/src/relayd/tests.rs",
+    "name": "an_away_groups_period_keeps_its_key"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-113",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "member/src/mesh/tests.rs",
+    "name": "a_halted_group_only_exchanges_records"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-114",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "member/src/mesh/tests.rs",
+    "name": "a_tunneled_connection_is_of_the_device_of_its_tunnel_address"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-115",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "member/src/mesh/tests.rs",
+    "name": "a_copy_with_images_brings_its_blob_and_it_opens"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-116",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "member/src/tunnel.rs",
+    "name": "a_udp_sender_is_this_users_by_the_table"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-117",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "member/src/hub.rs",
+    "name": "an_initiation_pays_for_each_tunnel_it_is_tried_in"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-118",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "member/src/relayd/tests.rs",
+    "name": "an_admins_highest_version_does_not_lock_the_root_out"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-119",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "member/src/pushd/apns.rs",
+    "name": "sends_at_once_never_wait_on_each_other"
+   },
+   {
+    "lang": "rust",
+    "file": "member/src/pushd/tests.rs",
+    "name": "a_payer_has_one_send_with_the_platform_at_a_time"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-120",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "member/src/mesh/tests.rs",
+    "name": "a_result_counts_only_from_the_device_commanded"
+   },
+   {
+    "lang": "rust",
+    "file": "member/src/pushd/h2.rs",
+    "name": "a_long_header_block_is_kept_to_a_frame"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-121",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "member/src/service/api/tests.rs",
+    "name": "a_process_belongs_to_the_user_who_opened_it"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-122",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "member/src/clients.rs",
+    "name": "the_kernel_names_the_program_at_the_other_end"
+   },
+   {
+    "lang": "rust",
+    "file": "member/src/clients.rs",
+    "name": "the_sockets_rules_decide_where_no_program_is_tied_to_the_connection"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-123",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "member/src/media_cli.rs",
+    "name": "a_copy_writes_only_into_the_folders_it_made"
+   },
+   {
+    "lang": "go",
+    "file": "internal/mediafile/send_test.go",
+    "name": "TestSaveRefuses"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-124",
+  "tests": [
+   {
+    "lang": "go",
+    "file": "internal/forward/forward_test.go",
+    "name": "TestDroppedRegistrationLeavesNoClients"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-125",
+  "tests": [
+   {
+    "lang": "go",
+    "file": "internal/forward/budget_test.go",
+    "name": "TestVersionsUnknownSourceLeavesRoom"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-126",
+  "tests": [
+   {
+    "lang": "go",
+    "file": "tools/release-sign/publish_test.go",
+    "name": "TestDropAChannelKey"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-127",
+  "tests": [
+   {
+    "lang": "go",
+    "file": "tools/release-sign/publish_test.go",
+    "name": "TestExtendNeverGoesBack"
+   },
+   {
+    "lang": "go",
+    "file": "tools/release-sign/publish_test.go",
+    "name": "TestEntriesNeverGoBack"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-128",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "member/src/bugd.rs",
+    "name": "keeps_reports_within_the_days_limits"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-129",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "member/src/service.rs",
+    "name": "only_the_user_at_the_screen_answers_a_bug_report"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-130",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "member/src/confirm.rs",
+    "name": "hello"
+   },
+   {
+    "lang": "rust",
+    "file": "member/src/confirm.rs",
+    "name": "prompt_names_the_action"
+   },
+   {
+    "lang": "rust",
+    "file": "member/src/confirm.rs",
+    "name": "challenges_name_the_action"
+   },
+   {
+    "lang": "rust",
+    "file": "member/src/confirm.rs",
+    "name": "a_confirmation_is_kept_for_its_seconds"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-131",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "member/src/sys/uds_windows.rs",
+    "name": "an_accepted_connection_holds_its_process"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-132",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "ffi/src/engine/v06/tests/two.rs",
+    "name": "a_dialer_that_sends_nothing_keeps_no_one_out"
+   },
+   {
+    "lang": "rust",
+    "file": "member/src/mesh/tests.rs",
+    "name": "the_member_port_takes_members_and_pairings"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-133",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "ffi/src/engine/v06/process.rs",
+    "name": "an_ended_process_keeps_no_recovery_key"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-134",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "ffi/src/invite.rs",
+    "name": "an_answer_counts_for_the_device_it_names"
+   },
+   {
+    "lang": "rust",
+    "file": "engine/tests/fake.rs",
+    "name": "the_main_device_adds_a_device_only_after_the_person_confirms"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-135",
+  "tests": [
+   {
+    "lang": "go",
+    "file": "tools/repocheck/entitlements_test.go",
+    "name": "TestTheShareExtensionHoldsNoKeys"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-136",
+  "tests": [
+   {
+    "lang": "swift",
+    "file": "apps/ios/CBBTests/AppModelTests.swift",
+    "name": "testLeavingARemovedPhonesGroupForgetsItsPush"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-137",
+  "tests": [
+   {
+    "lang": "swift",
+    "file": "apps/ios/CBBTests/AppModelTests.swift",
+    "name": "testAConcealedCopyGoesAsASecret"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-138",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "member/src/set.rs",
+    "name": "an_apps_key_wraps_the_local_key"
+   },
+   {
+    "lang": "rust",
+    "file": "ffi/src/engine/v06/tests.rs",
+    "name": "a_phone_makes_a_group_and_works_in_it"
+   },
+   {
+    "lang": "swift",
+    "file": "apps/ios/CBBKit/Tests/CBBKitTests/EngineTests.swift",
+    "name": "testAnAppFolderStaysOutOfBackups"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-139",
+  "tests": [
+   {
+    "lang": "swift",
+    "file": "apps/ios/CBBKit/Tests/CBBKitTests/KitValuesTests.swift",
+    "name": "testASoftwareKeyIsNoEnclaveKey"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-140",
+  "tests": [
+   {
+    "lang": "swift",
+    "file": "apps/ios/CBBTests/AppModelTests.swift",
+    "name": "testTheNotificationOfACopyGoesWithIt"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-141",
+  "tests": [
+   {
+    "lang": "swift",
+    "file": "apps/ios/CBBTests/AppModelTests.swift",
+    "name": "testPushIsOffUntilTurnedOn"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-142",
+  "tests": [
+   {
+    "lang": "go",
+    "file": "internal/attest/android_test.go",
+    "name": "TestCheckAndroid"
+   },
+   {
+    "lang": "rust",
+    "file": "core/src/attest.rs",
+    "name": "go_vectors"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-143",
+  "tests": [
+   {
+    "lang": "kotlin",
+    "file": "apps/android/app/src/test/kotlin/tools/cbb/SecureScreensTest.kt",
+    "name": "anInvitationsCodeStaysOutOfScreenshots"
+   },
+   {
+    "lang": "kotlin",
+    "file": "apps/android/app/src/test/kotlin/tools/cbb/SecureScreensTest.kt",
+    "name": "joiningByAWindowStaysOutOfScreenshots"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-144",
+  "tests": [
+   {
+    "lang": "kotlin",
+    "file": "apps/android/app/src/test/kotlin/tools/cbb/PermitsTest.kt",
+    "name": "anEndedActionLeavesTheOthersPermission"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-145",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "member/src/discovery.rs",
+    "name": "a_loss_stops_only_an_unrecorded_member"
+   },
+   {
+    "lang": "rust",
+    "file": "member/src/discovery.rs",
+    "name": "dials_at_most_max_found"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-146",
+  "tests": [
+   {
+    "lang": "ets",
+    "file": "apps/harmony/entry/src/ohosTest/ets/test/Leave.test.ets",
+    "name": "deletes_the_received_files_and_the_share_queue"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-147",
+  "tests": [
+   {
+    "lang": "ets",
+    "file": "apps/harmony/entry/src/ohosTest/ets/test/Widget.test.ets",
+    "name": "turns_sync_off_only_for_its_own_widget"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-148",
+  "tests": [
+   {
+    "lang": "go",
+    "file": "tools/repocheck/plaintext_test.go",
+    "name": "TestAuroraLabelsShowPlainText"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-149",
+  "tests": [
+   {
+    "lang": "go",
+    "file": "internal/blekeyboard/blekeyboard_test.go",
+    "name": "TestOnlyBluezCallsTheKeyboard"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-150",
+  "tests": [
+   {
+    "lang": "go",
+    "file": "internal/forward/forward_test.go",
+    "name": "TestRegistrationEndsWhenTheHubSendsMore"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-151",
+  "tests": [
+   {
+    "lang": "go",
+    "file": "internal/forward/forward_test.go",
+    "name": "TestAcceptFailures"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-152",
+  "tests": [
+   {
+    "lang": "go",
+    "file": "internal/tvremote/appletv/wire/wire_test.go",
+    "name": "TestPlist"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-153",
+  "tests": [
+   {
+    "lang": "go",
+    "file": "internal/forward/state_test.go",
+    "name": "TestKeepChecksAgain"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-154",
+  "tests": [
+   {
+    "lang": "go",
+    "file": "internal/uinput/helper_test.go",
+    "name": "TestHelperBoundsItsInput"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-155",
+  "tests": [
+   {
+    "lang": "go",
+    "file": "internal/tvremote/tvremote_test.go",
+    "name": "TestCleanName"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-156",
+  "tests": [
+   {
+    "lang": "go",
+    "file": "internal/pasteboard/pasteboard_darwin_test.go",
+    "name": "TestWriteImageBound"
+   },
+   {
+    "lang": "swift",
+    "file": "apps/macos/CBBMacTests/CBBMacTests.swift",
+    "name": "testReceivedImageBound"
+   },
+   {
+    "lang": "ets",
+    "file": "apps/harmony/entry/src/ohosTest/ets/test/Model.test.ets",
+    "name": "decodes_only_images_that_fit"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-157",
+  "tests": [
+   {
+    "lang": "go",
+    "file": "internal/forward/forward_test.go",
+    "name": "TestHelloTakesNoOnesAddress"
+   },
+   {
+    "lang": "go",
+    "file": "internal/forward/forward_test.go",
+    "name": "TestForgedHandshakesSpareAClient"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-158",
+  "tests": [
+   {
+    "lang": "go",
+    "file": "internal/forward/forward_test.go",
+    "name": "TestSessionLimits"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-159",
+  "tests": [
+   {
+    "lang": "go",
+    "file": "internal/blekeyboard/blekeyboard_test.go",
+    "name": "TestPairingAsksTheUser"
+   },
+   {
+    "lang": "rust",
+    "file": "member/src/devices_cli.rs",
+    "name": "lines"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-160",
+  "tests": [
+   {
+    "lang": "go",
+    "file": "internal/connector/connector_test.go",
+    "name": "TestInjectNeedsTheUsersConsent"
+   },
+   {
+    "lang": "rust",
+    "file": "member/src/pastehelper.rs",
+    "name": "a_session_needs_its_users_consent"
+   },
+   {
+    "lang": "rust",
+    "file": "member/src/actions.rs",
+    "name": "paste_consent_for_the_agent"
+   },
+   {
+    "lang": "swift",
+    "file": "apps/macos/CBBMacTests/CBBMacTests.swift",
+    "name": "testPasteConsent"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-161",
+  "tests": [
+   {
+    "lang": "go",
+    "file": "tools/release-sign/publish_test.go",
+    "name": "TestPublishLooksAtTheDraftAgain"
+   },
+   {
+    "lang": "go",
+    "file": "tools/release-sign/publish_test.go",
+    "name": "TestPublishWantsGetSHPinned"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-162",
+  "tests": [
+   {
+    "lang": "go",
+    "file": "tools/release-sign/main_test.go",
+    "name": "TestSEHelperRunsItsOwnCopy"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-163",
+  "tests": [
+   {
+    "lang": "swift",
+    "file": "apps/ios/CBBTests/AppModelTests.swift",
+    "name": "testSendAsASecretFromTheIcon"
+   },
+   {
+    "lang": "kotlin",
+    "file": "apps/android/app/src/test/kotlin/tools/cbb/SendAsSecretTest.kt",
+    "name": "shareAndTheSelectionMenuOfferBoth"
+   },
+   {
+    "lang": "kotlin",
+    "file": "apps/android/app/src/test/kotlin/tools/cbb/SendAsSecretTest.kt",
+    "name": "theIconsShortcutSendsAsASecret"
+   }
+  ]
  }
 ]

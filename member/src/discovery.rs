@@ -377,7 +377,7 @@ const MAX_HANDSHAKES: usize = 16;
 const MAX_HANDSHAKES_PER_SOURCE: usize = 4;
 /// How long a connection from another device has to start its TLS
 /// handshake: a member sends its client hello as soon as it connects.
-const HELLO_TIMEOUT: Duration = Duration::from_secs(3);
+pub(crate) const HELLO_TIMEOUT: Duration = Duration::from_secs(3);
 
 /// The connections in their handshake, in all and by source.
 #[derive(Default)]
@@ -447,20 +447,71 @@ const REPUBLISH_GAP: Duration = Duration::from_millis(1500);
 /// The addresses of a found member; None once it is gone.
 type Addrs = Arc<Mutex<Option<Vec<SocketAddr>>>>;
 
-/// Keeps the addresses of a member the app found: a member found again
-/// takes the new ones, and a new one is kept while fewer than MAX_FOUND
-/// are, and returned to be dialed. A member past MAX_FOUND is not dialed.
-fn remember(found: &mut HashMap<String, Addrs>, key: String, addrs: Vec<SocketAddr>) -> Option<Addrs> {
-    if let Some(a) = found.get(&key) {
-        *a.lock().unwrap() = Some(addrs);
+/// A member the app found: its addresses, and the device ID the records
+/// may name it by, when the app knows it.
+struct Found {
+    addrs: Addrs,
+    id: Option<String>,
+}
+
+/// Keeps the addresses of a member the app found, as browsing does: anyone
+/// on the network may announce a member, so a member found again adds the
+/// new addresses to those known (merge_addrs), and a connected one keeps
+/// its own; a new one is kept while fewer than MAX_FOUND are, or in the
+/// place of one the records do not name when the records (known, sorted)
+/// name it, and returned to be dialed. A member past MAX_FOUND is not
+/// dialed. connected says whether the member of an ID is connected now.
+fn remember(
+    found: &mut HashMap<String, Found>,
+    key: String,
+    id: Option<String>,
+    addrs: Vec<SocketAddr>,
+    known: &[String],
+    connected: impl Fn(&str) -> bool,
+) -> Option<Addrs> {
+    let names = |d: &Option<String>| d.as_ref().is_some_and(|d| known.binary_search(d).is_ok());
+    if let Some(f) = found.get_mut(&key) {
+        if f.id.is_none() {
+            f.id = id;
+        }
+        if f.id.as_deref().is_some_and(&connected) {
+            return None;
+        }
+        let mut cur = f.addrs.lock().unwrap();
+        let merged = merge_addrs(&addrs, cur.as_deref().unwrap_or_default());
+        *cur = Some(merged);
         return None;
     }
     if found.len() >= MAX_FOUND {
-        return None;
+        if !names(&id) {
+            return None;
+        }
+        let k = found.iter().find(|(_, f)| !names(&f.id)).map(|(k, _)| k.clone())?;
+        if let Some(f) = found.remove(&k) {
+            *f.addrs.lock().unwrap() = None;
+        }
     }
     let a: Addrs = Arc::new(Mutex::new(Some(addrs)));
-    found.insert(key, a.clone());
+    found.insert(key, Found { addrs: a.clone(), id });
     Some(a)
+}
+
+/// Whether the app's loss of the member it knows as key stops its dial
+/// loop, and takes it out of found: only for a member the records (known,
+/// sorted) do not name. Anyone may send an mDNS goodbye, so a member of
+/// the group stops being dialed only as its own connection says.
+fn forget(found: &mut HashMap<String, Found>, key: &str, known: &[String]) -> bool {
+    let named = found.get(key).and_then(|f| f.id.as_ref()).is_some_and(|d| known.binary_search(d).is_ok());
+    if named {
+        return false;
+    }
+    match found.remove(key) {
+        Some(f) => {
+            *f.addrs.lock().unwrap() = None;
+            true
+        }
+        None => false,
+    }
 }
 
 /// Dials the member at addrs again and again: at once after this member
@@ -724,18 +775,29 @@ impl Drop for Listener {
 /// until it is lost.
 #[derive(Default)]
 pub struct Dialers {
-    found: Mutex<HashMap<String, Addrs>>,
+    found: Mutex<HashMap<String, Found>>,
 }
 
 impl Dialers {
     /// Dials the member the app knows as key at addrs; peer is its device
-    /// ID when the app knows it. A key found again takes the new addresses.
+    /// ID when the app knows it, else key is read as one. A key found
+    /// again adds the new addresses to those known (remember).
     pub fn found<P: Peers>(&self, node: &Arc<P>, key: &str, addrs: Vec<SocketAddr>, peer: Option<DeviceId>) {
         // The loopback address too: the tunnel's port to the hub is there.
         let mut addrs: Vec<SocketAddr> = addrs.into_iter().filter(|a| home_address(a.ip())).collect();
         addrs.sort_by_key(|a| (a.ip().is_ipv6(), a.ip().is_loopback()));
         addrs.dedup();
-        let a = remember(&mut self.found.lock().unwrap(), key.to_string(), addrs);
+        let id = peer.clone().or_else(|| DeviceId::parse(key).ok());
+        let known = node.known();
+        let connected = |d: &str| DeviceId::parse(d).is_ok_and(|d| node.connected(&d));
+        let a = remember(
+            &mut self.found.lock().unwrap(),
+            key.to_string(),
+            id.map(|d| d.to_string()),
+            addrs,
+            &known,
+            connected,
+        );
         if let Some(a) = a {
             let node = node.clone();
             std::thread::spawn(move || dial_loop(node, a, peer));
@@ -743,10 +805,10 @@ impl Dialers {
         node.kick();
     }
 
-    /// Stops dialing the member the app lost.
+    /// Stops dialing the member the app lost, unless the records name it
+    /// (forget).
     pub fn lost(&self, node: &dyn Peers, key: &str) {
-        if let Some(a) = self.found.lock().unwrap().remove(key) {
-            *a.lock().unwrap() = None;
+        if forget(&mut self.found.lock().unwrap(), key, &node.known()) {
             node.kick();
         }
     }
@@ -1659,21 +1721,54 @@ mod tests {
     }
 
     /// The members the app finds and dials are bounded: past MAX_FOUND a
-    /// new one is not dialed, while one found again takes its new addresses.
+    /// new one is not dialed unless the records name it, in the place of
+    /// one they do not; one found again adds its new addresses to those
+    /// known, and a connected one keeps its own.
     #[test]
     fn dials_at_most_max_found() {
         use super::{MAX_FOUND, remember};
         let addr = |i: usize| vec![std::net::SocketAddr::from(([192, 168, 0, (i % 250) as u8], 7000))];
+        let id = |i: usize| format!("{i:032x}");
+        let known = vec![id(1), id(3), id(500)];
+        let none = |_: &str| false;
         let mut found = std::collections::HashMap::new();
         for i in 0..MAX_FOUND {
-            assert!(remember(&mut found, i.to_string(), addr(i)).is_some(), "member {i}");
+            assert!(remember(&mut found, i.to_string(), Some(id(i)), addr(i), &known, none).is_some(), "member {i}");
         }
-        assert!(remember(&mut found, MAX_FOUND.to_string(), addr(1)).is_none());
+        assert!(remember(&mut found, MAX_FOUND.to_string(), Some(id(MAX_FOUND)), addr(1), &known, none).is_none());
         assert_eq!(found.len(), MAX_FOUND);
-        assert!(remember(&mut found, "3".into(), addr(9)).is_none());
-        assert_eq!(*found["3"].lock().unwrap(), Some(addr(9)));
+        // Found again: the new address first, the known one kept.
+        assert!(remember(&mut found, "3".into(), None, addr(9), &known, none).is_none());
+        assert_eq!(*found["3"].addrs.lock().unwrap(), Some([addr(9), addr(3)].concat()));
+        // Connected: its addresses stay.
+        assert!(remember(&mut found, "3".into(), None, addr(7), &known, |d: &str| d == id(3)).is_none());
+        assert_eq!(*found["3"].addrs.lock().unwrap(), Some([addr(9), addr(3)].concat()));
+        // A device the records name takes a place of one they do not.
+        let a = remember(&mut found, "500".into(), Some(id(500)), addr(5), &known, none);
+        assert!(a.is_some());
+        assert_eq!(found.len(), MAX_FOUND);
+        assert!(found.contains_key("1") && found.contains_key("3") && found.contains_key("500"));
         found.remove("0");
-        assert!(remember(&mut found, MAX_FOUND.to_string(), addr(1)).is_some());
+        assert!(remember(&mut found, MAX_FOUND.to_string(), None, addr(1), &known, none).is_some());
+    }
+
+    /// The app's loss of a member stops dialing it only when the records do
+    /// not name it: anyone may send an mDNS goodbye.
+    #[test]
+    fn a_loss_stops_only_an_unrecorded_member() {
+        use super::{forget, remember};
+        let addr = |i: u8| vec![std::net::SocketAddr::from(([192, 168, 0, i], 7000))];
+        let recorded = "90571e1e690522fc4764f498f647e534".to_string();
+        let known = vec![recorded.clone()];
+        let none = |_: &str| false;
+        let mut found = std::collections::HashMap::new();
+        let a = remember(&mut found, recorded.clone(), Some(recorded.clone()), addr(1), &known, none).unwrap();
+        let b = remember(&mut found, "tunnel".into(), None, addr(2), &known, none).unwrap();
+        assert!(!forget(&mut found, &recorded, &known));
+        assert_eq!(*a.lock().unwrap(), Some(addr(1)));
+        assert!(forget(&mut found, "tunnel", &known));
+        assert_eq!(*b.lock().unwrap(), None);
+        assert!(!forget(&mut found, "tunnel", &known));
     }
 
     /// A connection this member ended to send a new hello (a mode, a tunnel

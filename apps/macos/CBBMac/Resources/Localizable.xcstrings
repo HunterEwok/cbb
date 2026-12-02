@@ -2301,6 +2301,52 @@
         }
       }
     },
+    "Blocked until the main device decides: %@. Two admins admitted them differently.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "محظورة حتى يقرر الجهاز الرئيسي: %@. قبلها مشرفان بشكل مختلف."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloqueados hasta que decida el dispositivo principal: %@. Dos administradores los admitieron de forma distinta."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חסומים עד שהמכשיר הראשי יחליט: %@. שני מנהלים קיבלו אותם בצורה שונה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मुख्य डिवाइस के निर्णय तक अवरुद्ध: %@। दो एडमिन ने इन्हें अलग-अलग तरह से शामिल किया।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заблокированы, пока главное устройство не решит: %@. Два администратора впустили их по-разному."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imezuiliwa hadi kifaa kikuu kiamue: %@. Wasimamizi wawili walivikubali kwa njia tofauti."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在主设备作出决定前已被阻止：%@。两位管理员以不同方式接纳了它们。"
+          }
+        }
+      }
+    },
     "Blueprint": {
       "localizations": {
         "ar": {
@@ -9197,6 +9243,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "在群组的主设备上，于其提醒中作出决定。"
+          }
+        }
+      }
+    },
+    "On the main device, admit the device yourself, remove it, or remove one of the two admins.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "على الجهاز الرئيسي، اقبل الجهاز بنفسك أو أزله أو أزل أحد المشرفَين."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En el dispositivo principal, admite tú el dispositivo, elimínalo o quita a uno de los dos administradores."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "במכשיר הראשי, קבלו את המכשיר בעצמכם, הסירו אותו או הסירו אחד משני המנהלים."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मुख्य डिवाइस पर डिवाइस को खुद शामिल करें, उसे हटाएं, या दोनों एडमिन में से एक को हटाएं।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На главном устройстве впустите устройство сами, удалите его или снимите одного из двух администраторов."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kwenye kifaa kikuu, kikubali kifaa wewe mwenyewe, kiondoe, au mwondoe mmoja wa wasimamizi wawili."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在主设备上亲自接纳该设备、将其移除，或撤销两位管理员中的一位。"
           }
         }
       }

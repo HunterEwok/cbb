@@ -991,12 +991,14 @@ pub fn parse_roots(pem: &str) -> Result<Vec<Key>> {
     Ok(roots)
 }
 
-/// Keys that sign release files in tests and drills: both halves made
-/// from a seed, never a real key.
-#[cfg(any(test, feature = "std"))]
+/// Keys that sign release files in tests: both halves made from a seed,
+/// never a real key; outside the core's own tests only with the testkit
+/// feature, which no release turns on.
+#[cfg(any(test, feature = "testkit"))]
 #[allow(clippy::expect_used)]
 pub mod testing {
     use super::*;
+    use alloc::{format, vec};
     use p256::ecdsa::signature::Signer;
 
     pub struct TestKey {

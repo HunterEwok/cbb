@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 09c16892691e -->
+<!-- source: 0e119fd5f421 -->
 # Funguo na uthibitisho
 
 Kwa yeyote anayetaka kuelewa kila kifaa kinahifadhi wapi funguo zake za kriptografia, jinsi vifaa vinavyothibitisha kuwa funguo zao ziko kwenye maunzi ya usalama, na **kiwango gani cha funguo** cha kuchagua kwa kikundi chake. Kwa vipimo kamili vya mtandao, tazama [Itifaki](../protocol.md), sehemu ya 17, na [Kriptografia](../cryptography.md).
@@ -23,6 +23,8 @@ Orodha ya vifaa kwenye programu na safu ya `KEYS` ya `cbb status` huonyesha ngaz
 | **Kompyuta ya Linux au Windows yenye TPM 2.0 na `cbb-helper`** | TPM 2.0 (maunzi); siri za ndani na za handaki zimefungwa na TPM | polkit ya Linux au Windows Hello / ombi la msimamizi wa mfumo | `proven hardware` (yenye cheti cha EK ndani ya chipu) au `hardware` | Hakuna cha kunakili; funguo hutia sahihi kwenye kompyuta hiyo pekee |
 | **Kompyuta ya Linux au Windows bila TPM, FreeBSD, OpenWrt, OPNsense, vifaa vidogo bila `cbb-helper`, Docker** | Faili za hali ya huduma (zinasomeka na akaunti ya huduma pekee) | Haki za msimamizi wa mfumo (`sudo` au terminal ya msimamizi) | `in a file` | Nakala ya faili za funguo ikiwa diski au juzuu inasomeka; simba diski (LUKS, BitLocker) |
 | **Usakinishaji wa Linux bila root (`--rootless`)** | Faili za mtumiaji katika `~/.local/state/cbb` | Hakuna (programu yoyote ya mtumiaji wako inaweza kuzisoma) | `in a file, rootless` | Programu yoyote inayoendeshwa chini ya akaunti yako inaweza kunakili faili za funguo; kamwe si kifaa kikuu, msimamizi, wala kitovu |
+
+iPhone iliyojiunga na kikundi chake kwa toleo la kabla ya 0.6.4 huhifadhi ufunguo wake wa mwanachama kwenye keychain, si kwenye Secure Enclave, hadi itakapoondoka kwenye kikundi; programu huunda ufunguo huo tena kwenye Secure Enclave kabla haijajiunga tena. Rekodi yake bado inasema `hardware`.
 
 Kuweka `CBB_TPM=off` kwenye kompyuta huweka funguo mpya zinazotengenezwa kwenye faili badala ya maunzi. Kontena la Docker hukataa kushikilia funguo za kifaa kikuu au za msimamizi isipokuwa uweke `CBB_KEYS_IN_FILE=yes` katika mazingira yake.
 
