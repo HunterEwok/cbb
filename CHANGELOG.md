@@ -7,6 +7,8 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
+- A published release sends the Android bundle to RuStore's moderation through RuStore's API,
+  with the Russian "What's new" of its version.
 - Store screenshots of the app on a tablet for RuStore and Google Play, 1920 by 1080, in English
   and Russian, drawn by a test like the phone's.
 
