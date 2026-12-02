@@ -414,4 +414,25 @@ final class CBBMacTests: XCTestCase {
         let png = try XCTUnwrap(rep.representation(using: .png, properties: [:]))
         XCTAssertNotNil(PasteTarget.tiff(of: png))
     }
+
+    /// Return, after a paste or for a typed line break, needs the consent
+    /// the user wrote as that user; none is no consent.
+    func testPasteConsent() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("cbb-consent-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let file = dir.appendingPathComponent("paste-consent.json")
+        XCTAssertEqual(Injector.consent(at: file), Injector.PasteConsent())
+        let none = Injector.PasteConsent()
+        XCTAssertNotNil(Injector.consented(enter: true, typed: false, text: "a", consent: none))
+        XCTAssertNotNil(Injector.consented(enter: false, typed: true, text: "a\nrm -rf ~", consent: none))
+        XCTAssertNil(Injector.consented(enter: false, typed: false, text: "a\nb", consent: none))
+        XCTAssertNotNil(Injector.consented(enter: false, typed: false, text: "a", consent: nil))
+        try Data(#"{"enter": true, "no_lock_check": false}"#.utf8).write(to: file)
+        let yes = try XCTUnwrap(Injector.consent(at: file))
+        XCTAssertTrue(yes.enter)
+        XCTAssertNil(Injector.consented(enter: true, typed: true, text: "a\nb", consent: yes))
+        try Data("{".utf8).write(to: file)
+        XCTAssertNil(Injector.consent(at: file))
+    }
 }

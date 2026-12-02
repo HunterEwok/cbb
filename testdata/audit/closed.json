@@ -3168,5 +3168,30 @@
     "name": "lines"
    }
   ]
+ },
+ {
+  "id": "cbb-audit-160",
+  "tests": [
+   {
+    "lang": "go",
+    "file": "internal/connector/connector_test.go",
+    "name": "TestInjectNeedsTheUsersConsent"
+   },
+   {
+    "lang": "rust",
+    "file": "member/src/pastehelper.rs",
+    "name": "a_session_needs_its_users_consent"
+   },
+   {
+    "lang": "rust",
+    "file": "member/src/actions.rs",
+    "name": "paste_consent_for_the_agent"
+   },
+   {
+    "lang": "swift",
+    "file": "apps/macos/CBBMacTests/CBBMacTests.swift",
+    "name": "testPasteConsent"
+   }
+  ]
  }
 ]

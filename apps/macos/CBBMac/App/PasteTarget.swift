@@ -59,9 +59,12 @@ final class PasteTarget {
             // waits; the paste is the user's own action and must answer soon.
             let activity = ProcessInfo.processInfo.beginActivity(options: .userInitiated, reason: "remote paste")
             defer { ProcessInfo.processInfo.endActivity(activity) }
-            let failure = m.kind == "media"
-                ? pasteCopy(text, enter: m.enter == true)
-                : Injector.inject(text, method: m.method ?? "paste", enter: m.enter == true, secret: m.kind == "secret")
+            let method = m.method ?? "paste"
+            let failure = Injector.consented(enter: m.enter == true, typed: m.kind != "media" && method == "type", text: text,
+                                             consent: Injector.consent())
+                ?? (m.kind == "media"
+                    ? pasteCopy(text, enter: m.enter == true)
+                    : Injector.inject(text, method: method, enter: m.enter == true, secret: m.kind == "secret"))
             if let failure {
                 done.error = failure.reason
                 done.refused = failure.refused ? true : nil
@@ -266,6 +269,57 @@ enum Injector {
     struct Failure: Error, Equatable {
         var reason: String
         var refused = true
+    }
+
+    /// What this Mac's user allows a remote paste beyond putting text in,
+    /// as that user: cbb paste-receive writes it in the user's settings
+    /// (Go's actions.ConsentFile), so that the service's account cannot
+    /// have the app press Return on its own word.
+    struct PasteConsent: Decodable, Equatable {
+        var enter = false
+        var noLockCheck = false
+
+        enum CodingKeys: String, CodingKey {
+            case enter
+            case noLockCheck = "no_lock_check"
+        }
+
+        init(enter: Bool = false, noLockCheck: Bool = false) {
+            self.enter = enter
+            self.noLockCheck = noLockCheck
+        }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            enter = try c.decodeIfPresent(Bool.self, forKey: .enter) ?? false
+            noLockCheck = try c.decodeIfPresent(Bool.self, forKey: .noLockCheck) ?? false
+        }
+    }
+
+    /// The user's consent file, in ~/Library/Application Support/cbb.
+    static var consentFile: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("cbb/paste-consent.json")
+    }
+
+    /// The user's consent: none when there is no file, nil when it cannot
+    /// be read.
+    static func consent(at file: URL = consentFile) -> PasteConsent? {
+        guard let data = try? Data(contentsOf: file) else {
+            return FileManager.default.fileExists(atPath: file.path) ? nil : PasteConsent()
+        }
+        return try? JSONDecoder().decode(PasteConsent.self, from: data)
+    }
+
+    /// Why a remote paste may not go in as the service asks: Return, after
+    /// the text or for a typed line break, only when the user allowed it.
+    static func consented(enter: Bool, typed: Bool, text: String, consent: PasteConsent?) -> Failure? {
+        guard let consent else { return Failure(reason: "this Mac cannot read its user's consent to remote paste") }
+        let lineBreak = typed && text.contains(where: { $0 == "\n" || $0 == "\r" || $0 == "\r\n" })
+        if (enter || lineBreak) && !consent.enter {
+            return Failure(reason: "this Mac presses Return only when its user allowed it as this user (cbb paste-receive on -enter)")
+        }
+        return nil
     }
 
     /// How long the app with the focus has to read a pasted text before the

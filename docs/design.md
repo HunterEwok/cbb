@@ -1936,6 +1936,15 @@ no secrets and BASIC's lines need Enter.
   bracketed (cmd.exe, sh), which no target can tell, so without the leave for Enter such
   a text is refused on every target. So a paste can at most put text in front of the
   user, not run it.
+- **The user's own consent, as that user.** The service's switches alone do not make a
+  session press Enter or skip the lock check: `cbb paste-receive on -enter` and
+  `-no-lock-check` also write them in the settings of the user who runs it
+  (`paste-consent.json` in the user's cbb settings folder, under `sudo` for the user who
+  ran it and for root, whose text console helper reads root's), and the session's agent,
+  the tmux and console helpers and the Mac app press Return (after a paste, or for a line
+  break typed or put on a console) or skip the lock check only when that file allows it
+  too. The service's account cannot write it, so taking that account does not let it type
+  and run a command in a user's session. The Next's consent is its own `.cbb install`.
 - **Any admin turns it off on any member** with a signed command, like sync on and off
   (D-55), when an admin device is lost: it takes effect at once, needs no consent, and only
   the device's own user turns it on again.

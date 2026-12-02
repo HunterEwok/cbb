@@ -458,6 +458,7 @@ pub fn main() {
                 "confirm-setup" => confirm::setup_cli(rest),
                 // Run by cbb itself as the user who ran it with sudo.
                 "own-command" => own_command_cli(rest),
+                "own-paste-consent" => own_paste_consent_cli(rest),
                 "version" | "-version" | "--version" => {
                     // A build for tests only is never to be mistaken for a
                     // release: the time-scaled one's certificates last
@@ -1421,7 +1422,17 @@ fn cmd_paste_receive(g: &Global, args: &[String]) -> Result<()> {
         ));
     }
     let (all, device) = (h.all, h.device.clone());
+    // What this device's own switch allows, the user who runs this says
+    // as that user too, for the session's agent (actions::PASTE_CONSENT_FILE).
+    let consent = match h.name.as_str() {
+        "on" => Some(actions::PasteConsent { enter: h.enter, no_lock_check: h.no_lock_check }),
+        "off" if !all && device.is_empty() => Some(actions::PasteConsent::default()),
+        _ => None,
+    };
     let m = request(g, &control::Message::new(h, Vec::new()))?;
+    if let Some(c) = consent {
+        own_paste_consent(c)?;
+    }
     if all {
         println!("{}", tr!("Remote paste is off on every device of the group."));
         return Ok(());
@@ -1622,6 +1633,61 @@ fn own_command(name: &str, command: &[String]) -> Result<()> {
         };
     }
     actions::set_own_command(&dir.join("cbb"), name, command)
+}
+
+/// Writes what the user who runs cbb allows a remote paste in the user's
+/// session, in that user's settings, never with root's rights: under sudo
+/// cbb writes it as that user, and also root's own, which the text
+/// console's helper reads.
+fn own_paste_consent(c: actions::PasteConsent) -> Result<()> {
+    #[cfg(unix)]
+    if let Some((uid, gid, home)) = actions::sudo_user() {
+        use std::os::unix::process::CommandExt;
+        let exe = std::env::current_exe().map_err(|e| Error::with("cannot find cbb", e))?;
+        let mut cmd = std::process::Command::new(exe);
+        cmd.arg("own-paste-consent");
+        if c.enter {
+            cmd.arg("enter");
+        }
+        if c.no_lock_check {
+            cmd.arg("no-lock-check");
+        }
+        let status = cmd
+            .env_clear()
+            .env("HOME", &home)
+            .env("PATH", "/usr/bin:/bin")
+            .current_dir("/")
+            .uid(uid)
+            .gid(gid)
+            .status()
+            .map_err(|e| Error::with("cannot run cbb as the user", e))?;
+        if !status.success() {
+            return Err(Error::msg(tr!("cannot write the consent in this user's settings folder")));
+        }
+    }
+    let dir = actions::own_settings_dir().ok_or_else(|| {
+        Error::msg(tr!(
+            "cannot find this user's settings folder, so the session would not press Enter or skip the lock check"
+        ))
+    })?;
+    actions::set_paste_consent(&dir, c)
+}
+
+/// cbb own-paste-consent [enter] [no-lock-check]: what cbb runs as the user
+/// who ran cbb paste-receive with sudo, to write the user's consent.
+fn own_paste_consent_cli(args: &[String]) -> Result<()> {
+    let mut c = actions::PasteConsent::default();
+    for a in args {
+        match a.as_str() {
+            "enter" => c.enter = true,
+            "no-lock-check" => c.no_lock_check = true,
+            _ => return Err(cli::usage("cbb own-paste-consent [enter] [no-lock-check]")),
+        }
+    }
+    let dir = actions::user_config_dir()
+        .map(|d| d.join("cbb"))
+        .ok_or_else(|| Error::msg(tr!("cannot find this user's settings folder")))?;
+    actions::set_paste_consent(&dir, c)
 }
 
 /// cbb own-command NAME -- [COMMAND...]: what cbb runs as the user who ran

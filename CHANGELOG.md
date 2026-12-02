@@ -99,6 +99,10 @@ All notable changes to cbb are documented in this file. The format follows
   another hub's or a client's address on a hello; and charges a client's handshakes to its
   group once they match it, so that handshakes forged from its address do not keep it out.
 - The keys helper of Linux computers reads a short line and serves a few connections at a time.
+- A session presses Enter after a remote paste, types a line break, or skips the lock check only
+  when its user allowed it as that user too: `cbb paste-receive on -enter` and `-no-lock-check`
+  write the user's own `paste-consent.json`, which the desktop connector, the tmux and console
+  helpers and the Mac app read. Run `cbb paste-receive on` with your flags once after updating.
 - A Linux computer's Bluetooth keyboard shows the device that asks to pair and lets it bond only
   on the user's yes, one device each time, authorizes only its HID service and only for that
   device, and `cbb keyboard` lists the paired devices and forgets one (`accept`, `refuse`,

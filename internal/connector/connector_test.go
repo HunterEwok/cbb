@@ -5,6 +5,7 @@ package connector
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net"
 	"os"
@@ -658,6 +659,7 @@ func (c *ctxTarget) Inject(ctx context.Context, text, method string, enter, secr
 // An inject hands its target whether the device lets it paste where
 // nothing tells whether the session is locked, and the keys grant.
 func TestInjectCarriesTheSwitches(t *testing.T) {
+	consent(t, actions.PasteConsent{NoLockCheck: true})
 	tgt := &ctxTarget{}
 	for _, yes := range []bool{false, true} {
 		m := &control.Message{Header: control.Header{Op: control.OpInject, Seq: 1, Method: "paste", Keys: "g", NoLockCheck: yes}, Payload: []byte("x")}
@@ -667,5 +669,58 @@ func TestInjectCarriesTheSwitches(t *testing.T) {
 		if NoLockCheck(tgt.ctx) != yes || KeysGrant(tgt.ctx) != "g" {
 			t.Errorf("no_lock_check %v: the target got %v, grant %q", yes, NoLockCheck(tgt.ctx), KeysGrant(tgt.ctx))
 		}
+	}
+}
+
+// consent sets the session user's own consent to remote paste for a test.
+func consent(t *testing.T, c actions.PasteConsent) {
+	t.Helper()
+	dir := t.TempDir()
+	data, err := json.Marshal(c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, actions.ConsentFile), data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	old := ownDir
+	ownDir = func() (string, error) { return dir, nil }
+	t.Cleanup(func() { ownDir = old })
+}
+
+// TestInjectNeedsTheUsersConsent checks that the session presses Enter,
+// types a line break, or skips the lock check only when its user allowed
+// it as that user, whatever the service's message says.
+func TestInjectNeedsTheUsersConsent(t *testing.T) {
+	tgt := &ctxTarget{}
+	inject := func(method, text string, enter, noLock bool) *control.Message {
+		m := &control.Message{Header: control.Header{Op: control.OpInject, Seq: 1, Method: method, Enter: enter, NoLockCheck: noLock}, Payload: []byte(text)}
+		return injected(context.Background(), tgt, m, t.Logf)
+	}
+	consent(t, actions.PasteConsent{})
+	for _, c := range []struct {
+		method, text string
+		enter        bool
+	}{{"paste", "x", true}, {"type", "x", true}, {"type", "line\nrm -rf", false}, {"type", "line\r", false}} {
+		if ans := inject(c.method, c.text, c.enter, false); !ans.Refused || !strings.Contains(ans.Error, "-enter") {
+			t.Errorf("%s %q enter %v without consent: %+v", c.method, c.text, c.enter, ans.Header)
+		}
+	}
+	if ans := inject("paste", "line\n", false, false); ans.Error != "" {
+		t.Errorf("a pasted line break, which presses nothing: %+v", ans.Header)
+	}
+	if ans := inject("paste", "x", false, true); ans.Error != "" || NoLockCheck(tgt.ctx) {
+		t.Errorf("the lock check was skipped without the user's consent: %+v", ans.Header)
+	}
+	consent(t, actions.PasteConsent{Enter: true, NoLockCheck: true})
+	if ans := inject("type", "line\n", true, true); ans.Error != "" || !NoLockCheck(tgt.ctx) {
+		t.Errorf("with the user's consent: %+v", ans.Header)
+	}
+	// Media too.
+	consent(t, actions.PasteConsent{})
+	m := &control.Message{Header: control.Header{Op: control.OpInject, Seq: 7, Kind: control.KindMedia, Method: "paste", Enter: true},
+		Payload: []byte("0123456789abcdef0123456789abcdef")}
+	if ans := injectedMedia(t.Context(), "", &imageBoard{fakeBoard: newBoard(), images: make(chan Image, 1)}, &mediaTarget{}, nil, m, t.Logf); !ans.Refused {
+		t.Errorf("media with Enter without consent: %+v", ans.Header)
 	}
 }

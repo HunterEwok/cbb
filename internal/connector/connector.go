@@ -21,6 +21,7 @@
 package connector
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -510,6 +511,32 @@ func apply(ctx context.Context, socket string, b Board, tgt Target, act Actor, c
 	}
 }
 
+// ownDir is the cbb folder of the session user's settings, where the
+// user's own consent is; tests set their own.
+var ownDir = actions.OwnDir
+
+// consented checks an inject against what the session's user allows as
+// that user (actions.ConsentFile), beyond the service's switches: Enter,
+// and with typing a line break, which presses Return, only when the user
+// allowed Enter; pasting where nothing tells whether the session is locked
+// only when the user allowed that too. It returns whether the lock check
+// may be skipped.
+func consented(m *control.Message, typed bool) (noLockCheck bool, err error) {
+	dir, err := ownDir()
+	if err != nil {
+		return false, &Refusal{Reason: "this session cannot find its user's settings: " + err.Error()}
+	}
+	c, err := actions.OwnPasteConsent(dir)
+	if err != nil {
+		return false, &Refusal{Reason: "this session cannot read its user's consent to remote paste: " + err.Error()}
+	}
+	lineBreak := typed && m.Method == "type" && bytes.ContainsAny(m.Payload, "\r\n")
+	if (m.Enter || lineBreak) && !c.Enter {
+		return false, &Refusal{Reason: "this session presses Enter only when its user allowed it as this user (cbb paste-receive on -enter)"}
+	}
+	return m.NoLockCheck && c.NoLockCheck, nil
+}
+
 // injected carries out an inject and makes its answer. A refusal's reason
 // is for the sender as it is; a failure keeps its cause in Detail.
 func injected(ctx context.Context, tgt Target, m *control.Message, logf func(string, ...any)) *control.Message {
@@ -518,7 +545,10 @@ func injected(ctx context.Context, tgt Target, m *control.Message, logf func(str
 		ans.Error, ans.Refused = "this watcher does not paste", true
 		return ans
 	}
-	err := tgt.Inject(WithoutLockCheck(WithKeysGrant(ctx, m.Keys), m.NoLockCheck), string(m.Payload), m.Method, m.Enter, m.Kind == control.KindSecret)
+	noLock, err := consented(m, true)
+	if err == nil {
+		err = tgt.Inject(WithoutLockCheck(WithKeysGrant(ctx, m.Keys), noLock), string(m.Payload), m.Method, m.Enter, m.Kind == control.KindSecret)
+	}
 	var r *Refusal
 	switch {
 	case err == nil:
@@ -541,9 +571,14 @@ func injectedMedia(ctx context.Context, socket string, b Board, tgt Target, cp *
 		ans.Error, ans.Refused = "this paste target pastes only text, not images or files", true
 		return ans
 	}
-	ctx = WithoutLockCheck(WithKeysGrant(ctx, m.Keys), m.NoLockCheck)
+	noLock, err := consented(m, false)
+	if r := (*Refusal)(nil); errors.As(err, &r) {
+		ans.Error, ans.Refused = r.Reason, true
+		return ans
+	}
+	ctx = WithoutLockCheck(WithKeysGrant(ctx, m.Keys), noLock)
 	var got media
-	err := mt.InjectMedia(ctx, func() error {
+	err = mt.InjectMedia(ctx, func() error {
 		var err error
 		if got, err = fetchMedia(ctx, socket, cp, string(m.Payload)); err != nil {
 			return fmt.Errorf("fetching the copy: %w", err)

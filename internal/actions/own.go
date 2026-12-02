@@ -56,3 +56,35 @@ func OwnDir() (string, error) {
 	}
 	return filepath.Join(d, "cbb"), nil
 }
+
+// ConsentFile is where a user says, as that user, what a remote paste may
+// do in the user's session beyond putting text in: press Enter (or a line
+// break typed as Return) and paste where nothing tells whether the session
+// is locked. cbb paste-receive writes it as the user who runs it
+// (member/src/actions.rs, set_paste_consent). The agent of the session
+// does either only when it is there as well as in the service's switches,
+// so that an account of the service cannot do it on its own word.
+const ConsentFile = "paste-consent.json"
+
+// PasteConsent is what the user allows a remote paste in the session.
+type PasteConsent struct {
+	Enter       bool `json:"enter"`
+	NoLockCheck bool `json:"no_lock_check"`
+}
+
+// OwnPasteConsent reads the user's consent in dir: none when there is no
+// file.
+func OwnPasteConsent(dir string) (PasteConsent, error) {
+	var c PasteConsent
+	data, err := os.ReadFile(filepath.Join(dir, ConsentFile))
+	if errors.Is(err, os.ErrNotExist) {
+		return c, nil
+	}
+	if err != nil {
+		return c, err
+	}
+	if err := json.Unmarshal(data, &c); err != nil {
+		return PasteConsent{}, err
+	}
+	return c, nil
+}
