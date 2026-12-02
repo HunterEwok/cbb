@@ -2190,20 +2190,27 @@ jobs:
           # core (abis.sh), as the release checks before a store sees them.
           sh abis.sh app/build/outputs/apk/*/release/*.apk app/build/outputs/bundle/*Release/*.aab
           # The release reads each APK's and bundle's certificate with cert.sh, a path a
-          # release's rehearsal never takes (it has no keys); here it reads the debug key's
-          # from a debug APK, and from a bundle signed with it, as the debug keystore has it.
+          # release's rehearsal never takes (it has no keys). Here a key of its own signs the
+          # unsigned release APK as the release key does (APK signature v2, the app's
+          # minimum version) and a copy of a bundle, and cert.sh must read that key back.
+          set -o pipefail
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
           export APKSIGNER
-          debug_cert=$(keytool -exportcert -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey |
+          ks="$RUNNER_TEMP/cert-test.p12"
+          keytool -genkeypair -storetype PKCS12 -keystore "$ks" -storepass cert-test -alias cert-test \
+            -keyalg EC -groupname secp256r1 -dname CN=cert-test -validity 2
+          want=$(keytool -exportcert -storetype PKCS12 -keystore "$ks" -storepass cert-test -alias cert-test |
             sha256sum | cut -d' ' -f1)
-          cp app/build/outputs/bundle/fdroidRelease/app-fdroid-release.aab "$RUNNER_TEMP/debug-signed.aab"
-          jarsigner -keystore "$HOME/.android/debug.keystore" -storepass android "$RUNNER_TEMP/debug-signed.aab" androiddebugkey >/dev/null
-          for f in app/build/outputs/apk/full/debug/app-full-debug.apk wear/build/outputs/apk/debug/wear-debug.apk "$RUNNER_TEMP/debug-signed.aab"; do
+          "$APKSIGNER" sign --ks "$ks" --ks-pass pass:cert-test --v1-signing-enabled false \
+            --out "$RUNNER_TEMP/cert-test.apk" app/build/outputs/apk/full/release/app-full-release-unsigned.apk
+          cp app/build/outputs/bundle/fdroidRelease/app-fdroid-release.aab "$RUNNER_TEMP/cert-test.aab"
+          jarsigner -storetype PKCS12 -keystore "$ks" -storepass cert-test "$RUNNER_TEMP/cert-test.aab" cert-test
+          for f in "$RUNNER_TEMP/cert-test.apk" "$RUNNER_TEMP/cert-test.aab"; do
             cert=$(sh cert.sh "$f")
-            [ "$cert" = "$debug_cert" ] || { echo "::error::cert.sh read $cert from $f, not the debug key's $debug_cert"; exit 1; }
+            [ "$cert" = "$want" ] || { echo "::error::cert.sh read $cert from $f, not the key's $want"; exit 1; }
           done
           # An unsigned bundle is refused.
-          if sh cert.sh app/build/outputs/bundle/fdroidRelease/app-fdroid-release.aab 2>/dev/null; then
+          if sh cert.sh app/build/outputs/bundle/fdroidRelease/app-fdroid-release.aab; then
             echo "::error::cert.sh took an unsigned bundle"
             exit 1
           fi
