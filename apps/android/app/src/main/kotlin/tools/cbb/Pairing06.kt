@@ -68,6 +68,8 @@ internal fun WindowScreen(model: AppModel, close: () -> Unit) {
         val qr = model.windowQr
         when {
             qr != null -> {
+                // The code and the digits let whoever sees them join.
+                SecureWindow()
                 val label = stringResource(R.string.join_qr_label)
                 QrCode(
                     qr,
@@ -111,6 +113,8 @@ internal fun JoinByWindowScreen(model: AppModel) {
         joining?.cancel()
         model.cancelJoin()
     }
+    // What the person types or pastes is the window's code.
+    SecureWindow()
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Tokens.spacingLarge),
         horizontalAlignment = Alignment.CenterHorizontally,

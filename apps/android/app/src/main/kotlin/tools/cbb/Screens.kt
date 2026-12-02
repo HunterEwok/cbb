@@ -852,10 +852,10 @@ internal fun InviteSection(model: AppModel) {
  * A remote invitation for a device far away (docs/protocol.md, section 12):
  * the button that opens it, then its QR code, its file to share as the
  * fallback, and the question about the device that used it, with the
- * fingerprint to compare.
+ * fingerprint to compare. Internal for SecureScreensTest.
  */
 @Composable
-private fun InviteFromAfar(model: AppModel) {
+internal fun InviteFromAfar(model: AppModel) {
     val palette = LocalPalette.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -865,6 +865,8 @@ private fun InviteFromAfar(model: AppModel) {
         Tip(R.string.invite_body)
         QuietButton(stringResource(R.string.invite_open), onClick = { scope.launch { model.openInvite() } })
     } else {
+        // The code lets whoever sees it ask to join.
+        SecureWindow()
         val until = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(invite.expires.atZone(ZoneId.systemDefault()))
         val label = stringResource(R.string.invite_qr_label)
         QrCode(

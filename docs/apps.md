@@ -149,6 +149,12 @@ In the user interface, the device that holds the group's root key is called the 
    `OpenWindow.ets`), showing a QR code and 6 digits while announcing `_cbb._tcp` (`p=1`, `f`, `i`)
    on the home network. The joining device scans the QR code or enters the 6 digits and joins
    directly without a second confirmation prompt.
+   The window's page, the joining page and an invitation's QR code are kept out of screenshots,
+   screen recordings and the recent apps' preview, as the recovery sheet is: `FLAG_SECURE` on
+   Android, the window's privacy mode on HarmonyOS (`common/Private.ets`). iOS lets no app refuse
+   a screenshot, so there those pages and the recovery sheet only go blank in the app switcher
+   (`Shielded.swift`); Aurora OS shows the app's cover there, never a page, and has no way to
+   refuse a screenshot either.
 
 4. **Devices** (tiles on Home and each device's detail card). Each tile shows the device glyph
    (laptop, computer, phone, tablet, TV, board, server, router, game console, watch, retro computer,

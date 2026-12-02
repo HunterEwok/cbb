@@ -450,8 +450,12 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
      */
     private class Signing(val reason: Int, val subtitle: String?, val prompts: Prompts)
 
-    /** The action the group key signs for now; none while the person asked for nothing, and then the group key signs nothing. */
-    @Volatile private var signing: Signing? = null
+    /** The actions the group key signs for now; none while the person asked for nothing, and then the group key signs nothing. */
+    private val signing = Permits<Signing>()
+
+    private fun allow(s: Signing): Signing = signing.allow(s)
+
+    private fun disallow(s: Signing) = signing.disallow(s)
 
     /**
      * Runs block on Dispatchers.IO while the group key may sign for the
@@ -461,12 +465,11 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     private suspend fun <T> asking(reason: Int, subtitle: String? = null, prompts: Prompts = Prompts(), block: () -> T): T {
         if (activity == null) throw Failure(Failure.Kind.NO_SCREEN)
         return withContext(Dispatchers.IO) {
-            val s = Signing(reason, subtitle, prompts)
-            signing = s
+            val s = allow(Signing(reason, subtitle, prompts))
             try {
                 block()
             } finally {
-                if (signing === s) signing = null
+                disallow(s)
             }
         }
     }
@@ -513,7 +516,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             if (point(member.publicKeyDER).contentEquals(key)) return member.signDigest(digest)
             val alias = listOf(Keys.ROOT, Keys.ADMIN).firstOrNull { a -> Keys.load(a)?.let { point(it.publicKeyDER).contentEquals(key) } == true }
                 ?: throw IllegalStateException("the engine named a key this phone does not have")
-            val s = signing ?: throw IllegalStateException("the group's key signs only for an action the person asked for")
+            val s = signing.latest() ?: throw IllegalStateException("the group's key signs only for an action the person asked for")
             return authorized(alias, s.reason, s.subtitle, s.prompts).signDigest(digest)
         }
 
@@ -768,8 +771,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         if (!hasGroup || !isAdmin) throw Failure(Failure.Kind.NO_GROUP)
         if (activity == null) throw Failure(Failure.Kind.NO_SCREEN)
         // The device that joins gets its record signed with the group's key, while the window is open.
-        val sign = Signing(R.string.reason_add, null, Prompts(1))
-        signing = sign
+        val sign = allow(Signing(R.string.reason_add, null, Prompts(1)))
         val (opened, port) = try {
             withContext(Dispatchers.IO) {
                 val port = listen() ?: throw Failure(Failure.Kind.UNREACHABLE)
@@ -780,7 +782,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
                 o to port
             }
         } catch (e: Exception) {
-            if (signing === sign) signing = null
+            disallow(sign)
             throw e
         }
         val p = opened.process
@@ -808,7 +810,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
                 version = st.version
             }
         } finally {
-            if (signing === sign) signing = null
+            disallow(sign)
             withContext(NonCancellable + Dispatchers.IO) {
                 closeProcess(p)
                 announced?.stop()
@@ -952,12 +954,14 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         val first = st
         Thread({
             var s = first
+            // The invitation's own permission to sign, once the user admitted a device.
+            var mine: Signing? = null
             try {
                 while (true) {
                     s.confirm?.let { c ->
                         // The window waits for the user, up to the 5 minutes the device waits.
                         val yes = runBlocking { ask(Asking("", c.name, c.os, c.fingerprint)) && activity != null }
-                        if (yes) signing = Signing(R.string.reason_add, null, Prompts())
+                        if (yes && mine == null) mine = allow(Signing(R.string.reason_add, null, Prompts()))
                         // The version of the question asked, so that a late answer never answers the
                         // next device's.
                         call(Request(process_answer = ProcessAnswer(process = p, confirm = yes, version = s.version)))
@@ -981,7 +985,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             } catch (e: Exception) {
                 ended(Result.failure(e))
             } finally {
-                signing = null
+                mine?.let(::disallow)
                 closeProcess(p)
             }
         }, "invitation").apply { isDaemon = true }.start()

@@ -3241,11 +3241,12 @@ leaf certifies the key of the sender's TLS certificate and carries the challenge
 `group_tag`, an empty member key and `salt`, and reads the leaf's key description:
 
 - a key in software: `file`;
-- a key in the TEE or StrongBox of a phone with a locked bootloader and a verified boot:
-  `proven`, of kind `android-tee` or `android-strongbox` (StrongBox only when both levels of
+- a key in the TEE or StrongBox that the Keystore made (the hardware-enforced `origin`, tag
+  702, is `GENERATED`) on a phone with a locked bootloader and a verified boot: `proven`, of kind `android-tee` or `android-strongbox` (StrongBox only when both levels of
   the description say it);
-- a key in hardware otherwise (an unlocked bootloader, a system signed with its own key as
-  GrapheneOS, a boot not verified, no root of trust): `hardware`.
+- a key in hardware otherwise (a key imported into the Keystore or a description without
+  `origin`, an unlocked bootloader, a system signed with its own key as GrapheneOS, a boot not
+  verified, no root of trust): `hardware`.
 
 When that differs from the `store` or `kind` of the device's record, the root signs a new
 device record that keeps the rest and says what the attestation shows. A chain that proves

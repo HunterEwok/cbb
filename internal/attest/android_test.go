@@ -25,7 +25,14 @@ type description struct {
 	locked               bool
 	boot                 int
 	noRoot               bool
+	origin               int // KeyOrigin; noOrigin leaves the field out
 }
+
+// noOrigin is a description whose hardware-enforced list has no origin.
+const noOrigin = -1
+
+// originImported is KeyOrigin IMPORTED: the key was made outside.
+const originImported = 2
 
 func (d description) der(t *testing.T) []byte {
 	t.Helper()
@@ -36,7 +43,11 @@ func (d description) der(t *testing.T) []byte {
 		}
 		return b
 	}
-	var hw []byte
+	// Another hardware-enforced field first, as [1] purpose.
+	hw := m(asn1.RawValue{Class: asn1.ClassContextSpecific, Tag: 1, IsCompound: true, Bytes: m([]int{2})})
+	if d.origin != noOrigin {
+		hw = append(hw, m(asn1.RawValue{Class: asn1.ClassContextSpecific, Tag: tagOrigin, IsCompound: true, Bytes: m(d.origin)})...)
+	}
 	if !d.noRoot {
 		root := m(struct {
 			Key    []byte
@@ -44,9 +55,7 @@ func (d description) der(t *testing.T) []byte {
 			State  asn1.Enumerated
 			Hash   []byte
 		}{make([]byte, 32), d.locked, asn1.Enumerated(d.boot), make([]byte, 32)})
-		// Another hardware-enforced field before it, as [1] purpose.
-		hw = append(m(asn1.RawValue{Class: asn1.ClassContextSpecific, Tag: 1, IsCompound: true, Bytes: m([]int{2})}),
-			m(asn1.RawValue{Class: asn1.ClassContextSpecific, Tag: tagRootOfTrust, IsCompound: true, Bytes: root})...)
+		hw = append(hw, m(asn1.RawValue{Class: asn1.ClassContextSpecific, Tag: tagRootOfTrust, IsCompound: true, Bytes: root})...)
 	}
 	var body []byte
 	for _, f := range [][]byte{
@@ -200,13 +209,15 @@ func TestCheckAndroid(t *testing.T) {
 		kind   string
 	}{
 		{"TEE", good, false, false, StoreProven, KindAndroidTEE},
-		{"StrongBox", description{levelStrongBox, levelStrongBox, ch, true, bootVerified, false}, false, false, StoreProven, KindAndroidStrongBox},
+		{"StrongBox", description{levelStrongBox, levelStrongBox, ch, true, bootVerified, false, originGenerated}, false, false, StoreProven, KindAndroidStrongBox},
 		{"strict wants RKP", good, false, true, StoreHardware, KindAndroidTEE},
 		{"strict with RKP", good, true, true, StoreProven, KindAndroidTEE},
-		{"unlocked", description{levelTEE, levelTEE, ch, false, 2, false}, false, false, StoreHardware, KindAndroidTEE},
-		{"own boot key", description{levelTEE, levelTEE, ch, true, bootSelfSigned, false}, false, false, StoreHardware, KindAndroidTEE},
-		{"no root of trust", description{levelTEE, levelTEE, ch, true, 0, true}, false, false, StoreHardware, KindAndroidTEE},
-		{"software", description{levelSoftware, levelSoftware, ch, true, bootVerified, false}, false, false, StoreFile, ""},
+		{"unlocked", description{levelTEE, levelTEE, ch, false, 2, false, originGenerated}, false, false, StoreHardware, KindAndroidTEE},
+		{"own boot key", description{levelTEE, levelTEE, ch, true, bootSelfSigned, false, originGenerated}, false, false, StoreHardware, KindAndroidTEE},
+		{"no root of trust", description{levelTEE, levelTEE, ch, true, 0, true, originGenerated}, false, false, StoreHardware, KindAndroidTEE},
+		{"imported key", description{levelTEE, levelTEE, ch, true, bootVerified, false, originImported}, false, false, StoreHardware, KindAndroidTEE},
+		{"no origin", description{levelTEE, levelTEE, ch, true, bootVerified, false, noOrigin}, false, false, StoreHardware, KindAndroidTEE},
+		{"software", description{levelSoftware, levelSoftware, ch, true, bootVerified, false, originGenerated}, false, false, StoreFile, ""},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			k := makeChain(t, c.d, c.rkp)
@@ -223,9 +234,9 @@ func TestCheckAndroid(t *testing.T) {
 
 func TestCheckAndroidInvalid(t *testing.T) {
 	ch := []byte("challenge")
-	k := makeChain(t, description{levelTEE, levelTEE, ch, true, bootVerified, false}, false)
+	k := makeChain(t, description{levelTEE, levelTEE, ch, true, bootVerified, false, originGenerated}, false)
 	p := Policy{Roots: [][]byte{k.root}}
-	other := makeChain(t, description{levelTEE, levelTEE, ch, true, bootVerified, false}, false)
+	other := makeChain(t, description{levelTEE, levelTEE, ch, true, bootVerified, false, originGenerated}, false)
 	for name, f := range map[string]func() error{
 		"Google's roots": func() error { _, err := CheckAndroid(k.certs, spki(t, k.key), ch, Policy{}); return err },
 		"another key":    func() error { _, err := CheckAndroid(k.certs, spki(t, newKey(t)), ch, p); return err },
@@ -255,7 +266,7 @@ func TestCheckAndroidInvalid(t *testing.T) {
 // path length that fits; the provisioning extension counts on a CA only.
 func TestCheckAndroidIssuers(t *testing.T) {
 	ch := []byte("challenge")
-	d := description{levelStrongBox, levelStrongBox, ch, true, bootVerified, false}
+	d := description{levelStrongBox, levelStrongBox, ch, true, bootVerified, false, originGenerated}
 	for _, c := range []struct {
 		name   string
 		chain  func() chain

@@ -2953,5 +2953,60 @@
     "name": "testPushIsOffUntilTurnedOn"
    }
   ]
+ },
+ {
+  "id": "cbb-audit-142",
+  "tests": [
+   {
+    "lang": "go",
+    "file": "internal/attest/android_test.go",
+    "name": "TestCheckAndroid"
+   },
+   {
+    "lang": "rust",
+    "file": "core/src/attest.rs",
+    "name": "go_vectors"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-143",
+  "tests": [
+   {
+    "lang": "kotlin",
+    "file": "apps/android/app/src/test/kotlin/tools/cbb/SecureScreensTest.kt",
+    "name": "anInvitationsCodeStaysOutOfScreenshots"
+   },
+   {
+    "lang": "kotlin",
+    "file": "apps/android/app/src/test/kotlin/tools/cbb/SecureScreensTest.kt",
+    "name": "joiningByAWindowStaysOutOfScreenshots"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-144",
+  "tests": [
+   {
+    "lang": "kotlin",
+    "file": "apps/android/app/src/test/kotlin/tools/cbb/PermitsTest.kt",
+    "name": "anEndedActionLeavesTheOthersPermission"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-145",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "member/src/discovery.rs",
+    "name": "a_loss_stops_only_an_unrecorded_member"
+   },
+   {
+    "lang": "rust",
+    "file": "member/src/discovery.rs",
+    "name": "dials_at_most_max_found"
+   }
+  ]
  }
 ]

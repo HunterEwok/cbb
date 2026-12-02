@@ -70,6 +70,16 @@ All notable changes to cbb are documented in this file. The format follows
   from the network, and of what release-sign publishes.
 - Files shared to the HarmonyOS app and copies pasted with `cbb paste -o` are written only
   where they belong.
+- An Android key attestation proves a key only when the Keystore made it; an imported key, or
+  a description that does not say, is a key in hardware.
+- The pairing window's code and digits, the joining page and an invitation's QR code stay out of
+  screenshots and the recent apps' preview on Android and HarmonyOS, and go blank in the iPhone's
+  app switcher; so does the recovery sheet on HarmonyOS.
+- On Android, an action that ends takes away only its own permission for the group's key to
+  sign, never that of another action still open, as on the iPhone.
+- Phones keep dialing the group's devices when the home network says one is gone or announces it
+  at another address, and among many devices found prefer those the group's records name, as
+  computers do; the Android and iPhone apps keep at most as many found devices as a group has.
 
 ## [0.6.3] - 2026-12-01
 

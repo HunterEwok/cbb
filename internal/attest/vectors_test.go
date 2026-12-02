@@ -94,16 +94,18 @@ func makeVectors(t *testing.T) vectors {
 		add(name, k, spki(t, k.key), ch, [][]byte{k.root}, strict, nil)
 	}
 	valid("TEE", good, false, false)
-	valid("StrongBox", description{levelStrongBox, levelStrongBox, ch, true, bootVerified, false}, false, false)
-	valid("StrongBox attests a TEE key", description{levelStrongBox, levelTEE, ch, true, bootVerified, false}, false, false)
+	valid("StrongBox", description{levelStrongBox, levelStrongBox, ch, true, bootVerified, false, originGenerated}, false, false)
+	valid("StrongBox attests a TEE key", description{levelStrongBox, levelTEE, ch, true, bootVerified, false, originGenerated}, false, false)
 	valid("strict wants RKP", good, false, true)
 	valid("strict with RKP", good, true, true)
-	valid("unlocked", description{levelTEE, levelTEE, ch, false, 2, false}, false, false)
-	valid("own boot key", description{levelTEE, levelTEE, ch, true, bootSelfSigned, false}, false, false)
-	valid("boot failed", description{levelTEE, levelTEE, ch, true, 3, false}, false, false)
-	valid("no root of trust", description{levelTEE, levelTEE, ch, true, 0, true}, false, false)
-	valid("software", description{levelSoftware, levelSoftware, ch, true, bootVerified, false}, false, false)
-	valid("software KeyMint", description{levelTEE, levelSoftware, ch, true, bootVerified, false}, false, false)
+	valid("unlocked", description{levelTEE, levelTEE, ch, false, 2, false, originGenerated}, false, false)
+	valid("own boot key", description{levelTEE, levelTEE, ch, true, bootSelfSigned, false, originGenerated}, false, false)
+	valid("boot failed", description{levelTEE, levelTEE, ch, true, 3, false, originGenerated}, false, false)
+	valid("no root of trust", description{levelTEE, levelTEE, ch, true, 0, true, originGenerated}, false, false)
+	valid("imported key", description{levelTEE, levelTEE, ch, true, bootVerified, false, originImported}, false, false)
+	valid("no origin", description{levelTEE, levelTEE, ch, true, bootVerified, false, noOrigin}, false, false)
+	valid("software", description{levelSoftware, levelSoftware, ch, true, bootVerified, false, originGenerated}, false, false)
+	valid("software KeyMint", description{levelTEE, levelSoftware, ch, true, bootVerified, false, originGenerated}, false, false)
 
 	rsaKey, err := rsa.GenerateKey(rand.Reader, 2048)
 	if err != nil {
@@ -129,14 +131,14 @@ func makeVectors(t *testing.T) vectors {
 	add("garbage", chain{certs: [][]byte{{1}, {2}}}, spki(t, k.key), ch, roots, false, nil)
 	zero := make([]byte, 16)
 	evCh, _ := Challenge("", nil, zero)
-	ev := makeChain(t, description{levelTEE, levelTEE, evCh, true, bootVerified, false}, false)
+	ev := makeChain(t, description{levelTEE, levelTEE, evCh, true, bootVerified, false, originGenerated}, false)
 	v.Evidence = evidenceVector{Salt: zero, Chain: ev.certs, Root: ev.root}
 	noDesc := makeChain(t, good, false)
 	noDesc.certs[0] = withoutDescription(t, noDesc)
 	add("no key description", noDesc, spki(t, noDesc.key), ch, [][]byte{noDesc.root}, false, nil)
 
 	// What may sign a certificate: a CA with the key usage and the path length for it.
-	sb := description{levelStrongBox, levelStrongBox, ch, true, bootVerified, false}
+	sb := description{levelStrongBox, levelStrongBox, ch, true, bootVerified, false, originGenerated}
 	issuer := func(name string, k chain, strict bool) {
 		add(name, k, spki(t, k.key), ch, [][]byte{k.root}, strict, nil)
 	}
@@ -190,7 +192,7 @@ func TestAttestVectors(t *testing.T) {
 	if err := json.Unmarshal(data, &v); err != nil {
 		t.Fatal(err)
 	}
-	if len(v.GoogleRoots) != len(GoogleRoots) || len(v.Vectors) != 30 || len(v.Challenges) != 3 {
+	if len(v.GoogleRoots) != len(GoogleRoots) || len(v.Vectors) != 32 || len(v.Challenges) != 3 {
 		t.Fatalf("the file has %d roots, %d vectors, %d challenges", len(v.GoogleRoots), len(v.Vectors), len(v.Challenges))
 	}
 	for i, r := range v.GoogleRoots {

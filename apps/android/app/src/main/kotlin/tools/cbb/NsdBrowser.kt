@@ -30,6 +30,9 @@ class NsdBrowser(context: Context, private val onChange: (Set<FoundMember>) -> U
         .createMulticastLock("cbb").apply { setReferenceCounted(false) }
 
     private val lock = Any()
+    // Both bounded: anyone on the network may announce _cbb._tcp. Past
+    // MAX_KEPT a new member waits until one is lost; the engine prefers the
+    // devices the group's records name among those it is handed.
     private val found = mutableMapOf<String, Pair<FoundMember, List<InetSocketAddress>>>()
     private val pending = ArrayDeque<NsdServiceInfo>()
     private var resolving = false
@@ -45,7 +48,10 @@ class NsdBrowser(context: Context, private val onChange: (Set<FoundMember>) -> U
         override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) {}
 
         override fun onServiceFound(info: NsdServiceInfo) {
-            synchronized(lock) { pending.addLast(info) }
+            synchronized(lock) {
+                if (pending.size >= MAX_KEPT || pending.any { it.serviceName == info.serviceName }) return
+                pending.addLast(info)
+            }
             resolveNext()
         }
 
@@ -93,8 +99,12 @@ class NsdBrowser(context: Context, private val onChange: (Set<FoundMember>) -> U
                     val m = Discovery.member(r.serviceName, r.attributes)
                     val hosts = usable(hostsOf(r))
                     if (m != null && hosts.isNotEmpty()) {
-                        synchronized(lock) { found[m.device] = m to hosts.map { InetSocketAddress(it, r.port) } }
-                        publish()
+                        val kept = synchronized(lock) {
+                            if (found.size >= MAX_KEPT && m.device !in found) return@synchronized false
+                            found[m.device] = m to hosts.map { InetSocketAddress(it, r.port) }
+                            true
+                        }
+                        if (kept) publish()
                     }
                     done()
                 }
@@ -119,6 +129,9 @@ class NsdBrowser(context: Context, private val onChange: (Set<FoundMember>) -> U
     private fun publish() = onChange(synchronized(lock) { found.values.map { it.first }.toSet() })
 
     companion object {
+        /** The most members kept found or waiting to resolve: as many as a group has devices (records::MAX_DEVICES). */
+        const val MAX_KEPT = 256
+
         /**
          * The addresses worth dialing, best first: IPv4, then IPv6 that is
          * not link-local. A link-local IPv6 address (fe80::) reaches nothing

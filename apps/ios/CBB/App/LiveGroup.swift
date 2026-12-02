@@ -1749,13 +1749,23 @@ final class LiveGroup: GroupController {
             if changed { update(lock.withLock { last }) }
         }
 
+        /// The most members resolved and handed to the engine: as many as a
+        /// group has devices (records::MAX_DEVICES). Anyone on the network
+        /// may announce the group's tag, so the group's computers go first.
+        static let maxKept = 256
+
         func update(_ found: Set<FoundMember>) {
-            let (b, members): (BonjourBrowser?, Set<FoundMember>) = lock.withLock {
+            let (b, members): (BonjourBrowser?, [FoundMember]) = lock.withLock {
                 last = found
-                return (browser, found.filter {
+                let wanted = found.filter {
                     (group == nil || $0.group == nil || $0.group == group) && $0.device != device
                         && (!$0.pairing || groupComputers.contains($0.device))
-                })
+                }
+                let ordered = wanted.sorted { a, b in
+                    let (ka, kb) = (groupComputers.contains(a.device), groupComputers.contains(b.device))
+                    return ka != kb ? ka : a.device < b.device
+                }
+                return (browser, Array(ordered.prefix(Self.maxKept)))
             }
             guard let b else { return }
             let engine = engine
