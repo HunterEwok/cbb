@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 30d3986ec6a3 -->
+<!-- source: d820e1488d1b -->
 # מקלדות וטלוויזיות
 
 למי שרוצה להקליד סיסמה ארוכה, כתובת URL או שאילתת חיפוש בטלוויזיה, בטאבלט, בקונסולת משחקים או במחשב שאינם מריצים את Connect Beyond Borders. מכשיר אחד בקבוצה שלכם פועל כמקלדת Bluetooth, כמקלדת USB או כשלט רשת של הטלוויזיה.
@@ -62,7 +62,7 @@ Xbox ו-Nintendo Switch מקבלים רק מקלדות USB, ולכן השתמש�
    sudo cbb keyboard pair
    ```
 
-3. במכשיר היעד, פתחו את הגדרות ה-Bluetooth שלו וצמדו עם `CBB <your computer name>`.
+3. במכשיר היעד, פתחו את הגדרות ה-Bluetooth שלו וצמדו עם `CBB <your computer name>`. `cbb keyboard pair` מציג את המכשיר המבקש לפי שמו וכתובתו; ענו `y` בתוך 20 שניות כדי לאפשר את הצימוד שלו. בכל פעם מתבצע צימוד של מכשיר אחד בלבד; הריצו שוב `cbb keyboard pair` עבור מכשיר נוסף.
 4. בדקו את החיבור והקלידו טקסט:
 
    ```sh
@@ -72,7 +72,7 @@ Xbox ו-Nintendo Switch מקבלים רק מקלדות USB, ולכן השתמש�
 
 **תוצאה:** `cbb keyboard` מאשר שמכשיר מחובר, ו-`cbb keyboard type` מדפיס `Typed.` אחרי שליחת הטקסט. מקלדות ועכברי ה-Bluetooth של מחשב ה-Linux עצמו ממשיכים לעבוד כרגיל.
 
-כדי לכבות את מקלדת ה-Bluetooth, הריצו `sudo cbb keyboard off`.
+‏`cbb keyboard` מציג את רשימת המכשירים המצומדים; `sudo cbb keyboard forget ADDRESS` מסיר אחד מהם. כדי לכבות את מקלדת ה-Bluetooth, הריצו `sudo cbb keyboard off`.
 
 ## ה-Nano ESP32 כמקלדת USB או Bluetooth
 

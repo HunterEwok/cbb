@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 30d3986ec6a3 -->
+<!-- source: d820e1488d1b -->
 # Teclados y televisores
 
 Para cualquiera que quiera escribir una contraseña larga, una URL o una búsqueda en un televisor, una tableta, una consola de juegos o un ordenador que no ejecute Connect Beyond Borders. Un dispositivo de tu grupo actúa como un teclado Bluetooth, un teclado USB o un mando a distancia de televisor por red.
@@ -62,7 +62,7 @@ Ejecuta estos comandos en un ordenador Linux con `cbb-helper` instalado:
    sudo cbb keyboard pair
    ```
 
-3. En el dispositivo de destino, abre sus ajustes de Bluetooth y emparéjalo con `CBB <nombre de tu ordenador>`.
+3. En el dispositivo de destino, abre sus ajustes de Bluetooth y emparéjalo con `CBB <nombre de tu ordenador>`. `cbb keyboard pair` muestra el dispositivo que lo solicita por su nombre y dirección; responde `y` en un plazo de 20 segundos para permitir que se empareje. Solo se empareja un dispositivo cada vez; vuelve a ejecutar `cbb keyboard pair` para otro.
 4. Comprueba la conexión y escribe texto:
 
    ```sh
@@ -72,7 +72,7 @@ Ejecuta estos comandos en un ordenador Linux con `cbb-helper` instalado:
 
 **Resultado:** `cbb keyboard` confirma que hay un dispositivo conectado, y `cbb keyboard type` imprime `Typed.` tras enviar el texto. Los teclados y ratones Bluetooth propios de tu ordenador Linux siguen funcionando con normalidad.
 
-Para desactivar el teclado Bluetooth, ejecuta `sudo cbb keyboard off`.
+`cbb keyboard` enumera los dispositivos emparejados; `sudo cbb keyboard forget ADDRESS` quita uno. Para desactivar el teclado Bluetooth, ejecuta `sudo cbb keyboard off`.
 
 ## La Nano ESP32 como teclado USB o Bluetooth
 

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 92bb7661d223 -->
+<!-- source: 16a1435dbef4 -->
 # Pegado remoto
 
 Para cualquiera que quiera pegar texto, imágenes o archivos desde un teléfono o un ordenador administrador directamente en la app activa de otro ordenador —por ejemplo, una contraseña en un campo de inicio de sesión, un comando en una terminal o una captura de pantalla en un chat.
@@ -23,6 +23,8 @@ Opciones adicionales para `cbb paste-receive on`:
 - `-enter`: Permite que un pegado remoto pulse Intro después del contenido. Sin `-enter`, cualquier texto que contenga un salto de línea se rechaza para que un pegado no pueda ejecutar un comando por accidente en una terminal.
 - `-console`: Permite el pegado remoto en la consola de texto de Linux y en las sesiones de `tmux` de `root` (no disponible en instalaciones sin root).
 - `-no-lock-check`: En Linux y FreeBSD sin `logind`, permite el pegado remoto cuando el sistema no puede informar del estado de bloqueo de sesión (un bloqueador de pantalla activo sigue bloqueando los pegados).
+
+`-enter` y `-no-lock-check` también se guardan en tus propios ajustes de usuario (`paste-consent.json`), como tu usuario, incluso con `sudo`. La parte de Connect Beyond Borders que escribe en tu sesión pulsa Intro u omite la comprobación de bloqueo solo cuando tus propios ajustes también lo permiten, así que ejecuta `cbb paste-receive on` como el usuario cuya sesión recibe los pegados. Después de actualizar desde una versión anterior, ejecútalo una vez más con las opciones que uses.
 
 **Resultado:** Ejecuta `cbb paste-receive` sin argumentos para confirmar que el pegado remoto está activado y ver qué opciones están activas.
 
