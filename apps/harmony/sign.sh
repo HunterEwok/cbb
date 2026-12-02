@@ -8,8 +8,8 @@
 # (docs/maintainers/maintaining.md, "Signing for HarmonyOS"):
 #   sign.sh DIR IN.hap OUT.hap
 # DIR holds the files AppGallery Connect gives for the app: key.p12 (the
-# key store made with its certificate request), app.cer (the release
-# certificate) and app.p7b (the release profile of tools.cbb.ark); the
+# key store made with its certificate request), release.cer (the release
+# certificate) and release.p7b (the release profile of tools.cbb.ark); the
 # key's alias comes from CBB_HARMONY_KEY_ALIAS (cbb by default). The
 # passwords come from CBB_HARMONY_KEYSTORE_PASSWORD and
 # CBB_HARMONY_KEY_PASSWORD (the key store's when unset), never from a file
@@ -27,7 +27,7 @@ jar=${HAP_SIGN_TOOL:?HAP_SIGN_TOOL names hap-sign-tool.jar}
 store=${CBB_HARMONY_KEYSTORE_PASSWORD:?CBB_HARMONY_KEYSTORE_PASSWORD is not set}
 key=${CBB_HARMONY_KEY_PASSWORD:-$store}
 alias=${CBB_HARMONY_KEY_ALIAS:-cbb}
-for f in key.p12 app.cer app.p7b; do
+for f in key.p12 release.cer release.p7b; do
 	[ -f "$dir/$f" ] || {
 		echo "sign.sh: no $dir/$f" >&2
 		exit 1
@@ -42,7 +42,7 @@ done
 java -jar "$jar" sign-app -mode localSign -signAlg SHA256withECDSA \
 	-keyAlias "$alias" -keyPwd "$key" \
 	-keystoreFile "$dir/key.p12" -keystorePwd "$store" \
-	-appCertFile "$dir/app.cer" -profileFile "$dir/app.p7b" \
+	-appCertFile "$dir/release.cer" -profileFile "$dir/release.p7b" \
 	-inFile "$in" -outFile "$out"
 java -jar "$jar" verify-app -inFile "$out" -outCertChain "$out.cer" -outProfile "$out.p7b" >/dev/null
 rm -f "$out.cer" "$out.p7b"

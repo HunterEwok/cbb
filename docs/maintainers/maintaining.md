@@ -1379,7 +1379,7 @@ sh apps/harmony/sign.sh ~/.config/cbb-release/harmony wearable-default-unsigned.
 ```
 
 `~/.config/cbb-release/harmony` holds `key.p12` (the key store made with the certificate
-request, CSR, that AppGallery Connect asks for), `app.cer` (the release certificate) and `app.p7b`
+request, CSR, that AppGallery Connect asks for), `release.cer` (the release certificate) and `release.p7b`
 (the release profile). The watch app reaches the phone app through Wear Engine only with the
 signing certificate's SHA-256 fingerprint, as AppGallery Connect shows it, in `FINGERPRINT` of
 `apps/harmony/wearable/src/main/ets/common/WatchState.ets`, and Wear Engine's `client_id` in the
