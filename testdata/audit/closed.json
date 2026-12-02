@@ -2940,7 +2940,7 @@
    {
     "lang": "swift",
     "file": "apps/ios/CBBTests/AppModelTests.swift",
-    "name": "testACopysNotificationGoesWithTheCopy"
+    "name": "testTheNotificationOfACopyGoesWithIt"
    }
   ]
  },

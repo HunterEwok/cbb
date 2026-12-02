@@ -152,7 +152,7 @@ final class AppModelTests: XCTestCase {
 
     /// A copy's notification, which shows its text, goes once the copy's
     /// lifetime ended; other notifications stay.
-    func testACopysNotificationGoesWithTheCopy() {
+    func testTheNotificationOfACopyGoesWithIt() {
         let now = Date(timeIntervalSince1970: 1_000_000)
         let delivered: [(id: String, category: String, date: Date)] = [
             ("old", "copy", now.addingTimeInterval(-301)), ("new", "copy", now.addingTimeInterval(-10)),

@@ -22,9 +22,11 @@ final class QuickActions: NSObject, UIWindowSceneDelegate {
 
     /// Whether the item is one of the app's.
     @discardableResult
-    static func take(_ item: UIApplicationShortcutItem, into model: AppModel = .shared) -> Bool {
+    static func take(_ item: UIApplicationShortcutItem, into given: AppModel? = nil) -> Bool {
         guard item.type == secret else { return false }
-        model.secretPending = true
+        // A default argument is evaluated off the main actor, so the shared
+        // model is looked up here.
+        (given ?? .shared).secretPending = true
         return true
     }
 }
