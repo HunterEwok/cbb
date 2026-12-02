@@ -83,6 +83,8 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- On the iPhone and iPad, the main device and the admins see **Add a device** and the other
+  admin buttons again when the app opened before it had read the group.
 - Stricter checks of names, window links, CBOR documents, intros and records from a device the
   group does not know yet, in the core and in the Go helper.
 - Stricter checks of what members, hubs, the relay, the forwarder and the push service take
