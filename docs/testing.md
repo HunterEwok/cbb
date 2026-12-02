@@ -395,8 +395,9 @@ Every app is verified across all eight project languages (`zh`, `en`, `es`, `ru`
   (`phone-home-<language>`, `phone-card-en`) for the App Store's iPhone screenshots.
 - **Apple Watch (`-showcase`)**: The watch app's debug build launched with `-showcase` lists the
   same made-up group without a paired iPhone, for the App Store's watch screenshots.
-- **Android store pictures (`StoreScreenshotsTest`, only with `CBB_STORE_SCREENSHOTS` set)**: Draws
-  Home, a device's details and Settings with the same made-up group (`AppModel.showcase`, which
+- **Android store pictures (`StoreScreenshotsTest`, `TvStoreScreenshotsTest`,
+  `TabletStoreScreenshotsTest`, only with `CBB_STORE_SCREENSHOTS` set)**: Draws
+  Home, a device's details and Settings on a phone, a TV and a tablet with the same made-up group (`AppModel.showcase`, which
   reads no live group), in English and Russian, under Robolectric's native
   graphics into fastlane's `images` ([Maintaining: Store pictures](maintainers/maintaining.md#store-pictures)).
 - **iOS CI image**: `iPhone app` runs on GitHub's `xcode-27` image with Xcode 27.2 and the latest

@@ -1383,6 +1383,10 @@ where F-Droid reads them; Google Play and RuStore take the same files by hand:
 - `tvScreenshots/1.png` to `4.png` (en-US and ru-RU): the app on a TV, 1920 by 1080 (16:9),
   opaque: Home light and dark, a device's details and Appearance, with the TV an ordinary member of
   the same made-up group, as Google Play asks of an Android TV app.
+- `tenInchScreenshots/1.png` to `4.png` (en-US and ru-RU): the app on a tablet lying down,
+  1920 by 1080 (16:9), opaque, the size RuStore recommends: Home light and dark with the sidebar, a
+  device's details beside the devices and Appearance, with the tablet in the phone's place in the
+  same made-up group.
 - `tvBanner.png` (en-US): Google Play's TV banner, 1280 by 720, the TV launcher's banner
   (`@drawable/banner`) drawn larger.
 
@@ -1393,7 +1397,8 @@ at them and commit them:
 
 ```sh
 cd apps/android
-CBB_STORE_SCREENSHOTS=1 ./gradlew :app:testFullDebugUnitTest --tests tools.cbb.StoreScreenshotsTest --tests tools.cbb.TvStoreScreenshotsTest
+CBB_STORE_SCREENSHOTS=1 ./gradlew :app:testFullDebugUnitTest --tests tools.cbb.StoreScreenshotsTest --tests tools.cbb.TvStoreScreenshotsTest \
+  --tests tools.cbb.TabletStoreScreenshotsTest
 CBB_STORE_SCREENSHOTS=1 ./gradlew :wear:testDebugUnitTest --tests tools.cbb.wear.StoreScreenshotsTest
 ```
 

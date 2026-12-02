@@ -6,6 +6,10 @@ All notable changes to cbb are documented in this file. The format follows
 
 ## [Unreleased]
 
+### Added
+- Store screenshots of the app on a tablet for RuStore and Google Play, 1920 by 1080, in English
+  and Russian, drawn by a test like the phone's.
+
 ## [0.6.3] - 2026-12-01
 
 ### Added
