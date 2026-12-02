@@ -70,9 +70,9 @@ impl Script {
             .args(args)
             .stderr(std::process::Stdio::null())
             .output()
-            .map_err(|e| Error::msg(tr!("firewall.sh: {}", e)))?;
+            .map_err(|e| Error::msg(cbb_core::en!("firewall.sh: {}", e)))?;
         if !out.status.success() {
-            return Err(Error::msg(tr!("firewall.sh {}: {}", args.join(" "), out.status)));
+            return Err(Error::msg(cbb_core::en!("firewall.sh {}: {}", args.join(" "), out.status)));
         }
         Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
     }
@@ -111,7 +111,7 @@ impl Firewall for Script {
 const HUB_RULE: &str = "cbb-hub";
 
 fn windows_rule(port: i64) -> String {
-    tr!("New-NetFirewallRule -Name '{}' -Group 'cbb' -DisplayName 'CBB hub (UDP {})' -Direction Inbound -Action Allow -Protocol UDP -LocalPort {} -Program \"$env:ProgramFiles\\cbb\\cbb.exe\" -Profile Any", HUB_RULE, port, port)
+    format!("New-NetFirewallRule -Name '{}' -Group 'cbb' -DisplayName 'CBB hub (UDP {})' -Direction Inbound -Action Allow -Protocol UDP -LocalPort {} -Program \"$env:ProgramFiles\\cbb\\cbb.exe\" -Profile Any", HUB_RULE, port, port)
 }
 
 /// Windows Firewall, always on.
@@ -127,19 +127,19 @@ impl Firewall for WindowsFirewall {
     }
 
     fn opened(&self) -> i64 {
-        powershell(&tr!("[string](Get-NetFirewallRule -Name '{}' -ErrorAction SilentlyContinue | Get-NetFirewallPortFilter).LocalPort", HUB_RULE))
+        powershell(&format!("[string](Get-NetFirewallRule -Name '{}' -ErrorAction SilentlyContinue | Get-NetFirewallPortFilter).LocalPort", HUB_RULE))
         .ok()
         .and_then(|p| p.parse().ok())
         .unwrap_or(0)
     }
 
     fn open(&self, port: i64) -> Result<()> {
-        let script = tr!("$ErrorActionPreference = 'Stop'\nRemove-NetFirewallRule -Name '{}' -ErrorAction SilentlyContinue\n{} -Description 'The group''s devices away from home reach the CBB hub here, through its WireGuard tunnel.' | Out-Null\n", HUB_RULE, windows_rule(port));
+        let script = format!("$ErrorActionPreference = 'Stop'\nRemove-NetFirewallRule -Name '{}' -ErrorAction SilentlyContinue\n{} -Description 'The group''s devices away from home reach the CBB hub here, through its WireGuard tunnel.' | Out-Null\n", HUB_RULE, windows_rule(port));
         powershell(&script).map(|_| ())
     }
 
     fn close(&self) -> Result<()> {
-        powershell(&tr!("Remove-NetFirewallRule -Name '{}' -ErrorAction SilentlyContinue", HUB_RULE)).map(|_| ())
+        powershell(&format!("Remove-NetFirewallRule -Name '{}' -ErrorAction SilentlyContinue", HUB_RULE)).map(|_| ())
     }
 
     fn commands(&self, port: i64) -> Vec<String> {
@@ -218,7 +218,7 @@ pub(crate) fn sync(
         out,
         "{}", tr!("  1. Allow incoming UDP {} from any address. Purpose: the group's WireGuard tunnel; it answers only the group's devices.", want));
     let mut yes = mode == "yes";
-    let mut how = tr!(" (-firewall yes)");
+    let mut how = " (-firewall yes)";
     if mode == "ask" {
         how = "";
         if !elevated {

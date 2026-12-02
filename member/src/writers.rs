@@ -194,7 +194,7 @@ pub fn freeze(
                 && p & (cbb_core::records::body::POWER_THAW | cbb_core::records::body::POWER_REMOVE_ADMINS)
                     != (cbb_core::records::body::POWER_THAW | cbb_core::records::body::POWER_REMOVE_ADMINS) =>
         {
-            return Err(Error::msg(cbb_core::en!("only the group's root unfreezes {}: run cbb thaw on the root computer", d.name)));
+            return Err(Error::msg(cbb_core::en!("only the group's root unfreezes {}: run cbb unfreeze on the root computer", d.name)));
         }
         _ => keys_of(&d),
     };

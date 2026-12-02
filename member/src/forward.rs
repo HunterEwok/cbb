@@ -301,7 +301,7 @@ fn once(
     let Some(cred) = cfg.credential.as_ref().and_then(|f| f()) else { return Err(Error::msg(NOT_LISTED)) };
     let chain = std::slice::from_ref(&cred.cert);
     let connect = |at: SocketAddr, tcp: TcpStream| {
-        Registrar::handshake(tcp, at, &cfg.pins, chain, &cred.key, PROTOCOL, "forwarder")
+        Registrar::handshake(tcp, at, &cfg.pins, chain, &cred.key, PROTOCOL, cbb_core::en!("forwarder"))
     };
     // The stream over VLESS the registration took, and its way in.
     let mut over: Option<(crate::vless::Stream, cbb_core::vless::Link)> = None;

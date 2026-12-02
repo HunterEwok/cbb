@@ -233,7 +233,13 @@ fn translate_into(l: &str, msg: &str, depth: u8) -> String {
     let Some((_, t, args)) = best else { return msg.to_string() };
     let args: Vec<String> = args
         .into_iter()
-        .map(|a| if depth > 0 && a.contains(' ') { translate_into(l, &a, depth - 1) } else { a })
+        .map(|a| match lookup(l, &a) {
+            // A word the catalogs hold, such as "relay", is translated;
+            // a sentence is matched like the message.
+            Some(t) => t.to_string(),
+            None if depth > 0 && a.contains(' ') => translate_into(l, &a, depth - 1),
+            None => a,
+        })
         .collect();
     let refs: Vec<&dyn Display> = args.iter().map(|a| a as &dyn Display).collect();
     fill(t, &refs)

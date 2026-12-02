@@ -419,3 +419,13 @@ language uses and the words it does not. `-lint` checks every string against it,
 Vale's rules on every language and fails when one English text has two translations
 ([apps](docs/apps.md), "Words in the apps"). It needs only Go: `go run` builds the Vale it
 names once and keeps it in the build cache.
+
+`cbb`'s texts are translated in `member/l10n/<language>.json` (English text, its translation),
+and `cbb-helper`'s in `cmd/cbb-helper/l10n`. A text `cbb` prints goes through `tr!`, which
+translates it at once. A message of the service or the core goes through `cbb_core::en!`, an
+English `format!` whose places are only `{}` (or `{0}`, `{1}`): the service may run in another
+language than the person's terminal, so it says every message in English, and `cbb` finds the
+template that made it in the catalogs and shows its translation (`l10n::translate`). Logs, wire
+text and the server tools (`cbb relay`, `cbb-push`, `cbb-bug`) stay English and use neither.
+The test `catalogs_are_complete` fails when a catalog lacks a text of `tr!` or `en!`, or a
+translation changes its places.

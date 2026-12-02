@@ -15,6 +15,10 @@ All notable changes to cbb are documented in this file. The format follows
   of different groups never wait on each other; each address has one push with them at a time.
 
 ### Changed
+- `cbb`, `cbb-helper`, the installers and the tray app choose the language one way: `CBB_LANG`,
+  then the locale, then the system's language, then English. `cbb` shows the service's and the
+  core's messages and errors in that language too, and no output mixes two languages.
+- An invitation says the time it is valid until as a date, `2026-12-09 14:00`.
 - On Linux the service lets the programs of a user in the socket's group use the app API, as
   the socket's own rules say; the limit is in the threat model.
 - A stopped group's members exchange only their records with a peer.

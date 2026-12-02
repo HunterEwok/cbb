@@ -1343,7 +1343,7 @@ fn cmd_sync(g: &Global, args: &[String]) -> Result<()> {
     };
     request(g, &control::Message::new(h, Vec::new()))?;
     if let Some(w) = word.as_ref().filter(|_| !on.is_empty()) {
-        println!("{}", tr!("Sync is {} on {} now.", w, on));
+        println!("{}", if w == "on" { tr!("Sync is on on {} now.", on) } else { tr!("Sync is off on {} now.", on) });
         return Ok(());
     }
     let m =

@@ -33,11 +33,21 @@ All commands except `service`, `agent`, `forward`, `relay`, `install`, `confirm-
 
 `cbb` accepts flags with one or two leading dashes (`-flag` or `--flag`).
 
-`cbb` translates its prompts and output using the locale environment variables (`LANGUAGE`,
-`LC_ALL`, `LC_MESSAGES`, `LANG`, following gettext precedence) into Arabic (`ar`), Chinese (`zh`),
-Hebrew (`he`), Hindi (`hi`), Russian (`ru`), Spanish (`es`), and Swahili (`sw`), falling back to
-English (`member/l10n/<language>.json`). Command names, flags, service logs, and errors returned by
-the service stay in English.
+`cbb` speaks Arabic (`ar`), Chinese (`zh`), Hebrew (`he`), Hindi (`hi`), Russian (`ru`),
+Spanish (`es`), Swahili (`sw`) or English, chosen in this order, the same as `cbb-helper` and the
+installers choose:
+
+1. `CBB_LANG`, when set.
+2. The locale: `LANGUAGE` (unless the locale is `C`), `LC_ALL`, `LC_MESSAGES`, `LANG`, the first
+   one set deciding; `C` and `POSIX` mean English.
+3. With no locale set, the system's language: the first of macOS's preferred languages (of the
+   user who ran `sudo`, under `sudo`), Windows's display language, or `/etc/locale.conf` and
+   `/etc/default/locale` elsewhere.
+4. English, also for a language `cbb` has no translation for.
+
+Its own texts and the messages and errors of the service and the core it shows are all in that
+one language (`member/l10n/<language>.json`). Command names, flags and the service's logs stay in
+English; with `CBB_DEBUG=1` an error also shows its English details.
 
 ## Global flags
 

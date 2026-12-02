@@ -173,7 +173,7 @@ fn answer_pairing(g: &Global, k: &Keyboard) -> Result<()> {
     let verb = if yes { "accept" } else { "refuse" };
     let h = Header { op: "keyboard".into(), name: verb.into(), device: asking.address.clone(), ..Default::default() };
     request(g, &Message::new(h, Vec::new()))?;
-    println!("{}", if yes { tr!("It pairs now; connect it from the device.") } else { "Refused." });
+    println!("{}", if yes { tr!("It pairs now; connect it from the device.") } else { tr!("Refused.") });
     Ok(())
 }
 
