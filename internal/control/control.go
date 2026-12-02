@@ -63,7 +63,7 @@ const (
 	OpHubs        = "hubs"           // client → service: on the root or an admin with hub, sign the table of main hubs Hubs (names or device IDs)
 	OpLeave       = "leave"          // client → service: leave the group: delete its keys and files, keep the settings, restart in no group
 	OpInvite      = "invite"         // client → service: make a remote invitation on the hub; answers and a question follow
-	OpAnswer      = "answer"         // client → service: Consent answers the service's question during a request
+	OpAnswer      = "answer"         // client → service: Consent answers the service's question during a request; to an invitation, Device names the joining device the user was shown
 	OpWatch       = "watch"          // watcher → service: start watching, with what the clipboard holds now
 	OpCopied      = "copied"         // watcher → service: the clipboard changed
 	OpClipboard   = "clipboard"      // watcher → service: what the clipboard holds, without a change

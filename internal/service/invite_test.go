@@ -191,7 +191,7 @@ func TestInvite(t *testing.T) {
 	if ask.Joining.Name != "deck" || ask.Joining.Fingerprint != m.Fingerprint {
 		t.Errorf("the hub asks about %+v, the deck shows %s", ask.Joining, m.Fingerprint)
 	}
-	if err := inv.Send(&control.Message{Header: control.Header{Op: control.OpAnswer, Consent: true}}); err != nil {
+	if err := inv.Send(&control.Message{Header: control.Header{Op: control.OpAnswer, Consent: true, Device: ask.Joining.ID}}); err != nil {
 		t.Fatal(err)
 	}
 	if m, err := inv.Receive(); err != nil || !m.Done || m.Name != "deck" {
@@ -257,10 +257,11 @@ func TestInviteDeclined(t *testing.T) {
 	if _, err := j.Do(&control.Message{Header: control.Header{Op: control.OpJoin, Invite: text, Consent: true}}); err != nil {
 		t.Fatal(err)
 	}
-	if ask, err := inv.Receive(); err != nil || ask.Joining == nil {
+	ask, err := inv.Receive()
+	if err != nil || ask.Joining == nil {
 		t.Fatalf("the hub asked %+v, %v", ask, err)
 	}
-	if err := inv.Send(&control.Message{Header: control.Header{Op: control.OpAnswer}}); err != nil {
+	if err := inv.Send(&control.Message{Header: control.Header{Op: control.OpAnswer, Device: ask.Joining.ID}}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := j.Receive(); err == nil || !strings.Contains(err.Error(), "did not admit it") {
@@ -343,7 +344,7 @@ func TestInviteThroughHub(t *testing.T) {
 	if err != nil || ask.Joining == nil || ask.Joining.Name != "deck" || ask.Joining.Fingerprint != fp.Fingerprint {
 		t.Fatalf("the desk asked %+v, %v; the deck shows %s", ask, err, fp.Fingerprint)
 	}
-	if err := inv.Send(&control.Message{Header: control.Header{Op: control.OpAnswer, Consent: true}}); err != nil {
+	if err := inv.Send(&control.Message{Header: control.Header{Op: control.OpAnswer, Consent: true, Device: ask.Joining.ID}}); err != nil {
 		t.Fatal(err)
 	}
 	if m, err := inv.Receive(); err != nil || !m.Done || m.Name != "deck" {

@@ -63,7 +63,7 @@ func TestFFIJoinInvite(t *testing.T) {
 	if err != nil || ask.Joining == nil || ask.Joining.Name != "phone" || ask.Joining.Fingerprint != fp {
 		t.Fatalf("the hub asked %+v, %v; the phone shows %s", ask, err, fp)
 	}
-	if err := inv.Send(&control.Message{Header: control.Header{Op: control.OpAnswer, Consent: true}}); err != nil {
+	if err := inv.Send(&control.Message{Header: control.Header{Op: control.OpAnswer, Consent: true, Device: ask.Joining.ID}}); err != nil {
 		t.Fatal(err)
 	}
 	if m, err := inv.Receive(); err != nil || !m.Done || m.Name != "phone" {
