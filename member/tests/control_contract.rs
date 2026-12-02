@@ -505,6 +505,7 @@ fn keeps_its_group_across_a_restart() {
     // A second service at the same socket refuses to start.
     let dir = svc.dir.clone();
     let mut second = std::process::Command::new(common::cbb())
+        .env("CBB_LANG", "en")
         .arg("-state")
         .arg(dir.join("s2"))
         .arg("-socket")

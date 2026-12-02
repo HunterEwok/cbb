@@ -64,6 +64,7 @@ struct Phone {
 impl Phone {
     fn start(bin: &Path, args: &[&str], env: &[(&str, &str)]) -> Phone {
         let mut cmd = Command::new(bin);
+        cmd.env("CBB_LANG", "en");
         cmd.args(args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
         for (k, v) in env {
             cmd.env(k, v);

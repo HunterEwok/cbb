@@ -6,12 +6,22 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"os"
+	"regexp"
 	"strings"
 	"testing"
 
 	"github.com/HunterEwok/cbb/internal/control"
 	"github.com/HunterEwok/cbb/internal/helper"
+	"github.com/HunterEwok/cbb/internal/l10n"
 )
+
+// TestMain has the tests read the English texts, whatever the developer's
+// language.
+func TestMain(m *testing.M) {
+	os.Setenv("CBB_LANG", "en")
+	os.Exit(m.Run())
+}
 
 func TestRun(t *testing.T) {
 	var out, errw bytes.Buffer
@@ -51,5 +61,20 @@ func TestRunOnBrokenInput(t *testing.T) {
 	var out, errw bytes.Buffer
 	if code := run(nil, strings.NewReader("\xff\xff\xff\xffnot a message"), &out, &errw, false); code != 1 || !strings.HasPrefix(errw.String(), "cbb-helper:") {
 		t.Errorf("broken input: code %d, %q", code, errw.String())
+	}
+}
+
+// Every catalog translates every text cbb-helper hands tr.
+func TestCatalogs(t *testing.T) {
+	src, err := os.ReadFile("main.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range regexp.MustCompile(`tr\("((?:[^"\\]|\\.)*)"\)`).FindAllStringSubmatch(string(src), -1) {
+		for _, lang := range l10n.Languages {
+			if texts[lang][m[1]] == "" {
+				t.Errorf("%s: no translation of %q", lang, m[1])
+			}
+		}
 	}
 }

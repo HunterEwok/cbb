@@ -235,8 +235,9 @@ var harmonyTranslation = regexp.MustCompile(`^apps/harmony/(entry/src/main|weara
 var appsTranslation = regexp.MustCompile(`^apps/l10n/[a-z]{2,3}\.json$`)
 
 // cliTranslation matches the texts of a language other than English of the
-// command line, the Rust cbb (member/src/l10n.rs).
-var cliTranslation = regexp.MustCompile(`^member/l10n/[a-z]{2,3}\.json$`)
+// command line, the Rust cbb (member/src/l10n.rs), and of cbb-helper
+// (cmd/cbb-helper/l10n.go).
+var cliTranslation = regexp.MustCompile(`^(member|cmd/cbb-helper)/l10n/[a-z]{2,3}\.json$`)
 
 // termRules are the Vale rules tools/strings makes from the apps' termbase,
 // apps/l10n/terms.json, which names each language's words in that language.

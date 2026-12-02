@@ -133,6 +133,7 @@ func NewDesk() *Desk {
 	}
 	d.lang = pickLang(d.settings.Lang)
 	d.tr = translations(d.lang)
+	cbbLang.Store(d.lang)
 	return d
 }
 
@@ -513,6 +514,7 @@ func (d *Desk) SaveSettings(s Settings) error {
 	d.settings = s
 	changed := lang != d.lang
 	d.lang, d.tr = lang, tr
+	cbbLang.Store(lang)
 	d.mu.Unlock()
 	err := d.writeSettings()
 	if changed {

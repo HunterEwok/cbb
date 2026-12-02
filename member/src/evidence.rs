@@ -167,9 +167,7 @@ impl Attestations {
         let Ok(k) = serde_json::from_slice::<Kept>(&data) else { return };
         if let Some((revoked, stale)) = kept_revocations(&k, roots, now_ms) {
             if let Some(why) = stale {
-                eprintln!(
-                    "cbb: the kept revocation list of Android attestations is not current ({why}); it counts until a newer one comes"
-                );
+                eprintln!("{}", tr!("cbb: the kept revocation list of Android attestations is not current ({}); it counts until a newer one comes", why));
             }
             *self.revoked.lock().unwrap() = revoked;
         }

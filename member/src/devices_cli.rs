@@ -56,7 +56,7 @@ fn text(rest: &[String]) -> Result<Vec<u8>> {
         return Ok(t.as_bytes().to_vec());
     }
     let mut b = Vec::new();
-    std::io::stdin().take(1 << 20).read_to_end(&mut b).context("cannot read standard input")?;
+    std::io::stdin().take(1 << 20).read_to_end(&mut b).context(tr!("cannot read standard input"))?;
     if b.last() == Some(&b'\n') {
         b.pop();
     }
@@ -67,7 +67,9 @@ fn text(rest: &[String]) -> Result<Vec<u8>> {
 /// makes it visible to a new device, or types a text on the connected one,
 /// as Go's cmdKeyboard.
 pub(crate) fn keyboard(g: &Global, args: &[String]) -> Result<()> {
-    const USE: &str = "cbb keyboard [on [-layout us|ru] [-rate N] [-pastes] | off | pair | accept ADDRESS | refuse ADDRESS | forget ADDRESS | type [TEXT]]";
+    fn use_text() -> &'static str {
+        tr!("cbb keyboard [on [-layout us|ru] [-rate N] [-pastes] | off | pair | accept ADDRESS | refuse ADDRESS | forget ADDRESS | type [TEXT]]")
+    }
     let (mut verb, args) = match args {
         [v, rest @ ..] if flag(v).is_none() => (v.clone(), rest),
         _ => (String::new(), args),
@@ -80,12 +82,12 @@ pub(crate) fn keyboard(g: &Global, args: &[String]) -> Result<()> {
         let mut it = args.iter();
         while let Some(a) = it.next() {
             match flag(a) {
-                Some("layout") => layout = it.next().cloned().ok_or_else(|| usage(USE))?,
+                Some("layout") => layout = it.next().cloned().ok_or_else(|| usage(use_text()))?,
                 Some("rate") => {
-                    rate = it.next().and_then(|r| r.parse().ok()).ok_or_else(|| usage(USE))?;
+                    rate = it.next().and_then(|r| r.parse().ok()).ok_or_else(|| usage(use_text()))?;
                 }
                 Some("pastes") => pastes = true,
-                Some(_) => return Err(usage(USE)),
+                Some(_) => return Err(usage(use_text())),
                 None => {
                     rest.push(a.clone());
                     rest.extend(it.by_ref().cloned());
@@ -112,15 +114,15 @@ pub(crate) fn keyboard(g: &Global, args: &[String]) -> Result<()> {
             }
             h.keyboard = Some(serde_json::Value::Object(k));
         }
-        _ if !layout.is_empty() || rate != 0 || pastes => return Err(usage(USE)),
+        _ if !layout.is_empty() || rate != 0 || pastes => return Err(usage(use_text())),
         "" | "off" | "pair" if rest.is_empty() => {}
         "accept" | "refuse" | "forget" if rest.len() == 1 => h.device = rest[0].clone(),
         "type" if rest.len() <= 1 => payload = text(&rest)?,
-        _ => return Err(usage(USE)),
+        _ => return Err(usage(use_text())),
     }
     let m = request(g, &Message::new(h, payload))?;
     if verb == "type" {
-        println!("Typed.");
+        println!("{}", tr!("Typed."));
         return Ok(());
     }
     let k = keyboard_of(m)?;
@@ -137,7 +139,7 @@ fn keyboard_of(m: Message) -> Result<Keyboard> {
         .status
         .and_then(|s| s.keyboard)
         .and_then(|k| serde_json::from_value::<Keyboard>(k).ok())
-        .ok_or_else(|| Error::msg("this computer cannot be a Bluetooth keyboard"))
+        .ok_or_else(|| Error::msg(tr!("this computer cannot be a Bluetooth keyboard")))
 }
 
 /// After cbb keyboard pair at a terminal: waits for a device to ask while
@@ -146,13 +148,13 @@ fn keyboard_of(m: Message) -> Result<Keyboard> {
 fn answer_pairing(g: &Global, k: &Keyboard) -> Result<()> {
     use std::io::{IsTerminal, Write};
     if !std::io::stdin().is_terminal() {
-        println!("When a device asks to pair, cbb keyboard shows it; cbb keyboard accept ADDRESS lets it.");
+        println!("{}", tr!("When a device asks to pair, cbb keyboard shows it; cbb keyboard accept ADDRESS lets it."));
         return Ok(());
     }
     let mut until = k.visible_until_ms;
     let asking = loop {
         if until == 0 || crate::update::now_ms() > until {
-            println!("No device asked to pair.");
+            println!("{}", tr!("No device asked to pair."));
             return Ok(());
         }
         std::thread::sleep(std::time::Duration::from_millis(500));
@@ -163,55 +165,54 @@ fn answer_pairing(g: &Global, k: &Keyboard) -> Result<()> {
         }
         until = k.visible_until_ms;
     };
-    print!("{} ({}) asks to pair with this keyboard. Let it? [y/N] ", asking.name, asking.address);
+    print!("{}", tr!("{} ({}) asks to pair with this keyboard. Let it? [y/N] ", asking.name, asking.address));
     std::io::stdout().flush().ok();
     let mut line = String::new();
-    std::io::stdin().read_line(&mut line).context("cannot read the answer")?;
+    std::io::stdin().read_line(&mut line).context(tr!("cannot read the answer"))?;
     let yes = matches!(line.trim(), "y" | "Y" | "yes" | "Yes");
     let verb = if yes { "accept" } else { "refuse" };
     let h = Header { op: "keyboard".into(), name: verb.into(), device: asking.address.clone(), ..Default::default() };
     request(g, &Message::new(h, Vec::new()))?;
-    println!("{}", if yes { "It pairs now; connect it from the device." } else { "Refused." });
+    println!("{}", if yes { tr!("It pairs now; connect it from the device.") } else { "Refused." });
     Ok(())
 }
 
 /// How the Bluetooth keyboard stands, as Go's keyboardLine.
 fn keyboard_line(k: &Keyboard) -> String {
     if !k.on {
-        return "The Bluetooth keyboard is off: cbb keyboard on makes this computer one, for a TV, a tablet or a computer near it.".into();
+        return tr!("The Bluetooth keyboard is off: cbb keyboard on makes this computer one, for a TV, a tablet or a computer near it.").into();
     }
     let mut line =
-        format!("The Bluetooth keyboard is on, typing in the {} layout at {} characters a second", k.layout, k.rate);
+        tr!("The Bluetooth keyboard is on, typing in the {} layout at {} characters a second", k.layout, k.rate);
     if k.pastes {
-        line += "; remote pastes go to the device it types into";
+        line += tr!("; remote pastes go to the device it types into");
     }
     if !k.problem.is_empty() {
-        return format!("{line}.\nIt does not run: {}", k.problem);
+        return tr!("{}.\nIt does not run: {}", line, k.problem);
     }
     if k.connected {
-        line += ". A device is connected";
+        line += tr!(". A device is connected");
     } else {
-        line += ". No device is connected; pair one with cbb keyboard pair, then connect it from the device";
+        line += tr!(". No device is connected; pair one with cbb keyboard pair, then connect it from the device");
     }
     if k.visible_until_ms != 0 {
         let t = crate::sys::local_time_at(k.visible_until_ms);
-        line += &format!(". New devices find it until {:02}:{:02}:{:02}", t.hour, t.minute, t.second);
+        line += &tr!(". New devices find it until {}:{}:{}", format!("{:02}", t.hour), format!("{:02}", t.minute), format!("{:02}", t.second));
     }
     line += ".";
     if let Some(a) = &k.asking {
-        line += &format!(
-            "\n{} ({}) asks to pair: cbb keyboard accept {} lets it, cbb keyboard refuse {} does not.",
-            a.name, a.address, a.address, a.address
-        );
+        line += &tr!("\n{} ({}) asks to pair: cbb keyboard accept {} lets it, cbb keyboard refuse {} does not.", a.name, a.address, a.address, a.address);
     }
     for h in &k.hosts {
-        line += &format!("\nPaired: {} ({}); cbb keyboard forget {} removes it.", h.name, h.address, h.address);
+        line += &tr!("\nPaired: {} ({}); cbb keyboard forget {} removes it.", h.name, h.address, h.address);
     }
     line
 }
 
 /// What cbb remote takes, as Go's remoteUsage.
-const REMOTE_USE: &str = "cbb remote [add [-appletv | -roku -consent] [-name NAME] ADDRESS | code | cancel | remove TV | pastes TV on|off | type [-tv TV] [TEXT]]";
+fn remote_use() -> &'static str {
+    tr!("cbb remote [add [-appletv | -roku -consent] [-name NAME] ADDRESS | code | cancel | remove TV | pastes TV on|off | type [-tv TV] [TEXT]]")
+}
 
 /// cbb remote: shows the TVs this device is the remote of, pairs with one,
 /// sends the remote pastes to one, or types a text on one, as Go's
@@ -226,9 +227,9 @@ pub(crate) fn remote(g: &Global, args: &[String]) -> Result<()> {
             Some("roku") => roku = true,
             Some("appletv") => apple = true,
             Some("consent") => consent = true,
-            Some("name") => name = it.next().cloned().ok_or_else(|| usage(REMOTE_USE))?,
-            Some("tv") => tv = it.next().cloned().ok_or_else(|| usage(REMOTE_USE))?,
-            Some(_) => return Err(usage(REMOTE_USE)),
+            Some("name") => name = it.next().cloned().ok_or_else(|| usage(remote_use()))?,
+            Some("tv") => tv = it.next().cloned().ok_or_else(|| usage(remote_use()))?,
+            Some(_) => return Err(usage(remote_use())),
             None => words.push(a.clone()),
         }
     }
@@ -240,7 +241,7 @@ pub(crate) fn remote(g: &Global, args: &[String]) -> Result<()> {
         || verb != "type" && !tv.is_empty()
         || roku && apple
     {
-        return Err(usage(REMOTE_USE));
+        return Err(usage(remote_use()));
     }
     let mut h = Header { op: "remote".into(), name: verb.clone(), ..Default::default() };
     let mut payload = Vec::new();
@@ -259,14 +260,14 @@ pub(crate) fn remote(g: &Global, args: &[String]) -> Result<()> {
         ("code", []) => {
             use std::io::{IsTerminal, Write};
             if std::io::stdin().is_terminal() {
-                print!("Code the TV shows: ");
+                print!("{}", tr!("Code the TV shows: "));
                 std::io::stdout().flush().ok();
             }
             let mut line = String::new();
-            std::io::stdin().read_line(&mut line).context("cannot read the code")?;
+            std::io::stdin().read_line(&mut line).context(tr!("cannot read the code"))?;
             h.code = line.trim().to_string();
             if h.code.is_empty() {
-                return Err(usage(REMOTE_USE));
+                return Err(usage(remote_use()));
             }
         }
         ("remove", [tv]) => h.device = tv.clone(),
@@ -275,13 +276,13 @@ pub(crate) fn remote(g: &Global, args: &[String]) -> Result<()> {
             h.device = tv;
             payload = text(r)?;
         }
-        _ => return Err(usage(REMOTE_USE)),
+        _ => return Err(usage(remote_use())),
     }
     let m = request(g, &Message::new(h, payload))?;
     match verb.as_str() {
-        "type" => println!("Typed."),
-        "add" if apple => println!("The Apple TV shows a PIN now: run cbb remote code and type it within two minutes."),
-        "add" if !roku => println!("The TV shows a code now: run cbb remote code and type it within two minutes."),
+        "type" => println!("{}", tr!("Typed.")),
+        "add" if apple => println!("{}", tr!("The Apple TV shows a PIN now: run cbb remote code and type it within two minutes.")),
+        "add" if !roku => println!("{}", tr!("The TV shows a code now: run cbb remote code and type it within two minutes.")),
         _ => {
             let tvs: Vec<Tv> = m
                 .header
@@ -297,20 +298,20 @@ pub(crate) fn remote(g: &Global, args: &[String]) -> Result<()> {
 /// The TVs, one a line, as Go's remoteLines.
 fn remote_lines(tvs: &[Tv]) -> String {
     if tvs.is_empty() {
-        return "This device is the remote of no TV: cbb remote add ADDRESS pairs with an Android TV or a Google TV, cbb remote add -appletv ADDRESS with an Apple TV, cbb remote add -roku -consent ADDRESS takes a Roku.\n".into();
+        return tr!("This device is the remote of no TV: cbb remote add ADDRESS pairs with an Android TV or a Google TV, cbb remote add -appletv ADDRESS with an Apple TV, cbb remote add -roku -consent ADDRESS takes a Roku.\n").into();
     }
     let mut w = String::new();
     for t in tvs {
         let kind = match t.kind.as_str() {
-            "roku" => "Roku, plain HTTP",
-            "appletv" => "Apple TV",
-            _ => "Android TV",
+            "roku" => tr!("Roku, plain HTTP"),
+            "appletv" => tr!("Apple TV"),
+            _ => tr!("Android TV"),
         };
         if t.pairing {
             let what = if t.kind == "appletv" { "a PIN" } else { "a code" };
-            w += &format!("Pairing with the TV at {}: it shows {what} for cbb remote code.\n", t.host);
+            w += &tr!("Pairing with the TV at {}: it shows {} for cbb remote code.\n", t.host, what);
         } else if t.pastes {
-            w += &format!("{} ({kind}) at {}: remote pastes go to it.\n", t.name, t.host);
+            w += &tr!("{} ({}) at {}: remote pastes go to it.\n", t.name, kind, t.host);
         } else {
             w += &format!("{} ({kind}) at {}.\n", t.name, t.host);
         }

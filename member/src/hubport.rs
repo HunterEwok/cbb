@@ -70,9 +70,9 @@ impl Script {
             .args(args)
             .stderr(std::process::Stdio::null())
             .output()
-            .map_err(|e| Error::msg(format!("firewall.sh: {e}")))?;
+            .map_err(|e| Error::msg(tr!("firewall.sh: {}", e)))?;
         if !out.status.success() {
-            return Err(Error::msg(format!("firewall.sh {}: {}", args.join(" "), out.status)));
+            return Err(Error::msg(tr!("firewall.sh {}: {}", args.join(" "), out.status)));
         }
         Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
     }
@@ -80,7 +80,7 @@ impl Script {
 
 impl Firewall for Script {
     fn name(&self) -> &'static str {
-        "the firewall"
+        tr!("the firewall")
     }
 
     fn active(&self) -> bool {
@@ -111,9 +111,7 @@ impl Firewall for Script {
 const HUB_RULE: &str = "cbb-hub";
 
 fn windows_rule(port: i64) -> String {
-    format!(
-        "New-NetFirewallRule -Name '{HUB_RULE}' -Group 'cbb' -DisplayName 'CBB hub (UDP {port})' -Direction Inbound -Action Allow -Protocol UDP -LocalPort {port} -Program \"$env:ProgramFiles\\cbb\\cbb.exe\" -Profile Any"
-    )
+    tr!("New-NetFirewallRule -Name '{}' -Group 'cbb' -DisplayName 'CBB hub (UDP {})' -Direction Inbound -Action Allow -Protocol UDP -LocalPort {} -Program \"$env:ProgramFiles\\cbb\\cbb.exe\" -Profile Any", HUB_RULE, port, port)
 }
 
 /// Windows Firewall, always on.
@@ -121,7 +119,7 @@ struct WindowsFirewall;
 
 impl Firewall for WindowsFirewall {
     fn name(&self) -> &'static str {
-        "Windows Firewall"
+        tr!("Windows Firewall")
     }
 
     fn active(&self) -> bool {
@@ -129,24 +127,19 @@ impl Firewall for WindowsFirewall {
     }
 
     fn opened(&self) -> i64 {
-        powershell(&format!(
-            "[string](Get-NetFirewallRule -Name '{HUB_RULE}' -ErrorAction SilentlyContinue | Get-NetFirewallPortFilter).LocalPort"
-        ))
+        powershell(&tr!("[string](Get-NetFirewallRule -Name '{}' -ErrorAction SilentlyContinue | Get-NetFirewallPortFilter).LocalPort", HUB_RULE))
         .ok()
         .and_then(|p| p.parse().ok())
         .unwrap_or(0)
     }
 
     fn open(&self, port: i64) -> Result<()> {
-        let script = format!(
-            "$ErrorActionPreference = 'Stop'\nRemove-NetFirewallRule -Name '{HUB_RULE}' -ErrorAction SilentlyContinue\n{} -Description 'The group''s devices away from home reach the CBB hub here, through its WireGuard tunnel.' | Out-Null\n",
-            windows_rule(port)
-        );
+        let script = tr!("$ErrorActionPreference = 'Stop'\nRemove-NetFirewallRule -Name '{}' -ErrorAction SilentlyContinue\n{} -Description 'The group''s devices away from home reach the CBB hub here, through its WireGuard tunnel.' | Out-Null\n", HUB_RULE, windows_rule(port));
         powershell(&script).map(|_| ())
     }
 
     fn close(&self) -> Result<()> {
-        powershell(&format!("Remove-NetFirewallRule -Name '{HUB_RULE}' -ErrorAction SilentlyContinue")).map(|_| ())
+        powershell(&tr!("Remove-NetFirewallRule -Name '{}' -ErrorAction SilentlyContinue", HUB_RULE)).map(|_| ())
     }
 
     fn commands(&self, port: i64) -> Vec<String> {
@@ -167,18 +160,22 @@ pub(crate) fn system() -> Option<Box<dyn Firewall>> {
 
 /// Who may change the firewall.
 #[cfg(not(windows))]
-const ADMIN_NAME: &str = "root (sudo)";
+fn admin_name() -> &'static str {
+    tr!("root (sudo)")
+}
 #[cfg(windows)]
-const ADMIN_NAME: &str = "an administrator";
+fn admin_name() -> &'static str {
+    tr!("an administrator")
+}
 
 /// What closes the hub's port that cbb opened.
 #[cfg(not(windows))]
 fn close_hint() -> String {
-    format!("run sudo sh {} hub-close", firewall_script())
+    tr!("run sudo sh {} hub-close", firewall_script())
 }
 #[cfg(windows)]
 fn close_hint() -> String {
-    "run Remove-NetFirewallRule -Name cbb-hub in a PowerShell opened as administrator".into()
+    tr!("run Remove-NetFirewallRule -Name cbb-hub in a PowerShell opened as administrator").into()
 }
 
 /// The UDP port a hub reached at its own address takes its clients on, or
@@ -208,59 +205,54 @@ pub(crate) fn sync(
         if !elevated {
             let _ = writeln!(
                 out,
-                "The firewall still lets the internet reach UDP port {have}, which this device no longer needs; {}, or run cbb global again as {ADMIN_NAME}.",
-                close_hint()
-            );
+                "{}", tr!("The firewall still lets the internet reach UDP port {}, which this device no longer needs; {}, or run cbb global again as {}.", have, close_hint(), admin_name()));
         } else if let Err(e) = fw.close() {
-            let _ = writeln!(out, "Closing UDP port {have} in {} failed: {}", fw.name(), e.message());
+            let _ = writeln!(out, "{}", tr!("Closing UDP port {} in {} failed: {}", have, fw.name(), e.message()));
         }
     }
     if want == 0 || !fw.active() {
         return;
     }
-    let _ = writeln!(out, "Firewall: the hub's clients reach this device from the internet. CBB requires this rule:");
+    let _ = writeln!(out, "{}", tr!("Firewall: the hub's clients reach this device from the internet. CBB requires this rule:"));
     let _ = writeln!(
         out,
-        "  1. Allow incoming UDP {want} from any address. Purpose: the group's WireGuard tunnel; it answers only the group's devices."
-    );
+        "{}", tr!("  1. Allow incoming UDP {} from any address. Purpose: the group's WireGuard tunnel; it answers only the group's devices.", want));
     let mut yes = mode == "yes";
-    let mut how = " (-firewall yes)";
+    let mut how = tr!(" (-firewall yes)");
     if mode == "ask" {
         how = "";
         if !elevated {
-            let _ = writeln!(out, "Only {ADMIN_NAME} can add it.");
+            let _ = writeln!(out, "{}", tr!("Only {} can add it.", admin_name()));
         } else {
             let _ = write!(
                 out,
-                "With Yes, CBB adds it now and removes it when this device stops being the hub.\nAdd this rule now? [y/N] "
-            );
+                "{}", tr!("With Yes, CBB adds it now and removes it when this device stops being the hub.\nAdd this rule now? [y/N] "));
             let _ = out.flush();
             match ask() {
                 Some(line) => yes = matches!(line.trim().to_lowercase().as_str(), "y" | "yes"),
                 None => {
-                    let _ = writeln!(out, "\nNo answer; taken as No.");
+                    let _ = writeln!(out, "{}", tr!("\nNo answer; taken as No."));
                 }
             }
         }
     }
     if yes && elevated && fw.open(want).is_ok() {
-        let _ = writeln!(out, "Added the rule above{how}.");
-        let _ = writeln!(out, "A router in front of this device must forward UDP {want} to it as well.");
+        let _ = writeln!(out, "{}", tr!("Added the rule above{}.", how));
+        let _ = writeln!(out, "{}", tr!("A router in front of this device must forward UDP {} to it as well.", want));
         return;
     }
     let _ = writeln!(
         out,
-        "No firewall rule was added. The hub's clients reach it only while the firewall allows the rule above."
-    );
+        "{}", tr!("No firewall rule was added. The hub's clients reach it only while the firewall allows the rule above."));
     let cmds = fw.commands(want);
     if !cmds.is_empty() {
-        let _ = writeln!(out, "To add it by hand, run:");
+        let _ = writeln!(out, "{}", tr!("To add it by hand, run:"));
         for c in cmds {
             let _ = writeln!(out, "{c}");
         }
     }
-    let _ = writeln!(out, "To let CBB add it, run cbb global hub again with -firewall yes as {ADMIN_NAME}.");
-    let _ = writeln!(out, "A router in front of this device must forward UDP {want} to it as well.");
+    let _ = writeln!(out, "{}", tr!("To let CBB add it, run cbb global hub again with -firewall yes as {}.", admin_name()));
+    let _ = writeln!(out, "{}", tr!("A router in front of this device must forward UDP {} to it as well.", want));
 }
 
 #[cfg(test)]
@@ -330,7 +322,7 @@ mod tests {
         let mut out = Vec::new();
         sync(&fw, false, Some(&hub(8764)), "yes", &mut out, &mut || panic!("asked"));
         let text = String::from_utf8(out).unwrap();
-        assert!(fw.opened() == 0 && text.contains(&format!("as {ADMIN_NAME}.")), "{text}");
+        assert!(fw.opened() == 0 && text.contains(&format!("as {}.", admin_name())), "{text}");
         // -firewall yes with root, but the firewall refuses.
         let fw = Fake { fail: true, ..Default::default() };
         let mut out = Vec::new();

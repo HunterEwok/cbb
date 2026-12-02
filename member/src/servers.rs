@@ -67,9 +67,7 @@ fn beside_of(exe: &Path, program: &str) -> Option<PathBuf> {
 /// code, as the Go cbb's cmdInstall.
 pub(crate) fn install(args: &[String]) -> Result<()> {
     if !cfg!(windows) {
-        eprintln!(
-            "cbb: cbb install is for Windows; on Linux and macOS run packaging/<os>/install.sh from the release archive, or use Homebrew"
-        );
+        eprintln!("{}", tr!("cbb: cbb install is for Windows; on Linux and macOS run packaging/<os>/install.sh from the release archive, or use Homebrew"));
         std::process::exit(2);
     }
     let exe = std::env::current_exe().map_err(|e| Error::msg(format!("cannot find this program: {e}")))?;

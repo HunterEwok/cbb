@@ -157,7 +157,7 @@ func wrongSecret(text string) (string, error) {
 	return prefix + base64.RawURLEncoding.EncodeToString(b), nil
 }
 
-var validUntil = regexp.MustCompile(`valid until (\d\d):(\d\d) on ([A-Z][a-z]{2}) (\d+)`)
+var validUntil = regexp.MustCompile(`valid until (\d{4}-\d\d-\d\d) (\d\d):(\d\d)`)
 
 // left is how long the invitation is valid, from the time cbb invite
 // printed in the hub's local time, read against the hub's clock.
@@ -166,7 +166,7 @@ func (inv *invitation) left(ctx context.Context) (time.Duration, error) {
 	if m == nil {
 		return 0, fmt.Errorf("cbb invite printed no time it is valid until: %q", inv.output())
 	}
-	out, err := Run(ctx, inv.hub, fmt.Sprintf("date -d '%s %s %s:%s' +%%s && date +%%s", m[3], m[4], m[1], m[2]), "")
+	out, err := Run(ctx, inv.hub, fmt.Sprintf("date -d '%s %s:%s' +%%s && date +%%s", m[1], m[2], m[3]), "")
 	if err != nil {
 		return 0, err
 	}

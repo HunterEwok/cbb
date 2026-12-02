@@ -184,7 +184,7 @@ impl std::fmt::Display for Failure {
             PairError::Declined => "the other end declined",
             PairError::Taken => "the device's ID is taken",
         };
-        write!(f, "{why} (pairing error {})", self.0.code())
+        write!(f, "{}", tr!("{} (pairing error {})", why, self.0.code()))
     }
 }
 

@@ -114,7 +114,7 @@ fn check_signed(
     }
     let z = release::check_zxnext(&keys, &list, roots, now_ms, installed).map_err(|e| Error::msg(e.message()))?;
     for f in &z.files {
-        write!(out, "CBBL {} {} {} {}\r", f.name, f.size, f.crc32, f.sha256).context("cannot write the list")?;
+        write!(out, "{}", tr!("CBBL {} {} {} {}\r", f.name, f.size, f.crc32, f.sha256)).context("cannot write the list")?;
     }
     Ok(())
 }

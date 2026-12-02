@@ -25,7 +25,7 @@ pub fn run(socket: &Path) -> Result<()> {
         // Without its log the agent still links the clipboard; it says so
         // where standard error goes.
         if let Err(e) = crate::logfile::set(&log) {
-            eprintln!("cbb: the log: {}", e.for_user());
+            eprintln!("{}", tr!("cbb: the log: {}", e.for_user()));
         }
     }
     let path = helper::locate()

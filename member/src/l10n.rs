@@ -1,10 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! The command line in the user's language (docs/roadmap.md, item 49): the
-//! language comes from the locale (`LANGUAGE`, `LC_ALL`, `LC_MESSAGES`,
-//! `LANG`, as gettext reads them), and English where the project has no
-//! translation. The translations are `member/l10n/<language>.json`, each an
+//! The command line in the user's language (docs/roadmap.md, item 49), chosen
+//! as every console program and installer of the project chooses it
+//! (packaging/l10n.sh, packaging/windows/l10n.ps1): `CBB_LANG` when it is
+//! set; else the locale (`LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LANG`, as
+//! gettext reads them; C and POSIX are English); else, when the locale is
+//! empty, the system's language (a Mac's first language in its settings, as
+//! the user who ran sudo has them; Windows' display language; the system
+//! locale of /etc/locale.conf or /etc/default/locale elsewhere); else
+//! English, as for a language the project has no translation for. The translations are `member/l10n/<language>.json`, each an
 //! object from the English text to the translated one; a text is written
 //! with `tr!`, whose `{}` take the arguments in order and `{0}`, `{1}` by
 //! their place, so that a translation may put them in another order.
@@ -74,17 +79,106 @@ fn lang() -> &'static str {
     static LANG: OnceLock<&'static str> = OnceLock::new();
     LANG.get_or_init(|| {
         let var = |k: &str| std::env::var(k).ok();
-        // LANGUAGE counts only when the locale is not C, as in gettext.
-        let locale = [var("LC_ALL"), var("LC_MESSAGES"), var("LANG")];
-        let c = pick(&locale) == "en"
-            && locale.iter().flatten().find(|v| !v.is_empty()).is_none_or(|v| v == "C" || v == "POSIX");
-        if c {
-            return "en";
-        }
-        let mut all = vec![var("LANGUAGE")];
-        all.extend(locale);
-        pick(&all)
+        choose(
+            var("CBB_LANG"),
+            &[var("LANGUAGE"), var("LC_ALL"), var("LC_MESSAGES"), var("LANG")],
+            system_language,
+        )
     })
+}
+
+/// The language from CBB_LANG, the locale's variables (LANGUAGE, LC_ALL,
+/// LC_MESSAGES, LANG) and, only when the locale is empty, the system's.
+fn choose(cbb_lang: Option<String>, env: &[Option<String>; 4], system: impl FnOnce() -> Option<String>) -> &'static str {
+    if let Some(l) = cbb_lang.filter(|l| !l.is_empty()) {
+        return pick(&[Some(l)]);
+    }
+    let locale = &env[1..];
+    let Some(first) = locale.iter().flatten().find(|v| !v.is_empty()) else {
+        return pick(&[system()]);
+    };
+    // LANGUAGE counts only when the locale is not C, as in gettext.
+    if is_c(first) {
+        return "en";
+    }
+    pick(env)
+}
+
+/// Whether a locale is C or POSIX, in which LANGUAGE does not count.
+fn is_c(locale: &str) -> bool {
+    locale == "C" || locale.starts_with("C.") || locale == "POSIX"
+}
+
+/// The system's language when the locale says none, as packaging/l10n.sh
+/// reads it.
+#[cfg(target_os = "macos")]
+fn system_language() -> Option<String> {
+    // The languages of the user who ran sudo, since root has none set.
+    let sudo_user = std::env::var("SUDO_USER").ok().filter(|u| !u.is_empty());
+    let mut cmd = match sudo_user {
+        Some(u) if unsafe { libc::geteuid() } == 0 => {
+            let mut c = std::process::Command::new("/usr/bin/sudo");
+            c.args(["-n", "-u", &u, "/usr/bin/defaults"]);
+            c
+        }
+        _ => std::process::Command::new("/usr/bin/defaults"),
+    };
+    let out = cmd.args(["read", "-g", "AppleLanguages"]).stderr(std::process::Stdio::null()).output().ok()?;
+    first_apple_language(&String::from_utf8_lossy(&out.stdout))
+}
+
+/// The first language of `defaults read -g AppleLanguages`, a list such as
+/// `(\n    "ru-GB",\n    "en-GB"\n)`.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn first_apple_language(list: &str) -> Option<String> {
+    list.lines().find_map(|l| {
+        let l = l.trim_start().trim_start_matches('"');
+        let end = l.find(|c: char| !(c.is_ascii_alphabetic() || c == '-')).unwrap_or(l.len());
+        (end > 0 && l.starts_with(|c: char| c.is_ascii_alphabetic())).then(|| l[..end].to_string())
+    })
+}
+
+#[cfg(windows)]
+fn system_language() -> Option<String> {
+    use windows_sys::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
+    let (mut count, mut len) = (0u32, 0u32);
+    // SAFETY: the first call asks only for the length of the list.
+    if unsafe { GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &mut count, std::ptr::null_mut(), &mut len) } == 0 || len == 0 {
+        return None;
+    }
+    let mut buf = vec![0u16; len as usize];
+    // SAFETY: buf holds len UTF-16 units, as the first call asked for.
+    if unsafe { GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &mut count, buf.as_mut_ptr(), &mut len) } == 0 {
+        return None;
+    }
+    // A list of names, each ended by a NUL; the first is the display language.
+    let first: Vec<u16> = buf.iter().copied().take_while(|&c| c != 0).collect();
+    Some(String::from_utf16_lossy(&first)).filter(|l| !l.is_empty())
+}
+
+#[cfg(not(any(target_os = "macos", windows)))]
+fn system_language() -> Option<String> {
+    ["/etc/locale.conf", "/etc/default/locale"]
+        .iter()
+        .find_map(|f| std::fs::read_to_string(f).ok().and_then(|text| system_locale(&text)))
+}
+
+/// The locale a system locale file sets (KEY=value lines, values maybe
+/// quoted), in the variables' order of precedence.
+#[cfg_attr(any(target_os = "macos", windows), allow(dead_code))]
+fn system_locale(text: &str) -> Option<String> {
+    let get = |key: &str| {
+        text.lines().find_map(|l| {
+            let v = l.trim().strip_prefix(key)?.strip_prefix('=')?;
+            Some(v.trim().trim_matches(['"', '\'']).to_string()).filter(|v| !v.is_empty())
+        })
+    };
+    let locale = [get("LC_ALL"), get("LC_MESSAGES"), get("LANG")];
+    let first = locale.iter().flatten().next()?.clone();
+    match get("LANGUAGE") {
+        Some(list) if !is_c(&first) => Some(list),
+        _ => Some(first),
+    }
 }
 
 /// The translation of an English text into the language, if there is one.
@@ -170,7 +264,7 @@ fn places(template: &str) -> Vec<usize> {
 
 #[cfg(test)]
 mod tests {
-    use super::{CATALOGS, fill, lookup, pick, places};
+    use super::{CATALOGS, choose, fill, first_apple_language, lookup, pick, places, system_locale};
     use std::collections::{BTreeSet, HashMap};
 
     fn s(v: &str) -> Option<String> {
@@ -188,6 +282,40 @@ mod tests {
         assert_eq!(pick(&[s("C.UTF-8"), s("zh_CN")]), "en");
         assert_eq!(pick(&[s("zh-Hans")]), "zh");
         assert_eq!(pick(&[None, None]), "en");
+    }
+
+    /// CBB_LANG first, then the locale, then the system's language only
+    /// when the locale is empty; C is English and keeps the system out.
+    #[test]
+    fn chooses_like_the_installers() {
+        let none: [Option<String>; 4] = [None, None, None, None];
+        let ru = || s("ru-GB");
+        assert_eq!(choose(s("he"), &[None, None, None, s("ru_RU.UTF-8")], ru), "he");
+        assert_eq!(choose(s("fr"), &none, ru), "en");
+        assert_eq!(choose(s(""), &[None, None, None, s("es_ES.UTF-8")], ru), "es");
+        assert_eq!(choose(None, &[None, None, None, s("en_GB.UTF-8")], ru), "en");
+        assert_eq!(choose(None, &[s("zh:en"), None, None, s("en_GB.UTF-8")], ru), "zh");
+        assert_eq!(choose(None, &[s("zh"), None, None, s("C.UTF-8")], ru), "en");
+        assert_eq!(choose(None, &[s("zh"), None, None, s("POSIX")], ru), "en");
+        assert_eq!(choose(None, &none, ru), "ru");
+        assert_eq!(choose(None, &[s("zh"), s(""), None, None], ru), "ru");
+        assert_eq!(choose(None, &none, || None), "en");
+        assert_eq!(choose(None, &none, || s("fr-FR")), "en");
+    }
+
+    /// A Mac's list, Windows' name and a system locale file are read as the
+    /// installers read them.
+    #[test]
+    fn reads_the_system_language() {
+        assert_eq!(first_apple_language("(\n    \"ru-GB\",\n    \"en-GB\"\n)\n").as_deref(), Some("ru-GB"));
+        assert_eq!(first_apple_language("(\n    \"zh-Hans-CN\"\n)").as_deref(), Some("zh-Hans-CN"));
+        assert_eq!(first_apple_language("(\n    en\n)").as_deref(), Some("en"));
+        assert_eq!(first_apple_language(""), None);
+        assert_eq!(system_locale("# set by localectl\nLANG=\"ru_RU.UTF-8\"\n").as_deref(), Some("ru_RU.UTF-8"));
+        assert_eq!(system_locale("LANG=en_US.UTF-8\nLC_MESSAGES=he_IL.UTF-8\n").as_deref(), Some("he_IL.UTF-8"));
+        assert_eq!(system_locale("LANG=es_ES.UTF-8\nLANGUAGE=sw:es\n").as_deref(), Some("sw:es"));
+        assert_eq!(system_locale("LANG=C.UTF-8\nLANGUAGE=ru\n").as_deref(), Some("C.UTF-8"));
+        assert_eq!(system_locale("LC_TIME=ru_RU.UTF-8\n"), None);
     }
 
     /// The arguments go in order, or by their place.

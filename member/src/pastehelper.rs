@@ -856,7 +856,7 @@ mod tests {
     #[test]
     fn pastes_into_tmux() {
         if Command::new("tmux").arg("-V").output().is_err() {
-            eprintln!("no tmux here");
+            eprintln!("{}", tr!("no tmux here"));
             return;
         }
         let dir = fresh("tmux");

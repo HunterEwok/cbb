@@ -67,7 +67,7 @@ func checkAppTranslations(contents map[string][]byte) []string {
 			problems = append(problems, checkAndroidStrings(name, contents)...)
 		}
 	}
-	for _, dir := range []string{"apps/desktop/frontend/l10n", "member/l10n"} {
+	for _, dir := range []string{"apps/desktop/frontend/l10n", "member/l10n", "cmd/cbb-helper/l10n"} {
 		problems = append(problems, checkJSONTranslations(dir, contents)...)
 	}
 	return problems

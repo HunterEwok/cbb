@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"slices"
 	"strings"
+	"sync/atomic"
 )
 
 // What changes the group goes to the service's admin socket, which only the
@@ -52,6 +53,19 @@ func needsRoot(args []string) bool {
 	return len(args) > 0 && (args[0] == "update" || args[0] == "pair" && slices.Contains(args, "-app"))
 }
 
+// cbbLang is the window's language, which the cbb it runs speaks too
+// (CBB_LANG), so that what cbb says in the window is in the same language.
+var cbbLang atomic.Value
+
+// langEnv is CBB_LANG for the cbb the window runs, empty before the window
+// has a language.
+func langEnv() string {
+	if l, _ := cbbLang.Load().(string); l != "" {
+		return "CBB_LANG=" + l
+	}
+	return ""
+}
+
 // runAsUser runs cbb as the user, which reaches the service's control
 // socket; the service has the system confirm the action.
 func runAsUser(cbb string, args []string, input string, details bool) error {
@@ -60,6 +74,9 @@ func runAsUser(cbb string, args []string, input string, details bool) error {
 	}
 	cmd := exec.Command(cbb, args...)
 	cmd.Env = append(os.Environ(), "CBB_DEBUG="+map[bool]string{true: "1", false: "0"}[details])
+	if l := langEnv(); l != "" {
+		cmd.Env = append(cmd.Env, l)
+	}
 	if input != "" {
 		cmd.Stdin = strings.NewReader(input)
 	}

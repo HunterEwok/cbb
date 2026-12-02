@@ -40,7 +40,7 @@ func run(args []string, in io.Reader, out, errw io.Writer, terminal bool) int {
 		return runUinput(context.Background(), errw)
 	}
 	if len(args) > 0 || terminal {
-		fmt.Fprintln(errw, "cbb-helper: the service cbb starts this program itself; run cbb instead")
+		fmt.Fprintln(errw, "cbb-helper: "+tr("the service cbb starts this program itself; run cbb instead"))
 		return 2
 	}
 	if n := testhook.Note(); n != "" {
