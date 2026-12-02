@@ -182,6 +182,75 @@ jobs:
           docker buildx imagetools create "$@" "$want"
           echo "tagged $want as $*"
 
+  rustore:
+    # The Android bundle to RuStore: the release run's rustore artifact (the
+    # fdroid build signed with RuStore's upload key), checked, sent as a new
+    # version with the ru-RU "What's new" of its version code, and put to
+    # RuStore's moderation; it goes on sale when it passes
+    # (docs/maintainers/maintaining.md, "RuStore"). A pre-release stays out.
+    # Run by hand from main, it only checks that RuStore takes the API key.
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: release # RuStore's API key
+    permissions:
+      contents: read
+      actions: read # the release run's artifact
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: the bundle of the release run, and its "What's new"
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The release run of this tag's commit that succeeded last.
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?event=push&head_sha=$GITHUB_SHA&per_page=100" \
+            --jq '[.workflow_runs[] | select(.path == ".github/workflows/release.yml" and .conclusion == "success")][0].id // empty')
+          if [ -z "$run" ]; then
+            echo "::error::no successful release run for $GITHUB_REF_NAME ($GITHUB_SHA)"
+            exit 1
+          fi
+          # The artifact lives seven days (release.yml); a release published later goes to RuStore by hand.
+          gh run download "$run" --repo "$GITHUB_REPOSITORY" --name rustore --dir "$RUNNER_TEMP/rustore"
+          aab="$RUNNER_TEMP/rustore/cbb-rustore-android-${GITHUB_REF_NAME#v}.aab"
+          [ -f "$aab" ] || { echo "::error::the release run $run has no $(basename "$aab")"; exit 1; }
+          # Signed, and not with the release key, as release.yml checked when it signed it.
+          release_cert=$(sed -n 's/^AllowedAPKSigningKeys: //p' packaging/fdroid/tools.cbb.yml)
+          cert=$(cd apps/android && sh cert.sh "$aab")
+          if [ -z "$release_cert" ] || [ "$cert" = "$release_cert" ]; then
+            echo "::error::$(basename "$aab") is not signed with RuStore's upload key"
+            exit 1
+          fi
+          code=$(sed -n 's/^versionCode=//p' apps/android/version.properties)
+          name=$(sed -n 's/^versionName=//p' apps/android/version.properties)
+          if [ "v$name" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::apps/android/version.properties names $name, the tag $GITHUB_REF_NAME"
+            exit 1
+          fi
+          whatsnew=apps/android/app/fastlane/metadata/android/ru-RU/changelogs/$code.txt
+          [ -s "$whatsnew" ] || { echo "::error::no $whatsnew"; exit 1; }
+          { echo "AAB=$aab"; echo "WHATSNEW=$whatsnew"; } >>"$GITHUB_ENV"
+      - name: send it to RuStore's moderation
+        env:
+          RUSTORE_KEY_ID: ${{ secrets.CBB_RUSTORE_API_KEY_ID }}
+          RUSTORE_KEY: ${{ secrets.CBB_RUSTORE_API_KEY }}
+        run: |
+          if [ -z "$RUSTORE_KEY_ID" ] || [ -z "$RUSTORE_KEY" ]; then
+            if [ "$GITHUB_REF_TYPE" != tag ]; then
+              echo "::error::no CBB_RUSTORE_API_KEY_ID and CBB_RUSTORE_API_KEY in the secrets"
+              exit 1
+            fi
+            echo "::warning::no RuStore API key in the secrets; the bundle goes to RuStore by hand"
+            exit 0
+          fi
+          if [ "$GITHUB_REF_TYPE" != tag ]; then
+            sh packaging/rustore/upload.sh check
+          else
+            sh packaging/rustore/upload.sh "$AAB" "$WHATSNEW"
+          fi
+
   release-check:
     # The published release as a whole (the bench's I22): release-sign verify
     # checks the signed manifest against the files and SHA256SUMS, each file
