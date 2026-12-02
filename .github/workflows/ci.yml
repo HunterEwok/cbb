@@ -2189,6 +2189,24 @@ jobs:
           # Every processor the phone app's APKs and bundles carry libraries for has the
           # core (abis.sh), as the release checks before a store sees them.
           sh abis.sh app/build/outputs/apk/*/release/*.apk app/build/outputs/bundle/*Release/*.aab
+          # The release reads each APK's and bundle's certificate with cert.sh, a path a
+          # release's rehearsal never takes (it has no keys); here it reads the debug key's
+          # from a debug APK, and from a bundle signed with it, as the debug keystore has it.
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          export APKSIGNER
+          debug_cert=$(keytool -exportcert -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey |
+            sha256sum | cut -d' ' -f1)
+          cp app/build/outputs/bundle/fdroidRelease/app-fdroid-release.aab "$RUNNER_TEMP/debug-signed.aab"
+          jarsigner -keystore "$HOME/.android/debug.keystore" -storepass android "$RUNNER_TEMP/debug-signed.aab" androiddebugkey >/dev/null
+          for f in app/build/outputs/apk/full/debug/app-full-debug.apk wear/build/outputs/apk/debug/wear-debug.apk "$RUNNER_TEMP/debug-signed.aab"; do
+            cert=$(sh cert.sh "$f")
+            [ "$cert" = "$debug_cert" ] || { echo "::error::cert.sh read $cert from $f, not the debug key's $debug_cert"; exit 1; }
+          done
+          # An unsigned bundle is refused.
+          if sh cert.sh app/build/outputs/bundle/fdroidRelease/app-fdroid-release.aab 2>/dev/null; then
+            echo "::error::cert.sh took an unsigned bundle"
+            exit 1
+          fi
       # What the phone and the watch share (WatchState and the design), for the
       # coverage job's row kotlin-watch.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
