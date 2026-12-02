@@ -8,8 +8,8 @@ import org.junit.Test
 
 class KeepWindowTest {
     /**
-     * A timed admin key signs without the app's prompt only within five
-     * minutes after that prompt: never before the first one (the screen
+     * A timed admin key signs without the app's prompt only within 30
+     * seconds after that prompt: never before the first one (the screen
      * unlock opens the Keystore, not the app), and never on a clock that
      * went back.
      */
@@ -19,10 +19,11 @@ class KeepWindowTest {
         assertFalse("closed before the first prompt", w.isOpen(1_000))
         w.opened(1_000)
         assertTrue(w.isOpen(1_000))
-        assertTrue(w.isOpen(1_000 + 299_999))
-        assertFalse("five minutes at most", w.isOpen(1_000 + 300_000))
+        assertTrue(w.isOpen(1_000 + 29_999))
+        assertFalse("30 seconds at most", w.isOpen(1_000 + 30_000))
         assertFalse("not before the prompt", w.isOpen(999))
         w.opened(400_000)
-        assertTrue(w.isOpen(600_000))
+        assertTrue(w.isOpen(420_000))
+        assertFalse(w.isOpen(430_000))
     }
 }
