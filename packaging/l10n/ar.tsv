@@ -53,6 +53,7 @@ this installer is for Linux, macOS and FreeBSD; on Windows use get.ps1	هذا ا
 tar is required	يلزم tar
 sha256sum or shasum is required	يلزم sha256sum أو shasum
 curl or wget is required	يلزم curl أو wget
+needs curl here: apk add curl	يلزم curl هنا: apk add curl
 CBB_VERSION must look like v1.2.3	يجب أن تكون CBB_VERSION بصيغة v1.2.3
 the signed %s file is not in the strict form of signed bodies; not installing	ملف %s الموقّع ليس بالصيغة الصارمة للمحتويات الموقّعة؛ لن يُثبَّت
 Not checked: the release's signature (CBB_VERIFY=skip).	لم يُتحقق: توقيع الإصدار (CBB_VERIFY=skip).
@@ -132,7 +133,7 @@ the service did not answer within 40 s: %s	لم تستجب الخدمة خلال
 see logread -e cbb	راجع logread -e cbb
 CBB is running on TCP port %s, on the lan zone. To remove it: sh /usr/share/cbb/uninstall.sh	يعمل CBB على منفذ TCP %s، في منطقة lan. لإزالته: sh /usr/share/cbb/uninstall.sh
 Packages from outside OpenWrt's feeds are left out by attended sysupgrade (ASU, owut): install it again after one.	الترقية المُساعَدة (ASU، owut) تستبعد الحزم التي ليست من مستودعات OpenWrt: ثبّته مرة أخرى بعد الترقية.
-Next: open a pairing window on a device of the group, then run su -s /bin/sh cbb -c 'cbb pair -code -name router' here and type the six digits it shows.	التالي: افتح نافذة الاقتران على جهاز من المجموعة، ثم شغّل هنا su -s /bin/sh cbb -c 'cbb pair -code -name router' واكتب الأرقام الستة التي تعرضها.
+Next: open a pairing window on a device of the group, then run cbb pair -code -name router here and type the six digits it shows.	التالي: افتح نافذة الاقتران على جهاز من المجموعة، ثم شغّل هنا cbb pair -code -name router واكتب الأرقام الستة التي تعرضها.
 CBB is removed. Its keys stay in /etc/cbb for a reinstall; --purge removes them.	أُزيل CBB. تبقى مفاتيحه في /etc/cbb لإعادة التثبيت؛ ويحذفها --purge.
 This device is in no group yet. Open a pairing window on a device of the group (cbb pair there), then type the six digits it shows here (--no-pair skips this).	هذا الجهاز ليس في أي مجموعة بعد. افتح نافذة الاقتران على جهاز من المجموعة (cbb pair هناك)، ثم اكتب هنا الأرقام الستة التي تعرضها (--no-pair يتخطّى ذلك).
 could not record how CBB was installed; cbb update takes it as get.sh	تعذّر تسجيل طريقة تثبيت CBB؛ سيعدّها cbb update تثبيتًا عبر get.sh

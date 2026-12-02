@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: f1e6aa4cb546 -->
+<!-- source: 837a8ded47c7 -->
 # इंस्टॉल करना
 
 उन लोगों के लिए जो किसी कंप्यूटर, राउटर या होम सर्वर पर Connect Beyond Borders इंस्टॉल, अपडेट, सत्यापित या हटा रहे हैं। फ़ोन, टैबलेट, घड़ी और टीवी ऐप्स के लिए [ऐप](apps.md) देखें।
@@ -132,8 +132,11 @@ OpenWrt 25.12 या नए (`apk` का उपयोग करने वाल
 SSH के ज़रिए `root` के रूप में कनेक्ट करें और चलाएँ:
 
 ```sh
-uclient-fetch -qO - https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | sh
+apk update && apk add curl
+curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | sh
 ```
+
+इंस्टॉलर और `cbb update` को curl चाहिए: OpenWrt का अपना `uclient-fetch` GitHub से डाउनलोड नहीं कर पाता, क्योंकि उसके हेडर उसकी पढ़ने की सीमा से लंबे हैं।
 
 इंस्टॉलर `cbb` (`cbb-helper` के बिना) को एक `procd` सेवा के रूप में सेट करता है जो केवल `lan` ज़ोन में सुनती है और `wan` पर कभी जवाब नहीं देती। कुंजियाँ `/etc/cbb/state` में रहती हैं, जिसे `sysupgrade` सुरक्षित रखता है; अटेंडेड sysupgrade (ASU या `owut`) के बाद इंस्टॉल कमांड फिर से चलाएँ। जब इसे इंटरैक्टिव टर्मिनल में चलाया जाता है, तो इंस्टॉलर तुरंत पेयरिंग शुरू करता है (`--no-pair` इसे छोड़ देता है)। अतिरिक्त ज़ोन (जैसे IoT नेटवर्क), फ़ायरवॉल विवरण और जाँचों के लिए [राउटर और FreeBSD](../admin/routers.md#openwrt) देखें।
 

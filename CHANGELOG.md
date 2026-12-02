@@ -15,6 +15,13 @@ All notable changes to cbb are documented in this file. The format follows
   of different groups never wait on each other; each address has one push with them at a time.
 
 ### Changed
+- On OpenWrt the installer and `cbb update` download with curl, which the install command now
+  adds first (`apk add curl`): the system's `uclient-fetch` gives up on GitHub's release
+  downloads. Without curl, `get.sh` says so at once. The first install on OpenWrt no longer
+  prints "Command failed: Not found".
+- The installers of Linux without `cbb-helper` and of OpenWrt now start pairing when the
+  device is in no group, reading the six digits from the terminal also under `curl ... | sh`;
+  on OpenWrt, which has no `su`, root pairs with `cbb pair -code -name router`.
 - On Linux the service lets the programs of a user in the socket's group use the app API, as
   the socket's own rules say; the limit is in the threat model.
 - A stopped group's members exchange only their records with a peer.

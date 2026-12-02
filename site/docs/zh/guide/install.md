@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: f1e6aa4cb546 -->
+<!-- source: 837a8ded47c7 -->
 # 安装
 
 写给在电脑、路由器或家用服务器上安装、更新、校验或卸载 Connect Beyond Borders 的人。手机、平板电脑、手表和电视应用见[应用](apps.md)。
@@ -132,8 +132,11 @@ cbb install
 以 `root` 身份通过 SSH 连接并运行：
 
 ```sh
-uclient-fetch -qO - https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | sh
+apk update && apk add curl
+curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | sh
 ```
+
+安装程序和 `cbb update` 需要 curl：OpenWrt 自带的 `uclient-fetch` 无法完成 GitHub 的下载，因为其响应头超出了它能读取的长度。
 
 安装程序会将 `cbb`（不含 `cbb-helper`）设置为一个 `procd` 服务，仅监听 `lan` 区域，绝不在 `wan` 上响应。密钥保存在 `/etc/cbb/state` 中，`sysupgrade` 会保留它；在执行有人值守的 sysupgrade（ASU 或 `owut`）后，请再次运行安装命令。在交互式终端中运行时，安装程序会立即开始配对（传入 `--no-pair` 可跳过）。关于其他区域（如 IoT 网络）、防火墙细节和检查项，见[路由器和 FreeBSD](../admin/routers.md#openwrt)。
 

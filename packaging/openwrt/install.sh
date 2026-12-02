@@ -159,7 +159,13 @@ if ! ubus call service list >/dev/null 2>&1; then
 	say "CBB is installed; procd is not running here, so it starts at the next boot."
 	exit 0
 fi
-/etc/init.d/cbb restart
+# restart stops first, and procd answers "Command failed: Not found" for a
+# service it does not run yet: the first install starts it instead.
+if ubus call service list '{"name":"cbb"}' 2>/dev/null | grep -q '"cbb"'; then
+	/etc/init.d/cbb restart
+else
+	/etc/init.d/cbb start
+fi
 
 answers() { # cbb
 	i=0
@@ -178,6 +184,7 @@ say "CBB is running on TCP port %s, on the lan zone. To remove it: sh /usr/share
 say "Packages from outside OpenWrt's feeds are left out by attended sysupgrade (ASU, owut): install it again after one."
 # shellcheck source=packaging/pair.sh
 . "$here/../pair.sh"
-if ! CBB_SOCKET=/var/run/cbb/control.sock pair_now /usr/bin/cbb cbb -name router; then
-	say "Next: open a pairing window on a device of the group, then run su -s /bin/sh cbb -c 'cbb pair -code -name router' here and type the six digits it shows."
+# OpenWrt has no su; root pairs through the service's socket.
+if ! CBB_SOCKET=/var/run/cbb/control.sock pair_now /usr/bin/cbb "" -name router; then
+	say "Next: open a pairing window on a device of the group, then run cbb pair -code -name router here and type the six digits it shows."
 fi
