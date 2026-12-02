@@ -34,7 +34,7 @@ fn read(dir: &Path) -> Result<State> {
     match std::fs::read(dir.join(FILE_NAME)) {
         Ok(d) => serde_json::from_slice(&d).context(FILE_NAME),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(State::default()),
-        Err(e) => Err(e).context(format!("cannot read {}", dir.join(FILE_NAME).display())),
+        Err(e) => Err(e).context(cbb_core::en!("cannot read {}", dir.join(FILE_NAME).display())),
     }
 }
 
@@ -70,14 +70,14 @@ pub fn save(dir: &Path, engine: &dyn Switches, by: &str) -> Result<()> {
     let now = crate::uptime::wall_ms();
     let mute = engine.mute_left().map(|left| if left == 0 { 0 } else { now + left });
     let st = State { mute, by: if mute.is_some() { by.to_string() } else { String::new() } };
-    let data = serde_json::to_vec(&st).map_err(|e| Error::with("encoding the mute", e))?;
-    files::write_atomic(&dir.join(FILE_NAME), &data, 0o600).map_err(|e| e.context("saving the mute"))
+    let data = serde_json::to_vec(&st).map_err(|e| Error::with(cbb_core::en!("encoding the mute"), e))?;
+    files::write_atomic(&dir.join(FILE_NAME), &data, 0o600).map_err(|e| e.context(cbb_core::en!("saving the mute")))
 }
 
 /// The end of a mute for ms from now, 0 for until it is lifted.
 pub fn until(ms: i64) -> Result<i64> {
     if !(0..=MAX_MS).contains(&ms) {
-        return Err(Error::msg("a mute lasts at most 30 days; leave the time out to mute until cbb unmute"));
+        return Err(Error::msg(cbb_core::en!("a mute lasts at most 30 days; leave the time out to mute until cbb unmute")));
     }
     Ok(if ms == 0 { 0 } else { crate::uptime::wall_ms() + ms })
 }

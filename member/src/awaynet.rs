@@ -24,15 +24,15 @@ use crate::error::{Error, Result};
 /// administrator on a computer whose service is confined to the home
 /// network.
 #[cfg(not(windows))]
-pub(crate) const NEED_ROOT: &str = "on this computer the system limits what the service may reach, and only root can change that: run the command again with sudo";
+pub(crate) const NEED_ROOT: &str = cbb_core::en!("on this computer the system limits what the service may reach, and only root can change that: run the command again with sudo");
 #[cfg(windows)]
-pub(crate) const NEED_ROOT: &str = "on this computer the system limits what the service may reach, and only an administrator can change that: run the command again in a terminal opened as administrator";
+pub(crate) const NEED_ROOT: &str = cbb_core::en!("on this computer the system limits what the service may reach, and only an administrator can change that: run the command again in a terminal opened as administrator");
 
 /// The command that lets the service reach the group's servers.
 #[cfg(not(windows))]
-pub(crate) const ALLOW_HINT: &str = "run sudo cbb global allow";
+pub(crate) const ALLOW_HINT: &str = cbb_core::en!("run sudo cbb global allow");
 #[cfg(windows)]
-pub(crate) const ALLOW_HINT: &str = "run cbb global allow in a terminal opened as administrator";
+pub(crate) const ALLOW_HINT: &str = cbb_core::en!("run cbb global allow in a terminal opened as administrator");
 
 /// What the system lets the service reach beyond the home network.
 #[derive(Clone, Debug, Default, PartialEq)]

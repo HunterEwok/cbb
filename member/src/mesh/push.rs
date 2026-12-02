@@ -130,7 +130,7 @@ impl PushFaces {
                 Some(p) => files::write_atomic(&path, &write_previous(&state.group, p), 0o600),
                 None => match std::fs::remove_file(&path) {
                     Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
-                        Err(crate::error::Error::with(format!("cannot remove {PREVIOUS_FILE}"), e))
+                        Err(crate::error::Error::with(cbb_core::en!("cannot remove {}", PREVIOUS_FILE), e))
                     }
                     _ => Ok(()),
                 },

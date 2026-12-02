@@ -95,5 +95,5 @@ pub fn forwarder_named(fwd: &str, _key: &str) -> Result<Option<(String, [u8; 32]
 
 /// Why sync away from home is off in this build.
 fn off() -> Error {
-    Error::msg("this build of cbb has no tunnel for sync away from home (MIPS); it syncs at home only")
+    Error::msg(cbb_core::en!("this build of cbb has no tunnel for sync away from home (MIPS); it syncs at home only"))
 }

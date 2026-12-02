@@ -68,7 +68,7 @@ fn text(rest: &[String]) -> Result<Vec<u8>> {
 /// as Go's cmdKeyboard.
 pub(crate) fn keyboard(g: &Global, args: &[String]) -> Result<()> {
     fn use_text() -> &'static str {
-        tr!("cbb keyboard [on [-layout us|ru] [-rate N] [-pastes] | off | pair | accept ADDRESS | refuse ADDRESS | forget ADDRESS | type [TEXT]]")
+        "cbb keyboard [on [-layout us|ru] [-rate N] [-pastes] | off | pair | accept ADDRESS | refuse ADDRESS | forget ADDRESS | type [TEXT]]"
     }
     let (mut verb, args) = match args {
         [v, rest @ ..] if flag(v).is_none() => (v.clone(), rest),
@@ -188,7 +188,7 @@ fn keyboard_line(k: &Keyboard) -> String {
         line += tr!("; remote pastes go to the device it types into");
     }
     if !k.problem.is_empty() {
-        return tr!("{}.\nIt does not run: {}", line, k.problem);
+        return tr!("{}.\nIt does not run: {}", line, crate::l10n::translate(&k.problem));
     }
     if k.connected {
         line += tr!(". A device is connected");
@@ -211,7 +211,7 @@ fn keyboard_line(k: &Keyboard) -> String {
 
 /// What cbb remote takes, as Go's remoteUsage.
 fn remote_use() -> &'static str {
-    tr!("cbb remote [add [-appletv | -roku -consent] [-name NAME] ADDRESS | code | cancel | remove TV | pastes TV on|off | type [-tv TV] [TEXT]]")
+    "cbb remote [add [-appletv | -roku -consent] [-name NAME] ADDRESS | code | cancel | remove TV | pastes TV on|off | type [-tv TV] [TEXT]]"
 }
 
 /// cbb remote: shows the TVs this device is the remote of, pairs with one,

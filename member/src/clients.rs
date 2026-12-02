@@ -56,16 +56,16 @@ fn by_program(conn: &UnixStream) -> Result<(), String> {
     }
     #[cfg(windows)]
     if let Some(signer) = win::signer(&own_program()?) {
-        let program = program(conn).ok_or_else(|| "the system does not say which program connected".to_string())?;
+        let program = program(conn).ok_or_else(|| cbb_core::en!("the system does not say which program connected").to_string())?;
         return match win::signer(&program) {
             Some(s) if s == signer => Ok(()),
-            Some(_) => Err(format!("{} is signed by another certificate", program.display())),
-            None => Err(format!("{} carries no valid signature", program.display())),
+            Some(_) => Err(cbb_core::en!("{} is signed by another certificate", program.display())),
+            None => Err(cbb_core::en!("{} carries no valid signature", program.display())),
         };
     }
     #[cfg(any(target_os = "macos", windows))]
     {
-        let program = program(conn).ok_or_else(|| "the system does not say which program connected".to_string())?;
+        let program = program(conn).ok_or_else(|| cbb_core::en!("the system does not say which program connected").to_string())?;
         in_place(&program, &own_program()?)
     }
     #[cfg(not(any(target_os = "macos", windows)))]
@@ -89,7 +89,7 @@ fn own_program() -> std::result::Result<PathBuf, String> {
 fn in_place(program: &Path, own: &Path) -> std::result::Result<(), String> {
     let program = program.canonicalize().map_err(|e| format!("{}: {e}", program.display()))?;
     if program.parent() != own.parent() {
-        return Err(format!("{} lies outside the service's folder", program.display()));
+        return Err(cbb_core::en!("{} lies outside the service's folder", program.display()));
     }
     #[cfg(unix)]
     {
@@ -97,7 +97,7 @@ fn in_place(program: &Path, own: &Path) -> std::result::Result<(), String> {
         for p in program.ancestors() {
             let m = std::fs::metadata(p).map_err(|e| format!("{}: {e}", p.display()))?;
             if m.uid() != 0 || m.mode() & 0o022 != 0 {
-                return Err(format!("{} may be changed by someone other than root", p.display()));
+                return Err(cbb_core::en!("{} may be changed by someone other than root", p.display()));
             }
         }
     }
@@ -189,7 +189,7 @@ mod mac {
             libc::getsockopt(conn.as_raw_fd(), SOL_LOCAL, LOCAL_PEERTOKEN, token.as_mut_ptr().cast(), &mut len)
         };
         if ok != 0 || len as usize != token.len() {
-            return Err("the system does not say which program connected".into());
+            return Err(cbb_core::en!("the system does not say which program connected").into());
         }
         Ok(token)
     }
@@ -292,7 +292,7 @@ mod mac {
             o.keep(req).ok_or_else(fail)?;
             match SecCodeCheckValidity(guest, 0, req) {
                 0 => Ok(()),
-                st => Err(format!("the program is not signed by CBB's developer team (status {st})")),
+                st => Err(cbb_core::en!("the program is not signed by CBB's developer team (status {})", st)),
             }
         }
     }

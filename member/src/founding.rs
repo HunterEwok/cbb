@@ -65,10 +65,10 @@ pub fn found(dir: &Path, me: &Me<'_>, now_ms: u64) -> Result<Founded> {
 /// phone's new group (the ffi) makes its own the same way.
 pub fn new_recovery() -> Result<(Zeroizing<[u8; 32]>, Recovery)> {
     let secret = Zeroizing::new(cbb_core::bytes::random_bytes::<32>());
-    let (k1, k2) = pq::recovery_keys(&secret).map_err(|e| e.context("cannot make the recovery key"))?;
+    let (k1, k2) = pq::recovery_keys(&secret).map_err(|e| e.context(cbb_core::en!("cannot make the recovery key")))?;
     let k1 = Key::es256(k1.public_key().to_sec1_point(false).as_bytes().to_vec());
     let recovery = Recovery::new(k1, Key::new(ALG_SLH_DSA, k2.public()))
-        .ok_or_else(|| Error::msg("the recovery key's halves are not the keys a recovery key has"))?;
+        .ok_or_else(|| Error::msg(cbb_core::en!("the recovery key's halves are not the keys a recovery key has")))?;
     Ok((secret, recovery))
 }
 
@@ -80,11 +80,11 @@ pub fn found_with(
     hardware: &dyn Fn() -> Option<std::sync::Arc<dyn cbb_core::identity::ExternalKey>>,
 ) -> Result<Founded> {
     if dir.join(crate::set::FILE_NAME).exists() || dir.join(crate::identity::FILE_NAME).exists() {
-        return Err(Error::msg("this device is already in a group; cbb status shows it"));
+        return Err(Error::msg(cbb_core::en!("this device is already in a group; cbb status shows it")));
     }
     let name = me.name.trim();
     if name.is_empty() {
-        return Err(Error::msg("this device needs a name for its group"));
+        return Err(Error::msg(cbb_core::en!("this device needs a name for its group")));
     }
     let mut own = Own::load_with(dir, &crate::keys::open, hardware)?;
     let root = own.make_with(dir, Which::Root, hardware)?;
@@ -105,7 +105,7 @@ pub fn found_with(
     };
     let st = set.state();
     set.write_record(&st, &*root, Kind::device(d), now_ms)
-        .map_err(|e| Error::msg(format!("cannot write this device's record: {e}")))?;
+        .map_err(|e| Error::msg(cbb_core::en!("cannot write this device's record: {}", e)))?;
     // A root whose key is in a file starts the group at the key level
     // files, which its own key meets; cbb keys raises it.
     if root.held().is_none() {
@@ -113,7 +113,7 @@ pub fn found_with(
         let mut settings = st.settings.clone();
         settings.key_level = cbb_core::records::body::LEVEL_FILES;
         set.write_record(&st, &*root, Kind::settings(settings), now_ms)
-            .map_err(|e| Error::msg(format!("cannot write the group's settings: {e}")))?;
+            .map_err(|e| Error::msg(cbb_core::en!("cannot write the group's settings: {}", e)))?;
     }
     let local = crate::set::local_key(dir)?;
     crate::set::save(dir, &set, &local)?;

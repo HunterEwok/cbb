@@ -183,14 +183,18 @@ fn system_locale(text: &str) -> Option<String> {
 
 /// The translation of an English text into the language, if there is one.
 pub fn lookup(lang: &str, english: &str) -> Option<&'static str> {
+    tables().get(lang)?.get(english).map(String::as_str).filter(|t| !t.is_empty())
+}
+
+/// The catalogs, read once: language, then English text to translation.
+fn tables() -> &'static HashMap<&'static str, HashMap<String, String>> {
     static TABLES: OnceLock<HashMap<&'static str, HashMap<String, String>>> = OnceLock::new();
-    let tables = TABLES.get_or_init(|| {
+    TABLES.get_or_init(|| {
         CATALOGS
             .iter()
             .map(|(c, json)| (*c, serde_json::from_str::<HashMap<String, String>>(json).unwrap_or_default()))
             .collect()
-    });
-    tables.get(lang)?.get(english).map(String::as_str).filter(|t| !t.is_empty())
+    })
 }
 
 /// The text in the user's language.
@@ -198,6 +202,120 @@ pub fn text(english: &'static str) -> &'static str {
     match lang() {
         "en" => english,
         l => lookup(l, english).unwrap_or(english),
+    }
+}
+
+/// A message the core or the service said in English (cbb_core::en!), in
+/// the user's language: the translation of the template it was made from,
+/// found by its words, with its values in place; a value that is itself a
+/// sentence is translated the same way. A message no template makes stays
+/// as it is.
+pub fn translate(msg: &str) -> String {
+    match lang() {
+        "en" => msg.to_string(),
+        l => translate_into(l, msg, 2),
+    }
+}
+
+/// translate for the language l, looking depth levels into the values.
+fn translate_into(l: &str, msg: &str, depth: u8) -> String {
+    if let Some(t) = lookup(l, msg) {
+        return t.to_string();
+    }
+    let Some(table) = tables().get(l) else { return msg.to_string() };
+    // The template with the most words of its own wins, as "{}: {}" would
+    // take any message with a colon.
+    let best = table
+        .iter()
+        .filter(|(k, t)| k.contains('{') && !t.is_empty())
+        .filter_map(|(k, t)| matches(k, msg).map(|args| (k.len() - 2 * args.len(), t, args)))
+        .max_by_key(|(own, _, _)| *own);
+    let Some((_, t, args)) = best else { return msg.to_string() };
+    let args: Vec<String> = args
+        .into_iter()
+        .map(|a| if depth > 0 && a.contains(' ') { translate_into(l, &a, depth - 1) } else { a })
+        .collect();
+    let refs: Vec<&dyn Display> = args.iter().map(|a| a as &dyn Display).collect();
+    fill(t, &refs)
+}
+
+/// The values a template's `{}` and `{N}` take in msg, by their place, if
+/// msg is made from it: each value runs to the first place where the
+/// template's next words follow, and the last one to its end.
+fn matches(template: &str, msg: &str) -> Option<Vec<String>> {
+    // The template as words between places, with the place each one takes.
+    let mut words = vec![String::new()];
+    let mut places = Vec::new();
+    let mut next = 0;
+    let mut chars = template.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '{' if chars.peek() == Some(&'{') => {
+                chars.next();
+                words.last_mut()?.push('{');
+            }
+            '}' if chars.peek() == Some(&'}') => {
+                chars.next();
+                words.last_mut()?.push('}');
+            }
+            '{' => {
+                let mut index = String::new();
+                for d in chars.by_ref() {
+                    if d == '}' {
+                        break;
+                    }
+                    index.push(d);
+                }
+                places.push(if index.is_empty() {
+                    next += 1;
+                    next - 1
+                } else {
+                    index.parse().ok()?
+                });
+                words.push(String::new());
+            }
+            c => words.last_mut()?.push(c),
+        }
+    }
+    let mut rest = msg.strip_prefix(words[0].as_str())?;
+    let mut values = vec![String::new(); places.iter().max().map_or(0, |m| m + 1)];
+    for (i, place) in places.iter().enumerate() {
+        let after = words[i + 1].as_str();
+        let value = if i + 1 == places.len() {
+            let v = rest.strip_suffix(after)?;
+            rest = "";
+            v
+        } else {
+            // Two places side by side cannot be told apart.
+            if after.is_empty() {
+                return None;
+            }
+            let at = rest.find(after)?;
+            let v = &rest[..at];
+            rest = &rest[at + after.len()..];
+            v
+        };
+        if value.is_empty() {
+            return None;
+        }
+        *values.get_mut(*place)? = value.to_string();
+    }
+    if places.is_empty() && !rest.is_empty() {
+        return None;
+    }
+    Some(values)
+}
+
+/// An error as cbb shows it: its message in the user's language and, in
+/// debug mode, the details under it, which stay as the causes said them.
+pub fn error_text(e: &crate::error::Error) -> String {
+    let msg = translate(e.message());
+    let details = e.details();
+    if crate::error::show_details() && !details.is_empty() {
+        // The details stay in English, as the causes and the log say them.
+        format!("{msg}\n  details: {}", details.replace('\n', "\n           "))
+    } else {
+        msg
     }
 }
 
@@ -264,7 +382,7 @@ fn places(template: &str) -> Vec<usize> {
 
 #[cfg(test)]
 mod tests {
-    use super::{CATALOGS, choose, fill, first_apple_language, lookup, pick, places, system_locale};
+    use super::{CATALOGS, choose, fill, first_apple_language, lookup, matches, pick, places, system_locale, tables, translate_into};
     use std::collections::{BTreeSet, HashMap};
 
     fn s(v: &str) -> Option<String> {
@@ -282,6 +400,23 @@ mod tests {
         assert_eq!(pick(&[s("C.UTF-8"), s("zh_CN")]), "en");
         assert_eq!(pick(&[s("zh-Hans")]), "zh");
         assert_eq!(pick(&[None, None]), "en");
+    }
+
+    /// A message made from a template finds it: its values come back by
+    /// their places, a value that is a sentence is translated too, and a
+    /// message no template makes stays English.
+    #[test]
+    fn translates_by_templates() {
+        assert_eq!(matches("cannot read {}: {}", "cannot read /a: b: c"), Some(vec!["/a".into(), "b: c".into()]));
+        assert_eq!(matches("{1} before {0}", "b before a"), Some(vec!["a".into(), "b".into()]));
+        assert_eq!(matches("cannot read {}", "cannot write /a"), None);
+        let ru = &tables()["ru"];
+        let (k, t) = ru.iter().filter(|(k, _)| k.matches("{}").count() == 1 && !k.starts_with('{') && !k.ends_with('}')).min_by_key(|(k, _)| k.len()).unwrap();
+        let msg = fill(k, &[&"X1"]);
+        assert_eq!(translate_into("ru", &msg, 2), fill(t, &[&"X1"]));
+        let (inner, inner_t) = ru.iter().filter(|(k, _)| !k.contains('{')).min_by_key(|(k, _)| k.len()).unwrap();
+        assert_eq!(translate_into("ru", &fill(k, &[inner]), 2), fill(t, &[inner_t]));
+        assert_eq!(translate_into("ru", "no template makes this", 2), "no template makes this");
     }
 
     /// CBB_LANG first, then the locale, then the system's language only
@@ -327,55 +462,87 @@ mod tests {
         assert_eq!(fill("no {}", &[]), "no ");
     }
 
-    /// The English texts the sources give tr!, as Rust reads their string
-    /// literals.
+    /// The English texts the sources give tr! (what cbb says) and en! (what
+    /// the core and the service say, which cbb translates when it shows
+    /// it), as Rust reads their string literals: every file of member/src
+    /// and core/src but this one and the tests.
     fn english() -> BTreeSet<String> {
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let mut files = Vec::new();
+        let mut dirs = vec![root.join("src"), root.join("../core/src")];
+        while let Some(d) = dirs.pop() {
+            for e in std::fs::read_dir(&d).unwrap().flatten() {
+                let p = e.path();
+                if p.is_dir() {
+                    if !p.ends_with("tests") {
+                        dirs.push(p);
+                    }
+                } else if p.extension().is_some_and(|e| e == "rs") && !p.ends_with("l10n.rs") && !p.ends_with("tests.rs") {
+                    files.push(p);
+                }
+            }
+        }
         let mut out = BTreeSet::new();
-        let mut files: Vec<_> = std::fs::read_dir(&dir).unwrap().flatten().map(|e| e.path()).collect();
-        files.retain(|p| p.extension().is_some_and(|e| e == "rs") && !p.ends_with("l10n.rs"));
         for f in files {
             let src = std::fs::read_to_string(&f).unwrap();
-            let mut rest = src.as_str();
-            while let Some(i) = rest.find("tr!(") {
-                let word = i > 0 && rest[..i].ends_with(|c: char| c.is_alphanumeric() || c == '_');
-                rest = &rest[i + 4..];
-                let at = rest.len() - rest.trim_start().len();
-                if word || !rest[at..].starts_with('"') {
-                    continue;
-                }
-                rest = &rest[at + 1..];
-                let mut text = String::new();
-                let mut chars = rest.char_indices();
-                while let Some((j, c)) = chars.next() {
-                    match c {
-                        '"' => {
-                            rest = &rest[j..];
-                            break;
-                        }
-                        '\\' => match chars.next().map(|(_, c)| c) {
-                            Some('n') => text.push('\n'),
-                            Some('t') => text.push('\t'),
-                            Some('"') => text.push('"'),
-                            Some('\\') => text.push('\\'),
-                            // A line continuation skips the newline and
-                            // the next line's leading spaces.
-                            Some('\n') => {
-                                let skip = chars.clone().take_while(|(_, c)| c.is_whitespace()).count();
-                                for _ in 0..skip {
-                                    chars.next();
-                                }
-                            }
-                            c => panic!("{}: an escape tr! texts do not use: {c:?}", f.display()),
-                        },
-                        c => text.push(c),
-                    }
-                }
-                out.insert(text);
+            // A file's tests say nothing to a person.
+            let src = src.split("#[cfg(test)]\nmod tests").next().unwrap_or_default();
+            for mac in ["tr!(", "en!("] {
+                texts(&f, src, mac, &mut out);
             }
         }
         assert!(out.len() > 20, "found only {} texts", out.len());
         out
+    }
+
+    /// The texts that the macro mac takes in src, the file f.
+    fn texts(f: &std::path::Path, src: &str, mac: &str, out: &mut BTreeSet<String>) {
+        let mut rest = src;
+        while let Some(i) = rest.find(mac) {
+            let word = i > 0 && rest[..i].ends_with(|c: char| c.is_alphanumeric() || c == '_');
+            rest = &rest[i + mac.len()..];
+            let at = rest.len() - rest.trim_start().len();
+            if word || !rest[at..].starts_with('"') {
+                continue;
+            }
+            rest = &rest[at + 1..];
+            let mut text = String::new();
+            let mut chars = rest.char_indices();
+            while let Some((j, c)) = chars.next() {
+                match c {
+                    '"' => {
+                        rest = &rest[j..];
+                        break;
+                    }
+                    '\\' => match chars.next().map(|(_, c)| c) {
+                        Some('n') => text.push('\n'),
+                        Some('t') => text.push('\t'),
+                        Some('"') => text.push('"'),
+                        Some('\\') => text.push('\\'),
+                        Some('\'') => text.push('\''),
+                        // A line continuation skips the newline and
+                        // the next line's leading spaces.
+                        Some('\n') => {
+                            let skip = chars.clone().take_while(|(_, c)| c.is_whitespace()).count();
+                            for _ in 0..skip {
+                                chars.next();
+                            }
+                        }
+                        c => panic!("{}: an escape texts do not use: {c:?}", f.display()),
+                    },
+                    c => text.push(c),
+                }
+            }
+            assert!(plain_places(&text), "{}: {text:?} takes a value other than {{}} or {{0}}", f.display());
+            out.insert(text);
+        }
+    }
+
+    /// Whether every place for a value in text is {} or {N}: translate
+    /// matches only those.
+    fn plain_places(text: &str) -> bool {
+        let t = text.replace("{{", "").replace("}}", "");
+        t.split('{').skip(1).all(|p| p.split_once('}').is_some_and(|(i, _)| i.chars().all(|c| c.is_ascii_digit())))
     }
 
     /// Every catalog translates every text, takes the same arguments, and

@@ -66,7 +66,7 @@ impl Releases {
         let r = Releases { dir: dir.to_path_buf(), roots, held: Mutex::new(None) };
         match std::fs::read(dir.join(FILE)) {
             Ok(data) => {
-                match serde_json::from_slice::<Box<RawValue>>(&data).map_err(|_| Error::msg("it does not decode")) {
+                match serde_json::from_slice::<Box<RawValue>>(&data).map_err(|_| Error::msg(cbb_core::en!("it does not decode"))) {
                     Ok(v) => match r.check(&v, now_ms, &Seen::default()) {
                         Ok(h) => *r.held.lock().unwrap() = Some(h),
                         Err(err) => log(&format!("cbb: the release kept in {FILE}: {}", err.for_log())),
@@ -82,13 +82,13 @@ impl Releases {
 
     fn check(&self, v: &RawValue, now_ms: i64, seen: &Seen) -> Result<Held> {
         if self.roots.is_empty() {
-            return Err(Error::msg("this build pins no release keys"));
+            return Err(Error::msg(cbb_core::en!("this build pins no release keys")));
         }
         // The set in the strict form of signed bodies, each file read from
         // the bytes that came, as it was signed.
         cbb_core::strict::check(v.get().as_bytes(), &["keys", "channel", "release"])
-            .map_err(|e| Error::msg(format!("the release: {}", e.message())))?;
-        let set: Set = serde_json::from_str(v.get()).map_err(|_| Error::msg("the release does not decode"))?;
+            .map_err(|e| Error::msg(cbb_core::en!("the release: {}", e.message())))?;
+        let set: Set = serde_json::from_str(v.get()).map_err(|_| Error::msg(cbb_core::en!("the release does not decode")))?;
         let roots = &self.roots;
         let seen = Seen { version: String::new(), ..seen.clone() };
         let (r, next) =
@@ -179,22 +179,22 @@ impl Releases {
     /// Takes the archive at tmp, whole, as the archive sha of the release
     /// held: it must be listed, of the listed size and match the hash.
     pub fn keep_file(&self, sha: &str, tmp: &Path, now_ms: i64) -> Result<()> {
-        let a = self.file(sha, now_ms).ok_or_else(|| Error::msg("the release this device holds lists no such file"))?;
-        let (size, sum) = crate::content::file_sum(tmp).map_err(|e| e.context("cannot read the archive"))?;
+        let a = self.file(sha, now_ms).ok_or_else(|| Error::msg(cbb_core::en!("the release this device holds lists no such file")))?;
+        let (size, sum) = crate::content::file_sum(tmp).map_err(|e| e.context(cbb_core::en!("cannot read the archive")))?;
         if i64::try_from(size).ok() != Some(a.size) {
-            return Err(Error::msg(format!("{} is {size} bytes, not as said", a.name)));
+            return Err(Error::msg(cbb_core::en!("{} is {} bytes, not as said", a.name, size)));
         }
         if hex(&sum) != sha {
-            return Err(Error::msg(format!("{} does not match the signed release.json", a.name)));
+            return Err(Error::msg(cbb_core::en!("{} does not match the signed release.json", a.name)));
         }
-        std::fs::rename(tmp, self.path_of(sha)).map_err(|e| Error::with("cannot keep the archive", e))
+        std::fs::rename(tmp, self.path_of(sha)).map_err(|e| Error::with(cbb_core::en!("cannot keep the archive"), e))
     }
 
     /// The folder of the archives, made when it is not there.
     pub fn files_dir(&self) -> Result<PathBuf> {
         let dir = self.dir.join(FILES_DIR);
         std::fs::create_dir_all(&dir)
-            .map_err(|e| Error::with("cannot make the folder of the release's archives", e))?;
+            .map_err(|e| Error::with(cbb_core::en!("cannot make the folder of the release's archives"), e))?;
         Ok(dir)
     }
 
@@ -203,7 +203,7 @@ impl Releases {
     /// the older one go.
     pub fn take(&self, v: &RawValue, now_ms: i64) -> Result<bool> {
         if v.get().len() > MAX {
-            return Err(Error::msg("the release is too large"));
+            return Err(Error::msg(cbb_core::en!("the release is too large")));
         }
         let mut held = self.held.lock().unwrap();
         let live = held.as_ref().filter(|h| now_ms < h.expires_ms);

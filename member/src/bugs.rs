@@ -166,7 +166,7 @@ impl Bugs {
     fn core(op: &str, args: Value) -> Result<Value> {
         let req = json!({ "abi": cbb_core::api::ABI, "op": op, "args": args });
         let a: Value = serde_json::from_slice(&cbb_core::api::call(req.to_string().as_bytes()))
-            .context("the core's answer does not read")?;
+            .context(cbb_core::en!("the core's answer does not read"))?;
         if let Some(e) = a.get("error") {
             return Err(Error::msg(format!(
                 "{} ({})",
@@ -174,7 +174,7 @@ impl Bugs {
                 e.get("details").and_then(Value::as_str).unwrap_or_default()
             )));
         }
-        a.get("ok").cloned().ok_or_else(|| Error::msg("the core's answer has no ok"))
+        a.get("ok").cloned().ok_or_else(|| Error::msg(cbb_core::en!("the core's answer has no ok")))
     }
 
     /// The report that waits, as the core makes it (`ask`, `send` or
@@ -337,7 +337,7 @@ impl Bugs {
             .get("queue")
             .and_then(Value::as_array)
             .and_then(|q| q.iter().find(|q| q.get("fingerprint").and_then(Value::as_str) == Some(fingerprint)).cloned())
-            .ok_or_else(|| Error::msg("no report with this fingerprint waits"))?;
+            .ok_or_else(|| Error::msg(cbb_core::en!("no report with this fingerprint waits")))?;
         let s = |k: &str| q.get(k).and_then(Value::as_str).unwrap_or_default().to_string();
         self.keep_sent(fingerprint, &s("version"), &s("post"), ok, fixed_in);
         Ok(())
@@ -347,7 +347,7 @@ impl Bugs {
 /// Posts body to url with curl, https only, and returns the answer.
 fn post(url: &str, body: &[u8]) -> Result<Vec<u8>> {
     if !url.starts_with("https://") {
-        return Err(Error::msg("a bug report goes only over https"));
+        return Err(Error::msg(cbb_core::en!("a bug report goes only over https")));
     }
     let mut child = Command::new("curl")
         .args([
@@ -370,13 +370,13 @@ fn post(url: &str, body: &[u8]) -> Result<Vec<u8>> {
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .spawn()
-        .context("sending a bug report needs curl")?;
+        .context(cbb_core::en!("sending a bug report needs curl"))?;
     child
         .stdin
         .take()
-        .ok_or_else(|| Error::msg("curl took no input"))?
+        .ok_or_else(|| Error::msg(cbb_core::en!("curl took no input")))?
         .write_all(body)
-        .context("cannot hand curl the report")?;
+        .context(cbb_core::en!("cannot hand curl the report"))?;
     let out = wait(child, Duration::from_secs(40))?;
     Ok(out)
 }
@@ -387,9 +387,9 @@ fn wait(child: std::process::Child, time: Duration) -> Result<Vec<u8>> {
     std::thread::spawn(move || {
         let _ = tx.send(child.wait_with_output());
     });
-    let out = rx.recv_timeout(time).map_err(|_| Error::msg("curl took too long"))?.context("curl did not finish")?;
+    let out = rx.recv_timeout(time).map_err(|_| Error::msg(cbb_core::en!("curl took too long")))?.context(cbb_core::en!("curl did not finish"))?;
     if !out.status.success() {
-        return Err(Error::msg("the bug report did not go"));
+        return Err(Error::msg(cbb_core::en!("the bug report did not go")));
     }
     Ok(out.stdout)
 }

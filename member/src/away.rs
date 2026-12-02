@@ -166,7 +166,7 @@ impl Away {
         let offer = match serde_json::from_value::<TunnelOffer>(v.clone()) {
             Ok(o) => o,
             Err(e) => {
-                let e = Error::with("the hub's offer does not decode", e);
+                let e = Error::with(cbb_core::en!("the hub's offer does not decode"), e);
                 (self.log)(&format!("cbb: ignored a tunnel offer from {from}: {}", e.for_log()));
                 *self.error.lock().unwrap() = Some((e.message().to_string(), e.details()));
                 return None;

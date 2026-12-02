@@ -37,7 +37,7 @@ impl Away {
         };
         let name = cbb_core::bytes::hex(&from.0);
         if st.own_key(&key) || st.held.iter().any(|(d, h)| *d != name && h.key == key) {
-            return Err(Error::msg(format!("{name} sent a tunnel key that another device or this hub holds")));
+            return Err(Error::msg(cbb_core::en!("{} sent a tunnel key that another device or this hub holds", name)));
         }
         let mut side = match st.held.get(&name) {
             // A new key toward this hub starts afresh.
@@ -134,7 +134,7 @@ impl Away {
     /// eight) and the group's AmneziaWG settings, in the format's table.
     pub fn guest_way(&self) -> Result<([u8; 32], Vec<String>, Option<cbb_core::msg::Obfuscation>)> {
         let cur = self.st.lock().unwrap();
-        let st = cur.as_ref().filter(|s| s.is_hub).ok_or_else(|| Error::msg("this device is no hub of the group"))?;
+        let st = cur.as_ref().filter(|s| s.is_hub).ok_or_else(|| Error::msg(cbb_core::en!("this device is no hub of the group")))?;
         let endpoints: Vec<String> = st
             .hub_endpoints()
             .iter()
@@ -143,7 +143,7 @@ impl Away {
             .collect();
         if endpoints.is_empty() {
             return Err(Error::msg(
-                "the hub has no address away from home yet; run cbb global hub with its addresses or a forwarder there",
+                cbb_core::en!("the hub has no address away from home yet; run cbb global hub with its addresses or a forwarder there"),
             ));
         }
         let key = crate::tunnel::key32(&crate::tunnel::public_key_of(&st.serving_key()?))?;
@@ -152,7 +152,7 @@ impl Away {
                 let cbor = crate::awg::Obfuscation::from_offer(o)?.to_cbor();
                 Some(
                     cbb_core::msg::Obfuscation::decode(&cbor, "invite/obfuscation")
-                        .map_err(|r| Error::msg(format!("the group's obfuscation settings break {r}")))?,
+                        .map_err(|r| Error::msg(cbb_core::en!("the group's obfuscation settings break {}", r)))?,
                 )
             }
             None => None,
@@ -378,7 +378,7 @@ impl Away {
     /// device that is no hub.
     pub fn unhub(&self) -> Result<()> {
         let mut cur = self.st.lock().unwrap();
-        let st = cur.as_mut().filter(|s| s.is_hub).ok_or_else(|| Error::msg("this device is no hub of the group"))?;
+        let st = cur.as_mut().filter(|s| s.is_hub).ok_or_else(|| Error::msg(cbb_core::en!("this device is no hub of the group")))?;
         let mut next = st.clone();
         next.is_hub = false;
         next.retired = true;
@@ -460,7 +460,7 @@ fn vless_parts(v: &serde_json::Value) -> Option<([u8; 16], u16, String, Option<S
 /// The `result` that answers a client's `tunnel` with the hub's offer: its ID
 /// from the tag (`hubkey::offer_id`), the hub, done, and the offer.
 pub fn offer_result(hub: &DeviceId, confirm: &[u8; 32], offer: &[u8]) -> Result<Vec<u8>> {
-    let offer = cbb_core::format::cbor::decode(offer).map_err(|r| Error::msg(format!("the hub's offer breaks {r}")))?;
+    let offer = cbb_core::format::cbor::decode(offer).map_err(|r| Error::msg(cbb_core::en!("the hub's offer breaks {}", r)))?;
     let id = hubkey::offer_id(confirm);
     let v = Value::Map(vec![
         (cbb_core::format::frame::FIELD_T, Value::Uint(cbb_core::msg::tables::T_RESULT)),

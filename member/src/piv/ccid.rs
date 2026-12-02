@@ -42,7 +42,7 @@ const READ_MAX: usize = 16 * 1024;
 /// rather than refused.
 const STALE: u8 = 8;
 
-pub const SILENT: &str = "the YubiKey on USB did not answer: plug it in again and try once more";
+pub const SILENT: &str = cbb_core::en!("the YubiKey on USB did not answer: plug it in again and try once more");
 
 /// A card behind its CCID interface: powered on at the first APDU.
 pub struct Ccid<B: Bulk> {
@@ -64,7 +64,7 @@ impl<B: Bulk> Ccid<B> {
     fn exchange(&mut self, kind: u8, data: &[u8]) -> Result<Vec<u8>> {
         let seq = self.seq;
         self.seq = self.seq.wrapping_add(1);
-        let len = u32::try_from(data.len()).map_err(|_| Error::msg("the APDU is too long for CCID"))?;
+        let len = u32::try_from(data.len()).map_err(|_| Error::msg(cbb_core::en!("the APDU is too long for CCID")))?;
         let mut m = Vec::with_capacity(HEADER + data.len());
         m.push(kind);
         m.extend_from_slice(&len.to_le_bytes());
@@ -85,13 +85,10 @@ impl<B: Bulk> Ccid<B> {
                 continue;
             }
             if a[0] != RDR_TO_PC_DATA_BLOCK {
-                return Err(Error::msg(format!("the YubiKey's reader answered with message {:02x}", a[0])));
+                return Err(Error::msg(cbb_core::en!("the YubiKey's reader answered with message {}", format!("{:02x}", a[0]))));
             }
             if a[6] != seq {
-                return Err(Error::msg(format!(
-                    "the YubiKey's reader answered message {} while cbb waited for {seq}",
-                    a[6]
-                )));
+                return Err(Error::msg(cbb_core::en!("the YubiKey's reader answered message {} while cbb waited for {}", a[6], seq)));
             }
             let (status, error) = (a[7], a[8]);
             match status >> 6 {
@@ -102,11 +99,9 @@ impl<B: Bulk> Ccid<B> {
                     continue;
                 }
                 1 => {
-                    return Err(Error::msg(format!(
-                        "the YubiKey's reader refused: status {status:02x}, error {error:02x}"
-                    )));
+                    return Err(Error::msg(cbb_core::en!("the YubiKey's reader refused: status {}, error {}", format!("{:02x}", status), format!("{:02x}", error))));
                 }
-                _ => return Err(Error::msg(format!("the YubiKey's reader answered status {status:02x}"))),
+                _ => return Err(Error::msg(cbb_core::en!("the YubiKey's reader answered status {}", format!("{:02x}", status)))),
             }
         }
     }
@@ -119,7 +114,7 @@ impl<B: Bulk> Ccid<B> {
             let want = if m.len() < HEADER { HEADER } else { HEADER + data_len(&m)? };
             if m.len() >= want {
                 if m.len() > want {
-                    return Err(Error::msg("the YubiKey's reader sent more than its message"));
+                    return Err(Error::msg(cbb_core::en!("the YubiKey's reader sent more than its message")));
                 }
                 return Ok(m);
             }
@@ -133,7 +128,7 @@ impl<B: Bulk> Ccid<B> {
             }
             m.extend_from_slice(&r);
             if m.len() > MAX_MESSAGE {
-                return Err(Error::msg("the YubiKey's reader sent a message too long"));
+                return Err(Error::msg(cbb_core::en!("the YubiKey's reader sent a message too long")));
             }
         }
     }
@@ -143,7 +138,7 @@ impl<B: Bulk> Ccid<B> {
 fn data_len(m: &[u8]) -> Result<usize> {
     let n = u32::from_le_bytes([m[1], m[2], m[3], m[4]]) as usize;
     if HEADER + n > MAX_MESSAGE {
-        return Err(Error::msg("the YubiKey's reader announced a message too long"));
+        return Err(Error::msg(cbb_core::en!("the YubiKey's reader announced a message too long")));
     }
     Ok(n)
 }
@@ -157,7 +152,7 @@ impl<B: Bulk> Card for Ccid<B> {
         }
         let a = self.exchange(PC_TO_RDR_XFR_BLOCK, apdu)?;
         if a.len() < 2 {
-            return Err(Error::msg("the YubiKey answered without a status word"));
+            return Err(Error::msg(cbb_core::en!("the YubiKey answered without a status word")));
         }
         Ok(a)
     }

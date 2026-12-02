@@ -169,7 +169,7 @@ pub fn read(b: &[u8]) -> Result<Saved> {
     match v.get(F_VERSION).and_then(Value::as_uint) {
         Some(VERSION) => {}
         Some(n) if n > VERSION => {
-            return Err(Error::msg("the set file was written by a newer version of cbb: update this one"));
+            return Err(Error::msg(crate::en!("the set file was written by a newer version of cbb: update this one")));
         }
         _ => return Err(bad("no version")),
     }
@@ -260,9 +260,9 @@ pub fn read(b: &[u8]) -> Result<Saved> {
 pub fn load(b: &[u8], local: Option<&[u8; 32]>) -> Result<RecordSet> {
     let s = read(b)?;
     if let Some(l) = local {
-        let pin = s.pin.ok_or_else(|| Error::msg("the set file has no pin for this device"))?;
+        let pin = s.pin.ok_or_else(|| Error::msg(crate::en!("the set file has no pin for this device")))?;
         if RecordSet::pinned(s.root.clone(), s.recovery.clone(), l, &pin).is_none() {
-            return Err(Error::msg("the set file's keys were changed: its pin does not hold"));
+            return Err(Error::msg(crate::en!("the set file's keys were changed: its pin does not hold")));
         }
     }
     let mut set = match local {

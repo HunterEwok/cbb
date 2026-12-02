@@ -67,7 +67,7 @@ pub struct ServerKey(SigningKey);
 
 impl ServerKey {
     pub fn from_scalar(d: &[u8; 32]) -> Result<ServerKey> {
-        SigningKey::from_slice(d).map(ServerKey).map_err(|_| Error::msg("not a P-256 scalar"))
+        SigningKey::from_slice(d).map(ServerKey).map_err(|_| Error::msg(cbb_core::en!("not a P-256 scalar")))
     }
 
     /// Its self-signed certificate, which a server reads the key from.
@@ -89,7 +89,7 @@ impl ExternalKey for ServerKey {
     fn sign_digest(&self, digest: &[u8; 32]) -> cbb_core::error::Result<Vec<u8>> {
         use p256::ecdsa::signature::hazmat::PrehashSigner as _;
         let sig: p256::ecdsa::Signature =
-            self.0.sign_prehash(digest).map_err(|_| cbb_core::error::Error::msg("cannot sign with the server key"))?;
+            self.0.sign_prehash(digest).map_err(|_| cbb_core::error::Error::msg(cbb_core::en!("cannot sign with the server key")))?;
         Ok(sig.to_der().as_bytes().to_vec())
     }
 }
@@ -134,16 +134,16 @@ impl Kept {
     /// Takes one credential envelope against the state: whether it was new
     /// here. An error says why it was not taken.
     pub fn add(&mut self, state: &State, env: &[u8], now_ms: u64) -> Result<bool> {
-        let c = Credential::read(env).map_err(|r| Error::msg(format!("a server credential breaks {r}")))?;
+        let c = Credential::read(env).map_err(|r| Error::msg(cbb_core::en!("a server credential breaks {}", r)))?;
         if !c.live(now_ms) {
-            return Err(Error::msg("a server credential that has expired"));
+            return Err(Error::msg(cbb_core::en!("a server credential that has expired")));
         }
         let held = Held { env: env.to_vec(), c };
         let c = &held.c;
         match c.kind {
             TYPE_PERIOD => {
                 if Some(&c.signer_hash()) != state.roots.last() || c.group != state.group.0 {
-                    return Err(Error::msg("a period not signed by the group's root"));
+                    return Err(Error::msg(cbb_core::en!("a period not signed by the group's root")));
                 }
                 if self.period.as_ref().is_some_and(|p| p.c.version >= c.version) {
                     return Ok(false);
@@ -160,7 +160,7 @@ impl Kept {
             }
             TYPE_SERVER => {
                 if self.tag().is_none() || c.tag != self.tag() || c.group != state.group.0 {
-                    return Err(Error::msg("a server key of another period"));
+                    return Err(Error::msg(cbb_core::en!("a server key of another period")));
                 }
                 let by = c.signer_hash();
                 if member_of(state, &by).is_none() {
@@ -169,7 +169,7 @@ impl Kept {
                     if state.device_by_key(&by).is_some() || state.revoked.contains(&by) {
                         self.left = true;
                     }
-                    return Err(Error::msg("a server key signed by no member of the group"));
+                    return Err(Error::msg(cbb_core::en!("a server key signed by no member of the group")));
                 }
                 if self.servers.get(&by).is_some_and(|s| s.c.version >= c.version) {
                     return Ok(false);
@@ -178,9 +178,9 @@ impl Kept {
                 Ok(true)
             }
             TYPE_HUBS => {
-                let p = self.period.as_ref().ok_or_else(|| Error::msg("a hubs' credential before its period"))?;
+                let p = self.period.as_ref().ok_or_else(|| Error::msg(cbb_core::en!("a hubs' credential before its period")))?;
                 credential::check_chain(&p.c, c, None)
-                    .map_err(|_| Error::msg("a hubs' credential not of the period's key"))?;
+                    .map_err(|_| Error::msg(cbb_core::en!("a hubs' credential not of the period's key")))?;
                 if self.hubs.as_ref().is_some_and(|h| h.c.version >= c.version) {
                     return Ok(false);
                 }
@@ -189,17 +189,17 @@ impl Kept {
             }
             TYPE_MEMBERS => {
                 let (Some(p), Some(h)) = (&self.period, &self.hubs) else {
-                    return Err(Error::msg("a members' credential before the hubs'"));
+                    return Err(Error::msg(cbb_core::en!("a members' credential before the hubs'")));
                 };
                 credential::check_chain(&p.c, &h.c, Some(c))
-                    .map_err(|_| Error::msg("a members' credential signed by neither the period's key nor an admin"))?;
+                    .map_err(|_| Error::msg(cbb_core::en!("a members' credential signed by neither the period's key nor an admin")))?;
                 if self.members.as_ref().is_some_and(|m| m.c.version >= c.version) {
                     return Ok(false);
                 }
                 self.members = Some(held);
                 Ok(true)
             }
-            _ => Err(Error::msg("a server credential of no known type")),
+            _ => Err(Error::msg(cbb_core::en!("a server credential of no known type"))),
         }
     }
 
@@ -415,7 +415,7 @@ fn read_or_none(path: &Path) -> Result<Option<Vec<u8>>> {
     match std::fs::read(path) {
         Ok(b) => Ok(Some(b)),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(e) => Err(Error::with(format!("cannot read {}", path.display()), e)),
+        Err(e) => Err(Error::with(cbb_core::en!("cannot read {}", path.display()), e)),
     }
 }
 
@@ -432,7 +432,7 @@ impl Faces {
     pub fn open(dir: &Path, state: &State, log: Arc<dyn Fn(&str) + Send + Sync>) -> Result<Faces> {
         let secret_path = dir.join(SECRET_FILE);
         let secret: [u8; 32] = match read_or_none(&secret_path)? {
-            Some(b) => b.try_into().map_err(|_| Error::msg(format!("{} is not 32 bytes", secret_path.display())))?,
+            Some(b) => b.try_into().map_err(|_| Error::msg(cbb_core::en!("{} is not 32 bytes", secret_path.display())))?,
             None => {
                 let s = cbb_core::bytes::random_bytes();
                 files::write_atomic(&secret_path, &s, 0o600)?;
@@ -608,15 +608,15 @@ impl Faces {
     /// and the envelopes in it, or an error when it is not that message.
     pub fn read_message(msg: &[u8]) -> Result<(Server, Vec<Vec<u8>>)> {
         let (t, v, _) =
-            cbb_core::msg::read_noted(msg).map_err(|r| Error::msg(format!("message member-credentials breaks {r}")))?;
+            cbb_core::msg::read_noted(msg).map_err(|r| Error::msg(cbb_core::en!("message member-credentials breaks {}", r)))?;
         if t != T_CREDENTIALS {
-            return Err(Error::msg("not message member-credentials"));
+            return Err(Error::msg(cbb_core::en!("not message member-credentials")));
         }
         let pin = v
             .get(4)
             .and_then(Value::as_bytes)
             .and_then(|b| <[u8; 32]>::try_from(b).ok())
-            .ok_or_else(|| Error::msg("message member-credentials names no server"))?;
+            .ok_or_else(|| Error::msg(cbb_core::en!("message member-credentials names no server")))?;
         let address = v.get(5).and_then(Value::as_text).unwrap_or_default().to_string();
         // Each credential rides as its envelope's value.
         let envs = v.get(2).and_then(Value::as_array).unwrap_or(&[]).iter().map(Value::encode).collect();
@@ -727,7 +727,7 @@ impl Faces {
     ) -> Result<Vec<Vec<u8>>> {
         let mut signed = Vec::new();
         let mut sign = |c: Credential, by: &dyn ExternalKey, what: &str| -> Result<()> {
-            let env = c.sign(by).map_err(|e| e.context(format!("signing {what}")))?;
+            let env = c.sign(by).map_err(|e| e.context(cbb_core::en!("signing {}", what)))?;
             signed.extend(self.add(state, "this device", server, &[env]));
             Ok(())
         };

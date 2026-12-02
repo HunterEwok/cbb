@@ -55,7 +55,7 @@ const OID_AUTHORITY_KEY_ID: ObjectIdentifier = ObjectIdentifier::new_unwrap("2.5
 /// the CA's lifetime is an error, as the certificate would be useless.
 pub fn member(device: &DeviceId, point: &[u8], ca: &Cert, now: i64, sign: Sign) -> Result<Vec<u8>> {
     if !ca.is_ca || !ca.cert_sign {
-        return Err(Error::msg("the issuer is not a CA"));
+        return Err(Error::msg(crate::en!("the issuer is not a CA")));
     }
     in_lifetime(ca, now)?;
     let not_after = add_years(now, MEMBER_YEARS)?.min(ca.not_after);
@@ -70,7 +70,7 @@ pub fn member(device: &DeviceId, point: &[u8], ca: &Cert, now: i64, sign: Sign) 
     let der = build(&ca.subject_name, &name(device.as_str()), point, ca.not_before, not_after, &extensions, sign)?;
     let c = Cert::parse(&der)?;
     if !c.issued_by(ca) {
-        return Err(Error::msg("the signing key is not the CA's"));
+        return Err(Error::msg(crate::en!("the signing key is not the CA's")));
     }
     Ok(der)
 }
@@ -91,7 +91,7 @@ pub fn admin_ca(device: &DeviceId, point: &[u8], root: &Cert, now: i64, sign: Si
     let cn = format!("cbb admin {}", device.as_str());
     let der = build(&root.subject_name, &name(&cn), point, root.not_before, root.not_after, &extensions, sign)?;
     let c = Cert::parse(&der)?;
-    check_admin_ca(&c, root).map_err(|_| Error::msg("the signing key is not the root's"))?;
+    check_admin_ca(&c, root).map_err(|_| Error::msg(crate::en!("the signing key is not the root's")))?;
     Ok(der)
 }
 
@@ -107,16 +107,16 @@ pub fn root_ca(point: &[u8], now: i64, sign: Sign) -> Result<Vec<u8>> {
         ext(&OID_SUBJECT_KEY_ID, false, &tagged(0x04, &key_id(point))),
     ];
     let n = name(&cn);
-    let start = now.checked_sub(crate::benchtime::d(BACKDATE)).ok_or_else(|| Error::msg("the date is out of range"))?;
+    let start = now.checked_sub(crate::benchtime::d(BACKDATE)).ok_or_else(|| Error::msg(crate::en!("the date is out of range")))?;
     let der = build(&n, &n, point, start, add_years(now, CA_YEARS)?, &extensions, sign)?;
-    check_root(&Cert::parse(&der)?).map_err(|_| Error::msg("the signing key does not match the root's key"))?;
+    check_root(&Cert::parse(&der)?).map_err(|_| Error::msg(crate::en!("the signing key does not match the root's key")))?;
     Ok(der)
 }
 
 fn in_lifetime(ca: &Cert, now: i64) -> Result<()> {
     if now < ca.not_before || now >= ca.not_after {
         let cn = ca.common_name.clone().unwrap_or_default();
-        return Err(Error::msg(format!("the clock is outside the lifetime of {cn:?}; check the date")));
+        return Err(Error::msg(crate::en!("the clock is outside the lifetime of {}; check the date", format!("{:?}", cn))));
     }
     Ok(())
 }
@@ -149,7 +149,7 @@ fn build(
     sign: Sign,
 ) -> Result<Vec<u8>> {
     if point.len() != 65 || point.first() != Some(&4) || p256::PublicKey::from_sec1_bytes(point).is_err() {
-        return Err(Error::msg("the key to certify is not a P-256 key"));
+        return Err(Error::msg(crate::en!("the key to certify is not a P-256 key")));
     }
     let alg = seq(&[&oid(&OID_ECDSA_SHA256)]);
     let spki = seq(&[&seq(&[&oid(&OID_EC_PUBLIC_KEY), &oid(&OID_P256)]), &bit_string(point)]);
@@ -172,8 +172,8 @@ fn build(
 
 /// The date and time of t, Unix seconds from 1970 to 9999.
 fn date(t: i64) -> Result<DateTime> {
-    let secs = u64::try_from(t).map_err(|_| Error::msg("the clock is before 1970; check the date"))?;
-    DateTime::from_unix_duration(Duration::from_secs(secs)).map_err(|_| Error::msg("the date is out of range"))
+    let secs = u64::try_from(t).map_err(|_| Error::msg(crate::en!("the clock is before 1970; check the date")))?;
+    DateTime::from_unix_duration(Duration::from_secs(secs)).map_err(|_| Error::msg(crate::en!("the date is out of range")))
 }
 
 /// A certificate time: UTCTime from 1950 to 2049, GeneralizedTime
@@ -185,7 +185,7 @@ fn time(t: i64) -> Result<Vec<u8>> {
     } else {
         GeneralizedTime::from_date_time(d).to_der()
     };
-    der.map_err(|e| Error::msg(format!("cannot encode a certificate's time: {e}")))
+    der.map_err(|e| Error::msg(crate::en!("cannot encode a certificate's time: {}", e)))
 }
 
 /// t plus years, as Go's AddDate does it: the same day and time of day,
@@ -195,13 +195,13 @@ fn add_years(t: i64, years: u16) -> Result<i64> {
         // The time-scaled build: years of 365 days, scaled, as Go's
         // benchtime.Years.
         let span = crate::benchtime::d(i64::from(years).saturating_mul(365 * 86_400));
-        return t.checked_add(span).ok_or_else(|| Error::msg("the date is out of range"));
+        return t.checked_add(span).ok_or_else(|| Error::msg(crate::en!("the date is out of range")));
     }
     let d = date(t)?;
-    let y = d.year().checked_add(years).ok_or_else(|| Error::msg("the date is out of range"))?;
+    let y = d.year().checked_add(years).ok_or_else(|| Error::msg(crate::en!("the date is out of range")))?;
     let at = |month, day| DateTime::new(y, month, day, d.hour(), d.minutes(), d.seconds());
-    let end = at(d.month(), d.day()).or_else(|_| at(3, 1)).map_err(|_| Error::msg("the date is out of range"))?;
-    i64::try_from(end.unix_duration().as_secs()).map_err(|_| Error::msg("the date is out of range"))
+    let end = at(d.month(), d.day()).or_else(|_| at(3, 1)).map_err(|_| Error::msg(crate::en!("the date is out of range")))?;
+    i64::try_from(end.unix_duration().as_secs()).map_err(|_| Error::msg(crate::en!("the date is out of range")))
 }
 
 /// The name of an admin CA's subject, as Go's AdminName gives it.

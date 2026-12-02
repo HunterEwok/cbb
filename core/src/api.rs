@@ -108,7 +108,7 @@ fn refuse(code: Code, err: Error) -> Refusal {
 }
 
 fn bad_args(e: serde_json::Error) -> Refusal {
-    refuse(Code::Request, Error::with("The request's arguments could not be read.", e))
+    refuse(Code::Request, Error::with(crate::en!("The request's arguments could not be read."), e))
 }
 
 #[derive(Deserialize)]
@@ -123,10 +123,10 @@ struct Request {
 /// the shape above, also for bytes that are not a request at all.
 pub fn call(request: &[u8]) -> Vec<u8> {
     let result = if request.len() > MAX_REQUEST {
-        Err(refuse(Code::TooLarge, Error::msg("The request is too large.")))
+        Err(refuse(Code::TooLarge, Error::msg(crate::en!("The request is too large."))))
     } else {
         serde_json::from_slice::<Request>(request)
-            .map_err(|e| refuse(Code::Request, Error::with("The request could not be read.", e)))
+            .map_err(|e| refuse(Code::Request, Error::with(crate::en!("The request could not be read."), e)))
             .and_then(|r| {
                 if r.abi != ABI {
                     return Err(refuse(
@@ -230,7 +230,7 @@ struct KeyboardArgs {
 fn keyboard(a: KeyboardArgs) -> Result<Vec<u8>, Refusal> {
     use crate::keyboard::{DESCRIPTOR, Layout};
     let layout = Layout::from_name(&a.layout)
-        .ok_or_else(|| refuse(Code::Request, Error::msg("The core knows no such keyboard layout.")))?;
+        .ok_or_else(|| refuse(Code::Request, Error::msg(crate::en!("The core knows no such keyboard layout."))))?;
     let mut m = serde_json::Map::new();
     let untypeable: String = layout.untypeable(&a.text).into_iter().collect();
     let reports: Vec<Value> = if untypeable.is_empty() {
@@ -255,7 +255,7 @@ struct BugReportArgs {
 
 /// The bug report's state as an answer's value.
 fn bug_state(st: &crate::bug::State) -> Result<Value, Refusal> {
-    serde_json::to_value(st).map_err(|e| refuse(Code::Request, Error::with("The state does not encode.", e)))
+    serde_json::to_value(st).map_err(|e| refuse(Code::Request, Error::with(crate::en!("The state does not encode."), e)))
 }
 
 /// `bug_report` (docs/core-api.md, "Bug reports"): the report of a break,
@@ -274,7 +274,7 @@ fn bug_report(a: BugReportArgs) -> Result<Vec<u8>, Refusal> {
     m.insert(
         "report".into(),
         serde_json::to_value(&report)
-            .map_err(|e| refuse(Code::Request, Error::with("The report does not encode.", e)))?,
+            .map_err(|e| refuse(Code::Request, Error::with(crate::en!("The report does not encode."), e)))?,
     );
     m.insert("fixed_in".into(), Value::String(a.state.fixed_in(&fingerprint)));
     m.insert("fingerprint".into(), Value::String(fingerprint));
@@ -346,7 +346,7 @@ fn bug_pending(mut a: BugPendingArgs) -> Result<Vec<u8>, Refusal> {
     m.insert(
         "queue".into(),
         serde_json::to_value(&a.state.queue)
-            .map_err(|e| refuse(Code::Request, Error::with("The queue does not encode.", e)))?,
+            .map_err(|e| refuse(Code::Request, Error::with(crate::en!("The queue does not encode."), e)))?,
     );
     m.insert("state".into(), bug_state(&a.state)?);
     Ok(json(Value::Object(m)))
@@ -381,10 +381,10 @@ fn sign_digest(a: SignDigestArgs) -> Result<Vec<u8>, Refusal> {
     use p256::ecdsa::signature::hazmat::PrehashSigner as _;
     let key = crate::identity::signing_key(&a.pkcs8).map_err(|e| refuse(Code::Request, e))?;
     if a.digest.len() != 32 {
-        return Err(refuse(Code::Request, Error::msg("The digest is not 32 bytes.")));
+        return Err(refuse(Code::Request, Error::msg(crate::en!("The digest is not 32 bytes."))));
     }
     let sig: p256::ecdsa::Signature =
-        key.sign_prehash(&a.digest).map_err(|_| refuse(Code::Request, Error::msg("The key cannot sign.")))?;
+        key.sign_prehash(&a.digest).map_err(|_| refuse(Code::Request, Error::msg(crate::en!("The key cannot sign."))))?;
     let mut m = serde_json::Map::new();
     m.insert("sig".into(), b64_value(sig.to_der().as_bytes()));
     Ok(json(Value::Object(m)))

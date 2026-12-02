@@ -50,7 +50,7 @@ fn open_then(path: &Path, opened: fn(&File)) -> Result<Log> {
     o.append(true).create(true);
     #[cfg(unix)]
     std::os::unix::fs::OpenOptionsExt::mode(&mut o, 0o600);
-    let file = o.open(path).context(format!("cannot open the log {}", path.display()))?;
+    let file = o.open(path).context(cbb_core::en!("cannot open the log {}", path.display()))?;
     let size = file.metadata().map(|m| m.len()).unwrap_or(0);
     opened(&file);
     Ok(Log { path: path.to_path_buf(), file, size, opened })

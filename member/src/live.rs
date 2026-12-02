@@ -88,7 +88,7 @@ impl std::error::Error for NotYet {}
 /// The error for `what` that this build does not do: never a silent
 /// no-op.
 pub fn not_yet(what: &str) -> Error {
-    Error::with(format!("{what} does not work in this build yet"), NotYet(what.to_string()))
+    Error::with(cbb_core::en!("{} does not work in this build yet", what), NotYet(what.to_string()))
 }
 
 /// The group's tag as mDNS publishes it (`g`): the first 8 bytes of the
@@ -503,11 +503,11 @@ impl Live {
             let c = self.board.current().filter(|c| cbb_core::bytes::hex(&c.id) == copy && c.content.writable());
             return c
                 .and_then(group)
-                .ok_or_else(|| Error::msg("the copy to paste is no longer the group's current copy"));
+                .ok_or_else(|| Error::msg(cbb_core::en!("the copy to paste is no longer the group's current copy")));
         }
         if self.board.mode().receives() {
             let (m, _, _) =
-                self.board.local_media().ok_or_else(|| Error::msg("the clipboard holds no images or files"))?;
+                self.board.local_media().ok_or_else(|| Error::msg(cbb_core::en!("the clipboard holds no images or files")))?;
             if let Some((own, _)) = self.own_media.lock().unwrap().clone().filter(|o| o.0.manifest == m) {
                 return Ok(MediaFrom::Own(own));
             }
@@ -516,9 +516,9 @@ impl Live {
                 .current()
                 .filter(|c| c.content.manifest.as_ref() == Some(&m))
                 .and_then(group)
-                .ok_or_else(|| Error::msg("the copy's images or files are no longer kept here; copy them again"));
+                .ok_or_else(|| Error::msg(cbb_core::en!("the copy's images or files are no longer kept here; copy them again")));
         }
-        self.board.current().and_then(group).ok_or_else(|| Error::msg("the group's copy is no images or files"))
+        self.board.current().and_then(group).ok_or_else(|| Error::msg(cbb_core::en!("the group's copy is no images or files")))
     }
 
     /// Opens the images or files of `from` into the new folder `out`, the
@@ -677,18 +677,16 @@ impl Peers for Live {
 
     fn dial_ended(&self, addr: SocketAddr, peer: Option<certs::DeviceId>) -> Result<Dialed> {
         if self.is_closed() {
-            return Err(Error::msg("the service is stopping"));
+            return Err(Error::msg(cbb_core::en!("the service is stopping")));
         }
         if self.is_paused() {
-            return Err(Error::msg("the member is paused"));
+            return Err(Error::msg(cbb_core::en!("the member is paused")));
         }
         if !home_address(addr.ip()) {
-            return Err(Error::msg(format!(
-                "{addr} is not on the home network; on the records of 0.6 this device reaches its group only at home for now"
-            )));
+            return Err(Error::msg(cbb_core::en!("{} is not on the home network; on the records of 0.6 this device reaches its group only at home for now", addr)));
         }
         let expect = match &peer {
-            Some(p) => Some(of(p).ok_or_else(|| Error::msg(format!("{p} is not a device ID")))?),
+            Some(p) => Some(of(p).ok_or_else(|| Error::msg(cbb_core::en!("{} is not a device ID", p)))?),
             None => None,
         };
         let id = self.mesh.dial(addr, expect)?;
@@ -703,10 +701,10 @@ impl Peers for Live {
         admit: Option<&Admit>,
     ) -> Result<()> {
         if self.is_closed() {
-            return Err(Error::msg("the service is stopping"));
+            return Err(Error::msg(cbb_core::en!("the service is stopping")));
         }
         if self.is_paused() {
-            return Err(Error::msg("the member is paused"));
+            return Err(Error::msg(cbb_core::en!("the member is paused")));
         }
         if let Some(admit) = admit {
             // A blind relay's call: a member connection from the device the

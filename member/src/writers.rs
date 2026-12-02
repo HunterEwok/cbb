@@ -54,11 +54,8 @@ pub fn find<'a>(state: &'a State, target: &str) -> Result<&'a DeviceState> {
     };
     match fits.as_slice() {
         [d] => Ok(d),
-        [] => Err(Error::msg(format!("no device {t:?} in the group; cbb status lists them"))),
-        _ => Err(Error::msg(format!(
-            "several devices fit {t:?}; name one by its ID: {}",
-            fits.iter().map(|d| hex(&d.id.0)).collect::<Vec<_>>().join(", ")
-        ))),
+        [] => Err(Error::msg(cbb_core::en!("no device {} in the group; cbb status lists them", format!("{:?}", t)))),
+        _ => Err(Error::msg(cbb_core::en!("several devices fit {}; name one by its ID: {}", format!("{:?}", t), fits.iter().map(|d| hex(&d.id.0)).collect::<Vec<_>>().join(", ")))),
     }
 }
 
@@ -105,18 +102,12 @@ pub fn remove(
     let st = set.state();
     let d = find(&st, target)?.clone();
     if Some(d.id) == st.root_device {
-        return Err(Error::msg(format!(
-            "{} holds the group's root, which is not removed: the root changes only with its recovery key (cbb recovery)",
-            d.name
-        )));
+        return Err(Error::msg(cbb_core::en!("{} holds the group's root, which is not removed: the root changes only with its recovery key (cbb recovery)", d.name)));
     }
     if d.admin.is_some()
         && admin_powers(&st, signer).is_some_and(|p| p & cbb_core::records::body::POWER_REMOVE_ADMINS == 0)
     {
-        return Err(Error::msg(format!(
-            "{} is an admin, and only the group's root removes an admin: run cbb remove on the root computer",
-            d.name
-        )));
+        return Err(Error::msg(cbb_core::en!("{} is an admin, and only the group's root removes an admin: run cbb remove on the root computer", d.name)));
     }
     let keys = keys_of(&d);
     let out =
@@ -125,7 +116,7 @@ pub fn remove(
         } else {
             set.write_record(&st, signer, Kind::Revoke(Removal { keys, seen: Vec::new() }), now_ms)
         };
-    Ok((d, out.map_err(|e| Error::msg(format!("cannot remove the device: {e}")))?))
+    Ok((d, out.map_err(|e| Error::msg(cbb_core::en!("cannot remove the device: {}", e)))?))
 }
 
 /// The names of the devices whose keys signed two histories: none when
@@ -145,7 +136,7 @@ pub fn resolve(set: &mut RecordSet, signer: &dyn ExternalKey, now_ms: u64) -> Re
     let st = set.state();
     if st.roots.last() != Some(&Key::es256(signer.public()).hash()) {
         return Err(Error::msg(
-            "only the group's root resolves two histories: run cbb resolve on the root computer, or resolve them on the root phone",
+            cbb_core::en!("only the group's root resolves two histories: run cbb resolve on the root computer, or resolve them on the root phone"),
         ));
     }
     let (mut ids, mut who) = (Vec::new(), Vec::new());
@@ -160,13 +151,13 @@ pub fn resolve(set: &mut RecordSet, signer: &dyn ExternalKey, now_ms: u64) -> Re
         }
     }
     if ids.is_empty() {
-        return Err(Error::msg("no key of the group signed two histories"));
+        return Err(Error::msg(cbb_core::en!("no key of the group signed two histories")));
     }
     ids.sort();
     ids.dedup();
     let out = set
         .write_record(&st, signer, Kind::Resolve(ids), now_ms)
-        .map_err(|e| Error::msg(format!("cannot void the two histories: {e}")))?;
+        .map_err(|e| Error::msg(cbb_core::en!("cannot void the two histories: {}", e)))?;
     Ok((who, out))
 }
 
@@ -182,13 +173,13 @@ pub fn freeze(
     let st = set.state();
     let d = find(&st, target)?.clone();
     if Some(d.id) == st.root_device {
-        return Err(Error::msg(format!("{} holds the group's root, which nobody freezes", d.name)));
+        return Err(Error::msg(cbb_core::en!("{} holds the group's root, which nobody freezes", d.name)));
     }
     if on && d.frozen {
-        return Err(Error::msg(format!("{} is frozen already", d.name)));
+        return Err(Error::msg(cbb_core::en!("{} is frozen already", d.name)));
     }
     if !on && !d.frozen {
-        return Err(Error::msg(format!("{} is not frozen", d.name)));
+        return Err(Error::msg(cbb_core::en!("{} is not frozen", d.name)));
     }
     // An admin freezes admin keys alone, and only the root (or an admin
     // with the power to remove admins) thaws (docs/protocol.md, section 10).
@@ -196,20 +187,14 @@ pub fn freeze(
     let keys = match (by_admin, d.admin) {
         (Some(_), Some(a)) if on => vec![a],
         (Some(_), None) if on => {
-            return Err(Error::msg(format!(
-                "{} is no admin, and an admin freezes only admins: remove it, or freeze it on the root computer",
-                d.name
-            )));
+            return Err(Error::msg(cbb_core::en!("{} is no admin, and an admin freezes only admins: remove it, or freeze it on the root computer", d.name)));
         }
         (Some(p), _)
             if !on
                 && p & (cbb_core::records::body::POWER_THAW | cbb_core::records::body::POWER_REMOVE_ADMINS)
                     != (cbb_core::records::body::POWER_THAW | cbb_core::records::body::POWER_REMOVE_ADMINS) =>
         {
-            return Err(Error::msg(format!(
-                "only the group's root unfreezes {}: run cbb thaw on the root computer",
-                d.name
-            )));
+            return Err(Error::msg(cbb_core::en!("only the group's root unfreezes {}: run cbb thaw on the root computer", d.name)));
         }
         _ => keys_of(&d),
     };
@@ -228,14 +213,14 @@ pub fn freeze(
             .copied()
             .collect();
         if ids.is_empty() {
-            return Err(Error::msg("no freeze of this device counts: it is held by its group's stop"));
+            return Err(Error::msg(cbb_core::en!("no freeze of this device counts: it is held by its group's stop")));
         }
         let mut ids = ids;
         ids.sort();
         Kind::Thaw { ids, seen: Vec::new() }
     };
     let out = set.write_record(&st, signer, kind, now_ms);
-    Ok((d, out.map_err(|e| Error::msg(format!("cannot change the freeze: {e}")))?))
+    Ok((d, out.map_err(|e| Error::msg(cbb_core::en!("cannot change the freeze: {}", e)))?))
 }
 
 /// Whether a person may give a device this name: 1 to 64 bytes and no
@@ -254,7 +239,7 @@ pub fn rename(
 ) -> Result<(DeviceState, Vec<Record>)> {
     let name = name.trim();
     if !valid_name(name) {
-        return Err(Error::msg("a device name has 1 to 64 characters and no control characters"));
+        return Err(Error::msg(cbb_core::en!("a device name has 1 to 64 characters and no control characters")));
     }
     let st = set.state();
     let d = find(&st, target)?.clone();
@@ -263,23 +248,20 @@ pub fn rename(
         return Ok((d, Vec::new()));
     }
     if st.devices.iter().any(|o| o.id != d.id && o.name == name) {
-        return Err(Error::msg(format!("another device is called {name}")));
+        return Err(Error::msg(cbb_core::en!("another device is called {}", name)));
     }
     // A device record that names an admin key, or of a watch, counts only
     // from the root's key, and so does the root's own device's.
     let by_root = st.roots.last() == Some(&Key::es256(signer.public()).hash());
     if !by_root && (d.admin.is_some() || d.role == cbb_core::records::body::ROLE_WATCH || Some(d.id) == st.root_device)
     {
-        return Err(Error::msg(format!(
-            "only the group's root renames {}: it is an admin or a watch, or the root's own device",
-            d.name
-        )));
+        return Err(Error::msg(cbb_core::en!("only the group's root renames {}: it is an admin or a watch, or the root's own device", d.name)));
     }
-    let mut rec = device_record(set, &st, &d.id).ok_or_else(|| Error::msg("the device's record is not here"))?;
+    let mut rec = device_record(set, &st, &d.id).ok_or_else(|| Error::msg(cbb_core::en!("the device's record is not here")))?;
     rec.name = name.to_string();
     rec.seen = Vec::new();
     let out = set.write_record(&st, signer, Kind::device(rec), now_ms);
-    Ok((d, out.map_err(|e| Error::msg(format!("cannot rename the device: {e}")))?))
+    Ok((d, out.map_err(|e| Error::msg(cbb_core::en!("cannot rename the device: {}", e)))?))
 }
 
 /// Makes a device an admin with the admin key it offered when it paired
@@ -299,9 +281,9 @@ pub fn make_admin(
     let hash = key.hash();
     let taken = st.devices.iter().any(|o| o.key.hash() == hash || o.admin == Some(hash)) || st.roots.contains(&hash);
     if taken {
-        return Err(Error::msg(format!("the admin key that {} offered belongs to another key of the group", d.name)));
+        return Err(Error::msg(cbb_core::en!("the admin key that {} offered belongs to another key of the group", d.name)));
     }
-    let mut rec = device_record(set, &st, &d.id).ok_or_else(|| Error::msg("the device's record is not here"))?;
+    let mut rec = device_record(set, &st, &d.id).ok_or_else(|| Error::msg(cbb_core::en!("the device's record is not here")))?;
     let kind = if d.role == ROLE_PHONE { AdminKind::Phone } else { AdminKind::Computer };
     let (powers, commands) = kind.grants();
     rec.admin = Some(key);
@@ -309,7 +291,7 @@ pub fn make_admin(
     rec.commands = commands;
     rec.seen = Vec::new();
     let out = set.write_record(&st, signer, Kind::device(rec), now_ms);
-    Ok((d, out.map_err(|e| Error::msg(format!("cannot make the device an admin: {e}")))?))
+    Ok((d, out.map_err(|e| Error::msg(cbb_core::en!("cannot make the device an admin: {}", e)))?))
 }
 
 /// On the group's root (signer holds the current root key), writes the
@@ -349,22 +331,22 @@ fn add_watch_with(
     use cbb_core::records::body::{AdminKind, RIGHT_READ, ROLE_WATCH};
     let st = set.state();
     if st.roots.last() != Some(&Key::es256(signer.public()).hash()) {
-        return Err(Error::msg("only the group's root adds a watch"));
+        return Err(Error::msg(cbb_core::en!("only the group's root adds a watch")));
     }
     if !["watchos", "wearos", "harmonyos"].contains(&os) {
-        return Err(Error::msg(format!("a watch runs watchos, wearos or harmonyos, not {os:?}")));
+        return Err(Error::msg(cbb_core::en!("a watch runs watchos, wearos or harmonyos, not {}", format!("{:?}", os))));
     }
     let name = name.trim();
     if name.is_empty() {
-        return Err(Error::msg("the watch needs a name"));
+        return Err(Error::msg(cbb_core::en!("the watch needs a name")));
     }
     if st.devices.iter().any(|d| d.name == name) {
-        return Err(Error::msg(format!("another device of the group is named {name}")));
+        return Err(Error::msg(cbb_core::en!("another device of the group is named {}", name)));
     }
     let admin = Key::es256(admin.to_vec());
     let hash = admin.hash();
     if st.devices.iter().any(|o| o.key.hash() == hash || o.admin == Some(hash)) || st.roots.contains(&hash) {
-        return Err(Error::msg("the watch's admin key belongs to another key of the group"));
+        return Err(Error::msg(cbb_core::en!("the watch's admin key belongs to another key of the group")));
     }
     let mut d = Device::new(Key::es256(member.to_vec()), name, ROLE_WATCH);
     let id = d.key.device_id();
@@ -374,7 +356,7 @@ fn add_watch_with(
     (d.powers, d.commands) = AdminKind::Watch.grants();
     let out = set
         .write_record(&st, signer, Kind::device(d), now_ms)
-        .map_err(|e| Error::msg(format!("cannot add the watch: {e}")))?;
+        .map_err(|e| Error::msg(cbb_core::en!("cannot add the watch: {}", e)))?;
     Ok((id, out))
 }
 
@@ -405,14 +387,14 @@ pub fn store_from_hello(
     if !rootless && !hardware {
         return Ok(None);
     }
-    let mut rec = device_record(set, &st, &d.id).ok_or_else(|| Error::msg("the device's record is not here"))?;
+    let mut rec = device_record(set, &st, &d.id).ok_or_else(|| Error::msg(cbb_core::en!("the device's record is not here")))?;
     rec.store = hello_store;
     if rootless {
         (rec.admin, rec.powers, rec.commands, rec.proof) = (None, 0, 0, 0);
     }
     rec.seen = Vec::new();
     set.write_record(&st, signer, Kind::device(rec), now_ms)
-        .map_err(|e| Error::msg(format!("cannot record where {}'s keys live: {e}", d.name)))?;
+        .map_err(|e| Error::msg(cbb_core::en!("cannot record where {}'s keys live: {}", d.name, e)))?;
     Ok(Some(d))
 }
 
@@ -458,11 +440,11 @@ pub fn record_proven(
     if (d.store, d.proof) == (store, proof) {
         return Ok(None);
     }
-    let mut rec = device_record(set, &st, &d.id).ok_or_else(|| Error::msg("the device's record is not here"))?;
+    let mut rec = device_record(set, &st, &d.id).ok_or_else(|| Error::msg(cbb_core::en!("the device's record is not here")))?;
     (rec.store, rec.proof) = (store, proof);
     rec.seen = Vec::new();
     set.write_record(&st, signer, Kind::device(rec), now_ms)
-        .map_err(|e| Error::msg(format!("cannot record what {}'s attestation proves: {e}", d.name)))?;
+        .map_err(|e| Error::msg(cbb_core::en!("cannot record what {}'s attestation proves: {}", d.name, e)))?;
     Ok(Some((d, store, proof)))
 }
 
@@ -490,11 +472,11 @@ pub fn recover(
 pub fn recovery_keys(secret: &[u8; 32]) -> Result<(cbb_core::identity::FileKey, cbb_core::records::pq::PqKey)> {
     use p256::pkcs8::EncodePrivateKey as _;
     let (k1, k2) = cbb_core::records::pq::recovery_keys(secret)
-        .map_err(|e| e.context("cannot make the recovery key from the sheet"))?;
+        .map_err(|e| e.context(cbb_core::en!("cannot make the recovery key from the sheet")))?;
     let pkcs8 = cbb_core::secret::Zeroizing::new(
         p256::ecdsa::SigningKey::from(k1)
             .to_pkcs8_der()
-            .map_err(|_| Error::msg("cannot encode the recovery key"))?
+            .map_err(|_| Error::msg(cbb_core::en!("cannot encode the recovery key")))?
             .as_bytes()
             .to_vec(),
     );
@@ -525,7 +507,7 @@ pub fn recover_with(
 ) -> Result<cbb_core::records::set::Written> {
     use cbb_core::records::body::{RIGHT_READ, RIGHT_SECRETS, RIGHT_SEND};
     let st = set.state();
-    let mut rec = device_record(set, &st, me).ok_or_else(|| Error::msg("this device's record is not here"))?;
+    let mut rec = device_record(set, &st, me).ok_or_else(|| Error::msg(cbb_core::en!("this device's record is not here")))?;
     rec.holds_root = true;
     rec.admin = None;
     rec.powers = 0;
@@ -537,7 +519,7 @@ pub fn recover_with(
     } else {
         set.write_change(&st, recovery, recovery2, new_root, rec, leave_out, how.drop_hubs, now_ms)
     };
-    written.map_err(|e| Error::msg(format!("cannot make this device the group's root: {e}")))
+    written.map_err(|e| Error::msg(cbb_core::en!("cannot make this device the group's root: {}", e)))
 }
 
 /// Sets the group's lifetimes, which every member's copies carry: of an
@@ -554,7 +536,7 @@ pub fn set_ttl(
     let ttl_ms = ttl_ms.or(st.ttl_ms).unwrap_or(cbb_core::records::body::DEFAULT_COPY_TTL_MS);
     let secret_ttl_ms = secret_ttl_ms.or(st.secret_ttl_ms).unwrap_or(0);
     set.write_record(&st, signer, Kind::Copies { secret_ttl_ms, ttl_ms, seen: Vec::new() }, now_ms)
-        .map_err(|e| Error::msg(format!("cannot set the lifetimes of copies: {e}")))
+        .map_err(|e| Error::msg(cbb_core::en!("cannot set the lifetimes of copies: {}", e)))
 }
 
 /// Names the group's hubs, by the devices a person names, each with the
@@ -562,7 +544,7 @@ pub fn set_ttl(
 pub fn set_hubs(set: &mut RecordSet, signer: &dyn ExternalKey, targets: &[String], now_ms: u64) -> Result<Vec<Record>> {
     use cbb_core::records::body::MAX_HUBS;
     if targets.is_empty() || targets.len() > MAX_HUBS {
-        return Err(Error::msg(format!("name 1 to {MAX_HUBS} hubs")));
+        return Err(Error::msg(cbb_core::en!("name 1 to {} hubs", MAX_HUBS)));
     }
     let st = set.state();
     let by_root = st.roots.last() == Some(&Key::es256(signer.public()).hash());
@@ -571,14 +553,14 @@ pub fn set_hubs(set: &mut RecordSet, signer: &dyn ExternalKey, targets: &[String
     for t in targets {
         let d = find(&st, t)?;
         if hubs.contains(&d.id) {
-            return Err(Error::msg(format!("{} is named twice", d.name)));
+            return Err(Error::msg(cbb_core::en!("{} is named twice", d.name)));
         }
         // Only a device whose record gives it the right counts as a hub.
         // The root gives it to a member with the cap hub that an admin
         // admitted, which could not (it grants base rights only).
         if d.rights & RIGHT_HUB == 0 {
             if !(by_root && d.role == ROLE_MEMBER && d.caps & CAP_HUB != 0) {
-                return Err(Error::msg(format!("{} may not be a hub: its record does not give it the right", d.name)));
+                return Err(Error::msg(cbb_core::en!("{} may not be a hub: its record does not give it the right", d.name)));
             }
             grant.push(d.id);
         }
@@ -587,12 +569,12 @@ pub fn set_hubs(set: &mut RecordSet, signer: &dyn ExternalKey, targets: &[String
     let mut out = Vec::new();
     for id in grant {
         let st = set.state();
-        let mut rec = device_record(set, &st, &id).ok_or_else(|| Error::msg("the device's record is not here"))?;
+        let mut rec = device_record(set, &st, &id).ok_or_else(|| Error::msg(cbb_core::en!("the device's record is not here")))?;
         rec.rights |= RIGHT_HUB;
         rec.seen = Vec::new();
         out.extend(
             set.write_record(&st, signer, Kind::device(rec), now_ms)
-                .map_err(|e| Error::msg(format!("cannot let the device be a hub: {e}")))?,
+                .map_err(|e| Error::msg(cbb_core::en!("cannot let the device be a hub: {}", e)))?,
         );
     }
     // In the user's order, which is the order the hubs serve in (format
@@ -600,7 +582,7 @@ pub fn set_hubs(set: &mut RecordSet, signer: &dyn ExternalKey, targets: &[String
     let st = set.state();
     out.extend(
         set.write_record(&st, signer, Kind::Hubs { hubs, seen: Vec::new() }, now_ms)
-            .map_err(|e| Error::msg(format!("cannot name the hubs: {e}")))?,
+            .map_err(|e| Error::msg(cbb_core::en!("cannot name the hubs: {}", e)))?,
     );
     Ok(out)
 }
@@ -628,37 +610,31 @@ pub fn set_forward_only(
     let st = set.state();
     let d = find(&st, target)?.clone();
     if d.store == STORE_ROOTLESS {
-        return Err(Error::msg(format!(
-            "{} is installed without root, so every program of its user can read its keys; such a device is never a hub (D-79)",
-            d.name
-        )));
+        return Err(Error::msg(cbb_core::en!("{} is installed without root, so every program of its user can read its keys; such a device is never a hub (D-79)", d.name)));
     }
     if d.role != ROLE_MEMBER || d.caps & CAP_HUB == 0 || d.admin.is_some() || st.root_device == Some(d.id) {
-        return Err(Error::msg(format!(
-            "{} may not be a hub that only passes copies on: that takes a computer that is neither an admin nor the root",
-            d.name
-        )));
+        return Err(Error::msg(cbb_core::en!("{} may not be a hub that only passes copies on: that takes a computer that is neither an admin nor the root", d.name)));
     }
     let mut out = Vec::new();
     if !is_forward_only(d.rights) {
-        let mut rec = device_record(set, &st, &d.id).ok_or_else(|| Error::msg("the device's record is not here"))?;
+        let mut rec = device_record(set, &st, &d.id).ok_or_else(|| Error::msg(cbb_core::en!("the device's record is not here")))?;
         rec.rights = (rec.rights | RIGHT_HUB) & !(RIGHT_READ | RIGHT_SEND | RIGHT_SECRETS);
         rec.seen = Vec::new();
         out.extend(
             set.write_record(&st, signer, Kind::device(rec), now_ms)
-                .map_err(|e| Error::msg(format!("cannot make {} a hub that only passes copies on: {e}", d.name)))?,
+                .map_err(|e| Error::msg(cbb_core::en!("cannot make {} a hub that only passes copies on: {}", d.name, e)))?,
         );
     }
     let st = set.state();
     if !st.hubs.contains(&d.id) {
         let mut hubs = st.hubs.clone();
         if hubs.len() >= MAX_HUBS {
-            return Err(Error::msg(format!("the group names {MAX_HUBS} hubs already")));
+            return Err(Error::msg(cbb_core::en!("the group names {} hubs already", MAX_HUBS)));
         }
         hubs.push(d.id);
         out.extend(
             set.write_record(&st, signer, Kind::Hubs { hubs, seen: Vec::new() }, now_ms)
-                .map_err(|e| Error::msg(format!("cannot name the hubs: {e}")))?,
+                .map_err(|e| Error::msg(cbb_core::en!("cannot name the hubs: {}", e)))?,
         );
     }
     Ok(out)
@@ -678,7 +654,7 @@ pub fn set_settings(
         return Ok(Vec::new());
     }
     set.write_record(&st, signer, Kind::settings(s), now_ms)
-        .map_err(|e| Error::msg(format!("cannot change the group's settings: {e}")))
+        .map_err(|e| Error::msg(cbb_core::en!("cannot change the group's settings: {}", e)))
 }
 
 #[cfg(test)]

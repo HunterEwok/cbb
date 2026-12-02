@@ -35,17 +35,17 @@ use crate::error::{Error, Result};
 /// The firmware that cbb asks for: GET METADATA came with 5.3.
 pub const MIN_FIRMWARE: (u8, u8) = (5, 3);
 
-pub const FIRMWARE: &str = "cbb keeps the recovery key on a YubiKey 5 with firmware 5.3 or later";
+pub const FIRMWARE: &str = cbb_core::en!("cbb keeps the recovery key on a YubiKey 5 with firmware 5.3 or later");
 pub const HOLDS_ONE: &str =
     "this YubiKey already holds this group's recovery key: cbb opens it and never seals it again";
-pub const NONE: &str = "this YubiKey holds no recovery key of cbb";
-pub const TWO_SLOTS: &str = "this YubiKey holds two recovery keys for this group: cbb does not choose between them";
+pub const NONE: &str = cbb_core::en!("this YubiKey holds no recovery key of cbb");
+pub const TWO_SLOTS: &str = cbb_core::en!("this YubiKey holds two recovery keys for this group: cbb does not choose between them");
 pub const GROUPS: &str =
     "this YubiKey holds the recovery keys of more than one group: open it on a device of the group";
-pub const PIN_DERIVED: &str = "set a PIN-protected management key in YubiKey Manager first";
-pub const KEY_TRIES: &str = "three wrong management keys: cbb stops here";
+pub const PIN_DERIVED: &str = cbb_core::en!("set a PIN-protected management key in YubiKey Manager first");
+pub const KEY_TRIES: &str = cbb_core::en!("three wrong management keys: cbb stops here");
 /// What the caller shows beside the sheet: the two copies back each other.
-pub const DUPLICATES: &str = "the YubiKey and the recovery sheet hold the same recovery key: if one is lost or spoiled, the other still recovers the group; keep both, in different places";
+pub const DUPLICATES: &str = cbb_core::en!("the YubiKey and the recovery sheet hold the same recovery key: if one is lost or spoiled, the other still recovers the group; keep both, in different places");
 pub const NOT_AS_ASKED: &str =
     "the YubiKey did not make the key as cbb asks (the PIN and a touch every time): nothing more is written to it";
 
@@ -93,7 +93,7 @@ fn metadata(c: &mut dyn Card, slot: u8) -> Result<Option<Metadata>> {
         (d, 0x9000) => d,
         (_, sw) => return Err(refused(sw)),
     };
-    let bad = || Error::msg("the YubiKey's metadata does not parse");
+    let bad = || Error::msg(cbb_core::en!("the YubiKey's metadata does not parse"));
     let mut m = Metadata::default();
     let mut rest = data.as_slice();
     while let Some(&tag) = rest.first() {
@@ -115,13 +115,13 @@ fn metadata(c: &mut dyn Card, slot: u8) -> Result<Option<Metadata>> {
 fn get_data(c: &mut dyn Card, object: &[u8; 3]) -> Result<Option<Vec<u8>>> {
     let data = match command(c, 0xcb, 0x3f, 0xff, &tlv(0x5c, object))? {
         (_, 0x6a82) => return Ok(None),
-        (_, 0x6982) => return Err(Error::msg("the YubiKey wants its PIN first")),
+        (_, 0x6982) => return Err(Error::msg(cbb_core::en!("the YubiKey wants its PIN first"))),
         (d, 0x9000) => d,
         (_, sw) => return Err(refused(sw)),
     };
     match read_tlv(&data, 0x53) {
         Some((v, [])) => Ok(Some(v.to_vec())),
-        _ => Err(Error::msg("the YubiKey's data object does not parse")),
+        _ => Err(Error::msg(cbb_core::en!("the YubiKey's data object does not parse"))),
     }
 }
 
@@ -134,14 +134,14 @@ enum Management {
 }
 
 fn management(c: &mut dyn Card) -> Result<Management> {
-    let m = metadata(c, SLOT_MGMT)?.ok_or_else(|| Error::msg("the YubiKey has no management key"))?;
+    let m = metadata(c, SLOT_MGMT)?.ok_or_else(|| Error::msg(cbb_core::en!("the YubiKey has no management key")))?;
     let alg = m.algorithm;
     if m.default == Some(true) {
         return Ok(Management::Default(alg));
     }
     // ADMIN DATA: 53 { 80 { 81 flags, 82 salt (PIN-derived), ... } }.
     let Some(admin) = get_data(c, &ADMIN_DATA)? else { return Ok(Management::Changed(alg)) };
-    let bad = || Error::msg("the YubiKey's admin data does not parse");
+    let bad = || Error::msg(cbb_core::en!("the YubiKey's admin data does not parse"));
     let (mut inner, _) = read_tlv(&admin, 0x80).ok_or_else(bad)?;
     let mut protected = false;
     while let Some(&tag) = inner.first() {
@@ -158,7 +158,7 @@ fn management(c: &mut dyn Card) -> Result<Management> {
 
 /// The PIN-protected management key from PRINTED: 53 { 88 { 89 key } }.
 fn protected_key(c: &mut dyn Card) -> Result<Zeroizing<Vec<u8>>> {
-    let bad = || Error::msg("the YubiKey's protected management key does not parse");
+    let bad = || Error::msg(cbb_core::en!("the YubiKey's protected management key does not parse"));
     let printed = Zeroizing::new(get_data(c, &PRINTED)?.ok_or_else(bad)?);
     let (inner, _) = read_tlv(&printed, 0x88).ok_or_else(bad)?;
     let (key, _) = read_tlv(inner, 0x89).ok_or_else(bad)?;
@@ -202,8 +202,8 @@ fn cipher(alg: u8, key: &[u8], b: &[u8], encrypt: bool) -> Option<Vec<u8>> {
 /// Mutual authentication with the management key; Ok(false) when the card
 /// turns the key down.
 fn authenticate(c: &mut dyn Card, alg: u8, key: &[u8]) -> Result<bool> {
-    let n = block(alg).ok_or_else(|| Error::msg("the YubiKey's management key is of an unknown kind"))?;
-    let bad = || Error::msg("the YubiKey's challenge does not parse");
+    let n = block(alg).ok_or_else(|| Error::msg(cbb_core::en!("the YubiKey's management key is of an unknown kind")))?;
+    let bad = || Error::msg(cbb_core::en!("the YubiKey's challenge does not parse"));
     let witness = match command(c, 0x87, alg, SLOT_MGMT, &tlv(0x7c, &tlv(0x80, &[])))? {
         (d, 0x9000) => d,
         (_, sw) => return Err(refused(sw)),
@@ -215,7 +215,7 @@ fn authenticate(c: &mut dyn Card, alg: u8, key: &[u8]) -> Result<bool> {
     }
     let Some(opened) = cipher(alg, key, w, false) else { return Ok(false) };
     let mut challenge = vec![0u8; n];
-    getrandom::fill(&mut challenge).map_err(|e| Error::msg(format!("no randomness: {e}")))?;
+    getrandom::fill(&mut challenge).map_err(|e| Error::msg(cbb_core::en!("no randomness: {}", e)))?;
     let body = [tlv(0x80, &opened), tlv(0x81, &challenge)].concat();
     let answer = match command(c, 0x87, alg, SLOT_MGMT, &tlv(0x7c, &body))? {
         (d, 0x9000) => d,
@@ -235,18 +235,18 @@ fn unlock(c: &mut dyn Card, ask: &mut dyn FnMut(u8) -> Option<Zeroizing<Vec<u8>>
     match management(c)? {
         Management::Default(alg) => match authenticate(c, alg, &super::factory_management_key())? {
             true => Ok(true),
-            false => Err(Error::msg("the YubiKey turned down its default management key")),
+            false => Err(Error::msg(cbb_core::en!("the YubiKey turned down its default management key"))),
         },
         Management::Protected(alg) => {
             let key = protected_key(c)?;
             match authenticate(c, alg, &key)? {
                 true => Ok(false),
-                false => Err(Error::msg("the YubiKey turned down its PIN-protected management key")),
+                false => Err(Error::msg(cbb_core::en!("the YubiKey turned down its PIN-protected management key"))),
             }
         }
         Management::Changed(alg) => {
             for n in 1..=3 {
-                let Some(key) = ask(n) else { return Err(Error::msg("no management key given")) };
+                let Some(key) = ask(n) else { return Err(Error::msg(cbb_core::en!("no management key given"))) };
                 if authenticate(c, alg, &key)? {
                     return Ok(false);
                 }
@@ -335,7 +335,7 @@ pub fn seal(
     ask: &mut dyn FnMut(u8) -> Option<Zeroizing<Vec<u8>>>,
 ) -> Result<Sealed> {
     if !yk::is_tag(tag) {
-        return Err(Error::msg("the group's tag is not 16 hex digits"));
+        return Err(Error::msg(cbb_core::en!("the group's tag is not 16 hex digits")));
     }
     ready(c)?;
     let found = scan(c, Some(tag))?;
@@ -351,7 +351,7 @@ pub fn seal(
         (d, 0x9000) => d,
         (_, sw) => return Err(refused(sw)),
     };
-    let point = new_point(&made).ok_or_else(|| Error::msg("the YubiKey's new key does not parse"))?;
+    let point = new_point(&made).ok_or_else(|| Error::msg(cbb_core::en!("the YubiKey's new key does not parse")))?;
     let m = metadata(c, slot)?.ok_or_else(|| Error::msg(NOT_AS_ASKED))?;
     if m.algorithm != ALG_P256
         || m.origin != Some(ORIGIN_GENERATED)
@@ -362,7 +362,7 @@ pub fn seal(
     }
     let mut e = Zeroizing::new([0u8; 32]);
     let e = loop {
-        getrandom::fill(e.as_mut()).map_err(|err| Error::msg(format!("no randomness: {err}")))?;
+        getrandom::fill(e.as_mut()).map_err(|err| Error::msg(cbb_core::en!("no randomness: {}", err)))?;
         if let Ok(k) = p256::SecretKey::from_slice(e.as_ref()) {
             break k;
         }
@@ -374,7 +374,7 @@ pub fn seal(
     super::put_certificate(c, slot, &cert)?;
     match slot_object(c, slot)? {
         Some(Some(back)) if back.tag == tag && back.point == point && back.object == object => {}
-        _ => return Err(Error::msg("the YubiKey does not read back what cbb wrote")),
+        _ => return Err(Error::msg(cbb_core::en!("the YubiKey does not read back what cbb wrote"))),
     }
     Ok(Sealed { slot, default_key })
 }
@@ -441,11 +441,11 @@ pub fn open(c: &mut dyn Card, pin: &str, tag: Option<&str>) -> Result<Zeroizing<
     verify(c, pin)?;
     let input = tlv(0x7c, &[tlv(0x82, &[]), tlv(0x85, sealed.e)].concat());
     let data = match command(c, 0x87, ALG_P256, slot, &input)? {
-        (_, 0x6982) => return Err(Error::msg("the YubiKey wants its PIN first")),
+        (_, 0x6982) => return Err(Error::msg(cbb_core::en!("the YubiKey wants its PIN first"))),
         (d, 0x9000) => Zeroizing::new(d),
         (_, sw) => return Err(refused(sw)),
     };
-    let bad = || Error::msg("the YubiKey's answer does not parse");
+    let bad = || Error::msg(cbb_core::en!("the YubiKey's answer does not parse"));
     let (outer, _) = read_tlv(&data, 0x7c).ok_or_else(bad)?;
     let (z, _) = read_tlv(outer, 0x82).ok_or_else(bad)?;
     let z: Zeroizing<[u8; 32]> = Zeroizing::new(z.try_into().map_err(|_| bad())?);

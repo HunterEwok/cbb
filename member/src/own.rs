@@ -81,14 +81,14 @@ fn b64() -> base64::engine::GeneralPurpose {
 fn open(s: &Stored, open: &dyn Fn(&HeldKey) -> Result<Arc<dyn ExternalKey>>) -> Result<Arc<dyn ExternalKey>> {
     match (&s.pkcs8, &s.tpm, &s.se) {
         (p, None, None) if !p.is_empty() => {
-            let der = cbb_core::secret::Zeroizing::new(b64().decode(p).context("a key is not base64")?);
+            let der = cbb_core::secret::Zeroizing::new(b64().decode(p).context(cbb_core::en!("a key is not base64"))?);
             Ok(Arc::new(FileKey::new(&der)?))
         }
         (p, Some(t), None) if p.is_empty() => open(&HeldKey::Tpm(t.clone())),
         (p, None, Some(se)) if p.is_empty() => {
-            open(&HeldKey::SecureEnclave(b64().decode(se).context("a key is not base64")?))
+            open(&HeldKey::SecureEnclave(b64().decode(se).context(cbb_core::en!("a key is not base64"))?))
         }
-        _ => Err(Error::msg("a key is kept in no place or in two")),
+        _ => Err(Error::msg(cbb_core::en!("a key is kept in no place or in two"))),
     }
 }
 
@@ -161,17 +161,17 @@ impl Own {
     ) -> Result<Own> {
         let path = dir.join(FILE_NAME);
         let f: File = match std::fs::read(&path) {
-            Ok(d) => serde_json::from_slice(&d).context(format!("{} is damaged", path.display()))?,
+            Ok(d) => serde_json::from_slice(&d).context(cbb_core::en!("{} is damaged", path.display()))?,
             Err(e) if e.kind() == io::ErrorKind::NotFound => {
                 let (member, stored, der) = make(hardware)?;
                 let f = File { v: 1, member: stored, ..File::default() };
                 write(&path, &f)?;
                 return Ok(Own { member, admin: None, root: None, spare: None, member_pkcs8: der });
             }
-            Err(e) => return Err(Error::with(format!("cannot read {}", path.display()), e)),
+            Err(e) => return Err(Error::with(cbb_core::en!("cannot read {}", path.display()), e)),
         };
         if f.v != 1 {
-            return Err(Error::msg(format!("{} is of unknown version {}", path.display(), f.v)));
+            return Err(Error::msg(cbb_core::en!("{} is of unknown version {}", path.display(), f.v)));
         }
         let what = |w: &str| format!("cannot open this device's {w} key ({})", path.display());
         let member_pkcs8 = if f.member.pkcs8.is_empty() {
@@ -205,11 +205,11 @@ impl Own {
         hardware: &dyn Fn() -> Option<Arc<dyn ExternalKey>>,
     ) -> Result<Arc<dyn ExternalKey>> {
         if which == Which::Member {
-            return Err(Error::msg("the member key names the device: it is made once"));
+            return Err(Error::msg(cbb_core::en!("the member key names the device: it is made once")));
         }
         let path = dir.join(FILE_NAME);
-        let data = std::fs::read(&path).context(format!("cannot read {}", path.display()))?;
-        let mut f: File = serde_json::from_slice(&data).context(format!("{} is damaged", path.display()))?;
+        let data = std::fs::read(&path).context(cbb_core::en!("cannot read {}", path.display()))?;
+        let mut f: File = serde_json::from_slice(&data).context(cbb_core::en!("{} is damaged", path.display()))?;
         let (k, stored, _) = make(hardware)?;
         match which {
             Which::Admin => (f.admin, self.admin) = (Some(stored), Some(k.clone())),
@@ -224,13 +224,13 @@ impl Own {
     /// Forgets a key of which (not the member key) in dir/keys.json.
     pub fn forget(&mut self, dir: &Path, which: Which) -> Result<()> {
         let path = dir.join(FILE_NAME);
-        let data = std::fs::read(&path).context(format!("cannot read {}", path.display()))?;
-        let mut f: File = serde_json::from_slice(&data).context(format!("{} is damaged", path.display()))?;
+        let data = std::fs::read(&path).context(cbb_core::en!("cannot read {}", path.display()))?;
+        let mut f: File = serde_json::from_slice(&data).context(cbb_core::en!("{} is damaged", path.display()))?;
         match which {
             Which::Admin => (f.admin, self.admin) = (None, None),
             Which::Root => (f.root, self.root) = (None, None),
             Which::Spare => (f.spare, self.spare) = (None, None),
-            Which::Member => return Err(Error::msg("the member key names the device: it is never forgotten")),
+            Which::Member => return Err(Error::msg(cbb_core::en!("the member key names the device: it is never forgotten"))),
         }
         write(&path, &f)
     }
@@ -261,7 +261,7 @@ impl Own {
 
 fn write(path: &Path, f: &File) -> Result<()> {
     let data =
-        cbb_core::secret::Zeroizing::new(serde_json::to_vec_pretty(f).context("cannot encode the device's keys")?);
+        cbb_core::secret::Zeroizing::new(serde_json::to_vec_pretty(f).context(cbb_core::en!("cannot encode the device's keys"))?);
     files::write_atomic(path, &data, 0o600)
 }
 

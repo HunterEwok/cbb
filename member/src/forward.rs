@@ -168,7 +168,7 @@ fn vless_ways(addr: std::net::IpAddr, id: &str, learned: Option<&Value>, ways: &
 
 /// What the forwarder answers when another group registered the hub's VLESS
 /// user ID (internal/forward's register.go).
-pub const VLESS_ID_TAKEN: &str = "another group registered that VLESS user ID";
+pub const VLESS_ID_TAKEN: &str = cbb_core::en!("another group registered that VLESS user ID");
 
 /// What a hub registers with (docs/protocol.md, section 18): the hubs'
 /// credential of the forwarder's face, and its server key for that face
@@ -183,7 +183,7 @@ pub struct HubCredential {
 
 /// Why a hub does not register yet: its group's credentials for the
 /// forwarder's face do not list its server key.
-pub const NOT_LISTED: &str = "the group's credentials for the forwarder do not list this hub yet";
+pub const NOT_LISTED: &str = cbb_core::en!("the group's credentials for the forwarder do not list this hub yet");
 
 /// Gives the hub's credential now, None when it has none.
 pub type CredentialFn = Arc<dyn Fn() -> Option<HubCredential> + Send + Sync>;
@@ -308,7 +308,7 @@ fn once(
     let mut reg = match TcpStream::connect_timeout(&cfg.endpoint, SETUP_TIMEOUT) {
         Ok(tcp) => connect(cfg.endpoint, tcp)?,
         Err(direct) => {
-            let direct = Error::msg(format!("reaching the forwarder: {direct}"));
+            let direct = Error::msg(cbb_core::en!("reaching the forwarder: {}", direct));
             let Some(id) = &cfg.vless_id else { return Err(direct) };
             let ways = cfg.ways.lock().map(|w| w.clone()).unwrap_or_default();
             let learned = cfg.learned.lock().map(|l| l.clone()).unwrap_or_default();
@@ -322,7 +322,7 @@ fn once(
             for w in ways {
                 let tried = crate::vless::Stream::registration(&w, log.clone()).and_then(|s| {
                     let tcp = TcpStream::connect_timeout(&s.addr(), SETUP_TIMEOUT)
-                        .context("cannot reach the stream over VLESS")?;
+                        .context(cbb_core::en!("cannot reach the stream over VLESS"))?;
                     Ok((connect(s.addr(), tcp)?, s))
                 });
                 match tried {
@@ -331,7 +331,7 @@ fn once(
                         got = Some(r);
                         break;
                     }
-                    Err(e) => last = Error::msg(format!("{}; over VLESS: {}", last.for_log(), e.for_log())),
+                    Err(e) => last = Error::msg(cbb_core::en!("{}; over VLESS: {}", last.for_log(), e.for_log())),
                 }
             }
             got.ok_or(last)?
@@ -341,24 +341,24 @@ fn once(
     let hello_key = reg.export(HELLO_LABEL)?;
     let e = v3::read_challenge(&reg.setup_frame(stop)?)?;
     let (public, proof) = prove(&cfg.wg_key, &e, &proof_key)
-        .ok_or_else(|| Error::msg("registering with the forwarder: a bad challenge"))?;
+        .ok_or_else(|| Error::msg(cbb_core::en!("registering with the forwarder: a bad challenge")))?;
     let obfuscation = match &cfg.obfuscation {
         Some(o) => Some(
             cbb_core::awg::from_json(o)
                 .and_then(|o| obfuscation_encoding(&o))
-                .ok_or_else(|| Error::msg("the group's obfuscation settings do not fit the format"))?,
+                .ok_or_else(|| Error::msg(cbb_core::en!("the group's obfuscation settings do not fit the format")))?,
         ),
         None => None,
     };
     let vless_user = match &cfg.vless_id {
         Some(id) => {
-            Some(cbb_core::vless::parse_id(id).map_err(|_| Error::msg("the group's VLESS user ID is not one"))?)
+            Some(cbb_core::vless::parse_id(id).map_err(|_| Error::msg(cbb_core::en!("the group's VLESS user ID is not one")))?)
         }
         None => None,
     };
     let claim = v3::Register {
         key: public,
-        proof: proof.try_into().map_err(|_| Error::msg("registering with the forwarder: a bad proof"))?,
+        proof: proof.try_into().map_err(|_| Error::msg(cbb_core::en!("registering with the forwarder: a bad proof")))?,
         obfuscation,
         vless: vless_user,
         credentials: cred.credentials.clone(),
@@ -391,7 +391,7 @@ fn once(
             .as_ref()
             .and_then(|v| crate::vless::Client::start(v, log.clone()).ok())
             .map_or_else(|| crate::vless::Client::start(&way, log.clone()), Ok)
-            .map_err(|e| Error::msg(format!("the hub's packets over VLESS: {}", e.for_log())))?;
+            .map_err(|e| Error::msg(cbb_core::en!("the hub's packets over VLESS: {}", e.for_log())))?;
         hello_to = c.addr();
         _packets = Some(c);
     }
@@ -487,7 +487,7 @@ impl Registrar {
         what: &'static str,
     ) -> Result<Registrar> {
         let tcp = TcpStream::connect_timeout(&endpoint, SETUP_TIMEOUT)
-            .map_err(|e| Error::msg(format!("reaching the {what}: {e}")))?;
+            .map_err(|e| Error::msg(cbb_core::en!("reaching the {}: {}", what, e)))?;
         Registrar::handshake(tcp, endpoint, pins, chain, key, protocol, what)
     }
 
@@ -503,19 +503,19 @@ impl Registrar {
     ) -> Result<Registrar> {
         let clock: cbb_core::tls::Clock = Arc::new(SystemClock);
         let tls = cbb_core::tls::pinned_client(chain.to_vec(), key.clone(), pins.to_vec(), protocol, &clock)?;
-        tcp.set_read_timeout(Some(SETUP_TIMEOUT)).context("a registration's socket")?;
-        tcp.set_write_timeout(Some(SETUP_TIMEOUT)).context("a registration's socket")?;
+        tcp.set_read_timeout(Some(SETUP_TIMEOUT)).context(cbb_core::en!("a registration's socket"))?;
+        tcp.set_write_timeout(Some(SETUP_TIMEOUT)).context(cbb_core::en!("a registration's socket"))?;
         let _ = tcp.set_nodelay(true);
         // The server has no name; the pin names it, and the hello carries
         // no server name.
         let conn = rustls::ClientConnection::new(Arc::new(tls), ServerName::IpAddress(endpoint.ip().into()))
-            .map_err(|e| Error::msg(format!("registering with the {what}: {e}")))?;
+            .map_err(|e| Error::msg(cbb_core::en!("registering with the {}: {}", what, e)))?;
         let mut s = rustls::StreamOwned::new(conn, tcp);
         while s.conn.is_handshaking() {
-            s.conn.complete_io(&mut s.sock).map_err(|e| Error::msg(format!("registering with the {what}: {e}")))?;
+            s.conn.complete_io(&mut s.sock).map_err(|e| Error::msg(cbb_core::en!("registering with the {}: {}", what, e)))?;
         }
         if s.conn.alpn_protocol() != Some(protocol) {
-            return Err(Error::msg(format!("the {what} does not speak the registration protocol")));
+            return Err(Error::msg(cbb_core::en!("the {} does not speak the registration protocol", what)));
         }
         Ok(Registrar { s, inbox: Vec::new(), what, waiting: false })
     }
@@ -526,7 +526,7 @@ impl Registrar {
         self.s
             .write_all(frame)
             .and_then(|()| self.s.flush())
-            .map_err(|e| Error::msg(format!("registering with the {what}: {e}")))
+            .map_err(|e| Error::msg(cbb_core::en!("registering with the {}: {}", what, e)))
     }
 
     /// A key from the registration's TLS under label.
@@ -535,20 +535,20 @@ impl Registrar {
             .s
             .conn
             .export_keying_material(bytes::BytesMut::zeroed(32), label, None)
-            .map_err(|e| Error::msg(format!("registering with the {}: {e}", self.what)))?;
-        out[..].try_into().map_err(|_| Error::msg(format!("registering with the {}: a short key", self.what)))
+            .map_err(|e| Error::msg(cbb_core::en!("registering with the {}: {}", self.what, e)))?;
+        out[..].try_into().map_err(|_| Error::msg(cbb_core::en!("registering with the {}: a short key", self.what)))
     }
 
     /// The next frame during the setup, its body.
     pub(crate) fn setup_frame(&mut self, stop: &AtomicBool) -> Result<Vec<u8>> {
-        self.next_frame(stop)?.ok_or_else(|| Error::msg(format!("registering with the {}: stopped", self.what)))
+        self.next_frame(stop)?.ok_or_else(|| Error::msg(cbb_core::en!("registering with the {}: stopped", self.what)))
     }
 
     /// Ends the setup: from now on reads wait a moment only, so that the
     /// caller does its work between them.
     pub(crate) fn set_waiting(&mut self) -> Result<()> {
         self.waiting = true;
-        self.s.sock.set_read_timeout(Some(Duration::from_millis(250))).context("a registration's socket")
+        self.s.sock.set_read_timeout(Some(Duration::from_millis(250))).context(cbb_core::en!("a registration's socket"))
     }
 
     /// The next whole frame, gathering what arrives; None when nothing came
@@ -559,7 +559,7 @@ impl Registrar {
         loop {
             if let Some(head) = self.inbox.get(..4).and_then(|h| <[u8; 4]>::try_from(h).ok()) {
                 let n = cbb_core::format::frame::length(head, MAX_FRAME)
-                    .map_err(|r| Error::msg(format!("the {}'s frame breaks {r}", self.what)))?;
+                    .map_err(|r| Error::msg(cbb_core::en!("the {}'s frame breaks {}", self.what, r)))?;
                 if self.inbox.len() >= 4 + n {
                     let f = self.inbox[4..4 + n].to_vec();
                     self.inbox.drain(..4 + n);
@@ -567,17 +567,17 @@ impl Registrar {
                 }
             }
             match self.s.read(&mut buf) {
-                Ok(0) => return Err(Error::msg(format!("the {} closed the connection", self.what))),
+                Ok(0) => return Err(Error::msg(cbb_core::en!("the {} closed the connection", self.what))),
                 Ok(n) => self.inbox.extend_from_slice(&buf[..n]),
                 Err(e) if matches!(e.kind(), io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut) => {
                     if self.waiting || stop.load(Ordering::SeqCst) {
                         return Ok(None);
                     }
                     if Instant::now() >= deadline {
-                        return Err(Error::msg(format!("the {} did not answer", self.what)));
+                        return Err(Error::msg(cbb_core::en!("the {} did not answer", self.what)));
                     }
                 }
-                Err(e) => return Err(Error::msg(format!("the connection to the {} broke: {e}", self.what))),
+                Err(e) => return Err(Error::msg(cbb_core::en!("the connection to the {} broke: {}", self.what, e))),
             }
         }
     }

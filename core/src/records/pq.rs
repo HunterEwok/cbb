@@ -86,7 +86,7 @@ impl PqKey {
             }
             key
         };
-        let sig = self.0.try_sign_with_context(msg, ctx, None).map_err(|_| Error::msg("the context is too long"))?;
+        let sig = self.0.try_sign_with_context(msg, ctx, None).map_err(|_| Error::msg(crate::en!("the context is too long")))?;
         let sig = sig.to_bytes().to_vec();
         #[cfg(test)]
         if let Ok(mut m) = SIGNED.lock() {
@@ -117,7 +117,7 @@ pub fn recovery_keys(secret: &[u8; 32]) -> Result<(p256::SecretKey, PqKey)> {
             break;
         }
     }
-    let k1 = k1.ok_or_else(|| Error::msg("no scalar came of the recovery secret"))?;
+    let k1 = k1.ok_or_else(|| Error::msg(crate::en!("no scalar came of the recovery secret")))?;
     let mut h = Sha512::new();
     h.update(LABEL_K2.as_bytes());
     h.update([0]);

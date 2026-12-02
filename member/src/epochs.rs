@@ -71,12 +71,12 @@ impl FileStore {
         let data = match std::fs::read(&s.path) {
             Ok(d) => d,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(s),
-            Err(e) => return Err(Error::with(format!("cannot read {}", s.path.display()), e)),
+            Err(e) => return Err(Error::with(cbb_core::en!("cannot read {}", s.path.display()), e)),
         };
         let damaged = || format!("{} is damaged", s.path.display());
         let f: File = serde_json::from_slice(&data).context(damaged())?;
         if f.v != 1 {
-            return Err(Error::msg(format!("{} is of unknown version {}", s.path.display(), f.v)));
+            return Err(Error::msg(cbb_core::en!("{} is of unknown version {}", s.path.display(), f.v)));
         }
         let gcm = Aes256Gcm::new((&*s.local).into());
         for e in f.epochs {
@@ -85,7 +85,7 @@ impl FileStore {
             let sealed = b64().decode(&e.secret).context(damaged())?;
             let plain = Zeroizing::new(
                 gcm.decrypt(&Nonce::from(nonce), Payload { msg: &sealed, aad: &aad(e.epoch) })
-                    .map_err(|_| Error::msg(format!("{}: a sealing key does not open", s.path.display())))?,
+                    .map_err(|_| Error::msg(cbb_core::en!("{}: a sealing key does not open", s.path.display())))?,
             );
             let secret: [u8; 32] = plain.as_slice().try_into().map_err(|_| Error::msg(damaged()))?;
             let statement = b64().decode(&e.statement).context(damaged())?;
@@ -100,10 +100,10 @@ impl FileStore {
         let mut out = Vec::with_capacity(self.epochs.len());
         for (e, secret) in self.epochs.values() {
             let mut nonce = [0u8; 12];
-            getrandom::fill(&mut nonce).map_err(|_| Error::msg("the system has no randomness"))?;
+            getrandom::fill(&mut nonce).map_err(|_| Error::msg(cbb_core::en!("the system has no randomness")))?;
             let sealed = gcm
                 .encrypt(&Nonce::from(nonce), Payload { msg: secret.as_slice(), aad: &aad(e.epoch) })
-                .map_err(|_| Error::msg("cannot seal a sealing key"))?;
+                .map_err(|_| Error::msg(cbb_core::en!("cannot seal a sealing key")))?;
             out.push(Stored {
                 epoch: e.epoch,
                 made_ms: e.made_ms,
@@ -113,7 +113,7 @@ impl FileStore {
                 secret: b64().encode(sealed),
             });
         }
-        let data = serde_json::to_vec_pretty(&File { v: 1, epochs: out }).context("cannot encode the sealing keys")?;
+        let data = serde_json::to_vec_pretty(&File { v: 1, epochs: out }).context(cbb_core::en!("cannot encode the sealing keys"))?;
         files::write_atomic(&self.path, &data, 0o600)
     }
 

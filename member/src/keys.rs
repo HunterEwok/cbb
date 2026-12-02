@@ -51,15 +51,15 @@ impl Wire {
             (Some(b), None) => Some(HeldKey::Tpm(b.clone())),
             (None, Some(b)) => Some(HeldKey::SecureEnclave(b.clone())),
             (None, None) => None,
-            _ => return Err(Error::msg("the helper named a key in two places")),
+            _ => return Err(Error::msg(cbb_core::en!("the helper named a key in two places"))),
         })
     }
 }
 
 fn call(helper: &Helper, op: &str, req: &Wire) -> Result<Wire> {
-    let payload = serde_json::to_vec(req).context("cannot encode a key request")?;
+    let payload = serde_json::to_vec(req).context(cbb_core::en!("cannot encode a key request"))?;
     let ans = helper.call(Header { op: op.into(), ..Default::default() }, payload, KEY_TIME)?;
-    serde_json::from_slice(&ans.payload).context("the helper's answer about a key is not understood")
+    serde_json::from_slice(&ans.payload).context(cbb_core::en!("the helper's answer about a key is not understood"))
 }
 
 /// A secret sealed by the TPM or the Secure Enclave, as Go's state files
@@ -120,9 +120,9 @@ pub fn seal(secret: &[u8]) -> Result<Option<Sealed>> {
 fn seal_by(helper: Option<Arc<Helper>>, secret: &[u8]) -> Result<Option<Sealed>> {
     let Some(helper) = helper else { return Ok(None) };
     let req = Sealed { secret: secret.to_vec(), ..Sealed::default() };
-    let payload = serde_json::to_vec(&req).context("cannot encode a sealing request")?;
+    let payload = serde_json::to_vec(&req).context(cbb_core::en!("cannot encode a sealing request"))?;
     let ans = helper.call(Header { op: "seal".into(), ..Default::default() }, payload, KEY_TIME)?;
-    let b: Sealed = serde_json::from_slice(&ans.payload).context("the helper's sealed secret is not understood")?;
+    let b: Sealed = serde_json::from_slice(&ans.payload).context(cbb_core::en!("the helper's sealed secret is not understood"))?;
     Ok(b.is_sealed().then_some(Sealed { secret: Vec::new(), ..b }))
 }
 
@@ -138,25 +138,25 @@ fn unseal_by(b: &Sealed, helper: impl FnOnce() -> Option<Arc<Helper>>) -> Result
         let raw = se
             .as_str()
             .and_then(base64_decode)
-            .ok_or_else(|| Error::msg("the secret the Secure Enclave sealed is not understood"))?;
+            .ok_or_else(|| Error::msg(cbb_core::en!("the secret the Secure Enclave sealed is not understood")))?;
         #[cfg(target_os = "macos")]
         return crate::sekey::unseal(&raw);
         #[cfg(not(target_os = "macos"))]
         {
             let _ = raw;
-            return Err(Error::msg("the secret is sealed by a Mac's Secure Enclave; was the state copied from a Mac?"));
+            return Err(Error::msg(cbb_core::en!("the secret is sealed by a Mac's Secure Enclave; was the state copied from a Mac?")));
         }
     }
     let helper = helper().ok_or_else(|| {
-        Error::msg("the key is sealed by the TPM or the Secure Enclave, which cbb opens only through cbb-helper, and there is no cbb-helper beside cbb")
+        Error::msg(cbb_core::en!("the key is sealed by the TPM or the Secure Enclave, which cbb opens only through cbb-helper, and there is no cbb-helper beside cbb"))
     })?;
     let req = Sealed { secret: Vec::new(), ..b.clone() };
-    let payload = serde_json::to_vec(&req).context("cannot encode an unsealing request")?;
+    let payload = serde_json::to_vec(&req).context(cbb_core::en!("cannot encode an unsealing request"))?;
     let ans = helper.call(Header { op: "unseal".into(), ..Default::default() }, payload, KEY_TIME)?;
     let open: Sealed =
-        serde_json::from_slice(&ans.payload).context("the helper's unsealed secret is not understood")?;
+        serde_json::from_slice(&ans.payload).context(cbb_core::en!("the helper's unsealed secret is not understood"))?;
     if open.secret.is_empty() {
-        return Err(Error::msg("the helper unsealed no secret"));
+        return Err(Error::msg(cbb_core::en!("the helper unsealed no secret")));
     }
     Ok(open.secret)
 }
@@ -173,7 +173,7 @@ impl HardwareKey {
         let Some(held) = ans.held()? else { return Ok(None) };
         let public = ans.public.unwrap_or_default();
         if public.len() != 65 || public[0] != 4 {
-            return Err(Error::msg("the helper's key is not a P-256 key"));
+            return Err(Error::msg(cbb_core::en!("the helper's key is not a P-256 key")));
         }
         Ok(Some(HardwareKey { helper, held, public }))
     }
@@ -186,7 +186,7 @@ impl ExternalKey for HardwareKey {
 
     fn sign_digest(&self, digest: &[u8; 32]) -> Result<Vec<u8>> {
         let req = Wire { digest: Some(digest.to_vec()), ..Wire::of(&self.held) };
-        let payload = serde_json::to_vec(&req).context("cannot encode a key request")?;
+        let payload = serde_json::to_vec(&req).context(cbb_core::en!("cannot encode a key request"))?;
         let ans = self.helper.call(Header { op: "key-sign".into(), ..Default::default() }, payload, KEY_TIME)?;
         Ok(ans.payload)
     }
@@ -259,21 +259,21 @@ fn open_by(held: &HeldKey, helper: impl FnOnce() -> Option<Arc<Helper>>) -> Resu
     if let HeldKey::SecureEnclave(blob) = held {
         #[cfg(target_os = "macos")]
         return Ok(Arc::new(EnclaveKey(
-            crate::sekey::Key::load(blob).map_err(|e| e.context("cannot open this device's key"))?,
+            crate::sekey::Key::load(blob).map_err(|e| e.context(cbb_core::en!("cannot open this device's key")))?,
         )));
         #[cfg(not(target_os = "macos"))]
         {
             let _ = blob;
             return Err(Error::msg(
-                "this device's key is in a Mac's Secure Enclave; was the identity copied from a Mac?",
+                cbb_core::en!("this device's key is in a Mac's Secure Enclave; was the identity copied from a Mac?"),
             ));
         }
     }
     let helper = helper().ok_or_else(|| {
-        Error::msg("this device's key is in the TPM or the Secure Enclave, which only cbb-helper opens, and there is no cbb-helper beside cbb")
+        Error::msg(cbb_core::en!("this device's key is in the TPM or the Secure Enclave, which only cbb-helper opens, and there is no cbb-helper beside cbb"))
     })?;
-    let ans = call(&helper, "key-public", &Wire::of(held)).map_err(|e| e.context("cannot open this device's key"))?;
-    let key = HardwareKey::from(helper, ans)?.ok_or_else(|| Error::msg("the helper did not open this device's key"))?;
+    let ans = call(&helper, "key-public", &Wire::of(held)).map_err(|e| e.context(cbb_core::en!("cannot open this device's key")))?;
+    let key = HardwareKey::from(helper, ans)?.ok_or_else(|| Error::msg(cbb_core::en!("the helper did not open this device's key")))?;
     Ok(Arc::new(key))
 }
 

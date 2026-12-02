@@ -32,12 +32,12 @@ impl Away {
     pub fn make_hub(&self, h: &Header) -> Result<(Vec<u8>, Vec<u8>)> {
         let mut fw = forwarder_of(&h.forwarder, &h.forwarder_key)?;
         if !(0..=65535).contains(&h.port) {
-            return Err(Error::msg(format!("a bad port {}", h.port)));
+            return Err(Error::msg(cbb_core::en!("a bad port {}", h.port)));
         }
         let mut cur = self.st.lock().unwrap();
         if cur.is_none() && !h.consent {
             return Err(Error::msg(
-                "sync away from home is off here; turn it on first: cbb global on, or cbb global hub -away-on",
+                cbb_core::en!("sync away from home is off here; turn it on first: cbb global on, or cbb global hub -away-on"),
             ));
         }
         let mut st = match cur.clone() {
@@ -48,7 +48,7 @@ impl Away {
         if h.keep {
             if !st.is_hub {
                 return Err(Error::msg(
-                    "this device is not a hub yet, so it has no settings to keep; make it one first: cbb global hub",
+                    cbb_core::en!("this device is not a hub yet, so it has no settings to keep; make it one first: cbb global hub"),
                 ));
             }
             if h.addrs.is_empty() {
@@ -62,7 +62,7 @@ impl Away {
             }
         }
         if endpoints.is_empty() && fw.is_none() {
-            return Err(Error::msg("the hub needs an address away from home or a forwarder"));
+            return Err(Error::msg(cbb_core::en!("the hub needs an address away from home or a forwarder")));
         }
         // A hub offers AmneziaWG and, with a forwarder, VLESS unless the
         // request turns them off. VLESS comes with AmneziaWG: the clients
@@ -71,7 +71,7 @@ impl Away {
         let vless = fw.is_some() && !h.vless_off;
         if vless && h.obfuscate_off {
             return Err(Error::msg(
-                "VLESS carries AmneziaWG, so plain WireGuard goes with no VLESS at the forwarder: add -no-vless",
+                cbb_core::en!("VLESS carries AmneziaWG, so plain WireGuard goes with no VLESS at the forwarder: add -no-vless"),
             ));
         }
         if let Some(f) = fw.as_mut() {
@@ -167,15 +167,13 @@ pub(super) fn hub_addrs(addrs: &[String], forwarder: bool) -> Result<Vec<SocketA
         let ep: SocketAddr = match a.parse::<SocketAddr>() {
             Ok(ep) if ep.port() != 0 => unmapped(ep),
             _ => {
-                return Err(Error::msg(format!(
-                    "{a:?} is not an address with a port, such as 203.0.113.7:8764 or [2001:db8::7]:8764"
-                )));
+                return Err(Error::msg(cbb_core::en!("{} is not an address with a port, such as 203.0.113.7:8764 or [2001:db8::7]:8764", format!("{:?}", a))));
             }
         };
         out.push(ep);
     }
     if out.len() > 7 || !forwarder && out.len() > 8 {
-        return Err(Error::msg("at most 8 addresses, the forwarder's included"));
+        return Err(Error::msg(cbb_core::en!("at most 8 addresses, the forwarder's included")));
     }
     Ok(out)
 }
@@ -193,16 +191,14 @@ pub(super) fn entries_stale(project: bool, failed: bool, entries_held: bool) -> 
 pub(super) fn forwarder_of(fwd: &str, key: &str) -> Result<Option<Forwarder>> {
     if fwd.is_empty() {
         if !key.is_empty() {
-            return Err(Error::msg("a forwarder's key without its address"));
+            return Err(Error::msg(cbb_core::en!("a forwarder's key without its address")));
         }
         return Ok(None);
     }
     let endpoint = match fwd.parse::<SocketAddr>() {
         Ok(ep) if ep.port() != 0 => unmapped(ep),
         _ => {
-            return Err(Error::msg(format!(
-                "{fwd:?} is not the forwarder's address with a port, such as 203.0.113.9:8764"
-            )));
+            return Err(Error::msg(cbb_core::en!("{} is not the forwarder's address with a port, such as 203.0.113.9:8764", format!("{:?}", fwd))));
         }
     };
     let (pin, project) = if key == PROJECT_KEY {
@@ -238,7 +234,7 @@ pub(super) fn pin_bytes(pin: &str) -> Result<[u8; 32]> {
     use base64::Engine as _;
     let e = base64::engine::general_purpose::STANDARD;
     e.decode(pin).ok().filter(|b| e.encode(b) == pin).and_then(|b| <[u8; 32]>::try_from(b).ok()).ok_or_else(|| {
-        Error::msg(format!("{pin:?} is not a forwarder's key; cbb forward prints it, 44 characters of base64"))
+        Error::msg(cbb_core::en!("{} is not a forwarder's key; cbb forward prints it, 44 characters of base64", format!("{:?}", pin)))
     })
 }
 

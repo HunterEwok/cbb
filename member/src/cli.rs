@@ -11,12 +11,25 @@ use crate::{Global, flag, request};
 
 /// A usage error: main prints it and exits with 2, as the Go cbb.
 pub(crate) fn usage(msg: impl Into<String>) -> Error {
-    Error::msg(format!("usage: {}", msg.into()))
+    Error::with(tr!("usage: {}", msg.into()), Usage)
 }
 
-/// Reports whether an error is a usage error.
+/// What marks a usage error, whatever language its words are in.
+#[derive(Debug)]
+struct Usage;
+
+impl std::fmt::Display for Usage {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("usage")
+    }
+}
+
+impl std::error::Error for Usage {}
+
+/// Reports whether an error is a usage error: one of usage, or one the
+/// commands that systems start say in English.
 pub(crate) fn is_usage(e: &Error) -> bool {
-    e.message().starts_with("usage: ")
+    e.find::<Usage>().is_some() || e.message().starts_with("usage: ")
 }
 
 /// Whether a command's only argument asks for its usage, which no device's
@@ -178,7 +191,7 @@ pub(crate) fn keys(g: &Global, args: &[String]) -> Result<()> {
                 );
             }
         }
-        _ => return Err(usage(tr!("cbb keys [proven|hardware|files]"))),
+        _ => return Err(usage("cbb keys [proven|hardware|files]")),
     }
     Ok(())
 }
@@ -288,7 +301,7 @@ pub(crate) fn handover(g: &Global, args: &[String]) -> Result<()> {
 
 /// cbb mute and cbb unmute, on an admin.
 pub(crate) fn mute(g: &Global, args: &[String], unmute: bool) -> Result<()> {
-    let use_ = if unmute { tr!("cbb unmute -on DEVICE") } else { tr!("cbb mute -on DEVICE [-for DURATION]") };
+    let use_ = if unmute { "cbb unmute -on DEVICE" } else { "cbb mute -on DEVICE [-for DURATION]" };
     let (mut on, mut for_ms) = (String::new(), 0i64);
     let mut it = args.iter();
     while let Some(a) = it.next() {

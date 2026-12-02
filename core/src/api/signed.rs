@@ -32,13 +32,13 @@ pub const KINDS: [&str; 8] =
 /// Reads a body of the kind and gives it back as its value.
 fn read(kind: &str, body: &[u8]) -> Result<Value> {
     fn value<T: Serialize>(t: T) -> Result<Value> {
-        serde_json::to_value(t).map_err(|e| Error::with("The body could not be written back.", e))
+        serde_json::to_value(t).map_err(|e| Error::with(crate::en!("The body could not be written back."), e))
     }
     // The release files carry their body inside an envelope of at most
     // this size, as Go's and the kits' readers check first.
     let release = matches!(kind, "keys" | "release" | "channel" | "attest-status" | "entries" | "zxnext");
     if release && body.len() > crate::release::MAX_BODY {
-        return Err(Error::msg("The file is too large."));
+        return Err(Error::msg(crate::en!("The file is too large.")));
     }
     match kind {
         "keys" => value(crate::release::decode_keys(body)?),
@@ -126,10 +126,10 @@ fn entries_set(b: &[u8]) -> core::result::Result<(crate::release::File, crate::r
     }
     let bad = |e: Error| refuse(Code::Signed, e);
     if b.len() > 2 * crate::release::MAX_FILE + 64 {
-        return Err(bad(Error::msg("the entry points are too large")));
+        return Err(bad(Error::msg(crate::en!("the entry points are too large"))));
     }
     crate::strict::check(b, &["keys", "entries"]).map_err(bad)?;
-    let s: Set = serde_json::from_slice(b).map_err(|e| bad(Error::with("the entry points do not read", e)))?;
+    let s: Set = serde_json::from_slice(b).map_err(|e| bad(Error::with(crate::en!("the entry points do not read"), e)))?;
     let read = |what: &str, r: &serde_json::value::RawValue| {
         crate::release::File::parse(r.get().as_bytes())
             .map_err(|e| bad(Error::msg(alloc::format!("{what}: {}", e.message()))))
@@ -166,7 +166,7 @@ fn release_check(op: &str, a: ReleaseArgs) -> core::result::Result<Vec<u8>, Refu
         "release_check_entries" => {
             let (keys, entries) = match &a.set {
                 Some(set) if a.keys.is_none() && a.entries.is_none() => entries_set(set)?,
-                Some(_) => return Err(refuse(Code::Request, Error::msg("The request has a set and its files."))),
+                Some(_) => return Err(refuse(Code::Request, Error::msg(crate::en!("The request has a set and its files.")))),
                 None => (file("keys", &a.keys)?, file("entries", &a.entries)?),
             };
             let (e, seen) = release::check_entries(&keys, &entries, &roots, a.now_ms, &a.seen).map_err(signed)?;

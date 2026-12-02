@@ -49,8 +49,8 @@ fn decode(v: &RawValue) -> Result<Set> {
     // The set in the strict form of signed bodies, as the core's entry
     // point reads it: no name twice or escaped.
     cbb_core::strict::check(v.get().as_bytes(), &["keys", "entries"])
-        .map_err(|e| Error::msg(format!("the entry points: {}", e.message())))?;
-    serde_json::from_str(v.get()).map_err(|_| Error::msg("the entry points do not decode"))
+        .map_err(|e| Error::msg(cbb_core::en!("the entry points: {}", e.message())))?;
+    serde_json::from_str(v.get()).map_err(|_| Error::msg(cbb_core::en!("the entry points do not decode")))
 }
 
 /// A set of signed files, `{"NAME": FILE, ...}`, of the bytes of each file
@@ -59,17 +59,17 @@ fn decode(v: &RawValue) -> Result<Set> {
 pub fn set_of(files: &[(&str, &[u8])]) -> Result<Box<RawValue>> {
     let mut out = String::from("{");
     for (i, (name, data)) in files.iter().enumerate() {
-        let text = std::str::from_utf8(data).map_err(|_| Error::msg(format!("{name} is not UTF-8")))?;
-        let one: &RawValue = serde_json::from_str(text).map_err(|_| Error::msg(format!("{name} does not decode")))?;
+        let text = std::str::from_utf8(data).map_err(|_| Error::msg(cbb_core::en!("{} is not UTF-8", name)))?;
+        let one: &RawValue = serde_json::from_str(text).map_err(|_| Error::msg(cbb_core::en!("{} does not decode", name)))?;
         if i > 0 {
             out.push(',');
         }
-        out.push_str(&serde_json::to_string(name).map_err(|_| Error::msg("cannot encode a name"))?);
+        out.push_str(&serde_json::to_string(name).map_err(|_| Error::msg(cbb_core::en!("cannot encode a name")))?);
         out.push(':');
         out.push_str(one.get());
     }
     out.push('}');
-    RawValue::from_string(out).map_err(|_| Error::msg("cannot encode the signed files"))
+    RawValue::from_string(out).map_err(|_| Error::msg(cbb_core::en!("cannot encode the signed files")))
 }
 
 /// Reports whether the order (keys.json seq, entries.json seq) a is newer
@@ -85,7 +85,7 @@ impl Entries {
         let e = Entries { path: dir.join(FILE), roots, held: Mutex::new(None) };
         match std::fs::read(&e.path) {
             Ok(data) => {
-                match serde_json::from_slice::<Box<RawValue>>(&data).map_err(|_| Error::msg("it does not decode")) {
+                match serde_json::from_slice::<Box<RawValue>>(&data).map_err(|_| Error::msg(cbb_core::en!("it does not decode"))) {
                     Ok(v) => match e.check(&v, now_ms, &Seen::default()) {
                         Ok(h) => *e.held.lock().unwrap() = Some(h),
                         Err(err) => log(&format!("cbb: the entry points kept in {FILE}: {}", err.for_log())),
@@ -101,7 +101,7 @@ impl Entries {
 
     fn check(&self, v: &RawValue, now_ms: i64, seen: &Seen) -> Result<Held> {
         if self.roots.is_empty() {
-            return Err(Error::msg("this build pins no release keys"));
+            return Err(Error::msg(cbb_core::en!("this build pins no release keys")));
         }
         let set = decode(v)?;
         let roots = &self.roots;
@@ -173,7 +173,7 @@ impl Entries {
     /// held, keeps it in the file and reports whether it did.
     pub fn take(&self, v: &RawValue, now_ms: i64) -> Result<bool> {
         if v.get().len() > MAX {
-            return Err(Error::msg("the entry points are too large"));
+            return Err(Error::msg(cbb_core::en!("the entry points are too large")));
         }
         let mut held = self.held.lock().unwrap();
         let live = held.as_ref().filter(|h| now_ms < h.expires_ms);

@@ -58,31 +58,31 @@ fn aad(last: bool) -> [u8; 9] {
 /// Seals segment i: at most [`SEGMENT`] bytes, padded with zeros.
 pub fn seal_segment(blob_key: &[u8; 32], i: u64, last: bool, plain: &[u8]) -> Result<Vec<u8>, Error> {
     if plain.len() > SEGMENT || i >= MAX_SEGMENTS {
-        return Err(Error::msg("a blob's segment is too large or too far"));
+        return Err(Error::msg(crate::en!("a blob's segment is too large or too far")));
     }
     let mut seg = Vec::with_capacity(SEGMENT);
     seg.extend_from_slice(plain);
     seg.resize(SEGMENT, 0);
     ChaCha20Poly1305::new(blob_key.into())
         .encrypt(&nonce(i), Payload { msg: &seg, aad: &aad(last) })
-        .map_err(|_| Error::msg("a blob's segment cannot be sealed"))
+        .map_err(|_| Error::msg(crate::en!("a blob's segment cannot be sealed")))
 }
 
 /// Opens segment i: [`SEALED_SEGMENT`] bytes, the last one flagged so.
 pub fn open_segment(blob_key: &[u8; 32], i: u64, last: bool, sealed: &[u8]) -> Result<Vec<u8>, Error> {
     if sealed.len() != SEALED_SEGMENT {
-        return Err(Error::msg("a blob's segment is not 65552 bytes"));
+        return Err(Error::msg(crate::en!("a blob's segment is not 65552 bytes")));
     }
     ChaCha20Poly1305::new(blob_key.into())
         .decrypt(&nonce(i), Payload { msg: sealed, aad: &aad(last) })
-        .map_err(|_| Error::msg("a blob's segment does not open: it was changed or is from another copy"))
+        .map_err(|_| Error::msg(crate::en!("a blob's segment does not open: it was changed or is from another copy")))
 }
 
 /// Seals the parts' bytes whole: the sealed blob, whose size and SHA-256
 /// go into the copy's header.
 pub fn seal(blob_key: &[u8; 32], parts: &[u8]) -> Result<Vec<u8>, Error> {
     if parts.is_empty() || parts.len() as u64 > MAX_MEDIA as u64 {
-        return Err(Error::msg("a blob holds 1 byte to 1 GiB"));
+        return Err(Error::msg(crate::en!("a blob holds 1 byte to 1 GiB")));
     }
     let n = parts.len().div_ceil(SEGMENT);
     let mut out = Vec::with_capacity(n.saturating_mul(SEALED_SEGMENT));
@@ -97,16 +97,16 @@ pub fn seal(blob_key: &[u8; 32], parts: &[u8]) -> Result<Vec<u8>, Error> {
 pub fn open(blob_key: &[u8; 32], header: (u64, [u8; 32]), n: u64, sealed: &[u8]) -> Result<Vec<u8>, Error> {
     let (size, hash) = header;
     if sealed.len() as u64 != size || sealed_size(n) != size || segments(size).is_none() {
-        return Err(Error::msg("the blob's size does not match its copy"));
+        return Err(Error::msg(crate::en!("the blob's size does not match its copy")));
     }
     if sha256(&[sealed]) != hash {
-        return Err(Error::msg("the blob's SHA-256 does not match its copy"));
+        return Err(Error::msg(crate::en!("the blob's SHA-256 does not match its copy")));
     }
     let count = sealed.len() / SEALED_SEGMENT;
     let mut out = Vec::with_capacity(count.saturating_mul(SEGMENT));
     for (i, seg) in sealed.chunks(SEALED_SEGMENT).enumerate() {
         out.extend_from_slice(&open_segment(blob_key, i as u64, i.checked_add(1) == Some(count), seg)?);
     }
-    out.truncate(usize::try_from(n).map_err(|_| Error::msg("the blob is too large for this device"))?);
+    out.truncate(usize::try_from(n).map_err(|_| Error::msg(crate::en!("the blob is too large for this device")))?);
     Ok(out)
 }

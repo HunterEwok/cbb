@@ -30,9 +30,9 @@ fn b64() -> base64::engine::GeneralPurpose {
 fn read(dir: &Path) -> Result<BTreeMap<String, String>> {
     let path = dir.join(FILE_NAME);
     match std::fs::read(&path) {
-        Ok(d) => serde_json::from_slice(&d).context(format!("{} is damaged", path.display())),
+        Ok(d) => serde_json::from_slice(&d).context(cbb_core::en!("{} is damaged", path.display())),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(BTreeMap::new()),
-        Err(e) => Err(Error::with(format!("cannot read {}", path.display()), e)),
+        Err(e) => Err(Error::with(cbb_core::en!("cannot read {}", path.display()), e)),
     }
 }
 
@@ -41,10 +41,10 @@ fn read(dir: &Path) -> Result<BTreeMap<String, String>> {
 pub fn keep(dir: &Path, id: &str, point: &[u8]) -> Result<()> {
     let mut m = read(dir)?;
     if m.len() >= MAX && !m.contains_key(id) {
-        return Err(Error::msg("this device keeps the admin keys of as many devices as a group has already"));
+        return Err(Error::msg(cbb_core::en!("this device keeps the admin keys of as many devices as a group has already")));
     }
     m.insert(id.to_ascii_lowercase(), b64().encode(point));
-    let data = serde_json::to_vec_pretty(&m).context("cannot encode the offered admin keys")?;
+    let data = serde_json::to_vec_pretty(&m).context(cbb_core::en!("cannot encode the offered admin keys"))?;
     files::write_atomic(&dir.join(FILE_NAME), &data, 0o600)
 }
 
@@ -53,7 +53,7 @@ pub fn keep(dir: &Path, id: &str, point: &[u8]) -> Result<()> {
 pub fn get(dir: &Path, id: &str) -> Result<Option<Vec<u8>>> {
     let m = read(dir)?;
     m.get(&id.to_ascii_lowercase())
-        .map(|s| b64().decode(s).map_err(|_| Error::msg(format!("{FILE_NAME} holds a key that is not base64"))))
+        .map(|s| b64().decode(s).map_err(|_| Error::msg(cbb_core::en!("{} holds a key that is not base64", FILE_NAME))))
         .transpose()
 }
 

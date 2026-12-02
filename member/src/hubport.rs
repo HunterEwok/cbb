@@ -23,10 +23,10 @@ pub(crate) fn powershell(script: &str) -> Result<String> {
     let out = std::process::Command::new("powershell.exe")
         .args(["-NoProfile", "-NonInteractive", "-Command", script])
         .output()
-        .map_err(|e| Error::msg(format!("powershell: {e}")))?;
+        .map_err(|e| Error::msg(cbb_core::en!("powershell: {}", e)))?;
     let text = String::from_utf8_lossy(&[out.stdout.as_slice(), out.stderr.as_slice()].concat()).trim().to_string();
     if !out.status.success() {
-        return Err(Error::msg(format!("powershell: {}: {text}", out.status)));
+        return Err(Error::msg(cbb_core::en!("powershell: {}: {}", out.status, text)));
     }
     Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
 }
@@ -207,7 +207,7 @@ pub(crate) fn sync(
                 out,
                 "{}", tr!("The firewall still lets the internet reach UDP port {}, which this device no longer needs; {}, or run cbb global again as {}.", have, close_hint(), admin_name()));
         } else if let Err(e) = fw.close() {
-            let _ = writeln!(out, "{}", tr!("Closing UDP port {} in {} failed: {}", have, fw.name(), e.message()));
+            let _ = writeln!(out, "{}", tr!("Closing UDP port {} in {} failed: {}", have, fw.name(), crate::l10n::translate(e.message())));
         }
     }
     if want == 0 || !fw.active() {

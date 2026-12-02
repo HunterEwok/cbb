@@ -147,18 +147,18 @@ impl Live {
             let through = guests.values().filter(|g| g.owner.is_some());
             match &owner {
                 None if guests.values().filter(|g| g.owner.is_none()).count() >= MAX_OPEN => {
-                    return Err(Error::msg(format!("{MAX_OPEN} invitations are open already")));
+                    return Err(Error::msg(cbb_core::en!("{} invitations are open already", MAX_OPEN)));
                 }
                 Some(_) if through.clone().count() >= MAX_THROUGH => {
-                    return Err(Error::msg("the hub carries as many invitations of other admins as it takes"));
+                    return Err(Error::msg(cbb_core::en!("the hub carries as many invitations of other admins as it takes")));
                 }
                 Some(o) if through.filter(|g| g.owner.as_ref() == Some(o)).count() >= MAX_OPEN => {
-                    return Err(Error::msg(format!("{MAX_OPEN} invitations of this admin are open already")));
+                    return Err(Error::msg(cbb_core::en!("{} invitations of this admin are open already", MAX_OPEN)));
                 }
                 _ => {}
             }
             if guests.contains_key(&addr) {
-                return Err(Error::msg("that guest key is in use"));
+                return Err(Error::msg(cbb_core::en!("that guest key is in use")));
             }
             let peer = hub::Peer { key: public, psk, older_psks: Vec::new(), addr, until: None, source: None };
             let g = Guest {
@@ -327,7 +327,7 @@ impl Live {
                 let e = if link.answered() {
                     e
                 } else {
-                    e.context("the hub does not answer through the invitation's guest tunnel; this device tries again for a day")
+                    e.context(cbb_core::en!("the hub does not answer through the invitation's guest tunnel; this device tries again for a day"))
                 };
                 self.logf(&format!("cbb: reaching the hub through the invitation's guest tunnel: {}", e.for_log()));
             }
@@ -415,12 +415,12 @@ impl Live {
     fn open_for(self: &Arc<Self>, from: &DeviceId, key: [u8; 32], psk: [u8; 32], expires_ms: u64) -> Result<Vec<u8>> {
         use cbb_core::format::cbor::Value;
         if !cbb_core::join::waiting::holder_may_send(&self.mesh.state(), from) {
-            return Err(Error::msg("only the group's root or an admin that admits devices makes invitations"));
+            return Err(Error::msg(cbb_core::en!("only the group's root or an admin that admits devices makes invitations")));
         }
         let now = crate::uptime::wall_ms().max(0) as u64;
         let most = now.saturating_add(crate::inviter::MAX_LIFETIME.as_millis() as u64 + 60_000);
         if expires_ms <= now || expires_ms > most {
-            return Err(Error::msg("an invitation is valid for 24h0m0s at most"));
+            return Err(Error::msg(cbb_core::en!("an invitation is valid for 24h0m0s at most")));
         }
         let (hub_key, endpoints, obfuscation) = self.let_in(key, psk, None, Some(*from))?;
         // The guest goes at its expiry unless its device was admitted.
@@ -453,7 +453,7 @@ impl Live {
         let obf = match &obfuscation {
             Some(o) => Some(
                 cbb_core::format::cbor::decode(o.encoding())
-                    .map_err(|_| Error::msg("the obfuscation settings do not decode"))?,
+                    .map_err(|_| Error::msg(cbb_core::en!("the obfuscation settings do not decode")))?,
             ),
             None => None,
         };
@@ -462,7 +462,7 @@ impl Live {
         }
         let v = Value::Map(m);
         cbb_core::msg::read_map(&cbb_core::msg::tables::OFFER, &v)
-            .map_err(|r| Error::msg(format!("the hub's offer breaks {r}")))?;
+            .map_err(|r| Error::msg(cbb_core::en!("the hub's offer breaks {}", r)))?;
         Ok(v.encode())
     }
 
@@ -551,7 +551,7 @@ impl Live {
         };
         let lifetime = expires.unwrap_or(crate::inviter::DEFAULT_LIFETIME);
         if lifetime > crate::inviter::MAX_LIFETIME {
-            return Err(Error::msg("an invitation is valid for 24h0m0s at most"));
+            return Err(Error::msg(cbb_core::en!("an invitation is valid for 24h0m0s at most")));
         }
         let profile = Profile {
             role,
@@ -596,14 +596,14 @@ impl Live {
 }
 
 /// Why an invitation is refused on a device that does not serve as a hub.
-pub const NOT_SERVING: &str = "invitations come from a hub of the group, and this device is none; make it one with cbb global hub, or invite on a hub";
+pub const NOT_SERVING: &str = cbb_core::en!("invitations come from a hub of the group, and this device is none; make it one with cbb global hub, or invite on a hub");
 
 /// The guest path of an invitation, which a device joins by.
 pub fn guest_path(inv: &Invitation) -> Result<&Path> {
     inv.paths
         .iter()
         .find(|p| p.kind == PathKind::Guest)
-        .ok_or_else(|| Error::msg("the invitation has no way in through a hub; ask for a new one"))
+        .ok_or_else(|| Error::msg(cbb_core::en!("the invitation has no way in through a hub; ask for a new one")))
 }
 
 /// The guest tunnel of an invitation to its hub, whose loopback port leads
@@ -611,17 +611,17 @@ pub fn guest_path(inv: &Invitation) -> Result<&Path> {
 #[cfg(feature = "tunnel")]
 pub fn guest_link(inv: &Invitation, log: Arc<dyn Fn(&str) + Send + Sync>) -> Result<crate::tunnel::Link> {
     let p = guest_path(inv)?;
-    let (key, psk) = p.guest.ok_or_else(|| Error::msg("the invitation's guest path has no guest key"))?;
-    let hub_key = p.hub_key.ok_or_else(|| Error::msg("the invitation's guest path has no hub key"))?;
+    let (key, psk) = p.guest.ok_or_else(|| Error::msg(cbb_core::en!("the invitation's guest path has no guest key")))?;
+    let hub_key = p.hub_key.ok_or_else(|| Error::msg(cbb_core::en!("the invitation's guest path has no hub key")))?;
     let endpoints = p
         .endpoints
         .iter()
-        .map(|e| e.parse::<std::net::SocketAddr>().map_err(|e| Error::with("an address of the hub is not ip:port", e)))
+        .map(|e| e.parse::<std::net::SocketAddr>().map_err(|e| Error::with(cbb_core::en!("an address of the hub is not ip:port"), e)))
         .collect::<Result<Vec<_>>>()?;
     let obfuscation = match &p.obfuscation {
         Some(o) => {
             let v = cbb_core::format::cbor::decode(o.encoding())
-                .map_err(|_| Error::msg("the invitation's obfuscation settings do not decode"))?;
+                .map_err(|_| Error::msg(cbb_core::en!("the invitation's obfuscation settings do not decode")))?;
             Some(crate::awg::Obfuscation::from_cbor(&v)?.to_value())
         }
         None => None,
@@ -661,7 +661,7 @@ pub fn join(
     text: &str,
     log: Arc<dyn Fn(&str) + Send + Sync>,
 ) -> Result<Box<cbb_core::join::session::Admitted>> {
-    let inv = Invitation::parse(text.trim()).map_err(|r| Error::msg(format!("this is not an invitation: {r}")))?;
+    let inv = Invitation::parse(text.trim()).map_err(|r| Error::msg(cbb_core::en!("this is not an invitation: {}", r)))?;
     let link = guest_link(&inv, log)?;
     let text = text.trim().to_string();
     let before = |a: &cbb_core::join::session::Admitted| -> Result<()> {
@@ -676,12 +676,12 @@ pub fn join(
     let (joined, kept) = loop {
         tries += 1;
         let sock = TcpStream::connect_timeout(&link.local(), Duration::from_secs(10))
-            .context("cannot reach the tunnel's local port")?;
-        let kept = sock.try_clone().context("cannot use the tunnel's connection")?;
+            .context(cbb_core::en!("cannot reach the tunnel's local port"))?;
+        let kept = sock.try_clone().context(cbb_core::en!("cannot use the tunnel's connection"))?;
         // A hub that never answers through the guest tunnel (an invitation
         // used up, a hub off) ends the try after ANSWER_WAIT, not after the
         // whole wait for the admin.
-        let watch = sock.try_clone().context("cannot use the tunnel's connection")?;
+        let watch = sock.try_clone().context(cbb_core::en!("cannot use the tunnel's connection"))?;
         let tried = Arc::new(std::sync::atomic::AtomicBool::new(false));
         let answered = link.answered_flag();
         {
@@ -705,7 +705,7 @@ pub fn join(
         tried.store(true, std::sync::atomic::Ordering::SeqCst);
         match res {
             // Never answered through the tunnel: no further try helps.
-            Err(e) if !link.answered() => return Err(e.context("the hub did not answer; check that the invitation is still valid, that the hub is on, and that its UDP port or its forwarder can be reached")),
+            Err(e) if !link.answered() => return Err(e.context(cbb_core::en!("the hub did not answer; check that the invitation is still valid, that the hub is on, and that its UDP port or its forwarder can be reached"))),
             Err(e) if tries < HANDSHAKE_TRIES && e.message().starts_with(crate::joining::NO_HANDSHAKE) => {
                 std::thread::sleep(Duration::from_secs(2));
             }

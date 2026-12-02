@@ -360,7 +360,7 @@ impl Read for Reader<'_> {
 fn first_frame(sock: TcpStream, session: tls::Session, exporter: cbb_core::join::PairExporter) -> Result<Pairing> {
     let near = sock.peer_addr().is_ok_and(|a| !a.ip().to_canonical().is_loopback());
     let wait = if near { crate::discovery::HELLO_TIMEOUT } else { HANDSHAKE_TIMEOUT };
-    sock.set_read_timeout(Some(wait)).map_err(|e| Error::with("cannot set the timeout", e))?;
+    sock.set_read_timeout(Some(wait)).map_err(|e| Error::with(cbb_core::en!("cannot set the timeout"), e))?;
     let mut conn = tls::Stream::new(session, sock);
     let first = crate::join::first_frame(&mut conn)?;
     let (session, sock) = conn.into_parts();
@@ -410,12 +410,12 @@ impl Mesh {
     /// keys; an error when the device is in no group.
     pub fn open(dir: &Path, own: Own, log: Arc<dyn Fn(&str) + Send + Sync>) -> Result<Arc<Mesh>> {
         let local = crate::set::local_key(dir)?;
-        let set = crate::set::load(dir, &local)?.ok_or_else(|| Error::msg("this device is in no group"))?;
+        let set = crate::set::load(dir, &local)?.ok_or_else(|| Error::msg(cbb_core::en!("this device is in no group")))?;
         let store = FileStore::load(dir, &local, own.member.clone())?;
         let marks = match std::fs::read(dir.join(MARKS_FILE)) {
-            Ok(b) => Marks::decode(&b).map_err(|r| Error::msg(format!("{MARKS_FILE} is damaged: {r}")))?,
+            Ok(b) => Marks::decode(&b).map_err(|r| Error::msg(cbb_core::en!("{} is damaged: {}", MARKS_FILE, r)))?,
             Err(e) if e.kind() == io::ErrorKind::NotFound => Marks::default(),
-            Err(e) => return Err(Error::with(format!("cannot read {MARKS_FILE}"), e)),
+            Err(e) => return Err(Error::with(cbb_core::en!("cannot read {}", MARKS_FILE), e)),
         };
         let clock = Clock::new(Box::new(crate::uptime::wall_ms), Timestamp::default(), None);
         let faces = Faces::open(dir, &set.state(), log.clone())?;
@@ -642,9 +642,9 @@ impl Mesh {
     /// put_entries takes entry points; a newer one that offers a version
     /// is logged, as the old member does. Whether it was newer.
     pub fn put_release(&self, v: &serde_json::value::RawValue) -> Result<bool> {
-        let r = self.releases().ok_or_else(|| Error::msg("this member keeps no release"))?;
+        let r = self.releases().ok_or_else(|| Error::msg(cbb_core::en!("this member keeps no release")))?;
         let now = crate::uptime::wall_ms();
-        let newer = r.take(v, now).map_err(|e| e.context("the release does not check out"))?;
+        let newer = r.take(v, now).map_err(|e| e.context(cbb_core::en!("the release does not check out")))?;
         if newer {
             if let Some(v) = r.version(now).filter(|v| crate::releases::offered(v)) {
                 self.logf(&format!("CBB {v} is available; cbb update installs it"));
@@ -661,8 +661,8 @@ impl Mesh {
     /// hello and ask, as for entry points a peer sent. Whether they were
     /// newer.
     pub fn put_entries(&self, v: &serde_json::value::RawValue) -> Result<bool> {
-        let e = self.entries().ok_or_else(|| Error::msg("this member keeps no entry points"))?;
-        let newer = e.take(v, crate::uptime::wall_ms()).map_err(|e| e.context("the entry points do not check out"))?;
+        let e = self.entries().ok_or_else(|| Error::msg(cbb_core::en!("this member keeps no entry points")))?;
+        let newer = e.take(v, crate::uptime::wall_ms()).map_err(|e| e.context(cbb_core::en!("the entry points do not check out")))?;
         if newer {
             let hello = self.hello_frame(&self.set.lock().unwrap());
             self.broadcast(&hello, None);
@@ -733,7 +733,7 @@ impl Mesh {
         let group = self.state().group;
         let now = crate::uptime::wall_ms().max(0) as u64;
         let made = keystore::rotate(&mut *self.store.lock().unwrap(), &group, now, Some(now))
-            .map_err(|e| e.context("cannot change the sealing key"))?
+            .map_err(|e| e.context(cbb_core::en!("cannot change the sealing key")))?
             .made;
         if let Some(env) = made {
             let msgs = {
@@ -770,7 +770,7 @@ impl Mesh {
     pub fn refresh_faces_by(&self, root: &dyn cbb_core::identity::ExternalKey) -> Result<()> {
         let state = self.state();
         if !state.is_root(&Key::es256(root.public()).hash()) {
-            return Err(Error::msg("the key is not the group's current root key"));
+            return Err(Error::msg(cbb_core::en!("the key is not the group's current root key")));
         }
         self.refresh_faces_with(&state, Some(root));
         Ok(())
@@ -859,7 +859,7 @@ impl Mesh {
             let mut set = self.set.lock().unwrap();
             let st = set.state();
             let signer = crate::writers::signer(&self.own, &st)
-                .ok_or_else(|| Error::msg("this device holds neither the group's root key nor an admin key"))?;
+                .ok_or_else(|| Error::msg(cbb_core::en!("this device holds neither the group's root key nor an admin key")))?;
             self.noting(&mut set, signer, f)?
         };
         self.changed()?;
@@ -995,7 +995,7 @@ impl Mesh {
         let now = crate::uptime::wall_ms();
         let (files, what) =
             if t == m::T_RELEASE { (RELEASE_FILES, "release") } else { (ENTRIES_FILES, "entry points") };
-        let v = files_value(msg, files).ok_or_else(|| Error::msg(format!("the {what} do not decode")))?;
+        let v = files_value(msg, files).ok_or_else(|| Error::msg(cbb_core::en!("the {} do not decode", what)))?;
         let taken = if t == m::T_RELEASE {
             self.releases.read().unwrap().as_ref().map(|r| r.take(&v, now))
         } else {
@@ -1031,9 +1031,9 @@ impl Mesh {
     pub fn set_own_push(&self, frame: Option<Vec<u8>>) -> Result<()> {
         if let Some(f) = &frame {
             let msg = cbb_core::format::frame::read(f, cbb_core::format::frame::LIMIT_MEMBER)
-                .map_err(|_| Error::msg("the push registration is no frame"))?;
+                .map_err(|_| Error::msg(cbb_core::en!("the push registration is no frame")))?;
             if msg.t != cbb_core::push::T_PUSH || cbb_core::push::Registration::read(&msg.map).is_err() {
-                return Err(Error::msg("the push registration is no message push"));
+                return Err(Error::msg(cbb_core::en!("the push registration is no message push")));
             }
             self.broadcast(f, None);
         }
@@ -1204,16 +1204,16 @@ impl Mesh {
         let now = crate::uptime::wall_ms().max(0) as u64;
         let f =
             self.book.lock().unwrap().send(signer, &state, &self.statements.lock().unwrap(), to, kind, orders, now)?;
-        let id = command_id(&f).ok_or_else(|| Error::msg("the command has no ID"))?;
+        let id = command_id(&f).ok_or_else(|| Error::msg(cbb_core::en!("the command has no ID")))?;
         let (tx, rx) = mpsc::sync_channel(1);
         self.waiting.lock().unwrap().insert(id, (to, tx));
         if !self.send_to(&to, f) {
             self.waiting.lock().unwrap().remove(&id);
-            return Err(Error::msg("the device is not connected"));
+            return Err(Error::msg(cbb_core::en!("the device is not connected")));
         }
         let r = rx.recv_timeout(RESULT_WAIT);
         self.waiting.lock().unwrap().remove(&id);
-        r.map_err(|_| Error::msg("the device did not answer the command"))
+        r.map_err(|_| Error::msg(cbb_core::en!("the device did not answer the command")))
     }
 
     /// The TLS configuration this member's server side takes members with.
@@ -1249,8 +1249,8 @@ impl Mesh {
 
     fn dial_as(self: &Arc<Self>, addr: SocketAddr, expect: Option<DeviceId>, away: bool) -> Result<DeviceId> {
         let sock = TcpStream::connect_timeout(&addr, CONNECT_TIMEOUT)
-            .map_err(|e| Error::with(format!("cannot reach {addr}"), e))?;
-        sock.set_read_timeout(Some(HANDSHAKE_TIMEOUT)).map_err(|e| Error::with("cannot set the timeout", e))?;
+            .map_err(|e| Error::with(cbb_core::en!("cannot reach {}", addr), e))?;
+        sock.set_read_timeout(Some(HANDSHAKE_TIMEOUT)).map_err(|e| Error::with(cbb_core::en!("cannot set the timeout"), e))?;
         let (cfg, exporter) = bykey::exporting_client(self.client_config(expect)?);
         let mut s = tls::Session::client(Arc::new(cfg), bykey::unsent_name())?;
         tls::handshake(&mut s, &sock, "the handshake failed")?;
@@ -1260,7 +1260,7 @@ impl Mesh {
     /// Takes a connection a member made and runs it until it ends: the
     /// device it was with.
     pub fn accept(self: &Arc<Self>, sock: TcpStream) -> Result<DeviceId> {
-        sock.set_read_timeout(Some(HANDSHAKE_TIMEOUT)).map_err(|e| Error::with("cannot set the timeout", e))?;
+        sock.set_read_timeout(Some(HANDSHAKE_TIMEOUT)).map_err(|e| Error::with(cbb_core::en!("cannot set the timeout"), e))?;
         let (cfg, exporter) = bykey::exporting_server(self.server_config()?);
         let mut s = tls::Session::server(Arc::new(cfg))?;
         tls::handshake(&mut s, &sock, "the handshake failed")?;
@@ -1271,18 +1271,18 @@ impl Mesh {
     /// serves there is capped by its limit away from home.
     #[cfg(feature = "tunnel")]
     pub fn accept_tunneled(self: &Arc<Self>, sock: TcpStream, from: std::net::Ipv6Addr) -> Result<DeviceId> {
-        sock.set_read_timeout(Some(HANDSHAKE_TIMEOUT)).map_err(|e| Error::with("cannot set the timeout", e))?;
+        sock.set_read_timeout(Some(HANDSHAKE_TIMEOUT)).map_err(|e| Error::with(cbb_core::en!("cannot set the timeout"), e))?;
         let (cfg, exporter) = bykey::exporting_server(self.server_config()?);
         let mut s = tls::Session::server(Arc::new(cfg))?;
         tls::handshake(&mut s, &sock, "the handshake failed")?;
         // The device of the certificate must be the one whose tunnel the
         // connection came through, so that no device uses another's tunnel
         // key (docs/protocol.md, section 11).
-        let point = bykey::peer_key(s.peer_certificates()).ok_or_else(|| Error::msg("the peer showed no key"))?;
+        let point = bykey::peer_key(s.peer_certificates()).ok_or_else(|| Error::msg(cbb_core::en!("the peer showed no key")))?;
         let peer = Key::es256(point.to_vec()).device_id();
         if crate::tunnel::addr(&hex(&peer.0)) != Some(from) {
             let _ = sock.shutdown(std::net::Shutdown::Both);
-            return Err(Error::msg(format!("{} came through another device's tunnel", hex(&peer.0[..4]))));
+            return Err(Error::msg(cbb_core::en!("{} came through another device's tunnel", hex(&peer.0[..4]))));
         }
         self.run(sock, s, false, true, Some(&exporter))
     }
@@ -1291,15 +1291,15 @@ impl Mesh {
     /// names before the connection is served: a blind relay's call only from
     /// the device the relay said calls.
     pub fn accept_checked(self: &Arc<Self>, sock: TcpStream, check: &dyn Fn(&DeviceId) -> bool) -> Result<DeviceId> {
-        sock.set_read_timeout(Some(HANDSHAKE_TIMEOUT)).map_err(|e| Error::with("cannot set the timeout", e))?;
+        sock.set_read_timeout(Some(HANDSHAKE_TIMEOUT)).map_err(|e| Error::with(cbb_core::en!("cannot set the timeout"), e))?;
         let (cfg, exporter) = bykey::exporting_server(self.server_config()?);
         let mut s = tls::Session::server(Arc::new(cfg))?;
         tls::handshake(&mut s, &sock, "the handshake failed")?;
-        let point = bykey::peer_key(s.peer_certificates()).ok_or_else(|| Error::msg("the peer showed no key"))?;
+        let point = bykey::peer_key(s.peer_certificates()).ok_or_else(|| Error::msg(cbb_core::en!("the peer showed no key")))?;
         let peer = Key::es256(point.to_vec()).device_id();
         if !check(&peer) {
             let _ = sock.shutdown(std::net::Shutdown::Both);
-            return Err(Error::msg(format!("{} is not the caller this listener expects", hex(&peer.0[..4]))));
+            return Err(Error::msg(cbb_core::en!("{} is not the caller this listener expects", hex(&peer.0[..4]))));
         }
         self.run(sock, s, false, true, Some(&exporter))
     }
@@ -1309,13 +1309,13 @@ impl Mesh {
     /// (docs/protocol.md, section 12). Gives the connection, its session
     /// and the pairing exporter.
     pub fn pair_handshake(&self, sock: TcpStream) -> Result<Pairing> {
-        sock.set_read_timeout(Some(HANDSHAKE_TIMEOUT)).map_err(|e| Error::with("cannot set the timeout", e))?;
+        sock.set_read_timeout(Some(HANDSHAKE_TIMEOUT)).map_err(|e| Error::with(cbb_core::en!("cannot set the timeout"), e))?;
         let cfg = bykey::server(&self.own.tls_key()?, bykey::any_key(), cbb_core::alpn::PAIR, &tls::clock())?;
         let (cfg, exporter) = bykey::exporting_server(cfg);
         let mut s = tls::Session::server(Arc::new(cfg))?;
         tls::handshake(&mut s, &sock, "the handshake failed")?;
         if !cbb_core::alpn::is_pair(s.alpn_protocol()) {
-            return Err(Error::msg("the device did not ask to pair"));
+            return Err(Error::msg(cbb_core::en!("the device did not ask to pair")));
         }
         let x = bykey::pairing_exporter(&s, &exporter)?;
         first_frame(sock, s, x)
@@ -1336,7 +1336,7 @@ impl Mesh {
         sock: TcpStream,
         handshaken: &mut dyn FnMut(),
     ) -> Result<Option<DeviceId>> {
-        sock.set_read_timeout(Some(HANDSHAKE_TIMEOUT)).map_err(|e| Error::with("cannot set the timeout", e))?;
+        sock.set_read_timeout(Some(HANDSHAKE_TIMEOUT)).map_err(|e| Error::with(cbb_core::en!("cannot set the timeout"), e))?;
         let mut cfg = bykey::server(&self.own.tls_key()?, bykey::any_key(), cbb_core::alpn::MEMBER, &tls::clock())?;
         cfg.alpn_protocols = vec![cbb_core::alpn::MEMBER.to_vec(), cbb_core::alpn::PAIR.to_vec()];
         let (cfg, exporter) = bykey::exporting_server(cfg);
@@ -1348,7 +1348,7 @@ impl Mesh {
         }
         shook?;
         if pairs {
-            const CLOSED: &str = "a device asked to pair, but no pairing window is open";
+            const CLOSED: &str = cbb_core::en!("a device asked to pair, but no pairing window is open");
             if self.on_pair.read().unwrap().is_none() {
                 handshaken();
                 return Err(Error::msg(CLOSED));
@@ -1366,8 +1366,8 @@ impl Mesh {
                 None => Err(Error::msg(CLOSED)),
             };
         }
-        let point = bykey::peer_key(s.peer_certificates()).ok_or_else(|| Error::msg("the peer showed no key"))?;
-        (self.judge())(&point).map_err(|why| Error::msg(format!("the peer was refused: {why}")))?;
+        let point = bykey::peer_key(s.peer_certificates()).ok_or_else(|| Error::msg(cbb_core::en!("the peer showed no key")))?;
+        (self.judge())(&point).map_err(|why| Error::msg(cbb_core::en!("the peer was refused: {}", why)))?;
         self.run(sock, s, false, false, Some(&exporter)).map(Some)
     }
 
@@ -1384,17 +1384,17 @@ impl Mesh {
         away: bool,
         exporter: Option<&tls::Exporter>,
     ) -> Result<DeviceId> {
-        let point = bykey::peer_key(session.peer_certificates()).ok_or_else(|| Error::msg("the peer showed no key"))?;
+        let point = bykey::peer_key(session.peer_certificates()).ok_or_else(|| Error::msg(cbb_core::en!("the peer showed no key")))?;
         let peer_key = Key::es256(point.to_vec());
         let peer = peer_key.device_id();
         let tunnel_psks = exporter.map(|x| TunnelPsks::of(x, &session, &self.device(), &peer));
         let lower_dialed = dialed == (self.device().0 < peer.0);
-        sock.set_read_timeout(Some(TIMEOUT)).map_err(|e| Error::with("cannot set the timeout", e))?;
+        sock.set_read_timeout(Some(TIMEOUT)).map_err(|e| Error::with(cbb_core::en!("cannot set the timeout"), e))?;
         // A peer that stops reading ends the connection rather than holding
         // the writer, and the TLS lock with it, for ever.
-        sock.set_write_timeout(Some(TIMEOUT)).map_err(|e| Error::with("cannot set the timeout", e))?;
+        sock.set_write_timeout(Some(TIMEOUT)).map_err(|e| Error::with(cbb_core::en!("cannot set the timeout"), e))?;
         let (tx, rx) = mpsc::sync_channel::<Vec<u8>>(QUEUE_LEN);
-        let w = sock.try_clone().map_err(|e| Error::with("cannot use the connection", e))?;
+        let w = sock.try_clone().map_err(|e| Error::with(cbb_core::en!("cannot use the connection"), e))?;
         let conn = Arc::new(Conn {
             peer,
             tls: Mutex::new(session),
@@ -1414,12 +1414,12 @@ impl Mesh {
         // names gets nothing, not even that.
         let mut standing_now = standing(&self.state(), &self.own.hash(), &point);
         if matches!(standing_now, Standing::Unknown) {
-            sock.set_read_timeout(Some(HANDSHAKE_TIMEOUT)).map_err(|e| Error::with("cannot set the timeout", e))?;
+            sock.set_read_timeout(Some(HANDSHAKE_TIMEOUT)).map_err(|e| Error::with(cbb_core::en!("cannot set the timeout"), e))?;
             if let Err(e) = self.take_intro(&conn, dialed) {
                 conn.close();
-                return Err(e.context(format!("{} is not a device of the group here", hex(&peer.0[..4]))));
+                return Err(e.context(cbb_core::en!("{} is not a device of the group here", hex(&peer.0[..4]))));
             }
-            sock.set_read_timeout(Some(TIMEOUT)).map_err(|e| Error::with("cannot set the timeout", e))?;
+            sock.set_read_timeout(Some(TIMEOUT)).map_err(|e| Error::with(cbb_core::en!("cannot set the timeout"), e))?;
             standing_now = standing(&self.state(), &self.own.hash(), &point);
         }
         // A peer that stands only because the group is halted, or because
@@ -1432,7 +1432,7 @@ impl Mesh {
         if matches!(standing_now, Standing::Member(_))
             && let Some(f) = self.intro_frame()
         {
-            conn.write(&f).map_err(|e| Error::with("cannot send the intro", e))?;
+            conn.write(&f).map_err(|e| Error::with(cbb_core::en!("cannot send the intro"), e))?;
         }
         {
             let mut conns = self.conns.lock().unwrap();
@@ -1442,7 +1442,7 @@ impl Mesh {
             // member online there although it is gone.
             if self.is_closed() {
                 conn.close();
-                return Err(Error::msg("this device is stopping"));
+                return Err(Error::msg(cbb_core::en!("this device is stopping")));
             }
             if let Some(old) = conns.get(&peer)
                 && old.lower_dialed
@@ -1581,16 +1581,16 @@ impl Mesh {
         let end = loop {
             let msg = match media::read_any(&mut reader) {
                 Ok(media::In::Msg(m)) => m,
-                Ok(media::In::Chunk(_)) => break Error::msg("a peer that only exchanges records sent a chunk"),
+                Ok(media::In::Chunk(_)) => break Error::msg(cbb_core::en!("a peer that only exchanges records sent a chunk")),
                 Err(e) => break e,
             };
             match self.take_records(conn, &mut x, &msg) {
                 Ok(None) => {}
                 // A peer pings once it had nothing to send for a while: the
                 // exchange is over.
-                Ok(Some(m::T_PING)) => break Error::msg("the peer has nothing more to exchange"),
-                Ok(Some(m::T_BYE)) => break Error::msg("the peer said goodbye"),
-                Ok(Some(t)) => break Error::msg(format!("a peer that only exchanges records sent message {t}")),
+                Ok(Some(m::T_PING)) => break Error::msg(cbb_core::en!("the peer has nothing more to exchange")),
+                Ok(Some(m::T_BYE)) => break Error::msg(cbb_core::en!("the peer said goodbye")),
+                Ok(Some(t)) => break Error::msg(cbb_core::en!("a peer that only exchanges records sent message {}", t)),
                 Err(e) => break e,
             }
         };
@@ -1632,21 +1632,21 @@ impl Mesh {
             && let Some(a) = from
             && !self.intros.lock().unwrap().allow(a, crate::uptime::wall_ms().max(0) as u64)
         {
-            return Err(Error::msg(format!("too many intros from {a}")));
+            return Err(Error::msg(cbb_core::en!("too many intros from {}", a)));
         }
         // A key this device does not know: at most a few such connections
         // wait at once, each for its intro within one deadline in all, and
         // an intro's frame is no larger than the widest intro.
         let Some(_waiting) = Waiting::take(&self.intros_waiting, MAX_INTROS_WAITING) else {
-            return Err(Error::msg("too many devices wait to show their intro"));
+            return Err(Error::msg(cbb_core::en!("too many devices wait to show their intro")));
         };
         let mut reader = Reader { c: conn, buf: Vec::new(), until: Some(Instant::now() + HANDSHAKE_TIMEOUT) };
         let msg = match media::read_limited(&mut reader, cbb_core::join::intro::MAX_FRAME)? {
             media::In::Msg(m) => m,
-            media::In::Chunk(_) => return Err(Error::msg("it sent no intro first")),
+            media::In::Chunk(_) => return Err(Error::msg(cbb_core::en!("it sent no intro first"))),
         };
         let intro =
-            Intro::read(&msg).map_err(|r| Error::msg(format!("it sent no intro first, or one that breaks {r}")))?;
+            Intro::read(&msg).map_err(|r| Error::msg(cbb_core::en!("it sent no intro first, or one that breaks {}", r)))?;
         let hello = {
             let mut set = self.set.lock().unwrap();
             let new = intro.check(&set, &self.own.hash(), &conn.point).map_err(|r| {
@@ -1660,7 +1660,7 @@ impl Mesh {
                 return Ok(());
             }
             for r in new {
-                set.insert(r).map_err(|e| Error::msg(format!("cannot keep a record of its intro: {e:?}")))?;
+                set.insert(r).map_err(|e| Error::msg(cbb_core::en!("cannot keep a record of its intro: {}", format!("{:?}", e))))?;
             }
             crate::set::save(&self.dir, &set, &self.local)?;
             self.statements.lock().unwrap().prune(&set.state());
@@ -1752,7 +1752,7 @@ impl Mesh {
                 Ok(())
             }
             Some(t @ (m::T_RELEASE | m::T_ENTRIES)) => self.take_signed(conn, t, msg),
-            Some(m::T_BYE) => Err(Error::msg("the peer said goodbye")),
+            Some(m::T_BYE) => Err(Error::msg(cbb_core::en!("the peer said goodbye"))),
             Some(cbb_core::msg::wave4::T_KEYS) => self.take_keys(conn, msg),
             Some(copies::T_COPY) => self.take_copy(conn, msg),
             Some(cbb_core::commands::T_COMMAND) => self.take_command(conn, msg),
@@ -1935,7 +1935,7 @@ impl Mesh {
     }
 
     fn take_reseal(&self, conn: &Conn, msg: &[u8]) -> Result<()> {
-        let (_, v, _) = cbb_core::msg::read_noted(msg).map_err(|r| Error::msg(format!("reseal breaks {r}")))?;
+        let (_, v, _) = cbb_core::msg::read_noted(msg).map_err(|r| Error::msg(cbb_core::en!("reseal breaks {}", r)))?;
         let Some(id) = v.get(2).and_then(Value::as_bytes).and_then(|b| <[u8; 16]>::try_from(b).ok()) else {
             return Ok(());
         };
@@ -1972,8 +1972,8 @@ impl Mesh {
             None => copies::seal(&*self.own.member, &[r], &kept.made, &kept.content),
         };
         let made = copy
-            .map_err(|e| e.context("cannot seal the copy again"))
-            .and_then(|c| copies::message(&c).map_err(|r| Error::msg(format!("the copy breaks {r}"))));
+            .map_err(|e| e.context(cbb_core::en!("cannot seal the copy again")))
+            .and_then(|c| copies::message(&c).map_err(|r| Error::msg(cbb_core::en!("the copy breaks {}", r))));
         match made {
             Ok(f) => Some(f),
             Err(e) => {
@@ -1997,7 +1997,7 @@ impl Mesh {
             Ok(t) => {
                 let r = match &*self.on_command.read().unwrap() {
                     Some(f) => f(&t),
-                    None => Err(Error::msg("this device carries out no command")),
+                    None => Err(Error::msg(cbb_core::en!("this device carries out no command"))),
                 };
                 let f = match r {
                     Ok(()) => result_frame(&t.id, &self.device(), 1, ""),

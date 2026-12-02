@@ -63,7 +63,7 @@ pub fn run(run: Run, stop: fn()) -> std::result::Result<Result<()>, Run> {
         if e.raw_os_error() == Some(ERROR_FAILED_SERVICE_CONTROLLER_CONNECT as i32) {
             return Err(job.run.take().expect("not run without the service manager"));
         }
-        return Ok(Err(Error::msg(format!("cannot start as a Windows service: {e}"))));
+        return Ok(Err(Error::msg(cbb_core::en!("cannot start as a Windows service: {}", e))));
     }
     Ok(job.result.take().unwrap_or(Ok(())))
 }

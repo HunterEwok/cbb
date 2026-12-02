@@ -67,10 +67,10 @@ impl Event {
 /// Checks a text the group carries: not empty, at most MAX_TEXT bytes.
 pub fn check_text(s: &str) -> Result<()> {
     if s.is_empty() {
-        return Err(Error::msg("the text is empty"));
+        return Err(Error::msg(crate::en!("the text is empty")));
     }
     if s.len() > MAX_TEXT {
-        return Err(Error::msg(format!("the text of {} bytes is larger than 1 MiB", s.len())));
+        return Err(Error::msg(crate::en!("the text of {} bytes is larger than 1 MiB", s.len())));
     }
     Ok(())
 }
@@ -116,6 +116,6 @@ impl Mode {
         Mode::ALL
             .into_iter()
             .find(|m| m.name() == s)
-            .ok_or_else(|| Error::msg(format!("the sync mode is shared (sync on) or own (sync off), not {s:?}")))
+            .ok_or_else(|| Error::msg(crate::en!("the sync mode is shared (sync on) or own (sync off), not {}", format!("{:?}", s))))
     }
 }

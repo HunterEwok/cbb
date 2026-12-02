@@ -33,9 +33,9 @@ pub struct Offer {
 
 /// The X25519 key of a field, not all zeros.
 fn wg_key(v: &Value<'_>) -> Result<Vec<u8>> {
-    let k = cbb_core::format::Key::from_value(v).map_err(|_| Error::msg("the hub's offer has a bad key"))?;
+    let k = cbb_core::format::Key::from_value(v).map_err(|_| Error::msg(cbb_core::en!("the hub's offer has a bad key")))?;
     if k.alg != cbb_core::format::Alg::X25519 || k.public.len() != 32 || k.public.iter().all(|&b| b == 0) {
-        return Err(Error::msg("the hub's offer has a bad key"));
+        return Err(Error::msg(cbb_core::en!("the hub's offer has a bad key")));
     }
     Ok(k.public.to_vec())
 }
@@ -44,7 +44,7 @@ fn endpoint(v: &Value<'_>) -> Result<SocketAddr> {
     v.as_text()
         .and_then(|t| t.parse::<SocketAddr>().ok())
         .filter(|a| a.port() != 0)
-        .ok_or_else(|| Error::msg("the hub's offer has a bad address"))
+        .ok_or_else(|| Error::msg(cbb_core::en!("the hub's offer has a bad address")))
 }
 
 /// A VLESS user ID as text, as the tunnel's settings carry it.
@@ -56,34 +56,34 @@ fn user_id(b: &[u8; 16]) -> String {
 /// Reads the offer `v` (already checked against its table) of the hub
 /// `hub`.
 pub fn read(hub: &DeviceId, v: &Value<'_>) -> Result<Offer> {
-    let key = wg_key(v.get(1).ok_or_else(|| Error::msg("the hub's offer has no key"))?)?;
+    let key = wg_key(v.get(1).ok_or_else(|| Error::msg(cbb_core::en!("the hub's offer has no key")))?)?;
     let endpoints = match v.get(2) {
         None => Vec::new(),
         Some(e) => e
             .as_array()
-            .ok_or_else(|| Error::msg("the hub's offer has a bad address"))?
+            .ok_or_else(|| Error::msg(cbb_core::en!("the hub's offer has a bad address")))?
             .iter()
             .map(endpoint)
             .collect::<Result<Vec<_>>>()?,
     };
     if endpoints.len() > crate::tunnel::MAX_ENDPOINTS {
-        return Err(Error::msg("the hub's offer has too many addresses"));
+        return Err(Error::msg(cbb_core::en!("the hub's offer has too many addresses")));
     }
     let faces = match v.get(9) {
         None => Vec::new(),
         Some(f) => f
             .as_array()
-            .ok_or_else(|| Error::msg("the hub's offer has a bad endpoint key"))?
+            .ok_or_else(|| Error::msg(cbb_core::en!("the hub's offer has a bad endpoint key")))?
             .iter()
             .map(|f| {
-                let at = endpoint(f.get(1).ok_or_else(|| Error::msg("the hub's offer has a bad endpoint key"))?)?;
-                let key = wg_key(f.get(2).ok_or_else(|| Error::msg("the hub's offer has a bad endpoint key"))?)?;
+                let at = endpoint(f.get(1).ok_or_else(|| Error::msg(cbb_core::en!("the hub's offer has a bad endpoint key")))?)?;
+                let key = wg_key(f.get(2).ok_or_else(|| Error::msg(cbb_core::en!("the hub's offer has a bad endpoint key")))?)?;
                 Ok(Face { endpoint: at, key })
             })
             .collect::<Result<Vec<_>>>()?,
     };
     if faces.iter().any(|f| !endpoints.contains(&f.endpoint)) {
-        return Err(Error::msg("the hub's offer has a key for an endpoint it does not name"));
+        return Err(Error::msg(cbb_core::en!("the hub's offer has a key for an endpoint it does not name")));
     }
     let obfuscation = v.get(3).map(crate::awg::Obfuscation::from_cbor).transpose()?.map(|o| o.to_value());
     let forwarder_at = || {
@@ -91,7 +91,7 @@ pub fn read(hub: &DeviceId, v: &Value<'_>) -> Result<Offer> {
             .first()
             .map(|f| f.endpoint)
             .or_else(|| endpoints.first().copied())
-            .ok_or_else(|| Error::msg("the hub's offer has a way over VLESS without the forwarder's endpoint"))
+            .ok_or_else(|| Error::msg(cbb_core::en!("the hub's offer has a way over VLESS without the forwarder's endpoint")))
     };
     let vless_now = v.get(4).map(|x| vless(forwarder_at()?, x)).transpose()?;
     let next = v.get(7).map(wg_key).transpose()?.unwrap_or_default();
@@ -119,7 +119,7 @@ pub fn read(hub: &DeviceId, v: &Value<'_>) -> Result<Offer> {
 /// The tunnel's VLESS settings for the offer's `vless` and the forwarder's
 /// endpoint at.
 fn vless(at: SocketAddr, v: &Value<'_>) -> Result<serde_json::Value> {
-    let bad = || Error::msg("the hub's VLESS settings do not read");
+    let bad = || Error::msg(cbb_core::en!("the hub's VLESS settings do not read"));
     let id: [u8; 16] = v.get(1).and_then(Value::as_bytes).and_then(|b| b.try_into().ok()).ok_or_else(bad)?;
     let port = match v.get(2) {
         None => at.port(),

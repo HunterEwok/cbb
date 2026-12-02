@@ -80,7 +80,7 @@ impl Service {
             }
             Order::PasteOff => {
                 remotepaste::save(&self.state_dir, remotepaste::Settings::default())
-                    .map_err(|e| e.context("turning remote paste off"))?;
+                    .map_err(|e| e.context(cbb_core::en!("turning remote paste off")))?;
                 (self.log)(&format!("cbb: {who} turned remote paste off here"));
                 Ok(())
             }
@@ -196,20 +196,17 @@ impl Service {
         let st = live.mesh.state();
         let d = writers::find(&st, target)?;
         if !st.may_be_hub(&d.id) {
-            return Err(Error::msg(format!(
-                "the group's records do not make {} a hub; the root names its hubs with cbb global hubs",
-                d.name
-            )));
+            return Err(Error::msg(cbb_core::en!("the group's records do not make {} a hub; the root names its hubs with cbb global hubs", d.name)));
         }
         if addrs.len() > 1 {
-            return Err(Error::msg("a hub command of 0.6 gives the new hub one address away from home"));
+            return Err(Error::msg(cbb_core::en!("a hub command of 0.6 gives the new hub one address away from home")));
         }
         let forwarder = match crate::away::forwarder_named(fwd.0, fwd.1)? {
             Some(f) => Some(f),
             None => live.away().and_then(|a| a.own_forwarder()),
         };
         if addrs.is_empty() && forwarder.is_none() {
-            return Err(Error::msg("the hub needs an address away from home or a forwarder"));
+            return Err(Error::msg(cbb_core::en!("the hub needs an address away from home or a forwarder")));
         }
         Ok(Order::Hub(crate::orders::Hub {
             hub: addrs.first().map(|a| (a.clone(), d.key.hash().0)),
@@ -222,7 +219,7 @@ impl Service {
     /// global move DEVICE on the records of 0.6.
     fn live_hubs_op(&self, live: &Live, h: &Header, other: bool) -> Result<String> {
         match h.name.as_str() {
-            "hub" if !other => Err(Error::msg("-on names this device; cbb global hub makes it a hub here")),
+            "hub" if !other => Err(Error::msg(cbb_core::en!("-on names this device; cbb global hub makes it a hub here"))),
             "hub" => {
                 if h.forward_only {
                     // The device's record and the hubs record, which the
@@ -248,7 +245,7 @@ impl Service {
                 // last hub.
                 let (serving, held) = live.away().map_or((false, Vec::new()), |a| (a.is_hub_now(), a.held_hubs()));
                 if !other && !serving {
-                    return Err(Error::msg("this device is no hub of the group"));
+                    return Err(Error::msg(cbb_core::en!("this device is no hub of the group")));
                 }
                 let target_serves = !other || {
                     let st = live.mesh.state();
@@ -275,13 +272,13 @@ impl Service {
             }
             _ => {
                 if h.device.is_empty() {
-                    return Err(Error::msg("cbb global move names the device to move the hub to"));
+                    return Err(Error::msg(cbb_core::en!("cbb global move names the device to move the hub to")));
                 }
                 if !other {
-                    return Err(Error::msg("-on names this device, which is the hub already"));
+                    return Err(Error::msg(cbb_core::en!("-on names this device, which is the hub already")));
                 }
                 if !live.away().is_some_and(|a| a.is_hub_now()) {
-                    return Err(Error::msg("this device is no hub of the group, so it has no hub to move"));
+                    return Err(Error::msg(cbb_core::en!("this device is no hub of the group, so it has no hub to move")));
                 }
                 let o = self.hub_order_for(live, &h.device, &h.addrs, (&h.forwarder, &h.forwarder_key))?;
                 let name = self.live_order(live, &h.device, &o)?;
@@ -290,7 +287,7 @@ impl Service {
                 let to = writers::find(&live.mesh.state(), &h.device)?.id;
                 // The handover outlives this command: it holds the member.
                 let arc =
-                    self.live().filter(|a| std::ptr::eq(&**a, live)).ok_or_else(|| Error::msg("the group stopped"))?;
+                    self.live().filter(|a| std::ptr::eq(&**a, live)).ok_or_else(|| Error::msg(cbb_core::en!("the group stopped")))?;
                 arc.hand_hub_to(to)?;
                 (self.log)(&format!("cbb: the hub moves to {name} once it serves"));
                 Ok(name)
@@ -377,7 +374,7 @@ impl Service {
             1 => Ok(d.name),
             s => {
                 let status = if s == cbb_core::commands::STATUS_REFUSED { "refused" } else { "failed" };
-                Err(Error::msg(format!("{} {status} it: {}", d.name, r.reason)))
+                Err(Error::msg(cbb_core::en!("{} {} it: {}", d.name, status, r.reason)))
             }
         }
     }
@@ -417,9 +414,9 @@ impl Service {
                 self.live_order(live, &h.device, &o).map(|_| control::reply(Header::default(), Vec::new()))
             }
             "sync" if !h.device.is_empty() => {
-                let Some(on) = h.on else { return Some(Err(Error::msg("sync needs on, true or false"))) };
+                let Some(on) = h.on else { return Some(Err(Error::msg(cbb_core::en!("sync needs on, true or false")))) };
                 if h.for_ms != 0 {
-                    return Some(Err(Error::msg("-on turns another device's sync on or off with no time")));
+                    return Some(Err(Error::msg(cbb_core::en!("-on turns another device's sync on or off with no time"))));
                 }
                 if !other {
                     return None;
@@ -436,17 +433,17 @@ impl Service {
             }
             "away" if h.name == "off" && !h.device.is_empty() => {
                 if !other {
-                    return Some(Err(Error::msg("-on names this device; cbb global off turns it off here")));
+                    return Some(Err(Error::msg(cbb_core::en!("-on names this device; cbb global off turns it off here"))));
                 }
                 self.live_order(live, &h.device, &Order::AwayOff).map(|_| done())
             }
             "paste_on" => self.live_paste_on(live, h, payload).map(|()| done()),
             "action_on" => {
                 if !cbb_core::commands::orders::valid_action_name(&h.name) {
-                    return Some(Err(Error::msg(format!("{:?} is not an action's name", h.name))));
+                    return Some(Err(Error::msg(cbb_core::en!("{} is not an action's name", format!("{:?}", h.name)))));
                 }
                 if !other {
-                    return Some(Err(Error::msg("an action runs on another device; here, do it yourself")));
+                    return Some(Err(Error::msg(cbb_core::en!("an action runs on another device; here, do it yourself"))));
                 }
                 self.live_order(live, &h.device, &Order::Action(h.name.clone())).map(|_| done())
             }
@@ -468,12 +465,12 @@ impl Service {
     /// device.
     fn live_paste_on(&self, live: &Live, h: &Header, payload: &[u8]) -> Result<()> {
         if h.device.is_empty() || self_named(live, &h.device) {
-            return Err(Error::msg("remote paste is for another device; this one is where you type"));
+            return Err(Error::msg(cbb_core::en!("remote paste is for another device; this one is where you type")));
         }
         let way = match h.method.as_str() {
             "" | "paste" => Way::Paste,
             "type" => Way::Type,
-            m => return Err(Error::msg(format!("a paste is pasted or typed, not {m:?}"))),
+            m => return Err(Error::msg(cbb_core::en!("a paste is pasted or typed, not {}", format!("{:?}", m)))),
         };
         let text = || remotepaste::to_paste(&String::from_utf8_lossy(payload));
         let what = match h.kind.as_str() {
@@ -481,14 +478,14 @@ impl Service {
             "secret" => What::Secret(text()?),
             "media" => {
                 if way == Way::Type {
-                    return Err(Error::msg("images and files are pasted, not typed"));
+                    return Err(Error::msg(cbb_core::en!("images and files are pasted, not typed")));
                 }
                 let id = live.media_copy().ok_or_else(|| {
-                    Error::msg("the group's current copy is no images or files that this device reads")
+                    Error::msg(cbb_core::en!("the group's current copy is no images or files that this device reads"))
                 })?;
                 What::Media(id)
             }
-            k => return Err(Error::msg(format!("a paste is a text or a secret, not {k:?}"))),
+            k => return Err(Error::msg(cbb_core::en!("a paste is a text or a secret, not {}", format!("{:?}", k)))),
         };
         self.live_order(live, &h.device, &Order::Paste { way, enter: h.enter, what }).map(|_| ())
     }
@@ -510,7 +507,7 @@ impl Service {
         if here {
             if paste {
                 remotepaste::save(&self.state_dir, remotepaste::Settings::default())
-                    .map_err(|e| e.context("saving the remote paste settings"))?;
+                    .map_err(|e| e.context(cbb_core::en!("saving the remote paste settings")))?;
                 (self.log)("cbb: remote paste is off here");
             } else {
                 self.live_actions_off(live)?;
@@ -526,7 +523,7 @@ impl Service {
             .collect();
         if !failed.is_empty() {
             let what = if paste { "remote paste" } else { "the quick actions" };
-            return Err(Error::msg(format!("{what} may still be on: {}", failed.join("; "))));
+            return Err(Error::msg(cbb_core::en!("{} may still be on: {}", what, failed.join("; "))));
         }
         Ok(())
     }
@@ -548,7 +545,7 @@ fn note_forwarders(live: &Live, target: &str, o: &Order) -> Result<()> {
 
 /// Why a device refuses a hub command while its records do not make it a
 /// hub.
-const NOT_A_HUB_YET: &str = "the group's records do not make this device a hub";
+const NOT_A_HUB_YET: &str = cbb_core::en!("the group's records do not make this device a hub");
 
 /// How long a hub command waits for the records that allow it to reach its
 /// target.

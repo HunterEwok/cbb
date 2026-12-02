@@ -39,6 +39,38 @@
 
 extern crate alloc;
 
+/// A message for a person, in English, as format! makes it: the core and
+/// the service say every message in English, and cbb finds the text in its
+/// translations by this template, `{}` for each value, when it shows it
+/// (member/src/l10n.rs, "translate"). Only `{}` goes in a template; a value
+/// that needs another form is formatted before.
+#[macro_export]
+macro_rules! en {
+    ($s:literal) => {{
+        const TEXT: &str = $crate::__en_plain($s);
+        TEXT
+    }};
+    ($s:literal, $($a:expr),+ $(,)?) => {
+        $crate::__en_format!($s, $($a),+)
+    };
+}
+
+#[doc(hidden)]
+pub use alloc::format as __en_format;
+
+/// The text of en! without values, refused at build time when it holds a
+/// place for one.
+#[doc(hidden)]
+pub const fn __en_plain(text: &'static str) -> &'static str {
+    let b = text.as_bytes();
+    let mut i = 0;
+    while i < b.len() {
+        assert!(b[i] != b'{' && b[i] != b'}', "en! without values takes a text without braces");
+        i += 1;
+    }
+    text
+}
+
 pub mod alpn;
 pub mod api;
 pub mod arrange;

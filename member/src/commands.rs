@@ -41,12 +41,12 @@ impl Book {
         let data = match std::fs::read(&b.path) {
             Ok(d) => d,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(b),
-            Err(e) => return Err(Error::with(format!("cannot read {}", b.path.display()), e)),
+            Err(e) => return Err(Error::with(cbb_core::en!("cannot read {}", b.path.display()), e)),
         };
-        let damaged = |r| Error::msg(format!("{} is damaged: {r}", b.path.display()));
+        let damaged = |r| Error::msg(cbb_core::en!("{} is damaged: {}", b.path.display(), r));
         let v = cbor::decode(&data).map_err(damaged)?;
         if v.get(1).and_then(Value::as_uint) != Some(1) {
-            return Err(Error::msg(format!("{} is of an unknown version", b.path.display())));
+            return Err(Error::msg(cbb_core::en!("{} is of an unknown version", b.path.display())));
         }
         if let Some(t) = v.get(2) {
             b.taken = Counters::decode(&t.encode()).map_err(damaged)?;
@@ -57,7 +57,7 @@ impl Book {
 
     fn save(&self) -> Result<()> {
         let taken = self.taken.encode();
-        let taken = cbor::decode(&taken).map_err(|r| Error::msg(format!("cannot encode the counters: {r}")))?;
+        let taken = cbor::decode(&taken).map_err(|r| Error::msg(cbb_core::en!("cannot encode the counters: {}", r)))?;
         let data = Value::Map(vec![(1, Value::Uint(1)), (2, taken), (3, Value::Uint(self.sent))]).encode();
         files::write_atomic(&self.path, &data, 0o600)
     }
@@ -82,7 +82,7 @@ impl Book {
             Some(_) => {
                 let s = sealing
                     .get(&to)
-                    .ok_or_else(|| Error::msg("the device has no keys statement here yet: it cannot be commanded"))?;
+                    .ok_or_else(|| Error::msg(cbb_core::en!("the device has no keys statement here yet: it cannot be commanded")))?;
                 let b = s.statement.body();
                 Some((b.epoch, b.seal.public().to_vec()))
             }
@@ -103,8 +103,8 @@ impl Book {
             orders,
             seal_to: seal.as_ref().map(|(e, k)| (*e, k.as_slice())),
         };
-        let env = commands::make(&d, signer).map_err(|e| e.context("cannot write the command"))?;
-        commands::message(&env).map_err(|r| Error::msg(format!("the command breaks {r}")))
+        let env = commands::make(&d, signer).map_err(|e| e.context(cbb_core::en!("cannot write the command")))?;
+        commands::message(&env).map_err(|r| Error::msg(cbb_core::en!("the command breaks {}", r)))
     }
 
     /// Takes message `command` (its body) addressed to this member: the

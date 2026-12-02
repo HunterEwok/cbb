@@ -89,14 +89,14 @@ pub struct Arrangement {
 }
 
 fn refuse() -> Error {
-    Error::msg("the arrangement cannot take that")
+    Error::msg(crate::en!("the arrangement cannot take that"))
 }
 
 /// A collection's name trimmed, 1 to 64 bytes.
 pub fn collection_name(s: &str) -> Result<String> {
     let t = s.trim();
     if t.is_empty() || t.len() > MAX_NAME {
-        return Err(Error::msg(format!("a collection's name has 1 to {MAX_NAME} bytes")));
+        return Err(Error::msg(crate::en!("a collection's name has 1 to {} bytes", MAX_NAME)));
     }
     Ok(t.to_string())
 }
@@ -299,7 +299,7 @@ impl Work {
             Op::New { name, devices: ds } => {
                 let name = collection_name(name)?;
                 if self.items.iter().filter(|it| matches!(it, Item::Collection(_))).count() >= MAX_COLLECTIONS {
-                    return Err(Error::msg(format!("at most {MAX_COLLECTIONS} collections")));
+                    return Err(Error::msg(crate::en!("at most {} collections", MAX_COLLECTIONS)));
                 }
                 let mut list: Vec<String> = Vec::new();
                 for d in ds {

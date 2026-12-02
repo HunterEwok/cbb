@@ -124,17 +124,17 @@ impl Credentialed {
     ) -> Result<Credentialed> {
         let point = key.public();
         if point.len() != 65 || certs::p256_spki(&certs::p256_spki_of(&point)).is_none() {
-            return Err(Error::msg("the server key is not a P-256 key"));
+            return Err(Error::msg(cbb_core::en!("the server key is not a P-256 key")));
         }
         let leaf = cbb_core::records::key::Key::es256(point.clone()).hash().0;
         let mut all = creds.clone();
         all.push(period.clone());
         crate::relayd::register3::check(&all, &leaf, Some(&root), None, now_ms).map_err(Error::msg)?;
         if names.len() > MAX_NAMES {
-            return Err(Error::msg("too many pseudonyms"));
+            return Err(Error::msg(cbb_core::en!("too many pseudonyms")));
         }
         if !names.iter().all(|(n, d)| valid_name(n) && certs::is_id(d)) {
-            return Err(Error::msg("a pseudonym or its device ID is not valid"));
+            return Err(Error::msg(cbb_core::en!("a pseudonym or its device ID is not valid")));
         }
         let cert = certs::server_cert_by(&point, &mut |tbs| crate::identity::sign_external(&*key, tbs))?;
         Ok(Credentialed { cert, key, creds, period, root, name: b64(&leaf), names })
@@ -207,7 +207,7 @@ fn pause(d: Duration, stop: &[&AtomicBool]) {
 }
 
 /// Why the link waits: the device has nothing to register with yet.
-const NOT_LISTED: &str = "the group's credentials do not list this device yet";
+const NOT_LISTED: &str = cbb_core::en!("the group's credentials do not list this device yet");
 
 fn run(cfg: &Arc<Config>, events: &Arc<dyn Events>, stop: &Arc<AtomicBool>) {
     let mut backoff = MIN_BACKOFF;
@@ -273,15 +273,15 @@ pub(crate) struct Note {
 fn once(cfg: &Arc<Config>, cred: &Credentialed, events: &Arc<dyn Events>, stop: &Arc<AtomicBool>) -> Result<bool> {
     // The relay gets a fresh WireGuard key at each registration, so the
     // key links no two of them.
-    let wg_key: [u8; 32] = tunnel::new_key()?.try_into().map_err(|_| Error::msg("a bad WireGuard key"))?;
+    let wg_key: [u8; 32] = tunnel::new_key()?.try_into().map_err(|_| Error::msg(cbb_core::en!("a bad WireGuard key")))?;
     let mut reg =
         Registrar::connect(cfg.endpoint, &cfg.pins, core::slice::from_ref(&cred.cert), &cred.key, PROTOCOL, "relay")?;
     let proof_key = reg.export(PROOF_LABEL)?;
-    let stopped = || Error::msg("registering with the relay: stopped");
+    let stopped = || Error::msg(cbb_core::en!("registering with the relay: stopped"));
     let (e, wants_root) = v3::challenge(&reg.next_frame(stop)?.ok_or_else(stopped)?)?;
     let (public, proof) =
-        prove(&wg_key, &e, &proof_key).ok_or_else(|| Error::msg("registering with the relay: a bad challenge"))?;
-    let proof: [u8; 32] = proof.try_into().map_err(|_| Error::msg("registering with the relay: a bad proof"))?;
+        prove(&wg_key, &e, &proof_key).ok_or_else(|| Error::msg(cbb_core::en!("registering with the relay: a bad challenge")))?;
+    let proof: [u8; 32] = proof.try_into().map_err(|_| Error::msg(cbb_core::en!("registering with the relay: a bad proof")))?;
     let mut credentials = cred.creds.clone();
     if wants_root {
         // A relay that serves a list of groups knows them by their roots.
@@ -290,7 +290,7 @@ fn once(cfg: &Arc<Config>, cred: &Credentialed, events: &Arc<dyn Events>, stop: 
     let root = wants_root.then(|| cred.root.clone());
     reg.send(&Register { key: public, proof, credentials, root }.write())?;
     let (key, psk, addr) = v3::welcome(&reg.next_frame(stop)?.ok_or_else(stopped)?)?;
-    let own: Ipv6Addr = addr.parse().map_err(|_| Error::msg("the relay gave a bad tunnel address"))?;
+    let own: Ipv6Addr = addr.parse().map_err(|_| Error::msg(cbb_core::en!("the relay gave a bad tunnel address")))?;
     reg.set_waiting()?;
     let hub = tunnel::Hub {
         device: "relay".into(),
@@ -356,10 +356,10 @@ static NEXT_CONN: AtomicU64 = AtomicU64::new(1);
 impl Session {
     fn watch(self: &Arc<Self>, reg: &mut Registrar, link: &Link, stop: &AtomicBool) -> Result<bool> {
         let mut w = TcpStream::connect_timeout(&self.at, SETUP_TIMEOUT)
-            .map_err(|e| Error::msg(format!("the relay's tunnel does not answer: {e}")))?;
+            .map_err(|e| Error::msg(cbb_core::en!("the relay's tunnel does not answer: {}", e)))?;
         w.set_write_timeout(Some(SETUP_TIMEOUT)).map_err(io_err)?;
         w.write_all(&v3::request(&Request { watch: true, ..Request::default() })?)
-            .map_err(|e| Error::msg(format!("the relay's tunnel does not answer: {e}")))?;
+            .map_err(|e| Error::msg(cbb_core::en!("the relay's tunnel does not answer: {}", e)))?;
         w.set_read_timeout(Some(Duration::from_millis(250))).map_err(io_err)?;
         let started = Instant::now();
         let mut checked = started;
@@ -377,20 +377,20 @@ impl Session {
                 }
             }
             if reg.next_frame(stop).is_err() {
-                return Err(Error::msg("the relay ended the registration"));
+                return Err(Error::msg(cbb_core::en!("the relay ended the registration")));
             }
             while let Some(f) = take_frame(&mut inbox)? {
                 heard = true;
                 self.note(v3::note(&f)?)?;
             }
             if !heard && !link.answered() && started.elapsed() > SETUP_TIMEOUT {
-                return Err(Error::msg("the relay's tunnel does not answer"));
+                return Err(Error::msg(cbb_core::en!("the relay's tunnel does not answer")));
             }
             match w.read(&mut buf) {
-                Ok(0) => return Err(Error::msg("the relay's watch ended")),
+                Ok(0) => return Err(Error::msg(cbb_core::en!("the relay's watch ended"))),
                 Ok(n) => inbox.extend_from_slice(buf.get(..n).unwrap_or_default()),
                 Err(e) if matches!(e.kind(), io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut) => {}
-                Err(e) => return Err(Error::msg(format!("the relay's watch ended: {e}"))),
+                Err(e) => return Err(Error::msg(cbb_core::en!("the relay's watch ended: {}", e))),
             }
         }
     }
@@ -414,7 +414,7 @@ impl Session {
             // names them by pseudonym; a relay that says
             // otherwise is not one to trust.
             if online.len() > MAX_MEMBERS || !online.iter().all(|p| valid_name(p)) {
-                return Err(Error::msg("the relay's watch sent a list of devices that is not valid"));
+                return Err(Error::msg(cbb_core::en!("the relay's watch sent a list of devices that is not valid")));
             }
             self.set_online(online);
         } else if !n.call.is_empty() && !n.ticket.is_empty() {
@@ -551,7 +551,7 @@ impl Session {
             let n = v3::note(&f)?;
             if !n.ok {
                 let why = if n.error.is_empty() { "no answer".to_string() } else { n.error };
-                return Err(Error::msg(format!("the relay: {why}")));
+                return Err(Error::msg(cbb_core::en!("the relay: {}", why)));
             }
             c.set_read_timeout(None).map_err(io_err)?;
             c.set_write_timeout(None).map_err(io_err)?;
@@ -592,7 +592,7 @@ impl Session {
                 break k;
             }
             if Instant::now() >= until || self.stop.load(Ordering::SeqCst) {
-                return Err(Error::msg(format!("the app did not take the connection to {}", self.device(peer))));
+                return Err(Error::msg(cbb_core::en!("the app did not take the connection to {}", self.device(peer))));
             }
             std::thread::sleep(Duration::from_millis(20));
         };
@@ -629,9 +629,9 @@ impl Session {
     /// Keeps c to shut down when the session ends.
     fn hold(&self, c: &TcpStream) -> Result<u64> {
         let id = NEXT_CONN.fetch_add(1, Ordering::SeqCst);
-        let mut conns = self.conns.lock().map_err(|_| Error::msg("the relay's connections are broken"))?;
+        let mut conns = self.conns.lock().map_err(|_| Error::msg(cbb_core::en!("the relay's connections are broken")))?;
         if self.stop.load(Ordering::SeqCst) {
-            return Err(Error::msg("the registration ended"));
+            return Err(Error::msg(cbb_core::en!("the registration ended")));
         }
         conns.insert(id, c.try_clone().map_err(io_err)?);
         Ok(id)
@@ -664,7 +664,7 @@ impl Session {
 }
 
 fn io_err(e: io::Error) -> Error {
-    Error::msg(format!("a connection through the relay: {e}"))
+    Error::msg(cbb_core::en!("a connection through the relay: {}", e))
 }
 
 /// A whole frame from the front of inbox, if one is there.

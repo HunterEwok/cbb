@@ -33,7 +33,7 @@ pub struct DeviceId(String);
 impl DeviceId {
     /// Checks that s is a device ID.
     pub fn parse(s: &str) -> Result<DeviceId> {
-        if is_id(s) { Ok(DeviceId(s.to_string())) } else { Err(Error::msg(format!("{s:?} is not a device ID"))) }
+        if is_id(s) { Ok(DeviceId(s.to_string())) } else { Err(Error::msg(crate::en!("{} is not a device ID", format!("{:?}", s)))) }
     }
 
     /// A new random device ID.
@@ -158,9 +158,9 @@ impl PartialEq for Cert {
 impl Cert {
     /// Parses a DER certificate.
     pub fn parse(der: &[u8]) -> Result<Cert> {
-        let c = CertificateInner::<Raw>::from_der(der).map_err(|e| Error::msg(format!("not a certificate: {e}")))?;
+        let c = CertificateInner::<Raw>::from_der(der).map_err(|e| Error::msg(crate::en!("not a certificate: {}", e)))?;
         let tbs = c.tbs_certificate();
-        let ext_err = |e: der::Error| Error::msg(format!("a certificate's extensions: {e}"));
+        let ext_err = |e: der::Error| Error::msg(crate::en!("a certificate's extensions: {}", e));
         let bc = tbs.get_extension::<BasicConstraints>().map_err(ext_err)?.map(|(_, v)| v);
         let ku = tbs.get_extension::<KeyUsage>().map_err(ext_err)?.map(|(_, v)| v);
         let eku = tbs.get_extension::<ExtendedKeyUsage>().map_err(ext_err)?.map(|(_, v)| v);
@@ -171,7 +171,7 @@ impl Cert {
         let p256 = spki.algorithm.oid == OID_EC_PUBLIC_KEY
             && spki.algorithm.parameters.as_ref().and_then(|p| p.decode_as::<ObjectIdentifier>().ok())
                 == Some(OID_P256);
-        let enc = |e: der::Error| Error::msg(format!("not a certificate: {e}"));
+        let enc = |e: der::Error| Error::msg(crate::en!("not a certificate: {}", e));
         let unix = |t: &x509_cert::time::Time| t.to_unix_duration().as_secs() as i64;
         let common_name =
             tbs.subject().iter().filter(|a| a.oid == OID_COMMON_NAME).last().and_then(|a| directory_string(&a.value));
@@ -198,7 +198,7 @@ impl Cert {
             spki: spki.to_der().map_err(enc)?,
             p256,
             point: spki.subject_public_key.raw_bytes().to_vec(),
-            tbs: first_element(der).ok_or_else(|| Error::msg("not a certificate: no TBSCertificate"))?.to_vec(),
+            tbs: first_element(der).ok_or_else(|| Error::msg(crate::en!("not a certificate: no TBSCertificate")))?.to_vec(),
             ecdsa_sha256: c.signature_algorithm().oid == OID_ECDSA_SHA256,
             sig: c.signature().raw_bytes().to_vec(),
             issuer_name: tbs.issuer().to_der().map_err(enc)?,
@@ -388,13 +388,13 @@ pub(crate) fn bit_string_bits(bits: u8, unused: u8) -> Vec<u8> {
 /// path length from 0 to max_path (Go's checkCA).
 pub fn check_ca(c: &Cert, what: &str, max_path: u32) -> Result<()> {
     if !c.is_ca || c.path_len.is_none_or(|n| n > max_path) {
-        return Err(Error::msg(format!("the {what} certificate is not a CA with a path length of at most {max_path}")));
+        return Err(Error::msg(crate::en!("the {} certificate is not a CA with a path length of at most {}", what, max_path)));
     }
     if !c.p256 {
-        return Err(Error::msg(format!("the {what} key is not a P-256 key")));
+        return Err(Error::msg(crate::en!("the {} key is not a P-256 key", what)));
     }
     if !c.signed_by(c) {
-        return Err(Error::msg(format!("the {what} certificate is not self-signed")));
+        return Err(Error::msg(crate::en!("the {} certificate is not self-signed", what)));
     }
     Ok(())
 }
@@ -404,7 +404,7 @@ pub fn check_ca(c: &Cert, what: &str, max_path: u32) -> Result<()> {
 pub fn check_root(c: &Cert) -> Result<()> {
     check_ca(c, "new root", 1)?;
     if c.path_len != Some(1) || !c.cert_sign {
-        return Err(Error::msg("the new root does not certify admin CAs"));
+        return Err(Error::msg(crate::en!("the new root does not certify admin CAs")));
     }
     Ok(())
 }
@@ -413,16 +413,16 @@ pub fn check_root(c: &Cert) -> Result<()> {
 /// and a P-256 key, signed by root, which allows one level of CAs below it.
 pub fn check_admin_ca(c: &Cert, root: &Cert) -> Result<()> {
     if !c.is_ca || c.path_len != Some(0) || !c.cert_sign {
-        return Err(Error::msg("the signer is not an admin CA"));
+        return Err(Error::msg(crate::en!("the signer is not an admin CA")));
     }
     if !c.p256 {
-        return Err(Error::msg("the admin CA key is not a P-256 key"));
+        return Err(Error::msg(crate::en!("the admin CA key is not a P-256 key")));
     }
     if root.path_len.is_none_or(|n| n < 1) {
-        return Err(Error::msg("the group CA certifies no admin CAs"));
+        return Err(Error::msg(crate::en!("the group CA certifies no admin CAs")));
     }
     if !c.signed_by(root) {
-        return Err(Error::msg("the admin CA is not from the group CA"));
+        return Err(Error::msg(crate::en!("the admin CA is not from the group CA")));
     }
     Ok(())
 }
@@ -432,7 +432,7 @@ pub fn check_admin_ca(c: &Cert, root: &Cert) -> Result<()> {
 pub fn device_of(c: &Cert) -> Result<DeviceId> {
     let id = DeviceId::parse(c.common_name.as_deref().unwrap_or(""))?;
     if c.dns_names.len() != 1 || c.dns_names.first().is_none_or(|n| *n != id.host_name()) {
-        return Err(Error::msg(format!("the certificate of {id} does not name {}", id.host_name())));
+        return Err(Error::msg(crate::en!("the certificate of {} does not name {}", id, id.host_name())));
     }
     Ok(id)
 }
@@ -465,16 +465,16 @@ pub fn verify_member_chain(
     t: i64,
     usage: Usage,
 ) -> Result<(DeviceId, Option<usize>)> {
-    let leaf = chain.first().ok_or_else(|| Error::msg("the peer sent no certificate"))?;
+    let leaf = chain.first().ok_or_else(|| Error::msg(crate::en!("the peer sent no certificate")))?;
     if leaf.is_ca {
-        return Err(Error::msg("the peer's certificate is a CA"));
+        return Err(Error::msg(crate::en!("the peer's certificate is a CA")));
     }
     let usable = match usage {
         Usage::Server => leaf.server_auth,
         Usage::Client => leaf.client_auth,
     };
     if !usable || !leaf.valid_at(t) {
-        return Err(Error::msg("the peer's certificate is expired or not for this use"));
+        return Err(Error::msg(crate::en!("the peer's certificate is expired or not for this use")));
     }
     let from = |child: &Cert, parent: &Cert| child.issuer_name == parent.subject_name && child.signed_by(parent);
     let issuer = if trusted.iter().any(|root| root.valid_at(t) && from(leaf, root)) {
@@ -490,7 +490,7 @@ pub fn verify_member_chain(
         });
         match admin {
             Some((i, _)) => Some(i),
-            None => return Err(Error::msg("the peer's certificate is not from the group")),
+            None => return Err(Error::msg(crate::en!("the peer's certificate is not from the group"))),
         }
     };
     Ok((device_of(leaf)?, issuer))

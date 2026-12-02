@@ -228,10 +228,10 @@ pub fn find_window(wait: Duration, at: Option<SocketAddr>) -> crate::error::Resu
         .collect();
     match found.len() {
         0 if at.is_some() => Err(Error::msg(
-            "no pairing window announces itself at that address; give the link of the window's QR code instead (cbb pair -code 'cbb://pair?...')",
+            cbb_core::en!("no pairing window announces itself at that address; give the link of the window's QR code instead (cbb pair -code 'cbb://pair?...')"),
         )),
         0 => Err(Error::msg(
-            "no member with an open pairing window found; run cbb pair on the group's root or an admin, or give its address",
+            cbb_core::en!("no member with an open pairing window found; run cbb pair on the group's root or an admin, or give its address"),
         )),
         1 => {
             let mut w = found.remove(0);
@@ -240,9 +240,7 @@ pub fn find_window(wait: Duration, at: Option<SocketAddr>) -> crate::error::Resu
             }
             Ok(w)
         }
-        n => Err(Error::msg(format!(
-            "{n} devices announce a pairing window; give the address that cbb pair showed, or the link of its QR code"
-        ))),
+        n => Err(Error::msg(cbb_core::en!("{} devices announce a pairing window; give the address that cbb pair showed, or the link of its QR code", n))),
     }
 }
 
@@ -254,10 +252,10 @@ fn browse_txt<T>(
     pick: impl Fn(&mdns_sd::ResolvedService) -> Option<T>,
 ) -> crate::error::Result<std::collections::BTreeMap<String, (Vec<SocketAddr>, T)>> {
     use crate::error::Error;
-    let daemon = mdns_sd::ServiceDaemon::new().map_err(|e| Error::with("cannot browse with mDNS", e))?;
+    let daemon = mdns_sd::ServiceDaemon::new().map_err(|e| Error::with(cbb_core::en!("cannot browse with mDNS"), e))?;
     set_interfaces(&daemon);
     start_trace();
-    let rx = daemon.browse(SERVICE).map_err(|e| Error::with("cannot browse with mDNS", e))?;
+    let rx = daemon.browse(SERVICE).map_err(|e| Error::with(cbb_core::en!("cannot browse with mDNS"), e))?;
     let mut found = std::collections::BTreeMap::new();
     let full = std::time::Instant::now() + wait;
     let mut deadline = full;
@@ -624,7 +622,7 @@ fn dial_loop_as<P: Peers>(node: Arc<P>, addrs: Addrs, peer: Option<DeviceId>, la
 /// Why a dial loop waits, logged once: the device it dials is no device of
 /// the group (removed), and how long it waits before it looks again, since
 /// the records may still bring it back (a newer set, a change of root).
-const NOT_A_DEVICE: &str = "no device of the group";
+const NOT_A_DEVICE: &str = cbb_core::en!("no device of the group");
 const NOT_A_DEVICE_WAIT: Duration = Duration::from_secs(30);
 
 /// The first wait before dialing again, after a connection ended.

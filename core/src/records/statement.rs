@@ -91,7 +91,7 @@ impl Statement {
     pub fn sign(body: Body, key: &dyn ExternalKey) -> crate::error::Result<Statement> {
         body.check().map_err(|r| crate::error::Error::msg(alloc::format!("the statement breaks {r}")))?;
         if body.held || Key::es256(key.public()).hash() != body.signer {
-            return Err(crate::error::Error::msg("a statement is signed by its own device's member key"));
+            return Err(crate::error::Error::msg(crate::en!("a statement is signed by its own device's member key")));
         }
         let bytes = body.encode();
         let sig = key::sign_es256(key, LABEL_KEYS, &bytes)?.to_vec();

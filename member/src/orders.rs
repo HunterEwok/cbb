@@ -162,14 +162,14 @@ impl Order {
         }
         let b = Value::Map(f).encode();
         orders::check(self.kind(), &b)
-            .map_err(|r| Error::msg(format!("the {} command's orders break {r}", self.name())))?;
+            .map_err(|r| Error::msg(cbb_core::en!("the {} command's orders break {}", self.name(), r)))?;
         Ok(Some(b))
     }
 
     /// Reads a command taken here: its type and its opened orders, which
     /// the core checked.
     pub fn read(kind: u64, orders: Option<&[u8]>) -> Result<Order> {
-        let bad = || Error::msg(format!("the orders of command type {kind} do not read"));
+        let bad = || Error::msg(cbb_core::en!("the orders of command type {} do not read", kind));
         let m = match orders {
             Some(b) => Some(cbor::decode(b).map_err(|_| bad())?),
             None => None,
@@ -218,7 +218,7 @@ impl Order {
                     args: m.get(11).and_then(Value::as_bytes).map(<[u8]>::to_vec),
                 }
             }
-            _ => return Err(Error::msg(format!("this device does not know command type {kind}"))),
+            _ => return Err(Error::msg(cbb_core::en!("this device does not know command type {}", kind))),
         })
     }
 }

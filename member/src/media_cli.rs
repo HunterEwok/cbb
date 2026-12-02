@@ -354,7 +354,7 @@ fn saved_name(p: &Part) -> Result<String> {
 /// files, or -copy, images or files instead, as Go's cmdPasteOn.
 pub(crate) fn paste_on(g: &Global, args: &[String]) -> Result<()> {
     fn use_text() -> &'static str {
-        tr!("cbb paste -on DEVICE [-type] [-enter] [-secret] < text\n       cbb paste -on DEVICE [-enter] [-image] FILE...\n       cbb paste -on DEVICE [-enter] -copy")
+        "cbb paste -on DEVICE [-type] [-enter] [-secret] < text\n       cbb paste -on DEVICE [-enter] [-image] FILE...\n       cbb paste -on DEVICE [-enter] -copy"
     }
     let (mut on, mut typed, mut enter, mut secret, mut image, mut current) =
         (String::new(), false, false, false, false, false);

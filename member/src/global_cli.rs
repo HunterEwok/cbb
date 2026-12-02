@@ -480,7 +480,7 @@ pub(crate) fn global(g: &Global, args: &[String]) -> Result<()> {
         }
         let grant = net.grant_for(a.as_ref());
         apply_grant(g, &net, &grant).map_err(|e| {
-            Error::msg(tr!("sync away from home changed, but the service's network did not: {}", e.message()))
+            Error::msg(tr!("sync away from home changed, but the service's network did not: {}", crate::l10n::translate(e.message())))
         })?;
         // The service cannot change the system's limit itself, so a client
         // that has not heard its hub yet needs another cbb global allow.
@@ -550,7 +550,7 @@ fn apply_grant(g: &Global, net: &Net, grant: &Grant) -> Result<()> {
         let deadline = Instant::now() + Duration::from_secs(15);
         while let Err(e) = status_now(g) {
             if Instant::now() > deadline {
-                return Err(Error::msg(tr!("the service did not come back after its restart: {}", e.message())));
+                return Err(Error::msg(tr!("the service did not come back after its restart: {}", crate::l10n::translate(e.message()))));
             }
             std::thread::sleep(Duration::from_millis(250));
         }

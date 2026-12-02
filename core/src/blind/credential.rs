@@ -207,7 +207,7 @@ impl Credential {
     /// which [`Credential::read`] takes; an error when a list is too long
     /// or the fields do not make a credential of the kind.
     pub fn sign(mut self, by: &dyn crate::identity::ExternalKey) -> crate::error::Result<Vec<u8>> {
-        let long = || crate::error::Error::msg("a credential's list is longer than it may be");
+        let long = || crate::error::Error::msg(crate::en!("a credential's list is longer than it may be"));
         self.signer = by.public();
         match self.kind {
             TYPE_HUBS => {

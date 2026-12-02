@@ -192,7 +192,7 @@ fn home_window(g: &Global, r: &mut Reader<UnixStream>, m: &Message) -> Result<()
             return Ok(());
         }
         if m.header.refused {
-            println!("{}", tr!("A device did not pair: {}", m.header.detail));
+            println!("{}", tr!("A device did not pair: {}", crate::l10n::translate(&m.header.detail)));
             println!("{}", tr!("The window stays open; a wrong code spends one of three tries."));
         }
     }
@@ -283,7 +283,7 @@ pub(crate) fn invite(g: &Global, args: &[String]) -> Result<()> {
     }
     if !only || !phone {
         println!("{}", tr!("\nSend it in the file {}. On the new computer run:", out));
-        println!("{}", tr!("\n  cbb pair -invite {}\n", out));
+        println!("\n  cbb pair -invite {out}\n");
     }
     println!("{}", tr!("Pass the code or the file only through a channel you trust: until it is used,\nwhoever has it can ask to join.\nYou confirm the device here before it is admitted. Keep this running; Ctrl+C\ncancels the invitation, and the file is deleted when it ends."));
     loop {
@@ -294,7 +294,7 @@ pub(crate) fn invite(g: &Global, args: &[String]) -> Result<()> {
             return Ok(());
         }
         if m.header.refused {
-            println!("{}", tr!("\nA device tried the invitation and was not admitted: {}", m.header.detail));
+            println!("{}", tr!("\nA device tried the invitation and was not admitted: {}", crate::l10n::translate(&m.header.detail)));
             println!("{}", tr!("The invitation stays open for another attempt."));
             continue;
         }
@@ -387,8 +387,6 @@ fn next_answer(f: &mut std::fs::File, used: &mut usize) -> Result<bool> {
         std::thread::sleep(std::time::Duration::from_millis(200));
     }
 }
-
-/// The months as Go's time layout "Jan" names them.
 
 /// Writes a new file only its owner reads; an existing one stays.
 fn write_new(path: &str, text: &str) -> std::io::Result<()> {

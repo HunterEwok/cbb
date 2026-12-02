@@ -61,14 +61,14 @@ impl Statements {
         let data = match std::fs::read(&s.path) {
             Ok(d) => d,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(s),
-            Err(e) => return Err(Error::with(format!("cannot read {}", s.path.display()), e)),
+            Err(e) => return Err(Error::with(cbb_core::en!("cannot read {}", s.path.display()), e)),
         };
-        let f: File = serde_json::from_slice(&data).context(format!("{} is damaged", s.path.display()))?;
+        let f: File = serde_json::from_slice(&data).context(cbb_core::en!("{} is damaged", s.path.display()))?;
         if f.v != 1 {
-            return Err(Error::msg(format!("{} is of unknown version {}", s.path.display(), f.v)));
+            return Err(Error::msg(cbb_core::en!("{} is of unknown version {}", s.path.display(), f.v)));
         }
         for e in f.statements {
-            let env = b64().decode(&e).context(format!("{} is damaged", s.path.display()))?;
+            let env = b64().decode(&e).context(cbb_core::en!("{} is damaged", s.path.display()))?;
             // A statement the file holds was read once; one that no longer
             // reads is left out rather than stopping the device.
             let _ = s.add(&env);
@@ -79,7 +79,7 @@ impl Statements {
     /// Keeps the statements in their file.
     pub fn save(&self) -> Result<()> {
         let statements = self.envelopes().iter().map(|e| b64().encode(e)).collect();
-        let data = serde_json::to_vec_pretty(&File { v: 1, statements }).context("cannot encode the statements")?;
+        let data = serde_json::to_vec_pretty(&File { v: 1, statements }).context(cbb_core::en!("cannot encode the statements"))?;
         files::write_atomic(&self.path, &data, 0o600)
     }
 
@@ -88,9 +88,9 @@ impl Statements {
     /// (`statement::choose`), since the device may arrive after it.
     pub fn add(&mut self, envelope: &[u8]) -> Result<bool> {
         if self.taken.len() + self.held.len() >= MAX_KEPT {
-            return Err(Error::msg("too many keys statements are kept"));
+            return Err(Error::msg(cbb_core::en!("too many keys statements are kept")));
         }
-        match read_statement(envelope).map_err(|r| Error::msg(format!("a keys statement breaks {r}")))? {
+        match read_statement(envelope).map_err(|r| Error::msg(cbb_core::en!("a keys statement breaks {}", r)))? {
             ReadStatement::Take(s) => Ok(self.taken.insert(s.id().0, s).is_none()),
             ReadStatement::Held { id, envelope } => Ok(self.held.insert(id, envelope).is_none()),
         }
@@ -98,9 +98,9 @@ impl Statements {
 
     /// Takes message `keys` (its body): how many statements were new.
     pub fn take_message(&mut self, msg: &[u8]) -> Result<usize> {
-        let (t, v, _) = cbb_core::msg::read_noted(msg).map_err(|r| Error::msg(format!("message keys breaks {r}")))?;
+        let (t, v, _) = cbb_core::msg::read_noted(msg).map_err(|r| Error::msg(cbb_core::en!("message keys breaks {}", r)))?;
         if t != T_KEYS {
-            return Err(Error::msg("not message keys"));
+            return Err(Error::msg(cbb_core::en!("not message keys")));
         }
         let mut new = 0;
         for e in v.get(2).and_then(Value::as_array).unwrap_or(&[]) {
@@ -190,7 +190,7 @@ pub fn make_with(
         return Ok(None);
     }
     let mut id = [0u8; 16];
-    getrandom::fill(&mut id).map_err(|_| Error::msg("the system has no randomness"))?;
+    getrandom::fill(&mut id).map_err(|_| Error::msg(cbb_core::en!("the system has no randomness")))?;
     let made = Made { id, time, blob: blob.map(|b| (b.size, b.sha256)) };
     let (copy, kept) = match blob {
         Some(b) => (
@@ -199,8 +199,8 @@ pub fn make_with(
         ),
         None => (copies::seal(member, &readers, &made, content), copies::Kept::new(made, content.clone(), &readers)),
     };
-    let copy = copy.map_err(|e| e.context("cannot seal the copy"))?;
-    let frame = copies::message(&copy).map_err(|r| Error::msg(format!("the copy breaks {r}")))?;
+    let copy = copy.map_err(|e| e.context(cbb_core::en!("cannot seal the copy")))?;
+    let frame = copies::message(&copy).map_err(|r| Error::msg(cbb_core::en!("the copy breaks {}", r)))?;
     Ok(Some((frame, kept)))
 }
 
@@ -256,13 +256,13 @@ pub fn take(
     lifetimes: Lifetimes,
     now_ms: Option<u64>,
 ) -> Result<Taken> {
-    let (t, v, _) = cbb_core::msg::read_noted(msg).map_err(|r| Error::msg(format!("message copy breaks {r}")))?;
+    let (t, v, _) = cbb_core::msg::read_noted(msg).map_err(|r| Error::msg(cbb_core::en!("message copy breaks {}", r)))?;
     if t != copies::T_COPY {
-        return Err(Error::msg("not message copy"));
+        return Err(Error::msg(cbb_core::en!("not message copy")));
     }
-    let copy = v.get(2).ok_or_else(|| Error::msg("message copy has no copy"))?;
-    let c = copies::check(copy, state).map_err(|r| Error::msg(format!("the copy breaks {r}")))?;
-    let opened = copies::open(&c, me, store, state).map_err(|r| Error::msg(format!("the copy breaks {r}")))?;
+    let copy = v.get(2).ok_or_else(|| Error::msg(cbb_core::en!("message copy has no copy")))?;
+    let c = copies::check(copy, state).map_err(|r| Error::msg(cbb_core::en!("the copy breaks {}", r)))?;
+    let opened = copies::open(&c, me, store, state).map_err(|r| Error::msg(cbb_core::en!("the copy breaks {}", r)))?;
     Ok(match opened {
         Opened::Content { content, blob_key } => {
             let seen = fresh::Seen::of(&c, &content, lifetimes.secret_ms, lifetimes.ttl_ms);

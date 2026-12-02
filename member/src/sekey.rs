@@ -52,14 +52,14 @@ pub trait Agree {
 /// The AES-256-GCM key from the shared secret and both public keys.
 fn aead(shared: &[u8], eph: &[u8], public: &[u8]) -> Result<Aes256Gcm> {
     if shared.len() != 32 {
-        return Err(Error::msg("the agreed secret has the wrong length"));
+        return Err(Error::msg(cbb_core::en!("the agreed secret has the wrong length")));
     }
     let salt = [eph, public].concat();
     // HKDF writes the whole key into the buffer it is given.
     let mut key = aes_gcm::Key::<Aes256Gcm>::default();
     hkdf::Hkdf::<sha2::Sha256>::new(Some(&salt), shared)
         .expand(SEAL_INFO, &mut key)
-        .map_err(|_| Error::msg("cannot derive the sealing key"))?;
+        .map_err(|_| Error::msg(cbb_core::en!("cannot derive the sealing key")))?;
     Ok(Aes256Gcm::new(&key))
 }
 
@@ -68,17 +68,17 @@ fn aead(shared: &[u8], eph: &[u8], public: &[u8]) -> Result<Aes256Gcm> {
 pub fn seal_to(key: &dyn Agree, eph: &p256::NonZeroScalar, nonce: [u8; 12], secret: &[u8]) -> Result<Vec<u8>> {
     use p256::elliptic_curve::sec1::ToSec1Point as _;
     let public = key.public();
-    let peer = p256::PublicKey::from_sec1_bytes(&public).map_err(|_| Error::msg("the enclave key is not on P-256"))?;
+    let peer = p256::PublicKey::from_sec1_bytes(&public).map_err(|_| Error::msg(cbb_core::en!("the enclave key is not on P-256")))?;
     let shared = p256::ecdh::diffie_hellman(eph, peer.as_affine());
     let eph_pub = p256::PublicKey::from_secret_scalar(eph).to_sec1_point(false).as_bytes().to_vec();
     let a = aead(shared.raw_secret_bytes().as_slice(), &eph_pub, &public)?;
     let mut sealed = nonce.to_vec();
     sealed.extend(
         a.encrypt(&Nonce::from(nonce), Payload { msg: secret, aad: SEAL_INFO })
-            .map_err(|_| Error::msg("cannot seal the secret"))?,
+            .map_err(|_| Error::msg(cbb_core::en!("cannot seal the secret")))?,
     );
     serde_json::to_vec(&Wire { v: 1, key: key.blob(), eph: eph_pub, sealed })
-        .map_err(|e| Error::with("cannot encode the sealed secret", e))
+        .map_err(|e| Error::with(cbb_core::en!("cannot encode the sealed secret"), e))
 }
 
 /// Loads an enclave key from its blob.
@@ -86,22 +86,22 @@ pub type Load<'a> = &'a dyn Fn(&[u8]) -> Result<Box<dyn Agree>>;
 
 /// Opens what [`seal_to`] sealed, the key loaded from its blob by load.
 pub fn unseal_with(b: &[u8], load: Load<'_>) -> Result<Vec<u8>> {
-    let s: Wire = serde_json::from_slice(b).map_err(|e| Error::with("the sealed secret is not understood", e))?;
+    let s: Wire = serde_json::from_slice(b).map_err(|e| Error::with(cbb_core::en!("the sealed secret is not understood"), e))?;
     if s.v != 1 {
-        return Err(Error::msg(format!("a sealed secret of unknown version {}", s.v)));
+        return Err(Error::msg(cbb_core::en!("a sealed secret of unknown version {}", s.v)));
     }
     p256::PublicKey::from_sec1_bytes(&s.eph)
-        .map_err(|_| Error::msg("the sealed secret's ephemeral key is not on P-256"))?;
+        .map_err(|_| Error::msg(cbb_core::en!("the sealed secret's ephemeral key is not on P-256")))?;
     let key = load(&s.key)?;
     let shared = key.agree(&s.eph)?;
     let a = aead(&shared, &s.eph, &key.public())?;
     if s.sealed.len() < 12 {
-        return Err(Error::msg("the sealed secret is too short"));
+        return Err(Error::msg(cbb_core::en!("the sealed secret is too short")));
     }
     let (nonce, body) = s.sealed.split_at(12);
-    let nonce: [u8; 12] = nonce.try_into().map_err(|_| Error::msg("the sealed secret is too short"))?;
+    let nonce: [u8; 12] = nonce.try_into().map_err(|_| Error::msg(cbb_core::en!("the sealed secret is too short")))?;
     a.decrypt(&Nonce::from(nonce), Payload { msg: body, aad: SEAL_INFO })
-        .map_err(|_| Error::msg("the sealed secret does not open"))
+        .map_err(|_| Error::msg(cbb_core::en!("the sealed secret does not open")))
 }
 
 /// The dictionaries' callbacks, which confirm.rs shares so that both
@@ -231,7 +231,7 @@ mod enclave {
     /// The error e describes, released, after what failed.
     fn error(what: &str, e: CFErrorRef) -> Error {
         if e.is_null() {
-            return Error::msg(format!("the Secure Enclave: {what}"));
+            return Error::msg(cbb_core::en!("the Secure Enclave: {}", what));
         }
         let e = Cf(e);
         let mut buf = [0 as c_char; 256];
@@ -250,7 +250,7 @@ mod enclave {
             };
             format!("{s} ({code})")
         };
-        Error::with(format!("the Secure Enclave: {what}"), Remote(desc))
+        Error::with(cbb_core::en!("the Secure Enclave: {}", what), Remote(desc))
     }
 
     #[derive(Debug)]
@@ -267,7 +267,7 @@ mod enclave {
     fn data(b: &[u8]) -> Result<Cf> {
         // SAFETY: b is valid for its length.
         Cf::new(unsafe { CFDataCreate(ptr::null(), b.as_ptr(), b.len() as CFIndex) })
-            .ok_or_else(|| Error::msg("the Secure Enclave: out of memory"))
+            .ok_or_else(|| Error::msg(cbb_core::en!("the Secure Enclave: out of memory")))
     }
 
     /// The bytes of a CFData.
@@ -296,20 +296,20 @@ mod enclave {
                 &kCFTypeDictionaryValueCallBacks,
             )
         })
-        .ok_or_else(|| Error::msg("the Secure Enclave: out of memory"))
+        .ok_or_else(|| Error::msg(cbb_core::en!("the Secure Enclave: out of memory")))
     }
 
     fn bits_256() -> Result<Cf> {
         let bits: c_int = 256;
         // SAFETY: bits is an int, as the type says.
         Cf::new(unsafe { CFNumberCreate(ptr::null(), K_CF_NUMBER_INT_TYPE, (&bits as *const c_int).cast()) })
-            .ok_or_else(|| Error::msg("the Secure Enclave: out of memory"))
+            .ok_or_else(|| Error::msg(cbb_core::en!("the Secure Enclave: out of memory")))
     }
 
     fn toid() -> Result<Cf> {
         // SAFETY: a NUL-terminated string.
         Cf::new(unsafe { CFStringCreateWithCString(ptr::null(), c"toid".as_ptr(), K_CF_STRING_ENCODING_UTF8) })
-            .ok_or_else(|| Error::msg("the Secure Enclave: out of memory"))
+            .ok_or_else(|| Error::msg(cbb_core::en!("the Secure Enclave: out of memory")))
     }
 
     /// A P-256 key in the enclave.
@@ -328,7 +328,7 @@ mod enclave {
             .ok_or_else(|| error("reading the public key", e))?;
         let public = bytes(&d);
         if public.len() != 65 || public[0] != 4 {
-            return Err(Error::msg("the Secure Enclave gave a public key that is not on P-256"));
+            return Err(Error::msg(cbb_core::en!("the Secure Enclave gave a public key that is not on P-256")));
         }
         Ok(public)
     }
@@ -390,7 +390,7 @@ mod enclave {
         /// so a damaged blob would load: one signature tells.
         pub fn load(blob: &[u8]) -> Result<Key> {
             if blob.is_empty() {
-                return Err(Error::msg("the Secure Enclave: an empty key"));
+                return Err(Error::msg(cbb_core::en!("the Secure Enclave: an empty key")));
             }
             let d = data(blob)?;
             let bits = bits_256()?;
@@ -413,7 +413,7 @@ mod enclave {
             let public = public_of(&key)?;
             let k = Key { key, blob: blob.to_vec(), public };
             let digest = cbb_core::bytes::sha256(b"sekey: the key loads");
-            k.sign_digest(&digest).map_err(|e| e.context("the Secure Enclave's key does not open"))?;
+            k.sign_digest(&digest).map_err(|e| e.context(cbb_core::en!("the Secure Enclave's key does not open")))?;
             Ok(k)
         }
 
@@ -440,10 +440,10 @@ mod enclave {
             .ok_or_else(|| error("signing", e))?;
             let sig = bytes(&sig);
             let vk = p256::ecdsa::VerifyingKey::from_sec1_bytes(&self.public)
-                .map_err(|_| Error::msg("the Secure Enclave's key is not on P-256"))?;
+                .map_err(|_| Error::msg(cbb_core::en!("the Secure Enclave's key is not on P-256")))?;
             let s = p256::ecdsa::Signature::from_der(&sig)
-                .map_err(|_| Error::msg("the Secure Enclave's signature is not understood"))?;
-            vk.verify_prehash(digest, &s).map_err(|_| Error::msg("the Secure Enclave's signature does not verify"))?;
+                .map_err(|_| Error::msg(cbb_core::en!("the Secure Enclave's signature is not understood")))?;
+            vk.verify_prehash(digest, &s).map_err(|_| Error::msg(cbb_core::en!("the Secure Enclave's signature does not verify")))?;
             Ok(sig)
         }
     }
@@ -496,10 +496,10 @@ mod enclave {
     pub fn seal(secret: &[u8]) -> Result<Vec<u8>> {
         let key = Key::new()?;
         let mut nonce = [0u8; 12];
-        getrandom::fill(&mut nonce).map_err(|e| Error::msg(format!("no randomness: {e}")))?;
+        getrandom::fill(&mut nonce).map_err(|e| Error::msg(cbb_core::en!("no randomness: {}", e)))?;
         let eph = loop {
             let mut b = [0u8; 32];
-            getrandom::fill(&mut b).map_err(|e| Error::msg(format!("no randomness: {e}")))?;
+            getrandom::fill(&mut b).map_err(|e| Error::msg(cbb_core::en!("no randomness: {}", e)))?;
             if let Some(s) = Option::<p256::NonZeroScalar>::from(p256::NonZeroScalar::from_repr(b.into())) {
                 break s;
             }

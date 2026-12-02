@@ -358,12 +358,12 @@ pub enum TakeBack {
 }
 
 /// The writer's refusal to take back the current root's own key.
-pub const TAKE_BACK_ROOT: &str = "the current root's key is not taken back as an admin key";
+pub const TAKE_BACK_ROOT: &str = crate::en!("the current root's key is not taken back as an admin key");
 
 /// The writer's refusal of a root removal that would leave the person no
 /// room to take back the admin keys that hold removals back and write the
 /// checkpoint that settles them (`RecordSet::unacknowledged` names them).
-pub const TAKE_BACK_FIRST: &str = "take back the admin keys that hold removals back first";
+pub const TAKE_BACK_FIRST: &str = crate::en!("take back the admin keys that hold removals back first");
 
 /// The bytes `way_out_fits` adds to the settling checkpoint per take-back:
 /// a head (key, seq, ID) and a kept ID, with their framing.
@@ -372,12 +372,12 @@ const WAY_OUT_HEAD: usize = 32 + 9 + 32 + 2 + 32 + 2;
 /// The writer's refusal of a change whose re-issue would not fit the new
 /// root's room with room for its next checkpoint: the person leaves out
 /// devices.
-pub const CHANGE_TOO_BIG: &str = "the change does not fit the new root's room: leave out some devices";
+pub const CHANGE_TOO_BIG: &str = crate::en!("the change does not fit the new root's room: leave out some devices");
 
 /// The writer's refusal of a new root key that was an admin key: every new
 /// root is a fresh key (L), so that nothing it signed under an earlier
 /// root sits on its line.
-pub const CHANGE_FORMER_ADMIN: &str = "the new root key was an admin key: a new root is always a new key";
+pub const CHANGE_FORMER_ADMIN: &str = crate::en!("the new root key was an admin key: a new root is always a new key");
 
 /// The writer's refusal to name as an admin a key the group removed:
 /// every admin key that loses its rights in a change of root is removed
@@ -389,7 +389,7 @@ pub const ADMIN_KEY_NOT_NEW: &str =
 
 /// The writer's refusal of a spare admin key the group has used (S): a
 /// spare is a fresh key.
-pub const SPARE_USED: &str = "the spare key is not a new key";
+pub const SPARE_USED: &str = crate::en!("the spare key is not a new key");
 
 /// The most recovery records of one seq a set takes from a peer it does
 /// not know (`RecordSet::insert_from_unknown`): two are a fork's proof.
@@ -398,7 +398,7 @@ pub const UNKNOWN_PER_SEQ: usize = 2;
 /// Why the writer does not write a change of root while the set holds a
 /// recovery record it has not applied, or the records of a change it
 /// holds the head of.
-pub const CHANGE_WAITING: &str = "a change of root is waiting here: sync with the group, then try again";
+pub const CHANGE_WAITING: &str = crate::en!("a change of root is waiting here: sync with the group, then try again");
 
 /// Why the writer does not write a change of root after two recovery
 /// records at one seq: the group has no way on (rule 33) and is made again.
@@ -2618,7 +2618,7 @@ impl RecordSet {
             })
             .collect();
         if Key::es256(recovery.public()) != self.recovery.k1 || recovery2.key() != self.recovery.k2 {
-            return Err(Error::msg("this is not the group's recovery key"));
+            return Err(Error::msg(crate::en!("this is not the group's recovery key")));
         }
         let tip = state.chain();
         // One above the highest recovery seq the set holds, never only the
@@ -2626,7 +2626,7 @@ impl RecordSet {
         let held = self.records.values().filter(|e| e.role == Role::Recovery).map(|e| e.record.body().seq).max();
         let seq = held.unwrap_or(0).max(tip.len() as u64).saturating_add(1);
         if seq > super::body::MAX_RECOVERY {
-            return Err(Error::msg("the group has used all its changes of root"));
+            return Err(Error::msg(crate::en!("the group has used all its changes of root")));
         }
         let root_key = Key::es256(new_root.public());
         let h = root_key.hash();
@@ -2645,16 +2645,16 @@ impl RecordSet {
             || state.devices.iter().any(|d| d.key.hash() == h || d.admin == Some(h))
             || self.records.values().any(|e| e.record.body().signer == h);
         if known {
-            return Err(Error::msg("the new root key must be a new key"));
+            return Err(Error::msg(crate::en!("the new root key must be a new key")));
         }
         let device_key = device.key.hash();
         let device_id = device.key.device_id();
         if state.revoked.contains(&device_key) {
-            return Err(Error::msg("this device was removed from the group: it joins again with a new key"));
+            return Err(Error::msg(crate::en!("this device was removed from the group: it joins again with a new key")));
         }
         let rank = |k: &KeyHash| *k == h || *k == device_key || *k == self.recovery.hash() || path_has(state, k);
         if leave_out.iter().any(rank) {
-            return Err(Error::msg("the new root's own device cannot be left out"));
+            return Err(Error::msg(crate::en!("the new root's own device cannot be left out")));
         }
         // L: after the change only the new root's records count, so the
         // new root re-issues as its own records what counts at its device
@@ -2800,7 +2800,7 @@ impl RecordSet {
         // first records, or the change reaches nobody for sure.
         let st = trial.state();
         if st.roots.last() != Some(&h) || first.iter().any(|r| !st.counting.contains(&r.id())) {
-            return Err(Error::msg("the change of root would not count in the writer's own records"));
+            return Err(Error::msg(crate::en!("the change of root would not count in the writer's own records")));
         }
         *self = trial;
         // Its own records are no peer's.
@@ -3217,7 +3217,7 @@ impl RecordSet {
         let root = state.roots.last().copied();
         let seen = self.heads_where(|k| *k != me && (Some(*k) == root || admins.contains(k)));
         if seen.is_empty() {
-            return Err(crate::error::Error::msg("there is nothing to acknowledge"));
+            return Err(crate::error::Error::msg(crate::en!("there is nothing to acknowledge")));
         }
         // An ack is a key's acknowledgement itself: the call adds it alone.
         Self::only(self.write_record(state, signer, Kind::Ack { seen, spare }, time_ms)?)
@@ -3308,7 +3308,7 @@ impl RecordSet {
             return Err(crate::error::Error::msg(TAKE_BACK_ROOT));
         }
         let Some(kind) = self.take_back_kind(state, a) else {
-            return Err(crate::error::Error::msg("no device holds this admin key"));
+            return Err(crate::error::Error::msg(crate::en!("no device holds this admin key")));
         };
         // The root's record goes alone: a root writes no acknowledgement.
         Self::only(self.write_record(state, root, kind, time_ms)?)
@@ -3360,10 +3360,10 @@ impl RecordSet {
         use crate::error::Error;
         let h = Key::es256(root.public()).hash();
         if state.roots.last() != Some(&h) {
-            return Err(Error::msg("only the current root writes a checkpoint"));
+            return Err(Error::msg(crate::en!("only the current root writes a checkpoint")));
         }
         if state.stop == eval::Stop::Full || state.stopped() {
-            return Err(Error::msg("the group is stopped: no root action works until the root is changed"));
+            return Err(Error::msg(crate::en!("the group is stopped: no root action works until the root is changed")));
         }
         let body = self.checkpoint_body(state, h, time_ms)?;
         let cp = Record::sign(body, root)?;
@@ -3372,14 +3372,14 @@ impl RecordSet {
         let named = eval::named_first(&cp, |id| self.records.contains_key(id));
         let others = named.iter().filter_map(|id| self.records.get(id)).map(|e| (&e.record, self.role_of(e)));
         if !eval::fits_alone(others.chain([(&cp, Role::Root)]), &self.root_hash, &self.promoted, &self.cuts) {
-            return Err(Error::msg("what the checkpoint names would not fit the rooms by itself"));
+            return Err(Error::msg(crate::en!("what the checkpoint names would not fit the rooms by itself")));
         }
         // The writer's own set keeps it and counts it, or it reaches
         // nobody for sure.
         let mut trial = self.clone();
         let _ = trial.insert(cp.clone());
         if trial.state().checkpoint != Some(cp.id()) {
-            return Err(Error::msg("the checkpoint would not count in the writer's own records"));
+            return Err(Error::msg(crate::en!("the checkpoint would not count in the writer's own records")));
         }
         Ok(cp)
     }
@@ -3566,14 +3566,14 @@ impl RecordSet {
             held: false,
         };
         if body.encode().len() > super::MAX_CHECKPOINT_BODY {
-            return Err(Error::msg("the checkpoint would be larger than a checkpoint may be"));
+            return Err(Error::msg(crate::en!("the checkpoint would be larger than a checkpoint may be")));
         }
         if let Kind::Checkpoint { heads, keep } = &body.kind
             && eval::revives(heads, keep, self.records.values().map(|e| (&e.record, self.role_of(e))), |id| {
                 state.counting.contains(id)
             })
         {
-            return Err(Error::msg("the checkpoint would keep a removed key's admission"));
+            return Err(Error::msg(crate::en!("the checkpoint would keep a removed key's admission")));
         }
         Ok(body)
     }
@@ -3773,7 +3773,7 @@ impl RecordSet {
         if let Kind::Revoke(rm) = &kind
             && rm.keys.iter().any(|k| state.two_histories(k))
         {
-            return Err(crate::error::Error::msg("a removal of a key in two histories is written with write_removal"));
+            return Err(crate::error::Error::msg(crate::en!("a removal of a key in two histories is written with write_removal")));
         }
         if let Kind::Device(d) = &kind
             && let Some(a) = d.admin.as_ref().map(Key::hash)
@@ -3811,7 +3811,7 @@ impl RecordSet {
     fn only(mut v: Vec<Record>) -> crate::error::Result<Record> {
         match (v.pop(), v.is_empty()) {
             (Some(r), true) => Ok(r),
-            _ => Err(crate::error::Error::msg("the writer added other records than the one it gives back")),
+            _ => Err(crate::error::Error::msg(crate::en!("the writer added other records than the one it gives back"))),
         }
     }
 
@@ -3831,7 +3831,7 @@ impl RecordSet {
         use crate::error::Error;
         let h = Key::es256(root.public()).hash();
         if state.roots.last() != Some(&h) {
-            return Err(Error::msg("only the current root writes this removal"));
+            return Err(Error::msg(crate::en!("only the current root writes this removal")));
         }
         let forked: BTreeSet<KeyHash> = keys.iter().copied().filter(|k| state.two_histories(k)).collect();
         let by_root: BTreeSet<KeyHash> = self
@@ -4056,20 +4056,20 @@ impl RecordSet {
     ) -> crate::error::Result<Record> {
         use crate::error::Error;
         if matches!(kind, Kind::Checkpoint { .. } | Kind::Recovery { .. }) {
-            return Err(Error::msg("a checkpoint or a change of root has its own writer"));
+            return Err(Error::msg(crate::en!("a checkpoint or a change of root has its own writer")));
         }
         if state.stop == eval::Stop::Full || state.halted() {
-            return Err(Error::msg("the group is stopped: no record counts until the root is changed"));
+            return Err(Error::msg(crate::en!("the group is stopped: no record counts until the root is changed")));
         }
         let h = Key::es256(signer.public()).hash();
         if h == self.recovery.hash() {
-            return Err(Error::msg("the recovery key writes only changes of root"));
+            return Err(Error::msg(crate::en!("the recovery key writes only changes of root")));
         }
         if state.two_histories(&h) {
-            return Err(Error::msg("this key signed two histories; the root must resolve them before it signs again"));
+            return Err(Error::msg(crate::en!("this key signed two histories; the root must resolve them before it signs again")));
         }
         let Some(ceiling) = self.ceiling(&h) else {
-            return Err(Error::msg("this key has no room in the group's records"));
+            return Err(Error::msg(crate::en!("this key has no room in the group's records")));
         };
         // The 17th admin key the root names: a live key an admin removed
         // still holds one of the 16 places, since who is an admin is read
@@ -4112,7 +4112,7 @@ impl RecordSet {
         let (seq, prev) = own.map_or((1, None), |o| (o.seq.saturating_add(1), Some(o.id)));
         let body = Body { group: self.group, signer: h, seq, prev, time_ms, kind, held: false };
         if body.encode().len() > super::MAX_BODY {
-            return Err(Error::msg("the record would be larger than a record may be"));
+            return Err(Error::msg(crate::en!("the record would be larger than a record may be")));
         }
         // Checkpoint first: a removal, freeze or resolve of the current
         // root passes the floor, but where it would leave no room for one
@@ -4145,7 +4145,7 @@ impl RecordSet {
         let role = self.keys.signer(&h).map_or(Role::Admin, |(_, role)| role);
         let used = self.units.get(&h).copied().unwrap_or(0);
         if used.saturating_add(eval::item(&r, role).units) > ceiling {
-            return Err(Error::msg("this key's records would pass its room: the root must write a checkpoint first"));
+            return Err(Error::msg(crate::en!("this key's records would pass its room: the root must write a checkpoint first")));
         }
         let mut trial = self.clone();
         trial.insert(r.clone()).map_err(|e| Error::msg(alloc::format!("the set refuses the record: {e:?}")))?;
@@ -4161,7 +4161,7 @@ impl RecordSet {
             )));
         }
         if !trial.records.contains_key(&id) || !after.counting.contains(&id) {
-            return Err(Error::msg("the group's records have no room for the record: it would not count"));
+            return Err(Error::msg(crate::en!("the group's records have no room for the record: it would not count")));
         }
         // The floor: the current root never writes itself out of its own
         // next checkpoint. After an ordinary record of it, its records and
@@ -4183,7 +4183,7 @@ impl RecordSet {
                 cp_after().is_some_and(|cp| used.saturating_add(cp).saturating_add(root_floor_margin()) <= ceiling);
             if !fits {
                 return Err(Error::msg(
-                    "the root's records would leave no room for its next checkpoint: write a checkpoint first",
+                    crate::en!("the root's records would leave no room for its next checkpoint: write a checkpoint first"),
                 ));
             }
         }

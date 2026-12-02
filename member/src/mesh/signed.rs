@@ -64,7 +64,7 @@ fn save(dir: &Path, mut l: Log, log: &dyn Fn(&str)) {
         l.signed.drain(..l.signed.len() - MAX_SIGNED);
     }
     let res = serde_json::to_vec(&l)
-        .map_err(|e| crate::error::Error::with("cannot encode the log", e))
+        .map_err(|e| crate::error::Error::with(cbb_core::en!("cannot encode the log"), e))
         .and_then(|data| crate::files::write_atomic(&dir.join(FILE_NAME), &data, 0o600));
     if let Err(e) = res {
         log(&format!("cannot save the log of the records this device signed: {}", e.for_log()));

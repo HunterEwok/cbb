@@ -484,7 +484,7 @@ pub fn main() {
                 }
                 "help" | "-h" | "-help" | "--help" => match rest {
                     [] | [_] => help(rest.first().map(String::as_str)).map(|text| print!("{text}")),
-                    _ => Err(Error::msg(tr!("usage: cbb help [advanced|all|COMMAND]"))),
+                    _ => Err(cli::usage("cbb help [advanced|all|COMMAND]")),
                 },
                 // cbb cbb status: the program's name typed twice, as after a
                 // path to cbb.exe.
@@ -500,7 +500,7 @@ pub fn main() {
             match res {
                 Ok(()) => 0,
                 Err(e) => {
-                    eprintln!("cbb: {}", e.for_user());
+                    eprintln!("cbb: {}", crate::l10n::error_text(&e));
                     if cli::is_usage(&e) { 2 } else { confirm::exit_code(&e).unwrap_or(1) }
                 }
             }
@@ -556,7 +556,7 @@ fn member_port() -> u16 {
 }
 
 /// Why the only hub of a group does not stop without the user's word.
-pub(crate) const NO_OTHER_HUB: &str = "the group has no other hub, so its devices away from home stop syncing until a device is a hub again; move the hub to another computer instead (cbb global move DEVICE), or stop it anyway with -yes";
+pub(crate) const NO_OTHER_HUB: &str = cbb_core::en!("the group has no other hub, so its devices away from home stop syncing until a device is a hub again; move the hub to another computer instead (cbb global move DEVICE), or stop it anyway with -yes");
 
 /// How a device in no group joins on 0.6: it dials a pairing window.
 fn join_by_window() -> &'static str {
@@ -564,7 +564,7 @@ fn join_by_window() -> &'static str {
 }
 
 /// Why an invitation of a group made before 0.6 joins nothing.
-pub(crate) const OLD_INVITATION: &str = "this invitation comes from a group made before 0.6, which a device joins only at home with cbb pair; ask for an invitation of a group of 0.6";
+pub(crate) const OLD_INVITATION: &str = cbb_core::en!("this invitation comes from a group made before 0.6, which a device joins only at home with cbb pair; ask for an invitation of a group of 0.6");
 
 /// cbb pair's usage in no group.
 fn pair_use() -> &'static str {
@@ -1001,7 +1001,7 @@ fn cmd_service(g: &Global, args: &[String]) -> Result<()> {
         if std::env::var("XPC_SERVICE_NAME").as_deref() == Ok("tools.cbb")
             && let Err(e) = logfile::set(std::path::Path::new("/Library/Logs/cbb/service.log"))
         {
-            eprintln!("{}", tr!("cbb: the log: {}", e.for_user()));
+            eprintln!("{}", tr!("cbb: the log: {}", crate::l10n::error_text(&e)));
         }
         service::run(cfg)
     }
@@ -1131,7 +1131,7 @@ impl std::error::Error for Detail {}
 
 fn cmd_copy(g: &Global, args: &[String]) -> Result<()> {
     fn use_text() -> &'static str {
-        tr!("cbb copy [-secret] < text\n       cbb copy [-text TEXT] [-type png|jpeg|gif|html] FILE...")
+        "cbb copy [-secret] < text\n       cbb copy [-text TEXT] [-type png|jpeg|gif|html] FILE..."
     }
     let (mut secret, mut typ, mut alt, mut files) = (false, String::new(), String::new(), Vec::new());
     let mut it = args.iter();
@@ -1179,7 +1179,7 @@ fn cmd_paste(g: &Global, args: &[String]) -> Result<()> {
             Some("lines") => lines = true,
             Some("secret") => secret = true,
             Some("o") => out = Some(it.next().cloned().ok_or_else(|| cli::usage("-o takes a folder"))?),
-            _ => return Err(cli::usage(tr!("cbb paste [-terminal [-lines] [-secret]] | -o DIR | -on DEVICE ..."))),
+            _ => return Err(cli::usage("cbb paste [-terminal [-lines] [-secret]] | -o DIR | -on DEVICE ...")),
         }
     }
     if let Some(dir) = out {
@@ -1236,7 +1236,7 @@ fn cmd_status(g: &Global, args: &[String]) -> Result<()> {
     let relay = match args {
         [] => false,
         [a] if flag(a) == Some("relay") => true,
-        _ => return Err(cli::usage(tr!("cbb status [-relay]"))),
+        _ => return Err(cli::usage("cbb status [-relay]")),
     };
     let ask = |op: &str| {
         request(g, &control::Message::new(control::Header { op: op.into(), ..Default::default() }, Vec::new()))
@@ -1271,7 +1271,7 @@ fn cmd_leave(g: &Global, args: &[String]) -> Result<()> {
     let yes = match args {
         [] => false,
         [a] if flag(a) == Some("yes") => true,
-        _ => return Err(Error::msg(tr!("usage: cbb leave [-yes]"))),
+        _ => return Err(cli::usage("cbb leave [-yes]")),
     };
     // In no group there is nothing to ask about; a state this user cannot
     // read gets the question, and the service says what it can do.
@@ -1311,7 +1311,7 @@ fn cmd_leave(g: &Global, args: &[String]) -> Result<()> {
 /// Shows sync, or turns it on or off here, as cbb sync on a full member.
 fn cmd_sync(g: &Global, args: &[String]) -> Result<()> {
     fn use_text() -> &'static str {
-        tr!("cbb sync [on | off [-for DURATION]]\n       cbb sync -on DEVICE on|off")
+        "cbb sync [on | off [-for DURATION]]\n       cbb sync -on DEVICE on|off"
     }
     let (mut on, mut for_ms, mut word) = (String::new(), 0, None);
     let mut it = args.iter();
@@ -1402,7 +1402,7 @@ pub(crate) fn go_duration_ms(s: &str) -> Option<i64> {
 
 fn cmd_paste_receive(g: &Global, args: &[String]) -> Result<()> {
     fn use_text() -> &'static str {
-        tr!("cbb paste-receive [on [-enter] [-console] [-no-lock-check] | off [-on DEVICE | -all]]")
+        "cbb paste-receive [on [-enter] [-console] [-no-lock-check] | off [-on DEVICE | -all]]"
     }
     // As on Go's flag package, the flags may come before on or off too.
     let mut h = control::Header { op: "status".into(), ..Default::default() };
@@ -1487,7 +1487,7 @@ fn paste_line(p: &control::Paste) -> String {
 }
 
 fn action_usage() -> &'static str {
-    tr!("usage: cbb action [enable NAME [-by root,phone,computer,watch] [-any-key] [-yes] | disable NAME | off |\n                   add NAME [-by KINDS] [-any-key] [-yes] -- PROGRAM ARGS | remove NAME]")
+    tr!("cbb action [enable NAME [-by root,phone,computer,watch] [-any-key] [-yes] | disable NAME | off |\n                   add NAME [-by KINDS] [-any-key] [-yes] -- PROGRAM ARGS | remove NAME]")
 }
 
 /// cbb action: shows this device's quick actions and sets them, as on a
@@ -1496,7 +1496,7 @@ fn action_usage() -> &'static str {
 /// polkit rule that lets the service ask logind, and disabling takes it
 /// back.
 fn cmd_action(g: &Global, args: &[String]) -> Result<()> {
-    let usage = || Error::msg(action_usage());
+    let usage = || cli::usage(action_usage());
     let (verb, name) = match args {
         [] => {
             let m = request(
@@ -1541,7 +1541,7 @@ fn cmd_action(g: &Global, args: &[String]) -> Result<()> {
             if let Err(e) = grant(&m)
                 && is_root()
             {
-                eprintln!("{}", tr!("cbb: the actions are off, but the rights stay: {}", e.for_user()));
+                eprintln!("{}", tr!("cbb: the actions are off, but the rights stay: {}", crate::l10n::error_text(&e)));
             }
             println!("{}", tr!("The quick actions are off here."));
             return Ok(());
@@ -1693,7 +1693,7 @@ fn own_paste_consent_cli(args: &[String]) -> Result<()> {
         match a.as_str() {
             "enter" => c.enter = true,
             "no-lock-check" => c.no_lock_check = true,
-            _ => return Err(cli::usage(tr!("cbb own-paste-consent [enter] [no-lock-check]"))),
+            _ => return Err(cli::usage("cbb own-paste-consent [enter] [no-lock-check]")),
         }
     }
     let dir = actions::user_config_dir()
@@ -1707,7 +1707,7 @@ fn own_paste_consent_cli(args: &[String]) -> Result<()> {
 fn own_command_cli(args: &[String]) -> Result<()> {
     match args {
         [name, sep, command @ ..] if sep == "--" && !name.is_empty() => own_command(name, command),
-        _ => Err(cli::usage(tr!("cbb own-command NAME -- [COMMAND...]"))),
+        _ => Err(cli::usage("cbb own-command NAME -- [COMMAND...]")),
     }
 }
 
@@ -1792,7 +1792,7 @@ fn cmd_watch(g: &Global, args: &[String]) -> Result<()> {
     let zero = match args {
         [] => false,
         [a] if a == "-0" => true,
-        _ => return Err(Error::msg(tr!("usage: cbb watch [-0]"))),
+        _ => return Err(cli::usage("cbb watch [-0]")),
     };
     let conn = connect(g)?;
     let mut w = conn.try_clone().context(tr!("cannot reach the service"))?;
@@ -1821,7 +1821,7 @@ fn cmd_watch(g: &Global, args: &[String]) -> Result<()> {
 /// (update.rs), and sets automatic updates and the mirror.
 fn cmd_update(g: &Global, args: &[String]) -> Result<()> {
     fn update_usage() -> &'static str {
-        tr!("usage: cbb update [-check] | -auto [on|off] | -mirror [URL|default]")
+        "cbb update [-check] | -auto [on|off] | -mirror [URL|default]"
     }
     let (mut check, mut timer) = (false, false);
     let (mut auto, mut mirror, mut method): (Option<String>, Option<String>, Option<String>) = (None, None, None);
@@ -1842,20 +1842,20 @@ fn cmd_update(g: &Global, args: &[String]) -> Result<()> {
             Some("auto") => auto = Some(value(&mut i)),
             Some("mirror") => mirror = Some(value(&mut i)),
             Some("installed-by") => method = Some(value(&mut i)),
-            _ => return Err(Error::msg(update_usage())),
+            _ => return Err(cli::usage(update_usage())),
         }
         i += 1;
     }
     let modes = [check || timer, auto.is_some(), mirror.is_some(), method.is_some()].iter().filter(|b| **b).count();
     if modes > 1 || (check && timer) {
-        return Err(Error::msg(update_usage()));
+        return Err(cli::usage(update_usage()));
     }
     // Refused before anything on the system is looked at.
     if auto.as_deref().is_some_and(|a| !["", "on", "off"].contains(&a)) {
-        return Err(Error::msg(tr!("usage: cbb update -auto [on|off]")));
+        return Err(cli::usage("cbb update -auto [on|off]"));
     }
     if method.as_deref().is_some_and(|m| !["get", "brew", "winget", "docker", "package"].contains(&m)) {
-        return Err(Error::msg(tr!("usage: cbb update -installed-by get|brew|winget|docker|package")));
+        return Err(cli::usage("cbb update -installed-by get|brew|winget|docker|package"));
     }
     // A rootless install's user owns its files and updates it.
     let root = is_root() || rootless::is();

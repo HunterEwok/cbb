@@ -22,18 +22,18 @@ fn b64(b: &[u8]) -> String {
 
 fn read(body: &[u8]) -> Result<(u64, Value<'_>)> {
     let (ty, v, _) =
-        cbb_core::msg::read_noted(body).map_err(|r| Error::msg(format!("the relay's message breaks {r}")))?;
+        cbb_core::msg::read_noted(body).map_err(|r| Error::msg(cbb_core::en!("the relay's message breaks {}", r)))?;
     Ok((ty, v))
 }
 
 fn refused(v: &Value<'_>) -> Error {
     let why = v.get(2).and_then(Value::as_text).unwrap_or("no reason");
-    Error::msg(format!("the relay refused the registration: {why}"))
+    Error::msg(cbb_core::en!("the relay refused the registration: {}", why))
 }
 
 /// The size of the frame of head, on the format's grid, within max.
 pub fn length(head: [u8; 4], max: usize) -> Result<usize> {
-    frame::length(head, max).map_err(|r| Error::msg(format!("the relay's frame breaks {r}")))
+    frame::length(head, max).map_err(|r| Error::msg(cbb_core::en!("the relay's frame breaks {}", r)))
 }
 
 /// The relay's challenge: its ephemeral key, and whether it wants the
@@ -43,7 +43,7 @@ pub fn challenge(body: &[u8]) -> Result<(Vec<u8>, bool)> {
     match ty {
         t::T_RELAY_CHALLENGE => {}
         t::T_RELAY_ERROR => return Err(refused(&v)),
-        _ => return Err(Error::msg("registering with the relay: not its challenge")),
+        _ => return Err(Error::msg(cbb_core::en!("registering with the relay: not its challenge"))),
     }
     let e = v.get(2).and_then(Value::as_bytes).unwrap_or_default().to_vec();
     Ok((e, v.get(3).and_then(Value::as_uint) == Some(1)))
@@ -56,12 +56,12 @@ pub fn welcome(body: &[u8]) -> Result<([u8; 32], [u8; 32], String)> {
     match ty {
         t::T_RELAY_REGISTERED => {}
         t::T_RELAY_ERROR => return Err(refused(&v)),
-        _ => return Err(Error::msg("registering with the relay: not its welcome")),
+        _ => return Err(Error::msg(cbb_core::en!("registering with the relay: not its welcome"))),
     }
     let key = v.get(2).and_then(|k| Key::from_value(k).ok()).and_then(|k| <[u8; 32]>::try_from(k.public).ok());
     let psk = v.get(3).and_then(Value::as_bytes).and_then(|b| <[u8; 32]>::try_from(b).ok());
     let addr = v.get(4).and_then(Value::as_text).unwrap_or_default().to_string();
-    let (Some(key), Some(psk)) = (key, psk) else { return Err(Error::msg("the relay's keys are not 32 bytes")) };
+    let (Some(key), Some(psk)) = (key, psk) else { return Err(Error::msg(cbb_core::en!("the relay's keys are not 32 bytes"))) };
     Ok((key, psk, addr))
 }
 
@@ -79,10 +79,10 @@ pub fn request(r: &Request<'_>) -> Result<Vec<u8>> {
         return Ok(msg(t::T_RELAY_WATCH, vec![]));
     }
     if !r.dial.is_empty() {
-        let name = bytes(r.dial, 32).ok_or_else(|| Error::msg("a name at the relay that is not one"))?;
+        let name = bytes(r.dial, 32).ok_or_else(|| Error::msg(cbb_core::en!("a name at the relay that is not one")))?;
         return Ok(msg(t::T_RELAY_DIAL, vec![(2, Value::Bytes(&name))]));
     }
-    let ticket = bytes(r.answer, 16).ok_or_else(|| Error::msg("a ticket that is not one"))?;
+    let ticket = bytes(r.answer, 16).ok_or_else(|| Error::msg(cbb_core::en!("a ticket that is not one")))?;
     Ok(msg(t::T_RELAY_ANSWER, vec![(2, Value::Bytes(&ticket))]))
 }
 
@@ -101,7 +101,7 @@ pub fn note(body: &[u8]) -> Result<Note> {
         }
         t::T_RELAY_OK => n.ok = true,
         t::T_RELAY_ERROR => n.error = v.get(2).and_then(Value::as_text).unwrap_or("no reason").to_string(),
-        _ => return Err(Error::msg("the relay sent a message of another kind")),
+        _ => return Err(Error::msg(cbb_core::en!("the relay sent a message of another kind"))),
     }
     Ok(n)
 }

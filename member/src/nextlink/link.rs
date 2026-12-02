@@ -28,7 +28,7 @@ use super::esp::{self, Esp, Event};
 use super::frame::{self, Decoder};
 use crate::error::{Context, Error, Result};
 
-pub const USAGE: &str = "usage: cbb next link -to host:port [-port port] [-serve esp-port:local-port] [-udp local-port:host:port] [-zone +hh:mm] [-join code [-window id -fp hash]] [-paste on|on-enter|off] [-log file] [-trace]";
+pub const USAGE: &str = cbb_core::en!("usage: cbb next link -to host:port [-port port] [-serve esp-port:local-port] [-udp local-port:host:port] [-zone +hh:mm] [-join code [-window id -fp hash]] [-paste on|on-enter|off] [-log file] [-trace]");
 
 /// The line the link writes once the UART is raw, which `.cbb net on`
 /// waits for before it turns the driver on.
@@ -644,12 +644,12 @@ fn start_command(
     args: &[String],
     tx: &mpsc::Sender<Msg>,
 ) -> Result<(std::process::ChildStdin, u32)> {
-    let mut cmd = std::process::Command::new(std::env::current_exe().context("cannot find this program")?);
+    let mut cmd = std::process::Command::new(std::env::current_exe().context(cbb_core::en!("cannot find this program"))?);
     cmd.arg("-state").arg(&g.state).arg("-socket").arg(&g.socket).args(args);
     cmd.stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null());
-    let mut child = cmd.spawn().context("cannot run cbb next")?;
+    let mut child = cmd.spawn().context(cbb_core::en!("cannot run cbb next"))?;
     let (Some(stdin), Some(mut stdout)) = (child.stdin.take(), child.stdout.take()) else {
-        return Err(Error::msg("cannot reach cbb next"));
+        return Err(Error::msg(cbb_core::en!("cannot reach cbb next")));
     };
     let pid = child.id();
     let tx = tx.clone();
@@ -701,7 +701,7 @@ fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
 
 /// `+hh:mm` or `-hh:mm` as seconds.
 fn zone(s: &str) -> Result<i64> {
-    let bad = || Error::msg("the zone is +hh:mm or -hh:mm");
+    let bad = || Error::msg(cbb_core::en!("the zone is +hh:mm or -hh:mm"));
     let (sign, rest) = match s.as_bytes().first() {
         Some(b'+') => (1, &s[1..]),
         Some(b'-') => (-1, &s[1..]),
@@ -716,9 +716,9 @@ fn zone(s: &str) -> Result<i64> {
 }
 
 fn host_port(s: &str) -> Result<(String, u16)> {
-    let (h, p) = s.rsplit_once(':').ok_or_else(|| Error::msg("the peer is host:port"))?;
+    let (h, p) = s.rsplit_once(':').ok_or_else(|| Error::msg(cbb_core::en!("the peer is host:port")))?;
     let h = h.trim_start_matches('[').trim_end_matches(']');
-    Ok((h.to_string(), p.parse().context("the peer's port is a number")?))
+    Ok((h.to_string(), p.parse().context(cbb_core::en!("the peer's port is a number"))?))
 }
 
 /// Sets the system clock when it is off by more than CLOCK_SLACK.
@@ -784,7 +784,7 @@ impl crate::pastehelper::Target for NextKeys {
         if k.is_empty() {
             return crate::pastehelper::refuse("the text is empty");
         }
-        self.0.send(Msg::Keys(k)).map_err(|_| crate::pastehelper::Fail::Failed(Error::msg("the link stopped")))
+        self.0.send(Msg::Keys(k)).map_err(|_| crate::pastehelper::Fail::Failed(Error::msg(cbb_core::en!("the link stopped"))))
     }
 }
 
@@ -804,13 +804,13 @@ fn join_window(
     let Some(id) = window else {
         drop(sock);
         return Err(Error::msg(
-            "no pairing window of a group of 0.6 was found on the network: open one with cbb pair on a device of the group, then type its six digits (.cbb pair 123456)",
+            cbb_core::en!("no pairing window of a group of 0.6 was found on the network: open one with cbb pair on a device of the group, then type its six digits (.cbb pair 123456)"),
         ));
     };
     // The Next shows a code as 123-456 and takes it so.
     let digits: String = code.chars().filter(|c| *c != '-' && !c.is_whitespace()).collect();
     let invitation = cbb_core::join::invitation::Invitation::typed(id, &digits)
-        .ok_or_else(|| Error::msg("type the six digits the pairing window shows (.cbb pair 123456)"))?;
+        .ok_or_else(|| Error::msg(cbb_core::en!("type the six digits the pairing window shows (.cbb pair 123456)")))?;
     let name = crate::host_name();
     let me =
         crate::joining::Me { name: &name, os: cbb_core::format::print::os_number(crate::admin::os_name()), caps: 0 };
@@ -836,15 +836,15 @@ pub fn run(g: &crate::Global, args: &[String]) -> Result<()> {
         let value = || args.get(i + 1).cloned().ok_or_else(|| Error::msg(USAGE));
         match crate::flag(&args[i]) {
             Some("to") => target = Some(host_port(&value()?)?),
-            Some("port") => port = value()?.parse().context("the port is a number")?,
+            Some("port") => port = value()?.parse().context(cbb_core::en!("the port is a number"))?,
             Some("zone") => zone_s = zone(&value()?)?,
             Some("log") => log_path = Some(value()?),
             Some("serve") => {
                 let v = value()?;
                 let (a, b) = v.split_once(':').ok_or_else(|| Error::msg(USAGE))?;
                 serve = Some((
-                    a.parse::<u16>().context("the ESP's port is a number")?,
-                    b.parse::<u16>().context("the local port is a number")?,
+                    a.parse::<u16>().context(cbb_core::en!("the ESP's port is a number"))?,
+                    b.parse::<u16>().context(cbb_core::en!("the local port is a number"))?,
                 ));
             }
             Some("join") => join = Some(value()?),
@@ -853,13 +853,13 @@ pub fn run(g: &crate::Global, args: &[String]) -> Result<()> {
             Some("window") => {
                 window = Some(
                     cbb_core::join::invitation::hex_bytes::<16>(&value()?)
-                        .ok_or_else(|| Error::msg("-window is the window's ID, 32 hex digits"))?,
+                        .ok_or_else(|| Error::msg(cbb_core::en!("-window is the window's ID, 32 hex digits")))?,
                 )
             }
             Some("fp") => {
                 fp = Some(cbb_core::format::KeyHash(
                     cbb_core::join::invitation::hex_bytes::<32>(&value()?)
-                        .ok_or_else(|| Error::msg("-fp is the hash of the window's member key, 64 hex digits"))?,
+                        .ok_or_else(|| Error::msg(cbb_core::en!("-fp is the hash of the window's member key, 64 hex digits")))?,
                 ))
             }
             Some("paste") => {
@@ -873,7 +873,7 @@ pub fn run(g: &crate::Global, args: &[String]) -> Result<()> {
             Some("udp") => {
                 let v = value()?;
                 let (a, rest) = v.split_once(':').ok_or_else(|| Error::msg(USAGE))?;
-                udp = Some((a.parse::<u16>().context("the local UDP port is a number")?, host_port(rest)?));
+                udp = Some((a.parse::<u16>().context(cbb_core::en!("the local UDP port is a number"))?, host_port(rest)?));
             }
             _ => return Err(Error::msg(USAGE)),
         }
@@ -882,7 +882,7 @@ pub fn run(g: &crate::Global, args: &[String]) -> Result<()> {
     let target = target.ok_or_else(|| Error::msg(USAGE))?;
     // Standard error is the UART too: the log goes to a file or nowhere.
     let mut file = match &log_path {
-        Some(p) => Some(std::fs::OpenOptions::new().create(true).append(true).open(p).context("cannot open the log")?),
+        Some(p) => Some(std::fs::OpenOptions::new().create(true).append(true).open(p).context(cbb_core::en!("cannot open the log"))?),
         None => None,
     };
     let log: Box<dyn FnMut(&str) + Send> = Box::new(move |s: &str| {
@@ -890,10 +890,10 @@ pub fn run(g: &crate::Global, args: &[String]) -> Result<()> {
             writeln!(f, "{s}").ok();
         }
     });
-    let listener = TcpListener::bind(("127.0.0.1", port)).context(format!("cannot listen on 127.0.0.1:{port}"))?;
+    let listener = TcpListener::bind(("127.0.0.1", port)).context(cbb_core::en!("cannot listen on 127.0.0.1:{}", port))?;
     let udp = match udp {
         Some((p, target)) => {
-            let s = UdpSocket::bind(("127.0.0.1", p)).context(format!("cannot open UDP port 127.0.0.1:{p}"))?;
+            let s = UdpSocket::bind(("127.0.0.1", p)).context(cbb_core::en!("cannot open UDP port 127.0.0.1:{}", p))?;
             Some((s, target, p))
         }
         None => None,
@@ -953,7 +953,7 @@ pub fn run(g: &crate::Global, args: &[String]) -> Result<()> {
     let mut link = Link::new(std::io::stdout(), target, zone_s, log);
     link.trace = trace;
     if let Some((s, target, p)) = udp {
-        let (tx, reader) = (tx.clone(), s.try_clone().context("cannot open the UDP port")?);
+        let (tx, reader) = (tx.clone(), s.try_clone().context(cbb_core::en!("cannot open the UDP port"))?);
         std::thread::spawn(move || {
             let mut buf = [0u8; 2048];
             while let Ok((n, from)) = reader.recv_from(&mut buf) {
@@ -1036,7 +1036,7 @@ pub fn run(g: &crate::Global, args: &[String]) -> Result<()> {
             let (g, log, done, code) = (g.clone(), tx.clone(), joined_tx.clone(), join.clone().unwrap_or_default());
             std::thread::spawn(move || {
                 let res = TcpStream::connect(("127.0.0.1", port))
-                    .context("cannot reach the link's port")
+                    .context(cbb_core::en!("cannot reach the link's port"))
                     .and_then(|s| join_window(&g, s, &code, window, fp));
                 let line = match &res {
                     Ok(joined) => joined.clone(),
@@ -1121,12 +1121,12 @@ fn start_service(g: &crate::Global, port: u16, udp: Option<u16>, log: Option<&st
     if std::os::unix::net::UnixStream::connect(&g.socket).is_ok() {
         return Ok(false);
     }
-    let mut cmd = std::process::Command::new(std::env::current_exe().context("cannot find this program")?);
+    let mut cmd = std::process::Command::new(std::env::current_exe().context(cbb_core::en!("cannot find this program"))?);
     cmd.arg("-state").arg(&g.state).arg("-socket").arg(&g.socket);
     cmd.args(service_args(port, udp));
     let out = match log {
         Some(p) => std::process::Stdio::from(
-            std::fs::OpenOptions::new().create(true).append(true).open(p).context("cannot open the log")?,
+            std::fs::OpenOptions::new().create(true).append(true).open(p).context(cbb_core::en!("cannot open the log"))?,
         ),
         None => std::process::Stdio::null(),
     };
@@ -1134,7 +1134,7 @@ fn start_service(g: &crate::Global, port: u16, udp: Option<u16>, log: Option<&st
     // Its own process group, so the end of the link and its shell's
     // signals leave it running.
     std::os::unix::process::CommandExt::process_group(&mut cmd, 0);
-    cmd.spawn().context("cannot run cbb service")?;
+    cmd.spawn().context(cbb_core::en!("cannot run cbb service"))?;
     Ok(true)
 }
 

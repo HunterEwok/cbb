@@ -617,9 +617,9 @@ pub fn report(i: &Input) -> Result<Report, Error> {
     };
     let skip = i.log.len().saturating_sub(MAX_LINES);
     r.log = i.log.iter().skip(skip).map(|l| redact(&cut(l, MAX_LINE), &i.names)).collect();
-    while serde_json::to_vec(&r).map_err(|_| Error::msg("a report does not encode"))?.len() > MAX_REPORT {
+    while serde_json::to_vec(&r).map_err(|_| Error::msg(crate::en!("a report does not encode")))?.len() > MAX_REPORT {
         if r.log.is_empty() {
-            return Err(Error::msg("a report is too large without its log"));
+            return Err(Error::msg(crate::en!("a report is too large without its log")));
         }
         r.log.remove(0);
     }
@@ -630,11 +630,11 @@ pub fn report(i: &Input) -> Result<Report, Error> {
 fn robot_key() -> Result<Vec<u8>, Error> {
     use base64::Engine as _;
     if ROBOT_KEY_B64.is_empty() {
-        return Err(Error::msg("this build has no key to seal a bug report to"));
+        return Err(Error::msg(crate::en!("this build has no key to seal a bug report to")));
     }
     base64::engine::general_purpose::STANDARD
         .decode(ROBOT_KEY_B64)
-        .map_err(|_| Error::msg("the robot's key does not decode"))
+        .map_err(|_| Error::msg(crate::en!("the robot's key does not decode")))
 }
 
 /// Builds the report and the body to post, sealed to key (the robot's,
@@ -643,7 +643,7 @@ pub fn build_for(i: &Input, key: &[u8]) -> Result<Built, Error> {
     use base64::Engine as _;
     let report = report(i)?;
     let fingerprint = fingerprint(&report.kind, &report.name, &report.at, &report.details);
-    let plain = serde_json::to_vec(&report).map_err(|_| Error::msg("a report does not encode"))?;
+    let plain = serde_json::to_vec(&report).map_err(|_| Error::msg(crate::en!("a report does not encode")))?;
     let sealed = crate::seal::seal(key, AAD, &plain)?;
     let post = Post {
         v: 1,
@@ -651,9 +651,9 @@ pub fn build_for(i: &Input, key: &[u8]) -> Result<Built, Error> {
         version: report.version.clone(),
         sealed: base64::engine::general_purpose::STANDARD.encode(sealed),
     };
-    let post = serde_json::to_string(&post).map_err(|_| Error::msg("a report does not encode"))?;
+    let post = serde_json::to_string(&post).map_err(|_| Error::msg(crate::en!("a report does not encode")))?;
     if post.len() > MAX_POST {
-        return Err(Error::msg("a report is larger than the server takes"));
+        return Err(Error::msg(crate::en!("a report is larger than the server takes")));
     }
     Ok(Built { report, fingerprint, post })
 }
@@ -666,12 +666,12 @@ pub fn build(i: &Input) -> Result<Built, Error> {
 /// Opens a posted report with the robot's secret: the robot's side.
 pub fn open(secret: &[u8], post: &[u8]) -> Result<(Post, Report), Error> {
     use base64::Engine as _;
-    let p: Post = serde_json::from_slice(post).map_err(|_| Error::msg("a posted report does not decode"))?;
+    let p: Post = serde_json::from_slice(post).map_err(|_| Error::msg(crate::en!("a posted report does not decode")))?;
     let sealed = base64::engine::general_purpose::STANDARD
         .decode(&p.sealed)
-        .map_err(|_| Error::msg("a posted report's seal does not decode"))?;
+        .map_err(|_| Error::msg(crate::en!("a posted report's seal does not decode")))?;
     let plain = crate::seal::open(secret, AAD, &sealed)?;
-    let r: Report = serde_json::from_slice(&plain).map_err(|_| Error::msg("a report does not decode"))?;
+    let r: Report = serde_json::from_slice(&plain).map_err(|_| Error::msg(crate::en!("a report does not decode")))?;
     Ok((p, r))
 }
 

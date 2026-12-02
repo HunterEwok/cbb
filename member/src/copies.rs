@@ -48,27 +48,19 @@ impl Limits {
         let data = match std::fs::read(state_dir.join(LIMITS_FILE)) {
             Ok(d) => d,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Limits::default()),
-            Err(e) => return Err(Error::with(format!("cannot read {LIMITS_FILE}"), e)),
+            Err(e) => return Err(Error::with(cbb_core::en!("cannot read {}", LIMITS_FILE), e)),
         };
-        let l: Limits = serde_json::from_slice(&data).context(format!("{LIMITS_FILE} is damaged"))?;
-        l.check().map_err(|e| e.context(format!("{LIMITS_FILE} holds limits out of range")))?;
+        let l: Limits = serde_json::from_slice(&data).context(cbb_core::en!("{} is damaged", LIMITS_FILE))?;
+        l.check().map_err(|e| e.context(cbb_core::en!("{} holds limits out of range", LIMITS_FILE)))?;
         Ok(l)
     }
 
     fn check(&self) -> Result<()> {
         if self.home < MIN_MAX || self.home > MAX_MEDIA {
-            return Err(Error::msg(format!(
-                "max-copy must be from {} to {}",
-                size_text(MIN_MAX),
-                size_text(MAX_MEDIA)
-            )));
+            return Err(Error::msg(cbb_core::en!("max-copy must be from {} to {}", size_text(MIN_MAX), size_text(MAX_MEDIA))));
         }
         if self.away < MIN_MAX || self.away > self.home {
-            return Err(Error::msg(format!(
-                "max-copy-away must be from {} to max-copy, {}",
-                size_text(MIN_MAX),
-                size_text(self.home)
-            )));
+            return Err(Error::msg(cbb_core::en!("max-copy-away must be from {} to max-copy, {}", size_text(MIN_MAX), size_text(self.home))));
         }
         Ok(())
     }
@@ -85,16 +77,14 @@ impl Limits {
             }
             "max-copy-away" => l.away = n,
             _ => {
-                return Err(Error::msg(format!(
-                    "there is no setting {name:?}; the settings are max-copy and max-copy-away"
-                )));
+                return Err(Error::msg(cbb_core::en!("there is no setting {}; the settings are max-copy and max-copy-away", format!("{:?}", name))));
             }
         }
         l.check()?;
-        let mut data = serde_json::to_vec(&l).context("cannot encode the limits")?;
+        let mut data = serde_json::to_vec(&l).context(cbb_core::en!("cannot encode the limits"))?;
         data.push(b'\n');
         crate::files::write_atomic(&state_dir.join(LIMITS_FILE), &data, 0o600)
-            .map_err(|e| e.context("cannot save the setting"))?;
+            .map_err(|e| e.context(cbb_core::en!("cannot save the setting")))?;
         Ok(l)
     }
 }
@@ -125,7 +115,7 @@ pub fn parse_size(s: &str) -> Result<i64> {
     }
     match num.parse::<i64>() {
         Ok(n) if n > 0 && n <= MAX_MEDIA / mul + 1 => Ok(n * mul),
-        _ => Err(Error::msg(format!("{s:?} is not a size such as 100MiB"))),
+        _ => Err(Error::msg(cbb_core::en!("{} is not a size such as 100MiB", format!("{:?}", s)))),
     }
 }
 
@@ -164,34 +154,31 @@ impl Drop for Received {
 /// until a part message with done. A copy larger than limit is refused.
 pub fn receive<R: Read>(r: &mut Reader<R>, alt: &[u8], limit: i64, tmp: &Path) -> Result<Received> {
     if alt.len() > MAX_ALT_TEXT {
-        return Err(Error::msg("the text that goes with the copy is larger than 256 KiB"));
+        return Err(Error::msg(cbb_core::en!("the text that goes with the copy is larger than 256 KiB")));
     }
-    let text = String::from_utf8(alt.to_vec()).context("the text that goes with the copy is not UTF-8")?;
+    let text = String::from_utf8(alt.to_vec()).context(cbb_core::en!("the text that goes with the copy is not UTF-8"))?;
     let dir = tmp.join(format!("copy-{}", crate::files::random_name()));
-    std::fs::create_dir_all(&dir).context("cannot make a folder for the copy")?;
+    std::fs::create_dir_all(&dir).context(cbb_core::en!("cannot make a folder for the copy"))?;
     let mut got = Received { text, parts: Vec::new(), dir };
     let mut total: i64 = 0;
     loop {
-        let m = r.read()?.ok_or_else(|| Error::msg("the copy ended before its last part"))?;
+        let m = r.read()?.ok_or_else(|| Error::msg(cbb_core::en!("the copy ended before its last part")))?;
         if m.header.op != "part" {
-            return Err(Error::msg(format!("expected a part, got {:?}", m.header.op)));
+            return Err(Error::msg(cbb_core::en!("expected a part, got {}", format!("{:?}", m.header.op))));
         }
         if m.header.done {
             break;
         }
-        let p = m.header.part.ok_or_else(|| Error::msg("a part without its description"))?;
+        let p = m.header.part.ok_or_else(|| Error::msg(cbb_core::en!("a part without its description")))?;
         if p.size < 0 {
-            return Err(Error::msg("a part without its description"));
+            return Err(Error::msg(cbb_core::en!("a part without its description")));
         }
         if got.parts.len() == MAX_PARTS {
-            return Err(Error::msg(format!("a copy has at most {MAX_PARTS} files and folders")));
+            return Err(Error::msg(cbb_core::en!("a copy has at most {} files and folders", MAX_PARTS)));
         }
         total = total.saturating_add(p.size);
         if total > limit {
-            return Err(Error::msg(format!(
-                "the copy is larger than this device's limit of {}; cbb config max-copy SIZE raises it, up to 1 GiB",
-                size_text(limit)
-            )));
+            return Err(Error::msg(cbb_core::en!("the copy is larger than this device's limit of {}; cbb config max-copy SIZE raises it, up to 1 GiB", size_text(limit))));
         }
         let part = Part { kind: p.kind, path: p.path, dir: p.dir, size: p.size, sha256: None };
         if part.dir {
@@ -199,21 +186,21 @@ pub fn receive<R: Read>(r: &mut Reader<R>, alt: &[u8], limit: i64, tmp: &Path) -
             continue;
         }
         let path = got.dir.join(format!("part-{}", got.parts.len()));
-        let mut f = File::create(&path).context("cannot keep a part of the copy")?;
+        let mut f = File::create(&path).context(cbb_core::en!("cannot keep a part of the copy"))?;
         let mut left = p.size;
         while left > 0 {
-            let d = r.read()?.ok_or_else(|| Error::msg("the bytes of a part did not come as said"))?;
+            let d = r.read()?.ok_or_else(|| Error::msg(cbb_core::en!("the bytes of a part did not come as said")))?;
             let n = d.payload.len() as i64;
             if d.header.op != "data" || n == 0 || n > left {
-                return Err(Error::msg("the bytes of a part did not come as said"));
+                return Err(Error::msg(cbb_core::en!("the bytes of a part did not come as said")));
             }
-            f.write_all(&d.payload).context("cannot keep a part of the copy")?;
+            f.write_all(&d.payload).context(cbb_core::en!("cannot keep a part of the copy"))?;
             left -= n;
         }
         got.parts.push((part, Source::File(path)));
     }
     if got.parts.is_empty() {
-        return Err(Error::msg("the copy has no parts"));
+        return Err(Error::msg(cbb_core::en!("the copy has no parts")));
     }
     Ok(got)
 }
@@ -230,10 +217,10 @@ pub fn send(out: &mut impl Write, text: &str, parts: &[(Part, PathBuf)]) -> Resu
         if p.dir {
             continue;
         }
-        let mut f = File::open(path).context("a part of the copy is gone")?;
+        let mut f = File::open(path).context(cbb_core::en!("a part of the copy is gone"))?;
         let mut sent: i64 = 0;
         loop {
-            let n = f.read(&mut buf).context("cannot read a part of the copy")?;
+            let n = f.read(&mut buf).context(cbb_core::en!("cannot read a part of the copy"))?;
             if n == 0 {
                 break;
             }
@@ -241,7 +228,7 @@ pub fn send(out: &mut impl Write, text: &str, parts: &[(Part, PathBuf)]) -> Resu
             control::write(out, &reply(Header::default(), buf[..n].to_vec()))?;
         }
         if sent != p.size {
-            return Err(Error::msg("a part of the copy changed its size"));
+            return Err(Error::msg(cbb_core::en!("a part of the copy changed its size")));
         }
     }
     control::write(out, &reply(Header { done: true, ..Default::default() }, Vec::new()))

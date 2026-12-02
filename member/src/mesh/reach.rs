@@ -70,7 +70,7 @@ impl Mesh {
     /// The list is shown, never trusted.
     pub(super) fn take_reach(&self, peer: &DeviceId, msg: &[u8]) -> crate::error::Result<()> {
         let v = cbb_core::format::cbor::decode(msg)
-            .map_err(|_| crate::error::Error::msg("a reach message that does not decode"))?;
+            .map_err(|_| crate::error::Error::msg(cbb_core::en!("a reach message that does not decode")))?;
         let state = self.state();
         let me = self.device();
         let reach: Vec<DeviceId> = v

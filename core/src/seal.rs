@@ -40,26 +40,26 @@ type EncappedKey = <XWing as Kem>::EncappedKey;
 /// The error of a sealed message that does not open: sealed to another key,
 /// with other associated data, or changed on the way.
 fn not_open() -> Error {
-    Error::msg("seal: the message does not open with this key").answer()
+    Error::msg(crate::en!("seal: the message does not open with this key")).answer()
 }
 
 fn private_key(secret: &[u8]) -> Result<PrivateKey, Error> {
     if secret.len() != SECRET_SIZE {
         return Err(Error::msg(alloc::format!("seal: a secret is {SECRET_SIZE} bytes, not {}", secret.len())));
     }
-    PrivateKey::from_bytes(secret).map_err(|_| Error::msg("seal: cannot read the secret"))
+    PrivateKey::from_bytes(secret).map_err(|_| Error::msg(crate::en!("seal: cannot read the secret")))
 }
 
 fn public_key_of(b: &[u8]) -> Result<PublicKey, Error> {
     if b.len() != PUBLIC_KEY_SIZE {
         return Err(Error::msg(alloc::format!("seal: a public key is {PUBLIC_KEY_SIZE} bytes, not {}", b.len())));
     }
-    PublicKey::from_bytes(b).map_err(|_| Error::msg("seal: cannot read the public key"))
+    PublicKey::from_bytes(b).map_err(|_| Error::msg(crate::en!("seal: cannot read the public key")))
 }
 
 fn random_seed() -> Result<[u8; 32], Error> {
     let mut seed = [0u8; 32];
-    getrandom::fill(&mut seed).map_err(|_| Error::msg("seal: the system has no randomness"))?;
+    getrandom::fill(&mut seed).map_err(|_| Error::msg(crate::en!("seal: the system has no randomness")))?;
     Ok(seed)
 }
 
@@ -102,9 +102,9 @@ pub fn seal_with_seed(public: &[u8], aad: &[u8], msg: &[u8], mut seed: [u8; 32])
         aad,
         &mut rng,
     )
-    .map_err(|_| Error::msg("seal: cannot seal the message"))?;
+    .map_err(|_| Error::msg(crate::en!("seal: cannot seal the message")))?;
     let mut out = Vec::new();
-    out.try_reserve_exact(ENC_SIZE.saturating_add(ct.len())).map_err(|_| Error::msg("seal: out of memory"))?;
+    out.try_reserve_exact(ENC_SIZE.saturating_add(ct.len())).map_err(|_| Error::msg(crate::en!("seal: out of memory")))?;
     out.extend_from_slice(&enc.to_bytes());
     out.extend_from_slice(&ct);
     Ok(out)

@@ -336,7 +336,7 @@ pub fn sync_line(st: &Status) -> String {
         return tr!("Sync is on: copies here go to the group, and the group's copies come here.").to_string();
     }
     let until =
-        if st.sync_until_ms != 0 { crate::cli::local_minute(st.sync_until_ms) } else { tr!("cbb sync on").to_string() };
+        if st.sync_until_ms != 0 { crate::cli::local_minute(st.sync_until_ms) } else { "cbb sync on".to_string() };
     tr!("Sync is off until {}: this clipboard is this device's own; cbb paste prints the group's text, and cbb copy sends to the group.", until)
 }
 
@@ -393,7 +393,7 @@ pub fn write_away(w: &mut String, a: Option<&Away>, limit: &str) {
             } else if f.error.is_empty() {
                 let _ = writeln!(w, "{}", tr!("  Registering with the forwarder at {}.", f.endpoint));
             } else {
-                let _ = writeln!(w, "{}", tr!("  Not registered with the forwarder at {}: {}.", f.endpoint, f.error));
+                let _ = writeln!(w, "{}", tr!("  Not registered with the forwarder at {}: {}.", f.endpoint, crate::l10n::translate(&f.error)));
                 detail(w, &f.detail);
             }
             if f.entries_stale {
@@ -416,7 +416,7 @@ pub fn write_away(w: &mut String, a: Option<&Away>, limit: &str) {
         } else if r.error.is_empty() {
             let _ = writeln!(w, "{}", tr!("Sync away from home: on; connecting to the relay at {}.", r.endpoint));
         } else {
-            let _ = writeln!(w, "{}", tr!("Sync away from home: on; not connected to the relay at {}: {}.", r.endpoint, r.error));
+            let _ = writeln!(w, "{}", tr!("Sync away from home: on; not connected to the relay at {}: {}.", r.endpoint, crate::l10n::translate(&r.error)));
             detail(w, &r.detail);
         }
     } else if a.hub_device.is_empty() {
@@ -449,7 +449,7 @@ pub fn write_away(w: &mut String, a: Option<&Away>, limit: &str) {
         );
     }
     if !a.error.is_empty() {
-        let _ = writeln!(w, "{}", tr!("  Problem: {}.", a.error));
+        let _ = writeln!(w, "{}", tr!("  Problem: {}.", crate::l10n::translate(&a.error)));
         detail(w, &a.detail);
     }
 }
@@ -460,7 +460,7 @@ fn write_media(w: &mut String, m: Option<&Media>) {
     if let Some(m) = m
         && !m.failed.is_empty()
     {
-        let _ = writeln!(w, "{}", tr!("The last copy of images or files was not fetched: {}.", m.failed));
+        let _ = writeln!(w, "{}", tr!("The last copy of images or files was not fetched: {}.", crate::l10n::translate(&m.failed)));
     }
 }
 

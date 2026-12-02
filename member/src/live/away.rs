@@ -63,7 +63,7 @@ impl Live {
         log: Arc<dyn Fn(&str) + Send + Sync>,
     ) -> crate::error::Result<()> {
         let me = cbb_core::certs::DeviceId::parse(&super::id_text(&self.mesh.device()))
-            .map_err(|_| crate::error::Error::msg("this device's ID does not read"))?;
+            .map_err(|_| crate::error::Error::msg(cbb_core::en!("this device's ID does not read")))?;
         self.with_away(Arc::new(Away::new(dir, self.tag(), me, log).via(via)));
         Ok(())
     }
@@ -93,7 +93,7 @@ impl Live {
     /// `tunnel` to the hubs connected.
     pub fn away_on(&self) -> crate::error::Result<()> {
         let away =
-            self.away().ok_or_else(|| crate::error::Error::msg("sync away from home did not start on this device"))?;
+            self.away().ok_or_else(|| crate::error::Error::msg(cbb_core::en!("sync away from home did not start on this device")))?;
         away.turn_on()?;
         self.tunnel_to_hubs();
         Ok(())
@@ -280,9 +280,9 @@ impl Live {
     /// and then the hub's settings go; its tunnel stops, and it tells the
     /// other hubs, once the loop sees it.
     pub fn stop_being_hub(&self) -> crate::error::Result<()> {
-        let away = self.away.get().ok_or_else(|| crate::error::Error::msg("this device is no hub of the group"))?;
+        let away = self.away.get().ok_or_else(|| crate::error::Error::msg(cbb_core::en!("this device is no hub of the group")))?;
         if !away.is_hub_now() {
-            return Err(crate::error::Error::msg("this device is no hub of the group"));
+            return Err(crate::error::Error::msg(cbb_core::en!("this device is no hub of the group")));
         }
         let connected = self.mesh.connected();
         for d in away.held_devices().iter().filter(|d| connected.contains(d)) {
@@ -306,9 +306,9 @@ impl Live {
     /// A client away with neither home nor a relay holds no offer of the
     /// new hub, and loses the hub until it meets it.
     pub fn hand_hub_to(self: &Arc<Self>, to: DeviceId) -> crate::error::Result<()> {
-        let away = self.away.get().ok_or_else(|| crate::error::Error::msg("this device is no hub of the group"))?;
+        let away = self.away.get().ok_or_else(|| crate::error::Error::msg(cbb_core::en!("this device is no hub of the group")))?;
         if !away.is_hub_now() {
-            return Err(crate::error::Error::msg("this device is no hub of the group"));
+            return Err(crate::error::Error::msg(cbb_core::en!("this device is no hub of the group")));
         }
         if self.handoff.lock().unwrap().replace(to).is_some() {
             return Ok(());
@@ -509,10 +509,7 @@ impl Live {
         let psks = away.keys_toward(id);
         if psks.is_empty() {
             // Never met at home: no key to try.
-            return Err(crate::error::Error::msg(format!(
-                "this device has not met hub {} at home since sync away from home was turned on",
-                id_text4(id)
-            )));
+            return Err(crate::error::Error::msg(cbb_core::en!("this device has not met hub {} at home since sync away from home was turned on", id_text4(id))));
         }
         let mut ways = hub.ways();
         if !hub.next.is_empty() {
@@ -550,10 +547,7 @@ impl Live {
             });
         }
         Err(last.unwrap_or_else(|| {
-            crate::error::Error::msg(format!(
-                "the hub {} does not answer through the tunnel: it may be off, its UDP port closed, or the network on the way down",
-                id_text4(id)
-            ))
+            crate::error::Error::msg(cbb_core::en!("the hub {} does not answer through the tunnel: it may be off, its UDP port closed, or the network on the way down", id_text4(id)))
         }))
     }
 }
@@ -757,12 +751,12 @@ impl Live {
     ) -> crate::error::Result<HubRun> {
         use crate::error::Context as _;
         let port = if port == 0 { crate::tunnel::MEMBER_PORT } else { port };
-        let ln = std::net::TcpListener::bind("127.0.0.1:0").context("cannot open the hub's local port")?;
-        let local = ln.local_addr().context("cannot open the hub's local port")?.port();
+        let ln = std::net::TcpListener::bind("127.0.0.1:0").context(cbb_core::en!("cannot open the hub's local port"))?;
+        let local = ln.local_addr().context(cbb_core::en!("cannot open the hub's local port"))?.port();
         // A guest's connections go to their own port (docs/protocol.md,
         // section 12): its invitation's pairing, or its admitted device.
-        let guest_ln = std::net::TcpListener::bind("127.0.0.1:0").context("cannot open the hub's local port")?;
-        let guest_port = guest_ln.local_addr().context("cannot open the hub's local port")?.port();
+        let guest_ln = std::net::TcpListener::bind("127.0.0.1:0").context(cbb_core::en!("cannot open the hub's local port"))?;
+        let guest_port = guest_ln.local_addr().context(cbb_core::en!("cannot open the hub's local port"))?.port();
         let st = self.mesh.state();
         let mut peers = away.held_peers(&|id| st.device(id).is_some_and(|d| !d.frozen));
         peers.extend(self.guest_peers());
@@ -781,7 +775,7 @@ impl Live {
         };
         let hub = start(std::net::Ipv6Addr::UNSPECIFIED.into())
             .or_else(|_| start(std::net::Ipv4Addr::UNSPECIFIED.into()))
-            .map_err(|e| e.context(format!("the hub could not listen on UDP port {port}")))?;
+            .map_err(|e| e.context(cbb_core::en!("the hub could not listen on UDP port {}", port)))?;
         let hub = Arc::new(hub);
         let (w, h) = (Arc::downgrade(self), Arc::downgrade(&hub));
         std::thread::spawn(move || {

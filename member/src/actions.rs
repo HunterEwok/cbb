@@ -126,13 +126,13 @@ pub fn load(dir: &Path) -> Result<Settings> {
     match std::fs::read(dir.join(SETTINGS_FILE)) {
         Ok(b) => serde_json::from_slice(&b).context(SETTINGS_FILE),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Settings::default()),
-        Err(e) => Err(Error::with(format!("cannot read {}", dir.join(SETTINGS_FILE).display()), e)),
+        Err(e) => Err(Error::with(cbb_core::en!("cannot read {}", dir.join(SETTINGS_FILE).display()), e)),
     }
 }
 
 /// Writes the settings to dir.
 pub fn save(dir: &Path, s: &Settings) -> Result<()> {
-    let mut b = serde_json::to_vec_pretty(s).context("cannot encode the quick actions")?;
+    let mut b = serde_json::to_vec_pretty(s).context(cbb_core::en!("cannot encode the quick actions"))?;
     b.push(b'\n');
     files::write_atomic(&dir.join(SETTINGS_FILE), &b, 0o600)
 }
@@ -142,7 +142,7 @@ pub fn parse_kinds(s: &str) -> Result<Vec<String>> {
     let mut out: Vec<String> = Vec::new();
     for k in s.split(',').map(str::trim).filter(|k| !k.is_empty()) {
         if !KINDS.contains(&k) {
-            return Err(Error::msg(format!("{k:?} is not a kind of admin: root, phone, computer or watch")));
+            return Err(Error::msg(cbb_core::en!("{} is not a kind of admin: root, phone, computer or watch", format!("{:?}", k))));
         }
         if !out.iter().any(|x| x == k) {
             out.push(k.to_string());
@@ -266,15 +266,13 @@ pub fn run(name: &str) -> std::result::Result<(), Failure> {
         .map(|d| format!("{d}/{tool}"))
         .find(|p| Path::new(p).exists());
     let Some(bin) = bin else {
-        return Err(Failure::Failed(Error::msg(format!(
-            "this system has no {tool}, so CBB cannot {name} it; the action needs systemd's logind"
-        ))));
+        return Err(Failure::Failed(Error::msg(cbb_core::en!("this system has no {}, so CBB cannot {} it; the action needs systemd's logind", tool, name))));
     };
     let out = Command::new(&bin)
         .args(args)
         .stdin(std::process::Stdio::null())
         .output()
-        .map_err(|e| Failure::Failed(Error::with(format!("cannot run {bin}"), e)))?;
+        .map_err(|e| Failure::Failed(Error::with(cbb_core::en!("cannot run {}", bin), e)))?;
     if out.status.success() {
         return Ok(());
     }
@@ -299,7 +297,7 @@ fn run_in_test(dir: &Path, name: &str) -> std::result::Result<(), Failure> {
         .append(true)
         .open(dir.join("ran"))
         .and_then(|mut f| std::io::Write::write_all(&mut f, format!("{name}\n").as_bytes()));
-    noted.map_err(|e| Failure::Failed(Error::with("cannot note the action", e)))
+    noted.map_err(|e| Failure::Failed(Error::with(cbb_core::en!("cannot note the action"), e)))
 }
 
 /// Whether systemctl's words say that polkit said no.
@@ -342,7 +340,7 @@ pub fn grant(root: &Path, on: &[String]) -> Result<PathBuf> {
             return Ok(PathBuf::new());
         }
         return Err(Error::msg(
-            "polkit is not installed here, so logind lets no service reboot this device; install polkit (polkitd, or policykit-1 on older systems) and turn the action on again",
+            cbb_core::en!("polkit is not installed here, so logind lets no service reboot this device; install polkit (polkitd, or policykit-1 on older systems) and turn the action on again"),
         ));
     }
     // The old polkit has the local authority and no rules directory.
@@ -352,13 +350,13 @@ pub fn grant(root: &Path, on: &[String]) -> Result<PathBuf> {
     if ids.is_empty() {
         match std::fs::remove_file(&path) {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
-                return Err(Error::with(format!("cannot remove {}", path.display()), e));
+                return Err(Error::with(cbb_core::en!("cannot remove {}", path.display()), e));
             }
             _ => return Ok(path),
         }
     }
     let dir = path.parent().unwrap();
-    std::fs::create_dir_all(dir).map_err(|e| Error::with(format!("cannot create {}", dir.display()), e))?;
+    std::fs::create_dir_all(dir).map_err(|e| Error::with(cbb_core::en!("cannot create {}", dir.display()), e))?;
     files::write_atomic(&path, data.as_bytes(), 0o644)?;
     Ok(path)
 }
@@ -424,7 +422,7 @@ pub fn append(dir: &Path, e: Entry) -> Result<()> {
     if es.len() > LOG_SIZE {
         es.drain(..es.len() - LOG_SIZE);
     }
-    let b = serde_json::to_vec(&es).context("cannot encode the action log")?;
+    let b = serde_json::to_vec(&es).context(cbb_core::en!("cannot encode the action log"))?;
     files::write_atomic(&dir.join(LOG_FILE), &b, 0o600)
 }
 
@@ -433,7 +431,7 @@ pub fn read_log(dir: &Path) -> Result<Vec<Entry>> {
     match std::fs::read(dir.join(LOG_FILE)) {
         Ok(b) => serde_json::from_slice(&b).context(LOG_FILE),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
-        Err(e) => Err(Error::with(format!("cannot read {}", dir.join(LOG_FILE).display()), e)),
+        Err(e) => Err(Error::with(cbb_core::en!("cannot read {}", dir.join(LOG_FILE).display()), e)),
     }
 }
 

@@ -26,7 +26,7 @@ use crate::error::{Context as _, Error, Result};
 const OPEN_WAIT: Duration = Duration::from_secs(10);
 
 /// Why a hub refused because it serves as none: the admin tries the next.
-const NOT_A_HUB: &str = "this device is none";
+const NOT_A_HUB: &str = cbb_core::en!("this device is none");
 
 /// An invitation this admin makes through a hub.
 pub(super) struct Through {
@@ -72,7 +72,7 @@ impl Live {
         }
         Err(other.unwrap_or_else(|| {
             Error::msg(
-                "no hub of the group is connected: invitations come through the group's hub, so make a computer the hub (cbb global hub) and connect to it",
+                cbb_core::en!("no hub of the group is connected: invitations come through the group's hub, so make a computer the hub (cbb global hub) and connect to it"),
             )
         }))
     }
@@ -92,7 +92,7 @@ impl Live {
         {
             let mut t = self.through.lock().unwrap();
             if t.contains_key(&public) {
-                return Err(Error::msg("that guest key is in use"));
+                return Err(Error::msg(cbb_core::en!("that guest key is in use")));
             }
             t.insert(public, Through { hub, opened: Some(answer), pairs, conns: HashMap::new() });
         }
@@ -101,24 +101,24 @@ impl Live {
         };
         if !self.send_guest(&hub, &Guest { key: public, op: Op::Open { psk, expires_ms, invite } }) {
             forget();
-            return Err(Error::msg(format!("the hub {} is not connected", super::id_text4(&hub))));
+            return Err(Error::msg(cbb_core::en!("the hub {} is not connected", super::id_text4(&hub))));
         }
         let offer = match answered.recv_timeout(OPEN_WAIT) {
             Ok(Ok(o)) => o,
             Ok(Err(why)) => {
                 forget();
-                return Err(Error::msg(format!("the hub {} refused: {why}", super::id_text4(&hub))));
+                return Err(Error::msg(cbb_core::en!("the hub {} refused: {}", super::id_text4(&hub), why)));
             }
             Err(_) => {
                 forget();
-                return Err(Error::msg(format!("the hub {} did not answer", super::id_text4(&hub))));
+                return Err(Error::msg(cbb_core::en!("the hub {} did not answer", super::id_text4(&hub))));
             }
         };
         match path_of(&offer, key, psk) {
             Ok(path) => Ok(Opened { path, pairs: rx }),
             Err(e) => {
                 self.through_ended(&public, None);
-                Err(e.context(format!("the hub {}'s answer", super::id_text4(&hub))))
+                Err(e.context(cbb_core::en!("the hub {}'s answer", super::id_text4(&hub))))
             }
         }
     }
@@ -194,12 +194,12 @@ impl Live {
         hub: DeviceId,
         pairs: mpsc::SyncSender<Pair>,
     ) -> Result<TcpStream> {
-        let ln = TcpListener::bind("127.0.0.1:0").context("cannot open a local port")?;
-        let near = TcpStream::connect(ln.local_addr().context("cannot open a local port")?)
-            .context("cannot open a local connection")?;
-        let (far, _) = ln.accept().context("cannot open a local connection")?;
+        let ln = TcpListener::bind("127.0.0.1:0").context(cbb_core::en!("cannot open a local port"))?;
+        let near = TcpStream::connect(ln.local_addr().context(cbb_core::en!("cannot open a local port"))?)
+            .context(cbb_core::en!("cannot open a local connection"))?;
+        let (far, _) = ln.accept().context(cbb_core::en!("cannot open a local connection"))?;
         // What the window answers goes back to the hub.
-        let (w, back) = (Arc::downgrade(self), near.try_clone().context("cannot use a local connection")?);
+        let (w, back) = (Arc::downgrade(self), near.try_clone().context(cbb_core::en!("cannot use a local connection"))?);
         std::thread::spawn(move || {
             let mut buf = vec![0u8; MAX_DATA];
             loop {
@@ -242,23 +242,23 @@ impl Live {
 /// addresses and the group's obfuscation settings, with the guest's keys.
 fn path_of(offer: &[u8], key: [u8; 32], psk: [u8; 32]) -> Result<Path> {
     use cbb_core::format::cbor::Value;
-    let v = cbb_core::format::cbor::decode(offer).map_err(|_| Error::msg("the offer does not decode"))?;
+    let v = cbb_core::format::cbor::decode(offer).map_err(|_| Error::msg(cbb_core::en!("the offer does not decode")))?;
     let v = cbb_core::msg::read_map(&cbb_core::msg::tables::OFFER, &v)
-        .map_err(|r| Error::msg(format!("the offer breaks {r}")))?;
-    let k = cbb_core::format::Key::from_value(v.get(1).ok_or_else(|| Error::msg("the offer has no key"))?)
-        .map_err(|_| Error::msg("the offer's key is damaged"))?;
-    let hub_key: [u8; 32] = k.public.try_into().map_err(|_| Error::msg("the offer's key is not 32 bytes"))?;
+        .map_err(|r| Error::msg(cbb_core::en!("the offer breaks {}", r)))?;
+    let k = cbb_core::format::Key::from_value(v.get(1).ok_or_else(|| Error::msg(cbb_core::en!("the offer has no key")))?)
+        .map_err(|_| Error::msg(cbb_core::en!("the offer's key is damaged")))?;
+    let hub_key: [u8; 32] = k.public.try_into().map_err(|_| Error::msg(cbb_core::en!("the offer's key is not 32 bytes")))?;
     let endpoints: Vec<String> = match v.get(2) {
         Some(Value::Array(a)) => a.iter().filter_map(|e| e.as_text().map(str::to_string)).collect(),
         _ => Vec::new(),
     };
     if endpoints.is_empty() {
-        return Err(Error::msg("the hub has no address away from home"));
+        return Err(Error::msg(cbb_core::en!("the hub has no address away from home")));
     }
     let obfuscation = match v.get(3) {
         Some(o) => Some(
             cbb_core::msg::Obfuscation::read(o, "invite/obfuscation")
-                .map_err(|r| Error::msg(format!("the offer's obfuscation settings break {r}")))?,
+                .map_err(|r| Error::msg(cbb_core::en!("the offer's obfuscation settings break {}", r)))?,
         ),
         None => None,
     };

@@ -82,7 +82,7 @@ pub fn joiner(
 /// A pairing's first frame, message 64, which the joiner sends as soon as
 /// its TLS session is up (`crate::mesh::Pairing`).
 pub fn first_frame(conn: &mut impl Read) -> Result<Vec<u8>> {
-    read(conn, frame::LIMIT_PAIRING).map_err(|e| e.context("the device sent nothing to pair with"))
+    read(conn, frame::LIMIT_PAIRING).map_err(|e| e.context(cbb_core::en!("the device sent nothing to pair with")))
 }
 
 /// The member's side: runs the session to its end from its first frame
@@ -109,7 +109,7 @@ pub fn member(
     if let Err(e) = s.confirm(&m66, open, now_ms()) {
         return Err(end(conn, e, "the device did not prove the code"));
     }
-    let info = s.info().cloned().ok_or_else(|| Error::msg("the device said nothing of itself"))?;
+    let info = s.info().cloned().ok_or_else(|| Error::msg(cbb_core::en!("the device said nothing of itself")))?;
     let frames = match admit(&info, &mut s) {
         Ok(f) => f,
         Err(e) => {
@@ -184,24 +184,24 @@ impl std::fmt::Display for Failure {
             PairError::Declined => "the other end declined",
             PairError::Taken => "the device's ID is taken",
         };
-        write!(f, "{}", tr!("{} (pairing error {})", why, self.0.code()))
+        f.write_str(&cbb_core::en!("{} (pairing error {})", why, self.0.code()))
     }
 }
 
 impl std::error::Error for Failure {}
 
 fn send(conn: &mut impl Write, f: &[u8]) -> Result<()> {
-    conn.write_all(f).and_then(|()| conn.flush()).map_err(|e| Error::with("cannot send to the device", e))
+    conn.write_all(f).and_then(|()| conn.flush()).map_err(|e| Error::with(cbb_core::en!("cannot send to the device"), e))
 }
 
 /// One whole frame, its header too, as the core's session reads it.
 fn read(conn: &mut impl Read, limit: usize) -> Result<Vec<u8>> {
     let mut head = [0u8; 4];
-    conn.read_exact(&mut head).map_err(|e| Error::with("the device did not answer", e))?;
-    let n = frame::length(head, limit).map_err(|rule| Error::msg(format!("a frame breaks {rule}")))?;
+    conn.read_exact(&mut head).map_err(|e| Error::with(cbb_core::en!("the device did not answer"), e))?;
+    let n = frame::length(head, limit).map_err(|rule| Error::msg(cbb_core::en!("a frame breaks {}", rule)))?;
     let mut f = vec![0u8; 4 + n];
     f[..4].copy_from_slice(&head);
-    conn.read_exact(&mut f[4..]).map_err(|e| Error::with("the device did not answer", e))?;
+    conn.read_exact(&mut f[4..]).map_err(|e| Error::with(cbb_core::en!("the device did not answer"), e))?;
     Ok(f)
 }
 

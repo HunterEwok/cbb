@@ -25,14 +25,14 @@ pub fn run(socket: &Path) -> Result<()> {
         // Without its log the agent still links the clipboard; it says so
         // where standard error goes.
         if let Err(e) = crate::logfile::set(&log) {
-            eprintln!("{}", tr!("cbb: the log: {}", e.for_user()));
+            eprintln!("cbb: the log: {}", e.for_user());
         }
     }
     let path = helper::locate()
-        .ok_or_else(|| Error::msg(format!("cbb agent needs {} beside cbb; install cbb again", helper::PROGRAM)))?;
+        .ok_or_else(|| Error::msg(cbb_core::en!("cbb agent needs {} beside cbb; install cbb again", helper::PROGRAM)))?;
     let h = Helper::for_agent(&path, Arc::new(crate::service::log_line));
     let body = serde_json::to_vec(&serde_json::json!({ "socket": socket.to_string_lossy() }))
-        .context("cannot write the agent's request")?;
+        .context(cbb_core::en!("cannot write the agent's request"))?;
     h.call(Header { op: "agent".into(), ..Default::default() }, body, FOREVER)?;
     Ok(())
 }
