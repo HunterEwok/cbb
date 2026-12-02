@@ -85,6 +85,6 @@ final class ShowcaseGroup: GroupController {
     func setMuted(_ id: String, _ on: Bool, forMS: Int64) async throws {
         if let i = computers.firstIndex(where: { $0.id == id }) { computers[i].muted = on ? AppModel.Hold(until: nil) : nil }
     }
-    func sync(board: AppModel.Board?) async throws -> AppModel.SyncResult { .sent(to: computers.filter(\.online).map(\.name)) }
+    func sync(board: AppModel.Board?, secret: Bool) async throws -> AppModel.SyncResult { .sent(to: computers.filter(\.online).map(\.name)) }
 }
 #endif

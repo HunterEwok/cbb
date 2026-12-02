@@ -10,11 +10,9 @@
 //! report: the robot opens them elsewhere with its secret.
 //!
 //! The robot's safeguards: a body larger than twice the largest report an
-//! app builds is refused; at most `PER_BREAK` reports of one break and
-//! version are kept each day, and further ones are answered as taken and
-//! dropped, so that an app never sends them again; past `PER_DAY` reports
-//! in a day or `MAX_TOTAL` bytes in all it answers 503, so that the apps
-//! keep theirs and send them later; one source takes at most its share of
+//! app builds is refused; past `PER_BREAK` reports of one break and
+//! version in a day, `PER_DAY` reports in a day or `MAX_TOTAL` bytes in
+//! all it answers 503, so that the apps keep theirs and send them later; one source takes at most its share of
 //! the day (`PER_SOURCE` for an IPv4 address or an IPv6 /64, `PER_WIDE`
 //! for an IPv6 /48), past which it answers 503 too, so that no one source
 //! fills the day; and a day's reports go after `KEEP_DAYS`. The source is
@@ -214,8 +212,11 @@ impl Receiver {
                 *d = self.new_day(&today, now_ms);
             }
             let seen = d.breaks.get(&key).copied().unwrap_or(0);
+            // Past a break's count it answers 503 too: an app keeps its
+            // report for later, so that posts of a break's fingerprint by
+            // anyone else never drop the reports of that break.
             if seen >= PER_BREAK {
-                return answer;
+                return Answer::error(503, "no more reports of this break are taken today");
             }
             if d.all >= PER_DAY || d.total.saturating_add(body.len() as u64) > MAX_TOTAL {
                 return Answer::error(503, "no more reports are taken now");
@@ -531,8 +532,10 @@ mod tests {
         // The robot says which version fixes it.
         std::fs::write(dir.0.join("fixed.json"), r#"{"0123456789abcdef":"0.6.1"}"#).unwrap();
         assert_eq!(rx.take(&post("0123456789abcdef", "0.6.0"), day).body, r#"{"fixed_in":"0.6.1"}"#);
-        for _ in 0..PER_BREAK + 5 {
-            assert_eq!(rx.take(&post("0123456789abcdef", "0.6.0"), day).status, 200);
+        // Two taken so far; past PER_BREAK the app is told to keep its own.
+        for i in 2..PER_BREAK + 5 {
+            let want = if i < PER_BREAK { 200 } else { 503 };
+            assert_eq!(rx.take(&post("0123456789abcdef", "0.6.0"), day).status, want, "report {i}");
         }
         assert_eq!(std::fs::read_dir(&kept).unwrap().count(), PER_BREAK, "no more than PER_BREAK of one break a day");
         // A new day counts again.

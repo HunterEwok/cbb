@@ -113,6 +113,11 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
             tr!("Two admins of the group disagree: the group stops."),
             tr!("The group's root decides on its alerts.")
         ),
+        "admits_conflict" => format!(
+            "{} {}",
+            tr!("Two admins admitted these devices differently, so they count for nothing: {}.", r.devices.join(", ")),
+            tr!("The group's root admits the device itself, removes it, or removes one of the two admins.")
+        ),
         "owner_disagrees" => format!(
             "{} {}",
             tr!("These devices count another owner of the group: {}.", r.devices.join(", ")),
@@ -330,6 +335,9 @@ fn stop_lines(st: &Status) -> Vec<String> {
             ),
             "two_histories" => format!(
                 "{who} signed two histories with one key, as a stolen key or a device brought back from a backup would: the group's root voids both (cbb resolve on a root computer, or on the root phone), and the device signs its records again."
+            ),
+            "admits" => format!(
+                "Two admins admitted one device differently ({who}): the device counts for nothing until the root admits it itself, removes it, or removes one of the two admins."
             ),
             k => format!("A conflict of kind {k} ({who}): the root decides."),
         });

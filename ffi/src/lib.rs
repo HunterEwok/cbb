@@ -455,19 +455,26 @@ pub unsafe extern "C" fn cbb_invite_next(
     to_c(guard::answer(|| i.next(version, timeout_ms)), answer_len)
 }
 
-/// Answers whether to admit the device the state's `joining` names: `yes`
-/// non-zero admits it.
+/// Answers whether to admit the device the state's `joining` names, by
+/// its `fingerprint` (len bytes of UTF-8): `yes` non-zero admits it. An
+/// answer with another device's fingerprint admits no one.
 ///
 /// # Safety
 ///
-/// As `cbb_invite_next`.
+/// As `cbb_invite_next`; fingerprint points to len readable bytes.
 #[cfg(feature = "member")]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn cbb_invite_answer(i: *const invite::Invite, yes: i32) {
-    // SAFETY: as the function's contract says.
-    if let Some(i) = unsafe { i.as_ref() } {
-        guard::or(|| (), || i.answer(yes != 0));
+pub unsafe extern "C" fn cbb_invite_answer(i: *const invite::Invite, yes: i32, fingerprint: *const u8, len: usize) {
+    if fingerprint.is_null() || len == 0 {
+        return;
     }
+    // SAFETY: as the function's contract says: i is null or live, and
+    // fingerprint, not null, has len readable bytes.
+    let (Some(i), f) = (unsafe { i.as_ref() }, unsafe { core::slice::from_raw_parts(fingerprint, len) }) else {
+        return;
+    };
+    let f = String::from_utf8_lossy(f);
+    guard::or(|| (), || i.answer(yes != 0, &f));
 }
 
 /// Ends an invitation and frees it, once its window ended (a second at

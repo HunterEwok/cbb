@@ -13,6 +13,8 @@ import { Errors } from '../core/Errors';
 
 export class Shared {
   text: string = '';
+  // The text goes as a secret: the user chose Send as a secret.
+  secret: boolean = false;
   files: string[] = [];
   types: string[] = [];
 }
@@ -31,15 +33,39 @@ function mimeOf(name: string): string {
   return 'application/octet-stream';
 }
 
+// The name a file at uri takes in the folder: the last part of its path,
+// decoded, never a path itself (no slash, no backslash, no "." or "..", no
+// control character) and none taken already; else file-N.
+export function nameOf(uri: string, taken: string[]): string {
+  let name = '';
+  try {
+    name = decodeURIComponent(uri.substring(uri.lastIndexOf('/') + 1));
+  } catch (e) {
+    name = '';
+  }
+  name = name.substring(Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\')) + 1);
+  const control = /[\u0000-\u001f\u007f]/;
+  if (name === '' || name === '.' || name === '..' || control.test(name) || taken.includes(name)) {
+    let n = taken.length + 1;
+    while (taken.includes(`file-${n}`)) {
+      n++;
+    }
+    name = `file-${n}`;
+  }
+  return name;
+}
+
 // Copies the files at uris (shared, or picked with the system's picker)
-// into the new folder dir, where the core reads them; what it cannot read
-// goes to the log.
+// into the new folder dir, where the core reads them, each under a name of
+// its own (nameOf); what it cannot read goes to the log.
 export function copyIn(uris: string[], dir: string, out: Shared): void {
   if (uris.length > 0) {
     fileIo.mkdirSync(dir, true);
   }
+  const taken: string[] = [];
   for (const uri of uris) {
-    const name = decodeURIComponent(uri.substring(uri.lastIndexOf('/') + 1)) || `file-${out.files.length + 1}`;
+    const name = nameOf(uri, taken);
+    taken.push(name);
     const to = `${dir}/${name}`;
     try {
       const from = fileIo.openSync(uri, fileIo.OpenMode.READ_ONLY);

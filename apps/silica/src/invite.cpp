@@ -66,6 +66,7 @@ void Invite::onState(const cbb_api_v1_ProcessState &st)
         m_joiningName = Api::text(c.name);
         m_joiningOs = Api::text(c.os);
         m_fingerprint = Api::text(c.fingerprint);
+        m_askedVersion = st.version;
         return setState(QStringLiteral("joining"));
     }
     case cbb_api_v1_ProcessState_done_tag: {
@@ -97,6 +98,9 @@ void Invite::answer(bool yes)
     cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_process_answer_tag);
     r.op.process_answer.which_answer = cbb_api_v1_ProcessAnswer_confirm_tag;
     r.op.process_answer.answer.confirm = yes;
+    // The version of the question asked, so that a late answer never
+    // answers the next device's.
+    r.op.process_answer.version = m_askedVersion;
     // Yes signs the device's record with the admin key.
     m_process.answer(r, yes);
 }

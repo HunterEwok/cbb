@@ -424,21 +424,23 @@ typedef struct _cbb_api_v1_HostAdminConfirm {
 typedef struct _cbb_api_v1_HostAdminConfirmResult {
     /* "none": the request needs no confirmation here (the admin socket, or
  an operation that changes nothing for the group). "kept": confirmed
- within the last 5 minutes. "authorize" (a Mac): ask Authorization
+ within the last 30 seconds. "authorize" (a Mac): ask Authorization
  Services for `right`, showing `prompt` when given, and send the
  authorization's external form, base64, as auth. "process" (Linux):
  send the start time of the app's process, as /proc/self/stat gives
  it, as auth; polkit asks the person. "register" (Windows): no Windows
  Hello key yet (host.admin.register_key on the admin socket). "sign"
- (Windows): sign "cbb confirm v2\n" + `action` + "\n" + `challenge` with
- Windows Hello and send base64(challenge) + "." + base64(signature) as
- auth. */
+ (Windows): sign `message` with Windows Hello and send
+ base64(challenge) + "." + base64(signature) as auth. */
     char *answer;
     pb_bytes_array_t *challenge;
     char *right;
     char *prompt;
     /* What the person confirms, as the system shows it. */
     char *action;
+    /* "sign": the bytes to sign, "cbb confirm v3\n" + `action` + "\n" + the
+ SHA-256 of the request's payload + `challenge`. */
+    pb_bytes_array_t *message;
 } cbb_api_v1_HostAdminConfirmResult;
 
 /* host.admin.register_key: a Windows Hello public key for confirmations. */
@@ -567,7 +569,7 @@ extern "C" {
 #define cbb_api_v1_HostReleaseNamed_init_default {NULL}
 #define cbb_api_v1_HostReleaseNamedResult_init_default {NULL}
 #define cbb_api_v1_HostAdminConfirm_init_default {NULL}
-#define cbb_api_v1_HostAdminConfirmResult_init_default {NULL, NULL, NULL, NULL, NULL}
+#define cbb_api_v1_HostAdminConfirmResult_init_default {NULL, NULL, NULL, NULL, NULL, NULL}
 #define cbb_api_v1_HostAdminRegisterKey_init_default {NULL, NULL}
 #define cbb_api_v1_HostReleaseOffer_init_default {0, {NULL}}
 #define cbb_api_v1_HostReleaseHeld_init_default  {0}
@@ -637,7 +639,7 @@ extern "C" {
 #define cbb_api_v1_HostReleaseNamed_init_zero    {NULL}
 #define cbb_api_v1_HostReleaseNamedResult_init_zero {NULL}
 #define cbb_api_v1_HostAdminConfirm_init_zero    {NULL}
-#define cbb_api_v1_HostAdminConfirmResult_init_zero {NULL, NULL, NULL, NULL, NULL}
+#define cbb_api_v1_HostAdminConfirmResult_init_zero {NULL, NULL, NULL, NULL, NULL, NULL}
 #define cbb_api_v1_HostAdminRegisterKey_init_zero {NULL, NULL}
 #define cbb_api_v1_HostReleaseOffer_init_zero    {0, {NULL}}
 #define cbb_api_v1_HostReleaseHeld_init_zero     {0}
@@ -791,6 +793,7 @@ extern "C" {
 #define cbb_api_v1_HostAdminConfirmResult_right_tag 3
 #define cbb_api_v1_HostAdminConfirmResult_prompt_tag 4
 #define cbb_api_v1_HostAdminConfirmResult_action_tag 5
+#define cbb_api_v1_HostAdminConfirmResult_message_tag 6
 #define cbb_api_v1_HostAdminRegisterKey_user_tag 1
 #define cbb_api_v1_HostAdminRegisterKey_key_tag  2
 #define cbb_api_v1_HostReleaseOffer_release_tag  1
@@ -1206,7 +1209,8 @@ X(a, POINTER,  SINGULAR, STRING,   answer,            1) \
 X(a, POINTER,  SINGULAR, BYTES,    challenge,         2) \
 X(a, POINTER,  SINGULAR, STRING,   right,             3) \
 X(a, POINTER,  SINGULAR, STRING,   prompt,            4) \
-X(a, POINTER,  SINGULAR, STRING,   action,            5)
+X(a, POINTER,  SINGULAR, STRING,   action,            5) \
+X(a, POINTER,  SINGULAR, BYTES,    message,           6)
 #define cbb_api_v1_HostAdminConfirmResult_CALLBACK NULL
 #define cbb_api_v1_HostAdminConfirmResult_DEFAULT NULL
 

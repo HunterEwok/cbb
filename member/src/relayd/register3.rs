@@ -191,6 +191,8 @@ impl Inner {
             signer: shows.hubs.signer_hash().0,
             hubs: shows.hubs.version,
             members: Some((shows.members.version, shows.members.members.clone())),
+            until_ms: shows.hubs.expires_ms.max(shows.members.expires_ms),
+            by_period: shows.members.signer == shows.hubs.signer,
         };
         let psk = cbb_core::bytes::random_bytes::<32>();
         let raw_clone = raw.try_clone().map_err(|e| Error::msg(format!("relay: {e}")))?;
@@ -212,7 +214,8 @@ impl Inner {
             drop(st);
             return Err(refuse(&mut s, "the relay is stopping"));
         }
-        let mut refusal = Inner::check_period_locked(&st, &tag, &shown);
+        Inner::prune_periods_locked(&mut st, now_ms);
+        let mut refusal = Inner::check_period_locked(&st, &tag, &shown, m.from);
         if refusal.is_none() {
             refusal = match Inner::leaving_locked(&st, &tag, &shown) {
                 Some(keep) => self.admit_locked(&mut st, &m, Some(&move |o: &Member| !keep.contains(&o.leaf))).err(),
@@ -224,7 +227,7 @@ impl Inner {
             return Err(refuse(&mut s, &msg));
         }
         let addr = self.add_locked(&mut st, &m)?;
-        self.take_period_locked(&mut st, &tag, &shown);
+        self.take_period_locked(&mut st, &tag, &shown, m.from, now_ms);
         drop(st);
         let relay_key = x25519::PublicKey::from(&x25519::StaticSecret::from(self.cfg.keys.wireguard));
         if let Err(e) =

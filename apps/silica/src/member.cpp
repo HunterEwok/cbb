@@ -4,6 +4,7 @@
 #include "member.h"
 
 #include "errors.h"
+#include "imagefit.h"
 #include "platform/keystore.h"
 
 #include <QBuffer>
@@ -16,7 +17,6 @@
 #include <QGuiApplication>
 #include <QMimeData>
 #include <QMimeDatabase>
-#include <QSettings>
 #include <QStandardPaths>
 
 namespace {
@@ -282,23 +282,10 @@ void Member::handGroupKey()
     t->start();
 }
 
-// The clipboard as the app last saw it, as a hash: Aurora has no change
-// count, so opening compares the clipboard with it to tell a copy made
-// since (D-128). It keeps across starts.
-static QString seenHash()
-{
-    return QSettings().value(QStringLiteral("board/seen")).toString();
-}
-
-static QString hashOf(const QString &key)
-{
-    return QString::fromLatin1(QCryptographicHash::hash(key.toUtf8(), QCryptographicHash::Sha256).toHex());
-}
-
-static void seen(const QString &key)
+void Member::seen(const QString &key)
 {
     if (!key.isEmpty())
-        QSettings().setValue(QStringLiteral("board/seen"), hashOf(key));
+        m_seen = key;
 }
 
 void Member::opened()
@@ -330,12 +317,15 @@ void Member::opened()
     } else {
         key = QGuiApplication::clipboard()->text();
     }
+    // A text a password manager marked (KDE's hint, any value) goes to the
+    // group as a secret.
+    const bool secret = data && data->hasFormat(QStringLiteral("x-kde-passwordManagerHint"));
     // Something the app does not send (files, or another type) stays as
     // it is, rather than the group's copy going over it.
     if (key.isEmpty() && data && !data->formats().isEmpty())
         return showError({tr("The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB."),
                           QStringLiteral("member: the clipboard holds ") + data->formats().join(QStringLiteral(", "))});
-    const bool moved = !key.isEmpty() && hashOf(key) != seenHash();
+    const bool moved = !key.isEmpty() && key != m_seen;
     seen(key);
     Api::Arena arena;
     cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_clip_opened_tag);
@@ -353,7 +343,7 @@ void Member::opened()
         if (!png.isEmpty())
             sendImage(png);
         else
-            sendBoardText(key);
+            sendBoardText(key, secret);
         return;
     }
     if (b.has_copy)
@@ -378,24 +368,25 @@ void Member::copyReceived()
         take(a->result.clip_current.copy);
 }
 
-void Member::sendBoardText(const QString &text)
+void Member::sendBoardText(const QString &text, bool secret)
 {
     Api::Arena arena;
     cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_clip_send_tag);
     r.op.clip_send.text = arena.str(text);
+    r.op.clip_send.secret = secret;
     Api::Response a(cbb_api_v1_Response_fields);
     Failure failure;
     if (!ask(r, a, &failure))
         return showError(failure);
     m_error.clear();
-    setLast(text, false);
+    setLast(text, secret);
 }
 
-void Member::sendText(const QString &text)
+void Member::sendText(const QString &text, bool secret)
 {
     if (!running() || m_muted || text.isEmpty())
         return;
-    sendBoardText(text);
+    sendBoardText(text, secret);
 }
 
 QString Member::imageKey(const QByteArray &png)
@@ -565,7 +556,9 @@ void Member::take(const cbb_api_v1_Copy &copy)
         }
         // One image goes into the clipboard as well, and stays out of the
         // phone's next sending.
-        if (files == 1 && !image.isEmpty()) {
+        if (files == 1 && !image.isEmpty() && !ImageFit::fits(image)) {
+            Errors::log(QStringLiteral("member: the image stays a file: too many pixels to decode"));
+        } else if (files == 1 && !image.isEmpty()) {
             const QImage img(image);
             if (!img.isNull()) {
                 QGuiApplication::clipboard()->setImage(img);

@@ -400,6 +400,31 @@ func TestVersionsProviderLeavesRoom(t *testing.T) {
 	}
 }
 
+// Registrations whose address is not known, as over VLESS without the
+// client's address, pay as one network of their own: they add no more than
+// a network's share, and a group from anywhere still finds room.
+func TestVersionsUnknownSourceLeavesRoom(t *testing.T) {
+	v := testVersions(t, "")
+	now := time.Now()
+	v.now = func() time.Time { return now }
+	expires := now.Add(periodLifetime)
+	taken := 0
+	for i := range 2 * networkTags {
+		if v.keep(periodOf(fmt.Sprintf("flood %d", i), 1, expires), netip.Addr{}) == nil {
+			taken++
+		}
+	}
+	if taken != networkTags {
+		t.Errorf("sources not known added %d entries, want %d", taken, networkTags)
+	}
+	if err := v.check(periodOf("more", 1, expires), netip.Addr{}); err == nil {
+		t.Error("an unknown source added past its share")
+	}
+	if err := v.check(periodOf("genuine", 1, expires), netip.MustParseAddr("192.0.2.1")); err != nil {
+		t.Fatalf("a group's new period from a known address: %v", err)
+	}
+}
+
 // What the forwarder holds after many strangers registered with
 // credentials and left is bounded by the table's numbers: the entries of
 // their periods, until they expire, within rememberedGroups; and the count

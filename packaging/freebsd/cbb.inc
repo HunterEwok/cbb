@@ -21,7 +21,7 @@ function cbb_services()
     $services[] = [
         'description' => gettext('CBB'),
         'name' => 'cbb',
-        'pidfile' => '/var/run/cbb/daemon.pid',
+        'pidfile' => '/var/run/cbb.pid',
         'mwexec' => [
             'start' => ["{$rc} onestart"],
             'stop' => ["{$rc} onestop"],

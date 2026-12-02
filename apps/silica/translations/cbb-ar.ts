@@ -1829,6 +1829,10 @@
         <translation>اطلب من مالك المجموعة إعادة صلاحياته.</translation>
     </message>
     <message>
+        <source>Blocked until the main device decides: %1. Two admins admitted them differently.</source>
+        <translation>محظورة حتى يقرر الجهاز الرئيسي: %1. قبلها مشرفان بشكل مختلف.</translation>
+    </message>
+    <message>
         <source>Bring it home once while the hub is on: then it reaches the hub from anywhere.</source>
         <translation>أحضره إلى المنزل مرة واحدة والمحور يعمل: بعدها يصل إلى المحور من أي مكان.</translation>
     </message>
@@ -1915,6 +1919,10 @@
     <message>
         <source>On the group's main device, decide in its alerts.</source>
         <translation>على الجهاز الرئيسي للمجموعة، قرّر من تنبيهاته.</translation>
+    </message>
+    <message>
+        <source>On the main device, admit the device yourself, remove it, or remove one of the two admins.</source>
+        <translation>على الجهاز الرئيسي، اقبل الجهاز بنفسك أو أزله أو أزل أحد المشرفَين.</translation>
     </message>
     <message>
         <source>Start a group or join one.</source>

@@ -63,7 +63,7 @@ func TestFFIJoinInvite(t *testing.T) {
 	if err != nil || ask.Joining == nil || ask.Joining.Name != "phone" || ask.Joining.Fingerprint != fp {
 		t.Fatalf("the hub asked %+v, %v; the phone shows %s", ask, err, fp)
 	}
-	if err := inv.Send(&control.Message{Header: control.Header{Op: control.OpAnswer, Consent: true}}); err != nil {
+	if err := inv.Send(&control.Message{Header: control.Header{Op: control.OpAnswer, Consent: true, Device: ask.Joining.ID}}); err != nil {
 		t.Fatal(err)
 	}
 	if m, err := inv.Receive(); err != nil || !m.Done || m.Name != "phone" {
@@ -160,7 +160,7 @@ func TestFFIInviteThroughHub(t *testing.T) {
 	if asked := next("INVITE JOINING "); asked != "deck "+fp.Fingerprint {
 		t.Fatalf("the phone asked about %q; the deck shows %s", asked, fp.Fingerprint)
 	}
-	fmt.Fprintln(in, "INVITE ANSWER yes")
+	fmt.Fprintln(in, "INVITE ANSWER yes "+fp.Fingerprint)
 	if done := next("INVITE DONE "); done != "deck" {
 		t.Fatalf("the invitation ended with %q", done)
 	}

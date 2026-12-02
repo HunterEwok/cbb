@@ -19,11 +19,13 @@ CoverBackground {
         spacing: Theme.paddingSmall
 
         Label {
+            textFormat: Text.PlainText
             text: "CBB"
             font.pixelSize: Theme.fontSizeLarge
             color: Theme.highlightColor
         }
         Label {
+            textFormat: Text.PlainText
             width: parent.width
             wrapMode: Text.Wrap
             font.pixelSize: Theme.fontSizeSmall
@@ -34,6 +36,7 @@ CoverBackground {
                 : qsTr("Connected devices: %1").arg(app.member.peers.length)
         }
         Label {
+            textFormat: Text.PlainText
             visible: member && app.member.last !== ""
             width: parent.width
             maximumLineCount: 3
@@ -44,6 +47,7 @@ CoverBackground {
             text: app.member.last
         }
         Label {
+            textFormat: Text.PlainText
             visible: app.events.recent.length > 0
             width: parent.width
             maximumLineCount: 2

@@ -38,7 +38,7 @@ jobs:
           go-version-file: go.mod
           cache: false
       - name: the Rust toolchain
-        run: rustup toolchain install stable --profile minimal && rustup default stable
+        run: rustup toolchain install
       - name: a corpus of a fresh seed, read by both
         run: |
           seed=$(date +%s)
@@ -101,12 +101,12 @@ jobs:
         with:
           persist-credentials: false
       - name: the Rust toolchain
-        run: rustup toolchain install stable --profile minimal && rustup default stable
+        run: rustup toolchain install
       - name: a thousand seeds from a fresh start, each failure with its replay
         run: |
           first=$(( $(date +%s) * 1000 ))
           echo "seeds $first to $((first + 999))"
-          SIM_ALL=1 SIM_FIRST=$first SIM_SEEDS=1000 cargo test --release -p cbb-core --lib sim::
+          SIM_ALL=1 SIM_FIRST=$first SIM_SEEDS=1000 cargo test --locked --release -p cbb-core --lib sim::
 
   # The core's tests too slow for a pull request, ignored there: the restores
   # of the record set step by step (core/tests/read_records.rs) and the
@@ -125,11 +125,11 @@ jobs:
         with:
           persist-credentials: false
       - name: the Rust toolchain
-        run: rustup toolchain install stable --profile minimal && rustup default stable
+        run: rustup toolchain install
       - name: the record set's restores
-        run: cargo test --release -p cbb-core --test read_records -- --ignored
+        run: cargo test --locked --release -p cbb-core --test read_records -- --ignored
       - name: the timing of the secrets' comparisons
-        run: cargo test --release -p cbb-core --lib -- --ignored timing --test-threads=1
+        run: cargo test --locked --release -p cbb-core --lib -- --ignored timing --test-threads=1
 
   cargo-fuzz:
     if: github.event.schedule != '41 3 * * 1'
@@ -225,7 +225,7 @@ jobs:
           persist-credentials: false
       - name: the Rust toolchain and cargo-mutants
         run: |
-          rustup toolchain install stable --profile minimal && rustup default stable
+          rustup toolchain install
           cargo install --locked cargo-mutants@27.1.0
       # In place: the tests read testdata/ beside the crates, which a copy of the
       # workspace would leave behind. Each shard has its own checkout.
@@ -235,7 +235,7 @@ jobs:
         run: |
           # 2 is missed mutants and 3 timeouts, which the next step judges.
           status=0
-          cargo mutants --in-place --no-shuffle --shard "$SHARD/8" -p cbb-core \
+          cargo mutants --in-place --no-shuffle --cargo-arg=--locked --shard "$SHARD/8" -p cbb-core \
             -f core/src/strict.rs || status=$?
           {
             echo "### cargo mutants, shard $SHARD/8"
@@ -280,7 +280,7 @@ jobs:
           persist-credentials: false
       - name: the Rust toolchain and cargo-mutants
         run: |
-          rustup toolchain install stable --profile minimal && rustup default stable
+          rustup toolchain install
           cargo install --locked cargo-mutants@27.1.0
       - name: mutate
         env:
@@ -293,7 +293,7 @@ jobs:
           # anything else (4: the tests fail unmutated) is a failure here.
           status=0
           # shellcheck disable=SC2086 # FILES and ARGS are several arguments
-          cargo mutants --in-place --no-shuffle --shard "$SHARD/4" $ARGS -p "$CRATE" $FILES || status=$?
+          cargo mutants --in-place --no-shuffle --cargo-arg=--locked --shard "$SHARD/4" $ARGS -p "$CRATE" $FILES || status=$?
           {
             echo "### cargo mutants, $CRATE, shard $SHARD/4"
             echo '```'
@@ -331,7 +331,7 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
         run: |
-          rustup toolchain install stable --profile minimal
+          rustup toolchain install
           sh .github/reproducible.sh "$TARGET"
   miri:
     if: github.event.schedule != '41 3 * * 1'
@@ -435,7 +435,7 @@ jobs:
           cache: false
       - name: the Rust cbb and its helper
         run: |
-          rustup toolchain install stable --profile minimal && rustup default stable
+          rustup toolchain install
           # testhooks: the tests steer it through their hooks (never a release's build).
           cargo build --locked --release -p cbb-member --features testhooks
           CGO_ENABLED=0 go build -tags testhooks -trimpath -o target/release/cbb-helper ./cmd/cbb-helper
@@ -534,12 +534,15 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || github.event.schedule == '41 3 * * 1'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # The beta over the pin of rust-toolchain.toml.
+    env:
+      RUSTUP_TOOLCHAIN: beta
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: the Rust beta
-        run: rustup toolchain install beta --profile minimal --component clippy && rustup default beta
+        run: rustup toolchain install beta --profile minimal --component clippy
       - name: clippy across the workspace, its warnings errors
         run: cargo clippy --locked --workspace --all-targets -- -D warnings
 
@@ -558,7 +561,7 @@ jobs:
           sudo xcode-select -s "$xcode"
           xcodebuild -version
       - name: the Rust toolchain
-        run: rustup toolchain install stable --profile minimal && rustup default stable
+        run: rustup toolchain install
       - name: the Rust core, which the kit links
         run: sh ffi/bind.sh host "$RUNNER_TEMP/core"
       - name: the phone kit, its warnings errors
@@ -567,10 +570,9 @@ jobs:
       - name: the Mac app, its warnings errors
         working-directory: apps/macos
         run: |
-          brew install xcodegen
-          xcodegen generate
+          sh "$GITHUB_WORKSPACE/apps/ios/xcodegen.sh" . # pinned by its SHA-256, with the kit's package pins
           log="$RUNNER_TEMP/mac.log"
-          xcodebuild build-for-testing -project CBBMac.xcodeproj -scheme CBBMac -destination 'platform=macOS,arch=arm64' \
+          xcodebuild build-for-testing -project CBBMac.xcodeproj -disableAutomaticPackageResolution -scheme CBBMac -destination 'platform=macOS,arch=arm64' \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= >"$log" 2>&1 || { tail -n 100 "$log"; exit 1; }
           # The project's own files' warnings; none is the state CI keeps.
           if grep -E "^$GITHUB_WORKSPACE/.*: warning: " "$log" | sort -u | tee "$RUNNER_TEMP/warnings.txt" | grep -q .; then exit 1; fi

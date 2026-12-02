@@ -353,6 +353,12 @@ public nonisolated struct Cbb_Api_V1_ProcessAnswer: Sendable {
     set {answer = .leaveOut(newValue)}
   }
 
+  /// The version of the state the answer is to (ProcessState.version). A
+  /// confirm whose version is not the process's now is refused
+  /// (process/stale): a late answer to a question that ended never answers
+  /// the next device's.
+  public var version: UInt64 = 0
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Answer: Equatable, Sendable {
@@ -1389,7 +1395,7 @@ nonisolated extension Cbb_Api_V1_ProcessReadInviteResult: SwiftProtobuf.Message,
 
 nonisolated extension Cbb_Api_V1_ProcessAnswer: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ProcessAnswer"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}process\0\u{1}confirm\0\u{1}saved\0\u{1}sheet\0\u{1}card\0\u{1}skip\0\u{3}leave_out\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}process\0\u{1}confirm\0\u{1}saved\0\u{1}sheet\0\u{1}card\0\u{1}skip\0\u{3}leave_out\0\u{1}version\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1461,6 +1467,7 @@ nonisolated extension Cbb_Api_V1_ProcessAnswer: SwiftProtobuf.Message, SwiftProt
           self.answer = .leaveOut(v)
         }
       }()
+      case 8: try { try decoder.decodeSingularUInt64Field(value: &self.version) }()
       default: break
       }
     }
@@ -1501,12 +1508,16 @@ nonisolated extension Cbb_Api_V1_ProcessAnswer: SwiftProtobuf.Message, SwiftProt
     }()
     case nil: break
     }
+    if self.version != 0 {
+      try visitor.visitSingularUInt64Field(value: self.version, fieldNumber: 8)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Cbb_Api_V1_ProcessAnswer, rhs: Cbb_Api_V1_ProcessAnswer) -> Bool {
     if lhs.process != rhs.process {return false}
     if lhs.answer != rhs.answer {return false}
+    if lhs.version != rhs.version {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

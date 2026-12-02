@@ -9,9 +9,6 @@
 //! sends the Welcome. It runs inside the pairing window the service opens
 //! (`Mesh::on_pair`).
 
-use std::net::TcpStream;
-
-use cbb_core::join::PairExporter;
 use cbb_core::join::info::Info;
 use cbb_core::join::invitation::{Invitation, Network, Open};
 use cbb_core::join::session::{Adb, MemberSession};
@@ -24,7 +21,7 @@ use cbb_core::tls::bykey;
 
 use crate::error::{Error, Result};
 use crate::join::{self, Way};
-use crate::mesh::Mesh;
+use crate::mesh::{Mesh, Pairing};
 use crate::tls;
 
 /// The rights a device admitted at home gets: it reads, sends and takes
@@ -72,14 +69,8 @@ pub fn home_window_ms() -> u64 {
 /// Runs the member's side of a pairing at home over its TLS session, by
 /// the home window `open`, which counts the attempt. Gives what the
 /// joiner said of itself once it is in the group.
-pub fn at_home(
-    mesh: &Mesh,
-    sock: TcpStream,
-    session: tls::Session,
-    exporter: PairExporter,
-    open: &mut Open,
-) -> Result<Info> {
-    admit(mesh, sock, session, exporter, Way { open, network: Network::Home }, &mut |_| true)
+pub fn at_home(mesh: &Mesh, p: Pairing, open: &mut Open) -> Result<Info> {
+    admit(mesh, p, Way { open, network: Network::Home }, &mut |_| true)
 }
 
 /// What the admin is asked about a device that proved a remote
@@ -126,14 +117,8 @@ impl std::error::Error for Taken {}
 /// typed digits are the check, says yes), and only a yes writes the
 /// joiner's record. Gives what the joiner said of itself once it is in the
 /// group.
-pub fn admit(
-    mesh: &Mesh,
-    sock: TcpStream,
-    session: tls::Session,
-    exporter: PairExporter,
-    way: Way<'_>,
-    confirm: &mut dyn FnMut(&Asked<'_>) -> bool,
-) -> Result<Info> {
+pub fn admit(mesh: &Mesh, p: Pairing, way: Way<'_>, confirm: &mut dyn FnMut(&Asked<'_>) -> bool) -> Result<Info> {
+    let Pairing { sock, session, exporter, first } = p;
     let joiner = bykey::peer_key(session.peer_certificates()).ok_or_else(|| Error::msg("the device showed no key"))?;
     let own: [u8; 65] = mesh
         .own()
@@ -162,7 +147,7 @@ pub fn admit(
     let window_now = move || if home { home_window_ms() } else { now() };
     let mut statement = None;
     let mut pop_holds = false;
-    let info = join::member(&mut stream, session_m, way, &window_now, &mut |info, s| {
+    let info = join::member(&mut stream, first, session_m, way, &window_now, &mut |info, s| {
         let asked = Asked {
             info,
             device: joiner_key.device_id(),

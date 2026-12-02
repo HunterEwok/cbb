@@ -485,8 +485,12 @@ release-sign publish -version X.Y.Z [-min-from X.Y.Z]
    (for non-prereleases, valid 14 days) with the release key (Touch ID per file).
 5. Verifies all signed files and assets under the pinned roots as a client device would, and that
    `SHA256SUMS` gives every file of `release.json` its sum, as `verify` and `mirror` check later.
-6. Uploads `release.json` (and `zxnext.json`) to the draft, prompts for confirmation, publishes the
-   release, and commits `keys.json` and `stable.json` to the `channel` branch.
+6. Refuses draft notes whose install line does not pin `get.sh` by the SHA-256 it signs
+   (`packaging/release-notes.sh` writes that line).
+7. Uploads `release.json` (and `zxnext.json`) to the draft, prompts for confirmation, compares the
+   files GitHub serves (their digests from the API) with those it checked, publishes the release,
+   compares them again and deletes the release if they changed, and commits `keys.json` and
+   `stable.json` to the `channel` branch.
 
 Useful flags:
 

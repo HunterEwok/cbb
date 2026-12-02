@@ -27,6 +27,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 
 	"github.com/godbus/dbus/v5"
 	"github.com/godbus/dbus/v5/prop"
@@ -167,12 +168,17 @@ type Keyboard struct {
 	advertise bool // an advertisement is registered
 	agent     bool // the pairing agent is registered
 	hosts     []dbus.ObjectPath
+	asking    *asking         // the device that asks to pair, waiting for the user's answer
+	paired    dbus.ObjectPath // the device the user let pair in this window, its one bond
+	owner     string          // org.bluez's unique name, as the bus said it last (bluez)
 	stopWatch func()
 	typing    sync.Mutex
 
 	// The clock: time.Now and time.AfterFunc, unless a test sets its own.
 	now      func() time.Time
 	afterFun func(time.Duration, func())
+	// asked, when a test sets it, hears each device that asks to pair.
+	asked func(Host)
 }
 
 // Open exports the keyboard on conn, the system bus, and registers it
@@ -270,13 +276,16 @@ func (k *Keyboard) VisibleUntil() time.Time {
 }
 
 // Visible makes the keyboard discoverable and pairable for d, so that a
-// new host finds it in its Bluetooth settings and bonds with it, without a
-// code. Its pairing agent is the adapter's default agent meanwhile, and
-// takes pairings only then.
+// new host finds it in its Bluetooth settings and asks to bond with it,
+// without a code on the host. Its pairing agent is the adapter's default
+// agent meanwhile: it shows the device that asks (Asking) and lets it bond
+// only when the user says yes (Answer), one device a window, and lets it
+// use the keyboard's HID service only.
 func (k *Keyboard) Visible(d time.Duration) error {
 	am := k.conn.Object(bluezBus, "/org/bluez")
 	k.mu.Lock()
 	k.visible = k.now().Add(d)
+	k.paired = ""
 	agent := k.agent
 	k.mu.Unlock()
 	if !agent {
@@ -433,12 +442,14 @@ func (k *Keyboard) send(r [8]byte) error {
 // and descriptors, the advertisement and the agent on the bus.
 func (k *Keyboard) export() error {
 	hid := root + "/hid"
-	report := k.char(hid, "report", uuidReport, []string{"encrypt-read", "notify"}, make([]byte, 8))
+	// The input reports, which carry what is typed, notify only over an
+	// encrypted link: BlueZ refuses a host that did not pair to subscribe.
+	report := k.char(hid, "report", uuidReport, []string{"encrypt-read", "encrypt-notify"}, make([]byte, 8))
 	report.desc("ref", uuidReportRef, []byte{0, 1}) // report ID 0, input
 	out := k.char(hid, "output", uuidReport, []string{"encrypt-read", "encrypt-write", "write-without-response"}, []byte{0})
 	out.desc("ref", uuidReportRef, []byte{0, 2}) // report ID 0, output
 	k.report = report
-	k.boot = k.char(hid, "boot_input", uuidBootInput, []string{"encrypt-read", "notify"}, make([]byte, 8))
+	k.boot = k.char(hid, "boot_input", uuidBootInput, []string{"encrypt-read", "encrypt-notify"}, make([]byte, 8))
 	k.char(hid, "boot_output", uuidBootOutput, []string{"encrypt-read", "encrypt-write", "write-without-response"}, []byte{0})
 	// HID 1.11, no country, normally connectable.
 	k.char(hid, "info", uuidHIDInfo, []string{"encrypt-read"}, []byte{0x11, 0x01, 0x00, 0x02})
@@ -493,7 +504,10 @@ func (k *Keyboard) char(svc dbus.ObjectPath, name, uuid string, flags []string, 
 // when it registers.
 type application struct{ k *Keyboard }
 
-func (a application) GetManagedObjects() (map[dbus.ObjectPath]map[string]map[string]dbus.Variant, *dbus.Error) {
+func (a application) GetManagedObjects(s dbus.Sender) (map[dbus.ObjectPath]map[string]map[string]dbus.Variant, *dbus.Error) {
+	if err := a.k.fromBluez(s); err != nil {
+		return nil, err
+	}
 	out := map[dbus.ObjectPath]map[string]map[string]dbus.Variant{}
 	for p, uuid := range services {
 		out[p] = map[string]map[string]dbus.Variant{serviceIface: {
@@ -539,15 +553,21 @@ func (c *characteristic) value() []byte {
 }
 
 func (c *characteristic) desc(name, uuid string, v []byte) {
-	c.descs = append(c.descs, &descriptor{path: c.path + "/" + dbus.ObjectPath(name), uuid: uuid, val: v})
+	c.descs = append(c.descs, &descriptor{k: c.k, path: c.path + "/" + dbus.ObjectPath(name), uuid: uuid, val: v})
 }
 
-func (c *characteristic) ReadValue(opts map[string]dbus.Variant) ([]byte, *dbus.Error) {
+func (c *characteristic) ReadValue(s dbus.Sender, opts map[string]dbus.Variant) ([]byte, *dbus.Error) {
+	if err := c.k.fromBluez(s); err != nil {
+		return nil, err
+	}
 	c.k.sawHost(opts)
 	return c.value(), nil
 }
 
-func (c *characteristic) WriteValue(v []byte, _ map[string]dbus.Variant) *dbus.Error {
+func (c *characteristic) WriteValue(s dbus.Sender, v []byte, _ map[string]dbus.Variant) *dbus.Error {
+	if err := c.k.fromBluez(s); err != nil {
+		return err
+	}
 	if !slices.Contains(c.flags, "write-without-response") && !slices.Contains(c.flags, "encrypt-write") {
 		return dbus.NewError("org.bluez.Error.NotPermitted", nil)
 	}
@@ -557,8 +577,11 @@ func (c *characteristic) WriteValue(v []byte, _ map[string]dbus.Variant) *dbus.E
 	return nil
 }
 
-func (c *characteristic) StartNotify() *dbus.Error {
-	if !slices.Contains(c.flags, "notify") {
+func (c *characteristic) StartNotify(s dbus.Sender) *dbus.Error {
+	if err := c.k.fromBluez(s); err != nil {
+		return err
+	}
+	if !slices.Contains(c.flags, "notify") && !slices.Contains(c.flags, "encrypt-notify") {
 		return dbus.NewError("org.bluez.Error.NotSupported", nil)
 	}
 	c.mu.Lock()
@@ -574,7 +597,10 @@ func (c *characteristic) StartNotify() *dbus.Error {
 	return nil
 }
 
-func (c *characteristic) StopNotify() *dbus.Error {
+func (c *characteristic) StopNotify(s dbus.Sender) *dbus.Error {
+	if err := c.k.fromBluez(s); err != nil {
+		return err
+	}
 	c.mu.Lock()
 	was := c.notifying
 	c.notifying = false
@@ -598,17 +624,65 @@ func (c *characteristic) notify(v []byte) error {
 	c.mu.Lock()
 	c.val = slices.Clone(v)
 	c.mu.Unlock()
-	return c.k.conn.Emit(c.path, propsIface+".PropertiesChanged", charIface, map[string]dbus.Variant{"Value": dbus.MakeVariant(v)}, []string{})
+	// To BlueZ alone: a signal without a destination reaches every program
+	// on the system bus that listens.
+	owner := c.k.bluez(false)
+	if owner == "" {
+		return errors.New("BlueZ is not on the bus")
+	}
+	body := []any{charIface, map[string]dbus.Variant{"Value": dbus.MakeVariant(v)}, []string{}}
+	msg := &dbus.Message{Type: dbus.TypeSignal, Headers: map[dbus.HeaderField]dbus.Variant{
+		dbus.FieldPath:        dbus.MakeVariant(c.path),
+		dbus.FieldInterface:   dbus.MakeVariant(propsIface),
+		dbus.FieldMember:      dbus.MakeVariant("PropertiesChanged"),
+		dbus.FieldDestination: dbus.MakeVariant(owner),
+		dbus.FieldSignature:   dbus.MakeVariant(dbus.SignatureOf(body...)),
+	}, Body: body}
+	return c.k.conn.Send(msg, nil).Err
+}
+
+// bluez gives the unique name of org.bluez's owner on the bus, the only
+// caller the keyboard's objects answer and the only receiver of its
+// reports: the one the bus said last, or with fresh, what it says now.
+func (k *Keyboard) bluez(fresh bool) string {
+	k.mu.Lock()
+	owner := k.owner
+	k.mu.Unlock()
+	if owner != "" && !fresh {
+		return owner
+	}
+	owner = ""
+	if err := k.conn.BusObject().Call("org.freedesktop.DBus.GetNameOwner", 0, bluezBus).Store(&owner); err != nil {
+		owner = ""
+	}
+	k.mu.Lock()
+	k.owner = owner
+	k.mu.Unlock()
+	return owner
+}
+
+// fromBluez refuses a call that BlueZ did not make: any program on the
+// system bus may call the keyboard's objects. BlueZ may have restarted
+// under a new name, so the bus is asked again before a caller is refused.
+func (k *Keyboard) fromBluez(s dbus.Sender) *dbus.Error {
+	if s != "" && (string(s) == k.bluez(false) || string(s) == k.bluez(true)) {
+		return nil
+	}
+	return dbus.NewError("org.freedesktop.DBus.Error.AccessDenied", []any{"only BlueZ calls the keyboard"})
 }
 
 // A descriptor is a characteristic's descriptor, read only.
 type descriptor struct {
+	k    *Keyboard
 	path dbus.ObjectPath
 	uuid string
 	val  []byte
 }
 
-func (d *descriptor) ReadValue(map[string]dbus.Variant) ([]byte, *dbus.Error) {
+func (d *descriptor) ReadValue(s dbus.Sender, _ map[string]dbus.Variant) ([]byte, *dbus.Error) {
+	if err := d.k.fromBluez(s); err != nil {
+		return nil, err
+	}
 	return slices.Clone(d.val), nil
 }
 
@@ -618,14 +692,169 @@ type advertisement struct{}
 
 func (advertisement) Release() *dbus.Error { return nil }
 
-// agent is the pairing agent while the keyboard is discoverable: it takes
-// a pairing without a code then, and refuses it otherwise.
+// agent is the pairing agent while the keyboard is discoverable: it asks
+// the user about the first device that asks to pair then, and refuses any
+// other, and every pairing otherwise.
 type agent struct{ k *Keyboard }
 
-func (a agent) pairing() *dbus.Error {
-	if a.k.VisibleUntil().IsZero() {
+// askFor is how long a device that asks to pair waits for the user's
+// answer: BlueZ waits about 25 s for its agent.
+const askFor = 20 * time.Second
+
+// A Host is a device that bonded with the keyboard, or asks to: the name
+// it gives (printable characters only) and its Bluetooth address.
+type Host struct {
+	Name    string `json:"name"`
+	Address string `json:"address"`
+}
+
+type asking struct {
+	dev    dbus.ObjectPath
+	host   Host
+	answer chan bool
+}
+
+// Asking is the device that asks to pair now, waiting for Answer.
+func (k *Keyboard) Asking() (Host, bool) {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	if k.asking == nil || k.asking.host.Address == "" {
+		return Host{}, false
+	}
+	return k.asking.host, true
+}
+
+// Answer lets the device at address that asks to pair bond with the
+// keyboard, or refuses it.
+func (k *Keyboard) Answer(address string, yes bool) error {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	if k.asking == nil || !strings.EqualFold(k.asking.host.Address, address) {
+		return errors.New("no device with that address asks to pair now")
+	}
+	select {
+	case k.asking.answer <- yes:
+	default:
+	}
+	return nil
+}
+
+// host reads the name and address BlueZ knows of the device at dev;
+// false when it knows none.
+func (k *Keyboard) host(dev dbus.ObjectPath) (Host, bool) {
+	var props map[string]dbus.Variant
+	if err := k.conn.Object(bluezBus, dev).Call(propsIface+".GetAll", 0, deviceIface).Store(&props); err != nil {
+		return Host{}, false
+	}
+	if a, _ := props["Address"].Value().(string); a == "" {
+		return Host{}, false
+	}
+	return hostOf(dev, props), true
+}
+
+// hostOf is the host of a device's properties.
+func hostOf(dev dbus.ObjectPath, props map[string]dbus.Variant) Host {
+	h := Host{}
+	h.Address, _ = props["Address"].Value().(string)
+	name, _ := props["Alias"].Value().(string)
+	h.Name = printable(name)
+	if h.Name == "" {
+		h.Name = h.Address
+	}
+	if h.Address == "" {
+		h.Address = string(dev)
+	}
+	return h
+}
+
+// printable keeps a device's name to printable characters, at most 64: it
+// comes over the air.
+func printable(name string) string {
+	var b strings.Builder
+	n := 0
+	for _, r := range name {
+		if n == 64 {
+			break
+		}
+		if unicode.IsPrint(r) {
+			b.WriteRune(r)
+			n++
+		}
+	}
+	return strings.TrimSpace(b.String())
+}
+
+// pairing asks the user whether the device at dev may bond: only while
+// the keyboard is discoverable, only one device a window, and only on the
+// user's yes within askFor. The device it lets in is trusted, so that its
+// HID connection needs nothing more, and the window closes.
+func (a agent) pairing(s dbus.Sender, dev dbus.ObjectPath) *dbus.Error {
+	k := a.k
+	if err := k.fromBluez(s); err != nil {
+		return err
+	}
+	if k.VisibleUntil().IsZero() {
 		return dbus.NewError("org.bluez.Error.Rejected", []any{"the keyboard is not discoverable now"})
 	}
+	k.mu.Lock()
+	switch {
+	case k.paired == dev:
+		k.mu.Unlock()
+		return nil
+	case k.paired != "" || k.asking != nil:
+		k.mu.Unlock()
+		return dbus.NewError("org.bluez.Error.Rejected", []any{"another device pairs with the keyboard now"})
+	}
+	ask := &asking{dev: dev, answer: make(chan bool, 1)}
+	k.asking = ask
+	k.mu.Unlock()
+	host, known := k.host(dev)
+	if !known {
+		k.mu.Lock()
+		k.asking = nil
+		k.mu.Unlock()
+		return dbus.NewError("org.bluez.Error.Rejected", []any{"BlueZ knows no such device"})
+	}
+	k.mu.Lock()
+	ask.host = host
+	asked := k.asked
+	k.mu.Unlock()
+	k.logf("cbb: keyboard: %s (%s) asks to pair; cbb keyboard pair answers", host.Name, host.Address)
+	if asked != nil {
+		asked(host)
+	}
+	yes := false
+	t := time.NewTimer(askFor)
+	select {
+	case yes = <-ask.answer:
+	case <-t.C:
+	}
+	t.Stop()
+	k.mu.Lock()
+	k.asking = nil
+	var hosts []dbus.ObjectPath
+	if yes {
+		k.paired = dev
+		k.visible = k.now() // one bond a window
+		if !slices.Contains(k.hosts, dev) {
+			k.hosts = append(k.hosts, dev)
+		}
+		hosts = slices.Clone(k.hosts)
+	}
+	k.mu.Unlock()
+	if yes {
+		k.saveHosts(hosts)
+	}
+	if !yes {
+		k.logf("cbb: keyboard: %s (%s) was not let pair", ask.host.Name, ask.host.Address)
+		return dbus.NewError("org.bluez.Error.Rejected", []any{"the user did not let the device pair"})
+	}
+	if err := k.conn.Object(bluezBus, dev).Call(propsIface+".Set", 0, deviceIface, "Trusted", dbus.MakeVariant(true)).Err; err != nil {
+		k.logf("cbb: keyboard: trusting %s: %v", ask.host.Name, err)
+	}
+	k.logf("cbb: keyboard: %s (%s) pairs with the keyboard", ask.host.Name, ask.host.Address)
+	// The agent stays a moment for the rest of the pairing, then goes.
+	k.afterFun(time.Second, k.hide)
 	return nil
 }
 
@@ -638,7 +867,46 @@ func (a agent) RequestPasskey(dbus.ObjectPath) (uint32, *dbus.Error) {
 	return 0, dbus.NewError("org.bluez.Error.Rejected", nil)
 }
 func (a agent) DisplayPasskey(dbus.ObjectPath, uint32, uint16) *dbus.Error { return nil }
-func (a agent) RequestConfirmation(dbus.ObjectPath, uint32) *dbus.Error    { return a.pairing() }
-func (a agent) RequestAuthorization(dbus.ObjectPath) *dbus.Error           { return a.pairing() }
-func (a agent) AuthorizeService(dbus.ObjectPath, string) *dbus.Error       { return a.pairing() }
-func (a agent) Cancel() *dbus.Error                                        { return nil }
+func (a agent) RequestConfirmation(s dbus.Sender, dev dbus.ObjectPath, _ uint32) *dbus.Error {
+	return a.pairing(s, dev)
+}
+func (a agent) RequestAuthorization(s dbus.Sender, dev dbus.ObjectPath) *dbus.Error {
+	return a.pairing(s, dev)
+}
+
+// AuthorizeService lets the device the user let pair in this window use
+// the keyboard's HID service, and nothing else: as the adapter's default
+// agent, it is asked about other services and devices too.
+func (a agent) AuthorizeService(s dbus.Sender, dev dbus.ObjectPath, uuid string) *dbus.Error {
+	if err := a.k.fromBluez(s); err != nil {
+		return err
+	}
+	a.k.mu.Lock()
+	paired := a.k.paired
+	a.k.mu.Unlock()
+	if dev == "" || dev != paired || !isHIDService(uuid) {
+		return dbus.NewError("org.bluez.Error.Rejected", []any{"the keyboard authorizes its HID service for the device it paired with only"})
+	}
+	return nil
+}
+
+// isHIDService is whether uuid names the HID service, short or in full.
+func isHIDService(uuid string) bool {
+	u := strings.ToLower(uuid)
+	return u == uuidHID || u == "0000"+uuidHID+"-0000-1000-8000-00805f9b34fb"
+}
+
+func (a agent) Cancel(s dbus.Sender) *dbus.Error {
+	if err := a.k.fromBluez(s); err != nil {
+		return err
+	}
+	a.k.mu.Lock()
+	if a.k.asking != nil {
+		select {
+		case a.k.asking.answer <- false:
+		default:
+		}
+	}
+	a.k.mu.Unlock()
+	return nil
+}

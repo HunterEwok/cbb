@@ -27,6 +27,7 @@ Dialog {
                 acceptText: qsTr("Make")
             }
             Label {
+                textFormat: Text.PlainText
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
@@ -34,6 +35,7 @@ Dialog {
                 text: qsTr("This phone becomes the group's main device: it adds the other devices by their QR codes and makes the phones that ask admins.")
             }
             Label {
+                textFormat: Text.PlainText
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
@@ -44,6 +46,7 @@ Dialog {
                       : qsTr("The main device's key is kept in a file on the phone: anyone who copies it can act as the group's main device.")
             }
             Label {
+                textFormat: Text.PlainText
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
@@ -56,6 +59,7 @@ Dialog {
             // wait for the app's own PIN only, which guards less than a phone
             // with a strong fingerprint or face sensor.
             Label {
+                textFormat: Text.PlainText
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap

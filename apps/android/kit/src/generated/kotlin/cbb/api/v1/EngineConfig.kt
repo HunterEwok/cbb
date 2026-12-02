@@ -156,6 +156,21 @@ public class EngineConfig(
     schemaIndex = 12,
   )
   public val keys_in_file: Boolean = false,
+  /**
+   * 32 bytes the host keeps in its system's key store for this device
+   * only (the iPhone's keychain, Android's Keystore), never in dir: the
+   * engine wraps the key its files are sealed under with it, so that dir
+   * alone, as a backup carries it, opens nothing. Empty for a host with
+   * no key store; the same key at every open.
+   */
+  @field:WireField(
+    tag = 14,
+    adapter = "com.squareup.wire.ProtoAdapter#BYTES",
+    label = WireField.Label.OMIT_IDENTITY,
+    jsonName = "folderKey",
+    schemaIndex = 13,
+  )
+  public val folder_key: ByteString = ByteString.EMPTY,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<EngineConfig, Nothing>(ADAPTER, unknownFields) {
   /**
@@ -204,6 +219,7 @@ public class EngineConfig(
     if (no_mdns != other.no_mdns) return false
     if (fake != other.fake) return false
     if (keys_in_file != other.keys_in_file) return false
+    if (folder_key != other.folder_key) return false
     return true
   }
 
@@ -224,6 +240,7 @@ public class EngineConfig(
       result = result * 37 + no_mdns.hashCode()
       result = result * 37 + (fake?.hashCode() ?: 0)
       result = result * 37 + keys_in_file.hashCode()
+      result = result * 37 + folder_key.hashCode()
       super.hashCode = result
     }
     return result
@@ -244,6 +261,7 @@ public class EngineConfig(
     result += """no_mdns=$no_mdns"""
     if (fake != null) result += """fake=$fake"""
     result += """keys_in_file=$keys_in_file"""
+    result += """folder_key=$folder_key"""
     return result.joinToString(prefix = "EngineConfig{", separator = ", ", postfix = "}")
   }
 
@@ -261,8 +279,9 @@ public class EngineConfig(
     no_mdns: Boolean = this.no_mdns,
     fake: Fake? = this.fake,
     keys_in_file: Boolean = this.keys_in_file,
+    folder_key: ByteString = this.folder_key,
     unknownFields: ByteString = this.unknownFields,
-  ): EngineConfig = EngineConfig(dir, name, os, os_version, version, errors, device_key, group_key, host, peers, no_mdns, fake, keys_in_file, unknownFields)
+  ): EngineConfig = EngineConfig(dir, name, os, os_version, version, errors, device_key, group_key, host, peers, no_mdns, fake, keys_in_file, folder_key, unknownFields)
 
   public companion object {
     @JvmField
@@ -311,6 +330,9 @@ public class EngineConfig(
         if (value.keys_in_file != false) {
           size += ProtoAdapter.BOOL.encodedSizeWithTag(13, value.keys_in_file)
         }
+        if (value.folder_key != okio.ByteString.EMPTY) {
+          size += ProtoAdapter.BYTES.encodedSizeWithTag(14, value.folder_key)
+        }
         return size
       }
 
@@ -350,11 +372,17 @@ public class EngineConfig(
         if (value.keys_in_file != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 13, value.keys_in_file)
         }
+        if (value.folder_key != okio.ByteString.EMPTY) {
+          ProtoAdapter.BYTES.encodeWithTag(writer, 14, value.folder_key)
+        }
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: EngineConfig) {
         writer.writeBytes(value.unknownFields)
+        if (value.folder_key != okio.ByteString.EMPTY) {
+          ProtoAdapter.BYTES.encodeWithTag(writer, 14, value.folder_key)
+        }
         if (value.keys_in_file != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 13, value.keys_in_file)
         }
@@ -406,6 +434,7 @@ public class EngineConfig(
         var no_mdns: Boolean = false
         var fake: Fake? = null
         var keys_in_file: Boolean = false
+        var folder_key: ByteString = ByteString.EMPTY
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
@@ -433,6 +462,7 @@ public class EngineConfig(
             11 -> no_mdns = ProtoAdapter.BOOL.decode(reader)
             12 -> fake = decodeMessageOrMerge(Fake.ADAPTER, reader, fake)
             13 -> keys_in_file = ProtoAdapter.BOOL.decode(reader)
+            14 -> folder_key = ProtoAdapter.BYTES.decode(reader)
             else -> reader.readUnknownField(tag)
           }
         }
@@ -450,6 +480,7 @@ public class EngineConfig(
           no_mdns = no_mdns,
           fake = fake,
           keys_in_file = keys_in_file,
+          folder_key = folder_key,
           unknownFields = unknownFields
         )
       }

@@ -28,8 +28,10 @@ interface Stored {
 }
 
 // The app's own files of the group, member.json last: a leave cut short
-// still shows the group and can be done again.
-const APP_FILES: string[] = ['seal.key', 'server-keys.txt', 'member.json'];
+// still shows the group and can be done again. received holds the group's
+// last images or files (Member.take), share-queue what the Share menu left
+// to send (ShareQueue).
+const APP_FILES: string[] = ['seal.key', 'server-keys.txt', 'received', 'share-queue', 'member.json'];
 
 // The member's files of the group, as member/src/leave.rs lists them
 // (GROUP_FILES): keep the two lists alike.
@@ -40,6 +42,12 @@ const GROUP_FILES: string[] = [
   'signed-records.json', 'push.cbor', 'push-previous.cbor', 'server-credentials.cbor', 'period-key', 'server-secret',
   'hub-forwarders.json', 'invite-guest', 'records.json', 'group.cbor'
 ];
+
+// Every file and folder a leave deletes, in its order: the member's, then
+// the app's, member.json last.
+export function leaveFiles(): string[] {
+  return GROUP_FILES.concat(APP_FILES);
+}
 
 export class Membership {
   member: Joined;
@@ -119,7 +127,7 @@ export class Membership {
   // messages, its servers' keys) and member.json last.
   static remove(dir: string): Failure | undefined {
     try {
-      for (const name of GROUP_FILES.concat(APP_FILES)) {
+      for (const name of leaveFiles()) {
         const path = `${dir}/${name}`;
         if (!fileIo.accessSync(path)) {
           continue;

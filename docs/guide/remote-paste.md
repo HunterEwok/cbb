@@ -31,6 +31,12 @@ Optional flags for `cbb paste-receive on`:
 - `-no-lock-check`: On Linux and FreeBSD without `logind`, allows remote paste when the system
   cannot report session lock state (a running screen locker still blocks pastes).
 
+`-enter` and `-no-lock-check` are also saved in your own user settings (`paste-consent.json`),
+as you, even under `sudo`. The part of Connect Beyond Borders that types into your session
+presses Enter or skips the lock check only when your own settings allow it too, so run
+`cbb paste-receive on` as the user whose session takes the pastes. After an update from an
+earlier version, run it once more with the flags you use.
+
 **Result:** Run `cbb paste-receive` with no arguments to confirm that remote paste is on and see
 which options are active.
 

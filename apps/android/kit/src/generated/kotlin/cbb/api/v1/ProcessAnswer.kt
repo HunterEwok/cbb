@@ -111,6 +111,19 @@ public class ProcessAnswer(
     schemaIndex = 6,
   )
   public val leave_out: LeaveOut? = null,
+  /**
+   * The version of the state the answer is to (ProcessState.version). A
+   * confirm whose version is not the process's now is refused
+   * (process/stale): a late answer to a question that ended never answers
+   * the next device's.
+   */
+  @field:WireField(
+    tag = 8,
+    adapter = "com.squareup.wire.ProtoAdapter#UINT64",
+    label = WireField.Label.OMIT_IDENTITY,
+    schemaIndex = 7,
+  )
+  public val version: Long = 0L,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<ProcessAnswer, Nothing>(ADAPTER, unknownFields) {
   init {
@@ -136,6 +149,7 @@ public class ProcessAnswer(
     if (card != other.card) return false
     if (skip != other.skip) return false
     if (leave_out != other.leave_out) return false
+    if (version != other.version) return false
     return true
   }
 
@@ -150,6 +164,7 @@ public class ProcessAnswer(
       result = result * 37 + (card?.hashCode() ?: 0)
       result = result * 37 + (skip?.hashCode() ?: 0)
       result = result * 37 + (leave_out?.hashCode() ?: 0)
+      result = result * 37 + version.hashCode()
       super.hashCode = result
     }
     return result
@@ -164,6 +179,7 @@ public class ProcessAnswer(
     if (card != null) result += """card=$card"""
     if (skip != null) result += """skip=$skip"""
     if (leave_out != null) result += """leave_out=$leave_out"""
+    result += """version=$version"""
     return result.joinToString(prefix = "ProcessAnswer{", separator = ", ", postfix = "}")
   }
 
@@ -175,8 +191,9 @@ public class ProcessAnswer(
     card: Card? = this.card,
     skip: Boolean? = this.skip,
     leave_out: LeaveOut? = this.leave_out,
+    version: Long = this.version,
     unknownFields: ByteString = this.unknownFields,
-  ): ProcessAnswer = ProcessAnswer(process, confirm, saved, sheet, card, skip, leave_out, unknownFields)
+  ): ProcessAnswer = ProcessAnswer(process, confirm, saved, sheet, card, skip, leave_out, version, unknownFields)
 
   public companion object {
     @JvmField
@@ -199,12 +216,18 @@ public class ProcessAnswer(
         size += Card.ADAPTER.encodedSizeWithTag(5, value.card)
         size += ProtoAdapter.BOOL.encodedSizeWithTag(6, value.skip)
         size += LeaveOut.ADAPTER.encodedSizeWithTag(7, value.leave_out)
+        if (value.version != 0L) {
+          size += ProtoAdapter.UINT64.encodedSizeWithTag(8, value.version)
+        }
         return size
       }
 
       override fun encode(writer: ProtoWriter, `value`: ProcessAnswer) {
         if (value.process != "") {
           ProtoAdapter.STRING.encodeWithTag(writer, 1, value.process)
+        }
+        if (value.version != 0L) {
+          ProtoAdapter.UINT64.encodeWithTag(writer, 8, value.version)
         }
         ProtoAdapter.BOOL.encodeWithTag(writer, 2, value.confirm)
         ProtoAdapter.BOOL.encodeWithTag(writer, 3, value.saved)
@@ -223,6 +246,9 @@ public class ProcessAnswer(
         Sheet.ADAPTER.encodeWithTag(writer, 4, value.sheet)
         ProtoAdapter.BOOL.encodeWithTag(writer, 3, value.saved)
         ProtoAdapter.BOOL.encodeWithTag(writer, 2, value.confirm)
+        if (value.version != 0L) {
+          ProtoAdapter.UINT64.encodeWithTag(writer, 8, value.version)
+        }
         if (value.process != "") {
           ProtoAdapter.STRING.encodeWithTag(writer, 1, value.process)
         }
@@ -236,11 +262,12 @@ public class ProcessAnswer(
         var card: Card? = null
         var skip: Boolean? = null
         var leave_out: LeaveOut? = null
+        var version: Long = 0L
         var answer_tag: Int = 0
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
-              2, 3, 6 -> {
+              8, 2, 3, 6 -> {
                 reader.readUnknownField(tag)
                 return@forEachTag Unit
               }
@@ -287,6 +314,7 @@ public class ProcessAnswer(
               answer_tag = 7
             }
 
+            8 -> version = ProtoAdapter.UINT64.decode(reader)
             else -> reader.readUnknownField(tag)
           }
         }
@@ -298,6 +326,7 @@ public class ProcessAnswer(
           card = if (answer_tag == 5) card else null,
           skip = if (answer_tag == 6) skip else null,
           leave_out = if (answer_tag == 7) leave_out else null,
+          version = version,
           unknownFields = unknownFields
         )
       }

@@ -11,7 +11,8 @@ private let log = Logger(subsystem: "tools.cbb", category: "share")
 /// Share and the text selection menu's Share: hands the text, the link, an
 /// image or files to the app, which sends them to the group as its Home
 /// button sends the clipboard, the next time it runs (docs/apps.md,
-/// "Share").
+/// "Share"). A text or a link waits for the user's choice: Send, or Send as
+/// a secret.
 final class ShareViewController: UIViewController {
     private let model = ShareModel()
 
@@ -25,41 +26,48 @@ final class ShareViewController: UIViewController {
         host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.addSubview(host.view)
         host.didMove(toParent: self)
+        model.close = { [weak self] in self?.extensionContext?.completeRequest(returningItems: nil) }
         let items = extensionContext?.inputItems as? [NSExtensionItem] ?? []
-        Task { @MainActor in
-            await model.send(items)
-            if case .sent = model.state {
-                // Long enough to read that the app sends it.
-                try? await Task.sleep(for: .seconds(3))
-                extensionContext?.completeRequest(returningItems: nil)
-            }
-        }
+        Task { @MainActor in await model.read(items) }
     }
 }
 
 @MainActor
 final class ShareModel: ObservableObject {
-    enum State: Equatable { case sending, sent, failed(String) }
-    @Published var state = State.sending
+    enum State: Equatable { case reading, choosing(String), sent, failed(String) }
+    @Published var state = State.reading
+    /// Closes the sheet.
+    var close: () -> Void = {}
 
-    func send(_ items: [NSExtensionItem]) async {
-        let what: OneShot.What
+    /// Reads what was shared: a text waits for the user's choice, images and
+    /// files go at once.
+    func read(_ items: [NSExtensionItem]) async {
         do {
             if let media = try await Self.media(of: items) {
-                what = media
+                await send(media)
             } else if let text = await Self.text(of: items), !text.isEmpty {
-                what = .text(text)
+                state = .choosing(text)
             } else {
                 state = .failed(String(localized: "There is no text to send."))
-                return
             }
         } catch {
             state = .failed(String(localized: "What you shared is larger than 50 MB, more than Share can carry. Send less at a time."))
-            return
         }
+    }
+
+    /// Sends the text the user chose to send, as a secret or not.
+    func choose(secret: Bool) {
+        guard case let .choosing(text) = state else { return }
+        Task { await send(.text(text, secret: secret)) }
+    }
+
+    func send(_ what: OneShot.What) async {
         do {
             try await OneShot.send(what)
             state = .sent
+            // Long enough to read that the app sends it.
+            try? await Task.sleep(for: .seconds(3))
+            close()
         } catch {
             let summary: String
             switch error {
@@ -145,8 +153,16 @@ struct ShareView: View {
     var body: some View {
         VStack(spacing: 16) {
             switch model.state {
-            case .sending:
+            case .reading:
                 ProgressView()
+            case .choosing:
+                Image(systemName: "paperplane").font(.largeTitle)
+                Button { model.choose(secret: false) } label: { Text("Send").frame(maxWidth: .infinity) }
+                    .buttonStyle(.borderedProminent)
+                Button { model.choose(secret: true) } label: { Text("Send as a secret").frame(maxWidth: .infinity) }
+                    .buttonStyle(.bordered)
+                Text("A secret leaves no trace in the computers' clipboard history.")
+                    .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
             case .sent:
                 Image(systemName: "checkmark.circle").font(.largeTitle)
                 Text("CBB sends it to your devices the next time you open it.").multilineTextAlignment(.center)
@@ -154,8 +170,12 @@ struct ShareView: View {
                 Image(systemName: "exclamationmark.triangle").font(.largeTitle)
                 Text(verbatim: message).multilineTextAlignment(.center)
             }
-            Button(action: done) { Text("Done") }
-                .buttonStyle(.borderedProminent)
+            if case .choosing = model.state {
+                Button(role: .cancel, action: done) { Text("Cancel") }
+            } else {
+                Button(action: done) { Text("Done") }
+                    .buttonStyle(.borderedProminent)
+            }
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -172,17 +192,17 @@ struct ShareView: View {
 enum OneShot {
     enum Failure: Error { case noGroup }
 
-    /// What Share sends: a text, or images or files.
+    /// What Share sends: a text, as a secret or not, or images or files.
     enum What {
-        case text(String)
+        case text(String, secret: Bool)
         case media([Cbb_Api_V1_MediaPart])
     }
 
     static func send(_ what: What) async throws {
         guard Shared.hasGroup else { throw Failure.noGroup }
         switch what {
-        case let .text(text):
-            try ShareQueue.add(text: text)
+        case let .text(text, secret):
+            try ShareQueue.add(text: text, secret: secret)
         case let .media(parts):
             try ShareQueue.add(parts: parts.map { p in (p.data, p.type.isEmpty ? nil : p.type, p.path.isEmpty ? nil : p.path) })
         }

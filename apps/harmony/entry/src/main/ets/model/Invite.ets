@@ -58,6 +58,8 @@ export class Invite {
 
   private member: Member | undefined = undefined;
   private process: string = '';
+  // The version of the state that asked about the device.
+  private askedVersion: number = 0;
 
   // Opens one for seconds; the group's key signs the record of the device
   // admitted, after the user's consent.
@@ -87,7 +89,9 @@ export class Invite {
   // The user's answer about the device that used it.
   answer(yes: boolean): void {
     if (this.member !== undefined && this.process.length > 0) {
-      this.member.answer({ process: this.process, confirm: yes }, 'invite: answer');
+      // The version of the question asked, so that a late answer never
+      // answers the next device's.
+      this.member.answer({ process: this.process, confirm: yes, version: this.askedVersion }, 'invite: answer');
     }
   }
 
@@ -119,6 +123,7 @@ export class Invite {
       this.joiningName = c.name ?? '';
       this.joiningOs = c.os ?? '';
       this.fingerprint = c.fingerprint ?? '';
+      this.askedVersion = Number(s.version ?? 0);
       this.state = 'joining';
       return;
     }

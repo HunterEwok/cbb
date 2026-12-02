@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 30d3986ec6a3 -->
+<!-- source: d820e1488d1b -->
 # Kibodi na televisheni
 
 Kwa yeyote anayetaka kuandika nywila ndefu, URL, au utafutaji kwenye televisheni, kompyuta kibao, konsoli ya michezo, au kompyuta isiyoendesha Connect Beyond Borders. Kifaa kimoja katika kikundi chako hufanya kazi kama kibodi ya Bluetooth, kibodi ya USB, au rimoti ya televisheni ya mtandao.
@@ -62,7 +62,7 @@ Endesha amri hizi kwenye kompyuta ya Linux iliyosakinishwa `cbb-helper`:
    sudo cbb keyboard pair
    ```
 
-3. Kwenye kifaa lengwa, fungua mipangilio yake ya Bluetooth na uoanishe na `CBB <your computer name>`.
+3. Kwenye kifaa lengwa, fungua mipangilio yake ya Bluetooth na uoanishe na `CBB <your computer name>`. `cbb keyboard pair` huonyesha kifaa kinachoomba, kwa jina na anwani yake; jibu `y` ndani ya sekunde 20 ili kukiruhusu kuoanisha. Kifaa kimoja tu huoanisha kila mara; endesha `cbb keyboard pair` tena kwa kingine.
 4. Kagua muunganisho na uandike maandishi:
 
    ```sh
@@ -72,7 +72,7 @@ Endesha amri hizi kwenye kompyuta ya Linux iliyosakinishwa `cbb-helper`:
 
 **Matokeo:** `cbb keyboard` huthibitisha kuwa kifaa kimeunganishwa, na `cbb keyboard type` huchapisha `Typed.` baada ya kutuma maandishi. Kibodi na panya za Bluetooth za kompyuta yako ya Linux huendelea kufanya kazi kawaida.
 
-Ili kuzima kibodi ya Bluetooth, endesha `sudo cbb keyboard off`.
+`cbb keyboard` huorodhesha vifaa vilivyooanishwa; `sudo cbb keyboard forget ADDRESS` huondoa kimoja. Ili kuzima kibodi ya Bluetooth, endesha `sudo cbb keyboard off`.
 
 ## Nano ESP32 kama kibodi ya USB au ya Bluetooth
 

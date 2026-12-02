@@ -113,6 +113,13 @@ public enum KeychainIdentity {
     }
 
     /// Removes the key stored under label, before a new one replaces it.
+    /// Whether key lives in the Secure Enclave, where it signs only on
+    /// this device and can never be read out.
+    public static func inSecureEnclave(_ key: SecKey) -> Bool {
+        guard let attrs = SecKeyCopyAttributes(key) as? [CFString: Any] else { return false }
+        return (attrs[kSecAttrTokenID] as? String) == (kSecAttrTokenIDSecureEnclave as String)
+    }
+
     public static func removeKey(label: String) {
         var query: [CFString: Any] = [kSecClass: kSecClassKey, kSecAttrLabel: label]
         #if os(macOS)

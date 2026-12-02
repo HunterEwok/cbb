@@ -68,7 +68,7 @@ pub enum PathKind {
 }
 
 /// One path of an invitation.
-#[derive(Clone, PartialEq, Eq, Debug)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Path {
     pub kind: PathKind,
     /// Addresses as `host:port`; none for the home network (discovery
@@ -83,6 +83,19 @@ pub struct Path {
     /// invitation that is not one-time; in 0.6 they change only by hand).
     /// Only on a guest or bypass path.
     pub obfuscation: Option<crate::msg::Obfuscation>,
+}
+
+impl core::fmt::Debug for Path {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        use crate::secret::Redacted;
+        f.debug_struct("Path")
+            .field("kind", &self.kind)
+            .field("endpoints", &self.endpoints)
+            .field("hub_key", &self.hub_key)
+            .field("guest", &self.guest.as_ref().map(|(k, p)| (Redacted(k.len()), Redacted(p.len()))))
+            .field("obfuscation", &self.obfuscation)
+            .finish()
+    }
 }
 
 /// What the invited device may be (A-42).
@@ -765,7 +778,7 @@ impl WindowLink {
                 "addr" => return None,
                 "fp" if fp.is_none() => fp = Some(KeyHash(hex_bytes(v)?)),
                 "i" if id.is_none() => id = Some(hex_bytes::<16>(v).filter(|i| i != &[0; 16])?),
-                "c" if digits.is_none() => digits = home_secret(v).map(|_| v.to_string()),
+                "c" if digits.is_none() => digits = Some(home_secret(v).map(|_| v.to_string())?),
                 // A key this version does not know is skipped.
                 "fp" | "i" | "c" => return None,
                 _ => {}
@@ -791,6 +804,9 @@ fn unescape(s: &str) -> Option<String> {
     while let Some(b) = bytes.next() {
         if b == b'%' {
             let hex = [bytes.next()?, bytes.next()?];
+            if !hex.iter().all(u8::is_ascii_hexdigit) {
+                return None;
+            }
             out.push(u8::from_str_radix(core::str::from_utf8(&hex).ok()?, 16).ok()?);
         } else {
             out.push(b);

@@ -69,6 +69,9 @@ type release struct {
 var files = []string{
 	".github/workflows/*.yml",
 	"packaging/build.sh",
+	"rust-toolchain.toml",
+	"packaging/zig/requirements.txt",
+	"apps/ios/xcodegen.sh",
 	"packaging/mips.sh",
 	"packaging/notices.sh",
 	"packaging/fdroid/*.yml",
@@ -83,19 +86,16 @@ var pins = []pin{
 	{name: "qemu", re: regexp.MustCompile(`(?m)^\s+QEMU: "?([0-9][0-9.]*)"?\s*$`), releases: gitlabTag("qemu-project/qemu", "v")},
 	{name: "zig (PyPI ziglang)", re: regexp.MustCompile(`ziglang==([0-9][^ \s]*)`), releases: pypi("ziglang")},
 	{name: "cargo-zigbuild", re: regexp.MustCompile(`cargo-zigbuild==([0-9][^ \s]*)`), releases: pypi("cargo-zigbuild")},
-	{name: "zizmor", re: regexp.MustCompile(`zizmor==([0-9][^ \s]*)`), releases: pypi("zizmor")},
-	{name: "reuse", re: regexp.MustCompile(`reuse==([0-9][^ \s]*)`), releases: pypi("reuse")},
-	{name: "typos", re: regexp.MustCompile(`typos==([0-9][^ \s]*)`), releases: pypi("typos")},
-	{name: "Biome", re: regexp.MustCompile(`@biomejs/biome@([0-9][^ \s"]*)`), releases: npm("@biomejs/biome")},
 	{name: "cargo-ndk", re: regexp.MustCompile(`cargo-ndk@([0-9][^ \s]*)`), releases: crate("cargo-ndk")},
 	{name: "cargo-llvm-cov", re: regexp.MustCompile(`cargo-llvm-cov@([0-9][^ \s]*)`), releases: crate("cargo-llvm-cov")},
 	{name: "cargo-deny", re: regexp.MustCompile(`cargo-deny@([0-9][^ \s]*)`), releases: crate("cargo-deny")},
 	{name: "cargo-mutants", re: regexp.MustCompile(`cargo-mutants@([0-9][^ \s]*)`), releases: crate("cargo-mutants")},
-	{name: "quint", re: regexp.MustCompile(`@informalsystems/quint@([0-9][^ \s"]*)`), releases: npm("@informalsystems/quint")},
 	{name: "Rust for Xtensa (esp-rs/rust-build)", re: regexp.MustCompile(`(?m)^\s+ESP_RUST: "?([0-9][0-9.]*)"?\s*$`), releases: githubRelease("esp-rs/rust-build", "v")},
 	{name: "Espressif's QEMU", re: regexp.MustCompile(`(?m)^\s+ESP_QEMU: "?(esp-develop-[0-9.]+-[0-9]+)"?\s*$`), releases: githubRelease("espressif/qemu", "")},
 	{name: "espflash", re: regexp.MustCompile(`(?m)^\s+ESPFLASH: "?([0-9][0-9.]*)"?\s*$`), releases: githubRelease("esp-rs/espflash", "v")},
 	{name: "z88dk", re: regexp.MustCompile(`(?m)^\s+Z88DK: "?([0-9][0-9.]*)"?\s*$`), releases: githubRelease("z88dk/z88dk", "v")},
+	{name: "XcodeGen", re: regexp.MustCompile(`(?m)^xcodegen_version=([0-9][0-9.]*)\s*$`), releases: githubRelease("yonaskolb/XcodeGen", "")},
+	{name: "Rust (rust-toolchain.toml)", re: regexp.MustCompile(`(?m)^channel = "([0-9][0-9.]*)"\s*$`), releases: githubRelease("rust-lang/rust", "")},
 	{name: "Rust (F-Droid build)", re: regexp.MustCompile(`--default-toolchain ([0-9][0-9.]*)`), releases: githubRelease("rust-lang/rust", "")},
 	{name: "Xray-core (go.mod)", re: xrayRe, releases: githubTag(xrayRepo, "v"), check: xrayCommit},
 	{name: "rustup (F-Droid build)", re: regexp.MustCompile(`rustup@([0-9][0-9.]*)`), releases: githubTag("rust-lang/rustup", "")},
@@ -487,24 +487,6 @@ func crate(name string) func(context.Context) ([]release, error) {
 		for _, v := range r.Versions {
 			if stable.MatchString(v.Num) && !v.Yanked {
 				out = append(out, release{version: v.Num, at: v.Created})
-			}
-		}
-		return out, nil
-	}
-}
-
-func npm(name string) func(context.Context) ([]release, error) {
-	return func(ctx context.Context) ([]release, error) {
-		var r struct {
-			Time map[string]time.Time `json:"time"`
-		}
-		if err := getJSON(ctx, "https://registry.npmjs.org/"+name, &r); err != nil {
-			return nil, err
-		}
-		var out []release
-		for v, at := range r.Time {
-			if stable.MatchString(v) {
-				out = append(out, release{version: v, at: at})
 			}
 		}
 		return out, nil

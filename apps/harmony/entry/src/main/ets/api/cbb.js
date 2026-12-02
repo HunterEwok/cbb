@@ -8460,6 +8460,7 @@ EngineConfig.prototype.peers = $util.emptyArray;
 EngineConfig.prototype.noMdns = false;
 EngineConfig.prototype.fake = null;
 EngineConfig.prototype.keysInFile = false;
+EngineConfig.prototype.folderKey = $util.newBuffer([]);
 
 EngineConfig.create = function create(properties) {
 return new EngineConfig(properties);
@@ -8500,6 +8501,8 @@ if (message.fake != null && Object.hasOwnProperty.call(message, "fake"))
 $root.cbb.api.v1.EngineConfig.Fake.encode(message.fake, writer.uint32(98).fork(), q + 1).ldelim();
 if (message.keysInFile != null && Object.hasOwnProperty.call(message, "keysInFile"))
 writer.uint32(104).bool(message.keysInFile);
+if (message.folderKey != null && Object.hasOwnProperty.call(message, "folderKey"))
+writer.uint32(114).bytes(message.folderKey);
 return writer;
 };
 
@@ -8580,6 +8583,10 @@ break;
 }
 case 13: {
 message.keysInFile = reader.bool();
+break;
+}
+case 14: {
+message.folderKey = reader.bytes();
 break;
 }
 default:
@@ -18330,6 +18337,7 @@ HostAdminConfirmResult.prototype.challenge = $util.newBuffer([]);
 HostAdminConfirmResult.prototype.right = "";
 HostAdminConfirmResult.prototype.prompt = "";
 HostAdminConfirmResult.prototype.action = "";
+HostAdminConfirmResult.prototype.message = $util.newBuffer([]);
 
 HostAdminConfirmResult.create = function create(properties) {
 return new HostAdminConfirmResult(properties);
@@ -18352,6 +18360,8 @@ if (message.prompt != null && Object.hasOwnProperty.call(message, "prompt"))
 writer.uint32(34).string(message.prompt);
 if (message.action != null && Object.hasOwnProperty.call(message, "action"))
 writer.uint32(42).string(message.action);
+if (message.message != null && Object.hasOwnProperty.call(message, "message"))
+writer.uint32(50).bytes(message.message);
 return writer;
 };
 
@@ -18396,6 +18406,10 @@ break;
 }
 case 5: {
 message.action = reader.string();
+break;
+}
+case 6: {
+message.message = reader.bytes();
 break;
 }
 default:
@@ -20108,6 +20122,7 @@ ProcessAnswer.prototype.sheet = null;
 ProcessAnswer.prototype.card = null;
 ProcessAnswer.prototype.skip = null;
 ProcessAnswer.prototype.leaveOut = null;
+ProcessAnswer.prototype.version = $util.Long ? $util.Long.fromBits(0,0,true) : 0;
 
 let $oneOfFields;
 
@@ -20141,6 +20156,8 @@ if (message.skip != null && Object.hasOwnProperty.call(message, "skip"))
 writer.uint32(48).bool(message.skip);
 if (message.leaveOut != null && Object.hasOwnProperty.call(message, "leaveOut"))
 $root.cbb.api.v1.ProcessAnswer.LeaveOut.encode(message.leaveOut, writer.uint32(58).fork(), q + 1).ldelim();
+if (message.version != null && Object.hasOwnProperty.call(message, "version"))
+writer.uint32(64).uint64(message.version);
 return writer;
 };
 
@@ -20193,6 +20210,10 @@ break;
 }
 case 7: {
 message.leaveOut = $root.cbb.api.v1.ProcessAnswer.LeaveOut.decode(reader, reader.uint32(), undefined, long + 1);
+break;
+}
+case 8: {
+message.version = reader.uint64();
 break;
 }
 default:

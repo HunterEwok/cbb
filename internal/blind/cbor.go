@@ -43,10 +43,13 @@ const (
 )
 
 // The profile's bounds: nesting, elements of an array or pairs of a map,
-// and the largest integer.
+// items of one whole document (what a reader holds of a document is bounded
+// by this count, not by its bytes, of which each item takes as little as
+// one), and the largest integer.
 const (
 	MaxDepth = 8
 	MaxCount = 65535
+	MaxItems = 65536
 	MaxInt   = 1<<63 - 1
 )
 
@@ -118,6 +121,8 @@ func Decode(b []byte) (Value, error) {
 type reader struct {
 	b   []byte
 	pos int
+	// items counts the items read so far, up to MaxItems.
+	items int
 }
 
 func (r *reader) take(n uint64) ([]byte, error) {
@@ -164,6 +169,10 @@ func (r *reader) arg(ai byte) (uint64, error) {
 }
 
 func (r *reader) item(depth int) (Value, error) {
+	r.items++
+	if r.items > MaxItems {
+		return Value{}, RuleCount
+	}
 	if r.pos >= len(r.b) {
 		return Value{}, RuleTruncated
 	}
@@ -207,7 +216,7 @@ func (r *reader) item(depth int) (Value, error) {
 	if depth >= MaxDepth {
 		return Value{}, RuleDepth
 	}
-	if n > MaxCount {
+	if n > MaxCount || n > uint64(MaxItems-r.items) {
 		return Value{}, RuleCount
 	}
 	room := uint64(len(r.b) - r.pos)

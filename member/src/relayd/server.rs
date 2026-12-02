@@ -216,6 +216,9 @@ pub(super) struct State {
     /// What it holds of the groups that registered with credentials, by
     /// their period's tag.
     pub periods: HashMap<String, Period>,
+    /// The periods by the source that registered each first (an open
+    /// relay's).
+    pub remembered: Count,
     next_id: u64,
     /// How long a registration may take to be set up, and a connection in
     /// a tunnel to send its request: longer in tests.
@@ -289,6 +292,7 @@ impl Relay {
             streams: Count::new(if cfg.open { limits.stream_caps() } else { Caps::default() }),
             allow: limits::allowance(),
             periods: HashMap::new(),
+            remembered: Count::new(if cfg.open { super::period::REMEMBERED_CAPS } else { Caps::default() }),
             next_id: 0,
             setup_wait: SETUP_TIMEOUT,
             request_wait: REQUEST_TIMEOUT,
@@ -708,20 +712,15 @@ impl Inner {
         ms.notes = None;
         let addr = ms.addr;
         st.calls.retain(|_, c| c.from != m.id && c.to != m.id);
-        let mut emptied = false;
+        // The group's period stays when its last device goes, until its
+        // credentials expire (period::prune_periods_locked).
         if let Some(g) = st.groups.get_mut(&m.tag)
             && g.get(&m.device).is_some_and(|o| Arc::ptr_eq(o, m))
         {
             g.remove(&m.device);
             if g.is_empty() {
                 st.groups.remove(&m.tag);
-                emptied = true;
             }
-        }
-        if emptied {
-            // The relay forgets a group once its last device goes, so
-            // groups that come and go do not fill its memory.
-            st.periods.remove(&m.tag);
         }
         if let Some(a) = addr
             && st.by_addr.get(&a).is_some_and(|o| Arc::ptr_eq(o, m))
@@ -776,11 +775,13 @@ impl Inner {
                 // The tunnel address names the device: the port is on the
                 // loopback, where every local user may connect, and the hub
                 // notes the address of each connection it makes before the
-                // connection is made, so one without an address is not the
-                // hub's and is closed. A connection is served only while its
+                // connection is made, from 127.0.0.1 and as this user, so one
+                // from another address, user or port is not the hub's and is
+                // closed. A connection is served only while its
                 // device is registered and within its share.
                 Ok((c, from)) => {
-                    let addr = self.hub.lock().ok().and_then(|h| h.as_ref().and_then(|h| h.tunnel_addr(from.port())));
+                    let to = ln.local_addr().ok();
+                    let addr = self.hub.lock().ok().and_then(|h| h.as_ref().and_then(|h| h.dialed_from(from, to)));
                     match addr {
                         Some(a) => self.take_stream(c, a),
                         None => {

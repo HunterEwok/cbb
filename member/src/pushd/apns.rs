@@ -21,7 +21,7 @@ use base64::Engine;
 use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
 use p256::ecdsa::{Signature, SigningKey, signature::Signer};
 
-use super::h2::{Answer, Conn, Reach, Tls};
+use super::h2::{Answer, Pool, Reach};
 use super::{Challenge, Delivery, Outcome, Platform};
 use crate::error::{Error, Result};
 
@@ -98,20 +98,13 @@ pub fn outcome(a: &Answer) -> Outcome {
     }
 }
 
-/// One host's connection and token.
-struct Link {
-    host: &'static str,
-    conn: Option<Conn<Tls>>,
-}
-
 /// APNs in one environment (`env` 1 production, 2 sandbox), with that
 /// environment's key: the team's keys are made for one environment each.
 pub struct Apns {
     env: u64,
     key: Key,
-    reach: Reach,
     token: Mutex<Option<(String, Instant)>>,
-    link: Mutex<Link>,
+    pool: Pool,
 }
 
 impl Apns {
@@ -122,7 +115,7 @@ impl Apns {
             _ => return Err(Error::msg("APNs has two environments only")),
         };
         let reach = Reach::web(roots, "APNs")?;
-        Ok(Apns { env, key, reach, token: Mutex::new(None), link: Mutex::new(Link { host, conn: None }) })
+        Ok(Apns { env, key, token: Mutex::new(None), pool: Pool::new(reach, host, TIMEOUT) })
     }
 
     fn provider_token(&self) -> String {
@@ -136,10 +129,6 @@ impl Apns {
         let tok = self.key.token(iat);
         *t = Some((tok.clone(), Instant::now()));
         tok
-    }
-
-    fn connect(&self, host: &'static str) -> Result<Conn<Tls>> {
-        self.reach.dial(host, TIMEOUT)
     }
 }
 
@@ -165,23 +154,10 @@ impl Platform for Apns {
             ("apns-topic", TOPIC),
             ("apns-expiration", exp.as_str()),
         ];
-        let mut link = self.link.lock().unwrap_or_else(|e| e.into_inner());
-        // One retry on a fresh connection when the kept one has closed.
-        for _ in 0..2 {
-            if link.conn.as_ref().is_none_or(|c| c.gone()) {
-                match self.connect(link.host) {
-                    Ok(c) => link.conn = Some(c),
-                    Err(_) => return Outcome::Later(Duration::from_secs(30)),
-                }
-            }
-            let host = link.host;
-            let Some(conn) = link.conn.as_mut() else { continue };
-            match conn.post(host, &path, &headers, body.as_bytes()) {
-                Ok(a) => return outcome(&a),
-                Err(_) => link.conn = None,
-            }
+        match self.pool.post(&path, &headers, body.as_bytes()) {
+            Ok(a) => outcome(&a),
+            Err(_) => Outcome::Later(Duration::from_secs(30)),
         }
-        Outcome::Later(Duration::from_secs(30))
     }
 }
 
@@ -235,8 +211,8 @@ mod tests {
     }
 
     fn apns(reach: Reach) -> Apns {
-        let link = Mutex::new(Link { host: PRODUCTION, conn: None });
-        Apns { env: cbb_core::push::ENV_APNS, key: key(), reach, token: Mutex::new(None), link }
+        let pool = Pool::new(reach, PRODUCTION, TIMEOUT);
+        Apns { env: cbb_core::push::ENV_APNS, key: key(), token: Mutex::new(None), pool }
     }
 
     fn delivery<'a>(token: &'a [u8], body: Option<&'a [u8]>, challenge: Option<Challenge>) -> Delivery<'a> {
@@ -278,6 +254,33 @@ mod tests {
         assert!(t.iter().all(|(b, _)| has(b, &format!("bearer {tok}"))));
     }
 
+    /// Two sends at once are with Apple at once, each on a connection of
+    /// its own: neither waits for the other's answer.
+    #[test]
+    fn sends_at_once_never_wait_on_each_other() {
+        use std::sync::{Arc, Condvar};
+        let met = Arc::new((Mutex::new(0usize), Condvar::new()));
+        let at = met.clone();
+        let (reach, _) = crate::pushd::tests::platform(100, move |_, _| {
+            let (n, cv) = &*at;
+            let mut n = n.lock().unwrap();
+            *n += 1;
+            cv.notify_all();
+            // Answered once both are here; a send that waited behind the
+            // other never arrives, and the first is refused at the deadline.
+            let (n, _) = cv.wait_timeout_while(n, TIMEOUT / 2, |n| *n < 2).unwrap();
+            if *n >= 2 { (200, Vec::new()) } else { (500, Vec::new()) }
+        });
+        let a = apns(reach);
+        let (x, y) = std::thread::scope(|sc| {
+            let x = sc.spawn(|| a.send(&delivery(&[1], Some(b"one"), None)));
+            let y = sc.spawn(|| a.send(&delivery(&[2], Some(b"two"), None)));
+            (x.join().unwrap(), y.join().unwrap())
+        });
+        assert_eq!((x, y), (Outcome::Sent, Outcome::Sent));
+        assert_eq!(a.pool.kept(), 2, "each kept its connection for the next send");
+    }
+
     #[test]
     fn what_is_not_sent() {
         let a = apns(crate::pushd::tests::nowhere());
@@ -290,7 +293,7 @@ mod tests {
         let roots = rustls::RootCertStore::empty;
         assert!(Apns::new(cbb_core::push::ENV_FCM, key(), roots()).is_err());
         let s = Apns::new(cbb_core::push::ENV_APNS_SANDBOX, key(), roots()).unwrap();
-        assert_eq!(s.link.lock().unwrap().host, SANDBOX);
+        assert_eq!(s.pool.host, SANDBOX);
         assert!(Key::from_p8("-----BEGIN-----\nAAAA\n-----END-----", "ABCDE12345", "KEY0000001").is_err());
         let pem = STANDARD.encode(cbb_core::identity::new_key().unwrap());
         assert!(Key::from_p8(&pem, "short", "KEY0000001").is_err());

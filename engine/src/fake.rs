@@ -558,6 +558,14 @@ impl Fake {
             if !fits || !p.waits {
                 return Err(error::refused("process/answer", "This step does not take that answer."));
             }
+            // A confirm answers the question it names by version, never a
+            // later one.
+            if matches!(p.state, Ps::Confirm(_)) && a.version != p.version {
+                return Err(error::refused(
+                    "process/stale",
+                    "The question this answers has changed: answer the one shown now.",
+                ));
+            }
             let mut events = Vec::new();
             let next = if matches!(answer, A::Confirm(false)) {
                 step(Ps::Closed(api::process_state::Closed { reason: "declined".into() }))

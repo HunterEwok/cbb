@@ -4880,11 +4880,14 @@ impl RecordSet {
         // peer is a replaced root's new phone, a device the person left
         // out, a device admitted on the other line of a root fork): the
         // pair that proves the current root's fork, which proves itself,
-        // then the changes of root the set holds, the recovery records and
-        // each new root's records up to its first checkpoint, so that it
-        // can reach the last root (`insert_from_unknown`); nothing else.
+        // then the recovery records, which prove each new root; nothing
+        // else, no device of the group. Its intro makes it a member, and
+        // then it gets the rest.
         let mut out = self.root_pair_records(state);
-        out.extend(self.changes());
+        let mut heads: Vec<&Record> =
+            self.records.values().filter(|e| e.role == Role::Recovery).map(|e| &e.record).collect();
+        heads.sort_by_key(|r| (r.body().seq, r.id()));
+        out.extend(heads);
         out
     }
 
@@ -5024,11 +5027,20 @@ impl RecordSet {
             }
             if let Some(pair) = at.values().find(|ids| ids.len() > 1) {
                 let pair: Vec<RecordId> = pair.iter().take(2).copied().collect();
-                let mut trial = self.clone();
-                trial.insert_all(records.iter().filter(|r| pair.contains(&r.id())).cloned());
-                let st = trial.state();
-                if st.root_pair.is_some_and(|(_, a, b)| pair.contains(&a) && pair.contains(&b)) {
-                    *self = trial;
+                let theirs: Vec<&Record> = records.iter().filter(|r| pair.contains(&r.id())).collect();
+                // Both signatures hold under the root before the set is
+                // copied: a stranger's forged pair costs one check each.
+                let signed = match self.keys.signer(&root) {
+                    Some((key, Role::Root)) => theirs.iter().all(|r| r.verify(key).is_ok()),
+                    _ => false,
+                };
+                if signed {
+                    let mut trial = self.clone();
+                    trial.insert_all(theirs.into_iter().cloned());
+                    let st = trial.state();
+                    if st.root_pair.is_some_and(|(_, a, b)| pair.contains(&a) && pair.contains(&b)) {
+                        *self = trial;
+                    }
                 }
             }
         }

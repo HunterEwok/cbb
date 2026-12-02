@@ -383,6 +383,7 @@ fn a_device_that_slept_through_a_key_change_gets_the_copy_sealed_again() {
         kind: crate::records::eval::ConflictKind::TwoHistories,
         records: Vec::new(),
         signers: vec![root],
+        blocked: Vec::new(),
     });
     assert_eq!(reseal(&w.phone, &mut kept, &forked, &s, &ask("laptop", 3)).err(), Some(RULE_RESEAL_HALTED));
     assert!(readers(&forked, &s, &content, &w.id("phone"), &[], None).is_empty());

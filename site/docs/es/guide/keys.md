@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 09c16892691e -->
+<!-- source: 0e119fd5f421 -->
 # Claves y atestación
 
 Para cualquiera que quiera entender dónde guarda cada dispositivo sus claves criptográficas, cómo demuestran los dispositivos que sus claves viven en hardware de seguridad y qué **nivel de claves** elegir para su grupo. Para la especificación completa del protocolo, consulta [Protocolo](../protocol.md), sección 17, y [Criptografía](../cryptography.md).
@@ -23,6 +23,8 @@ La lista de dispositivos en las apps y la columna `KEYS` de `cbb status` muestra
 | **PC Linux o Windows con TPM 2.0 y `cbb-helper`** | TPM 2.0 (hardware); secretos locales y del túnel sellados por el TPM | polkit en Linux o Windows Hello / aviso de administrador | `proven hardware` (con certificado EK en el chip) o `hardware` | Nada que copiar; las claves solo firman en ese PC |
 | **PC Linux o Windows sin TPM, FreeBSD, OpenWrt, OPNsense, dispositivos pequeños sin `cbb-helper`, Docker** | Archivos de estado del servicio (legibles solo por la cuenta del servicio) | Privilegios de administrador (`sudo` o terminal de administrador) | `in a file` | Una copia de los archivos de clave si se puede leer el disco o volumen; cifra el disco (LUKS, BitLocker) |
 | **Instalación sin root en Linux (`--rootless`)** | Archivos de usuario en `~/.local/state/cbb` | Ninguna (cualquier programa de tu usuario puede leerlos) | `in a file, rootless` | Cualquier programa que se ejecute bajo tu cuenta puede copiar los archivos de clave; nunca dispositivo principal, administrador ni hub |
+
+Un iPhone que se unió a su grupo con una versión anterior a la 0.6.4 conserva su clave de miembro en el llavero, no en el Secure Enclave, hasta que abandone el grupo; la app crea la clave de nuevo en el Secure Enclave antes de que vuelva a unirse. Su registro sigue indicando `hardware`.
 
 Configurar `CBB_TPM=off` en un ordenador guarda las claves recién generadas en archivos en lugar de en hardware. Un contenedor Docker rechaza guardar claves principales o de administrador salvo que definas `CBB_KEYS_IN_FILE=yes` en su entorno.
 

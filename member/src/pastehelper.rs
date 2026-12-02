@@ -48,6 +48,33 @@ pub trait Target {
     }
     /// A copy of images came to the group and the member fetched it.
     fn image(&self) {}
+    /// What the user this helper runs as allows a remote paste, as that
+    /// user (actions::PASTE_CONSENT_FILE).
+    fn consent(&self) -> Result<crate::actions::PasteConsent> {
+        let dir = crate::actions::own_settings_dir()
+            .ok_or_else(|| Error::msg("this helper cannot find its user's settings folder"))?;
+        crate::actions::paste_consent(&dir)
+    }
+}
+
+/// Checks an inject against what the helper's user allows as that user,
+/// beyond the service's switches, as the session's agent does (Go's
+/// connector.consented): Enter, and a line break typed (or put on a text
+/// console, where it is Return), only when the user allowed Enter; pasting
+/// where nothing tells whether the session is locked only when the user
+/// allowed that too. It returns whether the lock check may be skipped.
+fn consented(target: &dyn Target, h: &Header, payload: &[u8]) -> std::result::Result<bool, Fail> {
+    let c = target.consent().map_err(|e| {
+        Fail::Refused(format!("this helper cannot read its user's consent to remote paste: {}", e.message()))
+    })?;
+    let line_break =
+        (h.method == "type" || target.name() == "console") && payload.iter().any(|b| matches!(b, b'\n' | b'\r'));
+    if (h.enter || line_break) && !c.enter {
+        return refuse(
+            "this session presses Enter only when its user allowed it as this user (cbb paste-receive on -enter)",
+        );
+    }
+    Ok(h.no_lock_check && c.no_lock_check)
 }
 
 const MIN_BACKOFF: Duration = Duration::from_secs(1);
@@ -112,7 +139,8 @@ fn session(socket: &Path, target: &dyn Target, log: &dyn Fn(&str)) -> Result<()>
             continue;
         }
         let text = String::from_utf8_lossy(&m.payload);
-        let res = target.inject(&text, &m.header.method, m.header.enter, m.header.no_lock_check);
+        let res = consented(target, &m.header, &m.payload)
+            .and_then(|no_lock| target.inject(&text, &m.header.method, m.header.enter, no_lock));
         control::write(&mut w, &Message::new(answer(target.name(), m.header.seq, res, log), Vec::new()))?;
     }
     Ok(())
@@ -640,9 +668,11 @@ mod tests {
     }
 
     /// A target that takes every paste and remembers it.
+    #[derive(Default)]
     struct Fake {
         got: std::sync::Mutex<Vec<(String, String, bool, bool)>>,
         images: std::sync::atomic::AtomicUsize,
+        consent: std::sync::Mutex<crate::actions::PasteConsent>,
     }
 
     impl Target for Fake {
@@ -662,6 +692,9 @@ mod tests {
         }
         fn image(&self) {
             self.images.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        }
+        fn consent(&self) -> Result<crate::actions::PasteConsent> {
+            Ok(*self.consent.lock().unwrap())
         }
     }
 
@@ -708,7 +741,8 @@ mod tests {
                 inject(3, "fail", false),
             ],
         );
-        let t = Fake { got: Default::default(), images: Default::default() };
+        let t = Fake::default();
+        t.consent.lock().unwrap().enter = true;
         let lines = std::sync::Mutex::new(Vec::<String>::new());
         let log = |l: &str| lines.lock().unwrap().push(l.into());
         let res = std::thread::scope(|s| {
@@ -730,12 +764,48 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// Enter, a typed line break and the waived lock check need the
+    /// consent of the helper's user, whatever the service says.
+    #[test]
+    fn a_session_needs_its_users_consent() {
+        let dir = fresh("consent");
+        let sock = dir.join("s.sock");
+        let inject = |seq: u64, method: &str, text: &str, enter: bool, no_lock_check: bool| {
+            Message::new(
+                Header { op: "inject".into(), seq, method: method.into(), enter, no_lock_check, ..Default::default() },
+                text.as_bytes().to_vec(),
+            )
+        };
+        let svc = service(
+            &sock,
+            Header { op: "reply".into(), ..Default::default() },
+            vec![
+                inject(1, "paste", "a", true, false),
+                inject(2, "type", "a\nb", false, false),
+                inject(3, "paste", "a\nb", false, true),
+            ],
+        );
+        let t = Fake::default();
+        let answers = std::thread::scope(|s| {
+            let h = s.spawn(|| session(&sock, &t, &|_| {}));
+            let (_, answers) = svc.join().unwrap();
+            let _ = h.join();
+            answers
+        });
+        assert!(answers[0].refused && answers[0].error.contains("-enter"), "{:?}", answers[0].error);
+        assert!(answers[1].refused && answers[1].error.contains("-enter"), "{:?}", answers[1].error);
+        assert!(answers[2].error.is_empty(), "{:?}", answers[2].error);
+        // Only the paste without Enter went in, and with the lock check.
+        assert_eq!(*t.got.lock().unwrap(), [("a\nb".to_string(), "paste".to_string(), false, false)]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     #[test]
     fn a_refused_watch_ends_the_session() {
         let dir = fresh("refused");
         let sock = dir.join("s.sock");
         let svc = service(&sock, Header { error: "no such target".into(), ..Default::default() }, Vec::new());
-        let t = Fake { got: Default::default(), images: Default::default() };
+        let t = Fake::default();
         let e = session(&sock, &t, &|_| {}).unwrap_err();
         assert_eq!(e.message(), "no such target");
         svc.join().unwrap();

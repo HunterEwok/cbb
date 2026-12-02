@@ -21,6 +21,7 @@ Dialog {
                 acceptText: qsTr("Meet at this relay")
             }
             Label {
+                textFormat: Text.PlainText
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap

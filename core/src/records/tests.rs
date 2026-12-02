@@ -362,6 +362,14 @@ fn an_admin_signs_only_a_new_devices_first_record() {
     // Two admins admitting one device differently: neither counts.
     assert!(s.device(&tablet.key.device_id()).is_none());
     assert!(s.conflicts.iter().any(|c| c.kind == ConflictKind::Admits && c.records.contains(&bt.id())));
+    // The screens name the device it blocks, by its first record's name.
+    let blocked: Vec<_> = s.conflicts.iter().flat_map(|c| c.blocked.clone()).collect();
+    assert_eq!(blocked.len(), 1);
+    assert_eq!(blocked[0].0, tablet.key.device_id());
+    let mut f = crate::why::Facts::default();
+    crate::why::group_facts(&mut f, &s, &laptop.key.device_id());
+    assert_eq!(f.admits_conflict.len(), 1);
+    assert!(crate::why::diagnose(&f, 0).iter().any(|r| r.code == "admits_conflict" && r.devices == f.admits_conflict));
     for r in [&bl, &at] {
         assert!(!s.counting.contains(&r.id()));
         assert!(s.ignored.iter().any(|i| i.record == r.id() && i.why == Why::Power));

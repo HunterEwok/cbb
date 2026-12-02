@@ -15,6 +15,7 @@ import { t } from '../core/Text';
 import { app } from '../model/AppModel';
 import { BusyLine, EMPHASIZED_BUTTON, ErrorText, NORMAL_BUTTON, PageTitle } from '../components/Common';
 import { QrView } from '../components/QrView';
+import { keepPrivate } from '../common/Private';
 
 const INVITE_SECONDS: number = 3600;
 
@@ -24,11 +25,14 @@ struct Invite {
   @Local error: string = '';
 
   aboutToAppear(): void {
+    // The code lets whoever sees it ask to join.
+    keepPrivate(getContext(this), true);
     app.startInvite(INVITE_SECONDS);
   }
 
   aboutToDisappear(): void {
     app.invite.cancel();
+    keepPrivate(getContext(this), false);
   }
 
   lead(): string {

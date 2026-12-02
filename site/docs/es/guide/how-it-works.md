@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 03894eb46cc0 -->
+<!-- source: fe266bc537ea -->
 # Cómo funciona
 
 Para cualquiera que quiera entender qué ocurre con lo que copia y cómo conecta Connect Beyond Borders sus dispositivos. Connect Beyond Borders comparte un único portapapeles entre tus propios dispositivos sin cuentas, sin servicios en la nube y sin un servidor central.
@@ -20,7 +20,7 @@ Connect Beyond Borders protege cada copia por capas:
 
 - **Cifrado de extremo a extremo**: antes de que una copia salga del dispositivo donde la copiaste, ese dispositivo la cifra (la sella) únicamente para los dispositivos de tu grupo que leen copias y la firma con su propia clave. La copia sellada viaja dentro de una conexión cifrada (TLS 1.3) en la que ambos dispositivos verifican sus respectivas claves. Los dispositivos que solo reenvían copias y cualquier servidor ajeno a tu grupo no pueden leer, alterar ni falsificar una copia.
 - **Texto, imágenes y archivos**: el texto sin formato viaja directamente dentro del mensaje de sincronización. Cuando copias una imagen, archivos o texto con formato, el dispositivo que copia envía primero un breve aviso; cada dispositivo receptor obtiene el contenido sellado hasta su propio límite de tamaño. Consulta [Imágenes, archivos y texto con formato](images-and-files.md) y [Límites y duraciones](../reference/limits.md#copies).
-- **Contraseñas y secretos**: Connect Beyond Borders omite los elementos que un gestor de contraseñas marca como secretos. Los secretos que envías deliberadamente se mantienen solo en memoria, caducan tras una duración corta (60 segundos por defecto) y se borran de los portapapeles al acabarse su tiempo.
+- **Contraseñas y secretos**: Connect Beyond Borders omite los elementos que un gestor de contraseñas marca como secretos. Los secretos que envías deliberadamente se mantienen solo en memoria, caducan tras una duración corta (60 segundos por defecto) y se borran de los portapapeles al acabarse su tiempo. En un teléfono, **Enviar como secreto** en el menú **Compartir**, o en el menú que aparece al mantener pulsado el icono de la app, envía un texto como secreto.
 - **Sin historial del portapapeles**: Connect Beyond Borders no guarda historial de copias anteriores. Cada copia lleva una duración válida para todo el grupo (5 minutos por defecto para copias normales y 60 segundos para secretos). Una vez pasado ese tiempo, los dispositivos dejan de escribir esa copia en los portapapeles.
 - **Pausar la sincronización**: cada dispositivo tiene un interruptor **Sincronizar**. Desactivar **Sincronizar** mantiene tu portapapeles privado en ese dispositivo mientras sigue conectado al grupo. Un administrador también puede silenciar un dispositivo cuyo portapapeles se comporte de forma anómala.
 

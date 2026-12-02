@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 09c16892691e -->
+<!-- source: 0e119fd5f421 -->
 # 密钥与认证
 
 适合想了解每台设备在哪里存放加密密钥、设备如何证明密钥位于安全硬件中，以及为群组选择哪个**密钥级别**的人。完整的线路规范见[协议](../protocol.md)第 17 节和[密码学](../cryptography.md)。
@@ -23,6 +23,8 @@
 | **带 TPM 2.0 和 `cbb-helper` 的 Linux 或 Windows 电脑** | TPM 2.0（硬件）；本地和隧道机密由 TPM 密封 | Linux polkit 或 Windows Hello / 管理员提示 | `proven hardware`（有芯片内 EK 证书）或 `hardware` | 无可复制之物；密钥只在该台电脑上签名 |
 | **无 TPM 的 Linux 或 Windows 电脑、FreeBSD、OpenWrt、OPNsense、无 `cbb-helper` 的小型设备、Docker** | 服务状态文件（仅服务账号可读） | 管理员权限（`sudo` 或管理员终端） | `in a file` | 若磁盘或卷可读则可复制密钥文件；请加密磁盘（LUKS、BitLocker） |
 | **Linux 无 root 安装（`--rootless`）** | `~/.local/state/cbb` 中的用户文件 | 无（你用户的任何程序都能读取） | `in a file, rootless` | 你账号下运行的任何程序都能复制密钥文件；永不能担任主设备、管理员或中心节点 |
+
+使用 0.6.4 之前版本加入群组的 iPhone，在退出群组之前会将其成员密钥保存在钥匙串而非 Secure Enclave 中；再次加入之前，应用会在 Secure Enclave 中重新生成该密钥。其记录仍显示为 `hardware`。
 
 在电脑上设置 `CBB_TPM=off` 会让新生成的密钥保存在文件而非硬件中。Docker 容器默认拒绝保存主密钥或管理员密钥，除非你在其环境中设置了 `CBB_KEYS_IN_FILE=yes`。
 

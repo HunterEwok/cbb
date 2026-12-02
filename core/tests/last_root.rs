@@ -984,7 +984,8 @@ fn a_late_reissue_of_n_counts_nowhere_once_n_plus_one_exists() {
 }
 
 /// A member that takes only what N+1's writer gives a peer (`for_peer`)
-/// ends equal to it.
+/// ends equal to it; a key the writer does not know gets the recovery
+/// chain's records alone, and learns no device from them.
 #[test]
 fn a_member_fed_by_for_peer_reaches_n_plus_one() {
     let g = group("l51");
@@ -999,7 +1000,15 @@ fn a_member_fed_by_for_peer_reaches_n_plus_one() {
         .write_change_over_waiting(&st, &k("recovery"), &rk2(), &k("l51 root 3"), p, &[], false, g.t + 2_000)
         .expect("N+1 over a waiting N");
     let st = writer_n1.state();
-    for peer in [k("D"), k("l51 stranger")] {
+    let stranger: Vec<Record> = writer_n1.for_peer(&st, &k("l51 stranger").hash).into_iter().cloned().collect();
+    assert!(!stranger.is_empty());
+    assert!(
+        stranger
+            .iter()
+            .all(|r| matches!(r.body().kind, cbb_core::records::body::Kind::Recovery { .. }) || r.body().held),
+        "the chain's records only"
+    );
+    for peer in [k("D")] {
         let given: Vec<Record> = writer_n1.for_peer(&st, &peer.hash).into_iter().cloned().collect();
         let lists: Vec<Vec<u8>> = writer_n1.lists().map(<[u8]>::to_vec).collect();
         let mut m = g.set.clone();

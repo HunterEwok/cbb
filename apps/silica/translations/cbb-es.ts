@@ -1829,6 +1829,10 @@
         <translation>Pide al propietario del grupo que le devuelva sus derechos.</translation>
     </message>
     <message>
+        <source>Blocked until the main device decides: %1. Two admins admitted them differently.</source>
+        <translation>Bloqueados hasta que decida el dispositivo principal: %1. Dos administradores los admitieron de forma distinta.</translation>
+    </message>
+    <message>
         <source>Bring it home once while the hub is on: then it reaches the hub from anywhere.</source>
         <translation>Llévalo a casa una vez con el hub encendido: después llegará al hub desde cualquier lugar.</translation>
     </message>
@@ -1915,6 +1919,10 @@
     <message>
         <source>On the group's main device, decide in its alerts.</source>
         <translation>En el dispositivo principal del grupo, decide en sus avisos.</translation>
+    </message>
+    <message>
+        <source>On the main device, admit the device yourself, remove it, or remove one of the two admins.</source>
+        <translation>En el dispositivo principal, admite tú el dispositivo, elimínalo o quita a uno de los dos administradores.</translation>
     </message>
     <message>
         <source>Start a group or join one.</source>

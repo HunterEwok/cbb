@@ -139,7 +139,7 @@
     <string name="error_old_key">这部手机的群组密钥由旧版应用生成。请在这部手机上退出群组并重新设置。</string>
     <string name="error_paste_refused">设备未粘贴。</string>
     <string name="error_refused">电脑拒绝了。请在它上面再次运行 cbb pair。</string>
-    <string name="error_root_leaves">这部手机是群组的主设备，而群组还有其他设备。请先移除它们，或让管理员手机把群组移到自己这里。</string>
+    <string name="error_root_leaves">这部手机是群组的主设备，而群组还有其他设备。请先移除它们，或用群组的恢复密钥把群组移到另一台设备。</string>
     <string name="error_rootless">这台电脑以无 root 方式安装，因此它的任何程序都能读取它的密钥。它永远不能成为管理员。</string>
     <string name="error_timed_out">五分钟内没有手机扫描二维码。请重试。</string>
     <string name="error_too_many_codes">错误代码次数过多。请用新代码重试。</string>
@@ -284,7 +284,7 @@
     <string name="make_admin_body">之后它就可以用 cbb pair 和 cbb remove 添加和移除设备。它的密钥存放在电脑上的一个文件中：任何复制该文件的人都能以管理员身份行事，直到另一位管理员将其移除。只对你妥善保管的电脑这样做。</string>
     <string name="make_admin_files_body">之后群组允许文件中的密钥成为管理员和中心节点（“设置”>“管理员密钥”）。</string>
     <string name="make_admin_hardware_body">之后它就可以用 cbb pair 和 cbb remove 添加和移除设备。它的密钥存放在硬件中，永远不会离开硬件。</string>
-    <string name="make_admin_phone_body">之后它可以添加和移除设备，如果这部手机丢了，还能把群组移到自己这里。</string>
+    <string name="make_admin_phone_body">之后它可以添加和移除设备。</string>
     <string name="make_admin_title">让 %1$s 成为管理员？</string>
     <string name="make_hub">设为中心节点</string>
     <string name="make_hub_body">之后你的设备离家时会通过它连接群组，经由项目在 cbb.tools 的转发器。那里必须已开启离家同步；只有它自己的用户才能开启。</string>
@@ -371,7 +371,7 @@
     <string name="push_neutral">你的群组有新内容。请打开应用。</string>
     <string name="push_new_copy">新副本</string>
     <string name="push_no_distributor">未安装 UnifiedPush 分发器。请安装一个（例如 ntfy），以便在应用关闭时收到通知。</string>
-    <string name="push_note">一则加密封装的通知经由你手机的推送服务送达；只有这部手机能打开它，该服务和 CBB 的服务都看不到你的副本。</string>
+    <string name="push_note">一则加密封装的通知经由你手机的推送服务送达；只有这部手机能打开它，该服务和 CBB 的服务都看不到你的副本。它们会知道这部手机的推送令牌、发送设备的地址和发送时间。</string>
     <string name="push_problem">无法设置应用关闭时的通知。</string>
     <string name="push_secret">复制了一项机密内容。请打开应用查看。</string>
     <string name="push_switch">应用关闭时通知我</string>
@@ -437,7 +437,6 @@
     <string name="relay_with">在中继处；群组在那里的设备：%1$d。</string>
     <string name="remove">移除</string>
     <string name="remove_body">它将不再与你的设备同步。要再次添加，请重新扫描它的二维码。</string>
-    <string name="remove_root_body">它创建了群组。这部手机用新密钥把群组移到自己这里，其他设备会跟随它。</string>
     <string name="remove_title">移除 %1$s？</string>
     <string name="removed">已移除。从现在起其他设备会拒绝它。</string>
     <string name="removed_self_text">群组的设备现在拒绝它。退出群组即可删除这里的密钥；之后它可以重新加入群组。</string>
@@ -464,6 +463,7 @@
     <string name="saved_to_gallery">已保存到图库的 CBB 相册中。</string>
     <string name="search_devices">搜索设备</string>
     <string name="send">发送</string>
+    <string name="send_as_secret">作为机密发送</string>
     <string name="send_copy">发送我复制的内容</string>
     <string name="send_share">发送到电脑</string>
     <string name="sent">已发送到电脑。</string>
@@ -554,6 +554,8 @@
     <string name="watch_title">Wear OS 手表</string>
     <string name="why_admins_conflict_d">在群组的主设备上，于其提醒中作出决定。</string>
     <string name="why_admins_conflict_t">两位管理员对一台设备意见不一：群组在等待其主设备决定。</string>
+    <string name="why_admits_conflict_d">在主设备上亲自接纳该设备、将其移除，或撤销两位管理员中的一位。</string>
+    <string name="why_admits_conflict_t">在主设备作出决定前已被阻止：%1$s。两位管理员以不同方式接纳了它们。</string>
     <string name="why_alone_d">打开群组中的另一台设备。</string>
     <string name="why_alone_t">已连接，但群组中没有其他设备在线。</string>
     <string name="why_also">另外</string>

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 03894eb46cc0 -->
+<!-- source: fe266bc537ea -->
 # Jinsi inavyofanya kazi
 
 Kwa yeyote anayetaka kuelewa kinachotokea kwa nakala zake na jinsi Connect Beyond Borders inavyounganisha vifaa vyake. Connect Beyond Borders hushiriki ubao mmoja wa kunakili kati ya vifaa vyako mwenyewe bila akaunti, huduma ya wingu, wala seva kuu.
@@ -20,7 +20,7 @@ Connect Beyond Borders hulinda kila nakala kwa tabaka kadhaa:
 
 - **Usimbaji wa mwisho hadi mwisho**: Kabla nakala haijaondoka kwenye kifaa ulichoinakilia, kifaa hicho huisimba (huifunga) kwa ajili ya vifaa vya kikundi chako vinavyosoma nakala pekee na huitia sahihi kwa ufunguo wake wenyewe. Nakala iliyofungwa husafiri ndani ya muunganisho uliosimbwa (TLS 1.3) ambapo vifaa vyote viwili huthibitisha funguo za kila kimoja. Vifaa vinavyopitisha nakala tu, na seva zozote zilizo nje ya kikundi chako, haziwezi kusoma, kubadilisha, wala kughushi nakala.
 - **Maandishi, picha, na faili**: Maandishi ya kawaida husafiri moja kwa moja ndani ya ujumbe wa usawazishaji. Unaponakili picha, faili, au maandishi yenye muundo, kifaa kinachonakili hutuma taarifa fupi kwanza; kila kifaa kinachopokea huleta maudhui yaliyofungwa hadi kufikia mpaka wake wa ukubwa. Tazama [Picha, faili na maandishi yenye muundo](images-and-files.md) na [Mipaka na muda](../reference/limits.md#copies).
-- **Nywila na siri**: Connect Beyond Borders huruka vipengee ambavyo kidhibiti nywila hukiwekea alama ya siri. Siri unazotuma kwa makusudi hubaki kwenye kumbukumbu pekee, huisha muda wake baada ya muda mfupi (sekunde 60 kwa chaguo-msingi), na hufutwa kutoka kwenye mbao za kunakili muda wake unapokwisha.
+- **Nywila na siri**: Connect Beyond Borders huruka vipengee ambavyo kidhibiti nywila hukiwekea alama ya siri. Siri unazotuma kwa makusudi hubaki kwenye kumbukumbu pekee, huisha muda wake baada ya muda mfupi (sekunde 60 kwa chaguo-msingi), na hufutwa kutoka kwenye mbao za kunakili muda wake unapokwisha. Kwenye simu, **Tuma kama siri** kwenye menyu ya **Shiriki**, au kwenye menyu inayotokea unapobonyeza na kushikilia aikoni ya programu, hutuma maandishi kama siri.
 - **Hakuna historia ya ubao wa kunakili**: Connect Beyond Borders haihifadhi historia ya nakala zilizopita. Kila nakala ina muda wa maisha unaotumika kwenye kikundi kizima (dakika 5 kwa chaguo-msingi kwa nakala za kawaida, na sekunde 60 kwa siri). Muda huo ukipita, vifaa huacha kuandika nakala hiyo kwenye mbao za kunakili.
 - **Kusitisha usawazishaji**: Kila kifaa kina swichi ya **Sawazisha**. Kuzima **Sawazisha** huweka ubao wako wa kunakili kuwa wa faragha kwenye kifaa hicho huku kifaa kikiendelea kuunganishwa na kikundi. Msimamizi anaweza pia kunyamazisha kifaa ambacho ubao wake wa kunakili unafanya kazi vibaya.
 

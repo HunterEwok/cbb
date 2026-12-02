@@ -99,7 +99,7 @@
     {
       "name": "process.answer confirm",
       "message": "Request",
-      "hex": "08011011fa06060a0270311001"
+      "hex": "08011011fa06080a02703110014003"
     },
     {
       "name": "error refused",

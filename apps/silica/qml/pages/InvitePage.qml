@@ -29,6 +29,7 @@ Page {
             PageHeader { title: qsTr("Send an invitation") }
 
             Label {
+                textFormat: Text.PlainText
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
@@ -68,6 +69,7 @@ Page {
             }
 
             Label {
+                textFormat: Text.PlainText
                 visible: page.shown
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
@@ -92,6 +94,7 @@ Page {
 
             // A device used the invitation: the user compares its words.
             Label {
+                textFormat: Text.PlainText
                 visible: page.step === "joining"
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
@@ -100,6 +103,7 @@ Page {
                 text: qsTr("Admit %1 (%2)? Admit it only if the device shows the same words:").arg(app.invite.joiningName).arg(app.invite.joiningOs)
             }
             Label {
+                textFormat: Text.PlainText
                 visible: page.step === "joining"
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
@@ -124,6 +128,7 @@ Page {
             }
 
             Label {
+                textFormat: Text.PlainText
                 visible: app.invite.error !== ""
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin

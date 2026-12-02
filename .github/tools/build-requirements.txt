@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 HunterEwok
+#
+# The build backend of reuse, which PyPI ships as source only: CI installs it
+# first, by hash, and builds reuse with it (pip --no-build-isolation), so that
+# no tool is fetched without its hash. Written with
+# "uv pip compile --generate-hashes --only-binary :all:".
+poetry-core==2.5.0 \
+    --hash=sha256:81d04c9253b19d0604718268d781867c8f7b2128e5b25bbf1e84141eec6b89c4 \
+    --hash=sha256:98ee465b66f7e14bb9fbe68fb5e00d0cff184f036993ec94610ae4b5612f3add
+    # via -r build.in

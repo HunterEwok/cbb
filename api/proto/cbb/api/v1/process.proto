@@ -110,6 +110,11 @@ message ProcessAnswer {
     // list.
     LeaveOut leave_out = 7;
   }
+  // The version of the state the answer is to (ProcessState.version). A
+  // confirm whose version is not the process's now is refused
+  // (process/stale): a late answer to a question that ended never answers
+  // the next device's.
+  uint64 version = 8;
 
   message Sheet {
     oneof sheet {

@@ -13,7 +13,19 @@ Dialog {
 
     canAccept: old.text.length >= minLength && allowed && again.text === pin.text
 
-    onAccepted: app.changePin(old.text, pin.text)
+    onAccepted: {
+        app.changePin(old.text, pin.text)
+        clear()
+    }
+    onRejected: clear()
+
+    // The fields forget the PINs once they went to the app, which wipes its
+    // own bytes of them after the TEE took them.
+    function clear() {
+        old.text = ""
+        pin.text = ""
+        again.text = ""
+    }
 
     Column {
         width: parent.width
@@ -50,6 +62,7 @@ Dialog {
             EnterKey.onClicked: dialog.accept()
         }
         Label {
+            textFormat: Text.PlainText
             visible: pin.text.length > 0 && !dialog.allowed
             x: Theme.horizontalPageMargin
             width: parent.width - 2 * Theme.horizontalPageMargin

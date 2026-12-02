@@ -43,8 +43,9 @@ devices or calls) or per VLESS user ID (its handshakes).
    more addresses within one) and, over IPv6, more `/32` providers (not more `/48` prefixes inside
    one `/32`). Every wide-network cap sits under an IPv6 provider cap.
 4. **Idle state expires.** Registrations end when their TCP connection closes; a group's period
-   entry on the relay ends when its last device disconnects; credential versions on the forwarder
-   expire with their credential (at most 35 days).
+   entry on the relay and credential versions on the forwarder expire with their newest
+   credential (at most 35 days), also while no device of the group is connected, so that a member
+   cannot take the period's tag with a key of its own while the group is away.
 
 ## The relay
 
@@ -53,7 +54,7 @@ devices or calls) or per VLESS user ID (its handshakes).
 | Registration setup | OS thread (256 KiB stack) and TLS handshake; one ECDH | 15 s max | address, network, wide network, provider | 16, 64, 128, 128 | 256 | Connection closed |
 | Setup work rate | 4 units per setup | — | address, network, wide network, provider | 64, 256, 1,024, 2,048 units/s (bursts: 1,536, 4,096, 8,192, 16,384) | — | Connection closed |
 | Registered device (open relay) | Tunnel peer and entry (~2 KiB) | Duration of registration TCP connection | address, network, wide network, provider; group | 16, 64, 256, 1,024; 64 per group | 4,096 groups; 4,096 devices | Refused |
-| Period entry | Period key, versions, member list | Until last device of group leaves | group | 1 per period tag | 4,096 groups | Refused |
+| Period entry | Period key, versions, member list | Until newest credential expires (35 days max) | group; source that registered it first (open relay): network, wide network, provider | 1 per period tag; 256, 1,024, 4,096 | 100,000 | Refused |
 | In-tunnel request being read | OS thread (256 KiB stack) | 5 s max | device, group; registration source (address, network, wide, provider) | 16, 32; 32, 64, 64, 128 | 256 | Connection closed |
 | Pending call waiting for answer | Ticket | 10 s max | called device | 16 | — | Refused |
 | Joined call pairs | Two forwarding streams | While both ends stay connected | group | 256 | — | Refused |
@@ -86,15 +87,18 @@ devices or calls) or per VLESS user ID (its handshakes).
   raises its soft `RLIMIT_NOFILE` to the hard limit (`LimitNOFILE=65536` in
   `packaging/linux/cbb-relay.service`, `ulimits` in `packaging/docker/compose.server.yaml`) and
   scales down tunnel connections and device caps if the OS grants fewer (`limits_fit_the_open_files`).
-  Unrecognized loopback connections to the tunnel stream port are closed immediately
-  (`stream_port_knows_only_the_hub_s_connections`).
+  Unrecognized loopback connections to the tunnel stream port are closed immediately: only one
+  from 127.0.0.1, by the relay's own user, from a port the hub noted for its dial
+  (`stream_port_knows_only_the_hub_s_connections`, `only_the_hubs_own_dial_names_a_tunnel_address`).
 - **Handshake CPU protection**: WireGuard initiations require a valid `mac1` under the relay's
   public key before costing a Diffie-Hellman. Above 512 DH/s, unknown source IPs must also echo a
   stateless cookie. Unknown sources share 1,536 DH/s (32 / 128 / 512 per network / wide /
   provider), while 512 DH/s (4 per IP, 32 per network) are reserved for clients' last-seen IPs so
   existing clients can rekey during floods. A spoofed flood from a client's IP consumes only that
   IP's 4/s and network's 32/s share. Device hubs apply the same limits (AmneziaWG hubs omit cookies
-  while keeping the same per-source caps).
+  while keeping the same per-source caps), and charge an initiation one more Diffie-Hellman for
+  each tunnel of its client that tries it, up to six
+  (`an_initiation_pays_for_each_tunnel_it_is_tried_in`).
 - **No lingering state**: After unknown devices disconnect, only temporary rate buckets remain,
   which sweep once full (`open_relay_forgets_strangers`).
 
@@ -106,13 +110,13 @@ refuses all unlisted groups.
 | State or work | Cost | Lifetime | Charged to | Cap per payer | Global cap | When full |
 |---|---|---|---|---|---|---|
 | Registration (setup or active) | Goroutine and TLS connection | Duration of registration TCP connection | address, network, wide network, provider (including over VLESS) | 16, 64, 256, 1,024 | 256 in setup; 100,000 groups | Closed / refused |
-| Client state per group | Entry per client address, pending handshake, and session | 10 s handshake, 200 s session | group | 16 client addresses, 64 pending handshakes | — | Dropped |
+| Client state per group | Entry per client address, pending handshake, and session | 10 s handshake, 200 s session | group, client address | 16 client addresses, 64 pending handshakes, 256 sessions; 32 sessions per client address | — | Dropped; a new session past a cap replaces the oldest |
 | Packet forwarding | Bandwidth and packet rate | — | group | 1,000 packets/s and 2 MiB/s | — | Dropped |
 | Credential version (period entry) | ~400 bytes RAM, ~200 bytes disk | Until newest credential expires (35 days max) | network, wide network, provider | 256, 1,024, 4,096 | 100,000 | Refused |
 | VLESS user ID | Xray user entry | Duration of registration | registration | 1 per group | Same as registrations (1,024 over VLESS) | Refused |
 | Handshake from unknown IP | One keyed BLAKE2s per registered group | — | source address, network, all | 10/s per IP; 1/16 of global per network | 500,000 checks/s | Dropped |
 | Handshake over VLESS | One check against user ID's group | — | VLESS user ID | 10/s | — | Dropped |
-| Handshake from IP with active session | One check per group on that IP | — | source address | 10/s | — | Dropped |
+| Handshake from IP with active session | One check per group on that IP | — | source address and group, after its `mac1` matches | 10/s | — | Dropped |
 | Source and network rate-limit LRUs | One bucket entry each | Until evicted | — | — | `4 × Groups` entries | Oldest evicted |
 
 ### Forwarder guarantees
@@ -125,8 +129,11 @@ refuses all unlisted groups.
   their 35-day lifetime (`TestVersionsProviderLeavesRoom`). Every new version entry requires a full
   registration.
 - **Active clients stay unaffected**: Rekey handshakes from an IP with an existing session check
-  that group directly without spending the global scan budget, and VLESS clients route directly by
-  user ID (one check), isolating them from UDP handshake floods.
+  that group directly without spending the global scan budget, and are charged to that address
+  with that group only once their `mac1` matches, so handshakes forged from the address cannot
+  spend them (`TestForgedHandshakesSpareAClient`). VLESS clients route directly by user ID (one
+  check), isolating them from UDP handshake floods. A hello never takes the address of another
+  hub or of a client with sessions (`TestHelloTakesNoOnesAddress`).
 - **New client scan budget**: An initial UDP handshake from a new IP must scan registered groups
   and shares the 500,000 checks/s budget (each network is capped at 1/16). Because UDP source IPs
   can be spoofed, floods can delay new UDP clients until the flood pauses and clients retry every

@@ -40,6 +40,7 @@ class SensitiveCopyTest {
         copy("plain", null)
         assertFalse(Clipboard.sensitive(context))
         assertEquals("plain", Clipboard.readForAutoSend(context))
+        assertEquals(Clipboard.Board.Text("plain", secret = false), Clipboard.readForSync(context))
     }
 
     @Test
@@ -47,9 +48,10 @@ class SensitiveCopyTest {
         copy("hunter2", true)
         assertTrue(Clipboard.sensitive(context))
         assertNull(Clipboard.readForAutoSend(context))
-        // The button and the keyboard still read it, since the user asks for it.
+        // The button and the keyboard still read it, since the user asks for
+        // it, and the button sends it as a secret.
         assertEquals("hunter2", Clipboard.read(context))
-        assertEquals(Clipboard.Board.Text("hunter2"), Clipboard.readForSync(context))
+        assertEquals(Clipboard.Board.Text("hunter2", secret = true), Clipboard.readForSync(context))
     }
 
     @Test

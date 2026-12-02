@@ -30,6 +30,7 @@ import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+import tools.cbb.kit.Records as KitRecords
 
 /**
  * Push to this phone while the app is closed (docs/core-api.md, "Push"):
@@ -48,6 +49,7 @@ object PushSetup {
     private const val TAG = "cbb"
     const val ON = "push.on"
     private const val CHANNEL = "push"
+    private const val COPY_TTL = "copy_ttl_ms"
     private const val SHOWN = "shown"
     private const val SHOWN_MAX = 200
     private const val TOKEN = "push.token"
@@ -65,7 +67,8 @@ object PushSetup {
 
     private fun settings(c: Context) = c.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
-    fun on(c: Context): Boolean = settings(c).getBoolean(ON, true)
+    /** Push is off until the person turns it on, after reading what the push services learn (docs/design.md, "Push"). */
+    fun on(c: Context): Boolean = settings(c).getBoolean(ON, false)
 
     /**
      * Where the group's registration goes once it is made: the 0.6 member's
@@ -149,7 +152,10 @@ object PushSetup {
      * or a new root draws a new push key, so a removed member's bodies open
      * nothing here.
      */
-    fun group(c: Context, tag: String?, devices: List<LiveGroup.Device>, face: ByteArray? = null) {
+    fun group(c: Context, tag: String?, devices: List<LiveGroup.Device>, face: ByteArray? = null, copyTtlMS: Long? = null) {
+        // How long the group's copies live: a copy's notification, which
+        // shows its text, goes when the copy does.
+        copyTtlMS?.takeIf { it > 0 }?.let { prefs(c).edit { putLong(COPY_TTL, it) } }
         val me = devices.firstOrNull { it.isSelf }?.id?.let(::hex)
         if (tag == null || me == null || me.size != 16) return
         val list = devices.mapNotNull { hex(it.id) }
@@ -400,6 +406,8 @@ object PushSetup {
             .setAutoCancel(true)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
         if (copy != null) {
+            // The text goes with the copy, when its lifetime ends.
+            b.setTimeoutAfter(prefs(c).getLong(COPY_TTL, KitRecords.DEFAULT_TTL_MS))
             val i = Intent(c, PushCopyReceiver::class.java).setAction(COPY_ACTION).putExtra("text", copy).putExtra("n", n)
             val p = PendingIntent.getBroadcast(c, n, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             b.addAction(Notification.Action.Builder(null, c.getString(R.string.push_copy), p).build())

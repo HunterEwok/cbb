@@ -53,6 +53,14 @@ int main()
     // PINs that pass.
     for (const char *p : {"849351", "502718", "730946", "0482917", "38461027", "198573", "209573", "614093"})
         expect(p, V::Ok);
+    // The check on bytes that the app wipes after it says the same.
+    for (const char *p : {"849351", "123456", "8493", ""}) {
+        const std::string pin(p);
+        if (PinRule::allows(pin.data(), pin.size()) != (PinRule::check(pin) == V::Ok)) {
+            std::printf("FAIL allows %s\n", p);
+            ++failures;
+        }
+    }
     if (failures == 0)
         std::printf("ok\n");
     return failures == 0 ? 0 : 1;

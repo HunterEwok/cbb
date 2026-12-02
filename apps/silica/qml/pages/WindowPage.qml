@@ -36,6 +36,7 @@ Page {
             PageHeader { title: qsTr("Add a device") }
 
             Label {
+                textFormat: Text.PlainText
                 visible: page.step === "done"
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
@@ -73,6 +74,7 @@ Page {
 
             // The digits a device without a camera types, in two groups of three.
             Label {
+                textFormat: Text.PlainText
                 visible: (page.step === "open" || page.step === "joining") && app.window.digits !== ""
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: app.window.digits.substring(0, 3) + " " + app.window.digits.substring(3)
@@ -83,6 +85,7 @@ Page {
             }
 
             Label {
+                textFormat: Text.PlainText
                 visible: page.step === "open" || page.step === "joining"
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
@@ -101,6 +104,7 @@ Page {
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Label {
+                    textFormat: Text.PlainText
                     anchors.verticalCenter: parent.verticalCenter
                     color: Theme.secondaryHighlightColor
                     text: page.step === "preparing" ? qsTr("Connecting to the device…") : qsTr("Waiting for the new device…")
@@ -108,6 +112,7 @@ Page {
             }
 
             Label {
+                textFormat: Text.PlainText
                 visible: page.step === "closed" && app.window.error === ""
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
@@ -117,6 +122,7 @@ Page {
             }
 
             Label {
+                textFormat: Text.PlainText
                 visible: app.window.error !== ""
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin

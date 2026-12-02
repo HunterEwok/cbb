@@ -169,7 +169,8 @@ type Receiver interface {
 // Save writes the parts the service sends after its first answer to
 // paste-media into dir, until the last answer: files and folders by their
 // names, an image as image.png or image.jpg, HTML as clipboard.html. It
-// never replaces a file, makes nothing executable, and marks each file as
+// never replaces a file, writes only into dir and the folders it made
+// there, makes nothing executable, and marks each file as
 // downloaded where the system has such a mark (quarantine on a Mac, the
 // Mark of the Web on Windows). It returns the paths of the copy's top
 // names; when it fails, it removes what it made.
@@ -182,6 +183,7 @@ func Save(c Receiver, dir string) ([]string, error) {
 		return nil, err
 	}
 	var top []string
+	folders := map[string]bool{}
 	for {
 		m, err := c.Receive()
 		if err != nil {
@@ -197,6 +199,9 @@ func Save(c Receiver, dir string) ([]string, error) {
 		if err != nil {
 			return failed(err)
 		}
+		if i := strings.LastIndex(name, "/"); i >= 0 && !folders[name[:i]] {
+			return failed(fmt.Errorf("the copy puts %s in a folder it does not hold", name))
+		}
 		target := filepath.Join(dir, filepath.FromSlash(name))
 		if !strings.Contains(name, "/") {
 			top = append(top, target)
@@ -206,6 +211,7 @@ func Save(c Receiver, dir string) ([]string, error) {
 				return failed(err)
 			}
 			made = append(made, target)
+			folders[name] = true
 			continue
 		}
 		f, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)

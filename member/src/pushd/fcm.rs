@@ -18,7 +18,7 @@ use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
 use rsa::pkcs8::DecodePrivateKey;
 use rsa::signature::{SignatureEncoding, Signer};
 
-use super::h2::{Answer, Conn, Reach, Tls};
+use super::h2::{Answer, Pool, Reach};
 use super::{Delivery, Outcome, Platform};
 use crate::error::{Error, Result};
 
@@ -127,13 +127,14 @@ pub struct Fcm {
     account: Account,
     reach: Reach,
     access: Mutex<Option<(String, Instant)>>,
-    fcm: Mutex<Option<Conn<Tls>>>,
+    fcm: Pool,
 }
 
 impl Fcm {
     pub fn new(account: Account, roots: rustls::RootCertStore) -> Result<Fcm> {
         let reach = Reach::web(roots, "FCM")?;
-        Ok(Fcm { account, reach, access: Mutex::new(None), fcm: Mutex::new(None) })
+        let fcm = Pool::new(reach.clone(), FCM_HOST, TIMEOUT);
+        Ok(Fcm { account, reach, access: Mutex::new(None), fcm })
     }
 
     /// The access token, asked for again before it runs out.
@@ -183,19 +184,11 @@ impl Platform for Fcm {
             let Ok(tok) = self.access(attempt > 0) else { return Outcome::Later(Duration::from_secs(30)) };
             let auth = format!("Bearer {tok}");
             let headers = [("authorization", auth.as_str()), ("content-type", "application/json")];
-            let mut conn = self.fcm.lock().unwrap_or_else(|e| e.into_inner());
-            if conn.as_ref().is_none_or(|c| c.gone()) {
-                match self.reach.dial(FCM_HOST, TIMEOUT) {
-                    Ok(c) => *conn = Some(c),
-                    Err(_) => return Outcome::Later(Duration::from_secs(30)),
-                }
-            }
-            let Some(c) = conn.as_mut() else { continue };
-            match c.post(FCM_HOST, &path, &headers, body.as_bytes()) {
+            match self.fcm.post(&path, &headers, body.as_bytes()) {
                 // An access token Google no longer takes: a new one, once.
                 Ok(a) if a.status == Some(401) && attempt == 0 => continue,
                 Ok(a) => return outcome(&a),
-                Err(_) => *conn = None,
+                Err(_) => break,
             }
         }
         Outcome::Later(Duration::from_secs(30))
@@ -283,7 +276,8 @@ mod tests {
     }
 
     fn fcm(reach: Reach) -> Fcm {
-        Fcm { account: account(), reach, access: Mutex::new(None), fcm: Mutex::new(None) }
+        let fcm = Pool::new(reach.clone(), FCM_HOST, TIMEOUT);
+        Fcm { account: account(), reach, access: Mutex::new(None), fcm }
     }
 
     fn delivery<'a>(token: &'a [u8], body: Option<&'a [u8]>) -> Delivery<'a> {

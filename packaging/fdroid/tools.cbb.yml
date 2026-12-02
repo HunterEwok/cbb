@@ -38,6 +38,8 @@ Builds:
     # the fdroid flavor never uses; F-Droid's scanner reads every line of the build files.
     rm:
       - apps/android/wear
+      # The lock file names them too; the fdroid flavor's versions are the build files' own.
+      - apps/android/app/gradle.lockfile
     prebuild:
       - sed -i -e '/play-services/d' -e '/com.google.firebase/d' build.gradle.kts
       # Google's services plugin and the Firebase app it reads, which the fdroid flavor
@@ -45,7 +47,7 @@ Builds:
       - sed -i -e '/google-services/d' -e '/^googleServices {/,/^}/d' -e '/^tasks.configureEach {/,/^}/d' build.gradle.kts
       - sed -i -e '/google-services/d' ../build.gradle.kts
       - rm -f google-services.json
-      - $$rustup$$/rustup-init.sh -y --profile minimal --default-toolchain 1.99.0 --target aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+      - $$rustup$$/rustup-init.sh -y --profile minimal --default-toolchain 1.100.1 --target aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
       - $HOME/.cargo/bin/cargo install --locked cargo-ndk@4.1.2
     output: build/outputs/apk/fdroid/release/app-fdroid-release-unsigned.apk
     # cbb.ndk in apps/android/gradle.properties, for the core.

@@ -63,7 +63,7 @@ const (
 	OpHubs        = "hubs"           // client → service: on the root or an admin with hub, sign the table of main hubs Hubs (names or device IDs)
 	OpLeave       = "leave"          // client → service: leave the group: delete its keys and files, keep the settings, restart in no group
 	OpInvite      = "invite"         // client → service: make a remote invitation on the hub; answers and a question follow
-	OpAnswer      = "answer"         // client → service: Consent answers the service's question during a request
+	OpAnswer      = "answer"         // client → service: Consent answers the service's question during a request; to an invitation, Device names the joining device the user was shown
 	OpWatch       = "watch"          // watcher → service: start watching, with what the clipboard holds now
 	OpCopied      = "copied"         // watcher → service: the clipboard changed
 	OpClipboard   = "clipboard"      // watcher → service: what the clipboard holds, without a change
@@ -94,7 +94,7 @@ const (
 	OpConfirm     = "confirm"        // cbb → service: the challenge that confirms an admin action on Windows (member/src/confirm.rs)
 	OpUpdateWay   = "update_way"     // client → service: the VLESS settings, a tunnel.VLESS in JSON, by which cbb update reaches the mirror on the hub's forwarder; empty without VLESS
 	OpReleaseWant = "release_want"   // client → service: on a hub, the names of the held release's archives the group's members update from and it does not hold, in JSON, for cbb update to download
-	OpKeyboard    = "keyboard"       // client → service: Name "on" (Keyboard the settings), "off", "pair", "type" (the payload) or "" (status): this computer as a Bluetooth keyboard
+	OpKeyboard    = "keyboard"       // client → service: Name "on" (Keyboard the settings), "off", "pair", "accept" or "refuse" (Device the address of the device that asks to pair), "forget" (Device a paired device's address), "type" (the payload) or "" (status): this computer as a Bluetooth keyboard
 	OpKeys        = "keys"           // uinput helper (root) → service: may it press Name ("paste" or "enter") for the user Value, under the grant Keys of an inject
 	OpMute        = "mute"           // client → service: as an admin, mute Device for ForMS, 0 for until unmute: its copies then stay its own
 	OpUnmute      = "unmute"         // client → service: as an admin, end the mute of Device
@@ -444,6 +444,18 @@ type Keyboard struct {
 	VisibleUntilMS int64 `json:"visible_until_ms,omitempty"`
 	// Problem is why it is not running, when it is on.
 	Problem string `json:"problem,omitempty"`
+	// Asking is the device that asks to pair now, which keyboard accept
+	// or refuse answers; Hosts are the devices paired with it, which
+	// keyboard forget removes.
+	Asking *KeyboardHost  `json:"asking,omitempty"`
+	Hosts  []KeyboardHost `json:"hosts,omitempty"`
+}
+
+// KeyboardHost is a device paired with the Bluetooth keyboard, or asking
+// to: its name and its Bluetooth address.
+type KeyboardHost struct {
+	Name    string `json:"name"`
+	Address string `json:"address"`
 }
 
 // TV is a TV this device is the remote of: its kind (androidtv or roku),

@@ -122,6 +122,14 @@ impl V06 {
         if c.device_key.len() != 65 && (has_group || !c.device_key.is_empty()) {
             return Err(error::refused("api/args", "The engine needs this device's public key."));
         }
+        // The key the app keeps in its key store wraps the folder's local
+        // key before anything reads it.
+        if !c.folder_key.is_empty() {
+            let Ok(key) = <[u8; 32]>::try_from(c.folder_key.as_slice()) else {
+                return Err(error::refused("api/args", "The folder's key is 32 bytes."));
+            };
+            cbb_member::set::wrap_local(std::path::Path::new(&c.dir), key);
+        }
         let cfg = Cfg {
             dir: c.dir.clone(),
             name: c.name.clone(),

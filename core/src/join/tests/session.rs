@@ -89,8 +89,9 @@ fn pair(g: &G, o: &mut Open, joiner_inv: Invitation, ex: &str, w: &Welcome) -> R
     let r = j.reply(&m65)?;
     m.confirm(&r.send, o, NOW)?;
     let frames = m.welcome(w, &[])?;
+    m.welcomed(o, NOW)?;
     let Joined::Done(a) = j.take(&frames[0], NOW)? else { panic!("no parts") };
-    m.done(&a.send, o, NOW)?;
+    m.done(&a.send)?;
     Ok(j)
 }
 
@@ -119,16 +120,40 @@ fn a_home_window_pairs_by_its_six_digits() {
 
     let (w, set) = admitted(&mut g);
     let frames = m.welcome(&w, &[]).unwrap();
+    m.welcomed(&mut o, NOW).unwrap();
+    assert!(o.used && o.failures == 0, "the Welcome closes the window, before message 68");
     assert_eq!(frames.len(), 1);
     let Joined::Done(a) = j.take(&frames[0], NOW).unwrap() else { panic!("one message, no parts") };
     let (mine, state, send) = (a.set, a.state, a.send);
     assert_eq!(mine.digest(), set.digest());
     assert!(state.device_by_key(&k("tv").hash).is_some());
-    m.done(&send, &mut o, NOW).unwrap();
-    assert_eq!(m.done(&send, &mut o, NOW).err(), Some(PairError::Refused), "one end, once");
+    m.done(&send).unwrap();
+    assert_eq!(m.done(&send).err(), Some(PairError::Refused), "one end, once");
     assert!(o.used && o.failures == 0);
     // The window is closed: even its own digits start nothing more.
     assert_eq!(pair(&g, &mut o, typed, "again", &w).err(), Some(PairError::Closed));
+}
+
+/// A joiner that takes the Welcome and never sends message 68 is in the
+/// group all the same: the Welcome closed the window, so its secret admits
+/// nobody else.
+#[test]
+fn the_welcome_closes_the_window_without_message_68() {
+    let mut g = G::new();
+    let (window, digits) = Invitation::home();
+    let typed = Invitation::typed(window.id, &digits).unwrap();
+    let mut o = open(&window);
+    let (_, mut j, mut m, m64) = begin(&g, typed.clone());
+    let m65 = m.start_invited(&mut o, Network::Home, &m64, NOW).unwrap();
+    let r = j.reply(&m65).unwrap();
+    m.confirm(&r.send, &mut o, NOW).unwrap();
+    let (w, _) = admitted(&mut g);
+    let frames = m.welcome(&w, &[]).unwrap();
+    m.welcomed(&mut o, NOW).unwrap();
+    assert!(matches!(j.take(&frames[0], NOW), Ok(Joined::Done(_))));
+    // No message 68 comes.
+    assert!(o.used && o.failures == 0 && o.attempt.is_none());
+    assert_eq!(pair(&g, &mut o, typed, "second", &w).err(), Some(PairError::Closed));
 }
 
 /// Wrong digits: the member's end finds the joiner's Ta wrong, sends no
@@ -192,10 +217,11 @@ fn a_pairing_by_a_qr_invitation_proves_nothing_for_a_leaf() {
     m.confirm(&r.send, &mut o, NOW).unwrap();
     let (w, set) = admitted(&mut g);
     let frames = m.welcome(&w, &[]).unwrap();
+    m.welcomed(&mut o, NOW).unwrap();
     let Joined::Done(a) = j.take(&frames[0], NOW).unwrap() else { panic!("no parts") };
     assert_eq!(a.set.digest(), set.digest());
     assert!(j.proven().is_none(), "a Proven comes only from a home window");
-    m.done(&a.send, &mut o, NOW).unwrap();
+    m.done(&a.send).unwrap();
     assert!(o.used);
 }
 

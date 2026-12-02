@@ -6,7 +6,7 @@ X-Nemo-Application-Type=silica-qt5
 Icon=tools.cbb.aurora
 Exec=/usr/bin/tools.cbb.aurora
 Name=CBB
-X-Share-Methods=text;files
+X-Share-Methods=text;secret;files
 
 [X-Application]
 Permissions=Internet;Camera;UserDirs;Bluetooth
@@ -15,6 +15,11 @@ ApplicationName=aurora
 
 [X-Share Method text]
 Description=Send to the group
+Capabilities=text/plain
+SupportsMultipleFiles=no
+
+[X-Share Method secret]
+Description=Send as a secret
 Capabilities=text/plain
 SupportsMultipleFiles=no
 

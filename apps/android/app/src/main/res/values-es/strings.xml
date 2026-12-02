@@ -139,7 +139,7 @@
     <string name="error_old_key">La clave de grupo de este teléfono la creó una versión anterior de la app. Abandona el grupo en este teléfono y vuelve a configurarlo.</string>
     <string name="error_paste_refused">El dispositivo no pegó.</string>
     <string name="error_refused">El ordenador lo rechazó. Vuelve a ejecutar cbb pair en él.</string>
-    <string name="error_root_leaves">Este teléfono es el dispositivo principal del grupo, y el grupo tiene otros dispositivos. Quítalos antes, o deja que un teléfono administrador mueva el grupo a sí mismo.</string>
+    <string name="error_root_leaves">Este teléfono es el dispositivo principal del grupo, y el grupo tiene otros dispositivos. Quítalos antes, o mueve el grupo a otro dispositivo con su clave de recuperación.</string>
     <string name="error_rootless">Este ordenador está instalado sin root, así que cualquiera de sus programas puede leer sus claves. Nunca puede ser administrador.</string>
     <string name="error_timed_out">Ningún teléfono escaneó el código en cinco minutos. Vuelve a intentarlo.</string>
     <string name="error_too_many_codes">Demasiados códigos incorrectos. Vuelve a intentarlo con un código nuevo.</string>
@@ -284,7 +284,7 @@
     <string name="make_admin_body">Entonces podrá añadir y quitar dispositivos con cbb pair y cbb remove. Sus claves están en un archivo del ordenador: quien copie ese archivo puede actuar como administrador hasta que otro administrador lo quite. Hazlo solo con un ordenador que mantengas seguro.</string>
     <string name="make_admin_files_body">Entonces el grupo permite que las claves en archivos sean administradores y hubs (Ajustes, Claves de administrador).</string>
     <string name="make_admin_hardware_body">Entonces podrá añadir y quitar dispositivos con cbb pair y cbb remove. Sus claves están en su hardware, que nunca las deja salir.</string>
-    <string name="make_admin_phone_body">Así podrá añadir y quitar dispositivos, y mover el grupo a sí mismo si se pierde este teléfono.</string>
+    <string name="make_admin_phone_body">Así podrá añadir y quitar dispositivos.</string>
     <string name="make_admin_title">¿Hacer administrador a %1$s?</string>
     <string name="make_hub">Convertirlo en hub</string>
     <string name="make_hub_body">Entonces tus dispositivos llegan al grupo a través de él cuando están fuera de casa, por el reenviador del proyecto en cbb.tools. La sincronización fuera de casa ya debe estar activada allí; solo su propio usuario la activa.</string>
@@ -371,7 +371,7 @@
     <string name="push_neutral">Hay algo nuevo en tu grupo. Abre la app.</string>
     <string name="push_new_copy">Nueva copia</string>
     <string name="push_no_distributor">No hay ningún distribuidor de UnifiedPush instalado. Instala uno, como ntfy, para recibir avisos con la app cerrada.</string>
-    <string name="push_note">Un aviso sellado pasa por el servicio de notificaciones push de tu teléfono; solo este teléfono lo abre, y ni ese servicio ni el de CBB ven tus copias.</string>
+    <string name="push_note">Un aviso sellado pasa por el servicio de notificaciones push de tu teléfono; solo este teléfono lo abre, y ni ese servicio ni el de CBB ven tus copias. Sí conocen el token de notificaciones de este teléfono, la dirección del dispositivo que lo envía y cuándo.</string>
     <string name="push_problem">No se pudieron configurar los avisos con la app cerrada.</string>
     <string name="push_secret">Se copió un secreto. Abre la app para verlo.</string>
     <string name="push_switch">Avisarme cuando la app esté cerrada</string>
@@ -437,7 +437,6 @@
     <string name="relay_with">En el relé; dispositivos del grupo allí: %1$d.</string>
     <string name="remove">Quitar</string>
     <string name="remove_body">Ya no se sincronizará con tus dispositivos. Para añadirlo de nuevo, vuelve a escanear su código QR.</string>
-    <string name="remove_root_body">Creó el grupo. Este teléfono mueve el grupo a sí mismo con una clave nueva, y los demás dispositivos lo siguen.</string>
     <string name="remove_title">¿Quitar %1$s?</string>
     <string name="removed">Quitado. Los demás dispositivos lo rechazan a partir de ahora.</string>
     <string name="removed_self_text">Los dispositivos del grupo lo rechazan ahora. Abandona el grupo para borrar sus claves aquí; después podrá unirse de nuevo a un grupo.</string>
@@ -464,6 +463,7 @@
     <string name="saved_to_gallery">Guardado en la galería, en el álbum CBB.</string>
     <string name="search_devices">Buscar dispositivos</string>
     <string name="send">Enviar</string>
+    <string name="send_as_secret">Enviar como secreto</string>
     <string name="send_copy">Enviar lo que copié</string>
     <string name="send_share">Enviar a los ordenadores</string>
     <string name="sent">Enviado a los ordenadores.</string>
@@ -554,6 +554,8 @@
     <string name="watch_title">Reloj Wear OS</string>
     <string name="why_admins_conflict_d">En el dispositivo principal del grupo, decide en sus avisos.</string>
     <string name="why_admins_conflict_t">Dos administradores no coinciden sobre un dispositivo: el grupo espera a su dispositivo principal.</string>
+    <string name="why_admits_conflict_d">En el dispositivo principal, admite tú el dispositivo, elimínalo o quita a uno de los dos administradores.</string>
+    <string name="why_admits_conflict_t">Bloqueados hasta que decida el dispositivo principal: %1$s. Dos administradores los admitieron de forma distinta.</string>
     <string name="why_alone_d">Enciende otro dispositivo del grupo.</string>
     <string name="why_alone_t">Conectado, pero ningún otro dispositivo del grupo está en línea.</string>
     <string name="why_also">Además</string>

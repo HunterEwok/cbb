@@ -23,7 +23,7 @@ pub const RULE_GUEST: Rule = Rule::field("guest/shape");
 pub const MAX_DATA: usize = 16384;
 
 /// What a `guest` message says.
-#[derive(Clone, PartialEq, Eq, Debug)]
+#[derive(Clone, PartialEq, Eq)]
 pub enum Op {
     /// Admin to hub: let this guest in until `expires_ms`, for the
     /// invitation `invite`.
@@ -41,6 +41,25 @@ pub enum Op {
     Admitted { device: [u8; 16] },
     /// Admin to hub: the invitation ended without a device.
     Close,
+}
+
+impl core::fmt::Debug for Op {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Op::Open { psk, expires_ms, invite } => f
+                .debug_struct("Open")
+                .field("psk", &crate::secret::Redacted(psk.len()))
+                .field("expires_ms", expires_ms)
+                .field("invite", invite)
+                .finish(),
+            Op::Opened { offer } => f.debug_struct("Opened").field("offer", offer).finish(),
+            Op::Refused { reason } => f.debug_struct("Refused").field("reason", reason).finish(),
+            Op::Data { conn, data } => f.debug_struct("Data").field("conn", conn).field("data", data).finish(),
+            Op::End { conn } => f.debug_struct("End").field("conn", conn).finish(),
+            Op::Admitted { device } => f.debug_struct("Admitted").field("device", device).finish(),
+            Op::Close => f.write_str("Close"),
+        }
+    }
 }
 
 /// A `guest` message: what it says about the guest with the key.
@@ -114,6 +133,24 @@ impl Guest {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The guest's one-time keys never show in Debug, in a message or in an
+    /// invitation's path.
+    #[test]
+    fn debug_shows_no_guest_key() {
+        let op = Op::Open { psk: [0xab; 32], expires_ms: 1, invite: [3; 16] };
+        let shown = alloc::format!("{op:?}");
+        assert!(shown.contains("<32 secret bytes>") && !shown.contains("171"), "{shown}");
+        let path = crate::join::invitation::Path {
+            kind: crate::join::invitation::PathKind::Guest,
+            endpoints: alloc::vec!["192.0.2.1:8764".into()],
+            hub_key: None,
+            guest: Some(([0xab; 32], [0xcd; 32])),
+            obfuscation: None,
+        };
+        let shown = alloc::format!("{path:?}");
+        assert!(!shown.contains("171") && !shown.contains("205"), "{shown}");
+    }
 
     /// Each op reads back as written, and a message that lacks a field its
     /// op needs is refused.

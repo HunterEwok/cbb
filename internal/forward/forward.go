@@ -73,24 +73,30 @@ type Limits struct {
 	// over VLESS, which are also charged to their source like the others
 	// when the VLESS server knows it; 1024 if zero.
 	OverVLESS int
+	// Sessions and ClientSessions bound the sessions of one group and of
+	// one client address with it; 256 and 32 if zero. A new session past
+	// either takes the place of the oldest.
+	Sessions, ClientSessions int
 }
 
 // DefaultLimits are generous for clipboard texts and small enough that a
 // small server keeps many groups.
 var DefaultLimits = Limits{
-	Groups:      100_000,
-	Clients:     16,
-	Pending:     64,
-	PacketRate:  1000,
-	ByteRate:    2 << 20,
-	SourceRate:  10,
-	ScanRate:    500_000,
-	Connections: 256,
-	PerAddress:  16,
-	PerNetwork:  64,
-	PerWide:     256,
-	PerProvider: 1024,
-	OverVLESS:   1024,
+	Groups:         100_000,
+	Clients:        16,
+	Pending:        64,
+	PacketRate:     1000,
+	ByteRate:       2 << 20,
+	SourceRate:     10,
+	ScanRate:       500_000,
+	Connections:    256,
+	PerAddress:     16,
+	PerNetwork:     64,
+	PerWide:        256,
+	PerProvider:    1024,
+	OverVLESS:      1024,
+	Sessions:       256,
+	ClientSessions: 32,
 }
 
 // How long the forwarder remembers a handshake and a session. WireGuard
@@ -153,6 +159,7 @@ type reg struct {
 	hubEP     netip.AddrPort // where the hub's WireGuard port is reached; zero before its first hello
 	seen      chan netip.AddrPort
 	clients   map[netip.AddrPort]int // client addresses and their handshakes and sessions
+	sessions  map[*session]struct{}  // the group's sessions
 	waiting   int                    // handshakes that wait for the hub's answer
 	packets   bucket
 	bytes     bucket
@@ -336,6 +343,12 @@ func Listen(cfg Config) (*Forwarder, error) {
 	if f.limits.PerAddress <= 0 {
 		f.limits.PerAddress = DefaultLimits.PerAddress
 	}
+	if f.limits.Sessions <= 0 {
+		f.limits.Sessions = DefaultLimits.Sessions
+	}
+	if f.limits.ClientSessions <= 0 {
+		f.limits.ClientSessions = DefaultLimits.ClientSessions
+	}
 	if f.limits.PerNetwork <= 0 {
 		f.limits.PerNetwork = DefaultLimits.PerNetwork
 	}
@@ -402,12 +415,19 @@ func (f *Forwarder) VLESSPort() uint16 {
 }
 
 // Serve forwards packets and takes registrations until ctx is done or the
-// forwarder is closed.
+// forwarder is closed; when registrations can no longer be taken, it stops
+// and answers why.
 func (f *Forwarder) Serve(ctx context.Context) error {
 	f.wg.Add(3)
+	accepting := make(chan error, 1)
 	go func() {
 		defer f.wg.Done()
-		f.acceptRegistrations()
+		err := f.acceptRegistrations()
+		if err != nil {
+			f.logf("cbb forward: %v; stopping, for the service to start again", err)
+			f.Close()
+		}
+		accepting <- err
 	}()
 	go func() {
 		defer f.wg.Done()
@@ -424,6 +444,9 @@ func (f *Forwarder) Serve(ctx context.Context) error {
 	err := f.forward()
 	f.Close()
 	f.wg.Wait()
+	if aerr := <-accepting; aerr != nil {
+		return aerr
+	}
 	if ctx.Err() != nil {
 		return nil
 	}
@@ -521,8 +544,10 @@ func (f *Forwarder) fromHubLocked(r *reg, t byte, m []byte, n int, now time.Time
 		if old := f.byClient[ck]; old != nil {
 			f.dropSessionLocked(old)
 		}
+		f.roomForSessionLocked(r, pd.from)
 		s := &session{reg: r, client: pd.from, clientIdx: ck.idx, hubIdx: hubIdx, at: now}
 		f.byHubIdx[hubIdx], f.byClient[ck] = s, s
+		r.sessions[s] = struct{}{}
 		f.addClientLocked(r, pd.from)
 		return pd.from, true
 	case msgCookie:
@@ -552,17 +577,22 @@ func (f *Forwarder) fromClientLocked(from netip.AddrPort, p []byte, buf *[initia
 	}
 	switch messageType(p) {
 	case msgInitiation:
-		if !f.sourceLocked(from, now) {
-			return netip.AddrPort{}, false
-		}
 		// A client that has a handshake or a session with its group from
 		// this address makes its next handshakes from there too: they are
 		// checked against that group first, which costs no share of the
-		// scan budget.
+		// scan budget, and charged to that address with that group once
+		// their mac1 shows they are meant for it, so that handshakes forged
+		// from the address do not spend the client's own.
 		for r := range f.byAddr[from] {
-			if r.obf == nil && hasMac1(&r.mac1, p) {
+			if !r.closed && r.obf == nil && hasMac1(&r.mac1, p) {
+				if !f.sourceLocked(from, r.id, now) {
+					return netip.AddrPort{}, false
+				}
 				return f.initiationLocked(from, r, p, len(p), now)
 			}
+		}
+		if !f.sourceLocked(from, 0, now) {
+			return netip.AddrPort{}, false
 		}
 		if !f.scanLocked(from, len(f.regs), now) {
 			return netip.AddrPort{}, false
@@ -577,7 +607,7 @@ func (f *Forwarder) fromClientLocked(from netip.AddrPort, p []byte, buf *[initia
 		}
 	}
 	for r := range f.byAddr[from] {
-		if r.obf == nil {
+		if r.closed || r.obf == nil {
 			continue
 		}
 		switch t, m := open(r.obf, p, buf); t {
@@ -587,7 +617,7 @@ func (f *Forwarder) fromClientLocked(from netip.AddrPort, p []byte, buf *[initia
 			}
 		case msgInitiation:
 			if hasMac1(&r.mac1, m) {
-				if !f.sourceLocked(from, now) {
+				if !f.sourceLocked(from, r.id, now) {
 					return netip.AddrPort{}, false
 				}
 				return f.initiationLocked(from, r, m, len(p), now)
@@ -595,7 +625,7 @@ func (f *Forwarder) fromClientLocked(from netip.AddrPort, p []byte, buf *[initia
 		}
 	}
 	regs := f.byInit[len(p)]
-	if len(regs) == 0 || !f.sourceLocked(from, now) || !f.scanLocked(from, len(regs), now) {
+	if len(regs) == 0 || !f.sourceLocked(from, 0, now) || !f.scanLocked(from, len(regs), now) {
 		return netip.AddrPort{}, false
 	}
 	for _, r := range regs {
@@ -619,7 +649,7 @@ func (f *Forwarder) fromVLESSLocked(from netip.AddrPort, user string, p []byte, 
 	}
 	switch t, m := open(r.obf, p, buf); t {
 	case msgInitiation:
-		if !f.sourceLocked(from, now) || !hasMac1(&r.mac1, m) {
+		if !f.sourceLocked(from, 0, now) || !hasMac1(&r.mac1, m) {
 			return netip.AddrPort{}, false
 		}
 		return f.initiationLocked(from, r, m, len(p), now)
@@ -633,10 +663,13 @@ func (f *Forwarder) fromVLESSLocked(from netip.AddrPort, user string, p []byte, 
 
 // sourceKey is what the per-source handshake limit counts: an address,
 // or for what comes over VLESS the group's VLESS user ID, since all of it
-// comes from the forwarder's own address.
+// comes from the forwarder's own address; and the group, by its
+// registration's ID, of a handshake from an address that already has one
+// with it, 0 for any other.
 type sourceKey struct {
-	addr netip.Addr
-	user string
+	addr  netip.Addr
+	user  string
+	group uint64
 }
 
 // scanKey is the same for the budget of one network.
@@ -664,8 +697,8 @@ func (f *Forwarder) userOf(from netip.AddrPort) string {
 // group and drops the source used least recently when it is full; a
 // source that falls out starts again with a full bucket, so forged
 // addresses cannot keep a real one out.
-func (f *Forwarder) sourceLocked(from netip.AddrPort, now time.Time) bool {
-	k := sourceKey{addr: from.Addr(), user: f.userOf(from)}
+func (f *Forwarder) sourceLocked(from netip.AddrPort, group uint64, now time.Time) bool {
+	k := sourceKey{addr: from.Addr(), user: f.userOf(from), group: group}
 	src, ok := f.sources.get(k)
 	if !ok {
 		src = newBucket(f.limits.SourceRate, now)
@@ -790,9 +823,15 @@ func (f *Forwarder) helloLocked(from netip.AddrPort, h []byte) bool {
 	if r.hubEP == from {
 		return true
 	}
+	// A hello proves its registration, not where it comes from: it does
+	// not take the address of another group's hub, which keeps it until
+	// its own next hello moves it, nor that of a client with handshakes or
+	// sessions here.
 	if other := f.byHubEP[from]; other != nil && other != r {
-		// Two hubs cannot share a port; the newer hello wins.
-		other.hubEP = netip.AddrPort{}
+		return true
+	}
+	if len(f.byAddr[from]) > 0 {
+		return true
 	}
 	delete(f.byHubEP, r.hubEP)
 	r.hubEP = from
@@ -804,8 +843,38 @@ func (f *Forwarder) helloLocked(from netip.AddrPort, h []byte) bool {
 	return true
 }
 
+// roomForSessionLocked makes room for one more session of the client at
+// a with the group of r: past the group's or the address's bound, the
+// oldest such session goes, as a session whose index another took does.
+func (f *Forwarder) roomForSessionLocked(r *reg, a netip.AddrPort) {
+	for {
+		var oldest, oldestOfClient *session
+		ofClient := 0
+		for s := range r.sessions {
+			if oldest == nil || s.at.Before(oldest.at) {
+				oldest = s
+			}
+			if s.client == a {
+				ofClient++
+				if oldestOfClient == nil || s.at.Before(oldestOfClient.at) {
+					oldestOfClient = s
+				}
+			}
+		}
+		switch {
+		case ofClient >= f.limits.ClientSessions:
+			f.dropSessionLocked(oldestOfClient)
+		case len(r.sessions) >= f.limits.Sessions:
+			f.dropSessionLocked(oldest)
+		default:
+			return
+		}
+	}
+}
+
 // dropSessionLocked forgets a session.
 func (f *Forwarder) dropSessionLocked(s *session) {
+	delete(s.reg.sessions, s)
 	if f.byHubIdx[s.hubIdx] == s {
 		delete(f.byHubIdx, s.hubIdx)
 	}
@@ -842,15 +911,14 @@ func (f *Forwarder) dropRegLocked(r *reg) {
 	if f.byHubEP[r.hubEP] == r {
 		delete(f.byHubEP, r.hubEP)
 	}
-	for ck := range f.pending {
+	r.hubEP = netip.AddrPort{}
+	for ck, pd := range f.pending {
 		if ck.reg == r {
-			delete(f.pending, ck)
+			f.unpendLocked(ck, pd)
 		}
 	}
-	for _, s := range f.byHubIdx {
-		if s.reg == r {
-			f.dropSessionLocked(s)
-		}
+	for s := range r.sessions {
+		f.dropSessionLocked(s)
 	}
 	r.raw.Close()
 }

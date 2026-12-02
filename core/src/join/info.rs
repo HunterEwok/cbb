@@ -2,10 +2,11 @@
 // Copyright (C) 2026 HunterEwok
 
 //! The joiner's Info (format 11.2), in `ADa` of its first pairing message:
-//! what it says about itself. Nothing here is taken on its word except its
-//! name, system and kind: its key is the one TLS proved, an admin key needs
-//! its proof of possession, and where its keys are stored is never read
-//! from it (a store needs evidence the admitter checks itself).
+//! what it says about itself. Its key is the one TLS proved and an admin
+//! key needs its proof of possession; its name, system and kind are taken
+//! on its word, and so is a hardware key store, which is recorded as
+//! hardware and never as proven (a proven store needs evidence the
+//! admitter checks itself).
 
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
@@ -44,12 +45,6 @@ pub struct Info {
     /// 2 hardware, 3 rootless); 0 when it does not say. Without evidence the
     /// admitter takes its word for hardware (format 11.2).
     pub store: u64,
-}
-
-/// Reports whether a name may stand in a record: 1 to 64 bytes, no control
-/// character (format 4.1).
-pub fn valid_name(s: &str) -> bool {
-    !s.is_empty() && s.len() <= 64 && !s.chars().any(|c| c.is_control())
 }
 
 impl Info {
@@ -121,7 +116,7 @@ impl Info {
     pub fn decode(b: &[u8]) -> Result<Info, Rule> {
         let v = crate::msg::read_map(&crate::msg::tables::INFO, &cbor::decode(b)?)?;
         let name = v.get(1).and_then(Value::as_text).ok_or(RULE_NAME)?;
-        if !valid_name(name) {
+        if !crate::format::name_ok(name) {
             return Err(RULE_NAME);
         }
         let os = opt_uint(&v, 2)?;

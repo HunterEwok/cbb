@@ -24,6 +24,7 @@ Page {
                 description: page.device ? page.device.name : ""
             }
             Label {
+                textFormat: Text.PlainText
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
@@ -47,6 +48,7 @@ Page {
                         pageStack.pop()
                     }
                     Label {
+                        textFormat: Text.PlainText
                         x: Theme.horizontalPageMargin
                         width: parent.width - 2 * Theme.horizontalPageMargin
                         anchors.verticalCenter: parent.verticalCenter

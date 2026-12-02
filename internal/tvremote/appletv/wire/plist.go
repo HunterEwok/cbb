@@ -262,7 +262,13 @@ func (r *plistReader) count(at uint64, low byte) (n, next uint64, err error) {
 	if err != nil {
 		return 0, 0, err
 	}
-	return readBE(v), at + 2 + w, nil
+	// No object holds more entries, characters or bytes than the list has
+	// bytes: refused here, before a count is multiplied by a size.
+	n = readBE(v)
+	if n > uint64(len(r.b)) {
+		return 0, 0, fmt.Errorf("%w: a count past the list's end", ErrPlist)
+	}
+	return n, at + 2 + w, nil
 }
 
 func (r *plistReader) object(i uint64, depth int) (any, error) {

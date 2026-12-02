@@ -506,6 +506,13 @@ public nonisolated struct Cbb_Api_V1_EngineConfig: Sendable {
   /// hardware (the group records the device's key level).
   public var keysInFile: Bool = false
 
+  /// 32 bytes the host keeps in its system's key store for this device
+  /// only (the iPhone's keychain, Android's Keystore), never in dir: the
+  /// engine wraps the key its files are sealed under with it, so that dir
+  /// alone, as a backup carries it, opens nothing. Empty for a host with
+  /// no key store; the same key at every open.
+  public var folderKey: Data = Data()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated struct Fake: Sendable {
@@ -1126,7 +1133,7 @@ nonisolated extension Cbb_Api_V1_Settings: SwiftProtobuf.Message, SwiftProtobuf.
 
 nonisolated extension Cbb_Api_V1_EngineConfig: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".EngineConfig"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}dir\0\u{1}name\0\u{1}os\0\u{3}os_version\0\u{1}version\0\u{1}errors\0\u{3}device_key\0\u{3}group_key\0\u{1}host\0\u{1}peers\0\u{3}no_mdns\0\u{1}fake\0\u{3}keys_in_file\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}dir\0\u{1}name\0\u{1}os\0\u{3}os_version\0\u{1}version\0\u{1}errors\0\u{3}device_key\0\u{3}group_key\0\u{1}host\0\u{1}peers\0\u{3}no_mdns\0\u{1}fake\0\u{3}keys_in_file\0\u{3}folder_key\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1147,6 +1154,7 @@ nonisolated extension Cbb_Api_V1_EngineConfig: SwiftProtobuf.Message, SwiftProto
       case 11: try { try decoder.decodeSingularBoolField(value: &self.noMdns) }()
       case 12: try { try decoder.decodeSingularMessageField(value: &self._fake) }()
       case 13: try { try decoder.decodeSingularBoolField(value: &self.keysInFile) }()
+      case 14: try { try decoder.decodeSingularBytesField(value: &self.folderKey) }()
       default: break
       }
     }
@@ -1196,6 +1204,9 @@ nonisolated extension Cbb_Api_V1_EngineConfig: SwiftProtobuf.Message, SwiftProto
     if self.keysInFile != false {
       try visitor.visitSingularBoolField(value: self.keysInFile, fieldNumber: 13)
     }
+    if !self.folderKey.isEmpty {
+      try visitor.visitSingularBytesField(value: self.folderKey, fieldNumber: 14)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1213,6 +1224,7 @@ nonisolated extension Cbb_Api_V1_EngineConfig: SwiftProtobuf.Message, SwiftProto
     if lhs.noMdns != rhs.noMdns {return false}
     if lhs._fake != rhs._fake {return false}
     if lhs.keysInFile != rhs.keysInFile {return false}
+    if lhs.folderKey != rhs.folderKey {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

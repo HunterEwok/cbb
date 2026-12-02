@@ -359,6 +359,19 @@ fn a_copy_with_images_brings_its_blob_and_it_opens() {
     let gone = sealed::Blob { sha256: [9; 32], ..blob };
     let err = a.fetch(&gone, &got.from, 100 << 20).unwrap_err();
     assert!(err.to_string().contains("does not hold"), "{err}");
+    // A fetch takes chunks and `missing` only from the peer it asked: a
+    // chunk from another device, of the right blob at the right offset,
+    // is never kept.
+    let (tx, rx) = mpsc::sync_channel(4);
+    let stranger = DeviceId([0x55; 16]);
+    let chunk = crate::wire::Chunk { sha256: [9; 32], offset: 0, data: vec![1; 64] };
+    tx.send(media::Got::Chunk(stranger, chunk)).unwrap();
+    tx.send(media::Got::Missing(stranger)).unwrap();
+    tx.send(media::Got::Missing(got.from)).unwrap();
+    let part = a.dir.join("part-of-nine");
+    let err = a.fetch_from(&got.from, &[9; 32], 64, &part, &rx).unwrap_err();
+    assert!(err.to_string().contains("does not hold"), "{err}");
+    assert_eq!(std::fs::metadata(&part).unwrap().len(), 0, "a stranger's chunk was kept");
     a.close();
     b.close();
 }
@@ -378,6 +391,59 @@ fn the_root_commands_a_member_and_gets_its_result() {
     assert_eq!(r.status, 1);
     assert_eq!(r.by, b.device());
     assert_eq!(rx.recv_timeout(Duration::from_secs(5)).unwrap(), cbb_core::commands::COMMAND_UNMUTE);
+    a.close();
+    b.close();
+}
+
+/// A result is taken only from the connection its command went to, and
+/// is by that connection's device whatever the message says.
+#[test]
+fn a_result_counts_only_from_the_device_commanded() {
+    let (a, b) = two("result");
+    connect(&a, &b);
+    until("the connection", || a.connected().contains(&b.device()));
+    let stranger = DeviceId([0x55; 16]);
+    let (tx, rx) = mpsc::sync_channel(1);
+    a.waiting.lock().unwrap().insert([1; 16], (stranger, tx));
+    let (tx2, rx2) = mpsc::sync_channel(1);
+    a.waiting.lock().unwrap().insert([2; 16], (b.device(), tx2));
+    assert!(b.send_to(&a.device(), result_frame(&[1; 16], &stranger, 1, "")));
+    assert!(b.send_to(&a.device(), result_frame(&[2; 16], &stranger, 1, "")));
+    let r = rx2.recv_timeout(Duration::from_secs(10)).unwrap();
+    assert_eq!((r.by, r.status), (b.device(), 1));
+    assert!(rx.try_recv().is_err(), "a result came from a device not commanded");
+    assert!(a.waiting.lock().unwrap().contains_key(&[1; 16]));
+    a.close();
+    b.close();
+}
+
+/// The hub takes a member connection from its tunnel only from the device
+/// whose tunnel address it came from.
+#[cfg(feature = "tunnel")]
+#[test]
+fn a_tunneled_connection_is_of_the_device_of_its_tunnel_address() {
+    let (a, b) = two("tunneled");
+    let take = |from: std::net::Ipv6Addr| {
+        let ln = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = ln.local_addr().unwrap();
+        let a2 = a.clone();
+        let taken = std::thread::spawn(move || {
+            let (sock, _) = ln.accept().unwrap();
+            a2.accept_tunneled(sock, from).map_err(|e| e.to_string())
+        });
+        let b2 = b.clone();
+        let ad = a.device();
+        std::thread::spawn(move || {
+            let _ = b2.dial(addr, Some(ad));
+        });
+        taken
+    };
+    let other = crate::tunnel::addr(&hex(&a.device().0)).unwrap();
+    let err = take(other).join().unwrap().unwrap_err();
+    assert!(err.contains("another device's tunnel"), "{err}");
+    let own = crate::tunnel::addr(&hex(&b.device().0)).unwrap();
+    let _taken = take(own);
+    until("the connection", || a.connected().contains(&b.device()));
     a.close();
     b.close();
 }
@@ -459,8 +525,8 @@ fn the_member_port_takes_members_and_pairings() {
     let addr = ln.local_addr().unwrap();
     let (tx, rx) = mpsc::channel();
     let tx = Mutex::new(tx);
-    a.on_pair(Some(Box::new(move |_sock, _s, _x| {
-        let _ = tx.lock().unwrap().send(());
+    a.on_pair(Some(Box::new(move |p| {
+        let _ = tx.lock().unwrap().send(p.first);
     })));
     let a2 = a.clone();
     std::thread::spawn(move || {
@@ -488,11 +554,23 @@ fn the_member_port_takes_members_and_pairings() {
         &tls::clock(),
     )
     .unwrap();
-    let sock = TcpStream::connect(addr).unwrap();
-    sock.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
-    let mut s = tls::Session::client(Arc::new(ccfg), bykey::unsent_name()).unwrap();
-    tls::handshake(&mut s, &sock, "the handshake").unwrap();
-    rx.recv_timeout(Duration::from_secs(10)).expect("the pairing reached the window");
+    let pairing = || {
+        let sock = TcpStream::connect(addr).unwrap();
+        sock.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+        let mut s = tls::Session::client(Arc::new(ccfg.clone()), bykey::unsent_name()).unwrap();
+        tls::handshake(&mut s, &sock, "the handshake").unwrap();
+        tls::Stream::new(s, sock)
+    };
+    // One that sends nothing does not reach it, nor keeps another out.
+    let _silent = pairing();
+    let mut joiner = pairing();
+    // A frame of the smallest grid size: the window reads its length.
+    let mut first = vec![0, 0, 0, 64];
+    first.resize(4 + 64, 0);
+    std::io::Write::write_all(&mut joiner, &first).unwrap();
+    let got = rx.recv_timeout(Duration::from_secs(10)).expect("the pairing reached the window");
+    assert_eq!(got, first, "the window gets the first frame");
+    assert!(rx.recv_timeout(Duration::from_millis(200)).is_err(), "the silent one reached the window");
     // A stranger on the member protocol is refused.
     let ccfg = bykey::client(
         &bykey::OwnKey::pkcs8(&der).unwrap(),
@@ -862,6 +940,77 @@ fn a_stranger_gets_nothing_by_an_intro() {
     assert!(got.is_err(), "a took a stranger: {got:?}");
     assert_eq!(a.set().lock().unwrap().digest(), before, "a kept something of a stranger's intro");
     assert!(!lines.lock().unwrap().iter().any(|l| l.contains("took the intro of")));
+    a.close();
+    s.close();
+}
+
+/// Keys this device does not know wait for their intro a few at a time:
+/// a place is given back when its connection ends.
+#[test]
+fn few_unknown_keys_wait_for_their_intro_at_once() {
+    let n = AtomicUsize::new(0);
+    let held: Vec<_> = (0..MAX_INTROS_WAITING).map(|_| Waiting::take(&n, MAX_INTROS_WAITING).unwrap()).collect();
+    assert!(Waiting::take(&n, MAX_INTROS_WAITING).is_none(), "one more than the bound");
+    drop(held);
+    assert_eq!(n.load(Ordering::SeqCst), 0);
+    assert!(Waiting::take(&n, MAX_INTROS_WAITING).is_some());
+}
+
+/// An intro's frame is read to the widest intro, not to the member frame.
+#[test]
+fn an_intro_frame_is_bounded_by_the_widest_intro() {
+    let limit = cbb_core::join::intro::MAX_FRAME;
+    assert!(limit < cbb_core::format::frame::LIMIT_MEMBER);
+    let big = (cbb_core::format::frame::LIMIT_MEMBER as u32).to_be_bytes();
+    let err = media::read_limited(&mut &big[..], limit).err().unwrap();
+    assert!(format!("{err}").contains("frame/grid"), "{err}");
+}
+
+/// A group halted for good (two changes at one step of the recovery
+/// chain) lets any key connect, but only to exchange the records: it
+/// becomes no connected device, and gets no member's connection.
+#[test]
+fn a_halted_group_only_exchanges_records() {
+    let (a0, _b, lines) = joined_later("halted");
+    let da = a0.dir.clone();
+    a0.close();
+    let local = crate::set::local_key(&da).unwrap();
+    let mut set = crate::set::load(&da, &local).unwrap().unwrap();
+    let (k1, k2) = crate::writers::recovery_keys(&[1; 32]).unwrap();
+    let me = own(&da).member_key().device_id();
+    let now = crate::uptime::wall_ms() as u64;
+    let mut other = set.clone();
+    crate::writers::recover(&mut set, &k1, &k2, &K(SigningKey::from_slice(&[11; 32]).unwrap()), &me, &[], now).unwrap();
+    let w =
+        crate::writers::recover(&mut other, &k1, &k2, &K(SigningKey::from_slice(&[12; 32]).unwrap()), &me, &[], now)
+            .unwrap();
+    for l in other.lists() {
+        let _ = set.insert_list(l);
+    }
+    set.insert_all(core::iter::once(w.record).chain(w.first));
+    assert!(set.state().halted(), "two changes at one step halt the group");
+    crate::set::save(&da, &set, &local).unwrap();
+    let l = lines.clone();
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(move |s: &str| l.lock().unwrap().push(s.to_string()));
+    let a = Mesh::open(&da, own(&da), log).unwrap();
+    // A stranger's key: a device the records do not name.
+    let ds = temp("halted-s");
+    crate::set::save(&ds, &set, &crate::set::local_key(&ds).unwrap()).unwrap();
+    let s = Mesh::open(&ds, own(&ds), Arc::new(|_| {})).unwrap();
+    let ln = TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = ln.local_addr().unwrap();
+    let a2 = a.clone();
+    let (tx, rx) = mpsc::channel();
+    std::thread::spawn(move || {
+        let (sock, _) = ln.accept().unwrap();
+        let _ = tx.send(a2.accept(sock).map_err(|e| e.details()));
+    });
+    let _ = s.dial(addr, Some(a.device()));
+    let _ = rx.recv_timeout(Duration::from_secs(20)).unwrap();
+    assert!(a.connected().is_empty(), "a halted group took a stranger as a device");
+    let lines = lines.lock().unwrap();
+    assert!(lines.iter().any(|l| l.contains("the records' exchange with")), "{lines:?}");
+    assert!(!lines.iter().any(|l| l.contains("connected to")), "{lines:?}");
     a.close();
     s.close();
 }

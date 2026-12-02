@@ -21,8 +21,21 @@ Dialog {
 
     canAccept: pin.text.length >= minLength && allowed && (!fresh || again.text === pin.text)
 
-    onAccepted: app.enterPin(pin.text)
-    onRejected: app.cancelPin()
+    onAccepted: {
+        app.enterPin(pin.text)
+        clear()
+    }
+    onRejected: {
+        app.cancelPin()
+        clear()
+    }
+
+    // The fields forget the PIN once it went to the app, which wipes its
+    // own bytes of it after the TEE took them.
+    function clear() {
+        pin.text = ""
+        again.text = ""
+    }
 
     Column {
         width: parent.width
@@ -53,6 +66,7 @@ Dialog {
             EnterKey.onClicked: dialog.accept()
         }
         Label {
+            textFormat: Text.PlainText
             visible: dialog.fresh && pin.text.length > 0 && !dialog.allowed
             x: Theme.horizontalPageMargin
             width: parent.width - 2 * Theme.horizontalPageMargin
@@ -61,6 +75,7 @@ Dialog {
             text: qsTr("At least six digits, and not an easy one such as 123456 or 111111.")
         }
         Label {
+            textFormat: Text.PlainText
             visible: dialog.reason !== ""
             x: Theme.horizontalPageMargin
             width: parent.width - 2 * Theme.horizontalPageMargin
@@ -69,6 +84,7 @@ Dialog {
             text: dialog.reason
         }
         Label {
+            textFormat: Text.PlainText
             visible: dialog.triesLeft >= 0
             x: Theme.horizontalPageMargin
             width: parent.width - 2 * Theme.horizontalPageMargin
@@ -81,6 +97,7 @@ Dialog {
                   : qsTr("Wrong PIN. Tries left: %1.").arg(dialog.triesLeft)
         }
         Label {
+            textFormat: Text.PlainText
             x: Theme.horizontalPageMargin
             width: parent.width - 2 * Theme.horizontalPageMargin
             wrapMode: Text.Wrap

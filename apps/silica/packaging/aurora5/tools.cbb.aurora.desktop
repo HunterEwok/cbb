@@ -8,7 +8,7 @@ Icon=tools.cbb.aurora
 # screenshots start the app with cbb-showcase: (src/main.cpp).
 Exec=/usr/bin/tools.cbb.aurora %U
 Name=CBB
-X-Share-Methods=text;files
+X-Share-Methods=text;secret;files
 
 [X-Application]
 Permissions=Internet;Camera;UserDirs;Bluetooth
@@ -17,6 +17,11 @@ ApplicationName=aurora
 
 [X-Share Method text]
 Description=Send to the group
+Capabilities=text/plain
+SupportsMultipleFiles=no
+
+[X-Share Method secret]
+Description=Send as a secret
 Capabilities=text/plain
 SupportsMultipleFiles=no
 

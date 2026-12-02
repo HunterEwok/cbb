@@ -13,9 +13,11 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/netip"
+	"syscall"
 	"time"
 
 	"github.com/HunterEwok/cbb/internal/blind"
@@ -77,23 +79,34 @@ func serverKeyOf(certs []*x509.Certificate) ([32]byte, error) {
 	return blind.KeyHash(blind.AlgES256, pub), nil
 }
 
-// acceptRegistrations takes the hubs' TLS connections.
-func (f *Forwarder) acceptRegistrations() {
+// acceptRegistrations takes the hubs' TLS connections. After an error that
+// passes (no file descriptor free, a connection gone before it was taken)
+// it waits and tries again, as net/http does, a little longer each time up
+// to a second; another error ends it, and it answers that error, so that
+// Serve returns it and the service is started again.
+func (f *Forwarder) acceptRegistrations() error {
+	var pause time.Duration
 	for {
 		conn, err := f.tcp.Accept()
 		if err != nil {
 			select {
 			case <-f.done:
-				return
+				return nil
 			default:
 			}
-			var ne net.Error
-			if errors.As(err, &ne) && ne.Timeout() {
-				continue
+			if !passingAcceptError(err) {
+				return fmt.Errorf("accepting registrations: %w", err)
 			}
-			f.logf("cbb forward: accepting registrations: %v", err)
-			return
+			pause = min(max(2*pause, 5*time.Millisecond), time.Second)
+			f.logf("cbb forward: accepting registrations: %v; trying again in %v", err, pause)
+			select {
+			case <-f.done:
+				return nil
+			case <-time.After(pause):
+			}
+			continue
 		}
+		pause = 0
 		var from netip.Addr
 		if ta, ok := conn.RemoteAddr().(*net.TCPAddr); ok {
 			from = ta.AddrPort().Addr().Unmap()
@@ -116,9 +129,25 @@ func (f *Forwarder) acceptRegistrations() {
 				f.from.Remove(from, 1)
 				f.mu.Unlock()
 			}()
-			f.serveRegistration(conn, false)
+			f.serveRegistration(conn, false, from)
 		}()
 	}
+}
+
+// passingAcceptError reports whether an error of Accept passes: a timeout,
+// no file descriptor or buffer free, or a connection that ended before it
+// was taken.
+func passingAcceptError(err error) bool {
+	var ne net.Error
+	if errors.As(err, &ne) && ne.Timeout() {
+		return true
+	}
+	for _, e := range []error{syscall.EMFILE, syscall.ENFILE, syscall.ENOBUFS, syscall.ENOMEM, syscall.ECONNABORTED, syscall.ECONNRESET} {
+		if errors.Is(err, e) {
+			return true
+		}
+	}
+	return false
 }
 
 // registrationOverVLESS takes a hub's registration that came over VLESS,
@@ -176,14 +205,18 @@ func (f *Forwarder) registrationOverVLESS(conn net.Conn, from netip.Addr) {
 		}
 		f.mu.Unlock()
 	}()
-	f.serveRegistration(conn, !known)
+	if !known {
+		from = netip.Addr{}
+	}
+	f.serveRegistration(conn, !known, from)
 }
 
 // serveRegistration registers one hub and holds its registration while the
 // connection lasts; unknown is a registration over VLESS from an address
-// not known, counted in vlessSet while it is set up.
-func (f *Forwarder) serveRegistration(raw net.Conn, unknown bool) {
-	r, err := f.register(raw)
+// not known, counted in vlessSet while it is set up. from pays for what the
+// registration adds to the table of versions.
+func (f *Forwarder) serveRegistration(raw net.Conn, unknown bool, from netip.Addr) {
+	r, err := f.register(raw, from)
 	f.mu.Lock()
 	f.setting--
 	if unknown {
@@ -201,8 +234,11 @@ func (f *Forwarder) serveRegistration(raw net.Conn, unknown bool) {
 	}()
 	gone := make(chan struct{})
 	go func() {
-		// The hub sends nothing more; reading tells when it goes.
-		_, _ = io.Copy(io.Discard, r.conn)
+		// The hub sends nothing more (docs/protocol.md, section 13): reading
+		// tells when it goes, and a byte it sends all the same ends the
+		// registration, so that nothing is read past the setup's limit.
+		var b [1]byte
+		_, _ = r.conn.Read(b[:])
 		close(gone)
 	}()
 	for {
@@ -224,7 +260,7 @@ func (f *Forwarder) serveRegistration(raw net.Conn, unknown bool) {
 // hub's server key, then the hub's registration: the proof that it holds
 // its WireGuard key, bound to this TLS session, and its group's hubs'
 // credential that lists the server key.
-func (f *Forwarder) register(raw net.Conn) (*reg, error) {
+func (f *Forwarder) register(raw net.Conn, from netip.Addr) (*reg, error) {
 	raw.SetDeadline(time.Now().Add(setupTimeout))
 	tc := tls.Server(raw, f.tlsCfg)
 	if err := tc.Handshake(); err != nil {
@@ -286,14 +322,14 @@ func (f *Forwarder) register(raw net.Conn) (*reg, error) {
 	if err != nil {
 		return refuse(err.Error())
 	}
-	if err := f.versions.check(cred, remoteAddr(raw)); err != nil {
+	if err := f.versions.check(cred, from); err != nil {
 		return refuse(err.Error())
 	}
 	tag := credentialTag(cred.tag)
 	if f.refused.Refused(tag) {
 		return refuse(refused.Message)
 	}
-	r := &reg{tag: tag, obf: c.Obfuscation, vlessID: c.VLESS, seen: make(chan netip.AddrPort, 1), clients: map[netip.AddrPort]int{}, conn: tc, raw: raw}
+	r := &reg{tag: tag, obf: c.Obfuscation, vlessID: c.VLESS, seen: make(chan netip.AddrPort, 1), clients: map[netip.AddrPort]int{}, sessions: map[*session]struct{}{}, conn: tc, raw: raw}
 	r.key = c.Key
 	r.mac1 = mac1Key(r.key)
 	hk, err := cs.ExportKeyingMaterial(helloLabel, nil, 32)
@@ -379,8 +415,9 @@ func (f *Forwarder) register(raw net.Conn) (*reg, error) {
 		f.byInit[initSize(r.obf)] = append(f.byInit[initSize(r.obf)], r)
 	}
 	f.mu.Unlock()
-	if err := f.versions.keep(cred, remoteAddr(raw)); errors.Is(err, errTableFull) {
-		// Another registration took the room meanwhile.
+	if err := f.versions.keep(cred, from); errors.Is(err, errTableFull) || errors.Is(err, errAnotherKey) || errors.Is(err, errOlder) {
+		// Another registration took the room, or a newer credential the
+		// period, meanwhile.
 		f.mu.Lock()
 		f.dropRegLocked(r)
 		f.mu.Unlock()
@@ -396,15 +433,6 @@ func (f *Forwarder) register(raw net.Conn) (*reg, error) {
 	}
 	raw.SetDeadline(time.Time{})
 	return r, nil
-}
-
-// remoteAddr is the address a connection came from, the zero address if it
-// has none.
-func remoteAddr(c net.Conn) netip.Addr {
-	if ta, ok := c.RemoteAddr().(*net.TCPAddr); ok {
-		return ta.AddrPort().Addr().Unmap()
-	}
-	return netip.Addr{}
 }
 
 // shown is what the forwarder keeps of a hub's credential: the period's

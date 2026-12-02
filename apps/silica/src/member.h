@@ -158,8 +158,9 @@ public:
     // Copy on the main page's last received line: the group's copy into
     // the clipboard, if it is still the group's latest.
     Q_INVOKABLE void copyReceived();
-    // Sends a text shared to the app, as a copy of this phone.
-    Q_INVOKABLE void sendText(const QString &text);
+    // Sends a text shared to the app, as a copy of this phone; as a secret
+    // when the user chose Send as a secret in the share menu.
+    Q_INVOKABLE void sendText(const QString &text, bool secret = false);
     // Sends images or files shared to the app (absolute paths), up to
     // maxSendBytes together.
     Q_INVOKABLE void sendFiles(const QStringList &paths);
@@ -229,7 +230,7 @@ private:
     void took(const QByteArray &id);
     void sendImage(const QByteArray &png);
     // Sends a text the clipboard held, as the opening decided.
-    void sendBoardText(const QString &text);
+    void sendBoardText(const QString &text, bool secret = false);
     // Sends images or files as one copy, up to maxSendBytes together, and
     // returns its ID in hex, or none with failure set.
     QString copyMedia(const QStringList &paths, Failure *failure);
@@ -260,6 +261,13 @@ private:
     // compares the copy by, its file's hash.
     QString m_ownRead;
     QString m_ownKey;
+    // The clipboard as the app last saw it: Aurora has no change count, so
+    // opening compares the clipboard with it to tell a copy made since
+    // (D-128). It stays in memory only, since anything kept of a text on
+    // disk would give a short secret back; after a start, the first opening
+    // sends what the clipboard holds.
+    QString m_seen;
+    void seen(const QString &key);
     bool m_fetching = false;
     bool m_paused = false;
     QDateTime m_pausedUntil;

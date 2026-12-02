@@ -12,6 +12,19 @@
           "parameters": { "action": "sync" }
         }
       ]
+    },
+    {
+      "shortcutId": "secret",
+      "label": "$string:send_as_secret",
+      "icon": "$media:icon",
+      "wants": [
+        {
+          "bundleName": "tools.cbb.ark",
+          "moduleName": "entry",
+          "abilityName": "EntryAbility",
+          "parameters": { "action": "secret" }
+        }
+      ]
     }
   ]
 }

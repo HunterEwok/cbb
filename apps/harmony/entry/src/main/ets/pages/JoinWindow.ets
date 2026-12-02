@@ -14,6 +14,7 @@ import { scanQr } from '../common/Scan';
 import { app } from '../model/AppModel';
 import { Joiner, WINDOW_QR } from '../model/Pairing06';
 import { BusyLine, ErrorText, NORMAL_BUTTON, PageTitle } from '../components/Common';
+import { keepPrivate } from '../common/Private';
 
 @Entry
 @ComponentV2
@@ -25,10 +26,16 @@ struct JoinWindow {
   // The last text dialed, for Try again.
   private last: string = '';
 
+  aboutToAppear(): void {
+    // What the person types or pastes is the window's code.
+    keepPrivate(getContext(this), true);
+  }
+
   aboutToDisappear(): void {
     if (app.joiner.state !== 'done') {
       app.joiner.stop();
     }
+    keepPrivate(getContext(this), false);
   }
 
   @Monitor('joining.state')

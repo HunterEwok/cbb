@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# The Mac app's Xcode project, for XcodeGen: cd apps/macos && xcodegen generate.
+# The Mac app's Xcode project, for XcodeGen: sh apps/ios/xcodegen.sh apps/macos.
 # The generated CBBMac.xcodeproj and Info.plist are not committed.
 name: CBBMac
 options:

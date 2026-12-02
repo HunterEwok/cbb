@@ -28,9 +28,10 @@ web = ["tls", "dep:crypto-bigint", "dep:p384"]
 # fuzzing opens the readers of network input to the cargo fuzz targets in
 # fuzz/; nothing else turns it on.
 fuzzing = []
-# testkit opens the generator of groups at their ceilings (src/groupgen.rs) to
-# the tests in tests/, the board's measurements and the fuzzers; never a
-# release's.
+# testkit opens the generator of groups at their ceilings (src/groupgen.rs)
+# to the tests in tests/, the board's measurements and the fuzzers, and the
+# seeded release-signing keys (release::testing) to the service's tests;
+# never a release's.
 testkit = []
 # benchtime is the bench's time-scaled build (src/benchtime.rs), never a
 # release's.

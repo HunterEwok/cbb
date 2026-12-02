@@ -53,6 +53,8 @@ var testDecl = map[string]func(name string) *regexp.Regexp{
 	"kotlin": func(n string) *regexp.Regexp {
 		return regexp.MustCompile("\\bfun (" + regexp.QuoteMeta(n) + "|`" + regexp.QuoteMeta(n) + "`)\\s*\\(")
 	},
+	// ArkTS under Hypium: it('name', level, fn).
+	"ets": func(n string) *regexp.Regexp { return regexp.MustCompile(`\bit\('` + regexp.QuoteMeta(n) + `',`) },
 }
 
 // auditGate checks that each closed finding names at least one test and that

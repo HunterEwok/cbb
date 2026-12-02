@@ -138,6 +138,26 @@ fn deep_and_wide_inputs_are_refused_quickly() {
     assert!(cbor::decode(&a).is_ok());
 }
 
+/// A document holds at most `MAX_ITEMS` items in all, however they are
+/// spread over its containers, so what a reader holds of it is bounded by
+/// that count and not by its bytes: two arrays of 40 000 one-byte items
+/// each, within every container's own count, are refused.
+#[test]
+fn a_document_holds_a_bounded_number_of_items() {
+    let mut a = vec![0x82];
+    for _ in 0..2 {
+        a.extend([0x99, 0x9c, 0x40]);
+        a.extend(std::iter::repeat_n(0u8, 40_000));
+    }
+    assert_eq!(cbor::decode(&a), Err(Rule::COUNT));
+    // The same items in one container of the profile's count still read.
+    let mut a = vec![0x82, 0x99, 0x9c, 0x40];
+    a.extend(std::iter::repeat_n(0u8, 40_000));
+    a.extend([0x99, 0x61, 0xa8]);
+    a.extend(std::iter::repeat_n(0u8, 25_000));
+    assert!(cbor::decode(&a).is_ok(), "65 003 items in all");
+}
+
 /// Reads the signed vectors of a file: takes and holds read and verify;
 /// refusals at the format level are refused with their rule.
 fn signed(file: &str, by_key: bool) {
@@ -253,7 +273,7 @@ fn names_refuse_what_a_list_cannot_show() {
         assert!(!super::name_ok(e.map.get(11).and_then(Value::as_text).unwrap_or("")), "{}", s(t, "name"));
         refused += 1;
     }
-    assert_eq!(refused, 7);
+    assert_eq!(refused, 10);
     for t in r["take"].as_array().unwrap() {
         let b = unhex(s(t, "envelope"));
         let e = Envelope::parse(&b).unwrap();
@@ -264,6 +284,15 @@ fn names_refuse_what_a_list_cannot_show() {
     let shown = print::diag(&Value::Text("a\u{9b}b\u{2028}c\u{202e}d\u{2069}e\u{7f}"));
     assert_eq!(shown, "\"a\\u009bb\\u2028c\\u202ed\\u2069e\\u007f\"");
     assert!(super::name_ok("Laptop \u{1F4BB}"));
+    // Emoji keep their joiners and variation selectors; what shows as
+    // nothing is refused.
+    assert!(super::name_ok("Dev \u{1F469}\u{200D}\u{1F4BB} \u{2764}\u{FE0F}"));
+    for c in ['\u{200B}', '\u{00AD}', '\u{FEFF}', '\u{2060}', '\u{061C}', '\u{200E}', '\u{E0041}'] {
+        assert!(!super::name_ok(&alloc::format!("Lap{c}top")), "{:04x}", u32::from(c));
+    }
+    // A joiner's Info and a server's card take the same names.
+    let info = crate::join::info::Info::new("Lap\u{200B}top", 1, 1);
+    assert!(crate::join::info::Info::decode(&info.encode()).is_err());
 }
 
 #[test]

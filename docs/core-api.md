@@ -275,8 +275,10 @@ An admin phone or root phone creates a remote invitation through a connected hub
   - Answer: `{"version", "state", "joining"?, "name"?, "device"?, "error"?}`. `state` is `open`,
     `joining` (`joining` is `{"device", "name", "os", "fingerprint"}`; prompt the user and call
     `cbb_invite_answer`), `done`, or `failed`.
-- **`cbb_invite_answer(i, yes)`**
-  Admits the joining device when `yes` is non-zero, or declines it when `0`.
+- **`cbb_invite_answer(i, yes, fingerprint, len)`**
+  Admits the joining device when `yes` is non-zero, or declines it when `0`. `fingerprint` (UTF-8,
+  `len` bytes) is the `joining.fingerprint` the user was shown; an answer that names another
+  device is ignored, so an answer meant for one device never admits the next.
 - **`cbb_invite_free(i)`**
   Closes the invitation and blocks until its worker thread exits so `sign` is never invoked after
   return.
@@ -346,8 +348,8 @@ according to `len`, and multi-message responses mark the final message with `don
 | `opened` | phone | `board`, `changed` (boolean: whether the clipboard changed since the app last checked) | `{"sends", "copy"}`. Applies the foreground-open rule without swapping: if the clipboard changed and qualifies to send, `sends` is `true` and `copy` is `null`; otherwise `copy` holds the group's copy to take. |
 | `took` | phone | `id`: copy ID | `{}`. Marks the copy as written to the phone clipboard or saved, preventing the button from echoing it back. |
 | `fetch` | phone | `id`, `max` (maximum sealed blob bytes), `out` (path to a new directory) | `{"parts": [{type, path, dir, size, file}]}`. Fetches the sealed media blob from its origin or a peer, verifies every part hash, and extracts files into `out`. Blocks on the network. |
-| `found` | phone | `key` (app identifier for the peer), `addrs` (`host:port` list, including loopback for tunnels), `device` (optional device ID) | `{}`. Starts dialing the discovered peer. |
-| `lost` | phone | `key` | `{}`. Stops dialing the peer identified by `key`. |
+| `found` | phone | `key` (app identifier for the peer), `addrs` (`host:port` list, including loopback for tunnels), `device` (optional device ID) | `{}`. Starts dialing the discovered peer. A peer found again adds the new addresses to those known (a connected one keeps its own). At most 64 are dialed; past that a device the records name takes the place of one they do not. |
+| `lost` | phone | `key` | `{}`. Stops dialing the peer identified by `key`, unless the records name it (by `device`, or `key` read as a device ID): anyone may send an mDNS goodbye, so a member of the group stops being dialed only as its own connection says. |
 | `listen` | phone | `port` (`0` for any available port), `kind` (`home`, default and only supported kind) | `{"port"}`. Opens the member listening port for incoming home pairing connections, closing any previous listener first. |
 | `unlisten` | phone | `kind` (`home`, default) | `{}`. Closes the member listening port. |
 | `pause` | phone | none | `{}`. Closes all active connections and suspends dialing while the app is in the background. |
@@ -434,7 +436,7 @@ Group record operations (`set_*`) appear in [The group (records v3)](#the-group-
 | `release_named` | `channel` (raw channel file bytes, base64) | `{"release"}`: version string read from the channel file without verifying signatures, so a client knows which `release.json` to fetch before calling `release_check`. Malformed input returns code `16`. |
 | `new_device_key` | none | `{"pkcs8", "public"}`: new P-256 device key (base64 PKCS #8 DER and 65-byte uncompressed SEC1 point) for devices that store keys in a file. |
 | `sign_digest` | `pkcs8` (base64 PKCS #8), `digest` (base64, 32 bytes) | `{"sig"}`: base64 DER ECDSA P-256 signature over `digest`. Code `1` if the key or digest length is invalid. |
-| `why` | `facts` (all fields optional: `in_group`, `removed`, `frozen`, `stop`, `admins_conflict`, `root_two_histories`, `recovery_fork`, `change_arriving`, `checkpoint_stuck`, `owner_disagrees`, `no_secrets_here`, `nothing_here`, `copy_waits`, `update_needed`, `sync_off`, `sync_until_ms`, `muted`, `muted_until_ms`, `newer`, `update`, `connected`, `devices: [{name, online, sync_off, muted}]`, `quiet`, `unreached`, `away`, `hub_named`), `now_ms` | `{"why": [{code, level, until_ms?, device?, devices?, value?, detail?}]}`: blocking reasons ordered from highest severity (`stop`, `warn`, `info`), verified against `testdata/why/vectors.json`. Drivers fill record-derived facts with `cbb_core::why::group_facts` and add `owner_disagrees` (`State::disagrees`), `copy_waits`, and `checkpoint_stuck` (`RecordSet::stuck_checkpoints`). |
+| `why` | `facts` (all fields optional: `in_group`, `removed`, `frozen`, `stop`, `admins_conflict`, `admits_conflict` (device names), `root_two_histories`, `recovery_fork`, `change_arriving`, `checkpoint_stuck`, `owner_disagrees`, `no_secrets_here`, `nothing_here`, `copy_waits`, `update_needed`, `sync_off`, `sync_until_ms`, `muted`, `muted_until_ms`, `newer`, `update`, `connected`, `devices: [{name, online, sync_off, muted}]`, `quiet`, `unreached`, `away`, `hub_named`), `now_ms` | `{"why": [{code, level, until_ms?, device?, devices?, value?, detail?}]}`: blocking reasons ordered from highest severity (`stop`, `warn`, `info`), verified against `testdata/why/vectors.json`. Drivers fill record-derived facts with `cbb_core::why::group_facts` and add `owner_disagrees` (`State::disagrees`), `copy_waits`, and `checkpoint_stuck` (`RecordSet::stuck_checkpoints`). |
 | `keyboard` | `layout` (`us` or `ru`), `text`? (default `""`) | `{"reports", "untypeable", "map"}`: base64 8-byte HID boot-keyboard reports (key down, then all keys up), any characters absent from `layout` (in which case `reports` is empty), and the base64 HID report descriptor (`cbb_core::keyboard`). Unknown `layout` returns code `1`. |
 | `bug_report` | `input` (`{kind ("panic"|"error"), code?, name?, message?, details?, app ("ios"|"android"|"aurora"|"harmonyos"|"mac"|"tray"|"cbb"), version, build?, os?, os_version?, model?, arch?, log?, names?, now_ms?}`), `state`? | `{"report", "fingerprint", "post", "url", "action" ("ask"|"send"|"skip"), "offer_always", "fixed_in"}`: filtered report, break fingerprint, sealed POST body (empty if the build has no robot public key), recommended UI action, whether to offer "Always allow", and any known fixing version (see [Bug reports](#bug-reports)). |
 | `bug_allow` | `state`?, `always`? (default `false`) | `{"state"}`: records user consent to send a report and optionally sets automatic sending. |
@@ -570,6 +572,9 @@ on first start):
 - Rate limits apply per tag, per `(group, token)` under confirmed and unconfirmed keys, and per
   payer (IPv4 address or IPv6 `/64`), evicting the heaviest payer's oldest entry when shared tables
   fill.
+- One send per payer is with a platform at a time; another send from that payer meanwhile is answered
+  `budget` with a wait of 2 seconds. Each platform keeps a set of HTTP/2 connections, and a send
+  takes a free one or dials another, so sends of different payers never wait on each other.
 
 Challenge delivery by platform:
 
@@ -683,8 +688,8 @@ limiting each IPv4 address or IPv6 `/64` to 6 requests/minute) forwards POSTs to
 (`member/src/bugd.rs`, `packaging/linux/cbb-bug.service`):
 
 - Rejects bodies larger than `2 * MAX_POST` (`413`).
-- Stores at most 20 reports per `(fingerprint, version)` per day (`PER_BREAK`); extras return `200`
-  and are discarded so clients do not retry.
+- Stores at most 20 reports per `(fingerprint, version)` per day (`PER_BREAK`); extras return `503`,
+  so clients keep theirs and send them later.
 - Returns `503` (so clients retry later) once daily storage reaches 5000 reports (`PER_DAY`), total
   disk usage reaches 2 GiB (`MAX_TOTAL`), an IPv4 address or IPv6 `/64` reaches 100 reports/day
   (`PER_SOURCE`), or an IPv6 `/48` reaches 500 reports/day (`PER_WIDE`), tracked in memory per day

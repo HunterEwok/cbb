@@ -41,6 +41,7 @@ Column {
         case "devices_muted": return qsTr("Muted: %1.").arg(names)
         case "update": return qsTr("CBB %1 is available.").arg(r.value)
         case "admins_conflict": return qsTr("Two admins disagree about a device: the group waits for its main device.")
+        case "admits_conflict": return qsTr("Blocked until the main device decides: %1. Two admins admitted them differently.").arg(names)
         case "root_two_histories": return qsTr("The main device's key signed two different histories, so the group stopped.")
         case "recovery_fork": return qsTr("The group's recovery key was used twice, so the group stopped for good.")
         case "change_arriving": return qsTr("A change of the group's main device is on its way.")
@@ -76,6 +77,7 @@ Column {
         case "newer": return qsTr("Update CBB on this device.")
         case "unreached": return qsTr("Let CBB through this computer's firewall.")
         case "admins_conflict": return qsTr("On the group's main device, decide in its alerts.")
+        case "admits_conflict": return qsTr("On the main device, admit the device yourself, remove it, or remove one of the two admins.")
         case "root_two_histories": return qsTr("Move the group to a new main device with the group's recovery key.")
         case "recovery_fork": return qsTr("Make a new group and join your devices to it.")
         case "change_arriving": return qsTr("Keep this device on near the group's other devices until it arrives.")
@@ -90,6 +92,7 @@ Column {
     SectionHeader { text: qsTr("Why it does not sync") }
 
     Label {
+        textFormat: Text.PlainText
         visible: app.member.why.length === 0
         x: Theme.horizontalPageMargin
         width: parent.width - 2 * Theme.horizontalPageMargin
@@ -106,6 +109,7 @@ Column {
             bottomPadding: Theme.paddingMedium
 
             Label {
+                textFormat: Text.PlainText
                 visible: index === 1
                 x: Theme.horizontalPageMargin
                 font.pixelSize: Theme.fontSizeSmall
@@ -113,6 +117,7 @@ Column {
                 text: qsTr("Also")
             }
             Label {
+                textFormat: Text.PlainText
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
@@ -121,6 +126,7 @@ Column {
                 text: section.title(modelData)
             }
             Label {
+                textFormat: Text.PlainText
                 visible: text !== ""
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
@@ -130,6 +136,7 @@ Column {
                 text: section.action(modelData)
             }
             Label {
+                textFormat: Text.PlainText
                 visible: app.errorDetails
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin

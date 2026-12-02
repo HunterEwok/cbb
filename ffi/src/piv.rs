@@ -89,7 +89,7 @@ impl Card for AppCard {
 struct Args {
     op: String,
     #[serde(default)]
-    pin: String,
+    pin: Zeroizing<String>,
     /// With seal: the recovery key, as `change_root` takes it.
     #[serde(default)]
     recovery: Value,

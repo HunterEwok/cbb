@@ -213,4 +213,16 @@ inline Verdict check(const std::string &pin)
     return Verdict::Ok;
 }
 
+// Whether the n bytes at data are a PIN the rule allows, checked on a copy
+// this wipes before it returns: the caller wipes its own bytes.
+inline bool allows(const char *data, std::size_t n)
+{
+    std::string pin(data, n);
+    const bool ok = check(pin) == Verdict::Ok;
+    volatile char *p = pin.empty() ? nullptr : &pin[0];
+    for (std::size_t i = 0; i < pin.size(); ++i)
+        p[i] = 0;
+    return ok;
+}
+
 } // namespace PinRule

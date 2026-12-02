@@ -58,6 +58,7 @@ Page {
             PageHeader { title: page.scanning ? qsTr("Join with an invitation") : qsTr("You are invited to a group") }
 
             Label {
+                textFormat: Text.PlainText
                 visible: page.scanning
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
@@ -82,6 +83,7 @@ Page {
             }
 
             Label {
+                textFormat: Text.PlainText
                 visible: page.scanning && camera.errorCode !== Camera.NoError
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
@@ -103,6 +105,7 @@ Page {
             }
 
             Label {
+                textFormat: Text.PlainText
                 visible: !page.scanning
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
@@ -128,6 +131,7 @@ Page {
 
             Label {
                 id: error
+                textFormat: Text.PlainText
                 visible: text !== ""
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin

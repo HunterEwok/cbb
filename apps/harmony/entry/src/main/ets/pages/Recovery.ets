@@ -22,6 +22,7 @@ import { canReachCard } from '../common/YubiKey';
 import { app } from '../model/AppModel';
 import { BusyLine, ErrorText, NORMAL_BUTTON, PageTitle } from '../components/Common';
 import { QrView } from '../components/QrView';
+import { keepPrivate } from '../common/Private';
 
 // The sheet's component, which the picture is taken of.
 const SHEET_ID: string = 'recoverySheet';
@@ -41,10 +42,16 @@ struct Recovery {
   // The picture of the sheet in the app's temporary files, while it lives.
   private picture: string = '';
 
+  aboutToAppear(): void {
+    // The sheet is the group's key.
+    keepPrivate(getContext(this), true);
+  }
+
   aboutToDisappear(): void {
     this.pin = '';
     this.dropPicture();
     app.forgetRecovery();
+    keepPrivate(getContext(this), false);
   }
 
   context(): common.UIAbilityContext {

@@ -116,7 +116,8 @@ fn pair_with(
         let mut open = open;
         let way = Way { open: &mut open, network: Network::Home };
         let joiner_key = Key::es256(joiner.to_vec());
-        let r = member(&mut stream, ms, way, &|| NOW, &mut |info, s| {
+        let m64 = first_frame(&mut stream).unwrap();
+        let r = member(&mut stream, m64, ms, way, &|| NOW, &mut |info, s| {
             match answer {
                 Answer::Admit => {}
                 Answer::Decline => return Err(Error::with("the device was not admitted", crate::admitting::Declined)),

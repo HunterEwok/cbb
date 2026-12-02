@@ -7,9 +7,11 @@ package blekeyboard
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/godbus/dbus/v5"
 
@@ -141,4 +143,77 @@ func (k *Keyboard) forgetHost(p dbus.ObjectPath) {
 		return
 	}
 	k.logf("cbb: keyboard: %s had forgotten this keyboard; its old pairing is gone here too, so it can pair again (cbb keyboard pair)", name)
+}
+
+// Hosts are the devices bonded with the keyboard: those that read its
+// characteristics or that the user let pair, as BlueZ knows them now.
+func (k *Keyboard) Hosts() ([]Host, error) {
+	devs, err := k.bondedHosts()
+	if err != nil {
+		return nil, err
+	}
+	hosts := make([]Host, 0, len(devs))
+	for _, d := range devs {
+		hosts = append(hosts, d.host)
+	}
+	return hosts, nil
+}
+
+type bonded struct {
+	dev  dbus.ObjectPath
+	host Host
+}
+
+func (k *Keyboard) bondedHosts() ([]bonded, error) {
+	var objs map[dbus.ObjectPath]map[string]map[string]dbus.Variant
+	if err := k.conn.Object(bluezBus, "/").Call(objectManager+".GetManagedObjects", 0).Store(&objs); err != nil {
+		return nil, fmt.Errorf("asking BlueZ for its devices: %w", err)
+	}
+	k.mu.Lock()
+	mine := slices.Clone(k.hosts)
+	if k.paired != "" && !slices.Contains(mine, k.paired) {
+		mine = append(mine, k.paired)
+	}
+	k.mu.Unlock()
+	var out []bonded
+	for _, dev := range mine {
+		props, ok := objs[dev][deviceIface]
+		if !ok {
+			continue
+		}
+		if paired, _ := props["Paired"].Value().(bool); !paired {
+			continue
+		}
+		out = append(out, bonded{dev, hostOf(dev, props)})
+	}
+	slices.SortFunc(out, func(a, b bonded) int { return strings.Compare(a.host.Address, b.host.Address) })
+	return out, nil
+}
+
+// Forget removes the bond with the keyboard's host at address: never a
+// bond of another of the computer's Bluetooth devices.
+func (k *Keyboard) Forget(address string) error {
+	devs, err := k.bondedHosts()
+	if err != nil {
+		return err
+	}
+	for _, d := range devs {
+		if !strings.EqualFold(d.host.Address, address) {
+			continue
+		}
+		if err := k.conn.Object(bluezBus, k.adapter).Call(adapterIface+".RemoveDevice", 0, d.dev).Err; err != nil {
+			return fmt.Errorf("removing the pairing with %s: %w", d.host.Name, err)
+		}
+		k.mu.Lock()
+		k.hosts = slices.DeleteFunc(k.hosts, func(p dbus.ObjectPath) bool { return p == d.dev })
+		if k.paired == d.dev {
+			k.paired = ""
+		}
+		hosts := slices.Clone(k.hosts)
+		k.mu.Unlock()
+		k.saveHosts(hosts)
+		k.logf("cbb: keyboard: forgot %s (%s)", d.host.Name, d.host.Address)
+		return nil
+	}
+	return fmt.Errorf("no device paired with the keyboard has the address %s", address)
 }

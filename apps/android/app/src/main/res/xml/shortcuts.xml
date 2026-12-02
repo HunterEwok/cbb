@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- The one button without the app's screens, from a long press on the
-     app's icon, or as its own icon once dragged to the home screen. -->
+<!-- The one button without the app's screens, and Send as a secret, from a
+     long press on the app's icon, or as its own icon once dragged to the home
+     screen. -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
         android:enabled="true"
@@ -11,6 +12,17 @@
         <intent
             android:action="android.intent.action.MAIN"
             android:targetClass="tools.cbb.OutsideSendActivity"
+            android:targetPackage="tools.cbb" />
+    </shortcut>
+    <!-- The same, the clipboard's text sent as a secret. -->
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="secret"
+        android:shortcutShortLabel="@string/send_as_secret">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetClass="tools.cbb.OutsideSecretActivity"
             android:targetPackage="tools.cbb" />
     </shortcut>
 </shortcuts>

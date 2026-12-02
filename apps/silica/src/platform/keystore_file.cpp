@@ -152,6 +152,13 @@ bool adminPinHeld()
 
 void dropAdminPin() {}
 
+QByteArray folderKey(Failure *)
+{
+    // A key in a file beside the folder guards it no better than the
+    // folder's own permissions do.
+    return QByteArray();
+}
+
 bool forget(Failure *failure)
 {
     for (const Which which : {Which::Member, Which::Admin}) {

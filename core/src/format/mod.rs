@@ -152,11 +152,35 @@ pub fn sha256(parts: &[&[u8]]) -> [u8; 32] {
 }
 
 /// A character a list must not show as it is: the C0 and C1 controls and
-/// DEL, the line and paragraph separators (U+2028, U+2029) and the bidi
-/// controls (U+202A to U+202E, U+2066 to U+2069). The printer escapes
-/// them, and a record's name refuses them.
+/// DEL, the line and paragraph separators (U+2028, U+2029), the bidi
+/// controls and marks (U+061C, U+200E, U+200F, U+202A to U+202E, U+2066 to
+/// U+2069), and the characters Unicode says to show as nothing
+/// (Default_Ignorable_Code_Point) but the zero-width joiner and the
+/// variation selectors U+FE00 to U+FE0F, which emoji are made of. The
+/// printer escapes them, and a name refuses them.
 pub fn is_hidden(c: char) -> bool {
-    matches!(u32::from(c), 0..=0x1f | 0x7f..=0x9f | 0x2028..=0x202e | 0x2066..=0x2069)
+    matches!(
+        u32::from(c),
+        0..=0x1f
+            | 0x7f..=0x9f
+            | 0xad
+            | 0x34f
+            | 0x61c
+            | 0x115f..=0x1160
+            | 0x17b4..=0x17b5
+            | 0x180b..=0x180f
+            | 0x200b..=0x200c
+            | 0x200e..=0x200f
+            | 0x2028..=0x202e
+            | 0x2060..=0x206f
+            | 0x3164
+            | 0xfeff
+            | 0xffa0
+            | 0xfff0..=0xfff8
+            | 0x1bca0..=0x1bca3
+            | 0x1d173..=0x1d17a
+            | 0xe0000..=0xe0fff
+    )
 }
 
 /// A device's name (section 4.1): 1 to 64 bytes, no hidden character.

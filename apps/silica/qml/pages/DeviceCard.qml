@@ -145,6 +145,7 @@ Item {
 
             // One line: its system and its CBB version.
             Label {
+                textFormat: Text.PlainText
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 text: Devices.line(page.device)

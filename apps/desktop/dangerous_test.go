@@ -349,7 +349,6 @@ func section(b *strings.Builder, id, title string, shots []dangerousShot) {
 var phoneScreens = []struct{ id, title string }{
 	{"invite-fingerprint", "An invitation used: admit the device only if its fingerprint is the same"},
 	{"remove", "Removing a device"},
-	{"remove-root", "Removing the root phone: taking the group over"},
 	{"recovery-sheet", "The recovery sheet, shown once"},
 	{"recovery-kept", "Closing the recovery sheet: did you keep it?"},
 }

@@ -169,6 +169,11 @@ pub struct Budgets {
     pub connections: usize,
     pub per_address: usize,
     pub unready: usize,
+    /// Sends of one payer's with a platform at once: a payer's made-up
+    /// groups queue behind each other, not in front of everyone else's.
+    pub at_platform: usize,
+    /// The TLS handshake and the hello within this in all.
+    pub hello_wait: Duration,
 }
 
 impl Default for Budgets {
@@ -183,6 +188,8 @@ impl Default for Budgets {
             connections: 1024,
             per_address: 16,
             unready: 4,
+            at_platform: 1,
+            hello_wait: HELLO_WAIT,
         }
     }
 }
@@ -218,12 +225,14 @@ const TAGS_MAX: usize = 65_536;
 const TAG_LIFE: Duration = Duration::from_secs(31 * 24 * 3600);
 const NEW_TAGS: (f64, f64) = (16.0, 16.0);
 const TOKENS_MAX: usize = 1 << 20;
-/// The hello within this, and at most this long between sends.
+/// The TLS handshake and the hello within this in all, and at most this
+/// long for a write.
 const HELLO_WAIT: Duration = Duration::from_secs(10);
 const IDLE: Duration = Duration::from_secs(120);
 /// Refused sends on one connection before it is closed.
 const REFUSALS_MAX: u32 = 8;
-/// The wait a second send of a body still on its way is told.
+/// The wait a second send of a body still on its way is told, and a send
+/// while its payer's last one is still at the platform.
 const IN_FLIGHT_WAIT_MS: u64 = 2000;
 /// The wait a send is told when its binding could not be journaled.
 const JOURNAL_WAIT_MS: u64 = 5000;
@@ -313,6 +322,8 @@ struct State {
     bindings: Shared<Binding>,
     /// Bodies on their way to a platform.
     in_flight: HashSet<[u8; 32]>,
+    /// By payer: its sends at a platform now.
+    sending: HashMap<Payer, usize>,
     /// By token with no binding yet: the generation of the first sends on
     /// their way to its platform, and how many there are. Another first send
     /// meanwhile takes that generation, so every challenge they carry is of
@@ -420,27 +431,39 @@ fn let_go(st: &mut State, tok: &[u8; 32]) -> Option<u32> {
     Some(g)
 }
 
-/// A first send's hold on its token's generation: let go under the lock
-/// when the send is back, or on drop when the platform's send unwinds.
-struct FirstHold<'a> {
+/// A send's holds while the platform has it: its payer's one send at a
+/// time, and a first send's hold on its token's generation. Let go under
+/// the lock when the send is back, or on drop when the platform's send
+/// unwinds.
+struct SendHold<'a> {
     inner: &'a Inner,
+    payer: Payer,
     tok: [u8; 32],
+    first: bool,
     held: bool,
 }
 
-impl FirstHold<'_> {
+impl SendHold<'_> {
+    /// Lets go; the generation a first send held.
     fn back(&mut self, st: &mut State) -> Option<u32> {
         if !std::mem::take(&mut self.held) {
             return None;
         }
-        let_go(st, &self.tok)
+        if let Some(n) = st.sending.get_mut(&self.payer) {
+            *n -= 1;
+            if *n == 0 {
+                st.sending.remove(&self.payer);
+            }
+        }
+        if self.first { let_go(st, &self.tok) } else { None }
     }
 }
 
-impl Drop for FirstHold<'_> {
+impl Drop for SendHold<'_> {
     fn drop(&mut self) {
         if self.held {
-            let_go(&mut self.inner.lock(), &self.tok);
+            let inner = self.inner;
+            self.back(&mut inner.lock());
         }
     }
 }
@@ -652,6 +675,9 @@ impl Inner {
             if st.in_flight.contains(&repeat) {
                 return answer(push::SENT_FAILED, Some(IN_FLIGHT_WAIT_MS));
             }
+            if st.sending.get(&payer).is_some_and(|&n| n >= budgets.at_platform) {
+                return answer(push::SENT_BUDGET, Some(IN_FLIGHT_WAIT_MS));
+            }
             let mut upgrade = false;
             if let Some(r) = st.repeats.get(&repeat)
                 && at.saturating_duration_since(r.at) < REPEAT_FOR
@@ -770,8 +796,10 @@ impl Inner {
                     }
                 }
             };
-            // Whatever goes to the platform now: a first send to the token
-            // holds its generation until it is back.
+            // Whatever goes to the platform now holds its payer's turn, and
+            // a first send to the token holds its generation, until it is
+            // back.
+            *st.sending.entry(payer).or_default() += 1;
             if first {
                 st.first_born.entry(tok).or_insert((born, 0)).1 += 1;
             }
@@ -779,7 +807,7 @@ impl Inner {
         };
         let (plan, first) = plan;
         // Let go when the send is back, or when the platform's send unwinds.
-        let mut hold = FirstHold { inner: self, tok, held: first };
+        let mut hold = SendHold { inner: self, payer, tok, first, held: true };
         let hint = |v: [u8; 16]| {
             let mut k = [0u8; 8];
             k.copy_from_slice(&key[..8]);
@@ -890,10 +918,10 @@ impl Inner {
     }
 
     fn serve(self: &Arc<Self>, tcp: TcpStream, payer: Payer, hello: &mut bool) -> Result<()> {
-        tcp.set_read_timeout(Some(HELLO_WAIT)).context("timeout")?;
-        tcp.set_write_timeout(Some(HELLO_WAIT)).context("timeout")?;
+        // The TLS handshake and the hello within HELLO_WAIT in all, however
+        // the bytes trickle in: a stranger holds a slot no longer.
         let conn = ServerConnection::new(self.tls.clone()).context("TLS")?;
-        let mut s = StreamOwned::new(conn, tcp);
+        let mut s = StreamOwned::new(conn, crate::relayd::wire::Deadline::new(tcp, self.cfg.budgets.hello_wait));
         while s.conn.is_handshaking() {
             s.conn.complete_io(&mut s.sock).context("TLS handshake")?;
         }
@@ -924,7 +952,9 @@ impl Inner {
             st.periods.get(&tag).map_or(0, |p| p.budget.left as u64)
         };
         write_frame(&mut s, &push::ready(left))?;
-        s.sock.set_read_timeout(Some(IDLE)).context("timeout")?;
+        s.sock.clear();
+        s.sock.s.set_read_timeout(Some(IDLE)).context("timeout")?;
+        s.sock.s.set_write_timeout(Some(HELLO_WAIT)).context("timeout")?;
         let mut refusals = 0u32;
         while !self.stop.load(Ordering::Relaxed) {
             let Ok(f) = read_frame(&mut s) else { return Ok(()) };
@@ -1000,6 +1030,7 @@ impl Service {
             repeats: Shared::new(REPEATS_MAX),
             bindings,
             in_flight: HashSet::new(),
+            sending: HashMap::new(),
             first_born: HashMap::new(),
             dirty: cfg.state.is_some(),
             ver: loaded.ver,

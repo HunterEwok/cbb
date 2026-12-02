@@ -8,11 +8,13 @@
 
 #include <QClipboard>
 #include <QDBusArgument>
+#include <QDBusConnectionInterface>
 #include <QDBusMessage>
 #include <QDBusMetaType>
 #include <QDBusObjectPath>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
+#include <QDBusReply>
 #include <QDBusVariant>
 #include <QGuiApplication>
 #include <QJsonArray>
@@ -91,6 +93,13 @@ bool KeyboardObjects::handleMessage(const QDBusMessage &m, const QDBusConnection
         return true;
     };
 
+    // Any program on the system bus may call these objects: only BlueZ is
+    // answered.
+    // BlueZ may have restarted under a new name: the bus is asked again
+    // before a caller is refused.
+    if (m.service() != m_k->bluezOwner() && m.service() != m_k->bluezOwner(true))
+        return refuse(QStringLiteral("org.freedesktop.DBus.Error.AccessDenied"));
+
     if (path == root && iface == objectManager && name == QLatin1String("GetManagedObjects")) {
         Objects out;
         for (const auto &s : services)
@@ -155,7 +164,7 @@ bool KeyboardObjects::handleMessage(const QDBusMessage &m, const QDBusConnection
             return reply({});
         }
         if (name == QLatin1String("StartNotify") || name == QLatin1String("StopNotify")) {
-            if (!c.flags.contains(QStringLiteral("notify")))
+            if (!c.flags.contains(QStringLiteral("notify")) && !c.flags.contains(QStringLiteral("encrypt-notify")))
                 return refuse(QStringLiteral("org.bluez.Error.NotSupported"));
             const bool start = name == QLatin1String("StartNotify");
             const bool input = &c == &m_k->m_chars[m_k->m_report] || &c == &m_k->m_chars[m_k->m_boot];
@@ -246,7 +255,9 @@ void BleKeyboard::build()
                                      &failure).toObject();
     const QByteArray map = QByteArray::fromBase64(k.value(QStringLiteral("map")).toString().toLatin1());
     const QString hid = services.at(0).first;
-    const QStringList input{QStringLiteral("encrypt-read"), QStringLiteral("notify")};
+    // The input reports, which carry what is typed, notify only over an
+    // encrypted link: BlueZ refuses a host that did not pair to subscribe.
+    const QStringList input{QStringLiteral("encrypt-read"), QStringLiteral("encrypt-notify")};
     const QStringList output{QStringLiteral("encrypt-read"), QStringLiteral("encrypt-write"),
                              QStringLiteral("write-without-response")};
     add(hid, QStringLiteral("report"), QStringLiteral("2a4d"), input, QByteArray(8, 0))
@@ -567,9 +578,24 @@ bool BleKeyboard::send(const QByteArray &report)
     // The boot keyboard's report when the host chose the boot protocol.
     Characteristic &c = m_chars[m_chars[m_protocol].value.startsWith(char(0)) ? m_boot : m_report];
     c.value = report;
-    QDBusMessage s = QDBusMessage::createSignal(c.path, propsIface, QStringLiteral("PropertiesChanged"));
+    // To BlueZ alone: a signal with no destination goes to every program on
+    // the system bus that listens.
+    const QString owner = bluezOwner();
+    if (owner.isEmpty())
+        return false;
+    QDBusMessage s = QDBusMessage::createTargetedSignal(owner, c.path, propsIface, QStringLiteral("PropertiesChanged"));
     s << charIface << QVariantMap{{QStringLiteral("Value"), report}} << QStringList();
     return m_bus.send(s);
+}
+
+QString BleKeyboard::bluezOwner(bool fresh) const
+{
+    if (!fresh && !m_bluez.isEmpty())
+        return m_bluez;
+    QDBusConnectionInterface *i = m_bus.interface();
+    const QDBusReply<QString> owner = i ? i->serviceOwner(QStringLiteral("org.bluez")) : QDBusReply<QString>();
+    m_bluez = owner.isValid() ? owner.value() : QString();
+    return m_bluez;
 }
 
 void BleKeyboard::finish(const QString &typed)

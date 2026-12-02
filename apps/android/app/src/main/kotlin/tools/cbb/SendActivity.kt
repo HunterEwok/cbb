@@ -29,6 +29,9 @@ import kotlinx.coroutines.launch
  * from this app. Another app reaches only OutsideSendActivity.
  */
 open class SendActivity : Activity() {
+    /** Whether it sends as a secret (OutsideSecretActivity: Share's and the icon's Send as a secret). */
+    protected open val secret = false
+
     /** Whether another app opened it (OutsideSendActivity). */
     protected open val outside = false
 
@@ -65,15 +68,17 @@ open class SendActivity : Activity() {
         val model = (application as CBBApp).model
         val text = sharedText(intent)
         val app = launchedBy()
-        val streams = if (text == null) sharedStreams(intent) else emptyList()
+        // A secret is a text: files shared to Send as a secret do not go.
+        val streams = if (text == null && !secret) sharedStreams(intent) else emptyList()
         if (streams.isNotEmpty()) {
             if (app != null && app in model.settings.allowedApps) sendStreams(streams) else askStreams(streams, app)
             return
         }
         when {
             app != null && app in model.settings.allowedApps -> send(text)
-            // The launcher entry, from the home screen or Quick Tap.
-            text == null && app != null && app in system() -> send(null)
+            // The launcher entry, from the home screen or Quick Tap; a Share
+            // without text is asked about like any other.
+            text == null && intent.action != Intent.ACTION_SEND && app != null && app in system() -> send(null)
             else -> ask(text, app)
         }
     }
@@ -93,7 +98,7 @@ open class SendActivity : Activity() {
         } else {
             b.setTitle(R.string.outside_sync_title).setMessage(getString(R.string.outside_sync_body, name))
         }
-        b.setPositiveButton(R.string.share_allow) { _, _ ->
+        b.setPositiveButton(if (secret) R.string.send_as_secret else R.string.share_allow) { _, _ ->
             answered = true
             send(text)
         }
@@ -166,11 +171,14 @@ open class SendActivity : Activity() {
         return r.host?.takeIf { r.scheme == "android-app" && it.isNotEmpty() && it != packageName }
     }
 
-    /** The home screens and the system, which open the launcher entry. */
+    /**
+     * The home screen the user chose and the system, which open the launcher
+     * entry; any other app that merely says it is a home screen is asked.
+     */
     private fun system(): Set<String> {
         val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-        val homes = packageManager.queryIntentActivities(home, PackageManager.MATCH_DEFAULT_ONLY).map { it.activityInfo.packageName }
-        return homes.toSet() + setOf("android", "com.android.systemui")
+        val chosen = packageManager.resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
+        return setOfNotNull(chosen) + setOf("android", "com.android.systemui")
     }
 
     private fun label(pkg: String): String =
@@ -179,7 +187,7 @@ open class SendActivity : Activity() {
     private fun send(text: String?) {
         val model = (application as CBBApp).model
         scope.launch {
-            val note = model.syncFromOutside(text)
+            val note = model.syncFromOutside(text, secret)
             Toast.makeText(this@SendActivity, getString(note.text), Toast.LENGTH_SHORT).show()
             finish()
         }
@@ -220,9 +228,21 @@ open class SendActivity : Activity() {
 /**
  * The exported entries: Share, the selection menu and the Send shortcut of
  * the app's icon. Any app can open it, so it asks first, unless the user
- * allowed that app always, or the home screen or the system opened the
- * shortcut.
+ * allowed that app always, or the home screen the user chose or the system
+ * opened the shortcut.
  */
 class OutsideSendActivity : SendActivity() {
     override val outside = true
+}
+
+/**
+ * Send as a secret, the user's explicit choice: the second entry of Share
+ * and of the selection menu for a text, and the shortcut in the menu of a
+ * long press on the app's icon. It sends the text, or the clipboard, as a
+ * secret, which leaves no trace in the computers' clipboard history; it
+ * asks first as OutsideSendActivity does.
+ */
+class OutsideSecretActivity : SendActivity() {
+    override val outside = true
+    override val secret = true
 }

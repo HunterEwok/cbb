@@ -20,6 +20,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/HunterEwok/cbb/internal/atomicfile"
 	"github.com/HunterEwok/cbb/internal/netguard"
@@ -42,6 +43,28 @@ const stateFile = "tvs.json"
 
 // MaxTVs is how many TVs a member keeps.
 const MaxTVs = 16
+
+// MaxName is the most characters of a TV's name that are kept.
+const MaxName = 64
+
+// CleanName is a TV's name as it is kept and logged: printable characters
+// only, at most MaxName of them. A name comes from the network (an mDNS
+// answer, a Roku's device info, an Android TV's pairing), so it may carry
+// line breaks or terminal escapes.
+func CleanName(name string) string {
+	var b strings.Builder
+	n := 0
+	for _, r := range name {
+		if n == MaxName {
+			break
+		}
+		if unicode.IsPrint(r) {
+			b.WriteRune(r)
+			n++
+		}
+	}
+	return strings.TrimSpace(b.String())
+}
 
 // TV is one TV: its name, kind and address, for an Android TV the pin of
 // its certificate, and for an Apple TV the pairing's keys. Pastes says the
@@ -115,6 +138,10 @@ func (s State) Pasting() (TV, bool) {
 
 // Put adds the TV, or replaces the one of the same name or address.
 func (s *State) Put(t TV) error {
+	t.Name = CleanName(t.Name)
+	if t.Name == "" {
+		t.Name = t.Host
+	}
 	i := slices.IndexFunc(s.TVs, func(o TV) bool {
 		return strings.EqualFold(o.Name, t.Name) || (o.Host == t.Host && o.Kind == t.Kind)
 	})

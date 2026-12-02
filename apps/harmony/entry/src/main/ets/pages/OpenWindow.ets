@@ -12,16 +12,20 @@ import { t } from '../core/Text';
 import { app } from '../model/AppModel';
 import { BusyLine, ErrorText, PageTitle } from '../components/Common';
 import { QrView } from '../components/QrView';
+import { keepPrivate } from '../common/Private';
 
 @Entry
 @ComponentV2
 struct OpenWindow {
   aboutToAppear(): void {
+    // The code and the digits let whoever sees them join.
+    keepPrivate(getContext(this), true);
     app.openWindow();
   }
 
   aboutToDisappear(): void {
     app.window.close();
+    keepPrivate(getContext(this), false);
   }
 
   showsCode(): boolean {

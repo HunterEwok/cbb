@@ -173,6 +173,10 @@ pub struct Conflict {
     pub kind: ConflictKind,
     pub records: Vec<RecordId>,
     pub signers: Vec<KeyHash>,
+    /// The devices that count for nothing while the conflict lasts (two
+    /// admins' admissions, or two keys of one ID), each with the name its
+    /// first record gives it; empty for the other kinds.
+    pub blocked: Vec<(DeviceId, alloc::string::String)>,
 }
 
 /// What a recovery record came to (rule 33).
@@ -1967,6 +1971,7 @@ impl<'a> Evaluation<'a> {
                 kind: ConflictKind::Fork,
                 records: chain.fork.clone(),
                 signers: vec![self.recovery],
+                blocked: Vec::new(),
             });
         }
         ep
@@ -2544,9 +2549,10 @@ impl<'e, 'a> Epoch<'e, 'a> {
 
     /// For each device no root recorded, the admin record that counts by
     /// the power to admit: of the counted records of admins with admit
-    /// that keep within base rights, each admin's first, the one with the
-    /// smallest ID. Every
-    /// other admin record for the device needs manage (rule 3).
+    /// that keep within base rights, each admin's first; when those say
+    /// the same, the one with the smallest ID, and otherwise none (conflict
+    /// `Admits`). Every other admin record for the device needs manage
+    /// (rule 3).
     fn find_admitted(&mut self, not_counting: &BTreeSet<usize>) {
         self.contested.clear();
         let mut admitted = BTreeMap::new();
@@ -2580,18 +2586,24 @@ impl<'e, 'a> Epoch<'e, 'a> {
             }
             // Two admins admitting one device differently: neither counts
             // until a root records it, so that no admin wins by its
-            // record's ID (owner's call pending; see the PR).
+            // record's ID (the owner, 2026-12-02).
             let same = firsts.windows(2).all(|w| matches!(w, [x, y] if self.r(*x).dev() == self.r(*y).dev()));
             if !same {
-                admit_conflicts.push(firsts);
+                admit_conflicts.push((*d, firsts));
                 continue;
             }
             if let Some(i) = firsts.into_iter().min_by_key(|&i| self.r(i).id) {
                 admitted.insert(*d, i);
             }
         }
-        for rs in admit_conflicts {
-            let mut c = Conflict { kind: ConflictKind::Admits, records: Vec::new(), signers: Vec::new() };
+        for (d, rs) in admit_conflicts {
+            let name = rs.iter().find_map(|&i| self.r(i).dev()).map(|dv| dv.name.clone()).unwrap_or_default();
+            let mut c = Conflict {
+                kind: ConflictKind::Admits,
+                records: Vec::new(),
+                signers: Vec::new(),
+                blocked: vec![(d, name)],
+            };
             for i in rs {
                 c.records.push(self.r(i).id);
                 c.signers.push(self.r(i).b().signer);
@@ -2877,7 +2889,8 @@ impl<'e, 'a> Epoch<'e, 'a> {
             by_root.entry(find(&parent, r)).or_default().push(r);
         }
         for rs in by_root.values() {
-            let mut c = Conflict { kind: ConflictKind::Admins, records: Vec::new(), signers: Vec::new() };
+            let mut c =
+                Conflict { kind: ConflictKind::Admins, records: Vec::new(), signers: Vec::new(), blocked: Vec::new() };
             for &r in rs {
                 c.records.push(self.r(r).id);
                 if !c.signers.contains(&self.r(r).b().signer) {
@@ -2936,7 +2949,12 @@ impl<'e, 'a> Epoch<'e, 'a> {
             }
             let records =
                 self.of(&signer).iter().filter(|&&i| self.r(i).b().seq == seq).map(|&i| self.r(i).id).collect();
-            self.conflicts.push(Conflict { kind: ConflictKind::TwoHistories, records, signers: vec![signer] });
+            self.conflicts.push(Conflict {
+                kind: ConflictKind::TwoHistories,
+                records,
+                signers: vec![signer],
+                blocked: Vec::new(),
+            });
             if current {
                 // Two histories of the current root halt the group until the
                 // recovery key changes the root.
@@ -3144,7 +3162,13 @@ impl<'e, 'a> Epoch<'e, 'a> {
         let forked_admin = self.forked.keys().any(|k| !self.on_path.contains_key(k) && self.live_admin(k));
         for (id, rs) in &self.e.devices {
             if let Some(cs) = id_conflicts.get(id) {
-                let mut c = Conflict { kind: ConflictKind::Ids, records: Vec::new(), signers: Vec::new() };
+                let name = cs.iter().find_map(|&i| self.r(i).dev()).map(|d| d.name.clone()).unwrap_or_default();
+                let mut c = Conflict {
+                    kind: ConflictKind::Ids,
+                    records: Vec::new(),
+                    signers: Vec::new(),
+                    blocked: vec![(*id, name)],
+                };
                 for &i in cs {
                     c.records.push(self.r(i).id);
                     if let Some(d) = self.r(i).dev() {

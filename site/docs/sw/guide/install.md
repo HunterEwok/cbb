@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 8b28216687a1 -->
+<!-- source: f1e6aa4cb546 -->
 # Kusakinisha
 
 Kwa yeyote anayesakinisha, kusasisha, kukagua, au kuondoa Connect Beyond Borders kwenye kompyuta, kipanga njia, au seva ya nyumbani. Kwa programu za simu, kompyuta kibao, saa, na TV, tazama [Programu](apps.md).
@@ -248,6 +248,8 @@ Kumbukumbu za masasisho ya kiotomatiki huandikwa katika `update.log` ndani ya:
 Vifaa katika kikundi hushiriki taarifa za toleo jipya zaidi lililotiwa sahihi ambalo kimojawapo kimeona, kwa hiyo `cbb status` na programu za kompyuta hukuarifu sasisho linapopatikana. Kila kifaa bado huthibitisha sahihi chenyewe na kupakua kumbukumbu yake.
 
 ## Kukagua upakuaji
+
+Kisakinishi chenyewe huendeshwa kabla chochote hakijakikagua. Ili kukikagua kwanza, tumia mstari wa usakinishaji katika maelezo ya toleo: hupakua `get.sh` na kukagua SHA-256 yake, ile ambayo `release.json` iliyotiwa sahihi inatoa kwa ajili yake, kabla ya kuiendesha.
 
 Kila kumbukumbu ya toleo hukaguliwa kwa njia tatu:
 

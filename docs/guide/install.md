@@ -340,6 +340,10 @@ verifies signatures itself and downloads its own archive.
 
 ## Checking a download
 
+The installer itself runs before anything checks it. To check it first, use the install line
+in the release's notes: it downloads `get.sh` and checks its SHA-256, the one the signed
+`release.json` gives for it, before running it.
+
 Every release archive is checked in three ways:
 
 1. **Checksums (`SHA256SUMS`):** Both `get.sh` and `get.ps1` verify the downloaded archive

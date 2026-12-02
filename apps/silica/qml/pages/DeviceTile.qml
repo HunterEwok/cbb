@@ -43,6 +43,7 @@ BackgroundItem {
             sourceSize.height: height
         }
         Label {
+            textFormat: Text.PlainText
             visible: image.status !== Image.Ready
             anchors.centerIn: parent
             text: Devices.name(tile.device).charAt(0).toUpperCase()
@@ -69,6 +70,7 @@ BackgroundItem {
 
         Label {
             id: nameLabel
+            textFormat: Text.PlainText
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             text: Devices.name(tile.device)
@@ -78,6 +80,7 @@ BackgroundItem {
         }
         Label {
             id: systemLabel
+            textFormat: Text.PlainText
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             text: Devices.system(tile.device)
@@ -86,6 +89,7 @@ BackgroundItem {
             truncationMode: TruncationMode.Fade
         }
         Label {
+            textFormat: Text.PlainText
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             text: Devices.mark(tile.device)

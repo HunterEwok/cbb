@@ -1829,6 +1829,10 @@
         <translation>Omba mmiliki wa kikundi arejeshe haki zake.</translation>
     </message>
     <message>
+        <source>Blocked until the main device decides: %1. Two admins admitted them differently.</source>
+        <translation>Imezuiliwa hadi kifaa kikuu kiamue: %1. Wasimamizi wawili walivikubali kwa njia tofauti.</translation>
+    </message>
+    <message>
         <source>Bring it home once while the hub is on: then it reaches the hub from anywhere.</source>
         <translation>Kilete nyumbani mara moja kitovu kikiwa kimewashwa: kisha kitakifikia kitovu kutoka popote.</translation>
     </message>
@@ -1915,6 +1919,10 @@
     <message>
         <source>On the group's main device, decide in its alerts.</source>
         <translation>Kwenye kifaa kikuu cha kikundi, amua katika arifa zake.</translation>
+    </message>
+    <message>
+        <source>On the main device, admit the device yourself, remove it, or remove one of the two admins.</source>
+        <translation>Kwenye kifaa kikuu, kikubali kifaa wewe mwenyewe, kiondoe, au mwondoe mmoja wa wasimamizi wawili.</translation>
     </message>
     <message>
         <source>Start a group or join one.</source>

@@ -139,7 +139,7 @@
     <string name="error_old_key">Ufunguo wa kikundi wa simu hii uliundwa na toleo la awali la programu. Ondoka kwenye kikundi kwenye simu hii na uiweke upya.</string>
     <string name="error_paste_refused">Kifaa hakikubandika.</string>
     <string name="error_refused">Kompyuta ilikataa. Endesha cbb pair kwenye kompyuta hiyo tena.</string>
-    <string name="error_root_leaves">Simu hii ndiyo kifaa kikuu cha kikundi, na kikundi kina vifaa vingine. Viondoe kwanza, au acha simu ya msimamizi ihamishie kikundi kwake.</string>
+    <string name="error_root_leaves">Simu hii ndiyo kifaa kikuu cha kikundi, na kikundi kina vifaa vingine. Viondoe kwanza, au hamishia kikundi kwenye kifaa kingine kwa ufunguo wake wa urejeshaji.</string>
     <string name="error_rootless">Kompyuta hii imesakinishwa bila root, kwa hivyo programu yake yoyote inaweza kusoma funguo zake. Haiwezi kamwe kuwa msimamizi.</string>
     <string name="error_timed_out">Hakuna simu iliyochanganua msimbo ndani ya dakika tano. Jaribu tena.</string>
     <string name="error_too_many_codes">Misimbo mingi mno isiyo sahihi. Jaribu tena kwa msimbo mpya.</string>
@@ -284,7 +284,7 @@
     <string name="make_admin_body">Kisha kitaweza kuongeza na kuondoa vifaa kwa cbb pair na cbb remove. Funguo zake ziko kwenye faili kwenye kompyuta: yeyote anayenakili faili hilo anaweza kutenda kama msimamizi hadi msimamizi mwingine akiondoe. Fanya hivi tu kwa kompyuta unayoilinda.</string>
     <string name="make_admin_files_body">Kisha kikundi huruhusu funguo zilizo kwenye faili kuwa wasimamizi na vitovu (Mipangilio, Funguo za msimamizi).</string>
     <string name="make_admin_hardware_body">Kisha kitaweza kuongeza na kuondoa vifaa kwa cbb pair na cbb remove. Funguo zake ziko kwenye maunzi yake, ambayo hayaziachi zitoke kamwe.</string>
-    <string name="make_admin_phone_body">Kisha itaweza kuongeza na kuondoa vifaa, na kuhamishia kikundi kwake simu hii ikipotea.</string>
+    <string name="make_admin_phone_body">Kisha itaweza kuongeza na kuondoa vifaa.</string>
     <string name="make_admin_title">Ufanye %1$s kuwa msimamizi?</string>
     <string name="make_hub">Kifanye kitovu</string>
     <string name="make_hub_body">Kisha vifaa vyako hufikia kikundi kupitia hicho vikiwa mbali na nyumbani, kupitia kisambazaji cha mradi kwenye cbb.tools. Kusawazisha ukiwa mbali na nyumbani lazima kuwe kumewashwa huko tayari; mtumiaji wake pekee ndiye hukuwasha.</string>
@@ -371,7 +371,7 @@
     <string name="push_neutral">Kuna jambo jipya katika kikundi chako. Fungua programu.</string>
     <string name="push_new_copy">Nakala mpya</string>
     <string name="push_no_distributor">Hakuna msambazaji wa UnifiedPush aliyesakinishwa. Sakinisha mmoja, kama ntfy, ili upate arifa programu ikiwa imefungwa.</string>
-    <string name="push_note">Arifa iliyofungwa hupitia huduma ya arifa za simu yako; simu hii pekee ndiyo huifungua, na wala huduma hiyo wala ya CBB haioni nakala zako.</string>
+    <string name="push_note">Arifa iliyofungwa hupitia huduma ya arifa za simu yako; simu hii pekee ndiyo huifungua, na wala huduma hiyo wala ya CBB haioni nakala zako. Zinajua tokeni ya arifa ya simu hii, anwani ya kifaa kinachoituma na wakati.</string>
     <string name="push_problem">Arifa wakati programu imefungwa hazikuweza kuwekwa.</string>
     <string name="push_secret">Siri imenakiliwa. Fungua programu kuiona.</string>
     <string name="push_switch">Niarifu programu ikiwa imefungwa</string>
@@ -437,7 +437,6 @@
     <string name="relay_with">Kwenye relei; vifaa vya kikundi vilivyopo: %1$d.</string>
     <string name="remove">Ondoa</string>
     <string name="remove_body">Hakitasawazisha tena na vifaa vyako. Ili kukiongeza tena, changanua msimbo wake wa QR tena.</string>
-    <string name="remove_root_body">Kiliunda kikundi. Simu hii inahamishia kikundi kwake kwa ufunguo mpya, na vifaa vingine vinaifuata.</string>
     <string name="remove_title">Uondoe %1$s?</string>
     <string name="removed">Kimeondolewa. Vifaa vingine vinakikataa kuanzia sasa.</string>
     <string name="removed_self_text">Vifaa vya kikundi vinakikataa sasa. Ondoka kwenye kikundi ili kufuta funguo zake hapa; kisha kinaweza kujiunga na kikundi tena.</string>
@@ -464,6 +463,7 @@
     <string name="saved_to_gallery">Imehifadhiwa kwenye matunzio, katika albamu CBB.</string>
     <string name="search_devices">Tafuta vifaa</string>
     <string name="send">Tuma</string>
+    <string name="send_as_secret">Tuma kama siri</string>
     <string name="send_copy">Tuma nilichonakili</string>
     <string name="send_share">Tuma kwenye kompyuta</string>
     <string name="sent">Imetumwa kwenye kompyuta.</string>
@@ -554,6 +554,8 @@
     <string name="watch_title">Saa ya Wear OS</string>
     <string name="why_admins_conflict_d">Kwenye kifaa kikuu cha kikundi, amua katika arifa zake.</string>
     <string name="why_admins_conflict_t">Wasimamizi wawili hawakubaliani kuhusu kifaa: kikundi kinasubiri kifaa chake kikuu.</string>
+    <string name="why_admits_conflict_d">Kwenye kifaa kikuu, kikubali kifaa wewe mwenyewe, kiondoe, au mwondoe mmoja wa wasimamizi wawili.</string>
+    <string name="why_admits_conflict_t">Imezuiliwa hadi kifaa kikuu kiamue: %1$s. Wasimamizi wawili walivikubali kwa njia tofauti.</string>
     <string name="why_alone_d">Washa kifaa kingine cha kikundi.</string>
     <string name="why_alone_t">Imeunganishwa, lakini hakuna kifaa kingine cha kikundi kilicho mtandaoni.</string>
     <string name="why_also">Pia</string>

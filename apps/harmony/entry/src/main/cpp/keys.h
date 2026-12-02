@@ -48,6 +48,13 @@ bool forget(Failure *failure);
 using AuthFn = std::function<std::vector<uint8_t>(const std::vector<uint8_t> &challenge, std::string *why)>;
 void setAuth(AuthFn auth);
 
+// The key that wraps the engine folder's local key (EngineConfig.folder_key,
+// 32 bytes): kept in the file at path, sealed (AES-256-GCM) by a HUKS key
+// that never leaves the TEE, so that the folder alone, as a backup or a copy
+// of the phone's files carries it, opens nothing. Made the first time; a
+// file that does not open is a failure, never replaced by a new key. Blocks.
+bool folderKey(const std::string &path, std::vector<uint8_t> *key, Failure *failure);
+
 // Signs a SHA-256 digest (32 bytes) with the key: ECDSA P-256 in DER, at
 // most 72 bytes. Blocks, for the admin key until the user answered.
 bool sign(Which which, const uint8_t *digest, std::vector<uint8_t> *der, Failure *failure);

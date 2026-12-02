@@ -1109,6 +1109,8 @@ fn an_intro_counts_the_recovery_heads_apart() {
     }
     assert!(intro::fits(&many.records));
     assert_eq!(Intro::read(&many.message()).map(|i| i.records.len()), Ok(many.records.len()));
+    // A member reads an intro to MAX_FRAME, which holds the widest one.
+    assert!(many.message().len() <= intro::MAX_FRAME);
     many.records.insert(0, heads[0].clone());
     assert!(!intro::fits(&many.records));
     assert_eq!(many.check(&old, &me, &point(&pa)), Err(intro::Refusal::TooBig));
@@ -1448,11 +1450,17 @@ fn one_host_cannot_keep_intros_out() {
     let mut lim = intro::Limiter::default();
     let taken = (0..600u32).filter(|i| lim.allow(ip(&alloc::format!("2001:db8:0:1::{i:x}")), 0)).count();
     assert_eq!(taken, usize::try_from(intro::MAX_PER_NETWORK).unwrap());
-    // A full table gives way to a newcomer.
-    for i in 0..intro::MAX_ADDRESSES {
+    // A full table still checks a newcomer's intro, but nobody counted
+    // gives way: a host spent, newcomers share one count, and a flood of
+    // new networks spends that share, never another's.
+    for i in 0..intro::MAX_ADDRESSES - 1 {
         assert!(lim.allow(ip(&alloc::format!("2001:db8:{i:x}::1")), 1));
     }
     assert!(lim.allow(ip("2001:db9::5"), 2), "a new device's intro still checked");
+    assert!(!lim.allow(ip("2001:db8:0:1::5"), 2), "the full /64 stays counted");
+    let taken = (0..1000u32).filter(|i| lim.allow(ip(&alloc::format!("2001:dba:{i:x}::1")), 3)).count();
+    assert!(taken < usize::try_from(intro::MAX_PER_NETWORK).unwrap(), "{taken}");
+    assert!(!lim.allow(ip("2001:db8:0:1::5"), 3), "nobody counted gave way");
 }
 
 #[test]
@@ -2282,6 +2290,8 @@ fn a_window_link_reads_back() {
         alloc::format!("cbb://pair?addr=a:1&fp={fp}&i={id}&c={digits}&c={digits}"),
         alloc::format!("cbb://pair?addr=a:1&addr=b:1&addr=c:1&addr=d:1&addr=e:1&fp={fp}&i={id}&c={digits}"),
         alloc::format!("cbb://pair?addr=%zz&fp={fp}&i={id}&c={digits}"),
+        alloc::format!("cbb://pair?addr=a%+fb:1&fp={fp}&i={id}&c={digits}"),
+        alloc::format!("cbb://pair?addr=a:1&fp={fp}&i={id}&c=bad&c={digits}"),
         alloc::format!("cbb://join?addr=a:1&fp={fp}&i={id}&c={digits}"),
         alloc::format!("cbb://pair?addr=a:1&fp={fp}&i={id}&c={digits}&x={}", "y".repeat(512)),
     ] {

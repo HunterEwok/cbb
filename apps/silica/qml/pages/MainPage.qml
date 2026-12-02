@@ -75,6 +75,7 @@ Page {
                     highlighted: down || page.section === modelData.key
                     onClicked: page.open(modelData.key)
                     Label {
+                        textFormat: Text.PlainText
                         x: Theme.horizontalPageMargin
                         anchors.right: count.left
                         anchors.rightMargin: Theme.paddingMedium
@@ -85,6 +86,7 @@ Page {
                     }
                     Label {
                         id: count
+                        textFormat: Text.PlainText
                         anchors.right: parent.right
                         anchors.rightMargin: Theme.horizontalPageMargin
                         anchors.verticalCenter: parent.verticalCenter
@@ -98,6 +100,7 @@ Page {
                 width: sideColumn.width
                 onClicked: pageStack.push(Qt.resolvedUrl("SettingsPage.qml"))
                 Label {
+                    textFormat: Text.PlainText
                     x: Theme.horizontalPageMargin
                     anchors.verticalCenter: parent.verticalCenter
                     text: qsTr("Settings")
@@ -230,6 +233,7 @@ Page {
 
                 Item { width: 1; height: Theme.itemSizeLarge }
                 Label {
+                    textFormat: Text.PlainText
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "CBB"
                     font.pixelSize: Theme.fontSizeHuge * 1.5
@@ -237,6 +241,7 @@ Page {
                     color: Theme.highlightColor
                 }
                 Label {
+                    textFormat: Text.PlainText
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "Connect Beyond Borders"
                     color: Theme.secondaryHighlightColor
@@ -265,6 +270,7 @@ Page {
                     onClicked: pageStack.push(Qt.resolvedUrl("InvitationPage.qml"))
                 }
                 Label {
+                    textFormat: Text.PlainText
                     visible: app.keyLevel === "none" && !app.busy
                     x: Theme.horizontalPageMargin
                     width: parent.width - 2 * Theme.horizontalPageMargin
@@ -287,6 +293,7 @@ Page {
 
                 Item { width: 1; height: Theme.itemSizeLarge }
                 Label {
+                    textFormat: Text.PlainText
                     x: Theme.horizontalPageMargin
                     width: parent.width - 2 * Theme.horizontalPageMargin
                     text: qsTr("A group from before 0.6")
@@ -295,6 +302,7 @@ Page {
                     color: Theme.highlightColor
                 }
                 Label {
+                    textFormat: Text.PlainText
                     x: Theme.horizontalPageMargin
                     width: parent.width - 2 * Theme.horizontalPageMargin
                     text: qsTr("This phone is in a group made before 0.6, which this version no longer runs. Leave it on this phone, then make a new group or join one. Nothing is deleted until you leave.")
@@ -328,6 +336,7 @@ Page {
                     anchors.rightMargin: Theme.paddingMedium
                     anchors.verticalCenter: parent.verticalCenter
                     Label {
+                        textFormat: Text.PlainText
                         width: parent.width
                         text: qsTr("%1 of %2 online").arg(app.member.devices.filter(function(d) { return d.online }).length)
                                                      .arg(app.member.devices.length)
@@ -335,6 +344,7 @@ Page {
                         truncationMode: TruncationMode.Fade
                     }
                     Label {
+                        textFormat: Text.PlainText
                         width: parent.width
                         text: !app.member.paused ? qsTr("Sync is on")
                             : app.member.pausedUntil.getTime() > 0
@@ -345,6 +355,7 @@ Page {
                         wrapMode: Text.Wrap
                     }
                     Label {
+                        textFormat: Text.PlainText
                         width: parent.width
                         text: !app.member.awayOn ? qsTr("Everywhere is off")
                             : app.member.paused ? qsTr("Everywhere waits while sync is off")
@@ -359,6 +370,7 @@ Page {
                         wrapMode: Text.Wrap
                     }
                     Label {
+                        textFormat: Text.PlainText
                         visible: app.member.awayError !== ""
                         width: parent.width
                         text: app.member.awayError
@@ -395,6 +407,7 @@ Page {
             }
 
             Label {
+                textFormat: Text.PlainText
                 visible: app.member.muted
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
@@ -426,11 +439,13 @@ Page {
                     width: parent.width - 2 * Theme.horizontalPageMargin
                     anchors.verticalCenter: parent.verticalCenter
                     Label {
+                        textFormat: Text.PlainText
                         width: parent.width
                         text: qsTr("Lost phone?")
                         color: Theme.highlightColor
                     }
                     Label {
+                        textFormat: Text.PlainText
                         width: parent.width
                         text: qsTr("Make a second phone an admin: add it to the group, then open it here and tap Make an admin. Tap to close.")
                         font.pixelSize: Theme.fontSizeExtraSmall
@@ -478,6 +493,7 @@ Page {
                     anchors.verticalCenter: parent.verticalCenter
 
                     Label {
+                        textFormat: Text.PlainText
                         width: parent.width
                         text: qsTr("Last received from %1").arg(app.member.lastFrom)
                         color: Theme.secondaryColor
@@ -485,6 +501,7 @@ Page {
                         truncationMode: TruncationMode.Fade
                     }
                     Label {
+                        textFormat: Text.PlainText
                         visible: app.member.lastText !== ""
                         width: parent.width
                         text: app.member.lastText
@@ -504,6 +521,7 @@ Page {
             }
 
             Label {
+                textFormat: Text.PlainText
                 visible: app.member.error !== ""
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
@@ -514,6 +532,7 @@ Page {
             }
 
             Label {
+                textFormat: Text.PlainText
                 visible: app.error !== ""
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin

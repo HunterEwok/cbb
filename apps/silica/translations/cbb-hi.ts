@@ -1829,6 +1829,10 @@
         <translation>समूह के मालिक से इसके अधिकार लौटाने को कहें।</translation>
     </message>
     <message>
+        <source>Blocked until the main device decides: %1. Two admins admitted them differently.</source>
+        <translation>मुख्य डिवाइस के निर्णय तक अवरुद्ध: %1। दो एडमिन ने इन्हें अलग-अलग तरह से शामिल किया।</translation>
+    </message>
+    <message>
         <source>Bring it home once while the hub is on: then it reaches the hub from anywhere.</source>
         <translation>हब चालू रहते इसे एक बार घर लाएँ: फिर यह कहीं से भी हब तक पहुँचेगा।</translation>
     </message>
@@ -1915,6 +1919,10 @@
     <message>
         <source>On the group's main device, decide in its alerts.</source>
         <translation>समूह के मुख्य डिवाइस पर, उसकी सूचनाओं में निर्णय लें।</translation>
+    </message>
+    <message>
+        <source>On the main device, admit the device yourself, remove it, or remove one of the two admins.</source>
+        <translation>मुख्य डिवाइस पर डिवाइस को खुद शामिल करें, उसे हटाएं, या दोनों एडमिन में से एक को हटाएं।</translation>
     </message>
     <message>
         <source>Start a group or join one.</source>
