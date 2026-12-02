@@ -24,23 +24,39 @@ out=$1
 repo=${CBB_REPO:-HunterEwok/cbb}
 here=$(git rev-parse HEAD 2>/dev/null || echo none)
 
-tag=$(git ls-remote --tags "https://github.com/$repo.git" 'v*' |
+tags=$(git ls-remote --tags "https://github.com/$repo.git" 'v*' |
 	awk -v here="$here" '{
 		t = $2; sub("^refs/tags/", "", t); peeled = sub("\\^\\{\\}$", "", t)
 		if (t !~ /^v[0-9]+\.[0-9]+\.[0-9]+$/) next
 		if ($1 == here) skip[t] = 1
 		seen[t] = 1
 	} END { for (t in seen) if (!(t in skip)) print t }' |
-	sed 's/^v//' | awk -F. '$1 > 0 || $2 >= 6' | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1)
-if [ -z "$tag" ]; then
-	echo "previous.sh: no release of 0.6 or later before this commit; the test of N-1 skips" >&2
-	exit 0
-fi
+	sed 's/^v//' | awk -F. '$1 > 0 || $2 >= 6' | sort -t. -k1,1nr -k2,2nr -k3,3nr)
 
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
-base="https://github.com/$repo/releases/download/v$tag"
-curl -fsSL --retry 3 -o "$out/SHA256SUMS" "$base/SHA256SUMS"
+# A tag whose release is still a draft serves no files: the newest tag
+# whose release is published is the previous release.
+tag=
+for t in $tags; do
+	base="https://github.com/$repo/releases/download/v$t"
+	status=$(curl -sSL --retry 3 -o "$out/SHA256SUMS" -w '%{http_code}' "$base/SHA256SUMS")
+	case $status in
+	200)
+		tag=$t
+		break
+		;;
+	404) echo "previous.sh: v$t is not published yet" >&2 ;;
+	*)
+		echo "previous.sh: SHA256SUMS of v$t: HTTP $status" >&2
+		exit 1
+		;;
+	esac
+done
+if [ -z "$tag" ]; then
+	echo "previous.sh: no published release of 0.6 or later before this commit; the test of N-1 skips" >&2
+	exit 0
+fi
 archive=cbb-linux-amd64.tar.gz
 grep -q " \*\?$archive\$" "$out/SHA256SUMS" || {
 	echo "previous.sh: v$tag has no cbb for Linux on amd64" >&2
