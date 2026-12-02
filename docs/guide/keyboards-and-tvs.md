@@ -82,6 +82,9 @@ Run these commands on a Linux computer with `cbb-helper` installed:
    ```
 
 3. On the target device, open its Bluetooth settings and pair with `CBB <your computer name>`.
+   `cbb keyboard pair` shows the device that asks, by its name and address; answer `y` within
+   20 seconds to let it pair. Only one device pairs each time; run `cbb keyboard pair` again
+   for another.
 4. Check the connection and type text:
 
    ```sh
@@ -93,7 +96,8 @@ Run these commands on a Linux computer with `cbb-helper` installed:
 `Typed.` after sending the text. Your Linux computer's own Bluetooth keyboards and mice keep
 working normally.
 
-To turn the Bluetooth keyboard off, run `sudo cbb keyboard off`.
+`cbb keyboard` lists the paired devices; `sudo cbb keyboard forget ADDRESS` removes one. To
+turn the Bluetooth keyboard off, run `sudo cbb keyboard off`.
 
 ## The Nano ESP32 as a USB or Bluetooth keyboard
 

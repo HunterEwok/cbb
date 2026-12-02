@@ -3153,5 +3153,20 @@
     "name": "TestSessionLimits"
    }
   ]
+ },
+ {
+  "id": "cbb-audit-159",
+  "tests": [
+   {
+    "lang": "go",
+    "file": "internal/blekeyboard/blekeyboard_test.go",
+    "name": "TestPairingAsksTheUser"
+   },
+   {
+    "lang": "rust",
+    "file": "member/src/devices_cli.rs",
+    "name": "lines"
+   }
+  ]
  }
 ]

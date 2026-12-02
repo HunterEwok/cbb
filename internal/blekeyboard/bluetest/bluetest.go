@@ -11,6 +11,7 @@ package bluetest
 import (
 	"bufio"
 	"errors"
+	"maps"
 	"os/exec"
 	"slices"
 	"strings"
@@ -29,6 +30,7 @@ const (
 	advManager    = "org.bluez.LEAdvertisingManager1"
 	agentManager  = "org.bluez.AgentManager1"
 	charIface     = "org.bluez.GattCharacteristic1"
+	deviceIface   = "org.bluez.Device1"
 	advIface      = "org.bluez.LEAdvertisement1"
 	objectManager = "org.freedesktop.DBus.ObjectManager"
 	propsIface    = "org.freedesktop.DBus.Properties"
@@ -51,6 +53,7 @@ type BlueZ struct {
 	pairable     bool
 	removed      []dbus.ObjectPath
 	removals     chan dbus.ObjectPath // each removal, as it happens
+	devices      map[dbus.ObjectPath]map[string]dbus.Variant
 }
 
 // Start runs a private bus with the fake on it, its adapter powered.
@@ -75,7 +78,8 @@ func Start(t testing.TB) *BlueZ {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f := &BlueZ{Addr: strings.TrimSpace(addr), powered: true, removals: make(chan dbus.ObjectPath, 16)}
+	f := &BlueZ{Addr: strings.TrimSpace(addr), powered: true, removals: make(chan dbus.ObjectPath, 16),
+		devices: map[dbus.ObjectPath]map[string]dbus.Variant{}}
 	f.conn = f.Connect(t)
 	f.conn.Export(f, "/", objectManager)
 	f.conn.Export(adapter{f}, adapterPath, gattManager)
@@ -173,13 +177,63 @@ func (f *BlueZ) Subscribe(t testing.TB) (reports <-chan []byte, stop func()) {
 func (f *BlueZ) GetManagedObjects() (map[dbus.ObjectPath]map[string]map[string]dbus.Variant, *dbus.Error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return map[dbus.ObjectPath]map[string]map[string]dbus.Variant{
+	objs := map[dbus.ObjectPath]map[string]map[string]dbus.Variant{
 		adapterPath: {
 			adapterIface: {"Powered": dbus.MakeVariant(f.powered)},
 			gattManager:  {},
 			advManager:   {},
 		},
-	}, nil
+	}
+	for p, props := range f.devices {
+		objs[p] = map[string]map[string]dbus.Variant{deviceIface: maps.Clone(props)}
+	}
+	return objs, nil
+}
+
+// AddDevice adds a device near the computer, by its name and address,
+// bonded or not.
+func (f *BlueZ) AddDevice(path dbus.ObjectPath, alias, address string, paired bool) {
+	f.mu.Lock()
+	f.devices[path] = map[string]dbus.Variant{
+		"Alias": dbus.MakeVariant(alias), "Address": dbus.MakeVariant(address),
+		"Paired": dbus.MakeVariant(paired), "Trusted": dbus.MakeVariant(false),
+	}
+	f.mu.Unlock()
+	f.conn.Export(device{f, path}, path, propsIface)
+}
+
+// Trusted is whether the device at path was made trusted.
+func (f *BlueZ) Trusted(path dbus.ObjectPath) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	t, _ := f.devices[path]["Trusted"].Value().(bool)
+	return t
+}
+
+type device struct {
+	f    *BlueZ
+	path dbus.ObjectPath
+}
+
+func (d device) GetAll(iface string) (map[string]dbus.Variant, *dbus.Error) {
+	d.f.mu.Lock()
+	defer d.f.mu.Unlock()
+	props, ok := d.f.devices[d.path]
+	if !ok || iface != deviceIface {
+		return nil, dbus.MakeFailedError(errors.New("no such device"))
+	}
+	return maps.Clone(props), nil
+}
+
+func (d device) Set(iface, name string, v dbus.Variant) *dbus.Error {
+	d.f.mu.Lock()
+	defer d.f.mu.Unlock()
+	props, ok := d.f.devices[d.path]
+	if !ok || iface != deviceIface || name != "Trusted" {
+		return dbus.MakeFailedError(errors.New("not settable"))
+	}
+	props[name] = v
+	return nil
 }
 
 type adapter struct{ f *BlueZ }
@@ -218,6 +272,7 @@ func (a adapter) RemoveDevice(dev dbus.ObjectPath) *dbus.Error {
 	a.f.mu.Lock()
 	defer a.f.mu.Unlock()
 	a.f.removed = append(a.f.removed, dev)
+	delete(a.f.devices, dev)
 	select {
 	case a.f.removals <- dev:
 	default:

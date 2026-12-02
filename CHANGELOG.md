@@ -99,6 +99,10 @@ All notable changes to cbb are documented in this file. The format follows
   another hub's or a client's address on a hello; and charges a client's handshakes to its
   group once they match it, so that handshakes forged from its address do not keep it out.
 - The keys helper of Linux computers reads a short line and serves a few connections at a time.
+- A Linux computer's Bluetooth keyboard shows the device that asks to pair and lets it bond only
+  on the user's yes, one device each time, authorizes only its HID service and only for that
+  device, and `cbb keyboard` lists the paired devices and forgets one (`accept`, `refuse`,
+  `forget`).
 - A TV's name, from the network or the user, is kept and logged with printable characters only,
   at most 64.
 - The Mac, the Mac app and the Aurora OS and HarmonyOS apps read a received image's size first

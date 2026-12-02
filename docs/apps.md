@@ -767,8 +767,14 @@ Xbox and Nintendo Switch require USB HID such as the Nano ESP32).
 `cbb-helper` (`internal/peripheral/keyboard_linux.go` and `internal/blekeyboard`) to register a HID
 over GATT (HOGP) service with BlueZ, preserving classic Bluetooth input devices. `cbb keyboard pair`
 makes the adapter discoverable for 2 minutes with a temporary default `NoInputNoOutput` pairing
-agent. Bonded hosts (up to 16) are tracked in `keyboard-hosts` so stale authentication bonds are
-removed automatically. Uses the same US and Russian layout tables (`internal/keyboard`, verified
+agent. The agent shows the first device that asks to pair (its name, printable characters only,
+and its address) and lets it bond only on the user's yes within 20 seconds: at the terminal
+`cbb keyboard pair` asks, elsewhere `cbb keyboard accept ADDRESS` or `refuse ADDRESS` answers.
+It takes one device a window, which then closes, makes that device trusted, and authorizes only
+the HID service and only for it; any other device or service is refused. `cbb keyboard` lists
+the paired hosts and `cbb keyboard forget ADDRESS` removes one, never another of the computer's
+Bluetooth devices. Bonded hosts (up to 16) are tracked in `keyboard-hosts` so stale
+authentication bonds are removed automatically. Uses the same US and Russian layout tables (`internal/keyboard`, verified
 against `testdata/interop/keyboard.json`) and tests against a fake BlueZ on a private D-Bus
 (`internal/blekeyboard/bluetest`).
 

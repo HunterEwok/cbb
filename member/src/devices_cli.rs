@@ -26,6 +26,17 @@ struct Keyboard {
     connected: bool,
     visible_until_ms: i64,
     problem: String,
+    asking: Option<KeyboardHost>,
+    hosts: Vec<KeyboardHost>,
+}
+
+/// A device paired with the keyboard, or asking to, as Go's
+/// control.KeyboardHost.
+#[derive(Deserialize, Default, Clone)]
+#[serde(default)]
+struct KeyboardHost {
+    name: String,
+    address: String,
 }
 
 /// A TV in the status, as Go's control.TV.
@@ -56,7 +67,7 @@ fn text(rest: &[String]) -> Result<Vec<u8>> {
 /// makes it visible to a new device, or types a text on the connected one,
 /// as Go's cmdKeyboard.
 pub(crate) fn keyboard(g: &Global, args: &[String]) -> Result<()> {
-    const USE: &str = "cbb keyboard [on [-layout us|ru] [-rate N] [-pastes] | off | pair | type [TEXT]]";
+    const USE: &str = "cbb keyboard [on [-layout us|ru] [-rate N] [-pastes] | off | pair | accept ADDRESS | refuse ADDRESS | forget ADDRESS | type [TEXT]]";
     let (mut verb, args) = match args {
         [v, rest @ ..] if flag(v).is_none() => (v.clone(), rest),
         _ => (String::new(), args),
@@ -103,6 +114,7 @@ pub(crate) fn keyboard(g: &Global, args: &[String]) -> Result<()> {
         }
         _ if !layout.is_empty() || rate != 0 || pastes => return Err(usage(USE)),
         "" | "off" | "pair" if rest.is_empty() => {}
+        "accept" | "refuse" | "forget" if rest.len() == 1 => h.device = rest[0].clone(),
         "type" if rest.len() <= 1 => payload = text(&rest)?,
         _ => return Err(usage(USE)),
     }
@@ -111,13 +123,55 @@ pub(crate) fn keyboard(g: &Global, args: &[String]) -> Result<()> {
         println!("Typed.");
         return Ok(());
     }
-    let k = m
-        .header
+    let k = keyboard_of(m)?;
+    println!("{}", keyboard_line(&k));
+    if verb == "pair" {
+        answer_pairing(g, &k)?;
+    }
+    Ok(())
+}
+
+/// The keyboard in an answer's status.
+fn keyboard_of(m: Message) -> Result<Keyboard> {
+    m.header
         .status
         .and_then(|s| s.keyboard)
         .and_then(|k| serde_json::from_value::<Keyboard>(k).ok())
-        .ok_or_else(|| Error::msg("this computer cannot be a Bluetooth keyboard"))?;
-    println!("{}", keyboard_line(&k));
+        .ok_or_else(|| Error::msg("this computer cannot be a Bluetooth keyboard"))
+}
+
+/// After cbb keyboard pair at a terminal: waits for a device to ask while
+/// the keyboard is visible, shows it and asks the user, and answers. A
+/// device pairs only on a yes; elsewhere, cbb keyboard accept answers.
+fn answer_pairing(g: &Global, k: &Keyboard) -> Result<()> {
+    use std::io::{IsTerminal, Write};
+    if !std::io::stdin().is_terminal() {
+        println!("When a device asks to pair, cbb keyboard shows it; cbb keyboard accept ADDRESS lets it.");
+        return Ok(());
+    }
+    let mut until = k.visible_until_ms;
+    let asking = loop {
+        if until == 0 || crate::update::now_ms() > until {
+            println!("No device asked to pair.");
+            return Ok(());
+        }
+        std::thread::sleep(std::time::Duration::from_millis(500));
+        let m = request(g, &Message::new(Header { op: "keyboard".into(), ..Default::default() }, Vec::new()))?;
+        let k = keyboard_of(m)?;
+        if let Some(a) = k.asking {
+            break a;
+        }
+        until = k.visible_until_ms;
+    };
+    print!("{} ({}) asks to pair with this keyboard. Let it? [y/N] ", asking.name, asking.address);
+    std::io::stdout().flush().ok();
+    let mut line = String::new();
+    std::io::stdin().read_line(&mut line).context("cannot read the answer")?;
+    let yes = matches!(line.trim(), "y" | "Y" | "yes" | "Yes");
+    let verb = if yes { "accept" } else { "refuse" };
+    let h = Header { op: "keyboard".into(), name: verb.into(), device: asking.address.clone(), ..Default::default() };
+    request(g, &Message::new(h, Vec::new()))?;
+    println!("{}", if yes { "It pairs now; connect it from the device." } else { "Refused." });
     Ok(())
 }
 
@@ -143,7 +197,17 @@ fn keyboard_line(k: &Keyboard) -> String {
         let t = crate::sys::local_time_at(k.visible_until_ms);
         line += &format!(". New devices find it until {:02}:{:02}:{:02}", t.hour, t.minute, t.second);
     }
-    line + "."
+    line += ".";
+    if let Some(a) = &k.asking {
+        line += &format!(
+            "\n{} ({}) asks to pair: cbb keyboard accept {} lets it, cbb keyboard refuse {} does not.",
+            a.name, a.address, a.address, a.address
+        );
+    }
+    for h in &k.hosts {
+        line += &format!("\nPaired: {} ({}); cbb keyboard forget {} removes it.", h.name, h.address, h.address);
+    }
+    line
 }
 
 /// What cbb remote takes, as Go's remoteUsage.
@@ -260,10 +324,18 @@ mod tests {
 
     #[test]
     fn lines() {
-        let k = Keyboard { on: true, layout: "us".into(), rate: 20, connected: true, ..Default::default() };
+        let mut k = Keyboard { on: true, layout: "us".into(), rate: 20, connected: true, ..Default::default() };
         assert_eq!(
             keyboard_line(&k),
             "The Bluetooth keyboard is on, typing in the us layout at 20 characters a second. A device is connected."
+        );
+        k.asking = Some(KeyboardHost { name: "TV".into(), address: "AA:BB:CC:DD:EE:01".into() });
+        k.hosts = vec![KeyboardHost { name: "Tablet".into(), address: "AA:BB:CC:DD:EE:02".into() }];
+        assert_eq!(
+            keyboard_line(&k),
+            "The Bluetooth keyboard is on, typing in the us layout at 20 characters a second. A device is connected.\n\
+             TV (AA:BB:CC:DD:EE:01) asks to pair: cbb keyboard accept AA:BB:CC:DD:EE:01 lets it, cbb keyboard refuse AA:BB:CC:DD:EE:01 does not.\n\
+             Paired: Tablet (AA:BB:CC:DD:EE:02); cbb keyboard forget AA:BB:CC:DD:EE:02 removes it."
         );
         let tvs = [
             Tv {
