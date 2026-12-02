@@ -493,24 +493,6 @@ func crate(name string) func(context.Context) ([]release, error) {
 	}
 }
 
-func npm(name string) func(context.Context) ([]release, error) {
-	return func(ctx context.Context) ([]release, error) {
-		var r struct {
-			Time map[string]time.Time `json:"time"`
-		}
-		if err := getJSON(ctx, "https://registry.npmjs.org/"+name, &r); err != nil {
-			return nil, err
-		}
-		var out []release
-		for v, at := range r.Time {
-			if stable.MatchString(v) {
-				out = append(out, release{version: v, at: at})
-			}
-		}
-		return out, nil
-	}
-}
-
 func githubRelease(repo, prefix string) func(context.Context) ([]release, error) {
 	return func(ctx context.Context) ([]release, error) {
 		var rs []struct {
