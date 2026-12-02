@@ -131,6 +131,7 @@ secrets; see [A rehearsal of a release](#a-rehearsal-of-a-release)).
 | `CBB_PLAY_UPLOAD_KEYSTORE_BASE64`, `CBB_PLAY_UPLOAD_KEYSTORE_PASSWORD`, `CBB_PLAY_UPLOAD_KEY_ALIAS`, `CBB_PLAY_UPLOAD_KEY_PASSWORD` | Google Play upload key for the Play bundles | [Google Play](#google-play) |
 | `CBB_PLAY_SERVICE_ACCOUNT_JSON` | Google Cloud service account key that sends the Play bundles to the internal testing track | [Google Play](#google-play) |
 | `CBB_RUSTORE_ANDROID_UPLOAD_KEYSTORE_BASE64`, `CBB_RUSTORE_ANDROID_UPLOAD_KEYSTORE_PASSWORD`, `CBB_RUSTORE_ANDROID_UPLOAD_KEY_ALIAS`, `CBB_RUSTORE_ANDROID_UPLOAD_KEY_PASSWORD` | RuStore upload key for the RuStore bundle | [RuStore](#rustore) |
+| `CBB_RUSTORE_API_KEY_ID`, `CBB_RUSTORE_API_KEY` | RuStore API key that sends the RuStore bundle to moderation when a release is published | [RuStore](#rustore) |
 | `CBB_APPGALLERY_ANDROID_UPLOAD_KEYSTORE_BASE64`, `CBB_APPGALLERY_ANDROID_UPLOAD_KEYSTORE_PASSWORD`, `CBB_APPGALLERY_ANDROID_UPLOAD_KEY_ALIAS`, `CBB_APPGALLERY_ANDROID_UPLOAD_KEY_PASSWORD` | AppGallery upload key for the AppGallery Android bundle | [AppGallery](#appgallery) |
 | `CBB_WINDOWS_CERT_BASE64`, `CBB_WINDOWS_CERT_PASSWORD` | Windows Authenticode certificate | [Signing for Windows](#signing-for-windows) |
 | `CBB_APPLE_DEVID_APP_P12`, `CBB_APPLE_DEVID_APP_PASSWORD` | Apple Developer ID Application certificate | [Signing for macOS](#signing-for-macos) |
@@ -1262,8 +1263,9 @@ In Play Console (the account is a personal one):
 
 RuStore takes the Android app as a bundle and the Aurora OS app as RPMs:
 
-- **Android**: upload `cbb-rustore-android-X.Y.Z.aab` from the `rustore` workflow artifact (kept
-  for 7 days, not a release asset). It is the `fdroid` flavor's bundle (`:app:bundleFdroidRelease`):
+- **Android**: `cbb-rustore-android-X.Y.Z.aab`, the `rustore` workflow artifact (kept for 7 days,
+  not a release asset), goes to RuStore by itself when the release is published (below); by hand,
+  it is uploaded from the release run's artifacts. It is the `fdroid` flavor's bundle (`:app:bundleFdroidRelease`):
   no self-update, no Google services, push through UnifiedPush, no Wear OS app. As with Google
   Play, the bundle is signed with an **upload key**, and RuStore signs what it publishes with the
   **app signing key** it was given once, made by the project and never the release key: RuStore's
@@ -1291,6 +1293,28 @@ gh secret set CBB_RUSTORE_ANDROID_UPLOAD_KEY_PASSWORD -R HunterEwok/cbb --env re
 In RuStore Console, the app's signing key went up encrypted with the PEPK tool and the command
 RuStore Console shows (it holds RuStore's encryption key), together with `upload-cert.pem`.
 Without the four secrets the release has no RuStore bundle and warns.
+
+When a release is published, `published.yml` (job `rustore`) sends the Android bundle on through
+RuStore's publishing API with `packaging/rustore/upload.sh`: it takes the `rustore` artifact of the
+tag's release run, checks that it is signed and not with the release key, creates a draft of a new
+version whose "What's new" is `ru-RU/changelogs/<versionCode>.txt` (RuStore copies everything else
+from the version on sale), uploads the bundle and sends the draft to moderation; the version goes on
+sale as soon as it passes. A pre-release stays out. RuStore's API works only once a version is on
+sale, and refuses a bundle with a sensitive permission no earlier version had: that version, and a
+release published more than 7 days after its tag, go up by hand in RuStore Console. The Aurora OS
+RPMs always go up by hand: the API takes only Android files.
+
+The API key is made once in RuStore Console, under "RuStore API": a new key with access to
+`tools.cbb` and the publishing methods. RuStore shows its id and gives the private key once:
+
+```sh
+printf '%s' 'KEY ID' | gh secret set CBB_RUSTORE_API_KEY_ID -R HunterEwok/cbb --env release
+gh secret set CBB_RUSTORE_API_KEY -R HunterEwok/cbb --env release   # paste the private key
+```
+
+Without them a published release warns and leaves the bundle to be uploaded by hand. Run
+`published` by hand from `main` to check that RuStore takes the key: it only asks for a token.
+`sh packaging/rustore/test.sh` (in CI) runs `upload.sh` against a stand-in for the API.
 
 Both need the RuStore Console developer account, the store texts (from
 `apps/android/app/fastlane/metadata/android/ru-RU` for Android), the pictures
@@ -1359,10 +1383,28 @@ sh apps/harmony/sign.sh ~/.config/cbb-release/harmony wearable-default-unsigned.
 ```
 
 `~/.config/cbb-release/harmony` holds `key.p12` (the key store made with the certificate
-request, CSR, that AppGallery Connect asks for), `app.cer` (the release certificate) and `app.p7b`
-(the release profile). The watch app reaches the phone app through Wear Engine only with the
-signing certificate's SHA-256 fingerprint, as AppGallery Connect shows it, in `FINGERPRINT` of
-`apps/harmony/wearable/src/main/ets/common/WatchState.ets`, and Wear Engine's `client_id` in the
+request, CSR, that AppGallery Connect asks for), `release.cer` (the release certificate) and
+`release.p7b` (the release profile), and beside them `debug.p12` and `debug.cer`, a key of its own
+with its debug certificate, for a debug profile once a phone is registered. They were made once:
+
+```sh
+cd ~/.config/cbb-release/harmony
+keytool -genkeypair -alias cbb -keyalg EC -groupname secp256r1 -sigalg SHA256withECDSA \
+  -keystore key.p12 -storetype pkcs12 -validity 36500 -dname "CN=cbb HarmonyOS"
+keytool -certreq -alias cbb -keystore key.p12 -sigalg SHA256withECDSA -file release.csr
+keytool -genkeypair -alias cbb-debug -keyalg EC -groupname secp256r1 -sigalg SHA256withECDSA \
+  -keystore debug.p12 -storetype pkcs12 -validity 36500 -dname "CN=cbb HarmonyOS debug"
+keytool -certreq -alias cbb-debug -keystore debug.p12 -sigalg SHA256withECDSA -file debug.csr
+```
+
+In AppGallery Connect, under "Certificates, App ID & Profile", `release.csr` became the release
+certificate and `debug.csr` the debug one, and the release profile of `tools.cbb.ark` names the
+release certificate, with no restricted permission. A `.cer` from AppGallery Connect is a chain:
+Huawei's root, Huawei's intermediate, and last the app's own certificate, whose public key is the
+CSR's (`openssl req -in release.csr -noout -pubkey` against the last certificate's). That last
+certificate's SHA-256 fingerprint is in `FINGERPRINT` of both copies of `common/WatchState.ets`:
+the watch app reaches the phone app through Wear Engine only with it, and `sign.sh` refuses a
+package whose signature does not carry that certificate. Wear Engine's `client_id` goes in the
 watch module's `module.json5`. The app asks for no restricted permission: it reads the clipboard
 only through the system's paste button, so `ohos.permission.READ_PASTEBOARD` is not requested.
 Before the first upload AppGallery needs the privacy policy link (whose "What the phone apps may
@@ -1387,6 +1429,10 @@ where F-Droid reads them; Google Play and RuStore take the same files by hand:
 - `tvScreenshots/1.png` to `4.png` (en-US and ru-RU): the app on a TV, 1920 by 1080 (16:9),
   opaque: Home light and dark, a device's details and Appearance, with the TV an ordinary member of
   the same made-up group, as Google Play asks of an Android TV app.
+- `tenInchScreenshots/1.png` to `4.png` (en-US and ru-RU): the app on a tablet lying down,
+  1920 by 1080 (16:9), opaque, the size RuStore recommends: Home light and dark with the sidebar, a
+  device's details beside the devices and Appearance, with the tablet in the phone's place in the
+  same made-up group.
 - `tvBanner.png` (en-US): Google Play's TV banner, 1280 by 720, the TV launcher's banner
   (`@drawable/banner`) drawn larger.
 
@@ -1397,7 +1443,8 @@ at them and commit them:
 
 ```sh
 cd apps/android
-CBB_STORE_SCREENSHOTS=1 ./gradlew :app:testFullDebugUnitTest --tests tools.cbb.StoreScreenshotsTest --tests tools.cbb.TvStoreScreenshotsTest
+CBB_STORE_SCREENSHOTS=1 ./gradlew :app:testFullDebugUnitTest --tests tools.cbb.StoreScreenshotsTest --tests tools.cbb.TvStoreScreenshotsTest \
+  --tests tools.cbb.TabletStoreScreenshotsTest
 CBB_STORE_SCREENSHOTS=1 ./gradlew :wear:testDebugUnitTest --tests tools.cbb.wear.StoreScreenshotsTest
 ```
 
