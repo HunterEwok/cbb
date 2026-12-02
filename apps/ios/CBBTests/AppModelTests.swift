@@ -63,6 +63,26 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(said, String(localized: "Sent to the computers.", bundle: .app))
     }
 
+    /// Send as a secret, from the long press on the icon: the next opening
+    /// syncs as the button does, its text as a secret, and only once; the
+    /// button itself sends no secret.
+    func testSendAsASecretFromTheIcon() async {
+        let g = FakeGroup()
+        g.hasGroup = true
+        g.computers = [.init(id: "a", name: "pi", online: true)]
+        let m = AppModel(group: g, defaults: freshDefaults())
+        let item = UIApplicationShortcutItem(type: QuickActions.secret, localizedTitle: "")
+        XCTAssertFalse(QuickActions.take(UIApplicationShortcutItem(type: "other", localizedTitle: ""), into: m))
+        XCTAssertFalse(m.secretPending)
+        XCTAssertTrue(QuickActions.take(item, into: m))
+        await m.opened()
+        XCTAssertEqual(g.syncedSecret, true)
+        XCTAssertFalse(m.secretPending)
+        g.syncedSecret = nil
+        await m.sync()
+        XCTAssertEqual(g.syncedSecret, false)
+    }
+
     /// The Shortcuts action can run on a locked phone's lock screen, so its
     /// answer names the device a copy came from but never shows the copy.
     func testSyncFromShortcutDoesNotShowTheCopy() async {
@@ -215,7 +235,11 @@ final class AppModelTests: XCTestCase {
             computers = [.init(id: "a", name: "pi", online: true)]
         }
         var syncResult: AppModel.SyncResult = .sent(to: [])
-        func sync(board: AppModel.Board?) async throws -> AppModel.SyncResult { syncResult }
+        var syncedSecret: Bool?
+        func sync(board: AppModel.Board?, secret: Bool) async throws -> AppModel.SyncResult {
+            syncedSecret = secret
+            return syncResult
+        }
         var refreshed = 0
         func refresh() async { refreshed += 1 }
         var devices: [AppModel.Computer] { computers + [.init(id: "me", name: "iPhone", online: true, role: "phone", isSelf: true, syncOff: syncOff)] }

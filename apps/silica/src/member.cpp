@@ -382,11 +382,11 @@ void Member::sendBoardText(const QString &text, bool secret)
     setLast(text, secret);
 }
 
-void Member::sendText(const QString &text)
+void Member::sendText(const QString &text, bool secret)
 {
     if (!running() || m_muted || text.isEmpty())
         return;
-    sendBoardText(text);
+    sendBoardText(text, secret);
 }
 
 QString Member::imageKey(const QByteArray &png)

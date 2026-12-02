@@ -101,7 +101,10 @@ In the user interface, the device that holds the group's root key is called the 
        **Sync** when in a group (it has no long press and does nothing without a group).
        **Share > Connect Beyond Borders** (`ShareViewController.swift`) accepts text, links, images,
        or files up to 50 MiB, stores them in `ShareQueue` inside the `group.tools.cbb` app group,
-       and sends them on the next foreground launch. Ad-hoc debug builds lack the app group
+       and sends them on the next foreground launch. For a text or a link it offers **Send** and
+       **Send as a secret** (the item's `secret` flag). The quick action **Send as a secret** in the
+       menu of a long press on the app's icon (`UIApplicationShortcutItems`, `QuickActions.swift`)
+       makes that opening sync as the button does, the clipboard's text going as a secret. Ad-hoc debug builds lack the app group
        entitlement, so their share extension reports no group.
      - **Android:** The **Send clipboard** home-screen widget (`SendWidget`), ongoing notification
        **Send** action, accessibility button/gesture, and the **Send** shortcut of the app's icon swap the
@@ -466,7 +469,8 @@ snapshot, posting local notifications for each enabled event kind (all enabled b
   changes, freezes or unfreezes, main-device changes; it does not implement the 2-minute hub-unreachable
   event). The app cover displays sync/mute state, connected device count, last copy, and latest
   event, with **one** cover action to pause or resume sync. System sharing (`ShareProvider`,
-  `X-Share Method text` and `X-Share Method files`) sends text, images, and files up to 50 MiB.
+  `X-Share Method text`, `secret` and `files`) sends text, images, and files up to 50 MiB; the
+  `secret` method, **Send as a secret**, sends a text as a secret.
   Opening the app applies the opening rule (D-128) via the core's `opened` and `took` calls against
   a stored clipboard SHA-256 hash (`board/seen`). Incoming copies write to the clipboard only while
   `ApplicationActive`; single images save to `Pictures/CBB` (and clipboard), single videos to
@@ -697,7 +701,9 @@ restricted settings** before Android lets the user enable an accessibility servi
 - Home-screen widget **Send clipboard** (`SendWidget.kt`).
 - **Send** action in the ongoing service notification.
 - Text selection (`ACTION_PROCESS_TEXT`) and **Share > Send to the computers**
-  (`OutsideSendActivity`, exported). Prompts **Allow** or **Always for this app**, identifying the
+  (`OutsideSendActivity`, exported), and beside them **Send as a secret** (`OutsideSecretActivity`,
+  for a text, also a shortcut in the menu of a long press on the icon), which sends the text, or
+  the clipboard, as a secret. Prompts **Allow** or **Always for this app**, identifying the
   calling app only from Android's system referrer (ignoring intent extras). Approved apps appear in
   Settings with an option to **Ask every app again**.
 - **Send** shortcut of the app's icon (`res/xml/shortcuts.xml`, opening `OutsideSendActivity`):
@@ -982,7 +988,10 @@ sync, Lab, and `Before06.ets` for incompatible pre-`group.cbor` directories.
   swaps the clipboard. **Share > CBB** (`ShareExtAbility`, `pages/ShareSheet.ets`) queues text,
   links, images, or files up to 50 MiB in `${filesDir}/share-queue/` (`ShareQueue.ets`, each item's
   `item.json` written last), as the iPhone's Share extension does; the app sends the queue the next
-  time its engine starts, and the sheet says so. Single received images go to the pasteboard; other files wait for saving via
+  time its engine starts, and the sheet says so. A text waits on the sheet for **Send** or **Send as
+  a secret**; the app's shortcut **Send as a secret** (`shortcuts_config.json`, action `secret`)
+  swaps the clipboard as the paste button does, its text going as a secret. A copy whose share
+  option is not cross-device goes as a secret. Single received images go to the pasteboard; other files wait for saving via
   `DocumentViewPicker`.
 - **QR codes (`common/Scan.ets`, `components/QrView.ets`):** Scan Kit reads pairing windows,
   invitations, and recovery sheets. `QrView.ets` renders QR codes from core modules for **Add a

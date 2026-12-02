@@ -466,6 +466,7 @@
     <string name="saved_to_gallery">Saved in the gallery, in the album CBB.</string>
     <string name="search_devices">Search devices</string>
     <string name="send">Send</string>
+    <string name="send_as_secret">Send as a secret</string>
     <string name="send_copy">Send what I copied</string>
     <string name="send_share">Send to the computers</string>
     <string name="sent">Sent to the computers.</string>

@@ -38,7 +38,9 @@ export class Glance {
   // A quick action from the widget, the app's shortcuts or an intent
   // (EntryAbility): sync sends what this phone copied when the system lets
   // the app read it, while the member writes what the group copied as it
-  // comes; sync_toggle turns sync on this phone on or off.
+  // comes; secret does the same and sends the text as a secret (the
+  // shortcut Send as a secret); sync_toggle turns sync on this phone on or
+  // off.
   async quick(action: string): Promise<void> {
     if (app.membership === undefined) {
       return;
@@ -54,8 +56,8 @@ export class Glance {
         await app.member.pause(0);
       }
       this.look();
-    } else if (action === 'sync') {
-      if (await app.member.sendPasteboard(true)) {
+    } else if (action === 'sync' || action === 'secret') {
+      if (await app.member.sendPasteboard(true, action === 'secret')) {
         await this.live.synced(t('live_sent'));
       }
     }

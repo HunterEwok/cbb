@@ -7,6 +7,8 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
+- The phone apps offer **Send as a secret**: beside **Send** in the Share menu for a text, and in
+  the menu of a long press on the app's icon (Aurora OS: in the share menu).
 - The apps and `cbb status` show a device that two admins admitted differently: it stays blocked
   until the main device admits it itself, removes it, or removes one of the two admins.
 - The push service keeps several connections to Apple's and Google's push services, so pushes

@@ -463,6 +463,7 @@
     <string name="saved_to_gallery">Imehifadhiwa kwenye matunzio, katika albamu CBB.</string>
     <string name="search_devices">Tafuta vifaa</string>
     <string name="send">Tuma</string>
+    <string name="send_as_secret">Tuma kama siri</string>
     <string name="send_copy">Tuma nilichonakili</string>
     <string name="send_share">Tuma kwenye kompyuta</string>
     <string name="sent">Imetumwa kwenye kompyuta.</string>

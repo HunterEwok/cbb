@@ -481,12 +481,16 @@ class AppModel(private val app: Context) {
     /** Counts the syncs started, so that only the newest one says how it went. */
     private var syncs = 0
 
-    /** The one big button, which swaps the clipboard with the group's copy; opening, which swaps nothing (D-128). */
-    suspend fun sync(opening: Boolean = false) {
+    /**
+     * The one big button, which swaps the clipboard with the group's copy;
+     * opening, which swaps nothing (D-128); secret sends the clipboard's
+     * text as a secret (Send as a secret).
+     */
+    suspend fun sync(opening: Boolean = false, secret: Boolean = false) {
         busy = true
         val mine = ++syncs
         try {
-            val (result, fetched) = withContext(Dispatchers.IO) { group.sync(opening) { Clipboard.readForSync(app) } }
+            val (result, fetched) = withContext(Dispatchers.IO) { group.sync(opening, secret) { Clipboard.readForSync(app) } }
             // A sync started meanwhile (the button pressed while the one as
             // the app opened was still going) says how it went, not this one.
             if (mine != syncs) return
@@ -546,17 +550,18 @@ class AppModel(private val app: Context) {
      * The one button without the app: the tile, the notification, Share
      * and the selection menu. With the app perhaps just started for it, it
      * waits up to waitMS for a computer to connect; then it sends text, or
-     * syncs by the button's rule. Returns what it says.
+     * syncs by the button's rule; secret sends either as a secret. Returns
+     * what it says.
      */
-    suspend fun syncFromOutside(text: String?, waitMS: Long = 5_000): Note {
+    suspend fun syncFromOutside(text: String?, secret: Boolean = false, waitMS: Long = 5_000): Note {
         val deadline = System.currentTimeMillis() + waitMS
         while (group.hasGroup && System.currentTimeMillis() < deadline && !withContext(Dispatchers.IO) { group.online }) delay(250)
         if (text == null) {
-            sync()
+            sync(secret = secret)
             return message ?: Note(R.string.nothing_new)
         }
         message = try {
-            Note(if (withContext(Dispatchers.IO) { group.send(text) } == LiveGroup.SyncResult.SENT) R.string.sent else R.string.nothing_new)
+            Note(if (withContext(Dispatchers.IO) { group.send(text, secret) } == LiveGroup.SyncResult.SENT) R.string.sent else R.string.nothing_new)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

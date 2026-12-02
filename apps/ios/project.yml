@@ -85,6 +85,11 @@ targets:
         BGTaskSchedulerPermittedIdentifiers: [tools.cbb.refresh]
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
+        # The long press on the app's icon: Send as a secret (QuickActions.swift).
+        UIApplicationShortcutItems:
+          - UIApplicationShortcutItemType: tools.cbb.secret
+            UIApplicationShortcutItemTitle: Send as a secret
+            UIApplicationShortcutItemIconSymbolName: lock
         NSBonjourServices: [_cbb._tcp]
         CBBPushKeychain: $(CBB_PUSH_KEYCHAIN)
         CBBSharedKeychain: $(CBB_SHARED_KEYCHAIN)

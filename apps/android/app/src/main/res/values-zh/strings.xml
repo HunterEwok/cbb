@@ -463,6 +463,7 @@
     <string name="saved_to_gallery">已保存到图库的 CBB 相册中。</string>
     <string name="search_devices">搜索设备</string>
     <string name="send">发送</string>
+    <string name="send_as_secret">作为机密发送</string>
     <string name="send_copy">发送我复制的内容</string>
     <string name="send_share">发送到电脑</string>
     <string name="sent">已发送到电脑。</string>

@@ -13,6 +13,8 @@ import { Errors } from '../core/Errors';
 
 export class Shared {
   text: string = '';
+  // The text goes as a secret: the user chose Send as a secret.
+  secret: boolean = false;
   files: string[] = [];
   types: string[] = [];
 }

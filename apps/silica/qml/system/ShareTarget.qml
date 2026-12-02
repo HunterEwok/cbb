@@ -4,25 +4,35 @@
 import QtQuick 2.6
 import Sailfish.Share 1.0
 
-// CBB in the system's share menu (the desktop entry's X-Share Methods text
-// and files): a text shared to it goes to the group as this phone's copy,
-// and so do images and files, up to 50 MB together, as the iPhone's share
-// extension and Android's share sheet do. Loaded apart, so that a system
-// without Sailfish.Share still runs the app.
+// CBB in the system's share menu (the desktop entry's X-Share Methods text,
+// secret and files): a text shared to it goes to the group as this phone's
+// copy, or as a secret with Send as a secret, and so do images and files, up
+// to 50 MB together, as the iPhone's share extension and Android's share
+// sheet do. Loaded apart, so that a system without Sailfish.Share still runs
+// the app.
 Item {
+    function sendTexts(resources, secret) {
+        for (var i = 0; i < resources.length; i++) {
+            var r = resources[i]
+            if (!r || typeof r.data !== "string" || r.data === "")
+                continue
+            if (r.type === undefined || r.type === ShareResource.StringDataType)
+                app.member.sendText(r.data, secret)
+        }
+    }
+
     ShareProvider {
         method: "text"
         capabilities: ["text/plain"]
 
-        onTriggered: {
-            for (var i = 0; i < resources.length; i++) {
-                var r = resources[i]
-                if (!r || typeof r.data !== "string" || r.data === "")
-                    continue
-                if (r.type === undefined || r.type === ShareResource.StringDataType)
-                    app.member.sendText(r.data)
-            }
-        }
+        onTriggered: sendTexts(resources, false)
+    }
+
+    ShareProvider {
+        method: "secret"
+        capabilities: ["text/plain"]
+
+        onTriggered: sendTexts(resources, true)
     }
 
     ShareProvider {

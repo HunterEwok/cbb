@@ -29,6 +29,9 @@ import kotlinx.coroutines.launch
  * from this app. Another app reaches only OutsideSendActivity.
  */
 open class SendActivity : Activity() {
+    /** Whether it sends as a secret (OutsideSecretActivity: Share's and the icon's Send as a secret). */
+    protected open val secret = false
+
     /** Whether another app opened it (OutsideSendActivity). */
     protected open val outside = false
 
@@ -65,7 +68,8 @@ open class SendActivity : Activity() {
         val model = (application as CBBApp).model
         val text = sharedText(intent)
         val app = launchedBy()
-        val streams = if (text == null) sharedStreams(intent) else emptyList()
+        // A secret is a text: files shared to Send as a secret do not go.
+        val streams = if (text == null && !secret) sharedStreams(intent) else emptyList()
         if (streams.isNotEmpty()) {
             if (app != null && app in model.settings.allowedApps) sendStreams(streams) else askStreams(streams, app)
             return
@@ -94,7 +98,7 @@ open class SendActivity : Activity() {
         } else {
             b.setTitle(R.string.outside_sync_title).setMessage(getString(R.string.outside_sync_body, name))
         }
-        b.setPositiveButton(R.string.share_allow) { _, _ ->
+        b.setPositiveButton(if (secret) R.string.send_as_secret else R.string.share_allow) { _, _ ->
             answered = true
             send(text)
         }
@@ -183,7 +187,7 @@ open class SendActivity : Activity() {
     private fun send(text: String?) {
         val model = (application as CBBApp).model
         scope.launch {
-            val note = model.syncFromOutside(text)
+            val note = model.syncFromOutside(text, secret)
             Toast.makeText(this@SendActivity, getString(note.text), Toast.LENGTH_SHORT).show()
             finish()
         }
@@ -229,4 +233,16 @@ open class SendActivity : Activity() {
  */
 class OutsideSendActivity : SendActivity() {
     override val outside = true
+}
+
+/**
+ * Send as a secret, the user's explicit choice: the second entry of Share
+ * and of the selection menu for a text, and the shortcut in the menu of a
+ * long press on the app's icon. It sends the text, or the clipboard, as a
+ * secret, which leaves no trace in the computers' clipboard history; it
+ * asks first as OutsideSendActivity does.
+ */
+class OutsideSecretActivity : SendActivity() {
+    override val outside = true
+    override val secret = true
 }

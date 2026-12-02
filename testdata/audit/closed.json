@@ -3218,5 +3218,25 @@
     "name": "TestSEHelperRunsItsOwnCopy"
    }
   ]
+ },
+ {
+  "id": "cbb-audit-163",
+  "tests": [
+   {
+    "lang": "swift",
+    "file": "apps/ios/CBBTests/AppModelTests.swift",
+    "name": "testSendAsASecretFromTheIcon"
+   },
+   {
+    "lang": "kotlin",
+    "file": "apps/android/app/src/test/kotlin/tools/cbb/SendAsSecretTest.kt",
+    "name": "shareAndTheSelectionMenuOfferBoth"
+   },
+   {
+    "lang": "kotlin",
+    "file": "apps/android/app/src/test/kotlin/tools/cbb/SendAsSecretTest.kt",
+    "name": "theIconsShortcutSendsAsASecret"
+   }
+  ]
  }
 ]

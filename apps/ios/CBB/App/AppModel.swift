@@ -88,8 +88,9 @@ protocol GroupController: AnyObject {
     /// shown gets the fingerprint the inviting admin compares.
     func joinByInvite(_ text: String, shown: @escaping @MainActor (String) -> Void) async throws
     /// The one button (D-128): swaps what the phone holds, board or the
-    /// clipboard read, with the group's copy.
-    func sync(board: AppModel.Board?) async throws -> AppModel.SyncResult
+    /// clipboard read, with the group's copy; secret sends a text as a
+    /// secret (Send as a secret).
+    func sync(board: AppModel.Board?, secret: Bool) async throws -> AppModel.SyncResult
     /// The app's opening (D-128): sends a clipboard changed since the app
     /// last saw it, when it may read it, or takes the group's copy; nil
     /// when nothing went either way.
@@ -829,11 +830,12 @@ final class AppModel: ObservableObject {
 
     /// The one big button: the paste button hands over board; a button
     /// that is not one lets the app read the clipboard when it sends.
-    func sync(board: Board? = nil, preview: Bool = true) async {
+    /// secret sends a text as a secret (Send as a secret).
+    func sync(board: Board? = nil, preview: Bool = true, secret: Bool = false) async {
         busy = true
         defer { busy = false }
         do {
-            let result = try await group.sync(board: board)
+            let result = try await group.sync(board: board, secret: secret)
             message = Self.said(preview ? result : result.withoutPreview)
             if let message { Island.flash(message) }
             feel(result == .nothingNew ? .warning : .success)
@@ -892,7 +894,18 @@ final class AppModel: ObservableObject {
     /// it; otherwise the group's copy comes in. It never swaps, and says
     /// only what it did.
     func opened() async {
-        guard group.hasGroup, syncOff == nil else { return }
+        guard group.hasGroup else {
+            secretPending = false
+            return
+        }
+        // The long press on the icon chose Send as a secret: the button's
+        // sync, its text as a secret, instead of the opening's.
+        if secretPending {
+            secretPending = false
+            await sync(secret: true)
+            return
+        }
+        guard syncOff == nil else { return }
         if !readsClipboard {
             pasteRefused = UserDefaults.standard.string(forKey: Self.pasteChoiceKey) != nil
         }
@@ -911,6 +924,12 @@ final class AppModel: ObservableObject {
         }
         computers = group.computers
     }
+
+    /// Send as a secret, from the long press on the app's icon
+    /// (QuickActions): the next opening syncs as the button does and sends
+    /// the clipboard's text as a secret, which leaves no trace in the
+    /// computers' clipboard history.
+    var secretPending = false
 
     /// The last copy that came from another device (D-128): from which
     /// device, its text, empty for a secret, which Home does not show, and
@@ -1703,6 +1722,6 @@ final class PendingGroup: GroupController {
     func prepare() throws {}
     func remove(_ id: String) async throws {}
     func makeAdmin(_ id: String) async throws {}
-    func sync(board: AppModel.Board?) async throws -> AppModel.SyncResult { throw Failure.noComputers }
+    func sync(board: AppModel.Board?, secret: Bool) async throws -> AppModel.SyncResult { throw Failure.noComputers }
     func refresh() async {}
 }

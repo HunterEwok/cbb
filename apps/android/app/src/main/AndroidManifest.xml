@@ -119,6 +119,29 @@
             </intent-filter>
         </activity>
 
+        <!-- Send as a secret: the second entry of Share and of the selection menu for a text,
+             and the shortcut of the app's icon (res/xml/shortcuts.xml). It asks first. -->
+        <activity
+            android:name=".OutsideSecretActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/send_as_secret"
+            android:launchMode="singleTask"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter android:label="@string/send_as_secret">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter android:label="@string/send_as_secret">
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
         <!-- The Copy button of a push notification (PushSetup). -->
         <receiver
             android:name=".PushCopyReceiver"

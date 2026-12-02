@@ -463,6 +463,7 @@
     <string name="saved_to_gallery">נשמר בגלריה, באלבום CBB.</string>
     <string name="search_devices">חיפוש מכשירים</string>
     <string name="send">שליחה</string>
+    <string name="send_as_secret">שליחה כסוד</string>
     <string name="send_copy">שליחת מה שהעתקתי</string>
     <string name="send_share">שליחה למחשבים</string>
     <string name="sent">נשלח למחשבים.</string>

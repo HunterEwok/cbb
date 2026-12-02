@@ -1665,7 +1665,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
      * the clipboard; the phone sends before it takes, so nothing it held is
      * lost.
      */
-    fun sync(opening: Boolean = false, board: () -> Clipboard.Board?): Pair<SyncResult, Got?> {
+    fun sync(opening: Boolean = false, secret: Boolean = false, board: () -> Clipboard.Board?): Pair<SyncResult, Got?> {
         if (!hasGroup) throw Failure(Failure.Kind.NO_COMPUTERS)
         val b = board()
         val key = b?.key.orEmpty()
@@ -1685,7 +1685,8 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             if (!connected()) throw Failure(Failure.Kind.NO_COMPUTERS)
             notMuted()
             when (b) {
-                is Clipboard.Board.Text -> call(Request(clip_send = ClipSend(text = b.text, secret = b.secret)))
+                // A secret when the copying app marked it so, or the user sent it as one.
+                is Clipboard.Board.Text -> call(Request(clip_send = ClipSend(text = b.text, secret = b.secret || secret)))
                 is Clipboard.Board.Image -> sendMedia(Files.Shared.Image(b.image))
                 is Clipboard.Board.Own -> {}
             }
@@ -1907,13 +1908,16 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             if (quiet) null else throw x
         }
 
-    /** Sends a text the phone's clipboard holds, unless it is the group's current text already. */
-    fun send(text: String): SyncResult {
+    /**
+     * Sends a text the phone's clipboard holds, unless it is the group's
+     * current text already; as a secret when the user chose so.
+     */
+    fun send(text: String, secret: Boolean = false): SyncResult {
         if (!hasGroup || !connected()) throw Failure(Failure.Kind.NO_COMPUTERS)
         val cur = latestCopy
         if (cur != null && !cur.unread && (cur.kind == CopyKind.TEXT || cur.kind == CopyKind.SECRET) && cur.text == text) return SyncResult.NOTHING_NEW
         notMuted()
-        call(Request(clip_send = ClipSend(text = text)))
+        call(Request(clip_send = ClipSend(text = text, secret = secret)))
         return SyncResult.SENT
     }
 

@@ -1536,6 +1536,7 @@ final class LiveGroup: GroupController {
                 if let text = item.text {
                     var s = Cbb_Api_V1_ClipSend()
                     s.text = text
+                    s.secret = item.secret ?? false
                     try await call(.clipSend(s))
                 } else {
                     let parts: [Cbb_Api_V1_MediaPart] = try item.parts.map { p in
@@ -1936,15 +1937,17 @@ final class LiveGroup: GroupController {
     /// the group and the group's copy comes into the clipboard; an empty
     /// clipboard, or one holding the group's copy, only takes. board is
     /// what the paste button or Shortcuts handed over; without it the
-    /// button reads the clipboard.
-    func sync(board given: AppModel.Board?) async throws -> AppModel.SyncResult {
+    /// button reads the clipboard. secret sends a text as a secret (Send as
+    /// a secret, from the long press on the icon).
+    func sync(board given: AppModel.Board?, secret: Bool) async throws -> AppModel.SyncResult {
         guard inGroup else { throw PendingGroup.Failure.noComputers }
-        let board: AppModel.Board
+        var board: AppModel.Board
         let count = UIPasteboard.general.changeCount
         if count == seenCount, let own = seenKey {
             // What the app itself wrote is still there: not read back.
             board = AppModel.Board(own: own)
         } else if let given { board = given } else { board = try await Self.readBoard() }
+        if secret { board.secret = true }
         var b = Cbb_Api_V1_ClipButton()
         b.board = board.key ?? ""
         let s = try await decide(.clipButton(b), "clip.button")

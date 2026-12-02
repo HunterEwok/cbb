@@ -4,14 +4,15 @@
 // CBB in the system's Share menu (docs/apps.md, "HarmonyOS"), as the
 // iPhone's share extension: a sheet inside the share panel that keeps the
 // text, the link, or the images and files for the app, which sends them the
-// next time it runs (model/ShareQueue.ets), and closes itself.
+// next time it runs (model/ShareQueue.ets), and closes itself. A text waits
+// for the user's choice: Send, or Send as a secret.
 
 import { ShareExtensionAbility, UIExtensionContentSession, Want } from '@kit.AbilityKit';
 import { preferences } from '@kit.ArkData';
 import { Errors } from '../core/Errors';
 import { setPrompt } from '../core/Keys';
 import { setResources, t } from '../core/Text';
-import { sharedOf } from '../common/Share';
+import { Shared, sharedOf } from '../common/Share';
 import { queueShared } from '../model/ShareQueue';
 import { sheet } from '../model/Sheet';
 
@@ -42,6 +43,26 @@ export default class ShareExtAbility extends ShareExtensionAbility {
         return;
       }
       Errors.log(`share: ${shared.text.length > 0 ? 'a text' : ''} ${shared.files.length} files, from the Share menu`);
+      if (shared.files.length === 0 && shared.text.trim().length > 0) {
+        sheet.choose = (secret: boolean) => {
+          shared.secret = secret;
+          this.keep(shared);
+        };
+        sheet.phase = 'choosing';
+        sheet.message = t('share_secret_note');
+        return;
+      }
+      this.keep(shared);
+    } catch (e) {
+      sheet.phase = 'failed';
+      sheet.message = Errors.shown(Errors.unexpected(t('share_failed'), e as Object));
+    }
+  }
+
+  // Keeps what was shared for the app and says so.
+  private keep(shared: Shared): void {
+    sheet.phase = 'sending';
+    try {
       const failure = queueShared(this.context.filesDir, shared);
       if (failure !== undefined) {
         sheet.phase = 'failed';

@@ -463,6 +463,7 @@
     <string name="saved_to_gallery">حُفظ في المعرض، في الألبوم CBB.</string>
     <string name="search_devices">البحث في الأجهزة</string>
     <string name="send">إرسال</string>
+    <string name="send_as_secret">إرسال كسرّ</string>
     <string name="send_copy">إرسال ما نسخته</string>
     <string name="send_share">إرسال إلى الحواسيب</string>
     <string name="sent">أُرسل إلى الحواسيب.</string>

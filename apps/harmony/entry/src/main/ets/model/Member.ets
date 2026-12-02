@@ -561,14 +561,18 @@ export class Member {
   // last, and the group's copy comes into the pasteboard; an empty
   // pasteboard only takes. Called from the paste button's tap, the one
   // moment HarmonyOS lets the app read it, and from a quick sync (quiet: a
-  // pasteboard the app may not read is no error then). Answers whether it
-  // sent.
-  async sendPasteboard(quiet?: boolean): Promise<boolean> {
+  // pasteboard the app may not read is no error then). The text goes as a
+  // secret when the copying app kept it on this device, or with secret
+  // (the shortcut Send as a secret). Answers whether it sent.
+  async sendPasteboard(quiet?: boolean, secret?: boolean): Promise<boolean> {
     if (!this.running || this.muted) {
       return false;
     }
     let png: ArrayBuffer | undefined = undefined;
     let key = '';
+    // The copying app kept the copy on this device (a share option other
+    // than cross-device, as password managers set): it goes as a secret.
+    let concealed = false;
     // What the app itself wrote is still there: not read back, and it
     // never goes out again (docs/design.md, "The one button").
     const own = this.watching && this.seenChanges === this.boardChanges && this.seenKey.length > 0;
@@ -587,6 +591,7 @@ export class Member {
         }
         return false;
       }
+      concealed = data.getProperty().shareOption !== pasteboard.ShareOption.CROSSDEVICE;
       let pixels: image.PixelMap | undefined = undefined;
       const types: string[] = [];
       for (let i = 0; i < data.getRecordCount(); i++) {
@@ -626,7 +631,7 @@ export class Member {
     const s = swap.ok.clipButton;
     let sent = false;
     if (s?.sends === true && !own) {
-      sent = png !== undefined ? await this.sendImage(png) : await this.sendText(key);
+      sent = png !== undefined ? await this.sendImage(png) : await this.sendText(key, secret === true || concealed);
     }
     if (s !== null && s !== undefined && has(s.copy)) {
       await this.takeCopy(s.copy as cbb.api.v1.ICopy);
@@ -634,15 +639,15 @@ export class Member {
     return sent;
   }
 
-  // Sends a text the pasteboard held to the group.
-  private async sendText(text: string): Promise<boolean> {
-    const sent = await this.req({ clipSend: { text: text } }, 'clip: send');
+  // Sends a text the pasteboard held to the group, as a secret or not.
+  private async sendText(text: string, secret: boolean): Promise<boolean> {
+    const sent = await this.req({ clipSend: { text: text, secret: secret } }, 'clip: send');
     if (sent.ok === undefined) {
       this.error = Errors.shown(sent.failure as Failure);
       return false;
     }
     this.error = '';
-    this.setLast(text, false);
+    this.setLast(text, secret);
     return true;
   }
 
@@ -770,8 +775,9 @@ export class Member {
 
   // Sends to the group what was dropped beside a big screen's tiles, or
   // what Share left for the app (Share.ets), as the Share menu would: files
-  // from the app's cache, or a text. Answers whether it sent.
-  async sendDropped(text: string, files: string[], types: string[]): Promise<boolean> {
+  // from the app's cache, or a text, as a secret when the user chose Send as
+  // a secret. Answers whether it sent.
+  async sendDropped(text: string, files: string[], types: string[], secret?: boolean): Promise<boolean> {
     if (!this.running || this.muted) {
       return false;
     }
@@ -788,10 +794,10 @@ export class Member {
     if (text.length === 0) {
       return false;
     }
-    if (!(await this.sendText(text))) {
+    if (!(await this.sendText(text, secret === true))) {
       return false;
     }
-    Errors.log('clip: sent a text');
+    Errors.log(secret === true ? 'clip: sent a text as a secret' : 'clip: sent a text');
     return true;
   }
 

@@ -158,8 +158,9 @@ public:
     // Copy on the main page's last received line: the group's copy into
     // the clipboard, if it is still the group's latest.
     Q_INVOKABLE void copyReceived();
-    // Sends a text shared to the app, as a copy of this phone.
-    Q_INVOKABLE void sendText(const QString &text);
+    // Sends a text shared to the app, as a copy of this phone; as a secret
+    // when the user chose Send as a secret in the share menu.
+    Q_INVOKABLE void sendText(const QString &text, bool secret = false);
     // Sends images or files shared to the app (absolute paths), up to
     // maxSendBytes together.
     Q_INVOKABLE void sendFiles(const QStringList &paths);
