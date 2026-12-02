@@ -125,6 +125,8 @@ All notable changes to cbb are documented in this file. The format follows
   too, and `release-sign publish` refuses notes that do not pin the `get.sh` it signs.
 - The release builds with zig and cargo-zigbuild pinned by hash, with one pinned Rust version
   (`packaging/build.sh`), and checks the Gradle wrapper beside the Android release key.
+- Gradle checks every dependency of the Android apps against its SHA-256
+  (`verification-metadata.xml`, for the app and for the kit).
 - The Apple apps' projects come from XcodeGen pinned by its SHA-256 (`apps/ios/xcodegen.sh`), and
   their builds take exactly the Swift packages the kit's `Package.resolved` names, the ones the
   SBOM lists.

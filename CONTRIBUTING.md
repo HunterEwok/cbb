@@ -203,6 +203,23 @@ sh packaging/fdroid/reproduce.sh . /tmp/cbb-reproduce   # the F-Droid build is r
 cd apps/android && ./gradlew :shared:testDebugUnitTest :wear:assembleDebug :wear:lintDebug
 ```
 
+Gradle checks every dependency it downloads against its SHA-256 in
+`apps/android/gradle/verification-metadata.xml`, and the kit's own build (`-p kit`) against
+`apps/android/kit/gradle/verification-metadata.xml`. A change of a dependency, Dependabot's
+weekly one too, needs both files written again, from the same tasks CI and the release run;
+the second pass checks them (the release tasks build unsigned):
+
+```sh
+cd apps/android
+t=":app:assembleDebug :app:assembleRelease :app:bundlePlayRelease :app:bundleFdroidRelease
+   :app:verifyRoborazziFullDebug :app:testFdroidDebugUnitTest :app:lintFullDebug :app:lintPlayDebug
+   :app:lintFdroidDebug :shared:testDebugUnitTest :shared:lintDebug :wear:assembleDebug
+   :wear:assembleRelease :wear:lintDebug :wear:bundleRelease"
+./gradlew --write-verification-metadata sha256 --continue $t
+./gradlew --write-verification-metadata sha256 -p kit test jacocoTestReport
+./gradlew --continue $t && ./gradlew -p kit test jacocoTestReport
+```
+
 The phone kit (Swift package, runs on Linux too), with the Rust core it links:
 
 ```sh
