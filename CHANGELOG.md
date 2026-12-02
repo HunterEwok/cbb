@@ -94,6 +94,15 @@ All notable changes to cbb are documented in this file. The format follows
 - The forwarder ends a hub's registration when the hub sends anything after it, retries an
   accept error that passes and stops on any other, instead of spinning.
 - The Apple TV remote refuses a property list whose count runs past its end.
+- The forwarder keeps a period's newest credential when an older one checked meanwhile is
+  kept; bounds the sessions of a group and of one client address; does not move a hub to
+  another hub's or a client's address on a hello; and charges a client's handshakes to its
+  group once they match it, so that handshakes forged from its address do not keep it out.
+- The keys helper of Linux computers reads a short line and serves a few connections at a time.
+- A TV's name, from the network or the user, is kept and logged with printable characters only,
+  at most 64.
+- The Mac, the Mac app and the Aurora OS and HarmonyOS apps read a received image's size first
+  and decode none of more than about 48 megapixels for the clipboard.
 
 ## [0.6.3] - 2026-12-01
 

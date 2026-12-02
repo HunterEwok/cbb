@@ -2383,7 +2383,9 @@ bytes of HMAC-SHA256, under 32 bytes exported from the TLS session with the labe
 12-byte nonce, then the content XORed with the ChaCha20 key stream under the `mask` key and
 that nonce, then 0 to 31 random bytes, so a hello is 48 to 79 bytes of random-looking data.
 The forwarder MUST take a hello only with a valid MAC and a counter above the last one, and the
-hub's port is where the last hello came from.
+hub's port is where the last hello came from. A hello proves its registration, not its source
+address: the forwarder MUST NOT move a hub to an address that is another registration's hub or
+a client's with a handshake or session there; that hub's own next hello frees it.
 
 ### Forwarding
 

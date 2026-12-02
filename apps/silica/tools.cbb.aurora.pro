@@ -66,6 +66,7 @@ HEADERS += \
     src/engine.h \
     src/errors.h \
     src/events.h \
+    src/imagefit.h \
     src/join.h \
     src/member.h \
     src/membership.h \

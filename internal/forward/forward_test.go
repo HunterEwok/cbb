@@ -297,7 +297,7 @@ func fakeReg(f *Forwarder, tag string, hubEP netip.AddrPort) (*reg, [32]byte) {
 	rand.Read(pub[:])
 	now := time.Now()
 	r := &reg{tag: tag, key: pub, mac1: mac1Key(pub), hubEP: hubEP, seen: make(chan netip.AddrPort, 1),
-		clients: map[netip.AddrPort]int{}, conn: nopConn{}, raw: nopConn{}}
+		clients: map[netip.AddrPort]int{}, sessions: map[*session]struct{}{}, conn: nopConn{}, raw: nopConn{}}
 	rand.Read(r.helloKey[:])
 	r.id = uint64(len(f.regs) + 1)
 	r.packets, r.bytes = *newBucket(f.limits.PacketRate, now), *newBucket(f.limits.ByteRate, now)
@@ -395,8 +395,11 @@ func TestRouteLimits(t *testing.T) {
 			passed++
 		}
 	}
-	if passed != 2 {
-		t.Errorf("%d handshakes passed in a burst; want 2", passed)
+	// The first from the address's budget for new handshakes, a burst of
+	// 2, then a burst of 2 from its budget with the group it now has a
+	// handshake with.
+	if passed != 3 {
+		t.Errorf("%d handshakes passed in a burst; want 3", passed)
 	}
 	// The sweep forgets a handshake the hub never answered.
 	g.sweepAt(now.Add(time.Minute))
@@ -1273,5 +1276,131 @@ func TestAcceptFailures(t *testing.T) {
 	f.Close()
 	if err := <-served; err != nil {
 		t.Errorf("Serve after Close: %v", err)
+	}
+}
+
+// TestHelloTakesNoOnesAddress checks that a hello, which proves its
+// registration and not where it comes from, does not take the address of
+// another group's hub or of a client with a handshake or session there.
+func TestHelloTakesNoOnesAddress(t *testing.T) {
+	cert, _ := NewCert()
+	f, err := Listen(Config{Listen: "127.0.0.1:0", Cert: cert})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	hubA, hubB := netip.MustParseAddrPort("198.51.100.1:8764"), netip.MustParseAddrPort("198.51.100.2:8764")
+	a, pubA := fakeReg(f, "a", hubA)
+	stranger, _ := fakeReg(f, "b", hubB)
+	client := netip.MustParseAddrPort("203.0.113.5:40000")
+	now := time.Now()
+	if _, ok := f.route(client, initiation(pubA, 7), now); !ok {
+		t.Fatal("the client's handshake was dropped")
+	}
+	if got, ok := f.route(hubA, response(100, 7), now); !ok || got != client {
+		t.Fatalf("A's answer went to %v", got)
+	}
+	f.route(hubA, hello(&f.mask, &stranger.helloKey, stranger.id, 1), now)
+	if stranger.hubEP != hubB || a.hubEP != hubA {
+		t.Fatalf("a hello from A's address: A is at %v, the stranger at %v", a.hubEP, stranger.hubEP)
+	}
+	f.route(client, hello(&f.mask, &stranger.helloKey, stranger.id, 2), now)
+	if stranger.hubEP != hubB {
+		t.Fatalf("a hello from the client's address moved the stranger there: %v", stranger.hubEP)
+	}
+	if got, ok := f.route(client, data(100), now); !ok || got != hubA {
+		t.Fatalf("the client's data went to %v", got)
+	}
+	// Its own next hello moves a hub, and its old address is free then.
+	moved := netip.MustParseAddrPort("198.51.100.1:9000")
+	f.route(moved, hello(&f.mask, &a.helloKey, a.id, 1), now)
+	f.route(hubA, hello(&f.mask, &stranger.helloKey, stranger.id, 3), now)
+	if a.hubEP != moved || stranger.hubEP != hubA {
+		t.Fatalf("A is at %v, the stranger at %v", a.hubEP, stranger.hubEP)
+	}
+}
+
+// TestForgedHandshakesSpareAClient checks that handshakes forged from a
+// client's address, which do not carry its group's mac1, do not spend the
+// budget of that client's handshakes with its group.
+func TestForgedHandshakesSpareAClient(t *testing.T) {
+	cert, _ := NewCert()
+	limits := DefaultLimits
+	limits.SourceRate = 1
+	f, err := Listen(Config{Listen: "127.0.0.1:0", Cert: cert, Limits: limits})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	hub := netip.MustParseAddrPort("198.51.100.1:8764")
+	_, pub := fakeReg(f, "a", hub)
+	client := netip.MustParseAddrPort("203.0.113.5:40000")
+	now := time.Now()
+	if _, ok := f.route(client, initiation(pub, 7), now); !ok {
+		t.Fatal("the client's first handshake was dropped")
+	}
+	var nobody [32]byte
+	for i := range 100 {
+		f.route(client, initiation(nobody, uint32(1000+i)), now)
+	}
+	if _, ok := f.route(client, initiation(pub, 8), now); !ok {
+		t.Fatal("forged handshakes kept the client's next one out")
+	}
+}
+
+// TestSessionLimits checks that a group's sessions, and one client
+// address's with it, are bounded: a new one takes the oldest's place.
+func TestSessionLimits(t *testing.T) {
+	cert, _ := NewCert()
+	limits := DefaultLimits
+	limits.SourceRate = 1e6
+	limits.Pending = 1 << 20
+	limits.Sessions, limits.ClientSessions = 8, 3
+	f, err := Listen(Config{Listen: "127.0.0.1:0", Cert: cert, Limits: limits})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	hub := netip.MustParseAddrPort("198.51.100.1:8764")
+	r, pub := fakeReg(f, "a", hub)
+	now := time.Now()
+	idx := uint32(0)
+	session := func(from netip.AddrPort) uint32 {
+		t.Helper()
+		idx++
+		now = now.Add(time.Millisecond)
+		if _, ok := f.route(from, initiation(pub, idx), now); !ok {
+			t.Fatalf("handshake %d was dropped", idx)
+		}
+		if got, ok := f.route(hub, response(10000+idx, idx), now); !ok || got != from {
+			t.Fatalf("answer %d went to %v", idx, got)
+		}
+		return 10000 + idx
+	}
+	one := netip.MustParseAddrPort("203.0.113.5:40000")
+	first := session(one)
+	for range 5 {
+		session(one)
+	}
+	if n := len(r.sessions); n != 3 {
+		t.Fatalf("one address has %d sessions, want 3", n)
+	}
+	if _, ok := f.route(one, data(first), now); ok {
+		t.Error("the oldest session of the address still passes data")
+	}
+	for i := range 10 {
+		session(netip.AddrPortFrom(netip.MustParseAddr("203.0.113.6"), uint16(40000+i)))
+	}
+	if n := len(r.sessions); n != 8 {
+		t.Fatalf("the group has %d sessions, want 8", n)
+	}
+	if n := f.Stats().Sessions; n != 8 {
+		t.Fatalf("the forwarder counts %d sessions, want 8", n)
+	}
+	f.mu.Lock()
+	f.dropRegLocked(r)
+	f.mu.Unlock()
+	if n := f.Stats().Sessions; n != 0 || len(r.sessions) != 0 {
+		t.Fatalf("%d sessions after the group went", n)
 	}
 }

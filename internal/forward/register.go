@@ -329,7 +329,7 @@ func (f *Forwarder) register(raw net.Conn, from netip.Addr) (*reg, error) {
 	if f.refused.Refused(tag) {
 		return refuse(refused.Message)
 	}
-	r := &reg{tag: tag, obf: c.Obfuscation, vlessID: c.VLESS, seen: make(chan netip.AddrPort, 1), clients: map[netip.AddrPort]int{}, conn: tc, raw: raw}
+	r := &reg{tag: tag, obf: c.Obfuscation, vlessID: c.VLESS, seen: make(chan netip.AddrPort, 1), clients: map[netip.AddrPort]int{}, sessions: map[*session]struct{}{}, conn: tc, raw: raw}
 	r.key = c.Key
 	r.mac1 = mac1Key(r.key)
 	hk, err := cs.ExportKeyingMaterial(helloLabel, nil, 32)
@@ -415,8 +415,9 @@ func (f *Forwarder) register(raw net.Conn, from netip.Addr) (*reg, error) {
 		f.byInit[initSize(r.obf)] = append(f.byInit[initSize(r.obf)], r)
 	}
 	f.mu.Unlock()
-	if err := f.versions.keep(cred, from); errors.Is(err, errTableFull) {
-		// Another registration took the room meanwhile.
+	if err := f.versions.keep(cred, from); errors.Is(err, errTableFull) || errors.Is(err, errAnotherKey) || errors.Is(err, errOlder) {
+		// Another registration took the room, or a newer credential the
+		// period, meanwhile.
 		f.mu.Lock()
 		f.dropRegLocked(r)
 		f.mu.Unlock()

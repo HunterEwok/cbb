@@ -10,6 +10,7 @@
 #include "../../src/engine.h"
 #include "../../src/errors.h"
 #include "../../src/events.h"
+#include "../../src/imagefit.h"
 #include "../../src/membership.h"
 #include "../../src/platform/keystore.h"
 
@@ -19,6 +20,7 @@
 #include <QDir>
 #include <QEventLoop>
 #include <QFile>
+#include <QImage>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QStandardPaths>
@@ -649,6 +651,49 @@ private slots:
         uint8_t out[4];
         size_t outLen = 0;
         QCOMPARE(Engine::transmit(e->m_host, out, 1, out, sizeof out, &outLen), 1);
+    }
+
+    // A received image goes into the clipboard only when its header shows
+    // no more pixels than the app decodes.
+    void imageFitsByHeader()
+    {
+        const auto be = [](quint32 v) {
+            QByteArray b(4, 0);
+            for (int i = 0; i < 4; ++i)
+                b[i] = char(v >> (24 - 8 * i));
+            return b;
+        };
+        const auto crc = [](const QByteArray &bytes) {
+            quint32 c = 0xffffffffu;
+            for (const char ch : bytes) {
+                c ^= quint8(ch);
+                for (int k = 0; k < 8; ++k)
+                    c = (c & 1) ? (c >> 1) ^ 0xedb88320u : c >> 1;
+            }
+            return ~c;
+        };
+        const auto chunk = [&](const QByteArray &type, const QByteArray &data) {
+            const QByteArray body = type + data;
+            return be(quint32(data.size())) + body + be(crc(body));
+        };
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto put = [&](const QString &name, const QByteArray &bytes) {
+            QFile f(dir.filePath(name));
+            return f.open(QIODevice::WriteOnly) && f.write(bytes) == bytes.size();
+        };
+        // A PNG of 16384 by 16384 pixels, refused by its header alone.
+        const QByteArray ihdr = be(16384) + be(16384) + QByteArray("\x08\x06\x00\x00\x00", 5);
+        const QByteArray huge = QByteArray("\x89PNG\r\n\x1a\n", 8) + chunk("IHDR", ihdr)
+            + chunk("IDAT", QByteArray("\x78\x9c\x03\x00\x00\x00\x00\x01", 8)) + chunk("IEND", QByteArray());
+        QVERIFY(put(QStringLiteral("huge.png"), huge));
+        QVERIFY(!ImageFit::fits(dir.filePath(QStringLiteral("huge.png"))));
+        QImage small(4, 4, QImage::Format_ARGB32);
+        small.fill(Qt::red);
+        QVERIFY(small.save(dir.filePath(QStringLiteral("small.png")), "PNG"));
+        QVERIFY(ImageFit::fits(dir.filePath(QStringLiteral("small.png"))));
+        QVERIFY(put(QStringLiteral("none.png"), QByteArray("not an image")));
+        QVERIFY(!ImageFit::fits(dir.filePath(QStringLiteral("none.png"))));
     }
 };
 

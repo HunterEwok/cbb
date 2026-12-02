@@ -70,6 +70,12 @@ func payer(from netip.Addr) netip.Addr {
 // the table, or its network's share of it, is full.
 var errTableFull = errors.New("this forwarder cannot remember another group now; try again later")
 
+// errAnotherKey and errOlder refuse a credential that an entry outranks.
+var (
+	errAnotherKey = errors.New("another key registered this group's period first")
+	errOlder      = errors.New("the group's hubs' credential is older than one this forwarder saw")
+)
+
 // versions is all the forwarder keeps about the groups that registered with
 // a credential (docs/protocol.md, section 13): under a hash of each
 // period's tag, the version of its newest hubs' credential and a hash of
@@ -163,13 +169,20 @@ func (v *versions) check(p *shown, from netip.Addr) error {
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	e, ok := v.entries[v.hash([]byte(p.tag))]
-	switch {
-	case !ok:
+	if !ok {
 		return v.roomLocked(from)
+	}
+	return v.supersededLocked(e, p)
+}
+
+// supersededLocked says why p may not take e's place: another key holds
+// the period, or e has a newer version.
+func (v *versions) supersededLocked(e versionEntry, p *shown) error {
+	switch {
 	case v.hash([]byte(p.tag), p.signer[:]) != e.Key:
-		return errors.New("another key registered this group's period first")
+		return errAnotherKey
 	case p.version < e.Version:
-		return errors.New("the group's hubs' credential is older than one this forwarder saw")
+		return errOlder
 	}
 	return nil
 }
@@ -233,7 +246,13 @@ func (v *versions) keep(p *shown, from netip.Addr) error {
 	if ok && e.Version == p.version && e.Key == key && e.Expires >= expires {
 		return nil
 	}
-	if !ok {
+	if ok {
+		// Checked again under the lock that writes: a registration
+		// checked before another was kept may not undo it.
+		if err := v.supersededLocked(e, p); err != nil {
+			return err
+		}
+	} else {
 		if err := v.roomLocked(from); err != nil {
 			return err
 		}

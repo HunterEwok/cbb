@@ -221,3 +221,32 @@ func TestVersionsWriteLeavesTheLock(t *testing.T) {
 type stoppedTimer struct{}
 
 func (stoppedTimer) Stop() bool { return true }
+
+// TestKeepChecksAgain checks that a credential checked before a newer one
+// was kept, or one of another key, cannot overwrite the entry when kept.
+func TestKeepChecksAgain(t *testing.T) {
+	v := testVersions(t, "")
+	a := netip.MustParseAddr("192.0.2.7")
+	expires := time.Now().Add(time.Hour)
+	older := periodOf("p", 1, expires)
+	if err := v.check(older, a); err != nil {
+		t.Fatal(err)
+	}
+	newer := withVersion(older, 2)
+	if err := v.keep(newer, a); err != nil {
+		t.Fatal(err)
+	}
+	if err := v.keep(older, a); !errors.Is(err, errOlder) {
+		t.Fatalf("keeping the older credential after the newer: %v", err)
+	}
+	other := periodOf("p", 3, expires)
+	if err := v.keep(other, a); !errors.Is(err, errAnotherKey) {
+		t.Fatalf("keeping another key's credential: %v", err)
+	}
+	if err := v.check(withVersion(older, 1), a); !errors.Is(err, errOlder) {
+		t.Fatalf("the entry is no longer the newer credential's: %v", err)
+	}
+	if err := v.keep(withVersion(older, 3), a); err != nil {
+		t.Fatal(err)
+	}
+}

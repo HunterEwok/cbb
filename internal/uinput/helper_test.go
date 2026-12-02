@@ -6,8 +6,15 @@
 package uinput
 
 import (
+	"context"
+	"io"
+	"net"
 	"os"
+	"path/filepath"
+	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 )
 
 // TestNoSessionNoService: without a graphical session on the computer's
@@ -21,5 +28,88 @@ func TestNoSessionNoService(t *testing.T) {
 	}
 	if why := AskService(uint32(os.Getuid()), "paste", "no-such-grant"); why == "" {
 		t.Error("allowed with no paste handed")
+	}
+}
+
+type pressed struct{ n atomic.Int32 }
+
+func (p *pressed) Press([]Key) error { p.n.Add(1); return nil }
+
+func serveHelper(t *testing.T) (string, *pressed) {
+	t.Helper()
+	sock := filepath.Join(t.TempDir(), "keys")
+	ln, err := net.ListenUnix("unix", &net.UnixAddr{Name: sock, Net: "unix"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := &pressed{}
+	h := &Helper{
+		Keys:  p,
+		Logf:  t.Logf,
+		Check: func(uint32) string { return "" },
+		Grant: func(uint32, string, string) string { return "" },
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	go h.Serve(ctx, ln)
+	return sock, p
+}
+
+// TestHelperBoundsItsInput checks that the root helper reads no more than
+// a short line and serves a bounded number of connections at a time.
+func TestHelperBoundsItsInput(t *testing.T) {
+	sock, p := serveHelper(t)
+	ask := func(line string) string {
+		c, err := net.Dial("unix", sock)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer c.Close()
+		c.SetDeadline(time.Now().Add(3 * time.Second))
+		go c.Write([]byte(line))
+		b, _ := io.ReadAll(c)
+		return string(b)
+	}
+	if got := ask("paste grant\n"); got != "ok\n" {
+		t.Fatalf("a short request: %q", got)
+	}
+	start := time.Now()
+	if got := ask("paste " + strings.Repeat("g", 1<<20) + "\n"); got != "" {
+		t.Fatalf("a long request was answered: %q", got)
+	}
+	if time.Since(start) > 2*time.Second {
+		t.Fatal("a long request held its connection")
+	}
+	var held []net.Conn
+	for range maxConns {
+		c, err := net.Dial("unix", sock)
+		if err != nil {
+			t.Fatal(err)
+		}
+		held = append(held, c)
+	}
+	// The held connections take every slot once the helper accepted them;
+	// one more is closed without a word.
+	want := int32(1)
+	for {
+		c, err := net.Dial("unix", sock)
+		if err != nil {
+			t.Fatal(err)
+		}
+		c.SetDeadline(time.Now().Add(3 * time.Second))
+		c.Write([]byte("paste grant\n"))
+		b, _ := io.ReadAll(c)
+		c.Close()
+		if len(b) == 0 {
+			break
+		}
+		want++
+		t.Log("the helper had not yet taken every held connection")
+	}
+	for _, c := range held {
+		c.Close()
+	}
+	if n := p.n.Load(); n != want {
+		t.Fatalf("pressed %d times, want %d", n, want)
 	}
 }

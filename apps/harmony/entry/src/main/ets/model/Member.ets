@@ -32,6 +32,17 @@ export const MAX_SEND_BYTES: number = 50 * 1024 * 1024;
 // from home stands.
 const POLL_MS: number = 3000;
 export const IMAGE_TYPES: string[] = ['image/png', 'image/jpeg', 'image/gif'];
+
+// The most pixels of a received image that the app decodes for the
+// pasteboard, as the computers bound it: 8 bytes a pixel make 384 MiB.
+export const MAX_IMAGE_PIXELS: number = 48 * 1024 * 1024;
+
+// Whether an image of width by height, as its header gives them, may be
+// decoded: a small file of very many pixels stays a file.
+export function imageFits(width: number, height: number): boolean {
+  return Number.isInteger(width) && Number.isInteger(height) && width > 0 && height > 0 &&
+    width * height <= MAX_IMAGE_PIXELS;
+}
 // The member port, the computers' (docs/protocol.md, "Ports").
 const MEMBER_PORT: number = 8764;
 
@@ -1406,6 +1417,12 @@ export class Member {
   private async putImage(path: string): Promise<void> {
     try {
       const source = image.createImageSource(path);
+      const info = await source.getImageInfo();
+      if (!imageFits(info.size.width, info.size.height)) {
+        source.release();
+        Errors.log(`clip: the image stays a file: ${info.size.width} by ${info.size.height} pixels`);
+        return;
+      }
       const pixels = await source.createPixelMap();
       source.release();
       const key = Member.imageKey(Member.fileBytes(path));

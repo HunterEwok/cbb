@@ -382,4 +382,36 @@ final class CBBMacTests: XCTestCase {
         window.contentView = nil
         window.close()
     }
+
+    /// A received image of more pixels than the Mac decodes stays out of
+    /// the TIFF; a small one goes in.
+    func testReceivedImageBound() throws {
+        func crc(_ bytes: [UInt8]) -> UInt32 {
+            var c: UInt32 = 0xffff_ffff
+            for b in bytes {
+                c ^= UInt32(b)
+                for _ in 0..<8 { c = c & 1 == 1 ? (c >> 1) ^ 0xedb8_8320 : c >> 1 }
+            }
+            return ~c
+        }
+        func be(_ v: UInt32) -> [UInt8] { [UInt8(v >> 24), UInt8(v >> 16 & 0xff), UInt8(v >> 8 & 0xff), UInt8(v & 0xff)] }
+        func chunk(_ type: String, _ data: [UInt8]) -> [UInt8] {
+            let body = Array(type.utf8) + data
+            return be(UInt32(data.count)) + body + be(crc(body))
+        }
+        // The header of a PNG of 16384 by 16384 pixels: refused by its
+        // header, whatever follows.
+        let signature: [UInt8] = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
+        let ihdr: [UInt8] = be(16384) + be(16384) + [8, 6, 0, 0, 0]
+        let idat: [UInt8] = [0x78, 0x9c, 0x03, 0x00, 0x00, 0x00, 0x00, 0x01]
+        var huge = signature
+        huge += chunk("IHDR", ihdr)
+        huge += chunk("IDAT", idat)
+        huge += chunk("IEND", [])
+        XCTAssertNil(PasteTarget.tiff(of: Data(huge)))
+        let rep = try XCTUnwrap(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 4, pixelsHigh: 4, bitsPerSample: 8, samplesPerPixel: 4,
+                                                 hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+        let png = try XCTUnwrap(rep.representation(using: .png, properties: [:]))
+        XCTAssertNotNil(PasteTarget.tiff(of: png))
+    }
 }

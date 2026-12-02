@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"os"
 	"testing"
+
+	"github.com/HunterEwok/cbb/internal/clip"
 )
 
 // The tests use private pasteboards, never the general one, so they leave
@@ -65,5 +67,17 @@ func TestEmptyAndClear(t *testing.T) {
 	b.Clear()
 	if _, ok, _ := b.Read(); ok {
 		t.Error("the text survived Clear")
+	}
+}
+
+// TestWriteImageBound checks that a small PNG of very many pixels is
+// refused before AppKit decodes it, and a screenshot's size is not.
+func TestWriteImageBound(t *testing.T) {
+	b := private(t)
+	if _, err := b.WriteImage(clip.TypePNG, rawPNG(t, 16384, 16384, 1, 3, nil), ""); err == nil {
+		t.Error("an image of 16384 by 16384 pixels was written")
+	}
+	if _, err := b.WriteImage(clip.TypePNG, rawPNG(t, 1920, 1080, 1, 3, nil), ""); err != nil {
+		t.Errorf("a screenshot: %v", err)
 	}
 }

@@ -4,6 +4,7 @@ import CBBAPI
 import CBBModel
 import AppKit
 import Carbon.HIToolbox
+import ImageIO
 import os
 
 private let log = Logger(subsystem: "tools.cbb.mac", category: "paste")
@@ -200,6 +201,25 @@ extension Injector {
     /// Return when enter is set. The pasteboard keeps it, as the group's
     /// copy it is; the transient marker keeps the agent from sending it
     /// back as a new copy.
+    /// The most pixels of a received image that this Mac decodes, as the
+    /// pasteboard agent bounds it: 8 bytes a pixel, decoded and written
+    /// again as an uncompressed TIFF, make 384 MiB.
+    static let maxPixels = 48 << 20
+
+    /// The image as a TIFF, nil when it is no image or has more than
+    /// maxPixels: its header is read first, so a small file of very many
+    /// pixels is not decoded.
+    static func tiff(of data: Data) -> Data? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let w = props[kCGImagePropertyPixelWidth] as? Int, let h = props[kCGImagePropertyPixelHeight] as? Int,
+              w > 0, h > 0
+        else { return nil }
+        let (pixels, overflow) = w.multipliedReportingOverflow(by: h)
+        guard !overflow, pixels <= maxPixels else { return nil }
+        return NSImage(data: data)?.tiffRepresentation
+    }
+
     static func pasteCopy(_ copy: FetchedCopy, enter: Bool) -> Failure? {
         let written = onMainThread { () -> Bool in
             let pb = NSPasteboard.general
@@ -215,12 +235,12 @@ extension Injector {
                 case "image/png": item.setData(data, forType: .png)
                 case "image/jpeg":
                     // Few apps read JPEG from the pasteboard; TIFF they all do.
-                    if let tiff = NSImage(data: data)?.tiffRepresentation { item.setData(tiff, forType: .tiff) }
+                    if let tiff = PasteTarget.tiff(of: data) { item.setData(tiff, forType: .tiff) }
                     item.setData(data, forType: NSPasteboard.PasteboardType("public.jpeg"))
                 case "image/gif":
                     // An animation where apps take GIF, its first frame elsewhere.
                     item.setData(data, forType: NSPasteboard.PasteboardType("com.compuserve.gif"))
-                    if let tiff = NSImage(data: data)?.tiffRepresentation { item.setData(tiff, forType: .tiff) }
+                    if let tiff = PasteTarget.tiff(of: data) { item.setData(tiff, forType: .tiff) }
                 case "text/html": item.setData(data, forType: .html)
                 default: continue
                 }

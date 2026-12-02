@@ -70,10 +70,20 @@ func description(challenge []byte) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	hw, err := asn1.Marshal(asn1.RawValue{Class: asn1.ClassContextSpecific, Tag: 704, IsCompound: true, Bytes: root})
+	// The key's origin (702): GENERATED, made in the Keystore.
+	generated, err := asn1.Marshal(0)
 	if err != nil {
 		return nil, err
 	}
+	origin, err := asn1.Marshal(asn1.RawValue{Class: asn1.ClassContextSpecific, Tag: 702, IsCompound: true, Bytes: generated})
+	if err != nil {
+		return nil, err
+	}
+	rot, err := asn1.Marshal(asn1.RawValue{Class: asn1.ClassContextSpecific, Tag: 704, IsCompound: true, Bytes: root})
+	if err != nil {
+		return nil, err
+	}
+	hw := append(origin, rot...)
 	var body []byte
 	for _, v := range []any{
 		300, asn1.Enumerated(1), 300, asn1.Enumerated(1), challenge, []byte{},

@@ -110,13 +110,13 @@ refuses all unlisted groups.
 | State or work | Cost | Lifetime | Charged to | Cap per payer | Global cap | When full |
 |---|---|---|---|---|---|---|
 | Registration (setup or active) | Goroutine and TLS connection | Duration of registration TCP connection | address, network, wide network, provider (including over VLESS) | 16, 64, 256, 1,024 | 256 in setup; 100,000 groups | Closed / refused |
-| Client state per group | Entry per client address, pending handshake, and session | 10 s handshake, 200 s session | group | 16 client addresses, 64 pending handshakes | — | Dropped |
+| Client state per group | Entry per client address, pending handshake, and session | 10 s handshake, 200 s session | group, client address | 16 client addresses, 64 pending handshakes, 256 sessions; 32 sessions per client address | — | Dropped; a new session past a cap replaces the oldest |
 | Packet forwarding | Bandwidth and packet rate | — | group | 1,000 packets/s and 2 MiB/s | — | Dropped |
 | Credential version (period entry) | ~400 bytes RAM, ~200 bytes disk | Until newest credential expires (35 days max) | network, wide network, provider | 256, 1,024, 4,096 | 100,000 | Refused |
 | VLESS user ID | Xray user entry | Duration of registration | registration | 1 per group | Same as registrations (1,024 over VLESS) | Refused |
 | Handshake from unknown IP | One keyed BLAKE2s per registered group | — | source address, network, all | 10/s per IP; 1/16 of global per network | 500,000 checks/s | Dropped |
 | Handshake over VLESS | One check against user ID's group | — | VLESS user ID | 10/s | — | Dropped |
-| Handshake from IP with active session | One check per group on that IP | — | source address | 10/s | — | Dropped |
+| Handshake from IP with active session | One check per group on that IP | — | source address and group, after its `mac1` matches | 10/s | — | Dropped |
 | Source and network rate-limit LRUs | One bucket entry each | Until evicted | — | — | `4 × Groups` entries | Oldest evicted |
 
 ### Forwarder guarantees
@@ -129,8 +129,11 @@ refuses all unlisted groups.
   their 35-day lifetime (`TestVersionsProviderLeavesRoom`). Every new version entry requires a full
   registration.
 - **Active clients stay unaffected**: Rekey handshakes from an IP with an existing session check
-  that group directly without spending the global scan budget, and VLESS clients route directly by
-  user ID (one check), isolating them from UDP handshake floods.
+  that group directly without spending the global scan budget, and are charged to that address
+  with that group only once their `mac1` matches, so handshakes forged from the address cannot
+  spend them (`TestForgedHandshakesSpareAClient`). VLESS clients route directly by user ID (one
+  check), isolating them from UDP handshake floods. A hello never takes the address of another
+  hub or of a client with sessions (`TestHelloTakesNoOnesAddress`).
 - **New client scan budget**: An initial UDP handshake from a new IP must scan registered groups
   and shares the 500,000 checks/s budget (each network is capped at 1/16). Because UDP source IPs
   can be spoofed, floods can delay new UDP clients until the flood pauses and clients retry every

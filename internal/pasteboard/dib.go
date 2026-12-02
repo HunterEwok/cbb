@@ -251,18 +251,28 @@ func imageDIBV5(img image.Image) []byte {
 	return b
 }
 
-// decodeImage decodes an image of a type the group carries.
-func decodeImage(typ string, data []byte) (image.Image, error) {
+// checkImage reads an image's size from its header and refuses one whose
+// decoding would take more than maxImageBytes, before anything decodes it:
+// this package's own decoder on Windows, AppKit's on a Mac.
+func checkImage(typ string, data []byte) error {
 	cfg, err := decodeConfig(typ, data)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	n, err := imageBytes(typ, data, cfg)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	if cfg.Width <= 0 || cfg.Height <= 0 || n > maxImageBytes {
-		return nil, fmt.Errorf("pasteboard: an image of %d by %d pixels", cfg.Width, cfg.Height)
+		return fmt.Errorf("pasteboard: an image of %d by %d pixels", cfg.Width, cfg.Height)
+	}
+	return nil
+}
+
+// decodeImage decodes an image of a type the group carries.
+func decodeImage(typ string, data []byte) (image.Image, error) {
+	if err := checkImage(typ, data); err != nil {
+		return nil, err
 	}
 	switch typ {
 	case clip.TypeJPEG:

@@ -4,6 +4,7 @@
 #include "member.h"
 
 #include "errors.h"
+#include "imagefit.h"
 #include "platform/keystore.h"
 
 #include <QBuffer>
@@ -555,7 +556,9 @@ void Member::take(const cbb_api_v1_Copy &copy)
         }
         // One image goes into the clipboard as well, and stays out of the
         // phone's next sending.
-        if (files == 1 && !image.isEmpty()) {
+        if (files == 1 && !image.isEmpty() && !ImageFit::fits(image)) {
+            Errors::log(QStringLiteral("member: the image stays a file: too many pixels to decode"));
+        } else if (files == 1 && !image.isEmpty()) {
             const QImage img(image);
             if (!img.isNull()) {
                 QGuiApplication::clipboard()->setImage(img);

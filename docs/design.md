@@ -1034,7 +1034,10 @@ as copy: nothing is ever deleted on the source.
 
 Images travel as PNG (screenshots) or JPEG (photos, which would grow about five times as
 PNG); the sender converts HEIC and TIFF, and a receiver converts JPEG to PNG when an
-application asks for PNG. A copied folder keeps its tree, up to 10 000 entries.
+application asks for PNG. A copied folder keeps its tree, up to 10 000 entries. A receiver
+that decodes an image for its clipboard (Windows and the Mac, the Mac app, the Aurora and
+HarmonyOS apps) reads its size from the header first and decodes none past about 48
+megapixels (384 MiB decoded): a small file of very many pixels stays a file.
 
 HTML is read next to the text, never with a secret, and goes as a copy with images or files
 whose text is its alternative, so the phones and the devices without HTML get the text.
