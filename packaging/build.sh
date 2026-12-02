@@ -19,11 +19,9 @@ set -eu
 
 cd "$(dirname "$0")/.."
 nightly=$(sed -n 's/^nightly="\(.*\)"$/\1/p' packaging/mips.sh)
-# The Rust that builds the release's programs and phone libraries, pinned
-# here once (the release and aurora workflows read it too), so that a
-# release builds with the compiler CI tested; tools/pins says when a newer
-# one is out.
-rust=1.100.1
+# The Rust that builds the release's programs and phone libraries: the one
+# of rust-toolchain.toml, with which CI tests them.
+rust=$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)
 tool=build toolchain=$rust std='' features='' flags=''
 case ${1:-} in
 linux/amd64) target=x86_64-unknown-linux-musl ;;

@@ -44,7 +44,7 @@ git -c user.name=gate -c user.email=gate@localhost merge -q --no-edit "$commit" 
 echo "gate: $(git rev-parse --short "$base") + $(git rev-parse --short "$commit")" >&2
 
 export CARGO_TARGET_DIR="$dir/target"
-cargo test -q --release -p cbb-core --features std --lib --no-run 2>&1 | grep -E '^(error|warning: unused)' >&2 || true
+cargo test --locked -q --release -p cbb-core --features std --lib --no-run 2>&1 | grep -E '^(error|warning: unused)' >&2 || true
 # shellcheck disable=SC2012 # cargo's file names are plain
 bin=$(ls -t "$CARGO_TARGET_DIR"/release/deps/cbb_core-* | sed '/\.d$/d' | head -1)
 

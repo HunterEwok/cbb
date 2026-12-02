@@ -1,0 +1,10 @@
+{
+  "name": "cbb-ci-tools",
+  "private": true,
+  "description": "The npm tools CI runs, pinned with their hashes in package-lock.json (installed with npm ci).",
+  "license": "AGPL-3.0-only",
+  "devDependencies": {
+    "@biomejs/biome": "2.6.2",
+    "@informalsystems/quint": "0.33.1"
+  }
+}

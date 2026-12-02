@@ -68,6 +68,11 @@ All notable changes to cbb are documented in this file. The format follows
   accepts it and holds it while the connection lives, and trusts it only while it runs.
 - On a Mac the service's own copy of `cbb` sits in `/Library/Application Support/cbb-bin`;
   an update moves it there.
+- Every build uses the Rust that `rust-toolchain.toml` names, and every Cargo run in CI keeps
+  `Cargo.lock` (`--locked`); the check's linters install by hash from `.github/tools`, which
+  Dependabot updates; the HarmonyOS build fails when `ohpm install` changes a lock file; the
+  Android builds' verification metadata covers the parent POMs and BOMs read with an empty
+  Gradle cache.
 
 ### Fixed
 - Stricter checks of names, window links, CBOR documents, intros and records from a device the

@@ -98,6 +98,16 @@ jobs:
         run: go tool govulncheck ./...
       - name: actionlint
         run: go tool actionlint
+      - name: the check's tools, by hash (.github/tools)
+        run: |
+          python3 -m venv "$RUNNER_TEMP/lint"
+          "$RUNNER_TEMP/lint/bin/pip" install -q --require-hashes --only-binary :all: -r .github/tools/build-requirements.txt
+          "$RUNNER_TEMP/lint/bin/pip" install -q --require-hashes --no-build-isolation --only-binary :all: --no-binary reuse \
+            -r .github/tools/lint-requirements.txt
+          echo "$RUNNER_TEMP/lint/bin" >>"$GITHUB_PATH"
+          # Outside the checkout, where reuse and typos would read them.
+          mkdir "$RUNNER_TEMP/npm" && cp .github/tools/package.json .github/tools/package-lock.json "$RUNNER_TEMP/npm/"
+          npm ci --prefix "$RUNNER_TEMP/npm" --ignore-scripts --no-audit --no-fund
       - name: zizmor, the workflows' security
         # actionlint checks how the workflows are written; zizmor looks for holes in them:
         # a pull request's text run as a command, a token left where a step can take it,
@@ -106,7 +116,7 @@ jobs:
         # `# zizmor: ignore[...]` comment that says why.
         env:
           GH_TOKEN: ${{ github.token }}
-        run: pipx run zizmor==1.31.1 --min-severity low --format github .github/workflows
+        run: zizmor --min-severity low --format github .github/workflows
       - name: repository rules, and every test of the base still there
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
@@ -124,11 +134,11 @@ jobs:
       - name: CI builds every target of the release by the release's list of programs
         run: sh .github/release-targets.sh
       - name: typos, the spelling of the English text (_typos.toml)
-        run: pipx run typos==1.51.1
+        run: typos
       - name: Biome, the tray app's HTML, CSS and JavaScript (biome.json)
-        run: npx --yes @biomejs/biome@2.6.2 ci
+        run: '"$RUNNER_TEMP/npm/node_modules/.bin/biome" ci'
       - name: REUSE, every file's copyright and license (REUSE.toml, LICENSES/)
-        run: pipx run reuse==6.2.0 lint
+        run: reuse lint
 
   test:
     name: test (${{ matrix.os }})
@@ -266,8 +276,7 @@ jobs:
         env:
           CGO_ENABLED: "0"
         run: |
-          rustup toolchain install stable --profile minimal
-          rustup default stable
+          rustup toolchain install
           cargo build --locked --release -p cbb-member --features "$E2E_FEATURES"
           mkdir -p "$RUNNER_TEMP/e2e"
           cp target/release/cbb "$RUNNER_TEMP/e2e/cbb"
@@ -479,8 +488,6 @@ jobs:
           sh .github/release-ignores-hooks.sh "$d/cbb" "$d/cbb-helper" "$RUNNER_TEMP/release-sign" "$RUNNER_TEMP/hookprobe"
       - name: a build with the hooks carries the release workflow's marker, and the checks refuse it
         if: env.CORE == 'true' || env.RUST == 'true'
-        env:
-          RUSTUP_TOOLCHAIN: stable # as the archives' step builds cbb
         run: sh .github/hooks-refused.sh
       - name: the formula installs a release archive
         if: env.CORE == 'true'
@@ -671,12 +678,13 @@ jobs:
             exit 1
           fi
       - name: the phone core, the iPhone's libraries with the latest Rust
-        # The apps' jobs build them with the Rust the apps pin; this follows
-        # the latest. Last, so the steps above keep the runner's Rust.
+        # The apps' jobs build them with the Rust of rust-toolchain.toml;
+        # this follows the latest, which RUSTUP_TOOLCHAIN puts over the pin.
         if: env.RUST == 'true'
+        env:
+          RUSTUP_TOOLCHAIN: stable
         run: |
           rustup toolchain install stable --profile minimal
-          rustup default stable
           sh ffi/bind.sh ios "$RUNNER_TEMP/phonecore"
           find "$RUNNER_TEMP/phonecore" -maxdepth 3 | sort
 
@@ -733,7 +741,7 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/zig"
           "$RUNNER_TEMP/zig/bin/pip" install -q --require-hashes --only-binary :all: -r packaging/zig/requirements.txt
           export PATH="$RUNNER_TEMP/zig/bin:$PATH"
-          rustup toolchain install stable --profile minimal
+          rustup toolchain install
           dir=$(sh packaging/build.sh freebsd/amd64)
           mkdir -p freebsd-bin
           cp "$dir/cbb" freebsd-bin/cbb
@@ -875,8 +883,9 @@ jobs:
       - name: the release archive (cbb with cbb-helper), as get.sh takes it
         run: |
           rel="$RUNNER_TEMP/release"
-          rustup toolchain install stable --profile minimal --target x86_64-unknown-linux-musl
-          cargo +stable build --locked --release --target x86_64-unknown-linux-musl
+          rustup toolchain install
+          rustup target add x86_64-unknown-linux-musl
+          cargo build --locked --release --target x86_64-unknown-linux-musl
           mkdir -p "$RUNNER_TEMP/full"
           cp target/x86_64-unknown-linux-musl/release/cbb "$RUNNER_TEMP/full/cbb"
           CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/full/cbb-helper" ./cmd/cbb-helper
@@ -932,8 +941,7 @@ jobs:
         run: |
           old=$("$RUNNER_TEMP/old/member/cbb" version | sed -n 's/^[a-z]* v\{0,1\}\([0-9][0-9.]*\).*/\1/p' | head -n 1)
           new="${old%.*}.$((${old##*.} + 1))"
-          rustup toolchain install stable --profile minimal
-          rustup default stable
+          rustup toolchain install
           CBB_VERSION=$new cargo build --locked --release -p cbb-member
           mkdir -p "$RUNNER_TEMP/new"
           cp target/release/cbb "$RUNNER_TEMP/new/cbb"
@@ -988,8 +996,7 @@ jobs:
           cache: false
       - name: cbb and cbb-helper beside it
         run: |
-          rustup toolchain install stable --profile minimal
-          rustup default stable
+          rustup toolchain install
           cargo build --locked --release -p cbb-member
           mkdir -p "$RUNNER_TEMP/rust"
           cp target/release/cbb "$RUNNER_TEMP/rust/cbb"
@@ -1072,8 +1079,7 @@ jobs:
           jq -e 'any(.components[]; .name == "rustls")' "$out/sbom-member.cdx.json" >/dev/null
       - name: cbb and cbb-helper beside it, as the release packs them
         run: |
-          rustup toolchain install stable --profile minimal
-          rustup default stable
+          rustup toolchain install
           cargo build --locked --release -p cbb-member
           cp target/release/cbb "$RUNNER_TEMP/cbb"
           CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/cbb-helper" ./cmd/cbb-helper
@@ -1727,8 +1733,7 @@ jobs:
             Copy-Item -Recurse packaging\l10n "$dir\packaging\"
             return $dir
           }
-          rustup toolchain install stable --profile minimal
-          rustup default stable
+          rustup toolchain install
           $old = build '0.6.0'
           $new = build '0.6.1'
           Remove-Item Env:CBB_VERSION, Env:CBB_ARCH
@@ -2312,8 +2317,8 @@ jobs:
           cargo install --locked cargo-ndk@4.1.2
       - name: the fleet's cbb, and cbb-helper, cbb-forward and cbb-relay beside it
         run: |
-          rustup toolchain install stable --profile minimal
-          cargo +stable build --locked --release -p cbb-member --features "$E2E_FEATURES"
+          rustup toolchain install
+          cargo build --locked --release -p cbb-member --features "$E2E_FEATURES"
           mkdir -p "$RUNNER_TEMP/fleet"
           cp target/release/cbb target/release/cbb-relay "$RUNNER_TEMP/fleet/"
           for p in cbb-helper cbb-forward; do
@@ -2549,8 +2554,8 @@ jobs:
           cache: false
       - name: the computers' cbb, and cbb-helper beside it, built for tests (testhooks)
         run: |
-          rustup toolchain install stable --profile minimal
-          cargo +stable build --locked --release -p cbb-member --features testhooks
+          rustup toolchain install
+          cargo build --locked --release -p cbb-member --features testhooks
           go build -tags testhooks -o target/release/cbb-helper ./cmd/cbb-helper
       - name: the MIPS builds under qemu with computers, all but sync away from home
         # The hubs' and the invitations' tests need the tunnel, which the
@@ -2594,8 +2599,7 @@ jobs:
           cache: false
       - name: cbb and cbb-helper as the release builds them, without the hooks, with all the hooks set
         run: |
-          rustup toolchain install stable --profile minimal
-          rustup default stable
+          rustup toolchain install
           cargo build --locked --release -p cbb-member
           exe=$(go env GOEXE)
           go build -trimpath -o "$RUNNER_TEMP/cbb-helper$exe" ./cmd/cbb-helper
@@ -2636,8 +2640,8 @@ jobs:
           cache: false
       - name: the Rust toolchain with llvm-tools
         run: |
-          rustup toolchain install stable --profile minimal --component llvm-tools-preview
-          rustup default stable
+          rustup toolchain install
+          rustup component add llvm-tools-preview
       # The service's coverage (rust-service, docs/testing.md "Coverage"):
       # every Rust program below is built with instrument-coverage, so the
       # Rust cbb's own tests and the Go tests that run it add up.
@@ -2695,7 +2699,6 @@ jobs:
       # without Cargo's fingerprint beside it.
       - name: the build, for the parts and the coverage
         run: |
-          rustc --version | cut -d' ' -f2 >target/rustc-version
           rm -rf target/release/own-tests && mkdir target/release/own-tests
           while read -r f; do cp "$f" target/release/own-tests/; done <target/own-tests.txt
           [ -n "$(ls target/release/own-tests)" ] || { echo "no own tests' binaries" >&2; exit 1; }
@@ -2706,7 +2709,6 @@ jobs:
             cat "$RUNNER_TEMP/files"
             find target -maxdepth 1 -name '*.profraw'
             find target/go-tests -type f
-            echo target/rustc-version
           } | tar -czf "$RUNNER_TEMP/service-build.tar.gz" -T -
           ls -l "$RUNNER_TEMP/service-build.tar.gz"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -2844,9 +2846,7 @@ jobs:
             done
           done
           echo "$(find target -maxdepth 1 -name "*.profraw" | wc -l) profiles"
-          v=$(cat target/rustc-version)
-          rustup toolchain install "$v" --profile minimal --component llvm-tools-preview
-          rustup default "$v"
+          rustup component add llvm-tools-preview
           cargo install --locked cargo-llvm-cov@0.9.1
       - name: the Rust service's coverage, from its own tests and Go's
         run: |
@@ -2878,8 +2878,9 @@ jobs:
           no-recommends: "true"
       - name: the Rust toolchain, with the targets of the cross builds and of clippy, and a cross compiler for the Raspberry Pi
         run: |
-          rustup toolchain install stable --profile minimal --component rustfmt,clippy --target aarch64-unknown-linux-gnu,arm-unknown-linux-musleabihf,x86_64-unknown-linux-musl,x86_64-pc-windows-gnu,aarch64-apple-darwin,x86_64-unknown-freebsd
-          rustup default stable
+          rustup toolchain install
+          rustup component add rustfmt clippy
+          rustup target add aarch64-unknown-linux-gnu arm-unknown-linux-musleabihf x86_64-unknown-linux-musl x86_64-pc-windows-gnu aarch64-apple-darwin x86_64-unknown-freebsd
       - name: cargo check on the oldest Rust the crates declare (rust-version)
         # Every crate of the workspace declares 1.95; the lock file must build there.
         run: |
@@ -2969,8 +2970,8 @@ jobs:
           persist-credentials: false
       - name: the Rust toolchain with llvm-tools
         run: |
-          rustup toolchain install stable --profile minimal --component llvm-tools-preview
-          rustup default stable
+          rustup toolchain install
+          rustup component add llvm-tools-preview
       - name: cargo-llvm-cov and cargo-nextest, their release builds (downloaded by hash)
         run: |
           curl -fsSL --retry 3 -o nextest.tar.gz "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-$NEXTEST/cargo-nextest-$NEXTEST-x86_64-unknown-linux-gnu.tar.gz"
@@ -2988,7 +2989,6 @@ jobs:
       - name: the workspace's tests, instrumented, in one archive
         run: |
           cargo llvm-cov nextest-archive --locked --workspace --archive-file "$RUNNER_TEMP/rust-tests.tar.zst"
-          rustc --version | cut -d' ' -f2 >"$RUNNER_TEMP/rustc-version"
           ls -l "$RUNNER_TEMP/rust-tests.tar.zst"
       - name: the Rust build into this pull request's cache
         uses: ./.github/actions/rust-cache # zizmor: ignore[self-repository]
@@ -3000,7 +3000,6 @@ jobs:
           name: rust-tests
           path: |
             ${{ runner.temp }}/rust-tests.tar.zst
-            ${{ runner.temp }}/rustc-version
             ${{ runner.temp }}/tools
           retention-days: 1
           compression-level: 0
@@ -3037,9 +3036,7 @@ jobs:
           path: ${{ runner.temp }}/rust-tests
       - name: the Rust toolchain that built the tests, and swtpm for the key in a TPM
         run: |
-          v=$(cat "$RUNNER_TEMP/rust-tests/rustc-version")
-          rustup toolchain install "$v" --profile minimal --component llvm-tools-preview
-          rustup default "$v"
+          rustup component add llvm-tools-preview
           chmod 755 "$RUNNER_TEMP"/rust-tests/tools/*
           echo "$RUNNER_TEMP/rust-tests/tools" >>"$GITHUB_PATH"
           echo CBB_TPM_REQUIRED=1 >>"$GITHUB_ENV"
@@ -3121,9 +3118,7 @@ jobs:
             done
           done
           echo "$(find target/llvm-cov-target -name '*.profraw' | wc -l) profiles"
-          v=$(cat "$RUNNER_TEMP/rust-tests/rustc-version")
-          rustup toolchain install "$v" --profile minimal --component llvm-tools-preview
-          rustup default "$v"
+          rustup component add llvm-tools-preview
           chmod 755 "$RUNNER_TEMP"/rust-tests/tools/*
           echo "$RUNNER_TEMP/rust-tests/tools" >>"$GITHUB_PATH"
       - name: the workspace's coverage, from every part
@@ -3147,8 +3142,7 @@ jobs:
           persist-credentials: false
       - name: the Rust toolchain
         run: |
-          rustup toolchain install stable --profile minimal
-          rustup default stable
+          rustup toolchain install
       - name: the stack one change of root's verify needs, in the optimized builds a board may run
         run: |
           cargo test --locked --release -p cbb-core --features std,tls,web --test slhdsa the_stack_a_verify_needs
@@ -3323,8 +3317,9 @@ jobs:
           persist-credentials: false
       - name: the Rust toolchain for RISC-V
         run: |
-          rustup toolchain install stable --profile minimal --component clippy --target riscv32imac-unknown-none-elf
-          rustup default stable
+          rustup toolchain install
+          rustup component add clippy
+          rustup target add riscv32imac-unknown-none-elf
       - name: the core with TLS without an operating system, RISC-V (the ESP32-C6)
         run: |
           cargo clippy --locked -p cbb-core --features tls --target riscv32imac-unknown-none-elf -- -D warnings
@@ -3432,7 +3427,7 @@ jobs:
       - name: the frame parser's tests on the host, and the driver's in an emulator
         working-directory: apps/zxnext
         run: |
-          rustup toolchain install stable --profile minimal
+          rustup toolchain install
           export PATH="$RUNNER_TEMP/z88dk/bin:$PATH" ZCCCFG="$RUNNER_TEMP/z88dk/lib/config"
           make test
       - name: the files for cbb.tools (packaging/zxnext/site.sh; PIBRIDGE stands in for the Pi's cbb)
@@ -3496,8 +3491,7 @@ jobs:
           # Sailfish OS's pass Jolla's store validator, as the release's do.
           HARBOUR: ${{ matrix.system == 'sailfish' && '1' || '' }}
         run: |
-          rustup toolchain install stable --profile minimal
-          rustup default stable
+          rustup toolchain install
           apps/silica/ci.sh "$RUNNER_TEMP/psdk" "$ARCHS" "$RUNNER_TEMP/rpm"
 
   harmony:
@@ -3528,8 +3522,7 @@ jobs:
         # harmony), libcbb_napi.so over it with -Werror, and the ArkTS
         # through OpenHarmony's compiler and linter (apps/harmony/check.sh).
         run: |
-          rustup toolchain install stable --profile minimal
-          rustup default stable
+          rustup toolchain install
           sudo apt-get update -q
           sudo apt-get install -y -q ninja-build
           OHOS_NDK_HOME=$(sh ffi/ohos-sdk.sh "$RUNNER_TEMP/ohos-sdk" ets | tail -n 1)
@@ -3624,14 +3617,15 @@ jobs:
             os: ubuntu-latest
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
+    # The latest Rust over the pin of rust-toolchain.toml.
+    env:
+      RUSTUP_TOOLCHAIN: stable
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: the latest Rust
-        run: |
-          rustup toolchain install stable --profile minimal
-          rustup default stable
+        run: rustup toolchain install stable --profile minimal
       - name: the Rust build from this pull request's cache
         uses: ./.github/actions/rust-cache # zizmor: ignore[self-repository]
         with:
@@ -3750,7 +3744,7 @@ jobs:
           CGO_ENABLED: "0"
           GOOS: linux
         run: |
-          rustup toolchain install stable --profile minimal
+          rustup toolchain install
           for name in amd64 arm64 armv7; do
             t=$name goarch=$name goarm=
             if [ "$name" = armv7 ]; then t=arm/7 goarch=arm goarm=7; fi
@@ -3836,7 +3830,7 @@ jobs:
           go-version-file: go.mod
           cache: false
       - name: the Rust toolchain
-        run: rustup toolchain install stable --profile minimal && rustup default stable
+        run: rustup toolchain install
       - name: a corpus of the fixed seed, read by both
         run: sh .github/differential.sh 1 20000 "$RUNNER_TEMP/differential"
       - name: the cases read differently
@@ -3865,9 +3859,11 @@ jobs:
           persist-credentials: false
       - name: the model's scenarios
         # The simulator runs in Node (the typescript backend), so nothing but
-        # the Quint package is downloaded.
+        # the Quint package is downloaded, by hash (.github/tools).
         run: |
-          npx --yes @informalsystems/quint@0.33.1 test --backend=typescript \
+          mkdir "$RUNNER_TEMP/npm" && cp .github/tools/package.json .github/tools/package-lock.json "$RUNNER_TEMP/npm/"
+          npm ci --prefix "$RUNNER_TEMP/npm" --ignore-scripts --no-audit --no-fund
+          "$RUNNER_TEMP/npm/node_modules/.bin/quint" test --backend=typescript \
             --match="^(?!headWithoutFirstTest$|honestRefusesKnownKeyTest$)[A-Za-z0-9]*Test$" \
             docs/model/records-v3.qnt
 

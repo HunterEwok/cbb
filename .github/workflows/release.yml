@@ -187,7 +187,7 @@ jobs:
           # A build for tests only does not compile with it (member/src/testbuild.rs).
           CBB_RELEASE_BUILD: "1"
         run: |
-          rustup toolchain install stable --profile minimal
+          rustup toolchain install
           dir=$(CBB_VERSION="${TAG#v}" sh packaging/build.sh "$GOOS/$GOARCH${GOARM:+/$GOARM}")
           # The target's Rust programs (.github/release-programs.sh): cbb,
           # cbb-relay, the relay in Rust, a service of its own beside it, but
@@ -718,9 +718,7 @@ jobs:
           SYSTEM: sailfish
           HARBOUR: 1
         run: |
-          rust=$(sed -n 's/^rust=//p' packaging/build.sh) # the release's Rust
-          rustup toolchain install "$rust" --profile minimal
-          rustup default "$rust"
+          rustup toolchain install # rust-toolchain.toml's, the release's Rust
           apps/silica/ci.sh "$RUNNER_TEMP/psdk" "$ARCH" "$RUNNER_TEMP/rpm"
           rpm=$(find "$RUNNER_TEMP/rpm" -name "harbour-cbb-*-1.$ARCH.rpm")
           if [ -z "$rpm" ] || [ "$(printf '%s\n' "$rpm" | wc -l)" -ne 1 ]; then
