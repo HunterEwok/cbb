@@ -142,6 +142,8 @@
  "The group's root signed two different histories: the group stops.": "وقّع الجهاز الرئيسي للمجموعة سجلين مختلفين: تتوقف المجموعة.",
  "Two admins of the group disagree: the group stops.": "يختلف مشرفان في المجموعة: تتوقف المجموعة.",
  "These devices count another owner of the group: {}.": "هذه الأجهزة تعدّ مالكًا آخر للمجموعة: {}.",
+ "Two admins admitted these devices differently, so they count for nothing: {}.": "قبل مشرفان هذه الأجهزة بشكل مختلف، لذا لا تُحتسب: {}.",
+ "The group's root admits the device itself, removes it, or removes one of the two admins.": "يقبل الجهاز الرئيسي للمجموعة الجهاز بنفسه أو يزيله أو يزيل أحد المشرفَين.",
  "The group's records give this device nothing.": "سجلات المجموعة لا تعطي هذا الجهاز شيئًا.",
  "Ask the group's root about this device.": "اسأل الجهاز الرئيسي للمجموعة عن هذا الجهاز.",
  "The group seals no secrets to this device.": "لا تختم المجموعة أي أسرار لهذا الجهاز.",

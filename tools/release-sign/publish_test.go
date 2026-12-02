@@ -37,9 +37,10 @@ type fakeGitHub struct {
 
 func newFakeGitHub(t *testing.T) *fakeGitHub {
 	g := &fakeGitHub{t: t, dir: t.TempDir(), drafts: map[string]bool{}, attested: true}
-	prev := gh
-	gh = g.run
-	t.Cleanup(func() { gh = prev })
+	prev, prevSigned := gh, signedDir
+	signed := t.TempDir()
+	gh, signedDir = g.run, func() string { return signed }
+	t.Cleanup(func() { gh, signedDir = prev, prevSigned })
 	return g
 }
 
@@ -443,6 +444,37 @@ func TestExtendRefusesAnUncertifiedKey(t *testing.T) {
 	}
 }
 
+// TestExtendNeverGoesBack: a branch put back to the channel file of an
+// older release gets no new signature from the channel key.
+func TestExtendNeverGoesBack(t *testing.T) {
+	g := newFakeGitHub(t)
+	k := testKeys(t)
+	keyFlags := []string{"-root", "file:" + k.root1, "-release-key", "file:" + k.release}
+	g.draft("v0.6.0")
+	if err := publish(append(keyFlags, "-version", "0.6.0", "-channel", "cbb.tools="+k.channelPub)); err != nil {
+		t.Fatal(err)
+	}
+	old, err := os.ReadFile(filepath.Join(g.channel(), stableChannel+".json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	g.draft("v0.6.1")
+	if err := publish(append(keyFlags, "-version", "0.6.1")); err != nil {
+		t.Fatal(err)
+	}
+	out := t.TempDir()
+	call(t, extend, "-key", "file:"+k.channel, "-out", out, "-from", g.channel(), "-releases", g.dir)
+	os.WriteFile(filepath.Join(g.channel(), stableChannel+".json"), old, 0o644)
+	if err := extend([]string{"-key", "file:" + k.channel, "-out", out, "-from", g.channel(), "-releases", g.dir}); err == nil || !strings.Contains(err.Error(), "older than 0.6.1") {
+		t.Errorf("renewed the channel file of 0.6.0: %v", err)
+	}
+	var c release.Channel
+	g.file(out, stableChannel+".json", &c)
+	if c.Release != "0.6.1" {
+		t.Errorf("the renewed channel file names %s", c.Release)
+	}
+}
+
 // TestDropAChannelKey: renew -drop takes a stolen channel key out of
 // keys.json, after which it renews nothing.
 func TestDropAChannelKey(t *testing.T) {
@@ -454,6 +486,10 @@ func TestDropAChannelKey(t *testing.T) {
 		t.Fatal(err)
 	}
 	call(t, extend, "-key", "file:"+k.channel, "-out", t.TempDir(), "-from", g.channel(), "-releases", g.dir)
+	first, err := os.ReadFile(filepath.Join(g.channel(), "keys.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
 	if err := renew(append(keyFlags, "-drop", "cbb.tools")); err != nil {
 		t.Fatal(err)
 	}
@@ -464,6 +500,26 @@ func TestDropAChannelKey(t *testing.T) {
 	}
 	if extend([]string{"-key", "file:" + k.channel, "-out", t.TempDir(), "-from", g.channel(), "-releases", g.dir}) == nil {
 		t.Error("a dropped channel key renewed the channel")
+	}
+	// The branch put back to keys.json 1, which still lists the key: the
+	// root signs nothing from it, nor does the release key.
+	second, _ := os.ReadFile(filepath.Join(g.channel(), "keys.json"))
+	os.WriteFile(filepath.Join(g.channel(), "keys.json"), first, 0o644)
+	if err := renew(append(keyFlags, "-new-keys")); err == nil || !strings.Contains(err.Error(), "put an older one back") {
+		t.Errorf("renewed from an older keys.json: %v", err)
+	}
+	g.draft("v0.6.1")
+	if err := publish(append(keyFlags, "-version", "0.6.1")); err == nil {
+		t.Error("published from an older keys.json")
+	}
+	// Put back, keys.json 2 renews again.
+	os.WriteFile(filepath.Join(g.channel(), "keys.json"), second, 0o644)
+	if err := renew(append(keyFlags, "-new-keys")); err != nil {
+		t.Fatal(err)
+	}
+	g.file(g.channel(), "keys.json", &ks)
+	if ks.Seq != 3 || len(ks.Keys) != 2 {
+		t.Errorf("keys.json is %+v", ks)
 	}
 }
 
@@ -532,6 +588,45 @@ func TestEntries(t *testing.T) {
 	g.file(m, entriesName, &me)
 	if me.Seq != 2 {
 		t.Errorf("the mirror holds entries.json %d", me.Seq)
+	}
+}
+
+// TestEntriesNeverGoBack: extend renews the entries a branch lags behind
+// with, under a number past the last it signed, and refuses a branch that
+// put another, older list back.
+func TestEntriesNeverGoBack(t *testing.T) {
+	g := newFakeGitHub(t)
+	k := testKeys(t)
+	g.draft("v0.6.0")
+	if err := publish([]string{"-root", "file:" + k.root1, "-release-key", "file:" + k.release,
+		"-version", "0.6.0", "-channel", "cbb.tools=" + k.channelPub}); err != nil {
+		t.Fatal(err)
+	}
+	in := write(t, filepath.Join(t.TempDir(), "in.json"), []byte(`{"forwarders":[{"name":"cbb.tools:8764",
+		"vless":[{"transport":"xhttp","server_name":"cbb.tools","port":443,"path":"/banMEJvnYJJap8S"}]}],
+		"relays":[{"name":"cbb.tools:8765","endpoints":["relay.cbb.tools:8765"]}]}`))
+	call(t, entries, "-key", "file:"+k.channel, "-in", in, g.channel())
+	served := t.TempDir()
+	extendArgs := []string{"-key", "file:" + k.channel, "-out", served, "-from", g.channel(), "-releases", g.dir}
+	call(t, extend, extendArgs...)
+	// The branch has not taken entries.json 2: the same list goes on.
+	advance(7 * 24 * time.Hour)
+	if out := string(call(t, extend, extendArgs...)); !strings.Contains(out, "entries.json 3") {
+		t.Errorf("extend printed %q", out)
+	}
+	// Another list under an older number: refused, and nothing signed.
+	var e release.Entries
+	g.file(g.channel(), entriesName, &e)
+	e.Relays[0].Endpoints = []string{"elsewhere.example.org:8765"}
+	write(t, filepath.Join(g.channel(), entriesName), must(json.Marshal(must(signWith(must(signer("file:"+k.channel)), e)))))
+	advance(7 * 24 * time.Hour)
+	if err := extend(extendArgs); err == nil || !strings.Contains(err.Error(), "older one back") {
+		t.Errorf("extend took an older list back: %v", err)
+	}
+	var kept release.Entries
+	g.file(served, entriesName, &kept)
+	if kept.Seq != 3 || kept.Relays[0].Endpoints[0] != "relay.cbb.tools:8765" {
+		t.Errorf("served entries.json %d %v", kept.Seq, kept.Relays)
 	}
 }
 

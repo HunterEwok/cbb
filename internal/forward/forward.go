@@ -560,7 +560,7 @@ func (f *Forwarder) fromClientLocked(from netip.AddrPort, p []byte, buf *[initia
 		// checked against that group first, which costs no share of the
 		// scan budget.
 		for r := range f.byAddr[from] {
-			if r.obf == nil && hasMac1(&r.mac1, p) {
+			if !r.closed && r.obf == nil && hasMac1(&r.mac1, p) {
 				return f.initiationLocked(from, r, p, len(p), now)
 			}
 		}
@@ -577,7 +577,7 @@ func (f *Forwarder) fromClientLocked(from netip.AddrPort, p []byte, buf *[initia
 		}
 	}
 	for r := range f.byAddr[from] {
-		if r.obf == nil {
+		if r.closed || r.obf == nil {
 			continue
 		}
 		switch t, m := open(r.obf, p, buf); t {
@@ -842,9 +842,10 @@ func (f *Forwarder) dropRegLocked(r *reg) {
 	if f.byHubEP[r.hubEP] == r {
 		delete(f.byHubEP, r.hubEP)
 	}
-	for ck := range f.pending {
+	r.hubEP = netip.AddrPort{}
+	for ck, pd := range f.pending {
 		if ck.reg == r {
-			delete(f.pending, ck)
+			f.unpendLocked(ck, pd)
 		}
 	}
 	for _, s := range f.byHubIdx {

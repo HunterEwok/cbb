@@ -92,6 +92,14 @@ pub const BOUNDS: &[Bound] = &[
         &["vec:profile.json:array of 65536"],
     ),
     b(
+        "format::cbor::MAX_ITEMS",
+        crate::format::cbor::MAX_ITEMS as u64,
+        Frozen,
+        "65 536 items of one document: an array of 65 535 elements and its head",
+        "cbor/count",
+        &["a_document_holds_a_bounded_number_of_items"],
+    ),
+    b(
         "format::cbor::MAX_INT",
         crate::format::cbor::MAX_INT,
         Frozen,
@@ -834,6 +842,14 @@ pub const BOUNDS: &[Bound] = &[
         "a head for each recovery seq and the first",
         "intro/size",
         &["an_intro_counts_the_recovery_heads_apart", "intros_match_their_vectors"],
+    ),
+    b(
+        "join::intro::MAX_FRAME",
+        crate::join::intro::MAX_FRAME as u64,
+        Reader,
+        "an intro frame a member reads: the widest intro and its envelope",
+        "",
+        &["an_intro_counts_the_recovery_heads_apart"],
     ),
     b(
         "join::intro::MAX_PER_WINDOW",

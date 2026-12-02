@@ -40,9 +40,13 @@ pub const MAX_HEADS: usize = crate::records::body::MAX_RECOVERY as usize + 1;
 pub(crate) const HEAD_BYTES: usize = crate::records::MAX_BODY
     .saturating_add(crate::records::ENVELOPE_ALLOWANCE)
     .saturating_add(crate::records::HEAD_SIG2_ALLOWANCE);
-// The widest intro, every head at its widest and the others full, with room
-// for the keys statement and the map, fits the member frame.
-const _: () = assert!(MAX_HEADS * HEAD_BYTES + MAX_BYTES + 64 * 1024 <= crate::format::frame::LIMIT_MEMBER);
+/// The largest frame an intro takes: every head at its widest and the
+/// other records full, with room for the keys statement and the map. A
+/// member reads a key it does not know yet to this bound, not to the
+/// member frame.
+pub const MAX_FRAME: usize = MAX_HEADS * HEAD_BYTES + MAX_BYTES + 64 * 1024;
+// The widest intro fits the member frame.
+const _: () = assert!(MAX_FRAME <= crate::format::frame::LIMIT_MEMBER);
 
 pub const RULE_SHAPE: Rule = Rule::field("intro/shape");
 pub const RULE_SIZE: Rule = Rule::field("intro/size");
@@ -233,7 +237,8 @@ pub const MAX_PER_NETWORK: u32 = 256;
 /// The window.
 pub const WINDOW_MS: u64 = 60_000;
 /// The most addresses, and the most networks, a [`Limiter`] tracks at
-/// once; when full, the oldest gives way.
+/// once. When full, nobody counted gives way: the newcomers share one
+/// count of their own, up to [`MAX_PER_NETWORK`] a window.
 pub const MAX_ADDRESSES: usize = 256;
 
 /// Counts intros per address and per network (an IPv6 /64, an IPv4 /24),
@@ -247,18 +252,20 @@ pub struct Limiter {
 
 /// Counts one more in `table` under `key` within the window, up to `max`;
 /// whether it was allowed.
-fn count(table: &mut BTreeMap<Vec<u8>, (u64, u32)>, key: &[u8], max: u32, now_ms: u64) -> bool {
+/// The key the newcomers past a full table share: no address is empty.
+const OVERFLOW: &[u8] = &[];
+
+/// Counts one more in `table` under `key` within the window, up to `max`;
+/// the key it is counted under, or none when it is not allowed. A key new
+/// to a full table counts under [`OVERFLOW`].
+fn count(table: &mut BTreeMap<Vec<u8>, (u64, u32)>, key: &[u8], max: u32, now_ms: u64) -> Option<Vec<u8>> {
     table.retain(|_, (start, _)| now_ms.saturating_sub(*start) < WINDOW_MS);
-    if let Some((_, n)) = table.get_mut(key) {
-        return *n < max;
+    let (key, max) =
+        if table.contains_key(key) || table.len() < MAX_ADDRESSES { (key, max) } else { (OVERFLOW, MAX_PER_NETWORK) };
+    match table.get(key) {
+        Some((_, n)) if *n >= max => None,
+        _ => Some(key.to_vec()),
     }
-    while table.len() >= MAX_ADDRESSES {
-        let Some(oldest) = table.iter().min_by_key(|(_, (start, _))| *start).map(|(k, _)| k.clone()) else {
-            break;
-        };
-        table.remove(&oldest);
-    }
-    true
 }
 
 fn add(table: &mut BTreeMap<Vec<u8>, (u64, u32)>, key: &[u8], now_ms: u64) {
@@ -273,11 +280,12 @@ impl Limiter {
             core::net::IpAddr::V4(a) => (a.octets().to_vec(), a.octets().get(..3).unwrap_or_default().to_vec()),
             core::net::IpAddr::V6(a) => (a.octets().to_vec(), a.octets().get(..8).unwrap_or_default().to_vec()),
         };
-        if !count(&mut self.addresses, &whole, MAX_PER_WINDOW, now_ms)
-            || !count(&mut self.networks, &net, MAX_PER_NETWORK, now_ms)
-        {
+        let (Some(whole), Some(net)) = (
+            count(&mut self.addresses, &whole, MAX_PER_WINDOW, now_ms),
+            count(&mut self.networks, &net, MAX_PER_NETWORK, now_ms),
+        ) else {
             return false;
-        }
+        };
         add(&mut self.addresses, &whole, now_ms);
         add(&mut self.networks, &net, now_ms);
         true

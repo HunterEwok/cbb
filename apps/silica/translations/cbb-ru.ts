@@ -1829,6 +1829,10 @@
         <translation>Попросите владельца группы вернуть ему права.</translation>
     </message>
     <message>
+        <source>Blocked until the main device decides: %1. Two admins admitted them differently.</source>
+        <translation>Заблокированы, пока главное устройство не решит: %1. Два администратора впустили их по-разному.</translation>
+    </message>
+    <message>
         <source>Bring it home once while the hub is on: then it reaches the hub from anywhere.</source>
         <translation>Принесите его домой, пока хаб включён: потом оно дойдёт до хаба откуда угодно.</translation>
     </message>
@@ -1915,6 +1919,10 @@
     <message>
         <source>On the group's main device, decide in its alerts.</source>
         <translation>На главном устройстве группы примите решение в его оповещениях.</translation>
+    </message>
+    <message>
+        <source>On the main device, admit the device yourself, remove it, or remove one of the two admins.</source>
+        <translation>На главном устройстве впустите устройство сами, удалите его или снимите одного из двух администраторов.</translation>
     </message>
     <message>
         <source>Start a group or join one.</source>

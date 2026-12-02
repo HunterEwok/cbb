@@ -142,6 +142,8 @@
  "The group's root signed two different histories: the group stops.": "La raíz del grupo firmó dos historiales distintos: el grupo se detiene.",
  "Two admins of the group disagree: the group stops.": "Dos administradores del grupo discrepan: el grupo se detiene.",
  "These devices count another owner of the group: {}.": "Estos dispositivos reconocen a otro propietario del grupo: {}.",
+ "Two admins admitted these devices differently, so they count for nothing: {}.": "Dos administradores admitieron estos dispositivos de forma distinta, así que no cuentan: {}.",
+ "The group's root admits the device itself, removes it, or removes one of the two admins.": "El dispositivo principal del grupo admite él mismo el dispositivo, lo elimina o quita a uno de los dos administradores.",
  "The group's records give this device nothing.": "Los registros del grupo no dan nada a este dispositivo.",
  "Ask the group's root about this device.": "Pregunta a la raíz del grupo por este dispositivo.",
  "The group seals no secrets to this device.": "El grupo no sella secretos para este dispositivo.",

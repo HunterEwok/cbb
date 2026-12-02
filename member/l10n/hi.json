@@ -142,6 +142,8 @@
  "The group's root signed two different histories: the group stops.": "समूह के रूट ने दो अलग-अलग इतिहासों पर हस्ताक्षर किए: समूह रुक जाता है।",
  "Two admins of the group disagree: the group stops.": "समूह के दो एडमिन असहमत हैं: समूह रुक जाता है।",
  "These devices count another owner of the group: {}.": "ये डिवाइस समूह का कोई और मालिक मानते हैं: {}।",
+ "Two admins admitted these devices differently, so they count for nothing: {}.": "दो एडमिन ने इन डिवाइस को अलग-अलग तरह से शामिल किया, इसलिए इन्हें गिना नहीं जाता: {}।",
+ "The group's root admits the device itself, removes it, or removes one of the two admins.": "समूह का मुख्य डिवाइस खुद डिवाइस को शामिल करता है, उसे हटाता है, या दोनों एडमिन में से एक को हटाता है।",
  "The group's records give this device nothing.": "समूह के रिकॉर्ड इस डिवाइस को कुछ नहीं देते।",
  "Ask the group's root about this device.": "इस डिवाइस के बारे में समूह के रूट से पूछें।",
  "The group seals no secrets to this device.": "समूह इस डिवाइस के लिए कोई सीक्रेट सील नहीं करता।",

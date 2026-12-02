@@ -554,6 +554,8 @@
     <string name="watch_title">Wear OS घड़ी</string>
     <string name="why_admins_conflict_d">समूह के मुख्य डिवाइस पर, उसकी सूचनाओं में निर्णय लें।</string>
     <string name="why_admins_conflict_t">दो एडमिन एक डिवाइस को लेकर असहमत हैं: समूह अपने मुख्य डिवाइस की प्रतीक्षा कर रहा है।</string>
+    <string name="why_admits_conflict_d">मुख्य डिवाइस पर डिवाइस को खुद शामिल करें, उसे हटाएं, या दोनों एडमिन में से एक को हटाएं।</string>
+    <string name="why_admits_conflict_t">मुख्य डिवाइस के निर्णय तक अवरुद्ध: %1$s। दो एडमिन ने इन्हें अलग-अलग तरह से शामिल किया।</string>
     <string name="why_alone_d">समूह का कोई दूसरा डिवाइस चालू करें।</string>
     <string name="why_alone_t">जुड़ा है, पर समूह का कोई दूसरा डिवाइस ऑनलाइन नहीं है।</string>
     <string name="why_also">और</string>

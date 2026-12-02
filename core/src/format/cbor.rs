@@ -4,8 +4,9 @@
 //! The strict CBOR profile (format section 1): unsigned integers below
 //! 2^63, bytes, UTF-8 text, arrays and maps with unsigned keys up to 65535
 //! in increasing order; definite lengths in their shortest form; at most 8
-//! containers deep and 65 535 elements each (a field's own row is the
-//! real bound; a leaf is bounded by its frame). Every value has exactly one
+//! containers deep and 65 535 elements each, and 65 536 items in all in
+//! one document (a field's own row is the real bound; a leaf is bounded by
+//! its frame). Every value has exactly one
 //! encoding, so a reader that checks these rules knows that encoding what it
 //! read gives back the bytes it got.
 
@@ -17,6 +18,10 @@ use super::Rule;
 pub const MAX_DEPTH: usize = 8;
 /// The most elements of one array or map.
 pub const MAX_COUNT: usize = 65_535;
+/// The most items of one document, counted over every container: what a
+/// reader holds of a document is bounded by this count, not by the bytes
+/// it came in, of which each item takes as little as one.
+pub const MAX_ITEMS: usize = 65_536;
 /// The largest integer of the profile, 2^63 − 1.
 pub const MAX_INT: u64 = i64::MAX as u64;
 
@@ -113,7 +118,7 @@ pub fn is_set(items: &[Value<'_>]) -> bool {
 
 /// Reads b as exactly one item of the profile.
 pub fn decode(b: &[u8]) -> Result<Value<'_>, Rule> {
-    let mut r = Reader { b, pos: 0 };
+    let mut r = Reader { b, pos: 0, items: 0 };
     let v = r.item(0)?;
     if r.pos != b.len() {
         return Err(Rule::TRAILING);
@@ -132,7 +137,7 @@ pub fn check(b: &[u8]) -> Result<(), Rule> {
 /// heads to find where each value starts and ends, and keeps none of them,
 /// so a caller can check a tag over a field before reading what it holds.
 pub fn raw_field(b: &[u8], key: u16) -> Result<Option<&[u8]>, Rule> {
-    let mut r = Reader { b, pos: 0 };
+    let mut r = Reader { b, pos: 0, items: 0 };
     let ib = r.peek()?;
     r.pos = r.pos.checked_add(1).ok_or(Rule::TRUNCATED)?;
     if ib >> 5 != 5 {
@@ -156,6 +161,8 @@ pub fn raw_field(b: &[u8], key: u16) -> Result<Option<&[u8]>, Rule> {
 struct Reader<'a> {
     b: &'a [u8],
     pos: usize,
+    /// The items read so far, up to [`MAX_ITEMS`].
+    items: usize,
 }
 
 impl<'a> Reader<'a> {
@@ -225,6 +232,10 @@ impl<'a> Reader<'a> {
     }
 
     fn item(&mut self, depth: usize) -> Result<Value<'a>, Rule> {
+        self.items = self.items.saturating_add(1);
+        if self.items > MAX_ITEMS {
+            return Err(Rule::COUNT);
+        }
         let ib = self.peek()?;
         self.pos = self.pos.checked_add(1).ok_or(Rule::TRUNCATED)?;
         let (major, ai) = (ib >> 5, ib & 31);
@@ -252,7 +263,7 @@ impl<'a> Reader<'a> {
                     return Err(Rule::DEPTH);
                 }
                 let count = usize::try_from(n).map_err(|_| Rule::COUNT)?;
-                if count > MAX_COUNT {
+                if count > MAX_COUNT || count > MAX_ITEMS.saturating_sub(self.items) {
                     return Err(Rule::COUNT);
                 }
                 // Each element takes at least one byte: never reserve more

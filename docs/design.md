@@ -352,10 +352,13 @@ The command line, the desktop connector and the console helper speak JSON on the
 admin sockets, which the system's file rights guard (docs/protocol.md, section 8). The desktop
 apps speak the app API on the same sockets (docs/api.md, "The engine in the service"), and
 there the service also asks the system which program connected: only CBB's own programs,
-signed by the same Apple team or Windows certificate as the service, or put beside it by the
-administrator, get answers. A program of a user in the socket's group that is not CBB's cannot
-drive the service through the API, even with the person's confirmation, nor take the remote
-pastes or quick actions a JSON watcher offers to receive.
+signed by the same Apple team or Windows certificate as the service, or in an unsigned build
+put beside it by the administrator, get answers. A program of a user in the socket's group that
+is not CBB's cannot drive the service through the API, even with the person's confirmation, nor
+take the remote pastes or quick actions a JSON watcher offers to receive. On Linux and the other
+Unix systems nothing ties a program to its connection or keeps another program's code out of
+CBB's, so there the socket's group decides alone: every program of a user in it counts as CBB's
+(threat model, "Residual risks").
 
 ### Linux components
 
@@ -610,7 +613,9 @@ it follows two rules of its own (D-128):
    back from the background (both alike), the phone works as a device that always listens
    while it is on screen; closing it and sending it to the background are alike too, and the
    phone then works with its own clipboard again. Opening swaps nothing: a phone whose clipboard changed since the app last saw it (the system's
-   change count, read without the text) sends that copy, as a watcher reports a copy, and
+   change count, read without the text; on Android and Aurora OS, which have none, the text the
+   app last saw, kept in memory only, so that the first opening after a start sends what the
+   clipboard holds) sends that copy, as a watcher reports a copy, and
    otherwise it takes the group's buffer, so a phone that copied nothing never sends back an
    old text. Like any listening device it follows its sync mode: in the mode send an opening
    takes nothing, in the mode receive it sends nothing. A group copy that waited and so did not reach the phone's clipboard is not lost

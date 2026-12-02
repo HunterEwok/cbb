@@ -360,6 +360,8 @@
     {"name": "watch_replace", "value": "Ili kuipa saa mpya ufunguo, ondoa hii kwenye vifaa kwanza."},
     {"name": "why_admins_conflict_d", "value": "Kwenye kifaa kikuu cha kikundi, amua katika arifa zake."},
     {"name": "why_admins_conflict_t", "value": "Wasimamizi wawili hawakubaliani kuhusu kifaa: kikundi kinasubiri kifaa chake kikuu."},
+    {"name": "why_admits_conflict_d", "value": "Kwenye kifaa kikuu, kikubali kifaa wewe mwenyewe, kiondoe, au mwondoe mmoja wa wasimamizi wawili."},
+    {"name": "why_admits_conflict_t", "value": "Imezuiliwa hadi kifaa kikuu kiamue: %1$s. Wasimamizi wawili walivikubali kwa njia tofauti."},
     {"name": "why_alone_d", "value": "Washa kifaa kingine cha kikundi."},
     {"name": "why_alone_t", "value": "Imeunganishwa, lakini hakuna kifaa kingine cha kikundi kilicho mtandaoni."},
     {"name": "why_also", "value": "Pia"},

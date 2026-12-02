@@ -85,8 +85,10 @@ these words depends on it.
     above U+10FFFF. Control characters are each field's matter.
   - `cbor/depth`: arrays and maps nest at most `format::cbor::MAX_DEPTH` (8) deep: an item
     inside 8 containers is the deepest.
-  - `cbor/count`: an array or map holds at most `format::cbor::MAX_COUNT` (65535) elements; a
-    field's row is usually stricter.
+  - `cbor/count`: an array or map holds at most `format::cbor::MAX_COUNT` (65535) elements, and
+    one document at most `format::cbor::MAX_ITEMS` (65536) items in all, however they are spread
+    over its containers, so that what a reader holds of a document is bounded by that count and
+    not by its bytes; a field's row is usually stricter.
   - `cbor/trailing`, `cbor/truncated`: the bytes are exactly one item, with nothing after it and
     nothing cut. Every kind refuses trailing bytes this way.
 
@@ -653,8 +655,8 @@ pass it on, a hub among them, and the forwarder and relay outside the group carr
 reading or changing it. Every member checks the origin and the signature before it passes a copy
 on, a reader opens its wrap, and the rules of ordering are in section 5. A reader that has no
 wrap for a copy it should read (its statement moved on, or it joined after the copy) asks the
-origin with `reseal` (`t` 23), and the origin seals the copy again to it alone
-([format](format.md), section 10.4).
+origin with `reseal` (`t` 23), and the origin seals the copy again to it alone, for one reader's
+asks at most `copies::MAX_RESEALS` times ([format](format.md), section 10.4).
 
 #### What the members in between see
 
@@ -1404,7 +1406,7 @@ types gives it. An admin may sign:
 
 | Record | An admin signs it with |
 |--------|-------------------------|
-| `device`, the first record of a device no root recorded | `admit`: role and rights within its base rights (`read`, `send`, and `secrets` when its own device has it), and no admin key, powers, commands, root, replacement, guard or role `watch`; of two admins' first records for one device, the smaller ID counts |
+| `device`, the first record of a device no root recorded | `admit`: role and rights within its base rights (`read`, `send`, and `secrets` when its own device has it), and no admin key, powers, commands, root, replacement, guard or role `watch`; two admins' first records for one device count only when they say the same, and otherwise neither counts (conflict `admits`) until a root records the device, removes it, or removes one of the admins |
 | `device`, a later record of such a device | `manage`: the same role, rights within the admitted record's, skips covering its |
 | `device` of a device a root recorded | nothing: it is the root's to change |
 | `revoke` of member keys | `remove` |
@@ -1570,7 +1572,7 @@ pair alone, as settled, and stays as it is. When a peer hands it both, it holds 
 halts too. A member that holds the pair keeps it outside the rooms, never prunes it, and hands
 it to every device of the group in sync, and to any other peer that is not a removed key (one
 admitted on the other history, one the records do not name): the pair proves itself, and such a
-peer gets it and nothing else. A member takes from a peer it does not know only a valid pair of
+peer gets it and the recovery records, and nothing else. A member takes from a peer it does not know only a valid pair of
 the root it counts, one pair, never other records of that root. So members that meet end alike, and a pair that no
 member holds any more halts no one. The group stays halted until the recovery key changes the
 root. A removed peer is handed only the removals that name it, and of a pair of removals only
@@ -1686,7 +1688,8 @@ new phone meeting a sleeper, may give it the change: the sleeper takes from it o
 recovery key's records (at most `records::set::UNKNOWN_PER_SEQ` (2) of a seq, none past
 `records::body::MAX_RECOVERY`), the lists they name, and the records of a root a held recovery
 record names, within that root's room (`RecordSet::insert_from_unknown`); it gives such a peer
-only the changes of root it holds (`RecordSet::for_peer`). Copies and commands are never taken
+only the pair that proves a fork of the current root and the recovery records it holds, which
+prove each new root, never a device of the group (`RecordSet::for_peer`). Copies and commands are never taken
 from such a peer.
 
 #### Checkpoints
@@ -2727,7 +2730,9 @@ its user or settings say no, such as remote paste being off) or 3 `failed` (it t
 could not carry it out), and for the last two the reason. A refusal before the signature
 verifies gets no answer. The receiver writes the reason as the message carries it: each control
 character (C0, DEL, C1) a space, cut to 256 bytes at a character boundary; a reason that breaks
-this is dropped from the message, so the sender shows none. A `hub` command's `done` carries
+this is dropped from the message, so the sender shows none. The sender takes a result only on the
+connection to the device it sent the command to, as that device's whatever its field 3 says. A
+`hub` command's `done` carries
 the new hub's offer. The sender gives up after 30 s; a sender that has no connection to the
 receiver says that the device is not connected.
 
@@ -3432,9 +3437,10 @@ MUST check that:
    `members` (the relay);
 5. the period key is the one it first saw for the tag, and no credential is older than one it
    saw: the forwarder keeps, in its state file, under an HMAC of the tag, the hash of the
-   period key and the newest hubs' version; the relay keeps the same in memory while any
-   device of the period is on it, with the newest members' version and list, and a newer
-   members' credential drops the devices it no longer lists.
+   period key and the newest hubs' version; the relay keeps the same in memory, with the
+   newest members' version and list, and a newer members' credential drops the devices it no
+   longer lists. Both keep an entry until the newest credential it took has expired, also
+   while no device of the period is connected.
 
 The first period key a server sees for a tag counts: only the group's devices know the tag,
 and a removed device's period ends with its removal. Both servers name a group by `period`
@@ -3551,6 +3557,7 @@ table, against the registry (`CBB_WRITE_BOUNDS=1` writes the table again).
 |---|---|---|---|---|
 | `format::cbor::MAX_DEPTH` | 8 | frozen | an item inside 8 containers | `cbor/depth` |
 | `format::cbor::MAX_COUNT` | 65535 | frozen | 65 535 elements of one array or map | `cbor/count` |
+| `format::cbor::MAX_ITEMS` | 65536 | frozen | 65 536 items of one document: an array of 65 535 elements and its head | `cbor/count` |
 | `format::cbor::MAX_INT` | 9223372036854775807 | frozen | 2^63 − 1 | `cbor/int-range` |
 | `format::frame::LIMIT_MEMBER` | 7340032 | frozen | message 67 or one part of a set, 448 · 16 KiB | `frame/grid` |
 | `format::frame::LIMIT_PAIRING` | 1048576 | frozen | a pairing message before the code is confirmed | `frame/grid` |
@@ -3643,6 +3650,7 @@ table, against the registry (`CBB_WRITE_BOUNDS=1` writes the table again).
 | `join::intro::MAX_RECORDS` | 32 | frozen | an intro's records | `intro/size` |
 | `join::intro::MAX_BYTES` | 16384 | frozen | an intro's records' bytes | `intro/size` |
 | `join::intro::MAX_HEADS` | 65 | frozen | a head for each recovery seq and the first | `intro/size` |
+| `join::intro::MAX_FRAME` | 3315475 | reader | an intro frame a member reads: the widest intro and its envelope |  |
 | `join::intro::MAX_PER_WINDOW` | 4 | reader | intros of one address in a window |  |
 | `join::intro::MAX_PER_NETWORK` | 256 | reader | intros of one network in a window |  |
 | `join::intro::WINDOW_MS` | 60000 | reader | the window |  |

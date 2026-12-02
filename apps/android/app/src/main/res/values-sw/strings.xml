@@ -554,6 +554,8 @@
     <string name="watch_title">Saa ya Wear OS</string>
     <string name="why_admins_conflict_d">Kwenye kifaa kikuu cha kikundi, amua katika arifa zake.</string>
     <string name="why_admins_conflict_t">Wasimamizi wawili hawakubaliani kuhusu kifaa: kikundi kinasubiri kifaa chake kikuu.</string>
+    <string name="why_admits_conflict_d">Kwenye kifaa kikuu, kikubali kifaa wewe mwenyewe, kiondoe, au mwondoe mmoja wa wasimamizi wawili.</string>
+    <string name="why_admits_conflict_t">Imezuiliwa hadi kifaa kikuu kiamue: %1$s. Wasimamizi wawili walivikubali kwa njia tofauti.</string>
     <string name="why_alone_d">Washa kifaa kingine cha kikundi.</string>
     <string name="why_alone_t">Imeunganishwa, lakini hakuna kifaa kingine cha kikundi kilicho mtandaoni.</string>
     <string name="why_also">Pia</string>

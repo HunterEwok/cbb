@@ -118,11 +118,20 @@ pub fn member(
             return Err(e);
         }
     };
+    // The joiner's record is written: the Welcome closes the window or
+    // invitation, whether or not message 68 comes (docs/protocol.md,
+    // section 11.1), and the device is admitted.
+    s.welcomed(open, now_ms()).map_err(|e| failed("cannot close the window", e))?;
     for f in &frames {
-        send(conn, f)?;
+        if send(conn, f).is_err() {
+            return Ok(info);
+        }
     }
-    let m68 = read(conn, frame::LIMIT_PAIRING)?;
-    s.done(&m68, open, now_ms()).map_err(|e| failed("the device did not keep its place", e))?;
+    // Message 68 only says the joiner kept its identity; without it the
+    // device is in the group all the same.
+    if let Ok(m68) = read(conn, frame::LIMIT_PAIRING) {
+        let _ = s.done(&m68);
+    }
     Ok(info)
 }
 

@@ -554,6 +554,8 @@
     <string name="watch_title">Wear OS 手表</string>
     <string name="why_admins_conflict_d">在群组的主设备上，于其提醒中作出决定。</string>
     <string name="why_admins_conflict_t">两位管理员对一台设备意见不一：群组在等待其主设备决定。</string>
+    <string name="why_admits_conflict_d">在主设备上亲自接纳该设备、将其移除，或撤销两位管理员中的一位。</string>
+    <string name="why_admits_conflict_t">在主设备作出决定前已被阻止：%1$s。两位管理员以不同方式接纳了它们。</string>
     <string name="why_alone_d">打开群组中的另一台设备。</string>
     <string name="why_alone_t">已连接，但群组中没有其他设备在线。</string>
     <string name="why_also">另外</string>

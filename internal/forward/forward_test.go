@@ -1150,3 +1150,42 @@ func TestHubRegistersAgainWhenNoHelloComes(t *testing.T) {
 func testXHTTP() *XHTTPConfig {
 	return &XHTTPConfig{Host: "example.com", Port: 443, Path: "/test-xhttp-path"}
 }
+
+// TestDroppedRegistrationLeavesNoClients checks that a registration taken
+// away while a client's handshake waits leaves nothing of it behind, and
+// that the client's next handshake finds the group's new registration.
+func TestDroppedRegistrationLeavesNoClients(t *testing.T) {
+	cert, _ := NewCert()
+	f, err := Listen(Config{Listen: "127.0.0.1:0", Cert: cert})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	hub := netip.MustParseAddrPort("198.51.100.1:8764")
+	client := netip.MustParseAddrPort("203.0.113.5:40000")
+	r, pub := fakeReg(f, "a", hub)
+	now := time.Now()
+	if got, ok := f.route(client, initiation(pub, 7), now); !ok || got != hub {
+		t.Fatalf("the handshake went to %v (%v)", got, ok)
+	}
+	f.mu.Lock()
+	f.dropRegLocked(r)
+	waiting, clients, hubEP := len(f.pending), len(f.byAddr), r.hubEP
+	f.mu.Unlock()
+	if waiting != 0 || clients != 0 || hubEP.IsValid() {
+		t.Fatalf("left behind: %d handshakes, %d client addresses, hub %v", waiting, clients, hubEP)
+	}
+	// The group registers again; the client's next handshake reaches it
+	// and the hub's answer comes back.
+	hub2 := netip.MustParseAddrPort("198.51.100.2:8764")
+	r2, _ := fakeReg(f, "b", hub2)
+	f.mu.Lock()
+	r2.mac1 = r.mac1
+	f.mu.Unlock()
+	if got, ok := f.route(client, initiation(pub, 8), now); !ok || got != hub2 {
+		t.Fatalf("the next handshake went to %v (%v)", got, ok)
+	}
+	if got, ok := f.route(hub2, response(100, 8), now); !ok || got != client {
+		t.Fatalf("the hub's answer went to %v (%v)", got, ok)
+	}
+}

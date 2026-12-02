@@ -241,7 +241,7 @@ pub fn freeze(
 /// Whether a person may give a device this name: 1 to 64 bytes and no
 /// control characters.
 pub fn valid_name(s: &str) -> bool {
-    cbb_core::join::info::valid_name(s)
+    cbb_core::format::name_ok(s)
 }
 
 /// Gives a device another name.

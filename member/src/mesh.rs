@@ -15,10 +15,10 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::io::{self, Read};
 use std::net::{Shutdown, SocketAddr, TcpStream};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError, SyncSender};
 use std::sync::{Arc, Mutex, RwLock};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use cbb_core::commands::Keys;
 use cbb_core::content::Content;
@@ -49,6 +49,25 @@ use serde_json::value::RawValue;
 const PING_EVERY: Duration = Duration::from_secs(5);
 const TIMEOUT: Duration = Duration::from_secs(15);
 const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
+/// The most connections of keys this device does not know that wait for
+/// their intro at once.
+const MAX_INTROS_WAITING: usize = 8;
+
+/// One place among those counted by a counter, given back when dropped.
+struct Waiting<'a>(&'a AtomicUsize);
+
+impl<'a> Waiting<'a> {
+    /// A place, if fewer than max are taken.
+    fn take(n: &'a AtomicUsize, max: usize) -> Option<Waiting<'a>> {
+        n.fetch_update(Ordering::SeqCst, Ordering::SeqCst, |v| (v < max).then_some(v + 1)).ok().map(|_| Waiting(n))
+    }
+}
+
+impl Drop for Waiting<'_> {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::SeqCst);
+    }
+}
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 const QUEUE_LEN: usize = 256;
 /// At most this many peers' hubs messages wait for the records (a group has
@@ -158,7 +177,8 @@ pub struct Mesh {
     on_evidence: RwLock<Option<OnOther>>,
     on_peer_hello: RwLock<Option<OnConnected>>,
     on_pair: RwLock<Option<OnPair>>,
-    waiting: Mutex<HashMap<[u8; 16], SyncSender<CommandResult>>>,
+    /// By command ID: the device it went to and who waits for its result.
+    waiting: Mutex<HashMap<[u8; 16], Awaited>>,
     /// The signed release and entry points this member holds and passes on.
     releases: RwLock<Option<Arc<Releases>>>,
     entries: RwLock<Option<Arc<Entries>>>,
@@ -189,17 +209,23 @@ pub struct Mesh {
     /// The intros taken from the connections members made, by address and
     /// network (`cbb_core::join::intro::Limiter`).
     intros: Mutex<cbb_core::join::intro::Limiter>,
+    /// The connections of unknown keys that wait for their intro now.
+    intros_waiting: AtomicUsize,
     /// The last hubs message (t 16) of each peer that the records did not
     /// yet make a hub: a connection can come up before the records that
     /// name the peer a hub, so the message waits for them and is taken
-    /// once they arrive, while that peer is still connected.
-    held_hubs: Mutex<HashMap<DeviceId, Vec<u8>>>,
+    /// once they arrive, while that peer is still connected. Kept read:
+    /// what the hub said, not the frame.
+    held_hubs: Mutex<HashMap<DeviceId, cbb_core::hubkey::HubSays>>,
     /// The devices with a sealing key counted when this device last
     /// sealed or resealed its current copy: a device that gains one later
     /// (its keys statement or its record came after the copy) gets that
     /// copy sealed again to it alone (`reseal_for_new_readers`).
     sealed_to: Mutex<HashSet<DeviceId>>,
 }
+
+/// A command sent: the device it went to, and who waits for its result.
+type Awaited = (DeviceId, SyncSender<CommandResult>);
 
 /// The copies' IDs seen, and their order, to forget the oldest.
 type Seen = (HashSet<[u8; 16]>, VecDeque<[u8; 16]>);
@@ -214,18 +240,20 @@ struct Conn {
     lower_dialed: bool,
     /// The tunnel's pre-shared keys this connection gives (`crate::hubkey`).
     tunnel_psks: TunnelPsks,
-    /// The hub took it from its tunnel (`accept_tunneled`).
-    through_hub: bool,
+    /// It came from away: the hub took it from its tunnel
+    /// (`accept_tunneled`), or a blind relay or a guest's tunnel joined it
+    /// (`accept_checked`). Its socket's address is the loopback's or the
+    /// hub's then, not the peer's.
+    away: bool,
     /// The peer's member key, as TLS showed it.
     point: [u8; 65],
 }
 
 impl Conn {
-    /// Whether the peer and this member meet through the group's tunnel:
-    /// a connection the hub took from its tunnel, or one with a tunnel
-    /// address, fd00:cbb::/32.
+    /// Whether the peer and this member meet away from home: a connection
+    /// from away, or one with a tunnel address, fd00:cbb::/32.
     fn tunneled(&self) -> bool {
-        self.through_hub
+        self.away
             || matches!(self.sock.peer_addr().map(|a| a.ip()), Ok(std::net::IpAddr::V6(a)) if a.octets()[..4] == [0xfd, 0x00, 0x0c, 0xbb])
     }
 }
@@ -273,6 +301,9 @@ impl Conn {
 struct Reader<'a> {
     c: &'a Conn,
     buf: Vec<u8>,
+    /// A deadline for all that is read, as for an intro; None waits as
+    /// the socket's timeout says, read by read.
+    until: Option<Instant>,
 }
 
 impl Read for Reader<'_> {
@@ -286,6 +317,13 @@ impl Read for Reader<'_> {
                 }
             }
             self.buf.resize(16 << 10, 0);
+            if let Some(until) = self.until {
+                let left = until.saturating_duration_since(Instant::now());
+                if left.is_zero() {
+                    return Err(io::Error::new(io::ErrorKind::TimedOut, "the intro did not come in time"));
+                }
+                self.c.sock.set_read_timeout(Some(left))?;
+            }
             let n = (&self.c.sock).read(&mut self.buf).map_err(|e| match e.kind() {
                 io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut => io::Error::new(
                     io::ErrorKind::TimedOut,
@@ -382,6 +420,7 @@ impl Mesh {
                 fetches: Mutex::new(HashMap::new()),
                 conns: Mutex::new(HashMap::new()),
                 intros: Mutex::new(cbb_core::join::intro::Limiter::default()),
+                intros_waiting: AtomicUsize::new(0),
                 held_hubs: Mutex::new(HashMap::new()),
                 sealed_to: Mutex::new(HashSet::new()),
                 hellos: Mutex::new(HashMap::new()),
@@ -1142,7 +1181,7 @@ impl Mesh {
             self.book.lock().unwrap().send(signer, &state, &self.statements.lock().unwrap(), to, kind, orders, now)?;
         let id = command_id(&f).ok_or_else(|| Error::msg("the command has no ID"))?;
         let (tx, rx) = mpsc::sync_channel(1);
-        self.waiting.lock().unwrap().insert(id, tx);
+        self.waiting.lock().unwrap().insert(id, (to, tx));
         if !self.send_to(&to, f) {
             self.waiting.lock().unwrap().remove(&id);
             return Err(Error::msg("the device is not connected"));
@@ -1174,13 +1213,23 @@ impl Mesh {
     /// Dials a member at addr (the device `expect`, when known) and runs
     /// the connection until it ends: the device it was with.
     pub fn dial(self: &Arc<Self>, addr: SocketAddr, expect: Option<DeviceId>) -> Result<DeviceId> {
+        self.dial_as(addr, expect, false)
+    }
+
+    /// As `dial`, for a member away from home: addr is the local end of a
+    /// way through the hub's tunnel or a blind relay.
+    pub fn dial_away(self: &Arc<Self>, addr: SocketAddr, expect: Option<DeviceId>) -> Result<DeviceId> {
+        self.dial_as(addr, expect, true)
+    }
+
+    fn dial_as(self: &Arc<Self>, addr: SocketAddr, expect: Option<DeviceId>, away: bool) -> Result<DeviceId> {
         let sock = TcpStream::connect_timeout(&addr, CONNECT_TIMEOUT)
             .map_err(|e| Error::with(format!("cannot reach {addr}"), e))?;
         sock.set_read_timeout(Some(HANDSHAKE_TIMEOUT)).map_err(|e| Error::with("cannot set the timeout", e))?;
         let (cfg, exporter) = bykey::exporting_client(self.client_config(expect)?);
         let mut s = tls::Session::client(Arc::new(cfg), bykey::unsent_name())?;
         tls::handshake(&mut s, &sock, "the handshake failed")?;
-        self.run(sock, s, true, false, Some(&exporter))
+        self.run(sock, s, true, away, Some(&exporter))
     }
 
     /// Takes a connection a member made and runs it until it ends: the
@@ -1195,11 +1244,21 @@ impl Mesh {
 
     /// As `accept`, for a connection this hub took from its tunnel: what it
     /// serves there is capped by its limit away from home.
-    pub fn accept_tunneled(self: &Arc<Self>, sock: TcpStream) -> Result<DeviceId> {
+    #[cfg(feature = "tunnel")]
+    pub fn accept_tunneled(self: &Arc<Self>, sock: TcpStream, from: std::net::Ipv6Addr) -> Result<DeviceId> {
         sock.set_read_timeout(Some(HANDSHAKE_TIMEOUT)).map_err(|e| Error::with("cannot set the timeout", e))?;
         let (cfg, exporter) = bykey::exporting_server(self.server_config()?);
         let mut s = tls::Session::server(Arc::new(cfg))?;
         tls::handshake(&mut s, &sock, "the handshake failed")?;
+        // The device of the certificate must be the one whose tunnel the
+        // connection came through, so that no device uses another's tunnel
+        // key (docs/protocol.md, section 11).
+        let point = bykey::peer_key(s.peer_certificates()).ok_or_else(|| Error::msg("the peer showed no key"))?;
+        let peer = Key::es256(point.to_vec()).device_id();
+        if crate::tunnel::addr(&hex(&peer.0)) != Some(from) {
+            let _ = sock.shutdown(std::net::Shutdown::Both);
+            return Err(Error::msg(format!("{} came through another device's tunnel", hex(&peer.0[..4]))));
+        }
         self.run(sock, s, false, true, Some(&exporter))
     }
 
@@ -1217,7 +1276,7 @@ impl Mesh {
             let _ = sock.shutdown(std::net::Shutdown::Both);
             return Err(Error::msg(format!("{} is not the caller this listener expects", hex(&peer.0[..4]))));
         }
-        self.run(sock, s, false, false, Some(&exporter))
+        self.run(sock, s, false, true, Some(&exporter))
     }
 
     /// The server's side of a pairing handshake (`cbb-pair/3` alone) on a
@@ -1285,7 +1344,7 @@ impl Mesh {
         sock: TcpStream,
         session: tls::Session,
         dialed: bool,
-        through_hub: bool,
+        away: bool,
         exporter: Option<&tls::Exporter>,
     ) -> Result<DeviceId> {
         let point = bykey::peer_key(session.peer_certificates()).ok_or_else(|| Error::msg("the peer showed no key"))?;
@@ -1307,7 +1366,7 @@ impl Mesh {
             closed: AtomicBool::new(false),
             lower_dialed,
             tunnel_psks: tunnel_psks.unwrap_or_default(),
-            through_hub,
+            away,
             point,
         });
         // The intro (docs/protocol.md, section 6, "The intro"): a peer whose
@@ -1325,6 +1384,13 @@ impl Mesh {
             }
             sock.set_read_timeout(Some(TIMEOUT)).map_err(|e| Error::with("cannot set the timeout", e))?;
             standing_now = standing(&self.state(), &self.own.hash(), &point);
+        }
+        // A peer that stands only because the group is halted, or because
+        // it holds the proof of a fork, connects only to give and take the
+        // records (docs/protocol.md, section 6): no hello fields, statements,
+        // copy, credentials or push, and it is no connected device.
+        if matches!(standing_now, Standing::Halted | Standing::ForkProof) {
+            return self.records_only(&conn, rx, point);
         }
         if matches!(standing_now, Standing::Member(_))
             && let Some(f) = self.intro_frame()
@@ -1406,12 +1472,12 @@ impl Mesh {
         }
         self.send_reach();
         let mut x = Exchange::new(self.own.hash(), point);
-        let mut reader = Reader { c: &conn, buf: Vec::new() };
+        let mut reader = Reader { c: &conn, buf: Vec::new(), until: None };
         let end = loop {
             let msg = match media::read_any(&mut reader) {
                 Ok(media::In::Msg(m)) => m,
                 Ok(media::In::Chunk(c)) => {
-                    self.take_chunk(c);
+                    self.take_chunk(peer, c);
                     continue;
                 }
                 Err(e) => break e,
@@ -1440,6 +1506,63 @@ impl Mesh {
         Ok(peer)
     }
 
+    /// Runs a connection that exchanges the records only: the hello with
+    /// the set's digest alone and the exchange's answers. The peer's first
+    /// ping (it had nothing more to send) or any other message ends it.
+    fn records_only(
+        self: &Arc<Self>,
+        conn: &Arc<Conn>,
+        rx: mpsc::Receiver<Vec<u8>>,
+        point: [u8; 65],
+    ) -> Result<DeviceId> {
+        let peer = conn.peer;
+        let writer = {
+            let conn = conn.clone();
+            std::thread::spawn(move || {
+                loop {
+                    match rx.recv_timeout(PING_EVERY) {
+                        Ok(f) => {
+                            if conn.write(&f).is_err() {
+                                break;
+                            }
+                        }
+                        Err(RecvTimeoutError::Timeout) => {
+                            if conn.closed.load(Ordering::SeqCst) || conn.write(&ping()).is_err() {
+                                break;
+                            }
+                        }
+                        Err(RecvTimeoutError::Disconnected) => break,
+                    }
+                }
+                conn.close();
+            })
+        };
+        let hello = link::hello_with(&self.set.lock().unwrap(), Vec::new());
+        let _ = conn.tx.try_send(hello);
+        let mut x = Exchange::new(self.own.hash(), point);
+        let mut reader = Reader { c: conn, buf: Vec::new(), until: None };
+        let end = loop {
+            let msg = match media::read_any(&mut reader) {
+                Ok(media::In::Msg(m)) => m,
+                Ok(media::In::Chunk(_)) => break Error::msg("a peer that only exchanges records sent a chunk"),
+                Err(e) => break e,
+            };
+            match self.take_records(conn, &mut x, &msg) {
+                Ok(None) => {}
+                // A peer pings once it had nothing to send for a while: the
+                // exchange is over.
+                Ok(Some(m::T_PING)) => break Error::msg("the peer has nothing more to exchange"),
+                Ok(Some(m::T_BYE)) => break Error::msg("the peer said goodbye"),
+                Ok(Some(t)) => break Error::msg(format!("a peer that only exchanges records sent message {t}")),
+                Err(e) => break e,
+            }
+        };
+        conn.close();
+        let _ = writer.join();
+        self.logf(&format!("the records' exchange with {} ended: {}", hex(&peer.0[..4]), end.details()));
+        Ok(peer)
+    }
+
     /// This device's intro: its own record and the records that prove it
     /// up to the group's first root (`cbb_core::join::intro::Intro::of`),
     /// as a frame; none when the records do not make this device a member.
@@ -1460,14 +1583,28 @@ impl Mesh {
     /// address and network may send (`intro::Limiter`).
     fn take_intro(&self, conn: &Conn, dialed: bool) -> Result<()> {
         use cbb_core::join::intro::{Intro, Refusal};
+        // From away the socket's address is the loopback's or the hub's,
+        // shared by every device there: such an intro counts under the
+        // address the peer's device has in the group's tunnel.
+        let from = if conn.away {
+            crate::tunnel_addr(&hex(&conn.peer.0)).map(std::net::IpAddr::V6)
+        } else {
+            conn.sock.peer_addr().ok().map(|a| a.ip())
+        };
         if !dialed
-            && let Ok(a) = conn.sock.peer_addr()
-            && !self.intros.lock().unwrap().allow(a.ip(), crate::uptime::wall_ms().max(0) as u64)
+            && let Some(a) = from
+            && !self.intros.lock().unwrap().allow(a, crate::uptime::wall_ms().max(0) as u64)
         {
-            return Err(Error::msg(format!("too many intros from {}", a.ip())));
+            return Err(Error::msg(format!("too many intros from {a}")));
         }
-        let mut reader = Reader { c: conn, buf: Vec::new() };
-        let msg = match media::read_any(&mut reader)? {
+        // A key this device does not know: at most a few such connections
+        // wait at once, each for its intro within one deadline in all, and
+        // an intro's frame is no larger than the widest intro.
+        let Some(_waiting) = Waiting::take(&self.intros_waiting, MAX_INTROS_WAITING) else {
+            return Err(Error::msg("too many devices wait to show their intro"));
+        };
+        let mut reader = Reader { c: conn, buf: Vec::new(), until: Some(Instant::now() + HANDSHAKE_TIMEOUT) };
+        let msg = match media::read_limited(&mut reader, cbb_core::join::intro::MAX_FRAME)? {
             media::In::Msg(m) => m,
             media::In::Chunk(_) => return Err(Error::msg("it sent no intro first")),
         };
@@ -1544,21 +1681,113 @@ impl Mesh {
         }
         let state = self.state();
         let connected: HashSet<DeviceId> = self.conns.lock().unwrap().keys().copied().collect();
-        let ready: Vec<(DeviceId, Vec<u8>)> = {
+        let ready: Vec<(DeviceId, cbb_core::hubkey::HubSays)> = {
             let mut held = self.held_hubs.lock().unwrap();
             held.retain(|peer, _| connected.contains(peer));
             let ids: Vec<DeviceId> = held.keys().filter(|p| state.may_be_hub(p)).copied().collect();
             ids.into_iter().filter_map(|p| held.remove(&p).map(|m| (p, m))).collect()
         };
-        for (peer, msg) in ready {
+        for (peer, says) in ready {
             self.logf(&format!("took the held message 16 from {}", hex(&peer.0[..4])));
             if let Some(f) = &*self.on_other.read().unwrap() {
-                f(&peer, cbb_core::msg::tables::T_HUBS, &msg);
+                f(&peer, cbb_core::msg::tables::T_HUBS, &cbb_core::hubkey::hubs_message(says));
             }
         }
     }
 
     fn take(&self, conn: &Conn, x: &mut Exchange, msg: &[u8]) -> Result<()> {
+        let other = self.take_records(conn, x, msg)?;
+        match other {
+            None => {
+                if let Ok((m::T_HELLO, v, _)) = cbb_core::msg::read_noted(msg) {
+                    self.on_hello(conn, &Hello::read(&v));
+                }
+                Ok(())
+            }
+            Some(m::T_PING) => Ok(()),
+            Some(cbb_core::msg::tables::T_CREDENTIALS) => self.take_credentials(conn, msg),
+            Some(cbb_core::push::T_PUSH) => {
+                self.take_push(&conn.peer, msg);
+                Ok(())
+            }
+            Some(cbb_core::push::T_RENEW) => {
+                self.take_renew(msg);
+                Ok(())
+            }
+            Some(t @ (m::T_RELEASE | m::T_ENTRIES)) => self.take_signed(conn, t, msg),
+            Some(m::T_BYE) => Err(Error::msg("the peer said goodbye")),
+            Some(cbb_core::msg::wave4::T_KEYS) => self.take_keys(conn, msg),
+            Some(copies::T_COPY) => self.take_copy(conn, msg),
+            Some(cbb_core::commands::T_COMMAND) => self.take_command(conn, msg),
+            Some(cbb_core::msg::tables::T_RESULT) => {
+                self.take_result(conn, msg);
+                Ok(())
+            }
+            Some(copies::T_RESEAL) => self.take_reseal(conn, msg),
+            Some(m::T_GET) => self.take_get(conn, msg),
+            Some(m::T_MISSING) => {
+                self.take_missing(conn.peer, msg);
+                Ok(())
+            }
+            // A device's key toward a hub from any current member of the
+            // group (in the records, not frozen); what a hub tells the
+            // other hubs only from a device that may be a hub, by the
+            // records, not by what its hello claims.
+            Some(t @ cbb_core::msg::tables::T_TUNNEL)
+                if !self.state().device(&conn.peer).is_some_and(|d| !d.frozen) =>
+            {
+                self.logf(&format!(
+                    "ignored message {t} from {}: it is no current member of the group",
+                    hex(&conn.peer.0[..4])
+                ));
+                Ok(())
+            }
+            Some(t @ cbb_core::msg::tables::T_HUBS) if !self.may_be_hub(&conn.peer) => {
+                self.logf(&format!(
+                    "held message {t} from {}: the records do not make it a hub of the group yet",
+                    hex(&conn.peer.0[..4])
+                ));
+                let says = match cbb_core::hubkey::read_hubs(msg) {
+                    Ok(says) => says,
+                    Err(e) => {
+                        self.logf(&format!("ignored message {t} from {}: {e}", hex(&conn.peer.0[..4])));
+                        return Ok(());
+                    }
+                };
+                let mut held = self.held_hubs.lock().unwrap();
+                if held.contains_key(&conn.peer) || held.len() < MAX_HELD_HUBS {
+                    held.insert(conn.peer, says);
+                }
+                Ok(())
+            }
+            Some(m::T_REACH) => self.take_reach(&conn.peer, msg),
+            Some(
+                t @ (cbb_core::msg::tables::T_TUNNEL
+                | cbb_core::msg::tables::T_HUBS
+                | cbb_core::msg::tables::T_GUEST
+                | cbb_core::msg::tables::T_WAITING
+                | cbb_core::msg::tables::T_DISMISS),
+            ) => {
+                if let Some(f) = &*self.on_other.read().unwrap() {
+                    f(&conn.peer, t, msg);
+                }
+                Ok(())
+            }
+            Some(m::T_EVIDENCE) => {
+                if let Some(f) = &*self.on_evidence.read().unwrap() {
+                    f(&conn.peer, m::T_EVIDENCE, msg);
+                }
+                Ok(())
+            }
+            // A message of a later version, or one a member does not take.
+            Some(_) => Ok(()),
+        }
+    }
+
+    /// The records' exchange: a message of it taken, the records it brought
+    /// kept and the answers sent; the type of a message that is not the
+    /// exchange's, which the caller handles.
+    fn take_records(&self, conn: &Conn, x: &mut Exchange, msg: &[u8]) -> Result<Option<u64>> {
         let out = {
             let mut set = self.set.lock().unwrap();
             let out = x.take(&mut set, msg)?;
@@ -1599,84 +1828,7 @@ impl Mesh {
             let hello = self.hello_frame(&self.set.lock().unwrap());
             self.broadcast(&hello, None);
         }
-        match out.other {
-            None => {
-                if let Ok((m::T_HELLO, v, _)) = cbb_core::msg::read_noted(msg) {
-                    self.on_hello(conn, &Hello::read(&v));
-                }
-                Ok(())
-            }
-            Some(m::T_PING) => Ok(()),
-            Some(cbb_core::msg::tables::T_CREDENTIALS) => self.take_credentials(conn, msg),
-            Some(cbb_core::push::T_PUSH) => {
-                self.take_push(&conn.peer, msg);
-                Ok(())
-            }
-            Some(cbb_core::push::T_RENEW) => {
-                self.take_renew(msg);
-                Ok(())
-            }
-            Some(t @ (m::T_RELEASE | m::T_ENTRIES)) => self.take_signed(conn, t, msg),
-            Some(m::T_BYE) => Err(Error::msg("the peer said goodbye")),
-            Some(cbb_core::msg::wave4::T_KEYS) => self.take_keys(conn, msg),
-            Some(copies::T_COPY) => self.take_copy(conn, msg),
-            Some(cbb_core::commands::T_COMMAND) => self.take_command(conn, msg),
-            Some(cbb_core::msg::tables::T_RESULT) => {
-                self.take_result(conn, msg);
-                Ok(())
-            }
-            Some(copies::T_RESEAL) => self.take_reseal(conn, msg),
-            Some(m::T_GET) => self.take_get(conn, msg),
-            Some(m::T_MISSING) => {
-                self.take_missing(msg);
-                Ok(())
-            }
-            // A device's key toward a hub from any current member of the
-            // group (in the records, not frozen); what a hub tells the
-            // other hubs only from a device that may be a hub, by the
-            // records, not by what its hello claims.
-            Some(t @ cbb_core::msg::tables::T_TUNNEL)
-                if !self.state().device(&conn.peer).is_some_and(|d| !d.frozen) =>
-            {
-                self.logf(&format!(
-                    "ignored message {t} from {}: it is no current member of the group",
-                    hex(&conn.peer.0[..4])
-                ));
-                Ok(())
-            }
-            Some(t @ cbb_core::msg::tables::T_HUBS) if !self.may_be_hub(&conn.peer) => {
-                self.logf(&format!(
-                    "held message {t} from {}: the records do not make it a hub of the group yet",
-                    hex(&conn.peer.0[..4])
-                ));
-                let mut held = self.held_hubs.lock().unwrap();
-                if held.contains_key(&conn.peer) || held.len() < MAX_HELD_HUBS {
-                    held.insert(conn.peer, msg.to_vec());
-                }
-                Ok(())
-            }
-            Some(m::T_REACH) => self.take_reach(&conn.peer, msg),
-            Some(
-                t @ (cbb_core::msg::tables::T_TUNNEL
-                | cbb_core::msg::tables::T_HUBS
-                | cbb_core::msg::tables::T_GUEST
-                | cbb_core::msg::tables::T_WAITING
-                | cbb_core::msg::tables::T_DISMISS),
-            ) => {
-                if let Some(f) = &*self.on_other.read().unwrap() {
-                    f(&conn.peer, t, msg);
-                }
-                Ok(())
-            }
-            Some(m::T_EVIDENCE) => {
-                if let Some(f) = &*self.on_evidence.read().unwrap() {
-                    f(&conn.peer, m::T_EVIDENCE, msg);
-                }
-                Ok(())
-            }
-            // A message of a later version, or one a member does not take.
-            Some(_) => Ok(()),
-        }
+        Ok(out.other)
     }
 
     fn take_keys(&self, conn: &Conn, msg: &[u8]) -> Result<()> {
@@ -1750,7 +1902,19 @@ impl Mesh {
         let Some(id) = v.get(2).and_then(Value::as_bytes).and_then(|b| <[u8; 16]>::try_from(b).ok()) else {
             return Ok(());
         };
+        // Each ask costs this device a signature and a seal: a reader is
+        // sealed one copy again at most `MAX_RESEALS` times on its asking,
+        // the bound the reader keeps itself.
+        let asked = self.kept.lock().unwrap().get(&id).map(|k| k.resealed.get(&conn.peer).copied().unwrap_or(0));
+        if asked.is_some_and(|n| n >= copies::MAX_RESEALS) {
+            self.logf(&format!("cbb: a copy was not sealed again for {}: asked too often", hex(&conn.peer.0[..4])));
+            return Ok(());
+        }
         if let Some(f) = self.resealed(&id, &conn.peer) {
+            if let Some(k) = self.kept.lock().unwrap().get_mut(&id) {
+                let n = k.resealed.entry(conn.peer).or_insert(0);
+                *n = n.saturating_add(1);
+            }
             let _ = conn.tx.try_send(f);
         }
         Ok(())
@@ -1831,15 +1995,20 @@ impl Mesh {
             return;
         }
         let Some(id) = v.get(2).and_then(Value::as_bytes).and_then(|b| <[u8; 16]>::try_from(b).ok()) else { return };
-        let by = v.get(3).and_then(Value::as_bytes).and_then(DeviceId::from_slice).unwrap_or_default();
+        // Taken only from the connection the command went to, whose TLS
+        // named the device: the message's own `by` decides nothing.
+        let mut waiting = self.waiting.lock().unwrap();
+        if waiting.get(&id).is_none_or(|(to, _)| *to != conn.peer) {
+            return;
+        }
+        let Some((_, tx)) = waiting.remove(&id) else { return };
+        drop(waiting);
         let r = CommandResult {
-            by,
+            by: conn.peer,
             status: v.get(4).and_then(Value::as_uint).unwrap_or(0),
             reason: v.get(5).and_then(Value::as_text).unwrap_or_default().to_string(),
         };
-        if let Some(tx) = self.waiting.lock().unwrap().remove(&id) {
-            let _ = tx.try_send(r);
-        }
+        let _ = tx.try_send(r);
     }
 
     /// Where a peer stands in the group now.

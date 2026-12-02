@@ -557,6 +557,8 @@
     <string name="watch_title">Wear OS watch</string>
     <string name="why_admins_conflict_d">On the group\'s main device, decide in its alerts.</string>
     <string name="why_admins_conflict_t">Two admins disagree about a device: the group waits for its main device.</string>
+    <string name="why_admits_conflict_d">On the main device, admit the device yourself, remove it, or remove one of the two admins.</string>
+    <string name="why_admits_conflict_t">Blocked until the main device decides: %1$s. Two admins admitted them differently.</string>
     <string name="why_alone_d">Turn on another device of the group.</string>
     <string name="why_alone_t">Connected, but no other device of the group is online.</string>
     <string name="why_also">Also</string>

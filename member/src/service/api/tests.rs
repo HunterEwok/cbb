@@ -327,3 +327,31 @@ fn a_conflict_names_its_devices_by_id_where_a_name_is_one_devices() {
     assert_eq!(ids, [("desk", 16), ("twin", 0), ("a1b2c3d4", 0)]);
     assert!(conflicts(&Value::Null, &devices).is_empty());
 }
+
+#[cfg(unix)]
+#[test]
+fn a_process_belongs_to_the_user_who_opened_it() {
+    let base = std::env::temp_dir().join(format!("cbb-svc-api-owner-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    std::fs::create_dir_all(&base).unwrap();
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
+    let svc = Service::new(&config(&base, Vec::new()), log, false);
+    let start = || Ps::Starting(ps::Starting {});
+    let (name, _) = add(&svc, Some(1000), start(), Waits::Nothing, Work::Nothing, None);
+    let (other, _) = add(&svc, Some(1000), start(), Waits::Nothing, Work::Nothing, None);
+    // Names nobody guesses: 128 random bits each.
+    assert_ne!(name, other);
+    assert_eq!(name.len(), 33);
+    // Another user, or one the system does not name, finds no such process.
+    assert!(svc.api.process(&name, Some(1000)).is_ok());
+    assert_eq!(svc.api.process(&name, Some(1001)).err().unwrap().code, "process/unknown");
+    assert_eq!(svc.api.process(&name, None).err().unwrap().code, "process/unknown");
+    // Its states go only to its own user's subscribers.
+    let mine = svc.api.subscribe(Some(1000));
+    let theirs = svc.api.subscribe(Some(1001));
+    let p = svc.api.process(&name, Some(1000)).unwrap();
+    p.set(&svc, Ps::Connecting(ps::Connecting { name: String::new() }), Waits::Nothing);
+    assert!(matches!(mine.try_recv(), Ok(api::Event { event: Some(E::Process(_)) })));
+    assert!(theirs.try_recv().is_err());
+    let _ = std::fs::remove_dir_all(&base);
+}

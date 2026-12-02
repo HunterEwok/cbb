@@ -35,7 +35,7 @@
     <!-- Multicast for mDNS asks for no Wi-Fi: a TV may have only Ethernet. -->
     <uses-feature android:name="android.hardware.wifi" android:required="false" />
 
-    <!-- The home screens, which may open the launcher entry without a question. -->
+    <!-- The home screen the user chose, which may open the launcher entry without a question. -->
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />

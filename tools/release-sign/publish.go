@@ -63,6 +63,15 @@ const stableChannel = "stable"
 // to the draft's notes on a line of its own.
 var dockerRE = regexp.MustCompile(`(?m)^ghcr\.io/hunterewok/cbb@sha256:[0-9a-f]{64}\r?$`)
 
+// signedDir is where the maintainer's machine keeps the last keys.json it
+// signed or took (docs/maintainers/maintaining.md, "Signed releases"): a
+// branch that went back to an older one is refused, so that a key it
+// dropped never comes back.
+var signedDir = func() string {
+	home, _ := os.UserHomeDir()
+	return filepath.Join(home, ".config", "cbb-release", "signed")
+}
+
 // signing are the flags publish and renew share.
 type signing struct {
 	repo, root, releaseKey string
@@ -455,6 +464,13 @@ func (s *signing) keysFor(prev release.File, rs release.Signer) (release.File, e
 	if err != nil {
 		return release.File{}, err
 	}
+	last, err := lastKeys()
+	if err != nil {
+		return release.File{}, err
+	}
+	if err := notBehind(prev, last); err != nil {
+		return release.File{}, err
+	}
 	var k release.Keys
 	have := prev.Body != nil
 	if have {
@@ -516,7 +532,7 @@ func (s *signing) keysFor(prev release.File, rs release.Signer) (release.File, e
 	left := time.Duration(k.ExpiresMS-now().UnixMilli()) * time.Millisecond
 	if have && len(missing) == 0 && !dropped && left >= keysMargin && !s.newKeys {
 		step("keys.json %d is valid until %s; it stays", k.Seq, time.UnixMilli(k.ExpiresMS).UTC().Format(time.DateOnly))
-		return prev, nil
+		return prev, keepKeys(prev)
 	}
 	next := release.Keys{V: 1, Type: release.TypeKeys, Seq: k.Seq + 1, TimeMS: now().UnixMilli(), Keys: k.Keys}
 	next.ExpiresMS = next.TimeMS + 90*24*time.Hour.Milliseconds()
@@ -549,7 +565,79 @@ func (s *signing) keysFor(prev release.File, rs release.Signer) (release.File, e
 		return release.File{}, fmt.Errorf("the root key, to sign keys.json %d: %w", next.Seq, err)
 	}
 	step("signing keys.json %d with the root key: enter the YubiKey's PIN, then touch it", next.Seq)
-	return signWith(root, next)
+	f, err := signWith(root, next)
+	if err != nil {
+		return release.File{}, err
+	}
+	// Its number is spent once the root signed, whether it is published
+	// or not.
+	return f, keepKeys(f)
+}
+
+// lastKeys is the last keys.json this machine signed or took, none before
+// the first.
+func lastKeys() (release.File, error) {
+	path := filepath.Join(signedDir(), "keys.json")
+	data, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return release.File{}, nil
+	}
+	if err != nil {
+		return release.File{}, fmt.Errorf("the last keys.json signed here: %w", err)
+	}
+	var f release.File
+	if err := json.Unmarshal(data, &f); err != nil {
+		return release.File{}, fmt.Errorf("the last keys.json signed here, %s: %w", path, err)
+	}
+	return f, nil
+}
+
+// seqOf is the sequence number of a keys.json, 0 for none.
+func seqOf(f release.File) uint64 {
+	var k release.Keys
+	if f.Body != nil {
+		json.Unmarshal(f.Body, &k)
+	}
+	return k.Seq
+}
+
+// notBehind refuses a branch's keys.json older than the last one this
+// machine signed or took, or another file under its number: someone put an
+// old one back, perhaps one that lists a key since dropped.
+func notBehind(branch, last release.File) error {
+	if last.Body == nil {
+		return nil
+	}
+	b, l := seqOf(branch), seqOf(last)
+	if branch.Body == nil || b < l || b == l && !bytes.Equal(branch.Body, last.Body) {
+		return fmt.Errorf("the branch %s holds keys.json %d, but this machine signed keys.json %d (%s): someone put an older one back; put keys.json %d back on the branch, then run this again",
+			channelBranch, b, l, filepath.Join(signedDir(), "keys.json"), l)
+	}
+	return nil
+}
+
+// keepKeys notes f as the last keys.json this machine signed or took,
+// unless it holds a newer one.
+func keepKeys(f release.File) error {
+	last, err := lastKeys()
+	if err != nil {
+		return err
+	}
+	if last.Body != nil && seqOf(f) < seqOf(last) {
+		return nil
+	}
+	data, err := json.Marshal(f)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(signedDir(), 0o700); err != nil {
+		return err
+	}
+	tmp := filepath.Join(signedDir(), ".keys.json")
+	if err := os.WriteFile(tmp, data, 0o600); err != nil {
+		return err
+	}
+	return os.Rename(tmp, filepath.Join(signedDir(), "keys.json"))
 }
 
 // channelFor signs a channel file naming rel, its sequence number above the

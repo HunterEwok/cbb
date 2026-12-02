@@ -6,6 +6,30 @@ All notable changes to cbb are documented in this file. The format follows
 
 ## [Unreleased]
 
+### Added
+- The apps and `cbb status` show a device that two admins admitted differently: it stays blocked
+  until the main device admits it itself, removes it, or removes one of the two admins.
+- The push service keeps several connections to Apple's and Google's push services, so pushes
+  of different groups never wait on each other; each address has one push with them at a time.
+
+### Changed
+- On Linux the service lets the programs of a user in the socket's group use the app API, as
+  the socket's own rules say; the limit is in the threat model.
+- A stopped group's members exchange only their records with a peer.
+- The Android and Aurora OS apps keep the clipboard they last saw in memory only; after a
+  start, the first opening sends what the clipboard holds.
+- On Android, only the home screen the user chose opens the Send shortcut without a question.
+- On a Mac the service's own copy of `cbb` sits in `/Library/Application Support/cbb-bin`;
+  an update moves it there.
+
+### Fixed
+- Stricter checks of names, window links, CBOR documents, intros and records from a device the
+  group does not know yet, in the core and in the Go helper.
+- Stricter checks of what members, hubs, the relay, the forwarder and the push service take
+  from the network, and of what release-sign publishes.
+- Files shared to the HarmonyOS app and copies pasted with `cbb paste -o` are written only
+  where they belong.
+
 ## [0.6.3] - 2026-12-01
 
 ### Added

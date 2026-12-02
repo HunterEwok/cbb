@@ -415,16 +415,27 @@ impl MemberSession {
         Ok(out)
     }
 
-    /// Takes message 68: the joiner kept its identity. The attempt ends
-    /// welcomed, which closes the invitation ([`Open::end`]).
-    pub fn done(&mut self, frame: &[u8], open: &mut Open, now_ms: u64) -> Result<(), PairError> {
+    /// The Welcome went out: its set already holds the joiner's record, so
+    /// the attempt ends welcomed, which closes the invitation
+    /// ([`Open::end`]), whether or not message 68 follows. One Welcome
+    /// closes it (docs/protocol.md, section 11.1).
+    pub fn welcomed(&mut self, open: &mut Open, now_ms: u64) -> Result<(), PairError> {
+        if !matches!(self.step, MemberStep::Done) {
+            return Err(PairError::Refused);
+        }
+        if let Some(n) = self.attempt.take() {
+            open.end(n, true, now_ms);
+        }
+        Ok(())
+    }
+
+    /// Takes message 68: the joiner kept its identity. The invitation was
+    /// closed already when the Welcome went ([`Self::welcomed`]).
+    pub fn done(&mut self, frame: &[u8]) -> Result<(), PairError> {
         if !matches!(self.step, MemberStep::Done) {
             return Err(PairError::Refused);
         }
         read(frame, false, T_DONE)?;
-        if let Some(n) = self.attempt {
-            open.end(n, true, now_ms);
-        }
         self.step = MemberStep::Over;
         Ok(())
     }

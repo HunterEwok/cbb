@@ -164,7 +164,14 @@ impl Stream {
                         return;
                     }
                     match ln.accept() {
-                        Ok((t, from)) if from.ip().is_loopback() => break t,
+                        // Only this user's own connection, from 127.0.0.1:
+                        // any local user may connect to a loopback port.
+                        Ok((t, from))
+                            if from.ip() == std::net::IpAddr::from([127, 0, 0, 1])
+                                && crate::tunnel::own_user(&crate::tunnel::tcp_table(), from, Some(addr)) =>
+                        {
+                            break t;
+                        }
                         Ok(_) => {}
                         Err(_) => std::thread::sleep(Duration::from_millis(20)),
                     }
@@ -631,8 +638,15 @@ fn receive(ctx: &Ctx, buf: &mut [u8], queue: &mut VecDeque<Vec<u8>>, until: Opti
         let _ = udp.set_read_timeout(Some(POLL));
     }
     match udp.recv_from(buf) {
-        // Only the tunnel on this computer sends here.
-        Ok((n, from)) if from.ip().is_loopback() => {
+        // Only the tunnel on this computer sends here: the first sender a
+        // socket of this user, and then only it.
+        Ok((n, from))
+            if from.ip().is_loopback()
+                && match *peer.lock().unwrap() {
+                    Some(p) => p == from,
+                    None => crate::tunnel::own_udp(&crate::tunnel::udp_table(), from),
+                } =>
+        {
             *peer.lock().unwrap() = Some(from);
             queue.push_back(buf[..n].to_vec());
             if queue.len() > MAX_QUEUE {

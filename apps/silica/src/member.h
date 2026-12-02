@@ -260,6 +260,13 @@ private:
     // compares the copy by, its file's hash.
     QString m_ownRead;
     QString m_ownKey;
+    // The clipboard as the app last saw it: Aurora has no change count, so
+    // opening compares the clipboard with it to tell a copy made since
+    // (D-128). It stays in memory only, since anything kept of a text on
+    // disk would give a short secret back; after a start, the first opening
+    // sends what the clipboard holds.
+    QString m_seen;
+    void seen(const QString &key);
     bool m_fetching = false;
     bool m_paused = false;
     QDateTime m_pausedUntil;

@@ -362,6 +362,8 @@
     {"name": "watch_replace", "value": "To give a new watch the key, remove this one from the devices first."},
     {"name": "why_admins_conflict_d", "value": "On the group's main device, decide in its alerts."},
     {"name": "why_admins_conflict_t", "value": "Two admins disagree about a device: the group waits for its main device."},
+    {"name": "why_admits_conflict_d", "value": "On the main device, admit the device yourself, remove it, or remove one of the two admins."},
+    {"name": "why_admits_conflict_t", "value": "Blocked until the main device decides: %1$s. Two admins admitted them differently."},
     {"name": "why_alone_d", "value": "Turn on another device of the group."},
     {"name": "why_alone_t", "value": "Connected, but no other device of the group is online."},
     {"name": "why_also", "value": "Also"},

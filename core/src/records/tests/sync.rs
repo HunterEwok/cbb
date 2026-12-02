@@ -196,3 +196,20 @@ fn a_list_no_head_names_goes_last() {
     let have = sync::have_parts(&sorted);
     assert_eq!(have.iter().map(Vec::len).collect::<Vec<_>>(), [HAVE_IDS, HAVE_IDS, 1]);
 }
+
+/// A key the set does not know gets the recovery records that prove each
+/// new root and nothing else: no device of the group, whatever the changes
+/// of root re-issued.
+#[test]
+fn an_unknown_key_gets_no_device() {
+    let mut g = changed_group();
+    let nr = k("new root");
+    for i in 0..3 {
+        g.device(&nr, &k(&format!("t{i}")), "t", |_| {});
+    }
+    let sender = set_with(&g.root.key, &g.recs, &g.lists);
+    let st = sender.state();
+    let records = sender.for_peer(&st, &k("stranger").hash);
+    assert!(!records.is_empty());
+    assert!(records.iter().all(|r| matches!(r.body().kind, Kind::Recovery { .. })), "{} records", records.len());
+}

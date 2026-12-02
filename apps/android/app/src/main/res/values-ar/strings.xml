@@ -554,6 +554,8 @@
     <string name="watch_title">ساعة Wear OS</string>
     <string name="why_admins_conflict_d">على الجهاز الرئيسي للمجموعة، قرّر من تنبيهاته.</string>
     <string name="why_admins_conflict_t">يختلف مشرفان بشأن جهاز: المجموعة تنتظر جهازها الرئيسي.</string>
+    <string name="why_admits_conflict_d">على الجهاز الرئيسي، اقبل الجهاز بنفسك أو أزله أو أزل أحد المشرفَين.</string>
+    <string name="why_admits_conflict_t">محظورة حتى يقرر الجهاز الرئيسي: %1$s. قبلها مشرفان بشكل مختلف.</string>
     <string name="why_alone_d">شغّل جهازًا آخر من المجموعة.</string>
     <string name="why_alone_t">متصل، لكن لا يوجد جهاز آخر من المجموعة متصل.</string>
     <string name="why_also">أيضًا</string>

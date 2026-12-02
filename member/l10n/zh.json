@@ -142,6 +142,8 @@
  "The group's root signed two different histories: the group stops.": "群组的根签署了两段不同的历史：群组停止。",
  "Two admins of the group disagree: the group stops.": "群组的两位管理员意见冲突：群组停止。",
  "These devices count another owner of the group: {}.": "这些设备认定了群组的另一位所有者：{}。",
+ "Two admins admitted these devices differently, so they count for nothing: {}.": "两位管理员以不同方式接纳了这些设备，因此它们不被计入：{}。",
+ "The group's root admits the device itself, removes it, or removes one of the two admins.": "群组的主设备亲自接纳该设备、将其移除，或撤销两位管理员中的一位。",
  "The group's records give this device nothing.": "群组的记录不给此设备任何内容。",
  "Ask the group's root about this device.": "向群组的根询问此设备的情况。",
  "The group seals no secrets to this device.": "群组不向此设备封装任何机密。",

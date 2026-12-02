@@ -254,4 +254,18 @@ func TestSaveRefuses(t *testing.T) {
 	if b, _ := os.ReadFile(filepath.Join(dir, "a")); string(b) != "mine" {
 		t.Errorf("the file holds %q", b)
 	}
+	// It writes only into folders it made, never into one that was there.
+	dir = t.TempDir()
+	os.Mkdir(filepath.Join(dir, "mine"), 0o755)
+	for _, a := range []answers{
+		{part(control.Part{Path: "mine/a", Size: 1}), data("x"), done()},
+		{part(control.Part{Path: "mine/d", Dir: true}), done()},
+	} {
+		if _, err := Save(&a, dir); err == nil {
+			t.Error("wrote into a folder that was there")
+		}
+	}
+	if left, _ := os.ReadDir(filepath.Join(dir, "mine")); len(left) != 0 {
+		t.Errorf("the folder holds %d entries", len(left))
+	}
 }

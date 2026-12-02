@@ -16,7 +16,6 @@
 use std::collections::BTreeMap;
 use std::io::{PipeReader, PipeWriter, Read, Write};
 use std::sync::Condvar;
-use std::sync::atomic::AtomicU32;
 
 use cbb_api::v1::{self as api, event::Event as E, process_state as ps, process_state::State as Ps};
 use cbb_api::v1::{request::Op, response::Result as R};
@@ -45,19 +44,29 @@ const NEXT_WAIT_MAX: Duration = Duration::from_secs(60);
 
 type Ans<T> = std::result::Result<T, api::Error>;
 
+/// The user at the other end of a connection, whose processes are its
+/// own: none when the system does not say.
+type Owner = Option<crate::peer::Who>;
+
 /// The API's side of the service: its processes and who gets its events.
 #[derive(Default)]
 pub(super) struct Api {
-    subscribers: Mutex<Vec<mpsc::SyncSender<api::Event>>>,
+    subscribers: Mutex<Vec<(Owner, mpsc::SyncSender<api::Event>)>>,
     procs: Mutex<BTreeMap<String, Arc<Proc>>>,
-    next: AtomicU32, // 32 bits: 32-bit MIPS has no 64-bit atomics
 }
 
 impl Api {
-    fn subscribe(&self) -> mpsc::Receiver<api::Event> {
+    fn subscribe(&self, owner: Owner) -> mpsc::Receiver<api::Event> {
         let (tx, rx) = mpsc::sync_channel(EVENTS_QUEUE);
-        self.subscribers.lock().unwrap().push(tx);
+        self.subscribers.lock().unwrap().push((owner, tx));
         rx
+    }
+
+    /// The process `name` when `owner` opened it; another user's process is
+    /// as unknown as one that is not open.
+    fn process(&self, name: &str, owner: Owner) -> Ans<Arc<Proc>> {
+        let p = self.procs.lock().unwrap().get(name).filter(|p| p.owner == owner).cloned();
+        p.ok_or_else(|| error::refused("process/unknown", "That process is not open."))
     }
 
     fn listened(&self) -> bool {
@@ -66,11 +75,19 @@ impl Api {
 
     /// Sends e to every subscriber; a subscriber that left is dropped.
     pub(super) fn emit(&self, e: E) {
+        self.emit_to(None, e);
+    }
+
+    /// Sends e to the subscribers of `only`'s user, or to every subscriber
+    /// for none; a subscriber that left is dropped.
+    fn emit_to(&self, only: Option<Owner>, e: E) {
         let ev = api::Event { event: Some(e) };
-        self.subscribers
-            .lock()
-            .unwrap()
-            .retain(|tx| !matches!(tx.try_send(ev.clone()), Err(mpsc::TrySendError::Disconnected(_))));
+        self.subscribers.lock().unwrap().retain(|(owner, tx)| {
+            if only.is_some_and(|o| o != *owner) {
+                return true;
+            }
+            !matches!(tx.try_send(ev.clone()), Err(mpsc::TrySendError::Disconnected(_)))
+        });
     }
 }
 
@@ -115,6 +132,8 @@ struct Caller {
     admin: bool,
     accepted: u64,
     auth: String,
+    /// The user who asks, who owns the processes it opens.
+    owner: Owner,
 }
 
 /// Serves the API on a connection whose first byte, FRAME_MARK, was read.
@@ -150,6 +169,7 @@ fn serve_checked(
         return;
     }
     let mode = cbb_engine::error_mode(api::ErrorMode::Unspecified);
+    let owner = crate::peer::uid(&out);
     loop {
         let frame = match read_frame(&mut conn, first.take()) {
             Ok(Some(f)) => f,
@@ -162,12 +182,12 @@ fn serve_checked(
         let Ok(caller_out) = out.try_clone() else { return };
         let request = api::Request::decode(frame.as_slice());
         let auth = request.as_ref().map(|r| r.auth.clone()).unwrap_or_default();
-        let caller = Caller { out: Some(caller_out), admin, accepted, auth };
+        let caller = Caller { out: Some(caller_out), admin, accepted, auth, owner };
         let engine = Arc::new(Conn { svc: svc.clone(), caller });
         let d = Dispatcher::new(engine, mode, log.clone());
         let subscribe = matches!(&request, Ok(api::Request { op: Some(Op::EventsSubscribe(_)), .. }));
         // Subscribed before the answer goes, so that no event falls between.
-        let events = subscribe.then(|| svc.api.subscribe());
+        let events = subscribe.then(|| svc.api.subscribe(owner));
         let answer = match request {
             Ok(r) => d.call(r),
             Err(_) => match api::Response::decode(d.call_bytes(&frame).as_slice()) {
@@ -571,10 +591,13 @@ impl cbb_engine::Engine for Conn {
             }
             Op::ProcessOpen(o) => self.open(o),
             Op::ProcessAnswer(a) => self.answer(a),
-            Op::ProcessNext(n) => next(&self.svc, n),
+            Op::ProcessNext(n) => next(&self.svc, n, self.caller.owner),
             Op::ProcessReadInvite(r) => Ok(R::ProcessReadInvite(cbb_engine::v06::read_invite(&r)?)),
             Op::ProcessClose(c) => {
-                if let Some(p) = self.svc.api.procs.lock().unwrap().remove(&c.process) {
+                let mut procs = self.svc.api.procs.lock().unwrap();
+                if procs.get(&c.process).is_some_and(|p| p.owner == self.caller.owner)
+                    && let Some(p) = procs.remove(&c.process)
+                {
                     p.close();
                 }
                 done()
@@ -969,18 +992,23 @@ impl Conn {
                     qr: convert::text(sheet.at("qr")),
                     modules: Vec::new(),
                 });
-                add(&self.svc, state, Waits::Saved, Work::Created { device, group }, None)
+                add(&self.svc, self.caller.owner, state, Waits::Saved, Work::Created { device, group }, None)
             }
-            Some(Pk::ChangeRoot(_)) => {
-                add(&self.svc, Ps::NeedKey(ps::NeedKey {}), Waits::Key, Work::LeaveOut(Vec::new()), None)
-            }
+            Some(Pk::ChangeRoot(_)) => add(
+                &self.svc,
+                self.caller.owner,
+                Ps::NeedKey(ps::NeedKey {}),
+                Waits::Key,
+                Work::LeaveOut(Vec::new()),
+                None,
+            ),
             _ => {
                 let first = match h.op.as_str() {
                     "join" if h.invite.trim().starts_with("cbb://join") => Ps::Starting(ps::Starting {}),
                     "join" => Ps::Connecting(ps::Connecting { name: String::new() }),
                     _ => Ps::Starting(ps::Starting {}),
                 };
-                start_stream(&self.svc, first, Message::new(h, payload))
+                start_stream(&self.svc, self.caller.owner, first, Message::new(h, payload))
             }
         };
         Ok(R::ProcessOpen(api::ProcessOpenResult { process: name, state: Some(st) }))
@@ -988,8 +1016,7 @@ impl Conn {
 
     fn answer(&self, a: api::ProcessAnswer) -> Answer {
         use api::process_answer::{Answer as A, sheet::Sheet};
-        let p = self.svc.api.procs.lock().unwrap().get(&a.process).cloned();
-        let p = p.ok_or_else(|| error::refused("process/unknown", "That process is not open."))?;
+        let p = self.svc.api.process(&a.process, self.caller.owner)?;
         let answer = a.answer.ok_or_else(|| error::refused("api/args", "Say the answer."))?;
         let waits = p.slot.lock().unwrap().waits;
         match (waits, answer) {
@@ -1150,6 +1177,8 @@ impl Slot {
 /// A process: its state, and the pipe to its stream's request.
 struct Proc {
     name: String,
+    /// The user who opened it, the only one who sees and steers it.
+    owner: Owner,
     slot: Mutex<Slot>,
     changed: Condvar,
     input: Mutex<Option<PipeWriter>>,
@@ -1169,7 +1198,7 @@ impl Proc {
             api::ProcessState { process: self.name.clone(), version: slot.version, state: Some(slot.state.clone()) }
         };
         self.changed.notify_all();
-        svc.api.emit(E::Process(ev));
+        svc.api.emit_to(Some(self.owner), E::Process(ev));
     }
 
     /// Lets go of the process: its stream's request sees the end of its
@@ -1194,11 +1223,28 @@ fn failed(e: api::Error, retry: bool) -> Ps {
     Ps::Failed(ps::Failed { error: Some(e), retry })
 }
 
-fn add(svc: &Service, state: Ps, waits: Waits, work: Work, input: Option<PipeWriter>) -> (String, api::ProcessState) {
-    let n = svc.api.next.fetch_add(1, Ordering::Relaxed).saturating_add(1);
-    let name = format!("s{n}");
+/// A process's name: 128 random bits, which nobody guesses.
+fn process_name() -> String {
+    let mut b = [0u8; 16];
+    getrandom::fill(&mut b).expect("the system has no randomness");
+    b.iter().fold(String::from("p"), |mut s, x| {
+        s.push_str(&format!("{x:02x}"));
+        s
+    })
+}
+
+fn add(
+    svc: &Service,
+    owner: Owner,
+    state: Ps,
+    waits: Waits,
+    work: Work,
+    input: Option<PipeWriter>,
+) -> (String, api::ProcessState) {
+    let name = process_name();
     let p = Arc::new(Proc {
         name: name.clone(),
+        owner,
         slot: Mutex::new(Slot { version: 1, state, waits, work }),
         changed: Condvar::new(),
         input: Mutex::new(input),
@@ -1210,16 +1256,16 @@ fn add(svc: &Service, state: Ps, waits: Waits, work: Work, input: Option<PipeWri
 
 /// Runs a streaming request (pair, join, invite) on pipes, as its socket
 /// would, and follows its answers as the process's states.
-fn start_stream(svc: &Arc<Service>, first: Ps, m: Message) -> (String, api::ProcessState) {
+fn start_stream(svc: &Arc<Service>, owner: Owner, first: Ps, m: Message) -> (String, api::ProcessState) {
     let pipes = std::io::pipe().and_then(|a| std::io::pipe().map(|b| (a, b)));
     let ((req_r, req_w), (ans_r, mut ans_w)) = match pipes {
         Ok(p) => p,
         Err(e) => {
             let e = error::failed("process/start", "The process could not start.").details(e.to_string());
-            return add(svc, failed(e, false), Waits::Nothing, Work::Nothing, None);
+            return add(svc, owner, failed(e, false), Waits::Nothing, Work::Nothing, None);
         }
     };
-    let (name, st) = add(svc, first, Waits::Nothing, Work::Nothing, Some(req_w));
+    let (name, st) = add(svc, owner, first, Waits::Nothing, Work::Nothing, Some(req_w));
     {
         let svc = svc.clone();
         std::thread::spawn(move || {
@@ -1297,9 +1343,8 @@ fn follow(svc: &Service, p: &Proc, ans: PipeReader) {
 }
 
 /// process.next: waits for a state newer than `version`.
-fn next(svc: &Service, n: api::ProcessNext) -> Answer {
-    let p = svc.api.procs.lock().unwrap().get(&n.process).cloned();
-    let p = p.ok_or_else(|| error::refused("process/unknown", "That process is not open."))?;
+fn next(svc: &Service, n: api::ProcessNext, owner: Owner) -> Answer {
+    let p = svc.api.process(&n.process, owner)?;
     let wait = Duration::from_millis(u64::from(n.timeout_ms)).min(NEXT_WAIT_MAX);
     let until = Instant::now() + wait;
     let mut slot = p.slot.lock().unwrap();
@@ -1364,8 +1409,10 @@ impl Service {
         }
         let svc = self.clone();
         std::thread::spawn(move || {
-            let c =
-                Conn { svc: svc.clone(), caller: Caller { out: None, admin: true, accepted: 0, auth: String::new() } };
+            let c = Conn {
+                svc: svc.clone(),
+                caller: Caller { out: None, admin: true, accepted: 0, auth: String::new(), owner: None },
+            };
             if let Ok(g) = c.snapshot() {
                 svc.api.emit(E::GroupChanged(g));
             }

@@ -12,7 +12,7 @@ const TITLED: string[] = ['not_in_group', 'removed', 'frozen', 'stopped',
   'secrets_stopped', 'sync_off', 'only_device', 'away_off', 'new_network', 'no_hub', 'hub_not_met', 'tunnel_blocked', 'hub_unreachable',
   'alone', 'relay_down', 'hub_waiting', 'muted', 'forwarder_down', 'entries_stale', 'newer', 'unreached',
   'devices_offline', 'devices_sync_off', 'devices_muted', 'update',
-  'admins_conflict', 'root_two_histories', 'recovery_fork', 'change_arriving', 'checkpoint_stuck', 'owner_disagrees', 'no_secrets_here', 'nothing_here', 'copy_waits'];
+  'admins_conflict', 'admits_conflict', 'root_two_histories', 'recovery_fork', 'change_arriving', 'checkpoint_stuck', 'owner_disagrees', 'no_secrets_here', 'nothing_here', 'copy_waits'];
 const NO_ACTION: string[] = ['secrets_stopped', 'devices_offline', 'devices_sync_off', 'devices_muted', 'update', 'copy_waits'];
 
 // What is wrong.
@@ -34,6 +34,7 @@ export function whyTitle(r: Why): string {
     case 'devices_offline':
     case 'devices_sync_off':
     case 'devices_muted':
+    case 'admits_conflict':
       return t(`why_${r.code}_t`, names);
     case 'update':
       return t('why_update_t', r.value ?? '');

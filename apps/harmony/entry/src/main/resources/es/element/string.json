@@ -360,6 +360,8 @@
     {"name": "watch_replace", "value": "Para dar la clave a un reloj nuevo, quita primero este de los dispositivos."},
     {"name": "why_admins_conflict_d", "value": "En el dispositivo principal del grupo, decide en sus avisos."},
     {"name": "why_admins_conflict_t", "value": "Dos administradores no coinciden sobre un dispositivo: el grupo espera a su dispositivo principal."},
+    {"name": "why_admits_conflict_d", "value": "En el dispositivo principal, admite tú el dispositivo, elimínalo o quita a uno de los dos administradores."},
+    {"name": "why_admits_conflict_t", "value": "Bloqueados hasta que decida el dispositivo principal: %1$s. Dos administradores los admitieron de forma distinta."},
     {"name": "why_alone_d", "value": "Enciende otro dispositivo del grupo."},
     {"name": "why_alone_t", "value": "Conectado, pero ningún otro dispositivo del grupo está en línea."},
     {"name": "why_also", "value": "Además"},

@@ -142,6 +142,8 @@
  "The group's root signed two different histories: the group stops.": "Главное устройство группы подписало две разные истории: группа остановлена.",
  "Two admins of the group disagree: the group stops.": "Два администратора группы расходятся во мнениях: группа остановлена.",
  "These devices count another owner of the group: {}.": "Эти устройства считают владельцем группы другого: {}.",
+ "Two admins admitted these devices differently, so they count for nothing: {}.": "Два администратора впустили эти устройства по-разному, поэтому они не учитываются: {}.",
+ "The group's root admits the device itself, removes it, or removes one of the two admins.": "Главное устройство группы впускает устройство само, удаляет его или снимает одного из двух администраторов.",
  "The group's records give this device nothing.": "Записи группы ничего не дают этому устройству.",
  "Ask the group's root about this device.": "Спросите об этом устройстве у главного устройства группы.",
  "The group seals no secrets to this device.": "Группа не запечатывает секреты для этого устройства.",

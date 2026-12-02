@@ -116,7 +116,7 @@ func (f *Forwarder) acceptRegistrations() {
 				f.from.Remove(from, 1)
 				f.mu.Unlock()
 			}()
-			f.serveRegistration(conn, false)
+			f.serveRegistration(conn, false, from)
 		}()
 	}
 }
@@ -176,14 +176,18 @@ func (f *Forwarder) registrationOverVLESS(conn net.Conn, from netip.Addr) {
 		}
 		f.mu.Unlock()
 	}()
-	f.serveRegistration(conn, !known)
+	if !known {
+		from = netip.Addr{}
+	}
+	f.serveRegistration(conn, !known, from)
 }
 
 // serveRegistration registers one hub and holds its registration while the
 // connection lasts; unknown is a registration over VLESS from an address
-// not known, counted in vlessSet while it is set up.
-func (f *Forwarder) serveRegistration(raw net.Conn, unknown bool) {
-	r, err := f.register(raw)
+// not known, counted in vlessSet while it is set up. from pays for what the
+// registration adds to the table of versions.
+func (f *Forwarder) serveRegistration(raw net.Conn, unknown bool, from netip.Addr) {
+	r, err := f.register(raw, from)
 	f.mu.Lock()
 	f.setting--
 	if unknown {
@@ -224,7 +228,7 @@ func (f *Forwarder) serveRegistration(raw net.Conn, unknown bool) {
 // hub's server key, then the hub's registration: the proof that it holds
 // its WireGuard key, bound to this TLS session, and its group's hubs'
 // credential that lists the server key.
-func (f *Forwarder) register(raw net.Conn) (*reg, error) {
+func (f *Forwarder) register(raw net.Conn, from netip.Addr) (*reg, error) {
 	raw.SetDeadline(time.Now().Add(setupTimeout))
 	tc := tls.Server(raw, f.tlsCfg)
 	if err := tc.Handshake(); err != nil {
@@ -286,7 +290,7 @@ func (f *Forwarder) register(raw net.Conn) (*reg, error) {
 	if err != nil {
 		return refuse(err.Error())
 	}
-	if err := f.versions.check(cred, remoteAddr(raw)); err != nil {
+	if err := f.versions.check(cred, from); err != nil {
 		return refuse(err.Error())
 	}
 	tag := credentialTag(cred.tag)
@@ -379,7 +383,7 @@ func (f *Forwarder) register(raw net.Conn) (*reg, error) {
 		f.byInit[initSize(r.obf)] = append(f.byInit[initSize(r.obf)], r)
 	}
 	f.mu.Unlock()
-	if err := f.versions.keep(cred, remoteAddr(raw)); errors.Is(err, errTableFull) {
+	if err := f.versions.keep(cred, from); errors.Is(err, errTableFull) {
 		// Another registration took the room meanwhile.
 		f.mu.Lock()
 		f.dropRegLocked(r)
@@ -396,15 +400,6 @@ func (f *Forwarder) register(raw net.Conn) (*reg, error) {
 	}
 	raw.SetDeadline(time.Time{})
 	return r, nil
-}
-
-// remoteAddr is the address a connection came from, the zero address if it
-// has none.
-func remoteAddr(c net.Conn) netip.Addr {
-	if ta, ok := c.RemoteAddr().(*net.TCPAddr); ok {
-		return ta.AddrPort().Addr().Unmap()
-	}
-	return netip.Addr{}
 }
 
 // shown is what the forwarder keeps of a hub's credential: the period's

@@ -160,6 +160,67 @@ impl Peer {
 /// received and the keys of its last handshakes.
 pub const MAX_PSKS: usize = cbb_core::hubkey::KEEP + cbb_core::hubkey::KEEP_HANDSHAKES;
 
+/// The most session indices the hub keeps for one client: a WireGuard
+/// tunnel has a current, a previous and a next session, for each of the
+/// client's tunnels.
+pub const INDICES_PER_CLIENT: usize = 3 * MAX_PSKS;
+
+/// The hub's session indices, by the client and the tunnel they belong to,
+/// each client's in the order they were made and at most
+/// [`INDICES_PER_CLIENT`] of them: an older one is forgotten as a new one
+/// comes, so a client's handshakes never grow the table.
+#[derive(Default)]
+struct SessionIndices {
+    by_index: HashMap<u32, ([u8; 32], usize)>,
+    order: HashMap<[u8; 32], std::collections::VecDeque<u32>>,
+}
+
+impl SessionIndices {
+    /// Keeps index i for the client key's tunnel, forgetting the client's
+    /// oldest beyond the bound.
+    fn note(&mut self, key: &[u8; 32], tunn: usize, i: u32) {
+        if let Some((old, _)) = self.by_index.insert(i, (*key, tunn))
+            && old != *key
+            && let Some(o) = self.order.get_mut(&old)
+        {
+            o.retain(|&x| x != i);
+        }
+        let order = self.order.entry(*key).or_default();
+        order.retain(|&x| x != i);
+        order.push_back(i);
+        while order.len() > INDICES_PER_CLIENT {
+            if let Some(old) = order.pop_front() {
+                self.by_index.remove(&old);
+            }
+        }
+    }
+
+    /// The client and its tunnel of index i.
+    fn get(&self, i: u32) -> Option<([u8; 32], usize)> {
+        self.by_index.get(&i).copied()
+    }
+
+    /// Keeps only the indices of the clients for which keep holds.
+    fn retain(&mut self, keep: impl Fn(&[u8; 32]) -> bool) {
+        self.by_index.retain(|_, (k, _)| keep(k));
+        self.order.retain(|k, _| keep(k));
+    }
+
+    /// Gives the client key's tunnels their new places.
+    fn renumber(&mut self, key: &[u8; 32], to: impl Fn(usize) -> usize) {
+        for (k, i) in self.by_index.values_mut() {
+            if k == key {
+                *i = to(*i);
+            }
+        }
+    }
+
+    #[cfg(test)]
+    fn len(&self) -> usize {
+        self.by_index.len()
+    }
+}
+
 /// The tunnel address each connection the hub made to a loopback port came
 /// from, by the port it came from there, while it lasts.
 type Dialed = Arc<Mutex<HashMap<u16, Ipv6Addr>>>;
@@ -189,6 +250,21 @@ fn dial_noted(port: u16, from: Ipv6Addr, dialed: &Dialed) -> std::io::Result<Tcp
             Err(e)
         }
     }
+}
+
+/// The tunnel address of a connection from `from` to the loopback listener
+/// at `to` that is one of the dials noted in `dialed`: from 127.0.0.1, by a
+/// socket of this process's user in `table` (/proc/net/tcp), from a noted
+/// port.
+fn dialed_from(dialed: &Dialed, table: &str, from: SocketAddr, to: Option<SocketAddr>) -> Option<Ipv6Addr> {
+    let own_ip = match from {
+        SocketAddr::V4(a) => *a.ip() == std::net::Ipv4Addr::LOCALHOST,
+        SocketAddr::V6(a) => a.ip().to_ipv4_mapped() == Some(std::net::Ipv4Addr::LOCALHOST),
+    };
+    if !own_ip || !crate::tunnel::own_user(table, from, to) {
+        return None;
+    }
+    dialed.lock().ok()?.get(&from.port()).copied()
 }
 
 /// The loopback port a connection through the tunnel from a client's address
@@ -291,7 +367,7 @@ impl Hub {
             udp,
             own,
             peers: HashMap::new(),
-            by_index: HashMap::new(),
+            by_index: SessionIndices::default(),
             wanted: shared.clone(),
             handshakes: handshakes.clone(),
             iface,
@@ -333,6 +409,15 @@ impl Hub {
     /// device of the connection is the one of that address.
     pub fn tunnel_addr(&self, from_port: u16) -> Option<Ipv6Addr> {
         self.dialed.lock().ok()?.get(&from_port).copied()
+    }
+
+    /// The client's tunnel address of a connection accepted on the loopback
+    /// listener at `to` from `from`, only when it is one of the hub's own
+    /// dials: from 127.0.0.1, where the hub binds them (so another local
+    /// user cannot take the port from another loopback address), by a
+    /// socket of this process's user, and from a port the hub noted.
+    pub fn dialed_from(&self, from: SocketAddr, to: Option<SocketAddr>) -> Option<Ipv6Addr> {
+        dialed_from(&self.dialed, &crate::tunnel::tcp_table(), from, to)
     }
 
     /// The hub's WireGuard UDP port.
@@ -453,10 +538,16 @@ impl Second {
     /// its source's shares, or to the part kept for clients' addresses
     /// when from is one; false when neither has room.
     fn admit(&mut self, from: std::net::IpAddr) -> bool {
-        if self.is_known(from) && self.known_dh.take(Some(from), 1) {
+        self.admit_n(from, 1)
+    }
+
+    /// As admit, for n Diffie-Hellmans at once: an initiation costs one
+    /// more in each of its client's tunnels, which all try it.
+    fn admit_n(&mut self, from: std::net::IpAddr, n: usize) -> bool {
+        if self.is_known(from) && self.known_dh.take(Some(from), n) {
             return true;
         }
-        self.dh.take(Some(from), 1)
+        self.dh.take(Some(from), n)
     }
 }
 
@@ -485,7 +576,7 @@ struct Pump {
     peers: HashMap<[u8; 32], PeerState>,
     /// The hub's session indices, by the client and the tunnel (its
     /// pre-shared key) they belong to.
-    by_index: HashMap<u32, ([u8; 32], usize)>,
+    by_index: SessionIndices,
     /// The clients set_peers asked for, taken by the pump's thread.
     wanted: Arc<Mutex<Option<Vec<Peer>>>>,
     handshakes: Handshakes,
@@ -573,11 +664,7 @@ impl Pump {
                         }
                     }
                     s.active = active.and_then(|a| p.psks().position(|k| *k == a)).unwrap_or(0);
-                    for (key, i) in self.by_index.values_mut() {
-                        if *key == k {
-                            *i = moved.iter().find(|(j, _)| j == i).map_or(usize::MAX, |(_, n)| *n);
-                        }
-                    }
+                    self.by_index.renumber(&k, |i| moved.iter().find(|(j, _)| *j == i).map_or(usize::MAX, |(_, n)| *n));
                     s.peer.psk = p.psk;
                     s.peer.older_psks.clone_from(&p.older_psks);
                 }
@@ -610,7 +697,7 @@ impl Pump {
     /// loses its connections at once), and forgets their session indices.
     fn cut_off(&mut self) {
         let peers = &self.peers;
-        self.by_index.retain(|_, (k, _)| peers.contains_key(k));
+        self.by_index.retain(|k| peers.contains_key(k));
         let addrs: HashSet<Ipv6Addr> = self.peers.values().map(|s| s.peer.addr).collect();
         for b in &mut self.bridges {
             let s = self.sockets.get::<tcp::Socket>(b.handle);
@@ -642,8 +729,9 @@ impl Pump {
         if let (Some(&t), Some(idx)) = (wg.first(), wg.get(4..8))
             && (t == 1 || t == 2)
             && let Ok(i) = <[u8; 4]>::try_from(idx)
+            && self.peers.contains_key(key)
         {
-            self.by_index.insert(u32::from_le_bytes(i), (*key, tunn));
+            self.by_index.note(key, tunn, u32::from_le_bytes(i));
         }
         let Some(s) = self.peers.get_mut(key) else { return };
         let Some(ep) = s.endpoint else { return };
@@ -705,8 +793,8 @@ impl Pump {
     fn client_of(&self, wg: &[u8]) -> Option<([u8; 32], usize)> {
         let idx = |at: usize| wg.get(at..at + 4).and_then(|b| <[u8; 4]>::try_from(b).ok()).map(u32::from_le_bytes);
         match wg.first()? {
-            2 => self.by_index.get(&idx(8)?).copied(),
-            3 | 4 => self.by_index.get(&idx(4)?).copied(),
+            2 => self.by_index.get(idx(8)?),
+            3 | 4 => self.by_index.get(idx(4)?),
             _ => None,
         }
     }
@@ -758,6 +846,11 @@ impl Pump {
                 Some(i) => vec![i],
                 None => (0..s.tunns.len()).collect(),
             };
+            // An initiation is tried in each of its client's tunnels, each
+            // with a Diffie-Hellman of its own: paid for before it is spent.
+            if which.is_none() && !self.second.admit_n(from.ip(), tunns.len()) {
+                continue;
+            }
             let mut packet = Some(packet);
             for i in tunns {
                 let Some(p) = packet.take().or_else(|| kind_of(&wg)) else { continue };
@@ -1134,6 +1227,63 @@ impl Pump {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A client's handshakes never grow the hub's table of session
+    /// indices: it keeps a client's newest few, and forgets a client that
+    /// is cut off.
+    #[test]
+    fn a_clients_handshakes_keep_the_index_table_bounded() {
+        let mut t = SessionIndices::default();
+        let (a, b) = ([1; 32], [2; 32]);
+        for i in 0..10_000u32 {
+            t.note(&a, (i % 2) as usize, i);
+        }
+        t.note(&b, 0, 20_000);
+        assert_eq!(t.len(), INDICES_PER_CLIENT + 1);
+        assert_eq!(t.get(9_999), Some((a, 1)), "the newest stays");
+        assert_eq!(t.get(0), None, "the oldest went");
+        t.renumber(&a, |i| i + 5);
+        assert_eq!(t.get(9_999), Some((a, 6)));
+        t.retain(|k| *k != a);
+        assert_eq!(t.len(), 1);
+        assert_eq!(t.get(20_000), Some((b, 0)));
+    }
+
+    /// A loopback connection counts as the hub's dial only from 127.0.0.1
+    /// by this user and from a port the hub noted: the same port from
+    /// another loopback address, or another user's socket, is no dial.
+    #[test]
+    fn only_the_hubs_own_dial_names_a_tunnel_address() {
+        let dialed: Dialed = Arc::default();
+        let a = crate::tunnel::addr("00112233445566778899aabbccddeeff").unwrap();
+        dialed.lock().unwrap().insert(40_000, a);
+        let to = Some(SocketAddr::from(([127, 0, 0, 1], 5000)));
+        let from = SocketAddr::from(([127, 0, 0, 1], 40_000));
+        assert_eq!(dialed_from(&dialed, "", from, to), Some(a));
+        assert_eq!(dialed_from(&dialed, "", SocketAddr::from(([127, 0, 0, 2], 40_000)), to), None);
+        assert_eq!(dialed_from(&dialed, "", SocketAddr::from(([127, 0, 0, 1], 40_001)), to), None);
+        // Another user's socket, as the kernel's table would show it.
+        let other = crate::sys::euid() + 1;
+        let table = format!(
+            "  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode\n   0: 0100007F:9C40 0100007F:1388 01 00000000:00000000 00:00000000 00000000 {other:5} 0 1 1\n"
+        );
+        assert_eq!(dialed_from(&dialed, &table, from, to), None);
+    }
+
+    /// An initiation that every tunnel of its client tries is charged a
+    /// Diffie-Hellman for each: a network gets its share's worth of them,
+    /// not that many initiations.
+    #[test]
+    fn an_initiation_pays_for_each_tunnel_it_is_tried_in() {
+        let mut s = Second::new(HashSet::new());
+        let from: std::net::IpAddr = [192, 0, 2, 1].into();
+        let mut taken = 0;
+        while s.admit(from) && s.admit_n(from, MAX_PSKS) {
+            taken += 1;
+        }
+        assert_eq!(taken, DH_CAPS.network / (1 + MAX_PSKS));
+        assert!(s.spent() <= DH_CAPS.network);
+    }
 
     #[test]
     fn guest_addresses() {

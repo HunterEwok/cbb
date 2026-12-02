@@ -100,7 +100,6 @@ import tools.cbb.kit.Records as KitRecords
 import tools.cbb.kit.RecoveryCard
 import java.io.File
 import java.io.IOException
-import java.security.MessageDigest
 import java.security.Signature
 import java.time.Instant
 import java.util.concurrent.Executors
@@ -1640,7 +1639,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         if (!hasGroup) throw Failure(Failure.Kind.NO_COMPUTERS)
         val b = board()
         val key = b?.key.orEmpty()
-        val changed = key.isNotEmpty() && boardSeen != seenOf(key)
+        val changed = key.isNotEmpty() && boardSeen != key
         seen(key)
         // The button works in every mode; only what the phone takes by itself follows it.
         val s: ClipButtonResult = (if (opening) call(Request(clip_opened = ClipOpened(board = key, changed = changed))) else call(Request(clip_button = ClipButton(board = key)))).clip_button
@@ -1715,20 +1714,18 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     }
 
     /**
-     * The clipboard as the app last saw it, as a hash (D-128): Android has
-     * no change count, so opening compares the clipboard with it to tell a
-     * copy made since. It keeps across starts, so a copy made while the app
-     * was closed goes out as it opens.
+     * The clipboard as the app last saw it (D-128): Android has no change
+     * count, so opening compares the clipboard with it to tell a copy made
+     * since. It stays in memory only, since anything kept of a text on disk
+     * would give a short secret back; after a start, the first opening sends
+     * what the clipboard holds.
      */
-    private val boardSeen: String? get() = seenPrefs.getString(SEEN, null)
-
-    private val seenPrefs by lazy { context.getSharedPreferences("board", Context.MODE_PRIVATE) }
-
-    private fun seenOf(key: String): String = MessageDigest.getInstance("SHA-256").digest(key.toByteArray()).joinToString("") { "%02x".format(it) }
+    @Volatile
+    private var boardSeen: String? = null
 
     /** Notes that the clipboard holds key, as the app read it or wrote it itself. */
     private fun seen(key: String) {
-        if (key.isNotEmpty()) seenPrefs.edit().putString(SEEN, seenOf(key)).apply()
+        if (key.isNotEmpty()) boardSeen = key
     }
 
     /** Throws [Muted] while an admin mutes this phone: its copies stay on it. */
@@ -1921,7 +1918,6 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         private const val KEY_UNUSED = "member.unused"
 
         /** The preference that keeps the clipboard's hash as the app last saw it. */
-        private const val SEEN = "seen"
 
         /** How often the phone reads the push face and renewals the member keeps. */
         private const val PUSH_POLL_MS = 15_000L

@@ -185,10 +185,12 @@ fi
 install -d -o "$name" -g "$name" -m 0750 "/Library/Application Support/cbb"
 install -d -o "$name" -g "$name" -m 0700 "/Library/Application Support/cbb/state"
 install -d -o "$name" -g "$name" -m 0750 /Library/Logs/cbb
-# The service's own copy, root's, in a folder of root's, so that only root
-# replaces the program that starts as the service.
-service="/Library/Application Support/cbb/bin/cbb"
-install -d -o root -g wheel -m 0755 "/Library/Application Support/cbb/bin"
+# The service's own copy, root's, in a folder of root's beside the service's
+# folder, never inside it: the service's account could rename what its own
+# folder holds, so only root replaces the program that starts as the service
+# and that root runs here.
+service="/Library/Application Support/cbb-bin/cbb"
+install -d -o root -g wheel -m 0755 "/Library/Application Support/cbb-bin"
 install -o root -g wheel -m 0755 "$run" "$service.new"
 mv -f "$service.new" "$service"
 # The rights that confirm an admin action of the user at the screen
@@ -258,8 +260,20 @@ fi
 # It is listed only with the user's consent, kept in firewall.answer, and
 # uninstall.sh takes the entry away.
 fw=/usr/libexec/ApplicationFirewall/socketfilterfw
-listed="/Library/Application Support/cbb/firewall"
+listed=/etc/cbb/firewall
 answer=/etc/cbb/firewall.answer
+# Where an installation before the service's copy moved kept it, in the
+# service's folder: its entry is taken by the path it always held, never by
+# what the service's account may have written there.
+old="/Library/Application Support/cbb/bin"
+if [ -e "/Library/Application Support/cbb/firewall" ] || [ -L "/Library/Application Support/cbb/firewall" ]; then
+	if [ -x "$fw" ]; then
+		"$fw" --remove "$old/cbb" >/dev/null 2>&1 || true
+	fi
+	rm -f "/Library/Application Support/cbb/firewall"
+	[ -f "$answer" ] || echo yes >"$answer"
+fi
+rm -rf "$old"
 if [ -x "$fw" ]; then
 	# An installation from before the question listed the program without
 	# one: that counts as a Yes, kept from now on, so that an update never

@@ -68,7 +68,7 @@ STRIDE categories: **S**poofing, **T**ampering, **R**epudiation, **I**nformation
 | 2 | Home network | S | A rogue LAN device impersonates a member (for example via mDNS) | Mutual TLS: members accept a peer only if its key container holds a member key authorized by the group's signed records and not revoked (D-105) | `core/src/tls`, `core/src/records` |
 | 3 | Home network | S | An attacker guesses or intercepts a pairing code | CPace inside TLS bound to the TLS exporter: one online guess per attempt, 3 attempts per 5-minute window, no offline guessing; code never passed on the command line | `core/src/join`, `member/src/pair.rs`, `member/src/joining.rs` |
 | 4 | Home network | S | Man-in-the-middle attack during phone QR pairing | QR code carries the pairing secret spent in CPace bound to the TLS exporter, as in threat 3 | `core/src/join`, phone kits |
-| 5 | Home network | D | Flood of TCP connections or mDNS packets | Global and per-source handshake limits with short first-byte timeouts; refused pairings read one small frame; record-only connections enforce small frame limits; bounded commands per connection; mDNS cache checked 10 times/s (restarts empty with backoff past 1,024 records or overload) and discovered peers capped; mDNS goodbye never stops dialing recorded peers; failed pairing attempts yield to the next; member port drops non-home addresses. Residual (Low): a LAN host using multiple addresses can fill handshake slots and delay pairing temporarily, without learning the code or joining | `member/src/discovery.rs`, `member/src/mesh.rs`, `member/src/join.rs`, `member/src/pair.rs` |
+| 5 | Home network | D | Flood of TCP connections or mDNS packets | Global and per-source handshake limits with short first-byte timeouts; refused pairings read one small frame; an unknown key's first frame is no larger than the widest intro, and intros from away count under each device's tunnel address; a stopped group's connections exchange records only and end once the peer has nothing more to send; bounded commands per connection; mDNS cache checked 10 times/s (restarts empty with backoff past 1,024 records or overload) and discovered peers capped; mDNS goodbye never stops dialing recorded peers; failed pairing attempts yield to the next; member port drops non-home addresses. Residual (Low): a LAN host using multiple addresses can fill handshake slots and delay pairing temporarily, without learning the code or joining | `member/src/discovery.rs`, `member/src/mesh.rs`, `member/src/join.rs`, `member/src/pair.rs` |
 | 6 | Internet | I, T | Path observer reads or alters away-from-home traffic | Mutual TLS inside WireGuard with a per-client preshared key derived from an `X25519MLKEM768` TLS exporter; 16 KiB padded chunk frames and 64 KiB padded blob segments; **open**: padding text frames and cover traffic | `member/src/tunnel.rs`, `member/src/hub.rs`, `internal/tunnel` |
 | 7 | Internet | S, D | Unsolicited packets to a hub's UDP port | WireGuard drops packets lacking a peer key from an authenticated hello or an active invitation's guest key | `member/src/hub.rs`, `internal/tunnel` |
 | 8 | Internet | I | Censor detects and blocks the tunnel | AmneziaWG header obfuscation and VLESS over XHTTP behind the forwarder's HTTPS web server | `member/src/awg.rs`, `member/src/vless.rs`, `internal/tunnel`, `internal/vless` |
@@ -115,6 +115,20 @@ STRIDE categories: **S**poofing, **T**ampering, **R**epudiation, **I**nformation
   runs over plain HTTP because neither `.http` nor the ESP8266 supports TLS. On an untrusted
   network, download `cbb-zxnext.tar.gz` from the signed release and copy `CBB` to the SD card
   manually (`apps/zxnext/README.md`, "What is checked").
+- **Small devices and removed admins**: An unguarded small device (a leaf) that holds no grant
+  yet takes its first grant under a root from any admin whose `device` record that root signed
+  with `admit`. It holds no removals, so it cannot know the admin was removed, and after a change
+  of root it starts again without a grant (D-136). Guarded leaves take only the root's grants.
+  Pair small devices from the root and remove a lost admin at once; 0.7 has a guarded small
+  device take an admin's grant only with a witness's signature on its count.
+- **Programs of the user on Linux**: On Linux and the other Unix systems the service cannot tell
+  CBB's programs from other programs of the same user: a program may connect and then start
+  `cbb-helper` in its place, or start it with a library of its own. So every program of a user
+  in the socket's group counts as CBB's: it may speak the app API as that user and take the
+  remote pastes and quick actions meant for that user's session, no more than it can already do
+  with the session's clipboard (below). Changing the group still takes the admin socket and the
+  person's confirmation. Keep only your own users in the group; on a Mac and on Windows the
+  service checks the program's signature instead.
 - **Local OS clipboard**: Any process running as the signed-in user can read the local clipboard;
   Connect Beyond Borders cannot isolate copies from other programs on the same desktop.
 - **Hardware testing coverage**: Components not yet tested on physical hardware are listed in

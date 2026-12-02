@@ -142,6 +142,8 @@
  "The group's root signed two different histories: the group stops.": "השורש של הקבוצה חתם על שתי היסטוריות שונות: הקבוצה נעצרת.",
  "Two admins of the group disagree: the group stops.": "שני מנהלים של הקבוצה חלוקים: הקבוצה נעצרת.",
  "These devices count another owner of the group: {}.": "המכשירים האלה מחשיבים בעלים אחר של הקבוצה: {}.",
+ "Two admins admitted these devices differently, so they count for nothing: {}.": "שני מנהלים קיבלו את המכשירים האלה בצורה שונה, ולכן הם אינם נספרים: {}.",
+ "The group's root admits the device itself, removes it, or removes one of the two admins.": "המכשיר הראשי של הקבוצה מקבל את המכשיר בעצמו, מסיר אותו או מסיר אחד משני המנהלים.",
  "The group's records give this device nothing.": "הרשומות של הקבוצה אינן נותנות דבר למכשיר הזה.",
  "Ask the group's root about this device.": "שאלו את השורש של הקבוצה על המכשיר הזה.",
  "The group seals no secrets to this device.": "הקבוצה אינה מצפינה סודות עבור המכשיר הזה.",

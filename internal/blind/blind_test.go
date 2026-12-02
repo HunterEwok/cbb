@@ -221,6 +221,24 @@ func TestProfile(t *testing.T) {
 	}
 }
 
+// TestItemsInAll refuses a document of more than MaxItems items in all,
+// however they are spread over its containers: what a reader holds of a
+// document is bounded by that count, not by its bytes.
+func TestItemsInAll(t *testing.T) {
+	two := func(n, m int) []byte {
+		b := []byte{0x82, 0x99, byte(n >> 8), byte(n)}
+		b = append(b, make([]byte, n)...)
+		b = append(b, 0x99, byte(m>>8), byte(m))
+		return append(b, make([]byte, m)...)
+	}
+	if _, err := Decode(two(40000, 40000)); ruleOf(err) != "cbor/count" {
+		t.Errorf("80 003 items: %v, want cbor/count", err)
+	}
+	if _, err := Decode(two(40000, 25000)); err != nil {
+		t.Errorf("65 003 items: %v", err)
+	}
+}
+
 // TestSignCredential writes credentials the reader takes back as written,
 // their lists padded to the next length, real entries first, and refuses
 // to write what is no credential.

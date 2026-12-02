@@ -319,7 +319,7 @@ impl Live {
                     std::thread::sleep(Duration::from_millis(200));
                 }
             });
-            let res = self.mesh.dial(link.local(), None);
+            let res = self.mesh.dial_away(link.local(), None);
             dialing.store(false, Ordering::SeqCst);
             res
         });

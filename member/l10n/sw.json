@@ -142,6 +142,8 @@
  "The group's root signed two different histories: the group stops.": "Mzizi wa kikundi ulitia sahihi historia mbili tofauti: kikundi kinasimama.",
  "Two admins of the group disagree: the group stops.": "Wasimamizi wawili wa kikundi hawakubaliani: kikundi kinasimama.",
  "These devices count another owner of the group: {}.": "Vifaa hivi vinahesabu mmiliki mwingine wa kikundi: {}.",
+ "Two admins admitted these devices differently, so they count for nothing: {}.": "Wasimamizi wawili walivikubali vifaa hivi kwa njia tofauti, kwa hivyo havihesabiwi: {}.",
+ "The group's root admits the device itself, removes it, or removes one of the two admins.": "Kifaa kikuu cha kikundi kinakikubali kifaa chenyewe, kukiondoa, au kumwondoa mmoja wa wasimamizi wawili.",
  "The group's records give this device nothing.": "Rekodi za kikundi hazikipi kifaa hiki chochote.",
  "Ask the group's root about this device.": "Uliza mzizi wa kikundi kuhusu kifaa hiki.",
  "The group seals no secrets to this device.": "Kikundi hakifungi siri zozote kwa kifaa hiki.",

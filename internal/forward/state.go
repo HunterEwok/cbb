@@ -53,6 +53,19 @@ const periodLifetime = 35 * 24 * time.Hour
 // forwarder keeps.
 const rememberedGroups = 100_000
 
+// unknownSource pays for the entries of registrations whose address is not
+// known (over VLESS without the client's address): one network of its own,
+// with a network's cap, so that no address ever means no cap.
+var unknownSource = netip.IPv4Unspecified()
+
+// payer is who pays for an entry added from from.
+func payer(from netip.Addr) netip.Addr {
+	if !from.IsValid() {
+		return unknownSource
+	}
+	return from
+}
+
 // errTableFull is what a registration with a new tag is refused with when
 // the table, or its network's share of it, is full.
 var errTableFull = errors.New("this forwarder cannot remember another group now; try again later")
@@ -146,6 +159,7 @@ func (v *versions) hash(parts ...[]byte) string {
 // table has room for it; else the same period key must have signed it, at the
 // version kept or later.
 func (v *versions) check(p *shown, from netip.Addr) error {
+	from = payer(from)
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	e, ok := v.entries[v.hash([]byte(p.tag))]
@@ -207,6 +221,7 @@ func (v *versions) pruneLocked() {
 // returns errTableFull, keeping nothing, when the tag is new and there is no
 // room for it.
 func (v *versions) keep(p *shown, from netip.Addr) error {
+	from = payer(from)
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	t := v.hash([]byte(p.tag))

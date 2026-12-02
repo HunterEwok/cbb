@@ -554,6 +554,8 @@
     <string name="watch_title">Reloj Wear OS</string>
     <string name="why_admins_conflict_d">En el dispositivo principal del grupo, decide en sus avisos.</string>
     <string name="why_admins_conflict_t">Dos administradores no coinciden sobre un dispositivo: el grupo espera a su dispositivo principal.</string>
+    <string name="why_admits_conflict_d">En el dispositivo principal, admite tú el dispositivo, elimínalo o quita a uno de los dos administradores.</string>
+    <string name="why_admits_conflict_t">Bloqueados hasta que decida el dispositivo principal: %1$s. Dos administradores los admitieron de forma distinta.</string>
     <string name="why_alone_d">Enciende otro dispositivo del grupo.</string>
     <string name="why_alone_t">Conectado, pero ningún otro dispositivo del grupo está en línea.</string>
     <string name="why_also">Además</string>

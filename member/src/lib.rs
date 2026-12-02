@@ -511,7 +511,7 @@ pub(crate) fn flag(a: &str) -> Option<&str> {
 pub(crate) fn host_name() -> String {
     let name = sys::host_name();
     let name: String = name.split('.').next().unwrap_or("").chars().take(64).collect();
-    if cbb_core::join::info::valid_name(&name) { name } else { "member".into() }
+    if cbb_core::format::name_ok(&name) { name } else { "member".into() }
 }
 
 pub(crate) fn resolve(s: &str) -> Result<SocketAddr> {
@@ -948,7 +948,7 @@ fn cmd_service(g: &Global, args: &[String]) -> Result<()> {
         }
         i += 2;
     }
-    if !cbb_core::join::info::valid_name(&cfg.name) {
+    if !cbb_core::format::name_ok(&cfg.name) {
         return Err(Error::msg("the device name must be 1 to 64 bytes without control characters"));
     }
     if let Some(u) = run_user {
@@ -1342,8 +1342,8 @@ fn cmd_sync(g: &Global, args: &[String]) -> Result<()> {
 
 /// The tunnel address of a device (docs/protocol.md, section 11):
 /// fd00:cbb::/32 followed by the first 96 bits of its ID (32 lowercase hex
-/// characters).
-#[cfg(feature = "tunnel")]
+/// characters). Builds without the tunnel take it too: an intro from away
+/// counts under it.
 pub(crate) fn tunnel_addr(id: &str) -> Option<std::net::Ipv6Addr> {
     if !certs::is_id(id) {
         return None;

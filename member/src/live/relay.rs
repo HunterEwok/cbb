@@ -95,7 +95,7 @@ impl relay::Events for Events {
     fn dial(&self, peer: &str, port: u16) {
         let (Some(l), Some(id)) = (self.live.upgrade(), super::id_of_hex(peer)) else { return };
         std::thread::spawn(move || {
-            if let Err(e) = l.mesh.dial(SocketAddr::from(([127, 0, 0, 1], port)), Some(id))
+            if let Err(e) = l.mesh.dial_away(SocketAddr::from(([127, 0, 0, 1], port)), Some(id))
                 && !l.is_closed()
             {
                 l.logf(&format!(

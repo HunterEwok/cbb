@@ -62,3 +62,28 @@ fn only_a_valid_pair_of_the_counted_root_is_taken() {
     assert_eq!(one.insert_from_unknown(&offered, &[]), 1);
     assert!(!one.contains(&extra.id()) && one.contains(&r.id()));
 }
+
+/// A pair that names the counted root but is signed by another key is
+/// refused on its signatures, before the set tries it.
+#[test]
+fn a_pair_with_forged_signatures_is_refused() {
+    let (g, _, _, side) = forked();
+    let mut one = set_with(&g.root.key, &side, &g.lists);
+    let n = one.len();
+    let other = k("other");
+    let body = |kind| Body { group: g.gid, signer: g.root.hash, seq: 1, prev: None, time_ms: 0, kind, held: false };
+    let forged = [
+        Record::decode(&envelope_of(
+            &other,
+            &body(Kind::Copies { secret_ttl_ms: 0, ttl_ms: 110_000, seen: vec![] }).encode(),
+        ))
+        .unwrap(),
+        Record::decode(&envelope_of(
+            &other,
+            &body(Kind::Copies { secret_ttl_ms: 0, ttl_ms: 60_000, seen: vec![] }).encode(),
+        ))
+        .unwrap(),
+    ];
+    assert_eq!(one.insert_from_unknown(&forged, &[]), 0);
+    assert_eq!(one.len(), n);
+}

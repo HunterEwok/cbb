@@ -554,6 +554,8 @@
     <string name="watch_title">Часы на Wear OS</string>
     <string name="why_admins_conflict_d">На главном устройстве группы примите решение в его оповещениях.</string>
     <string name="why_admins_conflict_t">Два администратора расходятся во мнении об устройстве: группа ждёт решения главного устройства.</string>
+    <string name="why_admits_conflict_d">На главном устройстве впустите устройство сами, удалите его или снимите одного из двух администраторов.</string>
+    <string name="why_admits_conflict_t">Заблокированы, пока главное устройство не решит: %1$s. Два администратора впустили их по-разному.</string>
     <string name="why_alone_d">Включите другое устройство группы.</string>
     <string name="why_alone_t">Связь есть, но других устройств группы нет в сети.</string>
     <string name="why_also">Ещё</string>

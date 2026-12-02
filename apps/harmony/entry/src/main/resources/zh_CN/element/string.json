@@ -360,6 +360,8 @@
     {"name": "watch_replace", "value": "要将密钥交给新手表，请先从设备中移除这块手表。"},
     {"name": "why_admins_conflict_d", "value": "在群组的主设备上，于其提醒中作出决定。"},
     {"name": "why_admins_conflict_t", "value": "两位管理员对一台设备意见不一：群组在等待其主设备决定。"},
+    {"name": "why_admits_conflict_d", "value": "在主设备上亲自接纳该设备、将其移除，或撤销两位管理员中的一位。"},
+    {"name": "why_admits_conflict_t", "value": "在主设备作出决定前已被阻止：%1$s。两位管理员以不同方式接纳了它们。"},
     {"name": "why_alone_d", "value": "打开群组中的另一台设备。"},
     {"name": "why_alone_t", "value": "已连接，但群组中没有其他设备在线。"},
     {"name": "why_also", "value": "另外"},

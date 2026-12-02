@@ -280,11 +280,13 @@ fn next(r: &mut Reader<crate::sys::UnixStream>) -> Result<Message> {
 
 /// Writes the parts the service sends into dir until its last answer: files
 /// and folders by their names, an image as image.png, image.jpg or
-/// image.gif, HTML as clipboard.html. It never replaces a file and makes
-/// nothing executable; made lists what it made, for the caller to remove
-/// on a failure. It returns the copy's top names.
+/// image.gif, HTML as clipboard.html. It never replaces a file, writes
+/// only into dir and the folders it made there, and makes nothing
+/// executable; made lists what it made, for the caller to remove on a
+/// failure. It returns the copy's top names.
 fn save(r: &mut Reader<crate::sys::UnixStream>, dir: &Path, made: &mut Vec<PathBuf>) -> Result<Vec<PathBuf>> {
     let mut top = Vec::new();
+    let mut folders = std::collections::BTreeSet::new();
     loop {
         let m = next(r)?;
         if m.header.done {
@@ -292,6 +294,11 @@ fn save(r: &mut Reader<crate::sys::UnixStream>, dir: &Path, made: &mut Vec<PathB
         }
         let p = m.header.part.ok_or_else(|| Error::msg("the service sent bytes without their part"))?;
         let name = saved_name(&p)?;
+        if let Some((parent, _)) = name.rsplit_once('/')
+            && !folders.contains(parent)
+        {
+            return Err(Error::msg(format!("the copy puts {name} in a folder it does not hold")));
+        }
         let target = name.split('/').fold(dir.to_path_buf(), |t, n| t.join(n));
         if !name.contains('/') {
             top.push(target.clone());
@@ -299,6 +306,7 @@ fn save(r: &mut Reader<crate::sys::UnixStream>, dir: &Path, made: &mut Vec<PathB
         if p.dir {
             std::fs::create_dir(&target).context(format!("cannot make {}", target.display()))?;
             made.push(target);
+            folders.insert(name);
             continue;
         }
         let mut o = std::fs::OpenOptions::new();
@@ -466,5 +474,45 @@ mod tests {
         assert!(saved_name(&p("", "CON.txt")).is_err());
         assert!(saved_name(&p("", "../x")).is_err());
         assert!(saved_name(&p("image/bmp", "")).is_err());
+    }
+
+    /// Saves what `parts` sends into dir, as cbb paste -o does.
+    fn saved(dir: &Path, parts: Vec<Part>) -> Result<Vec<PathBuf>> {
+        let (a, b) = crate::sys::UnixStream::pair().unwrap();
+        let mut w = b;
+        for p in parts {
+            let size = usize::try_from(p.size).unwrap();
+            control::write(&mut w, &Message::new(Header { part: Some(p), ..Default::default() }, Vec::new())).unwrap();
+            if size > 0 {
+                control::write(&mut w, &Message::new(Header::default(), vec![b'x'; size])).unwrap();
+            }
+        }
+        control::write(&mut w, &Message::new(Header { done: true, ..Default::default() }, Vec::new())).unwrap();
+        drop(w);
+        let mut made = Vec::new();
+        let got = save(&mut Reader::new(a), dir, &mut made);
+        if got.is_err() {
+            for p in made.iter().rev() {
+                let _ = std::fs::remove_file(p).or_else(|_| std::fs::remove_dir(p));
+            }
+        }
+        got
+    }
+
+    #[test]
+    fn a_copy_writes_only_into_the_folders_it_made() {
+        let dir = std::env::temp_dir().join(format!("cbb-save-{}", crate::files::random_name()));
+        std::fs::create_dir_all(dir.join("mine")).unwrap();
+        let p = |path: &str, dir: bool, size: i64| Part { path: path.into(), dir, size, ..Default::default() };
+        let top = saved(&dir, vec![p("trip", true, 0), p("trip/a.txt", false, 2), p("trip/in", true, 0)]).unwrap();
+        assert_eq!(top, [dir.join("trip")]);
+        assert_eq!(std::fs::read(dir.join("trip/a.txt")).unwrap(), b"xx");
+        // A folder that was there takes nothing, nor does one the copy does
+        // not hold.
+        assert!(saved(&dir, vec![p("mine/a", false, 1)]).is_err());
+        assert!(saved(&dir, vec![p("mine/d", true, 0)]).is_err());
+        assert!(saved(&dir, vec![p("none/a", false, 1)]).is_err());
+        assert_eq!(std::fs::read_dir(dir.join("mine")).unwrap().count(), 0);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

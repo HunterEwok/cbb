@@ -529,7 +529,7 @@ jobs:
           grep -qx yes /etc/cbb/firewall.answer
           # The service, which holds the group's keys, runs a root-owned copy, never the
           # binary Homebrew's user may replace; the agent runs Homebrew's.
-          service="/Library/Application Support/cbb/bin/cbb"
+          service="/Library/Application Support/cbb-bin/cbb"
           grep -qF "<string>$service</string>" "/Library/LaunchDaemons/$daemon.plist"
           if grep -qF "<string>$opt/bin/cbb</string>" "/Library/LaunchDaemons/$daemon.plist"; then
             echo "the service runs Homebrew's binary" >&2
@@ -659,7 +659,7 @@ jobs:
           sudo /usr/local/bin/cbb status | grep -q 'Not in a group'
           [ ! -e "/Library/Application Support/cbb-package" ]
           # The service's folder is the _cbb account's alone.
-          [ -x /usr/local/bin/cbb-helper ] && sudo test -x "/Library/Application Support/cbb/bin/cbb-helper"
+          [ -x /usr/local/bin/cbb-helper ] && sudo test -x "/Library/Application Support/cbb-bin/cbb-helper"
           sudo sh /usr/local/share/cbb/uninstall.sh --purge
           for f in /Applications/CBB.app /usr/local/bin/cbb /usr/local/bin/cbb-helper "/Library/Application Support/cbb" /Library/LaunchDaemons/tools.cbb.plist; do
             if [ -e "$f" ]; then

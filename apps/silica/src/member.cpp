@@ -16,7 +16,6 @@
 #include <QGuiApplication>
 #include <QMimeData>
 #include <QMimeDatabase>
-#include <QSettings>
 #include <QStandardPaths>
 
 namespace {
@@ -282,23 +281,10 @@ void Member::handGroupKey()
     t->start();
 }
 
-// The clipboard as the app last saw it, as a hash: Aurora has no change
-// count, so opening compares the clipboard with it to tell a copy made
-// since (D-128). It keeps across starts.
-static QString seenHash()
-{
-    return QSettings().value(QStringLiteral("board/seen")).toString();
-}
-
-static QString hashOf(const QString &key)
-{
-    return QString::fromLatin1(QCryptographicHash::hash(key.toUtf8(), QCryptographicHash::Sha256).toHex());
-}
-
-static void seen(const QString &key)
+void Member::seen(const QString &key)
 {
     if (!key.isEmpty())
-        QSettings().setValue(QStringLiteral("board/seen"), hashOf(key));
+        m_seen = key;
 }
 
 void Member::opened()
@@ -335,7 +321,7 @@ void Member::opened()
     if (key.isEmpty() && data && !data->formats().isEmpty())
         return showError({tr("The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB."),
                           QStringLiteral("member: the clipboard holds ") + data->formats().join(QStringLiteral(", "))});
-    const bool moved = !key.isEmpty() && hashOf(key) != seenHash();
+    const bool moved = !key.isEmpty() && key != m_seen;
     seen(key);
     Api::Arena arena;
     cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_clip_opened_tag);

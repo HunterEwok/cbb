@@ -1829,6 +1829,10 @@
         <translation>请群组的所有者恢复它的权限。</translation>
     </message>
     <message>
+        <source>Blocked until the main device decides: %1. Two admins admitted them differently.</source>
+        <translation>在主设备作出决定前已被阻止：%1。两位管理员以不同方式接纳了它们。</translation>
+    </message>
+    <message>
         <source>Bring it home once while the hub is on: then it reaches the hub from anywhere.</source>
         <translation>在中心节点开机时把它带回家一次：之后它在任何地方都能连接中心节点。</translation>
     </message>
@@ -1915,6 +1919,10 @@
     <message>
         <source>On the group's main device, decide in its alerts.</source>
         <translation>在群组的主设备上，于其提醒中作出决定。</translation>
+    </message>
+    <message>
+        <source>On the main device, admit the device yourself, remove it, or remove one of the two admins.</source>
+        <translation>在主设备上亲自接纳该设备、将其移除，或撤销两位管理员中的一位。</translation>
     </message>
     <message>
         <source>Start a group or join one.</source>

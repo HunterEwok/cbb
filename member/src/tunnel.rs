@@ -1849,9 +1849,63 @@ pub(crate) fn own_user(table: &str, from: SocketAddr, to: Option<SocketAddr>) ->
     })
 }
 
+/// The kernel's tables of UDP sockets, IPv4's then IPv6's, or "" where
+/// there are none.
+pub(crate) fn udp_table() -> String {
+    let mut t = std::fs::read_to_string("/proc/net/udp").unwrap_or_default();
+    t.push_str(&std::fs::read_to_string("/proc/net/udp6").unwrap_or_default());
+    t
+}
+
+/// Reports whether the UDP socket that sent from `from`, a loopback
+/// address, belongs to this process's user by table, the text of
+/// /proc/net/udp and /proc/net/udp6: a socket bound to that address, or
+/// to every address, at its port. Where the system has no such table, or
+/// for another kind of address, it cannot tell and says yes.
+pub(crate) fn own_udp(table: &str, from: SocketAddr) -> bool {
+    let SocketAddr::V4(from) = from else { return true };
+    if table.is_empty() {
+        return true;
+    }
+    let port = format!(":{:04X}", from.port());
+    let ip = format!("{:08X}", u32::from_ne_bytes(from.ip().octets()));
+    let ip6: String = from
+        .ip()
+        .to_ipv6_mapped()
+        .octets()
+        .chunks(4)
+        .map(|w| format!("{:08X}", u32::from_ne_bytes([w[0], w[1], w[2], w[3]])))
+        .collect();
+    let me = sys::euid();
+    table.lines().any(|l| {
+        let f: Vec<&str> = l.split_whitespace().collect();
+        f.len() > 7
+            && f[1].strip_suffix(port.as_str()).is_some_and(|a| a == ip || a == ip6 || a.bytes().all(|b| b == b'0'))
+            && f[7].parse::<u32>().ok() == Some(me)
+    })
+}
+
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+
+    /// A datagram's sender counts as this user's only by a socket of this
+    /// user at its port, bound to its address or to every address.
+    #[test]
+    fn a_udp_sender_is_this_users_by_the_table() {
+        let me = sys::euid();
+        let other = me + 1;
+        let from = SocketAddr::from(([127, 0, 0, 1], 51820));
+        let head = "  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode\n";
+        let line = |local: &str, uid: u32| {
+            format!("{head}   0: {local} 00000000:0000 07 00000000:00000000 00:00000000 00000000 {uid:5} 0 1 2\n")
+        };
+        assert!(own_udp(&line("0100007F:CA6C", me), from));
+        assert!(own_udp(&line("00000000:CA6C", me), from));
+        assert!(!own_udp(&line("0100007F:CA6C", other), from));
+        assert!(!own_udp(&line("0100007F:CA6D", me), from));
+        assert!(own_udp("", from), "no table: it cannot tell");
+    }
 
     std::thread_local! {
         /// The session age at which the links this thread starts rekey.

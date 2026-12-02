@@ -554,6 +554,8 @@
     <string name="watch_title">שעון Wear OS</string>
     <string name="why_admins_conflict_d">במכשיר הראשי של הקבוצה, החליטו בהתראות שלו.</string>
     <string name="why_admins_conflict_t">שני מנהלים חלוקים לגבי מכשיר: הקבוצה ממתינה למכשיר הראשי שלה.</string>
+    <string name="why_admits_conflict_d">במכשיר הראשי, קבלו את המכשיר בעצמכם, הסירו אותו או הסירו אחד משני המנהלים.</string>
+    <string name="why_admits_conflict_t">חסומים עד שהמכשיר הראשי יחליט: %1$s. שני מנהלים קיבלו אותם בצורה שונה.</string>
     <string name="why_alone_d">הפעילו מכשיר אחר של הקבוצה.</string>
     <string name="why_alone_t">יש חיבור, אבל אף מכשיר אחר בקבוצה לא מחובר.</string>
     <string name="why_also">עוד</string>

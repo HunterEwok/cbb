@@ -287,6 +287,7 @@ details** is on, each row also shows its code and `detail` text.
 | `recovery_fork` | `stop` | — | Recovery key signed two changes at one step; group halted permanently. |
 | `root_two_histories` | `stop` | — | Main device key signed two histories; group waits for main device resolution or recovery. |
 | `admins_conflict` | `stop` | — | Two admins conflict over a device; main device must resolve. |
+| `admits_conflict` | `warn` | `devices` | Two admins admitted these devices differently, so they count for nothing until the main device admits each itself, removes it, or removes one of the two admins. |
 | `owner_disagrees` | `stop` | `devices` | Peers follow a different main device; leave and join again. |
 | `frozen` | `stop` | — | Group records froze this device's keys. |
 | `nothing_here` | `stop` | — | Group records grant this device no clipboard exchange. |
@@ -693,7 +694,8 @@ restricted settings** before Android lets the user enable an accessibility servi
 - **Send** shortcut of the app's icon (`res/xml/shortcuts.xml`, opening `OutsideSendActivity`):
   in the menu of a long press on the icon, and its own icon once dragged to the home screen, so the
   launcher lists one app. Gesture apps that start shortcuts can use it. Launches from the home
-  screen or system UI sync immediately; launches from any other app prompt with **Always for this
+  screen the user chose or the system UI sync immediately; launches from any other app, even one
+  that says it is a home screen, and a Share without text prompt with **Always for this
   app** so another app cannot silently pull group copies onto the clipboard.
 - System accessibility button or gesture when **Clipboard sync** is enabled.
 - Opening the app (opening-app rule).

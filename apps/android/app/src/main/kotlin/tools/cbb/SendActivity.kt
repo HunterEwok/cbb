@@ -72,8 +72,9 @@ open class SendActivity : Activity() {
         }
         when {
             app != null && app in model.settings.allowedApps -> send(text)
-            // The launcher entry, from the home screen or Quick Tap.
-            text == null && app != null && app in system() -> send(null)
+            // The launcher entry, from the home screen or Quick Tap; a Share
+            // without text is asked about like any other.
+            text == null && intent.action != Intent.ACTION_SEND && app != null && app in system() -> send(null)
             else -> ask(text, app)
         }
     }
@@ -166,11 +167,14 @@ open class SendActivity : Activity() {
         return r.host?.takeIf { r.scheme == "android-app" && it.isNotEmpty() && it != packageName }
     }
 
-    /** The home screens and the system, which open the launcher entry. */
+    /**
+     * The home screen the user chose and the system, which open the launcher
+     * entry; any other app that merely says it is a home screen is asked.
+     */
     private fun system(): Set<String> {
         val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-        val homes = packageManager.queryIntentActivities(home, PackageManager.MATCH_DEFAULT_ONLY).map { it.activityInfo.packageName }
-        return homes.toSet() + setOf("android", "com.android.systemui")
+        val chosen = packageManager.resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
+        return setOfNotNull(chosen) + setOf("android", "com.android.systemui")
     }
 
     private fun label(pkg: String): String =
@@ -220,8 +224,8 @@ open class SendActivity : Activity() {
 /**
  * The exported entries: Share, the selection menu and the Send shortcut of
  * the app's icon. Any app can open it, so it asks first, unless the user
- * allowed that app always, or the home screen or the system opened the
- * shortcut.
+ * allowed that app always, or the home screen the user chose or the system
+ * opened the shortcut.
  */
 class OutsideSendActivity : SendActivity() {
     override val outside = true
