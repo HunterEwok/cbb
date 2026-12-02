@@ -388,6 +388,39 @@ public:
         return m_f->C_GenerateKeyPair(m_session, &gen, pubT, 6, privT, 7, pub, priv);
     }
 
+    // A token secret key for HMAC-SHA256, sensitive and never extractable.
+    CK_RV generateSecret(CK_OBJECT_HANDLE *h, QByteArray label)
+    {
+        CK_BBOOL yes = 1, no = 0;
+        CK_ULONG cls = CKO_SECRET_KEY, type = CKK_GENERIC_SECRET, len = 32;
+        CK_ATTRIBUTE t[] = {
+            {CKA_CLASS, &cls, sizeof cls},
+            {CKA_KEY_TYPE, &type, sizeof type},
+            {CKA_VALUE_LEN, &len, sizeof len},
+            {CKA_TOKEN, &yes, 1},
+            {CKA_PRIVATE, &yes, 1},
+            {CKA_SIGN, &yes, 1},
+            {CKA_SENSITIVE, &yes, 1},
+            {CKA_EXTRACTABLE, &no, 1},
+            {CKA_LABEL, label.data(), CK_ULONG(label.size())},
+        };
+        CK_MECHANISM gen = {CKM_GENERIC_SECRET_KEY_GEN, nullptr, 0};
+        return m_f->C_GenerateKey(m_session, &gen, t, 9, h);
+    }
+
+    QByteArray hmac(CK_OBJECT_HANDLE key, const QByteArray &data, CK_RV *rv)
+    {
+        CK_MECHANISM m = {CKM_SHA256_HMAC, nullptr, 0};
+        unsigned char mac[32];
+        CK_ULONG len = sizeof mac;
+        *rv = m_f->C_SignInit(m_session, &m, key);
+        if (*rv == CKR_OK)
+            *rv = m_f->C_Sign(m_session, bytes(data), CK_ULONG(data.size()), mac, &len);
+        QByteArray out = *rv == CKR_OK && len == sizeof mac ? QByteArray(reinterpret_cast<const char *>(mac), int(len)) : QByteArray();
+        std::memset(mac, 0, sizeof mac);
+        return out;
+    }
+
     CK_RV destroy(CK_OBJECT_HANDLE h) { return m_f->C_DestroyObject(m_session, h); }
 
     bool flag(CK_OBJECT_HANDLE h, CK_ULONG type)
@@ -911,6 +944,39 @@ void dropAdminPin()
 {
     QMutexLocker l(&keptLock);
     kept.reset();
+}
+
+QByteArray folderKey(Failure *failure)
+{
+    Token token;
+    if (token.openMember(failure) != State::Ready)
+        return QByteArray();
+    const QByteArray label = QByteArrayLiteral("cbb-folder");
+    QVector<CK_OBJECT_HANDLE> keys = token.find(CKO_SECRET_KEY, label);
+    if (keys.isEmpty()) {
+        CK_OBJECT_HANDLE h = 0;
+        const CK_RV rv = token.generateSecret(&h, label);
+        if (rv != CKR_OK) {
+            *failure = {QCoreApplication::translate("Errors", "The phone's secure element did not make a key."), QStringLiteral("tee: C_GenerateKey folder: %1").arg(hex(rv))};
+            return QByteArray();
+        }
+        keys.append(h);
+    }
+    if (keys.size() != 1) {
+        *failure = {QCoreApplication::translate("Errors", "The phone's secure element holds a broken key."),
+                    QStringLiteral("tee: %1 secret keys labelled %2").arg(keys.size()).arg(QLatin1String(label))};
+        return QByteArray();
+    }
+    if (!token.flag(keys.first(), CKA_TOKEN) || !token.flag(keys.first(), CKA_NEVER_EXTRACTABLE) || !token.flag(keys.first(), CKA_ALWAYS_SENSITIVE)) {
+        *failure = {QCoreApplication::translate("Errors", "The phone's key is not kept in its secure element."),
+                    QStringLiteral("tee: the folder's key is not a token key that is never extractable and always sensitive")};
+        return QByteArray();
+    }
+    CK_RV rv = 0;
+    const QByteArray key = token.hmac(keys.first(), QByteArrayLiteral("cbb folder key"), &rv);
+    if (key.size() != 32)
+        *failure = {QCoreApplication::translate("Errors", "The phone's secure element did not answer."), QStringLiteral("tee: C_Sign folder: %1").arg(hex(rv))};
+    return key;
 }
 
 bool forget(Failure *failure)

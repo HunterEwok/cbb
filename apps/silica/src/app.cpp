@@ -36,9 +36,16 @@ class KeyThread : public QThread
 {
 public:
     KeyStore::Key key;
+    QByteArray folderKey;
+    Failure folderFailure;
 
 protected:
-    void run() override { key = KeyStore::ensure(KeyStore::Which::Member); }
+    void run() override
+    {
+        key = KeyStore::ensure(KeyStore::Which::Member);
+        if (key.state == KeyStore::State::Ready)
+            folderKey = KeyStore::folderKey(&folderFailure);
+    }
 };
 
 // Asks the key store about the admin PIN, or hands it one, off the GUI
@@ -280,6 +287,9 @@ void App::setUpKey()
     auto *thread = new KeyThread;
     connect(thread, &QThread::finished, this, [this, thread]() {
         const KeyStore::Key key = thread->key;
+        m_folderKey = thread->folderKey;
+        if (!thread->folderFailure.isNull())
+            Errors::log(QStringLiteral("key: the folder's key: %1 | %2").arg(thread->folderFailure.message, thread->folderFailure.details));
         thread->deleteLater();
         m_busy = false;
         if (key.state == KeyStore::State::Ready) {
@@ -1178,6 +1188,7 @@ void App::startMember()
     cfg.osVersion = system();
     cfg.version = version();
     cfg.deviceKey = m_publicKey;
+    cfg.folderKey = m_folderKey;
     cfg.keysInFile = KeyStore::store() == QStringLiteral("file");
     // The recovery key on a YubiKey, through the system's pcscd.
     cfg.host << QStringLiteral("recovery.card");

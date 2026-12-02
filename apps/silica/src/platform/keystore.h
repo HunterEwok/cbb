@@ -103,6 +103,17 @@ void dropAdminPin();
 // key. Missing keys are no failure. Blocks; call it off the GUI thread.
 bool forget(Failure *failure);
 
+// The key that wraps the engine folder's local key (EngineConfig.folder_key,
+// 32 bytes), so that the folder's files alone open nothing. On Aurora it is
+// HMAC-SHA256 of a fixed label under a secret key in the app's OP-TEE token
+// that never leaves it, made the first time: the same 32 bytes every time
+// while that key is there. The file store (Sailfish OS, Aurora 4) has
+// nothing safer than the folder itself and gives an empty key with no
+// failure. Empty with failure set when the TEE did not answer: the engine
+// then opens nothing a key wrapped, and the key is never made again over one
+// that is there. Blocks; call it off the GUI thread.
+QByteArray folderKey(Failure *failure);
+
 // ECDSA's raw r||s, as PKCS#11 gives it, in DER.
 QByteArray derSignature(const QByteArray &raw);
 

@@ -9,8 +9,11 @@
 #include <huks/native_huks_param.h>
 #include <huks/native_huks_type.h>
 
+#include <sys/random.h>
+
 #include <algorithm>
 #include <chrono>
+#include <cstdio>
 #include <cstring>
 #include <fstream>
 #include <mutex>
@@ -22,6 +25,7 @@ namespace {
 
 const char memberAlias[] = "cbb-member";
 const char adminAlias[] = "cbb-admin";
+const char folderAlias[] = "cbb-folder";
 
 std::string aliasOf(Which which)
 {
@@ -176,6 +180,139 @@ bool forget(Failure *failure)
             return false;
         }
     }
+    return true;
+}
+
+namespace {
+
+// The folder key's file: the nonce, the sealed key and GCM's tag.
+constexpr size_t folderKeyLen = 32, nonceLen = 12, tagLen = 16;
+const char folderAAD[] = "cbb folder key";
+
+std::vector<OH_Huks_Param> aesParams(uint32_t purpose)
+{
+    return {
+        uintParam(OH_HUKS_TAG_ALGORITHM, OH_HUKS_ALG_AES),
+        uintParam(OH_HUKS_TAG_KEY_SIZE, OH_HUKS_AES_KEY_SIZE_256),
+        uintParam(OH_HUKS_TAG_PURPOSE, purpose),
+        uintParam(OH_HUKS_TAG_PADDING, OH_HUKS_PADDING_NONE),
+        uintParam(OH_HUKS_TAG_BLOCK_MODE, OH_HUKS_MODE_GCM),
+    };
+}
+
+OH_Huks_Param blobParam(uint32_t tag, const uint8_t *data, size_t n)
+{
+    OH_Huks_Param p{};
+    p.tag = tag;
+    p.blob = {uint32_t(n), const_cast<uint8_t *>(data)};
+    return p;
+}
+
+// Seals (encrypt) or opens in with the folder's HUKS key, nonce and, to
+// open, tag; out gets the sealed bytes and the tag, or the key.
+OH_Huks_Result aesOnce(bool encrypt, const uint8_t *nonce, const uint8_t *tag, const uint8_t *in, size_t inLen, uint8_t *out,
+                       uint32_t *outLen)
+{
+    std::vector<OH_Huks_Param> ps = aesParams(encrypt ? OH_HUKS_KEY_PURPOSE_ENCRYPT : OH_HUKS_KEY_PURPOSE_DECRYPT);
+    ps.push_back(blobParam(OH_HUKS_TAG_NONCE, nonce, nonceLen));
+    ps.push_back(blobParam(OH_HUKS_TAG_ASSOCIATED_DATA, reinterpret_cast<const uint8_t *>(folderAAD), sizeof(folderAAD) - 1));
+    if (!encrypt)
+        ps.push_back(blobParam(OH_HUKS_TAG_AE_TAG, tag, tagLen));
+    Params params(ps.data(), uint32_t(ps.size()));
+    OH_Huks_Result r{};
+    if (!params.get()) {
+        r.errorCode = OH_HUKS_ERR_CODE_INTERNAL_ERROR;
+        return r;
+    }
+    OH_Huks_Blob alias = blobOf(folderAlias);
+    uint8_t handleBytes[8] = {};
+    OH_Huks_Blob handle{sizeof(handleBytes), handleBytes};
+    r = OH_Huks_InitSession(&alias, params.get(), &handle, nullptr);
+    if (r.errorCode != OH_HUKS_SUCCESS)
+        return r;
+    OH_Huks_Blob inBlob{uint32_t(inLen), const_cast<uint8_t *>(in)};
+    OH_Huks_Blob outBlob{*outLen, out};
+    r = OH_Huks_FinishSession(&handle, params.get(), &inBlob, &outBlob);
+    *outLen = outBlob.size;
+    return r;
+}
+
+} // namespace
+
+bool folderKey(const std::string &path, std::vector<uint8_t> *key, Failure *failure)
+{
+    OH_Huks_Blob alias = blobOf(folderAlias);
+    Params empty(nullptr, 0);
+    OH_Huks_Result r = OH_Huks_IsKeyItemExist(&alias, empty.get());
+    std::ifstream in(path, std::ios::binary);
+    std::vector<uint8_t> file((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    const bool had = in.is_open();
+    in.close();
+    if (had) {
+        // Never a new key over a file that does not open: the folder's
+        // local key is wrapped with the old one.
+        if (r.errorCode != OH_HUKS_SUCCESS) {
+            *failure = {"The phone's keystore did not answer.", why("look for the folder's key", r)};
+            return false;
+        }
+        if (file.size() != nonceLen + folderKeyLen + tagLen) {
+            *failure = {"The phone's keystore did not answer.", "huks: the folder's key file has " + std::to_string(file.size()) + " bytes"};
+            return false;
+        }
+        std::vector<uint8_t> out(folderKeyLen + tagLen);
+        uint32_t outLen = uint32_t(out.size());
+        r = aesOnce(false, file.data(), file.data() + nonceLen + folderKeyLen, file.data() + nonceLen, folderKeyLen, out.data(), &outLen);
+        if (r.errorCode != OH_HUKS_SUCCESS || outLen != folderKeyLen) {
+            *failure = {"The phone's keystore did not answer.", why("open the folder's key", r)};
+            return false;
+        }
+        key->assign(out.begin(), out.begin() + folderKeyLen);
+        std::fill(out.begin(), out.end(), 0);
+        return true;
+    }
+    if (r.errorCode == OH_HUKS_ERR_CODE_ITEM_NOT_EXIST) {
+        std::vector<OH_Huks_Param> gen = aesParams(OH_HUKS_KEY_PURPOSE_ENCRYPT | OH_HUKS_KEY_PURPOSE_DECRYPT);
+        Params params(gen.data(), uint32_t(gen.size()));
+        if (params.get()) {
+            r = OH_Huks_GenerateKeyItem(&alias, params.get(), nullptr);
+        } else {
+            r = OH_Huks_Result{};
+            r.errorCode = OH_HUKS_ERR_CODE_INTERNAL_ERROR;
+        }
+    }
+    if (r.errorCode != OH_HUKS_SUCCESS) {
+        *failure = {"The phone could not make its key.", why("make the folder's key", r)};
+        return false;
+    }
+    std::vector<uint8_t> fresh(folderKeyLen), nonce(nonceLen);
+    if (getrandom(fresh.data(), fresh.size(), 0) != ssize_t(fresh.size()) || getrandom(nonce.data(), nonce.size(), 0) != ssize_t(nonce.size())) {
+        *failure = {"The phone could not make its key.", "huks: no random bytes for the folder's key"};
+        return false;
+    }
+    std::vector<uint8_t> sealed(folderKeyLen + tagLen);
+    uint32_t sealedLen = uint32_t(sealed.size());
+    r = aesOnce(true, nonce.data(), nullptr, fresh.data(), fresh.size(), sealed.data(), &sealedLen);
+    if (r.errorCode != OH_HUKS_SUCCESS || sealedLen != folderKeyLen + tagLen) {
+        *failure = {"The phone could not make its key.", why("seal the folder's key", r)};
+        return false;
+    }
+    // Whole or not at all: written beside, then renamed over.
+    const std::string tmp = path + ".new";
+    {
+        std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+        out.write(reinterpret_cast<const char *>(nonce.data()), std::streamsize(nonce.size()));
+        out.write(reinterpret_cast<const char *>(sealed.data()), std::streamsize(sealedLen));
+        if (!out.good()) {
+            *failure = {"The phone could not make its key.", "huks: writing " + tmp + " failed"};
+            return false;
+        }
+    }
+    if (std::rename(tmp.c_str(), path.c_str()) != 0) {
+        *failure = {"The phone could not make its key.", "huks: renaming " + tmp + " failed"};
+        return false;
+    }
+    *key = fresh;
+    std::fill(fresh.begin(), fresh.end(), 0);
     return true;
 }
 

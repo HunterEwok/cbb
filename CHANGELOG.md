@@ -46,6 +46,10 @@ All notable changes to cbb are documented in this file. The format follows
   keychain or behind a Keystore key (`EngineConfig.folder_key`), so the folder alone opens
   nothing; a key kept in the clear is wrapped at the next start. The iPhone keeps its folders
   out of the device's backups.
+- The HarmonyOS and Aurora OS 5 apps wrap their engine folder's local key too: HarmonyOS with a
+  key sealed by HUKS, Aurora OS 5 with a key derived inside the app's OP-TEE token.
+- The HarmonyOS app commits its `ohpm` lock files, so a build installs the versions and hashes
+  they name.
 - The iPhone's member key lives in the Secure Enclave, signing without Face ID; a keychain
   key from an earlier version is made again there while the phone is in no group, and a
   simulator's keychain key goes to the group as a key in a file.

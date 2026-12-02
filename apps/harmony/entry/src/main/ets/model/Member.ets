@@ -23,7 +23,7 @@ import { Engine, failureOf, hex, unhex } from '../core/Engine';
 import { Errors, Failure } from '../core/Errors';
 import { OS, osVersion } from '../core/Phone';
 import { t } from '../core/Text';
-import { ensure } from '../core/Keys';
+import { ensure, folderKey } from '../core/Keys';
 
 // The most bytes the phone fetches of a copy, or sends of shared files.
 const MAX_FETCH_BYTES: number = 200 * 1024 * 1024;
@@ -315,6 +315,19 @@ export class Member {
     }
   }
 
+  // The key that wraps the folder's local key, kept in the folder sealed by
+  // HUKS (the file folder-key), so the files alone open nothing. Empty
+  // when HUKS cannot open it now: the engine then opens nothing a key wrapped,
+  // and a key is never made over one that did not open.
+  private async folderKey(dir: string): Promise<Uint8Array> {
+    const kept = await folderKey(`${dir}/folder-key`);
+    if (kept.ok === undefined) {
+      Errors.log(`the folder's key: ${(kept.failure as Failure).message} | ${(kept.failure as Failure).details}`);
+      return new Uint8Array(0);
+    }
+    return new Uint8Array(fromBase64(kept.ok.key));
+  }
+
   private async begin(dir: string, name: string): Promise<void> {
     this.dir = dir;
     // Nothing reaches the files received before the app started: they go.
@@ -328,7 +341,7 @@ export class Member {
     const config: cbb.api.v1.IEngineConfig = {
       dir: dir, name: name, os: OS, osVersion: osVersion(), version: AppStorage.get<string>('version') ?? '',
       errors: Errors.showDetails() ? cbb.api.v1.ErrorMode.DEBUG : cbb.api.v1.ErrorMode.RELEASE,
-      deviceKey: this.deviceKey, host: ['recovery.card'], noMdns: false
+      deviceKey: this.deviceKey, host: ['recovery.card'], noMdns: false, folderKey: await this.folderKey(dir)
     };
     const opened = await Engine.open(config, this.deviceKey, new Uint8Array(0), {
       event: (e: cbb.api.v1.Event) => this.event(e),

@@ -18,6 +18,7 @@
 
 #include <napi/native_api.h>
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstring>
@@ -376,6 +377,21 @@ napi_value setAuth(napi_env env, napi_callback_info info)
     return undefined(env);
 }
 
+// Standard base64 of bytes.
+std::string base64(const std::vector<uint8_t> &p)
+{
+    static const char abc[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    std::string b64;
+    for (size_t i = 0; i < p.size(); i += 3) {
+        const uint32_t n = uint32_t(p[i]) << 16 | (i + 1 < p.size() ? uint32_t(p[i + 1]) << 8 : 0) | (i + 2 < p.size() ? p[i + 2] : 0);
+        b64 += abc[n >> 18 & 63];
+        b64 += abc[n >> 12 & 63];
+        b64 += i + 1 < p.size() ? abc[n >> 6 & 63] : '=';
+        b64 += i + 2 < p.size() ? abc[n & 63] : '=';
+    }
+    return b64;
+}
+
 // keyEnsure(which: 'member' | 'admin'): Promise<string>, {"ok":{"public","created"}}
 // with the point base64, or the core's error shape.
 napi_value keyEnsure(napi_env env, napi_callback_info info)
@@ -387,17 +403,24 @@ napi_value keyEnsure(napi_env env, napi_callback_info info)
         keys::Failure f;
         if (!keys::ensure(which, &key, &f))
             return errorAnswer(f);
-        static const char abc[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-        std::string b64;
-        const auto &p = key.point;
-        for (size_t i = 0; i < p.size(); i += 3) {
-            const uint32_t n = uint32_t(p[i]) << 16 | (i + 1 < p.size() ? uint32_t(p[i + 1]) << 8 : 0) | (i + 2 < p.size() ? p[i + 2] : 0);
-            b64 += abc[n >> 18 & 63];
-            b64 += abc[n >> 12 & 63];
-            b64 += i + 1 < p.size() ? abc[n >> 6 & 63] : '=';
-            b64 += i + 2 < p.size() ? abc[n & 63] : '=';
-        }
-        return std::string("{\"ok\":{\"public\":\"") + b64 + "\",\"created\":" + (key.created ? "true" : "false") + "}}";
+        return std::string("{\"ok\":{\"public\":\"") + base64(key.point) + "\",\"created\":" + (key.created ? "true" : "false") + "}}";
+    });
+}
+
+// folderKey(path: string): Promise<string>, {"ok":{"key"}} with the folder's
+// key base64 (keys::folderKey), or the core's error shape.
+napi_value folderKey(napi_env env, napi_callback_info info)
+{
+    Args a(env, info);
+    const std::string path = stringOf(env, a.v[0]);
+    return laterString(env, [path]() {
+        std::vector<uint8_t> key;
+        keys::Failure f;
+        if (!keys::folderKey(path, &key, &f))
+            return errorAnswer(f);
+        std::string answer = std::string("{\"ok\":{\"key\":\"") + base64(key) + "\"}}";
+        std::fill(key.begin(), key.end(), 0);
+        return answer;
     });
 }
 
@@ -642,6 +665,7 @@ napi_value init(napi_env env, napi_value exports)
         {"setAuth", nullptr, setAuth, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"keyEnsure", nullptr, keyEnsure, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"keyForget", nullptr, keyForget, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"folderKey", nullptr, folderKey, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"setCard", nullptr, setCard, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"qrRead", nullptr, qrRead, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"engineOpen", nullptr, engineOpen, nullptr, nullptr, nullptr, napi_default, nullptr},

@@ -835,6 +835,11 @@ app therefore uses an app-specific PIN enforced by OP-TEE wherever iPhone uses F
   second token in slot `"APP"`, initialized with the user's PIN and an SO PIN that is replaced with
   an unstored random value once the user's PIN succeeds (verified directly against the token rather
   than clearable app settings). Other apps cannot access either token.
+- **Folder key (`KeyStore::folderKey`):** The member token also holds a secret key `cbb-folder`,
+  never extractable; HMAC-SHA256 under it of a fixed label is the 32-byte key that wraps the
+  engine folder's local key (`EngineConfig.folder_key`), so the folder's files alone open
+  nothing. The file store of Sailfish OS and Aurora 4 gives no folder key: a key beside the
+  folder would guard it no better than the folder's own permissions.
 - **PIN rules and prompts (`src/pinrule.h`, `tests/pinrule_test.cpp`):** Required before generating
   or signing with the admin key (creating a group, adding devices, device admin actions, main-device
   settings, changing the main device). A new or changed PIN must be 6 to 64 digits and pass
@@ -979,7 +984,10 @@ sync, Lab, and `Before06.ets` for incompatible pre-`group.cbor` directories.
 - **Keys (`cpp/keys.cpp`, `ets/core/Keys.ets`):** P-256 keys in HUKS inside the TEE (level
   `hardware`). The member key signs silently; the admin/root key requires User Authentication Kit
   (face, fingerprint, or PIN at ATL3) with a 30-second auth timeout (`tokenReuse = 25` s) so
-  multi-signature operations prompt once.
+  multi-signature operations prompt once. The key that wraps the engine folder's local key
+  (`EngineConfig.folder_key`, `Keys.folderKey`) is 32 random bytes in `${filesDir}/folder-key`,
+  sealed with AES-256-GCM by the HUKS key `cbb-folder` that never leaves the TEE; a file that is
+  there but does not open is never replaced by a new key.
 - **Clipboard and Share (`common/Clipboard.ets`, `common/Share.ets`, `shareextability/`,
   `model/ShareQueue.ets`):** Incoming copies write freely while in the foreground (secrets set
   `ShareOption.LOCALDEVICE` and clear on TTL if unchanged). Reading the clipboard uses the system
