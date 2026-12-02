@@ -49,7 +49,7 @@ object Clipboard {
      * keyboards' password fields mark it, and as this app marks a received
      * secret. Automatic sending leaves such a copy on the phone, as the
      * computers leave the password managers' marks; the button still sends
-     * it, since the user asks for it.
+     * it, since the user asks for it, and sends it as a secret.
      */
     fun sensitive(context: Context): Boolean {
         val cm = context.getSystemService(ClipboardManager::class.java)
@@ -87,7 +87,8 @@ object Clipboard {
      * read back.
      */
     sealed class Board {
-        data class Text(val text: String) : Board()
+        /** A text; [secret] when the copy is marked sensitive, so that it goes to the group as a secret. */
+        data class Text(val text: String, val secret: Boolean = false) : Board()
 
         class Image(val image: Images.Copied) : Board()
 
@@ -173,7 +174,7 @@ object Clipboard {
             } ?: throw Unreadable("the image on the clipboard is too large or not one Android can read: $type")
             return Board.Image(image)
         }
-        item.text?.let { return Board.Text(it.toString()) }
+        item.text?.let { return Board.Text(it.toString(), secret = sensitive(d)) }
         throw Unreadable("items=${clip.itemCount} types=${(0 until d.mimeTypeCount).map { d.getMimeType(it) }}")
     }
 

@@ -1645,6 +1645,7 @@ export namespace cbb {
                 noMdns?: (boolean|null);
                 fake?: (cbb.api.v1.EngineConfig.IFake|null);
                 keysInFile?: (boolean|null);
+                folderKey?: (Uint8Array|null);
             }
 
             class EngineConfig implements IEngineConfig {
@@ -1662,6 +1663,7 @@ export namespace cbb {
                 public noMdns: boolean;
                 public fake?: (cbb.api.v1.EngineConfig.IFake|null);
                 public keysInFile: boolean;
+                public folderKey: Uint8Array;
                 public static create(properties?: cbb.api.v1.IEngineConfig): cbb.api.v1.EngineConfig;
                 public static encode(message: cbb.api.v1.IEngineConfig, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.EngineConfig;

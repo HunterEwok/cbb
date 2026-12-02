@@ -145,7 +145,6 @@ targets:
         CFBundleLocalizations: [en, zh-Hans, es, ru, ar, sw, he, hi]
         NSBonjourServices: [_cbb._tcp]
         NSLocalNetworkUsageDescription: CBB finds your computers on the home network to send them what you share.
-        CBBSharedKeychain: $(CBB_SHARED_KEYCHAIN)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.share-services
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController

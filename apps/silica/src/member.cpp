@@ -316,6 +316,9 @@ void Member::opened()
     } else {
         key = QGuiApplication::clipboard()->text();
     }
+    // A text a password manager marked (KDE's hint, any value) goes to the
+    // group as a secret.
+    const bool secret = data && data->hasFormat(QStringLiteral("x-kde-passwordManagerHint"));
     // Something the app does not send (files, or another type) stays as
     // it is, rather than the group's copy going over it.
     if (key.isEmpty() && data && !data->formats().isEmpty())
@@ -339,7 +342,7 @@ void Member::opened()
         if (!png.isEmpty())
             sendImage(png);
         else
-            sendBoardText(key);
+            sendBoardText(key, secret);
         return;
     }
     if (b.has_copy)
@@ -364,17 +367,18 @@ void Member::copyReceived()
         take(a->result.clip_current.copy);
 }
 
-void Member::sendBoardText(const QString &text)
+void Member::sendBoardText(const QString &text, bool secret)
 {
     Api::Arena arena;
     cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_clip_send_tag);
     r.op.clip_send.text = arena.str(text);
+    r.op.clip_send.secret = secret;
     Api::Response a(cbb_api_v1_Response_fields);
     Failure failure;
     if (!ask(r, a, &failure))
         return showError(failure);
     m_error.clear();
-    setLast(text, false);
+    setLast(text, secret);
 }
 
 void Member::sendText(const QString &text)

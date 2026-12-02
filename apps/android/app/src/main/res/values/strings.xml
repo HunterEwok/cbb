@@ -141,7 +141,7 @@
     <string name="error_old_key">This phone\'s group key was made by an earlier version of the app. Leave the group on this phone and set it up again.</string>
     <string name="error_paste_refused">The device did not paste.</string>
     <string name="error_refused">The computer refused. Run cbb pair on it again.</string>
-    <string name="error_root_leaves">This phone is the group\'s main device, and the group has other devices. Remove them first, or let an admin phone move the group to itself.</string>
+    <string name="error_root_leaves">This phone is the group\'s main device, and the group has other devices. Remove them first, or move the group to another device with its recovery key.</string>
     <string name="error_rootless">This computer is installed without root, so any of its programs can read its keys. It can never be an admin.</string>
     <string name="error_timed_out">No phone scanned the code in five minutes. Try again.</string>
     <string name="error_too_many_codes">Too many wrong codes. Try again with a new code.</string>
@@ -287,7 +287,7 @@
     <string name="make_admin_body">It can then add and remove devices with cbb pair and cbb remove. Its keys sit in a file on the computer: whoever copies that file can act as an admin until another admin removes it. Do this only for a computer you keep safe.</string>
     <string name="make_admin_files_body">The group then lets keys in files be admins and hubs (Settings, Admin keys).</string>
     <string name="make_admin_hardware_body">It can then add and remove devices with cbb pair and cbb remove. Its keys are in its hardware, which never lets them out.</string>
-    <string name="make_admin_phone_body">It can then add and remove devices, and move the group to itself if this phone is lost.</string>
+    <string name="make_admin_phone_body">It can then add and remove devices.</string>
     <string name="make_admin_title">Make %1$s an admin?</string>
     <string name="make_hub">Make it a hub</string>
     <string name="make_hub_body">Your devices then reach the group through it when they are away from home, through the project\'s forwarder at cbb.tools. Sync away from home must be on there already; only its own user turns it on.</string>
@@ -374,7 +374,7 @@
     <string name="push_neutral">New in your group. Open the app.</string>
     <string name="push_new_copy">New copy</string>
     <string name="push_no_distributor">No UnifiedPush distributor is installed. Install one, such as ntfy, to be notified while the app is closed.</string>
-    <string name="push_note">A sealed notice goes through your phone\'s push service; only this phone opens it, and neither that service nor CBB\'s sees your copies.</string>
+    <string name="push_note">A sealed notice goes through your phone\'s push service; only this phone opens it, and neither that service nor CBB\'s sees your copies. They learn this phone\'s push token, the address of the device that sends it and when.</string>
     <string name="push_problem">Notifications while the app is closed could not be set up.</string>
     <string name="push_secret">A secret was copied. Open the app to see it.</string>
     <string name="push_switch">Notify me when the app is closed</string>
@@ -440,7 +440,6 @@
     <string name="relay_with">At the relay; devices of the group there: %1$d.</string>
     <string name="remove">Remove</string>
     <string name="remove_body">It will no longer sync with your devices. To add it again, scan its QR code again.</string>
-    <string name="remove_root_body">It made the group. This phone moves the group to itself with a new key, and the other devices follow it.</string>
     <string name="remove_title">Remove %1$s?</string>
     <string name="removed">Removed. The other devices refuse it from now on.</string>
     <string name="removed_self_text">The group\'s devices refuse it now. Leave the group to delete its keys here; then it can join a group again.</string>

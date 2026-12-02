@@ -1090,6 +1090,13 @@ pub struct EngineConfig {
     /// hardware (the group records the device's key level).
     #[prost(bool, tag = "13")]
     pub keys_in_file: bool,
+    /// 32 bytes the host keeps in its system's key store for this device
+    /// only (the iPhone's keychain, Android's Keystore), never in dir: the
+    /// engine wraps the key its files are sealed under with it, so that dir
+    /// alone, as a backup carries it, opens nothing. Empty for a host with
+    /// no key store; the same key at every open.
+    #[prost(bytes = "vec", tag = "14")]
+    pub folder_key: ::prost::alloc::vec::Vec<u8>,
 }
 /// Nested message and enum types in `EngineConfig`.
 pub mod engine_config {

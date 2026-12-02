@@ -62,8 +62,10 @@ bool memberTokenKnown()
 }
 // The tries Aurora's TA gives a user PIN before it locks (measured).
 const int pinTries = 7;
-// How long the admin token stays logged in after its last use.
-const qint64 pinHoldMs = 5 * 60 * 1000;
+// How long the admin token stays logged in after its last use: 30 seconds,
+// as a confirmation lasts on every device (docs/design.md, "Confirming admin
+// actions").
+const qint64 pinHoldMs = 30 * 1000;
 
 QString hex(CK_RV rv) { return QStringLiteral("0x%1").arg(rv, 0, 16); }
 

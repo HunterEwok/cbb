@@ -77,7 +77,7 @@
     {"name": "device_mac", "value": "Anwani ya MAC"},
     {"name": "device_make_admin", "value": "Kifanye msimamizi"},
     {"name": "device_make_admin_confirm", "value": "Kuifanya kompyuta hii msimamizi? Itaweza kuongeza na kuondoa vifaa."},
-    {"name": "device_make_admin_phone_confirm", "value": "Kisha itaweza kuongeza na kuondoa vifaa, na kuhamishia kikundi kwake simu hii ikipotea."},
+    {"name": "device_make_admin_phone_confirm", "value": "Kisha itaweza kuongeza na kuondoa vifaa."},
     {"name": "device_make_hub", "value": "Kifanye kitovu"},
     {"name": "device_make_hub_confirm", "value": "Kisha vifaa vyako hufikia kikundi kupitia hicho vikiwa mbali na nyumbani, kupitia kisambazaji cha mradi kwenye cbb.tools. Kusawazisha ukiwa mbali na nyumbani lazima kuwe kumewashwa huko tayari; mtumiaji wake pekee ndiye hukuwasha."},
     {"name": "device_mark_admin", "value": "msimamizi"},

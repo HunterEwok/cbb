@@ -139,7 +139,7 @@
     <string name="error_old_key">מפתח הקבוצה של הטלפון הזה נוצר בגרסה קודמת של האפליקציה. עזבו את הקבוצה בטלפון הזה והגדירו אותו מחדש.</string>
     <string name="error_paste_refused">המכשיר לא הדביק.</string>
     <string name="error_refused">המחשב סירב. הריצו שוב cbb pair בו.</string>
-    <string name="error_root_leaves">הטלפון הזה הוא המכשיר הראשי של הקבוצה, ולקבוצה יש מכשירים אחרים. הסירו אותם קודם, או תנו לטלפון מנהל להעביר את הקבוצה לעצמו.</string>
+    <string name="error_root_leaves">הטלפון הזה הוא המכשיר הראשי של הקבוצה, ולקבוצה יש מכשירים אחרים. הסירו אותם קודם, או העבירו את הקבוצה למכשיר אחר עם מפתח השחזור שלה.</string>
     <string name="error_rootless">המחשב הזה מותקן ללא root, ולכן כל אחת מהתוכנות שלו יכולה לקרוא את המפתחות שלו. הוא לעולם לא יכול להיות מנהל.</string>
     <string name="error_timed_out">אף טלפון לא סרק את הקוד בתוך חמש דקות. נסו שוב.</string>
     <string name="error_too_many_codes">יותר מדי קודים שגויים. נסו שוב עם קוד חדש.</string>
@@ -284,7 +284,7 @@
     <string name="make_admin_body">אז הוא יוכל להוסיף ולהסיר מכשירים עם cbb pair ו-cbb remove. המפתחות שלו בקובץ במחשב: מי שמעתיק את הקובץ הזה יכול לפעול כמנהל עד שמנהל אחר יסיר אותו. עשו זאת רק למחשב שאתם שומרים עליו.</string>
     <string name="make_admin_files_body">אז הקבוצה מאפשרת למפתחות בקבצים להיות מנהלים ורכזות (הגדרות, מפתחות מנהל).</string>
     <string name="make_admin_hardware_body">אז הוא יוכל להוסיף ולהסיר מכשירים עם cbb pair ו-cbb remove. המפתחות שלו בחומרה שלו, שלעולם לא מוציאה אותם.</string>
-    <string name="make_admin_phone_body">אז הוא יוכל להוסיף ולהסיר מכשירים, ולהעביר את הקבוצה לעצמו אם הטלפון הזה יאבד.</string>
+    <string name="make_admin_phone_body">אז הוא יוכל להוסיף ולהסיר מכשירים.</string>
     <string name="make_admin_title">להפוך את %1$s למנהל?</string>
     <string name="make_hub">הפיכה לרכזת</string>
     <string name="make_hub_body">אז המכשירים שלכם מגיעים דרכו לקבוצה כשהם מחוץ לבית, דרך המעביר של הפרויקט ב-cbb.tools. הסנכרון מחוץ לבית חייב להיות מופעל שם כבר; רק המשתמש שלו מפעיל אותו.</string>
@@ -371,7 +371,7 @@
     <string name="push_neutral">יש משהו חדש בקבוצה שלכם. פתחו את האפליקציה.</string>
     <string name="push_new_copy">העתקה חדשה</string>
     <string name="push_no_distributor">לא מותקן מפיץ UnifiedPush. התקינו אחד, כמו ntfy, כדי לקבל התראות כשהאפליקציה סגורה.</string>
-    <string name="push_note">הודעה מוצפנת עוברת דרך שירות ההתראות של הטלפון שלכם; רק הטלפון הזה פותח אותה, ולא השירות הזה ולא השירות של CBB רואים את ההעתקות שלכם.</string>
+    <string name="push_note">הודעה מוצפנת עוברת דרך שירות ההתראות של הטלפון שלכם; רק הטלפון הזה פותח אותה, ולא השירות הזה ולא השירות של CBB רואים את ההעתקות שלכם. הם כן יודעים את אסימון ההתראות של הטלפון הזה, את הכתובת של המכשיר ששולח ומתי.</string>
     <string name="push_problem">לא ניתן היה להגדיר התראות כשהאפליקציה סגורה.</string>
     <string name="push_secret">הועתק סוד. פתחו את האפליקציה כדי לראות אותו.</string>
     <string name="push_switch">להודיע לי כשהאפליקציה סגורה</string>
@@ -437,7 +437,6 @@
     <string name="relay_with">בממסר; מכשירי הקבוצה שם: %1$d.</string>
     <string name="remove">הסרה</string>
     <string name="remove_body">הוא לא יסתנכרן עוד עם המכשירים שלכם. כדי להוסיף אותו שוב, סרקו שוב את קוד ה-QR שלו.</string>
-    <string name="remove_root_body">הוא יצר את הקבוצה. הטלפון הזה מעביר את הקבוצה לעצמו עם מפתח חדש, והמכשירים האחרים הולכים אחריו.</string>
     <string name="remove_title">להסיר את %1$s?</string>
     <string name="removed">הוסר. המכשירים האחרים דוחים אותו מעכשיו.</string>
     <string name="removed_self_text">מכשירי הקבוצה דוחים אותו עכשיו. עזבו את הקבוצה כדי למחוק את המפתחות שלו כאן; אחר כך הוא יוכל להצטרף שוב לקבוצה.</string>

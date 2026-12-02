@@ -101,7 +101,10 @@ a library built with the feature `member` (`ffi/src/engine/v06.rs`); without it 
 `engine/unavailable`. It translates each operation into the core's own calls (`cbb_member_*`,
 `cbb_window_*`, `cbb_joiner_*`, `cbb_invite_*`, `cbb_group_new`, `cbb_piv`, `cbb_qr_read`) and
 keeps the group in `EngineConfig.dir`; `keys_in_file` tells the group that the host keeps its
-keys in a file, not in a hardware key store. Its `engine.hello` names core `0.6` and place
+keys in a file, not in a hardware key store; `folder_key`, 32 bytes the host keeps in its key
+store for this device only, wraps the local key of `local.json` that the folder's files are
+sealed under (one kept in the clear is wrapped at the next open), so that the folder alone
+opens nothing. The iPhone app also keeps its folders out of the device's backups. Its `engine.hello` names core `0.6` and place
 `inapp`, with `media.send`, `media.receive`, `group.admins`, `qr.read`, `group.create` when the
 app gave a key for the main device, and what the host provides. A refusal of the core 0.6
 arrives as `core/refused`, a failure as `core/failed`, with the core's message in `details`;

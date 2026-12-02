@@ -94,14 +94,8 @@ class DangerousScreensTest(private val lang: String) {
 
     @Test
     fun remove() {
-        show { RemoveConfirm("Anna's laptop", isRoot = false, dismiss = {}) {} }
+        show { RemoveConfirm("Anna's laptop", dismiss = {}) {} }
         shoot("remove")
-    }
-
-    @Test
-    fun removeRoot() {
-        show { RemoveConfirm("iPhone", isRoot = true, dismiss = {}) {} }
-        shoot("remove-root")
     }
 
     @Test

@@ -78,7 +78,7 @@
     {"name": "device_mac", "value": "MAC address"},
     {"name": "device_make_admin", "value": "Make it an admin"},
     {"name": "device_make_admin_confirm", "value": "Make this computer an admin? It may then add and remove devices."},
-    {"name": "device_make_admin_phone_confirm", "value": "It can then add and remove devices, and move the group to itself if this phone is lost."},
+    {"name": "device_make_admin_phone_confirm", "value": "It can then add and remove devices."},
     {"name": "device_make_hub", "value": "Make it a hub"},
     {"name": "device_make_hub_confirm", "value": "Your devices then reach the group through it when they are away from home, through the project's forwarder at cbb.tools. Sync away from home must be on there already; only its own user turns it on."},
     {"name": "device_mark_admin", "value": "admin"},

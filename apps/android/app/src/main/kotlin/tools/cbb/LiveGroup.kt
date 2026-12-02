@@ -547,6 +547,26 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         return e.call(request)
     }
 
+    /**
+     * The key that wraps the engine folder's local key (EngineConfig.folder_key,
+     * 32 bytes), kept beside the folder sealed by a Keystore key that never
+     * leaves the phone, so that the folder alone opens nothing. Empty when the
+     * Keystore cannot open it now: the engine then opens nothing a key
+     * wrapped, and a key is never made over one that did not open.
+     */
+    private fun folderKey(): ByteArray {
+        val sealed = SealedFile(File(file.parentFile, FOLDER_KEY_FILE), FOLDER_KEY_ALIAS)
+        return try {
+            sealed.read()?.takeIf { it.size == 32 } ?: ByteArray(32).also {
+                java.security.SecureRandom().nextBytes(it)
+                sealed.write(it)
+            }
+        } catch (x: Exception) {
+            Log.e(TAG, "the folder's key", x)
+            ByteArray(0)
+        }
+    }
+
     /** Opens the engine on the app's folder and, when it runs a group, starts finding the computers. */
     private fun open() {
         renewKeyOutsideGroup()
@@ -556,6 +576,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             dir = nodeDir.path, name = validName(deviceName), os = "android", os_version = Build.VERSION.RELEASE,
             version = ownDevice.version ?: "", errors = if (Settings(context).showsErrorDetails) ErrorMode.DEBUG else ErrorMode.RELEASE,
             device_key = point(member.publicKeyDER).toByteString(), host = listOf("recovery.card", "push", "attest"), no_mdns = true,
+            folder_key = folderKey().toByteString(),
         )
         val e = try {
             Engine.open(config, Host())
@@ -730,6 +751,9 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         creating = null
         runCatching { call(Request(process_answer = ProcessAnswer(process = p, saved = true))) }
             .onFailure { Log.w(TAG, "ending the group's creation", it) }
+        // Let go of the process, and of the recovery key with it.
+        runCatching { call(Request(process_close = ProcessClose(process = p))) }
+            .onFailure { Log.w(TAG, "closing the group's creation", it) }
     }
 
     /**
@@ -1657,7 +1681,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             if (!connected()) throw Failure(Failure.Kind.NO_COMPUTERS)
             notMuted()
             when (b) {
-                is Clipboard.Board.Text -> call(Request(clip_send = ClipSend(text = b.text)))
+                is Clipboard.Board.Text -> call(Request(clip_send = ClipSend(text = b.text, secret = b.secret)))
                 is Clipboard.Board.Image -> sendMedia(Files.Shared.Image(b.image))
                 is Clipboard.Board.Own -> {}
             }
@@ -1915,6 +1939,8 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
         /** The engine's group file in its folder, there while the phone is in a group of 0.6. */
         private const val GROUP_FILE = "group.cbor"
+        private const val FOLDER_KEY_FILE = "folder-key"
+        private const val FOLDER_KEY_ALIAS = "cbb.folder"
 
         /** The preference that says the member key was made outside any group and no group knows it yet. */
         private const val KEY_UNUSED = "member.unused"

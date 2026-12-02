@@ -2873,5 +2873,85 @@
     "name": "the_main_device_adds_a_device_only_after_the_person_confirms"
    }
   ]
+ },
+ {
+  "id": "cbb-audit-135",
+  "tests": [
+   {
+    "lang": "go",
+    "file": "tools/repocheck/entitlements_test.go",
+    "name": "TestTheShareExtensionHoldsNoKeys"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-136",
+  "tests": [
+   {
+    "lang": "swift",
+    "file": "apps/ios/CBBTests/AppModelTests.swift",
+    "name": "testLeavingARemovedPhonesGroupForgetsItsPush"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-137",
+  "tests": [
+   {
+    "lang": "swift",
+    "file": "apps/ios/CBBTests/AppModelTests.swift",
+    "name": "testAConcealedCopyGoesAsASecret"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-138",
+  "tests": [
+   {
+    "lang": "rust",
+    "file": "member/src/set.rs",
+    "name": "an_apps_key_wraps_the_local_key"
+   },
+   {
+    "lang": "rust",
+    "file": "ffi/src/engine/v06/tests.rs",
+    "name": "a_phone_makes_a_group_and_works_in_it"
+   },
+   {
+    "lang": "swift",
+    "file": "apps/ios/CBBKit/Tests/CBBKitTests/EngineTests.swift",
+    "name": "testAnAppFolderStaysOutOfBackups"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-139",
+  "tests": [
+   {
+    "lang": "swift",
+    "file": "apps/ios/CBBKit/Tests/CBBKitTests/KitValuesTests.swift",
+    "name": "testASoftwareKeyIsNoEnclaveKey"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-140",
+  "tests": [
+   {
+    "lang": "swift",
+    "file": "apps/ios/CBBTests/AppModelTests.swift",
+    "name": "testACopysNotificationGoesWithTheCopy"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-141",
+  "tests": [
+   {
+    "lang": "swift",
+    "file": "apps/ios/CBBTests/AppModelTests.swift",
+    "name": "testPushIsOffUntilTurnedOn"
+   }
+  ]
  }
 ]

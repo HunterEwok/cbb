@@ -111,11 +111,12 @@ object Keys {
 
     /**
      * How long one authentication lets the admin key sign: the group's
-     * changes for five minutes take one fingerprint, face or screen lock
-     * (docs/design.md, "Confirming admin actions"). The root key asks at
-     * each signature.
+     * changes for 30 seconds take one fingerprint, face or screen lock, as
+     * on every device (docs/design.md, "Confirming admin actions"). The
+     * Keystore keeps the time a key was made with: an admin key made
+     * before keeps its own. The root key asks at each signature.
      */
-    const val KEEP_SECONDS = 300
+    const val KEEP_SECONDS = 30
 
     /**
      * A key for another time after an authentication than KEEP_SECONDS;

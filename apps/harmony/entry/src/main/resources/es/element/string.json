@@ -77,7 +77,7 @@
     {"name": "device_mac", "value": "Dirección MAC"},
     {"name": "device_make_admin", "value": "Hacerlo administrador"},
     {"name": "device_make_admin_confirm", "value": "¿Hacer administrador a este ordenador? Podrá añadir y quitar dispositivos."},
-    {"name": "device_make_admin_phone_confirm", "value": "Así podrá añadir y quitar dispositivos, y mover el grupo a sí mismo si se pierde este teléfono."},
+    {"name": "device_make_admin_phone_confirm", "value": "Así podrá añadir y quitar dispositivos."},
     {"name": "device_make_hub", "value": "Convertirlo en hub"},
     {"name": "device_make_hub_confirm", "value": "Entonces tus dispositivos llegan al grupo a través de él cuando están fuera de casa, por el reenviador del proyecto en cbb.tools. La sincronización fuera de casa ya debe estar activada allí; solo su propio usuario la activa."},
     {"name": "device_mark_admin", "value": "administrador"},

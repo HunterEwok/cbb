@@ -102,6 +102,9 @@ fn dir(tag: &str) -> String {
     d.to_string_lossy().into_owned()
 }
 
+/// The key the tests' app keeps for its folder (EngineConfig.folder_key).
+const FOLDER_KEY: [u8; 32] = [0x5f; 32];
+
 fn open(app: &'static App, dir: &str, group_key: bool) -> Engine {
     open_named(app, dir, "iPhone", group_key)
 }
@@ -115,6 +118,8 @@ fn open_named(app: &'static App, dir: &str, name: &str, group_key: bool) -> Engi
         device_key: app.device.public(),
         group_key: if group_key { app.root.public() } else { Vec::new() },
         no_mdns: true,
+        // As the apps keep one in their key stores.
+        folder_key: FOLDER_KEY.to_vec(),
         ..Default::default()
     };
     let (e, a) = Engine::open(&cfg.encode_to_vec(), host(app));
@@ -172,6 +177,12 @@ fn a_phone_makes_a_group_and_works_in_it() {
     };
     let Some(Ps::ShowRecovery(sheet)) = p.state.unwrap().state else { panic!("no sheet") };
     assert_eq!(sheet.text.len(), 4);
+    // The folder's local key is wrapped by the app's key: the folder alone
+    // opens nothing.
+    let local: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(std::path::Path::new(&d).join(cbb_member::set::LOCAL_FILE)).unwrap())
+            .unwrap();
+    assert_eq!(local["app"], true, "{local}");
     assert!(sheet.qr.starts_with("CBBR"));
     let answer =
         |a| Op::ProcessAnswer(api::ProcessAnswer { process: p.process.clone(), answer: Some(a), ..Default::default() });
@@ -290,6 +301,7 @@ fn an_engine_needs_a_folder_and_a_device_key_for_a_group() {
         api::EngineConfig { device_key: app.device.public(), ..Default::default() },
         api::EngineConfig { dir: dir("shortkey"), device_key: vec![4; 10], ..Default::default() },
         api::EngineConfig { dir: kept.clone(), ..Default::default() },
+        api::EngineConfig { dir: dir("shortfolderkey"), folder_key: vec![1; 16], ..Default::default() },
     ] {
         let (e, a) = Engine::open(&cfg.encode_to_vec(), host(app));
         assert!(e.is_none());

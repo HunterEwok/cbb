@@ -1289,48 +1289,48 @@
         }
       }
     },
-    "A sealed notice goes through Apple's push service; only this phone opens it, and neither Apple nor CBB's service sees your copies.": {
+    "A sealed notice goes through Apple's push service; only this phone opens it, and neither Apple nor CBB's service sees your copies. They learn this phone's push token, the address of the device that sends it and when.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يمر إشعار مختوم عبر خدمة الإشعارات من Apple؛ لا يفتحه إلا هذا الهاتف، ولا ترى Apple ولا خدمة CBB ما تنسخه."
+            "value": "يمر إشعار مختوم عبر خدمة الإشعارات من Apple؛ لا يفتحه إلا هذا الهاتف، ولا ترى Apple ولا خدمة CBB ما تنسخه. لكنها تعرف رمز الإشعارات لهذا الهاتف وعنوان الجهاز الذي يرسله ووقت إرساله."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un aviso sellado pasa por el servicio de notificaciones de Apple; solo este teléfono lo abre, y ni Apple ni el servicio de CBB ven tus copias."
+            "value": "Un aviso sellado pasa por el servicio de notificaciones de Apple; solo este teléfono lo abre, y ni Apple ni el servicio de CBB ven tus copias. Sí conocen el token de notificaciones de este teléfono, la dirección del dispositivo que lo envía y cuándo."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הודעה מוצפנת עוברת דרך שירות ההתראות של Apple; רק הטלפון הזה פותח אותה, ולא Apple ולא השירות של CBB רואים את ההעתקות שלכם."
+            "value": "הודעה מוצפנת עוברת דרך שירות ההתראות של Apple; רק הטלפון הזה פותח אותה, ולא Apple ולא השירות של CBB רואים את ההעתקות שלכם. הם כן יודעים את אסימון ההתראות של הטלפון הזה, את הכתובת של המכשיר ששולח ומתי."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "एक सील की हुई सूचना Apple की पुश सेवा से आती है; उसे केवल यह फ़ोन खोलता है, और न Apple न CBB की सेवा आपकी कॉपियाँ देखती है।"
+            "value": "एक सील की हुई सूचना Apple की पुश सेवा से आती है; उसे केवल यह फ़ोन खोलता है, और न Apple न CBB की सेवा आपकी कॉपियाँ देखती है। वे इस फ़ोन का पुश टोकन, भेजने वाले डिवाइस का पता और समय जानती हैं।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Запечатанное уведомление идёт через службу push Apple; открыть его может только этот телефон, и ни Apple, ни служба CBB не видят ваших копий."
+            "value": "Запечатанное уведомление идёт через службу push Apple; открыть его может только этот телефон, и ни Apple, ни служба CBB не видят ваших копий. Они узнают push-токен этого телефона, адрес отправившего устройства и время."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arifa iliyofungwa hupitia huduma ya arifa ya Apple; ni simu hii tu inayoifungua, na wala Apple wala huduma ya CBB haioni nakala zako."
+            "value": "Arifa iliyofungwa hupitia huduma ya arifa ya Apple; ni simu hii tu inayoifungua, na wala Apple wala huduma ya CBB haioni nakala zako. Zinajua tokeni ya arifa ya simu hii, anwani ya kifaa kinachoituma na wakati."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "一则加密封装的通知经由 Apple 的推送服务送达；只有这部手机能打开它，Apple 和 CBB 的服务都看不到你的副本。"
+            "value": "一则加密封装的通知经由 Apple 的推送服务送达；只有这部手机能打开它，Apple 和 CBB 的服务都看不到你的副本。它们会知道这部手机的推送令牌、发送设备的地址和发送时间。"
           }
         }
       }
@@ -7870,48 +7870,48 @@
         }
       }
     },
-    "It can then add and remove devices, and move the group to itself if this phone is lost.": {
+    "It can then add and remove devices.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "سيتمكن بعدها من إضافة الأجهزة وإزالتها، ومن نقل المجموعة إليه إذا ضاع هذا الهاتف."
+            "value": "سيتمكن بعدها من إضافة الأجهزة وإزالتها."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Así podrá añadir y quitar dispositivos, y mover el grupo a sí mismo si se pierde este teléfono."
+            "value": "Así podrá añadir y quitar dispositivos."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אז הוא יוכל להוסיף ולהסיר מכשירים, ולהעביר את הקבוצה לעצמו אם הטלפון הזה יאבד."
+            "value": "אז הוא יוכל להוסיף ולהסיר מכשירים."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "फिर वह डिवाइस जोड़ और हटा सकेगा, और यह फ़ोन खो जाए तो समूह को अपने पास ले आ सकेगा।"
+            "value": "फिर वह डिवाइस जोड़ और हटा सकेगा।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Тогда он сможет добавлять и удалять устройства, а если этот телефон потеряется, перенести группу на себя."
+            "value": "Тогда он сможет добавлять и удалять устройства."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kisha itaweza kuongeza na kuondoa vifaa, na kuhamishia kikundi kwake simu hii ikipotea."
+            "value": "Kisha itaweza kuongeza na kuondoa vifaa."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "之后它可以添加和移除设备，如果这部手机丢了，还能把群组移到自己这里。"
+            "value": "之后它可以添加和移除设备。"
           }
         }
       }
@@ -8188,52 +8188,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "它生成了自己的私钥，私钥永远不会离开它，让你的设备能够识别这部手机。现在连接一台设备：点按“连接新设备”并扫描它显示的二维码。"
-          }
-        }
-      }
-    },
-    "It made the group. This phone moves the group to itself with a new key, and the other devices follow it.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "هو من أنشأ المجموعة. ينقل هذا الهاتف المجموعة إليه بمفتاح جديد، وتتبعه الأجهزة الأخرى."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Creó el grupo. Este teléfono mueve el grupo a sí mismo con una clave nueva, y los demás dispositivos lo siguen."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הוא יצר את הקבוצה. הטלפון הזה מעביר את הקבוצה לעצמו עם מפתח חדש, והמכשירים האחרים הולכים אחריו."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "इसने समूह बनाया था। यह फ़ोन नई कुंजी के साथ समूह को अपने पास ले आता है, और बाकी डिवाइस इसका अनुसरण करते हैं।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Группу создал он. Этот телефон переносит группу на себя с новым ключом, а остальные устройства переходят за ним."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kiliunda kikundi. Simu hii inahamishia kikundi kwake kwa ufunguo mpya, na vifaa vingine vinaifuata."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "它创建了群组。这部手机用新密钥把群组移到自己这里，其他设备会跟随它。"
           }
         }
       }
@@ -24752,48 +24706,48 @@
         }
       }
     },
-    "This phone is the group's main device, and the group has other devices: %@. Remove them first, or let an admin phone move the group to itself.": {
+    "This phone is the group's main device, and the group has other devices: %@. Remove them first, or move the group to another device with its recovery key.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "هذا الهاتف هو الجهاز الرئيسي للمجموعة، وللمجموعة أجهزة أخرى: %@. أزلها أولًا، أو دع هاتفًا مشرفًا ينقل المجموعة إليه."
+            "value": "هذا الهاتف هو الجهاز الرئيسي للمجموعة، وللمجموعة أجهزة أخرى: %@. أزلها أولًا، أو انقل المجموعة إلى جهاز آخر بمفتاح الاسترداد الخاص بها."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este teléfono es el dispositivo principal del grupo, y el grupo tiene otros dispositivos: %@. Quítalos antes, o deja que un teléfono administrador mueva el grupo a sí mismo."
+            "value": "Este teléfono es el dispositivo principal del grupo, y el grupo tiene otros dispositivos: %@. Quítalos antes, o mueve el grupo a otro dispositivo con su clave de recuperación."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הטלפון הזה הוא המכשיר הראשי של הקבוצה, ולקבוצה יש מכשירים אחרים: %@. הסירו אותם קודם, או תנו לטלפון מנהל להעביר את הקבוצה לעצמו."
+            "value": "הטלפון הזה הוא המכשיר הראשי של הקבוצה, ולקבוצה יש מכשירים אחרים: %@. הסירו אותם קודם, או העבירו את הקבוצה למכשיר אחר עם מפתח השחזור שלה."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "यह फ़ोन समूह का मुख्य डिवाइस है, और समूह में दूसरे डिवाइस हैं: %@। पहले उन्हें हटाएँ, या किसी एडमिन फ़ोन को समूह अपने पास ले आने दें।"
+            "value": "यह फ़ोन समूह का मुख्य डिवाइस है, और समूह में दूसरे डिवाइस हैं: %@। पहले उन्हें हटाएँ, या समूह की रिकवरी कुंजी से समूह को किसी दूसरे डिवाइस पर ले जाएँ।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Этот телефон — главное устройство группы, а в группе есть другие устройства: %@. Сначала удалите их или дайте телефону-администратору перенести группу на себя."
+            "value": "Этот телефон — главное устройство группы, а в группе есть другие устройства: %@. Сначала удалите их или перенесите группу на другое устройство с её ключом восстановления."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Simu hii ndiyo kifaa kikuu cha kikundi, na kikundi kina vifaa vingine: %@. Viondoe kwanza, au acha simu ya msimamizi ihamishie kikundi kwake."
+            "value": "Simu hii ndiyo kifaa kikuu cha kikundi, na kikundi kina vifaa vingine: %@. Viondoe kwanza, au hamishia kikundi kwenye kifaa kingine kwa ufunguo wake wa urejeshaji."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这部手机是群组的主设备，而群组还有其他设备：%@。请先移除它们，或让管理员手机把群组移到自己这里。"
+            "value": "这部手机是群组的主设备，而群组还有其他设备：%@。请先移除它们，或用群组的恢复密钥把群组移到另一台设备。"
           }
         }
       }

@@ -34,6 +34,30 @@ All notable changes to cbb are documented in this file. The format follows
   longer admits the next device.
 - The phones' core forgets the recovery key once the person answered the recovery sheet or the
   change of the main device ended, and keeps it and the YubiKey PIN in memory that is wiped.
+- The iPhone's share extension holds no keychain access group: it only queues what it shares
+  for the app, and `repocheck` keeps each iPhone bundle to the keychain groups it needs.
+- An iPhone that its group removed deletes that group's push keys and secrets when it leaves,
+  as Android does: it keeps the group's tag after the group stops listing it.
+- The phones send a copy that a password manager marked as a secret: the iPhone reads the
+  concealed type, Android the sensitive mark, and Aurora OS KDE's password manager hint.
+- The iPhone and Android apps keep the key that wraps their engine folder's local key in the
+  keychain or behind a Keystore key (`EngineConfig.folder_key`), so the folder alone opens
+  nothing; a key kept in the clear is wrapped at the next start. The iPhone keeps its folders
+  out of the device's backups.
+- The iPhone's member key lives in the Secure Enclave, signing without Face ID; a keychain
+  key from an earlier version is made again there while the phone is in no group, and a
+  simulator's keychain key goes to the group as a key in a file.
+- A copy's push notification, which shows its text, goes when the group's copy lifetime ends
+  (Android by itself, the iPhone the next time the app runs); the iPhone writes the group's
+  copies to its clipboard for this device only, so Universal Clipboard does not carry them, and
+  marks a received secret concealed.
+- The iPhone and Android apps close the making of a group once its recovery sheet is kept, and
+  offer no Remove for the main device, which changes only with the recovery key; the texts that
+  said an admin phone moves the group to itself are gone.
+- Push on the phones is off until the person turns on **Notify me when the app is closed**,
+  whose note now says what the push services learn.
+- One confirmation lasts 30 seconds on the phones too: one Face ID on the iPhone, a new
+  Android admin key's Keystore window, and the Aurora admin PIN's login (D-137).
 - On Windows the service opens the process at the other end of a control connection when it
   accepts it and holds it while the connection lives, and trusts it only while it runs.
 - On a Mac the service's own copy of `cbb` sits in `/Library/Application Support/cbb-bin`;

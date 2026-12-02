@@ -8460,6 +8460,7 @@ EngineConfig.prototype.peers = $util.emptyArray;
 EngineConfig.prototype.noMdns = false;
 EngineConfig.prototype.fake = null;
 EngineConfig.prototype.keysInFile = false;
+EngineConfig.prototype.folderKey = $util.newBuffer([]);
 
 EngineConfig.create = function create(properties) {
 return new EngineConfig(properties);
@@ -8500,6 +8501,8 @@ if (message.fake != null && Object.hasOwnProperty.call(message, "fake"))
 $root.cbb.api.v1.EngineConfig.Fake.encode(message.fake, writer.uint32(98).fork(), q + 1).ldelim();
 if (message.keysInFile != null && Object.hasOwnProperty.call(message, "keysInFile"))
 writer.uint32(104).bool(message.keysInFile);
+if (message.folderKey != null && Object.hasOwnProperty.call(message, "folderKey"))
+writer.uint32(114).bytes(message.folderKey);
 return writer;
 };
 
@@ -8580,6 +8583,10 @@ break;
 }
 case 13: {
 message.keysInFile = reader.bool();
+break;
+}
+case 14: {
+message.folderKey = reader.bytes();
 break;
 }
 default:

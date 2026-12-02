@@ -139,7 +139,7 @@
     <string name="error_old_key">أنشأ إصدار أقدم من التطبيق مفتاح المجموعة لهذا الهاتف. غادر المجموعة على هذا الهاتف وأعد إعداده.</string>
     <string name="error_paste_refused">لم يلصق الجهاز.</string>
     <string name="error_refused">رفض الحاسوب. شغّل cbb pair عليه مرة أخرى.</string>
-    <string name="error_root_leaves">هذا الهاتف هو الجهاز الرئيسي للمجموعة، وللمجموعة أجهزة أخرى. أزلها أولًا، أو دع هاتفًا مشرفًا ينقل المجموعة إليه.</string>
+    <string name="error_root_leaves">هذا الهاتف هو الجهاز الرئيسي للمجموعة، وللمجموعة أجهزة أخرى. أزلها أولًا، أو انقل المجموعة إلى جهاز آخر بمفتاح الاسترداد الخاص بها.</string>
     <string name="error_rootless">ثُبّت CBB على هذا الحاسوب دون root، لذا يمكن لأي من برامجه قراءة مفاتيحه. لا يمكن أن يكون مشرفًا أبدًا.</string>
     <string name="error_timed_out">لم يمسح أي هاتف الرمز خلال خمس دقائق. حاول مرة أخرى.</string>
     <string name="error_too_many_codes">رموز خاطئة كثيرة جدًا. حاول مرة أخرى برمز جديد.</string>
@@ -284,7 +284,7 @@
     <string name="make_admin_body">يمكنه بعد ذلك إضافة الأجهزة وإزالتها باستخدام cbb pair وcbb remove. مفاتيحه في ملف على الحاسوب: من ينسخ هذا الملف يمكنه التصرف كمشرف حتى يزيله مشرف آخر. افعل هذا فقط لحاسوب تحافظ على أمانه.</string>
     <string name="make_admin_files_body">تسمح المجموعة عندها للمفاتيح في الملفات بأن تكون مشرفين ومحاور (الإعدادات، مفاتيح المشرفين).</string>
     <string name="make_admin_hardware_body">يمكنه بعد ذلك إضافة الأجهزة وإزالتها باستخدام cbb pair وcbb remove. مفاتيحه في عتاده الذي لا يسمح بخروجها أبدًا.</string>
-    <string name="make_admin_phone_body">سيتمكن بعدها من إضافة الأجهزة وإزالتها، ومن نقل المجموعة إليه إذا ضاع هذا الهاتف.</string>
+    <string name="make_admin_phone_body">سيتمكن بعدها من إضافة الأجهزة وإزالتها.</string>
     <string name="make_admin_title">جعل %1$s مشرفًا؟</string>
     <string name="make_hub">جعله محورًا</string>
     <string name="make_hub_body">عندها تصل أجهزتك إلى المجموعة عبره عندما تكون خارج المنزل، عبر مُعيد توجيه المشروع على cbb.tools. يجب أن تكون المزامنة خارج المنزل مفعّلة هناك مسبقًا؛ ولا يشغّلها إلا مستخدمه.</string>
@@ -371,7 +371,7 @@
     <string name="push_neutral">هناك جديد في مجموعتك. افتح التطبيق.</string>
     <string name="push_new_copy">نسخة جديدة</string>
     <string name="push_no_distributor">لا يوجد موزّع UnifiedPush مثبّت. ثبّت واحدًا، مثل ntfy، لتصلك الإشعارات عندما يكون التطبيق مغلقًا.</string>
-    <string name="push_note">يمر إشعار مختوم عبر خدمة الإشعارات الفورية في هاتفك؛ لا يفتحه إلا هذا الهاتف، ولا ترى تلك الخدمة ولا خدمة CBB ما تنسخه.</string>
+    <string name="push_note">يمر إشعار مختوم عبر خدمة الإشعارات الفورية في هاتفك؛ لا يفتحه إلا هذا الهاتف، ولا ترى تلك الخدمة ولا خدمة CBB ما تنسخه. لكنها تعرف رمز الإشعارات لهذا الهاتف وعنوان الجهاز الذي يرسله ووقت إرساله.</string>
     <string name="push_problem">تعذّر إعداد الإشعارات عندما يكون التطبيق مغلقًا.</string>
     <string name="push_secret">تم نسخ سرّ. افتح التطبيق لرؤيته.</string>
     <string name="push_switch">نبّهني عندما يكون التطبيق مغلقًا</string>
@@ -437,7 +437,6 @@
     <string name="relay_with">عند المُرحِّل؛ أجهزة المجموعة هناك: %1$d.</string>
     <string name="remove">إزالة</string>
     <string name="remove_body">لن يتزامن بعد الآن مع أجهزتك. لإضافته مرة أخرى، امسح رمز QR الخاص به من جديد.</string>
-    <string name="remove_root_body">هو من أنشأ المجموعة. ينقل هذا الهاتف المجموعة إليه بمفتاح جديد، وتتبعه الأجهزة الأخرى.</string>
     <string name="remove_title">إزالة %1$s؟</string>
     <string name="removed">أُزيل. ترفضه الأجهزة الأخرى من الآن فصاعدًا.</string>
     <string name="removed_self_text">ترفضه أجهزة المجموعة الآن. غادر المجموعة لحذف مفاتيحه هنا؛ ثم يمكنه الانضمام إلى مجموعة مرة أخرى.</string>

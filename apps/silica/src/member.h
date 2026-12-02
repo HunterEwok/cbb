@@ -229,7 +229,7 @@ private:
     void took(const QByteArray &id);
     void sendImage(const QByteArray &png);
     // Sends a text the clipboard held, as the opening decided.
-    void sendBoardText(const QString &text);
+    void sendBoardText(const QString &text, bool secret = false);
     // Sends images or files as one copy, up to maxSendBytes together, and
     // returns its ID in hex, or none with failure set.
     QString copyMedia(const QStringList &paths, Failure *failure);

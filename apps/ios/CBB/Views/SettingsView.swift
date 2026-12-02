@@ -538,14 +538,14 @@ struct NotificationSettings: View {
 
 /// Push while the app is closed (App/PushSetup.swift).
 private struct PushToggle: View {
-    @AppStorage(PushSetup.onKey) private var on = true
+    @AppStorage(PushSetup.onKey) private var on = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Toggle(isOn: Binding(get: { on }, set: { PushSetup.shared.set(on: $0); on = $0 })) {
                 Text("Notify me when the app is closed")
             }
-            Text("A sealed notice goes through Apple's push service; only this phone opens it, and neither Apple nor CBB's service sees your copies.")
+            Text("A sealed notice goes through Apple's push service; only this phone opens it, and neither Apple nor CBB's service sees your copies. They learn this phone's push token, the address of the device that sends it and when.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             if let problem = PushSetup.shared.problem {

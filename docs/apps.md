@@ -436,12 +436,14 @@ snapshot, posting local notifications for each enabled event kind (all enabled b
   `BackgroundRefresh.swift`, `apps/ios/NotificationService/NotificationService.swift`): Five event
   switches—devices joined or removed, admin changes, freezes or unfreezes, main-device changes
   (`takeover`), and hub unreachable for 2 minutes (`Notifier.hubGrace = .seconds(120)`). With
-  **Notify me when the app is closed** enabled (default in release builds carrying the app group),
+  **Notify me when the app is closed** turned on (off until the person turns it on; release builds carrying the app group),
   group peers wake the phone through a sealed push decrypted in `NotificationService` via
   `PushVault` (showing up to 300 characters with a **Copy** action for ordinary text, never secrets,
-  or an event notice). Otherwise, `BackgroundRefresh` requests iOS `BGAppRefreshTask` (`tools.cbb.refresh`),
+  or an event notice). A copy's notification goes once the group's copy lifetime has passed, the
+  next time the app runs (`Notifier.clearCopies`); Android's goes by itself (`setTimeoutAfter`).
+  Otherwise, `BackgroundRefresh` requests iOS `BGAppRefreshTask` (`tools.cbb.refresh`),
   waiting up to 20 seconds for an online peer plus 3 seconds for records without touching the
-  clipboard. Release builds request notification permission at launch through `PushSetup.start()`;
+  clipboard. Turning the switch on requests notification permission (`PushSetup.set(on:)`);
   otherwise `Notifier.askOnce()` asks when first joining a group.
 - **Android** (`apps/android/app/src/main/kotlin/tools/cbb/GroupEvents.kt`, `SyncService.kt`,
   `PushSetup.kt`, `PushPlatform.kt`): Same 5 switches and 7 events (sorted by name, removals last,
@@ -665,7 +667,7 @@ Google Play requires this prominent disclosure for an app that is not an accessi
 2. Shows a 1-pixel `TYPE_ACCESSIBILITY_OVERLAY` window briefly to gain input focus (falling back to
    a non-exported transparent `SendActivity` after 700 ms), reads the clipboard, and sends it to the
    group. Copies marked `android.content.extra.IS_SENSITIVE` (password managers and received
-   secrets) are skipped automatically, while manual taps still send them.
+   secrets) are skipped automatically, while manual taps still send them, as secrets.
 3. On Android 12 and later, the system displays "CBB pasted from your clipboard" on each read.
 
 Permissions declared in `apps/android/app/src/main/res/xml/accessibility_copy.xml`:

@@ -195,6 +195,12 @@ message EngineConfig {
   // The host keeps its keys in a file, not in a key store of the
   // hardware (the group records the device's key level).
   bool keys_in_file = 13;
+  // 32 bytes the host keeps in its system's key store for this device
+  // only (the iPhone's keychain, Android's Keystore), never in dir: the
+  // engine wraps the key its files are sealed under with it, so that dir
+  // alone, as a backup carries it, opens nothing. Empty for a host with
+  // no key store; the same key at every open.
+  bytes folder_key = 14;
 
   message Fake {
     // "no_group", "member" or "root".

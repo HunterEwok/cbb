@@ -24,7 +24,7 @@ final class PushSetup {
     /// The user's switch in Settings, on unless turned off.
     static let onKey = "push.on"
     /// The notification's category with the Copy button, and the button.
-    static let copyCategory = "copy"
+    nonisolated static let copyCategory = "copy"
     nonisolated static let copyAction = "copy"
 
     private static let log = Logger(subsystem: "tools.cbb", category: "push")
@@ -38,13 +38,20 @@ final class PushSetup {
     let vault = PushVault(accessGroup: PushSetup.accessGroup)
     private var token: Data?
     private var group: (tag: String, me: Data, devices: PushVault.Devices, face: Data?)?
+    /// The tag of the group whose push state this phone keeps, as the app
+    /// last gave it: it stays when the group no longer lists this phone (a
+    /// removed phone), so that leaving still deletes that group's keys and
+    /// secrets (threat 32); nil once the phone left.
+    private(set) var kept: String?
     /// The last problem, shown in Settings under the switch.
     private(set) var problem: String?
     /// Where the group's registration goes once it is made: the 0.6
     /// member's `push` (LiveGroup); nil while no member runs.
     var sink: ((Data?) -> Void)?
 
-    var on: Bool { UserDefaults.standard.object(forKey: Self.onKey) as? Bool ?? true }
+    /// Push is off until the person turns it on in Settings, after reading
+    /// what Apple and the push service learn (docs/design.md, "Push").
+    var on: Bool { UserDefaults.standard.object(forKey: Self.onKey) as? Bool ?? false }
 
     /// At launch: the Copy button, and the token when on.
     func start() {
@@ -88,6 +95,7 @@ final class PushSetup {
     /// group gives one nothing is registered (a debug build draws one of
     /// its own, for the test tool).
     func group(tag: String?, me: String?, devices: [String] = [], root: String? = nil, face: Data? = nil) {
+        if let tag { kept = tag }
         guard let tag, let me, let id = Data(hex: me), id.count == 16 else {
             group = nil
             return
@@ -151,12 +159,13 @@ final class PushSetup {
     /// marks go, and the send key with them, so that what the left group's
     /// members hold stops being good (PushVault.left). With no group left
     /// the token is given up too: the left group's members hold it, and no
-    /// other group would confirm a new send key.
+    /// other group would confirm a new send key. A phone the group removed
+    /// is no longer among its devices: the kept tag still names the group.
     func left() {
-        guard let group else { return }
+        guard let tag = group?.tag ?? kept else { return }
         if Self.accessGroup != nil {
             do {
-                if try vault.left(group.tag) {
+                if try vault.left(tag) {
                     UIApplication.shared.unregisterForRemoteNotifications()
                     token = nil
                 }
@@ -164,8 +173,9 @@ final class PushSetup {
                 fail(error)
             }
         }
-        PushMarks.forget(group.tag, in: PushMarks.defaults)
-        self.group = nil
+        PushMarks.forget(tag, in: PushMarks.defaults)
+        group = nil
+        kept = nil
     }
 
     /// A debug build's face for a group that has not given one, so that the

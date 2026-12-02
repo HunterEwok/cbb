@@ -333,6 +333,10 @@ final class AppModel: ObservableObject {
     struct Board {
         var text: String?
         var image: Images.Copied?
+        /// The text is a secret: the app that copied it marked it concealed
+        /// (`org.nspasteboard.ConcealedType`, as password managers do), so
+        /// it goes to the group as a secret.
+        var secret = false
         /// What the app itself wrote into the clipboard, by the key the core
         /// compares it by, while the clipboard still holds it (docs/design.md,
         /// "The one button"): it is not read back and never goes out again.
@@ -1022,6 +1026,7 @@ final class AppModel: ObservableObject {
         await refreshRelay()
         if notifies {
             Notifier.shared.observe(devices)
+            Notifier.shared.clearCopies(lifetimeMS: ttl.0)
             WatchLink.shared.update(self)
         }
     }
@@ -1623,7 +1628,7 @@ final class AppModel: ObservableObject {
                 return String(localized: "This computer keeps its keys in a file. Make it an admin first on its page, which warns what that means.", bundle: .app)
             case let .rootLeaves(others):
                 let names = others.formatted(.list(type: .and))
-                return String(localized: "This phone is the group's main device, and the group has other devices: \(names). Remove them first, or let an admin phone move the group to itself.", bundle: .app)
+                return String(localized: "This phone is the group's main device, and the group has other devices: \(names). Remove them first, or move the group to another device with its recovery key.", bundle: .app)
             default: break
             }
         }

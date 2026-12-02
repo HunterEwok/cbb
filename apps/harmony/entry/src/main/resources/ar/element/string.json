@@ -77,7 +77,7 @@
     {"name": "device_mac", "value": "عنوان MAC"},
     {"name": "device_make_admin", "value": "جعله مشرفًا"},
     {"name": "device_make_admin_confirm", "value": "جعل هذا الحاسوب مشرفًا؟ سيتمكن من إضافة الأجهزة وإزالتها."},
-    {"name": "device_make_admin_phone_confirm", "value": "سيتمكن بعدها من إضافة الأجهزة وإزالتها، ومن نقل المجموعة إليه إذا ضاع هذا الهاتف."},
+    {"name": "device_make_admin_phone_confirm", "value": "سيتمكن بعدها من إضافة الأجهزة وإزالتها."},
     {"name": "device_make_hub", "value": "جعله محورًا"},
     {"name": "device_make_hub_confirm", "value": "عندها تصل أجهزتك إلى المجموعة عبره عندما تكون خارج المنزل، عبر مُعيد توجيه المشروع على cbb.tools. يجب أن تكون المزامنة خارج المنزل مفعّلة هناك مسبقًا؛ ولا يشغّلها إلا مستخدمه."},
     {"name": "device_mark_admin", "value": "مشرف"},

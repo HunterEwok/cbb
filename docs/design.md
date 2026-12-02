@@ -1001,9 +1001,11 @@ prompt exits with 75 and the apps say nothing. What needs root itself still does
 an update, and joining a group, where `cbb` writes the service's files. Any program of the
 user may start a confirmation, but only the system's prompt passes it, and within the 30
 seconds only the everyday changes go through without one. The phones do the same with their
-own keys: on Android the app's own prompt (fingerprint, face or PIN) lets the admin key sign
-for five minutes, never the screen unlock alone and never on a locked phone, while the
-group's root key asks at each signature.
+own keys, for the same 30 seconds: on the iPhone one Face ID, on Android the app's own prompt
+(fingerprint, face or PIN), never the screen unlock alone and never on a locked phone, on
+HarmonyOS the system's prompt and on Aurora OS the admin PIN; the group's root key on Android
+asks at each signature. An Android admin key made before 0.6.4 keeps the five minutes the
+Keystore was given when it was made.
 
 ### Images and files
 
@@ -2498,7 +2500,11 @@ service. The rest of the plan is in [roadmap.md](roadmap.md#device-keys-in-hardw
   again without the mark. The engine remembers secret texts, including the marked items it
   skipped, and such an offer makes no event (see the sync model).
 - Explicit actions may carry a secret: "send even if secret" on the Mac and the console
-  paste. Secret events are kept only in memory and
+  paste.
+- A phone sends a marked copy as a secret when the person sends it: the iPhone reads
+  `org.nspasteboard.ConcealedType`, Android `android.content.extra.IS_SENSITIVE`, and Aurora
+  OS the `x-kde-passwordManagerHint` type. HarmonyOS's pasteboard has no such mark, so its
+  copies go as ordinary ones. Secret events are kept only in memory and
   expire after their own lifetime (the group's, 60 seconds by default), judged by the event's age. When a secret that a connector
   wrote expires, the connector gives up the clipboard, so the desktop does not keep it.
 - Secrets stay out of swap where the system allows it: on Linux the service's unit sets

@@ -136,5 +136,12 @@ final class KitValuesTests: XCTestCase {
         XCTAssertEqual(KeychainIdentity.inGroup([kSecAttrLabel: "x"]).count, KeychainIdentity.accessGroup == nil ? 1 : 2)
         XCTAssertNil(try KeychainIdentity.loadKey(label: "cbb-test-no-such-key-\(UUID().uuidString)"))
     }
+
+    /// A software key is no Secure Enclave key: the phone's member key that
+    /// is one goes to the group as a key in a file, and is made again in the
+    /// enclave once the phone is in no group.
+    func testASoftwareKeyIsNoEnclaveKey() throws {
+        XCTAssertFalse(KeychainIdentity.inSecureEnclave(try KeychainIdentity.secKey(P256.Signing.PrivateKey())))
+    }
     #endif
 }

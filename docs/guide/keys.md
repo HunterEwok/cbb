@@ -31,6 +31,10 @@ tier: **proven** (`proven hardware`), **hardware** (`hardware`), **file** (`in a
 | **Linux or Windows PC without TPM, FreeBSD, OpenWrt, OPNsense, small devices without `cbb-helper`, Docker** | Service state files (readable only by the service account) | Administrator privileges (`sudo` or administrator terminal) | `in a file` | A copy of the key files if disk or volume is readable; encrypt the disk (LUKS, BitLocker) |
 | **Linux rootless install (`--rootless`)** | User files in `~/.local/state/cbb` | None (any program of your user can read them) | `in a file, rootless` | Any program running under your account can copy the key files; never main device, admin, or hub |
 
+An iPhone that joined its group with a version before 0.6.4 keeps its member key in the
+keychain, not in the Secure Enclave, until it leaves the group; the app makes the key again in
+the Secure Enclave before it joins again. Its record still says `hardware`.
+
 Setting `CBB_TPM=off` on a computer keeps newly generated keys in files instead of hardware. A
 Docker container refuses to hold main or admin keys unless you set `CBB_KEYS_IN_FILE=yes` in its
 environment.

@@ -77,7 +77,7 @@
     {"name": "device_mac", "value": "MAC पता"},
     {"name": "device_make_admin", "value": "इसे एडमिन बनाएँ"},
     {"name": "device_make_admin_confirm", "value": "इस कंप्यूटर को एडमिन बनाएँ? तब यह डिवाइस जोड़ और हटा सकेगा।"},
-    {"name": "device_make_admin_phone_confirm", "value": "फिर वह डिवाइस जोड़ और हटा सकेगा, और यह फ़ोन खो जाए तो समूह को अपने पास ले आ सकेगा।"},
+    {"name": "device_make_admin_phone_confirm", "value": "फिर वह डिवाइस जोड़ और हटा सकेगा।"},
     {"name": "device_make_hub", "value": "इसे हब बनाएँ"},
     {"name": "device_make_hub_confirm", "value": "तब घर से बाहर होने पर आपके डिवाइस cbb.tools पर प्रोजेक्ट के फ़ॉरवर्डर के ज़रिए, इसके माध्यम से समूह तक पहुँचते हैं। वहाँ घर से बाहर सिंक पहले से चालू होना चाहिए; केवल उसका अपना उपयोगकर्ता इसे चालू करता है।"},
     {"name": "device_mark_admin", "value": "एडमिन"},

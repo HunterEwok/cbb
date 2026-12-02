@@ -77,7 +77,7 @@
     {"name": "device_mac", "value": "כתובת MAC"},
     {"name": "device_make_admin", "value": "הפיכה למנהל"},
     {"name": "device_make_admin_confirm", "value": "להפוך את המחשב הזה למנהל? הוא יוכל להוסיף ולהסיר מכשירים."},
-    {"name": "device_make_admin_phone_confirm", "value": "אז הוא יוכל להוסיף ולהסיר מכשירים, ולהעביר את הקבוצה לעצמו אם הטלפון הזה יאבד."},
+    {"name": "device_make_admin_phone_confirm", "value": "אז הוא יוכל להוסיף ולהסיר מכשירים."},
     {"name": "device_make_hub", "value": "הפיכה לרכזת"},
     {"name": "device_make_hub_confirm", "value": "אז המכשירים שלכם מגיעים דרכו לקבוצה כשהם מחוץ לבית, דרך המעביר של הפרויקט ב-cbb.tools. הסנכרון מחוץ לבית חייב להיות מופעל שם כבר; רק המשתמש שלו מפעיל אותו."},
     {"name": "device_mark_admin", "value": "מנהל"},

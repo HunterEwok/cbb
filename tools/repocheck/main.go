@@ -153,6 +153,7 @@ func checkRepo(testsSince string) (problems []string, checked int, err error) {
 	problems = append(problems, checkAppTranslations(contents)...)
 	problems = append(problems, checkInstallerL10n(contents)...)
 	problems = append(problems, checkAppStrings(contents)...)
+	problems = append(problems, checkEntitlements(contents)...)
 	if testsSince != "" {
 		lost, err := checkTestsKept(testsSince, contents)
 		if err != nil {

@@ -60,11 +60,7 @@ struct DeviceDetailView: View {
                 Task { await model.remove(id) }
             } label: { Text("Remove") }
         } message: {
-            if device?.isRoot == true {
-                Text("It made the group. This phone moves the group to itself with a new key, and the other devices follow it.")
-            } else {
-                Text("It will no longer sync with your devices. To add it again, scan its QR code again.")
-            }
+            Text("It will no longer sync with your devices. To add it again, scan its QR code again.")
         }
         .confirmationDialog(Text("Make \(device?.name ?? "") an admin?"), isPresented: $promoting, titleVisibility: .visible) {
             Button {
@@ -72,7 +68,7 @@ struct DeviceDetailView: View {
             } label: { Text("Make it an admin") }
         } message: {
             if device?.role == "phone" {
-                Text("It can then add and remove devices, and move the group to itself if this phone is lost.")
+                Text("It can then add and remove devices.")
             } else if device?.keysInFile != false, model.keyLevel != Records.levelFiles {
                 Text("It can then add and remove devices with cbb pair and cbb remove. Its keys sit in a file on the computer: whoever copies that file can act as an admin until another admin removes it. Do this only for a computer you keep safe.")
                     + Text(verbatim: " ")
@@ -265,7 +261,9 @@ struct DeviceDetailView: View {
             if model.isAdmin, !d.isSelf, d.role == "member", d.admin, !d.isRoot, !d.frozen {
                 Button(role: .destructive) { freezing = true } label: { Label { Text("Freeze") } icon: { Image(systemName: "snowflake") } }
             }
-            if !d.isSelf {
+            // The main device is never removed: it changes only with the
+            // recovery key (D-117).
+            if !d.isSelf, !d.isRoot {
                 Button(role: .destructive) { removing = true } label: { Label { Text("Remove") } icon: { Image(systemName: "trash") } }
             }
         } label: {
