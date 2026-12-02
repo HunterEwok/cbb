@@ -19,7 +19,9 @@
 #include <cstdio>
 #include <cstring>
 
-int main(int argc, char *argv[])
+// Exported, as Jolla's store requires, so that the system's booster can
+// start the app from its own process.
+Q_DECL_EXPORT int main(int argc, char *argv[])
 {
     // --test-panic: the wrapper's check (docs/core-api.md, "Panics") that a
     // panic in the core is the answer code 5 and the app goes on; the core

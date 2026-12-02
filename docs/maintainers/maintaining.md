@@ -131,6 +131,7 @@ secrets; see [A rehearsal of a release](#a-rehearsal-of-a-release)).
 | `CBB_PLAY_UPLOAD_KEYSTORE_BASE64`, `CBB_PLAY_UPLOAD_KEYSTORE_PASSWORD`, `CBB_PLAY_UPLOAD_KEY_ALIAS`, `CBB_PLAY_UPLOAD_KEY_PASSWORD` | Google Play upload key for the Play bundles | [Google Play](#google-play) |
 | `CBB_PLAY_SERVICE_ACCOUNT_JSON` | Google Cloud service account key that sends the Play bundles to the internal testing track | [Google Play](#google-play) |
 | `CBB_RUSTORE_ANDROID_UPLOAD_KEYSTORE_BASE64`, `CBB_RUSTORE_ANDROID_UPLOAD_KEYSTORE_PASSWORD`, `CBB_RUSTORE_ANDROID_UPLOAD_KEY_ALIAS`, `CBB_RUSTORE_ANDROID_UPLOAD_KEY_PASSWORD` | RuStore upload key for the RuStore bundle | [RuStore](#rustore) |
+| `CBB_APPGALLERY_ANDROID_UPLOAD_KEYSTORE_BASE64`, `CBB_APPGALLERY_ANDROID_UPLOAD_KEYSTORE_PASSWORD`, `CBB_APPGALLERY_ANDROID_UPLOAD_KEY_ALIAS`, `CBB_APPGALLERY_ANDROID_UPLOAD_KEY_PASSWORD` | AppGallery upload key for the AppGallery Android bundle | [AppGallery](#appgallery) |
 | `CBB_WINDOWS_CERT_BASE64`, `CBB_WINDOWS_CERT_PASSWORD` | Windows Authenticode certificate | [Signing for Windows](#signing-for-windows) |
 | `CBB_APPLE_DEVID_APP_P12`, `CBB_APPLE_DEVID_APP_PASSWORD` | Apple Developer ID Application certificate | [Signing for macOS](#signing-for-macos) |
 | `CBB_APPLE_DEVID_INSTALLER_P12`, `CBB_APPLE_DEVID_INSTALLER_PASSWORD` | Apple Developer ID Installer certificate (`.pkg`) | [Signing for macOS](#signing-for-macos) |
@@ -1061,9 +1062,9 @@ phone build (`cbb-X.Y.Z.apk`), the F-Droid build (`cbb-fdroid-X.Y.Z.apk`), and t
 (`cbb-wear-X.Y.Z.apk`)—verifies all three with `apksigner verify --print-certs`, checks with
 `apps/android/abis.sh` that every processor the phone's APKs carry libraries for (`arm64-v8a`,
 `armeabi-v7a`, `x86`, `x86_64`) has the core `libcbb_ffi.so`, and generates
-`sbom-android.cdx.json`. The store bundles ([Google Play](#google-play), [RuStore](#rustore)) are
-signed with each store's own upload key; the job fails if a bundle carries the release key's
-certificate or the other store's. Android accepts app updates only when signed with the same key, so create
+`sbom-android.cdx.json`. The store bundles ([Google Play](#google-play), [RuStore](#rustore),
+[AppGallery](#appgallery)) are signed with each store's own upload key; the job fails if a bundle
+carries the release key's certificate or another store's. Android accepts app updates only when signed with the same key, so create
 the keystore once and keep an encrypted offline backup permanently:
 
 ```sh
@@ -1285,6 +1286,79 @@ Without the four secrets the release has no RuStore bundle and warns.
 Both need the RuStore Console developer account, the store texts (from
 `apps/android/app/fastlane/metadata/android/ru-RU` for Android), the pictures
 ([Store pictures](#store-pictures)), and the privacy policy link.
+
+## AppGallery
+
+AppGallery keeps a HarmonyOS app and an Android app as two separate apps with two package names
+(AppGallery refuses a HarmonyOS package name equal to an Android one):
+
+- **Android** (`tools.cbb`, for Huawei's phones without Google services): upload
+  `cbb-appgallery-android-X.Y.Z.aab` from the `appgallery` workflow artifact (kept for 7 days, not
+  a release asset). It is the `fdroid` flavor's bundle, as for RuStore: no self-update, no Google
+  services, push through UnifiedPush, no Wear OS app. It is signed with AppGallery's own **upload
+  key**; with App Signing turned on in AppGallery Connect, Huawei makes and keeps the app signing
+  key and signs what it publishes, so AppGallery's build and the GitHub, F-Droid, Google Play or
+  RuStore builds do not update each other.
+- **HarmonyOS** (`tools.cbb.ark`, named for Ark, HarmonyOS's own app platform, since AppGallery
+  refuses the system's and the vendor's names in a package name): the phone's and the watch's
+  HAP, signed on the maintainer's computer ([Signing for HarmonyOS](#signing-for-harmonyos)).
+
+The Android upload key lives on the maintainer's Mac in `~/.config/cbb-release/appgallery-android/`,
+with its password in the password manager. It is made once:
+
+```sh
+mkdir -p ~/.config/cbb-release/appgallery-android && cd ~/.config/cbb-release/appgallery-android
+keytool -genkeypair -v -keystore cbb-appgallery-android-upload.jks -alias upload \
+  -keyalg RSA -keysize 4096 -validity 36500 -dname "CN=cbb Android"
+keytool -exportcert -rfc -alias upload -keystore cbb-appgallery-android-upload.jks -file upload-cert.pem
+base64 -i cbb-appgallery-android-upload.jks | gh secret set CBB_APPGALLERY_ANDROID_UPLOAD_KEYSTORE_BASE64 -R HunterEwok/cbb --env release
+gh secret set CBB_APPGALLERY_ANDROID_UPLOAD_KEYSTORE_PASSWORD -R HunterEwok/cbb --env release
+printf upload | gh secret set CBB_APPGALLERY_ANDROID_UPLOAD_KEY_ALIAS -R HunterEwok/cbb --env release
+gh secret set CBB_APPGALLERY_ANDROID_UPLOAD_KEY_PASSWORD -R HunterEwok/cbb --env release
+```
+
+In AppGallery Connect, App Signing takes `upload-cert.pem` as the upload certificate. Without the
+four secrets the release has no AppGallery bundle and warns. Both apps need the store texts, the
+pictures ([Store pictures](#store-pictures)) and the privacy policy link.
+
+## Sailfish OS stores
+
+Each release carries the Sailfish OS app as `cbb-sailfish-X.Y.Z-armv7hl.rpm` and
+`cbb-sailfish-X.Y.Z-aarch64.rpm` (the release's `sailfish` job, `apps/silica/ci.sh` with
+`SYSTEM=sailfish`), unsigned, after Harbour's own validator passed them (`HARBOUR=1`, which runs
+the Platform SDK's `rpmvalidation` on each RPM and fails the job on an error):
+
+- **Jolla Store**: upload both RPMs at [Jolla Harbour](https://harbour.jolla.com) ("Add app",
+  with the Jolla account; no separate developer account). Jolla checks each version by hand and
+  signs what it publishes. Its rules allow only the system libraries on Harbour's list, so the
+  package carries the Rust core inside it and requires nothing of its own (`harbour-cbb.spec`).
+- **OpenRepos** ([openrepos.net](https://openrepos.net)) and **Chum**: the same RPMs, as the
+  community stores take them.
+
+## Signing for HarmonyOS
+
+AppGallery takes the HarmonyOS app as a HAP signed with the release certificate and profile that
+AppGallery Connect gives for `tools.cbb.ark`. As with Aurora OS, the key never reaches CI or
+`build-profile.json5`: the HAP is built unsigned (`apps/harmony/build.sh hap`, with the HarmonyOS
+command line tools) and signed on the maintainer's computer:
+
+```sh
+export HAP_SIGN_TOOL=PATH/hap-sign-tool.jar  # the SDK's toolchains/lib
+export CBB_HARMONY_KEYSTORE_PASSWORD=...     # from the password manager, for this shell only
+sh apps/harmony/sign.sh ~/.config/cbb-release/harmony entry-default-unsigned.hap cbb-harmony-X.Y.Z.hap
+sh apps/harmony/sign.sh ~/.config/cbb-release/harmony wearable-default-unsigned.hap cbb-harmony-watch-X.Y.Z.hap
+```
+
+`~/.config/cbb-release/harmony` holds `key.p12` (the key store made with the certificate
+request, CSR, that AppGallery Connect asks for), `app.cer` (the release certificate) and `app.p7b`
+(the release profile). The watch app reaches the phone app through Wear Engine only with the
+signing certificate's SHA-256 fingerprint, as AppGallery Connect shows it, in `FINGERPRINT` of
+`apps/harmony/wearable/src/main/ets/common/WatchState.ets`, and Wear Engine's `client_id` in the
+watch module's `module.json5`. The app asks for no restricted permission: it reads the clipboard
+only through the system's paste button, so `ohos.permission.READ_PASTEBOARD` is not requested.
+Before the first upload AppGallery needs the privacy policy link (whose "What the phone apps may
+use" lists each permission's purpose) and the continuous task's reason (keeping the group in
+sync while the app is in the background).
 
 ## Store pictures
 

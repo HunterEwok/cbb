@@ -6,7 +6,7 @@
       "icon": "$media:icon",
       "wants": [
         {
-          "bundleName": "tools.cbb.harmony",
+          "bundleName": "tools.cbb.ark",
           "moduleName": "entry",
           "abilityName": "EntryAbility",
           "parameters": { "action": "sync" }

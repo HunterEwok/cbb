@@ -483,6 +483,12 @@ jobs:
           RUSTORE_KEYSTORE_PASSWORD: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_RUSTORE_ANDROID_UPLOAD_KEYSTORE_PASSWORD || '' }}
           RUSTORE_KEY_ALIAS: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_RUSTORE_ANDROID_UPLOAD_KEY_ALIAS || '' }}
           RUSTORE_KEY_PASSWORD: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_RUSTORE_ANDROID_UPLOAD_KEY_PASSWORD || '' }}
+          # AppGallery's upload key, which signs the bundle for AppGallery; Huawei signs what it
+          # publishes with its own key (docs/maintainers/maintaining.md, "AppGallery").
+          APPGALLERY_KEYSTORE_BASE64: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_APPGALLERY_ANDROID_UPLOAD_KEYSTORE_BASE64 || '' }}
+          APPGALLERY_KEYSTORE_PASSWORD: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_APPGALLERY_ANDROID_UPLOAD_KEYSTORE_PASSWORD || '' }}
+          APPGALLERY_KEY_ALIAS: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_APPGALLERY_ANDROID_UPLOAD_KEY_ALIAS || '' }}
+          APPGALLERY_KEY_PASSWORD: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_APPGALLERY_ANDROID_UPLOAD_KEY_PASSWORD || '' }}
         run: |
           mkdir -p "$RUNNER_TEMP/dist"
           if [ -z "$KEYSTORE_BASE64" ]; then
@@ -537,6 +543,7 @@ jobs:
             keytool -printcert -jarfile "$1" | sed -n 's/^.*SHA256: //p' | head -n 1 | tr -d ':' | tr 'A-F' 'a-f'
           }
           play_cert=
+          rustore_cert=
           "$apksigner" verify --print-certs wear/build/outputs/apk/release/wear-release.apk
           # Every processor the APKs carry libraries for has the core (abis.sh).
           sh abis.sh app/build/outputs/apk/full/release/app-full-release.apk app/build/outputs/apk/fdroid/release/app-fdroid-release.apk
@@ -598,9 +605,37 @@ jobs:
               exit 1
             fi
             echo "RuStore's bundle: upload certificate SHA-256 $cert"
+            rustore_cert=$cert
             cp "$aab" "$RUNNER_TEMP/rustore/cbb-rustore-android-$version.aab"
           else
             echo "::warning::no RuStore upload key in the secrets; no bundle for RuStore"
+          fi
+          # The bundle for AppGallery's Android app: the same fdroid build (Huawei's phones
+          # without Google services), signed with AppGallery's own upload key; it goes to
+          # AppGallery by hand (docs/maintainers/maintaining.md, "AppGallery"), not to the
+          # release. No watch: the Wear OS app needs Google's services.
+          if [ -n "$APPGALLERY_KEYSTORE_BASE64" ]; then
+            mkdir -p "$RUNNER_TEMP/appgallery"
+            printf '%s' "$APPGALLERY_KEYSTORE_BASE64" | base64 -d >"$RUNNER_TEMP/appgallery-upload.jks"
+            export CBB_ANDROID_KEYSTORE="$RUNNER_TEMP/appgallery-upload.jks" \
+              CBB_ANDROID_KEYSTORE_PASSWORD="$APPGALLERY_KEYSTORE_PASSWORD" \
+              CBB_ANDROID_KEY_ALIAS="$APPGALLERY_KEY_ALIAS" \
+              CBB_ANDROID_KEY_PASSWORD="$APPGALLERY_KEY_PASSWORD"
+            ./gradlew --no-daemon :app:bundleFdroidRelease "$@"
+            rm -f "$CBB_ANDROID_KEYSTORE"
+            aab=app/build/outputs/bundle/fdroidRelease/app-fdroid-release.aab
+            jarsigner -verify "$aab" >/dev/null
+            sh abis.sh "$aab"
+            # Each store's build is its own: none of them may claim to update another's.
+            cert=$(bundle_cert "$aab")
+            if [ -z "$cert" ] || [ "$cert" = "$release_cert" ] || [ "$cert" = "$play_cert" ] || [ "$cert" = "$rustore_cert" ]; then
+              echo "::error::$aab is not signed with AppGallery's upload key"
+              exit 1
+            fi
+            echo "AppGallery's bundle: upload certificate SHA-256 $cert"
+            cp "$aab" "$RUNNER_TEMP/appgallery/cbb-appgallery-android-$version.aab"
+          else
+            echo "::warning::no AppGallery upload key in the secrets; no bundle for AppGallery"
           fi
           # What the three are built from (tools/sbom); the Rust core and the Go
           # tunnel inside them are in the release's other bills of materials. The play
@@ -628,6 +663,13 @@ jobs:
           path: ${{ runner.temp }}/rustore/
           if-no-files-found: ignore
           retention-days: 7
+      # The bundle for AppGallery's Android app, kept for a week to upload in AppGallery Connect.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: appgallery
+          path: ${{ runner.temp }}/appgallery/
+          if-no-files-found: ignore
+          retention-days: 7
 
   aurora:
     # The Aurora OS 5 app's RPMs for RuStore, signed with the developer certificate in
@@ -640,6 +682,51 @@ jobs:
     secrets: inherit # zizmor: ignore[secrets-inherit]
     with:
       sign: ${{ needs.roots.outputs.sign == 'true' }}
+
+  sailfish:
+    # The Sailfish OS app's RPMs, unsigned: Jolla's store (Harbour) signs what it
+    # publishes, and OpenRepos and Chum take them as they are. Each is checked by
+    # Harbour's own validator first (apps/silica/ci.sh with HARBOUR=1).
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [armv7hl, aarch64]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: room for the Platform SDK
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      # A release takes nothing from the Actions cache: the Platform SDK comes from
+      # Jolla's server, each part checked against its SHA-256 (apps/silica/psdk.sh),
+      # and the packages from Ubuntu's mirrors.
+      - name: apt packages for the next step
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q p7zip-full imagemagick gcc-arm-linux-gnueabihf libc6-dev-armhf-cross gcc-aarch64-linux-gnu libc6-dev-arm64-cross
+      - name: the RPM, checked by Harbour's validator (apps/silica/ci.sh)
+        env:
+          ARCH: ${{ matrix.arch }}
+          SYSTEM: sailfish
+          HARBOUR: 1
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          apps/silica/ci.sh "$RUNNER_TEMP/psdk" "$ARCH" "$RUNNER_TEMP/rpm"
+          rpm=$(find "$RUNNER_TEMP/rpm" -name "harbour-cbb-*-1.$ARCH.rpm")
+          if [ -z "$rpm" ] || [ "$(printf '%s\n' "$rpm" | wc -l)" -ne 1 ]; then
+            echo "::error::not one RPM: $rpm"
+            exit 1
+          fi
+          version=$(basename "$rpm" | sed "s/^harbour-cbb-\(.*\)-1\.$ARCH\.rpm\$/\1/")
+          mv "$rpm" "$RUNNER_TEMP/rpm/cbb-sailfish-$version-$ARCH.rpm"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cbb-sailfish-${{ matrix.arch }}
+          path: ${{ runner.temp }}/rpm/*.rpm
+          retention-days: 14
 
   swift-analyzed:
     # Whether CodeQL's analysis of the iPhone app already passed for the tagged
@@ -779,7 +866,7 @@ jobs:
     # The release's files, all in one artifact: on a tag pushed for the
     # release job below, in a rehearsal for whoever reads it. It only reads.
     if: (github.event_name == 'push' && github.ref_type == 'tag') || (github.event_name == 'workflow_dispatch' && inputs.tag != '')
-    needs: [build, macos-app, android, aurora, zxnext, openwrt-feed]
+    needs: [build, macos-app, android, aurora, sailfish, zxnext, openwrt-feed]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -817,9 +904,9 @@ jobs:
           sh packaging/l10n-embed.sh packaging/get.sh >dist/get.sh
           sh packaging/l10n-embed.sh packaging/windows/get.ps1 >dist/get.ps1
           cd dist
-          # The bundles for Google Play and RuStore came with every other artifact; they
-          # go to the stores by hand from the google-play and rustore artifacts, not to
-          # the release.
+          # The bundles for Google Play, RuStore and AppGallery came with every other
+          # artifact; they go to the stores by hand from the google-play, rustore and
+          # appgallery artifacts, not to the release.
           rm -f -- *.aab
           set -- *.tar.gz *.zip get.sh get.ps1 *.cdx.json
           for f in *.apk *.pkg *.rpm; do [ -e "$f" ] && set -- "$@" "$f"; done

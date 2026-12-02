@@ -10,7 +10,9 @@
 # aurora4 or sailfish. With
 # SIGN_KEY_FILE and SIGN_CERT_FILE (the developer certificate's key
 # and certificate, PEM) and KEY_PASSPHRASE (the key's password) set, it signs
-# the RPMs; without them they stay unsigned.
+# the RPMs; without them they stay unsigned. With HARBOUR=1 (Sailfish OS
+# only), each RPM must first pass Jolla's store validator, the SDK's
+# rpmvalidation, as Harbour runs it on an upload.
 set -eu
 [ $# -eq 3 ] || { echo "usage: ci.sh PSDK ARCHS OUT" >&2; exit 2; }
 psdk=$1
@@ -40,6 +42,11 @@ for arch in $archs; do
 	# builder's home is not the caller's to read.
 	rpm=$(sudo sh -c "ls $home/silica/build/*/RPMS/$name-*.$arch.rpm")
 
+	if [ -n "${HARBOUR:-}" ]; then
+		# shellcheck disable=SC2088 # ~ is builder's home, expanded in the SDK's shell
+		sudo SYSTEM="$system" "$here/psdk.sh" "$psdk" run \
+			"rpmvalidation -t $sdk-$arch.default ~/silica/build/$(basename "$(dirname "$(dirname "$rpm")")")/RPMS/$(basename "$rpm")"
+	fi
 	if [ -n "${SIGN_KEY_FILE:-}" ]; then
 		# The key goes into the SDK only for the one command and is removed after.
 		sudo install -m 600 -o 1000 "$SIGN_KEY_FILE" "$home/sign-key.pem"

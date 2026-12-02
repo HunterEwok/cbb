@@ -18,6 +18,18 @@ All notable changes to cbb are documented in this file. The format follows
   offers it to a phone it cannot start on, and every APK and bundle is checked for it.
 - Each release sends its Google Play bundles, the phone's and the Wear OS app's, to Google
   Play's internal testing track with the release notes (`tools/playupload`).
+- Each release carries the Sailfish OS app's RPMs, `cbb-sailfish-X.Y.Z-armv7hl.rpm` and
+  `cbb-sailfish-X.Y.Z-aarch64.rpm`, for Jolla's store and OpenRepos; every Sailfish OS build, in
+  CI and in the release, must pass Jolla's store validator first.
+- Each release builds the Android app's bundle for AppGallery, `cbb-appgallery-android-X.Y.Z.aab`,
+  the F-Droid build for Huawei's phones without Google services, signed with AppGallery's own
+  upload key; like the other store bundles it is not a release asset.
+- The HarmonyOS app's package name is `tools.cbb.ark`, which AppGallery accepts; it does not take
+  the system's or the vendor's names in one.
+- `apps/harmony/sign.sh` signs the HarmonyOS app's packages for AppGallery on the maintainer's
+  computer, with the certificate and profile AppGallery Connect gives; the key never goes to CI.
+- The privacy policy lists what the phone apps may use, each permission with the one feature it
+  serves.
 
 ### Changed
 - RuStore gets the Android app as a bundle, `cbb-rustore-android-X.Y.Z.aab`, signed with

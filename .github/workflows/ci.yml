@@ -3461,6 +3461,8 @@ jobs:
         env:
           ARCHS: ${{ matrix.archs }}
           SYSTEM: ${{ matrix.system }}
+          # Sailfish OS's pass Jolla's store validator, as the release's do.
+          HARBOUR: ${{ matrix.system == 'sailfish' && '1' || '' }}
         run: |
           rustup toolchain install stable --profile minimal
           rustup default stable

@@ -101,7 +101,7 @@ for module in entry wearable; do
 	' "$loader/node_modules/json5" "$main/module.json5" "$here/AppScope/app.json5" "$w/module.json"
 
 	mkdir -p "$w/res" "$w/out"
-	"$sdk/toolchains/restool" -i "$here/AppScope" -i "$main" -j "$w/module.json" -p tools.cbb.harmony \
+	"$sdk/toolchains/restool" -i "$here/AppScope" -i "$main" -j "$w/module.json" -p tools.cbb.ark \
 		-o "$w/res" -r "$w/res/ResourceTable.txt" -f >"$w/restool.log" 2>&1 || {
 		cat "$w/restool.log"
 		exit 1

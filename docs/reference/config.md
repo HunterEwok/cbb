@@ -97,6 +97,9 @@ These variables do not affect standard installations. See
 | `CBB_FAKE_HELPER_MODE` | `cbb` fault tests (`member/tests/helper_faults.rs`) | Selects fake helper behavior (`crash`, `silent`, `garbage`, `hang`, `die-on-call`, or `tpm`). |
 | `CBB_FFI_LIB` | Aurora and HarmonyOS host tests (`apps/silica/tests/qt/run.sh`, `apps/harmony/nodetest/run.sh`) | Path to a prebuilt host `libcbb_ffi.a` instead of rebuilding with Cargo. |
 | `CBB_FULL_SIZE` | `cbb-core` record tests | `1` runs record tests at full production size limits. |
+| `CBB_HARMONY_KEY_ALIAS` | `apps/harmony/sign.sh` | Alias of the signing key in `key.p12` (`cbb` by default) ([Signing for HarmonyOS](../maintainers/maintaining.md#signing-for-harmonyos)). |
+| `CBB_HARMONY_KEY_PASSWORD` | `apps/harmony/sign.sh` | Password of the signing key; the key store's password when unset. |
+| `CBB_HARMONY_KEYSTORE_PASSWORD` | `apps/harmony/sign.sh` | Password of the key store `key.p12`; required. |
 | `CBB_HELPER` | `cbb` (`testhooks` build only) | Path to `cbb-helper` binary instead of the binary beside `cbb` (empty string disables helper). Subject to the same ownership check as the default helper. Ignored in release builds. |
 | `CBB_IMAGE`, `CBB_PREVIEW` | `cbb` image preview test | Input PNG/JPEG path (`CBB_IMAGE`) and output preview PNG path (`CBB_PREVIEW`) for inspecting `cbb next image` conversion (`cargo test -p cbb-member preview -- --ignored`). |
 | `CBB_JS_COVERAGE` | Tray window tests | Output LCOV path for frontend JavaScript coverage (`tools/coverage` row `js-tray`). |
