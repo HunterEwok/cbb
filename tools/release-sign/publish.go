@@ -132,8 +132,9 @@ func publish(args []string) error {
 	var view struct {
 		IsDraft bool   `json:"isDraft"`
 		Body    string `json:"body"`
+		ID      int64  `json:"databaseId"`
 	}
-	out, err := gh("release", "view", tag, "--repo", s.repo, "--json", "isDraft,body")
+	out, err := gh("release", "view", tag, "--repo", s.repo, "--json", "isDraft,body,databaseId")
 	if err != nil {
 		return fmt.Errorf("the release %s: %w", tag, err)
 	}
@@ -179,8 +180,14 @@ func publish(args []string) error {
 	if err != nil {
 		return err
 	}
+	// served are the release's files as checked here: what GitHub serves
+	// must be exactly these when the release is published.
+	served := map[string]bool{}
 	for _, e := range entries {
 		name := e.Name()
+		if !describes(name) {
+			served[name] = true
+		}
 		if provenance(name) {
 			continue
 		}
@@ -198,6 +205,9 @@ func publish(args []string) error {
 		}
 	}
 
+	if err := notesPinGetSH(view.Body, dir); err != nil {
+		return err
+	}
 	cur, err := branchFiles(s.repo)
 	if err != nil {
 		return err
@@ -253,6 +263,10 @@ func publish(args []string) error {
 	if _, err := gh(upload...); err != nil {
 		return err
 	}
+	served["release.json"] = true
+	if hasZX {
+		served[zxnextName] = true
+	}
 	if *noPublish || !ask(fmt.Sprintf("Publish %s now? Once published, its files cannot change.", tag)) {
 		step("%s is signed and still a draft; run publish again to publish it, so that the channel names it", tag)
 		return nil
@@ -261,14 +275,84 @@ func publish(args []string) error {
 	if !pre {
 		edit = append(edit, "--latest")
 	}
+	// A draft's files can be replaced until it is published, and a
+	// published release cannot change: the files GitHub serves are compared
+	// with those checked and signed here just before, and again just after,
+	// and a release that differs after is taken down.
+	if err := sameAssets(s.repo, view.ID, dir, served); err != nil {
+		return fmt.Errorf("the draft's files changed after the checks, nothing was published: %w", err)
+	}
 	if _, err := gh(edit...); err != nil {
 		return err
+	}
+	if err := sameAssets(s.repo, view.ID, dir, served); err != nil {
+		if _, derr := gh("release", "delete", tag, "--repo", s.repo, "--yes"); derr != nil {
+			return fmt.Errorf("%s was published with files that changed after the checks (%w), and deleting it failed: %v; delete it by hand", tag, err, derr)
+		}
+		return fmt.Errorf("%s was published with files that changed after the checks, and is deleted again: %w", tag, err)
 	}
 	step("%s is published; the published workflow updates the Homebrew tap", tag)
 	// The channel names the release only once it is public.
 	delete(files, "release.json")
 	delete(files, zxnextName)
 	return putChannel(s.repo, cur, files, "CBB "+tag)
+}
+
+// notesPinGetSH checks that the draft's notes give for get.sh the SHA-256
+// of the get.sh checked here, which release.json then signs
+// (packaging/release-notes.sh writes the install line that checks it), so
+// that the line people copy pins the installer this release signs.
+func notesPinGetSH(body, dir string) error {
+	data, err := os.ReadFile(filepath.Join(dir, "get.sh"))
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if sum := hexSum(data); !strings.Contains(body, `echo "`+sum+`  get.sh" | sha256sum -c -`) {
+		return fmt.Errorf("the draft's notes do not pin get.sh by its SHA-256 %s", sum)
+	}
+	return nil
+}
+
+// sameAssets checks that the release's files on GitHub are exactly the
+// names in want, each with the SHA-256 of the copy in dir that was checked
+// and signed, by the digests GitHub's API gives for them.
+func sameAssets(repo string, id int64, dir string, want map[string]bool) error {
+	out, err := gh("api", fmt.Sprintf("repos/%s/releases/%d", repo, id))
+	if err != nil {
+		return err
+	}
+	var rel struct {
+		Assets []struct {
+			Name   string `json:"name"`
+			Digest string `json:"digest"`
+		} `json:"assets"`
+	}
+	if err := json.Unmarshal(out, &rel); err != nil {
+		return err
+	}
+	seen := map[string]bool{}
+	for _, a := range rel.Assets {
+		if !want[a.Name] {
+			return fmt.Errorf("%s was added", a.Name)
+		}
+		data, err := os.ReadFile(filepath.Join(dir, a.Name))
+		if err != nil {
+			return err
+		}
+		if a.Digest != "sha256:"+hexSum(data) {
+			return fmt.Errorf("%s is not the file that was checked", a.Name)
+		}
+		seen[a.Name] = true
+	}
+	for name := range want {
+		if !seen[name] {
+			return fmt.Errorf("%s is gone", name)
+		}
+	}
+	return nil
 }
 
 // renew signs the channel file again with the release key, and keys.json

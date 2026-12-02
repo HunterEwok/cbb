@@ -136,14 +136,16 @@ pf_hook() {
 	fi
 }
 
+# pf_unhook takes those lines out of pf.conf again. The new pf.conf is
+# written to a file beside it, in a folder only root writes to, that keeps
+# its mode and owner (cp -p), and moved over it, so no file in /tmp is used.
 pf_unhook() {
 	[ "$(appliance)" != opnsense ] || return 0
 	[ -f "$pfconf" ] && grep -qxF "$mark" "$pfconf" || return 0
-	tmp=$(mktemp)
-	pf_lines >"$tmp.lines"
-	grep -vxF -f "$tmp.lines" "$pfconf" >"$tmp" || true
-	cat "$tmp" >"$pfconf"
-	rm -f "$tmp" "$tmp.lines"
+	tmp=$(mktemp "$pfconf.cbb.XXXXXX")
+	cp -p "$pfconf" "$tmp"
+	grep -vxF -e "$mark" -e 'anchor "cbb"' -e "load anchor \"cbb\" from \"$anchorfile\"" "$pfconf" >"$tmp" || true
+	mv -f "$tmp" "$pfconf"
 	pfctl -f "$pfconf" || true
 }
 

@@ -343,11 +343,40 @@ if (Test-Path -LiteralPath $dataDir) {
 		Write-Warning (T '%s was not the administrators'' own; it is now %s' $dataDir $aside)
 	}
 }
-New-Item -ItemType Directory -Force -Path $dataDir, (Join-Path $dataDir 'state'), (Join-Path $dataDir 'logs') | Out-Null
-Remove-Item -Recurse -Force (Join-Path $dataDir 'run') -ErrorAction SilentlyContinue
-exe icacls.exe @($dataDir, '/setowner', '*S-1-5-32-544', '/T', '/C', '/L', '/Q') | Out-Null
-exe icacls.exe @($dataDir, '/reset', '/T', '/C', '/L', '/Q') | Out-Null
-exe icacls.exe @($dataDir, '/inheritance:r', '/grant:r', '*S-1-5-18:(OI)(CI)F', '*S-1-5-32-544:(OI)(CI)F', "NT SERVICE\$name`:(OI)(CI)F", '/Q') | Out-Null
+# The folder gets its protected access list before anything is made in
+# it: a new folder in the same call that makes it, one kept from before in
+# a single call that replaces its owner and whole list. state\ and logs\
+# then inherit that list from the start, so no user can put a file in them
+# while the lines below reset what is inside. run\ goes with rmdir, which
+# removes a junction the service account left there without following it.
+$acl = New-Object Security.AccessControl.DirectorySecurity
+$acl.SetAccessRuleProtection($true, $false)
+$service = (New-Object Security.Principal.NTAccount "NT SERVICE\$name").Translate([Security.Principal.SecurityIdentifier])
+foreach ($sid in @((New-Object Security.Principal.SecurityIdentifier 'S-1-5-18'), (New-Object Security.Principal.SecurityIdentifier 'S-1-5-32-544'), $service)) {
+	$acl.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule($sid, 'FullControl', 'ContainerInherit,ObjectInherit', 'None', 'Allow')))
+}
+$acl.SetOwner((New-Object Security.Principal.SecurityIdentifier 'S-1-5-32-544'))
+$folder = New-Object IO.DirectoryInfo $dataDir
+if (-not $folder.Exists) {
+	if ($PSVersionTable.PSEdition -eq 'Core') {
+		[IO.FileSystemAclExtensions]::Create($folder, $acl) | Out-Null
+	} else {
+		[IO.Directory]::CreateDirectory($dataDir, $acl) | Out-Null
+	}
+} elseif ($PSVersionTable.PSEdition -eq 'Core') {
+	[IO.FileSystemAclExtensions]::SetAccessControl($folder, $acl)
+} else {
+	$folder.SetAccessControl($acl)
+}
+New-Item -ItemType Directory -Force -Path (Join-Path $dataDir 'state'), (Join-Path $dataDir 'logs') | Out-Null
+if (Test-Path -LiteralPath (Join-Path $dataDir 'run')) {
+	exe cmd.exe @('/d', '/c', 'rmdir', '/s', '/q', (Join-Path $dataDir 'run')) | Out-Null
+}
+# What is inside gets administrators as owner and the folder's list only.
+foreach ($inside in @(Get-ChildItem -LiteralPath $dataDir -Force)) {
+	exe icacls.exe @($inside.FullName, '/setowner', '*S-1-5-32-544', '/T', '/C', '/L', '/Q') | Out-Null
+	exe icacls.exe @($inside.FullName, '/reset', '/T', '/C', '/L', '/Q') | Out-Null
+}
 
 $step = T 'allowing cbb in Windows Firewall'
 # Every rule carries the group cbb, so these lines and

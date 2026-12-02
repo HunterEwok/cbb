@@ -10,9 +10,11 @@ import (
 	"crypto/sha256"
 	"crypto/x509"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"encoding/pem"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -33,6 +35,14 @@ type fakeGitHub struct {
 	unattested map[string]bool
 	branch     bool
 	commits    int
+	// tags are the releases by their id; onEdit runs as a release is
+	// published, afterUpload after release.json is uploaded.
+	tags        []string
+	onEdit      func()
+	afterUpload func()
+	deleted     []string
+	// notes, when set, are the draft's notes.
+	notes string
 }
 
 func newFakeGitHub(t *testing.T) *fakeGitHub {
@@ -48,6 +58,18 @@ func newFakeGitHub(t *testing.T) *fakeGitHub {
 func (g *fakeGitHub) draft(tag string) {
 	archives(g.t, g.release(tag))
 	g.drafts[tag] = true
+	g.tags = append(g.tags, tag)
+}
+
+// id is the release's id, as GitHub's API names it.
+func (g *fakeGitHub) id(tag string) int {
+	for i, t := range g.tags {
+		if t == tag {
+			return i + 1
+		}
+	}
+	g.tags = append(g.tags, tag)
+	return len(g.tags)
 }
 
 func (g *fakeGitHub) release(tag string) string {
@@ -96,8 +118,11 @@ func (g *fakeGitHub) run(args ...string) ([]byte, error) {
 		if !ok {
 			return nil, errors.New("release not found")
 		}
-		return json.Marshal(map[string]any{"isDraft": draft,
-			"body": "notes\n\n```\nghcr.io/hunterewok/cbb@sha256:" + strings.Repeat("ab", 32) + "\n```\n"})
+		body := "notes\n\n```\nghcr.io/hunterewok/cbb@sha256:" + strings.Repeat("ab", 32) + "\n```\n"
+		if g.notes != "" {
+			body = g.notes
+		}
+		return json.Marshal(map[string]any{"isDraft": draft, "databaseId": g.id(args[2]), "body": body})
 	case args[0] == "release" && args[1] == "download":
 		if _, ok := g.drafts[args[2]]; !ok {
 			return nil, errors.New("release not found")
@@ -131,10 +156,38 @@ func (g *fakeGitHub) run(args ...string) ([]byte, error) {
 				}
 			}
 		}
+		if g.afterUpload != nil {
+			g.afterUpload()
+		}
 		return nil, nil
 	case args[0] == "release" && args[1] == "edit":
 		g.drafts[args[2]] = false
+		if g.onEdit != nil {
+			g.onEdit()
+		}
 		return nil, nil
+	case args[0] == "release" && args[1] == "delete":
+		g.deleted = append(g.deleted, args[2])
+		delete(g.drafts, args[2])
+		return nil, nil
+	case args[0] == "api" && strings.Contains(args[1], "/releases/"):
+		var id int
+		fmt.Sscanf(args[1][strings.LastIndex(args[1], "/")+1:], "%d", &id)
+		if id < 1 || id > len(g.tags) {
+			return nil, errors.New("HTTP 404")
+		}
+		type asset struct {
+			Name   string `json:"name"`
+			Digest string `json:"digest"`
+		}
+		assets := []asset{}
+		entries, _ := os.ReadDir(g.release(g.tags[id-1]))
+		for _, e := range entries {
+			data, _ := os.ReadFile(filepath.Join(g.release(g.tags[id-1]), e.Name()))
+			sum := sha256.Sum256(data)
+			assets = append(assets, asset{e.Name(), "sha256:" + hex.EncodeToString(sum[:])})
+		}
+		return json.Marshal(map[string]any{"assets": assets})
 	case args[0] == "api" && strings.Contains(args[1], "/contents/"):
 		name := strings.TrimSuffix(args[1][strings.Index(args[1], "/contents/")+len("/contents/"):], "?ref=channel")
 		data, err := os.ReadFile(filepath.Join(g.channel(), name))
@@ -428,6 +481,78 @@ func TestPublishRefusesAFileWithoutASum(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(g.release("v0.6.0"), "release.json")); err == nil {
 		t.Error("release.json was uploaded")
+	}
+}
+
+// TestPublishLooksAtTheDraftAgain: a draft file replaced after publish
+// checked it stops publish before it publishes, and one replaced as the
+// release is published takes the release down again; an added file counts
+// too.
+func TestPublishLooksAtTheDraftAgain(t *testing.T) {
+	for _, when := range []string{"before", "after", "added"} {
+		t.Run(when, func(t *testing.T) {
+			g := newFakeGitHub(t)
+			k := testKeys(t)
+			g.draft("v0.6.0")
+			swap := func() {
+				name := "cbb-linux-amd64.tar.gz"
+				if when == "added" {
+					name = "get.sh"
+				}
+				write(t, filepath.Join(g.release("v0.6.0"), name), []byte("another file"))
+			}
+			if when == "after" {
+				g.onEdit = swap
+			} else {
+				g.afterUpload = swap
+			}
+			err := publish([]string{"-root", "file:" + k.root1, "-release-key", "file:" + k.release, "-version", "0.6.0", "-docker", "none"})
+			if err == nil || !strings.Contains(err.Error(), "changed after the checks") {
+				t.Fatalf("publish gave %v", err)
+			}
+			if when == "after" {
+				if len(g.deleted) != 1 || g.deleted[0] != "v0.6.0" {
+					t.Errorf("the release was not deleted: %v", g.deleted)
+				}
+			} else if !g.drafts["v0.6.0"] || len(g.deleted) != 0 {
+				t.Errorf("published anyway: %+v", g)
+			}
+			if g.commits != 0 {
+				t.Errorf("the channel names the release: %d commits", g.commits)
+			}
+		})
+	}
+}
+
+// TestPublishWantsGetSHPinned: a release with get.sh is published only
+// when its notes pin get.sh by the SHA-256 release.json gives it.
+func TestPublishWantsGetSHPinned(t *testing.T) {
+	g := newFakeGitHub(t)
+	k := testKeys(t)
+	g.draft("v0.6.0")
+	getsh := []byte("#!/bin/sh\necho install\n")
+	write(t, filepath.Join(g.release("v0.6.0"), "get.sh"), getsh)
+	sums, err := os.OpenFile(filepath.Join(g.release("v0.6.0"), "SHA256SUMS"), os.O_APPEND|os.O_WRONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sum := sha256.Sum256(getsh)
+	fmt.Fprintf(sums, "%x  get.sh\n", sum)
+	sums.Close()
+	args := []string{"-root", "file:" + k.root1, "-release-key", "file:" + k.release, "-version", "0.6.0", "-docker", "none"}
+	g.notes = "curl -fsSL .../get.sh | sudo sh\n"
+	if err := publish(args); err == nil || !strings.Contains(err.Error(), "pin get.sh") {
+		t.Fatalf("publish gave %v", err)
+	}
+	if !g.drafts["v0.6.0"] {
+		t.Fatal("published notes that do not pin get.sh")
+	}
+	g.notes = fmt.Sprintf("echo \"%x  get.sh\" | sha256sum -c - && sudo sh get.sh\n", sum)
+	if err := publish(args); err != nil {
+		t.Fatal(err)
+	}
+	if g.drafts["v0.6.0"] {
+		t.Error("not published")
 	}
 }
 

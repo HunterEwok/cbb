@@ -71,8 +71,9 @@ jobs:
             echo "developer certificate: sha256 $(sha256sum "$SIGN_CERT_FILE" | cut -d' ' -f1)"
             trap 'rm -f "$SIGN_KEY_FILE"' EXIT
           fi
-          rustup toolchain install stable --profile minimal
-          rustup default stable
+          rust=$(sed -n 's/^rust=//p' packaging/build.sh) # the release's Rust
+          rustup toolchain install "$rust" --profile minimal
+          rustup default "$rust"
           apps/silica/ci.sh "$RUNNER_TEMP/psdk" "$ARCH" "$RUNNER_TEMP/rpm"
           # Named for what it is for: RuStore's Aurora OS card asks for a 32-bit RPM
           # (armv7hl) and a 64-bit one (aarch64); a phone installs the same file.

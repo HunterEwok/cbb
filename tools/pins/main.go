@@ -69,6 +69,7 @@ type release struct {
 var files = []string{
 	".github/workflows/*.yml",
 	"packaging/build.sh",
+	"packaging/zig/requirements.txt",
 	"packaging/mips.sh",
 	"packaging/notices.sh",
 	"packaging/fdroid/*.yml",
@@ -96,6 +97,7 @@ var pins = []pin{
 	{name: "Espressif's QEMU", re: regexp.MustCompile(`(?m)^\s+ESP_QEMU: "?(esp-develop-[0-9.]+-[0-9]+)"?\s*$`), releases: githubRelease("espressif/qemu", "")},
 	{name: "espflash", re: regexp.MustCompile(`(?m)^\s+ESPFLASH: "?([0-9][0-9.]*)"?\s*$`), releases: githubRelease("esp-rs/espflash", "v")},
 	{name: "z88dk", re: regexp.MustCompile(`(?m)^\s+Z88DK: "?([0-9][0-9.]*)"?\s*$`), releases: githubRelease("z88dk/z88dk", "v")},
+	{name: "Rust (release builds)", re: regexp.MustCompile(`(?m)^rust=([0-9][0-9.]*)$`), releases: githubRelease("rust-lang/rust", "")},
 	{name: "Rust (F-Droid build)", re: regexp.MustCompile(`--default-toolchain ([0-9][0-9.]*)`), releases: githubRelease("rust-lang/rust", "")},
 	{name: "Xray-core (go.mod)", re: xrayRe, releases: githubTag(xrayRepo, "v"), check: xrayCommit},
 	{name: "rustup (F-Droid build)", re: regexp.MustCompile(`rustup@([0-9][0-9.]*)`), releases: githubTag("rust-lang/rustup", "")},

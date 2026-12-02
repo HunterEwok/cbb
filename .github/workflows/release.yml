@@ -176,7 +176,7 @@ jobs:
         if: matrix.goos == 'freebsd' || matrix.goos == 'windows' || matrix.gomips
         run: |
           python3 -m venv "$RUNNER_TEMP/zig"
-          "$RUNNER_TEMP/zig/bin/pip" install -q ziglang==0.16.0 cargo-zigbuild==0.24.0
+          "$RUNNER_TEMP/zig/bin/pip" install -q --require-hashes --only-binary :all: -r packaging/zig/requirements.txt
           echo "$RUNNER_TEMP/zig/bin" >>"$GITHUB_PATH"
           if [ -n "$GOMIPS" ]; then
             rustup toolchain install "$(sed -n 's/^nightly="\(.*\)"$/\1/p' packaging/mips.sh)" --profile minimal --component rust-src
@@ -462,6 +462,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: the Gradle wrapper's jar is one Gradle published
+        # gradlew runs gradle-wrapper.jar before anything else, here beside
+        # the release key, so it is checked against Gradle's own checksums.
+        uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       - name: build the signed APK
         working-directory: apps/android
         # The release key lives in the environment release's secrets (docs/apps.md, "Releasing the
@@ -712,8 +716,9 @@ jobs:
           SYSTEM: sailfish
           HARBOUR: 1
         run: |
-          rustup toolchain install stable --profile minimal
-          rustup default stable
+          rust=$(sed -n 's/^rust=//p' packaging/build.sh) # the release's Rust
+          rustup toolchain install "$rust" --profile minimal
+          rustup default "$rust"
           apps/silica/ci.sh "$RUNNER_TEMP/psdk" "$ARCH" "$RUNNER_TEMP/rpm"
           rpm=$(find "$RUNNER_TEMP/rpm" -name "harbour-cbb-*-1.$ARCH.rpm")
           if [ -z "$rpm" ] || [ "$(printf '%s\n' "$rpm" | wc -l)" -ne 1 ]; then
@@ -993,7 +998,7 @@ jobs:
           # shellcheck disable=SC2086 # $prerelease is one word or none
           # Our notes first (packaging/release-notes.sh), then GitHub's list
           # of the merged pull requests.
-          sh packaging/release-notes.sh "$GITHUB_REF_NAME" >"$RUNNER_TEMP/notes.md"
+          sh packaging/release-notes.sh "$GITHUB_REF_NAME" dist/get.sh >"$RUNNER_TEMP/notes.md"
           # A draft: the maintainer signs it and publishes it on their Mac with
           # release-sign publish (docs/maintainers/maintaining.md, "Signed releases").
           gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" \

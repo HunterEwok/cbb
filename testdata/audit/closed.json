@@ -3193,5 +3193,30 @@
     "name": "testPasteConsent"
    }
   ]
+ },
+ {
+  "id": "cbb-audit-161",
+  "tests": [
+   {
+    "lang": "go",
+    "file": "tools/release-sign/publish_test.go",
+    "name": "TestPublishLooksAtTheDraftAgain"
+   },
+   {
+    "lang": "go",
+    "file": "tools/release-sign/publish_test.go",
+    "name": "TestPublishWantsGetSHPinned"
+   }
+  ]
+ },
+ {
+  "id": "cbb-audit-162",
+  "tests": [
+   {
+    "lang": "go",
+    "file": "tools/release-sign/main_test.go",
+    "name": "TestSEHelperRunsItsOwnCopy"
+   }
+  ]
  }
 ]

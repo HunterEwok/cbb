@@ -2142,9 +2142,15 @@ wire format and the keys are in docs/protocol.md, section 16.
 - **The key never sits in CI.** The release workflow builds the files and the Docker image
   into a draft and stops. `release-sign publish` on the owner's Mac checks the build
   attestations against the tag the owner pushed, signs, checks the result under the pinned
-  roots and publishes the release. Only then a second workflow checks the signature and
-  updates Homebrew. A stolen GitHub token can publish files but not a manifest any program
-  accepts.
+  roots and publishes the release, after comparing the files GitHub serves with those it
+  checked, just before and just after publishing (one that differs after is deleted). Only
+  then a second workflow checks the signature and updates Homebrew. A stolen GitHub token can
+  publish files but not a manifest any program accepts.
+- **The installer itself.** `get.sh` and `get.ps1` check everything they install, but nothing
+  checks them before they run: `curl | sudo sh` runs what the server sends. The release
+  notes therefore give the install line that downloads `get.sh` and checks its SHA-256
+  first, and `release-sign publish` refuses notes whose SHA-256 is not that of the `get.sh`
+  it signs into `release.json`.
 - The check refuses a signature that fails, an expired `keys.json` or `stable.json`, a
   version lower than the highest the device has ever seen (not only the installed one), and
   a file whose SHA-256 differs. `get.sh` and `get.ps1` carry the root keys and check the

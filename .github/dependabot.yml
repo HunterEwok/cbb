@@ -124,6 +124,20 @@ updates:
       format-generator:
         patterns: ["*"]
 
+  # zig and cargo-zigbuild for the release's builds (requirements.txt,
+  # pinned by hash).
+  - package-ecosystem: "pip"
+    directory: "/packaging/zig"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      timezone: "UTC"
+    cooldown:
+      default-days: 7
+    groups:
+      zig:
+        patterns: ["*"]
+
   # What apps/silica/api/gen.sh needs (requirements.txt, pinned by hash).
   - package-ecosystem: "pip"
     directory: "/apps/silica/api"

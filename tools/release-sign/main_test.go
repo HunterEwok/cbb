@@ -275,3 +275,39 @@ func TestCheckSums(t *testing.T) {
 		t.Error("took a line that is no sum")
 	}
 }
+
+// TestSEHelperRunsItsOwnCopy checks that the Secure Enclave script that runs
+// is the copy built in, in a new private folder, whatever the working
+// directory and the temporary folder hold, and the sources' copy only when
+// CBB_RELEASE_SIGN_DIR names it.
+func TestSEHelperRunsItsOwnCopy(t *testing.T) {
+	work := t.TempDir()
+	t.Chdir(work)
+	if err := os.MkdirAll(filepath.Join("tools", "release-sign"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join("tools", "release-sign", "se.swift"), []byte("// another script\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("TMPDIR", t.TempDir())
+	t.Setenv("CBB_RELEASE_SIGN_DIR", "")
+	defer func() { tempDirs = nil }()
+	path, err := seHelper()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := os.ReadFile(path); !bytes.Equal(got, seSwift) {
+		t.Fatalf("%s holds %q, not the built-in script", path, got)
+	}
+	if fi, err := os.Stat(filepath.Dir(path)); err != nil || fi.Mode().Perm() != 0o700 {
+		t.Fatalf("its folder: %v, %v", fi, err)
+	}
+	again, err := seHelper()
+	if err != nil || filepath.Dir(again) == filepath.Dir(path) {
+		t.Fatalf("a second call reused %s: %v", again, err)
+	}
+	t.Setenv("CBB_RELEASE_SIGN_DIR", filepath.Join(work, "tools", "release-sign"))
+	if path, err := seHelper(); err != nil || path != filepath.Join(work, "tools", "release-sign", "se.swift") {
+		t.Fatalf("with CBB_RELEASE_SIGN_DIR: %s, %v", path, err)
+	}
+}

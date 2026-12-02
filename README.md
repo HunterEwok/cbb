@@ -35,16 +35,10 @@ and OpenWrt. Its short name is CBB and its command-line tool is `cbb`.
    irm https://github.com/HunterEwok/cbb/releases/latest/download/get.ps1 | iex
    ```
 
-   To verify the installer checksum before running it:
-
-   ```sh
-   v=https://github.com/HunterEwok/cbb/releases/latest/download
-   curl -fsSLO "$v/get.sh" && curl -fsSLO "$v/SHA256SUMS"
-   grep ' get.sh$' SHA256SUMS | sha256sum -c - && sudo sh get.sh
-   ```
-
-   On macOS, replace `sha256sum -c -` with `shasum -a 256 -c -`. The installer verifies every file
-   it downloads against `SHA256SUMS` and the release signatures
+   To check the installer before it runs, use the install line in the
+   [release notes](https://github.com/HunterEwok/cbb/releases/latest): it downloads `get.sh` and
+   checks the SHA-256 that the signed `release.json` gives for it. The installer verifies every
+   file it downloads against `SHA256SUMS` and the release signatures
    ([Checking a download](docs/guide/install.md#checking-a-download)).
 
 3. **Pair your computer with your group.** Tap **+** (**Add a device**) in the phone app, run

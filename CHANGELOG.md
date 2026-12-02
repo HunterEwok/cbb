@@ -111,6 +111,18 @@ All notable changes to cbb are documented in this file. The format follows
   at most 64.
 - The Mac, the Mac app and the Aurora OS and HarmonyOS apps read a received image's size first
   and decode none of more than about 48 megapixels for the clipboard.
+- FreeBSD: the firewall script rewrites `pf.conf` through a file beside it, never through one in
+  `/tmp`, and the service's supervisor keeps its pid file in `/var/run`, root's own.
+- Windows: the installer makes the data folder with its narrow access list in the same step, so
+  nothing in it is ever open to other users, and removes the old `run` folder without following
+  links in it.
+- `release-sign` runs only the Secure Enclave script built into it (or the one
+  `CBB_RELEASE_SIGN_DIR` names), from a new private folder, and `publish` compares the files GitHub
+  serves with those it checked just before and after publishing, deleting a release that changed.
+- The release notes install with `get.sh` checked against its SHA-256 before it runs, on macOS
+  too, and `release-sign publish` refuses notes that do not pin the `get.sh` it signs.
+- The release builds with zig and cargo-zigbuild pinned by hash, with one pinned Rust version
+  (`packaging/build.sh`), and checks the Gradle wrapper beside the Android release key.
 
 ## [0.6.3] - 2026-12-01
 
