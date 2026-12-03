@@ -1134,8 +1134,8 @@ by `root:root`, mode `0600`) and is injected via systemd credentials
 
 The apps and `cbb` seal each bug report to the robot's key, an X-Wing key pair the maintainer
 made with `cbb-bug keygen` ([Bug reports](../core-api.md#bug-reports)). Its public half is
-`ROBOT_KEY_B64` in `core/src/bug.rs`; with it empty, nothing is sent, and the release says so
-with a warning. The secret lies only on the maintainer's Mac, at
+`ROBOT_KEY_B64` in `core/src/bug.rs`; with it empty, nothing is sent, and a test of the core
+fails. The secret lies only on the maintainer's Mac, at
 `~/.config/cbb-release/bug/robot.secret` (mode `0600`), with a copy in the encrypted backup of
 the release keys; never on `cbb.tools`. Without it no report opens, ever.
 
