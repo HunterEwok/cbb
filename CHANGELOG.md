@@ -15,6 +15,9 @@ All notable changes to cbb are documented in this file. The format follows
   of different groups never wait on each other; each address has one push with them at a time.
 
 ### Changed
+- The roadmap's 0.7 says when the core's code moves onto the bus (after its gate G2), what the
+  admins and the pairing become, and what comes beside it: the reference apps first, the new
+  desktop apps and updates that keep the group.
 - On Linux the service lets the programs of a user in the socket's group use the app API, as
   the socket's own rules say; the limit is in the threat model.
 - A stopped group's members exchange only their records with a peer.
