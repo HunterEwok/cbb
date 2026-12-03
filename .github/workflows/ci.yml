@@ -131,6 +131,8 @@ jobs:
         run: go run ./tools/site check -strict
       - name: shellcheck, every shell script
         run: sh .github/shellcheck.sh
+      - name: RuStore's upload, against a stand-in for its API
+        run: sh packaging/rustore/test.sh
       - name: CI builds every target of the release by the release's list of programs
         run: sh .github/release-targets.sh
       - name: typos, the spelling of the English text (_typos.toml)
