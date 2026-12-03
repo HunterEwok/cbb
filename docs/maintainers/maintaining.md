@@ -332,7 +332,7 @@ so `releases/latest/download/` URLs stay fixed for `get.sh` and `get.ps1`. Each 
 - `cbb` (`cbb.exe` and windowless `cbbw.exe` on Windows);
 - `cbb-helper`, `cbb-forward`, and `cbb-relay` on every target except MIPS routers (where `cbb`
   runs alone);
-- `cbb-push` on Linux targets except MIPS;
+- `cbb-push` and `cbb-bug` on Linux targets except MIPS;
 - the tray app `cbb-desktop` on Linux `amd64`/`arm64` and `cbb-desktop.exe` on Windows;
 - `LICENSE`, `THIRD_PARTY_NOTICES` (Rust crate licenses from `packaging/notices.sh`, followed by
   Go module licenses, copied third-party code licenses, and Go runtime notices from
@@ -1129,6 +1129,28 @@ by `root:root`, mode `0600`) and is injected via systemd credentials
 1. Create a new JSON key for the service account in the Firebase console.
 2. Replace `/etc/cbb/push/fcm.json` (mode `0600`) and run `sudo systemctl restart cbb-push`.
 3. Delete the old key in the Firebase console.
+
+## Bug reports
+
+The apps and `cbb` seal each bug report to the robot's key, an X-Wing key pair the maintainer
+made with `cbb-bug keygen` ([Bug reports](../core-api.md#bug-reports)). Its public half is
+`ROBOT_KEY_B64` in `core/src/bug.rs`; with it empty, nothing is sent, and the release says so
+with a warning. The secret lies only on the maintainer's Mac, at
+`~/.config/cbb-release/bug/robot.secret` (mode `0600`), with a copy in the encrypted backup of
+the release keys; never on `cbb.tools`. Without it no report opens, ever.
+
+On `cbb.tools`, nginx serves `bug.cbb.tools` (`packaging/linux/nginx-bug.conf`, with its own
+Let's Encrypt certificate) and passes the posts to `cbb-bug` (`packaging/linux/cbb-bug.service`,
+from the Linux release archive), which keeps the sealed reports in `/var/lib/cbb-bug` by day for
+30 days. To read them, copy the folder to the Mac and open it there:
+
+```sh
+scp -r cbb.tools:/var/lib/cbb-bug ~/cbb-bugs
+cbb-bug read ~/.config/cbb-release/bug/robot.secret ~/cbb-bugs
+```
+
+To replace the key, make a new pair, put its public half in `ROBOT_KEY_B64`, and keep the old
+secret until the last release that sealed to it is 30 days old.
 
 ## Signing for Aurora OS
 

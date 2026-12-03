@@ -76,6 +76,9 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- A crash report the person allows is sent: the builds carry the bug robot's key, which was
+  empty, so every report waited on the device. Linux archives and packages carry `cbb-bug`, the
+  receiver, beside `cbb-push`.
 - Stricter checks of names, window links, CBOR documents, intros and records from a device the
   group does not know yet, in the core and in the Go helper.
 - Stricter checks of what members, hubs, the relay, the forwarder and the push service take

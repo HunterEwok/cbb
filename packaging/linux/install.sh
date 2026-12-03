@@ -224,8 +224,9 @@ if [ "$helper" = yes ]; then
 	install -m 0755 "$(dirname "$bin")/cbb-helper" "${cbb%/*}/cbb-helper"
 fi
 # The servers, which cbb forward and cbb relay run, and their systemd units
-# (cbb-forward.service, cbb-relay.service, cbb-push.service) start by themselves.
-for server in cbb-forward cbb-relay cbb-push; do
+# (cbb-forward.service, cbb-relay.service, cbb-push.service, cbb-bug.service)
+# start by themselves.
+for server in cbb-forward cbb-relay cbb-push cbb-bug; do
 	if [ -f "$(dirname "$bin")/$server" ]; then
 		install -m 0755 "$(dirname "$bin")/$server" "${cbb%/*}/$server"
 	fi
