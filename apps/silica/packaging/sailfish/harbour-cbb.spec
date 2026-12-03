@@ -24,7 +24,6 @@ BuildRequires: pkgconfig(Qt5DBus)
 
 %description
 CBB syncs the clipboard between your phones and computers on the home network.
-Not yet tested on a phone.
 
 %prep
 %autosetup
