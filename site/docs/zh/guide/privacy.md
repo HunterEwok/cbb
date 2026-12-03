@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 849d8cf6d0f7 -->
+<!-- source: ecfe20ca59f7 -->
 # 隐私：谁能看到什么
 
 适合想知道哪些数据会离开自己设备、每台服务器和平台能观察到什么，以及如何限制或关闭每一项暴露的人。Connect Beyond Borders 没有账号、没有云端剪贴板存储，也没有分析遥测。
@@ -52,7 +52,7 @@
 | **手机推送平台**（Apple APNs、Google FCM，或你的 UnifiedPush 分发器如 ntfy） | 有一条推送通知在何时发往你手机上的 Connect Beyond Borders；绝不会看到密封内容 | 默认关闭，直到你在手机**设置**中开启**应用关闭时通知我**；或在 Android 上使用 F-Droid 构建搭配你自己的 UnifiedPush 服务器代替 Google FCM |
 | **更新服务器**（GitHub Releases、`raw.githubusercontent.com`、`dl.cbb.tools`，以及用于 OpenWrt 源的 `cbb.tools/openwrt`） | 你的 IP 地址，以及你检查或下载了 Connect Beyond Borders 的发布版本；不涉及任何关于你群组或副本的信息 | 关闭自动更新（`sudo cbb update -auto off`，或在 Android 的**设置 > 关于**中关闭），或将更新指向你自己的 HTTPS 镜像（`sudo cbb update -mirror https://...`） |
 | **项目签名列表与认证镜像**（`cbb.tools`） | 获取带签名的服务器入口列表时，或主设备每日获取 Google 的 Android 认证吊销列表签名副本（`https://cbb.tools/attest/`）时的 IP 地址 | 向所有人提供的是相同的公开文件；通过镜像获取可避免直接联系 Google |
-| **项目错误报告接收器**（`https://bug.cbb.tools/`） | 在此版本中看不到任何信息：应用目前还不会发送错误报告，因为用于密封报告的密钥不在构建中。加入密钥后，报告也只会在发生崩溃**且**你点击**允许**（或**始终允许**）后发送：你的 IP 地址、应用版本、崩溃指纹，以及一份为维护者的机器人密封的报告，包含经过过滤的错误日志、版本和设备型号，绝不包含剪贴板文本、文件、密钥、配对码、设备名称或 IP 地址 | 在崩溃提示上点按**取消**；未经你的同意不会发送任何内容 |
+| **项目错误报告接收器**（`https://bug.cbb.tools/`） | 报告只会在发生崩溃**且**你点击**允许**（或**始终允许**）后发送：你的 IP 地址、应用版本、崩溃指纹，以及一份为维护者的机器人密封的报告，包含经过过滤的错误日志、版本和设备型号，绝不包含剪贴板文本、文件、密钥、配对码、设备名称或 IP 地址 | 在崩溃提示上点按**取消**；未经你的同意不会发送任何内容 |
 | **应用商店和包管理器**（Apple App Store / TestFlight、Google Play、F-Droid、Homebrew、winget） | 你安装或更新了 Connect Beyond Borders，与从该商店安装任何应用一样 | 直接从 GitHub Releases 安装带签名的发布归档或 APK |
 | **网站统计**（`cbb.tools`） | 你在网页浏览器中浏览 `cbb.tools` 时的页面访问量，由自托管的 GoatCounter 实例统计，不使用 cookie，也不与第三方共享 | 应用和后台服务从不加载网站页面或统计代码 |
 
