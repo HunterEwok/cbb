@@ -186,43 +186,49 @@ impl Service {
         {
             // What the records say of this device's own keys (D-141): an
             // admin key the root took back is forgotten and a new one made
-            // at once, which the restarted member offers the root; a device
-            // the group removed leaves the group and restarts in none,
-            // ready to join again with new keys. Off the set's lock, once.
+            // at once, which the member takes and offers the root without
+            // a restart; a device the group removed leaves the group and
+            // restarts in none, ready to join again with new keys. Off the
+            // set's lock, one at a time.
             let (w, log, dir) = (Arc::downgrade(&live), log.clone(), self.state_dir.clone());
-            let once = Arc::new(std::sync::atomic::AtomicBool::new(false));
+            let busy = Arc::new(std::sync::atomic::AtomicBool::new(false));
             live.on_own(Box::new(move |news| {
-                if once.swap(true, Ordering::SeqCst) {
+                if busy.swap(true, Ordering::SeqCst) {
                     return;
                 }
-                let (w, log, dir) = (w.clone(), log.clone(), dir.clone());
-                std::thread::spawn(move || {
-                    let done = match news {
-                        live::OwnNews::AdminTakenBack => renew_admin_key(&dir).map(|made| {
-                            log(if made {
-                                "cbb: the root took this device's admin key back: it is forgotten, and a new one is made for the root to make this device an admin again; it restarts to offer it"
-                            } else {
-                                "cbb: the root took this device's admin key back: it is forgotten; it restarts"
-                            });
-                            &RESTART
-                        }),
-                        live::OwnNews::Removed => {
-                            if let Some(l) = w.upgrade() {
-                                l.close();
+                let (w, log, dir, busy) = (w.clone(), log.clone(), dir.clone(), busy.clone());
+                std::thread::spawn(move || match news {
+                    live::OwnNews::AdminTakenBack => {
+                        match renew_admin_key(&dir).and_then(|made| Ok((made, Own::load(&dir)?))) {
+                            Ok((made, own)) => {
+                                log(if made {
+                                    "cbb: the root took this device's admin key back: it is forgotten, and a new one is offered the root to make this device an admin again"
+                                } else {
+                                    "cbb: the root took this device's admin key back: it is forgotten"
+                                });
+                                // Free before the new keys are taken: their
+                                // offer runs this again, with nothing to do.
+                                busy.store(false, Ordering::SeqCst);
+                                if let Some(l) = w.upgrade() {
+                                    l.renew_own(own);
+                                }
                             }
-                            crate::leave::leave_group(&dir).map(|()| {
+                            Err(e) => log(&format!("cbb: {}", e.for_log())),
+                        }
+                    }
+                    live::OwnNews::Removed => {
+                        if let Some(l) = w.upgrade() {
+                            l.close();
+                        }
+                        match crate::leave::leave_group(&dir) {
+                            Ok(()) => {
                                 log("cbb: this device was removed from the group: it left it, its keys and the group's files are deleted; it restarts in no group, ready to join again");
-                                &LEFT
-                            })
+                                std::thread::sleep(RESTART_AFTER);
+                                LEFT.store(true, Ordering::SeqCst);
+                                STOP.store(true, Ordering::SeqCst);
+                            }
+                            Err(e) => log(&format!("cbb: {}", e.for_log())),
                         }
-                    };
-                    match done {
-                        Ok(flag) => {
-                            std::thread::sleep(RESTART_AFTER);
-                            flag.store(true, Ordering::SeqCst);
-                            STOP.store(true, Ordering::SeqCst);
-                        }
-                        Err(e) => log(&format!("cbb: {}", e.for_log())),
                     }
                 });
             }));
@@ -260,7 +266,7 @@ impl Service {
             },
             features: crate::hello::FEATURE_MEDIA,
             actions: actions::load(&self.state_dir).map(|s| s.on()).unwrap_or_default(),
-            key_store: own_store(live.mesh.own()),
+            key_store: own_store(&live.mesh.own()),
             ..Default::default()
         });
     }
@@ -759,7 +765,7 @@ impl Service {
         // A mute an admin set on this device only an admin ends, after a
         // restart too (mute.json keeps who set it).
         let by = crate::mute::by(&self.state_dir, &live.board)?;
-        if !on && !by.is_empty() && by != me && writers::signer(live.mesh.own(), &live.mesh.state()).is_none() {
+        if !on && !by.is_empty() && by != me && writers::signer(&live.mesh.own(), &live.mesh.state()).is_none() {
             return Err(Error::msg(MUTE_NOT_ADMIN));
         }
         let saved =
@@ -1093,7 +1099,7 @@ impl Service {
         mut r: control::Reader<impl std::io::Read + Send + 'static>,
         out: &mut impl std::io::Write,
     ) -> Result<()> {
-        if writers::signer(live.mesh.own(), &live.mesh.state()).is_none() {
+        if writers::signer(&live.mesh.own(), &live.mesh.state()).is_none() {
             return Err(Error::msg(NOT_ADMITTER));
         }
         // The client hanging up (Ctrl+C) closes the window.
@@ -1237,7 +1243,7 @@ impl Service {
     ) -> Result<()> {
         use cbb_core::records::body::{ROLE_MEMBER, ROLE_PHONE};
         let h = &m.header;
-        if writers::signer(live.mesh.own(), &live.mesh.state()).is_none() {
+        if writers::signer(&live.mesh.own(), &live.mesh.state()).is_none() {
             return Err(Error::msg(NOT_ADMITTER));
         }
         // On this hub, unless another is named or this device serves as
@@ -1534,7 +1540,7 @@ fn refusal(live: &Live, h: &Header) -> Option<&'static str> {
     let own = live.mesh.own();
     let root =
         own.root.as_ref().is_some_and(|k| st.roots.last() == Some(&cbb_core::records::Key::es256(k.public()).hash()));
-    let admin = writers::signer(own, &st).is_some();
+    let admin = writers::signer(&own, &st).is_some();
     // An admin key the records name, but frozen.
     let frozen = own.admin.as_ref().is_some_and(|k| {
         let h = cbb_core::records::Key::es256(k.public()).hash();

@@ -172,7 +172,7 @@ impl Mesh {
         let now = crate::uptime::wall_ms().max(0) as u64;
         let made_time = self.clock.now();
         let made = sealed::make_with(
-            &*self.own.member,
+            &*self.own().member,
             &state,
             &self.statements.lock().unwrap(),
             &content,

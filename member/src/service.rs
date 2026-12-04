@@ -712,7 +712,7 @@ impl Service {
             }
             // On the control socket only an admin mutes itself; a member
             // that is no admin turns its own sync off instead.
-            if crate::writers::signer(live.mesh.own(), &live.mesh.state()).is_none() {
+            if crate::writers::signer(&live.mesh.own(), &live.mesh.state()).is_none() {
                 return false;
             }
             if peer::may_take(peer::uid(conn), DESKTOP, peer::at_screen_surely) != peer::Verdict::Allowed {
@@ -1428,7 +1428,7 @@ impl Service {
             return Ok(());
         }
         if control::is_own_device_op(&h.op)
-            && self.live().is_some_and(|l| crate::writers::signer(l.mesh.own(), &l.mesh.state()).is_none())
+            && self.live().is_some_and(|l| crate::writers::signer(&l.mesh.own(), &l.mesh.state()).is_none())
         {
             return Err(Error::msg(on_live::MUTE_NOT_ADMIN));
         }

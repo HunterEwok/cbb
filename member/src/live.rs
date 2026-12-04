@@ -310,6 +310,16 @@ impl Live {
         self.own_keys(&set, &set.state());
     }
 
+    /// Takes this device's keys anew after its admin key was renewed in
+    /// the state directory (D-141), and offers the root the new admin key
+    /// at once, without a restart.
+    pub fn renew_own(&self, own: Own) {
+        self.mesh.set_own(own);
+        let set = self.mesh.set();
+        let set = set.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        self.own_keys(&set, &set.state());
+    }
+
     /// What follows from the records for this device's own keys: its
     /// removal, an admin key the root took back, or the admin key it holds
     /// and offers the root (docs/protocol.md, section 10, "A new admin

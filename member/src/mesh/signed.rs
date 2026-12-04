@@ -112,7 +112,7 @@ impl Mesh {
     /// in the log, for the user to do again what was theirs. Gives how many
     /// it signed again.
     pub fn resign_voided(&self) -> usize {
-        let Some(admin) = self.own.admin.clone() else { return 0 };
+        let Some(admin) = self.own().admin.clone() else { return 0 };
         let h = Key::es256(admin.public()).hash();
         let log = |s: &str| self.logf(s);
         let voided = {

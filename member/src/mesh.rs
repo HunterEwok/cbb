@@ -138,7 +138,8 @@ pub struct CommandResult {
 
 /// A device's member connection of 0.6.
 pub struct Mesh {
-    own: Own,
+    /// Replaced whole when this device's admin key is renewed (D-141).
+    own: RwLock<Arc<Own>>,
     dir: PathBuf,
     local: [u8; 32],
     /// Lock order: set before statements. Whoever needs both takes set
@@ -459,7 +460,7 @@ impl Mesh {
                 book: Mutex::new(book),
                 store: Mutex::new(store),
                 marks: Mutex::new(marks),
-                own,
+                own: RwLock::new(Arc::new(own)),
                 dir: dir.to_path_buf(),
                 local,
                 set: Arc::new(Mutex::new(set)),
@@ -518,8 +519,14 @@ impl Mesh {
     }
 
     /// This device's own keys.
-    pub fn own(&self) -> &Own {
-        &self.own
+    pub fn own(&self) -> Arc<Own> {
+        self.own.read().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
+    }
+
+    /// Takes this device's keys anew, as the state directory holds them
+    /// after its admin key was renewed (D-141); the member key stays.
+    pub fn set_own(&self, own: Own) {
+        *self.own.write().unwrap_or_else(std::sync::PoisonError::into_inner) = Arc::new(own);
     }
 
     /// Keeps a keys statement a device brought (a joiner's first) and
@@ -542,7 +549,7 @@ impl Mesh {
 
     /// This device's ID.
     pub fn device(&self) -> DeviceId {
-        self.own.device()
+        self.own().device()
     }
 
     /// The group's state now.
@@ -790,7 +797,8 @@ impl Mesh {
     /// project's, the group's own relays and its hubs' forwarders,
     /// `faces::group_servers`), and sends what it signed to every peer.
     pub fn refresh_faces(&self, state: &State) {
-        let root = self.own.root.as_deref().filter(|r| state.is_root(&Key::es256(r.public()).hash()));
+        let own = self.own();
+        let root = own.root.as_deref().filter(|r| state.is_root(&Key::es256(r.public()).hash()));
         self.refresh_faces_with(state, root);
     }
 
@@ -833,7 +841,8 @@ impl Mesh {
         // and the push service's previous face is kept for those under it.
         self.prune_push(state);
         let root_here = root.is_some() || state.root_device == Some(self.device());
-        let s = Signers { member: &*self.own.member, root, root_here, secret: self.faces.secret() };
+        let own = self.own();
+        let s = Signers { member: &*own.member, root, root_here, secret: self.faces.secret() };
         let servers = self.group_servers(state, root_here);
         match self.faces.refresh(state, &s, &servers) {
             Ok(signed) => {
@@ -850,7 +859,7 @@ impl Mesh {
 
     /// Whether this device holds the group's current root key.
     pub fn is_root(&self) -> bool {
-        self.own.root.as_deref().is_some_and(|r| self.state().is_root(&Key::es256(r.public()).hash()))
+        self.own().root.as_deref().is_some_and(|r| self.state().is_root(&Key::es256(r.public()).hash()))
     }
 
     /// Notes the forwarders of the hub `hub` (none forgets them), as the
@@ -889,7 +898,8 @@ impl Mesh {
         let out = {
             let mut set = self.set.lock().unwrap();
             let st = set.state();
-            let signer = crate::writers::signer(&self.own, &st).ok_or_else(|| {
+            let own = self.own();
+            let signer = crate::writers::signer(&own, &st).ok_or_else(|| {
                 Error::msg(cbb_core::en!("this device holds neither the group's root key nor an admin key"))
             })?;
             self.noting(&mut set, signer, f)?
@@ -949,9 +959,10 @@ impl Mesh {
             let out = {
                 let mut set = self.set.lock().unwrap();
                 let st = set.state();
+                let own = self.own();
                 let signer = match signer {
                     Some(s) => s,
-                    None => crate::writers::signer(&self.own, &st)
+                    None => crate::writers::signer(&own, &st)
                         .ok_or_else(|| Error::msg("this device holds neither the group's root key nor an admin key"))?,
                 };
                 self.noting(&mut set, signer, f)?
@@ -1026,7 +1037,7 @@ impl Mesh {
             return;
         }
         let state = self.state();
-        let own = self.own.hash();
+        let own = self.own().hash();
         for c in self.conns.lock().unwrap().values() {
             if let Standing::Refused(why) = standing(&state, &own, &c.point) {
                 self.logf(&format!("ended the connection with {}: {why}", hex(&c.peer.0[..4])));
@@ -1264,7 +1275,8 @@ impl Mesh {
     fn copy_at(&self, content: &Content, time: Timestamp) -> Result<bool> {
         let state = self.state();
         let now = crate::uptime::wall_ms().max(0) as u64;
-        let made = sealed::make(&*self.own.member, &state, &self.statements.lock().unwrap(), content, time, Some(now))?;
+        let made =
+            sealed::make(&*self.own().member, &state, &self.statements.lock().unwrap(), content, time, Some(now))?;
         let Some((frame, kept)) = made else { return Ok(false) };
         *self.sealed_to.lock().unwrap() = self.statements.lock().unwrap().sealing(&state).into_keys().collect();
         let kept_id = kept.made.id;
@@ -1322,17 +1334,17 @@ impl Mesh {
 
     /// The TLS configuration this member's server side takes members with.
     pub fn server_config(&self) -> Result<tls::rustls::ServerConfig> {
-        bykey::server(&self.own.tls_key()?, self.judge(), cbb_core::alpn::MEMBER, &tls::clock())
+        bykey::server(&self.own().tls_key()?, self.judge(), cbb_core::alpn::MEMBER, &tls::clock())
     }
 
     fn client_config(&self, expect: Option<DeviceId>) -> Result<tls::rustls::ClientConfig> {
         let expect = expect.map(|d| cbb_core::format::DeviceId(d.0));
-        bykey::client(&self.own.tls_key()?, expect, self.judge(), cbb_core::alpn::MEMBER, &tls::clock())
+        bykey::client(&self.own().tls_key()?, expect, self.judge(), cbb_core::alpn::MEMBER, &tls::clock())
     }
 
     fn judge(&self) -> bykey::Judge {
         let set = self.set.clone();
-        let own = self.own.hash();
+        let own = self.own().hash();
         bykey::by_standing(
             move |p| standing(&set.lock().unwrap_or_else(std::sync::PoisonError::into_inner).state(), &own, p),
             true,
@@ -1421,7 +1433,7 @@ impl Mesh {
     pub fn pair_handshake(&self, sock: TcpStream) -> Result<Pairing> {
         sock.set_read_timeout(Some(HANDSHAKE_TIMEOUT))
             .map_err(|e| Error::with(cbb_core::en!("cannot set the timeout"), e))?;
-        let cfg = bykey::server(&self.own.tls_key()?, bykey::any_key(), cbb_core::alpn::PAIR, &tls::clock())?;
+        let cfg = bykey::server(&self.own().tls_key()?, bykey::any_key(), cbb_core::alpn::PAIR, &tls::clock())?;
         let (cfg, exporter) = bykey::exporting_server(cfg);
         let mut s = tls::Session::server(Arc::new(cfg))?;
         tls::handshake(&mut s, &sock, "the handshake failed")?;
@@ -1449,7 +1461,7 @@ impl Mesh {
     ) -> Result<Option<DeviceId>> {
         sock.set_read_timeout(Some(HANDSHAKE_TIMEOUT))
             .map_err(|e| Error::with(cbb_core::en!("cannot set the timeout"), e))?;
-        let mut cfg = bykey::server(&self.own.tls_key()?, bykey::any_key(), cbb_core::alpn::MEMBER, &tls::clock())?;
+        let mut cfg = bykey::server(&self.own().tls_key()?, bykey::any_key(), cbb_core::alpn::MEMBER, &tls::clock())?;
         cfg.alpn_protocols = vec![cbb_core::alpn::MEMBER.to_vec(), cbb_core::alpn::PAIR.to_vec()];
         let (cfg, exporter) = bykey::exporting_server(cfg);
         let mut s = tls::Session::server(Arc::new(cfg))?;
@@ -1526,7 +1538,7 @@ impl Mesh {
         // member. To a member, this device first sends its own, since it
         // cannot tell whether the peer knows its key yet; a key no record
         // names gets nothing, not even that.
-        let mut standing_now = standing(&self.state(), &self.own.hash(), &point);
+        let mut standing_now = standing(&self.state(), &self.own().hash(), &point);
         if matches!(standing_now, Standing::Unknown) {
             sock.set_read_timeout(Some(HANDSHAKE_TIMEOUT))
                 .map_err(|e| Error::with(cbb_core::en!("cannot set the timeout"), e))?;
@@ -1536,7 +1548,7 @@ impl Mesh {
             }
             sock.set_read_timeout(Some(TIMEOUT))
                 .map_err(|e| Error::with(cbb_core::en!("cannot set the timeout"), e))?;
-            standing_now = standing(&self.state(), &self.own.hash(), &point);
+            standing_now = standing(&self.state(), &self.own().hash(), &point);
         }
         // A peer that stands only because the group is halted, or because
         // it holds the proof of a fork, connects only to give and take the
@@ -1625,7 +1637,7 @@ impl Mesh {
         }
         self.offer_admin_to(&peer);
         self.send_reach();
-        let mut x = Exchange::new(self.own.hash(), point);
+        let mut x = Exchange::new(self.own().hash(), point);
         let mut reader = Reader { c: &conn, buf: Vec::new(), until: None };
         let end = loop {
             let msg = match media::read_any(&mut reader) {
@@ -1696,7 +1708,7 @@ impl Mesh {
         };
         let hello = link::hello_with(&self.set.lock().unwrap(), Vec::new());
         let _ = conn.tx.try_send(hello);
-        let mut x = Exchange::new(self.own.hash(), point);
+        let mut x = Exchange::new(self.own().hash(), point);
         let mut reader = Reader { c: conn, buf: Vec::new(), until: None };
         let end = loop {
             let msg = match media::read_any(&mut reader) {
@@ -1734,7 +1746,7 @@ impl Mesh {
         let msg = {
             let set = self.set.lock().unwrap();
             let state = set.state();
-            cbb_core::join::intro::Intro::of(&set, &state, &self.own.hash(), None).ok()?.message()
+            cbb_core::join::intro::Intro::of(&set, &state, &self.own().hash(), None).ok()?.message()
         };
         let v = cbb_core::format::cbor::decode(&msg).ok()?;
         Some(frame::write(&v))
@@ -1776,7 +1788,7 @@ impl Mesh {
             .map_err(|r| Error::msg(cbb_core::en!("it sent no intro first, or one that breaks {}", r)))?;
         let hello = {
             let mut set = self.set.lock().unwrap();
-            let new = intro.check(&set, &self.own.hash(), &conn.point).map_err(|r| {
+            let new = intro.check(&set, &self.own().hash(), &conn.point).map_err(|r| {
                 Error::msg(match r {
                     Refusal::TooBig => "its intro is too large",
                     Refusal::Broken => "its intro holds a record that does not check",
@@ -2111,8 +2123,8 @@ impl Mesh {
         let r = readers.into_iter().find(|r| r.id == *peer)?;
         // A copy with a blob keeps its copy key, so that its blob opens.
         let copy = match &kept.k {
-            Some(k) => copies::seal_keyed(&*self.own.member, &[r], &kept.made, &kept.content, k),
-            None => copies::seal(&*self.own.member, &[r], &kept.made, &kept.content),
+            Some(k) => copies::seal_keyed(&*self.own().member, &[r], &kept.made, &kept.content, k),
+            None => copies::seal(&*self.own().member, &[r], &kept.made, &kept.content),
         };
         let made = copy
             .map_err(|e| e.context(cbb_core::en!("cannot seal the copy again")))
@@ -2201,7 +2213,7 @@ impl Mesh {
 
     /// Where a peer stands in the group now.
     pub fn standing_of(&self, point: &[u8; 65]) -> Standing {
-        standing(&self.state(), &self.own.hash(), point)
+        standing(&self.state(), &self.own().hash(), point)
     }
 
     /// Closes every connection, and takes no more.

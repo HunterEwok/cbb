@@ -349,6 +349,44 @@ fn the_roots_window_with_admins_makes_the_device_that_joins_an_admin() {
     la.close();
 }
 
+/// D-141 without a restart: when the root takes an admin's rights back, the
+/// device forgets the taken-back key, makes a new one and offers it the
+/// root on the member that runs, so the root makes it an admin again.
+#[test]
+fn a_device_whose_admin_key_is_taken_back_offers_a_new_one_without_a_restart() {
+    let base = std::env::temp_dir().join(format!("cbb-svc-take-back-{}", std::process::id()));
+    let (da, dc) = (base.join("a"), base.join("c"));
+    let _ = std::fs::remove_dir_all(&base);
+    std::fs::create_dir_all(&da).unwrap();
+    std::fs::create_dir_all(&dc).unwrap();
+    let me = crate::founding::Me { name: "desk", os: 1, caps: cbb_core::records::body::CAP_ADMIN };
+    crate::founding::found_with(&da, &me, uptime::wall_ms() as u64, &|| None).unwrap();
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
+    let a = Service::new(&config(&da, Vec::new()), log, false);
+    let la = a.start_live(&config(&da, Vec::new())).unwrap();
+    let (_c, lc) = pair_at_home(&a, &la, &dc, "laptop", &["admin"]);
+    let id = crate::roster::id_text(&lc.mesh.device());
+    until("the laptop's offer", || crate::offered::get(&da, &id).is_ok_and(|o| o.is_some()));
+    let make = || a.live_make_admin(&la, &Header { device: id.clone(), allow_file_key: true, ..Default::default() });
+    make().unwrap();
+    let old = lc.mesh.own().admin.clone().unwrap().public();
+    until("the laptop learns it is an admin", || {
+        lc.mesh.state().device(&lc.mesh.device()).is_some_and(|d| d.admin.is_some())
+    });
+    a.live_take_admin(&la, &Header { device: id.clone(), ..Default::default() }).unwrap();
+    until("the laptop forgets the taken-back key", || lc.mesh.own().admin.as_ref().is_none_or(|k| k.public() != old));
+    assert!(!lc.is_closed(), "the laptop's member stopped");
+    if lc.mesh.own().admin.is_some() {
+        // A device that may hold the group's keys made a new one: the root
+        // keeps its offer and makes it an admin again.
+        until("the root keeps the new offer", || crate::offered::get(&da, &id).is_ok_and(|o| o.is_some()));
+        make().unwrap();
+        assert!(la.mesh.state().device(&lc.mesh.device()).is_some_and(|d| d.admin.is_some()));
+    }
+    lc.close();
+    la.close();
+}
+
 /// cbb global relay on the group's root signs the relay in the group's
 /// settings (D-121), and the group shows it a face; `default` leaves the
 /// project's alone. A device that is not the root is refused.

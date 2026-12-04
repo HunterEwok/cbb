@@ -409,7 +409,8 @@ impl Service {
     pub(super) fn live_order(&self, live: &Live, target: &str, o: &Order) -> Result<String> {
         let st = live.mesh.state();
         let d = writers::find(&st, target)?.clone();
-        let signer = writers::signer(live.mesh.own(), &st).ok_or_else(|| Error::msg(NOT_COMMANDER))?;
+        let own = live.mesh.own();
+        let signer = writers::signer(&own, &st).ok_or_else(|| Error::msg(NOT_COMMANDER))?;
         let orders = o.orders()?;
         let r = live
             .mesh
