@@ -163,6 +163,16 @@ func writePages(t *testing.T, root string) {
 	pngFile(t, filepath.Join(root, harmonyPages, "en-US", "images", "icon.png"), 216, 216)
 	pngFile(t, filepath.Join(root, harmonyPages, "en-US", "images", "phoneScreenshots", "1.png"), 450, 800)
 	pngFile(t, filepath.Join(root, harmonyPages, "en-US", "images", "watchScreenshots", "1.png"), 466, 466)
+	for _, h := range []struct{ store, loc string }{{"aurora", "ru-RU"}, {"sailfish", "en-US"}} {
+		dir := filepath.Join(root, handPages, h.store, h.loc)
+		write(t, filepath.Join(dir, "title.txt"), "CBB: Connect Beyond Borders\n")
+		write(t, filepath.Join(dir, "short_description.txt"), "One clipboard on "+h.store+"\n")
+		write(t, filepath.Join(dir, "full_description.txt"), "Copy on the phone, paste on a computer.\n")
+		write(t, filepath.Join(dir, "changelogs", "604.txt"), "0.6.4 on "+h.store+".\n")
+		pngFile(t, filepath.Join(dir, "images", "icon.png"), 512, 512)
+		pngFile(t, filepath.Join(dir, "images", "phoneScreenshots", "1.png"), 720, 1280)
+		pngFile(t, filepath.Join(dir, "images", "phoneScreenshots", "2.png"), 720, 1280)
+	}
 	write(t, filepath.Join(root, configFile), testConfig)
 }
 
@@ -210,4 +220,8 @@ release = "at-once"
 enabled = true
 write = true
 release = "at-once"
+[aurora]
+enabled = true
+[sailfish]
+enabled = true
 `

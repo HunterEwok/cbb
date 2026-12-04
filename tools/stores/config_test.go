@@ -50,7 +50,7 @@ func TestWorkflowAsksWhetherAStoreIsOn(t *testing.T) {
 	if want := "enabled=false\nwrite=false\nenabled=true\nwrite=false\nenabled=true\nwrite=true\n"; string(got) != want {
 		t.Fatalf("output %q, want %q", got, want)
 	}
-	if err := settingCommand([]string{"-root", root, "sailfish"}); err == nil {
+	if err := settingCommand([]string{"-root", root, "fdroid"}); err == nil {
 		t.Fatal("an unknown store was taken")
 	}
 }
@@ -62,7 +62,8 @@ func TestConfigHasNoDefaults(t *testing.T) {
 		{"release = \"at-once\"\n[appstore]", "[rustore] release"},
 		{"[play]\nenabled = true", "[play] has no enabled"},
 		{"[harmony]\nenabled = true", "[harmony] is off without a reason"},
-		{"[sailfish]\nenabled = true", "[sailfish] is no store"},
+		{"[fdroid]\nenabled = true", "[fdroid] is no store"},
+		{"[aurora]\nenabled = true\nwrite = true", "[aurora] has no publishing API"},
 		{"[rustore]\nenabled = true\nwrite = true\nrelease = \"at-once\"", "percent is 30; RuStore takes"},
 		{"tracks", `"play.tracks" is no setting`},
 		{"track = \"internal\"", "production only by"},
@@ -77,8 +78,10 @@ func TestConfigHasNoDefaults(t *testing.T) {
 			cfg = strings.Replace(cfg, c.change, "[play]", 1)
 		case "[harmony] is off without a reason":
 			cfg = strings.Replace(cfg, c.change, "[harmony]\nenabled = false", 1)
-		case "[sailfish] is no store":
+		case "[fdroid] is no store":
 			cfg += c.change + "\n"
+		case "[aurora] has no publishing API":
+			cfg = strings.Replace(cfg, "[aurora]\nenabled = true", c.change, 1)
 		case "percent is 30; RuStore takes":
 			cfg = strings.Replace(cfg, c.change, "[rustore]\nenabled = true\nwrite = true\nrelease = \"staged\"\npercent = 30", 1)
 		case `"play.tracks" is no setting`:

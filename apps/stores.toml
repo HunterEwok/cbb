@@ -20,6 +20,10 @@
 #                    the App Store's staged release is Apple's 7-day phased release)
 #   track            Google Play only: the testing track, internal, alpha or beta
 #   update-priority  Google Play and RuStore: 0 to 5
+#
+# aurora (RuStore's Aurora OS card) and sailfish (Jolla Harbour, OpenRepos, Chum) have
+# no publishing API: the release makes the set to upload by hand (`stores aurora`,
+# `stores sailfish`), and they take only enabled and reason.
 
 [play]
 enabled = true
@@ -50,3 +54,10 @@ enabled = false
 reason = "no Apple Watch screenshots yet, which Apple requires for an app with a watch app (the Mac's screenshot command makes them)"
 write = true
 release = "manual"
+
+[aurora]
+enabled = true
+
+[sailfish]
+enabled = false
+reason = "no en-US screenshots yet: taken with cbb-showcase:en on a Sailfish OS phone (maintaining.md, Store pictures)"

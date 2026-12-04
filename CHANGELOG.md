@@ -40,7 +40,10 @@ All notable changes to cbb are documented in this file. The format follows
   dry run and first write by hand, with one summary for all stores. AppGallery signs in with a
   Service Account, and Google Play may sign in without a key (Workload Identity Federation).
   Each platform's store pictures are drawn by one command (`apps/android/screenshots.sh`, and
-  `apps/ios/screenshots.sh` on a Mac for the iPhone, the iPad and the Apple Watch).
+  `apps/ios/screenshots.sh` on a Mac for the iPhone, the iPad and the Apple Watch). For the
+  stores without an API, RuStore's Aurora OS card and the Sailfish OS stores, the published
+  release makes a checked set to upload by hand: both RPMs, the store page in
+  `apps/silica/store` and the form's steps (`stores aurora`, `stores sailfish`).
 - The phone apps offer **Send as a secret**: beside **Send** in the Share menu for a text, and in
   the menu of a long press on the app's icon (Aurora OS: in the share menu).
 - The apps and `cbb status` show a device that two admins admitted differently: it stays blocked

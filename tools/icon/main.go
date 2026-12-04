@@ -51,6 +51,10 @@ const (
 	harmonyWear = "apps/harmony/wearable/src/main/resources/base/media/icon.png"
 	// AppGallery's HarmonyOS page takes an icon of 216 × 216 pixels.
 	harmonyStore = "apps/harmony/store/en-US/images/icon.png"
+	// RuStore's Aurora OS card and the Sailfish OS stores take the Silica
+	// app's own icon (apps/silica/build.sh) at 512 × 512 pixels.
+	auroraStore   = "apps/silica/store/aurora/ru-RU/images/icon.png"
+	sailfishStore = "apps/silica/store/sailfish/en-US/images/icon.png"
 )
 
 // The light theme's background, the icon's fill.
@@ -84,6 +88,10 @@ var icons = []iconSpec{
 	// The HarmonyOS watch's circle, as the Apple Watch's.
 	{"apps/design/icon/light.png", harmonyWear, paper, 1024, 0.6, false},
 	{"apps/design/icon/light.png", harmonyStore, paper, 216, 0.78, false},
+	// aurora.png is the finished icon, opaque to its edges: a board of the
+	// whole image only scales it.
+	{"apps/design/icon/aurora.png", auroraStore, paper, 512, 1, false},
+	{"apps/design/icon/aurora.png", sailfishStore, paper, 512, 1, false},
 }
 
 // opaqueBounds is the smallest rectangle holding every pixel of img that is

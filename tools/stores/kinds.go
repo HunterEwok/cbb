@@ -23,6 +23,7 @@ const harmonyPages = "apps/harmony/store"
 // only), whose pictures a language without its own shows (pictureFallback).
 var defaultLanguage = map[string]string{
 	"play": "en-US", "rustore": "ru-RU", "appgallery": "en-US", "harmony": "en-US", "appstore": "en-US",
+	"aurora": "ru-RU", "sailfish": "en-US",
 }
 
 // pictureFallback says what each store shows for a language whose page has
@@ -99,6 +100,13 @@ var required = map[string][]struct{ kind, why string }{
 		{"phoneScreenshots", "AppGallery requires phone screenshots"},
 		{"watchScreenshots", "the HarmonyOS app has a watch module, and AppGallery shows the watch's screenshots"},
 	},
+	"aurora": {
+		{"icon", "RuStore's Aurora OS card requires a 512 × 512 icon"},
+		{"phoneScreenshots", "RuStore's Aurora OS card requires phone screenshots"},
+	},
+	"sailfish": {
+		{"phoneScreenshots", "OpenRepos and Chum show the app's screenshots"},
+	},
 	"appstore": {
 		{"iphone", "Apple requires iPhone screenshots (iPhone with Dynamic Island, medium display)"},
 		{"ipad", "the app runs on iPad, and Apple requires 13-inch iPad screenshots"},
@@ -115,6 +123,8 @@ func hasKind(root, store, kind string) bool {
 		return len(numbered(filepath.Join(root, iosShots, lang, kind), "")) > 0
 	case "harmony":
 		return len(harmonyImages(root, lang, kind)) > 0
+	case "aurora", "sailfish":
+		return len(handImages(root, store, lang, kind)) > 0
 	}
 	if kind == "icon" && store == "rustore" {
 		// One icon for every language: RuStore takes the en-US one.
@@ -161,6 +171,8 @@ var otherPlatforms = map[string][]string{
 	"rustore":    {"App Store", "Google Play", "AppGallery"},
 	"appgallery": {"App Store", "Google Play", "RuStore"},
 	"harmony":    {"App Store", "Google Play", "RuStore", "Android", "Wear OS"},
+	"aurora":     {"App Store", "Google Play", "AppGallery", "Android", "HarmonyOS", "Sailfish"},
+	"sailfish":   {"App Store", "Google Play", "AppGallery", "RuStore", "Android", "HarmonyOS", "Aurora"},
 }
 
 // otherPlatformWords returns the words of otherPlatforms[store] in s.
@@ -222,6 +234,7 @@ func checkAll(root string) (problems, notes []string) {
 var storeTitle = map[string]string{
 	"play": "Google Play's page", "rustore": "RuStore's page", "appgallery": "AppGallery's page",
 	"harmony": "AppGallery's HarmonyOS page", "appstore": "the App Store's page",
+	"aurora": "RuStore's Aurora OS card", "sailfish": "the Sailfish OS stores' page",
 }
 
 // harmonyPage is a HarmonyOS page's texts, all three its own: another

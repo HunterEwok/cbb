@@ -199,6 +199,7 @@ func checkPages(root string) []string {
 		}
 	}
 	problems = append(problems, checkNotes(root)...)
+	problems = append(problems, checkHand(root, code)...)
 	return append(problems, checkHarmony(root, code)...)
 }
 

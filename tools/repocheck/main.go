@@ -301,9 +301,10 @@ var desktopEntryTranslation = regexp.MustCompile(`^(Name|GenericName|Comment|Key
 var storeTranslation = regexp.MustCompile(`(^|/)fastlane/(metadata/android|stores|metadata)/([a-z]{2,3})(-[A-Za-z0-9]+)?/`)
 
 // harmonyStoreTranslation matches the HarmonyOS app's page in AppGallery
-// of a locale, by AppGallery's code (apps/harmony/store/<code>/); the group
-// is its language.
-var harmonyStoreTranslation = regexp.MustCompile(`^apps/harmony/store/([a-z]{2,3})([-_][A-Za-z0-9]+)?/`)
+// of a locale, by AppGallery's code (apps/harmony/store/<code>/), and the
+// Silica app's pages in the stores without an API
+// (apps/silica/store/<store>/<locale>/); the group is its language.
+var harmonyStoreTranslation = regexp.MustCompile(`^apps/(?:harmony/store|silica/store/[a-z]+)/([a-z]{2,3})([-_][A-Za-z0-9]+)?/`)
 
 // isTranslation reports whether a file holds the apps' translations, which
 // are the one place for other languages.

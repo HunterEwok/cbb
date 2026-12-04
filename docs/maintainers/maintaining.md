@@ -1252,12 +1252,12 @@ for every store and made from that same build ([Release to everyone](#release-to
 |---|---|---|---|
 | Google Play | Phone, tablet and TV (one bundle), Wear OS (its own bundle) | Both bundles to the testing track of `apps/stores.toml`, release notes, every locale's texts and each kind of picture; job `google-play` in `release.yml`, at the tag | Closed testing's testers, forms |
 | RuStore | Android (phone, tablet, TV) | Bundle, ru-RU texts (and the TV texts), icon, screenshots by device type, "What's new", moderation, update priority; job `rustore` in `published.yml` | Alpha and beta testing (RuStore Console only: the API neither makes a testing version nor moves one on), the first version, forms |
-| RuStore | Aurora OS, 32-bit and 64-bit | Nothing: no API | Both RPMs in RuStore Console |
+| RuStore | Aurora OS, 32-bit and 64-bit | No API: the set to upload, both signed RPMs with the ru-RU page of `apps/silica/store/aurora` (texts, icon, screenshots, "What's new"), checked; job `hand-sets` in `published.yml` ([The sets to upload by hand](#the-sets-to-upload-by-hand)) | Uploading the set in RuStore Console, as its `STEPS.txt` says; the first version |
 | AppGallery | Android (phone) | Bundle, every locale's texts, icon, phone screenshots, "What's new"; review unless `release = "manual"`; job `appgallery` in `published.yml` | Open testing (AppGallery Connect only: the Publishing API has none), the first version, forms |
 | AppGallery | HarmonyOS (phone, watch) | Off in `apps/stores.toml` until a check and a dry run against AppGallery pass; then the package, the page of `apps/harmony/store` with the phone's and the watch's screenshots, from the Mac | All of it until then: AppGallery Connect |
 | App Store | iPhone, iPad, Apple Watch | Off in `apps/stores.toml` until the repository has Apple Watch screenshots; then the version, every locale's texts, screenshots by placement group, App Review's notes, TestFlight's "What to Test", the build, App Review; job `app-store` in `published.yml` (`testflight` in `release.yml` uploads the build) | Forms, the review contact, the first submission |
 | F-Droid | Android | Everything: it reads the repository at each tag | |
-| Jolla Store, OpenRepos, Chum | Sailfish OS | Nothing: no API | The RPMs, [Sailfish OS stores](#sailfish-os-stores) |
+| Jolla Store, OpenRepos, Chum | Sailfish OS | No API: the set to upload, both RPMs with the en-US page of `apps/silica/store/sailfish`, checked; job `hand-sets` in `published.yml` | Uploading the set, as its `STEPS.txt` says ([Sailfish OS stores](#sailfish-os-stores)) |
 
 ### What each release does: `apps/stores.toml`
 
@@ -1272,6 +1272,8 @@ when a store or a setting is missing or wrong.
 | `release` | Release to everyone: `manual`, the owner's step ([Release to everyone](#release-to-everyone)), or made by the release itself, `at-once` or `staged` (`percent` of users first; the App Store's is Apple's 7-day phased release). It ships `manual`; switching it on is the owner's word. |
 | `track` | Google Play only: the testing track, `internal`, `alpha` or `beta`. Production is the release step. |
 | `update-priority` | Google Play's in-app update priority and RuStore's `priorityUpdate`, 0 to 5. |
+
+`aurora` and `sailfish`, the stores without a publishing API, take only `enabled` and `reason`.
 
 Every store ships on and writing (`write = true`); before the first tag the owner runs the
 `stores` workflow from `main` for `all` stores: `check` (every key works) and `pages` (every store
@@ -1314,6 +1316,29 @@ Play's [tracks](https://developers.google.com/android-publisher/tracks), App Sto
 RuStore's [manual publication](https://www.rustore.ru/help/en/work-with-rustore-api/api-upload-publication-app/manual-publishing)
 and [publication settings](https://www.rustore.ru/help/en/work-with-rustore-api/api-upload-publication-app/publishing-change-settings),
 and AppGallery's [app-submit](https://developer.huawei.com/consumer/en/doc/development/AppGallery-connect-References/agcapi-app-submit-0000001158245061).
+
+### The sets to upload by hand
+
+RuStore's Aurora OS card and the Sailfish OS stores have no publishing API, so the published
+release makes each of them a set to upload by hand: the `hand-sets` job of `published.yml` runs
+`stores aurora` and `stores sailfish` on the release's RPMs and keeps the set as the run's artifact
+`aurora-set-vX.Y.Z` or `sailfish-set-vX.Y.Z`. The tool takes only the release's own files (the
+names of this version, each an RPM), checks the page against the store's limits (RuStore's Aurora
+OS card: name 50 characters, short description 80, full description 4000, a 512 × 512 icon,
+9:16 screenshots under 3 MB) and other stores' names, and writes `rpm/`, `title.txt`,
+`short_description.txt`, `full_description.txt`, `whats_new.txt` (the version code's
+`changelogs/N.txt`), `icon.png`, `screenshots/` and `STEPS.txt`, the store's form step by step. The
+same set on a computer:
+
+```sh
+go run ./tools/stores aurora -out /tmp/aurora-set \
+  cbb-rustore-aurora-X.Y.Z-32bit.rpm cbb-rustore-aurora-X.Y.Z-64bit.rpm
+```
+
+The pages are `apps/silica/store/aurora/ru-RU/` and `apps/silica/store/sailfish/en-US/`, with the
+files of the other pages; `go run ./tools/icon` writes both icons from the Silica app's own
+(`apps/design/icon/aurora.png`). On RuStore's Aurora OS card the version goes to moderation with
+manual publication, and is published when the other stores release.
 
 ### The store pages
 
@@ -1527,8 +1552,9 @@ RuStore takes the Android app as a bundle and the Aurora OS app as RPMs:
   **app signing key** it was given once, made by the project and never the release key: RuStore's
   build and the GitHub, F-Droid or Google Play builds do not update each other.
 - **Aurora OS** (Aurora OS 5 only): upload `cbb-rustore-aurora-X.Y.Z-32bit.rpm` into the 32-bit
-  field and `cbb-rustore-aurora-X.Y.Z-64bit.rpm` into the 64-bit one, from the release, signed with
-  the `regular` developer certificate ([Signing for Aurora OS](#signing-for-aurora-os)).
+  field and `cbb-rustore-aurora-X.Y.Z-64bit.rpm` into the 64-bit one, signed with the `regular`
+  developer certificate ([Signing for Aurora OS](#signing-for-aurora-os)), from the set the
+  published release makes, with the page and the steps ([The sets to upload by hand](#the-sets-to-upload-by-hand)).
 
 The two Android keys live on the maintainer's Mac in `~/.config/cbb-release/rustore-android/`,
 with their passwords in the password manager. They were made once:
@@ -1671,6 +1697,10 @@ the Platform SDK's `rpmvalidation` on each RPM and fails the job on an error):
 - **OpenRepos** ([openrepos.net](https://openrepos.net)) and **Chum**: the same RPMs, as the
   community stores take them.
 
+The published release puts both RPMs, the en-US page and the steps in one set
+([The sets to upload by hand](#the-sets-to-upload-by-hand)) while `apps/stores.toml` has
+`sailfish` on.
+
 ## Signing for HarmonyOS
 
 AppGallery takes the HarmonyOS app as a HAP signed with the release certificate and profile that
@@ -1781,5 +1811,8 @@ invoker --type=silica-qt5 -s /usr/bin/tools.cbb.aurora cbb-showcase:ru
 Aurora lets no app but the system's take the screen, so the person at the phone takes each picture
 with both volume keys at once; they land in `~/Pictures/Screenshots`, 720 by 1440. RuStore asks
 for 9:16, so they are cut to 720 by 1280 (100 pixels off the top, the status bar, and 60 off the
-bottom).
+bottom), and go in `apps/silica/store/aurora/ru-RU/images/phoneScreenshots/`. The Sailfish OS
+stores' pictures are to be taken the same way on a Sailfish OS phone, with `cbb-showcase:en` and
+`/usr/bin/harbour-cbb` (not tried yet: the project has no Sailfish OS phone), into `apps/silica/store/sailfish/en-US/images/phoneScreenshots/`; until
+they are there, `sailfish` stays off in `apps/stores.toml`.
 

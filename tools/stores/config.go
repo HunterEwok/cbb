@@ -22,7 +22,11 @@ import (
 const configFile = "apps/stores.toml"
 
 // storeNames are the stores this tool reaches, as configFile and -skip name them.
-var storeNames = []string{"play", "rustore", "appgallery", "harmony", "appstore"}
+var storeNames = []string{"play", "rustore", "appgallery", "harmony", "appstore", "aurora", "sailfish"}
+
+// handStores have no publishing API: a release prepares their set to upload
+// by hand (handsets.go), and configFile says only whether it does.
+var handStores = []string{"aurora", "sailfish"}
 
 // storeConfig is one store's table in configFile.
 type storeConfig struct {
@@ -99,6 +103,12 @@ func (c storeConfig) problems(name string, enabledSet bool) []string {
 	}
 	if !c.Enabled && strings.TrimSpace(c.Reason) == "" {
 		p = append(p, fmt.Sprintf("[%s] is off without a reason", name))
+	}
+	if slices.Contains(handStores, name) {
+		if c.Write || c.Release != "" || c.Percent != 0 || c.Track != "" || c.UpdatePriority != 0 {
+			p = append(p, fmt.Sprintf("[%s] has no publishing API: it takes enabled and reason only", name))
+		}
+		return p
 	}
 	if !slices.Contains(releaseModes[name], c.Release) {
 		p = append(p, fmt.Sprintf("[%s] release is %q; it takes %s", name, c.Release, strings.Join(releaseModes[name], ", ")))

@@ -249,6 +249,62 @@ jobs:
             go run ./tools/stores rustore "$@" "$BUNDLE"
           fi
 
+  hand-sets:
+    # The stores without a publishing API, RuStore's Aurora OS card (aurora)
+    # and Jolla Harbour, OpenRepos and Chum (sailfish): the release's signed
+    # RPMs with the store page, checked against the store's limits, as an
+    # artifact to upload by hand with the steps in STEPS.txt (tools/stores
+    # handsets.go; docs/maintainers/maintaining.md, "The sets to upload by
+    # hand"). A store that apps/stores.toml turns off makes no set.
+    if: github.event_name == 'release' && !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - store: aurora
+            rpms: cbb-rustore-aurora-VERSION-32bit.rpm cbb-rustore-aurora-VERSION-64bit.rpm
+          - store: sailfish
+            rpms: cbb-sailfish-VERSION-armv7hl.rpm cbb-sailfish-VERSION-aarch64.rpm
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: what apps/stores.toml says of ${{ matrix.store }}
+        id: setting
+        run: go run ./tools/stores setting "$STORE"
+        env:
+          STORE: ${{ matrix.store }}
+      - name: the set to upload by hand
+        if: steps.setting.outputs.enabled == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STORE: ${{ matrix.store }}
+          RPMS: ${{ matrix.rpms }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          rel=$RUNNER_TEMP/release
+          set --
+          for name in $RPMS; do
+            name=$(printf '%s' "$name" | sed "s/VERSION/$version/")
+            gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --dir "$rel" --pattern "$name"
+            set -- "$@" "$rel/$name"
+          done
+          go run ./tools/stores "$STORE" -out "$RUNNER_TEMP/set" "$@" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.setting.outputs.enabled == 'true'
+        with:
+          name: ${{ matrix.store }}-set-${{ github.ref_name }}
+          path: ${{ runner.temp }}/set
+          if-no-files-found: error
+
   appgallery:
     # The Android bundle to AppGallery: the release run's appgallery artifact
     # (the fdroid build signed with AppGallery's upload key), with every

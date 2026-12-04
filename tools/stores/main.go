@@ -12,9 +12,11 @@
 //	stores appgallery [-check] [-package ID] [PACKAGE]
 //	stores appstore [-check] -version X.Y.Z -build N [-submit]
 //	stores STORE -release -version-code N -percent P   release to everyone
+//	stores aurora|sailfish -out DIR RPM...       the set to upload by hand (handsets.go)
 //
 // apps/stores.toml at the release's tag says, for each store (play, rustore,
-// appgallery, harmony, appstore), whether the release reaches it, whether the
+// appgallery, harmony, appstore, and the hand-upload stores aurora and
+// sailfish), whether the release reaches it, whether the
 // tool writes there, and whether release to everyone is the owner's step
 // (release.go) or the release's own; -skip
 // leaves a store out of one run. The file has no defaults: a store or a
@@ -25,8 +27,9 @@
 // Each store gets the bundle or build, the texts in every language the pages
 // have, the pictures, the version's "What's new", and is asked to review the
 // version where its API can. What only a person can do (first versions, forms,
-// testing stages the APIs do not reach, RuStore's Aurora OS card, Jolla Harbour) stays in
-// the stores' consoles. The keys come from the environment or a file, never
+// testing stages the APIs do not reach, the upload to RuStore's Aurora OS card and
+// to Jolla Harbour, which have no API) stays in the stores' consoles; for the
+// last two the release makes a checked set to upload, with the steps. The keys come from the environment or a file, never
 // from a flag's value, so they stay out of the process list.
 package main
 
@@ -49,6 +52,9 @@ const usage = `usage:
   stores appstore [-check] [-bundle-id ID] -version X.Y.Z -build N [-submit] [-root DIR]
   stores play|rustore|appgallery|appstore -release -version-code N -percent P [-dry-run]   (release to everyone;
         appgallery -package tools.cbb.ark for HarmonyOS; appstore -percent 100 [-phased])
+  stores aurora [-root DIR] -out DIR cbb-rustore-aurora-X.Y.Z-32bit.rpm cbb-rustore-aurora-X.Y.Z-64bit.rpm
+  stores sailfish [-root DIR] -out DIR cbb-sailfish-X.Y.Z-armv7hl.rpm cbb-sailfish-X.Y.Z-aarch64.rpm
+        (the set to upload by hand, with the store's steps)
   keys: play $PLAY_ACCESS_TOKEN or -key; rustore $RUSTORE_KEY_ID, $RUSTORE_KEY;
         appgallery $APPGALLERY_SERVICE_ACCOUNT or -key; appstore $ASC_KEY, $ASC_KEY_ID, $ASC_ISSUER_ID`
 
@@ -64,6 +70,7 @@ func run(args []string) int {
 	commands := map[string]func([]string) error{
 		"check": checkCommand, "setting": settingCommand, "play": playCommand,
 		"rustore": rustoreCommand, "appgallery": appgalleryCommand, "appstore": appstoreCommand,
+		"aurora": handCommand("aurora"), "sailfish": handCommand("sailfish"),
 	}
 	command, ok := commands[args[0]]
 	if !ok {
