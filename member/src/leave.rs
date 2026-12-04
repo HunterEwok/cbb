@@ -5,6 +5,10 @@
 //! the group's files, keeps its settings, and may join a group again.
 
 use std::path::Path;
+use std::time::Duration;
+
+use cbb_core::records::eval::DeviceState;
+use cbb_core::records::{DeviceId, State};
 
 use crate::error::{Error, Result};
 use crate::{actions, identity, records, remotepaste};
@@ -12,6 +16,50 @@ use crate::{actions, identity, records, remotepaste};
 /// The answer to a leave in no group.
 pub const NOTHING_TO_LEAVE: &str =
     cbb_core::en!("this device is in no group, so there is nothing to leave; cbb pair joins one");
+
+/// How long the group's root that leaves with others in the group waits
+/// for the devices connected now to take their removals
+/// (`Mesh::farewell`), when the caller names no other time.
+pub const FAREWELL_WAIT: Duration = Duration::from_secs(10);
+
+/// The rule of every leave (cbb leave with and without the service, and
+/// the apps' engine): a device that is not the group's root leaves as it
+/// is; the root leaves alone, or with `force` by removing every other
+/// device first, a watch too. The devices that the leave of `me` removes
+/// then; none when me is not the root.
+pub fn others_of_root<'a>(state: &'a State, me: &DeviceId) -> Vec<&'a DeviceState> {
+    if state.root_device != Some(*me) {
+        return Vec::new();
+    }
+    state.devices.iter().filter(|d| d.id != *me).collect()
+}
+
+/// The answer to the root's leave without force while others are in the
+/// group.
+pub fn root_refusal(names: &[String]) -> String {
+    cbb_core::en!(
+        "this device is the group's root, and the group has other devices ({}): remove them first, or leave with -force, which removes them all",
+        names.join(", ")
+    )
+}
+
+/// The other devices' names that the leave of the device in dir removes
+/// (`others_of_root`), from its own files while the service does not run;
+/// none when they cannot be read, as a damaged group leaves as it is.
+pub fn others_in(dir: &Path) -> Vec<String> {
+    let exists = |f: &str| dir.join(f).exists();
+    if !exists(crate::own::FILE_NAME) || !exists(crate::set::LOCAL_FILE) || !exists(crate::set::FILE_NAME) {
+        return Vec::new();
+    }
+    let (Ok(own), Ok(local)) = (crate::own::Own::load(dir), crate::set::local_key(dir)) else {
+        return Vec::new();
+    };
+    let Ok(Some(set)) = crate::set::load(dir, &local) else {
+        return Vec::new();
+    };
+    let st = set.state();
+    others_of_root(&st, &own.device()).iter().map(|d| d.name.clone()).collect()
+}
 
 /// What a device keeps of its group in the state directory, as Go's
 /// groupFiles: its keys, the tunnel's (only in builds with it), the entry
@@ -33,6 +81,8 @@ pub const GROUP_FILES: &[&str] = &[
     "credentials.json",
     "server-keys.json",
     remotepaste::LOG_FILE,
+    // Admins of this group may make it a hub; the next group asks again.
+    crate::huballow::FILE,
     actions::LOG_FILE,
     crate::mute::FILE_NAME,
     // The log of the records signed in a group made before 0.6.

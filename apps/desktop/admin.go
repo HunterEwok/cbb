@@ -115,8 +115,18 @@ func cbbFailed(output, fallback string) *adminError {
 	out := strings.TrimSpace(strings.ReplaceAll(output, "\r\n", "\n"))
 	msg := fallback
 	if out != "" {
+		// The message is cbb's last "cbb: " line: in debug mode its details
+		// follow it (core Error::for_user), and the whole output is the
+		// detail.
 		lines := strings.Split(out, "\n")
-		msg = strings.TrimPrefix(strings.TrimSpace(lines[len(lines)-1]), "cbb: ")
+		msg = strings.TrimSpace(lines[len(lines)-1])
+		for i := len(lines) - 1; i >= 0; i-- {
+			if l := strings.TrimSpace(lines[i]); strings.HasPrefix(l, "cbb: ") {
+				msg = l
+				break
+			}
+		}
+		msg = strings.TrimPrefix(msg, "cbb: ")
 	}
 	return &adminError{msg: msg, detail: out}
 }

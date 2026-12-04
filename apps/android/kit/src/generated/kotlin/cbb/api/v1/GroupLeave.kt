@@ -30,11 +30,16 @@ import kotlin.Unit
 import okio.ByteString
 
 /**
- * group.leave: forget the group on this device (not the main device).
+ * group.leave: forget the group on this device. The main device leaves
+ * alone, or with remove_all: it removes every other device first, a watch
+ * too, and those connected then take their removal before it goes.
+ * Without remove_all, the main device of a group with other devices is
+ * refused with group/root_leaves, whose details name them.
  */
 public class GroupLeave(
   /**
-   * How long to give the farewell a chance to reach others; 0 for none.
+   * With remove_all: how long to wait for the devices connected to take
+   * their removal; 0 for the default, 10 seconds.
    */
   @field:WireField(
     tag = 1,
@@ -44,6 +49,17 @@ public class GroupLeave(
     schemaIndex = 0,
   )
   public val wait_ms: Long = 0L,
+  /**
+   * The main device: remove every other device, then leave.
+   */
+  @field:WireField(
+    tag = 2,
+    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+    label = WireField.Label.OMIT_IDENTITY,
+    jsonName = "removeAll",
+    schemaIndex = 1,
+  )
+  public val remove_all: Boolean = false,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<GroupLeave, Nothing>(ADAPTER, unknownFields) {
   @Deprecated(
@@ -57,6 +73,7 @@ public class GroupLeave(
     if (other !is GroupLeave) return false
     if (unknownFields != other.unknownFields) return false
     if (wait_ms != other.wait_ms) return false
+    if (remove_all != other.remove_all) return false
     return true
   }
 
@@ -65,6 +82,7 @@ public class GroupLeave(
     if (result == 0) {
       result = unknownFields.hashCode()
       result = result * 37 + wait_ms.hashCode()
+      result = result * 37 + remove_all.hashCode()
       super.hashCode = result
     }
     return result
@@ -73,10 +91,15 @@ public class GroupLeave(
   override fun toString(): String {
     val result = mutableListOf<String>()
     result += """wait_ms=$wait_ms"""
+    result += """remove_all=$remove_all"""
     return result.joinToString(prefix = "GroupLeave{", separator = ", ", postfix = "}")
   }
 
-  public fun copy(wait_ms: Long = this.wait_ms, unknownFields: ByteString = this.unknownFields): GroupLeave = GroupLeave(wait_ms, unknownFields)
+  public fun copy(
+    wait_ms: Long = this.wait_ms,
+    remove_all: Boolean = this.remove_all,
+    unknownFields: ByteString = this.unknownFields,
+  ): GroupLeave = GroupLeave(wait_ms, remove_all, unknownFields)
 
   public companion object {
     @JvmField
@@ -93,6 +116,9 @@ public class GroupLeave(
         if (value.wait_ms != 0L) {
           size += ProtoAdapter.UINT64.encodedSizeWithTag(1, value.wait_ms)
         }
+        if (value.remove_all != false) {
+          size += ProtoAdapter.BOOL.encodedSizeWithTag(2, value.remove_all)
+        }
         return size
       }
 
@@ -100,11 +126,17 @@ public class GroupLeave(
         if (value.wait_ms != 0L) {
           ProtoAdapter.UINT64.encodeWithTag(writer, 1, value.wait_ms)
         }
+        if (value.remove_all != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 2, value.remove_all)
+        }
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: GroupLeave) {
         writer.writeBytes(value.unknownFields)
+        if (value.remove_all != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 2, value.remove_all)
+        }
         if (value.wait_ms != 0L) {
           ProtoAdapter.UINT64.encodeWithTag(writer, 1, value.wait_ms)
         }
@@ -112,10 +144,11 @@ public class GroupLeave(
 
       override fun decode(reader: ProtoReader): GroupLeave {
         var wait_ms: Long = 0L
+        var remove_all: Boolean = false
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
-              1 -> {
+              1, 2 -> {
                 reader.readUnknownField(tag)
                 return@forEachTag Unit
               }
@@ -123,11 +156,13 @@ public class GroupLeave(
           }
           when (tag) {
             1 -> wait_ms = ProtoAdapter.UINT64.decode(reader)
+            2 -> remove_all = ProtoAdapter.BOOL.decode(reader)
             else -> reader.readUnknownField(tag)
           }
         }
         return GroupLeave(
           wait_ms = wait_ms,
+          remove_all = remove_all,
           unknownFields = unknownFields
         )
       }

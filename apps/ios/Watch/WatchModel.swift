@@ -72,6 +72,34 @@ final class WatchModel: NSObject, ObservableObject {
         }
     }
 
+    /// Asks the phone to do what its card for a device offers (make or
+    /// stop an admin or a hub, unmute): the phone does it with its own key
+    /// and answers with its new state.
+    func ask(phone action: String, on device: String) async {
+        acting = true
+        actionNote = nil
+        actionDone = false
+        defer { acting = false }
+        guard WCSession.default.isReachable else {
+            actionNote = String(localized: "Open CBB on the iPhone, then try again.")
+            return
+        }
+        do {
+            let reply = try await send([WatchState.doKey: try JSONEncoder().encode(WatchState.Do(action: action, device: device))])
+            guard let s = WatchState(reply) else {
+                throw ActionFailure.refused(reply[WatchState.refusedKey] as? String ?? "")
+            }
+            state = s
+            actionDone = true
+            actionNote = String(localized: "Done.")
+        } catch ActionFailure.refused(let why) {
+            actionNote = why.isEmpty ? String(localized: "The iPhone did not do it. Try again.") : why
+        } catch {
+            log.error("phone action failed: \(String(reflecting: error), privacy: .public)")
+            actionNote = String(localized: "The iPhone did not answer. Try again.")
+        }
+    }
+
     /// Whether body, which the phone built, says what the watch asked: the
     /// type, the group, the watch as its signer and, for a command, its
     /// device and quick action. The keys a freeze or a removal names are
@@ -202,12 +230,13 @@ extension WatchModel {
         s.hasGroup = true
         s.group = "showcase"
         s.devices = [
-            .init(id: "ewok-iphone", name: "ewok-iphone", symbol: "iphone", online: true, phone: true),
-            .init(id: "mac", name: "studio-mac", symbol: "laptopcomputer", online: true),
-            .init(id: "thinkpad", name: "thinkpad", symbol: "laptopcomputer", online: true),
+            .init(id: "ewok-iphone", name: "ewok-iphone", symbol: "iphone", online: true, phone: true, role: "root"),
+            .init(id: "mac", name: "studio-mac", symbol: "laptopcomputer", online: true, role: "admin", hub: true,
+                  may: ["stop_hub", "take_admin"]),
+            .init(id: "thinkpad", name: "thinkpad", symbol: "laptopcomputer", online: true, may: ["make_admin"]),
             .init(id: "win", name: "win-desk", symbol: "desktopcomputer", online: false),
-            .init(id: "family", name: "iphone", symbol: "iphone", online: true),
-            .init(id: "deck", name: "steamdeck", symbol: "gamecontroller", online: false),
+            .init(id: "family", name: "iphone", symbol: "iphone", online: true, role: "admin", may: ["take_admin"]),
+            .init(id: "deck", name: "steamdeck", symbol: "gamecontroller", online: false, role: "admin", frozen: true),
             .init(id: "pi", name: "pi4", symbol: "cpu", online: true),
         ]
         s.away = .connected

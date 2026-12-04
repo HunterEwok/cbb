@@ -45,6 +45,41 @@ cbb: cannot reach the CBB service at /run/cbb/control.sock; is it running (syste
 
 Apps display the user message, with the detail text below it when **Show error details** is on.
 
+### Refused commands
+
+When a device refuses an admin's command (a paste, a quick action, sync on or off, mute, a hub
+command), it answers with a word of this catalogue
+([protocol](../protocol.md), section 15). Every app and `cbb` show the advice for the word in
+the user's language, naming the device; the device's own reason goes to the log, and under the
+message only with details on. The words live in `core/src/wire.rs` (`why`); the apps keep their
+texts in `apps/l10n` (`refused_*`), `cbb` in `member/src/cli.rs` (`refusal`). Through the app
+API a refused `command.send` answers `RefusedByTarget` with `why`, and a refused hub command is
+the error `command/<word>` ([the app API](../api.md)).
+
+| Word | Meaning | What to do |
+|---|---|---|
+| `paste_off` | Remote paste is off on the device. | On it: Settings, Advanced, **Paste from other devices**, or `cbb paste-receive on`. |
+| `enter_off` | The paste has Enter or line breaks, which the device does not take. | Send one line, or on it allow Enter (`cbb paste-receive on -enter`). |
+| `console_off` | Only a text console is open, and pasting into consoles is off. | On it: `cbb paste-receive on -console`. |
+| `app_closed` | No app that pastes runs on the device (on a Mac, also one not allowed in Accessibility). | Open the CBB app there; on a Mac, allow it in System Settings, Privacy & Security, Accessibility. |
+| `no_target` | No one is signed in, or nothing that pastes runs. | Sign in there, or start CBB. |
+| `locked` | The device is locked, or no one is at it. | Unlock it and try again. |
+| `busy` | The device did not answer in time. | Try again. |
+| `too_many` | Too many commands at once. | Wait a moment and try again. |
+| `secrets_stopped` | Secrets are paused in the group until the main device decides. | The main device decides the conflict. |
+| `copy_missing` | The images or files of a paste did not reach the device. | Try again. |
+| `action_off` | The quick action is off on the device. | Its user turns it on with `sudo cbb action enable`. |
+| `action_missing` | The device has no such quick action. | Pick another. |
+| `action_not_for_you` | The device runs the action only for other devices. | Send it from another device. |
+| `action_key_in_file` | The device runs the action only for devices whose keys are in hardware. | Send it from such a device. |
+| `hub_off` | The computer may not be made a hub: sync away from home is off there, and its user did not allow it. | On it: turn on Away from home, or Settings, Advanced, **Can be made a hub** (`sudo cbb global hub allow on`). |
+| `not_a_hub` | The computer is no hub of the records yet. | The main device makes it a hub first. |
+| `no_command` | The device does not have this command (an older version, or a phone). | Update it, or send the command to a computer. |
+
+A refusal its user can lift (`paste_off`, `enter_off`, `console_off`, `app_closed`, `hub_off`,
+`action_off`, `action_key_in_file`) stays on the refusing computer for an hour as a notice
+([apps](../apps.md#refused-commands)); every other one tells only the sender.
+
 ### Exit codes
 
 `cbb` uses the following process exit codes:

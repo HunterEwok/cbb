@@ -180,6 +180,7 @@ impl Live {
             endpoint: m.addr.to_string(),
             connected: rep.connected,
             online: rep.online,
+            project,
             error,
             detail,
         })

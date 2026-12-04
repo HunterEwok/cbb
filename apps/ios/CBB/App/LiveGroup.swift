@@ -77,9 +77,15 @@ final class LiveGroup: GroupController {
         case notForWatch
     }
 
-    /// A device refused a command (docs/protocol.md, section 15), saying
-    /// why.
-    struct CommandRefused: Error { let reason: String }
+    /// A device refused a command (docs/protocol.md, section 15): why is
+    /// the catalogue's word the app gives advice for (docs/reference/errors.md,
+    /// "Refused commands"), empty for one it does not know; reason is the
+    /// device's own text, for the log; device is its name.
+    struct CommandRefused: Error {
+        let reason: String
+        var why = ""
+        var device = ""
+    }
 
     /// The clipboard holds something the app could not read as text: the
     /// paste was not allowed, or it is not text. The button leaves it as it
@@ -510,6 +516,8 @@ final class LiveGroup: GroupController {
             c.admin = d.admin
             c.isRoot = d.root
             c.canMakeAdmin = root && !me && d.offersAdmin
+            c.may = Set(d.actions)
+            c.hub = d.relay
             c.keysInFile = d.key == .keyFiles
             c.keys = switch d.key {
             case .keyFiles: "file"
@@ -1074,7 +1082,9 @@ final class LiveGroup: GroupController {
         switch r.status {
         case .done: break
         case .failedToReach: throw Failure.notConnected
-        default: throw CommandRefused(reason: r.reason.isEmpty ? "refused" : r.reason)
+        default:
+            let name = r.hasDevice ? name(of: r.device) : (devices.first { $0.id == device }?.name ?? "")
+            throw CommandRefused(reason: r.reason.isEmpty ? "refused" : r.reason, why: r.why, device: name)
         }
     }
 
@@ -1100,16 +1110,33 @@ final class LiveGroup: GroupController {
     /// Takes this phone out of its group (D-83, docs/design.md, "Leaving
     /// the group"): the engine stops and deletes the group's files, and the
     /// phone deletes its keys; the sync mode stays. The phone can then make
-    /// a group or join one again, as a new device. The root leaves only
-    /// when the group has no other devices than itself and its watch. The
-    /// group keeps listing the phone until an admin removes it.
-    func leave() async throws {
+    /// a group or join one again, as a new device. The main device leaves
+    /// alone, or with removingAll by removing every other device first, a
+    /// watch too, signed with its root key after Face ID; the engine refuses
+    /// it otherwise, naming the others (rootLeaves). Gives the devices it
+    /// removed that were not connected: they keep the group until each one
+    /// leaves it. The group keeps listing a phone that was no main device
+    /// until an admin removes it.
+    @discardableResult
+    func leave(removingAll: Bool) async throws -> [String] {
         guard hasGroup else { throw Failure.noGroup }
+        var missed: [String] = []
         if inGroup {
             do {
-                try await call(.groupLeave(.init()))
+                var l = Cbb_Api_V1_GroupLeave()
+                l.removeAll = removingAll
+                if removingAll {
+                    let r = try await asking(String(localized: "Remove every device and leave the group", bundle: .app)) {
+                        try await call(.groupLeave(l))
+                    }
+                    if case let .groupLeave(left)? = r {
+                        missed = left.removed.filter { !left.reached.contains($0) }
+                    }
+                } else {
+                    try await call(.groupLeave(l))
+                }
             } catch let f as Engine.Failure where f.code == "group/root_leaves" {
-                throw Failure.rootLeaves(list.filter { !$0.self_p && $0.kind != .watch }.map { $0.displayName.isEmpty ? $0.name : $0.displayName })
+                throw Failure.rootLeaves(f.error.details.split(separator: "\n").map(String.init))
             }
         }
         browser?.stop()
@@ -1136,6 +1163,7 @@ final class LiveGroup: GroupController {
         keysLog.notice("this phone left its group: its keys and the group's files are deleted")
         // A new device key for the next group: the engine opens again on it.
         open()
+        return missed
     }
 
     /// Unfreezes an admin computer that another admin froze
@@ -1154,6 +1182,16 @@ final class LiveGroup: GroupController {
         try await admin(String(localized: "Freeze an admin computer", bundle: .app), .adminsFreeze(f))
     }
 
+    /// A hub command the computer refused or did not take, with the
+    /// catalogue's word when the engine gave one (code command/<word>).
+    private func refused(_ f: Engine.Failure, _ id: String) -> CommandRefused {
+        let word = f.code.hasPrefix("command/") ? String(f.code.dropFirst("command/".count)) : ""
+        return CommandRefused(
+            reason: f.error.details.isEmpty ? f.message : f.error.details,
+            why: word == "refused" ? "" : word,
+            device: devices.first { $0.id == id }?.name ?? "")
+    }
+
     /// Makes an admin computer a hub through the project's forwarder; the
     /// computer answers whether it is one.
     func makeHub(_ id: String) async throws {
@@ -1161,9 +1199,33 @@ final class LiveGroup: GroupController {
         (s.device, s.on) = (Data(hex: id) ?? Data(), true)
         do {
             try await admin(String(localized: "Make a computer a hub", bundle: .app), .awayServe(s))
-        } catch let f as Engine.Failure where f.code == "commands/not_done" {
-            throw CommandRefused(reason: f.error.details.isEmpty ? f.message : f.error.details)
+        } catch let f as Engine.Failure where f.code == "commands/not_done" || f.code.hasPrefix("command/") {
+            throw refused(f, id)
         }
+    }
+
+    /// Stops a computer being a hub: the hub command off, which the
+    /// computer answers.
+    func stopHub(_ id: String) async throws {
+        var s = Cbb_Api_V1_AwayServe()
+        (s.device, s.on) = (Data(hex: id) ?? Data(), false)
+        do {
+            try await admin(String(localized: "Stop a computer being a hub", bundle: .app), .awayServe(s))
+        } catch let f as Engine.Failure where f.code == "commands/not_done" || f.code.hasPrefix("command/") {
+            throw refused(f, id)
+        }
+    }
+
+    /// Takes an admin's rights back on the root phone, after Face ID: the
+    /// device stays in the group as a member (cbb admin -revoke).
+    func takeAdmin(_ id: String) async throws {
+        guard isRoot else { throw Failure.notRoot }
+        var t = Cbb_Api_V1_AdminsTake()
+        t.device = Data(hex: id) ?? Data()
+        try await asking(String(localized: "Remove a device's admin rights", bundle: .app)) {
+            try await call(.adminsTake(t))
+        }
+        await refresh()
     }
 
     /// Gives a device another name (docs/protocol.md, section 10): its record

@@ -68,3 +68,23 @@ pub fn not_admin() -> api::Error {
 pub fn no_group() -> api::Error {
     refused("group/none", "This device is in no group.")
 }
+
+/// A command the target device refused for the word `word` of the
+/// message catalogue (`cbb_core::wire::why`): the code `command/<word>`,
+/// the catalogue's English, and the target's own reason as the details.
+/// A word the catalogue does not know is `command/refused`.
+#[cfg(feature = "v06")]
+pub fn command_refused(word: &str, reason: &str) -> api::Error {
+    match cbb_core::wire::why::advice(word) {
+        Some(text) => refused(&format!("command/{word}"), text).details(reason.to_string()),
+        None => refused("command/refused", "The device refused it.").details(reason.to_string()),
+    }
+}
+
+/// The main device's leave without remove_all while the group has other
+/// devices, which the details name, one per line (docs/api.md,
+/// "group.leave").
+pub fn root_leaves(others: &[String]) -> api::Error {
+    refused("group/root_leaves", "The main device cannot leave while other devices are in the group.")
+        .details(others.join("\n"))
+}

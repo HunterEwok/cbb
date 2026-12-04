@@ -88,6 +88,22 @@ fn the_root_removes_freezes_thaws_and_renames() {
 }
 
 #[test]
+fn the_root_removes_every_other_device_to_leave() {
+    let (o, mut set) = group("all");
+    let root = o.root.clone().unwrap();
+    let me = set.state().root_device.unwrap();
+    let gone = remove_all(&mut set, &*root, T + 10).unwrap();
+    let mut names: Vec<&str> = gone.iter().map(|d| d.name.as_str()).collect();
+    names.sort_unstable();
+    assert_eq!(names, ["laptop", "old laptop"]);
+    let st = set.state();
+    assert_eq!(st.devices.iter().map(|d| d.id).collect::<Vec<_>>(), [me], "the root's own device stays");
+    assert!(crate::leave::others_of_root(&st, &me).is_empty(), "it leaves alone now");
+    let member = o.member.clone();
+    assert!(remove_all(&mut set, &*member, T + 11).is_err(), "only the root's key");
+}
+
+#[test]
 fn the_root_sets_the_lifetimes_hubs_and_settings() {
     let (o, mut set) = group("group");
     let root = o.root.clone().unwrap();
@@ -312,4 +328,33 @@ fn a_watchs_member_key_signs_nothing_that_counts() {
     let copy = copies::seal(&member, &[Reader { id: laptop, epoch: 1, seal }], &made, &content).unwrap();
     let v = cbb_core::format::cbor::decode(&copy).unwrap();
     assert_eq!(copies::check(&v, &st).err(), Some(copies::RULE_SEND));
+}
+
+/// The root takes an admin's rights back: the device stays a member, its
+/// admin key is no admin's and signs nothing; an admin cannot take them,
+/// nor anyone from a device that is no admin.
+#[test]
+fn the_root_takes_admin_rights_back() {
+    let (o, mut set) = group("take-admin");
+    let root = o.root.clone().unwrap();
+    let dir = temp("take-admin-admin");
+    let admin = own(&dir).make(&dir, Which::Admin).unwrap();
+    make_admin(&mut set, &*root, "laptop", &admin.public(), T + 2).unwrap();
+    let hash = Key::es256(admin.public()).hash();
+    assert!(set.state().may_command(&hash));
+
+    let dir2 = temp("take-admin-other");
+    let other = own(&dir2).make(&dir2, Which::Admin).unwrap();
+    make_admin(&mut set, &*root, "old laptop", &other.public(), T + 3).unwrap();
+    let e = take_admin(&mut set, &*other, "laptop", T + 4).unwrap_err();
+    assert!(e.message().contains("main device"), "{e:?}");
+
+    let (d, recs) = take_admin(&mut set, &*root, "laptop", T + 5).unwrap();
+    assert_eq!(recs.len(), 1);
+    let st = set.state();
+    assert!(st.device(&d.id).is_some_and(|x| x.admin.is_none()), "still a member, no admin");
+    assert!(!st.may_command(&hash), "its admin key signs nothing");
+    assert!(take_admin(&mut set, &*root, "laptop", T + 6).is_err(), "no admin any more");
+    assert!(take_admin(&mut set, &*root, "desk", T + 7).is_err(), "the root's own device");
+    assert!(make_admin(&mut set, &*root, "laptop", &admin.public(), T + 8).is_err(), "the same key never again");
 }

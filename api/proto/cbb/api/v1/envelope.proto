@@ -75,6 +75,7 @@ message Request {
     AdminsFreeze admins_freeze = 81;
     AdminsThaw admins_thaw = 82;
     AdminsResolve admins_resolve = 83;
+    AdminsTake admins_take = 84;
 
     CommandSend command_send = 90;
     ActionsList actions_list = 91;
@@ -97,6 +98,7 @@ message Request {
     ComputerPasteReceive computer_paste_receive = 120;
     ComputerKeyboard computer_keyboard = 121;
     ComputerTv computer_tv = 122;
+    ComputerHubAllow computer_hub_allow = 123;
 
     HostFound host_found = 200;
     HostLost host_lost = 201;
@@ -168,11 +170,13 @@ message Response {
     GroupLifetimesResult group_lifetimes = 62;
     GroupKeyLevelResult group_key_level = 63;
     GroupHardwareForHelpersResult group_hardware_for_helpers = 64;
+    GroupLeaveResult group_leave = 65;
     MembersRemoveResult members_remove = 70;
     MembersRightsResult members_rights = 71;
     AdminsMakeResult admins_make = 80;
     AdminsFreezeResult admins_freeze = 81;
     AdminsResolveResult admins_resolve = 82;
+    AdminsTakeResult admins_take = 83;
 
     CommandSendResult command_send = 90;
     ActionsListResult actions_list = 91;
@@ -187,6 +191,7 @@ message Response {
     ComputerPasteReceiveResult computer_paste_receive = 120;
     ComputerKeyboardResult computer_keyboard = 121;
     ComputerTvResult computer_tv = 122;
+    ComputerHubAllowResult computer_hub_allow = 123;
 
     HostListenResult host_listen = 200;
     HostWaitResult host_wait = 201;

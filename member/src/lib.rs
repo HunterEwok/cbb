@@ -61,6 +61,7 @@ pub mod hello;
 mod helper;
 #[cfg(feature = "tunnel")]
 mod hub;
+pub mod huballow;
 mod hubport;
 mod identity;
 mod interfaces;
@@ -68,7 +69,7 @@ mod inviter;
 pub mod join;
 pub mod joining;
 mod keys;
-mod leave;
+pub mod leave;
 mod link;
 pub mod live;
 mod logfile;
@@ -83,6 +84,7 @@ mod nextimage;
 #[cfg(unix)]
 mod nextlink;
 pub mod notices;
+pub mod refusals;
 
 pub mod offered;
 pub mod orders;
@@ -952,6 +954,7 @@ fn cmd_service(g: &Global, args: &[String]) -> Result<()> {
     let mut cfg = service::Config {
         state_dir: g.state.clone(),
         socket: g.socket.clone(),
+        socket_name: g.socket_name.clone(),
         name: host_name(),
         peers: Vec::new(),
         mdns: true,
@@ -968,7 +971,10 @@ fn cmd_service(g: &Global, args: &[String]) -> Result<()> {
             // As the Go service takes them, after the command too (launchd's
             // plist and FreeBSD's rc script).
             Some("state") => cfg.state_dir = PathBuf::from(next()?),
-            Some("socket") => cfg.socket = PathBuf::from(next()?),
+            Some("socket") => {
+                cfg.socket = PathBuf::from(next()?);
+                cfg.socket_name = cfg.socket.display().to_string();
+            }
             Some("user") => run_user = Some(next()?),
             Some("peer") => cfg.peers.push(resolve(&next()?)?),
             Some("tunnel-via") => cfg.tunnel_via = Some(resolve(&next()?)?),
@@ -1144,6 +1150,15 @@ pub(crate) fn check(m: control::Message) -> Result<control::Message> {
     if m.header.error.is_empty() {
         return Ok(m);
     }
+    // A device that refused with a word of the catalogue: what to turn on
+    // there, with the device's own words underneath.
+    if let Some(advice) = cli::refusal(&m.header.why) {
+        let mut under = m.header.error;
+        if !m.header.details.is_empty() {
+            under = format!("{under}\n{}", m.header.details);
+        }
+        return Err(Error::with(advice, Detail(under)));
+    }
     let e = Error::msg(m.header.error.clone());
     if m.header.details.is_empty() { Err(e) } else { Err(Error::with(m.header.error, Detail(m.header.details))) }
 }
@@ -1299,28 +1314,58 @@ group again or another one (cbb pair). The group keeps listing it until an admin
 Leave the group? [y/N] ")
 }
 
+/// The question of a root's leave with -force: the devices it removes
+/// first, and what they learn.
+fn force_question(others: &[String], running: bool) -> String {
+    let list = others.join(", ");
+    if running {
+        tr!(
+            "This device is the group's root, so it removes every other device first: {}.
+Those connected now learn it at once; the others keep the group until each one leaves it.
+Then this device leaves: its keys and the group's files here are deleted.
+Remove them all and leave the group? [y/N] ",
+            list
+        )
+    } else {
+        tr!(
+            "This device is the group's root, and the service does not run, so no other device learns
+that it leaves: {}. Each keeps the group until it leaves it.
+This device's keys and the group's files here are deleted.
+Leave the group? [y/N] ",
+            list
+        )
+    }
+}
+
+/// The other devices a running service's leave removes, by its device
+/// list: every device the records list when this device is the root.
+fn others_by_service(g: &Global) -> Result<Vec<String>> {
+    let m =
+        request(g, &control::Message::new(control::Header { op: "devices".into(), ..Default::default() }, Vec::new()))?;
+    let root = m.header.devices.iter().any(|d| d.this && d.root);
+    Ok(if root {
+        m.header.devices.iter().filter(|d| !d.this && d.listed).map(|d| d.name.clone()).collect()
+    } else {
+        Vec::new()
+    })
+}
+
 /// cbb leave (D-83): through the service, or by itself when the service
-/// does not run, as cbb pair joins.
+/// does not run, as cbb pair joins. The group's root leaves alone, or with
+/// -force by removing every other device first (`leave::others_of_root`).
 fn cmd_leave(g: &Global, args: &[String]) -> Result<()> {
-    let yes = match args {
-        [] => false,
-        [a] if flag(a) == Some("yes") => true,
-        _ => return Err(cli::usage("cbb leave [-yes]")),
-    };
+    let (mut yes, mut force) = (false, false);
+    for a in args {
+        match flag(a) {
+            Some("yes") => yes = true,
+            Some("force") => force = true,
+            _ => return Err(cli::usage("cbb leave [-force] [-yes]")),
+        }
+    }
     // In no group there is nothing to ask about; a state this user cannot
     // read gets the question, and the service says what it can do.
     if !leave::in_group(&g.state) {
         return Err(Error::msg(leave::NOTHING_TO_LEAVE));
-    }
-    if !yes {
-        print!("{}", leave_question());
-        std::io::stdout().flush().ok();
-        let mut line = String::new();
-        std::io::stdin().read_line(&mut line).ok();
-        if !matches!(line.trim().to_lowercase().as_str(), "y" | "yes") {
-            println!("{}", tr!("Nothing changed. (cbb leave -yes leaves without the question.)"));
-            std::process::exit(1);
-        }
     }
     let running = UnixStream::connect(control::admin_socket(&g.socket))
         .map(|_| true)
@@ -1329,8 +1374,41 @@ fn cmd_leave(g: &Global, args: &[String]) -> Result<()> {
             _ => Err(e),
         })
         .unwrap_or(true);
+    let others = if running { others_by_service(g)? } else { leave::others_in(&g.state) };
+    if !others.is_empty() && !force {
+        return Err(Error::msg(leave::root_refusal(&others)));
+    }
+    if !yes {
+        let question = if others.is_empty() { leave_question().to_string() } else { force_question(&others, running) };
+        print!("{question}");
+        std::io::stdout().flush().ok();
+        let mut line = String::new();
+        std::io::stdin().read_line(&mut line).ok();
+        if !matches!(line.trim().to_lowercase().as_str(), "y" | "yes") {
+            println!("{}", tr!("Nothing changed. (cbb leave -yes leaves without the question.)"));
+            std::process::exit(1);
+        }
+    }
     if running {
-        request(g, &control::Message::new(control::Header { op: "leave".into(), ..Default::default() }, Vec::new()))?;
+        let h = control::Header { op: "leave".into(), force, ..Default::default() };
+        let m = request(g, &control::Message::new(h, Vec::new()))?;
+        let removed = &m.header.leave;
+        if !removed.is_empty() {
+            let missed: Vec<&str> =
+                removed.iter().filter(|n| !m.header.reached.contains(n)).map(String::as_str).collect();
+            if !m.header.reached.is_empty() {
+                println!("{}", tr!("Removed, and they learned it now: {}.", m.header.reached.join(", ")));
+            }
+            if !missed.is_empty() {
+                println!(
+                    "{}",
+                    tr!(
+                        "Removed, but not connected: they keep the group until each one leaves it: {}.",
+                        missed.join(", ")
+                    )
+                );
+            }
+        }
         println!("{}", tr!("Left the group. The service restarts in no group: cbb pair joins one."));
     } else {
         if !leave::in_group(&g.state) {
@@ -2593,6 +2671,51 @@ mod tests {
         assert!(!super::leave::in_group(&dir));
         assert!(super::cmd_status(&g, &[]).is_err());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The group's root leaves only with -force while the group has other
+    /// devices, which the service removes first; the answer says who
+    /// learned it.
+    #[cfg(unix)]
+    #[test]
+    fn the_root_leaves_with_force() {
+        let asked = std::sync::Arc::new(std::sync::Mutex::new(Vec::<control::Header>::new()));
+        let seen = asked.clone();
+        let g = fake_service("leave-root", move |m| {
+            let h = control::Header::default;
+            match m.header.op.as_str() {
+                "devices" => {
+                    let d = |name: &str, this, root| control::Device {
+                        name: name.into(),
+                        this,
+                        root,
+                        listed: true,
+                        ..Default::default()
+                    };
+                    let devices = vec![d("desk", true, true), d("phone", false, false), d("tv", false, false)];
+                    vec![control::reply(control::Header { devices, ..h() }, Vec::new())]
+                }
+                "leave" => {
+                    seen.lock().unwrap().push(m.header.clone());
+                    let answer = control::Header {
+                        leave: vec!["phone".into(), "tv".into()],
+                        reached: vec!["phone".into()],
+                        ..h()
+                    };
+                    vec![control::reply(answer, Vec::new())]
+                }
+                _ => vec![control::failure(&super::Error::msg("unknown"))],
+            }
+        });
+        std::fs::write(g.state.join(super::identity::FILE_NAME), b"{}").unwrap();
+        let a = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let e = super::cmd_leave(&g, &a(&["-yes"])).unwrap_err();
+        assert_eq!(e.to_string(), super::leave::root_refusal(&a(&["phone", "tv"])));
+        assert!(asked.lock().unwrap().is_empty(), "a refused leave asks nothing of the service");
+        super::cmd_leave(&g, &a(&["-force", "-yes"])).unwrap();
+        assert!(asked.lock().unwrap().iter().all(|h| h.force), "the leave goes with force");
+        assert_eq!(asked.lock().unwrap().len(), 1);
+        std::fs::remove_dir_all(&g.state).unwrap();
     }
 
     /// cbb sync and cbb paste-receive ask the service what their words say,

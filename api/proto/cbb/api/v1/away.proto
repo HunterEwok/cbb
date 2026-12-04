@@ -43,6 +43,9 @@ message Endpoint {
   bool entries_stale = 6;
   string error = 7;
   string detail = 8;
+  // The project's own server (cbb.tools), which the apps name rather than
+  // show by its address.
+  bool project = 9;
 }
 
 // away.status

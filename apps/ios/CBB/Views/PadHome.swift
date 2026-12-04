@@ -62,8 +62,6 @@ struct PadHome: View {
 
     @ViewBuilder private var detail: some View {
         switch section ?? .all {
-        case .settings(.why):
-            WhyScreen()
         case .settings(let part):
             SettingsView(part: part)
         case let devices:
@@ -204,9 +202,10 @@ struct PadDevices: View {
     @AppStorage(DeviceLayout.wideKey) private var layout = DeviceLayout.tiles
     @State private var query = ""
     @FocusState private var focused: Bool
-    /// When a key last moved the choice: a key that both the devices'
-    /// handler and the window's shortcut see moves it once.
-    @State private var lastKey = Date.distantPast
+    /// The press that last moved the choice, by which of the two ways saw
+    /// it: a press that both the devices' handler and the window's
+    /// shortcut see moves it once, however long apart they come.
+    @State private var lastKey: (step: Int, byShortcut: Bool, at: Date)?
     /// Whether something dragged from another app is over the devices.
     @State private var dropping = false
     /// The card's width, as the text size grows.
@@ -217,6 +216,18 @@ struct PadDevices: View {
     @State private var beside = true
     /// The card as the next page, chosen while there was no room beside.
     @State private var pushed: PadCard?
+    /// The tiles' size as the View menu fixes it, or to fit.
+    @AppStorage(TileSize.key) private var tileSize = TileSize.automatic
+    /// The room the devices have, which chooses the tiles' size.
+    @State private var space = CGSize.zero
+    /// The text size's scale, which the tiles grow with.
+    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
+
+    /// Large tiles while the section's devices fit the room as large ones
+    /// (docs/apps.md, "The reference apps").
+    private var metrics: TileMetrics {
+        TileMetrics.choose(tileSize, count: shown.count, in: space, scale: scale)
+    }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -279,7 +290,7 @@ struct PadDevices: View {
         .focused($focused)
         .focusEffectDisabled()
         .onKeyPress(keys: [.leftArrow, .upArrow, .rightArrow, .downArrow]) { press in
-            move(by: press.key == .leftArrow || press.key == .upArrow ? -1 : 1)
+            move(by: press.key == .leftArrow || press.key == .upArrow ? -1 : 1, byShortcut: false)
         }
         .onKeyPress(.escape) {
             guard selected != nil else { return .ignored }
@@ -293,6 +304,7 @@ struct PadDevices: View {
     @ViewBuilder private var devices: some View {
         let orbit = layout == .orbit && section == .all && !arrange.on && query.isEmpty
         VStack(alignment: .leading, spacing: Tokens.spacingMedium) {
+            WhyButton()
             AlertsCard()
             FallbackPaste()
             LastReceived()
@@ -310,6 +322,8 @@ struct PadDevices: View {
                     // Room for the focus ring and the lift of a tile.
                     .padding(.vertical, Tokens.spacingSmall)
                 }
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { space = $0 }
+                .environment(\.tileMetrics, metrics)
             }
             LostPhoneCard()
         }
@@ -379,10 +393,10 @@ struct PadDevices: View {
     /// are the window's.
     private var keys: some View {
         Group {
-            Button { _ = move(by: -1) } label: { Color.clear }.keyboardShortcut(.leftArrow, modifiers: [])
-            Button { _ = move(by: -1) } label: { Color.clear }.keyboardShortcut(.upArrow, modifiers: [])
-            Button { _ = move(by: 1) } label: { Color.clear }.keyboardShortcut(.rightArrow, modifiers: [])
-            Button { _ = move(by: 1) } label: { Color.clear }.keyboardShortcut(.downArrow, modifiers: [])
+            Button { _ = move(by: -1, byShortcut: true) } label: { Color.clear }.keyboardShortcut(.leftArrow, modifiers: [])
+            Button { _ = move(by: -1, byShortcut: true) } label: { Color.clear }.keyboardShortcut(.upArrow, modifiers: [])
+            Button { _ = move(by: 1, byShortcut: true) } label: { Color.clear }.keyboardShortcut(.rightArrow, modifiers: [])
+            Button { _ = move(by: 1, byShortcut: true) } label: { Color.clear }.keyboardShortcut(.downArrow, modifiers: [])
             Button { selected = nil } label: { Color.clear }
                 .keyboardShortcut(.escape, modifiers: [])
                 .disabled(selected == nil)
@@ -393,10 +407,16 @@ struct PadDevices: View {
     }
 
     /// Moves the choice to the device before or after it, as they stand.
-    private func move(by step: Int) -> KeyPress.Result {
-        // The same press seen by the handler and by the shortcut.
-        if Date().timeIntervalSince(lastKey) < 0.05 { return .handled }
-        defer { lastKey = Date() }
+    private func move(by step: Int, byShortcut: Bool) -> KeyPress.Result {
+        // The same press seen the other way: it moved the choice already.
+        // A time window alone let one press move it twice once the screen
+        // was busy laying out the card (PadUITests, CI's video, 2026-12-04:
+        // the right arrow chose the device below).
+        if let last = lastKey, last.step == step, last.byShortcut != byShortcut, Date().timeIntervalSince(last.at) < 1 {
+            lastKey = nil
+            return .handled
+        }
+        lastKey = (step, byShortcut, Date())
         let ids = (query.isEmpty ? shown : shown.filter { $0.matches(query) }).map(\.id)
         guard beside, !ids.isEmpty, !arrange.on else { return .ignored }
         guard let at = selected.flatMap(ids.firstIndex(of:)) else {
@@ -417,7 +437,14 @@ struct PadDevices: View {
                 Text("View")
             }
             .pickerStyle(.inline)
-            ArrangeMenuItems(disabled: !query.isEmpty)
+            if layout != .list {
+                Picker(selection: $tileSize) {
+                    ForEach(TileSize.allCases) { Text($0.title).tag($0) }
+                } label: {
+                    Text("Tile size")
+                }
+                .pickerStyle(.inline)
+            }
         } label: {
             Label { Text("View") } icon: { Image(systemName: "rectangle.grid.2x2") }
         }

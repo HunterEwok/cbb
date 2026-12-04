@@ -6,7 +6,7 @@
 #error Regenerate this file with the current version of nanopb generator.
 #endif
 
-PB_BIND(cbb_api_v1_Device, cbb_api_v1_Device, AUTO)
+PB_BIND(cbb_api_v1_Device, cbb_api_v1_Device, 2)
 
 
 PB_BIND(cbb_api_v1_Rights, cbb_api_v1_Rights, AUTO)

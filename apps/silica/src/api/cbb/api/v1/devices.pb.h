@@ -107,6 +107,13 @@ typedef struct _cbb_api_v1_Device {
  "tablet", "tv", "board", "server", "router", "console", "watch",
  "retro" or "other"); empty when it says none or is not connected. */
     char *form;
+    /* What this device may do to it now, as the records and its state allow,
+ so that a screen shows exactly these actions and no others: "rename",
+ "remove", "mute", "unmute", "make_hub", "stop_hub", "make_admin",
+ "take_admin", "freeze" and "thaw"; a name this version does not know
+ is left out by a screen. */
+    pb_size_t actions_count;
+    char **actions;
 } cbb_api_v1_Device;
 
 /* devices.list */
@@ -279,7 +286,7 @@ extern "C" {
 
 
 /* Initializer values for message structs */
-#define cbb_api_v1_Device_init_default           {NULL, NULL, NULL, _cbb_api_v1_DeviceKind_MIN, NULL, NULL, NULL, 0, 0, 0, 0, 0, 0, 0, false, cbb_api_v1_Rights_init_default, false, cbb_api_v1_Standing_init_default, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, 0, NULL, NULL}
+#define cbb_api_v1_Device_init_default           {NULL, NULL, NULL, _cbb_api_v1_DeviceKind_MIN, NULL, NULL, NULL, 0, 0, 0, 0, 0, 0, 0, false, cbb_api_v1_Rights_init_default, false, cbb_api_v1_Standing_init_default, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, 0, NULL, NULL, 0, NULL}
 #define cbb_api_v1_Rights_init_default           {0, 0, 0, 0}
 #define cbb_api_v1_DevicesList_init_default      {0}
 #define cbb_api_v1_DevicesListResult_init_default {0, NULL}
@@ -301,7 +308,7 @@ extern "C" {
 #define cbb_api_v1_DevicesWhyResult_init_default {0, NULL}
 #define cbb_api_v1_DevicesAddWatch_init_default  {NULL, NULL, NULL}
 #define cbb_api_v1_DevicesAddWatchResult_init_default {false, cbb_api_v1_DeviceRef_init_default}
-#define cbb_api_v1_Device_init_zero              {NULL, NULL, NULL, _cbb_api_v1_DeviceKind_MIN, NULL, NULL, NULL, 0, 0, 0, 0, 0, 0, 0, false, cbb_api_v1_Rights_init_zero, false, cbb_api_v1_Standing_init_zero, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, 0, NULL, NULL}
+#define cbb_api_v1_Device_init_zero              {NULL, NULL, NULL, _cbb_api_v1_DeviceKind_MIN, NULL, NULL, NULL, 0, 0, 0, 0, 0, 0, 0, false, cbb_api_v1_Rights_init_zero, false, cbb_api_v1_Standing_init_zero, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, 0, NULL, NULL, 0, NULL}
 #define cbb_api_v1_Rights_init_zero              {0, 0, 0, 0}
 #define cbb_api_v1_DevicesList_init_zero         {0}
 #define cbb_api_v1_DevicesListResult_init_zero   {0, NULL}
@@ -358,6 +365,7 @@ extern "C" {
 #define cbb_api_v1_Device_mac_tag                27
 #define cbb_api_v1_Device_caps_tag               28
 #define cbb_api_v1_Device_form_tag               29
+#define cbb_api_v1_Device_actions_tag            30
 #define cbb_api_v1_DevicesList_offline_tag       1
 #define cbb_api_v1_DevicesListResult_devices_tag 1
 #define cbb_api_v1_DevicesViewResult_tiles_tag   1
@@ -426,7 +434,8 @@ X(a, STATIC,   SINGULAR, BOOL,     forward_only,     25) \
 X(a, POINTER,  SINGULAR, STRING,   mode,             26) \
 X(a, POINTER,  SINGULAR, STRING,   mac,              27) \
 X(a, POINTER,  REPEATED, STRING,   caps,             28) \
-X(a, POINTER,  SINGULAR, STRING,   form,             29)
+X(a, POINTER,  SINGULAR, STRING,   form,             29) \
+X(a, POINTER,  REPEATED, STRING,   actions,          30)
 #define cbb_api_v1_Device_CALLBACK NULL
 #define cbb_api_v1_Device_DEFAULT NULL
 #define cbb_api_v1_Device_rights_MSGTYPE cbb_api_v1_Rights

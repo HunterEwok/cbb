@@ -45,6 +45,11 @@ struct Status: Equatable {
     var ttlMS: Int64 = 300_000
     var secretTTLMS: Int64 = 60_000
     var notices: [Cbb_Api_V1_Notice] = []
+    /// Remote paste on this Mac (computer.paste_receive); nil in no group.
+    var paste: Cbb_Api_V1_ComputerPasteReceive?
+    /// The group's admins may make this Mac a hub while sync away from home
+    /// is off (computer.hub_allow).
+    var hubAllow = false
 
     init() {}
 
@@ -71,6 +76,8 @@ struct Status: Equatable {
         if g.copyTtlMs > 0 { ttlMS = Int64(clamping: g.copyTtlMs) }
         if g.secretTtlMs > 0 { secretTTLMS = Int64(clamping: g.secretTtlMs) }
         self.notices = notices
+        paste = s.hasPaste ? s.paste : nil
+        hubAllow = s.hubAllow
     }
 }
 
@@ -123,7 +130,7 @@ struct Away: Equatable {
         detail = a.detail.isEmpty ? nil : a.detail
         obfuscated = a.obfuscated
         vless = a.vless
-        forwarder = a.hasForwarder ? Forwarder(endpoint: a.forwarder.endpoint, registered: a.forwarder.registered, entriesStale: a.forwarder.entriesStale) : nil
+        forwarder = a.hasForwarder ? Forwarder(endpoint: a.forwarder.endpoint, registered: a.forwarder.registered, entriesStale: a.forwarder.entriesStale, project: a.forwarder.project) : nil
     }
 }
 
@@ -134,6 +141,8 @@ struct Forwarder: Equatable {
     /// The project's forwarder does not answer and this Mac holds no signed
     /// entry points that have not expired.
     var entriesStale = false
+    /// The project's own forwarder, which the window names.
+    var project = false
 }
 
 /// A device of the group as the window shows it.
@@ -177,6 +186,11 @@ struct Device: Equatable, Identifiable, Sendable {
     /// unmutes it.
     var muted = false
     var mutedUntilMS: Int64 = 0
+    /// What this Mac may do to it now, as the service says (the app API's
+    /// Device.actions: "rename", "remove", "mute", "unmute", "make_hub",
+    /// "stop_hub", "make_admin", "take_admin", "freeze", "thaw"): the card
+    /// shows these buttons and no others.
+    var actions: Set<String> = []
 
     init(id: String, name: String, role: Cbb_Api_V1_DeviceKind = .computer, caps: [String] = [], os: String? = nil) {
         (self.id, self.name, self.role, self.caps, self.os) = (id, name, role, caps, os)
@@ -208,6 +222,7 @@ struct Device: Equatable, Identifiable, Sendable {
         mode = text(d.mode)
         muted = d.standing.muted
         mutedUntilMS = Int64(clamping: d.standing.mutedUntilMs)
+        actions = Set(d.actions)
     }
 
     /// A computer or small device, which runs cbb, as opposed to a phone or
@@ -216,4 +231,7 @@ struct Device: Equatable, Identifiable, Sendable {
 
     /// Whether it is a member with the capability c.
     func can(_ c: String) -> Bool { isMember && caps.contains(c) }
+
+    /// Whether this Mac may take the action on it now (actions).
+    func may(_ action: String) -> Bool { actions.contains(action) }
 }

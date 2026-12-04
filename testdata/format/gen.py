@@ -1909,6 +1909,7 @@ TABLES = {
         (4, "result/status", "uint 1..3", True),
         (5, "result/reason", "text 1..256", False),
         (6, "result/tunnel", "map offer", False),
+        (7, "result/why", "text 1..32", False),
     ],
     "member-credentials": [
         (2, "member-credentials/list", "array 1..259 of envelope", True),
@@ -2144,7 +2145,7 @@ LATER = {
     ("offer", 3): "unusable", ("offer", 4): "unusable",
     ("member-credentials", 3): "unusable", ("pair/info", 3): "bits 7", ("pair/info", 10): "absent",
     ("forward/register", 4): "unusable", ("forward/registered", 4): "unusable",
-    ("guest", 7): "absent", ("result", 5): "absent", ("waiting/request", 5): "absent",
+    ("guest", 7): "absent", ("result", 5): "absent", ("result", 7): "absent", ("waiting/request", 5): "absent",
     ("hello", 2): "bits 7", ("hello", 4): "absent", ("hello", 5): "absent", ("hello", 8): "absent",
     ("hello", 10): "absent", ("hello", 11): "absent", ("hello", 12): "absent", ("hello", 13): "absent",
     ("hello", 14): "absent", ("hello", 15): "absent", ("hello", 16): "absent", ("hello", 17): "absent",

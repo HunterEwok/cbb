@@ -7,6 +7,10 @@
 <context>
     <name>App</name>
     <message>
+        <source>Left the group. These devices were not connected and keep the group until each one leaves it: %1.</source>
+        <translation>已退出群组。这些设备当时未连接，会保留群组，直到它们各自退出：%1。</translation>
+    </message>
+    <message>
         <source>The clipboard holds no text.</source>
         <translation>剪贴板中没有文本。</translation>
     </message>
@@ -493,6 +497,42 @@
 <context>
     <name>Errors</name>
     <message>
+        <source>%1 cannot be made a hub yet. On it, turn on Away from home, or allow it: Settings, Advanced, Can be made a hub.</source>
+        <translation>%1 现在还不能成为中心节点。请在那台设备上打开“离家”，或允许这样做：设置 &gt; 高级 &gt; 可设为中心节点。</translation>
+    </message>
+    <message>
+        <source>%1 did not answer in time. Try again.</source>
+        <translation>%1 没有及时回应。请重试。</translation>
+    </message>
+    <message>
+        <source>%1 does not have this command.</source>
+        <translation>%1 没有这个命令。</translation>
+    </message>
+    <message>
+        <source>%1 does not take Enter or line breaks. Send one line, or allow Enter there: Settings, Advanced, Paste from other devices.</source>
+        <translation>%1 不接受回车或换行。请只发送一行，或在那台设备上允许回车：设置 &gt; 高级 &gt; 从其他设备粘贴。</translation>
+    </message>
+    <message>
+        <source>%1 has no such quick action.</source>
+        <translation>%1 上没有这个快捷操作。</translation>
+    </message>
+    <message>
+        <source>%1 is locked, or no one is at it. Unlock it and try again.</source>
+        <translation>%1 已锁定，或没有人在使用。请解锁后重试。</translation>
+    </message>
+    <message>
+        <source>%1 refused it.</source>
+        <translation>%1 拒绝了。</translation>
+    </message>
+    <message>
+        <source>%1 runs this quick action only for devices whose keys are in hardware.</source>
+        <translation>%1 只为密钥存放在硬件中的设备执行这个快捷操作。</translation>
+    </message>
+    <message>
+        <source>%1 runs this quick action only for other devices.</source>
+        <translation>%1 只为其他设备执行这个快捷操作。</translation>
+    </message>
+    <message>
         <source>Adding a device needs the admin PIN.</source>
         <translation>添加设备需要管理员 PIN。</translation>
     </message>
@@ -513,6 +553,14 @@
         <translation>没有插入 YubiKey。请把它插入 USB-C 接口后重试。</translation>
     </message>
     <message>
+        <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
+        <translation>%1 现在无法粘贴：没有人登录，或那里没有运行 CBB。</translation>
+    </message>
+    <message>
+        <source>Only a text console is open on %1, and pasting into consoles is off there.</source>
+        <translation>%1 上只打开了文本控制台，而那里关闭了向控制台粘贴。</translation>
+    </message>
+    <message>
         <source>Only an admin makes an invitation: an admin phone here, or cbb invite on an admin computer.</source>
         <translation>只有管理员可以创建邀请：这里的管理员手机，或管理员电脑上的 cbb invite。</translation>
     </message>
@@ -523,6 +571,18 @@
     <message>
         <source>Only an admin of the group changes its devices.</source>
         <translation>只有群组管理员可以更改其设备。</translation>
+    </message>
+    <message>
+        <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
+        <translation>请在 %1 上打开 CBB 应用。如果是 Mac，还要在“系统设置”&gt;“隐私与安全性”&gt;“辅助功能”中允许它。</translation>
+    </message>
+    <message>
+        <source>Remote paste is off on %1. Turn it on there: Settings, Advanced, Paste from other devices.</source>
+        <translation>%1 上的远程粘贴已关闭。请在那台设备上打开：设置 &gt; 高级 &gt; 从其他设备粘贴。</translation>
+    </message>
+    <message>
+        <source>Secrets are paused in the group until the main device decides.</source>
+        <translation>群组中的机密已暂停，等待主设备决定。</translation>
     </message>
     <message>
         <source>Seven wrong PINs locked the admin key for good; the phone stays in the group as a member.</source>
@@ -549,6 +609,10 @@
         <translation>应用无法使用此 YubiKey 的管理密钥。请改用打印的恢复单。</translation>
     </message>
     <message>
+        <source>The device</source>
+        <translation>该设备</translation>
+    </message>
+    <message>
         <source>The device did not paste.</source>
         <translation>设备未粘贴。</translation>
     </message>
@@ -559,6 +623,14 @@
     <message>
         <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
         <translation>群组的中心节点没有响应。请确认邀请仍然有效且中心节点已开启，然后重试。</translation>
+    </message>
+    <message>
+        <source>The images or files did not reach %1. Try again.</source>
+        <translation>图片或文件没有送达 %1。请重试。</translation>
+    </message>
+    <message>
+        <source>The main device must make %1 a hub first.</source>
+        <translation>主设备必须先把 %1 设为中心节点。</translation>
     </message>
     <message>
         <source>The phone could not delete its key.</source>
@@ -671,6 +743,14 @@
     <message>
         <source>This phone's admin key predates the admin PIN. Leave the group and join it again.</source>
         <translation>此手机的管理员密钥早于管理员 PIN。请退出群组，然后重新加入。</translation>
+    </message>
+    <message>
+        <source>This quick action is off on %1. Its user turns it on there with sudo cbb action enable.</source>
+        <translation>%1 上的这个快捷操作已关闭。由那台设备的用户用 sudo cbb action enable 打开。</translation>
+    </message>
+    <message>
+        <source>Too many at once for %1. Wait a moment and try again.</source>
+        <translation>同时发给 %1 的太多了。请稍等片刻后重试。</translation>
     </message>
     <message>
         <source>Two YubiKeys are plugged in. Leave only one and try again.</source>
@@ -996,6 +1076,21 @@
     <message>
         <source>Visible for %1 s</source>
         <translation>可见，剩余 %1 秒</translation>
+    </message>
+</context>
+<context>
+    <name>LeaveDialog</name>
+    <message>
+        <source>Remove all and leave</source>
+        <translation>全部移除并退出</translation>
+    </message>
+    <message>
+        <source>Remove every device and leave?</source>
+        <translation>移除所有设备并退出？</translation>
+    </message>
+    <message>
+        <source>This device is the group's main device, so leaving removes every other device first: %1. Devices that are on and connected learn it now and stop syncing. Devices that are off keep the group until each one leaves it. Nothing undoes this.</source>
+        <translation>这台设备是群组的主设备，所以退出时会先移除所有其他设备：%1。已开机并连接的设备会立即得知并停止同步。关机的设备会保留群组，直到它们各自退出。此操作无法撤销。</translation>
     </message>
 </context>
 <context>

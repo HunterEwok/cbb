@@ -342,6 +342,7 @@ impl Service {
             muted_until_ms: muted.filter(|l| *l > 0).map_or(0, |l| uptime::wall_ms() + l),
             sync_until_ms: live.board.sync().1,
             paste: self.paste_status(),
+            hub_allow: crate::huballow::on(&self.state_dir),
             keyboard: peripherals.as_ref().and_then(|p| p.keyboard.clone()),
             tvs: peripherals.map(|p| p.tvs).unwrap_or_default(),
             release: release.clone().unwrap_or_default(),
@@ -381,7 +382,9 @@ impl Service {
             let set = live.mesh.set();
             let set = set.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             facts.checkpoint_stuck = !set.stuck_checkpoints().is_empty();
-            crate::notices::of(&set, &me, uptime::wall_ms().max(0).unsigned_abs())
+            let mut n = crate::notices::of(&set, &me, uptime::wall_ms().max(0).unsigned_abs());
+            n.extend(self.refusals.notices(uptime::wall_ms()));
+            n
         };
         Status { why: cbb_core::why::diagnose(&facts, uptime::wall_ms()), notices, ..status }
     }
@@ -412,6 +415,7 @@ impl Service {
             }
         }
         roster::reached(&mut list, &live.mesh);
+        roster::actions(&mut list);
         list
     }
 
@@ -521,6 +525,9 @@ impl Service {
             }
             // A notice the user hid (`Status::notices`): the set keeps it
             // dismissed, on this device only.
+            "dismiss" if self.refusals.dismiss(&h.value) => {
+                Ok(control::reply(Header { done: true, ..Default::default() }, Vec::new()))
+            }
             "dismiss" => crate::notices::record_id(&h.value)
                 .ok_or_else(|| Error::msg(cbb_core::en!("dismiss needs a notice's id")))
                 .and_then(|id| {
@@ -595,8 +602,9 @@ impl Service {
             "ttl" => self.live_ttl(live, &h.value),
             control::op::KEY_LEVEL => self.live_key_level(live, &h.value),
             control::op::MAKE_ADMIN => self.live_make_admin(live, h),
+            control::op::TAKE_ADMIN => self.live_take_admin(live, h),
             control::op::RECOVER => self.live_recover(live, h, &m.payload),
-            control::op::LEAVE => self.live_leave(live),
+            control::op::LEAVE => self.live_leave(live, h.force),
             control::op::NEW => {
                 Err(Error::msg(cbb_core::en!("this device is already in a group; cbb status shows it")))
             }
@@ -835,6 +843,15 @@ impl Service {
         Ok(control::reply(Header { name: d.name, done: true, ..Default::default() }, Vec::new()))
     }
 
+    /// cbb admin -revoke: takes a device's admin rights back, on the
+    /// group's root; the device stays a member.
+    fn live_take_admin(&self, live: &Live, h: &Header) -> Result<Message> {
+        let now = uptime::wall_ms().max(0) as u64;
+        let (d, _) = live.mesh.write(|set, k| writers::take_admin(set, k, &h.device, now))?;
+        (self.log)(&format!("cbb: took the admin rights of {} ({}) back", d.name, id_text(&d.id)));
+        Ok(control::reply(Header { name: d.name, done: true, ..Default::default() }, Vec::new()))
+    }
+
     /// cbb recovery: this device becomes the group's root with the
     /// recovery key typed from the sheet (rule 33). It makes a new root key,
     /// writes the change of root with both halves of the recovery key, and
@@ -928,18 +945,41 @@ impl Service {
 
     /// cbb leave: the member stops, the group's files and this device's
     /// keys go, and the service starts again in no group. The group's root
-    /// leaves only alone.
-    fn live_leave(&self, live: &Live) -> Result<Message> {
+    /// leaves alone, or with force by removing every other device first
+    /// (`leave::others_of_root`): the devices connected then take their
+    /// removals before it goes (`Mesh::farewell`). The answer names the
+    /// devices removed (`leave`) and those that took it (`reached`).
+    fn live_leave(&self, live: &Live, force: bool) -> Result<Message> {
         let st = live.mesh.state();
         let me = live.mesh.device();
-        if st.root_device == Some(me) {
-            let others: Vec<String> = st.devices.iter().filter(|d| d.id != me).map(|d| d.name.clone()).collect();
-            if !others.is_empty() {
-                return Err(Error::msg(cbb_core::en!(
-                    "this device is the group's root, and the group has other devices ({}): remove them first",
-                    others.join(", ")
-                )));
+        let others = crate::leave::others_of_root(&st, &me);
+        let mut answer = Header::default();
+        if !others.is_empty() {
+            if !force {
+                let names: Vec<String> = others.iter().map(|d| d.name.clone()).collect();
+                return Err(Error::msg(crate::leave::root_refusal(&names)));
             }
+            drop(st);
+            let now = uptime::wall_ms().max(0) as u64;
+            let (removed, reached) =
+                live.mesh.farewell(None, |set, k| writers::remove_all(set, k, now), crate::leave::FAREWELL_WAIT)?;
+            answer.leave = removed.iter().map(|d| d.name.clone()).collect();
+            answer.reached = removed.iter().filter(|d| reached.contains(&d.id)).map(|d| d.name.clone()).collect();
+            let missed: Vec<&str> =
+                removed.iter().filter(|d| !reached.contains(&d.id)).map(|d| d.name.as_str()).collect();
+            (self.log)(&format!(
+                "cbb: this device, the group's root, removed every other device to leave: {}; {}",
+                if answer.reached.is_empty() {
+                    "none was connected to take its removal".to_string()
+                } else {
+                    format!("took it now: {}", answer.reached.join(", "))
+                },
+                if missed.is_empty() {
+                    "every device took it".to_string()
+                } else {
+                    format!("not connected, they keep the group until each leaves it: {}", missed.join(", "))
+                }
+            ));
         }
         live.close();
         let res = crate::leave::leave_group(&self.state_dir);
@@ -954,7 +994,7 @@ impl Service {
             LEFT.store(true, Ordering::SeqCst);
             STOP.store(true, Ordering::SeqCst);
         });
-        res.map(|()| control::reply(Header::default(), Vec::new()))
+        res.map(|()| control::reply(answer, Vec::new()))
     }
 }
 
@@ -1431,6 +1471,7 @@ fn refusal(live: &Live, h: &Header) -> Option<&'static str> {
         "make_admin" if !root => {
             "only the group's root makes admins: run cbb admin on the computer that created the group, or use \"Make it an admin\" on the root phone"
         }
+        "take_admin" if !root => "only the group's main device takes admin rights back",
         "key_level" if !root => "only the group's root sets the key level",
         _ if !admin && frozen && writes(h, other) => FROZEN,
         "rename" | "remove" | "freeze" | "thaw" | "resolve" if !admin => NOT_ADMIN,

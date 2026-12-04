@@ -194,6 +194,7 @@ fn cases() -> Vec<(&'static str, Case)> {
                     device: Some(dev(1, "Mac")),
                     status: api::CommandStatus::Unknown as i32,
                     reason: String::new(),
+                    why: String::new(),
                 }),
             ),
         ),

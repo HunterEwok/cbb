@@ -27,6 +27,18 @@ typedef struct _cbb_api_v1_ComputerPasteReceiveResult {
     cbb_api_v1_ComputerPasteReceive state;
 } cbb_api_v1_ComputerPasteReceiveResult;
 
+/* computer.hub_allow: whether the group's admins may make this computer a
+ hub while sync away from home is off here, which turns it on for the hub.
+ Only this computer's own user sets it; absent reads it. */
+typedef struct _cbb_api_v1_ComputerHubAllow {
+    bool has_on;
+    bool on;
+} cbb_api_v1_ComputerHubAllow;
+
+typedef struct _cbb_api_v1_ComputerHubAllowResult {
+    bool on;
+} cbb_api_v1_ComputerHubAllowResult;
+
 typedef struct _cbb_api_v1_ComputerKeyboard_Empty {
     char dummy_field;
 } cbb_api_v1_ComputerKeyboard_Empty;
@@ -122,6 +134,8 @@ extern "C" {
 /* Initializer values for message structs */
 #define cbb_api_v1_ComputerPasteReceive_init_default {0, 0, 0, 0}
 #define cbb_api_v1_ComputerPasteReceiveResult_init_default {false, cbb_api_v1_ComputerPasteReceive_init_default}
+#define cbb_api_v1_ComputerHubAllow_init_default {false, 0}
+#define cbb_api_v1_ComputerHubAllowResult_init_default {0}
 #define cbb_api_v1_ComputerKeyboard_init_default {0, {cbb_api_v1_ComputerKeyboard_Empty_init_default}}
 #define cbb_api_v1_ComputerKeyboard_Empty_init_default {0}
 #define cbb_api_v1_ComputerKeyboard_Settings_init_default {NULL, 0, 0}
@@ -135,6 +149,8 @@ extern "C" {
 #define cbb_api_v1_ComputerTvResult_Tv_init_default {NULL, NULL, NULL, 0, 0}
 #define cbb_api_v1_ComputerPasteReceive_init_zero {0, 0, 0, 0}
 #define cbb_api_v1_ComputerPasteReceiveResult_init_zero {false, cbb_api_v1_ComputerPasteReceive_init_zero}
+#define cbb_api_v1_ComputerHubAllow_init_zero    {false, 0}
+#define cbb_api_v1_ComputerHubAllowResult_init_zero {0}
 #define cbb_api_v1_ComputerKeyboard_init_zero    {0, {cbb_api_v1_ComputerKeyboard_Empty_init_zero}}
 #define cbb_api_v1_ComputerKeyboard_Empty_init_zero {0}
 #define cbb_api_v1_ComputerKeyboard_Settings_init_zero {NULL, 0, 0}
@@ -153,6 +169,8 @@ extern "C" {
 #define cbb_api_v1_ComputerPasteReceive_console_tag 3
 #define cbb_api_v1_ComputerPasteReceive_no_lock_check_tag 4
 #define cbb_api_v1_ComputerPasteReceiveResult_state_tag 1
+#define cbb_api_v1_ComputerHubAllow_on_tag       1
+#define cbb_api_v1_ComputerHubAllowResult_on_tag 1
 #define cbb_api_v1_ComputerKeyboard_Settings_layout_tag 1
 #define cbb_api_v1_ComputerKeyboard_Settings_rate_tag 2
 #define cbb_api_v1_ComputerKeyboard_Settings_pastes_tag 3
@@ -201,6 +219,16 @@ X(a, STATIC,   OPTIONAL, MESSAGE,  state,             1)
 #define cbb_api_v1_ComputerPasteReceiveResult_CALLBACK NULL
 #define cbb_api_v1_ComputerPasteReceiveResult_DEFAULT NULL
 #define cbb_api_v1_ComputerPasteReceiveResult_state_MSGTYPE cbb_api_v1_ComputerPasteReceive
+
+#define cbb_api_v1_ComputerHubAllow_FIELDLIST(X, a) \
+X(a, STATIC,   OPTIONAL, BOOL,     on,                1)
+#define cbb_api_v1_ComputerHubAllow_CALLBACK NULL
+#define cbb_api_v1_ComputerHubAllow_DEFAULT NULL
+
+#define cbb_api_v1_ComputerHubAllowResult_FIELDLIST(X, a) \
+X(a, STATIC,   SINGULAR, BOOL,     on,                1)
+#define cbb_api_v1_ComputerHubAllowResult_CALLBACK NULL
+#define cbb_api_v1_ComputerHubAllowResult_DEFAULT NULL
 
 #define cbb_api_v1_ComputerKeyboard_FIELDLIST(X, a) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (op,status,op.status),   1) \
@@ -294,6 +322,8 @@ X(a, STATIC,   SINGULAR, BOOL,     pairing,           5)
 
 extern const pb_msgdesc_t cbb_api_v1_ComputerPasteReceive_msg;
 extern const pb_msgdesc_t cbb_api_v1_ComputerPasteReceiveResult_msg;
+extern const pb_msgdesc_t cbb_api_v1_ComputerHubAllow_msg;
+extern const pb_msgdesc_t cbb_api_v1_ComputerHubAllowResult_msg;
 extern const pb_msgdesc_t cbb_api_v1_ComputerKeyboard_msg;
 extern const pb_msgdesc_t cbb_api_v1_ComputerKeyboard_Empty_msg;
 extern const pb_msgdesc_t cbb_api_v1_ComputerKeyboard_Settings_msg;
@@ -309,6 +339,8 @@ extern const pb_msgdesc_t cbb_api_v1_ComputerTvResult_Tv_msg;
 /* Defines for backwards compatibility with code written before nanopb-0.4.0 */
 #define cbb_api_v1_ComputerPasteReceive_fields &cbb_api_v1_ComputerPasteReceive_msg
 #define cbb_api_v1_ComputerPasteReceiveResult_fields &cbb_api_v1_ComputerPasteReceiveResult_msg
+#define cbb_api_v1_ComputerHubAllow_fields &cbb_api_v1_ComputerHubAllow_msg
+#define cbb_api_v1_ComputerHubAllowResult_fields &cbb_api_v1_ComputerHubAllowResult_msg
 #define cbb_api_v1_ComputerKeyboard_fields &cbb_api_v1_ComputerKeyboard_msg
 #define cbb_api_v1_ComputerKeyboard_Empty_fields &cbb_api_v1_ComputerKeyboard_Empty_msg
 #define cbb_api_v1_ComputerKeyboard_Settings_fields &cbb_api_v1_ComputerKeyboard_Settings_msg
@@ -332,6 +364,8 @@ extern const pb_msgdesc_t cbb_api_v1_ComputerTvResult_Tv_msg;
 /* cbb_api_v1_ComputerTvResult_size depends on runtime parameters */
 /* cbb_api_v1_ComputerTvResult_Tv_size depends on runtime parameters */
 #define CBB_API_V1_CBB_API_V1_COMPUTER_PB_H_MAX_SIZE cbb_api_v1_ComputerPasteReceiveResult_size
+#define cbb_api_v1_ComputerHubAllowResult_size   2
+#define cbb_api_v1_ComputerHubAllow_size         2
 #define cbb_api_v1_ComputerKeyboard_Empty_size   0
 #define cbb_api_v1_ComputerPasteReceiveResult_size 10
 #define cbb_api_v1_ComputerPasteReceive_size     8

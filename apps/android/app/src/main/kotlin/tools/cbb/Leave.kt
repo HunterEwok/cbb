@@ -31,9 +31,29 @@ internal fun LeaveButton(model: AppModel) {
     val palette = LocalPalette.current
     val scope = rememberCoroutineScope()
     var asking by remember { mutableStateOf(false) }
+    var removing by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf<AppModel.Note?>(null) }
     QuietButton(stringResource(R.string.leave_group), enabled = !model.busy, onClick = { asking = true }, modifier = Modifier.fillMaxWidth())
     failed?.let { NoteText(it) }
+    // The main device of a group with other devices: the engine named them,
+    // and the person says whether all go.
+    if (removing) {
+        AlertDialog(
+            onDismissRequest = { removing = false },
+            title = { Text(stringResource(R.string.leave_remove_all_question)) },
+            text = { Text(stringResource(R.string.leave_remove_all_text, model.leaveRemoves.joinToString(", "))) },
+            confirmButton = {
+                TextButton(onClick = {
+                    removing = false
+                    scope.launch { failed = if (model.leave(removingAll = true)) null else model.message }
+                }) { Text(stringResource(R.string.leave_remove_all), color = palette.danger) }
+            },
+            dismissButton = { TextButton(onClick = { removing = false }) { Text(stringResource(R.string.back)) } },
+            containerColor = palette.surface,
+            titleContentColor = palette.text,
+            textContentColor = palette.textDim,
+        )
+    }
     if (asking) {
         AlertDialog(
             onDismissRequest = { asking = false },
@@ -42,7 +62,13 @@ internal fun LeaveButton(model: AppModel) {
             confirmButton = {
                 TextButton(onClick = {
                     asking = false
-                    scope.launch { failed = if (model.leave()) null else model.message }
+                    scope.launch {
+                        failed = when {
+                            model.leave() -> null
+                            model.leaveRemoves.isNotEmpty() -> null.also { removing = true }
+                            else -> model.message
+                        }
+                    }
                 }) { Text(stringResource(R.string.leave_group), color = palette.danger) }
             },
             dismissButton = { TextButton(onClick = { asking = false }) { Text(stringResource(R.string.back)) } },

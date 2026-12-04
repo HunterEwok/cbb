@@ -303,6 +303,11 @@
    "later": "refuse"
   },
   {
+   "table": "result",
+   "n": 7,
+   "later": "absent"
+  },
+  {
    "table": "member-credentials",
    "n": 3,
    "later": "unusable"

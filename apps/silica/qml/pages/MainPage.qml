@@ -144,6 +144,14 @@ Page {
             pageStack.completeAnimation()
             pageStack.push(Qt.resolvedUrl("RecoveryPage.qml"))
         }
+        // The main device's leave was refused for the other devices: the
+        // person says whether all go.
+        onLeaveRemovesChanged: {
+            if (app.leaveRemoves.length === 0)
+                return
+            pageStack.completeAnimation()
+            pageStack.push(Qt.resolvedUrl("LeaveDialog.qml"), { others: app.leaveRemoves })
+        }
     }
 
     // Aurora lets an app read the clipboard only in the foreground: as the

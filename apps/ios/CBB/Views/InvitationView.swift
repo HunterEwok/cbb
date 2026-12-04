@@ -46,7 +46,7 @@ struct InvitationView: View {
                 Spacer()
             }
             .padding(Tokens.spacingLarge)
-            .background(AppBackground())
+            .sheetBackground()
             .navigationTitle(Text("Join with an invitation"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -99,7 +99,7 @@ struct InvitationAnswerView: View {
                     .buttonStyle(GlassButtonStyle())
             }
             .padding(Tokens.spacingLarge)
-            .background(AppBackground())
+            .sheetBackground()
         }
         .interactiveDismissDisabled()
     }

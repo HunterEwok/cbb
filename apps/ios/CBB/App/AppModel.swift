@@ -33,8 +33,10 @@ protocol GroupController: AnyObject {
     /// Whether the group removed this phone.
     var removed: Bool { get }
     /// Takes this phone out of its group: deletes its keys and the
-    /// group's files and keeps the settings.
-    func leave() async throws
+    /// group's files and keeps the settings. The main device leaves with
+    /// others in the group only removingAll; it gives the devices removed
+    /// that were not connected.
+    func leave(removingAll: Bool) async throws -> [String]
     /// Makes a computer an admin; only the root phone does.
     func makeAdmin(_ id: String) async throws
     /// The group's key level (Records.keyLevels) on the root phone; nil elsewhere.
@@ -51,6 +53,10 @@ protocol GroupController: AnyObject {
     func freeze(_ id: String) async throws
     /// Makes an admin computer a hub through the project's forwarder (D-134).
     func makeHub(_ id: String) async throws
+    /// Stops a computer being a hub.
+    func stopHub(_ id: String) async throws
+    /// Takes an admin's rights back; only the root phone does.
+    func takeAdmin(_ id: String) async throws
     /// Whether this phone holds the group's root.
     var isRoot: Bool { get }
     /// Whether the saved group was made before 0.6, which this version no
@@ -186,8 +192,10 @@ extension GroupController {
     func unfreeze(_ id: String) async throws {}
     func freeze(_ id: String) async throws { throw LiveGroup.Failure.notAdmin }
     func makeHub(_ id: String) async throws { throw LiveGroup.Failure.notAdmin }
+    func stopHub(_ id: String) async throws { throw LiveGroup.Failure.notAdmin }
+    func takeAdmin(_ id: String) async throws { throw LiveGroup.Failure.notRoot }
     var removed: Bool { false }
-    func leave() async throws { throw LiveGroup.Failure.noGroup }
+    func leave(removingAll: Bool) async throws -> [String] { throw LiveGroup.Failure.noGroup }
     var isRoot: Bool { false }
     var before06: Bool { false }
     var keyLevel: String? { nil }
@@ -292,6 +300,13 @@ final class AppModel: ObservableObject {
         /// Sync is off on this phone, until when or until turned on; only on
         /// its own entry.
         var syncOff: Hold?
+        /// One of the group's hubs, as the engine lists it.
+        var hub = false
+        /// What this phone may do to it now, as the engine says (the app
+        /// API's Device.actions: "rename", "remove", "mute", "unmute",
+        /// "make_hub", "stop_hub", "make_admin", "take_admin", "freeze",
+        /// "thaw"): the card shows these buttons and no others.
+        var may: Set<String> = []
 
         /// Whether it is a member with the capability c.
         func can(_ c: String) -> Bool { role == "member" && caps.contains(c) }
@@ -400,6 +415,10 @@ final class AppModel: ObservableObject {
     /// shows"), and whether the user changed it.
     @Published private(set) var arranged: [Arranged] = []
     @Published private(set) var customOrder = false
+    /// Why this phone does not sync, as the member's view says, the reason
+    /// that stops the most first; Home shows its diagnostics button while
+    /// one stops or warns (docs/apps.md, "Why it does not sync").
+    @Published private(set) var warnings: [WhyReason] = []
     /// One line about the last action, in plain words.
     @Published var message: String?
     /// The mutes asked for and not yet answered, by device: the tile shows
@@ -1194,16 +1213,40 @@ final class AppModel: ObservableObject {
         isAdmin = group.isAdmin
     }
 
+    /// What the main device says once it left by removing every other
+    /// device: those that were not connected keep the group.
+    static func leftRemoving(_ missed: [String]) -> String {
+        if missed.isEmpty {
+            return String(localized: "Left the group. Every other device was removed.", bundle: .app)
+        }
+        let names = missed.formatted(.list(type: .and))
+        return String(localized: "Left the group. These devices were not connected and keep the group until each one leaves it: \(names).", bundle: .app)
+    }
+
+    /// The other devices that the main device's leave removes first, which
+    /// the engine named when it refused a leave without removingAll; empty
+    /// otherwise. LeaveButton asks about them.
+    @Published var leaveRemoves: [String] = []
+
     /// Takes this phone out of its group (D-83) and goes back to the Start
     /// screen, with a new key of its own for the next group. True when it
-    /// left.
-    func leave() async -> Bool {
+    /// left. The main device of a group with other devices leaves only
+    /// removingAll, after the person saw them (leaveRemoves); it then says
+    /// which of them were not connected.
+    func leave(removingAll: Bool = false) async -> Bool {
         busy = true
         defer { busy = false }
+        leaveRemoves = []
         // Push off in this group while the phone still reaches its members.
         PushSetup.shared.leaving()
+        let missed: [String]
         do {
-            try await group.leave()
+            missed = try await group.leave(removingAll: removingAll)
+        } catch let LiveGroup.Failure.rootLeaves(others) where !removingAll {
+            leaveRemoves = others
+            message = Self.describe(LiveGroup.Failure.rootLeaves(others))
+            PushSetup.shared.stayed()
+            return false
         } catch {
             message = Self.describe(error)
             PushSetup.shared.stayed()
@@ -1217,7 +1260,7 @@ final class AppModel: ObservableObject {
             log.error("no new key after leaving: \(String(reflecting: error), privacy: .public)")
         }
         phase = .start
-        message = nil
+        message = removingAll ? Self.leftRemoving(missed) : nil
         await refresh()
         isAdmin = group.isAdmin
         removed = false
@@ -1301,6 +1344,29 @@ final class AppModel: ObservableObject {
         do {
             try await group.freeze(id)
             message = String(localized: "Frozen.", bundle: .app)
+        } catch {
+            message = Self.describe(error)
+        }
+        devices = group.devices
+    }
+
+    /// Stops a computer being a hub with a hub command; the computer
+    /// answers.
+    func stopHub(_ id: String) async {
+        do {
+            try await group.stopHub(id)
+            message = String(localized: "It is no hub any more.", bundle: .app)
+        } catch {
+            message = Self.describe(error)
+        }
+        devices = group.devices
+    }
+
+    /// Takes an admin's rights back; the device stays in the group.
+    func takeAdmin(_ id: String) async {
+        do {
+            try await group.takeAdmin(id)
+            message = String(localized: "It is no admin any more: it stays in the group.", bundle: .app)
         } catch {
             message = Self.describe(error)
         }
@@ -1551,6 +1617,7 @@ final class AppModel: ObservableObject {
         guard group.hasGroup, let v = try? group.view(nil) else {
             arranged = (devices.filter(\.isSelf) + devices.filter { !$0.isSelf }).map { .device($0) }
             customOrder = false
+            warnings = []
             return
         }
         show(v)
@@ -1567,6 +1634,7 @@ final class AppModel: ObservableObject {
             }
         }
         customOrder = v.custom
+        warnings = v.warnings.filter { $0.level != "info" }
     }
 
     /// Makes a change to the tiles, which the member keeps; one that does
@@ -1621,6 +1689,33 @@ final class AppModel: ObservableObject {
         return details ? text + "\n\n" + detail : text
     }
 
+    /// What to do about a command a device refused, by the catalogue's
+    /// word (docs/reference/errors.md, "Refused commands"); the device's own
+    /// text goes to the log and the error details.
+    static func refusal(_ why: String, on device: String) -> String {
+        let d = device.isEmpty ? String(localized: "The device", bundle: .app) : device
+        switch why {
+        case "paste_off": return String(localized: "Remote paste is off on \(d). Turn it on there: Settings, Advanced, Paste from other devices.", bundle: .app)
+        case "enter_off": return String(localized: "\(d) does not take Enter or line breaks. Send one line, or allow Enter there: Settings, Advanced, Paste from other devices.", bundle: .app)
+        case "console_off": return String(localized: "Only a text console is open on \(d), and pasting into consoles is off there.", bundle: .app)
+        case "app_closed": return String(localized: "Open the CBB app on \(d). On a Mac, also allow it in System Settings, Privacy & Security, Accessibility.", bundle: .app)
+        case "no_target": return String(localized: "Nothing on \(d) can paste now: no one is signed in, or CBB does not run there.", bundle: .app)
+        case "locked": return String(localized: "\(d) is locked, or no one is at it. Unlock it and try again.", bundle: .app)
+        case "busy": return String(localized: "\(d) did not answer in time. Try again.", bundle: .app)
+        case "too_many": return String(localized: "Too many at once for \(d). Wait a moment and try again.", bundle: .app)
+        case "secrets_stopped": return String(localized: "Secrets are paused in the group until the main device decides.", bundle: .app)
+        case "copy_missing": return String(localized: "The images or files did not reach \(d). Try again.", bundle: .app)
+        case "action_off": return String(localized: "This quick action is off on \(d). Its user turns it on there with sudo cbb action enable.", bundle: .app)
+        case "action_missing": return String(localized: "\(d) has no such quick action.", bundle: .app)
+        case "action_not_for_you": return String(localized: "\(d) runs this quick action only for other devices.", bundle: .app)
+        case "action_key_in_file": return String(localized: "\(d) runs this quick action only for devices whose keys are in hardware.", bundle: .app)
+        case "hub_off": return String(localized: "\(d) cannot be made a hub yet. On it, turn on Away from home, or allow it: Settings, Advanced, Can be made a hub.", bundle: .app)
+        case "not_a_hub": return String(localized: "The main device must make \(d) a hub first.", bundle: .app)
+        case "no_command": return String(localized: "\(d) does not have this command.", bundle: .app)
+        default: return String(localized: "\(d) refused it.", bundle: .app)
+        }
+    }
+
     private static func summary(_ error: Error) -> String {
         if let f = error as? PendingGroup.Failure {
             return f == .notReady ? String(localized: "Adding a computer is not ready yet.", bundle: .app) : String(localized: "No computers connected.", bundle: .app)
@@ -1650,7 +1745,7 @@ final class AppModel: ObservableObject {
                 return String(localized: "This computer keeps its keys in a file. Make it an admin first on its page, which warns what that means.", bundle: .app)
             case let .rootLeaves(others):
                 let names = others.formatted(.list(type: .and))
-                return String(localized: "This phone is the group's main device, and the group has other devices: \(names). Remove them first, or move the group to another device with its recovery key.", bundle: .app)
+                return String(localized: "This device is the group's main device, so leaving removes every other device first: \(names).", bundle: .app)
             default: break
             }
         }
@@ -1676,7 +1771,7 @@ final class AppModel: ObservableObject {
             }
         }
         if let r = error as? LiveGroup.CommandRefused {
-            return String(localized: "The computer refused: \(r.reason)", bundle: .app)
+            return refusal(r.why, on: r.device)
         }
         if let f = error as? Engine.Failure {
             // The core 0.6 tells a pairing's failures in words only.

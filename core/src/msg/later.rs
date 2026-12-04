@@ -133,6 +133,7 @@ pub static OPTIONAL: &[Optional] = &[
     o(&t::RELAY_ONLINE, 2, Refuse, "who is online: the person is shown it"),
     o(&t::RESULT, 5, Absent, "a reason beside a status it understands: the app shows its own text"),
     o(&t::RESULT, 6, Refuse, "the offer"),
+    o(&t::RESULT, 7, Absent, "a word it does not know: the app shows the reason"),
     // Wave 4.
     o(&w::NONCE, 2, Refuse, "the one-time number"),
     o(&w::ROOTS, 2, Refuse, "the recovery heads a leaf needs"),

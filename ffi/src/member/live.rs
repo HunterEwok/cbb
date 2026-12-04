@@ -103,6 +103,13 @@ struct FoundArgs {
 #[derive(Deserialize)]
 struct ManageArgs {
     action: String,
+    /// With leave, on the group's root: remove every other device first
+    /// (`leave::others_of_root`), waiting wait_ms (0 for the default) for
+    /// those connected to take their removal.
+    #[serde(default)]
+    force: bool,
+    #[serde(default)]
+    wait_ms: u64,
     #[serde(default)]
     device: String,
     #[serde(default)]
@@ -756,6 +763,7 @@ impl Phone {
         // "Reach"), on every phone alike; and the devices that offered an
         // admin key wait for the root.
         roster::reached(&mut devices, &l.mesh);
+        roster::actions(&mut devices);
         devices
     }
 
@@ -888,7 +896,7 @@ impl Phone {
                         _ => "failed",
                     };
                     return Ok(
-                        json!({ "device": id_text(&d.id), "name": d.name, "status": status, "reason": r.reason }),
+                        json!({ "device": id_text(&d.id), "name": d.name, "status": status, "reason": r.reason, "why": r.why }),
                     );
                 }
                 "relay" => {
@@ -946,7 +954,9 @@ impl Phone {
                     self.renew_by(&key);
                     return Ok(json!({ "hubs": a.hubs }));
                 }
+                "leave" => return self.leave(&a, &key, now),
                 "make_admin" => self.make_admin(&a, &key, now)?,
+                "take_admin" => mesh.write_by(&key, |set, k| writers::take_admin(set, k, &a.device, now))?.0,
                 "key_level" => return self.key_level(&a, &key, now),
                 "add_watch" => return self.add_watch(&a, &key, now),
                 "change_preview" => return self.change_preview(&a),
@@ -969,6 +979,33 @@ impl Phone {
             };
             Ok(json!({ "device": id_text(&d.id), "name": d.name }))
         })())
+    }
+
+    /// The rule of a leave (`leave::others_of_root`): the other devices,
+    /// by name, that the root's leave removes (`others`); none when this
+    /// device is not the root or is alone. With `force` the root removes
+    /// them, signed with the app's root key, and the devices connected then
+    /// take their removal (`Mesh::farewell`): `removed` and `reached` name
+    /// them. The app stops the member and clears its files then.
+    fn leave(&self, a: &ManageArgs, key: &AppKey, now: u64) -> Result<Value> {
+        let mesh = &self.live.mesh;
+        let st = mesh.state();
+        let others: Vec<String> =
+            cbb_member::leave::others_of_root(&st, &mesh.device()).iter().map(|d| d.name.clone()).collect();
+        drop(st);
+        if others.is_empty() || !a.force {
+            return Ok(json!({ "others": others, "removed": [], "reached": [] }));
+        }
+        let wait = if a.wait_ms == 0 { cbb_member::leave::FAREWELL_WAIT } else { Duration::from_millis(a.wait_ms) };
+        let (removed, reached) = mesh.farewell(Some(key), |set, k| writers::remove_all(set, k, now), wait)?;
+        let names = |only: &dyn Fn(&cbb_core::records::DeviceId) -> bool| -> Vec<String> {
+            removed.iter().filter(|d| only(&d.id)).map(|d| d.name.clone()).collect()
+        };
+        Ok(json!({
+            "others": others,
+            "removed": names(&|_| true),
+            "reached": names(&|id| reached.contains(id)),
+        }))
     }
 
     /// The hub command to the device `a.device`, a hub of the group by the
@@ -1014,7 +1051,7 @@ impl Phone {
         if status == "done" && root {
             mesh.set_hub_forwarders(d.id, vec![cbb_member::faces::Server { pin: f.1, address: f.0 }])?;
         }
-        Ok(json!({ "device": id_text(&d.id), "name": d.name, "status": status, "reason": r.reason }))
+        Ok(json!({ "device": id_text(&d.id), "name": d.name, "status": status, "reason": r.reason, "why": r.why }))
     }
 
     /// Renews the group's server credentials with the root's key that a

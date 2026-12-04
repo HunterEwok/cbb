@@ -12,6 +12,17 @@ struct Failure
 {
     QString message;
     QString details;
+    // The API's code (docs/api.md, "Errors"), empty for a failure of the
+    // app's own; the engine's details, for the code's rule.
+    QString code;
+    QString engineDetails;
+
+    Failure() = default;
+    Failure(const QString &message, const QString &details, const QString &code = QString(),
+            const QString &engineDetails = QString())
+        : message(message), details(details), code(code), engineDetails(engineDetails)
+    {
+    }
 
     bool isNull() const { return message.isEmpty(); }
 };

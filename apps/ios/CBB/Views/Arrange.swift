@@ -57,8 +57,7 @@ struct ArrangedDevices: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var arrange: ArrangeState
     @Environment(\.palette) private var palette
-    /// The narrowest a tile may be, as the text size grows.
-    @ScaledMetric(relativeTo: .body) private var tileWidth: CGFloat = 150
+    @Environment(\.tileMetrics) private var metrics
 
     var body: some View {
         content.sensoryFeedback(.selection, trigger: arrange.dragging)
@@ -66,7 +65,9 @@ struct ArrangedDevices: View {
 
     @ViewBuilder private var content: some View {
         let items = model.arranged
-        let refs = items.map(\.ref)
+        // This phone stays first: the moves leave it out.
+        let mine = model.devices.first(where: \.isSelf).map { Arrangement.Ref.device($0.id) }
+        let refs = items.map(\.ref).filter { $0 != mine }
         if items.isEmpty {
             Text("No computers connected.").foregroundStyle(palette.textDim)
         } else if layout == .list {
@@ -81,7 +82,7 @@ struct ArrangedDevices: View {
                 }
             }
         } else {
-            LazyVGrid(columns: DeviceCollection.columns(tileWidth), spacing: Tokens.spacingMedium) {
+            LazyVGrid(columns: metrics.columns, spacing: Tokens.spacingMedium) {
                 ForEach(items) { item in
                     switch item {
                     case .device(let d):
@@ -91,6 +92,8 @@ struct ArrangedDevices: View {
                     }
                 }
             }
+            .frame(maxWidth: metrics.gridWidth)
+            .frame(maxWidth: .infinity)
         }
     }
 }
@@ -107,9 +110,17 @@ struct ArrangedTile<Content: View>: View {
     @Environment(\.palette) private var palette
     @Environment(\.themeStyle) private var style
 
+    /// This phone's tile, which always stays first and never moves.
+    private var fixed: Bool {
+        if case .device(let id) = ref { return model.devices.first { $0.id == id }?.isSelf == true }
+        return false
+    }
+
     var body: some View {
         Group {
-            if arrange.on {
+            if arrange.on, fixed {
+                label().opacity(0.6)
+            } else if arrange.on {
                 label()
                     .overlay {
                         RoundedRectangle(cornerRadius: style.radiusTile, style: .continuous)
@@ -170,12 +181,11 @@ struct ArrangeMenu: View {
 
     var body: some View {
         let moves = Moves(ref: ref, level: level, model: model)
-        if !arrange.on {
-            Button { arrange.on = true } label: {
-                Label { Text("Arrange") } icon: { Image(systemName: "square.grid.3x3.square") }
-            }
-        }
+        ArrangeMenuItems()
+        Divider()
         switch ref {
+        case .device(let id) where model.devices.first(where: { $0.id == id })?.isSelf == true:
+            EmptyView()
         case .device(let id):
             if model.isAdmin, let d = model.devices.first(where: { $0.id == id }), !d.isSelf {
                 // What the card offers first, a right-click away with a pointer.
@@ -190,10 +200,8 @@ struct ArrangeMenu: View {
                     }
                 } else if d.online {
                     Menu {
-                        ForEach(PauseTime.allCases) { t in
-                            Button { Task { await model.setMuted(id, true, forMS: t.ms) } } label: {
-                                t == .ever ? Text("Until an admin unmutes it") : Text(t.title)
-                            }
+                        ForEach(MuteTime.allCases) { t in
+                            Button { Task { await model.setMuted(id, true, forMS: t.ms()) } } label: { Text(t.title) }
                         }
                     } label: {
                         Label { Text("Mute") } icon: { Image(systemName: "speaker.slash") }
@@ -298,6 +306,8 @@ struct CollectionTile: View {
     let collection: Arrangement.Collection
     let devices: [AppModel.Computer]
     @Environment(\.palette) private var palette
+    @Environment(\.tileMetrics) private var metrics
+    @Environment(\.dynamicTypeSize) private var textSize
 
     private var online: Int { devices.filter(\.online).count }
     private var attention: Bool { devices.contains(where: \.needsAttention) }
@@ -311,9 +321,9 @@ struct CollectionTile: View {
                             ForEach(0..<2, id: \.self) { col in
                                 let i = row * 2 + col
                                 if i < devices.count {
-                                    DeviceIcon(device: devices[i], size: 20)
+                                    DeviceIcon(device: devices[i], size: metrics.icon / 2 - 2)
                                 } else {
-                                    Color.clear.frame(width: 20, height: 20)
+                                    Color.clear.frame(width: metrics.icon / 2 - 2, height: metrics.icon / 2 - 2)
                                 }
                             }
                         }
@@ -323,8 +333,8 @@ struct CollectionTile: View {
                 if attention { AttentionMark() }
             }
             Text(verbatim: collection.name)
-                .font(.system(.headline, design: .monospaced))
-                .lineLimit(2)
+                .font(metrics.name)
+                .lineLimit(textSize.isAccessibilitySize ? nil : 1)
             Group {
                 if devices.isEmpty {
                     Text("Drag devices here")
@@ -332,11 +342,15 @@ struct CollectionTile: View {
                     Text("\(online) of \(devices.count) online")
                 }
             }
-            .font(.caption)
+            .font(metrics.detail)
             .foregroundStyle(palette.textDim)
+            Spacer(minLength: 0)
         }
         .padding(Tokens.spacingMedium)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        // As high as a device's tile; at the accessibility text sizes it
+        // grows with its text instead of cutting it.
+        .frame(maxWidth: .infinity, minHeight: metrics.height,
+               maxHeight: textSize.isAccessibilitySize ? .infinity : metrics.height, alignment: .topLeading)
         .glassTile()
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
@@ -398,10 +412,15 @@ struct CollectionPage: View {
     @Environment(\.palette) private var palette
     @Environment(\.dismiss) private var dismiss
     @AppStorage(DeviceLayout.key) private var layout = DeviceLayout.tiles
-    /// The narrowest a tile may be, as the text size grows.
-    @ScaledMetric(relativeTo: .body) private var tileWidth: CGFloat = 150
+    /// The tiles grow with the text size.
+    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
+    private var metrics: TileMetrics { TileMetrics(large: false, scale: scale) }
 
     var body: some View {
+        page.environment(\.tileMetrics, metrics)
+    }
+
+    private var page: some View {
         ScrollView {
             if let found = model.collection(id) {
                 let (c, devices) = found
@@ -415,7 +434,7 @@ struct CollectionPage: View {
                             ArrangedTile(ref: .device(d.id), level: refs) { DeviceRow(device: d) }
                         }
                     } else {
-                        LazyVGrid(columns: DeviceCollection.columns(tileWidth), spacing: Tokens.spacingMedium) {
+                        LazyVGrid(columns: metrics.columns, spacing: Tokens.spacingMedium) {
                             ForEach(devices) { d in
                                 ArrangedTile(ref: .device(d.id), level: refs) { DeviceTile(device: d) }
                             }

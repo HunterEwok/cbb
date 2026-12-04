@@ -77,6 +77,10 @@ In the user interface, the device that holds the group's root key is called the 
      ([design.md](design.md), "Sync on and off").
    - **Everywhere** (globe icon): Toggles syncing away from home. Turning it on prompts once for
      consent; while **Sync** is off, **Everywhere** waits in a disabled state.
+   - On the iPhone and iPad, the reference ([The reference apps](#the-reference-apps)), the two
+     are switches named **At home** (Wi-Fi symbol, with times to turn sync off for) and **Away from
+     home** (globe), and Home shows **Why it does not sync** under them while something is wrong;
+     the other phone apps follow them.
    - **Opening-app sync rule (D-128):** Home has no manual Send button. On launch or return from the
      background (ignoring system sheets or screen rotation), the app sends the clipboard if it
      changed since the app last saw it, or fetches the group's current copy if not, without
@@ -122,7 +126,9 @@ In the user interface, the device that holds the group's root key is called the 
      page offers **Mute** (15 minutes, 1 hour, 8 hours, or **Until an admin unmutes it**) for a
      connected device, or **Unmute** for a muted device—never both. Both sign a `mute` command after
      biometric, passcode, or PIN confirmation. A muted device keeps its copies local, and Home
-     displays a banner until an admin unmutes it.
+     displays a banner until an admin unmutes it. The iPhone and iPad offer the reference's times
+     (**For an hour**, **For 8 hours**, **Until tomorrow**, **Until I turn it back on**) and a
+     greyed mute with its reason while the device is offline.
    - **Muting from the tile:** Each device tile includes a corner button (at the trailing end of the
      row, so on the left in Arabic and Hebrew) with a 28 pt/dp visual icon inside a 44 pt/dp touch
      target, while the rest of the tile opens the device card. On this device's own tile it toggles
@@ -163,19 +169,21 @@ In the user interface, the device that holds the group's root key is called the 
 4. **Devices** (tiles on Home and each device's detail card). Each tile shows the device glyph
    (laptop, computer, phone, tablet, TV, board, server, router, game console, watch, retro computer,
    or other; SF Symbols on Apple platforms, `FormGlyph` on Android), an online status dot, name, OS,
-   and role/status marks (**This phone**, **main device**, **admin**, **hub**, **frozen**). Phones
+   and role/status marks (**This device** on the iPhone and iPad, **This phone** in the other
+   apps until they follow them, **main device**, **admin**, **hub**, **frozen**). Phones
    never connect to each other, and away from home a phone connects only to its hub, so a device a
    connected computer reaches counts as online, as the core's `devices` says on every phone (iOS
    and Android show it as "online through the hub"). Tapping a tile opens its detail card:
    - **Header and details:** Icon, name, online/offline status, badges (**main device**, **admin**,
-     **hub**, **frozen**, plus **This phone** on iOS), a line of OS, CBB version and where its keys
+     **hub**, **frozen**, plus **This device** on iOS), a line of OS, CBB version and where its keys
      are (in a file, in hardware, in proven hardware), and a **More**
      section listing device type, MAC address, role, copy flags, standing, hub status, and device ID.
      (On Android, `LiveGroup.devices06` populates `osVersion`, `version`, `mac`, and `form` for
      this phone only.)
    - **Admin controls:**
      - **Sync switch** (house): Turns sync on or off on a connected computer by signing a `mode`
-       command ([protocol.md](protocol.md), section 15).
+       command ([protocol.md](protocol.md), section 15). The iPhone's card has none: muting is
+       the one way it keeps a device's copies apart, as on the Mac.
      - **Mute / Unmute:** Signs a `mute` command.
      - **Paste on it…** ([design.md](design.md), "Remote paste"): Sends text (pasted or typed key by
        key, with optional Enter and secret flag) or picked images/files to a computer or small
@@ -190,7 +198,10 @@ In the user interface, the device that holds the group's root key is called the 
        is never a hub, D-134; signs a `hub` command per [protocol.md](protocol.md), section 11,
        "Several hubs"), **Freeze** (for another admin computer), **Unfreeze** (main device only),
        and **Remove** (asks once, then requires biometric, passcode, or PIN confirmation). Moving
-       the main-device role uses the recovery key rather than device removal.
+       the main-device role uses the recovery key rather than device removal. On the iPhone and
+       iPad these are buttons on the card, only those the engine lists for the device
+       (`Device.actions`), with **Remove admin rights** and **Stop being a hub** once taken
+       ([The reference apps](#the-reference-apps)).
    - **Non-admin view:** Displays device information without admin actions and states that only an
      admin can add or remove devices.
 
@@ -206,6 +217,11 @@ In the user interface, the device that holds the group's root key is called the 
      error under each user-facing message (enabled by default in debug builds; overridden by launch
      argument `-ShowErrorDetails` on iOS, debug-only intent extra `ShowErrorDetails` on Android, and
      `CBB_ERROR_DETAILS` on Aurora OS).
+   - **iPhone and iPad:** the main page's **Notifications** has only **Push notifications** and
+     **Notification settings in iOS**; **Advanced settings** has the event switches (**Notify me
+     when**) and **Relay and forwarder**, a switch that shows **Away from home** and **Blind relay**
+     (on the iPad, the sidebar's **Away from home** part shows them at once). Why it does not sync
+     is on Home ([The reference apps](#the-reference-apps)).
    - **Advanced settings:** [Why it does not sync](#why-it-does-not-sync), **Away from home** and
      **Blind relay** (on Android, the Settings section shows **Blind relay** while away-from-home
      status appears on Home; on Aurora OS, Group and Blind relay stay visible outside **Advanced
@@ -231,8 +247,12 @@ In the user interface, the device that holds the group's root key is called the 
      signing admission.
    - **Leave the group** (D-83; [design.md](design.md), "Leaving the group"): Asks once, stops
      syncing, deletes all device keys, group files, and tunnel state, keeps UI preferences, and
-     returns to **Start**. On iOS and Android, the main device can leave only when no other devices
-     remain besides its watch; Aurora OS and HarmonyOS allow leaving after confirmation. When group
+     returns to **Start**. When the phone is the group's main device and other devices remain, its
+     watch among them, every app asks a second time, naming them: **Remove every device and
+     leave?** (D-138). The phone removes them all with its root key (Face ID, BiometricPrompt, the
+     HarmonyOS prompt or the Aurora admin PIN), the devices connected at that moment learn it, and
+     the app says which devices were off and keep the group until each one leaves it. The Mac app
+     and the tray app ask the same. If leaving fails, the app shows why. When group
      records revoke this phone, Home displays **This phone was removed from the group** with the
      same leave button.
 
@@ -254,11 +274,38 @@ each notice above the device list (under alerts on macOS and the tray app):
 | `frozen_holding` | `device` | no | A frozen admin is holding removals back until unfrozen or removed. |
 | `checkpoint_stuck` | none | no | A checkpoint is waiting for records that no peer has offered. |
 | `returned_after_removal` | `device`, `devices` | yes | A device removed before a main-device change counts again and can be removed again. |
+| `refused` | `why`, `by`, `at_ms`, `action` | yes | On a computer: it refused a command for a switch its user can turn on here ([Refused commands](#refused-commands)). |
 
 The phone apps also include UI text for `admins_silent` and `recovery_not_saved` if supplied.
 Dismissable notices show a **Hide** button that sends `dismiss` over the member or control socket
 without administrator elevation; non-dismissable notices stay until the condition clears. Unknown
 notice kinds are ignored.
+
+### Refused commands
+
+A device that refuses an admin's command answers with a word of the message catalogue
+([errors](reference/errors.md#refused-commands)), and the sending app shows, instead of the
+device's own words, what to do and where, with the device by name: for example "Remote paste is
+off on Desk. Turn it on there: Settings, Advanced, Paste from other devices." The device's reason
+goes to the app's log, and under the message only with **Show error details** on. The words are
+in `core/src/wire.rs` (`why`); each app keeps one text per word in `apps/l10n` (iPhone and Mac
+`AppModel.refusal` / `MacModel.refusal`, Android `AppModel.refusal` with `refused_*`, HarmonyOS
+`refusal` in `AppModel.ets`, Aurora `refusal` in `app.cpp`), and `cbb` in `member/src/cli.rs`,
+which the tray app shows as `cbb` prints it.
+
+On the refusing computer, a refusal its own user can lift (remote paste, Enter, the console, an
+app that was closed, a hub it may not become, a quick action that is off) is a notice of kind
+`refused` for an hour (`member/src/refusals.rs`, one per word and sender, at most 16). The Mac
+and tray apps show it with **Allow**, which turns the switch on (the service asks the user to
+confirm), and post it once as a system notification with the same **Allow**; turning the switch
+on, or **Hide**, ends it. Other refusals and every command carried out tell only the sender: an
+app notifies only what needs its user or matters, never routine work.
+
+The computers' **Advanced** settings hold the switches these words point to: **Paste from other
+devices** with **Enter and line breaks** (`computer.paste_receive`), on the Mac also
+**Accessibility**, and **Can be made a hub** (`computer.hub_allow`, `cbb global hub allow`): the
+group's admins may then make the computer a hub while sync away from home is off there, which
+turns it on. The app reads both from `engine.status` (`paste`, `hub_allow`).
 
 ### Changing the main device
 
@@ -279,11 +326,60 @@ Every device in the group displays a notice naming the new and previous main dev
 with a **This wasn't me** button that explains someone holds the recovery key and offers
 **Leave the group**.
 
+## The reference apps
+
+The Mac, iPhone, iPad and Apple Watch apps are the reference: every other client is brought to
+their screens, words and behaviour. What they share:
+
+- **Words.** One label everywhere, from the termbase (`apps/l10n/terms.json`): **This device**
+  for the device the app runs on (never This Mac or This phone), **Main device**, **Admin**,
+  **Hub**, **Away from home**, **At home**.
+- **Tiles.** All tiles of a screen have one height. This device always comes first and cannot be
+  moved ([Collections and the order of the tiles](#collections-and-the-order-of-the-tiles)). A
+  tile shows the device's name, kind, online dot and chips for its role: **This device**, **Main
+  device** or **Admin**, **Hub**, **Frozen**; a narrow tile shows the chips as icons only. Tiles
+  come in two sizes, as Apple's Home has them: large while every device fits the space as a large
+  tile (on the iPhone and iPad, while two large tiles fit a row), normal otherwise. A tile is never
+  wider than 320 points (growing with the text size on the iPhone and iPad), and the grid is
+  centred, so a few devices never fill a wide window. **View**, **Tile size to fit**, **Large
+  tiles** and **Normal tiles** fix the size (`TileSize`, `TileMetrics` in `Views/Tiles.swift`).
+- **Switches.** **At home** (Wi-Fi symbol) turns sync on or off, with a menu of times to turn it
+  off for; **Away from home** (globe) turns sync away from home on after a question. They sit in
+  the window's or the screen's header, as Apple's guidelines put switches in content, and the
+  Watch shows the same two.
+- **Device card.** A button shows only when the action can be taken now, as the engine lists it in
+  `Device.actions` ([core-api.md](core-api.md)); a paired action shows its opposite once taken:
+  **Make it an admin** and **Remove admin rights** (`admins.take`, `cbb admin -revoke`), **Make it
+  a hub** and **Stop being a hub**, **Freeze** and **Unfreeze**. A phone or a watch is never
+  offered **Make it a hub**. An action that is possible but waits for something (a frozen device's
+  hub switch) is greyed with its reason. **More** lists type, role, MAC address, copies, away from
+  home and last seen in rows that never wrap, and the device ID on one line, shortened in the
+  middle, whole on hover, copied with a click. Muting another device offers **For an hour**, **For
+  8 hours**, **Until tomorrow** (8 in the morning) and **Until I turn it back on**, as Slack pauses
+  its notifications (`MuteTime`); a muted device's card says **Muted until …** with **Unmute**. An
+  offline device cannot be muted and says why.
+- **Why it does not sync** is no setting: a button under the switches shows the first warning or
+  stop while there is one, as Home shows No Response on an accessory, and opens the reasons
+  ([Why it does not sync](#why-it-does-not-sync)).
+- **Settings** (the iPhone's, which the Mac's sheet follows): the look (light or dark and the
+  colour), the language in a row of its own (**Language**), **Push notifications** with
+  a link to the system's notification settings (iPhone), moving the group to this device with the
+  recovery key, then **Advanced settings**: the switches for each kind of event (**Notify me
+  when**), **Relay and forwarder** behind its own switch (where this device stands with the hub's
+  forwarder and the blind relay, the relay's address), remote paste (Mac), the group's lifetimes
+  and admin keys, and **About**.
+- **iPad.** The sidebar stays, as Apple lays out an iPad app; the content is the iPhone's, with
+  tiles chosen by the space beside the card.
+- **Apple Watch.** Every device opens its card; the iPhone's admin and hub actions are there and
+  the watch asks the iPhone to do them ([Apple Watch](#apple-watch)).
+
 ## Why it does not sync
 
 Every app (iPhone, Android, Aurora OS, HarmonyOS, macOS, and the tray app) includes a
-**Why it does not sync** screen under **Advanced settings** that displays the highest-priority
-reason first in large type and secondary reasons below it. The Rust core computes all reasons in
+**Why it does not sync** screen that displays the highest-priority
+reason first in large type and secondary reasons below it. The reference apps (Mac, iPhone, iPad)
+open it from a button on their main screen, shown only while a reason is a warning or a stop; the
+other apps still open it under **Advanced settings** until they follow them. The Rust core computes all reasons in
 `cbb_core::why` (`core/src/why.rs`), verified by `testdata/why/vectors.json`, returning a sorted
 list of `{code, level, until_ms?, device?, devices?, value?, detail?}` objects. Desktop apps read
 `why` from `cbb status`, phone apps call `why` (or `view.warnings`) on the member
@@ -347,16 +443,17 @@ phone-level trust; without both, the device warns before creating a group.
   protection and rights as an iPhone (Secure Enclave). On Start under **Create a group**, it notes
   that the main device is best kept on a device always at hand, such as a phone. In a regular-width
   window, Home uses a split view:
-  - **Sidebar** (280–400 pt, 320 pt default): Group header with online count and **Sync** /
-    **Everywhere** switches (wrapping below the count via `ViewThatFits` when narrow); **Devices**
+  - **Sidebar** (280–400 pt, 320 pt default): Group header with online count and **At home** /
+    **Away from home** switches (wrapping below the count via `ViewThatFits` when narrow); **Devices**
     (**All devices**, **Needs attention** when any device is frozen, and each collection with its
     count and rename/ungroup context menu); and **Settings** (Appearance, Notifications, Recovery
-    key, Away from home [status and blind relay], Group rules for admins, Why it does not sync, and
-    About with Leave). Each settings section opens directly in the detail column without an
+    key, Away from home [status and blind relay], Group rules for admins, and About with Leave). Each settings section opens directly in the detail column without an
     **Advanced settings** switch. Below 1100 pt window width, the sidebar collapses behind its
     toggle button; **+** always resides in the detail toolbar.
-  - **Devices column and detail pane:** Notices and last received copy above tiles (default), list,
-    or orbit (orbit for **All devices** only), with toolbar search. Selecting a device opens its
+  - **Devices column and detail pane:** **Why it does not sync** while something is wrong, notices
+    and last received copy above tiles (default), list, or orbit (orbit for **All devices** only),
+    with toolbar search. The toolbar's **View** menu chooses the layout and the tile size; the
+    tiles take the size the column leaves them ([The reference apps](#the-reference-apps)). Selecting a device opens its
     card on the trailing edge at 400 pt (scaling with Dynamic Type up to 520 pt) and outlines the
     selected tile. When less than 360 pt remains for the device list, the card pushes as a separate
     page. Switching sidebar sections closes the detail card.
@@ -445,8 +542,9 @@ snapshot, posting local notifications for each enabled event kind (all enabled b
 - **iPhone** (`apps/ios/CBB/App/GroupEvents.swift` `GroupEvent` / `Notifier`, `PushSetup.swift`,
   `BackgroundRefresh.swift`, `apps/ios/NotificationService/NotificationService.swift`): Five event
   switches—devices joined or removed, admin changes, freezes or unfreezes, main-device changes
-  (`takeover`), and hub unreachable for 2 minutes (`Notifier.hubGrace = .seconds(120)`). With
-  **Notify me when the app is closed** turned on (off until the person turns it on; release builds carrying the app group),
+  (`takeover`), and hub unreachable for 2 minutes (`Notifier.hubGrace = .seconds(120)`), under
+  **Advanced settings**, **Notify me when**. Settings' main page has **Push notifications** and a
+  link to the app's notification settings in iOS. With **Push notifications** turned on (off until the person turns it on; release builds carrying the app group),
   group peers wake the phone through a sealed push decrypted in `NotificationService` via
   `PushVault` (showing up to 300 characters with a **Copy** action for ordinary text, never secrets,
   or an event notice). A copy's notification goes once the group's copy lifetime has passed, the
@@ -484,22 +582,30 @@ The Apple Watch app (`apps/ios/Watch`, watchOS 10) has no direct network sockets
 solely with its paired iPhone over WatchConnectivity (`WatchLink` on iPhone, `WatchModel` on watch).
 Using the phone's dark theme palette, it displays:
 
-- Online device count and each device with its icon and live status dot (grouped by the phone's
-  collections).
-- The phone's **Sync** (house) and **Everywhere** (globe) switches, plus away-from-home status.
+- Online device count and each device with its icon, live status dot and its role under its name
+  (**Main device**, **Admin**, **Hub**, **Frozen**), grouped by the phone's collections.
+- The phone's **At home** (Wi-Fi symbol) and **Away from home** (globe) switches, plus where sync
+  away from home stands.
 - Recent group events.
 
-The phone pushes `WatchState` (`hasGroup`, `group`, `devices`, `away`, `sync`, `events`, `signs`,
-`theme`; never the clipboard) whenever state changes. The watch caches the latest state and reports
-when the iPhone is unreachable. Group notifications mirror from the iPhone automatically.
+Every device opens its card (`WatchDeviceView`): its name, role and online state, then the
+iPhone card's buttons for it that the watch passes on (`WatchState.phoneActions`: **Make it an
+admin**, **Remove admin rights**, **Make it a hub**, **Stop being a hub**, **Unmute**), each after
+a tap that confirms it. The watch sends `WatchState.Do` to the phone, which checks that its own
+card offers the action (`Device.actions`), does it with its own key after Face ID, and answers
+with its new state; a closed or locked iPhone app answers that it should be opened first.
+
+The phone pushes `WatchState` (`hasGroup`, `group`, `devices` with their `role`, `hub`,
+`frozen` and `may`, `away`, `sync`, `events`, `signs`, `theme`; never the clipboard) whenever
+state changes. The watch caches the latest state and reports when the iPhone is unreachable.
+Group notifications mirror from the iPhone automatically.
 
 `WatchKey` (`apps/ios/Watch/WatchKey.swift`) supports generating an unlocked-only Secure Enclave
 P-256 key guarded by `LAPolicy.deviceOwnerAuthenticationWithWristDetection`, and `LiveGroup`
-exposes the watch management hooks (`addWatch`, `watchActions`, `watchBody`). In the current
-implementation, wrist signing is disabled (D-124): the phone sets `WatchState.signs = false` and
-omits watch actions, so the watch operates as a read-and-toggle companion (see
-[Roadmap](roadmap.md)). When the phone leaves its group or joins a different group, `WatchModel`
-deletes any stored watch admin key.
+exposes the watch management hooks (`addWatch`, `watchActions`, `watchBody`). The watch's own
+emergency actions, signed with that key, show on the card below the iPhone's when the phone lists
+them; in a group of 0.6 the phone still sets `WatchState.signs = false` and lists none. When the
+phone leaves its group or joins a different group, `WatchModel` deletes any stored watch admin key.
 
 ## Wear OS
 
@@ -530,8 +636,10 @@ control socket (`Control.swift`, JSON header line plus payload, as a member of t
 polls status and devices every 4 seconds.
 
 - **Menu bar item (`CBBMacApp.swift`, `SettingsView.swift`):** Runs without a Dock icon
-  (`LSUIElement: true`). Shows online device count, **Sync** (checkmark with pause-duration
-  submenu), **Everywhere** (turning it on opens the window for consent), **Open CBB**, **Settings**,
+  (`LSUIElement: true`) while its window is closed; while the window is open the app is an
+  ordinary one (`NSApp.setActivationPolicy(.regular)`), in the Dock, Command-Tab and Stage
+  Manager. Shows online device count, **At home** (a checkmark, with **Turn sync off** and its
+  times), **Away from home** (turning it on opens the window for consent), **Open CBB**, **Settings**,
   any available update, and **Quit**. Uses template SVG images generated by `tools/icon` in three
   states (no group or problem, in group, another device online). Registers as a login item on first
   launch via `SMAppService.mainApp`, toggled by **Open at sign-in**. Launches with no window when
@@ -540,39 +648,47 @@ polls status and devices every 4 seconds.
   (`JoinSheet.swift`, `cbb pair -code`), **Join with an invitation** (`JoinInviteSheet.swift`,
   `cbb pair -invite - -app FILE` showing this Mac's fingerprint from the status JSON file while
   joining), and **Recovery key**.
-- **Main window (`MainView.swift`, `Switches.swift`, `OrbitView.swift`):** Group header with
-  **Sync** (direct control socket `sync`, click toggles, hold opens pause durations) and
-  **Everywhere** (`cbb global`), update banner, alerts card (`GroupAlerts.swift`: stops, conflicts
+- **Main window (`MainView.swift`, `Switches.swift`, `OrbitView.swift`, `Tiles.swift`):** Group
+  header with the **At home** switch (direct control socket `sync`) and the **Away from home**
+  switch (`cbb global`), the **Why it does not sync** button while something is wrong, update banner, alerts card (`GroupAlerts.swift`: stops, conflicts
   with `cbb resolve` / `cbb remove` on main device, local mute banner, newer records), group notices
   with **Hide** (`dismiss` over the control socket), crash bug-report prompt (`BugSheet.swift`),
-  and devices as tiles, list, or orbit around this Mac. A detail pane opens beside the list; search
-  and filters appear with more than 12 other devices. Every tile includes the corner mute/sync
-  button (`MuteCorner`).
-- **Device card (`DeviceDetail.swift`):** Shows name, online dot, badges (**This Mac**, **main
-  device**, **admin**, **hub**, **frozen**), OS, CBB version and where its keys are, **Sync** switch (`cbb sync -on` on
-  admins for remote computers), **Mute** / **Unmute** (direct control socket `mute`/`unmute` for
-  this Mac; `cbb mute -on` / `cbb unmute -on` for other devices), and **More** (type, MAC address,
-  role, copies, standing, away/hub status, last seen, device ID).
-- **Hub controls:** On a hub device, the card shows **This is the group's hub** and **Stop being the
-  hub** (`cbb global hub off -yes`, with `-on <id>` for another device). When **Advanced settings**
-  is enabled (or on an existing hub), non-hub cards show the hub line: **Make it a hub**
+  and devices as tiles, list, or orbit around this Mac ([The reference apps](#the-reference-apps)).
+  A detail pane opens beside the list; search and filters appear with more than 12 other devices
+  or with **Edit**, **Find Devices** (`Command-F`). Every tile includes the corner mute button
+  (`MuteCorner`); arranging the tiles is in a tile's context menu. The toolbar has **+** and
+  **Settings**; the **View** menu chooses **as Tiles**, **as List** or **as Orbit** (`Command-1`
+  to `Command-3`) and the tile size, **File**, **Add a Device…** is `Command-N`, and Delete
+  removes the selected device after the card's question.
+- **Device card (`DeviceDetail.swift`):** Shows name, online dot, chips (**This device**, **Main
+  device**, **Admin**, **Hub**, **Frozen**), OS, CBB version and where its keys are, the mute card
+  for other devices (`cbb mute -on` / `cbb unmute -on`), **More** (type, role, MAC address,
+  copies, away from home, last seen, device ID), and the buttons the service lists for the device
+  (`Device.actions`, [The reference apps](#the-reference-apps)): **Rename**, **Make it an admin**
+  or **Remove admin rights** (`cbb admin -revoke`), **Make it a hub** or **Stop being a hub**,
+  **Freeze** or **Unfreeze**, **Remove** (or **Leave the group** on this Mac's own card).
+- **Hub controls:** **Stop being a hub** runs `cbb global hub off -yes`, with `-on <id>` for
+  another device, after a question. **Make it a hub**
   (`cbb global hub -firewall no` with `-away-on` if away sync is off on this Mac; or
   `cbb global hub -on <id>` for another admin computer, or `-forward-only` for a non-admin,
-  non-rootless computer with the `hub` capability). On non-admin Macs, the hub line appears only on
-  this Mac's own card. Tunnel obfuscation (WireGuard, AmneziaWG, VLESS) and forwarder settings
+  non-rootless computer with the `hub` capability). On a Mac that is no admin, only its own card
+  offers **Stop being a hub**, while it is one. Tunnel obfuscation (WireGuard, AmneziaWG, VLESS) and forwarder settings
   (`cbb global hub -keep -firewall no`) appear on this Mac's card when it is a hub and **Advanced
-  settings** is enabled.
+  settings** is enabled. The project's own forwarder shows by its name, cbb.tools, with a seal
+  and a line on what it does with the traffic, and the address in the pointer's help; another
+  forwarder shows the address it was set with.
 - **Pairing and invitations (`AddDeviceSheet.swift`, `InviteSheet.swift`):** On an admin Mac, **+**
   runs `cbb pair -app FILE` (or with `-admin` on the main device) and displays the QR code and 6
   digits read from the JSON file (`code`, `qr`, `address`, `expires`, `refused`, `done`, `name`);
   closing removes the file and closes the window. **Device far away? Send an invitation** runs
   `cbb invite -for 1h -app FILE -answers FILE`, displays the QR code and text, prompts with the
   joiner's fingerprint, and writes the decision to the answers file.
-- **Settings (`SettingsView.swift`):** Sheet (opened from menu bar or `Command-,`) with appearance
-  icons, **11 themes** (shared `Theme.swift` and `Tokens.swift`), language (`AppleLanguages`, applied
-  on reopen), **Open at sign-in**, **Advanced settings** (Why it does not sync, remote paste
-  permission status, **Move the group to this Mac** via `cbb recovery -leave … -yubikey`, and for
-  admins **Copy lifetime**, **Secret lifetime** [`cbb ttl`], and **Admin keys** [`cbb keys`]), and
+- **Settings (`SettingsView.swift`):** Sheet (opened from menu bar or `Command-,`), laid out as the
+  iPhone's, with appearance icons, **11 themes** (shared `Theme.swift` and `Tokens.swift`), language
+  (`AppleLanguages`, applied on reopen), **Open at sign-in**, **Move the group to this Mac** via
+  `cbb recovery -leave … -yubikey` when it is not the main device, **Advanced settings** (remote
+  paste permission status, and for admins **Copy lifetime**, **Secret lifetime** [`cbb ttl`], and
+  **Admin keys** [`cbb keys`]), and
   **About** (7 clicks reveal **Show error details**, also controlled by `ShowErrorDetails` default
   and passed as `CBB_DEBUG=1`).
 - **Privilege confirmation (`Admin.swift`):** Runs `cbb` as the regular user first for group
@@ -889,7 +1005,8 @@ Rules:
 
 1. **View:** Stored items render in order. Unlisted device IDs and collections with no listed
    devices (except newly created empty ones) are skipped. Unplaced listed devices append to the top
-   level in default order, except this device, which prepends first until placed.
+   level in default order. This device always comes first on its own: the stored items leave it
+   out, wherever an earlier version placed it, and an operation that names it fails.
 2. **Prune:** Unlisted device IDs (and collections emptied by pruning) are dropped only when the
    complete device list is loaded.
 3. **Group or version change:** A different group tag or format version starts empty.

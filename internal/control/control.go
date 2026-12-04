@@ -254,9 +254,10 @@ type Release struct {
 
 // Notice is one of the member's notices about the group: its ID, its kind
 // (change_arriving, removals_waiting, root_room_waiting, ack_owed,
-// frozen_holding, checkpoint_stuck or returned_after_removal) with its
-// arguments (device, devices, percent, removals, days_left), and whether
-// the user may hide it.
+// frozen_holding, checkpoint_stuck, returned_after_removal, or refused: a
+// command this device refused for a switch its user can turn on, with why,
+// by and at_ms) with its arguments (device, devices, percent, removals,
+// days_left), and whether the user may hide it.
 type Notice struct {
 	ID          string         `json:"id"`
 	Kind        string         `json:"kind"`
@@ -372,6 +373,9 @@ type Status struct {
 	Away *Away       `json:"away,omitempty"` // sync away from home; nil while it is off
 	// Paste is remote paste on this device; nil when in no group.
 	Paste *Paste `json:"paste,omitempty"`
+	// HubAllow lets the group's admins make this computer a hub while sync
+	// away from home is off here (cbb global hub allow).
+	HubAllow bool `json:"hub_allow,omitempty"`
 	// Keyboard is this computer as a Bluetooth keyboard; nil where there
 	// is none (not Linux) and it was never turned on.
 	Keyboard *Keyboard `json:"keyboard,omitempty"`
@@ -567,6 +571,9 @@ type Device struct {
 	// every member derives from the records alone (docs/protocol.md,
 	// section 11, "Several hubs"); 0 when it may not serve.
 	HubRank int `json:"hub_rank,omitempty"`
+	// Actions is what this device may do to it now, as the records and the
+	// devices' state allow, so that the apps show these and no others.
+	Actions []string `json:"actions,omitempty"`
 }
 
 // Can reports whether d is a member with the capability c.

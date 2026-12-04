@@ -239,7 +239,7 @@ Bluetooth keyboard.
   flag, all three by default and `admin` and `dials` for the ZX Next's Pi); with `dials` it
   dials the members with a higher device ID; without it, it publishes `r=listen` and waits.
   On the root or an admin it takes `remove`, `rename`, `freeze`, `thaw`, `resolve`, `make_admin`,
-  `key_level`, `ttl`, `mute` and `unmute` of another
+  `take_admin`, `key_level`, `ttl`, `mute` and `unmute` of another
   device (a command from the core's `manage::order`), and `pair`, a pairing window that a new device dials (`cbb pair`, the core's admission),
   each a record signed with the root's key or an admin key the records name. Another computer
   joins, syncs and takes each record (`TestAloneRoot`). `cbb pair` opens the home window: a six-digit code, `p=1` and the
@@ -250,7 +250,9 @@ Bluetooth keyboard.
   core's admission plays the exchange (`Admission::accept`, `TestAloneRootWindow`). A computer becomes an admin
   only with the admin key it offered, with its proof over the pairing session, when it
   paired with the root: the root keeps that key by device (`offered.json`) and `make_admin`
-  writes it into the device's record (D-118). The root changes only
+  writes it into the device's record (D-118); `take_admin` (`cbb admin -revoke`) is the core's take-back
+  (`RecordSet::take_back`): the device stays in the group without the key, which is never an admin
+  again. The root changes only
   with the group's recovery key (rule 33, D-117): `take_over`, `takeover_delay` and
   `hand_over` answer an error that points to `cbb recovery`, and an admin keeps its rights
   (`TestAloneTakeover`). `recover` takes the sheet's text or its QR code's
@@ -284,7 +286,12 @@ Bluetooth keyboard.
   record and sends `away-off` (`Order::AwayOff`) to another device. `hub -on DEVICE
   -forward-only` on the root signs the device's record with `forward_only` first; an
   admin's is refused (D-122). Such a member takes the hub command, seals no
-  copies and refuses paste and action commands (`TestAloneForwardOnly`).
+  copies and refuses paste and action commands (`TestAloneForwardOnly`). A computer takes a hub command while sync
+  away from home is off only when its own user allowed it (`cbb global hub allow on`, the
+  apps' **Can be made a hub**, the file `hub-allow`, `member/src/huballow.rs`, gone on leave);
+  the command then turns sync away from home on. Otherwise it refuses with the word `hub_off`,
+  which the sender's app turns into advice, and keeps the refusal as a notice for its own user
+  (D-139).
 - **The server credentials.** `faces.rs` keeps the format's credentials
   (`blind::credential`, signed by `Credential::sign`): `server-credentials.cbor` keeps the
   current period's, checked against the set (the period by the current root, a server key
@@ -585,7 +592,7 @@ Service Extension on the iPhone); Apple sees that a push was sent, and when, but
 Apple, Firebase and UnifiedPush), since only the app's developer holds the key for Apple's
 push service. The user agrees to it first, after being told what the platform and `cbb.tools`
 learn (the push token, the sending member's address and the time of each push), with the
-setting "Notify me when the app is closed"; without it, iPhone notifications come with the
+setting "Push notifications" on the iPhone ("Notify me when the app is closed" on Android); without it, iPhone notifications come with the
 next sync or a background refresh. The lock screen shows the full text, and the app points to
 the system setting that hides previews until the phone is unlocked.
 
@@ -724,8 +731,18 @@ sync away from home, the admins, and remote paste.
   files, the logs of remote pastes and actions, `attest-status.json`, a group left before
   0.6), turns remote paste and the quick actions off, and restarts in no group, from which
   `cbb pair` or `cbb new` goes on. Sync on or off, the limits, the TVs and the update
-  settings stay. The group's root leaves only alone: while the group has other devices it
-  removes them first. A removed device and one whose group file is damaged leave the same way; a removed
+  settings stay. The group's root leaves alone, or with `-force` (D-138), which removes every
+  other device first: it lists them and asks, signs a removal of each, and the service hands
+  those removals to the devices connected at that moment, which drop the group and show that
+  they were removed, waits up to 10 seconds (`leave::FAREWELL_WAIT`) for each to take them
+  and answer, then leaves and prints who learned it and who missed it (`Mesh::farewell`: while
+  it runs the members do not hang up on the removed peers, and a removed peer is given its own
+  removal and nothing else, as `RecordSet::for_peer` does). A device that was off keeps the
+  group until it leaves, or until it takes the group with the recovery sheet (`cbb recovery`
+  makes it the root of what is left), since no record reached it; a device that took its
+  removal cannot take the group, as recovery refuses a removed device. Without the service
+  `cbb leave -force` warns that no device learns it. The apps ask the same second question,
+  and `group.leave` takes `remove_all` (`group.proto`, docs/api.md). A removed device and one whose group file is damaged leave the same way; a removed
   device need not learn that it was removed, since the group refuses it and gives it no
   records (protocol section 10, "Exchange in the member protocol").
   `cbb leave` does it through the service, or by
@@ -953,7 +970,9 @@ Windows Hello key then signs that action and the SHA-256 of the request's payloa
 service derives from the request again, so a signature confirms no other request. On a Mac each operation confirmed each time
 has a right of its own (`tools.cbb.admin.each.make_admin` and so on), whose prompt, naming the
 action, the installer wrote as root, and the service checks the right of the operation it
-takes; the everyday changes share a right whose prompt `cbb` completes with the action, and a
+takes. Such a right is never shared with the user's session and stays good for ten seconds only in the
+authorization that asked for it, long enough for the service's check, so the next request asks again;
+the everyday changes share a right whose prompt `cbb` completes with the action, and a
 program of the user may raise that prompt with a text of its own. Everywhere, the
 system's prompt and the user's fingerprint, face or password are what confirm, never the text.
 

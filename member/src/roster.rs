@@ -167,6 +167,57 @@ pub fn reached(list: &mut [Device], mesh: &crate::mesh::Mesh) {
     }
 }
 
+/// Fills in what this device (the one marked `this`) may do to each device
+/// now, as the records and the devices' state allow (`Device::actions`):
+/// the apps show these actions and no others, the same on every platform.
+/// The service still checks each action when it comes.
+pub fn actions(list: &mut [Device]) {
+    let (root, admin) =
+        list.iter().find(|d| d.this).map_or((false, false), |me| (me.root, !me.frozen && (me.root || me.admin)));
+    for d in list.iter_mut() {
+        let member = d.role == "member";
+        let rootless = d.store == "rootless";
+        let mut out: Vec<&str> = Vec::new();
+        if admin {
+            out.push("rename");
+        }
+        if !d.this && admin && !d.root && (!d.admin || root) {
+            out.push("remove");
+        }
+        if d.this || admin {
+            out.push(if d.muted { "unmute" } else { "mute" });
+        }
+        // A hub stops being one on its own word too.
+        if d.this && d.hub && !admin {
+            out.push("stop_hub");
+        }
+        if admin && member && !rootless && !d.frozen {
+            if d.hub {
+                out.push("stop_hub");
+            } else if d.may_hub || d.caps.iter().any(|c| c == "hub") {
+                out.push("make_hub");
+            }
+        }
+        if root && !d.this && !d.root {
+            if d.admin {
+                out.push("take_admin");
+            } else if d.offers_admin && !d.frozen && !rootless {
+                out.push("make_admin");
+            }
+        }
+        if admin && !d.this && !d.root {
+            if d.frozen {
+                if root {
+                    out.push("thaw");
+                }
+            } else if d.admin {
+                out.push("freeze");
+            }
+        }
+        d.actions = out.into_iter().map(str::to_string).collect();
+    }
+}
+
 /// As devices, from the state, with is_admin telling the keys of admins.
 fn devices_in(
     state: &State,
@@ -264,5 +315,52 @@ mod tests {
         let names = vec!["hub".to_string(), "admin".to_string(), "fly".to_string()];
         assert_eq!(caps_number(&names), CAP_ADMIN | CAP_HUB);
         assert_eq!(caps_names(caps_number(&names)), vec!["admin".to_string(), "hub".to_string()]);
+    }
+
+    fn shown(name: &str, role: &str) -> Device {
+        Device { id: name.into(), name: name.into(), role: role.into(), ..Device::default() }
+    }
+
+    fn acts(d: &Device) -> Vec<&str> {
+        d.actions.iter().map(String::as_str).collect()
+    }
+
+    /// Each device's actions follow what this device may do: the root may
+    /// make an admin of a device that offered a key and take an admin's
+    /// rights back; an admin manages members but not the root nor other
+    /// admins' rights; a phone is never a hub; a plain member only mutes
+    /// itself.
+    #[test]
+    fn actions_follow_this_devices_rights_and_the_devices_state() {
+        let mut root = shown("phone", "phone");
+        (root.this, root.root) = (true, true);
+        let mut pc = shown("pc", "member");
+        (pc.offers_admin, pc.may_hub) = (true, true);
+        let mut admin = shown("mac", "member");
+        (admin.admin, admin.hub) = (true, true);
+        let other_phone = shown("ipad", "phone");
+        let mut list = vec![root, pc, admin, other_phone];
+        actions(&mut list);
+        assert_eq!(acts(&list[0]), ["rename", "mute"], "the root's own device");
+        assert_eq!(acts(&list[1]), ["rename", "remove", "mute", "make_hub", "make_admin"]);
+        assert_eq!(acts(&list[2]), ["rename", "remove", "mute", "stop_hub", "take_admin", "freeze"]);
+        assert_eq!(acts(&list[3]), ["rename", "remove", "mute"], "a phone is never a hub");
+
+        // On an admin: no rights of admins to give or take, no admin removed.
+        for d in &mut list {
+            d.this = false;
+        }
+        (list[0].this, list[2].this) = (false, true);
+        list[1].muted = true;
+        actions(&mut list);
+        assert_eq!(acts(&list[0]), ["rename", "mute"], "the root is never removed");
+        assert_eq!(acts(&list[1]), ["rename", "remove", "unmute", "make_hub"]);
+
+        // On a plain member: only its own mute.
+        list[2].this = false;
+        list[3].this = true;
+        actions(&mut list);
+        assert_eq!(acts(&list[3]), ["mute"]);
+        assert!(acts(&list[1]).is_empty());
     }
 }

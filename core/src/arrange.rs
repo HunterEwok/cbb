@@ -120,13 +120,20 @@ impl Arrangement {
     /// What the app shows: the stored items in order without the devices
     /// that are not listed, collections without listed devices left out
     /// unless they were just made, then the listed devices that appear
-    /// nowhere, in the order given. me, this device, is an item as the
-    /// others are, first while the stored items do not place it.
+    /// nowhere, in the order given. me, this device, always comes first
+    /// on its own (docs/apps.md, "The reference apps"): where the stored
+    /// items place it, in a collection too, is left out.
     pub fn view(&self, devices: &[String], me: Option<&str>) -> Vec<Item> {
         let devices = self_first(devices, me);
         let listed: BTreeSet<&str> = devices.iter().map(String::as_str).collect();
         let mut seen: BTreeSet<String> = BTreeSet::new();
         let mut out = Vec::new();
+        if let Some(m) = me
+            && listed.contains(m)
+        {
+            seen.insert(m.to_string());
+            out.push(Item::Device(m.to_string()));
+        }
         for it in &self.items {
             match it {
                 Item::Device(d) => {
@@ -149,11 +156,7 @@ impl Arrangement {
         }
         for d in &devices {
             if listed.contains(d.as_str()) && seen.insert(d.clone()) {
-                if Some(d.as_str()) == me {
-                    out.insert(0, Item::Device(d.clone()));
-                } else {
-                    out.push(Item::Device(d.clone()));
-                }
+                out.push(Item::Device(d.clone()));
             }
         }
         out
@@ -175,8 +178,10 @@ impl Arrangement {
     }
 
     /// Makes the change, on the arrangement as view shows it for devices;
-    /// the stored items then hold the whole order. A change
-    /// that does not fit fails and leaves the arrangement as it was.
+    /// the stored items then hold the whole order. This device is no part
+    /// of it: it stays first, a change that names it fails, and the stored
+    /// items leave it out. A change that does not fit fails and leaves the
+    /// arrangement as it was.
     pub fn apply(&mut self, op: &Op, devices: &[String], me: Option<&str>) -> Result<()> {
         let mut shown: BTreeSet<String> = BTreeSet::new();
         for it in self.view(devices, me) {
@@ -187,18 +192,18 @@ impl Arrangement {
                 Item::Collection(c) => shown.extend(c.devices),
             }
         }
+        let others: Vec<String> = devices.iter().filter(|d| Some(d.as_str()) != me).cloned().collect();
         let mut w = Work { items: self.items.clone() };
-        let devices = self_first(devices, me);
-        for d in &devices {
+        if let Some(m) = me {
+            shown.remove(m);
+            w.take(m, None);
+        }
+        for d in &others {
             if shown.contains(d) && w.find(d).is_none() {
-                if Some(d.as_str()) == me {
-                    w.items.insert(0, Item::Device(d.clone()));
-                } else {
-                    w.items.push(Item::Device(d.clone()));
-                }
+                w.items.push(Item::Device(d.clone()));
             }
         }
-        w.apply(op, &devices, &shown)?;
+        w.apply(op, &others, &shown)?;
         self.items = w.items;
         Ok(())
     }
