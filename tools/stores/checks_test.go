@@ -32,7 +32,13 @@ func TestCheckCatchesEachProblem(t *testing.T) {
 		}, "ru-RU/changelogs/604.txt is missing"},
 		{"notes over the tightest limit", func(r string) {
 			write(t, filepath.Join(r, androidPages, "en-US", "changelogs", "604.txt"), strings.Repeat("a", 501)+"\n")
-		}, "501 characters, Google Play, AppGallery, the App Store (the tightest) takes 500"},
+		}, "501 characters, Google Play, AppGallery (the tightest) takes 500"},
+		{"App Store notes missing", func(r string) {
+			_ = os.Remove(filepath.Join(r, iosPages, "ru", "changelogs", "604.txt"))
+		}, "ru/changelogs/604.txt is missing: the release's \"What's new\""},
+		{"App Store notes too long", func(r string) {
+			write(t, filepath.Join(r, iosPages, "en-US", "changelogs", "604.txt"), strings.Repeat("a", 4001)+"\n")
+		}, "en-US/changelogs/604.txt: 4001 characters, the App Store takes 4000"},
 		{"a language no store has", func(r string) {
 			write(t, filepath.Join(r, androidPages, "xx-YY", "title.txt"), "CBB\n")
 		}, "xx-YY"},

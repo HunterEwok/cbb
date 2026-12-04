@@ -405,8 +405,14 @@ func (a *asc) texts(root, app, v string, pages []iosListing, code int64, first b
 		if p.Promo != "" {
 			attrs["promotionalText"] = p.Promo
 		}
-		if notes, _ := releaseNote(root, appStoreLang(p.Locale).play, code); notes != "" && !first {
-			attrs["whatsNew"] = notes
+		if !first {
+			notes, err := iosReleaseNote(root, p.Locale, code)
+			if err != nil {
+				return err
+			}
+			if notes != "" {
+				attrs["whatsNew"] = notes
+			}
 		}
 		if err := a.upsert("appStoreVersionLocalizations", ids[p.Locale], p.Locale, attrs, "appStoreVersion", "appStoreVersions", v); err != nil {
 			return err
@@ -912,7 +918,10 @@ func (a *asc) whatToTest(root, build string, pages []iosListing, code int64) err
 		ids[l.attr("locale")] = l.ID
 	}
 	for _, p := range pages {
-		notes, _ := releaseNote(root, appStoreLang(p.Locale).play, code)
+		notes, err := iosReleaseNote(root, p.Locale, code)
+		if err != nil {
+			return err
+		}
 		if notes == "" {
 			continue
 		}

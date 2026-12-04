@@ -332,10 +332,10 @@ func TestAppStorePublish(t *testing.T) {
 	if v["versionString"] != "0.6.4" || v["copyright"] != "2026 HunterEwok" || v["releaseType"] != "AFTER_APPROVAL" {
 		t.Errorf("version %v", v)
 	}
-	if en := f.bodies["PATCH /v1/appStoreVersionLocalizations/L0"]; en["whatsNew"] != "0.6.4 in en-US." || en["description"] != "Copy here, paste there." {
+	if en := f.bodies["PATCH /v1/appStoreVersionLocalizations/L0"]; en["whatsNew"] != "0.6.4 for Apple in en-US." || en["description"] != "Copy here, paste there." {
 		t.Errorf("en-US %v", en)
 	}
-	if ru := f.bodies["POST /v1/appStoreVersionLocalizations"]; ru["locale"] != "ru" || ru["whatsNew"] != "0.6.4 in ru-RU." {
+	if ru := f.bodies["POST /v1/appStoreVersionLocalizations"]; ru["locale"] != "ru" || ru["whatsNew"] != "0.6.4 for Apple in ru." {
 		t.Errorf("ru %v", ru)
 	}
 	if s := f.bodies["PATCH /v1/reviewSubmissions/sub1"]; s["submitted"] != true {
@@ -348,7 +348,7 @@ func TestAppStorePublish(t *testing.T) {
 	if n := f.bodies["POST /v1/appStoreReviewDetails"]; n["notes"] != "Pair two devices with the QR code on the first screen." {
 		t.Errorf("review notes %v", n)
 	}
-	if en, ru := f.bodies["PATCH /v1/betaBuildLocalizations/BL0"], f.bodies["POST /v1/betaBuildLocalizations"]; en["whatsNew"] != "0.6.4 in en-US." || ru["whatsNew"] != "0.6.4 in ru-RU." || ru["locale"] != "ru" {
+	if en, ru := f.bodies["PATCH /v1/betaBuildLocalizations/BL0"], f.bodies["POST /v1/betaBuildLocalizations"]; en["whatsNew"] != "0.6.4 for Apple in en-US." || ru["whatsNew"] != "0.6.4 for Apple in ru." || ru["locale"] != "ru" {
 		t.Errorf("What to Test: en-US %v, ru %v", en, ru)
 	}
 	if strings.Contains(got, "PhasedRelease") {

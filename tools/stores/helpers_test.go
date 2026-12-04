@@ -152,6 +152,7 @@ func writePages(t *testing.T, root string) {
 		write(t, filepath.Join(dir, "keywords.txt"), "copy,paste\n")
 		write(t, filepath.Join(dir, "support_url.txt"), "https://cbb.tools/en/docs/guide/troubleshooting.html\n")
 		write(t, filepath.Join(dir, "privacy_url.txt"), "https://cbb.tools/en/privacy.html\n")
+		write(t, filepath.Join(dir, "changelogs", "604.txt"), "0.6.4 for Apple in "+loc+".\n")
 		pngFile(t, filepath.Join(root, iosShots, loc, "iphone", "1.png"), 603, 1311)
 		pngFile(t, filepath.Join(root, iosShots, loc, "iphone", "2.png"), 603, 1311)
 	}

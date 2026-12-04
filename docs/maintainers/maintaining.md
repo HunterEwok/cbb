@@ -1041,8 +1041,9 @@ When the release is published, `published.yml` (job `app-store`) takes it on to 
 release's version) or makes one, writes every locale's texts of `apps/ios/fastlane/metadata`
 (`name`, `subtitle`, `description`, `keywords`, `promotional_text`, `support_url`,
 `marketing_url`, `privacy_url`, and `copyright.txt` for the version) with the "What's new" of the
-Android release notes (`apps/android/app/fastlane/metadata/android/<locale>/changelogs/<versionCode>.txt`,
-`ru` from `ru-RU`; none on the app's first version, which Apple refuses), places the screenshots
+App Store's own release notes (`apps/ios/fastlane/metadata/<locale>/changelogs/<versionCode>.txt`,
+written for the Apple apps and never taken from the Android notes, which name Android and Wear OS;
+none on the app's first version, which Apple refuses), places the screenshots
 of `apps/ios/fastlane/screenshots/<locale>/<set>/` through the App Asset Library, chooses the
 build and sends the version to App Review, released as soon as it passes. Each screenshot is
 uploaded once, found again by its SHA-256 in its reference name; a set goes to the placement group
@@ -1307,9 +1308,11 @@ The store pages live in the repository, one set for every store:
   App Store locale, for the App Store; `apps/ios/fastlane/review_information/notes.txt` is App
   Review's notes (4000 bytes). The review contact stays in App Store Connect, out of the public
   repository.
-- The release notes of `changelogs/<versionCode>.txt` are every store's "What's new" and
-  TestFlight's "What to Test"; the release pull request writes them for each locale, and the
-  check fails when one is missing or longer than the tightest store that shows it.
+- The release notes of `changelogs/<versionCode>.txt` under the Android pages are the "What's
+  new" of Google Play, RuStore and AppGallery; those under `apps/ios/fastlane/metadata/<locale>/`
+  are the App Store's "What's new" and TestFlight's "What to Test" (4000 characters), written for
+  the Apple apps. The release pull request writes both for each locale, and the check fails when
+  one is missing or longer than the tightest store that shows it.
 
 Each store's required pictures are checked in its default language, RuStore's in `ru-RU`, the only
 one it sends. For a language without screenshots of its own, Google Play shows the default

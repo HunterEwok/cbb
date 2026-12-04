@@ -84,10 +84,6 @@ func checkPages(root string) []string {
 		if lang.rustore {
 			limit, takers = min(limit, rustoreNotes), append(takers, "RuStore")
 		}
-		if lang.appstore != "" && exists(filepath.Join(root, iosPages, lang.appstore)) {
-			limit, takers = min(limit, ascNotes), append(takers, "the App Store")
-			problems = append(problems, precheck("appstore", fmt.Sprintf("%s/changelogs/%d.txt", where, code), notes)...)
-		}
 		if notes == "" {
 			bad("%s/changelogs/%d.txt is missing: the release's \"What's new\" in %s, which %s show", where, code, lang.name, strings.Join(takers, ", "))
 		}
@@ -177,8 +173,16 @@ func checkPages(root string) []string {
 		} {
 			problems = append(problems, precheck("appstore", where+"/"+t.file, t.text)...)
 		}
-		if _, err := releaseNote(root, lang.play, code); err != nil {
+		notesFile := fmt.Sprintf("%s/changelogs/%d.txt", where, code)
+		notes, err := iosReleaseNote(root, loc, code)
+		switch {
+		case err != nil:
 			bad("%v", err)
+		case notes == "":
+			asc.bad("%s is missing: the release's \"What's new\" and TestFlight's \"What to Test\" in %s, written for the Apple apps", notesFile, lang.name)
+		default:
+			asc.tooLong(notesFile, notes, ascNotes)
+			problems = append(problems, precheck("appstore", notesFile, notes)...)
 		}
 		for _, s := range l.Sets {
 			if len(s.Files) > 10 {

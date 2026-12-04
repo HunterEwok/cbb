@@ -127,6 +127,18 @@ func releaseNote(root, locale string, code int64) (string, error) {
 	return text(p)
 }
 
+// iosReleaseNote returns the App Store locale's own notes for the version
+// code, "" when it has none. They are written for the iPhone, iPad, Mac and
+// Apple Watch apps and never borrowed from the Android notes, which name
+// Android and Wear OS.
+func iosReleaseNote(root, locale string, code int64) (string, error) {
+	p := filepath.Join(root, iosPages, locale, "changelogs", fmt.Sprintf("%d.txt", code))
+	if !exists(p) {
+		return "", nil
+	}
+	return text(p)
+}
+
 // androidImages returns a locale's pictures of one kind: the numbered files
 // of images/<kind>/ in their order, or images/<kind>.png alone.
 func androidImages(root, locale, kind string) []string {
