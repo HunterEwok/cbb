@@ -225,7 +225,7 @@ dependencies {
     constraints {
         // Guava comes in through the libraries above at 33.3.1, which GHSA-xxph-c9ww-hj94
         // affects; 33.7.2 fixes it.
-        implementation("com.google.guava:guava:33.8.0-jre")
+        implementation("com.google.guava:guava:33.8.0-android")
     }
 
     implementation(platform("androidx.compose:compose-bom:2026.11.01"))
