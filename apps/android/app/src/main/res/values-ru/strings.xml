@@ -532,7 +532,7 @@
     <string name="unmute_done">Устройство больше не заглушено.</string>
     <string name="update">Обновления</string>
     <string name="update_auto">Обновлять автоматически</string>
-    <string name="update_auto_body">Раз в день приложение ищет версию, подписанную проектом, и устанавливает её. Проверка сообщает GitHub адрес устройства, как любая загрузка.</string>
+    <string name="update_auto_body">Раз в день приложение ищет версию, подписанную проектом, и устанавливает её. Проверка сообщает GitHub адрес этого устройства, как любая загрузка.</string>
     <string name="update_available">Доступна CBB %1$s.</string>
     <string name="update_check">Проверить обновления</string>
     <string name="update_checking">Ищу новую версию…</string>

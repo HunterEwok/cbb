@@ -69,6 +69,12 @@ message Device {
   // "tablet", "tv", "board", "server", "router", "console", "watch",
   // "retro" or "other"); empty when it says none or is not connected.
   string form = 29;
+  // What this device may do to it now, as the records and its state allow,
+  // so that a screen shows exactly these actions and no others: "rename",
+  // "remove", "mute", "unmute", "make_hub", "stop_hub", "make_admin",
+  // "take_admin", "freeze" and "thaw"; a name this version does not know
+  // is left out by a screen.
+  repeated string actions = 30;
 }
 
 enum DeviceKind {

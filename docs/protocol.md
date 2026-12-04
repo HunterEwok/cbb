@@ -1087,7 +1087,7 @@ confirmation covers the group's everyday changes for 30 seconds (`sync` of anoth
 `mute`, `unmute`, `rename`, `remove`, `freeze`, `thaw`, `resolve`, `ttl`, `network`,
 `paste_on`, the quick actions' operations, `release_file`, `release_want` and `update_way`);
 every other operation, such as `new`, `leave`, `take_over`, `recover`, `hand_over`,
-`key_level`, `takeover_delay`, `make_admin`, `pair`, `join`, `invite`, `away`, `hubs`,
+`key_level`, `takeover_delay`, `make_admin`, `take_admin`, `pair`, `join`, `invite`, `away`, `hubs`,
 `paste_receive`, `keyboard` and `remote`, is confirmed each time, and `confirm_key` only on
 the admin socket. On Linux polkit
 must authorize the calling process for the action of the same name each time, and the service

@@ -756,6 +756,7 @@ impl Phone {
         // "Reach"), on every phone alike; and the devices that offered an
         // admin key wait for the root.
         roster::reached(&mut devices, &l.mesh);
+        roster::actions(&mut devices);
         devices
     }
 
@@ -947,6 +948,7 @@ impl Phone {
                     return Ok(json!({ "hubs": a.hubs }));
                 }
                 "make_admin" => self.make_admin(&a, &key, now)?,
+                "take_admin" => mesh.write_by(&key, |set, k| writers::take_admin(set, k, &a.device, now))?.0,
                 "key_level" => return self.key_level(&a, &key, now),
                 "add_watch" => return self.add_watch(&a, &key, now),
                 "change_preview" => return self.change_preview(&a),

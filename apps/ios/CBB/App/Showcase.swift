@@ -53,7 +53,7 @@ final class ShowcaseGroup: GroupController {
     var isRoot: Bool { true }
     var computers: [AppModel.Computer] = [
         .init(id: "mac", name: "studio-mac", online: true, caps: ["admin", "dials", "hub"], os: "macos", admin: true,
-              device: .init(form: "laptop", osVersion: "26.1", version: "0.6.0"), mode: "all", mayHub: true),
+              device: .init(form: "laptop", osVersion: "26.1", version: "0.6.0"), mode: "all", mayHub: true, hub: true),
         .init(id: "thinkpad", name: "thinkpad", online: true, os: "linux",
               device: .init(form: "laptop", osVersion: "Ubuntu 26.04", version: "0.6.0"), mode: "all"),
         .init(id: "win", name: "win-desk", online: false, os: "windows", device: .init(form: "desktop", osVersion: "11")),
@@ -65,8 +65,23 @@ final class ShowcaseGroup: GroupController {
     ]
     private var syncOff: AppModel.Hold?
     var devices: [AppModel.Computer] {
-        noDevices ? [] : [.init(id: "me", name: pad ? "ewok-ipad" : "ewok-iphone", online: true, role: "phone", os: "ios", isSelf: true,
-               admin: true, isRoot: true, device: .init(form: pad ? "tablet" : "phone", osVersion: "27.0"), syncOff: syncOff)] + computers
+        noDevices ? [] : ([.init(id: "me", name: pad ? "ewok-ipad" : "ewok-iphone", online: true, role: "phone", os: "ios", isSelf: true,
+               admin: true, isRoot: true, device: .init(form: pad ? "tablet" : "phone", osVersion: "27.0"), syncOff: syncOff)] + computers)
+            .map { var c = $0; c.may = Self.may(c); return c }
+    }
+
+    /// What the main device may do with a device, as the core's
+    /// roster::actions lists it for the screenshots.
+    private static func may(_ c: AppModel.Computer) -> Set<String> {
+        var out: Set<String> = ["rename", c.muted == nil ? "mute" : "unmute"]
+        guard !c.isSelf else { return out }
+        out.insert("remove")
+        if c.role == "member", !c.frozen {
+            if c.hub { out.insert("stop_hub") } else if c.mayHub || c.caps.contains("hub") { out.insert("make_hub") }
+        }
+        if c.admin { out.insert("take_admin") } else if c.canMakeAdmin, !c.frozen { out.insert("make_admin") }
+        if c.frozen { out.insert("thaw") } else if c.admin { out.insert("freeze") }
+        return out
     }
 
     /// This device is named for what it is: an iPad or an iPhone.
@@ -77,6 +92,12 @@ final class ShowcaseGroup: GroupController {
     func remove(_ id: String) async throws { computers.removeAll { $0.id == id } }
     func makeAdmin(_ id: String) async throws {
         if let i = computers.firstIndex(where: { $0.id == id }) { computers[i].admin = true }
+    }
+    func takeAdmin(_ id: String) async throws {
+        if let i = computers.firstIndex(where: { $0.id == id }) { computers[i].admin = false }
+    }
+    func stopHub(_ id: String) async throws {
+        if let i = computers.firstIndex(where: { $0.id == id }) { computers[i].hub = false }
     }
     func rename(_ id: String, to name: String) async throws {
         if let i = computers.firstIndex(where: { $0.id == id }) { computers[i].name = name }

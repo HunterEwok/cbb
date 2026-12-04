@@ -75,6 +75,7 @@ message Request {
     AdminsFreeze admins_freeze = 81;
     AdminsThaw admins_thaw = 82;
     AdminsResolve admins_resolve = 83;
+    AdminsTake admins_take = 84;
 
     CommandSend command_send = 90;
     ActionsList actions_list = 91;
@@ -173,6 +174,7 @@ message Response {
     AdminsMakeResult admins_make = 80;
     AdminsFreezeResult admins_freeze = 81;
     AdminsResolveResult admins_resolve = 82;
+    AdminsTakeResult admins_take = 83;
 
     CommandSendResult command_send = 90;
     ActionsListResult actions_list = 91;

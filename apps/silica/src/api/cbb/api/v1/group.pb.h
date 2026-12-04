@@ -222,6 +222,17 @@ typedef struct _cbb_api_v1_AdminsMakeResult {
     cbb_api_v1_DeviceRef device;
 } cbb_api_v1_AdminsMakeResult;
 
+/* admins.take (core 0.6, the main device): take a device's admin rights
+ back; it stays a member, and its admin key signs nothing any more. */
+typedef struct _cbb_api_v1_AdminsTake {
+    pb_bytes_array_t *device;
+} cbb_api_v1_AdminsTake;
+
+typedef struct _cbb_api_v1_AdminsTakeResult {
+    bool has_device;
+    cbb_api_v1_DeviceRef device;
+} cbb_api_v1_AdminsTakeResult;
+
 /* admins.freeze (core 0.6, an admin): hold another admin. */
 typedef struct _cbb_api_v1_AdminsFreeze {
     pb_bytes_array_t *device;
@@ -307,6 +318,8 @@ extern "C" {
 
 
 
+
+
 /* Initializer values for message structs */
 #define cbb_api_v1_GroupSnapshot_init_default    {0}
 #define cbb_api_v1_GroupSnapshotResult_init_default {NULL, false, cbb_api_v1_DeviceRef_init_default, 0, _cbb_api_v1_EngineHelloResult_Role_MIN, false, cbb_api_v1_Rights_init_default, 0, _cbb_api_v1_GroupSnapshotResult_Stop_MIN, 0, 0, 0, 0, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0, NULL}
@@ -334,6 +347,8 @@ extern "C" {
 #define cbb_api_v1_MembersCommandsResult_init_default {0}
 #define cbb_api_v1_AdminsMake_init_default       {NULL, 0}
 #define cbb_api_v1_AdminsMakeResult_init_default {false, cbb_api_v1_DeviceRef_init_default}
+#define cbb_api_v1_AdminsTake_init_default       {NULL}
+#define cbb_api_v1_AdminsTakeResult_init_default {false, cbb_api_v1_DeviceRef_init_default}
 #define cbb_api_v1_AdminsFreeze_init_default     {NULL}
 #define cbb_api_v1_AdminsThaw_init_default       {NULL}
 #define cbb_api_v1_AdminsFreezeResult_init_default {false, cbb_api_v1_DeviceRef_init_default}
@@ -366,6 +381,8 @@ extern "C" {
 #define cbb_api_v1_MembersCommandsResult_init_zero {0}
 #define cbb_api_v1_AdminsMake_init_zero          {NULL, 0}
 #define cbb_api_v1_AdminsMakeResult_init_zero    {false, cbb_api_v1_DeviceRef_init_zero}
+#define cbb_api_v1_AdminsTake_init_zero          {NULL}
+#define cbb_api_v1_AdminsTakeResult_init_zero    {false, cbb_api_v1_DeviceRef_init_zero}
 #define cbb_api_v1_AdminsFreeze_init_zero        {NULL}
 #define cbb_api_v1_AdminsThaw_init_zero          {NULL}
 #define cbb_api_v1_AdminsFreezeResult_init_zero  {false, cbb_api_v1_DeviceRef_init_zero}
@@ -423,6 +440,8 @@ extern "C" {
 #define cbb_api_v1_AdminsMake_device_tag         1
 #define cbb_api_v1_AdminsMake_allow_file_key_tag 2
 #define cbb_api_v1_AdminsMakeResult_device_tag   1
+#define cbb_api_v1_AdminsTake_device_tag         1
+#define cbb_api_v1_AdminsTakeResult_device_tag   1
 #define cbb_api_v1_AdminsFreeze_device_tag       1
 #define cbb_api_v1_AdminsThaw_device_tag         1
 #define cbb_api_v1_AdminsFreezeResult_device_tag 1
@@ -599,6 +618,17 @@ X(a, STATIC,   OPTIONAL, MESSAGE,  device,            1)
 #define cbb_api_v1_AdminsMakeResult_DEFAULT NULL
 #define cbb_api_v1_AdminsMakeResult_device_MSGTYPE cbb_api_v1_DeviceRef
 
+#define cbb_api_v1_AdminsTake_FIELDLIST(X, a) \
+X(a, POINTER,  SINGULAR, BYTES,    device,            1)
+#define cbb_api_v1_AdminsTake_CALLBACK NULL
+#define cbb_api_v1_AdminsTake_DEFAULT NULL
+
+#define cbb_api_v1_AdminsTakeResult_FIELDLIST(X, a) \
+X(a, STATIC,   OPTIONAL, MESSAGE,  device,            1)
+#define cbb_api_v1_AdminsTakeResult_CALLBACK NULL
+#define cbb_api_v1_AdminsTakeResult_DEFAULT NULL
+#define cbb_api_v1_AdminsTakeResult_device_MSGTYPE cbb_api_v1_DeviceRef
+
 #define cbb_api_v1_AdminsFreeze_FIELDLIST(X, a) \
 X(a, POINTER,  SINGULAR, BYTES,    device,            1)
 #define cbb_api_v1_AdminsFreeze_CALLBACK NULL
@@ -657,6 +687,8 @@ extern const pb_msgdesc_t cbb_api_v1_MembersCommands_msg;
 extern const pb_msgdesc_t cbb_api_v1_MembersCommandsResult_msg;
 extern const pb_msgdesc_t cbb_api_v1_AdminsMake_msg;
 extern const pb_msgdesc_t cbb_api_v1_AdminsMakeResult_msg;
+extern const pb_msgdesc_t cbb_api_v1_AdminsTake_msg;
+extern const pb_msgdesc_t cbb_api_v1_AdminsTakeResult_msg;
 extern const pb_msgdesc_t cbb_api_v1_AdminsFreeze_msg;
 extern const pb_msgdesc_t cbb_api_v1_AdminsThaw_msg;
 extern const pb_msgdesc_t cbb_api_v1_AdminsFreezeResult_msg;
@@ -691,6 +723,8 @@ extern const pb_msgdesc_t cbb_api_v1_Command_msg;
 #define cbb_api_v1_MembersCommandsResult_fields &cbb_api_v1_MembersCommandsResult_msg
 #define cbb_api_v1_AdminsMake_fields &cbb_api_v1_AdminsMake_msg
 #define cbb_api_v1_AdminsMakeResult_fields &cbb_api_v1_AdminsMakeResult_msg
+#define cbb_api_v1_AdminsTake_fields &cbb_api_v1_AdminsTake_msg
+#define cbb_api_v1_AdminsTakeResult_fields &cbb_api_v1_AdminsTakeResult_msg
 #define cbb_api_v1_AdminsFreeze_fields &cbb_api_v1_AdminsFreeze_msg
 #define cbb_api_v1_AdminsThaw_fields &cbb_api_v1_AdminsThaw_msg
 #define cbb_api_v1_AdminsFreezeResult_fields &cbb_api_v1_AdminsFreezeResult_msg
@@ -712,6 +746,7 @@ extern const pb_msgdesc_t cbb_api_v1_Command_msg;
 /* cbb_api_v1_MembersSecrets_size depends on runtime parameters */
 /* cbb_api_v1_MembersCommands_size depends on runtime parameters */
 /* cbb_api_v1_AdminsMake_size depends on runtime parameters */
+/* cbb_api_v1_AdminsTake_size depends on runtime parameters */
 /* cbb_api_v1_AdminsFreeze_size depends on runtime parameters */
 /* cbb_api_v1_AdminsThaw_size depends on runtime parameters */
 /* cbb_api_v1_AdminsResolveResult_size depends on runtime parameters */
@@ -732,6 +767,7 @@ extern const pb_msgdesc_t cbb_api_v1_Command_msg;
 #if defined(cbb_api_v1_DeviceRef_size)
 #define cbb_api_v1_AdminsFreezeResult_size       (6 + cbb_api_v1_DeviceRef_size)
 #define cbb_api_v1_AdminsMakeResult_size         (6 + cbb_api_v1_DeviceRef_size)
+#define cbb_api_v1_AdminsTakeResult_size         (6 + cbb_api_v1_DeviceRef_size)
 #define cbb_api_v1_MembersRemoveResult_size      (6 + cbb_api_v1_DeviceRef_size)
 #endif
 

@@ -5,10 +5,13 @@ import CBBModel
 import AppKit
 import SwiftUI
 
-/// The app's settings, as the tray app's: the look (light or dark, the
-/// colour, the language) as icons in a row, opening at sign-in, the advanced
-/// ones behind a switch (remote paste, the recovery key), and about, where
-/// seven clicks on the version show the switch for error details. A sheet
+/// The app's settings, laid out as the iPhone's (docs/apps.md, "The
+/// reference apps"): the look (light or dark, the colour, the language) as
+/// icons in a row, opening at sign-in, moving the group here with its
+/// recovery key, the advanced ones behind a switch (remote paste, the
+/// group's lifetimes and admin keys), and about, where seven clicks on the
+/// version show the switch for error details. Why it does not sync is no
+/// setting: the window shows it while something is wrong. A sheet
 /// on the window, as the tray app's dialog, so that they belong to the app
 /// rather than float on their own; every row fits its width, a long
 /// version cut in the middle.
@@ -28,7 +31,6 @@ struct SettingsView: View {
     @State private var language = AppLanguage.chosen
     @State private var versionClicks = 0
     @State private var recovering = false
-    @State private var why = false
     @State private var askingFiles = false
 
     var body: some View {
@@ -45,7 +47,6 @@ struct SettingsView: View {
         .frame(width: Self.width)
         .fixedSize(horizontal: false, vertical: true)
         .sheet(isPresented: $recovering) { RecoverySheet().environmentObject(model).modifier(Themed()) }
-        .sheet(isPresented: $why) { WhySheet().environmentObject(model).modifier(Themed()) }
         .alert(Text("Admin keys"), isPresented: $askingFiles) {
             Button { Task { await model.setKeyLevel(.keyFiles) } } label: { Text("Keys in files too") }
             Button(role: .cancel) {} label: { Text("Cancel") }
@@ -146,12 +147,23 @@ struct SettingsView: View {
                     Text(verbatim: loginError).foregroundStyle(palette.danger)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+            }
+            // As the iPhone's main page: the group moves here with its
+            // recovery key, for example when the main device is lost.
+            if model.inGroup, !model.isRoot {
+                Section {
+                    Button { recovering = true } label: { Text("Move the group to this Mac") }
+                } footer: {
+                    Text("With the group's recovery key, this Mac becomes the main device, for example when the old one is lost.")
+                        .foregroundStyle(palette.textDim)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Section {
                 Toggle(isOn: $advanced) { Text("Advanced settings") }
             }
             if advanced {
                 Section {
-                    Button { why = true } label: { Text("Why it does not sync") }
-                        .accessibilityIdentifier("why")
                     LabeledContent {
                         if model.pasteAllowed {
                             Text("Allowed")
@@ -162,9 +174,6 @@ struct SettingsView: View {
                         Text("Paste from other devices")
                     }
                     .help(Text("An admin's paste goes where this Mac's keyboard focus is, while this app is open. Turn it on with cbb paste-receive on."))
-                    if model.inGroup {
-                        Button { recovering = true } label: { Text("Move the group to this Mac") }
-                    }
                 } header: { Text("Advanced") }
                 if model.inGroup, model.isAdmin {
                     groupSection
@@ -261,8 +270,9 @@ enum AppLanguage {
 }
 
 /// The menu bar item, as the tray app's menu: where the group stands, the
-/// two switches (sync, with a time to turn it off for, and Everywhere), the
-/// window, its settings, an update, quit (docs/apps.md, The Mac app).
+/// two switches (At home, with a time to turn sync off for, and Away from
+/// home), the window, its settings, an update, quit (docs/apps.md, The Mac
+/// app).
 struct MenuContent: View {
     @EnvironmentObject private var model: MacModel
     @Environment(\.openWindow) private var openWindow
@@ -273,19 +283,19 @@ struct MenuContent: View {
         } else if model.inGroup {
             Text("\(model.devices.filter { $0.online || $0.isSelf }.count) of \(model.devices.count) online")
         } else {
-            Text("This Mac is in no group yet")
+            Text("This device is in no group yet")
         }
         if let message = model.message { Text(verbatim: message) }
         if model.inGroup {
             Divider()
             Toggle(isOn: Binding(get: { !model.syncOff }, set: { on in Task { await model.turnSync(on) } })) {
-                model.syncOff ? Text(verbatim: SyncSwitches.syncOffTitle(until: model.syncOffUntil)) : Text("Sync")
+                model.syncOff ? Text(verbatim: SyncSwitches.syncOffTitle(until: model.syncOffUntil)) : Text("At home")
             }
             .disabled(model.busy)
             if !model.syncOff {
                 Menu {
-                    ForEach(PauseTime.allCases) { t in
-                        Button { Task { await model.turnSync(false, forMS: t.ms) } } label: { Text(t.title) }
+                    ForEach(MuteTime.allCases) { t in
+                        Button { Task { await model.turnSync(false, forMS: t.ms()) } } label: { Text(t.title) }
                     }
                 } label: { Text("Turn sync off") }
                     .disabled(model.busy)
@@ -298,7 +308,7 @@ struct MenuContent: View {
                 } else {
                     Task { await model.setAway(false) }
                 }
-            })) { Text("Everywhere") }
+            })) { Text("Away from home") }
                 .disabled(model.busy || (model.syncOff && !model.awayOn))
         }
         Divider()

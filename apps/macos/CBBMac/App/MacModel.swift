@@ -39,6 +39,12 @@ final class MacModel: ObservableObject {
     @Published var askingAway = false
     /// Settings, a sheet on the window, which the menu bar item opens too.
     @Published var settingsShown = false
+    /// The Add a device sheet, which File, Add a Device (Command-N) opens
+    /// too.
+    @Published var addingShown = false
+    /// Edit, Find (Command-F) asks the window to put the cursor in its
+    /// search; the window sets it back.
+    @Published var findAsked = false
     /// The bug report the window asks about (BugSheet), in release mode.
     @Published private(set) var bug: BugOffer?
     private var askingBug = false
@@ -383,6 +389,15 @@ final class MacModel: ObservableObject {
         var a = Cbb_Api_V1_AdminsMake()
         (a.device, a.allowFileKey) = (device, true)
         await change(.adminsMake(a), done: String(localized: "It is an admin now."))
+    }
+
+    /// On the main device: takes an admin's rights back; the device stays
+    /// in the group as a member (cbb admin -revoke).
+    func takeAdmin(_ id: String) async {
+        guard let device = Data(hex: id) else { return }
+        var a = Cbb_Api_V1_AdminsTake()
+        a.device = device
+        await change(.adminsTake(a), done: String(localized: "It is no admin any more: it stays in the group."))
     }
 
     /// Takes this Mac out of its group (D-83): its keys and the group's

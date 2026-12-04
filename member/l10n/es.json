@@ -130,6 +130,8 @@
  "CBB: change where the group's devices must keep their keys.": "CBB: cambiar dónde deben guardar sus claves los dispositivos del grupo.",
  "CBB: change how long a takeover of the group waits.": "CBB: cambiar cuánto espera una toma del grupo.",
  "CBB: make a device an admin of the group.": "CBB: hacer administrador a un dispositivo del grupo.",
+ "CBB: take a device's admin rights back.": "CBB: retirar los derechos de administrador a un dispositivo.",
+ "{} is no admin any more: it stays in the group.": "{} ya no es administrador: sigue en el grupo.",
  "CBB: admit a new device to the group.": "CBB: admitir un dispositivo nuevo en el grupo.",
  "CBB: join this computer to a group.": "CBB: unir este ordenador a un grupo.",
  "CBB: admit new devices to the group by an invitation.": "CBB: admitir dispositivos nuevos en el grupo con una invitación.",

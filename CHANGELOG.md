@@ -7,6 +7,10 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
+- The main device takes an admin's rights back and keeps the device in the group: **Remove admin
+  rights** in the apps, `cbb admin -revoke <name>` on a computer.
+- The device list says which actions this device may take on each device now, so the apps show
+  only the buttons that work (the app API's `Device.actions`).
 - The phone apps offer **Send as a secret**: beside **Send** in the Share menu for a text, and in
   the menu of a long press on the app's icon (Aurora OS: in the share menu).
 - The apps and `cbb status` show a device that two admins admitted differently: it stays blocked
@@ -15,6 +19,22 @@ All notable changes to cbb are documented in this file. The format follows
   of different groups never wait on each other; each address has one push with them at a time.
 
 ### Changed
+- This device always comes first among the tiles; arranging the tiles no longer moves it. The
+  Mac, iPhone and iPad apps label it **This device**.
+- The Mac, iPhone, iPad and Apple Watch apps are the reference for every other client
+  (docs/apps.md, "The reference apps"): tiles of one height with their role on them, in two sizes
+  chosen by the space or fixed in the View menu; **At home** and **Away from home** switches; a
+  device card that shows only the buttons that work, **Remove admin rights** and **Stop being a
+  hub** once taken; muting for an hour, 8 hours, until tomorrow or until turned back on; **Why it
+  does not sync** on the main screen while something is wrong, no longer in Settings.
+- The iPhone's Settings keep **Push notifications** and a link to the iOS notification settings
+  on the main page; the switches for each kind of event and **Relay and forwarder** are among the
+  advanced settings. The Mac's settings follow the iPhone's.
+- The Mac app is in the Dock and Command-Tab while its window is open; the View menu chooses the
+  layout (Command-1 to Command-3) and the tile size, Command-N adds a device, Command-F finds one
+  and Delete removes the selected one.
+- Every device on the Apple Watch opens its card, with the iPhone's admin and hub actions, which
+  the watch asks the iPhone to do.
 - On Linux the service lets the programs of a user in the socket's group use the app API, as
   the socket's own rules say; the limit is in the threat model.
 - A stopped group's members exchange only their records with a peer.
@@ -76,6 +96,8 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- On a Mac an admin action confirmed each time asks once, with Touch ID or the password: the
+  service no longer refuses the confirmation it checks right after the prompt.
 - Stricter checks of names, window links, CBOR documents, intros and records from a device the
   group does not know yet, in the core and in the Go helper.
 - Stricter checks of what members, hubs, the relay, the forwarder and the push service take

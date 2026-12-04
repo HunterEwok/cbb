@@ -61,8 +61,9 @@ func cloneItems(items []Item) []Item {
 // View is what the app shows: the stored items in order without the
 // devices that are not listed, collections without listed devices left
 // out unless they were just made, then the listed devices that appear
-// nowhere, in the order given. self, this device, is an item as the others
-// are, first while the stored items do not place it.
+// nowhere, in the order given. self, this device, always comes first on
+// its own: where the stored items place it, in a collection too, is left
+// out.
 func (a Arrangement) View(devices []string, self string) []Item {
 	devices = selfFirst(devices, self)
 	listed := map[string]bool{}
@@ -71,6 +72,10 @@ func (a Arrangement) View(devices []string, self string) []Item {
 	}
 	seen := map[string]bool{}
 	var out []Item
+	if self != "" && listed[self] {
+		seen[self] = true
+		out = append(out, Item{Device: self})
+	}
 	for _, it := range a.Items {
 		if it.Collection == nil {
 			if listed[it.Device] && !seen[it.Device] {
@@ -94,11 +99,7 @@ func (a Arrangement) View(devices []string, self string) []Item {
 	for _, d := range devices {
 		if listed[d] && !seen[d] {
 			seen[d] = true
-			if d == self {
-				out = append([]Item{{Device: d}}, out...)
-			} else {
-				out = append(out, Item{Device: d})
-			}
+			out = append(out, Item{Device: d})
 		}
 	}
 	return out
@@ -145,8 +146,10 @@ func (a *Arrangement) Prune(devices []string) {
 }
 
 // Apply makes the change, on the arrangement as View shows it for devices;
-// the stored items then hold the whole order. A change
-// that does not fit leaves the arrangement as it was.
+// the stored items then hold the whole order. This device is no part of
+// it: it stays first, a change that names it fails, and the stored items
+// leave it out. A change that does not fit leaves the arrangement as it
+// was.
 func (a *Arrangement) Apply(op ArrangeOp, devices []string, self string) error {
 	b := Arrangement{V: a.V, Group: a.Group, Items: cloneItems(a.Items)}
 	if err := b.apply(op, devices, self); err != nil {
@@ -169,13 +172,14 @@ func (a *Arrangement) apply(op ArrangeOp, devices []string, self string) error {
 			}
 		}
 	}
-	for _, d := range selfFirst(devices, self) {
+	others := slices.DeleteFunc(slices.Clone(devices), func(d string) bool { return d == self })
+	if self != "" {
+		delete(shown, self)
+		a.take(self)
+	}
+	for _, d := range others {
 		if shown[d] && a.find(d) < 0 {
-			if d == self {
-				a.Items = append([]Item{{Device: d}}, a.Items...)
-			} else {
-				a.Items = append(a.Items, Item{Device: d})
-			}
+			a.Items = append(a.Items, Item{Device: d})
 		}
 	}
 	switch op.Op {
@@ -266,7 +270,7 @@ func (a *Arrangement) apply(op ArrangeOp, devices []string, self string) error {
 		a.Items = slices.Replace(a.Items, ci, ci+1, items...)
 		return nil
 	case "reset":
-		a.reset(selfFirst(devices, self))
+		a.reset(others)
 		return nil
 	}
 	return fmt.Errorf("%w: no operation %q", errArrange, op.Op)

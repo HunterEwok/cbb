@@ -239,7 +239,7 @@ Bluetooth keyboard.
   flag, all three by default and `admin` and `dials` for the ZX Next's Pi); with `dials` it
   dials the members with a higher device ID; without it, it publishes `r=listen` and waits.
   On the root or an admin it takes `remove`, `rename`, `freeze`, `thaw`, `resolve`, `make_admin`,
-  `key_level`, `ttl`, `mute` and `unmute` of another
+  `take_admin`, `key_level`, `ttl`, `mute` and `unmute` of another
   device (a command from the core's `manage::order`), and `pair`, a pairing window that a new device dials (`cbb pair`, the core's admission),
   each a record signed with the root's key or an admin key the records name. Another computer
   joins, syncs and takes each record (`TestAloneRoot`). `cbb pair` opens the home window: a six-digit code, `p=1` and the
@@ -250,7 +250,9 @@ Bluetooth keyboard.
   core's admission plays the exchange (`Admission::accept`, `TestAloneRootWindow`). A computer becomes an admin
   only with the admin key it offered, with its proof over the pairing session, when it
   paired with the root: the root keeps that key by device (`offered.json`) and `make_admin`
-  writes it into the device's record (D-118). The root changes only
+  writes it into the device's record (D-118); `take_admin` (`cbb admin -revoke`) is the core's take-back
+  (`RecordSet::take_back`): the device stays in the group without the key, which is never an admin
+  again. The root changes only
   with the group's recovery key (rule 33, D-117): `take_over`, `takeover_delay` and
   `hand_over` answer an error that points to `cbb recovery`, and an admin keeps its rights
   (`TestAloneTakeover`). `recover` takes the sheet's text or its QR code's
@@ -585,7 +587,7 @@ Service Extension on the iPhone); Apple sees that a push was sent, and when, but
 Apple, Firebase and UnifiedPush), since only the app's developer holds the key for Apple's
 push service. The user agrees to it first, after being told what the platform and `cbb.tools`
 learn (the push token, the sending member's address and the time of each push), with the
-setting "Notify me when the app is closed"; without it, iPhone notifications come with the
+setting "Push notifications" on the iPhone ("Notify me when the app is closed" on Android); without it, iPhone notifications come with the
 next sync or a background refresh. The lock screen shows the full text, and the app points to
 the system setting that hides previews until the phone is unlocked.
 
@@ -953,7 +955,9 @@ Windows Hello key then signs that action and the SHA-256 of the request's payloa
 service derives from the request again, so a signature confirms no other request. On a Mac each operation confirmed each time
 has a right of its own (`tools.cbb.admin.each.make_admin` and so on), whose prompt, naming the
 action, the installer wrote as root, and the service checks the right of the operation it
-takes; the everyday changes share a right whose prompt `cbb` completes with the action, and a
+takes. Such a right is never shared with the user's session and stays good for ten seconds only in the
+authorization that asked for it, long enough for the service's check, so the next request asks again;
+the everyday changes share a right whose prompt `cbb` completes with the action, and a
 program of the user may raise that prompt with a text of its own. Everywhere, the
 system's prompt and the user's fingerprint, face or password are what confirm, never the text.
 

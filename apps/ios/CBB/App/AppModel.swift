@@ -51,6 +51,10 @@ protocol GroupController: AnyObject {
     func freeze(_ id: String) async throws
     /// Makes an admin computer a hub through the project's forwarder (D-134).
     func makeHub(_ id: String) async throws
+    /// Stops a computer being a hub.
+    func stopHub(_ id: String) async throws
+    /// Takes an admin's rights back; only the root phone does.
+    func takeAdmin(_ id: String) async throws
     /// Whether this phone holds the group's root.
     var isRoot: Bool { get }
     /// Whether the saved group was made before 0.6, which this version no
@@ -186,6 +190,8 @@ extension GroupController {
     func unfreeze(_ id: String) async throws {}
     func freeze(_ id: String) async throws { throw LiveGroup.Failure.notAdmin }
     func makeHub(_ id: String) async throws { throw LiveGroup.Failure.notAdmin }
+    func stopHub(_ id: String) async throws { throw LiveGroup.Failure.notAdmin }
+    func takeAdmin(_ id: String) async throws { throw LiveGroup.Failure.notRoot }
     var removed: Bool { false }
     func leave() async throws { throw LiveGroup.Failure.noGroup }
     var isRoot: Bool { false }
@@ -292,6 +298,13 @@ final class AppModel: ObservableObject {
         /// Sync is off on this phone, until when or until turned on; only on
         /// its own entry.
         var syncOff: Hold?
+        /// One of the group's hubs, as the engine lists it.
+        var hub = false
+        /// What this phone may do to it now, as the engine says (the app
+        /// API's Device.actions: "rename", "remove", "mute", "unmute",
+        /// "make_hub", "stop_hub", "make_admin", "take_admin", "freeze",
+        /// "thaw"): the card shows these buttons and no others.
+        var may: Set<String> = []
 
         /// Whether it is a member with the capability c.
         func can(_ c: String) -> Bool { role == "member" && caps.contains(c) }
@@ -400,6 +413,10 @@ final class AppModel: ObservableObject {
     /// shows"), and whether the user changed it.
     @Published private(set) var arranged: [Arranged] = []
     @Published private(set) var customOrder = false
+    /// Why this phone does not sync, as the member's view says, the reason
+    /// that stops the most first; Home shows its diagnostics button while
+    /// one stops or warns (docs/apps.md, "Why it does not sync").
+    @Published private(set) var warnings: [WhyReason] = []
     /// One line about the last action, in plain words.
     @Published var message: String?
     /// The mutes asked for and not yet answered, by device: the tile shows
@@ -1304,6 +1321,29 @@ final class AppModel: ObservableObject {
         devices = group.devices
     }
 
+    /// Stops a computer being a hub with a hub command; the computer
+    /// answers.
+    func stopHub(_ id: String) async {
+        do {
+            try await group.stopHub(id)
+            message = String(localized: "It is no hub any more.", bundle: .app)
+        } catch {
+            message = Self.describe(error)
+        }
+        devices = group.devices
+    }
+
+    /// Takes an admin's rights back; the device stays in the group.
+    func takeAdmin(_ id: String) async {
+        do {
+            try await group.takeAdmin(id)
+            message = String(localized: "It is no admin any more: it stays in the group.", bundle: .app)
+        } catch {
+            message = Self.describe(error)
+        }
+        devices = group.devices
+    }
+
     /// Makes an admin computer a hub with a hub command; the computer
     /// answers (D-134: a hub is never a phone).
     func makeHub(_ id: String) async {
@@ -1548,6 +1588,7 @@ final class AppModel: ObservableObject {
         guard group.hasGroup, let v = try? group.view(nil) else {
             arranged = (devices.filter(\.isSelf) + devices.filter { !$0.isSelf }).map { .device($0) }
             customOrder = false
+            warnings = []
             return
         }
         show(v)
@@ -1564,6 +1605,7 @@ final class AppModel: ObservableObject {
             }
         }
         customOrder = v.custom
+        warnings = v.warnings.filter { $0.level != "info" }
     }
 
     /// Makes a change to the tiles, which the member keeps; one that does

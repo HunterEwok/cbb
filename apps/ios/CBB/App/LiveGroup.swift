@@ -510,6 +510,8 @@ final class LiveGroup: GroupController {
             c.admin = d.admin
             c.isRoot = d.root
             c.canMakeAdmin = root && !me && d.offersAdmin
+            c.may = Set(d.actions)
+            c.hub = d.relay
             c.keysInFile = d.key == .keyFiles
             c.keys = switch d.key {
             case .keyFiles: "file"
@@ -1164,6 +1166,30 @@ final class LiveGroup: GroupController {
         } catch let f as Engine.Failure where f.code == "commands/not_done" {
             throw CommandRefused(reason: f.error.details.isEmpty ? f.message : f.error.details)
         }
+    }
+
+    /// Stops a computer being a hub: the hub command off, which the
+    /// computer answers.
+    func stopHub(_ id: String) async throws {
+        var s = Cbb_Api_V1_AwayServe()
+        (s.device, s.on) = (Data(hex: id) ?? Data(), false)
+        do {
+            try await admin(String(localized: "Stop a computer being a hub", bundle: .app), .awayServe(s))
+        } catch let f as Engine.Failure where f.code == "commands/not_done" {
+            throw CommandRefused(reason: f.error.details.isEmpty ? f.message : f.error.details)
+        }
+    }
+
+    /// Takes an admin's rights back on the root phone, after Face ID: the
+    /// device stays in the group as a member (cbb admin -revoke).
+    func takeAdmin(_ id: String) async throws {
+        guard isRoot else { throw Failure.notRoot }
+        var t = Cbb_Api_V1_AdminsTake()
+        t.device = Data(hex: id) ?? Data()
+        try await asking(String(localized: "Remove a device's admin rights", bundle: .app)) {
+            try await call(.adminsTake(t))
+        }
+        await refresh()
     }
 
     /// Gives a device another name (docs/protocol.md, section 10): its record

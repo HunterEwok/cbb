@@ -231,17 +231,27 @@ pub(crate) fn freeze(g: &Global, args: &[String], on: bool) -> Result<()> {
 
 /// cbb admin, on the group's root.
 pub(crate) fn admin(g: &Global, args: &[String]) -> Result<()> {
-    const USE: &str = "cbb admin [-allow-file-key] <name or device ID>; cbb status lists them";
+    const USE: &str = "cbb admin [-allow-file-key | -revoke] <name or device ID>; cbb status lists them";
     let mut allow = false;
+    let mut revoke = false;
     let mut names = Vec::new();
     for a in args {
         match flag(a) {
             Some("allow-file-key") => allow = true,
+            Some("revoke") => revoke = true,
             Some(_) if names.is_empty() => return Err(usage(USE)),
             _ => names.push(a.clone()),
         }
     }
     let [name] = names.as_slice() else { return Err(usage(USE)) };
+    if revoke {
+        if allow {
+            return Err(usage(USE));
+        }
+        let m = ask(g, Header { device: name.clone(), ..header("take_admin") })?;
+        println!("{}", tr!("{} is no admin any more: it stays in the group.", m.header.name));
+        return Ok(());
+    }
     let m = ask(g, Header { device: name.clone(), allow_file_key: allow, ..header("make_admin") })?;
     println!("{}", tr!("{} is an admin now: it can admit and remove devices.", m.header.name));
     if allow {

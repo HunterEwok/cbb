@@ -172,6 +172,16 @@ message AdminsMakeResult {
   DeviceRef device = 1;
 }
 
+// admins.take (core 0.6, the main device): take a device's admin rights
+// back; it stays a member, and its admin key signs nothing any more.
+message AdminsTake {
+  bytes device = 1;
+}
+
+message AdminsTakeResult {
+  DeviceRef device = 1;
+}
+
 // admins.freeze (core 0.6, an admin): hold another admin.
 message AdminsFreeze {
   bytes device = 1;

@@ -130,6 +130,8 @@
  "CBB: change where the group's devices must keep their keys.": "CBB: изменить, где устройства группы должны хранить ключи.",
  "CBB: change how long a takeover of the group waits.": "CBB: изменить, сколько ждёт перенос группы.",
  "CBB: make a device an admin of the group.": "CBB: сделать устройство администратором группы.",
+ "CBB: take a device's admin rights back.": "CBB: отозвать права администратора у устройства.",
+ "{} is no admin any more: it stays in the group.": "{} больше не администратор: устройство остаётся в группе.",
  "CBB: admit a new device to the group.": "CBB: принять в группу новое устройство.",
  "CBB: join this computer to a group.": "CBB: присоединить этот компьютер к группе.",
  "CBB: admit new devices to the group by an invitation.": "CBB: принимать в группу новые устройства по приглашению.",

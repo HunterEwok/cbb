@@ -130,6 +130,8 @@
  "CBB: change where the group's devices must keep their keys.": "CBB: badilisha mahali vifaa vya kikundi vinapopaswa kuhifadhi funguo zao.",
  "CBB: change how long a takeover of the group waits.": "CBB: badilisha muda ambao uchukuaji wa kikundi unasubiri.",
  "CBB: make a device an admin of the group.": "CBB: fanya kifaa kuwa msimamizi wa kikundi.",
+ "CBB: take a device's admin rights back.": "CBB: kuondoa haki za msimamizi za kifaa.",
+ "{} is no admin any more: it stays in the group.": "{} si msimamizi tena: kinabaki kwenye kikundi.",
  "CBB: admit a new device to the group.": "CBB: kubali kifaa kipya kwenye kikundi.",
  "CBB: join this computer to a group.": "CBB: unganisha kompyuta hii na kikundi.",
  "CBB: admit new devices to the group by an invitation.": "CBB: kubali vifaa vipya kwenye kikundi kwa mwaliko.",

@@ -253,6 +253,7 @@ fn device(d: &Value) -> api::Device {
         mac: text(d.at("mac")),
         caps: d.at("caps").as_array().map(|c| c.iter().map(text).collect()).unwrap_or_default(),
         form: text(d.at("form")),
+        actions: d.at("actions").as_array().map(|c| c.iter().map(text).collect()).unwrap_or_default(),
     }
 }
 

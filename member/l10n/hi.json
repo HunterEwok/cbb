@@ -130,6 +130,8 @@
  "CBB: change where the group's devices must keep their keys.": "CBB: बदलें कि समूह के डिवाइस अपनी कुंजियाँ कहाँ रखें।",
  "CBB: change how long a takeover of the group waits.": "CBB: बदलें कि समूह का अधिग्रहण कितनी देर प्रतीक्षा करे।",
  "CBB: make a device an admin of the group.": "CBB: किसी डिवाइस को समूह का एडमिन बनाएँ।",
+ "CBB: take a device's admin rights back.": "CBB: किसी डिवाइस के व्यवस्थापक अधिकार वापस लें।",
+ "{} is no admin any more: it stays in the group.": "{} अब व्यवस्थापक नहीं है: यह समूह में बना रहता है।",
  "CBB: admit a new device to the group.": "CBB: समूह में नया डिवाइस शामिल करें।",
  "CBB: join this computer to a group.": "CBB: इस कंप्यूटर को किसी समूह से जोड़ें।",
  "CBB: admit new devices to the group by an invitation.": "CBB: निमंत्रण से समूह में नए डिवाइस शामिल करें।",

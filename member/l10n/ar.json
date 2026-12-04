@@ -130,6 +130,8 @@
  "CBB: change where the group's devices must keep their keys.": "CBB: تغيير المكان الذي يجب أن تحفظ فيه أجهزة المجموعة مفاتيحها.",
  "CBB: change how long a takeover of the group waits.": "CBB: تغيير مدة انتظار نقل المجموعة.",
  "CBB: make a device an admin of the group.": "CBB: جعل جهاز مشرفًا على المجموعة.",
+ "CBB: take a device's admin rights back.": "CBB: سحب صلاحيات المسؤول من جهاز.",
+ "{} is no admin any more: it stays in the group.": "لم يعد {} مسؤولًا: يبقى في المجموعة.",
  "CBB: admit a new device to the group.": "CBB: قبول جهاز جديد في المجموعة.",
  "CBB: join this computer to a group.": "CBB: ضمّ هذا الحاسوب إلى مجموعة.",
  "CBB: admit new devices to the group by an invitation.": "CBB: قبول أجهزة جديدة في المجموعة بدعوة.",

@@ -72,7 +72,8 @@ fi
 for right in tools.cbb.admin tools.cbb.admin.each \
 	tools.cbb.admin.each.new tools.cbb.admin.each.leave tools.cbb.admin.each.take_over \
 	tools.cbb.admin.each.recover tools.cbb.admin.each.hand_over tools.cbb.admin.each.key_level \
-	tools.cbb.admin.each.takeover_delay tools.cbb.admin.each.make_admin tools.cbb.admin.each.pair \
+	tools.cbb.admin.each.takeover_delay tools.cbb.admin.each.make_admin tools.cbb.admin.each.take_admin \
+	tools.cbb.admin.each.pair \
 	tools.cbb.admin.each.join tools.cbb.admin.each.invite tools.cbb.admin.each.away \
 	tools.cbb.admin.each.hubs tools.cbb.admin.each.paste_receive tools.cbb.admin.each.keyboard \
 	tools.cbb.admin.each.remote; do

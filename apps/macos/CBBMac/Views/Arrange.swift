@@ -53,10 +53,13 @@ struct ArrangedDevices: View {
     @EnvironmentObject private var model: MacModel
     @EnvironmentObject private var arrange: ArrangeState
     @Environment(\.palette) private var palette
+    @Environment(\.tileMetrics) private var metrics
 
     var body: some View {
         let items = model.arranged
-        let refs = items.map(\.ref)
+        // This device stays first: the moves leave it out.
+        let mine = model.this.map { Arrangement.Ref.device($0.id) }
+        let refs = items.map(\.ref).filter { $0 != mine }
         ScrollView {
             VStack(alignment: .leading, spacing: Tokens.spacingMedium) {
                 if arrange.on { ArrangeBar() }
@@ -74,7 +77,7 @@ struct ArrangedDevices: View {
                     }
                     .glassTile(.card)
                 } else {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: Tokens.spacingMedium)], spacing: Tokens.spacingMedium) {
+                    LazyVGrid(columns: metrics.columns, spacing: Tokens.spacingMedium) {
                         ForEach(items) { item in
                             switch item {
                             case .device(let d):
@@ -84,6 +87,8 @@ struct ArrangedDevices: View {
                             }
                         }
                     }
+                    .frame(maxWidth: metrics.gridWidth)
+                    .frame(maxWidth: .infinity)
                 }
             }
         }
@@ -103,10 +108,13 @@ struct ArrangedTile<Tile: View>: View {
     @Environment(\.palette) private var palette
     @Environment(\.themeStyle) private var style
 
+    /// This device's tile, which always stays first and never moves.
+    private var fixed: Bool { model.this.map { ref == .device($0.id) } ?? false }
+
     var body: some View {
         let moves = Moves(ref: ref, level: level, model: model)
         Group {
-            if arrange.on {
+            if arrange.on, !fixed {
                 label()
                     .overlay {
                         RoundedRectangle(cornerRadius: style.radiusTile, style: .continuous)
@@ -127,6 +135,8 @@ struct ArrangedTile<Tile: View>: View {
                         }
                         return .handled
                     }
+            } else if arrange.on {
+                label().opacity(0.6)
             } else {
                 Button {
                     switch ref {
@@ -178,10 +188,14 @@ struct ArrangeMenu: View {
 
     var body: some View {
         let moves = Moves(ref: ref, level: level, model: model)
-        if !arrange.on {
-            Button { arrange.on = true } label: { Text("Arrange") }
+        Button { arrange.on.toggle() } label: { arrange.on ? Text("Done arranging") : Text("Arrange devices") }
+        if model.customOrder {
+            Button { model.arrange(.reset) } label: { Text("Back to the group's order") }
         }
+        Divider()
         switch ref {
+        case .device(let id) where id == model.this?.id:
+            EmptyView()
         case .device(let id):
             Menu {
                 ForEach(model.collections(apartFrom: id), id: \.id) { c in
@@ -267,6 +281,7 @@ struct CollectionTile: View {
     let collection: Arrangement.Collection
     let devices: [Device]
     @Environment(\.palette) private var palette
+    @Environment(\.tileMetrics) private var metrics
 
     private var online: Int { devices.filter(\.online).count }
     private var attention: Bool { devices.contains(where: \.frozen) }
@@ -280,9 +295,9 @@ struct CollectionTile: View {
                             ForEach(0..<2, id: \.self) { col in
                                 let i = row * 2 + col
                                 if i < devices.count {
-                                    DeviceIcon(device: devices[i], size: 20)
+                                    DeviceIcon(device: devices[i], size: metrics.icon / 2 - 2)
                                 } else {
-                                    Color.clear.frame(width: 20, height: 20)
+                                    Color.clear.frame(width: metrics.icon / 2 - 2, height: metrics.icon / 2 - 2)
                                 }
                             }
                         }
@@ -291,7 +306,7 @@ struct CollectionTile: View {
                 Spacer()
                 if attention { AttentionMark() }
             }
-            Text(verbatim: collection.name).font(.system(.headline, design: .monospaced)).lineLimit(2)
+            Text(verbatim: collection.name).font(metrics.name).lineLimit(1)
             Group {
                 if devices.isEmpty {
                     Text("Drag devices here")
@@ -299,11 +314,14 @@ struct CollectionTile: View {
                     Text("\(online) of \(devices.count) online")
                 }
             }
-            .font(.caption)
+            .font(metrics.detail)
             .foregroundStyle(palette.textDim)
+            .lineLimit(1)
+            Spacer(minLength: 0)
         }
         .padding(Tokens.spacingMedium)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        // As high as a device's tile, whatever it holds.
+        .frame(maxWidth: .infinity, minHeight: metrics.height, maxHeight: metrics.height, alignment: .topLeading)
         .glassTile()
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
@@ -362,6 +380,7 @@ struct CollectionSection: View {
 /// A collection's own page: its devices in their order, its menu, and
 /// Arrange mode for them.
 struct CollectionPage: View {
+    @Environment(\.tileMetrics) private var metrics
     let id: String
     let layout: DeviceLayout
     let selected: String?
@@ -399,11 +418,13 @@ struct CollectionPage: View {
                         }
                         .glassTile(.card)
                     } else {
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: Tokens.spacingMedium)], spacing: Tokens.spacingMedium) {
+                        LazyVGrid(columns: metrics.columns, spacing: Tokens.spacingMedium) {
                             ForEach(devices) { d in
                                 ArrangedTile(ref: .device(d.id), level: refs, select: select) { DeviceTile(device: d, selected: d.id == selected) }
                             }
                         }
+                        .frame(maxWidth: metrics.gridWidth)
+                        .frame(maxWidth: .infinity)
                     }
                 }
             }
@@ -475,12 +496,15 @@ enum DeviceFilter {
 struct DeviceSearchBar: View {
     @Binding var query: String
     @Binding var filter: DeviceFilter?
+    /// Edit, Find puts the cursor here.
+    var focused: FocusState<Bool>.Binding
     @Environment(\.palette) private var palette
 
     var body: some View {
         HStack(spacing: Tokens.spacingSmall) {
             TextField(text: $query) { Text("Search devices") }
                 .textFieldStyle(.roundedBorder)
+                .focused(focused)
             chip(.online) { Text("Online") }
             chip(.attention) { Text("Needs attention") }
         }

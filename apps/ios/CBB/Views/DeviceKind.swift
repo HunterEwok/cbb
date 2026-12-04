@@ -83,13 +83,79 @@ extension AppModel.Computer {
         return os == "linux" ? v : "\(system) \(v)"
     }
 
-    /// Its place in the group, in a word; nil for a plain member.
-    var standing: LocalizedStringKey? {
-        if isSelf { return admin ? "This phone · admin" : "This phone" }
-        if frozen { return "frozen" }
-        if isRoot { return "main device" }
-        if admin { return "admin" }
-        return nil
+    /// Its role in the group, in a word: the main device, an admin or a
+    /// member (docs/apps.md, "The reference apps").
+    var roleTitle: LocalizedStringKey {
+        if isRoot { return "Main device" }
+        if admin { return "Admin" }
+        return "Member"
+    }
+}
+
+/// A device's marks in a row, the same on its tile and its card, and the
+/// same as the Mac app's: This device for the one the app runs on, its role
+/// when it is above a plain member, a hub, frozen. Where the row does not
+/// fit, the marks keep only their symbols; VoiceOver reads the words.
+struct DeviceChips: View {
+    let device: AppModel.Computer
+    var hub = false
+    var large = false
+    @Environment(\.palette) private var palette
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    private struct Mark: Identifiable {
+        let id: String
+        let symbol: String
+        let title: LocalizedStringKey
+        var danger = false
+    }
+
+    private var marks: [Mark] {
+        var out: [Mark] = []
+        if device.isSelf { out.append(Mark(id: "self", symbol: "location.fill", title: "This device")) }
+        if device.isRoot {
+            out.append(Mark(id: "root", symbol: "star.fill", title: "Main device"))
+        } else if device.admin {
+            out.append(Mark(id: "admin", symbol: "star", title: "Admin"))
+        }
+        if hub || device.hub { out.append(Mark(id: "hub", symbol: "antenna.radiowaves.left.and.right", title: "Hub")) }
+        if device.frozen { out.append(Mark(id: "frozen", symbol: "snowflake", title: "Frozen", danger: true)) }
+        return out
+    }
+
+    var body: some View {
+        let marks = marks
+        if !marks.isEmpty {
+            Group {
+                // At the accessibility sizes the words stand one under the
+                // other, free to wrap, as DeviceSubtitle's parts do.
+                if textSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: 2) { ForEach(marks) { chip($0, words: true) } }
+                } else {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 4) { ForEach(marks) { chip($0, words: true) } }
+                        HStack(spacing: 4) { ForEach(marks) { chip($0, words: false) } }
+                    }
+                }
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    private func chip(_ m: Mark, words: Bool) -> some View {
+        Group {
+            if words {
+                Label { Text(m.title) } icon: { Image(systemName: m.symbol) }
+                    .labelStyle(.titleAndIcon)
+            } else {
+                Image(systemName: m.symbol).accessibilityLabel(Text(m.title))
+            }
+        }
+        .font(large ? .callout.weight(.medium) : .caption.weight(.medium))
+        .lineLimit(textSize.isAccessibilitySize ? nil : 1)
+        .foregroundStyle(m.danger ? palette.danger : palette.text)
+        .padding(.horizontal, 6).padding(.vertical, 2)
+        .background(m.danger ? palette.danger.opacity(0.15) : palette.soft, in: Capsule())
     }
 }
 

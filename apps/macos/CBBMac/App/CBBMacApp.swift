@@ -8,7 +8,8 @@ import SwiftUI
 /// The Mac app: a menu bar item and a window over the cbb service, which
 /// syncs the clipboard by itself (docs/apps.md, The Mac app). Like the tray
 /// app on Windows and Linux it lives in the menu bar: no Dock icon
-/// (LSUIElement), no window at launch, and it starts at login.
+/// (LSUIElement), no window at launch, and it starts at login. While the
+/// window is open it is an ordinary app (MainView).
 @main
 struct CBBMacApp: App {
     @NSApplicationDelegateAdaptor(LaunchDelegate.self) private var launch
@@ -19,7 +20,10 @@ struct CBBMacApp: App {
             MainView().environmentObject(model).modifier(Themed())
         }
         .defaultSize(width: 920, height: 620)
-        .commands { SettingsCommand(model: model) }
+        .commands {
+            SettingsCommand(model: model)
+            WindowCommands(model: model)
+        }
 
         MenuBarExtra {
             MenuContent().environmentObject(model)
@@ -44,6 +48,41 @@ struct SettingsCommand: Commands {
                 model.settingsShown = true
             } label: { Text("Settings…") }
                 .keyboardShortcut(",")
+        }
+    }
+}
+
+/// The window's menu commands, as a Mac app keeps them: File, Add a Device
+/// (Command-N); Edit, Find (Command-F); and in View how the devices show
+/// (Command-1 to 3, as Finder's views) and the tiles' size, as Apple's
+/// Home offers large and small tiles.
+struct WindowCommands: Commands {
+    @ObservedObject var model: MacModel
+    @AppStorage(DeviceLayout.key) private var layout = DeviceLayout.tiles.rawValue
+    @AppStorage(TileSize.key) private var tileSize = TileSize.automatic.rawValue
+
+    var body: some Commands {
+        CommandGroup(replacing: .newItem) {
+            Button { model.addingShown = true } label: { Text("Add a Device…") }
+                .keyboardShortcut("n")
+                .disabled(!model.inGroup)
+        }
+        CommandGroup(after: .textEditing) {
+            Button { model.findAsked = true } label: { Text("Find Devices") }
+                .keyboardShortcut("f")
+                .disabled(!model.inGroup)
+        }
+        CommandGroup(before: .toolbar) {
+            ForEach(DeviceLayout.allCases) { l in
+                Toggle(isOn: Binding(get: { layout == l.rawValue }, set: { if $0 { layout = l.rawValue } })) { Text(l.title) }
+                    .keyboardShortcut(l.shortcut)
+            }
+            Divider()
+            ForEach(TileSize.allCases) { t in
+                Toggle(isOn: Binding(get: { tileSize == t.rawValue }, set: { if $0 { tileSize = t.rawValue } })) { Text(t.title) }
+                    .disabled(layout != DeviceLayout.tiles.rawValue)
+            }
+            Divider()
         }
     }
 }

@@ -412,6 +412,7 @@ impl Service {
             }
         }
         roster::reached(&mut list, &live.mesh);
+        roster::actions(&mut list);
         list
     }
 
@@ -593,6 +594,7 @@ impl Service {
             "ttl" => self.live_ttl(live, &h.value),
             control::op::KEY_LEVEL => self.live_key_level(live, &h.value),
             control::op::MAKE_ADMIN => self.live_make_admin(live, h),
+            control::op::TAKE_ADMIN => self.live_take_admin(live, h),
             control::op::RECOVER => self.live_recover(live, h, &m.payload),
             control::op::LEAVE => self.live_leave(live),
             control::op::NEW => Err(Error::msg("this device is already in a group; cbb status shows it")),
@@ -827,6 +829,15 @@ impl Service {
         let now = uptime::wall_ms().max(0) as u64;
         let (d, _) = live.mesh.write(|set, k| writers::make_admin(set, k, &h.device, &point, now))?;
         (self.log)(&format!("cbb: made {} ({}) an admin of the group", d.name, id_text(&d.id)));
+        Ok(control::reply(Header { name: d.name, done: true, ..Default::default() }, Vec::new()))
+    }
+
+    /// cbb admin -revoke: takes a device's admin rights back, on the
+    /// group's root; the device stays a member.
+    fn live_take_admin(&self, live: &Live, h: &Header) -> Result<Message> {
+        let now = uptime::wall_ms().max(0) as u64;
+        let (d, _) = live.mesh.write(|set, k| writers::take_admin(set, k, &h.device, now))?;
+        (self.log)(&format!("cbb: took the admin rights of {} ({}) back", d.name, id_text(&d.id)));
         Ok(control::reply(Header { name: d.name, done: true, ..Default::default() }, Vec::new()))
     }
 
@@ -1412,6 +1423,7 @@ fn refusal(live: &Live, h: &Header) -> Option<&'static str> {
         "make_admin" if !root => {
             "only the group's root makes admins: run cbb admin on the computer that created the group, or use \"Make it an admin\" on the root phone"
         }
+        "take_admin" if !root => "only the group's main device takes admin rights back",
         "key_level" if !root => "only the group's root sets the key level",
         _ if !admin && frozen && writes(h, other) => FROZEN,
         "rename" | "remove" | "freeze" | "thaw" | "resolve" if !admin => NOT_ADMIN,

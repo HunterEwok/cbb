@@ -84,6 +84,12 @@ PB_BIND(cbb_api_v1_AdminsMake, cbb_api_v1_AdminsMake, AUTO)
 PB_BIND(cbb_api_v1_AdminsMakeResult, cbb_api_v1_AdminsMakeResult, AUTO)
 
 
+PB_BIND(cbb_api_v1_AdminsTake, cbb_api_v1_AdminsTake, AUTO)
+
+
+PB_BIND(cbb_api_v1_AdminsTakeResult, cbb_api_v1_AdminsTakeResult, AUTO)
+
+
 PB_BIND(cbb_api_v1_AdminsFreeze, cbb_api_v1_AdminsFreeze, AUTO)
 
 

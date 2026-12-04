@@ -340,9 +340,9 @@ final class AppModelTests: XCTestCase {
         g.hasGroup = true
         let m = AppModel(group: g)
         XCTAssertNil(m.syncOff)
-        m.turnSync(false, forMS: PauseTime.hour.ms)
+        m.turnSync(false, forMS: MuteTime.hour.ms())
         XCTAssertEqual(m.syncOff?.until?.timeIntervalSinceNow ?? 0, 3600, accuracy: 60)
-        m.turnSync(false, forMS: PauseTime.ever.ms)
+        m.turnSync(false, forMS: MuteTime.ever.ms())
         XCTAssertNotNil(m.syncOff)
         XCTAssertNil(m.syncOff?.until)
         // The house in Control Center follows it.
@@ -350,7 +350,7 @@ final class AppModelTests: XCTestCase {
         m.turnSync(true)
         XCTAssertNil(m.syncOff)
         XCTAssertEqual(SyncSwitch.isOn, true)
-        await m.setMuted("a", true, forMS: PauseTime.quarter.ms)
+        await m.setMuted("a", true, forMS: MuteTime.hour.ms())
         XCTAssertNotNil(m.devices.first { $0.id == "a" }?.muted?.until)
         await m.setMuted("a", false)
         XCTAssertNil(m.devices.first { $0.id == "a" }?.muted)

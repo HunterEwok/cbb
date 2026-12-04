@@ -317,6 +317,7 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
             header(control::op::MAKE_ADMIN, json!({ "device": dev(&a.device), "allow_file_key": a.allow_file_key }))?,
             none(),
         ),
+        Op::AdminsTake(a) => (header(control::op::TAKE_ADMIN, json!({ "device": dev(&a.device) }))?, none()),
         Op::AdminsFreeze(a) => (header("freeze", json!({ "device": dev(&a.device) }))?, none()),
         Op::AdminsThaw(a) => (header("thaw", json!({ "device": dev(&a.device) }))?, none()),
         Op::AdminsResolve(_) => (header("resolve", json!({}))?, none()),
@@ -842,6 +843,7 @@ impl Conn {
             }),
             Op::MembersRemove(_) => R::MembersRemove(api::MembersRemoveResult { device: Some(named(a)) }),
             Op::AdminsMake(_) => R::AdminsMake(api::AdminsMakeResult { device: Some(named(a)) }),
+            Op::AdminsTake(_) => R::AdminsTake(api::AdminsTakeResult { device: Some(named(a)) }),
             Op::AdminsFreeze(_) | Op::AdminsThaw(_) => {
                 R::AdminsFreeze(api::AdminsFreezeResult { device: Some(named(a)) })
             }

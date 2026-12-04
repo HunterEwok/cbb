@@ -456,6 +456,7 @@ impl cbb_engine::Engine for V06 {
             | Op::GroupKeyLevel(_)
             | Op::MembersRemove(_)
             | Op::AdminsMake(_)
+            | Op::AdminsTake(_)
             | Op::AdminsFreeze(_)
             | Op::AdminsThaw(_)
             | Op::AdminsResolve(_)) => self.group(op),
@@ -691,6 +692,13 @@ impl V06 {
                 device: Some(convert::named(&s.manage(
                     "make_admin",
                     json!({ "device": hex(&a.device), "allow_file_key": a.allow_file_key }),
+                    Kind::Refused,
+                )?)),
+            }),
+            Op::AdminsTake(a) => R::AdminsTake(api::AdminsTakeResult {
+                device: Some(convert::named(&s.manage(
+                    "take_admin",
+                    json!({ "device": hex(&a.device) }),
                     Kind::Refused,
                 )?)),
             }),

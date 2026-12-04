@@ -660,6 +660,10 @@ pub struct Device {
     /// section 4, "Reach"), a hub as a rule; `online` is set with it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub through_hub: bool,
+    /// What this device may do to it now (`roster::actions`), so that the
+    /// apps show these actions and no others.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub actions: Vec<String>,
 }
 
 /// A header and its payload.
@@ -853,6 +857,7 @@ pub mod op {
     pub const KEY_LEVEL: &str = "key_level";
     pub const TAKEOVER_DELAY: &str = "takeover_delay";
     pub const MAKE_ADMIN: &str = "make_admin";
+    pub const TAKE_ADMIN: &str = "take_admin";
 }
 
 /// Whether an operation changes the group or this device's place in it, so

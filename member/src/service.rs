@@ -312,6 +312,7 @@ const GROUP_OPS: &[&str] = &[
     "thaw",
     "resolve",
     control::op::MAKE_ADMIN,
+    control::op::TAKE_ADMIN,
     control::op::KEY_LEVEL,
     control::op::TAKEOVER_DELAY,
     "ttl",

@@ -177,6 +177,11 @@ struct Device: Equatable, Identifiable, Sendable {
     /// unmutes it.
     var muted = false
     var mutedUntilMS: Int64 = 0
+    /// What this Mac may do to it now, as the service says (the app API's
+    /// Device.actions: "rename", "remove", "mute", "unmute", "make_hub",
+    /// "stop_hub", "make_admin", "take_admin", "freeze", "thaw"): the card
+    /// shows these buttons and no others.
+    var actions: Set<String> = []
 
     init(id: String, name: String, role: Cbb_Api_V1_DeviceKind = .computer, caps: [String] = [], os: String? = nil) {
         (self.id, self.name, self.role, self.caps, self.os) = (id, name, role, caps, os)
@@ -208,6 +213,7 @@ struct Device: Equatable, Identifiable, Sendable {
         mode = text(d.mode)
         muted = d.standing.muted
         mutedUntilMS = Int64(clamping: d.standing.mutedUntilMs)
+        actions = Set(d.actions)
     }
 
     /// A computer or small device, which runs cbb, as opposed to a phone or
@@ -216,4 +222,7 @@ struct Device: Equatable, Identifiable, Sendable {
 
     /// Whether it is a member with the capability c.
     func can(_ c: String) -> Bool { isMember && caps.contains(c) }
+
+    /// Whether this Mac may take the action on it now (actions).
+    func may(_ action: String) -> Bool { actions.contains(action) }
 }

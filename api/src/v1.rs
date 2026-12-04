@@ -1201,6 +1201,13 @@ pub struct Device {
     /// "retro" or "other"); empty when it says none or is not connected.
     #[prost(string, tag = "29")]
     pub form: ::prost::alloc::string::String,
+    /// What this device may do to it now, as the records and its state allow,
+    /// so that a screen shows exactly these actions and no others: "rename",
+    /// "remove", "mute", "unmute", "make_hub", "stop_hub", "make_admin",
+    /// "take_admin", "freeze" and "thaw"; a name this version does not know
+    /// is left out by a screen.
+    #[prost(string, repeated, tag = "30")]
+    pub actions: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 /// What a device may do in the group.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1697,6 +1704,18 @@ pub struct AdminsMake {
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct AdminsMakeResult {
+    #[prost(message, optional, tag = "1")]
+    pub device: ::core::option::Option<DeviceRef>,
+}
+/// admins.take (core 0.6, the main device): take a device's admin rights
+/// back; it stays a member, and its admin key signs nothing any more.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct AdminsTake {
+    #[prost(bytes = "vec", tag = "1")]
+    pub device: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct AdminsTakeResult {
     #[prost(message, optional, tag = "1")]
     pub device: ::core::option::Option<DeviceRef>,
 }
@@ -2836,7 +2855,7 @@ pub struct Request {
     pub auth: ::prost::alloc::string::String,
     #[prost(
         oneof = "request::Op",
-        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 40, 41, 42, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 67, 70, 71, 72, 73, 80, 81, 82, 83, 90, 91, 92, 93, 100, 101, 102, 103, 104, 105, 110, 111, 112, 113, 114, 120, 121, 122, 200, 201, 202, 204, 205, 206, 210, 211, 212, 213, 214, 220, 221, 222, 223, 230, 231, 232, 233, 234, 235, 236, 237, 240, 241, 250, 251, 252, 253, 254, 255, 256, 257, 260, 261"
+        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 40, 41, 42, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 67, 70, 71, 72, 73, 80, 81, 82, 83, 84, 90, 91, 92, 93, 100, 101, 102, 103, 104, 105, 110, 111, 112, 113, 114, 120, 121, 122, 200, 201, 202, 204, 205, 206, 210, 211, 212, 213, 214, 220, 221, 222, 223, 230, 231, 232, 233, 234, 235, 236, 237, 240, 241, 250, 251, 252, 253, 254, 255, 256, 257, 260, 261"
     )]
     pub op: ::core::option::Option<request::Op>,
 }
@@ -2922,6 +2941,8 @@ pub mod request {
         AdminsThaw(super::AdminsThaw),
         #[prost(message, tag = "83")]
         AdminsResolve(super::AdminsResolve),
+        #[prost(message, tag = "84")]
+        AdminsTake(super::AdminsTake),
         #[prost(message, tag = "90")]
         CommandSend(super::CommandSend),
         #[prost(message, tag = "91")]
@@ -3039,7 +3060,7 @@ pub struct Response {
     pub id: u64,
     #[prost(
         oneof = "response::Result",
-        tags = "2, 3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 40, 41, 43, 44, 45, 60, 61, 62, 63, 64, 70, 71, 80, 81, 82, 90, 91, 100, 101, 110, 111, 112, 120, 121, 122, 200, 201, 210, 211, 212, 213, 221, 222, 223, 230, 231, 232, 233, 235, 236, 237, 240, 250, 251, 253, 256, 257, 260"
+        tags = "2, 3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 40, 41, 43, 44, 45, 60, 61, 62, 63, 64, 70, 71, 80, 81, 82, 83, 90, 91, 100, 101, 110, 111, 112, 120, 121, 122, 200, 201, 210, 211, 212, 213, 221, 222, 223, 230, 231, 232, 233, 235, 236, 237, 240, 250, 251, 253, 256, 257, 260"
     )]
     pub result: ::core::option::Option<response::Result>,
 }
@@ -3101,6 +3122,8 @@ pub mod response {
         AdminsFreeze(super::AdminsFreezeResult),
         #[prost(message, tag = "82")]
         AdminsResolve(super::AdminsResolveResult),
+        #[prost(message, tag = "83")]
+        AdminsTake(super::AdminsTakeResult),
         #[prost(message, tag = "90")]
         CommandSend(super::CommandSendResult),
         #[prost(message, tag = "91")]

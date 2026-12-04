@@ -130,6 +130,8 @@
  "CBB: change where the group's devices must keep their keys.": "CBB：更改群组设备必须保存密钥的位置。",
  "CBB: change how long a takeover of the group waits.": "CBB：更改接管群组的等待时间。",
  "CBB: make a device an admin of the group.": "CBB：将设备设为群组管理员。",
+ "CBB: take a device's admin rights back.": "CBB：收回某台设备的管理员权限。",
+ "{} is no admin any more: it stays in the group.": "{} 不再是管理员：它仍在群组中。",
  "CBB: admit a new device to the group.": "CBB：让新设备加入群组。",
  "CBB: join this computer to a group.": "CBB：将这台电脑加入群组。",
  "CBB: admit new devices to the group by an invitation.": "CBB：通过邀请让新设备加入群组。",

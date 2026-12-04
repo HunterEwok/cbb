@@ -312,6 +312,34 @@ pub fn make_admin(
     Ok((d, out.map_err(|e| Error::msg(format!("cannot make the device an admin: {e}")))?))
 }
 
+/// On the group's root, takes a device's admin key back with the core's
+/// take-back (`RecordSet::take_back`, docs/protocol.md, section 10): the
+/// device stays a member without the key, what the key signed that the
+/// root holds still counts, and the key is never an admin's again; the
+/// device offers a new one at its next pairing.
+pub fn take_admin(
+    set: &mut RecordSet,
+    signer: &dyn ExternalKey,
+    target: &str,
+    now_ms: u64,
+) -> Result<(DeviceState, Vec<Record>)> {
+    let st = set.state();
+    let d = find(&st, target)?.clone();
+    if Some(d.id) == st.root_device {
+        return Err(Error::msg(format!("{} holds the group's root, which has no admin rights to take", d.name)));
+    }
+    if st.roots.last() != Some(&Key::es256(signer.public()).hash()) {
+        return Err(Error::msg("only the group's main device takes admin rights back"));
+    }
+    let Some(admin) = d.admin else {
+        return Err(Error::msg(format!("{} is no admin", d.name)));
+    };
+    // The core's take-back: the root's checkpoint, then the device without
+    // the key, which is never an admin again.
+    let out = set.take_back(&st, signer, &admin, now_ms).map(|r| vec![r]);
+    Ok((d, out.map_err(|e| Error::msg(format!("cannot take the admin rights back: {e}")))?))
+}
+
 /// On the group's root (signer holds the current root key), writes the
 /// device record of a watch (docs/protocol.md, section 10, "Watches"):
 /// it reads through its phone, its admin key is `admin`, the one the
