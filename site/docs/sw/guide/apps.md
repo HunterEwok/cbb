@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 4fff371a926e -->
+<!-- source: b3346cf48765 -->
 # Programu
 
 Kwa yeyote anayetumia programu za Connect Beyond Borders kwenye simu, kompyuta kibao, saa, TV, au kompyuta. Kwa kusakinisha huduma ya chinichini kwenye kompyuta, vipanga njia, na seva, tazama [Kusakinisha](install.md). Kwa maelezo ya kihandisi, tazama [Vipimo vya programu](../apps.md).
@@ -41,6 +41,8 @@ Skrini ya **Mwanzo** huonyesha vifaa vingapi viko mtandaoni pamoja na swichi mbi
 
 - **Sawazisha** (ikoni ya nyumba): Gusa ili kuzima au kuwasha usawazishaji kwa simu hii. Gusa na ushikilie ili kusitisha usawazishaji kwa dakika 15, saa 1, saa 8, au hadi ukiwashe tena. Wakati usawazishaji umezimwa, ubao wako wa kunakili unabaki wa faragha kwenye simu hii.
 - **Kila mahali** (ikoni ya dunia): Huwasha au kuzima usawazishaji ukiwa mbali na nyumbani. Wakati **Sawazisha** imezimwa, **Kila mahali** husubiri hadi uwashe **Sawazisha** tena.
+
+Kwenye iPhone na iPad swichi hizo mbili zinaitwa **Nyumbani** (ikoni ya Wi-Fi) na **Mbali na nyumbani** (dunia), na kitu kinapoacha kusawazisha, **Kwa nini haisawazishi** huonekana chini yake na kueleza la kufanya.
 
 Chini ya kichwa, **Mwanzo** huonyesha taarifa zozote za kikundi, nakala ya karibuni iliyopokelewa (ikiwa na kitufe cha **Nakili** ili kuiweka tena kwenye ubao wako wa kunakili), na vifaa vya kikundi chako kama vigae au orodha. Kila kigae cha kifaa huonyesha hali yake ya mtandaoni kama kitone na pia kama maandishi kwenye ukurasa wake wa maelezo.
 
@@ -99,15 +101,15 @@ Mipangilio ya msingi huonekana kwanza kwenye skrini ya **Mipangilio**:
 
 - **Mwonekano na mandhari:** Chagua mwonekano wa **Mfumo**, **Giza**, au **Mwanga** na mojawapo ya **mandhari kumi na moja** (Ubao, Ramani, Sahihi, Kioo, Laini, Uswisi, Maunzi, Art Deco, Kioo kiowevu, Terminal, na Zamani). Android 12 na mpya zaidi pia hutoa **Material You** (rangi za mandhari ya skrini); Aurora OS hufuata mandhari ya mfumo.
 - **Lugha:** Fuata lugha ya mfumo au chagua kutoka lugha nane: Kiingereza, Kichina (Kilichorahisishwa), Kihispania, Kirusi, Kiarabu, Kiswahili, Kiebrania, na Kihindi. Kiarabu na Kiebrania hupanga kiolesura kutoka kulia kwenda kushoto.
-- **Arifa:** Washa au zima swichi moja moja kwa vifaa vinavyojiunga au kuondoka, mabadiliko ya wasimamizi, ugandishaji, mabadiliko ya kifaa kikuu, na matatizo ya muunganisho wa kitovu. Kwenye iPhone na Android, **Niarifu programu ikiwa imefungwa** (imezimwa hadi uiwashe) huwasha arifa zilizofungwa zinazoiamsha simu bila kufichua nakala zako; swichi hiyo husema kile ambacho Apple au Google na huduma ya arifa za kusukuma ya mradi hupata kujua.
+- **Arifa:** Washa au zima swichi moja moja kwa vifaa vinavyojiunga au kuondoka, mabadiliko ya wasimamizi, ugandishaji, mabadiliko ya kifaa kikuu, na matatizo ya muunganisho wa kitovu (kwenye iPhone, chini ya **Mipangilio ya kina**, **Niarifu wakati**). Kwenye Android, **Niarifu programu ikiwa imefungwa**, na kwenye iPhone **Arifa za push**, imezimwa hadi uiwashe, huwasha arifa zilizofungwa zinazoiamsha simu bila kufichua nakala zako; swichi hiyo husema kile ambacho Apple au Google na huduma ya arifa za kusukuma ya mradi hupata kujua. Kwenye iPhone, **Mipangilio ya arifa katika iOS** hufungua mipangilio ya mfumo kwa sauti na mabango ya programu.
 - **Ufunguo wa urejeshaji** (kwenye kifaa kikuu) au **Hamishia kikundi kwenye simu hii** (kwenye simu nyingine).
-- **Ondoka kwenye kikundi:** Hufuta funguo za simu hii na data ya kikundi huku ikibakiza mapendeleo yako.
+- **Ondoka kwenye kikundi:** Hufuta funguo za simu hii na data ya kikundi huku ikibakiza mapendeleo yako. Ikiwa simu hii ndiyo kifaa kikuu na bado kuna vifaa vingine, huuliza tena na kuvitaja kwa majina, kisha huviondoa vyote na kuondoka. Vifaa vilivyowashwa hupata habari mara moja; vilivyozimwa hubaki na kikundi hadi uondoke kwenye kila kimoja.
 - **Kuhusu na maelezo ya hitilafu:** Gusa safu ya **Toleo** mara saba ili kufichua **Onyesha maelezo ya hitilafu**, ambayo huonyesha chanzo chini ya ujumbe mfupi wa hitilafu unaporipoti tatizo. Kwenye Android (APK ya toleo kamili), **Kuhusu** pia hujumuisha ukaguzi wa masasisho na mipangilio ya masasisho ya kiotomatiki.
 
 Washa **Mipangilio ya kina** ili kufikia:
 
-- **Kwa nini haisawazishi:** Hueleza kwa maneno rahisi kwa nini kifaa hiki hakisawazishi na la kufanya baadaye.
-- **Mbali na nyumbani** na **Relei pofu:** Huonyesha hali ya handaki na huruhusu kifaa kikuu kusanidi relei pofu kwa vikundi visivyo na kitovu ([Mbali na nyumbani](away-from-home.md)).
+- **Kwa nini haisawazishi:** Hueleza kwa maneno rahisi kwa nini kifaa hiki hakisawazishi na la kufanya baadaye (kwenye iPhone na iPad iko kwenye **Mwanzo** badala yake, wakati kuna hitilafu).
+- **Mbali na nyumbani** na **Relei pofu:** Huonyesha hali ya handaki na huruhusu kifaa kikuu kusanidi relei pofu kwa vikundi visivyo na kitovu ([Mbali na nyumbani](away-from-home.md)). Kwenye iPhone ziko nyuma ya swichi yake yenyewe, **Relei na kisambazaji**.
 - **Kikundi** (wasimamizi pekee): Weka **Muda wa nakala** (dakika 1 hadi saa 1; dakika 5 kwa chaguo-msingi), **Muda wa siri** (sekunde 5 hadi dakika 1; sekunde 60 kwa chaguo-msingi), na **Funguo za msimamizi** (kiwango cha funguo cha kikundi, kwenye kifaa kikuu).
 - **Maabara** (Android, Aurora OS, na HarmonyOS): Vipengele vya majaribio kama kibodi ya Bluetooth ([Maabara](lab.md)).
 
@@ -125,7 +127,9 @@ Programu za **Apple Watch**, **Wear OS**, na **saa ya HarmonyOS** hufanya kazi k
 
 - Vifaa vingapi viko mtandaoni na orodha ya vifaa (iliyopangwa kulingana na mikusanyiko ya simu yako)
 - Matukio ya karibuni ya kikundi
-- Swichi za simu yako za **Sawazisha** (nyumba) na **Kila mahali** (dunia)
+- Swichi za simu yako za **Sawazisha** (nyumba) na **Kila mahali** (dunia), zinazoitwa **Nyumbani** na **Mbali na nyumbani** kwenye Apple Watch
+
+Kwenye Apple Watch kila kifaa hufungua kadi yake, ambapo vitendo vya msimamizi na kitovu vya iPhone (kukifanya msimamizi au kitovu, au kurudisha hilo) huiomba iPhone yako ivifanye; fungua CBB kwenye iPhone ikiwa saa inasema hivyo.
 
 ## Programu za kompyuta
 
@@ -138,6 +142,6 @@ Programu zote mbili za kompyuta hutoa:
 - **Kuanza na kuoanisha:** Isipokuwa kwenye kikundi, hutoa **Unda kikundi**, **Jiunge na kikundi**, **Jiunge kwa mwaliko**, na **Hamishia kikundi kwenye kompyuta hii** (kwa kutumia ufunguo wa urejeshaji). Ikiwa kwenye kikundi kama msimamizi, **+** hufungua dirisha la kuoanisha (msimbo wa QR na tarakimu sita) au hutuma mwaliko.
 - **Vidhibiti vya msimamizi na kitovu:** Hukuruhusu kubadilisha jina, kunyamazisha, kugandisha, kuondoa, kupandisha cheo wasimamizi, kusanidi kompyuta kama kitovu (ikiwemo mipangilio ya AmneziaWG, VLESS, na kisambazaji), na kurekebisha muda wa nakala na viwango vya funguo vya kikundi. Vitendo vinavyobadilisha kikundi huomba nywila yako ya msimamizi wa mfumo au uthibitisho wa mfumo (Touch ID, Windows Hello, au polkit).
 - **Kubandika kwa mbali kwenye macOS:** Programu ya Mac hufanya kazi kama kipokeaji cha kubandika kwa mbali ikiwa wazi, mara unapoiwekea ruhusa ya Ufikivu katika **Mipangilio ya Mfumo > Faragha na Usalama > Ufikivu**.
-- **Mipangilio:** Mwonekano, mandhari zote kumi na moja, lugha nane, **Fungua wakati wa kuingia**, **Mipangilio ya kina** (ikiwemo **Kwa nini haisawazishi**), na **Onyesha maelezo ya hitilafu** (kubofya mara saba kwenye toleo).
+- **Mipangilio:** Mwonekano, mandhari zote kumi na moja, lugha nane, **Fungua wakati wa kuingia**, **Mipangilio ya kina** (kwenye programu ya trei ikiwemo **Kwa nini haisawazishi**), na **Onyesha maelezo ya hitilafu** (kubofya mara saba kwenye toleo). Programu ya Mac huonyesha **Kwa nini haisawazishi** kwenye dirisha lake wakati kuna hitilafu, na upau wake wa menyu na dirisha hutumia swichi za **Nyumbani** na **Mbali na nyumbani**.
 
 Kitu kisipofanya kazi kama inavyotarajiwa, tazama [Utatuzi wa matatizo](troubleshooting.md).

@@ -212,6 +212,8 @@ public:
     void pollDevices();
     // Brings where sync away from home and the relay stand up to date.
     void pollAway();
+    // A device's name as the group's devices list it, else its ID.
+    QString deviceName(const QString &id) const;
 
 private:
     void onEvent(const QByteArray &bytes);
@@ -223,8 +225,6 @@ private:
     bool ask(cbb_api_v1_Request &request, Api::Response &response, Failure *failure) const;
     void write(const QString &text, bool secret, qint64 ttlMs);
     void pollPeers();
-    // A device's name as the group's devices list it, else its ID.
-    QString deviceName(const QString &id) const;
     void setLast(const QString &text, bool secret);
     void showError(const Failure &failure);
     // Takes the group's copy: a text into the clipboard, images or files
