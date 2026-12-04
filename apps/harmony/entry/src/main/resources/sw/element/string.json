@@ -325,6 +325,7 @@
     {"name": "relay_paused", "value": "Inasubiri: relei hufanya kazi wakati programu inasawazisha."},
     {"name": "relay_title", "value": "Relei pofu"},
     {"name": "relay_with", "value": "Kwenye relei; vifaa vya kikundi vilivyopo: %1$d."},
+    {"name": "removed_self_left", "value": "Simu hii imeondolewa kwenye kikundi. Inaweza kujiunga na kikundi tena."},
     {"name": "removed_self_text", "value": "Vifaa vya kikundi vinakikataa sasa. Ondoka kwenye kikundi ili kufuta funguo zake hapa; kisha kinaweza kujiunga na kikundi tena."},
     {"name": "removed_self_title", "value": "Simu hii imeondolewa kwenye kikundi"},
     {"name": "root_changed_body", "value": "%1$s sasa ni kifaa kikuu cha kikundi, mahali pa %2$s."},

@@ -3167,6 +3167,12 @@ impl RecordSet {
             .max()
     }
 
+    /// Whether a root took the admin key a back or removed it: such a key
+    /// is never an admin's again, and its device makes a new one.
+    pub fn admin_key_taken_back(&self, state: &State, a: &KeyHash) -> bool {
+        self.taken_back(state).contains(a)
+    }
+
     /// The admin keys a root took back or removed, from the root records
     /// the set holds: a key a root's device record named that no device
     /// of state holds now. Such a key is never an admin again.

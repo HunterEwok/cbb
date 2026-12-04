@@ -19,6 +19,8 @@
 #include <QMimeDatabase>
 #include <QStandardPaths>
 
+#include <algorithm>
+
 namespace {
 
 // The most bytes the phone fetches of a copy, or sends of shared files.
@@ -945,13 +947,19 @@ void Member::pollDevices()
         m_peers = peers;
         emit changed();
     }
-    if (devices != m_devices || why != m_why || groupState != m_groupState || notices != m_notices) {
+    const bool removed = !devices.isEmpty()
+        && std::none_of(devices.cbegin(), devices.cend(), [](const QVariant &d) { return d.toMap().value(QStringLiteral("self")).toBool(); });
+    m_removedReads = removed ? m_removedReads + 1 : 0;
+    if (devices != m_devices || why != m_why || groupState != m_groupState || notices != m_notices || removed != m_removed) {
+        m_removed = removed;
         m_devices = devices;
         m_why = why;
         m_groupState = groupState;
         m_notices = notices;
         emit devicesChanged();
     }
+    if (m_removedReads == 2)
+        emit leaveDue();
 }
 
 void Member::dismissNotice(const QString &id)

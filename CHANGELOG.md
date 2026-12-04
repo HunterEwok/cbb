@@ -65,6 +65,9 @@ All notable changes to cbb are documented in this file. The format follows
   MASVS self-check.
 
 ### Changed
+- A device that the group removed leaves the group by itself: it deletes the group's keys and
+  files and is ready to join again (a computer's service, and the iPhone, Android, Aurora and
+  HarmonyOS apps, which say so on their start screen).
 - Records and commands are signed over their whole message through the key (a watch's key
   sees what it signs), and the core checks each signature an outside key gives before it
   uses it.
@@ -168,6 +171,13 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- After the main device took a computer's admin rights back, **Make it an admin** works again
+  without pairing it again: the computer makes a new admin key at once and offers it to the main
+  device (message `admin-offer`, t 31). **Make it a hub** works for that computer too: the main
+  device names it among the hubs first.
+- An admin action the group's rules refuse now says so ("The group does not allow this now."),
+  with the rule's words in the error details, instead of asking to pair the computer again.
+- The Aurora app shows again that the group removed this phone.
 - A phone shows a computer that a hub command made a hub as a hub, with **Stop being a hub**,
   as the computers do, not only one the main device's hubs record names.
 - A remote paste the device refuses because it is locked, no one is at it, Enter is not allowed

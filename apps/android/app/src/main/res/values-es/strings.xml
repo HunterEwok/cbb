@@ -120,6 +120,7 @@
     <string name="error_details_switch">Mostrar detalles de los errores</string>
     <string name="error_file_key">Este ordenador guarda sus claves en un archivo. Hazlo antes administrador en su página, que avisa de lo que eso significa.</string>
     <string name="error_generic">Algo salió mal. Vuelve a intentarlo.</string>
+    <string name="error_group_refused">El grupo no lo permite ahora.</string>
     <string name="error_hub_unreachable">El hub del grupo no respondió. Comprueba que la invitación sigue siendo válida y que el hub está encendido, y vuelve a intentarlo.</string>
     <string name="error_image_too_large">Esta imagen ocupa más de 100 MB, así que se queda en el ordenador.</string>
     <string name="error_image_unavailable">No se pudo obtener la imagen de los ordenadores. Cópiala allí de nuevo y vuelve a intentarlo.</string>
@@ -464,6 +465,7 @@
     <string name="remove_body">Ya no se sincronizará con tus dispositivos. Para añadirlo de nuevo, vuelve a escanear su código QR.</string>
     <string name="remove_title">¿Quitar %1$s?</string>
     <string name="removed">Quitado. Los demás dispositivos lo rechazan a partir de ahora.</string>
+    <string name="removed_self_left">Este teléfono se quitó del grupo. Puede unirse a un grupo de nuevo.</string>
     <string name="removed_self_text">Los dispositivos del grupo lo rechazan ahora. Abandona el grupo para borrar sus claves aquí; después podrá unirse de nuevo a un grupo.</string>
     <string name="removed_self_title">Este teléfono se quitó del grupo</string>
     <string name="rename">Renombrar</string>

@@ -18,6 +18,10 @@
         <source>There is nothing to send: no file could be read.</source>
         <translation>भेजने को कुछ नहीं: कोई फ़ाइल पढ़ी नहीं जा सकी।</translation>
     </message>
+    <message>
+        <source>This phone was removed from the group. It can join a group again.</source>
+        <translation>यह फ़ोन समूह से हटा दिया गया। यह फिर से किसी समूह से जुड़ सकता है।</translation>
+    </message>
 </context>
 <context>
     <name>ArrangePage</name>

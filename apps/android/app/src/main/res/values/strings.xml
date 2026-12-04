@@ -122,6 +122,7 @@
     <string name="error_details_switch">Show error details</string>
     <string name="error_file_key">This computer keeps its keys in a file. Make it an admin first on its page, which warns what that means.</string>
     <string name="error_generic">Something went wrong. Try again.</string>
+    <string name="error_group_refused">The group does not allow this now.</string>
     <string name="error_hub_unreachable">The group\'s hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</string>
     <string name="error_image_too_large">This image is larger than 100 MB, so it stays on the computer.</string>
     <string name="error_image_unavailable">Could not get the image from the computers. Copy it there again, then try again.</string>
@@ -467,6 +468,7 @@
     <string name="remove_body">It will no longer sync with your devices. To add it again, scan its QR code again.</string>
     <string name="remove_title">Remove %1$s?</string>
     <string name="removed">Removed. The other devices refuse it from now on.</string>
+    <string name="removed_self_left">This phone was removed from the group. It can join a group again.</string>
     <string name="removed_self_text">The group\'s devices refuse it now. Leave the group to delete its keys here; then it can join a group again.</string>
     <string name="removed_self_title">This phone was removed from the group</string>
     <string name="rename">Rename</string>

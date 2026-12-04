@@ -325,6 +325,7 @@
     {"name": "relay_paused", "value": "等待中：应用同步时中继才工作。"},
     {"name": "relay_title", "value": "盲中继"},
     {"name": "relay_with", "value": "在中继处；群组在那里的设备：%1$d。"},
+    {"name": "removed_self_left", "value": "这部手机已从群组中移除。它可以再次加入群组。"},
     {"name": "removed_self_text", "value": "群组的设备现在拒绝它。退出群组即可删除这里的密钥；之后它可以重新加入群组。"},
     {"name": "removed_self_title", "value": "这部手机已从群组中移除"},
     {"name": "root_changed_body", "value": "%1$s 现在是群组的主设备，取代了 %2$s。"},

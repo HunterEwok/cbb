@@ -28,6 +28,8 @@ pub const LABEL_SERVER_CARD: &str = "cbb server card v1";
 pub const LABEL_BEACON: &str = "cbb beacon v1";
 /// The admin key's proof at pairing.
 pub const LABEL_ADMIN_POP: &str = "cbb admin pop v1";
+/// The admin key's proof in an offer to the root.
+pub const LABEL_ADMIN_OFFER: &str = "cbb admin offer v1";
 /// The copy header hash `h`.
 pub const LABEL_COPY: &str = "cbb copy v2";
 /// The copy signature.

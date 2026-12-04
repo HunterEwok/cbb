@@ -120,9 +120,22 @@ class AppModel(private val app: Context) {
     var isRoot by mutableStateOf(false)
         private set
 
-    /** The group removed this phone; the app offers to leave. */
+    /**
+     * The group removed this phone. The app then leaves the group by itself
+     * (D-141): it deletes the group's keys and files and goes back to Start,
+     * ready to join again. The card on Home offers Leave only when that failed.
+     */
     var removed by mutableStateOf(false)
         private set
+
+    /**
+     * How many refreshes in a row saw this phone removed: one is not enough
+     * to delete its keys, as a list read in the middle of a change could lack it for a moment.
+     */
+    private var removedSeen = 0
+
+    /** A leave of a removed phone is under way. */
+    private var leavingRemoved = false
 
     /** The member's notices about the group (docs/apps.md, "Notices"), on Home. */
     var notices by mutableStateOf<List<Notice>>(emptyList())
@@ -593,6 +606,27 @@ class AppModel(private val app: Context) {
     suspend fun refresh() {
         if (showcasing) return
         update()
+        leaveIfRemoved()
+    }
+
+    /**
+     * Leaves the group once two refreshes in a row saw this phone removed
+     * (D-141): the group's devices refuse it, so its keys are of no more use,
+     * and the phone is ready to join a group again.
+     */
+    private suspend fun leaveIfRemoved() {
+        removedSeen = if (removed) removedSeen + 1 else 0
+        if (removedSeen < 2 || leavingRemoved || busy) return
+        leavingRemoved = true
+        try {
+            Log.i(TAG, "this phone was removed from its group: it leaves the group")
+            if (leave()) {
+                removedSeen = 0
+                message = Note(R.string.removed_self_left)
+            }
+        } finally {
+            leavingRemoved = false
+        }
     }
 
     /** Home shows a made-up group (showcase), and the live group is not read. */
@@ -1331,6 +1365,7 @@ class AppModel(private val app: Context) {
             is Engine.Failure -> when {
                 e.code == "join/not_invite" -> R.string.invitation_not_one
                 e.code.startsWith("rights/") -> R.string.error_not_admin
+                e.code == "group/refused" -> R.string.error_group_refused
                 e.error.kind == cbb.api.v1.Error.Kind.UNAVAILABLE -> R.string.error_unreachable
                 e.error.kind == cbb.api.v1.Error.Kind.REFUSED -> R.string.error_refused
                 else -> R.string.error_generic

@@ -253,8 +253,10 @@ In the user interface, the device that holds the group's root key is called the 
      HarmonyOS prompt or the Aurora admin PIN), the devices connected at that moment learn it, and
      the app says which devices were off and keep the group until each one leaves it. The Mac app
      and the tray app ask the same. If leaving fails, the app shows why. When group
-     records revoke this phone, Home displays **This phone was removed from the group** with the
-     same leave button.
+     records revoke this phone, the app leaves the group by itself once two reads in a row show it
+     (D-141), and the start screen says **This phone was removed from the group. It can join a
+     group again.** Only when that leave fails does Home display **This phone was removed from the
+     group** with the same leave button. A computer's service leaves the same way.
 
 Errors appear inline as a single plain-language line with the next step rather than blocking modal
 dialogs.

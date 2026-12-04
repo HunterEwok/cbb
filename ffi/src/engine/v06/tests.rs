@@ -250,11 +250,11 @@ fn a_phone_makes_a_group_and_works_in_it() {
     let none = c.call(Op::AdminsResolve(Default::default())).unwrap_err();
     assert_eq!(
         (none.code.as_str(), none.message.as_str()),
-        ("core/refused", "no key of the group signed two histories")
+        ("group/refused", "no key of the group signed two histories")
     );
 
     let gone = c.call(Op::MembersRemove(api::MembersRemove { device: vec![9; 16] })).unwrap_err();
-    assert_eq!((gone.code.as_str(), gone.kind), ("core/refused", api::error::Kind::Refused as i32));
+    assert_eq!((gone.code.as_str(), gone.kind), ("group/refused", api::error::Kind::Refused as i32));
     let alone = c.call(Op::GroupLeave(Default::default()));
     assert!(alone.is_ok(), "the main device leaves when it is alone: {alone:?}");
     assert!(!c.hello().in_group);

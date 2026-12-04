@@ -268,6 +268,10 @@ impl Service {
                     let now = crate::uptime::wall_ms().max(0) as u64;
                     live.mesh.write(|set, k| writers::set_forward_only(set, k, &h.device, now))?;
                 }
+                if live.mesh.is_root() {
+                    let now = crate::uptime::wall_ms().max(0) as u64;
+                    live.mesh.write(|set, k| writers::name_hub(set, k, &h.device, now))?;
+                }
                 let o = self.hub_order_for(live, &h.device, &h.addrs, (&h.forwarder, &h.forwarder_key))?;
                 let name = self.live_order_after_records(live, &h.device, &o)?;
                 note_forwarders(live, &h.device, &o)?;

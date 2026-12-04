@@ -320,14 +320,9 @@ fn hub_commands_reach_a_member() {
     let g = group(&["root", "desk"]);
     let (root, desk) = (&g[0], &g[1]);
     let port = || std::net::UdpSocket::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
-    // A device the records do not make a hub is refused before anything goes.
-    has(
-        &root.err(true, json!({"op": "away", "name": "hub", "device": "desk", "addrs": ["127.0.0.1:9"]})),
-        "do not make desk a hub",
-    );
-    root.ok(true, json!({"op": "hubs", "hubs": ["root", "desk"]}));
-    // Desk has sync away from home off: it refuses, with why, once it took
-    // the hubs record.
+    // The root names desk among its hubs as it makes it one (D-141); desk
+    // has sync away from home off: it refuses, with why, once it took the
+    // hubs record.
     let off = json!({"op": "away", "name": "hub", "device": "desk", "addrs": [format!("127.0.0.1:{}", port())]});
     wait_for(
         "desk refuses for sync away from home",
@@ -578,8 +573,8 @@ fn leaves_the_group() {
 }
 
 /// The root leaves with force by removing every other device first: those
-/// connected take their removal before it goes, and say why they no longer
-/// sync.
+/// connected take their removal before it goes, and leave the group by
+/// themselves (D-141).
 #[test]
 fn the_root_leaves_with_force() {
     let mut g = group(&["root", "desk", "lap"]);
@@ -596,12 +591,10 @@ fn the_root_leaves_with_force() {
     assert_eq!(names("reached"), ["desk", "lap"], "both were connected");
     g[0].wait_exit(Duration::from_secs(20));
     assert!(!g[0].state().join("identity.json").exists());
-    for m in &g[1..] {
-        wait_for(
-            &format!("{} to say it was removed", m.name),
-            || m.status()["why"].as_array().is_some_and(|w| w.iter().any(|r| r["code"] == "removed")).then_some(()),
-            || m.log(),
-        );
+    for m in &mut g[1..] {
+        m.wait_exit(Duration::from_secs(20));
+        assert!(!m.state().join("identity.json").exists(), "{} left its group", m.name);
+        assert!(m.log().contains("was removed from the group"), "{}", m.log());
     }
 }
 

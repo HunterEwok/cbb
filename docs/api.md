@@ -107,7 +107,9 @@ sealed under (one kept in the clear is wrapped at the next open), so that the fo
 opens nothing. The iPhone app also keeps its folders out of the device's backups. Its `engine.hello` names core `0.6` and place
 `inapp`, with `media.send`, `media.receive`, `group.admins`, `qr.read`, `group.create` when the
 app gave a key for the main device, and what the host provides. A refusal of the core 0.6
-arrives as `core/refused`, a failure as `core/failed`, with the core's message in `details`;
+arrives as `core/refused`, a failure as `core/failed`, with the core's message in `details`; a
+change of the group the group's rules refuse (an admin action the records do not allow now)
+arrives as `group/refused`, so that the app does not take it for a refused pairing;
 operations a phone does not have on this core (settings, join requests, quick actions, the
 computer's own functions) answer `engine/unavailable`. It keeps its bug reports in
 `EngineConfig.dir` and hands their posts to the app ([Bug reports](#bug-reports)).

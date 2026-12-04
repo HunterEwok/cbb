@@ -325,6 +325,7 @@
     {"name": "relay_paused", "value": "Esperando: el relé funciona mientras la app sincroniza."},
     {"name": "relay_title", "value": "Relé ciego"},
     {"name": "relay_with", "value": "En el relé; dispositivos del grupo allí: %1$d."},
+    {"name": "removed_self_left", "value": "Este teléfono se quitó del grupo. Puede unirse a un grupo de nuevo."},
     {"name": "removed_self_text", "value": "Los dispositivos del grupo lo rechazan ahora. Abandona el grupo para borrar sus claves aquí; después podrá unirse de nuevo a un grupo."},
     {"name": "removed_self_title", "value": "Este teléfono se quitó del grupo"},
     {"name": "root_changed_body", "value": "%1$s es ahora el dispositivo principal del grupo, en lugar de %2$s."},

@@ -184,6 +184,50 @@ impl Service {
             }));
         }
         {
+            // What the records say of this device's own keys (D-141): an
+            // admin key the root took back is forgotten and a new one made
+            // at once, which the restarted member offers the root; a device
+            // the group removed leaves the group and restarts in none,
+            // ready to join again with new keys. Off the set's lock, once.
+            let (w, log, dir) = (Arc::downgrade(&live), log.clone(), self.state_dir.clone());
+            let once = Arc::new(std::sync::atomic::AtomicBool::new(false));
+            live.on_own(Box::new(move |news| {
+                if once.swap(true, Ordering::SeqCst) {
+                    return;
+                }
+                let (w, log, dir) = (w.clone(), log.clone(), dir.clone());
+                std::thread::spawn(move || {
+                    let done = match news {
+                        live::OwnNews::AdminTakenBack => renew_admin_key(&dir).map(|made| {
+                            log(if made {
+                                "cbb: the root took this device's admin key back: it is forgotten, and a new one is made for the root to make this device an admin again; it restarts to offer it"
+                            } else {
+                                "cbb: the root took this device's admin key back: it is forgotten; it restarts"
+                            });
+                            &RESTART
+                        }),
+                        live::OwnNews::Removed => {
+                            if let Some(l) = w.upgrade() {
+                                l.close();
+                            }
+                            crate::leave::leave_group(&dir).map(|()| {
+                                log("cbb: this device was removed from the group: it left it, its keys and the group's files are deleted; it restarts in no group, ready to join again");
+                                &LEFT
+                            })
+                        }
+                    };
+                    match done {
+                        Ok(flag) => {
+                            std::thread::sleep(RESTART_AFTER);
+                            flag.store(true, Ordering::SeqCst);
+                            STOP.store(true, Ordering::SeqCst);
+                        }
+                        Err(e) => log(&format!("cbb: {}", e.for_log())),
+                    }
+                });
+            }));
+        }
+        {
             let (l, log) = (live.clone(), log.clone());
             std::thread::spawn(move || {
                 while !l.is_closed() && !STOP.load(Ordering::SeqCst) {
@@ -840,6 +884,9 @@ impl Service {
     fn live_take_admin(&self, live: &Live, h: &Header) -> Result<Message> {
         let now = uptime::wall_ms().max(0) as u64;
         let (d, _) = live.mesh.write(|set, k| writers::take_admin(set, k, &h.device, now))?;
+        // The key is never an admin's again: the device offers a new one,
+        // and until then nothing makes it an admin.
+        crate::offered::forget(&self.state_dir, &id_text(&d.id))?;
         (self.log)(&format!("cbb: took the admin rights of {} ({}) back", d.name, id_text(&d.id)));
         Ok(control::reply(Header { name: d.name, done: true, ..Default::default() }, Vec::new()))
     }
@@ -1604,4 +1651,17 @@ fn live_conflicts(st: &cbb_core::records::State) -> Vec<control::Conflict> {
 fn update_command() -> String {
     let st = crate::update::load_state(&crate::update::paths().0).unwrap_or_default();
     crate::update::method_command(&crate::update::method(&st)).unwrap_or_default().to_string()
+}
+
+/// Forgets this device's admin key, which the root took back, and makes a
+/// new one where this device may hold one (`admin::keys_allowed`): true
+/// when it made one.
+fn renew_admin_key(dir: &std::path::Path) -> Result<bool> {
+    let mut own = Own::load(dir)?;
+    own.forget(dir, crate::own::Which::Admin)?;
+    if crate::admin::keys_allowed().is_err() {
+        return Ok(false);
+    }
+    own.make(dir, crate::own::Which::Admin)?;
+    Ok(true)
 }

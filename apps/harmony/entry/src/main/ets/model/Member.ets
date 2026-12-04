@@ -204,8 +204,14 @@ export class Member {
   @Trace rootChangedFrom: string = '';
   @Trace rootChangedTo: string = '';
   // The group removed this phone: its records, once it has some, no
-  // longer list it. Home then offers to leave.
+  // longer list it. The app then leaves the group by itself (D-141); Home
+  // offers Leave only when that failed.
   @Trace removed: boolean = false;
+  // Two reads in a row saw this phone removed: one is not enough to delete
+  // its keys, as a list read in the middle of a change could lack it for a
+  // moment. Main leaves the group when it turns true.
+  @Trace leaveDue: boolean = false;
+  private removedReads: number = 0;
   // The group's key level (proven, hardware or files), as its records set it.
   @Trace keyLevel: string = 'hardware';
   // The devices that offered this phone an admin key at pairing and are no
@@ -413,6 +419,8 @@ export class Member {
     this.mutedPeers = [];
     this.notices = [];
     this.removed = false;
+    this.leaveDue = false;
+    this.removedReads = 0;
     this.devices = [];
     this.why = [];
     this.view = { tiles: [] };
@@ -927,6 +935,10 @@ export class Member {
     const removed = devices.length > 0 && !devices.some((x: Device) => x.self === true);
     if (removed !== this.removed) {
       this.removed = removed;
+    }
+    this.removedReads = removed ? this.removedReads + 1 : 0;
+    if ((this.removedReads >= 2) !== this.leaveDue) {
+      this.leaveDue = this.removedReads >= 2;
     }
     const offers = (d.ok.devicesList?.devices ?? []).filter((x: cbb.api.v1.IDevice) => x.offersAdmin === true)
       .map((x: cbb.api.v1.IDevice) => hex(x.id));

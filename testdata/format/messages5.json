@@ -275,6 +275,20 @@
     "needed": true
    }
   ],
+  "admin-offer": [
+   {
+    "n": 2,
+    "rule": "admin-offer/admin",
+    "type": "key 1",
+    "needed": true
+   },
+   {
+    "n": 3,
+    "rule": "admin-offer/pop",
+    "type": "bytes 64",
+    "needed": true
+   }
+  ],
   "evidence/android": [
    {
     "n": 1,
@@ -379,7 +393,8 @@
   "18": "reach",
   "19": "evidence",
   "25": "entries",
-  "30": "want"
+  "30": "want",
+  "31": "admin-offer"
  },
  "take": [
   {

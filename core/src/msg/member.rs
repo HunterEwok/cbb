@@ -25,6 +25,7 @@ pub const T_REACH: u64 = 18;
 pub const T_EVIDENCE: u64 = 19;
 pub const T_ENTRIES: u64 = 25;
 pub const T_WANT: u64 = 30;
+pub const T_ADMIN_OFFER: u64 = 31;
 
 /// The most action names a hello offers.
 pub const MAX_ACTIONS: usize = 64;
@@ -148,6 +149,20 @@ pub static REACH: Table = Table {
     fields: &[f(2, "reach/devices", Ty::Set { of: &Ty::Bytes(16), max: crate::records::MAX_DEVICES }, false)],
 };
 
+/// `admin-offer` (t 31): from a device to the group's root, on its own
+/// connection: the admin key it offers now, in place of one the root took
+/// back or the one it offered when it paired, with the key's signature
+/// over the group and the device (`crate::join::sign_admin_offer`). The
+/// root keeps it as a pairing's offer, and makes the device an admin with
+/// it later.
+pub static ADMIN_OFFER: Table = Table {
+    shape: "admin-offer/shape",
+    fields: &[
+        f(2, "admin-offer/admin", Ty::Key(crate::format::Alg::Es256), true),
+        f(3, "admin-offer/pop", Ty::Bytes(64), true),
+    ],
+};
+
 /// `evidence` (t 19): an attestation of one of the sender's keys: its
 /// format, the hash of the key it attests (the sender's member key) and
 /// the format's data, a map of its own table ([`evidence_data`]).
@@ -249,7 +264,7 @@ pub fn evidence_data(format: u64, data: &[u8]) -> Result<crate::format::Value<'_
 }
 
 /// Every table of this file, for the vectors.
-pub static ALL: [&Table; 16] = [
+pub static ALL: [&Table; 17] = [
     &HELLO,
     &HELLO_DEVICE,
     &PING,
@@ -262,6 +277,7 @@ pub static ALL: [&Table; 16] = [
     &MISSING,
     &REACH,
     &EVIDENCE,
+    &ADMIN_OFFER,
     &EVIDENCE_ANDROID_DATA,
     &EVIDENCE_TPM_DATA,
     &EVIDENCE_CREDENTIAL_DATA,
@@ -282,6 +298,7 @@ pub fn of(t: u64) -> Option<&'static Table> {
         T_REACH => &REACH,
         T_EVIDENCE => &EVIDENCE,
         T_ENTRIES => &ENTRIES,
+        T_ADMIN_OFFER => &ADMIN_OFFER,
         _ => return None,
     })
 }
