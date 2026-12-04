@@ -158,6 +158,7 @@ impl Calls<'_> {
 
 #[test]
 fn a_phone_makes_a_group_and_works_in_it() {
+    let _calm = crate::guard::no_panics_on_purpose();
     use api::engine_hello_result::Role;
     let app = app();
     let d = dir("made");
@@ -269,6 +270,7 @@ fn op_create() -> Op {
 
 #[test]
 fn without_a_key_for_the_main_device_there_is_no_new_group() {
+    let _calm = crate::guard::no_panics_on_purpose();
     let app = app();
     let d = dir("nokey");
     let e = open(app, &d, false);
@@ -293,6 +295,7 @@ fn without_a_key_for_the_main_device_there_is_no_new_group() {
 
 #[test]
 fn an_engine_needs_a_folder_and_a_device_key_for_a_group() {
+    let _calm = crate::guard::no_panics_on_purpose();
     let app = app();
     let kept = dir("keptgroup");
     std::fs::create_dir_all(&kept).unwrap();
@@ -313,6 +316,7 @@ fn an_engine_needs_a_folder_and_a_device_key_for_a_group() {
 
 #[test]
 fn an_engine_without_a_key_answers_the_host_operations_alone() {
+    let _calm = crate::guard::no_panics_on_purpose();
     let app = app();
     let d = dir("tools");
     let cfg = api::EngineConfig { dir: d.clone(), ..Default::default() };
@@ -328,6 +332,7 @@ fn an_engine_without_a_key_answers_the_host_operations_alone() {
 
 #[test]
 fn the_host_operations_without_a_group_answer() {
+    let _calm = crate::guard::no_panics_on_purpose();
     let app = app();
     let d = dir("host");
     let e = open(app, &d, false);
@@ -391,6 +396,7 @@ fn the_host_operations_without_a_group_answer() {
 
 #[test]
 fn an_opened_push_event_keeps_its_number() {
+    let _calm = crate::guard::no_panics_on_purpose();
     let core = |_: serde_json::Value| -> Result<serde_json::Value, api::Error> {
         Ok(serde_json::json!({ "kind": "event", "key_index": 1, "event": 4, "time_ms": 7 }))
     };
@@ -401,6 +407,7 @@ fn an_opened_push_event_keeps_its_number() {
 
 #[test]
 fn a_release_check_passes_its_roots() {
+    let _calm = crate::guard::no_panics_on_purpose();
     let seen = Mutex::new(serde_json::Value::Null);
     let core = |v: serde_json::Value| -> Result<serde_json::Value, api::Error> {
         *seen.lock().unwrap() = v;

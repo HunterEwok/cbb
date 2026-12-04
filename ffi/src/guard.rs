@@ -106,12 +106,26 @@ pub fn test_panic() -> Vec<u8> {
     })
 }
 
+/// The tests that panic on purpose take this for writing, and the engine's
+/// tests for reading: an engine starts its member again on any panic in its
+/// process (engine::v06, "panic"), as an app's one engine should, so a panic
+/// on purpose beside an engine's test would restart that test's member.
+#[cfg(test)]
+pub(crate) static ON_PURPOSE: std::sync::RwLock<()> = std::sync::RwLock::new(());
+
+/// Holds off the tests that panic on purpose while it lives.
+#[cfg(test)]
+pub(crate) fn no_panics_on_purpose() -> std::sync::RwLockReadGuard<'static, ()> {
+    ON_PURPOSE.read().unwrap_or_else(PoisonError::into_inner)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn a_panic_is_an_answer_and_an_event() {
+        let _alone = ON_PURPOSE.write().unwrap_or_else(PoisonError::into_inner);
         let seen = std::sync::Arc::new(Mutex::new(Vec::<String>::new()));
         let s = seen.clone();
         let id = watch(Box::new(move |d| s.lock().unwrap().push(d.to_string())));
