@@ -53,7 +53,7 @@ func TestRefusedGroups(t *testing.T) {
 	if tc == nil || a.Error != "" {
 		t.Fatalf("another group: %+v", a)
 	}
-	defer tc.Close()
+	defer func() { _ = tc.Close() }()
 
 	// Put on the list, B goes; A, taken off it, comes back.
 	writeList(t, path, tagB+"\n", 2*time.Minute)
@@ -63,7 +63,7 @@ func TestRefusedGroups(t *testing.T) {
 	if tcA == nil || a.Error != "" {
 		t.Fatalf("a group taken off the list: %+v", a)
 	}
-	defer tcA.Close()
+	defer func() { _ = tcA.Close() }()
 
 	// A broken list keeps the one before: B stays out, A stays in.
 	writeList(t, path, "not a tag\n", time.Minute)

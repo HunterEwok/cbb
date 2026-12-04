@@ -49,7 +49,7 @@ func TestX11Paste(t *testing.T) {
 	if err := xterm.Start(); err != nil {
 		t.Fatal(err)
 	}
-	defer func() { xterm.Process.Kill(); xterm.Wait() }()
+	defer func() { _ = xterm.Process.Kill(); _ = xterm.Wait() }()
 	id, err := os.ReadFile(idFile)
 	if err != nil {
 		t.Fatal(err)
@@ -64,7 +64,7 @@ func TestX11Paste(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer b.Close()
+	defer func() { _ = b.Close() }()
 	if b.Target() != "desktop" {
 		t.Fatalf("Target = %q", b.Target())
 	}
@@ -102,9 +102,9 @@ func TestX11Paste(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	got := make([]byte, len(want))
-	io.ReadFull(f, got)
+	_, _ = io.ReadFull(f, got)
 	if string(got) != want {
 		t.Errorf("xterm got %q, want %q", got, want)
 	}

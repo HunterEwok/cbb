@@ -68,7 +68,7 @@ func TestSettingsAndLog(t *testing.T) {
 	if s, _ := Load(dir); !s.On || !s.NoLockCheck || s.Enter {
 		t.Errorf("saved without the lock check: %+v", s)
 	}
-	Save(dir, Settings{Enter: true, NoLockCheck: true})
+	_ = Save(dir, Settings{Enter: true, NoLockCheck: true})
 	if s, _ := Load(dir); s.Enter || s.NoLockCheck {
 		t.Error("a switch stays on when remote paste is off")
 	}

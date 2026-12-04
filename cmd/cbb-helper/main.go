@@ -30,9 +30,9 @@ func main() {
 
 func run(args []string, in io.Reader, out, errw io.Writer, terminal bool) int {
 	if len(args) == 1 && (args[0] == "version" || args[0] == "-version" || args[0] == "--version") {
-		fmt.Fprintln(out, version.String())
+		_, _ = fmt.Fprintln(out, version.String())
 		if n := testhook.Note(); n != "" {
-			fmt.Fprintln(out, n)
+			_, _ = fmt.Fprintln(out, n)
 		}
 		return 0
 	}
@@ -40,18 +40,18 @@ func run(args []string, in io.Reader, out, errw io.Writer, terminal bool) int {
 		return runUinput(context.Background(), errw)
 	}
 	if len(args) > 0 || terminal {
-		fmt.Fprintln(errw, "cbb-helper: the service cbb starts this program itself; run cbb instead")
+		_, _ = fmt.Fprintln(errw, "cbb-helper: the service cbb starts this program itself; run cbb instead")
 		return 2
 	}
 	if n := testhook.Note(); n != "" {
-		fmt.Fprintln(errw, "cbb-helper:", n)
+		_, _ = fmt.Fprintln(errw, "cbb-helper:", n)
 	}
 	watchParent()
 	err := newServer().Serve(in, out)
 	// The keys it loaded leave the TPM with it.
 	group.CloseTPM()
 	if err != nil {
-		fmt.Fprintln(errw, "cbb-helper:", err)
+		_, _ = fmt.Fprintln(errw, "cbb-helper:", err)
 		return 1
 	}
 	return 0

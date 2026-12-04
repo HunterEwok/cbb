@@ -129,17 +129,17 @@ func acrossSubnets(ctx context.Context, r *Report, f *Fleet, timeout time.Durati
 	}) != nil {
 		return
 	}
-	defer smallRestart(context.WithoutCancel(ctx), small, "")
-	r.Do(p+"no-reflector", func() error {
+	defer func() { _ = smallRestart(context.WithoutCancel(ctx), small, "") }()
+	r.Case(p+"no-reflector", func() error {
 		// Neither side's mDNS crosses the router: nothing reaches the small
 		// member, whose old address the computer no longer reaches.
 		return refusedSync(ctx, g, hub, small, "D9 across subnets without -peer or a reflector", 30*time.Second)
 	})
-	r.Do(p+"reflector", func() error {
+	r.Case(p+"reflector", func() error {
 		if err := reflector(true); err != nil {
 			return err
 		}
-		defer reflector(false)
+		defer func() { _ = reflector(false) }()
 		if err := smallRestart(ctx, small, ""); err != nil {
 			return err
 		}
@@ -150,7 +150,7 @@ func acrossSubnets(ctx context.Context, r *Report, f *Fleet, timeout time.Durati
 		}
 		return syncs(ctx, g, small, hub, "D9 from the IoT subnet through the reflector", timeout)
 	})
-	r.Do(p+"peer", func() error {
+	r.Case(p+"peer", func() error {
 		if err := smallRestart(ctx, small, "-peer "+net.JoinHostPort(hubIP, "8764")); err != nil {
 			return err
 		}

@@ -67,7 +67,7 @@ func smallAway(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 	}) != nil {
 		return
 	}
-	r.Do(p+"obfuscated-away", func() error {
+	r.Case(p+"obfuscated-away", func() error {
 		if err := moveTo(ctx, small, a.away); err != nil {
 			return err
 		}

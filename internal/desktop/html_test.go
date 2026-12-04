@@ -76,12 +76,12 @@ func TestX11HTML(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer a.Close()
+	defer func() { _ = a.Close() }()
 	b, err := OpenX11(t.Logf)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer b.Close()
+	defer func() { _ = b.Close() }()
 	testHTML(t, a, b, func(typ string) []byte {
 		out, err := exec.Command("xclip", "-selection", "clipboard", "-t", typ, "-o").Output()
 		if err != nil {
@@ -105,12 +105,12 @@ func TestWaylandHTML(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer a.Close()
+	defer func() { _ = a.Close() }()
 	b, err := OpenWayland(t.Logf)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer b.Close()
+	defer func() { _ = b.Close() }()
 	testHTML(t, a, b, func(typ string) []byte {
 		out, err := exec.Command("wl-paste", "--no-newline", "--type", typ).Output()
 		if err != nil {

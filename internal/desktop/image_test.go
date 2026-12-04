@@ -84,7 +84,7 @@ func TestX11Images(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer b.Close()
+	defer func() { _ = b.Close() }()
 	testImages(t, b, func(typ string, data []byte) {
 		cmd := exec.Command("xclip", "-selection", "clipboard", "-t", typ, "-i")
 		cmd.Stdin = bytes.NewReader(data)
@@ -111,7 +111,7 @@ func TestWaylandImages(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer w.Close()
+	defer func() { _ = w.Close() }()
 	testImages(t, w, func(typ string, data []byte) {
 		// wl-copy forks a child that serves the selection; its output is
 		// not captured, or the pipes would stay open.

@@ -23,7 +23,7 @@ func TestSystemNetwork(t *testing.T) {
 		t.Skipf("cannot listen on port 5353: %v", err)
 	}
 	ifaces, err := probe.interfaces()
-	probe.close()
+	_ = probe.close()
 	if err != nil || len(ifaces) == 0 {
 		t.Skip("no interface with a private address")
 	}
@@ -76,7 +76,7 @@ func TestAvahi(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() { done <- r.Run(ctx) }()
-	defer func() { cancel(); <-done }()
+	defer func() { cancel(); _ = <-done }()
 
 	run := func(args ...string) string {
 		out, err := exec.Command(args[0], args[1:]...).CombinedOutput()

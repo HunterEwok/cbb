@@ -37,7 +37,7 @@ func besideAvahi(ctx context.Context, r *Report, f *Fleet, archive string) {
 		return
 	}
 	a, b := ds[0], ds[1]
-	r.Do(p+"both-publish", func() error {
+	r.Case(p+"both-publish", func() error {
 		_, tag, err := statusIDs(ctx, a)
 		if err != nil {
 			return err
@@ -67,7 +67,7 @@ func besideAvahi(ctx context.Context, r *Report, f *Fleet, archive string) {
 			return nil
 		})
 	})
-	r.Do(p+"other-group-ignored", func() error {
+	r.Case(p+"other-group-ignored", func() error {
 		// Each has found the other by now; neither dials.
 		time.Sleep(20 * time.Second)
 		for _, pair := range [][2]*Device{{a, b}, {b, a}} {

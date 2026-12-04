@@ -68,7 +68,7 @@ func TestTVPasteStopsWhenNotAllowed(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.Method == http.MethodGet && r.URL.Path == "/query/device-info":
-			w.Write([]byte(`<?xml version="1.0"?><device-info><user-device-name>Living room</user-device-name></device-info>`))
+			_, _ = w.Write([]byte(`<?xml version="1.0"?><device-info><user-device-name>Living room</user-device-name></device-info>`))
 		case r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/keypress/"):
 			keys.Add(1)
 			select {

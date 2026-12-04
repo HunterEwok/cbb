@@ -84,7 +84,7 @@ func noEcho(ctx context.Context, r *Report, g *benchGroup, l, d *Device, timeout
 		if err != nil {
 			return err
 		}
-		defer resume()
+		defer func() { _ = resume() }()
 		if err := Copy(ctx, l, a); err != nil {
 			return err
 		}
@@ -95,7 +95,7 @@ func noEcho(ctx context.Context, r *Report, g *benchGroup, l, d *Device, timeout
 		if err != nil {
 			return err
 		}
-		defer open()
+		defer func() { _ = open() }()
 		time.Sleep(time.Second)
 		if err := Copy(ctx, l, b); err != nil {
 			return err
@@ -127,12 +127,12 @@ func noEcho(ctx context.Context, r *Report, g *benchGroup, l, d *Device, timeout
 		return
 	}
 	c := fmt.Sprintf("cbb-bench %s Y25 from %s cut off", g.run, l.Name)
-	r.Do("desktop/Y25-copy-again/"+d.Name, func() error {
+	r.Case("desktop/Y25-copy-again/"+d.Name, func() error {
 		open, err := blockPort(ctx, l)
 		if err != nil {
 			return err
 		}
-		defer open()
+		defer func() { _ = open() }()
 		if err := Copy(ctx, l, c); err != nil {
 			return err
 		}
@@ -178,7 +178,7 @@ func linuxAgent(ctx context.Context, r *Report, l, other *Device, run string, ti
 	}) != nil {
 		return
 	}
-	r.Do(p+"second-leaves", func() error {
+	r.Case(p+"second-leaves", func() error {
 		out, err := RunFor(ctx, l, "timeout 10 cbb agent 2>&1; echo exit=$?", "", 20*time.Second)
 		if err != nil {
 			return err
@@ -191,7 +191,7 @@ func linuxAgent(ctx context.Context, r *Report, l, other *Device, run string, ti
 		}
 		return nil
 	})
-	r.Do(p+"restarted", func() error {
+	r.Case(p+"restarted", func() error {
 		if out, _ := Run(ctx, l, user+"systemctl --user is-active cbb-agent 2>/dev/null || true", ""); strings.TrimSpace(out) != "active" {
 			return Skipped("the agent runs from the autostart entry, not the user unit: this desktop has no graphical-session.target")
 		}
@@ -219,9 +219,9 @@ func linuxAgent(ctx context.Context, r *Report, l, other *Device, run string, ti
 // which keeps d's own copies from the group; d ends with sync on.
 func deliberate(ctx context.Context, r *Report, l, d *Device, run string, timeout time.Duration) {
 	p := "desktop/M2-every-mode/" + d.Name + "/"
-	defer setMode(context.WithoutCancel(ctx), d, "shared")
+	defer func() { _ = setMode(context.WithoutCancel(ctx), d, "shared") }()
 	for _, mode := range []string{"own", "shared"} {
-		r.Do(p+mode, func() error {
+		r.Case(p+mode, func() error {
 			if err := setMode(ctx, d, mode); err != nil {
 				return err
 			}
@@ -259,7 +259,7 @@ func marked(ctx context.Context, r *Report, l, d *Device, run string, timeout ti
 	p := "desktop/Y31-marked/" + d.Name + "/"
 	for _, m := range marks {
 		s := fmt.Sprintf("cbb-bench %s Y31 %s %s", run, d.Name, m.name)
-		r.Do(p+m.name, func() error {
+		r.Case(p+m.name, func() error {
 			if err := copyMarked(ctx, d, s, strings.Fields(m.types)); err != nil {
 				return err
 			}
@@ -273,7 +273,7 @@ func marked(ctx context.Context, r *Report, l, d *Device, run string, timeout ti
 		})
 	}
 	plain := fmt.Sprintf("cbb-bench %s Y31 %s plain", run, d.Name)
-	r.Do(p+"plain", func() error {
+	r.Case(p+"plain", func() error {
 		if err := Copy(ctx, d, plain); err != nil {
 			return err
 		}
@@ -297,7 +297,7 @@ func secretMarks(ctx context.Context, r *Report, l, d *Device, run string, timeo
 	}) != nil {
 		return
 	}
-	r.Do(p+"marks", func() error {
+	r.Case(p+"marks", func() error {
 		types, err := clipTypes(ctx, d)
 		if err != nil {
 			return err
@@ -316,7 +316,7 @@ func secretMarks(ctx context.Context, r *Report, l, d *Device, run string, timeo
 		}
 		return nil
 	})
-	r.Do(p+"expires", func() error {
+	r.Case(p+"expires", func() error {
 		time.Sleep(time.Until(sent.Add(40 * time.Second)))
 		if got, err := Paste(ctx, d); err != nil || got != s {
 			return fmt.Errorf("40 s after the copy %s no longer holds the secret but %s (%w)", d.Name, describe(got), err)
@@ -490,9 +490,11 @@ func linuxTmux(ctx context.Context, r *Report, l, other *Device, run string, tim
 	}) != nil {
 		return
 	}
-	defer Run(context.WithoutCancel(ctx), l, tm+"kill-server 2>/dev/null; pkill -f '[s]leep 300' ; rm -f /tmp/h3.out /tmp/h3.in; true", "")
+	defer func() {
+		_, _ = Run(context.WithoutCancel(ctx), l, tm+"kill-server 2>/dev/null; pkill -f '[s]leep 300' ; rm -f /tmp/h3.out /tmp/h3.in; true", "")
+	}()
 	mark := fmt.Sprintf("cbb-bench-%s-H3-copy-mode", run)
-	r.Do(p+"copy-mode", func() error {
+	r.Case(p+"copy-mode", func() error {
 		if _, err := Run(ctx, l, tm+"send-keys -t h3 'echo "+mark+"' Enter", ""); err != nil {
 			return err
 		}
@@ -506,7 +508,7 @@ func linuxTmux(ctx context.Context, r *Report, l, other *Device, run string, tim
 		_, err := Run(ctx, l, "printf '\\002]' >/tmp/h3.in", "")
 		return err
 	}
-	r.Do(p+"paste-key", func() error {
+	r.Case(p+"paste-key", func() error {
 		// A client on a terminal of its own, whose keys come from a pipe.
 		if _, err := Run(ctx, l, "mkfifo /tmp/h3.in && { setsid sh -c 'sleep 300 >/tmp/h3.in' >/dev/null 2>&1 </dev/null & } && { setsid sh -c \"TERM=xterm script -qfc '"+tm+"attach -t h3p' /dev/null </tmp/h3.in >/dev/null 2>&1\" >/dev/null 2>&1 </dev/null & }", ""); err != nil {
 			return err
@@ -538,7 +540,7 @@ func linuxTmux(ctx context.Context, r *Report, l, other *Device, run string, tim
 			return err
 		})
 	})
-	r.Do(p+"no-secret", func() error {
+	r.Case(p+"no-secret", func() error {
 		secret := fmt.Sprintf("cbb-bench %s H3 secret", run)
 		if _, err := Run(ctx, other, cbbCmd(other)+" copy -secret", secret); err != nil {
 			return err
@@ -563,7 +565,7 @@ func linuxTmux(ctx context.Context, r *Report, l, other *Device, run string, tim
 // and stops once the copy is there.
 func progress(ctx context.Context, r *Report, l, d *Device, run string) {
 	p := "desktop/O13-progress/" + d.Name
-	r.Do(p, func() error {
+	r.Case(p, func() error {
 		out, err := Run(ctx, l, "ip -o route get 1.1.1.1 | sed -n 's/.* dev \\([^ ]*\\).*/\\1/p'", "")
 		if err != nil {
 			return err
@@ -578,14 +580,14 @@ func progress(ctx context.Context, r *Report, l, d *Device, run string) {
 			return err
 		}
 		defer func() {
-			Run(context.WithoutCancel(ctx), l, "sudo -n sh -c "+shellQuote(del), "")
+			_, _ = Run(context.WithoutCancel(ctx), l, "sudo -n sh -c "+shellQuote(del), "")
 			cancel()
 		}()
 		if _, err := Run(ctx, l, "sudo -n tc qdisc add dev "+dev+" root tbf rate 50mbit burst 64kb latency 2s", ""); err != nil {
 			return noSudo(l, err)
 		}
 		file := "/tmp/cbb-bench-" + run + "-O13.bin"
-		defer Run(context.WithoutCancel(ctx), l, "rm -f "+file, "")
+		defer func() { _, _ = Run(context.WithoutCancel(ctx), l, "rm -f "+file, "") }()
 		if _, err := RunFor(ctx, l, "head -c 150000000 /dev/urandom >"+file+" && "+cbbCmd(l)+" copy "+file, "", 2*time.Minute); err != nil {
 			return err
 		}

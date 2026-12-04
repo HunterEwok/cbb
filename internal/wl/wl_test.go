@@ -30,12 +30,12 @@ func newPair(t *testing.T) (*Display, *fakeCompositor) {
 	}
 	conn := func(fd int) *net.UnixConn {
 		f := os.NewFile(uintptr(fd), "wayland")
-		defer f.Close()
+		defer func() { _ = f.Close() }()
 		c, err := net.FileConn(f)
 		if err != nil {
 			t.Fatal(err)
 		}
-		t.Cleanup(func() { c.Close() })
+		t.Cleanup(func() { _ = c.Close() })
 		return c.(*net.UnixConn)
 	}
 	d := &Display{conn: conn(fds[0]), nextID: displayID + 1, handlers: map[uint32]Handler{}}
@@ -171,17 +171,17 @@ func TestFileDescriptors(t *testing.T) {
 	if err := unix.Pipe(p[:]); err != nil {
 		t.Fatal(err)
 	}
-	defer unix.Close(p[0])
+	defer func() { _ = unix.Close(p[0]) }()
 	if err := d.Send(42, 0, (&Request{}).String("text/plain").FD(p[1])); err != nil {
 		t.Fatal(err)
 	}
-	unix.Close(p[1])
+	_ = unix.Close(p[1])
 	_, _, _, fds := f.request()
 	if len(fds) != 1 {
 		t.Fatalf("%d fds arrived with the request", len(fds))
 	}
-	unix.Write(fds[0], []byte("through the fd"))
-	unix.Close(fds[0])
+	_, _ = unix.Write(fds[0], []byte("through the fd"))
+	_ = unix.Close(fds[0])
 	buf := make([]byte, 64)
 	n, _ := unix.Read(p[0], buf)
 	if string(buf[:n]) != "through the fd" {
@@ -196,10 +196,12 @@ func TestFileDescriptors(t *testing.T) {
 		return a.Err
 	})
 	var q [2]int
-	unix.Pipe(q[:])
-	defer unix.Close(q[0])
+	if err := unix.Pipe(q[:]); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = unix.Close(q[0]) }()
 	f.event(obj, 0, (&Request{}).String("text/plain"), q[1])
-	unix.Close(q[1])
+	_ = unix.Close(q[1])
 	if err := d.Dispatch(); err != nil {
 		t.Fatal(err)
 	}
@@ -207,8 +209,8 @@ func TestFileDescriptors(t *testing.T) {
 	if fd < 0 {
 		t.Fatal("the handler got no fd")
 	}
-	unix.Write(fd, []byte("x"))
-	unix.Close(fd)
+	_, _ = unix.Write(fd, []byte("x"))
+	_ = unix.Close(fd)
 	if n, _ := unix.Read(q[0], buf); n != 1 {
 		t.Error("the event's fd does not reach the pipe")
 	}
@@ -237,8 +239,8 @@ func TestEventsInPieces(t *testing.T) {
 		m = binary.NativeEndian.AppendUint32(m, uint32(12)<<16)
 		all = binary.NativeEndian.AppendUint32(append(all, m...), uint32(i))
 	}
-	f.c.Write(all[:5])
-	go func() { f.c.Write(all[5:]) }()
+	_, _ = f.c.Write(all[:5])
+	go func() { _, _ = f.c.Write(all[5:]) }()
 	for len(seen) < 3 {
 		if err := d.Dispatch(); err != nil {
 			t.Fatal(err)
@@ -251,7 +253,7 @@ func TestEventsInPieces(t *testing.T) {
 
 func TestCompositorGone(t *testing.T) {
 	d, f := newPair(t)
-	f.c.Close()
+	_ = f.c.Close()
 	if err := d.Dispatch(); err == nil {
 		t.Error("Dispatch after the compositor closed returned no error")
 	}

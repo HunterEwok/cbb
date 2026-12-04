@@ -201,7 +201,7 @@ func TestAttestStatus(t *testing.T) {
 			http.NotFound(w, r)
 			return
 		}
-		w.Write([]byte(body))
+		_, _ = w.Write([]byte(body))
 	}))
 	defer srv.Close()
 	t.Setenv("CBB_TEST_STATUS_URL", srv.URL+"/")

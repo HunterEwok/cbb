@@ -89,7 +89,7 @@ func getScript(ctx context.Context, r *Report, f *Fleet, fd *feed, builds map[st
 			want: "openssl is required to check the release's signature"},
 		{name: "other-version", env: "CBB_VERSION=v0.6.3", want: "release.json is for 0.6.1, not v0.6.3"},
 	} {
-		r.Do(p+"refused/"+c.name, func() error {
+		r.Case(p+"refused/"+c.name, func() error {
 			dir, err := fd.publish(ctx, builds["0.6.1"], "get-"+c.name, "0.6.1", c.o)
 			if err != nil {
 				return err
@@ -103,10 +103,10 @@ func getScript(ctx context.Context, r *Report, f *Fleet, fd *feed, builds map[st
 				if _, err := Run(ctx, d, c.setup, ""); err != nil {
 					return err
 				}
-				defer Run(context.WithoutCancel(ctx), d, c.undo, "")
+				defer func() { _, _ = Run(context.WithoutCancel(ctx), d, c.undo, "") }()
 			}
 			out, err := get(dir, c.env)
-			fmt.Fprintf(r.out, "I3 %s: %s\n", c.name, strings.Join(strings.Fields(out), " "))
+			_, _ = fmt.Fprintf(r.out, "I3 %s: %s\n", c.name, strings.Join(strings.Fields(out), " "))
 			if err == nil {
 				return fmt.Errorf("get.sh installed a release that is %s: %q", c.name, out)
 			}
@@ -120,7 +120,7 @@ func getScript(ctx context.Context, r *Report, f *Fleet, fd *feed, builds map[st
 		})
 	}
 	for _, c := range []struct{ name, env string }{{"version", "CBB_VERSION=v0.6.1"}, {"latest", ""}} {
-		r.Do(p+"installs/"+c.name, func() error {
+		r.Case(p+"installs/"+c.name, func() error {
 			dir, err := fd.publish(ctx, builds["0.6.1"], "get-good-"+c.name, "0.6.1", releaseOpts{})
 			if err != nil {
 				return err
@@ -155,7 +155,7 @@ func getNoHelper(ctx context.Context, r *Report, f *Fleet, fd *feed, builds map[
 	}) != nil {
 		return
 	}
-	r.Do(p+"installs", func() error {
+	r.Case(p+"installs", func() error {
 		dir, err := fd.publish(ctx, builds["0.6.1"], "get-no-helper", "0.6.1", releaseOpts{})
 		if err != nil {
 			return err
@@ -165,7 +165,7 @@ func getNoHelper(ctx context.Context, r *Report, f *Fleet, fd *feed, builds map[
 			return err
 		}
 		out, err := runOut(ctx, d, feedEnv(at)+" sh /tmp/get.sh --no-helper --no-firewall --no-pair", 3*time.Minute)
-		fmt.Fprintf(r.out, "I1 get.sh --no-helper: %s\n", strings.Join(strings.Fields(out), " "))
+		_, _ = fmt.Fprintf(r.out, "I1 get.sh --no-helper: %s\n", strings.Join(strings.Fields(out), " "))
 		if err != nil {
 			return err
 		}

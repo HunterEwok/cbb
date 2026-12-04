@@ -132,7 +132,7 @@ func cliPair(t *testing.T, cli, socket, address string, joiner *testService) {
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { cmd.Process.Kill(); cmd.Wait() })
+	t.Cleanup(func() { _ = cmd.Process.Kill(); _ = cmd.Wait() })
 	lines := make(chan string, 64)
 	go func() {
 		sc := bufio.NewScanner(stdout)
@@ -191,7 +191,7 @@ func TestAloneRoot(t *testing.T) {
 		t.Fatal(err)
 	}
 	port := strconv.Itoa(free.Addr().(*net.TCPAddr).Port)
-	free.Close()
+	_ = free.Close()
 	address := net.JoinHostPort("127.0.0.1", port)
 	root := startAlone(t, bin, dir, "-no-mdns", "-port", port)
 	cbb := func(stdin string, args ...string) (string, error) {
@@ -393,7 +393,7 @@ func TestAloneRootWindow(t *testing.T) {
 		t.Fatal(err)
 	}
 	port := free.Addr().(*net.TCPAddr).Port
-	free.Close()
+	_ = free.Close()
 	address := net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
 	root := startAlone(t, bin, t.TempDir(), "-no-mdns", "-port", strconv.Itoa(port))
 	if out, err := runCLI(cli, root.socket, "", "new"); err != nil {
@@ -416,7 +416,7 @@ func TestAloneRootWindow(t *testing.T) {
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { cmd.Process.Kill(); cmd.Wait() })
+	t.Cleanup(func() { _ = cmd.Process.Kill(); _ = cmd.Wait() })
 	lines := make(chan string, 64)
 	go func() {
 		sc := bufio.NewScanner(stdout)
@@ -536,7 +536,7 @@ func TestAloneTakeover(t *testing.T) {
 		t.Fatal(err)
 	}
 	port := free.Addr().(*net.TCPAddr).Port
-	free.Close()
+	_ = free.Close()
 	rust := startAlone(t, bin, dir, "-no-mdns", "-port", strconv.Itoa(port), "-peer", desk.addr(), "-peer", laptop.addr())
 	waitFor(t, "the Rust member connected to both", func() bool {
 		st, err := rust.do(t, control.Header{Op: control.OpStatus}, "")
@@ -607,7 +607,7 @@ func TestAloneRecovery(t *testing.T) {
 		t.Fatal(err)
 	}
 	port := free.Addr().(*net.TCPAddr).Port
-	free.Close()
+	_ = free.Close()
 	rust := startAlone(t, bin, dir, "-no-mdns", "-port", strconv.Itoa(port), "-peer", desk.addr(), "-peer", laptop.addr())
 	waitFor(t, "the Rust member connected to both", func() bool {
 		st, err := rust.do(t, control.Header{Op: control.OpStatus}, "")
@@ -683,7 +683,7 @@ func TestAloneHubForwarder(t *testing.T) {
 	served := make(chan struct{})
 	go func() {
 		defer close(served)
-		f.Serve(ctx)
+		_ = f.Serve(ctx)
 	}()
 	defer func() {
 		cancel()
@@ -750,7 +750,7 @@ func TestAloneHubCredential(t *testing.T) {
 	served := make(chan struct{})
 	go func() {
 		defer close(served)
-		f.Serve(ctx)
+		_ = f.Serve(ctx)
 	}()
 	defer func() {
 		cancel()
@@ -825,7 +825,7 @@ func TestAloneForwardOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	rustAt := free.Addr().String()
-	free.Close()
+	_ = free.Close()
 	rust := startAlone(t, bin, rustDir, "-no-mdns", "-port", strings.TrimPrefix(rustAt, "127.0.0.1:"), "-peer", desk.addr())
 	adminOn(t, cli, desk, "rust")
 	waitFor(t, "the Rust member an admin", func() bool { return rust.isAdmin(t) })
@@ -897,7 +897,7 @@ func TestAloneHubVLESS(t *testing.T) {
 	served := make(chan struct{})
 	go func() {
 		defer close(served)
-		f.Serve(ctx)
+		_ = f.Serve(ctx)
 	}()
 	defer func() {
 		cancel()
@@ -913,7 +913,7 @@ func TestAloneHubVLESS(t *testing.T) {
 		t.Fatal(err)
 	}
 	rustAt := free.Addr().String()
-	free.Close()
+	_ = free.Close()
 	rust := startAlone(t, bin, rustDir, "-no-mdns", "-port", strings.TrimPrefix(rustAt, "127.0.0.1:"), "-peer", desk.addr())
 	adminOn(t, cli, desk, "rust")
 	forwardHub(t, cli, desk, rust, "rust", f.Addr().String(), forward.Pin(cert.Leaf))
@@ -958,7 +958,7 @@ func TestAloneHubVLESS(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer dead.Close()
+	defer func() { _ = dead.Close() }()
 	file := filepath.Join(dir, "tunnel.json")
 	raw, err := os.ReadFile(file)
 	if err != nil {
@@ -1170,7 +1170,7 @@ func TestAloneRelayRoot(t *testing.T) {
 		t.Fatal(err)
 	}
 	port := free.Addr().(*net.TCPAddr).Port
-	free.Close()
+	_ = free.Close()
 	laptop := startAlone(t, bin, laptopDir, "-no-mdns", "-port", strconv.Itoa(port), "-peer", root.addr())
 	laptop.name = "laptop"
 	root.stop()

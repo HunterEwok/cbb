@@ -37,7 +37,7 @@ func TestPreviousRelease(t *testing.T) {
 		// The window's link, not its six digits: mDNS announces the window
 		// at the runner's own addresses, not at the loopback one given.
 		c, code, link := openWindowLink(t, root)
-		defer c.Close()
+		defer func() { _ = c.Close() }()
 		if link != "" {
 			code = link
 		}
@@ -60,7 +60,7 @@ func TestPreviousRelease(t *testing.T) {
 		t.Fatal(err)
 	}
 	port := l.Addr().(*net.TCPAddr).Port
-	l.Close()
+	_ = l.Close()
 	curAddr := net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
 	current := startAlone(t, cur, curDir, "-no-mdns", "-port", strconv.Itoa(port), "-peer", root.addr())
 	previous := startAlone(t, prev, prevDir, "-no-mdns", "-no-listen", "-peer", root.addr(), "-peer", curAddr)

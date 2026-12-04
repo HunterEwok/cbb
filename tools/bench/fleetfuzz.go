@@ -62,19 +62,19 @@ func fuzzing(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	}
 	ip, err := fleetIP(ctx, target)
 	if err != nil {
-		r.Do(p+"target", func() error { return err })
+		r.Case(p+"target", func() error { return err })
 		return
 	}
 	secs := int(fuzzFor / time.Second)
 	run := func(on *Device, cmd string) error {
 		out, err := RunFor(ctx, on, cmd, "", fuzzFor+time.Minute)
-		fmt.Fprintf(r.out, "%s\n", strings.TrimSpace(out))
+		_, _ = fmt.Fprintf(r.out, "%s\n", strings.TrimSpace(out))
 		return err
 	}
-	r.Do(p+"raw-bytes", func() error {
+	r.Case(p+"raw-bytes", func() error {
 		return run(h, fmt.Sprintf("cbbbench-forge -addr %s:8764 fuzz-raw:%d:%d", ip, secs, time.Now().UnixNano()))
 	})
-	r.Do(p+"pairing-window", func() error {
+	r.Case(p+"pairing-window", func() error {
 		code, stop, err := openWindow(ctx, target)
 		if err != nil {
 			return err
@@ -83,10 +83,10 @@ func fuzzing(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		_ = code
 		return run(h, fmt.Sprintf("cbbbench-forge -addr %s:8764 fuzz-raw:%d:%d", ip, secs, time.Now().UnixNano()))
 	})
-	r.Do(p+"control-socket", func() error {
+	r.Case(p+"control-socket", func() error {
 		return run(target, fmt.Sprintf("cbbbench-forge fuzz-control:%d:%d", secs, time.Now().UnixNano()))
 	})
-	r.Do(p+"healthy", func() error {
+	r.Case(p+"healthy", func() error {
 		// Connections the fuzzing left close within their timeouts.
 		return eventually(ctx, time.Minute, func() error {
 			pid, rss, fds, err := serviceHealth(ctx, target)
@@ -102,14 +102,14 @@ func fuzzing(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 			if rss > 2*rss0+64<<10 {
 				return fmt.Errorf("the service on %s holds %d KiB, %d before the fuzzing", target.Name, rss, rss0)
 			}
-			fmt.Fprintf(r.out, "%s after the fuzzing: %d KiB (%d before), %d descriptors (%d before)\n", target.Name, rss, rss0, fds, fds0)
+			_, _ = fmt.Fprintf(r.out, "%s after the fuzzing: %d KiB (%d before), %d descriptors (%d before)\n", target.Name, rss, rss0, fds, fds0)
 			return nil
 		})
 	})
-	r.Do(p+"still-syncs", func() error {
+	r.Case(p+"still-syncs", func() error {
 		return syncs(ctx, g, other, target, "after the fuzzing", timeout)
 	})
-	r.Do(p+"insider-back", func() error {
+	r.Case(p+"insider-back", func() error {
 		if err := f.start(ctx, insider); err != nil {
 			return err
 		}

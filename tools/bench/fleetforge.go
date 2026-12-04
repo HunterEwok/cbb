@@ -44,7 +44,7 @@ func forgeHostOn(ctx context.Context, f *Fleet, net string, m *Device, signers .
 	if err != nil {
 		return nil, err
 	}
-	defer os.RemoveAll(dir)
+	defer func() { _ = os.RemoveAll(dir) }()
 	bin, err := buildForge(ctx, dir)
 	if err != nil {
 		return nil, err
@@ -90,7 +90,7 @@ func forgeServer(ctx context.Context, f *Fleet, net, args string) (*Device, erro
 	if err != nil {
 		return nil, err
 	}
-	defer os.RemoveAll(dir)
+	defer func() { _ = os.RemoveAll(dir) }()
 	bin, err := buildForge(ctx, dir)
 	if err != nil {
 		return nil, err
@@ -109,7 +109,7 @@ func forgeOn(ctx context.Context, d *Device) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	defer os.RemoveAll(dir)
+	defer func() { _ = os.RemoveAll(dir) }()
 	bin, err := buildForge(ctx, dir)
 	if err != nil {
 		return "", err

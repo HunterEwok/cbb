@@ -28,7 +28,7 @@ func FuzzForwardWire(f *testing.F) {
 	if err != nil {
 		f.Fatal(err)
 	}
-	f.Cleanup(func() { fw.Close() })
+	f.Cleanup(func() { _ = fw.Close() })
 	hubA, hubB := netip.MustParseAddrPort("198.51.100.1:8764"), netip.MustParseAddrPort("198.51.100.2:8764")
 	_, pubA := fakeReg(fw, "a", hubA)
 	fakeReg(fw, "b", hubB)

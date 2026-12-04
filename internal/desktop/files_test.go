@@ -98,7 +98,7 @@ func TestTransfers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	f := &fakeTransfer{files: map[string]int{}}
 	if err := conn.Export(f, docsPath, fileTransfer); err != nil {
 		t.Fatal(err)
@@ -109,8 +109,12 @@ func TestTransfers(t *testing.T) {
 	t.Setenv("DBUS_SESSION_BUS_ADDRESS", addr)
 	dir := t.TempDir()
 	a, b := filepath.Join(dir, "a.txt"), filepath.Join(dir, "b dir")
-	os.WriteFile(a, []byte("a"), 0o600)
-	os.Mkdir(b, 0o700)
+	if err := os.WriteFile(a, []byte("a"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(b, 0o700); err != nil {
+		t.Fatal(err)
+	}
 
 	tr := &transfers{logf: t.Logf}
 	defer tr.close()
@@ -181,7 +185,7 @@ func TestX11Files(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer b.Close()
+	defer func() { _ = b.Close() }()
 	testFiles(t, b, func(typ string, data []byte) {
 		cmd := exec.Command("xclip", "-selection", "clipboard", "-t", typ, "-i")
 		cmd.Stdin = bytes.NewReader(data)
@@ -206,7 +210,7 @@ func TestWaylandFiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer w.Close()
+	defer func() { _ = w.Close() }()
 	testFiles(t, w, func(typ string, data []byte) {
 		cmd := exec.Command("wl-copy", "--type", typ)
 		cmd.Stdin = bytes.NewReader(data)

@@ -52,7 +52,7 @@ func primarySelection(ctx context.Context, r *Report, g *benchGroup, l *Device, 
 		}
 		return Run(ctx, l, x11Env+"timeout 5 xclip -selection primary -o 2>/dev/null || true", "")
 	}
-	r.Do("desktop/Y26-primary/"+l.Name+"/written", func() error {
+	r.Case("desktop/Y26-primary/"+l.Name+"/written", func() error {
 		text := fmt.Sprintf("cbb-bench %s Y26 for the middle button", g.run)
 		if err := Copy(ctx, d, text); err != nil {
 			return err
@@ -66,7 +66,7 @@ func primarySelection(ctx context.Context, r *Report, g *benchGroup, l *Device, 
 			return err
 		})
 	})
-	r.Do("desktop/Y26-primary/"+l.Name+"/selection-not-sent", func() error {
+	r.Case("desktop/Y26-primary/"+l.Name+"/selection-not-sent", func() error {
 		text := fmt.Sprintf("cbb-bench %s Y26 selected with the mouse", g.run)
 		var err error
 		if l.Clipboard == "wayland" {
@@ -107,7 +107,7 @@ func formats(ctx context.Context, r *Report, run string, l, d *Device, timeout t
 			return fmt.Errorf("the clipboard of %s holds %q, none of %q", d.Name, types, want)
 		})
 	}
-	r.Do("desktop/O4-html/"+l.Name+"-to-"+d.Name, func() error {
+	r.Case("desktop/O4-html/"+l.Name+"-to-"+d.Name, func() error {
 		word := fmt.Sprintf("cbb-bench-%s-O4", run)
 		if err := put("text/html", "<p><b>"+word+"</b> formatted</p>"); err != nil {
 			return err
@@ -122,7 +122,7 @@ func formats(ctx context.Context, r *Report, run string, l, d *Device, timeout t
 		}
 		return err
 	})
-	r.Do("desktop/O1-png/"+l.Name+"-to-"+d.Name, func() error {
+	r.Case("desktop/O1-png/"+l.Name+"-to-"+d.Name, func() error {
 		// A PNG made by the bench's own Python: 4x4 pixels of the run's
 		// colour, so each run's image differs.
 		png, err := Run(ctx, l, `python3 -c 'import sys,zlib,struct,hashlib
@@ -154,7 +154,7 @@ func sessionKinds(ctx context.Context, r *Report, run string, l *Device, desks [
 		return
 	}
 	d := desks[0]
-	r.Do(p+"/kind", func() error {
+	r.Case(p+"/kind", func() error {
 		out, err := Run(ctx, l, `loginctl show-session $(loginctl show-seat seat0 -p ActiveSession --value) -p Type -p Desktop --value 2>/dev/null | paste -sd' ' -`, "")
 		if err != nil {
 			return err
@@ -165,7 +165,7 @@ func sessionKinds(ctx context.Context, r *Report, run string, l *Device, desks [
 	if l.Clipboard != "wayland" {
 		return
 	}
-	r.Do(p+"/xwayland", func() error {
+	r.Case(p+"/xwayland", func() error {
 		out, err := Run(ctx, l, "command -v xclip >/dev/null && ls /run/user/$(id -u)/.mutter-Xwaylandauth.* /tmp/.X11-unix/X0 2>/dev/null | head -n1", "")
 		if err != nil || strings.TrimSpace(out) == "" {
 			return Skipped("no XWayland or xclip on " + l.Name)
@@ -207,7 +207,7 @@ s.sendall(sys.argv[1].encode()+b"\n"); print(s.makefile().readline().strip())' `
 		{"needs-a-grant", "paste", "refused the keys helper presses keys only for a remote paste"},
 		{"grant-checked", "paste forged-grant", "refused"},
 	} {
-		r.Do(p+"/"+c.name, func() error {
+		r.Case(p+"/"+c.name, func() error {
 			got, err := ask("", c.line)
 			if err == nil && !strings.HasPrefix(got, c.want) {
 				err = fmt.Errorf("the helper answered %q to %q, not %q…", got, c.line, c.want)
@@ -215,7 +215,7 @@ s.sendall(sys.argv[1].encode()+b"\n"); print(s.makefile().readline().strip())' `
 			return err
 		})
 	}
-	r.Do(p+"/other-user", func() error {
+	r.Case(p+"/other-user", func() error {
 		got, err := ask("nobody", "paste forged-grant")
 		if err != nil {
 			return Skipped("cannot act as another user on " + l.Name + " (sudo -n -u nobody)")
@@ -231,7 +231,7 @@ s.sendall(sys.argv[1].encode()+b"\n"); print(s.makefile().readline().strip())' `
 // installed, starts tmux there.
 func consoleTmux(ctx context.Context, r *Report, l *Device) {
 	p := "desktop/H4-console/" + l.Name
-	r.Do(p, func() error {
+	r.Case(p, func() error {
 		out, err := Run(ctx, l, "test -f /etc/profile.d/cbb-console.sh && command -v tmux >/dev/null && command -v openvt >/dev/null && sudo -n true 2>/dev/null && echo yes || true", "")
 		if err != nil {
 			return err
@@ -243,7 +243,9 @@ func consoleTmux(ctx context.Context, r *Report, l *Device) {
 		if _, err := Run(ctx, l, `sudo -n openvt -c 12 -f -- su -l "$(id -un)" -c 'TERM=linux exec bash -l' ; true`, ""); err != nil {
 			return err
 		}
-		defer Run(context.WithoutCancel(ctx), l, "tmux kill-session -t console-tty12 2>/dev/null; sudo -n pkill -t tty12 2>/dev/null; true", "")
+		defer func() {
+			_, _ = Run(context.WithoutCancel(ctx), l, "tmux kill-session -t console-tty12 2>/dev/null; sudo -n pkill -t tty12 2>/dev/null; true", "")
+		}()
 		return eventually(ctx, 15*time.Second, func() error {
 			out, err := Run(ctx, l, "tmux ls 2>/dev/null || true", "")
 			if err == nil && !strings.Contains(out, "console-tty12") {
@@ -259,7 +261,7 @@ func consoleTmux(ctx context.Context, r *Report, l *Device) {
 // its TPM's endorsement certificate vouched for the key.
 func tpmKeys(ctx context.Context, r *Report, g *benchGroup, l *Device) {
 	p := "desktop/K13-tpm/" + l.Name
-	r.Do(p, func() error {
+	r.Case(p, func() error {
 		out, err := Run(ctx, l, "test -c /dev/tpmrm0 && echo yes || true", "")
 		if err != nil {
 			return err
@@ -323,7 +325,7 @@ func flatpakFiles(ctx context.Context, r *Report, run string, l, d *Device, time
 		return
 	}
 	text := fmt.Sprintf("cbb-bench %s O12 from a Flatpak app", run)
-	r.Do(p+"/document-portal", func() error {
+	r.Case(p+"/document-portal", func() error {
 		if _, err := Run(ctx, l, "printf %s "+shellQuote(text)+" >/tmp/o12-doc.txt", ""); err != nil {
 			return err
 		}
@@ -332,7 +334,9 @@ func flatpakFiles(ctx context.Context, r *Report, run string, l, d *Device, time
 		if err != nil || !strings.HasPrefix(doc, "/run/user/") {
 			return Skipped("no flatpak or document portal on " + l.Name)
 		}
-		defer Run(context.WithoutCancel(ctx), l, wlEnv+"flatpak document-unexport /tmp/o12-doc.txt; rm -f /tmp/o12-doc.txt", "")
+		defer func() {
+			_, _ = Run(context.WithoutCancel(ctx), l, wlEnv+"flatpak document-unexport /tmp/o12-doc.txt; rm -f /tmp/o12-doc.txt", "")
+		}()
 		if _, err := Run(ctx, l, wlEnv+"wl-copy -t text/uri-list "+shellQuote("file://"+doc), ""); err != nil {
 			return err
 		}
@@ -344,7 +348,7 @@ func flatpakFiles(ctx context.Context, r *Report, run string, l, d *Device, time
 			return err
 		})
 	})
-	r.Do(p+"/file-transfer", func() error {
+	r.Case(p+"/file-transfer", func() error {
 		has, _ := Run(ctx, l, "gdbus introspect --session -d org.freedesktop.portal.Documents -o /org/freedesktop/portal/documents 2>/dev/null | grep -c org.freedesktop.portal.FileTransfer || true", "")
 		if strings.TrimSpace(has) == "0" || strings.TrimSpace(has) == "" {
 			return Skipped("no FileTransfer portal on " + l.Name)

@@ -60,7 +60,7 @@ func (t *TPM) Endorsement() (*Endorsement, error) {
 			if err != nil {
 				return err
 			}
-			tpm2.FlushContext{FlushHandle: rsp.ObjectHandle}.Execute(t.t)
+			_, _ = tpm2.FlushContext{FlushHandle: rsp.ObjectHandle}.Execute(t.t)
 			pub = tpm2.Marshal(rsp.OutPublic)
 			return nil
 		})
@@ -164,7 +164,7 @@ func (ak *AK) load() (*tpm2.LoadResponse, func(), error) {
 	if err != nil {
 		return nil, nil, fmt.Errorf("tpmkey: loading the attestation key: %w", err)
 	}
-	return h, func() { tpm2.FlushContext{FlushHandle: h.ObjectHandle}.Execute(t.t) }, nil
+	return h, func() { _, _ = tpm2.FlushContext{FlushHandle: h.ObjectHandle}.Execute(t.t) }, nil
 }
 
 // TPM returns the TPM that holds the key.
@@ -220,7 +220,7 @@ func (ak *AK) Activate(e *Endorsement, credential, secret []byte) ([]byte, error
 	if err != nil {
 		return nil, fmt.Errorf("tpmkey: making the endorsement key: %w", err)
 	}
-	defer tpm2.FlushContext{FlushHandle: ek.ObjectHandle}.Execute(t.t)
+	defer func() { _, _ = tpm2.FlushContext{FlushHandle: ek.ObjectHandle}.Execute(t.t) }()
 	rsp, err := tpm2.ActivateCredential{
 		ActivateHandle: tpm2.AuthHandle{Handle: a.ObjectHandle, Name: a.Name, Auth: tpm2.PasswordAuth(nil)},
 		KeyHandle: tpm2.AuthHandle{Handle: ek.ObjectHandle, Name: ek.Name,

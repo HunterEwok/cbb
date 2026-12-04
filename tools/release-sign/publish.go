@@ -116,7 +116,7 @@ func publish(args []string) error {
 	docker := fs.String("docker", "", "the image as NAME@sha256:DIGEST; by default from the draft's notes, none for no image")
 	dirFlag := fs.String("dir", "", "where the files go; a new directory by default")
 	noPublish := fs.Bool("no-publish", false, "check and sign, upload release.json, and leave the release a draft")
-	fs.Parse(args)
+	_ = fs.Parse(args)
 	v := strings.TrimPrefix(*version, "v")
 	if v == "" || fs.NArg() != 0 {
 		return errors.New("publish needs -version X.Y.Z and nothing else")
@@ -362,7 +362,7 @@ func renew(args []string) error {
 	fs := flag.NewFlagSet("renew", flag.ExitOnError)
 	var s signing
 	s.flags(fs)
-	fs.Parse(args)
+	_ = fs.Parse(args)
 	if fs.NArg() != 0 {
 		return errors.New("renew takes only flags")
 	}
@@ -496,11 +496,11 @@ func makeBranch(repo string) error {
 		if err != nil {
 			return err
 		}
-		defer os.Remove(in.Name())
+		defer func() { _ = os.Remove(in.Name()) }()
 		if err := json.NewEncoder(in).Encode(body); err != nil {
 			return err
 		}
-		in.Close()
+		_ = in.Close()
 		out, err := gh("api", "-X", method, "repos/"+repo+"/"+path, "--input", in.Name())
 		if err != nil || v == nil {
 			return err
@@ -532,7 +532,7 @@ func releaseFile(repo, version string) (release.File, error) {
 	if err != nil {
 		return release.File{}, err
 	}
-	defer os.RemoveAll(dir)
+	defer func() { _ = os.RemoveAll(dir) }()
 	if _, err := gh("release", "download", "v"+version, "--repo", repo, "--dir", dir, "--pattern", "release.json"); err != nil {
 		return release.File{}, err
 	}
@@ -564,7 +564,7 @@ func (s *signing) keysFor(prev release.File, rs release.Signer) (release.File, e
 			// Its keys are dropped, but the new one's number stays above
 			// its own, which devices may have seen.
 			k = release.Keys{}
-			json.Unmarshal(prev.Body, &k)
+			_ = json.Unmarshal(prev.Body, &k) // what it holds of a number, if anything
 			k.Keys = nil
 		}
 	}
@@ -680,7 +680,7 @@ func lastKeys() (release.File, error) {
 func seqOf(f release.File) uint64 {
 	var k release.Keys
 	if f.Body != nil {
-		json.Unmarshal(f.Body, &k)
+		_ = json.Unmarshal(f.Body, &k) // a file that does not read has no number
 	}
 	return k.Seq
 }
@@ -832,7 +832,7 @@ func checkSigned(files map[string]release.File, dir string) error {
 
 func expiry(f release.File) string {
 	var c release.Channel
-	json.Unmarshal(f.Body, &c)
+	_ = json.Unmarshal(f.Body, &c) // for the message only; the file was checked before
 	return time.UnixMilli(c.ExpiresMS).UTC().Format(time.DateOnly)
 }
 

@@ -23,7 +23,7 @@ func TestVLESSUsersScanApart(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	// The VLESS side sends the flooding group's packets from ports below
 	// 40000, the other group's from those above.
 	f.mu.Lock()
@@ -89,7 +89,7 @@ func TestVLESSUsersLeaveTheScanBudget(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	// Each VLESS client's packets come from a loopback port; the port's
 	// hundreds tell its group's user ID.
 	f.mu.Lock()
@@ -148,7 +148,7 @@ func TestKnownClientKeepsItsGroup(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	for i := range 99 {
 		fakeReg(f, fmt.Sprintf("group %d", i), netip.AddrPortFrom(netip.MustParseAddr("198.51.100.1"), uint16(8000+i)))
 	}
@@ -190,7 +190,7 @@ func TestSourceTablesKeepNewClients(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	_, pub := fakeReg(f, "victim", netip.MustParseAddrPort("198.51.100.2:8764"))
 	now := time.Now()
 	var nobody [32]byte

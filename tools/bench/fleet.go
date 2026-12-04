@@ -211,7 +211,7 @@ func (f *Fleet) Close(ctx context.Context) {
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
-				docker(ctx, "exec", d.Container, "sh", "-c", "pkill -TERM -x cbb; sleep 2")
+				_, _ = docker(ctx, "exec", d.Container, "sh", "-c", "pkill -TERM -x cbb; sleep 2")
 			}()
 		}
 		wg.Wait()
@@ -221,19 +221,19 @@ func (f *Fleet) Close(ctx context.Context) {
 		for _, d := range ms {
 			args = append(args, d.Container)
 		}
-		docker(ctx, args...)
+		_, _ = docker(ctx, args...)
 	}
-	docker(ctx, append([]string{"network", "rm", f.net}, f.extra...)...)
+	_, _ = docker(ctx, append([]string{"network", "rm", f.net}, f.extra...)...)
 }
 
 // cleanFleet removes what an earlier run left behind, as when the
 // controller lost its power during a run.
 func cleanFleet(ctx context.Context) {
 	if out, err := docker(ctx, "ps", "-aq", "--filter", "label=cbbbench=fleet"); err == nil && strings.TrimSpace(out) != "" {
-		docker(ctx, append([]string{"rm", "-f", "-v"}, strings.Fields(out)...)...)
+		_, _ = docker(ctx, append([]string{"rm", "-f", "-v"}, strings.Fields(out)...)...)
 	}
 	if out, err := docker(ctx, "network", "ls", "-q", "--filter", "label=cbbbench=fleet"); err == nil && strings.TrimSpace(out) != "" {
-		docker(ctx, append([]string{"network", "rm"}, strings.Fields(out)...)...)
+		_, _ = docker(ctx, append([]string{"network", "rm"}, strings.Fields(out)...)...)
 	}
 }
 

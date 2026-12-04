@@ -153,14 +153,13 @@ func generate(dir string, seed uint64, n int) ([]Case, error) {
 }
 
 // writeCorpus writes the cases one to a line.
-func writeCorpus(path string, cases []Case) error {
+func writeCorpus(path string, cases []Case) (err error) {
 	f := os.Stdout
 	if path != "" {
-		var err error
 		if f, err = os.Create(path); err != nil {
 			return err
 		}
-		defer f.Close()
+		defer func() { err = errors.Join(err, f.Close()) }()
 	}
 	w := bufio.NewWriter(f)
 	for _, c := range cases {
@@ -168,8 +167,8 @@ func writeCorpus(path string, cases []Case) error {
 		if err != nil {
 			return err
 		}
-		w.Write(line)
-		w.WriteByte('\n')
+		// A bufio.Writer keeps its first error, which Flush returns.
+		_, _ = w.Write(append(line, '\n'))
 	}
 	return w.Flush()
 }

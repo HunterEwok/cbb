@@ -78,14 +78,14 @@ func tvRemote(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		return
 	}
 	fails(ctx, r, "fleet/T17-wrong-code", m, errorCase{cmd: "cbb remote code", stdin: "000000\n", want: []string{"no TV is pairing"}})
-	r.Do("fleet/T17-type", func() error {
+	r.Case("fleet/T17-type", func() error {
 		text := "cbb-bench " + g.run + " on the TV"
 		if err := succeeds(ctx, m, "cbb remote type "+shellQuote(text), "", "Typed."); err != nil {
 			return err
 		}
 		return tvSaw(ctx, atv, text, timeout)
 	})
-	r.Do("fleet/T17-paste-from-admin", func() error {
+	r.Case("fleet/T17-paste-from-admin", func() error {
 		if _, err := Run(ctx, m, "cbb paste-receive on", ""); err != nil {
 			return err
 		}
@@ -102,7 +102,7 @@ func tvRemote(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	fails(ctx, r, "fleet/T17-paste-line-break", root, errorCase{cmd: "sleep 1.5; cbb paste -on " + m.Name, stdin: "two\nlines", want: []string{"line break", "Lounge"}})
 
 	fails(ctx, r, "fleet/T19-roku-consent", m, errorCase{cmd: "cbb remote add -roku " + rokuIP, want: []string{"plain HTTP", "-consent"}})
-	r.Do("fleet/T19-roku", func() error {
+	r.Case("fleet/T19-roku", func() error {
 		if err := succeeds(ctx, m, "cbb remote add -roku -consent "+rokuIP, "", "Bench Roku (Roku, plain HTTP) at "+rokuIP); err != nil {
 			return err
 		}
@@ -114,7 +114,7 @@ func tvRemote(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	})
 	fails(ctx, r, "fleet/T19-roku-off", m, errorCase{cmd: "cbb remote add -roku -consent " + offIP, want: []string{"Control by mobile apps"}})
 	fails(ctx, r, "fleet/T19-public-address", m, errorCase{cmd: "cbb remote add -roku -consent 8.8.8.8", want: []string{"home network", "local network", "private"}})
-	r.Do("fleet/T17-remove", func() error {
+	r.Case("fleet/T17-remove", func() error {
 		for _, name := range []string{"Lounge", "'Bench Roku'"} {
 			if _, err := Run(ctx, m, "cbb remote remove "+name, ""); err != nil {
 				return err

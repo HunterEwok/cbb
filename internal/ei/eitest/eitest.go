@@ -37,9 +37,9 @@ func New() (*Server, int, error) {
 	}
 	f := os.NewFile(uintptr(fds[1]), "eis")
 	c, err := net.FileConn(f)
-	f.Close()
+	_ = f.Close()
 	if err != nil {
-		unix.Close(fds[0])
+		_ = unix.Close(fds[0])
 		return nil, -1, err
 	}
 	s := &Server{Keys: make(chan Key, 64), c: c}
@@ -68,7 +68,7 @@ func (s *Server) send(id uint64, op uint32, args ...[]byte) {
 	for _, a := range args {
 		m = append(m, a...)
 	}
-	s.c.Write(m)
+	_, _ = s.c.Write(m)
 }
 
 func u32(v uint32) []byte { return binary.NativeEndian.AppendUint32(nil, v) }

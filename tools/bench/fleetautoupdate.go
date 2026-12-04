@@ -65,7 +65,7 @@ func groupUpdate(ctx context.Context, r *Report, f *Fleet, fd *feed, builds map[
 	}) != nil {
 		return
 	}
-	r.Do(p+"switch", func() error {
+	r.Case(p+"switch", func() error {
 		d := ds[1]
 		// Off removes the timer or disables it; either way it is not enabled.
 		for _, c := range []struct{ auto, want string }{{"on", "enabled"}, {"off", ""}} {
@@ -91,7 +91,7 @@ func groupUpdate(ctx context.Context, r *Report, f *Fleet, fd *feed, builds map[
 		return
 	}
 	defer g.undoAll()
-	r.Do(p+"shared", func() error {
+	r.Case(p+"shared", func() error {
 		dir, err := fd.publish(ctx, builds["0.6.1"], "group", "0.6.1", releaseOpts{})
 		if err != nil {
 			return err
@@ -131,7 +131,7 @@ func groupUpdate(ctx context.Context, r *Report, f *Fleet, fd *feed, builds map[
 			return err
 		}
 		out, err := runOut(ctx, ds[1], feedEnv(at)+"cbb update", 15*time.Minute)
-		fmt.Fprintf(r.out, "I12 shared: %s\n", strings.Join(strings.Fields(out), " "))
+		_, _ = fmt.Fprintf(r.out, "I12 shared: %s\n", strings.Join(strings.Fields(out), " "))
 		if err != nil {
 			return fmt.Errorf("the second member did not take the archive from the first: %w", err)
 		}

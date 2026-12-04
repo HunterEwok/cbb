@@ -113,8 +113,8 @@ const socketBuffer = 1 << 20
 // may give less, and an error leaves the defaults.
 func SetBuffers(c net.Conn) {
 	if u, ok := c.(*net.UnixConn); ok {
-		u.SetReadBuffer(socketBuffer)
-		u.SetWriteBuffer(socketBuffer)
+		_ = u.SetReadBuffer(socketBuffer)
+		_ = u.SetWriteBuffer(socketBuffer)
 	}
 }
 

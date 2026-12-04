@@ -34,7 +34,7 @@ func newHostOutside(t *testing.T) *hostOutside {
 			t.Logf("no listener on %s: %v", a, err)
 			continue
 		}
-		t.Cleanup(func() { ln.Close() })
+		t.Cleanup(func() { _ = ln.Close() })
 		o.tcp = append(o.tcp, ln.Addr().(*net.TCPAddr).AddrPort())
 		go func() {
 			for {
@@ -43,14 +43,14 @@ func newHostOutside(t *testing.T) *hostOutside {
 					return
 				}
 				o.hits.Add(1)
-				c.Close()
+				_ = c.Close()
 			}
 		}()
 		pc, err := net.ListenPacket("udp", a)
 		if err != nil {
 			t.Fatal(err)
 		}
-		t.Cleanup(func() { pc.Close() })
+		t.Cleanup(func() { _ = pc.Close() })
 		o.udp = append(o.udp, pc.LocalAddr().(*net.UDPAddr).AddrPort())
 		go func() {
 			b := make([]byte, 2048)
@@ -106,7 +106,7 @@ func TestTunnelReachesOnlyTheMemberPort(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the member port through a tunnel that sends everything: %v", err)
 	}
-	c.Close()
+	_ = c.Close()
 
 	tcp := append([]netip.AddrPort{
 		netip.MustParseAddrPort("1.1.1.1:443"),
@@ -119,7 +119,7 @@ func TestTunnelReachesOnlyTheMemberPort(t *testing.T) {
 		c, err := n.DialContextTCPAddrPort(ctx, to)
 		cancel()
 		if err == nil {
-			c.Close()
+			_ = c.Close()
 			t.Errorf("a client's stream to %v was answered", to)
 		}
 	}
@@ -141,14 +141,14 @@ func TestTunnelReachesOnlyTheMemberPort(t *testing.T) {
 			continue
 		}
 		for range 3 {
-			pc.Write([]byte("a packet"))
+			_, _ = pc.Write([]byte("a packet"))
 		}
-		pc.SetReadDeadline(time.Now().Add(500 * time.Millisecond))
+		_ = pc.SetReadDeadline(time.Now().Add(500 * time.Millisecond))
 		b := make([]byte, 64)
 		if k, err := pc.Read(b); err == nil {
 			t.Errorf("a client's packet to %v was answered: %q", to, b[:k])
 		}
-		pc.Close()
+		_ = pc.Close()
 	}
 	time.Sleep(200 * time.Millisecond)
 	if k := o.hits.Load(); k != 0 {

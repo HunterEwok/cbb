@@ -74,7 +74,7 @@ func certificates(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 	renewed := fleetGroup(ctx, r, f, "time/K1-renewal", 3)
 	lapsed := fleetGroup(ctx, r, f, "time/K4-lapse", 2)
 	if lapsed != nil {
-		r.Do("time/K4-lapse/root-away", func() error { return f.stop(ctx, lapsed.hub) })
+		r.Case("time/K4-lapse/root-away", func() error { return f.stop(ctx, lapsed.hub) })
 	}
 	if renewed != nil {
 		renewal(ctx, r, renewed, timeout)
@@ -127,7 +127,7 @@ func renewal(ctx context.Context, r *Report, g *benchGroup, timeout time.Duratio
 	// than 240 scaled days remain.
 	life := scaled(2 * 365 * 24 * time.Hour)
 	for _, m := range g.members {
-		r.Do(p+"renewed/"+m.Name, func() error {
+		r.Case(p+"renewed/"+m.Name, func() error {
 			return eventually(ctx, life, func() error {
 				c, err := memberCert(ctx, m)
 				if err != nil {
@@ -140,7 +140,7 @@ func renewal(ctx context.Context, r *Report, g *benchGroup, timeout time.Duratio
 			})
 		})
 	}
-	r.Do(p+"K7-still-syncing", func() error {
+	r.Case(p+"K7-still-syncing", func() error {
 		text := "cbb-bench " + g.run + " after the renewal"
 		if err := Copy(ctx, g.members[1], text); err != nil {
 			return err
@@ -182,7 +182,7 @@ func periods(ctx context.Context, r *Report, g *benchGroup) {
 		return
 	}
 	for _, m := range g.members {
-		r.Do(p+"new-period/"+m.Name, func() error {
+		r.Case(p+"new-period/"+m.Name, func() error {
 			return eventually(ctx, 3*scaled(35*24*time.Hour), func() error {
 				s, err := sum(m)
 				if err == nil && s == before[m.Name] {
@@ -214,8 +214,8 @@ func lapse(ctx context.Context, r *Report, f *Fleet, g *benchGroup, timeout time
 		case <-time.After(wait):
 		}
 	}
-	r.Do(p+"root-back", func() error { return f.start(ctx, g.hub) })
-	r.Do(p+"refused", func() error {
+	r.Case(p+"root-back", func() error { return f.start(ctx, g.hub) })
+	r.Case(p+"refused", func() error {
 		time.Sleep(timeout)
 		out, err := Run(ctx, m, "cbb status", "")
 		if err == nil && !strings.Contains(out, "certificate ended on") {
@@ -223,7 +223,7 @@ func lapse(ctx context.Context, r *Report, f *Fleet, g *benchGroup, timeout time
 		}
 		return err
 	})
-	r.Do(p+"pairs-again", func() error {
+	r.Case(p+"pairs-again", func() error {
 		id, err := deviceOf(ctx, m)
 		if err != nil {
 			return err
@@ -319,7 +319,7 @@ func clocks(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	}
 
 	// A board that boots with its clock in 1970 still takes and sends.
-	r.Do(p+"behind-1970", func() error {
+	r.Case(p+"behind-1970", func() error {
 		if err := setClock(ctx, b, "1970-01-01T00:00:00Z"); err != nil {
 			return err
 		}
@@ -328,12 +328,12 @@ func clocks(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		}
 		return both(b, "from a clock in 1970")
 	})
-	r.Do(p+"behind-back", func() error { return setClock(ctx, b, "") })
+	r.Case(p+"behind-back", func() error { return setClock(ctx, b, "") })
 
 	// Clocks an hour and three hours ahead: the group works, and the
 	// devices list says the clock is off.
 	for _, ahead := range []time.Duration{time.Hour, 3 * time.Hour} {
-		r.Do(p+"ahead-"+ahead.String(), func() error {
+		r.Case(p+"ahead-"+ahead.String(), func() error {
 			if err := setClock(ctx, c, ahead.String()); err != nil {
 				return err
 			}
@@ -349,7 +349,7 @@ func clocks(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 
 	// Y13: a clock two days ahead moves the others' hybrid clocks with
 	// its copy; a copy made later elsewhere still wins everywhere.
-	r.Do("time/Y13-ahead/later-wins", func() error {
+	r.Case("time/Y13-ahead/later-wins", func() error {
 		if err := setClock(ctx, c, "48h"); err != nil {
 			return err
 		}
@@ -360,7 +360,7 @@ func clocks(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	})
 	// An event more than 7 days ahead of the others' clocks is refused,
 	// and both sides show the clock off.
-	r.Do("time/Y13-ahead/refused", func() error {
+	r.Case("time/Y13-ahead/refused", func() error {
 		if err := setClock(ctx, c, "240h"); err != nil {
 			return err
 		}
@@ -387,7 +387,7 @@ func clocks(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 
 	// A clock past the end of the certificates (2 years): the member
 	// refuses the group and says when its certificate ended by its clock.
-	r.Do(p+"ahead-3y", func() error {
+	r.Case(p+"ahead-3y", func() error {
 		if err := setClock(ctx, c, fmt.Sprint(3*365*24*time.Hour)); err != nil {
 			return err
 		}
@@ -401,7 +401,7 @@ func clocks(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	})
 
 	// Its clock set right, the member is back in the group both ways.
-	r.Do(p+"set-right", func() error {
+	r.Case(p+"set-right", func() error {
 		if err := setClock(ctx, c, ""); err != nil {
 			return err
 		}
@@ -414,7 +414,7 @@ func clocks(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	// Y14: a member killed right after a copy and started again with its
 	// clock an hour back still issues a later timestamp: its next copy wins
 	// over the one before.
-	r.Do("time/Y14-mark", func() error {
+	r.Case("time/Y14-mark", func() error {
 		first := text("before the crash")
 		if err := Copy(ctx, d, first); err != nil {
 			return err
@@ -422,7 +422,7 @@ func clocks(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		if err := setClock(ctx, d, "-1h"); err != nil {
 			return err
 		}
-		defer setClock(ctx, d, "")
+		defer func() { _ = setClock(ctx, d, "") }()
 		for _, m := range []*Device{a, b, c} {
 			if err := arrives(ctx, m, first, timeout); err != nil {
 				return err
@@ -435,11 +435,11 @@ func clocks(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	// after it expired by the target's clock, was signed more than a minute
 	// ahead of it, or the target's clock is not set.
 	command := func(name string, from, to, clock *Device, at, reason string) {
-		r.Do("time/T8-"+name, func() error {
+		r.Case("time/T8-"+name, func() error {
 			if err := setClock(ctx, clock, at); err != nil {
 				return err
 			}
-			defer setClock(ctx, clock, "")
+			defer func() { _ = setClock(ctx, clock, "") }()
 			return eventually(ctx, timeout, func() error {
 				return errorShown(ctx, from, errorCase{cmd: "cbb sync -on " + to.Name + " off", want: []string{reason}})
 			})

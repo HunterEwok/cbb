@@ -82,7 +82,7 @@ func TestRefusedRegistrationLeavesForwarder(t *testing.T) {
 	var open []*tls.Conn
 	defer func() {
 		for _, c := range open {
-			c.Close()
+			_ = c.Close()
 		}
 	}()
 	wgKey := func() *ecdh.PrivateKey {
@@ -145,7 +145,7 @@ func TestRefusedRegistrationLeavesForwarder(t *testing.T) {
 		}
 		c, a := rawOpen(t, f, pin, tc.cert, tc.key, holder, tc.auth)
 		if c != nil {
-			c.Close()
+			_ = c.Close()
 		}
 		if !strings.Contains(a.Error, tc.why) {
 			t.Errorf("%s: %q, want a refusal for %q", tc.name, a.Error, tc.why)
@@ -171,7 +171,7 @@ func TestRefusedRegistrationLeavesForwarder(t *testing.T) {
 	before := f.state()
 	c, a := rawOpen(t, f, pin, certE, keyE.PublicKey().Bytes(), keyE, gE.auth(t))
 	if c != nil {
-		c.Close()
+		_ = c.Close()
 	}
 	if !strings.Contains(a.Error, "full") {
 		t.Errorf("a group past the forwarder's bound: %q", a.Error)
@@ -196,7 +196,7 @@ func TestRefusedRegistrationLeavesForwarder(t *testing.T) {
 	before, from := f.state(), f.fromNow()
 	c, a = rawOpen(t, f, pin, certN, keyB.PublicKey().Bytes(), keyB, gN.auth(t))
 	if c != nil {
-		c.Close()
+		_ = c.Close()
 	}
 	if !strings.Contains(a.Error, "cannot remember another group") {
 		t.Errorf("a new period past the wide network's share: %q", a.Error)
@@ -220,7 +220,7 @@ func TestRegistrationKeepsNoRecords(t *testing.T) {
 	if a.Error != "" {
 		t.Fatal(a.Error)
 	}
-	tc.Close()
+	_ = tc.Close()
 	waitUntil(f, func() bool { return f.regs[tag] == nil })
 	away := f.state()
 
@@ -251,7 +251,7 @@ func TestRegistrationKeepsNoRecords(t *testing.T) {
 	if a, err := readAnswerFrom(tc); err != nil || a.Error != "" || a.ID == 0 {
 		t.Fatalf("with a field of a later version: %+v, %v", a, err)
 	}
-	tc.Close()
+	_ = tc.Close()
 	waitUntil(f, func() bool { return f.regs[tag] == nil })
 	// The entry's sequence number and expiry move with the new
 	// registration; nothing else may.
@@ -439,7 +439,7 @@ func TestVersionsMemoryBounded(t *testing.T) {
 	runtime.ReadMemStats(&before)
 	for i := range 2 * rememberedGroups {
 		from := netip.AddrFrom4([4]byte{byte(1 + i>>18), byte(i >> 10), byte(i>>8) & 3, byte(i)})
-		v.keep(periodOf(fmt.Sprintf("stranger %d", i), 1, expires), from)
+		_ = v.keep(periodOf(fmt.Sprintf("stranger %d", i), 1, expires), from)
 	}
 	runtime.GC()
 	runtime.ReadMemStats(&after)
@@ -473,7 +473,7 @@ func TestRegistrationsOverVLESSPayBySource(t *testing.T) {
 	var conns []net.Conn
 	defer func() {
 		for _, c := range conns {
-			c.Close()
+			_ = c.Close()
 		}
 	}()
 	stall := func(from netip.Addr) {
@@ -503,6 +503,6 @@ func TestRegistrationsOverVLESSPayBySource(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	settle(2 + slots/8 + 1)
 }

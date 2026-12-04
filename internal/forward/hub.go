@@ -214,7 +214,7 @@ func registerOnce(ctx context.Context, cfg HubConfig, report func(Report)) error
 	}
 	tlsCfg := TLSVerifiedByPin(cert, Protocol, "forwarder", append([]string{cfg.Link.Pin}, cfg.Link.Also...)...)
 	handshake := func(raw net.Conn) (*tls.Conn, error) {
-		raw.SetDeadline(time.Now().Add(setupTimeout))
+		_ = raw.SetDeadline(time.Now().Add(setupTimeout))
 		tc := tls.Client(raw, tlsCfg)
 		if err := tc.HandshakeContext(ctx); err != nil {
 			return nil, fmt.Errorf("registering with the forwarder: %w", err)
@@ -227,7 +227,7 @@ func registerOnce(ctx context.Context, cfg HubConfig, report func(Report)) error
 	var over *tunnel.VLESS // the way in over VLESS the registration took
 	if err == nil {
 		if tc, err = handshake(raw); err != nil {
-			raw.Close()
+			_ = raw.Close()
 			return err
 		}
 	} else {
@@ -248,17 +248,17 @@ func registerOnce(ctx context.Context, cfg HubConfig, report func(Report)) error
 			}
 			lo := net.Dialer{Timeout: setupTimeout}
 			if raw, verr = lo.DialContext(ctx, "tcp", way.Addr().String()); verr != nil {
-				way.Close()
+				_ = way.Close()
 				err = verr
 				continue
 			}
 			if tc, verr = handshake(raw); verr != nil {
-				raw.Close()
-				way.Close()
+				_ = raw.Close()
+				_ = way.Close()
 				err = verr
 				continue
 			}
-			defer way.Close()
+			defer func() { _ = way.Close() }()
 			over = &ways[i]
 			break
 		}
@@ -266,8 +266,8 @@ func registerOnce(ctx context.Context, cfg HubConfig, report func(Report)) error
 			return fmt.Errorf("reaching the forwarder: %w; over VLESS: %w", direct, err)
 		}
 	}
-	defer raw.Close()
-	stop := context.AfterFunc(ctx, func() { raw.Close() })
+	defer func() { _ = raw.Close() }()
+	stop := context.AfterFunc(ctx, func() { _ = raw.Close() })
 	defer stop()
 	cs := tc.ConnectionState()
 	in := io.LimitReader(tc, 1<<20)
@@ -335,7 +335,7 @@ func registerOnce(ctx context.Context, cfg HubConfig, report func(Report)) error
 			return fmt.Errorf("registering with the forwarder: its VLESS settings: %w", err)
 		}
 	}
-	raw.SetDeadline(time.Time{})
+	_ = raw.SetDeadline(time.Time{})
 	// Over VLESS the hub's own packets go there too, with the group's user
 	// ID, which the forwarder lets in now: from the hub's WireGuard port to
 	// a local port that leads to the forwarder's UDP port.
@@ -350,7 +350,7 @@ func registerOnce(ctx context.Context, cfg HubConfig, report func(Report)) error
 		if err != nil {
 			return fmt.Errorf("the hub's packets over VLESS: %w", err)
 		}
-		defer c.Close()
+		defer func() { _ = c.Close() }()
 		helloTo = c.Addr()
 	}
 	report(Report{Registered: true, VLESS: vl, OverVLESS: over != nil})

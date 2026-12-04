@@ -95,7 +95,7 @@ func installers(ctx context.Context, r *Report, f *Fleet, builds map[string]stri
 			return nil
 		})
 	}
-	r.Do(p+"no-firewall", func() error {
+	r.Case(p+"no-firewall", func() error {
 		before, err := rules()
 		if err != nil {
 			return err
@@ -141,8 +141,8 @@ func installers(ctx context.Context, r *Report, f *Fleet, builds map[string]stri
 		}
 		return nil
 	}
-	r.Do(p+"express", func() error { return expressed("--express --auto-update off", "8764") })
-	r.Do(p+"port", func() error {
+	r.Case(p+"express", func() error { return expressed("--express --auto-update off", "8764") })
+	r.Case(p+"port", func() error {
 		if err := expressed("--express --port 8800 --auto-update off", "8800"); err != nil {
 			return err
 		}
@@ -167,7 +167,7 @@ func installers(ctx context.Context, r *Report, f *Fleet, builds map[string]stri
 	installedCases(ctx, r, d, builds["0.6.0"])
 
 	const q = "fleet/I4-uninstall/"
-	r.Do(q+"keeps-state", func() error {
+	r.Case(q+"keeps-state", func() error {
 		keys, err := stateFiles(ctx, d)
 		if err != nil {
 			return err
@@ -196,7 +196,7 @@ func installers(ctx context.Context, r *Report, f *Fleet, builds map[string]stri
 		}
 		return nil
 	})
-	r.Do(q+"purge", func() error {
+	r.Case(q+"purge", func() error {
 		if _, err := installArchive(ctx, d, builds["0.6.0"], "--express --auto-update off"); err != nil {
 			return err
 		}
@@ -214,7 +214,7 @@ func installers(ctx context.Context, r *Report, f *Fleet, builds map[string]stri
 	})
 
 	const s = "fleet/I7-downgrade/"
-	r.Do(s+"previous", func() error {
+	r.Case(s+"previous", func() error {
 		if _, err := installArchive(ctx, d, builds["0.6.1"], "--express --auto-update off"); err != nil {
 			return err
 		}
@@ -236,7 +236,7 @@ func installers(ctx context.Context, r *Report, f *Fleet, builds map[string]stri
 			return err
 		}
 		out, err := installArchive(ctx, d, builds["0.6.0"], "--express --auto-update off")
-		fmt.Fprintf(r.out, "I7: %s\n", strings.Join(strings.Fields(out), " "))
+		_, _ = fmt.Fprintf(r.out, "I7: %s\n", strings.Join(strings.Fields(out), " "))
 		if err == nil {
 			if err := runsVersion(ctx, d, "0.6.0"); err != nil {
 				return fmt.Errorf("install.sh of 0.6.0 succeeded but: %w", err)
@@ -279,7 +279,7 @@ func installers(ctx context.Context, r *Report, f *Fleet, builds map[string]stri
 	}
 	defer g.undoAll()
 	for i, d := range ds {
-		r.Do(fmt.Sprintf("%sstep%d", u, i+1), func() error {
+		r.Case(fmt.Sprintf("%sstep%d", u, i+1), func() error {
 			keys, err := stateFiles(ctx, d)
 			if err != nil {
 				return err

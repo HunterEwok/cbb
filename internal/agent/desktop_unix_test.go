@@ -30,7 +30,7 @@ func TestLockAgent(t *testing.T) {
 	if !lockAgent() {
 		t.Fatal("the first agent did not get the lock")
 	}
-	defer func() { agentLockFile.Close(); agentLockFile = nil }()
+	defer func() { _ = agentLockFile.Close(); agentLockFile = nil }()
 	cmd := exec.Command(os.Args[0], "-test.run=^TestLockAgent$")
 	cmd.Env = append(os.Environ(), "CBB_LOCK_CHILD=1")
 	if err := cmd.Run(); err == nil {
@@ -51,7 +51,7 @@ func TestRunEnds(t *testing.T) {
 	if err := Run(ctx, "/nonexistent", logf); err != nil {
 		t.Fatal(err)
 	}
-	defer func() { agentLockFile.Close(); agentLockFile = nil }()
+	defer func() { _ = agentLockFile.Close(); agentLockFile = nil }()
 	if err := runDesktop(context.Background(), "/nonexistent", logf); err != nil {
 		t.Fatal(err)
 	}
@@ -73,7 +73,7 @@ func TestNoDisplay(t *testing.T) {
 	firstWait = time.Millisecond
 	defer func() {
 		if agentLockFile != nil {
-			agentLockFile.Close()
+			_ = agentLockFile.Close()
 			agentLockFile = nil
 		}
 	}()

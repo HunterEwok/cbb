@@ -39,11 +39,11 @@ func copyImage(t *testing.T, socket string, img Image, text string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer c.Close()
-	c.Send(&control.Message{Header: control.Header{Op: control.OpCopyMedia}, Payload: []byte(text)})
-	c.Send(&control.Message{Header: control.Header{Op: control.OpPart, Part: &control.Part{Type: img.Type, Size: int64(len(img.Data))}}})
-	c.Send(&control.Message{Header: control.Header{Op: control.OpData}, Payload: img.Data})
-	c.Send(&control.Message{Header: control.Header{Op: control.OpPart, Done: true}})
+	defer func() { _ = c.Close() }()
+	_ = c.Send(&control.Message{Header: control.Header{Op: control.OpCopyMedia}, Payload: []byte(text)})
+	_ = c.Send(&control.Message{Header: control.Header{Op: control.OpPart, Part: &control.Part{Type: img.Type, Size: int64(len(img.Data))}}})
+	_ = c.Send(&control.Message{Header: control.Header{Op: control.OpData}, Payload: img.Data})
+	_ = c.Send(&control.Message{Header: control.Header{Op: control.OpPart, Done: true}})
 	if _, err := c.Receive(); err != nil {
 		t.Fatal(err)
 	}

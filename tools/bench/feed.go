@@ -36,7 +36,7 @@ type feed struct {
 // close to 1 GiB.
 func (fd *feed) remove() {
 	if fd != nil {
-		os.RemoveAll(fd.dir)
+		_ = os.RemoveAll(fd.dir)
 	}
 }
 
@@ -47,7 +47,7 @@ func newFeed(ctx context.Context) (fd *feed, err error) {
 	}
 	defer func() {
 		if err != nil {
-			os.RemoveAll(dir)
+			_ = os.RemoveAll(dir)
 		}
 	}()
 	fd = &feed{dir: dir, rs: filepath.Join(dir, "release-sign"), roots: filepath.Join(dir, "roots.pem"), seq: 1}

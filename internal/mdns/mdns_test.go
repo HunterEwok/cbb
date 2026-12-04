@@ -370,7 +370,7 @@ func start(t *testing.T, h *fakeHost, id string, port uint16, clock *fakeClock, 
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
-	go func() { defer close(done); r.Run(ctx) }()
+	go func() { defer close(done); _ = r.Run(ctx) }()
 	stopped := false
 	stop := func() {
 		if !stopped {
@@ -617,7 +617,7 @@ func TestLegacyUnicast(t *testing.T) {
 	msg := dnsmessage.Message{Header: dnsmessage.Header{ID: 77}, Questions: []dnsmessage.Question{q(ServiceName, dnsmessage.TypePTR)}}
 	data, _ := msg.Pack()
 	for range 20 {
-		client.sendFrom(1, 40000, data, group4)
+		_ = client.sendFrom(1, 40000, data, group4)
 	}
 	clock.wait()
 	answered := 0
@@ -645,7 +645,7 @@ func TestMulticastRateLimit(t *testing.T) {
 	msg := dnsmessage.Message{Questions: []dnsmessage.Question{q("cb-"+idA+".local.", dnsmessage.TypeA)}}
 	data, _ := msg.Pack()
 	for range 10 {
-		client.sendFrom(1, Port, data, group4)
+		_ = client.sendFrom(1, Port, data, group4)
 	}
 	clock.wait()
 	n := 0
@@ -744,7 +744,7 @@ func TestOffLinkPacketsAreIgnored(t *testing.T) {
 		resp.Answers = append(resp.Answers, r.res)
 	}
 	data, _ := resp.Pack()
-	stranger.sendFrom(1, Port, data, group4)
+	_ = stranger.sendFrom(1, Port, data, group4)
 	if ok, p := quiet(ra); !ok {
 		t.Errorf("a member from another network: %+v", p)
 	}
@@ -1119,7 +1119,7 @@ func TestRunOnce(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	r.Run(ctx)
+	_ = r.Run(ctx)
 	if err := r.Run(ctx); err == nil {
 		t.Error("a second Run succeeded")
 	}

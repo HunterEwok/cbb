@@ -154,7 +154,7 @@ func TestUnsealRefuses(t *testing.T) {
 		t.Fatal(err)
 	}
 	var good sealed
-	json.Unmarshal(b, &good)
+	_ = json.Unmarshal(b, &good)
 	for name, change := range map[string]func(*sealed){
 		"a version 2":       func(s *sealed) { s.V = 2 },
 		"no ephemeral key":  func(s *sealed) { s.Eph = nil },

@@ -97,7 +97,7 @@ func (h *Host) ApplyKeyboard() error {
 			h.Logf("cbb: this computer is a Bluetooth keyboard")
 			return nil
 		}
-		conn.Close()
+		_ = conn.Close()
 	}
 	h.kbd.err = err
 	h.Logf("cbb: the Bluetooth keyboard: %v", err)
@@ -109,7 +109,7 @@ func (h *Host) closeKeyboardLocked() {
 		return
 	}
 	h.kbd.k.Close()
-	h.kbd.conn.Close()
+	_ = h.kbd.conn.Close()
 	h.kbd.k, h.kbd.conn = nil, nil
 }
 

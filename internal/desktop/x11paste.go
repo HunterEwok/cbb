@@ -311,6 +311,8 @@ func (k *x11Keys) release(b *X11) {
 	for _, code := range k.given {
 		xproto.ChangeKeyboardMapping(b.x, 1, code, byte(k.per), make([]xproto.Keysym, k.per))
 	}
-	xproto.GetInputFocus(b.x).Reply()
+	// A round trip, so that the X server has the mappings back before the
+	// next paste; its answer itself is not needed.
+	_, _ = xproto.GetInputFocus(b.x).Reply()
 	clear(k.given)
 }

@@ -45,7 +45,7 @@ func killedJoiner(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 	// state, as before the first attempt.
 	reset := func() error {
 		if id, err := deviceOf(ctx, joiner); err == nil && id != "" {
-			Run(ctx, hub, "cbb remove "+id, "yes\n")
+			_, _ = Run(ctx, hub, "cbb remove "+id, "yes\n")
 		}
 		if _, err := Run(ctx, joiner, "rm -rf /var/lib/cbb/*", ""); err != nil {
 			return err
@@ -97,7 +97,7 @@ func killedJoiner(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 	var joined, refused int
 	for i := range 12 {
 		ms := int(took.Milliseconds()) * i / 10
-		r.Do(fmt.Sprintf("fleet/G16-killed-at-%d0pc", i), func() error {
+		r.Case(fmt.Sprintf("fleet/G16-killed-at-%d0pc", i), func() error {
 			code, stop, err := openWindow(ctx, hub)
 			if err != nil {
 				return err
@@ -150,7 +150,7 @@ func killedJoiner(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 			return reset()
 		})
 	}
-	r.Do("fleet/G16-both-outcomes", func() error {
+	r.Case("fleet/G16-both-outcomes", func() error {
 		// The moments span the join: some kills come before it is stored,
 		// some after.
 		if joined == 0 || refused == 0 {
@@ -158,7 +158,7 @@ func killedJoiner(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 		}
 		return nil
 	})
-	r.Do("fleet/G16-joins-after", func() error {
+	r.Case("fleet/G16-joins-after", func() error {
 		if _, _, err := state(); err != nil {
 			return err
 		}

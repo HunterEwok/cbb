@@ -221,7 +221,7 @@ func (r *Responder) Run(ctx context.Context) error {
 	}
 	done := make(chan struct{})
 	defer close(done)
-	defer tr.close()
+	defer func() { _ = tr.close() }()
 	packets := make(chan packet, 64)
 	go func() {
 		defer close(packets)

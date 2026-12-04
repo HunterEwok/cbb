@@ -46,8 +46,12 @@ func TestTestsKept(t *testing.T) {
 		}
 	}
 	runGit("init", "-q")
-	os.MkdirAll(filepath.Join(repo, "p"), 0o755)
-	os.WriteFile(filepath.Join(repo, "p/a_test.go"), []byte("func TestKept(t *testing.T) {}\nfunc TestGone(t *testing.T) {}\nfunc TestMoved(t *testing.T) {}\n"), 0o644)
+	if err := os.MkdirAll(filepath.Join(repo, "p"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(repo, "p/a_test.go"), []byte("func TestKept(t *testing.T) {}\nfunc TestGone(t *testing.T) {}\nfunc TestMoved(t *testing.T) {}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	runGit("add", "-A")
 	runGit("-c", "user.name=test", "-c", "user.email=test@example.org", "commit", "-q", "-m", "initial")
 	t.Chdir(repo)
@@ -115,9 +119,15 @@ func TestTestsKeptRunning(t *testing.T) {
 		}
 	}
 	runGit("init", "-q")
-	os.MkdirAll(filepath.Join(repo, "p"), 0o755)
-	os.WriteFile(filepath.Join(repo, "p/a_test.go"), []byte("func TestRuns(t *testing.T) {}\nfunc TestSkips(t *testing.T) {\n\tt.Skip()\n}\n"), 0o644)
-	os.WriteFile(filepath.Join(repo, "x.rs"), []byte("#[test]\nfn runs() {}\n"), 0o644)
+	if err := os.MkdirAll(filepath.Join(repo, "p"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(repo, "p/a_test.go"), []byte("func TestRuns(t *testing.T) {}\nfunc TestSkips(t *testing.T) {\n\tt.Skip()\n}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(repo, "x.rs"), []byte("#[test]\nfn runs() {}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	runGit("add", "-A")
 	runGit("-c", "user.name=test", "-c", "user.email=test@example.org", "commit", "-q", "-m", "initial")
 	t.Chdir(repo)
@@ -168,8 +178,12 @@ func TestTestsKeptWithTheList(t *testing.T) {
 		}
 	}
 	runGit("init", "-q")
-	os.MkdirAll(filepath.Join(repo, "p"), 0o755)
-	os.WriteFile(filepath.Join(repo, "p/a_test.go"), []byte("func TestKept(t *testing.T) {}\nfunc TestGone(t *testing.T) {}\nfunc TestLost(t *testing.T) {}\n"), 0o644)
+	if err := os.MkdirAll(filepath.Join(repo, "p"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(repo, "p/a_test.go"), []byte("func TestKept(t *testing.T) {}\nfunc TestGone(t *testing.T) {}\nfunc TestLost(t *testing.T) {}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	runGit("add", "-A")
 	runGit("-c", "user.name=test", "-c", "user.email=test@example.org", "commit", "-q", "-m", "initial")
 	t.Chdir(repo)

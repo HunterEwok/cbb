@@ -74,7 +74,7 @@ func TestCredentialRegistration(t *testing.T) {
 
 	// After a restart on the same state the older credential and the other
 	// key stay refused. The forwarder writes its state when it stops.
-	f.Close()
+	_ = f.Close()
 	h, hpin := startForwarderWith(t, Config{Cert: fcert, StateFile: state})
 	if a := register(h, hpin, hub, sign(g.period, 9, live)); !strings.Contains(a.Error, "older") {
 		t.Errorf("an older credential after a restart: %+v", a)
@@ -104,9 +104,13 @@ func TestCredentialRegistration(t *testing.T) {
 func TestRemoveGroupFiles(t *testing.T) {
 	dir := t.TempDir()
 	groups := filepath.Join(dir, "groups")
-	os.Mkdir(groups, 0o700)
+	if err := os.Mkdir(groups, 0o700); err != nil {
+		t.Fatal(err)
+	}
 	for _, name := range []string{"0123456789abcdef.json", "fedcba9876543210.json.tmp"} {
-		os.WriteFile(filepath.Join(groups, name), []byte("[]"), 0o600)
+		if err := os.WriteFile(filepath.Join(groups, name), []byte("[]"), 0o600); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if n, err := RemoveGroupFiles(groups); n != 2 || err != nil {
 		t.Errorf("removed %d: %v", n, err)
@@ -114,8 +118,12 @@ func TestRemoveGroupFiles(t *testing.T) {
 	if _, err := os.Stat(groups); !os.IsNotExist(err) {
 		t.Errorf("the empty directory stayed: %v", err)
 	}
-	os.Mkdir(groups, 0o700)
-	os.WriteFile(filepath.Join(groups, "notes.txt"), nil, 0o600)
+	if err := os.Mkdir(groups, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(groups, "notes.txt"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
 	if n, err := RemoveGroupFiles(groups); n != 0 || err != nil {
 		t.Errorf("removed %d: %v", n, err)
 	}

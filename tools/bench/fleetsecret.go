@@ -58,7 +58,7 @@ func secretMemory(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 		}
 		return nil
 	}
-	r.Do(p+"stays-secret", func() error {
+	r.Case(p+"stays-secret", func() error {
 		// A secret reaches only members connected when it is copied (a
 		// hello carries it as a mark alone), so the two connect first.
 		if err := syncs(ctx, g, a, b, "before the secrets", timeout); err != nil {
@@ -75,7 +75,7 @@ func secretMemory(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 		}
 		return nil
 	})
-	r.Do(p+"holds-4096", func() error {
+	r.Case(p+"holds-4096", func() error {
 		// 4096 more secrets, all different, in one go on a.
 		loop := fmt.Sprintf("for i in $(seq 1 4096); do printf 'cbb-bench %s secret %%s' $i | cbb copy -secret || exit 1; done", g.run)
 		if _, err := RunFor(ctx, a, loop, "", 15*time.Minute); err != nil {

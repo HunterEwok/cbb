@@ -40,7 +40,7 @@ type hub struct {
 // hide puts the member with this device ID on another network: the Rust
 // service looks for its device ID in CBB_TEST_ELSEWHERE.
 func (h *hub) hide(id string) {
-	os.WriteFile(filepath.Join(elsewhereDir(), id), nil, 0o600)
+	_ = os.WriteFile(filepath.Join(elsewhereDir(), id), nil, 0o600)
 }
 
 // elsewhereDir is the folder the Rust services read as CBB_TEST_ELSEWHERE:
@@ -77,7 +77,7 @@ func (h *hub) found(id string) (mdns.Peer, bool) {
 			realBrowse.mu.Unlock()
 		}})
 		if err == nil {
-			go r.Run(context.Background())
+			go func() { _ = r.Run(context.Background()) }()
 		}
 	})
 	realBrowse.mu.Lock()
@@ -160,7 +160,7 @@ func startEnv(t *testing.T, h *hub, name string, env ...string) *testService {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { os.RemoveAll(dir) })
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
 	return startIn(t, h, &testService{name: name, dir: dir, os: group.OSLinux, env: env})
 }
 
@@ -309,7 +309,7 @@ func startIn(t *testing.T, h *hub, s *testService) *testService {
 func (s *testService) stop() {
 	if s.cancel != nil {
 		s.cancel()
-		<-s.done
+		_ = <-s.done
 		s.cancel = nil
 	}
 	s.logMu.Lock()
@@ -326,14 +326,14 @@ func (s *testService) dial(t *testing.T) *control.Client {
 	if err != nil {
 		t.Fatal(err)
 	}
-	c.SetDeadline(time.Now().Add(20 * time.Second))
+	_ = c.SetDeadline(time.Now().Add(20 * time.Second))
 	return c
 }
 
 func (s *testService) do(t *testing.T, h control.Header, payload string) (*control.Message, error) {
 	t.Helper()
 	c := s.dial(t)
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	return c.Do(&control.Message{Header: h, Payload: []byte(payload)})
 }
 
@@ -390,7 +390,7 @@ func openWindowMsg(t *testing.T, admin *testService) (*control.Client, *control.
 	c := admin.dial(t)
 	m, err := c.Do(&control.Message{Header: control.Header{Op: control.OpPair}})
 	if err != nil {
-		c.Close()
+		_ = c.Close()
 		t.Fatalf("pair on %s: %v", admin.name, err)
 	}
 	return c, m
@@ -401,7 +401,7 @@ func openWindowMsg(t *testing.T, admin *testService) (*control.Client, *control.
 func pairWith(t *testing.T, admin, s *testService) {
 	t.Helper()
 	c, code := openWindow(t, admin)
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	join := control.Header{Op: control.OpJoin, Code: code}
 	if admin.rust && !s.rust {
 		// A Go service's fresh browse does not hear a Rust service's
@@ -567,7 +567,7 @@ func TestWatcher(t *testing.T) {
 	waitFor(t, "connected", func() bool { return len(a.status(t).Peers) == 1 })
 	// A desktop connector on b watches its clipboard.
 	w := b.dial(t)
-	defer w.Close()
+	defer func() { _ = w.Close() }()
 	if _, err := w.Do(&control.Message{Header: control.Header{Op: control.OpWatch}}); err != nil {
 		t.Fatal(err)
 	}
@@ -614,7 +614,7 @@ func TestWatcherGetsAMissedWrite(t *testing.T) {
 	}
 	waitFor(t, "beta has it", func() bool { return b.paste(t) == "while the desktop was away" })
 	w := b.dial(t)
-	defer w.Close()
+	defer func() { _ = w.Close() }()
 	if _, err := w.Do(&control.Message{Header: control.Header{Op: control.OpWatch}, Payload: []byte("stale desktop text")}); err != nil {
 		t.Fatal(err)
 	}
@@ -625,10 +625,10 @@ func TestWatcherGetsAMissedWrite(t *testing.T) {
 	if got := b.paste(t); got != "while the desktop was away" {
 		t.Errorf("paste %q after the watcher started", got)
 	}
-	w.Close()
+	_ = w.Close()
 	// Without a missed write, what the watcher reports is the clipboard.
 	w2 := b.dial(t)
-	defer w2.Close()
+	defer func() { _ = w2.Close() }()
 	if _, err := w2.Do(&control.Message{Header: control.Header{Op: control.OpWatch}, Payload: []byte("on the desktop")}); err != nil {
 		t.Fatal(err)
 	}
@@ -705,7 +705,7 @@ func TestWrongCode(t *testing.T) {
 	a := startService(t, &h, "alpha")
 	b := startService(t, &h, "beta")
 	c, code := openWindow(t, a)
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	wrong := "000000"
 	if code == wrong {
 		wrong = "111111"
@@ -731,10 +731,10 @@ func TestPairingWindow(t *testing.T) {
 		t.Errorf("a second window: %v", err)
 	}
 	// The client hanging up closes the window.
-	c.Close()
+	_ = c.Close()
 	waitFor(t, "p=1 gone", func() bool { txt := h.txtOf(id); return txt != nil && !slices.Contains(txt, "p=1") })
 	c2, _ := openWindow(t, a)
-	c2.Close()
+	_ = c2.Close()
 }
 
 func TestConcurrentPairs(t *testing.T) {
@@ -766,7 +766,7 @@ func TestConcurrentPairs(t *testing.T) {
 	wg.Wait()
 	for _, c := range clients {
 		if c != nil {
-			defer c.Close()
+			defer func() { _ = c.Close() }()
 		}
 	}
 	if (errs[0] == nil) == (errs[1] == nil) {
@@ -787,7 +787,7 @@ func TestNoGroupSaysItsPort(t *testing.T) {
 		t.Fatal(err)
 	}
 	port := portOf(t, ln.Addr().String())
-	ln.Close()
+	_ = ln.Close()
 	dir := t.TempDir()
 	var h hub
 	s := startIn(t, &h, &testService{name: "router", dir: dir, os: group.OSLinux, port: port})
@@ -830,9 +830,9 @@ func TestJoinRefusesTwoWindows(t *testing.T) {
 	d := startService(t, &h, "delta")
 	b := startService(t, &h, "beta")
 	ca, _ := openWindow(t, a)
-	defer ca.Close()
+	defer func() { _ = ca.Close() }()
 	cd, _ := openWindow(t, d)
-	defer cd.Close()
+	defer func() { _ = cd.Close() }()
 	waitFor(t, "both windows published", func() bool {
 		return slices.Contains(h.txtOf(a.status(t).Device), "p=1") && slices.Contains(h.txtOf(d.status(t).Device), "p=1")
 	})
@@ -855,7 +855,7 @@ func TestJoinWaitsForASecondWindow(t *testing.T) {
 		t.Fatalf("new on delta: %v", err)
 	}
 	ca, _ := openWindow(t, a)
-	defer ca.Close()
+	defer func() { _ = ca.Close() }()
 	waitFor(t, "alpha's window published", func() bool { return slices.Contains(h.txtOf(a.status(t).Device), "p=1") })
 	done := make(chan error, 1)
 	go func() {
@@ -865,7 +865,7 @@ func TestJoinWaitsForASecondWindow(t *testing.T) {
 	// The second window opens while the joiner still looks for windows.
 	time.Sleep(500 * time.Millisecond)
 	cd, _ := openWindow(t, d)
-	defer cd.Close()
+	defer func() { _ = cd.Close() }()
 	if err := <-done; err == nil || !strings.Contains(err.Error(), "2 devices announce a pairing window") {
 		t.Errorf("join with a second window a moment later: %v", err)
 	}
@@ -886,9 +886,9 @@ func (h *hub) memberAddr(t *testing.T, id string) string {
 			if err != nil {
 				continue // stopped, or not yet listening
 			}
-			c.SetDeadline(time.Now().Add(5 * time.Second))
+			_ = c.SetDeadline(time.Now().Add(5 * time.Second))
 			m, err := c.Do(&control.Message{Header: control.Header{Op: control.OpStatus}})
-			c.Close()
+			_ = c.Close()
 			if err == nil && m.Status != nil && m.Status.Device == id {
 				addr = s.addr()
 			}
@@ -915,7 +915,7 @@ func TestJoinAClosedWindow(t *testing.T) {
 	w, _, link := openWindowLink(t, a)
 	id := a.status(t).Device
 	waitFor(t, "alpha announces its window", func() bool { return slices.Contains(h.txtOf(id), "p=1") })
-	w.Close()
+	_ = w.Close()
 	waitFor(t, "alpha's window closed", func() bool { txt := h.txtOf(id); return txt != nil && !slices.Contains(txt, "p=1") })
 	if _, err := c.do(t, control.Header{Op: control.OpJoin, Code: link, Address: addr}, ""); err == nil || !strings.Contains(err.Error(), "the pairing window is closed") {
 		t.Errorf("join at %s with the link of a closed window: %v", addr, err)
@@ -957,7 +957,7 @@ func TestAdminOpsOnlyOnTheAdminSocket(t *testing.T) {
 			t.Fatal(err)
 		}
 		_, err = c.Do(&control.Message{Header: control.Header{Op: op, Name: "x"}})
-		c.Close()
+		_ = c.Close()
 		if err == nil || !strings.Contains(err.Error(), "administrator") {
 			t.Errorf("%s on the control socket: %v", op, err)
 		}
@@ -966,7 +966,7 @@ func TestAdminOpsOnlyOnTheAdminSocket(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	if _, err := c.Do(&control.Message{Header: control.Header{Op: control.OpStatus}}); err != nil {
 		t.Errorf("status on the control socket: %v", err)
 	}
@@ -1507,7 +1507,7 @@ func TestBrokenGroupFiles(t *testing.T) {
 	for _, op := range []string{control.OpStatus, control.OpNew} {
 		c := s.dial(t)
 		_, err := c.Do(&control.Message{Header: control.Header{Op: op}})
-		c.Close()
+		_ = c.Close()
 		var re *control.RequestError
 		if !errors.As(err, &re) || re.Msg != errBroken || re.Detail == "" {
 			t.Fatalf("%s: %v (%#v)", op, err, re)
@@ -1539,7 +1539,7 @@ func TestPairingAcrossARenewal(t *testing.T) {
 	}
 	b := startService(t, &h, "b")
 	c, code := openWindow(t, pi)
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	statements := filepath.Join(pi.dir, "statements.json") // src/sealed.rs in cbb
 	before, err := os.ReadFile(statements)
 	if err != nil {

@@ -61,7 +61,7 @@ func main() {
 			os.Exit(1)
 		}
 		known, err = readDurations(f)
-		f.Close()
+		_ = f.Close() // read only
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "shard:", *durations+":", err)
 			os.Exit(1)
@@ -193,7 +193,7 @@ func recordDurations(r io.Reader, file string) error {
 	d := map[string]float64{}
 	if f, err := os.Open(file); err == nil {
 		d, err = readDurations(f)
-		f.Close()
+		_ = f.Close() // read only
 		if err != nil {
 			return fmt.Errorf("%s: %w", file, err)
 		}

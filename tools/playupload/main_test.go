@@ -51,14 +51,14 @@ func (g *fakeGoogle) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	g.requests = append(g.requests, r.Method+" "+r.URL.Path)
 	switch {
 	case r.Method == "POST" && r.URL.Path == "/api/tools.cbb/edits":
-		fmt.Fprint(w, `{"id":"e1"}`)
+		_, _ = fmt.Fprint(w, `{"id":"e1"}`)
 	case r.Method == "POST" && r.URL.Path == "/upload/tools.cbb/edits/e1/bundles":
 		if r.URL.Query().Get("uploadType") != "media" || r.ContentLength != int64(len(body)) {
 			http.Error(w, "not a sized media upload", http.StatusBadRequest)
 			return
 		}
 		g.uploads = append(g.uploads, body)
-		fmt.Fprintf(w, `{"versionCode":%d}`, g.nextCode)
+		_, _ = fmt.Fprintf(w, `{"versionCode":%d}`, g.nextCode)
 		g.nextCode += 1_000_000_000
 	case r.Method == "PUT" && strings.HasPrefix(r.URL.Path, "/api/tools.cbb/edits/e1/tracks/"):
 		var t map[string]any
@@ -67,9 +67,9 @@ func (g *fakeGoogle) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		g.tracks[strings.TrimPrefix(r.URL.Path, "/api/tools.cbb/edits/e1/tracks/")] = t
-		w.Write(body)
+		_, _ = w.Write(body)
 	case r.Method == "POST" && r.URL.Path == "/api/tools.cbb/edits/e1:commit":
-		fmt.Fprint(w, `{"id":"e1"}`)
+		_, _ = fmt.Fprint(w, `{"id":"e1"}`)
 	default:
 		http.Error(w, `{"error":"unexpected"}`, http.StatusNotFound)
 	}
@@ -93,12 +93,12 @@ func (g *fakeGoogle) token(w http.ResponseWriter, r *http.Request) {
 	}
 	raw, _ := base64.RawURLEncoding.DecodeString(parts[1])
 	var claims map[string]any
-	json.Unmarshal(raw, &claims)
+	_ = json.Unmarshal(raw, &claims)
 	if claims["iss"] != "uploader@example.iam.gserviceaccount.com" || claims["scope"] != scope {
 		http.Error(w, "claims", http.StatusUnauthorized)
 		return
 	}
-	fmt.Fprint(w, `{"access_token":"test-token","token_type":"Bearer"}`)
+	_, _ = fmt.Fprint(w, `{"access_token":"test-token","token_type":"Bearer"}`)
 }
 
 // setup starts the fake and writes a service account's key pointing at it.

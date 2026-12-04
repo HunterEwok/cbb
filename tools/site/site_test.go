@@ -408,7 +408,7 @@ func TestGzipStatic(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		return answer{resp.Header, resp.ContentLength, resp.StatusCode}
 	}
 	if r := get("/en/", true); r.Header.Get("Content-Encoding") != "gzip" || !strings.HasPrefix(r.Header.Get("Content-Type"), "text/html") || r.ContentLength != int64(len(gz)) {

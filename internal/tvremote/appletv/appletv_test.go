@@ -49,7 +49,7 @@ func TestRemote(t *testing.T) {
 	if err := r.Type("second"); err != nil {
 		t.Fatal(err)
 	}
-	r.Close()
+	_ = r.Close()
 	tv.Wait(t, 2)
 	if got := tv.Text(); !slices.Equal(got, []string{"\u041f\u0440\u0438\u0432\u0435\u0442 👋", "second"}) {
 		t.Errorf("the field has %q", got)

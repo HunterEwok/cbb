@@ -163,7 +163,7 @@ func TestPeripherals(t *testing.T) {
 	roku := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.URL.Path == "/query/device-info":
-			w.Write([]byte(`<device-info><user-device-name>Bedroom</user-device-name></device-info>`))
+			_, _ = w.Write([]byte(`<device-info><user-device-name>Bedroom</user-device-name></device-info>`))
 		case strings.HasPrefix(r.URL.Path, "/keypress/"):
 			mu.Lock()
 			keys = append(keys, strings.TrimPrefix(r.URL.Path, "/keypress/"))

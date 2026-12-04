@@ -81,7 +81,7 @@ func hubKeys(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		return
 	}
 	var second string
-	r.Do(p+"ahead", func() error {
+	r.Case(p+"ahead", func() error {
 		// Before the switch the client holds a next key that is not the
 		// one in use.
 		var next string
@@ -123,7 +123,7 @@ func hubKeys(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		}
 		return syncs(ctx, a.benchGroup, client, hub, "after the hub's new key", timeout)
 	})
-	r.Do(p+"offline", func() error {
+	r.Case(p+"offline", func() error {
 		if second == "" {
 			return fmt.Errorf("no switch seen")
 		}

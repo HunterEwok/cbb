@@ -93,7 +93,7 @@ func Open(path, name string) (*Keyboard, error) {
 	}
 	k := &Keyboard{f: f}
 	if err := k.create(name); err != nil {
-		f.Close()
+		_ = f.Close()
 		return nil, err
 	}
 	time.Sleep(settle)
@@ -155,6 +155,5 @@ func (k *Keyboard) write(evs ...event) error {
 
 // Close removes the keyboard.
 func (k *Keyboard) Close() error {
-	k.ioctl(uiDevDestroy, 0)
-	return k.f.Close()
+	return errors.Join(k.ioctl(uiDevDestroy, 0), k.f.Close())
 }

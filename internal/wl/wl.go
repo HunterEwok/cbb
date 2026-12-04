@@ -83,7 +83,7 @@ func Connect() (*Display, error) {
 func (d *Display) Close() error {
 	d.mu.Lock()
 	for _, fd := range d.fds {
-		unix.Close(fd)
+		_ = unix.Close(fd)
 	}
 	d.fds = nil
 	d.mu.Unlock()
@@ -413,6 +413,6 @@ func (r *Registry) Find(iface string) (Global, bool) {
 func (r *Registry) Bind(g Global, max uint32, h Handler) uint32 {
 	v := min(g.Version, max)
 	id := r.d.NewID(h)
-	r.d.Send(r.id, 0, (&Request{}).Uint(g.Name).String(g.Interface).Uint(v).Uint(id))
+	_ = r.d.Send(r.id, 0, (&Request{}).Uint(g.Name).String(g.Interface).Uint(v).Uint(id))
 	return id
 }

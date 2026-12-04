@@ -180,7 +180,7 @@ func TestOwnActions(t *testing.T) {
 	}
 
 	w := deck.dial(t)
-	defer w.Close()
+	defer func() { _ = w.Close() }()
 	if _, err := w.Do(&control.Message{Header: control.Header{Op: control.OpWatch, Act: true}}); err != nil {
 		t.Fatal(err)
 	}
@@ -193,7 +193,7 @@ func TestOwnActions(t *testing.T) {
 			}
 			if m.Op == control.OpAct {
 				got <- m
-				w.Send(&control.Message{Header: control.Header{Op: control.OpActed, Seq: m.Seq}})
+				_ = w.Send(&control.Message{Header: control.Header{Op: control.OpActed, Seq: m.Seq}})
 			}
 		}
 	}()

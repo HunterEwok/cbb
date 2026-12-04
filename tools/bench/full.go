@@ -95,7 +95,7 @@ func emptyText(ctx context.Context, r *Report, g *benchGroup, timeout time.Durat
 		return
 	}
 	spread(ctx, r, "full/C4-empty/setup/", g.members, g.hub, before, timeout)
-	r.Do("full/C4-empty/refused", func() error {
+	r.Case("full/C4-empty/refused", func() error {
 		_, err := Run(ctx, g.hub, cbbCmd(g.hub)+" copy", "")
 		if err == nil {
 			return errors.New("cbb copy took an empty text")
@@ -104,7 +104,7 @@ func emptyText(ctx context.Context, r *Report, g *benchGroup, timeout time.Durat
 	})
 	time.Sleep(2 * time.Second)
 	for _, d := range g.members {
-		r.Do("full/C4-empty/kept/"+d.Name, func() error { return arrives(ctx, d, before, timeout) })
+		r.Case("full/C4-empty/kept/"+d.Name, func() error { return arrives(ctx, d, before, timeout) })
 	}
 }
 
@@ -120,7 +120,7 @@ func sizeLimit(ctx context.Context, r *Report, g *benchGroup, timeout time.Durat
 	}) == nil {
 		spread(ctx, r, "full/C5-size/limit/", g.members, g.hub, limit, 2*timeout)
 	}
-	r.Do("full/C5-size/over/refused", func() error {
+	r.Case("full/C5-size/over/refused", func() error {
 		_, err := Run(ctx, g.hub, cbbCmd(g.hub)+" copy", limit+"x")
 		var re *RunError
 		switch {
@@ -156,7 +156,7 @@ func burst(ctx context.Context, r *Report, g *benchGroup, timeout time.Duration)
 		return
 	}
 	for _, d := range g.members {
-		r.Do("full/C7-burst/last/"+d.Name, func() error { return arrives(ctx, d, text(10), timeout) })
+		r.Case("full/C7-burst/last/"+d.Name, func() error { return arrives(ctx, d, text(10), timeout) })
 	}
 }
 
@@ -178,11 +178,11 @@ func race(ctx context.Context, r *Report, g *benchGroup, timeout time.Duration) 
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			r.Do("full/C8-race/copy/"+c.d.Name, func() error { return Copy(ctx, c.d, c.text) })
+			r.Case("full/C8-race/copy/"+c.d.Name, func() error { return Copy(ctx, c.d, c.text) })
 		}()
 	}
 	wg.Wait()
-	r.Do("full/C8-race/agree", func() error {
+	r.Case("full/C8-race/agree", func() error {
 		return eventually(ctx, 2*timeout, func() error {
 			var first string
 			for i, d := range g.members {
@@ -239,7 +239,7 @@ func killService(ctx context.Context, r *Report, g *benchGroup, timeout time.Dur
 		if r.Do("full/F1-kill/"+d.Name+"/copy", func() error { return Copy(ctx, from, text) }) != nil {
 			continue
 		}
-		r.Do("full/F1-kill/"+d.Name+"/sync", func() error { return arrives(ctx, d, text, 2*timeout) })
+		r.Case("full/F1-kill/"+d.Name+"/sync", func() error { return arrives(ctx, d, text, 2*timeout) })
 	}
 }
 
@@ -289,7 +289,7 @@ const composeLabels = `{{index .Config.Labels "com.docker.compose.project"}}|{{i
 // same volume keeps its group, its mode and its sync.
 func containerCases(ctx context.Context, r *Report, g *benchGroup, d *Device, timeout time.Duration) {
 	prefix := "full/P35-container/" + d.Name + "/"
-	r.Do(prefix+"locked", func() error {
+	r.Case(prefix+"locked", func() error {
 		out, err := Run(ctx, d, "docker inspect -f '"+lockedDown+"' "+d.Container, "")
 		if err != nil {
 			return err

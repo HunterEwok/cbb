@@ -121,7 +121,7 @@ func Start(bin string, cfg Config) (*Process, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer os.RemoveAll(dir) // the relay reads its keys before it listens
+	defer func() { _ = os.RemoveAll(dir) }() // the relay reads its keys before it listens
 	key := filepath.Join(dir, "relay.pem")
 	if err := cfg.Keys.Write(key); err != nil {
 		return nil, err

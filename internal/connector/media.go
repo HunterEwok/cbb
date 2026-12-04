@@ -133,8 +133,8 @@ func sendMedia(ctx context.Context, socket string, it Item, logf func(string, ..
 	if err != nil {
 		return err
 	}
-	defer c.Close()
-	stop := context.AfterFunc(ctx, func() { c.Close() })
+	defer func() { _ = c.Close() }()
+	stop := context.AfterFunc(ctx, func() { _ = c.Close() })
 	defer stop()
 	if data != nil {
 		err = sendData(c, data, text, parts[0])
@@ -187,8 +187,8 @@ func fetchMedia(ctx context.Context, socket string, copies *copies, copyID strin
 	if err != nil {
 		return media{}, err
 	}
-	defer c.Close()
-	stop := context.AfterFunc(ctx, func() { c.Close() })
+	defer func() { _ = c.Close() }()
+	stop := context.AfterFunc(ctx, func() { _ = c.Close() })
 	defer stop()
 	m, err := c.Do(&control.Message{Header: control.Header{Op: control.OpPasteMedia, Value: copyID}})
 	if err != nil {
@@ -336,7 +336,7 @@ func (c *copies) fresh() (string, error) {
 	c.cur = dir
 	c.mu.Unlock()
 	if old != "" {
-		time.AfterFunc(KeepCopies, func() { os.RemoveAll(old) })
+		time.AfterFunc(KeepCopies, func() { _ = os.RemoveAll(old) })
 	}
 	return dir, nil
 }
@@ -348,5 +348,5 @@ func (c *copies) drop(dir string) {
 		c.cur = ""
 	}
 	c.mu.Unlock()
-	os.RemoveAll(dir)
+	_ = os.RemoveAll(dir)
 }

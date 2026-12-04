@@ -47,7 +47,7 @@ func TestMirror(t *testing.T) {
 	body := `{"entries":{"0A1b":{"status":"REVOKED","reason":"KEY_COMPROMISE"},"ff":{"status":"SUSPENDED"},"3":{"status":"REVOKED"}}}`
 	google := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Last-Modified", "Wed, 21 Oct 2026 10:48:00 GMT")
-		w.Write([]byte(body))
+		_, _ = w.Write([]byte(body))
 	}))
 	defer google.Close()
 	googleURL = google.URL

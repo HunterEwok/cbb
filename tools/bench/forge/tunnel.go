@@ -112,7 +112,7 @@ func runTunnel(state, selfID, hubState, endpoint string, cases []string) error {
 					continue
 				}
 				if c, err := dialTunnel(tn, netip.AddrPortFrom(hubAddr, uint16(p)), 3*time.Second); err == nil {
-					c.Close()
+					_ = c.Close()
 					open = append(open, strconv.Itoa(p))
 				}
 			}
@@ -124,7 +124,7 @@ func runTunnel(state, selfID, hubState, endpoint string, cases []string) error {
 				return err
 			}
 			if c, err := dialTunnel(tn, netip.AddrPortFrom(hubAddr, tunnel.Port), 20*time.Second); err == nil {
-				c.Close()
+				_ = c.Close()
 				fmt.Println("member: answered")
 			} else {
 				fmt.Println("member: no answer")
@@ -142,7 +142,7 @@ func runTunnel(state, selfID, hubState, endpoint string, cases []string) error {
 					return err
 				}
 				if c, err := dialTunnel(tn, netip.AddrPortFrom(a, tunnel.Port), 10*time.Second); err == nil {
-					c.Close()
+					_ = c.Close()
 					fmt.Printf("reach %s: answered\n", id)
 				} else {
 					fmt.Printf("reach %s: no answer\n", id)
@@ -172,7 +172,7 @@ func runTunnel(state, selfID, hubState, endpoint string, cases []string) error {
 				}
 				c, err := dialTunnel(tn, to, 5*time.Second)
 				if err == nil {
-					c.Close()
+					_ = c.Close()
 				}
 				fmt.Printf("outside %s tcp: %s\n", to, answer(err == nil))
 				fmt.Printf("outside %s udp: %s\n", to, answer(udpAnswers(tn, self, to)))
@@ -192,7 +192,7 @@ func runTunnel(state, selfID, hubState, endpoint string, cases []string) error {
 				return err
 			}
 			if c, err := dialTunnel(tn, netip.AddrPortFrom(hubAddr, tunnel.Port), 20*time.Second); err == nil {
-				c.Close()
+				_ = c.Close()
 				fmt.Println("stranger: answered")
 			} else {
 				fmt.Println("stranger: no answer")
@@ -263,11 +263,11 @@ func udpAnswers(tn *netstack.Net, self netip.Addr, to netip.AddrPort) bool {
 	if err != nil {
 		return false
 	}
-	defer u.Close()
+	defer func() { _ = u.Close() }()
 	b := make([]byte, 64)
 	for range 3 {
-		u.Write([]byte("cbb-bench outside"))
-		u.SetReadDeadline(time.Now().Add(time.Second))
+		_, _ = u.Write([]byte("cbb-bench outside"))
+		_ = u.SetReadDeadline(time.Now().Add(time.Second))
 		if _, err := u.Read(b); err == nil {
 			return true
 		}

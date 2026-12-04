@@ -93,7 +93,7 @@ func (t *TPM) Unseal(b Blob) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("tpmkey: loading the sealed object, which another TPM may have made: %w", err)
 	}
-	defer tpm2.FlushContext{FlushHandle: obj.ObjectHandle}.Execute(t.t)
+	defer func() { _, _ = tpm2.FlushContext{FlushHandle: obj.ObjectHandle}.Execute(t.t) }()
 	s, err := t.session(srk, false)
 	if err != nil {
 		return nil, err

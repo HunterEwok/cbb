@@ -266,7 +266,7 @@ func tcpFirst(host string, port int) (net.Listener, *net.UDPConn, error) {
 	}
 	udp, err := listenUDP(host, tcp.Addr().(*net.TCPAddr).Port)
 	if err != nil {
-		tcp.Close()
+		_ = tcp.Close()
 		return nil, nil, err
 	}
 	return tcp, udp, nil
@@ -281,7 +281,7 @@ func udpFirst(host string) (*net.UDPConn, net.Listener, error) {
 	}
 	tcp, err := net.Listen("tcp", net.JoinHostPort(host, fmt.Sprint(udp.LocalAddr().(*net.UDPAddr).Port)))
 	if err != nil {
-		udp.Close()
+		_ = udp.Close()
 		return nil, nil, err
 	}
 	return udp, tcp, nil
@@ -329,8 +329,8 @@ func Listen(cfg Config) (*Forwarder, error) {
 		refused: cfg.Refused, done: make(chan struct{}),
 	}
 	if f.versions, err = newVersions(cfg.StateFile, cfg.Cert.PrivateKey); err != nil {
-		udp.Close()
-		tcp.Close()
+		_ = udp.Close()
+		_ = tcp.Close()
 		return nil, fmt.Errorf("forward: the state file: %w", err)
 	}
 	f.versions.logf = logf
@@ -361,25 +361,25 @@ func Listen(cfg Config) (*Forwarder, error) {
 	f.from = budget.NewCount(budget.Caps{Address: f.limits.PerAddress, Network: f.limits.PerNetwork, Wide: f.limits.PerWide, Provider: f.limits.PerProvider})
 	f.scans = newBucket(f.limits.ScanRate, time.Now())
 	if _, err := rand.Read(f.mask[:]); err != nil {
-		udp.Close()
-		tcp.Close()
+		_ = udp.Close()
+		_ = tcp.Close()
 		return nil, fmt.Errorf("forward: %w", err)
 	}
 	if v := cfg.VLESS; v != nil {
 		x := v.XHTTP
 		if x == nil {
-			udp.Close()
-			tcp.Close()
+			_ = udp.Close()
+			_ = tcp.Close()
 			return nil, errors.New("forward: VLESS needs the web server in front for XHTTP")
 		}
 		if err := tunnel.CheckServerName(x.Host); err != nil {
-			udp.Close()
-			tcp.Close()
+			_ = udp.Close()
+			_ = tcp.Close()
 			return nil, fmt.Errorf("forward: %w", err)
 		}
 		if x.Port == 0 {
-			udp.Close()
-			tcp.Close()
+			_ = udp.Close()
+			_ = tcp.Close()
 			return nil, errors.New("forward: the web server's port for XHTTP is missing")
 		}
 		sc := vless.ServerConfig{Listen: v.Listen, Path: x.Path}
@@ -390,8 +390,8 @@ func Listen(cfg Config) (*Forwarder, error) {
 		}
 		sc.To, sc.Mirror, sc.Register = to, v.Mirror, f.registrationOverVLESS
 		if f.vless, err = vless.Listen(sc); err != nil {
-			udp.Close()
-			tcp.Close()
+			_ = udp.Close()
+			_ = tcp.Close()
 			return nil, fmt.Errorf("forward: %w", err)
 		}
 		f.vlessCfg, f.byVLESS, f.vlessUser = v, map[string]*reg{}, f.vless.User
@@ -425,7 +425,7 @@ func (f *Forwarder) Serve(ctx context.Context) error {
 		err := f.acceptRegistrations()
 		if err != nil {
 			f.logf("cbb forward: %v; stopping, for the service to start again", err)
-			f.Close()
+			_ = f.Close()
 		}
 		accepting <- err
 	}()
@@ -437,12 +437,12 @@ func (f *Forwarder) Serve(ctx context.Context) error {
 		defer f.wg.Done()
 		select {
 		case <-ctx.Done():
-			f.Close()
+			_ = f.Close()
 		case <-f.done:
 		}
 	}()
 	err := f.forward()
-	f.Close()
+	_ = f.Close()
 	f.wg.Wait()
 	if aerr := <-accepting; aerr != nil {
 		return aerr
@@ -457,14 +457,14 @@ func (f *Forwarder) Serve(ctx context.Context) error {
 func (f *Forwarder) Close() error {
 	f.closeOnce.Do(func() {
 		close(f.done)
-		f.udp.Close()
-		f.tcp.Close()
+		_ = f.udp.Close()
+		_ = f.tcp.Close()
 		if f.vless != nil {
-			f.vless.Close()
+			_ = f.vless.Close()
 		}
 		f.mu.Lock()
 		for _, r := range f.regs {
-			r.raw.Close()
+			_ = r.raw.Close()
 		}
 		f.mu.Unlock()
 		if err := f.versions.flush(); err != nil {
@@ -920,7 +920,7 @@ func (f *Forwarder) dropRegLocked(r *reg) {
 	for s := range r.sessions {
 		f.dropSessionLocked(s)
 	}
-	r.raw.Close()
+	_ = r.raw.Close()
 }
 
 // reloadRefused reads the list of refused groups again when its file
@@ -940,7 +940,7 @@ func (f *Forwarder) reloadRefused() {
 		if f.refused.Refused(tag) {
 			// Its registration's goroutine drops it once the
 			// connection is gone.
-			r.raw.Close()
+			_ = r.raw.Close()
 		}
 	}
 }

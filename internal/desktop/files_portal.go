@@ -91,7 +91,7 @@ func (t *transfers) close() {
 	defer t.mu.Unlock()
 	t.stopLocked()
 	if t.conn != nil {
-		t.conn.Close()
+		_ = t.conn.Close()
 		t.conn = nil
 	}
 }
@@ -110,7 +110,7 @@ func startTransfer(conn *dbus.Conn, paths []string) (string, error) {
 	fds := make([]dbus.UnixFD, 0, len(paths))
 	defer func() {
 		for _, fd := range fds {
-			unix.Close(int(fd))
+			_ = unix.Close(int(fd))
 		}
 	}()
 	for _, p := range paths {

@@ -131,7 +131,7 @@ func forwardOnlyHub(ctx context.Context, r *Report, f *Fleet, timeout time.Durat
 	}) != nil {
 		return
 	}
-	r.Do("fleet/S25-text", func() error {
+	r.Case("fleet/S25-text", func() error {
 		text := "cbb-bench " + a.run + " sealed through the hub"
 		if err := Copy(ctx, c, text); err != nil {
 			return err
@@ -154,7 +154,7 @@ func forwardOnlyHub(ctx context.Context, r *Report, f *Fleet, timeout time.Durat
 		}
 		return readsNone(ctx, hub, back, "the copy sent back")
 	})
-	r.Do("fleet/S25-file", func() error {
+	r.Case("fleet/S25-file", func() error {
 		// A 20 MB file, within the hub's limit away from home (25 MiB),
 		// whose every line is the marker, sent as a sealed blob in 64 KiB
 		// segments, arrives whole and is never clear on the hub.
@@ -181,7 +181,7 @@ func forwardOnlyHub(ctx context.Context, r *Report, f *Fleet, timeout time.Durat
 		}
 		return readsNone(ctx, hub, marker, "the file")
 	})
-	r.Do("fleet/S26-sealed-paste", func() error {
+	r.Case("fleet/S26-sealed-paste", func() error {
 		// The client has remote paste off, so its refusal comes back
 		// through the hub: the command reached it, sealed on the way.
 		text := "cbb-bench-" + a.run + "-sealed-paste"
@@ -198,7 +198,7 @@ func forwardOnlyHub(ctx context.Context, r *Report, f *Fleet, timeout time.Durat
 		}
 		return readsNone(ctx, hub, text, "the paste command's text")
 	})
-	r.Do("fleet/S25-takes-no-paste", func() error {
+	r.Case("fleet/S25-takes-no-paste", func() error {
 		out, err := Run(ctx, root, "cbb paste -on "+hubID, "cbb-bench "+a.run)
 		var re *RunError
 		if !errors.As(err, &re) {
@@ -245,7 +245,7 @@ func joinedLater(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 	}) != nil {
 		return
 	}
-	r.Do("fleet/Y36-joined-later", func() error {
+	r.Case("fleet/Y36-joined-later", func() error {
 		// The hellos have passed the copy's mark by now.
 		time.Sleep(15 * time.Second)
 		got, err := Paste(ctx, d)

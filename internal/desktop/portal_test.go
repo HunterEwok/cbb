@@ -46,7 +46,7 @@ func (f *fakePortal) respond(sender dbus.Sender, opts map[string]dbus.Variant, c
 		if after != nil {
 			<-after
 		}
-		f.conn.Emit(path, portalRequest+".Response", code, results)
+		_ = f.conn.Emit(path, portalRequest+".Response", code, results)
 	}()
 	return path
 }
@@ -108,7 +108,7 @@ func startPortal(t *testing.T, version uint32) (*fakePortal, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { conn.Close() })
+	t.Cleanup(func() { _ = conn.Close() })
 	f := &fakePortal{t: t, conn: conn}
 	if err := conn.Export(f, portalPath, portalRemote); err != nil {
 		t.Fatal(err)
@@ -140,8 +140,8 @@ func startBus(t *testing.T) string {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		cmd.Process.Kill()
-		cmd.Wait()
+		_ = cmd.Process.Kill()
+		_ = cmd.Wait()
 	})
 	addr, err := bufio.NewReader(out).ReadString('\n')
 	if err != nil {
@@ -158,7 +158,7 @@ func openPortal(t *testing.T, addr string) *portal {
 	}
 	p := portalOn(conn, t.Logf)
 	if p == nil {
-		conn.Close()
+		_ = conn.Close()
 		return nil
 	}
 	t.Cleanup(p.close)
@@ -201,7 +201,7 @@ func TestPortal(t *testing.T) {
 	p.mu.Lock()
 	kbd := p.kbd
 	p.mu.Unlock()
-	f.server().Close()
+	_ = f.server().Close()
 	kbd.Wait()
 	if err := p.press([]ei.Key{{Code: ei.KeyEnter, Press: true}, {Code: ei.KeyEnter}}); err == nil {
 		t.Fatal("keys went to a session that ended")

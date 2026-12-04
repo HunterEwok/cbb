@@ -96,7 +96,7 @@ func caEnd(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	}) != nil {
 		return
 	}
-	r.Do(p+"not-renewed", func() error {
+	r.Case(p+"not-renewed", func() error {
 		before := map[*Device]*x509.Certificate{}
 		for _, d := range []*Device{root, m} {
 			c, _, err := certsOf(ctx, d)

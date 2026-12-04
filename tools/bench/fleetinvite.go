@@ -69,7 +69,7 @@ func (inv *invitation) output() string {
 
 // cancel stops cbb invite as Ctrl+C does.
 func (inv *invitation) cancel(ctx context.Context) {
-	Run(context.WithoutCancel(ctx), inv.hub, "pkill -INT -f 'cbb invite' ; true", "")
+	_, _ = Run(context.WithoutCancel(ctx), inv.hub, "pkill -INT -f 'cbb invite' ; true", "")
 }
 
 // ended waits until cbb invite ends and checks that it left nothing on the
@@ -77,7 +77,7 @@ func (inv *invitation) cancel(ctx context.Context) {
 // the device joined.
 func (inv *invitation) ended(ctx context.Context, timeout time.Duration) error {
 	select {
-	case <-inv.done:
+	case _ = <-inv.done:
 	case <-time.After(timeout):
 		return fmt.Errorf("cbb invite on %s did not end", inv.hub.Name)
 	}
@@ -93,7 +93,7 @@ func useInvitation(ctx context.Context, d *Device, text string) (string, error) 
 	if _, err := Run(ctx, d, "umask 077 && cat > "+file, text+"\n"); err != nil {
 		return "", err
 	}
-	defer Run(context.WithoutCancel(ctx), d, "rm -f "+file, "")
+	defer func() { _, _ = Run(context.WithoutCancel(ctx), d, "rm -f "+file, "") }()
 	// A hub that does not answer is tried at each of its addresses.
 	return RunFor(ctx, d, "cbb pair -invite "+file, "yes\n", 3*time.Minute)
 }
@@ -210,7 +210,7 @@ func invitations(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		return
 	}
 	fails(ctx, r, "fleet/G13-more-than-a-day", a.hub, errorCase{cmd: "cbb invite -for 25h -o /tmp/never", want: []string{"up to 24h"}})
-	r.Do("fleet/G13-a-day", func() error {
+	r.Case("fleet/G13-a-day", func() error {
 		inv, err := openInvitation(ctx, a, "day", "-for 24h", "")
 		if err != nil {
 			return err
@@ -225,7 +225,7 @@ func invitations(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		}
 		return inv.ended(ctx, 20*time.Second)
 	})
-	r.Do("fleet/G13-default-hour", func() error {
+	r.Case("fleet/G13-default-hour", func() error {
 		inv, err := openInvitation(ctx, a, "hour", "", "")
 		if err != nil {
 			return err
@@ -240,7 +240,7 @@ func invitations(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		}
 		return inv.ended(ctx, 20*time.Second)
 	})
-	r.Do("fleet/G13-answered-no", func() error {
+	r.Case("fleet/G13-answered-no", func() error {
 		inv, err := openInvitation(ctx, a, "no", "", "no\n")
 		if err != nil {
 			return err
@@ -255,7 +255,7 @@ func invitations(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		inv.cancel(ctx)
 		return inv.ended(ctx, 20*time.Second)
 	})
-	r.Do("fleet/G13-cancelled", func() error {
+	r.Case("fleet/G13-cancelled", func() error {
 		inv, err := openInvitation(ctx, a, "cancelled", "", "")
 		if err != nil {
 			return err
@@ -266,7 +266,7 @@ func invitations(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		}
 		return refusedJoin(ctx, d, inv.text, "the hub did not answer", "closed")
 	})
-	r.Do("fleet/G13-expired", func() error {
+	r.Case("fleet/G13-expired", func() error {
 		inv, err := openInvitation(ctx, a, "expired", "-for 3s", "yes\n")
 		if err != nil {
 			return err
@@ -277,7 +277,7 @@ func invitations(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		}
 		return refusedJoin(ctx, d, inv.text, "expired")
 	})
-	r.Do("fleet/G13-three-failures", func() error {
+	r.Case("fleet/G13-three-failures", func() error {
 		inv, err := openInvitation(ctx, a, "guesses", "", "yes\n")
 		if err != nil {
 			return err
@@ -298,7 +298,7 @@ func invitations(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		}
 		return refusedJoin(ctx, d, inv.text, "the hub did not answer", "closed", "three failed")
 	})
-	r.Do("fleet/G13-in-a-group", func() error {
+	r.Case("fleet/G13-in-a-group", func() error {
 		inv, err := openInvitation(ctx, a, "member", "", "yes\n")
 		if err != nil {
 			return err
@@ -318,7 +318,7 @@ func invitations(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		}
 		return nil
 	})
-	r.Do("fleet/G13-used-twice", func() error {
+	r.Case("fleet/G13-used-twice", func() error {
 		inv, err := openInvitation(ctx, a, "twice", "", "yes\n")
 		if err != nil {
 			return err
@@ -339,7 +339,7 @@ func invitations(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 	// S7: the invitation file is a secret: only its owner reads it on the
 	// hub, the joiner's copy is deleted once used, the hub's once cbb invite
 	// ends, and its text joins no one after.
-	r.Do("fleet/S7-invitation-file", func() error {
+	r.Case("fleet/S7-invitation-file", func() error {
 		inv, err := openInvitation(ctx, a, "secret", "", "yes\n")
 		if err != nil {
 			return err
@@ -367,7 +367,7 @@ func invitations(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		}
 		return refusedJoin(ctx, d, inv.text, "pairing window is closed")
 	})
-	r.Do("fleet/G13-hub-off", func() error {
+	r.Case("fleet/G13-hub-off", func() error {
 		inv, err := openInvitation(ctx, a, "off", "", "yes\n")
 		if err != nil {
 			return err
@@ -379,7 +379,7 @@ func invitations(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		if err := f.stop(ctx, a.hub); err != nil {
 			return err
 		}
-		<-inv.done
+		_ = <-inv.done
 		if err := refusedJoin(ctx, other, inv.text, "the hub did not answer"); err != nil {
 			return err
 		}
@@ -392,7 +392,7 @@ func invitations(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		if err := globalShows(ctx, a.hub, "Registered with the forwarder at "+fwdPublic, time.Minute); err != nil {
 			return err
 		}
-		Run(ctx, a.hub, "rm -f "+inv.file, "")
+		_, _ = Run(ctx, a.hub, "rm -f "+inv.file, "")
 		return refusedJoin(ctx, other, inv.text, "the hub did not answer")
 	})
 }

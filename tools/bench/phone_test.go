@@ -118,7 +118,7 @@ func TestRelayUDPOverTCP(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer ln.Close()
+	defer func() { _ = ln.Close() }()
 	// udprelay's side, which answers each datagram with "re:" and it.
 	go func() {
 		for {
@@ -127,7 +127,7 @@ func TestRelayUDPOverTCP(t *testing.T) {
 				return
 			}
 			go func() {
-				defer c.Close()
+				defer func() { _ = c.Close() }()
 				r := bufio.NewReader(c)
 				for {
 					d, err := readFrame(r)
@@ -145,14 +145,14 @@ func TestRelayUDPOverTCP(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer pc.Close()
+	defer func() { _ = pc.Close() }()
 	go relayUDPOverTCP(pc, ln.Addr().String())
 	for _, sender := range []string{"a", "b"} {
 		c, err := net.Dial("udp", pc.LocalAddr().String())
 		if err != nil {
 			t.Fatal(err)
 		}
-		defer c.Close()
+		defer func() { _ = c.Close() }()
 		for i := 0; i < 3; i++ {
 			msg := fmt.Sprintf("%s%d", sender, i)
 			if _, err := c.Write([]byte(msg)); err != nil {

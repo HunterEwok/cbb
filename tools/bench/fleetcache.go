@@ -63,7 +63,7 @@ func cache(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	}) != nil {
 		return
 	}
-	r.Do(p+"replaced", func() error {
+	r.Case(p+"replaced", func() error {
 		if err := syncs(ctx, g, a, b, "replaces the file", timeout); err != nil {
 			return err
 		}
@@ -83,7 +83,7 @@ func cache(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 			return err
 		})
 	})
-	r.Do(p+"restart", func() error {
+	r.Case(p+"restart", func() error {
 		if _, err := Run(ctx, a, "head -c 300000 /dev/urandom >/tmp/o9/two", ""); err != nil {
 			return err
 		}

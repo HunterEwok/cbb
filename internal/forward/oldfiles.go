@@ -35,7 +35,7 @@ func RemoveGroupFiles(dir string) (int, error) {
 		}
 		n++
 	}
-	os.Remove(dir) // only when it is empty
+	_ = os.Remove(dir) // only when it is empty
 	return n, nil
 }
 

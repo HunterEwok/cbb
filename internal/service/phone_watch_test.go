@@ -19,7 +19,7 @@ import (
 func TestFFIPhoneWatch(t *testing.T) {
 	var h hub
 	next, in, _, _, phoneID, laptopID := rootPhoneWithLaptop(t, &h)
-	fmt.Fprintln(in, "WATCH ADD Wrist")
+	_, _ = fmt.Fprintln(in, "WATCH ADD Wrist")
 	var added struct {
 		OK struct {
 			Device string `json:"device"`
@@ -29,7 +29,7 @@ func TestFFIPhoneWatch(t *testing.T) {
 	if got := next("WATCH ADDED "); json.Unmarshal([]byte(got), &added) != nil || added.OK.Device == "" || added.OK.Name != "Wrist" {
 		t.Fatalf("adding the watch: %s", got)
 	}
-	fmt.Fprintln(in, "DEVICES")
+	_, _ = fmt.Fprintln(in, "DEVICES")
 	var devices []struct {
 		ID   string `json:"id"`
 		Name string `json:"name"`
@@ -45,12 +45,12 @@ func TestFFIPhoneWatch(t *testing.T) {
 	if !listed {
 		t.Fatalf("the watch is not listed as a watch: %+v", devices)
 	}
-	fmt.Fprintln(in, "WATCH ADD Wrist")
+	_, _ = fmt.Fprintln(in, "WATCH ADD Wrist")
 	if got := next("WATCH ADDED "); !strings.Contains(got, "error") {
 		t.Fatalf("the same watch was added twice: %s", got)
 	}
 	manage := func(req string) string {
-		fmt.Fprintln(in, "MANAGE "+req)
+		_, _ = fmt.Fprintln(in, "MANAGE "+req)
 		return next("MANAGED ")
 	}
 	for _, id := range []string{phoneID, laptopID} {
@@ -58,7 +58,7 @@ func TestFFIPhoneWatch(t *testing.T) {
 			t.Fatalf("the watch's actions on %s: %s", id, got)
 		}
 	}
-	fmt.Fprintln(in, `WATCH {"action":"paste_off","device":"`+laptopID+`"}`)
+	_, _ = fmt.Fprintln(in, `WATCH {"action":"paste_off","device":"`+laptopID+`"}`)
 	seen, got := next("WATCH SAW "), next("WATCHED ")
 	if seen != "" || !strings.Contains(got, "error") || !strings.Contains(got, "0.7") {
 		t.Fatalf("an action from the wrist: shown %q, answered %s", seen, got)

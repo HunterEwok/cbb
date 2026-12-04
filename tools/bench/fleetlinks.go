@@ -36,7 +36,7 @@ func openWindow(ctx context.Context, hub *Device) (code string, stop func(), err
 	stop = func() {
 		cancel()
 		// docker exec leaves the command running when its client goes.
-		Run(context.WithoutCancel(ctx), hub, "pkill -f 'cbb pair' || true", "")
+		_, _ = Run(context.WithoutCancel(ctx), hub, "pkill -f 'cbb pair' || true", "")
 	}
 	select {
 	case code = <-got:
@@ -84,7 +84,7 @@ func twoWindows(ctx context.Context, r *Report, f *Fleet) {
 		defer stop()
 		codes[i] = code
 	}
-	r.Do(p+"asks-for-address", func() error {
+	r.Case(p+"asks-for-address", func() error {
 		// The user reads the code and types it: the windows have been
 		// announced for a moment, past the second an mDNS record waits
 		// before it is sent again.
@@ -92,7 +92,7 @@ func twoWindows(ctx context.Context, r *Report, f *Fleet) {
 		return errorShown(ctx, joiner, errorCase{cmd: "cbb pair -code", stdin: codes[0] + "\n",
 			want: []string{"2 devices announce a pairing window"}})
 	})
-	r.Do(p+"joins-by-address", func() error {
+	r.Case(p+"joins-by-address", func() error {
 		ip, err := fleetIP(ctx, hubs[1])
 		if err != nil {
 			return err
@@ -170,8 +170,8 @@ func whoDials(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 			return err
 		})
 	}
-	r.Do(p+"lower-dials", func() error { return one(lo, hi, timeout) })
-	r.Do(p+"other-after-30s", func() error {
+	r.Case(p+"lower-dials", func() error { return one(lo, hi, timeout) })
+	r.Case(p+"other-after-30s", func() error {
 		ip, err := fleetIP(ctx, hi)
 		if err != nil {
 			return err
@@ -179,7 +179,7 @@ func whoDials(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		if _, err := Run(ctx, lo, "iptables -I OUTPUT -p tcp --syn -d "+ip+" --dport 8764 -j DROP && "+fleetKill, ""); err != nil {
 			return err
 		}
-		defer heal(ctx, lo)
+		defer func() { _ = heal(ctx, lo) }()
 		start := time.Now()
 		if err := one(hi, lo, 30*time.Second+2*timeout); err != nil {
 			return err
@@ -225,7 +225,7 @@ func knownNetworks(ctx context.Context, r *Report, f *Fleet, timeout time.Durati
 			return err
 		})
 	}
-	r.Do(p+"quiet-shown", func() error {
+	r.Case(p+"quiet-shown", func() error {
 		if err := quiet(a, true); err != nil {
 			return err
 		}
@@ -246,11 +246,11 @@ func knownNetworks(ctx context.Context, r *Report, f *Fleet, timeout time.Durati
 		}
 		return staysAway(ctx, b, text)
 	}) != nil {
-		heal(ctx, a, b)
-		docker(ctx, "unpause", c.Container)
+		_ = heal(ctx, a, b)
+		_, _ = docker(ctx, "unpause", c.Container)
 		return
 	}
-	r.Do(p+"cbb-network", func() error {
+	r.Case(p+"cbb-network", func() error {
 		if err := succeeds(ctx, b, "cbb network", "", "publishes itself"); err != nil {
 			return err
 		}
@@ -263,8 +263,8 @@ func knownNetworks(ctx context.Context, r *Report, f *Fleet, timeout time.Durati
 		}
 		return quiet(a, false)
 	})
-	heal(ctx, a, b)
-	docker(ctx, "unpause", c.Container)
+	_ = heal(ctx, a, b)
+	_, _ = docker(ctx, "unpause", c.Container)
 }
 
 // heartbeats (D12): a connection that goes silent is closed at 15 s, and
@@ -276,14 +276,14 @@ func heartbeats(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 		return
 	}
 	a, b := g.members[0], g.members[1]
-	r.Do(p+"silent-closed", func() error {
+	r.Case(p+"silent-closed", func() error {
 		if err := listsAs(ctx, []*Device{a}, b.Name, "online", false, timeout); err != nil {
 			return err
 		}
 		if err := cut(ctx, a, b); err != nil {
 			return err
 		}
-		defer heal(ctx, a, b)
+		defer func() { _ = heal(ctx, a, b) }()
 		start := time.Now()
 		time.Sleep(4 * time.Second)
 		if row, err := statusRow(ctx, a, b.Name); err != nil || !strings.Contains(row, "online") {
@@ -303,7 +303,7 @@ func heartbeats(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 		}
 		return nil
 	})
-	r.Do(p+"slow-large-frame", func() error {
+	r.Case(p+"slow-large-frame", func() error {
 		if err := listsAs(ctx, []*Device{a}, b.Name, "online", false, 2*timeout); err != nil {
 			return err
 		}
@@ -311,7 +311,7 @@ func heartbeats(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 		if _, err := Run(ctx, a, "tc qdisc add dev eth0 root tbf rate 160kbit burst 16kb latency 2s", ""); err != nil {
 			return err
 		}
-		defer Run(context.WithoutCancel(ctx), a, "tc qdisc del dev eth0 root", "")
+		defer func() { _, _ = Run(context.WithoutCancel(ctx), a, "tc qdisc del dev eth0 root", "") }()
 		// Text that does not compress, near the largest the group takes.
 		rnd := rand.New(rand.NewPCG(1, 2))
 		var sb strings.Builder
@@ -336,7 +336,7 @@ func noNetworkAtStart(ctx context.Context, r *Report, f *Fleet, timeout time.Dur
 		return
 	}
 	a, b := g.members[0], g.members[1]
-	r.Do(p+"start-without", func() error {
+	r.Case(p+"start-without", func() error {
 		if err := f.stop(ctx, b); err != nil {
 			return err
 		}
@@ -345,7 +345,7 @@ func noNetworkAtStart(ctx context.Context, r *Report, f *Fleet, timeout time.Dur
 		}
 		return f.start(ctx, b)
 	})
-	r.Do(p+"network-comes", func() error {
+	r.Case(p+"network-comes", func() error {
 		if _, err := docker(ctx, "network", "connect", b.Network, b.Container); err != nil {
 			return err
 		}
@@ -380,13 +380,13 @@ func diskFull(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		return
 	}
 	fails(ctx, r, p+"error-shown", d, errorCase{cmd: "cbb sync on", want: []string{"no space left on device"}})
-	r.Do(p+"group-goes-on", func() error {
+	r.Case(p+"group-goes-on", func() error {
 		if _, err := Run(ctx, g.hub, "cbb rename "+d.Name+" u8-renamed", ""); err != nil {
 			return err
 		}
 		return syncs(ctx, g, g.hub, d, "to a full disk", timeout)
 	})
-	r.Do(p+"room-again", func() error {
+	r.Case(p+"room-again", func() error {
 		if _, err := Run(ctx, d, "rm /var/lib/cbb/fill && "+fleetKill, ""); err != nil {
 			return err
 		}
@@ -424,7 +424,7 @@ func secondInstance(ctx context.Context, r *Report, f *Fleet, timeout time.Durat
 	}) != nil {
 		return
 	}
-	r.Do(p+"joins", func() error {
+	r.Case(p+"joins", func() error {
 		if _, err := pairOne(ctx, g.hub, &two); err != nil {
 			return err
 		}

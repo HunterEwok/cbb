@@ -140,7 +140,7 @@ func TestAloneOwnActions(t *testing.T) {
 	}
 
 	w := small.dial(t)
-	defer w.Close()
+	defer func() { _ = w.Close() }()
 	if _, err := w.Do(&control.Message{Header: control.Header{Op: control.OpWatch, Act: true}}); err != nil {
 		t.Fatal(err)
 	}
@@ -156,7 +156,7 @@ func TestAloneOwnActions(t *testing.T) {
 			if m.Op == control.OpAct {
 				got <- m
 				why := <-refuse
-				w.Send(&control.Message{Header: control.Header{Op: control.OpActed, Seq: m.Seq, Error: why, Refused: why != ""}})
+				_ = w.Send(&control.Message{Header: control.Header{Op: control.OpActed, Seq: m.Seq, Error: why, Refused: why != ""}})
 			}
 		}
 	}()

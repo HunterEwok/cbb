@@ -41,7 +41,7 @@ func copyFiles(t *testing.T, socket string, paths ...string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	if err := mediafile.Send(c, control.OpCopyMedia, parts, ""); err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +57,7 @@ func pasted(t *testing.T, socket string) (map[string]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	if _, err := c.Do(&control.Message{Header: control.Header{Op: control.OpPasteMedia}}); err != nil {
 		return nil, err
 	}
@@ -72,14 +72,16 @@ func pasted(t *testing.T, socket string) (map[string]string, error) {
 func tree(t *testing.T, dir string) map[string]string {
 	t.Helper()
 	got := map[string]string{}
-	filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {
+	if err := filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {
 		if err == nil && !d.IsDir() {
 			rel, _ := filepath.Rel(dir, p)
 			b, _ := os.ReadFile(p)
 			got[filepath.ToSlash(rel)] = string(b)
 		}
 		return nil
-	})
+	}); err != nil {
+		t.Fatal(err)
+	}
 	return got
 }
 
@@ -92,12 +94,14 @@ func TestFiles(t *testing.T) {
 	t.Cleanup(func() { KeepCopies = old })
 	socket := startService(t)
 	root := t.TempDir()
-	os.WriteFile(filepath.Join(root, "left over"), []byte("x"), 0o600)
+	if err := os.WriteFile(filepath.Join(root, "left over"), []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	b := &fileBoard{fakeBoard: newBoard(), files: make(chan []string, 4)}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() { done <- Run(ctx, Config{Socket: socket, Board: b, Files: root, Logf: t.Logf}) }()
-	t.Cleanup(func() { cancel(); <-done })
+	t.Cleanup(func() { cancel(); _ = <-done })
 	b.copyOn(Item{Text: "the board watches"})
 	waitFor(t, "the board", func() bool { return paste(t, socket) == "the board watches" })
 	if _, err := os.Stat(filepath.Join(root, "left over")); err == nil {
@@ -105,9 +109,15 @@ func TestFiles(t *testing.T) {
 	}
 
 	src := t.TempDir()
-	os.MkdirAll(filepath.Join(src, "trip", "day 1"), 0o755)
-	os.WriteFile(filepath.Join(src, "trip", "day 1", "a.jpg"), []byte("jpeg"), 0o644)
-	os.WriteFile(filepath.Join(src, "notes.txt"), []byte("notes"), 0o644)
+	if err := os.MkdirAll(filepath.Join(src, "trip", "day 1"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(src, "trip", "day 1", "a.jpg"), []byte("jpeg"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(src, "notes.txt"), []byte("notes"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	b.copyOn(Item{Files: []string{filepath.Join(src, "trip"), filepath.Join(src, "notes.txt")}})
 	want := map[string]string{"trip/day 1/a.jpg": "jpeg", "notes.txt": "notes"}
 	waitFor(t, "the desktop's files", func() bool {
@@ -116,11 +126,15 @@ func TestFiles(t *testing.T) {
 	})
 
 	other := t.TempDir()
-	os.WriteFile(filepath.Join(other, "report.pdf"), []byte("pdf"), 0o644)
+	if err := os.WriteFile(filepath.Join(other, "report.pdf"), []byte("pdf"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	copyFiles(t, socket, filepath.Join(other, "report.pdf"))
 	first := expectFiles(t, b, map[string]string{"report.pdf": "pdf"})
 
-	os.WriteFile(filepath.Join(other, "second.txt"), []byte("2"), 0o644)
+	if err := os.WriteFile(filepath.Join(other, "second.txt"), []byte("2"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	copyFiles(t, socket, filepath.Join(other, "second.txt"))
 	expectFiles(t, b, map[string]string{"second.txt": "2"})
 	if _, err := os.Stat(first); err != nil {

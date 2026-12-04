@@ -154,7 +154,7 @@ func TestDecodeDIB(t *testing.T) {
 
 func TestDecodeImage(t *testing.T) {
 	var b bytes.Buffer
-	png.Encode(&b, testImage())
+	_ = png.Encode(&b, testImage())
 	img, err := decodeImage(clip.TypePNG, b.Bytes())
 	if err != nil {
 		t.Fatal(err)
@@ -214,7 +214,7 @@ func FuzzDecodeDIB(f *testing.F) {
 		if len(dib) > 1<<16 {
 			return
 		}
-		decodeDIB(dib)
+		_, _ = decodeDIB(dib)
 	})
 }
 
@@ -251,10 +251,10 @@ func TestDecodeImageBudget(t *testing.T) {
 // type, with a tRNS chunk when trns is not nil.
 func rawPNG(t *testing.T, w, h int, depth, colorType byte, trns []byte) []byte {
 	chunk := func(b *bytes.Buffer, typ string, d []byte) {
-		binary.Write(b, binary.BigEndian, uint32(len(d)))
+		_ = binary.Write(b, binary.BigEndian, uint32(len(d)))
 		b.WriteString(typ)
 		b.Write(d)
-		binary.Write(b, binary.BigEndian, crc32.ChecksumIEEE(append([]byte(typ), d...)))
+		_ = binary.Write(b, binary.BigEndian, crc32.ChecksumIEEE(append([]byte(typ), d...)))
 	}
 	var out bytes.Buffer
 	out.WriteString("\x89PNG\r\n\x1a\n")
@@ -274,7 +274,7 @@ func rawPNG(t *testing.T, w, h int, depth, colorType byte, trns []byte) []byte {
 	zw := zlib.NewWriter(&z)
 	row := make([]byte, 1+w*channels*int(depth)/8)
 	for range h {
-		zw.Write(row)
+		_, _ = zw.Write(row)
 	}
 	if err := zw.Close(); err != nil {
 		t.Fatal(err)

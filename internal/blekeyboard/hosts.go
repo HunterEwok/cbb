@@ -43,7 +43,9 @@ func loadHosts(dir string) []dbus.ObjectPath {
 	}
 	var hosts []dbus.ObjectPath
 	if b, err := os.ReadFile(filepath.Join(dir, hostsFile)); err == nil {
-		json.Unmarshal(b, &hosts) // a broken file starts over
+		if json.Unmarshal(b, &hosts) != nil {
+			hosts = nil // a broken file starts over
+		}
 	}
 	return hosts
 }
@@ -95,7 +97,7 @@ func (k *Keyboard) watchDisconnects() {
 	k.conn.Signal(ch)
 	k.stopWatch = func() {
 		k.conn.RemoveSignal(ch)
-		k.conn.RemoveMatchSignal(match...)
+		_ = k.conn.RemoveMatchSignal(match...)
 		close(ch)
 	}
 	go func() {

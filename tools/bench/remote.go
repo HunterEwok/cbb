@@ -114,7 +114,7 @@ func StreamIn(ctx context.Context, d *Device, cmd, stdin string, lines func(stri
 		close(done)
 	}()
 	err := c.Run()
-	pw.Close()
+	_ = pw.Close()
 	<-done
 	if err != nil {
 		return &RunError{Device: d.Name, Cmd: cmd, Err: err, Output: all.String()}

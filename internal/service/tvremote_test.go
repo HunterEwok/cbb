@@ -41,9 +41,9 @@ func TestRemote(t *testing.T) {
 	// far longer than one request's usual deadline on an emulated CPU (the
 	// linux/mips job under QEMU).
 	c := deck.dial(t)
-	c.SetDeadline(time.Now().Add(3 * time.Minute))
+	_ = c.SetDeadline(time.Now().Add(3 * time.Minute))
 	m, err := c.Do(&control.Message{Header: control.Header{Op: control.OpRemote, Name: "add", Address: tv.Addr()}})
-	c.Close()
+	_ = c.Close()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -214,7 +214,7 @@ func TestRemoteRoku(t *testing.T) {
 	roku := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.URL.Path == "/query/device-info":
-			w.Write([]byte(`<device-info><user-device-name>Bedroom</user-device-name></device-info>`))
+			_, _ = w.Write([]byte(`<device-info><user-device-name>Bedroom</user-device-name></device-info>`))
 		case strings.HasPrefix(r.URL.Path, "/keypress/"):
 			mu.Lock()
 			keys = append(keys, strings.TrimPrefix(r.URL.Path, "/keypress/"))

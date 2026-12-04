@@ -51,7 +51,7 @@ func serveHelper(t *testing.T) (string, *pressed) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
-	go h.Serve(ctx, ln)
+	go func() { _ = h.Serve(ctx, ln) }()
 	return sock, p
 }
 
@@ -64,9 +64,9 @@ func TestHelperBoundsItsInput(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		defer c.Close()
-		c.SetDeadline(time.Now().Add(3 * time.Second))
-		go c.Write([]byte(line))
+		defer func() { _ = c.Close() }()
+		_ = c.SetDeadline(time.Now().Add(3 * time.Second))
+		go func() { _, _ = c.Write([]byte(line)) }()
 		b, _ := io.ReadAll(c)
 		return string(b)
 	}
@@ -96,10 +96,10 @@ func TestHelperBoundsItsInput(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		c.SetDeadline(time.Now().Add(3 * time.Second))
-		c.Write([]byte("paste grant\n"))
+		_ = c.SetDeadline(time.Now().Add(3 * time.Second))
+		_, _ = c.Write([]byte("paste grant\n"))
 		b, _ := io.ReadAll(c)
-		c.Close()
+		_ = c.Close()
 		if len(b) == 0 {
 			break
 		}
@@ -107,7 +107,7 @@ func TestHelperBoundsItsInput(t *testing.T) {
 		t.Log("the helper had not yet taken every held connection")
 	}
 	for _, c := range held {
-		c.Close()
+		_ = c.Close()
 	}
 	if n := p.n.Load(); n != want {
 		t.Fatalf("pressed %d times, want %d", n, want)

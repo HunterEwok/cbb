@@ -60,7 +60,7 @@ func TestProcesses(t *testing.T) {
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
-	defer func() { cmd.Process.Kill(); cmd.Wait() }()
+	defer func() { _ = cmd.Process.Kill(); _ = cmd.Wait() }()
 	want := process{name: name, uid: uint32(os.Getuid())}
 	for range 50 {
 		if slices.Contains(processes(), want) {
@@ -111,7 +111,7 @@ func TestUnknownLockState(t *testing.T) {
 		{"when logind says unlocked", "echo LockedHint=no", "", ""},
 		{"when logind says locked", "echo LockedHint=yes", "the session is locked", "the session is locked"},
 	} {
-		os.Remove(filepath.Join(dir, "loginctl"))
+		_ = os.Remove(filepath.Join(dir, "loginctl"))
 		if c.script != "" {
 			loginctl(c.script)
 		}

@@ -105,13 +105,13 @@ type device struct {
 func Dial(fd int, name string, wait time.Duration) (*Keyboard, error) {
 	f := fdFile(fd)
 	fc, err := net.FileConn(f)
-	f.Close()
+	_ = f.Close()
 	if err != nil {
 		return nil, fmt.Errorf("ei: %w", err)
 	}
 	c, ok := fc.(*net.UnixConn)
 	if !ok {
-		fc.Close()
+		_ = fc.Close()
 		return nil, errors.New("ei: the portal's descriptor is not a Unix socket")
 	}
 	k := &Keyboard{c: c, seats: map[uint64]uint64{}, devices: map[uint64]*device{}}
@@ -131,10 +131,10 @@ func Dial(fd int, name string, wait time.Duration) (*Keyboard, error) {
 	}
 	switch {
 	case k.err != nil:
-		c.Close()
+		_ = c.Close()
 		return nil, k.err
 	case k.keyboard == nil:
-		c.Close()
+		_ = c.Close()
 		return nil, errors.New("ei: the server gave no keyboard")
 	}
 	return k, nil
@@ -179,7 +179,7 @@ func (k *Keyboard) Press(keys []Key) error {
 
 func now() uint64 {
 	var ts unix.Timespec
-	unix.ClockGettime(unix.CLOCK_MONOTONIC, &ts)
+	_ = unix.ClockGettime(unix.CLOCK_MONOTONIC, &ts) // fails only on a bad clock id
 	return uint64(ts.Sec)*1e6 + uint64(ts.Nsec)/1e3
 }
 
@@ -296,7 +296,7 @@ func (k *Keyboard) loop(name string) error {
 				for _, m := range msgs {
 					fds, _ := unix.ParseUnixRights(&m)
 					for _, fd := range fds {
-						unix.Close(fd)
+						_ = unix.Close(fd)
 					}
 				}
 			}

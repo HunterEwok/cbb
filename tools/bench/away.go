@@ -111,7 +111,7 @@ func Away(ctx context.Context, r *Report, inv *Inventory, devices []*Device, tim
 		return err
 	}) == nil {
 		for _, d := range joined {
-			r.Do("away/F6/"+d.Name+"/says", func() error {
+			r.Case("away/F6/"+d.Name+"/says", func() error {
 				return eventually(ctx, 2*time.Minute, func() error {
 					out, err := Run(ctx, d, cbbCmd(d)+" global", "")
 					if err != nil {
@@ -124,7 +124,7 @@ func Away(ctx context.Context, r *Report, inv *Inventory, devices []*Device, tim
 				})
 			})
 		}
-		r.Do("away/F6/"+hub.Name+"/start", func() error {
+		r.Case("away/F6/"+hub.Name+"/start", func() error {
 			_, err := Run(context.WithoutCancel(ctx), hub, serviceCmd(hub, "start"), "")
 			return err
 		})
@@ -154,7 +154,7 @@ func Away(ctx context.Context, r *Report, inv *Inventory, devices []*Device, tim
 // waits for the hub at home.
 func offAway(ctx context.Context, r *Report, d *Device) {
 	prefix := "away/P11/" + d.Name + "/off-on/"
-	r.Do(prefix+"asks", func() error {
+	r.Case(prefix+"asks", func() error {
 		_, err := Run(ctx, d, adminCmd(d)+" global off", "no\n")
 		var re *RunError
 		switch {
@@ -173,7 +173,7 @@ func offAway(ctx context.Context, r *Report, d *Device) {
 	}) != nil {
 		return
 	}
-	r.Do(prefix+"on-waits", func() error {
+	r.Case(prefix+"on-waits", func() error {
 		if _, err := Run(ctx, d, adminCmd(d)+" global on", "yes\n"); err != nil {
 			return err
 		}
@@ -196,7 +196,7 @@ func forwarderDown(ctx context.Context, r *Report, g *benchGroup, fwd *Host, joi
 		return
 	}
 	for _, d := range joined {
-		r.Do("away/F7/"+d.Name+"/says", func() error {
+		r.Case("away/F7/"+d.Name+"/says", func() error {
 			return eventually(ctx, 3*time.Minute, func() error {
 				out, err := Run(ctx, d, cbbCmd(d)+" global", "")
 				if err != nil {
@@ -209,7 +209,7 @@ func forwarderDown(ctx context.Context, r *Report, g *benchGroup, fwd *Host, joi
 			})
 		})
 	}
-	r.Do("away/F7/start", func() error {
+	r.Case("away/F7/start", func() error {
 		_, err := Run(context.WithoutCancel(ctx), host, "sudo -n systemctl start "+shellQuote(fwd.Service), "")
 		return err
 	})
@@ -236,7 +236,7 @@ func bothWays(ctx context.Context, r *Report, g *benchGroup, prefix string, d *D
 }
 
 func globalOff(ctx context.Context, r *Report, suite string, d *Device) {
-	r.Do(suite+"/"+d.Name+"/global-off", func() error {
+	r.Case(suite+"/"+d.Name+"/global-off", func() error {
 		_, err := Run(ctx, d, adminCmd(d)+" global off", "yes\n")
 		return noSudo(d, err)
 	})
@@ -251,7 +251,7 @@ func inviteJoin(ctx context.Context, g *benchGroup, d *Device) error {
 	file := "/tmp/cbbbench-invite-" + g.run
 	// cbb invite deletes the file when it ends, but not when the bench's
 	// SSH session is cut.
-	defer Run(context.WithoutCancel(ctx), g.hub, rootPrefix(g.hub)+"rm -f "+file, "")
+	defer func() { _, _ = Run(context.WithoutCancel(ctx), g.hub, rootPrefix(g.hub)+"rm -f "+file, "") }()
 	ready := make(chan struct{}, 1)
 	done := make(chan error, 1)
 	var hubPrint string
@@ -288,7 +288,7 @@ func inviteJoin(ctx context.Context, g *benchGroup, d *Device) error {
 		return err
 	}
 	out, err := Run(ctx, d, adminCmd(d)+" pair -invite "+file, "yes\n")
-	Run(context.WithoutCancel(ctx), d, "rm -f "+file, "")
+	_, _ = Run(context.WithoutCancel(ctx), d, "rm -f "+file, "")
 	if err != nil {
 		return noSudo(d, err)
 	}
@@ -347,7 +347,7 @@ func Relay(ctx context.Context, r *Report, inv *Inventory, devices []*Device, ti
 		return
 	}
 	for _, d := range met {
-		r.Do("relay/P12/"+d.Name+"/meets", func() error {
+		r.Case("relay/P12/"+d.Name+"/meets", func() error {
 			return globalShows(ctx, d, "other devices of the group there", 2*time.Minute)
 		})
 	}
@@ -357,7 +357,7 @@ func Relay(ctx context.Context, r *Report, inv *Inventory, devices []*Device, ti
 		bothWays(ctx, r, &g, "relay/P12/sync/", d, timeout)
 	}
 	last := met[len(met)-1]
-	r.Do("relay/P12/"+last.Name+"/wrong-key", func() error {
+	r.Case("relay/P12/"+last.Name+"/wrong-key", func() error {
 		wrong := strings.Repeat("A", 43) + "="
 		if _, err := Run(ctx, last, adminCmd(last)+" global relay "+rel.Address+" -key "+wrong+" -yes", ""); err != nil {
 			var re *RunError

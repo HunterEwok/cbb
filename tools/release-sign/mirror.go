@@ -62,7 +62,7 @@ func mirror(args []string) error {
 		versions = append(versions, v)
 		return nil
 	})
-	fs.Parse(args)
+	_ = fs.Parse(args)
 	if *out == "" || fs.NArg() != 0 {
 		return errors.New("mirror needs -out")
 	}
@@ -115,9 +115,9 @@ func mirror(args []string) error {
 		}
 	}
 	if best.channel {
-		fmt.Fprintf(stdout, "keys.json %d, %s.json %d names %s until %s\n", best.k.Seq, stableChannel, best.c.Seq, best.c.Release, expiry(best.ch))
+		_, _ = fmt.Fprintf(stdout, "keys.json %d, %s.json %d names %s until %s\n", best.k.Seq, stableChannel, best.c.Seq, best.c.Release, expiry(best.ch))
 	} else {
-		fmt.Fprintf(stdout, "keys.json %d, no %s.json yet\n", best.k.Seq, stableChannel)
+		_, _ = fmt.Fprintf(stdout, "keys.json %d, no %s.json yet\n", best.k.Seq, stableChannel)
 	}
 	return nil
 }
@@ -223,7 +223,7 @@ func mirrorRelease(out, releases, v string, keys release.File) (release.Release,
 	if err != nil {
 		return r, err
 	}
-	defer os.RemoveAll(tmp)
+	defer func() { _ = os.RemoveAll(tmp) }()
 	for _, a := range r.Files {
 		if a.Name != filepath.Base(a.Name) || strings.HasPrefix(a.Name, ".") {
 			return r, fmt.Errorf("release.json names the file %q", a.Name)
@@ -273,7 +273,7 @@ func download(src, path string, a release.Asset) error {
 		if err != nil {
 			return err
 		}
-		defer resp.Body.Close()
+		defer func() { _ = resp.Body.Close() }()
 		if resp.StatusCode != http.StatusOK {
 			return fmt.Errorf("%s: %s", src, resp.Status)
 		}
@@ -283,7 +283,7 @@ func download(src, path string, a release.Asset) error {
 		if err != nil {
 			return err
 		}
-		defer f.Close()
+		defer func() { _ = f.Close() }()
 		body = f
 	}
 	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
@@ -366,7 +366,7 @@ func readZXNext(path string) (map[string][]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	gz, err := gzip.NewReader(f)
 	if err != nil {
 		return nil, err

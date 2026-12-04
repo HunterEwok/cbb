@@ -327,7 +327,7 @@ func zxLogoOutput() (map[string][]byte, error) {
 		return nil, err
 	}
 	img, err := png.Decode(f)
-	f.Close()
+	_ = f.Close() // read only
 	if err != nil {
 		return nil, err
 	}

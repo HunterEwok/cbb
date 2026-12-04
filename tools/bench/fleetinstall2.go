@@ -42,7 +42,7 @@ func settingsOf(ctx context.Context, d *Device) (string, error) {
 // scores no worse than recorded, and the TPM is reached through
 // /dev/tpmrm0 alone.
 func installedCases(ctx context.Context, r *Report, d *Device, archive string) {
-	r.Do("fleet/I5-install-again", func() error {
+	r.Case("fleet/I5-install-again", func() error {
 		for _, c := range []string{"cbb sync off", "cbb config max-copy 20MiB", "cbb action enable restart -yes", "cbb paste-receive on -enter"} {
 			if _, err := Run(ctx, d, c, ""); err != nil {
 				return fmt.Errorf("%s: %w", c, err)
@@ -74,7 +74,7 @@ func installedCases(ctx context.Context, r *Report, d *Device, archive string) {
 		return nil
 	})
 	const p = "fleet/I20-hardening/"
-	r.Do(p+"score", func() error {
+	r.Case(p+"score", func() error {
 		out, err := Run(ctx, d, "systemd-analyze security --no-pager cbb.service", "")
 		if err != nil {
 			return err
@@ -84,13 +84,13 @@ func installedCases(ctx context.Context, r *Report, d *Device, archive string) {
 			return fmt.Errorf("systemd-analyze security printed no overall exposure: %q", lastLines(out, 3))
 		}
 		score, _ := strconv.ParseFloat(m[1], 64)
-		fmt.Fprintf(r.out, "     I20: exposure %.1f (at most %.1f)\n", score, hardeningMax)
+		_, _ = fmt.Fprintf(r.out, "     I20: exposure %.1f (at most %.1f)\n", score, hardeningMax)
 		if score > hardeningMax {
 			return fmt.Errorf("the unit's exposure is %.1f, above the recorded %.1f", score, hardeningMax)
 		}
 		return nil
 	})
-	r.Do(p+"tpm-only", func() error {
+	r.Case(p+"tpm-only", func() error {
 		// Without a TPM the sandbox gives the service no devices.
 		show := func() (string, error) {
 			return Run(ctx, d, "systemctl show -p PrivateDevices -p DevicePolicy -p DeviceAllow cbb", "")
@@ -107,7 +107,7 @@ func installedCases(ctx context.Context, r *Report, d *Device, archive string) {
 		if _, err := Run(ctx, d, "mknod /dev/tpmrm0 c 10 224 && groupadd -f -r tss", ""); err != nil {
 			return err
 		}
-		defer Run(ctx, d, "rm -f /dev/tpmrm0", "")
+		defer func() { _, _ = Run(ctx, d, "rm -f /dev/tpmrm0", "") }()
 		if _, err := installArchive(ctx, d, archive, "--express --auto-update off"); err != nil {
 			return err
 		}
@@ -153,7 +153,7 @@ func ufwRules(ctx context.Context, r *Report, f *Fleet, archive string) {
 			noIPv6 = true
 		}
 		if noIPv6 {
-			fmt.Fprintln(r.out, "     S12: the kernel has no IPv6")
+			_, _ = fmt.Fprintln(r.out, "     S12: the kernel has no IPv6")
 		} else if _, err := Run(ctx, d, "sysctl -qw net.ipv6.conf.all.disable_ipv6=0 net.ipv6.conf.default.disable_ipv6=0", ""); err != nil {
 			return err
 		}
@@ -179,7 +179,7 @@ func ufwRules(ctx context.Context, r *Report, f *Fleet, archive string) {
 		return rules, nil
 	}
 	var before []string
-	r.Do(p+"exactly", func() error {
+	r.Case(p+"exactly", func() error {
 		var err error
 		if before, err = numbered(); err != nil {
 			return err
@@ -241,7 +241,7 @@ func ufwRules(ctx context.Context, r *Report, f *Fleet, archive string) {
 		}
 		return nil
 	})
-	r.Do(p+"uninstall", func() error {
+	r.Case(p+"uninstall", func() error {
 		if _, err := RunFor(ctx, d, "sh /usr/local/share/cbb/uninstall.sh --purge", "", 2*time.Minute); err != nil {
 			return err
 		}
@@ -254,13 +254,15 @@ func ufwRules(ctx context.Context, r *Report, f *Fleet, archive string) {
 		}
 		return nil
 	})
-	r.Do(p+"ufw-without-ipv6", func() error {
+	r.Case(p+"ufw-without-ipv6", func() error {
 		// ufw set to take no IPv6 rules, quoted as its own file may be:
 		// install.sh adds the IPv4 rules and does not fail.
 		if _, err := Run(ctx, d, `sed -i 's/^IPV6=.*/IPV6="no"/' /etc/default/ufw && ufw reload >/dev/null`, ""); err != nil {
 			return err
 		}
-		defer Run(ctx, d, `sed -i 's/^IPV6=.*/IPV6=yes/' /etc/default/ufw && ufw reload >/dev/null`, "")
+		defer func() {
+			_, _ = Run(ctx, d, `sed -i 's/^IPV6=.*/IPV6=yes/' /etc/default/ufw && ufw reload >/dev/null`, "")
+		}()
 		if _, err := installArchive(ctx, d, archive, "--express --auto-update off"); err != nil {
 			return fmt.Errorf("with IPV6=\"no\": %w", err)
 		}
@@ -341,7 +343,7 @@ func inviteGrant(ctx context.Context, r *Report, f *Fleet, archive string) {
 		out, _ := Run(ctx, d, "cat /etc/systemd/system/cbb.service.d/away.conf 2>/dev/null; true", "")
 		return out
 	}
-	r.Do(p+"allowed-while-joining", func() error {
+	r.Case(p+"allowed-while-joining", func() error {
 		if _, err := Run(ctx, d, `rm -f /tmp/join.rc; nohup sh -c 'printf "yes\n" | cbb pair -invite /tmp/invitation >/tmp/join.out 2>&1; echo $? >/tmp/join.rc' >/dev/null 2>&1 &`, ""); err != nil {
 			return err
 		}
@@ -352,7 +354,7 @@ func inviteGrant(ctx context.Context, r *Report, f *Fleet, archive string) {
 			return nil
 		})
 	})
-	r.Do(p+"taken-back", func() error {
+	r.Case(p+"taken-back", func() error {
 		var rc string
 		if err := eventually(ctx, 2*time.Minute, func() error {
 			out, err := Run(ctx, d, "cat /tmp/join.rc", "")

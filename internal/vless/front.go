@@ -139,7 +139,7 @@ func (f *front) start(listen netip.AddrPort) error {
 	}
 	go func() {
 		if err := f.srv.Serve(l); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			l.Close()
+			_ = l.Close()
 		}
 	}()
 	return nil
@@ -180,6 +180,6 @@ func (f *front) has(seg string) bool {
 
 func (f *front) close() {
 	if f.srv != nil {
-		f.srv.Close()
+		_ = f.srv.Close()
 	}
 }

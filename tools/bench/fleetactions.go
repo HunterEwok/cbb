@@ -46,7 +46,7 @@ func quickActions(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 	}) != nil {
 		return
 	}
-	r.Do("fleet/Q1-all-off", func() error {
+	r.Case("fleet/Q1-all-off", func() error {
 		out, err := Run(ctx, t, "cbb action", "")
 		if err != nil {
 			return err
@@ -64,13 +64,13 @@ func quickActions(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 		}
 		return nil
 	})
-	r.Do(p+"off-says-how", func() error {
+	r.Case(p+"off-says-how", func() error {
 		return actionRefused(ctx, root, t, "lock", "sudo cbb action enable lock")
 	})
 	// Q2: enabling writes the polkit rule for what is on, disabling takes
 	// it back.
 	const rule = "/etc/polkit-1/rules.d/60-cbb.rules"
-	r.Do("fleet/Q2-polkit", func() error {
+	r.Case("fleet/Q2-polkit", func() error {
 		if err := succeeds(ctx, t, "cbb action enable reboot -yes", "", "reboot: on"); err != nil {
 			return err
 		}
@@ -88,14 +88,14 @@ func quickActions(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 	})
 	// Q4: reboot only for keys in hardware unless -any-key; -by limits the
 	// kinds of admins.
-	r.Do("fleet/Q4-file-keys", func() error {
+	r.Case("fleet/Q4-file-keys", func() error {
 		if err := succeeds(ctx, t, "cbb action enable reboot -yes", "", "keys in hardware only"); err != nil {
 			return err
 		}
-		defer Run(ctx, t, "cbb action disable reboot", "")
+		defer func() { _, _ = Run(ctx, t, "cbb action disable reboot", "") }()
 		return actionRefused(ctx, root, t, "reboot", "-any-key")
 	})
-	r.Do("fleet/Q4-by", func() error {
+	r.Case("fleet/Q4-by", func() error {
 		if err := succeeds(ctx, t, "cbb action enable restart -yes -by root", "", "restart: on, for root"); err != nil {
 			return err
 		}
@@ -105,7 +105,7 @@ func quickActions(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 		return succeeds(ctx, root, "cbb action -on "+t.Name+" restart", "", "ran restart")
 	})
 	// Q6: the restart runs, and the device is back in the group.
-	r.Do(p+"restart-runs", func() error {
+	r.Case(p+"restart-runs", func() error {
 		if err := succeeds(ctx, t, "cbb action enable restart -yes", "", "restart: on, for every admin"); err != nil {
 			return err
 		}
@@ -131,7 +131,7 @@ func quickActions(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 		}
 		return eventually(ctx, timeout, func() error { return syncs(ctx, g, root, t, "after the restart", timeout) })
 	})
-	r.Do(p+"member-refused", func() error {
+	r.Case(p+"member-refused", func() error {
 		_, err := Run(ctx, t, "cbb action -on "+admin.Name+" restart", "")
 		if err == nil {
 			return errors.New("a member that is no admin ran an action")
@@ -141,16 +141,16 @@ func quickActions(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 	// Q5: an action of the user's own takes a full path and runs in the
 	// user's session, which a container has not.
 	fails(ctx, r, "fleet/Q5-relative-path", t, errorCase{cmd: "cbb action add mine -yes -- bin/true", want: []string{"full path"}})
-	r.Do("fleet/Q5-no-session", func() error {
+	r.Case("fleet/Q5-no-session", func() error {
 		if err := succeeds(ctx, t, "cbb action add mine -yes -- /bin/true", "", "mine: on"); err != nil {
 			return err
 		}
-		defer Run(ctx, t, "cbb action remove mine", "")
+		defer func() { _, _ = Run(ctx, t, "cbb action remove mine", "") }()
 		return actionRefused(ctx, root, t, "mine", "nobody is signed in")
 	})
 	// Q7: off from afar, on one device and on all; only the device's user
 	// turns them on again.
-	r.Do("fleet/Q7-off-one", func() error {
+	r.Case("fleet/Q7-off-one", func() error {
 		if _, err := Run(ctx, admin, "cbb action off -on "+t.Name, ""); err != nil {
 			return err
 		}
@@ -161,7 +161,7 @@ func quickActions(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 		}
 		return succeeds(ctx, t, "cbb action enable restart -yes", "", "restart: on")
 	})
-	r.Do("fleet/Q7-off-all", func() error {
+	r.Case("fleet/Q7-off-all", func() error {
 		if err := succeeds(ctx, admin, "cbb action enable restart -yes", "", "restart: on"); err != nil {
 			return err
 		}
@@ -178,7 +178,7 @@ func quickActions(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 		return nil
 	})
 	// A frozen admin runs nothing.
-	r.Do(p+"frozen-refused", func() error {
+	r.Case(p+"frozen-refused", func() error {
 		if err := succeeds(ctx, t, "cbb action enable restart -yes", "", "restart: on"); err != nil {
 			return err
 		}

@@ -207,7 +207,7 @@ func TestEvidence(t *testing.T) {
 				t.Error(err)
 			}
 		}
-		json.NewEncoder(w).Encode(f)
+		_ = json.NewEncoder(w).Encode(f)
 	}))
 	defer mirror.Close()
 	dir := t.TempDir()

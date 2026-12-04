@@ -111,11 +111,17 @@ func (p *peripherals) host(req *control.Message) (*hostState, *PeripheralRequest
 		h := &peripheral.Host{Dir: r.Dir, Name: r.Name, OS: r.OS, Bus: p.bus, Logf: func(format string, args ...any) {
 			p.logMu.Lock()
 			defer p.logMu.Unlock()
-			fmt.Fprintf(p.logw, format+"\n", args...)
+			_, _ = fmt.Fprintf(p.logw, format+"\n", args...)
 		}}
 		hs = &hostState{h: h}
 		p.hosts[r.Dir] = hs
-		go h.ApplyKeyboard()
+		go func() {
+			if err := h.ApplyKeyboard(); err != nil {
+				p.logMu.Lock()
+				_, _ = fmt.Fprintf(p.logw, "keyboard: %v\n", err)
+				p.logMu.Unlock()
+			}
+		}()
 	}
 	return hs, &r, nil
 }

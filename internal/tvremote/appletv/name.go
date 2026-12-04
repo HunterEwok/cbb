@@ -41,17 +41,18 @@ func Name(ctx context.Context, host string) string {
 	if err != nil {
 		return ""
 	}
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	deadline := time.Now().Add(nameWait)
 	if d, ok := ctx.Deadline(); ok && d.Before(deadline) {
 		deadline = d
 	}
-	c.SetDeadline(deadline)
+	_ = c.SetDeadline(deadline)
 	if _, err := c.WriteToUDPAddrPort(q, netip.AddrPortFrom(netip.AddrFrom4([4]byte{224, 0, 0, 251}), 5353)); err != nil {
 		return ""
 	}
 	// Ask the TV itself too, which answers a direct query the same way.
-	c.WriteToUDPAddrPort(q, netip.AddrPortFrom(ip, 5353))
+	// Ask the TV itself too, best effort: the group query above has gone.
+	_, _ = c.WriteToUDPAddrPort(q, netip.AddrPortFrom(ip, 5353))
 	buf := make([]byte, 9000)
 	for {
 		n, from, err := c.ReadFromUDPAddrPort(buf)

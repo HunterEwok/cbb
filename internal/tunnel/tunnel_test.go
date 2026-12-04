@@ -75,7 +75,7 @@ func startObfuscatedHub(t *testing.T, obf *Obfuscation, peers ...Peer) testHub {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { h.Close() })
+	t.Cleanup(func() { _ = h.Close() })
 	go func() {
 		for {
 			c, err := h.Listener().Accept()
@@ -83,14 +83,14 @@ func startObfuscatedHub(t *testing.T, obf *Obfuscation, peers ...Peer) testHub {
 				return
 			}
 			go func() {
-				defer c.Close()
+				defer func() { _ = c.Close() }()
 				buf := make([]byte, 64)
 				n, err := c.Read(buf)
 				if err != nil {
 					return
 				}
 				from := c.RemoteAddr().(*net.TCPAddr).AddrPort().Addr()
-				fmt.Fprintf(c, "%s %s", from, buf[:n])
+				_, _ = fmt.Fprintf(c, "%s %s", from, buf[:n])
 			}()
 		}
 	}()
@@ -111,7 +111,7 @@ func startClient(t *testing.T, h testHub, d testDevice) *Client {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { c.Close() })
+	t.Cleanup(func() { _ = c.Close() })
 	return c
 }
 
@@ -121,8 +121,8 @@ func roundTrip(ctx context.Context, c *Client) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	defer conn.Close()
-	conn.SetDeadline(time.Now().Add(5 * time.Second))
+	defer func() { _ = conn.Close() }()
+	_ = conn.SetDeadline(time.Now().Add(5 * time.Second))
 	if _, err := io.WriteString(conn, "hello"); err != nil {
 		return "", err
 	}
@@ -166,7 +166,7 @@ func TestOnlyTheMemberPortIsOpen(t *testing.T) {
 	for _, port := range []uint16{22, 80, 443, Port + 1} {
 		conn, err := c.net.DialContextTCPAddrPort(ctx, netip.AddrPortFrom(h.dev.addr, port))
 		if err == nil {
-			conn.Close()
+			_ = conn.Close()
 			t.Fatalf("port %d of the hub accepted a connection", port)
 		}
 	}
@@ -203,11 +203,11 @@ func TestClientsCannotReachEachOther(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer l.Close()
+	defer func() { _ = l.Close() }()
 	accepted := make(chan struct{}, 1)
 	go func() {
 		if c, err := l.Accept(); err == nil {
-			c.Close()
+			_ = c.Close()
 			accepted <- struct{}{}
 		}
 	}()
@@ -222,7 +222,7 @@ func TestClientsCannotReachEachOther(t *testing.T) {
 	ctx, cancel = context.WithTimeout(context.Background(), refuseWait)
 	defer cancel()
 	if c, err := an.DialContextTCPAddrPort(ctx, netip.AddrPortFrom(b.addr, Port)); err == nil {
-		c.Close()
+		_ = c.Close()
 		t.Fatal("a client reached another client through the hub")
 	}
 	select {
@@ -237,7 +237,7 @@ func TestClientsCannotReachEachOther(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the hostile client's tunnel does not work at all: %v", err)
 	}
-	c.Close()
+	_ = c.Close()
 }
 
 func TestClientCannotUseAnotherAddress(t *testing.T) {
@@ -248,7 +248,7 @@ func TestClientCannotUseAnotherAddress(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), refuseWait)
 	defer cancel()
 	if c, err := an.DialContextTCPAddrPort(ctx, netip.AddrPortFrom(h.dev.addr, Port)); err == nil {
-		c.Close()
+		_ = c.Close()
 		t.Fatal("the hub accepted a client with another client's address")
 	}
 }
@@ -330,7 +330,7 @@ func TestSetEndpoint(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer sink.Close()
+	defer func() { _ = sink.Close() }()
 	c, err := StartClient(ClientConfig{
 		PrivateKey: a.priv, PresharedKey: a.psk, Addr: a.addr,
 		HubPublicKey: h.dev.priv.Public(), HubAddr: h.dev.addr,
@@ -339,7 +339,7 @@ func TestSetEndpoint(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	if err := c.SetEndpoint(h.endpoint()); err != nil {
 		t.Fatal(err)
 	}
@@ -393,7 +393,7 @@ func TestAddr(t *testing.T) {
 func TestPublicKey(t *testing.T) {
 	// RFC 7748, section 6.1: Alice's keys.
 	var priv Key
-	hex.Decode(priv[:], []byte("77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a"))
+	_, _ = hex.Decode(priv[:], []byte("77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a"))
 	pub := priv.Public()
 	if got, want := pub.hex(), "8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a"; got != want {
 		t.Fatalf("public key %s, want %s", got, want)
@@ -429,7 +429,7 @@ func TestGuest(t *testing.T) {
 	rctx, rcancel := context.WithTimeout(context.Background(), refuseWait)
 	defer rcancel()
 	if conn, err := tnet.DialContextTCPAddrPort(rctx, netip.AddrPortFrom(h.dev.addr, Port)); err == nil {
-		conn.Close()
+		_ = conn.Close()
 		t.Error("a guest reached the hub from a member's address")
 	}
 }
@@ -448,7 +448,7 @@ func TestBindKeepsItsPort(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer b.Close()
+	defer func() { _ = b.Close() }()
 	if int(got) != port {
 		t.Fatalf("the bind reports port %d, asked for %d", got, port)
 	}

@@ -255,7 +255,7 @@ func (w *Wayland) setKeymap(syms []string) error {
 	if err != nil {
 		return fmt.Errorf("making the keymap: %w", err)
 	}
-	defer unix.Close(fd)
+	defer func() { _ = unix.Close(fd) }()
 	if _, err := unix.Write(fd, keymap); err != nil {
 		return fmt.Errorf("making the keymap: %w", err)
 	}

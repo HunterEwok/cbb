@@ -328,7 +328,7 @@ func programs(name string, data []byte) ([][]byte, error) {
 				return nil, err
 			}
 			b, err := io.ReadAll(rc)
-			rc.Close()
+			_ = rc.Close()
 			if err != nil {
 				return nil, err
 			}

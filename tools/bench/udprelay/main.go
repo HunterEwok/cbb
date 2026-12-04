@@ -51,15 +51,15 @@ func main() {
 // serve passes the datagrams of the connection c to the address to and
 // the answers back, until either side ends.
 func serve(c net.Conn, to string) {
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	u, err := net.Dial("udp", to)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "udprelay:", err)
 		return
 	}
-	defer u.Close()
+	defer func() { _ = u.Close() }()
 	go func() {
-		defer c.Close()
+		defer func() { _ = c.Close() }()
 		b := make([]byte, 64*1024)
 		for {
 			n, err := u.Read(b)

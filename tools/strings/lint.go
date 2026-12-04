@@ -49,7 +49,7 @@ func runVale(src catalog.Source) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer os.RemoveAll(dir)
+	defer func() { _ = os.RemoveAll(dir) }()
 	lines := map[string][]string{} // language's file -> string ID at each line
 	var files []string
 	for _, l := range append([]string{"en"}, catalog.Languages...) {

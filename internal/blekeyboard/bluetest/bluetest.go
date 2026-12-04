@@ -71,8 +71,8 @@ func Start(t testing.TB) *BlueZ {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		cmd.Process.Kill()
-		cmd.Wait()
+		_ = cmd.Process.Kill()
+		_ = cmd.Wait()
 	})
 	addr, err := bufio.NewReader(out).ReadString('\n')
 	if err != nil {
@@ -81,12 +81,22 @@ func Start(t testing.TB) *BlueZ {
 	f := &BlueZ{Addr: strings.TrimSpace(addr), powered: true, removals: make(chan dbus.ObjectPath, 16),
 		devices: map[dbus.ObjectPath]map[string]dbus.Variant{}}
 	f.conn = f.Connect(t)
-	f.conn.Export(f, "/", objectManager)
-	f.conn.Export(adapter{f}, adapterPath, gattManager)
-	f.conn.Export(adapter{f}, adapterPath, advManager)
-	f.conn.Export(adapter{f}, adapterPath, propsIface)
-	f.conn.Export(adapter{f}, adapterPath, adapterIface)
-	f.conn.Export(agents{f}, "/org/bluez", agentManager)
+	for _, e := range []struct {
+		v     any
+		path  dbus.ObjectPath
+		iface string
+	}{
+		{f, "/", objectManager},
+		{adapter{f}, adapterPath, gattManager},
+		{adapter{f}, adapterPath, advManager},
+		{adapter{f}, adapterPath, propsIface},
+		{adapter{f}, adapterPath, adapterIface},
+		{agents{f}, "/org/bluez", agentManager},
+	} {
+		if err := f.conn.Export(e.v, e.path, e.iface); err != nil {
+			t.Fatal(err)
+		}
+	}
 	if r, err := f.conn.RequestName(bluezBus, dbus.NameFlagDoNotQueue); err != nil || r != dbus.RequestNameReplyPrimaryOwner {
 		t.Fatalf("taking BlueZ's name: %v %v", r, err)
 	}
@@ -100,7 +110,7 @@ func (f *BlueZ) Connect(t testing.TB) *dbus.Conn {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { c.Close() })
+	t.Cleanup(func() { _ = c.Close() })
 	return c
 }
 
@@ -199,7 +209,9 @@ func (f *BlueZ) AddDevice(path dbus.ObjectPath, alias, address string, paired bo
 		"Paired": dbus.MakeVariant(paired), "Trusted": dbus.MakeVariant(false),
 	}
 	f.mu.Unlock()
-	f.conn.Export(device{f, path}, path, propsIface)
+	if err := f.conn.Export(device{f, path}, path, propsIface); err != nil {
+		panic(err) // a fake BlueZ that cannot show a device is broken
+	}
 }
 
 // Trusted is whether the device at path was made trusted.
