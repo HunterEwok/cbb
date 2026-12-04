@@ -481,7 +481,7 @@ func TestPlayPagesOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, r := range g.requests {
-		if !readsOnly(strings.Fields(r)[0], strings.Fields(r)[1]) {
+		if !readsOnly(strings.Fields(r)[0], strings.TrimSuffix(apiBase, "/api/")+strings.Fields(r)[1]) {
 			t.Errorf("-pages wrote: %s", r)
 		}
 	}

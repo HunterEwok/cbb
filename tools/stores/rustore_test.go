@@ -307,7 +307,7 @@ func TestRuStoreDryRun(t *testing.T) {
 		if err := rustoreCommand(append([]string{"-root", root}, args...)); err != nil {
 			t.Fatal(err)
 		}
-		assertReadOnly(t, f.requests, 4)
+		assertReadOnly(t, rustoreAPI, f.requests, 4)
 	}
 	if err := rustoreCommand([]string{"-root", root, "-pages", aab}); err == nil {
 		t.Fatal("-pages took a bundle")
@@ -328,14 +328,14 @@ func TestRuStoreDryRun(t *testing.T) {
 
 // assertReadOnly fails unless every request a stand-in took is one a
 // read-only run may make, and at least min of them arrived.
-func assertReadOnly(t *testing.T, requests []string, min int) {
+func assertReadOnly(t *testing.T, base string, requests []string, min int) {
 	t.Helper()
 	if len(requests) < min {
 		t.Errorf("%d requests, want at least %d: %v", len(requests), min, requests)
 	}
 	for _, r := range requests {
 		method, path, _ := strings.Cut(r, " ")
-		if !readsOnly(method, path) {
+		if !readsOnly(method, base+path) {
 			t.Errorf("a read-only run made %s", r)
 		}
 	}
@@ -368,7 +368,7 @@ func TestRuStoreRelease(t *testing.T) {
 	if err := rel("-version-code", "604", "-percent", "25", "-dry-run"); err != nil {
 		t.Fatal(err)
 	}
-	assertReadOnly(t, f.requests, 2)
+	assertReadOnly(t, rustoreAPI, f.requests, 2)
 	if strings.Join(f.log, "\n") != "auth 1275328" {
 		t.Fatalf("a dry run wrote: %v", f.log)
 	}

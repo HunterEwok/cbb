@@ -31,26 +31,34 @@ var readOnlyRun bool
 type guard struct{ next http.RoundTripper }
 
 func (g guard) RoundTrip(r *http.Request) (*http.Response, error) {
-	if readOnlyRun && !readsOnly(r.Method, r.URL.Path) {
-		return nil, fmt.Errorf("a read-only run refused %s %s: it would write to the store", r.Method, r.URL.Path)
+	at := r.URL.Scheme + "://" + r.URL.Host + r.URL.Path
+	if readOnlyRun && !readsOnly(r.Method, at) {
+		return nil, fmt.Errorf("a read-only run refused %s %s: it would write to the store", r.Method, at)
 	}
 	return g.next.RoundTrip(r)
 }
 
-// readsOnly tells a request a read-only run may make: a read, a sign-in
-// (Google's token endpoints, RuStore's /public/auth, Workload Identity
-// Federation's exchange), and Google Play's edit, which a read needs
-// opened, validated and deleted, and which nothing is committed from.
-func readsOnly(method, path string) bool {
+// signInURLs are the token addresses of the service account keys read in
+// this run (their token_uri), where a read-only run may sign in.
+var signInURLs = map[string]bool{}
+
+// readsOnly tells a request a read-only run may make, by its address
+// without the query (scheme, host and path): a read; a sign-in at its own
+// address only (a key's token_uri, Workload Identity Federation's exchange
+// at Google's Security Token Service and IAM Credentials, RuStore's
+// /public/auth); and Google Play's edit under the Publishing API, which a
+// read needs opened, validated and deleted, and which nothing is committed
+// from.
+func readsOnly(method, at string) bool {
 	switch method {
 	case http.MethodGet, http.MethodHead:
 		return true
 	case http.MethodPost:
-		return strings.HasSuffix(path, "/token") || strings.HasSuffix(path, "/public/auth") ||
-			strings.HasSuffix(path, ":generateAccessToken") || strings.HasSuffix(path, "/edits") ||
-			strings.HasSuffix(path, ":validate")
+		return signInURLs[at] || at == stsURL || at == rustoreAPI+"/public/auth" ||
+			(strings.HasPrefix(at, iamCredentials) && strings.HasSuffix(at, ":generateAccessToken")) ||
+			(strings.HasPrefix(at, apiBase) && (strings.HasSuffix(at, "/edits") || strings.HasSuffix(at, ":validate")))
 	case http.MethodDelete:
-		return playEdit.MatchString(path)
+		return strings.HasPrefix(at, apiBase) && playEdit.MatchString(at)
 	}
 	return false
 }
