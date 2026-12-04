@@ -8,7 +8,6 @@ com.squareup.wire:wire-runtime-jvm:7.2.2=compileClasspath,runtimeClasspath,testC
 com.squareup.wire:wire-runtime:7.2.2=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
 net.java.dev.jna:jna:5.19.1=compileClasspath,testCompileClasspath,testRuntimeClasspath
 org.apiguardian:apiguardian-api:1.1.2=testCompileClasspath
-org.conscrypt:conscrypt-openjdk-uber:2.10.0=compileClasspath,testCompileClasspath,testRuntimeClasspath
 org.jacoco:org.jacoco.agent:0.8.15=jacocoAgent,jacocoAnt
 org.jacoco:org.jacoco.ant:0.8.15=jacocoAnt
 org.jacoco:org.jacoco.core:0.8.15=jacocoAnt

@@ -24,6 +24,11 @@ All notable changes to cbb are documented in this file. The format follows
 - The push service signs its posts to UnifiedPush distributors with a VAPID key (RFC 8292,
   `cbb-push -vapid-key`, kept encrypted by `systemd-creds`), and `keys.json` can list the key's
   public half (`use` `vapid`, `release-sign -vapid`).
+- R8 shrinks the Android apps' release builds, renaming and rewriting nothing: the libraries'
+  unused code leaves the APKs and bundles, and the unused Conscrypt library is gone: the phone
+  app's APK is 44% smaller, the watch's 78%. CI scans the release APKs with MobSF and fails on a
+  finding of high severity that `exceptions.toml` does not list; `docs/testing.md` has the app's
+  MASVS self-check.
 
 ### Changed
 - On OpenWrt the installer and `cbb update` download with curl, which the install command now

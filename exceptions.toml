@@ -3031,9 +3031,3 @@ what = "binary lib/*/libjnidispatch.so stack_canary"
 reason = "JNA's own native dispatch library, prebuilt in its AAR, through which the kit calls the core; JNA builds it without a stack protector. Watched for JNA updates by Dependabot."
 review = 2027-03-01
 
-[[exception]]
-kind = "mobsf"
-file = "apps/android/app"
-what = "code android_insecure_ssl org/conscrypt/Conscrypt.java"
-reason = "Conscrypt's public API, which lets an app set its own trust manager; MobSF flags the API, not a use. The app's Kotlin code sets no trust manager: its connections are the Rust core's TLS, which checks every peer by its pinned key."
-review = 2027-06-01

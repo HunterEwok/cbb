@@ -68,7 +68,9 @@ func Phone(ctx context.Context, r *Report, cbb, android string, timeout time.Dur
 	_ = os.RemoveAll(results)
 	var out strings.Builder
 	runErr := r.Do("phone/gradle", func() error {
-		c := exec.CommandContext(ctx, "./gradlew", "--no-daemon", phoneTask,
+		// -Pcbb.shrink: the debug build shrunk by R8 as a release is
+		// (docs/apps.md, "Shrinking"), so the tests run on the code it ships.
+		c := exec.CommandContext(ctx, "./gradlew", "--no-daemon", "-Pcbb.shrink", phoneTask,
 			fmt.Sprintf("-Pandroid.testInstrumentationRunnerArguments.helper=%s:%d", emulatorHost, port))
 		c.Dir = android
 		c.Stdout = io.MultiWriter(&out, r.out)

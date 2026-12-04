@@ -628,8 +628,8 @@ apps, shrunk as a release's) with MobSF, the Mobile Security Framework, running 
 APK through MobSF's API, keeps the report and scorecard as the job's artifact `mobsf-reports`, and
 fails on a finding of high severity that [`exceptions.toml`](../exceptions.toml) does not list
 (kind `mobsf`), or on a listed one no APK shows any more. Each listed finding says why it stays;
-today all four are in libraries: Rust's and JNA's native libraries built without a stack
-protector, and an API of Conscrypt. To run it locally:
+today all three are in native libraries built without a stack protector: the Rust core,
+gotatun (Rust) and JNA's. To run it locally:
 
 ```sh
 docker run -d -p 8000:8000 -e MOBSF_API_KEY=local opensecurity/mobile-security-framework-mobsf:v4.6.9

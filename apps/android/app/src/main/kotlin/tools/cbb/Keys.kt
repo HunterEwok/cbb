@@ -191,7 +191,7 @@ object Keys {
     private fun generate(alias: String, auth: Boolean, strongBox: Boolean, challenge: ByteArray?): KeystoreSigner {
         val spec = KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN)
             .setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1"))
-            // Conscrypt signs the TLS handshake over a digest it computed, which needs NONE.
+            // The core signs the TLS handshake over a digest it computed, which needs NONE.
             .setDigests(KeyProperties.DIGEST_SHA256, KeyProperties.DIGEST_NONE)
             .setIsStrongBoxBacked(strongBox)
             .apply { if (challenge != null) setAttestationChallenge(challenge) }
