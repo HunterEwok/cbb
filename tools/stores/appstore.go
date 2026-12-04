@@ -68,7 +68,8 @@ func appstoreCommand(args []string) error {
 	submit := fs.Bool("submit", false, "send the version to App Review")
 	root := fs.String("root", ".", "the repository, with the store pages")
 	dryRun := fs.Bool("dry-run", false, "read App Store Connect and print what a run would change; write nothing")
-	firstWrite := fs.Bool("first-write", false, "write although apps/stores.toml has write = false: the owner's first real run")
+	firstWrite := fs.Bool("first-write", false, "write although apps/stores.toml has write = false: the owner's first real run; never with -submit")
+	pages := fs.Bool("pages", false, "a dry run of the store page alone, without a build: from main, before a tag")
 	skip := fs.String("skip", "", "stores this run leaves out, comma-separated")
 	if err := parse(fs, args); err != nil {
 		return err
@@ -77,11 +78,21 @@ func appstoreCommand(args []string) error {
 	if err != nil {
 		return err
 	}
-	if !readOnly(*check, *dryRun) && leftOut(cfg, "appstore", *skip) {
+	if *firstWrite && *submit {
+		return usageError("-first-write writes the page and the build and stops: the owner looks at them before App Review does, so no -submit")
+	}
+	if *pages {
+		if *check || *firstWrite || *submit || *ver != "" || *build != "" {
+			return usageError("-pages compares the store page alone: no -version, -build, -check, -submit or -first-write")
+		}
+		*dryRun = true
+	}
+	readOnlyRun = readOnly(*check, *dryRun)
+	if !readOnlyRun && leftOut(cfg, "appstore", *skip) {
 		return nil
 	}
-	if !*check && (*ver == "" || *build == "") {
-		return usageError("appstore takes -version and -build, or -check")
+	if !*check && !*pages && (*ver == "" || *build == "") {
+		return usageError("appstore takes -version and -build, -check or -pages")
 	}
 	if *ver != "" && strings.Trim(*ver, "0123456789.") != "" {
 		return usageError("the App Store's version is numbers like 1.2.3, not " + *ver)
@@ -840,10 +851,14 @@ func (a *asc) phased(v string) error {
 			ID string `json:"id"`
 		} `json:"data"`
 	}
-	if err := a.call("the phased release", "GET", "/v1/appStoreVersions/"+v+"/appStoreVersionPhasedRelease", nil, &have); err == nil && have.Data != nil {
+	err := a.call("the phased release", "GET", "/v1/appStoreVersions/"+v+"/appStoreVersionPhasedRelease", nil, &have)
+	switch {
+	case err != nil && !notFound(err):
+		return err
+	case err == nil && have.Data != nil:
 		return nil
 	}
-	_, err := a.one("the phased release", "POST", "/v1/appStoreVersionPhasedReleases", map[string]any{
+	_, err = a.one("the phased release", "POST", "/v1/appStoreVersionPhasedReleases", map[string]any{
 		"data": map[string]any{"type": "appStoreVersionPhasedReleases",
 			"attributes":    map[string]any{"phasedReleaseState": "ACTIVE"},
 			"relationships": map[string]any{"appStoreVersion": rel1("appStoreVersions", v)}},
@@ -870,7 +885,9 @@ func (a *asc) reviewNotes(root, v string) error {
 			ID string `json:"id"`
 		} `json:"data"`
 	}
-	if err := a.call("the review details", "GET", "/v1/appStoreVersions/"+v+"/appStoreReviewDetail", nil, &have); err == nil && have.Data != nil {
+	if err := a.call("the review details", "GET", "/v1/appStoreVersions/"+v+"/appStoreReviewDetail", nil, &have); err != nil && !notFound(err) {
+		return err
+	} else if err == nil && have.Data != nil {
 		_, err := a.one("the review notes", "PATCH", "/v1/appStoreReviewDetails/"+have.Data.ID, map[string]any{
 			"data": map[string]any{"type": "appStoreReviewDetails", "id": have.Data.ID, "attributes": map[string]any{"notes": notes}},
 		})
@@ -996,6 +1013,9 @@ func (a *asc) plan(root, app string) error {
 				}
 			}
 		}
+	}
+	for _, f := range fallbacks(root, "appstore") {
+		fmt.Println("App Store", f)
 	}
 	fmt.Printf("App Store: %d screenshots are not in the asset library yet and would be uploaded\ndry run: nothing was written to App Store Connect\n", missing)
 	return nil

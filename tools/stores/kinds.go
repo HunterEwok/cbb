@@ -12,14 +12,69 @@ import (
 )
 
 // harmonyPages holds the HarmonyOS app's page in AppGallery per AppGallery
-// language code: images/icon.png, images/phoneScreenshots/<n>.png and
-// images/watchScreenshots/<n>.png, and title.txt, short_description.txt and
-// full_description.txt where they differ from the Android page of the same
-// language, which they fall back to.
+// language code: title.txt, short_description.txt and full_description.txt,
+// its own, never the Android page's (which names Android and Wear OS), and
+// images/icon.png, images/phoneScreenshots/<n>.png and
+// images/watchScreenshots/<n>.png.
 const harmonyPages = "apps/harmony/store"
 
+// defaultLanguage is, for each store, the language of the page that is
+// checked for the required kinds: its default (RuStore's card is Russian
+// only), whose pictures a language without its own shows (pictureFallback).
+var defaultLanguage = map[string]string{
+	"play": "en-US", "rustore": "ru-RU", "appgallery": "en-US", "harmony": "en-US", "appstore": "en-US",
+}
+
+// pictureFallback says what each store shows for a language whose page has
+// no pictures of its own.
+var pictureFallback = map[string]string{
+	"play":       "Google Play shows the default language's pictures (en-US)",
+	"appstore":   "the App Store shows the primary language's screenshots (en-US)",
+	"appgallery": "AppGallery's reference does not say, so the tool binds the en-US pictures to the language itself",
+	"harmony":    "AppGallery's reference does not say, so the tool binds the en-US pictures to the language itself",
+	"rustore":    "RuStore's card has one language, ru-RU",
+}
+
+// fallbacks lists the languages of a store's page that have no screenshots
+// of their own, with what the store shows instead, for a dry run to print.
+func fallbacks(root, store string) []string {
+	var langs []string
+	switch store {
+	case "appstore":
+		locales, _ := iosLocales(root)
+		for _, l := range locales {
+			if len(numbered(filepath.Join(root, iosShots, l, "iphone"), "")) == 0 {
+				langs = append(langs, l)
+			}
+		}
+	case "harmony":
+		codes, _ := harmonyCodes(root)
+		for _, c := range codes {
+			if len(harmonyImages(root, c, "phoneScreenshots")) == 0 {
+				langs = append(langs, c)
+			}
+		}
+	case "play", "appgallery":
+		locales, _ := androidLocales(root)
+		for _, l := range locales {
+			lang, err := byPlay(l)
+			if err != nil || store == "appgallery" && lang.appgallery == "" {
+				continue
+			}
+			if len(androidImages(root, l, "phoneScreenshots")) == 0 {
+				langs = append(langs, l)
+			}
+		}
+	}
+	var out []string
+	for _, l := range langs {
+		out = append(out, fmt.Sprintf("%s: no screenshots of its own; %s", l, pictureFallback[store]))
+	}
+	return out
+}
+
 // required lists, for each store, the kinds of picture its page must have in
-// the first language (English), as the store asks for them for the kinds of
+// its default language (defaultLanguage), as the store asks for them for the kinds of
 // device the app runs on: a kind the repository lacks keeps the store off
 // (enabled = false in apps/stores.toml), so the check fails, not the release.
 var required = map[string][]struct{ kind, why string }{
@@ -51,15 +106,21 @@ var required = map[string][]struct{ kind, why string }{
 	},
 }
 
-// hasKind tells whether a store's page has a kind of picture in English.
+// hasKind tells whether a store's page has a kind of picture in its
+// default language: RuStore's in ru-RU, which is all it sends.
 func hasKind(root, store, kind string) bool {
+	lang := defaultLanguage[store]
 	switch store {
 	case "appstore":
-		return len(numbered(filepath.Join(root, iosShots, "en-US", kind), "")) > 0
+		return len(numbered(filepath.Join(root, iosShots, lang, kind), "")) > 0
 	case "harmony":
-		return len(harmonyImages(root, "en-US", kind)) > 0
+		return len(harmonyImages(root, lang, kind)) > 0
 	}
-	return len(androidImages(root, "en-US", kind)) > 0
+	if kind == "icon" && store == "rustore" {
+		// One icon for every language: RuStore takes the en-US one.
+		return len(androidImages(root, lang, kind)) > 0 || len(androidImages(root, "en-US", kind)) > 0
+	}
+	return len(androidImages(root, lang, kind)) > 0
 }
 
 // harmonyImages lists a kind of picture of the HarmonyOS page.
@@ -81,7 +142,7 @@ func checkKinds(root string, cfg map[string]storeConfig) []string {
 				continue
 			}
 			if cfg[store].Enabled {
-				problems = append(problems, fmt.Sprintf("%s: no %s pictures, and %s; add them, or turn %s off in %s with the reason", store, k.kind, k.why, store, configFile))
+				problems = append(problems, fmt.Sprintf("%s: no %s pictures in %s, and %s; add them, or turn %s off in %s with the reason", store, k.kind, defaultLanguage[store], k.why, store, configFile))
 			}
 		}
 	}
@@ -163,27 +224,25 @@ var storeTitle = map[string]string{
 	"harmony": "AppGallery's HarmonyOS page", "appstore": "the App Store's page",
 }
 
-// harmonyPage is a HarmonyOS page's texts: its own files, else the Android
-// page of the same language.
+// harmonyPage is a HarmonyOS page's texts, all three its own: another
+// platform's page is never the default.
 func harmonyPage(root, code string) (androidListing, error) {
-	l, err := byAppGallery(code)
-	if err != nil {
+	if _, err := byAppGallery(code); err != nil {
 		return androidListing{}, err
 	}
-	page, err := androidPage(root, l.play)
-	if err != nil {
-		return androidListing{}, err
-	}
-	page.Locale = code
+	page := androidListing{Locale: code}
 	dir := filepath.Join(root, harmonyPages, code)
 	for _, f := range []struct {
 		name string
 		to   *string
 	}{{"title.txt", &page.Title}, {"short_description.txt", &page.Short}, {"full_description.txt", &page.Full}} {
-		if p := filepath.Join(dir, f.name); exists(p) {
-			if *f.to, err = text(p); err != nil {
-				return androidListing{}, err
-			}
+		p := filepath.Join(dir, f.name)
+		if !exists(p) {
+			return androidListing{}, fmt.Errorf("%s has no %s: the HarmonyOS page has texts of its own, never the Android page's", filepath.Join(harmonyPages, code), f.name)
+		}
+		var err error
+		if *f.to, err = text(p); err != nil {
+			return androidListing{}, err
 		}
 	}
 	return page, nil

@@ -68,10 +68,17 @@ func appgalleryCommand(args []string) error {
 	key := fs.String("key", "", "the Service Account's key file, instead of $APPGALLERY_SERVICE_ACCOUNT")
 	root := fs.String("root", ".", "the repository, with the store pages")
 	dryRun := fs.Bool("dry-run", false, "read the app's page and print what a run would change; write nothing")
-	firstWrite := fs.Bool("first-write", false, "write although apps/stores.toml has write = false: the owner's first real run")
+	firstWrite := fs.Bool("first-write", false, "write although apps/stores.toml has write = false: the owner's first real run; nothing is submitted for review")
+	pagesOnly := fs.Bool("pages", false, "a dry run of the store page alone, without the package: from main, before a tag")
 	skip := fs.String("skip", "", "stores this run leaves out, comma-separated")
 	if err := parse(fs, args); err != nil {
 		return err
+	}
+	if *pagesOnly {
+		if fs.NArg() > 0 || *check || *firstWrite {
+			return usageError("-pages compares the store page alone: no package, -check or -first-write")
+		}
+		*dryRun = true
 	}
 	store := "appgallery"
 	if *pkg != "tools.cbb" {
@@ -81,11 +88,12 @@ func appgalleryCommand(args []string) error {
 	if err != nil {
 		return err
 	}
-	if !readOnly(*check, *dryRun) && leftOut(cfg, store, *skip) {
+	readOnlyRun = readOnly(*check, *dryRun)
+	if !readOnlyRun && leftOut(cfg, store, *skip) {
 		return nil
 	}
-	if *check != (fs.NArg() == 0) || fs.NArg() > 1 {
-		return usageError("appgallery takes one package, or -check")
+	if !*pagesOnly && (*check != (fs.NArg() == 0) || fs.NArg() > 1) {
+		return usageError("appgallery takes one package, -check or -pages")
 	}
 	write := false
 	if !*check {
@@ -113,7 +121,15 @@ func appgalleryCommand(args []string) error {
 		return err
 	}
 	if !write {
+		for _, f := range fallbacks(*root, store) {
+			fmt.Println("AppGallery", f)
+		}
 		return g.plan(app, fs.Arg(0), pages)
+	}
+	if *firstWrite {
+		// The owner looks at the page in AppGallery Connect before any
+		// reviewer sees it.
+		cfg.Release = "manual"
 	}
 	return g.publish(*root, app, fs.Arg(0), pages, cfg)
 }
@@ -167,8 +183,12 @@ func galleryPages(root, store string) ([]galleryPage, error) {
 			}
 			// AppGallery's Android app is a phone app: its API has no
 			// tablet or TV device type.
+			shots := androidImages(root, loc, "phoneScreenshots")
+			if len(shots) == 0 {
+				shots = androidImages(root, defaultLanguage[store], "phoneScreenshots") // pictureFallback
+			}
 			p := galleryPage{lang: lang.appgallery, name: page.Title, brief: page.Short, desc: plainText(page.Full), notes: notes,
-				shots: map[int][]string{galleryPhone: androidImages(root, loc, "phoneScreenshots")}}
+				shots: map[int][]string{galleryPhone: shots}}
 			if len(icon) == 1 {
 				p.icon = icon[0]
 			}
@@ -193,9 +213,15 @@ func galleryPages(root, store string) ([]galleryPage, error) {
 		if err != nil {
 			return nil, err
 		}
+		pics := func(kind string) []string {
+			if f := harmonyImages(root, c, kind); len(f) > 0 {
+				return f
+			}
+			return harmonyImages(root, defaultLanguage[store], kind) // pictureFallback
+		}
 		p := galleryPage{lang: c, name: page.Title, brief: page.Short, desc: plainText(page.Full), notes: notes,
-			shots: map[int][]string{galleryPhone: harmonyImages(root, c, "phoneScreenshots"), galleryWatch: harmonyImages(root, c, "watchScreenshots")}}
-		if icon := harmonyImages(root, c, "icon"); len(icon) == 1 {
+			shots: map[int][]string{galleryPhone: pics("phoneScreenshots"), galleryWatch: pics("watchScreenshots")}}
+		if icon := pics("icon"); len(icon) == 1 {
 			p.icon = icon[0]
 		}
 		out = append(out, p)
@@ -421,7 +447,7 @@ func (g *gallery) publish(root, app, pkgFile string, pages []galleryPage, cfg st
 		}
 	}
 	if cfg.Release == "manual" {
-		fmt.Println("AppGallery: everything is bound; release = manual, so a person submits the version in AppGallery Connect")
+		fmt.Println("AppGallery: everything is bound and nothing submitted (release = manual, or the owner's first write): a person submits the version in AppGallery Connect")
 		return nil
 	}
 	notes, err := reviewerNotes(root)
@@ -443,8 +469,10 @@ func reviewerNotes(root string) (string, error) {
 
 // plan prints what a run would change on the app's page, and writes nothing.
 func (g *gallery) plan(app, pkgFile string, pages []galleryPage) error {
-	if _, err := os.Stat(pkgFile); err != nil {
-		return err
+	if pkgFile != "" {
+		if _, err := os.Stat(pkgFile); err != nil {
+			return err
+		}
 	}
 	var info struct {
 		Languages []struct {
@@ -484,7 +512,10 @@ func (g *gallery) plan(app, pkgFile string, pages []galleryPage) error {
 		}
 		fmt.Printf("AppGallery %s: %d screenshots there, %d from the page would replace them\n", p.lang, n, len(p.shots[galleryPhone])+len(p.shots[galleryWatch]))
 	}
-	fmt.Printf("would upload %s and bind it\ndry run: nothing was written to AppGallery\n", filepath.Base(pkgFile))
+	if pkgFile != "" {
+		fmt.Printf("would upload %s and bind it\n", filepath.Base(pkgFile))
+	}
+	fmt.Println("dry run: nothing was written to AppGallery")
 	return nil
 }
 

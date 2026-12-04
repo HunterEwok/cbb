@@ -143,6 +143,33 @@ func TestRequiredKinds(t *testing.T) {
 	if strings.Contains(strings.Join(checkKinds(root, cfg), "\n"), "appstore") {
 		t.Error("a store that is off was named")
 	}
+	// RuStore sends the ru-RU pictures, so it needs them in ru-RU, whatever
+	// en-US has.
+	if err := os.RemoveAll(filepath.Join(root, androidPages, "ru-RU", "images", "phoneScreenshots")); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(checkKinds(root, cfg), "\n"); !strings.Contains(got, "rustore: no phoneScreenshots pictures in ru-RU") {
+		t.Errorf("RuStore without ru-RU screenshots:\n%s", got)
+	}
+	// A language without its own screenshots: what each store shows instead.
+	for store, want := range map[string]string{
+		"play":       "ru-RU: no screenshots of its own; Google Play shows the default language's pictures",
+		"appgallery": "ru-RU: no screenshots of its own; AppGallery's reference does not say",
+	} {
+		if got := strings.Join(fallbacks(root, store), "\n"); !strings.Contains(got, want) {
+			t.Errorf("%s: %q", store, got)
+		}
+	}
+	if err := os.RemoveAll(filepath.Join(root, iosShots, "ru")); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(fallbacks(root, "appstore"), "\n"); !strings.Contains(got, "ru: no screenshots of its own; the App Store shows the primary language's") {
+		t.Errorf("appstore: %q", got)
+	}
+	write(t, filepath.Join(root, harmonyPages, "ru-RU", "title.txt"), "CBB\n")
+	if got := strings.Join(fallbacks(root, "harmony"), "\n"); !strings.Contains(got, "ru-RU: no screenshots of its own") || fallbacks(root, "rustore") != nil {
+		t.Errorf("harmony: %q", got)
+	}
 }
 
 func TestLanguages(t *testing.T) {

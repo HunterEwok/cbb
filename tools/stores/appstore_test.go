@@ -275,7 +275,7 @@ func setupASC(t *testing.T) *fakeASC {
 		},
 		versionLocs: map[string]string{"en-US": "L0"}, bodies: map[string]map[string]any{}, known: map[string]string{},
 		parts: map[string]int{}, sizes: map[string]int{}, imageLooks: map[string]int{}, placements: map[string][][2]string{}}
-	f.srv = httptest.NewServer(f)
+	f.srv = httptest.NewServer(faulty(f))
 	t.Cleanup(f.srv.Close)
 	old := ascAPI
 	ascAPI = f.srv.URL
@@ -409,9 +409,21 @@ func TestAppStoreDryRun(t *testing.T) {
 	if len(f.log) != 0 {
 		t.Fatalf("a dry run wrote: %v", f.log)
 	}
+	if err := appstoreCommand([]string{"-root", root, "-pages"}); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.log) != 0 {
+		t.Fatalf("-pages wrote: %v", f.log)
+	}
+	if err := appstoreCommand([]string{"-root", root, "-pages", "-version", "0.6.4"}); err == nil {
+		t.Fatal("-pages took a version")
+	}
 	write(t, filepath.Join(root, configFile), strings.Replace(testConfig, "[appstore]\nenabled = true\nwrite = true", "[appstore]\nenabled = true\nwrite = false", 1))
 	if err := appstoreCommand([]string{"-root", root, "-version", "0.6.4", "-build", "77"}); err == nil || !strings.Contains(err.Error(), "no first real run") {
 		t.Fatalf("err %v", err)
+	}
+	if err := appstoreCommand([]string{"-root", root, "-version", "0.6.4", "-build", "77", "-first-write", "-submit"}); err == nil || !strings.Contains(err.Error(), "no -submit") {
+		t.Fatalf("first write with -submit: %v", err)
 	}
 	if err := appstoreCommand([]string{"-root", root, "-version", "0.6.4", "-build", "77", "-first-write"}); err != nil {
 		t.Fatal(err)

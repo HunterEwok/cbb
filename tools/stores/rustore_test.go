@@ -33,6 +33,8 @@ type fakeRuStore struct {
 	draft map[string]string
 	shots map[int64]string // id → "ORIENTATION/ordinal/TYPE file"
 	next  int64
+	// requests is every request that arrived, as "METHOD path".
+	requests []string
 }
 
 func (f *fakeRuStore) ok(w http.ResponseWriter, body any) {
@@ -42,6 +44,7 @@ func (f *fakeRuStore) ok(w http.ResponseWriter, body any) {
 func (f *fakeRuStore) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	f.requests = append(f.requests, r.Method+" "+r.URL.Path)
 	if r.URL.Path == "/public/auth" {
 		var a struct{ KeyID, Timestamp, Signature string }
 		_ = json.NewDecoder(r.Body).Decode(&a)
@@ -153,12 +156,14 @@ func rustoreKey(t *testing.T) (*rsa.PrivateKey, string) {
 
 func setupRuStore(t *testing.T) *fakeRuStore {
 	t.Helper()
-	k, key := rustoreKey(t)
+	k := testKey()
+	der, _ := x509.MarshalPKCS8PrivateKey(k)
+	key := base64.StdEncoding.EncodeToString(der)
 	f := &fakeRuStore{pub: &k.PublicKey, shots: map[int64]string{
 		7: "PORTRAIT/0/SCREENSHOT old.png 1", 8: "PORTRAIT/1/SCREENSHOT old.png 1",
 		9: "LANDSCAPE/0/TABLET_SCREENSHOT copied.png 1", 10: "LANDSCAPE/0/TV_SCREENSHOT copied.png 1",
 	}, next: 100}
-	srv := httptest.NewServer(f)
+	srv := httptest.NewServer(faulty(f))
 	t.Cleanup(srv.Close)
 	old := rustoreAPI
 	rustoreAPI = srv.URL
@@ -271,19 +276,47 @@ func TestRuStoreDraftSettings(t *testing.T) {
 	}
 }
 
-// A dry run reads the version on sale and writes nothing.
+// A dry run reads the version on sale and writes nothing: every request
+// that reached RuStore was a read or the sign-in.
 func TestRuStoreDryRun(t *testing.T) {
 	f := setupRuStore(t)
 	root := repoPages(t)
 	aab := write(t, filepath.Join(t.TempDir(), "cbb.aab"), "bundle")
-	if err := rustoreCommand([]string{"-root", root, "-dry-run", aab}); err != nil {
-		t.Fatal(err)
+	for _, args := range [][]string{{"-dry-run", aab}, {"-pages"}} {
+		f.requests = nil
+		if err := rustoreCommand(append([]string{"-root", root}, args...)); err != nil {
+			t.Fatal(err)
+		}
+		assertReadOnly(t, f.requests, 4)
 	}
-	if got := strings.Join(f.log, ","); got != "auth 1275328" {
-		t.Fatalf("calls %s", got)
+	if err := rustoreCommand([]string{"-root", root, "-pages", aab}); err == nil {
+		t.Fatal("-pages took a bundle")
 	}
 	write(t, filepath.Join(root, configFile), strings.Replace(testConfig, "[rustore]\nenabled = true\nwrite = true", "[rustore]\nenabled = true\nwrite = false", 1))
 	if err := rustoreCommand([]string{"-root", root, aab}); err == nil || !strings.Contains(err.Error(), "no first real run") {
 		t.Fatalf("err %v", err)
+	}
+	// The owner's first write fills the draft and leaves it out of moderation.
+	f.log = nil
+	if err := rustoreCommand([]string{"-root", root, "-first-write", aab}); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(f.log, "\n"); strings.Contains(got, "commit") || !strings.Contains(got, "aab cbb.aab") {
+		t.Fatalf("first write:\n%s", got)
+	}
+}
+
+// assertReadOnly fails unless every request a stand-in took is one a
+// read-only run may make, and at least min of them arrived.
+func assertReadOnly(t *testing.T, requests []string, min int) {
+	t.Helper()
+	if len(requests) < min {
+		t.Errorf("%d requests, want at least %d: %v", len(requests), min, requests)
+	}
+	for _, r := range requests {
+		method, path, _ := strings.Cut(r, " ")
+		if !readsOnly(method, path) {
+			t.Errorf("a read-only run made %s", r)
+		}
 	}
 }

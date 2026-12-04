@@ -1266,12 +1266,25 @@ when a store or a setting is missing or wrong.
 | `track` | Google Play only: `internal`, `alpha` or `beta`. Production is never a release's: only `stores play -promote`. |
 | `update-priority` | Google Play's in-app update priority and RuStore's `priorityUpdate`, 0 to 5. |
 
-A store goes from off to on in three steps, each the owner's: `check` (the key works), `dry-run`
-from the release's tag (what the release would change, against what the store shows), then
-`first-write` from the same tag; after it passes, the next release pull request sets
-`write = true`. The `stores` workflow, run by hand, does each of them for one store, and Google
-Play's `promote`; every command also takes `-check`, `-dry-run`, `-first-write` and `-skip STORE`
-on a computer. `-check` and `-dry-run` work on a store that is off.
+A store goes from off to on in steps, each the owner's: `check` (the key works), `pages` from
+`main` (the store page alone against the live one, before any tag has the tool), `dry-run` from the
+release's tag (all the release would change), then `first-write` from the same tag, which writes
+the page and the package and asks for no review, so the owner looks at them in the store's console
+before any reviewer does; after it passes, the next release pull request sets `write = true`. The
+`stores` workflow, run by hand, does each of them for one store, with that store's secrets only;
+every command also takes `-check`, `-pages`, `-dry-run`, `-first-write` and `-skip STORE` on a
+computer. `-check`, `-pages` and `-dry-run` work on a store that is off.
+
+A read-only run is held to reading in one place, the tool's HTTP transport: it refuses every request
+that is not a read, but for the sign-ins and Google Play's scratch edit (opened, validated and
+deleted, never committed), and the tests check each store's dry run against the requests its
+stand-in received.
+
+Google Play's production is a run of its own, never a release's: `promote-dry-run`, then `promote`,
+from the release's tag, with the phone's version code (the testing track must hold exactly that
+release; the watch's follows as the code plus 1000000000) and the share of users typed, 100 for
+everyone (`stores play -promote production -version-code N -percent P`). It is refused while
+`[play]` has `write = false`.
 
 ### The store pages
 
@@ -1286,9 +1299,10 @@ The store pages live in the repository, one set for every store:
   `tv_full_description.txt` give RuStore's TV texts (the phone's otherwise),
   `stores/ru-RU/moderator_notes.txt` RuStore's note for moderators (180 characters) and
   `stores/en-US/reviewer_notes.txt` AppGallery's (10 to 300).
-- `apps/harmony/store/<AppGallery code>/`: the HarmonyOS app's pictures (`images/icon.png`,
-  `images/phoneScreenshots/`, `images/watchScreenshots/`) and any text that differs from the
-  Android page of the language.
+- `apps/harmony/store/<AppGallery code>/`: the HarmonyOS app's own page, `title.txt`,
+  `short_description.txt`, `full_description.txt` and the pictures (`images/icon.png`,
+  `images/phoneScreenshots/`, `images/watchScreenshots/`). Another platform's page is never its
+  default: without its texts the check fails once `harmony` is on.
 - `apps/ios/fastlane/metadata/<locale>/` and `apps/ios/fastlane/screenshots/<locale>/<set>/`, by
   App Store locale, for the App Store; `apps/ios/fastlane/review_information/notes.txt` is App
   Review's notes (4000 bytes). The review contact stays in App Store Connect, out of the public
@@ -1296,6 +1310,11 @@ The store pages live in the repository, one set for every store:
 - The release notes of `changelogs/<versionCode>.txt` are every store's "What's new" and
   TestFlight's "What to Test"; the release pull request writes them for each locale, and the
   check fails when one is missing or longer than the tightest store that shows it.
+
+Each store's required pictures are checked in its default language, RuStore's in `ru-RU`, the only
+one it sends. For a language without screenshots of its own, Google Play shows the default
+language's and the App Store the primary language's; AppGallery's reference does not say, so the
+tool binds the `en-US` pictures to that language itself. Every dry run lists those languages.
 
 Each store has its own language codes; the tool maps them by one table (`tools/stores/languages.go`)
 and never sends a folder's name on:
@@ -1413,7 +1432,7 @@ version code), and every locale's store page: the texts, and each kind of pictur
 differ from Google Play's (by SHA-256), replaced as a whole. Google Play validates the edit before
 it is committed, and an edit that fails is deleted. It skips pre-releases, whose version code is
 the release's too, and never touches production: the owner moves the testing track's release on
-with the `stores` workflow's `promote` (`stores play -promote production [-percent N]`), which
+with the `stores` workflow's `promote` (`stores play -promote production -version-code N -percent P`), which
 needs the service account's **Release to production** permission too. Without `CBB_PLAY_SERVICE_ACCOUNT_JSON` it warns and the bundles go up by hand from the
 `google-play` artifact. Create the service account once:
 
@@ -1596,8 +1615,8 @@ The `stores` workflow's `check` for `appgallery` and `harmony` does the same fro
 
 The HarmonyOS app is signed on the Mac ([Signing for HarmonyOS](#signing-for-harmonyos)), so it goes
 up from there, once `apps/stores.toml` turns `harmony` on, with the same key: its package and the
-page of `apps/harmony/store` (the phone's and the watch's screenshots, by device type; the texts of
-the Android page of each language unless the HarmonyOS page has its own):
+page of `apps/harmony/store` (its own texts, and the phone's and the watch's screenshots, by device
+type):
 
 ```sh
 go run ./tools/stores appgallery -key ~/.config/cbb-release/appgallery/service-account.json \

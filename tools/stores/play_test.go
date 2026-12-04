@@ -5,7 +5,6 @@ package main
 
 import (
 	"crypto"
-	"crypto/rand"
 	"crypto/rsa"
 	"crypto/sha256"
 	"crypto/x509"
@@ -160,14 +159,11 @@ func (g *fakeGoogle) token(w http.ResponseWriter, r *http.Request) {
 // setup starts the fake and writes a service account's key pointing at it.
 func setup(t *testing.T) (*fakeGoogle, string) {
 	t.Helper()
-	priv, err := rsa.GenerateKey(rand.Reader, 2048)
-	if err != nil {
-		t.Fatal(err)
-	}
+	priv := testKey()
 	der, _ := x509.MarshalPKCS8PrivateKey(priv)
 	g := &fakeGoogle{t: t, pub: &priv.PublicKey, tracks: map[string]map[string]any{}, nextCode: 603,
 		listings: map[string]map[string]string{}, images: map[string][]string{}}
-	srv := httptest.NewServer(g)
+	srv := httptest.NewServer(faulty(g))
 	t.Cleanup(srv.Close)
 	oldAPI, oldUpload := apiBase, uploadBase
 	apiBase, uploadBase = srv.URL+"/api/", srv.URL+"/upload/"
@@ -388,22 +384,49 @@ func TestPlayDryRun(t *testing.T) {
 }
 
 // -promote moves the internal track's release, the watch's too, to
-// production, by the owner's run only.
+// production: named by its version code, to a typed share, never with
+// write = false.
 func TestPlayPromote(t *testing.T) {
 	g, key := setup(t)
 	root := repoPages(t)
-	rel := func(code string) map[string]any {
-		return map[string]any{"releases": []any{map[string]any{"versionCodes": []any{code}, "status": "completed", "inAppUpdatePriority": 2,
-			"releaseNotes": []any{map[string]any{"language": "en-US", "text": "Fixes."}}}}}
+	rel := func(codes ...string) map[string]any {
+		var list []any
+		for _, c := range codes {
+			list = append(list, map[string]any{"versionCodes": []any{c}, "status": "completed", "inAppUpdatePriority": 2,
+				"releaseNotes": []any{map[string]any{"language": "en-US", "text": "Fixes."}}})
+		}
+		return map[string]any{"releases": list}
 	}
 	g.tracks["internal"], g.tracks["wear:internal"] = rel("604"), rel("1000000604")
-	if err := playIn(t, root, key, "", "", "-promote", "production", "-dry-run"); err != nil {
+	promote := func(args ...string) error {
+		return playIn(t, root, key, "", "", append([]string{"-promote", "production"}, args...)...)
+	}
+	for _, c := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"-percent", "20"}, "-version-code"},
+		{[]string{"-version-code", "604"}, "-percent 1 to 100"},
+		{[]string{"-version-code", "604", "-percent", "120"}, "-percent 1 to 100"},
+		{[]string{"-version-code", "603", "-percent", "20"}, "holds version [604], not 603"},
+	} {
+		if err := promote(c.args...); err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%v: err %v, want %q", c.args, err, c.want)
+		}
+	}
+	g.tracks["internal"] = rel("603", "604")
+	if err := promote("-version-code", "604", "-percent", "20"); err == nil || !strings.Contains(err.Error(), "holds 2 releases") {
+		t.Errorf("two releases: %v", err)
+	}
+	g.tracks["internal"] = rel("604")
+	g.requests = nil
+	if err := promote("-version-code", "604", "-percent", "20", "-dry-run"); err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := g.tracks["production"]; ok {
-		t.Fatal("a dry run promoted")
+	if _, ok := g.tracks["production"]; ok || strings.Contains(strings.Join(g.requests, ","), "PUT") {
+		t.Fatalf("a dry run promoted: %v", g.requests)
 	}
-	if err := playIn(t, root, key, "", "", "-promote", "production", "-percent", "20"); err != nil {
+	if err := promote("-version-code", "604", "-percent", "20"); err != nil {
 		t.Fatal(err)
 	}
 	for track, code := range map[string]string{"production": "604", "wear:production": "1000000604"} {
@@ -416,9 +439,38 @@ func TestPlayPromote(t *testing.T) {
 	if !strings.HasSuffix(strings.Join(g.requests, "\n"), "POST /api/tools.cbb/edits/e1:validate\nPOST /api/tools.cbb/edits/e1:commit") {
 		t.Errorf("requests\n%s", strings.Join(g.requests, "\n"))
 	}
+	if err := promote("-version-code", "604", "-percent", "100"); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := json.Marshal(g.tracks["production"]); !strings.Contains(string(got), `"status":"completed"`) || strings.Contains(string(got), "userFraction") {
+		t.Errorf("100%%: %s", got)
+	}
 	phone := write(t, filepath.Join(t.TempDir(), "phone.aab"), "phone bundle")
-	if err := playIn(t, root, key, "", "", "-promote", "production", phone); err == nil {
+	if err := promote("-version-code", "604", "-percent", "20", phone); err == nil {
 		t.Fatal("-promote took a bundle")
+	}
+	// write = false: production waits for the first real run.
+	write(t, filepath.Join(root, configFile), strings.Replace(testConfig, "[play]\nenabled = true\nwrite = true", "[play]\nenabled = true\nwrite = false", 1))
+	if err := promote("-version-code", "604", "-percent", "20", "-first-write"); err == nil || !strings.Contains(err.Error(), "no first real run") {
+		t.Fatalf("err %v", err)
+	}
+}
+
+// -pages compares the store page alone, without bundles, writing nothing.
+func TestPlayPagesOnly(t *testing.T) {
+	g, key := setup(t)
+	root := repoPages(t)
+	if err := playIn(t, root, key, "", "", "-pages"); err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range g.requests {
+		if !readsOnly(strings.Fields(r)[0], strings.Fields(r)[1]) {
+			t.Errorf("-pages wrote: %s", r)
+		}
+	}
+	phone := write(t, filepath.Join(t.TempDir(), "phone.aab"), "phone bundle")
+	if err := playIn(t, root, key, "", "", "-pages", phone); err == nil {
+		t.Fatal("-pages took a bundle")
 	}
 }
 
@@ -446,7 +498,7 @@ func TestPlayWorkloadIdentity(t *testing.T) {
 	root := repoPages(t)
 	const provider = "projects/123/locations/global/workloadIdentityPools/github/providers/cbb"
 	var seen []string
-	wif := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	wif := httptest.NewServer(faulty(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
 		seen = append(seen, r.Method+" "+r.URL.Path)
 		switch r.URL.Path {
@@ -456,7 +508,7 @@ func TestPlayWorkloadIdentity(t *testing.T) {
 				return
 			}
 			_, _ = fmt.Fprint(w, `{"value":"github-jwt"}`)
-		case "/sts":
+		case "/v1/token":
 			var in map[string]string
 			_ = json.Unmarshal(body, &in)
 			if in["subjectToken"] != "github-jwt" || in["audience"] != "//iam.googleapis.com/"+provider ||
@@ -474,10 +526,10 @@ func TestPlayWorkloadIdentity(t *testing.T) {
 		default:
 			http.NotFound(w, r)
 		}
-	}))
+	})))
 	t.Cleanup(wif.Close)
 	oldSTS, oldIAM := stsURL, iamCredentials
-	stsURL, iamCredentials = wif.URL+"/sts", wif.URL+"/iam/"
+	stsURL, iamCredentials = wif.URL+"/v1/token", wif.URL+"/iam/"
 	t.Cleanup(func() { stsURL, iamCredentials = oldSTS, oldIAM })
 	t.Setenv("PLAY_ACCESS_TOKEN", "")
 	t.Setenv("ACTIONS_ID_TOKEN_REQUEST_URL", wif.URL+"/oidc?x=1")
@@ -489,6 +541,10 @@ func TestPlayWorkloadIdentity(t *testing.T) {
 	}
 	if len(seen) != 3 || len(g.requests) != 3 {
 		t.Fatalf("sign-in %v, Google Play %v", seen, g.requests)
+	}
+	// Any of the three steps refused, or Google Play after them: no sign-in.
+	if n := refuseEach(t, func() error { return playCommand([]string{"-root", root, "-check"}) }); n != 6 {
+		t.Errorf("%d requests, want 6", n)
 	}
 	t.Setenv("ACTIONS_ID_TOKEN_REQUEST_TOKEN", "")
 	if err := playCommand([]string{"-root", root, "-check"}); err == nil || !strings.Contains(err.Error(), "id-token: write") {

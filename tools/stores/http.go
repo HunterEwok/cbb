@@ -12,13 +12,51 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"regexp"
 	"strings"
 	"time"
 )
 
 // A bundle of tens of megabytes on a slow runner still fits; a stuck
-// connection does not hold the release for hours.
-var httpClient = &http.Client{Timeout: 15 * time.Minute}
+// connection does not hold the release for hours. Every request of the tool
+// goes through it, so a read-only run is guarded here, in one place.
+var httpClient = &http.Client{Timeout: 15 * time.Minute, Transport: guard{http.DefaultTransport}}
+
+// readOnlyRun is set by a run that only reads (-check, -dry-run): the
+// transport then refuses every request that is not a read, but for the few
+// that sign in or open and close Google Play's scratch edit.
+var readOnlyRun bool
+
+// guard is the transport that holds a read-only run to reading.
+type guard struct{ next http.RoundTripper }
+
+func (g guard) RoundTrip(r *http.Request) (*http.Response, error) {
+	if readOnlyRun && !readsOnly(r.Method, r.URL.Path) {
+		return nil, fmt.Errorf("a read-only run refused %s %s: it would write to the store", r.Method, r.URL.Path)
+	}
+	return g.next.RoundTrip(r)
+}
+
+// readsOnly tells a request a read-only run may make: a read, a sign-in
+// (Google's token endpoints, RuStore's /public/auth, Workload Identity
+// Federation's exchange), and Google Play's edit, which a read needs
+// opened, validated and deleted, and which nothing is committed from.
+func readsOnly(method, path string) bool {
+	switch method {
+	case http.MethodGet, http.MethodHead:
+		return true
+	case http.MethodPost:
+		return strings.HasSuffix(path, "/token") || strings.HasSuffix(path, "/public/auth") ||
+			strings.HasSuffix(path, ":generateAccessToken") || strings.HasSuffix(path, "/edits") ||
+			strings.HasSuffix(path, ":validate")
+	case http.MethodDelete:
+		return playEdit.MatchString(path)
+	}
+	return false
+}
+
+// playEdit is the path of one Google Play edit, which DELETE throws away.
+var playEdit = regexp.MustCompile(`/edits/[^/:]+$`)
 
 // sleep waits between two looks at a store's state; the tests answer at once.
 var sleep = time.Sleep
@@ -55,6 +93,12 @@ func send(method, url string, body []byte, header map[string]string) ([]byte, er
 		return b, fmt.Errorf("%s: %s", resp.Status, strings.TrimSpace(string(b)))
 	}
 	return b, nil
+}
+
+// notFound tells an answer that the thing asked for does not exist (HTTP
+// 404) from any other refusal, which stops a run.
+func notFound(err error) bool {
+	return err != nil && strings.Contains(err.Error(), "404 Not Found")
 }
 
 // sendJSON sends v as JSON (none when nil) and decodes a JSON answer into out.

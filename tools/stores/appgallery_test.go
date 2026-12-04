@@ -17,6 +17,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -35,6 +36,7 @@ type fakeGallery struct {
 	compiling int // how many submissions answer "being compiled"
 	submitted []string
 	key       *rsa.PublicKey
+	requests  []string // every request, as "METHOD path"
 }
 
 // verify checks the bearer token as AppGallery checks a Service Account's:
@@ -94,6 +96,7 @@ func (f *fakeGallery) ret(w http.ResponseWriter, code int, msg string, extra map
 func (f *fakeGallery) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	f.requests = append(f.requests, r.Method+" "+r.URL.Path)
 	body, _ := io.ReadAll(r.Body)
 	if r.URL.Path == "/obs" {
 		// The file server: the headers the upload address gave, and the declared size.
@@ -177,15 +180,12 @@ func (f *fakeGallery) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func setupGallery(t *testing.T) *fakeGallery {
 	t.Helper()
 	f := &fakeGallery{objects: map[string]int{}, texts: map[string]map[string]string{}}
-	f.srv = httptest.NewServer(f)
+	f.srv = httptest.NewServer(faulty(f))
 	t.Cleanup(f.srv.Close)
 	old := galleryAPI
 	galleryAPI = f.srv.URL + "/api"
 	t.Cleanup(func() { galleryAPI = old })
-	key, err := rsa.GenerateKey(rand.Reader, 2048)
-	if err != nil {
-		t.Fatal(err)
-	}
+	key := testKey()
 	f.key = &key.PublicKey
 	t.Setenv("APPGALLERY_SERVICE_ACCOUNT", serviceAccount(t, key, "k1"))
 	return f
@@ -292,6 +292,13 @@ func TestAppGalleryDryRun(t *testing.T) {
 	if got := strings.Join(f.log, ","); got != "app-info" || len(f.objects) != 0 {
 		t.Fatalf("calls %s, objects %v", got, f.objects)
 	}
+	assertReadOnly(t, f.requests, 2)
+	f.requests = nil
+	if err := appgalleryCommand([]string{"-root", root, "-pages"}); err != nil {
+		t.Fatal(err)
+	}
+	assertReadOnly(t, f.requests, 2)
+	f.log = []string{"app-info"}
 	// write = false: a run without -dry-run or -first-write is refused
 	// before any call.
 	write(t, filepath.Join(root, configFile), strings.Replace(testConfig, "[appgallery]\nenabled = true\nwrite = true", "[appgallery]\nenabled = true\nwrite = false", 1))
@@ -327,10 +334,21 @@ func TestAppGalleryHarmony(t *testing.T) {
 	if strings.Contains(got, "ru-RU") || strings.Contains(got, "1.png,2.png") {
 		t.Errorf("the Android app's pages went to HarmonyOS:\n%s", got)
 	}
-	// Texts the HarmonyOS pages lack come from the Android page of the language.
-	if en := f.texts["en-US"]; en["newFeatures"] != "0.6.4 in en-US." || en["appName"] != "CBB: Connect Beyond Borders" || en["briefInfo"] != "One clipboard en-US" {
+	// The HarmonyOS page's own texts, with the release's notes.
+	if en := f.texts["en-US"]; en["newFeatures"] != "0.6.4 in en-US." || en["appName"] != "CBB: Connect Beyond Borders" || en["briefInfo"] != "One clipboard for phone and watch" {
 		t.Fatalf("en-US %v", en)
 	}
+	// Without them, nothing goes: never the Android page's.
+	if err := os.Remove(filepath.Join(root, harmonyPages, "en-US", "short_description.txt")); err != nil {
+		t.Fatal(err)
+	}
+	if err := appgalleryCommand([]string{"-root", root, "-package", "tools.cbb.ark", app}); err == nil || !strings.Contains(err.Error(), "never the Android page's") {
+		t.Fatalf("err %v", err)
+	}
+	if problems, _ := checkAll(root); !strings.Contains(strings.Join(problems, "\n"), "no short_description.txt") {
+		t.Fatalf("check with harmony on: %v", problems)
+	}
+	write(t, filepath.Join(root, harmonyPages, "en-US", "short_description.txt"), "One clipboard for phone and watch\n")
 	// Off in apps/stores.toml: nothing is called.
 	f.log = nil
 	write(t, filepath.Join(root, configFile), strings.Replace(testConfig, "[harmony]\nenabled = true", "[harmony]\nenabled = false\nreason = \"by hand\"", 1))
@@ -361,5 +379,21 @@ func TestAppGalleryGivesUpWhileParsing(t *testing.T) {
 	}
 	if n := strings.Count(strings.Join(f.log, "\n"), "submit"); n != gallerySubmitTries {
 		t.Fatalf("%d submissions, want %d", n, gallerySubmitTries)
+	}
+}
+
+// The owner's first write binds the page and the package and submits
+// nothing, whatever the release mode.
+func TestAppGalleryFirstWriteSubmitsNothing(t *testing.T) {
+	f := setupGallery(t)
+	noWaiting(t)
+	root := repoPages(t)
+	write(t, filepath.Join(root, configFile), strings.Replace(testConfig, "[appgallery]\nenabled = true\nwrite = true", "[appgallery]\nenabled = true\nwrite = false", 1))
+	aab := write(t, filepath.Join(t.TempDir(), "cbb.aab"), "bundle")
+	if err := appgalleryCommand([]string{"-root", root, "-first-write", aab}); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(f.log, "\n"); strings.Contains(got, "submit") || !strings.Contains(got, "bind 5  cbb.aab") {
+		t.Fatalf("calls:\n%s", got)
 	}
 }

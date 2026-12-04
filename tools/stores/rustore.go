@@ -61,7 +61,8 @@ func rustoreCommand(args []string) error {
 	pkg := fs.String("package", "tools.cbb", "the application id")
 	root := fs.String("root", ".", "the repository, with the store pages")
 	dryRun := fs.Bool("dry-run", false, "read the version on sale and print what a run would change; write nothing")
-	firstWrite := fs.Bool("first-write", false, "write although apps/stores.toml has write = false: the owner's first real run")
+	firstWrite := fs.Bool("first-write", false, "write although apps/stores.toml has write = false: the owner's first real run; the draft stays out of moderation")
+	pages := fs.Bool("pages", false, "a dry run of the store page alone, without the bundle: from main, before a tag")
 	skip := fs.String("skip", "", "stores this run leaves out, comma-separated")
 	if err := parse(fs, args); err != nil {
 		return err
@@ -70,11 +71,18 @@ func rustoreCommand(args []string) error {
 	if err != nil {
 		return err
 	}
-	if !readOnly(*check, *dryRun) && leftOut(cfg, "rustore", *skip) {
+	if *pages {
+		if fs.NArg() > 0 || *check || *firstWrite {
+			return usageError("-pages compares the store page alone: no bundle, -check or -first-write")
+		}
+		*dryRun = true
+	}
+	readOnlyRun = readOnly(*check, *dryRun)
+	if !readOnlyRun && leftOut(cfg, "rustore", *skip) {
 		return nil
 	}
-	if *check != (fs.NArg() == 0) || fs.NArg() > 1 {
-		return usageError("rustore takes one bundle, or -check")
+	if !*pages && (*check != (fs.NArg() == 0) || fs.NArg() > 1) {
+		return usageError("rustore takes one bundle, -check or -pages")
 	}
 	write := false
 	if !*check {
@@ -90,7 +98,7 @@ func rustoreCommand(args []string) error {
 	if err != nil {
 		return err
 	}
-	r := &rustore{pkg: *pkg, cfg: cfg}
+	r := &rustore{pkg: *pkg, cfg: cfg, review: !*firstWrite}
 	ttl, err := r.auth(keyID, key)
 	if err != nil {
 		return fmt.Errorf("the token: %w", err)
@@ -108,6 +116,7 @@ func rustoreCommand(args []string) error {
 type rustore struct {
 	pkg, token string
 	cfg        storeConfig
+	review     bool // send the draft to moderation; not on the owner's first write
 }
 
 // answer is the envelope of every RuStore answer.
@@ -211,6 +220,10 @@ func (r *rustore) publish(root, bundle string) error {
 	if err := r.upload("the bundle", vpath+"/aab", bundle); err != nil {
 		return err
 	}
+	if !r.review {
+		fmt.Printf("RuStore's draft %d has the page and the bundle; a first write stops here, so look at it in RuStore Console: the next release (write = true) sends its own draft to moderation\n", v)
+		return nil
+	}
 	commit := vpath + "/commit"
 	if r.cfg.UpdatePriority > 0 {
 		commit += "?priorityUpdate=" + strconv.Itoa(r.cfg.UpdatePriority)
@@ -274,8 +287,10 @@ func rustoreDraft(root string, code int64, cfg storeConfig) ([]byte, error) {
 // plan prints what a run would change against the version on sale, which a
 // new draft starts from, and writes nothing.
 func (r *rustore) plan(root, bundle string) error {
-	if _, err := os.Stat(bundle); err != nil {
-		return err
+	if bundle != "" {
+		if _, err := os.Stat(bundle); err != nil {
+			return err
+		}
 	}
 	_, code, err := version(root)
 	if err != nil {
@@ -340,7 +355,10 @@ func (r *rustore) plan(root, bundle string) error {
 			fmt.Printf("RuStore: %s: %d on sale, kept (the page has none)\n", k.typ, count[k.typ])
 		}
 	}
-	fmt.Printf("would upload %s and send the draft to moderation\ndry run: nothing was written to RuStore\n", filepath.Base(bundle))
+	if bundle != "" {
+		fmt.Printf("would upload %s and send the draft to moderation\n", filepath.Base(bundle))
+	}
+	fmt.Println("dry run: nothing was written to RuStore")
 	return nil
 }
 

@@ -50,39 +50,36 @@ const usage = `usage:
   keys: play $PLAY_ACCESS_TOKEN or -key; rustore $RUSTORE_KEY_ID, $RUSTORE_KEY;
         appgallery $APPGALLERY_SERVICE_ACCOUNT or -key; appstore $ASC_KEY, $ASC_KEY_ID, $ASC_ISSUER_ID`
 
-func main() {
-	if len(os.Args) < 2 {
+func main() { os.Exit(run(os.Args[1:])) }
+
+// run runs one command and returns the process's exit code: 2 for a wrong
+// command line, 1 for a failure.
+func run(args []string) int {
+	if len(args) < 1 {
 		fmt.Fprintln(os.Stderr, usage)
-		os.Exit(2)
+		return 2
 	}
-	var err error
-	switch os.Args[1] {
-	case "check":
-		err = checkCommand(os.Args[2:])
-	case "setting":
-		err = settingCommand(os.Args[2:])
-	case "play":
-		err = playCommand(os.Args[2:])
-	case "rustore":
-		err = rustoreCommand(os.Args[2:])
-	case "appgallery":
-		err = appgalleryCommand(os.Args[2:])
-	case "appstore":
-		err = appstoreCommand(os.Args[2:])
-	default:
+	commands := map[string]func([]string) error{
+		"check": checkCommand, "setting": settingCommand, "play": playCommand,
+		"rustore": rustoreCommand, "appgallery": appgalleryCommand, "appstore": appstoreCommand,
+	}
+	command, ok := commands[args[0]]
+	if !ok {
 		fmt.Fprintln(os.Stderr, usage)
-		os.Exit(2)
+		return 2
 	}
+	err := command(args[1:])
 	var u usageError
 	if errors.As(err, &u) {
 		fmt.Fprintln(os.Stderr, "stores:", err)
 		fmt.Fprintln(os.Stderr, usage)
-		os.Exit(2)
+		return 2
 	}
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "stores "+os.Args[1]+":", err)
-		os.Exit(1)
+		fmt.Fprintln(os.Stderr, "stores "+args[0]+":", err)
+		return 1
 	}
+	return 0
 }
 
 // usageError is a wrong command line, which prints the usage.

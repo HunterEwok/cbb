@@ -37,6 +37,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -67,7 +68,9 @@ func playCommand(args []string) error {
 	fs.BoolVar(&o.listing, "listing", true, "send the store page too: texts and pictures")
 	fs.StringVar(&o.root, "root", ".", "the repository, with the store pages")
 	fs.StringVar(&o.promote, "promote", "", "move the release of apps/stores.toml's track to this track (production), by a person's word")
-	percent := fs.Float64("percent", 0, "with -promote: a staged rollout to this share of users")
+	percent := fs.Float64("percent", 0, "with -promote: the share of users, 1 to 100 (100: everyone), always typed")
+	versionCode := fs.Int64("version-code", 0, "with -promote: the phone's version code to move, as the testing track has it")
+	pages := fs.Bool("pages", false, "a dry run of the store page alone, without bundles: from main, before a tag")
 	check := fs.Bool("check", false, "only sign in and read the app: the key works")
 	dryRun := fs.Bool("dry-run", false, "read Google Play and print what a run would change; write nothing")
 	firstWrite := fs.Bool("first-write", false, "write although apps/stores.toml has write = false: the owner's first real run")
@@ -79,10 +82,38 @@ func playCommand(args []string) error {
 	if err != nil {
 		return err
 	}
-	if !readOnly(*check, *dryRun) && leftOut(cfg, "play", *skip) {
+	if *pages {
+		if fs.NArg() > 0 || o.promote != "" || *firstWrite {
+			return usageError("-pages compares the store page alone: no bundle, -promote or -first-write")
+		}
+		*dryRun = true
+	}
+	readOnlyRun = readOnly(*check, *dryRun)
+	if !readOnlyRun && leftOut(cfg, "play", *skip) {
 		return nil
 	}
 	o.cfg, o.bundles = cfg, fs.Args()
+	// The command line first, the key after: a wrong line reads no key.
+	switch {
+	case *check:
+	case o.promote != "":
+		if len(o.bundles) > 0 {
+			return usageError("-promote takes no bundle: it moves the release Google Play has")
+		}
+		if *versionCode <= 0 || *percent <= 0 || *percent > 100 {
+			return usageError("-promote needs -version-code N and -percent 1 to 100 (100: everyone)")
+		}
+		if !*dryRun && !cfg.Write {
+			return errors.New("play has had no first real run yet (write = false in " + configFile + "): production waits until it has")
+		}
+	default:
+		if (len(o.bundles) < 1 && !*pages) || len(o.bundles) > 2 {
+			return usageError("play takes one or two bundles, -check or -promote")
+		}
+		if o.write, err = mayWrite(cfg, "play", *dryRun, *firstWrite); err != nil {
+			return err
+		}
+	}
 	c, err := playClient(o.key)
 	if err != nil {
 		return err
@@ -91,16 +122,7 @@ func playCommand(args []string) error {
 	case *check:
 		return c.check(o.pkg)
 	case o.promote != "":
-		if len(o.bundles) > 0 {
-			return usageError("-promote takes no bundle: it moves the release Google Play has")
-		}
-		return c.promote(o, *percent, !*dryRun)
-	}
-	if len(o.bundles) < 1 || len(o.bundles) > 2 {
-		return usageError("play takes one or two bundles, -check or -promote")
-	}
-	if o.write, err = mayWrite(cfg, "play", *dryRun, *firstWrite); err != nil {
-		return err
+		return c.promote(o, *versionCode, *percent, !*dryRun)
 	}
 	return c.run(o)
 }
@@ -210,9 +232,12 @@ func (c *client) check(pkg string) error {
 		DefaultLanguage string `json:"defaultLanguage"`
 	}
 	err = c.call("GET", apiBase+pkg+"/edits/"+edit+"/details", nil, "", &d)
-	_ = c.call("DELETE", apiBase+pkg+"/edits/"+edit, nil, "", nil)
+	deleted := c.call("DELETE", apiBase+pkg+"/edits/"+edit, nil, "", nil)
 	if err != nil {
 		return fmt.Errorf("reading the app's details: %w", err)
+	}
+	if deleted != nil {
+		return fmt.Errorf("throwing the check's edit away: %w", deleted)
 	}
 	fmt.Printf("Google Play takes the sign-in: %s, default language %s.\n", pkg, d.DefaultLanguage)
 	return nil
@@ -266,8 +291,15 @@ func (c *client) run(o playOptions) error {
 		}
 	}
 	if !o.write {
+		for _, f := range fallbacks(o.root, "play") {
+			fmt.Println("Google Play", f)
+		}
 		for _, b := range o.bundles {
 			fmt.Printf("would upload %s to the %s track (release: %s)\n", filepath.Base(b), o.cfg.Track, o.cfg.Release)
+		}
+		committed = true // thrown away here, where a refusal is reported
+		if err := c.call("DELETE", base, nil, "", nil); err != nil {
+			return fmt.Errorf("throwing the dry run's edit away: %w", err)
 		}
 		fmt.Println("dry run: nothing was written to Google Play")
 		return nil
@@ -324,10 +356,7 @@ func (c *client) run(o playOptions) error {
 // promote moves the newest release of apps/stores.toml's track to another
 // track (production), with its notes: the same bundles Google Play has,
 // never uploaded again.
-func (c *client) promote(o playOptions, percent float64, write bool) error {
-	if percent < 0 || percent >= 100 {
-		return usageError("-percent is more than 0 and less than 100, or left out for everyone")
-	}
+func (c *client) promote(o playOptions, code int64, percent float64, write bool) error {
 	edit, err := c.openEdit(o.pkg)
 	if err != nil {
 		return err
@@ -339,40 +368,61 @@ func (c *client) promote(o playOptions, percent float64, write bool) error {
 			_ = c.call("DELETE", base, nil, "", nil)
 		}
 	}()
-	for _, form := range []string{"", "wear:"} {
-		var from struct {
+	rel := playRelease(storeConfig{Release: "at-once"}, 0)
+	if percent < 100 {
+		rel["status"], rel["userFraction"] = "inProgress", percent/100
+	}
+	// The phone's release, and the watch's with its version code, as the
+	// android job numbers it.
+	for _, f := range []struct {
+		form string
+		code int64
+	}{{"", code}, {"wear:", code + 1_000_000_000}} {
+		from := f.form + o.cfg.Track
+		var t struct {
 			Releases []map[string]any `json:"releases"`
 		}
-		if err := c.call("GET", base+"/tracks/"+url.PathEscape(form+o.cfg.Track), nil, "", &from); err != nil {
-			if form != "" {
+		if err := c.call("GET", base+"/tracks/"+url.PathEscape(from), nil, "", &t); err != nil {
+			if f.form != "" && notFound(err) {
 				continue // no Wear OS release on that track
 			}
-			return fmt.Errorf("the track %s: %w", form+o.cfg.Track, err)
+			return fmt.Errorf("the track %s: %w", from, err)
 		}
-		if len(from.Releases) == 0 {
-			if form == "" {
-				return fmt.Errorf("the track %s has no release to promote", o.cfg.Track)
-			}
+		if f.form != "" && len(t.Releases) == 0 {
 			continue
 		}
-		rel := playRelease(storeConfig{Release: "at-once"}, percent)
+		if len(t.Releases) != 1 {
+			return fmt.Errorf("the track %s holds %d releases; promote moves one, named by its version code", from, len(t.Releases))
+		}
+		have, _ := t.Releases[0]["versionCodes"].([]any)
+		if len(have) != 1 || fmt.Sprint(have[0]) != strconv.FormatInt(f.code, 10) {
+			return fmt.Errorf("the track %s holds version %v, not %d", from, have, f.code)
+		}
+		r := map[string]any{}
+		for k, v := range rel {
+			r[k] = v
+		}
 		for _, k := range []string{"versionCodes", "releaseNotes", "inAppUpdatePriority"} {
-			if v, ok := from.Releases[0][k]; ok {
-				rel[k] = v
+			if v, ok := t.Releases[0][k]; ok {
+				r[k] = v
 			}
 		}
-		to := form + o.promote
+		to := f.form + o.promote
 		if !write {
-			fmt.Printf("would move version %v from %s to %s (%v)\n", rel["versionCodes"], form+o.cfg.Track, to, rel["status"])
+			fmt.Printf("would move version %d from %s to %s, to %v%% of users\n", f.code, from, to, percent)
 			continue
 		}
-		j, _ := json.Marshal(map[string]any{"track": to, "releases": []map[string]any{rel}})
+		j, _ := json.Marshal(map[string]any{"track": to, "releases": []map[string]any{r}})
 		if err := c.call("PUT", base+"/tracks/"+url.PathEscape(to), bytes.NewReader(j), "application/json", nil); err != nil {
 			return fmt.Errorf("the track %s: %w", to, err)
 		}
-		fmt.Printf("version %v to %s\n", rel["versionCodes"], to)
+		fmt.Printf("version %d to %s, to %v%% of users\n", f.code, to, percent)
 	}
 	if !write {
+		committed = true // thrown away here, where a refusal is reported
+		if err := c.call("DELETE", base, nil, "", nil); err != nil {
+			return fmt.Errorf("throwing the dry run's edit away: %w", err)
+		}
 		fmt.Println("dry run: nothing was written to Google Play")
 		return nil
 	}
@@ -405,7 +455,7 @@ func (c *client) listing(root, edit, upload string, write bool) ([]string, error
 			ShortDescription string `json:"shortDescription"`
 			FullDescription  string `json:"fullDescription"`
 		}
-		if err := c.call("GET", edit+"/listings/"+lang, nil, "", &have); err != nil && !strings.Contains(err.Error(), "404") {
+		if err := c.call("GET", edit+"/listings/"+lang, nil, "", &have); err != nil && !notFound(err) {
 			return nil, fmt.Errorf("the page in %s: %w", l.Locale, err)
 		}
 		for _, f := range []struct{ name, have, want string }{

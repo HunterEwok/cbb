@@ -258,11 +258,14 @@ func checkHarmony(root string, code int64) []string {
 	}
 	var problems []string
 	harmony := storeProblems{store: "harmony", title: "AppGallery", out: &problems}
+	if len(codes) == 0 {
+		harmony.bad("%s: no HarmonyOS page; AppGallery's HarmonyOS app has a page of its own", harmonyPages)
+	}
 	for _, c := range codes {
 		where := filepath.Join(harmonyPages, c)
 		l, err := harmonyPage(root, c)
 		if err != nil {
-			problems = append(problems, fmt.Sprintf("%s: %v", where, err))
+			harmony.bad("%v", err)
 			continue
 		}
 		for _, t := range []struct {

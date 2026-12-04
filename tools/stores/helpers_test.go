@@ -4,14 +4,27 @@
 package main
 
 import (
+	"crypto/rand"
+	"crypto/rsa"
 	"image"
 	"image/color"
 	"image/png"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 )
+
+// testKey is one RSA key the stand-ins' tests share: making a key for each
+// of hundreds of runs would take a minute.
+var testKey = sync.OnceValue(func() *rsa.PrivateKey {
+	k, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		panic(err)
+	}
+	return k
+})
 
 // pngFile writes an opaque PNG of the size; each size gives other bytes.
 func pngFile(t *testing.T, path string, w, h int) string {
@@ -65,10 +78,57 @@ func noWaiting(t *testing.T) *[]time.Duration {
 	return &waited
 }
 
-// repoPages writes a small repository with store pages for every store.
+// repoPages gives each test its own copy of a small repository with store
+// pages for every store, written once: encoding its pictures for each of
+// hundreds of runs would take a minute.
 func repoPages(t *testing.T) string {
 	t.Helper()
+	pagesOnce.Do(func() {
+		dir, err := os.MkdirTemp("", "stores-pages-")
+		if err != nil {
+			panic(err)
+		}
+		pagesTemplate = dir
+		writePages(t, dir)
+	})
 	root := t.TempDir()
+	err := filepath.WalkDir(pagesTemplate, func(p string, d os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, _ := filepath.Rel(pagesTemplate, p)
+		if d.IsDir() {
+			return os.MkdirAll(filepath.Join(root, rel), 0o755)
+		}
+		b, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		return os.WriteFile(filepath.Join(root, rel), b, 0o644)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return root
+}
+
+var (
+	pagesOnce     sync.Once
+	pagesTemplate string
+)
+
+// TestMain removes the pages' template when the tests end.
+func TestMain(m *testing.M) {
+	code := m.Run()
+	if pagesTemplate != "" {
+		_ = os.RemoveAll(pagesTemplate)
+	}
+	os.Exit(code)
+}
+
+// writePages writes the repository repoPages copies.
+func writePages(t *testing.T, root string) {
+	t.Helper()
 	write(t, filepath.Join(root, versionFile), "versionName=0.6.4\nversionCode=604\n")
 	for _, loc := range []string{"en-US", "ru-RU"} {
 		dir := filepath.Join(root, androidPages, loc)
@@ -95,11 +155,13 @@ func repoPages(t *testing.T) string {
 		pngFile(t, filepath.Join(root, iosShots, loc, "iphone", "1.png"), 603, 1311)
 		pngFile(t, filepath.Join(root, iosShots, loc, "iphone", "2.png"), 603, 1311)
 	}
+	write(t, filepath.Join(root, harmonyPages, "en-US", "title.txt"), "CBB: Connect Beyond Borders\n")
+	write(t, filepath.Join(root, harmonyPages, "en-US", "short_description.txt"), "One clipboard for phone and watch\n")
+	write(t, filepath.Join(root, harmonyPages, "en-US", "full_description.txt"), "Copy on the phone, see it on the watch.\n")
 	pngFile(t, filepath.Join(root, harmonyPages, "en-US", "images", "icon.png"), 216, 216)
 	pngFile(t, filepath.Join(root, harmonyPages, "en-US", "images", "phoneScreenshots", "1.png"), 450, 800)
 	pngFile(t, filepath.Join(root, harmonyPages, "en-US", "images", "watchScreenshots", "1.png"), 466, 466)
 	write(t, filepath.Join(root, configFile), testConfig)
-	return root
 }
 
 // testConfig reaches every store and writes there.
