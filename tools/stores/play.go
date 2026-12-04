@@ -191,7 +191,7 @@ func keylessToken(provider, account string) (string, error) {
 		"subjectTokenType":   "urn:ietf:params:oauth:token-type:jwt",
 		"subjectToken":       oidc.Value,
 	}, nil, &sts); err != nil {
-		return "", fmt.Errorf("Google's Security Token Service: %w", err)
+		return "", fmt.Errorf("the exchange at Google's Security Token Service: %w", err)
 	}
 	var sa struct {
 		AccessToken string `json:"accessToken"`
@@ -342,7 +342,7 @@ func (c *client) run(o playOptions) error {
 		}
 	}
 	if err := c.call("POST", base+":validate", nil, "", nil); err != nil {
-		return fmt.Errorf("Google Play's validation of the edit: %w", err)
+		return fmt.Errorf("the edit's validation at Google Play: %w", err)
 	}
 	if err := c.call("POST", base+":commit", nil, "", nil); err != nil {
 		return fmt.Errorf("committing the edit: %w", err)
@@ -427,7 +427,7 @@ func (c *client) promote(o playOptions, req releaseRequest) error {
 		return nil
 	}
 	if err := c.call("POST", base+":validate", nil, "", nil); err != nil {
-		return fmt.Errorf("Google Play's validation of the edit: %w", err)
+		return fmt.Errorf("the edit's validation at Google Play: %w", err)
 	}
 	if err := c.call("POST", base+":commit", nil, "", nil); err != nil {
 		return fmt.Errorf("committing the edit: %w", err)

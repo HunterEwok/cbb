@@ -855,13 +855,6 @@ func (a *asc) submit(app, v string) error {
 	return nil
 }
 
-// appStoreLang is the language of an App Store pages' folder; check refuses
-// a folder of no language.
-func appStoreLang(code string) language {
-	l, _ := byAppStore(code)
-	return l
-}
-
 // iosPagesAll reads every App Store locale's page; a folder of no language
 // of the app is an error.
 func iosPagesAll(root string) ([]iosListing, error) {
@@ -893,7 +886,7 @@ func (a *asc) release(app string, req releaseRequest, phased bool) error {
 		return err
 	}
 	if len(versions) != 1 {
-		return fmt.Errorf("App Store Connect holds %d versions %s, not one", len(versions), ver)
+		return fmt.Errorf("the versions: App Store Connect holds %d versions %s, not one", len(versions), ver)
 	}
 	v := versions[0]
 	state := v.attr("appVersionState")

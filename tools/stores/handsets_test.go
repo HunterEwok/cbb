@@ -125,7 +125,7 @@ func TestCheckHand(t *testing.T) {
 	if err := os.Remove(filepath.Join(dir, "changelogs", "604.txt")); err != nil {
 		t.Fatal(err)
 	}
-	if got := strings.Join(checkHand(root, 604), "\n"); !strings.Contains(got, "changelogs/604.txt is missing") {
+	if got := strings.Join(checkHand(root, 604), "\n"); !strings.Contains(got, filepath.Join("changelogs", "604.txt")+" is missing") {
 		t.Errorf("no notes: %s", got)
 	}
 }
