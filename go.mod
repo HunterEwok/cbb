@@ -19,6 +19,7 @@ require (
 	github.com/jezek/xgb v1.3.1
 	github.com/xtls/xray-core v1.260327.1-0.20261031132019-a4a3dff5b20c // v26.10.31
 	github.com/yuin/goldmark v1.8.7
+	go.uber.org/goleak v1.3.0
 	golang.org/x/crypto v0.59.0
 	golang.org/x/net v0.63.0
 	golang.org/x/sys v0.50.0

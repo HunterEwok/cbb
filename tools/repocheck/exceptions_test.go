@@ -28,6 +28,7 @@ func TestScanExceptions(t *testing.T) {
 		"a/lib.rs": []byte("#[test]\n#[ignore = \"slow\"]\nfn slow_one() {}\n" +
 			"#[allow(clippy::too_many_arguments, reason = \"one act\")]\nfn f() {}\n#![allow(dead_code, clippy::panic)]\n"),
 		"a/s.sh":             []byte("# shellcheck disable=SC2086 # words\necho $x\n# a work" + "around for the old shell\n"),
+		"a/leak.go":          []byte("var o = []goleak.Option{\n\tgoleak.IgnoreAnyFunction(\"x.y.func1\"),\n\tgoleak.IgnoreTopFunction( \"x.z\"),\n}\n"),
 		"a/A.kt":             []byte("@Suppress(\"DEPRECATION\")\nfun f() {}\n"),
 		"a/src/test/T.kt":    []byte("class T {\n    @Before fun setUp() { assumeTrue(\"set\", ok) }\n    @Ignore @Test fun later() {}\n}\n"),
 		"a/gen.pb.swift":     []byte("// DO NOT EDIT.\n// swiftlint:disable all\n"),
@@ -52,6 +53,8 @@ func TestScanExceptions(t *testing.T) {
 		{"lint", "a/s.sh", "shellcheck SC2086"}:                         1,
 		{"workaround", "a/s.sh", "work" + "around"}:                     1,
 		{"lint", "a/A.kt", "Suppress DEPRECATION"}:                      1,
+		{"goleak", "a/leak.go", "x.y.func1"}:                            1,
+		{"goleak", "a/leak.go", "x.z"}:                                  1,
 		{"kotlin-skip", "a/src/test/T.kt", "setUp"}:                     1,
 		{"kotlin-skip", "a/src/test/T.kt", "later"}:                     1,
 		{"dependabot", ".github/dependabot.yml", "libc"}:                1,

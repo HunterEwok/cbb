@@ -51,6 +51,7 @@ var exceptionKinds = map[string]struct {
 	"dependabot":  {"a dependency that Dependabot holds back, by its name", false},
 	"deny-git":    {"a git source that cargo-deny allows, by its address", false},
 	"ci-continue": {"a CI step or job that may fail, by continue-on-error", false},
+	"goleak":      {"a goroutine that goleak lets outlive the tests, by its function", false},
 }
 
 // exceptionKey names the places that one entry covers.
@@ -70,6 +71,7 @@ var (
 	swiftFunc     = regexp.MustCompile(`\bfunc\s+(\w+)`)
 	workaroundRe  = regexp.MustCompile(`(?i)\b(workaround|work around|hack|kludge|stopgap|temporarily|for now|temporary (?:fix|solution|measure))\b`)
 	ciContinue    = regexp.MustCompile(`(?m)^\s*continue-on-error\s*:\s*(\S+)`)
+	goleakIgnore  = regexp.MustCompile(`goleak\.Ignore(?:Top|Any)Function\(\s*"([^"]+)"`)
 	dependabotDep = regexp.MustCompile(`^\s*-\s*dependency-name:\s*"?([^"\s]+)"?`)
 )
 
@@ -202,6 +204,9 @@ func scanExceptions(files map[string][]byte) (map[exceptionKey]int, error) {
 		case strings.HasSuffix(name, ".go"):
 			for _, at := range goSkip.FindAllStringIndex(src, -1) {
 				add("go-skip", name, lastName(goFunc, src[:at[0]]))
+			}
+			for _, m := range goleakIgnore.FindAllStringSubmatch(src, -1) {
+				add("goleak", name, m[1])
 			}
 		case strings.HasSuffix(name, ".kt") && (strings.Contains(name, "/src/test/") || strings.Contains(name, "/src/androidTest/")):
 			for _, at := range kotlinSkip.FindAllStringIndex(src, -1) {

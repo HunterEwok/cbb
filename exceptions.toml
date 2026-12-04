@@ -2974,3 +2974,38 @@ what = "nolint:gosec"
 count = 2
 reason = "random test bytes below 256"
 review = 2027-06-01
+
+[[exception]]
+kind = "goleak"
+file = "internal/leakcheck/leakcheck.go"
+what = "github.com/xtls/xray-core/common/mux.init.0.func1"
+reason = "Xray's XUDP session sweeper, started once by the package's init and kept for the program's life by design."
+review = 2027-06-01
+
+[[exception]]
+kind = "goleak"
+file = "internal/leakcheck/leakcheck.go"
+what = "github.com/xtls/xray-core/transport/internet/splithttp.(*requestHandler).upsertSession.func1"
+reason = "XHTTP's session reaper: sleeps 30 seconds, then drops a session whose download never came; it ends by itself."
+review = 2027-06-01
+
+[[exception]]
+kind = "goleak"
+file = "internal/leakcheck/leakcheck.go"
+what = "github.com/xtls/xray-core/transport/internet/splithttp.(*requestHandler).upsertSession.func2"
+reason = "The waiter beside XHTTP's session reaper: ends when the session connects or the reaper fires."
+review = 2027-06-01
+
+[[exception]]
+kind = "goleak"
+file = "internal/leakcheck/leakcheck.go"
+what = "github.com/xtls/xray-core/transport/internet/splithttp.(*uploadQueue).Push"
+reason = "An XHTTP upload waiting in its session's queue; the session reaper closes the queue within 30 seconds."
+review = 2027-06-01
+
+[[exception]]
+kind = "goleak"
+file = "internal/leakcheck/leakcheck.go"
+what = "github.com/xtls/xray-core/common/buf.(*TimeoutWrapperReader).ReadMultiBufferTimeout.func2"
+reason = "The timer of a read with a timeout: it sleeps out the timeout after the read is done and holds nothing."
+review = 2027-06-01
