@@ -76,12 +76,16 @@ func (inv *invitation) cancel(ctx context.Context) {
 // hub: its file is deleted and the hub's log says the invitation ended or
 // the device joined.
 func (inv *invitation) ended(ctx context.Context, timeout time.Duration) error {
+	var exit error
 	select {
-	case _ = <-inv.done:
+	case exit = <-inv.done:
 	case <-time.After(timeout):
 		return fmt.Errorf("cbb invite on %s did not end", inv.hub.Name)
 	}
 	if _, err := Run(ctx, inv.hub, "test ! -e "+inv.file, ""); err != nil {
+		if exit != nil {
+			return fmt.Errorf("cbb invite left its file %s on %s; it ended: %w", inv.file, inv.hub.Name, exit)
+		}
 		return fmt.Errorf("cbb invite left its file %s on %s", inv.file, inv.hub.Name)
 	}
 	return nil
@@ -379,7 +383,9 @@ func invitations(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		if err := f.stop(ctx, a.hub); err != nil {
 			return err
 		}
-		_ = <-inv.done
+		if err := <-inv.done; err != nil {
+			r.Note("fleet/G13-hub-off", "cbb invite ended: "+err.Error())
+		}
 		if err := refusedJoin(ctx, other, inv.text, "the hub did not answer"); err != nil {
 			return err
 		}

@@ -624,7 +624,9 @@ timed against it, and a cached run makes them all time out.
 
 The `mobsf` job scans the release APKs the `android` job builds (the full, F-Droid and Wear OS
 apps, shrunk as a release's) with MobSF, the Mobile Security Framework, running beside the job
-(its image pinned by digest in `ci.yml`). [`tools/mobsf`](../tools/mobsf/main.go) uploads each
+(its image pinned by digest in `ci.yml`). CI holds no release key, so the job first signs the APKs
+(v2 and v3, as a release's) with a key it makes and throws away; an unsigned APK would stay a
+finding. [`tools/mobsf`](../tools/mobsf/main.go) uploads each
 APK through MobSF's API, keeps the report and scorecard as the job's artifact `mobsf-reports`, and
 fails on a finding of high severity that [`exceptions.toml`](../exceptions.toml) does not list
 (kind `mobsf`), or on a listed one no APK shows any more. Each listed finding says why it stays;

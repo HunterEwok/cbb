@@ -213,7 +213,12 @@ func runWith(t *testing.T, cfg func(context.Context) Config) {
 	done := make(chan error, 1)
 	c := cfg(ctx)
 	go func() { done <- Run(ctx, c) }()
-	t.Cleanup(func() { cancel(); _ = <-done })
+	t.Cleanup(func() {
+		cancel()
+		if err := <-done; err != nil {
+			t.Errorf("the connector: %v", err)
+		}
+	})
 }
 
 // waits makes the connector tell each wait before a try on the channel it

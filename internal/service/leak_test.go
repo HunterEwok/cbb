@@ -9,5 +9,6 @@ import (
 	"github.com/HunterEwok/cbb/internal/leakcheck"
 )
 
-// TestMain fails the package's tests when a goroutine outlives them.
-func TestMain(m *testing.M) { leakcheck.Main(m) }
+// TestMain fails the package's tests when a goroutine outlives them; the
+// mDNS browser the tests share stops first.
+func TestMain(m *testing.M) { leakcheck.Main(m, stopBrowse) }

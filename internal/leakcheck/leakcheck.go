@@ -35,7 +35,23 @@ var xrayGoroutines = []goleak.Option{
 }
 
 // Main runs the package's tests and fails them when a goroutine is left
-// over at the end.
-func Main(m *testing.M) {
-	goleak.VerifyTestMain(m, xrayGoroutines...)
+// over at the end. Each of stop runs after the tests and before the check:
+// it ends what the package's tests share between them, such as one mDNS
+// browser for all of them.
+func Main(m *testing.M, stop ...func()) {
+	goleak.VerifyTestMain(stopping{m, stop}, xrayGoroutines...)
+}
+
+// stopping runs the tests, then the package's stop functions.
+type stopping struct {
+	m    *testing.M
+	stop []func()
+}
+
+func (s stopping) Run() int {
+	code := s.m.Run()
+	for _, f := range s.stop {
+		f()
+	}
+	return code
 }

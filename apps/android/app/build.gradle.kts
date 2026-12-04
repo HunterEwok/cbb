@@ -110,7 +110,13 @@ android {
         }
         debug {
             isMinifyEnabled = providers.gradleProperty("cbb.shrink").isPresent
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // proguard-tests.pro: what the test APK takes from the app's (it carries no copy
+            // of a library the app has), so the shrunk app must keep it for the tests.
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+                "proguard-tests.pro",
+            )
         }
     }
 

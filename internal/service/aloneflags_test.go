@@ -36,7 +36,9 @@ func TestAloneServiceFlags(t *testing.T) {
 	go func() { done <- cmd.Wait() }()
 	defer func() {
 		_ = cmd.Process.Signal(os.Interrupt)
-		_ = <-done
+		if err := <-done; err != nil {
+			t.Logf("small: it ended: %v", err)
+		}
 	}()
 	waitFor(t, "the control socket at -socket", func() bool {
 		c, err := control.Dial(socket)

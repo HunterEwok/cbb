@@ -101,7 +101,12 @@ func TestFiles(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() { done <- Run(ctx, Config{Socket: socket, Board: b, Files: root, Logf: t.Logf}) }()
-	t.Cleanup(func() { cancel(); _ = <-done })
+	t.Cleanup(func() {
+		cancel()
+		if err := <-done; err != nil {
+			t.Errorf("the connector: %v", err)
+		}
+	})
 	b.copyOn(Item{Text: "the board watches"})
 	waitFor(t, "the board", func() bool { return paste(t, socket) == "the board watches" })
 	if _, err := os.Stat(filepath.Join(root, "left over")); err == nil {

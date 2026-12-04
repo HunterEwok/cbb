@@ -115,7 +115,12 @@ func TestAloneClients(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() { done <- connector.Run(ctx, connector.Config{Socket: small.socket, Board: b, Logf: t.Logf}) }()
-	t.Cleanup(func() { cancel(); _ = <-done })
+	t.Cleanup(func() {
+		cancel()
+		if err := <-done; err != nil {
+			t.Errorf("the agent: %v", err)
+		}
+	})
 	if _, err := pi.do(t, control.Header{Op: control.OpCopy}, "to the agent"); err != nil {
 		t.Fatal(err)
 	}

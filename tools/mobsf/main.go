@@ -59,7 +59,7 @@ func run(args []string, out io.Writer) error {
 		return err
 	}
 	if fs.NArg() == 0 {
-		return errors.New("usage: mobsf [-url URL] [-exceptions FILE] [-out DIR] APP.apk...")
+		return errors.New("usage: mobsf [-url URL] [-exceptions FILE] [-out DIR] APP.apk [APP.apk]")
 	}
 	key := os.Getenv("MOBSF_API_KEY")
 	if key == "" {

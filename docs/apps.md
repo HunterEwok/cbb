@@ -1087,7 +1087,9 @@ the apps' own code and the API's messages whole (the instrumented tests reach in
 JNA's classes, the kit's `Library` interface, its callbacks and its structures' fields, which JNA
 finds by reflection and from native code. A debug build shrinks too with `-Pcbb.shrink`, which the
 emulator's instrumented tests and the bench's phone suite use, so they run on the code a release
-ships; F-Droid builds the shrunk release from the same rules and gets the same APK.
+ships. That build also reads `proguard-tests.pro`, which keeps Kotlin, the coroutines and AndroidX
+whole: the test APK carries no copy of a library the app has and calls the app's, so R8 must not
+take out what only the tests call. F-Droid builds the shrunk release from the same rules and gets the same APK.
 
 ### Updates
 

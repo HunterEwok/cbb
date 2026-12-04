@@ -169,7 +169,10 @@ func TestAloneLeave(t *testing.T) {
 		t.Errorf("cbb leave through the service: %s", out)
 	}
 	select {
-	case _ = <-small.done:
+	case err := <-small.done:
+		if err != nil {
+			t.Logf("small: it ended: %v", err)
+		}
 		small.cancel = nil
 	case <-time.After(10 * time.Second):
 		t.Fatal("the small device did not restart after leave")

@@ -2321,6 +2321,21 @@ jobs:
         with:
           name: android-apks
           path: ${{ runner.temp }}/apks
+      # CI holds no release key, so the android job's release APKs are
+      # unsigned; a key made here and thrown away with the runner signs them
+      # (v2 and v3, as a release's), so MobSF checks a signature as a
+      # release carries one. An unsigned APK stays a finding.
+      - name: sign the APKs with a key made for this job
+        run: |
+          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+          pass=$(openssl rand -hex 16)
+          keytool -genkeypair -keystore "$RUNNER_TEMP/scan.p12" -storetype PKCS12 -storepass "$pass" \
+            -alias scan -keyalg EC -groupname secp256r1 -validity 2 -dname "CN=cbb CI scan" >/dev/null
+          find "$RUNNER_TEMP/apks" -name '*.apk' | while read -r apk; do
+            "$apksigner" sign --ks "$RUNNER_TEMP/scan.p12" --ks-pass "pass:$pass" --ks-key-alias scan \
+              --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true "$apk"
+          done
+          rm -f "$RUNNER_TEMP/scan.p12"
       - name: scan
         env:
           MOBSF_API_KEY: ci-only

@@ -77,7 +77,10 @@ func (h *hub) found(id string) (mdns.Peer, bool) {
 			realBrowse.mu.Unlock()
 		}})
 		if err == nil {
-			go func() { _ = r.Run(context.Background()) }()
+			ctx, cancel := context.WithCancel(context.Background())
+			done := make(chan struct{})
+			realBrowse.stop = func() { cancel(); <-done }
+			go func() { defer close(done); _ = r.Run(ctx) }()
 		}
 	})
 	realBrowse.mu.Lock()
@@ -90,6 +93,15 @@ var realBrowse struct {
 	once  sync.Once
 	mu    sync.Mutex
 	peers map[string]mdns.Peer
+	// stop ends the browser, if one runs; TestMain calls it after the tests.
+	stop func()
+}
+
+// stopBrowse ends the mDNS browser the tests share, if one was started.
+func stopBrowse() {
+	if realBrowse.stop != nil {
+		realBrowse.stop()
+	}
 }
 
 type testService struct {
@@ -309,8 +321,13 @@ func startIn(t *testing.T, h *hub, s *testService) *testService {
 func (s *testService) stop() {
 	if s.cancel != nil {
 		s.cancel()
-		_ = <-s.done
+		err := <-s.done
 		s.cancel = nil
+		if err != nil {
+			s.logMu.Lock()
+			s.lines = append(s.lines, "it ended: "+err.Error())
+			s.logMu.Unlock()
+		}
 	}
 	s.logMu.Lock()
 	s.stopped = true
