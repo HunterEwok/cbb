@@ -26,6 +26,7 @@ import kotlin.Long
 import kotlin.Nothing
 import kotlin.String
 import kotlin.Suppress
+import kotlin.Unit
 import okio.ByteString
 
 /**
@@ -44,6 +45,20 @@ public class HostGroupKey(
     schemaIndex = 0,
   )
   public val key: ByteString = ByteString.EMPTY,
+  /**
+   * A phone's admin key, offered to the group's root while the phone may be
+   * an admin and is none, so that the root can make it an admin (D-141).
+   * The offer's proof is signed once a key: the key must sign then, else
+   * the error admin/locked. A key the root took back answers
+   * admin/taken_back, and the app makes a new one.
+   */
+  @field:WireField(
+    tag = 2,
+    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+    label = WireField.Label.OMIT_IDENTITY,
+    schemaIndex = 1,
+  )
+  public val offer: Boolean = false,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<HostGroupKey, Nothing>(ADAPTER, unknownFields) {
   @Deprecated(
@@ -57,6 +72,7 @@ public class HostGroupKey(
     if (other !is HostGroupKey) return false
     if (unknownFields != other.unknownFields) return false
     if (key != other.key) return false
+    if (offer != other.offer) return false
     return true
   }
 
@@ -65,6 +81,7 @@ public class HostGroupKey(
     if (result == 0) {
       result = unknownFields.hashCode()
       result = result * 37 + key.hashCode()
+      result = result * 37 + offer.hashCode()
       super.hashCode = result
     }
     return result
@@ -73,10 +90,15 @@ public class HostGroupKey(
   override fun toString(): String {
     val result = mutableListOf<String>()
     result += """key=$key"""
+    result += """offer=$offer"""
     return result.joinToString(prefix = "HostGroupKey{", separator = ", ", postfix = "}")
   }
 
-  public fun copy(key: ByteString = this.key, unknownFields: ByteString = this.unknownFields): HostGroupKey = HostGroupKey(key, unknownFields)
+  public fun copy(
+    key: ByteString = this.key,
+    offer: Boolean = this.offer,
+    unknownFields: ByteString = this.unknownFields,
+  ): HostGroupKey = HostGroupKey(key, offer, unknownFields)
 
   public companion object {
     @JvmField
@@ -93,6 +115,9 @@ public class HostGroupKey(
         if (value.key != okio.ByteString.EMPTY) {
           size += ProtoAdapter.BYTES.encodedSizeWithTag(1, value.key)
         }
+        if (value.offer != false) {
+          size += ProtoAdapter.BOOL.encodedSizeWithTag(2, value.offer)
+        }
         return size
       }
 
@@ -100,11 +125,17 @@ public class HostGroupKey(
         if (value.key != okio.ByteString.EMPTY) {
           ProtoAdapter.BYTES.encodeWithTag(writer, 1, value.key)
         }
+        if (value.offer != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 2, value.offer)
+        }
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: HostGroupKey) {
         writer.writeBytes(value.unknownFields)
+        if (value.offer != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 2, value.offer)
+        }
         if (value.key != okio.ByteString.EMPTY) {
           ProtoAdapter.BYTES.encodeWithTag(writer, 1, value.key)
         }
@@ -112,14 +143,25 @@ public class HostGroupKey(
 
       override fun decode(reader: ProtoReader): HostGroupKey {
         var key: ByteString = ByteString.EMPTY
+        var offer: Boolean = false
         val unknownFields = reader.forEachTag { tag ->
+          if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
+            when (tag) {
+              2 -> {
+                reader.readUnknownField(tag)
+                return@forEachTag Unit
+              }
+            }
+          }
           when (tag) {
             1 -> key = ProtoAdapter.BYTES.decode(reader)
+            2 -> offer = ProtoAdapter.BOOL.decode(reader)
             else -> reader.readUnknownField(tag)
           }
         }
         return HostGroupKey(
           key = key,
+          offer = offer,
           unknownFields = unknownFields
         )
       }

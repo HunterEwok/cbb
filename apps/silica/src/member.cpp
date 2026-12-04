@@ -278,27 +278,36 @@ void Member::handGroupKey()
 {
     if (!m_engine)
         return;
-    if (!admin()) {
+    const bool member = m_role == QLatin1String("member");
+    if (!admin() && !member) {
         if (!m_engine->groupKey().isEmpty()) {
             Failure failure;
             m_engine->setGroupKey(QByteArray(), &failure);
         }
         return;
     }
-    // The admin key is found without its PIN, in the TEE's time.
+    // The admin key is found without its PIN, in the TEE's time. A member
+    // offers the admin key it has to the group's root, so that the root can
+    // make it an admin (D-141); the offer's proof is signed once a key,
+    // which on Aurora needs the PIN's login then (admin/locked otherwise),
+    // and a member that never chose a PIN has no admin key to offer.
     struct Hand : QThread
     {
         EngineRef engine;
+        bool offer = false;
         void run() override
         {
             const KeyStore::Key key = KeyStore::ensure(KeyStore::Which::Admin);
             Failure failure;
-            if (key.state == KeyStore::State::Ready && engine->groupKey() != key.publicKey && !engine->setGroupKey(key.publicKey, &failure))
+            if (key.state != KeyStore::State::Ready || (!offer && engine->groupKey() == key.publicKey))
+                return;
+            if (!engine->setGroupKey(key.publicKey, &failure, offer) && failure.code != QLatin1String("admin/locked"))
                 Errors::log(QStringLiteral("member: the admin key: %1 (%2)").arg(failure.message, failure.details));
         }
     };
     auto *t = new Hand;
     t->engine = m_engine;
+    t->offer = member;
     connect(t, &QThread::finished, t, &QObject::deleteLater);
     t->start();
 }

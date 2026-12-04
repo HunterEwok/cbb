@@ -2826,11 +2826,13 @@ export namespace cbb {
 
             interface IHostGroupKey {
                 key?: (Uint8Array|null);
+                offer?: (boolean|null);
             }
 
             class HostGroupKey implements IHostGroupKey {
                 constructor(properties?: cbb.api.v1.IHostGroupKey);
                 public key: Uint8Array;
+                public offer: boolean;
                 public static create(properties?: cbb.api.v1.IHostGroupKey): cbb.api.v1.HostGroupKey;
                 public static encode(message: cbb.api.v1.IHostGroupKey, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.HostGroupKey;

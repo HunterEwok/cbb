@@ -223,7 +223,7 @@ fn a_computer_pairs_with_the_window_of_a_new_group() {
         let (a2, la2) = (a.clone(), la.clone());
         std::thread::spawn(move || {
             let mut out = a_srv.try_clone().unwrap();
-            a2.live_pair_window(&la2, control::Reader::new(a_srv), &mut out).unwrap();
+            a2.live_pair_window(&la2, false, control::Reader::new(a_srv), &mut out).unwrap();
         });
         r.read().unwrap().unwrap()
     };
@@ -287,6 +287,65 @@ fn a_computer_pairs_with_the_window_of_a_new_group() {
         la.mesh.connected().contains(&lc.mesh.device()) && lc.mesh.connected().contains(&la.mesh.device())
     });
     lc.close();
+    la.close();
+}
+
+/// A window the root opened with admins makes the device that joined an
+/// admin at once, with the admin key it offered over the pairing.
+#[test]
+fn the_roots_window_with_admins_makes_the_device_that_joins_an_admin() {
+    let base = std::env::temp_dir().join(format!("cbb-svc-pair-admin-{}", std::process::id()));
+    let (da, dc) = (base.join("a"), base.join("c"));
+    let _ = std::fs::remove_dir_all(&base);
+    std::fs::create_dir_all(&da).unwrap();
+    std::fs::create_dir_all(&dc).unwrap();
+    let me = crate::founding::Me { name: "desk", os: 1, caps: cbb_core::records::body::CAP_ADMIN };
+    crate::founding::found_with(&da, &me, uptime::wall_ms() as u64, &|| None).unwrap();
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
+    let a = Service::new(&config(&da, Vec::new()), log.clone(), false);
+    let la = a.start_live(&config(&da, Vec::new())).unwrap();
+    let port = a.port.lock().unwrap().unwrap();
+    let (a_cli, a_srv) = UnixStream::pair().unwrap();
+    let opened = {
+        let mut r = control::Reader::new(a_cli.try_clone().unwrap());
+        let (a2, la2) = (a.clone(), la.clone());
+        std::thread::spawn(move || {
+            let mut out = a_srv.try_clone().unwrap();
+            a2.live_pair_window(&la2, true, control::Reader::new(a_srv), &mut out).unwrap();
+        });
+        r.read().unwrap().unwrap()
+    };
+    until("the window to open", || la.window_open());
+    let id = crate::discovery::Peers::window_id(&*la);
+    let at_a = client(a_cli);
+    let link = cbb_core::join::invitation::WindowLink {
+        addrs: vec![format!("127.0.0.1:{port}")],
+        fp: la.mesh.own().hash(),
+        id: cbb_core::join::invitation::hex_bytes(&id).unwrap(),
+        digits: opened.header.code.clone(),
+    }
+    .text();
+    // A computer that may be an admin offers its admin key as it pairs.
+    let c = Service::new(&Config { caps: vec!["admin".into()], ..config(&dc, Vec::new()) }, log, false);
+    let (c_cli, c_srv) = UnixStream::pair().unwrap();
+    let h = Header { op: "join".into(), code: link, name: "laptop".into(), ..Default::default() };
+    let mut out = c_srv.try_clone().unwrap();
+    c.live_join(&Message::new(h, Vec::new()), &mut out).unwrap();
+    drop(c_cli);
+    let (_, done) = at_a.join().unwrap();
+    assert_eq!(done.header.name, "laptop");
+    // The test's laptop keeps its keys in a file, which an admin's never are
+    // without the person's word (cbb admin -allow-file-key): it joined, as
+    // no admin, and the window says why.
+    assert!(done.header.detail.contains("keeps its keys in a file"), "{}", done.header.detail);
+    let laptop = la.mesh.state().devices.iter().find(|d| d.name == "laptop").cloned().unwrap();
+    assert!(laptop.admin.is_none());
+    // Its offer stays: cbb admin -allow-file-key makes it one.
+    let id = crate::roster::id_text(&laptop.id);
+    assert!(crate::offered::get(&da, &id).unwrap().is_some());
+    let h = Header { device: id, allow_file_key: true, ..Default::default() };
+    a.live_make_admin(&la, &h).unwrap();
+    assert!(la.mesh.state().devices.iter().any(|d| d.name == "laptop" && d.admin.is_some()));
     la.close();
 }
 
@@ -543,7 +602,7 @@ fn pair_at_home(a: &Arc<Service>, la: &Arc<Live>, dir: &Path, name: &str, caps: 
         let (a2, la2) = (a.clone(), la.clone());
         std::thread::spawn(move || {
             let mut out = a_srv.try_clone().unwrap();
-            let _ = a2.live_pair_window(&la2, control::Reader::new(a_srv), &mut out);
+            let _ = a2.live_pair_window(&la2, false, control::Reader::new(a_srv), &mut out);
         });
         r.read().unwrap().unwrap()
     };

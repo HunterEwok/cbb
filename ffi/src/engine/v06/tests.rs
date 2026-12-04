@@ -283,9 +283,9 @@ fn without_a_key_for_the_main_device_there_is_no_new_group() {
     assert_eq!(settings.code, "engine/unavailable");
     // The app makes the main device's key and names it: a new group may
     // be made then.
-    let short = c.call(Op::HostGroupKey(api::HostGroupKey { key: vec![4; 3] })).unwrap_err();
+    let short = c.call(Op::HostGroupKey(api::HostGroupKey { key: vec![4; 3], offer: false })).unwrap_err();
     assert_eq!(short.code, "api/args");
-    c.ok(Op::HostGroupKey(api::HostGroupKey { key: app.root.public() }));
+    c.ok(Op::HostGroupKey(api::HostGroupKey { key: app.root.public(), offer: false }));
     assert!(c.hello().capabilities.iter().any(|c| c == "group.create"));
     let R::ProcessOpen(p) = c.ok(op_create()) else { panic!() };
     assert!(matches!(p.state.unwrap().state, Some(Ps::ShowRecovery(_))));

@@ -416,6 +416,14 @@
         <translation>Переименовать</translation>
     </message>
     <message>
+        <source>Stop being a hub</source>
+        <translation>Перестать быть хабом</translation>
+    </message>
+    <message>
+        <source>Stopping %1 being a hub</source>
+        <translation>%1 перестаёт быть хабом</translation>
+    </message>
+    <message>
         <source>Sync</source>
         <translation>Синхронизация</translation>
     </message>
@@ -430,6 +438,10 @@
     <message>
         <source>System version</source>
         <translation>Версия системы</translation>
+    </message>
+    <message>
+        <source>The group then has no hub</source>
+        <translation>В группе не останется хаба</translation>
     </message>
     <message>
         <source>Type</source>

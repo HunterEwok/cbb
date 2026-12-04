@@ -7039,48 +7039,48 @@
         }
       }
     },
-    "It stays in the group and syncs as before, but no longer adds or removes devices. To make it an admin again later, pair it again.": {
+    "It stays in the group and syncs as before, but no longer adds or removes devices.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يبقى في المجموعة ويتزامن كما كان، لكنه لم يعد يضيف الأجهزة أو يزيلها. لجعله مشرفًا مرة أخرى لاحقًا، اقرنه من جديد."
+            "value": "يبقى في المجموعة ويتزامن كما كان، لكنه لم يعد يضيف الأجهزة أو يزيلها."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sigue en el grupo y se sincroniza como antes, pero ya no añade ni quita dispositivos. Para volver a hacerlo administrador más adelante, vuelve a vincularlo."
+            "value": "Sigue en el grupo y se sincroniza como antes, pero ya no añade ni quita dispositivos."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הוא נשאר בקבוצה ומסתנכרן כמו קודם, אבל כבר לא מוסיף או מסיר מכשירים. כדי להפוך אותו שוב למנהל בהמשך, צמדו אותו מחדש."
+            "value": "הוא נשאר בקבוצה ומסתנכרן כמו קודם, אבל כבר לא מוסיף או מסיר מכשירים."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "यह समूह में रहता है और पहले की तरह सिंक करता है, पर अब डिवाइस नहीं जोड़ता या हटाता। बाद में इसे फिर एडमिन बनाने के लिए इसे दोबारा पेयर करें।"
+            "value": "यह समूह में रहता है और पहले की तरह सिंक करता है, पर अब डिवाइस नहीं जोड़ता या हटाता।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Оно остаётся в группе и синхронизируется как прежде, но больше не добавляет и не удаляет устройства. Чтобы позже снова сделать его администратором, подключите его заново."
+            "value": "Оно остаётся в группе и синхронизируется как прежде, но больше не добавляет и не удаляет устройства."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kinabaki kwenye kikundi na kusawazisha kama awali, lakini hakiongezi wala kuondoa vifaa tena. Ili kukifanya msimamizi tena baadaye, kioanishe upya."
+            "value": "Kinabaki kwenye kikundi na kusawazisha kama awali, lakini hakiongezi wala kuondoa vifaa tena."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "它仍留在群组中并照常同步，但不再添加或移除设备。以后若要再设为管理员，需要重新配对。"
+            "value": "它仍留在群组中并照常同步，但不再添加或移除设备。"
           }
         }
       }

@@ -39,6 +39,12 @@ export function forget(): Promise<Result<Object>> {
   return cbb.keyForget().then((text: string) => read<Object>(text, 'key: forget'));
 }
 
+// Deletes the one key which, as when the group's root took the admin key
+// back and the phone makes a new one.
+export function drop(which: Which): Promise<Result<Object>> {
+  return cbb.keyDrop(which).then((text: string) => read<Object>(text, `key: drop ${which}`));
+}
+
 // Hands the native module the prompt for the admin key: title is the line
 // the system's dialog shows.
 export function setPrompt(title: string): void {

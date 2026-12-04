@@ -67,7 +67,11 @@ In the user interface, the device that holds the group's root key is called the 
      are deleted only when the user confirms leaving.
    - **Group state:** The device list, main-device role, and admin roles come from the member's
      `group` or `devices` operation ([core-api.md](core-api.md)). Joining phones join as ordinary
-     members (on iOS and Android, `CorePairing.Joiner` does not pass an admin key during join).
+     members and offer their admin key as they join (iOS and Android ask Face ID or the
+     fingerprint once first; a person who declines joins all the same), so that the root can
+     make them admins; on the root, **Admit it as an admin** makes the phone that joins one at
+     once (D-142). A member phone offers its key again after the root took it back, with a new
+     key that asks its person once while the app is in front.
 
 2. **Home.** Displays the online device count, two header switches, any notices or alerts, the last
    received copy, and the group's devices as tiles or a list:

@@ -259,11 +259,12 @@ impl Service {
             "hub" => {
                 if h.forward_only {
                     // The device's record and the hubs record, which the
-                    // root alone gives (an admin grants base rights only).
+                    // root alone gives (rule 3: an admin grants base rights
+                    // only).
                     if !live.mesh.is_root() {
-                        return Err(not_yet(
-                            "an admin making a hub that only passes copies on; the group's root does it",
-                        ));
+                        return Err(Error::msg(cbb_core::en!(
+                            "only the group's root makes a hub that only passes copies on"
+                        )));
                     }
                     let now = crate::uptime::wall_ms().max(0) as u64;
                     live.mesh.write(|set, k| writers::set_forward_only(set, k, &h.device, now))?;

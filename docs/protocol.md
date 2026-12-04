@@ -1485,8 +1485,11 @@ bound to the group and the device, not to the session, so a key that needs its p
 once. The root keeps an offer that verifies, from a device that may be an admin and is none,
 with a key new to the group, as a pairing's (`cbb_member::offered`), and forgets the offer it
 kept when it takes an admin key back; an offer it does not keep it logs and drops. "Make
-admin" then works again without a new pairing. Phones and watches make a new key in a later
-version: until then the root pairs them again.
+admin" then works again without a new pairing. A phone's app makes the new key and the engine
+signs its offer once, when its person allows it, and keeps the frame in the member's folder
+(`admin-offer`, D-142); the same frame goes out after a phone joined with its key, for a root
+that did not admit it. A watch makes a new key in a later version: until then the root adds
+it again.
 
 #### A removed device
 

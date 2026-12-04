@@ -83,6 +83,27 @@ impl Mesh {
         Ok(())
     }
 
+    /// The frame of an `admin-offer` of key for this device (`frame`),
+    /// for a phone that keeps it signed.
+    pub fn admin_offer_frame(&self, key: &dyn ExternalKey, st: &State) -> Result<Vec<u8>> {
+        frame(key, &st.group, &self.device())
+    }
+
+    /// Offers the admin key point with frame, an `admin-offer` signed
+    /// before (a phone keeps it, as its key signs only with its person),
+    /// as offer_admin does.
+    pub fn offer_admin_frame(&self, point: Vec<u8>, frame: Vec<u8>, st: &State) {
+        let changed = {
+            let mut held = self.admin_offer.lock().unwrap();
+            let changed = held.as_ref().is_none_or(|(p, _)| *p != point);
+            *held = Some((point, frame));
+            changed
+        };
+        if changed && let Some(root) = st.root_device {
+            self.offer_admin_on(&root);
+        }
+    }
+
     /// Sends this device's offer to peer when peer is the group's root.
     pub(super) fn offer_admin_to(&self, peer: &DeviceId) {
         if self.state().root_device == Some(*peer) {

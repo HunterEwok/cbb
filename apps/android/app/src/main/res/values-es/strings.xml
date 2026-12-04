@@ -145,6 +145,7 @@
     <string name="error_timed_out">Ningún teléfono escaneó el código en cinco minutos. Vuelve a intentarlo.</string>
     <string name="error_too_many_codes">Demasiados códigos incorrectos. Vuelve a intentarlo con un código nuevo.</string>
     <string name="error_two_windows">Dos dispositivos de tu grupo muestran seis dígitos a la vez. Cierra Añadir un dispositivo en uno de ellos y vuelve a intentarlo.</string>
+    <string name="error_unavailable_here">Este teléfono aún no puede hacer esto.</string>
     <string name="error_unreachable">No se pudo llegar al ordenador. ¿Está en la misma red que este teléfono y su cortafuegos deja pasar a CBB?</string>
     <string name="error_wrong_code">El código no coincide. Vuelve a ejecutar cbb pair en el ordenador y escanea el código nuevo.</string>
     <string name="error_yubikey">La YubiKey no respondió como se esperaba. Mantenla quieta contra el teléfono y vuelve a intentarlo.</string>
@@ -395,12 +396,14 @@
     <string name="reason_make_admin">Hacer administrador a un dispositivo</string>
     <string name="reason_make_hub">Convertir un ordenador en hub</string>
     <string name="reason_mute">Silenciar un dispositivo</string>
+    <string name="reason_offer_admin">Permitir que este teléfono se haga administrador</string>
     <string name="reason_paste">Pegar en un dispositivo</string>
     <string name="reason_period">Renovar las claves del grupo para sincronizar fuera de casa</string>
     <string name="reason_relay">Configurar el relé del grupo</string>
     <string name="reason_remove">Quitar un dispositivo de tu grupo</string>
     <string name="reason_rename">Renombrar un dispositivo</string>
     <string name="reason_set_mode">Cambiar el modo de sincronización de un ordenador</string>
+    <string name="reason_stop_hub">Hacer que un ordenador deje de ser un hub</string>
     <string name="reason_ttl">Cambiar cuánto duran las copias y los secretos</string>
     <string name="reason_unfreeze">Descongelar un ordenador de administrador</string>
     <string name="reason_unmute">Quitar el silencio a un dispositivo</string>
@@ -510,6 +513,11 @@
     <string name="signature_n">Firma %1$d</string>
     <string name="signature_of">Firma %1$d de %2$d</string>
     <string name="source">Código fuente y licencia (AGPL-3.0)</string>
+    <string name="stop_hub">Dejar de ser un hub</string>
+    <string name="stop_hub_body">Entonces tus dispositivos fuera de casa pasan por el siguiente hub del grupo, si lo hay.</string>
+    <string name="stop_hub_last_body">El grupo no tiene otro hub: tus dispositivos fuera de casa dejan de sincronizar hasta que un dispositivo vuelva a ser hub. Para que sigan sincronizando, convierte antes otro ordenador en hub.</string>
+    <string name="stop_hub_title">¿Hacer que %1$s deje de ser un hub?</string>
+    <string name="stopped_hub">Ya no es un hub.</string>
     <string name="swapped">Enviado.</string>
     <string name="sync">Sincronizar</string>
     <string name="sync_off">La sincronización está desactivada</string>

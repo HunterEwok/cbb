@@ -246,9 +246,6 @@ pub(super) fn open(inner: &Arc<Inner>, o: api::ProcessOpen) -> Answer {
 }
 
 fn add_device(inner: &Arc<Inner>, a: api::process_open::AddDevice) -> Result<(String, api::ProcessState), api::Error> {
-    if a.admin {
-        return Err(error::unavailable("making the phone that joins an admin from a phone with the core 0.6"));
-    }
     let m = inner.member()?;
     let key = inner.group_key().ok_or_else(error::not_admin)?;
     let expires = if a.expires_s == 0 { 300 } else { a.expires_s.min(3600) };
@@ -277,7 +274,18 @@ fn add_device(inner: &Arc<Inner>, a: api::process_open::AddDevice) -> Result<(St
         name.clone(),
         stop,
         move |v| w.next(v, 1000),
-        move |_, v| {
+        move |inner, v| {
+            // On the root, the device that joined becomes an admin with the
+            // admin key it offered over the pairing, signed now while the
+            // app still holds the root key unlocked for the window; one that
+            // offered none stays a member, which "Make it an admin" makes
+            // later from its offer.
+            if a.admin
+                && v.at("state").as_str() == Some("done")
+                && let Err(e) = inner.manage("make_admin", json!({ "device": text(v.at("device")) }), Kind::Refused)
+            {
+                (inner.log)(&format!("engine: the device that joined is no admin: {} ({})", e.message, e.details));
+            }
             Some(match v.at("state").as_str()? {
                 "open" => (code.clone(), Waits::Nothing),
                 "joining" => (Ps::Connecting(s::Connecting { name: text(v.at("name")) }), Waits::Nothing),
@@ -320,9 +328,16 @@ fn join(inner: &Arc<Inner>, j: api::process_open::Join) -> Result<(String, api::
             put(&mut req, "invite", json!(i));
         }
     }
+    // The admin key the app handed over (host.group_key) is offered with
+    // its proof over this pairing, as a computer offers its own: the root
+    // keeps it, and "Make it an admin" names it later (D-141).
+    let admin = inner.group_key().map(|k| {
+        put(&mut req, "admin_public", json!(key_b64(k)));
+        (sign_with as crate::join::SignFn, k as *const KeyCtx as usize)
+    });
     let key = inner.device;
     let (joiner, ans) =
-        crate::joiner::Joiner::new(req.to_string().as_bytes(), sign_with, key as *const KeyCtx as usize, None);
+        crate::joiner::Joiner::new(req.to_string().as_bytes(), sign_with, key as *const KeyCtx as usize, admin);
     let first = json_answer(&ans, Kind::Failed)?;
     let joiner = Arc::new(joiner.ok_or_else(|| error::bug("engine/joiner", "no joiner and no error"))?);
     let first_state = joining_state(&first).unwrap_or(Ps::Starting(s::Starting {}));
@@ -338,6 +353,16 @@ fn join(inner: &Arc<Inner>, j: api::process_open::Join) -> Result<(String, api::
                 && let Err(e) = inner.start_member()
             {
                 return Some((failed(e, false), Waits::Nothing));
+            }
+            // The admin key offered over the pairing is offered on the
+            // member's connection too, signed now while the app holds it
+            // unlocked: a root that is not the one that admitted keeps it
+            // from there (D-141).
+            if v.at("state").as_str() == Some("done")
+                && inner.group_key().is_some()
+                && let Err(e) = inner.offer_admin()
+            {
+                (inner.log)(&format!("engine: the admin key was not offered: {} ({})", e.message, e.details));
             }
             joining_state(v).map(|s| (s, Waits::Nothing))
         },

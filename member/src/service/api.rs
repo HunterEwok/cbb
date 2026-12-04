@@ -1352,7 +1352,9 @@ fn start_stream(svc: &Arc<Service>, owner: Owner, first: Ps, m: Message) -> (Str
             let op = m.header.op.clone();
             let r = control::Reader::new(req_r);
             let res = match op.as_str() {
-                "pair" => svc.started(|| svc.live()).and_then(|live| svc.live_pair_window(&live, r, &mut ans_w)),
+                "pair" => svc
+                    .started(|| svc.live())
+                    .and_then(|live| svc.live_pair_window(&live, m.header.admins, r, &mut ans_w)),
                 "invite" => svc.started(|| svc.live()).and_then(|live| svc.live_invite(&live, &m, r, &mut ans_w)),
                 _ => svc.live_join(&m, &mut ans_w),
             };

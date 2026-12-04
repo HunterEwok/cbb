@@ -2439,6 +2439,52 @@
         }
       }
     },
+    "Admit it as an admin: only for your own phone.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اقبله مشرفًا: لهاتفك أنت فقط."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Admitirlo como administrador: solo para tu propio teléfono."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קבלה כמנהל: רק לטלפון שלכם."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इसे एडमिन के रूप में शामिल करें: केवल अपने फ़ोन के लिए।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Принять как администратора: только для своего телефона."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kikubali kama msimamizi: kwa simu yako mwenyewe tu."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "作为管理员接纳：仅限你自己的手机。"
+          }
+        }
+      }
+    },
     "Advanced settings": {
       "localizations": {
         "ar": {
@@ -2619,6 +2665,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "在设置中允许"
+          }
+        }
+      }
+    },
+    "Allow this phone to be made an admin": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "السماح بجعل هذا الهاتف مشرفًا"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permitir que este teléfono se haga administrador"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לאפשר להפוך את הטלפון הזה למנהל"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस फ़ोन को एडमिन बनाने की अनुमति दें"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разрешить сделать этот телефон администратором"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ruhusu simu hii kufanywa msimamizi"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允许把这部手机设为管理员"
           }
         }
       }
@@ -8790,48 +8882,48 @@
         }
       }
     },
-    "It stays in the group and syncs as before, but no longer adds or removes devices. To make it an admin again later, pair it again.": {
+    "It stays in the group and syncs as before, but no longer adds or removes devices.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يبقى في المجموعة ويتزامن كما كان، لكنه لم يعد يضيف الأجهزة أو يزيلها. لجعله مشرفًا مرة أخرى لاحقًا، اقرنه من جديد."
+            "value": "يبقى في المجموعة ويتزامن كما كان، لكنه لم يعد يضيف الأجهزة أو يزيلها."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sigue en el grupo y se sincroniza como antes, pero ya no añade ni quita dispositivos. Para volver a hacerlo administrador más adelante, vuelve a vincularlo."
+            "value": "Sigue en el grupo y se sincroniza como antes, pero ya no añade ni quita dispositivos."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הוא נשאר בקבוצה ומסתנכרן כמו קודם, אבל כבר לא מוסיף או מסיר מכשירים. כדי להפוך אותו שוב למנהל בהמשך, צמדו אותו מחדש."
+            "value": "הוא נשאר בקבוצה ומסתנכרן כמו קודם, אבל כבר לא מוסיף או מסיר מכשירים."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "यह समूह में रहता है और पहले की तरह सिंक करता है, पर अब डिवाइस नहीं जोड़ता या हटाता। बाद में इसे फिर एडमिन बनाने के लिए इसे दोबारा पेयर करें।"
+            "value": "यह समूह में रहता है और पहले की तरह सिंक करता है, पर अब डिवाइस नहीं जोड़ता या हटाता।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Оно остаётся в группе и синхронизируется как прежде, но больше не добавляет и не удаляет устройства. Чтобы позже снова сделать его администратором, подключите его заново."
+            "value": "Оно остаётся в группе и синхронизируется как прежде, но больше не добавляет и не удаляет устройства."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kinabaki kwenye kikundi na kusawazisha kama awali, lakini hakiongezi wala kuondoa vifaa tena. Ili kukifanya msimamizi tena baadaye, kioanishe upya."
+            "value": "Kinabaki kwenye kikundi na kusawazisha kama awali, lakini hakiongezi wala kuondoa vifaa tena."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "它仍留在群组中并照常同步，但不再添加或移除设备。以后若要再设为管理员，需要重新配对。"
+            "value": "它仍留在群组中并照常同步，但不再添加或移除设备。"
           }
         }
       }
@@ -22406,6 +22498,52 @@
         }
       }
     },
+    "The group has no other hub: your devices away from home stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ليس للمجموعة محور آخر: تتوقف أجهزتك الموجودة خارج المنزل عن المزامنة حتى يصبح جهاز ما محورًا مرة أخرى. لإبقائها متزامنة، اجعل حاسوبًا آخر محورًا أولًا."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El grupo no tiene otro hub: tus dispositivos fuera de casa dejan de sincronizar hasta que un dispositivo vuelva a ser hub. Para que sigan sincronizando, convierte antes otro ordenador en hub."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לקבוצה אין רכזת אחרת: המכשירים שלכם מחוץ לבית מפסיקים לסנכרן עד שמכשיר יהפוך שוב לרכזת. כדי שימשיכו לסנכרן, הפכו קודם מחשב אחר לרכזת."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह में कोई दूसरा हब नहीं है: घर से बाहर आपके डिवाइस तब तक सिंक करना बंद कर देते हैं जब तक कोई डिवाइस फिर से हब न बने। उन्हें सिंक करते रहने के लिए, पहले किसी दूसरे कंप्यूटर को हब बनाएँ।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Другого хаба в группе нет: вне дома ваши устройства перестанут синхронизироваться, пока какое-нибудь устройство снова не станет хабом. Чтобы они не теряли связь, сначала сделайте хабом другой компьютер."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kikundi hakina kitovu kingine: vifaa vyako vilivyo mbali na nyumbani vinaacha kusawazisha hadi kifaa kiwe kitovu tena. Ili viendelee kusawazisha, fanya kompyuta nyingine kuwa kitovu kwanza."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群组没有其他中心节点：你离家的设备会停止同步，直到某台设备再次成为中心节点。要让它们继续同步，请先让另一台电脑成为中心节点。"
+          }
+        }
+      }
+    },
     "The group has records of a newer version.": {
       "localizations": {
         "ar": {
@@ -24150,52 +24288,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "手机没有退出群组"
-          }
-        }
-      }
-    },
-    "The phone that made the group cannot be removed yet.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "لا يمكن إزالة الهاتف الذي أنشأ المجموعة بعد."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El teléfono que creó el grupo aún no se puede quitar."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "עדיין אי אפשר להסיר את הטלפון שיצר את הקבוצה."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "जिस फ़ोन ने समूह बनाया उसे अभी हटाया नहीं जा सकता।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Телефон, создавший группу, пока нельзя удалить."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Simu iliyounda kikundi bado haiwezi kuondolewa."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "创建群组的手机暂时无法移除。"
           }
         }
       }
@@ -26266,6 +26358,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "这部手机请求以管理员身份加入，只有群组的主设备才能批准。请用主设备扫描它，或在它上面加入而不请求管理员身份。"
+          }
+        }
+      }
+    },
+    "This phone cannot do this yet.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يستطيع هذا الهاتف فعل ذلك بعد."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este teléfono aún no puede hacer esto."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הטלפון הזה עדיין לא יכול לעשות זאת."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह फ़ोन अभी ऐसा नहीं कर सकता।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот телефон пока так не умеет."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simu hii bado haiwezi kufanya hivi."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这部手机暂时还不能这样做。"
           }
         }
       }

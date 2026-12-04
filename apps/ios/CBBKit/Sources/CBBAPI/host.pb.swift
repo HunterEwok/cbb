@@ -173,6 +173,13 @@ public nonisolated struct Cbb_Api_V1_HostGroupKey: Sendable {
   /// 65-byte uncompressed SEC1 point; empty for none.
   public var key: Data = Data()
 
+  /// A phone's admin key, offered to the group's root while the phone may be
+  /// an admin and is none, so that the root can make it an admin (D-141).
+  /// The offer's proof is signed once a key: the key must sign then, else
+  /// the error admin/locked. A key the root took back answers
+  /// admin/taken_back, and the app makes a new one.
+  public var offer: Bool = false
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1540,7 +1547,7 @@ nonisolated extension Cbb_Api_V1_HostNewDeviceKeyResult: SwiftProtobuf.Message, 
 
 nonisolated extension Cbb_Api_V1_HostGroupKey: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".HostGroupKey"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}key\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}key\0\u{1}offer\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1549,6 +1556,7 @@ nonisolated extension Cbb_Api_V1_HostGroupKey: SwiftProtobuf.Message, SwiftProto
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularBytesField(value: &self.key) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.offer) }()
       default: break
       }
     }
@@ -1558,11 +1566,15 @@ nonisolated extension Cbb_Api_V1_HostGroupKey: SwiftProtobuf.Message, SwiftProto
     if !self.key.isEmpty {
       try visitor.visitSingularBytesField(value: self.key, fieldNumber: 1)
     }
+    if self.offer != false {
+      try visitor.visitSingularBoolField(value: self.offer, fieldNumber: 2)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Cbb_Api_V1_HostGroupKey, rhs: Cbb_Api_V1_HostGroupKey) -> Bool {
     if lhs.key != rhs.key {return false}
+    if lhs.offer != rhs.offer {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

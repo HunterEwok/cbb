@@ -416,6 +416,14 @@
         <translation>重命名</translation>
     </message>
     <message>
+        <source>Stop being a hub</source>
+        <translation>不再作为中心节点</translation>
+    </message>
+    <message>
+        <source>Stopping %1 being a hub</source>
+        <translation>%1 正在停止作为中心节点</translation>
+    </message>
+    <message>
         <source>Sync</source>
         <translation>同步</translation>
     </message>
@@ -430,6 +438,10 @@
     <message>
         <source>System version</source>
         <translation>系统版本</translation>
+    </message>
+    <message>
+        <source>The group then has no hub</source>
+        <translation>群组将没有中心节点</translation>
     </message>
     <message>
         <source>Type</source>

@@ -167,7 +167,7 @@ protocol GroupController: AnyObject {
     func cancelChangeRoot()
     /// Opens the group's home window: shown gets its QR code and
     /// six digits; returns the name of the device that joined.
-    func openWindow(shown: @escaping @MainActor (_ qr: String, _ digits: String) -> Void) async throws -> String
+    func openWindow(asAdmin: Bool, shown: @escaping @MainActor (_ qr: String, _ digits: String) -> Void) async throws -> String
     /// Joins a group by a window's QR code, or by the six digits
     /// typed from its screen (qr empty).
     func joinByWindow(_ qr: String, digits: String) async throws
@@ -179,7 +179,7 @@ extension GroupController {
     func sealOnCard(pin: String, plugged: @escaping @MainActor () -> Void) async throws { throw PendingGroup.Failure.notReady }
     func readInvite(_ text: String) throws -> Bool { false }
     func cancelChangeRoot() {}
-    func openWindow(shown: @escaping @MainActor (_ qr: String, _ digits: String) -> Void) async throws -> String {
+    func openWindow(asAdmin _: Bool, shown _: @escaping @MainActor (_ qr: String, _ digits: String) -> Void) async throws -> String {
         throw PendingGroup.Failure.notReady
     }
     func joinByWindow(_ qr: String, digits: String) async throws { throw PendingGroup.Failure.notReady }
@@ -785,7 +785,7 @@ final class AppModel: ObservableObject {
     /// A group made here takes the phone Home only once the window ends:
     /// Start shows this window, and leaving Start while it is open would
     /// close it the moment it opened.
-    func addByWindow() async -> Bool {
+    func addByWindow(asAdmin: Bool = false) async -> Bool {
         message = nil
         var made = false
         defer {
@@ -801,7 +801,7 @@ final class AppModel: ObservableObject {
                 await refresh()
                 isAdmin = group.isAdmin
             }
-            let name = try await group.openWindow { [weak self] qr, digits in
+            let name = try await group.openWindow(asAdmin: asAdmin && group.isRoot) { [weak self] qr, digits in
                 self?.windowQr = qr
                 self?.windowDigits = digits
             }
@@ -1825,7 +1825,11 @@ final class AppModel: ObservableObject {
                 return Self.showsErrorDetails ? shown + "\n\n" + f.error.message : shown
             }
             switch f.error.kind {
-            case .unavailable: return String(localized: "Could not reach the computer. Is it on the same network as this phone, and does its firewall let CBB in?", bundle: .app)
+            case .unavailable:
+                // The engine cannot do it on this phone (engine/unavailable):
+                // said as such, never as a network fault.
+                let shown = String(localized: "This phone cannot do this yet.", bundle: .app)
+                return Self.showsErrorDetails ? shown + "\n\n" + f.error.details : shown
             case .refused: return String(localized: "The computer refused. Run cbb pair on it again.", bundle: .app)
             default: break
             }

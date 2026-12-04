@@ -392,6 +392,14 @@ void App::manage(const QString &action, const QString &device, const QString &na
             r.op.away_serve.device = a.id(device);
             r.op.away_serve.on = true;
         };
+    } else if (action == QStringLiteral("hub_off")) {
+        // The person saw whether the group keeps another hub.
+        build = [device](cbb_api_v1_Request &r, Api::Arena &a) {
+            r.which_op = cbb_api_v1_Request_away_serve_tag;
+            r.op.away_serve.device = a.id(device);
+            r.op.away_serve.on = false;
+            r.op.away_serve.force = true;
+        };
     } else if (action == QStringLiteral("mute") || action == QStringLiteral("unmute") || action == QStringLiteral("sync_off")
                || action == QStringLiteral("sync_on")) {
         build = [device, action, forMs](cbb_api_v1_Request &r, Api::Arena &a) {

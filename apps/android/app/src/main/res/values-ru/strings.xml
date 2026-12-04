@@ -145,6 +145,7 @@
     <string name="error_timed_out">За пять минут код никто не отсканировал. Попробуйте снова.</string>
     <string name="error_too_many_codes">Слишком много неверных кодов. Попробуйте снова с новым кодом.</string>
     <string name="error_two_windows">Два устройства вашей группы одновременно показывают шесть цифр. Закройте «Добавить устройство» на одном из них и попробуйте снова.</string>
+    <string name="error_unavailable_here">Этот телефон пока так не умеет.</string>
     <string name="error_unreachable">Не удалось связаться с компьютером. Находится ли он в той же сети, что и телефон, и пропускает ли его файрвол CBB?</string>
     <string name="error_wrong_code">Код не совпал. Запустите cbb pair на компьютере ещё раз и отсканируйте новый код.</string>
     <string name="error_yubikey">YubiKey ответил не так, как ожидалось. Держите его неподвижно у телефона и попробуйте снова.</string>
@@ -395,12 +396,14 @@
     <string name="reason_make_admin">Сделать устройство администратором</string>
     <string name="reason_make_hub">Сделать компьютер хабом</string>
     <string name="reason_mute">Заглушить устройство</string>
+    <string name="reason_offer_admin">Разрешить сделать этот телефон администратором</string>
     <string name="reason_paste">Вставить на устройстве</string>
     <string name="reason_period">Обновить ключи группы для синхронизации вне дома</string>
     <string name="reason_relay">Задать ретранслятор группы</string>
     <string name="reason_remove">Удалить устройство из вашей группы</string>
     <string name="reason_rename">Переименовать устройство</string>
     <string name="reason_set_mode">Изменить режим синхронизации компьютера</string>
+    <string name="reason_stop_hub">Компьютер перестанет быть хабом</string>
     <string name="reason_ttl">Изменить, сколько живут копии и секреты</string>
     <string name="reason_unfreeze">Разморозить компьютер-администратор</string>
     <string name="reason_unmute">Снять заглушение с устройства</string>
@@ -510,6 +513,11 @@
     <string name="signature_n">Подпись %1$d</string>
     <string name="signature_of">Подпись %1$d из %2$d</string>
     <string name="source">Исходный код и лицензия (AGPL-3.0)</string>
+    <string name="stop_hub">Перестать быть хабом</string>
+    <string name="stop_hub_body">Вне дома ваши устройства пойдут через следующий хаб группы, если он есть.</string>
+    <string name="stop_hub_last_body">Другого хаба в группе нет: вне дома ваши устройства перестанут синхронизироваться, пока какое-нибудь устройство снова не станет хабом. Чтобы они не теряли связь, сначала сделайте хабом другой компьютер.</string>
+    <string name="stop_hub_title">%1$s перестанет быть хабом?</string>
+    <string name="stopped_hub">Больше не хаб.</string>
     <string name="swapped">Отправлено.</string>
     <string name="sync">Синхронизация</string>
     <string name="sync_off">Синхронизация выключена</string>

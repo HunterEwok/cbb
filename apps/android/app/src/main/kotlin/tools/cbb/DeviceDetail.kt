@@ -158,6 +158,7 @@ private fun DeviceMenu(model: AppModel, d: LiveGroup.Device) {
     var thawing by remember { mutableStateOf(false) }
     var freezing by remember { mutableStateOf(false) }
     var hubbing by remember { mutableStateOf(false) }
+    var unhubbing by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
     Box {
         IconText("⋯", stringResource(R.string.more)) { open = true }
@@ -176,7 +177,11 @@ private fun DeviceMenu(model: AppModel, d: LiveGroup.Device) {
             if (d.canMakeAdmin) item(R.string.make_admin) { promoting = true }()
             // A hub is a computer, a router or a board, never a phone (D-134);
             // an admin phone makes an admin computer one, as cbb global hub -on does.
-            if (model.isAdmin && !d.isSelf && d.role == "member" && d.admin && !d.frozen && d.hub == null) {
+            // What the engine says this phone may do (Device.actions): the
+            // root also names a computer with the cap hub among the hubs.
+            if ("stop_hub" in d.may) {
+                item(R.string.stop_hub, danger = true) { unhubbing = true }()
+            } else if ("make_hub" in d.may) {
                 item(R.string.make_hub) { hubbing = true }()
             }
             // A stolen admin computer: an admin freezes it, the root unfreezes it.
@@ -228,6 +233,16 @@ private fun DeviceMenu(model: AppModel, d: LiveGroup.Device) {
             action = stringResource(R.string.make_hub),
             dismiss = { hubbing = false },
         ) { scope.launch { model.makeHub(d.id) } }
+    }
+    if (unhubbing) {
+        // The last hub: said plainly, as the Mac app says it.
+        val others = model.devices.any { it.id != d.id && it.hub != null }
+        Confirm(
+            title = stringResource(R.string.stop_hub_title, d.name),
+            body = stringResource(if (others) R.string.stop_hub_body else R.string.stop_hub_last_body),
+            action = stringResource(R.string.stop_hub),
+            dismiss = { unhubbing = false },
+        ) { scope.launch { model.stopHub(d.id) } }
     }
 }
 

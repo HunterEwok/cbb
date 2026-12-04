@@ -416,6 +416,14 @@
         <translation>Badilisha jina</translation>
     </message>
     <message>
+        <source>Stop being a hub</source>
+        <translation>Acha kuwa kitovu</translation>
+    </message>
+    <message>
+        <source>Stopping %1 being a hub</source>
+        <translation>%1 inaacha kuwa kitovu</translation>
+    </message>
+    <message>
         <source>Sync</source>
         <translation>Usawazishaji</translation>
     </message>
@@ -430,6 +438,10 @@
     <message>
         <source>System version</source>
         <translation>Toleo la mfumo</translation>
+    </message>
+    <message>
+        <source>The group then has no hub</source>
+        <translation>Kikundi hakitabaki na kitovu</translation>
     </message>
     <message>
         <source>Type</source>

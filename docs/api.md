@@ -94,6 +94,10 @@ each callable from any thread with its `ctx`, also briefly after `cbb_engine_clo
   the app made to create a group or to become the main device); the keys stay in the platform's
   key store, and the host asks the person first when the key needs it.
 - `event` gets each encoded `Event`; `log` each log line.
+- `host.group_key` with `offer` hands a member phone's admin key over to be offered to the root
+  (D-142): `admin/taken_back` when the root took that key back (the app makes a new one),
+  `admin/locked` when the key did not sign the offer because its person has not allowed it yet,
+  `admin/not_offered` for another cause in its details. The key is set in every case.
 - `transmit` carries APDUs to a YubiKey (`recovery.card`), as `cbb_piv` does.
 
 `EngineConfig.fake` starts the fake engine. Otherwise the engine runs on the core 0.6, only in

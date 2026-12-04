@@ -416,6 +416,14 @@
         <translation>שינוי שם</translation>
     </message>
     <message>
+        <source>Stop being a hub</source>
+        <translation>הפסקת התפקיד כרכזת</translation>
+    </message>
+    <message>
+        <source>Stopping %1 being a hub</source>
+        <translation>מפסיק את %1 מלהיות רכזת</translation>
+    </message>
+    <message>
         <source>Sync</source>
         <translation>סנכרון</translation>
     </message>
@@ -430,6 +438,10 @@
     <message>
         <source>System version</source>
         <translation>גרסת המערכת</translation>
+    </message>
+    <message>
+        <source>The group then has no hub</source>
+        <translation>לקבוצה לא תישאר רכזת</translation>
     </message>
     <message>
         <source>Type</source>

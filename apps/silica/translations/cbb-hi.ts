@@ -416,6 +416,14 @@
         <translation>नाम बदलें</translation>
     </message>
     <message>
+        <source>Stop being a hub</source>
+        <translation>हब होना बंद करें</translation>
+    </message>
+    <message>
+        <source>Stopping %1 being a hub</source>
+        <translation>%1 का हब होना बंद हो रहा है</translation>
+    </message>
+    <message>
         <source>Sync</source>
         <translation>सिंक</translation>
     </message>
@@ -430,6 +438,10 @@
     <message>
         <source>System version</source>
         <translation>सिस्टम संस्करण</translation>
+    </message>
+    <message>
+        <source>The group then has no hub</source>
+        <translation>समूह में कोई हब नहीं रहेगा</translation>
     </message>
     <message>
         <source>Type</source>

@@ -573,7 +573,7 @@ fn the_other_phone_becomes_the_main_device_with_the_recovery_key() {
 
     let no_key = b.answer(&p, api::process_answer::Answer::Confirm(true)).unwrap_err();
     assert_eq!(no_key.code, "process/no_key", "the app makes the new main device's key once the person said yes");
-    b.c().ok(Op::HostGroupKey(api::HostGroupKey { key: b.app.root.public() }));
+    b.c().ok(Op::HostGroupKey(api::HostGroupKey { key: b.app.root.public(), offer: false }));
     b.answer(&p, api::process_answer::Answer::Confirm(true)).unwrap();
     let Ps::Done(done) = b.end(&p) else { panic!() };
     assert!(done.root_generation > 0);
@@ -725,7 +725,7 @@ fn the_main_device_leaves_by_removing_every_other_device() {
     // went with the removal.
     b.until_true("the removal", |b| why_codes(b).iter().any(|c| c == "removed"));
     let (p, _) = b.open(Open::ChangeRoot(Default::default())).unwrap();
-    b.c().ok(Op::HostGroupKey(api::HostGroupKey { key: b.app.root.public() }));
+    b.c().ok(Op::HostGroupKey(api::HostGroupKey { key: b.app.root.public(), offer: false }));
     let changed =
         b.answer(&p, sheet_answer(&sheet)).and_then(|_| b.answer(&p, api::process_answer::Answer::Confirm(true)));
     let refused = changed.expect_err("a removed phone takes the group back");
@@ -751,8 +751,69 @@ fn a_device_that_missed_the_main_devices_leave_keeps_the_group_and_may_take_it_w
     let leave = api::process_answer::Answer::LeaveOut(api::process_answer::LeaveOut { devices: vec![rid] });
     b.answer(&p, leave).unwrap();
     b.until(&p, st.version, |s| matches!(s, Ps::Preview(_)));
-    b.c().ok(Op::HostGroupKey(api::HostGroupKey { key: b.app.root.public() }));
+    b.c().ok(Op::HostGroupKey(api::HostGroupKey { key: b.app.root.public(), offer: false }));
     b.answer(&p, api::process_answer::Answer::Confirm(true)).unwrap();
     assert!(matches!(b.end(&p), Ps::Done(_)));
     b.until_true("the phone as the main device", |b| b.c().hello().role == Role::Root as i32);
+}
+
+#[test]
+fn a_member_phone_offers_its_admin_key_and_a_new_one_after_a_take_back() {
+    let _calm = crate::guard::no_panics_on_purpose();
+    let (r, b, _) = two("offer");
+    connect(&r, &b);
+    let bid = b.id();
+    let offers = |r: &Phone| {
+        let R::DevicesList(l) = r.c().ok(Op::DevicesList(api::DevicesList { offline: true })) else { panic!() };
+        l.devices.iter().find(|d| d.id == bid).is_some_and(|d| d.offers_admin)
+    };
+    let make = |r: &Phone| r.c().call(Op::AdminsMake(api::AdminsMake { device: bid.clone(), allow_file_key: true }));
+    assert!(!offers(&r), "a phone that joined without one offers no admin key");
+    assert!(make(&r).is_err());
+
+    // The app hands its admin key over as a member's: the engine offers it.
+    let offer = |key: Vec<u8>| b.c().call(Op::HostGroupKey(api::HostGroupKey { key, offer: true }));
+    offer(b.app.root.public()).unwrap();
+    b.until_true("the offer kept on disk", |b| std::path::Path::new(&b.dir).join("admin-offer").exists());
+    r.until_true("the root keeps the offer", offers);
+    make(&r).unwrap();
+    b.until_true("the phone an admin", |b| b.c().hello().role == Role::Admin as i32);
+    assert!(!offers(&r), "an admin offers nothing");
+    // An admin's key is the admin's: handing it over again offers nothing.
+    offer(b.app.root.public()).unwrap();
+
+    r.c().ok(Op::AdminsTake(api::AdminsTake { device: bid.clone() }));
+    b.until_true("the phone a member again", |b| b.c().hello().role == Role::Member as i32);
+    let e = offer(b.app.root.public()).unwrap_err();
+    assert_eq!(e.code, "admin/taken_back", "{e:?}");
+    // The app's new key signs only once its person allows it.
+    let new = FileKey::new(&cbb_core::identity::new_key().unwrap()).unwrap();
+    let e = offer(new.public()).unwrap_err();
+    assert_eq!(e.code, "admin/locked", "{e:?}");
+}
+
+#[test]
+fn the_main_device_makes_the_phone_that_joins_an_admin_at_once() {
+    let _calm = crate::guard::no_panics_on_purpose();
+    let (r, _) = root("at-once-root");
+    let R::HostListen(_) = r.c().ok(Op::HostListen(api::HostListen { port: 0 })) else { panic!() };
+    let (w, st) = r
+        .open(Open::AddDevice(api::process_open::AddDevice {
+            addrs: vec!["127.0.0.1".into()],
+            expires_s: 0,
+            admin: true,
+        }))
+        .unwrap();
+    let Some(Ps::ShowCode(code)) = st.state else { panic!("no code: {st:?}") };
+    // The app hands its admin key over before it joins: the joiner offers it.
+    let b = Phone::new("at-once-phone", "Phone 1", true);
+    let (j, _) = b.open(join_qr(&code.qr)).unwrap();
+    assert!(matches!(b.end(&j), Ps::Done(_)));
+    assert!(matches!(r.end(&w), Ps::Done(_)));
+    connect(&r, &b);
+    b.until_true("the phone an admin", |b| b.c().hello().role == Role::Admin as i32);
+    assert!(
+        std::path::Path::new(&b.dir).join("admin-offer").exists(),
+        "the offer is kept for a root that did not admit it"
+    );
 }

@@ -416,6 +416,14 @@
         <translation>Renombrar</translation>
     </message>
     <message>
+        <source>Stop being a hub</source>
+        <translation>Dejar de ser un hub</translation>
+    </message>
+    <message>
+        <source>Stopping %1 being a hub</source>
+        <translation>%1 deja de ser un hub</translation>
+    </message>
+    <message>
         <source>Sync</source>
         <translation>Sincronización</translation>
     </message>
@@ -430,6 +438,10 @@
     <message>
         <source>System version</source>
         <translation>Versión del sistema</translation>
+    </message>
+    <message>
+        <source>The group then has no hub</source>
+        <translation>El grupo se queda sin hub</translation>
     </message>
     <message>
         <source>Type</source>

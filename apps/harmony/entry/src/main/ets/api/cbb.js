@@ -14449,6 +14449,7 @@ this[keys[i]] = properties[keys[i]];
 }
 
 HostGroupKey.prototype.key = $util.newBuffer([]);
+HostGroupKey.prototype.offer = false;
 
 HostGroupKey.create = function create(properties) {
 return new HostGroupKey(properties);
@@ -14463,6 +14464,8 @@ if (q > $util.recursionLimit)
 throw Error("max depth exceeded");
 if (message.key != null && Object.hasOwnProperty.call(message, "key"))
 writer.uint32(10).bytes(message.key);
+if (message.offer != null && Object.hasOwnProperty.call(message, "offer"))
+writer.uint32(16).bool(message.offer);
 return writer;
 };
 
@@ -14491,6 +14494,10 @@ break;
 switch (tag >>> 3) {
 case 1: {
 message.key = reader.bytes();
+break;
+}
+case 2: {
+message.offer = reader.bool();
 break;
 }
 default:

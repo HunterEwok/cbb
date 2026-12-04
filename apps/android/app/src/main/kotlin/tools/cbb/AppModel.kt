@@ -1026,6 +1026,19 @@ class AppModel(private val app: Context) {
         update()
     }
 
+    /** Stops a computer being a hub with the hub command off. */
+    suspend fun stopHub(id: String) {
+        message = try {
+            group.stopHub(id)
+            Note(R.string.stopped_hub)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            describe(e)
+        }
+        update()
+    }
+
     /** The mutes asked for and not yet answered, by device: the tile shows the new state at once and goes back only when it is refused. */
     val pendingMute = mutableStateMapOf<String, Boolean>()
 
@@ -1366,7 +1379,9 @@ class AppModel(private val app: Context) {
                 e.code == "join/not_invite" -> R.string.invitation_not_one
                 e.code.startsWith("rights/") -> R.string.error_not_admin
                 e.code == "group/refused" -> R.string.error_group_refused
-                e.error.kind == cbb.api.v1.Error.Kind.UNAVAILABLE -> R.string.error_unreachable
+                // The engine cannot do it on this phone (engine/unavailable):
+                // said as such, never as a network fault.
+                e.error.kind == cbb.api.v1.Error.Kind.UNAVAILABLE -> R.string.error_unavailable_here
                 e.error.kind == cbb.api.v1.Error.Kind.REFUSED -> R.string.error_refused
                 else -> R.string.error_generic
             }

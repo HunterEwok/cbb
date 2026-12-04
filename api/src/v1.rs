@@ -1932,6 +1932,13 @@ pub struct HostGroupKey {
     /// 65-byte uncompressed SEC1 point; empty for none.
     #[prost(bytes = "vec", tag = "1")]
     pub key: ::prost::alloc::vec::Vec<u8>,
+    /// A phone's admin key, offered to the group's root while the phone may be
+    /// an admin and is none, so that the root can make it an admin (D-141).
+    /// The offer's proof is signed once a key: the key must sign then, else
+    /// the error admin/locked. A key the root took back answers
+    /// admin/taken_back, and the app makes a new one.
+    #[prost(bool, tag = "2")]
+    pub offer: bool,
 }
 /// host.sign_digest
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

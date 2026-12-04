@@ -71,7 +71,7 @@ struct DeviceDetail: View {
         .confirmationDialog(Text("Remove admin rights from \(device?.name ?? "")?"), isPresented: $demoting) {
             Button(role: .destructive) { Task { await model.takeAdmin(id) } } label: { Text("Remove admin rights") }
         } message: {
-            Text("It stays in the group and syncs as before, but no longer adds or removes devices. To make it an admin again later, pair it again.")
+            Text("It stays in the group and syncs as before, but no longer adds or removes devices.")
         }
         .confirmationDialog(Text("Make \(device?.name ?? "") a hub?"), isPresented: $hubbing) {
             // A hub that reads the copies is an admin, whose keys the

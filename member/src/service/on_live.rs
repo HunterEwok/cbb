@@ -859,7 +859,7 @@ impl Service {
         }
         let Some(point) = crate::offered::get(&self.state_dir, &id_text(&d.id))? else {
             return Err(Error::msg(cbb_core::en!(
-                "{} offered this device no admin key when it joined (another admin admitted it, or it cannot be one then): pair this device with the root to make it an admin",
+                "{} has offered this device no admin key yet: a phone offers one once its app runs in the group and its person allows it, a computer when it pairs with the root",
                 d.name
             )));
         };
@@ -877,6 +877,31 @@ impl Service {
         let (d, _) = live.mesh.write(|set, k| writers::make_admin(set, k, &h.device, &point, now))?;
         (self.log)(&format!("cbb: made {} ({}) an admin of the group", d.name, id_text(&d.id)));
         Ok(control::reply(Header { name: d.name, done: true, ..Default::default() }, Vec::new()))
+    }
+
+    /// Makes the device id that just joined an admin, as `cbb admin` does,
+    /// when this device is the group's root: why not, for the window's
+    /// answer and the log, or empty once it is.
+    fn admin_at_join(&self, live: &Live, id: &str) -> String {
+        let st = live.mesh.state();
+        let root = live
+            .mesh
+            .own()
+            .root
+            .as_ref()
+            .is_some_and(|k| st.roots.last() == Some(&cbb_core::records::Key::es256(k.public()).hash()));
+        if !root {
+            let why = cbb_core::en!("only the group's root makes admins");
+            (self.log)(&format!("cbb: the device that joined is no admin: {why}"));
+            return why.to_string();
+        }
+        match self.live_make_admin(live, &Header { device: id.to_string(), ..Default::default() }) {
+            Ok(_) => String::new(),
+            Err(e) => {
+                (self.log)(&format!("cbb: the device that joined is no admin: {}", e.for_log()));
+                e.to_string()
+            }
+        }
     }
 
     /// cbb admin -revoke: takes a device's admin rights back, on the
@@ -1058,10 +1083,13 @@ impl Service {
     /// digits (`code`), its QR code's text (`invite`) and an address; a
     /// partial `refused` with why for each device that failed (a wrong
     /// code spends one of three tries); the device's name once it is in
-    /// the group. The third failure closes the window.
+    /// the group. The third failure closes the window. With admins, on the
+    /// root, the device that joined becomes an admin at once with the admin
+    /// key it offered over the pairing (a phone of its person).
     pub(super) fn live_pair_window(
         &self,
         live: &Arc<Live>,
+        admins: bool,
         mut r: control::Reader<impl std::io::Read + Send + 'static>,
         out: &mut impl std::io::Write,
     ) -> Result<()> {
@@ -1139,6 +1167,7 @@ impl Service {
                 return Err(Error::msg(cbb_core::en!("the pairing window expired: no device paired within 5 minutes")));
             }
             let attempts = open.next_attempt;
+            let mut joined = None;
             match rx.recv_timeout(left.min(Duration::from_secs(1))) {
                 // A device that dials after the client hung up finds the
                 // window closed.
@@ -1149,7 +1178,10 @@ impl Service {
                     &live.mesh,
                     p,
                     crate::join::Way { open: &mut open, network: cbb_core::join::invitation::Network::Home },
-                    &mut |_| !hung.load(Ordering::SeqCst),
+                    &mut |a| {
+                        joined = Some(a.device);
+                        !hung.load(Ordering::SeqCst)
+                    },
                 ) {
                     // A connection that ended before the device began an
                     // attempt (one that dialed before the window opened, or
@@ -1160,7 +1192,10 @@ impl Service {
                     }
                     Ok(info) => {
                         (self.log)(&format!("cbb: {} joined the group", info.name));
-                        let done = Header { name: info.name, done: true, ..Default::default() };
+                        let mut done = Header { name: info.name, done: true, ..Default::default() };
+                        if let (true, Some(id)) = (admins, joined) {
+                            done.detail = self.admin_at_join(live, &id_text(&id));
+                        }
                         return control::write(out, &control::reply(done, Vec::new()));
                     }
                     Err(e) => {
