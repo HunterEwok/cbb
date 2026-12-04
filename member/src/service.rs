@@ -164,6 +164,9 @@ impl Watcher {
 pub struct Config {
     pub state_dir: PathBuf,
     pub socket: PathBuf,
+    /// The socket as messages name it (lib.rs, Global): its path, or for a
+    /// rootless install's own socket its place in the runtime directory.
+    pub socket_name: String,
     pub name: String,
     /// Members to dial by address, for networks where multicast does not
     /// reach.
@@ -394,8 +397,10 @@ pub fn run(cfg: Config) -> Result<()> {
     let admin_socket = control::admin_socket(&cfg.socket);
     crate::confirm::install(&|l: &str| log(l), &cfg.state_dir);
     let mut sockets = Vec::new();
-    for (path, admin) in [(&cfg.socket, false), (&admin_socket, true)] {
-        let (ln, sock) = listen(path, admin)?;
+    let socket_name = PathBuf::from(&cfg.socket_name);
+    let admin_socket_name = control::admin_socket(&socket_name);
+    for (path, shown, admin) in [(&cfg.socket, &socket_name, false), (&admin_socket, &admin_socket_name, true)] {
+        let (ln, sock) = listen(path, shown, admin)?;
         sockets.push(sock);
         let svc = svc.clone();
         std::thread::spawn(move || accept_control(ln, move |conn| svc.serve(conn, admin)));
@@ -472,7 +477,7 @@ const OLD_SERVICE_WAIT: Duration = Duration::from_secs(15);
 /// a connection the old service never takes stays in its queue, and
 /// once the queue is full (128 on macOS) a new one is refused although
 /// the old service still runs.
-fn wait_for_old_service(path: &Path) -> Result<()> {
+fn wait_for_old_service(path: &Path, shown: &Path) -> Result<()> {
     use std::io::{self, Read};
     let until = Instant::now() + OLD_SERVICE_WAIT;
     let mut held: Option<UnixStream> = None;
@@ -487,7 +492,7 @@ fn wait_for_old_service(path: &Path) -> Result<()> {
             }
         }
         if STOP.load(Ordering::SeqCst) || Instant::now() >= until {
-            return Err(Error::msg(cbb_core::en!("another cbb service runs at {}", path.display())));
+            return Err(Error::msg(cbb_core::en!("another cbb service runs at {}", shown.display())));
         }
         // The old service sends nothing first: a read ends only by the
         // timeout while it runs, and with an end or an error once it went.
@@ -532,20 +537,22 @@ impl Socket {
 /// Listens on the control socket on Windows, its folder's access list set
 /// first (sys/acl_windows.rs).
 #[cfg(windows)]
-fn listen(path: &Path, admin: bool) -> Result<(UnixListener, Socket)> {
-    wait_for_old_service(path)?;
+fn listen(path: &Path, shown: &Path, admin: bool) -> Result<(UnixListener, Socket)> {
+    wait_for_old_service(path, shown)?;
     let ln = crate::sys::listen_windows(path, admin)?;
     Ok((ln, Socket { path: path.to_path_buf() }))
 }
 
 /// Listens on the control socket: mode 0660, in its own directory; the
 /// admin socket gets mode 0600, for root and the service's user only.
+/// Its errors name the socket as shown, the name messages give it.
 #[cfg(unix)]
-fn listen(path: &Path, admin: bool) -> Result<(UnixListener, Socket)> {
+fn listen(path: &Path, shown: &Path, admin: bool) -> Result<(UnixListener, Socket)> {
+    let shown_dir = shown.parent().unwrap_or(Path::new("."));
     if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).context(cbb_core::en!("cannot create {}", dir.display()))?;
+        std::fs::create_dir_all(dir).context(cbb_core::en!("cannot create {}", shown_dir.display()))?;
     }
-    wait_for_old_service(path)?;
+    wait_for_old_service(path, shown)?;
     let _ = std::fs::remove_file(path);
     // The socket is made in a new directory that only the service can enter,
     // narrowed there and then moved into place, so nobody can connect before
@@ -554,14 +561,17 @@ fn listen(path: &Path, admin: bool) -> Result<(UnixListener, Socket)> {
     let dir = path.parent().unwrap_or(Path::new("."));
     let tmp = dir.join(format!(".c{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&tmp);
-    std::fs::DirBuilder::new().mode(0o700).create(&tmp).context(cbb_core::en!("cannot create {}", tmp.display()))?;
+    std::fs::DirBuilder::new()
+        .mode(0o700)
+        .create(&tmp)
+        .context(cbb_core::en!("cannot create {}", shown_dir.join(format!(".c{}", std::process::id())).display()))?;
     let made = (|| {
         let tmp_path = tmp.join("s");
-        let ln = UnixListener::bind(&tmp_path).context(cbb_core::en!("cannot listen at {}", path.display()))?;
+        let ln = UnixListener::bind(&tmp_path).context(cbb_core::en!("cannot listen at {}", shown.display()))?;
         std::fs::set_permissions(&tmp_path, std::fs::Permissions::from_mode(if admin { 0o600 } else { 0o660 }))
             .context(cbb_core::en!("cannot set the socket's mode"))?;
         let made = Socket::id(&tmp_path);
-        std::fs::rename(&tmp_path, path).context(cbb_core::en!("cannot move the socket to {}", path.display()))?;
+        std::fs::rename(&tmp_path, path).context(cbb_core::en!("cannot move the socket to {}", shown.display()))?;
         Ok((ln, Socket { path: path.to_path_buf(), made }))
     })();
     let _ = std::fs::remove_dir_all(&tmp);
@@ -2449,7 +2459,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("control.sock");
-        let (old_ln, old) = super::listen(&path, false).unwrap();
+        let (old_ln, old) = super::listen(&path, &path, false).unwrap();
         let gone = {
             let path = path.clone();
             std::thread::spawn(move || {
@@ -2459,7 +2469,7 @@ mod tests {
             })
         };
         let started = std::time::Instant::now();
-        let (new_ln, new) = super::listen(&path, false).unwrap();
+        let (new_ln, new) = super::listen(&path, &path, false).unwrap();
         assert!(started.elapsed() >= Duration::from_millis(300), "it did not wait for the old service");
         gone.join().unwrap();
         old.remove();
@@ -2478,10 +2488,13 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("control.sock");
-        let (_ln, _sock) = super::listen(&path, false).unwrap();
+        let (_ln, _sock) = super::listen(&path, &path, false).unwrap();
         // The wait is the constant's; the test checks the error, not its length.
-        let err = super::wait_for_old_service(&path).err().map(|e| e.to_string()).unwrap_or_default();
-        assert!(err.contains("another cbb service runs"), "{err}");
+        // The error names the socket as messages show it, not by its path.
+        let shown = std::path::Path::new("$XDG_RUNTIME_DIR/cbb/control.sock");
+        let err = super::wait_for_old_service(&path, shown).err().map(|e| e.to_string()).unwrap_or_default();
+        assert!(err.contains("another cbb service runs at $XDG_RUNTIME_DIR/cbb/control.sock"), "{err}");
+        assert!(!err.contains(&dir.display().to_string()), "{err}");
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

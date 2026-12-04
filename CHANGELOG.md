@@ -38,8 +38,9 @@ All notable changes to cbb are documented in this file. The format follows
 - `cbb`, `cbb-helper`, the installers and the tray app choose the language one way: `CBB_LANG`,
   then the locale, then the system's language, then English. `cbb` shows the service's and the
   core's messages and errors in that language too, and no output mixes two languages.
-- A rootless install's `cbb` names its control socket in an error by the runtime directory
-  (`$XDG_RUNTIME_DIR/cbb/control.sock`) when the session sets none, not by the user's number.
+- A rootless install's `cbb` and its service name the control socket in an error by the runtime
+  directory (`$XDG_RUNTIME_DIR/cbb/control.sock`) when the session sets none, not by the user's
+  number.
 - An invitation says the time it is valid until as a date, `2026-12-09 14:00`.
 - This device always comes first among the tiles; arranging the tiles no longer moves it. The
   Mac, iPhone and iPad apps label it **This device**.

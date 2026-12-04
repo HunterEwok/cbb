@@ -10,6 +10,7 @@ fn config(dir: &Path, peers: Vec<SocketAddr>) -> Config {
     Config {
         state_dir: dir.to_path_buf(),
         socket: dir.join("cbb.sock"),
+        socket_name: dir.join("cbb.sock").display().to_string(),
         name: "test".into(),
         peers,
         mdns: false,

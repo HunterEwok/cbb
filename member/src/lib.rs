@@ -954,6 +954,7 @@ fn cmd_service(g: &Global, args: &[String]) -> Result<()> {
     let mut cfg = service::Config {
         state_dir: g.state.clone(),
         socket: g.socket.clone(),
+        socket_name: g.socket_name.clone(),
         name: host_name(),
         peers: Vec::new(),
         mdns: true,
@@ -970,7 +971,10 @@ fn cmd_service(g: &Global, args: &[String]) -> Result<()> {
             // As the Go service takes them, after the command too (launchd's
             // plist and FreeBSD's rc script).
             Some("state") => cfg.state_dir = PathBuf::from(next()?),
-            Some("socket") => cfg.socket = PathBuf::from(next()?),
+            Some("socket") => {
+                cfg.socket = PathBuf::from(next()?);
+                cfg.socket_name = cfg.socket.display().to_string();
+            }
             Some("user") => run_user = Some(next()?),
             Some("peer") => cfg.peers.push(resolve(&next()?)?),
             Some("tunnel-via") => cfg.tunnel_via = Some(resolve(&next()?)?),
