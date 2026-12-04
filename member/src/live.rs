@@ -782,6 +782,24 @@ impl Peers for Live {
     }
 }
 
+impl Live {
+    /// Marks the hubs of list as this device knows them
+    /// (`control::Device::hub`), on a computer and a phone alike: with sync
+    /// away from home on, itself while it serves and every device whose hub
+    /// offer it keeps, which a hub command made a hub as much as the root's
+    /// hubs record; with it off, the devices the root's hubs record names,
+    /// as roster::devices left them. A phone never serves, so only the
+    /// offers count there.
+    pub fn mark_hubs(&self, list: &mut [crate::control::Device]) {
+        if let Some(a) = self.away().filter(|a| a.is_on()) {
+            let (serving, held) = (a.is_hub_now(), a.held_hubs());
+            for d in list {
+                d.hub = if d.this { serving } else { held.contains(&d.id) };
+            }
+        }
+    }
+}
+
 /// The first four bytes of a device ID in hex, as the log names a device.
 #[cfg_attr(not(feature = "tunnel"), allow(dead_code))]
 fn id_text4(id: &DeviceId) -> String {

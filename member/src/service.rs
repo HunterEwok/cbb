@@ -92,7 +92,7 @@ enum ToWatcher {
 struct Act {
     name: String,
     command: Vec<String>,
-    done: SyncSender<(String, String)>,
+    done: SyncSender<Injected>,
 }
 
 /// The quick actions in peer::may_take, as Go's targetAct.
@@ -111,7 +111,7 @@ struct Inject {
     keys: String,
     kind: String,
     name: String,
-    done: SyncSender<(String, String)>,
+    done: SyncSender<Injected>,
 }
 
 /// A grant lets the uinput helper press the keys of one remote paste for
@@ -128,7 +128,7 @@ struct Grant {
 }
 
 /// The pastes sent to a watcher that wait for its answer, by their seq.
-type Waiting = HashMap<u64, SyncSender<(String, String)>>;
+type Waiting = HashMap<u64, SyncSender<Injected>>;
 
 /// A watcher connected to the control socket.
 struct Watcher {
@@ -847,7 +847,7 @@ impl Service {
             if tx.try_send(ToWatcher::Act(a)).is_err() {
                 continue;
             }
-            let Ok((status, reason)) = answer.recv_timeout(crate::admin::ACTION_WAIT) else {
+            let Ok(Injected { status, reason, .. }) = answer.recv_timeout(crate::admin::ACTION_WAIT) else {
                 return Err(actions::Failure::Failed(Error::msg(cbb_core::en!("the agent did not answer"))));
             };
             match status.as_str() {
@@ -1125,18 +1125,18 @@ impl Service {
             // The grant ends with the session's answer.
             self.grants.lock().unwrap().remove(&keys);
             let reason = match answered {
-                Ok((status, _)) if status == "done" => {
-                    res.status = status;
+                Ok(i) if i.status == "done" => {
+                    res.status = i.status;
                     return res;
                 }
-                Ok((status, reason)) => {
-                    // The session's own refusals: a locked session or no
-                    // one at it is the one the sender can be told of.
-                    if reason.contains("locked") || reason.contains("logged in") {
-                        res.why = cbb_core::wire::why::LOCKED.into();
+                Ok(i) => {
+                    // The session's own refusal, with the catalogue's word
+                    // it sent, which the sender says in its language.
+                    if !i.why.is_empty() {
+                        res.why = i.why;
                     }
-                    res.status = status;
-                    reason
+                    res.status = i.status;
+                    i.reason
                 }
                 Err(RecvTimeoutError::Timeout) => {
                     if res.why.is_empty() {
@@ -1241,13 +1241,16 @@ impl Service {
                 continue;
             }
             let reason = match answer.recv_timeout(COPY_PASTE_WAIT) {
-                Ok((status, _)) if status == "done" => {
-                    res.status = status;
+                Ok(i) if i.status == "done" => {
+                    res.status = i.status;
                     return res;
                 }
-                Ok((status, reason)) => {
-                    res.status = status;
-                    reason
+                Ok(i) => {
+                    if !i.why.is_empty() {
+                        res.why = i.why;
+                    }
+                    res.status = i.status;
+                    i.reason
                 }
                 Err(RecvTimeoutError::Timeout) => {
                     res.why = cbb_core::wire::why::BUSY.into();
@@ -2080,13 +2083,27 @@ impl Service {
 }
 
 /// The status and reason of an injected answer, as a full member reads it.
-fn injected(h: &Header) -> (String, String) {
+fn injected(h: &Header) -> Injected {
     if h.error.is_empty() {
-        return ("done".into(), String::new());
+        return Injected { status: "done".into(), ..Default::default() };
     }
     let status = if h.refused { "refused" } else { "failed" };
     let reason = if h.detail.is_empty() { h.error.clone() } else { format!("{}: {}", h.error, h.detail) };
-    (status.into(), reason)
+    // Only a word of the catalogue goes on to the sender; a target's
+    // other word is none.
+    let why =
+        if h.refused && cbb_core::wire::why::ALL.contains(&h.why.as_str()) { h.why.clone() } else { String::new() };
+    Injected { status: status.into(), reason, why }
+}
+
+/// How a paste target or a session's action ended: done, refused or
+/// failed; the reason for the log and the sender's details; and the word
+/// of the catalogue a refusal is (`cbb_core::wire::why`), empty for none.
+#[derive(Debug, Default, Clone, PartialEq)]
+struct Injected {
+    status: String,
+    reason: String,
+    why: String,
 }
 
 /// The name of the group's device id, empty when unknown.

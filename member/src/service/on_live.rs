@@ -405,15 +405,7 @@ impl Service {
             &live.mesh.hellos(),
             uptime::wall_ms(),
         );
-        // A hub as this device knows (`control::Device::hub`): with sync
-        // away from home on, itself while it serves or a hub whose offer it
-        // keeps; with it off, a device the root's hubs record names.
-        if let Some(a) = live.away().filter(|a| a.is_on()) {
-            let (serving, held) = (a.is_hub_now(), a.held_hubs());
-            for d in &mut list {
-                d.hub = if d.this { serving } else { held.contains(&d.id) };
-            }
-        }
+        live.mark_hubs(&mut list);
         roster::reached(&mut list, &live.mesh);
         roster::actions(&mut list);
         list

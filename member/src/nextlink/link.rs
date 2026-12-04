@@ -1279,7 +1279,7 @@ mod tests {
         k.inject("hi", "paste", true, false).unwrap();
         let Ok(Msg::Keys(keys)) = rx.try_recv() else { panic!("no keys") };
         assert_eq!(keys, b"hi\r");
-        assert!(matches!(k.inject("", "type", false, false), Err(Fail::Refused(_))));
+        assert!(matches!(k.inject("", "type", false, false), Err(Fail::Refused { .. })));
         drop(rx);
         assert!(matches!(k.inject("x", "paste", false, false), Err(Fail::Failed(_))));
     }

@@ -762,6 +762,10 @@ impl Phone {
         // reaches is online through it (docs/protocol.md, section 4,
         // "Reach"), on every phone alike; and the devices that offered an
         // admin key wait for the root.
+        // A hub as the computers count it: one whose offer this phone
+        // keeps is a hub too, made so by a hub command and not only by the
+        // root's hubs record, so that its card offers "Stop being a hub".
+        l.mark_hubs(&mut devices);
         roster::reached(&mut devices, &l.mesh);
         roster::actions(&mut devices);
         devices

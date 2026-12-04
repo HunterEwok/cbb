@@ -154,6 +154,13 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- A phone shows a computer that a hub command made a hub as a hub, with **Stop being a hub**,
+  as the computers do, not only one the main device's hubs record names.
+- A remote paste the device refuses because it is locked, no one is at it, Enter is not allowed
+  or, on a Mac, the app may not press keys (Accessibility) now tells the sender what to do in
+  its language: the paste targets send the catalogue's word with the refusal.
+- Russian: keys in a security chip are «аппаратные ключи» in the apps, `cbb` and the guide;
+  Chinese: 硬件密钥.
 - The Mac app checks the answer of sync, mute and unmute sent to another device, and says when
   the device refused it, instead of saying it was done.
 - The iPhone sheets for adding a device, recovery, invitations and pasting fill to their edges.
