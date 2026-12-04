@@ -45,6 +45,11 @@ struct Status: Equatable {
     var ttlMS: Int64 = 300_000
     var secretTTLMS: Int64 = 60_000
     var notices: [Cbb_Api_V1_Notice] = []
+    /// Remote paste on this Mac (computer.paste_receive); nil in no group.
+    var paste: Cbb_Api_V1_ComputerPasteReceive?
+    /// The group's admins may make this Mac a hub while sync away from home
+    /// is off (computer.hub_allow).
+    var hubAllow = false
 
     init() {}
 
@@ -71,6 +76,8 @@ struct Status: Equatable {
         if g.copyTtlMs > 0 { ttlMS = Int64(clamping: g.copyTtlMs) }
         if g.secretTtlMs > 0 { secretTTLMS = Int64(clamping: g.secretTtlMs) }
         self.notices = notices
+        paste = s.hasPaste ? s.paste : nil
+        hubAllow = s.hubAllow
     }
 }
 

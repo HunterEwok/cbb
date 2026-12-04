@@ -497,6 +497,42 @@
 <context>
     <name>Errors</name>
     <message>
+        <source>%1 cannot be made a hub yet. On it, turn on Away from home, or allow it: Settings, Advanced, Can be made a hub.</source>
+        <translation>Aún no se puede convertir %1 en hub. Activa en él Fuera de casa, o permítelo: Ajustes, Avanzado, Puede ser un hub.</translation>
+    </message>
+    <message>
+        <source>%1 did not answer in time. Try again.</source>
+        <translation>%1 no respondió a tiempo. Inténtalo de nuevo.</translation>
+    </message>
+    <message>
+        <source>%1 does not have this command.</source>
+        <translation>%1 no tiene este comando.</translation>
+    </message>
+    <message>
+        <source>%1 does not take Enter or line breaks. Send one line, or allow Enter there: Settings, Advanced, Paste from other devices.</source>
+        <translation>%1 no acepta Intro ni saltos de línea. Envía una sola línea o permite Intro allí: Ajustes, Avanzado, Pegar desde otros dispositivos.</translation>
+    </message>
+    <message>
+        <source>%1 has no such quick action.</source>
+        <translation>%1 no tiene esa acción rápida.</translation>
+    </message>
+    <message>
+        <source>%1 is locked, or no one is at it. Unlock it and try again.</source>
+        <translation>%1 está bloqueado o no hay nadie en él. Desbloquéalo e inténtalo de nuevo.</translation>
+    </message>
+    <message>
+        <source>%1 refused it.</source>
+        <translation>%1 lo rechazó.</translation>
+    </message>
+    <message>
+        <source>%1 runs this quick action only for devices whose keys are in hardware.</source>
+        <translation>%1 ejecuta esta acción rápida solo para dispositivos cuyas claves están en hardware.</translation>
+    </message>
+    <message>
+        <source>%1 runs this quick action only for other devices.</source>
+        <translation>%1 ejecuta esta acción rápida solo para otros dispositivos.</translation>
+    </message>
+    <message>
         <source>Adding a device needs the admin PIN.</source>
         <translation>Añadir un dispositivo requiere el PIN de administrador.</translation>
     </message>
@@ -517,6 +553,14 @@
         <translation>No hay ninguna YubiKey conectada. Conéctala al puerto USB-C e inténtalo de nuevo.</translation>
     </message>
     <message>
+        <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
+        <translation>En %1 nada puede pegar ahora: nadie ha iniciado sesión o CBB no se está ejecutando allí.</translation>
+    </message>
+    <message>
+        <source>Only a text console is open on %1, and pasting into consoles is off there.</source>
+        <translation>En %1 solo hay abierta una consola de texto, y el pegado en consolas está desactivado allí.</translation>
+    </message>
+    <message>
         <source>Only an admin makes an invitation: an admin phone here, or cbb invite on an admin computer.</source>
         <translation>Solo un administrador crea invitaciones: un teléfono administrador aquí, o cbb invite en un ordenador administrador.</translation>
     </message>
@@ -527,6 +571,18 @@
     <message>
         <source>Only an admin of the group changes its devices.</source>
         <translation>Solo un administrador del grupo cambia sus dispositivos.</translation>
+    </message>
+    <message>
+        <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
+        <translation>Abre la app CBB en %1. En un Mac, permítela también en Ajustes del Sistema, Privacidad y seguridad, Accesibilidad.</translation>
+    </message>
+    <message>
+        <source>Remote paste is off on %1. Turn it on there: Settings, Advanced, Paste from other devices.</source>
+        <translation>El pegado remoto está desactivado en %1. Actívalo allí: Ajustes, Avanzado, Pegar desde otros dispositivos.</translation>
+    </message>
+    <message>
+        <source>Secrets are paused in the group until the main device decides.</source>
+        <translation>Los secretos están en pausa en el grupo hasta que decida el dispositivo principal.</translation>
     </message>
     <message>
         <source>Seven wrong PINs locked the admin key for good; the phone stays in the group as a member.</source>
@@ -553,6 +609,10 @@
         <translation>La app no puede usar la clave de administración de esta YubiKey. Usa la hoja impresa.</translation>
     </message>
     <message>
+        <source>The device</source>
+        <translation>El dispositivo</translation>
+    </message>
+    <message>
         <source>The device did not paste.</source>
         <translation>El dispositivo no pegó.</translation>
     </message>
@@ -563,6 +623,14 @@
     <message>
         <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
         <translation>El hub del grupo no respondió. Comprueba que la invitación sigue siendo válida y que el hub está encendido, y vuelve a intentarlo.</translation>
+    </message>
+    <message>
+        <source>The images or files did not reach %1. Try again.</source>
+        <translation>Las imágenes o los archivos no llegaron a %1. Inténtalo de nuevo.</translation>
+    </message>
+    <message>
+        <source>The main device must make %1 a hub first.</source>
+        <translation>Primero el dispositivo principal debe convertir %1 en hub.</translation>
     </message>
     <message>
         <source>The phone could not delete its key.</source>
@@ -675,6 +743,14 @@
     <message>
         <source>This phone's admin key predates the admin PIN. Leave the group and join it again.</source>
         <translation>La clave de administrador de este teléfono es anterior al PIN de administrador. Sal del grupo y vuelve a unirte.</translation>
+    </message>
+    <message>
+        <source>This quick action is off on %1. Its user turns it on there with sudo cbb action enable.</source>
+        <translation>Esta acción rápida está desactivada en %1. Su usuario la activa allí con sudo cbb action enable.</translation>
+    </message>
+    <message>
+        <source>Too many at once for %1. Wait a moment and try again.</source>
+        <translation>Demasiado a la vez para %1. Espera un momento e inténtalo de nuevo.</translation>
     </message>
     <message>
         <source>Two YubiKeys are plugged in. Leave only one and try again.</source>

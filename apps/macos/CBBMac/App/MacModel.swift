@@ -5,8 +5,9 @@ import CBBAPI
 import CBBModel
 import os
 import SwiftUI
+import UserNotifications
 
-private let log = Logger(subsystem: "tools.cbb.mac", category: "app")
+private let log = MacModel.log
 
 /// What the app knows of the service on this Mac: its status and the
 /// group's devices, read from the engine in the service (ServiceEngine)
@@ -39,6 +40,11 @@ final class MacModel: ObservableObject {
     @Published var askingAway = false
     /// Settings, a sheet on the window, which the menu bar item opens too.
     @Published var settingsShown = false
+    /// A click on a refusal's notification asks for the window, which the
+    /// menu bar item opens.
+    @Published var windowAsked = false
+
+    nonisolated static let log = Logger(subsystem: "tools.cbb.mac", category: "app")
     /// The Add a device sheet, which File, Add a Device (Command-N) opens
     /// too.
     @Published var addingShown = false
@@ -93,6 +99,9 @@ final class MacModel: ObservableObject {
     func start() {
         guard timer == nil else { return }
         pasteTarget.start()
+        Refusals.register()
+        RefusalAnswers.shared.model = self
+        UNUserNotificationCenter.current().delegate = RefusalAnswers.shared
         Task { await refresh() }
         timer = Timer.scheduledTimer(withTimeInterval: 4, repeats: true) { [weak self] _ in
             Task { await self?.refresh() }
@@ -121,6 +130,7 @@ final class MacModel: ObservableObject {
                 view = try await engine.ask(.devicesView(.init()), "devices.view") { if case let .devicesView(v) = $0 { v } else { nil } }
             }
             show(status: Status(hello: hello, status: st, group: group, away: away, notices: notices), devices: list, view: view)
+            Refusals.notify(notices, names: Dictionary(list.map { ($0.id.hex, $0.displayName.isEmpty ? $0.name : $0.displayName) }, uniquingKeysWith: { a, _ in a }))
             problem = nil
             if st.bug, bug == nil, !askingBug { await askBug() }
         } catch {
@@ -465,7 +475,7 @@ final class MacModel: ObservableObject {
                 s.device = Data(hex: d.id) ?? Data()
                 s.forwardOnly = forwardOnly
             }
-            try await engine.call(.awayServe(s))
+            try await refusing(d.name) { try await engine.call(.awayServe(s)) }
             return !d.isSelf && forwardOnly
                 ? String(localized: "It is a hub now that only passes the copies on, and reads none of them.")
                 : String(localized: "It is a hub now.")
@@ -479,7 +489,10 @@ final class MacModel: ObservableObject {
         var s = Cbb_Api_V1_AwayServe()
         (s.on, s.force) = (false, true)
         if !d.isSelf { s.device = Data(hex: d.id) ?? Data() }
-        await change(.awayServe(s), done: String(localized: "It is no hub any more."))
+        await act { [self] in
+            try await refusing(d.name) { try await engine.call(.awayServe(s)) }
+            return String(localized: "It is no hub any more.")
+        }
     }
 
     /// Takes the networks this Mac is on now as ones where the group is.
@@ -536,7 +549,7 @@ final class MacModel: ObservableObject {
         var c = Cbb_Api_V1_CommandSend()
         c.device = device
         c.command = on ? .syncOn(.init()) : .syncOff(.init())
-        await change(.commandSend(c), done: String(localized: "Sync is set."))
+        await send(c, done: String(localized: "Sync is set."))
     }
 
     /// Turns sync away from home on or off; on comes after the user's yes
@@ -603,7 +616,7 @@ final class MacModel: ObservableObject {
         var c = Cbb_Api_V1_CommandSend()
         c.device = device
         c.command = .mute(m)
-        await change(.commandSend(c), done: String(localized: "Muted: its copies do not reach the group."))
+        await send(c, done: String(localized: "Muted: its copies do not reach the group."))
     }
 
     func unmute(_ id: String) async {
@@ -613,7 +626,7 @@ final class MacModel: ObservableObject {
         var c = Cbb_Api_V1_CommandSend()
         c.device = device
         c.command = .unmute(.init())
-        await change(.commandSend(c), done: String(localized: "Unmuted: its copies reach the group again."))
+        await send(c, done: String(localized: "Unmuted: its copies reach the group again."))
     }
 
     /// A pairing window as the sheet shows it: its six digits, which a new
@@ -731,6 +744,47 @@ final class MacModel: ObservableObject {
     func cancelJoin() {
         guard let p = processes[.join] else { return }
         Task { await close(p) }
+    }
+
+    func showWindow() { windowAsked = true }
+
+    /// Remote paste on this Mac (computer.paste_receive), which the service
+    /// asks the user to confirm; enter and console keep what they were
+    /// unless given.
+    func setPaste(_ on: Bool, enter: Bool? = nil, console: Bool? = nil) async {
+        let now = status?.paste ?? Cbb_Api_V1_ComputerPasteReceive()
+        var p = now
+        p.on = on
+        if let enter { p.enter = enter }
+        if let console { p.console = console }
+        await change(.computerPasteReceive(p), done: "")
+    }
+
+    /// Whether the group's admins may make this Mac a hub while sync away
+    /// from home is off (computer.hub_allow), which the service asks the
+    /// user to confirm.
+    func setHubAllow(_ on: Bool) async {
+        var a = Cbb_Api_V1_ComputerHubAllow()
+        a.on = on
+        await change(.computerHubAllow(a), done: "")
+    }
+
+    /// Allow on a refusal, in the window or its notification: turns its
+    /// switch on (the service then forgets the refusal), or opens the
+    /// Accessibility settings for app_closed.
+    func lift(why: String, notice id: String) async {
+        switch Refusals.lift(why) {
+        case .paste?: await setPaste(true)
+        case .enter?: await setPaste(true, enter: true)
+        case .console?: await setPaste(true, console: true)
+        case .hub?: await setHubAllow(true)
+        case .accessibility?:
+            allowPaste()
+            var d = Cbb_Api_V1_GroupDismiss()
+            d.id = id
+            await change(.groupDismiss(d), done: "")
+        case nil: showWindow()
+        }
     }
 
     /// Hides the group's notice on this Mac, as a phone's user hides it.
@@ -874,6 +928,46 @@ final class MacModel: ObservableObject {
     // MARK: Actions
 
     /// Sends op, which changes something, and says done.
+    /// A device refused a command (docs/protocol.md, section 15): why is
+    /// the catalogue's word the app gives advice for (docs/reference/errors.md,
+    /// "Refused commands"), empty for one it does not know; reason is the
+    /// device's own text, for the log; device is its name.
+    struct CommandRefused: Error {
+        let why: String
+        let reason: String
+        let device: String
+    }
+
+    /// Sends a command to another device; one it refused or that did not
+    /// reach it is the message.
+    private func send(_ c: Cbb_Api_V1_CommandSend, done: String) async {
+        let name = devices.first { $0.id == c.device.hex }?.name ?? ""
+        await act { [self] in
+            let r = try await refusing(name) {
+                try await engine.ask(.commandSend(c), "command.send") { if case let .commandSend(r) = $0 { r } else { nil } }
+            }
+            switch r.status {
+            case .done: return done
+            case .failedToReach:
+                throw ApiFailure(code: "command/unreached", kind: .failed,
+                                 message: String(localized: "The command did not reach the device. Try again when it is online."),
+                                 details: r.reason)
+            default: throw CommandRefused(why: r.why, reason: r.reason, device: name)
+            }
+        }
+    }
+
+    /// Runs work, with the service's refusal of a command for device
+    /// (the error code command/<word>) as CommandRefused.
+    private func refusing<T>(_ device: String, _ work: () async throws -> T) async throws -> T {
+        do {
+            return try await work()
+        } catch let f as ApiFailure where f.code.hasPrefix("command/") && f.code != "command/unreached" {
+            let word = String(f.code.dropFirst("command/".count))
+            throw CommandRefused(why: word == "refused" ? "" : word, reason: f.error.details, device: device)
+        }
+    }
+
     private func change(_ op: ApiRequest.OneOf_Op, done: String) async {
         await act { [self] in
             try await engine.call(op)
@@ -920,6 +1014,33 @@ final class MacModel: ObservableObject {
         return details ? text + "\n\n" + detail : text
     }
 
+    /// What to do about a command a device refused, by the catalogue's
+    /// word (docs/reference/errors.md, "Refused commands"); the device's own
+    /// text goes to the log and the error details.
+    nonisolated static func refusal(_ why: String, on device: String) -> String {
+        let d = device.isEmpty ? String(localized: "The device") : device
+        switch why {
+        case "paste_off": return String(localized: "Remote paste is off on \(d). Turn it on there: Settings, Advanced, Paste from other devices.")
+        case "enter_off": return String(localized: "\(d) does not take Enter or line breaks. Send one line, or allow Enter there: Settings, Advanced, Paste from other devices.")
+        case "console_off": return String(localized: "Only a text console is open on \(d), and pasting into consoles is off there.")
+        case "app_closed": return String(localized: "Open the CBB app on \(d). On a Mac, also allow it in System Settings, Privacy & Security, Accessibility.")
+        case "no_target": return String(localized: "Nothing on \(d) can paste now: no one is signed in, or CBB does not run there.")
+        case "locked": return String(localized: "\(d) is locked, or no one is at it. Unlock it and try again.")
+        case "busy": return String(localized: "\(d) did not answer in time. Try again.")
+        case "too_many": return String(localized: "Too many at once for \(d). Wait a moment and try again.")
+        case "secrets_stopped": return String(localized: "Secrets are paused in the group until the main device decides.")
+        case "copy_missing": return String(localized: "The images or files did not reach \(d). Try again.")
+        case "action_off": return String(localized: "This quick action is off on \(d). Its user turns it on there with sudo cbb action enable.")
+        case "action_missing": return String(localized: "\(d) has no such quick action.")
+        case "action_not_for_you": return String(localized: "\(d) runs this quick action only for other devices.")
+        case "action_key_in_file": return String(localized: "\(d) runs this quick action only for devices whose keys are in hardware.")
+        case "hub_off": return String(localized: "\(d) cannot be made a hub yet. On it, turn on Away from home, or allow it: Settings, Advanced, Can be made a hub.")
+        case "not_a_hub": return String(localized: "The main device must make \(d) a hub first.")
+        case "no_command": return String(localized: "\(d) does not have this command.")
+        default: return String(localized: "\(d) refused it.")
+        }
+    }
+
     nonisolated static func summary(_ error: Error) -> (String, String) {
         switch error {
         case Control.Failure.notRunning(let why):
@@ -928,6 +1049,8 @@ final class MacModel: ObservableObject {
             return (String(localized: "No permission to use the service: add your user to the _cbb group and log in again."), "EACCES")
         case Control.Failure.refused(let text, let detail):
             return (text, detail ?? String(reflecting: error))
+        case let r as CommandRefused:
+            return (refusal(r.why, on: r.device), "\(r.why): \(r.reason)")
         case let f as ApiFailure:
             return (f.message.isEmpty ? String(localized: "The service answered something unexpected.") : f.message, f.description)
         case Admin.Failure.noCommand:

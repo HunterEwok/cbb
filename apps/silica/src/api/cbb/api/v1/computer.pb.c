@@ -12,6 +12,12 @@ PB_BIND(cbb_api_v1_ComputerPasteReceive, cbb_api_v1_ComputerPasteReceive, AUTO)
 PB_BIND(cbb_api_v1_ComputerPasteReceiveResult, cbb_api_v1_ComputerPasteReceiveResult, AUTO)
 
 
+PB_BIND(cbb_api_v1_ComputerHubAllow, cbb_api_v1_ComputerHubAllow, AUTO)
+
+
+PB_BIND(cbb_api_v1_ComputerHubAllowResult, cbb_api_v1_ComputerHubAllowResult, AUTO)
+
+
 PB_BIND(cbb_api_v1_ComputerKeyboard, cbb_api_v1_ComputerKeyboard, AUTO)
 
 

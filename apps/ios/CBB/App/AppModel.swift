@@ -1686,6 +1686,33 @@ final class AppModel: ObservableObject {
         return details ? text + "\n\n" + detail : text
     }
 
+    /// What to do about a command a device refused, by the catalogue's
+    /// word (docs/reference/errors.md, "Refused commands"); the device's own
+    /// text goes to the log and the error details.
+    static func refusal(_ why: String, on device: String) -> String {
+        let d = device.isEmpty ? String(localized: "The device", bundle: .app) : device
+        switch why {
+        case "paste_off": return String(localized: "Remote paste is off on \(d). Turn it on there: Settings, Advanced, Paste from other devices.", bundle: .app)
+        case "enter_off": return String(localized: "\(d) does not take Enter or line breaks. Send one line, or allow Enter there: Settings, Advanced, Paste from other devices.", bundle: .app)
+        case "console_off": return String(localized: "Only a text console is open on \(d), and pasting into consoles is off there.", bundle: .app)
+        case "app_closed": return String(localized: "Open the CBB app on \(d). On a Mac, also allow it in System Settings, Privacy & Security, Accessibility.", bundle: .app)
+        case "no_target": return String(localized: "Nothing on \(d) can paste now: no one is signed in, or CBB does not run there.", bundle: .app)
+        case "locked": return String(localized: "\(d) is locked, or no one is at it. Unlock it and try again.", bundle: .app)
+        case "busy": return String(localized: "\(d) did not answer in time. Try again.", bundle: .app)
+        case "too_many": return String(localized: "Too many at once for \(d). Wait a moment and try again.", bundle: .app)
+        case "secrets_stopped": return String(localized: "Secrets are paused in the group until the main device decides.", bundle: .app)
+        case "copy_missing": return String(localized: "The images or files did not reach \(d). Try again.", bundle: .app)
+        case "action_off": return String(localized: "This quick action is off on \(d). Its user turns it on there with sudo cbb action enable.", bundle: .app)
+        case "action_missing": return String(localized: "\(d) has no such quick action.", bundle: .app)
+        case "action_not_for_you": return String(localized: "\(d) runs this quick action only for other devices.", bundle: .app)
+        case "action_key_in_file": return String(localized: "\(d) runs this quick action only for devices whose keys are in hardware.", bundle: .app)
+        case "hub_off": return String(localized: "\(d) cannot be made a hub yet. On it, turn on Away from home, or allow it: Settings, Advanced, Can be made a hub.", bundle: .app)
+        case "not_a_hub": return String(localized: "The main device must make \(d) a hub first.", bundle: .app)
+        case "no_command": return String(localized: "\(d) does not have this command.", bundle: .app)
+        default: return String(localized: "\(d) refused it.", bundle: .app)
+        }
+    }
+
     private static func summary(_ error: Error) -> String {
         if let f = error as? PendingGroup.Failure {
             return f == .notReady ? String(localized: "Adding a computer is not ready yet.", bundle: .app) : String(localized: "No computers connected.", bundle: .app)
@@ -1741,7 +1768,7 @@ final class AppModel: ObservableObject {
             }
         }
         if let r = error as? LiveGroup.CommandRefused {
-            return String(localized: "The computer refused: \(r.reason)", bundle: .app)
+            return refusal(r.why, on: r.device)
         }
         if let f = error as? Engine.Failure {
             // The core 0.6 tells a pairing's failures in words only.

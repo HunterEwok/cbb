@@ -686,7 +686,12 @@ impl Fake {
         } else {
             (api::CommandStatus::FailedToReach, "the device is offline".into())
         };
-        Ok(R::CommandSend(api::CommandSendResult { device: Some(d.r()), status: status as i32, reason }))
+        Ok(R::CommandSend(api::CommandSendResult {
+            device: Some(d.r()),
+            status: status as i32,
+            reason,
+            why: String::new(),
+        }))
     }
 
     fn clip(&self, op: Op) -> Answer {

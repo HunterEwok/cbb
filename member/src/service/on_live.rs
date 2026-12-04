@@ -342,6 +342,7 @@ impl Service {
             muted_until_ms: muted.filter(|l| *l > 0).map_or(0, |l| uptime::wall_ms() + l),
             sync_until_ms: live.board.sync().1,
             paste: self.paste_status(),
+            hub_allow: crate::huballow::on(&self.state_dir),
             keyboard: peripherals.as_ref().and_then(|p| p.keyboard.clone()),
             tvs: peripherals.map(|p| p.tvs).unwrap_or_default(),
             release: release.clone().unwrap_or_default(),
@@ -381,7 +382,9 @@ impl Service {
             let set = live.mesh.set();
             let set = set.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             facts.checkpoint_stuck = !set.stuck_checkpoints().is_empty();
-            crate::notices::of(&set, &me, uptime::wall_ms().max(0).unsigned_abs())
+            let mut n = crate::notices::of(&set, &me, uptime::wall_ms().max(0).unsigned_abs());
+            n.extend(self.refusals.notices(uptime::wall_ms()));
+            n
         };
         Status { why: cbb_core::why::diagnose(&facts, uptime::wall_ms()), notices, ..status }
     }
@@ -522,6 +525,9 @@ impl Service {
             }
             // A notice the user hid (`Status::notices`): the set keeps it
             // dismissed, on this device only.
+            "dismiss" if self.refusals.dismiss(&h.value) => {
+                Ok(control::reply(Header { done: true, ..Default::default() }, Vec::new()))
+            }
             "dismiss" => crate::notices::record_id(&h.value)
                 .ok_or_else(|| Error::msg("dismiss needs a notice's id"))
                 .and_then(|id| {

@@ -390,6 +390,9 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
             )?,
             none(),
         ),
+        Op::ComputerHubAllow(a) => {
+            (header("hub_allow", json!({ "name": a.on.map_or("", |on| if on { "on" } else { "off" }) }))?, none())
+        }
         Op::ComputerKeyboard(k) => {
             use api::computer_keyboard::Op as Kb;
             match k.op.as_ref().ok_or_else(|| need("Say what the keyboard does."))? {
@@ -616,7 +619,21 @@ impl cbb_engine::Engine for Conn {
                 } else {
                     K::Refused
                 };
-                let a = self.run(h, payload, kind)?;
+                let a = match self.run(h, payload, kind) {
+                    // The target refused: an answer with the catalogue's
+                    // word, as the phones' engine gives it.
+                    Err(e) if e.code.starts_with("command/") => {
+                        let Op::CommandSend(c) = &op else { return Err(e) };
+                        let why = e.code.trim_start_matches("command/");
+                        return Ok(R::CommandSend(api::CommandSendResult {
+                            device: Some(convert::device_ref(&hex(&c.device), "")),
+                            status: api::CommandStatus::RefusedByTarget as i32,
+                            reason: e.details,
+                            why: if why == "refused" { String::new() } else { why.to_string() },
+                        }));
+                    }
+                    r => r?,
+                };
                 self.answer_of(op, &a)
             }
         }
@@ -647,7 +664,12 @@ impl Conn {
         let op = h.op.clone();
         self.svc.request(&Message::new(h, payload)).map_err(|e| {
             (self.svc.log)(&format!("cbb: api: {op}: {}", e.for_log()));
-            service_error(&e, K::Refused)
+            // A device that refused a command with a word of the catalogue:
+            // the app says what to turn on there.
+            match e.find::<crate::commands::Refuse>() {
+                Some(r) if !r.0.is_empty() => error::command_refused(r.0, e.message()),
+                _ => service_error(&e, K::Refused),
+            }
         })
     }
 
@@ -717,6 +739,17 @@ impl Conn {
             update: convert::text(s.at("update")),
             update_command: convert::text(s.at("update_command")),
             bug: s.at("bug").as_bool().unwrap_or(false),
+            paste: s.at("paste").as_object().map(|_| {
+                let p = s.at("paste");
+                let on = |k: &str| p.at(k).as_bool().unwrap_or(false);
+                api::ComputerPasteReceive {
+                    on: on("on"),
+                    enter: on("enter"),
+                    console: on("console"),
+                    no_lock_check: on("no_lock_check"),
+                }
+            }),
+            hub_allow: s.at("hub_allow").as_bool().unwrap_or(false),
         }))
     }
 
@@ -873,6 +906,7 @@ impl Conn {
                 device: Some(convert::device_ref(&hex(&c.device), "")),
                 status: api::CommandStatus::Done as i32,
                 reason: String::new(),
+                why: String::new(),
             }),
             Op::ActionsSet(_) | Op::ActionsRemove(_) => self.actions(a.at("status"))?,
             Op::AwaySet(_) | Op::AwayServe(_) => R::Away(self.away(&self.status_json()?)),
@@ -891,6 +925,9 @@ impl Conn {
                     }),
                 })
             }
+            Op::ComputerHubAllow(_) => R::ComputerHubAllow(api::ComputerHubAllowResult {
+                on: a.at("status").at("hub_allow").as_bool().unwrap_or(false),
+            }),
             Op::ComputerKeyboard(_) => {
                 let k = a.at("status").at("keyboard");
                 let on = |key: &str| k.at(key).as_bool().unwrap_or(false);

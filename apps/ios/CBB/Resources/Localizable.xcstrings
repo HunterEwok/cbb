@@ -47,6 +47,52 @@
         }
       }
     },
+    "%@ cannot be made a hub yet. On it, turn on Away from home, or allow it: Settings, Advanced, Can be made a hub.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يمكن جعل %@ محورًا بعد. شغّل عليه «خارج المنزل»، أو اسمح بذلك: الإعدادات، متقدم، يمكن جعله محورًا."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no se puede convertir %@ en hub. Activa en él Fuera de casa, o permítelo: Ajustes, Avanzado, Puede ser un hub."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עדיין אי אפשר להפוך את %@ לרכזת. הפעילו בו את מחוץ לבית, או התירו זאת: הגדרות, מתקדם, אפשר להפוך לרכזת."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ को अभी हब नहीं बनाया जा सकता। उस पर घर से बाहर चालू करें, या अनुमति दें: सेटिंग्स, उन्नत, हब बनाया जा सकता है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ пока нельзя сделать хабом. Включите на нём «Вне дома» или разрешите это: Настройки, Расширенные, Можно сделать хабом."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ haiwezi kufanywa kitovu bado. Juu yake, washa Mbali na nyumbani, au ruhusu: Mipangilio, Ya kina, Inaweza kufanywa kitovu."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 现在还不能成为中心节点。请在那台设备上打开“离家”，或允许这样做：设置 > 高级 > 可设为中心节点。"
+          }
+        }
+      }
+    },
     "%@ could not be read.": {
       "localizations": {
         "ar": {
@@ -89,6 +135,144 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法读取 %@。"
+          }
+        }
+      }
+    },
+    "%@ did not answer in time. Try again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يُجب %@ في الوقت المناسب. حاول مرة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ no respondió a tiempo. Inténtalo de nuevo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ לא ענה בזמן. נסו שוב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ने समय पर जवाब नहीं दिया। फिर से कोशिश करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ не ответил вовремя. Попробуйте снова."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ haikujibu kwa wakati. Jaribu tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 没有及时回应。请重试。"
+          }
+        }
+      }
+    },
+    "%@ does not have this command.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ليس لدى %@ هذا الأمر."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ no tiene este comando."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ל־%@ אין את הפקודה הזו."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ के पास यह कमांड नहीं है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "У %@ нет такой команды."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ haina amri hii."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 没有这个命令。"
+          }
+        }
+      }
+    },
+    "%@ does not take Enter or line breaks. Send one line, or allow Enter there: Settings, Advanced, Paste from other devices.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يقبل %@ زر Enter ولا فواصل الأسطر. أرسل سطرًا واحدًا، أو اسمح بـEnter هناك: الإعدادات، متقدم، لصق من أجهزة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ no acepta Intro ni saltos de línea. Envía una sola línea o permite Intro allí: Ajustes, Avanzado, Pegar desde otros dispositivos."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ לא מקבל Enter או מעברי שורה. שלחו שורה אחת, או התירו Enter שם: הגדרות, מתקדם, הדבקה ממכשירים אחרים."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Enter या नई पंक्तियाँ नहीं लेता। एक पंक्ति भेजें, या वहाँ Enter की अनुमति दें: सेटिंग्स, उन्नत, दूसरे डिवाइसों से पेस्ट।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ не принимает Enter и переводы строк. Отправьте одну строку или разрешите Enter там: Настройки, Расширенные, Вставка с других устройств."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ haipokei Enter wala mistari mipya. Tuma mstari mmoja, au ruhusu Enter huko: Mipangilio, Ya kina, Bandika kutoka vifaa vingine."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 不接受回车或换行。请只发送一行，或在那台设备上允许回车：设置 > 高级 > 从其他设备粘贴。"
           }
         }
       }
@@ -139,6 +323,52 @@
         }
       }
     },
+    "%@ has no such quick action.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ليس لدى %@ إجراء سريع كهذا."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ no tiene esa acción rápida."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ל־%@ אין פעולה מהירה כזו."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ पर ऐसी कोई त्वरित क्रिया नहीं है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На %@ нет такого быстрого действия."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ haina kitendo cha haraka kama hicho."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 上没有这个快捷操作。"
+          }
+        }
+      }
+    },
     "%@ is an admin now.": {
       "localizations": {
         "ar": {
@@ -181,6 +411,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 现在是管理员。"
+          }
+        }
+      }
+    },
+    "%@ is locked, or no one is at it. Unlock it and try again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ مقفل، أو لا أحد يستخدمه. افتح قفله وحاول مرة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ está bloqueado o no hay nadie en él. Desbloquéalo e inténtalo de nuevo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ נעול, או שאף אחד לא נמצא לידו. בטלו את הנעילה ונסו שוב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ लॉक है, या उस पर कोई नहीं है। उसे अनलॉक करके फिर से कोशिश करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ заблокирован или за ним никого нет. Разблокируйте его и попробуйте снова."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ imefungwa, au hakuna mtu kwake. Ifungue kisha jaribu tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 已锁定，或没有人在使用。请解锁后重试。"
           }
         }
       }
@@ -319,6 +595,144 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 已把群组移到自己这里：现在它是群组的主设备。"
+          }
+        }
+      }
+    },
+    "%@ refused it.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رفض %@ ذلك."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ lo rechazó."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ סירב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ने इसे मना कर दिया।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ отказался это выполнить."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ imekataa."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 拒绝了。"
+          }
+        }
+      }
+    },
+    "%@ runs this quick action only for devices whose keys are in hardware.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ينفّذ %@ هذا الإجراء السريع فقط للأجهزة التي مفاتيحها في العتاد."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ejecuta esta acción rápida solo para dispositivos cuyas claves están en hardware."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ מבצע את הפעולה המהירה הזו רק עבור מכשירים שהמפתחות שלהם בחומרה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ यह त्वरित क्रिया केवल उन डिवाइसों के लिए चलाता है जिनकी कुंजियाँ हार्डवेयर में हैं।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ выполняет это быстрое действие только для устройств, чьи ключи хранятся в оборудовании."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ huendesha kitendo hiki cha haraka kwa vifaa ambavyo funguo zake ziko kwenye maunzi tu."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 只为密钥存放在硬件中的设备执行这个快捷操作。"
+          }
+        }
+      }
+    },
+    "%@ runs this quick action only for other devices.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ينفّذ %@ هذا الإجراء السريع لأجهزة أخرى فقط."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ejecuta esta acción rápida solo para otros dispositivos."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ מבצע את הפעולה המהירה הזו רק עבור מכשירים אחרים."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ यह त्वरित क्रिया केवल दूसरे डिवाइसों के लिए चलाता है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ выполняет это быстрое действие только для других устройств."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ huendesha kitendo hiki cha haraka kwa vifaa vingine tu."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 只为其他设备执行这个快捷操作。"
           }
         }
       }
@@ -12746,6 +13160,52 @@
         }
       }
     },
+    "Nothing on %@ can paste now: no one is signed in, or CBB does not run there.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا شيء على %@ يستطيع اللصق الآن: لم يسجّل أحد الدخول، أو أن CBB لا يعمل هناك."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En %@ nada puede pegar ahora: nadie ha iniciado sesión o CBB no se está ejecutando allí."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שום דבר ב־%@ לא יכול להדביק עכשיו: אף אחד לא מחובר, או ש־CBB לא פועל שם."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ पर अभी कुछ भी पेस्ट नहीं कर सकता: कोई साइन इन नहीं है, या वहाँ CBB नहीं चल रहा।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На %@ сейчас нечему вставить: никто не вошёл в систему или CBB там не запущен."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hakuna kitu kwenye %@ kinachoweza kubandika sasa: hakuna aliyeingia, au CBB haifanyi kazi huko."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 现在无法粘贴：没有人登录，或那里没有运行 CBB。"
+          }
+        }
+      }
+    },
     "Notification settings in iOS": {
       "localizations": {
         "ar": {
@@ -13620,6 +14080,52 @@
         }
       }
     },
+    "Only a text console is open on %@, and pasting into consoles is off there.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "على %@ وحدة تحكم نصية مفتوحة فقط، واللصق في وحدات التحكم متوقف هناك."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En %@ solo hay abierta una consola de texto, y el pegado en consolas está desactivado allí."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ב־%@ פתוח רק מסוף טקסט, וההדבקה למסופים כבויה שם."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ पर केवल टेक्स्ट कंसोल खुला है, और वहाँ कंसोल में पेस्ट बंद है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На %@ открыта только текстовая консоль, а вставка в консоли там выключена."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kwenye %@ kiweko cha maandishi pekee ndicho kimefunguliwa, na kubandika kwenye viweko kumezimwa huko."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 上只打开了文本控制台，而那里关闭了向控制台粘贴。"
+          }
+        }
+      }
+    },
     "Only an admin makes an invitation: an admin phone here, or cbb invite on an admin computer.": {
       "localizations": {
         "ar": {
@@ -13984,6 +14490,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "打开文件"
+          }
+        }
+      }
+    },
+    "Open the CBB app on %@. On a Mac, also allow it in System Settings, Privacy & Security, Accessibility.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افتح تطبيق CBB على %@. وعلى Mac، اسمح له أيضًا في إعدادات النظام، الخصوصية والأمن، تسهيلات الاستخدام."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre la app CBB en %@. En un Mac, permítela también en Ajustes del Sistema, Privacidad y seguridad, Accesibilidad."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתחו את אפליקציית CBB ב־%@. ב־Mac, התירו אותה גם בהגדרות המערכת, פרטיות ואבטחה, נגישות."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ पर CBB ऐप खोलें। Mac पर उसे सिस्टम सेटिंग्स, गोपनीयता और सुरक्षा, एक्सेसिबिलिटी में अनुमति भी दें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Откройте приложение CBB на %@. На Mac также разрешите его в Системных настройках, раздел «Конфиденциальность и безопасность», «Универсальный доступ»."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fungua programu ya CBB kwenye %@. Kwenye Mac, iruhusu pia katika Mipangilio ya Mfumo, Faragha na Usalama, Ufikivu."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在 %@ 上打开 CBB 应用。如果是 Mac，还要在“系统设置”>“隐私与安全性”>“辅助功能”中允许它。"
           }
         }
       }
@@ -15686,6 +16238,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "中继密钥，44 个字符"
+          }
+        }
+      }
+    },
+    "Remote paste is off on %@. Turn it on there: Settings, Advanced, Paste from other devices.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اللصق عن بُعد متوقف على %@. شغّله هناك: الإعدادات، متقدم، لصق من أجهزة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El pegado remoto está desactivado en %@. Actívalo allí: Ajustes, Avanzado, Pegar desde otros dispositivos."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ההדבקה מרחוק כבויה ב־%@. הפעילו אותה שם: הגדרות, מתקדם, הדבקה ממכשירים אחרים."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ पर रिमोट पेस्ट बंद है। उसे वहाँ चालू करें: सेटिंग्स, उन्नत, दूसरे डिवाइसों से पेस्ट।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На %@ выключена удалённая вставка. Включите её там: Настройки, Расширенные, Вставка с других устройств."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kubandika kwa mbali kumezimwa kwenye %@. Kuwashe huko: Mipangilio, Ya kina, Bandika kutoka vifaa vingine."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 上的远程粘贴已关闭。请在那台设备上打开：设置 > 高级 > 从其他设备粘贴。"
           }
         }
       }
@@ -17618,6 +18216,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "机密保留时长"
+          }
+        }
+      }
+    },
+    "Secrets are paused in the group until the main device decides.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الأسرار متوقفة مؤقتًا في المجموعة حتى يقرّر الجهاز الرئيسي."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los secretos están en pausa en el grupo hasta que decida el dispositivo principal."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הסודות מושהים בקבוצה עד שהמכשיר הראשי יחליט."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मुख्य डिवाइस के फ़ैसला करने तक समूह में सीक्रेट रुके हुए हैं।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Секреты в группе приостановлены, пока главное устройство не решит."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri zimesitishwa kwenye kikundi hadi kifaa kikuu kiamue."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群组中的机密已暂停，等待主设备决定。"
           }
         }
       }
@@ -21256,48 +21900,48 @@
         }
       }
     },
-    "The computer refused: %@": {
+    "The device": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "رفض الحاسوب: %@"
+            "value": "الجهاز"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El ordenador lo rechazó: %@"
+            "value": "El dispositivo"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "המחשב סירב: %@"
+            "value": "המכשיר"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "कंप्यूटर ने मना कर दिया: %@"
+            "value": "डिवाइस"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Компьютер отказался: %@"
+            "value": "Устройство"
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kompyuta ilikataa: %@"
+            "value": "Kifaa"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "电脑拒绝了：%@"
+            "value": "该设备"
           }
         }
       }
@@ -22958,6 +23602,52 @@
         }
       }
     },
+    "The images or files did not reach %@. Try again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم تصل الصور أو الملفات إلى %@. حاول مرة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las imágenes o los archivos no llegaron a %@. Inténtalo de nuevo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התמונות או הקבצים לא הגיעו אל %@. נסו שוב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "चित्र या फ़ाइलें %@ तक नहीं पहुँचीं। फिर से कोशिश करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изображения или файлы не дошли до %@. Попробуйте снова."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Picha au faili hazikufika kwenye %@. Jaribu tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "图片或文件没有送达 %@。请重试。"
+          }
+        }
+      }
+    },
     "The invitation is open until %@. Share its file only with the person who joins.": {
       "localizations": {
         "ar": {
@@ -23184,6 +23874,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "转发器的入口列表已过期。"
+          }
+        }
+      }
+    },
+    "The main device must make %@ a hub first.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يجب أن يجعل الجهاز الرئيسي %@ محورًا أولًا."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primero el dispositivo principal debe convertir %@ en hub."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המכשיר הראשי צריך קודם להפוך את %@ לרכזת."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मुख्य डिवाइस को पहले %@ को हब बनाना होगा।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сначала главное устройство должно сделать %@ хабом."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa kikuu lazima kwanza kifanye %@ kuwa kitovu."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主设备必须先把 %@ 设为中心节点。"
           }
         }
       }
@@ -26132,6 +26868,52 @@
         }
       }
     },
+    "This quick action is off on %@. Its user turns it on there with sudo cbb action enable.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذا الإجراء السريع متوقف على %@. يشغّله مستخدمه هناك بـsudo cbb action enable."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta acción rápida está desactivada en %@. Su usuario la activa allí con sudo cbb action enable."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הפעולה המהירה הזו כבויה ב־%@. המשתמש שלו מפעיל אותה שם עם sudo cbb action enable."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ पर यह त्वरित क्रिया बंद है। उसका उपयोगकर्ता उसे वहाँ sudo cbb action enable से चालू करता है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На %@ это быстрое действие выключено. Его пользователь включает его там командой sudo cbb action enable."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kitendo hiki cha haraka kimezimwa kwenye %@. Mtumiaji wake hukiwasha huko kwa sudo cbb action enable."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 上的这个快捷操作已关闭。由那台设备的用户用 sudo cbb action enable 打开。"
+          }
+        }
+      }
+    },
     "This wasn't me": {
       "localizations": {
         "ar": {
@@ -26450,6 +27232,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "要把群组移到群组中的另一台设备：在手机上，在设置中选择“把群组移到这部手机”并扫描二维码；在电脑上，运行 cbb recovery 并输入密钥。"
+          }
+        }
+      }
+    },
+    "Too many at once for %@. Wait a moment and try again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الكثير دفعة واحدة على %@. انتظر قليلًا وحاول مرة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demasiado a la vez para %@. Espera un momento e inténtalo de nuevo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יותר מדי בבת אחת עבור %@. חכו רגע ונסו שוב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ के लिए एक साथ बहुत ज़्यादा। थोड़ा रुककर फिर से कोशिश करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для %@ слишком много сразу. Подождите немного и попробуйте снова."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ni vingi mno kwa mara moja kwa %@. Subiri kidogo kisha jaribu tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同时发给 %@ 的太多了。请稍等片刻后重试。"
           }
         }
       }

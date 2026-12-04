@@ -19,6 +19,46 @@ pub(crate) fn is_usage(e: &Error) -> bool {
     e.message().starts_with("usage: ")
 }
 
+/// What to do about a command another device refused, by the catalogue's
+/// word (`cbb_core::wire::why`, docs/reference/errors.md, "Refused
+/// commands"), in the user's language; None for no word or one this cbb
+/// does not know, which keeps the device's own words.
+pub(crate) fn refusal(why: &str) -> Option<&'static str> {
+    use cbb_core::wire::why as w;
+    Some(match why {
+        w::PASTE_OFF => tr!(
+            "Remote paste is off on that device. Turn it on there: Settings, Advanced, Paste from other devices, or cbb paste-receive on."
+        ),
+        w::ENTER_OFF => tr!(
+            "That device does not take Enter or line breaks. Send one line, or allow Enter there: cbb paste-receive on -enter."
+        ),
+        w::CONSOLE_OFF => tr!(
+            "Only a text console is open on that device, and pasting into consoles is off there: cbb paste-receive on -console allows it."
+        ),
+        w::APP_CLOSED => tr!(
+            "Open the CBB app on that computer. On a Mac, also allow it in System Settings, Privacy & Security, Accessibility."
+        ),
+        w::NO_TARGET => tr!("Nothing on that device can paste now: no one is signed in, or CBB does not run there."),
+        w::LOCKED => tr!("That device is locked, or no one is at it. Unlock it and try again."),
+        w::BUSY => tr!("That device did not answer in time. Try again."),
+        w::TOO_MANY => tr!("Too many at once. Wait a moment and try again."),
+        w::SECRETS_STOPPED => tr!("Secrets are paused in the group until the main device decides."),
+        w::COPY_MISSING => tr!("The images or files did not reach that device. Try again."),
+        w::ACTION_OFF => {
+            tr!("This quick action is off on that device. Its user turns it on there with sudo cbb action enable.")
+        }
+        w::ACTION_MISSING => tr!("That device has no such quick action."),
+        w::ACTION_NOT_FOR_YOU => tr!("That device runs this quick action only for other devices."),
+        w::ACTION_KEY_IN_FILE => tr!("That device runs this quick action only for devices whose keys are in hardware."),
+        w::HUB_OFF => tr!(
+            "That computer cannot be made a hub yet. On it, turn on sync away from home, or allow it: sudo cbb global hub allow on."
+        ),
+        w::NOT_A_HUB => tr!("The main device must make that computer a hub first."),
+        w::NO_COMMAND => tr!("That device does not have this command."),
+        _ => return None,
+    })
+}
+
 /// Whether a command's only argument asks for its usage, which no device's
 /// name or ID can be taken for (Go's helpFlag).
 fn help_flag(a: &str) -> bool {

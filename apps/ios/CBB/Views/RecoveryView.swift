@@ -71,7 +71,7 @@ struct RecoverySheetView: View {
                 }
                 .padding(Tokens.spacingLarge)
             }
-            .background(AppBackground())
+            .sheetBackground()
             .navigationTitle(Text("Recovery key"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -731,9 +731,21 @@ export class AppModel {
     let failure = a.failure;
     // A command the device refused answers with its status and reason.
     const sent = a.ok?.commandSend;
+    const target = request.commandSend?.device ?? request.awayServe?.device;
+    const name = target !== null && target !== undefined ? this.member.nameOf(hex(target)) : '';
     if (failure === undefined && sent !== null && sent !== undefined && sent.status !== cbb.api.v1.CommandStatus.DONE) {
       const status = cbb.api.v1.CommandStatus[sent.status ?? 0] ?? String(sent.status ?? 0);
-      failure = new Failure(t('error_command_refused'), `${what}: ${status}: ${sent.reason ?? ''}`);
+      if (sent.status === cbb.api.v1.CommandStatus.REFUSED_BY_TARGET) {
+        failure = new Failure(refusal(sent.why ?? '', name), `${what}: ${status}: ${sent.why ?? ''}: ${sent.reason ?? ''}`);
+      } else {
+        failure = new Failure(t('error_command_refused'), `${what}: ${status}: ${sent.reason ?? ''}`);
+      }
+    }
+    // A hub command the computer refused: the engine's code command/<word>.
+    if (failure !== undefined && failure.code.startsWith('command/')) {
+      const word = failure.code.substring('command/'.length);
+      failure = new Failure(refusal(word === 'refused' ? '' : word, name), `${what}: ${failure.code}: ${failure.engineDetails}`,
+        failure.code, failure.engineDetails);
     }
     if (failure !== undefined) {
       if (quiet === true) {
@@ -956,3 +968,14 @@ export class AppModel {
 
 // The app's one model.
 export const app: AppModel = new AppModel();
+
+// What to do about a command a device refused, by the catalogue's word
+// (docs/reference/errors.md, "Refused commands"), with the device by name;
+// the device's own text goes to the log and the details.
+export function refusal(why: string, device: string): string {
+  const d = device.length > 0 ? device : t('refused_device');
+  const known = ['paste_off', 'enter_off', 'console_off', 'app_closed', 'no_target', 'locked', 'busy', 'too_many',
+    'secrets_stopped', 'copy_missing', 'action_off', 'action_missing', 'action_not_for_you', 'action_key_in_file',
+    'hub_off', 'not_a_hub', 'no_command'];
+  return t(known.includes(why) ? `refused_${why}` : 'refused_other', d);
+}

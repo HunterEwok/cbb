@@ -407,8 +407,8 @@ fn a_result_counts_only_from_the_device_commanded() {
     a.waiting.lock().unwrap().insert([1; 16], (stranger, tx));
     let (tx2, rx2) = mpsc::sync_channel(1);
     a.waiting.lock().unwrap().insert([2; 16], (b.device(), tx2));
-    assert!(b.send_to(&a.device(), result_frame(&[1; 16], &stranger, 1, "")));
-    assert!(b.send_to(&a.device(), result_frame(&[2; 16], &stranger, 1, "")));
+    assert!(b.send_to(&a.device(), result_frame(&[1; 16], &stranger, 1, "", "")));
+    assert!(b.send_to(&a.device(), result_frame(&[2; 16], &stranger, 1, "", "")));
     let r = rx2.recv_timeout(Duration::from_secs(10)).unwrap();
     assert_eq!((r.by, r.status), (b.device(), 1));
     assert!(rx.try_recv().is_err(), "a result came from a device not commanded");
@@ -458,6 +458,22 @@ fn a_results_reason_comes_cleaned() {
     assert_eq!(r.status, 3);
     // Each control character, escape and C1 too, is a space.
     assert_eq!(r.reason, "no [2Jway  here");
+    assert_eq!(r.why, "", "a failure carries no word");
+    a.close();
+    b.close();
+}
+
+#[test]
+fn a_refusals_word_reaches_the_sender() {
+    let (a, b) = two("word");
+    b.on_command(Box::new(|_| {
+        Err(crate::commands::refuse_as(cbb_core::wire::why::PASTE_OFF, "remote paste is off on this device"))
+    }));
+    connect(&a, &b);
+    until("the connection", || a.connected().contains(&b.device()));
+    let r = a.command(&root(), b.device(), cbb_core::commands::COMMAND_UNMUTE, None).unwrap();
+    assert_eq!(r.status, cbb_core::commands::STATUS_REFUSED);
+    assert_eq!((r.why.as_str(), r.reason.as_str()), ("paste_off", "remote paste is off on this device"));
     a.close();
     b.close();
 }

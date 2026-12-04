@@ -407,6 +407,49 @@ void App::manage(const QString &action, const QString &device, const QString &na
     runAdmin(action, device, build, nullptr);
 }
 
+// What to do about a command a device refused, by the catalogue's word
+// (docs/reference/errors.md, "Refused commands"), with the device by name.
+static QString refusal(const QString &why, const QString &name)
+{
+    const QString d = name.isEmpty() ? QCoreApplication::translate("Errors", "The device") : name;
+    const auto tr = [](const char *text) { return QCoreApplication::translate("Errors", text); };
+    if (why == QLatin1String("paste_off"))
+        return tr("Remote paste is off on %1. Turn it on there: Settings, Advanced, Paste from other devices.").arg(d);
+    if (why == QLatin1String("enter_off"))
+        return tr("%1 does not take Enter or line breaks. Send one line, or allow Enter there: Settings, Advanced, Paste from other devices.").arg(d);
+    if (why == QLatin1String("console_off"))
+        return tr("Only a text console is open on %1, and pasting into consoles is off there.").arg(d);
+    if (why == QLatin1String("app_closed"))
+        return tr("Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy & Security, Accessibility.").arg(d);
+    if (why == QLatin1String("no_target"))
+        return tr("Nothing on %1 can paste now: no one is signed in, or CBB does not run there.").arg(d);
+    if (why == QLatin1String("locked"))
+        return tr("%1 is locked, or no one is at it. Unlock it and try again.").arg(d);
+    if (why == QLatin1String("busy"))
+        return tr("%1 did not answer in time. Try again.").arg(d);
+    if (why == QLatin1String("too_many"))
+        return tr("Too many at once for %1. Wait a moment and try again.").arg(d);
+    if (why == QLatin1String("secrets_stopped"))
+        return tr("Secrets are paused in the group until the main device decides.");
+    if (why == QLatin1String("copy_missing"))
+        return tr("The images or files did not reach %1. Try again.").arg(d);
+    if (why == QLatin1String("action_off"))
+        return tr("This quick action is off on %1. Its user turns it on there with sudo cbb action enable.").arg(d);
+    if (why == QLatin1String("action_missing"))
+        return tr("%1 has no such quick action.").arg(d);
+    if (why == QLatin1String("action_not_for_you"))
+        return tr("%1 runs this quick action only for other devices.").arg(d);
+    if (why == QLatin1String("action_key_in_file"))
+        return tr("%1 runs this quick action only for devices whose keys are in hardware.").arg(d);
+    if (why == QLatin1String("hub_off"))
+        return tr("%1 cannot be made a hub yet. On it, turn on Away from home, or allow it: Settings, Advanced, Can be made a hub.").arg(d);
+    if (why == QLatin1String("not_a_hub"))
+        return tr("The main device must make %1 a hub first.").arg(d);
+    if (why == QLatin1String("no_command"))
+        return tr("%1 does not have this command.").arg(d);
+    return tr("%1 refused it.").arg(d);
+}
+
 void App::runAdmin(const QString &action, const QString &device, std::function<void(cbb_api_v1_Request &, Api::Arena &)> build,
                    std::function<void(const Api::Response &)> done)
 {
@@ -436,19 +479,21 @@ void App::runAdmin(const QString &action, const QString &device, std::function<v
         // A command the device refused answers with its reason.
         if (failure.isNull() && t.response->which_result == cbb_api_v1_Response_command_send_tag) {
             const cbb_api_v1_CommandSendResult &c = t.response->result.command_send;
-            if (c.status != cbb_api_v1_CommandStatus_DONE) {
-                const QString reason = Api::text(c.reason);
+            if (c.status == cbb_api_v1_CommandStatus_REFUSED_BY_TARGET) {
+                // What to do about it, by the catalogue's word; the device's
+                // own text goes to the log and the details.
+                const QString why = Api::text(c.why);
+                failure = Failure{refusal(why, m_node.deviceName(device)),
+                                  QStringLiteral("manage: refused: %1: %2").arg(why, Api::text(c.reason))};
+            } else if (c.status != cbb_api_v1_CommandStatus_DONE) {
                 failure = Failure{QCoreApplication::translate("Errors", "The device did not take the command."),
-                                  QStringLiteral("manage: status %1: %2").arg(int(c.status)).arg(reason)};
-                // Why a paste did not go in is the device's own word, such
-                // as remote paste being off there, which the user needs to
-                // see.
-                if (action == QStringLiteral("paste")) {
-                    failure.message = QCoreApplication::translate("Errors", "The device did not paste.");
-                    if (!reason.isEmpty())
-                        failure.message += QLatin1Char(' ') + reason;
-                }
+                                  QStringLiteral("manage: status %1: %2").arg(int(c.status)).arg(Api::text(c.reason))};
             }
+        }
+        // A hub command the computer refused: the engine's code command/<word>.
+        if (!failure.isNull() && failure.code.startsWith(QStringLiteral("command/"))) {
+            const QString word = failure.code.mid(int(sizeof("command/")) - 1);
+            failure.message = refusal(word == QStringLiteral("refused") ? QString() : word, m_node.deviceName(device));
         }
         if (!failure.isNull()) {
             show(Errors::shown(failure));

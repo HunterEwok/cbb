@@ -601,7 +601,9 @@ alongside the recovery heads that name them. Sets larger than 4096 records span 
 messages.
 
 `result` (t 10), response to a command; `status` is `1` done, `2` refused, `3` failed; `tunnel` is
-the hub's offer (section 11.3):
+the hub's offer (section 11.3); `why`, with a refusal, is a word of the message catalogue
+([errors](reference/errors.md#refused-commands)), which a receiver of an older version skips
+(section 9.1) and a sender reads as absent when it does not know it:
 
 | # | Field | Type | Needed |
 |---|---|---|---|
@@ -610,6 +612,7 @@ the hub's offer (section 11.3):
 | 4 | `status` | uint 1..3 | yes |
 | 5 | `reason` | text 1..256 | |
 | 6 | `tunnel` | map offer | |
+| 7 | `why` | text 1..32 | |
 
 `credentials` (t 11), blind credentials for one server identified by its TLS pin (one face per
 server, never shared across servers); field 3 carries per-period obfuscation settings that servers

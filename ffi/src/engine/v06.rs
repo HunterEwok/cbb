@@ -511,6 +511,9 @@ impl V06 {
             update: String::new(),
             update_command: String::new(),
             bug: s.bugs.waiting(),
+            // A phone receives no paste and is never a hub.
+            paste: None,
+            hub_allow: false,
         }))
     }
 
@@ -779,6 +782,7 @@ impl V06 {
                 device: Some(device_ref(&s.device_id(), &s.cfg.name)),
                 status: api::CommandStatus::Done as i32,
                 reason: String::new(),
+                why: String::new(),
             }));
         }
         let (action, args) = match c.command.ok_or_else(|| error::refused("api/args", "Say which command to send."))? {
@@ -814,6 +818,7 @@ impl V06 {
             device: Some(convert::named(&a)),
             status: status as i32,
             reason: a.at("reason").as_str().unwrap_or_default().into(),
+            why: a.at("why").as_str().filter(|w| cbb_core::wire::why::ALL.contains(w)).unwrap_or_default().into(),
         }))
     }
 
@@ -852,6 +857,12 @@ impl V06 {
                 let r = s.manage("hub", args, Kind::Failed)?;
                 if r.at("status").as_str() != Some("done") {
                     let reason = r.at("reason").as_str().unwrap_or_default();
+                    // A refusal with the catalogue's word, as the computers'
+                    // service gives it: the app says what to turn on there.
+                    let why = r.at("why").as_str().filter(|w| cbb_core::wire::why::ALL.contains(w));
+                    if let (Some("refused"), Some(why)) = (r.at("status").as_str(), why) {
+                        return Err(error::command_refused(why, reason));
+                    }
                     return Err(error::failed("commands/not_done", "The device did not become a hub.").details(reason));
                 }
                 R::Done(api::Done {})

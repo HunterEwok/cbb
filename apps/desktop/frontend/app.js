@@ -421,6 +421,15 @@ function renderAlerts(st) {
     const p = document.createElement("p");
     p.textContent = "ⓘ " + text;
     row.append(p);
+    // A refusal whose switch the user can turn on here: Allow.
+    if (n.kind === "refused" && ["paste_off", "enter_off", "console_off", "hub_off"].includes(n.args?.why)) {
+      const b = document.createElement("button");
+      b.className = "glass";
+      b.textContent = t("Allow");
+      b.disabled = state.busy;
+      b.onclick = () => act("Lift", n.args.why, n.id);
+      row.append(b);
+    }
     if (n.dismissable) {
       const b = document.createElement("button");
       b.className = "glass";
@@ -445,8 +454,25 @@ function noticeText(n) {
     case "ack_owed": return t("This computer has a removal to confirm; it does so with your next admin action.");
     case "frozen_holding": return t("The frozen admin %s holds removals back: unfreeze it or remove it.", device);
     case "checkpoint_stuck": return t("The main device's records wait for records no device has passed on.");
+    case "refused": return refusalText(a);
     case "returned_after_removal": return t("%s was removed before the main device changed, and counts again now: remove it again if it should not be in the group.", device);
     default: return null;
+  }
+}
+
+// A command this computer refused, as refusals.go words it for the
+// notification.
+function refusalText(a) {
+  const by = a.by ?? "";
+  switch (a.why) {
+    case "paste_off": return t("%s tried to paste here, and remote paste is off on this computer.", by);
+    case "enter_off": return t("%s tried to paste with Enter or line breaks, which this computer does not take.", by);
+    case "console_off": return t("%s tried to paste into a text console, and pasting into consoles is off on this computer.", by);
+    case "app_closed": return t("%s tried to paste here while the CBB app was closed. Keep it open to take pastes.", by);
+    case "hub_off": return t("%s tried to make this computer a hub, and admins may not do that here yet.", by);
+    case "action_off": return t("%s asked for a quick action that is off here. Turn it on with sudo cbb action enable.", by);
+    case "action_key_in_file": return t("%s asked for a quick action that runs here only for devices whose keys are in hardware.", by);
+    default: return t("This computer refused a command from %s.", by);
   }
 }
 
@@ -1097,6 +1123,15 @@ function renderSettings() {
   $("advanced").checked = !!s.advanced;
   $("advanced-box").hidden = !s.advanced;
   $("advanced-recovery").hidden = !state.status?.group;
+  // The service's switches for this computer, which it confirms with the
+  // user at each change.
+  const paste = state.status?.paste;
+  $("computer-box").hidden = !paste;
+  $("paste-on").checked = !!paste?.on;
+  $("paste-enter").checked = !!paste?.enter;
+  $("paste-enter-row").hidden = !paste?.on;
+  $("hub-allow").checked = !!state.status?.hub_allow;
+  for (const id of ["paste-on", "paste-enter", "hub-allow"]) $(id).disabled = state.busy;
   renderGroupSettings();
   $("details").checked = s.details ?? state.show_details;
   // Seven taps on the version show the switch, as on the phones; it stays
@@ -1618,6 +1653,9 @@ $("at-login").addEventListener("change", async (e) => {
   renderSettings();
 });
 $("advanced").addEventListener("change", (e) => saveSettings({ advanced: e.target.checked }));
+$("paste-on").addEventListener("change", (e) => act("SetPaste", e.target.checked, !!state.status?.paste?.enter, !!state.status?.paste?.console).then(renderSettings));
+$("paste-enter").addEventListener("change", (e) => act("SetPaste", true, e.target.checked, !!state.status?.paste?.console).then(renderSettings));
+$("hub-allow").addEventListener("change", (e) => act("SetHubAllow", e.target.checked).then(renderSettings));
 $("ttl").addEventListener("change", (e) => act("SetTTL", Number(e.target.value), 0).then(renderGroupSettings));
 $("secret-ttl").addEventListener("change", (e) => act("SetTTL", 0, Number(e.target.value)).then(renderGroupSettings));
 $("key-level").addEventListener("change", (e) => setKeyLevel(e.target.value));

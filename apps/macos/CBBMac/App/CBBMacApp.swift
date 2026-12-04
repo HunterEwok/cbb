@@ -99,6 +99,13 @@ struct TrayLabel: View {
     var body: some View {
         Image(model.trayImage)
             .onAppear { model.start() }
+            // A click on a refusal's notification asks for the window.
+            .onChange(of: model.windowAsked) { _, asked in
+                guard asked else { return }
+                model.windowAsked = false
+                openWindow(id: "main")
+                NSApp.activate(ignoringOtherApps: true)
+            }
             .onChange(of: model.status) { _, status in
                 guard !checked, let status else { return }
                 checked = true

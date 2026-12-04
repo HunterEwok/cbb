@@ -57,6 +57,19 @@ public class CommandSendResult(
     schemaIndex = 2,
   )
   public val reason: String = "",
+  /**
+   * For a refusal, the word of the message catalogue (cbb_core::wire::why,
+   * docs/reference/errors.md, "Refused commands"), from which the app gives
+   * its own advice and keeps the reason for the log and the details; empty
+   * when the target gave none, and the app shows the reason.
+   */
+  @field:WireField(
+    tag = 4,
+    adapter = "com.squareup.wire.ProtoAdapter#STRING",
+    label = WireField.Label.OMIT_IDENTITY,
+    schemaIndex = 3,
+  )
+  public val why: String = "",
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<CommandSendResult, Nothing>(ADAPTER, unknownFields) {
   @Deprecated(
@@ -72,6 +85,7 @@ public class CommandSendResult(
     if (device != other.device) return false
     if (status != other.status) return false
     if (reason != other.reason) return false
+    if (why != other.why) return false
     return true
   }
 
@@ -82,6 +96,7 @@ public class CommandSendResult(
       result = result * 37 + (device?.hashCode() ?: 0)
       result = result * 37 + status.hashCode()
       result = result * 37 + reason.hashCode()
+      result = result * 37 + why.hashCode()
       super.hashCode = result
     }
     return result
@@ -92,6 +107,7 @@ public class CommandSendResult(
     if (device != null) result += """device=$device"""
     result += """status=$status"""
     result += """reason=${sanitize(reason)}"""
+    result += """why=${sanitize(why)}"""
     return result.joinToString(prefix = "CommandSendResult{", separator = ", ", postfix = "}")
   }
 
@@ -99,8 +115,9 @@ public class CommandSendResult(
     device: DeviceRef? = this.device,
     status: CommandStatus = this.status,
     reason: String = this.reason,
+    why: String = this.why,
     unknownFields: ByteString = this.unknownFields,
-  ): CommandSendResult = CommandSendResult(device, status, reason, unknownFields)
+  ): CommandSendResult = CommandSendResult(device, status, reason, why, unknownFields)
 
   public companion object {
     @JvmField
@@ -123,6 +140,9 @@ public class CommandSendResult(
         if (value.reason != "") {
           size += ProtoAdapter.STRING.encodedSizeWithTag(3, value.reason)
         }
+        if (value.why != "") {
+          size += ProtoAdapter.STRING.encodedSizeWithTag(4, value.why)
+        }
         return size
       }
 
@@ -136,11 +156,17 @@ public class CommandSendResult(
         if (value.reason != "") {
           ProtoAdapter.STRING.encodeWithTag(writer, 3, value.reason)
         }
+        if (value.why != "") {
+          ProtoAdapter.STRING.encodeWithTag(writer, 4, value.why)
+        }
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: CommandSendResult) {
         writer.writeBytes(value.unknownFields)
+        if (value.why != "") {
+          ProtoAdapter.STRING.encodeWithTag(writer, 4, value.why)
+        }
         if (value.reason != "") {
           ProtoAdapter.STRING.encodeWithTag(writer, 3, value.reason)
         }
@@ -156,6 +182,7 @@ public class CommandSendResult(
         var device: DeviceRef? = null
         var status: CommandStatus = CommandStatus.COMMAND_STATUS_UNSPECIFIED
         var reason: String = ""
+        var why: String = ""
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
@@ -173,6 +200,7 @@ public class CommandSendResult(
               reader.addUnknownField(tag, FieldEncoding.VARINT, e.value.toLong())
             }
             3 -> reason = ProtoAdapter.STRING.decode(reader)
+            4 -> why = ProtoAdapter.STRING.decode(reader)
             else -> reader.readUnknownField(tag)
           }
         }
@@ -180,6 +208,7 @@ public class CommandSendResult(
           device = device,
           status = status,
           reason = reason,
+          why = why,
           unknownFields = unknownFields
         )
       }

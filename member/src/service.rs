@@ -200,6 +200,9 @@ struct Service {
     pastes: Mutex<remotepaste::Limiter>,
     /// The limits of quick actions per sender, as remote paste's.
     acts: Mutex<remotepaste::Limiter>,
+    /// The commands refused for a switch this computer's user can turn on,
+    /// which its app offers to turn on (refusals.rs).
+    refusals: crate::refusals::Refusals,
     pending: Mutex<Option<WriteReq>>, // a write decided while no watcher was connected
     /// The seq of the latest write: a copy of images or files fetched after
     /// a newer write is not written. A mutex, as 32-bit MIPS has no 64-bit
@@ -611,6 +614,7 @@ impl Service {
             next_watcher: AtomicUsize::new(0),
             pastes: Mutex::new(remotepaste::Limiter::default()),
             acts: Mutex::new(remotepaste::Limiter::default()),
+            refusals: crate::refusals::Refusals::default(),
             pending: Mutex::new(None),
             latest: Mutex::new(0),
             fetch_failed: Mutex::new(String::new()),
@@ -720,6 +724,7 @@ impl Service {
             by: String::new(),
             status: "refused".into(),
             reason: String::new(),
+            why: String::new(),
             tunnel: None,
         };
         match actions::load(&self.state_dir) {
@@ -728,13 +733,16 @@ impl Service {
                 res.reason = format!("reading the quick actions: {}", e.for_log());
             }
             Ok(set) if !set.has(&body.action) => {
+                res.why = cbb_core::wire::why::ACTION_MISSING.into();
                 res.reason = format!("this device has no action {:?}", body.action);
             }
             Ok(set) => {
                 let signer = signer();
-                if let Some(why) = actions::check(&set.get(&body.action), &signer) {
+                if let Some((word, why)) = actions::check(&set.get(&body.action), &signer) {
+                    res.why = word.into();
                     res.reason = why;
                 } else if !self.acts.lock().unwrap().allow(&from.key, uptime::wall_ms()) {
+                    res.why = cbb_core::wire::why::TOO_MANY.into();
                     res.reason = "too many actions: at most one a second and 30 a minute from one device".into();
                 } else {
                     res = self.run_action(body, &set.get(&body.action).command);
@@ -777,6 +785,7 @@ impl Service {
             by: String::new(),
             status: "done".into(),
             reason: String::new(),
+            why: String::new(),
             tunnel: None,
         };
         if body.action == actions::RESTART {
@@ -939,6 +948,7 @@ impl Service {
             by: String::new(),
             status: "refused".into(),
             reason: String::new(),
+            why: String::new(),
             tunnel: None,
         };
         match remotepaste::load(&self.state_dir) {
@@ -947,21 +957,25 @@ impl Service {
                 res.reason = format!("reading the remote paste settings: {}", e.for_log());
             }
             Ok(set) if !set.on => {
+                res.why = cbb_core::wire::why::PASTE_OFF.into();
                 res.reason = format!(
                     "remote paste is off on this device; its user turns it on there with {}cbb paste-receive on",
                     crate::rootless::sudo()
                 );
             }
             Ok(set) if body.enter && !set.enter => {
+                res.why = cbb_core::wire::why::ENTER_OFF.into();
                 res.reason = format!(
                     "this device takes pastes without Enter only; its user allows Enter with {}cbb paste-receive on -enter",
                     crate::rootless::sudo()
                 );
             }
             Ok(_) if body.paste_kind == "secret" && secrets_stopped => {
+                res.why = cbb_core::wire::why::SECRETS_STOPPED.into();
                 res.reason = "the group's records stop secrets until its root decides (cbb status says why)".into();
             }
             Ok(_) if !self.pastes.lock().unwrap().allow(&from.key, uptime::wall_ms()) => {
+                res.why = cbb_core::wire::why::TOO_MANY.into();
                 res.reason = "too many pastes: at most one a second and 30 a minute from one device".into();
             }
             Ok(set) if body.paste_kind == "media" => res = media(set),
@@ -1019,6 +1033,7 @@ impl Service {
             by: String::new(),
             status: "refused".into(),
             reason: String::new(),
+            why: String::new(),
             tunnel: None,
         };
         if text.is_empty() {
@@ -1031,6 +1046,7 @@ impl Service {
         // ask for it, which no target can tell. So a text with one needs the
         // user's leave for Enter on every target.
         if text.contains('\n') && !set.enter {
+            res.why = cbb_core::wire::why::ENTER_OFF.into();
             res.reason = format!(
                 "the text has a line break, which may run what comes before it, and this device takes pastes without Enter only; send it as one line, or its user allows Enter with {}cbb paste-receive on -enter",
                 crate::rootless::sudo()
@@ -1052,7 +1068,9 @@ impl Service {
             (targets, console)
         };
         if targets.is_empty() {
-            res.reason = no_target(console, set.console, cfg!(target_os = "macos")).into();
+            let (word, why) = no_target(console, set.console, cfg!(target_os = "macos"));
+            res.why = word.into();
+            res.reason = why.into();
             return res;
         }
         // Only the user at the screen takes them, and a secret only where
@@ -1060,6 +1078,7 @@ impl Service {
         let targets = match paste_takers(targets, body.paste_kind == "secret", peer::at_screen) {
             Ok(t) => t,
             Err(why) => {
+                res.why = cbb_core::wire::why::LOCKED.into();
                 res.reason = why.into();
                 return res;
             }
@@ -1095,10 +1114,20 @@ impl Service {
                     return res;
                 }
                 Ok((status, reason)) => {
+                    // The session's own refusals: a locked session or no
+                    // one at it is the one the sender can be told of.
+                    if reason.contains("locked") || reason.contains("logged in") {
+                        res.why = cbb_core::wire::why::LOCKED.into();
+                    }
                     res.status = status;
                     reason
                 }
-                Err(RecvTimeoutError::Timeout) => format!("the {target} target did not answer"),
+                Err(RecvTimeoutError::Timeout) => {
+                    if res.why.is_empty() {
+                        res.why = cbb_core::wire::why::BUSY.into();
+                    }
+                    format!("the {target} target did not answer")
+                }
                 Err(RecvTimeoutError::Disconnected) => {
                     res.status = "failed".into();
                     "the connection to the paste target closed".into()
@@ -1109,7 +1138,11 @@ impl Service {
             }
         }
         if reasons.is_empty() {
+            res.why = cbb_core::wire::why::BUSY.into();
             reasons.push("the paste targets here are busy; try again".into());
+        }
+        if res.status != "refused" {
+            res.why.clear();
         }
         res.reason = reasons.join("; ");
         res
@@ -1159,6 +1192,7 @@ impl Service {
             .map(|(_, uid, tx)| (uid, tx))
             .collect();
         if targets.is_empty() {
+            res.why = cbb_core::wire::why::NO_TARGET.into();
             res.reason = if text_only {
                 "the paste targets here take only text: tmux, a text console, the ZX Spectrum Next, or a desktop whose clipboard takes no images or files, or whose user is not at the screen"
             } else {
@@ -1199,7 +1233,10 @@ impl Service {
                     res.status = status;
                     reason
                 }
-                Err(RecvTimeoutError::Timeout) => "the desktop target did not answer".into(),
+                Err(RecvTimeoutError::Timeout) => {
+                    res.why = cbb_core::wire::why::BUSY.into();
+                    "the desktop target did not answer".into()
+                }
                 Err(RecvTimeoutError::Disconnected) => {
                     res.status = "failed".into();
                     "the connection to the paste target closed".into()
@@ -1259,6 +1296,28 @@ impl Service {
     /// cbb paste-receive on or off: only this device's own user turns
     /// remote paste on here; it turns it off on no
     /// other device.
+    /// Whether the group's admins may make this computer a hub while sync
+    /// away from home is off here (huballow.rs): on, off, or empty to read
+    /// it; only its own user sets it.
+    fn set_hub_allow(&self, h: &Header) -> Result<Message> {
+        match h.name.as_str() {
+            "" => {}
+            "on" | "off" => {
+                self.group()?;
+                let on = h.name == "on";
+                crate::huballow::save(&self.state_dir, crate::huballow::Settings { on })
+                    .map_err(|e| e.context("saving whether admins may make this computer a hub"))?;
+                if on {
+                    self.refusals.lifted(cbb_core::wire::why::HUB_OFF);
+                }
+                (self.log)(&format!("cbb: admins may {}make this computer a hub", if on { "" } else { "not " }));
+            }
+            n => return Err(Error::msg(format!("admins may make this computer a hub on or off, not {n:?}"))),
+        }
+        let status = Status { hub_allow: crate::huballow::on(&self.state_dir), ..Default::default() };
+        Ok(control::reply(Header { status: Some(status), ..Default::default() }, Vec::new()))
+    }
+
     fn set_receive(&self, h: &Header) -> Result<Message> {
         match h.name.as_str() {
             "on" | "off" => {}
@@ -1282,6 +1341,15 @@ impl Service {
             no_lock_check: h.no_lock_check,
         };
         remotepaste::save(&self.state_dir, set).map_err(|e| e.context("saving the remote paste settings"))?;
+        if set.on {
+            self.refusals.lifted(cbb_core::wire::why::PASTE_OFF);
+            if set.enter {
+                self.refusals.lifted(cbb_core::wire::why::ENTER_OFF);
+            }
+            if set.console {
+                self.refusals.lifted(cbb_core::wire::why::CONSOLE_OFF);
+            }
+        }
         (self.log)(&format!(
             "cbb: remote paste is {} here (enter {}, console {}, no lock check {})",
             h.name, set.enter, set.console, set.no_lock_check
@@ -1701,6 +1769,7 @@ impl Service {
             )),
             "status" => Ok(control::reply(Header { status: Some(self.status()?), ..Default::default() }, Vec::new())),
             "paste_receive" => self.set_receive(h),
+            "hub_allow" => self.set_hub_allow(h),
             "keyboard" | "remote" => {
                 let p = self.peripherals.serve(&h.op, h, &m.payload)?;
                 // With the paste targets, which a TV that pastes joins, as
@@ -2143,16 +2212,25 @@ fn paste_takers<T>(
 
 /// Why nothing pastes here: only a console its user did not allow, a Mac
 /// without the app, or no paste target at all.
-fn no_target(console_here: bool, consoles_allowed: bool, macos: bool) -> &'static str {
+fn no_target(console_here: bool, consoles_allowed: bool, macos: bool) -> (&'static str, &'static str) {
     if console_here && !consoles_allowed {
-        "only a text console is here, and its user did not allow consoles (sudo cbb paste-receive on -console)"
+        (
+            cbb_core::wire::why::CONSOLE_OFF,
+            "only a text console is here, and its user did not allow consoles (sudo cbb paste-receive on -console)",
+        )
     } else if macos {
         // Only the app pastes on a Mac, as Go's: macOS lets an app press
         // keys once its user allowed it in Accessibility, and the service
         // and its agent are not apps.
-        "a Mac pastes through the CBB app, and it is not open here; its user opens it and allows it in System Settings, Privacy & Security, Accessibility"
+        (
+            cbb_core::wire::why::APP_CLOSED,
+            "a Mac pastes through the CBB app, and it is not open here; its user opens it and allows it in System Settings, Privacy & Security, Accessibility",
+        )
     } else {
-        "nothing on this device can paste: no tmux or console helper of CBB, nor cbb next link, runs here"
+        (
+            cbb_core::wire::why::NO_TARGET,
+            "nothing on this device can paste: no tmux or console helper of CBB, nor cbb next link, runs here",
+        )
     }
 }
 
@@ -2277,10 +2355,10 @@ mod tests {
     /// user did not allow is named as such.
     #[test]
     fn why_nothing_pastes() {
-        assert!(super::no_target(false, false, true).contains("a Mac pastes through the CBB app"));
-        assert!(super::no_target(true, false, true).contains("did not allow consoles"));
-        assert!(super::no_target(false, false, false).contains("nothing on this device can paste"));
-        assert!(super::no_target(true, true, false).contains("nothing on this device can paste"));
+        assert!(super::no_target(false, false, true).1.contains("a Mac pastes through the CBB app"));
+        assert!(super::no_target(true, false, true).1.contains("did not allow consoles"));
+        assert!(super::no_target(false, false, false).1.contains("nothing on this device can paste"));
+        assert!(super::no_target(true, true, false).1.contains("nothing on this device can paste"));
     }
 
     use crate::sys::{UnixListener, UnixStream};

@@ -98,6 +98,7 @@ message Request {
     ComputerPasteReceive computer_paste_receive = 120;
     ComputerKeyboard computer_keyboard = 121;
     ComputerTv computer_tv = 122;
+    ComputerHubAllow computer_hub_allow = 123;
 
     HostFound host_found = 200;
     HostLost host_lost = 201;
@@ -190,6 +191,7 @@ message Response {
     ComputerPasteReceiveResult computer_paste_receive = 120;
     ComputerKeyboardResult computer_keyboard = 121;
     ComputerTvResult computer_tv = 122;
+    ComputerHubAllowResult computer_hub_allow = 123;
 
     HostListenResult host_listen = 200;
     HostWaitResult host_wait = 201;

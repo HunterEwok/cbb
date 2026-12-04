@@ -34,6 +34,11 @@ pub struct Header {
     /// The causes behind error, for debug mode; Go clients ignore it.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub details: String,
+    /// With error: the word of the catalogue a device refused a command
+    /// with (`cbb_core::wire::why`), for which cbb and the tray app say
+    /// what to turn on there.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub why: String,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub done: bool,
     /// cbb global on: the user agreed to what the warning says.
@@ -380,6 +385,10 @@ pub struct Status {
     /// Remote paste on this device; None when in no group.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub paste: Option<Paste>,
+    /// The group's admins may make this computer a hub while sync away
+    /// from home is off here (crate::huballow).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub hub_allow: bool,
     /// The Bluetooth keyboard, as Go's control.Keyboard, which cbb-helper
     /// gives; None where it was never turned on.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -854,7 +863,8 @@ pub fn partial(header: Header) -> Message {
 
 /// A failed request.
 pub fn failure(e: &Error) -> Message {
-    reply(Header { error: e.message().to_string(), details: e.details(), ..Default::default() }, Vec::new())
+    let why = e.find::<crate::commands::Refuse>().map(|r| r.0.to_string()).unwrap_or_default();
+    reply(Header { error: e.message().to_string(), details: e.details(), why, ..Default::default() }, Vec::new())
 }
 
 /// The names of the operations that the service dispatches on and that
@@ -929,7 +939,7 @@ pub fn is_admin(op: &str) -> bool {
 /// own sync on or off, which changes nothing for the group (design.md,
 /// "Sync on or off").
 pub fn needs_admin(h: &Header) -> bool {
-    !(h.op == "sync" && h.device.is_empty()) && is_admin(&h.op)
+    !(h.op == "sync" && h.device.is_empty()) && !(h.op == "hub_allow" && h.name.is_empty()) && is_admin(&h.op)
 }
 
 /// Whether op, done on this device itself, is one the service also takes

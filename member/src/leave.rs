@@ -80,6 +80,8 @@ pub const GROUP_FILES: &[&str] = &[
     "credentials.json",
     "server-keys.json",
     remotepaste::LOG_FILE,
+    // Admins of this group may make it a hub; the next group asks again.
+    crate::huballow::FILE,
     actions::LOG_FILE,
     crate::mute::FILE_NAME,
     // The log of the records signed in a group made before 0.6.

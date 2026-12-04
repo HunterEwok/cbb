@@ -146,8 +146,12 @@ impl Book {
 /// The cause of an error with which a member refuses a command it took
 /// (status refused: its user or its settings say no), as against one it
 /// failed to carry out.
+///
+/// It carries one of the words of `cbb_core::wire::why`, or none, which
+/// the result's field 7 passes on so the sender's app can say what to turn
+/// on here.
 #[derive(Debug)]
-pub struct Refuse;
+pub struct Refuse(pub &'static str);
 
 impl std::fmt::Display for Refuse {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -159,7 +163,13 @@ impl std::error::Error for Refuse {}
 
 /// The error that refuses a command, for why.
 pub fn refuse(why: impl Into<String>) -> Error {
-    Error::with(why, Refuse)
+    Error::with(why, Refuse(""))
+}
+
+/// The error that refuses a command for a switch of this device's own
+/// user, named by word (`cbb_core::wire::why`), with the reason for the log.
+pub fn refuse_as(word: &'static str, why: impl Into<String>) -> Error {
+    Error::with(why, Refuse(word))
 }
 
 /// A command taken: its type, ID, signer and opened orders.

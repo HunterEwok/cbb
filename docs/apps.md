@@ -274,11 +274,38 @@ each notice above the device list (under alerts on macOS and the tray app):
 | `frozen_holding` | `device` | no | A frozen admin is holding removals back until unfrozen or removed. |
 | `checkpoint_stuck` | none | no | A checkpoint is waiting for records that no peer has offered. |
 | `returned_after_removal` | `device`, `devices` | yes | A device removed before a main-device change counts again and can be removed again. |
+| `refused` | `why`, `by`, `at_ms`, `action` | yes | On a computer: it refused a command for a switch its user can turn on here ([Refused commands](#refused-commands)). |
 
 The phone apps also include UI text for `admins_silent` and `recovery_not_saved` if supplied.
 Dismissable notices show a **Hide** button that sends `dismiss` over the member or control socket
 without administrator elevation; non-dismissable notices stay until the condition clears. Unknown
 notice kinds are ignored.
+
+### Refused commands
+
+A device that refuses an admin's command answers with a word of the message catalogue
+([errors](reference/errors.md#refused-commands)), and the sending app shows, instead of the
+device's own words, what to do and where, with the device by name: for example "Remote paste is
+off on Desk. Turn it on there: Settings, Advanced, Paste from other devices." The device's reason
+goes to the app's log, and under the message only with **Show error details** on. The words are
+in `core/src/wire.rs` (`why`); each app keeps one text per word in `apps/l10n` (iPhone and Mac
+`AppModel.refusal` / `MacModel.refusal`, Android `AppModel.refusal` with `refused_*`, HarmonyOS
+`refusal` in `AppModel.ets`, Aurora `refusal` in `app.cpp`), and `cbb` in `member/src/cli.rs`,
+which the tray app shows as `cbb` prints it.
+
+On the refusing computer, a refusal its own user can lift (remote paste, Enter, the console, an
+app that was closed, a hub it may not become, a quick action that is off) is a notice of kind
+`refused` for an hour (`member/src/refusals.rs`, one per word and sender, at most 16). The Mac
+and tray apps show it with **Allow**, which turns the switch on (the service asks the user to
+confirm), and post it once as a system notification with the same **Allow**; turning the switch
+on, or **Hide**, ends it. Other refusals and every command carried out tell only the sender: an
+app notifies only what needs its user or matters, never routine work.
+
+The computers' **Advanced** settings hold the switches these words point to: **Paste from other
+devices** with **Enter and line breaks** (`computer.paste_receive`), on the Mac also
+**Accessibility**, and **Can be made a hub** (`computer.hub_allow`, `cbb global hub allow`): the
+group's admins may then make the computer a hub while sync away from home is off there, which
+turns it on. The app reads both from `engine.status` (`paste`, `hub_allow`).
 
 ### Changing the main device
 

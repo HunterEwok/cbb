@@ -38,6 +38,12 @@ func TestCbbFailed(t *testing.T) {
 	if e.msg != "no device named nope in the group" || !strings.Contains(e.detail, "Detail: dial unix") {
 		t.Errorf("cbbFailed = %+v", e)
 	}
+	// In debug mode the details follow the message: a refusal's advice
+	// stays the message, the device's own words go underneath.
+	e = cbbFailed("cbb: Remote paste is off on that device.\n  details: desk refused it: remote paste is off\n", "exit 1")
+	if e.msg != "Remote paste is off on that device." || !strings.Contains(e.detail, "remote paste is off") {
+		t.Errorf("cbbFailed with details = %+v", e)
+	}
 	if e := cbbFailed("  ", "exit 1"); e.msg != "exit 1" {
 		t.Errorf("cbbFailed with no output = %+v", e)
 	}

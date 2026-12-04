@@ -2749,7 +2749,14 @@ its user or settings say no, such as remote paste being off) or 3 `failed` (it t
 could not carry it out), and for the last two the reason. A refusal before the signature
 verifies gets no answer. The receiver writes the reason as the message carries it: each control
 character (C0, DEL, C1) a space, cut to 256 bytes at a character boundary; a reason that breaks
-this is dropped from the message, so the sender shows none. The sender takes a result only on the
+this is dropped from the message, so the sender shows none. A refusal may also carry field 7,
+`why`: a word of the message catalogue ([errors](reference/errors.md#refused-commands)), such
+as `paste_off` or `hub_off`, at most 32 bytes, from which every app says what to turn on there in
+its own language, while the reason goes to the log and the error details; a receiver that knows
+no word for its refusal leaves the field out, and a sender reads a word it does not know as no
+word (`core/src/wire.rs`, `why`). A computer keeps a refusal its own user can lift (remote paste,
+Enter, the console, an app that was closed, a hub it may not become, a quick action that is off)
+for an hour as a notice of kind `refused`, which its app shows with Allow. The sender takes a result only on the
 connection to the device it sent the command to, as that device's whatever its field 3 says. A
 `hub` command's `done` carries
 the new hub's offer. The sender gives up after 30 s; a sender that has no connection to the

@@ -132,6 +132,8 @@ pub struct CommandResult {
     /// 1 done, 2 refused, 3 failed.
     pub status: u64,
     pub reason: String,
+    /// For a refusal, a word of `cbb_core::wire::why`, or empty.
+    pub why: String,
 }
 
 /// A device's member connection of 0.6.
@@ -391,7 +393,7 @@ fn ping() -> Vec<u8> {
     frame::write(&Value::Map(vec![(frame::FIELD_T, Value::Uint(m::T_PING))]))
 }
 
-fn result_frame(id: &[u8; 16], by: &DeviceId, status: u64, reason: &str) -> Vec<u8> {
+fn result_frame(id: &[u8; 16], by: &DeviceId, status: u64, reason: &str, why: &str) -> Vec<u8> {
     let mut f = vec![
         (frame::FIELD_T, Value::Uint(cbb_core::msg::tables::T_RESULT)),
         (2, Value::Bytes(id)),
@@ -403,6 +405,9 @@ fn result_frame(id: &[u8; 16], by: &DeviceId, status: u64, reason: &str) -> Vec<
     let reason = cbb_core::wire::clean_reason(reason);
     if !reason.is_empty() {
         f.push((5, Value::Text(&reason)));
+    }
+    if !why.is_empty() {
+        f.push((7, Value::Text(why)));
     }
     frame::write(&Value::Map(f))
 }
@@ -2106,12 +2111,13 @@ impl Mesh {
                     None => Err(Error::msg("this device carries out no command")),
                 };
                 let f = match r {
-                    Ok(()) => result_frame(&t.id, &self.device(), 1, ""),
-                    Err(e) => {
-                        let status =
-                            if e.find::<commands::Refuse>().is_some() { cbb_core::commands::STATUS_REFUSED } else { 3 };
-                        result_frame(&t.id, &self.device(), status, &e.to_string())
-                    }
+                    Ok(()) => result_frame(&t.id, &self.device(), 1, "", ""),
+                    Err(e) => match e.find::<commands::Refuse>() {
+                        Some(r) => {
+                            result_frame(&t.id, &self.device(), cbb_core::commands::STATUS_REFUSED, &e.to_string(), r.0)
+                        }
+                        None => result_frame(&t.id, &self.device(), 3, &e.to_string(), ""),
+                    },
                 };
                 let _ = conn.tx.try_send(f);
             }
@@ -2150,6 +2156,13 @@ impl Mesh {
             by: conn.peer,
             status: v.get(4).and_then(Value::as_uint).unwrap_or(0),
             reason: v.get(5).and_then(Value::as_text).unwrap_or_default().to_string(),
+            // A word this device does not know is as none: the reason says it.
+            why: v
+                .get(7)
+                .and_then(Value::as_text)
+                .filter(|w| cbb_core::wire::why::ALL.contains(w))
+                .unwrap_or_default()
+                .to_string(),
         };
         let _ = tx.try_send(r);
     }

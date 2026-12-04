@@ -50,6 +50,11 @@ type Desk struct {
 	// acting holds the action running now; the next one waits for it.
 	acting sync.Mutex
 
+	// notes shows the refusals' notifications (refusals.go), nil until
+	// the app runs; notified are the notices shown so.
+	notes    notifier
+	notified map[string]bool
+
 	// windowPath is the file of the pairing window open now (admit.go),
 	// "" when none; windowCancelled whether the window closed it;
 	// windowSeen the one whose end windowEndsMs is.
@@ -226,6 +231,7 @@ func (d *Desk) refresh() {
 		return
 	}
 	d.problem, d.status, d.devices, d.arranged, d.custom = "", st, devices, items, custom
+	go d.notifyRefusals(st)
 }
 
 // request sends one request on its own connection and returns the answer

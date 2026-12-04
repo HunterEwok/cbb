@@ -165,6 +165,21 @@ struct SettingsView: View {
             }
             if advanced {
                 Section {
+                    // The service's switches: each change is confirmed by
+                    // this Mac's user, as the service asks.
+                    if model.inGroup, let paste = model.status?.paste {
+                        Toggle(isOn: Binding(get: { paste.on }, set: { on in Task { await model.setPaste(on) } })) {
+                            Text("Paste from other devices")
+                            Text("An admin's paste goes where this computer's keyboard focus is, while this app is open.")
+                        }
+                        .disabled(model.busy)
+                        if paste.on {
+                            Toggle(isOn: Binding(get: { paste.enter }, set: { on in Task { await model.setPaste(true, enter: on) } })) {
+                                Text("Enter and line breaks")
+                            }
+                            .disabled(model.busy)
+                        }
+                    }
                     LabeledContent {
                         if model.pasteAllowed {
                             Text("Allowed")
@@ -172,9 +187,16 @@ struct SettingsView: View {
                             Button { model.allowPaste() } label: { Text("Allow…") }
                         }
                     } label: {
-                        Text("Paste from other devices")
+                        Text("Accessibility")
                     }
-                    .help(Text("An admin's paste goes where this Mac's keyboard focus is, while this app is open. Turn it on with cbb paste-receive on."))
+                    .help(Text("CBB types an admin's paste with the keyboard, which macOS allows in System Settings, Privacy & Security, Accessibility."))
+                    if model.inGroup, model.status?.paste != nil {
+                        Toggle(isOn: Binding(get: { model.status?.hubAllow ?? false }, set: { on in Task { await model.setHubAllow(on) } })) {
+                            Text("Can be made a hub")
+                            Text("The group's admins may make this computer a hub even while Away from home is off here; that turns it on.")
+                        }
+                        .disabled(model.busy)
+                    }
                 } header: { Text("Advanced") }
                 if model.inGroup, model.isAdmin {
                     groupSection

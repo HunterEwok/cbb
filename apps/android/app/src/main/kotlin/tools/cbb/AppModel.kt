@@ -838,7 +838,7 @@ class AppModel(private val app: Context) {
             throw e
         } catch (e: LiveGroup.CommandRefused) {
             Log.e(TAG, app.getString(refused), e)
-            Note(refused, e.reason, error = true)
+            refusal(e)
         } catch (e: LiveGroup.NotConnected) {
             describe(e, R.string.error_no_answer)
         } catch (e: Exception) {
@@ -859,7 +859,7 @@ class AppModel(private val app: Context) {
             throw e
         } catch (e: LiveGroup.CommandRefused) {
             Log.e(TAG, app.getString(R.string.error_paste_refused), e)
-            Note(R.string.error_paste_refused, e.reason, error = true)
+            refusal(e)
         } catch (e: LiveGroup.NotConnected) {
             describe(e, R.string.error_no_answer)
         } catch (e: Exception) {
@@ -880,7 +880,7 @@ class AppModel(private val app: Context) {
             throw e
         } catch (e: LiveGroup.CommandRefused) {
             Log.e(TAG, app.getString(R.string.error_paste_refused), e)
-            Note(R.string.error_paste_refused, e.reason, error = true)
+            refusal(e)
         } catch (e: LiveGroup.NotConnected) {
             describe(e, R.string.error_no_answer)
         } catch (e: Exception) {
@@ -1040,7 +1040,7 @@ class AppModel(private val app: Context) {
             throw e
         } catch (e: LiveGroup.CommandRefused) {
             Log.e(TAG, app.getString(R.string.error_command_refused), e)
-            Note(R.string.error_command_refused, e.reason, error = true)
+            refusal(e)
         } catch (e: LiveGroup.NotConnected) {
             describe(e, R.string.error_no_answer)
         } catch (e: Exception) {
@@ -1059,7 +1059,7 @@ class AppModel(private val app: Context) {
             throw e
         } catch (e: LiveGroup.CommandRefused) {
             Log.e(TAG, app.getString(R.string.error_command_refused), e)
-            Note(R.string.error_command_refused, e.reason, error = true)
+            refusal(e)
         } catch (e: LiveGroup.NotConnected) {
             describe(e, R.string.error_no_answer)
         } catch (e: Exception) {
@@ -1242,6 +1242,37 @@ class AppModel(private val app: Context) {
 
 
     /** The message for an error, with the error itself below it when details are on. The error is logged either way. */
+    /**
+     * What to do about a command a device refused, by the catalogue's word
+     * (docs/reference/errors.md, "Refused commands"), with the device by
+     * name; the device's own text goes to the log, and under the message
+     * only with the error details on.
+     */
+    fun refusal(e: LiveGroup.CommandRefused): Note {
+        val name = devices.firstOrNull { it.id == e.device }?.name ?: app.getString(R.string.refused_device)
+        val text = when (e.why) {
+            "paste_off" -> R.string.refused_paste_off
+            "enter_off" -> R.string.refused_enter_off
+            "console_off" -> R.string.refused_console_off
+            "app_closed" -> R.string.refused_app_closed
+            "no_target" -> R.string.refused_no_target
+            "locked" -> R.string.refused_locked
+            "busy" -> R.string.refused_busy
+            "too_many" -> R.string.refused_too_many
+            "secrets_stopped" -> R.string.refused_secrets_stopped
+            "copy_missing" -> R.string.refused_copy_missing
+            "action_off" -> R.string.refused_action_off
+            "action_missing" -> R.string.refused_action_missing
+            "action_not_for_you" -> R.string.refused_action_not_for_you
+            "action_key_in_file" -> R.string.refused_action_key_in_file
+            "hub_off" -> R.string.refused_hub_off
+            "not_a_hub" -> R.string.refused_not_a_hub
+            "no_command" -> R.string.refused_no_command
+            else -> R.string.refused_other
+        }
+        return Note(text, if (settings.showsErrorDetails) e.message else null, error = true, args = listOf(name))
+    }
+
     fun describe(e: Exception, @StringRes text: Int = summary(e), log: Boolean = true): Note {
         if (log) Log.e(TAG, app.getString(text), e)
         return Note(text, if (settings.showsErrorDetails) e.toString() + (e.cause?.let { "\n" + it } ?: "") else null, error = true)

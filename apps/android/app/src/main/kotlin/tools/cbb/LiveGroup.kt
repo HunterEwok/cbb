@@ -121,7 +121,13 @@ import java.util.concurrent.atomic.AtomicReference
  */
 class LiveGroup(private val context: Context, private val file: File = defaultFile(context)) {
     /** A computer refused a command this phone sent it, for the reason it gave. */
-    class CommandRefused(val reason: String) : Exception(reason)
+    /**
+     * A device refused a command (docs/protocol.md, section 15): why is the
+     * catalogue's word the app gives advice for (docs/reference/errors.md,
+     * "Refused commands"), empty for one it does not know; reason is the
+     * device's own text, for the log; device is its ID in hex.
+     */
+    class CommandRefused(val reason: String, val why: String = "", val device: String = "") : Exception(if (why.isEmpty()) reason else "$why: $reason")
 
     /** The device a command or a fetch needs is not connected, nor is a hub that passes it on. */
     class NotConnected(message: String, cause: Throwable? = null) : Exception(message, cause)
@@ -1141,7 +1147,10 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             try {
                 call(Request(away_serve = AwayServe(device = id.decodeHex(), on = true)))
             } catch (e: Engine.Failure) {
-                if (e.code == "commands/not_done") throw CommandRefused(e.error.details.ifEmpty { e.error.message })
+                if (e.code == "commands/not_done" || e.code.startsWith("command/")) {
+                    val word = e.code.removePrefix("command/").takeIf { e.code.startsWith("command/") && it != "refused" } ?: ""
+                    throw CommandRefused(e.error.details.ifEmpty { e.error.message }, word, id)
+                }
                 throw e
             }
         }
@@ -1170,7 +1179,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         when (r?.status) {
             CommandStatus.DONE -> {}
             CommandStatus.FAILED_TO_REACH -> throw NotConnected(r.reason.ifEmpty { "the device is not connected" })
-            else -> throw CommandRefused(r?.reason?.ifEmpty { null } ?: "refused")
+            else -> throw CommandRefused(r?.reason?.ifEmpty { null } ?: "refused", r?.why.orEmpty(), device)
         }
     }
 

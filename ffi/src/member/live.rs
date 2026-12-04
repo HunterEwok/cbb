@@ -896,7 +896,7 @@ impl Phone {
                         _ => "failed",
                     };
                     return Ok(
-                        json!({ "device": id_text(&d.id), "name": d.name, "status": status, "reason": r.reason }),
+                        json!({ "device": id_text(&d.id), "name": d.name, "status": status, "reason": r.reason, "why": r.why }),
                     );
                 }
                 "relay" => {
@@ -1051,7 +1051,7 @@ impl Phone {
         if status == "done" && root {
             mesh.set_hub_forwarders(d.id, vec![cbb_member::faces::Server { pin: f.1, address: f.0 }])?;
         }
-        Ok(json!({ "device": id_text(&d.id), "name": d.name, "status": status, "reason": r.reason }))
+        Ok(json!({ "device": id_text(&d.id), "name": d.name, "status": status, "reason": r.reason, "why": r.why }))
     }
 
     /// Renews the group's server credentials with the root's key that a

@@ -61,6 +61,7 @@ pub mod hello;
 mod helper;
 #[cfg(feature = "tunnel")]
 mod hub;
+pub mod huballow;
 mod hubport;
 mod identity;
 mod interfaces;
@@ -83,6 +84,7 @@ mod nextimage;
 #[cfg(unix)]
 mod nextlink;
 pub mod notices;
+pub mod refusals;
 
 pub mod offered;
 pub mod orders;
@@ -1103,6 +1105,15 @@ pub(crate) fn open(g: &Global, h: &mut control::Header, payload: &[u8]) -> Resul
 pub(crate) fn check(m: control::Message) -> Result<control::Message> {
     if m.header.error.is_empty() {
         return Ok(m);
+    }
+    // A device that refused with a word of the catalogue: what to turn on
+    // there, with the device's own words underneath.
+    if let Some(advice) = cli::refusal(&m.header.why) {
+        let mut under = m.header.error;
+        if !m.header.details.is_empty() {
+            under = format!("{under}\n{}", m.header.details);
+        }
+        return Err(Error::with(advice, Detail(under)));
     }
     let e = Error::msg(m.header.error.clone());
     if m.header.details.is_empty() { Err(e) } else { Err(Error::with(m.header.error, Detail(m.header.details))) }

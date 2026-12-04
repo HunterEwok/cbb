@@ -286,7 +286,12 @@ Bluetooth keyboard.
   record and sends `away-off` (`Order::AwayOff`) to another device. `hub -on DEVICE
   -forward-only` on the root signs the device's record with `forward_only` first; an
   admin's is refused (D-122). Such a member takes the hub command, seals no
-  copies and refuses paste and action commands (`TestAloneForwardOnly`).
+  copies and refuses paste and action commands (`TestAloneForwardOnly`). A computer takes a hub command while sync
+  away from home is off only when its own user allowed it (`cbb global hub allow on`, the
+  apps' **Can be made a hub**, the file `hub-allow`, `member/src/huballow.rs`, gone on leave);
+  the command then turns sync away from home on. Otherwise it refuses with the word `hub_off`,
+  which the sender's app turns into advice, and keeps the refusal as a notice for its own user
+  (D-139).
 - **The server credentials.** `faces.rs` keeps the format's credentials
   (`blind::credential`, signed by `Credential::sign`): `server-credentials.cbor` keeps the
   current period's, checked against the set (the period by the current root, a server key

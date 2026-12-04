@@ -347,11 +347,19 @@ public class Response(
   )
   public val computer_tv: ComputerTvResult? = null,
   @field:WireField(
+    tag = 123,
+    adapter = "cbb.api.v1.ComputerHubAllowResult#ADAPTER",
+    jsonName = "computerHubAllow",
+    oneofName = "result",
+    schemaIndex = 40,
+  )
+  public val computer_hub_allow: ComputerHubAllowResult? = null,
+  @field:WireField(
     tag = 200,
     adapter = "cbb.api.v1.HostListenResult#ADAPTER",
     jsonName = "hostListen",
     oneofName = "result",
-    schemaIndex = 40,
+    schemaIndex = 41,
   )
   public val host_listen: HostListenResult? = null,
   @field:WireField(
@@ -359,7 +367,7 @@ public class Response(
     adapter = "cbb.api.v1.HostWaitResult#ADAPTER",
     jsonName = "hostWait",
     oneofName = "result",
-    schemaIndex = 41,
+    schemaIndex = 42,
   )
   public val host_wait: HostWaitResult? = null,
   @field:WireField(
@@ -367,7 +375,7 @@ public class Response(
     adapter = "cbb.api.v1.HostNewDeviceKeyResult#ADAPTER",
     jsonName = "hostNewDeviceKey",
     oneofName = "result",
-    schemaIndex = 42,
+    schemaIndex = 43,
   )
   public val host_new_device_key: HostNewDeviceKeyResult? = null,
   @field:WireField(
@@ -375,7 +383,7 @@ public class Response(
     adapter = "cbb.api.v1.HostSignDigestResult#ADAPTER",
     jsonName = "hostSignDigest",
     oneofName = "result",
-    schemaIndex = 43,
+    schemaIndex = 44,
   )
   public val host_sign_digest: HostSignDigestResult? = null,
   @field:WireField(
@@ -383,7 +391,7 @@ public class Response(
     adapter = "cbb.api.v1.HostQrReadResult#ADAPTER",
     jsonName = "hostQrRead",
     oneofName = "result",
-    schemaIndex = 44,
+    schemaIndex = 45,
   )
   public val host_qr_read: HostQrReadResult? = null,
   @field:WireField(
@@ -391,7 +399,7 @@ public class Response(
     adapter = "cbb.api.v1.HostCardResult#ADAPTER",
     jsonName = "hostCard",
     oneofName = "result",
-    schemaIndex = 45,
+    schemaIndex = 46,
   )
   public val host_card: HostCardResult? = null,
   @field:WireField(
@@ -399,7 +407,7 @@ public class Response(
     adapter = "cbb.api.v1.HostAttestStatusResult#ADAPTER",
     jsonName = "hostAttestStatus",
     oneofName = "result",
-    schemaIndex = 46,
+    schemaIndex = 47,
   )
   public val host_attest_status: HostAttestStatusResult? = null,
   @field:WireField(
@@ -407,7 +415,7 @@ public class Response(
     adapter = "cbb.api.v1.HostAttestVerifyResult#ADAPTER",
     jsonName = "hostAttestVerify",
     oneofName = "result",
-    schemaIndex = 47,
+    schemaIndex = 48,
   )
   public val host_attest_verify: HostAttestVerifyResult? = null,
   @field:WireField(
@@ -415,7 +423,7 @@ public class Response(
     adapter = "cbb.api.v1.HostPeriodResult#ADAPTER",
     jsonName = "hostPeriod",
     oneofName = "result",
-    schemaIndex = 48,
+    schemaIndex = 49,
   )
   public val host_period: HostPeriodResult? = null,
   @field:WireField(
@@ -423,7 +431,7 @@ public class Response(
     adapter = "cbb.api.v1.HostPushFaceResult#ADAPTER",
     jsonName = "hostPushFace",
     oneofName = "result",
-    schemaIndex = 49,
+    schemaIndex = 50,
   )
   public val host_push_face: HostPushFaceResult? = null,
   @field:WireField(
@@ -431,7 +439,7 @@ public class Response(
     adapter = "cbb.api.v1.HostPushKeyResult#ADAPTER",
     jsonName = "hostPushKey",
     oneofName = "result",
-    schemaIndex = 50,
+    schemaIndex = 51,
   )
   public val host_push_key: HostPushKeyResult? = null,
   @field:WireField(
@@ -439,7 +447,7 @@ public class Response(
     adapter = "cbb.api.v1.HostPushLimitsResult#ADAPTER",
     jsonName = "hostPushLimits",
     oneofName = "result",
-    schemaIndex = 51,
+    schemaIndex = 52,
   )
   public val host_push_limits: HostPushLimitsResult? = null,
   @field:WireField(
@@ -447,7 +455,7 @@ public class Response(
     adapter = "cbb.api.v1.HostPushRegistrationResult#ADAPTER",
     jsonName = "hostPushRegistration",
     oneofName = "result",
-    schemaIndex = 52,
+    schemaIndex = 53,
   )
   public val host_push_registration: HostPushRegistrationResult? = null,
   @field:WireField(
@@ -455,7 +463,7 @@ public class Response(
     adapter = "cbb.api.v1.HostPushRenewalsResult#ADAPTER",
     jsonName = "hostPushRenewals",
     oneofName = "result",
-    schemaIndex = 53,
+    schemaIndex = 54,
   )
   public val host_push_renewals: HostPushRenewalsResult? = null,
   @field:WireField(
@@ -463,7 +471,7 @@ public class Response(
     adapter = "cbb.api.v1.HostPushOpenResult#ADAPTER",
     jsonName = "hostPushOpen",
     oneofName = "result",
-    schemaIndex = 54,
+    schemaIndex = 55,
   )
   public val host_push_open: HostPushOpenResult? = null,
   @field:WireField(
@@ -471,7 +479,7 @@ public class Response(
     adapter = "cbb.api.v1.HostPushOpeningResult#ADAPTER",
     jsonName = "hostPushOpening",
     oneofName = "result",
-    schemaIndex = 55,
+    schemaIndex = 56,
   )
   public val host_push_opening: HostPushOpeningResult? = null,
   @field:WireField(
@@ -479,7 +487,7 @@ public class Response(
     adapter = "cbb.api.v1.HostBugOutboxResult#ADAPTER",
     jsonName = "hostBugOutbox",
     oneofName = "result",
-    schemaIndex = 56,
+    schemaIndex = 57,
   )
   public val host_bug_outbox: HostBugOutboxResult? = null,
   @field:WireField(
@@ -487,7 +495,7 @@ public class Response(
     adapter = "cbb.api.v1.HostReleaseCheckResult#ADAPTER",
     jsonName = "hostReleaseCheck",
     oneofName = "result",
-    schemaIndex = 57,
+    schemaIndex = 58,
   )
   public val host_release_check: HostReleaseCheckResult? = null,
   @field:WireField(
@@ -495,7 +503,7 @@ public class Response(
     adapter = "cbb.api.v1.HostReleaseNamedResult#ADAPTER",
     jsonName = "hostReleaseNamed",
     oneofName = "result",
-    schemaIndex = 58,
+    schemaIndex = 59,
   )
   public val host_release_named: HostReleaseNamedResult? = null,
   @field:WireField(
@@ -503,7 +511,7 @@ public class Response(
     adapter = "cbb.api.v1.HostReleaseHeldResult#ADAPTER",
     jsonName = "hostReleaseHeld",
     oneofName = "result",
-    schemaIndex = 59,
+    schemaIndex = 60,
   )
   public val host_release_held: HostReleaseHeldResult? = null,
   @field:WireField(
@@ -511,7 +519,7 @@ public class Response(
     adapter = "cbb.api.v1.HostReleaseWantedResult#ADAPTER",
     jsonName = "hostReleaseWanted",
     oneofName = "result",
-    schemaIndex = 60,
+    schemaIndex = 61,
   )
   public val host_release_wanted: HostReleaseWantedResult? = null,
   @field:WireField(
@@ -519,7 +527,7 @@ public class Response(
     adapter = "cbb.api.v1.HostReleaseUpdateWayResult#ADAPTER",
     jsonName = "hostReleaseUpdateWay",
     oneofName = "result",
-    schemaIndex = 61,
+    schemaIndex = 62,
   )
   public val host_release_update_way: HostReleaseUpdateWayResult? = null,
   @field:WireField(
@@ -527,14 +535,14 @@ public class Response(
     adapter = "cbb.api.v1.HostAdminConfirmResult#ADAPTER",
     jsonName = "hostAdminConfirm",
     oneofName = "result",
-    schemaIndex = 62,
+    schemaIndex = 63,
   )
   public val host_admin_confirm: HostAdminConfirmResult? = null,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<Response, Nothing>(ADAPTER, unknownFields) {
   init {
-    require(countNonNull(error, done, engine_hello, engine_status, settings, engine_bug, clip_send, clip_send_media, clip_current, clip_media, clip_button, standing, devices_list, devices_view, devices_display_name, devices_why, devices_add_watch, group_snapshot, group_notices, group_lifetimes, group_key_level, group_hardware_for_helpers, group_leave, members_remove, members_rights, admins_make, admins_freeze, admins_resolve, admins_take, command_send, actions_list, away, away_relays, process_open, process_state, process_read_invite, computer_paste_receive, computer_keyboard, computer_tv, host_listen, host_wait, host_new_device_key, host_sign_digest, host_qr_read, host_card, host_attest_status, host_attest_verify, host_period, host_push_face, host_push_key, host_push_limits, host_push_registration, host_push_renewals, host_push_open, host_push_opening, host_bug_outbox, host_release_check, host_release_named, host_release_held, host_release_wanted, host_release_update_way, host_admin_confirm) <= 1) {
-      "At most one of error, done, engine_hello, engine_status, settings, engine_bug, clip_send, clip_send_media, clip_current, clip_media, clip_button, standing, devices_list, devices_view, devices_display_name, devices_why, devices_add_watch, group_snapshot, group_notices, group_lifetimes, group_key_level, group_hardware_for_helpers, group_leave, members_remove, members_rights, admins_make, admins_freeze, admins_resolve, admins_take, command_send, actions_list, away, away_relays, process_open, process_state, process_read_invite, computer_paste_receive, computer_keyboard, computer_tv, host_listen, host_wait, host_new_device_key, host_sign_digest, host_qr_read, host_card, host_attest_status, host_attest_verify, host_period, host_push_face, host_push_key, host_push_limits, host_push_registration, host_push_renewals, host_push_open, host_push_opening, host_bug_outbox, host_release_check, host_release_named, host_release_held, host_release_wanted, host_release_update_way, host_admin_confirm may be non-null"
+    require(countNonNull(error, done, engine_hello, engine_status, settings, engine_bug, clip_send, clip_send_media, clip_current, clip_media, clip_button, standing, devices_list, devices_view, devices_display_name, devices_why, devices_add_watch, group_snapshot, group_notices, group_lifetimes, group_key_level, group_hardware_for_helpers, group_leave, members_remove, members_rights, admins_make, admins_freeze, admins_resolve, admins_take, command_send, actions_list, away, away_relays, process_open, process_state, process_read_invite, computer_paste_receive, computer_keyboard, computer_tv, computer_hub_allow, host_listen, host_wait, host_new_device_key, host_sign_digest, host_qr_read, host_card, host_attest_status, host_attest_verify, host_period, host_push_face, host_push_key, host_push_limits, host_push_registration, host_push_renewals, host_push_open, host_push_opening, host_bug_outbox, host_release_check, host_release_named, host_release_held, host_release_wanted, host_release_update_way, host_admin_confirm) <= 1) {
+      "At most one of error, done, engine_hello, engine_status, settings, engine_bug, clip_send, clip_send_media, clip_current, clip_media, clip_button, standing, devices_list, devices_view, devices_display_name, devices_why, devices_add_watch, group_snapshot, group_notices, group_lifetimes, group_key_level, group_hardware_for_helpers, group_leave, members_remove, members_rights, admins_make, admins_freeze, admins_resolve, admins_take, command_send, actions_list, away, away_relays, process_open, process_state, process_read_invite, computer_paste_receive, computer_keyboard, computer_tv, computer_hub_allow, host_listen, host_wait, host_new_device_key, host_sign_digest, host_qr_read, host_card, host_attest_status, host_attest_verify, host_period, host_push_face, host_push_key, host_push_limits, host_push_registration, host_push_renewals, host_push_open, host_push_opening, host_bug_outbox, host_release_check, host_release_named, host_release_held, host_release_wanted, host_release_update_way, host_admin_confirm may be non-null"
     }
   }
 
@@ -588,6 +596,7 @@ public class Response(
     if (computer_paste_receive != other.computer_paste_receive) return false
     if (computer_keyboard != other.computer_keyboard) return false
     if (computer_tv != other.computer_tv) return false
+    if (computer_hub_allow != other.computer_hub_allow) return false
     if (host_listen != other.host_listen) return false
     if (host_wait != other.host_wait) return false
     if (host_new_device_key != other.host_new_device_key) return false
@@ -658,6 +667,7 @@ public class Response(
       result = result * 37 + (computer_paste_receive?.hashCode() ?: 0)
       result = result * 37 + (computer_keyboard?.hashCode() ?: 0)
       result = result * 37 + (computer_tv?.hashCode() ?: 0)
+      result = result * 37 + (computer_hub_allow?.hashCode() ?: 0)
       result = result * 37 + (host_listen?.hashCode() ?: 0)
       result = result * 37 + (host_wait?.hashCode() ?: 0)
       result = result * 37 + (host_new_device_key?.hashCode() ?: 0)
@@ -728,6 +738,7 @@ public class Response(
     if (computer_paste_receive != null) result += """computer_paste_receive=$computer_paste_receive"""
     if (computer_keyboard != null) result += """computer_keyboard=$computer_keyboard"""
     if (computer_tv != null) result += """computer_tv=$computer_tv"""
+    if (computer_hub_allow != null) result += """computer_hub_allow=$computer_hub_allow"""
     if (host_listen != null) result += """host_listen=$host_listen"""
     if (host_wait != null) result += """host_wait=$host_wait"""
     if (host_new_device_key != null) result += """host_new_device_key=$host_new_device_key"""
@@ -795,6 +806,7 @@ public class Response(
     computer_paste_receive: ComputerPasteReceiveResult? = this.computer_paste_receive,
     computer_keyboard: ComputerKeyboardResult? = this.computer_keyboard,
     computer_tv: ComputerTvResult? = this.computer_tv,
+    computer_hub_allow: ComputerHubAllowResult? = this.computer_hub_allow,
     host_listen: HostListenResult? = this.host_listen,
     host_wait: HostWaitResult? = this.host_wait,
     host_new_device_key: HostNewDeviceKeyResult? = this.host_new_device_key,
@@ -819,7 +831,7 @@ public class Response(
     host_release_update_way: HostReleaseUpdateWayResult? = this.host_release_update_way,
     host_admin_confirm: HostAdminConfirmResult? = this.host_admin_confirm,
     unknownFields: ByteString = this.unknownFields,
-  ): Response = Response(id, error, done, engine_hello, engine_status, settings, engine_bug, clip_send, clip_send_media, clip_current, clip_media, clip_button, standing, devices_list, devices_view, devices_display_name, devices_why, devices_add_watch, group_snapshot, group_notices, group_lifetimes, group_key_level, group_hardware_for_helpers, group_leave, members_remove, members_rights, admins_make, admins_freeze, admins_resolve, admins_take, command_send, actions_list, away, away_relays, process_open, process_state, process_read_invite, computer_paste_receive, computer_keyboard, computer_tv, host_listen, host_wait, host_new_device_key, host_sign_digest, host_qr_read, host_card, host_attest_status, host_attest_verify, host_period, host_push_face, host_push_key, host_push_limits, host_push_registration, host_push_renewals, host_push_open, host_push_opening, host_bug_outbox, host_release_check, host_release_named, host_release_held, host_release_wanted, host_release_update_way, host_admin_confirm, unknownFields)
+  ): Response = Response(id, error, done, engine_hello, engine_status, settings, engine_bug, clip_send, clip_send_media, clip_current, clip_media, clip_button, standing, devices_list, devices_view, devices_display_name, devices_why, devices_add_watch, group_snapshot, group_notices, group_lifetimes, group_key_level, group_hardware_for_helpers, group_leave, members_remove, members_rights, admins_make, admins_freeze, admins_resolve, admins_take, command_send, actions_list, away, away_relays, process_open, process_state, process_read_invite, computer_paste_receive, computer_keyboard, computer_tv, computer_hub_allow, host_listen, host_wait, host_new_device_key, host_sign_digest, host_qr_read, host_card, host_attest_status, host_attest_verify, host_period, host_push_face, host_push_key, host_push_limits, host_push_registration, host_push_renewals, host_push_open, host_push_opening, host_bug_outbox, host_release_check, host_release_named, host_release_held, host_release_wanted, host_release_update_way, host_admin_confirm, unknownFields)
 
   public companion object {
     @JvmField
@@ -875,6 +887,7 @@ public class Response(
         size += ComputerPasteReceiveResult.ADAPTER.encodedSizeWithTag(120, value.computer_paste_receive)
         size += ComputerKeyboardResult.ADAPTER.encodedSizeWithTag(121, value.computer_keyboard)
         size += ComputerTvResult.ADAPTER.encodedSizeWithTag(122, value.computer_tv)
+        size += ComputerHubAllowResult.ADAPTER.encodedSizeWithTag(123, value.computer_hub_allow)
         size += HostListenResult.ADAPTER.encodedSizeWithTag(200, value.host_listen)
         size += HostWaitResult.ADAPTER.encodedSizeWithTag(201, value.host_wait)
         size += HostNewDeviceKeyResult.ADAPTER.encodedSizeWithTag(210, value.host_new_device_key)
@@ -944,6 +957,7 @@ public class Response(
         ComputerPasteReceiveResult.ADAPTER.encodeWithTag(writer, 120, value.computer_paste_receive)
         ComputerKeyboardResult.ADAPTER.encodeWithTag(writer, 121, value.computer_keyboard)
         ComputerTvResult.ADAPTER.encodeWithTag(writer, 122, value.computer_tv)
+        ComputerHubAllowResult.ADAPTER.encodeWithTag(writer, 123, value.computer_hub_allow)
         HostListenResult.ADAPTER.encodeWithTag(writer, 200, value.host_listen)
         HostWaitResult.ADAPTER.encodeWithTag(writer, 201, value.host_wait)
         HostNewDeviceKeyResult.ADAPTER.encodeWithTag(writer, 210, value.host_new_device_key)
@@ -995,6 +1009,7 @@ public class Response(
         HostNewDeviceKeyResult.ADAPTER.encodeWithTag(writer, 210, value.host_new_device_key)
         HostWaitResult.ADAPTER.encodeWithTag(writer, 201, value.host_wait)
         HostListenResult.ADAPTER.encodeWithTag(writer, 200, value.host_listen)
+        ComputerHubAllowResult.ADAPTER.encodeWithTag(writer, 123, value.computer_hub_allow)
         ComputerTvResult.ADAPTER.encodeWithTag(writer, 122, value.computer_tv)
         ComputerKeyboardResult.ADAPTER.encodeWithTag(writer, 121, value.computer_keyboard)
         ComputerPasteReceiveResult.ADAPTER.encodeWithTag(writer, 120, value.computer_paste_receive)
@@ -1080,6 +1095,7 @@ public class Response(
         var computer_paste_receive: ComputerPasteReceiveResult? = null
         var computer_keyboard: ComputerKeyboardResult? = null
         var computer_tv: ComputerTvResult? = null
+        var computer_hub_allow: ComputerHubAllowResult? = null
         var host_listen: HostListenResult? = null
         var host_wait: HostWaitResult? = null
         var host_new_device_key: HostNewDeviceKeyResult? = null
@@ -1427,6 +1443,14 @@ public class Response(
               result_tag = 122
             }
 
+            123 -> run {
+              if (result_tag != 123) {
+                computer_hub_allow = null
+              }
+              computer_hub_allow = decodeMessageOrMerge(ComputerHubAllowResult.ADAPTER, reader, computer_hub_allow)
+              result_tag = 123
+            }
+
             200 -> run {
               if (result_tag != 200) {
                 host_listen = null
@@ -1655,6 +1679,7 @@ public class Response(
           computer_paste_receive = if (result_tag == 120) computer_paste_receive else null,
           computer_keyboard = if (result_tag == 121) computer_keyboard else null,
           computer_tv = if (result_tag == 122) computer_tv else null,
+          computer_hub_allow = if (result_tag == 123) computer_hub_allow else null,
           host_listen = if (result_tag == 200) host_listen else null,
           host_wait = if (result_tag == 201) host_wait else null,
           host_new_device_key = if (result_tag == 210) host_new_device_key else null,
@@ -1722,6 +1747,7 @@ public class Response(
         computer_paste_receive = value.computer_paste_receive?.let(ComputerPasteReceiveResult.ADAPTER::redact),
         computer_keyboard = value.computer_keyboard?.let(ComputerKeyboardResult.ADAPTER::redact),
         computer_tv = value.computer_tv?.let(ComputerTvResult.ADAPTER::redact),
+        computer_hub_allow = value.computer_hub_allow?.let(ComputerHubAllowResult.ADAPTER::redact),
         host_listen = value.host_listen?.let(HostListenResult.ADAPTER::redact),
         host_wait = value.host_wait?.let(HostWaitResult.ADAPTER::redact),
         host_new_device_key = value.host_new_device_key?.let(HostNewDeviceKeyResult.ADAPTER::redact),

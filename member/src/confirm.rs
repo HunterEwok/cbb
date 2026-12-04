@@ -73,7 +73,7 @@ pub const RIGHT_EACH: &str = "tools.cbb.admin.each";
 /// device here or by an invitation, joining a group, a hub and sync away
 /// from home, taking remote pastes, and pairing a Bluetooth keyboard or a
 /// TV's remote, which type what the group sends.
-pub const EACH_TIME: [&str; 17] = [
+pub const EACH_TIME: [&str; 18] = [
     op::NEW,
     op::LEAVE,
     op::TAKE_OVER,
@@ -89,6 +89,7 @@ pub const EACH_TIME: [&str; 17] = [
     "away",
     "hubs",
     "paste_receive",
+    "hub_allow",
     "keyboard",
     "remote",
 ];
@@ -291,7 +292,7 @@ impl Pace {
 /// Marks the prompts for the catalogs, which take what tr! names
 /// (l10n.rs, catalogs_are_complete).
 #[cfg(test)]
-fn _catalog_marks() -> [&'static str; 19] {
+fn _catalog_marks() -> [&'static str; 20] {
     [
         tr!("Confirm a change to your CBB group."),
         tr!("Confirm an important change to your CBB group: it cannot be undone."),
@@ -310,6 +311,7 @@ fn _catalog_marks() -> [&'static str; 19] {
         tr!("CBB: change sync away from home."),
         tr!("CBB: change the group's hubs."),
         tr!("CBB: change which devices may paste on this computer."),
+        tr!("CBB: change whether admins may make this computer a hub."),
         tr!("CBB: change this computer's Bluetooth keyboard."),
         tr!("CBB: change the TVs this computer is a remote of."),
     ]
@@ -348,6 +350,7 @@ pub fn op_prompt(op: &str) -> Option<&'static str> {
         "away" => "CBB: change sync away from home.",
         "hubs" => "CBB: change the group's hubs.",
         "paste_receive" => "CBB: change which devices may paste on this computer.",
+        "hub_allow" => "CBB: change whether admins may make this computer a hub.",
         "keyboard" => "CBB: change this computer's Bluetooth keyboard.",
         "remote" => "CBB: change the TVs this computer is a remote of.",
         _ => return None,
@@ -1692,6 +1695,7 @@ mod tests {
             "away",
             "hubs",
             "paste_receive",
+            "hub_allow",
             "keyboard",
             "remote",
         ] {

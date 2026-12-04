@@ -103,6 +103,9 @@ fn usage_text() -> String {
                                       (without addresses, the project's) or at these addresses;
                                       -forward-only (on the root) makes any computer that is no admin a
                                       hub that only passes the copies on, sealed, and reads none
+       cbb global hub allow [on|off]  whether the group's admins may make this computer a hub while sync
+                                      away from home is off here, which turns it on for that; only this
+                                      computer's own user sets it
        cbb global hub off [-on DEVICE] [-yes]
                                       stop being one of the group's hubs, or on an admin make DEVICE
                                       stop; its clients go to the next hub, and without one -yes
@@ -340,6 +343,25 @@ pub(crate) fn global(g: &Global, args: &[String]) -> Result<()> {
                 return Err(usage(usage_text()));
             }
             return allow(g, &net);
+        }
+        "hub" if rest.first().is_some_and(|a| a == "allow") => {
+            let name = match &rest[1..] {
+                [] => "",
+                [v] if v == "on" || v == "off" => v.as_str(),
+                _ => return Err(usage(usage_text())),
+            };
+            let h = Header { op: "hub_allow".into(), name: name.into(), ..Default::default() };
+            let m = request(g, &Message::new(h, Vec::new()))?;
+            let on = m.header.status.is_some_and(|s| s.hub_allow);
+            println!(
+                "{}",
+                if on {
+                    tr!("The group's admins may make this computer a hub; it turns sync away from home on for that.")
+                } else {
+                    tr!("The group's admins may make this computer a hub only while sync away from home is on here.")
+                }
+            );
+            return Ok(());
         }
         "hub" if rest.first().is_some_and(|a| a == "off") => {
             let f = Flags::parse(&rest[1..], &["yes"], &["on"])?;

@@ -587,6 +587,12 @@ pub struct CommandSendResult {
     /// rule (it stays in the target's log).
     #[prost(string, tag = "3")]
     pub reason: ::prost::alloc::string::String,
+    /// For a refusal, the word of the message catalogue (cbb_core::wire::why,
+    /// docs/reference/errors.md, "Refused commands"), from which the app gives
+    /// its own advice and keeps the reason for the log and the details; empty
+    /// when the target gave none, and the app shows the reason.
+    #[prost(string, tag = "4")]
+    pub why: ::prost::alloc::string::String,
 }
 /// A quick action of a computer.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -650,6 +656,19 @@ pub struct ComputerPasteReceive {
 pub struct ComputerPasteReceiveResult {
     #[prost(message, optional, tag = "1")]
     pub state: ::core::option::Option<ComputerPasteReceive>,
+}
+/// computer.hub_allow: whether the group's admins may make this computer a
+/// hub while sync away from home is off here, which turns it on for the hub.
+/// Only this computer's own user sets it; absent reads it.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ComputerHubAllow {
+    #[prost(bool, optional, tag = "1")]
+    pub on: ::core::option::Option<bool>,
+}
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ComputerHubAllowResult {
+    #[prost(bool, tag = "1")]
+    pub on: bool,
 }
 /// computer.keyboard: the Linux Bluetooth keyboard (capability
 /// keyboard.bluetooth).
@@ -897,6 +916,13 @@ pub struct EngineStatusResult {
     /// of a button; empty when cbb update installs it, and in the phones.
     #[prost(string, tag = "9")]
     pub update_command: ::prost::alloc::string::String,
+    /// A computer's remote paste (computer.paste_receive) and whether the
+    /// group's admins may make it a hub (computer.hub_allow), which its
+    /// Advanced settings show; unset and false in the phones.
+    #[prost(message, optional, tag = "10")]
+    pub paste: ::core::option::Option<ComputerPasteReceive>,
+    #[prost(bool, tag = "11")]
+    pub hub_allow: bool,
 }
 /// engine.bug_report: the app broke (the last time it ran, or now) and files
 /// its report; the answer is the report that waits, as engine.bug answers.
@@ -2877,7 +2903,7 @@ pub struct Request {
     pub auth: ::prost::alloc::string::String,
     #[prost(
         oneof = "request::Op",
-        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 40, 41, 42, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 67, 70, 71, 72, 73, 80, 81, 82, 83, 84, 90, 91, 92, 93, 100, 101, 102, 103, 104, 105, 110, 111, 112, 113, 114, 120, 121, 122, 200, 201, 202, 204, 205, 206, 210, 211, 212, 213, 214, 220, 221, 222, 223, 230, 231, 232, 233, 234, 235, 236, 237, 240, 241, 250, 251, 252, 253, 254, 255, 256, 257, 260, 261"
+        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 40, 41, 42, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 67, 70, 71, 72, 73, 80, 81, 82, 83, 84, 90, 91, 92, 93, 100, 101, 102, 103, 104, 105, 110, 111, 112, 113, 114, 120, 121, 122, 123, 200, 201, 202, 204, 205, 206, 210, 211, 212, 213, 214, 220, 221, 222, 223, 230, 231, 232, 233, 234, 235, 236, 237, 240, 241, 250, 251, 252, 253, 254, 255, 256, 257, 260, 261"
     )]
     pub op: ::core::option::Option<request::Op>,
 }
@@ -3001,6 +3027,8 @@ pub mod request {
         ComputerKeyboard(super::ComputerKeyboard),
         #[prost(message, tag = "122")]
         ComputerTv(super::ComputerTv),
+        #[prost(message, tag = "123")]
+        ComputerHubAllow(super::ComputerHubAllow),
         #[prost(message, tag = "200")]
         HostFound(super::HostFound),
         #[prost(message, tag = "201")]
@@ -3082,7 +3110,7 @@ pub struct Response {
     pub id: u64,
     #[prost(
         oneof = "response::Result",
-        tags = "2, 3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 40, 41, 43, 44, 45, 60, 61, 62, 63, 64, 65, 70, 71, 80, 81, 82, 83, 90, 91, 100, 101, 110, 111, 112, 120, 121, 122, 200, 201, 210, 211, 212, 213, 221, 222, 223, 230, 231, 232, 233, 235, 236, 237, 240, 250, 251, 253, 256, 257, 260"
+        tags = "2, 3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 40, 41, 43, 44, 45, 60, 61, 62, 63, 64, 65, 70, 71, 80, 81, 82, 83, 90, 91, 100, 101, 110, 111, 112, 120, 121, 122, 123, 200, 201, 210, 211, 212, 213, 221, 222, 223, 230, 231, 232, 233, 235, 236, 237, 240, 250, 251, 253, 256, 257, 260"
     )]
     pub result: ::core::option::Option<response::Result>,
 }
@@ -3168,6 +3196,8 @@ pub mod response {
         ComputerKeyboard(super::ComputerKeyboardResult),
         #[prost(message, tag = "122")]
         ComputerTv(super::ComputerTvResult),
+        #[prost(message, tag = "123")]
+        ComputerHubAllow(super::ComputerHubAllowResult),
         #[prost(message, tag = "200")]
         HostListen(super::HostListenResult),
         #[prost(message, tag = "201")]

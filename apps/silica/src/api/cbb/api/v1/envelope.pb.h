@@ -85,6 +85,7 @@ typedef struct _cbb_api_v1_Request {
         cbb_api_v1_ComputerPasteReceive computer_paste_receive;
         cbb_api_v1_ComputerKeyboard computer_keyboard;
         cbb_api_v1_ComputerTv computer_tv;
+        cbb_api_v1_ComputerHubAllow computer_hub_allow;
         cbb_api_v1_HostFound host_found;
         cbb_api_v1_HostLost host_lost;
         cbb_api_v1_HostListen host_listen;
@@ -175,6 +176,7 @@ typedef struct _cbb_api_v1_Response {
         cbb_api_v1_ComputerPasteReceiveResult computer_paste_receive;
         cbb_api_v1_ComputerKeyboardResult computer_keyboard;
         cbb_api_v1_ComputerTvResult computer_tv;
+        cbb_api_v1_ComputerHubAllowResult computer_hub_allow;
         cbb_api_v1_HostListenResult host_listen;
         cbb_api_v1_HostWaitResult host_wait;
         cbb_api_v1_HostNewDeviceKeyResult host_new_device_key;
@@ -336,6 +338,7 @@ extern "C" {
 #define cbb_api_v1_Request_computer_paste_receive_tag 120
 #define cbb_api_v1_Request_computer_keyboard_tag 121
 #define cbb_api_v1_Request_computer_tv_tag       122
+#define cbb_api_v1_Request_computer_hub_allow_tag 123
 #define cbb_api_v1_Request_host_found_tag        200
 #define cbb_api_v1_Request_host_lost_tag         201
 #define cbb_api_v1_Request_host_listen_tag       202
@@ -412,6 +415,7 @@ extern "C" {
 #define cbb_api_v1_Response_computer_paste_receive_tag 120
 #define cbb_api_v1_Response_computer_keyboard_tag 121
 #define cbb_api_v1_Response_computer_tv_tag      122
+#define cbb_api_v1_Response_computer_hub_allow_tag 123
 #define cbb_api_v1_Response_host_listen_tag      200
 #define cbb_api_v1_Response_host_wait_tag        201
 #define cbb_api_v1_Response_host_new_device_key_tag 210
@@ -518,6 +522,7 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (op,process_read_invite,op.process_read_invit
 X(a, STATIC,   ONEOF,    MESSAGE,  (op,computer_paste_receive,op.computer_paste_receive), 120) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (op,computer_keyboard,op.computer_keyboard), 121) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (op,computer_tv,op.computer_tv), 122) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (op,computer_hub_allow,op.computer_hub_allow), 123) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (op,host_found,op.host_found), 200) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (op,host_lost,op.host_lost), 201) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (op,host_listen,op.host_listen), 202) \
@@ -614,6 +619,7 @@ X(a, POINTER,  SINGULAR, STRING,   auth,            300)
 #define cbb_api_v1_Request_op_computer_paste_receive_MSGTYPE cbb_api_v1_ComputerPasteReceive
 #define cbb_api_v1_Request_op_computer_keyboard_MSGTYPE cbb_api_v1_ComputerKeyboard
 #define cbb_api_v1_Request_op_computer_tv_MSGTYPE cbb_api_v1_ComputerTv
+#define cbb_api_v1_Request_op_computer_hub_allow_MSGTYPE cbb_api_v1_ComputerHubAllow
 #define cbb_api_v1_Request_op_host_found_MSGTYPE cbb_api_v1_HostFound
 #define cbb_api_v1_Request_op_host_lost_MSGTYPE cbb_api_v1_HostLost
 #define cbb_api_v1_Request_op_host_listen_MSGTYPE cbb_api_v1_HostListen
@@ -696,6 +702,7 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (result,process_read_invite,result.process_re
 X(a, STATIC,   ONEOF,    MESSAGE,  (result,computer_paste_receive,result.computer_paste_receive), 120) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (result,computer_keyboard,result.computer_keyboard), 121) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (result,computer_tv,result.computer_tv), 122) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (result,computer_hub_allow,result.computer_hub_allow), 123) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (result,host_listen,result.host_listen), 200) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (result,host_wait,result.host_wait), 201) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (result,host_new_device_key,result.host_new_device_key), 210) \
@@ -760,6 +767,7 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (result,host_admin_confirm,result.host_admin_
 #define cbb_api_v1_Response_result_computer_paste_receive_MSGTYPE cbb_api_v1_ComputerPasteReceiveResult
 #define cbb_api_v1_Response_result_computer_keyboard_MSGTYPE cbb_api_v1_ComputerKeyboardResult
 #define cbb_api_v1_Response_result_computer_tv_MSGTYPE cbb_api_v1_ComputerTvResult
+#define cbb_api_v1_Response_result_computer_hub_allow_MSGTYPE cbb_api_v1_ComputerHubAllowResult
 #define cbb_api_v1_Response_result_host_listen_MSGTYPE cbb_api_v1_HostListenResult
 #define cbb_api_v1_Response_result_host_wait_MSGTYPE cbb_api_v1_HostWaitResult
 #define cbb_api_v1_Response_result_host_new_device_key_MSGTYPE cbb_api_v1_HostNewDeviceKeyResult

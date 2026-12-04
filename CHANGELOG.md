@@ -7,6 +7,15 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
+- A refused command says what to do: when a computer refuses a paste, a quick action, sync,
+  mute or a hub command, every app and `cbb` name the device and the setting to turn on there,
+  in the user's language, and the device's own words go to the log (`why` in `result`, the
+  catalogue in the error reference).
+- The refusing computer's Mac or tray app shows a refusal its user can lift with **Allow**, and
+  once as a notification with the same button.
+- The Mac and tray apps' Advanced settings have **Paste from other devices** with **Enter and
+  line breaks**, and **Can be made a hub**: the group's admins may then make the computer a hub
+  while sync away from home is off there (`cbb global hub allow`, `computer.hub_allow`).
 - The main device may leave its group while other devices remain: after a second question that
   names them, it removes every other device, the devices connected then learn it at once and
   stop syncing, and the others keep the group until each one leaves it (`cbb leave -force`, and
@@ -103,6 +112,9 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- The Mac app checks the answer of sync, mute and unmute sent to another device, and says when
+  the device refused it, instead of saying it was done.
+- The iPhone sheets for adding a device, recovery, invitations and pasting fill to their edges.
 - The Mac app's language menu listed every language twice, and its settings sheet grew past the
   window once the advanced settings were on; the device tiles cut off the row of their marks.
 - On a Mac an admin action confirmed each time asks once, with Touch ID or the password: the
