@@ -238,8 +238,9 @@ jobs:
               echo "::error::no CBB_RUSTORE_API_KEY_ID and CBB_RUSTORE_API_KEY in the secrets"
               exit 1
             fi
-            echo "::warning::no RuStore API key in the secrets; the bundle goes to RuStore by hand"
-            exit 0
+            # apps/stores.toml has the store on: a release must never miss it quietly.
+            echo "::error::no RuStore API key in the secrets; apps/stores.toml has RuStore on, so the release must reach it (or turn it off there with the reason)"
+            exit 1
           fi
           if [ "$GITHUB_REF_TYPE" != tag ]; then
             go run ./tools/stores rustore -check
@@ -356,8 +357,9 @@ jobs:
               echo "::error::no CBB_APPGALLERY_SERVICE_ACCOUNT in the secrets"
               exit 1
             fi
-            echo "::warning::no AppGallery Service Account in the secrets; the bundle goes to AppGallery by hand"
-            exit 0
+            # apps/stores.toml has the store on: a release must never miss it quietly.
+            echo "::error::no AppGallery Service Account in the secrets; apps/stores.toml has AppGallery on, so the release must reach it (or turn it off there with the reason)"
+            exit 1
           fi
           if [ "$GITHUB_REF_TYPE" != tag ]; then
             go run ./tools/stores appgallery -check
@@ -409,8 +411,9 @@ jobs:
               echo "::error::no CBB_ASC_KEY, CBB_ASC_KEY_ID and CBB_ASC_ISSUER_ID in the secrets"
               exit 1
             fi
-            echo "::warning::no App Store Connect key in the secrets; the version goes to App Review by hand"
-            exit 0
+            # apps/stores.toml has the store on: a release must never miss it quietly.
+            echo "::error::no App Store Connect key in the secrets; apps/stores.toml has the App Store on, so the release must reach it (or turn it off there with the reason)"
+            exit 1
           fi
           if [ "$GITHUB_REF_TYPE" != tag ]; then
             go run ./tools/stores appstore -check

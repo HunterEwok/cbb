@@ -1042,8 +1042,9 @@ jobs:
           WRITE: ${{ steps.setting.outputs.write }}
         run: |
           if [ -z "$SERVICE_ACCOUNT_JSON" ]; then
-            echo "::warning::no CBB_PLAY_SERVICE_ACCOUNT_JSON in the secrets; the bundles go to Google Play by hand"
-            exit 0
+            # apps/stores.toml has Google Play on: a release must never miss it quietly.
+            echo "::error::no CBB_PLAY_SERVICE_ACCOUNT_JSON in the secrets; apps/stores.toml has Google Play on, so the release must reach it (or turn it off there with the reason)"
+            exit 1
           fi
           version=${GITHUB_REF_NAME#v}
           key=$RUNNER_TEMP/play-service-account.json
