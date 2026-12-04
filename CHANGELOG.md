@@ -15,6 +15,22 @@ All notable changes to cbb are documented in this file. The format follows
   of different groups never wait on each other; each address has one push with them at a time.
 
 ### Changed
+- On OpenWrt the installer and `cbb update` download with curl, which the install command now
+  adds first (`apk add curl`): the system's `uclient-fetch` gives up on GitHub's release
+  downloads. Without curl, `get.sh` says so at once. The first install on OpenWrt no longer
+  prints "Command failed: Not found".
+- The installers of Linux without `cbb-helper` and of OpenWrt now start pairing when the
+  device is in no group, reading the six digits from the terminal also under `curl ... | sh`;
+  on OpenWrt, which has no `su`, root pairs with `cbb pair -code -name router`.
+- The Android build's lint and Gradle plugin tools use fixed releases of Guava, Commons Lang,
+  HttpClient, Bouncy Castle, jose4j, JDOM and the Kotlin Gradle plugin, and the CI tools use
+  tar 8, so the dependency scan finds no known vulnerabilities.
+- The roadmap's 0.7 says when the core's code moves onto the bus (after its gate G2), what the
+  admins and the pairing become, and what comes beside it: the reference apps first, the new
+  desktop apps and updates that keep the group.
+- Tools move to newer releases: zig 0.17.1 and cargo-zigbuild 0.24.1, which link `cbb` for
+  FreeBSD, Windows and the routers; grpcio-tools 1.85.4 for the iPhone and Aurora API code;
+  swift-crypto 5.2.0; reuse 6.3.0, typos 1.52.2 and zizmor 1.33.1; CodeQL's actions 4.39.5.
 - On Linux the service lets the programs of a user in the socket's group use the app API, as
   the socket's own rules say; the limit is in the threat model.
 - A stopped group's members exchange only their records with a peer.
@@ -76,6 +92,11 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- On the iPhone and iPad, the main device and the admins see **Add a device** and the other
+  admin buttons again when the app opened before it had read the group.
+- A crash report the person allows is sent: the builds carry the bug robot's key, which was
+  empty, so every report waited on the device. Linux archives and packages carry `cbb-bug`, the
+  receiver, beside `cbb-push`.
 - Stricter checks of names, window links, CBOR documents, intros and records from a device the
   group does not know yet, in the core and in the Go helper.
 - Stricter checks of what members, hubs, the relay, the forwarder and the push service take

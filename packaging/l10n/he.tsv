@@ -53,6 +53,7 @@ this installer is for Linux, macOS and FreeBSD; on Windows use get.ps1	תוכנ�
 tar is required	נדרש tar
 sha256sum or shasum is required	נדרש sha256sum או shasum
 curl or wget is required	נדרש curl או wget
+needs curl here: apk add curl	נדרש כאן curl: apk add curl
 CBB_VERSION must look like v1.2.3	CBB_VERSION צריך להיראות כמו v1.2.3
 the signed %s file is not in the strict form of signed bodies; not installing	קובץ %s החתום אינו בצורה המחמירה של גופים חתומים; לא מתקין
 Not checked: the release's signature (CBB_VERIFY=skip).	לא נבדק: החתימה של הגרסה (CBB_VERIFY=skip).
@@ -132,7 +133,7 @@ the service did not answer within 40 s: %s	השירות לא ענה תוך 40 ש
 see logread -e cbb	ראה logread -e cbb
 CBB is running on TCP port %s, on the lan zone. To remove it: sh /usr/share/cbb/uninstall.sh	CBB רץ ביציאת TCP %s, באזור lan. להסרה: sh /usr/share/cbb/uninstall.sh
 Packages from outside OpenWrt's feeds are left out by attended sysupgrade (ASU, owut): install it again after one.	חבילות מחוץ למאגרים של OpenWrt אינן נכללות ב-attended sysupgrade (ASU, owut): התקן אותו שוב אחרי שדרוג כזה.
-Next: open a pairing window on a device of the group, then run su -s /bin/sh cbb -c 'cbb pair -code -name router' here and type the six digits it shows.	הבא: פתח חלון צימוד במכשיר של הקבוצה, ואז הרץ כאן su -s /bin/sh cbb -c 'cbb pair -code -name router' והקלד את שש הספרות שהוא מציג.
+Next: open a pairing window on a device of the group, then run cbb pair -code -name router here and type the six digits it shows.	הבא: פתח חלון צימוד במכשיר של הקבוצה, ואז הרץ כאן cbb pair -code -name router והקלד את שש הספרות שהוא מציג.
 CBB is removed. Its keys stay in /etc/cbb for a reinstall; --purge removes them.	CBB הוסר. המפתחות שלו נשארים ב-/etc/cbb להתקנה מחדש; --purge מסיר אותם.
 This device is in no group yet. Open a pairing window on a device of the group (cbb pair there), then type the six digits it shows here (--no-pair skips this).	המכשיר הזה עדיין לא בשום קבוצה. פתח חלון צימוד במכשיר של הקבוצה (cbb pair שם), ואז הקלד כאן את שש הספרות שהוא מציג (--no-pair מדלג על זה).
 could not record how CBB was installed; cbb update takes it as get.sh	לא ניתן לרשום איך CBB הותקן; cbb update יתייחס לזה כ-get.sh

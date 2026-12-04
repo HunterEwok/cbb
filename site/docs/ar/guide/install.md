@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: f1e6aa4cb546 -->
+<!-- source: 837a8ded47c7 -->
 # التثبيت
 
 لمن يثبّت Connect Beyond Borders أو يحدّثه أو يتحقق منه أو يزيله على حاسوب أو موجّه أو خادم منزلي. لتطبيقات الهواتف والأجهزة اللوحية والساعات والتلفاز، انظر [التطبيقات](apps.md).
@@ -132,8 +132,11 @@ cbb install
 اتصل عبر SSH بصلاحية `root` وشغّل:
 
 ```sh
-uclient-fetch -qO - https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | sh
+apk update && apk add curl
+curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | sh
 ```
+
+يحتاج المثبّت و`cbb update` إلى curl: إذ يعجز `uclient-fetch` المدمج في OpenWrt عن تنزيلات GitHub، لأن ترويساتها أطول مما يستطيع قراءته.
 
 يُعدّ المثبّت `cbb` (من دون `cbb-helper`) كخدمة `procd` تستمع على منطقة `lan` فقط ولا ترد أبدًا على `wan`. وتبقى المفاتيح في `/etc/cbb/state` الذي يحتفظ به `sysupgrade`؛ وبعد إجراء ترقية نظام بإشراف (ASU أو `owut`)، شغّل أمر التثبيت مرة أخرى. وعند تشغيله في طرفية تفاعلية، يبدأ المثبّت الاقتران فورًا (`--no-pair` يتخطى ذلك). للمناطق الإضافية (مثل شبكة إنترنت الأشياء) وتفاصيل جدار الحماية والفحوص، انظر [الموجّهات وFreeBSD](../admin/routers.md#openwrt).
 

@@ -215,10 +215,11 @@ if [ -n "${CBB_RELEASE_DIR:-}" ]; then
 	fetch() { cp "$CBB_RELEASE_DIR/${1##*/}" "$2"; }
 elif command -v curl >/dev/null 2>&1; then
 	fetch() { curl -fsSL --proto '=https' --tlsv1.2 -o "$2" "$1"; }
-elif [ "$os" = openwrt ] && command -v uclient-fetch >/dev/null 2>&1; then
-	# OpenWrt's wget is often uclient-fetch, which does not take
-	# --https-only; it checks the server's certificate by itself.
-	fetch() { uclient-fetch -q -O "$2" "$1"; }
+elif [ "$os" = openwrt ]; then
+	# OpenWrt's own uclient-fetch (also its wget) gives up on a header
+	# line longer than about 4 KB, and github.com sends one with every
+	# release download, so it fails with a misleading timeout.
+	fail "needs curl here: apk add curl"
 elif command -v wget >/dev/null 2>&1; then
 	fetch() { wget -q --https-only -O "$2" "$1"; }
 elif [ "$os" = freebsd ]; then

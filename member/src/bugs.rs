@@ -93,17 +93,20 @@ pub struct Bugs {
     /// The engine posts the reports itself (the service, with curl), or the
     /// app takes them from the queue.
     posts: bool,
+    /// Where the reports go: the project's receiver, or in a test an
+    /// address that refuses.
+    url: String,
 }
 
 impl Bugs {
     /// The service's, which posts with curl.
     pub fn new(dir: &Path) -> Bugs {
-        Bugs { dir: dir.to_path_buf(), lock: Mutex::new(()), posts: true }
+        Bugs { dir: dir.to_path_buf(), lock: Mutex::new(()), posts: true, url: cbb_core::bug::URL.to_string() }
     }
 
     /// An engine's inside the app, whose app posts the reports.
     pub fn in_app(dir: &Path) -> Bugs {
-        Bugs { dir: dir.to_path_buf(), lock: Mutex::new(()), posts: false }
+        Bugs { dir: dir.to_path_buf(), lock: Mutex::new(()), posts: false, url: cbb_core::bug::URL.to_string() }
     }
 
     /// The report that waits, as the core's input without names and time:
@@ -268,14 +271,14 @@ impl Bugs {
             let _ = self.keep(&p);
             for q in p.get("queue").and_then(Value::as_array).cloned().unwrap_or_default() {
                 let s = |k: &str| q.get(k).and_then(Value::as_str).unwrap_or_default().to_string();
-                self.send(&s("fingerprint"), &s("version"), &s("post"), cbb_core::bug::URL);
+                self.send(&s("fingerprint"), &s("version"), &s("post"), &self.url);
             }
         }
     }
 
     fn send_offer(&self, o: &Value) {
         let s = |v: Option<&Value>| v.and_then(Value::as_str).unwrap_or_default().to_string();
-        self.send(&s(o.get("fingerprint")), &s(o.pointer("/report/version")), &s(o.get("post")), &s(o.get("url")));
+        self.send(&s(o.get("fingerprint")), &s(o.pointer("/report/version")), &s(o.get("post")), &self.url);
     }
 
     /// Posts a report's body, and keeps whether it went; inside the app it
@@ -452,7 +455,8 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("cbb-bugs-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let b = Bugs::new(&dir);
+        // An address that refuses: the report the user allows waits.
+        let b = Bugs { url: "https://127.0.0.1:1/".into(), ..Bugs::new(&dir) };
         assert!(!b.waiting());
         assert!(b.offer(&[]).unwrap().is_none());
         std::fs::write(
@@ -467,12 +471,13 @@ mod tests {
         assert_eq!(o["report"]["app"], "cbb");
         let log = o["report"]["log"].to_string();
         assert!(!log.contains("192.168.0.2") && !log.contains("pi\""), "{log}");
-        // No robot key in this build: allowing posts nothing, and the panic
-        // no longer waits.
+        // Allowing seals the report to the robot and posts it; the address
+        // refuses, so it waits in the queue, and the panic no longer waits.
         b.allow(false, &[]).unwrap();
         assert!(!b.waiting());
         let st: Value = serde_json::from_slice(&std::fs::read(dir.join(STATE_FILE)).unwrap()).unwrap();
         assert_eq!(st["allowed"], 1);
+        assert_eq!(st["queue"].as_array().map(Vec::len), Some(1), "{st}");
         std::fs::write(dir.join(PANIC_FILE), r#"{"details":"panic: again"}"#).unwrap();
         b.cancel();
         assert!(!b.waiting());
@@ -534,21 +539,23 @@ mod tests {
     #[test]
     fn a_report_that_cannot_go_waits_and_goes_again_at_the_start() {
         let dir = fresh("queue");
-        let b = Bugs::new(&dir);
         // An address that refuses: curl fails, and the report waits.
-        b.send("fp", "0.6.0", "{\"sealed\":1}", "https://127.0.0.1:1/");
+        let refuses = "https://127.0.0.1:1/";
+        let b = Bugs { url: refuses.into(), ..Bugs::new(&dir) };
+        b.send("fp", "0.6.0", "{\"sealed\":1}", refuses);
         let st = b.state();
         assert_eq!(st["queue"][0]["fingerprint"], "fp", "{st}");
-        // A panic this build cannot seal is skipped at the start, and the
-        // waiting report is tried again and still waits.
+        // A panic at the start waits for the user's answer, and the waiting
+        // report is tried again and still waits.
         std::fs::write(dir.join(PANIC_FILE), r#"{"details":"panic: at the start"}"#).unwrap();
         let lines = Mutex::new(Vec::<String>::new());
         b.start(&[], &|l: &str| lines.lock().unwrap().push(l.to_string()));
-        assert!(!b.waiting());
-        assert!(lines.lock().unwrap().iter().any(|l| l.contains("reported for this version before")));
+        assert!(b.waiting());
+        assert!(lines.lock().unwrap().iter().any(|l| l.contains("the app asks to send a report")), "{lines:?}");
         assert_eq!(b.state()["queue"][0]["fingerprint"], "fp");
+        assert_eq!(b.state()["queue"].as_array().unwrap().len(), 1);
         // An empty post is not sent at all.
-        b.send("other", "0.6.0", "", "https://127.0.0.1:1/");
+        b.send("other", "0.6.0", "", refuses);
         assert_eq!(b.state()["queue"].as_array().unwrap().len(), 1);
         let _ = std::fs::remove_dir_all(&dir);
     }

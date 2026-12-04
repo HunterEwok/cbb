@@ -53,6 +53,7 @@ this installer is for Linux, macOS and FreeBSD; on Windows use get.ps1	этот 
 tar is required	нужен tar
 sha256sum or shasum is required	нужен sha256sum или shasum
 curl or wget is required	нужен curl или wget
+needs curl here: apk add curl	здесь нужен curl: apk add curl
 CBB_VERSION must look like v1.2.3	CBB_VERSION должна выглядеть как v1.2.3
 the signed %s file is not in the strict form of signed bodies; not installing	подписанный файл %s не в строгой форме подписанных данных; установка отменена
 Not checked: the release's signature (CBB_VERIFY=skip).	Не проверено: подпись выпуска (CBB_VERIFY=skip).
@@ -132,7 +133,7 @@ the service did not answer within 40 s: %s	служба не ответила з
 see logread -e cbb	см. logread -e cbb
 CBB is running on TCP port %s, on the lan zone. To remove it: sh /usr/share/cbb/uninstall.sh	CBB работает на TCP-порту %s, в зоне lan. Удалить: sh /usr/share/cbb/uninstall.sh
 Packages from outside OpenWrt's feeds are left out by attended sysupgrade (ASU, owut): install it again after one.	Attended sysupgrade (ASU, owut) не переносит пакеты не из лент OpenWrt: после такого обновления установите CBB ещё раз.
-Next: open a pairing window on a device of the group, then run su -s /bin/sh cbb -c 'cbb pair -code -name router' here and type the six digits it shows.	Дальше: откройте окно сопряжения на устройстве группы, затем запустите здесь su -s /bin/sh cbb -c 'cbb pair -code -name router' и введите шесть цифр, которые оно показывает.
+Next: open a pairing window on a device of the group, then run cbb pair -code -name router here and type the six digits it shows.	Дальше: откройте окно сопряжения на устройстве группы, затем запустите здесь cbb pair -code -name router и введите шесть цифр, которые оно показывает.
 CBB is removed. Its keys stay in /etc/cbb for a reinstall; --purge removes them.	CBB удалён. Его ключи остаются в /etc/cbb для переустановки; --purge удаляет и их.
 This device is in no group yet. Open a pairing window on a device of the group (cbb pair there), then type the six digits it shows here (--no-pair skips this).	Это устройство пока не в группе. Откройте окно сопряжения на устройстве группы (там cbb pair) и введите здесь шесть цифр, которые оно показывает (--no-pair пропускает это).
 could not record how CBB was installed; cbb update takes it as get.sh	не удалось записать, как установлен CBB; cbb update будет считать, что через get.sh

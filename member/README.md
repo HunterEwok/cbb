@@ -150,7 +150,7 @@ cbb watch                      # one line per text the group sends here
 
 `sudo cbb update` installs the newest signed release as on a computer
 ([updating](../docs/guide/install.md#updating)): it checks `keys.json`, `stable.json` and
-`release.json`, downloads this device's archive with curl, wget or uclient-fetch, checks it
+`release.json`, downloads this device's archive with curl (or wget off OpenWrt), checks it
 and the program in it, runs its installer, and puts the previous program back when the
 service does not report the new version within a minute. `cbb update -check` only says
 whether there is one; `sudo cbb update -auto on|off` checks once a day (a systemd timer, or
@@ -189,8 +189,9 @@ On a router with OpenWrt 25.12 or later (ARM64, ARMv7, x86-64, MIPS or MIPSel; o
 syncs only at home for now, without sync away from home), as root:
 
 ```sh
-uclient-fetch -qO - https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | sh
-su -s /bin/sh cbb -c 'cbb pair -name router'   # later; the installer pairs once
+apk update && apk add curl                    # OpenWrt's uclient-fetch cannot read GitHub's downloads
+curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | sh
+cbb pair -code -name router                   # later; the installer pairs once
 ```
 
 It installs OpenWrt's procd service, cbb without its helper

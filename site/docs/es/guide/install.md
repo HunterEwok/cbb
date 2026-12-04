@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: f1e6aa4cb546 -->
+<!-- source: 837a8ded47c7 -->
 # Instalación
 
 Para cualquiera que instale, actualice, verifique o desinstale Connect Beyond Borders en un ordenador, un router o un servidor doméstico. Para las apps de teléfono, tableta, reloj y televisor, consulta [Las apps](apps.md).
@@ -132,8 +132,11 @@ Compatible con routers con OpenWrt 25.12 o posterior (con `apk`) y espacio para 
 Conéctate por SSH como `root` y ejecuta:
 
 ```sh
-uclient-fetch -qO - https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | sh
+apk update && apk add curl
+curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | sh
 ```
+
+El instalador y `cbb update` necesitan curl: el `uclient-fetch` propio de OpenWrt no puede con las descargas de GitHub, cuyas cabeceras son más largas de lo que sabe leer.
 
 El instalador configura `cbb` (sin `cbb-helper`) como un servicio `procd` que escucha solo en la zona `lan` y nunca responde en `wan`. Las claves viven en `/etc/cbb/state`, que `sysupgrade` conserva; después de un sysupgrade atendido (ASU u `owut`), vuelve a ejecutar el comando de instalación. Cuando se ejecuta en una terminal interactiva, el instalador inicia el emparejamiento de inmediato (`--no-pair` omite esto). Para zonas adicionales (como una red IoT), detalles del cortafuegos y comprobaciones, consulta [Routers y FreeBSD](../admin/routers.md#openwrt).
 
