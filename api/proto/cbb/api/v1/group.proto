@@ -81,10 +81,25 @@ message GroupDismiss {
 // group.root_change_seen: the person saw the root change.
 message GroupRootChangeSeen {}
 
-// group.leave: forget the group on this device (not the main device).
+// group.leave: forget the group on this device. The main device leaves
+// alone, or with remove_all: it removes every other device first, a watch
+// too, and those connected then take their removal before it goes.
+// Without remove_all, the main device of a group with other devices is
+// refused with group/root_leaves, whose details name them.
 message GroupLeave {
-  // How long to give the farewell a chance to reach others; 0 for none.
+  // With remove_all: how long to wait for the devices connected to take
+  // their removal; 0 for the default, 10 seconds.
   uint64 wait_ms = 1;
+  // The main device: remove every other device, then leave.
+  bool remove_all = 2;
+}
+
+message GroupLeaveResult {
+  // With remove_all: the devices removed, by name.
+  repeated string removed = 1;
+  // Of those, the ones connected then that took their removal. The
+  // others keep the group until each leaves it.
+  repeated string reached = 2;
 }
 
 // group.lifetimes (the main device; with core 0.6 also an admin).

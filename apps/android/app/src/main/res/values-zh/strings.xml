@@ -139,7 +139,7 @@
     <string name="error_old_key">这部手机的群组密钥由旧版应用生成。请在这部手机上退出群组并重新设置。</string>
     <string name="error_paste_refused">设备未粘贴。</string>
     <string name="error_refused">电脑拒绝了。请在它上面再次运行 cbb pair。</string>
-    <string name="error_root_leaves">这部手机是群组的主设备，而群组还有其他设备。请先移除它们，或用群组的恢复密钥把群组移到另一台设备。</string>
+    <string name="error_root_leaves">这台设备是群组的主设备，所以退出时会先移除所有其他设备：%1$s。</string>
     <string name="error_rootless">这台电脑以无 root 方式安装，因此它的任何程序都能读取它的密钥。它永远不能成为管理员。</string>
     <string name="error_timed_out">五分钟内没有手机扫描二维码。请重试。</string>
     <string name="error_too_many_codes">错误代码次数过多。请用新代码重试。</string>
@@ -271,10 +271,15 @@
     <string name="layout_orbit">轨道</string>
     <string name="layout_tiles">磁贴</string>
     <string name="leave_footer">删除这里的本机密钥和群组数据；设置会保留。</string>
-    <string name="leave_footer_root">这部手机是群组的主设备：只有在群组没有其他设备时才能离开。</string>
+    <string name="leave_footer_root">这部手机是群组的主设备：退出时会先移除所有其他设备。</string>
     <string name="leave_group">退出群组</string>
     <string name="leave_question">退出群组？</string>
+    <string name="leave_remove_all">全部移除并退出</string>
+    <string name="leave_remove_all_question">移除所有设备并退出？</string>
+    <string name="leave_remove_all_text">这台设备是群组的主设备，所以退出时会先移除所有其他设备：%1$s。已开机并连接的设备会立即得知并停止同步。关机的设备会保留群组，直到它们各自退出。此操作无法撤销。</string>
     <string name="leave_text">这部手机的密钥和这里的群组数据会被删除；设置保留。之后它可以重新加入此群组或其他群组。在管理员将它移除之前，群组仍会列出它。</string>
+    <string name="left_removing_all">已退出群组。所有其他设备都已移除。</string>
+    <string name="left_removing_missed">已退出群组。这些设备当时未连接，会保留群组，直到它们各自退出：%1$s。</string>
     <string name="lost_phone_note">让第二部手机成为管理员：在那部手机上点按“加入群组”，然后在这里用 + 扫描它的二维码并设为管理员。</string>
     <string name="lost_phone_title">手机丢失？</string>
     <string name="mac_address">MAC 地址</string>
@@ -385,6 +390,7 @@
     <string name="reason_change_root">把这部手机设为群组的主设备</string>
     <string name="reason_freeze">冻结管理员电脑</string>
     <string name="reason_key_level">更改哪些密钥可以成为管理员</string>
+    <string name="reason_leave_remove_all">移除所有设备并退出群组</string>
     <string name="reason_make_admin">让设备成为管理员</string>
     <string name="reason_make_hub">将电脑设为中心节点</string>
     <string name="reason_mute">将设备静音</string>

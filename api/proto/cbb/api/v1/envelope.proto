@@ -169,6 +169,7 @@ message Response {
     GroupLifetimesResult group_lifetimes = 62;
     GroupKeyLevelResult group_key_level = 63;
     GroupHardwareForHelpersResult group_hardware_for_helpers = 64;
+    GroupLeaveResult group_leave = 65;
     MembersRemoveResult members_remove = 70;
     MembersRightsResult members_rights = 71;
     AdminsMakeResult admins_make = 80;

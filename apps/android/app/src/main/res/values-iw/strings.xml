@@ -139,7 +139,7 @@
     <string name="error_old_key">מפתח הקבוצה של הטלפון הזה נוצר בגרסה קודמת של האפליקציה. עזבו את הקבוצה בטלפון הזה והגדירו אותו מחדש.</string>
     <string name="error_paste_refused">המכשיר לא הדביק.</string>
     <string name="error_refused">המחשב סירב. הריצו שוב cbb pair בו.</string>
-    <string name="error_root_leaves">הטלפון הזה הוא המכשיר הראשי של הקבוצה, ולקבוצה יש מכשירים אחרים. הסירו אותם קודם, או העבירו את הקבוצה למכשיר אחר עם מפתח השחזור שלה.</string>
+    <string name="error_root_leaves">המכשיר הזה הוא המכשיר הראשי של הקבוצה, ולכן העזיבה מסירה קודם את כל שאר המכשירים: %1$s.</string>
     <string name="error_rootless">המחשב הזה מותקן ללא root, ולכן כל אחת מהתוכנות שלו יכולה לקרוא את המפתחות שלו. הוא לעולם לא יכול להיות מנהל.</string>
     <string name="error_timed_out">אף טלפון לא סרק את הקוד בתוך חמש דקות. נסו שוב.</string>
     <string name="error_too_many_codes">יותר מדי קודים שגויים. נסו שוב עם קוד חדש.</string>
@@ -271,10 +271,15 @@
     <string name="layout_orbit">מסלול</string>
     <string name="layout_tiles">אריחים</string>
     <string name="leave_footer">מוחק כאן את המפתחות של הטלפון הזה ואת נתוני הקבוצה; ההגדרות נשארות.</string>
-    <string name="leave_footer_root">הטלפון הזה הוא המכשיר הראשי של הקבוצה: הוא יעזוב רק כשלקבוצה לא יהיו מכשירים אחרים.</string>
+    <string name="leave_footer_root">הטלפון הזה הוא המכשיר הראשי של הקבוצה: העזיבה מסירה קודם את כל שאר המכשירים.</string>
     <string name="leave_group">עזיבת הקבוצה</string>
     <string name="leave_question">לעזוב את הקבוצה?</string>
+    <string name="leave_remove_all">הסרת הכול ועזיבה</string>
+    <string name="leave_remove_all_question">להסיר את כל המכשירים ולעזוב?</string>
+    <string name="leave_remove_all_text">המכשיר הזה הוא המכשיר הראשי של הקבוצה, ולכן העזיבה מסירה קודם את כל שאר המכשירים: %1$s. מכשירים דלוקים ומחוברים יודעים על כך עכשיו ומפסיקים לסנכרן. מכשירים כבויים שומרים את הקבוצה עד שכל אחד מהם יעזוב אותה. שום דבר לא מבטל זאת.</string>
     <string name="leave_text">המפתחות של הטלפון הזה ונתוני הקבוצה כאן נמחקים; ההגדרות נשארות. אז הוא יכול להצטרף שוב לקבוצה הזו או לאחרת. הקבוצה ממשיכה להציג אותו עד שמנהל יסיר אותו.</string>
+    <string name="left_removing_all">עזבתם את הקבוצה. כל שאר המכשירים הוסרו.</string>
+    <string name="left_removing_missed">עזבתם את הקבוצה. המכשירים האלה לא היו מחוברים ושומרים את הקבוצה עד שכל אחד מהם יעזוב אותה: %1$s.</string>
     <string name="lost_phone_note">הפכו טלפון שני למנהל: בו, הקישו על ״הצטרפות לקבוצה״, ואז סרקו כאן את הקוד שלו עם + והפכו אותו למנהל.</string>
     <string name="lost_phone_title">טלפון אבד?</string>
     <string name="mac_address">כתובת MAC</string>
@@ -385,6 +390,7 @@
     <string name="reason_change_root">להפוך את הטלפון הזה למכשיר הראשי של הקבוצה</string>
     <string name="reason_freeze">הקפאת מחשב מנהל</string>
     <string name="reason_key_level">שינוי המפתחות שיכולים להיות מנהלים</string>
+    <string name="reason_leave_remove_all">הסרת כל המכשירים ועזיבת הקבוצה</string>
     <string name="reason_make_admin">הפיכת מכשיר למנהל</string>
     <string name="reason_make_hub">הפיכת מחשב לרכזת</string>
     <string name="reason_mute">השתקת מכשיר</string>

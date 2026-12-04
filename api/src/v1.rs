@@ -229,6 +229,10 @@ pub struct Endpoint {
     pub error: ::prost::alloc::string::String,
     #[prost(string, tag = "8")]
     pub detail: ::prost::alloc::string::String,
+    /// The project's own server (cbb.tools), which the apps name rather than
+    /// show by its address.
+    #[prost(bool, tag = "9")]
+    pub project: bool,
 }
 /// away.status
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1592,12 +1596,30 @@ pub struct GroupDismiss {
 /// group.root_change_seen: the person saw the root change.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GroupRootChangeSeen {}
-/// group.leave: forget the group on this device (not the main device).
+/// group.leave: forget the group on this device. The main device leaves
+/// alone, or with remove_all: it removes every other device first, a watch
+/// too, and those connected then take their removal before it goes.
+/// Without remove_all, the main device of a group with other devices is
+/// refused with group/root_leaves, whose details name them.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GroupLeave {
-    /// How long to give the farewell a chance to reach others; 0 for none.
+    /// With remove_all: how long to wait for the devices connected to take
+    /// their removal; 0 for the default, 10 seconds.
     #[prost(uint64, tag = "1")]
     pub wait_ms: u64,
+    /// The main device: remove every other device, then leave.
+    #[prost(bool, tag = "2")]
+    pub remove_all: bool,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GroupLeaveResult {
+    /// With remove_all: the devices removed, by name.
+    #[prost(string, repeated, tag = "1")]
+    pub removed: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Of those, the ones connected then that took their removal. The
+    /// others keep the group until each leaves it.
+    #[prost(string, repeated, tag = "2")]
+    pub reached: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 /// group.lifetimes (the main device; with core 0.6 also an admin).
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3060,7 +3082,7 @@ pub struct Response {
     pub id: u64,
     #[prost(
         oneof = "response::Result",
-        tags = "2, 3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 40, 41, 43, 44, 45, 60, 61, 62, 63, 64, 70, 71, 80, 81, 82, 83, 90, 91, 100, 101, 110, 111, 112, 120, 121, 122, 200, 201, 210, 211, 212, 213, 221, 222, 223, 230, 231, 232, 233, 235, 236, 237, 240, 250, 251, 253, 256, 257, 260"
+        tags = "2, 3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 40, 41, 43, 44, 45, 60, 61, 62, 63, 64, 65, 70, 71, 80, 81, 82, 83, 90, 91, 100, 101, 110, 111, 112, 120, 121, 122, 200, 201, 210, 211, 212, 213, 221, 222, 223, 230, 231, 232, 233, 235, 236, 237, 240, 250, 251, 253, 256, 257, 260"
     )]
     pub result: ::core::option::Option<response::Result>,
 }
@@ -3112,6 +3134,8 @@ pub mod response {
         GroupKeyLevel(super::GroupKeyLevelResult),
         #[prost(message, tag = "64")]
         GroupHardwareForHelpers(super::GroupHardwareForHelpersResult),
+        #[prost(message, tag = "65")]
+        GroupLeave(super::GroupLeaveResult),
         #[prost(message, tag = "70")]
         MembersRemove(super::MembersRemoveResult),
         #[prost(message, tag = "71")]

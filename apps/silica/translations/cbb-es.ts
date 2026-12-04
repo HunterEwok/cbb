@@ -7,6 +7,10 @@
 <context>
     <name>App</name>
     <message>
+        <source>Left the group. These devices were not connected and keep the group until each one leaves it: %1.</source>
+        <translation>Abandonaste el grupo. Estos dispositivos no estaban conectados y conservan el grupo hasta que cada uno lo abandone: %1.</translation>
+    </message>
+    <message>
         <source>The clipboard holds no text.</source>
         <translation>El portapapeles no contiene texto.</translation>
     </message>
@@ -996,6 +1000,21 @@
     <message>
         <source>Visible for %1 s</source>
         <translation>Visible durante %1 s</translation>
+    </message>
+</context>
+<context>
+    <name>LeaveDialog</name>
+    <message>
+        <source>Remove all and leave</source>
+        <translation>Quitar todos y salir</translation>
+    </message>
+    <message>
+        <source>Remove every device and leave?</source>
+        <translation>¿Quitar todos los dispositivos y salir?</translation>
+    </message>
+    <message>
+        <source>This device is the group's main device, so leaving removes every other device first: %1. Devices that are on and connected learn it now and stop syncing. Devices that are off keep the group until each one leaves it. Nothing undoes this.</source>
+        <translation>Este dispositivo es el dispositivo principal del grupo, así que al salir quita antes todos los demás dispositivos: %1. Los dispositivos encendidos y conectados se enteran ahora y dejan de sincronizar. Los apagados conservan el grupo hasta que cada uno lo abandone. Nada lo deshace.</translation>
     </message>
 </context>
 <context>

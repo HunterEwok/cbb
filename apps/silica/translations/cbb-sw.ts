@@ -7,6 +7,10 @@
 <context>
     <name>App</name>
     <message>
+        <source>Left the group. These devices were not connected and keep the group until each one leaves it: %1.</source>
+        <translation>Umeondoka kwenye kikundi. Vifaa hivi havikuwa vimeunganishwa na vinabaki na kikundi hadi kila kimoja kiondoke: %1.</translation>
+    </message>
+    <message>
         <source>The clipboard holds no text.</source>
         <translation>Ubao wa kunakili hauna maandishi.</translation>
     </message>
@@ -996,6 +1000,21 @@
     <message>
         <source>Visible for %1 s</source>
         <translation>Inaonekana kwa sekunde %1</translation>
+    </message>
+</context>
+<context>
+    <name>LeaveDialog</name>
+    <message>
+        <source>Remove all and leave</source>
+        <translation>Ondoa vyote na uondoke</translation>
+    </message>
+    <message>
+        <source>Remove every device and leave?</source>
+        <translation>Uondoe vifaa vyote na uondoke?</translation>
+    </message>
+    <message>
+        <source>This device is the group's main device, so leaving removes every other device first: %1. Devices that are on and connected learn it now and stop syncing. Devices that are off keep the group until each one leaves it. Nothing undoes this.</source>
+        <translation>Kifaa hiki ndicho kifaa kikuu cha kikundi, kwa hiyo kuondoka kunaondoa kwanza vifaa vingine vyote: %1. Vifaa vilivyowashwa na kuunganishwa vinajua sasa na kuacha kusawazisha. Vifaa vilivyozimwa vinabaki na kikundi hadi kila kimoja kiondoke. Hakuna kinachotengua hili.</translation>
     </message>
 </context>
 <context>

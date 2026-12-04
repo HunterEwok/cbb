@@ -36,6 +36,9 @@ PB_BIND(cbb_api_v1_GroupRootChangeSeen, cbb_api_v1_GroupRootChangeSeen, AUTO)
 PB_BIND(cbb_api_v1_GroupLeave, cbb_api_v1_GroupLeave, AUTO)
 
 
+PB_BIND(cbb_api_v1_GroupLeaveResult, cbb_api_v1_GroupLeaveResult, AUTO)
+
+
 PB_BIND(cbb_api_v1_GroupLifetimes, cbb_api_v1_GroupLifetimes, AUTO)
 
 

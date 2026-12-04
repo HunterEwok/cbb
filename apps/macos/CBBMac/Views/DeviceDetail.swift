@@ -295,15 +295,22 @@ struct DeviceDetail: View {
                 }
                 .disabled(model.hubTunnel == .plain)
                 line
-                row(Text("Forwarder"), away.forwarder.map { Text(verbatim: $0.endpoint).monospaced() } ?? Text("none"))
+                if let f = away.forwarder, f.project {
+                    ProjectServer(title: Text("Forwarder"), address: f.endpoint)
+                } else {
+                    // Another forwarder, by the address it was set with.
+                    row(Text("Forwarder"), away.forwarder.map { Text(verbatim: $0.endpoint).monospaced() } ?? Text("none"))
+                }
                 if away.forwarder?.entriesStale == true {
                     Label {
                         Text("The list of the project's entry points is out of date, and the forwarder does not answer on the ways this Mac knows. Update CBB on a computer of the group, or import a new list there with cbb global entries import; the group passes it on.")
                     } icon: { Image(systemName: "exclamationmark.triangle") }
                         .font(.footnote)
                 }
-                Link(destination: URL(string: "https://cbb.tools/?p=terms.html")!) { Text("Terms of the project's servers") }
-                    .font(.footnote)
+                if away.forwarder?.project == true {
+                    Link(destination: URL(string: "https://cbb.tools/?p=terms.html")!) { Text("Terms of the project's servers") }
+                        .font(.footnote)
+                }
                 action("arrow.triangle.swap", "Change the forwarder…") {
                     (forwarderAddress, forwarderKey) = ("", "")
                     changingForwarder = true
@@ -446,5 +453,36 @@ struct DeviceDetail: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// One of the project's own servers, named rather than shown by its
+/// address: a seal, its name and a line on what it does with the traffic.
+/// The address stays in the pointer's help.
+struct ProjectServer: View {
+    let title: Text
+    let address: String
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        HStack(alignment: .top, spacing: Tokens.spacingSmall) {
+            Image(systemName: "checkmark.seal.fill")
+                .font(.title2)
+                .foregroundStyle(palette.accent)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                title.font(.footnote).foregroundStyle(palette.textDim)
+                Text(verbatim: "cbb.tools").font(.headline)
+                Text("The project's own server. We are glad to carry your devices' traffic: it stays sealed end to end, and the server cannot read your copies.")
+                    .font(.footnote)
+                    .foregroundStyle(palette.textDim)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(Tokens.spacingSmall)
+        .background(palette.soft, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .help(Text(verbatim: address))
+        .accessibilityElement(children: .combine)
     }
 }

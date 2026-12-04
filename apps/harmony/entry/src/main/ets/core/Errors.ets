@@ -19,10 +19,16 @@ const SHOW_DETAILS: string = 'show_details';
 export class Failure {
   message: string;
   details: string;
+  // The API's code (docs/api.md, "Errors"), empty for a failure of the app's
+  // own; the engine's details, for the code's rule.
+  code: string;
+  engineDetails: string;
 
-  constructor(message: string, details: string) {
+  constructor(message: string, details: string, code: string = '', engineDetails: string = '') {
     this.message = message;
     this.details = details;
+    this.code = code;
+    this.engineDetails = engineDetails;
   }
 }
 

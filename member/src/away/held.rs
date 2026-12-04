@@ -223,7 +223,7 @@ impl Away {
         };
         let report = self.hub_report.lock().unwrap().clone();
         let Some(r) = report.and_then(|r| r.lock().ok().map(|r| r.clone())) else {
-            return Some(crate::control::Forwarder { endpoint, ..Default::default() });
+            return Some(crate::control::Forwarder { endpoint, project, ..Default::default() });
         };
         let detail = r.error.unwrap_or_default();
         Some(crate::control::Forwarder {
@@ -232,6 +232,7 @@ impl Away {
             seen: r.seen.unwrap_or_default(),
             error: super::serve::forwarder_problem(&detail),
             entries_stale: super::serve::entries_stale(project, !detail.is_empty(), entries_held),
+            project,
             detail,
         })
     }

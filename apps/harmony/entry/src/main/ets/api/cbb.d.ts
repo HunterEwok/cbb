@@ -53,6 +53,7 @@ export namespace cbb {
                 entriesStale?: (boolean|null);
                 error?: (string|null);
                 detail?: (string|null);
+                project?: (boolean|null);
             }
 
             class Endpoint implements IEndpoint {
@@ -65,6 +66,7 @@ export namespace cbb {
                 public entriesStale: boolean;
                 public error: string;
                 public detail: string;
+                public project: boolean;
                 public static create(properties?: cbb.api.v1.IEndpoint): cbb.api.v1.Endpoint;
                 public static encode(message: cbb.api.v1.IEndpoint, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.Endpoint;
@@ -1929,6 +1931,7 @@ export namespace cbb {
                 groupLifetimes?: (cbb.api.v1.IGroupLifetimesResult|null);
                 groupKeyLevel?: (cbb.api.v1.IGroupKeyLevelResult|null);
                 groupHardwareForHelpers?: (cbb.api.v1.IGroupHardwareForHelpersResult|null);
+                groupLeave?: (cbb.api.v1.IGroupLeaveResult|null);
                 membersRemove?: (cbb.api.v1.IMembersRemoveResult|null);
                 membersRights?: (cbb.api.v1.IMembersRightsResult|null);
                 adminsMake?: (cbb.api.v1.IAdminsMakeResult|null);
@@ -1995,6 +1998,7 @@ export namespace cbb {
                 public groupLifetimes?: (cbb.api.v1.IGroupLifetimesResult|null);
                 public groupKeyLevel?: (cbb.api.v1.IGroupKeyLevelResult|null);
                 public groupHardwareForHelpers?: (cbb.api.v1.IGroupHardwareForHelpersResult|null);
+                public groupLeave?: (cbb.api.v1.IGroupLeaveResult|null);
                 public membersRemove?: (cbb.api.v1.IMembersRemoveResult|null);
                 public membersRights?: (cbb.api.v1.IMembersRightsResult|null);
                 public adminsMake?: (cbb.api.v1.IAdminsMakeResult|null);
@@ -2034,7 +2038,7 @@ export namespace cbb {
                 public hostReleaseWanted?: (cbb.api.v1.IHostReleaseWantedResult|null);
                 public hostReleaseUpdateWay?: (cbb.api.v1.IHostReleaseUpdateWayResult|null);
                 public hostAdminConfirm?: (cbb.api.v1.IHostAdminConfirmResult|null);
-                public result?: ("error"|"done"|"engineHello"|"engineStatus"|"settings"|"engineBug"|"clipSend"|"clipSendMedia"|"clipCurrent"|"clipMedia"|"clipButton"|"standing"|"devicesList"|"devicesView"|"devicesDisplayName"|"devicesWhy"|"devicesAddWatch"|"groupSnapshot"|"groupNotices"|"groupLifetimes"|"groupKeyLevel"|"groupHardwareForHelpers"|"membersRemove"|"membersRights"|"adminsMake"|"adminsFreeze"|"adminsResolve"|"adminsTake"|"commandSend"|"actionsList"|"away"|"awayRelays"|"processOpen"|"processState"|"processReadInvite"|"computerPasteReceive"|"computerKeyboard"|"computerTv"|"hostListen"|"hostWait"|"hostNewDeviceKey"|"hostSignDigest"|"hostQrRead"|"hostCard"|"hostAttestStatus"|"hostAttestVerify"|"hostPeriod"|"hostPushFace"|"hostPushKey"|"hostPushLimits"|"hostPushRegistration"|"hostPushRenewals"|"hostPushOpen"|"hostPushOpening"|"hostBugOutbox"|"hostReleaseCheck"|"hostReleaseNamed"|"hostReleaseHeld"|"hostReleaseWanted"|"hostReleaseUpdateWay"|"hostAdminConfirm");
+                public result?: ("error"|"done"|"engineHello"|"engineStatus"|"settings"|"engineBug"|"clipSend"|"clipSendMedia"|"clipCurrent"|"clipMedia"|"clipButton"|"standing"|"devicesList"|"devicesView"|"devicesDisplayName"|"devicesWhy"|"devicesAddWatch"|"groupSnapshot"|"groupNotices"|"groupLifetimes"|"groupKeyLevel"|"groupHardwareForHelpers"|"groupLeave"|"membersRemove"|"membersRights"|"adminsMake"|"adminsFreeze"|"adminsResolve"|"adminsTake"|"commandSend"|"actionsList"|"away"|"awayRelays"|"processOpen"|"processState"|"processReadInvite"|"computerPasteReceive"|"computerKeyboard"|"computerTv"|"hostListen"|"hostWait"|"hostNewDeviceKey"|"hostSignDigest"|"hostQrRead"|"hostCard"|"hostAttestStatus"|"hostAttestVerify"|"hostPeriod"|"hostPushFace"|"hostPushKey"|"hostPushLimits"|"hostPushRegistration"|"hostPushRenewals"|"hostPushOpen"|"hostPushOpening"|"hostBugOutbox"|"hostReleaseCheck"|"hostReleaseNamed"|"hostReleaseHeld"|"hostReleaseWanted"|"hostReleaseUpdateWay"|"hostAdminConfirm");
                 public static create(properties?: cbb.api.v1.IResponse): cbb.api.v1.Response;
                 public static encode(message: cbb.api.v1.IResponse, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.Response;
@@ -2286,14 +2290,31 @@ export namespace cbb {
 
             interface IGroupLeave {
                 waitMs?: (number|null);
+                removeAll?: (boolean|null);
             }
 
             class GroupLeave implements IGroupLeave {
                 constructor(properties?: cbb.api.v1.IGroupLeave);
                 public waitMs: number;
+                public removeAll: boolean;
                 public static create(properties?: cbb.api.v1.IGroupLeave): cbb.api.v1.GroupLeave;
                 public static encode(message: cbb.api.v1.IGroupLeave, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.GroupLeave;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            interface IGroupLeaveResult {
+                removed?: (string[]|null);
+                reached?: (string[]|null);
+            }
+
+            class GroupLeaveResult implements IGroupLeaveResult {
+                constructor(properties?: cbb.api.v1.IGroupLeaveResult);
+                public removed: string[];
+                public reached: string[];
+                public static create(properties?: cbb.api.v1.IGroupLeaveResult): cbb.api.v1.GroupLeaveResult;
+                public static encode(message: cbb.api.v1.IGroupLeaveResult, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.GroupLeaveResult;
                 public static getTypeUrl(typeUrlPrefix?: string): string;
             }
 

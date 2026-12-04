@@ -172,10 +172,8 @@ pub fn reached(list: &mut [Device], mesh: &crate::mesh::Mesh) {
 /// the apps show these actions and no others, the same on every platform.
 /// The service still checks each action when it comes.
 pub fn actions(list: &mut [Device]) {
-    let (root, admin) = list
-        .iter()
-        .find(|d| d.this)
-        .map_or((false, false), |me| (me.root, !me.frozen && (me.root || me.admin)));
+    let (root, admin) =
+        list.iter().find(|d| d.this).map_or((false, false), |me| (me.root, !me.frozen && (me.root || me.admin)));
     for d in list.iter_mut() {
         let member = d.role == "member";
         let rootless = d.store == "rootless";

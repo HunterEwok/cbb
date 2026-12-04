@@ -7,6 +7,10 @@
 <context>
     <name>App</name>
     <message>
+        <source>Left the group. These devices were not connected and keep the group until each one leaves it: %1.</source>
+        <translation>已退出群组。这些设备当时未连接，会保留群组，直到它们各自退出：%1。</translation>
+    </message>
+    <message>
         <source>The clipboard holds no text.</source>
         <translation>剪贴板中没有文本。</translation>
     </message>
@@ -996,6 +1000,21 @@
     <message>
         <source>Visible for %1 s</source>
         <translation>可见，剩余 %1 秒</translation>
+    </message>
+</context>
+<context>
+    <name>LeaveDialog</name>
+    <message>
+        <source>Remove all and leave</source>
+        <translation>全部移除并退出</translation>
+    </message>
+    <message>
+        <source>Remove every device and leave?</source>
+        <translation>移除所有设备并退出？</translation>
+    </message>
+    <message>
+        <source>This device is the group's main device, so leaving removes every other device first: %1. Devices that are on and connected learn it now and stop syncing. Devices that are off keep the group until each one leaves it. Nothing undoes this.</source>
+        <translation>这台设备是群组的主设备，所以退出时会先移除所有其他设备：%1。已开机并连接的设备会立即得知并停止同步。关机的设备会保留群组，直到它们各自退出。此操作无法撤销。</translation>
     </message>
 </context>
 <context>

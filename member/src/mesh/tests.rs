@@ -618,6 +618,26 @@ fn write_on(a: &Mesh, name: &str) {
 }
 
 #[test]
+fn the_groups_end_reaches_the_peers_connected_before_they_go() {
+    let (a, b, _) = two_logged("farewell");
+    connect(&a, &b);
+    until("the sets to settle", || a.set().lock().unwrap().digest() == b.set().lock().unwrap().digest());
+    let now = crate::uptime::wall_ms() as u64;
+    let root = root();
+    let ((), reached) = a
+        .farewell(Some(&root), |set, k| crate::writers::remove(set, k, "b", now).map(|_| ()), Duration::from_secs(30))
+        .unwrap();
+    assert_eq!(reached, [b.device()], "b took its removal before a went");
+    until("b to know it was removed", || b.state().device(&b.device()).is_none());
+    assert!(a.state().device(&b.device()).is_none());
+    // Once the group's end is over, a refuses b as after any removal.
+    write_on(&a, "d");
+    until("a to end the connection", || a.connected().is_empty());
+    a.close();
+    b.close();
+}
+
+#[test]
 fn a_record_written_while_connected_reaches_the_peer_without_a_reconnect() {
     let (a, b, lines) = two_logged("written");
     connect(&a, &b);

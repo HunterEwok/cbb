@@ -266,8 +266,16 @@ func (d *Desk) MakeAdmin(id string) {
 }
 
 // Leave takes this computer out of its group (cbb leave, D-83): its keys
-// and the group's files go, its settings stay, and it may join again.
-func (d *Desk) Leave() {
+// and the group's files go, its settings stay, and it may join again. The
+// main device of a group with other devices leaves only with removeAll
+// (cbb leave -force), after the window named them: it removes them all
+// first, and those not connected keep the group until each one leaves it.
+func (d *Desk) Leave(removeAll bool) {
+	if removeAll {
+		d.admin([]string{"leave", "-force", "-yes"}, false,
+			"Left the group. Devices that were not connected keep the group until each one leaves it.")
+		return
+	}
 	d.admin([]string{"leave", "-yes"}, false, "Left the group. This computer can join a group again.")
 }
 

@@ -264,10 +264,12 @@ final class AppModelTests: XCTestCase {
         }
         var removed = false
         var isRoot = false
-        func leave() async throws {
+        func leave(removingAll: Bool) async throws -> [String] {
             guard hasGroup else { throw LiveGroup.Failure.noGroup }
-            if isRoot, !computers.isEmpty { throw LiveGroup.Failure.rootLeaves(computers.map(\.name)) }
+            if isRoot, !computers.isEmpty, !removingAll { throw LiveGroup.Failure.rootLeaves(computers.map(\.name)) }
+            let missed = removingAll ? computers.filter { !$0.online }.map(\.name) : []
             (hasGroup, computers, removed, isAdmin) = (false, [], false, true)
+            return missed
         }
     }
 
@@ -318,6 +320,26 @@ final class AppModelTests: XCTestCase {
         left = await m.leave()
         XCTAssertFalse(left)
         XCTAssertEqual(m.message, AppModel.describe(LiveGroup.Failure.noGroup, log: false))
+    }
+
+    /// The main device of a group with other devices leaves only after
+    /// the person saw them, by removing them all; it says which were not
+    /// connected.
+    func testRootLeavesRemovingEveryDevice() async {
+        let g = FakeGroup()
+        let m = AppModel(group: g)
+        let ok = await m.joinByWindow(qr)
+        XCTAssertTrue(ok)
+        g.isRoot = true
+        g.computers = [.init(id: "a", name: "pi", online: true), .init(id: "b", name: "tv", online: false)]
+        var left = await m.leave()
+        XCTAssertFalse(left)
+        XCTAssertEqual(m.leaveRemoves, ["pi", "tv"])
+        left = await m.leave(removingAll: true)
+        XCTAssertTrue(left)
+        XCTAssertEqual(m.phase, .start)
+        XCTAssertTrue(m.leaveRemoves.isEmpty)
+        XCTAssertEqual(m.message, AppModel.leftRemoving(["tv"]))
     }
 
     func testRename() async {

@@ -159,5 +159,9 @@
  "This device is the group's root now, by its recovery key, and every device stays in the group; cbb remove takes out a lost one. The service restarts to sign with its new root key.": "מכשיר זה הוא עכשיו השורש של הקבוצה, באמצעות מפתח השחזור שלה, וכל המכשירים נשארים בקבוצה; cbb remove מוציא מכשיר שאבד. השירות מופעל מחדש כדי לחתום במפתח השורש החדש.",
  "Stays in the group: {}": "נשארים בקבוצה: {}",
  "Leaves the group: {}": "עוזבים את הקבוצה: {}",
- "Make this computer the group's root, with these devices? [y/N] ": "להפוך את המחשב הזה לשורש הקבוצה, עם המכשירים האלה? [y/N] "
+ "Make this computer the group's root, with these devices? [y/N] ": "להפוך את המחשב הזה לשורש הקבוצה, עם המכשירים האלה? [y/N] ",
+ "This device is the group's root, so it removes every other device first: {}.\nThose connected now learn it at once; the others keep the group until each one leaves it.\nThen this device leaves: its keys and the group's files here are deleted.\nRemove them all and leave the group? [y/N] ": "המכשיר הזה הוא השורש של הקבוצה, ולכן הוא מסיר קודם את כל שאר המכשירים: {}.\nהמחוברים עכשיו יודעים על כך מיד; האחרים שומרים את הקבוצה עד שכל אחד יעזוב אותה.\nאחר כך המכשיר הזה עוזב: המפתחות שלו וקובצי הקבוצה נמחקים כאן.\nלהסיר את כולם ולעזוב את הקבוצה? [y/N] ",
+ "This device is the group's root, and the service does not run, so no other device learns\nthat it leaves: {}. Each keeps the group until it leaves it.\nThis device's keys and the group's files here are deleted.\nLeave the group? [y/N] ": "המכשיר הזה הוא השורש של הקבוצה, והשירות לא פועל, ולכן אף מכשיר אחר לא ידע\nשהוא עוזב: {}. כל אחד שומר את הקבוצה עד שיעזוב אותה.\nהמפתחות של המכשיר הזה וקובצי הקבוצה נמחקים כאן.\nלעזוב את הקבוצה? [y/N] ",
+ "Removed, and they learned it now: {}.": "הוסרו, ויודעים על כך עכשיו: {}.",
+ "Removed, but not connected: they keep the group until each one leaves it: {}.": "הוסרו, אבל לא מחוברים: הם שומרים את הקבוצה עד שכל אחד יעזוב אותה: {}."
 }

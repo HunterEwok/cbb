@@ -17,7 +17,7 @@ use std::net::{Shutdown, SocketAddr, TcpStream};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError, SyncSender};
-use std::sync::{Arc, Mutex, RwLock};
+use std::sync::{Arc, Condvar, Mutex, RwLock};
 use std::time::{Duration, Instant};
 
 use cbb_core::commands::Keys;
@@ -168,6 +168,10 @@ pub struct Mesh {
     conns: Mutex<HashMap<DeviceId, Arc<Conn>>>,
     /// The last hello of each device connected now, for the views.
     hellos: Mutex<HashMap<DeviceId, Hello>>,
+    /// The group's end by its root while it runs (`farewell`): the peers
+    /// keep their connections until they took their removals.
+    farewell: Mutex<Option<Farewell>>,
+    farewell_moved: Condvar,
     /// What each connected member said it reaches, and what this
     /// computer last told each connected phone (`reach`).
     reach_in: Mutex<HashMap<DeviceId, Vec<DeviceId>>>,
@@ -239,6 +243,18 @@ type Awaited = (DeviceId, SyncSender<CommandResult>);
 
 /// The copies' IDs seen, and their order, to forget the oldest.
 type Seen = (HashSet<[u8; 16]>, VecDeque<[u8; 16]>);
+
+/// What the group's root that leaves with others in the group saw of
+/// each peer since it wrote their removals (`Mesh::farewell`).
+#[derive(Default)]
+struct Farewell {
+    /// Records went to it.
+    told: HashSet<DeviceId>,
+    /// Its hello came after the records went to it: it took them.
+    answered: HashSet<DeviceId>,
+    /// Its connection ended.
+    gone: HashSet<DeviceId>,
+}
 
 struct Conn {
     peer: DeviceId,
@@ -449,6 +465,8 @@ impl Mesh {
                 held_hubs: Mutex::new(HashMap::new()),
                 sealed_to: Mutex::new(HashSet::new()),
                 hellos: Mutex::new(HashMap::new()),
+                farewell: Mutex::new(None),
+                farewell_moved: Condvar::new(),
                 reach_in: Mutex::new(HashMap::new()),
                 reach_out: Mutex::new(HashMap::new()),
                 archives: Mutex::new(HashMap::new()),
@@ -896,6 +914,74 @@ impl Mesh {
         Ok(out)
     }
 
+    /// The group's end by its root, which leaves with others in the group
+    /// (`cbb leave -force`, D-83): f writes the removals, signed by signer
+    /// (an app's key) or else by this device's own (`writers::signer`).
+    /// Unlike `write`, the connections stay: each peer connected now asks
+    /// for what changed, as after any write, and takes what the records give
+    /// a removed device, its own removal (docs/protocol.md, section 10).
+    /// This waits until every one of them took it and said so with its
+    /// hello, or hung up, or until wait passed. Gives f's result and the
+    /// devices that took their removal. The caller closes the member then.
+    pub fn farewell<T>(
+        &self,
+        signer: Option<&dyn cbb_core::identity::ExternalKey>,
+        f: impl FnOnce(&mut RecordSet, &dyn cbb_core::identity::ExternalKey) -> Result<T>,
+        wait: Duration,
+    ) -> Result<(T, Vec<DeviceId>)> {
+        *self.farewell.lock().unwrap() = Some(Farewell::default());
+        let peers: Vec<DeviceId> = self.conns.lock().unwrap().keys().copied().collect();
+        let written = (|| {
+            let out = {
+                let mut set = self.set.lock().unwrap();
+                let st = set.state();
+                let signer = match signer {
+                    Some(s) => s,
+                    None => crate::writers::signer(&self.own, &st)
+                        .ok_or_else(|| Error::msg("this device holds neither the group's root key nor an admin key"))?,
+                };
+                self.noting(&mut set, signer, f)?
+            };
+            self.changed()?;
+            Ok(out)
+        })();
+        let out = match written {
+            Ok(out) => out,
+            Err(e) => {
+                *self.farewell.lock().unwrap() = None;
+                return Err(e);
+            }
+        };
+        let until = Instant::now().checked_add(wait).unwrap_or_else(Instant::now);
+        let mut held = self.farewell.lock().unwrap();
+        loop {
+            let fw = held.as_ref().expect("the farewell runs");
+            if peers.iter().all(|p| fw.answered.contains(p) || fw.gone.contains(p)) {
+                break;
+            }
+            let left = until.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                break;
+            }
+            held = self.farewell_moved.wait_timeout(held, left).unwrap().0;
+        }
+        let fw = held.take().expect("the farewell runs");
+        drop(held);
+        let reached: Vec<DeviceId> = peers
+            .into_iter()
+            .filter(|p| fw.told.contains(p) && (fw.answered.contains(p) || fw.gone.contains(p)))
+            .collect();
+        Ok((out, reached))
+    }
+
+    /// Notes what a peer did while the group ends (`farewell`).
+    fn farewell_note(&self, f: impl FnOnce(&mut Farewell)) {
+        if let Some(fw) = self.farewell.lock().unwrap().as_mut() {
+            f(fw);
+            self.farewell_moved.notify_all();
+        }
+    }
+
     /// Records this device wrote (by its own keys, through the set's
     /// writers): kept and passed on with a hello to every peer.
     pub fn changed(&self) -> Result<()> {
@@ -921,6 +1007,10 @@ impl Mesh {
     /// device just removed or frozen: the group keeps no connection with
     /// it, and it need not learn why (docs/protocol.md, section 10).
     fn drop_refused(&self) {
+        // The group's end keeps them until they took their removals.
+        if self.farewell.lock().unwrap().is_some() {
+            return;
+        }
         let state = self.state();
         let own = self.own.hash();
         for c in self.conns.lock().unwrap().values() {
@@ -1536,6 +1626,9 @@ impl Mesh {
             self.reach_gone(&peer);
         }
         conn.close();
+        self.farewell_note(|fw| {
+            fw.gone.insert(peer);
+        });
         self.push.left(&peer);
         drop(conn);
         let _ = writer.join();
@@ -1595,6 +1688,9 @@ impl Mesh {
             }
         };
         conn.close();
+        self.farewell_note(|fw| {
+            fw.gone.insert(peer);
+        });
         let _ = writer.join();
         self.logf(&format!("the records' exchange with {} ended: {}", hex(&peer.0[..4]), end.details()));
         Ok(peer)
@@ -1849,6 +1945,16 @@ impl Mesh {
                 hex(&theirs),
                 hex(&ours)
             ));
+        }
+        if out.gave || out.other.is_none() {
+            let peer = conn.peer;
+            self.farewell_note(|fw| {
+                if out.gave {
+                    fw.told.insert(peer);
+                } else if fw.told.contains(&peer) && matches!(cbb_core::msg::read_noted(msg), Ok((m::T_HELLO, _, _))) {
+                    fw.answered.insert(peer);
+                }
+            });
         }
         // The peers that the new records refuse, this one among them, go
         // first: they get nothing more, neither records nor the hello that

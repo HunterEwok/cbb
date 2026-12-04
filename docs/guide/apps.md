@@ -183,6 +183,9 @@ Basic settings appear first on the **Settings** screen:
   system's settings for the app's sounds and banners.
 - **Recovery key** (on the main device) or **Move the group to this phone** (on other phones).
 - **Leave the group:** Deletes this phone's keys and group data while keeping your preferences.
+  If this phone is the main device and other devices remain, it asks again and names them, then
+  removes them all and leaves. Devices that are on learn it at once; devices that are off keep
+  the group until you leave it on each one.
 - **About and error details:** Tap the **Version** row seven times to reveal **Show error
   details**, which displays the underlying cause beneath short error messages when reporting a
   problem. On Android (full release APK), **About** also includes update checks and automatic

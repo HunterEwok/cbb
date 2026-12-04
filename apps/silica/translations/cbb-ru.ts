@@ -7,6 +7,10 @@
 <context>
     <name>App</name>
     <message>
+        <source>Left the group. These devices were not connected and keep the group until each one leaves it: %1.</source>
+        <translation>Вы вышли из группы. Эти устройства не были на связи и сохраняют группу, пока каждое из них не выйдет из неё: %1.</translation>
+    </message>
+    <message>
         <source>The clipboard holds no text.</source>
         <translation>В буфере обмена нет текста.</translation>
     </message>
@@ -996,6 +1000,21 @@
     <message>
         <source>Visible for %1 s</source>
         <translation>Виден ещё %1 с</translation>
+    </message>
+</context>
+<context>
+    <name>LeaveDialog</name>
+    <message>
+        <source>Remove all and leave</source>
+        <translation>Удалить все и выйти</translation>
+    </message>
+    <message>
+        <source>Remove every device and leave?</source>
+        <translation>Удалить все устройства и выйти?</translation>
+    </message>
+    <message>
+        <source>This device is the group's main device, so leaving removes every other device first: %1. Devices that are on and connected learn it now and stop syncing. Devices that are off keep the group until each one leaves it. Nothing undoes this.</source>
+        <translation>Это устройство — главное устройство группы, поэтому при выходе оно сначала удаляет все остальные устройства: %1. Устройства, которые включены и на связи, узнают об этом сразу и перестают синхронизироваться. Выключенные устройства сохраняют группу, пока каждое из них не выйдет из неё. Это нельзя отменить.</translation>
     </message>
 </context>
 <context>

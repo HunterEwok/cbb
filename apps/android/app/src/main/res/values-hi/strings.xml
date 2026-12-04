@@ -139,7 +139,7 @@
     <string name="error_old_key">इस फ़ोन की समूह कुंजी ऐप के पुराने संस्करण ने बनाई थी। इस फ़ोन पर समूह छोड़ें और इसे फिर से सेट करें।</string>
     <string name="error_paste_refused">डिवाइस ने पेस्ट नहीं किया।</string>
     <string name="error_refused">कंप्यूटर ने मना कर दिया। उस पर cbb pair फिर से चलाएँ।</string>
-    <string name="error_root_leaves">यह फ़ोन समूह का मुख्य डिवाइस है, और समूह में दूसरे डिवाइस हैं। पहले उन्हें हटाएँ, या समूह की रिकवरी कुंजी से समूह को किसी दूसरे डिवाइस पर ले जाएँ।</string>
+    <string name="error_root_leaves">यह डिवाइस समूह का मुख्य डिवाइस है, इसलिए छोड़ने पर पहले बाकी सभी डिवाइस हट जाते हैं: %1$s।</string>
     <string name="error_rootless">यह कंप्यूटर बिना रूट के इंस्टॉल है, इसलिए इसका कोई भी प्रोग्राम इसकी कुंजियाँ पढ़ सकता है। यह कभी एडमिन नहीं बन सकता।</string>
     <string name="error_timed_out">पाँच मिनट में किसी फ़ोन ने कोड स्कैन नहीं किया। दोबारा कोशिश करें।</string>
     <string name="error_too_many_codes">बहुत सारे ग़लत कोड। नए कोड के साथ दोबारा कोशिश करें।</string>
@@ -271,10 +271,15 @@
     <string name="layout_orbit">कक्षा</string>
     <string name="layout_tiles">टाइलें</string>
     <string name="leave_footer">यहाँ इस फ़ोन की कुंजियाँ और समूह का डेटा मिटाता है; सेटिंग्स बनी रहती हैं।</string>
-    <string name="leave_footer_root">यह फ़ोन समूह का मुख्य डिवाइस है: यह तभी छोड़ता है जब समूह में कोई दूसरा डिवाइस न हो।</string>
+    <string name="leave_footer_root">यह फ़ोन समूह का मुख्य डिवाइस है: छोड़ने पर पहले बाकी सभी डिवाइस हट जाते हैं।</string>
     <string name="leave_group">समूह छोड़ें</string>
     <string name="leave_question">समूह छोड़ें?</string>
+    <string name="leave_remove_all">सब हटाएँ और छोड़ें</string>
+    <string name="leave_remove_all_question">सभी डिवाइस हटाकर छोड़ें?</string>
+    <string name="leave_remove_all_text">यह डिवाइस समूह का मुख्य डिवाइस है, इसलिए छोड़ने पर पहले बाकी सभी डिवाइस हट जाते हैं: %1$s। जो डिवाइस चालू और जुड़े हुए हैं, उन्हें अभी पता चल जाता है और वे सिंक करना बंद कर देते हैं। बंद डिवाइस समूह तब तक रखते हैं जब तक हर एक उसे छोड़ न दे। इसे पलटा नहीं जा सकता।</string>
     <string name="leave_text">इस फ़ोन की कुंजियाँ और यहाँ का समूह डेटा मिटा दिया जाता है; सेटिंग्स बनी रहती हैं। फिर यह इस समूह या किसी दूसरे से फिर से जुड़ सकता है। जब तक कोई एडमिन इसे न हटाए, समूह इसे सूची में दिखाता रहता है।</string>
+    <string name="left_removing_all">समूह छोड़ दिया। बाकी सभी डिवाइस हटा दिए गए।</string>
+    <string name="left_removing_missed">समूह छोड़ दिया। ये डिवाइस जुड़े हुए नहीं थे और समूह तब तक रखते हैं जब तक हर एक उसे छोड़ न दे: %1$s।</string>
     <string name="lost_phone_note">दूसरे फ़ोन को एडमिन बनाएँ: उस पर, समूह से जुड़ें टैप करें, फिर यहाँ + से उसका कोड स्कैन करें और उसे एडमिन बनाएँ।</string>
     <string name="lost_phone_title">फ़ोन खो गया?</string>
     <string name="mac_address">MAC पता</string>
@@ -385,6 +390,7 @@
     <string name="reason_change_root">इस फ़ोन को समूह का मुख्य डिवाइस बनाएँ</string>
     <string name="reason_freeze">किसी एडमिन कंप्यूटर को फ़्रीज़ करें</string>
     <string name="reason_key_level">बदलें कि कौन-सी कुंजियाँ एडमिन हो सकती हैं</string>
+    <string name="reason_leave_remove_all">सभी डिवाइस हटाकर समूह छोड़ें</string>
     <string name="reason_make_admin">किसी डिवाइस को एडमिन बनाएँ</string>
     <string name="reason_make_hub">किसी कंप्यूटर को हब बनाएँ</string>
     <string name="reason_mute">किसी डिवाइस को म्यूट करें</string>

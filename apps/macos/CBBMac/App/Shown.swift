@@ -123,7 +123,7 @@ struct Away: Equatable {
         detail = a.detail.isEmpty ? nil : a.detail
         obfuscated = a.obfuscated
         vless = a.vless
-        forwarder = a.hasForwarder ? Forwarder(endpoint: a.forwarder.endpoint, registered: a.forwarder.registered, entriesStale: a.forwarder.entriesStale) : nil
+        forwarder = a.hasForwarder ? Forwarder(endpoint: a.forwarder.endpoint, registered: a.forwarder.registered, entriesStale: a.forwarder.entriesStale, project: a.forwarder.project) : nil
     }
 }
 
@@ -134,6 +134,8 @@ struct Forwarder: Equatable {
     /// The project's forwarder does not answer and this Mac holds no signed
     /// entry points that have not expired.
     var entriesStale = false
+    /// The project's own forwarder, which the window names.
+    var project = false
 }
 
 /// A device of the group as the window shows it.

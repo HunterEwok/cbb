@@ -247,8 +247,12 @@ In the user interface, the device that holds the group's root key is called the 
      signing admission.
    - **Leave the group** (D-83; [design.md](design.md), "Leaving the group"): Asks once, stops
      syncing, deletes all device keys, group files, and tunnel state, keeps UI preferences, and
-     returns to **Start**. On iOS and Android, the main device can leave only when no other devices
-     remain besides its watch; Aurora OS and HarmonyOS allow leaving after confirmation. When group
+     returns to **Start**. When the phone is the group's main device and other devices remain, its
+     watch among them, every app asks a second time, naming them: **Remove every device and
+     leave?** (D-138). The phone removes them all with its root key (Face ID, BiometricPrompt, the
+     HarmonyOS prompt or the Aurora admin PIN), the devices connected at that moment learn it, and
+     the app says which devices were off and keep the group until each one leaves it. The Mac app
+     and the tray app ask the same. If leaving fails, the app shows why. When group
      records revoke this phone, Home displays **This phone was removed from the group** with the
      same leave button.
 
@@ -330,7 +334,8 @@ their screens, words and behaviour. What they share:
 - **Why it does not sync** is no setting: a button under the switches shows the first warning or
   stop while there is one, as Home shows No Response on an accessory, and opens the reasons
   ([Why it does not sync](#why-it-does-not-sync)).
-- **Settings** (the iPhone's, which the Mac's sheet follows): the look, **Push notifications** with
+- **Settings** (the iPhone's, which the Mac's sheet follows): the look (light or dark and the
+  colour), the language in a row of its own (**Language**), **Push notifications** with
   a link to the system's notification settings (iPhone), moving the group to this device with the
   recovery key, then **Advanced settings**: the switches for each kind of event (**Notify me
   when**), **Relay and forwarder** behind its own switch (where this device stands with the hub's
@@ -642,7 +647,9 @@ polls status and devices every 4 seconds.
   non-rootless computer with the `hub` capability). On a Mac that is no admin, only its own card
   offers **Stop being a hub**, while it is one. Tunnel obfuscation (WireGuard, AmneziaWG, VLESS) and forwarder settings
   (`cbb global hub -keep -firewall no`) appear on this Mac's card when it is a hub and **Advanced
-  settings** is enabled.
+  settings** is enabled. The project's own forwarder shows by its name, cbb.tools, with a seal
+  and a line on what it does with the traffic, and the address in the pointer's help; another
+  forwarder shows the address it was set with.
 - **Pairing and invitations (`AddDeviceSheet.swift`, `InviteSheet.swift`):** On an admin Mac, **+**
   runs `cbb pair -app FILE` (or with `-admin` on the main device) and displays the QR code and 6
   digits read from the JSON file (`code`, `qr`, `address`, `expires`, `refused`, `done`, `name`);

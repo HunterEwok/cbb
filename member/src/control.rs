@@ -178,6 +178,8 @@ pub struct Header {
     pub vless_off: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub keep: bool,
+    /// In leave, on the group's root: remove every other device first
+    /// (D-83); in away hub-off: go on although it is the last hub.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub force: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -189,6 +191,10 @@ pub struct Header {
     /// device IDs.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub leave: Vec<String>,
+    /// In the answer to leave with force: the devices connected then that
+    /// took their removal (`leave` names every device removed).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub reached: Vec<String>,
     /// In an inject to a desktop session, the grant its desktop connector
     /// hands the uinput helper, which asks with keys whether it may press
     /// the paste's keys.
@@ -556,6 +562,9 @@ pub struct Forwarder {
     /// it needs (docs/protocol.md, section 16).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub entries_stale: bool,
+    /// The project's own forwarder, which the apps name.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub project: bool,
     /// Why the hub is not registered, and the underlying error.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub error: String,
@@ -574,6 +583,9 @@ pub struct Relay {
     /// The other devices of the group on the relay.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub online: Vec<String>,
+    /// The project's own relay, which the apps name.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub project: bool,
     /// Why it is not connected, and the underlying error.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub error: String,

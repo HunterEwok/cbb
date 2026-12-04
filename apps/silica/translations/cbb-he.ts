@@ -7,6 +7,10 @@
 <context>
     <name>App</name>
     <message>
+        <source>Left the group. These devices were not connected and keep the group until each one leaves it: %1.</source>
+        <translation>עזבתם את הקבוצה. המכשירים האלה לא היו מחוברים ושומרים את הקבוצה עד שכל אחד מהם יעזוב אותה: %1.</translation>
+    </message>
+    <message>
         <source>The clipboard holds no text.</source>
         <translation>אין טקסט בלוח.</translation>
     </message>
@@ -996,6 +1000,21 @@
     <message>
         <source>Visible for %1 s</source>
         <translation>גלוי עוד %1 שנ׳</translation>
+    </message>
+</context>
+<context>
+    <name>LeaveDialog</name>
+    <message>
+        <source>Remove all and leave</source>
+        <translation>הסרת הכול ועזיבה</translation>
+    </message>
+    <message>
+        <source>Remove every device and leave?</source>
+        <translation>להסיר את כל המכשירים ולעזוב?</translation>
+    </message>
+    <message>
+        <source>This device is the group's main device, so leaving removes every other device first: %1. Devices that are on and connected learn it now and stop syncing. Devices that are off keep the group until each one leaves it. Nothing undoes this.</source>
+        <translation>המכשיר הזה הוא המכשיר הראשי של הקבוצה, ולכן העזיבה מסירה קודם את כל שאר המכשירים: %1. מכשירים דלוקים ומחוברים יודעים על כך עכשיו ומפסיקים לסנכרן. מכשירים כבויים שומרים את הקבוצה עד שכל אחד מהם יעזוב אותה. שום דבר לא מבטל זאת.</translation>
     </message>
 </context>
 <context>

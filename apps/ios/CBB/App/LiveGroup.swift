@@ -1102,16 +1102,33 @@ final class LiveGroup: GroupController {
     /// Takes this phone out of its group (D-83, docs/design.md, "Leaving
     /// the group"): the engine stops and deletes the group's files, and the
     /// phone deletes its keys; the sync mode stays. The phone can then make
-    /// a group or join one again, as a new device. The root leaves only
-    /// when the group has no other devices than itself and its watch. The
-    /// group keeps listing the phone until an admin removes it.
-    func leave() async throws {
+    /// a group or join one again, as a new device. The main device leaves
+    /// alone, or with removingAll by removing every other device first, a
+    /// watch too, signed with its root key after Face ID; the engine refuses
+    /// it otherwise, naming the others (rootLeaves). Gives the devices it
+    /// removed that were not connected: they keep the group until each one
+    /// leaves it. The group keeps listing a phone that was no main device
+    /// until an admin removes it.
+    @discardableResult
+    func leave(removingAll: Bool) async throws -> [String] {
         guard hasGroup else { throw Failure.noGroup }
+        var missed: [String] = []
         if inGroup {
             do {
-                try await call(.groupLeave(.init()))
+                var l = Cbb_Api_V1_GroupLeave()
+                l.removeAll = removingAll
+                if removingAll {
+                    let r = try await asking(String(localized: "Remove every device and leave the group", bundle: .app)) {
+                        try await call(.groupLeave(l))
+                    }
+                    if case let .groupLeave(left)? = r {
+                        missed = left.removed.filter { !left.reached.contains($0) }
+                    }
+                } else {
+                    try await call(.groupLeave(l))
+                }
             } catch let f as Engine.Failure where f.code == "group/root_leaves" {
-                throw Failure.rootLeaves(list.filter { !$0.self_p && $0.kind != .watch }.map { $0.displayName.isEmpty ? $0.name : $0.displayName })
+                throw Failure.rootLeaves(f.error.details.split(separator: "\n").map(String.init))
             }
         }
         browser?.stop()
@@ -1138,6 +1155,7 @@ final class LiveGroup: GroupController {
         keysLog.notice("this phone left its group: its keys and the group's files are deleted")
         // A new device key for the next group: the engine opens again on it.
         open()
+        return missed
     }
 
     /// Unfreezes an admin computer that another admin froze

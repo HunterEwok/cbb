@@ -330,6 +330,7 @@ pub fn away(v: &Value) -> api::Away {
             registered: e.at("registered").as_bool().unwrap_or(false),
             seen_ms: 0,
             entries_stale: e.at("entries_stale").as_bool().unwrap_or(false),
+            project: e.at("project").as_bool().unwrap_or(false),
             error: text(e.at("error")),
             detail: text(e.at("detail")),
         })

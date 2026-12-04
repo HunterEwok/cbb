@@ -394,4 +394,4 @@ rules added by the installer, and (on macOS) `/Applications/CBB.app` if installe
 - **Leave the group without uninstalling:** Run `sudo cbb leave` (without `sudo` on rootless
   Linux, or `cbb leave` in an administrator terminal on Windows). This deletes the device's keys
   and group files while keeping Connect Beyond Borders installed so the device can join a group
-  again.
+  again. On the main device, while other devices remain, add `-force`: it removes them all first.

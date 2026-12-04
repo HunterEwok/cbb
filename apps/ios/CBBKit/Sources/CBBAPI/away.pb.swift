@@ -158,6 +158,10 @@ public nonisolated struct Cbb_Api_V1_Endpoint: Sendable {
 
   public var detail: String = String()
 
+  /// The project's own server (cbb.tools), which the apps name rather than
+  /// show by its address.
+  public var project: Bool = false
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -451,7 +455,7 @@ nonisolated extension Cbb_Api_V1_Away: SwiftProtobuf.Message, SwiftProtobuf._Mes
 
 nonisolated extension Cbb_Api_V1_Endpoint: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Endpoint"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}endpoint\0\u{1}connected\0\u{1}online\0\u{1}registered\0\u{3}seen_ms\0\u{3}entries_stale\0\u{1}error\0\u{1}detail\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}endpoint\0\u{1}connected\0\u{1}online\0\u{1}registered\0\u{3}seen_ms\0\u{3}entries_stale\0\u{1}error\0\u{1}detail\0\u{1}project\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -467,6 +471,7 @@ nonisolated extension Cbb_Api_V1_Endpoint: SwiftProtobuf.Message, SwiftProtobuf.
       case 6: try { try decoder.decodeSingularBoolField(value: &self.entriesStale) }()
       case 7: try { try decoder.decodeSingularStringField(value: &self.error) }()
       case 8: try { try decoder.decodeSingularStringField(value: &self.detail) }()
+      case 9: try { try decoder.decodeSingularBoolField(value: &self.project) }()
       default: break
       }
     }
@@ -497,6 +502,9 @@ nonisolated extension Cbb_Api_V1_Endpoint: SwiftProtobuf.Message, SwiftProtobuf.
     if !self.detail.isEmpty {
       try visitor.visitSingularStringField(value: self.detail, fieldNumber: 8)
     }
+    if self.project != false {
+      try visitor.visitSingularBoolField(value: self.project, fieldNumber: 9)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -509,6 +517,7 @@ nonisolated extension Cbb_Api_V1_Endpoint: SwiftProtobuf.Message, SwiftProtobuf.
     if lhs.entriesStale != rhs.entriesStale {return false}
     if lhs.error != rhs.error {return false}
     if lhs.detail != rhs.detail {return false}
+    if lhs.project != rhs.project {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

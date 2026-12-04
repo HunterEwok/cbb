@@ -53,6 +53,8 @@ pub struct Out {
     /// The round bound was passed on this message: the peer's digest and
     /// ours, for the log.
     pub stuck: Option<([u8; 32], [u8; 32])>,
+    /// Records went to the peer on this message (`want` answered).
+    pub gave: bool,
 }
 
 /// One connection's side of the exchange.
@@ -198,6 +200,7 @@ impl Exchange {
                 .collect(),
             None => Vec::new(),
         };
+        out.gave |= !records.is_empty() || !lists.is_empty();
         for part in sync::split(&records, &lists, sync::PART_RECORDS, sync::PART_BYTES) {
             out.send.push(welcome::part_message(&part));
         }

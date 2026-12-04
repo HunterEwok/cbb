@@ -51,6 +51,8 @@ struct MainView: View {
     @AppStorage(TileSize.key) private var tileSize = TileSize.automatic.rawValue
     /// The room the devices have, for the tiles' size.
     @State private var space = CGSize.zero
+    /// The window's height, which the settings sheet never outgrows.
+    @State private var windowHeight: CGFloat = 0
     @FocusState private var findFocused: Bool
     @State private var removingSelected = false
     @State private var selected: String?
@@ -113,6 +115,7 @@ struct MainView: View {
             }
         }
         .background(AppBackground())
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { windowHeight = $0 }
         .animation(.snappy, value: selected)
         .toolbar {
             if model.inGroup {
@@ -154,7 +157,7 @@ struct MainView: View {
         .sheet(isPresented: $recovering) { RecoverySheet().modifier(Themed()) }
         .sheet(isPresented: $joining) { JoinSheet().modifier(Themed()) }
         .sheet(isPresented: $joiningByInvite) { JoinInviteSheet().modifier(Themed()) }
-        .sheet(isPresented: $model.settingsShown) { SettingsView().environmentObject(model).modifier(Themed()) }
+        .sheet(isPresented: $model.settingsShown) { SettingsView(maxHeight: windowHeight).environmentObject(model).modifier(Themed()) }
         // The recovery sheet goes only with the user's word that it is kept.
         .sheet(item: Binding(get: { model.newSheet }, set: { _ in })) { NewGroupSheet(sheet: $0).modifier(Themed()) }
         .sheet(item: Binding(get: { model.bug }, set: { if $0 == nil, model.bug != nil { Task { await model.cancelBug() } } })) {
@@ -443,6 +446,17 @@ private struct LeaveDialog: ViewModifier {
         } message: {
             Text("This Mac's keys and the group's files here are deleted, and remote paste and the quick actions are turned off; the rest of the settings stay. It can then join this group or another one. The group lists it until an admin removes it.")
         }
+        // The main device of a group with other devices: the service named
+        // them, and the person says whether all go.
+        .confirmationDialog(Text("Remove every device and leave?"), isPresented: removing) {
+            Button(role: .destructive) { Task { await model.leave(removingAll: true) } } label: { Text("Remove all and leave") }
+        } message: {
+            Text("This device is the group's main device, so leaving removes every other device first: \(model.leaveRemoves.formatted(.list(type: .and))). Devices that are on and connected learn it now and stop syncing. Devices that are off keep the group until each one leaves it. Nothing undoes this.")
+        }
+    }
+
+    private var removing: Binding<Bool> {
+        Binding(get: { !model.leaveRemoves.isEmpty }, set: { if !$0 { model.leaveRemoves = [] } })
     }
 }
 

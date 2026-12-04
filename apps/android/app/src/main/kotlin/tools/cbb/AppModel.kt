@@ -39,7 +39,7 @@ class AppModel(private val app: Context) {
     enum class Phase { START, JOINING, HOME, BEFORE_06 }
 
     /** One line about the last action, in plain words, and the error underneath when details are on. */
-    data class Note(@StringRes val text: Int, val detail: String? = null, val error: Boolean = false)
+    data class Note(@StringRes val text: Int, val detail: String? = null, val error: Boolean = false, val args: List<String> = emptyList())
 
     val settings = Settings(app)
 
@@ -761,14 +761,24 @@ class AppModel(private val app: Context) {
      * screen, with a new key of its own for the next group. True when it
      * left.
      */
-    suspend fun leave(): Boolean {
+    /** The other devices that the main device's leave removes first, as the engine named them when it refused a leave without removingAll; LeaveButton asks about them. */
+    var leaveRemoves by mutableStateOf(emptyList<String>())
+
+    suspend fun leave(removingAll: Boolean = false): Boolean {
         busy = true
+        leaveRemoves = emptyList()
         // Push off in this group while the phone still reaches its members.
         withContext(Dispatchers.IO) { PushSetup.leaving(app) }
+        val missed: List<String>
         try {
-            withContext(Dispatchers.IO) { group.leave() }
+            missed = group.leave(removingAll)
         } catch (e: CancellationException) {
             throw e
+        } catch (e: LiveGroup.RootLeaves) {
+            leaveRemoves = e.others
+            message = Note(R.string.error_root_leaves, error = true, args = listOf(e.others.joinToString(", ")))
+            withContext(Dispatchers.IO) { PushSetup.stayed(app) }
+            return false
         } catch (e: Exception) {
             message = describe(e)
             withContext(Dispatchers.IO) { PushSetup.stayed(app) }
@@ -787,7 +797,11 @@ class AppModel(private val app: Context) {
             Log.e(TAG, "no new key after leaving", e)
         }
         phase = Phase.START
-        message = null
+        message = when {
+            !removingAll -> null
+            missed.isEmpty() -> Note(R.string.left_removing_all)
+            else -> Note(R.string.left_removing_missed, args = listOf(missed.joinToString(", ")))
+        }
         update()
         WatchLink.update(app, this)
         return true
@@ -1260,7 +1274,6 @@ class AppModel(private val app: Context) {
                 LiveGroup.Failure.Kind.NO_WINDOW -> R.string.error_no_window
                 LiveGroup.Failure.Kind.TWO_WINDOWS -> R.string.error_two_windows
                 LiveGroup.Failure.Kind.NO_GROUP -> R.string.error_nothing_to_leave
-                LiveGroup.Failure.Kind.ROOT_LEAVES -> R.string.error_root_leaves
                 LiveGroup.Failure.Kind.HUB_UNREACHABLE -> R.string.error_hub_unreachable
                 LiveGroup.Failure.Kind.ONLY_ROOT -> R.string.error_not_admin
             }
@@ -1287,7 +1300,6 @@ class AppModel(private val app: Context) {
             is Engine.Failure -> when {
                 e.code == "join/not_invite" -> R.string.invitation_not_one
                 e.code.startsWith("rights/") -> R.string.error_not_admin
-                e.code == "group/root_leaves" -> R.string.error_root_leaves
                 e.error.kind == cbb.api.v1.Error.Kind.UNAVAILABLE -> R.string.error_unreachable
                 e.error.kind == cbb.api.v1.Error.Kind.REFUSED -> R.string.error_refused
                 else -> R.string.error_generic

@@ -159,5 +159,9 @@
  "This device is the group's root now, by its recovery key, and every device stays in the group; cbb remove takes out a lost one. The service restarts to sign with its new root key.": "凭借群组的恢复密钥，此设备现在是群组的根，所有设备仍留在群组中；cbb remove 可移除丢失的设备。服务将重启，以便用新的根密钥签名。",
  "Stays in the group: {}": "留在群组中：{}",
  "Leaves the group: {}": "离开群组：{}",
- "Make this computer the group's root, with these devices? [y/N] ": "让这台电脑成为群组的根，并保留这些设备？[y/N] "
+ "Make this computer the group's root, with these devices? [y/N] ": "让这台电脑成为群组的根，并保留这些设备？[y/N] ",
+ "This device is the group's root, so it removes every other device first: {}.\nThose connected now learn it at once; the others keep the group until each one leaves it.\nThen this device leaves: its keys and the group's files here are deleted.\nRemove them all and leave the group? [y/N] ": "此设备是群组的根，所以会先移除所有其他设备：{}。\n现在已连接的设备会立即得知；其他设备会保留群组，直到它们各自退出。\n然后此设备退出：这里的密钥和群组文件会被删除。\n移除它们并退出群组？[y/N] ",
+ "This device is the group's root, and the service does not run, so no other device learns\nthat it leaves: {}. Each keeps the group until it leaves it.\nThis device's keys and the group's files here are deleted.\nLeave the group? [y/N] ": "此设备是群组的根，而服务没有运行，所以没有其他设备会得知\n它退出：{}。每台设备都会保留群组，直到它自己退出。\n这里此设备的密钥和群组文件会被删除。\n退出群组？[y/N] ",
+ "Removed, and they learned it now: {}.": "已移除，且它们现在已得知：{}。",
+ "Removed, but not connected: they keep the group until each one leaves it: {}.": "已移除，但未连接：它们会保留群组，直到各自退出：{}。"
 }

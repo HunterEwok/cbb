@@ -68,3 +68,11 @@ pub fn not_admin() -> api::Error {
 pub fn no_group() -> api::Error {
     refused("group/none", "This device is in no group.")
 }
+
+/// The main device's leave without remove_all while the group has other
+/// devices, which the details name, one per line (docs/api.md,
+/// "group.leave").
+pub fn root_leaves(others: &[String]) -> api::Error {
+    refused("group/root_leaves", "The main device cannot leave while other devices are in the group.")
+        .details(others.join("\n"))
+}

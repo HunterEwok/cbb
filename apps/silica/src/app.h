@@ -80,6 +80,8 @@ class App : public QObject
     // The admins and hubs whose keys the key level set last does not let
     // in, by device ID: they stay until the user removes them.
     Q_PROPERTY(QStringList belowLevel READ belowLevel NOTIFY recoveryChanged)
+    // The other devices the main device's leave removes first.
+    Q_PROPERTY(QStringList leaveRemoves READ leaveRemoves NOTIFY leaveRemovesChanged)
 
 public:
     explicit App(QObject *parent = nullptr);
@@ -226,8 +228,12 @@ public:
     QStringList belowLevel() const { return m_belowLevel; }
     // Leaves the group on this phone: the engine deletes its files of the
     // group (group.leave), and the keys go. The group still lists the phone
-    // until an admin removes it.
-    Q_INVOKABLE void leave();
+    // until an admin removes it. The main device of a group with other
+    // devices leaves only removingAll, after the admin PIN: a leave without
+    // it fills leaveRemoves with the devices the engine named, which the page
+    // asks about.
+    Q_INVOKABLE void leave(bool removingAll = false);
+    QStringList leaveRemoves() const { return m_leaveRemoves; }
     // The admin key's PIN, which the TEE checks (docs/protocol.md, section
     // 3): pinNeeded asks for it before the admin key signs; enterPin hands
     // it over, sets it when fresh, and then does what waited for it;
@@ -265,6 +271,7 @@ signals:
     void recoveryChanged();
     // makeGroup made the group; its recovery sheet waits to be shown.
     void groupMade();
+    void leaveRemovesChanged();
 
 private:
     // Before the admin key signs: true when the PIN is asked first, run
@@ -319,6 +326,7 @@ private:
     QString m_recoveryText;
     QStringList m_recoveryModules;
     QStringList m_belowLevel;
+    QStringList m_leaveRemoves;
     int m_inviteSeconds = 3600;
     // The making of the group: its process, and whether the answer under
     // way seals the sheet on a YubiKey.

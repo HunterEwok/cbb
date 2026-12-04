@@ -1592,7 +1592,12 @@ the one with the smaller ID, with what proves each to a device that missed recor
 for an admin's removal its chain, the root's record that names the key, the changes of root,
 and the root's line the admin's records saw in their `seen`, from that entry down to seq 1 (or
 to the counting checkpoints where the line was pruned). It was a member when those were signed;
-it gets no copies and no other member's records.
+it gets no copies and no other member's records. A member hangs up on a peer once its set removes that peer's key,
+so a removed device usually learns of its removal from a device that still talks to it, or not
+at all. The root that leaves its group with every other device removed (D-138) holds its own
+connections open instead (`Mesh::farewell`): it writes the removals, says hello, and waits until
+each peer connected then has been handed its removal and answered with a hello, or has hung up,
+for at most 10 seconds; only then does it leave.
 
 A removal on a whole chain counts at or above the fork too, on either history, whoever signed
 it, so a key in two histories brings nothing back that it removed. Removals have no limit.

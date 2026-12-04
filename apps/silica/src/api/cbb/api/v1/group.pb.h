@@ -116,11 +116,28 @@ typedef struct _cbb_api_v1_GroupRootChangeSeen {
     char dummy_field;
 } cbb_api_v1_GroupRootChangeSeen;
 
-/* group.leave: forget the group on this device (not the main device). */
+/* group.leave: forget the group on this device. The main device leaves
+ alone, or with remove_all: it removes every other device first, a watch
+ too, and those connected then take their removal before it goes.
+ Without remove_all, the main device of a group with other devices is
+ refused with group/root_leaves, whose details name them. */
 typedef struct _cbb_api_v1_GroupLeave {
-    /* How long to give the farewell a chance to reach others; 0 for none. */
+    /* With remove_all: how long to wait for the devices connected to take
+ their removal; 0 for the default, 10 seconds. */
     uint64_t wait_ms;
+    /* The main device: remove every other device, then leave. */
+    bool remove_all;
 } cbb_api_v1_GroupLeave;
+
+typedef struct _cbb_api_v1_GroupLeaveResult {
+    /* With remove_all: the devices removed, by name. */
+    pb_size_t removed_count;
+    char **removed;
+    /* Of those, the ones connected then that took their removal. The
+ others keep the group until each leaves it. */
+    pb_size_t reached_count;
+    char **reached;
+} cbb_api_v1_GroupLeaveResult;
 
 /* group.lifetimes (the main device; with core 0.6 also an admin). */
 typedef struct _cbb_api_v1_GroupLifetimes {
@@ -294,6 +311,7 @@ extern "C" {
 
 
 
+
 #define cbb_api_v1_GroupKeyLevel_level_ENUMTYPE cbb_api_v1_KeyLevel
 
 
@@ -330,7 +348,8 @@ extern "C" {
 #define cbb_api_v1_Notice_ArgsEntry_init_default {NULL, NULL}
 #define cbb_api_v1_GroupDismiss_init_default     {NULL}
 #define cbb_api_v1_GroupRootChangeSeen_init_default {0}
-#define cbb_api_v1_GroupLeave_init_default       {0}
+#define cbb_api_v1_GroupLeave_init_default       {0, 0}
+#define cbb_api_v1_GroupLeaveResult_init_default {0, NULL, 0, NULL}
 #define cbb_api_v1_GroupLifetimes_init_default   {false, 0, false, 0}
 #define cbb_api_v1_GroupLifetimesResult_init_default {0, 0}
 #define cbb_api_v1_GroupKeyLevel_init_default    {_cbb_api_v1_KeyLevel_MIN}
@@ -364,7 +383,8 @@ extern "C" {
 #define cbb_api_v1_Notice_ArgsEntry_init_zero    {NULL, NULL}
 #define cbb_api_v1_GroupDismiss_init_zero        {NULL}
 #define cbb_api_v1_GroupRootChangeSeen_init_zero {0}
-#define cbb_api_v1_GroupLeave_init_zero          {0}
+#define cbb_api_v1_GroupLeave_init_zero          {0, 0}
+#define cbb_api_v1_GroupLeaveResult_init_zero    {0, NULL, 0, NULL}
 #define cbb_api_v1_GroupLifetimes_init_zero      {false, 0, false, 0}
 #define cbb_api_v1_GroupLifetimesResult_init_zero {0, 0}
 #define cbb_api_v1_GroupKeyLevel_init_zero       {_cbb_api_v1_KeyLevel_MIN}
@@ -417,6 +437,9 @@ extern "C" {
 #define cbb_api_v1_Notice_ArgsEntry_value_tag    2
 #define cbb_api_v1_GroupDismiss_id_tag           1
 #define cbb_api_v1_GroupLeave_wait_ms_tag        1
+#define cbb_api_v1_GroupLeave_remove_all_tag     2
+#define cbb_api_v1_GroupLeaveResult_removed_tag  1
+#define cbb_api_v1_GroupLeaveResult_reached_tag  2
 #define cbb_api_v1_GroupLifetimes_copy_ms_tag    1
 #define cbb_api_v1_GroupLifetimes_secret_ms_tag  2
 #define cbb_api_v1_GroupLifetimesResult_copy_ms_tag 1
@@ -519,9 +542,16 @@ X(a, POINTER,  SINGULAR, STRING,   id,                1)
 #define cbb_api_v1_GroupRootChangeSeen_DEFAULT NULL
 
 #define cbb_api_v1_GroupLeave_FIELDLIST(X, a) \
-X(a, STATIC,   SINGULAR, UINT64,   wait_ms,           1)
+X(a, STATIC,   SINGULAR, UINT64,   wait_ms,           1) \
+X(a, STATIC,   SINGULAR, BOOL,     remove_all,        2)
 #define cbb_api_v1_GroupLeave_CALLBACK NULL
 #define cbb_api_v1_GroupLeave_DEFAULT NULL
+
+#define cbb_api_v1_GroupLeaveResult_FIELDLIST(X, a) \
+X(a, POINTER,  REPEATED, STRING,   removed,           1) \
+X(a, POINTER,  REPEATED, STRING,   reached,           2)
+#define cbb_api_v1_GroupLeaveResult_CALLBACK NULL
+#define cbb_api_v1_GroupLeaveResult_DEFAULT NULL
 
 #define cbb_api_v1_GroupLifetimes_FIELDLIST(X, a) \
 X(a, STATIC,   OPTIONAL, UINT64,   copy_ms,           1) \
@@ -671,6 +701,7 @@ extern const pb_msgdesc_t cbb_api_v1_Notice_ArgsEntry_msg;
 extern const pb_msgdesc_t cbb_api_v1_GroupDismiss_msg;
 extern const pb_msgdesc_t cbb_api_v1_GroupRootChangeSeen_msg;
 extern const pb_msgdesc_t cbb_api_v1_GroupLeave_msg;
+extern const pb_msgdesc_t cbb_api_v1_GroupLeaveResult_msg;
 extern const pb_msgdesc_t cbb_api_v1_GroupLifetimes_msg;
 extern const pb_msgdesc_t cbb_api_v1_GroupLifetimesResult_msg;
 extern const pb_msgdesc_t cbb_api_v1_GroupKeyLevel_msg;
@@ -707,6 +738,7 @@ extern const pb_msgdesc_t cbb_api_v1_Command_msg;
 #define cbb_api_v1_GroupDismiss_fields &cbb_api_v1_GroupDismiss_msg
 #define cbb_api_v1_GroupRootChangeSeen_fields &cbb_api_v1_GroupRootChangeSeen_msg
 #define cbb_api_v1_GroupLeave_fields &cbb_api_v1_GroupLeave_msg
+#define cbb_api_v1_GroupLeaveResult_fields &cbb_api_v1_GroupLeaveResult_msg
 #define cbb_api_v1_GroupLifetimes_fields &cbb_api_v1_GroupLifetimes_msg
 #define cbb_api_v1_GroupLifetimesResult_fields &cbb_api_v1_GroupLifetimesResult_msg
 #define cbb_api_v1_GroupKeyLevel_fields &cbb_api_v1_GroupKeyLevel_msg
@@ -739,6 +771,7 @@ extern const pb_msgdesc_t cbb_api_v1_Command_msg;
 /* cbb_api_v1_Notice_size depends on runtime parameters */
 /* cbb_api_v1_Notice_ArgsEntry_size depends on runtime parameters */
 /* cbb_api_v1_GroupDismiss_size depends on runtime parameters */
+/* cbb_api_v1_GroupLeaveResult_size depends on runtime parameters */
 /* cbb_api_v1_GroupKeyLevelResult_size depends on runtime parameters */
 /* cbb_api_v1_GroupHardwareForHelpersResult_size depends on runtime parameters */
 /* cbb_api_v1_MembersRemove_size depends on runtime parameters */
@@ -755,7 +788,7 @@ extern const pb_msgdesc_t cbb_api_v1_Command_msg;
 #define cbb_api_v1_Command_size                  0
 #define cbb_api_v1_GroupHardwareForHelpers_size  2
 #define cbb_api_v1_GroupKeyLevel_size            2
-#define cbb_api_v1_GroupLeave_size               11
+#define cbb_api_v1_GroupLeave_size               13
 #define cbb_api_v1_GroupLifetimesResult_size     22
 #define cbb_api_v1_GroupLifetimes_size           22
 #define cbb_api_v1_GroupNotices_size             0

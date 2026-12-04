@@ -95,6 +95,17 @@ public class Endpoint(
     schemaIndex = 7,
   )
   public val detail: String = "",
+  /**
+   * The project's own server (cbb.tools), which the apps name rather than
+   * show by its address.
+   */
+  @field:WireField(
+    tag = 9,
+    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+    label = WireField.Label.OMIT_IDENTITY,
+    schemaIndex = 8,
+  )
+  public val project: Boolean = false,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<Endpoint, Nothing>(ADAPTER, unknownFields) {
   @Deprecated(
@@ -115,6 +126,7 @@ public class Endpoint(
     if (entries_stale != other.entries_stale) return false
     if (error != other.error) return false
     if (detail != other.detail) return false
+    if (project != other.project) return false
     return true
   }
 
@@ -130,6 +142,7 @@ public class Endpoint(
       result = result * 37 + entries_stale.hashCode()
       result = result * 37 + error.hashCode()
       result = result * 37 + detail.hashCode()
+      result = result * 37 + project.hashCode()
       super.hashCode = result
     }
     return result
@@ -145,6 +158,7 @@ public class Endpoint(
     result += """entries_stale=$entries_stale"""
     result += """error=${sanitize(error)}"""
     result += """detail=${sanitize(detail)}"""
+    result += """project=$project"""
     return result.joinToString(prefix = "Endpoint{", separator = ", ", postfix = "}")
   }
 
@@ -157,8 +171,9 @@ public class Endpoint(
     entries_stale: Boolean = this.entries_stale,
     error: String = this.error,
     detail: String = this.detail,
+    project: Boolean = this.project,
     unknownFields: ByteString = this.unknownFields,
-  ): Endpoint = Endpoint(endpoint, connected, online, registered, seen_ms, entries_stale, error, detail, unknownFields)
+  ): Endpoint = Endpoint(endpoint, connected, online, registered, seen_ms, entries_stale, error, detail, project, unknownFields)
 
   public companion object {
     @JvmField
@@ -196,6 +211,9 @@ public class Endpoint(
         if (value.detail != "") {
           size += ProtoAdapter.STRING.encodedSizeWithTag(8, value.detail)
         }
+        if (value.project != false) {
+          size += ProtoAdapter.BOOL.encodedSizeWithTag(9, value.project)
+        }
         return size
       }
 
@@ -224,11 +242,17 @@ public class Endpoint(
         if (value.detail != "") {
           ProtoAdapter.STRING.encodeWithTag(writer, 8, value.detail)
         }
+        if (value.project != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 9, value.project)
+        }
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: Endpoint) {
         writer.writeBytes(value.unknownFields)
+        if (value.project != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 9, value.project)
+        }
         if (value.detail != "") {
           ProtoAdapter.STRING.encodeWithTag(writer, 8, value.detail)
         }
@@ -264,10 +288,11 @@ public class Endpoint(
         var entries_stale: Boolean = false
         var error: String = ""
         var detail: String = ""
+        var project: Boolean = false
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
-              2, 3, 4, 5, 6 -> {
+              2, 3, 4, 5, 6, 9 -> {
                 reader.readUnknownField(tag)
                 return@forEachTag Unit
               }
@@ -282,6 +307,7 @@ public class Endpoint(
             6 -> entries_stale = ProtoAdapter.BOOL.decode(reader)
             7 -> error = ProtoAdapter.STRING.decode(reader)
             8 -> detail = ProtoAdapter.STRING.decode(reader)
+            9 -> project = ProtoAdapter.BOOL.decode(reader)
             else -> reader.readUnknownField(tag)
           }
         }
@@ -294,6 +320,7 @@ public class Endpoint(
           entries_stale = entries_stale,
           error = error,
           detail = detail,
+          project = project,
           unknownFields = unknownFields
         )
       }

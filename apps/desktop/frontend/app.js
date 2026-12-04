@@ -887,7 +887,7 @@ function renderDetail() {
     if (me.root && !d.admin && !d.frozen && (can(d, "admin") || d.role === "phone")) actions.push(["admin", t("Make it an admin")]);
     if (!d.self) actions.push(["remove", t("Remove"), true]);
   }
-  // Any computer leaves by itself; the root only when it is alone, which the service checks.
+  // Any computer leaves by itself; the root by removing every other device first.
   if (d.self) actions.push(["leave", t("Leave the group"), true]);
   pane.innerHTML = `<div class="detail-head">${glyph(d, 56)}<div><div class="name">${esc(d.name)} ${dot(d.online || d.self)}</div>` +
     `<div class="badges">${badges.map((b) => `<span class="badge">${esc(b)}</span>`).join("")}</div>` +
@@ -954,11 +954,22 @@ async function act(method, ...args) {
   await refresh();
 }
 
-// leave asks, then takes this computer out of its group (D-83).
+// leave asks, then takes this computer out of its group (D-83). The main
+// device of a group with other devices names them: it removes them all
+// first, which the service does (cbb leave -force).
 async function leave() {
+  const me = state.devices.find((x) => x.self);
+  const others = me?.root ? state.devices.filter((x) => !x.self).map((x) => x.name) : [];
+  if (others.length) {
+    if (await ask(t("Remove every device and leave?"), t("This device is the group's main device, so leaving removes every other device first: %s. Devices that are on and connected learn it now and stop syncing. Devices that are off keep the group until each one leaves it. Nothing undoes this.", others.join(", ")), t("Remove all and leave"))) {
+      selected = null;
+      await act("Leave", true);
+    }
+    return;
+  }
   if (await ask(t("Leave the group?"), t("This computer's keys and the group's files here are deleted, and remote paste and the quick actions are turned off; the rest of the settings stay. It can then join this group or another one. The group lists it until an admin removes it."), t("Leave"))) {
     selected = null;
-    await act("Leave");
+    await act("Leave", false);
   }
 }
 

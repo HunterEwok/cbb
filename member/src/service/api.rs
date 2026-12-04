@@ -290,7 +290,7 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
         }
         Op::DevicesArrange(a) => (header("arrange", json!({ "arrange": convert::arrange(a.clone())? }))?, none()),
         Op::GroupDismiss(d) => (header("dismiss", json!({ "value": d.id }))?, none()),
-        Op::GroupLeave(_) => (header(control::op::LEAVE, json!({}))?, none()),
+        Op::GroupLeave(l) => (header(control::op::LEAVE, json!({ "force": l.remove_all }))?, none()),
         Op::GroupLifetimes(l) => {
             let ms = |v: Option<u64>| v.map_or_else(|| "-".to_string(), |ms| format!("{ms}ms"));
             (header("ttl", json!({ "value": format!("{} {}", ms(l.copy_ms), ms(l.secret_ms)) }))?, none())
@@ -603,6 +603,10 @@ impl cbb_engine::Engine for Conn {
                 }
                 done()
             }
+            Op::GroupLeave(l) if !l.remove_all && self.root_with_others().is_some() => {
+                let names = self.root_with_others().unwrap_or_default();
+                Err(error::root_leaves(&names))
+            }
             op => {
                 let Some((h, payload)) = request_of(&op)? else {
                     return Err(error::unavailable("this operation in the service with the core 0.6"));
@@ -805,6 +809,16 @@ impl Conn {
         convert::away(&json!({ "away": s.at("away") }))
     }
 
+    /// The other devices' names when this device is the group's root and
+    /// the group has others, which its leave removes (`leave::others_of_root`).
+    fn root_with_others(&self) -> Option<Vec<String>> {
+        let live = self.svc.live()?;
+        let st = live.mesh.state();
+        let names: Vec<String> =
+            crate::leave::others_of_root(&st, &live.mesh.device()).iter().map(|d| d.name.clone()).collect();
+        (!names.is_empty()).then_some(names)
+    }
+
     /// The answer of an operation that ran as one request of the table.
     fn answer_of(&self, op: Op, a: &Value) -> Answer {
         let named = |a: &Value| convert::device_ref("", &convert::text(a.at("name")));
@@ -905,6 +919,11 @@ impl Conn {
                         })
                         .collect(),
                 })
+            }
+            Op::GroupLeave(_) => {
+                let names =
+                    |k: &str| a.at(k).as_array().map(|l| l.iter().map(convert::text).collect()).unwrap_or_default();
+                R::GroupLeave(api::GroupLeaveResult { removed: names("leave"), reached: names("reached") })
             }
             _ => R::Done(api::Done {}),
         })

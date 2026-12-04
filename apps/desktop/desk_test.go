@@ -206,7 +206,8 @@ func TestDeskActions(t *testing.T) {
 		says  string
 	}{
 		{d.CreateGroup, "new", "", "The group is made: this computer is its main device. Add a device with the + button."},
-		{d.Leave, "leave -yes", "", "Left the group. This computer can join a group again."},
+		{func() { d.Leave(false) }, "leave -yes", "", "Left the group. This computer can join a group again."},
+		{func() { d.Leave(true) }, "leave -force -yes", "", "Left the group. Devices that were not connected keep the group until each one leaves it."},
 		{func() { d.Freeze("mac") }, "freeze mac", "", "Frozen."},
 		{func() { d.Unfreeze("mac") }, "unfreeze mac", "", "Unfrozen."},
 		{func() { d.MakeHub("mac", false, true) }, "global hub -on mac -forward-only", "", "It is a hub now that only passes the copies on, and reads none of them."},

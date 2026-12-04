@@ -7,6 +7,13 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
+- The main device may leave its group while other devices remain: after a second question that
+  names them, it removes every other device, the devices connected then learn it at once and
+  stop syncing, and the others keep the group until each one leaves it (`cbb leave -force`, and
+  the same question in every app).
+- The Mac app names the project's own forwarder, cbb.tools, with a seal and a line on what it
+  does with the traffic, in place of its address; another forwarder shows the address it was
+  set with.
 - The main device takes an admin's rights back and keeps the device in the group: **Remove admin
   rights** in the apps, `cbb admin -revoke <name>` on a computer.
 - The device list says which actions this device may take on each device now, so the apps show
@@ -96,6 +103,8 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- The Mac app's language menu listed every language twice, and its settings sheet grew past the
+  window once the advanced settings were on; the device tiles cut off the row of their marks.
 - On a Mac an admin action confirmed each time asks once, with Touch ID or the password: the
   service no longer refuses the confirmation it checks right after the prompt.
 - Stricter checks of names, window links, CBOR documents, intros and records from a device the

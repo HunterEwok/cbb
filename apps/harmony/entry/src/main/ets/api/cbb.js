@@ -202,6 +202,7 @@ Endpoint.prototype.seenMs = $util.Long ? $util.Long.fromBits(0,0,true) : 0;
 Endpoint.prototype.entriesStale = false;
 Endpoint.prototype.error = "";
 Endpoint.prototype.detail = "";
+Endpoint.prototype.project = false;
 
 Endpoint.create = function create(properties) {
 return new Endpoint(properties);
@@ -230,6 +231,8 @@ if (message.error != null && Object.hasOwnProperty.call(message, "error"))
 writer.uint32(58).string(message.error);
 if (message.detail != null && Object.hasOwnProperty.call(message, "detail"))
 writer.uint32(66).string(message.detail);
+if (message.project != null && Object.hasOwnProperty.call(message, "project"))
+writer.uint32(72).bool(message.project);
 return writer;
 };
 
@@ -286,6 +289,10 @@ break;
 }
 case 8: {
 message.detail = reader.string();
+break;
+}
+case 9: {
+message.project = reader.bool();
 break;
 }
 default:
@@ -9557,6 +9564,7 @@ Response.prototype.groupNotices = null;
 Response.prototype.groupLifetimes = null;
 Response.prototype.groupKeyLevel = null;
 Response.prototype.groupHardwareForHelpers = null;
+Response.prototype.groupLeave = null;
 Response.prototype.membersRemove = null;
 Response.prototype.membersRights = null;
 Response.prototype.adminsMake = null;
@@ -9600,7 +9608,7 @@ Response.prototype.hostAdminConfirm = null;
 let $oneOfFields;
 
 Object.defineProperty(Response.prototype, "result", {
-get: $util.oneOfGetter($oneOfFields = ["error", "done", "engineHello", "engineStatus", "settings", "engineBug", "clipSend", "clipSendMedia", "clipCurrent", "clipMedia", "clipButton", "standing", "devicesList", "devicesView", "devicesDisplayName", "devicesWhy", "devicesAddWatch", "groupSnapshot", "groupNotices", "groupLifetimes", "groupKeyLevel", "groupHardwareForHelpers", "membersRemove", "membersRights", "adminsMake", "adminsFreeze", "adminsResolve", "adminsTake", "commandSend", "actionsList", "away", "awayRelays", "processOpen", "processState", "processReadInvite", "computerPasteReceive", "computerKeyboard", "computerTv", "hostListen", "hostWait", "hostNewDeviceKey", "hostSignDigest", "hostQrRead", "hostCard", "hostAttestStatus", "hostAttestVerify", "hostPeriod", "hostPushFace", "hostPushKey", "hostPushLimits", "hostPushRegistration", "hostPushRenewals", "hostPushOpen", "hostPushOpening", "hostBugOutbox", "hostReleaseCheck", "hostReleaseNamed", "hostReleaseHeld", "hostReleaseWanted", "hostReleaseUpdateWay", "hostAdminConfirm"]),
+get: $util.oneOfGetter($oneOfFields = ["error", "done", "engineHello", "engineStatus", "settings", "engineBug", "clipSend", "clipSendMedia", "clipCurrent", "clipMedia", "clipButton", "standing", "devicesList", "devicesView", "devicesDisplayName", "devicesWhy", "devicesAddWatch", "groupSnapshot", "groupNotices", "groupLifetimes", "groupKeyLevel", "groupHardwareForHelpers", "groupLeave", "membersRemove", "membersRights", "adminsMake", "adminsFreeze", "adminsResolve", "adminsTake", "commandSend", "actionsList", "away", "awayRelays", "processOpen", "processState", "processReadInvite", "computerPasteReceive", "computerKeyboard", "computerTv", "hostListen", "hostWait", "hostNewDeviceKey", "hostSignDigest", "hostQrRead", "hostCard", "hostAttestStatus", "hostAttestVerify", "hostPeriod", "hostPushFace", "hostPushKey", "hostPushLimits", "hostPushRegistration", "hostPushRenewals", "hostPushOpen", "hostPushOpening", "hostBugOutbox", "hostReleaseCheck", "hostReleaseNamed", "hostReleaseHeld", "hostReleaseWanted", "hostReleaseUpdateWay", "hostAdminConfirm"]),
 set: $util.oneOfSetter($oneOfFields)
 });
 
@@ -9661,6 +9669,8 @@ if (message.groupKeyLevel != null && Object.hasOwnProperty.call(message, "groupK
 $root.cbb.api.v1.GroupKeyLevelResult.encode(message.groupKeyLevel, writer.uint32(506).fork(), q + 1).ldelim();
 if (message.groupHardwareForHelpers != null && Object.hasOwnProperty.call(message, "groupHardwareForHelpers"))
 $root.cbb.api.v1.GroupHardwareForHelpersResult.encode(message.groupHardwareForHelpers, writer.uint32(514).fork(), q + 1).ldelim();
+if (message.groupLeave != null && Object.hasOwnProperty.call(message, "groupLeave"))
+$root.cbb.api.v1.GroupLeaveResult.encode(message.groupLeave, writer.uint32(522).fork(), q + 1).ldelim();
 if (message.membersRemove != null && Object.hasOwnProperty.call(message, "membersRemove"))
 $root.cbb.api.v1.MembersRemoveResult.encode(message.membersRemove, writer.uint32(562).fork(), q + 1).ldelim();
 if (message.membersRights != null && Object.hasOwnProperty.call(message, "membersRights"))
@@ -9855,6 +9865,10 @@ break;
 }
 case 64: {
 message.groupHardwareForHelpers = $root.cbb.api.v1.GroupHardwareForHelpersResult.decode(reader, reader.uint32(), undefined, long + 1);
+break;
+}
+case 65: {
+message.groupLeave = $root.cbb.api.v1.GroupLeaveResult.decode(reader, reader.uint32(), undefined, long + 1);
 break;
 }
 case 70: {
@@ -11315,6 +11329,7 @@ this[keys[i]] = properties[keys[i]];
 }
 
 GroupLeave.prototype.waitMs = $util.Long ? $util.Long.fromBits(0,0,true) : 0;
+GroupLeave.prototype.removeAll = false;
 
 GroupLeave.create = function create(properties) {
 return new GroupLeave(properties);
@@ -11329,6 +11344,8 @@ if (q > $util.recursionLimit)
 throw Error("max depth exceeded");
 if (message.waitMs != null && Object.hasOwnProperty.call(message, "waitMs"))
 writer.uint32(8).uint64(message.waitMs);
+if (message.removeAll != null && Object.hasOwnProperty.call(message, "removeAll"))
+writer.uint32(16).bool(message.removeAll);
 return writer;
 };
 
@@ -11359,6 +11376,10 @@ case 1: {
 message.waitMs = reader.uint64();
 break;
 }
+case 2: {
+message.removeAll = reader.bool();
+break;
+}
 default:
 reader.skipType(tag & 7, long);
 break;
@@ -11380,6 +11401,98 @@ return typeUrlPrefix + "/cbb.api.v1.GroupLeave";
 };
 
 return GroupLeave;
+})();
+
+v1.GroupLeaveResult = (function() {
+
+function GroupLeaveResult(properties) {
+this.removed = [];
+this.reached = [];
+if (properties)
+for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+if (properties[keys[i]] != null && keys[i] !== "__proto__")
+this[keys[i]] = properties[keys[i]];
+}
+
+GroupLeaveResult.prototype.removed = $util.emptyArray;
+GroupLeaveResult.prototype.reached = $util.emptyArray;
+
+GroupLeaveResult.create = function create(properties) {
+return new GroupLeaveResult(properties);
+};
+
+GroupLeaveResult.encode = function encode(message, writer, q) {
+if (!writer)
+writer = $Writer.create();
+if (q === undefined)
+q = 0;
+if (q > $util.recursionLimit)
+throw Error("max depth exceeded");
+if (message.removed != null && message.removed.length)
+for (let i = 0; i < message.removed.length; ++i)
+writer.uint32(10).string(message.removed[i]);
+if (message.reached != null && message.reached.length)
+for (let i = 0; i < message.reached.length; ++i)
+writer.uint32(18).string(message.reached[i]);
+return writer;
+};
+
+GroupLeaveResult.decode = function decode(reader, length, error, long) {
+if (!(reader instanceof $Reader))
+reader = $Reader.create(reader);
+if (long === undefined)
+long = 0;
+if (long > $Reader.recursionLimit)
+throw Error("maximum nesting depth exceeded");
+let end, message;
+if (length === undefined)
+end = reader.len;
+else {
+end = reader.pos + length;
+if (end > reader.len)
+throw RangeError("index out of range");
+length = reader.len;
+reader.len = end;
+}
+message = new $root.cbb.api.v1.GroupLeaveResult();
+while (reader.pos < end) {
+let tag = reader.uint32();
+if (tag === error)
+break;
+switch (tag >>> 3) {
+case 1: {
+if (!(message.removed && message.removed.length))
+message.removed = [];
+message.removed.push(reader.string());
+break;
+}
+case 2: {
+if (!(message.reached && message.reached.length))
+message.reached = [];
+message.reached.push(reader.string());
+break;
+}
+default:
+reader.skipType(tag & 7, long);
+break;
+}
+}
+if (length !== undefined) {
+if (reader.pos !== end)
+throw RangeError("index out of range");
+reader.len = length;
+}
+return message;
+};
+
+GroupLeaveResult.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+if (typeUrlPrefix === undefined) {
+typeUrlPrefix = "type.googleapis.com";
+}
+return typeUrlPrefix + "/cbb.api.v1.GroupLeaveResult";
+};
+
+return GroupLeaveResult;
 })();
 
 v1.GroupLifetimes = (function() {

@@ -159,5 +159,9 @@
  "This device is the group's root now, by its recovery key, and every device stays in the group; cbb remove takes out a lost one. The service restarts to sign with its new root key.": "समूह की रिकवरी कुंजी से यह डिवाइस अब समूह का रूट है, और हर डिवाइस समूह में बना रहता है; cbb remove खोए हुए डिवाइस को हटाता है। सेवा नई रूट कुंजी से हस्ताक्षर करने के लिए फिर से शुरू होती है।",
  "Stays in the group: {}": "समूह में बने रहते हैं: {}",
  "Leaves the group: {}": "समूह छोड़ते हैं: {}",
- "Make this computer the group's root, with these devices? [y/N] ": "इन डिवाइसों के साथ इस कंप्यूटर को समूह का रूट बनाएँ? [y/N] "
+ "Make this computer the group's root, with these devices? [y/N] ": "इन डिवाइसों के साथ इस कंप्यूटर को समूह का रूट बनाएँ? [y/N] ",
+ "This device is the group's root, so it removes every other device first: {}.\nThose connected now learn it at once; the others keep the group until each one leaves it.\nThen this device leaves: its keys and the group's files here are deleted.\nRemove them all and leave the group? [y/N] ": "यह डिवाइस समूह का रूट है, इसलिए यह पहले बाकी सभी डिवाइस हटाता है: {}।\nजो अभी जुड़े हैं उन्हें तुरंत पता चल जाता है; बाकी समूह तब तक रखते हैं जब तक हर एक उसे छोड़ न दे।\nफिर यह डिवाइस छोड़ता है: यहाँ इसकी कुंजियाँ और समूह की फ़ाइलें मिटा दी जाती हैं।\nसबको हटाकर समूह छोड़ें? [y/N] ",
+ "This device is the group's root, and the service does not run, so no other device learns\nthat it leaves: {}. Each keeps the group until it leaves it.\nThis device's keys and the group's files here are deleted.\nLeave the group? [y/N] ": "यह डिवाइस समूह का रूट है, और सेवा नहीं चल रही, इसलिए किसी दूसरे डिवाइस को पता नहीं चलेगा\nकि यह छोड़ रहा है: {}। हर एक समूह तब तक रखता है जब तक वह उसे छोड़ न दे।\nयहाँ इस डिवाइस की कुंजियाँ और समूह की फ़ाइलें मिटा दी जाती हैं।\nसमूह छोड़ें? [y/N] ",
+ "Removed, and they learned it now: {}.": "हटा दिए गए, और उन्हें अभी पता चल गया: {}।",
+ "Removed, but not connected: they keep the group until each one leaves it: {}.": "हटा दिए गए, पर जुड़े नहीं थे: वे समूह तब तक रखते हैं जब तक हर एक उसे छोड़ न दे: {}।"
 }

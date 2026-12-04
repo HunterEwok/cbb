@@ -159,5 +159,9 @@
  "This device is the group's root now, by its recovery key, and every device stays in the group; cbb remove takes out a lost one. The service restarts to sign with its new root key.": "Теперь это устройство — главное устройство группы по её ключу восстановления, и все устройства остаются в группе; cbb remove убирает потерянное. Служба перезапускается, чтобы подписывать новым ключом главного устройства.",
  "Stays in the group: {}": "Остаются в группе: {}",
  "Leaves the group: {}": "Покидают группу: {}",
- "Make this computer the group's root, with these devices? [y/N] ": "Сделать этот компьютер главным устройством группы с этими устройствами? [y/N] "
+ "Make this computer the group's root, with these devices? [y/N] ": "Сделать этот компьютер главным устройством группы с этими устройствами? [y/N] ",
+ "This device is the group's root, so it removes every other device first: {}.\nThose connected now learn it at once; the others keep the group until each one leaves it.\nThen this device leaves: its keys and the group's files here are deleted.\nRemove them all and leave the group? [y/N] ": "Это устройство — корень группы, поэтому сначала оно удаляет все остальные устройства: {}.\nТе, что на связи сейчас, узнают об этом сразу; остальные сохраняют группу, пока каждое не выйдет из неё.\nЗатем это устройство выходит: его ключи и файлы группы здесь удаляются.\nУдалить их все и выйти из группы? [y/N] ",
+ "This device is the group's root, and the service does not run, so no other device learns\nthat it leaves: {}. Each keeps the group until it leaves it.\nThis device's keys and the group's files here are deleted.\nLeave the group? [y/N] ": "Это устройство — корень группы, а служба не запущена, поэтому ни одно другое устройство не узнает,\nчто оно выходит: {}. Каждое сохраняет группу, пока не выйдет из неё.\nКлючи этого устройства и файлы группы здесь удаляются.\nВыйти из группы? [y/N] ",
+ "Removed, and they learned it now: {}.": "Удалены и узнали об этом сейчас: {}.",
+ "Removed, but not connected: they keep the group until each one leaves it: {}.": "Удалены, но не на связи: они сохраняют группу, пока каждое не выйдет из неё: {}."
 }

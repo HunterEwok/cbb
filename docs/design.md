@@ -726,8 +726,18 @@ sync away from home, the admins, and remote paste.
   files, the logs of remote pastes and actions, `attest-status.json`, a group left before
   0.6), turns remote paste and the quick actions off, and restarts in no group, from which
   `cbb pair` or `cbb new` goes on. Sync on or off, the limits, the TVs and the update
-  settings stay. The group's root leaves only alone: while the group has other devices it
-  removes them first. A removed device and one whose group file is damaged leave the same way; a removed
+  settings stay. The group's root leaves alone, or with `-force` (D-138), which removes every
+  other device first: it lists them and asks, signs a removal of each, and the service hands
+  those removals to the devices connected at that moment, which drop the group and show that
+  they were removed, waits up to 10 seconds (`leave::FAREWELL_WAIT`) for each to take them
+  and answer, then leaves and prints who learned it and who missed it (`Mesh::farewell`: while
+  it runs the members do not hang up on the removed peers, and a removed peer is given its own
+  removal and nothing else, as `RecordSet::for_peer` does). A device that was off keeps the
+  group until it leaves, or until it takes the group with the recovery sheet (`cbb recovery`
+  makes it the root of what is left), since no record reached it; a device that took its
+  removal cannot take the group, as recovery refuses a removed device. Without the service
+  `cbb leave -force` warns that no device learns it. The apps ask the same second question,
+  and `group.leave` takes `remove_all` (`group.proto`, docs/api.md). A removed device and one whose group file is damaged leave the same way; a removed
   device need not learn that it was removed, since the group refuses it and gives it no
   records (protocol section 10, "Exchange in the member protocol").
   `cbb leave` does it through the service, or by

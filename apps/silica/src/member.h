@@ -139,7 +139,11 @@ public:
     void joined();
     // Leaves the group (group.leave), which deletes the engine's files of
     // it; the engine runs on without a group.
-    bool leave(Failure *failure);
+    // Leaves the group (group.leave). The main device leaves alone, or
+    // with removingAll by removing every other device first; refused for
+    // them, others names them. missed: the devices it removed that were not
+    // connected, which keep the group until each one leaves it.
+    bool leave(bool removingAll, QStringList *others, QStringList *missed, Failure *failure);
     // The made-up group of the store's screenshots (App::showcase): this
     // phone as device of group, the root, and these devices, nothing else;
     // the engine does not start, and every action does nothing, as without

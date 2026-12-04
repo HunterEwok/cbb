@@ -128,6 +128,22 @@ pub fn remove(
     Ok((d, out.map_err(|e| Error::msg(format!("cannot remove the device: {e}")))?))
 }
 
+/// Removes every device but the root's own, as the group's root leaving
+/// with others in the group does it (`cbb leave -force`, D-83): one
+/// removal for each, as `remove` writes it. Only the group's current root
+/// signs it. Gives the devices removed.
+pub fn remove_all(set: &mut RecordSet, signer: &dyn ExternalKey, now_ms: u64) -> Result<Vec<DeviceState>> {
+    let st = set.state();
+    if st.roots.last() != Some(&Key::es256(signer.public()).hash()) {
+        return Err(Error::msg("only the group's root removes every other device"));
+    }
+    let others: Vec<DeviceState> = st.devices.iter().filter(|d| Some(d.id) != st.root_device).cloned().collect();
+    for d in &others {
+        remove(set, signer, &hex(&d.id.0), now_ms)?;
+    }
+    Ok(others)
+}
+
 /// The names of the devices whose keys signed two histories: none when
 /// the group has no fork to resolve.
 pub fn two_histories(state: &State) -> Vec<String> {

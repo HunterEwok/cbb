@@ -139,7 +139,7 @@
     <string name="error_old_key">أنشأ إصدار أقدم من التطبيق مفتاح المجموعة لهذا الهاتف. غادر المجموعة على هذا الهاتف وأعد إعداده.</string>
     <string name="error_paste_refused">لم يلصق الجهاز.</string>
     <string name="error_refused">رفض الحاسوب. شغّل cbb pair عليه مرة أخرى.</string>
-    <string name="error_root_leaves">هذا الهاتف هو الجهاز الرئيسي للمجموعة، وللمجموعة أجهزة أخرى. أزلها أولًا، أو انقل المجموعة إلى جهاز آخر بمفتاح الاسترداد الخاص بها.</string>
+    <string name="error_root_leaves">هذا الجهاز هو الجهاز الرئيسي للمجموعة، لذا تزيل المغادرة أولًا كل الأجهزة الأخرى: %1$s.</string>
     <string name="error_rootless">ثُبّت CBB على هذا الحاسوب دون root، لذا يمكن لأي من برامجه قراءة مفاتيحه. لا يمكن أن يكون مشرفًا أبدًا.</string>
     <string name="error_timed_out">لم يمسح أي هاتف الرمز خلال خمس دقائق. حاول مرة أخرى.</string>
     <string name="error_too_many_codes">رموز خاطئة كثيرة جدًا. حاول مرة أخرى برمز جديد.</string>
@@ -271,10 +271,15 @@
     <string name="layout_orbit">مدار</string>
     <string name="layout_tiles">مربعات</string>
     <string name="leave_footer">يحذف مفاتيح هذا الهاتف وبيانات المجموعة هنا؛ وتبقى الإعدادات.</string>
-    <string name="leave_footer_root">هذا الهاتف هو الجهاز الرئيسي للمجموعة: لا يغادر إلا عندما لا يبقى في المجموعة أجهزة أخرى.</string>
+    <string name="leave_footer_root">هذا الهاتف هو الجهاز الرئيسي للمجموعة: تزيل المغادرة أولًا كل الأجهزة الأخرى.</string>
     <string name="leave_group">مغادرة المجموعة</string>
     <string name="leave_question">مغادرة المجموعة؟</string>
+    <string name="leave_remove_all">إزالة الكل والمغادرة</string>
+    <string name="leave_remove_all_question">إزالة كل الأجهزة والمغادرة؟</string>
+    <string name="leave_remove_all_text">هذا الجهاز هو الجهاز الرئيسي للمجموعة، لذا تزيل المغادرة أولًا كل الأجهزة الأخرى: %1$s. الأجهزة المشغّلة والمتصلة تعرف ذلك الآن وتتوقف عن المزامنة. الأجهزة المطفأة تحتفظ بالمجموعة حتى يغادرها كل منها. لا شيء يتراجع عن ذلك.</string>
     <string name="leave_text">تُحذف مفاتيح هذا الهاتف وبيانات المجموعة هنا؛ وتبقى الإعدادات. يمكنه بعد ذلك الانضمام إلى هذه المجموعة مرة أخرى أو إلى أخرى. تواصل المجموعة إدراجه حتى يزيله مشرف.</string>
+    <string name="left_removing_all">غادرت المجموعة. أُزيلت كل الأجهزة الأخرى.</string>
+    <string name="left_removing_missed">غادرت المجموعة. هذه الأجهزة لم تكن متصلة وتحتفظ بالمجموعة حتى يغادرها كل منها: %1$s.</string>
     <string name="lost_phone_note">اجعل هاتفًا ثانيًا مشرفًا: عليه، اضغط الانضمام إلى مجموعة، ثم امسح رمزه هنا باستخدام + واجعله مشرفًا.</string>
     <string name="lost_phone_title">هاتف مفقود؟</string>
     <string name="mac_address">عنوان MAC</string>
@@ -385,6 +390,7 @@
     <string name="reason_change_root">اجعل هذا الهاتف الجهاز الرئيسي للمجموعة</string>
     <string name="reason_freeze">تجميد حاسوب مشرف</string>
     <string name="reason_key_level">تغيير المفاتيح التي يمكن أن تكون مشرفة</string>
+    <string name="reason_leave_remove_all">إزالة كل الأجهزة ومغادرة المجموعة</string>
     <string name="reason_make_admin">جعل جهاز مشرفًا</string>
     <string name="reason_make_hub">جعل حاسوب محورًا</string>
     <string name="reason_mute">كتم جهاز</string>

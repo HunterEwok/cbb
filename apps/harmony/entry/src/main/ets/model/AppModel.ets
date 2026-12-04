@@ -88,6 +88,9 @@ export class AppModel {
   @Trace busy: boolean = false;
   // The last error as shown (with its details when Errors.showDetails()).
   @Trace error: string = '';
+  // The other devices the main device's leave removes first, as the engine
+  // named them; the page asks about them (leave).
+  @Trace leaveRemoves: string[] = [];
   // The recovery sheet of the group the phone just made, shown once.
   @Trace recoveryText: string = '';
   @Trace recoveryModules: string[] = [];
@@ -801,17 +804,26 @@ export class AppModel {
   }
 
   // Leaves the group on this phone: the engine deletes the group's files
-  // (the root leaves only when the group has no other device), and the app
+  // (the main device removes the others first, see below), and the app
   // the membership and the keys (D-83); for a group from before 0.6, its old
   // files too, which only this choice deletes (D-126). The group still
   // lists the phone until an admin removes it.
-  async leave(): Promise<boolean> {
+  //
+  // The main device of a group with other devices leaves only removingAll:
+  // a leave without it fills leaveRemoves with the devices the engine named,
+  // which the page asks about.
+  async leave(removingAll: boolean = false): Promise<boolean> {
     if (this.busy) {
       return false;
     }
-    const left = await this.member.leave();
-    if (left !== undefined) {
-      this.show(Errors.shown(left));
+    this.leaveRemoves = [];
+    const left = await this.member.leave(removingAll);
+    if (left.others.length > 0) {
+      this.leaveRemoves = left.others;
+      return false;
+    }
+    if (left.failure !== undefined) {
+      this.show(Errors.shown(left.failure));
       return false;
     }
     await this.stopMember();
@@ -837,6 +849,9 @@ export class AppModel {
     Errors.log('key: deleted the member and admin keys');
     // The engine opens again with the next member key, for the next join.
     await this.startMember();
+    if (left.missed.length > 0) {
+      this.show(t('left_removing_missed', left.missed.join(', ')));
+    }
     return true;
   }
 

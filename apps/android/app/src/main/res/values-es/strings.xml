@@ -139,7 +139,7 @@
     <string name="error_old_key">La clave de grupo de este teléfono la creó una versión anterior de la app. Abandona el grupo en este teléfono y vuelve a configurarlo.</string>
     <string name="error_paste_refused">El dispositivo no pegó.</string>
     <string name="error_refused">El ordenador lo rechazó. Vuelve a ejecutar cbb pair en él.</string>
-    <string name="error_root_leaves">Este teléfono es el dispositivo principal del grupo, y el grupo tiene otros dispositivos. Quítalos antes, o mueve el grupo a otro dispositivo con su clave de recuperación.</string>
+    <string name="error_root_leaves">Este dispositivo es el dispositivo principal del grupo, así que al salir quita antes todos los demás dispositivos: %1$s.</string>
     <string name="error_rootless">Este ordenador está instalado sin root, así que cualquiera de sus programas puede leer sus claves. Nunca puede ser administrador.</string>
     <string name="error_timed_out">Ningún teléfono escaneó el código en cinco minutos. Vuelve a intentarlo.</string>
     <string name="error_too_many_codes">Demasiados códigos incorrectos. Vuelve a intentarlo con un código nuevo.</string>
@@ -271,10 +271,15 @@
     <string name="layout_orbit">Órbita</string>
     <string name="layout_tiles">Mosaicos</string>
     <string name="leave_footer">Borra aquí las claves de este teléfono y los datos del grupo; los ajustes se mantienen.</string>
-    <string name="leave_footer_root">Este teléfono es el dispositivo principal del grupo: solo sale cuando el grupo no tiene otros dispositivos.</string>
+    <string name="leave_footer_root">Este teléfono es el dispositivo principal del grupo: al salir quita antes todos los demás dispositivos.</string>
     <string name="leave_group">Abandonar el grupo</string>
     <string name="leave_question">¿Abandonar el grupo?</string>
+    <string name="leave_remove_all">Quitar todos y salir</string>
+    <string name="leave_remove_all_question">¿Quitar todos los dispositivos y salir?</string>
+    <string name="leave_remove_all_text">Este dispositivo es el dispositivo principal del grupo, así que al salir quita antes todos los demás dispositivos: %1$s. Los dispositivos encendidos y conectados se enteran ahora y dejan de sincronizar. Los apagados conservan el grupo hasta que cada uno lo abandone. Nada lo deshace.</string>
     <string name="leave_text">Se borran las claves de este teléfono y los datos del grupo que hay aquí; los ajustes se mantienen. Después puede volver a unirse a este grupo o a otro. El grupo lo sigue mostrando hasta que un administrador lo quite.</string>
+    <string name="left_removing_all">Abandonaste el grupo. Se quitaron todos los demás dispositivos.</string>
+    <string name="left_removing_missed">Abandonaste el grupo. Estos dispositivos no estaban conectados y conservan el grupo hasta que cada uno lo abandone: %1$s.</string>
     <string name="lost_phone_note">Haz administrador a un segundo teléfono: en él, toca Unirse a un grupo, escanea aquí su código con + y hazlo administrador.</string>
     <string name="lost_phone_title">¿Teléfono perdido?</string>
     <string name="mac_address">Dirección MAC</string>
@@ -385,6 +390,7 @@
     <string name="reason_change_root">Hacer de este teléfono el dispositivo principal del grupo</string>
     <string name="reason_freeze">Congelar un ordenador de administrador</string>
     <string name="reason_key_level">Cambiar qué claves pueden ser administradoras</string>
+    <string name="reason_leave_remove_all">Quitar todos los dispositivos y abandonar el grupo</string>
     <string name="reason_make_admin">Hacer administrador a un dispositivo</string>
     <string name="reason_make_hub">Convertir un ordenador en hub</string>
     <string name="reason_mute">Silenciar un dispositivo</string>

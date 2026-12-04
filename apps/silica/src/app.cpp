@@ -959,24 +959,37 @@ void App::joinByWindow(const QString &text)
         m_joiner.start(m_node.engine(), t, QString(), phoneName());
 }
 
-void App::leave()
+void App::leave(bool removingAll)
 {
     if (m_busy)
         return;
+    if (removingAll && askPin([this]() { leave(true); }))
+        return;
+    m_leaveRemoves.clear();
+    emit leaveRemovesChanged();
     Failure failure;
+    QStringList others;
+    QStringList missed;
     if (m_before06) {
         if (!Membership::removeBefore06(&failure)) {
             show(Errors::shown(failure));
             return;
         }
         m_before06 = false;
-    } else if (!m_node.leave(&failure)) {
+    } else if (!m_node.leave(removingAll, &others, &missed, &failure)) {
+        if (!others.isEmpty()) {
+            m_leaveRemoves = others;
+            emit leaveRemovesChanged();
+            return;
+        }
         show(Errors::shown(failure));
         return;
     }
     Errors::log(QStringLiteral("group: left"));
     m_events.forget();
-    show(QString());
+    show(missed.isEmpty() ? QString()
+                          : QCoreApplication::translate("App", "Left the group. These devices were not connected and keep the group until each one leaves it: %1.")
+                                .arg(missed.join(QStringLiteral(", "))));
     emit groupChanged();
 
     // The keys go too (D-83): a phone that joined again with its old member

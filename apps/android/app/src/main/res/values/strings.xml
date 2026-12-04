@@ -141,7 +141,7 @@
     <string name="error_old_key">This phone\'s group key was made by an earlier version of the app. Leave the group on this phone and set it up again.</string>
     <string name="error_paste_refused">The device did not paste.</string>
     <string name="error_refused">The computer refused. Run cbb pair on it again.</string>
-    <string name="error_root_leaves">This phone is the group\'s main device, and the group has other devices. Remove them first, or move the group to another device with its recovery key.</string>
+    <string name="error_root_leaves">This device is the group\'s main device, so leaving removes every other device first: %1$s.</string>
     <string name="error_rootless">This computer is installed without root, so any of its programs can read its keys. It can never be an admin.</string>
     <string name="error_timed_out">No phone scanned the code in five minutes. Try again.</string>
     <string name="error_too_many_codes">Too many wrong codes. Try again with a new code.</string>
@@ -274,10 +274,15 @@
     <string name="layout_orbit">Orbit</string>
     <string name="layout_tiles">Tiles</string>
     <string name="leave_footer">Deletes this phone\'s keys and the group\'s data here; the settings stay.</string>
-    <string name="leave_footer_root">This phone is the group\'s main device: it leaves only once the group has no other devices.</string>
+    <string name="leave_footer_root">This phone is the group\'s main device: leaving removes every other device first.</string>
     <string name="leave_group">Leave the group</string>
     <string name="leave_question">Leave the group?</string>
+    <string name="leave_remove_all">Remove all and leave</string>
+    <string name="leave_remove_all_question">Remove every device and leave?</string>
+    <string name="leave_remove_all_text">This device is the group\'s main device, so leaving removes every other device first: %1$s. Devices that are on and connected learn it now and stop syncing. Devices that are off keep the group until each one leaves it. Nothing undoes this.</string>
     <string name="leave_text">This phone\'s keys and the group\'s data here are deleted; the settings stay. It can then join this group again or another one. The group keeps listing it until an admin removes it.</string>
+    <string name="left_removing_all">Left the group. Every other device was removed.</string>
+    <string name="left_removing_missed">Left the group. These devices were not connected and keep the group until each one leaves it: %1$s.</string>
     <string name="lost_phone_note">Make a second phone an admin: on it, tap Join a group, then scan its code here with + and make it an admin.</string>
     <string name="lost_phone_title">Lost phone?</string>
     <string name="mac_address">MAC address</string>
@@ -388,6 +393,7 @@
     <string name="reason_change_root">Make this phone the group\'s main device</string>
     <string name="reason_freeze">Freeze an admin computer</string>
     <string name="reason_key_level">Change which keys may be admins</string>
+    <string name="reason_leave_remove_all">Remove every device and leave the group</string>
     <string name="reason_make_admin">Make a device an admin</string>
     <string name="reason_make_hub">Make a computer a hub</string>
     <string name="reason_mute">Mute a device</string>

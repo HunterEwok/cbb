@@ -159,5 +159,9 @@
  "This device is the group's root now, by its recovery key, and every device stays in the group; cbb remove takes out a lost one. The service restarts to sign with its new root key.": "أصبح هذا الجهاز الآن الجهاز الرئيسي للمجموعة بمفتاح الاسترداد الخاص بها، وتبقى كل الأجهزة في المجموعة؛ يُخرج cbb remove الجهاز المفقود. يُعاد تشغيل الخدمة لتوقّع بمفتاح الجهاز الرئيسي الجديد.",
  "Stays in the group: {}": "يبقى في المجموعة: {}",
  "Leaves the group: {}": "يغادر المجموعة: {}",
- "Make this computer the group's root, with these devices? [y/N] ": "هل تجعل هذا الحاسوب الجهاز الرئيسي للمجموعة مع هذه الأجهزة؟ [y/N] "
+ "Make this computer the group's root, with these devices? [y/N] ": "هل تجعل هذا الحاسوب الجهاز الرئيسي للمجموعة مع هذه الأجهزة؟ [y/N] ",
+ "This device is the group's root, so it removes every other device first: {}.\nThose connected now learn it at once; the others keep the group until each one leaves it.\nThen this device leaves: its keys and the group's files here are deleted.\nRemove them all and leave the group? [y/N] ": "هذا الجهاز هو جذر المجموعة، لذا يزيل أولًا كل الأجهزة الأخرى: {}.\nالمتصلة الآن تعرف ذلك فورًا؛ والبقية تحتفظ بالمجموعة حتى يغادرها كل منها.\nثم يغادر هذا الجهاز: تُحذف هنا مفاتيحه وملفات المجموعة.\nإزالتها كلها ومغادرة المجموعة؟ [y/N] ",
+ "This device is the group's root, and the service does not run, so no other device learns\nthat it leaves: {}. Each keeps the group until it leaves it.\nThis device's keys and the group's files here are deleted.\nLeave the group? [y/N] ": "هذا الجهاز هو جذر المجموعة، والخدمة لا تعمل، لذا لن يعرف أي جهاز آخر\nأنه يغادر: {}. يحتفظ كل منها بالمجموعة حتى يغادرها.\nتُحذف هنا مفاتيح هذا الجهاز وملفات المجموعة.\nمغادرة المجموعة؟ [y/N] ",
+ "Removed, and they learned it now: {}.": "أُزيلت، وعرفت ذلك الآن: {}.",
+ "Removed, but not connected: they keep the group until each one leaves it: {}.": "أُزيلت، لكنها غير متصلة: تحتفظ بالمجموعة حتى يغادرها كل منها: {}."
 }

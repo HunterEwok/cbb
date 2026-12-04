@@ -88,6 +88,22 @@ fn the_root_removes_freezes_thaws_and_renames() {
 }
 
 #[test]
+fn the_root_removes_every_other_device_to_leave() {
+    let (o, mut set) = group("all");
+    let root = o.root.clone().unwrap();
+    let me = set.state().root_device.unwrap();
+    let gone = remove_all(&mut set, &*root, T + 10).unwrap();
+    let mut names: Vec<&str> = gone.iter().map(|d| d.name.as_str()).collect();
+    names.sort_unstable();
+    assert_eq!(names, ["laptop", "old laptop"]);
+    let st = set.state();
+    assert_eq!(st.devices.iter().map(|d| d.id).collect::<Vec<_>>(), [me], "the root's own device stays");
+    assert!(crate::leave::others_of_root(&st, &me).is_empty(), "it leaves alone now");
+    let member = o.member.clone();
+    assert!(remove_all(&mut set, &*member, T + 11).is_err(), "only the root's key");
+}
+
+#[test]
 fn the_root_sets_the_lifetimes_hubs_and_settings() {
     let (o, mut set) = group("group");
     let root = o.root.clone().unwrap();

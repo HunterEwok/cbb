@@ -400,10 +400,35 @@ final class MacModel: ObservableObject {
         await change(.adminsTake(a), done: String(localized: "It is no admin any more: it stays in the group."))
     }
 
+    /// The other devices that this Mac's leave removes first, as the
+    /// service named them when it refused a leave without removingAll;
+    /// empty otherwise. LeaveDialog asks about them.
+    @Published var leaveRemoves: [String] = []
+
     /// Takes this Mac out of its group (D-83): its keys and the group's
-    /// files go, its settings stay, and it may join again.
-    func leave() async {
-        await change(.groupLeave(.init()), done: String(localized: "Left the group. This Mac can join a group again."))
+    /// files go, its settings stay, and it may join again. The main device
+    /// of a group with other devices leaves only removingAll, after the
+    /// person saw them (leaveRemoves), and then says which of them were not
+    /// connected: they keep the group until each one leaves it.
+    func leave(removingAll: Bool = false) async {
+        leaveRemoves = []
+        var l = Cbb_Api_V1_GroupLeave()
+        l.removeAll = removingAll
+        await act { [self] in
+            do {
+                let r = try await engine.call(.groupLeave(l))
+                guard removingAll, case let .groupLeave(left)? = r else {
+                    return String(localized: "Left the group. This Mac can join a group again.")
+                }
+                let missed = left.removed.filter { !left.reached.contains($0) }
+                if missed.isEmpty { return String(localized: "Left the group. Every other device was removed.") }
+                let names = missed.formatted(.list(type: .and))
+                return String(localized: "Left the group. These devices were not connected and keep the group until each one leaves it: \(names).")
+            } catch let f as ApiFailure where f.code == "group/root_leaves" && !removingAll {
+                leaveRemoves = f.error.details.split(separator: "\n").map(String.init)
+                return ""
+            }
+        }
     }
 
     func freeze(_ id: String) async {

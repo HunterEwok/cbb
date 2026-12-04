@@ -652,7 +652,7 @@ impl V06 {
                 s.op("root_change_seen", json!({}), Kind::Failed)?;
                 R::Done(api::Done {})
             }
-            Op::GroupLeave(_) => return self.leave(),
+            Op::GroupLeave(l) => return self.leave(&l),
             Op::GroupLifetimes(l) => {
                 let mut args = json!({});
                 if let Some(ms) = l.copy_ms {
@@ -724,16 +724,22 @@ impl V06 {
     }
 
     /// Leaves the group: the member stops and the group's files go, as the
-    /// apps of 0.6 do it themselves; the main device leaves only alone.
-    fn leave(&self) -> Answer {
+    /// apps of 0.6 do it themselves. The main device leaves alone, or with
+    /// remove_all by removing every other device first (the member's rule,
+    /// `leave::others_of_root`), signed with its root key.
+    fn leave(&self, l: &api::GroupLeave) -> Answer {
         let s = &self.inner;
-        let g = s.group_view()?;
-        let others = g.at("devices").as_array().map_or(0, |d| d.len().saturating_sub(1));
-        if g.at("root_device").as_str() == g.at("me").at("device").as_str() && others > 0 {
-            return Err(error::refused(
-                "group/root_leaves",
-                "The main device cannot leave while other devices are in the group.",
-            ));
+        let check = s.manage_unsigned("leave", json!({}))?;
+        let others: Vec<String> =
+            check.at("others").as_array().map(|a| a.iter().map(convert::text).collect()).unwrap_or_default();
+        let mut result = api::GroupLeaveResult::default();
+        if !others.is_empty() {
+            if !l.remove_all {
+                return Err(error::root_leaves(&others));
+            }
+            let a = s.manage("leave", json!({ "force": true, "wait_ms": l.wait_ms }), Kind::Refused)?;
+            let names = |k: &str| a.at(k).as_array().map(|v| v.iter().map(convert::text).collect()).unwrap_or_default();
+            result = api::GroupLeaveResult { removed: names("removed"), reached: names("reached") };
         }
         if let Some(m) = lock(&s.member).take() {
             m.stop();
@@ -749,7 +755,7 @@ impl V06 {
                     .details(format!("{}: {err}", p.display()))
             })?;
         }
-        done()
+        Ok(R::GroupLeave(result))
     }
 
     fn command(&self, c: api::CommandSend) -> Answer {

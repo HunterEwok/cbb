@@ -758,20 +758,21 @@ impl Fake {
                 st.in_group()?;
                 R::Done(api::Done {})
             }
-            Op::GroupLeave(_) => {
+            Op::GroupLeave(l) => {
                 st.in_group()?;
-                if st.me().root && st.devices.len() > 1 {
-                    return Err(error::refused(
-                        "group/root_leaves",
-                        "The main device cannot leave while other devices are in the group.",
-                    ));
+                let others: Vec<String> =
+                    if st.me().root { st.devices[1..].iter().map(|d| d.name.clone()).collect() } else { Vec::new() };
+                if !others.is_empty() && !l.remove_all {
+                    return Err(error::root_leaves(&others));
                 }
+                // The fake's other devices are always connected: each takes
+                // its removal.
                 st.in_group = false;
                 st.devices.truncate(1);
                 st.devices[0].root = false;
                 st.devices[0].admin = false;
                 st.current = None;
-                R::Done(api::Done {})
+                R::GroupLeave(api::GroupLeaveResult { removed: others.clone(), reached: others })
             }
             Op::GroupLifetimes(l) => {
                 st.admin()?;

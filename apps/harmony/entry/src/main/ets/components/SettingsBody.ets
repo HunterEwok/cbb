@@ -102,10 +102,16 @@ export struct SettingsBody {
     });
   }
 
-  async leave(): Promise<void> {
-    if (await app.leave()) {
+  // Leaves; the main device of a group with other devices asks once more,
+  // naming them, and removes them all.
+  async leave(removingAll: boolean = false): Promise<void> {
+    if (await app.leave(removingAll)) {
       router.clear();
       router.replaceUrl({ url: 'pages/Start' });
+    } else if (!removingAll && app.leaveRemoves.length > 0) {
+      this.confirm(t('leave_remove_all_text', app.leaveRemoves.join(', ')), t('leave_remove_all'), () => {
+        this.leave(true);
+      });
     }
   }
 

@@ -18,6 +18,9 @@ import SwiftUI
 struct SettingsView: View {
     /// The sheet's width; its rows never ask for more.
     static let width: CGFloat = 460
+    /// The window's height: a sheet taller than its window hangs past it,
+    /// off the window's centre, so past it the form scrolls.
+    var maxHeight: CGFloat = 0
 
     @EnvironmentObject private var model: MacModel
     @Environment(\.dismiss) private var dismiss
@@ -45,6 +48,9 @@ struct SettingsView: View {
             .padding([.horizontal, .bottom], Tokens.spacingLarge)
         }
         .frame(width: Self.width)
+        // Its own height up to the window's, less the room macOS keeps
+        // around a sheet; the form scrolls past it.
+        .frame(maxHeight: maxHeight > 0 ? max(maxHeight - 48, 320) : .infinity)
         .fixedSize(horizontal: false, vertical: true)
         .sheet(isPresented: $recovering) { RecoverySheet().environmentObject(model).modifier(Themed()) }
         .alert(Text("Admin keys"), isPresented: $askingFiles) {
@@ -106,17 +112,6 @@ struct SettingsView: View {
                         .labelsHidden()
                         .fixedSize()
                     Spacer()
-                    // The globe beside the menu rather than as its label: a
-                    // labelled picker sized to fit takes the form's label
-                    // column too, which widened every row past the sheet.
-                    Image(systemName: "globe").foregroundStyle(palette.textDim).accessibilityHidden(true)
-                    Picker(selection: Binding(get: { language }, set: { language = $0; AppLanguage.choose($0) })) {
-                        Text("System language").tag("")
-                        ForEach(AppLanguage.available, id: \.self) { l in Text(verbatim: AppLanguage.name(l)).tag(l) }
-                    } label: { Text("Language") }
-                        .labelsHidden()
-                        .frame(maxWidth: 200)
-                        .help(Text("Language"))
                 }
                 HStack(spacing: Tokens.spacingSmall) {
                     ForEach(Tokens.themes, id: \.name) { t in
@@ -129,6 +124,12 @@ struct SettingsView: View {
                             .accessibilityAddTraits(t.name == theme ? [.isButton, .isSelected] : .isButton)
                     }
                 }
+                // A row of its own with its word, as in System Settings,
+                // rather than a bare menu beside the look.
+                Picker(selection: Binding(get: { language }, set: { language = $0; AppLanguage.choose($0) })) {
+                    Text("System language").tag("")
+                    ForEach(AppLanguage.available, id: \.self) { l in Text(verbatim: AppLanguage.name(l)).tag(l) }
+                } label: { Text("Language") }
                 if language != AppLanguage.running {
                     LabeledContent {
                         Button { AppLanguage.reopen() } label: { Text("Reopen CBB") }
@@ -232,7 +233,9 @@ enum AppLanguage {
 
     /// The languages the app is translated into.
     static var available: [String] {
-        Bundle.main.localizations.filter { $0 != "Base" }.sorted()
+        // The bundle lists each language twice, from its folder and from
+        // CFBundleLocalizations, so each comes once.
+        Array(Set(Bundle.main.localizations.filter { $0 != "Base" })).sorted()
     }
 
     /// The language the user picked, "" for the system's.

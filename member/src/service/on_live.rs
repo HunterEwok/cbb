@@ -596,7 +596,7 @@ impl Service {
             control::op::MAKE_ADMIN => self.live_make_admin(live, h),
             control::op::TAKE_ADMIN => self.live_take_admin(live, h),
             control::op::RECOVER => self.live_recover(live, h, &m.payload),
-            control::op::LEAVE => self.live_leave(live),
+            control::op::LEAVE => self.live_leave(live, h.force),
             control::op::NEW => Err(Error::msg("this device is already in a group; cbb status shows it")),
             "away" if h.name == "relay" => self.live_relay(live, h),
             "away" if matches!(h.name.as_str(), "" | "on" | "off" | "hub") && h.device.is_empty() => {
@@ -934,18 +934,41 @@ impl Service {
 
     /// cbb leave: the member stops, the group's files and this device's
     /// keys go, and the service starts again in no group. The group's root
-    /// leaves only alone.
-    fn live_leave(&self, live: &Live) -> Result<Message> {
+    /// leaves alone, or with force by removing every other device first
+    /// (`leave::others_of_root`): the devices connected then take their
+    /// removals before it goes (`Mesh::farewell`). The answer names the
+    /// devices removed (`leave`) and those that took it (`reached`).
+    fn live_leave(&self, live: &Live, force: bool) -> Result<Message> {
         let st = live.mesh.state();
         let me = live.mesh.device();
-        if st.root_device == Some(me) {
-            let others: Vec<String> = st.devices.iter().filter(|d| d.id != me).map(|d| d.name.clone()).collect();
-            if !others.is_empty() {
-                return Err(Error::msg(format!(
-                    "this device is the group's root, and the group has other devices ({}): remove them first",
-                    others.join(", ")
-                )));
+        let others = crate::leave::others_of_root(&st, &me);
+        let mut answer = Header::default();
+        if !others.is_empty() {
+            if !force {
+                let names: Vec<String> = others.iter().map(|d| d.name.clone()).collect();
+                return Err(Error::msg(crate::leave::root_refusal(&names)));
             }
+            drop(st);
+            let now = uptime::wall_ms().max(0) as u64;
+            let (removed, reached) =
+                live.mesh.farewell(None, |set, k| writers::remove_all(set, k, now), crate::leave::FAREWELL_WAIT)?;
+            answer.leave = removed.iter().map(|d| d.name.clone()).collect();
+            answer.reached = removed.iter().filter(|d| reached.contains(&d.id)).map(|d| d.name.clone()).collect();
+            let missed: Vec<&str> =
+                removed.iter().filter(|d| !reached.contains(&d.id)).map(|d| d.name.as_str()).collect();
+            (self.log)(&format!(
+                "cbb: this device, the group's root, removed every other device to leave: {}; {}",
+                if answer.reached.is_empty() {
+                    "none was connected to take its removal".to_string()
+                } else {
+                    format!("took it now: {}", answer.reached.join(", "))
+                },
+                if missed.is_empty() {
+                    "every device took it".to_string()
+                } else {
+                    format!("not connected, they keep the group until each leaves it: {}", missed.join(", "))
+                }
+            ));
         }
         live.close();
         let res = crate::leave::leave_group(&self.state_dir);
@@ -960,7 +983,7 @@ impl Service {
             LEFT.store(true, Ordering::SeqCst);
             STOP.store(true, Ordering::SeqCst);
         });
-        res.map(|()| control::reply(Header::default(), Vec::new()))
+        res.map(|()| control::reply(answer, Vec::new()))
     }
 }
 
