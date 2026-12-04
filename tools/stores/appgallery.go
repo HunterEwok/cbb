@@ -21,6 +21,7 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"flag"
 	"fmt"
 	"net/url"
 	"os"
@@ -52,7 +53,7 @@ func appgalleryCommand(args []string) error {
 	check := fs.Bool("check", false, "only get a token and find the app: the API client works")
 	pkg := fs.String("package", "tools.cbb", "the package name: tools.cbb for Android, tools.cbb.ark for HarmonyOS")
 	creds := fs.String("credentials", "", "a JSON file with client_id and client_secret, instead of the environment")
-	listing := fs.Bool("listing", true, "send the store page: texts, icon and screenshots of the Android pages")
+	listing := fs.Bool("listing", true, "send the store page: texts, icon and screenshots of the Android pages (tools.cbb only)")
 	submit := fs.Bool("submit", true, "submit the version for review")
 	root := fs.String("root", ".", "the repository, with the store pages")
 	skip := fs.String("skip", "", "stores this run leaves out, comma-separated")
@@ -61,7 +62,15 @@ func appgalleryCommand(args []string) error {
 	}
 	store := "appgallery"
 	if *pkg != "tools.cbb" {
+		// The repository's store pages are the Android app's: another
+		// package gets its package and its release notes, never them.
 		store = "harmony"
+		asked := false
+		fs.Visit(func(f *flag.Flag) { asked = asked || f.Name == "listing" })
+		if asked && *listing {
+			return usageError("-listing sends the Android app's store page; " + *pkg + " keeps its page in AppGallery Connect")
+		}
+		*listing = false
 	}
 	if out, err := leftOut(*root, store, *skip); out || err != nil {
 		return err

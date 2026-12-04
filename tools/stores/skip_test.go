@@ -4,6 +4,7 @@
 package main
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -30,5 +31,27 @@ func TestReleaseLeavesStoresOut(t *testing.T) {
 	write(t, filepath.Join(root, skipFile), "sailfish no API\n")
 	if _, err := readSkips(root); err == nil || !strings.Contains(err.Error(), `"sailfish" is no store`) {
 		t.Fatalf("an unknown store: %v", err)
+	}
+}
+
+func TestWorkflowAsksWhetherAStoreIsLeftOut(t *testing.T) {
+	root := repoPages(t)
+	write(t, filepath.Join(root, skipFile), "appgallery\n")
+	output := write(t, filepath.Join(t.TempDir(), "output"), "")
+	t.Setenv("GITHUB_OUTPUT", output)
+	for _, store := range []string{"appgallery", "rustore"} {
+		if err := skippedCommand([]string{"-root", root, store}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := os.ReadFile(output)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != "skipped=true\nskipped=false\n" {
+		t.Fatalf("output %q", got)
+	}
+	if err := skippedCommand([]string{"-root", root, "sailfish"}); err == nil {
+		t.Fatal("an unknown store was taken")
 	}
 }

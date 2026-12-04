@@ -49,7 +49,7 @@ func (f *fakeASC) id(prefix string) string {
 	return fmt.Sprintf("%s%d", prefix, f.next)
 }
 
-func data(w http.ResponseWriter, v any) { json.NewEncoder(w).Encode(map[string]any{"data": v}) }
+func data(w http.ResponseWriter, v any) { _ = json.NewEncoder(w).Encode(map[string]any{"data": v}) }
 
 func res(typ, id string, attrs map[string]any) map[string]any {
 	return map[string]any{"type": typ, "id": id, "attributes": attrs}
@@ -68,8 +68,8 @@ func (f *fakeASC) authorized(r *http.Request) bool {
 	var head, claims map[string]any
 	h, _ := base64.RawURLEncoding.DecodeString(parts[0])
 	c, _ := base64.RawURLEncoding.DecodeString(parts[1])
-	json.Unmarshal(h, &head)
-	json.Unmarshal(c, &claims)
+	_ = json.Unmarshal(h, &head)
+	_ = json.Unmarshal(c, &claims)
 	return head["kid"] == "KEY123" && claims["iss"] == "issuer-1" && claims["aud"] == "appstoreconnect-v1" &&
 		claims["exp"].(float64)-claims["iat"].(float64) <= 20*60
 }
@@ -89,7 +89,7 @@ func (f *fakeASC) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if !f.authorized(r) {
 		w.WriteHeader(http.StatusUnauthorized)
-		fmt.Fprint(w, `{"errors":[{"status":"401","code":"NOT_AUTHORIZED"}]}`)
+		_, _ = fmt.Fprint(w, `{"errors":[{"status":"401","code":"NOT_AUTHORIZED"}]}`)
 		return
 	}
 	var in struct {
@@ -100,7 +100,7 @@ func (f *fakeASC) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			} `json:"relationships"`
 		} `json:"data"`
 	}
-	json.Unmarshal(body, &in)
+	_ = json.Unmarshal(body, &in)
 	key := r.Method + " " + r.URL.Path
 	if r.Method == "PATCH" || r.Method == "POST" || r.Method == "DELETE" {
 		f.log = append(f.log, key)
@@ -127,7 +127,7 @@ func (f *fakeASC) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		case 2:
 			data(w, []any{res("builds", "b1", map[string]any{"processingState": "PROCESSING"})})
 		default:
-			fmt.Fprintf(w, `{"data":[{"type":"builds","id":"b1","attributes":{"processingState":"VALID","usesNonExemptEncryption":%s}}]}`, f.compliance)
+			_, _ = fmt.Fprintf(w, `{"data":[{"type":"builds","id":"b1","attributes":{"processingState":"VALID","usesNonExemptEncryption":%s}}]}`, f.compliance)
 		}
 	case key == "GET /v1/apps/app1/appStoreVersions":
 		var list []any
@@ -195,7 +195,7 @@ func (f *fakeASC) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		id := strings.TrimPrefix(p, "/v1/appAssetLibraryImages/")
 		if in.Data.Attributes["uploaded"] != true || f.parts[id] != f.sizes[id] {
 			w.WriteHeader(http.StatusConflict)
-			fmt.Fprintf(w, `{"errors":[{"status":"409","detail":"got %d of %d bytes"}]}`, f.parts[id], f.sizes[id])
+			_, _ = fmt.Fprintf(w, `{"errors":[{"status":"409","detail":"got %d of %d bytes"}]}`, f.parts[id], f.sizes[id])
 			return
 		}
 		data(w, res("appAssetLibraryImages", id, map[string]any{"state": "UPLOAD_COMPLETE"}))
@@ -219,8 +219,8 @@ func (f *fakeASC) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 	case key == "POST /v1/appAssetLibraryPlacements":
 		var img, loc struct{ ID string }
-		json.Unmarshal(in.Data.Relationships["image"].Data, &img)
-		json.Unmarshal(in.Data.Relationships["appStoreVersionLocalization"].Data, &loc)
+		_ = json.Unmarshal(in.Data.Relationships["image"].Data, &img)
+		_ = json.Unmarshal(in.Data.Relationships["appStoreVersionLocalization"].Data, &loc)
 		id := f.id("pl")
 		f.log[len(f.log)-1] += " " + loc.ID + " " + img.ID + " " + in.Data.Attributes["placementGroup"].(string)
 		data(w, res("appAssetLibraryPlacements", id, nil))
@@ -228,7 +228,7 @@ func (f *fakeASC) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		data(w, res("appAssetLibraryPlacementOrderingRequests", f.id("o"), nil))
 	case key == "PATCH /v1/appStoreVersions/v2/relationships/build":
 		var b struct{ ID string }
-		json.Unmarshal(json.RawMessage(mustField(body, "data")), &b)
+		_ = json.Unmarshal(json.RawMessage(mustField(body, "data")), &b)
 		f.log[len(f.log)-1] += " " + b.ID
 		w.WriteHeader(http.StatusNoContent)
 	case key == "GET /v1/reviewSubmissions":
@@ -243,13 +243,13 @@ func (f *fakeASC) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		data(w, res("reviewSubmissions", "sub1", in.Data.Attributes))
 	default:
 		w.WriteHeader(http.StatusNotFound)
-		fmt.Fprintf(w, `{"errors":[{"status":"404","detail":"unexpected %s"}]}`, key)
+		_, _ = fmt.Fprintf(w, `{"errors":[{"status":"404","detail":"unexpected %s"}]}`, key)
 	}
 }
 
 func mustField(body []byte, name string) []byte {
 	var m map[string]json.RawMessage
-	json.Unmarshal(body, &m)
+	_ = json.Unmarshal(body, &m)
 	return m[name]
 }
 

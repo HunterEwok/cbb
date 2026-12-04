@@ -36,7 +36,7 @@ type fakeRuStore struct {
 }
 
 func (f *fakeRuStore) ok(w http.ResponseWriter, body any) {
-	json.NewEncoder(w).Encode(map[string]any{"code": "OK", "message": nil, "body": body, "timestamp": "now"})
+	_ = json.NewEncoder(w).Encode(map[string]any{"code": "OK", "message": nil, "body": body, "timestamp": "now"})
 }
 
 func (f *fakeRuStore) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -44,12 +44,12 @@ func (f *fakeRuStore) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	defer f.mu.Unlock()
 	if r.URL.Path == "/public/auth" {
 		var a struct{ KeyID, Timestamp, Signature string }
-		json.NewDecoder(r.Body).Decode(&a)
+		_ = json.NewDecoder(r.Body).Decode(&a)
 		sig, _ := base64.StdEncoding.DecodeString(a.Signature)
 		sum := sha512.Sum512([]byte(a.KeyID + a.Timestamp))
 		if rsa.VerifyPKCS1v15(f.pub, crypto.SHA512, sum[:], sig) != nil {
 			w.WriteHeader(http.StatusUnauthorized)
-			json.NewEncoder(w).Encode(map[string]any{"code": "error", "message": "Signature encode error"})
+			_ = json.NewEncoder(w).Encode(map[string]any{"code": "error", "message": "Signature encode error"})
 			return
 		}
 		f.log = append(f.log, "auth "+a.KeyID)
@@ -58,7 +58,7 @@ func (f *fakeRuStore) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.Header.Get("Public-Token") != "fake-jwe" {
 		w.WriteHeader(http.StatusUnauthorized)
-		json.NewEncoder(w).Encode(map[string]any{"code": "error", "message": "no token"})
+		_ = json.NewEncoder(w).Encode(map[string]any{"code": "error", "message": "no token"})
 		return
 	}
 	file := func() string {
@@ -72,7 +72,7 @@ func (f *fakeRuStore) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	p := strings.TrimPrefix(r.URL.Path, "/public/")
 	switch {
 	case r.Method == "POST" && p == "v1/application/tools.cbb/version":
-		json.NewDecoder(r.Body).Decode(&f.draft)
+		_ = json.NewDecoder(r.Body).Decode(&f.draft)
 		f.log = append(f.log, "draft")
 		f.ok(w, 4242)
 	case r.Method == "POST" && p == "v1/application/tools.cbb/version/4242/image/icon":
@@ -91,13 +91,22 @@ func (f *fakeRuStore) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.ok(w, map[string]any{"content": list})
 	case r.Method == "DELETE" && strings.HasPrefix(p, "v2/application/tools.cbb/version/4242/image/screenshot/"):
 		var id int64
-		fmt.Sscan(strings.TrimPrefix(p, "v2/application/tools.cbb/version/4242/image/screenshot/"), &id)
+		_, _ = fmt.Sscan(strings.TrimPrefix(p, "v2/application/tools.cbb/version/4242/image/screenshot/"), &id)
 		delete(f.shots, id)
 		f.log = append(f.log, fmt.Sprintf("delete %d", id))
 		f.ok(w, nil)
 	case r.Method == "POST" && strings.HasPrefix(p, "v2/application/tools.cbb/version/4242/image/screenshot/"):
+		shot := strings.TrimPrefix(p, "v2/application/tools.cbb/version/4242/image/screenshot/")
+		// RuStore: "uploading screenshots of different orientations is forbidden".
+		for _, had := range f.shots {
+			if o, _, _ := strings.Cut(had, "/"); !strings.HasPrefix(shot, o+"/") {
+				w.WriteHeader(http.StatusBadRequest)
+				_ = json.NewEncoder(w).Encode(map[string]any{"code": "error", "message": "different orientation"})
+				return
+			}
+		}
 		f.next++
-		f.shots[f.next] = strings.TrimPrefix(p, "v2/application/tools.cbb/version/4242/image/screenshot/") + " " + file()
+		f.shots[f.next] = shot + " " + file()
 		f.log = append(f.log, "screenshot "+f.shots[f.next])
 		f.ok(w, nil)
 	case r.Method == "POST" && p == "v1/application/tools.cbb/version/4242/aab":
@@ -108,7 +117,7 @@ func (f *fakeRuStore) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.ok(w, nil)
 	default:
 		w.WriteHeader(http.StatusNotFound)
-		json.NewEncoder(w).Encode(map[string]any{"code": "error", "message": "unexpected " + r.Method + " " + p})
+		_ = json.NewEncoder(w).Encode(map[string]any{"code": "error", "message": "unexpected " + r.Method + " " + p})
 	}
 }
 
@@ -161,7 +170,6 @@ func TestRuStorePublish(t *testing.T) {
 		"auth 1275328", "draft", "icon icon.png 0",
 		"delete 7", "delete 8",
 		"screenshot PORTRAIT/0/SCREENSHOT 1.png 0", "screenshot PORTRAIT/1/SCREENSHOT 2.png 0", "screenshot PORTRAIT/2/SCREENSHOT 3.png 0",
-		"screenshot LANDSCAPE/0/TABLET_SCREENSHOT 1.png 0",
 		"aab cbb.aab 3000", "commit",
 	}
 	got := strings.Join(f.log, "\n")

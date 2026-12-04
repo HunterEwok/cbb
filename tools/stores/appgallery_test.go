@@ -9,7 +9,6 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -32,7 +31,7 @@ func (f *fakeGallery) ret(w http.ResponseWriter, code int, msg string, extra map
 	for k, v := range extra {
 		out[k] = v
 	}
-	json.NewEncoder(w).Encode(out)
+	_ = json.NewEncoder(w).Encode(out)
 }
 
 func (f *fakeGallery) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -42,12 +41,12 @@ func (f *fakeGallery) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch r.URL.Path {
 	case "/api/oauth2/v1/token":
 		var c map[string]string
-		json.Unmarshal(body, &c)
+		_ = json.Unmarshal(body, &c)
 		if c["grant_type"] != "client_credentials" || c["client_id"] != "client-1" || c["client_secret"] != "secret-1" {
 			f.ret(w, 203817216, "client token authentication failed", nil)
 			return
 		}
-		json.NewEncoder(w).Encode(map[string]any{"access_token": "tok", "expires_in": 172800})
+		_ = json.NewEncoder(w).Encode(map[string]any{"access_token": "tok", "expires_in": 172800})
 		return
 	case "/obs":
 		// The file server: the headers the upload address gave, and the declared size.
@@ -66,11 +65,12 @@ func (f *fakeGallery) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	switch r.Method + " " + r.URL.Path {
 	case "GET /api/publish/v2/appid-list":
-		if q.Get("packageName") != "tools.cbb" {
+		id := map[string]string{"tools.cbb": "1100", "tools.cbb.ark": "1200"}[q.Get("packageName")]
+		if id == "" {
 			f.ret(w, 0, "success", map[string]any{"appids": []any{}})
 			return
 		}
-		f.ret(w, 0, "success", map[string]any{"appids": []map[string]string{{"key": "CBB", "value": "1100"}}})
+		f.ret(w, 0, "success", map[string]any{"appids": []map[string]string{{"key": "CBB", "value": id}}})
 	case "GET /api/publish/v2/upload-url/for-obs":
 		obj := fmt.Sprintf("obj-%d-%s", len(f.objects)+len(f.log), q.Get("fileName"))
 		f.log = append(f.log, "upload-url "+q.Get("fileName"))
@@ -84,7 +84,7 @@ func (f *fakeGallery) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			FileType int
 			Files    []struct{ FileName, FileDestURL string }
 		}
-		json.Unmarshal(body, &info)
+		_ = json.Unmarshal(body, &info)
 		names := []string{}
 		for _, fl := range info.Files {
 			if _, ok := f.objects[fl.FileDestURL]; !ok {
@@ -97,7 +97,7 @@ func (f *fakeGallery) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.ret(w, 0, "success", nil)
 	case "PUT /api/publish/v2/app-language-info":
 		var t map[string]string
-		json.Unmarshal(body, &t)
+		_ = json.Unmarshal(body, &t)
 		f.texts[t["lang"]] = t
 		f.log = append(f.log, "texts "+t["lang"])
 		f.ret(w, 0, "success", nil)
@@ -175,13 +175,18 @@ func TestAppGalleryHarmonyPackageOnly(t *testing.T) {
 	root := repoPages(t)
 	app := write(t, filepath.Join(t.TempDir(), "cbb-harmony-0.6.4.app"), "harmony")
 	creds := write(t, filepath.Join(t.TempDir(), "api-client.json"), `{"client_id":"client-1","client_secret":"secret-1"}`)
-	os.Unsetenv("APPGALLERY_CLIENT_ID")
-	// tools.cbb.ark is not in the fake: AppGallery Connect must have made it first.
-	err := appgalleryCommand([]string{"-root", root, "-credentials", creds, "-package", "tools.cbb.ark", "-listing=false", app})
-	if err == nil || !strings.Contains(err.Error(), "0 apps tools.cbb.ark") {
+	t.Setenv("APPGALLERY_CLIENT_ID", "") // -credentials, not the environment
+	// The repository's pages are Android's: the HarmonyOS app never gets them.
+	err := appgalleryCommand([]string{"-root", root, "-credentials", creds, "-package", "tools.cbb.ark", "-listing", app})
+	if err == nil || !strings.Contains(err.Error(), "keeps its page in AppGallery Connect") || len(f.log) != 0 {
+		t.Fatalf("err %v, calls %v", err, f.log)
+	}
+	// A package AppGallery Connect has not made is not found.
+	err = appgalleryCommand([]string{"-root", root, "-credentials", creds, "-package", "tools.cbb.other", app})
+	if err == nil || !strings.Contains(err.Error(), "0 apps tools.cbb.other") {
 		t.Fatalf("err %v", err)
 	}
-	if err := appgalleryCommand([]string{"-root", root, "-credentials", creds, "-listing=false", "-submit=false", app}); err != nil {
+	if err := appgalleryCommand([]string{"-root", root, "-credentials", creds, "-package", "tools.cbb.ark", "-submit=false", app}); err != nil {
 		t.Fatal(err)
 	}
 	got := strings.Join(f.log, "\n")

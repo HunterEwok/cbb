@@ -140,6 +140,11 @@ func run(o playOptions) error {
 	}
 	if o.listing {
 		if err := c.listing(o.root, apiBase+pkg+"/edits/"+edit.ID, uploadBase+pkg+"/edits/"+edit.ID); err != nil {
+			// The page goes in the bundles' edit: a refused page leaves
+			// the bundles out too, so say what lets it through.
+			if strings.Contains(" "+err.Error(), " 403 ") {
+				return fmt.Errorf("%w\nthe service account needs Play Console's \"Manage store presence\" permission for the app; nothing went up (-listing=false sends the bundles alone)", err)
+			}
 			return err
 		}
 	}

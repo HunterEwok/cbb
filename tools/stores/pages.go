@@ -329,7 +329,7 @@ func imageSize(path string) (int, int, error) {
 	if err != nil {
 		return 0, 0, err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	c, _, err := image.DecodeConfig(f)
 	if err != nil {
 		return 0, 0, fmt.Errorf("%s: %w", path, err)

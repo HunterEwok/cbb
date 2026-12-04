@@ -24,7 +24,7 @@ func pngFile(t *testing.T, path string, w, h int) string {
 	for _, c := range []byte(path) {
 		seed += c
 	}
-	img.Set(0, 0, color.RGBA{uint8(w), uint8(h), seed, 0xff})
+	img.Set(0, 0, color.RGBA{seed, 0x80, 0x40, 0xff})
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -32,7 +32,7 @@ func pngFile(t *testing.T, path string, w, h int) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	// Opaque, so written as RGB without transparency.
 	if err := png.Encode(f, opaque{img}); err != nil {
 		t.Fatal(err)

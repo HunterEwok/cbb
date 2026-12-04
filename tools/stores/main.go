@@ -35,6 +35,7 @@ import (
 
 const usage = `usage:
   stores check [-root DIR]
+  stores skipped [-root DIR] STORE   (prints yes or no; sets skipped=true|false in $GITHUB_OUTPUT)
   every store command also takes -skip STORE,... (and reads apps/stores-skip.txt)
   stores play -key KEY.json [-package ID] [-track internal] [-listing=false] [-root DIR] PHONE.aab [WEAR.aab]
   stores rustore [-check] [-package ID] [-root DIR] [BUNDLE]
@@ -50,6 +51,8 @@ func main() {
 	switch os.Args[1] {
 	case "check":
 		err = checkCommand(os.Args[2:])
+	case "skipped":
+		err = skippedCommand(os.Args[2:])
 	case "play":
 		err = playCommand(os.Args[2:])
 	case "rustore":
@@ -175,6 +178,37 @@ func skipNotice(store, why string) {
 		return
 	}
 	fmt.Println(msg)
+}
+
+// skippedCommand tells a workflow whether this release leaves STORE out,
+// before the job fetches what it would send.
+func skippedCommand(args []string) error {
+	fs := flags("skipped")
+	root := fs.String("root", ".", "the repository")
+	if err := parse(fs, args); err != nil {
+		return err
+	}
+	if fs.NArg() != 1 || !slices.Contains(storeNames, fs.Arg(0)) {
+		return usageError("skipped takes one store: " + strings.Join(storeNames, ", "))
+	}
+	out, err := leftOut(*root, fs.Arg(0), "")
+	if err != nil {
+		return err
+	}
+	answer := map[bool]string{true: "yes", false: "no"}[out]
+	fmt.Println(answer)
+	if file := os.Getenv("GITHUB_OUTPUT"); file != "" {
+		f, err := os.OpenFile(file, os.O_APPEND|os.O_WRONLY, 0)
+		if err != nil {
+			return err
+		}
+		if _, err := fmt.Fprintf(f, "skipped=%t\n", out); err != nil {
+			_ = f.Close()
+			return err
+		}
+		return f.Close()
+	}
+	return nil
 }
 
 // leftOut checks skipFile and -skip for the store; true when the command ends here.

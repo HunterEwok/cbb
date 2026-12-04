@@ -1052,6 +1052,12 @@ review notes) and the first submission's questions stay in App Store Connect; un
 answers the encryption question the job stops before App Review and says so. Run `published` by
 hand from `main` to check that the key finds the app.
 
+The build carries the watch app, and Apple requires Apple Watch screenshots of such an app ("Required
+for Apple Watch apps", one size in every language): App Review refuses the submission while App
+Store Connect has none, and the job then shows Apple's message. Put them in
+`apps/ios/fastlane/screenshots/<locale>/watch/` (the Mac's simulator shots above), or add them in
+App Store Connect by hand, where the tool leaves them.
+
 App Store Connect prompts for encryption export compliance on each uploaded build until
 `ITSAppUsesNonExemptEncryption` is set in `Info.plist`. App Store provisioning profiles expire
 annually: regenerate them in the Apple Developer portal and update `CBB_APPLE_PROFILES`.
@@ -1236,7 +1242,7 @@ A published release goes on to every store with a publishing API by itself, thro
 | Store | What goes by itself | Job | What stays by hand |
 |---|---|---|---|
 | Google Play (phone, tablet, TV, Wear OS) | Both bundles to internal testing, release notes, every locale's texts and pictures | `google-play` in `release.yml`, at the tag | Closed testing and production, forms |
-| RuStore, Android | Bundle, ru-RU texts, icon, screenshots, "What's new", moderation | `rustore` in `published.yml` | The first version, forms |
+| RuStore, Android | Bundle, ru-RU texts, icon, phone screenshots, "What's new", moderation | `rustore` in `published.yml` | The first version, forms |
 | RuStore, Aurora OS | Nothing: no API | | The RPMs in RuStore Console |
 | AppGallery, Android | Bundle, every locale's texts, icon, screenshots, "What's new", review | `appgallery` in `published.yml` | The first version, forms |
 | AppGallery, HarmonyOS | Package, "What's new", review, with one command on the Mac | | Signing on the Mac, the page's texts and pictures |
@@ -1263,8 +1269,9 @@ when its secrets are missing, so a store without a key goes by hand.
 
 A release leaves a store out when `apps/stores-skip.txt` at its tag names it, one line each with
 the reason (`play`, `rustore`, `appgallery`, `harmony`, `appstore`); the release pull request
-edits it, and the store's job then only notes that it was left out. Every command takes
-`-skip STORE,...` too, for a run by hand.
+edits it. Each store's job asks `go run ./tools/stores skipped STORE` first, so a store left out
+fetches nothing, not even the release run's bundle, and its job only notes that it was left out.
+Every command takes `-skip STORE,...` too, for a run by hand.
 
 ## F-Droid
 
@@ -1338,7 +1345,9 @@ Console. Without `CBB_PLAY_SERVICE_ACCOUNT_JSON` it warns and the bundles go up 
    key to it.
 2. In Play Console, **Users and permissions → Invite new users**: the service account's address,
    with the app `tools.cbb` only and only **Release apps to testing tracks**, **Manage store
-   presence** (the store page) and **View app information**.
+   presence** (the store page) and **View app information**. The page goes in the same edit as
+   the bundles, so without **Manage store presence** Google Play refuses the edit and no bundle
+   goes up either; the job then says which permission is missing.
 3. Store the key and delete the downloaded file:
 
    ```sh
@@ -1405,12 +1414,18 @@ When a release is published, `published.yml` (job `rustore`) sends the Android b
 RuStore's publishing API with `go run ./tools/stores rustore`: it takes the `rustore` artifact of
 the tag's release run, checks that it is signed and not with the release key, creates a draft of a
 new version with the ru-RU page's name, descriptions (plain text) and "What's new"
-(`ru-RU/changelogs/<versionCode>.txt`), uploads the icon, replaces the screenshots (the phone's,
-the tablet's and the TV's), uploads the bundle and sends the draft to moderation; the version goes
+(`ru-RU/changelogs/<versionCode>.txt`), uploads the icon, replaces the screenshots, uploads the bundle and sends the draft to moderation; the version goes
 on sale as soon as it passes. A pre-release stays out. RuStore's API works only once a version is
 on sale, and refuses a bundle with a sensitive permission no earlier version had: that version, and
 a release published more than 30 days after its tag, go up by hand in RuStore Console. The Aurora OS
 RPMs always go up by hand: the API takes only Android files.
+
+RuStore refuses screenshots of a second orientation in one version ("uploading screenshots of
+different orientations is forbidden"); its pages do not say whether that holds for each device
+type or for the whole version, so the tool takes the stricter reading. The version gets the phone's
+portrait screenshots and every other one of the same orientation; the tablet's and the TV's
+landscape ones are named in the job's log and left out of the version; add them in RuStore
+Console by hand if it takes them beside the phone's, and the tool may then send them too.
 
 The API key is made once in RuStore Console, under "RuStore API": a new key with access to
 `tools.cbb` and the publishing methods. RuStore shows its id and gives the private key once:
@@ -1486,10 +1501,11 @@ client kept in `~/.config/cbb-release/appgallery/api-client.json` (`{"client_id"
 
 ```sh
 go run ./tools/stores appgallery -credentials ~/.config/cbb-release/appgallery/api-client.json \
-  -package tools.cbb.ark -listing=false cbb-harmony-X.Y.Z.app
+  -package tools.cbb.ark cbb-harmony-X.Y.Z.app
 ```
 
-Its store page stays in AppGallery Connect, since the Android pages describe the Android app.
+Its store page stays in AppGallery Connect, since the Android pages describe the Android app: for
+any package but `tools.cbb` the tool sends no page, and refuses `-listing`.
 
 ## Sailfish OS stores
 

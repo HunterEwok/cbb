@@ -36,6 +36,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -254,7 +255,12 @@ func (r *rustore) screenshots(root string, v int64) error {
 			}
 		}
 	}
-	n := 0
+	// RuStore refuses a screenshot whose orientation differs from those
+	// already in the version, whatever the device type: the draft keeps the
+	// orientation of the first picture (the phone's), and the others stay
+	// for the console.
+	n, orientation := 0, ""
+	var left []string
 	for _, k := range rustoreShots {
 		for i, f := range androidImages(root, "ru-RU", k.kind) {
 			if i > 9 {
@@ -264,15 +270,25 @@ func (r *rustore) screenshots(root string, v int64) error {
 			if err != nil {
 				return err
 			}
-			orientation := "PORTRAIT"
+			o := "PORTRAIT"
 			if w > h {
-				orientation = "LANDSCAPE"
+				o = "LANDSCAPE"
 			}
-			if err := r.upload(rel(root, f), base+"/"+orientation+"/"+strconv.Itoa(i)+"/"+k.typ, f); err != nil {
+			if orientation == "" {
+				orientation = o
+			}
+			if o != orientation {
+				left = append(left, rel(root, f))
+				continue
+			}
+			if err := r.upload(rel(root, f), base+"/"+o+"/"+strconv.Itoa(i)+"/"+k.typ, f); err != nil {
 				return err
 			}
 			n++
 		}
+	}
+	if len(left) > 0 {
+		fmt.Printf("RuStore takes one orientation in a version (%s here); left for the console: %s\n", strings.ToLower(orientation), strings.Join(left, ", "))
 	}
 	fmt.Printf("RuStore's draft: %d screenshots\n", n)
 	return nil
@@ -284,7 +300,7 @@ func (r *rustore) upload(what, path, file string) error {
 	if err != nil {
 		return err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	var buf bytes.Buffer
 	w := multipart.NewWriter(&buf)
 	part, err := w.CreateFormFile("file", filepath.Base(file))

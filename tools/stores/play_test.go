@@ -36,6 +36,8 @@ type fakeGoogle struct {
 	nextCode int64
 	listings map[string]map[string]string
 	images   map[string][]string // "<lang>/<kind>" → the SHA-256 of each picture
+	// noPresence: the service account lacks "Manage store presence".
+	noPresence bool
 }
 
 func (g *fakeGoogle) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -69,7 +71,9 @@ func (g *fakeGoogle) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		g.tracks[strings.TrimPrefix(r.URL.Path, "/api/tools.cbb/edits/e1/tracks/")] = t
-		w.Write(body)
+		_, _ = w.Write(body)
+	case g.noPresence && strings.Contains(r.URL.Path, "/listings/"):
+		http.Error(w, `{"error":{"code":403,"message":"The caller does not have permission"}}`, http.StatusForbidden)
 	case strings.HasPrefix(r.URL.Path, "/api/tools.cbb/edits/e1/listings/") && strings.Count(r.URL.Path, "/") == 6:
 		var l map[string]string
 		if r.Method != "PUT" || json.Unmarshal(body, &l) != nil {
@@ -77,7 +81,7 @@ func (g *fakeGoogle) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		g.listings[strings.TrimPrefix(r.URL.Path, "/api/tools.cbb/edits/e1/listings/")] = l
-		w.Write(body)
+		_, _ = w.Write(body)
 	case strings.HasPrefix(r.URL.Path, "/api/tools.cbb/edits/e1/listings/"):
 		key := strings.TrimPrefix(r.URL.Path, "/api/tools.cbb/edits/e1/listings/")
 		switch r.Method {
@@ -86,10 +90,10 @@ func (g *fakeGoogle) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			for _, h := range g.images[key] {
 				imgs = append(imgs, map[string]string{"id": "x", "sha256": h})
 			}
-			json.NewEncoder(w).Encode(map[string]any{"images": imgs})
+			_ = json.NewEncoder(w).Encode(map[string]any{"images": imgs})
 		case "DELETE":
 			delete(g.images, key)
-			fmt.Fprint(w, `{"deleted":[]}`)
+			_, _ = fmt.Fprint(w, `{"deleted":[]}`)
 		}
 	case r.Method == "POST" && strings.HasPrefix(r.URL.Path, "/upload/tools.cbb/edits/e1/listings/"):
 		key := strings.TrimPrefix(r.URL.Path, "/upload/tools.cbb/edits/e1/listings/")
@@ -99,7 +103,7 @@ func (g *fakeGoogle) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		sum := sha256.Sum256(body)
 		g.images[key] = append(g.images[key], fmt.Sprintf("%x", sum))
-		fmt.Fprint(w, `{"image":{"id":"y"}}`)
+		_, _ = fmt.Fprint(w, `{"image":{"id":"y"}}`)
 	case r.Method == "POST" && r.URL.Path == "/api/tools.cbb/edits/e1:commit":
 		_, _ = fmt.Fprint(w, `{"id":"e1"}`)
 	default:
@@ -289,5 +293,19 @@ func TestPlayListing(t *testing.T) {
 	}
 	if len(g.images["en-US/phoneScreenshots"]) != 2 || !strings.HasSuffix(got, "POST /api/tools.cbb/edits/e1:commit") {
 		t.Fatalf("images %v, requests\n%s", g.images, got)
+	}
+}
+
+func TestPlayListingNeedsStorePresence(t *testing.T) {
+	g, key := setup(t)
+	g.noPresence = true
+	root := repoPages(t)
+	phone := write(t, filepath.Join(t.TempDir(), "phone.aab"), "phone bundle")
+	err := run(playOptions{key: key, pkg: "tools.cbb", track: "internal", root: root, listing: true, bundles: []string{phone}})
+	if err == nil || !strings.Contains(err.Error(), `"Manage store presence"`) || !strings.Contains(err.Error(), "-listing=false") {
+		t.Fatalf("err %v", err)
+	}
+	if got := strings.Join(g.requests, "\n"); strings.Contains(got, ":commit") {
+		t.Fatalf("the edit was committed without its page:\n%s", got)
 	}
 }

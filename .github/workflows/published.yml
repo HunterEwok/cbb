@@ -208,8 +208,11 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
+      - name: is this store left out?
+        id: skip
+        run: go run ./tools/stores skipped rustore
       - name: the bundle of the release run
-        if: github.ref_type == 'tag'
+        if: github.ref_type == 'tag' && steps.skip.outputs.skipped != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -222,6 +225,7 @@ jobs:
             exit 1
           fi
       - name: send it to RuStore's moderation
+        if: steps.skip.outputs.skipped != 'true'
         env:
           RUSTORE_KEY_ID: ${{ secrets.CBB_RUSTORE_API_KEY_ID }}
           RUSTORE_KEY: ${{ secrets.CBB_RUSTORE_API_KEY }}
@@ -264,8 +268,11 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
+      - name: is this store left out?
+        id: skip
+        run: go run ./tools/stores skipped appgallery
       - name: the bundle of the release run
-        if: github.ref_type == 'tag'
+        if: github.ref_type == 'tag' && steps.skip.outputs.skipped != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -277,6 +284,7 @@ jobs:
             exit 1
           fi
       - name: send it to AppGallery's review
+        if: steps.skip.outputs.skipped != 'true'
         env:
           APPGALLERY_CLIENT_ID: ${{ secrets.CBB_APPGALLERY_API_CLIENT_ID }}
           APPGALLERY_CLIENT_SECRET: ${{ secrets.CBB_APPGALLERY_API_CLIENT_SECRET }}
@@ -317,7 +325,11 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
+      - name: is this store left out?
+        id: skip
+        run: go run ./tools/stores skipped appstore
       - name: send the version to App Review
+        if: steps.skip.outputs.skipped != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           ASC_KEY: ${{ secrets.CBB_ASC_KEY }}
