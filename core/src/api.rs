@@ -459,8 +459,8 @@ mod tests {
         let ok = &a["ok"];
         assert_eq!(ok["report"]["where"], "member/src/x.rs:3:9", "{a}");
         assert_eq!(ok["report"]["log"][0], "dialed <address>");
-        // No robot key in this build yet: nothing to post, nothing to ask.
-        assert_eq!(ok["action"], if crate::bug::ROBOT_KEY_B64.is_empty() { "skip" } else { "ask" });
+        // The builds carry the robot's key, so the person is asked.
+        assert_eq!(ok["action"], "ask", "{a}");
         assert_eq!(ok["url"], crate::bug::URL);
         let fp = ok["fingerprint"].as_str().unwrap().to_string();
         let st = ask("bug_allow", serde_json::json!({"always": false}))["ok"]["state"].clone();

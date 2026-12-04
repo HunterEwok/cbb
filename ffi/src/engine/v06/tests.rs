@@ -342,8 +342,8 @@ fn the_host_operations_without_a_group_answer() {
     let R::HostPushRegistration(r) = c.ok(Op::HostPushRegistration(off)) else { panic!() };
     assert!(!r.frame.is_empty() && r.seq > 0);
 
-    // Bug reports: the app files its break, the person allows it, and with
-    // no robot key in this build nothing waits to be posted.
+    // Bug reports: the app files its break, the person allows it, and the
+    // report waits for the app to post it to the robot.
     let R::EngineStatus(st) = c.ok(Op::EngineStatus(Default::default())) else { panic!() };
     assert!(!st.bug);
     let report = api::EngineBugReport {
@@ -356,18 +356,22 @@ fn the_host_operations_without_a_group_answer() {
         log: vec!["one".into(), "two".into()],
         ..Default::default()
     };
-    // A build without the robot's key seals nothing: the core skips the
-    // report, and none waits.
+    // The builds carry the robot's key, so the person is asked.
     let R::EngineBug(b) = c.ok(Op::EngineBugReport(report)) else { panic!() };
-    assert!(["ask", ""].contains(&b.action.as_str()), "{b:?}");
-    if b.action == "ask" {
-        assert!(b.report.contains("\"app\": \"ios\""), "{}", b.report);
-        let R::EngineStatus(st) = c.ok(Op::EngineStatus(Default::default())) else { panic!() };
-        assert!(st.bug);
-    }
+    assert_eq!(b.action, "ask", "{b:?}");
+    assert!(b.report.contains("\"app\": \"ios\""), "{}", b.report);
+    let R::EngineStatus(st) = c.ok(Op::EngineStatus(Default::default())) else { panic!() };
+    assert!(st.bug);
     assert!(matches!(c.ok(Op::EngineBugAnswer(api::EngineBugAnswer { allow: true, always: true })), R::Done(_)));
     let R::EngineBug(none) = c.ok(Op::EngineBug(Default::default())) else { panic!() };
     assert!(none.report.is_empty(), "{none:?}");
+    // The allowed report waits in the outbox until the app says it went.
+    let R::HostBugOutbox(out) = c.ok(Op::HostBugOutbox(Default::default())) else { panic!() };
+    assert_eq!(out.posts.len(), 1, "{out:?}");
+    assert_eq!(out.posts[0].url, cbb_core::bug::URL);
+    assert!(!out.posts[0].body.is_empty());
+    let went = api::HostBugSent { fingerprint: out.posts[0].fingerprint.clone(), ok: true, ..Default::default() };
+    assert!(matches!(c.ok(Op::HostBugSent(went)), R::Done(_)));
     let R::HostBugOutbox(out) = c.ok(Op::HostBugOutbox(Default::default())) else { panic!() };
     assert!(out.posts.is_empty(), "{out:?}");
     let unknown = api::HostBugSent { fingerprint: "none".into(), ok: true, ..Default::default() };
