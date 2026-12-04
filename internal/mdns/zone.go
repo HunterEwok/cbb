@@ -144,7 +144,7 @@ func nsec(host string, ttl uint32, has4, has6 bool) rr {
 	for n > 0 && bitmap[n-1] == 0 {
 		n--
 	}
-	data = append(data, 0, byte(n))
+	data = append(data, 0, byte(n)) //nolint:gosec // G115: DNS labels are at most 63 bytes, checked when the name is made
 	data = append(data, bitmap[:n]...)
 	return rr{unique: true, res: dnsmessage.Resource{
 		Header: dnsmessage.ResourceHeader{Name: name(host), Class: classIN, TTL: ttl},
@@ -155,7 +155,7 @@ func nsec(host string, ttl uint32, has4, has6 bool) rr {
 // appendWireName appends a fully qualified name in DNS wire format.
 func appendWireName(b []byte, s string) []byte {
 	for _, label := range strings.Split(strings.TrimSuffix(s, "."), ".") {
-		b = append(b, byte(len(label)))
+		b = append(b, byte(len(label))) //nolint:gosec // G115: DNS labels are at most 63 bytes, checked when the name is made
 		b = append(b, label...)
 	}
 	return append(b, 0)

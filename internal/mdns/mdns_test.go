@@ -694,7 +694,7 @@ func TestDottedNamesDoNotHideQuestions(t *testing.T) {
 func appendDottedPTR(msg []byte) []byte {
 	labels := func(b []byte, ls ...string) []byte {
 		for _, l := range ls {
-			b = append(b, byte(len(l)))
+			b = append(b, byte(len(l))) //nolint:gosec // G115: test labels and records below their DNS limits
 			b = append(b, l...)
 		}
 		return append(b, 0)
@@ -704,7 +704,7 @@ func appendDottedPTR(msg []byte) []byte {
 	b = binary.BigEndian.AppendUint16(b, uint16(classIN))
 	b = binary.BigEndian.AppendUint32(b, 4500)
 	rdata := labels(nil, "Mr. Smith's iPad", "_companion-link", "_tcp", "local")
-	b = binary.BigEndian.AppendUint16(b, uint16(len(rdata)))
+	b = binary.BigEndian.AppendUint16(b, uint16(len(rdata))) //nolint:gosec // G115: test labels and records below their DNS limits
 	b = append(b, rdata...)
 	out := append(slices.Clone(msg), b...)
 	binary.BigEndian.PutUint16(out[6:], binary.BigEndian.Uint16(out[6:])+1) // ANCOUNT

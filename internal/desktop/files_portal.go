@@ -118,7 +118,7 @@ func startTransfer(conn *dbus.Conn, paths []string) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		fds = append(fds, dbus.UnixFD(fd))
+		fds = append(fds, dbus.UnixFD(fd)) //nolint:gosec // G115: a file descriptor fits 32 bits
 	}
 	if err := obj.CallWithContext(ctx, fileTransfer+".AddFiles", 0, key, fds, map[string]dbus.Variant{}).Err; err != nil {
 		obj.CallWithContext(ctx, fileTransfer+".StopTransfer", 0, key)

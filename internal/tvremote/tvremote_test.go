@@ -41,7 +41,7 @@ func TestState(t *testing.T) {
 		t.Errorf("Pasting: %+v, %v", p, ok)
 	}
 	for range MaxTVs {
-		_ = st.Put(TV{Name: "x" + string(rune('a'+len(st.TVs))), Kind: Roku, Host: string(rune('a' + len(st.TVs)))})
+		_ = st.Put(TV{Name: "x" + string(rune('a'+len(st.TVs))), Kind: Roku, Host: string(rune('a' + len(st.TVs)))}) //nolint:gosec // G115: test names of one letter
 	}
 	if len(st.TVs) != MaxTVs {
 		t.Errorf("%d TVs, at most %d", len(st.TVs), MaxTVs)

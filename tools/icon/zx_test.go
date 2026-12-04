@@ -32,9 +32,9 @@ func TestZXPack(t *testing.T) {
 		data := make([]byte, r.IntN(600))
 		for i := range data {
 			// Few values, so that runs of every length come up.
-			data[i] = byte(r.IntN(3))
+			data[i] = byte(r.IntN(3)) //nolint:gosec // G115: random test bytes below 256
 			if r.IntN(4) == 0 {
-				data[i] = byte(r.IntN(256))
+				data[i] = byte(r.IntN(256)) //nolint:gosec // G115: random test bytes below 256
 			}
 		}
 		if got := zxUnpack(zxPack(data)); !bytes.Equal(got, data) {

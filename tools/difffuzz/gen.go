@@ -327,10 +327,10 @@ func writeFormatSeeds(dir string, out string) error {
 		}
 		add("welcome_fields", w)
 		for n := 0; n <= 3; n++ {
-			b := []byte{byte(len(w) >> 8), byte(len(w))}
+			b := []byte{byte(len(w) >> 8), byte(len(w))} //nolint:gosec // G115: generated test parts far below their fields' widths
 			b = append(b, w...)
 			for range n {
-				b = append(b, 1, byte(len(part)>>16), byte(len(part)>>8), byte(len(part)))
+				b = append(b, 1, byte(len(part)>>16), byte(len(part)>>8), byte(len(part))) //nolint:gosec // G115: generated test parts far below their fields' widths
 				b = append(b, part...)
 			}
 			add("welcome_parts", b)

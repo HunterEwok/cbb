@@ -135,7 +135,7 @@ func initExt(x *xgb.Conn, name string, init func(*xgb.Conn) error) error {
 		x11Ext.done[name] = true
 		return nil
 	}
-	reply, err := xproto.QueryExtension(x, uint16(len(name)), name).Reply()
+	reply, err := xproto.QueryExtension(x, uint16(len(name)), name).Reply() //nolint:gosec // G115: atom names and property sizes within the clipboard limit, far below the X protocol's widths
 	if err != nil {
 		return err
 	}
@@ -187,7 +187,7 @@ func OpenX11(logf func(string, ...any)) (*X11, error) {
 	// Leave room for the request header in each piece.
 	b.chunk = min(int(setup.MaximumRequestLength)*4-64, 1<<16)
 	for _, name := range x11Atoms {
-		r, err := xproto.InternAtom(x, false, uint16(len(name)), name).Reply()
+		r, err := xproto.InternAtom(x, false, uint16(len(name)), name).Reply() //nolint:gosec // G115: atom names and property sizes within the clipboard limit, far below the X protocol's widths
 		if err != nil {
 			x.Close()
 			return nil, err
@@ -340,7 +340,7 @@ func (b *X11) converted(e xproto.SelectionNotifyEvent) {
 		b.failRead() // the owner refused
 		return
 	}
-	prop, err := xproto.GetProperty(b.x, true, b.win, e.Property, xproto.GetPropertyTypeAny, 0, uint32(r.limit+3)/4).Reply()
+	prop, err := xproto.GetProperty(b.x, true, b.win, e.Property, xproto.GetPropertyTypeAny, 0, uint32(r.limit+3)/4).Reply() //nolint:gosec // G115: atom names and property sizes within the clipboard limit, far below the X protocol's widths
 	if err != nil {
 		b.failRead()
 		return
@@ -451,7 +451,7 @@ func (b *X11) property(e xproto.PropertyNotifyEvent) {
 		if r == nil || r.stage != readIncr {
 			return
 		}
-		prop, err := xproto.GetProperty(b.x, true, b.win, e.Atom, xproto.GetPropertyTypeAny, 0, uint32(r.limit+3)/4).Reply()
+		prop, err := xproto.GetProperty(b.x, true, b.win, e.Atom, xproto.GetPropertyTypeAny, 0, uint32(r.limit+3)/4).Reply() //nolint:gosec // G115: atom names and property sizes within the clipboard limit, far below the X protocol's widths
 		if err != nil {
 			b.failRead()
 			return
@@ -476,7 +476,7 @@ func (b *X11) property(e xproto.PropertyNotifyEvent) {
 		return
 	}
 	n := min(len(s.data), b.chunk)
-	xproto.ChangeProperty(b.x, xproto.PropModeReplace, e.Window, e.Atom, s.typ, 8, uint32(n), s.data[:n])
+	xproto.ChangeProperty(b.x, xproto.PropModeReplace, e.Window, e.Atom, s.typ, 8, uint32(n), s.data[:n]) //nolint:gosec // G115: atom names and property sizes within the clipboard limit, far below the X protocol's widths
 	s.data = s.data[n:]
 	if n == 0 {
 		delete(b.sends, k) // the empty piece ends the transfer
@@ -514,7 +514,7 @@ func (b *X11) serve(e xproto.SelectionRequestEvent) {
 		for i, a := range targets {
 			xgb.Put32(data[4*i:], uint32(a))
 		}
-		xproto.ChangeProperty(b.x, xproto.PropModeReplace, e.Requestor, prop, b.atoms["ATOM"], 32, uint32(len(targets)), data)
+		xproto.ChangeProperty(b.x, xproto.PropModeReplace, e.Requestor, prop, b.atoms["ATOM"], 32, uint32(len(targets)), data) //nolint:gosec // G115: atom names and property sizes within the clipboard limit, far below the X protocol's widths
 	case t == b.atoms[secretType]:
 		xproto.ChangeProperty(b.x, xproto.PropModeReplace, e.Requestor, prop, b.atoms["UTF8_STRING"], 8, 6, []byte("secret"))
 	case slices.ContainsFunc(types, func(name string) bool { return b.atoms[name] == t }),
@@ -536,10 +536,10 @@ func (b *X11) serve(e xproto.SelectionRequestEvent) {
 			xproto.ChangeWindowAttributes(b.x, e.Requestor, xproto.CwEventMask, []uint32{xproto.EventMaskPropertyChange})
 			b.sends[sendKey{e.Requestor, prop}] = &x11Send{data: out, typ: typ, started: time.Now()}
 			size := make([]byte, 4)
-			xgb.Put32(size, uint32(len(out)))
+			xgb.Put32(size, uint32(len(out))) //nolint:gosec // G115: atom names and property sizes within the clipboard limit, far below the X protocol's widths
 			xproto.ChangeProperty(b.x, xproto.PropModeReplace, e.Requestor, prop, b.atoms["INCR"], 32, 1, size)
 		} else {
-			xproto.ChangeProperty(b.x, xproto.PropModeReplace, e.Requestor, prop, typ, 8, uint32(len(out)), out)
+			xproto.ChangeProperty(b.x, xproto.PropModeReplace, e.Requestor, prop, typ, 8, uint32(len(out)), out) //nolint:gosec // G115: atom names and property sizes within the clipboard limit, far below the X protocol's widths
 		}
 	default:
 		ok = false

@@ -140,7 +140,7 @@ func startHubWith(t *testing.T, f *Forwarder, pin string, clients []tunnel.Peer,
 			}
 			// Over VLESS the forwarder sees the hub at the port its
 			// side of VLESS sends the hub's packets from.
-			if !r.OverVLESS && r.Seen.Port() != uint16(h.UDPPort()) {
+			if !r.OverVLESS && r.Seen.Port() != uint16(h.UDPPort()) { //nolint:gosec // G115: a port fits 16 bits
 				t.Fatalf("the forwarder sees the hub at %v, not on its port %d", r.Seen, h.UDPPort())
 			}
 			return hs

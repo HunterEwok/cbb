@@ -18,7 +18,7 @@ import (
 // as this user's and as anyone's, and another user's only with anyUser.
 func TestLockerRuns(t *testing.T) {
 	t.Setenv("XDG_SESSION_ID", "")
-	uid := uint32(os.Getuid())
+	uid := uint32(os.Getuid()) //nolint:gosec // G115: a user ID fits 32 bits
 	list := []process{{name: "sh", uid: uid}}
 	t.Cleanup(func() { running = processes })
 	running = func() []process { return list }
@@ -61,7 +61,7 @@ func TestProcesses(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = cmd.Process.Kill(); _ = cmd.Wait() }()
-	want := process{name: name, uid: uint32(os.Getuid())}
+	want := process{name: name, uid: uint32(os.Getuid())} //nolint:gosec // G115: a user ID fits 32 bits
 	for range 50 {
 		if slices.Contains(processes(), want) {
 			return

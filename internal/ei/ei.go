@@ -180,14 +180,14 @@ func (k *Keyboard) Press(keys []Key) error {
 func now() uint64 {
 	var ts unix.Timespec
 	_ = unix.ClockGettime(unix.CLOCK_MONOTONIC, &ts) // fails only on a bad clock id
-	return uint64(ts.Sec)*1e6 + uint64(ts.Nsec)/1e3
+	return uint64(ts.Sec)*1e6 + uint64(ts.Nsec)/1e3  //nolint:gosec // G115: a monotonic clock is never negative; a string far below 4 GiB
 }
 
 // The argument encoders.
 func u32(v uint32) []byte { return binary.NativeEndian.AppendUint32(nil, v) }
 func u64(v uint64) []byte { return binary.NativeEndian.AppendUint64(nil, v) }
 func str(s string) []byte {
-	b := u32(uint32(len(s) + 1))
+	b := u32(uint32(len(s) + 1)) //nolint:gosec // G115: a monotonic clock is never negative; a string far below 4 GiB
 	b = append(b, s...)
 	b = append(b, 0)
 	for len(b)%4 != 0 {

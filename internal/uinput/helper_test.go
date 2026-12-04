@@ -22,11 +22,11 @@ import (
 // refused, and the refusal says why.
 func TestNoSessionNoService(t *testing.T) {
 	if os.Getenv("XDG_SESSION_TYPE") == "" {
-		if why := Allowed(uint32(os.Getuid())); why == "" {
+		if why := Allowed(uint32(os.Getuid())); why == "" { //nolint:gosec // G115: a user ID fits 32 bits
 			t.Error("allowed with no session on the screen")
 		}
 	}
-	if why := AskService(uint32(os.Getuid()), "paste", "no-such-grant"); why == "" {
+	if why := AskService(uint32(os.Getuid()), "paste", "no-such-grant"); why == "" { //nolint:gosec // G115: a user ID fits 32 bits
 		t.Error("allowed with no paste handed")
 	}
 }

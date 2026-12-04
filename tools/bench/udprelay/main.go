@@ -89,7 +89,7 @@ func writeFrame(w io.Writer, d []byte) error {
 		return fmt.Errorf("a datagram of %d bytes", len(d))
 	}
 	b := make([]byte, 2+len(d))
-	binary.BigEndian.PutUint16(b, uint16(len(d)))
+	binary.BigEndian.PutUint16(b, uint16(len(d))) //nolint:gosec // G115: a datagram below 64 KiB
 	copy(b[2:], d)
 	_, err := w.Write(b)
 	return err

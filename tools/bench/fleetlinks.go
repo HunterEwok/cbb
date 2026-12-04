@@ -317,7 +317,7 @@ func heartbeats(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 		var sb strings.Builder
 		sb.WriteString("cbb-bench " + g.run + " large ")
 		for sb.Len() < 900<<10 {
-			sb.WriteByte(byte('a' + rnd.IntN(26)))
+			sb.WriteByte(byte('a' + rnd.IntN(26))) //nolint:gosec // G115: a letter from a to z
 		}
 		text := sb.String()
 		if err := Copy(ctx, a, text); err != nil {

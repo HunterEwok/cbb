@@ -86,7 +86,7 @@ func (f *fakePortal) ConnectToEIS(session dbus.ObjectPath, opts map[string]dbus.
 	f.mu.Lock()
 	f.servers = append(f.servers, s)
 	f.mu.Unlock()
-	return dbus.UnixFD(fd), nil
+	return dbus.UnixFD(fd), nil //nolint:gosec // G115: a file descriptor fits 32 bits
 }
 
 // server is the EIS server of the latest session.

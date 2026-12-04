@@ -77,7 +77,7 @@ var junk = []any{nil, -1, 1 << 62, 1.5, "", strings.Repeat("A", 70000), []any{},
 func rawFrame(rng *rand.Rand) []byte {
 	b := make([]byte, 1+rng.IntN(4096))
 	for i := range b {
-		b[i] = byte(rng.Uint32())
+		b[i] = byte(rng.Uint32()) //nolint:gosec // G115: random bytes: the low eight bits on purpose
 	}
 	if rng.IntN(3) == 0 {
 		copy(b, []byte{0x16, 0x03, 0x01, 0xff, 0xff})

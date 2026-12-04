@@ -98,7 +98,7 @@ func startObfuscatedHub(t *testing.T, obf *Obfuscation, peers ...Peer) testHub {
 }
 
 func (h testHub) endpoint() netip.AddrPort {
-	return netip.AddrPortFrom(netip.MustParseAddr("127.0.0.1"), uint16(h.UDPPort()))
+	return netip.AddrPortFrom(netip.MustParseAddr("127.0.0.1"), uint16(h.UDPPort())) //nolint:gosec // G115: a port fits 16 bits
 }
 
 func startClient(t *testing.T, h testHub, d testDevice) *Client {
@@ -444,7 +444,7 @@ func TestBindKeepsItsPort(t *testing.T) {
 		t.Fatal(err)
 	}
 	b := newBind()
-	_, got, err := b.Open(uint16(port))
+	_, got, err := b.Open(uint16(port)) //nolint:gosec // G115: a port fits 16 bits
 	if err != nil {
 		t.Fatal(err)
 	}

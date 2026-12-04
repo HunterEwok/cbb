@@ -250,7 +250,7 @@ func (c *cache) knownServices(now time.Time, self string, peers []Peer) []dnsmes
 			continue
 		}
 		r := e.res
-		r.Header.TTL = uint32(left / time.Second)
+		r.Header.TTL = uint32(left / time.Second) //nolint:gosec // G115: a time to live that the record itself gave as 32 bits
 		r.Header.Class &^= cacheFlush
 		out = append(out, r)
 	}

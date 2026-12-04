@@ -173,7 +173,7 @@ const (
 )
 
 func outer(part int, body wire.Builder) wire.Builder {
-	return wire.New().Int(poloVersion, 2).Int(poloStatus, statusOK).Sub(protowire.Number(part), body)
+	return wire.New().Int(poloVersion, 2).Int(poloStatus, statusOK).Sub(protowire.Number(part), body) //nolint:gosec // G115: protobuf field numbers of the protocol, all small
 }
 
 // hexEncoding is the six hexadecimal digits a TV shows.
@@ -327,7 +327,7 @@ func check(m wire.Message, want int) error {
 	if st := m.Int(poloStatus); st != statusOK {
 		return fmt.Errorf("the TV refused the pairing (status %d)", st)
 	}
-	if !m.Has(protowire.Number(want)) {
+	if !m.Has(protowire.Number(want)) { //nolint:gosec // G115: protobuf field numbers of the protocol, all small
 		return fmt.Errorf("the TV answered the pairing with something else than part %d", want)
 	}
 	return nil

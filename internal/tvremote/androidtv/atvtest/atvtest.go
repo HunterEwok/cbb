@@ -361,4 +361,4 @@ func read(r *bufio.Reader) (wire.Message, error) {
 	return wire.Parse(b)
 }
 
-func numberOf(part int) protowire.Number { return protowire.Number(part) }
+func numberOf(part int) protowire.Number { return protowire.Number(part) } //nolint:gosec // G115: protobuf field numbers of the protocol, all small

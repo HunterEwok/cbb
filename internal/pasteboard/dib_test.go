@@ -70,8 +70,8 @@ func header(w, h int32, bpp uint16, comp uint32) []byte {
 	b := make([]byte, 40)
 	le := binary.LittleEndian
 	le.PutUint32(b, 40)
-	le.PutUint32(b[4:], uint32(w))
-	le.PutUint32(b[8:], uint32(h))
+	le.PutUint32(b[4:], uint32(w)) //nolint:gosec // G115: test images of a few pixels
+	le.PutUint32(b[8:], uint32(h)) //nolint:gosec // G115: test images of a few pixels
 	le.PutUint16(b[12:], 1)
 	le.PutUint16(b[14:], bpp)
 	le.PutUint32(b[16:], comp)
@@ -251,7 +251,7 @@ func TestDecodeImageBudget(t *testing.T) {
 // type, with a tRNS chunk when trns is not nil.
 func rawPNG(t *testing.T, w, h int, depth, colorType byte, trns []byte) []byte {
 	chunk := func(b *bytes.Buffer, typ string, d []byte) {
-		_ = binary.Write(b, binary.BigEndian, uint32(len(d)))
+		_ = binary.Write(b, binary.BigEndian, uint32(len(d))) //nolint:gosec // G115: test images of a few pixels
 		b.WriteString(typ)
 		b.Write(d)
 		_ = binary.Write(b, binary.BigEndian, crc32.ChecksumIEEE(append([]byte(typ), d...)))
@@ -259,8 +259,8 @@ func rawPNG(t *testing.T, w, h int, depth, colorType byte, trns []byte) []byte {
 	var out bytes.Buffer
 	out.WriteString("\x89PNG\r\n\x1a\n")
 	ihdr := make([]byte, 13)
-	binary.BigEndian.PutUint32(ihdr, uint32(w))
-	binary.BigEndian.PutUint32(ihdr[4:], uint32(h))
+	binary.BigEndian.PutUint32(ihdr, uint32(w))     //nolint:gosec // G115: test images of a few pixels
+	binary.BigEndian.PutUint32(ihdr[4:], uint32(h)) //nolint:gosec // G115: test images of a few pixels
 	ihdr[8], ihdr[9] = depth, colorType
 	chunk(&out, "IHDR", ihdr)
 	if colorType == 3 {
@@ -395,7 +395,7 @@ func checkImageBytes(t *testing.T, name, typ string, data []byte) {
 	dib := imageDIBV5(img)
 	// What the readers take besides the pixels: buffers, tables, zlib.
 	const besides = 128 << 10
-	if took := int64(after.TotalAlloc-before.TotalAlloc) + int64(len(dib)); took > counted+besides {
+	if took := int64(after.TotalAlloc-before.TotalAlloc) + int64(len(dib)); took > counted+besides { //nolint:gosec // G115: test images of a few pixels
 		t.Errorf("%s (%T): counted %d bytes, decoding took %d", name, img, counted, took)
 	}
 	if want := pixBytes(t, img) + int64(len(dib)-v5HeaderSize); counted < want {
@@ -448,8 +448,8 @@ func progressiveHead(t *testing.T, data []byte, w, h int) []byte {
 		m, n := out[i+1], int(binary.BigEndian.Uint16(out[i+2:]))
 		switch m {
 		case 0xC2:
-			binary.BigEndian.PutUint16(out[i+5:], uint16(h))
-			binary.BigEndian.PutUint16(out[i+7:], uint16(w))
+			binary.BigEndian.PutUint16(out[i+5:], uint16(h)) //nolint:gosec // G115: test images of a few pixels
+			binary.BigEndian.PutUint16(out[i+7:], uint16(w)) //nolint:gosec // G115: test images of a few pixels
 		case 0xDA:
 			return out[:i+2+n]
 		}
@@ -481,7 +481,7 @@ func TestImageDIBV5NRGBA64(t *testing.T) {
 	full := image.NewNRGBA64(image.Rect(0, 0, 4, 3))
 	for y := range 3 {
 		for x := range 4 {
-			full.SetNRGBA64(x, y, color.NRGBA64{R: uint16(x*20000 + 5), G: uint16(y*30000 + 7), B: uint16(x*y*5000 + 9), A: uint16(65535 - x*10000)})
+			full.SetNRGBA64(x, y, color.NRGBA64{R: uint16(x*20000 + 5), G: uint16(y*30000 + 7), B: uint16(x*y*5000 + 9), A: uint16(65535 - x*10000)}) //nolint:gosec // G115: test images of a few pixels
 		}
 	}
 	img := full.SubImage(image.Rect(1, 1, 4, 3)).(*image.NRGBA64)
@@ -509,7 +509,7 @@ func noiseJPEG(t *testing.T, w, h int) []byte {
 		x ^= x << 13
 		x ^= x >> 17
 		x ^= x << 5
-		img.Pix[i] = byte(x)
+		img.Pix[i] = byte(x) //nolint:gosec // G115: test images of a few pixels
 		if i%4 == 3 {
 			img.Pix[i] = 0xFF
 		}

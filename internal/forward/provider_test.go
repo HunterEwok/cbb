@@ -11,7 +11,7 @@ import (
 // addr6 returns an address of the IPv6 provider 2001:db8:p::/32 in its
 // wide network w, network n, with the host h.
 func addr6(p, w, n, h int) netip.Addr {
-	return netip.AddrFrom16([16]byte{0x20, 0x01, 0x0d, byte(p), 0, byte(w), 0, byte(n), 15: byte(h)})
+	return netip.AddrFrom16([16]byte{0x20, 0x01, 0x0d, byte(p), 0, byte(w), 0, byte(n), 15: byte(h)}) //nolint:gosec // G115: test addresses: each value is below 256 by construction
 }
 
 // The registrations held or being set up are bounded by the network, the

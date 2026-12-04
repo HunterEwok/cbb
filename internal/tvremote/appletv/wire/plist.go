@@ -39,7 +39,7 @@ func EncodePlist(v any) ([]byte, error) {
 		offsets[i] = len(out)
 		out = append(out, o.head...)
 		for _, r := range o.refs {
-			out = appendBE(out, uint64(r), refSize)
+			out = appendBE(out, uint64(r), refSize) //nolint:gosec // G115: sizes and offsets checked against the trailer before; the bits of numbers as the format stores them
 		}
 		out = append(out, o.tail...)
 	}
@@ -49,9 +49,9 @@ func EncodePlist(v any) ([]byte, error) {
 		offSize *= 2
 	}
 	for _, o := range offsets {
-		out = appendBE(out, uint64(o), offSize)
+		out = appendBE(out, uint64(o), offSize) //nolint:gosec // G115: sizes and offsets checked against the trailer before; the bits of numbers as the format stores them
 	}
-	out = append(out, 0, 0, 0, 0, 0, 0, byte(offSize), byte(refSize))
+	out = append(out, 0, 0, 0, 0, 0, 0, byte(offSize), byte(refSize)) //nolint:gosec // G115: sizes and offsets checked against the trailer before; the bits of numbers as the format stores them
 	out = binary.BigEndian.AppendUint64(out, uint64(len(w.objs)))
 	out = binary.BigEndian.AppendUint64(out, 0)
 	out = binary.BigEndian.AppendUint64(out, uint64(tableAt))
@@ -60,7 +60,7 @@ func EncodePlist(v any) ([]byte, error) {
 
 func appendBE(b []byte, v uint64, n int) []byte {
 	for i := n - 1; i >= 0; i-- {
-		b = append(b, byte(v>>(8*i)))
+		b = append(b, byte(v>>(8*i))) //nolint:gosec // G115: sizes and offsets checked against the trailer before; the bits of numbers as the format stores them
 	}
 	return b
 }
@@ -79,7 +79,7 @@ type plistWriter struct {
 // an integer after 0xF.
 func marker(typ byte, n int) []byte {
 	if n < 15 {
-		return []byte{typ<<4 | byte(n)}
+		return []byte{typ<<4 | byte(n)} //nolint:gosec // G115: sizes and offsets checked against the trailer before; the bits of numbers as the format stores them
 	}
 	return append([]byte{typ<<4 | 0xF}, plistInt(uint64(n))...)
 }
@@ -123,7 +123,7 @@ func (w *plistWriter) add(v any, depth int) (int, error) {
 		o.head = binary.BigEndian.AppendUint64([]byte{0x23}, math.Float64bits(x))
 	case UID:
 		b := appendBE(nil, uint64(x), uidSize(uint64(x)))
-		o.head = append([]byte{0x80 | byte(len(b)-1)}, b...)
+		o.head = append([]byte{0x80 | byte(len(b)-1)}, b...) //nolint:gosec // G115: sizes and offsets checked against the trailer before; the bits of numbers as the format stores them
 	case []byte:
 		o.head = append(marker(0x4, len(x)), x...)
 	case string:
@@ -206,14 +206,14 @@ func DecodePlist(b []byte) (any, error) {
 	n := binary.BigEndian.Uint64(t[8:])
 	top := binary.BigEndian.Uint64(t[16:])
 	tableAt := binary.BigEndian.Uint64(t[24:])
-	body := uint64(len(b) - 32)
+	body := uint64(len(b) - 32) //nolint:gosec // G115: sizes and offsets checked against the trailer before; the bits of numbers as the format stores them
 	if offSize < 1 || offSize > 8 || refSize < 1 || refSize > 8 || n == 0 || top >= n ||
 		tableAt < 8 || tableAt > body || n > (body-tableAt)/uint64(offSize) {
 		return nil, fmt.Errorf("%w: a bad trailer", ErrPlist)
 	}
 	r := plistReader{b: b[:tableAt], refSize: refSize, offsets: make([]uint64, n)}
 	for i := range r.offsets {
-		at := tableAt + uint64(i*offSize)
+		at := tableAt + uint64(i*offSize) //nolint:gosec // G115: sizes and offsets checked against the trailer before; the bits of numbers as the format stores them
 		r.offsets[i] = readBE(b[at : at+uint64(offSize)])
 	}
 	return r.object(top, 0)
@@ -303,7 +303,7 @@ func (r *plistReader) object(i uint64, depth int) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		return int64(readBE(v)), nil
+		return int64(readBE(v)), nil //nolint:gosec // G115: sizes and offsets checked against the trailer before; the bits of numbers as the format stores them
 	case 0x2:
 		switch low {
 		case 2:
@@ -311,7 +311,7 @@ func (r *plistReader) object(i uint64, depth int) (any, error) {
 			if err != nil {
 				return nil, err
 			}
-			return float64(math.Float32frombits(uint32(readBE(v)))), nil
+			return float64(math.Float32frombits(uint32(readBE(v)))), nil //nolint:gosec // G115: sizes and offsets checked against the trailer before; the bits of numbers as the format stores them
 		case 3:
 			v, err := r.bytes(at+1, 8)
 			if err != nil {
@@ -361,12 +361,12 @@ func (r *plistReader) object(i uint64, depth int) (any, error) {
 		if refs > uint64(len(r.offsets))*2 {
 			return nil, fmt.Errorf("%w: too many entries", ErrPlist)
 		}
-		raw, err := r.bytes(next, refs*uint64(r.refSize))
+		raw, err := r.bytes(next, refs*uint64(r.refSize)) //nolint:gosec // G115: sizes and offsets checked against the trailer before; the bits of numbers as the format stores them
 		if err != nil {
 			return nil, err
 		}
 		ref := func(j uint64) uint64 {
-			return readBE(raw[j*uint64(r.refSize) : (j+1)*uint64(r.refSize)])
+			return readBE(raw[j*uint64(r.refSize) : (j+1)*uint64(r.refSize)]) //nolint:gosec // G115: sizes and offsets checked against the trailer before; the bits of numbers as the format stores them
 		}
 		if typ == 0xA {
 			out := make([]any, n)

@@ -74,7 +74,7 @@ func (s *Server) send(id uint64, op uint32, args ...[]byte) {
 func u32(v uint32) []byte { return binary.NativeEndian.AppendUint32(nil, v) }
 func u64(v uint64) []byte { return binary.NativeEndian.AppendUint64(nil, v) }
 func str(v string) []byte {
-	b := u32(uint32(len(v) + 1))
+	b := u32(uint32(len(v) + 1)) //nolint:gosec // G115: a test string far below 4 GiB
 	b = append(append(b, v...), 0)
 	for len(b)%4 != 0 {
 		b = append(b, 0)

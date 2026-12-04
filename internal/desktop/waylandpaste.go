@@ -194,16 +194,16 @@ func (w *Wayland) keys(syms []string, mods uint32) error {
 			codes = nil
 			break
 		}
-		codes = append(codes, uint32(i))
+		codes = append(codes, uint32(i)) //nolint:gosec // G115: key codes below the keymap's size, the keymap far below 4 GiB, a session's milliseconds wrap as the protocol says
 	}
 	if codes == nil {
 		var keymap []string
 		for _, s := range syms {
 			if i := slices.Index(keymap, s); i >= 0 {
-				codes = append(codes, uint32(i))
+				codes = append(codes, uint32(i)) //nolint:gosec // G115: key codes below the keymap's size, the keymap far below 4 GiB, a session's milliseconds wrap as the protocol says
 				continue
 			}
-			codes = append(codes, uint32(len(keymap)))
+			codes = append(codes, uint32(len(keymap))) //nolint:gosec // G115: key codes below the keymap's size, the keymap far below 4 GiB, a session's milliseconds wrap as the protocol says
 			keymap = append(keymap, s)
 		}
 		if err := w.setKeymap(keymap); err != nil {
@@ -232,7 +232,7 @@ func (w *Wayland) keys(syms []string, mods uint32) error {
 	return w.sync()
 }
 
-func (w *Wayland) ms() uint32 { return uint32(time.Since(w.inj.start).Milliseconds()) }
+func (w *Wayland) ms() uint32 { return uint32(time.Since(w.inj.start).Milliseconds()) } //nolint:gosec // G115: key codes below the keymap's size, the keymap far below 4 GiB, a session's milliseconds wrap as the protocol says
 
 // setKeymap gives the virtual keyboard a keymap with one key for each
 // keysym, keycode 9 for the first.
@@ -259,7 +259,7 @@ func (w *Wayland) setKeymap(syms []string) error {
 	if _, err := unix.Write(fd, keymap); err != nil {
 		return fmt.Errorf("making the keymap: %w", err)
 	}
-	if err := w.d.Send(w.inj.vk, vkKeymap, (&wl.Request{}).Uint(keymapXKBv1).FD(fd).Uint(uint32(len(keymap)))); err != nil {
+	if err := w.d.Send(w.inj.vk, vkKeymap, (&wl.Request{}).Uint(keymapXKBv1).FD(fd).Uint(uint32(len(keymap)))); err != nil { //nolint:gosec // G115: key codes below the keymap's size, the keymap far below 4 GiB, a session's milliseconds wrap as the protocol says
 		return err
 	}
 	w.inj.syms = slices.Clone(syms)

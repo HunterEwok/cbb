@@ -85,7 +85,7 @@ func ProvisionEK(t testing.TB) []*x509.Certificate {
 			NameAlg: tpm2.TPMAlgSHA256,
 			Attributes: tpm2.TPMANV{OwnerWrite: true, OwnerRead: true, AuthRead: true, NoDA: true,
 				NT: tpm2.TPMNTOrdinary},
-			DataSize: uint16(len(cert)),
+			DataSize: uint16(len(cert)), //nolint:gosec // G115: a test certificate far below 64 KiB
 		}),
 	}).Execute(tpm); err != nil {
 		t.Fatal(err)

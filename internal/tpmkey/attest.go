@@ -86,8 +86,8 @@ func readNV(t transport.TPM, index tpm2.TPMHandle) ([]byte, error) {
 	h := tpm2.NamedHandle{Handle: index, Name: pub.NVName}
 	var out []byte
 	for off := 0; off < int(info.DataSize); {
-		n := min(int(info.DataSize)-off, 768) // under every TPM's MAX_NV_BUFFER_SIZE
-		rsp, err := tpm2.NVRead{AuthHandle: h, NVIndex: h, Size: uint16(n), Offset: uint16(off)}.Execute(t)
+		n := min(int(info.DataSize)-off, 768)                                                               // under every TPM's MAX_NV_BUFFER_SIZE
+		rsp, err := tpm2.NVRead{AuthHandle: h, NVIndex: h, Size: uint16(n), Offset: uint16(off)}.Execute(t) //nolint:gosec // G115: NV sizes and offsets that the TPM gave as 16 bits
 		if err != nil {
 			return nil, err
 		}

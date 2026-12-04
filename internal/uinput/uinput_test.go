@@ -61,7 +61,7 @@ func TestHelper(t *testing.T) {
 		callers = append(callers, uid)
 		return why
 	}, Grant: func(uid uint32, req, grant string) string {
-		if grant != "g1" || uid != uint32(os.Getuid()) {
+		if grant != "g1" || uid != uint32(os.Getuid()) { //nolint:gosec // G115: a user ID fits 32 bits
 			return "no remote paste asked for these keys now"
 		}
 		return ""
@@ -87,7 +87,7 @@ func TestHelper(t *testing.T) {
 		t.Errorf("pressed %v, want %v", got, want)
 	}
 	mu.Lock()
-	if len(callers) != 2 || callers[0] != uint32(os.Getuid()) {
+	if len(callers) != 2 || callers[0] != uint32(os.Getuid()) { //nolint:gosec // G115: a user ID fits 32 bits
 		t.Errorf("the check saw callers %v, want this process's user %d", callers, os.Getuid())
 	}
 	why = "the session is locked"

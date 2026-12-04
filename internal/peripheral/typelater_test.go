@@ -99,7 +99,7 @@ func TestTVPasteStopsWhenNotAllowed(t *testing.T) {
 	allowed.Store(false)
 	// Once the TV is free again, its typing has ended: no key goes after.
 	<-free
-	if n := keys.Load(); n >= int32(len(text)) {
+	if n := keys.Load(); n >= int32(len(text)) { //nolint:gosec // G115: a short test text
 		t.Fatalf("all %d keys went, though the paste was no longer allowed", n)
 	}
 }

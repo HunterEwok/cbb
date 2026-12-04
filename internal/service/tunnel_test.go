@@ -439,7 +439,7 @@ func TestAwayObfuscated(t *testing.T) {
 	if _, err := pi.do(t, keep, ""); err != nil {
 		t.Fatal(err)
 	}
-	if st := tunnelState(t, pi); !st.Obfuscation.Equal(obf) || st.ListenPort != port || len(st.Endpoints) != 1 || st.Endpoints[0].Port() != uint16(port) || st.Forwarder != nil {
+	if st := tunnelState(t, pi); !st.Obfuscation.Equal(obf) || st.ListenPort != port || len(st.Endpoints) != 1 || st.Endpoints[0].Port() != uint16(port) || st.Forwarder != nil { //nolint:gosec // G115: a port fits 16 bits
 		t.Errorf("-keep changed the hub: port %d, endpoints %v, forwarder %+v", st.ListenPort, st.Endpoints, st.Forwarder)
 	}
 	piID := pi.status(t).Device

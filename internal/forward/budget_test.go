@@ -184,7 +184,7 @@ func TestRefusedRegistrationLeavesForwarder(t *testing.T) {
 	// it may: a new period is refused and changes nothing.
 	f.versions.mu.Lock()
 	for i := f.versions.nets.Held(netip.MustParseAddr("127.0.0.1"), budget.Wide); i < wideTags; i++ {
-		from := netip.AddrFrom4([4]byte{127, 0, byte(1 + i/networkTags), 1})
+		from := netip.AddrFrom4([4]byte{127, 0, byte(1 + i/networkTags), 1}) //nolint:gosec // G115: test addresses and counts within range by construction
 		f.versions.mu.Unlock()
 		if err := f.versions.keep(periodOf(fmt.Sprintf("filler %d", i), 1, now.Add(time.Hour)), from); err != nil {
 			t.Fatal(err)
@@ -295,7 +295,7 @@ func TestVersionsWideNetworkLeavesRoom(t *testing.T) {
 	taken := 0
 	for n := 0; n < rememberedGroups/networkTags+16; n++ {
 		a := site
-		a[6], a[7] = byte(n>>8), byte(n)
+		a[6], a[7] = byte(n>>8), byte(n) //nolint:gosec // G115: test addresses and counts within range by construction
 		from := netip.AddrFrom16(a)
 		for i := range networkTags {
 			if v.keep(periodOf(fmt.Sprintf("flood %d %d", n, i), 1, expires), from) == nil {
@@ -327,7 +327,7 @@ func TestVersionsBudgetProperty(t *testing.T) {
 		// Groups that came first, from wide networks of their own.
 		first := map[*shown]netip.Addr{}
 		for i := range 1 + rng.IntN(20) {
-			from := netip.AddrFrom4([4]byte{100, byte(i), byte(rng.IntN(256)), 1})
+			from := netip.AddrFrom4([4]byte{100, byte(i), byte(rng.IntN(256)), 1}) //nolint:gosec // G115: test addresses and counts within range by construction
 			p := periodOf(fmt.Sprintf("first %d %d", round, i), 3, expires)
 			if err := v.keep(p, from); err != nil {
 				t.Fatalf("round %d: a first group: %v", round, err)
@@ -340,9 +340,9 @@ func TestVersionsBudgetProperty(t *testing.T) {
 		var wides []netip.Prefix
 		for w := range 1 + rng.IntN(rememberedGroups/wideTags/2) {
 			if rng.IntN(2) == 0 {
-				wides = append(wides, netip.PrefixFrom(netip.AddrFrom4([4]byte{byte(1 + w), byte(rng.IntN(256)), 0, 0}), 16))
+				wides = append(wides, netip.PrefixFrom(netip.AddrFrom4([4]byte{byte(1 + w), byte(rng.IntN(256)), 0, 0}), 16)) //nolint:gosec // G115: test addresses and counts within range by construction
 			} else {
-				wides = append(wides, netip.PrefixFrom(netip.AddrFrom16([16]byte{0x20, 0x01, byte(w), byte(rng.IntN(256)), byte(rng.IntN(256)), byte(rng.IntN(256))}), 48))
+				wides = append(wides, netip.PrefixFrom(netip.AddrFrom16([16]byte{0x20, 0x01, byte(w), byte(rng.IntN(256)), byte(rng.IntN(256)), byte(rng.IntN(256))}), 48)) //nolint:gosec // G115: test addresses and counts within range by construction
 			}
 		}
 		refused := 0
@@ -350,7 +350,7 @@ func TestVersionsBudgetProperty(t *testing.T) {
 			w := wides[rng.IntN(len(wides))]
 			b := w.Addr().AsSlice()
 			for j := w.Bits() / 8; j < len(b); j++ {
-				b[j] = byte(rng.IntN(4)) // a few networks of each wide network
+				b[j] = byte(rng.IntN(4)) //nolint:gosec // G115: test addresses and counts within range by construction; a few networks of each wide network
 			}
 			from, _ := netip.AddrFromSlice(b)
 			if v.keep(periodOf(fmt.Sprintf("flood %d %d", round, i), 1, expires), from) != nil {
@@ -448,7 +448,7 @@ func TestVersionsMemoryBounded(t *testing.T) {
 	}
 	// docs/relay-budget.md: about 400 bytes an entry, with its networks.
 	const perEntry = 400
-	if grown := int64(after.HeapAlloc) - int64(before.HeapAlloc); grown > perEntry*rememberedGroups {
+	if grown := int64(after.HeapAlloc) - int64(before.HeapAlloc); grown > perEntry*rememberedGroups { //nolint:gosec // G115: test addresses and counts within range by construction
 		t.Errorf("the table took %d bytes for %d entries, more than %d each", grown, len(v.entries), perEntry)
 	}
 	// Once they expire, nothing of them is left.

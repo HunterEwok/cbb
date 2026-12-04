@@ -138,9 +138,9 @@ func NewObfuscation() (*Obfuscation, error) {
 	}
 	ranges := make([]Range, 4)
 	for i, q := range quarters {
-		lo := uint32(q)<<30 + 16
+		lo := uint32(q)<<30 + 16 //nolint:gosec // G115: q is 0 to 3 and num below 1<<29, so the sum fits 32 bits
 		width := uint32(1) << num(16, 24)
-		start := lo + uint32(num(0, 1<<29))
+		start := lo + uint32(num(0, 1<<29)) //nolint:gosec // G115: q is 0 to 3 and num below 1<<29, so the sum fits 32 bits
 		ranges[i] = Range{Min: start, Max: start + width - 1}
 	}
 	o.H1, o.H2, o.H3, o.H4 = ranges[0], ranges[1], ranges[2], ranges[3]

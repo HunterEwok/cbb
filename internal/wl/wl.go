@@ -146,7 +146,7 @@ func (r *Request) Uint(v uint32) *Request {
 
 // String appends a string.
 func (r *Request) String(s string) *Request {
-	r.buf = binary.NativeEndian.AppendUint32(r.buf, uint32(len(s)+1))
+	r.buf = binary.NativeEndian.AppendUint32(r.buf, uint32(len(s)+1)) //nolint:gosec // G115: Wayland's message word holds a 16-bit size and a 16-bit opcode; strings far below 4 GiB
 	r.buf = append(r.buf, s...)
 	r.buf = append(r.buf, 0)
 	for len(r.buf)%4 != 0 {
@@ -288,7 +288,7 @@ func (d *Display) handleBuffered() (bool, error) {
 	for len(d.rbuf) >= 8 {
 		id := binary.NativeEndian.Uint32(d.rbuf)
 		word := binary.NativeEndian.Uint32(d.rbuf[4:])
-		size, op := int(word>>16), uint16(word)
+		size, op := int(word>>16), uint16(word) //nolint:gosec // G115: Wayland's message word holds a 16-bit size and a 16-bit opcode; strings far below 4 GiB
 		if size < 8 {
 			return handled, errors.New("wayland: bad event size")
 		}

@@ -190,7 +190,7 @@ func (r *Remote) Type(text string) error {
 		if line == "" {
 			continue
 		}
-		at := uint64(len([]rune(line)) - 1)
+		at := uint64(len([]rune(line)) - 1) //nolint:gosec // G115: the length of a line is never negative
 		status := wire.New().Int(1, at).Int(2, at).Str(3, line)
 		edit := wire.New().Int(1, r.ime).Int(2, r.field).
 			Sub(3, wire.New().Int(1, 1).Sub(2, status))

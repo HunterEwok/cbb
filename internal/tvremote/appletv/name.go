@@ -132,7 +132,7 @@ func unescape(s string) string {
 		if i+3 < len(s) && isDigit(s[i+1]) && isDigit(s[i+2]) && isDigit(s[i+3]) {
 			n := int(s[i+1]-'0')*100 + int(s[i+2]-'0')*10 + int(s[i+3]-'0')
 			if n < 256 {
-				b.WriteByte(byte(n))
+				b.WriteByte(byte(n)) //nolint:gosec // G115: DNS labels are at most 63 bytes, checked before
 				i += 3
 				continue
 			}

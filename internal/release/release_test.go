@@ -394,7 +394,7 @@ func makeVectors(t *testing.T) vectors {
 	nine := rel
 	nine.Sigs = append([]Sig{}, rel.Sigs...)
 	for len(nine.Sigs) < 9 {
-		nine.Sigs = append(nine.Sigs, Sig{Alg: 9, Key: bytes.Repeat([]byte{9}, 32), Sig: []byte{byte(len(nine.Sigs))}})
+		nine.Sigs = append(nine.Sigs, Sig{Alg: 9, Key: bytes.Repeat([]byte{9}, 32), Sig: []byte{byte(len(nine.Sigs))}}) //nolint:gosec // G115: a test count below 256
 	}
 	add("release.json with nine signatures", keys, ch, nine, first, "")
 	oneName := keysBody(10, nowMS-1000, 90*day)

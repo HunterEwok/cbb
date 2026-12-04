@@ -70,7 +70,7 @@ func (f *fakeCompositor) request() (uint32, uint16, []byte, []int) {
 			fds = append(fds, got...)
 		}
 	}
-	return id, uint16(word), body, fds
+	return id, uint16(word), body, fds //nolint:gosec // G115: Wayland's message word holds a 16-bit size and a 16-bit opcode
 }
 
 // event writes an event, with an fd if fd >= 0.
@@ -80,7 +80,7 @@ func (f *fakeCompositor) event(id uint32, op uint16, r *Request, fd int) {
 		r = &Request{}
 	}
 	msg := binary.NativeEndian.AppendUint32(nil, id)
-	msg = binary.NativeEndian.AppendUint32(msg, uint32(8+len(r.buf))<<16|uint32(op))
+	msg = binary.NativeEndian.AppendUint32(msg, uint32(8+len(r.buf))<<16|uint32(op)) //nolint:gosec // G115: Wayland's message word holds a 16-bit size and a 16-bit opcode
 	msg = append(msg, r.buf...)
 	var oob []byte
 	if fd >= 0 {

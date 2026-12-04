@@ -2537,3 +2537,440 @@ file = "packaging/windows/install.ps1"
 what = "for now"
 reason = "not a workaround: what the service asks at this moment"
 review = 2027-06-01
+
+# Integer conversions that gosec (G115) cannot see are in range
+
+[[exception]]
+kind = "lint"
+file = "internal/attest/android.go"
+what = "nolint:gosec"
+reason = "the length of a field of a certificate, which is far below 64 KiB"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/blind/blind_test.go"
+what = "nolint:gosec"
+count = 2
+reason = "test values below 64 KiB"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/blind/cbor.go"
+what = "nolint:gosec"
+count = 7
+reason = "the CBOR head takes the bytes of a number whose width the branch chose"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/blind/frame.go"
+what = "nolint:gosec"
+count = 3
+reason = "counts and lengths of a frame, which the frame limit keeps far below 4 GiB"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/budget/budget_test.go"
+what = "nolint:gosec"
+count = 2
+reason = "test addresses: each value is below 256 by construction"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/desktop/files_portal.go"
+what = "nolint:gosec"
+reason = "a file descriptor fits 32 bits"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/desktop/portal_test.go"
+what = "nolint:gosec"
+reason = "a file descriptor fits 32 bits"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/desktop/waylandpaste.go"
+what = "nolint:gosec"
+count = 5
+reason = "key codes below the keymap's size, the keymap far below 4 GiB, a session's milliseconds wrap as the protocol says"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/desktop/x11.go"
+what = "nolint:gosec"
+count = 8
+reason = "atom names and property sizes within the clipboard limit, far below the X protocol's widths"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/desktop/x11paste.go"
+what = "nolint:gosec"
+count = 8
+reason = "keysyms of Unicode code points and key codes of the X server's range (8 to 255)"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/ei/ei.go"
+what = "nolint:gosec"
+count = 2
+reason = "a monotonic clock is never negative"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/ei/eitest/eitest.go"
+what = "nolint:gosec"
+reason = "a test string far below 4 GiB"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/forward/budget_test.go"
+what = "nolint:gosec"
+count = 7
+reason = "test addresses and counts within range by construction"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/forward/forward_test.go"
+what = "nolint:gosec"
+reason = "a port fits 16 bits"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/forward/messages.go"
+what = "nolint:gosec"
+count = 3
+reason = "each number was checked against its range just before"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/forward/provider_test.go"
+what = "nolint:gosec"
+reason = "test addresses: each value is below 256 by construction"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/forward/state_test.go"
+what = "nolint:gosec"
+reason = "test addresses: each byte takes its bits on purpose"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/lockcheck/lockcheck.go"
+what = "nolint:gosec"
+reason = "a user ID fits 32 bits"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/lockcheck/lockcheck_test.go"
+what = "nolint:gosec"
+count = 2
+reason = "a user ID fits 32 bits"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/mdns/cache.go"
+what = "nolint:gosec"
+reason = "a time to live that the record itself gave as 32 bits"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/mdns/mdns.go"
+what = "nolint:gosec"
+reason = "a time to live within the protocol's 32 bits"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/mdns/mdns_test.go"
+what = "nolint:gosec"
+count = 2
+reason = "test labels and records below their DNS limits"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/mdns/zone.go"
+what = "nolint:gosec"
+count = 2
+reason = "DNS labels are at most 63 bytes, checked when the name is made"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/pasteboard/dib.go"
+what = "nolint:gosec"
+count = 6
+reason = "the DIB header's signed sizes, read as the format defines"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/pasteboard/dib_test.go"
+what = "nolint:gosec"
+count = 10
+reason = "test images of a few pixels"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/peripheral/typelater_test.go"
+what = "nolint:gosec"
+reason = "a short test text"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/release/envelopes.go"
+what = "nolint:gosec"
+count = 2
+reason = "the halves of a P-256 signature are at most 33 bytes each"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/release/release_test.go"
+what = "nolint:gosec"
+reason = "a test count below 256"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/service/alone_test.go"
+what = "nolint:gosec"
+reason = "a port fits 16 bits"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/service/tunnel_test.go"
+what = "nolint:gosec"
+reason = "a port fits 16 bits"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/tpmkey/attest.go"
+what = "nolint:gosec"
+reason = "NV sizes and offsets that the TPM gave as 16 bits"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/tpmkey/tpmtest/ek.go"
+what = "nolint:gosec"
+reason = "a test certificate far below 64 KiB"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/tunnel/obfuscation.go"
+what = "nolint:gosec"
+count = 2
+reason = "q is 0 to 3 and num below 1<<29, so the sum fits 32 bits"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/tunnel/tunnel_test.go"
+what = "nolint:gosec"
+count = 2
+reason = "a port fits 16 bits"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/tvremote/androidtv/atvtest/atvtest.go"
+what = "nolint:gosec"
+reason = "protobuf field numbers of the protocol, all small"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/tvremote/androidtv/pair.go"
+what = "nolint:gosec"
+count = 2
+reason = "protobuf field numbers of the protocol, all small"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/tvremote/androidtv/remote.go"
+what = "nolint:gosec"
+reason = "the length of a line is never negative"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/tvremote/appletv/name.go"
+what = "nolint:gosec"
+reason = "DNS labels are at most 63 bytes, checked before"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/tvremote/appletv/wire/frame.go"
+what = "nolint:gosec"
+reason = "a frame's 24-bit length, checked against the frame limit before"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/tvremote/appletv/wire/opack.go"
+what = "nolint:gosec"
+count = 4
+reason = "lengths checked against the data before"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/tvremote/appletv/wire/plist.go"
+what = "nolint:gosec"
+count = 12
+reason = "sizes and offsets checked against the trailer before"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/tvremote/tvremote_test.go"
+what = "nolint:gosec"
+reason = "test names of one letter"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/uinput/helper_test.go"
+what = "nolint:gosec"
+count = 2
+reason = "a user ID fits 32 bits"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/uinput/uinput_test.go"
+what = "nolint:gosec"
+count = 2
+reason = "a user ID fits 32 bits"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/vless/out.go"
+what = "nolint:gosec"
+reason = "a read size below the buffer, far below 2 GiB"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/wl/wl.go"
+what = "nolint:gosec"
+count = 2
+reason = "Wayland's message word holds a 16-bit size and a 16-bit opcode"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/wl/wl_test.go"
+what = "nolint:gosec"
+count = 2
+reason = "Wayland's message word holds a 16-bit size and a 16-bit opcode"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "tools/bench/fleetlinks.go"
+what = "nolint:gosec"
+reason = "a letter from a to z"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "tools/bench/fleetprojectrelay.go"
+what = "nolint:gosec"
+reason = "a positive test sequence number"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "tools/bench/forge/fuzz.go"
+what = "nolint:gosec"
+reason = "random bytes: the low eight bits on purpose"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "tools/bench/forge/invite.go"
+what = "nolint:gosec"
+count = 2
+reason = "the CBOR head takes the bytes of a number whose width the branch chose"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "tools/bench/phone.go"
+what = "nolint:gosec"
+reason = "a datagram below 64 KiB"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "tools/bench/remote.go"
+what = "nolint:gosec"
+reason = "UTF-16 code units: each byte takes its bits on purpose"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "tools/bench/udprelay/main.go"
+what = "nolint:gosec"
+reason = "a datagram below 64 KiB"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "tools/difffuzz/gen.go"
+what = "nolint:gosec"
+count = 2
+reason = "generated test parts far below their fields' widths"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "tools/icon/tray.go"
+what = "nolint:gosec"
+count = 5
+reason = "icon sizes and offsets of a few kilobytes"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "tools/icon/zx.go"
+what = "nolint:gosec"
+reason = "a run of at most 128 bytes in the run-length code"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "tools/icon/zx_test.go"
+what = "nolint:gosec"
+count = 2
+reason = "random test bytes below 256"
+review = 2027-06-01

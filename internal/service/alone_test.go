@@ -37,7 +37,7 @@ import (
 // port, until the end of the test.
 func publishMember(t *testing.T, id, tag string, port int, extra ...string) {
 	t.Helper()
-	r, err := mdns.New(mdns.Config{ID: id, Port: uint16(port), TXT: append([]string{"v=1", "g=" + tag}, extra...)})
+	r, err := mdns.New(mdns.Config{ID: id, Port: uint16(port), TXT: append([]string{"v=1", "g=" + tag}, extra...)}) //nolint:gosec // G115: a port fits 16 bits
 	if err != nil {
 		t.Fatal(err)
 	}

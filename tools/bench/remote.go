@@ -175,7 +175,7 @@ func encodePS(s string) string {
 	u := utf16.Encode([]rune(s))
 	b := make([]byte, 2*len(u))
 	for i, r := range u {
-		b[2*i], b[2*i+1] = byte(r), byte(r>>8)
+		b[2*i], b[2*i+1] = byte(r), byte(r>>8) //nolint:gosec // G115: UTF-16 code units: each byte takes its bits on purpose
 	}
 	return base64.StdEncoding.EncodeToString(b)
 }

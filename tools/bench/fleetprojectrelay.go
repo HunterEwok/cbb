@@ -77,7 +77,7 @@ func (fd *feed) entriesString(ctx context.Context, seq int, relayKeys []string, 
 		return "", err
 	}
 	now := time.Now()
-	entriesBody, err := json.Marshal(release.Entries{V: 1, Type: release.TypeEntries, Seq: uint64(seq), TimeMS: now.UnixMilli(),
+	entriesBody, err := json.Marshal(release.Entries{V: 1, Type: release.TypeEntries, Seq: uint64(seq), TimeMS: now.UnixMilli(), //nolint:gosec // G115: a positive test sequence number
 		ExpiresMS: now.Add(30 * 24 * time.Hour).UnixMilli(), Forwarders: []release.EntryForwarder{},
 		Relays: []release.EntryRelay{{Name: projectRelay, Endpoints: endpoints}}})
 	if err != nil {

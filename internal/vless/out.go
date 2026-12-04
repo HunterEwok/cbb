@@ -160,7 +160,7 @@ func (o *toForwarder) carry(ctx context.Context, link *transport.Link) error {
 				return
 			}
 			last.Store(time.Now().UnixNano())
-			b.Resize(0, int32(n))
+			b.Resize(0, int32(n)) //nolint:gosec // G115: a read size below the buffer, far below 2 GiB
 			b.UDP = &target
 			if err := link.Writer.WriteMultiBuffer(buf.MultiBuffer{b}); err != nil {
 				done <- err
