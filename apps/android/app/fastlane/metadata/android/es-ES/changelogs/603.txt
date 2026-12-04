@@ -1,0 +1,1 @@
+0.6.3: la app funciona también en teléfonos y tabletas x86 de 32 bits. Android TV tiene sus propias imágenes en la tienda, y el banner del launcher de la tele muestra el nombre completo. Los interruptores de la app de Wear OS usan los colores de la app, y las palabras largas se dividen con guion.

@@ -1,0 +1,1 @@
+0.6.3: programu sasa inafanya kazi pia kwenye simu na kompyuta kibao za x86 za biti 32. Android TV ina picha zake kwenye duka, na bango la kizindua cha TV linaonyesha jina zima. Swichi za programu ya Wear OS zinatumia rangi za programu, na maneno marefu ndani yake hukatwa kwa kistari.
