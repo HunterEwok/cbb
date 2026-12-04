@@ -1842,7 +1842,7 @@
     </message>
     <message>
         <source>Proven hardware only</source>
-        <translation>仅限经验证的硬件</translation>
+        <translation>仅限经认证的硬件密钥</translation>
     </message>
     <message>
         <source>Puts the error itself under each error message</source>
@@ -2223,11 +2223,11 @@
     </message>
     <message>
         <source>Keys in hardware</source>
-        <translation>密钥在硬件中</translation>
+        <translation>硬件密钥</translation>
     </message>
     <message>
         <source>Keys in proven hardware</source>
-        <translation>密钥在经认证的硬件中</translation>
+        <translation>经认证的硬件密钥</translation>
     </message>
     <message>
         <source>Main device</source>

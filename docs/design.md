@@ -360,7 +360,10 @@ admin sockets, which the system's file rights guard (docs/protocol.md, section 8
 apps speak the app API on the same sockets (docs/api.md, "The engine in the service"), and
 there the service also asks the system which program connected: only CBB's own programs,
 signed by the same Apple team or Windows certificate as the service, or in an unsigned build
-put beside it by the administrator, get answers. A program of a user in the socket's group that
+put beside it by the administrator, get answers. A debug build of an unsigned service (`cargo
+build` without `--release`) takes every program of a user in the socket's group, as on Linux, so
+that a developer runs the app from Xcode or Visual Studio with nothing to sign; a release build
+never carries this. A program of a user in the socket's group that
 is not CBB's cannot drive the service through the API, even with the person's confirmation, nor
 take the remote pastes or quick actions a JSON watcher offers to receive. On Linux and the other
 Unix systems nothing ties a program to its connection or keeps another program's code out of

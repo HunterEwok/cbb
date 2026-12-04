@@ -16,7 +16,13 @@
 //! - on an unsigned Mac or Windows build, its program file lies in the
 //!   service's own folder, and on the Mac that file and every folder above
 //!   it belong to root and nobody else may write them, so only the
-//!   administrator could have put it there.
+//!   administrator could have put it there;
+//! - in a debug build of an unsigned service (`cargo build` without
+//!   `--release`), any program of a user who may reach the socket, as on
+//!   Linux: so that a developer runs the app from Xcode or Visual Studio
+//!   against a service built beside it, with nothing to sign. A release
+//!   build never carries this: debug_assertions decide it when the
+//!   service is compiled, and no setting turns it on later.
 //!
 //! The program counts only where the system ties it to the connection and
 //! keeps other code out of it: the Mac's audit token names the program that
@@ -64,7 +70,12 @@ fn by_program(conn: &UnixStream) -> Result<(), String> {
             None => Err(cbb_core::en!("{} carries no valid signature", program.display())),
         };
     }
-    #[cfg(any(target_os = "macos", windows))]
+    #[cfg(all(any(target_os = "macos", windows), debug_assertions))]
+    {
+        let _ = conn;
+        Ok(())
+    }
+    #[cfg(all(any(target_os = "macos", windows), not(debug_assertions)))]
     {
         let program = program(conn)
             .ok_or_else(|| cbb_core::en!("the system does not say which program connected").to_string())?;
@@ -79,6 +90,7 @@ fn by_program(conn: &UnixStream) -> Result<(), String> {
 
 /// The service's own program file.
 #[cfg(any(target_os = "macos", windows))]
+#[cfg_attr(all(target_os = "macos", debug_assertions), allow(dead_code))]
 fn own_program() -> std::result::Result<PathBuf, String> {
     std::env::current_exe()
         .and_then(|p| p.canonicalize())
@@ -88,6 +100,7 @@ fn own_program() -> std::result::Result<PathBuf, String> {
 /// Whether program lies in the folder of the service's program `own`, and
 /// on Unix only the administrator could have put it there.
 #[cfg(any(target_os = "macos", windows))]
+#[cfg_attr(debug_assertions, allow(dead_code))]
 fn in_place(program: &Path, own: &Path) -> std::result::Result<(), String> {
     let program = program.canonicalize().map_err(|e| format!("{}: {e}", program.display()))?;
     if program.parent() != own.parent() {
@@ -108,12 +121,14 @@ fn in_place(program: &Path, own: &Path) -> std::result::Result<(), String> {
 
 /// The program file of the process at the other end of conn.
 #[cfg(target_os = "macos")]
+#[cfg_attr(debug_assertions, allow(dead_code))]
 fn program(conn: &UnixStream) -> Option<PathBuf> {
     mac::program(conn)
 }
 
 /// The program file of the process at the other end of conn.
 #[cfg(windows)]
+#[cfg_attr(debug_assertions, allow(dead_code))]
 fn program(conn: &UnixStream) -> Option<PathBuf> {
     win::program(conn.peer_pid()?)
 }
@@ -302,6 +317,7 @@ mod mac {
     /// The program file of the process at the other end of conn, from its
     /// audit token: the program it runs now, which the system refuses to
     /// name once the process started another (the token's version moves).
+    #[cfg_attr(debug_assertions, allow(dead_code))]
     pub fn program(conn: &UnixStream) -> Option<PathBuf> {
         let mut token = token(conn).ok()?;
         let mut buf = vec![0u8; 4096];
@@ -334,6 +350,7 @@ mod win {
     };
 
     /// The program file of the process pid.
+    #[cfg_attr(debug_assertions, allow(dead_code))]
     pub fn program(pid: u32) -> Option<PathBuf> {
         // SAFETY: the handle is closed below; the buffer has the room the
         // call is told.
@@ -420,6 +437,17 @@ mod tests {
     fn the_kernel_names_the_program_at_the_other_end() {
         let (a, _b) = UnixStream::pair().unwrap();
         assert_eq!(program(&a).unwrap().canonicalize().unwrap(), own_program().unwrap());
+    }
+
+    /// A debug build of an unsigned service takes whoever may reach the
+    /// socket, so that an app run from the IDE needs no signature; the
+    /// test binary is such a build, signed by no team.
+    #[cfg(all(target_os = "macos", debug_assertions))]
+    #[test]
+    fn a_debug_build_of_an_unsigned_service_takes_any_program() {
+        assert!(mac::own_team().is_none());
+        let (a, _b) = UnixStream::pair().unwrap();
+        assert_eq!(by_program(&a), Ok(()));
     }
 
     /// Where the system ties no program to a connection, whoever may reach

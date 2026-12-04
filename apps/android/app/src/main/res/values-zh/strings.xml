@@ -107,8 +107,8 @@
     <string name="create_group_main_hint">创建群组的设备保存群组的主密钥：最好是随身携带的设备，比如手机。</string>
     <string name="device_id">设备 ID</string>
     <string name="device_keys_file">密钥在文件中</string>
-    <string name="device_keys_hardware">密钥在硬件中</string>
-    <string name="device_keys_proven">密钥在经认证的硬件中</string>
+    <string name="device_keys_hardware">硬件密钥</string>
+    <string name="device_keys_proven">经认证的硬件密钥</string>
     <string name="devices">设备</string>
     <string name="error_action_refused">设备未运行该操作。</string>
     <string name="error_arrangement">磁贴保持原样：该更改不适用。</string>
@@ -218,9 +218,9 @@
     <string name="key_guard_weak">此设备没有安全密钥芯片，或没有可靠的指纹或面部传感器：作为群组的主设备，它对群组的保护不如同时具备两者的手机。</string>
     <string name="key_level_body">哪些设备可以成为群组的管理员和中心节点。硬件中的密钥永远不会离开设备；任何获得文件中密钥的人都能复制它。已在群组中的管理员会保留，直到你移除他们。</string>
     <string name="key_level_files">密钥也可在文件中</string>
-    <string name="key_level_hardware">密钥在硬件中</string>
+    <string name="key_level_hardware">硬件密钥</string>
     <string name="key_level_own_key">这部手机自己的密钥未经验证，因此群组暂时不能要求经验证的密钥。</string>
-    <string name="key_level_proven">仅限经验证的硬件</string>
+    <string name="key_level_proven">仅限经认证的硬件密钥</string>
     <string name="key_level_saved">已保存。群组的每台设备都会遵循它。</string>
     <string name="key_level_title">管理员密钥</string>
     <string name="keyboard">蓝牙键盘</string>

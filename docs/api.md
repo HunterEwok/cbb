@@ -127,7 +127,9 @@ user; on a Mac whose service is signed by a developer team, when its code is val
 the same team; on Windows whose service is signed, when its program file is validly signed by
 the same certificate; in unsigned Mac and Windows builds, when its program file lies in the
 service's own folder and, on the Mac, that file and every folder above it belong to root and
-nobody else may write them. The program counts only where the system ties it to the connection
+nobody else may write them; in a debug build of an unsigned service (`cargo build` without
+`--release`), any program of a user who may reach the socket, as on Linux, so that an app run
+from Xcode or Visual Studio needs no signature (a release build never carries this). The program counts only where the system ties it to the connection
 and keeps other code out of it (the Mac's audit token and hardened runtime, Windows'
 signatures). On Linux and the other Unix systems a program of the user may connect and then
 start CBB's in its place, or start CBB's with a library of its own, so there the socket's own

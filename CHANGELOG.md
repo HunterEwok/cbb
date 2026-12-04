@@ -7,6 +7,9 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
+- A debug build of an unsigned service on a Mac or Windows (`cargo build` without `--release`)
+  lets the app run from Xcode or Visual Studio talk to it with nothing to sign; release builds
+  keep checking which program connected.
 - A refused command says what to do: when a computer refuses a paste, a quick action, sync,
   mute or a hub command, every app and `cbb` name the device and the setting to turn on there,
   in the user's language, and the device's own words go to the log (`why` in `result`, the
