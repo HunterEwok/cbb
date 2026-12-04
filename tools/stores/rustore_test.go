@@ -86,7 +86,10 @@ func (f *fakeRuStore) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
 		var list []map[string]any
 		for _, id := range ids {
-			list = append(list, map[string]any{"id": id})
+			// f.shots: "ORIENTATION/ordinal/TYPE file size"
+			path, _, _ := strings.Cut(f.shots[id], " ")
+			parts := strings.Split(path, "/")
+			list = append(list, map[string]any{"id": id, "orientation": parts[0], "type": parts[len(parts)-1]})
 		}
 		f.ok(w, map[string]any{"content": list})
 	case r.Method == "DELETE" && strings.HasPrefix(p, "v2/application/tools.cbb/version/4242/image/screenshot/"):
@@ -97,9 +100,12 @@ func (f *fakeRuStore) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.ok(w, nil)
 	case r.Method == "POST" && strings.HasPrefix(p, "v2/application/tools.cbb/version/4242/image/screenshot/"):
 		shot := strings.TrimPrefix(p, "v2/application/tools.cbb/version/4242/image/screenshot/")
-		// RuStore: "uploading screenshots of different orientations is forbidden".
+		// RuStore: "uploading screenshots of different orientations is
+		// forbidden", read per device type as its own list example has it.
 		for _, had := range f.shots {
-			if o, _, _ := strings.Cut(had, "/"); !strings.HasPrefix(shot, o+"/") {
+			path, _, _ := strings.Cut(had, " ")
+			o, _, _ := strings.Cut(path, "/")
+			if strings.HasSuffix(path, "/"+shot[strings.LastIndex(shot, "/")+1:]) && !strings.HasPrefix(shot, o+"/") {
 				w.WriteHeader(http.StatusBadRequest)
 				_ = json.NewEncoder(w).Encode(map[string]any{"code": "error", "message": "different orientation"})
 				return
@@ -138,7 +144,10 @@ func rustoreKey(t *testing.T) (*rsa.PrivateKey, string) {
 func setupRuStore(t *testing.T) *fakeRuStore {
 	t.Helper()
 	k, key := rustoreKey(t)
-	f := &fakeRuStore{pub: &k.PublicKey, shots: map[int64]string{7: "old", 8: "old"}, next: 100}
+	f := &fakeRuStore{pub: &k.PublicKey, shots: map[int64]string{
+		7: "PORTRAIT/0/SCREENSHOT old.png 1", 8: "PORTRAIT/1/SCREENSHOT old.png 1",
+		9: "LANDSCAPE/0/TABLET_SCREENSHOT copied.png 1", 10: "LANDSCAPE/0/TV_SCREENSHOT copied.png 1",
+	}, next: 100}
 	srv := httptest.NewServer(f)
 	t.Cleanup(srv.Close)
 	old := rustoreAPI
@@ -168,9 +177,14 @@ func TestRuStorePublish(t *testing.T) {
 	}
 	want := []string{
 		"auth 1275328", "draft", "icon icon.png 0",
-		"delete 7", "delete 8",
+		"delete 7", "delete 8", "delete 9",
 		"screenshot PORTRAIT/0/SCREENSHOT 1.png 0", "screenshot PORTRAIT/1/SCREENSHOT 2.png 0", "screenshot PORTRAIT/2/SCREENSHOT 3.png 0",
+		"screenshot LANDSCAPE/0/TABLET_SCREENSHOT 1.png 0",
 		"aab cbb.aab 3000", "commit",
+	}
+	// The page has no TV pictures: the TV screenshot RuStore copied stays.
+	if f.shots[10] != "LANDSCAPE/0/TV_SCREENSHOT copied.png 1" {
+		t.Fatalf("the copied TV screenshot: %v", f.shots)
 	}
 	got := strings.Join(f.log, "\n")
 	// The pictures' sizes vary with the encoder; compare without them.

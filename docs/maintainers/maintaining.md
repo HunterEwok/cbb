@@ -1242,7 +1242,7 @@ A published release goes on to every store with a publishing API by itself, thro
 | Store | What goes by itself | Job | What stays by hand |
 |---|---|---|---|
 | Google Play (phone, tablet, TV, Wear OS) | Both bundles to internal testing, release notes, every locale's texts and pictures | `google-play` in `release.yml`, at the tag | Closed testing and production, forms |
-| RuStore, Android | Bundle, ru-RU texts, icon, phone screenshots, "What's new", moderation | `rustore` in `published.yml` | The first version, forms |
+| RuStore, Android | Bundle, ru-RU texts, icon, screenshots, "What's new", moderation | `rustore` in `published.yml` | The first version, forms |
 | RuStore, Aurora OS | Nothing: no API | | The RPMs in RuStore Console |
 | AppGallery, Android | Bundle, every locale's texts, icon, screenshots, "What's new", review | `appgallery` in `published.yml` | The first version, forms |
 | AppGallery, HarmonyOS | Package, "What's new", review, with one command on the Mac | | Signing on the Mac, the page's texts and pictures |
@@ -1420,12 +1420,12 @@ on sale, and refuses a bundle with a sensitive permission no earlier version had
 a release published more than 30 days after its tag, go up by hand in RuStore Console. The Aurora OS
 RPMs always go up by hand: the API takes only Android files.
 
-RuStore refuses screenshots of a second orientation in one version ("uploading screenshots of
-different orientations is forbidden"); its pages do not say whether that holds for each device
-type or for the whole version, so the tool takes the stricter reading. The version gets the phone's
-portrait screenshots and every other one of the same orientation; the tablet's and the TV's
-landscape ones are named in the job's log and left out of the version; add them in RuStore
-Console by hand if it takes them beside the phone's, and the tool may then send them too.
+RuStore refuses "screenshots of different orientations"; its pages do not say whether that holds
+for each device type or for the whole version, but its own list example holds a portrait phone
+screenshot and a landscape tablet one in one version, so the tool reads it per device type. For each
+type the ru-RU page has pictures of (phone, tablet, TV), it replaces the draft's screenshots of that
+type, sent in the orientation of the type's first picture (any other is named in the job's log and
+not sent); a type the page has none of keeps what RuStore copied from the version on sale.
 
 The API key is made once in RuStore Console, under "RuStore API": a new key with access to
 `tools.cbb` and the publishing methods. RuStore shows its id and gives the private key once:

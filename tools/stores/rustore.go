@@ -226,10 +226,21 @@ func versionID(raw json.RawMessage) (int64, error) {
 	return 0, fmt.Errorf("no version id in RuStore's answer: %s", raw)
 }
 
-// screenshots replaces the draft's screenshots, which RuStore copied from
-// the version on sale, with the ru-RU page's.
+// screenshots replaces, for each device type the ru-RU page has pictures
+// of, the draft's screenshots of that type, which RuStore copied from the
+// version on sale; a type the page has none of keeps what RuStore copied.
+// RuStore refuses "screenshots of different orientations"; its own list
+// example holds a portrait phone and a landscape tablet screenshot in one
+// version, so the tool reads the rule per device type and sends each type in
+// the orientation of its first picture.
 func (r *rustore) screenshots(root string, v int64) error {
 	base := fmt.Sprintf("/public/v2/application/%s/version/%d/image/screenshot", r.pkg, v)
+	send := map[string][]string{}
+	for _, k := range rustoreShots {
+		if files := androidImages(root, "ru-RU", k.kind); len(files) > 0 {
+			send[k.typ] = files
+		}
+	}
 	for round := 0; ; round++ {
 		if round == 10 {
 			return errors.New("the screenshots: RuStore still lists the old ones after deleting them")
@@ -240,30 +251,33 @@ func (r *rustore) screenshots(root string, v int64) error {
 		}
 		var list struct {
 			Content []struct {
-				ID int64 `json:"id"`
+				ID   int64  `json:"id"`
+				Type string `json:"type"`
 			} `json:"content"`
 		}
 		if err := json.Unmarshal(raw, &list); err != nil {
 			return fmt.Errorf("the screenshots: %w", err)
 		}
-		if len(list.Content) == 0 {
-			break
-		}
+		deleted := 0
 		for _, s := range list.Content {
+			if _, ok := send[s.Type]; !ok {
+				continue
+			}
 			if _, err := r.call("a screenshot", "DELETE", fmt.Sprintf("%s/%d", base, s.ID), nil, ""); err != nil {
 				return err
 			}
+			deleted++
+		}
+		if deleted == 0 {
+			break
 		}
 	}
-	// RuStore refuses a screenshot whose orientation differs from those
-	// already in the version, whatever the device type: the draft keeps the
-	// orientation of the first picture (the phone's), and the others stay
-	// for the console.
-	n, orientation := 0, ""
+	n := 0
 	var left []string
 	for _, k := range rustoreShots {
-		for i, f := range androidImages(root, "ru-RU", k.kind) {
-			if i > 9 {
+		orientation, ordinal := "", 0
+		for _, f := range send[k.typ] {
+			if ordinal > 9 {
 				break
 			}
 			w, h, err := imageSize(f)
@@ -281,14 +295,15 @@ func (r *rustore) screenshots(root string, v int64) error {
 				left = append(left, rel(root, f))
 				continue
 			}
-			if err := r.upload(rel(root, f), base+"/"+o+"/"+strconv.Itoa(i)+"/"+k.typ, f); err != nil {
+			if err := r.upload(rel(root, f), base+"/"+o+"/"+strconv.Itoa(ordinal)+"/"+k.typ, f); err != nil {
 				return err
 			}
+			ordinal++
 			n++
 		}
 	}
 	if len(left) > 0 {
-		fmt.Printf("RuStore takes one orientation in a version (%s here); left for the console: %s\n", strings.ToLower(orientation), strings.Join(left, ", "))
+		fmt.Printf("RuStore takes one orientation for each device type; not sent: %s\n", strings.Join(left, ", "))
 	}
 	fmt.Printf("RuStore's draft: %d screenshots\n", n)
 	return nil
