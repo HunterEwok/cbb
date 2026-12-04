@@ -82,6 +82,9 @@ func rustoreCommand(args []string) error {
 		if fs.NArg() > 0 || *check || *firstWrite || *pages {
 			return usageError("-release takes no bundle, -check, -first-write or -pages: it publishes the version RuStore has")
 		}
+		if leftOut(cfg, "rustore", *skip) {
+			return nil
+		}
 		req := releaseRequest{*versionCode, *percent, *dryRun}
 		if err := releaseCheck("rustore", cfg, req); err != nil {
 			return err

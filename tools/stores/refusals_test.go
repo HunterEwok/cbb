@@ -197,3 +197,34 @@ func TestRefusalNamesTheStoresWords(t *testing.T) {
 		t.Fatalf("err %v", err)
 	}
 }
+
+// A store that is off is left out of the release step, its dry run too:
+// with no key and no stand-in, any call to the store would fail the run.
+func TestReleaseLeavesOutAStoreThatIsOff(t *testing.T) {
+	for _, env := range []string{"PLAY_ACCESS_TOKEN", "RUSTORE_KEY_ID", "RUSTORE_KEY", "APPGALLERY_SERVICE_ACCOUNT", "ASC_KEY", "ASC_KEY_ID", "ASC_ISSUER_ID"} {
+		t.Setenv(env, "")
+	}
+	for _, c := range []struct {
+		store string
+		run   func([]string) error
+		extra []string
+	}{
+		{"play", playCommand, nil},
+		{"rustore", rustoreCommand, nil},
+		{"appgallery", appgalleryCommand, nil},
+		{"harmony", appgalleryCommand, []string{"-package", "tools.cbb.ark"}},
+		{"appstore", appstoreCommand, nil},
+	} {
+		for _, dry := range []bool{false, true} {
+			root := repoPages(t)
+			configWith(t, root, c.store, "enabled = true", "enabled = false\nreason = \"off for the test\"")
+			args := append([]string{"-root", root, "-release", "-version-code", "604", "-percent", "100"}, c.extra...)
+			if dry {
+				args = append(args, "-dry-run")
+			}
+			if err := c.run(args); err != nil {
+				t.Errorf("%s (dry run %v), off: %v", c.store, dry, err)
+			}
+		}
+	}
+}

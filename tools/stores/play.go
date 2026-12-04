@@ -89,7 +89,9 @@ func playCommand(args []string) error {
 		*dryRun = true
 	}
 	readOnlyRun = readOnly(*check, *dryRun)
-	if !readOnlyRun && leftOut(cfg, "play", *skip) {
+	// A store that is off is left out of every write and of the release
+	// step, its dry run too; only -check, -pages and -dry-run read it.
+	if (*release || !readOnlyRun) && leftOut(cfg, "play", *skip) {
 		return nil
 	}
 	o.cfg, o.bundles = cfg, fs.Args()
@@ -621,6 +623,7 @@ func accessToken(raw []byte) (string, error) {
 		"grant_type": {"urn:ietf:params:oauth:grant-type:jwt-bearer"},
 		"assertion":  {unsigned + "." + base64.RawURLEncoding.EncodeToString(sig)},
 	}
+	signInURLs[k.TokenURI] = true
 	resp, err := httpClient.PostForm(k.TokenURI, form)
 	if err != nil {
 		return "", err

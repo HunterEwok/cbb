@@ -93,6 +93,9 @@ func appstoreCommand(args []string) error {
 		if *check || *firstWrite || *submit || *pages || *ver != "" || *build != "" || fs.NArg() > 0 {
 			return usageError("-release takes -version-code and -percent alone: it releases the version App Store Connect holds")
 		}
+		if leftOut(cfg, "appstore", *skip) {
+			return nil
+		}
 		req := releaseRequest{*versionCode, *percent, *dryRun}
 		if err := releaseCheck("appstore", cfg, req); err != nil {
 			return err
