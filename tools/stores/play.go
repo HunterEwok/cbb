@@ -1,20 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-// Command playupload sends a release's bundles to Google Play through the
-// Google Play Developer API, as the release workflow does
-// (docs/maintainers/maintaining.md, "Google Play"):
-//
-//	playupload -key service-account.json [-package tools.cbb] [-track internal] [-notes DIR] PHONE.aab [WEAR.aab]
-//
-// One edit uploads the phone's bundle to the phone's track and the Wear OS
-// app's, when given, to the same track of the Wear OS form factor
-// ("wear:internal"), which Google Play keeps apart since August 2023, then
-// commits the edit. The release notes come from DIR/<locale>/changelogs/
-// <versionCode>.txt (fastlane's layout), the phone's version code for both.
-// The service account needs only "Release apps to testing tracks"; a track
-// past testing, production, stays a person's choice in Play Console.
 package main
+
+// Google Play: the bundles to a testing track and the store page, in one
+// edit of the Google Play Developer API (docs/maintainers/maintaining.md,
+// "Google Play").
+//
+// The phone's bundle goes to the track, and the Wear OS app's, when given,
+// to the same track of the Wear OS form factor ("wear:internal"), which
+// Google Play keeps apart since August 2023. The release notes are each
+// locale's changelogs/<versionCode>.txt of the phone's version code. With the
+// page, every locale's title and descriptions, and each kind of picture
+// whose files differ from what Google Play has (by SHA-256), replaced as a
+// whole. The service account needs "Release apps to testing tracks" and, for
+// the page, "Manage store presence"; production stays a person's choice in
+// Play Console.
 
 import (
 	"bytes"
@@ -27,14 +28,12 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"errors"
-	"flag"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 	"time"
 )
@@ -45,33 +44,42 @@ var (
 	uploadBase = "https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/"
 )
 
-// A bundle of tens of megabytes on a slow runner still fits; a stuck
-// connection does not hold the release for hours.
-var httpClient = &http.Client{Timeout: 15 * time.Minute}
-
 const scope = "https://www.googleapis.com/auth/androidpublisher"
 
-func main() {
-	key := flag.String("key", "", "the service account's JSON key")
-	pkg := flag.String("package", "tools.cbb", "the application id")
-	track := flag.String("track", "internal", "the testing track: internal, alpha (closed) or beta (open)")
-	notes := flag.String("notes", "", "fastlane's metadata folder, for the release notes")
-	flag.Parse()
-	if *key == "" || flag.NArg() < 1 || flag.NArg() > 2 {
-		fmt.Fprintln(os.Stderr, "usage: playupload -key KEY.json [-package ID] [-track internal] [-notes DIR] PHONE.aab [WEAR.aab]")
-		os.Exit(2)
-	}
-	if err := run(*key, *pkg, *track, *notes, flag.Args()); err != nil {
-		fmt.Fprintln(os.Stderr, "playupload:", err)
-		os.Exit(1)
-	}
+// playOptions is what one run sends.
+type playOptions struct {
+	key, pkg, track, root string
+	listing               bool
+	bundles               []string
 }
 
-func run(keyFile, pkg, track, notesDir string, bundles []string) error {
-	if track == "production" {
+func playCommand(args []string) error {
+	fs := flags("play")
+	o := playOptions{}
+	fs.StringVar(&o.key, "key", "", "the service account's JSON key")
+	fs.StringVar(&o.pkg, "package", "tools.cbb", "the application id")
+	fs.StringVar(&o.track, "track", "internal", "the testing track: internal, alpha (closed) or beta (open)")
+	fs.BoolVar(&o.listing, "listing", true, "send the store page too: texts and pictures")
+	fs.StringVar(&o.root, "root", ".", "the repository, with the store pages")
+	skip := fs.String("skip", "", "stores this run leaves out, comma-separated")
+	if err := parse(fs, args); err != nil {
+		return err
+	}
+	if out, err := leftOut(o.root, "play", *skip); out || err != nil {
+		return err
+	}
+	o.bundles = fs.Args()
+	if o.key == "" || len(o.bundles) < 1 || len(o.bundles) > 2 {
+		return usageError("play takes -key and one or two bundles")
+	}
+	return run(o)
+}
+
+func run(o playOptions) error {
+	if o.track == "production" {
 		return errors.New("production is a person's choice in Play Console, not the release's")
 	}
-	raw, err := os.ReadFile(keyFile)
+	raw, err := os.ReadFile(o.key)
 	if err != nil {
 		return err
 	}
@@ -80,6 +88,7 @@ func run(keyFile, pkg, track, notesDir string, bundles []string) error {
 		return fmt.Errorf("the service account's token: %w", err)
 	}
 	c := &client{token: token}
+	pkg := o.pkg
 	var edit struct {
 		ID string `json:"id"`
 	}
@@ -89,8 +98,8 @@ func run(keyFile, pkg, track, notesDir string, bundles []string) error {
 	if edit.ID == "" {
 		return errors.New("opening an edit: no id in the answer")
 	}
-	codes := make([]int64, len(bundles))
-	for i, b := range bundles {
+	codes := make([]int64, len(o.bundles))
+	for i, b := range o.bundles {
 		// Read whole, so the request carries its length: Google's upload
 		// takes a sized body, not a chunked one.
 		data, err := os.ReadFile(b)
@@ -107,14 +116,14 @@ func run(keyFile, pkg, track, notesDir string, bundles []string) error {
 		codes[i] = up.VersionCode
 		fmt.Printf("%s: version code %d\n", filepath.Base(b), up.VersionCode)
 	}
-	relNotes, err := releaseNotes(notesDir, codes[0])
+	relNotes, err := releaseNotes(o.root, codes[0])
 	if err != nil {
 		return err
 	}
-	if notesDir != "" && len(relNotes) == 0 {
-		fmt.Fprintf(os.Stderr, "playupload: no %d.txt under %s/*/changelogs; the release has no notes\n", codes[0], notesDir)
+	if len(relNotes) == 0 {
+		fmt.Fprintf(os.Stderr, "stores play: no changelogs/%d.txt in the store pages; the release has no notes\n", codes[0])
 	}
-	tracks := []string{track, "wear:" + track}
+	tracks := []string{o.track, "wear:" + o.track}
 	for i, code := range codes {
 		release := map[string]any{
 			"versionCodes": []string{fmt.Sprint(code)},
@@ -129,31 +138,94 @@ func run(keyFile, pkg, track, notesDir string, bundles []string) error {
 			return fmt.Errorf("the track %s: %w", tracks[i], err)
 		}
 	}
+	if o.listing {
+		if err := c.listing(o.root, apiBase+pkg+"/edits/"+edit.ID, uploadBase+pkg+"/edits/"+edit.ID); err != nil {
+			return err
+		}
+	}
 	if err := c.call("POST", apiBase+pkg+"/edits/"+edit.ID+":commit", nil, "", nil); err != nil {
 		return fmt.Errorf("committing the edit: %w", err)
 	}
-	fmt.Printf("on Google Play's %s track\n", track)
+	fmt.Printf("on Google Play's %s track\n", o.track)
 	return nil
 }
 
-// releaseNotes reads DIR/<locale>/changelogs/<code>.txt for every locale that has one.
-func releaseNotes(dir string, code int64) ([]map[string]string, error) {
-	if dir == "" {
-		return nil, nil
+// listing sends every locale's texts, and each kind of picture that differs
+// from Google Play's, into the edit.
+func (c *client) listing(root, edit, upload string) error {
+	pages, err := androidPagesAll(root)
+	if err != nil {
+		return err
 	}
-	matches, err := filepath.Glob(filepath.Join(dir, "*", "changelogs", fmt.Sprintf("%d.txt", code)))
+	for _, l := range pages {
+		lang := url.PathEscape(l.Locale)
+		j, _ := json.Marshal(map[string]string{
+			"language": l.Locale, "title": l.Title, "shortDescription": l.Short, "fullDescription": l.Full,
+		})
+		if err := c.call("PUT", edit+"/listings/"+lang, bytes.NewReader(j), "application/json", nil); err != nil {
+			return fmt.Errorf("the page in %s: %w", l.Locale, err)
+		}
+		changed := 0
+		for _, k := range androidKinds {
+			files := androidImages(root, l.Locale, k.kind)
+			if len(files) == 0 {
+				continue
+			}
+			want := make([]string, len(files))
+			for i, f := range files {
+				if want[i], err = fileSHA256(f); err != nil {
+					return err
+				}
+			}
+			var have struct {
+				Images []struct {
+					SHA256 string `json:"sha256"`
+				} `json:"images"`
+			}
+			if err := c.call("GET", edit+"/listings/"+lang+"/"+k.kind, nil, "", &have); err != nil {
+				return fmt.Errorf("the %s of %s: %w", k.kind, l.Locale, err)
+			}
+			same := len(have.Images) == len(want)
+			for i := 0; same && i < len(want); i++ {
+				same = strings.EqualFold(have.Images[i].SHA256, want[i])
+			}
+			if same {
+				continue
+			}
+			if err := c.call("DELETE", edit+"/listings/"+lang+"/"+k.kind, nil, "", nil); err != nil {
+				return fmt.Errorf("the %s of %s: %w", k.kind, l.Locale, err)
+			}
+			for _, f := range files {
+				data, err := os.ReadFile(f)
+				if err != nil {
+					return err
+				}
+				if err := c.call("POST", upload+"/listings/"+lang+"/"+k.kind+"?uploadType=media", bytes.NewReader(data), contentType(f), nil); err != nil {
+					return fmt.Errorf("uploading %s: %w", rel(root, f), err)
+				}
+			}
+			changed++
+		}
+		fmt.Printf("the page in %s: the texts, and the pictures of %d kinds anew\n", l.Locale, changed)
+	}
+	return nil
+}
+
+// releaseNotes returns every locale's changelogs/<code>.txt of the store pages.
+func releaseNotes(root string, code int64) ([]map[string]string, error) {
+	locales, err := androidLocales(root)
 	if err != nil {
 		return nil, err
 	}
-	sort.Strings(matches)
 	var out []map[string]string
-	for _, m := range matches {
-		b, err := os.ReadFile(m)
+	for _, loc := range locales {
+		n, err := releaseNote(root, loc, code)
 		if err != nil {
 			return nil, err
 		}
-		locale := filepath.Base(filepath.Dir(filepath.Dir(m)))
-		out = append(out, map[string]string{"language": locale, "text": strings.TrimSpace(string(b))})
+		if n != "" {
+			out = append(out, map[string]string{"language": loc, "text": n})
+		}
 	}
 	return out, nil
 }
@@ -185,7 +257,7 @@ func (c *client) call(method, u string, body io.Reader, contentType string, out 
 	if resp.StatusCode/100 != 2 {
 		return fmt.Errorf("%s: %s", resp.Status, strings.TrimSpace(string(b)))
 	}
-	if out != nil {
+	if out != nil && len(bytes.TrimSpace(b)) > 0 {
 		return json.Unmarshal(b, out)
 	}
 	return nil

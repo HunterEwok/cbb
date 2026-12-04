@@ -1,0 +1,99 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+package main
+
+import (
+	"image"
+	"image/color"
+	"image/png"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+)
+
+// pngFile writes an opaque PNG of the size; each size gives other bytes.
+func pngFile(t *testing.T, path string, w, h int) string {
+	t.Helper()
+	img := image.NewRGBA(image.Rect(0, 0, w, h))
+	for i := range img.Pix {
+		img.Pix[i] = 0xff
+	}
+	var seed uint8
+	for _, c := range []byte(path) {
+		seed += c
+	}
+	img.Set(0, 0, color.RGBA{uint8(w), uint8(h), seed, 0xff})
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	f, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	// Opaque, so written as RGB without transparency.
+	if err := png.Encode(f, opaque{img}); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+// opaque tells the encoder the image has no transparency.
+type opaque struct{ *image.RGBA }
+
+func (opaque) Opaque() bool { return true }
+
+func sha(t *testing.T, path string) string {
+	t.Helper()
+	s, err := fileSHA256(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+// noWaiting makes the waits between two looks at a store return at once:
+// the fakes move on by the number of looks, not by time.
+func noWaiting(t *testing.T) *[]time.Duration {
+	t.Helper()
+	var waited []time.Duration
+	old := sleep
+	sleep = func(d time.Duration) { waited = append(waited, d) }
+	t.Cleanup(func() { sleep = old })
+	return &waited
+}
+
+// repoPages writes a small repository with store pages for every store.
+func repoPages(t *testing.T) string {
+	t.Helper()
+	root := t.TempDir()
+	write(t, filepath.Join(root, versionFile), "versionName=0.6.4\nversionCode=604\n")
+	for _, loc := range []string{"en-US", "ru-RU"} {
+		dir := filepath.Join(root, androidPages, loc)
+		write(t, filepath.Join(dir, "title.txt"), "CBB: Connect Beyond Borders\n")
+		write(t, filepath.Join(dir, "short_description.txt"), "One clipboard "+loc+"\n")
+		write(t, filepath.Join(dir, "full_description.txt"), "<b>How</b>\n<ul>\n<li>One &amp; two.</li>\n</ul>\n\nF-Droid's own words.\n")
+		write(t, filepath.Join(root, storeTexts, loc, "full_description.txt"), "<b>How</b>\n<ul>\n<li>One &amp; two.</li>\n</ul>\n")
+		write(t, filepath.Join(dir, "changelogs", "604.txt"), "0.6.4 in "+loc+".\n")
+		for i, n := range []string{"1", "2", "3"} {
+			pngFile(t, filepath.Join(dir, "images", "phoneScreenshots", n+".png"), 360+i, 640)
+		}
+		pngFile(t, filepath.Join(dir, "images", "tenInchScreenshots", "1.png"), 1280, 720)
+	}
+	pngFile(t, filepath.Join(root, androidPages, "en-US", "images", "icon.png"), 512, 512)
+	write(t, filepath.Join(root, iosPages, "copyright.txt"), "2026 HunterEwok\n")
+	for _, loc := range []string{"en-US", "ru"} {
+		dir := filepath.Join(root, iosPages, loc)
+		write(t, filepath.Join(dir, "name.txt"), "CBB: Connect Beyond Borders\n")
+		write(t, filepath.Join(dir, "subtitle.txt"), "One clipboard\n")
+		write(t, filepath.Join(dir, "description.txt"), "Copy here, paste there.\n")
+		write(t, filepath.Join(dir, "keywords.txt"), "copy,paste\n")
+		write(t, filepath.Join(dir, "support_url.txt"), "https://cbb.tools/en/docs/guide/troubleshooting.html\n")
+		write(t, filepath.Join(dir, "privacy_url.txt"), "https://cbb.tools/en/privacy.html\n")
+		pngFile(t, filepath.Join(root, iosShots, loc, "iphone", "1.png"), 603, 1311)
+		pngFile(t, filepath.Join(root, iosShots, loc, "iphone", "2.png"), 603, 1311)
+	}
+	return root
+}

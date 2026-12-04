@@ -1,0 +1,302 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+package main
+
+// RuStore: the Android bundle and the store page through RuStore's
+// publishing API (https://www.rustore.ru/help/work-with-rustore-api/api-upload-publication-app).
+//
+// It gets a token with the API key, creates a draft of a new version with
+// the ru-RU page's name, descriptions (plain text) and "What's new" of the
+// version code, uploads the icon, replaces the screenshots (the phone's
+// standing, the tablet's and the TV's lying), uploads the bundle and sends
+// the draft to moderation; the version goes on sale as soon as it passes.
+// Creating a draft replaces one left by an earlier try. RuStore's API works
+// only once a version is on sale: the first goes up in RuStore Console, as
+// do the Aurora OS RPMs, which the API does not take.
+//
+// The key comes from the environment:
+//
+//	RUSTORE_KEY_ID  the key's id, as RuStore Console shows it
+//	RUSTORE_KEY     the private key, as RuStore Console gives it (base64 of PKCS#8)
+
+import (
+	"bytes"
+	"crypto"
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/sha512"
+	"crypto/x509"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"mime/multipart"
+	"os"
+	"path/filepath"
+	"strconv"
+	"time"
+)
+
+// rustoreAPI is RuStore's address; the tests point it at their own server.
+var rustoreAPI = "https://public-api-m.rustore.ru"
+
+// The kinds of screenshot RuStore takes, from the Android pages' pictures.
+var rustoreShots = []struct{ kind, typ string }{
+	{"phoneScreenshots", "SCREENSHOT"},
+	{"tenInchScreenshots", "TABLET_SCREENSHOT"},
+	{"tvScreenshots", "TV_SCREENSHOT"},
+}
+
+func rustoreCommand(args []string) error {
+	fs := flags("rustore")
+	check := fs.Bool("check", false, "only get a token: the key works")
+	pkg := fs.String("package", "tools.cbb", "the application id")
+	root := fs.String("root", ".", "the repository, with the store pages")
+	skip := fs.String("skip", "", "stores this run leaves out, comma-separated")
+	if err := parse(fs, args); err != nil {
+		return err
+	}
+	if out, err := leftOut(*root, "rustore", *skip); out || err != nil {
+		return err
+	}
+	if *check != (fs.NArg() == 0) || fs.NArg() > 1 {
+		return usageError("rustore takes one bundle, or -check")
+	}
+	keyID, err := env("RUSTORE_KEY_ID")
+	if err != nil {
+		return err
+	}
+	key, err := env("RUSTORE_KEY")
+	if err != nil {
+		return err
+	}
+	r := &rustore{pkg: *pkg}
+	ttl, err := r.auth(keyID, key)
+	if err != nil {
+		return fmt.Errorf("the token: %w", err)
+	}
+	if *check {
+		fmt.Printf("RuStore takes the key: a token for %d seconds.\n", ttl)
+		return nil
+	}
+	return r.publish(*root, fs.Arg(0))
+}
+
+type rustore struct {
+	pkg, token string
+}
+
+// answer is the envelope of every RuStore answer.
+type answer struct {
+	Code    string          `json:"code"`
+	Message string          `json:"message"`
+	Body    json.RawMessage `json:"body"`
+}
+
+// call makes one request; anything but HTTP 2xx with "code": "OK" is an error.
+func (r *rustore) call(what, method, path string, body []byte, contentType string) (json.RawMessage, error) {
+	h := map[string]string{"Accept": "application/json"}
+	if r.token != "" {
+		h["Public-Token"] = r.token
+	}
+	if contentType != "" {
+		h["Content-Type"] = contentType
+	}
+	b, err := send(method, rustoreAPI+path, body, h)
+	var a answer
+	if json.Unmarshal(b, &a) != nil && err == nil {
+		err = fmt.Errorf("not RuStore's answer: %s", b)
+	}
+	if err == nil && a.Code != "OK" {
+		err = fmt.Errorf("%s: %s", a.Code, a.Message)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("%s: RuStore refused: %w", what, err)
+	}
+	return a.Body, nil
+}
+
+// auth gets a token: SHA512withRSA over the key's id and the time, good for 60 seconds.
+func (r *rustore) auth(keyID, keyB64 string) (int, error) {
+	der, err := base64.StdEncoding.DecodeString(keyB64)
+	if err != nil {
+		return 0, errors.New("RUSTORE_KEY is not base64")
+	}
+	parsed, err := x509.ParsePKCS8PrivateKey(der)
+	if err != nil {
+		return 0, fmt.Errorf("RUSTORE_KEY: %w", err)
+	}
+	priv, ok := parsed.(*rsa.PrivateKey)
+	if !ok {
+		return 0, errors.New("RUSTORE_KEY is not an RSA key")
+	}
+	ts := time.Now().UTC().Format("2006-01-02T15:04:05.000-07:00")
+	sum := sha512.Sum512([]byte(keyID + ts))
+	sig, err := rsa.SignPKCS1v15(rand.Reader, priv, crypto.SHA512, sum[:])
+	if err != nil {
+		return 0, err
+	}
+	body, _ := json.Marshal(map[string]string{"keyId": keyID, "timestamp": ts, "signature": base64.StdEncoding.EncodeToString(sig)})
+	raw, err := r.call("the token", "POST", "/public/auth", body, "application/json")
+	if err != nil {
+		return 0, err
+	}
+	var t struct {
+		JWE string `json:"jwe"`
+		TTL int    `json:"ttl"`
+	}
+	if json.Unmarshal(raw, &t) != nil || t.JWE == "" {
+		return 0, errors.New("no jwe in RuStore's answer")
+	}
+	r.token = t.JWE
+	return t.TTL, nil
+}
+
+func (r *rustore) publish(root, bundle string) error {
+	if _, err := os.Stat(bundle); err != nil {
+		return err
+	}
+	_, code, err := version(root)
+	if err != nil {
+		return err
+	}
+	page, err := androidPage(root, "ru-RU")
+	if err != nil {
+		return err
+	}
+	notes, err := releaseNote(root, "ru-RU", code)
+	if err != nil {
+		return err
+	}
+	if notes == "" {
+		return fmt.Errorf("no ru-RU changelogs/%d.txt: RuStore's \"What's new\"", code)
+	}
+	draft, _ := json.Marshal(map[string]string{
+		"appName":          page.Title,
+		"shortDescription": page.Short,
+		"fullDescription":  plainText(page.Full),
+		"whatsNew":         notes,
+		"publishType":      "INSTANTLY",
+	})
+	base := "/public/v1/application/" + r.pkg + "/version"
+	raw, err := r.call("the draft", "POST", base, draft, "application/json")
+	if err != nil {
+		return err
+	}
+	v, err := versionID(raw)
+	if err != nil {
+		return fmt.Errorf("the draft: %w", err)
+	}
+	fmt.Printf("RuStore's draft: version %d\n", v)
+	vpath := fmt.Sprintf("%s/%d", base, v)
+
+	if icon := androidImages(root, "en-US", "icon"); len(icon) == 1 {
+		if err := r.upload("the icon", vpath+"/image/icon", icon[0]); err != nil {
+			return err
+		}
+	}
+	if err := r.screenshots(root, v); err != nil {
+		return err
+	}
+	if err := r.upload("the bundle", vpath+"/aab", bundle); err != nil {
+		return err
+	}
+	if _, err := r.call("moderation", "POST", vpath+"/commit", nil, ""); err != nil {
+		return err
+	}
+	fmt.Printf("RuStore has version %d for moderation; it goes on sale when it passes.\n", v)
+	return nil
+}
+
+// versionID reads the draft's id, which RuStore's pages give both bare and as body.versionId.
+func versionID(raw json.RawMessage) (int64, error) {
+	var n int64
+	if json.Unmarshal(raw, &n) == nil && n > 0 {
+		return n, nil
+	}
+	var o struct {
+		VersionID int64 `json:"versionId"`
+	}
+	if json.Unmarshal(raw, &o) == nil && o.VersionID > 0 {
+		return o.VersionID, nil
+	}
+	return 0, fmt.Errorf("no version id in RuStore's answer: %s", raw)
+}
+
+// screenshots replaces the draft's screenshots, which RuStore copied from
+// the version on sale, with the ru-RU page's.
+func (r *rustore) screenshots(root string, v int64) error {
+	base := fmt.Sprintf("/public/v2/application/%s/version/%d/image/screenshot", r.pkg, v)
+	for round := 0; ; round++ {
+		if round == 10 {
+			return errors.New("the screenshots: RuStore still lists the old ones after deleting them")
+		}
+		raw, err := r.call("the screenshots", "GET", base+"?size=100&page=0", nil, "")
+		if err != nil {
+			return err
+		}
+		var list struct {
+			Content []struct {
+				ID int64 `json:"id"`
+			} `json:"content"`
+		}
+		if err := json.Unmarshal(raw, &list); err != nil {
+			return fmt.Errorf("the screenshots: %w", err)
+		}
+		if len(list.Content) == 0 {
+			break
+		}
+		for _, s := range list.Content {
+			if _, err := r.call("a screenshot", "DELETE", fmt.Sprintf("%s/%d", base, s.ID), nil, ""); err != nil {
+				return err
+			}
+		}
+	}
+	n := 0
+	for _, k := range rustoreShots {
+		for i, f := range androidImages(root, "ru-RU", k.kind) {
+			if i > 9 {
+				break
+			}
+			w, h, err := imageSize(f)
+			if err != nil {
+				return err
+			}
+			orientation := "PORTRAIT"
+			if w > h {
+				orientation = "LANDSCAPE"
+			}
+			if err := r.upload(rel(root, f), base+"/"+orientation+"/"+strconv.Itoa(i)+"/"+k.typ, f); err != nil {
+				return err
+			}
+			n++
+		}
+	}
+	fmt.Printf("RuStore's draft: %d screenshots\n", n)
+	return nil
+}
+
+// upload sends a file as the form field "file".
+func (r *rustore) upload(what, path, file string) error {
+	f, err := os.Open(file)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	var buf bytes.Buffer
+	w := multipart.NewWriter(&buf)
+	part, err := w.CreateFormFile("file", filepath.Base(file))
+	if err != nil {
+		return err
+	}
+	if _, err := io.Copy(part, f); err != nil {
+		return err
+	}
+	if err := w.Close(); err != nil {
+		return err
+	}
+	_, err = r.call(what, "POST", path, buf.Bytes(), w.FormDataContentType())
+	return err
+}

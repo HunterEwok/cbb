@@ -34,6 +34,8 @@ type fakeGoogle struct {
 	uploads  [][]byte
 	tracks   map[string]map[string]any
 	nextCode int64
+	listings map[string]map[string]string
+	images   map[string][]string // "<lang>/<kind>" → the SHA-256 of each picture
 }
 
 func (g *fakeGoogle) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -67,7 +69,37 @@ func (g *fakeGoogle) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		g.tracks[strings.TrimPrefix(r.URL.Path, "/api/tools.cbb/edits/e1/tracks/")] = t
-		_, _ = w.Write(body)
+		w.Write(body)
+	case strings.HasPrefix(r.URL.Path, "/api/tools.cbb/edits/e1/listings/") && strings.Count(r.URL.Path, "/") == 6:
+		var l map[string]string
+		if r.Method != "PUT" || json.Unmarshal(body, &l) != nil {
+			http.Error(w, "a listing is PUT as JSON", http.StatusBadRequest)
+			return
+		}
+		g.listings[strings.TrimPrefix(r.URL.Path, "/api/tools.cbb/edits/e1/listings/")] = l
+		w.Write(body)
+	case strings.HasPrefix(r.URL.Path, "/api/tools.cbb/edits/e1/listings/"):
+		key := strings.TrimPrefix(r.URL.Path, "/api/tools.cbb/edits/e1/listings/")
+		switch r.Method {
+		case "GET":
+			var imgs []map[string]string
+			for _, h := range g.images[key] {
+				imgs = append(imgs, map[string]string{"id": "x", "sha256": h})
+			}
+			json.NewEncoder(w).Encode(map[string]any{"images": imgs})
+		case "DELETE":
+			delete(g.images, key)
+			fmt.Fprint(w, `{"deleted":[]}`)
+		}
+	case r.Method == "POST" && strings.HasPrefix(r.URL.Path, "/upload/tools.cbb/edits/e1/listings/"):
+		key := strings.TrimPrefix(r.URL.Path, "/upload/tools.cbb/edits/e1/listings/")
+		if r.URL.Query().Get("uploadType") != "media" || r.Header.Get("Content-Type") != "image/png" {
+			http.Error(w, "not a PNG media upload", http.StatusBadRequest)
+			return
+		}
+		sum := sha256.Sum256(body)
+		g.images[key] = append(g.images[key], fmt.Sprintf("%x", sum))
+		fmt.Fprint(w, `{"image":{"id":"y"}}`)
 	case r.Method == "POST" && r.URL.Path == "/api/tools.cbb/edits/e1:commit":
 		_, _ = fmt.Fprint(w, `{"id":"e1"}`)
 	default:
@@ -109,7 +141,8 @@ func setup(t *testing.T) (*fakeGoogle, string) {
 		t.Fatal(err)
 	}
 	der, _ := x509.MarshalPKCS8PrivateKey(priv)
-	g := &fakeGoogle{t: t, pub: &priv.PublicKey, tracks: map[string]map[string]any{}, nextCode: 603}
+	g := &fakeGoogle{t: t, pub: &priv.PublicKey, tracks: map[string]map[string]any{}, nextCode: 603,
+		listings: map[string]map[string]string{}, images: map[string][]string{}}
 	srv := httptest.NewServer(g)
 	t.Cleanup(srv.Close)
 	oldAPI, oldUpload := apiBase, uploadBase
@@ -144,12 +177,15 @@ func TestPhoneAndWatch(t *testing.T) {
 	dir := t.TempDir()
 	phone := write(t, filepath.Join(dir, "phone.aab"), "phone bundle")
 	wear := write(t, filepath.Join(dir, "wear.aab"), "wear bundle")
-	notes := filepath.Join(dir, "metadata")
+	root := filepath.Join(dir, "repo")
+	notes := filepath.Join(root, androidPages)
+	write(t, filepath.Join(notes, "en-US", "title.txt"), "CBB\n")
+	write(t, filepath.Join(notes, "ru-RU", "title.txt"), "CBB\n")
 	write(t, filepath.Join(notes, "en-US", "changelogs", "603.txt"), "Fixes.\n")
 	write(t, filepath.Join(notes, "ru-RU", "changelogs", "603.txt"), "Fixes in Russian.\n")
 	write(t, filepath.Join(notes, "en-US", "changelogs", "602.txt"), "An older release.\n")
 
-	if err := run(key, "tools.cbb", "internal", notes, []string{phone, wear}); err != nil {
+	if err := run(playOptions{key: key, pkg: "tools.cbb", track: "internal", root: root, bundles: []string{phone, wear}}); err != nil {
 		t.Fatal(err)
 	}
 	want := []string{
@@ -177,8 +213,10 @@ func TestPhoneAndWatch(t *testing.T) {
 
 func TestPhoneOnlyWithoutNotes(t *testing.T) {
 	g, key := setup(t)
-	phone := write(t, filepath.Join(t.TempDir(), "phone.aab"), "phone bundle")
-	if err := run(key, "tools.cbb", "alpha", "", []string{phone}); err != nil {
+	dir := t.TempDir()
+	phone := write(t, filepath.Join(dir, "phone.aab"), "phone bundle")
+	write(t, filepath.Join(dir, androidPages, "en-US", "title.txt"), "CBB\n")
+	if err := run(playOptions{key: key, pkg: "tools.cbb", track: "alpha", root: dir, bundles: []string{phone}}); err != nil {
 		t.Fatal(err)
 	}
 	if _, ok := g.tracks["wear:alpha"]; ok || len(g.tracks) != 1 {
@@ -192,7 +230,7 @@ func TestPhoneOnlyWithoutNotes(t *testing.T) {
 func TestProductionRefused(t *testing.T) {
 	g, key := setup(t)
 	phone := write(t, filepath.Join(t.TempDir(), "phone.aab"), "phone bundle")
-	err := run(key, "tools.cbb", "production", "", []string{phone})
+	err := run(playOptions{key: key, pkg: "tools.cbb", track: "production", root: t.TempDir(), bundles: []string{phone}})
 	if err == nil || !strings.Contains(err.Error(), "production") {
 		t.Fatalf("err %v", err)
 	}
@@ -203,7 +241,7 @@ func TestProductionRefused(t *testing.T) {
 
 func TestGoogleErrorShown(t *testing.T) {
 	_, key := setup(t)
-	err := run(key, "another.app", "internal", "", []string{"missing.aab"})
+	err := run(playOptions{key: key, pkg: "another.app", track: "internal", root: t.TempDir(), bundles: []string{"missing.aab"}})
 	if err == nil || !strings.Contains(err.Error(), "opening an edit: 404") {
 		t.Fatalf("err %v", err)
 	}
@@ -212,5 +250,44 @@ func TestGoogleErrorShown(t *testing.T) {
 func TestNotAServiceAccountKey(t *testing.T) {
 	if _, err := accessToken([]byte(`{"type":"authorized_user"}`)); err == nil {
 		t.Fatal("a key without client_email was taken")
+	}
+}
+
+func TestPlayListing(t *testing.T) {
+	g, key := setup(t)
+	root := t.TempDir()
+	phone := write(t, filepath.Join(root, "phone.aab"), "phone bundle")
+	pages := filepath.Join(root, androidPages)
+	write(t, filepath.Join(pages, "en-US", "title.txt"), "CBB\n")
+	write(t, filepath.Join(pages, "en-US", "short_description.txt"), "Short.\n")
+	write(t, filepath.Join(pages, "en-US", "full_description.txt"), "For F-Droid.\n")
+	write(t, filepath.Join(root, storeTexts, "en-US", "full_description.txt"), "For the stores.\n")
+	shot1 := pngFile(t, filepath.Join(pages, "en-US", "images", "phoneScreenshots", "1.png"), 360, 640)
+	pngFile(t, filepath.Join(pages, "en-US", "images", "phoneScreenshots", "2.png"), 361, 640)
+	icon := pngFile(t, filepath.Join(pages, "en-US", "images", "icon.png"), 512, 512)
+	// Google Play has the icon already, and only the first screenshot.
+	g.images["en-US/icon"] = []string{sha(t, icon)}
+	g.images["en-US/phoneScreenshots"] = []string{sha(t, shot1)}
+
+	if err := run(playOptions{key: key, pkg: "tools.cbb", track: "internal", root: root, listing: true, bundles: []string{phone}}); err != nil {
+		t.Fatal(err)
+	}
+	if l := g.listings["en-US"]; l["title"] != "CBB" || l["shortDescription"] != "Short." || l["fullDescription"] != "For the stores." {
+		t.Fatalf("listing %v", l)
+	}
+	got := strings.Join(g.requests, "\n")
+	for _, want := range []string{
+		"DELETE /api/tools.cbb/edits/e1/listings/en-US/phoneScreenshots",
+		"POST /upload/tools.cbb/edits/e1/listings/en-US/phoneScreenshots",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("no %s in\n%s", want, got)
+		}
+	}
+	if strings.Contains(got, "DELETE /api/tools.cbb/edits/e1/listings/en-US/icon") {
+		t.Errorf("the icon Google Play has was replaced:\n%s", got)
+	}
+	if len(g.images["en-US/phoneScreenshots"]) != 2 || !strings.HasSuffix(got, "POST /api/tools.cbb/edits/e1:commit") {
+		t.Fatalf("images %v, requests\n%s", g.images, got)
 	}
 }

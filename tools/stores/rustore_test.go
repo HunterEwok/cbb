@@ -1,0 +1,202 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+package main
+
+import (
+	"crypto"
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/sha512"
+	"crypto/x509"
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+	"sync"
+	"testing"
+)
+
+// fakeRuStore answers the calls of RuStore's publishing API as its pages
+// describe them, checks the token's signature with the key's public half,
+// refuses a call without the token it gave, and logs what it took.
+type fakeRuStore struct {
+	pub   *rsa.PublicKey
+	mu    sync.Mutex
+	log   []string
+	draft map[string]string
+	shots map[int64]string // id → "ORIENTATION/ordinal/TYPE file"
+	next  int64
+}
+
+func (f *fakeRuStore) ok(w http.ResponseWriter, body any) {
+	json.NewEncoder(w).Encode(map[string]any{"code": "OK", "message": nil, "body": body, "timestamp": "now"})
+}
+
+func (f *fakeRuStore) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if r.URL.Path == "/public/auth" {
+		var a struct{ KeyID, Timestamp, Signature string }
+		json.NewDecoder(r.Body).Decode(&a)
+		sig, _ := base64.StdEncoding.DecodeString(a.Signature)
+		sum := sha512.Sum512([]byte(a.KeyID + a.Timestamp))
+		if rsa.VerifyPKCS1v15(f.pub, crypto.SHA512, sum[:], sig) != nil {
+			w.WriteHeader(http.StatusUnauthorized)
+			json.NewEncoder(w).Encode(map[string]any{"code": "error", "message": "Signature encode error"})
+			return
+		}
+		f.log = append(f.log, "auth "+a.KeyID)
+		f.ok(w, map[string]any{"jwe": "fake-jwe", "ttl": 900})
+		return
+	}
+	if r.Header.Get("Public-Token") != "fake-jwe" {
+		w.WriteHeader(http.StatusUnauthorized)
+		json.NewEncoder(w).Encode(map[string]any{"code": "error", "message": "no token"})
+		return
+	}
+	file := func() string {
+		mf, h, err := r.FormFile("file")
+		if err != nil {
+			return "no file"
+		}
+		b, _ := io.ReadAll(mf)
+		return fmt.Sprintf("%s %d", h.Filename, len(b))
+	}
+	p := strings.TrimPrefix(r.URL.Path, "/public/")
+	switch {
+	case r.Method == "POST" && p == "v1/application/tools.cbb/version":
+		json.NewDecoder(r.Body).Decode(&f.draft)
+		f.log = append(f.log, "draft")
+		f.ok(w, 4242)
+	case r.Method == "POST" && p == "v1/application/tools.cbb/version/4242/image/icon":
+		f.log = append(f.log, "icon "+file())
+		f.ok(w, nil)
+	case r.Method == "GET" && p == "v2/application/tools.cbb/version/4242/image/screenshot":
+		var ids []int64
+		for id := range f.shots {
+			ids = append(ids, id)
+		}
+		sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+		var list []map[string]any
+		for _, id := range ids {
+			list = append(list, map[string]any{"id": id})
+		}
+		f.ok(w, map[string]any{"content": list})
+	case r.Method == "DELETE" && strings.HasPrefix(p, "v2/application/tools.cbb/version/4242/image/screenshot/"):
+		var id int64
+		fmt.Sscan(strings.TrimPrefix(p, "v2/application/tools.cbb/version/4242/image/screenshot/"), &id)
+		delete(f.shots, id)
+		f.log = append(f.log, fmt.Sprintf("delete %d", id))
+		f.ok(w, nil)
+	case r.Method == "POST" && strings.HasPrefix(p, "v2/application/tools.cbb/version/4242/image/screenshot/"):
+		f.next++
+		f.shots[f.next] = strings.TrimPrefix(p, "v2/application/tools.cbb/version/4242/image/screenshot/") + " " + file()
+		f.log = append(f.log, "screenshot "+f.shots[f.next])
+		f.ok(w, nil)
+	case r.Method == "POST" && p == "v1/application/tools.cbb/version/4242/aab":
+		f.log = append(f.log, "aab "+file())
+		f.ok(w, nil)
+	case r.Method == "POST" && p == "v1/application/tools.cbb/version/4242/commit":
+		f.log = append(f.log, "commit")
+		f.ok(w, nil)
+	default:
+		w.WriteHeader(http.StatusNotFound)
+		json.NewEncoder(w).Encode(map[string]any{"code": "error", "message": "unexpected " + r.Method + " " + p})
+	}
+}
+
+// rustoreKey makes a throwaway key as RuStore Console gives it: base64 of PKCS#8.
+// sizes matches a picture's name and byte count in the fake's log.
+var sizes = regexp.MustCompile(`\.png \d+`)
+
+func rustoreKey(t *testing.T) (*rsa.PrivateKey, string) {
+	t.Helper()
+	k, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	der, _ := x509.MarshalPKCS8PrivateKey(k)
+	return k, base64.StdEncoding.EncodeToString(der)
+}
+
+func setupRuStore(t *testing.T) *fakeRuStore {
+	t.Helper()
+	k, key := rustoreKey(t)
+	f := &fakeRuStore{pub: &k.PublicKey, shots: map[int64]string{7: "old", 8: "old"}, next: 100}
+	srv := httptest.NewServer(f)
+	t.Cleanup(srv.Close)
+	old := rustoreAPI
+	rustoreAPI = srv.URL
+	t.Cleanup(func() { rustoreAPI = old })
+	t.Setenv("RUSTORE_KEY_ID", "1275328")
+	t.Setenv("RUSTORE_KEY", key)
+	return f
+}
+
+func TestRuStoreKeyCheck(t *testing.T) {
+	f := setupRuStore(t)
+	if err := rustoreCommand([]string{"-check"}); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Join(f.log, "\n") != "auth 1275328" {
+		t.Fatalf("log %v", f.log)
+	}
+}
+
+func TestRuStorePublish(t *testing.T) {
+	f := setupRuStore(t)
+	root := repoPages(t)
+	aab := write(t, filepath.Join(t.TempDir(), "cbb.aab"), strings.Repeat("a", 3000))
+	if err := rustoreCommand([]string{"-root", root, aab}); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{
+		"auth 1275328", "draft", "icon icon.png 0",
+		"delete 7", "delete 8",
+		"screenshot PORTRAIT/0/SCREENSHOT 1.png 0", "screenshot PORTRAIT/1/SCREENSHOT 2.png 0", "screenshot PORTRAIT/2/SCREENSHOT 3.png 0",
+		"screenshot LANDSCAPE/0/TABLET_SCREENSHOT 1.png 0",
+		"aab cbb.aab 3000", "commit",
+	}
+	got := strings.Join(f.log, "\n")
+	// The pictures' sizes vary with the encoder; compare without them.
+	got = sizes.ReplaceAllString(got, ".png 0")
+	if got != strings.Join(want, "\n") {
+		t.Fatalf("calls:\n%s\nwant:\n%s", got, strings.Join(want, "\n"))
+	}
+	if f.draft["whatsNew"] != "0.6.4 in ru-RU." || f.draft["publishType"] != "INSTANTLY" ||
+		f.draft["shortDescription"] != "One clipboard ru-RU" || f.draft["fullDescription"] != "How\n• One & two." ||
+		f.draft["appName"] != "CBB: Connect Beyond Borders" {
+		t.Fatalf("draft %v", f.draft)
+	}
+}
+
+func TestRuStoreWrongKey(t *testing.T) {
+	setupRuStore(t)
+	_, other := rustoreKey(t)
+	t.Setenv("RUSTORE_KEY", other)
+	err := rustoreCommand([]string{"-check"})
+	if err == nil || !strings.Contains(err.Error(), "Signature encode error") {
+		t.Fatalf("err %v", err)
+	}
+}
+
+func TestRuStoreNeedsWhatsNew(t *testing.T) {
+	f := setupRuStore(t)
+	root := repoPages(t)
+	write(t, filepath.Join(root, versionFile), "versionName=0.6.5\nversionCode=605\n")
+	aab := write(t, filepath.Join(t.TempDir(), "cbb.aab"), "bundle")
+	err := rustoreCommand([]string{"-root", root, aab})
+	if err == nil || !strings.Contains(err.Error(), "changelogs/605.txt") {
+		t.Fatalf("err %v", err)
+	}
+	if strings.Contains(strings.Join(f.log, " "), "draft") {
+		t.Fatalf("a draft without \"What's new\": %v", f.log)
+	}
+}

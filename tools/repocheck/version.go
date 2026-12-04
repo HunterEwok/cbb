@@ -18,7 +18,7 @@ import (
 // builds and F-Droid read (docs/apps.md, "F-Droid").
 const androidVersion = "apps/android/version.properties"
 
-// releaseNotes is where F-Droid and Google Play (tools/playupload) read a
+// releaseNotes is where F-Droid and every store (tools/stores) read a
 // release's notes, one file per version code.
 const releaseNotes = "apps/android/app/fastlane/metadata/android/en-US/changelogs/"
 

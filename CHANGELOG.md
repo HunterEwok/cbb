@@ -27,6 +27,12 @@ All notable changes to cbb are documented in this file. The format follows
   rights** in the apps, `cbb admin -revoke <name>` on a computer.
 - The device list says which actions this device may take on each device now, so the apps show
   only the buttons that work (the app API's `Device.actions`).
+- A published release goes on to the stores by itself (`tools/stores`): AppGallery's Android app and
+  the App Store get the bundle or build, every language's texts and screenshots and the release
+  notes, and are asked to review it, as RuStore already was, which now gets its texts, icon and
+  screenshots too; Google Play's internal testing gets the store page with the bundles. The
+  HarmonyOS app goes to AppGallery from the Mac with one command. The App Store's pages are in
+  `apps/ios/fastlane`, and `apps/stores-skip.txt` leaves a store out of a release.
 - The phone apps offer **Send as a secret**: beside **Send** in the Share menu for a text, and in
   the menu of a long press on the app's icon (Aurora OS: in the share menu).
 - The apps and `cbb status` show a device that two admins admitted differently: it stays blocked

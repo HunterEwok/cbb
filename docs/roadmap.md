@@ -314,11 +314,15 @@ documentation describes them.
   command on each computer. See [Consent to sync away from home](#consent-to-sync-away-from-home).
 - **59.** **Planned from 0.6.1.** Store uploads, signed as decided before the 0.6 tag because an
   Android signing key cannot change after install; each release builds the files for them:
-  - RuStore (Android): upload `cbb-rustore-android-X.Y.Z.aab`, the `fdroid` flavor's bundle (no
+  - RuStore (Android): `cbb-rustore-android-X.Y.Z.aab`, the `fdroid` flavor's bundle (no
     self-updater, no Wear OS), signed with RuStore's upload key; RuStore publishes it with the
-    app signing key the project gave it, from 0.6.3.
-  - Google Play: the `google-play` job sends the phone's and the Wear OS app's bundles to the
-    internal testing track; closed testing and production stay in Play Console.
+    app signing key the project gave it, from 0.6.3. `published.yml` sends it with the store page
+    to moderation (`tools/stores`).
+  - Google Play: the `google-play` job sends the phone's and the Wear OS app's bundles and the
+    store page to the internal testing track; closed testing and production stay in Play Console.
+  - AppGallery (Android) and the App Store: `published.yml` sends the bundle or the TestFlight
+    build with the store pages to review; the HarmonyOS app goes up from the Mac
+    ([Maintaining: Publishing to the stores](maintainers/maintaining.md#publishing-to-the-stores)).
   - RuStore (Aurora OS): sign Aurora 5 RPMs and device test builds with the `regular` developer
     certificate (via the `aurora` workflow from `main` or a release tag), never the public test key
     refused by Aurora 5.2.
