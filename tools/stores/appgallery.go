@@ -4,24 +4,37 @@
 package main
 
 // AppGallery: a package and the store page through AppGallery Connect's
-// Publishing API, in API client mode (developer.huawei.com, "AppGallery
-// Connect API", Publishing API).
+// Publishing API (developer.huawei.com, "AppGallery Connect API"), signed in
+// with a Service Account, which Huawei recommends over API clients.
 //
-// It finds the app by its package name, binds each locale's icon and phone
-// screenshots and sets its name, descriptions (plain text) and "What's new",
-// uploads the package (the Android app's bundle, or the HarmonyOS app's
-// signed .app from the maintainer's Mac) and submits the version for review,
-// released as soon as it passes. AppGallery parses a package for a few
-// minutes; the submission is tried again while it says so.
+// It finds the app by its package name, binds each language's icon and
+// screenshots (the phone's, and for the HarmonyOS app the watch's) and sets
+// its name, descriptions (plain text) and "What's new", uploads the package
+// (the Android app's bundle, or the HarmonyOS app's signed .app from the
+// maintainer's Mac) and, as apps/stores.toml says, submits the version for
+// review: "at-once" released when it passes, "staged" released by phase,
+// "manual" left for a person to submit in AppGallery Connect (the API has no
+// hold after approval). AppGallery parses a package for a few minutes; the
+// submission is tried again while it says so. -dry-run reads the app's page
+// and prints what would change.
 //
-// The API client comes from the environment (APPGALLERY_CLIENT_ID and
-// APPGALLERY_CLIENT_SECRET) or, on the Mac, from -credentials, a JSON file
-// with client_id and client_secret.
+// Huawei's reference documents the Service Account on the file upload only;
+// `-check` signs in and reads the app, so a first run shows whether the
+// publishing methods take it too.
+//
+// The Service Account's key file (the private.json AppGallery Connect gave)
+// comes from $APPGALLERY_SERVICE_ACCOUNT (the file's content) or -key FILE.
 
 import (
+	"crypto"
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/sha256"
+	"crypto/x509"
+	"encoding/base64"
 	"encoding/json"
+	"encoding/pem"
 	"errors"
-	"flag"
 	"fmt"
 	"net/url"
 	"os"
@@ -50,78 +63,206 @@ var gallerySubmitTries, galleryRetryEvery = 10, 2 * time.Minute
 
 func appgalleryCommand(args []string) error {
 	fs := flags("appgallery")
-	check := fs.Bool("check", false, "only get a token and find the app: the API client works")
+	check := fs.Bool("check", false, "only sign in, find the app and read its page: the key works")
 	pkg := fs.String("package", "tools.cbb", "the package name: tools.cbb for Android, tools.cbb.ark for HarmonyOS")
-	creds := fs.String("credentials", "", "a JSON file with client_id and client_secret, instead of the environment")
-	listing := fs.Bool("listing", true, "send the store page: texts, icon and screenshots of the Android pages (tools.cbb only)")
-	submit := fs.Bool("submit", true, "submit the version for review")
+	key := fs.String("key", "", "the Service Account's key file, instead of $APPGALLERY_SERVICE_ACCOUNT")
 	root := fs.String("root", ".", "the repository, with the store pages")
+	dryRun := fs.Bool("dry-run", false, "read the app's page and print what a run would change; write nothing")
+	firstWrite := fs.Bool("first-write", false, "write although apps/stores.toml has write = false: the owner's first real run")
 	skip := fs.String("skip", "", "stores this run leaves out, comma-separated")
 	if err := parse(fs, args); err != nil {
 		return err
 	}
 	store := "appgallery"
 	if *pkg != "tools.cbb" {
-		// The repository's store pages are the Android app's: another
-		// package gets its package and its release notes, never them.
 		store = "harmony"
-		asked := false
-		fs.Visit(func(f *flag.Flag) { asked = asked || f.Name == "listing" })
-		if asked && *listing {
-			return usageError("-listing sends the Android app's store page; " + *pkg + " keeps its page in AppGallery Connect")
-		}
-		*listing = false
 	}
-	if out, err := leftOut(*root, store, *skip); out || err != nil {
+	cfg, err := storeSetting(*root, store)
+	if err != nil {
 		return err
+	}
+	if !readOnly(*check, *dryRun) && leftOut(cfg, store, *skip) {
+		return nil
 	}
 	if *check != (fs.NArg() == 0) || fs.NArg() > 1 {
 		return usageError("appgallery takes one package, or -check")
 	}
-	id, secret, err := galleryCredentials(*creds)
+	write := false
+	if !*check {
+		if write, err = mayWrite(cfg, store, *dryRun, *firstWrite); err != nil {
+			return err
+		}
+	}
+	g, err := newGallery(*key)
 	if err != nil {
 		return err
-	}
-	g := &gallery{clientID: id}
-	if err := g.auth(secret); err != nil {
-		return fmt.Errorf("the token: %w", err)
 	}
 	app, err := g.appID(*pkg)
 	if err != nil {
 		return err
 	}
 	if *check {
-		fmt.Printf("AppGallery takes the API client: %s is the app %s.\n", *pkg, app)
+		if _, err := g.call("the app's page", "GET", "/publish/v2/app-info", url.Values{"appId": {app}}, nil, nil); err != nil {
+			return err
+		}
+		fmt.Printf("AppGallery takes the Service Account: %s is the app %s, and its page reads.\n", *pkg, app)
 		return nil
 	}
-	return g.publish(*root, app, fs.Arg(0), *listing, *submit)
+	pages, err := galleryPages(*root, store)
+	if err != nil {
+		return err
+	}
+	if !write {
+		return g.plan(app, fs.Arg(0), pages)
+	}
+	return g.publish(*root, app, fs.Arg(0), pages, cfg)
 }
 
-func galleryCredentials(file string) (string, string, error) {
-	if file == "" {
-		id, err := env("APPGALLERY_CLIENT_ID")
-		if err != nil {
-			return "", "", err
-		}
-		secret, err := env("APPGALLERY_CLIENT_SECRET")
-		return id, secret, err
-	}
-	b, err := os.ReadFile(file)
+// galleryPage is one language of an AppGallery page: its texts, its "What's
+// new" and its pictures, by AppGallery's device type.
+type galleryPage struct {
+	lang              string // AppGallery's code
+	name, brief, desc string
+	notes             string
+	icon              string
+	shots             map[int][]string // device type → screenshots
+}
+
+// AppGallery's device types (app-file-info): a phone and a watch.
+const galleryPhone, galleryWatch = 4, 7
+
+// galleryPages reads the pages of the Android app (appgallery: the Android
+// pages, by the language table) or of the HarmonyOS app (harmony).
+func galleryPages(root, store string) ([]galleryPage, error) {
+	_, code, err := version(root)
 	if err != nil {
-		return "", "", err
+		return nil, err
 	}
-	var c struct {
-		ID     string `json:"client_id"`
-		Secret string `json:"client_secret"`
+	var out []galleryPage
+	if store == "appgallery" {
+		locales, err := androidLocales(root)
+		if err != nil {
+			return nil, err
+		}
+		for _, loc := range locales {
+			lang, err := byPlay(loc)
+			if err != nil {
+				return nil, err
+			}
+			if lang.appgallery == "" {
+				notTaken("AppGallery", lang)
+				continue
+			}
+			page, err := androidPage(root, loc)
+			if err != nil {
+				return nil, err
+			}
+			notes, err := releaseNote(root, loc, code)
+			if err != nil {
+				return nil, err
+			}
+			icon := androidImages(root, loc, "icon")
+			if len(icon) == 0 {
+				icon = androidImages(root, "en-US", "icon")
+			}
+			// AppGallery's Android app is a phone app: its API has no
+			// tablet or TV device type.
+			p := galleryPage{lang: lang.appgallery, name: page.Title, brief: page.Short, desc: plainText(page.Full), notes: notes,
+				shots: map[int][]string{galleryPhone: androidImages(root, loc, "phoneScreenshots")}}
+			if len(icon) == 1 {
+				p.icon = icon[0]
+			}
+			out = append(out, p)
+		}
+		return out, nil
 	}
-	if err := json.Unmarshal(b, &c); err != nil || c.ID == "" || c.Secret == "" {
-		return "", "", fmt.Errorf("%s has no client_id and client_secret", file)
+	codes, err := harmonyCodes(root)
+	if err != nil {
+		return nil, err
 	}
-	return c.ID, c.Secret, nil
+	if len(codes) == 0 {
+		return nil, fmt.Errorf("no HarmonyOS page under %s", harmonyPages)
+	}
+	for _, c := range codes {
+		page, err := harmonyPage(root, c)
+		if err != nil {
+			return nil, err
+		}
+		lang, _ := byAppGallery(c)
+		notes, err := releaseNote(root, lang.play, code)
+		if err != nil {
+			return nil, err
+		}
+		p := galleryPage{lang: c, name: page.Title, brief: page.Short, desc: plainText(page.Full), notes: notes,
+			shots: map[int][]string{galleryPhone: harmonyImages(root, c, "phoneScreenshots"), galleryWatch: harmonyImages(root, c, "watchScreenshots")}}
+		if icon := harmonyImages(root, c, "icon"); len(icon) == 1 {
+			p.icon = icon[0]
+		}
+		out = append(out, p)
+	}
+	return out, nil
+}
+
+// galleryKey is the Service Account's key file, as AppGallery Connect gives it.
+type galleryKey struct {
+	KeyID      string `json:"key_id"`
+	PrivateKey string `json:"private_key"`
+	SubAccount string `json:"sub_account"`
 }
 
 type gallery struct {
-	clientID, token string
+	token string
+}
+
+// galleryAudience is the JWT's aud, as Huawei's "Getting Started" sets it.
+const galleryAudience = "https://oauth-login.cloud.huawei.com/oauth2/v3/token"
+
+// newGallery signs a Service Account token: a JWT signed with the key's
+// private key by PS256, for an hour, sent as the bearer token as it is.
+func newGallery(file string) (*gallery, error) {
+	var raw []byte
+	if file != "" {
+		b, err := os.ReadFile(file)
+		if err != nil {
+			return nil, err
+		}
+		raw = b
+	} else {
+		v, err := env("APPGALLERY_SERVICE_ACCOUNT")
+		if err != nil {
+			return nil, err
+		}
+		raw = []byte(v)
+	}
+	var k galleryKey
+	if err := json.Unmarshal(raw, &k); err != nil || k.KeyID == "" || k.PrivateKey == "" || k.SubAccount == "" {
+		return nil, errors.New("not an AppGallery Service Account key: key_id, private_key or sub_account missing")
+	}
+	block, _ := pem.Decode([]byte(k.PrivateKey))
+	if block == nil {
+		return nil, errors.New("the Service Account's private_key is not PEM")
+	}
+	parsed, err := x509.ParsePKCS8PrivateKey(block.Bytes)
+	if err != nil {
+		return nil, fmt.Errorf("the Service Account's private_key: %w", err)
+	}
+	priv, ok := parsed.(*rsa.PrivateKey)
+	if !ok {
+		return nil, errors.New("the Service Account's private_key is not RSA")
+	}
+	now := time.Now().Unix()
+	enc := func(v any) string {
+		b, _ := json.Marshal(v)
+		return base64.RawURLEncoding.EncodeToString(b)
+	}
+	unsigned := enc(map[string]string{"kid": k.KeyID, "typ": "JWT", "alg": "PS256"}) + "." +
+		enc(map[string]any{"aud": galleryAudience, "iss": k.SubAccount, "iat": now, "exp": now + 3600})
+	sum := sha256.Sum256([]byte(unsigned))
+	sig, err := rsa.SignPSS(rand.Reader, priv, crypto.SHA256, sum[:], &rsa.PSSOptions{SaltLength: rsa.PSSSaltLengthEqualsHash})
+	if err != nil {
+		return nil, err
+	}
+	return &gallery{token: unsigned + "." + base64.RawURLEncoding.EncodeToString(sig)}, nil
 }
 
 // galleryRet is the result every answer carries.
@@ -132,24 +273,6 @@ type galleryRet struct {
 	} `json:"ret"`
 }
 
-func (g *gallery) auth(secret string) error {
-	var t struct {
-		AccessToken string `json:"access_token"`
-		galleryRet
-	}
-	err := sendJSON("POST", galleryAPI+"/oauth2/v1/token", map[string]string{
-		"grant_type": "client_credentials", "client_id": g.clientID, "client_secret": secret,
-	}, nil, &t)
-	if err != nil {
-		return err
-	}
-	if t.AccessToken == "" {
-		return fmt.Errorf("no access_token: %d %s", t.Ret.Code, t.Ret.Msg)
-	}
-	g.token = t.AccessToken
-	return nil
-}
-
 // call makes one request of the Publishing API and decodes its answer into
 // out; a ret.code other than 0 is an error, unless anyRet (app-submit's retries).
 func (g *gallery) call(what, method, path string, query url.Values, body any, out any, anyRet ...bool) (galleryRet, error) {
@@ -158,7 +281,7 @@ func (g *gallery) call(what, method, path string, query url.Values, body any, ou
 		u += "?" + query.Encode()
 	}
 	var raw json.RawMessage
-	err := sendJSON(method, u, body, map[string]string{"client_id": g.clientID, "Authorization": "Bearer " + g.token}, &raw)
+	err := sendJSON(method, u, body, map[string]string{"Authorization": "Bearer " + g.token}, &raw)
 	var ret galleryRet
 	if err == nil {
 		if err = json.Unmarshal(raw, &ret); err == nil && out != nil {
@@ -185,7 +308,7 @@ func (g *gallery) appID(pkg string) (string, error) {
 		return "", err
 	}
 	if len(a.AppIDs) != 1 || a.AppIDs[0].Value == "" {
-		return "", fmt.Errorf("AppGallery has %d apps %s for this API client: create it in AppGallery Connect", len(a.AppIDs), pkg)
+		return "", fmt.Errorf("AppGallery has %d apps %s that this Service Account reaches: create it in AppGallery Connect, or give the account the app", len(a.AppIDs), pkg)
 	}
 	return a.AppIDs[0].Value, nil
 }
@@ -238,51 +361,42 @@ func (g *gallery) bind(what, app string, info map[string]any) error {
 	return err
 }
 
-func (g *gallery) publish(root, app, pkgFile string, listing, submit bool) error {
+func (g *gallery) publish(root, app, pkgFile string, pages []galleryPage, cfg storeConfig) error {
 	if _, err := os.Stat(pkgFile); err != nil {
 		return err
 	}
-	_, code, err := version(root)
-	if err != nil {
-		return err
-	}
-	locales, err := androidLocales(root)
-	if err != nil {
-		return err
-	}
 	// The pictures first: binding them resets the language's texts.
-	if listing {
-		for _, loc := range locales {
-			files := androidImages(root, loc, "icon")
-			if len(files) == 0 {
-				files = androidImages(root, "en-US", "icon")
+	for _, p := range pages {
+		if p.icon != "" {
+			id, err := g.upload(app, p.icon)
+			if err != nil {
+				return err
 			}
-			if len(files) == 1 {
-				id, err := g.upload(app, files[0])
-				if err != nil {
-					return err
-				}
-				if err := g.bind("the icon in "+loc, app, map[string]any{
-					"lang": loc, "fileType": galleryIcon,
-					"files": []map[string]string{{"fileName": filepath.Base(files[0]), "fileDestUrl": id}},
-				}); err != nil {
-					return err
-				}
+			if err := g.bind("the icon in "+p.lang, app, map[string]any{
+				"lang": p.lang, "fileType": galleryIcon,
+				"files": []map[string]string{{"fileName": filepath.Base(p.icon), "fileDestUrl": id}},
+			}); err != nil {
+				return err
 			}
+		}
+		for _, device := range []int{galleryPhone, galleryWatch} {
 			var shots []map[string]string
-			for _, f := range androidImages(root, loc, "phoneScreenshots") {
+			for _, f := range p.shots[device] {
 				id, err := g.upload(app, f)
 				if err != nil {
 					return err
 				}
 				shots = append(shots, map[string]string{"fileName": filepath.Base(f), "fileDestUrl": id})
 			}
-			if len(shots) > 0 {
-				if err := g.bind("the screenshots in "+loc, app, map[string]any{
-					"lang": loc, "fileType": galleryScreenshots, "imgShowType": 0, "files": shots,
-				}); err != nil {
-					return err
-				}
+			if len(shots) == 0 {
+				continue
+			}
+			info := map[string]any{"lang": p.lang, "fileType": galleryScreenshots, "imgShowType": 0, "files": shots}
+			if len(p.shots[galleryWatch]) > 0 {
+				info["deviceType"] = device // an app of several device types names each
+			}
+			if err := g.bind(fmt.Sprintf("the screenshots (device type %d) in %s", device, p.lang), app, info); err != nil {
+				return err
 			}
 		}
 	}
@@ -297,46 +411,110 @@ func (g *gallery) publish(root, app, pkgFile string, listing, submit bool) error
 		return err
 	}
 	fmt.Printf("AppGallery's app %s: %s\n", app, filepath.Base(pkgFile))
-	for _, loc := range locales {
-		notes, err := releaseNote(root, loc, code)
-		if err != nil {
-			return err
+	for _, p := range pages {
+		info := map[string]string{"lang": p.lang, "appName": p.name, "briefInfo": p.brief, "appDesc": p.desc}
+		if p.notes != "" {
+			info["newFeatures"] = p.notes
 		}
-		info := map[string]string{"lang": loc}
-		if notes != "" {
-			info["newFeatures"] = notes
-		}
-		if listing {
-			page, err := androidPage(root, loc)
-			if err != nil {
-				return err
-			}
-			info["appName"], info["briefInfo"], info["appDesc"] = page.Title, page.Short, plainText(page.Full)
-		}
-		if len(info) == 1 {
-			continue
-		}
-		if _, err := g.call("the texts in "+loc, "PUT", "/publish/v2/app-language-info", url.Values{"appId": {app}}, info, nil); err != nil {
+		if _, err := g.call("the texts in "+p.lang, "PUT", "/publish/v2/app-language-info", url.Values{"appId": {app}}, info, nil); err != nil {
 			return err
 		}
 	}
-	if !submit {
-		fmt.Println("AppGallery: not submitted; submit the version in AppGallery Connect")
+	if cfg.Release == "manual" {
+		fmt.Println("AppGallery: everything is bound; release = manual, so a person submits the version in AppGallery Connect")
 		return nil
 	}
-	return g.submit(app)
+	notes, err := reviewerNotes(root)
+	if err != nil {
+		return err
+	}
+	return g.submit(app, cfg, notes)
+}
+
+// reviewerNotes is the note for AppGallery's reviewers (10 to 300
+// characters), if the pages have one.
+func reviewerNotes(root string) (string, error) {
+	p := filepath.Join(root, storeTexts, "en-US", "reviewer_notes.txt")
+	if !exists(p) {
+		return "", nil
+	}
+	return text(p)
+}
+
+// plan prints what a run would change on the app's page, and writes nothing.
+func (g *gallery) plan(app, pkgFile string, pages []galleryPage) error {
+	if _, err := os.Stat(pkgFile); err != nil {
+		return err
+	}
+	var info struct {
+		Languages []struct {
+			Lang        string `json:"lang"`
+			AppName     string `json:"appName"`
+			AppDesc     string `json:"appDesc"`
+			BriefInfo   string `json:"briefInfo"`
+			NewFeatures string `json:"newFeatures"`
+			IntroPic    string `json:"introPic"`
+		} `json:"languages"`
+	}
+	if _, err := g.call("the app's page", "GET", "/publish/v2/app-info", url.Values{"appId": {app}}, nil, &info); err != nil {
+		return err
+	}
+	have := map[string]int{}
+	for i, l := range info.Languages {
+		have[l.Lang] = i
+	}
+	for _, p := range pages {
+		i, ok := have[p.lang]
+		if !ok {
+			fmt.Printf("AppGallery %s: a new language\n", p.lang)
+			continue
+		}
+		l := info.Languages[i]
+		for _, f := range []struct{ name, have, want string }{
+			{"name", l.AppName, p.name}, {"brief introduction", l.BriefInfo, p.brief},
+			{"introduction", l.AppDesc, p.desc}, {"\"What's new\"", l.NewFeatures, p.notes},
+		} {
+			if f.have != f.want {
+				fmt.Printf("AppGallery %s: the %s changes (%d → %d characters)\n", p.lang, f.name, chars(f.have), chars(f.want))
+			}
+		}
+		n := 0
+		if l.IntroPic != "" {
+			n = len(strings.Split(l.IntroPic, ","))
+		}
+		fmt.Printf("AppGallery %s: %d screenshots there, %d from the page would replace them\n", p.lang, n, len(p.shots[galleryPhone])+len(p.shots[galleryWatch]))
+	}
+	fmt.Printf("would upload %s and bind it\ndry run: nothing was written to AppGallery\n", filepath.Base(pkgFile))
+	return nil
 }
 
 // submit asks for review, again while AppGallery still parses the package.
-func (g *gallery) submit(app string) error {
+func (g *gallery) submit(app string, cfg storeConfig, remark string) error {
+	q := url.Values{"appId": {app}, "releaseType": {"1"}}
+	if remark != "" {
+		q.Set("remark", remark)
+	}
+	var body any
+	if cfg.Release == "staged" {
+		now := time.Now().UTC()
+		q.Set("releaseType", "3")
+		body = map[string]string{
+			"phasedReleaseStartTime":   now.Format("2006-01-02T15:04:05-0700"),
+			"phasedReleaseEndTime":     now.AddDate(0, 0, 7).Format("2006-01-02T15:04:05-0700"),
+			"phasedReleasePercent":     strconv.FormatFloat(cfg.Percent, 'f', 2, 64),
+			"phasedReleaseDescription": "Staged release",
+		}
+	}
 	for try := 1; ; try++ {
-		ret, err := g.call("the submission", "POST", "/publish/v2/app-submit", url.Values{"appId": {app}, "releaseType": {"1"}}, nil, nil, true)
+		ret, err := g.call("the submission", "POST", "/publish/v2/app-submit", q, body, nil, true)
 		if err != nil {
 			return err
 		}
 		switch {
 		case ret.Ret.Code == 0:
-			fmt.Println("AppGallery has the version for review; it is released when it passes.")
+			fmt.Printf("AppGallery has the version for review; once it passes: %s.\n", map[string]string{
+				"at-once": "it is released", "staged": fmt.Sprintf("it goes to %v%% of users", cfg.Percent),
+			}[cfg.Release])
 			return nil
 		case !parsing(ret):
 			return fmt.Errorf("the submission: AppGallery refused: %d %s", ret.Ret.Code, ret.Ret.Msg)

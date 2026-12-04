@@ -1011,8 +1011,9 @@ jobs:
     # and the store page (texts and pictures) of apps/android/app/fastlane (tools/stores;
     # docs/maintainers/maintaining.md, "Google Play"). A release only, not a pre-release:
     # a pre-release's version code is the release's too, and Google Play takes each
-    # version code once. Moving to a wider track stays in Play Console, and a release
-    # leaves Google Play out when apps/stores-skip.txt names play.
+    # version code once. apps/stores.toml names the testing track and the release mode,
+    # and may turn Google Play off; with write = false the job only compares (-dry-run).
+    # Production is the owner's run of stores.yml (stores play -promote), never this job.
     if: github.event_name == 'push' && github.ref_type == 'tag' && !contains(github.ref_name, '-')
     needs: [release]
     runs-on: ubuntu-latest
@@ -1030,9 +1031,14 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false # a release builds from scratch
-      - name: send the bundles and the store page to the internal testing track
+      - name: what apps/stores.toml says of Google Play
+        id: setting
+        run: go run ./tools/stores setting play
+      - name: send the bundles and the store page to the testing track
+        if: steps.setting.outputs.enabled == 'true'
         env:
           SERVICE_ACCOUNT_JSON: ${{ secrets.CBB_PLAY_SERVICE_ACCOUNT_JSON }}
+          WRITE: ${{ steps.setting.outputs.write }}
         run: |
           if [ -z "$SERVICE_ACCOUNT_JSON" ]; then
             echo "::warning::no CBB_PLAY_SERVICE_ACCOUNT_JSON in the secrets; the bundles go to Google Play by hand"
@@ -1042,7 +1048,9 @@ jobs:
           key=$RUNNER_TEMP/play-service-account.json
           trap 'rm -f "$key"' EXIT
           printf '%s' "$SERVICE_ACCOUNT_JSON" >"$key"
-          go run ./tools/stores play -key "$key" -track internal \
+          set --
+          [ "$WRITE" = true ] || set -- -dry-run
+          go run ./tools/stores play -key "$key" "$@" \
             "$RUNNER_TEMP/play/cbb-play-$version.aab" "$RUNNER_TEMP/play/cbb-wear-play-$version.aab"
 
   docker:

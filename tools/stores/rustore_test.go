@@ -71,6 +71,16 @@ func (f *fakeRuStore) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	p := strings.TrimPrefix(r.URL.Path, "/public/")
 	switch {
+	case r.Method == "GET" && p == "v1/application/tools.cbb/version":
+		if r.URL.Query().Get("versionStatuses") != "ACTIVE,PARTIAL_ACTIVE" {
+			f.ok(w, map[string]any{"content": []any{}})
+			return
+		}
+		f.ok(w, map[string]any{"content": []map[string]any{{"versionId": 4000, "versionStatus": "ACTIVE"}}})
+	case r.Method == "GET" && p == "v2/application/tools.cbb/version/4000":
+		f.ok(w, map[string]any{"versionId": 4000, "appName": "CBB: Connect Beyond Borders", "shortDescription": "Old words", "fullDescription": "How\n• One & two."})
+	case r.Method == "GET" && p == "v2/application/tools.cbb/version/4000/image/screenshot":
+		f.ok(w, map[string]any{"content": []map[string]any{{"id": 1, "orientation": "PORTRAIT", "type": "SCREENSHOT"}}})
 	case r.Method == "POST" && p == "v1/application/tools.cbb/version":
 		_ = json.NewDecoder(r.Body).Decode(&f.draft)
 		f.log = append(f.log, "draft")
@@ -119,7 +129,7 @@ func (f *fakeRuStore) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.log = append(f.log, "aab "+file())
 		f.ok(w, nil)
 	case r.Method == "POST" && p == "v1/application/tools.cbb/version/4242/commit":
-		f.log = append(f.log, "commit")
+		f.log = append(f.log, strings.TrimSuffix("commit "+r.URL.RawQuery, " "))
 		f.ok(w, nil)
 	default:
 		w.WriteHeader(http.StatusNotFound)
@@ -160,7 +170,7 @@ func setupRuStore(t *testing.T) *fakeRuStore {
 
 func TestRuStoreKeyCheck(t *testing.T) {
 	f := setupRuStore(t)
-	if err := rustoreCommand([]string{"-check"}); err != nil {
+	if err := rustoreCommand([]string{"-root", repoPages(t), "-check"}); err != nil {
 		t.Fatal(err)
 	}
 	if strings.Join(f.log, "\n") != "auth 1275328" {
@@ -203,7 +213,7 @@ func TestRuStoreWrongKey(t *testing.T) {
 	setupRuStore(t)
 	_, other := rustoreKey(t)
 	t.Setenv("RUSTORE_KEY", other)
-	err := rustoreCommand([]string{"-check"})
+	err := rustoreCommand([]string{"-root", repoPages(t), "-check"})
 	if err == nil || !strings.Contains(err.Error(), "Signature encode error") {
 		t.Fatalf("err %v", err)
 	}
@@ -220,5 +230,60 @@ func TestRuStoreNeedsWhatsNew(t *testing.T) {
 	}
 	if strings.Contains(strings.Join(f.log, " "), "draft") {
 		t.Fatalf("a draft without \"What's new\": %v", f.log)
+	}
+}
+
+// apps/stores.toml's release mode and update priority, the TV texts and the
+// note for moderators reach the draft and the commit.
+func TestRuStoreDraftSettings(t *testing.T) {
+	f := setupRuStore(t)
+	root := repoPages(t)
+	write(t, filepath.Join(root, configFile), strings.Replace(testConfig, "[rustore]\nenabled = true\nwrite = true\nrelease = \"at-once\"",
+		"[rustore]\nenabled = true\nwrite = true\nrelease = \"staged\"\npercent = 25\nupdate-priority = 3", 1))
+	write(t, filepath.Join(root, storeTexts, "ru-RU", "tv_short_description.txt"), "One clipboard on the TV\n")
+	write(t, filepath.Join(root, storeTexts, "ru-RU", "moderator_notes.txt"), "Pair two devices by the QR code.\n")
+	aab := write(t, filepath.Join(t.TempDir(), "cbb.aab"), "bundle")
+	if err := rustoreCommand([]string{"-root", root, aab}); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.log[len(f.log)-1]; got != "commit priorityUpdate=3" {
+		t.Errorf("commit %q", got)
+	}
+	var d map[string]any
+	raw, _ := rustoreDraft(root, 604, storeConfig{Release: "staged", Percent: 25})
+	_ = json.Unmarshal(raw, &d)
+	for k, want := range map[string]any{
+		"publishType": "INSTANTLY", "partialValue": 25.0, "shortDescriptionTv": "One clipboard on the TV",
+		"fullDescriptionTv": "How\n• One & two.", "whatsNewTv": "0.6.4 in ru-RU.", "moderInfo": "Pair two devices by the QR code.",
+	} {
+		if d[k] != want {
+			t.Errorf("%s = %v, want %v", k, d[k], want)
+		}
+	}
+	if f.draft["publishType"] != "INSTANTLY" || f.draft["shortDescriptionTv"] != "One clipboard on the TV" {
+		t.Errorf("draft %v", f.draft)
+	}
+	raw, _ = rustoreDraft(root, 604, storeConfig{Release: "manual"})
+	d = nil
+	_ = json.Unmarshal(raw, &d)
+	if _, ok := d["partialValue"]; d["publishType"] != "MANUAL" || ok {
+		t.Errorf("manual %v", d)
+	}
+}
+
+// A dry run reads the version on sale and writes nothing.
+func TestRuStoreDryRun(t *testing.T) {
+	f := setupRuStore(t)
+	root := repoPages(t)
+	aab := write(t, filepath.Join(t.TempDir(), "cbb.aab"), "bundle")
+	if err := rustoreCommand([]string{"-root", root, "-dry-run", aab}); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(f.log, ","); got != "auth 1275328" {
+		t.Fatalf("calls %s", got)
+	}
+	write(t, filepath.Join(root, configFile), strings.Replace(testConfig, "[rustore]\nenabled = true\nwrite = true", "[rustore]\nenabled = true\nwrite = false", 1))
+	if err := rustoreCommand([]string{"-root", root, aab}); err == nil || !strings.Contains(err.Error(), "no first real run") {
+		t.Fatalf("err %v", err)
 	}
 }

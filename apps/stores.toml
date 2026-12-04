@@ -1,0 +1,46 @@
+# What each release does in each store (tools/stores; docs/maintainers/maintaining.md,
+# "Publishing to the stores"). The release pull request edits this file, so the tag's
+# commit says which stores that release reaches and how. `go run ./tools/stores check`
+# fails when a store is missing or a setting is wrong; the code has no defaults.
+#
+#   enabled          this release reaches the store; reason says why not
+#   write            the owner's first real run passed; until then a published release
+#                    only compares (-dry-run), and the owner runs the first write
+#                    (the stores workflow, first-write)
+#   release          after the store approves: "manual" (a person releases it),
+#                    "at-once", or "staged" (percent of users first)
+#   percent          a staged release's share (RuStore: 5, 10, 25, 50 or 75;
+#                    the App Store's staged release is Apple's 7-day phased release)
+#   track            Google Play only: internal, alpha or beta; production only by
+#                    `stores play -promote`, on the owner's word
+#   update-priority  Google Play and RuStore: 0 to 5
+
+[play]
+enabled = true
+write = false
+track = "internal"
+release = "at-once" # internal testing; production stays the owner's word
+update-priority = 0
+
+[rustore]
+enabled = true
+write = false
+release = "manual"
+update-priority = 0
+
+[appgallery]
+enabled = true
+write = false
+release = "manual"
+
+[harmony]
+enabled = false
+reason = "AppGallery's API for HarmonyOS apps is not confirmed: by hand until a check and a dry run against it pass"
+write = false
+release = "manual"
+
+[appstore]
+enabled = false
+reason = "no Apple Watch screenshots yet, which Apple requires for an app with a watch app"
+write = false
+release = "manual"

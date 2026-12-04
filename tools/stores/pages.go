@@ -42,22 +42,19 @@ const (
 	versionFile = "apps/android/version.properties"
 )
 
-// appStoreNotes maps an App Store locale to the Android locale whose
-// changelogs give its "What's new": every store reads the same release notes.
-var appStoreNotes = map[string]string{
-	"en-US": "en-US", "ru": "ru-RU", "es-ES": "es-ES", "zh-Hans": "zh-CN",
-	"ar-SA": "ar", "he": "iw-IL", "hi": "hi-IN",
-}
-
-// The stores' limits on texts, in characters, from their API references.
+// The stores' limits on texts, in characters, from their API references;
+// Apple counts the keywords and App Review's notes in bytes ("Platform
+// version information" in App Store Connect Help).
 const (
-	playTitle, playShort, playFull, playNotes      = 30, 80, 4000, 500
-	rustoreName, rustoreShort, rustoreFull         = 50, 80, 4000
-	rustoreNotes                                   = 5000
-	galleryName, galleryBrief, galleryDesc         = 64, 80, 8000
-	galleryNotes                                   = 500
-	ascName, ascSubtitle, ascDesc, ascPromo, ascKW = 30, 30, 4000, 170, 100
-	ascNotes                                       = 4000
+	playTitle, playShort, playFull, playNotes = 30, 80, 4000, 500
+	rustoreName, rustoreShort, rustoreFull    = 50, 80, 4000
+	rustoreNotes, rustoreModerator            = 5000, 180
+	galleryName, galleryBrief, galleryDesc    = 64, 80, 8000
+	galleryNotes                              = 500
+	galleryRemarkMin, galleryRemarkMax        = 10, 300
+	ascName, ascSubtitle, ascDesc, ascPromo   = 30, 30, 4000, 170
+	ascNotes                                  = 4000
+	ascKeywordBytes, ascReviewNoteBytes       = 100, 4000
 )
 
 // androidListing is one locale's page of the Android stores.

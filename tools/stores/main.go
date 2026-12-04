@@ -6,14 +6,20 @@
 // "Publishing to the stores"):
 //
 //	stores check                          the store pages, without a network
-//	stores play -key KEY.json [-track internal] PHONE.aab [WEAR.aab]
+//	stores setting STORE                  apps/stores.toml's word on STORE, for a workflow
+//	stores play [-key KEY.json] PHONE.aab [WEAR.aab]
+//	stores play [-key KEY.json] -promote production [-percent N]
 //	stores rustore [-check] [BUNDLE]
-//	stores appgallery [-check] [-package ID] [-listing=false] [-submit=false] [PACKAGE]
-//	stores appstore [-check] -version X.Y.Z -build N [-submit] [-release after-approval]
+//	stores appgallery [-check] [-package ID] [PACKAGE]
+//	stores appstore [-check] -version X.Y.Z -build N [-submit]
 //
-// A release leaves a store out when apps/stores-skip.txt at its tag names it
-// (play, rustore, appgallery, harmony, appstore), or -skip does: the command
-// then says so and ends without an error.
+// apps/stores.toml at the release's tag says, for each store (play, rustore,
+// appgallery, harmony, appstore), whether the release reaches it, whether the
+// tool may write there yet, and what happens once the store approves it; -skip
+// leaves a store out of one run. The file has no defaults: a store or a
+// setting it lacks is an error. Every store command takes -dry-run, which
+// reads the store and prints what a run would change, writing nothing; a
+// store with write = false takes only a dry run, or the owner's -first-write.
 //
 // Each store gets the bundle or build, the texts in every language the pages
 // have, the pictures, the version's "What's new", and is asked to review the
@@ -28,19 +34,21 @@ import (
 	"flag"
 	"fmt"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 )
 
 const usage = `usage:
   stores check [-root DIR]
-  stores skipped [-root DIR] STORE   (prints yes or no; sets skipped=true|false in $GITHUB_OUTPUT)
-  every store command also takes -skip STORE,... (and reads apps/stores-skip.txt)
-  stores play -key KEY.json [-package ID] [-track internal] [-listing=false] [-root DIR] PHONE.aab [WEAR.aab]
+  stores setting [-root DIR] STORE   (prints and sets in $GITHUB_OUTPUT: enabled=true|false, write=true|false)
+  every store command reads apps/stores.toml and takes -dry-run, -first-write and -skip STORE,...
+  stores play [-key KEY.json] [-check] [-package ID] [-listing=false] [-root DIR] PHONE.aab [WEAR.aab]
+  stores play [-key KEY.json] -promote production [-percent N] [-root DIR]   (by hand: Google Play's production)
   stores rustore [-check] [-package ID] [-root DIR] [BUNDLE]
-  stores appgallery [-check] [-package ID] [-credentials FILE] [-listing=false] [-submit=false] [-root DIR] [PACKAGE]
-  stores appstore [-check] [-bundle-id ID] -version X.Y.Z -build N [-submit] [-release after-approval|manual] [-root DIR]`
+  stores appgallery [-check] [-key FILE] [-package tools.cbb|tools.cbb.ark] [-root DIR] [PACKAGE]
+  stores appstore [-check] [-bundle-id ID] -version X.Y.Z -build N [-submit] [-root DIR]
+  keys: play $PLAY_ACCESS_TOKEN or -key; rustore $RUSTORE_KEY_ID, $RUSTORE_KEY;
+        appgallery $APPGALLERY_SERVICE_ACCOUNT or -key; appstore $ASC_KEY, $ASC_KEY_ID, $ASC_ISSUER_ID`
 
 func main() {
 	if len(os.Args) < 2 {
@@ -51,8 +59,8 @@ func main() {
 	switch os.Args[1] {
 	case "check":
 		err = checkCommand(os.Args[2:])
-	case "skipped":
-		err = skippedCommand(os.Args[2:])
+	case "setting":
+		err = settingCommand(os.Args[2:])
 	case "play":
 		err = playCommand(os.Args[2:])
 	case "rustore":
@@ -102,9 +110,9 @@ func checkCommand(args []string) error {
 	if err := parse(fs, args); err != nil {
 		return err
 	}
-	problems := checkPages(*root)
-	if _, err := readSkips(*root); err != nil {
-		problems = append(problems, err.Error())
+	problems, notes := checkAll(*root)
+	for _, n := range notes {
+		fmt.Println("note:", n)
 	}
 	if len(problems) > 0 {
 		return errors.New("the store pages have problems:\n  " + strings.Join(problems, "\n  "))
@@ -122,104 +130,34 @@ func env(name string) (string, error) {
 	return v, nil
 }
 
-// skipFile lists the stores a release leaves out, one a line: the store's
-// name, then why; # starts a comment. The release pull request edits it, so
-// the tag's commit says which stores that release reaches.
-const skipFile = "apps/stores-skip.txt"
-
-// storeNames are the stores this tool reaches, as skipFile and -skip name them.
-var storeNames = []string{"play", "rustore", "appgallery", "harmony", "appstore"}
-
-// skipped tells whether this release leaves the store out, by skipFile or
-// by -skip (a comma-separated list), and why.
-func skipped(root, store, flagList string) (bool, string, error) {
-	for _, s := range strings.Split(flagList, ",") {
-		if strings.TrimSpace(s) == store {
-			return true, "-skip " + flagList, nil
-		}
-	}
-	list, err := readSkips(root)
-	if err != nil {
-		return false, "", err
-	}
-	why, ok := list[store]
-	return ok, why, nil
-}
-
-// readSkips reads skipFile: store → why. No file leaves out nothing.
-func readSkips(root string) (map[string]string, error) {
-	data, err := os.ReadFile(filepath.Join(root, skipFile))
-	if errors.Is(err, os.ErrNotExist) {
-		return map[string]string{}, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	out := map[string]string{}
-	for i, l := range strings.Split(string(data), "\n") {
-		l, _, _ = strings.Cut(l, "#")
-		name, why, _ := strings.Cut(strings.TrimSpace(l), " ")
-		if name == "" {
-			continue
-		}
-		if !slices.Contains(storeNames, name) {
-			return nil, fmt.Errorf("%s:%d: %q is no store; the stores are %s", skipFile, i+1, name, strings.Join(storeNames, ", "))
-		}
-		out[name] = strings.TrimSpace(why)
-	}
-	return out, nil
-}
-
-// skipNotice prints that the release leaves the store out, as a notice in GitHub Actions.
-func skipNotice(store, why string) {
-	msg := fmt.Sprintf("this release leaves out %s (%s)", store, why)
-	if os.Getenv("GITHUB_ACTIONS") == "true" {
-		fmt.Println("::notice::" + msg)
-		return
-	}
-	fmt.Println(msg)
-}
-
-// skippedCommand tells a workflow whether this release leaves STORE out,
-// before the job fetches what it would send.
-func skippedCommand(args []string) error {
-	fs := flags("skipped")
+// settingCommand tells a workflow whether this release reaches STORE and
+// whether it writes there, before the job fetches what it would send.
+func settingCommand(args []string) error {
+	fs := flags("setting")
 	root := fs.String("root", ".", "the repository")
 	if err := parse(fs, args); err != nil {
 		return err
 	}
 	if fs.NArg() != 1 || !slices.Contains(storeNames, fs.Arg(0)) {
-		return usageError("skipped takes one store: " + strings.Join(storeNames, ", "))
+		return usageError("setting takes one store: " + strings.Join(storeNames, ", "))
 	}
-	out, err := leftOut(*root, fs.Arg(0), "")
+	c, err := storeSetting(*root, fs.Arg(0))
 	if err != nil {
 		return err
 	}
-	answer := map[bool]string{true: "yes", false: "no"}[out]
-	fmt.Println(answer)
+	enabled := !leftOut(c, fs.Arg(0), "")
+	out := fmt.Sprintf("enabled=%t\nwrite=%t\n", enabled, enabled && c.Write)
+	fmt.Print(out)
 	if file := os.Getenv("GITHUB_OUTPUT"); file != "" {
 		f, err := os.OpenFile(file, os.O_APPEND|os.O_WRONLY, 0)
 		if err != nil {
 			return err
 		}
-		if _, err := fmt.Fprintf(f, "skipped=%t\n", out); err != nil {
+		if _, err := f.WriteString(out); err != nil {
 			_ = f.Close()
 			return err
 		}
 		return f.Close()
 	}
 	return nil
-}
-
-// leftOut checks skipFile and -skip for the store; true when the command ends here.
-func leftOut(root, store, flagList string) (bool, error) {
-	skip, why, err := skipped(root, store, flagList)
-	if err != nil || !skip {
-		return false, err
-	}
-	if why == "" {
-		why = "no reason given"
-	}
-	skipNotice(store, why)
-	return true, nil
 }

@@ -49,25 +49,54 @@ func checkPages(root string) []string {
 	hasRU := false
 	for _, l := range pages {
 		where := filepath.Join(androidPages, l.Locale)
+		lang, err := byPlay(l.Locale)
+		if err != nil {
+			bad("%s: %v", where, err)
+			continue
+		}
 		tooLong(where+"/title.txt", l.Title, playTitle, "Google Play")
 		tooLong(where+"/short_description.txt", l.Short, playShort, "Google Play")
 		tooLong(where+" description", l.Full, playFull, "Google Play")
-		tooLong(where+" description as plain text", plainText(l.Full), galleryDesc, "AppGallery")
-		tooLong(where+"/title.txt", l.Title, galleryName, "AppGallery")
-		tooLong(where+"/short_description.txt", l.Short, galleryBrief, "AppGallery")
+		for _, s := range []struct{ file, text string }{{"title.txt", l.Title}, {"short_description.txt", l.Short}, {"description", l.Full}} {
+			problems = append(problems, precheck("play", where+"/"+s.file, s.text)...)
+			if lang.appgallery != "" {
+				problems = append(problems, precheck("appgallery", where+"/"+s.file, s.text)...)
+			}
+			if lang.rustore {
+				problems = append(problems, precheck("rustore", where+"/"+s.file, s.text)...)
+			}
+		}
+		if lang.appgallery != "" {
+			tooLong(where+" description as plain text", plainText(l.Full), galleryDesc, "AppGallery")
+			tooLong(where+"/title.txt", l.Title, galleryName, "AppGallery")
+			tooLong(where+"/short_description.txt", l.Short, galleryBrief, "AppGallery")
+		}
 		notes, err := releaseNote(root, l.Locale, code)
 		if err != nil {
 			bad("%v", err)
 		}
-		tooLong(fmt.Sprintf("%s/changelogs/%d.txt", where, code), notes, min(playNotes, galleryNotes), "Google Play and AppGallery")
-		if l.Locale == "ru-RU" {
+		// One "What's new" goes to every store that takes the language: it
+		// fits the tightest of them.
+		limit, takers := playNotes, []string{"Google Play"}
+		if lang.appgallery != "" {
+			limit, takers = min(limit, galleryNotes), append(takers, "AppGallery")
+		}
+		if lang.rustore {
+			limit, takers = min(limit, rustoreNotes), append(takers, "RuStore")
+		}
+		if lang.appstore != "" && exists(filepath.Join(root, iosPages, lang.appstore)) {
+			limit, takers = min(limit, ascNotes), append(takers, "the App Store")
+			problems = append(problems, precheck("appstore", fmt.Sprintf("%s/changelogs/%d.txt", where, code), notes)...)
+		}
+		if notes == "" {
+			bad("%s/changelogs/%d.txt is missing: the release's \"What's new\" in %s, which %s show", where, code, lang.name, strings.Join(takers, ", "))
+		}
+		tooLong(fmt.Sprintf("%s/changelogs/%d.txt", where, code), notes, limit, strings.Join(takers, ", ")+" (the tightest)")
+		if lang.rustore {
 			hasRU = true
 			tooLong(where+"/title.txt", l.Title, rustoreName, "RuStore")
 			tooLong(where+"/short_description.txt", l.Short, rustoreShort, "RuStore")
 			tooLong(where+" description as plain text", plainText(l.Full), rustoreFull, "RuStore")
-			if notes == "" {
-				bad("%s/changelogs/%d.txt is missing: RuStore's \"What's new\"", where, code)
-			}
 		}
 		for _, k := range androidKinds {
 			files := androidImages(root, l.Locale, k.kind)
@@ -111,6 +140,8 @@ func checkPages(root string) []string {
 	if _, err := text(filepath.Join(root, iosPages, "copyright.txt")); err != nil {
 		bad("%v", err)
 	}
+	// What concerns the App Store alone fails the check once it is on.
+	asc := storeProblems{store: "appstore", title: "the App Store", out: &problems}
 	for _, loc := range locales {
 		l, err := iosPage(root, loc)
 		if err != nil {
@@ -118,32 +149,133 @@ func checkPages(root string) []string {
 			continue
 		}
 		where := filepath.Join(iosPages, loc)
-		tooLong(where+"/name.txt", l.Name, ascName, "the App Store")
-		tooLong(where+"/subtitle.txt", l.Subtitle, ascSubtitle, "the App Store")
-		tooLong(where+"/description.txt", l.Description, ascDesc, "the App Store")
-		tooLong(where+"/promotional_text.txt", l.Promo, ascPromo, "the App Store")
-		tooLong(where+"/keywords.txt", l.Keywords, ascKW, "the App Store")
-		for _, u := range []string{l.SupportURL, l.MarketingURL, l.PrivacyURL} {
-			if u != "" && !strings.HasPrefix(u, "https://") {
-				bad("%s: %q is not an https address", where, u)
+		asc.tooLong(where+"/name.txt", l.Name, ascName)
+		asc.tooLong(where+"/subtitle.txt", l.Subtitle, ascSubtitle)
+		asc.tooLong(where+"/description.txt", l.Description, ascDesc)
+		asc.tooLong(where+"/promotional_text.txt", l.Promo, ascPromo)
+		if n := len(l.Keywords); n > ascKeywordBytes {
+			asc.bad("%s/keywords.txt: %d bytes, the App Store takes %d bytes", where, n, ascKeywordBytes)
+		}
+		for _, k := range strings.Split(l.Keywords, ",") {
+			if k = strings.TrimSpace(k); k != "" && chars(k) <= 2 {
+				asc.bad("%s/keywords.txt: %q, the App Store takes keywords of more than two characters", where, k)
 			}
 		}
-		android, ok := appStoreNotes[loc]
-		if !ok {
-			bad("%s: no Android locale gives its \"What's new\" (appStoreNotes in tools/stores)", where)
-		} else if notes, _ := releaseNote(root, android, code); notes != "" {
-			tooLong(fmt.Sprintf("%s/%s/changelogs/%d.txt", androidPages, android, code), notes, ascNotes, "the App Store")
+		for _, u := range []string{l.SupportURL, l.MarketingURL, l.PrivacyURL} {
+			if u != "" && !strings.HasPrefix(u, "https://") {
+				asc.bad("%s: %q is not an https address", where, u)
+			}
+		}
+		lang, err := byAppStore(loc)
+		if err != nil {
+			bad("%s: %v", where, err)
+			continue
+		}
+		for _, t := range []struct{ file, text string }{
+			{"name.txt", l.Name}, {"subtitle.txt", l.Subtitle}, {"description.txt", l.Description},
+			{"keywords.txt", l.Keywords}, {"promotional_text.txt", l.Promo},
+		} {
+			problems = append(problems, precheck("appstore", where+"/"+t.file, t.text)...)
+		}
+		if _, err := releaseNote(root, lang.play, code); err != nil {
+			bad("%v", err)
 		}
 		for _, s := range l.Sets {
 			if len(s.Files) > 10 {
-				bad("%s/%s/%s: %d screenshots, the App Store takes 10", iosShots, loc, s.Name, len(s.Files))
+				asc.bad("%s/%s/%s: %d screenshots, the App Store takes 10", iosShots, loc, s.Name, len(s.Files))
 			}
 			for _, f := range s.Files {
 				if hasAlpha(f) {
-					bad("%s: has transparency, which the App Store refuses in a screenshot", rel(root, f))
+					asc.bad("%s: has transparency, which the App Store refuses in a screenshot", rel(root, f))
 				}
 				if _, _, err := imageSize(f); err != nil {
 					bad("%v", err)
+				}
+			}
+		}
+	}
+	problems = append(problems, checkNotes(root)...)
+	return append(problems, checkHarmony(root, code)...)
+}
+
+// storeProblems collects what concerns one store only: checkAll makes it a
+// problem while the store is on, and a note while it is off.
+type storeProblems struct {
+	store, title string
+	out          *[]string
+}
+
+func (s storeProblems) bad(format string, a ...any) {
+	*s.out = append(*s.out, prechecked+s.store+" "+fmt.Sprintf(format, a...))
+}
+
+func (s storeProblems) tooLong(what, text string, limit int) {
+	if n := chars(text); n > limit {
+		s.bad("%s: %d characters, %s takes %d", what, n, s.title, limit)
+	}
+}
+
+// checkNotes checks the notes for each store's reviewers, and RuStore's TV
+// texts, which the pages may have.
+func checkNotes(root string) []string {
+	var problems []string
+	for _, n := range []struct {
+		file, store string
+		min, max    int
+		bytes       bool
+	}{
+		{reviewNotesFile, "App Review", 0, ascReviewNoteBytes, true},
+		{filepath.Join(storeTexts, "en-US", "reviewer_notes.txt"), "AppGallery's remark", galleryRemarkMin, galleryRemarkMax, false},
+		{filepath.Join(storeTexts, "ru-RU", "moderator_notes.txt"), "RuStore's moderInfo", 0, rustoreModerator, false},
+		{filepath.Join(storeTexts, "ru-RU", "tv_short_description.txt"), "RuStore's shortDescriptionTv", 1, rustoreShort, false},
+		{filepath.Join(storeTexts, "ru-RU", "tv_full_description.txt"), "RuStore's fullDescriptionTv", 1, rustoreFull, false},
+	} {
+		p := filepath.Join(root, n.file)
+		if !exists(p) {
+			continue
+		}
+		t, err := text(p)
+		if err != nil {
+			problems = append(problems, err.Error())
+			continue
+		}
+		size, unit := chars(plainText(t)), "characters"
+		if n.bytes {
+			size, unit = len(t), "bytes"
+		}
+		if size < n.min || size > n.max {
+			problems = append(problems, fmt.Sprintf("%s: %d %s, %s takes %d to %d", n.file, size, unit, n.store, max(n.min, 1), n.max))
+		}
+	}
+	return problems
+}
+
+// checkHarmony checks the HarmonyOS page against AppGallery's limits.
+func checkHarmony(root string, code int64) []string {
+	codes, err := harmonyCodes(root)
+	if err != nil {
+		return []string{err.Error()}
+	}
+	var problems []string
+	harmony := storeProblems{store: "harmony", title: "AppGallery", out: &problems}
+	for _, c := range codes {
+		where := filepath.Join(harmonyPages, c)
+		l, err := harmonyPage(root, c)
+		if err != nil {
+			problems = append(problems, fmt.Sprintf("%s: %v", where, err))
+			continue
+		}
+		for _, t := range []struct {
+			file, text string
+			limit      int
+		}{{"title.txt", l.Title, galleryName}, {"short_description.txt", l.Short, galleryBrief}, {"full_description.txt", plainText(l.Full), galleryDesc}} {
+			harmony.tooLong(where+"/"+t.file, t.text, t.limit)
+			problems = append(problems, precheck("harmony", where+"/"+t.file, t.text)...)
+		}
+		for _, kind := range []string{"icon", "phoneScreenshots", "watchScreenshots"} {
+			for _, f := range harmonyImages(root, c, kind) {
+				if _, _, err := imageSize(f); err != nil {
+					problems = append(problems, err.Error())
 				}
 			}
 		}

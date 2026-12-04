@@ -8,10 +8,15 @@ package main
 //
 // It gets a token with the API key, creates a draft of a new version with
 // the ru-RU page's name, descriptions (plain text) and "What's new" of the
-// version code, uploads the icon, replaces the screenshots (the phone's
-// standing, the tablet's and the TV's lying), uploads the bundle and sends
-// the draft to moderation; the version goes on sale as soon as it passes.
-// Creating a draft replaces one left by an earlier try. RuStore's API works
+// version code, the same texts for the Android TV app unless the page has
+// its own (tv_short_description.txt, tv_full_description.txt), and the note
+// for moderators (moderator_notes.txt), uploads the icon, replaces the
+// screenshots of each device type the page has (the phone's standing, the
+// tablet's and the TV's lying), uploads the bundle and sends the draft to
+// moderation with apps/stores.toml's update priority. Once it passes, the
+// release mode decides: "manual" waits for a person in RuStore Console,
+// "at-once" goes on sale, "staged" goes to a share of users. Creating a draft
+// replaces one left by an earlier try; -dry-run compares the version on sale. RuStore's API works
 // only once a version is on sale: the first goes up in RuStore Console, as
 // do the Aurora OS RPMs, which the API does not take.
 //
@@ -55,15 +60,27 @@ func rustoreCommand(args []string) error {
 	check := fs.Bool("check", false, "only get a token: the key works")
 	pkg := fs.String("package", "tools.cbb", "the application id")
 	root := fs.String("root", ".", "the repository, with the store pages")
+	dryRun := fs.Bool("dry-run", false, "read the version on sale and print what a run would change; write nothing")
+	firstWrite := fs.Bool("first-write", false, "write although apps/stores.toml has write = false: the owner's first real run")
 	skip := fs.String("skip", "", "stores this run leaves out, comma-separated")
 	if err := parse(fs, args); err != nil {
 		return err
 	}
-	if out, err := leftOut(*root, "rustore", *skip); out || err != nil {
+	cfg, err := storeSetting(*root, "rustore")
+	if err != nil {
 		return err
+	}
+	if !readOnly(*check, *dryRun) && leftOut(cfg, "rustore", *skip) {
+		return nil
 	}
 	if *check != (fs.NArg() == 0) || fs.NArg() > 1 {
 		return usageError("rustore takes one bundle, or -check")
+	}
+	write := false
+	if !*check {
+		if write, err = mayWrite(cfg, "rustore", *dryRun, *firstWrite); err != nil {
+			return err
+		}
 	}
 	keyID, err := env("RUSTORE_KEY_ID")
 	if err != nil {
@@ -73,7 +90,7 @@ func rustoreCommand(args []string) error {
 	if err != nil {
 		return err
 	}
-	r := &rustore{pkg: *pkg}
+	r := &rustore{pkg: *pkg, cfg: cfg}
 	ttl, err := r.auth(keyID, key)
 	if err != nil {
 		return fmt.Errorf("the token: %w", err)
@@ -82,11 +99,15 @@ func rustoreCommand(args []string) error {
 		fmt.Printf("RuStore takes the key: a token for %d seconds.\n", ttl)
 		return nil
 	}
+	if !write {
+		return r.plan(*root, fs.Arg(0))
+	}
 	return r.publish(*root, fs.Arg(0))
 }
 
 type rustore struct {
 	pkg, token string
+	cfg        storeConfig
 }
 
 // answer is the envelope of every RuStore answer.
@@ -163,24 +184,10 @@ func (r *rustore) publish(root, bundle string) error {
 	if err != nil {
 		return err
 	}
-	page, err := androidPage(root, "ru-RU")
+	draft, err := rustoreDraft(root, code, r.cfg)
 	if err != nil {
 		return err
 	}
-	notes, err := releaseNote(root, "ru-RU", code)
-	if err != nil {
-		return err
-	}
-	if notes == "" {
-		return fmt.Errorf("no ru-RU changelogs/%d.txt: RuStore's \"What's new\"", code)
-	}
-	draft, _ := json.Marshal(map[string]string{
-		"appName":          page.Title,
-		"shortDescription": page.Short,
-		"fullDescription":  plainText(page.Full),
-		"whatsNew":         notes,
-		"publishType":      "INSTANTLY",
-	})
 	base := "/public/v1/application/" + r.pkg + "/version"
 	raw, err := r.call("the draft", "POST", base, draft, "application/json")
 	if err != nil {
@@ -204,10 +211,136 @@ func (r *rustore) publish(root, bundle string) error {
 	if err := r.upload("the bundle", vpath+"/aab", bundle); err != nil {
 		return err
 	}
-	if _, err := r.call("moderation", "POST", vpath+"/commit", nil, ""); err != nil {
+	commit := vpath + "/commit"
+	if r.cfg.UpdatePriority > 0 {
+		commit += "?priorityUpdate=" + strconv.Itoa(r.cfg.UpdatePriority)
+	}
+	if _, err := r.call("moderation", "POST", commit, nil, ""); err != nil {
 		return err
 	}
-	fmt.Printf("RuStore has version %d for moderation; it goes on sale when it passes.\n", v)
+	fmt.Printf("RuStore has version %d for moderation; once it passes: %s.\n", v, map[string]string{
+		"manual": "it waits for a person to publish it in RuStore Console", "at-once": "it goes on sale",
+		"staged": fmt.Sprintf("it goes to %v%% of users", r.cfg.Percent),
+	}[r.cfg.Release])
+	return nil
+}
+
+// rustoreDraft is the new version's draft: the ru-RU page's texts, its TV
+// texts (tv_*.txt beside them, else the same texts), the notes for the
+// moderator (moderator_notes.txt, if any) and apps/stores.toml's release mode.
+func rustoreDraft(root string, code int64, cfg storeConfig) ([]byte, error) {
+	page, err := androidPage(root, "ru-RU")
+	if err != nil {
+		return nil, err
+	}
+	notes, err := releaseNote(root, "ru-RU", code)
+	if err != nil {
+		return nil, err
+	}
+	if notes == "" {
+		return nil, fmt.Errorf("no ru-RU changelogs/%d.txt: RuStore's \"What's new\"", code)
+	}
+	d := map[string]any{
+		"appName":          page.Title,
+		"shortDescription": page.Short,
+		"fullDescription":  plainText(page.Full),
+		"whatsNew":         notes,
+		// The bundle is also the Android TV app, and RuStore asks a TV
+		// version for its TV texts.
+		"shortDescriptionTv": page.Short,
+		"fullDescriptionTv":  plainText(page.Full),
+		"whatsNewTv":         notes,
+		"publishType":        map[string]string{"manual": "MANUAL", "at-once": "INSTANTLY", "staged": "INSTANTLY"}[cfg.Release],
+	}
+	dir := filepath.Join(root, storeTexts, "ru-RU")
+	for _, f := range []struct{ file, field string }{
+		{"tv_short_description.txt", "shortDescriptionTv"}, {"tv_full_description.txt", "fullDescriptionTv"},
+		{"moderator_notes.txt", "moderInfo"},
+	} {
+		if p := filepath.Join(dir, f.file); exists(p) {
+			v, err := text(p)
+			if err != nil {
+				return nil, err
+			}
+			d[f.field] = plainText(v)
+		}
+	}
+	if cfg.Release == "staged" {
+		d["partialValue"] = cfg.Percent
+	}
+	return json.Marshal(d)
+}
+
+// plan prints what a run would change against the version on sale, which a
+// new draft starts from, and writes nothing.
+func (r *rustore) plan(root, bundle string) error {
+	if _, err := os.Stat(bundle); err != nil {
+		return err
+	}
+	_, code, err := version(root)
+	if err != nil {
+		return err
+	}
+	raw, err := rustoreDraft(root, code, r.cfg)
+	if err != nil {
+		return err
+	}
+	var want map[string]any
+	_ = json.Unmarshal(raw, &want)
+	base := "/public/v1/application/" + r.pkg + "/version"
+	list, err := r.call("the versions", "GET", base+"?versionStatuses=ACTIVE,PARTIAL_ACTIVE&page=0&size=1", nil, "")
+	if err != nil {
+		return err
+	}
+	var versions struct {
+		Content []struct {
+			VersionID int64 `json:"versionId"`
+		} `json:"content"`
+	}
+	if err := json.Unmarshal(list, &versions); err != nil || len(versions.Content) == 0 {
+		return fmt.Errorf("the versions: no version on sale in RuStore's answer (%s); the API works only once one is", list)
+	}
+	v := versions.Content[0].VersionID
+	detail, err := r.call("the version on sale", "GET", fmt.Sprintf("/public/v2/application/%s/version/%d", r.pkg, v), nil, "")
+	if err != nil {
+		return err
+	}
+	var have map[string]any
+	if err := json.Unmarshal(detail, &have); err != nil {
+		return fmt.Errorf("the version on sale: %w", err)
+	}
+	for _, f := range []string{"appName", "shortDescription", "fullDescription", "shortDescriptionTv", "fullDescriptionTv", "moderInfo"} {
+		w, ok := want[f]
+		if !ok {
+			continue
+		}
+		if h, _ := have[f].(string); h != w {
+			fmt.Printf("RuStore: %s changes (%d → %d characters)\n", f, chars(h), chars(fmt.Sprint(w)))
+		}
+	}
+	fmt.Printf("RuStore: \"What's new\" is version %d's notes; release: %s\n", code, r.cfg.Release)
+	shots, err := r.call("the screenshots", "GET", fmt.Sprintf("/public/v2/application/%s/version/%d/image/screenshot?size=100&page=0", r.pkg, v), nil, "")
+	if err != nil {
+		return err
+	}
+	var on struct {
+		Content []struct {
+			Type string `json:"type"`
+		} `json:"content"`
+	}
+	_ = json.Unmarshal(shots, &on)
+	count := map[string]int{}
+	for _, c := range on.Content {
+		count[c.Type]++
+	}
+	for _, k := range rustoreShots {
+		if n := len(androidImages(root, "ru-RU", k.kind)); n > 0 {
+			fmt.Printf("RuStore: %s: %d on sale, %d from the page would replace them\n", k.typ, count[k.typ], min(n, 10))
+		} else {
+			fmt.Printf("RuStore: %s: %d on sale, kept (the page has none)\n", k.typ, count[k.typ])
+		}
+	}
+	fmt.Printf("would upload %s and send the draft to moderation\ndry run: nothing was written to RuStore\n", filepath.Base(bundle))
 	return nil
 }
 

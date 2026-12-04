@@ -14,8 +14,11 @@ package main
 // page, every locale's title and descriptions, and each kind of picture
 // whose files differ from what Google Play has (by SHA-256), replaced as a
 // whole. The service account needs "Release apps to testing tracks" and, for
-// the page, "Manage store presence"; production stays a person's choice in
-// Play Console.
+// the page, "Manage store presence". A run first compares the page with
+// Google Play's, has Google Play validate the edit before it commits it, and
+// with -dry-run only prints the difference. Production is `-promote
+// production`, run by a person: the testing track's release moves on, never
+// uploaded again.
 
 import (
 	"bytes"
@@ -48,55 +51,226 @@ const scope = "https://www.googleapis.com/auth/androidpublisher"
 
 // playOptions is what one run sends.
 type playOptions struct {
-	key, pkg, track, root string
-	listing               bool
-	bundles               []string
+	key, pkg, root string
+	listing        bool
+	bundles        []string
+	cfg            storeConfig
+	write          bool   // false: plan only, writing nothing
+	promote        string // a track to move the testing track's release to
 }
 
 func playCommand(args []string) error {
 	fs := flags("play")
 	o := playOptions{}
-	fs.StringVar(&o.key, "key", "", "the service account's JSON key")
+	fs.StringVar(&o.key, "key", "", "the service account's JSON key; without it, $PLAY_ACCESS_TOKEN (keyless sign-in)")
 	fs.StringVar(&o.pkg, "package", "tools.cbb", "the application id")
-	fs.StringVar(&o.track, "track", "internal", "the testing track: internal, alpha (closed) or beta (open)")
 	fs.BoolVar(&o.listing, "listing", true, "send the store page too: texts and pictures")
 	fs.StringVar(&o.root, "root", ".", "the repository, with the store pages")
+	fs.StringVar(&o.promote, "promote", "", "move the release of apps/stores.toml's track to this track (production), by a person's word")
+	percent := fs.Float64("percent", 0, "with -promote: a staged rollout to this share of users")
+	check := fs.Bool("check", false, "only sign in and read the app: the key works")
+	dryRun := fs.Bool("dry-run", false, "read Google Play and print what a run would change; write nothing")
+	firstWrite := fs.Bool("first-write", false, "write although apps/stores.toml has write = false: the owner's first real run")
 	skip := fs.String("skip", "", "stores this run leaves out, comma-separated")
 	if err := parse(fs, args); err != nil {
 		return err
 	}
-	if out, err := leftOut(o.root, "play", *skip); out || err != nil {
-		return err
-	}
-	o.bundles = fs.Args()
-	if o.key == "" || len(o.bundles) < 1 || len(o.bundles) > 2 {
-		return usageError("play takes -key and one or two bundles")
-	}
-	return run(o)
-}
-
-func run(o playOptions) error {
-	if o.track == "production" {
-		return errors.New("production is a person's choice in Play Console, not the release's")
-	}
-	raw, err := os.ReadFile(o.key)
+	cfg, err := storeSetting(o.root, "play")
 	if err != nil {
 		return err
+	}
+	if !readOnly(*check, *dryRun) && leftOut(cfg, "play", *skip) {
+		return nil
+	}
+	o.cfg, o.bundles = cfg, fs.Args()
+	c, err := playClient(o.key)
+	if err != nil {
+		return err
+	}
+	switch {
+	case *check:
+		return c.check(o.pkg)
+	case o.promote != "":
+		if len(o.bundles) > 0 {
+			return usageError("-promote takes no bundle: it moves the release Google Play has")
+		}
+		return c.promote(o, *percent, !*dryRun)
+	}
+	if len(o.bundles) < 1 || len(o.bundles) > 2 {
+		return usageError("play takes one or two bundles, -check or -promote")
+	}
+	if o.write, err = mayWrite(cfg, "play", *dryRun, *firstWrite); err != nil {
+		return err
+	}
+	return c.run(o)
+}
+
+// playClient signs in with the service account's key, or takes the access
+// token a keyless sign-in got (Workload Identity Federation in GitHub
+// Actions: google-github-actions/auth with token_format access_token).
+func playClient(key string) (*client, error) {
+	if key == "" {
+		if t := os.Getenv("PLAY_ACCESS_TOKEN"); t != "" {
+			return &client{token: t}, nil
+		}
+		if p := os.Getenv("PLAY_WIF_PROVIDER"); p != "" {
+			t, err := keylessToken(p, os.Getenv("PLAY_WIF_SERVICE_ACCOUNT"))
+			if err != nil {
+				return nil, fmt.Errorf("keyless sign-in: %w", err)
+			}
+			return &client{token: t}, nil
+		}
+		return nil, usageError("play takes -key, $PLAY_ACCESS_TOKEN or $PLAY_WIF_PROVIDER")
+	}
+	raw, err := os.ReadFile(key)
+	if err != nil {
+		return nil, err
 	}
 	token, err := accessToken(raw)
 	if err != nil {
-		return fmt.Errorf("the service account's token: %w", err)
+		return nil, fmt.Errorf("the service account's token: %w", err)
 	}
-	c := &client{token: token}
-	pkg := o.pkg
+	return &client{token: token}, nil
+}
+
+// The addresses of keyless sign-in; the tests point them at their own server.
+var (
+	stsURL         = "https://sts.googleapis.com/v1/token"
+	iamCredentials = "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/"
+)
+
+// keylessToken signs in without a key, as google-github-actions/auth does
+// with Workload Identity Federation: GitHub Actions' OIDC token for the
+// pool's provider (a job with id-token: write), exchanged at Google's
+// Security Token Service, then a short token of the service account it may
+// impersonate, for the Publishing API.
+//
+//	PLAY_WIF_PROVIDER         projects/NUMBER/locations/global/workloadIdentityPools/POOL/providers/PROVIDER
+//	PLAY_WIF_SERVICE_ACCOUNT  the service account's address
+func keylessToken(provider, account string) (string, error) {
+	reqURL, reqToken := os.Getenv("ACTIONS_ID_TOKEN_REQUEST_URL"), os.Getenv("ACTIONS_ID_TOKEN_REQUEST_TOKEN")
+	if reqURL == "" || reqToken == "" || account == "" {
+		return "", errors.New("needs a GitHub Actions job with id-token: write, and $PLAY_WIF_SERVICE_ACCOUNT")
+	}
+	var oidc struct {
+		Value string `json:"value"`
+	}
+	if err := sendJSON("GET", reqURL+"&audience="+url.QueryEscape("https://iam.googleapis.com/"+provider), nil,
+		map[string]string{"Authorization": "Bearer " + reqToken}, &oidc); err != nil {
+		return "", fmt.Errorf("GitHub's OIDC token: %w", err)
+	}
+	var sts struct {
+		AccessToken string `json:"access_token"`
+	}
+	if err := sendJSON("POST", stsURL, map[string]string{
+		"grantType":          "urn:ietf:params:oauth:grant-type:token-exchange",
+		"audience":           "//iam.googleapis.com/" + provider,
+		"scope":              "https://www.googleapis.com/auth/cloud-platform",
+		"requestedTokenType": "urn:ietf:params:oauth:token-type:access_token",
+		"subjectTokenType":   "urn:ietf:params:oauth:token-type:jwt",
+		"subjectToken":       oidc.Value,
+	}, nil, &sts); err != nil {
+		return "", fmt.Errorf("Google's Security Token Service: %w", err)
+	}
+	var sa struct {
+		AccessToken string `json:"accessToken"`
+	}
+	if err := sendJSON("POST", iamCredentials+url.PathEscape(account)+":generateAccessToken",
+		map[string]any{"scope": []string{scope}, "lifetime": "3600s"},
+		map[string]string{"Authorization": "Bearer " + sts.AccessToken}, &sa); err != nil {
+		return "", fmt.Errorf("impersonating %s: %w", account, err)
+	}
+	if sa.AccessToken == "" {
+		return "", errors.New("no access token in the answer")
+	}
+	return sa.AccessToken, nil
+}
+
+// openEdit opens an edit; the caller commits it or deletes it.
+func (c *client) openEdit(pkg string) (string, error) {
 	var edit struct {
 		ID string `json:"id"`
 	}
 	if err := c.call("POST", apiBase+pkg+"/edits", nil, "", &edit); err != nil {
-		return fmt.Errorf("opening an edit: %w", err)
+		return "", fmt.Errorf("opening an edit: %w", err)
 	}
 	if edit.ID == "" {
-		return errors.New("opening an edit: no id in the answer")
+		return "", errors.New("opening an edit: no id in the answer")
+	}
+	return edit.ID, nil
+}
+
+// check signs in, opens an edit, reads the app's details and drops the edit.
+func (c *client) check(pkg string) error {
+	edit, err := c.openEdit(pkg)
+	if err != nil {
+		return err
+	}
+	var d struct {
+		DefaultLanguage string `json:"defaultLanguage"`
+	}
+	err = c.call("GET", apiBase+pkg+"/edits/"+edit+"/details", nil, "", &d)
+	_ = c.call("DELETE", apiBase+pkg+"/edits/"+edit, nil, "", nil)
+	if err != nil {
+		return fmt.Errorf("reading the app's details: %w", err)
+	}
+	fmt.Printf("Google Play takes the sign-in: %s, default language %s.\n", pkg, d.DefaultLanguage)
+	return nil
+}
+
+// playRelease is a track's release as apps/stores.toml's release mode makes it.
+func playRelease(cfg storeConfig, percent float64) map[string]any {
+	r := map[string]any{"status": "completed"}
+	switch {
+	case cfg.Release == "manual":
+		r["status"] = "draft"
+	case cfg.Release == "staged" || percent > 0:
+		p := cfg.Percent
+		if percent > 0 {
+			p = percent
+		}
+		r["status"], r["userFraction"] = "inProgress", p/100
+	}
+	if cfg.UpdatePriority > 0 {
+		r["inAppUpdatePriority"] = cfg.UpdatePriority
+	}
+	return r
+}
+
+func (c *client) run(o playOptions) error {
+	pkg := o.pkg
+	edit, err := c.openEdit(pkg)
+	if err != nil {
+		return err
+	}
+	base := apiBase + pkg + "/edits/" + edit
+	// Whatever fails before the commit leaves nothing behind.
+	committed := false
+	defer func() {
+		if !committed {
+			_ = c.call("DELETE", base, nil, "", nil)
+		}
+	}()
+	if o.listing {
+		changes, err := c.listing(o.root, base, uploadBase+pkg+"/edits/"+edit, o.write)
+		if err != nil {
+			// The page goes in the bundles' edit: a refused page leaves
+			// the bundles out too, so say what lets it through.
+			if strings.Contains(" "+err.Error(), " 403 ") {
+				return fmt.Errorf("%w\nthe service account needs Play Console's \"Manage store presence\" permission for the app; nothing went up (-listing=false sends the bundles alone)", err)
+			}
+			return err
+		}
+		for _, ch := range changes {
+			fmt.Println(ch)
+		}
+	}
+	if !o.write {
+		for _, b := range o.bundles {
+			fmt.Printf("would upload %s to the %s track (release: %s)\n", filepath.Base(b), o.cfg.Track, o.cfg.Release)
+		}
+		fmt.Println("dry run: nothing was written to Google Play")
+		return nil
 	}
 	codes := make([]int64, len(o.bundles))
 	for i, b := range o.bundles {
@@ -109,7 +283,7 @@ func run(o playOptions) error {
 		var up struct {
 			VersionCode int64 `json:"versionCode"`
 		}
-		err = c.call("POST", uploadBase+pkg+"/edits/"+edit.ID+"/bundles?uploadType=media", bytes.NewReader(data), "application/octet-stream", &up)
+		err = c.call("POST", uploadBase+pkg+"/edits/"+edit+"/bundles?uploadType=media", bytes.NewReader(data), "application/octet-stream", &up)
 		if err != nil {
 			return fmt.Errorf("uploading %s: %w", filepath.Base(b), err)
 		}
@@ -123,54 +297,132 @@ func run(o playOptions) error {
 	if len(relNotes) == 0 {
 		fmt.Fprintf(os.Stderr, "stores play: no changelogs/%d.txt in the store pages; the release has no notes\n", codes[0])
 	}
-	tracks := []string{o.track, "wear:" + o.track}
+	tracks := []string{o.cfg.Track, "wear:" + o.cfg.Track}
 	for i, code := range codes {
-		release := map[string]any{
-			"versionCodes": []string{fmt.Sprint(code)},
-			"status":       "completed",
-		}
+		release := playRelease(o.cfg, 0)
+		release["versionCodes"] = []string{fmt.Sprint(code)}
 		if len(relNotes) > 0 {
 			release["releaseNotes"] = relNotes
 		}
 		body := map[string]any{"track": tracks[i], "releases": []map[string]any{release}}
 		j, _ := json.Marshal(body)
-		if err := c.call("PUT", apiBase+pkg+"/edits/"+edit.ID+"/tracks/"+url.PathEscape(tracks[i]), bytes.NewReader(j), "application/json", nil); err != nil {
+		if err := c.call("PUT", base+"/tracks/"+url.PathEscape(tracks[i]), bytes.NewReader(j), "application/json", nil); err != nil {
 			return fmt.Errorf("the track %s: %w", tracks[i], err)
 		}
 	}
-	if o.listing {
-		if err := c.listing(o.root, apiBase+pkg+"/edits/"+edit.ID, uploadBase+pkg+"/edits/"+edit.ID); err != nil {
-			// The page goes in the bundles' edit: a refused page leaves
-			// the bundles out too, so say what lets it through.
-			if strings.Contains(" "+err.Error(), " 403 ") {
-				return fmt.Errorf("%w\nthe service account needs Play Console's \"Manage store presence\" permission for the app; nothing went up (-listing=false sends the bundles alone)", err)
-			}
-			return err
-		}
+	if err := c.call("POST", base+":validate", nil, "", nil); err != nil {
+		return fmt.Errorf("Google Play's validation of the edit: %w", err)
 	}
-	if err := c.call("POST", apiBase+pkg+"/edits/"+edit.ID+":commit", nil, "", nil); err != nil {
+	if err := c.call("POST", base+":commit", nil, "", nil); err != nil {
 		return fmt.Errorf("committing the edit: %w", err)
 	}
-	fmt.Printf("on Google Play's %s track\n", o.track)
+	committed = true
+	fmt.Printf("on Google Play's %s track\n", o.cfg.Track)
 	return nil
 }
 
-// listing sends every locale's texts, and each kind of picture that differs
-// from Google Play's, into the edit.
-func (c *client) listing(root, edit, upload string) error {
-	pages, err := androidPagesAll(root)
+// promote moves the newest release of apps/stores.toml's track to another
+// track (production), with its notes: the same bundles Google Play has,
+// never uploaded again.
+func (c *client) promote(o playOptions, percent float64, write bool) error {
+	if percent < 0 || percent >= 100 {
+		return usageError("-percent is more than 0 and less than 100, or left out for everyone")
+	}
+	edit, err := c.openEdit(o.pkg)
 	if err != nil {
 		return err
 	}
-	for _, l := range pages {
-		lang := url.PathEscape(l.Locale)
-		j, _ := json.Marshal(map[string]string{
-			"language": l.Locale, "title": l.Title, "shortDescription": l.Short, "fullDescription": l.Full,
-		})
-		if err := c.call("PUT", edit+"/listings/"+lang, bytes.NewReader(j), "application/json", nil); err != nil {
-			return fmt.Errorf("the page in %s: %w", l.Locale, err)
+	base := apiBase + o.pkg + "/edits/" + edit
+	committed := false
+	defer func() {
+		if !committed {
+			_ = c.call("DELETE", base, nil, "", nil)
 		}
-		changed := 0
+	}()
+	for _, form := range []string{"", "wear:"} {
+		var from struct {
+			Releases []map[string]any `json:"releases"`
+		}
+		if err := c.call("GET", base+"/tracks/"+url.PathEscape(form+o.cfg.Track), nil, "", &from); err != nil {
+			if form != "" {
+				continue // no Wear OS release on that track
+			}
+			return fmt.Errorf("the track %s: %w", form+o.cfg.Track, err)
+		}
+		if len(from.Releases) == 0 {
+			if form == "" {
+				return fmt.Errorf("the track %s has no release to promote", o.cfg.Track)
+			}
+			continue
+		}
+		rel := playRelease(storeConfig{Release: "at-once"}, percent)
+		for _, k := range []string{"versionCodes", "releaseNotes", "inAppUpdatePriority"} {
+			if v, ok := from.Releases[0][k]; ok {
+				rel[k] = v
+			}
+		}
+		to := form + o.promote
+		if !write {
+			fmt.Printf("would move version %v from %s to %s (%v)\n", rel["versionCodes"], form+o.cfg.Track, to, rel["status"])
+			continue
+		}
+		j, _ := json.Marshal(map[string]any{"track": to, "releases": []map[string]any{rel}})
+		if err := c.call("PUT", base+"/tracks/"+url.PathEscape(to), bytes.NewReader(j), "application/json", nil); err != nil {
+			return fmt.Errorf("the track %s: %w", to, err)
+		}
+		fmt.Printf("version %v to %s\n", rel["versionCodes"], to)
+	}
+	if !write {
+		fmt.Println("dry run: nothing was written to Google Play")
+		return nil
+	}
+	if err := c.call("POST", base+":validate", nil, "", nil); err != nil {
+		return fmt.Errorf("Google Play's validation of the edit: %w", err)
+	}
+	if err := c.call("POST", base+":commit", nil, "", nil); err != nil {
+		return fmt.Errorf("committing the edit: %w", err)
+	}
+	committed = true
+	return nil
+}
+
+// listing compares every locale's texts, and each kind of picture, with
+// Google Play's in the edit, and with write replaces what differs. It
+// returns one line for each change.
+func (c *client) listing(root, edit, upload string, write bool) ([]string, error) {
+	pages, err := androidPagesAll(root)
+	if err != nil {
+		return nil, err
+	}
+	var changes []string
+	for _, l := range pages {
+		if _, err := byPlay(l.Locale); err != nil {
+			return nil, err
+		}
+		lang := url.PathEscape(l.Locale)
+		var have struct {
+			Title            string `json:"title"`
+			ShortDescription string `json:"shortDescription"`
+			FullDescription  string `json:"fullDescription"`
+		}
+		if err := c.call("GET", edit+"/listings/"+lang, nil, "", &have); err != nil && !strings.Contains(err.Error(), "404") {
+			return nil, fmt.Errorf("the page in %s: %w", l.Locale, err)
+		}
+		for _, f := range []struct{ name, have, want string }{
+			{"title", have.Title, l.Title}, {"short description", have.ShortDescription, l.Short}, {"full description", have.FullDescription, l.Full},
+		} {
+			if f.have != f.want {
+				changes = append(changes, fmt.Sprintf("Google Play %s: the %s changes (%d → %d characters)", l.Locale, f.name, chars(f.have), chars(f.want)))
+			}
+		}
+		if write && (have.Title != l.Title || have.ShortDescription != l.Short || have.FullDescription != l.Full) {
+			j, _ := json.Marshal(map[string]string{
+				"language": l.Locale, "title": l.Title, "shortDescription": l.Short, "fullDescription": l.Full,
+			})
+			if err := c.call("PUT", edit+"/listings/"+lang, bytes.NewReader(j), "application/json", nil); err != nil {
+				return nil, fmt.Errorf("the page in %s: %w", l.Locale, err)
+			}
+		}
 		for _, k := range androidKinds {
 			files := androidImages(root, l.Locale, k.kind)
 			if len(files) == 0 {
@@ -179,7 +431,7 @@ func (c *client) listing(root, edit, upload string) error {
 			want := make([]string, len(files))
 			for i, f := range files {
 				if want[i], err = fileSHA256(f); err != nil {
-					return err
+					return nil, err
 				}
 			}
 			var have struct {
@@ -188,7 +440,7 @@ func (c *client) listing(root, edit, upload string) error {
 				} `json:"images"`
 			}
 			if err := c.call("GET", edit+"/listings/"+lang+"/"+k.kind, nil, "", &have); err != nil {
-				return fmt.Errorf("the %s of %s: %w", k.kind, l.Locale, err)
+				return nil, fmt.Errorf("the %s of %s: %w", k.kind, l.Locale, err)
 			}
 			same := len(have.Images) == len(want)
 			for i := 0; same && i < len(want); i++ {
@@ -197,23 +449,28 @@ func (c *client) listing(root, edit, upload string) error {
 			if same {
 				continue
 			}
+			changes = append(changes, fmt.Sprintf("Google Play %s: %s change (%d → %d pictures)", l.Locale, k.kind, len(have.Images), len(want)))
+			if !write {
+				continue
+			}
 			if err := c.call("DELETE", edit+"/listings/"+lang+"/"+k.kind, nil, "", nil); err != nil {
-				return fmt.Errorf("the %s of %s: %w", k.kind, l.Locale, err)
+				return nil, fmt.Errorf("the %s of %s: %w", k.kind, l.Locale, err)
 			}
 			for _, f := range files {
 				data, err := os.ReadFile(f)
 				if err != nil {
-					return err
+					return nil, err
 				}
 				if err := c.call("POST", upload+"/listings/"+lang+"/"+k.kind+"?uploadType=media", bytes.NewReader(data), contentType(f), nil); err != nil {
-					return fmt.Errorf("uploading %s: %w", rel(root, f), err)
+					return nil, fmt.Errorf("uploading %s: %w", rel(root, f), err)
 				}
 			}
-			changed++
 		}
-		fmt.Printf("the page in %s: the texts, and the pictures of %d kinds anew\n", l.Locale, changed)
 	}
-	return nil
+	if len(changes) == 0 {
+		changes = append(changes, "Google Play: the store page is as in the repository")
+	}
+	return changes, nil
 }
 
 // releaseNotes returns every locale's changelogs/<code>.txt of the store pages.

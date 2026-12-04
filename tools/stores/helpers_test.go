@@ -95,5 +95,34 @@ func repoPages(t *testing.T) string {
 		pngFile(t, filepath.Join(root, iosShots, loc, "iphone", "1.png"), 603, 1311)
 		pngFile(t, filepath.Join(root, iosShots, loc, "iphone", "2.png"), 603, 1311)
 	}
+	pngFile(t, filepath.Join(root, harmonyPages, "en-US", "images", "icon.png"), 216, 216)
+	pngFile(t, filepath.Join(root, harmonyPages, "en-US", "images", "phoneScreenshots", "1.png"), 450, 800)
+	pngFile(t, filepath.Join(root, harmonyPages, "en-US", "images", "watchScreenshots", "1.png"), 466, 466)
+	write(t, filepath.Join(root, configFile), testConfig)
 	return root
 }
+
+// testConfig reaches every store and writes there.
+const testConfig = `
+[play]
+enabled = true
+write = true
+track = "internal"
+release = "at-once"
+[rustore]
+enabled = true
+write = true
+release = "at-once"
+[appgallery]
+enabled = true
+write = true
+release = "at-once"
+[harmony]
+enabled = true
+write = true
+release = "at-once"
+[appstore]
+enabled = true
+write = true
+release = "at-once"
+`

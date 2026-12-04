@@ -4,7 +4,15 @@
 package main
 
 import (
+	"crypto"
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/sha256"
+	"crypto/x509"
+	"encoding/base64"
 	"encoding/json"
+	"encoding/pem"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -13,6 +21,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 // fakeGallery answers AppGallery Connect's token, the Publishing API and the
@@ -24,6 +33,54 @@ type fakeGallery struct {
 	objects   map[string]int // object id → bytes received
 	texts     map[string]map[string]string
 	compiling int // how many submissions answer "being compiled"
+	submitted []string
+	key       *rsa.PublicKey
+}
+
+// verify checks the bearer token as AppGallery checks a Service Account's:
+// a JWT signed by PS256 with the account's key, kid, iss and aud as set.
+func (f *fakeGallery) verify(r *http.Request) error {
+	tok, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	parts := strings.Split(tok, ".")
+	if !ok || len(parts) != 3 {
+		return errors.New("no JWT")
+	}
+	var head, claims map[string]any
+	for i, v := range []*map[string]any{&head, &claims} {
+		b, err := base64.RawURLEncoding.DecodeString(parts[i])
+		if err != nil {
+			return err
+		}
+		if err := json.Unmarshal(b, v); err != nil {
+			return err
+		}
+	}
+	if head["alg"] != "PS256" || head["kid"] != "k1" || claims["iss"] != "10019" || claims["aud"] != galleryAudience {
+		return fmt.Errorf("header %v, claims %v", head, claims)
+	}
+	if exp, _ := claims["exp"].(float64); exp-float64(time.Now().Unix()) > 3600 || exp < float64(time.Now().Unix()) {
+		return errors.New("exp")
+	}
+	sig, err := base64.RawURLEncoding.DecodeString(parts[2])
+	if err != nil {
+		return err
+	}
+	sum := sha256.Sum256([]byte(parts[0] + "." + parts[1]))
+	return rsa.VerifyPSS(f.key, crypto.SHA256, sum[:], sig, &rsa.PSSOptions{SaltLength: rsa.PSSSaltLengthEqualsHash})
+}
+
+// serviceAccount writes a key file as AppGallery Connect gives one.
+func serviceAccount(t *testing.T, key *rsa.PrivateKey, kid string) string {
+	t.Helper()
+	der, err := x509.MarshalPKCS8PrivateKey(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := json.Marshal(map[string]string{
+		"key_id": kid, "private_key": string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der})),
+		"sub_account": "10019", "type": "team_client_id",
+	})
+	return string(b)
 }
 
 func (f *fakeGallery) ret(w http.ResponseWriter, code int, msg string, extra map[string]any) {
@@ -38,17 +95,7 @@ func (f *fakeGallery) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	body, _ := io.ReadAll(r.Body)
-	switch r.URL.Path {
-	case "/api/oauth2/v1/token":
-		var c map[string]string
-		_ = json.Unmarshal(body, &c)
-		if c["grant_type"] != "client_credentials" || c["client_id"] != "client-1" || c["client_secret"] != "secret-1" {
-			f.ret(w, 203817216, "client token authentication failed", nil)
-			return
-		}
-		_ = json.NewEncoder(w).Encode(map[string]any{"access_token": "tok", "expires_in": 172800})
-		return
-	case "/obs":
+	if r.URL.Path == "/obs" {
 		// The file server: the headers the upload address gave, and the declared size.
 		obj := r.URL.Query().Get("object")
 		if r.Header.Get("x-amz-date") != "20261204T150000Z" || r.Method != "PUT" || int64(len(body)) != r.ContentLength {
@@ -58,8 +105,10 @@ func (f *fakeGallery) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.objects[obj] = len(body)
 		return
 	}
-	if r.Header.Get("client_id") != "client-1" || r.Header.Get("Authorization") != "Bearer tok" {
-		f.ret(w, 205524993, "access token invalid", nil)
+	// The Publishing API takes the Service Account's JWT as the bearer token
+	// and nothing else: no client_id header, no token exchange.
+	if err := f.verify(r); err != nil || r.Header.Get("client_id") != "" {
+		f.ret(w, 205524993, fmt.Sprintf("access token invalid: %v", err), nil)
 		return
 	}
 	q := r.URL.Query()
@@ -71,6 +120,11 @@ func (f *fakeGallery) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		f.ret(w, 0, "success", map[string]any{"appids": []map[string]string{{"key": "CBB", "value": id}}})
+	case "GET /api/publish/v2/app-info":
+		f.log = append(f.log, "app-info")
+		f.ret(w, 0, "success", map[string]any{"languages": []map[string]string{
+			{"lang": "en-US", "appName": "CBB: Connect Beyond Borders", "briefInfo": "Old words", "appDesc": "How\n• One & two.", "introPic": "a.png,b.png"},
+		}})
 	case "GET /api/publish/v2/upload-url/for-obs":
 		obj := fmt.Sprintf("obj-%d-%s", len(f.objects)+len(f.log), q.Get("fileName"))
 		f.log = append(f.log, "upload-url "+q.Get("fileName"))
@@ -80,9 +134,10 @@ func (f *fakeGallery) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}})
 	case "PUT /api/publish/v2/app-file-info":
 		var info struct {
-			Lang     string
-			FileType int
-			Files    []struct{ FileName, FileDestURL string }
+			Lang       string
+			FileType   int
+			DeviceType int
+			Files      []struct{ FileName, FileDestURL string }
 		}
 		_ = json.Unmarshal(body, &info)
 		names := []string{}
@@ -93,7 +148,11 @@ func (f *fakeGallery) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 			names = append(names, fl.FileName)
 		}
-		f.log = append(f.log, fmt.Sprintf("bind %d %s %s", info.FileType, info.Lang, strings.Join(names, ",")))
+		line := fmt.Sprintf("bind %d %s %s", info.FileType, info.Lang, strings.Join(names, ","))
+		if info.DeviceType != 0 {
+			line += fmt.Sprintf(" device %d", info.DeviceType)
+		}
+		f.log = append(f.log, line)
 		f.ret(w, 0, "success", nil)
 	case "PUT /api/publish/v2/app-language-info":
 		var t map[string]string
@@ -103,6 +162,7 @@ func (f *fakeGallery) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.ret(w, 0, "success", nil)
 	case "POST /api/publish/v2/app-submit":
 		f.log = append(f.log, "submit")
+		f.submitted = append(f.submitted, q.Encode()+" "+string(body))
 		if f.compiling > 0 {
 			f.compiling--
 			f.ret(w, galleryCompiling, "The package is being compiled. Please try again 3 to 5 minutes later.", nil)
@@ -122,19 +182,36 @@ func setupGallery(t *testing.T) *fakeGallery {
 	old := galleryAPI
 	galleryAPI = f.srv.URL + "/api"
 	t.Cleanup(func() { galleryAPI = old })
-	t.Setenv("APPGALLERY_CLIENT_ID", "client-1")
-	t.Setenv("APPGALLERY_CLIENT_SECRET", "secret-1")
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.key = &key.PublicKey
+	t.Setenv("APPGALLERY_SERVICE_ACCOUNT", serviceAccount(t, key, "k1"))
 	return f
 }
 
 func TestAppGalleryCheck(t *testing.T) {
-	setupGallery(t)
-	if err := appgalleryCommand([]string{"-check"}); err != nil {
+	f := setupGallery(t)
+	root := repoPages(t)
+	if err := appgalleryCommand([]string{"-root", root, "-check"}); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("APPGALLERY_CLIENT_SECRET", "wrong")
-	if err := appgalleryCommand([]string{"-check"}); err == nil || !strings.Contains(err.Error(), "203817216") {
-		t.Fatalf("a wrong secret: %v", err)
+	if got := strings.Join(f.log, ","); got != "app-info" {
+		t.Fatalf("calls %s", got)
+	}
+	// Another key under the same key id is refused.
+	other, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("APPGALLERY_SERVICE_ACCOUNT", serviceAccount(t, other, "k1"))
+	if err := appgalleryCommand([]string{"-root", root, "-check"}); err == nil || !strings.Contains(err.Error(), "205524993") {
+		t.Fatalf("a wrong key: %v", err)
+	}
+	t.Setenv("APPGALLERY_SERVICE_ACCOUNT", `{"client_id":"client-1","client_secret":"secret-1"}`)
+	if err := appgalleryCommand([]string{"-root", root, "-check"}); err == nil || !strings.Contains(err.Error(), "not an AppGallery Service Account key") {
+		t.Fatalf("an API client's file: %v", err)
 	}
 }
 
@@ -149,12 +226,16 @@ func TestAppGalleryPublish(t *testing.T) {
 	}
 	got := strings.Join(f.log, "\n")
 	for _, want := range []string{
-		"bind 0 en-US icon.png", "bind 2 en-US 1.png,2.png,3.png", "bind 0 ru-RU icon.png", "bind 2 ru-RU 1.png,2.png,3.png",
+		"bind 0 en-US icon.png", "bind 2 en-US 1.png,2.png,3.png\n", "bind 0 ru-RU icon.png", "bind 2 ru-RU 1.png,2.png,3.png\n",
 		"bind 5  cbb-appgallery-android-0.6.4.aab", "texts en-US", "texts ru-RU", "submit\nsubmit\nsubmit",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("no %q in\n%s", want, got)
 		}
+	}
+	// The Android app's pages: phone screenshots only, never the tablet's.
+	if strings.Contains(got, "device") || strings.Contains(got, "tenInch") {
+		t.Errorf("device types for a phone app:\n%s", got)
 	}
 	// The pictures before the texts, which binding them resets.
 	if strings.Index(got, "texts") < strings.LastIndex(got, "bind 2") {
@@ -167,37 +248,107 @@ func TestAppGalleryPublish(t *testing.T) {
 	if len(*waited) != 2 {
 		t.Errorf("waited %v, want twice", *waited)
 	}
+	if s := f.submitted[len(f.submitted)-1]; !strings.Contains(s, "releaseType=1") || strings.Contains(s, "phased") {
+		t.Errorf("submitted %s", s)
+	}
 }
 
-func TestAppGalleryHarmonyPackageOnly(t *testing.T) {
+// release = "manual" binds everything and submits nothing; "staged" asks
+// for a phased release.
+func TestAppGalleryReleaseModes(t *testing.T) {
+	f := setupGallery(t)
+	noWaiting(t)
+	root := repoPages(t)
+	aab := write(t, filepath.Join(t.TempDir(), "cbb.aab"), "bundle")
+	cfg := strings.Replace(testConfig, "[appgallery]\nenabled = true\nwrite = true\nrelease = \"at-once\"", "[appgallery]\nenabled = true\nwrite = true\nrelease = \"manual\"", 1)
+	write(t, filepath.Join(root, configFile), cfg)
+	if err := appgalleryCommand([]string{"-root", root, aab}); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(f.log, "\n"); strings.Contains(got, "submit") || !strings.Contains(got, "texts ru-RU") {
+		t.Fatalf("manual:\n%s", got)
+	}
+	write(t, filepath.Join(root, configFile), strings.Replace(cfg, "release = \"manual\"", "release = \"staged\"\npercent = 10", 1))
+	write(t, filepath.Join(root, storeTexts, "en-US", "reviewer_notes.txt"), "Pair two devices with the QR code on the first screen.\n")
+	if err := appgalleryCommand([]string{"-root", root, aab}); err != nil {
+		t.Fatal(err)
+	}
+	s := f.submitted[len(f.submitted)-1]
+	for _, want := range []string{"releaseType=3", "remark=Pair+two", `"phasedReleasePercent":"10.00"`} {
+		if !strings.Contains(s, want) {
+			t.Errorf("no %s in %s", want, s)
+		}
+	}
+}
+
+// A dry run reads the page and writes nothing.
+func TestAppGalleryDryRun(t *testing.T) {
+	f := setupGallery(t)
+	root := repoPages(t)
+	aab := write(t, filepath.Join(t.TempDir(), "cbb.aab"), "bundle")
+	if err := appgalleryCommand([]string{"-root", root, "-dry-run", aab}); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(f.log, ","); got != "app-info" || len(f.objects) != 0 {
+		t.Fatalf("calls %s, objects %v", got, f.objects)
+	}
+	// write = false: a run without -dry-run or -first-write is refused
+	// before any call.
+	write(t, filepath.Join(root, configFile), strings.Replace(testConfig, "[appgallery]\nenabled = true\nwrite = true", "[appgallery]\nenabled = true\nwrite = false", 1))
+	if err := appgalleryCommand([]string{"-root", root, aab}); err == nil || !strings.Contains(err.Error(), "no first real run") {
+		t.Fatalf("err %v", err)
+	}
+	if got := strings.Join(f.log, ","); got != "app-info" {
+		t.Fatalf("calls %s", got)
+	}
+}
+
+// The HarmonyOS app gets its own pages, with the phone's and the watch's
+// screenshots by device type, never the Android app's pictures.
+func TestAppGalleryHarmony(t *testing.T) {
 	f := setupGallery(t)
 	noWaiting(t)
 	root := repoPages(t)
 	app := write(t, filepath.Join(t.TempDir(), "cbb-harmony-0.6.4.app"), "harmony")
-	creds := write(t, filepath.Join(t.TempDir(), "api-client.json"), `{"client_id":"client-1","client_secret":"secret-1"}`)
-	t.Setenv("APPGALLERY_CLIENT_ID", "") // -credentials, not the environment
-	// The repository's pages are Android's: the HarmonyOS app never gets them.
-	err := appgalleryCommand([]string{"-root", root, "-credentials", creds, "-package", "tools.cbb.ark", "-listing", app})
-	if err == nil || !strings.Contains(err.Error(), "keeps its page in AppGallery Connect") || len(f.log) != 0 {
-		t.Fatalf("err %v, calls %v", err, f.log)
-	}
 	// A package AppGallery Connect has not made is not found.
-	err = appgalleryCommand([]string{"-root", root, "-credentials", creds, "-package", "tools.cbb.other", app})
+	err := appgalleryCommand([]string{"-root", root, "-package", "tools.cbb.other", app})
 	if err == nil || !strings.Contains(err.Error(), "0 apps tools.cbb.other") {
 		t.Fatalf("err %v", err)
 	}
-	if err := appgalleryCommand([]string{"-root", root, "-credentials", creds, "-package", "tools.cbb.ark", "-submit=false", app}); err != nil {
+	if err := appgalleryCommand([]string{"-root", root, "-package", "tools.cbb.ark", app}); err != nil {
 		t.Fatal(err)
 	}
 	got := strings.Join(f.log, "\n")
-	if strings.Contains(got, "bind 2") || strings.Contains(got, "submit") || !strings.Contains(got, "bind 5  cbb-harmony-0.6.4.app") {
-		t.Fatalf("calls:\n%s", got)
+	for _, want := range []string{"bind 0 en-US icon.png", "bind 2 en-US 1.png device 4", "bind 2 en-US 1.png device 7", "bind 5  cbb-harmony-0.6.4.app", "submit"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("no %q in\n%s", want, got)
+		}
 	}
-	if en := f.texts["en-US"]; en["newFeatures"] != "0.6.4 in en-US." || en["appName"] != "" {
+	if strings.Contains(got, "ru-RU") || strings.Contains(got, "1.png,2.png") {
+		t.Errorf("the Android app's pages went to HarmonyOS:\n%s", got)
+	}
+	// Texts the HarmonyOS pages lack come from the Android page of the language.
+	if en := f.texts["en-US"]; en["newFeatures"] != "0.6.4 in en-US." || en["appName"] != "CBB: Connect Beyond Borders" || en["briefInfo"] != "One clipboard en-US" {
 		t.Fatalf("en-US %v", en)
 	}
+	// Off in apps/stores.toml: nothing is called.
+	f.log = nil
+	write(t, filepath.Join(root, configFile), strings.Replace(testConfig, "[harmony]\nenabled = true", "[harmony]\nenabled = false\nreason = \"by hand\"", 1))
+	if err := appgalleryCommand([]string{"-root", root, "-package", "tools.cbb.ark", app}); err != nil || len(f.log) != 0 {
+		t.Fatalf("err %v, calls %v", err, f.log)
+	}
+	// A store that is off still takes -check and -dry-run: the owner tries
+	// the key and the page before turning it on.
+	if err := appgalleryCommand([]string{"-root", root, "-package", "tools.cbb.ark", "-check"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := appgalleryCommand([]string{"-root", root, "-package", "tools.cbb.ark", "-dry-run", app}); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(f.log, ","); got != "app-info,app-info" {
+		t.Fatalf("calls %s", got)
+	}
 }
-
 func TestAppGalleryGivesUpWhileParsing(t *testing.T) {
 	f := setupGallery(t)
 	noWaiting(t)

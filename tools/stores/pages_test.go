@@ -19,11 +19,8 @@ func TestPlainText(t *testing.T) {
 
 // The repository's own pages fit every store, as CI checks with `stores check`.
 func TestRepositoryStorePages(t *testing.T) {
-	if p := checkPages(filepath.Join("..", "..")); len(p) > 0 {
+	if p, _ := checkAll(filepath.Join("..", "..")); len(p) > 0 {
 		t.Fatalf("the store pages:\n%s", strings.Join(p, "\n"))
-	}
-	if _, err := readSkips(filepath.Join("..", "..")); err != nil {
-		t.Fatal(err)
 	}
 }
 
@@ -42,7 +39,7 @@ func TestCheckFindsProblems(t *testing.T) {
 			t.Errorf("no %q in\n%s", want, got)
 		}
 	}
-	if p := checkPages(repoPages(t)); len(p) > 0 {
+	if p := checkPages(repoPages(t)); len(p) > 0 { // checkKinds is TestRequiredKinds
 		t.Errorf("good pages: %v", p)
 	}
 }

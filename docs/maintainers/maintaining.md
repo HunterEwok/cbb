@@ -120,7 +120,8 @@ repository secrets (a repository secret is accessible to any workflow on any bra
 
 The jobs that read these secrets name the `release` environment: `build`, `macos-app`, `testflight`,
 `android`, `google-play`, and `openwrt-feed` in `.github/workflows/release.yml`, and `homebrew`,
-`rustore`, `appgallery` and `app-store` in `.github/workflows/published.yml`. `tools/repocheck` fails if any job in either workflow reads a
+`rustore`, `appgallery` and `app-store` in `.github/workflows/published.yml`, and `run` in
+`.github/workflows/stores.yml`. `tools/repocheck` fails if any job in these workflows reads a
 secret outside the `release` environment. To verify secrets without releasing, trigger a manual run
 from `main` with an empty tag input (a manual run with a tag input is a rehearsal that reads no
 secrets; see [A rehearsal of a release](#a-rehearsal-of-a-release)).
@@ -133,7 +134,7 @@ secrets; see [A rehearsal of a release](#a-rehearsal-of-a-release)).
 | `CBB_RUSTORE_ANDROID_UPLOAD_KEYSTORE_BASE64`, `CBB_RUSTORE_ANDROID_UPLOAD_KEYSTORE_PASSWORD`, `CBB_RUSTORE_ANDROID_UPLOAD_KEY_ALIAS`, `CBB_RUSTORE_ANDROID_UPLOAD_KEY_PASSWORD` | RuStore upload key for the RuStore bundle | [RuStore](#rustore) |
 | `CBB_RUSTORE_API_KEY_ID`, `CBB_RUSTORE_API_KEY` | RuStore API key that sends the RuStore bundle and store page to moderation when a release is published | [RuStore](#rustore) |
 | `CBB_APPGALLERY_ANDROID_UPLOAD_KEYSTORE_BASE64`, `CBB_APPGALLERY_ANDROID_UPLOAD_KEYSTORE_PASSWORD`, `CBB_APPGALLERY_ANDROID_UPLOAD_KEY_ALIAS`, `CBB_APPGALLERY_ANDROID_UPLOAD_KEY_PASSWORD` | AppGallery upload key for the AppGallery Android bundle | [AppGallery](#appgallery) |
-| `CBB_APPGALLERY_API_CLIENT_ID`, `CBB_APPGALLERY_API_CLIENT_SECRET` | AppGallery Connect API client that sends the AppGallery Android bundle and store page to review when a release is published | [AppGallery](#appgallery) |
+| `CBB_APPGALLERY_SERVICE_ACCOUNT` | AppGallery Connect Service Account's key file that sends the AppGallery Android bundle and store page when a release is published | [AppGallery](#appgallery) |
 | `CBB_WINDOWS_CERT_BASE64`, `CBB_WINDOWS_CERT_PASSWORD` | Windows Authenticode certificate | [Signing for Windows](#signing-for-windows) |
 | `CBB_APPLE_DEVID_APP_P12`, `CBB_APPLE_DEVID_APP_PASSWORD` | Apple Developer ID Application certificate | [Signing for macOS](#signing-for-macos) |
 | `CBB_APPLE_DEVID_INSTALLER_P12`, `CBB_APPLE_DEVID_INSTALLER_PASSWORD` | Apple Developer ID Installer certificate (`.pkg`) | [Signing for macOS](#signing-for-macos) |
@@ -1237,18 +1238,42 @@ as workflow artifacts: `cbb-rustore-aurora-X.Y.Z-32bit.rpm` (armv7hl) and
 ## Publishing to the stores
 
 A published release goes on to every store with a publishing API by itself, through
-`tools/stores` (`go run ./tools/stores` lists its commands):
+`tools/stores` (`go run ./tools/stores` lists its commands), as `apps/stores.toml` at its tag
+says:
 
-| Store | What goes by itself | Job | What stays by hand |
+| Store | Kind | What goes by itself | What stays by hand |
 |---|---|---|---|
-| Google Play (phone, tablet, TV, Wear OS) | Both bundles to internal testing, release notes, every locale's texts and pictures | `google-play` in `release.yml`, at the tag | Closed testing and production, forms |
-| RuStore, Android | Bundle, ru-RU texts, icon, screenshots, "What's new", moderation | `rustore` in `published.yml` | The first version, forms |
-| RuStore, Aurora OS | Nothing: no API | | The RPMs in RuStore Console |
-| AppGallery, Android | Bundle, every locale's texts, icon, screenshots, "What's new", review | `appgallery` in `published.yml` | The first version, forms |
-| AppGallery, HarmonyOS | Package, "What's new", review, with one command on the Mac | | Signing on the Mac, the page's texts and pictures |
-| App Store (iPhone, iPad, Apple Watch) | Version, every locale's texts, screenshots, build, App Review | `app-store` in `published.yml` (`testflight` in `release.yml` uploads the build) | Forms, the first submission |
-| F-Droid | Everything: it reads the repository at each tag | | |
-| Jolla Store, OpenRepos, Chum | Nothing: no API | | The RPMs, [Sailfish OS stores](#sailfish-os-stores) |
+| Google Play | Phone, tablet and TV (one bundle), Wear OS (its own bundle) | Both bundles to the testing track of `apps/stores.toml`, release notes, every locale's texts and each kind of picture; job `google-play` in `release.yml`, at the tag | Production (`stores play -promote`, the owner's run of the `stores` workflow), closed testing's testers, forms |
+| RuStore | Android (phone, tablet, TV) | Bundle, ru-RU texts (and the TV texts), icon, screenshots by device type, "What's new", moderation, update priority; job `rustore` in `published.yml` | The release after moderation while `release = "manual"`, the first version, forms |
+| RuStore | Aurora OS, 32-bit and 64-bit | Nothing: no API | Both RPMs in RuStore Console |
+| AppGallery | Android (phone) | Bundle, every locale's texts, icon, phone screenshots, "What's new"; review unless `release = "manual"`; job `appgallery` in `published.yml` | The submission while `release = "manual"`, the first version, forms |
+| AppGallery | HarmonyOS (phone, watch) | Off in `apps/stores.toml` until a check and a dry run against AppGallery pass; then the package, the page of `apps/harmony/store` with the phone's and the watch's screenshots, from the Mac | All of it until then: AppGallery Connect |
+| App Store | iPhone, iPad, Apple Watch | Off in `apps/stores.toml` until the repository has Apple Watch screenshots; then the version, every locale's texts, screenshots by placement group, App Review's notes, TestFlight's "What to Test", the build, App Review; job `app-store` in `published.yml` (`testflight` in `release.yml` uploads the build) | Forms, the review contact, the first submission |
+| F-Droid | Android | Everything: it reads the repository at each tag | |
+| Jolla Store, OpenRepos, Chum | Sailfish OS | Nothing: no API | The RPMs, [Sailfish OS stores](#sailfish-os-stores) |
+
+### What each release does: `apps/stores.toml`
+
+The release pull request edits `apps/stores.toml`, so the tag's commit says which stores that
+release reaches and how. The file has no defaults: `go run ./tools/stores check` (in CI) fails
+when a store or a setting is missing or wrong.
+
+| Setting | Meaning |
+|---|---|
+| `enabled` | The release reaches the store; `reason` says why not. A store that is off fetches nothing, not even the release run's bundle. |
+| `write` | The owner's first real run passed. Until then a published release only compares (`-dry-run`), and the owner makes the first write. |
+| `release` | After the store approves: `manual` (a person releases it in the store's console), `at-once`, or `staged` (`percent` of users first; the App Store's is Apple's 7-day phased release). |
+| `track` | Google Play only: `internal`, `alpha` or `beta`. Production is never a release's: only `stores play -promote`. |
+| `update-priority` | Google Play's in-app update priority and RuStore's `priorityUpdate`, 0 to 5. |
+
+A store goes from off to on in three steps, each the owner's: `check` (the key works), `dry-run`
+from the release's tag (what the release would change, against what the store shows), then
+`first-write` from the same tag; after it passes, the next release pull request sets
+`write = true`. The `stores` workflow, run by hand, does each of them for one store, and Google
+Play's `promote`; every command also takes `-check`, `-dry-run`, `-first-write` and `-skip STORE`
+on a computer. `-check` and `-dry-run` work on a store that is off.
+
+### The store pages
 
 The store pages live in the repository, one set for every store:
 
@@ -1257,21 +1282,70 @@ The store pages live in the repository, one set for every store:
   `images/` ([Store pictures](#store-pictures)), for Google Play, RuStore and AppGallery's Android
   app. `apps/android/app/fastlane/stores/<locale>/full_description.txt` replaces a locale's
   description for the stores other than F-Droid, where F-Droid's speaks of its own build; RuStore
-  and AppGallery get it as plain text.
+  and AppGallery get it as plain text. `stores/ru-RU/tv_short_description.txt` and
+  `tv_full_description.txt` give RuStore's TV texts (the phone's otherwise),
+  `stores/ru-RU/moderator_notes.txt` RuStore's note for moderators (180 characters) and
+  `stores/en-US/reviewer_notes.txt` AppGallery's (10 to 300).
+- `apps/harmony/store/<AppGallery code>/`: the HarmonyOS app's pictures (`images/icon.png`,
+  `images/phoneScreenshots/`, `images/watchScreenshots/`) and any text that differs from the
+  Android page of the language.
 - `apps/ios/fastlane/metadata/<locale>/` and `apps/ios/fastlane/screenshots/<locale>/<set>/`, by
-  App Store locale (`en-US`, `ru`), for the App Store.
-- The release notes of `changelogs/<versionCode>.txt` are every store's "What's new"; the release
-  pull request writes them for each locale.
+  App Store locale, for the App Store; `apps/ios/fastlane/review_information/notes.txt` is App
+  Review's notes (4000 bytes). The review contact stays in App Store Connect, out of the public
+  repository.
+- The release notes of `changelogs/<versionCode>.txt` are every store's "What's new" and
+  TestFlight's "What to Test"; the release pull request writes them for each locale, and the
+  check fails when one is missing or longer than the tightest store that shows it.
 
-`go run ./tools/stores check` (in CI) checks the pages against every store's limits without a
-network. Each command answers a refusal with the store's own message, and each job only warns
-when its secrets are missing, so a store without a key goes by hand.
+Each store has its own language codes; the tool maps them by one table (`tools/stores/languages.go`)
+and never sends a folder's name on:
 
-A release leaves a store out when `apps/stores-skip.txt` at its tag names it, one line each with
-the reason (`play`, `rustore`, `appgallery`, `harmony`, `appstore`); the release pull request
-edits it. Each store's job asks `go run ./tools/stores skipped STORE` first, so a store left out
-fetches nothing, not even the release run's bundle, and its job only notes that it was left out.
-Every command takes `-skip STORE,...` too, for a run by hand.
+| Language | Google Play, F-Droid (folder) | App Store | AppGallery | RuStore |
+|---|---|---|---|---|
+| English | `en-US` | `en-US` | `en-US` | |
+| Russian | `ru-RU` | `ru` | `ru-RU` | the card |
+| Chinese (Simplified) | `zh-CN` | `zh-Hans` | `zh-CN` | |
+| Spanish | `es-ES` | `es-ES` | `es-ES` | |
+| Arabic | `ar` | `ar-SA` | `ar` | |
+| Swahili | `sw` | none | none | |
+| Hebrew | `iw-IL` | `he` | `he_IL` | |
+| Hindi | `hi-IN` | `hi` | `hi-IN` | |
+
+`check` also looks at each text as fastlane's precheck does: another platform's or store's name
+(App Review guideline 2.3.10; Google Play's metadata policy) and words left from a draft. A finding
+fails the check for a store that is on and is a note for one that is off; the wording is the
+owner's. Apple counts the keywords (100) and App Review's notes in bytes, so a line in Cyrillic
+fits half as many letters.
+
+### Keys
+
+Every key follows the store's own current advice, lives in the environment `release` (Settings →
+Environments), and is used with the least role that works:
+
+| Store | Key | Least role | Secret | Rotate and revoke |
+|---|---|---|---|---|
+| Google Play | The service account's JSON key (project `cbb-primary`); Google advises against long-lived keys, and `stores play` also takes a keyless sign-in by Workload Identity Federation, tried with the `stores` workflow's `check-keyless` (the repository variables `CBB_PLAY_WIF_PROVIDER` and `CBB_PLAY_WIF_SERVICE_ACCOUNT`) before the key goes | No Google Cloud role; in Play Console, for `tools.cbb` only: View app information, Release to testing tracks, Manage store presence; `promote` also needs Release to production | `CBB_PLAY_SERVICE_ACCOUNT_JSON` | Google Cloud Console → IAM → Service accounts → Keys: add a key, set the secret, delete the old key (deleting revokes it at once) |
+| RuStore | API key: key id and private key | Access to `tools.cbb` and the publishing methods | `CBB_RUSTORE_API_KEY_ID`, `CBB_RUSTORE_API_KEY` | RuStore Console → RuStore API: a new key, set both secrets, delete the old key |
+| AppGallery | Service Account key (`private.json`), which Huawei advises over API clients; the tool signs a token with it and never sends the key | Developer-level account, role App administrator (submitting a version needs it) | `CBB_APPGALLERY_SERVICE_ACCOUNT`; on the Mac `~/.config/cbb-release/appgallery/service-account.json` | AppGallery Connect → Users and permissions → Service account: a new key, set the secret, delete the old key |
+| App Store | App Store Connect team API key (`.p8`), shared with notarization and TestFlight | App Manager (sending a version to App Review needs it) | `CBB_ASC_KEY`, `CBB_ASC_KEY_ID`, `CBB_ASC_ISSUER_ID` | App Store Connect → Users and Access → Integrations: generate a key, set the three secrets, revoke the old key |
+
+Huawei documents the Service Account on the file upload only. `stores appgallery -check` signs in
+and reads the app's page, so its first run shows whether the publishing methods take it; if they
+refuse it, AppGallery goes back to an API client, never both kinds at once.
+
+What the stores' references leave open, and how the tool reads it:
+
+- RuStore refuses "screenshots of different orientations"; its own list example holds a portrait
+  phone screenshot and a landscape tablet one in one version, so the tool reads it per device type.
+- AppGallery's `deviceType` on screenshots (4 phone, 7 watch) is sent only for an app of several
+  device types, the HarmonyOS app.
+- F-Droid takes a folder's name as the language (RFC 5646); Hebrew's folder is Google Play's
+  `iw-IL`, which BCP 47 keeps as a deprecated form of `he`.
+
+`go test ./tools/stores` (in CI) runs every store's commands against stand-ins for their APIs,
+dry runs and release modes included. Each command answers a refusal with the store's own
+message, and each job only warns when its secrets are missing, so a store without a key goes by
+hand.
 
 ## F-Droid
 
@@ -1329,15 +1403,18 @@ gh secret set CBB_PLAY_UPLOAD_KEY_PASSWORD -R HunterEwok/cbb --env release
 
 Without these secrets the release has no bundles for Google Play and warns.
 
-After the draft release exists, the `google-play` job sends both bundles to the **Internal
-testing** track in one edit with `go run ./tools/stores play` (the Google Play Developer API): the
-phone's bundle to `internal`, the Wear OS app's to the Wear OS form factor's own track
-(`wear:internal`), with the release notes of
+After the draft release exists, the `google-play` job sends both bundles to the testing track
+`apps/stores.toml` names (`internal`) in one edit with `go run ./tools/stores play` (the Google
+Play Developer API): the phone's bundle to that track, the Wear OS app's to the Wear OS form
+factor's own track (`wear:internal`), as the release mode says (`at-once` completed, `staged` to a
+share of testers, `manual` a draft), with the update priority and the release notes of
 `apps/android/app/fastlane/metadata/android/<locale>/changelogs/<versionCode>.txt` (the phone's
 version code), and every locale's store page: the texts, and each kind of picture whose files
-differ from Google Play's (by SHA-256), replaced as a whole. It skips pre-releases, whose version code is the release's too, and
-never touches production: moving a release to closed testing or production stays a click in Play
-Console. Without `CBB_PLAY_SERVICE_ACCOUNT_JSON` it warns and the bundles go up by hand from the
+differ from Google Play's (by SHA-256), replaced as a whole. Google Play validates the edit before
+it is committed, and an edit that fails is deleted. It skips pre-releases, whose version code is
+the release's too, and never touches production: the owner moves the testing track's release on
+with the `stores` workflow's `promote` (`stores play -promote production [-percent N]`), which
+needs the service account's **Release to production** permission too. Without `CBB_PLAY_SERVICE_ACCOUNT_JSON` it warns and the bundles go up by hand from the
 `google-play` artifact. Create the service account once:
 
 1. In Google Cloud Console, in the project `cbb-primary`, enable the **Google Play Android
@@ -1354,6 +1431,20 @@ Console. Without `CBB_PLAY_SERVICE_ACCOUNT_JSON` it warns and the bundles go up 
    gh secret set CBB_PLAY_SERVICE_ACCOUNT_JSON -R HunterEwok/cbb --env release < play-upload.json
    rm play-upload.json
    ```
+
+Google advises Workload Identity Federation over a service account's key. To try it before the key
+goes, the owner sets it up once in the same Google Cloud project and runs the `stores` workflow's
+`check-keyless` for `play`; the release jobs keep the key until that check passes:
+
+1. **IAM → Workload Identity Federation → Create pool** `github`, with an OIDC provider `cbb` for
+   `https://token.actions.githubusercontent.com`, the attribute mapping `google.subject =
+   assertion.sub`, `attribute.repository = assertion.repository`, and the condition
+   `assertion.repository == 'HunterEwok/cbb'`.
+2. On the service account, grant **Service Account Token Creator** to the principal set
+   `principalSet://iam.googleapis.com/projects/NUMBER/locations/global/workloadIdentityPools/github/attribute.repository/HunterEwok/cbb`.
+3. Set the repository variables (not secrets: neither is a key)
+   `CBB_PLAY_WIF_PROVIDER` (`projects/NUMBER/locations/global/workloadIdentityPools/github/providers/cbb`)
+   and `CBB_PLAY_WIF_SERVICE_ACCOUNT` (the service account's address).
 
 The Wear OS form factor must be added in Play Console (**Test and release → Advanced settings →
 Form factors**) before its track takes a bundle. CI's `android` job
@@ -1413,9 +1504,12 @@ Without the four secrets the release has no RuStore bundle and warns.
 When a release is published, `published.yml` (job `rustore`) sends the Android bundle on through
 RuStore's publishing API with `go run ./tools/stores rustore`: it takes the `rustore` artifact of
 the tag's release run, checks that it is signed and not with the release key, creates a draft of a
-new version with the ru-RU page's name, descriptions (plain text) and "What's new"
-(`ru-RU/changelogs/<versionCode>.txt`), uploads the icon, replaces the screenshots, uploads the bundle and sends the draft to moderation; the version goes
-on sale as soon as it passes. A pre-release stays out. RuStore's API works only once a version is
+new version with the ru-RU page's name, descriptions (plain text), "What's new"
+(`ru-RU/changelogs/<versionCode>.txt`), the TV texts and the note for moderators, uploads the
+icon, replaces the screenshots, uploads the bundle and sends the draft to moderation with the
+update priority of `apps/stores.toml`. Once it passes, the release mode decides: `manual` waits
+for a person in RuStore Console, `at-once` goes on sale, `staged` goes to `percent` of users. A
+pre-release stays out. RuStore's API works only once a version is
 on sale, and refuses a bundle with a sensitive permission no earlier version had: that version, and
 a release published more than 30 days after its tag, go up by hand in RuStore Console. The Aurora OS
 RPMs always go up by hand: the API takes only Android files.
@@ -1436,8 +1530,8 @@ gh secret set CBB_RUSTORE_API_KEY -R HunterEwok/cbb --env release   # paste the 
 ```
 
 Without them a published release warns and leaves the bundle to be uploaded by hand. Run
-`published` by hand from `main` to check that RuStore takes the key: it only asks for a token.
-`go test ./tools/stores` (in CI) runs every store's commands against stand-ins for their APIs.
+`published` by hand from `main`, or the `stores` workflow's `check`, to check that RuStore takes
+the key: it only asks for a token. A dry run reads the version on sale and its screenshots.
 
 Both need the RuStore Console developer account, the store texts (from
 `apps/android/app/fastlane/metadata/android/ru-RU` for Android), the pictures
@@ -1480,32 +1574,38 @@ pictures ([Store pictures](#store-pictures)) and the privacy policy link.
 When a release is published, `published.yml` (job `appgallery`) sends the Android bundle on with
 `go run ./tools/stores appgallery` (AppGallery Connect's Publishing API): it takes the `appgallery`
 artifact (kept for 30 days) of the tag's release run, finds the app by its package name, binds each
-locale's icon and phone screenshots, uploads the bundle, sets each locale's name, descriptions
-(plain text) and "What's new", and submits the version for review, released when it passes;
-while AppGallery still parses the bundle it tries again every two minutes, for twenty. A
-pre-release stays out, and the first version goes up by hand.
+locale's icon and phone screenshots (AppGallery's Android app is a phone app: its API has no tablet
+or TV type), uploads the bundle, and sets each locale's name, descriptions (plain text) and "What's
+new". With `release = "manual"` it stops there and a person submits the version in AppGallery
+Connect (the API has no hold after approval); otherwise it submits it for review with
+`reviewer_notes.txt` as the remark, released when it passes (`staged`: AppGallery's phased
+release); while AppGallery still parses the bundle it tries again every two minutes, for twenty.
+A pre-release stays out, and the first version goes up by hand.
 
-The API client is made once in AppGallery Connect, **Users and permissions → API key → Connect API
-→ Create**, named `cbb-release`, with the role **App administrator**. It shows a client ID and a
-key:
-
-```sh
-printf '%s' 'CLIENT ID' | gh secret set CBB_APPGALLERY_API_CLIENT_ID -R HunterEwok/cbb --env release
-gh secret set CBB_APPGALLERY_API_CLIENT_SECRET -R HunterEwok/cbb --env release   # paste the key
-```
-
-Run `published` by hand from `main` to check that it finds the app. The HarmonyOS app is signed on
-the Mac ([Signing for HarmonyOS](#signing-for-harmonyos)), so it goes up from there, with the same
-client kept in `~/.config/cbb-release/appgallery/api-client.json` (`{"client_id": "...",
-"client_secret": "..."}`): its package, the "What's new" of every locale, and the submission:
+The Service Account is made once in AppGallery Connect, **Users and permissions → Service account →
+Create**, at the Developer level with the role **App administrator**; AppGallery Connect gives its
+key file once:
 
 ```sh
-go run ./tools/stores appgallery -credentials ~/.config/cbb-release/appgallery/api-client.json \
-  -package tools.cbb.ark cbb-harmony-X.Y.Z.app
+mkdir -p ~/.config/cbb-release/appgallery && mv ~/Downloads/private.json ~/.config/cbb-release/appgallery/service-account.json
+gh secret set CBB_APPGALLERY_SERVICE_ACCOUNT -R HunterEwok/cbb --env release < ~/.config/cbb-release/appgallery/service-account.json
+go run ./tools/stores appgallery -check -key ~/.config/cbb-release/appgallery/service-account.json
 ```
 
-Its store page stays in AppGallery Connect, since the Android pages describe the Android app: for
-any package but `tools.cbb` the tool sends no page, and refuses `-listing`.
+The `stores` workflow's `check` for `appgallery` and `harmony` does the same from GitHub.
+
+The HarmonyOS app is signed on the Mac ([Signing for HarmonyOS](#signing-for-harmonyos)), so it goes
+up from there, once `apps/stores.toml` turns `harmony` on, with the same key: its package and the
+page of `apps/harmony/store` (the phone's and the watch's screenshots, by device type; the texts of
+the Android page of each language unless the HarmonyOS page has its own):
+
+```sh
+go run ./tools/stores appgallery -key ~/.config/cbb-release/appgallery/service-account.json \
+  -package tools.cbb.ark -dry-run cbb-harmony-X.Y.Z.app
+```
+
+Huawei's HarmonyOS reference lists no Publishing API of its own, so `harmony` stays off, and the
+HarmonyOS app goes up by hand in AppGallery Connect, until a `-check` and a dry run against it pass.
 
 ## Sailfish OS stores
 

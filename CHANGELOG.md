@@ -32,7 +32,11 @@ All notable changes to cbb are documented in this file. The format follows
   notes, and are asked to review it, as RuStore already was, which now gets its texts, icon and
   screenshots too; Google Play's internal testing gets the store page with the bundles. The
   HarmonyOS app goes to AppGallery from the Mac with one command. The App Store's pages are in
-  `apps/ios/fastlane`, and `apps/stores-skip.txt` leaves a store out of a release.
+  `apps/ios/fastlane`. `apps/stores.toml` says, for each release, which stores it reaches, whether
+  the tool writes there yet (until the owner's first run it only compares, `-dry-run`) and what
+  each store does after approval; the `stores` workflow runs a store's check, dry run and first
+  write by hand, and Google Play's move to production. AppGallery signs in with a Service Account,
+  and Google Play may sign in without a key (Workload Identity Federation).
 - The phone apps offer **Send as a secret**: beside **Send** in the Share menu for a text, and in
   the menu of a long press on the app's icon (Aurora OS: in the share menu).
 - The apps and `cbb status` show a device that two admins admitted differently: it stays blocked

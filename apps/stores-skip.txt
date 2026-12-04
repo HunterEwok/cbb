@@ -1,5 +1,0 @@
-# The stores this release leaves out (tools/stores; docs/maintainers/maintaining.md,
-# "Publishing to the stores"): one a line, the store's name and why, for example
-#   rustore  waiting for RuStore's answer on the new permission
-# The names: play, rustore, appgallery, harmony, appstore. The release pull request
-# edits this file, so the tag's commit says which stores that release reaches.

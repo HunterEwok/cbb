@@ -74,6 +74,13 @@ func (g *fakeGoogle) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write(body)
 	case g.noPresence && strings.Contains(r.URL.Path, "/listings/"):
 		http.Error(w, `{"error":{"code":403,"message":"The caller does not have permission"}}`, http.StatusForbidden)
+	case r.Method == "GET" && strings.HasPrefix(r.URL.Path, "/api/tools.cbb/edits/e1/listings/") && strings.Count(r.URL.Path, "/") == 6:
+		l, ok := g.listings[strings.TrimPrefix(r.URL.Path, "/api/tools.cbb/edits/e1/listings/")]
+		if !ok {
+			http.Error(w, `{"error":{"code":404}}`, http.StatusNotFound)
+			return
+		}
+		_ = json.NewEncoder(w).Encode(l)
 	case strings.HasPrefix(r.URL.Path, "/api/tools.cbb/edits/e1/listings/") && strings.Count(r.URL.Path, "/") == 6:
 		var l map[string]string
 		if r.Method != "PUT" || json.Unmarshal(body, &l) != nil {
@@ -104,6 +111,19 @@ func (g *fakeGoogle) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		sum := sha256.Sum256(body)
 		g.images[key] = append(g.images[key], fmt.Sprintf("%x", sum))
 		_, _ = fmt.Fprint(w, `{"image":{"id":"y"}}`)
+	case r.Method == "GET" && strings.HasPrefix(r.URL.Path, "/api/tools.cbb/edits/e1/tracks/"):
+		t, ok := g.tracks[strings.TrimPrefix(r.URL.Path, "/api/tools.cbb/edits/e1/tracks/")]
+		if !ok {
+			http.Error(w, `{"error":{"code":404}}`, http.StatusNotFound)
+			return
+		}
+		_ = json.NewEncoder(w).Encode(t)
+	case r.Method == "GET" && r.URL.Path == "/api/tools.cbb/edits/e1/details":
+		_, _ = fmt.Fprint(w, `{"defaultLanguage":"en-US"}`)
+	case r.Method == "POST" && r.URL.Path == "/api/tools.cbb/edits/e1:validate":
+		_, _ = fmt.Fprint(w, `{"id":"e1"}`)
+	case r.Method == "DELETE" && r.URL.Path == "/api/tools.cbb/edits/e1":
+		w.WriteHeader(http.StatusNoContent)
 	case r.Method == "POST" && r.URL.Path == "/api/tools.cbb/edits/e1:commit":
 		_, _ = fmt.Fprint(w, `{"id":"e1"}`)
 	default:
@@ -165,6 +185,18 @@ func setup(t *testing.T) (*fakeGoogle, string) {
 	return g, keyFile
 }
 
+// playIn runs the play command on root, whose apps/stores.toml it writes
+// with the given track and release mode unless root has one.
+func playIn(t *testing.T, root, key, track, release string, args ...string) error {
+	t.Helper()
+	if !exists(filepath.Join(root, configFile)) {
+		cfg := strings.Replace(testConfig, `track = "internal"
+release = "at-once"`, fmt.Sprintf("track = %q\nrelease = %q", track, release), 1)
+		write(t, filepath.Join(root, configFile), cfg)
+	}
+	return playCommand(append([]string{"-key", key, "-root", root}, args...))
+}
+
 func write(t *testing.T, path, text string) string {
 	t.Helper()
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
@@ -189,7 +221,7 @@ func TestPhoneAndWatch(t *testing.T) {
 	write(t, filepath.Join(notes, "ru-RU", "changelogs", "603.txt"), "Fixes in Russian.\n")
 	write(t, filepath.Join(notes, "en-US", "changelogs", "602.txt"), "An older release.\n")
 
-	if err := run(playOptions{key: key, pkg: "tools.cbb", track: "internal", root: root, bundles: []string{phone, wear}}); err != nil {
+	if err := playIn(t, root, key, "internal", "at-once", "-listing=false", phone, wear); err != nil {
 		t.Fatal(err)
 	}
 	want := []string{
@@ -198,6 +230,7 @@ func TestPhoneAndWatch(t *testing.T) {
 		"POST /upload/tools.cbb/edits/e1/bundles",
 		"PUT /api/tools.cbb/edits/e1/tracks/internal",
 		"PUT /api/tools.cbb/edits/e1/tracks/wear:internal",
+		"POST /api/tools.cbb/edits/e1:validate",
 		"POST /api/tools.cbb/edits/e1:commit",
 	}
 	if strings.Join(g.requests, "\n") != strings.Join(want, "\n") {
@@ -220,7 +253,7 @@ func TestPhoneOnlyWithoutNotes(t *testing.T) {
 	dir := t.TempDir()
 	phone := write(t, filepath.Join(dir, "phone.aab"), "phone bundle")
 	write(t, filepath.Join(dir, androidPages, "en-US", "title.txt"), "CBB\n")
-	if err := run(playOptions{key: key, pkg: "tools.cbb", track: "alpha", root: dir, bundles: []string{phone}}); err != nil {
+	if err := playIn(t, dir, key, "alpha", "at-once", "-listing=false", phone); err != nil {
 		t.Fatal(err)
 	}
 	if _, ok := g.tracks["wear:alpha"]; ok || len(g.tracks) != 1 {
@@ -234,8 +267,8 @@ func TestPhoneOnlyWithoutNotes(t *testing.T) {
 func TestProductionRefused(t *testing.T) {
 	g, key := setup(t)
 	phone := write(t, filepath.Join(t.TempDir(), "phone.aab"), "phone bundle")
-	err := run(playOptions{key: key, pkg: "tools.cbb", track: "production", root: t.TempDir(), bundles: []string{phone}})
-	if err == nil || !strings.Contains(err.Error(), "production") {
+	err := playIn(t, t.TempDir(), key, "production", "at-once", phone)
+	if err == nil || !strings.Contains(err.Error(), "production only by `stores play -promote`") {
 		t.Fatalf("err %v", err)
 	}
 	if len(g.requests) != 0 {
@@ -245,7 +278,7 @@ func TestProductionRefused(t *testing.T) {
 
 func TestGoogleErrorShown(t *testing.T) {
 	_, key := setup(t)
-	err := run(playOptions{key: key, pkg: "another.app", track: "internal", root: t.TempDir(), bundles: []string{"missing.aab"}})
+	err := playIn(t, t.TempDir(), key, "internal", "at-once", "-package", "another.app", "-listing=false", "missing.aab")
 	if err == nil || !strings.Contains(err.Error(), "opening an edit: 404") {
 		t.Fatalf("err %v", err)
 	}
@@ -273,7 +306,7 @@ func TestPlayListing(t *testing.T) {
 	g.images["en-US/icon"] = []string{sha(t, icon)}
 	g.images["en-US/phoneScreenshots"] = []string{sha(t, shot1)}
 
-	if err := run(playOptions{key: key, pkg: "tools.cbb", track: "internal", root: root, listing: true, bundles: []string{phone}}); err != nil {
+	if err := playIn(t, root, key, "internal", "at-once", phone); err != nil {
 		t.Fatal(err)
 	}
 	if l := g.listings["en-US"]; l["title"] != "CBB" || l["shortDescription"] != "Short." || l["fullDescription"] != "For the stores." {
@@ -291,7 +324,7 @@ func TestPlayListing(t *testing.T) {
 	if strings.Contains(got, "DELETE /api/tools.cbb/edits/e1/listings/en-US/icon") {
 		t.Errorf("the icon Google Play has was replaced:\n%s", got)
 	}
-	if len(g.images["en-US/phoneScreenshots"]) != 2 || !strings.HasSuffix(got, "POST /api/tools.cbb/edits/e1:commit") {
+	if len(g.images["en-US/phoneScreenshots"]) != 2 || !strings.HasSuffix(got, "POST /api/tools.cbb/edits/e1:validate\nPOST /api/tools.cbb/edits/e1:commit") {
 		t.Fatalf("images %v, requests\n%s", g.images, got)
 	}
 }
@@ -301,11 +334,164 @@ func TestPlayListingNeedsStorePresence(t *testing.T) {
 	g.noPresence = true
 	root := repoPages(t)
 	phone := write(t, filepath.Join(t.TempDir(), "phone.aab"), "phone bundle")
-	err := run(playOptions{key: key, pkg: "tools.cbb", track: "internal", root: root, listing: true, bundles: []string{phone}})
+	err := playIn(t, root, key, "internal", "at-once", phone)
 	if err == nil || !strings.Contains(err.Error(), `"Manage store presence"`) || !strings.Contains(err.Error(), "-listing=false") {
 		t.Fatalf("err %v", err)
 	}
 	if got := strings.Join(g.requests, "\n"); strings.Contains(got, ":commit") {
 		t.Fatalf("the edit was committed without its page:\n%s", got)
+	}
+}
+
+// apps/stores.toml's release mode and update priority make the track's release.
+func TestPlayReleaseModes(t *testing.T) {
+	for _, c := range []struct{ cfg, want string }{
+		{"release = \"manual\"", `"status":"draft"`},
+		{"release = \"staged\"\npercent = 10\nupdate-priority = 4", `"inAppUpdatePriority":4,"releaseNotes":[{"language":"en-US","text":"0.6.4 in en-US."},{"language":"ru-RU","text":"0.6.4 in ru-RU."}],"status":"inProgress","userFraction":0.1`},
+	} {
+		g, key := setup(t)
+		g.nextCode = 604
+		root := repoPages(t)
+		write(t, filepath.Join(root, configFile), strings.Replace(testConfig, "release = \"at-once\"", c.cfg, 1))
+		phone := write(t, filepath.Join(t.TempDir(), "phone.aab"), "phone bundle")
+		if err := playIn(t, root, key, "", "", "-listing=false", phone); err != nil {
+			t.Fatal(err)
+		}
+		got, _ := json.Marshal(g.tracks["internal"])
+		if !strings.Contains(string(got), c.want) {
+			t.Errorf("%s: track %s", c.cfg, got)
+		}
+	}
+}
+
+// A dry run reads the page, uploads nothing, and deletes its edit.
+func TestPlayDryRun(t *testing.T) {
+	g, key := setup(t)
+	root := repoPages(t)
+	phone := write(t, filepath.Join(t.TempDir(), "phone.aab"), "phone bundle")
+	if err := playIn(t, root, key, "", "", "-dry-run", phone); err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range g.requests {
+		if (strings.HasPrefix(r, "PUT ") || strings.HasPrefix(r, "POST ") || strings.HasPrefix(r, "DELETE ")) &&
+			r != "POST /api/tools.cbb/edits" && r != "DELETE /api/tools.cbb/edits/e1" {
+			t.Errorf("a dry run wrote: %s", r)
+		}
+	}
+	if last := g.requests[len(g.requests)-1]; last != "DELETE /api/tools.cbb/edits/e1" {
+		t.Errorf("the edit was left open: %s", last)
+	}
+	write(t, filepath.Join(root, configFile), strings.Replace(testConfig, "[play]\nenabled = true\nwrite = true", "[play]\nenabled = true\nwrite = false", 1))
+	if err := playIn(t, root, key, "", "", phone); err == nil || !strings.Contains(err.Error(), "no first real run") {
+		t.Fatalf("err %v", err)
+	}
+}
+
+// -promote moves the internal track's release, the watch's too, to
+// production, by the owner's run only.
+func TestPlayPromote(t *testing.T) {
+	g, key := setup(t)
+	root := repoPages(t)
+	rel := func(code string) map[string]any {
+		return map[string]any{"releases": []any{map[string]any{"versionCodes": []any{code}, "status": "completed", "inAppUpdatePriority": 2,
+			"releaseNotes": []any{map[string]any{"language": "en-US", "text": "Fixes."}}}}}
+	}
+	g.tracks["internal"], g.tracks["wear:internal"] = rel("604"), rel("1000000604")
+	if err := playIn(t, root, key, "", "", "-promote", "production", "-dry-run"); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := g.tracks["production"]; ok {
+		t.Fatal("a dry run promoted")
+	}
+	if err := playIn(t, root, key, "", "", "-promote", "production", "-percent", "20"); err != nil {
+		t.Fatal(err)
+	}
+	for track, code := range map[string]string{"production": "604", "wear:production": "1000000604"} {
+		got, _ := json.Marshal(g.tracks[track])
+		want := fmt.Sprintf(`{"releases":[{"inAppUpdatePriority":2,"releaseNotes":[{"language":"en-US","text":"Fixes."}],"status":"inProgress","userFraction":0.2,"versionCodes":["%s"]}],"track":"%s"}`, code, track)
+		if string(got) != want {
+			t.Errorf("track %s:\n%s\nwant\n%s", track, got, want)
+		}
+	}
+	if !strings.HasSuffix(strings.Join(g.requests, "\n"), "POST /api/tools.cbb/edits/e1:validate\nPOST /api/tools.cbb/edits/e1:commit") {
+		t.Errorf("requests\n%s", strings.Join(g.requests, "\n"))
+	}
+	phone := write(t, filepath.Join(t.TempDir(), "phone.aab"), "phone bundle")
+	if err := playIn(t, root, key, "", "", "-promote", "production", phone); err == nil {
+		t.Fatal("-promote took a bundle")
+	}
+}
+
+// Keyless sign-in: the access token Workload Identity Federation got.
+func TestPlayKeyless(t *testing.T) {
+	g, _ := setup(t)
+	root := repoPages(t)
+	t.Setenv("PLAY_ACCESS_TOKEN", "test-token")
+	if err := playCommand([]string{"-root", root, "-check"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(g.requests, ","); got != "POST /api/tools.cbb/edits,GET /api/tools.cbb/edits/e1/details,DELETE /api/tools.cbb/edits/e1" {
+		t.Fatalf("requests %s", got)
+	}
+	t.Setenv("PLAY_ACCESS_TOKEN", "")
+	if err := playCommand([]string{"-root", root, "-check"}); err == nil || !strings.Contains(err.Error(), "PLAY_ACCESS_TOKEN") {
+		t.Fatalf("err %v", err)
+	}
+}
+
+// Keyless sign-in through Workload Identity Federation: GitHub's OIDC token,
+// Google's Security Token Service, then the service account's token.
+func TestPlayWorkloadIdentity(t *testing.T) {
+	g, _ := setup(t)
+	root := repoPages(t)
+	const provider = "projects/123/locations/global/workloadIdentityPools/github/providers/cbb"
+	var seen []string
+	wif := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		seen = append(seen, r.Method+" "+r.URL.Path)
+		switch r.URL.Path {
+		case "/oidc":
+			if r.Header.Get("Authorization") != "Bearer runner" || r.URL.Query().Get("audience") != "https://iam.googleapis.com/"+provider {
+				http.Error(w, "audience", http.StatusForbidden)
+				return
+			}
+			_, _ = fmt.Fprint(w, `{"value":"github-jwt"}`)
+		case "/sts":
+			var in map[string]string
+			_ = json.Unmarshal(body, &in)
+			if in["subjectToken"] != "github-jwt" || in["audience"] != "//iam.googleapis.com/"+provider ||
+				in["grantType"] != "urn:ietf:params:oauth:grant-type:token-exchange" {
+				http.Error(w, "exchange", http.StatusBadRequest)
+				return
+			}
+			_, _ = fmt.Fprint(w, `{"access_token":"federated","token_type":"Bearer"}`)
+		case "/iam/uploader@example.iam.gserviceaccount.com:generateAccessToken":
+			if r.Header.Get("Authorization") != "Bearer federated" || !strings.Contains(string(body), scope) {
+				http.Error(w, "impersonation", http.StatusForbidden)
+				return
+			}
+			_, _ = fmt.Fprint(w, `{"accessToken":"test-token","expireTime":"later"}`)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(wif.Close)
+	oldSTS, oldIAM := stsURL, iamCredentials
+	stsURL, iamCredentials = wif.URL+"/sts", wif.URL+"/iam/"
+	t.Cleanup(func() { stsURL, iamCredentials = oldSTS, oldIAM })
+	t.Setenv("PLAY_ACCESS_TOKEN", "")
+	t.Setenv("ACTIONS_ID_TOKEN_REQUEST_URL", wif.URL+"/oidc?x=1")
+	t.Setenv("ACTIONS_ID_TOKEN_REQUEST_TOKEN", "runner")
+	t.Setenv("PLAY_WIF_PROVIDER", provider)
+	t.Setenv("PLAY_WIF_SERVICE_ACCOUNT", "uploader@example.iam.gserviceaccount.com")
+	if err := playCommand([]string{"-root", root, "-check"}); err != nil {
+		t.Fatal(err)
+	}
+	if len(seen) != 3 || len(g.requests) != 3 {
+		t.Fatalf("sign-in %v, Google Play %v", seen, g.requests)
+	}
+	t.Setenv("ACTIONS_ID_TOKEN_REQUEST_TOKEN", "")
+	if err := playCommand([]string{"-root", root, "-check"}); err == nil || !strings.Contains(err.Error(), "id-token: write") {
+		t.Fatalf("err %v", err)
 	}
 }

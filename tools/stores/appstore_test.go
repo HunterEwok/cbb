@@ -231,6 +231,14 @@ func (f *fakeASC) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_ = json.Unmarshal(json.RawMessage(mustField(body, "data")), &b)
 		f.log[len(f.log)-1] += " " + b.ID
 		w.WriteHeader(http.StatusNoContent)
+	case key == "GET /v1/builds/b1/betaBuildLocalizations":
+		data(w, []any{res("betaBuildLocalizations", "BL0", map[string]any{"locale": "en-US"})})
+	case key == "POST /v1/betaBuildLocalizations", key == "POST /v1/appStoreReviewDetails", key == "POST /v1/appStoreVersionPhasedReleases":
+		data(w, res(strings.TrimPrefix(p, "/v1/"), f.id("x"), in.Data.Attributes))
+	case key == "PATCH /v1/betaBuildLocalizations/BL0":
+		data(w, res("betaBuildLocalizations", "BL0", in.Data.Attributes))
+	case key == "GET /v1/appStoreVersions/v2/appStoreReviewDetail", key == "GET /v1/appStoreVersions/v2/appStoreVersionPhasedRelease":
+		_, _ = fmt.Fprint(w, `{"data":null}`)
 	case key == "GET /v1/reviewSubmissions":
 		data(w, []any{})
 	case key == "POST /v1/reviewSubmissions":
@@ -287,6 +295,7 @@ func TestAppStorePublish(t *testing.T) {
 	f.known["sha256:"+sha(t, filepath.Join(root, iosShots, "en-US", "iphone", "1.png"))] = "imgOld"
 	f.known["sha256:"+sha(t, filepath.Join(root, iosShots, "en-US", "iphone", "2.png"))] = "imgOld2"
 	f.placements["L0"] = [][2]string{{"plA", "imgOld"}, {"plB", "imgOld2"}}
+	write(t, filepath.Join(root, reviewNotesFile), "Pair two devices with the QR code on the first screen.\n")
 
 	if err := appstoreCommand([]string{"-root", root, "-version", "0.6.4", "-build", "77", "-submit"}); err != nil {
 		t.Fatal(err)
@@ -335,6 +344,16 @@ func TestAppStorePublish(t *testing.T) {
 	if strings.Count(got, "POST /v1/appAssetLibraryPlacements L") != 2 {
 		t.Errorf("want ru's two placements:\n%s", got)
 	}
+	// App Review's notes, and TestFlight's "What to Test" in each locale.
+	if n := f.bodies["POST /v1/appStoreReviewDetails"]; n["notes"] != "Pair two devices with the QR code on the first screen." {
+		t.Errorf("review notes %v", n)
+	}
+	if en, ru := f.bodies["PATCH /v1/betaBuildLocalizations/BL0"], f.bodies["POST /v1/betaBuildLocalizations"]; en["whatsNew"] != "0.6.4 in en-US." || ru["whatsNew"] != "0.6.4 in ru-RU." || ru["locale"] != "ru" {
+		t.Errorf("What to Test: en-US %v, ru %v", en, ru)
+	}
+	if strings.Contains(got, "PhasedRelease") {
+		t.Errorf("a phased release for release = at-once:\n%s", got)
+	}
 	// Two looks for the build, one more for each fresh screenshot.
 	if len(*waited) != 4 {
 		t.Errorf("waited %v", *waited)
@@ -346,7 +365,8 @@ func TestAppStoreFirstVersionHasNoWhatsNew(t *testing.T) {
 	noWaiting(t)
 	f.versions = []map[string]string{{"id": "v2", "versionString": "0.6.0", "appVersionState": "PREPARE_FOR_SUBMISSION"}}
 	root := repoPages(t)
-	if err := appstoreCommand([]string{"-root", root, "-version", "0.6.4", "-build", "77", "-release", "manual"}); err != nil {
+	write(t, filepath.Join(root, configFile), strings.Replace(testConfig, "[appstore]\nenabled = true\nwrite = true\nrelease = \"at-once\"", "[appstore]\nenabled = true\nwrite = true\nrelease = \"manual\"", 1))
+	if err := appstoreCommand([]string{"-root", root, "-version", "0.6.4", "-build", "77"}); err != nil {
 		t.Fatal(err)
 	}
 	if _, ok := f.bodies["PATCH /v1/appStoreVersionLocalizations/L0"]["whatsNew"]; ok {
@@ -357,6 +377,47 @@ func TestAppStoreFirstVersionHasNoWhatsNew(t *testing.T) {
 	}
 	if strings.Contains(strings.Join(f.log, "\n"), "reviewSubmissions") {
 		t.Errorf("sent to review without -submit:\n%s", strings.Join(f.log, "\n"))
+	}
+}
+
+// release = "staged" turns on Apple's phased release.
+func TestAppStoreStaged(t *testing.T) {
+	f := setupASC(t)
+	noWaiting(t)
+	root := repoPages(t)
+	write(t, filepath.Join(root, configFile), strings.Replace(testConfig, "[appstore]\nenabled = true\nwrite = true\nrelease = \"at-once\"", "[appstore]\nenabled = true\nwrite = true\nrelease = \"staged\"", 1))
+	if err := appstoreCommand([]string{"-root", root, "-version", "0.6.4", "-build", "77"}); err != nil {
+		t.Fatal(err)
+	}
+	if p := f.bodies["POST /v1/appStoreVersionPhasedReleases"]; p["phasedReleaseState"] != "ACTIVE" {
+		t.Fatalf("phased release %v", p)
+	}
+	if f.bodies["PATCH /v1/appStoreVersions/v2"]["releaseType"] != "AFTER_APPROVAL" {
+		t.Errorf("version %v", f.bodies["PATCH /v1/appStoreVersions/v2"])
+	}
+}
+
+// A dry run reads App Store Connect and writes nothing; write = false
+// refuses a run without -dry-run or -first-write.
+func TestAppStoreDryRun(t *testing.T) {
+	f := setupASC(t)
+	noWaiting(t)
+	root := repoPages(t)
+	if err := appstoreCommand([]string{"-root", root, "-version", "0.6.4", "-build", "77", "-dry-run"}); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.log) != 0 {
+		t.Fatalf("a dry run wrote: %v", f.log)
+	}
+	write(t, filepath.Join(root, configFile), strings.Replace(testConfig, "[appstore]\nenabled = true\nwrite = true", "[appstore]\nenabled = true\nwrite = false", 1))
+	if err := appstoreCommand([]string{"-root", root, "-version", "0.6.4", "-build", "77"}); err == nil || !strings.Contains(err.Error(), "no first real run") {
+		t.Fatalf("err %v", err)
+	}
+	if err := appstoreCommand([]string{"-root", root, "-version", "0.6.4", "-build", "77", "-first-write"}); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.log) == 0 {
+		t.Fatal("-first-write wrote nothing")
 	}
 }
 

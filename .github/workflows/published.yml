@@ -188,11 +188,13 @@ jobs:
     # The Android bundle to RuStore: the release run's rustore artifact (the
     # fdroid build signed with RuStore's upload key), checked, sent as a new
     # version with the ru-RU store page (texts, icon, screenshots) and the
-    # "What's new" of its version code, and put to RuStore's moderation; it goes
-    # on sale when it passes (tools/stores; docs/maintainers/maintaining.md,
-    # "RuStore"). A pre-release stays out, and a release whose
-    # apps/stores-skip.txt names rustore. Run by hand from main, it only checks
-    # that RuStore takes the API key.
+    # "What's new" of its version code, and put to RuStore's moderation; once it
+    # passes, apps/stores.toml's release mode decides (tools/stores;
+    # docs/maintainers/maintaining.md, "Publishing to the stores"). A
+    # pre-release stays out, and a release whose apps/stores.toml turns RuStore
+    # off; with write = false the job only compares (-dry-run), and the first
+    # real write is the owner's, by stores.yml. Run by hand from main, it only
+    # checks that RuStore takes the API key.
     if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -208,11 +210,11 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
-      - name: is this store left out?
-        id: skip
-        run: go run ./tools/stores skipped rustore
+      - name: what apps/stores.toml says of rustore
+        id: setting
+        run: go run ./tools/stores setting rustore
       - name: the bundle of the release run
-        if: github.ref_type == 'tag' && steps.skip.outputs.skipped != 'true'
+        if: github.ref_type == 'tag' && steps.setting.outputs.enabled == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -225,10 +227,11 @@ jobs:
             exit 1
           fi
       - name: send it to RuStore's moderation
-        if: steps.skip.outputs.skipped != 'true'
+        if: steps.setting.outputs.enabled == 'true'
         env:
           RUSTORE_KEY_ID: ${{ secrets.CBB_RUSTORE_API_KEY_ID }}
           RUSTORE_KEY: ${{ secrets.CBB_RUSTORE_API_KEY }}
+          WRITE: ${{ steps.setting.outputs.write }}
         run: |
           if [ -z "$RUSTORE_KEY_ID" ] || [ -z "$RUSTORE_KEY" ]; then
             if [ "$GITHUB_REF_TYPE" != tag ]; then
@@ -241,22 +244,25 @@ jobs:
           if [ "$GITHUB_REF_TYPE" != tag ]; then
             go run ./tools/stores rustore -check
           else
-            go run ./tools/stores rustore "$BUNDLE"
+            set --
+            [ "$WRITE" = true ] || set -- -dry-run
+            go run ./tools/stores rustore "$@" "$BUNDLE"
           fi
 
   appgallery:
     # The Android bundle to AppGallery: the release run's appgallery artifact
     # (the fdroid build signed with AppGallery's upload key), with every
-    # locale's store page and "What's new", submitted for review; it is released
-    # when it passes (tools/stores; docs/maintainers/maintaining.md,
-    # "AppGallery"). The HarmonyOS app goes up from the maintainer's Mac, where
-    # it is signed. A pre-release stays out, and a release whose
-    # apps/stores-skip.txt names appgallery. Run by hand from main, it only
-    # checks the API client.
+    # locale's store page and "What's new"; apps/stores.toml's release mode
+    # decides whether it is submitted for review (tools/stores;
+    # docs/maintainers/maintaining.md, "Publishing to the stores"). The
+    # HarmonyOS app goes up from the maintainer's Mac, where it is signed. A
+    # pre-release stays out, and a release whose apps/stores.toml turns
+    # AppGallery off; with write = false the job only compares (-dry-run). Run
+    # by hand from main, it only checks the Service Account.
     if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    environment: release # AppGallery Connect's API client
+    environment: release # AppGallery Connect's Service Account
     permissions:
       contents: read
       actions: read # the release run's artifact
@@ -268,11 +274,11 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
-      - name: is this store left out?
-        id: skip
-        run: go run ./tools/stores skipped appgallery
+      - name: what apps/stores.toml says of appgallery
+        id: setting
+        run: go run ./tools/stores setting appgallery
       - name: the bundle of the release run
-        if: github.ref_type == 'tag' && steps.skip.outputs.skipped != 'true'
+        if: github.ref_type == 'tag' && steps.setting.outputs.enabled == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -284,32 +290,37 @@ jobs:
             exit 1
           fi
       - name: send it to AppGallery's review
-        if: steps.skip.outputs.skipped != 'true'
+        if: steps.setting.outputs.enabled == 'true'
         env:
-          APPGALLERY_CLIENT_ID: ${{ secrets.CBB_APPGALLERY_API_CLIENT_ID }}
-          APPGALLERY_CLIENT_SECRET: ${{ secrets.CBB_APPGALLERY_API_CLIENT_SECRET }}
+          APPGALLERY_SERVICE_ACCOUNT: ${{ secrets.CBB_APPGALLERY_SERVICE_ACCOUNT }}
+          WRITE: ${{ steps.setting.outputs.write }}
         run: |
-          if [ -z "$APPGALLERY_CLIENT_ID" ] || [ -z "$APPGALLERY_CLIENT_SECRET" ]; then
+          if [ -z "$APPGALLERY_SERVICE_ACCOUNT" ]; then
             if [ "$GITHUB_REF_TYPE" != tag ]; then
-              echo "::error::no CBB_APPGALLERY_API_CLIENT_ID and CBB_APPGALLERY_API_CLIENT_SECRET in the secrets"
+              echo "::error::no CBB_APPGALLERY_SERVICE_ACCOUNT in the secrets"
               exit 1
             fi
-            echo "::warning::no AppGallery API client in the secrets; the bundle goes to AppGallery by hand"
+            echo "::warning::no AppGallery Service Account in the secrets; the bundle goes to AppGallery by hand"
             exit 0
           fi
           if [ "$GITHUB_REF_TYPE" != tag ]; then
             go run ./tools/stores appgallery -check
           else
-            go run ./tools/stores appgallery "$BUNDLE"
+            set --
+            [ "$WRITE" = true ] || set -- -dry-run
+            go run ./tools/stores appgallery "$@" "$BUNDLE"
           fi
 
   app-store:
     # The App Store's version of the release: the build the release run sent
     # to TestFlight (its run number is the build number), every locale's store
     # page of apps/ios/fastlane and the "What's new" of the release notes, sent
-    # to App Review; it is released when it passes (tools/stores;
-    # docs/maintainers/maintaining.md, "iPhone app to TestFlight"). A pre-release stays out, and a release whose apps/stores-skip.txt
-    # names appstore. Run by hand from main, it only checks the key.
+    # to App Review with its notes and TestFlight's "What to Test"; once it
+    # passes, apps/stores.toml's release mode decides (tools/stores;
+    # docs/maintainers/maintaining.md, "Publishing to the stores"). A
+    # pre-release stays out, and a release whose apps/stores.toml turns the
+    # App Store off; with write = false the job only compares (-dry-run). Run
+    # by hand from main, it only checks the key.
     if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
     runs-on: ubuntu-latest
     timeout-minutes: 60 # Apple may still be processing the build
@@ -325,16 +336,17 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
-      - name: is this store left out?
-        id: skip
-        run: go run ./tools/stores skipped appstore
+      - name: what apps/stores.toml says of appstore
+        id: setting
+        run: go run ./tools/stores setting appstore
       - name: send the version to App Review
-        if: steps.skip.outputs.skipped != 'true'
+        if: steps.setting.outputs.enabled == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           ASC_KEY: ${{ secrets.CBB_ASC_KEY }}
           ASC_KEY_ID: ${{ secrets.CBB_ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.CBB_ASC_ISSUER_ID }}
+          WRITE: ${{ steps.setting.outputs.write }}
         run: |
           if [ -z "$ASC_KEY" ] || [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ]; then
             if [ "$GITHUB_REF_TYPE" != tag ]; then
@@ -355,7 +367,9 @@ jobs:
             echo "::error::no successful release run for $GITHUB_REF_NAME ($GITHUB_SHA)"
             exit 1
           fi
-          go run ./tools/stores appstore -version "${GITHUB_REF_NAME#v}" -build "$build" -submit
+          set -- -submit
+          [ "$WRITE" = true ] || set -- -dry-run
+          go run ./tools/stores appstore -version "${GITHUB_REF_NAME#v}" -build "$build" "$@"
 
   release-check:
     # The published release as a whole (the bench's I22): release-sign verify

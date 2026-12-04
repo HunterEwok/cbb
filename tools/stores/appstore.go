@@ -66,21 +66,31 @@ func appstoreCommand(args []string) error {
 	ver := fs.String("version", "", "the release's version, X.Y.Z")
 	build := fs.String("build", "", "the build number TestFlight got")
 	submit := fs.Bool("submit", false, "send the version to App Review")
-	release := fs.String("release", "after-approval", "after App Review: after-approval (released at once) or manual")
 	root := fs.String("root", ".", "the repository, with the store pages")
+	dryRun := fs.Bool("dry-run", false, "read App Store Connect and print what a run would change; write nothing")
+	firstWrite := fs.Bool("first-write", false, "write although apps/stores.toml has write = false: the owner's first real run")
 	skip := fs.String("skip", "", "stores this run leaves out, comma-separated")
 	if err := parse(fs, args); err != nil {
 		return err
 	}
-	if out, err := leftOut(*root, "appstore", *skip); out || err != nil {
+	cfg, err := storeSetting(*root, "appstore")
+	if err != nil {
 		return err
 	}
-	releaseType := map[string]string{"after-approval": "AFTER_APPROVAL", "manual": "MANUAL"}[*release]
-	if !*check && (*ver == "" || *build == "" || releaseType == "") {
-		return usageError("appstore takes -version, -build and -release after-approval or manual, or -check")
+	if !readOnly(*check, *dryRun) && leftOut(cfg, "appstore", *skip) {
+		return nil
+	}
+	if !*check && (*ver == "" || *build == "") {
+		return usageError("appstore takes -version and -build, or -check")
 	}
 	if *ver != "" && strings.Trim(*ver, "0123456789.") != "" {
 		return usageError("the App Store's version is numbers like 1.2.3, not " + *ver)
+	}
+	write := false
+	if !*check {
+		if write, err = mayWrite(cfg, "appstore", *dryRun, *firstWrite); err != nil {
+			return err
+		}
 	}
 	a, err := newASC()
 	if err != nil {
@@ -94,7 +104,10 @@ func appstoreCommand(args []string) error {
 		fmt.Printf("App Store Connect takes the key: %s is the app %s.\n", *bundleID, app)
 		return nil
 	}
-	return a.publish(*root, app, *ver, *build, releaseType, *submit)
+	if !write {
+		return a.plan(*root, app)
+	}
+	return a.publish(*root, app, *ver, *build, cfg, *submit)
 }
 
 type asc struct {
@@ -233,7 +246,7 @@ func (a *asc) appID(bundleID string) (string, error) {
 	return apps[0].ID, nil
 }
 
-func (a *asc) publish(root, app, ver, build, releaseType string, submit bool) error {
+func (a *asc) publish(root, app, ver, build string, cfg storeConfig, submit bool) error {
 	_, code, err := version(root)
 	if err != nil {
 		return err
@@ -242,18 +255,11 @@ func (a *asc) publish(root, app, ver, build, releaseType string, submit bool) er
 	if err != nil {
 		return err
 	}
-	locales, err := iosLocales(root)
+	pages, err := iosPagesAll(root)
 	if err != nil {
 		return err
 	}
-	pages := make([]iosListing, 0, len(locales))
-	for _, loc := range locales {
-		p, err := iosPage(root, loc)
-		if err != nil {
-			return err
-		}
-		pages = append(pages, p)
-	}
+	releaseType := map[string]string{"manual": "MANUAL", "at-once": "AFTER_APPROVAL", "staged": "AFTER_APPROVAL"}[cfg.Release]
 
 	b, err := a.waitBuild(app, ver, build)
 	if err != nil {
@@ -269,6 +275,14 @@ func (a *asc) publish(root, app, ver, build, releaseType string, submit bool) er
 	if err := a.texts(root, app, v, pages, code, first); err != nil {
 		return err
 	}
+	if cfg.Release == "staged" {
+		if err := a.phased(v); err != nil {
+			return err
+		}
+	}
+	if err := a.reviewNotes(root, v); err != nil {
+		return err
+	}
 	placed, err := a.screenshots(root, app, v, pages)
 	if err != nil {
 		return err
@@ -278,6 +292,9 @@ func (a *asc) publish(root, app, ver, build, releaseType string, submit bool) er
 		return err
 	}
 	fmt.Printf("the App Store's version %s has the build %s\n", ver, build)
+	if err := a.whatToTest(root, b.ID, pages, code); err != nil {
+		return err
+	}
 	if !submit {
 		fmt.Println("not sent to App Review: send it in App Store Connect")
 		return nil
@@ -377,7 +394,7 @@ func (a *asc) texts(root, app, v string, pages []iosListing, code int64, first b
 		if p.Promo != "" {
 			attrs["promotionalText"] = p.Promo
 		}
-		if notes, _ := releaseNote(root, appStoreNotes[p.Locale], code); notes != "" && !first {
+		if notes, _ := releaseNote(root, appStoreLang(p.Locale).play, code); notes != "" && !first {
 			attrs["whatsNew"] = notes
 		}
 		if err := a.upsert("appStoreVersionLocalizations", ids[p.Locale], p.Locale, attrs, "appStoreVersion", "appStoreVersions", v); err != nil {
@@ -389,16 +406,7 @@ func (a *asc) texts(root, app, v string, pages []iosListing, code int64, first b
 	if err != nil {
 		return err
 	}
-	info := ""
-	for _, i := range infos {
-		state := i.attr("state")
-		if state == "" {
-			state = i.attr("appStoreState")
-		}
-		if info == "" || !ascReleased[state] && state != "ACCEPTED" {
-			info = i.ID
-		}
-	}
+	info := editableInfo(infos)
 	if info == "" {
 		return errors.New("the app has no app information")
 	}
@@ -421,6 +429,22 @@ func (a *asc) texts(root, app, v string, pages []iosListing, code int64, first b
 	}
 	fmt.Printf("the App Store's texts in %d languages\n", len(pages))
 	return nil
+}
+
+// editableInfo picks the app information a new version edits: the one not
+// on sale, or the only one.
+func editableInfo(infos []resource) string {
+	info := ""
+	for _, i := range infos {
+		state := i.attr("state")
+		if state == "" {
+			state = i.attr("appStoreState")
+		}
+		if info == "" || !ascReleased[state] && state != "ACCEPTED" {
+			info = i.ID
+		}
+	}
+	return info
 }
 
 // upsert changes a localization, or makes it for a locale App Store Connect lacks.
@@ -778,5 +802,201 @@ func (a *asc) submit(app, v string) error {
 		return err
 	}
 	fmt.Println("the version is with App Review")
+	return nil
+}
+
+// appStoreLang is the language of an App Store pages' folder; check refuses
+// a folder of no language.
+func appStoreLang(code string) language {
+	l, _ := byAppStore(code)
+	return l
+}
+
+// iosPagesAll reads every App Store locale's page; a folder of no language
+// of the app is an error.
+func iosPagesAll(root string) ([]iosListing, error) {
+	locales, err := iosLocales(root)
+	if err != nil {
+		return nil, err
+	}
+	pages := make([]iosListing, 0, len(locales))
+	for _, loc := range locales {
+		if _, err := byAppStore(loc); err != nil {
+			return nil, err
+		}
+		p, err := iosPage(root, loc)
+		if err != nil {
+			return nil, err
+		}
+		pages = append(pages, p)
+	}
+	return pages, nil
+}
+
+// phased turns on Apple's phased release (7 days) for the version, once.
+func (a *asc) phased(v string) error {
+	var have struct {
+		Data *struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	if err := a.call("the phased release", "GET", "/v1/appStoreVersions/"+v+"/appStoreVersionPhasedRelease", nil, &have); err == nil && have.Data != nil {
+		return nil
+	}
+	_, err := a.one("the phased release", "POST", "/v1/appStoreVersionPhasedReleases", map[string]any{
+		"data": map[string]any{"type": "appStoreVersionPhasedReleases",
+			"attributes":    map[string]any{"phasedReleaseState": "ACTIVE"},
+			"relationships": map[string]any{"appStoreVersion": rel1("appStoreVersions", v)}},
+	})
+	return err
+}
+
+// reviewNotesFile is the note for App Review; the contact and any demo
+// account stay as App Store Connect has them, out of the public repository.
+const reviewNotesFile = "apps/ios/fastlane/review_information/notes.txt"
+
+// reviewNotes writes the notes for App Review, if the pages have them.
+func (a *asc) reviewNotes(root, v string) error {
+	p := filepath.Join(root, reviewNotesFile)
+	if !exists(p) {
+		return nil
+	}
+	notes, err := text(p)
+	if err != nil {
+		return err
+	}
+	var have struct {
+		Data *struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	if err := a.call("the review details", "GET", "/v1/appStoreVersions/"+v+"/appStoreReviewDetail", nil, &have); err == nil && have.Data != nil {
+		_, err := a.one("the review notes", "PATCH", "/v1/appStoreReviewDetails/"+have.Data.ID, map[string]any{
+			"data": map[string]any{"type": "appStoreReviewDetails", "id": have.Data.ID, "attributes": map[string]any{"notes": notes}},
+		})
+		return err
+	}
+	_, err = a.one("the review notes", "POST", "/v1/appStoreReviewDetails", map[string]any{
+		"data": map[string]any{"type": "appStoreReviewDetails", "attributes": map[string]any{"notes": notes},
+			"relationships": map[string]any{"appStoreVersion": rel1("appStoreVersions", v)}},
+	})
+	return err
+}
+
+// whatToTest gives the build TestFlight's "What to Test" in every locale:
+// the release's notes, as the App Store's "What's new".
+func (a *asc) whatToTest(root, build string, pages []iosListing, code int64) error {
+	have, _, err := a.list("the build's TestFlight notes", "/v1/builds/"+build+"/betaBuildLocalizations", nil)
+	if err != nil {
+		return err
+	}
+	ids := map[string]string{}
+	for _, l := range have {
+		ids[l.attr("locale")] = l.ID
+	}
+	for _, p := range pages {
+		notes, _ := releaseNote(root, appStoreLang(p.Locale).play, code)
+		if notes == "" {
+			continue
+		}
+		if err := a.upsert("betaBuildLocalizations", ids[p.Locale], p.Locale, map[string]any{"whatsNew": notes}, "build", "builds", build); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// plan prints what a run would change in App Store Connect: the app's and
+// the version's texts against the version being prepared (or the one on
+// sale), and the screenshots the asset library lacks; it writes nothing.
+func (a *asc) plan(root, app string) error {
+	pages, err := iosPagesAll(root)
+	if err != nil {
+		return err
+	}
+	versions, _, err := a.list("the versions", "/v1/apps/"+app+"/appStoreVersions", url.Values{"filter[platform]": {"IOS"}})
+	if err != nil {
+		return err
+	}
+	v := ""
+	for _, x := range versions {
+		state := x.attr("appVersionState")
+		if state == "" {
+			state = x.attr("appStoreState")
+		}
+		if ascEditable[state] || v == "" && ascReleased[state] {
+			v = x.ID
+		}
+	}
+	compare := func(what string, have []resource, fields map[string]func(iosListing) string) {
+		byLocale := map[string]resource{}
+		for _, l := range have {
+			byLocale[l.attr("locale")] = l
+		}
+		for _, p := range pages {
+			l, ok := byLocale[p.Locale]
+			if !ok {
+				fmt.Printf("App Store %s: a new language (%s)\n", p.Locale, what)
+				continue
+			}
+			for f, want := range fields {
+				if h := l.attr(f); h != want(p) && want(p) != "" {
+					fmt.Printf("App Store %s: %s changes (%d → %d characters)\n", p.Locale, f, chars(h), chars(want(p)))
+				}
+			}
+		}
+	}
+	if v != "" {
+		have, _, err := a.list("the version's languages", "/v1/appStoreVersions/"+v+"/appStoreVersionLocalizations", nil)
+		if err != nil {
+			return err
+		}
+		compare("the version", have, map[string]func(iosListing) string{
+			"description": func(p iosListing) string { return p.Description }, "keywords": func(p iosListing) string { return p.Keywords },
+			"promotionalText": func(p iosListing) string { return p.Promo }, "supportUrl": func(p iosListing) string { return p.SupportURL },
+			"marketingUrl": func(p iosListing) string { return p.MarketingURL },
+		})
+	}
+	infos, _, err := a.list("the app's information", "/v1/apps/"+app+"/appInfos", nil)
+	if err != nil {
+		return err
+	}
+	if info := editableInfo(infos); info != "" {
+		have, _, err := a.list("the app's languages", "/v1/appInfos/"+info+"/appInfoLocalizations", nil)
+		if err != nil {
+			return err
+		}
+		compare("the app", have, map[string]func(iosListing) string{
+			"name": func(p iosListing) string { return p.Name }, "subtitle": func(p iosListing) string { return p.Subtitle },
+			"privacyPolicyUrl": func(p iosListing) string { return p.PrivacyURL },
+		})
+	}
+	var lib struct {
+		Data struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	if err := a.call("the asset library", "GET", "/v1/apps/"+app+"/assetLibrary", nil, &lib); err != nil {
+		return err
+	}
+	missing := 0
+	for _, p := range pages {
+		for _, set := range p.Sets {
+			for _, f := range set.Files {
+				sum, err := fileSHA256(f)
+				if err != nil {
+					return err
+				}
+				found, _, err := a.list("the asset library", "/v1/appAssetLibraries/"+lib.Data.ID+"/images", url.Values{"filter[referenceName]": {"sha256:" + sum}})
+				if err != nil {
+					return err
+				}
+				if len(found) == 0 {
+					missing++
+				}
+			}
+		}
+	}
+	fmt.Printf("App Store: %d screenshots are not in the asset library yet and would be uploaded\ndry run: nothing was written to App Store Connect\n", missing)
 	return nil
 }
