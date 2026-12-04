@@ -39,6 +39,8 @@ All notable changes to cbb are documented in this file. The format follows
   release to everyone goes; the `stores` workflow also runs every store's check, page comparison,
   dry run and first write by hand, with one summary for all stores. AppGallery signs in with a
   Service Account, and Google Play may sign in without a key (Workload Identity Federation).
+  Each platform's store pictures are drawn by one command (`apps/android/screenshots.sh`, and
+  `apps/ios/screenshots.sh` on a Mac for the iPhone, the iPad and the Apple Watch).
 - The phone apps offer **Send as a secret**: beside **Send** in the Share menu for a text, and in
   the menu of a long press on the app's icon (Aurora OS: in the share menu).
 - The apps and `cbb status` show a device that two admins admitted differently: it stays blocked

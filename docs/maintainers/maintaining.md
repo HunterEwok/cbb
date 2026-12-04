@@ -1743,15 +1743,31 @@ AppGallery ([Publishing to the stores](#publishing-to-the-stores)), and the App 
 
 They suit all three stores at once: Google Play takes 2 to 8 phone screenshots in 9:16 with sides
 from 320 to 3840 pixels, RuStore at least 3 of at most 2160 by 3840 and 3 MB, in 16:9 (9:16
-standing). After a change to the screens, draw them again (on Linux, as CI's Android jobs), look
-at them and commit them:
+standing). After a change to the screens, draw them all again with one command (on Linux, as
+CI's Android jobs), look at them and commit them; it ends with `go run ./tools/stores check`:
 
 ```sh
-cd apps/android
-CBB_STORE_SCREENSHOTS=1 ./gradlew :app:testFullDebugUnitTest --tests tools.cbb.StoreScreenshotsTest --tests tools.cbb.TvStoreScreenshotsTest \
-  --tests tools.cbb.TabletStoreScreenshotsTest
-CBB_STORE_SCREENSHOTS=1 ./gradlew :wear:testDebugUnitTest --tests tools.cbb.wear.StoreScreenshotsTest
+sh apps/android/screenshots.sh
 ```
+
+The App Store's pictures come from one command on a Mac with Xcode, which ends with the same
+check:
+
+```sh
+sh apps/ios/screenshots.sh
+```
+
+It takes, with the debug build's made-up group (`-showcase`), Home in every language and a
+device's card in English on an iPhone simulator with the Dynamic Island's medium display
+(`PhoneHomeUITests`, 1206 by 2622), Home, a card and Settings on a 13-inch iPad simulator
+(`PadUITests`), and the watch app's list in every language on an Apple Watch simulator, into
+`apps/ios/fastlane/screenshots/<locale>/iphone`, `ipad` and `watch`. `CBB_IPHONE`, `CBB_IPAD` and
+`CBB_WATCH` name other simulators.
+
+AppGallery's HarmonyOS page needs the phone's and the watch's screenshots in
+`apps/harmony/store/en-US/images/phoneScreenshots` and `watchScreenshots`. The HarmonyOS app has
+no made-up group yet, so they cannot be drawn by one command: until it has one, the HarmonyOS
+app stays off in `apps/stores.toml`.
 
 The Aurora OS app's pictures (RuStore's Aurora OS card) are taken on a phone, with the same
 made-up group: the app started inside its sandbox with the URL `cbb-showcase:<language>` (a URL,
