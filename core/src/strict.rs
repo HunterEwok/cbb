@@ -89,7 +89,8 @@ pub fn check_canonical(b: &[u8], required: &[&str]) -> Result<()> {
 /// hex) for a character below U+0020.
 pub fn canonicalize(b: &[u8]) -> Result<alloc::vec::Vec<u8>> {
     check(b, &[])?;
-    let v: serde_json::Value = serde_json::from_slice(b).map_err(|_| Error::msg(crate::en!("a signed body does not decode")))?;
+    let v: serde_json::Value =
+        serde_json::from_slice(b).map_err(|_| Error::msg(crate::en!("a signed body does not decode")))?;
     let mut out = alloc::vec::Vec::with_capacity(b.len());
     write_canonical(&mut out, &v);
     Ok(out)

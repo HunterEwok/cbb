@@ -80,9 +80,9 @@ impl Book {
         let sealing = statements.sealing(state);
         let seal = match orders {
             Some(_) => {
-                let s = sealing
-                    .get(&to)
-                    .ok_or_else(|| Error::msg(cbb_core::en!("the device has no keys statement here yet: it cannot be commanded")))?;
+                let s = sealing.get(&to).ok_or_else(|| {
+                    Error::msg(cbb_core::en!("the device has no keys statement here yet: it cannot be commanded"))
+                })?;
                 let b = s.statement.body();
                 Some((b.epoch, b.seal.public().to_vec()))
             }

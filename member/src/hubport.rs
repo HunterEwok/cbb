@@ -111,7 +111,10 @@ impl Firewall for Script {
 const HUB_RULE: &str = "cbb-hub";
 
 fn windows_rule(port: i64) -> String {
-    format!("New-NetFirewallRule -Name '{}' -Group 'cbb' -DisplayName 'CBB hub (UDP {})' -Direction Inbound -Action Allow -Protocol UDP -LocalPort {} -Program \"$env:ProgramFiles\\cbb\\cbb.exe\" -Profile Any", HUB_RULE, port, port)
+    format!(
+        "New-NetFirewallRule -Name '{}' -Group 'cbb' -DisplayName 'CBB hub (UDP {})' -Direction Inbound -Action Allow -Protocol UDP -LocalPort {} -Program \"$env:ProgramFiles\\cbb\\cbb.exe\" -Profile Any",
+        HUB_RULE, port, port
+    )
 }
 
 /// Windows Firewall, always on.
@@ -134,7 +137,11 @@ impl Firewall for WindowsFirewall {
     }
 
     fn open(&self, port: i64) -> Result<()> {
-        let script = format!("$ErrorActionPreference = 'Stop'\nRemove-NetFirewallRule -Name '{}' -ErrorAction SilentlyContinue\n{} -Description 'The group''s devices away from home reach the CBB hub here, through its WireGuard tunnel.' | Out-Null\n", HUB_RULE, windows_rule(port));
+        let script = format!(
+            "$ErrorActionPreference = 'Stop'\nRemove-NetFirewallRule -Name '{}' -ErrorAction SilentlyContinue\n{} -Description 'The group''s devices away from home reach the CBB hub here, through its WireGuard tunnel.' | Out-Null\n",
+            HUB_RULE,
+            windows_rule(port)
+        );
         powershell(&script).map(|_| ())
     }
 
@@ -205,18 +212,38 @@ pub(crate) fn sync(
         if !elevated {
             let _ = writeln!(
                 out,
-                "{}", tr!("The firewall still lets the internet reach UDP port {}, which this device no longer needs; {}, or run cbb global again as {}.", have, close_hint(), admin_name()));
+                "{}",
+                tr!(
+                    "The firewall still lets the internet reach UDP port {}, which this device no longer needs; {}, or run cbb global again as {}.",
+                    have,
+                    close_hint(),
+                    admin_name()
+                )
+            );
         } else if let Err(e) = fw.close() {
-            let _ = writeln!(out, "{}", tr!("Closing UDP port {} in {} failed: {}", have, fw.name(), crate::l10n::translate(e.message())));
+            let _ = writeln!(
+                out,
+                "{}",
+                tr!("Closing UDP port {} in {} failed: {}", have, fw.name(), crate::l10n::translate(e.message()))
+            );
         }
     }
     if want == 0 || !fw.active() {
         return;
     }
-    let _ = writeln!(out, "{}", tr!("Firewall: the hub's clients reach this device from the internet. CBB requires this rule:"));
     let _ = writeln!(
         out,
-        "{}", tr!("  1. Allow incoming UDP {} from any address. Purpose: the group's WireGuard tunnel; it answers only the group's devices.", want));
+        "{}",
+        tr!("Firewall: the hub's clients reach this device from the internet. CBB requires this rule:")
+    );
+    let _ = writeln!(
+        out,
+        "{}",
+        tr!(
+            "  1. Allow incoming UDP {} from any address. Purpose: the group's WireGuard tunnel; it answers only the group's devices.",
+            want
+        )
+    );
     let mut yes = mode == "yes";
     let mut how = " (-firewall yes)";
     if mode == "ask" {
@@ -226,7 +253,11 @@ pub(crate) fn sync(
         } else {
             let _ = write!(
                 out,
-                "{}", tr!("With Yes, CBB adds it now and removes it when this device stops being the hub.\nAdd this rule now? [y/N] "));
+                "{}",
+                tr!(
+                    "With Yes, CBB adds it now and removes it when this device stops being the hub.\nAdd this rule now? [y/N] "
+                )
+            );
             let _ = out.flush();
             match ask() {
                 Some(line) => yes = matches!(line.trim().to_lowercase().as_str(), "y" | "yes"),
@@ -243,7 +274,9 @@ pub(crate) fn sync(
     }
     let _ = writeln!(
         out,
-        "{}", tr!("No firewall rule was added. The hub's clients reach it only while the firewall allows the rule above."));
+        "{}",
+        tr!("No firewall rule was added. The hub's clients reach it only while the firewall allows the rule above.")
+    );
     let cmds = fw.commands(want);
     if !cmds.is_empty() {
         let _ = writeln!(out, "{}", tr!("To add it by hand, run:"));
@@ -251,7 +284,8 @@ pub(crate) fn sync(
             let _ = writeln!(out, "{c}");
         }
     }
-    let _ = writeln!(out, "{}", tr!("To let CBB add it, run cbb global hub again with -firewall yes as {}.", admin_name()));
+    let _ =
+        writeln!(out, "{}", tr!("To let CBB add it, run cbb global hub again with -firewall yes as {}.", admin_name()));
     let _ = writeln!(out, "{}", tr!("A router in front of this device must forward UDP {} to it as well.", want));
 }
 

@@ -104,7 +104,8 @@ pub fn seal_with_seed(public: &[u8], aad: &[u8], msg: &[u8], mut seed: [u8; 32])
     )
     .map_err(|_| Error::msg(crate::en!("seal: cannot seal the message")))?;
     let mut out = Vec::new();
-    out.try_reserve_exact(ENC_SIZE.saturating_add(ct.len())).map_err(|_| Error::msg(crate::en!("seal: out of memory")))?;
+    out.try_reserve_exact(ENC_SIZE.saturating_add(ct.len()))
+        .map_err(|_| Error::msg(crate::en!("seal: out of memory")))?;
     out.extend_from_slice(&enc.to_bytes());
     out.extend_from_slice(&ct);
     Ok(out)

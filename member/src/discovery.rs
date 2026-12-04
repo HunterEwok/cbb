@@ -227,12 +227,12 @@ pub fn find_window(wait: Duration, at: Option<SocketAddr>) -> crate::error::Resu
         .filter(|w| at.is_none_or(|a| w.addrs.iter().any(|x| x.ip().to_canonical() == a.ip().to_canonical())))
         .collect();
     match found.len() {
-        0 if at.is_some() => Err(Error::msg(
-            cbb_core::en!("no pairing window announces itself at that address; give the link of the window's QR code instead (cbb pair -code 'cbb://pair?...')"),
-        )),
-        0 => Err(Error::msg(
-            cbb_core::en!("no member with an open pairing window found; run cbb pair on the group's root or an admin, or give its address"),
-        )),
+        0 if at.is_some() => Err(Error::msg(cbb_core::en!(
+            "no pairing window announces itself at that address; give the link of the window's QR code instead (cbb pair -code 'cbb://pair?...')"
+        ))),
+        0 => Err(Error::msg(cbb_core::en!(
+            "no member with an open pairing window found; run cbb pair on the group's root or an admin, or give its address"
+        ))),
         1 => {
             let mut w = found.remove(0);
             if let Some(a) = at {
@@ -240,7 +240,10 @@ pub fn find_window(wait: Duration, at: Option<SocketAddr>) -> crate::error::Resu
             }
             Ok(w)
         }
-        n => Err(Error::msg(cbb_core::en!("{} devices announce a pairing window; give the address that cbb pair showed, or the link of its QR code", n))),
+        n => Err(Error::msg(cbb_core::en!(
+            "{} devices announce a pairing window; give the address that cbb pair showed, or the link of its QR code",
+            n
+        ))),
     }
 }
 
@@ -1746,7 +1749,10 @@ mod tests {
         assert!(a.is_some());
         assert_eq!(found.len(), MAX_FOUND);
         assert!(found.contains_key("1") && found.contains_key("3") && found.contains_key("500"));
-        found.remove("0");
+        // The place went to any member the records do not name, so free one
+        // that is still there.
+        let unnamed = found.keys().find(|k| !["1", "3", "500"].contains(&k.as_str())).cloned().unwrap();
+        found.remove(&unnamed);
         assert!(remember(&mut found, MAX_FOUND.to_string(), None, addr(1), &known, none).is_some());
     }
 

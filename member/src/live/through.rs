@@ -199,7 +199,8 @@ impl Live {
             .context(cbb_core::en!("cannot open a local connection"))?;
         let (far, _) = ln.accept().context(cbb_core::en!("cannot open a local connection"))?;
         // What the window answers goes back to the hub.
-        let (w, back) = (Arc::downgrade(self), near.try_clone().context(cbb_core::en!("cannot use a local connection"))?);
+        let (w, back) =
+            (Arc::downgrade(self), near.try_clone().context(cbb_core::en!("cannot use a local connection"))?);
         std::thread::spawn(move || {
             let mut buf = vec![0u8; MAX_DATA];
             loop {
@@ -242,12 +243,15 @@ impl Live {
 /// addresses and the group's obfuscation settings, with the guest's keys.
 fn path_of(offer: &[u8], key: [u8; 32], psk: [u8; 32]) -> Result<Path> {
     use cbb_core::format::cbor::Value;
-    let v = cbb_core::format::cbor::decode(offer).map_err(|_| Error::msg(cbb_core::en!("the offer does not decode")))?;
+    let v =
+        cbb_core::format::cbor::decode(offer).map_err(|_| Error::msg(cbb_core::en!("the offer does not decode")))?;
     let v = cbb_core::msg::read_map(&cbb_core::msg::tables::OFFER, &v)
         .map_err(|r| Error::msg(cbb_core::en!("the offer breaks {}", r)))?;
-    let k = cbb_core::format::Key::from_value(v.get(1).ok_or_else(|| Error::msg(cbb_core::en!("the offer has no key")))?)
-        .map_err(|_| Error::msg(cbb_core::en!("the offer's key is damaged")))?;
-    let hub_key: [u8; 32] = k.public.try_into().map_err(|_| Error::msg(cbb_core::en!("the offer's key is not 32 bytes")))?;
+    let k =
+        cbb_core::format::Key::from_value(v.get(1).ok_or_else(|| Error::msg(cbb_core::en!("the offer has no key")))?)
+            .map_err(|_| Error::msg(cbb_core::en!("the offer's key is damaged")))?;
+    let hub_key: [u8; 32] =
+        k.public.try_into().map_err(|_| Error::msg(cbb_core::en!("the offer's key is not 32 bytes")))?;
     let endpoints: Vec<String> = match v.get(2) {
         Some(Value::Array(a)) => a.iter().filter_map(|e| e.as_text().map(str::to_string)).collect(),
         _ => Vec::new(),

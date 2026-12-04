@@ -63,11 +63,16 @@ impl Link {
         match r.transport.as_str() {
             "xhttp" => {}
             "" => {
-                return Err(Error::msg(
-                    crate::en!("the hub's forwarder runs VLESS inside REALITY, which this version no longer speaks; it needs XHTTP"),
-                ));
+                return Err(Error::msg(crate::en!(
+                    "the hub's forwarder runs VLESS inside REALITY, which this version no longer speaks; it needs XHTTP"
+                )));
             }
-            t => return Err(Error::msg(crate::en!("the hub's VLESS transport {} needs a newer version", format!("{:?}", t)))),
+            t => {
+                return Err(Error::msg(crate::en!(
+                    "the hub's VLESS transport {} needs a newer version",
+                    format!("{:?}", t)
+                )));
+            }
         }
         if r.public_key.is_some() || r.short_id.is_some() {
             return Err(Error::msg(crate::en!("the hub's XHTTP settings carry a REALITY key")));

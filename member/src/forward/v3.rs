@@ -24,8 +24,8 @@ fn msg(ty: u64, mut fields: Vec<(u16, Value<'_>)>) -> Vec<u8> {
 }
 
 fn read<'a>(body: &'a [u8], what: &str) -> Result<(u64, Value<'a>)> {
-    let (ty, v, _) =
-        cbb_core::msg::read_noted(body).map_err(|r| Error::msg(cbb_core::en!("the {}'s message breaks {}", what, r)))?;
+    let (ty, v, _) = cbb_core::msg::read_noted(body)
+        .map_err(|r| Error::msg(cbb_core::en!("the {}'s message breaks {}", what, r)))?;
     Ok((ty, v))
 }
 
@@ -92,7 +92,9 @@ impl Register {
         }
         let key = v.get(2).and_then(|k| Key::from_value(k).ok()).and_then(|k| <[u8; 32]>::try_from(k.public).ok());
         let proof = v.get(3).and_then(Value::as_bytes).and_then(|b| <[u8; 32]>::try_from(b).ok());
-        let (Some(key), Some(proof)) = (key, proof) else { return Err(Error::msg(cbb_core::en!("a registration without its key"))) };
+        let (Some(key), Some(proof)) = (key, proof) else {
+            return Err(Error::msg(cbb_core::en!("a registration without its key")));
+        };
         Ok(Register {
             key,
             proof,

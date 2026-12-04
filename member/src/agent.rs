@@ -28,8 +28,9 @@ pub fn run(socket: &Path) -> Result<()> {
             eprintln!("cbb: the log: {}", e.for_user());
         }
     }
-    let path = helper::locate()
-        .ok_or_else(|| Error::msg(cbb_core::en!("cbb agent needs {} beside cbb; install cbb again", helper::PROGRAM)))?;
+    let path = helper::locate().ok_or_else(|| {
+        Error::msg(cbb_core::en!("cbb agent needs {} beside cbb; install cbb again", helper::PROGRAM))
+    })?;
     let h = Helper::for_agent(&path, Arc::new(crate::service::log_line));
     let body = serde_json::to_vec(&serde_json::json!({ "socket": socket.to_string_lossy() }))
         .context(cbb_core::en!("cannot write the agent's request"))?;

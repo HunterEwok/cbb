@@ -196,7 +196,10 @@ impl Service {
         let st = live.mesh.state();
         let d = writers::find(&st, target)?;
         if !st.may_be_hub(&d.id) {
-            return Err(Error::msg(cbb_core::en!("the group's records do not make {} a hub; the root names its hubs with cbb global hubs", d.name)));
+            return Err(Error::msg(cbb_core::en!(
+                "the group's records do not make {} a hub; the root names its hubs with cbb global hubs",
+                d.name
+            )));
         }
         if addrs.len() > 1 {
             return Err(Error::msg(cbb_core::en!("a hub command of 0.6 gives the new hub one address away from home")));
@@ -219,7 +222,9 @@ impl Service {
     /// global move DEVICE on the records of 0.6.
     fn live_hubs_op(&self, live: &Live, h: &Header, other: bool) -> Result<String> {
         match h.name.as_str() {
-            "hub" if !other => Err(Error::msg(cbb_core::en!("-on names this device; cbb global hub makes it a hub here"))),
+            "hub" if !other => {
+                Err(Error::msg(cbb_core::en!("-on names this device; cbb global hub makes it a hub here")))
+            }
             "hub" => {
                 if h.forward_only {
                     // The device's record and the hubs record, which the
@@ -278,7 +283,9 @@ impl Service {
                     return Err(Error::msg(cbb_core::en!("-on names this device, which is the hub already")));
                 }
                 if !live.away().is_some_and(|a| a.is_hub_now()) {
-                    return Err(Error::msg(cbb_core::en!("this device is no hub of the group, so it has no hub to move")));
+                    return Err(Error::msg(cbb_core::en!(
+                        "this device is no hub of the group, so it has no hub to move"
+                    )));
                 }
                 let o = self.hub_order_for(live, &h.device, &h.addrs, (&h.forwarder, &h.forwarder_key))?;
                 let name = self.live_order(live, &h.device, &o)?;
@@ -286,8 +293,10 @@ impl Service {
                 // The clients away move once the new hub serves (D-122).
                 let to = writers::find(&live.mesh.state(), &h.device)?.id;
                 // The handover outlives this command: it holds the member.
-                let arc =
-                    self.live().filter(|a| std::ptr::eq(&**a, live)).ok_or_else(|| Error::msg(cbb_core::en!("the group stopped")))?;
+                let arc = self
+                    .live()
+                    .filter(|a| std::ptr::eq(&**a, live))
+                    .ok_or_else(|| Error::msg(cbb_core::en!("the group stopped")))?;
                 arc.hand_hub_to(to)?;
                 (self.log)(&format!("cbb: the hub moves to {name} once it serves"));
                 Ok(name)
@@ -414,9 +423,13 @@ impl Service {
                 self.live_order(live, &h.device, &o).map(|_| control::reply(Header::default(), Vec::new()))
             }
             "sync" if !h.device.is_empty() => {
-                let Some(on) = h.on else { return Some(Err(Error::msg(cbb_core::en!("sync needs on, true or false")))) };
+                let Some(on) = h.on else {
+                    return Some(Err(Error::msg(cbb_core::en!("sync needs on, true or false"))));
+                };
                 if h.for_ms != 0 {
-                    return Some(Err(Error::msg(cbb_core::en!("-on turns another device's sync on or off with no time"))));
+                    return Some(Err(Error::msg(cbb_core::en!(
+                        "-on turns another device's sync on or off with no time"
+                    ))));
                 }
                 if !other {
                     return None;
@@ -433,7 +446,9 @@ impl Service {
             }
             "away" if h.name == "off" && !h.device.is_empty() => {
                 if !other {
-                    return Some(Err(Error::msg(cbb_core::en!("-on names this device; cbb global off turns it off here"))));
+                    return Some(Err(Error::msg(cbb_core::en!(
+                        "-on names this device; cbb global off turns it off here"
+                    ))));
                 }
                 self.live_order(live, &h.device, &Order::AwayOff).map(|_| done())
             }
@@ -443,7 +458,9 @@ impl Service {
                     return Some(Err(Error::msg(cbb_core::en!("{} is not an action's name", format!("{:?}", h.name)))));
                 }
                 if !other {
-                    return Some(Err(Error::msg(cbb_core::en!("an action runs on another device; here, do it yourself"))));
+                    return Some(Err(Error::msg(cbb_core::en!(
+                        "an action runs on another device; here, do it yourself"
+                    ))));
                 }
                 self.live_order(live, &h.device, &Order::Action(h.name.clone())).map(|_| done())
             }

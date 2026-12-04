@@ -45,6 +45,7 @@ impl GuestKeys {
 
 fn random32() -> Result<[u8; 32]> {
     let mut b = [0u8; 32];
-    getrandom::fill(&mut b).map_err(|_| Error::msg(cbb_core::en!("cannot make a key: the system has no randomness")))?;
+    getrandom::fill(&mut b)
+        .map_err(|_| Error::msg(cbb_core::en!("cannot make a key: the system has no randomness")))?;
     Ok(b)
 }

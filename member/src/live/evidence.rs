@@ -315,8 +315,9 @@ impl Live {
         }
         let Some(HeldKey::Tpm(blob)) = self.mesh.own().member.held() else { return };
         let req = json!({"held": {"key_tpm": blob}, "tag": self.tag()});
-        let e: Result<Json> = call("tpm-evidence", &req)
-            .and_then(|b| serde_json::from_slice(&b).context(cbb_core::en!("the helper's TPM evidence is not understood")));
+        let e: Result<Json> = call("tpm-evidence", &req).and_then(|b| {
+            serde_json::from_slice(&b).context(cbb_core::en!("the helper's TPM evidence is not understood"))
+        });
         match e {
             Ok(e) if e["format"].as_str().is_some_and(|f| !f.is_empty()) => match to_wire(&e) {
                 Some(w) => {
@@ -394,15 +395,17 @@ impl Live {
             EVIDENCE_TPM_CREDENTIAL => {
                 // Only from the group's root, for this device's own key.
                 if st.root_device != Some(*peer) || key != self.mesh.own().hash() {
-                    return Err(Error::msg(cbb_core::en!("a TPM credential that is not the group's root's for this device's key")));
+                    return Err(Error::msg(cbb_core::en!(
+                        "a TPM credential that is not the group's root's for this device's key"
+                    )));
                 }
                 let Some(_opening) = Opening::start(&a.opening) else {
                     return Err(Error::msg(cbb_core::en!("a TPM credential while the TPM opens another")));
                 };
                 let back: Json = serde_json::from_slice(&call("tpm-activate", &e)?)
                     .context(cbb_core::en!("the helper's answer about a TPM credential is not understood"))?;
-                let (format, data) =
-                    to_wire(&back).ok_or_else(|| Error::msg(cbb_core::en!("the TPM's answer does not fit the format")))?;
+                let (format, data) = to_wire(&back)
+                    .ok_or_else(|| Error::msg(cbb_core::en!("the TPM's answer does not fit the format")))?;
                 self.mesh.send(peer, message(format, &key, &data));
                 Ok(())
             }
@@ -529,9 +532,10 @@ impl Live {
     ) -> Result<bool> {
         let (_, v, _) = cbb_core::msg::read_noted(msg).map_err(|r| Error::msg(r.to_string()))?;
         let data = v.get(4).and_then(Value::as_bytes).unwrap_or_default();
-        let d =
-            m::evidence_data(EVIDENCE_ANDROID, data).map_err(|r| Error::msg(cbb_core::en!("the evidence's data: {}", r)))?;
-        let e = to_json(EVIDENCE_ANDROID, &d).ok_or_else(|| Error::msg(cbb_core::en!("an attestation that is not understood")))?;
+        let d = m::evidence_data(EVIDENCE_ANDROID, data)
+            .map_err(|r| Error::msg(cbb_core::en!("the evidence's data: {}", r)))?;
+        let e = to_json(EVIDENCE_ANDROID, &d)
+            .ok_or_else(|| Error::msg(cbb_core::en!("an attestation that is not understood")))?;
         let Some(dev) = self.mesh.state().devices.iter().find(|x| x.id == *peer).cloned() else { return Ok(false) };
         let key = dev.key.hash();
         let spki = cbb_core::certs::p256_spki_of(dev.key.public());

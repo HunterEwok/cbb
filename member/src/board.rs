@@ -243,7 +243,9 @@ impl Board {
         let mut st = self.inner.lock().unwrap();
         let c = content(text, kind, via, &st)?;
         if self.muted(&mut st) {
-            return Err(Error::msg(cbb_core::en!("this device is muted: its copies do not reach the group until the mute ends")));
+            return Err(Error::msg(cbb_core::en!(
+                "this device is muted: its copies do not reach the group until the mute ends"
+            )));
         }
         let now = (self.wall)();
         let s = sum(text);
@@ -266,7 +268,9 @@ impl Board {
         let mut st = self.inner.lock().unwrap();
         if deliberate {
             if self.muted(&mut st) {
-                return Err(Error::msg(cbb_core::en!("this device is muted: its copies do not reach the group until the mute ends")));
+                return Err(Error::msg(cbb_core::en!(
+                    "this device is muted: its copies do not reach the group until the mute ends"
+                )));
             }
             return Ok(true);
         }

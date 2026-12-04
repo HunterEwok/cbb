@@ -39,13 +39,16 @@ pub const FIRMWARE: &str = cbb_core::en!("cbb keeps the recovery key on a YubiKe
 pub const HOLDS_ONE: &str =
     "this YubiKey already holds this group's recovery key: cbb opens it and never seals it again";
 pub const NONE: &str = cbb_core::en!("this YubiKey holds no recovery key of cbb");
-pub const TWO_SLOTS: &str = cbb_core::en!("this YubiKey holds two recovery keys for this group: cbb does not choose between them");
+pub const TWO_SLOTS: &str =
+    cbb_core::en!("this YubiKey holds two recovery keys for this group: cbb does not choose between them");
 pub const GROUPS: &str =
     "this YubiKey holds the recovery keys of more than one group: open it on a device of the group";
 pub const PIN_DERIVED: &str = cbb_core::en!("set a PIN-protected management key in YubiKey Manager first");
 pub const KEY_TRIES: &str = cbb_core::en!("three wrong management keys: cbb stops here");
 /// What the caller shows beside the sheet: the two copies back each other.
-pub const DUPLICATES: &str = cbb_core::en!("the YubiKey and the recovery sheet hold the same recovery key: if one is lost or spoiled, the other still recovers the group; keep both, in different places");
+pub const DUPLICATES: &str = cbb_core::en!(
+    "the YubiKey and the recovery sheet hold the same recovery key: if one is lost or spoiled, the other still recovers the group; keep both, in different places"
+);
 pub const NOT_AS_ASKED: &str =
     "the YubiKey did not make the key as cbb asks (the PIN and a touch every time): nothing more is written to it";
 
@@ -202,7 +205,8 @@ fn cipher(alg: u8, key: &[u8], b: &[u8], encrypt: bool) -> Option<Vec<u8>> {
 /// Mutual authentication with the management key; Ok(false) when the card
 /// turns the key down.
 fn authenticate(c: &mut dyn Card, alg: u8, key: &[u8]) -> Result<bool> {
-    let n = block(alg).ok_or_else(|| Error::msg(cbb_core::en!("the YubiKey's management key is of an unknown kind")))?;
+    let n =
+        block(alg).ok_or_else(|| Error::msg(cbb_core::en!("the YubiKey's management key is of an unknown kind")))?;
     let bad = || Error::msg(cbb_core::en!("the YubiKey's challenge does not parse"));
     let witness = match command(c, 0x87, alg, SLOT_MGMT, &tlv(0x7c, &tlv(0x80, &[])))? {
         (d, 0x9000) => d,

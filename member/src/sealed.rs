@@ -79,7 +79,8 @@ impl Statements {
     /// Keeps the statements in their file.
     pub fn save(&self) -> Result<()> {
         let statements = self.envelopes().iter().map(|e| b64().encode(e)).collect();
-        let data = serde_json::to_vec_pretty(&File { v: 1, statements }).context(cbb_core::en!("cannot encode the statements"))?;
+        let data = serde_json::to_vec_pretty(&File { v: 1, statements })
+            .context(cbb_core::en!("cannot encode the statements"))?;
         files::write_atomic(&self.path, &data, 0o600)
     }
 
@@ -98,7 +99,8 @@ impl Statements {
 
     /// Takes message `keys` (its body): how many statements were new.
     pub fn take_message(&mut self, msg: &[u8]) -> Result<usize> {
-        let (t, v, _) = cbb_core::msg::read_noted(msg).map_err(|r| Error::msg(cbb_core::en!("message keys breaks {}", r)))?;
+        let (t, v, _) =
+            cbb_core::msg::read_noted(msg).map_err(|r| Error::msg(cbb_core::en!("message keys breaks {}", r)))?;
         if t != T_KEYS {
             return Err(Error::msg(cbb_core::en!("not message keys")));
         }
@@ -256,7 +258,8 @@ pub fn take(
     lifetimes: Lifetimes,
     now_ms: Option<u64>,
 ) -> Result<Taken> {
-    let (t, v, _) = cbb_core::msg::read_noted(msg).map_err(|r| Error::msg(cbb_core::en!("message copy breaks {}", r)))?;
+    let (t, v, _) =
+        cbb_core::msg::read_noted(msg).map_err(|r| Error::msg(cbb_core::en!("message copy breaks {}", r)))?;
     if t != copies::T_COPY {
         return Err(Error::msg(cbb_core::en!("not message copy")));
     }

@@ -86,7 +86,10 @@ impl PqKey {
             }
             key
         };
-        let sig = self.0.try_sign_with_context(msg, ctx, None).map_err(|_| Error::msg(crate::en!("the context is too long")))?;
+        let sig = self
+            .0
+            .try_sign_with_context(msg, ctx, None)
+            .map_err(|_| Error::msg(crate::en!("the context is too long")))?;
         let sig = sig.to_bytes().to_vec();
         #[cfg(test)]
         if let Ok(mut m) = SIGNED.lock() {

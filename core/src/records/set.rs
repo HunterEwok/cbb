@@ -2650,7 +2650,9 @@ impl RecordSet {
         let device_key = device.key.hash();
         let device_id = device.key.device_id();
         if state.revoked.contains(&device_key) {
-            return Err(Error::msg(crate::en!("this device was removed from the group: it joins again with a new key")));
+            return Err(Error::msg(crate::en!(
+                "this device was removed from the group: it joins again with a new key"
+            )));
         }
         let rank = |k: &KeyHash| *k == h || *k == device_key || *k == self.recovery.hash() || path_has(state, k);
         if leave_out.iter().any(rank) {
@@ -3773,7 +3775,9 @@ impl RecordSet {
         if let Kind::Revoke(rm) = &kind
             && rm.keys.iter().any(|k| state.two_histories(k))
         {
-            return Err(crate::error::Error::msg(crate::en!("a removal of a key in two histories is written with write_removal")));
+            return Err(crate::error::Error::msg(crate::en!(
+                "a removal of a key in two histories is written with write_removal"
+            )));
         }
         if let Kind::Device(d) = &kind
             && let Some(a) = d.admin.as_ref().map(Key::hash)
@@ -4066,7 +4070,9 @@ impl RecordSet {
             return Err(Error::msg(crate::en!("the recovery key writes only changes of root")));
         }
         if state.two_histories(&h) {
-            return Err(Error::msg(crate::en!("this key signed two histories; the root must resolve them before it signs again")));
+            return Err(Error::msg(crate::en!(
+                "this key signed two histories; the root must resolve them before it signs again"
+            )));
         }
         let Some(ceiling) = self.ceiling(&h) else {
             return Err(Error::msg(crate::en!("this key has no room in the group's records")));
@@ -4145,7 +4151,9 @@ impl RecordSet {
         let role = self.keys.signer(&h).map_or(Role::Admin, |(_, role)| role);
         let used = self.units.get(&h).copied().unwrap_or(0);
         if used.saturating_add(eval::item(&r, role).units) > ceiling {
-            return Err(Error::msg(crate::en!("this key's records would pass its room: the root must write a checkpoint first")));
+            return Err(Error::msg(crate::en!(
+                "this key's records would pass its room: the root must write a checkpoint first"
+            )));
         }
         let mut trial = self.clone();
         trial.insert(r.clone()).map_err(|e| Error::msg(alloc::format!("the set refuses the record: {e:?}")))?;
@@ -4182,9 +4190,9 @@ impl RecordSet {
             let fits =
                 cp_after().is_some_and(|cp| used.saturating_add(cp).saturating_add(root_floor_margin()) <= ceiling);
             if !fits {
-                return Err(Error::msg(
-                    crate::en!("the root's records would leave no room for its next checkpoint: write a checkpoint first"),
-                ));
+                return Err(Error::msg(crate::en!(
+                    "the root's records would leave no room for its next checkpoint: write a checkpoint first"
+                )));
             }
         }
         // The person's way out of a full room: after a record of the

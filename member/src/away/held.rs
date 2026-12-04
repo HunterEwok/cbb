@@ -134,7 +134,10 @@ impl Away {
     /// eight) and the group's AmneziaWG settings, in the format's table.
     pub fn guest_way(&self) -> Result<([u8; 32], Vec<String>, Option<cbb_core::msg::Obfuscation>)> {
         let cur = self.st.lock().unwrap();
-        let st = cur.as_ref().filter(|s| s.is_hub).ok_or_else(|| Error::msg(cbb_core::en!("this device is no hub of the group")))?;
+        let st = cur
+            .as_ref()
+            .filter(|s| s.is_hub)
+            .ok_or_else(|| Error::msg(cbb_core::en!("this device is no hub of the group")))?;
         let endpoints: Vec<String> = st
             .hub_endpoints()
             .iter()
@@ -142,9 +145,9 @@ impl Away {
             .map(ToString::to_string)
             .collect();
         if endpoints.is_empty() {
-            return Err(Error::msg(
-                cbb_core::en!("the hub has no address away from home yet; run cbb global hub with its addresses or a forwarder there"),
-            ));
+            return Err(Error::msg(cbb_core::en!(
+                "the hub has no address away from home yet; run cbb global hub with its addresses or a forwarder there"
+            )));
         }
         let key = crate::tunnel::key32(&crate::tunnel::public_key_of(&st.serving_key()?))?;
         let obfuscation = match &st.obfuscation {
@@ -378,7 +381,10 @@ impl Away {
     /// device that is no hub.
     pub fn unhub(&self) -> Result<()> {
         let mut cur = self.st.lock().unwrap();
-        let st = cur.as_mut().filter(|s| s.is_hub).ok_or_else(|| Error::msg(cbb_core::en!("this device is no hub of the group")))?;
+        let st = cur
+            .as_mut()
+            .filter(|s| s.is_hub)
+            .ok_or_else(|| Error::msg(cbb_core::en!("this device is no hub of the group")))?;
         let mut next = st.clone();
         next.is_hub = false;
         next.retired = true;
@@ -460,7 +466,8 @@ fn vless_parts(v: &serde_json::Value) -> Option<([u8; 16], u16, String, Option<S
 /// The `result` that answers a client's `tunnel` with the hub's offer: its ID
 /// from the tag (`hubkey::offer_id`), the hub, done, and the offer.
 pub fn offer_result(hub: &DeviceId, confirm: &[u8; 32], offer: &[u8]) -> Result<Vec<u8>> {
-    let offer = cbb_core::format::cbor::decode(offer).map_err(|r| Error::msg(cbb_core::en!("the hub's offer breaks {}", r)))?;
+    let offer =
+        cbb_core::format::cbor::decode(offer).map_err(|r| Error::msg(cbb_core::en!("the hub's offer breaks {}", r)))?;
     let id = hubkey::offer_id(confirm);
     let v = Value::Map(vec![
         (cbb_core::format::frame::FIELD_T, Value::Uint(cbb_core::msg::tables::T_RESULT)),

@@ -506,8 +506,10 @@ impl Live {
                 .ok_or_else(|| Error::msg(cbb_core::en!("the copy to paste is no longer the group's current copy")));
         }
         if self.board.mode().receives() {
-            let (m, _, _) =
-                self.board.local_media().ok_or_else(|| Error::msg(cbb_core::en!("the clipboard holds no images or files")))?;
+            let (m, _, _) = self
+                .board
+                .local_media()
+                .ok_or_else(|| Error::msg(cbb_core::en!("the clipboard holds no images or files")))?;
             if let Some((own, _)) = self.own_media.lock().unwrap().clone().filter(|o| o.0.manifest == m) {
                 return Ok(MediaFrom::Own(own));
             }
@@ -516,9 +518,14 @@ impl Live {
                 .current()
                 .filter(|c| c.content.manifest.as_ref() == Some(&m))
                 .and_then(group)
-                .ok_or_else(|| Error::msg(cbb_core::en!("the copy's images or files are no longer kept here; copy them again")));
+                .ok_or_else(|| {
+                    Error::msg(cbb_core::en!("the copy's images or files are no longer kept here; copy them again"))
+                });
         }
-        self.board.current().and_then(group).ok_or_else(|| Error::msg(cbb_core::en!("the group's copy is no images or files")))
+        self.board
+            .current()
+            .and_then(group)
+            .ok_or_else(|| Error::msg(cbb_core::en!("the group's copy is no images or files")))
     }
 
     /// Opens the images or files of `from` into the new folder `out`, the
@@ -683,7 +690,10 @@ impl Peers for Live {
             return Err(Error::msg(cbb_core::en!("the member is paused")));
         }
         if !home_address(addr.ip()) {
-            return Err(Error::msg(cbb_core::en!("{} is not on the home network; on the records of 0.6 this device reaches its group only at home for now", addr)));
+            return Err(Error::msg(cbb_core::en!(
+                "{} is not on the home network; on the records of 0.6 this device reaches its group only at home for now",
+                addr
+            )));
         }
         let expect = match &peer {
             Some(p) => Some(of(p).ok_or_else(|| Error::msg(cbb_core::en!("{} is not a device ID", p)))?),

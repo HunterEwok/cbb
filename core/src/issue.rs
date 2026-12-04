@@ -107,16 +107,22 @@ pub fn root_ca(point: &[u8], now: i64, sign: Sign) -> Result<Vec<u8>> {
         ext(&OID_SUBJECT_KEY_ID, false, &tagged(0x04, &key_id(point))),
     ];
     let n = name(&cn);
-    let start = now.checked_sub(crate::benchtime::d(BACKDATE)).ok_or_else(|| Error::msg(crate::en!("the date is out of range")))?;
+    let start = now
+        .checked_sub(crate::benchtime::d(BACKDATE))
+        .ok_or_else(|| Error::msg(crate::en!("the date is out of range")))?;
     let der = build(&n, &n, point, start, add_years(now, CA_YEARS)?, &extensions, sign)?;
-    check_root(&Cert::parse(&der)?).map_err(|_| Error::msg(crate::en!("the signing key does not match the root's key")))?;
+    check_root(&Cert::parse(&der)?)
+        .map_err(|_| Error::msg(crate::en!("the signing key does not match the root's key")))?;
     Ok(der)
 }
 
 fn in_lifetime(ca: &Cert, now: i64) -> Result<()> {
     if now < ca.not_before || now >= ca.not_after {
         let cn = ca.common_name.clone().unwrap_or_default();
-        return Err(Error::msg(crate::en!("the clock is outside the lifetime of {}; check the date", format!("{:?}", cn))));
+        return Err(Error::msg(crate::en!(
+            "the clock is outside the lifetime of {}; check the date",
+            format!("{:?}", cn)
+        )));
     }
     Ok(())
 }
@@ -173,7 +179,8 @@ fn build(
 /// The date and time of t, Unix seconds from 1970 to 9999.
 fn date(t: i64) -> Result<DateTime> {
     let secs = u64::try_from(t).map_err(|_| Error::msg(crate::en!("the clock is before 1970; check the date")))?;
-    DateTime::from_unix_duration(Duration::from_secs(secs)).map_err(|_| Error::msg(crate::en!("the date is out of range")))
+    DateTime::from_unix_duration(Duration::from_secs(secs))
+        .map_err(|_| Error::msg(crate::en!("the date is out of range")))
 }
 
 /// A certificate time: UTCTime from 1950 to 2049, GeneralizedTime
@@ -200,7 +207,8 @@ fn add_years(t: i64, years: u16) -> Result<i64> {
     let d = date(t)?;
     let y = d.year().checked_add(years).ok_or_else(|| Error::msg(crate::en!("the date is out of range")))?;
     let at = |month, day| DateTime::new(y, month, day, d.hour(), d.minutes(), d.seconds());
-    let end = at(d.month(), d.day()).or_else(|_| at(3, 1)).map_err(|_| Error::msg(crate::en!("the date is out of range")))?;
+    let end =
+        at(d.month(), d.day()).or_else(|_| at(3, 1)).map_err(|_| Error::msg(crate::en!("the date is out of range")))?;
     i64::try_from(end.unix_duration().as_secs()).map_err(|_| Error::msg(crate::en!("the date is out of range")))
 }
 

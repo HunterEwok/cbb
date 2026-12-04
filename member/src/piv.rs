@@ -42,8 +42,11 @@ pub mod recovery;
 
 pub const NO_CARD: &str = cbb_core::en!("no YubiKey found: plug it in, or hold it to the reader");
 pub const TWO_CARDS: &str = cbb_core::en!("two YubiKeys hold the recovery key: leave only one plugged in");
-pub const NO_KEY: &str = cbb_core::en!("this YubiKey holds no recovery key of the group: the root phone puts it in a retired PIV slot with its certificate, and a newer recovery key replaces the older one");
-pub const BLOCKED: &str = cbb_core::en!("the YubiKey's PIN is blocked: unblock it with its PUK (ykman piv access unblock-pin)");
+pub const NO_KEY: &str = cbb_core::en!(
+    "this YubiKey holds no recovery key of the group: the root phone puts it in a retired PIV slot with its certificate, and a newer recovery key replaces the older one"
+);
+pub const BLOCKED: &str =
+    cbb_core::en!("the YubiKey's PIN is blocked: unblock it with its PUK (ykman piv access unblock-pin)");
 
 fn refused(sw: u16) -> Error {
     Error::msg(cbb_core::en!("the YubiKey refused: status {}", format!("{:04x}", sw)))
@@ -160,7 +163,9 @@ pub fn verify(c: &mut dyn Card, pin: &str) -> Result<()> {
         0x6983 => Err(Error::msg(BLOCKED)),
         sw if sw & 0xfff0 == 0x63c0 => match sw & 0xf {
             0 => Err(Error::msg(BLOCKED)),
-            left => Err(Error::msg(cbb_core::en!("wrong PIN for the YubiKey; {} attempts left before it is blocked", left))),
+            left => {
+                Err(Error::msg(cbb_core::en!("wrong PIN for the YubiKey; {} attempts left before it is blocked", left)))
+            }
         },
         sw => Err(refused(sw)),
     }
@@ -196,7 +201,8 @@ const MANAGEMENT_SLOT: u8 = 0x9b;
 const PIN_ALWAYS: u8 = 0x03;
 const TOUCH_ALWAYS: u8 = 0x02;
 
-pub const MANAGEMENT_KEY: &str = cbb_core::en!("this YubiKey's management key is not the factory one, so a key cannot be put on it");
+pub const MANAGEMENT_KEY: &str =
+    cbb_core::en!("this YubiKey's management key is not the factory one, so a key cannot be put on it");
 pub const OLD_FIRMWARE: &str =
     "this YubiKey's management key is 3DES, as before firmware 5.7: a key cannot be put on it";
 pub const NO_FREE_SLOT: &str = cbb_core::en!("every retired PIV slot of this YubiKey is in use");
@@ -244,7 +250,8 @@ pub fn free_slot(c: &mut dyn Card) -> Result<u8> {
 /// block is the block cipher itself.
 fn crypt(key: &[u8], block: &[u8], encrypt: bool) -> Result<[u8; 16]> {
     use aes::cipher::{Array, BlockCipherDecrypt as _, BlockCipherEncrypt as _, KeyInit as _};
-    let mut b: [u8; 16] = block.try_into().map_err(|_| Error::msg(cbb_core::en!("the YubiKey's challenge is not one block")))?;
+    let mut b: [u8; 16] =
+        block.try_into().map_err(|_| Error::msg(cbb_core::en!("the YubiKey's challenge is not one block")))?;
     let bad = || Error::msg(MANAGEMENT_KEY);
     macro_rules! run {
         ($c:ty) => {{
@@ -327,7 +334,8 @@ pub fn generate(c: &mut dyn Card, slot: u8) -> Result<Vec<u8>> {
         _ => return Err(bad()),
     };
     let (point, _) = read_tlv(inner, 0x86).ok_or_else(bad)?;
-    p256::ecdsa::VerifyingKey::from_sec1_bytes(point).map_err(|_| Error::msg(cbb_core::en!("the YubiKey's new key is not P-256")))?;
+    p256::ecdsa::VerifyingKey::from_sec1_bytes(point)
+        .map_err(|_| Error::msg(cbb_core::en!("the YubiKey's new key is not P-256")))?;
     Ok(point.to_vec())
 }
 

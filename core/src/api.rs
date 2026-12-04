@@ -255,7 +255,8 @@ struct BugReportArgs {
 
 /// The bug report's state as an answer's value.
 fn bug_state(st: &crate::bug::State) -> Result<Value, Refusal> {
-    serde_json::to_value(st).map_err(|e| refuse(Code::Request, Error::with(crate::en!("The state does not encode."), e)))
+    serde_json::to_value(st)
+        .map_err(|e| refuse(Code::Request, Error::with(crate::en!("The state does not encode."), e)))
 }
 
 /// `bug_report` (docs/core-api.md, "Bug reports"): the report of a break,
@@ -383,8 +384,9 @@ fn sign_digest(a: SignDigestArgs) -> Result<Vec<u8>, Refusal> {
     if a.digest.len() != 32 {
         return Err(refuse(Code::Request, Error::msg(crate::en!("The digest is not 32 bytes."))));
     }
-    let sig: p256::ecdsa::Signature =
-        key.sign_prehash(&a.digest).map_err(|_| refuse(Code::Request, Error::msg(crate::en!("The key cannot sign."))))?;
+    let sig: p256::ecdsa::Signature = key
+        .sign_prehash(&a.digest)
+        .map_err(|_| refuse(Code::Request, Error::msg(crate::en!("The key cannot sign."))))?;
     let mut m = serde_json::Map::new();
     m.insert("sig".into(), b64_value(sig.to_der().as_bytes()));
     Ok(json(Value::Object(m)))

@@ -142,7 +142,10 @@ pub fn parse_kinds(s: &str) -> Result<Vec<String>> {
     let mut out: Vec<String> = Vec::new();
     for k in s.split(',').map(str::trim).filter(|k| !k.is_empty()) {
         if !KINDS.contains(&k) {
-            return Err(Error::msg(cbb_core::en!("{} is not a kind of admin: root, phone, computer or watch", format!("{:?}", k))));
+            return Err(Error::msg(cbb_core::en!(
+                "{} is not a kind of admin: root, phone, computer or watch",
+                format!("{:?}", k)
+            )));
         }
         if !out.iter().any(|x| x == k) {
             out.push(k.to_string());
@@ -266,7 +269,11 @@ pub fn run(name: &str) -> std::result::Result<(), Failure> {
         .map(|d| format!("{d}/{tool}"))
         .find(|p| Path::new(p).exists());
     let Some(bin) = bin else {
-        return Err(Failure::Failed(Error::msg(cbb_core::en!("this system has no {}, so CBB cannot {} it; the action needs systemd's logind", tool, name))));
+        return Err(Failure::Failed(Error::msg(cbb_core::en!(
+            "this system has no {}, so CBB cannot {} it; the action needs systemd's logind",
+            tool,
+            name
+        ))));
     };
     let out = Command::new(&bin)
         .args(args)
@@ -339,9 +346,9 @@ pub fn grant(root: &Path, on: &[String]) -> Result<PathBuf> {
         if ids.is_empty() {
             return Ok(PathBuf::new());
         }
-        return Err(Error::msg(
-            cbb_core::en!("polkit is not installed here, so logind lets no service reboot this device; install polkit (polkitd, or policykit-1 on older systems) and turn the action on again"),
-        ));
+        return Err(Error::msg(cbb_core::en!(
+            "polkit is not installed here, so logind lets no service reboot this device; install polkit (polkitd, or policykit-1 on older systems) and turn the action on again"
+        )));
     }
     // The old polkit has the local authority and no rules directory.
     let js = rules.exists() || !pkla.parent().is_some_and(Path::exists);

@@ -33,7 +33,11 @@ pub struct DeviceId(String);
 impl DeviceId {
     /// Checks that s is a device ID.
     pub fn parse(s: &str) -> Result<DeviceId> {
-        if is_id(s) { Ok(DeviceId(s.to_string())) } else { Err(Error::msg(crate::en!("{} is not a device ID", format!("{:?}", s)))) }
+        if is_id(s) {
+            Ok(DeviceId(s.to_string()))
+        } else {
+            Err(Error::msg(crate::en!("{} is not a device ID", format!("{:?}", s))))
+        }
     }
 
     /// A new random device ID.
@@ -158,7 +162,8 @@ impl PartialEq for Cert {
 impl Cert {
     /// Parses a DER certificate.
     pub fn parse(der: &[u8]) -> Result<Cert> {
-        let c = CertificateInner::<Raw>::from_der(der).map_err(|e| Error::msg(crate::en!("not a certificate: {}", e)))?;
+        let c =
+            CertificateInner::<Raw>::from_der(der).map_err(|e| Error::msg(crate::en!("not a certificate: {}", e)))?;
         let tbs = c.tbs_certificate();
         let ext_err = |e: der::Error| Error::msg(crate::en!("a certificate's extensions: {}", e));
         let bc = tbs.get_extension::<BasicConstraints>().map_err(ext_err)?.map(|(_, v)| v);
@@ -198,7 +203,9 @@ impl Cert {
             spki: spki.to_der().map_err(enc)?,
             p256,
             point: spki.subject_public_key.raw_bytes().to_vec(),
-            tbs: first_element(der).ok_or_else(|| Error::msg(crate::en!("not a certificate: no TBSCertificate")))?.to_vec(),
+            tbs: first_element(der)
+                .ok_or_else(|| Error::msg(crate::en!("not a certificate: no TBSCertificate")))?
+                .to_vec(),
             ecdsa_sha256: c.signature_algorithm().oid == OID_ECDSA_SHA256,
             sig: c.signature().raw_bytes().to_vec(),
             issuer_name: tbs.issuer().to_der().map_err(enc)?,
@@ -388,7 +395,11 @@ pub(crate) fn bit_string_bits(bits: u8, unused: u8) -> Vec<u8> {
 /// path length from 0 to max_path (Go's checkCA).
 pub fn check_ca(c: &Cert, what: &str, max_path: u32) -> Result<()> {
     if !c.is_ca || c.path_len.is_none_or(|n| n > max_path) {
-        return Err(Error::msg(crate::en!("the {} certificate is not a CA with a path length of at most {}", what, max_path)));
+        return Err(Error::msg(crate::en!(
+            "the {} certificate is not a CA with a path length of at most {}",
+            what,
+            max_path
+        )));
     }
     if !c.p256 {
         return Err(Error::msg(crate::en!("the {} key is not a P-256 key", what)));

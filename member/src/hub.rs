@@ -323,7 +323,8 @@ impl Hub {
         target: Target,
         log: Arc<dyn Fn(&str) + Send + Sync>,
     ) -> Result<Hub> {
-        let own = crate::tunnel::addr(device).ok_or_else(|| Error::msg(cbb_core::en!("{} is not a device ID", device)))?;
+        let own =
+            crate::tunnel::addr(device).ok_or_else(|| Error::msg(cbb_core::en!("{} is not a device ID", device)))?;
         Hub::start_at(key, own, obfuscation, peers, listen, target, DEVICE_LIMITS, log)
     }
 
@@ -482,7 +483,11 @@ fn check_peers(peers: &[Peer], own: Ipv6Addr) -> Result<()> {
             return Err(Error::msg(cbb_core::en!("a client of the hub has a key of zeros")));
         }
         if 1 + p.older_psks.len() > MAX_PSKS {
-            return Err(Error::msg(cbb_core::en!("the hub's client at {} has more than {} pre-shared keys", p.addr, MAX_PSKS)));
+            return Err(Error::msg(cbb_core::en!(
+                "the hub's client at {} has more than {} pre-shared keys",
+                p.addr,
+                MAX_PSKS
+            )));
         }
         if !keys.insert(p.key) || !addrs.insert(p.addr) || p.addr == own || p.addr == GUEST_HUB {
             return Err(Error::msg(cbb_core::en!("the hub's client at {} is there twice", p.addr)));

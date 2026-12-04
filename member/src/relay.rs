@@ -273,15 +273,23 @@ pub(crate) struct Note {
 fn once(cfg: &Arc<Config>, cred: &Credentialed, events: &Arc<dyn Events>, stop: &Arc<AtomicBool>) -> Result<bool> {
     // The relay gets a fresh WireGuard key at each registration, so the
     // key links no two of them.
-    let wg_key: [u8; 32] = tunnel::new_key()?.try_into().map_err(|_| Error::msg(cbb_core::en!("a bad WireGuard key")))?;
-    let mut reg =
-        Registrar::connect(cfg.endpoint, &cfg.pins, core::slice::from_ref(&cred.cert), &cred.key, PROTOCOL, cbb_core::en!("relay"))?;
+    let wg_key: [u8; 32] =
+        tunnel::new_key()?.try_into().map_err(|_| Error::msg(cbb_core::en!("a bad WireGuard key")))?;
+    let mut reg = Registrar::connect(
+        cfg.endpoint,
+        &cfg.pins,
+        core::slice::from_ref(&cred.cert),
+        &cred.key,
+        PROTOCOL,
+        cbb_core::en!("relay"),
+    )?;
     let proof_key = reg.export(PROOF_LABEL)?;
     let stopped = || Error::msg(cbb_core::en!("registering with the relay: stopped"));
     let (e, wants_root) = v3::challenge(&reg.next_frame(stop)?.ok_or_else(stopped)?)?;
-    let (public, proof) =
-        prove(&wg_key, &e, &proof_key).ok_or_else(|| Error::msg(cbb_core::en!("registering with the relay: a bad challenge")))?;
-    let proof: [u8; 32] = proof.try_into().map_err(|_| Error::msg(cbb_core::en!("registering with the relay: a bad proof")))?;
+    let (public, proof) = prove(&wg_key, &e, &proof_key)
+        .ok_or_else(|| Error::msg(cbb_core::en!("registering with the relay: a bad challenge")))?;
+    let proof: [u8; 32] =
+        proof.try_into().map_err(|_| Error::msg(cbb_core::en!("registering with the relay: a bad proof")))?;
     let mut credentials = cred.creds.clone();
     if wants_root {
         // A relay that serves a list of groups knows them by their roots.
@@ -629,7 +637,8 @@ impl Session {
     /// Keeps c to shut down when the session ends.
     fn hold(&self, c: &TcpStream) -> Result<u64> {
         let id = NEXT_CONN.fetch_add(1, Ordering::SeqCst);
-        let mut conns = self.conns.lock().map_err(|_| Error::msg(cbb_core::en!("the relay's connections are broken")))?;
+        let mut conns =
+            self.conns.lock().map_err(|_| Error::msg(cbb_core::en!("the relay's connections are broken")))?;
         if self.stop.load(Ordering::SeqCst) {
             return Err(Error::msg(cbb_core::en!("the registration ended")));
         }

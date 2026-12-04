@@ -18,7 +18,11 @@ use crate::error::{Error, Result};
 pub(crate) fn run(g: &Global, name: &str, args: &[String]) -> Result<()> {
     let program = format!("cbb-{name}");
     let path = beside(&program).ok_or_else(|| {
-        Error::msg(cbb_core::en!("cbb {} runs {}, which is not beside this cbb; install it from the release's archive", name, program))
+        Error::msg(cbb_core::en!(
+            "cbb {} runs {}, which is not beside this cbb; install it from the release's archive",
+            name,
+            program
+        ))
     })?;
     let mut c = Command::new(&path);
     c.arg("-key").arg(key(g, name)).args(args);
@@ -65,7 +69,12 @@ fn beside_of(exe: &Path, program: &str) -> Option<PathBuf> {
 /// code, as the Go cbb's cmdInstall.
 pub(crate) fn install(args: &[String]) -> Result<()> {
     if !cfg!(windows) {
-        eprintln!("{}", tr!("cbb: cbb install is for Windows; on Linux and macOS run packaging/<os>/install.sh from the release archive, or use Homebrew"));
+        eprintln!(
+            "{}",
+            tr!(
+                "cbb: cbb install is for Windows; on Linux and macOS run packaging/<os>/install.sh from the release archive, or use Homebrew"
+            )
+        );
         std::process::exit(2);
     }
     let exe = std::env::current_exe().map_err(|e| Error::msg(cbb_core::en!("cannot find this program: {}", e)))?;
@@ -84,7 +93,10 @@ pub(crate) fn install(args: &[String]) -> Result<()> {
 fn installer(exe: &Path) -> Result<PathBuf> {
     let script = exe.with_file_name("packaging").join("windows").join("install.ps1");
     if !script.is_file() {
-        return Err(Error::msg(cbb_core::en!("this copy of cbb has no installer beside it ({}); install from the release's zip", script.display())));
+        return Err(Error::msg(cbb_core::en!(
+            "this copy of cbb has no installer beside it ({}); install from the release's zip",
+            script.display()
+        )));
     }
     Ok(script)
 }

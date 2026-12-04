@@ -10,7 +10,8 @@ use crate::error::{Error, Result};
 use crate::{actions, identity, records, remotepaste};
 
 /// The answer to a leave in no group.
-pub const NOTHING_TO_LEAVE: &str = cbb_core::en!("this device is in no group, so there is nothing to leave; cbb pair joins one");
+pub const NOTHING_TO_LEAVE: &str =
+    cbb_core::en!("this device is in no group, so there is nothing to leave; cbb pair joins one");
 
 /// What a device keeps of its group in the state directory, as Go's
 /// groupFiles: its keys, the tunnel's (only in builds with it), the entry

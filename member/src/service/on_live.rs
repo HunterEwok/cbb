@@ -254,7 +254,12 @@ impl Service {
                 let limit = svc.limits.lock().unwrap().home;
                 let size = w.blob.map_or(0, |b| b.size);
                 let fetched = match w.blob {
-                    Some(_) if size > limit as u64 => Err(Error::msg(cbb_core::en!("a {} copy from {} is over this device's limit of {}", copies::size_text(size as i64), id_text(&w.from), copies::size_text(limit)))),
+                    Some(_) if size > limit as u64 => Err(Error::msg(cbb_core::en!(
+                        "a {} copy from {} is over this device's limit of {}",
+                        copies::size_text(size as i64),
+                        id_text(&w.from),
+                        copies::size_text(limit)
+                    ))),
                     Some(b) => {
                         // Again after a pause while no member gives it,
                         // until a newer write comes or FETCH_FOR passes.
@@ -541,7 +546,9 @@ impl Service {
             "mute" | "unmute" => self.live_mute_op(live, h),
             "remove" => {
                 if self_named(live, &h.device) {
-                    return Some(Err(Error::msg(cbb_core::en!("a device cannot remove itself; run cbb remove on another member"))));
+                    return Some(Err(Error::msg(cbb_core::en!(
+                        "a device cannot remove itself; run cbb remove on another member"
+                    ))));
                 }
                 self.live_write(live, |set, k, now| writers::remove(set, k, &h.device, now))
             }
@@ -565,7 +572,10 @@ impl Service {
                     && Some(d.id) != st.root_device
                     && (on || !d.frozen)
                 {
-                    return Some(Err(Error::msg(cbb_core::en!("{} is no admin computer; only those are frozen, and an ordinary device is removed with cbb remove", d.name))));
+                    return Some(Err(Error::msg(cbb_core::en!(
+                        "{} is no admin computer; only those are frozen, and an ordinary device is removed with cbb remove",
+                        d.name
+                    ))));
                 }
                 self.live_write(live, |set, k, now| writers::freeze(set, k, &h.device, on, now))
             }
@@ -587,7 +597,9 @@ impl Service {
             control::op::MAKE_ADMIN => self.live_make_admin(live, h),
             control::op::RECOVER => self.live_recover(live, h, &m.payload),
             control::op::LEAVE => self.live_leave(live),
-            control::op::NEW => Err(Error::msg(cbb_core::en!("this device is already in a group; cbb status shows it"))),
+            control::op::NEW => {
+                Err(Error::msg(cbb_core::en!("this device is already in a group; cbb status shows it")))
+            }
             "away" if h.name == "relay" => self.live_relay(live, h),
             "away" if matches!(h.name.as_str(), "" | "on" | "off" | "hub") && h.device.is_empty() => {
                 self.live_away(live, h)
@@ -602,12 +614,13 @@ impl Service {
     /// records of 0.6: sync away from home turned on sends `tunnel` to the
     /// hubs connected (`live::away`); the reply shows where it stands.
     fn live_away(&self, live: &Live, h: &Header) -> Result<Message> {
-        let away = live.away().ok_or_else(|| Error::msg(cbb_core::en!("sync away from home did not start on this device")))?;
+        let away =
+            live.away().ok_or_else(|| Error::msg(cbb_core::en!("sync away from home did not start on this device")))?;
         match h.name.as_str() {
             "on" if !h.consent => {
-                return Err(Error::msg(
-                    cbb_core::en!("sync away from home needs your consent; run cbb global on and read what it says"),
-                ));
+                return Err(Error::msg(cbb_core::en!(
+                    "sync away from home needs your consent; run cbb global on and read what it says"
+                )));
             }
             "on" => {
                 away.turn_on()?;
@@ -617,9 +630,9 @@ impl Service {
             // The records must make this device a hub: an admin key, or the
             // root's hubs record (cbb global hubs).
             "hub" if !live.mesh.may_be_hub(&live.mesh.device()) => {
-                return Err(Error::msg(
-                    cbb_core::en!("the group's records do not make this device a hub; the root names its hubs with cbb global hubs"),
-                ));
+                return Err(Error::msg(cbb_core::en!(
+                    "the group's records do not make this device a hub; the root names its hubs with cbb global hubs"
+                )));
             }
             "hub" => {
                 away.make_hub(h)?;
@@ -690,9 +703,9 @@ impl Service {
     /// once; another gets a command, which is not on 0.6 yet.
     fn live_mute_op(&self, live: &Live, h: &Header) -> Result<Message> {
         if h.device.is_empty() {
-            return Err(Error::msg(
-                cbb_core::en!("cbb mute and cbb unmute name a device with -on, as an admin; cbb sync off turns this device's own sync off"),
-            ));
+            return Err(Error::msg(cbb_core::en!(
+                "cbb mute and cbb unmute name a device with -on, as an admin; cbb sync off turns this device's own sync off"
+            )));
         }
         // Another device gets a command (orders.rs); this one mutes here.
         let me = live.mesh.device();
@@ -756,9 +769,9 @@ impl Service {
     fn live_relay(&self, live: &Live, h: &Header) -> Result<Message> {
         let off = h.relay == "off" && h.relays.is_empty();
         if !h.consent && !off {
-            return Err(Error::msg(
-                cbb_core::en!("a relay learns which devices of the group talk, when and how much, and their addresses; run cbb global relay and read what it says"),
-            ));
+            return Err(Error::msg(cbb_core::en!(
+                "a relay learns which devices of the group talk, when and how much, and their addresses; run cbb global relay and read what it says"
+            )));
         }
         let given: Vec<(String, String)> = std::iter::once((h.relay.clone(), h.relay_key.clone()))
             .chain(h.relays.iter().map(|r| {
@@ -786,16 +799,25 @@ impl Service {
             return Err(Error::msg(cbb_core::en!("this device is the group's root, which is more than an admin")));
         }
         if d.role != ROLE_PHONE && d.caps & CAP_ADMIN == 0 {
-            return Err(Error::msg(cbb_core::en!("{} cannot hold an admin key; only a phone or a member with the cap admin can be an admin", d.name)));
+            return Err(Error::msg(cbb_core::en!(
+                "{} cannot hold an admin key; only a phone or a member with the cap admin can be an admin",
+                d.name
+            )));
         }
         if d.admin.is_some() {
             return Err(Error::msg(cbb_core::en!("{} is already an admin", d.name)));
         }
         if d.store == STORE_ROOTLESS {
-            return Err(Error::msg(cbb_core::en!("{} is installed without root, so every program of its user can read its keys; such a device is never an admin (D-79)", d.name)));
+            return Err(Error::msg(cbb_core::en!(
+                "{} is installed without root, so every program of its user can read its keys; such a device is never an admin (D-79)",
+                d.name
+            )));
         }
         let Some(point) = crate::offered::get(&self.state_dir, &id_text(&d.id))? else {
-            return Err(Error::msg(cbb_core::en!("{} offered this device no admin key when it joined (another admin admitted it, or it cannot be one then): pair this device with the root to make it an admin", d.name)));
+            return Err(Error::msg(cbb_core::en!(
+                "{} offered this device no admin key when it joined (another admin admitted it, or it cannot be one then): pair this device with the root to make it an admin",
+                d.name
+            )));
         };
         let shown = self.live_devices(live).into_iter().find(|x| x.id == id_text(&d.id));
         let store = shown.map(|x| x.store).unwrap_or_default();
@@ -913,7 +935,10 @@ impl Service {
         if st.root_device == Some(me) {
             let others: Vec<String> = st.devices.iter().filter(|d| d.id != me).map(|d| d.name.clone()).collect();
             if !others.is_empty() {
-                return Err(Error::msg(cbb_core::en!("this device is the group's root, and the group has other devices ({}): remove them first", others.join(", "))));
+                return Err(Error::msg(cbb_core::en!(
+                    "this device is the group's root, and the group has other devices ({}): remove them first",
+                    others.join(", ")
+                )));
             }
         }
         live.close();
@@ -976,9 +1001,9 @@ impl Service {
         {
             let mut slot = self.pairing.lock().unwrap();
             if slot.is_some() {
-                return Err(Error::msg(
-                    cbb_core::en!("a pairing window is already open: stop the cbb pair that opened it (Ctrl+C in its terminal), or wait until it closes, 5 minutes after it opened"),
-                ));
+                return Err(Error::msg(cbb_core::en!(
+                    "a pairing window is already open: stop the cbb pair that opened it (Ctrl+C in its terminal), or wait until it closes, 5 minutes after it opened"
+                )));
             }
             *slot = Some(Pairing::Live);
         }
@@ -1114,7 +1139,12 @@ impl Service {
         let role = match h.kind.as_str() {
             "" | "computer" => ROLE_MEMBER,
             "phone" => ROLE_PHONE,
-            k => return Err(Error::msg(cbb_core::en!("an invitation is for a computer or a phone, not {}", format!("{:?}", k)))),
+            k => {
+                return Err(Error::msg(cbb_core::en!(
+                    "an invitation is for a computer or a phone, not {}",
+                    format!("{:?}", k)
+                )));
+            }
         };
         let mut o = live.open_invitation(named, role, expires)?;
         if let Some(hub) = o.through {
@@ -1243,7 +1273,10 @@ impl Service {
         if in_group(&self.state_dir) {
             return Err(Error::msg(cbb_core::en!("this device is already in a group")));
         }
-        let _one = self.creating.try_lock().map_err(|_| Error::msg(cbb_core::en!("a join or a pairing is already running here")))?;
+        let _one = self
+            .creating
+            .try_lock()
+            .map_err(|_| Error::msg(cbb_core::en!("a join or a pairing is already running here")))?;
         // cbb pair's -name and -caps, when it gave them, else the service's.
         let name = if h.name.is_empty() { self.name.clone() } else { h.name.clone() };
         let caps = match &h.caps {
@@ -1259,9 +1292,9 @@ impl Service {
         // sync away from home on, which the user agreed to.
         if !h.invite.is_empty() {
             if !h.consent {
-                return Err(Error::msg(
-                    cbb_core::en!("a device that joins with an invitation syncs away from home, so it needs your consent; run cbb pair -invite and read what it says"),
-                ));
+                return Err(Error::msg(cbb_core::en!(
+                    "a device that joins with an invitation syncs away from home, so it needs your consent; run cbb pair -invite and read what it says"
+                )));
             }
             std::fs::create_dir_all(&self.state_dir)
                 .map_err(|e| Error::with(cbb_core::en!("cannot make {}", self.state_dir.display()), e))?;
@@ -1347,14 +1380,18 @@ const MOVING: &[&str] = &["away"];
 
 const NOT_ADMIN: &str =
     "only an admin can change the devices list: the group's root, an admin it made (cbb admin), or an admin phone";
-const NOT_COMMANDER: &str = cbb_core::en!("only an admin pastes on another device, runs its actions or turns either off: the group's root, an admin it made (cbb admin), or an admin phone");
+const NOT_COMMANDER: &str = cbb_core::en!(
+    "only an admin pastes on another device, runs its actions or turns either off: the group's root, an admin it made (cbb admin), or an admin phone"
+);
 /// What a handover, a claim and a claim's delay answer on the records of
 /// 0.6, where the root changes only with the group's recovery key (rule
 /// 33; docs/decisions.md).
 pub(super) const ROOT_BY_RECOVERY: &str = "the group's root changes only with its recovery key on the records of 0.6 (cbb recovery); a handover and a claim's delay are gone";
 
 /// Why a frozen admin computer is refused what an admin does.
-const FROZEN: &str = cbb_core::en!("another admin froze this computer's admin key: it changes nothing until the group's root or an admin phone unfreezes it");
+const FROZEN: &str = cbb_core::en!(
+    "another admin froze this computer's admin key: it changes nothing until the group's root or an admin phone unfreezes it"
+);
 
 /// Whether h writes the group's records, or commands another device
 /// (other), as only an admin does.
@@ -1369,7 +1406,9 @@ fn writes(h: &Header, other: bool) -> bool {
 
 /// What cbb pair -qr answers on the records of 0.6: a device that waits
 /// for the group to dial it is gone (D-119).
-pub(crate) const LISTENING_JOINER_GONE: &str = cbb_core::en!("on the records of 0.6 no device waits for the group to dial it, so a QR code or a code from the new device admits nothing: open a pairing window here with cbb pair, and the new device dials it (cbb pair -code on a computer, the QR code of the window on a phone)");
+pub(crate) const LISTENING_JOINER_GONE: &str = cbb_core::en!(
+    "on the records of 0.6 no device waits for the group to dial it, so a QR code or a code from the new device admits nothing: open a pairing window here with cbb pair, and the new device dials it (cbb pair -code on a computer, the QR code of the window on a phone)"
+);
 
 /// Why a device that is no admin, or not the group's root, is refused.
 pub(super) const NOT_ADMITTER: &str = "this device is in a group already (cbb status lists it); only the group's root or an admin adds devices, and this device is neither";

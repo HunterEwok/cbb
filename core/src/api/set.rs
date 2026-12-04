@@ -60,11 +60,14 @@ impl Asked {
     fn new(public: Vec<u8>, sigs: &[Sig]) -> core::result::Result<Asked, Refusal> {
         let mut map = BTreeMap::new();
         for s in sigs {
-            let d = b64_32(&s.digest)
-                .ok_or_else(|| refuse(Code::Request, Error::msg(crate::en!("A signature's digest is not 32 bytes in base64."))))?;
+            let d = b64_32(&s.digest).ok_or_else(|| {
+                refuse(Code::Request, Error::msg(crate::en!("A signature's digest is not 32 bytes in base64.")))
+            })?;
             let der = if s.sig.len() == 64 {
                 p256::ecdsa::Signature::from_slice(&s.sig)
-                    .map_err(|_| refuse(Code::Request, Error::msg(crate::en!("A signature is not a P-256 signature."))))?
+                    .map_err(|_| {
+                        refuse(Code::Request, Error::msg(crate::en!("A signature is not a P-256 signature.")))
+                    })?
                     .to_der()
                     .as_bytes()
                     .to_vec()
@@ -125,11 +128,15 @@ fn b64_32(s: &str) -> Option<[u8; 32]> {
 }
 
 fn record_id(s: &str) -> core::result::Result<RecordId, Refusal> {
-    b64_32(s).map(RecordId).ok_or_else(|| refuse(Code::Request, Error::msg(crate::en!("A record ID is not 32 bytes in base64."))))
+    b64_32(s)
+        .map(RecordId)
+        .ok_or_else(|| refuse(Code::Request, Error::msg(crate::en!("A record ID is not 32 bytes in base64."))))
 }
 
 fn key_hash(s: &str) -> core::result::Result<KeyHash, Refusal> {
-    b64_32(s).map(KeyHash).ok_or_else(|| refuse(Code::Request, Error::msg(crate::en!("A key hash is not 32 bytes in base64."))))
+    b64_32(s)
+        .map(KeyHash)
+        .ok_or_else(|| refuse(Code::Request, Error::msg(crate::en!("A key hash is not 32 bytes in base64."))))
 }
 
 fn es256(public: &[u8]) -> core::result::Result<Key, Refusal> {
@@ -505,15 +512,18 @@ impl WriteKind {
                 hubs: hubs
                     .iter()
                     .map(|h| {
-                        fixed::<16>(h)
-                            .map(DeviceId)
-                            .ok_or_else(|| refuse(Code::Request, Error::msg(crate::en!("A device ID is not 16 bytes in base64."))))
+                        fixed::<16>(h).map(DeviceId).ok_or_else(|| {
+                            refuse(Code::Request, Error::msg(crate::en!("A device ID is not 16 bytes in base64.")))
+                        })
                     })
                     .collect::<core::result::Result<_, _>>()?,
                 seen: Vec::new(),
             },
             WriteKind::Ack { .. } | WriteKind::Checkpoint => {
-                return Err(refuse(Code::Request, Error::msg(crate::en!("This record is not written as a plain record."))));
+                return Err(refuse(
+                    Code::Request,
+                    Error::msg(crate::en!("This record is not written as a plain record.")),
+                ));
             }
         })
     }

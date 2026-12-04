@@ -92,8 +92,9 @@ impl Live {
     /// Turns sync away from home on with new tunnel keys and sends
     /// `tunnel` to the hubs connected.
     pub fn away_on(&self) -> crate::error::Result<()> {
-        let away =
-            self.away().ok_or_else(|| crate::error::Error::msg(cbb_core::en!("sync away from home did not start on this device")))?;
+        let away = self.away().ok_or_else(|| {
+            crate::error::Error::msg(cbb_core::en!("sync away from home did not start on this device"))
+        })?;
         away.turn_on()?;
         self.tunnel_to_hubs();
         Ok(())
@@ -280,7 +281,10 @@ impl Live {
     /// and then the hub's settings go; its tunnel stops, and it tells the
     /// other hubs, once the loop sees it.
     pub fn stop_being_hub(&self) -> crate::error::Result<()> {
-        let away = self.away.get().ok_or_else(|| crate::error::Error::msg(cbb_core::en!("this device is no hub of the group")))?;
+        let away = self
+            .away
+            .get()
+            .ok_or_else(|| crate::error::Error::msg(cbb_core::en!("this device is no hub of the group")))?;
         if !away.is_hub_now() {
             return Err(crate::error::Error::msg(cbb_core::en!("this device is no hub of the group")));
         }
@@ -306,7 +310,10 @@ impl Live {
     /// A client away with neither home nor a relay holds no offer of the
     /// new hub, and loses the hub until it meets it.
     pub fn hand_hub_to(self: &Arc<Self>, to: DeviceId) -> crate::error::Result<()> {
-        let away = self.away.get().ok_or_else(|| crate::error::Error::msg(cbb_core::en!("this device is no hub of the group")))?;
+        let away = self
+            .away
+            .get()
+            .ok_or_else(|| crate::error::Error::msg(cbb_core::en!("this device is no hub of the group")))?;
         if !away.is_hub_now() {
             return Err(crate::error::Error::msg(cbb_core::en!("this device is no hub of the group")));
         }
@@ -509,7 +516,10 @@ impl Live {
         let psks = away.keys_toward(id);
         if psks.is_empty() {
             // Never met at home: no key to try.
-            return Err(crate::error::Error::msg(cbb_core::en!("this device has not met hub {} at home since sync away from home was turned on", id_text4(id))));
+            return Err(crate::error::Error::msg(cbb_core::en!(
+                "this device has not met hub {} at home since sync away from home was turned on",
+                id_text4(id)
+            )));
         }
         let mut ways = hub.ways();
         if !hub.next.is_empty() {
@@ -751,11 +761,13 @@ impl Live {
     ) -> crate::error::Result<HubRun> {
         use crate::error::Context as _;
         let port = if port == 0 { crate::tunnel::MEMBER_PORT } else { port };
-        let ln = std::net::TcpListener::bind("127.0.0.1:0").context(cbb_core::en!("cannot open the hub's local port"))?;
+        let ln =
+            std::net::TcpListener::bind("127.0.0.1:0").context(cbb_core::en!("cannot open the hub's local port"))?;
         let local = ln.local_addr().context(cbb_core::en!("cannot open the hub's local port"))?.port();
         // A guest's connections go to their own port (docs/protocol.md,
         // section 12): its invitation's pairing, or its admitted device.
-        let guest_ln = std::net::TcpListener::bind("127.0.0.1:0").context(cbb_core::en!("cannot open the hub's local port"))?;
+        let guest_ln =
+            std::net::TcpListener::bind("127.0.0.1:0").context(cbb_core::en!("cannot open the hub's local port"))?;
         let guest_port = guest_ln.local_addr().context(cbb_core::en!("cannot open the hub's local port"))?.port();
         let st = self.mesh.state();
         let mut peers = away.held_peers(&|id| st.device(id).is_some_and(|d| !d.frozen));

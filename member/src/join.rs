@@ -191,7 +191,9 @@ impl std::fmt::Display for Failure {
 impl std::error::Error for Failure {}
 
 fn send(conn: &mut impl Write, f: &[u8]) -> Result<()> {
-    conn.write_all(f).and_then(|()| conn.flush()).map_err(|e| Error::with(cbb_core::en!("cannot send to the device"), e))
+    conn.write_all(f)
+        .and_then(|()| conn.flush())
+        .map_err(|e| Error::with(cbb_core::en!("cannot send to the device"), e))
 }
 
 /// One whole frame, its header too, as the core's session reads it.

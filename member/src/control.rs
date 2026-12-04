@@ -703,7 +703,9 @@ const REQUEST_FIELDS: [&str; 2] = ["len", "seq"];
 /// "done"}` or `{"error", "detail", "seq", "done"}`, the envelope of cbb_member_call
 /// (docs/core-api.md, "Operations").
 fn envelope(h: &Header) -> Result<serde_json::Value> {
-    let serde_json::Value::Object(mut fields) = serde_json::to_value(h).context(cbb_core::en!("cannot encode a message"))? else {
+    let serde_json::Value::Object(mut fields) =
+        serde_json::to_value(h).context(cbb_core::en!("cannot encode a message"))?
+    else {
         return Err(Error::msg(cbb_core::en!("cannot encode a message")));
     };
     let op = fields.remove("op").and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default();
@@ -803,8 +805,10 @@ impl<R: Read> Reader<R> {
     /// Reads one message; None at the end of the stream.
     pub fn read(&mut self) -> Result<Option<Message>> {
         let mut line = Vec::new();
-        let n =
-            (&mut self.r).take(MAX_HEADER as u64 + 1).read_until(b'\n', &mut line).context(cbb_core::en!("the connection broke"))?;
+        let n = (&mut self.r)
+            .take(MAX_HEADER as u64 + 1)
+            .read_until(b'\n', &mut line)
+            .context(cbb_core::en!("the connection broke"))?;
         if n == 0 {
             return Ok(None);
         }
@@ -818,7 +822,10 @@ impl<R: Read> Reader<R> {
         // Read the payload as it arrives, rather than allocating what the
         // header promises before a byte of it came.
         let mut payload = Vec::new();
-        (&mut self.r).take(header.len as u64).read_to_end(&mut payload).context(cbb_core::en!("the connection broke"))?;
+        (&mut self.r)
+            .take(header.len as u64)
+            .read_to_end(&mut payload)
+            .context(cbb_core::en!("the connection broke"))?;
         if payload.len() != header.len {
             return Err(Error::msg(cbb_core::en!("the connection broke in the middle of a message")));
         }

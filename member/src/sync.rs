@@ -106,8 +106,8 @@ pub fn save(dir: &Path, engine: &dyn Switches) -> Result<()> {
             _ => Ok(()),
         };
     }
-    let data =
-        serde_json::to_vec(&State { off: true, until_ms }).map_err(|e| Error::with(cbb_core::en!("encoding sync on or off"), e))?;
+    let data = serde_json::to_vec(&State { off: true, until_ms })
+        .map_err(|e| Error::with(cbb_core::en!("encoding sync on or off"), e))?;
     files::write_atomic(&path, &data, 0o600).map_err(|e| e.context(cbb_core::en!("saving sync on or off")))
 }
 
@@ -115,9 +115,9 @@ pub fn save(dir: &Path, engine: &dyn Switches) -> Result<()> {
 /// on), and saves it.
 pub fn set(dir: &Path, engine: &dyn Switches, on: bool, ms: i64) -> Result<()> {
     if !(0..=MAX_MS).contains(&ms) {
-        return Err(Error::msg(
-            cbb_core::en!("sync turns off for at most 30 days; leave the time out to turn it off until cbb sync on"),
-        ));
+        return Err(Error::msg(cbb_core::en!(
+            "sync turns off for at most 30 days; leave the time out to turn it off until cbb sync on"
+        )));
     }
     engine.set_sync(on, if on || ms == 0 { 0 } else { crate::uptime::wall_ms() + ms });
     save(dir, engine)

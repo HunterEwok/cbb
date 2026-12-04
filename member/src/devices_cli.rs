@@ -197,11 +197,22 @@ fn keyboard_line(k: &Keyboard) -> String {
     }
     if k.visible_until_ms != 0 {
         let t = crate::sys::local_time_at(k.visible_until_ms);
-        line += &tr!(". New devices find it until {}:{}:{}", format!("{:02}", t.hour), format!("{:02}", t.minute), format!("{:02}", t.second));
+        line += &tr!(
+            ". New devices find it until {}:{}:{}",
+            format!("{:02}", t.hour),
+            format!("{:02}", t.minute),
+            format!("{:02}", t.second)
+        );
     }
     line += ".";
     if let Some(a) = &k.asking {
-        line += &tr!("\n{} ({}) asks to pair: cbb keyboard accept {} lets it, cbb keyboard refuse {} does not.", a.name, a.address, a.address, a.address);
+        line += &tr!(
+            "\n{} ({}) asks to pair: cbb keyboard accept {} lets it, cbb keyboard refuse {} does not.",
+            a.name,
+            a.address,
+            a.address,
+            a.address
+        );
     }
     for h in &k.hosts {
         line += &tr!("\nPaired: {} ({}); cbb keyboard forget {} removes it.", h.name, h.address, h.address);
@@ -281,8 +292,12 @@ pub(crate) fn remote(g: &Global, args: &[String]) -> Result<()> {
     let m = request(g, &Message::new(h, payload))?;
     match verb.as_str() {
         "type" => println!("{}", tr!("Typed.")),
-        "add" if apple => println!("{}", tr!("The Apple TV shows a PIN now: run cbb remote code and type it within two minutes.")),
-        "add" if !roku => println!("{}", tr!("The TV shows a code now: run cbb remote code and type it within two minutes.")),
+        "add" if apple => {
+            println!("{}", tr!("The Apple TV shows a PIN now: run cbb remote code and type it within two minutes."))
+        }
+        "add" if !roku => {
+            println!("{}", tr!("The TV shows a code now: run cbb remote code and type it within two minutes."))
+        }
         _ => {
             let tvs: Vec<Tv> = m
                 .header

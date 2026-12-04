@@ -94,8 +94,9 @@ pub fn run(socket: &Path, args: &[String]) -> Result<()> {
 /// keyboard in cbb-helper (cbb-helper uinput), which this process becomes.
 fn run_uinput() -> Result<()> {
     use std::os::unix::process::CommandExt;
-    let path = crate::helper::locate()
-        .ok_or_else(|| Error::msg(cbb_core::en!("the uinput helper is in cbb-helper, which is not installed beside cbb")))?;
+    let path = crate::helper::locate().ok_or_else(|| {
+        Error::msg(cbb_core::en!("the uinput helper is in cbb-helper, which is not installed beside cbb"))
+    })?;
     let err = Command::new(&path).arg("uinput").exec();
     Err(Error::msg(cbb_core::en!("starting {}: {}", path.display(), err)))
 }
@@ -120,7 +121,8 @@ pub(crate) fn serve(socket: &Path, target: &dyn Target, log: &dyn Fn(&str)) -> !
 }
 
 fn session(socket: &Path, target: &dyn Target, log: &dyn Fn(&str)) -> Result<()> {
-    let conn = UnixStream::connect(socket).context(cbb_core::en!("cannot reach the service at {}", socket.display()))?;
+    let conn =
+        UnixStream::connect(socket).context(cbb_core::en!("cannot reach the service at {}", socket.display()))?;
     let mut w = conn.try_clone().context(cbb_core::en!("cannot reach the service"))?;
     let watch =
         Header { op: "watch".into(), inject: target.name().into(), images: target.images(), ..Default::default() };
@@ -492,7 +494,9 @@ impl Target for Console {
 /// The reason a target gives when nothing tells whether the session is
 /// locked and its user did not allow pastes without the check, as Go's
 /// lockcheck.Unknown.
-const UNKNOWN_LOCK: &str = cbb_core::en!("this device cannot tell whether its session is locked, as logind does not say, so it takes no remote paste; its user may allow pastes without that check with cbb paste-receive on -no-lock-check");
+const UNKNOWN_LOCK: &str = cbb_core::en!(
+    "this device cannot tell whether its session is locked, as logind does not say, so it takes no remote paste; its user may allow pastes without that check with cbb paste-receive on -no-lock-check"
+);
 
 /// Why a session whose LockedHint logind gave as hint (None when loginctl
 /// failed) takes no paste: it is locked, or logind did not say yes or no
@@ -577,7 +581,11 @@ fn session_on(tty: &str) -> Result<Option<String>> {
 }
 
 fn loginctl(args: &[&str]) -> Result<String> {
-    let out = Command::new("loginctl").args(args).stdin(Stdio::null()).output().context(cbb_core::en!("cannot run loginctl"))?;
+    let out = Command::new("loginctl")
+        .args(args)
+        .stdin(Stdio::null())
+        .output()
+        .context(cbb_core::en!("cannot run loginctl"))?;
     if !out.status.success() {
         return Err(Error::msg(cbb_core::en!("loginctl {}: {}", args[0], String::from_utf8_lossy(&out.stderr).trim())));
     }

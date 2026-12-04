@@ -59,7 +59,8 @@ impl Drop for Identity {
 pub fn new_key() -> Result<Vec<u8>> {
     let key = loop {
         let mut b = [0u8; 32];
-        getrandom::fill(&mut b).map_err(|_| Error::msg(crate::en!("cannot make a key: the system has no randomness")))?;
+        getrandom::fill(&mut b)
+            .map_err(|_| Error::msg(crate::en!("cannot make a key: the system has no randomness")))?;
         // Almost every 32 bytes are a valid scalar.
         let k = SigningKey::from_slice(&b);
         b.zeroize();
@@ -152,9 +153,11 @@ pub fn sign_external(key: &dyn ExternalKey, data: &[u8]) -> Result<Vec<u8>> {
     let sig = key.sign_data(data)?;
     let public = p256::ecdsa::VerifyingKey::from_sec1_bytes(&key.public())
         .map_err(|_| Error::msg(crate::en!("the device key is not a P-256 key")))?;
-    let parsed =
-        p256::ecdsa::Signature::from_der(&sig).map_err(|_| Error::msg(crate::en!("the device key's signature is not DER")))?;
-    public.verify_prehash(&digest, &parsed).map_err(|_| Error::msg(crate::en!("the device key's signature does not verify")))?;
+    let parsed = p256::ecdsa::Signature::from_der(&sig)
+        .map_err(|_| Error::msg(crate::en!("the device key's signature is not DER")))?;
+    public
+        .verify_prehash(&digest, &parsed)
+        .map_err(|_| Error::msg(crate::en!("the device key's signature does not verify")))?;
     Ok(sig)
 }
 
@@ -311,10 +314,9 @@ impl Identity {
     pub fn to_file(&self) -> Result<Vec<u8>> {
         let held = match &self.external {
             None => None,
-            Some(k) => Some(
-                k.held()
-                    .ok_or_else(|| Error::msg(crate::en!("an identity whose key is kept outside the core has no identity file")))?,
-            ),
+            Some(k) => Some(k.held().ok_or_else(|| {
+                Error::msg(crate::en!("an identity whose key is kept outside the core has no identity file"))
+            })?),
         };
         self.check()?;
         let f = File {
@@ -342,9 +344,9 @@ impl Identity {
     /// Reads and checks an identity file's contents.
     pub fn from_file(data: &[u8]) -> Result<Identity> {
         Identity::from_file_with(data, &|_| {
-            Err(Error::msg(
-                crate::en!("this device's key is in the TPM or the Secure Enclave, which only cbb-helper opens, and there is no cbb-helper beside cbb"),
-            ))
+            Err(Error::msg(crate::en!(
+                "this device's key is in the TPM or the Secure Enclave, which only cbb-helper opens, and there is no cbb-helper beside cbb"
+            )))
         })
     }
 

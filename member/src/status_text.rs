@@ -16,7 +16,9 @@ const CERT_WARNING_MS: i64 = 30 * 24 * 3600 * 1000;
 /// What a hub of the project's forwarder is told when its entry points
 /// may be out of date, as Go's entriesStale.
 fn entries_stale() -> &'static str {
-    tr!("The list of the project's entry points is out of date, and the forwarder does not answer on the ways this device knows. Update CBB on a computer of the group (sudo cbb update), or import a new list there (cbb global entries import); the group passes it on.")
+    tr!(
+        "The list of the project's entry points is out of date, and the forwarder does not answer on the ways this device knows. Update CBB on a computer of the group (sudo cbb update), or import a new list there (cbb global entries import); the group passes it on."
+    )
 }
 
 /// The whole status, as Go's writeStatus; now_ms is the wall clock.
@@ -29,7 +31,9 @@ pub fn write_status(st: &Status, devs: &[Device], now_ms: i64, limit: &str) -> S
     }
     if st.group.is_empty() {
         if st.left_old_group {
-            w.push_str(tr!("This device left its group, which was made before 0.6: groups are set up again from 0.6 on.\n"));
+            w.push_str(tr!(
+                "This device left its group, which was made before 0.6: groups are set up again from 0.6 on.\n"
+            ));
         }
         w.push_str(tr!("Not in a group. Run cbb new here to start one, or cbb pair to join one.\n"));
         return w;
@@ -64,12 +68,22 @@ pub fn write_status(st: &Status, devs: &[Device], now_ms: i64, limit: &str) -> S
     } else if st.muted {
         let _ = writeln!(
             w,
-            "{}", tr!("An admin muted this device until {}: its copies do not reach the group until then.", crate::cli::local_minute(st.muted_until_ms)));
+            "{}",
+            tr!(
+                "An admin muted this device until {}: its copies do not reach the group until then.",
+                crate::cli::local_minute(st.muted_until_ms)
+            )
+        );
     }
     if !st.quiet.is_empty() {
         let _ = writeln!(
             w,
-            "{}", tr!("Quiet on {}: a network where this computer has not met its group, so it does not publish itself or take connections there, and only looks for the members. It does once it connects to a member there; at home after a new router, run sudo cbb network.", st.quiet.join(", ")));
+            "{}",
+            tr!(
+                "Quiet on {}: a network where this computer has not met its group, so it does not publish itself or take connections there, and only looks for the members. It does once it connects to a member there; at home after a new router, run sudo cbb network.",
+                st.quiet.join(", ")
+            )
+        );
     }
     write_away(&mut w, st.away.as_ref(), limit);
     write_media(&mut w, st.media.as_ref());
@@ -251,12 +265,22 @@ fn write_unreached(w: &mut String, st: &Status, devs: &[Device]) {
     let express = if cfg!(windows) { "-Express" } else { "--express" };
     let _ = writeln!(
         w,
-        "{}", tr!("Warning: {} could not connect to this device; they sync only because this device connects to them.", names.join(", ")));
+        "{}",
+        tr!(
+            "Warning: {} could not connect to this device; they sync only because this device connects to them.",
+            names.join(", ")
+        )
+    );
     let _ = writeln!(
         w,
-        "{}", tr!("A firewall here likely drops TCP {} from the home network, and phones cannot reach this device.", port));
-    let _ =
-        writeln!(w, "{}", tr!("Allow TCP {} and UDP 5353 from the home network, or run the installer again with {}.", port, express));
+        "{}",
+        tr!("A firewall here likely drops TCP {} from the home network, and phones cannot reach this device.", port)
+    );
+    let _ = writeln!(
+        w,
+        "{}",
+        tr!("Allow TCP {} and UDP 5353 from the home network, or run the installer again with {}.", port, express)
+    );
 }
 
 /// How this system's cbb updates itself, as Go's updateCommand.
@@ -295,7 +319,11 @@ fn renewal_line(ends_ms: i64, now_ms: i64) -> Option<String> {
         return None;
     }
     if now_ms >= ends_ms {
-        return Some(tr!("This device's certificate ended on {}, before an admin renewed it: the group's members refuse it. If this device's date ({}) is wrong, set it right; otherwise, to join again, leave the group here (sudo cbb leave) and join.", local_date(ends_ms), local_date(now_ms)));
+        return Some(tr!(
+            "This device's certificate ended on {}, before an admin renewed it: the group's members refuse it. If this device's date ({}) is wrong, set it right; otherwise, to join again, leave the group here (sudo cbb leave) and join.",
+            local_date(ends_ms),
+            local_date(now_ms)
+        ));
     }
     (ends_ms - now_ms < CERT_WARNING_MS).then(|| {
         tr!("This device's certificate ends on {} and no admin has renewed it: connect it to the group's root or an admin before then, or it must join again.", local_date(ends_ms))
@@ -337,7 +365,10 @@ pub fn sync_line(st: &Status) -> String {
     }
     let until =
         if st.sync_until_ms != 0 { crate::cli::local_minute(st.sync_until_ms) } else { "cbb sync on".to_string() };
-    tr!("Sync is off until {}: this clipboard is this device's own; cbb paste prints the group's text, and cbb copy sends to the group.", until)
+    tr!(
+        "Sync is off until {}: this clipboard is this device's own; cbb paste prints the group's text, and cbb copy sends to the group.",
+        until
+    )
 }
 
 /// Sync away from home, as Go's writeAway, with the underlying error in
@@ -360,13 +391,25 @@ pub fn write_away(w: &mut String, a: Option<&Away>, limit: &str) {
         } else {
             let _ = writeln!(
                 w,
-                "{}", tr!("Sync away from home: on; this device is one of the group's hubs. The hub {}, above it, serves, so this one stands by as its client.", a.hub_device));
+                "{}",
+                tr!(
+                    "Sync away from home: on; this device is one of the group's hubs. The hub {}, above it, serves, so this one stands by as its client.",
+                    a.hub_device
+                )
+            );
         }
     } else if a.hub {
         let devices = if a.clients == 1 { "device" } else { "devices" };
         let _ = writeln!(
             w,
-            "{}", tr!("Sync away from home: on; this device is the hub, on UDP port {}, for {} {}.", a.port, a.clients, devices));
+            "{}",
+            tr!(
+                "Sync away from home: on; this device is the hub, on UDP port {}, for {} {}.",
+                a.port,
+                a.clients,
+                devices
+            )
+        );
         if a.obfuscated {
             w.push_str(tr!("  Obfuscated: the tunnel speaks AmneziaWG, so it does not look like WireGuard.\n"));
         }
@@ -377,7 +420,9 @@ pub fn write_away(w: &mut String, a: Option<&Away>, limit: &str) {
             let _ = writeln!(w, "{}", tr!("  Reached at {}.", a.endpoints.join(", ")));
             let _ = writeln!(
                 w,
-                "{}", tr!("  The router must forward UDP port {} to this device, and its firewall must allow it.", a.port));
+                "{}",
+                tr!("  The router must forward UDP port {} to this device, and its firewall must allow it.", a.port)
+            );
         } else if a.forwarder.is_none() {
             w.push_str(tr!("  The hub has no address away from home: cbb global hub address:port...\n"));
         }
@@ -385,15 +430,23 @@ pub fn write_away(w: &mut String, a: Option<&Away>, limit: &str) {
             if f.registered && !f.seen.is_empty() {
                 let _ = writeln!(
                     w,
-                    "{}", tr!("  Registered with the forwarder at {}, which reaches this hub at {}.", f.endpoint, f.seen));
+                    "{}",
+                    tr!("  Registered with the forwarder at {}, which reaches this hub at {}.", f.endpoint, f.seen)
+                );
             } else if f.registered {
                 let _ = writeln!(
                     w,
-                    "{}", tr!("  Registered with the forwarder at {}; it has not heard the hub's UDP port yet.", f.endpoint));
+                    "{}",
+                    tr!("  Registered with the forwarder at {}; it has not heard the hub's UDP port yet.", f.endpoint)
+                );
             } else if f.error.is_empty() {
                 let _ = writeln!(w, "{}", tr!("  Registering with the forwarder at {}.", f.endpoint));
             } else {
-                let _ = writeln!(w, "{}", tr!("  Not registered with the forwarder at {}: {}.", f.endpoint, crate::l10n::translate(&f.error)));
+                let _ = writeln!(
+                    w,
+                    "{}",
+                    tr!("  Not registered with the forwarder at {}: {}.", f.endpoint, crate::l10n::translate(&f.error))
+                );
                 detail(w, &f.detail);
             }
             if f.entries_stale {
@@ -404,19 +457,43 @@ pub fn write_away(w: &mut String, a: Option<&Away>, limit: &str) {
         if r.connected && a.through {
             let _ = writeln!(
                 w,
-                "{}", tr!("Sync away from home: on; connected to the relay at {} and through it to other devices.", r.endpoint));
+                "{}",
+                tr!(
+                    "Sync away from home: on; connected to the relay at {} and through it to other devices.",
+                    r.endpoint
+                )
+            );
         } else if r.connected && r.online.is_empty() {
             let _ = writeln!(
                 w,
-                "{}", tr!("Sync away from home: on; connected to the relay at {}; no other device of the group is there now.", r.endpoint));
+                "{}",
+                tr!(
+                    "Sync away from home: on; connected to the relay at {}; no other device of the group is there now.",
+                    r.endpoint
+                )
+            );
         } else if r.connected {
             let _ = writeln!(
                 w,
-                "{}", tr!("Sync away from home: on; connected to the relay at {}, with {} other devices of the group there.", r.endpoint, r.online.len()));
+                "{}",
+                tr!(
+                    "Sync away from home: on; connected to the relay at {}, with {} other devices of the group there.",
+                    r.endpoint,
+                    r.online.len()
+                )
+            );
         } else if r.error.is_empty() {
             let _ = writeln!(w, "{}", tr!("Sync away from home: on; connecting to the relay at {}.", r.endpoint));
         } else {
-            let _ = writeln!(w, "{}", tr!("Sync away from home: on; not connected to the relay at {}: {}.", r.endpoint, crate::l10n::translate(&r.error)));
+            let _ = writeln!(
+                w,
+                "{}",
+                tr!(
+                    "Sync away from home: on; not connected to the relay at {}: {}.",
+                    r.endpoint,
+                    crate::l10n::translate(&r.error)
+                )
+            );
             detail(w, &r.detail);
         }
     } else if a.hub_device.is_empty() {
@@ -431,7 +508,12 @@ pub fn write_away(w: &mut String, a: Option<&Away>, limit: &str) {
     } else if a.vless {
         let _ = writeln!(
             w,
-            "{}", tr!("Sync away from home: on; the hub is {}, reached over VLESS through its forwarder; not connected through the tunnel.", a.hub_device));
+            "{}",
+            tr!(
+                "Sync away from home: on; the hub is {}, reached over VLESS through its forwarder; not connected through the tunnel.",
+                a.hub_device
+            )
+        );
     } else {
         let _ = writeln!(
             w,
@@ -444,9 +526,9 @@ pub fn write_away(w: &mut String, a: Option<&Away>, limit: &str) {
         );
     }
     if a.vless && !a.hub {
-        w.push_str(
-            tr!("  VLESS: the tunnel goes inside VLESS to the hub's forwarder, which looks like HTTPS to a website.\n"),
-        );
+        w.push_str(tr!(
+            "  VLESS: the tunnel goes inside VLESS to the hub's forwarder, which looks like HTTPS to a website.\n"
+        ));
     }
     if !a.error.is_empty() {
         let _ = writeln!(w, "{}", tr!("  Problem: {}.", crate::l10n::translate(&a.error)));
@@ -460,7 +542,11 @@ fn write_media(w: &mut String, m: Option<&Media>) {
     if let Some(m) = m
         && !m.failed.is_empty()
     {
-        let _ = writeln!(w, "{}", tr!("The last copy of images or files was not fetched: {}.", crate::l10n::translate(&m.failed)));
+        let _ = writeln!(
+            w,
+            "{}",
+            tr!("The last copy of images or files was not fetched: {}.", crate::l10n::translate(&m.failed))
+        );
     }
 }
 
@@ -493,7 +579,10 @@ fn write_devices(w: &mut String, devs: &[Device], peers: &[Device], newest: &str
         };
         let clock = match peers.iter().find(|p| p.id == d.id) {
             Some(p) if p.skew_ms.abs() > 5000 => {
-                tr!("off by {}; check its time", crate::cli::go_duration(p.skew_ms.signum() * ((p.skew_ms.abs() + 500) / 1000) * 1000))
+                tr!(
+                    "off by {}; check its time",
+                    crate::cli::go_duration(p.skew_ms.signum() * ((p.skew_ms.abs() + 500) / 1000) * 1000)
+                )
             }
             Some(_) => "ok".to_string(),
             None => String::new(),
@@ -537,7 +626,11 @@ fn write_devices(w: &mut String, devs: &[Device], peers: &[Device], newest: &str
         w.push_str(tr!("* not in the devices list yet; the group's root adds it when they meet.\n"));
     }
     if old {
-        let _ = writeln!(w, "{}", tr!("(old): below CBB {}, the newest release the group passed around; update it.", newest));
+        let _ = writeln!(
+            w,
+            "{}",
+            tr!("(old): below CBB {}, the newest release the group passed around; update it.", newest)
+        );
     }
 }
 

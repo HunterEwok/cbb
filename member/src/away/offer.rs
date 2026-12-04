@@ -33,7 +33,8 @@ pub struct Offer {
 
 /// The X25519 key of a field, not all zeros.
 fn wg_key(v: &Value<'_>) -> Result<Vec<u8>> {
-    let k = cbb_core::format::Key::from_value(v).map_err(|_| Error::msg(cbb_core::en!("the hub's offer has a bad key")))?;
+    let k =
+        cbb_core::format::Key::from_value(v).map_err(|_| Error::msg(cbb_core::en!("the hub's offer has a bad key")))?;
     if k.alg != cbb_core::format::Alg::X25519 || k.public.len() != 32 || k.public.iter().all(|&b| b == 0) {
         return Err(Error::msg(cbb_core::en!("the hub's offer has a bad key")));
     }
@@ -76,8 +77,12 @@ pub fn read(hub: &DeviceId, v: &Value<'_>) -> Result<Offer> {
             .ok_or_else(|| Error::msg(cbb_core::en!("the hub's offer has a bad endpoint key")))?
             .iter()
             .map(|f| {
-                let at = endpoint(f.get(1).ok_or_else(|| Error::msg(cbb_core::en!("the hub's offer has a bad endpoint key")))?)?;
-                let key = wg_key(f.get(2).ok_or_else(|| Error::msg(cbb_core::en!("the hub's offer has a bad endpoint key")))?)?;
+                let at = endpoint(
+                    f.get(1).ok_or_else(|| Error::msg(cbb_core::en!("the hub's offer has a bad endpoint key")))?,
+                )?;
+                let key = wg_key(
+                    f.get(2).ok_or_else(|| Error::msg(cbb_core::en!("the hub's offer has a bad endpoint key")))?,
+                )?;
                 Ok(Face { endpoint: at, key })
             })
             .collect::<Result<Vec<_>>>()?,
@@ -87,11 +92,9 @@ pub fn read(hub: &DeviceId, v: &Value<'_>) -> Result<Offer> {
     }
     let obfuscation = v.get(3).map(crate::awg::Obfuscation::from_cbor).transpose()?.map(|o| o.to_value());
     let forwarder_at = || {
-        faces
-            .first()
-            .map(|f| f.endpoint)
-            .or_else(|| endpoints.first().copied())
-            .ok_or_else(|| Error::msg(cbb_core::en!("the hub's offer has a way over VLESS without the forwarder's endpoint")))
+        faces.first().map(|f| f.endpoint).or_else(|| endpoints.first().copied()).ok_or_else(|| {
+            Error::msg(cbb_core::en!("the hub's offer has a way over VLESS without the forwarder's endpoint"))
+        })
     };
     let vless_now = v.get(4).map(|x| vless(forwarder_at()?, x)).transpose()?;
     let next = v.get(7).map(wg_key).transpose()?.unwrap_or_default();

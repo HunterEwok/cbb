@@ -186,7 +186,13 @@ pub fn verify_signer(installed: &[PathBuf], unpacked: &[PathBuf]) -> Result<()> 
         }
         let (s, subj) = authenticode(new)?;
         if s != "Valid" || subj != subject {
-            return Err(Error::msg(cbb_core::en!("the new {} is not signed by {} (its signature: {} {}); not installing it", new.display(), subject, s, subj)));
+            return Err(Error::msg(cbb_core::en!(
+                "the new {} is not signed by {} (its signature: {} {}); not installing it",
+                new.display(),
+                subject,
+                s,
+                subj
+            )));
         }
     }
     Ok(())
@@ -252,7 +258,9 @@ fn run(name: &str, args: &[&str]) -> Result<()> {
 
 fn remove(path: &Path) -> Result<()> {
     match fs::remove_file(path) {
-        Err(e) if e.kind() != ErrorKind::NotFound => Err(Error::with(cbb_core::en!("cannot remove {}", path.display()), e)),
+        Err(e) if e.kind() != ErrorKind::NotFound => {
+            Err(Error::with(cbb_core::en!("cannot remove {}", path.display()), e))
+        }
         _ => Ok(()),
     }
 }

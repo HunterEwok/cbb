@@ -230,7 +230,9 @@ impl Own {
             Which::Admin => (f.admin, self.admin) = (None, None),
             Which::Root => (f.root, self.root) = (None, None),
             Which::Spare => (f.spare, self.spare) = (None, None),
-            Which::Member => return Err(Error::msg(cbb_core::en!("the member key names the device: it is never forgotten"))),
+            Which::Member => {
+                return Err(Error::msg(cbb_core::en!("the member key names the device: it is never forgotten")));
+            }
         }
         write(&path, &f)
     }
@@ -260,8 +262,9 @@ impl Own {
 }
 
 fn write(path: &Path, f: &File) -> Result<()> {
-    let data =
-        cbb_core::secret::Zeroizing::new(serde_json::to_vec_pretty(f).context(cbb_core::en!("cannot encode the device's keys"))?);
+    let data = cbb_core::secret::Zeroizing::new(
+        serde_json::to_vec_pretty(f).context(cbb_core::en!("cannot encode the device's keys"))?,
+    );
     files::write_atomic(path, &data, 0o600)
 }
 

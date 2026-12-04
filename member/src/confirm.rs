@@ -224,7 +224,8 @@ const FIRST_PAUSE: std::time::Duration = std::time::Duration::from_secs(5);
 const LONGEST_PAUSE: std::time::Duration = std::time::Duration::from_secs(300);
 
 /// What the service says while a user's prompt waits, or pauses.
-pub const BUSY: &str = cbb_core::en!("another confirmation is waiting, or one was just cancelled; try again in a moment");
+pub const BUSY: &str =
+    cbb_core::en!("another confirmation is waiting, or one was just cancelled; try again in a moment");
 
 impl Default for Pace {
     fn default() -> Self {
@@ -500,7 +501,11 @@ pub fn register_cli(args: &[String], request: &dyn Fn(Header) -> Result<Header>)
     let (sid, key) = match args {
         [flag, sid] if flag == "-remove" => (sid, String::new()),
         [sid, key] if !key.is_empty() && !sid.starts_with('-') => (sid, key.clone()),
-        _ => return Err(Error::msg(cbb_core::en!("usage: cbb confirm-key SID KEY\n       cbb confirm-key -remove SID"))),
+        _ => {
+            return Err(Error::msg(cbb_core::en!(
+                "usage: cbb confirm-key SID KEY\n       cbb confirm-key -remove SID"
+            )));
+        }
     };
     request(Header { op: OP_REGISTER.into(), name: sid.clone(), value: key, ..Default::default() })?;
     Ok(())
@@ -676,7 +681,9 @@ mod linux {
     pub fn check(conn: &UnixStream, h: &super::Header, accepted: u64) -> Result<()> {
         let Some((pid, uid)) = peer(conn) else { return Err(Error::msg(UNAVAILABLE)) };
         let Some(start) = h.auth.parse::<u64>().ok().filter(|&s| s > 0 && s <= accepted) else {
-            return Err(Error::msg(cbb_core::en!("the request did not say when its process started")).context(UNAVAILABLE));
+            return Err(
+                Error::msg(cbb_core::en!("the request did not say when its process started")).context(UNAVAILABLE)
+            );
         };
         let action = super::right(&h.op);
         // An everyday change within KEEP_SECS of the user's last one that
@@ -767,7 +774,8 @@ mod linux {
         match code {
             Some(0) => Ok(()),
             Some(3) => Err(Error::msg(CANCELLED)),
-            _ => Err(Error::msg(cbb_core::en!("pkcheck exited with {}: {}", format!("{:?}", code), stderr.trim())).context(UNAVAILABLE)),
+            _ => Err(Error::msg(cbb_core::en!("pkcheck exited with {}: {}", format!("{:?}", code), stderr.trim()))
+                .context(UNAVAILABLE)),
         }
     }
 
@@ -1094,9 +1102,8 @@ mod mac {
     pub fn check(auth: &str, right: &str) -> Result<()> {
         let name = CString::new(right).map_err(|_| Error::msg(cbb_core::en!("a right with a NUL")))?;
         if !defined(&name) {
-            return Err(
-                Error::msg(cbb_core::en!("the right {} is not set up; run sudo cbb confirm-setup", right)).context(UNAVAILABLE)
-            );
+            return Err(Error::msg(cbb_core::en!("the right {} is not set up; run sudo cbb confirm-setup", right))
+                .context(UNAVAILABLE));
         }
         let bytes = base64::engine::general_purpose::STANDARD
             .decode(auth)
@@ -1325,7 +1332,9 @@ mod win {
                         && c.3 == super::confirmed(h, &cbb_core::bytes::sha256(payload))
                         && c.4.elapsed() < CHALLENGE_TIME
                 })
-                .ok_or_else(|| Error::msg(cbb_core::en!("the confirmation came too late or for another action; try again")))?;
+                .ok_or_else(|| {
+                    Error::msg(cbb_core::en!("the confirmation came too late or for another action; try again"))
+                })?;
             st.challenges.remove(at);
             let key =
                 keys(&st.dir).get(&sid).and_then(|k| b64.decode(k).ok()).ok_or_else(|| Error::msg(UNAVAILABLE))?;
@@ -1365,7 +1374,9 @@ mod win {
             .decode(&h.value)
             .ok()
             .filter(|k| cbb_core::tls::web::rsa_public_key_ok(k))
-            .ok_or_else(|| Error::msg(cbb_core::en!("cbb confirm-key takes an RSA key of 2048 bits or more, in base64")))?;
+            .ok_or_else(|| {
+                Error::msg(cbb_core::en!("cbb confirm-key takes an RSA key of 2048 bits or more, in base64"))
+            })?;
         // Only an administrator's key confirms an admin action, as an
         // administrator's password does on a Mac and polkit on Linux.
         if !administrator(&h.name) {
@@ -1467,8 +1478,9 @@ mod win {
                 "kept" => return Ok(()),
                 "sign" => {
                     let b64 = &base64::engine::general_purpose::STANDARD;
-                    let nonce =
-                        b64.decode(&a.value).map_err(|_| Error::msg(cbb_core::en!("the service's challenge is not base64")))?;
+                    let nonce = b64
+                        .decode(&a.value)
+                        .map_err(|_| Error::msg(cbb_core::en!("the service's challenge is not base64")))?;
                     match sign(&super::hello_message(h, payload, &nonce))? {
                         Some(sig) => {
                             h.auth = format!("{}.{}", a.value, b64.encode(sig));
@@ -1567,7 +1579,9 @@ mod win {
                 if e.raw_os_error() == Some(ERROR_CANCELLED as i32) {
                     return Err(Error::msg(CANCELLED));
                 }
-                return Err(Error::msg(cbb_core::en!("cannot run cbb as the administrator: {}", e)).context(UNAVAILABLE));
+                return Err(
+                    Error::msg(cbb_core::en!("cannot run cbb as the administrator: {}", e)).context(UNAVAILABLE)
+                );
             }
             let mut code = 1u32;
             let waited = WaitForSingleObject(info.hProcess, INFINITE) == WAIT_OBJECT_0;

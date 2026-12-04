@@ -298,8 +298,11 @@ impl Store {
             }
             // A new file only: the folder is new, so nothing there may be a
             // link to follow.
-            let mut f =
-                OpenOptions::new().write(true).create_new(true).open(&at).context(cbb_core::en!("write a part of the copy"))?;
+            let mut f = OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&at)
+                .context(cbb_core::en!("write a part of the copy"))?;
             let mut h = Sha256::new();
             let mut left = p.size.max(0) as u64;
             while left > 0 {

@@ -133,7 +133,9 @@ pub fn rotate(store: &mut dyn KeyStore, group: &GroupId, now_ms: u64, wall_ms: O
     };
     let mut newest_made = newest.map(|(_, m)| m);
     if due {
-        let epoch = newest.map_or(Some(1), |(e, _)| e.checked_add(1)).ok_or_else(|| Error::msg(crate::en!("no epoch is left")))?;
+        let epoch = newest
+            .map_or(Some(1), |(e, _)| e.checked_add(1))
+            .ok_or_else(|| Error::msg(crate::en!("no epoch is left")))?;
         let secret = crate::seal::generate_secret()?;
         let seal = Key::new(ALG_XWING, crate::seal::public_key(&secret)?);
         let signer = Key::es256(store.member().public()).hash();

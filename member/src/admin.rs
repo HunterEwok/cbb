@@ -35,13 +35,16 @@ const KEYS_IN_FILE_ENV: &str = "CBB_KEYS_IN_FILE";
 /// container only with its user's consent.
 pub(crate) fn keys_allowed() -> Result<()> {
     if crate::rootless::is() {
-        return Err(Error::msg(
-            cbb_core::en!("this device is installed without root, so every program of its user can read its keys; such a device never holds the group's keys (D-79)"),
-        ));
+        return Err(Error::msg(cbb_core::en!(
+            "this device is installed without root, so every program of its user can read its keys; such a device never holds the group's keys (D-79)"
+        )));
     }
     let container = std::env::var_os(CONTAINER_ENV).is_some_and(|v| !v.is_empty());
     if container && std::env::var(KEYS_IN_FILE_ENV).as_deref() != Ok("yes") {
-        return Err(Error::msg(cbb_core::en!("this device runs in a container, whose keys are in a file in its volume, where anyone who copies the volume has them; the group's root and admins belong on the devices you hold, so make the group or the admin there. To allow it here anyway, set {}=yes in the container's environment", KEYS_IN_FILE_ENV)));
+        return Err(Error::msg(cbb_core::en!(
+            "this device runs in a container, whose keys are in a file in its volume, where anyone who copies the volume has them; the group's root and admins belong on the devices you hold, so make the group or the admin there. To allow it here anyway, set {}=yes in the container's environment",
+            KEYS_IN_FILE_ENV
+        )));
     }
     Ok(())
 }

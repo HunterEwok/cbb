@@ -123,7 +123,10 @@ pub fn owner_only(path: &Path) -> Result<()> {
         )
     };
     if r != 0 {
-        return Err(Error::with(cbb_core::en!("narrowing {}", path.display()), std::io::Error::from_raw_os_error(r as i32)));
+        return Err(Error::with(
+            cbb_core::en!("narrowing {}", path.display()),
+            std::io::Error::from_raw_os_error(r as i32),
+        ));
     }
     Ok(())
 }
@@ -184,7 +187,9 @@ pub fn listen(path: &Path, admin: bool) -> Result<UnixListener> {
     // anything else there, which a member of the group may have made in the
     // control socket's folder, is moved aside rather than entered.
     match std::fs::symlink_metadata(path) {
-        Ok(m) if is_socket(&m) => std::fs::remove_file(path).context(cbb_core::en!("cannot remove {}", path.display()))?,
+        Ok(m) if is_socket(&m) => {
+            std::fs::remove_file(path).context(cbb_core::en!("cannot remove {}", path.display()))?
+        }
         Ok(_) => move_aside(path)?,
         Err(_) => {}
     }
@@ -306,7 +311,8 @@ fn open_own_dir(path: &Path) -> std::io::Result<Option<HANDLE>> {
 /// finds it at start. Without the group only the administrators and the
 /// service's account may connect.
 fn sddl(admin: bool) -> Result<String> {
-    let own = crate::peer::own_sid().ok_or_else(|| Error::msg(cbb_core::en!("the service's account cannot be read")))?;
+    let own =
+        crate::peer::own_sid().ok_or_else(|| Error::msg(cbb_core::en!("the service's account cannot be read")))?;
     let mut s = format!("D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;{own})");
     if admin {
         return Ok(s);

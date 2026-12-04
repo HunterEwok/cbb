@@ -56,7 +56,8 @@ fn by_program(conn: &UnixStream) -> Result<(), String> {
     }
     #[cfg(windows)]
     if let Some(signer) = win::signer(&own_program()?) {
-        let program = program(conn).ok_or_else(|| cbb_core::en!("the system does not say which program connected").to_string())?;
+        let program = program(conn)
+            .ok_or_else(|| cbb_core::en!("the system does not say which program connected").to_string())?;
         return match win::signer(&program) {
             Some(s) if s == signer => Ok(()),
             Some(_) => Err(cbb_core::en!("{} is signed by another certificate", program.display())),
@@ -65,7 +66,8 @@ fn by_program(conn: &UnixStream) -> Result<(), String> {
     }
     #[cfg(any(target_os = "macos", windows))]
     {
-        let program = program(conn).ok_or_else(|| cbb_core::en!("the system does not say which program connected").to_string())?;
+        let program = program(conn)
+            .ok_or_else(|| cbb_core::en!("the system does not say which program connected").to_string())?;
         in_place(&program, &own_program()?)
     }
     #[cfg(not(any(target_os = "macos", windows)))]

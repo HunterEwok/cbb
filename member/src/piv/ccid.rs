@@ -85,10 +85,17 @@ impl<B: Bulk> Ccid<B> {
                 continue;
             }
             if a[0] != RDR_TO_PC_DATA_BLOCK {
-                return Err(Error::msg(cbb_core::en!("the YubiKey's reader answered with message {}", format!("{:02x}", a[0]))));
+                return Err(Error::msg(cbb_core::en!(
+                    "the YubiKey's reader answered with message {}",
+                    format!("{:02x}", a[0])
+                )));
             }
             if a[6] != seq {
-                return Err(Error::msg(cbb_core::en!("the YubiKey's reader answered message {} while cbb waited for {}", a[6], seq)));
+                return Err(Error::msg(cbb_core::en!(
+                    "the YubiKey's reader answered message {} while cbb waited for {}",
+                    a[6],
+                    seq
+                )));
             }
             let (status, error) = (a[7], a[8]);
             match status >> 6 {
@@ -99,9 +106,18 @@ impl<B: Bulk> Ccid<B> {
                     continue;
                 }
                 1 => {
-                    return Err(Error::msg(cbb_core::en!("the YubiKey's reader refused: status {}, error {}", format!("{:02x}", status), format!("{:02x}", error))));
+                    return Err(Error::msg(cbb_core::en!(
+                        "the YubiKey's reader refused: status {}, error {}",
+                        format!("{:02x}", status),
+                        format!("{:02x}", error)
+                    )));
                 }
-                _ => return Err(Error::msg(cbb_core::en!("the YubiKey's reader answered status {}", format!("{:02x}", status)))),
+                _ => {
+                    return Err(Error::msg(cbb_core::en!(
+                        "the YubiKey's reader answered status {}",
+                        format!("{:02x}", status)
+                    )));
+                }
             }
         }
     }

@@ -66,7 +66,9 @@ impl Releases {
         let r = Releases { dir: dir.to_path_buf(), roots, held: Mutex::new(None) };
         match std::fs::read(dir.join(FILE)) {
             Ok(data) => {
-                match serde_json::from_slice::<Box<RawValue>>(&data).map_err(|_| Error::msg(cbb_core::en!("it does not decode"))) {
+                match serde_json::from_slice::<Box<RawValue>>(&data)
+                    .map_err(|_| Error::msg(cbb_core::en!("it does not decode")))
+                {
                     Ok(v) => match r.check(&v, now_ms, &Seen::default()) {
                         Ok(h) => *r.held.lock().unwrap() = Some(h),
                         Err(err) => log(&format!("cbb: the release kept in {FILE}: {}", err.for_log())),
@@ -88,7 +90,8 @@ impl Releases {
         // the bytes that came, as it was signed.
         cbb_core::strict::check(v.get().as_bytes(), &["keys", "channel", "release"])
             .map_err(|e| Error::msg(cbb_core::en!("the release: {}", e.message())))?;
-        let set: Set = serde_json::from_str(v.get()).map_err(|_| Error::msg(cbb_core::en!("the release does not decode")))?;
+        let set: Set =
+            serde_json::from_str(v.get()).map_err(|_| Error::msg(cbb_core::en!("the release does not decode")))?;
         let roots = &self.roots;
         let seen = Seen { version: String::new(), ..seen.clone() };
         let (r, next) =
@@ -179,8 +182,11 @@ impl Releases {
     /// Takes the archive at tmp, whole, as the archive sha of the release
     /// held: it must be listed, of the listed size and match the hash.
     pub fn keep_file(&self, sha: &str, tmp: &Path, now_ms: i64) -> Result<()> {
-        let a = self.file(sha, now_ms).ok_or_else(|| Error::msg(cbb_core::en!("the release this device holds lists no such file")))?;
-        let (size, sum) = crate::content::file_sum(tmp).map_err(|e| e.context(cbb_core::en!("cannot read the archive")))?;
+        let a = self
+            .file(sha, now_ms)
+            .ok_or_else(|| Error::msg(cbb_core::en!("the release this device holds lists no such file")))?;
+        let (size, sum) =
+            crate::content::file_sum(tmp).map_err(|e| e.context(cbb_core::en!("cannot read the archive")))?;
         if i64::try_from(size).ok() != Some(a.size) {
             return Err(Error::msg(cbb_core::en!("{} is {} bytes, not as said", a.name, size)));
         }

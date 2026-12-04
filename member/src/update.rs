@@ -210,7 +210,10 @@ impl Source {
 
     pub fn mirror(url: &str) -> Result<Source> {
         if !url.starts_with("https://") || url.len() <= "https://".len() || url.contains(['?', '#', ' ']) {
-            return Err(Error::msg(cbb_core::en!("a mirror is an https:// address without a query, not {}", format!("{:?}", url))));
+            return Err(Error::msg(cbb_core::en!(
+                "a mirror is an https:// address without a query, not {}",
+                format!("{:?}", url)
+            )));
         }
         Ok(Source::Http { base: url.trim_end_matches('/').into(), github: false })
     }
@@ -330,9 +333,9 @@ fn fetch_via(url: &str, path: &Path, max: u64, resolve: Option<&str>, ca: Option
         }
     }
     if resolve.is_some() {
-        return Err(Error::msg(
-            cbb_core::en!("fetching the signed lists from the relay's server needs curl, which this system has not"),
-        ));
+        return Err(Error::msg(cbb_core::en!(
+            "fetching the signed lists from the relay's server needs curl, which this system has not"
+        )));
     }
     if crate::openwrt() {
         return Err(Error::msg(cbb_core::en!("downloading needs curl, which this router has not: apk add curl")));
@@ -373,7 +376,8 @@ pub fn fetch_lists_at(at: std::net::IpAddr, work: &Path) -> Result<Box<serde_jso
 fn lists_mirror() -> Result<(u16, Option<String>)> {
     let Some(v) = crate::testbuild::env_os("CBB_TEST_LISTS_MIRROR") else { return Ok((443, None)) };
     let v = v.to_string_lossy();
-    let (port, ca) = v.split_once(' ').ok_or_else(|| Error::msg(cbb_core::en!("CBB_TEST_LISTS_MIRROR is not \"PORT CAFILE\"")))?;
+    let (port, ca) =
+        v.split_once(' ').ok_or_else(|| Error::msg(cbb_core::en!("CBB_TEST_LISTS_MIRROR is not \"PORT CAFILE\"")))?;
     let port = port.parse().map_err(|_| Error::msg(cbb_core::en!("CBB_TEST_LISTS_MIRROR's port is not a number")))?;
     Ok((port, Some(ca.to_string())))
 }
@@ -433,9 +437,12 @@ fn fetch_with(tool: &str, url: &str, mut child: std::process::Child, path: &Path
         (Err(e), _) => Err(Error::with(cbb_core::en!("cannot write the download of {}", url), e)),
         (Ok(n), _) if n > max => Err(Error::msg(cbb_core::en!("{} is larger than {} bytes", url, max))),
         (Ok(_), Ok(s)) if s.success() => Ok(()),
-        (Ok(_), Ok(_)) => {
-            Err(Error::msg(cbb_core::en!("{} could not download {}: {}", tool, url, String::from_utf8_lossy(&stderr).trim())))
-        }
+        (Ok(_), Ok(_)) => Err(Error::msg(cbb_core::en!(
+            "{} could not download {}: {}",
+            tool,
+            url,
+            String::from_utf8_lossy(&stderr).trim()
+        ))),
         (Ok(_), Err(e)) => Err(Error::with(cbb_core::en!("cannot run {}", tool), e)),
     };
     if res.is_err() {
@@ -571,7 +578,8 @@ impl Updater<'_> {
                     release: File,
                 }
                 // Each file read from the bytes the service sent.
-                let set: Set = serde_json::from_str(v.get()).context(cbb_core::en!("the service's release does not decode"))?;
+                let set: Set =
+                    serde_json::from_str(v.get()).context(cbb_core::en!("the service's release does not decode"))?;
                 release::check(&set.keys, &set.channel, &set.release, roots, CHANNEL, self.now_ms, &st.seen)
             });
             match held {
@@ -608,7 +616,12 @@ impl Updater<'_> {
             let file = self.work.join(format!(".group-{name}"));
             let res = work_dir(&self.work)
                 .and_then(|()| src.fetch_to(&a.name, &r.version, &file, MAX_ARCHIVE.min(a.size.max(0) as u64)))
-                .and_then(|()| r.check_file(&a.name, &fs::read(&file).context(cbb_core::en!("cannot read the downloaded archive"))?));
+                .and_then(|()| {
+                    r.check_file(
+                        &a.name,
+                        &fs::read(&file).context(cbb_core::en!("cannot read the downloaded archive"))?,
+                    )
+                });
             match res {
                 Ok(()) => g.keep(&a.sha256, a.size, &file),
                 Err(e) => (self.log)(&format!("Not every archive for the group came: {}", e.message())),
@@ -623,7 +636,12 @@ impl Updater<'_> {
     /// the version to st.failed.
     pub fn apply(&self, source: usize, st: &mut State, r: &Release) -> Result<()> {
         if !r.direct(&self.installed) {
-            return Err(Error::msg(cbb_core::en!("{} updates only from {} or later; install {} first with get.sh", r.version, r.min_from, r.min_from)));
+            return Err(Error::msg(cbb_core::en!(
+                "{} updates only from {} or later; install {} first with get.sh",
+                r.version,
+                r.min_from,
+                r.min_from
+            )));
         }
         let asset = r
             .files
@@ -644,7 +662,9 @@ impl Updater<'_> {
         let max = MAX_ARCHIVE.min(asset.size.max(0) as u64);
         match (source, self.group) {
             (FROM_GROUP, Some(g)) => g.get(&asset.sha256, asset.size, &file)?,
-            (FROM_GROUP, None) => return Err(Error::msg(cbb_core::en!("the release came from the group, which no longer answers"))),
+            (FROM_GROUP, None) => {
+                return Err(Error::msg(cbb_core::en!("the release came from the group, which no longer answers")));
+            }
             _ => self.sources[source].fetch_to(&asset.name, &r.version, &file, max)?,
         }
         let data = fs::read(&file).context(cbb_core::en!("cannot read the downloaded archive"))?;
@@ -659,7 +679,11 @@ impl Updater<'_> {
         // serve to the group then.
         let _gone = Remove(&file);
         if !out.status.success() {
-            return Err(Error::msg(cbb_core::en!("cannot unpack {}: {}", asset.name, String::from_utf8_lossy(&out.stderr).trim())));
+            return Err(Error::msg(cbb_core::en!(
+                "cannot unpack {}: {}",
+                asset.name,
+                String::from_utf8_lossy(&out.stderr).trim()
+            )));
         }
         for b in &asset.binaries {
             let p = new.join(&b.name);
@@ -724,10 +748,20 @@ impl Updater<'_> {
         let why = err.message().to_string();
         (self.log)(&format!("Putting {} back: {why}", self.installed));
         if let Err(e) = (self.install)(&root, &saved) {
-            return Err(err.context(cbb_core::en!("{}; and putting {} back failed too: {}", why, self.installed, e.message())));
+            return Err(err.context(cbb_core::en!(
+                "{}; and putting {} back failed too: {}",
+                why,
+                self.installed,
+                e.message()
+            )));
         }
         if let Err(e) = (self.healthy)(&self.installed, HEALTH) {
-            return Err(err.context(cbb_core::en!("{}; {} is back, but its service does not answer either: {}", why, self.installed, e.message())));
+            return Err(err.context(cbb_core::en!(
+                "{}; {} is back, but its service does not answer either: {}",
+                why,
+                self.installed,
+                e.message()
+            )));
         }
         Err(err.context(cbb_core::en!("{}; {} is back, and automatic updates skip {}", why, self.installed, r.version)))
     }
@@ -764,7 +798,10 @@ pub fn wait_healthy(status: &dyn Fn() -> Result<String>, version: &str, within: 
             Ok(v) => Error::msg(cbb_core::en!("it runs {}", v)),
             // Not the hint to start the service: the previous version goes
             // back in and starts. The cause stays for -debug.
-            Err(e) => e.context(cbb_core::en!("it does not answer; {} -u cbb (logread on OpenWrt) tells why", crate::rootless::journalctl())),
+            Err(e) => e.context(cbb_core::en!(
+                "it does not answer; {} -u cbb (logread on OpenWrt) tells why",
+                crate::rootless::journalctl()
+            )),
         };
         if start.elapsed() >= within {
             return Err(last);
@@ -835,7 +872,8 @@ pub fn read_public_keys(path: &Path) -> Result<Vec<Vec<u8>>> {
             "-----BEGIN PUBLIC KEY-----" => body = Some(String::new()),
             "-----END PUBLIC KEY-----" => {
                 if let Some(b) = body.take() {
-                    let Der(der) = serde_json::from_str(&format!("\"{b}\"")).context(cbb_core::en!("a PUBLIC KEY is not base64"))?;
+                    let Der(der) = serde_json::from_str(&format!("\"{b}\""))
+                        .context(cbb_core::en!("a PUBLIC KEY is not base64"))?;
                     keys.push(der);
                 }
             }
@@ -861,7 +899,10 @@ fn closed_to_others(path: &Path) -> Result<()> {
         // SAFETY: geteuid has no preconditions.
         let me = unsafe { libc::geteuid() };
         if (m.uid() != me && m.uid() != 0) || m.mode() & 0o022 != 0 {
-            return Err(Error::msg(cbb_core::en!("{} may be changed by another user than this one or root; it is not used", path.display())));
+            return Err(Error::msg(cbb_core::en!(
+                "{} may be changed by another user than this one or root; it is not used",
+                path.display()
+            )));
         }
     }
     #[cfg(not(unix))]
@@ -905,7 +946,11 @@ pub fn set_timer(on: bool, exe: &Path) -> Result<()> {
         if o.status.success() {
             Ok(())
         } else {
-            Err(Error::msg(cbb_core::en!("systemctl {}: {}", args.join(" "), String::from_utf8_lossy(&o.stderr).trim())))
+            Err(Error::msg(cbb_core::en!(
+                "systemctl {}: {}",
+                args.join(" "),
+                String::from_utf8_lossy(&o.stderr).trim()
+            )))
         }
     };
     if !on {
@@ -930,7 +975,8 @@ pub fn set_timer(on: bool, exe: &Path) -> Result<()> {
     let timer = "# Written by cbb update -auto on; cbb update -auto off removes it.\n[Unit]\nDescription=Check for a CBB update once a day\n\n\
                  [Timer]\nOnCalendar=daily\nRandomizedDelaySec=6h\nPersistent=true\n\n[Install]\nWantedBy=timers.target\n";
     if user {
-        fs::create_dir_all(timer_file.parent().unwrap()).context(cbb_core::en!("cannot make the user's unit folder"))?;
+        fs::create_dir_all(timer_file.parent().unwrap())
+            .context(cbb_core::en!("cannot make the user's unit folder"))?;
     }
     write_atomic(&service_file, service.as_bytes(), 0o644)?;
     write_atomic(&timer_file, timer.as_bytes(), 0o644)?;
@@ -959,7 +1005,10 @@ fn cron_timer(on: bool, exe: &Path) -> Result<()> {
     }
     let o = Command::new("/etc/init.d/cron").arg("restart").output().context(cbb_core::en!("cannot restart cron"))?;
     if !o.status.success() {
-        return Err(Error::msg(cbb_core::en!("/etc/init.d/cron restart: {}", String::from_utf8_lossy(&o.stderr).trim())));
+        return Err(Error::msg(cbb_core::en!(
+            "/etc/init.d/cron restart: {}",
+            String::from_utf8_lossy(&o.stderr).trim()
+        )));
     }
     Ok(())
 }

@@ -61,7 +61,9 @@ pub fn welcome(body: &[u8]) -> Result<([u8; 32], [u8; 32], String)> {
     let key = v.get(2).and_then(|k| Key::from_value(k).ok()).and_then(|k| <[u8; 32]>::try_from(k.public).ok());
     let psk = v.get(3).and_then(Value::as_bytes).and_then(|b| <[u8; 32]>::try_from(b).ok());
     let addr = v.get(4).and_then(Value::as_text).unwrap_or_default().to_string();
-    let (Some(key), Some(psk)) = (key, psk) else { return Err(Error::msg(cbb_core::en!("the relay's keys are not 32 bytes"))) };
+    let (Some(key), Some(psk)) = (key, psk) else {
+        return Err(Error::msg(cbb_core::en!("the relay's keys are not 32 bytes")));
+    };
     Ok((key, psk, addr))
 }
 

@@ -123,8 +123,8 @@ impl Client {
         let cert = key.cert()?;
         let clock: cbb_core::tls::Clock = Arc::new(crate::forward::SystemClock);
         let cfg = cbb_core::tls::pinned_client(vec![cert], key, vec![pin], push::ALPN, &clock)?;
-        let tcp =
-            TcpStream::connect_timeout(&addr, TIMEOUT.min(ANSWER_WITHIN)).context(cbb_core::en!("cannot reach the push service"))?;
+        let tcp = TcpStream::connect_timeout(&addr, TIMEOUT.min(ANSWER_WITHIN))
+            .context(cbb_core::en!("cannot reach the push service"))?;
         let conn = ClientConnection::new(Arc::new(cfg), cbb_core::tls::server_name(None))
             .context(cbb_core::en!("cannot start TLS to the push service"))?;
         let mut tls = StreamOwned::new(conn, Timed { sock: tcp, until });
@@ -167,7 +167,10 @@ impl Client {
         self.next = if n >= u64::from(u32::MAX) { 1 } else { n + 1 };
         s.n = n;
         let f = s.write().ok_or_else(|| Error::msg(cbb_core::en!("the send is not one the push service reads")))?;
-        self.tls.write_all(&f).and_then(|()| self.tls.flush()).context(cbb_core::en!("cannot write to the push service"))?;
+        self.tls
+            .write_all(&f)
+            .and_then(|()| self.tls.flush())
+            .context(cbb_core::en!("cannot write to the push service"))?;
         loop {
             let f = read_frame(&mut self.tls)?;
             let m = frame::read(&f, MAX_FRAME).map_err(|r| Error::msg(r.name()))?;

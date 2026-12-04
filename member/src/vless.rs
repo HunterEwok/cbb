@@ -96,10 +96,13 @@ impl Client {
     /// sent until the tunnel sends its first packet.
     pub fn start(offer: &Value, log: Arc<dyn Fn(&str) + Send + Sync>) -> Result<Client> {
         let link = Link::from_offer(offer)?;
-        let endpoint: SocketAddr =
-            link.endpoint.parse().map_err(|_| Error::msg(cbb_core::en!("{} is not an address", format!("{:?}", link.endpoint))))?;
+        let endpoint: SocketAddr = link
+            .endpoint
+            .parse()
+            .map_err(|_| Error::msg(cbb_core::en!("{} is not an address", format!("{:?}", link.endpoint))))?;
         let tls = Arc::new(tls_config()?);
-        let udp = UdpSocket::bind("127.0.0.1:0").context(cbb_core::en!("cannot open the local port of the way over VLESS"))?;
+        let udp = UdpSocket::bind("127.0.0.1:0")
+            .context(cbb_core::en!("cannot open the local port of the way over VLESS"))?;
         udp.set_read_timeout(Some(POLL)).context(cbb_core::en!("cannot open the local port of the way over VLESS"))?;
         let addr = udp.local_addr().context(cbb_core::en!("cannot open the local port of the way over VLESS"))?;
         let header = cv::request_header(&link.id);
@@ -147,8 +150,10 @@ impl Stream {
         let mut link = link.clone();
         link.path = cv::registration_path(&link.path).to_string();
         link.id = cv::REGISTRATION_ID;
-        let endpoint: SocketAddr =
-            link.endpoint.parse().map_err(|_| Error::msg(cbb_core::en!("{} is not an address", format!("{:?}", link.endpoint))))?;
+        let endpoint: SocketAddr = link
+            .endpoint
+            .parse()
+            .map_err(|_| Error::msg(cbb_core::en!("{} is not an address", format!("{:?}", link.endpoint))))?;
         let tls = Arc::new(tls_config()?);
         let what = "cannot open the local port of the stream over VLESS";
         let ln = std::net::TcpListener::bind("127.0.0.1:0").context(what)?;
@@ -251,9 +256,9 @@ fn tls_config() -> Result<ClientConfig> {
         }
         None => {
             let p = ROOTS.iter().map(std::path::Path::new).find(|p| p.exists()).ok_or_else(|| {
-                Error::msg(
-                    cbb_core::en!("the system has no CA certificates for the way over VLESS; install them or set SSL_CERT_FILE"),
-                )
+                Error::msg(cbb_core::en!(
+                    "the system has no CA certificates for the way over VLESS; install them or set SSL_CERT_FILE"
+                ))
             })?;
             (p.to_path_buf(), read_roots(p)?)
         }

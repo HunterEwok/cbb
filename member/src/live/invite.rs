@@ -150,7 +150,9 @@ impl Live {
                     return Err(Error::msg(cbb_core::en!("{} invitations are open already", MAX_OPEN)));
                 }
                 Some(_) if through.clone().count() >= MAX_THROUGH => {
-                    return Err(Error::msg(cbb_core::en!("the hub carries as many invitations of other admins as it takes")));
+                    return Err(Error::msg(cbb_core::en!(
+                        "the hub carries as many invitations of other admins as it takes"
+                    )));
                 }
                 Some(o) if through.filter(|g| g.owner.as_ref() == Some(o)).count() >= MAX_OPEN => {
                     return Err(Error::msg(cbb_core::en!("{} invitations of this admin are open already", MAX_OPEN)));
@@ -415,7 +417,9 @@ impl Live {
     fn open_for(self: &Arc<Self>, from: &DeviceId, key: [u8; 32], psk: [u8; 32], expires_ms: u64) -> Result<Vec<u8>> {
         use cbb_core::format::cbor::Value;
         if !cbb_core::join::waiting::holder_may_send(&self.mesh.state(), from) {
-            return Err(Error::msg(cbb_core::en!("only the group's root or an admin that admits devices makes invitations")));
+            return Err(Error::msg(cbb_core::en!(
+                "only the group's root or an admin that admits devices makes invitations"
+            )));
         }
         let now = crate::uptime::wall_ms().max(0) as u64;
         let most = now.saturating_add(crate::inviter::MAX_LIFETIME.as_millis() as u64 + 60_000);
@@ -596,7 +600,9 @@ impl Live {
 }
 
 /// Why an invitation is refused on a device that does not serve as a hub.
-pub const NOT_SERVING: &str = cbb_core::en!("invitations come from a hub of the group, and this device is none; make it one with cbb global hub, or invite on a hub");
+pub const NOT_SERVING: &str = cbb_core::en!(
+    "invitations come from a hub of the group, and this device is none; make it one with cbb global hub, or invite on a hub"
+);
 
 /// The guest path of an invitation, which a device joins by.
 pub fn guest_path(inv: &Invitation) -> Result<&Path> {
@@ -611,12 +617,16 @@ pub fn guest_path(inv: &Invitation) -> Result<&Path> {
 #[cfg(feature = "tunnel")]
 pub fn guest_link(inv: &Invitation, log: Arc<dyn Fn(&str) + Send + Sync>) -> Result<crate::tunnel::Link> {
     let p = guest_path(inv)?;
-    let (key, psk) = p.guest.ok_or_else(|| Error::msg(cbb_core::en!("the invitation's guest path has no guest key")))?;
+    let (key, psk) =
+        p.guest.ok_or_else(|| Error::msg(cbb_core::en!("the invitation's guest path has no guest key")))?;
     let hub_key = p.hub_key.ok_or_else(|| Error::msg(cbb_core::en!("the invitation's guest path has no hub key")))?;
     let endpoints = p
         .endpoints
         .iter()
-        .map(|e| e.parse::<std::net::SocketAddr>().map_err(|e| Error::with(cbb_core::en!("an address of the hub is not ip:port"), e)))
+        .map(|e| {
+            e.parse::<std::net::SocketAddr>()
+                .map_err(|e| Error::with(cbb_core::en!("an address of the hub is not ip:port"), e))
+        })
         .collect::<Result<Vec<_>>>()?;
     let obfuscation = match &p.obfuscation {
         Some(o) => {
@@ -661,7 +671,8 @@ pub fn join(
     text: &str,
     log: Arc<dyn Fn(&str) + Send + Sync>,
 ) -> Result<Box<cbb_core::join::session::Admitted>> {
-    let inv = Invitation::parse(text.trim()).map_err(|r| Error::msg(cbb_core::en!("this is not an invitation: {}", r)))?;
+    let inv =
+        Invitation::parse(text.trim()).map_err(|r| Error::msg(cbb_core::en!("this is not an invitation: {}", r)))?;
     let link = guest_link(&inv, log)?;
     let text = text.trim().to_string();
     let before = |a: &cbb_core::join::session::Admitted| -> Result<()> {

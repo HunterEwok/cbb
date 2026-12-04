@@ -113,7 +113,8 @@ impl FileStore {
                 secret: b64().encode(sealed),
             });
         }
-        let data = serde_json::to_vec_pretty(&File { v: 1, epochs: out }).context(cbb_core::en!("cannot encode the sealing keys"))?;
+        let data = serde_json::to_vec_pretty(&File { v: 1, epochs: out })
+            .context(cbb_core::en!("cannot encode the sealing keys"))?;
         files::write_atomic(&self.path, &data, 0o600)
     }
 

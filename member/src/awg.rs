@@ -173,7 +173,9 @@ impl Obfuscation {
                     .decode(&k)
                     .ok()
                     .and_then(|k| <[u8; 32]>::try_from(k).ok())
-                    .ok_or_else(|| Error::msg(cbb_core::en!("the hub's header protection key is not 32 bytes in base64")))
+                    .ok_or_else(|| {
+                        Error::msg(cbb_core::en!("the hub's header protection key is not 32 bytes in base64"))
+                    })
             })
             .transpose()?;
         let o = Obfuscation {
@@ -218,7 +220,8 @@ impl Obfuscation {
             Range { min: start, max: start + (1u32 << num(16, 24)) - 1 }
         });
         let mut header_key = [0u8; 32];
-        getrandom::fill(&mut header_key).map_err(|_| Error::msg(cbb_core::en!("cannot make a key: the system has no randomness")))?;
+        getrandom::fill(&mut header_key)
+            .map_err(|_| Error::msg(cbb_core::en!("cannot make a key: the system has no randomness")))?;
         let o = Obfuscation { jc, jmin, jmax, s, h, header_key: Some(header_key) };
         o.check()?;
         Ok(o)
@@ -302,7 +305,11 @@ impl Obfuscation {
             return Err(Error::msg(cbb_core::en!("the hub's settings have {} junk packets", self.jc)));
         }
         if self.jmin > self.jmax || self.jmax > MAX_JUNK_SIZE {
-            return Err(Error::msg(cbb_core::en!("the hub's settings have junk of {} to {} bytes", self.jmin, self.jmax)));
+            return Err(Error::msg(cbb_core::en!(
+                "the hub's settings have junk of {} to {} bytes",
+                self.jmin,
+                self.jmax
+            )));
         }
         if self.header_key.is_some_and(|k| k.iter().all(|&b| b == 0)) {
             return Err(Error::msg(cbb_core::en!("the hub's settings have a header protection key of zeros")));

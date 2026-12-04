@@ -99,7 +99,12 @@ fn window(g: &Global, admins: bool) -> Result<()> {
         return Err(Error::msg(no_home_window()));
     }
     if admins {
-        println!("{}", tr!("The phone that joins with this code becomes an admin of the group. It may then\nadd, remove and renew devices, freeze other admins and choose the hub. Give\nthe code only to your own phone."));
+        println!(
+            "{}",
+            tr!(
+                "The phone that joins with this code becomes an admin of the group. It may then\nadd, remove and renew devices, freeze other admins and choose the hub. Give\nthe code only to your own phone."
+            )
+        );
         println!();
     }
     home_window(g, &mut r, &m)
@@ -172,7 +177,13 @@ fn home_window(g: &Global, r: &mut Reader<UnixStream>, m: &Message) -> Result<()
     // key (cbb pair -code ADDRESS dials another address for it).
     match (m.header.address.is_empty(), m.header.invite.is_empty()) {
         (false, false) => {
-            println!("{}", tr!("If it cannot find this one: cbb pair -code {}, and type this line instead of the code:", m.header.address));
+            println!(
+                "{}",
+                tr!(
+                    "If it cannot find this one: cbb pair -code {}, and type this line instead of the code:",
+                    m.header.address
+                )
+            );
             println!("  {}", m.header.invite);
         }
         (true, false) => {
@@ -212,9 +223,9 @@ pub(crate) fn window_code() -> Result<cbb_core::secret::Zeroizing<String>> {
     }
     let digits: String = text.chars().filter(|c| !c.is_whitespace()).collect();
     if cbb_core::join::invitation::home_secret(&digits).is_none() {
-        return Err(Error::msg(
-            tr!("type the six digits the pairing window shows (cbb pair on the group's root or an admin), or its QR code's text"),
-        ));
+        return Err(Error::msg(tr!(
+            "type the six digits the pairing window shows (cbb pair on the group's root or an admin), or its QR code's text"
+        )));
     }
     Ok(cbb_core::secret::Zeroizing::new(digits))
 }
@@ -229,7 +240,12 @@ fn admin_hint(g: &Global) {
     if devs.iter().any(|d| d.admin && !d.root) || !devs.iter().any(|d| d.this && d.root) {
         return;
     }
-    println!("{}", tr!("This computer is the group's only admin. Make another computer one with cbb admin NAME,\nso that the group can still admit and remove devices if this one is lost; a new root\ncomes only from the recovery key (cbb recovery)."));
+    println!(
+        "{}",
+        tr!(
+            "This computer is the group's only admin. Make another computer one with cbb admin NAME,\nso that the group can still admit and remove devices if this one is lost; a new root\ncomes only from the recovery key (cbb recovery)."
+        )
+    );
 }
 
 /// cbb invite: a remote invitation as a QR code and in a file, valid for a
@@ -238,7 +254,9 @@ fn admin_hint(g: &Global) {
 /// one or -hub's.
 pub(crate) fn invite(g: &Global, args: &[String]) -> Result<()> {
     fn use_text() -> &'static str {
-        tr!("cbb invite [-phone] [-for DURATION] [-o FILE | -app FILE -answers FILE] [-hub DEVICE]   (valid for up to 24h)")
+        tr!(
+            "cbb invite [-phone] [-for DURATION] [-o FILE | -app FILE -answers FILE] [-hub DEVICE]   (valid for up to 24h)"
+        )
     }
     let (mut valid, mut out, mut hub) = (INVITE_LIFETIME_MS, INVITE_FILE.to_string(), String::new());
     let mut phone = false;
@@ -285,7 +303,12 @@ pub(crate) fn invite(g: &Global, args: &[String]) -> Result<()> {
         println!("{}", tr!("\nSend it in the file {}. On the new computer run:", out));
         println!("\n  cbb pair -invite {out}\n");
     }
-    println!("{}", tr!("Pass the code or the file only through a channel you trust: until it is used,\nwhoever has it can ask to join.\nYou confirm the device here before it is admitted. Keep this running; Ctrl+C\ncancels the invitation, and the file is deleted when it ends."));
+    println!(
+        "{}",
+        tr!(
+            "Pass the code or the file only through a channel you trust: until it is used,\nwhoever has it can ask to join.\nYou confirm the device here before it is admitted. Keep this running; Ctrl+C\ncancels the invitation, and the file is deleted when it ends."
+        )
+    );
     loop {
         std::io::stdout().flush().ok();
         let m = check(next(&mut r)?)?;
@@ -294,12 +317,21 @@ pub(crate) fn invite(g: &Global, args: &[String]) -> Result<()> {
             return Ok(());
         }
         if m.header.refused {
-            println!("{}", tr!("\nA device tried the invitation and was not admitted: {}", crate::l10n::translate(&m.header.detail)));
+            println!(
+                "{}",
+                tr!(
+                    "\nA device tried the invitation and was not admitted: {}",
+                    crate::l10n::translate(&m.header.detail)
+                )
+            );
             println!("{}", tr!("The invitation stays open for another attempt."));
             continue;
         }
         let Some(j) = m.header.joining else { continue };
-        println!("{}", tr!("\n{} ({}, device {}) used the invitation.", j.name, crate::status_text::os_name(&j.os), j.id));
+        println!(
+            "{}",
+            tr!("\n{} ({}, device {}) used the invitation.", j.name, crate::status_text::os_name(&j.os), j.id)
+        );
         println!("{}", tr!("Its key fingerprint:  {}", j.fingerprint.get(..23).unwrap_or(&j.fingerprint)));
         println!("{}", tr!("The new device shows its fingerprint too; admit it only if they are the same."));
         print!("{}", tr!("Admit it? Type yes to admit: "));

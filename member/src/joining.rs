@@ -45,8 +45,11 @@ pub fn window_of(code: &str, at: Option<SocketAddr>) -> Result<(Vec<SocketAddr>,
     use cbb_core::join::invitation::WindowLink;
     let code = code.trim();
     if code.starts_with(cbb_core::join::invitation::WINDOW_PREFIX) {
-        let link = WindowLink::parse(code).ok_or_else(|| Error::msg(cbb_core::en!("this is not the QR code of a pairing window")))?;
-        let invitation = link.invitation().ok_or_else(|| Error::msg(cbb_core::en!("this is not the QR code of a pairing window")))?;
+        let link = WindowLink::parse(code)
+            .ok_or_else(|| Error::msg(cbb_core::en!("this is not the QR code of a pairing window")))?;
+        let invitation = link
+            .invitation()
+            .ok_or_else(|| Error::msg(cbb_core::en!("this is not the QR code of a pairing window")))?;
         let addrs: Vec<SocketAddr> = match at {
             Some(a) => vec![a],
             None => link.addrs.iter().filter_map(|a| crate::resolve(a).ok()).collect(),
@@ -58,12 +61,13 @@ pub fn window_of(code: &str, at: Option<SocketAddr>) -> Result<(Vec<SocketAddr>,
     }
     let digits: String = code.chars().filter(|c| !c.is_whitespace()).collect();
     if cbb_core::join::invitation::home_secret(&digits).is_none() {
-        return Err(Error::msg(
-            cbb_core::en!("type the six digits the pairing window shows (cbb pair on the group's root or an admin)"),
-        ));
+        return Err(Error::msg(cbb_core::en!(
+            "type the six digits the pairing window shows (cbb pair on the group's root or an admin)"
+        )));
     }
     let w = crate::discovery::find_window(crate::discovery::PAIRING_BROWSE, at)?;
-    let invitation = Invitation::typed(w.id, &digits).ok_or_else(|| Error::msg(cbb_core::en!("the window announces no ID")))?;
+    let invitation =
+        Invitation::typed(w.id, &digits).ok_or_else(|| Error::msg(cbb_core::en!("the window announces no ID")))?;
     Ok((w.addrs, invitation, w.fp))
 }
 
@@ -137,9 +141,13 @@ pub fn over_with(
     sock.set_read_timeout(Some(step)).map_err(|e| Error::with(cbb_core::en!("cannot set the timeout"), e))?;
     let mut s = tls::Session::client(Arc::new(cfg), bykey::unsent_name())?;
     tls::handshake(&mut s, &sock, NO_HANDSHAKE)?;
-    let member = bykey::peer_key(s.peer_certificates()).ok_or_else(|| Error::msg(cbb_core::en!("the member showed no key")))?;
+    let member =
+        bykey::peer_key(s.peer_certificates()).ok_or_else(|| Error::msg(cbb_core::en!("the member showed no key")))?;
     if fp.is_some_and(|fp| cbb_core::records::Key::es256(member.to_vec()).hash() != fp) {
-        return Err(Error::msg(cbb_core::en!("{} is not the window's member: its key is not the one the window announces", who)));
+        return Err(Error::msg(cbb_core::en!(
+            "{} is not the window's member: its key is not the one the window announces",
+            who
+        )));
     }
     let x = bykey::pairing_exporter(&s, &exporter)?;
     let mut stream = tls::Stream::new(s, sock);
@@ -184,7 +192,10 @@ pub fn over_with(
             matches!(io.kind(), UnexpectedEof | ConnectionReset | ConnectionAborted)
         });
         if eof {
-            e.context(cbb_core::en!("the pairing window is closed at {}, or none was open: run cbb pair there, then join", who))
+            e.context(cbb_core::en!(
+                "the pairing window is closed at {}, or none was open: run cbb pair there, then join",
+                who
+            ))
         } else {
             e
         }

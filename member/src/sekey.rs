@@ -68,7 +68,8 @@ fn aead(shared: &[u8], eph: &[u8], public: &[u8]) -> Result<Aes256Gcm> {
 pub fn seal_to(key: &dyn Agree, eph: &p256::NonZeroScalar, nonce: [u8; 12], secret: &[u8]) -> Result<Vec<u8>> {
     use p256::elliptic_curve::sec1::ToSec1Point as _;
     let public = key.public();
-    let peer = p256::PublicKey::from_sec1_bytes(&public).map_err(|_| Error::msg(cbb_core::en!("the enclave key is not on P-256")))?;
+    let peer = p256::PublicKey::from_sec1_bytes(&public)
+        .map_err(|_| Error::msg(cbb_core::en!("the enclave key is not on P-256")))?;
     let shared = p256::ecdh::diffie_hellman(eph, peer.as_affine());
     let eph_pub = p256::PublicKey::from_secret_scalar(eph).to_sec1_point(false).as_bytes().to_vec();
     let a = aead(shared.raw_secret_bytes().as_slice(), &eph_pub, &public)?;
@@ -86,7 +87,8 @@ pub type Load<'a> = &'a dyn Fn(&[u8]) -> Result<Box<dyn Agree>>;
 
 /// Opens what [`seal_to`] sealed, the key loaded from its blob by load.
 pub fn unseal_with(b: &[u8], load: Load<'_>) -> Result<Vec<u8>> {
-    let s: Wire = serde_json::from_slice(b).map_err(|e| Error::with(cbb_core::en!("the sealed secret is not understood"), e))?;
+    let s: Wire =
+        serde_json::from_slice(b).map_err(|e| Error::with(cbb_core::en!("the sealed secret is not understood"), e))?;
     if s.v != 1 {
         return Err(Error::msg(cbb_core::en!("a sealed secret of unknown version {}", s.v)));
     }
@@ -443,7 +445,8 @@ mod enclave {
                 .map_err(|_| Error::msg(cbb_core::en!("the Secure Enclave's key is not on P-256")))?;
             let s = p256::ecdsa::Signature::from_der(&sig)
                 .map_err(|_| Error::msg(cbb_core::en!("the Secure Enclave's signature is not understood")))?;
-            vk.verify_prehash(digest, &s).map_err(|_| Error::msg(cbb_core::en!("the Secure Enclave's signature does not verify")))?;
+            vk.verify_prehash(digest, &s)
+                .map_err(|_| Error::msg(cbb_core::en!("the Secure Enclave's signature does not verify")))?;
             Ok(sig)
         }
     }

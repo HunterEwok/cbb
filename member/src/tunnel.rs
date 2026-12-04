@@ -652,7 +652,9 @@ impl State {
             if key.is_empty() {
                 continue;
             }
-            if let Some(b) = crate::keys::seal(key).map_err(|e| e.context(cbb_core::en!("cannot seal the tunnel key")))? {
+            if let Some(b) =
+                crate::keys::seal(key).map_err(|e| e.context(cbb_core::en!("cannot seal the tunnel key")))?
+            {
                 (*tpm, *se, *sealed_for) = (b.tpm, b.se, key.clone());
                 changed = true;
             }
@@ -791,9 +793,12 @@ impl State {
         self.members
             .iter()
             .map(|m| {
-                let addr = addr(&m.device).ok_or_else(|| Error::msg(cbb_core::en!("{} is not a device ID", m.device)))?;
-                let key: [u8; 32] = m.key.as_slice().try_into().context(cbb_core::en!("a client's key is not 32 bytes"))?;
-                let psk: [u8; 32] = m.psk.as_slice().try_into().context(cbb_core::en!("a client's preshared key is not 32 bytes"))?;
+                let addr =
+                    addr(&m.device).ok_or_else(|| Error::msg(cbb_core::en!("{} is not a device ID", m.device)))?;
+                let key: [u8; 32] =
+                    m.key.as_slice().try_into().context(cbb_core::en!("a client's key is not 32 bytes"))?;
+                let psk: [u8; 32] =
+                    m.psk.as_slice().try_into().context(cbb_core::en!("a client's preshared key is not 32 bytes"))?;
                 if self.own_key(&key) {
                     return Err(Error::msg(cbb_core::en!("a client has the hub's key")));
                 }
@@ -960,7 +965,8 @@ impl State {
             (changed, switched) = (true, true);
         }
         if self.next.is_empty() {
-            self.next = random_key().map_err(|e| e.context(cbb_core::en!("making the hub's key for the next period")))?;
+            self.next =
+                random_key().map_err(|e| e.context(cbb_core::en!("making the hub's key for the next period")))?;
             (self.next_tpm, self.next_se) = (None, None);
             self.sealed_for[2] = Vec::new();
             self.next_for = period.to_string();
@@ -972,7 +978,9 @@ impl State {
         // or has VLESS, dropped when it no longer does.
         if self.obfuscation.is_some() != self.next_obfuscation.is_some() {
             self.next_obfuscation = match self.obfuscation {
-                Some(_) => Some(new_obfuscation().map_err(|e| e.context(cbb_core::en!("making the hub's next obfuscation")))?),
+                Some(_) => {
+                    Some(new_obfuscation().map_err(|e| e.context(cbb_core::en!("making the hub's next obfuscation")))?)
+                }
                 None => None,
             };
             changed = true;
@@ -1087,7 +1095,8 @@ fn first_port() -> u16 {
 /// 32 random bytes, for a key.
 fn random_key() -> Result<Vec<u8>> {
     let mut key = vec![0u8; 32];
-    getrandom::fill(&mut key).map_err(|_| Error::msg(cbb_core::en!("cannot make a key: the system has no randomness")))?;
+    getrandom::fill(&mut key)
+        .map_err(|_| Error::msg(cbb_core::en!("cannot make a key: the system has no randomness")))?;
     Ok(key)
 }
 
@@ -1188,8 +1197,10 @@ impl Link {
         peer: Ipv6Addr,
         log: Arc<dyn Fn(&str) + Send + Sync>,
     ) -> Result<Link> {
-        let hub_key: [u8; 32] = hub.key.as_slice().try_into().context(cbb_core::en!("the hub's key is not 32 bytes"))?;
-        let psk: [u8; 32] = hub.psk.as_slice().try_into().context(cbb_core::en!("the tunnel's preshared key is not 32 bytes"))?;
+        let hub_key: [u8; 32] =
+            hub.key.as_slice().try_into().context(cbb_core::en!("the hub's key is not 32 bytes"))?;
+        let psk: [u8; 32] =
+            hub.psk.as_slice().try_into().context(cbb_core::en!("the tunnel's preshared key is not 32 bytes"))?;
         Link::start_with(st.secret(), hub_key, psk, hub, own, peer, log)
     }
 
@@ -1207,7 +1218,8 @@ impl Link {
         let own = crate::tunnel_addr(&cbb_core::bytes::hex(&me.0))
             .ok_or_else(|| Error::msg(cbb_core::en!("this device's ID gives no tunnel address")))?;
         let peer = addr(&hub.device).ok_or_else(|| Error::msg(cbb_core::en!("{} is not a device ID", hub.device)))?;
-        let hub_key: [u8; 32] = hub.key.as_slice().try_into().context(cbb_core::en!("the hub's key is not 32 bytes"))?;
+        let hub_key: [u8; 32] =
+            hub.key.as_slice().try_into().context(cbb_core::en!("the hub's key is not 32 bytes"))?;
         Link::start_with(StaticSecret::from(secret), hub_key, psk, hub, own, peer, log)
     }
 

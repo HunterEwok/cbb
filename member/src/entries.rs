@@ -60,7 +60,8 @@ pub fn set_of(files: &[(&str, &[u8])]) -> Result<Box<RawValue>> {
     let mut out = String::from("{");
     for (i, (name, data)) in files.iter().enumerate() {
         let text = std::str::from_utf8(data).map_err(|_| Error::msg(cbb_core::en!("{} is not UTF-8", name)))?;
-        let one: &RawValue = serde_json::from_str(text).map_err(|_| Error::msg(cbb_core::en!("{} does not decode", name)))?;
+        let one: &RawValue =
+            serde_json::from_str(text).map_err(|_| Error::msg(cbb_core::en!("{} does not decode", name)))?;
         if i > 0 {
             out.push(',');
         }
@@ -85,7 +86,9 @@ impl Entries {
         let e = Entries { path: dir.join(FILE), roots, held: Mutex::new(None) };
         match std::fs::read(&e.path) {
             Ok(data) => {
-                match serde_json::from_slice::<Box<RawValue>>(&data).map_err(|_| Error::msg(cbb_core::en!("it does not decode"))) {
+                match serde_json::from_slice::<Box<RawValue>>(&data)
+                    .map_err(|_| Error::msg(cbb_core::en!("it does not decode")))
+                {
                     Ok(v) => match e.check(&v, now_ms, &Seen::default()) {
                         Ok(h) => *e.held.lock().unwrap() = Some(h),
                         Err(err) => log(&format!("cbb: the entry points kept in {FILE}: {}", err.for_log())),

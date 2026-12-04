@@ -351,14 +351,17 @@ fn once(
         None => None,
     };
     let vless_user = match &cfg.vless_id {
-        Some(id) => {
-            Some(cbb_core::vless::parse_id(id).map_err(|_| Error::msg(cbb_core::en!("the group's VLESS user ID is not one")))?)
-        }
+        Some(id) => Some(
+            cbb_core::vless::parse_id(id)
+                .map_err(|_| Error::msg(cbb_core::en!("the group's VLESS user ID is not one")))?,
+        ),
         None => None,
     };
     let claim = v3::Register {
         key: public,
-        proof: proof.try_into().map_err(|_| Error::msg(cbb_core::en!("registering with the forwarder: a bad proof")))?,
+        proof: proof
+            .try_into()
+            .map_err(|_| Error::msg(cbb_core::en!("registering with the forwarder: a bad proof")))?,
         obfuscation,
         vless: vless_user,
         credentials: cred.credentials.clone(),
@@ -512,7 +515,9 @@ impl Registrar {
             .map_err(|e| Error::msg(cbb_core::en!("registering with the {}: {}", what, e)))?;
         let mut s = rustls::StreamOwned::new(conn, tcp);
         while s.conn.is_handshaking() {
-            s.conn.complete_io(&mut s.sock).map_err(|e| Error::msg(cbb_core::en!("registering with the {}: {}", what, e)))?;
+            s.conn
+                .complete_io(&mut s.sock)
+                .map_err(|e| Error::msg(cbb_core::en!("registering with the {}: {}", what, e)))?;
         }
         if s.conn.alpn_protocol() != Some(protocol) {
             return Err(Error::msg(cbb_core::en!("the {} does not speak the registration protocol", what)));

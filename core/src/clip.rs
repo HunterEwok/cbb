@@ -113,9 +113,8 @@ impl Mode {
 
     /// Reads a mode's name.
     pub fn parse(s: &str) -> Result<Mode> {
-        Mode::ALL
-            .into_iter()
-            .find(|m| m.name() == s)
-            .ok_or_else(|| Error::msg(crate::en!("the sync mode is shared (sync on) or own (sync off), not {}", format!("{:?}", s))))
+        Mode::ALL.into_iter().find(|m| m.name() == s).ok_or_else(|| {
+            Error::msg(crate::en!("the sync mode is shared (sync on) or own (sync off), not {}", format!("{:?}", s)))
+        })
     }
 }

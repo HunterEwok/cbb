@@ -667,7 +667,8 @@ pub fn build(i: &Input) -> Result<Built, Error> {
 /// Opens a posted report with the robot's secret: the robot's side.
 pub fn open(secret: &[u8], post: &[u8]) -> Result<(Post, Report), Error> {
     use base64::Engine as _;
-    let p: Post = serde_json::from_slice(post).map_err(|_| Error::msg(crate::en!("a posted report does not decode")))?;
+    let p: Post =
+        serde_json::from_slice(post).map_err(|_| Error::msg(crate::en!("a posted report does not decode")))?;
     let sealed = base64::engine::general_purpose::STANDARD
         .decode(&p.sealed)
         .map_err(|_| Error::msg(crate::en!("a posted report's seal does not decode")))?;

@@ -155,7 +155,10 @@ pub(crate) fn copy(g: &Global, paths: &[String], typ: &str, text: &str) -> Resul
     } else {
         let (parts, skipped) = collect(paths)?;
         if skipped > 0 {
-            eprintln!("{}", tr!("cbb: left out {} links and special files; only files and folders are copied", skipped));
+            eprintln!(
+                "{}",
+                tr!("cbb: left out {} links and special files; only files and folders are copied", skipped)
+            );
         }
         parts
     };
@@ -427,7 +430,10 @@ pub(crate) fn paste_on(g: &Global, args: &[String]) -> Result<()> {
         text
     };
     if typed && text.len() > MAX_TYPE_TEXT {
-        return Err(Error::msg(tr!("the text is longer than {} bytes, too long to type; paste it without -type", MAX_TYPE_TEXT)));
+        return Err(Error::msg(tr!(
+            "the text is longer than {} bytes, too long to type; paste it without -type",
+            MAX_TYPE_TEXT
+        )));
     }
     request(g, &Message::new(h, text))?;
     println!("{}", tr!("Pasted on {}.", on));

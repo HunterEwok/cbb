@@ -62,11 +62,10 @@ pub use alloc::format as __en_format;
 /// place for one.
 #[doc(hidden)]
 pub const fn __en_plain(text: &'static str) -> &'static str {
-    let b = text.as_bytes();
-    let mut i = 0;
-    while i < b.len() {
-        assert!(b[i] != b'{' && b[i] != b'}', "en! without values takes a text without braces");
-        i += 1;
+    let mut rest = text.as_bytes();
+    while let [b, tail @ ..] = rest {
+        assert!(*b != b'{' && *b != b'}', "en! without values takes a text without braces");
+        rest = tail;
     }
     text
 }

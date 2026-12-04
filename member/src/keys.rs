@@ -122,7 +122,8 @@ fn seal_by(helper: Option<Arc<Helper>>, secret: &[u8]) -> Result<Option<Sealed>>
     let req = Sealed { secret: secret.to_vec(), ..Sealed::default() };
     let payload = serde_json::to_vec(&req).context(cbb_core::en!("cannot encode a sealing request"))?;
     let ans = helper.call(Header { op: "seal".into(), ..Default::default() }, payload, KEY_TIME)?;
-    let b: Sealed = serde_json::from_slice(&ans.payload).context(cbb_core::en!("the helper's sealed secret is not understood"))?;
+    let b: Sealed =
+        serde_json::from_slice(&ans.payload).context(cbb_core::en!("the helper's sealed secret is not understood"))?;
     Ok(b.is_sealed().then_some(Sealed { secret: Vec::new(), ..b }))
 }
 
@@ -144,7 +145,9 @@ fn unseal_by(b: &Sealed, helper: impl FnOnce() -> Option<Arc<Helper>>) -> Result
         #[cfg(not(target_os = "macos"))]
         {
             let _ = raw;
-            return Err(Error::msg(cbb_core::en!("the secret is sealed by a Mac's Secure Enclave; was the state copied from a Mac?")));
+            return Err(Error::msg(cbb_core::en!(
+                "the secret is sealed by a Mac's Secure Enclave; was the state copied from a Mac?"
+            )));
         }
     }
     let helper = helper().ok_or_else(|| {
@@ -153,8 +156,8 @@ fn unseal_by(b: &Sealed, helper: impl FnOnce() -> Option<Arc<Helper>>) -> Result
     let req = Sealed { secret: Vec::new(), ..b.clone() };
     let payload = serde_json::to_vec(&req).context(cbb_core::en!("cannot encode an unsealing request"))?;
     let ans = helper.call(Header { op: "unseal".into(), ..Default::default() }, payload, KEY_TIME)?;
-    let open: Sealed =
-        serde_json::from_slice(&ans.payload).context(cbb_core::en!("the helper's unsealed secret is not understood"))?;
+    let open: Sealed = serde_json::from_slice(&ans.payload)
+        .context(cbb_core::en!("the helper's unsealed secret is not understood"))?;
     if open.secret.is_empty() {
         return Err(Error::msg(cbb_core::en!("the helper unsealed no secret")));
     }
@@ -264,16 +267,18 @@ fn open_by(held: &HeldKey, helper: impl FnOnce() -> Option<Arc<Helper>>) -> Resu
         #[cfg(not(target_os = "macos"))]
         {
             let _ = blob;
-            return Err(Error::msg(
-                cbb_core::en!("this device's key is in a Mac's Secure Enclave; was the identity copied from a Mac?"),
-            ));
+            return Err(Error::msg(cbb_core::en!(
+                "this device's key is in a Mac's Secure Enclave; was the identity copied from a Mac?"
+            )));
         }
     }
     let helper = helper().ok_or_else(|| {
         Error::msg(cbb_core::en!("this device's key is in the TPM or the Secure Enclave, which only cbb-helper opens, and there is no cbb-helper beside cbb"))
     })?;
-    let ans = call(&helper, "key-public", &Wire::of(held)).map_err(|e| e.context(cbb_core::en!("cannot open this device's key")))?;
-    let key = HardwareKey::from(helper, ans)?.ok_or_else(|| Error::msg(cbb_core::en!("the helper did not open this device's key")))?;
+    let ans = call(&helper, "key-public", &Wire::of(held))
+        .map_err(|e| e.context(cbb_core::en!("cannot open this device's key")))?;
+    let key = HardwareKey::from(helper, ans)?
+        .ok_or_else(|| Error::msg(cbb_core::en!("the helper did not open this device's key")))?;
     Ok(Arc::new(key))
 }
 

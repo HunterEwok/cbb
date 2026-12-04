@@ -431,7 +431,11 @@ fn decode<'a, T: Deserialize<'a>>(body: &'a [u8], kind: &str) -> Result<T> {
     crate::strict::check(body, &["v", "type"])?;
     let h: Head = serde_json::from_slice(body).map_err(|e| Error::with(crate::en!("the file is not valid"), e))?;
     if h.kind != kind {
-        return Err(Error::msg(crate::en!("the file is a {}, not a {}", format!("{:?}", h.kind), format!("{:?}", kind))));
+        return Err(Error::msg(crate::en!(
+            "the file is a {}, not a {}",
+            format!("{:?}", h.kind),
+            format!("{:?}", kind)
+        )));
     }
     if h.v != 1 {
         return Err(Error::msg(crate::en!("unknown version {}", h.v)));
@@ -764,7 +768,13 @@ pub fn check(
     }
     let r = decode_release(&rel.body).map_err(|e| e.context(crate::en!("release.json is not valid")))?;
     if r.version != c.release || r.channel != c.channel {
-        return Err(Error::msg(crate::en!("release.json is {} on {}, {}.json names {}", r.version, r.channel, name, c.release)));
+        return Err(Error::msg(crate::en!(
+            "release.json is {} on {}, {}.json names {}",
+            r.version,
+            r.channel,
+            name,
+            c.release
+        )));
     }
     if !seen.version.is_empty() && compare(&r.version, &seen.version).is_lt() {
         return Err(Error::msg(crate::en!("release.json is older than a release already seen")).answer());
@@ -920,7 +930,8 @@ pub(crate) fn decode_zxnext(body: &[u8]) -> Result<ZXNext> {
 /// of now_ms, and not of a release older than installed, the version of
 /// the cbb that checks it (none when empty).
 pub fn check_zxnext(keys: &File, list: &File, roots: &[Key], now_ms: i64, installed: &str) -> Result<ZXNext> {
-    let k = verify_keys(keys, roots, now_ms, &Seen::default()).map_err(|e| e.context(crate::en!("keys.json is not valid")))?;
+    let k = verify_keys(keys, roots, now_ms, &Seen::default())
+        .map_err(|e| e.context(crate::en!("keys.json is not valid")))?;
     let spkis = of(&k, &["release"]);
     let bad = |e: Error| e.context(crate::en!("zxnext.json is not valid"));
     list.verify(&spkis).map_err(bad)?;
@@ -955,8 +966,8 @@ pub fn parse_roots(pem: &str) -> Result<Vec<Key>> {
             ("-----BEGIN PUBLIC KEY-----", None) => block = Some((String::new(), String::new(), false)),
             ("-----END PUBLIC KEY-----", Some(_)) => {
                 let Some((name, text, _)) = block.take() else { break };
-                let der =
-                    crate::bytes::b64::decode_str(&text).ok_or_else(|| Error::msg(crate::en!("a PUBLIC KEY is not base64")))?;
+                let der = crate::bytes::b64::decode_str(&text)
+                    .ok_or_else(|| Error::msg(crate::en!("a PUBLIC KEY is not base64")))?;
                 if name.is_empty() || name.len() > 64 {
                     return Err(Error::msg(crate::en!("a root key has no Name")));
                 }

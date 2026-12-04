@@ -17,7 +17,9 @@ use cbb_core::clip;
 use crate::error::{Context, Error, Result};
 use crate::{Global, control, request};
 
-const USAGE: &str = cbb_core::en!("usage: cbb next paste [-max bytes] | image [-mode auto|lo|hi] [-tape] | speed <baud> <bytes> | speed-in <baud> <bytes> | copy [-secret] <len> <crc32> | check-list <file> | link -to host:port [-port port] [-serve esp-port:local-port] [-zone +hh:mm] [-join code] [-log file] [-trace]");
+const USAGE: &str = cbb_core::en!(
+    "usage: cbb next paste [-max bytes] | image [-mode auto|lo|hi] [-tape] | speed <baud> <bytes> | speed-in <baud> <bytes> | copy [-secret] <len> <crc32> | check-list <file> | link -to host:port [-port port] [-serve esp-port:local-port] [-zone +hh:mm] [-join code] [-log file] [-trace]"
+);
 
 /// How long copy waits for the next byte from the Next.
 const READ_TIMEOUT_DECISECONDS: u8 = 100;
@@ -114,7 +116,8 @@ fn check_signed(
     }
     let z = release::check_zxnext(&keys, &list, roots, now_ms, installed).map_err(|e| Error::msg(e.message()))?;
     for f in &z.files {
-        write!(out, "CBBL {} {} {} {}\r", f.name, f.size, f.crc32, f.sha256).context(cbb_core::en!("cannot write the list"))?;
+        write!(out, "CBBL {} {} {} {}\r", f.name, f.size, f.crc32, f.sha256)
+            .context(cbb_core::en!("cannot write the list"))?;
     }
     Ok(())
 }
@@ -385,7 +388,10 @@ fn speed_args(args: &[String]) -> Result<(u32, libc::speed_t, usize)> {
     let [baud, n] = args else { return Err(Error::msg(USAGE)) };
     let baud: u32 = baud.parse().context(cbb_core::en!("the speed is a number"))?;
     let n: usize = n.parse().context(cbb_core::en!("the length is a number"))?;
-    let &(_, b) = SPEEDS.iter().find(|s| s.0 == baud).ok_or_else(|| Error::msg(cbb_core::en!("the Pi's line takes no such speed")))?;
+    let &(_, b) = SPEEDS
+        .iter()
+        .find(|s| s.0 == baud)
+        .ok_or_else(|| Error::msg(cbb_core::en!("the Pi's line takes no such speed")))?;
     if n > 1 << 20 {
         return Err(Error::msg(cbb_core::en!("at most 1 MiB")));
     }

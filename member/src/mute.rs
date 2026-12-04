@@ -77,7 +77,9 @@ pub fn save(dir: &Path, engine: &dyn Switches, by: &str) -> Result<()> {
 /// The end of a mute for ms from now, 0 for until it is lifted.
 pub fn until(ms: i64) -> Result<i64> {
     if !(0..=MAX_MS).contains(&ms) {
-        return Err(Error::msg(cbb_core::en!("a mute lasts at most 30 days; leave the time out to mute until cbb unmute")));
+        return Err(Error::msg(cbb_core::en!(
+            "a mute lasts at most 30 days; leave the time out to mute until cbb unmute"
+        )));
     }
     Ok(if ms == 0 { 0 } else { crate::uptime::wall_ms() + ms })
 }

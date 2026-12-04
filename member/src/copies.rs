@@ -57,10 +57,18 @@ impl Limits {
 
     fn check(&self) -> Result<()> {
         if self.home < MIN_MAX || self.home > MAX_MEDIA {
-            return Err(Error::msg(cbb_core::en!("max-copy must be from {} to {}", size_text(MIN_MAX), size_text(MAX_MEDIA))));
+            return Err(Error::msg(cbb_core::en!(
+                "max-copy must be from {} to {}",
+                size_text(MIN_MAX),
+                size_text(MAX_MEDIA)
+            )));
         }
         if self.away < MIN_MAX || self.away > self.home {
-            return Err(Error::msg(cbb_core::en!("max-copy-away must be from {} to max-copy, {}", size_text(MIN_MAX), size_text(self.home))));
+            return Err(Error::msg(cbb_core::en!(
+                "max-copy-away must be from {} to max-copy, {}",
+                size_text(MIN_MAX),
+                size_text(self.home)
+            )));
         }
         Ok(())
     }
@@ -77,7 +85,10 @@ impl Limits {
             }
             "max-copy-away" => l.away = n,
             _ => {
-                return Err(Error::msg(cbb_core::en!("there is no setting {}; the settings are max-copy and max-copy-away", format!("{:?}", name))));
+                return Err(Error::msg(cbb_core::en!(
+                    "there is no setting {}; the settings are max-copy and max-copy-away",
+                    format!("{:?}", name)
+                )));
             }
         }
         l.check()?;
@@ -156,7 +167,8 @@ pub fn receive<R: Read>(r: &mut Reader<R>, alt: &[u8], limit: i64, tmp: &Path) -
     if alt.len() > MAX_ALT_TEXT {
         return Err(Error::msg(cbb_core::en!("the text that goes with the copy is larger than 256 KiB")));
     }
-    let text = String::from_utf8(alt.to_vec()).context(cbb_core::en!("the text that goes with the copy is not UTF-8"))?;
+    let text =
+        String::from_utf8(alt.to_vec()).context(cbb_core::en!("the text that goes with the copy is not UTF-8"))?;
     let dir = tmp.join(format!("copy-{}", crate::files::random_name()));
     std::fs::create_dir_all(&dir).context(cbb_core::en!("cannot make a folder for the copy"))?;
     let mut got = Received { text, parts: Vec::new(), dir };
@@ -178,7 +190,10 @@ pub fn receive<R: Read>(r: &mut Reader<R>, alt: &[u8], limit: i64, tmp: &Path) -
         }
         total = total.saturating_add(p.size);
         if total > limit {
-            return Err(Error::msg(cbb_core::en!("the copy is larger than this device's limit of {}; cbb config max-copy SIZE raises it, up to 1 GiB", size_text(limit))));
+            return Err(Error::msg(cbb_core::en!(
+                "the copy is larger than this device's limit of {}; cbb config max-copy SIZE raises it, up to 1 GiB",
+                size_text(limit)
+            )));
         }
         let part = Part { kind: p.kind, path: p.path, dir: p.dir, size: p.size, sha256: None };
         if part.dir {

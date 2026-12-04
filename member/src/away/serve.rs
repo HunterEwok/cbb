@@ -36,9 +36,9 @@ impl Away {
         }
         let mut cur = self.st.lock().unwrap();
         if cur.is_none() && !h.consent {
-            return Err(Error::msg(
-                cbb_core::en!("sync away from home is off here; turn it on first: cbb global on, or cbb global hub -away-on"),
-            ));
+            return Err(Error::msg(cbb_core::en!(
+                "sync away from home is off here; turn it on first: cbb global on, or cbb global hub -away-on"
+            )));
         }
         let mut st = match cur.clone() {
             Some(st) => st,
@@ -47,9 +47,9 @@ impl Away {
         let (mut endpoints, mut port) = (hub_addrs(&h.addrs, fw.is_some())?, h.port as u16);
         if h.keep {
             if !st.is_hub {
-                return Err(Error::msg(
-                    cbb_core::en!("this device is not a hub yet, so it has no settings to keep; make it one first: cbb global hub"),
-                ));
+                return Err(Error::msg(cbb_core::en!(
+                    "this device is not a hub yet, so it has no settings to keep; make it one first: cbb global hub"
+                )));
             }
             if h.addrs.is_empty() {
                 endpoints = st.endpoints.clone();
@@ -70,9 +70,9 @@ impl Away {
         // (docs/protocol.md, section 11, "VLESS").
         let vless = fw.is_some() && !h.vless_off;
         if vless && h.obfuscate_off {
-            return Err(Error::msg(
-                cbb_core::en!("VLESS carries AmneziaWG, so plain WireGuard goes with no VLESS at the forwarder: add -no-vless"),
-            ));
+            return Err(Error::msg(cbb_core::en!(
+                "VLESS carries AmneziaWG, so plain WireGuard goes with no VLESS at the forwarder: add -no-vless"
+            )));
         }
         if let Some(f) = fw.as_mut() {
             vless_for(f, vless, st.forwarder.as_ref());
@@ -167,7 +167,10 @@ pub(super) fn hub_addrs(addrs: &[String], forwarder: bool) -> Result<Vec<SocketA
         let ep: SocketAddr = match a.parse::<SocketAddr>() {
             Ok(ep) if ep.port() != 0 => unmapped(ep),
             _ => {
-                return Err(Error::msg(cbb_core::en!("{} is not an address with a port, such as 203.0.113.7:8764 or [2001:db8::7]:8764", format!("{:?}", a))));
+                return Err(Error::msg(cbb_core::en!(
+                    "{} is not an address with a port, such as 203.0.113.7:8764 or [2001:db8::7]:8764",
+                    format!("{:?}", a)
+                )));
             }
         };
         out.push(ep);
@@ -198,7 +201,10 @@ pub(super) fn forwarder_of(fwd: &str, key: &str) -> Result<Option<Forwarder>> {
     let endpoint = match fwd.parse::<SocketAddr>() {
         Ok(ep) if ep.port() != 0 => unmapped(ep),
         _ => {
-            return Err(Error::msg(cbb_core::en!("{} is not the forwarder's address with a port, such as 203.0.113.9:8764", format!("{:?}", fwd))));
+            return Err(Error::msg(cbb_core::en!(
+                "{} is not the forwarder's address with a port, such as 203.0.113.9:8764",
+                format!("{:?}", fwd)
+            )));
         }
     };
     let (pin, project) = if key == PROJECT_KEY {
@@ -234,7 +240,10 @@ pub(super) fn pin_bytes(pin: &str) -> Result<[u8; 32]> {
     use base64::Engine as _;
     let e = base64::engine::general_purpose::STANDARD;
     e.decode(pin).ok().filter(|b| e.encode(b) == pin).and_then(|b| <[u8; 32]>::try_from(b).ok()).ok_or_else(|| {
-        Error::msg(cbb_core::en!("{} is not a forwarder's key; cbb forward prints it, 44 characters of base64", format!("{:?}", pin)))
+        Error::msg(cbb_core::en!(
+            "{} is not a forwarder's key; cbb forward prints it, 44 characters of base64",
+            format!("{:?}", pin)
+        ))
     })
 }
 

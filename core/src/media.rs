@@ -97,7 +97,8 @@ impl Manifest {
     pub fn parse(data: &[u8]) -> Result<Manifest> {
         crate::strict::check_canonical(data, &["parts", "size"])
             .map_err(|e| e.context(crate::en!("the manifest is not in the strict form")))?;
-        let m: Manifest = serde_json::from_slice(data).map_err(|e| Error::with(crate::en!("the manifest is not valid"), e))?;
+        let m: Manifest =
+            serde_json::from_slice(data).map_err(|e| Error::with(crate::en!("the manifest is not valid"), e))?;
         m.validate()?;
         Ok(m)
     }
@@ -134,7 +135,10 @@ impl Manifest {
                 p.kind.clone()
             };
             if seen.contains(&key) {
-                return Err(Error::msg(crate::en!("{} is twice in a manifest, as a receiver writes it", format!("{:?}", key))));
+                return Err(Error::msg(crate::en!(
+                    "{} is twice in a manifest, as a receiver writes it",
+                    format!("{:?}", key)
+                )));
             }
             seen.insert(key);
             if p.dir {
@@ -149,8 +153,9 @@ impl Manifest {
             if p.size < 0 || p.size > MAX_MEDIA {
                 return Err(Error::msg(crate::en!("a part of {} bytes", p.size)));
             }
-            size =
-                size.checked_add(p.size).ok_or_else(|| Error::msg(crate::en!("the parts of a manifest are too large together")))?;
+            size = size
+                .checked_add(p.size)
+                .ok_or_else(|| Error::msg(crate::en!("the parts of a manifest are too large together")))?;
         }
         if paths > MAX_PATHS {
             return Err(Error::msg(crate::en!("the paths of a manifest have more than {} bytes", MAX_PATHS)));
@@ -176,7 +181,11 @@ fn check_tree(parts: &[Part]) -> Result<()> {
     for (path, _) in &saved {
         for (i, _) in path.match_indices('/') {
             if kind.get(&path[..i]) == Some(&false) {
-                return Err(Error::msg(crate::en!("{} is inside the file {}", format!("{:?}", path), format!("{:?}", &path[..i]))));
+                return Err(Error::msg(crate::en!(
+                    "{} is inside the file {}",
+                    format!("{:?}", path),
+                    format!("{:?}", &path[..i])
+                )));
             }
         }
     }

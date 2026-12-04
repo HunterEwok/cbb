@@ -276,9 +276,9 @@ pub(crate) fn admin(g: &Global, args: &[String]) -> Result<()> {
 /// cbb resolve, on the group's root.
 pub(crate) fn resolve(g: &Global, args: &[String]) -> Result<()> {
     if !args.is_empty() {
-        return Err(usage(
-            tr!("cbb resolve; on the group's root, it voids both histories of every key that signed two (cbb status shows them)"),
-        ));
+        return Err(usage(tr!(
+            "cbb resolve; on the group's root, it voids both histories of every key that signed two (cbb status shows them)"
+        )));
     }
     let m = ask(g, header("resolve"))?;
     println!(
@@ -454,7 +454,9 @@ fn read_secret_line(limit: usize) -> Result<String> {
 pub(crate) fn recovery(g: &Global, args: &[String]) -> Result<()> {
     use std::io::{IsTerminal, Write as _};
     fn use_text() -> &'static str {
-        tr!("cbb recovery [-yubikey] [-leave NAME]..., then type the recovery key from the sheet (or paste its QR code's text), or with -yubikey the YubiKey's PIN; -leave names a device that does not stay in the group, such as a lost root")
+        tr!(
+            "cbb recovery [-yubikey] [-leave NAME]..., then type the recovery key from the sheet (or paste its QR code's text), or with -yubikey the YubiKey's PIN; -leave names a device that does not stay in the group, such as a lost root"
+        )
     }
     let mut h = Header { kind: "secret".into(), ..header("recover") };
     let mut i = 0;

@@ -390,7 +390,10 @@ fn wait(child: std::process::Child, time: Duration) -> Result<Vec<u8>> {
     std::thread::spawn(move || {
         let _ = tx.send(child.wait_with_output());
     });
-    let out = rx.recv_timeout(time).map_err(|_| Error::msg(cbb_core::en!("curl took too long")))?.context(cbb_core::en!("curl did not finish"))?;
+    let out = rx
+        .recv_timeout(time)
+        .map_err(|_| Error::msg(cbb_core::en!("curl took too long")))?
+        .context(cbb_core::en!("curl did not finish"))?;
     if !out.status.success() {
         return Err(Error::msg(cbb_core::en!("the bug report did not go")));
     }

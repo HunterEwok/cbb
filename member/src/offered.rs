@@ -41,7 +41,9 @@ fn read(dir: &Path) -> Result<BTreeMap<String, String>> {
 pub fn keep(dir: &Path, id: &str, point: &[u8]) -> Result<()> {
     let mut m = read(dir)?;
     if m.len() >= MAX && !m.contains_key(id) {
-        return Err(Error::msg(cbb_core::en!("this device keeps the admin keys of as many devices as a group has already")));
+        return Err(Error::msg(cbb_core::en!(
+            "this device keeps the admin keys of as many devices as a group has already"
+        )));
     }
     m.insert(id.to_ascii_lowercase(), b64().encode(point));
     let data = serde_json::to_vec_pretty(&m).context(cbb_core::en!("cannot encode the offered admin keys"))?;

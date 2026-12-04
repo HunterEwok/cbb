@@ -263,7 +263,12 @@ impl Helper {
         })?;
         if !same_release(crate::service::VERSION, &hello.version) {
             self.stop(st);
-            return Err(Error::msg(cbb_core::en!("{} is {}, not of this release of cbb ({}): install both again", PROGRAM, hello.version, crate::service::VERSION)));
+            return Err(Error::msg(cbb_core::en!(
+                "{} is {}, not of this release of cbb ({}): install both again",
+                PROGRAM,
+                hello.version,
+                crate::service::VERSION
+            )));
         }
         (self.log)(&format!("cbb: {PROGRAM} runs: {} ({})", hello.version, hello.ops.join(", ")));
         if let Some(r) = st.running.as_mut() {
@@ -332,10 +337,19 @@ fn trusted(path: &Path) -> Result<PathBuf> {
             let m = std::fs::metadata(p).context(cbb_core::en!("cannot read {}", p.display()))?;
             let uid = m.uid();
             if uid != 0 && uid != euid && Some(uid) != exe_owner {
-                return Err(Error::msg(cbb_core::en!("cbb does not start {}: {} belongs to another user, not to root or cbb's user", real.display(), what)));
+                return Err(Error::msg(cbb_core::en!(
+                    "cbb does not start {}: {} belongs to another user, not to root or cbb's user",
+                    real.display(),
+                    what
+                )));
             }
             if m.mode() & 0o022 != 0 {
-                return Err(Error::msg(cbb_core::en!("cbb does not start {}: others may write to {} {}", real.display(), what, p.display())));
+                return Err(Error::msg(cbb_core::en!(
+                    "cbb does not start {}: others may write to {} {}",
+                    real.display(),
+                    what,
+                    p.display()
+                )));
             }
             Ok(())
         };

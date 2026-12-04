@@ -35,7 +35,9 @@ impl Live {
         // 2026-11-21); an admin asking the root comes with a command of
         // its own in 0.7.
         if !root {
-            return Err(Error::msg(cbb_core::en!("only the group's root sets the group's relay: run cbb global relay on the root")));
+            return Err(Error::msg(cbb_core::en!(
+                "only the group's root sets the group's relay: run cbb global relay on the root"
+            )));
         }
         let mut relays: Vec<Server> = Vec::new();
         for (addr, key) in given {
@@ -58,14 +60,20 @@ impl Live {
             let endpoint = match addr.parse::<SocketAddr>() {
                 Ok(ep) if ep.port() != 0 => ep.to_string(),
                 _ => {
-                    return Err(Error::msg(cbb_core::en!("{} is not the relay's address with a port, such as 203.0.113.9:8764", format!("{:?}", addr))));
+                    return Err(Error::msg(cbb_core::en!(
+                        "{} is not the relay's address with a port, such as 203.0.113.9:8764",
+                        format!("{:?}", addr)
+                    )));
                 }
             };
             let pin = cbb_core::bytes::b64::decode_str(key)
                 .filter(|b| cbb_core::bytes::b64::encode(b) == *key)
                 .and_then(|b| <[u8; 32]>::try_from(b).ok())
                 .ok_or_else(|| {
-                    Error::msg(cbb_core::en!("{} is not a relay's key; cbb relay prints it, 44 characters of base64", format!("{:?}", key)))
+                    Error::msg(cbb_core::en!(
+                        "{} is not a relay's key; cbb relay prints it, 44 characters of base64",
+                        format!("{:?}", key)
+                    ))
                 })?;
             if relays.iter().any(|r| r.endpoint == endpoint) {
                 return Err(Error::msg(cbb_core::en!("the relay {} is given twice", endpoint)));
@@ -74,7 +82,10 @@ impl Live {
         }
         let others = st.settings.servers.iter().filter(|v| v.kind != SERVER_RELAY).count();
         if relays.len() + others > cbb_core::records::body::MAX_SERVERS {
-            return Err(Error::msg(cbb_core::en!("a group names at most {} servers in its settings", cbb_core::records::body::MAX_SERVERS)));
+            return Err(Error::msg(cbb_core::en!(
+                "a group names at most {} servers in its settings",
+                cbb_core::records::body::MAX_SERVERS
+            )));
         }
         let now = crate::uptime::wall_ms().max(0) as u64;
         let write = |set: &mut cbb_core::records::RecordSet, k: &dyn cbb_core::identity::ExternalKey| {

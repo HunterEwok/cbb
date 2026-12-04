@@ -79,17 +79,17 @@ fn lang() -> &'static str {
     static LANG: OnceLock<&'static str> = OnceLock::new();
     LANG.get_or_init(|| {
         let var = |k: &str| std::env::var(k).ok();
-        choose(
-            var("CBB_LANG"),
-            &[var("LANGUAGE"), var("LC_ALL"), var("LC_MESSAGES"), var("LANG")],
-            system_language,
-        )
+        choose(var("CBB_LANG"), &[var("LANGUAGE"), var("LC_ALL"), var("LC_MESSAGES"), var("LANG")], system_language)
     })
 }
 
 /// The language from CBB_LANG, the locale's variables (LANGUAGE, LC_ALL,
 /// LC_MESSAGES, LANG) and, only when the locale is empty, the system's.
-fn choose(cbb_lang: Option<String>, env: &[Option<String>; 4], system: impl FnOnce() -> Option<String>) -> &'static str {
+fn choose(
+    cbb_lang: Option<String>,
+    env: &[Option<String>; 4],
+    system: impl FnOnce() -> Option<String>,
+) -> &'static str {
     if let Some(l) = cbb_lang.filter(|l| !l.is_empty()) {
         return pick(&[Some(l)]);
     }
@@ -143,7 +143,9 @@ fn system_language() -> Option<String> {
     use windows_sys::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
     let (mut count, mut len) = (0u32, 0u32);
     // SAFETY: the first call asks only for the length of the list.
-    if unsafe { GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &mut count, std::ptr::null_mut(), &mut len) } == 0 || len == 0 {
+    if unsafe { GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &mut count, std::ptr::null_mut(), &mut len) } == 0
+        || len == 0
+    {
         return None;
     }
     let mut buf = vec![0u16; len as usize];
@@ -388,7 +390,10 @@ fn places(template: &str) -> Vec<usize> {
 
 #[cfg(test)]
 mod tests {
-    use super::{CATALOGS, choose, fill, first_apple_language, lookup, matches, pick, places, system_locale, tables, translate_into};
+    use super::{
+        CATALOGS, choose, fill, first_apple_language, lookup, matches, pick, places, system_locale, tables,
+        translate_into,
+    };
     use std::collections::{BTreeSet, HashMap};
 
     fn s(v: &str) -> Option<String> {
@@ -417,7 +422,11 @@ mod tests {
         assert_eq!(matches("{1} before {0}", "b before a"), Some(vec!["a".into(), "b".into()]));
         assert_eq!(matches("cannot read {}", "cannot write /a"), None);
         let ru = &tables()["ru"];
-        let (k, t) = ru.iter().filter(|(k, _)| k.matches("{}").count() == 1 && !k.starts_with('{') && !k.ends_with('}')).min_by_key(|(k, _)| k.len()).unwrap();
+        let (k, t) = ru
+            .iter()
+            .filter(|(k, _)| k.matches("{}").count() == 1 && !k.starts_with('{') && !k.ends_with('}'))
+            .min_by_key(|(k, _)| k.len())
+            .unwrap();
         let msg = fill(k, &[&"X1"]);
         assert_eq!(translate_into("ru", &msg, 2), fill(t, &[&"X1"]));
         let (inner, inner_t) = ru.iter().filter(|(k, _)| !k.contains('{')).min_by_key(|(k, _)| k.len()).unwrap();
@@ -483,7 +492,10 @@ mod tests {
                     if !p.ends_with("tests") {
                         dirs.push(p);
                     }
-                } else if p.extension().is_some_and(|e| e == "rs") && !p.ends_with("l10n.rs") && !p.ends_with("tests.rs") {
+                } else if p.extension().is_some_and(|e| e == "rs")
+                    && !p.ends_with("l10n.rs")
+                    && !p.ends_with("tests.rs")
+                {
                     files.push(p);
                 }
             }

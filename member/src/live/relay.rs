@@ -191,9 +191,12 @@ impl Live {
         use crate::error::Context as _;
         let addr = crate::away::meet::test_resolve(&at.endpoint)
             .unwrap_or_else(|| at.endpoint.to_socket_addrs().ok().and_then(|mut a| a.next()))
-            .ok_or_else(|| crate::error::Error::msg(cbb_core::en!("the relay {} could not be looked up", at.endpoint)))?;
+            .ok_or_else(|| {
+                crate::error::Error::msg(cbb_core::en!("the relay {} could not be looked up", at.endpoint))
+            })?;
         let calls = Arc::new(Mutex::new(VecDeque::new()));
-        let ln = TcpListener::bind("127.0.0.1:0").context(cbb_core::en!("cannot open the port for the relay's calls"))?;
+        let ln =
+            TcpListener::bind("127.0.0.1:0").context(cbb_core::en!("cannot open the port for the relay's calls"))?;
         let port = ln.local_addr().context(cbb_core::en!("cannot open the port for the relay's calls"))?;
         let stop = Arc::new(AtomicBool::new(false));
         {

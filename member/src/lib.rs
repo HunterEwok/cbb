@@ -489,7 +489,13 @@ pub fn main() {
                 // cbb cbb status: the program's name typed twice, as after a
                 // path to cbb.exe.
                 "cbb" if !rest.is_empty() => {
-                    eprintln!("{}", tr!("cbb: unknown command \"cbb\"; the command comes right after the program: cbb {}", rest.join(" ")));
+                    eprintln!(
+                        "{}",
+                        tr!(
+                            "cbb: unknown command \"cbb\"; the command comes right after the program: cbb {}",
+                            rest.join(" ")
+                        )
+                    );
                     std::process::exit(2)
                 }
                 _ => {
@@ -556,15 +562,21 @@ fn member_port() -> u16 {
 }
 
 /// Why the only hub of a group does not stop without the user's word.
-pub(crate) const NO_OTHER_HUB: &str = cbb_core::en!("the group has no other hub, so its devices away from home stop syncing until a device is a hub again; move the hub to another computer instead (cbb global move DEVICE), or stop it anyway with -yes");
+pub(crate) const NO_OTHER_HUB: &str = cbb_core::en!(
+    "the group has no other hub, so its devices away from home stop syncing until a device is a hub again; move the hub to another computer instead (cbb global move DEVICE), or stop it anyway with -yes"
+);
 
 /// How a device in no group joins on 0.6: it dials a pairing window.
 fn join_by_window() -> &'static str {
-    tr!("to join a group, open a pairing window with cbb pair on a device of the group, then run cbb pair -code here and type the six digits it shows (or scan its QR code with a phone)")
+    tr!(
+        "to join a group, open a pairing window with cbb pair on a device of the group, then run cbb pair -code here and type the six digits it shows (or scan its QR code with a phone)"
+    )
 }
 
 /// Why an invitation of a group made before 0.6 joins nothing.
-pub(crate) const OLD_INVITATION: &str = cbb_core::en!("this invitation comes from a group made before 0.6, which a device joins only at home with cbb pair; ask for an invitation of a group of 0.6");
+pub(crate) const OLD_INVITATION: &str = cbb_core::en!(
+    "this invitation comes from a group made before 0.6, which a device joins only at home with cbb pair; ask for an invitation of a group of 0.6"
+);
 
 /// cbb pair's usage in no group.
 fn pair_use() -> &'static str {
@@ -1011,9 +1023,9 @@ fn cmd_service(g: &Global, args: &[String]) -> Result<()> {
 /// cbb group may use.
 pub(crate) fn connect(g: &Global) -> Result<UnixStream> {
     match UnixStream::connect(&g.socket) {
-        Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
-            Err(Error::msg(tr!("no permission to use the CBB service; add your user to the cbb group and log in again")))
-        }
+        Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => Err(Error::msg(tr!(
+            "no permission to use the CBB service; add your user to the cbb group and log in again"
+        ))),
         c => c.context(tr!("cannot reach the CBB service at {}; {}", g.socket.display(), not_running())),
     }
 }
@@ -1073,7 +1085,8 @@ pub(crate) fn request(g: &Global, m: &control::Message) -> Result<control::Messa
 fn send(conn: UnixStream, m: &control::Message) -> Result<control::Message> {
     let mut w = conn.try_clone().context(tr!("cannot reach the service"))?;
     control::write(&mut w, m)?;
-    let answer = control::Reader::new(conn).read()?.ok_or_else(|| Error::msg(tr!("the service closed the connection")))?;
+    let answer =
+        control::Reader::new(conn).read()?.ok_or_else(|| Error::msg(tr!("the service closed the connection")))?;
     check(answer)
 }
 
@@ -1157,7 +1170,10 @@ fn cmd_copy(g: &Global, args: &[String]) -> Result<()> {
         return Err(cli::usage(tr!("-type and -text go with FILE")));
     }
     let mut text = Vec::new();
-    std::io::stdin().take(clip::MAX_TEXT as u64 + 1).read_to_end(&mut text).context(tr!("cannot read standard input"))?;
+    std::io::stdin()
+        .take(clip::MAX_TEXT as u64 + 1)
+        .read_to_end(&mut text)
+        .context(tr!("cannot read standard input"))?;
     let h = control::Header {
         op: "copy".into(),
         kind: if secret { "secret".into() } else { String::new() },
@@ -1350,7 +1366,9 @@ fn cmd_sync(g: &Global, args: &[String]) -> Result<()> {
         request(g, &control::Message::new(control::Header { op: "status".into(), ..Default::default() }, Vec::new()))?;
     let st = m.header.status.unwrap_or_default();
     if st.group.is_empty() {
-        return Err(Error::msg(tr!("this device is in no group; run cbb new here to start one, or cbb pair to join one")));
+        return Err(Error::msg(tr!(
+            "this device is in no group; run cbb new here to start one, or cbb pair to join one"
+        )));
     }
     println!("{}", status_text::sync_line(&st));
     Ok(())
@@ -1432,9 +1450,9 @@ fn cmd_paste_receive(g: &Global, args: &[String]) -> Result<()> {
         return Err(cli::usage(use_text()));
     }
     if h.console && rootless::is() {
-        return Err(Error::msg(
-            tr!("text consoles need the console helper, which runs as root; this device is installed without root, so remote paste reaches tmux only"),
-        ));
+        return Err(Error::msg(tr!(
+            "text consoles need the console helper, which runs as root; this device is installed without root, so remote paste reaches tmux only"
+        )));
     }
     let (all, device) = (h.all, h.device.clone());
     // What this device's own switch allows, the user who runs this says
@@ -1468,7 +1486,9 @@ fn paste_line(p: &control::Paste) -> String {
         return tr!("Remote paste is off: the group's admins cannot paste here.").into();
     }
     let line = match (p.enter, p.console) {
-        (true, true) => tr!("Remote paste is on: the group's admins may paste here, press Enter, and reach text consoles."),
+        (true, true) => {
+            tr!("Remote paste is on: the group's admins may paste here, press Enter, and reach text consoles.")
+        }
         (true, false) => tr!("Remote paste is on: the group's admins may paste here and press Enter."),
         (false, true) => {
             tr!("Remote paste is on: the group's admins may paste here and reach text consoles, without Enter.")
@@ -1481,13 +1501,18 @@ fn paste_line(p: &control::Paste) -> String {
         line.to_string()
     };
     if p.targets.is_empty() {
-        return tr!("{} Nothing here can paste yet: the desktop connector, the Mac app or the tmux and console helpers do it.", line);
+        return tr!(
+            "{} Nothing here can paste yet: the desktop connector, the Mac app or the tmux and console helpers do it.",
+            line
+        );
     }
     line
 }
 
 fn action_usage() -> &'static str {
-    tr!("cbb action [enable NAME [-by root,phone,computer,watch] [-any-key] [-yes] | disable NAME | off |\n                   add NAME [-by KINDS] [-any-key] [-yes] -- PROGRAM ARGS | remove NAME]")
+    tr!(
+        "cbb action [enable NAME [-by root,phone,computer,watch] [-any-key] [-yes] | disable NAME | off |\n                   add NAME [-by KINDS] [-any-key] [-yes] -- PROGRAM ARGS | remove NAME]"
+    )
 }
 
 /// cbb action: shows this device's quick actions and sets them, as on a
@@ -1580,7 +1605,10 @@ fn cmd_action(g: &Global, args: &[String]) -> Result<()> {
         return Err(Error::msg(why));
     }
     if a.on && rootless::is() && !actions::rights(std::slice::from_ref(&a.name)).is_empty() {
-        return Err(Error::msg(tr!("{} needs a polkit rule, which only root writes; this device is installed without root, so it runs only the actions that need none", a.name)));
+        return Err(Error::msg(tr!(
+            "{} needs a polkit rule, which only root writes; this device is installed without root, so it runs only the actions that need none",
+            a.name
+        )));
     }
     if a.on && !yes {
         print!("{}{}", action_warning(&a), tr!("Type yes to turn it on: "));
@@ -1860,7 +1888,11 @@ fn cmd_update(g: &Global, args: &[String]) -> Result<()> {
     // A rootless install's user owns its files and updates it.
     let root = is_root() || rootless::is();
     let need_root = || {
-        Err(Error::msg(if cfg!(windows) { tr!("run it in a terminal opened as administrator") } else { tr!("run it with sudo") }))
+        Err(Error::msg(if cfg!(windows) {
+            tr!("run it in a terminal opened as administrator")
+        } else {
+            tr!("run it with sudo")
+        }))
     };
     let (dir, work) = update::paths();
     let mut st = if root { update::load_state(&dir)? } else { update::State::default() };
@@ -1969,7 +2001,13 @@ fn cmd_update(g: &Global, args: &[String]) -> Result<()> {
                     Some(f) => {
                         let f = std::path::Path::new(&f);
                         let roots = update::read_roots(f)?;
-                        eprintln!("{}", tr!("cbb: release files are checked against the roots in {}, not the built-in ones (CBB_RELEASE_ROOTS, for tests only)", f.display()));
+                        eprintln!(
+                            "{}",
+                            tr!(
+                                "cbb: release files are checked against the roots in {}, not the built-in ones (CBB_RELEASE_ROOTS, for tests only)",
+                                f.display()
+                            )
+                        );
                         roots
                     }
                     None => cbb_core::release::pinned_roots(),
@@ -2030,7 +2068,13 @@ fn cmd_update(g: &Global, args: &[String]) -> Result<()> {
             _ if !found.newer => log(&tr!("CBB {} is the newest release; this device runs {}.", r.version, v)),
             _ if other.is_some() => {
                 if !timer {
-                    log(&tr!("CBB {} is available; this device runs {}. This copy is updated by {}: {}", r.version, v, update::method_name(&method), other.unwrap_or_default()));
+                    log(&tr!(
+                        "CBB {} is available; this device runs {}. This copy is updated by {}: {}",
+                        r.version,
+                        v,
+                        update::method_name(&method),
+                        other.unwrap_or_default()
+                    ));
                 }
             }
             _ if check => {
@@ -2038,7 +2082,10 @@ fn cmd_update(g: &Global, args: &[String]) -> Result<()> {
                 log(&tr!("CBB {} is available; this device runs {}. To install it: {}", r.version, v, how))
             }
             _ if v == "dev" => {
-                return Err(Error::msg(tr!("this is a development build; cbb update installs {} only over a release", r.version)));
+                return Err(Error::msg(tr!(
+                    "this is a development build; cbb update installs {} only over a release",
+                    r.version
+                )));
             }
             _ if found.failed && timer => {
                 log(&tr!("Skipping {}, which did not start here before; cbb update tries it again.", r.version))
@@ -2195,7 +2242,7 @@ fn core_version() -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{help_short, control, core_version, help, help_all, hint, on_actions, qr, terminal_text};
+    use super::{control, core_version, help, help_all, help_short, hint, on_actions, qr, terminal_text};
 
     /// The short help fits one screen of 80 columns, and every command it
     /// and cbb help advanced name is in cbb help all, which cbb help COMMAND

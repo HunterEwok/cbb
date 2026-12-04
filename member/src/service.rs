@@ -325,7 +325,9 @@ const GROUP_OPS: &[&str] = &[
     "paste_on",
 ];
 /// What the user sees while the device's group files do not open.
-const BROKEN_LIVE: &str = cbb_core::en!("this device's group files (group.cbor and the keys beside it in the service's state directory) do not open, so the service does not start the group; restore them from a backup, or leave the group (cbb leave) and join again");
+const BROKEN_LIVE: &str = cbb_core::en!(
+    "this device's group files (group.cbor and the keys beside it in the service's state directory) do not open, so the service does not start the group; restore them from a backup, or leave the group (cbb leave) and join again"
+);
 
 /// Runs the service until SIGTERM or SIGINT.
 pub fn run(cfg: Config) -> Result<()> {
@@ -861,7 +863,10 @@ impl Service {
                 return Err(Error::msg(why));
             }
             if !set.has(&a.name) && set.own().len() >= actions::MAX_OWN {
-                return Err(Error::msg(cbb_core::en!("this device has {} actions of its user's own already, the most it keeps", actions::MAX_OWN)));
+                return Err(Error::msg(cbb_core::en!(
+                    "this device has {} actions of its user's own already, the most it keeps",
+                    actions::MAX_OWN
+                )));
             }
             a.command.clone()
         } else if actions::PRESETS.contains(&a.name.as_str()) {
@@ -869,7 +874,11 @@ impl Service {
         } else if set.has(&a.name) {
             set.get(&a.name).command // enable or disable keeps it
         } else {
-            return Err(Error::msg(cbb_core::en!("this device has no action {}; the presets are {}, and cbb action add adds your own", format!("{:?}", a.name), actions::PRESETS.join(", "))));
+            return Err(Error::msg(cbb_core::en!(
+                "this device has no action {}; the presets are {}, and cbb action add adds your own",
+                format!("{:?}", a.name),
+                actions::PRESETS.join(", ")
+            )));
         };
         set.set(actions::Action { name: a.name.clone(), on: a.on, by: by.clone(), any_key: a.any_key, command });
         actions::save(&self.state_dir, &set).map_err(|e| e.context(cbb_core::en!("saving the quick actions")))?;
@@ -889,9 +898,16 @@ impl Service {
         let mut set = actions::load(&self.state_dir)?;
         if !set.remove(&h.name) {
             if actions::PRESETS.contains(&h.name.as_str()) {
-                return Err(Error::msg(cbb_core::en!("{} is a preset, which stays; cbb action disable {} turns it off", h.name, h.name)));
+                return Err(Error::msg(cbb_core::en!(
+                    "{} is a preset, which stays; cbb action disable {} turns it off",
+                    h.name,
+                    h.name
+                )));
             }
-            return Err(Error::msg(cbb_core::en!("this device has no action of its user's own named {}", format!("{:?}", h.name))));
+            return Err(Error::msg(cbb_core::en!(
+                "this device has no action of its user's own named {}",
+                format!("{:?}", h.name)
+            )));
         }
         actions::save(&self.state_dir, &set).map_err(|e| e.context(cbb_core::en!("saving the quick actions")))?;
         self.announce_actions();
@@ -1270,7 +1286,8 @@ impl Service {
             console: h.console,
             no_lock_check: h.no_lock_check,
         };
-        remotepaste::save(&self.state_dir, set).map_err(|e| e.context(cbb_core::en!("saving the remote paste settings")))?;
+        remotepaste::save(&self.state_dir, set)
+            .map_err(|e| e.context(cbb_core::en!("saving the remote paste settings")))?;
         (self.log)(&format!(
             "cbb: remote paste is {} here (enter {}, console {}, no lock check {})",
             h.name, set.enter, set.console, set.no_lock_check
@@ -1320,7 +1337,10 @@ impl Service {
         // The device's consent to send its bug reports is the user's at the
         // screen to give or take back, not any program's in the group.
         if !consent_taken(admin, &h.op, || peer::may_take(peer::uid(out), DESKTOP, peer::at_screen_surely)) {
-            return Err(Error::msg(cbb_core::en!("{} answers this device's bug report, which only the user at the screen does", format!("{:?}", h.op))));
+            return Err(Error::msg(cbb_core::en!(
+                "{} answers this device's bug report, which only the user at the screen does",
+                format!("{:?}", h.op)
+            )));
         }
         if !control::needs_admin(h) || admin {
             return Ok(());
@@ -1341,7 +1361,10 @@ impl Service {
                 res
             })
         } else {
-            Err(Error::msg(cbb_core::en!("{} changes the group, so the service takes it only on its admin socket, which only the administrator reaches", format!("{:?}", h.op))))
+            Err(Error::msg(cbb_core::en!(
+                "{} changes the group, so the service takes it only on its admin socket, which only the administrator reaches",
+                format!("{:?}", h.op)
+            )))
         };
         res?;
         (self.log)(&format!("cbb: {} confirmed by the user {user} at the screen", crate::confirm::action(h)));
@@ -1398,7 +1421,10 @@ impl Service {
             let answer = if admin || m.header.op == crate::confirm::OP_CHALLENGE {
                 crate::confirm::answer(&out, &m.header).unwrap_or_else(|e| control::failure(&e))
             } else {
-                control::failure(&Error::msg(cbb_core::en!("{} is taken only on the admin socket, which only the administrator reaches", format!("{:?}", m.header.op))))
+                control::failure(&Error::msg(cbb_core::en!(
+                    "{} is taken only on the admin socket, which only the administrator reaches",
+                    format!("{:?}", m.header.op)
+                )))
             };
             let _ = control::write(&mut out, &answer);
             return;
@@ -1560,8 +1586,9 @@ impl Service {
         let releases = self.releases_here()?;
         let sha = m.header.value.to_ascii_lowercase();
         let now = uptime::wall_ms();
-        let a =
-            releases.file(&sha, now).ok_or_else(|| Error::msg(cbb_core::en!("the release this device holds lists no such file")))?;
+        let a = releases
+            .file(&sha, now)
+            .ok_or_else(|| Error::msg(cbb_core::en!("the release this device holds lists no such file")))?;
         if m.header.part.as_ref().map(|p| p.size) != Some(a.size) {
             return Err(Error::msg(cbb_core::en!("{} is {} bytes, not as said", a.name, a.size)));
         }
@@ -1593,7 +1620,9 @@ impl Service {
         self.started(|| self.live())?.mesh.fetch_release_file(&sha)?;
         let path = releases.path_of(&sha);
         let mut f = std::fs::File::open(&path).context(cbb_core::en!("the file left this device"))?;
-        let size = releases.held(&sha, uptime::wall_ms()).ok_or_else(|| Error::msg(cbb_core::en!("the file left this device")))?;
+        let size = releases
+            .held(&sha, uptime::wall_ms())
+            .ok_or_else(|| Error::msg(cbb_core::en!("the file left this device")))?;
         let reply = |h: Header, payload: Vec<u8>| Message::new(Header { op: "reply".into(), ..h }, payload);
         let part = control::Part { size: size as i64, ..Default::default() };
         control::write(out, &reply(Header { part: Some(part), ..Default::default() }, Vec::new()))?;
@@ -1612,7 +1641,10 @@ impl Service {
 
     /// The signed release this device holds.
     fn releases_here(&self) -> Result<Arc<crate::releases::Releases>> {
-        self.started(|| self.live())?.mesh.releases().ok_or_else(|| Error::msg(cbb_core::en!("this device keeps no release")))
+        self.started(|| self.live())?
+            .mesh
+            .releases()
+            .ok_or_else(|| Error::msg(cbb_core::en!("this device keeps no release")))
     }
 
     /// The folder for the parts of copies on their way, in the state
@@ -1740,7 +1772,8 @@ impl Service {
             // not open.
             op if GROUP_OPS.contains(&op) => {
                 let live = self.started(|| self.live())?;
-                self.live_request(&live, m).unwrap_or_else(|| Err(Error::msg(cbb_core::en!("unknown operation {}", format!("{:?}", op)))))
+                self.live_request(&live, m)
+                    .unwrap_or_else(|| Err(Error::msg(cbb_core::en!("unknown operation {}", format!("{:?}", op)))))
             }
             op => Err(Error::msg(cbb_core::en!("unknown operation {}", format!("{:?}", op)))),
         }

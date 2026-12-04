@@ -84,7 +84,8 @@ fn app_key(dir: &Path) -> Option<cbb_core::secret::Zeroizing<[u8; 32]>> {
 fn wrap(app: &[u8; 32], key: &[u8; 32]) -> Result<Vec<u8>> {
     use aes_gcm::aead::{Aead, KeyInit, Payload};
     let mut nonce = [0u8; 12];
-    getrandom::fill(&mut nonce).map_err(|_| Error::msg(cbb_core::en!("cannot wrap the local key: the system has no randomness")))?;
+    getrandom::fill(&mut nonce)
+        .map_err(|_| Error::msg(cbb_core::en!("cannot wrap the local key: the system has no randomness")))?;
     let boxed = aes_gcm::Aes256Gcm::new(app.into())
         .encrypt(&nonce.into(), Payload { msg: key, aad: WRAP_AAD })
         .map_err(|_| Error::msg(cbb_core::en!("cannot wrap the local key")))?;
@@ -122,7 +123,9 @@ fn write_local(path: &Path, key: &[u8; 32], app: Option<&[u8; 32]>) -> Result<()
             LocalFile { v: 1, sealed, app: false }
         }
     };
-    let data = cbb_core::secret::Zeroizing::new(serde_json::to_vec_pretty(&f).context(cbb_core::en!("cannot encode the local key"))?);
+    let data = cbb_core::secret::Zeroizing::new(
+        serde_json::to_vec_pretty(&f).context(cbb_core::en!("cannot encode the local key"))?,
+    );
     files::write_atomic(path, &data, 0o600)
 }
 
@@ -148,7 +151,10 @@ pub fn local_key(dir: &Path) -> Result<[u8; 32]> {
     }
     let secret = if f.app {
         let Some(app) = app.as_deref() else {
-            return Err(Error::msg(cbb_core::en!("{} is wrapped by the app's key, which the app did not give", path.display())));
+            return Err(Error::msg(cbb_core::en!(
+                "{} is wrapped by the app's key, which the app did not give",
+                path.display()
+            )));
         };
         unwrap_key(app, &f.sealed.secret).ok_or_else(|| {
             Error::msg(cbb_core::en!("{} does not open with the app's key: the key store lost it", path.display()))

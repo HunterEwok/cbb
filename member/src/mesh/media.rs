@@ -78,7 +78,8 @@ pub(super) fn read_limited(r: &mut impl Read, limit: usize) -> Result<In> {
             return Err(Error::msg(cbb_core::en!("a chunk frame is too large")));
         }
         let mut b = vec![0u8; n];
-        r.read_exact(&mut b).map_err(|e| Error::with(cbb_core::en!("the connection broke in the middle of a chunk"), e))?;
+        r.read_exact(&mut b)
+            .map_err(|e| Error::with(cbb_core::en!("the connection broke in the middle of a chunk"), e))?;
         return Ok(In::Chunk(wire::decode_chunk(&b)?));
     }
     let n = frame::length(head, limit.min(frame::LIMIT_MEMBER))
@@ -154,7 +155,11 @@ impl Mesh {
             Some(b) => Some(SealedBlob {
                 k,
                 size: u64::try_from(b.size).map_err(|_| Error::msg(cbb_core::en!("the blob's size is not a size")))?,
-                sha256: b.sha256.as_slice().try_into().map_err(|_| Error::msg(cbb_core::en!("the blob's hash is not 32 bytes")))?,
+                sha256: b
+                    .sha256
+                    .as_slice()
+                    .try_into()
+                    .map_err(|_| Error::msg(cbb_core::en!("the blob's hash is not 32 bytes")))?,
             }),
             None => None,
         };
@@ -196,7 +201,10 @@ impl Mesh {
             return Ok(());
         }
         if blob.size > max {
-            return Err(Error::msg(cbb_core::en!("the images or files are larger than this device takes ({} bytes)", max)));
+            return Err(Error::msg(cbb_core::en!(
+                "the images or files are larger than this device takes ({} bytes)",
+                max
+            )));
         }
         if copies::blob::segments(blob.size).is_none() {
             return Err(Error::msg(cbb_core::en!("the copy's blob has no size a blob has")));
@@ -236,7 +244,11 @@ impl Mesh {
         if let Some(dir) = part.parent() {
             fs::create_dir_all(dir).context(cbb_core::en!("make the folder of the copies' content"))?;
         }
-        let mut f = OpenOptions::new().create(true).append(true).open(part).context(cbb_core::en!("keep the blob being fetched"))?;
+        let mut f = OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(part)
+            .context(cbb_core::en!("keep the blob being fetched"))?;
         // What an earlier fetch left is continued.
         let mut offset = f.metadata().map(|m| m.len()).unwrap_or(0).min(size);
         while offset < size {
@@ -277,7 +289,9 @@ impl Mesh {
     pub fn fetch_release_file(&self, sha: &str) -> Result<()> {
         let r = self.releases().ok_or_else(|| Error::msg(cbb_core::en!("this device keeps no release")))?;
         let now = crate::uptime::wall_ms();
-        let a = r.file(sha, now).ok_or_else(|| Error::msg(cbb_core::en!("the release this device holds lists no such file")))?;
+        let a = r
+            .file(sha, now)
+            .ok_or_else(|| Error::msg(cbb_core::en!("the release this device holds lists no such file")))?;
         if r.held(sha, now).is_some() {
             return Ok(());
         }

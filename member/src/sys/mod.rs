@@ -430,10 +430,18 @@ pub fn run_as(name: &str) -> Result<()> {
     // SAFETY: plain system calls with valid arguments.
     unsafe {
         if libc::setgroups(groups.len() as _, groups.as_ptr()) != 0 {
-            return Err(Error::msg(cbb_core::en!("setting the groups of {}: {}", name, std::io::Error::last_os_error())));
+            return Err(Error::msg(cbb_core::en!(
+                "setting the groups of {}: {}",
+                name,
+                std::io::Error::last_os_error()
+            )));
         }
         if libc::setgid(gid) != 0 {
-            return Err(Error::msg(cbb_core::en!("setting the group of {}: {}", name, std::io::Error::last_os_error())));
+            return Err(Error::msg(cbb_core::en!(
+                "setting the group of {}: {}",
+                name,
+                std::io::Error::last_os_error()
+            )));
         }
         if libc::setuid(uid) != 0 {
             return Err(Error::msg(cbb_core::en!("becoming {}: {}", name, std::io::Error::last_os_error())));
