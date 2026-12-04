@@ -132,6 +132,9 @@ func (f *fakeASC) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case key == "GET /v1/apps/app1/appStoreVersions":
 		var list []any
 		for _, v := range f.versions {
+			if want := q.Get("filter[versionString]"); want != "" && v["versionString"] != want {
+				continue
+			}
 			list = append(list, res("appStoreVersions", v["id"], map[string]any{"versionString": v["versionString"], "appVersionState": v["appVersionState"]}))
 		}
 		data(w, list)
@@ -238,6 +241,11 @@ func (f *fakeASC) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case key == "PATCH /v1/betaBuildLocalizations/BL0":
 		data(w, res("betaBuildLocalizations", "BL0", in.Data.Attributes))
 	case key == "GET /v1/appStoreVersions/v2/appStoreReviewDetail", key == "GET /v1/appStoreVersions/v2/appStoreVersionPhasedRelease":
+		_, _ = fmt.Fprint(w, `{"data":null}`)
+	case key == "POST /v1/appStoreVersionReleaseRequests":
+		f.log = append(f.log, "release "+string(in.Data.Relationships["appStoreVersion"].Data))
+		data(w, res("appStoreVersionReleaseRequests", f.id("rr"), nil))
+	case key == "GET /v1/appStoreVersions/v3/appStoreVersionPhasedRelease":
 		_, _ = fmt.Fprint(w, `{"data":null}`)
 	case key == "GET /v1/reviewSubmissions":
 		data(w, []any{})
@@ -471,5 +479,51 @@ func TestScreenshotGroup(t *testing.T) {
 	b := pngFile(t, filepath.Join(root, "b", "1.png"), 700, 700)
 	if _, err := groupFor(iosSet{"odd", []string{b}}, groups); err == nil || !strings.Contains(err.Error(), "no placement group") {
 		t.Fatalf("no group fits: %v", err)
+	}
+}
+
+// -release releases the approved version of the version code that waits for
+// its developer, everyone at once or by Apple's phased release, and refuses
+// anything else.
+func TestAppStoreRelease(t *testing.T) {
+	f := setupASC(t)
+	root := repoPages(t)
+	f.versions = append(f.versions, map[string]string{"id": "v3", "versionString": "0.6.4", "appVersionState": "PENDING_DEVELOPER_RELEASE"})
+	rel := func(args ...string) error {
+		return appstoreCommand(append([]string{"-root", root, "-release"}, args...))
+	}
+	for _, c := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"-percent", "100"}, "-version-code N and -percent"},
+		{[]string{"-version-code", "604", "-percent", "20"}, "takes no other share"},
+		{[]string{"-version-code", "604", "-percent", "100", "-submit"}, "-version-code and -percent alone"},
+		{[]string{"-version-code", "605", "-percent", "100"}, "holds 0 versions 0.6.5"},
+		{[]string{"-version-code", "609", "-percent", "100"}, "is PREPARE_FOR_SUBMISSION"},
+	} {
+		if err := rel(c.args...); err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Fatalf("%v: %v, want %q", c.args, err, c.want)
+		}
+	}
+	if err := appstoreCommand([]string{"-root", root, "-phased"}); err == nil || !strings.Contains(err.Error(), "-phased goes with -release") {
+		t.Fatalf("-phased alone: %v", err)
+	}
+	f.log = nil
+	if err := rel("-version-code", "604", "-percent", "100", "-dry-run"); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.log) != 0 {
+		t.Fatalf("a dry run wrote: %v", f.log)
+	}
+	if err := rel("-version-code", "604", "-percent", "100", "-phased"); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(f.log, "\n"); got != "POST /v1/appStoreVersionPhasedReleases\nPOST /v1/appStoreVersionReleaseRequests\nrelease {\"id\":\"v3\",\"type\":\"appStoreVersions\"}" {
+		t.Fatalf("calls:\n%s", got)
+	}
+	configWith(t, root, "appstore", "write = true", "write = false")
+	if err := rel("-version-code", "604", "-percent", "100"); err == nil || !strings.Contains(err.Error(), "no first real run") {
+		t.Fatalf("write = false: %v", err)
 	}
 }

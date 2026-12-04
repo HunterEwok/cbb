@@ -3,44 +3,50 @@
 # commit says which stores that release reaches and how. `go run ./tools/stores check`
 # fails when a store is missing or a setting is wrong; the code has no defaults.
 #
+# A release puts its build on each store's own stage: Google Play's testing track,
+# the App Store's version in App Review (from the TestFlight build), RuStore's
+# moderation, AppGallery's version filled in. Release to everyone is one more step,
+# the same for every store, made from that same build: the owner's run of the stores
+# workflow (release), or the release itself where `release` below says so.
+#
 #   enabled          this release reaches the store; reason says why not
-#   write            the owner's first real run passed; until then a published release
-#                    only compares (-dry-run), and the owner runs the first write
-#                    (the stores workflow, first-write)
-#   release          after the store approves: "manual" (a person releases it),
-#                    "at-once", or "staged" (percent of users first)
+#   write            the tool writes to the store; false: a published release only
+#                    compares (-dry-run), and the owner runs the stores workflow's
+#                    first-write
+#   release          release to everyone: "manual" (the owner's step, the stores
+#                    workflow's release), or by the release itself: "at-once", or
+#                    "staged" (percent of users first). Switching it on is the owner's word.
 #   percent          a staged release's share (RuStore: 5, 10, 25, 50 or 75;
 #                    the App Store's staged release is Apple's 7-day phased release)
-#   track            Google Play only: internal, alpha or beta; production only by
-#                    `stores play -promote`, on the owner's word
+#   track            Google Play only: the testing track, internal, alpha or beta
 #   update-priority  Google Play and RuStore: 0 to 5
 
 [play]
 enabled = true
-write = false
+write = true
 track = "internal"
-release = "at-once" # internal testing; production stays the owner's word
+release = "manual"
 update-priority = 0
 
 [rustore]
 enabled = true
-write = false
+write = true
 release = "manual"
 update-priority = 0
 
 [appgallery]
 enabled = true
-write = false
+write = true
 release = "manual"
 
 [harmony]
 enabled = false
-reason = "AppGallery's API for HarmonyOS apps is not confirmed: by hand until a check and a dry run against it pass"
-write = false
+reason = "no HarmonyOS page of its own and no HarmonyOS screenshots yet (the Mac's screenshot command makes them)"
+write = true
 release = "manual"
 
 [appstore]
 enabled = false
-reason = "no Apple Watch screenshots yet, which Apple requires for an app with a watch app"
-write = false
+reason = "no Apple Watch screenshots yet, which Apple requires for an app with a watch app (the Mac's screenshot command makes them)"
+write = true
 release = "manual"

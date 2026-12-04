@@ -13,8 +13,10 @@ package main
 // (the Android app's bundle, or the HarmonyOS app's signed .app from the
 // maintainer's Mac) and, as apps/stores.toml says, submits the version for
 // review: "at-once" released when it passes, "staged" released by phase,
-// "manual" left for a person to submit in AppGallery Connect (the API has no
-// hold after approval). AppGallery parses a package for a few minutes; the
+// "manual" left for the release step, `-release` (release.go), which submits
+// that same version: the Publishing API has no hold after approval and no
+// open testing, so the submission is the release to everyone, as Huawei's
+// "Releasing an App" describes it. AppGallery parses a package for a few minutes; the
 // submission is tried again while it says so. -dry-run reads the app's page
 // and prints what would change.
 //
@@ -71,8 +73,14 @@ func appgalleryCommand(args []string) error {
 	firstWrite := fs.Bool("first-write", false, "write although apps/stores.toml has write = false: the owner's first real run; nothing is submitted for review")
 	pagesOnly := fs.Bool("pages", false, "a dry run of the store page alone, without the package: from main, before a tag")
 	skip := fs.String("skip", "", "stores this run leaves out, comma-separated")
+	release := fs.Bool("release", false, "release to everyone: submit for review the version a release filled in, named by -version-code")
+	versionCode := fs.Int64("version-code", 0, "with -release: the package's version code, as AppGallery holds it")
+	percent := fs.Float64("percent", 0, "with -release: the share of users, 1 to 100 (100: everyone; less: a phased release), always typed")
 	if err := parse(fs, args); err != nil {
 		return err
+	}
+	if *release && (fs.NArg() > 0 || *check || *firstWrite || *pagesOnly) {
+		return usageError("-release takes no package, -check, -first-write or -pages: it submits the version AppGallery has")
 	}
 	if *pagesOnly {
 		if fs.NArg() > 0 || *check || *firstWrite {
@@ -87,6 +95,26 @@ func appgalleryCommand(args []string) error {
 	cfg, err := storeSetting(*root, store)
 	if err != nil {
 		return err
+	}
+	if *release {
+		req := releaseRequest{*versionCode, *percent, *dryRun}
+		if err := releaseCheck(store, cfg, req); err != nil {
+			return err
+		}
+		readOnlyRun = readOnly(false, *dryRun)
+		g, err := newGallery(*key)
+		if err != nil {
+			return err
+		}
+		app, err := g.appID(*pkg)
+		if err != nil {
+			return err
+		}
+		notes, err := reviewerNotes(*root)
+		if err != nil {
+			return err
+		}
+		return g.release(app, req, notes)
 	}
 	readOnlyRun = readOnly(*check, *dryRun)
 	if !readOnlyRun && leftOut(cfg, store, *skip) {
@@ -447,7 +475,7 @@ func (g *gallery) publish(root, app, pkgFile string, pages []galleryPage, cfg st
 		}
 	}
 	if cfg.Release == "manual" {
-		fmt.Println("AppGallery: everything is bound and nothing submitted (release = manual, or the owner's first write): a person submits the version in AppGallery Connect")
+		fmt.Println("AppGallery: everything is bound and nothing submitted (release = manual, or the owner's first write): the release step submits it (stores appgallery -release)")
 		return nil
 	}
 	notes, err := reviewerNotes(root)
@@ -517,6 +545,34 @@ func (g *gallery) plan(app, pkgFile string, pages []galleryPage) error {
 	}
 	fmt.Println("dry run: nothing was written to AppGallery")
 	return nil
+}
+
+// release submits the version a release filled in, once AppGallery's draft
+// holds the package of the version code: to everyone, or by phase to a share.
+func (g *gallery) release(app string, req releaseRequest, remark string) error {
+	var info struct {
+		AppInfo struct {
+			VersionCode  int64  `json:"versionCode"`
+			VersionNum   string `json:"versionNumber"`
+			ReleaseState int    `json:"releaseState"`
+		} `json:"appInfo"`
+	}
+	if _, err := g.call("the app's page", "GET", "/publish/v2/app-info", url.Values{"appId": {app}}, nil, &info); err != nil {
+		return err
+	}
+	if info.AppInfo.VersionCode != req.code {
+		return fmt.Errorf("AppGallery's version being prepared holds version code %d (%s), not %d", info.AppInfo.VersionCode, info.AppInfo.VersionNum, req.code)
+	}
+	cfg := storeConfig{Release: "at-once"}
+	if req.percent < 100 {
+		cfg = storeConfig{Release: "staged", Percent: req.percent}
+	}
+	if req.dryRun {
+		fmt.Printf("would submit AppGallery's version %s (version code %d) for review, released to %v%% of users when it passes\n", info.AppInfo.VersionNum, req.code, req.percent)
+		fmt.Println("dry run: nothing was written to AppGallery")
+		return nil
+	}
+	return g.submit(app, cfg, remark)
 }
 
 // submit asks for review, again while AppGallery still parses the package.

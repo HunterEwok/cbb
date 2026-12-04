@@ -16,9 +16,10 @@ package main
 // whole. The service account needs "Release apps to testing tracks" and, for
 // the page, "Manage store presence". A run first compares the page with
 // Google Play's, has Google Play validate the edit before it commits it, and
-// with -dry-run only prints the difference. Production is `-promote
-// production`, run by a person: the testing track's release moves on, never
-// uploaded again.
+// with -dry-run only prints the difference. Production is the release step
+// (release.go), `-release`: the testing track's release moves on, never
+// uploaded again; run by the owner, or right after the upload when
+// apps/stores.toml's release is "at-once" or "staged".
 
 import (
 	"bytes"
@@ -56,8 +57,7 @@ type playOptions struct {
 	listing        bool
 	bundles        []string
 	cfg            storeConfig
-	write          bool   // false: plan only, writing nothing
-	promote        string // a track to move the testing track's release to
+	write          bool // false: plan only, writing nothing
 }
 
 func playCommand(args []string) error {
@@ -67,9 +67,9 @@ func playCommand(args []string) error {
 	fs.StringVar(&o.pkg, "package", "tools.cbb", "the application id")
 	fs.BoolVar(&o.listing, "listing", true, "send the store page too: texts and pictures")
 	fs.StringVar(&o.root, "root", ".", "the repository, with the store pages")
-	fs.StringVar(&o.promote, "promote", "", "move the release of apps/stores.toml's track to this track (production), by a person's word")
-	percent := fs.Float64("percent", 0, "with -promote: the share of users, 1 to 100 (100: everyone), always typed")
-	versionCode := fs.Int64("version-code", 0, "with -promote: the phone's version code to move, as the testing track has it")
+	release := fs.Bool("release", false, "release to everyone: move the release of apps/stores.toml's track to production")
+	percent := fs.Float64("percent", 0, "with -release: the share of users, 1 to 100 (100: everyone), always typed")
+	versionCode := fs.Int64("version-code", 0, "with -release: the phone's version code to move, as the testing track has it")
 	pages := fs.Bool("pages", false, "a dry run of the store page alone, without bundles: from main, before a tag")
 	check := fs.Bool("check", false, "only sign in and read the app: the key works")
 	dryRun := fs.Bool("dry-run", false, "read Google Play and print what a run would change; write nothing")
@@ -83,8 +83,8 @@ func playCommand(args []string) error {
 		return err
 	}
 	if *pages {
-		if fs.NArg() > 0 || o.promote != "" || *firstWrite {
-			return usageError("-pages compares the store page alone: no bundle, -promote or -first-write")
+		if fs.NArg() > 0 || *release || *firstWrite {
+			return usageError("-pages compares the store page alone: no bundle, -release or -first-write")
 		}
 		*dryRun = true
 	}
@@ -96,19 +96,16 @@ func playCommand(args []string) error {
 	// The command line first, the key after: a wrong line reads no key.
 	switch {
 	case *check:
-	case o.promote != "":
-		if len(o.bundles) > 0 {
-			return usageError("-promote takes no bundle: it moves the release Google Play has")
+	case *release:
+		if len(o.bundles) > 0 || *firstWrite {
+			return usageError("-release takes no bundle and no -first-write: it moves the release Google Play has")
 		}
-		if *versionCode <= 0 || *percent <= 0 || *percent > 100 {
-			return usageError("-promote needs -version-code N and -percent 1 to 100 (100: everyone)")
-		}
-		if !*dryRun && !cfg.Write {
-			return errors.New("play has had no first real run yet (write = false in " + configFile + "): production waits until it has")
+		if err := releaseCheck("play", cfg, releaseRequest{*versionCode, *percent, *dryRun}); err != nil {
+			return err
 		}
 	default:
 		if (len(o.bundles) < 1 && !*pages) || len(o.bundles) > 2 {
-			return usageError("play takes one or two bundles, -check or -promote")
+			return usageError("play takes one or two bundles, -check or -release")
 		}
 		if o.write, err = mayWrite(cfg, "play", *dryRun, *firstWrite); err != nil {
 			return err
@@ -121,8 +118,8 @@ func playCommand(args []string) error {
 	switch {
 	case *check:
 		return c.check(o.pkg)
-	case o.promote != "":
-		return c.promote(o, *versionCode, *percent, !*dryRun)
+	case *release:
+		return c.promote(o, releaseRequest{*versionCode, *percent, *dryRun})
 	}
 	return c.run(o)
 }
@@ -244,17 +241,12 @@ func (c *client) check(pkg string) error {
 }
 
 // playRelease is a track's release as apps/stores.toml's release mode makes it.
+// playRelease is a release of a track: completed for everyone on it, or in
+// progress to percent of its users.
 func playRelease(cfg storeConfig, percent float64) map[string]any {
 	r := map[string]any{"status": "completed"}
-	switch {
-	case cfg.Release == "manual":
-		r["status"] = "draft"
-	case cfg.Release == "staged" || percent > 0:
-		p := cfg.Percent
-		if percent > 0 {
-			p = percent
-		}
-		r["status"], r["userFraction"] = "inProgress", p/100
+	if percent < 100 {
+		r["status"], r["userFraction"] = "inProgress", percent/100
 	}
 	if cfg.UpdatePriority > 0 {
 		r["inAppUpdatePriority"] = cfg.UpdatePriority
@@ -295,7 +287,12 @@ func (c *client) run(o playOptions) error {
 			fmt.Println("Google Play", f)
 		}
 		for _, b := range o.bundles {
-			fmt.Printf("would upload %s to the %s track (release: %s)\n", filepath.Base(b), o.cfg.Track, o.cfg.Release)
+			fmt.Printf("would upload %s to the %s track\n", filepath.Base(b), o.cfg.Track)
+		}
+		if _, ok := autoRelease(o.cfg, 0); ok {
+			fmt.Printf("then release it to everyone by itself (release = %q)\n", o.cfg.Release)
+		} else {
+			fmt.Println("release to everyone stays the owner's step (release = \"manual\")")
 		}
 		committed = true // thrown away here, where a refusal is reported
 		if err := c.call("DELETE", base, nil, "", nil); err != nil {
@@ -331,7 +328,7 @@ func (c *client) run(o playOptions) error {
 	}
 	tracks := []string{o.cfg.Track, "wear:" + o.cfg.Track}
 	for i, code := range codes {
-		release := playRelease(o.cfg, 0)
+		release := playRelease(o.cfg, 100)
 		release["versionCodes"] = []string{fmt.Sprint(code)}
 		if len(relNotes) > 0 {
 			release["releaseNotes"] = relNotes
@@ -350,13 +347,17 @@ func (c *client) run(o playOptions) error {
 	}
 	committed = true
 	fmt.Printf("on Google Play's %s track\n", o.cfg.Track)
+	if r, ok := autoRelease(o.cfg, codes[0]); ok {
+		fmt.Printf("release = %q: releasing version %d to everyone by itself\n", o.cfg.Release, codes[0])
+		return c.promote(o, r)
+	}
 	return nil
 }
 
-// promote moves the newest release of apps/stores.toml's track to another
-// track (production), with its notes: the same bundles Google Play has,
-// never uploaded again.
-func (c *client) promote(o playOptions, code int64, percent float64, write bool) error {
+// promote moves the release of apps/stores.toml's track to production, with
+// its notes: the same bundles Google Play has, never uploaded again.
+func (c *client) promote(o playOptions, req releaseRequest) error {
+	code, percent, write := req.code, req.percent, !req.dryRun
 	edit, err := c.openEdit(o.pkg)
 	if err != nil {
 		return err
@@ -368,10 +369,7 @@ func (c *client) promote(o playOptions, code int64, percent float64, write bool)
 			_ = c.call("DELETE", base, nil, "", nil)
 		}
 	}()
-	rel := playRelease(storeConfig{Release: "at-once"}, 0)
-	if percent < 100 {
-		rel["status"], rel["userFraction"] = "inProgress", percent/100
-	}
+	rel := playRelease(storeConfig{}, percent)
 	// The phone's release, and the watch's with its version code, as the
 	// android job numbers it.
 	for _, f := range []struct {
@@ -407,7 +405,7 @@ func (c *client) promote(o playOptions, code int64, percent float64, write bool)
 				r[k] = v
 			}
 		}
-		to := f.form + o.promote
+		to := f.form + "production"
 		if !write {
 			fmt.Printf("would move version %d from %s to %s, to %v%% of users\n", f.code, from, to, percent)
 			continue

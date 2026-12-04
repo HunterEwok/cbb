@@ -171,6 +171,7 @@ func checkRepo(testsSince string) (problems []string, checked int, err error) {
 	problems = append(problems, checkPlanned(contents)...)
 	problems = append(problems, checkAndroidVersion(contents)...)
 	problems = append(problems, checkSpecVersions(contents)...)
+	problems = append(problems, checkHarmonyVersion(contents)...)
 	problems = append(problems, checkRustPins(contents)...)
 	problems = append(problems, checkReleaseSecrets(contents)...)
 	problems = append(problems, checkAppTranslations(contents)...)

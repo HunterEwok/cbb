@@ -8,14 +8,15 @@
 //	stores check                          the store pages, without a network
 //	stores setting STORE                  apps/stores.toml's word on STORE, for a workflow
 //	stores play [-key KEY.json] PHONE.aab [WEAR.aab]
-//	stores play [-key KEY.json] -promote production [-percent N]
 //	stores rustore [-check] [BUNDLE]
 //	stores appgallery [-check] [-package ID] [PACKAGE]
 //	stores appstore [-check] -version X.Y.Z -build N [-submit]
+//	stores STORE -release -version-code N -percent P   release to everyone
 //
 // apps/stores.toml at the release's tag says, for each store (play, rustore,
 // appgallery, harmony, appstore), whether the release reaches it, whether the
-// tool may write there yet, and what happens once the store approves it; -skip
+// tool writes there, and whether release to everyone is the owner's step
+// (release.go) or the release's own; -skip
 // leaves a store out of one run. The file has no defaults: a store or a
 // setting it lacks is an error. Every store command takes -dry-run, which
 // reads the store and prints what a run would change, writing nothing; a
@@ -24,7 +25,7 @@
 // Each store gets the bundle or build, the texts in every language the pages
 // have, the pictures, the version's "What's new", and is asked to review the
 // version where its API can. What only a person can do (first versions, forms,
-// production on Google Play, RuStore's Aurora OS card, Jolla Harbour) stays in
+// testing stages the APIs do not reach, RuStore's Aurora OS card, Jolla Harbour) stays in
 // the stores' consoles. The keys come from the environment or a file, never
 // from a flag's value, so they stay out of the process list.
 package main
@@ -43,10 +44,11 @@ const usage = `usage:
   stores setting [-root DIR] STORE   (prints and sets in $GITHUB_OUTPUT: enabled=true|false, write=true|false)
   every store command reads apps/stores.toml and takes -dry-run, -first-write and -skip STORE,...
   stores play [-key KEY.json] [-check] [-package ID] [-listing=false] [-root DIR] PHONE.aab [WEAR.aab]
-  stores play [-key KEY.json] -promote production [-percent N] [-root DIR]   (by hand: Google Play's production)
   stores rustore [-check] [-package ID] [-root DIR] [BUNDLE]
   stores appgallery [-check] [-key FILE] [-package tools.cbb|tools.cbb.ark] [-root DIR] [PACKAGE]
   stores appstore [-check] [-bundle-id ID] -version X.Y.Z -build N [-submit] [-root DIR]
+  stores play|rustore|appgallery|appstore -release -version-code N -percent P [-dry-run]   (release to everyone;
+        appgallery -package tools.cbb.ark for HarmonyOS; appstore -percent 100 [-phased])
   keys: play $PLAY_ACCESS_TOKEN or -key; rustore $RUSTORE_KEY_ID, $RUSTORE_KEY;
         appgallery $APPGALLERY_SERVICE_ACCOUNT or -key; appstore $ASC_KEY, $ASC_KEY_ID, $ASC_ISSUER_ID`
 

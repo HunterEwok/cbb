@@ -187,7 +187,7 @@ func playIn(t *testing.T, root, key, track, release string, args ...string) erro
 	t.Helper()
 	if !exists(filepath.Join(root, configFile)) {
 		cfg := strings.Replace(testConfig, `track = "internal"
-release = "at-once"`, fmt.Sprintf("track = %q\nrelease = %q", track, release), 1)
+release = "manual"`, fmt.Sprintf("track = %q\nrelease = %q", track, release), 1)
 		write(t, filepath.Join(root, configFile), cfg)
 	}
 	return playCommand(append([]string{"-key", key, "-root", root}, args...))
@@ -217,7 +217,7 @@ func TestPhoneAndWatch(t *testing.T) {
 	write(t, filepath.Join(notes, "ru-RU", "changelogs", "603.txt"), "Fixes in Russian.\n")
 	write(t, filepath.Join(notes, "en-US", "changelogs", "602.txt"), "An older release.\n")
 
-	if err := playIn(t, root, key, "internal", "at-once", "-listing=false", phone, wear); err != nil {
+	if err := playIn(t, root, key, "internal", "manual", "-listing=false", phone, wear); err != nil {
 		t.Fatal(err)
 	}
 	want := []string{
@@ -249,7 +249,7 @@ func TestPhoneOnlyWithoutNotes(t *testing.T) {
 	dir := t.TempDir()
 	phone := write(t, filepath.Join(dir, "phone.aab"), "phone bundle")
 	write(t, filepath.Join(dir, androidPages, "en-US", "title.txt"), "CBB\n")
-	if err := playIn(t, dir, key, "alpha", "at-once", "-listing=false", phone); err != nil {
+	if err := playIn(t, dir, key, "alpha", "manual", "-listing=false", phone); err != nil {
 		t.Fatal(err)
 	}
 	if _, ok := g.tracks["wear:alpha"]; ok || len(g.tracks) != 1 {
@@ -263,8 +263,8 @@ func TestPhoneOnlyWithoutNotes(t *testing.T) {
 func TestProductionRefused(t *testing.T) {
 	g, key := setup(t)
 	phone := write(t, filepath.Join(t.TempDir(), "phone.aab"), "phone bundle")
-	err := playIn(t, t.TempDir(), key, "production", "at-once", phone)
-	if err == nil || !strings.Contains(err.Error(), "production only by `stores play -promote`") {
+	err := playIn(t, t.TempDir(), key, "production", "manual", phone)
+	if err == nil || !strings.Contains(err.Error(), "production only by the release step") {
 		t.Fatalf("err %v", err)
 	}
 	if len(g.requests) != 0 {
@@ -274,7 +274,7 @@ func TestProductionRefused(t *testing.T) {
 
 func TestGoogleErrorShown(t *testing.T) {
 	_, key := setup(t)
-	err := playIn(t, t.TempDir(), key, "internal", "at-once", "-package", "another.app", "-listing=false", "missing.aab")
+	err := playIn(t, t.TempDir(), key, "internal", "manual", "-package", "another.app", "-listing=false", "missing.aab")
 	if err == nil || !strings.Contains(err.Error(), "opening an edit: 404") {
 		t.Fatalf("err %v", err)
 	}
@@ -302,7 +302,7 @@ func TestPlayListing(t *testing.T) {
 	g.images["en-US/icon"] = []string{sha(t, icon)}
 	g.images["en-US/phoneScreenshots"] = []string{sha(t, shot1)}
 
-	if err := playIn(t, root, key, "internal", "at-once", phone); err != nil {
+	if err := playIn(t, root, key, "internal", "manual", phone); err != nil {
 		t.Fatal(err)
 	}
 	if l := g.listings["en-US"]; l["title"] != "CBB" || l["shortDescription"] != "Short." || l["fullDescription"] != "For the stores." {
@@ -330,7 +330,7 @@ func TestPlayListingNeedsStorePresence(t *testing.T) {
 	g.noPresence = true
 	root := repoPages(t)
 	phone := write(t, filepath.Join(t.TempDir(), "phone.aab"), "phone bundle")
-	err := playIn(t, root, key, "internal", "at-once", phone)
+	err := playIn(t, root, key, "internal", "manual", phone)
 	if err == nil || !strings.Contains(err.Error(), `"Manage store presence"`) || !strings.Contains(err.Error(), "-listing=false") {
 		t.Fatalf("err %v", err)
 	}
@@ -339,23 +339,37 @@ func TestPlayListingNeedsStorePresence(t *testing.T) {
 	}
 }
 
-// apps/stores.toml's release mode and update priority make the track's release.
+// The testing track's release is always complete, with the update priority;
+// apps/stores.toml's release = "at-once" or "staged" then releases it to
+// production by itself, "manual" leaves that to the owner.
 func TestPlayReleaseModes(t *testing.T) {
-	for _, c := range []struct{ cfg, want string }{
-		{"release = \"manual\"", `"status":"draft"`},
-		{"release = \"staged\"\npercent = 10\nupdate-priority = 4", `"inAppUpdatePriority":4,"releaseNotes":[{"language":"en-US","text":"0.6.4 in en-US."},{"language":"ru-RU","text":"0.6.4 in ru-RU."}],"status":"inProgress","userFraction":0.1`},
+	for _, c := range []struct{ cfg, production string }{
+		{"release = \"manual\"\nupdate-priority = 4", ""},
+		{"release = \"at-once\"\nupdate-priority = 4", `"status":"completed","versionCodes":["604"]`},
+		{"release = \"staged\"\npercent = 10\nupdate-priority = 4", `"status":"inProgress","userFraction":0.1,"versionCodes":["604"]`},
 	} {
 		g, key := setup(t)
 		g.nextCode = 604
 		root := repoPages(t)
-		write(t, filepath.Join(root, configFile), strings.Replace(testConfig, "release = \"at-once\"", c.cfg, 1))
+		configWith(t, root, "play", `release = "manual"`, c.cfg)
 		phone := write(t, filepath.Join(t.TempDir(), "phone.aab"), "phone bundle")
 		if err := playIn(t, root, key, "", "", "-listing=false", phone); err != nil {
 			t.Fatal(err)
 		}
 		got, _ := json.Marshal(g.tracks["internal"])
-		if !strings.Contains(string(got), c.want) {
+		if want := `"inAppUpdatePriority":4,"releaseNotes":[{"language":"en-US","text":"0.6.4 in en-US."},{"language":"ru-RU","text":"0.6.4 in ru-RU."}],"status":"completed"`; !strings.Contains(string(got), want) {
 			t.Errorf("%s: track %s", c.cfg, got)
+		}
+		prod, ok := g.tracks["production"]
+		if c.production == "" {
+			if ok {
+				t.Errorf("%s: production %v", c.cfg, prod)
+			}
+			continue
+		}
+		got, _ = json.Marshal(prod)
+		if !strings.Contains(string(got), c.production) {
+			t.Errorf("%s: production %s", c.cfg, got)
 		}
 	}
 }
@@ -383,7 +397,7 @@ func TestPlayDryRun(t *testing.T) {
 	}
 }
 
-// -promote moves the internal track's release, the watch's too, to
+// -release moves the internal track's release, the watch's too, to
 // production: named by its version code, to a typed share, never with
 // write = false.
 func TestPlayPromote(t *testing.T) {
@@ -399,7 +413,7 @@ func TestPlayPromote(t *testing.T) {
 	}
 	g.tracks["internal"], g.tracks["wear:internal"] = rel("604"), rel("1000000604")
 	promote := func(args ...string) error {
-		return playIn(t, root, key, "", "", append([]string{"-promote", "production"}, args...)...)
+		return playIn(t, root, key, "", "", append([]string{"-release"}, args...)...)
 	}
 	for _, c := range []struct {
 		args []string
@@ -447,11 +461,14 @@ func TestPlayPromote(t *testing.T) {
 	}
 	phone := write(t, filepath.Join(t.TempDir(), "phone.aab"), "phone bundle")
 	if err := promote("-version-code", "604", "-percent", "20", phone); err == nil {
-		t.Fatal("-promote took a bundle")
+		t.Fatal("-release took a bundle")
 	}
 	// write = false: production waits for the first real run.
 	write(t, filepath.Join(root, configFile), strings.Replace(testConfig, "[play]\nenabled = true\nwrite = true", "[play]\nenabled = true\nwrite = false", 1))
-	if err := promote("-version-code", "604", "-percent", "20", "-first-write"); err == nil || !strings.Contains(err.Error(), "no first real run") {
+	if err := promote("-version-code", "604", "-percent", "20", "-first-write"); err == nil || !strings.Contains(err.Error(), "no -first-write") {
+		t.Fatalf("err %v", err)
+	}
+	if err := promote("-version-code", "604", "-percent", "20"); err == nil || !strings.Contains(err.Error(), "no first real run") {
 		t.Fatalf("err %v", err)
 	}
 }

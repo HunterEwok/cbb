@@ -268,7 +268,7 @@ func TestCommandLines(t *testing.T) {
 		{"play", "-root", root, "-nope"},
 		{"play", "-root", root, "-key", "k", "a.aab", "b.aab", "c.aab"},
 		{"play", "-root", root, "-key", "k", "-pages", aab},
-		{"play", "-root", root, "-key", "k", "-promote", "production"},
+		{"play", "-root", root, "-key", "k", "-release"},
 		{"rustore", "-root", root, "-nope"},
 		{"rustore", "-root", root, "-check", aab},
 		{"rustore", "-root", root, "-pages", "-check"},

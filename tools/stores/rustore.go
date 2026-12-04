@@ -14,8 +14,12 @@ package main
 // screenshots of each device type the page has (the phone's standing, the
 // tablet's and the TV's lying), uploads the bundle and sends the draft to
 // moderation with apps/stores.toml's update priority. Once it passes, the
-// release mode decides: "manual" waits for a person in RuStore Console,
-// "at-once" goes on sale, "staged" goes to a share of users. Creating a draft
+// release mode decides: "manual" waits (publication type MANUAL) for the
+// release step, `-release`, which publishes that same approved version by
+// the API's "Manual publication" (release.go); "at-once" goes on sale,
+// "staged" goes to a share of users. RuStore's alpha and beta testing are
+// RuStore Console's own: the API neither makes a testing version nor moves
+// one on. Creating a draft
 // replaces one left by an earlier try; -dry-run compares the version on sale. RuStore's API works
 // only once a version is on sale: the first goes up in RuStore Console, as
 // do the Aurora OS RPMs, which the API does not take.
@@ -64,12 +68,30 @@ func rustoreCommand(args []string) error {
 	firstWrite := fs.Bool("first-write", false, "write although apps/stores.toml has write = false: the owner's first real run; the draft stays out of moderation")
 	pages := fs.Bool("pages", false, "a dry run of the store page alone, without the bundle: from main, before a tag")
 	skip := fs.String("skip", "", "stores this run leaves out, comma-separated")
+	release := fs.Bool("release", false, "release to everyone: publish the approved version named by -version-code")
+	versionCode := fs.Int64("version-code", 0, "with -release: the version code RuStore holds approved")
+	percent := fs.Float64("percent", 0, "with -release: the share of users, 5, 10, 25, 50, 75 or 100, always typed")
 	if err := parse(fs, args); err != nil {
 		return err
 	}
 	cfg, err := storeSetting(*root, "rustore")
 	if err != nil {
 		return err
+	}
+	if *release {
+		if fs.NArg() > 0 || *check || *firstWrite || *pages {
+			return usageError("-release takes no bundle, -check, -first-write or -pages: it publishes the version RuStore has")
+		}
+		req := releaseRequest{*versionCode, *percent, *dryRun}
+		if err := releaseCheck("rustore", cfg, req); err != nil {
+			return err
+		}
+		readOnlyRun = readOnly(false, *dryRun)
+		r := &rustore{pkg: *pkg, cfg: cfg}
+		if err := r.signIn(); err != nil {
+			return err
+		}
+		return r.release(req)
 	}
 	if *pages {
 		if fs.NArg() > 0 || *check || *firstWrite {
@@ -90,21 +112,12 @@ func rustoreCommand(args []string) error {
 			return err
 		}
 	}
-	keyID, err := env("RUSTORE_KEY_ID")
-	if err != nil {
-		return err
-	}
-	key, err := env("RUSTORE_KEY")
-	if err != nil {
-		return err
-	}
 	r := &rustore{pkg: *pkg, cfg: cfg, review: !*firstWrite}
-	ttl, err := r.auth(keyID, key)
-	if err != nil {
-		return fmt.Errorf("the token: %w", err)
+	if err := r.signIn(); err != nil {
+		return err
 	}
 	if *check {
-		fmt.Printf("RuStore takes the key: a token for %d seconds.\n", ttl)
+		fmt.Printf("RuStore takes the key: a token for %d seconds.\n", r.ttl)
 		return nil
 	}
 	if !write {
@@ -115,8 +128,95 @@ func rustoreCommand(args []string) error {
 
 type rustore struct {
 	pkg, token string
+	ttl        int
 	cfg        storeConfig
 	review     bool // send the draft to moderation; not on the owner's first write
+}
+
+// signIn gets a token with the key of $RUSTORE_KEY_ID and $RUSTORE_KEY.
+func (r *rustore) signIn() error {
+	keyID, err := env("RUSTORE_KEY_ID")
+	if err != nil {
+		return err
+	}
+	key, err := env("RUSTORE_KEY")
+	if err != nil {
+		return err
+	}
+	if r.ttl, err = r.auth(keyID, key); err != nil {
+		return fmt.Errorf("the token: %w", err)
+	}
+	return nil
+}
+
+// rustoreVersion is one version of RuStore's version list.
+type rustoreVersion struct {
+	VersionID     int64  `json:"versionId"`
+	VersionCode   int64  `json:"versionCode"`
+	VersionStatus string `json:"versionStatus"`
+	PublishType   string `json:"publishType"`
+	TestingType   string `json:"testingType"` // "" (null) for a release version, alpha for an alpha one
+}
+
+// versions lists the app's versions, release and alpha ones, newest first
+// (Getting Application Version Status, filterTestingType=ALL).
+func (r *rustore) versions() ([]rustoreVersion, error) {
+	raw, err := r.call("the versions", "GET", "/public/v1/application/"+r.pkg+"/version?filterTestingType=ALL&page=0&size=100", nil, "")
+	if err != nil {
+		return nil, err
+	}
+	var list struct {
+		Content []rustoreVersion `json:"content"`
+	}
+	if err := json.Unmarshal(raw, &list); err != nil {
+		return nil, fmt.Errorf("the versions: %w", err)
+	}
+	return list.Content, nil
+}
+
+// release publishes the approved version of the version code: its share
+// first (publish-settings, partialValue) when not everyone, then "Manual
+// publication". RuStore publishes only a version it approved whose
+// publication type is manual.
+func (r *rustore) release(req releaseRequest) error {
+	list, err := r.versions()
+	if err != nil {
+		return err
+	}
+	var v *rustoreVersion
+	for i := range list {
+		if list[i].VersionCode == req.code {
+			if v != nil {
+				return fmt.Errorf("RuStore holds two versions of version code %d (%d and %d); publish the one meant in RuStore Console", req.code, v.VersionID, list[i].VersionID)
+			}
+			v = &list[i]
+		}
+	}
+	switch {
+	case v == nil:
+		return fmt.Errorf("RuStore holds no version of version code %d", req.code)
+	case v.VersionStatus != "READY_FOR_PUBLICATION":
+		return fmt.Errorf("RuStore's version %d (version code %d) is %s; only an approved one (READY_FOR_PUBLICATION) is published", v.VersionID, req.code, v.VersionStatus)
+	case v.PublishType != "MANUAL":
+		return fmt.Errorf("RuStore's version %d is published by RuStore itself (%s), not by this step", v.VersionID, v.PublishType)
+	}
+	path := fmt.Sprintf("/public/v1/application/%s/version/%d", r.pkg, v.VersionID)
+	if req.dryRun {
+		fmt.Printf("would publish RuStore's version %d (version code %d) to %v%% of users\n", v.VersionID, req.code, req.percent)
+		fmt.Println("dry run: nothing was written to RuStore")
+		return nil
+	}
+	if req.percent < 100 {
+		body, _ := json.Marshal(map[string]any{"partialValue": req.percent})
+		if _, err := r.call("the share", "POST", path+"/publish-settings", body, "application/json"); err != nil {
+			return err
+		}
+	}
+	if _, err := r.call("the publication", "POST", path+"/publish", nil, ""); err != nil {
+		return err
+	}
+	fmt.Printf("RuStore publishes version %d (version code %d) to %v%% of users\n", v.VersionID, req.code, req.percent)
+	return nil
 }
 
 // answer is the envelope of every RuStore answer.
@@ -232,7 +332,7 @@ func (r *rustore) publish(root, bundle string) error {
 		return err
 	}
 	fmt.Printf("RuStore has version %d for moderation; once it passes: %s.\n", v, map[string]string{
-		"manual": "it waits for a person to publish it in RuStore Console", "at-once": "it goes on sale",
+		"manual": fmt.Sprintf("it waits for the release step (stores rustore -release -version-code %d)", code), "at-once": "it goes on sale",
 		"staged": fmt.Sprintf("it goes to %v%% of users", r.cfg.Percent),
 	}[r.cfg.Release])
 	return nil
@@ -302,20 +402,20 @@ func (r *rustore) plan(root, bundle string) error {
 	}
 	var want map[string]any
 	_ = json.Unmarshal(raw, &want)
-	base := "/public/v1/application/" + r.pkg + "/version"
-	list, err := r.call("the versions", "GET", base+"?versionStatuses=ACTIVE,PARTIAL_ACTIVE&page=0&size=1", nil, "")
+	list, err := r.versions()
 	if err != nil {
 		return err
 	}
-	var versions struct {
-		Content []struct {
-			VersionID int64 `json:"versionId"`
-		} `json:"content"`
+	var v int64
+	for _, c := range list {
+		if c.TestingType == "" && (c.VersionStatus == "ACTIVE" || c.VersionStatus == "PARTIAL_ACTIVE") {
+			v = c.VersionID
+			break
+		}
 	}
-	if err := json.Unmarshal(list, &versions); err != nil || len(versions.Content) == 0 {
-		return fmt.Errorf("the versions: no version on sale in RuStore's answer (%s); the API works only once one is", list)
+	if v == 0 {
+		return errors.New("the versions: no release version on sale in RuStore's list; the API works only once one is")
 	}
-	v := versions.Content[0].VersionID
 	detail, err := r.call("the version on sale", "GET", fmt.Sprintf("/public/v2/application/%s/version/%d", r.pkg, v), nil, "")
 	if err != nil {
 		return err

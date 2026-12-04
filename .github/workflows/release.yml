@@ -1013,7 +1013,8 @@ jobs:
     # a pre-release's version code is the release's too, and Google Play takes each
     # version code once. apps/stores.toml names the testing track and the release mode,
     # and may turn Google Play off; with write = false the job only compares (-dry-run).
-    # Production is the owner's run of stores.yml (stores play -promote), never this job.
+    # Production is the release step: the owner's stores.yml release, or this
+    # job itself when apps/stores.toml says release = "at-once" or "staged".
     if: github.event_name == 'push' && github.ref_type == 'tag' && !contains(github.ref_name, '-')
     needs: [release]
     runs-on: ubuntu-latest

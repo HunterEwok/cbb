@@ -77,12 +77,12 @@ func TestEveryRefusalStopsTheRun(t *testing.T) {
 			t.Errorf("only %d requests", n)
 		}
 	})
-	t.Run("play promote", func(t *testing.T) {
+	t.Run("play release", func(t *testing.T) {
 		refuseEach(t, func() error {
 			g, key := setup(t)
 			g.tracks["internal"] = map[string]any{"releases": []any{map[string]any{"versionCodes": []any{"604"}}}}
 			g.tracks["wear:internal"] = map[string]any{"releases": []any{map[string]any{"versionCodes": []any{"1000000604"}}}}
-			return playIn(t, repoPages(t), key, "", "", "-promote", "production", "-version-code", "604", "-percent", "10")
+			return playIn(t, repoPages(t), key, "", "", "-release", "-version-code", "604", "-percent", "10")
 		})
 	})
 	t.Run("rustore", func(t *testing.T) {
@@ -94,6 +94,10 @@ func TestEveryRefusalStopsTheRun(t *testing.T) {
 		refuseEach(t, func() error {
 			setupRuStore(t)
 			return rustoreCommand([]string{"-root", repoPages(t), "-pages"})
+		})
+		refuseEach(t, func() error {
+			setupRuStore(t)
+			return rustoreCommand([]string{"-root", repoPages(t), "-release", "-version-code", "604", "-percent", "25"})
 		})
 	})
 	t.Run("appgallery", func(t *testing.T) {
@@ -111,6 +115,10 @@ func TestEveryRefusalStopsTheRun(t *testing.T) {
 			setupGallery(t)
 			return appgalleryCommand([]string{"-root", repoPages(t), "-pages"})
 		})
+		refuseEach(t, func() error {
+			setupGallery(t)
+			return appgalleryCommand([]string{"-root", repoPages(t), "-release", "-version-code", "604", "-percent", "20"})
+		})
 	})
 	t.Run("appstore", func(t *testing.T) {
 		refuseEach(t, func() error {
@@ -123,6 +131,11 @@ func TestEveryRefusalStopsTheRun(t *testing.T) {
 		refuseEach(t, func() error {
 			setupASC(t)
 			return appstoreCommand([]string{"-root", repoPages(t), "-pages"})
+		})
+		refuseEach(t, func() error {
+			f := setupASC(t)
+			f.versions = append(f.versions, map[string]string{"id": "v3", "versionString": "0.6.4", "appVersionState": "PENDING_DEVELOPER_RELEASE"})
+			return appstoreCommand([]string{"-root", repoPages(t), "-release", "-version-code", "604", "-percent", "100", "-phased"})
 		})
 	})
 }

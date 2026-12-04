@@ -35,6 +35,18 @@ type fakeRuStore struct {
 	next  int64
 	// requests is every request that arrived, as "METHOD path".
 	requests []string
+	extra    []map[string]any // versions listed before the usual ones
+}
+
+// list is the version list: an approved version waiting for manual
+// publication, the release version on sale, and an alpha version on sale,
+// newest first; extra versions go first.
+func (f *fakeRuStore) list() []map[string]any {
+	return append(append([]map[string]any{}, f.extra...),
+		map[string]any{"versionId": 4100, "versionCode": 604, "versionStatus": "READY_FOR_PUBLICATION", "publishType": "MANUAL", "testingType": nil},
+		map[string]any{"versionId": 4050, "versionCode": 603, "versionStatus": "ACTIVE", "publishType": "MANUAL", "testingType": "alpha"},
+		map[string]any{"versionId": 4000, "versionCode": 602, "versionStatus": "ACTIVE", "publishType": "MANUAL", "testingType": nil},
+	)
 }
 
 func (f *fakeRuStore) ok(w http.ResponseWriter, body any) {
@@ -75,11 +87,11 @@ func (f *fakeRuStore) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	p := strings.TrimPrefix(r.URL.Path, "/public/")
 	switch {
 	case r.Method == "GET" && p == "v1/application/tools.cbb/version":
-		if r.URL.Query().Get("versionStatuses") != "ACTIVE,PARTIAL_ACTIVE" {
+		if r.URL.Query().Get("filterTestingType") != "ALL" {
 			f.ok(w, map[string]any{"content": []any{}})
 			return
 		}
-		f.ok(w, map[string]any{"content": []map[string]any{{"versionId": 4000, "versionStatus": "ACTIVE"}}})
+		f.ok(w, map[string]any{"content": f.list()})
 	case r.Method == "GET" && p == "v2/application/tools.cbb/version/4000":
 		f.ok(w, map[string]any{"versionId": 4000, "appName": "CBB: Connect Beyond Borders", "shortDescription": "Old words", "fullDescription": "How\n• One & two."})
 	case r.Method == "GET" && p == "v2/application/tools.cbb/version/4000/image/screenshot":
@@ -130,6 +142,14 @@ func (f *fakeRuStore) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.ok(w, nil)
 	case r.Method == "POST" && p == "v1/application/tools.cbb/version/4242/aab":
 		f.log = append(f.log, "aab "+file())
+		f.ok(w, nil)
+	case r.Method == "POST" && p == "v1/application/tools.cbb/version/4100/publish-settings":
+		var body map[string]any
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		f.log = append(f.log, fmt.Sprintf("publish-settings %v", body["partialValue"]))
+		f.ok(w, nil)
+	case r.Method == "POST" && p == "v1/application/tools.cbb/version/4100/publish":
+		f.log = append(f.log, "publish 4100")
 		f.ok(w, nil)
 	case r.Method == "POST" && p == "v1/application/tools.cbb/version/4242/commit":
 		f.log = append(f.log, strings.TrimSuffix("commit "+r.URL.RawQuery, " "))
@@ -318,5 +338,65 @@ func assertReadOnly(t *testing.T, requests []string, min int) {
 		if !readsOnly(method, path) {
 			t.Errorf("a read-only run made %s", r)
 		}
+	}
+}
+
+// -release publishes the approved version of the version code, its share
+// first when not everyone, and refuses anything else.
+func TestRuStoreRelease(t *testing.T) {
+	f := setupRuStore(t)
+	root := repoPages(t)
+	rel := func(args ...string) error {
+		return rustoreCommand(append([]string{"-root", root, "-release"}, args...))
+	}
+	for _, c := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"-percent", "100"}, "-version-code N and -percent"},
+		{[]string{"-version-code", "604"}, "-version-code N and -percent"},
+		{[]string{"-version-code", "604", "-percent", "30"}, "5, 10, 25, 50, 75 or 100"},
+		{[]string{"-version-code", "604", "-percent", "100", "cbb.aab"}, "takes no bundle"},
+		{[]string{"-version-code", "605", "-percent", "100"}, "no version of version code 605"},
+		{[]string{"-version-code", "602", "-percent", "100"}, "is ACTIVE; only an approved one"},
+	} {
+		if err := rel(c.args...); err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Fatalf("%v: %v, want %q", c.args, err, c.want)
+		}
+	}
+	f.log, f.requests = nil, nil
+	if err := rel("-version-code", "604", "-percent", "25", "-dry-run"); err != nil {
+		t.Fatal(err)
+	}
+	assertReadOnly(t, f.requests, 2)
+	if strings.Join(f.log, "\n") != "auth 1275328" {
+		t.Fatalf("a dry run wrote: %v", f.log)
+	}
+	f.log = nil
+	if err := rel("-version-code", "604", "-percent", "25"); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(f.log, "\n"); got != "auth 1275328\npublish-settings 25\npublish 4100" {
+		t.Fatalf("calls: %s", got)
+	}
+	f.log = nil
+	if err := rel("-version-code", "604", "-percent", "100"); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(f.log, "\n"); got != "auth 1275328\npublish 4100" {
+		t.Fatalf("calls: %s", got)
+	}
+	f.extra = []map[string]any{{"versionId": 4200, "versionCode": 606, "versionStatus": "READY_FOR_PUBLICATION", "publishType": "INSTANTLY"},
+		{"versionId": 4199, "versionCode": 607, "versionStatus": "READY_FOR_PUBLICATION", "publishType": "MANUAL"},
+		{"versionId": 4198, "versionCode": 607, "versionStatus": "DRAFT", "publishType": "MANUAL"}}
+	if err := rel("-version-code", "606", "-percent", "100"); err == nil || !strings.Contains(err.Error(), "published by RuStore itself") {
+		t.Fatalf("an INSTANTLY version: %v", err)
+	}
+	if err := rel("-version-code", "607", "-percent", "100"); err == nil || !strings.Contains(err.Error(), "two versions of version code 607") {
+		t.Fatalf("two versions: %v", err)
+	}
+	configWith(t, root, "rustore", "write = true", "write = false")
+	if err := rel("-version-code", "604", "-percent", "100"); err == nil || !strings.Contains(err.Error(), "no first real run") {
+		t.Fatalf("write = false: %v", err)
 	}
 }

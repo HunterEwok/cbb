@@ -125,9 +125,11 @@ func (f *fakeGallery) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.ret(w, 0, "success", map[string]any{"appids": []map[string]string{{"key": "CBB", "value": id}}})
 	case "GET /api/publish/v2/app-info":
 		f.log = append(f.log, "app-info")
-		f.ret(w, 0, "success", map[string]any{"languages": []map[string]string{
-			{"lang": "en-US", "appName": "CBB: Connect Beyond Borders", "briefInfo": "Old words", "appDesc": "How\n• One & two.", "introPic": "a.png,b.png"},
-		}})
+		f.ret(w, 0, "success", map[string]any{
+			"appInfo": map[string]any{"versionCode": 604, "versionNumber": "0.6.4", "releaseState": 5},
+			"languages": []map[string]string{
+				{"lang": "en-US", "appName": "CBB: Connect Beyond Borders", "briefInfo": "Old words", "appDesc": "How\n• One & two.", "introPic": "a.png,b.png"},
+			}})
 	case "GET /api/publish/v2/upload-url/for-obs":
 		obj := fmt.Sprintf("obj-%d-%s", len(f.objects)+len(f.log), q.Get("fileName"))
 		f.log = append(f.log, "upload-url "+q.Get("fileName"))
@@ -260,15 +262,14 @@ func TestAppGalleryReleaseModes(t *testing.T) {
 	noWaiting(t)
 	root := repoPages(t)
 	aab := write(t, filepath.Join(t.TempDir(), "cbb.aab"), "bundle")
-	cfg := strings.Replace(testConfig, "[appgallery]\nenabled = true\nwrite = true\nrelease = \"at-once\"", "[appgallery]\nenabled = true\nwrite = true\nrelease = \"manual\"", 1)
-	write(t, filepath.Join(root, configFile), cfg)
+	configWith(t, root, "appgallery", `release = "at-once"`, `release = "manual"`)
 	if err := appgalleryCommand([]string{"-root", root, aab}); err != nil {
 		t.Fatal(err)
 	}
 	if got := strings.Join(f.log, "\n"); strings.Contains(got, "submit") || !strings.Contains(got, "texts ru-RU") {
 		t.Fatalf("manual:\n%s", got)
 	}
-	write(t, filepath.Join(root, configFile), strings.Replace(cfg, "release = \"manual\"", "release = \"staged\"\npercent = 10", 1))
+	configWith(t, root, "appgallery", `release = "at-once"`, "release = \"staged\"\npercent = 10")
 	write(t, filepath.Join(root, storeTexts, "en-US", "reviewer_notes.txt"), "Pair two devices with the QR code on the first screen.\n")
 	if err := appgalleryCommand([]string{"-root", root, aab}); err != nil {
 		t.Fatal(err)
@@ -395,5 +396,53 @@ func TestAppGalleryFirstWriteSubmitsNothing(t *testing.T) {
 	}
 	if got := strings.Join(f.log, "\n"); strings.Contains(got, "submit") || !strings.Contains(got, "bind 5  cbb.aab") {
 		t.Fatalf("calls:\n%s", got)
+	}
+}
+
+// -release submits the version a release filled in, once it holds the
+// named version code: to everyone, or by phase; never with write = false.
+func TestAppGalleryRelease(t *testing.T) {
+	f := setupGallery(t)
+	noWaiting(t)
+	root := repoPages(t)
+	rel := func(args ...string) error {
+		return appgalleryCommand(append([]string{"-root", root, "-release"}, args...))
+	}
+	for _, c := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"-percent", "100"}, "-version-code N and -percent"},
+		{[]string{"-version-code", "604", "-percent", "0"}, "-version-code N and -percent"},
+		{[]string{"-version-code", "604", "-percent", "100", "-pages"}, "takes no package"},
+		{[]string{"-version-code", "605", "-percent", "100"}, "holds version code 604 (0.6.4), not 605"},
+	} {
+		if err := rel(c.args...); err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Fatalf("%v: %v, want %q", c.args, err, c.want)
+		}
+	}
+	f.requests = nil
+	if err := rel("-version-code", "604", "-percent", "100", "-dry-run"); err != nil {
+		t.Fatal(err)
+	}
+	assertReadOnly(t, f.requests, 2)
+	if len(f.submitted) != 0 {
+		t.Fatalf("a dry run submitted: %v", f.submitted)
+	}
+	if err := rel("-version-code", "604", "-percent", "100"); err != nil {
+		t.Fatal(err)
+	}
+	if s := f.submitted[len(f.submitted)-1]; !strings.Contains(s, "releaseType=1") || strings.Contains(s, "phased") {
+		t.Errorf("everyone: %s", s)
+	}
+	if err := rel("-version-code", "604", "-percent", "20"); err != nil {
+		t.Fatal(err)
+	}
+	if s := f.submitted[len(f.submitted)-1]; !strings.Contains(s, "releaseType=3") || !strings.Contains(s, `"phasedReleasePercent":"20.00"`) {
+		t.Errorf("by phase: %s", s)
+	}
+	configWith(t, root, "appgallery", "write = true", "write = false")
+	if err := rel("-version-code", "604", "-percent", "100"); err == nil || !strings.Contains(err.Error(), "no first real run") {
+		t.Fatalf("write = false: %v", err)
 	}
 }

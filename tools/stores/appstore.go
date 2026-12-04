@@ -15,7 +15,11 @@ package main
 // (each file once, by its SHA-256, then a placement per locale and kind of
 // device, in order), chooses the build and, with -submit, sends the version to
 // App Review. A kind of device the pages have no screenshots for keeps what
-// App Store Connect has.
+// App Store Connect has. With release = "manual" the approved version waits
+// ("Manually release this version") for the release step, `-release`
+// (release.go), which releases that same version and build; "at-once" and
+// "staged" (Apple's 7-day phased release) are released by Apple when
+// approved.
 //
 // The key comes from the environment: ASC_KEY (the .p8 text), ASC_KEY_ID and
 // ASC_ISSUER_ID, of a team key with the App Manager role.
@@ -71,12 +75,38 @@ func appstoreCommand(args []string) error {
 	firstWrite := fs.Bool("first-write", false, "write although apps/stores.toml has write = false: the owner's first real run; never with -submit")
 	pages := fs.Bool("pages", false, "a dry run of the store page alone, without a build: from main, before a tag")
 	skip := fs.String("skip", "", "stores this run leaves out, comma-separated")
+	release := fs.Bool("release", false, "release to everyone: release the approved version of -version-code, which waits for its developer")
+	versionCode := fs.Int64("version-code", 0, "with -release: the release's version code (X*10000+Y*100+Z)")
+	percent := fs.Float64("percent", 0, "with -release: 100 (the App Store releases to everyone, or by -phased), always typed")
+	phasedRelease := fs.Bool("phased", false, "with -release: Apple's 7-day phased release")
 	if err := parse(fs, args); err != nil {
 		return err
 	}
 	cfg, err := storeSetting(*root, "appstore")
 	if err != nil {
 		return err
+	}
+	if *phasedRelease && !*release {
+		return usageError("-phased goes with -release")
+	}
+	if *release {
+		if *check || *firstWrite || *submit || *pages || *ver != "" || *build != "" || fs.NArg() > 0 {
+			return usageError("-release takes -version-code and -percent alone: it releases the version App Store Connect holds")
+		}
+		req := releaseRequest{*versionCode, *percent, *dryRun}
+		if err := releaseCheck("appstore", cfg, req); err != nil {
+			return err
+		}
+		readOnlyRun = readOnly(false, *dryRun)
+		a, err := newASC()
+		if err != nil {
+			return err
+		}
+		app, err := a.appID(*bundleID)
+		if err != nil {
+			return err
+		}
+		return a.release(app, req, *phasedRelease)
 	}
 	if *firstWrite && *submit {
 		return usageError("-first-write writes the page and the build and stops: the owner looks at them before App Review does, so no -submit")
@@ -848,6 +878,50 @@ func iosPagesAll(root string) ([]iosListing, error) {
 		pages = append(pages, p)
 	}
 	return pages, nil
+}
+
+// release releases the approved version of the version code, which waits
+// for its developer (PENDING_DEVELOPER_RELEASE), with Apple's phased release
+// first when asked.
+func (a *asc) release(app string, req releaseRequest, phased bool) error {
+	ver := versionName(req.code)
+	versions, _, err := a.list("the versions", "/v1/apps/"+app+"/appStoreVersions", url.Values{"filter[platform]": {"IOS"}, "filter[versionString]": {ver}})
+	if err != nil {
+		return err
+	}
+	if len(versions) != 1 {
+		return fmt.Errorf("App Store Connect holds %d versions %s, not one", len(versions), ver)
+	}
+	v := versions[0]
+	state := v.attr("appVersionState")
+	if state == "" {
+		state = v.attr("appStoreState")
+	}
+	if state != "PENDING_DEVELOPER_RELEASE" {
+		return fmt.Errorf("the App Store's version %s is %s; only an approved one that waits for its developer (PENDING_DEVELOPER_RELEASE) is released", ver, state)
+	}
+	how := "to everyone"
+	if phased {
+		how = "by Apple's 7-day phased release"
+	}
+	if req.dryRun {
+		fmt.Printf("would release the App Store's version %s %s\n", ver, how)
+		fmt.Println("dry run: nothing was written to App Store Connect")
+		return nil
+	}
+	if phased {
+		if err := a.phased(v.ID); err != nil {
+			return err
+		}
+	}
+	if _, err := a.one("the release", "POST", "/v1/appStoreVersionReleaseRequests", map[string]any{
+		"data": map[string]any{"type": "appStoreVersionReleaseRequests",
+			"relationships": map[string]any{"appStoreVersion": rel1("appStoreVersions", v.ID)}},
+	}); err != nil {
+		return err
+	}
+	fmt.Printf("the App Store releases version %s %s\n", ver, how)
+	return nil
 }
 
 // phased turns on Apple's phased release (7 days) for the version, once.

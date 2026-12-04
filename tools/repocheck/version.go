@@ -68,6 +68,43 @@ func checkSpecVersions(files map[string][]byte) []string {
 	return problems
 }
 
+// harmonyApp is the HarmonyOS app's version, which AppGallery reads from
+// its package: the release step names a version by its version code in
+// every store.
+const harmonyApp = "apps/harmony/AppScope/app.json5"
+
+var (
+	harmonyCode = regexp.MustCompile(`"versionCode":\s*(\d+)`)
+	harmonyName = regexp.MustCompile(`"versionName":\s*"([^"]*)"`)
+)
+
+// checkHarmonyVersion checks that the HarmonyOS app carries the last release
+// in CHANGELOG.md, its versionCode X*10000 + Y*100 + Z like the Android
+// apps', so that one version code names the release in every store.
+func checkHarmonyVersion(files map[string][]byte) []string {
+	data, ok := files[harmonyApp]
+	if !ok {
+		return nil
+	}
+	m := released.FindSubmatch(files["CHANGELOG.md"])
+	if m == nil {
+		return []string{"CHANGELOG.md: no released version for " + harmonyApp + " to follow"}
+	}
+	var n [3]int
+	for i := range n {
+		n[i], _ = strconv.Atoi(string(m[i+1]))
+	}
+	var problems []string
+	want := fmt.Sprintf("%d.%d.%d", n[0], n[1], n[2])
+	if name := harmonyName.FindSubmatch(data); name == nil || string(name[1]) != want {
+		problems = append(problems, fmt.Sprintf("%s: versionName is not %q, the last release in CHANGELOG.md", harmonyApp, want))
+	}
+	if code := harmonyCode.FindSubmatch(data); code == nil || string(code[1]) != strconv.Itoa(n[0]*10000+n[1]*100+n[2]) {
+		problems = append(problems, fmt.Sprintf("%s: versionCode is not %d, the last release's (X*10000 + Y*100 + Z)", harmonyApp, n[0]*10000+n[1]*100+n[2]))
+	}
+	return problems
+}
+
 // checkAndroidVersion checks that the Android apps' version is the last
 // release in CHANGELOG.md and that its versionCode is X*10000 + Y*100 + Z,
 // so that the pull request that moves the changes under a new version also

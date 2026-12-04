@@ -294,9 +294,14 @@ Companion workflows outside `ci.yml`:
      `apps/silica/packaging/aurora5/tools.cbb.aurora.spec`, and
      `apps/silica/packaging/sailfish/harbour-cbb.spec`: update `Version:` to `X.Y.Z`
      (`tools/repocheck` checks these against `CHANGELOG.md`).
+   - `apps/harmony/AppScope/app.json5`: `versionName` `X.Y.Z` and `versionCode` the Android one,
+     so one version code names the release in every store's release step (`tools/repocheck`
+     checks both).
    - `apps/android/app/fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`: add the
      release notes F-Droid and Google Play show (at most 500 characters; `tools/repocheck` fails
-     without them).
+     without them), the other locales' for Google Play, RuStore and AppGallery, and
+     `apps/ios/fastlane/metadata/<locale>/changelogs/<versionCode>.txt` for the App Store, written
+     for the Apple apps (`go run ./tools/stores check` fails without them).
 2. Merge the pull request once `ci-ok` and `prcheck` pass.
 3. Tag `main` and push the tag (never build releases on a workstation):
 
@@ -1240,14 +1245,15 @@ as workflow artifacts: `cbb-rustore-aurora-X.Y.Z-32bit.rpm` (armv7hl) and
 
 A published release goes on to every store with a publishing API by itself, through
 `tools/stores` (`go run ./tools/stores` lists its commands), as `apps/stores.toml` at its tag
-says:
+says. It puts the build on each store's own stage; release to everyone is one more step, the same
+for every store and made from that same build ([Release to everyone](#release-to-everyone)):
 
 | Store | Kind | What goes by itself | What stays by hand |
 |---|---|---|---|
-| Google Play | Phone, tablet and TV (one bundle), Wear OS (its own bundle) | Both bundles to the testing track of `apps/stores.toml`, release notes, every locale's texts and each kind of picture; job `google-play` in `release.yml`, at the tag | Production (`stores play -promote`, the owner's run of the `stores` workflow), closed testing's testers, forms |
-| RuStore | Android (phone, tablet, TV) | Bundle, ru-RU texts (and the TV texts), icon, screenshots by device type, "What's new", moderation, update priority; job `rustore` in `published.yml` | The release after moderation while `release = "manual"`, the first version, forms |
+| Google Play | Phone, tablet and TV (one bundle), Wear OS (its own bundle) | Both bundles to the testing track of `apps/stores.toml`, release notes, every locale's texts and each kind of picture; job `google-play` in `release.yml`, at the tag | Closed testing's testers, forms |
+| RuStore | Android (phone, tablet, TV) | Bundle, ru-RU texts (and the TV texts), icon, screenshots by device type, "What's new", moderation, update priority; job `rustore` in `published.yml` | Alpha and beta testing (RuStore Console only: the API neither makes a testing version nor moves one on), the first version, forms |
 | RuStore | Aurora OS, 32-bit and 64-bit | Nothing: no API | Both RPMs in RuStore Console |
-| AppGallery | Android (phone) | Bundle, every locale's texts, icon, phone screenshots, "What's new"; review unless `release = "manual"`; job `appgallery` in `published.yml` | The submission while `release = "manual"`, the first version, forms |
+| AppGallery | Android (phone) | Bundle, every locale's texts, icon, phone screenshots, "What's new"; review unless `release = "manual"`; job `appgallery` in `published.yml` | Open testing (AppGallery Connect only: the Publishing API has none), the first version, forms |
 | AppGallery | HarmonyOS (phone, watch) | Off in `apps/stores.toml` until a check and a dry run against AppGallery pass; then the package, the page of `apps/harmony/store` with the phone's and the watch's screenshots, from the Mac | All of it until then: AppGallery Connect |
 | App Store | iPhone, iPad, Apple Watch | Off in `apps/stores.toml` until the repository has Apple Watch screenshots; then the version, every locale's texts, screenshots by placement group, App Review's notes, TestFlight's "What to Test", the build, App Review; job `app-store` in `published.yml` (`testflight` in `release.yml` uploads the build) | Forms, the review contact, the first submission |
 | F-Droid | Android | Everything: it reads the repository at each tag | |
@@ -1262,30 +1268,52 @@ when a store or a setting is missing or wrong.
 | Setting | Meaning |
 |---|---|
 | `enabled` | The release reaches the store; `reason` says why not. A store that is off fetches nothing, not even the release run's bundle. |
-| `write` | The owner's first real run passed. Until then a published release only compares (`-dry-run`), and the owner makes the first write. |
-| `release` | After the store approves: `manual` (a person releases it in the store's console), `at-once`, or `staged` (`percent` of users first; the App Store's is Apple's 7-day phased release). |
-| `track` | Google Play only: `internal`, `alpha` or `beta`. Production is never a release's: only `stores play -promote`. |
+| `write` | The tool writes to the store. With `false` a published release only compares (`-dry-run`), and the owner makes the first write (`first-write`). |
+| `release` | Release to everyone: `manual`, the owner's step ([Release to everyone](#release-to-everyone)), or made by the release itself, `at-once` or `staged` (`percent` of users first; the App Store's is Apple's 7-day phased release). It ships `manual`; switching it on is the owner's word. |
+| `track` | Google Play only: the testing track, `internal`, `alpha` or `beta`. Production is the release step. |
 | `update-priority` | Google Play's in-app update priority and RuStore's `priorityUpdate`, 0 to 5. |
 
-A store goes from off to on in steps, each the owner's: `check` (the key works), `pages` from
-`main` (the store page alone against the live one, before any tag has the tool), `dry-run` from the
-release's tag (all the release would change), then `first-write` from the same tag, which writes
-the page and the package and asks for no review, so the owner looks at them in the store's console
-before any reviewer does; after it passes, the next release pull request sets `write = true`. The
-`stores` workflow, run by hand, does each of them for one store, with that store's secrets only;
-every command also takes `-check`, `-pages`, `-dry-run`, `-first-write` and `-skip STORE` on a
-computer. `-check`, `-pages` and `-dry-run` work on a store that is off.
+Every store ships on and writing (`write = true`); before the first tag the owner runs the
+`stores` workflow from `main` for `all` stores: `check` (every key works) and `pages` (every store
+page against the live one), and reads the one summary. A store that has to be taken back to
+compare-only gets `write = false`; then `dry-run` from the release's tag shows all the release would
+change, and `first-write` from the same tag writes the page and the package and asks for no review,
+so the owner looks at them in the store's console before any reviewer does. The `stores` workflow
+does each of them for one store or for all of them in one run (store `all`), each store's job with
+that store's secrets only, and writes every store's answer to the run's summary; every command also
+takes `-check`, `-pages`, `-dry-run`, `-first-write` and `-skip STORE` on a computer. `-check`,
+`-pages` and `-dry-run` work on a store that is off.
 
 A read-only run is held to reading in one place, the tool's HTTP transport: it refuses every request
 that is not a read, but for the sign-ins and Google Play's scratch edit (opened, validated and
 deleted, never committed), and the tests check each store's dry run against the requests its
 stand-in received.
 
-Google Play's production is a run of its own, never a release's: `promote-dry-run`, then `promote`,
-from the release's tag, with the phone's version code (the testing track must hold exactly that
-release; the watch's follows as the code plus 1000000000) and the share of users typed, 100 for
-everyone (`stores play -promote production -version-code N -percent P`). It is refused while
-`[play]` has `write = false`.
+### Release to everyone
+
+Every store's release to everyone is the same step, `stores STORE -release -version-code N
+-percent P`: the `stores` workflow's `release-dry-run`, then `release`, from the release's tag, for
+one store or `all` (which takes 100 only). It moves on the version the tag put on the store's stage,
+never a new upload, and follows each store's own process and API:
+
+| Store | The stage the tag puts the build on | The release step |
+|---|---|---|
+| Google Play | The testing track of `apps/stores.toml` | The testing track's release (it must hold exactly version code N; the watch's follows as N plus 1000000000) to production, to P% of users |
+| App Store | The version, from the TestFlight build, through App Review, waiting for its developer ("Manually release this version") | Releases the approved version (`appStoreVersionReleaseRequests`), to everyone (`-percent 100`) or by Apple's 7-day phased release (`-phased`) |
+| RuStore | The version through moderation, publication type manual | Publishes the approved version (`READY_FOR_PUBLICATION`) by the API's "Manual publication", its share first (`publish-settings`, 5 to 75) when not everyone |
+| AppGallery | The version filled in: package, texts, pictures | Submits it for review (the Publishing API has no hold after approval and no open testing), released when it passes: to everyone, or by phase to P% |
+
+The guards are the same for every store: the version is named by its version code, which the
+store must hold where the step expects it; the share is typed; the step is refused while the store
+has `write = false`; and the dry run reads the store and writes nothing. With `release = "at-once"`
+or `"staged"`, the release makes the step itself: Google Play's job moves the track's release to
+production right after the upload, and the App Store, RuStore and AppGallery take the store's own
+automatic release (released when approved). Each path follows the store's own reference: Google
+Play's [tracks](https://developers.google.com/android-publisher/tracks), App Store Connect's
+[release requests](https://developer.apple.com/documentation/appstoreconnectapi/post-v1-appstoreversionreleaserequests),
+RuStore's [manual publication](https://www.rustore.ru/help/en/work-with-rustore-api/api-upload-publication-app/manual-publishing)
+and [publication settings](https://www.rustore.ru/help/en/work-with-rustore-api/api-upload-publication-app/publishing-change-settings),
+and AppGallery's [app-submit](https://developer.huawei.com/consumer/en/doc/development/AppGallery-connect-References/agcapi-app-submit-0000001158245061).
 
 ### The store pages
 
@@ -1428,15 +1456,14 @@ Without these secrets the release has no bundles for Google Play and warns.
 After the draft release exists, the `google-play` job sends both bundles to the testing track
 `apps/stores.toml` names (`internal`) in one edit with `go run ./tools/stores play` (the Google
 Play Developer API): the phone's bundle to that track, the Wear OS app's to the Wear OS form
-factor's own track (`wear:internal`), as the release mode says (`at-once` completed, `staged` to a
-share of testers, `manual` a draft), with the update priority and the release notes of
+factor's own track (`wear:internal`), released to the track's testers, with the update priority and the release notes of
 `apps/android/app/fastlane/metadata/android/<locale>/changelogs/<versionCode>.txt` (the phone's
 version code), and every locale's store page: the texts, and each kind of picture whose files
 differ from Google Play's (by SHA-256), replaced as a whole. Google Play validates the edit before
 it is committed, and an edit that fails is deleted. It skips pre-releases, whose version code is
-the release's too, and never touches production: the owner moves the testing track's release on
-with the `stores` workflow's `promote` (`stores play -promote production -version-code N -percent P`), which
-needs the service account's **Release to production** permission too. Without `CBB_PLAY_SERVICE_ACCOUNT_JSON` it warns and the bundles go up by hand from the
+the release's too. Production is the release step ([Release to everyone](#release-to-everyone)):
+the owner's `stores` workflow `release`, or this job right after the upload when `release` is
+`at-once` or `staged`; it needs the service account's **Release to production** permission too. Without `CBB_PLAY_SERVICE_ACCOUNT_JSON` it warns and the bundles go up by hand from the
 `google-play` artifact. Create the service account once:
 
 1. In Google Cloud Console, in the project `cbb-primary`, enable the **Google Play Android
@@ -1530,7 +1557,8 @@ new version with the ru-RU page's name, descriptions (plain text), "What's new"
 (`ru-RU/changelogs/<versionCode>.txt`), the TV texts and the note for moderators, uploads the
 icon, replaces the screenshots, uploads the bundle and sends the draft to moderation with the
 update priority of `apps/stores.toml`. Once it passes, the release mode decides: `manual` waits
-for a person in RuStore Console, `at-once` goes on sale, `staged` goes to `percent` of users. A
+for the release step ([Release to everyone](#release-to-everyone)), `at-once` goes on sale,
+`staged` goes to `percent` of users. A
 pre-release stays out. RuStore's API works only once a version is
 on sale, and refuses a bundle with a sensitive permission no earlier version had: that version, and
 a release published more than 30 days after its tag, go up by hand in RuStore Console. The Aurora OS
@@ -1598,8 +1626,8 @@ When a release is published, `published.yml` (job `appgallery`) sends the Androi
 artifact (kept for 30 days) of the tag's release run, finds the app by its package name, binds each
 locale's icon and phone screenshots (AppGallery's Android app is a phone app: its API has no tablet
 or TV type), uploads the bundle, and sets each locale's name, descriptions (plain text) and "What's
-new". With `release = "manual"` it stops there and a person submits the version in AppGallery
-Connect (the API has no hold after approval); otherwise it submits it for review with
+new". With `release = "manual"` it stops there and the release step submits the version
+([Release to everyone](#release-to-everyone); the API has no hold after approval); otherwise it submits it for review with
 `reviewer_notes.txt` as the remark, released when it passes (`staged`: AppGallery's phased
 release); while AppGallery still parses the bundle it tries again every two minutes, for twenty.
 A pre-release stays out, and the first version goes up by hand.

@@ -15,8 +15,8 @@ import (
 )
 
 // configFile says, for each store, whether this release reaches it, whether
-// the tool may write there yet, and what happens once the store approves the
-// version. The release pull request edits it, so the tag's commit says what
+// the tool may write there yet, and whether the release to everyone is the
+// owner's step or the release's own (release.go). The release pull request edits it, so the tag's commit says what
 // that release does in each store. No store has a default in the code: a
 // store missing from it, or without a release mode, fails `stores check`.
 const configFile = "apps/stores.toml"
@@ -33,8 +33,10 @@ type storeConfig struct {
 	// published release writes there; until then it only plans (-dry-run),
 	// and a write takes -first-write, run by a person.
 	Write bool `toml:"write"`
-	// Release: what happens once the store approves the version: "manual"
-	// (a person releases it), "at-once", or "staged" (Percent of users first).
+	// Release: the release to everyone of the version the tag put on the
+	// store's stage: "manual" (the owner's release step, `-release`), or
+	// made by the release itself, "at-once" or "staged" (Percent of users
+	// first).
 	Release string  `toml:"release"`
 	Percent float64 `toml:"percent"`
 	// Track: Google Play's track the bundles go to.
@@ -113,7 +115,7 @@ func (c storeConfig) problems(name string, enabledSet bool) []string {
 	}
 	if name == "play" {
 		if !slices.Contains([]string{"internal", "alpha", "beta"}, c.Track) {
-			p = append(p, fmt.Sprintf("[play] track is %q; a release goes to internal, alpha or beta, and production only by `stores play -promote`", c.Track))
+			p = append(p, fmt.Sprintf("[play] track is %q; a release goes to internal, alpha or beta, and production only by the release step (`stores play -release`)", c.Track))
 		}
 	} else if c.Track != "" {
 		p = append(p, fmt.Sprintf("[%s] has a track; only Google Play has tracks", name))

@@ -11,6 +11,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -165,13 +166,34 @@ func writePages(t *testing.T, root string) {
 	write(t, filepath.Join(root, configFile), testConfig)
 }
 
+// configWith writes testConfig with one store's table changed: in the
+// store's lines, old replaced by new.
+func configWith(t *testing.T, root, store, old, new string) {
+	t.Helper()
+	head := "[" + store + "]\n"
+	i := strings.Index(testConfig, head)
+	if i < 0 {
+		t.Fatalf("no [%s] in testConfig", store)
+	}
+	rest := testConfig[i+len(head):]
+	end := strings.Index(rest, "\n[")
+	if end < 0 {
+		end = len(rest)
+	}
+	table := rest[:end]
+	if !strings.Contains(table, old) {
+		t.Fatalf("no %q in [%s]", old, store)
+	}
+	write(t, filepath.Join(root, configFile), testConfig[:i+len(head)]+strings.Replace(table, old, new, 1)+rest[end:])
+}
+
 // testConfig reaches every store and writes there.
 const testConfig = `
 [play]
 enabled = true
 write = true
 track = "internal"
-release = "at-once"
+release = "manual"
 [rustore]
 enabled = true
 write = true
