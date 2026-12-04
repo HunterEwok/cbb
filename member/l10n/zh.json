@@ -859,7 +859,7 @@
  "{} said hello in a form cbb does not read": "{} 发送的问候消息格式无法被 cbb 读取",
  "{} is {}, not of this release of cbb ({}): install both again": "{} 的版本为 {}，不属于当前 cbb 发布版本（{}）：请重新安装两者",
  "cannot find {}": "找不到 {}",
- "cbb does not start {}: {} belongs to user {}, not to root or cbb's user": "cbb 不会启动 {}：{} 属于用户 {}，而非 root 或 cbb 的用户",
+ "cbb does not start {}: {} belongs to another user, not to root or cbb's user": "cbb 不会启动 {}：{} 属于其他用户，而非 root 或 cbb 的用户",
  "cbb does not start {}: others may write to {} {}": "cbb 不会启动 {}：其他用户可写入 {} {}",
  "{} is not a program": "{} 不是程序",
  "cannot open the hub's UDP port": "无法打开中心节点的 UDP 端口",

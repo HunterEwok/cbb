@@ -859,7 +859,7 @@
  "{} said hello in a form cbb does not read": "أرسل {} تحية البدء بصيغة لا يقرؤها cbb",
  "{} is {}, not of this release of cbb ({}): install both again": "{} بإصدار {}، وليس من هذا الإصدار لـ cbb ({}): ثبّت كليهما مجدداً",
  "cannot find {}": "تعذّر العثور على {}",
- "cbb does not start {}: {} belongs to user {}, not to root or cbb's user": "لا يشغّل cbb {}: {} يعود إلى المستخدم {}، وليس إلى root أو مستخدم cbb",
+ "cbb does not start {}: {} belongs to another user, not to root or cbb's user": "لا يشغّل cbb {}: {} يعود إلى مستخدم آخر، وليس إلى root أو مستخدم cbb",
  "cbb does not start {}: others may write to {} {}": "لا يشغّل cbb {}: يمكن للآخرين الكتابة في {} {}",
  "{} is not a program": "{} ليس برنامجاً",
  "cannot open the hub's UDP port": "تعذّر فتح منفذ UDP الخاص بالمحور",

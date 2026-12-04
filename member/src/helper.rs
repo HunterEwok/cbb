@@ -332,7 +332,7 @@ fn trusted(path: &Path) -> Result<PathBuf> {
             let m = std::fs::metadata(p).context(cbb_core::en!("cannot read {}", p.display()))?;
             let uid = m.uid();
             if uid != 0 && uid != euid && Some(uid) != exe_owner {
-                return Err(Error::msg(cbb_core::en!("cbb does not start {}: {} belongs to user {}, not to root or cbb's user", real.display(), what, uid)));
+                return Err(Error::msg(cbb_core::en!("cbb does not start {}: {} belongs to another user, not to root or cbb's user", real.display(), what)));
             }
             if m.mode() & 0o022 != 0 {
                 return Err(Error::msg(cbb_core::en!("cbb does not start {}: others may write to {} {}", real.display(), what, p.display())));

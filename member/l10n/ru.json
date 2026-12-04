@@ -859,7 +859,7 @@
  "{} said hello in a form cbb does not read": "{} прислал приветствие в непонятном для cbb формате",
  "{} is {}, not of this release of cbb ({}): install both again": "{} имеет версию {}, а не версию этого выпуска cbb ({}): переустановите оба",
  "cannot find {}": "не удалось найти {}",
- "cbb does not start {}: {} belongs to user {}, not to root or cbb's user": "cbb не запускает {}: {} принадлежит пользователю {}, а не root или пользователю cbb",
+ "cbb does not start {}: {} belongs to another user, not to root or cbb's user": "cbb не запускает {}: {} принадлежит другому пользователю, а не root или пользователю cbb",
  "cbb does not start {}: others may write to {} {}": "cbb не запускает {}: другие пользователи могут записывать в {} {}",
  "{} is not a program": "{} не является программой",
  "cannot open the hub's UDP port": "не удалось открыть UDP-порт хаба",
