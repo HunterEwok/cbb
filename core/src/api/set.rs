@@ -35,7 +35,7 @@ use crate::records::set::{Added, Outcome, Refused};
 use crate::records::{DeviceId, Key, KeyHash, Record, RecordId, RecordSet, Recovery, State};
 
 /// The error a key without the signature gives: the call asks for it.
-const NEEDS_SIGNATURE: &str = "a signature is needed";
+const NEEDS_SIGNATURE: &str = crate::en!("a signature is needed");
 
 /// A signature the caller made in an earlier round.
 #[derive(Deserialize)]
@@ -60,11 +60,14 @@ impl Asked {
     fn new(public: Vec<u8>, sigs: &[Sig]) -> core::result::Result<Asked, Refusal> {
         let mut map = BTreeMap::new();
         for s in sigs {
-            let d = b64_32(&s.digest)
-                .ok_or_else(|| refuse(Code::Request, Error::msg("A signature's digest is not 32 bytes in base64.")))?;
+            let d = b64_32(&s.digest).ok_or_else(|| {
+                refuse(Code::Request, Error::msg(crate::en!("A signature's digest is not 32 bytes in base64.")))
+            })?;
             let der = if s.sig.len() == 64 {
                 p256::ecdsa::Signature::from_slice(&s.sig)
-                    .map_err(|_| refuse(Code::Request, Error::msg("A signature is not a P-256 signature.")))?
+                    .map_err(|_| {
+                        refuse(Code::Request, Error::msg(crate::en!("A signature is not a P-256 signature.")))
+                    })?
                     .to_der()
                     .as_bytes()
                     .to_vec()
@@ -109,7 +112,7 @@ impl ExternalKey for Held {
     fn sign_digest(&self, digest: &[u8; 32]) -> Result<Vec<u8>> {
         use p256::ecdsa::signature::hazmat::PrehashSigner as _;
         let sig: p256::ecdsa::Signature =
-            self.0.sign_prehash(digest).map_err(|_| Error::msg("cannot sign with the recovery key"))?;
+            self.0.sign_prehash(digest).map_err(|_| Error::msg(crate::en!("cannot sign with the recovery key")))?;
         Ok(sig.to_der().as_bytes().to_vec())
     }
 }
@@ -125,18 +128,22 @@ fn b64_32(s: &str) -> Option<[u8; 32]> {
 }
 
 fn record_id(s: &str) -> core::result::Result<RecordId, Refusal> {
-    b64_32(s).map(RecordId).ok_or_else(|| refuse(Code::Request, Error::msg("A record ID is not 32 bytes in base64.")))
+    b64_32(s)
+        .map(RecordId)
+        .ok_or_else(|| refuse(Code::Request, Error::msg(crate::en!("A record ID is not 32 bytes in base64."))))
 }
 
 fn key_hash(s: &str) -> core::result::Result<KeyHash, Refusal> {
-    b64_32(s).map(KeyHash).ok_or_else(|| refuse(Code::Request, Error::msg("A key hash is not 32 bytes in base64.")))
+    b64_32(s)
+        .map(KeyHash)
+        .ok_or_else(|| refuse(Code::Request, Error::msg(crate::en!("A key hash is not 32 bytes in base64."))))
 }
 
 fn es256(public: &[u8]) -> core::result::Result<Key, Refusal> {
     let k = Key::es256(public.to_vec());
     match k.check() {
         Ok(crate::records::key::KeyCheck::Good) => Ok(k),
-        _ => Err(refuse(Code::Request, Error::msg("A key is not a P-256 public key (SEC1, 65 bytes)."))),
+        _ => Err(refuse(Code::Request, Error::msg(crate::en!("A key is not a P-256 public key (SEC1, 65 bytes).")))),
     }
 }
 
@@ -156,14 +163,14 @@ impl SetArgs {
             None => Ok(None),
             Some(l) => <[u8; 32]>::try_from(l.as_slice())
                 .map(|a| Some(Zeroizing::new(a)))
-                .map_err(|_| refuse(Code::Request, Error::msg("The local key is not 32 bytes."))),
+                .map_err(|_| refuse(Code::Request, Error::msg(crate::en!("The local key is not 32 bytes.")))),
         }
     }
 
     fn open(&self) -> core::result::Result<RecordSet, Refusal> {
         let local = self.local()?;
         crate::setfile::load(&self.set, local.as_deref())
-            .map_err(|e| refuse(Code::Saved, e.context("The group's set file could not be read.")))
+            .map_err(|e| refuse(Code::Saved, e.context(crate::en!("The group's set file could not be read."))))
     }
 
     fn save(&self, set: &RecordSet) -> core::result::Result<Value, Refusal> {
@@ -217,9 +224,9 @@ fn new(a: NewArgs) -> core::result::Result<Vec<u8>, Refusal> {
     let root = es256(&a.root)?;
     let k2 = Key::new(crate::records::key::ALG_SLH_DSA, a.recovery2.clone());
     let recovery = Recovery::new(es256(&a.recovery)?, k2)
-        .ok_or_else(|| refuse(Code::Request, Error::msg("The recovery key is not a valid pair.")))?;
+        .ok_or_else(|| refuse(Code::Request, Error::msg(crate::en!("The recovery key is not a valid pair."))))?;
     if root == recovery.k1 {
-        return Err(refuse(Code::Request, Error::msg("The root key and the recovery key must differ.")));
+        return Err(refuse(Code::Request, Error::msg(crate::en!("The root key and the recovery key must differ."))));
     }
     let set = RecordSet::new(root, recovery);
     let sa = SetArgs { set: Vec::new(), local: a.local };
@@ -479,7 +486,7 @@ impl WriteKind {
                         _ => {
                             return Err(refuse(
                                 Code::Request,
-                                Error::msg("An admin key needs admin_kind: watch, computer or phone."),
+                                Error::msg(crate::en!("An admin key needs admin_kind: watch, computer or phone.")),
                             ));
                         }
                     };
@@ -505,15 +512,18 @@ impl WriteKind {
                 hubs: hubs
                     .iter()
                     .map(|h| {
-                        fixed::<16>(h)
-                            .map(DeviceId)
-                            .ok_or_else(|| refuse(Code::Request, Error::msg("A device ID is not 16 bytes in base64.")))
+                        fixed::<16>(h).map(DeviceId).ok_or_else(|| {
+                            refuse(Code::Request, Error::msg(crate::en!("A device ID is not 16 bytes in base64.")))
+                        })
                     })
                     .collect::<core::result::Result<_, _>>()?,
                 seen: Vec::new(),
             },
             WriteKind::Ack { .. } | WriteKind::Checkpoint => {
-                return Err(refuse(Code::Request, Error::msg("This record is not written as a plain record.")));
+                return Err(refuse(
+                    Code::Request,
+                    Error::msg(crate::en!("This record is not written as a plain record.")),
+                ));
             }
         })
     }
@@ -553,7 +563,7 @@ fn written(
         Err(_) if !wanted.is_empty() => {
             Ok(json(Value::Object(Map::from_iter([("sign".into(), Value::Array(wanted))]))))
         }
-        Err(e) => Err(refuse(Code::Body, e.context("The record could not be written."))),
+        Err(e) => Err(refuse(Code::Body, e.context(crate::en!("The record could not be written.")))),
         Ok((set, recs, mut extra)) => {
             let st = set.state();
             let mut m = view(&set, &st);
@@ -722,16 +732,16 @@ fn change(a: ChangeArgs) -> core::result::Result<Vec<u8>, Refusal> {
     let st = set.state();
     let secret = Zeroizing::new(
         <[u8; 32]>::try_from(a.recovery_secret.as_slice())
-            .map_err(|_| refuse(Code::Request, Error::msg("The recovery secret is not 32 bytes.")))?,
+            .map_err(|_| refuse(Code::Request, Error::msg(crate::en!("The recovery secret is not 32 bytes."))))?,
     );
     let (k1, k2) = crate::records::pq::recovery_keys(&secret).map_err(|e| refuse(Code::Request, e))?;
     let k1 = Held(p256::ecdsa::SigningKey::from(k1));
     if Key::es256(k1.public()) != set.recovery().k1 || k2.key() != set.recovery().k2 {
-        return Err(refuse(Code::Request, Error::msg("This recovery sheet is not the group's.")));
+        return Err(refuse(Code::Request, Error::msg(crate::en!("This recovery sheet is not the group's."))));
     }
     let root = Asked::new(a.new_root.clone(), &a.sigs)?;
     let Kind::Device(device) = a.device.kind()? else {
-        return Err(refuse(Code::Request, Error::msg("The new root's device must be a device record.")));
+        return Err(refuse(Code::Request, Error::msg(crate::en!("The new root's device must be a device record."))));
     };
     let out: Vec<KeyHash> = a.leave_out.iter().map(|k| key_hash(k)).collect::<core::result::Result<_, _>>()?;
     let w = if a.over_waiting {
@@ -775,7 +785,7 @@ fn standing(a: StandingArgs) -> core::result::Result<Vec<u8>, Refusal> {
         .peer
         .as_slice()
         .try_into()
-        .map_err(|_| refuse(Code::Request, Error::msg("The peer's key is not 65 bytes.")))?;
+        .map_err(|_| refuse(Code::Request, Error::msg(crate::en!("The peer's key is not 65 bytes."))))?;
     let own = crate::format::KeyHash(Key::es256(a.own).hash().0);
     let (name, device, reason) = match crate::peer::standing(&set.state(), &own, &peer) {
         Standing::Member(d) => ("member", Some(b64_value(&d.0)), None),

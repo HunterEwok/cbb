@@ -77,17 +77,17 @@ func tmuxPaste(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 	}
 	text := "cbb-bench-" + g.run
 
-	r.Do(p+"T1-off-by-default", func() error {
+	r.Case(p+"T1-off-by-default", func() error {
 		return refused("", text, "remote paste is off on this device")
 	})
 	// Root's tmux is held to the console's rule.
-	r.Do(p+"T6-console-not-allowed", func() error {
+	r.Case(p+"T6-console-not-allowed", func() error {
 		if _, err := Run(ctx, b, "cbb paste-receive on", ""); err != nil {
 			return err
 		}
 		return refused("", text, "did not allow consoles")
 	})
-	r.Do(p+"T6-no-client", func() error {
+	r.Case(p+"T6-no-client", func() error {
 		if _, err := Run(ctx, b, "cbb paste-receive on -console", ""); err != nil {
 			return err
 		}
@@ -109,7 +109,7 @@ func tmuxPaste(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 	}) != nil {
 		return
 	}
-	r.Do(p+"paste", func() error {
+	r.Case(p+"paste", func() error {
 		if err := eventually(ctx, timeout, func() error {
 			msg, err := paste("", text+"-pasted")
 			if err == nil && msg != "" {
@@ -121,7 +121,7 @@ func tmuxPaste(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		}
 		return inPane(text + "-pasted")
 	})
-	r.Do(p+"type", func() error {
+	r.Case(p+"type", func() error {
 		msg, err := paste("-type", text+"-typed")
 		if err == nil && msg != "" {
 			err = fmt.Errorf("refused: %s", strings.TrimSpace(msg))
@@ -132,7 +132,7 @@ func tmuxPaste(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		return inPane(text + "-typed")
 	})
 	// T7: a member that is no admin cannot paste.
-	r.Do(p+"T7-not-admin", func() error {
+	r.Case(p+"T7-not-admin", func() error {
 		_, err := Run(ctx, member, "cbb paste -on "+id, text+"-member")
 		if err == nil {
 			return errors.New("a member that is no admin pasted")
@@ -140,7 +140,7 @@ func tmuxPaste(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		return nil
 	})
 	// T9: at most one paste a second from one sender.
-	r.Do(p+"T9-rate", func() error {
+	r.Case(p+"T9-rate", func() error {
 		if _, err := paste("", text+"-first"); err != nil {
 			return err
 		}
@@ -157,14 +157,14 @@ func tmuxPaste(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		}
 		return nil
 	})
-	r.Do(p+"T6-line-break", func() error {
+	r.Case(p+"T6-line-break", func() error {
 		return refused("", "true\n"+text, "the text has a line break, which may run what comes before it")
 	})
-	r.Do(p+"T6-enter-not-allowed", func() error {
+	r.Case(p+"T6-enter-not-allowed", func() error {
 		return refused("-enter", text, "takes pastes without Enter only")
 	})
 	// With Enter allowed, a pasted command runs in the pane's shell.
-	r.Do(p+"enter", func() error {
+	r.Case(p+"enter", func() error {
 		if _, err := Run(ctx, b, "cbb paste-receive on -console -enter", ""); err != nil {
 			return err
 		}
@@ -190,7 +190,7 @@ func tmuxPaste(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 	})
 	// T10: an escape sequence and bytes that are not UTF-8 never reach the
 	// keys; the rest of the text does.
-	r.Do(p+"T10-cleaned", func() error {
+	r.Case(p+"T10-cleaned", func() error {
 		if _, err := Run(ctx, b, "tmux send-keys -t cbb C-u", ""); err != nil {
 			return err
 		}
@@ -212,7 +212,7 @@ func tmuxPaste(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 	})
 	// T13: with the admin and the target apart, the paste and its result
 	// go through an admin both reach.
-	r.Do(p+"T13-through-a-member", func() error {
+	r.Case(p+"T13-through-a-member", func() error {
 		// A command goes only through the group's hubs, the root and the
 		// admins (docs/protocol.md, section 15): the member in between is
 		// made one.
@@ -222,7 +222,7 @@ func tmuxPaste(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		if err := cut(ctx, admin, b); err != nil {
 			return err
 		}
-		defer heal(ctx, admin, b)
+		defer func() { _ = heal(ctx, admin, b) }()
 		if _, err := Run(ctx, b, "tmux send-keys -t cbb C-u", ""); err != nil {
 			return err
 		}
@@ -238,7 +238,7 @@ func tmuxPaste(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		return inPane(text + "-routed")
 	})
 	// An admin turns remote paste off there from afar.
-	r.Do(p+"off-from-afar", func() error {
+	r.Case(p+"off-from-afar", func() error {
 		if _, err := Run(ctx, admin, "cbb paste-receive off -on "+id, ""); err != nil {
 			return err
 		}
@@ -246,7 +246,7 @@ func tmuxPaste(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 	})
 	// T14: off on every device at once; only the device's own user turns
 	// it on again.
-	r.Do(p+"T14-off-all", func() error {
+	r.Case(p+"T14-off-all", func() error {
 		if _, err := Run(ctx, b, "cbb paste-receive on -console", ""); err != nil {
 			return err
 		}

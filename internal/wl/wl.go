@@ -83,7 +83,7 @@ func Connect() (*Display, error) {
 func (d *Display) Close() error {
 	d.mu.Lock()
 	for _, fd := range d.fds {
-		unix.Close(fd)
+		_ = unix.Close(fd)
 	}
 	d.fds = nil
 	d.mu.Unlock()
@@ -146,7 +146,7 @@ func (r *Request) Uint(v uint32) *Request {
 
 // String appends a string.
 func (r *Request) String(s string) *Request {
-	r.buf = binary.NativeEndian.AppendUint32(r.buf, uint32(len(s)+1))
+	r.buf = binary.NativeEndian.AppendUint32(r.buf, uint32(len(s)+1)) //nolint:gosec // G115: Wayland's message word holds a 16-bit size and a 16-bit opcode; strings far below 4 GiB
 	r.buf = append(r.buf, s...)
 	r.buf = append(r.buf, 0)
 	for len(r.buf)%4 != 0 {
@@ -288,7 +288,7 @@ func (d *Display) handleBuffered() (bool, error) {
 	for len(d.rbuf) >= 8 {
 		id := binary.NativeEndian.Uint32(d.rbuf)
 		word := binary.NativeEndian.Uint32(d.rbuf[4:])
-		size, op := int(word>>16), uint16(word)
+		size, op := int(word>>16), uint16(word) //nolint:gosec // G115: Wayland's message word holds a 16-bit size and a 16-bit opcode; strings far below 4 GiB
 		if size < 8 {
 			return handled, errors.New("wayland: bad event size")
 		}
@@ -413,6 +413,6 @@ func (r *Registry) Find(iface string) (Global, bool) {
 func (r *Registry) Bind(g Global, max uint32, h Handler) uint32 {
 	v := min(g.Version, max)
 	id := r.d.NewID(h)
-	r.d.Send(r.id, 0, (&Request{}).Uint(g.Name).String(g.Interface).Uint(v).Uint(id))
+	_ = r.d.Send(r.id, 0, (&Request{}).Uint(g.Name).String(g.Interface).Uint(v).Uint(id))
 	return id
 }

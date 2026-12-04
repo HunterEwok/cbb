@@ -7,14 +7,73 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
+- A refused command says what to do: when a computer refuses a paste, a quick action, sync,
+  mute or a hub command, every app and `cbb` name the device and the setting to turn on there,
+  in the user's language, and the device's own words go to the log (`why` in `result`, the
+  catalogue in the error reference).
+- The refusing computer's Mac or tray app shows a refusal its user can lift with **Allow**, and
+  once as a notification with the same button.
+- The Mac and tray apps' Advanced settings have **Paste from other devices** with **Enter and
+  line breaks**, and **Can be made a hub**: the group's admins may then make the computer a hub
+  while sync away from home is off there (`cbb global hub allow`, `computer.hub_allow`).
+- The main device may leave its group while other devices remain: after a second question that
+  names them, it removes every other device, the devices connected then learn it at once and
+  stop syncing, and the others keep the group until each one leaves it (`cbb leave -force`, and
+  the same question in every app).
+- The Mac app names the project's own forwarder, cbb.tools, with a seal and a line on what it
+  does with the traffic, in place of its address; another forwarder shows the address it was
+  set with.
+- The main device takes an admin's rights back and keeps the device in the group: **Remove admin
+  rights** in the apps, `cbb admin -revoke <name>` on a computer.
+- The device list says which actions this device may take on each device now, so the apps show
+  only the buttons that work (the app API's `Device.actions`).
 - The phone apps offer **Send as a secret**: beside **Send** in the Share menu for a text, and in
   the menu of a long press on the app's icon (Aurora OS: in the share menu).
 - The apps and `cbb status` show a device that two admins admitted differently: it stays blocked
   until the main device admits it itself, removes it, or removes one of the two admins.
 - The push service keeps several connections to Apple's and Google's push services, so pushes
   of different groups never wait on each other; each address has one push with them at a time.
+- `exceptions.toml` lists every place that steps around one of the repository's own checks
+  (skipped tests, allowed lints, linters turned off, advisories let through, dependencies held
+  back, workarounds), each with a reason and a review date; `repocheck` fails on one it does
+  not list or whose date has passed.
+- CI runs `golangci-lint` (`errcheck`, `errorlint`, `exhaustive`, `bodyclose`, `gosec` G115) on
+  the Go code, with every finding fixed; the service, forwarder, tunnel and VLESS tests fail on
+  a leaked goroutine (`goleak`); and the nightly run mutation-tests the Go readers of network
+  and clipboard input with `gremlins`.
+- The push service signs its posts to UnifiedPush distributors with a VAPID key (RFC 8292,
+  `cbb-push -vapid-key`, kept encrypted by `systemd-creds`), and `keys.json` can list the key's
+  public half (`use` `vapid`, `release-sign -vapid`).
+- R8 shrinks the Android apps' release builds, renaming and rewriting nothing: the libraries'
+  unused code leaves the APKs and bundles, and the unused Conscrypt library is gone: the phone
+  app's APK is 44% smaller, the watch's 78%. CI scans the release APKs with MobSF and fails on a
+  finding of high severity that `exceptions.toml` does not list; `docs/testing.md` has the app's
+  MASVS self-check.
 
 ### Changed
+- `cbb`, `cbb-helper`, the installers and the tray app choose the language one way: `CBB_LANG`,
+  then the locale, then the system's language, then English. `cbb` shows the service's and the
+  core's messages and errors in that language too, and no output mixes two languages.
+- A rootless install's `cbb` and its service name the control socket in an error by the runtime
+  directory (`$XDG_RUNTIME_DIR/cbb/control.sock`) when the session sets none, not by the user's
+  number.
+- An invitation says the time it is valid until as a date, `2026-12-09 14:00`.
+- This device always comes first among the tiles; arranging the tiles no longer moves it. The
+  Mac, iPhone and iPad apps label it **This device**.
+- The Mac, iPhone, iPad and Apple Watch apps are the reference for every other client
+  (docs/apps.md, "The reference apps"): tiles of one height with their role on them, in two sizes
+  chosen by the space or fixed in the View menu; **At home** and **Away from home** switches; a
+  device card that shows only the buttons that work, **Remove admin rights** and **Stop being a
+  hub** once taken; muting for an hour, 8 hours, until tomorrow or until turned back on; **Why it
+  does not sync** on the main screen while something is wrong, no longer in Settings.
+- The iPhone's Settings keep **Push notifications** and a link to the iOS notification settings
+  on the main page; the switches for each kind of event and **Relay and forwarder** are among the
+  advanced settings. The Mac's settings follow the iPhone's.
+- The Mac app is in the Dock and Command-Tab while its window is open; the View menu chooses the
+  layout (Command-1 to Command-3) and the tile size, Command-N adds a device, Command-F finds one
+  and Delete removes the selected one.
+- Every device on the Apple Watch opens its card, with the iPhone's admin and hub actions, which
+  the watch asks the iPhone to do.
 - On OpenWrt the installer and `cbb update` download with curl, which the install command now
   adds first (`apk add curl`): the system's `uclient-fetch` gives up on GitHub's release
   downloads. Without curl, `get.sh` says so at once. The first install on OpenWrt no longer
@@ -92,6 +151,13 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- The Mac app checks the answer of sync, mute and unmute sent to another device, and says when
+  the device refused it, instead of saying it was done.
+- The iPhone sheets for adding a device, recovery, invitations and pasting fill to their edges.
+- The Mac app's language menu listed every language twice, and its settings sheet grew past the
+  window once the advanced settings were on; the device tiles cut off the row of their marks.
+- On a Mac an admin action confirmed each time asks once, with Touch ID or the password: the
+  service no longer refuses the confirmation it checks right after the prompt.
 - On the iPhone and iPad, the main device and the admins see **Add a device** and the other
   admin buttons again when the app opened before it had read the group.
 - A crash report the person allows is sent: the builds carry the bug robot's key, which was

@@ -121,7 +121,13 @@ import java.util.concurrent.atomic.AtomicReference
  */
 class LiveGroup(private val context: Context, private val file: File = defaultFile(context)) {
     /** A computer refused a command this phone sent it, for the reason it gave. */
-    class CommandRefused(val reason: String) : Exception(reason)
+    /**
+     * A device refused a command (docs/protocol.md, section 15): why is the
+     * catalogue's word the app gives advice for (docs/reference/errors.md,
+     * "Refused commands"), empty for one it does not know; reason is the
+     * device's own text, for the log; device is its ID in hex.
+     */
+    class CommandRefused(val reason: String, val why: String = "", val device: String = "") : Exception(if (why.isEmpty()) reason else "$why: $reason")
 
     /** The device a command or a fetch needs is not connected, nor is a hub that passes it on. */
     class NotConnected(message: String, cause: Throwable? = null) : Exception(message, cause)
@@ -148,8 +154,11 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     /** The app's folder holds a group made before 0.6, which this version no longer runs (D-126). */
     class Before06 : Exception("this group was made before 0.6: make a new group")
 
+    /** The main device's leave without removingAll while the group has [others]. */
+    class RootLeaves(val others: List<String>, cause: Throwable? = null) : Exception("group/root_leaves", cause)
+
     class Failure(val kind: Kind, cause: Throwable? = null) : Exception(kind.name, cause) {
-        enum class Kind { UNREACHABLE, NOT_CONFIRMED, NO_NETWORK, TIMED_OUT, TOO_MANY_WRONG_CODES, NOT_ADMIN, NO_COMPUTERS, NO_SCREEN, NO_WINDOW, TWO_WINDOWS, NO_GROUP, ROOT_LEAVES, HUB_UNREACHABLE, ONLY_ROOT }
+        enum class Kind { UNREACHABLE, NOT_CONFIRMED, NO_NETWORK, TIMED_OUT, TOO_MANY_WRONG_CODES, NOT_ADMIN, NO_COMPUTERS, NO_SCREEN, NO_WINDOW, TWO_WINDOWS, NO_GROUP, HUB_UNREACHABLE, ONLY_ROOT }
     }
 
     /** A device of the group, as the screens show it: a computer, or this phone. */
@@ -1062,17 +1071,28 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
      * group"): the engine stops and deletes the group's files, and the
      * phone deletes its keys, its member key among them, and the tunnel's
      * settings; the sync mode and the other settings stay. The phone joins
-     * again as a new device. The root leaves only when the group has no
-     * other device. The group keeps listing the phone until an admin
-     * removes it.
+     * again as a new device. The main device leaves alone, or with
+     * [removingAll] by removing every other device first, a watch too,
+     * signed with its root key after the fingerprint; the engine refuses it
+     * otherwise and names the others ([RootLeaves]). Gives the devices
+     * removed that were not connected: they keep the group until each one
+     * leaves it. The group keeps listing a phone that was no main device
+     * until an admin removes it.
      */
-    fun leave() {
+    suspend fun leave(removingAll: Boolean = false): List<String> {
         if (!hasGroup && !before06) throw Failure(Failure.Kind.NO_GROUP)
+        var missed = emptyList<String>()
         if (hasGroup) {
+            val l = GroupLeave(remove_all = removingAll)
             try {
-                call(Request(group_leave = GroupLeave()))
+                if (removingAll) {
+                    val left = asking(R.string.reason_leave_remove_all) { call(Request(group_leave = l)).group_leave }
+                    missed = left?.removed.orEmpty().filter { it !in left?.reached.orEmpty() }
+                } else {
+                    withContext(Dispatchers.IO) { call(Request(group_leave = l)) }
+                }
             } catch (e: Engine.Failure) {
-                if (e.code == "group/root_leaves") throw Failure(Failure.Kind.ROOT_LEAVES, e)
+                if (e.code == "group/root_leaves") throw RootLeaves(e.error.details.split("\n").filter { it.isNotEmpty() }, e)
                 throw e
             }
         }
@@ -1103,6 +1123,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         Log.i(TAG, "this phone left its group: its keys and the group's files are deleted")
         // A new member key for the next group: the engine opens again on it.
         open()
+        return missed
     }
 
     /** Gives a device another name (docs/protocol.md, section 10): its record again, signed with this phone's root or admin key. */
@@ -1126,7 +1147,10 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             try {
                 call(Request(away_serve = AwayServe(device = id.decodeHex(), on = true)))
             } catch (e: Engine.Failure) {
-                if (e.code == "commands/not_done") throw CommandRefused(e.error.details.ifEmpty { e.error.message })
+                if (e.code == "commands/not_done" || e.code.startsWith("command/")) {
+                    val word = e.code.removePrefix("command/").takeIf { e.code.startsWith("command/") && it != "refused" } ?: ""
+                    throw CommandRefused(e.error.details.ifEmpty { e.error.message }, word, id)
+                }
                 throw e
             }
         }
@@ -1155,7 +1179,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         when (r?.status) {
             CommandStatus.DONE -> {}
             CommandStatus.FAILED_TO_REACH -> throw NotConnected(r.reason.ifEmpty { "the device is not connected" })
-            else -> throw CommandRefused(r?.reason?.ifEmpty { null } ?: "refused")
+            else -> throw CommandRefused(r?.reason?.ifEmpty { null } ?: "refused", r?.why.orEmpty(), device)
         }
     }
 

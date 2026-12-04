@@ -126,13 +126,13 @@ pub fn load(dir: &Path) -> Result<Settings> {
     match std::fs::read(dir.join(SETTINGS_FILE)) {
         Ok(b) => serde_json::from_slice(&b).context(SETTINGS_FILE),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Settings::default()),
-        Err(e) => Err(Error::with(format!("cannot read {}", dir.join(SETTINGS_FILE).display()), e)),
+        Err(e) => Err(Error::with(cbb_core::en!("cannot read {}", dir.join(SETTINGS_FILE).display()), e)),
     }
 }
 
 /// Writes the settings to dir.
 pub fn save(dir: &Path, s: &Settings) -> Result<()> {
-    let mut b = serde_json::to_vec_pretty(s).context("cannot encode the quick actions")?;
+    let mut b = serde_json::to_vec_pretty(s).context(cbb_core::en!("cannot encode the quick actions"))?;
     b.push(b'\n');
     files::write_atomic(&dir.join(SETTINGS_FILE), &b, 0o600)
 }
@@ -142,7 +142,10 @@ pub fn parse_kinds(s: &str) -> Result<Vec<String>> {
     let mut out: Vec<String> = Vec::new();
     for k in s.split(',').map(str::trim).filter(|k| !k.is_empty()) {
         if !KINDS.contains(&k) {
-            return Err(Error::msg(format!("{k:?} is not a kind of admin: root, phone, computer or watch")));
+            return Err(Error::msg(cbb_core::en!(
+                "{} is not a kind of admin: root, phone, computer or watch",
+                format!("{:?}", k)
+            )));
         }
         if !out.iter().any(|x| x == k) {
             out.push(k.to_string());
@@ -214,22 +217,30 @@ impl Signer {
 }
 
 /// Why the action a, as this device's user set it, may not run for the
-/// signer s, or None, with the full member's words.
-pub fn check(a: &Action, s: &Signer) -> Option<String> {
+/// signer s, or None, with the full member's words and the refusal's word
+/// (`cbb_core::wire::why`).
+pub fn check(a: &Action, s: &Signer) -> Option<(&'static str, String)> {
+    use cbb_core::wire::why;
     let n = &a.name;
     if !a.on {
-        return Some(format!(
-            "the action {n} is off on this device; its user turns it on there with {}cbb action enable {n}",
-            crate::rootless::sudo()
+        return Some((
+            why::ACTION_OFF,
+            format!(
+                "the action {n} is off on this device; its user turns it on there with {}cbb action enable {n}",
+                crate::rootless::sudo()
+            ),
         ));
     }
     if !a.by.is_empty() && !s.kinds().iter().any(|k| a.by.iter().any(|b| b == k)) {
-        return Some(format!("this device runs {n} only for {}", a.by.join(", ")));
+        return Some((why::ACTION_NOT_FOR_YOU, format!("this device runs {n} only for {}", a.by.join(", "))));
     }
     if hardware_by_default(n) && !a.any_key && !s.in_hardware() {
-        return Some(format!(
-            "this device runs {n} only for admins whose keys are in hardware, and the sender's key is in a file; its user allows that with {}cbb action enable {n} -any-key",
-            crate::rootless::sudo()
+        return Some((
+            why::ACTION_KEY_IN_FILE,
+            format!(
+                "this device runs {n} only for admins whose keys are in hardware, and the sender's key is in a file; its user allows that with {}cbb action enable {n} -any-key",
+                crate::rootless::sudo()
+            ),
         ));
     }
     None
@@ -266,15 +277,17 @@ pub fn run(name: &str) -> std::result::Result<(), Failure> {
         .map(|d| format!("{d}/{tool}"))
         .find(|p| Path::new(p).exists());
     let Some(bin) = bin else {
-        return Err(Failure::Failed(Error::msg(format!(
-            "this system has no {tool}, so CBB cannot {name} it; the action needs systemd's logind"
+        return Err(Failure::Failed(Error::msg(cbb_core::en!(
+            "this system has no {}, so CBB cannot {} it; the action needs systemd's logind",
+            tool,
+            name
         ))));
     };
     let out = Command::new(&bin)
         .args(args)
         .stdin(std::process::Stdio::null())
         .output()
-        .map_err(|e| Failure::Failed(Error::with(format!("cannot run {bin}"), e)))?;
+        .map_err(|e| Failure::Failed(Error::with(cbb_core::en!("cannot run {}", bin), e)))?;
     if out.status.success() {
         return Ok(());
     }
@@ -299,7 +312,7 @@ fn run_in_test(dir: &Path, name: &str) -> std::result::Result<(), Failure> {
         .append(true)
         .open(dir.join("ran"))
         .and_then(|mut f| std::io::Write::write_all(&mut f, format!("{name}\n").as_bytes()));
-    noted.map_err(|e| Failure::Failed(Error::with("cannot note the action", e)))
+    noted.map_err(|e| Failure::Failed(Error::with(cbb_core::en!("cannot note the action"), e)))
 }
 
 /// Whether systemctl's words say that polkit said no.
@@ -341,9 +354,9 @@ pub fn grant(root: &Path, on: &[String]) -> Result<PathBuf> {
         if ids.is_empty() {
             return Ok(PathBuf::new());
         }
-        return Err(Error::msg(
-            "polkit is not installed here, so logind lets no service reboot this device; install polkit (polkitd, or policykit-1 on older systems) and turn the action on again",
-        ));
+        return Err(Error::msg(cbb_core::en!(
+            "polkit is not installed here, so logind lets no service reboot this device; install polkit (polkitd, or policykit-1 on older systems) and turn the action on again"
+        )));
     }
     // The old polkit has the local authority and no rules directory.
     let js = rules.exists() || !pkla.parent().is_some_and(Path::exists);
@@ -352,13 +365,13 @@ pub fn grant(root: &Path, on: &[String]) -> Result<PathBuf> {
     if ids.is_empty() {
         match std::fs::remove_file(&path) {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
-                return Err(Error::with(format!("cannot remove {}", path.display()), e));
+                return Err(Error::with(cbb_core::en!("cannot remove {}", path.display()), e));
             }
             _ => return Ok(path),
         }
     }
     let dir = path.parent().unwrap();
-    std::fs::create_dir_all(dir).map_err(|e| Error::with(format!("cannot create {}", dir.display()), e))?;
+    std::fs::create_dir_all(dir).map_err(|e| Error::with(cbb_core::en!("cannot create {}", dir.display()), e))?;
     files::write_atomic(&path, data.as_bytes(), 0o644)?;
     Ok(path)
 }
@@ -424,7 +437,7 @@ pub fn append(dir: &Path, e: Entry) -> Result<()> {
     if es.len() > LOG_SIZE {
         es.drain(..es.len() - LOG_SIZE);
     }
-    let b = serde_json::to_vec(&es).context("cannot encode the action log")?;
+    let b = serde_json::to_vec(&es).context(cbb_core::en!("cannot encode the action log"))?;
     files::write_atomic(&dir.join(LOG_FILE), &b, 0o600)
 }
 
@@ -433,7 +446,7 @@ pub fn read_log(dir: &Path) -> Result<Vec<Entry>> {
     match std::fs::read(dir.join(LOG_FILE)) {
         Ok(b) => serde_json::from_slice(&b).context(LOG_FILE),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
-        Err(e) => Err(Error::with(format!("cannot read {}", dir.join(LOG_FILE).display()), e)),
+        Err(e) => Err(Error::with(cbb_core::en!("cannot read {}", dir.join(LOG_FILE).display()), e)),
     }
 }
 
@@ -454,15 +467,21 @@ mod tests {
         let phone = Signer { role: "phone".into(), store: "hardware".into(), ..Default::default() };
         let file_pc = Signer { role: "member".into(), store: "file".into(), ..Default::default() };
         let root = Signer { root: true, role: "phone".into(), store: "hardware".into() };
-        assert!(check(&Action { name: REBOOT.into(), ..Default::default() }, &phone).unwrap().contains("is off"));
+        let off = check(&Action { name: REBOOT.into(), ..Default::default() }, &phone).unwrap();
+        assert_eq!(off.0, cbb_core::wire::why::ACTION_OFF);
+        assert!(off.1.contains("is off"));
         assert_eq!(check(&on(REBOOT), &phone), None);
-        assert!(check(&on(REBOOT), &file_pc).unwrap().contains("keys are in hardware"));
+        let file = check(&on(REBOOT), &file_pc).unwrap();
+        assert_eq!(file.0, cbb_core::wire::why::ACTION_KEY_IN_FILE);
+        assert!(file.1.contains("keys are in hardware"));
         assert_eq!(check(&Action { any_key: true, ..on(REBOOT) }, &file_pc), None);
         assert_eq!(check(&on(RESTART), &file_pc), None, "restart takes keys in files");
         let by_root = Action { by: vec!["root".into()], ..on(RESTART) };
-        assert!(check(&by_root, &phone).unwrap().contains("only for root"));
+        let not_for = check(&by_root, &phone).unwrap();
+        assert_eq!(not_for.0, cbb_core::wire::why::ACTION_NOT_FOR_YOU);
+        assert!(not_for.1.contains("only for root"));
         assert_eq!(check(&by_root, &root), None);
-        assert!(check(&on(SHUTDOWN), &file_pc).unwrap().contains("keys are in hardware"));
+        assert!(check(&on(SHUTDOWN), &file_pc).unwrap().1.contains("keys are in hardware"));
         assert_eq!(check(&on(LOCK), &file_pc), None);
         assert_eq!(check_own("backup", &["/usr/local/bin/backup".into()]), None);
         assert!(check_own(LOCK, &["/bin/true".into()]).unwrap().contains("is a preset"));

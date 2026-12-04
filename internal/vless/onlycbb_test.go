@@ -34,7 +34,7 @@ func newOutside(t *testing.T) *outside {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { pc.Close() })
+	t.Cleanup(func() { _ = pc.Close() })
 	o.udp = pc.LocalAddr().(*net.UDPAddr).AddrPort()
 	go func() {
 		b := make([]byte, 2048)
@@ -44,14 +44,14 @@ func newOutside(t *testing.T) *outside {
 				return
 			}
 			o.packets.Add(1)
-			pc.WriteToUDPAddrPort([]byte("the internet"), from)
+			_, _ = pc.WriteToUDPAddrPort([]byte("the internet"), from)
 		}
 	}()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { ln.Close() })
+	t.Cleanup(func() { _ = ln.Close() })
 	o.tcp = ln.Addr().(*net.TCPAddr).AddrPort()
 	go func() {
 		for {
@@ -60,8 +60,8 @@ func newOutside(t *testing.T) *outside {
 				return
 			}
 			o.streams.Add(1)
-			c.Write([]byte("the internet\n"))
-			c.Close()
+			_, _ = c.Write([]byte("the internet\n"))
+			_ = c.Close()
 		}
 	}()
 	return o
@@ -91,14 +91,14 @@ func hostile(t *testing.T, l tunnel.VLESS, network xnet.Network, host string, po
 			t.Fatal(err)
 		}
 		addr = pc.LocalAddr().(*net.UDPAddr).AddrPort()
-		pc.Close()
+		_ = pc.Close()
 	} else {
 		ln, err := net.Listen("tcp", "127.0.0.1:0")
 		if err != nil {
 			t.Fatal(err)
 		}
 		addr = ln.Addr().(*net.TCPAddr).AddrPort()
-		ln.Close()
+		_ = ln.Close()
 	}
 	in := &dokodemo.Config{
 		RewriteAddress:  xnet.NewIPOrDomain(xnet.ParseAddress(host)),
@@ -109,7 +109,7 @@ func hostile(t *testing.T, l tunnel.VLESS, network xnet.Network, host string, po
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { inst.Close() })
+	t.Cleanup(func() { _ = inst.Close() })
 	return addr
 }
 
@@ -123,10 +123,10 @@ func packetBack(t *testing.T, to netip.AddrPort) string {
 		if err != nil {
 			t.Fatal(err)
 		}
-		conn.Write([]byte("a packet"))
-		conn.SetReadDeadline(time.Now().Add(500 * time.Millisecond))
+		_, _ = conn.Write([]byte("a packet"))
+		_ = conn.SetReadDeadline(time.Now().Add(500 * time.Millisecond))
 		n, err := conn.Read(b)
-		conn.Close()
+		_ = conn.Close()
 		if err == nil {
 			return string(b[:n])
 		}
@@ -143,8 +143,8 @@ func lineBack(t *testing.T, to netip.AddrPort) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer c.Close()
-	c.Write([]byte("a line\n"))
+	defer func() { _ = c.Close() }()
+	_, _ = c.Write([]byte("a line\n"))
 	b := make([]byte, 13)
 	n, _ := io.ReadAtLeast(c, b, 7)
 	return string(b[:n])

@@ -77,7 +77,7 @@ func (fd *feed) entriesString(ctx context.Context, seq int, relayKeys []string, 
 		return "", err
 	}
 	now := time.Now()
-	entriesBody, err := json.Marshal(release.Entries{V: 1, Type: release.TypeEntries, Seq: uint64(seq), TimeMS: now.UnixMilli(),
+	entriesBody, err := json.Marshal(release.Entries{V: 1, Type: release.TypeEntries, Seq: uint64(seq), TimeMS: now.UnixMilli(), //nolint:gosec // G115: a positive test sequence number
 		ExpiresMS: now.Add(30 * 24 * time.Hour).UnixMilli(), Forwarders: []release.EntryForwarder{},
 		Relays: []release.EntryRelay{{Name: projectRelay, Endpoints: endpoints}}})
 	if err != nil {
@@ -230,7 +230,7 @@ func projectRelayFollows(ctx context.Context, r *Report, f *Fleet, timeout time.
 	}) != nil {
 		return
 	}
-	r.Do("fleet/W48-new-key", func() error {
+	r.Case("fleet/W48-new-key", func() error {
 		// The relay starts again with a new key, which the members take
 		// once the lists name it, without being asked; they reach each
 		// other only through it.
@@ -256,7 +256,7 @@ func projectRelayFollows(ctx context.Context, r *Report, f *Fleet, timeout time.
 		}
 		return syncs(ctx, g, members[2], members[1], "with the relay's new key", 2*timeout)
 	})
-	r.Do("fleet/W48-moved", func() error {
+	r.Case("fleet/W48-moved", func() error {
 		// The relay moves to another address with its key, its old one
 		// no longer answering: the members find it where the newest entry
 		// points say, and keep it.
@@ -267,7 +267,7 @@ func projectRelayFollows(ctx context.Context, r *Report, f *Fleet, timeout time.
 		if err := in.block(ctx, relayPublic, ""); err != nil {
 			return err
 		}
-		defer in.unblock(ctx, relayPublic, "")
+		defer func() { _ = in.unblock(ctx, relayPublic, "") }()
 		if err := imports(3, []string{k2}, []string{relayName2 + ":8765"}); err != nil {
 			return err
 		}

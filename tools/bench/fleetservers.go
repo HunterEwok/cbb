@@ -159,7 +159,7 @@ func obfuscation(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 	}) != nil {
 		return
 	}
-	r.Do("fleet/W18-not-away", func() error {
+	r.Case("fleet/W18-not-away", func() error {
 		if _, err := Run(ctx, hub, a.hubCmd(hubPublic, a.fwdKey, "-no-vless"), ""); err != nil {
 			return err
 		}
@@ -199,12 +199,12 @@ func obfuscation(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 	}) != nil {
 		return
 	}
-	r.Do("fleet/W35-direct", func() error { return a.in.noWireGuard(ctx) })
-	r.Do("fleet/W35-forwarder", func() error {
+	r.Case("fleet/W35-direct", func() error { return a.in.noWireGuard(ctx) })
+	r.Case("fleet/W35-forwarder", func() error {
 		if err := a.in.block(ctx, hubPublic, "udp"); err != nil {
 			return err
 		}
-		defer a.in.unblock(ctx, hubPublic, "udp")
+		defer func() { _ = a.in.unblock(ctx, hubPublic, "udp") }()
 		if err := cutOff(ctx, c, wait); err != nil {
 			return err
 		}
@@ -241,7 +241,7 @@ func twoGroupsAway(ctx context.Context, r *Report, f *Fleet, timeout time.Durati
 		return
 	}
 	wait := 3 * time.Minute
-	r.Do("fleet/W33-each-syncs", func() error {
+	r.Case("fleet/W33-each-syncs", func() error {
 		for _, c := range []*Device{ca, cb} {
 			if err := connected(ctx, c, wait); err != nil {
 				return err
@@ -260,12 +260,12 @@ func twoGroupsAway(ctx context.Context, r *Report, f *Fleet, timeout time.Durati
 		}
 		return err
 	})
-	r.Do("fleet/W33-apart", func() error {
+	r.Case("fleet/W33-apart", func() error {
 		h, err := forgeHostOn(ctx, f, a.away, ca, cb)
 		if err != nil {
 			return err
 		}
-		defer a.start(context.WithoutCancel(ctx), ca)
+		defer func() { _ = a.start(context.WithoutCancel(ctx), ca) }()
 		if err := a.in.reach(ctx, h); err != nil {
 			return err
 		}
@@ -274,18 +274,18 @@ func twoGroupsAway(ctx context.Context, r *Report, f *Fleet, timeout time.Durati
 		}
 		// The probe reaches its own hub, which shows that it works.
 		if out, err := forge("member"); err != nil || !strings.Contains(out, "member: answered") {
-			return fmt.Errorf("the forge did not reach its own hub: %q: %v", out, err)
+			return fmt.Errorf("the forge did not reach its own hub: %q: %w", out, err)
 		}
 		var errs []error
 		for _, ep := range []string{"", "-endpoint " + fwdPublic + ":8764 "} {
 			out, err := forge(ep + "-hub-state /tmp/" + cb.Name + " member")
 			if err != nil || !strings.Contains(out, "member: no answer") {
-				errs = append(errs, fmt.Errorf("a member of a with b's offer (%s): %q: %v", strings.TrimSpace(ep), out, err))
+				errs = append(errs, fmt.Errorf("a member of a with b's offer (%s): %q: %w", strings.TrimSpace(ep), out, err))
 			}
 		}
 		return errors.Join(errs...)
 	})
-	r.Do("fleet/S8-forwarder-learns-little", func() error {
+	r.Case("fleet/S8-forwarder-learns-little", func() error {
 		var secrets []string
 		for _, g := range []*awayGroup{a, b} {
 			secrets = append(secrets, g.tag)
@@ -405,7 +405,7 @@ func relayAway(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 	}) != nil {
 		return
 	}
-	r.Do("fleet/W36-sync", func() error {
+	r.Case("fleet/W36-sync", func() error {
 		for _, pair := range [][2]*Device{{m2, m3}, {m3, home}, {home, m2}} {
 			if err := syncs(ctx, g, pair[0], pair[1], "through the relay from "+pair[0].Name, 2*timeout); err != nil {
 				return err
@@ -413,7 +413,7 @@ func relayAway(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		}
 		return nil
 	})
-	r.Do("fleet/W36-relay-restarted", func() error {
+	r.Case("fleet/W36-relay-restarted", func() error {
 		if _, err := docker(ctx, "restart", "-t", "1", rel.Container); err != nil {
 			return err
 		}
@@ -422,7 +422,7 @@ func relayAway(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		}
 		return syncs(ctx, g, m3, m2, "after the relay restarted", 2*timeout)
 	})
-	r.Do("fleet/W36-member-restarted", func() error {
+	r.Case("fleet/W36-member-restarted", func() error {
 		if _, err := Run(ctx, m2, fleetKill, ""); err != nil {
 			return err
 		}
@@ -432,7 +432,7 @@ func relayAway(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		}
 		return syncs(ctx, g, m2, m3, "after the member restarted", 2*timeout)
 	})
-	r.Do("fleet/W36-wrong-key", func() error {
+	r.Case("fleet/W36-wrong-key", func() error {
 		err := on(m3, strings.Repeat("A", 43)+"=")
 		var re *RunError
 		switch {
@@ -449,7 +449,7 @@ func relayAway(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		}
 		return globalShows(ctx, m3, "; connected to the relay", 2*time.Minute)
 	})
-	r.Do("fleet/W37-removed", func() error {
+	r.Case("fleet/W37-removed", func() error {
 		if _, err := Run(ctx, home, "cbb remove "+m3.Name, ""); err != nil {
 			return err
 		}
@@ -467,7 +467,7 @@ func relayAway(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		}
 		return err
 	})
-	r.Do("fleet/S18-relay-keeps-nothing", func() error {
+	r.Case("fleet/S18-relay-keeps-nothing", func() error {
 		words := []string{g.run, g.tag}
 		for _, d := range g.members {
 			id, _, err := statusIDs(ctx, d)
@@ -523,7 +523,7 @@ func relayLimits(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 	}) != nil {
 		return
 	}
-	r.Do("fleet/W38-per-address", func() error {
+	r.Case("fleet/W38-per-address", func() error {
 		for _, d := range g.members {
 			if _, err := Run(ctx, d, "cbb global relay "+relayPublic+":8764 -key "+key+" -yes", ""); err != nil {
 				return err
@@ -601,13 +601,13 @@ func hubLoad(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		}
 		out, err := docker(ctx, "stats", "--no-stream", "--format", "{{.CPUPerc}} CPU, {{.MemUsage}}", hub.Container)
 		if err == nil {
-			fmt.Fprintf(r.out, "E6: the hub with 16 clients: %s\n", strings.TrimSpace(out))
+			_, _ = fmt.Fprintf(r.out, "E6: the hub with 16 clients: %s\n", strings.TrimSpace(out))
 		}
 		return err
 	}) != nil {
 		return
 	}
-	r.Do("fleet/W32-sixteen-through-forwarder", func() error {
+	r.Case("fleet/W32-sixteen-through-forwarder", func() error {
 		if err := a.in.block(ctx, hubPublic, "udp"); err != nil {
 			return err
 		}
@@ -623,7 +623,7 @@ func hubLoad(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		}
 		return syncs(ctx, a.benchGroup, hub, clients[0], "16 through the forwarder", 2*timeout)
 	})
-	r.Do("fleet/W32-no-seventeenth", func() error {
+	r.Case("fleet/W32-no-seventeenth", func() error {
 		if err := a.start(ctx, extra); err != nil {
 			return err
 		}
@@ -697,7 +697,7 @@ func vlessAway(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 	}) != nil {
 		return
 	}
-	r.Do("fleet/W34-site", func() error {
+	r.Case("fleet/W34-site", func() error {
 		v, err := f.AddOn(ctx, a.away)
 		if err != nil {
 			return err

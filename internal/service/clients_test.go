@@ -80,9 +80,15 @@ func TestAloneClients(t *testing.T) {
 	// Files both ways.
 	src := t.TempDir()
 	big := randomBytes(2<<20 + 3)
-	os.MkdirAll(filepath.Join(src, "photos"), 0o755)
-	os.WriteFile(filepath.Join(src, "photos", "one.jpg"), big, 0o644)
-	os.WriteFile(filepath.Join(src, "notes.txt"), []byte("hello"), 0o644)
+	if err := os.MkdirAll(filepath.Join(src, "photos"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(src, "photos", "one.jpg"), big, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(src, "notes.txt"), []byte("hello"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	must("", "copy", "-text", "photos and notes", filepath.Join(src, "photos"), filepath.Join(src, "notes.txt"))
 	waitFor(t, "pi has the files", func() bool {
 		text, parts, err := pi.pasteMedia(t)
@@ -109,7 +115,12 @@ func TestAloneClients(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() { done <- connector.Run(ctx, connector.Config{Socket: small.socket, Board: b, Logf: t.Logf}) }()
-	t.Cleanup(func() { cancel(); <-done })
+	t.Cleanup(func() {
+		cancel()
+		if err := <-done; err != nil {
+			t.Errorf("the agent: %v", err)
+		}
+	})
 	if _, err := pi.do(t, control.Header{Op: control.OpCopy}, "to the agent"); err != nil {
 		t.Fatal(err)
 	}

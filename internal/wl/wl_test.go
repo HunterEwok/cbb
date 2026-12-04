@@ -7,6 +7,7 @@ package wl
 
 import (
 	"encoding/binary"
+	"errors"
 	"net"
 	"os"
 	"testing"
@@ -29,12 +30,12 @@ func newPair(t *testing.T) (*Display, *fakeCompositor) {
 	}
 	conn := func(fd int) *net.UnixConn {
 		f := os.NewFile(uintptr(fd), "wayland")
-		defer f.Close()
+		defer func() { _ = f.Close() }()
 		c, err := net.FileConn(f)
 		if err != nil {
 			t.Fatal(err)
 		}
-		t.Cleanup(func() { c.Close() })
+		t.Cleanup(func() { _ = c.Close() })
 		return c.(*net.UnixConn)
 	}
 	d := &Display{conn: conn(fds[0]), nextID: displayID + 1, handlers: map[uint32]Handler{}}
@@ -69,7 +70,7 @@ func (f *fakeCompositor) request() (uint32, uint16, []byte, []int) {
 			fds = append(fds, got...)
 		}
 	}
-	return id, uint16(word), body, fds
+	return id, uint16(word), body, fds //nolint:gosec // G115: Wayland's message word holds a 16-bit size and a 16-bit opcode
 }
 
 // event writes an event, with an fd if fd >= 0.
@@ -79,7 +80,7 @@ func (f *fakeCompositor) event(id uint32, op uint16, r *Request, fd int) {
 		r = &Request{}
 	}
 	msg := binary.NativeEndian.AppendUint32(nil, id)
-	msg = binary.NativeEndian.AppendUint32(msg, uint32(8+len(r.buf))<<16|uint32(op))
+	msg = binary.NativeEndian.AppendUint32(msg, uint32(8+len(r.buf))<<16|uint32(op)) //nolint:gosec // G115: Wayland's message word holds a 16-bit size and a 16-bit opcode
 	msg = append(msg, r.buf...)
 	var oob []byte
 	if fd >= 0 {
@@ -170,17 +171,17 @@ func TestFileDescriptors(t *testing.T) {
 	if err := unix.Pipe(p[:]); err != nil {
 		t.Fatal(err)
 	}
-	defer unix.Close(p[0])
+	defer func() { _ = unix.Close(p[0]) }()
 	if err := d.Send(42, 0, (&Request{}).String("text/plain").FD(p[1])); err != nil {
 		t.Fatal(err)
 	}
-	unix.Close(p[1])
+	_ = unix.Close(p[1])
 	_, _, _, fds := f.request()
 	if len(fds) != 1 {
 		t.Fatalf("%d fds arrived with the request", len(fds))
 	}
-	unix.Write(fds[0], []byte("through the fd"))
-	unix.Close(fds[0])
+	_, _ = unix.Write(fds[0], []byte("through the fd"))
+	_ = unix.Close(fds[0])
 	buf := make([]byte, 64)
 	n, _ := unix.Read(p[0], buf)
 	if string(buf[:n]) != "through the fd" {
@@ -195,10 +196,12 @@ func TestFileDescriptors(t *testing.T) {
 		return a.Err
 	})
 	var q [2]int
-	unix.Pipe(q[:])
-	defer unix.Close(q[0])
+	if err := unix.Pipe(q[:]); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = unix.Close(q[0]) }()
 	f.event(obj, 0, (&Request{}).String("text/plain"), q[1])
-	unix.Close(q[1])
+	_ = unix.Close(q[1])
 	if err := d.Dispatch(); err != nil {
 		t.Fatal(err)
 	}
@@ -206,8 +209,8 @@ func TestFileDescriptors(t *testing.T) {
 	if fd < 0 {
 		t.Fatal("the handler got no fd")
 	}
-	unix.Write(fd, []byte("x"))
-	unix.Close(fd)
+	_, _ = unix.Write(fd, []byte("x"))
+	_ = unix.Close(fd)
 	if n, _ := unix.Read(q[0], buf); n != 1 {
 		t.Error("the event's fd does not reach the pipe")
 	}
@@ -217,7 +220,7 @@ func TestProtocolError(t *testing.T) {
 	d, f := newPair(t)
 	f.event(displayID, 0, (&Request{}).Uint(5).Uint(1).String("bad request"), -1)
 	err := d.Dispatch()
-	if e, ok := err.(*Error); !ok || e.Object != 5 || e.Message != "bad request" {
+	if e := (*Error)(nil); !errors.As(err, &e) || e.Object != 5 || e.Message != "bad request" {
 		t.Errorf("Dispatch = %v, want the protocol error", err)
 	}
 }
@@ -236,8 +239,8 @@ func TestEventsInPieces(t *testing.T) {
 		m = binary.NativeEndian.AppendUint32(m, uint32(12)<<16)
 		all = binary.NativeEndian.AppendUint32(append(all, m...), uint32(i))
 	}
-	f.c.Write(all[:5])
-	go func() { f.c.Write(all[5:]) }()
+	_, _ = f.c.Write(all[:5])
+	go func() { _, _ = f.c.Write(all[5:]) }()
 	for len(seen) < 3 {
 		if err := d.Dispatch(); err != nil {
 			t.Fatal(err)
@@ -250,7 +253,7 @@ func TestEventsInPieces(t *testing.T) {
 
 func TestCompositorGone(t *testing.T) {
 	d, f := newPair(t)
-	f.c.Close()
+	_ = f.c.Close()
 	if err := d.Dispatch(); err == nil {
 		t.Error("Dispatch after the compositor closed returned no error")
 	}

@@ -25,7 +25,7 @@ func TestX11(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer b.Close()
+	defer func() { _ = b.Close() }()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
@@ -138,7 +138,7 @@ func TestX11Writes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer b.Close()
+	defer func() { _ = b.Close() }()
 	if it, ok, _ := b.Current(); !ok || it.Text != "there before" {
 		t.Errorf("Current = %+v, %v", it, ok)
 	}

@@ -40,13 +40,16 @@ const MAX_ANSWER: usize = 16 << 10;
 pub mod ccid;
 pub mod recovery;
 
-pub const NO_CARD: &str = "no YubiKey found: plug it in, or hold it to the reader";
-pub const TWO_CARDS: &str = "two YubiKeys hold the recovery key: leave only one plugged in";
-pub const NO_KEY: &str = "this YubiKey holds no recovery key of the group: the root phone puts it in a retired PIV slot with its certificate, and a newer recovery key replaces the older one";
-pub const BLOCKED: &str = "the YubiKey's PIN is blocked: unblock it with its PUK (ykman piv access unblock-pin)";
+pub const NO_CARD: &str = cbb_core::en!("no YubiKey found: plug it in, or hold it to the reader");
+pub const TWO_CARDS: &str = cbb_core::en!("two YubiKeys hold the recovery key: leave only one plugged in");
+pub const NO_KEY: &str = cbb_core::en!(
+    "this YubiKey holds no recovery key of the group: the root phone puts it in a retired PIV slot with its certificate, and a newer recovery key replaces the older one"
+);
+pub const BLOCKED: &str =
+    cbb_core::en!("the YubiKey's PIN is blocked: unblock it with its PUK (ykman piv access unblock-pin)");
 
 fn refused(sw: u16) -> Error {
-    Error::msg(format!("the YubiKey refused: status {sw:04x}"))
+    Error::msg(cbb_core::en!("the YubiKey refused: status {}", format!("{:04x}", sw)))
 }
 
 /// The data object of a retired slot's certificate: 5FC10D for slot 82, up
@@ -63,11 +66,11 @@ fn transmit(c: &mut dyn Card, apdu: &[u8]) -> Result<(Vec<u8>, u16)> {
     loop {
         let r = c.transmit(&apdu)?;
         if r.len() < 2 {
-            return Err(Error::msg("the YubiKey answered without a status word"));
+            return Err(Error::msg(cbb_core::en!("the YubiKey answered without a status word")));
         }
         out.extend_from_slice(&r[..r.len() - 2]);
         if out.len() > MAX_ANSWER {
-            return Err(Error::msg("the YubiKey's answer is too long"));
+            return Err(Error::msg(cbb_core::en!("the YubiKey's answer is too long")));
         }
         let (sw1, sw2) = (r[r.len() - 2], r[r.len() - 1]);
         if sw1 != 0x61 {
@@ -124,14 +127,14 @@ pub fn certificate(c: &mut dyn Card, slot: u8) -> Result<Option<Cert>> {
 /// A retired slot's certificate, DER, unparsed.
 fn certificate_der(c: &mut dyn Card, slot: u8) -> Result<Option<Vec<u8>>> {
     if !(FIRST_SLOT..=LAST_SLOT).contains(&slot) {
-        return Err(Error::msg("not a retired PIV slot"));
+        return Err(Error::msg(cbb_core::en!("not a retired PIV slot")));
     }
     let data = match command(c, 0xcb, 0x3f, 0xff, &tlv(0x5c, &cert_object(slot)))? {
         (_, 0x6a82) => return Ok(None),
         (d, 0x9000) => d,
         (_, sw) => return Err(refused(sw)),
     };
-    let bad = |what: &str| Error::msg(format!("the YubiKey's certificate object {what}"));
+    let bad = |what: &str| Error::msg(cbb_core::en!("the YubiKey's certificate object {}", what));
     let (obj, rest) = read_tlv(&data, 0x53).ok_or_else(|| bad("does not parse"))?;
     if !rest.is_empty() {
         return Err(bad("does not parse"));
@@ -151,7 +154,7 @@ fn certificate_der(c: &mut dyn Card, slot: u8) -> Result<Option<Vec<u8>>> {
 /// ends.
 pub fn verify(c: &mut dyn Card, pin: &str) -> Result<()> {
     if !(6..=8).contains(&pin.len()) {
-        return Err(Error::msg("a YubiKey's PIN has 6 to 8 characters"));
+        return Err(Error::msg(cbb_core::en!("a YubiKey's PIN has 6 to 8 characters")));
     }
     let mut p = [0xffu8; 8];
     p[..pin.len()].copy_from_slice(pin.as_bytes());
@@ -160,7 +163,9 @@ pub fn verify(c: &mut dyn Card, pin: &str) -> Result<()> {
         0x6983 => Err(Error::msg(BLOCKED)),
         sw if sw & 0xfff0 == 0x63c0 => match sw & 0xf {
             0 => Err(Error::msg(BLOCKED)),
-            left => Err(Error::msg(format!("wrong PIN for the YubiKey; {left} attempts left before it is blocked"))),
+            left => {
+                Err(Error::msg(cbb_core::en!("wrong PIN for the YubiKey; {} attempts left before it is blocked", left)))
+            }
         },
         sw => Err(refused(sw)),
     }
@@ -174,18 +179,18 @@ pub fn sign(c: &mut dyn Card, slot: u8, public: &[u8], digest: &[u8; 32]) -> Res
     use p256::ecdsa::signature::hazmat::PrehashVerifier as _;
     let input = tlv(0x7c, &[tlv(0x82, &[]), tlv(0x81, digest)].concat());
     let data = match command(c, 0x87, ALG_ECC_P256, slot, &input)? {
-        (_, 0x6982) => return Err(Error::msg("the YubiKey wants its PIN first")),
+        (_, 0x6982) => return Err(Error::msg(cbb_core::en!("the YubiKey wants its PIN first"))),
         (d, 0x9000) => d,
         (_, sw) => return Err(refused(sw)),
     };
-    let bad = || Error::msg("the YubiKey's signature does not parse");
+    let bad = || Error::msg(cbb_core::en!("the YubiKey's signature does not parse"));
     let (outer, _) = read_tlv(&data, 0x7c).ok_or_else(bad)?;
     let (sig, _) = read_tlv(outer, 0x82).ok_or_else(bad)?;
     let vk = p256::ecdsa::VerifyingKey::from_sec1_bytes(public)
-        .map_err(|_| Error::msg("the recovery key is not a P-256 key"))?;
+        .map_err(|_| Error::msg(cbb_core::en!("the recovery key is not a P-256 key")))?;
     let s = p256::ecdsa::Signature::from_der(sig).map_err(|_| bad())?;
     vk.verify_prehash(digest, &s)
-        .map_err(|_| Error::msg("the YubiKey's signature does not match its certificate's key"))?;
+        .map_err(|_| Error::msg(cbb_core::en!("the YubiKey's signature does not match its certificate's key")))?;
     Ok(sig.to_vec())
 }
 
@@ -196,10 +201,11 @@ const MANAGEMENT_SLOT: u8 = 0x9b;
 const PIN_ALWAYS: u8 = 0x03;
 const TOUCH_ALWAYS: u8 = 0x02;
 
-pub const MANAGEMENT_KEY: &str = "this YubiKey's management key is not the factory one, so a key cannot be put on it";
+pub const MANAGEMENT_KEY: &str =
+    cbb_core::en!("this YubiKey's management key is not the factory one, so a key cannot be put on it");
 pub const OLD_FIRMWARE: &str =
     "this YubiKey's management key is 3DES, as before firmware 5.7: a key cannot be put on it";
-pub const NO_FREE_SLOT: &str = "every retired PIV slot of this YubiKey is in use";
+pub const NO_FREE_SLOT: &str = cbb_core::en!("every retired PIV slot of this YubiKey is in use");
 
 /// A slot's metadata (YubiKey 5.3 and later): its algorithm, None when the
 /// card keeps none for it or has no metadata.
@@ -244,7 +250,8 @@ pub fn free_slot(c: &mut dyn Card) -> Result<u8> {
 /// block is the block cipher itself.
 fn crypt(key: &[u8], block: &[u8], encrypt: bool) -> Result<[u8; 16]> {
     use aes::cipher::{Array, BlockCipherDecrypt as _, BlockCipherEncrypt as _, KeyInit as _};
-    let mut b: [u8; 16] = block.try_into().map_err(|_| Error::msg("the YubiKey's challenge is not one block"))?;
+    let mut b: [u8; 16] =
+        block.try_into().map_err(|_| Error::msg(cbb_core::en!("the YubiKey's challenge is not one block")))?;
     let bad = || Error::msg(MANAGEMENT_KEY);
     macro_rules! run {
         ($c:ty) => {{
@@ -278,7 +285,7 @@ pub fn authenticate(c: &mut dyn Card, key: &[u8]) -> Result<()> {
         0x0b => 24,
         0x0c => 32,
         0x03 | 0 => return Err(Error::msg(OLD_FIRMWARE)),
-        _ => return Err(Error::msg("the YubiKey's management key has an unknown algorithm")),
+        _ => return Err(Error::msg(cbb_core::en!("the YubiKey's management key has an unknown algorithm"))),
     };
     if key.len() != len {
         return Err(Error::msg(MANAGEMENT_KEY));
@@ -287,7 +294,7 @@ pub fn authenticate(c: &mut dyn Card, key: &[u8]) -> Result<()> {
     if sw != 0x9000 {
         return Err(refused(sw));
     }
-    let bad = || Error::msg("the YubiKey's answer to the management key does not parse");
+    let bad = || Error::msg(cbb_core::en!("the YubiKey's answer to the management key does not parse"));
     let (inner, _) = read_tlv(&w, 0x7c).ok_or_else(bad)?;
     let (witness, _) = read_tlv(inner, 0x80).ok_or_else(bad)?;
     let challenge: [u8; 16] = cbb_core::bytes::random_bytes();
@@ -302,7 +309,7 @@ pub fn authenticate(c: &mut dyn Card, key: &[u8]) -> Result<()> {
     let (inner, _) = read_tlv(&r, 0x7c).ok_or_else(bad)?;
     let (answer, _) = read_tlv(inner, 0x82).ok_or_else(bad)?;
     if answer != crypt(key, &challenge, true)? {
-        return Err(Error::msg("the YubiKey did not prove the management key"));
+        return Err(Error::msg(cbb_core::en!("the YubiKey did not prove the management key")));
     }
     Ok(())
 }
@@ -312,29 +319,30 @@ pub fn authenticate(c: &mut dyn Card, key: &[u8]) -> Result<()> {
 /// authenticate must come first.
 pub fn generate(c: &mut dyn Card, slot: u8) -> Result<Vec<u8>> {
     if !(FIRST_SLOT..=LAST_SLOT).contains(&slot) {
-        return Err(Error::msg("not a retired PIV slot"));
+        return Err(Error::msg(cbb_core::en!("not a retired PIV slot")));
     }
     let spec = tlv(0xac, &[tlv(0x80, &[ALG_ECC_P256]), tlv(0xaa, &[PIN_ALWAYS]), tlv(0xab, &[TOUCH_ALWAYS])].concat());
     let data = match command(c, 0x47, 0x00, slot, &spec)? {
-        (_, 0x6982) => return Err(Error::msg("the YubiKey wants its management key first")),
+        (_, 0x6982) => return Err(Error::msg(cbb_core::en!("the YubiKey wants its management key first"))),
         (d, 0x9000) => d,
         (_, sw) => return Err(refused(sw)),
     };
-    let bad = || Error::msg("the YubiKey's new key does not parse");
+    let bad = || Error::msg(cbb_core::en!("the YubiKey's new key does not parse"));
     // 7F49 is a two-byte tag.
     let inner = match data.as_slice() {
         [0x7f, rest @ ..] => read_tlv(rest, 0x49).ok_or_else(bad)?.0,
         _ => return Err(bad()),
     };
     let (point, _) = read_tlv(inner, 0x86).ok_or_else(bad)?;
-    p256::ecdsa::VerifyingKey::from_sec1_bytes(point).map_err(|_| Error::msg("the YubiKey's new key is not P-256"))?;
+    p256::ecdsa::VerifyingKey::from_sec1_bytes(point)
+        .map_err(|_| Error::msg(cbb_core::en!("the YubiKey's new key is not P-256")))?;
     Ok(point.to_vec())
 }
 
 /// Stores cert, DER, as slot's certificate; authenticate must come first.
 pub fn put_certificate(c: &mut dyn Card, slot: u8, cert: &[u8]) -> Result<()> {
     if !(FIRST_SLOT..=LAST_SLOT).contains(&slot) {
-        return Err(Error::msg("not a retired PIV slot"));
+        return Err(Error::msg(cbb_core::en!("not a retired PIV slot")));
     }
     let obj = tlv(0x53, &[tlv(0x70, cert), tlv(0x71, &[0]), tlv(0xfe, &[])].concat());
     let data = [tlv(0x5c, &cert_object(slot)), obj].concat();
@@ -430,7 +438,7 @@ pub fn find(cards: Vec<Box<dyn Card>>, key_hash: &[u8; 32]) -> Result<Key> {
 pub fn sign_with_card(key_hash: &[u8; 32], pin: &str, public: &[u8], digest: &[u8; 32]) -> Result<Vec<u8>> {
     let mut k = find(cards()?, key_hash)?;
     if k.cert.public_key() != public {
-        return Err(Error::msg("the YubiKey's recovery key is not the one the records name"));
+        return Err(Error::msg(cbb_core::en!("the YubiKey's recovery key is not the one the records name")));
     }
     verify(k.card.as_mut(), pin)?;
     sign(k.card.as_mut(), k.slot, public, digest)
@@ -467,7 +475,7 @@ fn cards() -> Result<Vec<Box<dyn Card>>> {
     #[cfg(windows)]
     return win::cards();
     #[allow(unreachable_code)]
-    Err(Error::msg("a YubiKey is not read on this system"))
+    Err(Error::msg(cbb_core::en!("a YubiKey is not read on this system")))
 }
 
 /// Joins the reader names of a multi-string, each ended by NUL, the list by
@@ -498,7 +506,7 @@ const NO_READERS: u32 = 0x8010_002e;
 
 #[cfg(any(target_os = "macos", windows))]
 fn scard_err(what: &str, r: i32) -> Error {
-    Error::msg(format!("{what}: PC/SC error {:#x}", r as u32))
+    Error::msg(cbb_core::en!("{}: PC/SC error {}", what, format!("{:#x}", r as u32)))
 }
 
 /// A context, released once its last card is dropped.
@@ -806,7 +814,7 @@ pub(crate) mod tests {
 
         fn transmit(&mut self, apdu: &[u8]) -> Result<Vec<u8>> {
             if self.closed {
-                return Err(Error::msg("the fake card is closed"));
+                return Err(Error::msg(cbb_core::en!("the fake card is closed")));
             }
             if apdu.len() < 4 {
                 return Ok(sw(vec![], 0x6700));

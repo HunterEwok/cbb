@@ -48,7 +48,7 @@ func systemLimit(ctx context.Context, r *Report, f *Fleet, archive string, timeo
 			return err
 		}
 		if out, err := Run(ctx, d, "systemctl show -p IPAddressDeny cbb.service", ""); err != nil || !strings.Contains(out, "IPAddressDeny=") || strings.TrimSpace(out) == "IPAddressDeny=" {
-			return fmt.Errorf("the installed unit does not keep the service on the home network: %q %v", out, err)
+			return fmt.Errorf("the installed unit does not keep the service on the home network: %q %w", out, err)
 		}
 		if err := inviteJoin(ctx, a.benchGroup, d); err != nil {
 			return err
@@ -58,7 +58,7 @@ func systemLimit(ctx context.Context, r *Report, f *Fleet, archive string, timeo
 	}) != nil {
 		return
 	}
-	r.Do(p+"allows-the-servers", func() error {
+	r.Case(p+"allows-the-servers", func() error {
 		if err := eventually(ctx, time.Minute, func() error {
 			got := allowLine(d)
 			if got != "IPAddressAllow="+hubPublic+" "+fwdPublic {
@@ -94,7 +94,7 @@ func systemLimit(ctx context.Context, r *Report, f *Fleet, archive string, timeo
 		_, err = fmt.Sscan(fs[0], &n)
 		return n, err
 	}
-	r.Do(p+"address-changed", func() error {
+	r.Case(p+"address-changed", func() error {
 		ip, err := fleetIP(ctx, d)
 		if err != nil {
 			return err
@@ -129,7 +129,7 @@ func systemLimit(ctx context.Context, r *Report, f *Fleet, archive string, timeo
 		}
 		return err
 	})
-	r.Do(p+"allow", func() error {
+	r.Case(p+"allow", func() error {
 		if err := showsAll(ctx, d, "cbb global allow", "This computer's service may now reach", hubPublic2, "it restarted for that"); err != nil {
 			return err
 		}

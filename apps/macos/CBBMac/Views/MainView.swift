@@ -4,11 +4,22 @@ import CBBAPI
 import CBBModel
 import SwiftUI
 
-/// How the window shows the devices; the toolbar switches.
+/// How the window shows the devices; the View menu switches
+/// (Command-1 to 3, as Finder's views).
 enum DeviceLayout: String, CaseIterable, Identifiable {
     case tiles, list, orbit
 
+    static let key = "deviceLayout"
+
     var id: String { rawValue }
+
+    var shortcut: KeyEquivalent {
+        switch self {
+        case .tiles: "1"
+        case .list: "2"
+        case .orbit: "3"
+        }
+    }
 
     var symbol: String {
         switch self {
@@ -20,23 +31,31 @@ enum DeviceLayout: String, CaseIterable, Identifiable {
 
     var title: LocalizedStringKey {
         switch self {
-        case .tiles: "Tiles"
-        case .list: "List"
-        case .orbit: "Orbit"
+        case .tiles: "as Tiles"
+        case .list: "as List"
+        case .orbit: "as Orbit"
         }
     }
 }
 
 /// The one window: the group's devices as tiles, a list or orbits around
-/// this Mac, a device's details beside them, and in the header where the
-/// group stands with the two switches, sync (the house) and Everywhere (the
-/// globe; docs/apps.md, The Mac app).
+/// this Mac, a device's card beside them, and over them where the group
+/// stands with the two switches, At home and Away from home (docs/apps.md,
+/// "The reference apps"). While it is open the app is an ordinary one, in
+/// the Dock, Command-Tab and Stage Manager; closed, it is the menu bar's
+/// only.
 struct MainView: View {
     @EnvironmentObject private var model: MacModel
     @Environment(\.palette) private var palette
-    @AppStorage("deviceLayout") private var layout = DeviceLayout.tiles.rawValue
+    @AppStorage(DeviceLayout.key) private var layout = DeviceLayout.tiles.rawValue
+    @AppStorage(TileSize.key) private var tileSize = TileSize.automatic.rawValue
+    /// The room the devices have, for the tiles' size.
+    @State private var space = CGSize.zero
+    /// The window's height, which the settings sheet never outgrows.
+    @State private var windowHeight: CGFloat = 0
+    @FocusState private var findFocused: Bool
+    @State private var removingSelected = false
     @State private var selected: String?
-    @State private var adding = false
     @State private var leaving = false
     @State private var recovering = false
     @State private var joining = false
@@ -45,8 +64,10 @@ struct MainView: View {
     @State private var query = ""
     @State private var filter: DeviceFilter?
 
-    /// With more devices than fit the window, it offers a search and filters.
-    private var many: Bool { model.others.count > 12 }
+    /// With more devices than fit the window, it offers a search and filters;
+    /// Edit, Find (Command-F) offers the search with fewer too.
+    @State private var findShown = false
+    private var many: Bool { model.others.count > 12 || findShown }
     private var searching: Bool { many && (!query.isEmpty || filter != nil) }
 
     var body: some View {
@@ -58,7 +79,7 @@ struct MainView: View {
                     ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if model.status?.removed == true {
                     // The service keeps a removed Mac's group: joining again needs it to leave first.
-                    Notice(symbol: "person.3", title: "This Mac was removed from the group", text: Text("Its members refuse it. Leave the group here to join this group again or another one.")) {
+                    Notice(symbol: "person.3", title: "This device was removed from the group", text: Text("Its members refuse it. Leave the group here to join this group again or another one.")) {
                         Button(role: .destructive) { leaving = true } label: { Text("Leave the group") }
                             .buttonStyle(.borderedProminent)
                             .disabled(model.busy)
@@ -71,10 +92,14 @@ struct MainView: View {
                     StartView(recovering: $recovering, joining: $joining, joiningByInvite: $joiningByInvite)
                 } else {
                     header
+                    WhyButton()
                     UpdateCard()
                     GroupAlerts()
                     GroupNotices()
-                    devices
+                    VStack(spacing: Tokens.spacingMedium) { devices }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                        .onGeometryChange(for: CGSize.self) { $0.size } action: { space = $0 }
+                        .environment(\.tileMetrics, metrics)
                     if let message = model.message {
                         Text(verbatim: message).font(.callout).foregroundStyle(palette.textDim).textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -85,46 +110,54 @@ struct MainView: View {
             .frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity)
             if let id = selected {
                 DeviceDetail(id: id) { selected = nil }
-                    .frame(width: 340)
+                    .frame(width: 360)
                     .transition(.move(edge: .trailing))
             }
         }
         .background(AppBackground())
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { windowHeight = $0 }
         .animation(.snappy, value: selected)
         .toolbar {
             if model.inGroup {
                 ToolbarItem {
-                    Picker(selection: $layout) {
-                        ForEach(DeviceLayout.allCases) { l in
-                            Label(l.title, systemImage: l.symbol).tag(l.rawValue)
-                        }
-                    } label: { Text("Layout") }
-                    .pickerStyle(.segmented)
-                }
-                ToolbarItem {
-                    Menu {
-                        Button { arrange.on.toggle() } label: { arrange.on ? Text("Done arranging") : Text("Arrange devices") }
-                            .disabled(searching)
-                        if model.customOrder {
-                            Button { model.arrange(.reset) } label: { Text("Back to the group's order") }
-                        }
-                    } label: { Label("Arrange devices", systemImage: "square.grid.3x3.square") }
-                    .disabled(!model.inGroup)
-                }
-                ToolbarItem {
-                    Button { adding = true } label: { Label("Add a device", systemImage: "plus") }
+                    Button { model.addingShown = true } label: { Label("Add a device", systemImage: "plus") }
+                        .help(Text("Add a device (Command-N)"))
                 }
             }
             ToolbarItem {
                 Button { model.settingsShown = true } label: { Label("Settings", systemImage: "gearshape") }
             }
         }
-        .sheet(isPresented: $adding) { AddDeviceSheet().modifier(Themed()) }
+        // Delete (Command-Delete in Finder's way) removes the selected
+        // device, after the same question as its card's Remove.
+        .onDeleteCommand {
+            if let id = selected, model.devices.first(where: { $0.id == id })?.may("remove") == true { removingSelected = true }
+        }
+        .confirmationDialog(Text("Remove \(model.devices.first { $0.id == selected }?.name ?? "")?"), isPresented: $removingSelected) {
+            Button(role: .destructive) { if let id = selected { Task { await model.remove(id) } } } label: { Text("Remove") }
+        } message: {
+            Text("It will no longer sync with your devices. To add it again, pair it again.")
+        }
+        .onChange(of: model.findAsked) { _, asked in
+            guard asked else { return }
+            model.findAsked = false
+            findShown = true
+            findFocused = true
+        }
+        .onAppear {
+            NSApp.setActivationPolicy(.regular)
+            NSApp.activate(ignoringOtherApps: true)
+        }
+        .onDisappear {
+            // The UI tests keep the Dock icon (-WindowAtLaunch YES).
+            if !UserDefaults.standard.bool(forKey: "WindowAtLaunch") { NSApp.setActivationPolicy(.accessory) }
+        }
+        .sheet(isPresented: $model.addingShown) { AddDeviceSheet().modifier(Themed()) }
         .sheet(isPresented: Binding(get: { model.inviting }, set: { if !$0 { model.cancelInvite() } })) { InviteSheet().modifier(Themed()) }
         .sheet(isPresented: $recovering) { RecoverySheet().modifier(Themed()) }
         .sheet(isPresented: $joining) { JoinSheet().modifier(Themed()) }
         .sheet(isPresented: $joiningByInvite) { JoinInviteSheet().modifier(Themed()) }
-        .sheet(isPresented: $model.settingsShown) { SettingsView().environmentObject(model).modifier(Themed()) }
+        .sheet(isPresented: $model.settingsShown) { SettingsView(maxHeight: windowHeight).environmentObject(model).modifier(Themed()) }
         // The recovery sheet goes only with the user's word that it is kept.
         .sheet(item: Binding(get: { model.newSheet }, set: { _ in })) { NewGroupSheet(sheet: $0).modifier(Themed()) }
         .sheet(item: Binding(get: { model.bug }, set: { if $0 == nil, model.bug != nil { Task { await model.cancelBug() } } })) {
@@ -138,16 +171,17 @@ struct MainView: View {
     }
 
     /// The group in a line, how many devices are online, with the two
-    /// switches.
+    /// switches in the window's body, as Apple's guidelines put switches.
     private var header: some View {
         // This Mac counts too, online as it is the one in front of the user.
         let online = model.devices.filter { $0.online || $0.isSelf }.count
-        return HStack(spacing: Tokens.spacingMedium) {
+        return HStack(alignment: .center, spacing: Tokens.spacingLarge) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(online) of \(model.devices.count) online").font(.title2.weight(.semibold))
                 Text(verbatim: model.status?.group ?? "").font(.system(.caption, design: .monospaced)).foregroundStyle(palette.textDim)
+                    .lineLimit(1).truncationMode(.middle)
             }
-            Spacer()
+            Spacer(minLength: Tokens.spacingMedium)
             SyncSwitches()
         }
     }
@@ -160,25 +194,27 @@ struct MainView: View {
         } else if let id = arrange.opened {
             CollectionPage(id: id, layout: shown == .list ? .list : .tiles, selected: selected) { selected = $0 }
         } else if !searching && (shown != .orbit || arrange.on) {
-            if many { DeviceSearchBar(query: $query, filter: $filter) }
+            if many { DeviceSearchBar(query: $query, filter: $filter, focused: $findFocused) }
             ArrangedDevices(layout: shown == .list ? .list : .tiles, selected: selected) { selected = $0 }
         } else if searching && found.isEmpty {
-            DeviceSearchBar(query: $query, filter: $filter)
+            DeviceSearchBar(query: $query, filter: $filter, focused: $findFocused)
             Text("No devices match.").foregroundStyle(palette.textDim).frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
-            if many { DeviceSearchBar(query: $query, filter: $filter) }
+            if many { DeviceSearchBar(query: $query, filter: $filter, focused: $findFocused) }
             // A search shows the devices it finds, flat; the orbit keeps the
             // group's order around this Mac in the middle.
             let list = searching ? found : shown == .orbit ? others : model.devices
             switch searching && shown == .orbit ? DeviceLayout.tiles : shown {
             case .tiles:
                 ScrollView {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: Tokens.spacingMedium)], spacing: Tokens.spacingMedium) {
+                    LazyVGrid(columns: metrics.columns, spacing: Tokens.spacingMedium) {
                         ForEach(list) { d in
                             Button { selected = d.id } label: { DeviceTile(device: d, selected: d.id == selected) }
                                 .buttonStyle(.plain)
                         }
                     }
+                    .frame(maxWidth: metrics.gridWidth)
+                    .frame(maxWidth: .infinity)
                 }
             case .list:
                 ScrollView {
@@ -197,6 +233,12 @@ struct MainView: View {
         }
     }
 
+    /// The tiles' size: as the View menu fixed it, or by the room the
+    /// window gives for every tile.
+    private var metrics: TileMetrics {
+        TileMetrics.choose(TileSize(rawValue: tileSize) ?? .automatic, count: max(model.arranged.count, 1), in: space)
+    }
+
     /// The devices the search and the filter leave.
     private var found: [Device] {
         model.devices.filter { d in
@@ -206,56 +248,44 @@ struct MainView: View {
     }
 }
 
-/// How long the house keeps sync off, and a mute lasts.
-enum PauseTime: Int64, CaseIterable, Identifiable {
-    case quarter = 900_000
-    case hour = 3_600_000
-    case eight = 28_800_000
-    case ever = 0
-
-    var id: Int64 { rawValue }
-    var ms: Int64 { rawValue }
-    var title: LocalizedStringKey {
-        switch self {
-        case .quarter: "For 15 minutes"
-        case .hour: "For an hour"
-        case .eight: "For 8 hours"
-        case .ever: "Until I turn it on"
-        }
-    }
-}
-
-/// A tile: the icon, the name, the system and whether it is online.
+/// A tile: the icon and whether it is online, the name, the system or the
+/// mute, and the device's marks (This device, its role, a hub). Every tile
+/// is as high as the others, its content at the top (docs/apps.md, "The
+/// reference apps").
 struct DeviceTile: View {
     let device: Device
     let selected: Bool
     @EnvironmentObject private var model: MacModel
     @Environment(\.palette) private var palette
     @Environment(\.themeStyle) private var style
+    @Environment(\.tileMetrics) private var metrics
 
     var body: some View {
         let muted = model.shownMuted(device)
         VStack(alignment: .leading, spacing: Tokens.spacingSmall) {
             HStack(spacing: 6) {
-                DeviceIcon(device: device)
-                OnlineDot(online: device.online)
+                DeviceIcon(device: device, size: metrics.icon)
+                OnlineDot(online: device.online || device.isSelf)
                 Spacer(minLength: 0)
             }
             .padding(.trailing, model.mayMute(device) ? 28 : 0)
-            Text(verbatim: device.name).font(.system(.headline, design: .monospaced)).lineLimit(1)
-            if device.isSelf && muted {
-                Text(verbatim: SyncSwitches.syncOffTitle(until: model.syncOffUntil)).font(.caption).foregroundStyle(palette.danger)
-            } else if muted || device.muted {
-                Label("muted", systemImage: "speaker.slash").font(.caption).foregroundStyle(palette.danger)
-            } else {
-                Text(verbatim: device.system ?? "").font(.caption).foregroundStyle(palette.textDim)
+            Text(verbatim: device.name).font(metrics.name).lineLimit(1)
+            Group {
+                if device.isSelf && muted {
+                    Text(verbatim: SyncSwitches.syncOffTitle(until: model.syncOffUntil)).foregroundStyle(palette.danger)
+                } else if muted || device.muted {
+                    Label("muted", systemImage: "speaker.slash").foregroundStyle(palette.danger)
+                } else {
+                    Text(verbatim: device.system ?? "").foregroundStyle(palette.textDim)
+                }
             }
-            if device.isSelf {
-                Text("This Mac").font(.caption).foregroundStyle(palette.textDim)
-            }
+            .font(metrics.detail)
+            .lineLimit(1)
+            Spacer(minLength: 0)
+            DeviceChips(device: device, large: metrics.large)
         }
         .padding(Tokens.spacingMedium)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: metrics.height, maxHeight: metrics.height, alignment: .topLeading)
         .glassTile()
         // Muted, the tile's line turns dashed in the warning colour.
         .overlay {
@@ -288,10 +318,8 @@ struct MuteCorner: View {
         let muted = model.shownMuted(device)
         Menu {
             if !muted {
-                ForEach(PauseTime.allCases) { t in
-                    Button { set(true, forMS: t.ms) } label: {
-                        t == .ever && !device.isSelf ? Text("Until an admin unmutes it") : Text(t.title)
-                    }
+                ForEach(MuteTime.allCases) { t in
+                    Button { set(true, forMS: t.ms()) } label: { Text(t.title) }
                 }
             }
         } label: {
@@ -317,10 +345,8 @@ struct MuteCorner: View {
         .accessibilityAddTraits(muted ? .isSelected : [])
         .contextMenu {
             if !muted {
-                ForEach(PauseTime.allCases) { t in
-                    Button { set(true, forMS: t.ms) } label: {
-                        t == .ever && !device.isSelf ? Text("Until an admin unmutes it") : Text(t.title)
-                    }
+                ForEach(MuteTime.allCases) { t in
+                    Button { set(true, forMS: t.ms()) } label: { Text(t.title) }
                 }
             }
         }
@@ -368,22 +394,6 @@ struct DeviceRow: View {
         .background(selected ? palette.soft : .clear)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
-    }
-}
-
-/// Where sync away from home stands, in a word.
-struct AwayBadge: View {
-    let away: Away?
-    @Environment(\.palette) private var palette
-
-    var body: some View {
-        if let away {
-            let text: Text = away.hub == true ? Text("hub") : away.through == true ? Text("through the tunnel") : away.error != nil ? Text("hub unreachable") : Text("at home")
-            Label { text } icon: { Image(systemName: "network.badge.shield.half.filled") }
-                .font(.caption.weight(.medium))
-                .foregroundStyle(away.error != nil && away.hub != true ? palette.danger : palette.accent)
-                .help(away.error ?? "")
-        }
     }
 }
 
@@ -435,6 +445,48 @@ private struct LeaveDialog: ViewModifier {
             Button(role: .destructive) { Task { await model.leave() } } label: { Text("Leave") }
         } message: {
             Text("This Mac's keys and the group's files here are deleted, and remote paste and the quick actions are turned off; the rest of the settings stay. It can then join this group or another one. The group lists it until an admin removes it.")
+        }
+        // The main device of a group with other devices: the service named
+        // them, and the person says whether all go.
+        .confirmationDialog(Text("Remove every device and leave?"), isPresented: removing) {
+            Button(role: .destructive) { Task { await model.leave(removingAll: true) } } label: { Text("Remove all and leave") }
+        } message: {
+            Text("This device is the group's main device, so leaving removes every other device first: \(model.leaveRemoves.formatted(.list(type: .and))). Devices that are on and connected learn it now and stop syncing. Devices that are off keep the group until each one leaves it. Nothing undoes this.")
+        }
+    }
+
+    private var removing: Binding<Bool> {
+        Binding(get: { !model.leaveRemoves.isEmpty }, set: { if !$0 { model.leaveRemoves = [] } })
+    }
+}
+
+/// Why it does not sync, as a button under the switches only while
+/// something is wrong (a warning or worse), as Apple's Home shows No
+/// Response on an accessory; it opens the reasons.
+struct WhyButton: View {
+    @EnvironmentObject private var model: MacModel
+    @Environment(\.palette) private var palette
+    @State private var shown = false
+
+    var body: some View {
+        if let first = model.status?.why.first(where: { $0.level != "info" }) {
+            Button { shown = true } label: {
+                HStack(spacing: Tokens.spacingSmall) {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(palette.danger).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Why it does not sync").font(.headline).foregroundStyle(palette.text)
+                        WhyList.title(first).font(.callout).foregroundStyle(palette.textDim).lineLimit(2)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").foregroundStyle(palette.textDim).accessibilityHidden(true)
+                }
+                .padding(Tokens.spacingMedium)
+                .glassCard()
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("why")
+            .sheet(isPresented: $shown) { WhySheet().environmentObject(model).modifier(Themed()) }
         }
     }
 }

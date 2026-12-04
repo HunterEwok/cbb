@@ -200,13 +200,13 @@ impl Helper {
     fn send(&self, st: &mut State, mut header: Header, payload: Vec<u8>) -> Result<Wait> {
         st.next_seq += 1;
         header.seq = st.next_seq;
-        let Some(r) = st.running.as_mut() else { return Err(Error::msg(format!("{PROGRAM} does not run"))) };
+        let Some(r) = st.running.as_mut() else { return Err(Error::msg(cbb_core::en!("{} does not run", PROGRAM))) };
         let (tx, rx) = mpsc::channel();
         let seq = header.seq;
         r.waiting.lock().unwrap_or_else(|e| e.into_inner()).insert(seq, tx);
         if let Err(e) = control::write(&mut r.stdin, &Message::new(header, payload)) {
             self.stop(st);
-            return Err(e.context(format!("{PROGRAM} stopped")));
+            return Err(e.context(cbb_core::en!("{} stopped", PROGRAM)));
         }
         Ok(Wait { rx, seq, waiting: Arc::clone(&r.waiting) })
     }
@@ -222,7 +222,7 @@ impl Helper {
             st.running = None;
         }
         if st.started.is_some_and(|t| t.elapsed() < RESTART_AFTER) {
-            return Err(Error::msg(format!("{PROGRAM} stopped; it starts again in a moment")));
+            return Err(Error::msg(cbb_core::en!("{} stopped; it starts again in a moment", PROGRAM)));
         }
         st.started = Some(Instant::now());
         let path = trusted(&self.path)?;
@@ -241,11 +241,11 @@ impl Helper {
             const CREATE_NO_WINDOW: u32 = 0x0800_0000;
             cmd.creation_flags(CREATE_NO_WINDOW);
         }
-        let mut child = cmd.spawn().context(format!("cannot start {}", path.display()))?;
+        let mut child = cmd.spawn().context(cbb_core::en!("cannot start {}", path.display()))?;
         let (Some(stdin), Some(stdout)) = (child.stdin.take(), child.stdout.take()) else {
             let _ = child.kill();
             let _ = child.wait();
-            return Err(Error::msg(format!("{PROGRAM} started without its pipes")));
+            return Err(Error::msg(cbb_core::en!("{} started without its pipes", PROGRAM)));
         };
         let waiting: Waiting = Arc::default();
         let w = Arc::clone(&waiting);
@@ -255,16 +255,17 @@ impl Helper {
         let rx = self.send(st, Header { op: "hello".into(), ..Default::default() }, Vec::new())?;
         let ans = rx.rx.recv_timeout(HELLO_TIMEOUT).map_err(|_| {
             self.stop(st);
-            Error::msg(format!("{PROGRAM} did not say hello"))
+            Error::msg(cbb_core::en!("{} did not say hello", PROGRAM))
         })?;
         let hello: Hello = serde_json::from_slice(&ans.payload).map_err(|e| {
             self.stop(st);
-            Error::with(format!("{PROGRAM} said hello in a form cbb does not read"), e)
+            Error::with(cbb_core::en!("{} said hello in a form cbb does not read", PROGRAM), e)
         })?;
         if !same_release(crate::service::VERSION, &hello.version) {
             self.stop(st);
-            return Err(Error::msg(format!(
-                "{PROGRAM} is {}, not of this release of cbb ({}): install both again",
+            return Err(Error::msg(cbb_core::en!(
+                "{} is {}, not of this release of cbb ({}): install both again",
+                PROGRAM,
                 hello.version,
                 crate::service::VERSION
             )));
@@ -324,7 +325,7 @@ fn same_release(ours: &str, helper: &str) -> bool {
 /// to them, so no other user can put a program there. Elsewhere the
 /// installer's folder rights stand for it (Program Files on Windows).
 fn trusted(path: &Path) -> Result<PathBuf> {
-    let real = std::fs::canonicalize(path).context(format!("cannot find {}", path.display()))?;
+    let real = std::fs::canonicalize(path).context(cbb_core::en!("cannot find {}", path.display()))?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;
@@ -333,25 +334,27 @@ fn trusted(path: &Path) -> Result<PathBuf> {
         // SAFETY: geteuid has no preconditions.
         let euid = unsafe { libc::geteuid() };
         let check = |p: &Path, what: &str| -> Result<()> {
-            let m = std::fs::metadata(p).context(format!("cannot read {}", p.display()))?;
+            let m = std::fs::metadata(p).context(cbb_core::en!("cannot read {}", p.display()))?;
             let uid = m.uid();
             if uid != 0 && uid != euid && Some(uid) != exe_owner {
-                return Err(Error::msg(format!(
-                    "cbb does not start {}: {what} belongs to user {uid}, not to root or cbb's user",
-                    real.display()
+                return Err(Error::msg(cbb_core::en!(
+                    "cbb does not start {}: {} belongs to another user, not to root or cbb's user",
+                    real.display(),
+                    what
                 )));
             }
             if m.mode() & 0o022 != 0 {
-                return Err(Error::msg(format!(
-                    "cbb does not start {}: others may write to {what} {}",
+                return Err(Error::msg(cbb_core::en!(
+                    "cbb does not start {}: others may write to {} {}",
                     real.display(),
+                    what,
                     p.display()
                 )));
             }
             Ok(())
         };
         if !std::fs::metadata(&real).is_ok_and(|m| m.is_file()) {
-            return Err(Error::msg(format!("{} is not a program", real.display())));
+            return Err(Error::msg(cbb_core::en!("{} is not a program", real.display())));
         }
         check(&real, "the program")?;
         let dir = real.parent().unwrap_or(Path::new("/"));

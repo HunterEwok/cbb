@@ -11,12 +11,65 @@ use crate::{Global, flag, request};
 
 /// A usage error: main prints it and exits with 2, as the Go cbb.
 pub(crate) fn usage(msg: impl Into<String>) -> Error {
-    Error::msg(format!("usage: {}", msg.into()))
+    Error::with(tr!("usage: {}", msg.into()), Usage)
 }
 
-/// Reports whether an error is a usage error.
+/// What marks a usage error, whatever language its words are in.
+#[derive(Debug)]
+struct Usage;
+
+impl std::fmt::Display for Usage {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("usage")
+    }
+}
+
+impl std::error::Error for Usage {}
+
+/// Reports whether an error is a usage error: one of usage, or one the
+/// commands that systems start say in English.
 pub(crate) fn is_usage(e: &Error) -> bool {
-    e.message().starts_with("usage: ")
+    e.find::<Usage>().is_some() || e.message().starts_with("usage: ")
+}
+
+/// What to do about a command another device refused, by the catalogue's
+/// word (`cbb_core::wire::why`, docs/reference/errors.md, "Refused
+/// commands"), in the user's language; None for no word or one this cbb
+/// does not know, which keeps the device's own words.
+pub(crate) fn refusal(why: &str) -> Option<&'static str> {
+    use cbb_core::wire::why as w;
+    Some(match why {
+        w::PASTE_OFF => tr!(
+            "Remote paste is off on that device. Turn it on there: Settings, Advanced, Paste from other devices, or cbb paste-receive on."
+        ),
+        w::ENTER_OFF => tr!(
+            "That device does not take Enter or line breaks. Send one line, or allow Enter there: cbb paste-receive on -enter."
+        ),
+        w::CONSOLE_OFF => tr!(
+            "Only a text console is open on that device, and pasting into consoles is off there: cbb paste-receive on -console allows it."
+        ),
+        w::APP_CLOSED => tr!(
+            "Open the CBB app on that computer. On a Mac, also allow it in System Settings, Privacy & Security, Accessibility."
+        ),
+        w::NO_TARGET => tr!("Nothing on that device can paste now: no one is signed in, or CBB does not run there."),
+        w::LOCKED => tr!("That device is locked, or no one is at it. Unlock it and try again."),
+        w::BUSY => tr!("That device did not answer in time. Try again."),
+        w::TOO_MANY => tr!("Too many at once. Wait a moment and try again."),
+        w::SECRETS_STOPPED => tr!("Secrets are paused in the group until the main device decides."),
+        w::COPY_MISSING => tr!("The images or files did not reach that device. Try again."),
+        w::ACTION_OFF => {
+            tr!("This quick action is off on that device. Its user turns it on there with sudo cbb action enable.")
+        }
+        w::ACTION_MISSING => tr!("That device has no such quick action."),
+        w::ACTION_NOT_FOR_YOU => tr!("That device runs this quick action only for other devices."),
+        w::ACTION_KEY_IN_FILE => tr!("That device runs this quick action only for devices whose keys are in hardware."),
+        w::HUB_OFF => tr!(
+            "That computer cannot be made a hub yet. On it, turn on sync away from home, or allow it: sudo cbb global hub allow on."
+        ),
+        w::NOT_A_HUB => tr!("The main device must make that computer a hub first."),
+        w::NO_COMMAND => tr!("That device does not have this command."),
+        _ => return None,
+    })
 }
 
 /// Whether a command's only argument asks for its usage, which no device's
@@ -44,7 +97,7 @@ fn one_device<'a>(args: &'a [String], use_: &str) -> Result<&'a str> {
 
 /// cbb remove.
 pub(crate) fn remove(g: &Global, args: &[String]) -> Result<()> {
-    let name = one_device(args, "cbb remove <name or device ID>; cbb status lists them")?;
+    let name = one_device(args, tr!("cbb remove <name or device ID>; cbb status lists them"))?;
     let m = ask(g, Header { device: name.into(), ..header("remove") })?;
     println!(
         "{}",
@@ -56,7 +109,7 @@ pub(crate) fn remove(g: &Global, args: &[String]) -> Result<()> {
 /// cbb rename, on an admin.
 pub(crate) fn rename(g: &Global, args: &[String]) -> Result<()> {
     let [name, new_name] = args else {
-        return Err(usage("cbb rename <name or device ID> <new name>; cbb status lists them"));
+        return Err(usage(tr!("cbb rename <name or device ID> <new name>; cbb status lists them")));
     };
     let m = ask(g, Header { device: name.clone(), name: new_name.clone(), ..header("rename") })?;
     println!(
@@ -76,15 +129,15 @@ pub(crate) fn rename(g: &Global, args: &[String]) -> Result<()> {
 pub(crate) fn takeover(g: &Global, args: &[String]) -> Result<()> {
     if args.first().is_some_and(|a| a == "-delay") {
         let [d] = &args[1..] else {
-            return Err(usage("cbb takeover -delay <duration>, from 0s to 168h, as 72h"));
+            return Err(usage(tr!("cbb takeover -delay <duration>, from 0s to 168h, as 72h")));
         };
         if help_flag(d) {
-            return Err(usage("cbb takeover -delay <duration>, from 0s to 168h, as 72h"));
+            return Err(usage(tr!("cbb takeover -delay <duration>, from 0s to 168h, as 72h")));
         }
         ask(g, Header { value: d.clone(), ..header("takeover_delay") })?;
         return Ok(());
     }
-    let name = one_device(args, "cbb takeover <name or device ID of the lost root>; cbb status shows it")?;
+    let name = one_device(args, tr!("cbb takeover <name or device ID of the lost root>; cbb status shows it"))?;
     ask(g, Header { device: name.into(), ..header("take_over") })?;
     Ok(())
 }
@@ -98,16 +151,18 @@ fn status_in_group(g: &Global) -> Result<crate::control::Status> {
 /// cbb ttl: shows or sets how long a copy lives in the group: an ordinary
 /// copy and a secret, which every device's copies carry (D-129).
 pub(crate) fn ttl(g: &Global, args: &[String]) -> Result<()> {
-    const USE: &str = "cbb ttl [copy [secret]]: a copy 1m to 1h, a secret 5s to 1m, - keeps one, as cbb ttl 10m 30s";
+    fn use_text() -> &'static str {
+        tr!("cbb ttl [copy [secret]]: a copy 1m to 1h, a secret 5s to 1m, - keeps one, as cbb ttl 10m 30s")
+    }
     match args {
         [] => {}
-        [a, ..] if help_flag(a) => return Err(usage(USE)),
+        [a, ..] if help_flag(a) => return Err(usage(use_text())),
         [_] | [_, _] => {
             let value = args.join(" ");
-            crate::service::on_live::ttl_values(&value).map_err(|e| usage(format!("{USE}: {e}")))?;
+            crate::service::on_live::ttl_values(&value).map_err(|e| usage(format!("{}: {e}", use_text())))?;
             ask(g, Header { value, ..header("ttl") })?;
         }
-        _ => return Err(usage(USE)),
+        _ => return Err(usage(use_text())),
     }
     let s = status_in_group(g)?;
     println!("{}", ttl_line(s.ttl_ms, s.secret_ttl_ms));
@@ -200,7 +255,7 @@ pub(crate) fn key_level_line(level: &str) -> &'static str {
 /// cbb global hubs: the group's main hubs, in the order they serve.
 pub(crate) fn hubs(g: &Global, args: &[String]) -> Result<()> {
     if args.is_empty() || matches!(args, [a] if help_flag(a)) {
-        return Err(usage("cbb global hubs <name or ID>..., the group's main hubs in the order they serve"));
+        return Err(usage(tr!("cbb global hubs <name or ID>..., the group's main hubs in the order they serve")));
     }
     ask(g, Header { hubs: args.to_vec(), ..header("hubs") })?;
     println!(
@@ -213,7 +268,7 @@ pub(crate) fn hubs(g: &Global, args: &[String]) -> Result<()> {
 /// cbb freeze and cbb unfreeze.
 pub(crate) fn freeze(g: &Global, args: &[String], on: bool) -> Result<()> {
     let (op, cmd) = if on { ("freeze", "freeze") } else { ("thaw", "unfreeze") };
-    let name = one_device(args, &format!("cbb {cmd} <name or device ID>; cbb status lists them"))?;
+    let name = one_device(args, &tr!("cbb {} <name or device ID>; cbb status lists them", cmd))?;
     let m = ask(g, Header { device: name.into(), ..header(op) })?;
     if on {
         println!(
@@ -231,17 +286,29 @@ pub(crate) fn freeze(g: &Global, args: &[String], on: bool) -> Result<()> {
 
 /// cbb admin, on the group's root.
 pub(crate) fn admin(g: &Global, args: &[String]) -> Result<()> {
-    const USE: &str = "cbb admin [-allow-file-key] <name or device ID>; cbb status lists them";
+    fn use_text() -> &'static str {
+        tr!("cbb admin [-allow-file-key | -revoke] <name or device ID>; cbb status lists them")
+    }
     let mut allow = false;
+    let mut revoke = false;
     let mut names = Vec::new();
     for a in args {
         match flag(a) {
             Some("allow-file-key") => allow = true,
-            Some(_) if names.is_empty() => return Err(usage(USE)),
+            Some("revoke") => revoke = true,
+            Some(_) if names.is_empty() => return Err(usage(use_text())),
             _ => names.push(a.clone()),
         }
     }
-    let [name] = names.as_slice() else { return Err(usage(USE)) };
+    let [name] = names.as_slice() else { return Err(usage(use_text())) };
+    if revoke {
+        if allow {
+            return Err(usage(use_text()));
+        }
+        let m = ask(g, Header { device: name.clone(), ..header("take_admin") })?;
+        println!("{}", tr!("{} is no admin any more: it stays in the group.", m.header.name));
+        return Ok(());
+    }
     let m = ask(g, Header { device: name.clone(), allow_file_key: allow, ..header("make_admin") })?;
     println!("{}", tr!("{} is an admin now: it can admit and remove devices.", m.header.name));
     if allow {
@@ -259,9 +326,9 @@ pub(crate) fn admin(g: &Global, args: &[String]) -> Result<()> {
 /// cbb resolve, on the group's root.
 pub(crate) fn resolve(g: &Global, args: &[String]) -> Result<()> {
     if !args.is_empty() {
-        return Err(usage(
-            "cbb resolve; on the group's root, it voids both histories of every key that signed two (cbb status shows them)",
-        ));
+        return Err(usage(tr!(
+            "cbb resolve; on the group's root, it voids both histories of every key that signed two (cbb status shows them)"
+        )));
     }
     let m = ask(g, header("resolve"))?;
     println!(
@@ -277,7 +344,7 @@ pub(crate) fn resolve(g: &Global, args: &[String]) -> Result<()> {
 /// cbb handover: like cbb takeover, the service answers it with an error
 /// that points to cbb recovery (D-117).
 pub(crate) fn handover(g: &Global, args: &[String]) -> Result<()> {
-    let name = one_device(args, "cbb handover <name or device ID of an admin>; cbb status shows it")?;
+    let name = one_device(args, tr!("cbb handover <name or device ID of an admin>; cbb status shows it"))?;
     ask(g, Header { device: name.into(), ..header("hand_over") })?;
     Ok(())
 }
@@ -294,14 +361,14 @@ pub(crate) fn mute(g: &Global, args: &[String], unmute: bool) -> Result<()> {
                 let d = it.next().ok_or_else(|| usage(use_))?;
                 for_ms = crate::go_duration_ms(d).ok_or_else(|| usage(use_))?;
                 if !(1..=crate::mute::MAX_MS).contains(&for_ms) {
-                    return Err(usage(format!("-for is from 1ms to {}", go_duration(crate::mute::MAX_MS))));
+                    return Err(usage(tr!("-for is from 1ms to {}", go_duration(crate::mute::MAX_MS))));
                 }
             }
             _ => return Err(usage(use_)),
         }
     }
     if on.is_empty() {
-        return Err(usage(format!("{use_}\ncbb sync off turns this device's own sync off.")));
+        return Err(usage(tr!("{}\ncbb sync off turns this device's own sync off.", use_)));
     }
     let op = if unmute { "unmute" } else { "mute" };
     ask(g, Header { device: on.clone(), for_ms, ..header(op) })?;
@@ -328,7 +395,7 @@ pub(crate) fn config(g: &Global, args: &[String]) -> Result<()> {
         [] => (String::new(), String::new()),
         [n, v] => (n.clone(), v.clone()),
         _ => {
-            return Err(usage("cbb config\n       cbb config max-copy|max-copy-away SIZE (such as 200MiB)"));
+            return Err(usage(tr!("cbb config\n       cbb config max-copy|max-copy-away SIZE (such as 200MiB)")));
         }
     };
     let m = ask(g, Header { name, value, ..header("config") })?;
@@ -362,7 +429,7 @@ pub(crate) fn network(g: &Global, args: &[String]) -> Result<()> {
 /// cbb new: a group with this computer as its root.
 pub(crate) fn new(g: &Global, args: &[String]) -> Result<()> {
     if !args.is_empty() {
-        return Err(usage("new takes no arguments"));
+        return Err(usage(tr!("new takes no arguments")));
     }
     let m = ask(g, header("new"))?;
     let s = m.header.status.unwrap_or_default();
@@ -424,9 +491,9 @@ fn read_secret_line(limit: usize) -> Result<String> {
         .lock()
         .take(limit as u64 + 1)
         .read_line(&mut line)
-        .map_err(|e| Error::with("cannot read standard input", e))?;
+        .map_err(|e| Error::with(tr!("cannot read standard input"), e))?;
     if line.trim_end_matches(['\r', '\n']).len() > limit {
-        return Err(Error::msg(format!("that is longer than {limit} characters")));
+        return Err(Error::msg(tr!("that is longer than {} characters", limit)));
     }
     Ok(line.trim().to_string())
 }
@@ -436,18 +503,22 @@ fn read_secret_line(limit: usize) -> Result<String> {
 /// cmdRecovery. The key comes from standard input, never the command line.
 pub(crate) fn recovery(g: &Global, args: &[String]) -> Result<()> {
     use std::io::{IsTerminal, Write as _};
-    const USE: &str = "cbb recovery [-yubikey] [-leave NAME]..., then type the recovery key from the sheet (or paste its QR code's text), or with -yubikey the YubiKey's PIN; -leave names a device that does not stay in the group, such as a lost root";
+    fn use_text() -> &'static str {
+        tr!(
+            "cbb recovery [-yubikey] [-leave NAME]..., then type the recovery key from the sheet (or paste its QR code's text), or with -yubikey the YubiKey's PIN; -leave names a device that does not stay in the group, such as a lost root"
+        )
+    }
     let mut h = Header { kind: "secret".into(), ..header("recover") };
     let mut i = 0;
     while i < args.len() {
         match flag(&args[i]) {
             Some("yubikey") => h.name = "yubikey".into(),
             Some("leave") => {
-                let name = args.get(i + 1).filter(|n| !n.starts_with('-')).ok_or_else(|| usage(USE))?;
+                let name = args.get(i + 1).filter(|n| !n.starts_with('-')).ok_or_else(|| usage(use_text()))?;
                 h.leave.push(name.clone());
                 i += 1;
             }
-            _ => return Err(usage(USE)),
+            _ => return Err(usage(use_text())),
         }
         i += 1;
     }
@@ -493,7 +564,7 @@ pub(crate) fn recovery(g: &Global, args: &[String]) -> Result<()> {
     }
     let text = read_secret_line(if card { 64 } else { MAX_SHEET_TEXT })?;
     if text.is_empty() {
-        return Err(usage(if card { "no PIN was typed" } else { "no recovery key was typed" }));
+        return Err(usage(if card { tr!("no PIN was typed") } else { tr!("no recovery key was typed") }));
     }
     if card && terminal {
         eprintln!("{}", tr!("Touch the YubiKey when it blinks."));
@@ -511,7 +582,7 @@ pub(crate) fn recovery(g: &Global, args: &[String]) -> Result<()> {
     }
     // A recovery that the service did not finish says so, rather than
     // ending without a word.
-    Err(Error::msg("the service did not make this device the group's root; cbb status shows the group"))
+    Err(Error::msg(tr!("the service did not make this device the group's root; cbb status shows the group")))
 }
 
 #[cfg(test)]

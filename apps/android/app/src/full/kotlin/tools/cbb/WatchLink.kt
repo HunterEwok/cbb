@@ -171,7 +171,7 @@ class WatchListener : WearableListenerService() {
             } catch (e: Exception) {
                 val note = model.describe(e)
                 val back = if (event.path == WatchState.ASK_PATH) WatchState.BODY_PATH else WatchState.DONE_PATH
-                back to WatchState.Answer(refused = getString(note.text) + (note.detail?.let { "\n\n" + it } ?: ""))
+                back to WatchState.Answer(refused = getString(note.text, *note.args.toTypedArray()) + (note.detail?.let { "\n\n" + it } ?: ""))
             }
         }
         Wearable.getMessageClient(this).sendMessage(event.sourceNodeId, path, answer.encode())

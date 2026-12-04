@@ -48,8 +48,8 @@ func lighthouse(dir, bin, reports string, runs int) error {
 	if err != nil {
 		return err
 	}
-	defer ln.Close()
-	go http.Serve(ln, gzipStatic(dir))
+	defer func() { _ = ln.Close() }()
+	go func() { _ = http.Serve(ln, gzipStatic(dir)) }() // ends when ln closes
 	base := "http://" + ln.Addr().String()
 
 	var failed []string
@@ -131,12 +131,12 @@ func gzipStatic(dir string) http.Handler {
 		gz, err := os.Open(p + ".gz")
 		if err != nil || !strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
 			if err == nil {
-				gz.Close()
+				_ = gz.Close()
 			}
 			files.ServeHTTP(w, r)
 			return
 		}
-		defer gz.Close()
+		defer func() { _ = gz.Close() }()
 		st, err := gz.Stat()
 		if err != nil {
 			files.ServeHTTP(w, r)

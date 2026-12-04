@@ -96,8 +96,9 @@ impl Manifest {
     /// valid.
     pub fn parse(data: &[u8]) -> Result<Manifest> {
         crate::strict::check_canonical(data, &["parts", "size"])
-            .map_err(|e| e.context("the manifest is not in the strict form"))?;
-        let m: Manifest = serde_json::from_slice(data).map_err(|e| Error::with("the manifest is not valid", e))?;
+            .map_err(|e| e.context(crate::en!("the manifest is not in the strict form")))?;
+        let m: Manifest =
+            serde_json::from_slice(data).map_err(|e| Error::with(crate::en!("the manifest is not valid"), e))?;
         m.validate()?;
         Ok(m)
     }
@@ -105,11 +106,11 @@ impl Manifest {
     /// Checks a manifest as every program does (docs/protocol.md, section 7).
     pub fn validate(&self) -> Result<()> {
         if self.parts.is_empty() || self.parts.len() > MAX_PARTS {
-            return Err(Error::msg(format!("a manifest has {} parts, not 1 to {MAX_PARTS}", self.parts.len())));
+            return Err(Error::msg(crate::en!("a manifest has {} parts, not 1 to {}", self.parts.len(), MAX_PARTS)));
         }
         let files = self.files();
         if !files && self.parts.len() > MAX_TYPES {
-            return Err(Error::msg(format!("a manifest has more than {MAX_TYPES} types")));
+            return Err(Error::msg(crate::en!("a manifest has more than {} types", MAX_TYPES)));
         }
         let mut size: i64 = 0;
         let mut paths: usize = 0;
@@ -119,47 +120,51 @@ impl Manifest {
             // makes one would land in one place.
             let key = if files {
                 if p.path.is_empty() || !p.kind.is_empty() {
-                    return Err(Error::msg("a manifest mixes files and clipboard data"));
+                    return Err(Error::msg(crate::en!("a manifest mixes files and clipboard data")));
                 }
                 check_path(&p.path)?;
                 paths = paths.saturating_add(p.path.len());
                 save_path(&p.path)
             } else {
                 if p.kind.is_empty() || p.dir {
-                    return Err(Error::msg("a manifest mixes files and clipboard data"));
+                    return Err(Error::msg(crate::en!("a manifest mixes files and clipboard data")));
                 }
                 if !TYPES.contains(&p.kind.as_str()) {
-                    return Err(Error::msg(format!("unknown media type {:?}", p.kind)));
+                    return Err(Error::msg(crate::en!("unknown media type {}", format!("{:?}", p.kind))));
                 }
                 p.kind.clone()
             };
             if seen.contains(&key) {
-                return Err(Error::msg(format!("{key:?} is twice in a manifest, as a receiver writes it")));
+                return Err(Error::msg(crate::en!(
+                    "{} is twice in a manifest, as a receiver writes it",
+                    format!("{:?}", key)
+                )));
             }
             seen.insert(key);
             if p.dir {
                 if p.size != 0 || p.sha256.is_some() {
-                    return Err(Error::msg("a folder in a manifest has a size or a hash"));
+                    return Err(Error::msg(crate::en!("a folder in a manifest has a size or a hash")));
                 }
                 continue;
             }
             if p.sha256.as_ref().is_none_or(|h| h.len() != 32) {
-                return Err(Error::msg("a part of a manifest has no valid SHA-256"));
+                return Err(Error::msg(crate::en!("a part of a manifest has no valid SHA-256")));
             }
             if p.size < 0 || p.size > MAX_MEDIA {
-                return Err(Error::msg(format!("a part of {} bytes", p.size)));
+                return Err(Error::msg(crate::en!("a part of {} bytes", p.size)));
             }
-            size =
-                size.checked_add(p.size).ok_or_else(|| Error::msg("the parts of a manifest are too large together"))?;
+            size = size
+                .checked_add(p.size)
+                .ok_or_else(|| Error::msg(crate::en!("the parts of a manifest are too large together")))?;
         }
         if paths > MAX_PATHS {
-            return Err(Error::msg(format!("the paths of a manifest have more than {MAX_PATHS} bytes")));
+            return Err(Error::msg(crate::en!("the paths of a manifest have more than {} bytes", MAX_PATHS)));
         }
         if size != self.size {
-            return Err(Error::msg(format!("a manifest says {} bytes, its parts {size}", self.size)));
+            return Err(Error::msg(crate::en!("a manifest says {} bytes, its parts {}", self.size, size)));
         }
         if size > MAX_MEDIA {
-            return Err(Error::msg(format!("a copy of {size} bytes is larger than {MAX_MEDIA}")));
+            return Err(Error::msg(crate::en!("a copy of {} bytes is larger than {}", size, MAX_MEDIA)));
         }
         if files {
             check_tree(&self.parts)?;
@@ -176,7 +181,11 @@ fn check_tree(parts: &[Part]) -> Result<()> {
     for (path, _) in &saved {
         for (i, _) in path.match_indices('/') {
             if kind.get(&path[..i]) == Some(&false) {
-                return Err(Error::msg(format!("{:?} is inside the file {:?}", path, &path[..i])));
+                return Err(Error::msg(crate::en!(
+                    "{} is inside the file {}",
+                    format!("{:?}", path),
+                    format!("{:?}", &path[..i])
+                )));
             }
         }
     }
@@ -187,7 +196,7 @@ fn check_tree(parts: &[Part]) -> Result<()> {
 /// most MAX_PATH bytes as a receiver writes it (save_path).
 pub fn check_path(path: &str) -> Result<()> {
     if path.is_empty() || path.len() > MAX_PATH || save_path(path).len() > MAX_PATH {
-        return Err(Error::msg(format!("a path of {} bytes as a receiver writes it", save_path(path).len())));
+        return Err(Error::msg(crate::en!("a path of {} bytes as a receiver writes it", save_path(path).len())));
     }
     for name in path.split('/') {
         check_name(name)?;
@@ -211,7 +220,7 @@ pub fn check_name(name: &str) -> Result<()> {
         || reserved(name)
         || name.chars().any(|r| r < ' ' || r == '\u{7f}' || ('\u{80}'..'\u{a0}').contains(&r));
     if bad {
-        return Err(Error::msg(format!("the name {name:?} is not allowed in a copy")));
+        return Err(Error::msg(crate::en!("the name {} is not allowed in a copy", format!("{:?}", name))));
     }
     Ok(())
 }

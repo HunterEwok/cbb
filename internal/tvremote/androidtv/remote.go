@@ -79,10 +79,10 @@ func Dial(ctx context.Context, host string, c Client, pin []byte) (*Remote, erro
 	case <-r.done:
 		return nil, r.Err()
 	case <-t.C:
-		conn.Close()
+		_ = conn.Close()
 		return nil, errors.New("the TV did not start the remote: pair it again if it was reset")
 	case <-ctx.Done():
-		conn.Close()
+		_ = conn.Close()
 		return nil, ctx.Err()
 	}
 }
@@ -103,7 +103,7 @@ func (r *Remote) read(br *bufio.Reader) {
 				r.err = err
 			}
 			r.mu.Unlock()
-			r.conn.Close()
+			_ = r.conn.Close()
 			return
 		}
 	}
@@ -164,7 +164,7 @@ func (r *Remote) send(m wire.Builder) error {
 }
 
 func (r *Remote) sendLocked(m wire.Builder) error {
-	r.conn.SetWriteDeadline(time.Now().Add(stepTimeout))
+	_ = r.conn.SetWriteDeadline(time.Now().Add(stepTimeout))
 	return wire.Write(r.conn, m)
 }
 
@@ -190,7 +190,7 @@ func (r *Remote) Type(text string) error {
 		if line == "" {
 			continue
 		}
-		at := uint64(len([]rune(line)) - 1)
+		at := uint64(len([]rune(line)) - 1) //nolint:gosec // G115: the length of a line is never negative
 		status := wire.New().Int(1, at).Int(2, at).Str(3, line)
 		edit := wire.New().Int(1, r.ime).Int(2, r.field).
 			Sub(3, wire.New().Int(1, 1).Sub(2, status))

@@ -73,20 +73,22 @@ func disruptiveCases(ctx context.Context, r *Report, g *benchGroup, devices []*D
 		}) != nil {
 			continue
 		}
-		defer Run(context.WithoutCancel(ctx), d, adminCmd(d)+" action off", "")
-		r.Do(p+"/restart", func() error {
+		defer func() { _, _ = Run(context.WithoutCancel(ctx), d, adminCmd(d)+" action off", "") }()
+		r.Case(p+"/restart", func() error {
 			if err := action("restart"); err != nil {
 				return err
 			}
 			time.Sleep(10 * time.Second)
 			return syncs(ctx, g, hub, d, "Q3 after a restart of the service", timeout+30*time.Second)
 		})
-		r.Do(p+"/lock", func() error {
+		r.Case(p+"/lock", func() error {
 			if err := action("lock"); err != nil {
 				return err
 			}
 			if d.OS == "linux" {
-				defer Run(context.WithoutCancel(ctx), d, "loginctl unlock-sessions 2>/dev/null || sudo -n loginctl unlock-sessions", "")
+				defer func() {
+					_, _ = Run(context.WithoutCancel(ctx), d, "loginctl unlock-sessions 2>/dev/null || sudo -n loginctl unlock-sessions", "")
+				}()
 			}
 			// Locked, the computer still takes the group's text.
 			if err := syncs(ctx, g, hub, d, "Q3 on a locked screen", timeout); err != nil {
@@ -97,7 +99,7 @@ func disruptiveCases(ctx context.Context, r *Report, g *benchGroup, devices []*D
 			}
 			return nil
 		})
-		r.Do(p+"/reboot-cancelled", func() error {
+		r.Case(p+"/reboot-cancelled", func() error {
 			boot, err := bootID(ctx, d)
 			if err != nil {
 				return err
@@ -119,7 +121,7 @@ func disruptiveCases(ctx context.Context, r *Report, g *benchGroup, devices []*D
 			}
 			return nil
 		})
-		r.Do("desktop/I18-sleep/"+d.Name, func() error {
+		r.Case("desktop/I18-sleep/"+d.Name, func() error {
 			ok, err := armWake(ctx, d, 2*time.Minute)
 			if err != nil {
 				return err
@@ -141,7 +143,7 @@ func disruptiveCases(ctx context.Context, r *Report, g *benchGroup, devices []*D
 		if d == hub {
 			continue
 		}
-		r.Do(p+"/reboot", func() error {
+		r.Case(p+"/reboot", func() error {
 			boot, err := bootID(ctx, d)
 			if err != nil {
 				return err
@@ -168,8 +170,10 @@ func disruptiveCases(ctx context.Context, r *Report, g *benchGroup, devices []*D
 		p := "desktop/H8-macos/" + d.Name
 		const fw = "sudo -n /usr/libexec/ApplicationFirewall/socketfilterfw "
 		before, _ := Run(ctx, d, fw+"--getglobalstate; "+fw+"--getblockall", "")
-		defer Run(context.WithoutCancel(ctx), d, fw+"--setblockall off; "+fw+"--setglobalstate "+map[bool]string{true: "on", false: "off"}[strings.Contains(before, "enabled")], "")
-		r.Do(p+"/firewall", func() error {
+		defer func() {
+			_, _ = Run(context.WithoutCancel(ctx), d, fw+"--setblockall off; "+fw+"--setglobalstate "+map[bool]string{true: "on", false: "off"}[strings.Contains(before, "enabled")], "")
+		}()
+		r.Case(p+"/firewall", func() error {
 			if _, err := Run(ctx, d, fw+"--setglobalstate on", ""); err != nil {
 				return err
 			}
@@ -178,7 +182,7 @@ func disruptiveCases(ctx context.Context, r *Report, g *benchGroup, devices []*D
 			}
 			return syncs(ctx, g, d, hub, "H8 from behind the application firewall", timeout)
 		})
-		r.Do(p+"/block-all", func() error {
+		r.Case(p+"/block-all", func() error {
 			if _, err := Run(ctx, d, fw+"--setblockall on", ""); err != nil {
 				return err
 			}

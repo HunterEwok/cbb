@@ -225,7 +225,7 @@ func TestReleaseArchives(t *testing.T) {
 func putArchive(t *testing.T, s *testService, sum string, data []byte) error {
 	t.Helper()
 	c := s.dial(t)
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	if err := c.Send(&control.Message{Header: control.Header{Op: control.OpReleaseFile, Value: sum, Part: &control.Part{Size: int64(len(data))}}}); err != nil {
 		return err
 	}
@@ -244,7 +244,7 @@ func putArchive(t *testing.T, s *testService, sum string, data []byte) error {
 func getArchive(t *testing.T, s *testService, sum string) ([]byte, error) {
 	t.Helper()
 	c := s.dial(t)
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	m, err := c.Do(&control.Message{Header: control.Header{Op: control.OpReleaseGet, Value: sum}})
 	if err != nil {
 		return nil, err

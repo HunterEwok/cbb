@@ -99,10 +99,10 @@ pub fn check_android_here(e: &Value, spki: &[u8], tag: &str, revoked: &[String])
         #[serde(with = "b64::list", default)]
         chain: Vec<Vec<u8>>,
     }
-    let e: Android =
-        serde_json::from_value(e.clone()).map_err(|_| Error::msg("an attestation that is not understood"))?;
+    let e: Android = serde_json::from_value(e.clone())
+        .map_err(|_| Error::msg(cbb_core::en!("an attestation that is not understood")))?;
     if !e.group_tag.is_empty() && e.group_tag != tag {
-        return Err(Error::msg("invalid attestation: an attestation made for another group"));
+        return Err(Error::msg(cbb_core::en!("invalid attestation: an attestation made for another group")));
     }
     let challenge = attest::challenge(&e.group_tag, &[], &e.salt).map_err(|i| Error::msg(i.to_string()))?;
     let roots = test_attest_roots();
@@ -138,8 +138,8 @@ pub(crate) fn call(op: &str, req: &impl Serialize) -> Result<Vec<u8>> {
 
 /// [`call`] through the helper given, none when there is no helper.
 fn call_by(helper: Option<Arc<crate::helper::Helper>>, op: &str, req: &impl Serialize) -> Result<Vec<u8>> {
-    let helper = helper.ok_or_else(|| Error::msg("attestations need cbb-helper beside cbb"))?;
-    let payload = serde_json::to_vec(req).context("cannot encode an attestation request")?;
+    let helper = helper.ok_or_else(|| Error::msg(cbb_core::en!("attestations need cbb-helper beside cbb")))?;
+    let payload = serde_json::to_vec(req).context(cbb_core::en!("cannot encode an attestation request"))?;
     Ok(helper.call(Header { op: op.into(), ..Default::default() }, payload, HELPER_TIME)?.payload)
 }
 
@@ -195,7 +195,7 @@ impl Attestations {
             status: File,
         }
         let f: Files = serde_json::from_slice(&call_by(helper, "attest-status", &serde_json::json!({}))?)
-            .context("the revocation list's files do not decode")?;
+            .context(cbb_core::en!("the revocation list's files do not decode"))?;
         Ok(self.take_status(f.keys, f.status, log)?.1)
     }
 
@@ -229,7 +229,7 @@ impl Attestations {
         if (seen.status_seq, seen.status_keys_seq) == (kept_seen.status_seq, kept_seen.status_keys_seq) {
             return Ok((n, false));
         }
-        let data = serde_json::to_vec(&Kept { keys, status, seen }).context("cannot encode the list")?;
+        let data = serde_json::to_vec(&Kept { keys, status, seen }).context(cbb_core::en!("cannot encode the list"))?;
         write_atomic(&path, &data, 0o600)?;
         *self.revoked.lock().unwrap() = st.android_revoked;
         log(&format!(

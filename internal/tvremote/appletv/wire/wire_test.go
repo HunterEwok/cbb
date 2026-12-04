@@ -170,10 +170,10 @@ func TestFrames(t *testing.T) {
 		t.Fatal(err)
 	}
 	go func() {
-		ca.WriteOPACK(FrameEOPACK, map[string]any{"n": int64(1)})
-		ca.WriteFrame(FrameEOPACK, nil)
-		ca.WriteOPACK(FrameEOPACK, map[string]any{"n": int64(2)})
-		ca.WriteFrame(FrameEOPACK, []byte("x"))
+		_ = ca.WriteOPACK(FrameEOPACK, map[string]any{"n": int64(1)})
+		_ = ca.WriteFrame(FrameEOPACK, nil)
+		_ = ca.WriteOPACK(FrameEOPACK, map[string]any{"n": int64(2)})
+		_ = ca.WriteFrame(FrameEOPACK, []byte("x"))
 	}()
 	for want := int64(1); want <= 2; want++ {
 		typ, m, err := cb.ReadOPACK()
@@ -302,8 +302,8 @@ func FuzzDecodePlist(f *testing.F) {
 	d, _ := SessionArchive(make([]byte, 16))
 	f.Add(d)
 	f.Fuzz(func(t *testing.T, b []byte) {
-		DecodePlist(b)
-		InputSession(b)
-		TextOperation(b)
+		_, _ = DecodePlist(b)
+		_, _ = InputSession(b)
+		_, _, _, _ = TextOperation(b)
 	})
 }

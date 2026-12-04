@@ -22,18 +22,18 @@ func smallOptions(ctx context.Context, r *Report, f *Fleet, g *benchGroup, hub, 
 	// with restarts the small device's service with opts and waits until
 	// it answers.
 	with := func(opts string) error { return smallRestart(ctx, small, opts) }
-	defer with("")
+	defer func() { _ = with("") }()
 	listening := func(proto string) (string, error) {
 		return Run(ctx, small, "ss -"+proto+"lnpH | grep cbb || true", "")
 	}
-	r.Do(p+"port", func() error {
+	r.Case(p+"port", func() error {
 		if err := with("-name small-hello -port 8800"); err != nil {
 			return err
 		}
 		// The service answers cbb status before it binds the member port.
 		if err := eventually(ctx, 20*time.Second, func() error {
 			if out, err := listening("t"); err != nil || !strings.Contains(out, ":8800 ") || strings.Contains(out, ":8764 ") {
-				return fmt.Errorf("with -port 8800 the small device listens on %q (%v)", out, err)
+				return fmt.Errorf("with -port 8800 the small device listens on %q (%w)", out, err)
 			}
 			return nil
 		}); err != nil {
@@ -41,17 +41,17 @@ func smallOptions(ctx context.Context, r *Report, f *Fleet, g *benchGroup, hub, 
 		}
 		return syncs(ctx, g, hub, small, "with -port 8800", timeout)
 	})
-	r.Do(p+"no-listen", func() error {
+	r.Case(p+"no-listen", func() error {
 		if err := with("-no-listen"); err != nil {
 			return err
 		}
 		if out, err := listening("t"); err != nil || strings.TrimSpace(out) != "" {
-			return fmt.Errorf("with -no-listen the small device listens on %q (%v)", out, err)
+			return fmt.Errorf("with -no-listen the small device listens on %q (%w)", out, err)
 		}
 		// It still dials the computers.
 		return syncs(ctx, g, hub, small, "with -no-listen", timeout)
 	})
-	r.Do(p+"no-mdns-peer", func() error {
+	r.Case(p+"no-mdns-peer", func() error {
 		ip, err := fleetIP(ctx, hub)
 		if err != nil {
 			return err
@@ -60,11 +60,11 @@ func smallOptions(ctx context.Context, r *Report, f *Fleet, g *benchGroup, hub, 
 			return err
 		}
 		if out, err := listening("u"); err != nil || strings.Contains(out, ":5353 ") {
-			return fmt.Errorf("with -no-mdns the small device holds UDP 5353: %q (%v)", out, err)
+			return fmt.Errorf("with -no-mdns the small device holds UDP 5353: %q (%w)", out, err)
 		}
 		return syncs(ctx, g, hub, small, "with -no-mdns and -peer", timeout)
 	})
-	r.Do(p+"join-addr", func() error {
+	r.Case(p+"join-addr", func() error {
 		fresh, err := f.AddSmall(ctx)
 		if err != nil {
 			return err

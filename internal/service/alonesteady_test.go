@@ -46,7 +46,7 @@ func TestAloneSteadyPeers(t *testing.T) {
 			t.Fatal(err)
 		}
 		ports[i] = free.Addr().(*net.TCPAddr).Port
-		free.Close()
+		_ = free.Close()
 	}
 	addr := func(i int) string { return net.JoinHostPort("127.0.0.1", strconv.Itoa(ports[i])) }
 	// The members reach each other through a proxy that counts the
@@ -111,15 +111,15 @@ func TestAloneSteadyPeers(t *testing.T) {
 		select {
 		case code = <-codes:
 		case <-time.After(20 * time.Second):
-			window.Process.Kill()
+			_ = window.Process.Kill()
 			t.Fatal("cbb pair showed no code")
 		}
 		if out, err := run(i, code+"\n", "pair", "-code", addr(0)); err != nil {
-			window.Process.Kill()
-			window.Wait()
+			_ = window.Process.Kill()
+			_ = window.Wait()
 			t.Fatalf("%s: cbb pair -code: %v\n%s", name(i), err, out)
 		}
-		window.Wait()
+		_ = window.Wait()
 	}
 
 	// Restarted in the group, as the soak's kill step does, each member
@@ -215,7 +215,7 @@ func newCountingProxy(t *testing.T, to string) *countingProxy {
 		t.Fatal(err)
 	}
 	p := &countingProxy{ln: ln}
-	t.Cleanup(func() { ln.Close() })
+	t.Cleanup(func() { _ = ln.Close() })
 	go func() {
 		for {
 			c, err := ln.Accept()
@@ -224,17 +224,17 @@ func newCountingProxy(t *testing.T, to string) *countingProxy {
 			}
 			p.count.Add(1)
 			go func() {
-				defer c.Close()
+				defer func() { _ = c.Close() }()
 				up, err := net.DialTimeout("tcp", to, 5*time.Second)
 				if err != nil {
 					return
 				}
-				defer up.Close()
+				defer func() { _ = up.Close() }()
 				done := make(chan struct{}, 2)
 				pipe := func(dst, src net.Conn) {
-					io.Copy(dst, src)
+					_, _ = io.Copy(dst, src)
 					if tc, ok := dst.(*net.TCPConn); ok {
-						tc.CloseWrite()
+						_ = tc.CloseWrite()
 					}
 					done <- struct{}{}
 				}

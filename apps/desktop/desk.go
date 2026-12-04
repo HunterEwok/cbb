@@ -50,6 +50,11 @@ type Desk struct {
 	// acting holds the action running now; the next one waits for it.
 	acting sync.Mutex
 
+	// notes shows the refusals' notifications (refusals.go), nil until
+	// the app runs; notified are the notices shown so.
+	notes    notifier
+	notified map[string]bool
+
 	// windowPath is the file of the pairing window open now (admit.go),
 	// "" when none; windowCancelled whether the window closed it;
 	// windowSeen the one whose end windowEndsMs is.
@@ -133,6 +138,7 @@ func NewDesk() *Desk {
 	}
 	d.lang = pickLang(d.settings.Lang)
 	d.tr = translations(d.lang)
+	cbbLang.Store(d.lang)
 	return d
 }
 
@@ -226,6 +232,7 @@ func (d *Desk) refresh() {
 		return
 	}
 	d.problem, d.status, d.devices, d.arranged, d.custom = "", st, devices, items, custom
+	go d.notifyRefusals(st)
 }
 
 // request sends one request on its own connection and returns the answer
@@ -266,8 +273,16 @@ func (d *Desk) MakeAdmin(id string) {
 }
 
 // Leave takes this computer out of its group (cbb leave, D-83): its keys
-// and the group's files go, its settings stay, and it may join again.
-func (d *Desk) Leave() {
+// and the group's files go, its settings stay, and it may join again. The
+// main device of a group with other devices leaves only with removeAll
+// (cbb leave -force), after the window named them: it removes them all
+// first, and those not connected keep the group until each one leaves it.
+func (d *Desk) Leave(removeAll bool) {
+	if removeAll {
+		d.admin([]string{"leave", "-force", "-yes"}, false,
+			"Left the group. Devices that were not connected keep the group until each one leaves it.")
+		return
+	}
 	d.admin([]string{"leave", "-yes"}, false, "Left the group. This computer can join a group again.")
 }
 
@@ -513,6 +528,7 @@ func (d *Desk) SaveSettings(s Settings) error {
 	d.settings = s
 	changed := lang != d.lang
 	d.lang, d.tr = lang, tr
+	cbbLang.Store(lang)
 	d.mu.Unlock()
 	err := d.writeSettings()
 	if changed {

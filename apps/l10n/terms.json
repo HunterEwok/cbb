@@ -44,6 +44,20 @@
       }
     },
     {
+      "concept": "this device",
+      "note": "The label of the device the app runs on, on its tile, its card and its row: the same words on every platform, never This Mac, This phone or This computer (as Google and Microsoft label it).",
+      "langs": {
+        "en": {
+          "use": "This device",
+          "find": "[Tt]his device"
+        },
+        "ru": {
+          "use": "Это устройство",
+          "find": "[Ээ]т\\pL+ устройств\\pL*"
+        }
+      }
+    },
+    {
       "concept": "relay",
       "note": "The blind relay where devices without a hub meet (docs/protocol.md, section 14).",
       "langs": {

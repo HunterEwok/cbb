@@ -87,15 +87,16 @@ impl Peripherals {
 
     fn call<T: serde::de::DeserializeOwned>(&self, op: &str, r: Request, wait: Duration) -> Result<T> {
         let helper = crate::helper::shared().ok_or_else(|| {
-            Error::msg(
-                "the Bluetooth keyboard and the TVs' remotes need cbb-helper beside cbb, and it is not installed here",
-            )
+            Error::msg(cbb_core::en!(
+                "the Bluetooth keyboard and the TVs' remotes need cbb-helper beside cbb, and it is not installed here"
+            ))
         })?;
         let dir = self.dir.to_string_lossy();
         let r = Request { dir: &dir, name: &self.name, os: crate::admin::os_name(), ..r };
-        let body = serde_json::to_vec(&r).map_err(|e| Error::with("cannot encode the request", e))?;
+        let body = serde_json::to_vec(&r).map_err(|e| Error::with(cbb_core::en!("cannot encode the request"), e))?;
         let ans = helper.call(Header { op: op.into(), ..Default::default() }, body, wait)?;
-        serde_json::from_slice(&ans.payload).map_err(|e| Error::with("cannot read cbb-helper's answer", e))
+        serde_json::from_slice(&ans.payload)
+            .map_err(|e| Error::with(cbb_core::en!("cannot read cbb-helper's answer"), e))
     }
 
     /// cbb keyboard (op keyboard) or cbb remote (op remote): the control

@@ -157,9 +157,9 @@ impl Store {
         let ok = file_sum(&part).ok().is_some_and(|(n, s)| n == size && s.as_slice() == sum);
         if !ok {
             let _ = fs::remove_file(&part);
-            return Err(Error::msg("the fetched blob does not match its hash"));
+            return Err(Error::msg(cbb_core::en!("the fetched blob does not match its hash")));
         }
-        fs::rename(&part, self.path(sum)).context("keep the fetched blob")?;
+        fs::rename(&part, self.path(sum)).context(cbb_core::en!("keep the fetched blob"))?;
         self.prune();
         Ok(())
     }
@@ -168,7 +168,7 @@ impl Store {
     /// manifest, with each part's size and hash, and the blob, None when no
     /// part holds bytes.
     pub fn seal(&self, parts: Vec<(Part, Source)>, key: BlobKey<'_>) -> Result<(Manifest, Option<Blob>)> {
-        fs::create_dir_all(&self.dir).context("make the folder of the copies' content")?;
+        fs::create_dir_all(&self.dir).context(cbb_core::en!("make the folder of the copies' content"))?;
         // The parts' sizes and hashes first, so the manifest is whole.
         let mut manifest = Manifest { size: 0, parts: Vec::with_capacity(parts.len()) };
         for (mut p, src) in parts.iter().map(|(p, s)| (p.clone(), s)) {
@@ -184,7 +184,7 @@ impl Store {
                 }
                 Source::File(path) => {
                     let (n, s) = file_sum(path)?;
-                    p.size = i64::try_from(n).map_err(|_| Error::msg("a file too large"))?;
+                    p.size = i64::try_from(n).map_err(|_| Error::msg(cbb_core::en!("a file too large")))?;
                     p.sha256 = Some(s.to_vec());
                 }
             }
@@ -192,7 +192,7 @@ impl Store {
             manifest.parts.push(p);
         }
         if manifest.size > MAX_MEDIA {
-            return Err(Error::msg("the images or files are larger than 1 GiB"));
+            return Err(Error::msg(cbb_core::en!("the images or files are larger than 1 GiB")));
         }
         manifest.validate()?;
         let total = manifest.size as u64;
@@ -203,7 +203,7 @@ impl Store {
         // segment at a time.
         let tmp = self.dir.join(format!("{}.new", hex(&cbb_core::bytes::random_bytes::<8>())));
         let res = (|| -> Result<Blob> {
-            let mut out = io::BufWriter::new(File::create(&tmp).context("write the blob")?);
+            let mut out = io::BufWriter::new(File::create(&tmp).context(cbb_core::en!("write the blob"))?);
             let segments = total.div_ceil(SEGMENT as u64);
             let mut w =
                 Segments { key, out: &mut out, buf: Vec::with_capacity(SEGMENT), i: 0, segments, hash: Sha256::new() };
@@ -212,11 +212,11 @@ impl Store {
                     Source::Dir => {}
                     Source::Bytes(b) => w.write(b)?,
                     Source::File(path) => {
-                        let mut f = File::open(path).context(format!("read {}", path.display()))?;
+                        let mut f = File::open(path).context(cbb_core::en!("read {}", path.display()))?;
                         let mut buf = vec![0u8; 1 << 16];
                         let mut left = manifest_size(&manifest, &p.path, &p.kind);
                         loop {
-                            let n = f.read(&mut buf).context("read a file")?;
+                            let n = f.read(&mut buf).context(cbb_core::en!("read a file"))?;
                             if n == 0 {
                                 break;
                             }
@@ -224,13 +224,13 @@ impl Store {
                             w.write(&buf[..n])?;
                         }
                         if left != 0 {
-                            return Err(Error::msg(format!("{} changed while it was sealed", path.display())));
+                            return Err(Error::msg(cbb_core::en!("{} changed while it was sealed", path.display())));
                         }
                     }
                 }
             }
             let hash = w.finish()?;
-            out.flush().context("write the blob")?;
+            out.flush().context(cbb_core::en!("write the blob"))?;
             Ok(Blob { size: blob::sealed_size(total) as i64, sha256: hash.to_vec() })
         })();
         let blob = match res {
@@ -240,7 +240,7 @@ impl Store {
                 return Err(e);
             }
         };
-        fs::rename(&tmp, self.path(&blob.sha256)).context("keep the blob")?;
+        fs::rename(&tmp, self.path(&blob.sha256)).context(cbb_core::en!("keep the blob"))?;
         self.prune();
         Ok((manifest, Some(blob)))
     }
@@ -259,9 +259,9 @@ impl Store {
         // The folder it goes in, such as a phone's Downloads/CBB, may not
         // be there yet; out itself must be new.
         if let Some(parent) = out.parent() {
-            fs::create_dir_all(parent).context(format!("make {}", parent.display()))?;
+            fs::create_dir_all(parent).context(cbb_core::en!("make {}", parent.display()))?;
         }
-        fs::create_dir(out).context(format!("make {}", out.display()))?;
+        fs::create_dir(out).context(cbb_core::en!("make {}", out.display()))?;
         let res = self.open_parts(blob, manifest, out);
         if res.is_err() {
             let _ = fs::remove_dir_all(out);
@@ -279,38 +279,41 @@ impl Store {
         let mut plain = match (blob, total) {
             (_, 0) => None,
             (Some((sum, key)), _) => {
-                let f = File::open(self.path(sum)).context("the copy's blob is not here")?;
+                let f = File::open(self.path(sum)).context(cbb_core::en!("the copy's blob is not here"))?;
                 Some(Opened { f, key, i: 0, segments: total.div_ceil(SEGMENT as u64), buf: Vec::new(), at: 0 })
             }
-            (None, _) => return Err(Error::msg("the copy has no blob")),
+            (None, _) => return Err(Error::msg(cbb_core::en!("the copy has no blob"))),
         };
         let mut placed = Vec::with_capacity(manifest.parts.len());
         for (n, p) in manifest.parts.iter().enumerate() {
             let at =
                 if p.path.is_empty() { out.join(format!("part-{n}")) } else { out.join(media::save_path(&p.path)) };
             if p.dir {
-                fs::create_dir_all(&at).context("make a folder of the copy")?;
+                fs::create_dir_all(&at).context(cbb_core::en!("make a folder of the copy"))?;
                 placed.push((p.clone(), at));
                 continue;
             }
             if let Some(parent) = at.parent() {
-                fs::create_dir_all(parent).context("make a folder of the copy")?;
+                fs::create_dir_all(parent).context(cbb_core::en!("make a folder of the copy"))?;
             }
             // A new file only: the folder is new, so nothing there may be a
             // link to follow.
-            let mut f =
-                OpenOptions::new().write(true).create_new(true).open(&at).context("write a part of the copy")?;
+            let mut f = OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&at)
+                .context(cbb_core::en!("write a part of the copy"))?;
             let mut h = Sha256::new();
             let mut left = p.size.max(0) as u64;
             while left > 0 {
-                let src = plain.as_mut().ok_or_else(|| Error::msg("the copy has no blob"))?;
+                let src = plain.as_mut().ok_or_else(|| Error::msg(cbb_core::en!("the copy has no blob")))?;
                 let b = src.take(left)?;
                 left -= b.len() as u64;
                 h.update(&b);
-                f.write_all(&b).context("write a part of the copy")?;
+                f.write_all(&b).context(cbb_core::en!("write a part of the copy"))?;
             }
             if p.sha256.as_deref() != Some(h.finalize().as_slice()) {
-                return Err(Error::msg("a part of the copy does not match its hash"));
+                return Err(Error::msg(cbb_core::en!("a part of the copy does not match its hash")));
             }
             placed.push((p.clone(), at));
         }
@@ -347,12 +350,12 @@ fn manifest_size(m: &Manifest, path: &str, kind: &str) -> u64 {
 
 /// A file's size and SHA-256.
 pub fn file_sum(path: &Path) -> Result<(u64, [u8; 32])> {
-    let mut f = File::open(path).context(format!("read {}", path.display()))?;
+    let mut f = File::open(path).context(cbb_core::en!("read {}", path.display()))?;
     let mut h = Sha256::new();
     let mut buf = vec![0u8; 1 << 16];
     let mut n = 0u64;
     loop {
-        let got = f.read(&mut buf).context(format!("read {}", path.display()))?;
+        let got = f.read(&mut buf).context(cbb_core::en!("read {}", path.display()))?;
         if got == 0 {
             break;
         }
@@ -388,12 +391,12 @@ impl<W: Write> Segments<'_, W> {
 
     fn flush_segment(&mut self) -> Result<()> {
         if self.i >= self.segments {
-            return Err(Error::msg("the parts hold more bytes than their sizes say"));
+            return Err(Error::msg(cbb_core::en!("the parts hold more bytes than their sizes say")));
         }
         let last = self.i + 1 == self.segments;
         let sealed = self.key.seal_segment(self.i, last, &self.buf)?;
         self.hash.update(&sealed);
-        self.out.write_all(&sealed).context("write the blob")?;
+        self.out.write_all(&sealed).context(cbb_core::en!("write the blob"))?;
         self.buf.clear();
         self.i += 1;
         Ok(())
@@ -404,7 +407,7 @@ impl<W: Write> Segments<'_, W> {
             self.flush_segment()?;
         }
         if self.i != self.segments {
-            return Err(Error::msg("the parts hold fewer bytes than their sizes say"));
+            return Err(Error::msg(cbb_core::en!("the parts hold fewer bytes than their sizes say")));
         }
         Ok(self.hash.finalize().into())
     }
@@ -425,10 +428,10 @@ impl Opened<'_> {
     fn take(&mut self, want: u64) -> Result<Vec<u8>> {
         if self.at == self.buf.len() {
             if self.i >= self.segments {
-                return Err(Error::msg("the copy's blob is shorter than its parts"));
+                return Err(Error::msg(cbb_core::en!("the copy's blob is shorter than its parts")));
             }
             let mut sealed = vec![0u8; SEALED_SEGMENT];
-            self.f.read_exact(&mut sealed).context("the copy's blob is cut short")?;
+            self.f.read_exact(&mut sealed).context(cbb_core::en!("the copy's blob is cut short"))?;
             self.buf = self.key.open_segment(self.i, self.i + 1 == self.segments, &sealed)?;
             self.at = 0;
             self.i += 1;

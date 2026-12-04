@@ -34,6 +34,11 @@ pub struct Header {
     /// The causes behind error, for debug mode; Go clients ignore it.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub details: String,
+    /// With error: the word of the catalogue a device refused a command
+    /// with (`cbb_core::wire::why`), for which cbb and the tray app say
+    /// what to turn on there.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub why: String,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub done: bool,
     /// cbb global on: the user agreed to what the warning says.
@@ -178,6 +183,8 @@ pub struct Header {
     pub vless_off: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub keep: bool,
+    /// In leave, on the group's root: remove every other device first
+    /// (D-83); in away hub-off: go on although it is the last hub.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub force: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -189,6 +196,10 @@ pub struct Header {
     /// device IDs.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub leave: Vec<String>,
+    /// In the answer to leave with force: the devices connected then that
+    /// took their removal (`leave` names every device removed).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub reached: Vec<String>,
     /// In an inject to a desktop session, the grant its desktop connector
     /// hands the uinput helper, which asks with keys whether it may press
     /// the paste's keys.
@@ -374,6 +385,10 @@ pub struct Status {
     /// Remote paste on this device; None when in no group.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub paste: Option<Paste>,
+    /// The group's admins may make this computer a hub while sync away
+    /// from home is off here (crate::huballow).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub hub_allow: bool,
     /// The Bluetooth keyboard, as Go's control.Keyboard, which cbb-helper
     /// gives; None where it was never turned on.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -556,6 +571,9 @@ pub struct Forwarder {
     /// it needs (docs/protocol.md, section 16).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub entries_stale: bool,
+    /// The project's own forwarder, which the apps name.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub project: bool,
     /// Why the hub is not registered, and the underlying error.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub error: String,
@@ -574,6 +592,9 @@ pub struct Relay {
     /// The other devices of the group on the relay.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub online: Vec<String>,
+    /// The project's own relay, which the apps name.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub project: bool,
     /// Why it is not connected, and the underlying error.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub error: String,
@@ -660,6 +681,10 @@ pub struct Device {
     /// section 4, "Reach"), a hub as a rule; `online` is set with it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub through_hub: bool,
+    /// What this device may do to it now (`roster::actions`), so that the
+    /// apps show these actions and no others.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub actions: Vec<String>,
 }
 
 /// A header and its payload.
@@ -678,18 +703,18 @@ impl Message {
 /// Writes one message.
 pub fn write(w: &mut impl Write, m: &Message) -> Result<()> {
     if m.payload.len() > MAX_PAYLOAD {
-        return Err(Error::msg("the text is larger than 1 MiB"));
+        return Err(Error::msg(cbb_core::en!("the text is larger than 1 MiB")));
     }
     let mut h = m.header.clone();
     h.len = m.payload.len();
-    let mut buf = serde_json::to_vec(&envelope(&h)?).context("cannot encode a message")?;
+    let mut buf = serde_json::to_vec(&envelope(&h)?).context(cbb_core::en!("cannot encode a message"))?;
     if buf.len() > MAX_HEADER {
-        return Err(Error::msg("the header is too long"));
+        return Err(Error::msg(cbb_core::en!("the header is too long")));
     }
     buf.push(b'\n');
     buf.extend_from_slice(&m.payload);
-    w.write_all(&buf).context("the connection to the service broke")?;
-    w.flush().context("the connection to the service broke")
+    w.write_all(&buf).context(cbb_core::en!("the connection to the service broke"))?;
+    w.flush().context(cbb_core::en!("the connection to the service broke"))
 }
 
 /// The fields of an answer that stand beside its `ok`, not in it.
@@ -703,8 +728,10 @@ const REQUEST_FIELDS: [&str; 2] = ["len", "seq"];
 /// "done"}` or `{"error", "detail", "seq", "done"}`, the envelope of cbb_member_call
 /// (docs/core-api.md, "Operations").
 fn envelope(h: &Header) -> Result<serde_json::Value> {
-    let serde_json::Value::Object(mut fields) = serde_json::to_value(h).context("cannot encode a message")? else {
-        return Err(Error::msg("cannot encode a message"));
+    let serde_json::Value::Object(mut fields) =
+        serde_json::to_value(h).context(cbb_core::en!("cannot encode a message"))?
+    else {
+        return Err(Error::msg(cbb_core::en!("cannot encode a message")));
     };
     let op = fields.remove("op").and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default();
     let mut out = serde_json::Map::new();
@@ -733,7 +760,7 @@ fn envelope(h: &Header) -> Result<serde_json::Value> {
 /// args, or an answer's ok, with the fields beside them.
 fn unwrap_envelope(v: serde_json::Value) -> Result<Header> {
     let serde_json::Value::Object(mut outer) = v else {
-        return Err(Error::msg("a bad header: not an object"));
+        return Err(Error::msg(cbb_core::en!("a bad header: not an object")));
     };
     let inner = match outer.remove("op") {
         Some(op) => {
@@ -741,7 +768,7 @@ fn unwrap_envelope(v: serde_json::Value) -> Result<Header> {
             let mut fields = match args {
                 serde_json::Value::Object(m) => m,
                 serde_json::Value::Null => serde_json::Map::new(),
-                _ => return Err(Error::msg("a bad header: args is not an object")),
+                _ => return Err(Error::msg(cbb_core::en!("a bad header: args is not an object"))),
             };
             fields.insert("op".to_string(), op);
             fields
@@ -750,7 +777,7 @@ fn unwrap_envelope(v: serde_json::Value) -> Result<Header> {
             let mut fields = match outer.remove("ok") {
                 Some(serde_json::Value::Object(m)) => m,
                 None | Some(serde_json::Value::Null) => serde_json::Map::new(),
-                Some(_) => return Err(Error::msg("a bad header: ok is not an object")),
+                Some(_) => return Err(Error::msg(cbb_core::en!("a bad header: ok is not an object"))),
             };
             fields.insert("op".to_string(), serde_json::Value::String("reply".into()));
             fields
@@ -762,7 +789,7 @@ fn unwrap_envelope(v: serde_json::Value) -> Result<Header> {
             fields.insert(k, v);
         }
     }
-    serde_json::from_value(serde_json::Value::Object(fields)).context("a bad header")
+    serde_json::from_value(serde_json::Value::Object(fields)).context(cbb_core::en!("a bad header"))
 }
 
 /// Reads messages from a connection.
@@ -803,24 +830,29 @@ impl<R: Read> Reader<R> {
     /// Reads one message; None at the end of the stream.
     pub fn read(&mut self) -> Result<Option<Message>> {
         let mut line = Vec::new();
-        let n =
-            (&mut self.r).take(MAX_HEADER as u64 + 1).read_until(b'\n', &mut line).context("the connection broke")?;
+        let n = (&mut self.r)
+            .take(MAX_HEADER as u64 + 1)
+            .read_until(b'\n', &mut line)
+            .context(cbb_core::en!("the connection broke"))?;
         if n == 0 {
             return Ok(None);
         }
         if line.last() != Some(&b'\n') {
-            return Err(Error::msg("the header is too long"));
+            return Err(Error::msg(cbb_core::en!("the header is too long")));
         }
-        let header = unwrap_envelope(serde_json::from_slice(&line).context("a bad header")?)?;
+        let header = unwrap_envelope(serde_json::from_slice(&line).context(cbb_core::en!("a bad header"))?)?;
         if header.len > MAX_PAYLOAD {
-            return Err(Error::msg(format!("a bad payload length {}", header.len)));
+            return Err(Error::msg(cbb_core::en!("a bad payload length {}", header.len)));
         }
         // Read the payload as it arrives, rather than allocating what the
         // header promises before a byte of it came.
         let mut payload = Vec::new();
-        (&mut self.r).take(header.len as u64).read_to_end(&mut payload).context("the connection broke")?;
+        (&mut self.r)
+            .take(header.len as u64)
+            .read_to_end(&mut payload)
+            .context(cbb_core::en!("the connection broke"))?;
         if payload.len() != header.len {
-            return Err(Error::msg("the connection broke in the middle of a message"));
+            return Err(Error::msg(cbb_core::en!("the connection broke in the middle of a message")));
         }
         Ok(Some(Message { header, payload }))
     }
@@ -838,7 +870,8 @@ pub fn partial(header: Header) -> Message {
 
 /// A failed request.
 pub fn failure(e: &Error) -> Message {
-    reply(Header { error: e.message().to_string(), details: e.details(), ..Default::default() }, Vec::new())
+    let why = e.find::<crate::commands::Refuse>().map(|r| r.0.to_string()).unwrap_or_default();
+    reply(Header { error: e.message().to_string(), details: e.details(), why, ..Default::default() }, Vec::new())
 }
 
 /// The names of the operations that the service dispatches on and that
@@ -853,6 +886,7 @@ pub mod op {
     pub const KEY_LEVEL: &str = "key_level";
     pub const TAKEOVER_DELAY: &str = "takeover_delay";
     pub const MAKE_ADMIN: &str = "make_admin";
+    pub const TAKE_ADMIN: &str = "take_admin";
 }
 
 /// Whether an operation changes the group or this device's place in it, so
@@ -912,7 +946,7 @@ pub fn is_admin(op: &str) -> bool {
 /// own sync on or off, which changes nothing for the group (design.md,
 /// "Sync on or off").
 pub fn needs_admin(h: &Header) -> bool {
-    !(h.op == "sync" && h.device.is_empty()) && is_admin(&h.op)
+    !(h.op == "sync" && h.device.is_empty()) && !(h.op == "hub_allow" && h.name.is_empty()) && is_admin(&h.op)
 }
 
 /// Whether op, done on this device itself, is one the service also takes

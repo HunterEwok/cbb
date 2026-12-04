@@ -52,8 +52,8 @@ enum Action<'a> {
 impl Session {
     /// A client connection; its first flight is queued at once.
     pub fn client(cfg: Arc<ClientConfig>, name: ServerName<'static>) -> Result<Session> {
-        let conn =
-            UnbufferedClientConnection::new(cfg, name).map_err(|e| Error::with("cannot set up TLS", TlsError(e)))?;
+        let conn = UnbufferedClientConnection::new(cfg, name)
+            .map_err(|e| Error::with(crate::en!("cannot set up TLS"), TlsError(e)))?;
         let mut s = Session { conn: Side::Client(conn), incoming: Vec::new(), bufs: Bufs::default() };
         s.run(Action::None)?;
         Ok(s)
@@ -61,7 +61,8 @@ impl Session {
 
     /// A server connection, waiting for the client's hello.
     pub fn server(cfg: Arc<ServerConfig>) -> Result<Session> {
-        let conn = UnbufferedServerConnection::new(cfg).map_err(|e| Error::with("cannot set up TLS", TlsError(e)))?;
+        let conn = UnbufferedServerConnection::new(cfg)
+            .map_err(|e| Error::with(crate::en!("cannot set up TLS"), TlsError(e)))?;
         Ok(Session { conn: Side::Server(conn), incoming: Vec::new(), bufs: Bufs::default() })
     }
 
@@ -166,7 +167,7 @@ impl Session {
         };
         match res {
             Ok(true) => Ok(()),
-            Ok(false) => Err(Error::msg("the TLS handshake is not over")),
+            Ok(false) => Err(Error::msg(crate::en!("the TLS handshake is not over"))),
             Err(e) => {
                 self.bufs.failed = Some(e.clone());
                 Err(failed(e))

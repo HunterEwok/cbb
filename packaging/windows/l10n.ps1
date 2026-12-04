@@ -17,15 +17,38 @@
 # T TEXT ARG... returns the text in the user's language with its %s filled
 # by the arguments in order (%% is a percent sign); tools/repocheck checks
 # that every catalog translates every text with as many %s. The language is
-# CBB_LANG when it is set, else Windows' display language; English when the
-# project has no translation (zh es ru ar sw he hi have one). The scripts it
-# starts get the same CBB_LANG.
+# chosen as l10n.sh and cbb choose it: CBB_LANG when it is set, else the
+# locale's (LANGUAGE unless the locale is C, LC_ALL, LC_MESSAGES, LANG), else
+# Windows' display language; English when the project has no translation
+# (zh es ru ar sw he hi have one). The scripts it starts get the same
+# CBB_LANG.
 param([string]$CatalogDir = '')
 
-$cbbLang = if ($env:CBB_LANG) { [string]$env:CBB_LANG } else { (Get-UICulture).TwoLetterISOLanguageName }
-$cbbLang = ($cbbLang.ToLowerInvariant() -split '[-_.@]')[0]
-if ($cbbLang -notin @('zh', 'es', 'ru', 'ar', 'sw', 'he', 'hi')) {
-	$cbbLang = 'en'
+# CbbPick VALUE... is the language of the first value set, as l10n.sh's
+# cbb_pick: one of the project's or en. A value may be a list (LANGUAGE's
+# ru:en), and C and POSIX mean English.
+function CbbPick {
+	foreach ($v in $args) {
+		if (-not $v) { continue }
+		foreach ($e in ([string]$v -split ':')) {
+			$c = ($e.ToLowerInvariant() -split '[-_.@]')[0]
+			if ($c -in @('c', 'posix', 'en')) { return 'en' }
+			if ($c -in @('zh', 'es', 'ru', 'ar', 'sw', 'he', 'hi')) { return $c }
+		}
+		# The first value set decides, as in gettext.
+		return 'en'
+	}
+	return 'en'
+}
+$cbbLocale = @($env:LC_ALL, $env:LC_MESSAGES, $env:LANG) | Where-Object { $_ } | Select-Object -First 1
+$cbbLang = if ($env:CBB_LANG) {
+	CbbPick $env:CBB_LANG
+} elseif (-not $cbbLocale) {
+	CbbPick (Get-UICulture).Name
+} elseif ($cbbLocale -eq 'C' -or $cbbLocale -like 'C.*' -or $cbbLocale -eq 'POSIX') {
+	'en'
+} else {
+	CbbPick $env:LANGUAGE $cbbLocale
 }
 $env:CBB_LANG = $cbbLang
 

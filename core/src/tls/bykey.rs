@@ -54,7 +54,7 @@ impl OwnKey {
         let signer = provider()
             .key_provider
             .load_private_key(PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(der.to_vec())))
-            .map_err(|e| Error::with("cannot use the member key", TlsError(e)))?;
+            .map_err(|e| Error::with(crate::en!("cannot use the member key"), TlsError(e)))?;
         Ok(OwnKey { point, signer })
     }
 
@@ -75,8 +75,8 @@ impl OwnKey {
 }
 
 fn point_of(b: &[u8]) -> Result<[u8; 65]> {
-    let p: [u8; 65] = b.try_into().map_err(|_| Error::msg("the member key is not a P-256 point"))?;
-    Key::new(Alg::Es256, &p).check().map_err(|_| Error::msg("the member key is not a P-256 point"))?;
+    let p: [u8; 65] = b.try_into().map_err(|_| Error::msg(crate::en!("the member key is not a P-256 point")))?;
+    Key::new(Alg::Es256, &p).check().map_err(|_| Error::msg(crate::en!("the member key is not a P-256 point")))?;
     Ok(p)
 }
 
@@ -90,9 +90,9 @@ pub type Judge = Arc<dyn Fn(&[u8; 65]) -> core::result::Result<(), String> + Sen
 /// Reads a peer's presented certificates: exactly one, a key container.
 fn peer_point(end_entity: &CertificateDer<'_>, intermediates: &[CertificateDer<'_>]) -> Result<[u8; 65]> {
     if !intermediates.is_empty() {
-        return Err(Error::msg("a member shows one key container, nothing more"));
+        return Err(Error::msg(crate::en!("a member shows one key container, nothing more")));
     }
-    container::read(end_entity).map_err(|_| Error::msg("not a key container"))
+    container::read(end_entity).map_err(|_| Error::msg(crate::en!("not a key container")))
 }
 
 /// The peer's key from the certificates a finished handshake saw.
@@ -293,7 +293,7 @@ pub fn exporting_server(mut cfg: rustls::ServerConfig) -> (rustls::ServerConfig,
 /// configuration.
 pub fn pairing_exporter(session: &super::Session, exporter: &super::Exporter) -> Result<crate::join::PairExporter> {
     if session.is_handshaking() || !crate::alpn::is_pair(session.alpn_protocol()) {
-        return Err(Error::msg("not a pairing session"));
+        return Err(Error::msg(crate::en!("not a pairing session")));
     }
     let mut out = [0u8; crate::alpn::PAIR_EXPORTER_LEN];
     exporter.export(crate::alpn::PAIR_EXPORTER, &[], &mut out)?;
@@ -320,7 +320,7 @@ pub fn by_standing(look: impl Fn(&[u8; 65]) -> Standing + Send + Sync + 'static,
     Arc::new(move |point| match look(point) {
         Standing::Member(_) | Standing::Halted | Standing::ForkProof => Ok(()),
         Standing::Unknown if unknown_ok => Ok(()),
-        Standing::Unknown => Err("not a device of the group".to_string()),
+        Standing::Unknown => Err(crate::en!("not a device of the group").to_string()),
         Standing::Refused(why) => Err(format!("refused: {why}")),
     })
 }

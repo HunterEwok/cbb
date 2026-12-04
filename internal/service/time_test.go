@@ -30,7 +30,7 @@ func TestPairingWindowCloses(t *testing.T) {
 	pi.stop()
 	pi = restartService(t, &h, pi)
 	c, _ := openWindow(t, pi)
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	// Four minutes: still open, so a second window is refused.
 	clock.run(t, 4*time.Minute)
 	time.Sleep(2 * time.Second)
@@ -40,7 +40,7 @@ func TestPairingWindowCloses(t *testing.T) {
 	// Past five minutes: the window ends as expired within its second of
 	// polling.
 	clock.run(t, 61*time.Second)
-	c.SetDeadline(time.Now().Add(30 * time.Second))
+	_ = c.SetDeadline(time.Now().Add(30 * time.Second))
 	m, err := c.Receive()
 	if err == nil || !strings.Contains(err.Error(), "expired") {
 		t.Fatalf("the window ended with %+v, %v; want expired", m, err)
@@ -57,9 +57,9 @@ func TestSetWallClockMovesNoRunningTime(t *testing.T) {
 	pi.stop()
 	pi = restartService(t, &h, pi)
 	c, _ := openWindow(t, pi)
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	clock.set(t, 24*time.Hour)
-	c.SetDeadline(time.Now().Add(3 * time.Second))
+	_ = c.SetDeadline(time.Now().Add(3 * time.Second))
 	if m, err := c.Receive(); err == nil || !isTimeout(err) {
 		t.Fatalf("a window ended when the wall clock was set: %+v, %v", m, err)
 	}

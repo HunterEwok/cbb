@@ -98,7 +98,7 @@ func TestAloneEntries(t *testing.T) {
 		t.Fatal(err)
 	}
 	port := free.Addr().(*net.TCPAddr).Port
-	free.Close()
+	_ = free.Close()
 	small := startAloneEnv(t, bin, dir, []string{"CBB_RELEASE_ROOTS=" + pemFile}, "-no-mdns", "-port", strconv.Itoa(port), "-peer", pi.addr())
 	waitFor(t, "the small device answers", func() bool {
 		_, err := small.do(t, control.Header{Op: control.OpStatus}, "")

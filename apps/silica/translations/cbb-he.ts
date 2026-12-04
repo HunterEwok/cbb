@@ -7,6 +7,10 @@
 <context>
     <name>App</name>
     <message>
+        <source>Left the group. These devices were not connected and keep the group until each one leaves it: %1.</source>
+        <translation>עזבתם את הקבוצה. המכשירים האלה לא היו מחוברים ושומרים את הקבוצה עד שכל אחד מהם יעזוב אותה: %1.</translation>
+    </message>
+    <message>
         <source>The clipboard holds no text.</source>
         <translation>אין טקסט בלוח.</translation>
     </message>
@@ -493,6 +497,42 @@
 <context>
     <name>Errors</name>
     <message>
+        <source>%1 cannot be made a hub yet. On it, turn on Away from home, or allow it: Settings, Advanced, Can be made a hub.</source>
+        <translation>עדיין אי אפשר להפוך את %1 לרכזת. הפעילו בו את מחוץ לבית, או התירו זאת: הגדרות, מתקדם, אפשר להפוך לרכזת.</translation>
+    </message>
+    <message>
+        <source>%1 did not answer in time. Try again.</source>
+        <translation>%1 לא ענה בזמן. נסו שוב.</translation>
+    </message>
+    <message>
+        <source>%1 does not have this command.</source>
+        <translation>ל־%1 אין את הפקודה הזו.</translation>
+    </message>
+    <message>
+        <source>%1 does not take Enter or line breaks. Send one line, or allow Enter there: Settings, Advanced, Paste from other devices.</source>
+        <translation>%1 לא מקבל Enter או מעברי שורה. שלחו שורה אחת, או התירו Enter שם: הגדרות, מתקדם, הדבקה ממכשירים אחרים.</translation>
+    </message>
+    <message>
+        <source>%1 has no such quick action.</source>
+        <translation>ל־%1 אין פעולה מהירה כזו.</translation>
+    </message>
+    <message>
+        <source>%1 is locked, or no one is at it. Unlock it and try again.</source>
+        <translation>%1 נעול, או שאף אחד לא נמצא לידו. בטלו את הנעילה ונסו שוב.</translation>
+    </message>
+    <message>
+        <source>%1 refused it.</source>
+        <translation>%1 סירב.</translation>
+    </message>
+    <message>
+        <source>%1 runs this quick action only for devices whose keys are in hardware.</source>
+        <translation>%1 מבצע את הפעולה המהירה הזו רק עבור מכשירים שהמפתחות שלהם בחומרה.</translation>
+    </message>
+    <message>
+        <source>%1 runs this quick action only for other devices.</source>
+        <translation>%1 מבצע את הפעולה המהירה הזו רק עבור מכשירים אחרים.</translation>
+    </message>
+    <message>
         <source>Adding a device needs the admin PIN.</source>
         <translation>הוספת מכשיר דורשת את ה-PIN של המנהל.</translation>
     </message>
@@ -513,6 +553,14 @@
         <translation>לא מחובר YubiKey. חברו אותו ליציאת ה-USB-C ונסו שוב.</translation>
     </message>
     <message>
+        <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
+        <translation>שום דבר ב־%1 לא יכול להדביק עכשיו: אף אחד לא מחובר, או ש־CBB לא פועל שם.</translation>
+    </message>
+    <message>
+        <source>Only a text console is open on %1, and pasting into consoles is off there.</source>
+        <translation>ב־%1 פתוח רק מסוף טקסט, וההדבקה למסופים כבויה שם.</translation>
+    </message>
+    <message>
         <source>Only an admin makes an invitation: an admin phone here, or cbb invite on an admin computer.</source>
         <translation>רק מנהל יוצר הזמנה: טלפון מנהל כאן, או cbb invite במחשב מנהל.</translation>
     </message>
@@ -523,6 +571,18 @@
     <message>
         <source>Only an admin of the group changes its devices.</source>
         <translation>רק מנהל של הקבוצה משנה את המכשירים שלה.</translation>
+    </message>
+    <message>
+        <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
+        <translation>פתחו את אפליקציית CBB ב־%1. ב־Mac, התירו אותה גם בהגדרות המערכת, פרטיות ואבטחה, נגישות.</translation>
+    </message>
+    <message>
+        <source>Remote paste is off on %1. Turn it on there: Settings, Advanced, Paste from other devices.</source>
+        <translation>ההדבקה מרחוק כבויה ב־%1. הפעילו אותה שם: הגדרות, מתקדם, הדבקה ממכשירים אחרים.</translation>
+    </message>
+    <message>
+        <source>Secrets are paused in the group until the main device decides.</source>
+        <translation>הסודות מושהים בקבוצה עד שהמכשיר הראשי יחליט.</translation>
     </message>
     <message>
         <source>Seven wrong PINs locked the admin key for good; the phone stays in the group as a member.</source>
@@ -549,6 +609,10 @@
         <translation>האפליקציה לא יכולה להשתמש במפתח הניהול של ה-YubiKey הזה. השתמשו בדף המודפס במקום זאת.</translation>
     </message>
     <message>
+        <source>The device</source>
+        <translation>המכשיר</translation>
+    </message>
+    <message>
         <source>The device did not paste.</source>
         <translation>המכשיר לא הדביק.</translation>
     </message>
@@ -559,6 +623,14 @@
     <message>
         <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
         <translation>הרכזת של הקבוצה לא ענתה. ודאו שההזמנה עדיין בתוקף ושהרכזת פועלת, ונסו שוב.</translation>
+    </message>
+    <message>
+        <source>The images or files did not reach %1. Try again.</source>
+        <translation>התמונות או הקבצים לא הגיעו אל %1. נסו שוב.</translation>
+    </message>
+    <message>
+        <source>The main device must make %1 a hub first.</source>
+        <translation>המכשיר הראשי צריך קודם להפוך את %1 לרכזת.</translation>
     </message>
     <message>
         <source>The phone could not delete its key.</source>
@@ -671,6 +743,14 @@
     <message>
         <source>This phone's admin key predates the admin PIN. Leave the group and join it again.</source>
         <translation>מפתח המנהל בטלפון הזה ישן יותר מ-PIN המנהל. צאו מהקבוצה והצטרפו אליה שוב.</translation>
+    </message>
+    <message>
+        <source>This quick action is off on %1. Its user turns it on there with sudo cbb action enable.</source>
+        <translation>הפעולה המהירה הזו כבויה ב־%1. המשתמש שלו מפעיל אותה שם עם sudo cbb action enable.</translation>
+    </message>
+    <message>
+        <source>Too many at once for %1. Wait a moment and try again.</source>
+        <translation>יותר מדי בבת אחת עבור %1. חכו רגע ונסו שוב.</translation>
     </message>
     <message>
         <source>Two YubiKeys are plugged in. Leave only one and try again.</source>
@@ -996,6 +1076,21 @@
     <message>
         <source>Visible for %1 s</source>
         <translation>גלוי עוד %1 שנ׳</translation>
+    </message>
+</context>
+<context>
+    <name>LeaveDialog</name>
+    <message>
+        <source>Remove all and leave</source>
+        <translation>הסרת הכול ועזיבה</translation>
+    </message>
+    <message>
+        <source>Remove every device and leave?</source>
+        <translation>להסיר את כל המכשירים ולעזוב?</translation>
+    </message>
+    <message>
+        <source>This device is the group's main device, so leaving removes every other device first: %1. Devices that are on and connected learn it now and stop syncing. Devices that are off keep the group until each one leaves it. Nothing undoes this.</source>
+        <translation>המכשיר הזה הוא המכשיר הראשי של הקבוצה, ולכן העזיבה מסירה קודם את כל שאר המכשירים: %1. מכשירים דלוקים ומחוברים יודעים על כך עכשיו ומפסיקים לסנכרן. מכשירים כבויים שומרים את הקבוצה עד שכל אחד מהם יעזוב אותה. שום דבר לא מבטל זאת.</translation>
     </message>
 </context>
 <context>

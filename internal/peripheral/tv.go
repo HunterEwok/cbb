@@ -271,10 +271,10 @@ func (h *Host) endTVPairing() {
 	h.tv.mu.Lock()
 	defer h.tv.mu.Unlock()
 	if h.tv.pairing != nil {
-		h.tv.pairing.Close()
+		_ = h.tv.pairing.Close()
 	}
 	if h.tv.apple != nil {
-		h.tv.apple.Close()
+		_ = h.tv.apple.Close()
 	}
 	if h.tv.timer != nil {
 		h.tv.timer.Stop()

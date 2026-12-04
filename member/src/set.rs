@@ -84,10 +84,11 @@ fn app_key(dir: &Path) -> Option<cbb_core::secret::Zeroizing<[u8; 32]>> {
 fn wrap(app: &[u8; 32], key: &[u8; 32]) -> Result<Vec<u8>> {
     use aes_gcm::aead::{Aead, KeyInit, Payload};
     let mut nonce = [0u8; 12];
-    getrandom::fill(&mut nonce).map_err(|_| Error::msg("cannot wrap the local key: the system has no randomness"))?;
+    getrandom::fill(&mut nonce)
+        .map_err(|_| Error::msg(cbb_core::en!("cannot wrap the local key: the system has no randomness")))?;
     let boxed = aes_gcm::Aes256Gcm::new(app.into())
         .encrypt(&nonce.into(), Payload { msg: key, aad: WRAP_AAD })
-        .map_err(|_| Error::msg("cannot wrap the local key"))?;
+        .map_err(|_| Error::msg(cbb_core::en!("cannot wrap the local key")))?;
     Ok([nonce.as_slice(), &boxed].concat())
 }
 
@@ -122,7 +123,9 @@ fn write_local(path: &Path, key: &[u8; 32], app: Option<&[u8; 32]>) -> Result<()
             LocalFile { v: 1, sealed, app: false }
         }
     };
-    let data = cbb_core::secret::Zeroizing::new(serde_json::to_vec_pretty(&f).context("cannot encode the local key")?);
+    let data = cbb_core::secret::Zeroizing::new(
+        serde_json::to_vec_pretty(&f).context(cbb_core::en!("cannot encode the local key"))?,
+    );
     files::write_atomic(path, &data, 0o600)
 }
 
@@ -136,25 +139,25 @@ pub fn local_key(dir: &Path) -> Result<[u8; 32]> {
         Err(e) if e.kind() == io::ErrorKind::NotFound => {
             let mut key = [0u8; 32];
             getrandom::fill(&mut key)
-                .map_err(|_| Error::msg("cannot make the local key: the system has no randomness"))?;
+                .map_err(|_| Error::msg(cbb_core::en!("cannot make the local key: the system has no randomness")))?;
             write_local(&path, &key, app.as_deref())?;
             return Ok(key);
         }
-        Err(e) => return Err(Error::with(format!("cannot read {}", path.display()), e)),
+        Err(e) => return Err(Error::with(cbb_core::en!("cannot read {}", path.display()), e)),
     };
-    let mut f: LocalFile = serde_json::from_slice(&data).context(format!("{} is damaged", path.display()))?;
+    let mut f: LocalFile = serde_json::from_slice(&data).context(cbb_core::en!("{} is damaged", path.display()))?;
     if f.v != 1 {
-        return Err(Error::msg(format!("{} is of unknown version {}", path.display(), f.v)));
+        return Err(Error::msg(cbb_core::en!("{} is of unknown version {}", path.display(), f.v)));
     }
     let secret = if f.app {
         let Some(app) = app.as_deref() else {
-            return Err(Error::msg(format!(
+            return Err(Error::msg(cbb_core::en!(
                 "{} is wrapped by the app's key, which the app did not give",
                 path.display()
             )));
         };
         unwrap_key(app, &f.sealed.secret).ok_or_else(|| {
-            Error::msg(format!("{} does not open with the app's key: the key store lost it", path.display()))
+            Error::msg(cbb_core::en!("{} does not open with the app's key: the key store lost it", path.display()))
         })?
     } else if f.sealed.is_sealed() {
         cbb_core::secret::Zeroizing::new(
@@ -166,7 +169,7 @@ pub fn local_key(dir: &Path) -> Result<[u8; 32]> {
     let key: [u8; 32] = secret
         .as_slice()
         .try_into()
-        .map_err(|_| Error::msg(format!("{} is damaged: the key is not 32 bytes", path.display())))?;
+        .map_err(|_| Error::msg(cbb_core::en!("{} is damaged: the key is not 32 bytes", path.display())))?;
     // A key in the clear, from before the app gave its key, is wrapped now.
     if let (false, false, Some(app)) = (f.app, f.sealed.is_sealed(), app.as_deref()) {
         write_local(&path, &key, Some(app))?;
@@ -181,9 +184,9 @@ pub fn load(dir: &Path, local: &[u8; 32]) -> Result<Option<RecordSet>> {
     let data = match std::fs::read(&path) {
         Ok(d) => d,
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
-        Err(e) => return Err(Error::with(format!("cannot read {}", path.display()), e)),
+        Err(e) => return Err(Error::with(cbb_core::en!("cannot read {}", path.display()), e)),
     };
-    setfile::load(&data, Some(local)).map(Some).map_err(|e| e.context(format!("cannot read {}", path.display())))
+    setfile::load(&data, Some(local)).map(Some).map_err(|e| e.context(cbb_core::en!("cannot read {}", path.display())))
 }
 
 /// Writes the set to dir/group.cbor in one step, marked and pinned under
@@ -202,12 +205,12 @@ pub fn leave_group_before_0_6(dir: &Path) -> Result<bool> {
         return Ok(false);
     }
     let to = dir.join(OLD_GROUP_DIR);
-    std::fs::create_dir_all(&to).context(format!("cannot create {}", to.display()))?;
+    std::fs::create_dir_all(&to).context(cbb_core::en!("cannot create {}", to.display()))?;
     for name in OLD_GROUP_FILES {
         match std::fs::rename(dir.join(name), to.join(name)) {
             Ok(()) => {}
             Err(e) if e.kind() == io::ErrorKind::NotFound => {}
-            Err(e) => return Err(Error::with(format!("cannot move {}", dir.join(name).display()), e)),
+            Err(e) => return Err(Error::with(cbb_core::en!("cannot move {}", dir.join(name).display()), e)),
         }
     }
     Ok(true)

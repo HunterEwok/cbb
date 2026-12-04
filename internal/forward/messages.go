@@ -174,7 +174,7 @@ func obfuscationOf(v blind.Value) (o *tunnel.Obfuscation, usable bool) {
 		if !ok || !x.IsUint() || x.Uint < lo || x.Uint > hi {
 			return 0, false
 		}
-		return int(x.Uint), true
+		return int(x.Uint), true //nolint:gosec // G115: each number was checked against its range just before
 	}
 	jc, ok1 := num(1, 1, 128)
 	jmin, ok2 := num(2, 0, 1280)
@@ -206,7 +206,7 @@ func obfuscationOf(v blind.Value) (o *tunnel.Obfuscation, usable bool) {
 				return nil, false
 			}
 		}
-		r := tunnel.Range{Min: uint32(x.Array[0].Uint), Max: uint32(x.Array[len(x.Array)-1].Uint)}
+		r := tunnel.Range{Min: uint32(x.Array[0].Uint), Max: uint32(x.Array[len(x.Array)-1].Uint)} //nolint:gosec // G115: each number was checked against its range just before
 		*[]*tunnel.Range{&o.H1, &o.H2, &o.H3, &o.H4}[i] = r
 	}
 	if key, ok := v.Get(6); ok {
@@ -222,7 +222,7 @@ func obfuscationOf(v blind.Value) (o *tunnel.Obfuscation, usable bool) {
 // as a hub registers them: four sizes, four ranges, and the header
 // protection key when there is one.
 func obfuscationValue(o *tunnel.Obfuscation) blind.Value {
-	u := func(n int) blind.Value { return blind.Uint(uint64(n)) }
+	u := func(n int) blind.Value { return blind.Uint(uint64(n)) } //nolint:gosec // G115: each number was checked against its range just before
 	r := func(x tunnel.Range) blind.Value {
 		return blind.Array(blind.Uint(uint64(x.Min)), blind.Uint(uint64(x.Max)))
 	}

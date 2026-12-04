@@ -35,15 +35,15 @@ func TestChecks(t *testing.T) {
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/fresh.json":
-			w.Write(signedFile(t, now.Add(60*24*time.Hour)))
+			_, _ = w.Write(signedFile(t, now.Add(60*24*time.Hour)))
 		case "/stale.json":
-			w.Write(signedFile(t, now.Add(3*24*time.Hour)))
+			_, _ = w.Write(signedFile(t, now.Add(3*24*time.Hour)))
 		case "/broken.json":
-			w.Write([]byte("<html>"))
+			_, _ = w.Write([]byte("<html>"))
 		case "/traffic.json":
-			fmt.Fprintf(w, `{"updated_ms":%d,"hours":24.1,"rx_bytes":3e11,"tx_bytes":4e11,"day_bytes":7e11}`, now.Add(-20*time.Minute).UnixMilli())
+			_, _ = fmt.Fprintf(w, `{"updated_ms":%d,"hours":24.1,"rx_bytes":3e11,"tx_bytes":4e11,"day_bytes":7e11}`, now.Add(-20*time.Minute).UnixMilli())
 		case "/old-traffic.json":
-			fmt.Fprintf(w, `{"updated_ms":%d,"hours":24,"day_bytes":1}`, now.Add(-3*time.Hour).UnixMilli())
+			_, _ = fmt.Fprintf(w, `{"updated_ms":%d,"hours":24,"day_bytes":1}`, now.Add(-3*time.Hour).UnixMilli())
 		case "/down":
 			w.WriteHeader(http.StatusBadGateway)
 		case "/private":
@@ -97,7 +97,7 @@ func TestChecks(t *testing.T) {
 			t.Fatal(err)
 		}
 		addr := ln.Addr().String()
-		ln.Close()
+		_ = ln.Close()
 		c := checker{now: now}
 		out, failed := run(&c, func(c *checker) { c.port(addr) })
 		if failed != 1 {
@@ -107,7 +107,7 @@ func TestChecks(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		defer ln.Close()
+		defer func() { _ = ln.Close() }()
 		c = checker{now: now}
 		out, failed = run(&c, func(c *checker) { c.port(ln.Addr().String()) })
 		if failed != 0 || !strings.Contains(out, "takes connections") {

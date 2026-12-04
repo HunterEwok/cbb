@@ -46,7 +46,7 @@ func CloseTPM() { ReopenTPM() }
 // that start a simulator (tpmtest.Start) after another test used the TPM.
 func ReopenTPM() {
 	if tpm != nil {
-		tpm.Close()
+		_ = tpm.Close()
 	}
 	tpmOnce, tpm, tpmErr = sync.Once{}, nil, nil
 }

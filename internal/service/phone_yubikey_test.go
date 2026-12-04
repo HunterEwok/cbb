@@ -38,7 +38,7 @@ func TestFFIPhoneYubiKey(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		fmt.Fprintln(in, "PIV "+string(b))
+		_, _ = fmt.Fprintln(in, "PIV "+string(b))
 		return next("PIV ")
 	}
 	qr := map[string]any{"qr": sheet}
@@ -103,7 +103,7 @@ func TestFFIPhoneYubiKey(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		fmt.Fprintln(in, "NEWROOT "+string(b))
+		_, _ = fmt.Fprintln(in, "NEWROOT "+string(b))
 		return next("NEWROOTED ")
 	}
 	if got := newRoot(map[string]any{"action": "change_root", "recovery": map[string]any{"secret": "AAAA"}}); !strings.Contains(got, "32 bytes") {

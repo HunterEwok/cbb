@@ -57,9 +57,16 @@ func runAdmin(args []string, input string, details bool) error {
 }
 
 func pkexecArgs(cbb string, args []string, details bool) []string {
+	// pkexec clears the environment; env puts back what cbb reads.
 	var a []string
-	if details {
-		a = append(a, "/usr/bin/env", "CBB_DEBUG=1")
+	if l := langEnv(); l != "" || details {
+		a = append(a, "/usr/bin/env")
+		if l != "" {
+			a = append(a, l)
+		}
+		if details {
+			a = append(a, "CBB_DEBUG=1")
+		}
 	}
 	return append(append(a, cbb), args...)
 }

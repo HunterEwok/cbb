@@ -164,6 +164,9 @@ impl Watcher {
 pub struct Config {
     pub state_dir: PathBuf,
     pub socket: PathBuf,
+    /// The socket as messages name it (lib.rs, Global): its path, or for a
+    /// rootless install's own socket its place in the runtime directory.
+    pub socket_name: String,
     pub name: String,
     /// Members to dial by address, for networks where multicast does not
     /// reach.
@@ -200,6 +203,9 @@ struct Service {
     pastes: Mutex<remotepaste::Limiter>,
     /// The limits of quick actions per sender, as remote paste's.
     acts: Mutex<remotepaste::Limiter>,
+    /// The commands refused for a switch this computer's user can turn on,
+    /// which its app offers to turn on (refusals.rs).
+    refusals: crate::refusals::Refusals,
     pending: Mutex<Option<WriteReq>>, // a write decided while no watcher was connected
     /// The seq of the latest write: a copy of images or files fetched after
     /// a newer write is not written. A mutex, as 32-bit MIPS has no 64-bit
@@ -312,6 +318,7 @@ const GROUP_OPS: &[&str] = &[
     "thaw",
     "resolve",
     control::op::MAKE_ADMIN,
+    control::op::TAKE_ADMIN,
     control::op::KEY_LEVEL,
     control::op::TAKEOVER_DELAY,
     "ttl",
@@ -325,7 +332,9 @@ const GROUP_OPS: &[&str] = &[
     "paste_on",
 ];
 /// What the user sees while the device's group files do not open.
-const BROKEN_LIVE: &str = "this device's group files (group.cbor and the keys beside it in the service's state directory) do not open, so the service does not start the group; restore them from a backup, or leave the group (cbb leave) and join again";
+const BROKEN_LIVE: &str = cbb_core::en!(
+    "this device's group files (group.cbor and the keys beside it in the service's state directory) do not open, so the service does not start the group; restore them from a backup, or leave the group (cbb leave) and join again"
+);
 
 /// Runs the service until SIGTERM or SIGINT.
 pub fn run(cfg: Config) -> Result<()> {
@@ -336,7 +345,7 @@ pub fn run(cfg: Config) -> Result<()> {
         #[cfg(unix)]
         libc::signal(libc::SIGPIPE, libc::SIG_IGN);
     }
-    std::fs::create_dir_all(&cfg.state_dir).context(format!("cannot create {}", cfg.state_dir.display()))?;
+    std::fs::create_dir_all(&cfg.state_dir).context(cbb_core::en!("cannot create {}", cfg.state_dir.display()))?;
     let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(log_line);
     let note = crate::testbuild::version_note();
     if !note.is_empty() {
@@ -388,8 +397,10 @@ pub fn run(cfg: Config) -> Result<()> {
     let admin_socket = control::admin_socket(&cfg.socket);
     crate::confirm::install(&|l: &str| log(l), &cfg.state_dir);
     let mut sockets = Vec::new();
-    for (path, admin) in [(&cfg.socket, false), (&admin_socket, true)] {
-        let (ln, sock) = listen(path, admin)?;
+    let socket_name = PathBuf::from(&cfg.socket_name);
+    let admin_socket_name = control::admin_socket(&socket_name);
+    for (path, shown, admin) in [(&cfg.socket, &socket_name, false), (&admin_socket, &admin_socket_name, true)] {
+        let (ln, sock) = listen(path, shown, admin)?;
         sockets.push(sock);
         let svc = svc.clone();
         std::thread::spawn(move || accept_control(ln, move |conn| svc.serve(conn, admin)));
@@ -401,7 +412,7 @@ pub fn run(cfg: Config) -> Result<()> {
         if STOP.load(Ordering::SeqCst) {
             sockets.iter().for_each(Socket::remove);
             if LEFT.load(Ordering::SeqCst) {
-                return Err(Error::msg("restarting after leaving the group"));
+                return Err(Error::msg(cbb_core::en!("restarting after leaving the group")));
             }
             return Ok(());
         }
@@ -447,10 +458,10 @@ fn run_live(svc: &Arc<Service>, cfg: &Config, sockets: &[Socket]) -> Result<()> 
     std::thread::sleep(Duration::from_millis(500));
     sockets.iter().for_each(Socket::remove);
     if LEFT.load(Ordering::SeqCst) {
-        return Err(Error::msg("restarting after leaving the group"));
+        return Err(Error::msg(cbb_core::en!("restarting after leaving the group")));
     }
     if RESTART.load(Ordering::SeqCst) {
-        return Err(Error::msg("restarting at an admin's request"));
+        return Err(Error::msg(cbb_core::en!("restarting at an admin's request")));
     }
     Ok(())
 }
@@ -466,7 +477,7 @@ const OLD_SERVICE_WAIT: Duration = Duration::from_secs(15);
 /// a connection the old service never takes stays in its queue, and
 /// once the queue is full (128 on macOS) a new one is refused although
 /// the old service still runs.
-fn wait_for_old_service(path: &Path) -> Result<()> {
+fn wait_for_old_service(path: &Path, shown: &Path) -> Result<()> {
     use std::io::{self, Read};
     let until = Instant::now() + OLD_SERVICE_WAIT;
     let mut held: Option<UnixStream> = None;
@@ -481,7 +492,7 @@ fn wait_for_old_service(path: &Path) -> Result<()> {
             }
         }
         if STOP.load(Ordering::SeqCst) || Instant::now() >= until {
-            return Err(Error::msg(format!("another cbb service runs at {}", path.display())));
+            return Err(Error::msg(cbb_core::en!("another cbb service runs at {}", shown.display())));
         }
         // The old service sends nothing first: a read ends only by the
         // timeout while it runs, and with an end or an error once it went.
@@ -526,20 +537,22 @@ impl Socket {
 /// Listens on the control socket on Windows, its folder's access list set
 /// first (sys/acl_windows.rs).
 #[cfg(windows)]
-fn listen(path: &Path, admin: bool) -> Result<(UnixListener, Socket)> {
-    wait_for_old_service(path)?;
+fn listen(path: &Path, shown: &Path, admin: bool) -> Result<(UnixListener, Socket)> {
+    wait_for_old_service(path, shown)?;
     let ln = crate::sys::listen_windows(path, admin)?;
     Ok((ln, Socket { path: path.to_path_buf() }))
 }
 
 /// Listens on the control socket: mode 0660, in its own directory; the
 /// admin socket gets mode 0600, for root and the service's user only.
+/// Its errors name the socket as shown, the name messages give it.
 #[cfg(unix)]
-fn listen(path: &Path, admin: bool) -> Result<(UnixListener, Socket)> {
+fn listen(path: &Path, shown: &Path, admin: bool) -> Result<(UnixListener, Socket)> {
+    let shown_dir = shown.parent().unwrap_or(Path::new("."));
     if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).context(format!("cannot create {}", dir.display()))?;
+        std::fs::create_dir_all(dir).context(cbb_core::en!("cannot create {}", shown_dir.display()))?;
     }
-    wait_for_old_service(path)?;
+    wait_for_old_service(path, shown)?;
     let _ = std::fs::remove_file(path);
     // The socket is made in a new directory that only the service can enter,
     // narrowed there and then moved into place, so nobody can connect before
@@ -548,14 +561,17 @@ fn listen(path: &Path, admin: bool) -> Result<(UnixListener, Socket)> {
     let dir = path.parent().unwrap_or(Path::new("."));
     let tmp = dir.join(format!(".c{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&tmp);
-    std::fs::DirBuilder::new().mode(0o700).create(&tmp).context(format!("cannot create {}", tmp.display()))?;
+    std::fs::DirBuilder::new()
+        .mode(0o700)
+        .create(&tmp)
+        .context(cbb_core::en!("cannot create {}", shown_dir.join(format!(".c{}", std::process::id())).display()))?;
     let made = (|| {
         let tmp_path = tmp.join("s");
-        let ln = UnixListener::bind(&tmp_path).context(format!("cannot listen at {}", path.display()))?;
+        let ln = UnixListener::bind(&tmp_path).context(cbb_core::en!("cannot listen at {}", shown.display()))?;
         std::fs::set_permissions(&tmp_path, std::fs::Permissions::from_mode(if admin { 0o600 } else { 0o660 }))
-            .context("cannot set the socket's mode")?;
+            .context(cbb_core::en!("cannot set the socket's mode"))?;
         let made = Socket::id(&tmp_path);
-        std::fs::rename(&tmp_path, path).context(format!("cannot move the socket to {}", path.display()))?;
+        std::fs::rename(&tmp_path, path).context(cbb_core::en!("cannot move the socket to {}", shown.display()))?;
         Ok((ln, Socket { path: path.to_path_buf(), made }))
     })();
     let _ = std::fs::remove_dir_all(&tmp);
@@ -566,7 +582,7 @@ fn kind_of(s: &str) -> Result<Kind> {
     match s {
         "" | "text" => Ok(Kind::Text),
         "secret" => Ok(Kind::Secret),
-        _ => Err(Error::msg(format!("unknown kind {s:?}"))),
+        _ => Err(Error::msg(cbb_core::en!("unknown kind {}", format!("{:?}", s)))),
     }
 }
 
@@ -575,7 +591,7 @@ fn via_of(s: &str) -> Result<Via> {
         "" | "copy" => Ok(Via::Copy),
         "phone" => Ok(Via::Phone),
         "universal-clipboard" => Ok(Via::Universal),
-        _ => Err(Error::msg(format!("unknown via {s:?}"))),
+        _ => Err(Error::msg(cbb_core::en!("unknown via {}", format!("{:?}", s)))),
     }
 }
 
@@ -610,6 +626,7 @@ impl Service {
             next_watcher: AtomicUsize::new(0),
             pastes: Mutex::new(remotepaste::Limiter::default()),
             acts: Mutex::new(remotepaste::Limiter::default()),
+            refusals: crate::refusals::Refusals::default(),
             pending: Mutex::new(None),
             latest: Mutex::new(0),
             fetch_failed: Mutex::new(String::new()),
@@ -719,6 +736,7 @@ impl Service {
             by: String::new(),
             status: "refused".into(),
             reason: String::new(),
+            why: String::new(),
             tunnel: None,
         };
         match actions::load(&self.state_dir) {
@@ -727,13 +745,16 @@ impl Service {
                 res.reason = format!("reading the quick actions: {}", e.for_log());
             }
             Ok(set) if !set.has(&body.action) => {
+                res.why = cbb_core::wire::why::ACTION_MISSING.into();
                 res.reason = format!("this device has no action {:?}", body.action);
             }
             Ok(set) => {
                 let signer = signer();
-                if let Some(why) = actions::check(&set.get(&body.action), &signer) {
+                if let Some((word, why)) = actions::check(&set.get(&body.action), &signer) {
+                    res.why = word.into();
                     res.reason = why;
                 } else if !self.acts.lock().unwrap().allow(&from.key, uptime::wall_ms()) {
+                    res.why = cbb_core::wire::why::TOO_MANY.into();
                     res.reason = "too many actions: at most one a second and 30 a minute from one device".into();
                 } else {
                     res = self.run_action(body, &set.get(&body.action).command);
@@ -776,6 +797,7 @@ impl Service {
             by: String::new(),
             status: "done".into(),
             reason: String::new(),
+            why: String::new(),
             tunnel: None,
         };
         if body.action == actions::RESTART {
@@ -826,7 +848,7 @@ impl Service {
                 continue;
             }
             let Ok((status, reason)) = answer.recv_timeout(crate::admin::ACTION_WAIT) else {
-                return Err(actions::Failure::Failed(Error::msg("the agent did not answer")));
+                return Err(actions::Failure::Failed(Error::msg(cbb_core::en!("the agent did not answer"))));
             };
             match status.as_str() {
                 "done" => return Ok(()),
@@ -835,7 +857,7 @@ impl Service {
             }
         }
         if reasons.is_empty() {
-            return Err(actions::Failure::Failed(Error::msg("the agent is busy")));
+            return Err(actions::Failure::Failed(Error::msg(cbb_core::en!("the agent is busy"))));
         }
         reasons.dedup();
         Err(actions::Failure::Failed(Error::msg(reasons.join("; "))))
@@ -852,7 +874,7 @@ impl Service {
     fn set_action(&self, h: &Header) -> Result<Message> {
         self.group()?;
         let [a] = h.actions.as_slice() else {
-            return Err(Error::msg("set one quick action at a time"));
+            return Err(Error::msg(cbb_core::en!("set one quick action at a time")));
         };
         let by = actions::parse_kinds(&a.by.join(","))?;
         let mut set = actions::load(&self.state_dir)?;
@@ -861,7 +883,7 @@ impl Service {
                 return Err(Error::msg(why));
             }
             if !set.has(&a.name) && set.own().len() >= actions::MAX_OWN {
-                return Err(Error::msg(format!(
+                return Err(Error::msg(cbb_core::en!(
                     "this device has {} actions of its user's own already, the most it keeps",
                     actions::MAX_OWN
                 )));
@@ -872,14 +894,14 @@ impl Service {
         } else if set.has(&a.name) {
             set.get(&a.name).command // enable or disable keeps it
         } else {
-            return Err(Error::msg(format!(
-                "this device has no action {:?}; the presets are {}, and cbb action add adds your own",
-                a.name,
+            return Err(Error::msg(cbb_core::en!(
+                "this device has no action {}; the presets are {}, and cbb action add adds your own",
+                format!("{:?}", a.name),
                 actions::PRESETS.join(", ")
             )));
         };
         set.set(actions::Action { name: a.name.clone(), on: a.on, by: by.clone(), any_key: a.any_key, command });
-        actions::save(&self.state_dir, &set).map_err(|e| e.context("saving the quick actions"))?;
+        actions::save(&self.state_dir, &set).map_err(|e| e.context(cbb_core::en!("saving the quick actions")))?;
         self.announce_actions();
         (self.log)(&format!(
             "cbb: the action {} is {} here (by {by:?}, any key {})",
@@ -896,14 +918,18 @@ impl Service {
         let mut set = actions::load(&self.state_dir)?;
         if !set.remove(&h.name) {
             if actions::PRESETS.contains(&h.name.as_str()) {
-                return Err(Error::msg(format!(
+                return Err(Error::msg(cbb_core::en!(
                     "{} is a preset, which stays; cbb action disable {} turns it off",
-                    h.name, h.name
+                    h.name,
+                    h.name
                 )));
             }
-            return Err(Error::msg(format!("this device has no action of its user's own named {:?}", h.name)));
+            return Err(Error::msg(cbb_core::en!(
+                "this device has no action of its user's own named {}",
+                format!("{:?}", h.name)
+            )));
         }
-        actions::save(&self.state_dir, &set).map_err(|e| e.context("saving the quick actions"))?;
+        actions::save(&self.state_dir, &set).map_err(|e| e.context(cbb_core::en!("saving the quick actions")))?;
         self.announce_actions();
         (self.log)(&format!("cbb: the action {} is removed here", h.name));
         Ok(self.action_reply(&set))
@@ -938,6 +964,7 @@ impl Service {
             by: String::new(),
             status: "refused".into(),
             reason: String::new(),
+            why: String::new(),
             tunnel: None,
         };
         match remotepaste::load(&self.state_dir) {
@@ -946,21 +973,25 @@ impl Service {
                 res.reason = format!("reading the remote paste settings: {}", e.for_log());
             }
             Ok(set) if !set.on => {
+                res.why = cbb_core::wire::why::PASTE_OFF.into();
                 res.reason = format!(
                     "remote paste is off on this device; its user turns it on there with {}cbb paste-receive on",
                     crate::rootless::sudo()
                 );
             }
             Ok(set) if body.enter && !set.enter => {
+                res.why = cbb_core::wire::why::ENTER_OFF.into();
                 res.reason = format!(
                     "this device takes pastes without Enter only; its user allows Enter with {}cbb paste-receive on -enter",
                     crate::rootless::sudo()
                 );
             }
             Ok(_) if body.paste_kind == "secret" && secrets_stopped => {
+                res.why = cbb_core::wire::why::SECRETS_STOPPED.into();
                 res.reason = "the group's records stop secrets until its root decides (cbb status says why)".into();
             }
             Ok(_) if !self.pastes.lock().unwrap().allow(&from.key, uptime::wall_ms()) => {
+                res.why = cbb_core::wire::why::TOO_MANY.into();
                 res.reason = "too many pastes: at most one a second and 30 a minute from one device".into();
             }
             Ok(set) if body.paste_kind == "media" => res = media(set),
@@ -1018,6 +1049,7 @@ impl Service {
             by: String::new(),
             status: "refused".into(),
             reason: String::new(),
+            why: String::new(),
             tunnel: None,
         };
         if text.is_empty() {
@@ -1030,6 +1062,7 @@ impl Service {
         // ask for it, which no target can tell. So a text with one needs the
         // user's leave for Enter on every target.
         if text.contains('\n') && !set.enter {
+            res.why = cbb_core::wire::why::ENTER_OFF.into();
             res.reason = format!(
                 "the text has a line break, which may run what comes before it, and this device takes pastes without Enter only; send it as one line, or its user allows Enter with {}cbb paste-receive on -enter",
                 crate::rootless::sudo()
@@ -1051,7 +1084,9 @@ impl Service {
             (targets, console)
         };
         if targets.is_empty() {
-            res.reason = no_target(console, set.console, cfg!(target_os = "macos")).into();
+            let (word, why) = no_target(console, set.console, cfg!(target_os = "macos"));
+            res.why = word.into();
+            res.reason = why.into();
             return res;
         }
         // Only the user at the screen takes them, and a secret only where
@@ -1059,6 +1094,7 @@ impl Service {
         let targets = match paste_takers(targets, body.paste_kind == "secret", peer::at_screen) {
             Ok(t) => t,
             Err(why) => {
+                res.why = cbb_core::wire::why::LOCKED.into();
                 res.reason = why.into();
                 return res;
             }
@@ -1094,10 +1130,20 @@ impl Service {
                     return res;
                 }
                 Ok((status, reason)) => {
+                    // The session's own refusals: a locked session or no
+                    // one at it is the one the sender can be told of.
+                    if reason.contains("locked") || reason.contains("logged in") {
+                        res.why = cbb_core::wire::why::LOCKED.into();
+                    }
                     res.status = status;
                     reason
                 }
-                Err(RecvTimeoutError::Timeout) => format!("the {target} target did not answer"),
+                Err(RecvTimeoutError::Timeout) => {
+                    if res.why.is_empty() {
+                        res.why = cbb_core::wire::why::BUSY.into();
+                    }
+                    format!("the {target} target did not answer")
+                }
                 Err(RecvTimeoutError::Disconnected) => {
                     res.status = "failed".into();
                     "the connection to the paste target closed".into()
@@ -1108,7 +1154,11 @@ impl Service {
             }
         }
         if reasons.is_empty() {
+            res.why = cbb_core::wire::why::BUSY.into();
             reasons.push("the paste targets here are busy; try again".into());
+        }
+        if res.status != "refused" {
+            res.why.clear();
         }
         res.reason = reasons.join("; ");
         res
@@ -1126,7 +1176,7 @@ impl Service {
         if take_keys(&mut self.grants.lock().unwrap(), grant, req, uid) {
             Ok(())
         } else {
-            Err(Error::msg("no remote paste asked for these keys now"))
+            Err(Error::msg(cbb_core::en!("no remote paste asked for these keys now")))
         }
     }
 
@@ -1158,6 +1208,7 @@ impl Service {
             .map(|(_, uid, tx)| (uid, tx))
             .collect();
         if targets.is_empty() {
+            res.why = cbb_core::wire::why::NO_TARGET.into();
             res.reason = if text_only {
                 "the paste targets here take only text: tmux, a text console, the ZX Spectrum Next, or a desktop whose clipboard takes no images or files, or whose user is not at the screen"
             } else {
@@ -1198,7 +1249,10 @@ impl Service {
                     res.status = status;
                     reason
                 }
-                Err(RecvTimeoutError::Timeout) => "the desktop target did not answer".into(),
+                Err(RecvTimeoutError::Timeout) => {
+                    res.why = cbb_core::wire::why::BUSY.into();
+                    "the desktop target did not answer".into()
+                }
                 Err(RecvTimeoutError::Disconnected) => {
                     res.status = "failed".into();
                     "the connection to the paste target closed".into()
@@ -1258,21 +1312,43 @@ impl Service {
     /// cbb paste-receive on or off: only this device's own user turns
     /// remote paste on here; it turns it off on no
     /// other device.
+    /// Whether the group's admins may make this computer a hub while sync
+    /// away from home is off here (huballow.rs): on, off, or empty to read
+    /// it; only its own user sets it.
+    fn set_hub_allow(&self, h: &Header) -> Result<Message> {
+        match h.name.as_str() {
+            "" => {}
+            "on" | "off" => {
+                self.group()?;
+                let on = h.name == "on";
+                crate::huballow::save(&self.state_dir, crate::huballow::Settings { on })
+                    .map_err(|e| e.context("saving whether admins may make this computer a hub"))?;
+                if on {
+                    self.refusals.lifted(cbb_core::wire::why::HUB_OFF);
+                }
+                (self.log)(&format!("cbb: admins may {}make this computer a hub", if on { "" } else { "not " }));
+            }
+            n => return Err(Error::msg(format!("admins may make this computer a hub on or off, not {n:?}"))),
+        }
+        let status = Status { hub_allow: crate::huballow::on(&self.state_dir), ..Default::default() };
+        Ok(control::reply(Header { status: Some(status), ..Default::default() }, Vec::new()))
+    }
+
     fn set_receive(&self, h: &Header) -> Result<Message> {
         match h.name.as_str() {
             "on" | "off" => {}
-            n => return Err(Error::msg(format!("remote paste is on or off, not {n:?}"))),
+            n => return Err(Error::msg(cbb_core::en!("remote paste is on or off, not {}", format!("{:?}", n)))),
         }
         if h.name == "on" && (!h.device.is_empty() || h.all) {
-            return Err(Error::msg("only a device's own user turns remote paste on there"));
+            return Err(Error::msg(cbb_core::en!("only a device's own user turns remote paste on there")));
         }
         if h.name == "off" && (h.enter || h.console || h.no_lock_check) {
-            return Err(Error::msg("-enter, -console and -no-lock-check go with on"));
+            return Err(Error::msg(cbb_core::en!("-enter, -console and -no-lock-check go with on")));
         }
         self.group()?;
         if !h.device.is_empty() || h.all {
             // The group turns it off on other devices (on_live/orders.rs).
-            return Err(Error::msg("this device is still starting; try again in a moment"));
+            return Err(Error::msg(cbb_core::en!("this device is still starting; try again in a moment")));
         }
         let set = remotepaste::Settings {
             on: h.name == "on",
@@ -1280,7 +1356,17 @@ impl Service {
             console: h.console,
             no_lock_check: h.no_lock_check,
         };
-        remotepaste::save(&self.state_dir, set).map_err(|e| e.context("saving the remote paste settings"))?;
+        remotepaste::save(&self.state_dir, set)
+            .map_err(|e| e.context(cbb_core::en!("saving the remote paste settings")))?;
+        if set.on {
+            self.refusals.lifted(cbb_core::wire::why::PASTE_OFF);
+            if set.enter {
+                self.refusals.lifted(cbb_core::wire::why::ENTER_OFF);
+            }
+            if set.console {
+                self.refusals.lifted(cbb_core::wire::why::CONSOLE_OFF);
+            }
+        }
         (self.log)(&format!(
             "cbb: remote paste is {} here (enter {}, console {}, no lock check {})",
             h.name, set.enter, set.console, set.no_lock_check
@@ -1330,9 +1416,9 @@ impl Service {
         // The device's consent to send its bug reports is the user's at the
         // screen to give or take back, not any program's in the group.
         if !consent_taken(admin, &h.op, || peer::may_take(peer::uid(out), DESKTOP, peer::at_screen_surely)) {
-            return Err(Error::msg(format!(
-                "{:?} answers this device's bug report, which only the user at the screen does",
-                h.op
+            return Err(Error::msg(cbb_core::en!(
+                "{} answers this device's bug report, which only the user at the screen does",
+                format!("{:?}", h.op)
             )));
         }
         if !control::needs_admin(h) || admin {
@@ -1354,9 +1440,9 @@ impl Service {
                 res
             })
         } else {
-            Err(Error::msg(format!(
-                "{:?} changes the group, so the service takes it only on its admin socket, which only the administrator reaches",
-                h.op
+            Err(Error::msg(cbb_core::en!(
+                "{} changes the group, so the service takes it only on its admin socket, which only the administrator reaches",
+                format!("{:?}", h.op)
             )))
         };
         res?;
@@ -1414,9 +1500,9 @@ impl Service {
             let answer = if admin || m.header.op == crate::confirm::OP_CHALLENGE {
                 crate::confirm::answer(&out, &m.header).unwrap_or_else(|e| control::failure(&e))
             } else {
-                control::failure(&Error::msg(format!(
-                    "{:?} is taken only on the admin socket, which only the administrator reaches",
-                    m.header.op
+                control::failure(&Error::msg(cbb_core::en!(
+                    "{} is taken only on the admin socket, which only the administrator reaches",
+                    format!("{:?}", m.header.op)
                 )))
             };
             let _ = control::write(&mut out, &answer);
@@ -1478,7 +1564,7 @@ impl Service {
                     .map(|()| control::reply(Header::default(), Vec::new()))
                     .unwrap_or_else(|e| control::failure(&e))
             } else {
-                control::failure(&Error::msg("only the uinput helper, as root, asks for a paste's keys"))
+                control::failure(&Error::msg(cbb_core::en!("only the uinput helper, as root, asks for a paste's keys")))
             };
             let _ = control::write(&mut out, &answer);
             return;
@@ -1579,20 +1665,21 @@ impl Service {
         let releases = self.releases_here()?;
         let sha = m.header.value.to_ascii_lowercase();
         let now = uptime::wall_ms();
-        let a =
-            releases.file(&sha, now).ok_or_else(|| Error::msg("the release this device holds lists no such file"))?;
+        let a = releases
+            .file(&sha, now)
+            .ok_or_else(|| Error::msg(cbb_core::en!("the release this device holds lists no such file")))?;
         if m.header.part.as_ref().map(|p| p.size) != Some(a.size) {
-            return Err(Error::msg(format!("{} is {} bytes, not as said", a.name, a.size)));
+            return Err(Error::msg(cbb_core::en!("{} is {} bytes, not as said", a.name, a.size)));
         }
         let tmp = releases.files_dir()?.join(format!(".part-{}", files::random_name()));
         let res = (|| {
-            let mut f = std::fs::File::create(&tmp).context("cannot keep the archive")?;
+            let mut f = std::fs::File::create(&tmp).context(cbb_core::en!("cannot keep the archive"))?;
             let mut got: i64 = 0;
             while got < a.size {
                 let d = r.read()?.filter(|d| d.header.op == "data" && !d.payload.is_empty());
                 let d = d.filter(|d| i64::try_from(d.payload.len()).is_ok_and(|n| n <= a.size - got));
-                let d = d.ok_or_else(|| Error::msg(format!("the bytes of {} did not come as said", a.name)))?;
-                f.write_all(&d.payload).context("cannot keep the archive")?;
+                let d = d.ok_or_else(|| Error::msg(cbb_core::en!("the bytes of {} did not come as said", a.name)))?;
+                f.write_all(&d.payload).context(cbb_core::en!("cannot keep the archive"))?;
                 got += d.payload.len() as i64;
             }
             drop(f);
@@ -1611,17 +1698,19 @@ impl Service {
         let releases = self.releases_here()?;
         self.started(|| self.live())?.mesh.fetch_release_file(&sha)?;
         let path = releases.path_of(&sha);
-        let mut f = std::fs::File::open(&path).context("the file left this device")?;
-        let size = releases.held(&sha, uptime::wall_ms()).ok_or_else(|| Error::msg("the file left this device"))?;
+        let mut f = std::fs::File::open(&path).context(cbb_core::en!("the file left this device"))?;
+        let size = releases
+            .held(&sha, uptime::wall_ms())
+            .ok_or_else(|| Error::msg(cbb_core::en!("the file left this device")))?;
         let reply = |h: Header, payload: Vec<u8>| Message::new(Header { op: "reply".into(), ..h }, payload);
         let part = control::Part { size: size as i64, ..Default::default() };
         control::write(out, &reply(Header { part: Some(part), ..Default::default() }, Vec::new()))?;
         let mut buf = vec![0; 1 << 20];
         let mut sent = 0u64;
         while sent < size {
-            let n = f.read(&mut buf).context("cannot read the archive")?;
+            let n = f.read(&mut buf).context(cbb_core::en!("cannot read the archive"))?;
             if n == 0 {
-                return Err(Error::msg("the archive changed its size"));
+                return Err(Error::msg(cbb_core::en!("the archive changed its size")));
             }
             sent += n as u64;
             control::write(out, &reply(Header::default(), buf[..n].to_vec()))?;
@@ -1631,14 +1720,17 @@ impl Service {
 
     /// The signed release this device holds.
     fn releases_here(&self) -> Result<Arc<crate::releases::Releases>> {
-        self.started(|| self.live())?.mesh.releases().ok_or_else(|| Error::msg("this device keeps no release"))
+        self.started(|| self.live())?
+            .mesh
+            .releases()
+            .ok_or_else(|| Error::msg(cbb_core::en!("this device keeps no release")))
     }
 
     /// The folder for the parts of copies on their way, in the state
     /// folder, which only the service reads.
     fn tmp_dir(&self) -> Result<PathBuf> {
         let dir = self.state_dir.join("tmp");
-        std::fs::create_dir_all(&dir).context("cannot make the folder for copies on their way")?;
+        std::fs::create_dir_all(&dir).context(cbb_core::en!("cannot make the folder for copies on their way"))?;
         Ok(dir)
     }
 
@@ -1700,6 +1792,7 @@ impl Service {
             )),
             "status" => Ok(control::reply(Header { status: Some(self.status()?), ..Default::default() }, Vec::new())),
             "paste_receive" => self.set_receive(h),
+            "hub_allow" => self.set_hub_allow(h),
             "keyboard" | "remote" => {
                 let p = self.peripherals.serve(&h.op, h, &m.payload)?;
                 // With the paste targets, which a TV that pastes joins, as
@@ -1716,7 +1809,7 @@ impl Service {
             "bug" => {
                 let names = self.device_names();
                 let data = match self.bugs.offer(&names)? {
-                    Some(o) => serde_json::to_vec(&o).context("cannot encode the report")?,
+                    Some(o) => serde_json::to_vec(&o).context(cbb_core::en!("cannot encode the report"))?,
                     None => Vec::new(),
                 };
                 Ok(control::reply(Header { done: true, ..Default::default() }, data))
@@ -1759,9 +1852,10 @@ impl Service {
             // not open.
             op if GROUP_OPS.contains(&op) => {
                 let live = self.started(|| self.live())?;
-                self.live_request(&live, m).unwrap_or_else(|| Err(Error::msg(format!("unknown operation {op:?}"))))
+                self.live_request(&live, m)
+                    .unwrap_or_else(|| Err(Error::msg(cbb_core::en!("unknown operation {}", format!("{:?}", op)))))
             }
-            op => Err(Error::msg(format!("unknown operation {op:?}"))),
+            op => Err(Error::msg(cbb_core::en!("unknown operation {}", format!("{:?}", op)))),
         }
     }
 
@@ -1776,7 +1870,7 @@ impl Service {
     fn new_group(&self) -> Result<Message> {
         let _one = self.creating.lock().unwrap();
         if self.live().is_some() || on_live::in_group(&self.state_dir) {
-            return Err(Error::msg("this device is already in a group; cbb status shows it"));
+            return Err(Error::msg(cbb_core::en!("this device is already in a group; cbb status shows it")));
         }
         crate::admin::keys_allowed()?;
         let me = crate::founding::Me {
@@ -1801,7 +1895,7 @@ impl Service {
         // The recovery sheet goes to the person who made the group, once:
         // the service keeps no copy.
         let sheet = serde_json::to_vec(&serde_json::json!({ "sheet": &*f.sheet, "qr": &*f.qr }))
-            .context("cannot encode the recovery sheet")?;
+            .context(cbb_core::en!("cannot encode the recovery sheet"))?;
         Ok(control::reply(Header { status: Some(status), done: true, ..Default::default() }, sheet))
     }
 
@@ -2142,16 +2236,25 @@ fn paste_takers<T>(
 
 /// Why nothing pastes here: only a console its user did not allow, a Mac
 /// without the app, or no paste target at all.
-fn no_target(console_here: bool, consoles_allowed: bool, macos: bool) -> &'static str {
+fn no_target(console_here: bool, consoles_allowed: bool, macos: bool) -> (&'static str, &'static str) {
     if console_here && !consoles_allowed {
-        "only a text console is here, and its user did not allow consoles (sudo cbb paste-receive on -console)"
+        (
+            cbb_core::wire::why::CONSOLE_OFF,
+            "only a text console is here, and its user did not allow consoles (sudo cbb paste-receive on -console)",
+        )
     } else if macos {
         // Only the app pastes on a Mac, as Go's: macOS lets an app press
         // keys once its user allowed it in Accessibility, and the service
         // and its agent are not apps.
-        "a Mac pastes through the CBB app, and it is not open here; its user opens it and allows it in System Settings, Privacy & Security, Accessibility"
+        (
+            cbb_core::wire::why::APP_CLOSED,
+            "a Mac pastes through the CBB app, and it is not open here; its user opens it and allows it in System Settings, Privacy & Security, Accessibility",
+        )
     } else {
-        "nothing on this device can paste: no tmux or console helper of CBB, nor cbb next link, runs here"
+        (
+            cbb_core::wire::why::NO_TARGET,
+            "nothing on this device can paste: no tmux or console helper of CBB, nor cbb next link, runs here",
+        )
     }
 }
 
@@ -2276,10 +2379,10 @@ mod tests {
     /// user did not allow is named as such.
     #[test]
     fn why_nothing_pastes() {
-        assert!(super::no_target(false, false, true).contains("a Mac pastes through the CBB app"));
-        assert!(super::no_target(true, false, true).contains("did not allow consoles"));
-        assert!(super::no_target(false, false, false).contains("nothing on this device can paste"));
-        assert!(super::no_target(true, true, false).contains("nothing on this device can paste"));
+        assert!(super::no_target(false, false, true).1.contains("a Mac pastes through the CBB app"));
+        assert!(super::no_target(true, false, true).1.contains("did not allow consoles"));
+        assert!(super::no_target(false, false, false).1.contains("nothing on this device can paste"));
+        assert!(super::no_target(true, true, false).1.contains("nothing on this device can paste"));
     }
 
     use crate::sys::{UnixListener, UnixStream};
@@ -2356,7 +2459,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("control.sock");
-        let (old_ln, old) = super::listen(&path, false).unwrap();
+        let (old_ln, old) = super::listen(&path, &path, false).unwrap();
         let gone = {
             let path = path.clone();
             std::thread::spawn(move || {
@@ -2366,7 +2469,7 @@ mod tests {
             })
         };
         let started = std::time::Instant::now();
-        let (new_ln, new) = super::listen(&path, false).unwrap();
+        let (new_ln, new) = super::listen(&path, &path, false).unwrap();
         assert!(started.elapsed() >= Duration::from_millis(300), "it did not wait for the old service");
         gone.join().unwrap();
         old.remove();
@@ -2385,10 +2488,13 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("control.sock");
-        let (_ln, _sock) = super::listen(&path, false).unwrap();
+        let (_ln, _sock) = super::listen(&path, &path, false).unwrap();
         // The wait is the constant's; the test checks the error, not its length.
-        let err = super::wait_for_old_service(&path).err().map(|e| e.to_string()).unwrap_or_default();
-        assert!(err.contains("another cbb service runs"), "{err}");
+        // The error names the socket as messages show it, not by its path.
+        let shown = std::path::Path::new("$XDG_RUNTIME_DIR/cbb/control.sock");
+        let err = super::wait_for_old_service(&path, shown).err().map(|e| e.to_string()).unwrap_or_default();
+        assert!(err.contains("another cbb service runs at $XDG_RUNTIME_DIR/cbb/control.sock"), "{err}");
+        assert!(!err.contains(&dir.display().to_string()), "{err}");
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

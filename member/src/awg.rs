@@ -71,7 +71,7 @@ impl Range {
     /// Reads "min-max" as internal/tunnel's Range does: two decimal numbers
     /// of 32 bits in their shortest form, the first not above the second.
     fn parse(s: &str) -> Result<Range> {
-        let bad = || Error::msg(format!("{s:?} is not a range such as 100-200"));
+        let bad = || Error::msg(cbb_core::en!("{} is not a range such as 100-200", format!("{:?}", s)));
         let (lo, hi) = s.split_once('-').ok_or_else(bad)?;
         let (min, max) = (number(lo).ok_or_else(bad)?, number(hi).ok_or_else(bad)?);
         if min > max {
@@ -164,7 +164,7 @@ impl Obfuscation {
     /// Check refuses.
     pub fn from_offer(v: &Value) -> Result<Obfuscation> {
         let r: Raw = serde_json::from_value(v.clone())
-            .map_err(|e| Error::msg(format!("the hub's AmneziaWG settings do not read: {e}")))?;
+            .map_err(|e| Error::msg(cbb_core::en!("the hub's AmneziaWG settings do not read: {}", e)))?;
         use base64::Engine as _;
         let key = r
             .header_protection_key
@@ -173,7 +173,9 @@ impl Obfuscation {
                     .decode(&k)
                     .ok()
                     .and_then(|k| <[u8; 32]>::try_from(k).ok())
-                    .ok_or_else(|| Error::msg("the hub's header protection key is not 32 bytes in base64"))
+                    .ok_or_else(|| {
+                        Error::msg(cbb_core::en!("the hub's header protection key is not 32 bytes in base64"))
+                    })
             })
             .transpose()?;
         let o = Obfuscation {
@@ -218,7 +220,8 @@ impl Obfuscation {
             Range { min: start, max: start + (1u32 << num(16, 24)) - 1 }
         });
         let mut header_key = [0u8; 32];
-        getrandom::fill(&mut header_key).map_err(|_| Error::msg("cannot make a key: the system has no randomness"))?;
+        getrandom::fill(&mut header_key)
+            .map_err(|_| Error::msg(cbb_core::en!("cannot make a key: the system has no randomness")))?;
         let o = Obfuscation { jc, jmin, jmax, s, h, header_key: Some(header_key) };
         o.check()?;
         Ok(o)
@@ -272,7 +275,7 @@ impl Obfuscation {
     /// against it): field 6, the header protection key, absent for none.
     pub fn from_cbor(v: &cbb_core::format::cbor::Value<'_>) -> Result<Obfuscation> {
         use cbb_core::format::cbor::Value as V;
-        let bad = || Error::msg("the hub's AmneziaWG settings do not read");
+        let bad = || Error::msg(cbb_core::en!("the hub's AmneziaWG settings do not read"));
         let n = |f: u16| v.get(f).and_then(V::as_uint).and_then(|x| u32::try_from(x).ok()).ok_or_else(bad);
         let list = |f: u16| v.get(f).and_then(V::as_array).filter(|a| a.len() == 4).ok_or_else(bad);
         let mut s = [0u32; 4];
@@ -299,32 +302,36 @@ impl Obfuscation {
 
     fn check(&self) -> Result<()> {
         if self.jc > MAX_JUNK_COUNT {
-            return Err(Error::msg(format!("the hub's settings have {} junk packets", self.jc)));
+            return Err(Error::msg(cbb_core::en!("the hub's settings have {} junk packets", self.jc)));
         }
         if self.jmin > self.jmax || self.jmax > MAX_JUNK_SIZE {
-            return Err(Error::msg(format!("the hub's settings have junk of {} to {} bytes", self.jmin, self.jmax)));
+            return Err(Error::msg(cbb_core::en!(
+                "the hub's settings have junk of {} to {} bytes",
+                self.jmin,
+                self.jmax
+            )));
         }
         if self.header_key.is_some_and(|k| k.iter().all(|&b| b == 0)) {
-            return Err(Error::msg("the hub's settings have a header protection key of zeros"));
+            return Err(Error::msg(cbb_core::en!("the hub's settings have a header protection key of zeros")));
         }
         let [s1, s2, s3, _] = self.s.map(|s| s as usize);
         let (a, b, c) = (INITIATION + s1, RESPONSE + s2, COOKIE_REPLY + s3);
         if a == b || a == c || b == c {
-            return Err(Error::msg("the hub's settings give two handshake messages the same size"));
+            return Err(Error::msg(cbb_core::en!("the hub's settings give two handshake messages the same size")));
         }
         // The header protection's nonce is the start of the padding.
         if self.header_key.is_some() && self.s.iter().any(|&s| s < MIN_PADDING) {
-            return Err(Error::msg("the hub's settings protect headers with a padding under 16 bytes"));
+            return Err(Error::msg(cbb_core::en!("the hub's settings protect headers with a padding under 16 bytes")));
         }
         if self.s.iter().any(|&s| s > MAX_PADDING_READ) {
-            return Err(Error::msg("the hub's settings pad a message by more than 1280 bytes"));
+            return Err(Error::msg(cbb_core::en!("the hub's settings pad a message by more than 1280 bytes")));
         }
         for (i, h) in self.h.iter().enumerate() {
             if h.min <= 4 {
-                return Err(Error::msg(format!("the hub's settings have h{} at {}", i + 1, h.min)));
+                return Err(Error::msg(cbb_core::en!("the hub's settings have h{} at {}", i + 1, h.min)));
             }
             if self.h[i + 1..].iter().any(|o| h.overlaps(o)) {
-                return Err(Error::msg("the hub's settings have two overlapping type ranges"));
+                return Err(Error::msg(cbb_core::en!("the hub's settings have two overlapping type ranges")));
             }
         }
         Ok(())

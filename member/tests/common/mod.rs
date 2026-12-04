@@ -152,6 +152,8 @@ impl Svc {
     fn spawn(&mut self, extra: &[&str], env: &[(&str, &str)]) {
         let log = std::fs::OpenOptions::new().create(true).append(true).open(self.dir.join("log")).unwrap();
         let mut cmd = Command::new(cbb());
+        // The tests read cbb's English texts, whatever the language here.
+        cmd.env("CBB_LANG", "en");
         cmd.arg("-state")
             .arg(self.dir.join("s"))
             .arg("-socket")

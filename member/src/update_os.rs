@@ -21,7 +21,7 @@ pub fn installed_program() -> Result<PathBuf> {
     if let Some(p) = std::env::var_os("CBB_UPDATE_FROM").filter(|p| !p.is_empty()) {
         return Ok(PathBuf::from(p));
     }
-    let exe = std::env::current_exe().context("cannot find this program")?;
+    let exe = std::env::current_exe().context(cbb_core::en!("cannot find this program"))?;
     Ok(crate::files::real_path(&exe))
 }
 
@@ -142,12 +142,12 @@ pub fn install(root: &Path, bin: &Path) -> Result<()> {
         c.arg(bin);
         c
     };
-    let out = cmd.env("CBB_UPDATING", "1").output().context(format!("cannot run {name}"))?;
+    let out = cmd.env("CBB_UPDATING", "1").output().context(cbb_core::en!("cannot run {}", name))?;
     if out.status.success() {
         return Ok(());
     }
     let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
-    Err(Error::msg(format!("{name} failed: {}", failure(&text, &name))))
+    Err(Error::msg(cbb_core::en!("{} failed: {}", name, failure(&text, &name))))
 }
 
 /// The installer's own line about what failed ("install.sh: ..."), or
@@ -167,7 +167,7 @@ pub fn unpack(file: &Path, out: &Path) -> Result<std::process::Output> {
     // -o: the files are this user's (root's), never those of the uid that
     // packed them, which may be a user of this device.
     let flags = if cfg!(windows) { "-xf" } else { "-xzof" };
-    Command::new("tar").arg(flags).arg(file).arg("-C").arg(out).output().context("cannot run tar")
+    Command::new("tar").arg(flags).arg(file).arg("-C").arg(out).output().context(cbb_core::en!("cannot run tar"))
 }
 
 /// On Windows, refuses new programs that are not Authenticode-signed by
@@ -186,9 +186,12 @@ pub fn verify_signer(installed: &[PathBuf], unpacked: &[PathBuf]) -> Result<()> 
         }
         let (s, subj) = authenticode(new)?;
         if s != "Valid" || subj != subject {
-            return Err(Error::msg(format!(
-                "the new {} is not signed by {subject} (its signature: {s} {subj}); not installing it",
-                new.display()
+            return Err(Error::msg(cbb_core::en!(
+                "the new {} is not signed by {} (its signature: {} {}); not installing it",
+                new.display(),
+                subject,
+                s,
+                subj
             )));
         }
     }
@@ -207,7 +210,7 @@ fn authenticode(path: &Path) -> Result<(String, String)> {
     let out = Command::new("powershell.exe")
         .args(["-NoProfile", "-NonInteractive", "-Command", &script])
         .output()
-        .context(format!("checking the signature of {}", path.display()))?;
+        .context(cbb_core::en!("checking the signature of {}", path.display()))?;
     #[derive(serde::Deserialize)]
     struct Sig {
         status: String,
@@ -215,7 +218,7 @@ fn authenticode(path: &Path) -> Result<(String, String)> {
         subject: String,
     }
     let s: Sig =
-        serde_json::from_slice(&out.stdout).context(format!("checking the signature of {}", path.display()))?;
+        serde_json::from_slice(&out.stdout).context(cbb_core::en!("checking the signature of {}", path.display()))?;
     Ok((s.status, s.subject))
 }
 
@@ -245,7 +248,7 @@ pub fn set_timer(on: bool, exe: &Path) -> Option<Result<()>> {
 }
 
 fn run(name: &str, args: &[&str]) -> Result<()> {
-    let o = Command::new(name).args(args).output().context(format!("cannot run {name}"))?;
+    let o = Command::new(name).args(args).output().context(cbb_core::en!("cannot run {}", name))?;
     if o.status.success() {
         return Ok(());
     }
@@ -255,7 +258,9 @@ fn run(name: &str, args: &[&str]) -> Result<()> {
 
 fn remove(path: &Path) -> Result<()> {
     match fs::remove_file(path) {
-        Err(e) if e.kind() != ErrorKind::NotFound => Err(Error::with(format!("cannot remove {}", path.display()), e)),
+        Err(e) if e.kind() != ErrorKind::NotFound => {
+            Err(Error::with(cbb_core::en!("cannot remove {}", path.display()), e))
+        }
         _ => Ok(()),
     }
 }
@@ -321,7 +326,7 @@ fn freebsd_timer(on: bool, exe: &Path) -> Result<()> {
     }
     let (h, m) = at();
     let line = cron_line(exe, h, m);
-    fs::create_dir_all("/usr/local/etc/cron.d").context("cannot make /usr/local/etc/cron.d")?;
+    fs::create_dir_all("/usr/local/etc/cron.d").context(cbb_core::en!("cannot make /usr/local/etc/cron.d"))?;
     write_atomic(file, line.as_bytes(), 0o644)
 }
 
@@ -357,9 +362,9 @@ fn windows_script(on: bool, exe: &Path) -> String {
 /// and exits with its code: Go's updateFromCopy.
 pub fn update_from_copy(dir: &Path, exe: &Path, args: &[String]) -> Result<()> {
     let run_dir = dir.join("run");
-    fs::create_dir_all(&run_dir).context(format!("cannot make {}", run_dir.display()))?;
+    fs::create_dir_all(&run_dir).context(cbb_core::en!("cannot make {}", run_dir.display()))?;
     let copy = run_dir.join(format!("cbb-update{}", std::env::consts::EXE_SUFFIX));
-    fs::copy(exe, &copy).context(format!("copying cbb to {}", run_dir.display()))?;
+    fs::copy(exe, &copy).context(cbb_core::en!("copying cbb to {}", run_dir.display()))?;
     // install.ps1 leaves this process running and renames its program
     // aside.
     let st = Command::new(&copy)
@@ -368,7 +373,7 @@ pub fn update_from_copy(dir: &Path, exe: &Path, args: &[String]) -> Result<()> {
         .env("CBB_UPDATE_FROM", exe)
         .env("CBB_UPDATE_PARENT", std::process::id().to_string())
         .status()
-        .context(format!("cannot run {}", copy.display()))?;
+        .context(cbb_core::en!("cannot run {}", copy.display()))?;
     std::process::exit(st.code().unwrap_or(1));
 }
 

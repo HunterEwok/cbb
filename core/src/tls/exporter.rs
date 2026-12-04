@@ -59,7 +59,7 @@ impl Exporter {
     /// It fails before the handshake has made the secret.
     pub fn export(&self, label: &[u8], context: &[u8], out: &mut [u8]) -> Result<()> {
         let guard = self.secret.lock();
-        let secret = guard.as_deref().ok_or_else(|| Error::msg("the TLS handshake is not over"))?;
+        let secret = guard.as_deref().ok_or_else(|| Error::msg(crate::en!("the TLS handshake is not over")))?;
         // Derive-Secret(Secret, label, "") with the hash of no messages.
         let derived = expand_label(secret, label, &Sha256::digest([]), 32)?;
         let out_len = out.len();
@@ -74,7 +74,7 @@ impl Exporter {
 fn expand_label(secret: &[u8], label: &[u8], context: &[u8], len: usize) -> Result<Zeroizing<Vec<u8>>> {
     let full = label.len().saturating_add(6);
     if len > 255 * 32 || full > 255 || context.len() > 255 {
-        return Err(Error::msg("the exporter cannot make that much"));
+        return Err(Error::msg(crate::en!("the exporter cannot make that much")));
     }
     // All three are checked small above.
     let mut info = Vec::with_capacity(full.saturating_add(context.len()).saturating_add(4));

@@ -14,7 +14,7 @@ use crate::error::{Error, Result};
 /// new one. The temporary file has a random name and must be new, so that
 /// nothing already at a name it could have, such as a link, is written.
 pub fn write_atomic(path: &Path, data: &[u8], mode: u32) -> Result<()> {
-    let fail = |e| Error::with(format!("cannot write {}", path.display()), e);
+    let fail = |e| Error::with(cbb_core::en!("cannot write {}", path.display()), e);
     #[cfg(test)]
     let cut = faults::take();
     let dir = path.parent().unwrap_or(Path::new("."));
@@ -59,7 +59,7 @@ pub struct Atomic {
 
 impl Atomic {
     pub fn create(path: &Path, mode: u32) -> Result<Atomic> {
-        let fail = |e| Error::with(format!("cannot write {}", path.display()), e);
+        let fail = |e| Error::with(cbb_core::en!("cannot write {}", path.display()), e);
         let dir = path.parent().unwrap_or(Path::new("."));
         let tmp =
             dir.join(format!(".{}.{}.tmp", path.file_name().and_then(|n| n.to_str()).unwrap_or("file"), random_name()));
@@ -78,8 +78,8 @@ impl Atomic {
 
     /// Syncs the file and puts it at its path.
     pub fn commit(mut self) -> Result<()> {
-        let fail = |e| Error::with(format!("cannot write {}", self.path.display()), e);
-        let Some(f) = self.file.take() else { return Err(Error::msg("the file was committed")) };
+        let fail = |e| Error::with(cbb_core::en!("cannot write {}", self.path.display()), e);
+        let Some(f) = self.file.take() else { return Err(Error::msg(cbb_core::en!("the file was committed"))) };
         let synced = f.sync_all();
         drop(f);
         synced.and_then(|()| fs::rename(&self.tmp, &self.path)).map_err(fail)?;

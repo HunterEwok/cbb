@@ -87,7 +87,7 @@ pub fn load(dir: &Path, engine: &dyn Switches) -> Result<()> {
     let data = match std::fs::read(dir.join(FILE_NAME)) {
         Ok(d) => d,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-        Err(e) => return Err(e).context(format!("cannot read {}", dir.join(FILE_NAME).display())),
+        Err(e) => return Err(e).context(cbb_core::en!("cannot read {}", dir.join(FILE_NAME).display())),
     };
     let st: State = serde_json::from_slice(&data).context(FILE_NAME)?;
     engine.set_sync(!st.off, st.until_ms);
@@ -101,23 +101,23 @@ pub fn save(dir: &Path, engine: &dyn Switches) -> Result<()> {
     if on {
         return match std::fs::remove_file(&path) {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
-                Err(e).context(format!("cannot remove {}", path.display()))
+                Err(e).context(cbb_core::en!("cannot remove {}", path.display()))
             }
             _ => Ok(()),
         };
     }
-    let data =
-        serde_json::to_vec(&State { off: true, until_ms }).map_err(|e| Error::with("encoding sync on or off", e))?;
-    files::write_atomic(&path, &data, 0o600).map_err(|e| e.context("saving sync on or off"))
+    let data = serde_json::to_vec(&State { off: true, until_ms })
+        .map_err(|e| Error::with(cbb_core::en!("encoding sync on or off"), e))?;
+    files::write_atomic(&path, &data, 0o600).map_err(|e| e.context(cbb_core::en!("saving sync on or off")))
 }
 
 /// Turns sync on, or off for ms milliseconds (0 for until it is turned
 /// on), and saves it.
 pub fn set(dir: &Path, engine: &dyn Switches, on: bool, ms: i64) -> Result<()> {
     if !(0..=MAX_MS).contains(&ms) {
-        return Err(Error::msg(
-            "sync turns off for at most 30 days; leave the time out to turn it off until cbb sync on",
-        ));
+        return Err(Error::msg(cbb_core::en!(
+            "sync turns off for at most 30 days; leave the time out to turn it off until cbb sync on"
+        )));
     }
     engine.set_sync(on, if on || ms == 0 { 0 } else { crate::uptime::wall_ms() + ms });
     save(dir, engine)
@@ -156,7 +156,7 @@ pub fn parse(name: &str) -> Result<bool> {
     match name {
         "on" => Ok(true),
         "off" => Ok(false),
-        _ => Err(Error::msg(format!("sync is on or off, not {name:?}"))),
+        _ => Err(Error::msg(cbb_core::en!("sync is on or off, not {}", format!("{:?}", name)))),
     }
 }
 

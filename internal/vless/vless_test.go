@@ -28,7 +28,7 @@ func echo(t *testing.T) netip.AddrPort {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { pc.Close() })
+	t.Cleanup(func() { _ = pc.Close() })
 	go func() {
 		b := make([]byte, 2048)
 		for {
@@ -36,7 +36,7 @@ func echo(t *testing.T) netip.AddrPort {
 			if err != nil {
 				return
 			}
-			pc.WriteToUDPAddrPort(b[:n], from)
+			_, _ = pc.WriteToUDPAddrPort(b[:n], from)
 		}
 	}()
 	return pc.LocalAddr().(*net.UDPAddr).AddrPort()
@@ -84,7 +84,7 @@ func refused(t *testing.T, l tunnel.VLESS, start func() netip.AddrPort) bool {
 	var conns []*net.UDPConn
 	defer func() {
 		for _, c := range conns {
-			c.Close()
+			_ = c.Close()
 		}
 	}()
 	send := func() {
@@ -104,7 +104,7 @@ func refused(t *testing.T, l tunnel.VLESS, start func() netip.AddrPort) bool {
 			default:
 			}
 		}()
-		conn.Write([]byte("a packet"))
+		_, _ = conn.Write([]byte("a packet"))
 	}
 	send()
 	again := time.NewTicker(time.Second)
@@ -127,7 +127,7 @@ func refusedClient(t *testing.T, l tunnel.VLESS) bool {
 	var c *Client
 	defer func() {
 		if c != nil {
-			c.Close()
+			_ = c.Close()
 		}
 	}()
 	return refused(t, l, func() netip.AddrPort {
@@ -144,17 +144,17 @@ func tryRoundTrip(l tunnel.VLESS) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	b := make([]byte, 64)
 	for range 10 {
 		conn, err := net.DialUDP("udp", nil, net.UDPAddrFromAddrPort(c.Addr()))
 		if err != nil {
 			return false, err
 		}
-		conn.Write([]byte("a packet"))
-		conn.SetReadDeadline(time.Now().Add(500 * time.Millisecond))
+		_, _ = conn.Write([]byte("a packet"))
+		_ = conn.SetReadDeadline(time.Now().Add(500 * time.Millisecond))
 		n, err := conn.Read(b)
-		conn.Close()
+		_ = conn.Close()
 		if err == nil {
 			return string(b[:n]) == "a packet", nil
 		}
@@ -170,7 +170,7 @@ func TestUserOfEachClient(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { pc.Close() })
+	t.Cleanup(func() { _ = pc.Close() })
 	path, err := tunnel.NewVLESSPath()
 	if err != nil {
 		t.Fatal(err)
@@ -185,7 +185,7 @@ func TestUserOfEachClient(t *testing.T) {
 				return
 			}
 			u, _ := s.User(from)
-			pc.WriteToUDPAddrPort([]byte(u), from)
+			_, _ = pc.WriteToUDPAddrPort([]byte(u), from)
 		}
 	}()
 	ask := func(id string) string {
@@ -195,7 +195,7 @@ func TestUserOfEachClient(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		defer c.Close()
+		defer func() { _ = c.Close() }()
 		b := make([]byte, 64)
 		for range 10 {
 			// A port of its own for each try, as in roundTrip.
@@ -203,10 +203,10 @@ func TestUserOfEachClient(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			conn.Write([]byte("who"))
-			conn.SetReadDeadline(time.Now().Add(500 * time.Millisecond))
+			_, _ = conn.Write([]byte("who"))
+			_ = conn.SetReadDeadline(time.Now().Add(500 * time.Millisecond))
 			n, err := conn.Read(b)
-			conn.Close()
+			_ = conn.Close()
 			if err == nil {
 				return string(b[:n])
 			}
@@ -253,7 +253,7 @@ func behindWebServerNaming(t *testing.T, cfg ServerConfig, id string, client net
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { s.Close() })
+	t.Cleanup(func() { _ = s.Close() })
 	back := net.JoinHostPort("127.0.0.1", strconv.Itoa(int(s.Port())))
 	web, cert, w := vlesstest.WebServerWatched(t, path, func() string { return back }, client)
 	watches.Store(web, w)
@@ -344,7 +344,7 @@ func TestXHTTPHoldsLittleForStrangers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer s.Close()
+	defer func() { _ = s.Close() }()
 	padding := "?x_padding=" + strings.Repeat("X", 500)
 	// An upload that the server neither takes nor refuses waits for a
 	// place in the queue: 0 here.
@@ -355,7 +355,7 @@ func TestXHTTPHoldsLittleForStrangers(t *testing.T) {
 		if err != nil {
 			return 0
 		}
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		return resp.StatusCode
 	}
 	if code := post("a", 0, MaxPostBytes); code != http.StatusOK {
@@ -387,7 +387,7 @@ func tcpEcho(t *testing.T) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { ln.Close() })
+	t.Cleanup(func() { _ = ln.Close() })
 	go func() {
 		for {
 			c, err := ln.Accept()
@@ -395,8 +395,8 @@ func tcpEcho(t *testing.T) string {
 				return
 			}
 			go func() {
-				defer c.Close()
-				io.Copy(c, c)
+				defer func() { _ = c.Close() }()
+				_, _ = io.Copy(c, c)
 			}()
 		}
 	}()
@@ -411,14 +411,14 @@ func throughMirror(t *testing.T, l tunnel.VLESS) bool {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer m.Close()
+	defer func() { _ = m.Close() }()
 	// A stream the forwarder's side refuses is closed: the read ends.
 	c, err := net.Dial("tcp", m.Addr().String())
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer c.Close()
-	c.Write([]byte("a line\n"))
+	defer func() { _ = c.Close() }()
+	_, _ = c.Write([]byte("a line\n"))
 	b := make([]byte, 7)
 	_, err = io.ReadFull(c, b)
 	return err == nil && string(b) == "a line\n"
@@ -470,10 +470,10 @@ func TestRegistrationStream(t *testing.T) {
 	cfg := ServerConfig{Listen: "127.0.0.1:0", Path: path, To: echo(t), Mirror: tcpEcho(t),
 		Register: func(c net.Conn, from netip.Addr) {
 			froms.Store(from, true)
-			defer c.Close()
+			defer func() { _ = c.Close() }()
 			b := make([]byte, 5)
 			if _, err := io.ReadFull(c, b); err == nil && string(b) == "hello" {
-				c.Write([]byte("hub!!"))
+				_, _ = c.Write([]byte("hub!!"))
 			}
 			streams <- c
 		}}
@@ -482,15 +482,15 @@ func TestRegistrationStream(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer way.Close()
+	defer func() { _ = way.Close() }()
 	c, err := net.Dial("tcp", way.Addr().String())
 	if err != nil {
 		t.Fatal(err)
 	}
-	c.Write([]byte("hello"))
+	_, _ = c.Write([]byte("hello"))
 	b := make([]byte, 5)
-	io.ReadFull(c, b)
-	c.Close()
+	_, _ = io.ReadFull(c, b)
+	_ = c.Close()
 	got := string(b)
 	if got != "hub!!" {
 		t.Fatalf("the registrations answered %q", got)
@@ -547,7 +547,7 @@ func TestAddrInUse(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer l.Close()
+	defer func() { _ = l.Close() }()
 	_, err = net.Listen("tcp", l.Addr().String())
 	if err == nil || !addrInUse(err) {
 		t.Errorf("addrInUse(%v) = false", err)

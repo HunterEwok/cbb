@@ -1,0 +1,3048 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 HunterEwok
+
+# Every place where the repository steps around one of its own checks: a
+# test that is skipped or left out, a lint turned off, an advisory let
+# through, a dependency held back, a comment that names a workaround. Each
+# entry says why and when to look again; a skipped test also says where it
+# does run. `go run ./tools/repocheck` fails on a place this file does not
+# list, on an entry with no reason or a passed review date, and on an entry
+# whose count no longer matches. On the review date: remove the exception,
+# fix its cause, or write a new reason and date.
+# `go run ./tools/repocheck -draft-exceptions` prints an entry for each place
+# not listed yet. See CONTRIBUTING.md, "Exceptions".
+
+
+# Advisories let through
+
+[[exception]]
+kind = "osv"
+file = "esp32/osv-scanner.toml"
+what = "GHSA-qwgh-2vcv-g2f7"
+reason = "block-buffer 0.10 through esp-hal; the firmware does not unwind, nothing catches a panic"
+review = 2027-01-27
+
+[[exception]]
+kind = "osv"
+file = "esp32/osv-scanner.toml"
+what = "RUSTSEC-2024-0436"
+reason = "paste is unmaintained; a proc macro of esp-hal, build time only"
+review = 2027-04-25
+
+[[exception]]
+kind = "osv"
+file = "esp32/osv-scanner.toml"
+what = "RUSTSEC-2024-0449"
+reason = "unsafe-libyaml is unmaintained; esp-config's build scripts read YAML with it, build time only"
+review = 2027-04-25
+
+[[exception]]
+kind = "osv"
+file = "esp32/osv-scanner.toml"
+what = "RUSTSEC-2026-0387"
+reason = "crypto-bigint 0.5 through trouble-host's p256 0.13, the Nano's Bluetooth pairing only"
+review = 2027-01-27
+
+[[exception]]
+kind = "osv"
+file = "esp32/osv-scanner.toml"
+what = "RUSTSEC-2026-0574"
+reason = "heapless 0.8 through esp-hal's embassy-sync and bt-hci; only Deque::clear is reached, and the firmware does not unwind"
+review = 2027-01-27
+
+[[exception]]
+kind = "osv"
+file = "esp32/osv-scanner.toml"
+what = "RUSTSEC-2026-0575"
+reason = "heapless 0.8 through esp-hal's embassy-sync and bt-hci; only Deque::clear is reached, and the firmware does not unwind"
+review = 2027-01-27
+
+[[exception]]
+kind = "osv"
+file = "esp32/osv-scanner.toml"
+what = "RUSTSEC-2026-0576"
+reason = "heapless 0.8 through esp-hal's embassy-sync and bt-hci; only Deque::clear is reached, and the firmware does not unwind"
+review = 2027-01-27
+
+[[exception]]
+kind = "osv"
+file = "esp32/osv-scanner.toml"
+what = "RUSTSEC-2026-0577"
+reason = "heapless 0.8 through esp-hal's embassy-sync and bt-hci; only Deque::clear is reached, and the firmware does not unwind"
+review = 2027-01-27
+
+[[exception]]
+kind = "osv"
+file = "esp32/osv-scanner.toml"
+what = "RUSTSEC-2026-0578"
+reason = "heapless 0.8 through esp-hal's embassy-sync and bt-hci; only Deque::clear is reached, and the firmware does not unwind"
+review = 2027-01-27
+
+[[exception]]
+kind = "osv"
+file = "esp32/osv-scanner.toml"
+what = "RUSTSEC-2026-0579"
+reason = "heapless 0.8 through esp-hal's embassy-sync and bt-hci; only Deque::clear is reached, and the firmware does not unwind"
+review = 2027-01-27
+
+[[exception]]
+kind = "osv"
+file = "esp32/osv-scanner.toml"
+what = "RUSTSEC-2026-0580"
+reason = "heapless 0.8 through esp-hal's embassy-sync and bt-hci; only Deque::clear is reached, and the firmware does not unwind"
+review = 2027-01-27
+
+[[exception]]
+kind = "osv"
+file = "esp32/osv-scanner.toml"
+what = "RUSTSEC-2026-0581"
+reason = "heapless 0.8 through esp-hal's embassy-sync and bt-hci; only Deque::clear is reached, and the firmware does not unwind"
+review = 2027-01-27
+
+[[exception]]
+kind = "osv"
+file = "esp32/osv-scanner.toml"
+what = "RUSTSEC-2026-0582"
+reason = "heapless 0.8 through esp-hal's embassy-sync and bt-hci; only Deque::clear is reached, and the firmware does not unwind"
+review = 2027-01-27
+
+[[exception]]
+kind = "osv"
+file = "member/fuzz/osv-scanner.toml"
+what = "RUSTSEC-2026-0620"
+reason = "curve25519-dalek 4.1.3 through GotaTun; only its AVX-512 backend of nightly builds, cbb builds on stable"
+review = 2027-02-28
+
+[[exception]]
+kind = "osv"
+file = "osv-scanner.toml"
+what = "GHSA-qwgh-2vcv-g2f7"
+reason = "block-buffer 0.10 through GotaTun; panics abort, nothing catches one"
+review = 2027-01-27
+
+[[exception]]
+kind = "osv"
+file = "osv-scanner.toml"
+what = "RUSTSEC-2026-0620"
+reason = "curve25519-dalek 4.1.3 through GotaTun; only its AVX-512 backend of nightly builds, cbb builds on stable"
+review = 2027-02-28
+
+
+# Dependencies held back
+
+[[exception]]
+kind = "dependabot"
+file = ".github/dependabot.yml"
+what = "esp-*"
+reason = "the firmware's esp-hal family is pinned to one git commit (esp32/Cargo.toml) and moved by hand together"
+review = 2027-06-01
+
+[[exception]]
+kind = "dependabot"
+file = ".github/dependabot.yml"
+what = "github.com/godbus/dbus/v5"
+reason = "godbus 5.2.0 to 5.2.4 panics on an array of file descriptors; only those versions are held"
+review = 2027-06-01
+
+[[exception]]
+kind = "dependabot"
+file = ".github/dependabot.yml"
+what = "libc"
+reason = "libc 0.2.190 and 0.2.191 drop constants that nix needs on iOS, so the iPhone library does not build; only those versions are held"
+review = 2027-06-01
+
+[[exception]]
+kind = "dependabot"
+file = ".github/dependabot.yml"
+what = "protobufjs"
+reason = "the HarmonyOS port of protobuf.js does not run protobuf.js 8's code (roadmap 72)"
+review = 2027-06-01
+
+[[exception]]
+kind = "dependabot"
+file = ".github/dependabot.yml"
+what = "protobufjs-cli"
+reason = "moves with protobufjs (roadmap 72)"
+review = 2027-06-01
+
+[[exception]]
+kind = "dependabot"
+file = ".github/dependabot.yml"
+what = "smoltcp"
+reason = "follows embassy-net in the firmware; a second smoltcp beside it does not build"
+review = 2027-06-01
+
+[[exception]]
+kind = "dependabot"
+file = ".github/dependabot.yml"
+what = "trouble-host"
+reason = "trouble-host 0.8 needs bt-hci 0.10, while esp-radio implements 0.9; only 0.8 is held"
+review = 2027-06-01
+
+[[exception]]
+kind = "dependabot"
+file = ".github/dependabot.yml"
+what = "xtensa-lx*"
+reason = "moves with esp-hal, by hand"
+review = 2027-06-01
+
+
+# Git sources
+
+[[exception]]
+kind = "deny-git"
+file = "deny.toml"
+what = "https://github.com/esp-rs/esp-hal"
+reason = "the firmware's esp-hal and its pieces are pinned to a git commit (esp32/Cargo.toml) until a release carries what it needs"
+review = 2027-06-01
+
+[[exception]]
+kind = "deny-git"
+file = "deny.toml"
+what = "https://github.com/esp-rs/esp-pacs.git"
+reason = "the firmware's esp-hal and its pieces are pinned to a git commit (esp32/Cargo.toml) until a release carries what it needs"
+review = 2027-06-01
+
+[[exception]]
+kind = "deny-git"
+file = "deny.toml"
+what = "https://github.com/esp-rs/esp-wifi-sys.git"
+reason = "the firmware's esp-hal and its pieces are pinned to a git commit (esp32/Cargo.toml) until a release carries what it needs"
+review = 2027-06-01
+
+
+# Rust tests left out
+
+[[exception]]
+kind = "rust-ignore"
+file = "core/src/msg/tests.rs"
+what = "print_tables"
+reason = "a tool, not a test: prints the message tables in gen.py's form"
+runs = "by hand: cargo test -p cbb-core print_tables -- --ignored --nocapture"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-ignore"
+file = "core/src/records/tests.rs"
+what = "a_set_in_small_rooms_restores_after_every_insert"
+reason = "an open question of the 0.6 records (rooms after a dropped admission); stays in the reference core when 0.7 moves to CPB"
+runs = "by hand: cargo test -p cbb-core small_rooms -- --ignored (fails until the rule is settled)"
+review = 2027-03-01
+
+[[exception]]
+kind = "rust-ignore"
+file = "core/src/records/tests.rs"
+what = "small_rooms_end_alike_when_an_admission_goes"
+reason = "an open question of the 0.6 records (rooms after a dropped admission); stays in the reference core when 0.7 moves to CPB"
+runs = "by hand: cargo test -p cbb-core small_rooms -- --ignored (fails until the rule is settled)"
+review = 2027-03-01
+
+[[exception]]
+kind = "rust-ignore"
+file = "core/src/records/tests/traces.rs"
+what = "a_drop_nobody_else_holds_does_not_turn_away_a_later_record"
+reason = "waits for the rule on what a member remembers of its drops; stays in the reference core when 0.7 moves to CPB"
+runs = "by hand: cargo test -p cbb-core --lib traces -- --ignored (fails until the rule is settled)"
+review = 2027-03-01
+
+[[exception]]
+kind = "rust-ignore"
+file = "core/src/records/tests/traces.rs"
+what = "a_restart_does_not_change_what_a_later_record_meets"
+reason = "waits for the rule on what a member remembers of its drops; stays in the reference core when 0.7 moves to CPB"
+runs = "by hand: cargo test -p cbb-core --lib traces -- --ignored (fails until the rule is settled)"
+review = 2027-03-01
+
+[[exception]]
+kind = "rust-ignore"
+file = "core/src/secret.rs"
+what = "timing_control_catches_an_early_exit"
+reason = "a timing measurement, which a shared runner would make flaky in a pull request"
+runs = "nightly (nightly.yml): cargo test --release -p cbb-core --lib -- --ignored timing"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-ignore"
+file = "core/src/secret.rs"
+what = "timing_pairing_confirmation"
+reason = "a timing measurement, which a shared runner would make flaky in a pull request"
+runs = "nightly (nightly.yml): cargo test --release -p cbb-core --lib -- --ignored timing"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-ignore"
+file = "core/src/secret.rs"
+what = "timing_pin_mark"
+reason = "a timing measurement, which a shared runner would make flaky in a pull request"
+runs = "nightly (nightly.yml): cargo test --release -p cbb-core --lib -- --ignored timing"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-ignore"
+file = "core/src/secret.rs"
+what = "timing_record_mark"
+reason = "a timing measurement, which a shared runner would make flaky in a pull request"
+runs = "nightly (nightly.yml): cargo test --release -p cbb-core --lib -- --ignored timing"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-ignore"
+file = "core/tests/acks.rs"
+what = "sixteen_laggards_a_mixed_fill_never_closes_the_way_out"
+reason = "long: a real-size fill"
+runs = "by hand on a server: cargo test --release -p cbb-core --test acks -- --ignored"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-ignore"
+file = "core/tests/read_records.rs"
+what = "a_restore_in_any_order_equals_the_member"
+reason = "too slow for a pull request (restores and checkpoints at every step)"
+runs = "nightly (nightly.yml): cargo test --release -p cbb-core --test read_records -- --ignored"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-ignore"
+file = "core/tests/read_records.rs"
+what = "a_restored_set_is_the_live_set_after_every_insert"
+reason = "too slow for a pull request (restores and checkpoints at every step)"
+runs = "nightly (nightly.yml): cargo test --release -p cbb-core --test read_records -- --ignored"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-ignore"
+file = "core/tests/read_records.rs"
+what = "admin_keys_made_and_removed_until_the_floor"
+reason = "too slow for a pull request (restores and checkpoints at every step)"
+runs = "nightly (nightly.yml): cargo test --release -p cbb-core --test read_records -- --ignored"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-ignore"
+file = "core/tests/read_records.rs"
+what = "keys_no_longer_admins_squeeze_no_live_admin"
+reason = "too slow for a pull request (restores and checkpoints at every step)"
+runs = "nightly (nightly.yml): cargo test --release -p cbb-core --test read_records -- --ignored"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-ignore"
+file = "core/tests/read_records.rs"
+what = "members_taking_records_one_by_one_agree_after_sync"
+reason = "too slow for a pull request (restores and checkpoints at every step)"
+runs = "nightly (nightly.yml): cargo test --release -p cbb-core --test read_records -- --ignored"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-ignore"
+file = "core/tests/read_records.rs"
+what = "records_that_move_the_tiers_end_equal_in_the_orders_tried"
+reason = "too slow for a pull request (restores and checkpoints at every step)"
+runs = "nightly (nightly.yml): cargo test --release -p cbb-core --test read_records -- --ignored"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-ignore"
+file = "core/tests/read_records.rs"
+what = "three_members_syncing_in_any_order_reach_one_set_and_stop"
+reason = "too slow for a pull request (restores and checkpoints at every step)"
+runs = "nightly (nightly.yml): cargo test --release -p cbb-core --test read_records -- --ignored"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-ignore"
+file = "core/tests/read_records.rs"
+what = "what_the_honest_checkpoint_names"
+reason = "prints information for reading, checks nothing a test needs"
+runs = "nightly (nightly.yml): cargo test --release -p cbb-core --test read_records -- --ignored"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-ignore"
+file = "core/tests/set_cost.rs"
+what = "building_the_set_grows_linearly"
+reason = "fails until inserting a record stops scanning the whole set (the cost grows faster than linearly); the 0.6 records stay in the reference core when 0.7 moves to CPB"
+runs = "by hand: cargo test --release -p cbb-core --test set_cost -- --ignored (fails now)"
+review = 2027-03-01
+
+[[exception]]
+kind = "rust-ignore"
+file = "core/tests/set_cost.rs"
+what = "large_checkpoints_cost_once"
+reason = "fails until inserting a record stops scanning the whole set (the cost grows faster than linearly); the 0.6 records stay in the reference core when 0.7 moves to CPB"
+runs = "by hand: cargo test --release -p cbb-core --test set_cost -- --ignored (fails now)"
+review = 2027-03-01
+
+[[exception]]
+kind = "rust-ignore"
+file = "core/tests/set_cost.rs"
+what = "loading_the_marked_store_grows_linearly"
+reason = "fails until inserting a record stops scanning the whole set (the cost grows faster than linearly); the 0.6 records stay in the reference core when 0.7 moves to CPB"
+runs = "by hand: cargo test --release -p cbb-core --test set_cost -- --ignored (fails now)"
+review = 2027-03-01
+
+[[exception]]
+kind = "rust-ignore"
+file = "member/src/nextimage.rs"
+what = "preview"
+reason = "draws what the Next would show, for a look by eye"
+runs = "by hand: CBB_IMAGE=in.jpg CBB_PREVIEW=out.png cargo test -p cbb preview -- --ignored"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-ignore"
+file = "member/src/pushd/tests.rs"
+what = "live_apple_sandbox_answers_without_a_token"
+reason = "reaches Apple's push sandbox on the internet"
+runs = "by hand before a release that touches pushd"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-ignore"
+file = "member/src/pushd/tests.rs"
+what = "live_push_to_a_phone"
+reason = "sends to a real phone through a running cbb-push"
+runs = "by hand with a phone, before a release that touches pushd"
+review = 2027-06-01
+
+
+# Go tests that skip
+
+[[exception]]
+kind = "go-skip"
+file = "apps/desktop/admin_windows_test.go"
+what = "TestEncodePS"
+reason = "checks the Windows admin prompt through PowerShell"
+runs = "CI job test on windows-latest (ci.yml)"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "apps/desktop/dangerous_test.go"
+what = "dangerous"
+count = 2
+reason = "draws the multilingual sheet of confirmation screens for a person to look at; the sheet is drawn on Linux only, so that it looks the same each time"
+runs = "by hand when the screens change: CBB_DANGEROUS_SHEET=dir (docs/testing.md); by hand on Linux with CBB_DANGEROUS_SHEET (docs/testing.md)"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "apps/desktop/screenshot_test.go"
+what = "screenshots"
+count = 2
+reason = "the reference pictures are drawn on Linux only, so that they match pixel for pixel; off CI a machine may lack the fonts; on CI the missing fonts fail the test instead"
+runs = "CI job desktop on Linux (ci.yml), with the Noto fonts; CI job desktop (ci.yml), which installs the Noto fonts"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "apps/desktop/window_test.go"
+what = "findBrowser"
+reason = "the window is tested in a real browser"
+runs = "CI job test on ubuntu-latest (ci.yml), whose runner carries Chrome"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/actions/actions_test.go"
+what = "TestOwnDir"
+reason = "a machine with no user config folder (some CI sandboxes) has nowhere to put it"
+runs = "CI job test on every runner (ci.yml), which have one"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/blekeyboard/bluetest/bluetest.go"
+what = "Start"
+reason = "needs a private D-Bus daemon to talk to"
+runs = "CI jobs avahi, gocover and desktop (ci.yml), which install dbus"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/connector/connector_test.go"
+what = "startService"
+reason = "needs the built Rust cbb with cbb-helper beside it"
+runs = "CI jobs service, gocover, asan, unstable (ci.yml) and nightly; tools/e2e/parallel.sh"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/desktop/files_test.go"
+what = "TestWaylandFiles"
+reason = "needs a Wayland session with a data-control compositor, which a plain runner has not"
+runs = "CI jobs desktop and gocover (ci.yml), in a headless compositor"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/desktop/files_test.go"
+what = "TestX11Files"
+reason = "needs an X server and its tools, which a plain runner has not"
+runs = "CI jobs desktop, gocover, service and freebsd (ci.yml), under Xvfb"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/desktop/html_test.go"
+what = "TestWaylandHTML"
+reason = "needs a Wayland session with a data-control compositor, which a plain runner has not"
+runs = "CI jobs desktop and gocover (ci.yml), in a headless compositor"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/desktop/html_test.go"
+what = "TestX11HTML"
+reason = "needs an X server and its tools, which a plain runner has not"
+runs = "CI jobs desktop, gocover, service and freebsd (ci.yml), under Xvfb"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/desktop/image_test.go"
+what = "TestWaylandImages"
+reason = "needs a Wayland session with a data-control compositor, which a plain runner has not"
+runs = "CI jobs desktop and gocover (ci.yml), in a headless compositor"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/desktop/image_test.go"
+what = "TestX11Images"
+reason = "needs an X server and its tools, which a plain runner has not"
+runs = "CI jobs desktop, gocover, service and freebsd (ci.yml), under Xvfb"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/desktop/open_test.go"
+what = "TestOpen"
+reason = "needs an X server and its tools, which a plain runner has not"
+runs = "CI jobs desktop, gocover, service and freebsd (ci.yml), under Xvfb"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/desktop/portal_test.go"
+what = "startBus"
+reason = "needs a private D-Bus daemon to talk to"
+runs = "CI jobs avahi, gocover and desktop (ci.yml), which install dbus"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/desktop/wayland_test.go"
+what = "TestWayland"
+reason = "needs a Wayland session with a data-control compositor, which a plain runner has not"
+runs = "CI jobs desktop and gocover (ci.yml), in a headless compositor"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/desktop/wayland_test.go"
+what = "TestWaylandStuckSource"
+reason = "needs a Wayland session with a data-control compositor, which a plain runner has not"
+runs = "CI jobs desktop and gocover (ci.yml), in a headless compositor"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/desktop/wayland_test.go"
+what = "TestWaylandWrites"
+reason = "needs a Wayland session with a data-control compositor, which a plain runner has not"
+runs = "CI jobs desktop and gocover (ci.yml), in a headless compositor"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/desktop/waylandpaste_test.go"
+what = "TestWaylandPaste"
+count = 2
+reason = "needs a Wayland session with a data-control compositor, which a plain runner has not; needs the foot terminal in the Wayland session"
+runs = "CI jobs desktop and gocover (ci.yml), in a headless compositor; CI jobs desktop and gocover (ci.yml), which install foot"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/desktop/x11_test.go"
+what = "TestX11"
+reason = "needs an X server and its tools, which a plain runner has not"
+runs = "CI jobs desktop, gocover, service and freebsd (ci.yml), under Xvfb"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/desktop/x11_test.go"
+what = "TestX11Writes"
+reason = "needs an X server and its tools, which a plain runner has not"
+runs = "CI jobs desktop, gocover, service and freebsd (ci.yml), under Xvfb"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/desktop/x11paste_test.go"
+what = "TestX11Paste"
+count = 2
+reason = "needs an X server and its tools, which a plain runner has not; needs xterm under the X server"
+runs = "CI jobs desktop, gocover, service and freebsd (ci.yml), under Xvfb; CI jobs desktop, gocover and freebsd (ci.yml), which install xterm"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/group/heldkeys_test.go"
+what = "TestNoTPM"
+reason = "tests the path without a TPM, which a machine with one cannot take"
+runs = "CI job test (ci.yml): its runners have no TPM"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/helper/agent_test.go"
+what = "TestAgentEndsWithTheChannel"
+reason = "the agent links the X11/Wayland clipboard only on Linux and FreeBSD"
+runs = "CI job test on Linux and job freebsd (ci.yml)"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/lockcheck/lockcheck_test.go"
+what = "TestLockerRuns"
+reason = "a machine that is locked already cannot show the unlocked case"
+runs = "CI job test on every runner (ci.yml), which are not locked"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/lockcheck/lockcheck_test.go"
+what = "TestProcesses"
+reason = "needs the sleep program to stand for a locker process"
+runs = "CI job test on Linux and macOS (ci.yml)"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/mdns/transport_test.go"
+what = "TestAvahi"
+reason = "needs a running avahi-daemon"
+runs = "CI jobs avahi and gocover (ci.yml)"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/mdns/transport_test.go"
+what = "TestSystemNetwork"
+count = 2
+reason = "the mDNS port may be taken by a running responder; needs a network interface with a private address"
+runs = "CI job test on Linux runners (ci.yml), with no responder; CI job test (ci.yml): runners have one"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/mdns/users_test.go"
+what = "TestOtherUsers"
+count = 2
+reason = "needs root and a second user on one machine; needs a network interface with a private address"
+runs = "CI job freebsd (ci.yml), as root; CI job test (ci.yml): runners have one"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/mdns/users_test.go"
+what = "TestOtherUsersChild"
+reason = "a helper process that TestOtherUsers starts, not a test of its own"
+runs = "CI job freebsd (ci.yml), from TestOtherUsers"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/mediafile/send_test.go"
+what = "service"
+reason = "an older Windows has no Unix sockets"
+runs = "CI job test on every runner (ci.yml)"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/pasteboard/pasteboard_windows_test.go"
+what = "private"
+reason = "overwrites the clipboard of the machine it runs on"
+runs = "CI job test on windows-latest (ci.yml)"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/release/roots_test.go"
+what = "TestPinnedRootsComplete"
+reason = "checks the release roots only when a release tag is built"
+runs = "release workflow (release.yml), on each tag"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/sekey/sekey_test.go"
+what = "TestEnclave"
+reason = "makes keys in the Secure Enclave, which CI runners have not"
+runs = "by hand on a Mac with a Secure Enclave: CBB_SE_TEST=1 go test ./internal/sekey (docs/reference/config.md)"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/sekey/sekey_test.go"
+what = "TestSeal"
+reason = "makes keys in the Secure Enclave, which CI runners have not"
+runs = "by hand on a Mac with a Secure Enclave: CBB_SE_TEST=1 go test ./internal/sekey (docs/reference/config.md)"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/alone_test.go"
+what = "TestAloneKeysGrant"
+reason = "needs the built Rust cbb, which the Go suite drives as a separate program"
+runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/alone_test.go"
+what = "TestAloneMember"
+reason = "needs the built Rust cbb, which the Go suite drives as a separate program"
+runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/alone_test.go"
+what = "TestAloneMemberAwayXHTTP"
+reason = "needs the built Rust cbb, which the Go suite drives as a separate program"
+runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/alone_test.go"
+what = "TestAloneQuickActions"
+reason = "needs the built Rust cbb, which the Go suite drives as a separate program"
+runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/alone_test.go"
+what = "TestAloneRemotePaste"
+reason = "needs the built Rust cbb, which the Go suite drives as a separate program"
+runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/alone_test.go"
+what = "TestAloneRootless"
+reason = "needs the built Rust cbb, which the Go suite drives as a separate program"
+runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/alone_test.go"
+what = "TestFFIJoiner"
+reason = "needs the phone engine built for Linux (ffi/examples/phone-on-linux.rs), which only the service jobs build"
+runs = "CI jobs service-build and service (ci.yml); tools/e2e/parallel.sh"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/alone_test.go"
+what = "TestFFIJoinerAdmin"
+reason = "needs the phone engine built for Linux (ffi/examples/phone-on-linux.rs), which only the service jobs build"
+runs = "CI jobs service-build and service (ci.yml); tools/e2e/parallel.sh"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/alone_test.go"
+what = "TestFFIJoinerMadeAdmin"
+reason = "needs the phone engine built for Linux (ffi/examples/phone-on-linux.rs), which only the service jobs build"
+runs = "CI jobs service-build and service (ci.yml); tools/e2e/parallel.sh"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/alone_test.go"
+what = "TestFFIMember"
+reason = "needs the phone engine built for Linux (ffi/examples/phone-on-linux.rs), which only the service jobs build"
+runs = "CI jobs service-build and service (ci.yml); tools/e2e/parallel.sh"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/alone_test.go"
+what = "TestFFIPhoneAway"
+count = 2
+reason = "needs the phone engine built for Linux (ffi/examples/phone-on-linux.rs), which only the service jobs build; the phone engine of this build has no tunnel to test"
+runs = "CI jobs service-build and service (ci.yml); tools/e2e/parallel.sh; CI job service (ci.yml), whose phone-on-linux has the feature tunnel"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/alone_test.go"
+what = "TestFFIPhoneReach"
+reason = "needs the phone engine built for Linux (ffi/examples/phone-on-linux.rs), which only the service jobs build"
+runs = "CI jobs service-build and service (ci.yml); tools/e2e/parallel.sh"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/alone_test.go"
+what = "TestFFIPhoneRemoves"
+reason = "needs the phone engine built for Linux (ffi/examples/phone-on-linux.rs), which only the service jobs build"
+runs = "CI jobs service-build and service (ci.yml); tools/e2e/parallel.sh"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/alone_test.go"
+what = "TestFFIPhoneRemovesAway"
+reason = "needs the phone engine built for Linux (ffi/examples/phone-on-linux.rs), which only the service jobs build"
+runs = "CI jobs service-build and service (ci.yml); tools/e2e/parallel.sh"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/alone_test.go"
+what = "TestFFIPhoneRoot"
+reason = "needs the phone engine built for Linux (ffi/examples/phone-on-linux.rs), which only the service jobs build"
+runs = "CI jobs service-build and service (ci.yml); tools/e2e/parallel.sh"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/aloneagent_test.go"
+what = "TestAloneAgent"
+count = 3
+reason = "needs the built Rust cbb, which the Go suite drives as a separate program; the Rust service these tests drive is built and run on Linux only; needs an X server and its tools, which a plain runner has not"
+runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh; CI job service on Linux (ci.yml)"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/aloneflags_test.go"
+what = "TestAloneServiceFlags"
+count = 2
+reason = "needs the built Rust cbb, which the Go suite drives as a separate program; the Rust service these tests drive is built and run on Linux only"
+runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh; CI job service on Linux (ci.yml)"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/aloneinvite_test.go"
+what = "aloneBin"
+count = 2
+reason = "needs the built Rust cbb, which the Go suite drives as a separate program; the Rust service these tests drive is built and run on Linux only"
+runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh; CI job service on Linux (ci.yml)"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/aloneroot_test.go"
+what = "TestAloneForwardOnly"
+count = 2
+reason = "needs the built Rust cbb, which the Go suite drives as a separate program; the Rust service these tests drive is built and run on Linux only"
+runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh; CI job service on Linux (ci.yml)"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/aloneroot_test.go"
+what = "TestAloneHubCredential"
+count = 2
+reason = "needs the built Rust cbb, which the Go suite drives as a separate program; the Rust service these tests drive is built and run on Linux only"
+runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh; CI job service on Linux (ci.yml)"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/aloneroot_test.go"
+what = "TestAloneHubForwarder"
+count = 2
+reason = "needs the built Rust cbb, which the Go suite drives as a separate program; the Rust service these tests drive is built and run on Linux only"
+runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh; CI job service on Linux (ci.yml)"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/aloneroot_test.go"
+what = "TestAloneHubVLESS"
+count = 2
+reason = "needs the built Rust cbb, which the Go suite drives as a separate program; the Rust service these tests drive is built and run on Linux only"
+runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh; CI job service on Linux (ci.yml)"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/aloneroot_test.go"
+what = "TestAloneNetwork"
+count = 2
+reason = "needs the built Rust cbb, which the Go suite drives as a separate program; the Rust service these tests drive is built and run on Linux only"
+runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh; CI job service on Linux (ci.yml)"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/aloneroot_test.go"
+what = "TestAloneRelay"
+count = 2
+reason = "needs the built Rust cbb, which the Go suite drives as a separate program; the Rust service these tests drive is built and run on Linux only"
+runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh; CI job service on Linux (ci.yml)"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/aloneroot_test.go"
+what = "TestAloneRelayProject"
+count = 2
+reason = "needs the built Rust cbb, which the Go suite drives as a separate program; the Rust service these tests drive is built and run on Linux only"
+runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh; CI job service on Linux (ci.yml)"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/aloneroot_test.go"
+what = "TestAloneRelayRoot"
+count = 2
+reason = "needs the built Rust cbb, which the Go suite drives as a separate program; the Rust service these tests drive is built and run on Linux only"
+runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh; CI job service on Linux (ci.yml)"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/aloneroot_test.go"
+what = "TestAloneRoot"
+count = 2
+reason = "needs the built Rust cbb, which the Go suite drives as a separate program; the Rust service these tests drive is built and run on Linux only"
+runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh; CI job service on Linux (ci.yml)"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/aloneroot_test.go"
+what = "TestAloneRootWindow"
+count = 2
+reason = "needs the built Rust cbb, which the Go suite drives as a separate program; the Rust service these tests drive is built and run on Linux only"
+runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh; CI job service on Linux (ci.yml)"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/aloneroot_test.go"
+what = "cbbCLI"
+reason = "needs the built Rust cbb with cbb-helper beside it"
+runs = "CI jobs service, gocover, asan, unstable (ci.yml) and nightly; tools/e2e/parallel.sh"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/aloneroot_test.go"
+what = "runRelay"
+reason = "needs the built cbb-relay"
+runs = "CI job service (ci.yml), with cbb-relay beside cbb"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/alonesteady_test.go"
+what = "TestAloneSteadyPeers"
+count = 2
+reason = "needs the built Rust cbb, which the Go suite drives as a separate program; the Rust service these tests drive is built and run on Linux only"
+runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh; CI job service on Linux (ci.yml)"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/clients_test.go"
+what = "TestAloneClients"
+count = 2
+reason = "needs the built Rust cbb, which the Go suite drives as a separate program; the Rust service these tests drive is built and run on Linux only"
+runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh; CI job service on Linux (ci.yml)"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/compat_test.go"
+what = "TestPreviousRelease"
+count = 2
+reason = "needs the last published release beside this build (tools/e2e/previous.sh finds it); needs the built Rust cbb, which the Go suite drives as a separate program; the Rust service these tests drive is built and run on Linux only"
+runs = "CI job service (ci.yml), with CBB_PREVIOUS and CBB_TEST_ALONE; CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/entries_test.go"
+what = "TestAloneEntries"
+reason = "needs the built Rust cbb, which the Go suite drives as a separate program"
+runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/helper_test.go"
+what = "TestAloneHelper"
+count = 2
+reason = "needs the built Rust cbb, which the Go suite drives as a separate program; the Rust service these tests drive is built and run on Linux only"
+runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh; CI job service on Linux (ci.yml)"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/helper_test.go"
+what = "TestAloneTPM"
+count = 2
+reason = "needs the built Rust cbb, which the Go suite drives as a separate program; the Rust service these tests drive is built and run on Linux only"
+runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh; CI job service on Linux (ci.yml)"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/leave_test.go"
+what = "TestAloneLeave"
+reason = "needs the built Rust cbb, which the Go suite drives as a separate program"
+runs = "CI jobs service, asan, rustmips, unstable (ci.yml) and nightly; tools/e2e/parallel.sh"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/phone_attest_test.go"
+what = "TestFFIPhoneAttest"
+reason = "needs the phone engine built for Linux (ffi/examples/phone-on-linux.rs), which only the service jobs build"
+runs = "CI jobs service-build and service (ci.yml); tools/e2e/parallel.sh"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/phone_attest_test.go"
+what = "TestFFIPhoneOwnEvidence"
+reason = "needs the phone engine built for Linux (ffi/examples/phone-on-linux.rs), which only the service jobs build"
+runs = "CI jobs service-build and service (ci.yml); tools/e2e/parallel.sh"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/phone_invite_test.go"
+what = "TestFFIInviteThroughHub"
+reason = "needs the phone engine built for Linux (ffi/examples/phone-on-linux.rs), which only the service jobs build"
+runs = "CI jobs service-build and service (ci.yml); tools/e2e/parallel.sh"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/phone_invite_test.go"
+what = "TestFFIJoinInvite"
+reason = "needs the phone engine built for Linux (ffi/examples/phone-on-linux.rs), which only the service jobs build"
+runs = "CI jobs service-build and service (ci.yml); tools/e2e/parallel.sh"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/phone_servers_test.go"
+what = "phoneOnLinuxBin"
+reason = "needs the phone engine built for Linux (ffi/examples/phone-on-linux.rs), which only the service jobs build"
+runs = "CI jobs service-build and service (ci.yml); tools/e2e/parallel.sh"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/phone_servers_test.go"
+what = "rootPhoneWithLaptopArgs"
+reason = "needs the phone engine built for Linux (ffi/examples/phone-on-linux.rs), which only the service jobs build"
+runs = "CI jobs service-build and service (ci.yml); tools/e2e/parallel.sh"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/realforwarder_test.go"
+what = "TestAwayThroughRealForwarder"
+reason = "reaches a live forwarder on the internet, which CI does not"
+runs = "by hand against cbb.tools: CBB_REAL_FORWARDER=cbb.tools:8764 (docs/reference/config.md)"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/rustcli_test.go"
+what = "TestRustCommandLine"
+reason = "needs the built Rust cbb with cbb-helper beside it"
+runs = "CI jobs service, gocover, asan, unstable (ci.yml) and nightly; tools/e2e/parallel.sh"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/service_test.go"
+what = "newTestClock"
+reason = "needs the built Rust cbb with cbb-helper beside it"
+runs = "CI jobs service, gocover, asan, unstable (ci.yml) and nightly; tools/e2e/parallel.sh"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/service/service_test.go"
+what = "startIn"
+reason = "needs the built Rust cbb with cbb-helper beside it"
+runs = "CI jobs service, gocover, asan, unstable (ci.yml) and nightly; tools/e2e/parallel.sh"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/testhook/testhook_test.go"
+what = "TestNotReadInAProgram"
+reason = "builds programs, which go test -short leaves out"
+runs = "CI job test (ci.yml), which runs without -short"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/tpmkey/tpmtest/tpmtest.go"
+what = "Start"
+reason = "needs the swtpm software TPM"
+runs = "CI jobs test, service, gocover, asan and rust (ci.yml), which install swtpm"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/tunnel/bind_test.go"
+what = "TestBindSkipsICMPReports"
+reason = "only Windows reports ICMP messages as receive errors"
+runs = "CI job test on windows-latest (ci.yml)"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/uinput/uinput_test.go"
+what = "TestKeyboard"
+reason = "needs /dev/uinput"
+runs = "CI jobs desktop and gocover (ci.yml), which load uinput"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "tools/formatfreeze/main_test.go"
+what = "TestSince"
+reason = "needs git"
+runs = "CI jobs test and lint (ci.yml)"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "tools/repocheck/main_test.go"
+what = "TestCheckRepo"
+reason = "needs git"
+runs = "CI jobs test and lint (ci.yml)"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "tools/repocheck/tests_test.go"
+what = "TestTestsKept"
+reason = "needs git"
+runs = "CI jobs test and lint (ci.yml)"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "tools/repocheck/tests_test.go"
+what = "TestTestsKeptRunning"
+reason = "needs git"
+runs = "CI jobs test and lint (ci.yml)"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "tools/repocheck/tests_test.go"
+what = "TestTestsKeptWithTheList"
+reason = "needs git"
+runs = "CI jobs test and lint (ci.yml)"
+review = 2027-06-01
+
+
+# Kotlin tests that skip
+
+[[exception]]
+kind = "kotlin-skip"
+file = "apps/android/app/src/androidTest/kotlin/tools/cbb/GroupTest.kt"
+what = "show"
+reason = "needs the bench's phone suite, which passes the helper's address"
+runs = "tools/bench phone suite on mi3 with a phone (tools/bench/phone.go)"
+review = 2027-06-01
+
+[[exception]]
+kind = "kotlin-skip"
+file = "apps/android/app/src/test/kotlin/tools/cbb/DangerousScreensTest.kt"
+what = "setUp"
+reason = "draws the store pictures or the confirmation sheet, for a person to look at"
+runs = "by hand: CBB_STORE_SCREENSHOTS=1 or CBB_DANGEROUS_SHEET (docs/maintainers/maintaining.md, \"Store pictures\")"
+review = 2027-06-01
+
+[[exception]]
+kind = "kotlin-skip"
+file = "apps/android/app/src/test/kotlin/tools/cbb/StoreScreenshotsTest.kt"
+what = "setUp"
+reason = "draws the store pictures or the confirmation sheet, for a person to look at"
+runs = "by hand: CBB_STORE_SCREENSHOTS=1 or CBB_DANGEROUS_SHEET (docs/maintainers/maintaining.md, \"Store pictures\")"
+review = 2027-06-01
+
+[[exception]]
+kind = "kotlin-skip"
+file = "apps/android/app/src/test/kotlin/tools/cbb/TabletStoreScreenshotsTest.kt"
+what = "setUp"
+reason = "draws the store pictures or the confirmation sheet, for a person to look at"
+runs = "by hand: CBB_STORE_SCREENSHOTS=1 or CBB_DANGEROUS_SHEET (docs/maintainers/maintaining.md, \"Store pictures\")"
+review = 2027-06-01
+
+[[exception]]
+kind = "kotlin-skip"
+file = "apps/android/app/src/test/kotlin/tools/cbb/TvStoreScreenshotsTest.kt"
+what = "setUp"
+reason = "draws the store pictures or the confirmation sheet, for a person to look at"
+runs = "by hand: CBB_STORE_SCREENSHOTS=1 or CBB_DANGEROUS_SHEET (docs/maintainers/maintaining.md, \"Store pictures\")"
+review = 2027-06-01
+
+[[exception]]
+kind = "kotlin-skip"
+file = "apps/android/wear/src/test/kotlin/tools/cbb/wear/StoreScreenshotsTest.kt"
+what = "setUp"
+reason = "draws the store pictures or the confirmation sheet, for a person to look at"
+runs = "by hand: CBB_STORE_SCREENSHOTS=1 or CBB_DANGEROUS_SHEET (docs/maintainers/maintaining.md, \"Store pictures\")"
+review = 2027-06-01
+
+
+# Swift tests that skip
+
+[[exception]]
+kind = "swift-skip"
+file = "apps/ios/CBBKit/Tests/CBBKitTests/PushTests.swift"
+what = "testARealCopyShowsAcrossARotation"
+reason = "needs a keychain, which a test run outside an app host may not have"
+runs = "Mac CI job of the kit (ci.yml), which has a keychain"
+review = 2027-06-01
+
+[[exception]]
+kind = "swift-skip"
+file = "apps/ios/CBBKit/Tests/CBBKitTests/PushTests.swift"
+what = "testLeavingTurnsPushOffThereAndRetiresTheSendKey"
+reason = "needs a keychain, which a test run outside an app host may not have"
+runs = "Mac CI job of the kit (ci.yml), which has a keychain"
+review = 2027-06-01
+
+[[exception]]
+kind = "swift-skip"
+file = "apps/ios/CBBKit/Tests/CBBKitTests/PushTests.swift"
+what = "testTheSharedGroupHoldsNoSigningKey"
+reason = "needs a keychain, which a test run outside an app host may not have"
+runs = "Mac CI job of the kit (ci.yml), which has a keychain"
+review = 2027-06-01
+
+[[exception]]
+kind = "swift-skip"
+file = "apps/ios/CBBKit/Tests/CBBKitTests/PushTests.swift"
+what = "testTheVaultRegistersOnlyWhatChanged"
+reason = "needs a keychain, which a test run outside an app host may not have"
+runs = "Mac CI job of the kit (ci.yml), which has a keychain"
+review = 2027-06-01
+
+[[exception]]
+kind = "swift-skip"
+file = "apps/ios/CBBUITests/PadUITests.swift"
+what = "launch"
+reason = "the test is for the other kind of device (phone or iPad)"
+runs = "Mac CI job of the iPhone app (ci.yml), on an iPhone and an iPad simulator"
+review = 2027-06-01
+
+[[exception]]
+kind = "swift-skip"
+file = "apps/ios/CBBUITests/PhoneHomeUITests.swift"
+what = "launch"
+reason = "the test is for the other kind of device (phone or iPad)"
+runs = "Mac CI job of the iPhone app (ci.yml), on an iPhone and an iPad simulator"
+review = 2027-06-01
+
+
+# Rust lints allowed
+
+[[exception]]
+kind = "rust-allow"
+file = "api/src/lib.rs"
+what = "clippy::all"
+reason = "the module is prost's generated code from cbb/api/v1/*.proto, which follows none of the workspace lints"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "api/src/lib.rs"
+what = "clippy::pedantic"
+reason = "the module is prost's generated code from cbb/api/v1/*.proto, which follows none of the workspace lints"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "api/src/lib.rs"
+what = "missing_docs"
+reason = "the module is prost's generated code from cbb/api/v1/*.proto, which follows none of the workspace lints"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/api/set.rs"
+what = "clippy::large_enum_variant"
+reason = "read once per call from the request"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/bytes.rs"
+what = "clippy::expect_used"
+reason = "no randomness means no keys; there is nothing to go on with"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/format/grant.rs"
+what = "clippy::too_many_arguments"
+reason = "the grant, the leaf's state and the session it came on"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/format/grant.rs"
+what = "the leaf's state and the session it came on\""
+reason = "the grant, the leaf's state and the session it came on"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/format/mod.rs"
+what = "clippy::panic"
+reason = "a fuzz target reports a broken promise by panicking"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/groupgen.rs"
+what = "clippy::arithmetic_side_effects"
+reason = "test code that builds groups for the tests: its numbers are small and fixed, and a group it cannot build is a fault of the test"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/groupgen.rs"
+what = "clippy::expect_used"
+reason = "test code that builds groups for the tests: its numbers are small and fixed, and a group it cannot build is a fault of the test"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/groupgen.rs"
+what = "clippy::panic"
+reason = "test code that builds groups for the tests: its numbers are small and fixed, and a group it cannot build is a fault of the test"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/groupgen.rs"
+what = "clippy::unwrap_used"
+count = 2
+reason = "test code that builds groups for the tests: its numbers are small and fixed, and a group it cannot build is a fault of the test"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/join/decide.rs"
+what = "clippy::too_many_arguments"
+reason = "each is one input of the admission"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/join/intro.rs"
+what = "clippy::type_complexity"
+reason = "the parts as they come"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/join/invitation.rs"
+what = "clippy::expect_used"
+reason = "six digits always give a secret"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/join/welcome.rs"
+what = "clippy::type_complexity"
+reason = "the parts as they come"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/lib.rs"
+what = "clippy::arithmetic_side_effects"
+reason = "the CPace module is kept close to its reference: its indexes and unwraps are on fixed-size arrays, its arithmetic on u128 limbs reduced modulo p"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/lib.rs"
+what = "clippy::expect_used"
+count = 2
+reason = "a fuzz target reports a broken promise by panicking"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/lib.rs"
+what = "clippy::indexing_slicing"
+reason = "the CPace module is kept close to its reference: its indexes and unwraps are on fixed-size arrays, its arithmetic on u128 limbs reduced modulo p"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/lib.rs"
+what = "clippy::panic"
+reason = "a fuzz target reports a broken promise by panicking"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/lib.rs"
+what = "clippy::unwrap_used"
+reason = "the CPace module is kept close to its reference: its indexes and unwraps are on fixed-size arrays, its arithmetic on u128 limbs reduced modulo p"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/longrules.rs"
+what = "clippy::unwrap_used"
+count = 3
+reason = "test scenarios of long-running rules: each unwrap is on a step that a valid scenario never fails"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/records/eval.rs"
+what = "clippy::indexing_slicing"
+count = 2
+reason = "positions come from the records' own Vec"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/records/eval.rs"
+what = "clippy::too_many_arguments"
+count = 2
+reason = "the parts of one judgment of the rooms; the parts of one evaluation"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/records/key.rs"
+what = "clippy::derivable_impls"
+count = 2
+reason = "the type is the format's, which has no default"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/records/key.rs"
+what = "which has no default\""
+count = 2
+reason = "the type is the format's, which has no default"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/records/mod.rs"
+what = "clippy::expect_used"
+count = 2
+reason = "HMAC takes a key of any length, so this never fails"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/records/mod.rs"
+what = "so this never fails\""
+count = 2
+reason = "HMAC takes a key of any length, so this never fails"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/records/set.rs"
+what = "clippy::too_many_arguments"
+count = 3
+reason = "the parts of one act"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/records/set.rs"
+what = "dead_code"
+reason = "the tests read it; the Welcome in parts no longer does"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/records/tests.rs"
+what = "dead_code"
+reason = "for tests of records off the grant line"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/release.rs"
+what = "clippy::expect_used"
+reason = "the testing module (built only for tests and the testkit feature, never in a release) makes test keys, where a failure is the test's fault"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/sheet/yubikey.rs"
+what = "clippy::arithmetic_side_effects"
+reason = "a point times a scalar on the curve, which clippy takes for integer arithmetic"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/strict.rs"
+what = "clippy::arithmetic_side_effects"
+reason = "positions in the input cannot overflow"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/tls/bykey.rs"
+what = "clippy::expect_used"
+reason = "a fixed, valid DNS name"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/tls/bykey.rs"
+what = "valid DNS name\""
+reason = "a fixed, valid DNS name"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/tls/exporter.rs"
+what = "clippy::expect_used"
+reason = "HMAC takes a key of any length, so this never fails"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/tls/exporter.rs"
+what = "so this never fails\""
+reason = "HMAC takes a key of any length, so this never fails"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/tls/mod.rs"
+what = "clippy::expect_used"
+reason = "a fixed, valid DNS name"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/tls/mod.rs"
+what = "valid DNS name\""
+reason = "a fixed, valid DNS name"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/tls/provider.rs"
+what = "clippy::expect_used"
+count = 3
+reason = "HMAC takes a key of any length, so this never fails; TLS 1.3 nonces are 12 bytes, the size every cipher here takes"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/tls/provider.rs"
+what = "so this never fails\""
+reason = "HMAC takes a key of any length, so this never fails"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/tls/provider.rs"
+what = "the size every cipher here takes\""
+reason = "TLS 1.3 nonces are 12 bytes, the size every cipher here takes"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/tests/independent_cases.rs"
+what = "dead_code"
+reason = "kept for the unknown peer's cases"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/tests/pieces/mod.rs"
+what = "dead_code"
+reason = "each test file uses its own part"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/tests/set_cost.rs"
+what = "dead_code"
+count = 2
+reason = "the cost tests take only part of the fuzzer's and the group builder's code"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/tests/set_cost/fuzzed.rs"
+what = "clippy::collapsible_if"
+reason = "a copy of the fuzzer's generator, kept close to its source, so its style is the fuzzer's"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/tests/set_cost/fuzzed.rs"
+what = "clippy::field_reassign_with_default"
+reason = "a copy of the fuzzer's generator, kept close to its source, so its style is the fuzzer's"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/tests/set_cost/fuzzed.rs"
+what = "clippy::large_enum_variant"
+reason = "a copy of the fuzzer's generator, kept close to its source, so its style is the fuzzer's"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/tests/set_cost/fuzzed.rs"
+what = "clippy::manual_range_patterns"
+reason = "a copy of the fuzzer's generator, kept close to its source, so its style is the fuzzer's"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/tests/set_cost/groupgen.rs"
+what = "clippy::unwrap_used"
+count = 2
+reason = "a copy of core/src/groupgen.rs for the cost tests: signing with a named key and a change from a valid group never fail"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "engine/src/v06/convert.rs"
+what = "clippy::unwrap_used"
+reason = "a test module: an unwrap or index that fails is the test failing"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "esp32/src/ble.rs"
+what = "dead_code"
+reason = "the GATT battery and device-information services answer the host by themselves, so their fields are never read"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "ffi/examples/phone-on-linux.rs"
+what = "clippy::too_many_arguments"
+reason = "each argument is one input of the act; a struct for one caller would only rename them"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "ffi/src/engine.rs"
+what = "clippy::expect_used"
+reason = "a test module: an unwrap or index that fails is the test failing"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "ffi/src/engine.rs"
+what = "clippy::unwrap_used"
+reason = "a test module: an unwrap or index that fails is the test failing"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "ffi/src/engine/v06/tests.rs"
+what = "clippy::expect_used"
+reason = "a test module: an unwrap or index that fails is the test failing"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "ffi/src/engine/v06/tests.rs"
+what = "clippy::indexing_slicing"
+reason = "a test module: an unwrap or index that fails is the test failing"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "ffi/src/engine/v06/tests.rs"
+what = "clippy::unwrap_used"
+reason = "a test module: an unwrap or index that fails is the test failing"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "ffi/src/found.rs"
+what = "clippy::expect_used"
+reason = "a test module: an unwrap or index that fails is the test failing"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "ffi/src/found.rs"
+what = "clippy::unwrap_used"
+reason = "a test module: an unwrap or index that fails is the test failing"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "ffi/src/guard.rs"
+what = "clippy::panic"
+count = 2
+reason = "the wrappers' tests need one panic to catch"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "ffi/src/joiner/tests.rs"
+what = "clippy::expect_used"
+reason = "a test module: an unwrap or index that fails is the test failing"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "ffi/src/joiner/tests.rs"
+what = "clippy::indexing_slicing"
+reason = "a test module: an unwrap or index that fails is the test failing"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "ffi/src/joiner/tests.rs"
+what = "clippy::unwrap_used"
+reason = "a test module: an unwrap or index that fails is the test failing"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "ffi/src/lib.rs"
+what = "clippy::too_many_arguments"
+reason = "each argument is one input of the act; a struct for one caller would only rename them"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "ffi/src/member/live.rs"
+what = "clippy::expect_used"
+reason = "a test module: an unwrap or index that fails is the test failing"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "ffi/src/member/live.rs"
+what = "clippy::indexing_slicing"
+reason = "a test module: an unwrap or index that fails is the test failing"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "ffi/src/member/live.rs"
+what = "clippy::unwrap_used"
+reason = "a test module: an unwrap or index that fails is the test failing"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "ffi/src/pair06.rs"
+what = "clippy::expect_used"
+reason = "a test module: an unwrap or index that fails is the test failing"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "ffi/src/pair06.rs"
+what = "clippy::too_many_arguments"
+reason = "each is one input of the admission"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "ffi/src/pair06.rs"
+what = "clippy::unwrap_used"
+reason = "a test module: an unwrap or index that fails is the test failing"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "member/src/away/serve.rs"
+what = "dead_code"
+reason = "kept for the hub's credential once away from home runs on the group (roadmap); until then unused"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "member/src/commands.rs"
+what = "clippy::too_many_arguments"
+reason = "each argument is one input of the act; a struct for one caller would only rename them"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "member/src/confirm.rs"
+what = "unused_variables"
+reason = "each system uses some of the arguments: the payload only Windows"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "member/src/discovery.rs"
+what = "clippy::too_many_arguments"
+reason = "each argument is one input of the act; a struct for one caller would only rename them"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "member/src/hub.rs"
+what = "clippy::too_many_arguments"
+reason = "each argument is one input of the act; a struct for one caller would only rename them"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "member/src/hub.rs"
+what = "unreachable_patterns"
+reason = "only IPv6 runs in the tunnel; the arm stays for smoltcp builds with IPv4"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "member/src/joining.rs"
+what = "clippy::too_many_arguments"
+reason = "each argument is one input of the act; a struct for one caller would only rename them"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "member/src/keys.rs"
+what = "unreachable_code"
+count = 2
+reason = "the Mac's Secure Enclave path returns early; other systems fall through to the helper"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "member/src/lib.rs"
+what = "clippy::expect_used"
+reason = "a fuzz target reports a broken promise by panicking"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "member/src/lib.rs"
+what = "clippy::panic"
+reason = "a fuzz target reports a broken promise by panicking"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "member/src/live/through.rs"
+what = "clippy::too_many_arguments"
+reason = "each argument is one input of the act; a struct for one caller would only rename them"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "member/src/mute.rs"
+what = "clippy::cast_possible_wrap"
+reason = "30 days fits an i64 with room to spare"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "member/src/nextlink/esp.rs"
+what = "dead_code"
+reason = "the ESP link's UDP dial waits for sync away from home on the Next (roadmap)"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "member/src/piv.rs"
+what = "unreachable_code"
+reason = "Windows returns early; other systems reach the refusal"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "member/src/push.rs"
+what = "dead_code"
+count = 2
+reason = "what the service answered, kept beside the face; what the service answered, which the tests check"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "member/src/push.rs"
+what = "kept beside the face\""
+reason = "what the service answered, kept beside the face"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "member/src/push.rs"
+what = "which the tests check\""
+reason = "what the service answered, which the tests check"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "member/src/pusher.rs"
+what = "clippy::too_many_arguments"
+reason = "each argument is one input of the act; a struct for one caller would only rename them"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "member/src/relayd/limits.rs"
+what = "clippy::unnecessary_cast"
+reason = "rlim_t is u64 on Linux and macOS, i64 on FreeBSD"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "member/src/sealed.rs"
+what = "dead_code"
+reason = "why it is old, for its Debug and the tests"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "member/src/sealed.rs"
+what = "for its Debug and the tests\""
+reason = "why it is old, for its Debug and the tests"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "member/src/service.rs"
+what = "dead_code"
+reason = "the operations that need Go come in the next steps of the Rust service"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "member/src/service/on_live.rs"
+what = "clippy::too_many_arguments"
+reason = "each argument is one input of the act; a struct for one caller would only rename them"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "member/src/tunnel.rs"
+what = "clippy::too_many_arguments"
+reason = "each argument is one input of the act; a struct for one caller would only rename them"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "member/src/tunnel.rs"
+what = "clippy::type_complexity"
+reason = "the key slots and their sealed blobs, read once"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "member/src/writers.rs"
+what = "clippy::too_many_arguments"
+reason = "the parts of one act"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "member/tests/common/mod.rs"
+what = "dead_code"
+reason = "each test file uses its own part of the harness"
+review = 2027-12-01
+
+
+# Linters turned off in place
+
+[[exception]]
+kind = "lint"
+file = ".github/build-targets.sh"
+what = "shellcheck SC2046"
+reason = "the names are words"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = ".github/nginx-check.sh"
+what = "shellcheck SC2016"
+reason = "nginx's variables, not the shell's"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = ".github/release-targets.sh"
+what = "shellcheck SC2016"
+reason = "the workflow's text, $RUNNER_TEMP as written"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = ".github/workflows/ci.yml"
+what = "shellcheck SC2086"
+reason = "$release is two words on purpose"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = ".github/workflows/nightly.yml"
+what = "shellcheck SC2086"
+reason = "FILES and ARGS are several arguments"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = ".github/workflows/published.yml"
+what = "shellcheck SC2086"
+reason = "$dry is one word or none"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = ".github/workflows/release.yml"
+what = "shellcheck SC2016"
+reason = "the backticks are Markdown, not a command"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = ".github/workflows/release.yml"
+what = "shellcheck SC2086"
+count = 2
+reason = "$upload is one word or none; $prerelease is one word or none"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "apps/android/app/src/main/kotlin/tools/cbb/ApkUpdate.kt"
+what = "Suppress DEPRECATION"
+count = 3
+reason = "the old API is the only one on the oldest Android the app supports; the new one is used where the system has it"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "apps/android/app/src/main/kotlin/tools/cbb/Authenticator.kt"
+what = "Suppress DEPRECATION"
+reason = "the old API is the only one on the oldest Android the app supports; the new one is used where the system has it"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "apps/android/app/src/main/kotlin/tools/cbb/BluetoothKeyboard.kt"
+what = "Suppress MissingPermission"
+count = 7
+reason = "each call is behind permitted(), which checks BLUETOOTH_CONNECT; lint does not see a check made in another function"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "apps/android/app/src/main/kotlin/tools/cbb/Keys.kt"
+what = "Suppress DEPRECATION"
+count = 5
+reason = "the old API is the only one on the oldest Android the app supports; the new one is used where the system has it"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "apps/android/app/src/main/kotlin/tools/cbb/LiveGroup.kt"
+what = "Suppress UNUSED_PARAMETER"
+count = 3
+reason = "the watch's calls on 0.6, which signs nothing from the watch (D-124): the parameters are the interface's"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "apps/android/app/src/main/kotlin/tools/cbb/NsdBrowser.kt"
+what = "Suppress DEPRECATION"
+count = 2
+reason = "the old API is the only one on the oldest Android the app supports; the new one is used where the system has it"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "apps/android/app/src/main/kotlin/tools/cbb/SendActivity.kt"
+what = "Suppress DEPRECATION"
+reason = "the old API is the only one on the oldest Android the app supports; the new one is used where the system has it"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "apps/android/app/src/main/kotlin/tools/cbb/SyncTileService.kt"
+what = "Suppress DEPRECATION"
+reason = "the old API is the only one on the oldest Android the app supports; the new one is used where the system has it"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "apps/android/app/src/main/kotlin/tools/cbb/SyncTileService.kt"
+what = "Suppress StartActivityAndCollapseDeprecated"
+reason = "the only way before Android 14; the PendingIntent form is used from 14 on"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "apps/android/app/src/main/kotlin/tools/cbb/YubiKey.kt"
+what = "Suppress UNCHECKED_CAST"
+reason = "the YubiKey library returns the generic type it was asked for"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "apps/android/kit/src/main/kotlin/tools/cbb/kit/Engine.kt"
+what = "Suppress FunctionName"
+reason = "the JNA function names are the library's C names"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "apps/android/kit/src/main/kotlin/tools/cbb/kit/Engine.kt"
+what = "Suppress unused"
+reason = "the field keeps the host structure alive while the native engine holds a pointer to it"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "apps/harmony/api/gen.sh"
+what = "shellcheck SC2016"
+count = 4
+reason = "the single quotes are meant: the text is for another shell, awk or sed, which expands it there"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "apps/harmony/api/gen.sh"
+what = "shellcheck SC2046,SC2086"
+count = 2
+reason = "the flags are words, one argument per schema file"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "apps/harmony/build.sh"
+what = "shellcheck SC2086"
+count = 2
+reason = "$locks is a list on purpose"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "apps/harmony/check.sh"
+what = "shellcheck SC2016"
+reason = "the JavaScript's own ${} and backticks"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "apps/ios/CBBKit/api/gen.sh"
+what = "shellcheck SC2046"
+reason = "one argument per schema file"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "apps/silica/api/gen.sh"
+what = "shellcheck SC2046"
+reason = "one argument per schema file"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "apps/silica/ci.sh"
+what = "shellcheck SC2086"
+reason = "$archs is a list on purpose"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "apps/silica/ci.sh"
+what = "shellcheck SC2088"
+count = 2
+reason = "~ is builder's home, expanded in the SDK's shell"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "apps/silica/psdk.sh"
+what = "shellcheck SC2034"
+reason = "the target_* and qca_* sums are read through eval below"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "apps/silica/psdk.sh"
+what = "shellcheck SC2154"
+reason = "sum is set by the eval above"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "apps/silica/tests/qt/run.sh"
+what = "shellcheck SC2046"
+reason = "pkg-config's flags are lists on purpose"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "apps/zxnext/ovl.sh"
+what = "shellcheck SC2059"
+reason = "the escapes are the format"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/peripheral/keyboard_other.go"
+what = "lint:ignore U1000"
+reason = "the Host's field has this type on every system"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/peripheral/peripheral.go"
+what = "lint:ignore U1000"
+reason = "only Linux has a keyboard; elsewhere its state is empty and unread"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "packaging/archive.sh"
+what = "shellcheck SC2086"
+reason = "$owner is several words"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "packaging/build.sh"
+what = "shellcheck SC2086"
+reason = "std and the features are one word or none"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "packaging/freebsd/cbb"
+what = "shellcheck SC1091,SC2034"
+reason = "rc.subr is FreeBSD's, and rc reads the variables it sets"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "packaging/get.sh"
+what = "shellcheck SC2059"
+reason = "the format is the text"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "packaging/get.sh"
+what = "shellcheck SC2086"
+count = 4
+reason = "$port, $cgnat and $auto are words or none; $port, $auto, $nohelper and $nopair are words or none; $rootless, $console, $uinput, $port, $cgnat, $auto, $nohelper and $nopair are words or none"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "packaging/l10n.sh"
+what = "shellcheck SC2059"
+reason = "the format is the catalog's text"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "packaging/linux/install.sh"
+what = "shellcheck SC2016"
+reason = "expanded by the login shell"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "packaging/linux/install.sh"
+what = "shellcheck SC2086"
+reason = "one name per word"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "packaging/macos/keychain.sh"
+what = "shellcheck SC2046"
+reason = "the search list, one keychain per word"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "packaging/macos/notarize.sh"
+what = "shellcheck SC2086"
+count = 2
+reason = "$auth is three flags with their values"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "packaging/openwrt/apk-post-install"
+what = "shellcheck SC1091"
+reason = "the sourced file exists only on the target system (OpenWrt, FreeBSD)"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "packaging/openwrt/cbb.init"
+what = "shellcheck SC2034"
+reason = "rc.common reads these"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "packaging/openwrt/cbb.init"
+what = "shellcheck SC2086"
+reason = "one word per device"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "packaging/openwrt/cbb.init"
+what = "shellcheck SC3043"
+reason = "busybox ash has local"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "packaging/openwrt/install.sh"
+what = "shellcheck SC1091"
+reason = "the sourced file exists only on the target system (OpenWrt, FreeBSD)"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "packaging/pair.sh"
+what = "shellcheck SC2016"
+reason = "$0 and $@ are su's shell's"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "testdata/format/check/main.go"
+what = "nolint:staticcheck"
+count = 3
+reason = "elliptic.Marshal and Unmarshal are deprecated, but the independent checker reads and writes the format's uncompressed P-256 points with them, a path apart from the product's"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "testdata/format/check/messages.go"
+what = "nolint:staticcheck"
+count = 2
+reason = "elliptic.Marshal and Unmarshal are deprecated, but the independent checker reads and writes the format's uncompressed P-256 points with them, a path apart from the product's"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "testdata/format/check/wave4.go"
+what = "nolint:staticcheck"
+reason = "elliptic.Marshal and Unmarshal are deprecated, but the independent checker reads and writes the format's uncompressed P-256 points with them, a path apart from the product's"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "testdata/format/push_gen.py"
+what = "noqa E402"
+count = 2
+reason = "the import follows the sys.path setup it needs"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "tools/bench/weekly.sh"
+what = "shellcheck SC2046"
+reason = "the option splits into words on purpose"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "tools/bench/weekly.sh"
+what = "shellcheck SC2046,SC2086"
+reason = "the options split into words on purpose"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "tools/e2e/e2e.sh"
+what = "shellcheck SC2046"
+count = 2
+reason = "mounts prints several flags"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "tools/e2e/openwrt.sh"
+what = "shellcheck SC2016"
+reason = "the single quotes are meant: the text is for another shell, awk or sed, which expands it there"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "tools/e2e/openwrt.sh"
+what = "shellcheck SC2086"
+reason = "$opts is words"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "tools/e2e/parallel.sh"
+what = "shellcheck SC2016"
+count = 2
+reason = "the container's shell expands it"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "tools/e2e/parallel.sh"
+what = "shellcheck SC2317,SC2329"
+reason = "called by the trap"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "tools/e2e/upgrade.sh"
+what = "shellcheck SC2086"
+reason = "several mounts"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "tools/sim/gate.sh"
+what = "shellcheck SC2012"
+reason = "cargo's file names are plain"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "tools/sim/seeds.sh"
+what = "shellcheck SC2016"
+reason = "expanded by the inner sh"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "tools/sim/seeds.sh"
+what = "shellcheck SC2046,SC2086"
+reason = "the variables are split on purpose"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "tools/soak/soak.sh"
+what = "shellcheck SC1090"
+reason = "the counts are key=value lines this script wrote"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "tools/soak/soak.sh"
+what = "shellcheck SC2086"
+reason = "the peers are words"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "tools/soak/soak.sh"
+what = "shellcheck SC3045"
+reason = "dash and bash have -n; where a shell has not, it is left as it is"
+review = 2027-06-01
+
+
+# Comments that name a workaround
+
+[[exception]]
+kind = "workaround"
+file = "apps/android/app/src/main/kotlin/tools/cbb/LiveGroup.kt"
+what = "for now"
+count = 2
+reason = "not a workaround: \"for now\" means the current setting, which the person changes"
+review = 2027-06-01
+
+[[exception]]
+kind = "workaround"
+file = "apps/ios/CBB/Views/DeviceDetailView.swift"
+what = "for now"
+reason = "not a workaround: a device out of reach at this moment shows its action grey, with why"
+review = 2027-06-01
+
+[[exception]]
+kind = "workaround"
+file = "apps/macos/CBBMac/Views/DeviceDetail.swift"
+what = "temporarily"
+count = 2
+reason = "not a workaround: a device out of reach for a while shows its actions grey, with why"
+review = 2027-06-01
+
+[[exception]]
+kind = "workaround"
+file = "apps/desktop/desk.go"
+what = "for now"
+reason = "not a workaround: \"what the window should ask for now\" means at this moment"
+review = 2027-06-01
+
+[[exception]]
+kind = "workaround"
+file = "apps/ios/CBB/App/AppModel.swift"
+what = "for now"
+reason = "not a workaround: the person's choice, which they change"
+review = 2027-06-01
+
+[[exception]]
+kind = "workaround"
+file = "apps/silica/src/platform/keystore_tee.cpp"
+what = "for now"
+reason = "not a workaround: the steps of setting up the admin token, the SO PIN changed in the next step"
+review = 2027-06-01
+
+[[exception]]
+kind = "workaround"
+file = "member/src/faces.rs"
+what = "for now"
+reason = "the servers a face is made for follow the group's servers; more uses come with the client API (roadmap)"
+review = 2027-06-01
+
+[[exception]]
+kind = "workaround"
+file = "member/src/live.rs"
+what = "for now"
+reason = "the 0.6 limit that a device on records of 0.6 syncs at home only; told to the person as it is"
+review = 2027-06-01
+
+[[exception]]
+kind = "workaround"
+file = "packaging/linux/install.sh"
+what = "for now"
+reason = "not a workaround: what the service asks at this moment"
+review = 2027-06-01
+
+[[exception]]
+kind = "workaround"
+file = "packaging/release-notes.sh"
+what = "for now"
+reason = "the MIPS build has no cbb-helper, so it syncs at home only; told in the release notes"
+review = 2027-06-01
+
+[[exception]]
+kind = "workaround"
+file = "packaging/windows/install.ps1"
+what = "for now"
+reason = "not a workaround: what the service asks at this moment"
+review = 2027-06-01
+
+# Integer conversions that gosec (G115) cannot see are in range
+
+[[exception]]
+kind = "lint"
+file = "internal/attest/android.go"
+what = "nolint:gosec"
+reason = "the length of a field of a certificate, which is far below 64 KiB"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/blind/blind_test.go"
+what = "nolint:gosec"
+count = 2
+reason = "test values below 64 KiB"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/blind/cbor.go"
+what = "nolint:gosec"
+count = 7
+reason = "the CBOR head takes the bytes of a number whose width the branch chose"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/blind/frame.go"
+what = "nolint:gosec"
+count = 3
+reason = "counts and lengths of a frame, which the frame limit keeps far below 4 GiB"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/budget/budget_test.go"
+what = "nolint:gosec"
+count = 2
+reason = "test addresses: each value is below 256 by construction"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/desktop/files_portal.go"
+what = "nolint:gosec"
+reason = "a file descriptor fits 32 bits"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/desktop/portal_test.go"
+what = "nolint:gosec"
+reason = "a file descriptor fits 32 bits"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/desktop/waylandpaste.go"
+what = "nolint:gosec"
+count = 5
+reason = "key codes below the keymap's size, the keymap far below 4 GiB, a session's milliseconds wrap as the protocol says"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/desktop/x11.go"
+what = "nolint:gosec"
+count = 8
+reason = "atom names and property sizes within the clipboard limit, far below the X protocol's widths"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/desktop/x11paste.go"
+what = "nolint:gosec"
+count = 8
+reason = "keysyms of Unicode code points and key codes of the X server's range (8 to 255)"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/ei/ei.go"
+what = "nolint:gosec"
+count = 2
+reason = "a monotonic clock is never negative"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/ei/eitest/eitest.go"
+what = "nolint:gosec"
+reason = "a test string far below 4 GiB"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/forward/budget_test.go"
+what = "nolint:gosec"
+count = 7
+reason = "test addresses and counts within range by construction"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/forward/forward_test.go"
+what = "nolint:gosec"
+reason = "a port fits 16 bits"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/forward/messages.go"
+what = "nolint:gosec"
+count = 3
+reason = "each number was checked against its range just before"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/forward/provider_test.go"
+what = "nolint:gosec"
+reason = "test addresses: each value is below 256 by construction"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/forward/state_test.go"
+what = "nolint:gosec"
+reason = "test addresses: each byte takes its bits on purpose"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/lockcheck/lockcheck.go"
+what = "nolint:gosec"
+reason = "a user ID fits 32 bits"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/lockcheck/lockcheck_test.go"
+what = "nolint:gosec"
+count = 2
+reason = "a user ID fits 32 bits"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/mdns/cache.go"
+what = "nolint:gosec"
+reason = "a time to live that the record itself gave as 32 bits"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/mdns/mdns.go"
+what = "nolint:gosec"
+reason = "a time to live within the protocol's 32 bits"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/mdns/mdns_test.go"
+what = "nolint:gosec"
+count = 2
+reason = "test labels and records below their DNS limits"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/mdns/zone.go"
+what = "nolint:gosec"
+count = 2
+reason = "DNS labels are at most 63 bytes, checked when the name is made"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/pasteboard/dib.go"
+what = "nolint:gosec"
+count = 6
+reason = "the DIB header's signed sizes, read as the format defines"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/pasteboard/dib_test.go"
+what = "nolint:gosec"
+count = 10
+reason = "test images of a few pixels"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/peripheral/typelater_test.go"
+what = "nolint:gosec"
+reason = "a short test text"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/release/envelopes.go"
+what = "nolint:gosec"
+count = 2
+reason = "the halves of a P-256 signature are at most 33 bytes each"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/release/release_test.go"
+what = "nolint:gosec"
+reason = "a test count below 256"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/service/alone_test.go"
+what = "nolint:gosec"
+reason = "a port fits 16 bits"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/service/tunnel_test.go"
+what = "nolint:gosec"
+reason = "a port fits 16 bits"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/tpmkey/attest.go"
+what = "nolint:gosec"
+reason = "NV sizes and offsets that the TPM gave as 16 bits"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/tpmkey/tpmtest/ek.go"
+what = "nolint:gosec"
+reason = "a test certificate far below 64 KiB"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/tunnel/obfuscation.go"
+what = "nolint:gosec"
+count = 2
+reason = "q is 0 to 3 and num below 1<<29, so the sum fits 32 bits"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/tunnel/tunnel_test.go"
+what = "nolint:gosec"
+count = 2
+reason = "a port fits 16 bits"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/tvremote/androidtv/atvtest/atvtest.go"
+what = "nolint:gosec"
+reason = "protobuf field numbers of the protocol, all small"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/tvremote/androidtv/pair.go"
+what = "nolint:gosec"
+count = 2
+reason = "protobuf field numbers of the protocol, all small"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/tvremote/androidtv/remote.go"
+what = "nolint:gosec"
+reason = "the length of a line is never negative"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/tvremote/appletv/name.go"
+what = "nolint:gosec"
+reason = "DNS labels are at most 63 bytes, checked before"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/tvremote/appletv/wire/frame.go"
+what = "nolint:gosec"
+reason = "a frame's 24-bit length, checked against the frame limit before"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/tvremote/appletv/wire/opack.go"
+what = "nolint:gosec"
+count = 4
+reason = "lengths checked against the data before"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/tvremote/appletv/wire/plist.go"
+what = "nolint:gosec"
+count = 12
+reason = "sizes and offsets checked against the trailer before"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/tvremote/tvremote_test.go"
+what = "nolint:gosec"
+reason = "test names of one letter"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/uinput/helper_test.go"
+what = "nolint:gosec"
+count = 2
+reason = "a user ID fits 32 bits"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/uinput/uinput_test.go"
+what = "nolint:gosec"
+count = 2
+reason = "a user ID fits 32 bits"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/vless/out.go"
+what = "nolint:gosec"
+reason = "a read size below the buffer, far below 2 GiB"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/wl/wl.go"
+what = "nolint:gosec"
+count = 2
+reason = "Wayland's message word holds a 16-bit size and a 16-bit opcode"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/wl/wl_test.go"
+what = "nolint:gosec"
+count = 2
+reason = "Wayland's message word holds a 16-bit size and a 16-bit opcode"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "tools/bench/fleetlinks.go"
+what = "nolint:gosec"
+reason = "a letter from a to z"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "tools/bench/fleetprojectrelay.go"
+what = "nolint:gosec"
+reason = "a positive test sequence number"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "tools/bench/forge/fuzz.go"
+what = "nolint:gosec"
+reason = "random bytes: the low eight bits on purpose"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "tools/bench/forge/invite.go"
+what = "nolint:gosec"
+count = 2
+reason = "the CBOR head takes the bytes of a number whose width the branch chose"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "tools/bench/phone.go"
+what = "nolint:gosec"
+reason = "a datagram below 64 KiB"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "tools/bench/remote.go"
+what = "nolint:gosec"
+reason = "UTF-16 code units: each byte takes its bits on purpose"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "tools/bench/udprelay/main.go"
+what = "nolint:gosec"
+reason = "a datagram below 64 KiB"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "tools/difffuzz/gen.go"
+what = "nolint:gosec"
+count = 2
+reason = "generated test parts far below their fields' widths"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "tools/icon/tray.go"
+what = "nolint:gosec"
+count = 5
+reason = "icon sizes and offsets of a few kilobytes"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "tools/icon/zx.go"
+what = "nolint:gosec"
+reason = "a run of at most 128 bytes in the run-length code"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "tools/icon/zx_test.go"
+what = "nolint:gosec"
+count = 2
+reason = "random test bytes below 256"
+review = 2027-06-01
+
+[[exception]]
+kind = "goleak"
+file = "internal/leakcheck/leakcheck.go"
+what = "github.com/xtls/xray-core/common/mux.init.0.func1"
+reason = "Xray's XUDP session sweeper, started once by the package's init and kept for the program's life by design."
+review = 2027-06-01
+
+[[exception]]
+kind = "goleak"
+file = "internal/leakcheck/leakcheck.go"
+what = "github.com/xtls/xray-core/transport/internet/splithttp.(*requestHandler).upsertSession.func1"
+reason = "XHTTP's session reaper: sleeps 30 seconds, then drops a session whose download never came; it ends by itself."
+review = 2027-06-01
+
+[[exception]]
+kind = "goleak"
+file = "internal/leakcheck/leakcheck.go"
+what = "github.com/xtls/xray-core/transport/internet/splithttp.(*requestHandler).upsertSession.func2"
+reason = "The waiter beside XHTTP's session reaper: ends when the session connects or the reaper fires."
+review = 2027-06-01
+
+[[exception]]
+kind = "goleak"
+file = "internal/leakcheck/leakcheck.go"
+what = "github.com/xtls/xray-core/transport/internet/splithttp.(*uploadQueue).Push"
+reason = "An XHTTP upload waiting in its session's queue; the session reaper closes the queue within 30 seconds."
+review = 2027-06-01
+
+[[exception]]
+kind = "goleak"
+file = "internal/leakcheck/leakcheck.go"
+what = "github.com/xtls/xray-core/common/buf.(*TimeoutWrapperReader).ReadMultiBufferTimeout.func2"
+reason = "The timer of a read with a timeout: it sleeps out the timeout after the read is done and holds nothing."
+review = 2027-06-01
+
+[[exception]]
+kind = "mobsf"
+file = "apps/android/app"
+what = "binary lib/*/libcbb_ffi.so stack_canary"
+reason = "The Rust core: stable Rust has no stack protector, and MobSF looks for __stack_chk_fail. Its code is memory-safe Rust; its few unsafe blocks are listed and fuzzed (docs/testing.md, \"Unsafe code\")."
+review = 2027-06-01
+
+[[exception]]
+kind = "mobsf"
+file = "apps/android/app"
+what = "binary lib/*/libgotatun.so stack_canary"
+reason = "gotatun, the WireGuard library in Rust beside the core: no stack protector on stable Rust, as the core."
+review = 2027-06-01
+
+[[exception]]
+kind = "mobsf"
+file = "apps/android/app"
+what = "binary lib/*/libjnidispatch.so stack_canary"
+reason = "JNA's own native dispatch library, prebuilt in its AAR, through which the kit calls the core; JNA builds it without a stack protector. Watched for JNA updates by Dependabot."
+review = 2027-03-01
+

@@ -26,8 +26,8 @@ func runTV(kind, dir string) error {
 		return err
 	}
 	write := func(name, s string) {
-		os.WriteFile(dir+"/"+name+".new", []byte(s), 0o644)
-		os.Rename(dir+"/"+name+".new", dir+"/"+name)
+		_ = os.WriteFile(dir+"/"+name+".new", []byte(s), 0o644)
+		_ = os.Rename(dir+"/"+name+".new", dir+"/"+name)
 	}
 	switch kind {
 	case "androidtv":
@@ -55,7 +55,7 @@ func runTV(kind, dir string) error {
 				http.Error(w, "forbidden", http.StatusForbidden)
 				return
 			}
-			fmt.Fprint(w, `<?xml version="1.0" encoding="UTF-8" ?><device-info><user-device-name>Bench Roku</user-device-name><friendly-model-name>Roku Ultra</friendly-model-name></device-info>`)
+			_, _ = fmt.Fprint(w, `<?xml version="1.0" encoding="UTF-8" ?><device-info><user-device-name>Bench Roku</user-device-name><friendly-model-name>Roku Ultra</friendly-model-name></device-info>`)
 		})
 		mux.HandleFunc("POST /keypress/{key}", func(w http.ResponseWriter, r *http.Request) {
 			if kind == "roku-off" {

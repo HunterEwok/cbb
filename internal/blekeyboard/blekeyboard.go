@@ -215,7 +215,7 @@ func Open(conn *dbus.Conn, name, dir string, logf func(string, ...any)) (*Keyboa
 func findAdapter(conn *dbus.Conn) (dbus.ObjectPath, error) {
 	var objs map[dbus.ObjectPath]map[string]map[string]dbus.Variant
 	if err := conn.Object(bluezBus, "/").Call(objectManager+".GetManagedObjects", 0).Store(&objs); err != nil {
-		return "", fmt.Errorf("%w (asking BlueZ: %v)", ErrNoAdapter, err)
+		return "", fmt.Errorf("%w (asking BlueZ: %w)", ErrNoAdapter, err)
 	}
 	var paths []dbus.ObjectPath
 	for p, ifaces := range objs {
@@ -342,8 +342,8 @@ func (k *Keyboard) advertiseNow(discoverable bool) error {
 	if had {
 		obj.Call(advManager+".UnregisterAdvertisement", 0, path)
 	}
-	k.conn.Export(nil, path, advIface)
-	k.conn.Export(nil, path, propsIface)
+	_ = k.conn.Export(nil, path, advIface)
+	_ = k.conn.Export(nil, path, propsIface)
 	if err := k.conn.Export(advertisement{}, path, advIface); err != nil {
 		return err
 	}
@@ -404,12 +404,12 @@ func (k *Keyboard) Type(ctx context.Context, text string, l keyboard.Layout, rat
 	pause := time.Second / time.Duration(2*rate)
 	for _, r := range reports {
 		if err := k.send(r); err != nil {
-			k.send(keyboard.Release)
+			_ = k.send(keyboard.Release)
 			return err
 		}
 		select {
 		case <-ctx.Done():
-			k.send(keyboard.Release)
+			_ = k.send(keyboard.Release)
 			return ctx.Err()
 		case <-time.After(pause):
 		}
@@ -478,16 +478,16 @@ func (k *Keyboard) export() error {
 }
 
 func (k *Keyboard) unexport() {
-	k.conn.Export(nil, root, objectManager)
+	_ = k.conn.Export(nil, root, objectManager)
 	for _, c := range k.chars {
-		k.conn.Export(nil, c.path, charIface)
+		_ = k.conn.Export(nil, c.path, charIface)
 		for _, d := range c.descs {
-			k.conn.Export(nil, d.path, descIface)
+			_ = k.conn.Export(nil, d.path, descIface)
 		}
 	}
-	k.conn.Export(nil, root+"/advertisement", advIface)
-	k.conn.Export(nil, root+"/advertisement", propsIface)
-	k.conn.Export(nil, root+"/agent", agentIface)
+	_ = k.conn.Export(nil, root+"/advertisement", advIface)
+	_ = k.conn.Export(nil, root+"/advertisement", propsIface)
+	_ = k.conn.Export(nil, root+"/agent", agentIface)
 }
 
 // The services, by their paths under root.

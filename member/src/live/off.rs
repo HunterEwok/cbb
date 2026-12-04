@@ -54,11 +54,11 @@ impl Live {
     }
 
     pub fn stop_being_hub(&self) -> Result<()> {
-        Err(Error::msg("this device is no hub of the group"))
+        Err(Error::msg(cbb_core::en!("this device is no hub of the group")))
     }
 
     pub fn hand_hub_to(self: &Arc<Self>, _to: DeviceId) -> Result<()> {
-        Err(Error::msg("this device is no hub of the group"))
+        Err(Error::msg(cbb_core::en!("this device is no hub of the group")))
     }
 
     pub fn open_guest(self: &Arc<Self>, _key: [u8; 32], _public: [u8; 32], _psk: [u8; 32]) -> Result<Opened> {

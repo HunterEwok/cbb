@@ -187,6 +187,22 @@ final class CBBMacTests: XCTestCase {
         for kind in ["change_arriving", "removals_waiting", "checkpoint_stuck"] {
             XCTAssertNotNil(GroupNotices.text(notice(kind), names: [:]), kind)
         }
+        // A refusal names its sender; Allow only where the app turns the
+        // switch on.
+        XCTAssertTrue(try XCTUnwrap(GroupNotices.text(notice("refused", ["why": "paste_off", "by": "iPhone"]), names: names)).contains("iPhone"))
+        XCTAssertEqual(Refusals.lift("hub_off"), .hub)
+        XCTAssertNil(Refusals.lift("action_off"))
+    }
+
+    /// A refused command shows the advice for its word with the device's
+    /// name, the device's own words only in the details.
+    func testRefusalAdvice() {
+        let r = MacModel.CommandRefused(why: "paste_off", reason: "remote paste is off here", device: "Desk")
+        let (text, detail) = MacModel.summary(r)
+        XCTAssertTrue(text.contains("Desk"), text)
+        XCTAssertFalse(text.contains("remote paste is off here"), text)
+        XCTAssertTrue(detail.contains("remote paste is off here"), detail)
+        XCTAssertTrue(MacModel.refusal("a later word", on: "").contains(String(localized: "The device")))
     }
 
     /// The pairing window shows its six digits in two groups, and its QR

@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"slices"
 	"strings"
+	"sync/atomic"
 )
 
 // What changes the group goes to the service's admin socket, which only the
@@ -52,6 +53,19 @@ func needsRoot(args []string) bool {
 	return len(args) > 0 && (args[0] == "update" || args[0] == "pair" && slices.Contains(args, "-app"))
 }
 
+// cbbLang is the window's language, which the cbb it runs speaks too
+// (CBB_LANG), so that what cbb says in the window is in the same language.
+var cbbLang atomic.Value
+
+// langEnv is CBB_LANG for the cbb the window runs, empty before the window
+// has a language.
+func langEnv() string {
+	if l, _ := cbbLang.Load().(string); l != "" {
+		return "CBB_LANG=" + l
+	}
+	return ""
+}
+
 // runAsUser runs cbb as the user, which reaches the service's control
 // socket; the service has the system confirm the action.
 func runAsUser(cbb string, args []string, input string, details bool) error {
@@ -60,6 +74,9 @@ func runAsUser(cbb string, args []string, input string, details bool) error {
 	}
 	cmd := exec.Command(cbb, args...)
 	cmd.Env = append(os.Environ(), "CBB_DEBUG="+map[bool]string{true: "1", false: "0"}[details])
+	if l := langEnv(); l != "" {
+		cmd.Env = append(cmd.Env, l)
+	}
 	if input != "" {
 		cmd.Stdin = strings.NewReader(input)
 	}
@@ -98,8 +115,18 @@ func cbbFailed(output, fallback string) *adminError {
 	out := strings.TrimSpace(strings.ReplaceAll(output, "\r\n", "\n"))
 	msg := fallback
 	if out != "" {
+		// The message is cbb's last "cbb: " line: in debug mode its details
+		// follow it (core Error::for_user), and the whole output is the
+		// detail.
 		lines := strings.Split(out, "\n")
-		msg = strings.TrimPrefix(strings.TrimSpace(lines[len(lines)-1]), "cbb: ")
+		msg = strings.TrimSpace(lines[len(lines)-1])
+		for i := len(lines) - 1; i >= 0; i-- {
+			if l := strings.TrimSpace(lines[i]); strings.HasPrefix(l, "cbb: ") {
+				msg = l
+				break
+			}
+		}
+		msg = strings.TrimPrefix(msg, "cbb: ")
 	}
 	return &adminError{msg: msg, detail: out}
 }

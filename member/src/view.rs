@@ -66,7 +66,8 @@ impl Tiles {
     }
 
     fn keep(&self, a: &Arrangement) -> Result<()> {
-        let data = serde_json::to_vec(a).map_err(|e| Error::msg(format!("cannot encode the arrangement: {e}")))?;
+        let data =
+            serde_json::to_vec(a).map_err(|e| Error::msg(cbb_core::en!("cannot encode the arrangement: {}", e)))?;
         crate::files::write_atomic(&self.path, &data, 0o600)
     }
 

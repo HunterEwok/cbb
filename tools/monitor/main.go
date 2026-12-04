@@ -96,7 +96,7 @@ func main() {
 		c.traffic(*trafficURL, budget)
 	}
 	if c.failed > 0 {
-		fmt.Fprintf(c.out, "%d of the checks failed\n", c.failed)
+		_, _ = fmt.Fprintf(c.out, "%d of the checks failed\n", c.failed)
 		os.Exit(1)
 	}
 }
@@ -111,12 +111,12 @@ type checker struct {
 }
 
 func (c *checker) ok(format string, args ...any) {
-	fmt.Fprintf(c.out, "ok    "+format+"\n", args...)
+	_, _ = fmt.Fprintf(c.out, "ok    "+format+"\n", args...)
 }
 
 func (c *checker) fail(format string, args ...any) {
 	c.failed++
-	fmt.Fprintf(c.out, "FAIL  "+format+"\n", args...)
+	_, _ = fmt.Fprintf(c.out, "FAIL  "+format+"\n", args...)
 }
 
 // site checks that url answers over HTTPS, with any status (a private site
@@ -127,7 +127,7 @@ func (c *checker) site(s site) {
 		c.fail("%s: %v", s.url, err)
 		return
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	if resp.StatusCode >= 500 {
 		c.fail("%s: %s", s.url, resp.Status)
 		return
@@ -164,7 +164,7 @@ func (c *checker) port(addr string) {
 		c.fail("%s: %v", addr, err)
 		return
 	}
-	conn.Close()
+	_ = conn.Close()
 	c.ok("%s takes connections", addr)
 }
 
@@ -176,7 +176,7 @@ func (c *checker) file(f signed) {
 		c.fail("%s: %v", f.url, err)
 		return
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode == http.StatusNotFound && !c.requireFiles {
 		c.ok("%s: not served yet (before the first signed release)", f.url)
 		return
@@ -216,7 +216,7 @@ func (c *checker) traffic(url string, budget float64) {
 		c.fail("%s: %v", url, err)
 		return
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode == http.StatusNotFound && !c.requireFiles {
 		c.ok("%s: not served yet (cbb-traffic.timer not set up)", url)
 		return

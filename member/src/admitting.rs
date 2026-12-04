@@ -119,13 +119,14 @@ impl std::error::Error for Taken {}
 /// group.
 pub fn admit(mesh: &Mesh, p: Pairing, way: Way<'_>, confirm: &mut dyn FnMut(&Asked<'_>) -> bool) -> Result<Info> {
     let Pairing { sock, session, exporter, first } = p;
-    let joiner = bykey::peer_key(session.peer_certificates()).ok_or_else(|| Error::msg("the device showed no key"))?;
+    let joiner = bykey::peer_key(session.peer_certificates())
+        .ok_or_else(|| Error::msg(cbb_core::en!("the device showed no key")))?;
     let own: [u8; 65] = mesh
         .own()
         .member_key()
         .public()
         .try_into()
-        .map_err(|_| Error::msg("this device's member key is not a P-256 point"))?;
+        .map_err(|_| Error::msg(cbb_core::en!("this device's member key is not a P-256 point")))?;
     let state = mesh.state();
     let me = mesh.device();
     let adb = Adb {
@@ -134,7 +135,9 @@ pub fn admit(mesh: &Mesh, p: Pairing, way: Way<'_>, confirm: &mut dyn FnMut(&Ask
         name: state.device(&me).map(|d| d.name.clone()).unwrap_or_default(),
     };
     if crate::writers::signer(mesh.own(), &state).is_none() {
-        return Err(Error::msg("this device admits no one: it holds neither the group's root key nor an admin key"));
+        return Err(Error::msg(cbb_core::en!(
+            "this device admits no one: it holds neither the group's root key nor an admin key"
+        )));
     }
     let session_m = MemberSession::new(own, joiner, adb, exporter);
     let mut stream = tls::Stream::new(session, sock);
@@ -154,7 +157,7 @@ pub fn admit(mesh: &Mesh, p: Pairing, way: Way<'_>, confirm: &mut dyn FnMut(&Ask
             fingerprint: base64::Engine::encode(&base64::engine::general_purpose::STANDARD, joiner_key.hash().0),
         };
         if !confirm(&asked) {
-            return Err(Error::with("the device was not admitted", Declined));
+            return Err(Error::with(cbb_core::en!("the device was not admitted"), Declined));
         }
         statement.clone_from(&info.keys);
         pop_holds = s.admin_pop_holds();
@@ -163,7 +166,7 @@ pub fn admit(mesh: &Mesh, p: Pairing, way: Way<'_>, confirm: &mut dyn FnMut(&Ask
             // A record for a removed key or a taken ID would not count:
             // the joiner hears why instead of a bare refusal.
             if st.id_taken(&joiner_key.device_id()) || st.revoked.contains(&joiner_key.hash()) {
-                return Err(Error::with("cannot admit the device", Taken));
+                return Err(Error::with(cbb_core::en!("cannot admit the device"), Taken));
             }
             let by_root = st.roots.last() == Some(&Key::es256(signer.public()).hash());
             let mut d = Device::new(joiner_key.clone(), &info.name, info.role);
@@ -178,12 +181,13 @@ pub fn admit(mesh: &Mesh, p: Pairing, way: Way<'_>, confirm: &mut dyn FnMut(&Ask
             }
             d.os = info.os;
             set.write_record(&st, signer, Kind::device(d), now())
-                .map_err(|e| Error::msg(format!("cannot write the device's record: {e}")))?;
+                .map_err(|e| Error::msg(cbb_core::en!("cannot write the device's record: {}", e)))?;
             let st = set.state();
             let by = Key::es256(signer.public()).hash();
             let (w, parts) = Welcome::build(set, &st, &by, &joiner_key.hash(), now())
-                .map_err(|_| Error::msg("the group is too large for a Welcome"))?;
-            s.welcome(&w, &parts).map_err(|e| Error::msg(format!("cannot send the Welcome: {e:?}")))
+                .map_err(|_| Error::msg(cbb_core::en!("the group is too large for a Welcome")))?;
+            s.welcome(&w, &parts)
+                .map_err(|e| Error::msg(cbb_core::en!("cannot send the Welcome: {}", format!("{:?}", e))))
         })
     });
     if let (Ok(_), Some(env)) = (&info, statement) {
@@ -207,9 +211,9 @@ fn keep_admin_key(mesh: &Mesh, joiner: &Key, info: &Info, pop_holds: bool) -> Re
         return Ok(());
     }
     if !pop_holds {
-        return Err(Error::msg(
-            "the device's admin key does not prove itself over this pairing; it is in the group, and no admin",
-        ));
+        return Err(Error::msg(cbb_core::en!(
+            "the device's admin key does not prove itself over this pairing; it is in the group, and no admin"
+        )));
     }
     let id = crate::roster::id_text(&joiner.device_id());
     crate::offered::keep(mesh.dir(), &id, admin.public())

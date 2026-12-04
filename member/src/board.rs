@@ -86,7 +86,7 @@ fn sum(text: &str) -> [u8; 32] {
 /// kind: every member sends the same (D-129).
 fn content(text: &str, kind: Kind, via: Via, st: &Inner) -> Result<Content> {
     if kind == Kind::Media {
-        return Err(Error::msg("images and files go as media, not as text"));
+        return Err(Error::msg(cbb_core::en!("images and files go as media, not as text")));
     }
     cbb_core::clip::check_text(text)?;
     let mut c = Content::text(text, kind == Kind::Secret);
@@ -243,7 +243,9 @@ impl Board {
         let mut st = self.inner.lock().unwrap();
         let c = content(text, kind, via, &st)?;
         if self.muted(&mut st) {
-            return Err(Error::msg("this device is muted: its copies do not reach the group until the mute ends"));
+            return Err(Error::msg(cbb_core::en!(
+                "this device is muted: its copies do not reach the group until the mute ends"
+            )));
         }
         let now = (self.wall)();
         let s = sum(text);
@@ -266,7 +268,9 @@ impl Board {
         let mut st = self.inner.lock().unwrap();
         if deliberate {
             if self.muted(&mut st) {
-                return Err(Error::msg("this device is muted: its copies do not reach the group until the mute ends"));
+                return Err(Error::msg(cbb_core::en!(
+                    "this device is muted: its copies do not reach the group until the mute ends"
+                )));
             }
             return Ok(true);
         }

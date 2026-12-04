@@ -9,6 +9,7 @@ import (
 	"crypto/elliptic"
 	"crypto/sha256"
 	"crypto/x509"
+	"errors"
 	"math/big"
 )
 
@@ -123,7 +124,7 @@ func (e *Envelope) Verify(pub []byte, label string) error {
 		data = append(bytes.Clone(e.Body), d[:]...)
 	}
 	err := VerifyES256(pub, label, data, e.Sig)
-	if e.Sig2 != nil && err == RuleSigVerify {
+	if e.Sig2 != nil && errors.Is(err, RuleSigVerify) {
 		return RuleEnvDamaged
 	}
 	return err

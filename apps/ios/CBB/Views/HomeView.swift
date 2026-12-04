@@ -58,9 +58,10 @@ struct HomeView: View {
 }
 
 /// The phone's page: how many devices are online with the two switches,
-/// sync (the house) and Everywhere (the globe), an alert only when there is
-/// one, and every device of the group as tiles or a list; a device opens
-/// its card on the next page.
+/// At home and Away from home, the diagnostics button only when something
+/// stops sync, an alert only when there is one, and every device of the
+/// group as tiles or a list, this device first; a device opens its card on
+/// the next page (docs/apps.md, "The reference apps").
 struct PhoneHome: View {
     @Binding var adding: Bool
     @Binding var inviting: Bool
@@ -71,6 +72,7 @@ struct PhoneHome: View {
     @State private var settings = false
     @State private var query = ""
     @State private var filter: DeviceFilter?
+    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
 
     /// With more devices than fit a screen, Home offers a search and filters.
     private var many: Bool { model.devices.count > 12 }
@@ -81,6 +83,7 @@ struct PhoneHome: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Tokens.spacingLarge) {
                     GroupHeader()
+                    WhyButton()
                     AlertsCard()
                     FallbackPaste()
                     if let message = model.message {
@@ -102,6 +105,7 @@ struct PhoneHome: View {
                     LostPhoneCard()
                 }
                 .padding(Tokens.spacingLarge)
+                .environment(\.tileMetrics, TileMetrics(large: false, scale: scale))
             }
             .sensoryFeedback(.success, trigger: model.message)
             .modifier(DeviceSearch(on: many, query: $query))
@@ -128,7 +132,6 @@ struct PhoneHome: View {
                 Text("View")
             }
             .pickerStyle(.inline)
-            ArrangeMenuItems(disabled: searching)
             Button { settings = true } label: {
                 Label { Text("Settings") } icon: { Image(systemName: "gearshape") }
             }
@@ -249,8 +252,8 @@ struct GroupHeader: View {
             }
             // An admin's mute of this phone, which an admin ends.
             if let m = model.devices.first(where: \.isSelf)?.muted {
-                (m.until.map { Text("An admin muted this phone until \($0.formatted(date: .abbreviated, time: .shortened)): its copies stay on it.") }
-                    ?? Text("An admin muted this phone: its copies stay on it until an admin unmutes it."))
+                (m.until.map { Text("An admin muted this device until \($0.formatted(date: .abbreviated, time: .shortened)): its copies stay on it.") }
+                    ?? Text("An admin muted this device: its copies stay on it until an admin unmutes it."))
                     .font(.footnote)
                     .foregroundStyle(palette.danger)
             }
@@ -309,21 +312,44 @@ struct LostPhoneCard: View {
     }
 }
 
-/// The two switches: the house turns sync on this phone off or on (a tap;
-/// touch and hold for a time), the globe turns Everywhere, sync away from
-/// home, on or off; the globe waits while sync is off (docs/design.md,
-/// "Sync on and off").
+/// The two switches, as on the Mac (docs/apps.md, "The reference apps"):
+/// At home (Wi-Fi's symbol) turns sync on this phone on or off, Away from
+/// home (the globe) sync away from home, which waits while sync is off.
+/// Sync off for a time comes from this device's tile; the switch then says
+/// until when.
 struct SyncSwitches: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette
     @State private var askingAway = false
 
     var body: some View {
-        HStack(spacing: Tokens.spacingSmall) {
-            house
-            if let away = model.away { globe(away.on) }
+        VStack(alignment: .leading, spacing: Tokens.spacingSmall) {
+            let off = model.syncOff
+            VStack(alignment: .leading, spacing: 2) {
+                Toggle(isOn: Binding(get: { off == nil }, set: { model.turnSync($0) })) {
+                    Label { Text("At home") } icon: { Image(systemName: "wifi") }
+                }
+                if let off {
+                    Text(verbatim: Self.syncOffTitle(until: off.until)).font(.caption).foregroundStyle(palette.danger)
+                }
+            }
+            if let away = model.away {
+                let waits = off != nil && !away.on
+                VStack(alignment: .leading, spacing: 2) {
+                    Toggle(isOn: Binding(get: { away.on }, set: { on in
+                        if on { askingAway = true } else { Task { await model.setAway(false) } }
+                    })) {
+                        Label { Text("Away from home") } icon: { Image(systemName: "globe") }
+                    }
+                    .disabled(waits || model.busy)
+                    if waits {
+                        Text("Waits while sync is off").font(.caption).foregroundStyle(palette.textDim)
+                    }
+                }
+            }
         }
-        .alert(Text("Turn Everywhere on?"), isPresented: $askingAway) {
+        .tint(palette.accent)
+        .alert(Text("Turn sync away from home on?"), isPresented: $askingAway) {
             Button { Task { await model.setAway(true) } } label: { Text("Turn on") }
             Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {
@@ -331,74 +357,37 @@ struct SyncSwitches: View {
         }
     }
 
-    private var house: some View {
-        let off = model.syncOff
-        return Menu {
-            ForEach(PauseTime.allCases) { t in
-                Button { model.turnSync(false, forMS: t.ms) } label: { Text(t.title) }
-            }
-        } label: {
-            SwitchFace(symbol: off == nil ? "house.fill" : "house", on: off == nil)
-        } primaryAction: {
-            model.turnSync(off != nil)
-        }
-        .accessibilityLabel(off == nil ? Text("Sync is on") : Text(verbatim: Self.syncOffTitle(until: off?.until)))
-        .accessibilityHint(Text("Tap to turn sync off or on; touch and hold for a time"))
-        .accessibilityAddTraits(off == nil ? .isSelected : [])
-    }
-
-    private func globe(_ on: Bool) -> some View {
-        let waits = model.syncOff != nil && !on
-        return Button {
-            if on { Task { await model.setAway(false) } } else { askingAway = true }
-        } label: {
-            SwitchFace(symbol: "globe", on: on)
-        }
-        .buttonStyle(.plain)
-        .disabled(waits || model.busy)
-        .accessibilityLabel(on ? Text("Everywhere is on") : waits ? Text("Everywhere waits while sync is off") : Text("Everywhere is off"))
-        .accessibilityAddTraits(on ? .isSelected : [])
-    }
-
     static func syncOffTitle(until: Date?) -> String {
-        guard let until else { return String(localized: "Sync off", bundle: .app) }
-        return String(localized: "Sync off until \(until.formatted(date: .omitted, time: .shortened))", bundle: .app)
+        guard let until = MuteTime.until(until) else { return String(localized: "Sync off", bundle: .app) }
+        return String(localized: "Sync off until \(until)", bundle: .app)
     }
 }
 
-/// A switch's round face: filled with the accent while on.
-struct SwitchFace: View {
-    let symbol: String
-    let on: Bool
+/// Diagnostics on Home, only while something stops sync on this device, as
+/// Apple's Home shows No Response on an accessory: a tap opens why, with
+/// what to do (docs/apps.md, "Why it does not sync").
+struct WhyButton: View {
+    @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette
-    @Environment(\.isEnabled) private var enabled
 
     var body: some View {
-        Image(systemName: symbol)
-            .font(.system(size: 19, weight: .semibold))
-            .foregroundStyle(on ? palette.onAccent : palette.textDim)
-            .frame(width: 44, height: 44)
-            .background(on ? palette.accent : palette.soft, in: Circle())
-            .opacity(enabled ? 1 : 0.5)
-            .contentShape(Circle())
-    }
-}
-
-/// How long the house keeps sync off, or an admin's mute lasts.
-enum PauseTime: Int64, CaseIterable, Identifiable {
-    case quarter = 900_000
-    case hour = 3_600_000
-    case eight = 28_800_000
-    case ever = 0
-
-    var id: Int64 { rawValue }
-    var ms: Int64 { rawValue }
-    var title: LocalizedStringKey {
-        switch self {
-        case .quarter: "For 15 minutes"
-        case .hour: "For an hour"
-        case .eight: "For 8 hours"
-        case .ever: "Until I turn it on"
+        if let first = model.warnings.first {
+            NavigationLink { WhyScreen() } label: {
+                HStack(spacing: Tokens.spacingSmall) {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(palette.danger).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Why it does not sync").font(.headline).foregroundStyle(palette.text)
+                        WhyList.title(first).font(.footnote).foregroundStyle(palette.textDim).lineLimit(2)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(palette.textDim)
+                }
+                .padding(Tokens.spacingMedium)
+                .glassCard()
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("why")
         }
     }
 }
@@ -410,16 +399,7 @@ struct DeviceCollection: View {
     let layout: DeviceLayout
     var select: ((AppModel.Computer.ID) -> Void)?
     @Environment(\.palette) private var palette
-    /// The narrowest a tile may be, as the text size grows.
-    @ScaledMetric(relativeTo: .body) private var tileWidth: CGFloat = 150
-
-    /// The tiles' columns: at least 150 points wide at the usual text
-    /// size and wider as the text grows, so that a device's name stays
-    /// whole; a screen narrower than one column still gets one, as wide as
-    /// the screen.
-    static func columns(_ width: CGFloat) -> [GridItem] {
-        [GridItem(.adaptive(minimum: width), spacing: Tokens.spacingMedium)]
-    }
+    @Environment(\.tileMetrics) private var metrics
 
     var body: some View {
         if devices.isEmpty {
@@ -429,9 +409,11 @@ struct DeviceCollection: View {
                 ForEach(devices) { d in Self.open(d, select: select) { DeviceRow(device: d) } }
             }
         } else {
-            LazyVGrid(columns: DeviceCollection.columns(tileWidth), spacing: Tokens.spacingMedium) {
+            LazyVGrid(columns: metrics.columns, spacing: Tokens.spacingMedium) {
                 ForEach(devices) { d in Self.open(d, select: select) { DeviceTile(device: d) } }
             }
+            .frame(maxWidth: metrics.gridWidth)
+            .frame(maxWidth: .infinity)
         }
     }
 
@@ -488,30 +470,37 @@ extension EnvironmentValues {
     }
 }
 
-/// A device as a tile: its icon and live dot, its name, its system and
-/// where it stands.
+/// A device as a tile: its icon and live dot, its name, its system or its
+/// mute, and its marks (This device, its role, a hub). Every tile is as
+/// high as the others, its content at the top; at the accessibility text
+/// sizes a tile grows with its text instead of cutting it.
 struct DeviceTile: View {
     let device: AppModel.Computer
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette
     @Environment(\.themeStyle) private var style
+    @Environment(\.tileMetrics) private var metrics
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         let muted = model.shownMuted(device)
         VStack(alignment: .leading, spacing: Tokens.spacingSmall) {
             HStack(alignment: .top, spacing: 6) {
-                DeviceIcon(device: device)
+                DeviceIcon(device: device, size: metrics.icon)
                 OnlineDot(online: device.online)
                 Spacer(minLength: 0)
             }
             .padding(.trailing, model.mayMute(device) ? 28 : 0)
             Text(device.name)
-                .font(.system(.headline, design: .monospaced))
-                .lineLimit(1)
+                .font(metrics.name)
+                .lineLimit(textSize.isAccessibilitySize ? nil : 1)
             DeviceSubtitle(device: device)
+            Spacer(minLength: 0)
+            DeviceChips(device: device, hub: model.hubMark(device) != nil, large: metrics.large)
         }
         .padding(Tokens.spacingMedium)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: metrics.height,
+               maxHeight: textSize.isAccessibilitySize ? .infinity : metrics.height, alignment: .topLeading)
         .glassTile()
         // Muted, the tile's line turns dashed in the warning colour.
         .overlay {
@@ -544,10 +533,8 @@ struct MuteCorner: View {
         let muted = model.shownMuted(device)
         Menu {
             if !muted {
-                ForEach(PauseTime.allCases) { t in
-                    Button { set(true, forMS: t.ms) } label: {
-                        t == .ever && !device.isSelf ? Text("Until an admin unmutes it") : Text(t.title)
-                    }
+                ForEach(MuteTime.allCases) { t in
+                    Button { set(true, forMS: t.ms()) } label: { Text(t.title) }
                 }
             }
         } label: {
@@ -616,8 +603,8 @@ struct DeviceRow: View {
 /// when it fits, else one under the other, so a narrow tile cuts nothing.
 /// At the accessibility text sizes always one under the other, each part
 /// free to wrap: a part held to one line has no room to grow, which the
-/// accessibility audit reports as clipped text (seen on the phone's own
-/// tile, whose "This phone · admin" is the longest).
+/// accessibility audit reports as clipped text. The device's role and a
+/// hub are its marks (DeviceChips), not words here.
 struct DeviceSubtitle: View {
     let device: AppModel.Computer
     @EnvironmentObject private var model: AppModel
@@ -645,15 +632,6 @@ struct DeviceSubtitle: View {
             Text(verbatim: system)
         } else {
             Text(device.kind.title)
-        }
-        if let standing = device.standing {
-            if dots { Text(verbatim: "·") }
-            Text(standing)
-        }
-        if let mark = model.hubMark(device) {
-            if dots { Text(verbatim: "·") }
-            Text(mark == .inUse ? "hub in use" : "hub")
-                .foregroundStyle(mark == .inUse ? palette.accent : palette.textDim)
         }
         if device.isSelf, let off = device.syncOff {
             if dots { Text(verbatim: "·") }

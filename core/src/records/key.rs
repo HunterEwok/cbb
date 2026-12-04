@@ -257,7 +257,8 @@ pub fn verify_es256(key: &Key, label: &str, body: &[u8], s: &[u8]) -> Result<(),
 pub fn sign_es256(key: &dyn ExternalKey, label: &str, body: &[u8]) -> crate::error::Result<[u8; 64]> {
     let digest = sha256(&sig::message(label, body));
     let der = key.sign_digest(&digest)?;
-    let sig = Signature::from_der(&der).map_err(|_| crate::error::Error::msg("the key's signature is not DER"))?;
+    let sig = Signature::from_der(&der)
+        .map_err(|_| crate::error::Error::msg(crate::en!("the key's signature is not DER")))?;
     let sig = sig.normalize_s();
     let mut out = [0u8; 64];
     for (d, s) in out.iter_mut().zip(sig.to_bytes().iter()) {

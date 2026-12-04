@@ -29,7 +29,7 @@ func TestJoinByShownCode(t *testing.T) {
 	}
 
 	c, code := openWindow(t, a)
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	id := a.status(t).Device
 	waitFor(t, "alpha announces its window", func() bool { return slices.Contains(h.txtOf(id), "p=1") })
 	wrong := "135791"

@@ -323,7 +323,8 @@ impl Hub {
         target: Target,
         log: Arc<dyn Fn(&str) + Send + Sync>,
     ) -> Result<Hub> {
-        let own = crate::tunnel::addr(device).ok_or_else(|| Error::msg(format!("{device} is not a device ID")))?;
+        let own =
+            crate::tunnel::addr(device).ok_or_else(|| Error::msg(cbb_core::en!("{} is not a device ID", device)))?;
         Hub::start_at(key, own, obfuscation, peers, listen, target, DEVICE_LIMITS, log)
     }
 
@@ -343,10 +344,10 @@ impl Hub {
     ) -> Result<Hub> {
         check_peers(&peers, own)?;
         let obf = obfuscation.map(crate::awg::Obfuscation::from_offer).transpose()?;
-        let udp = UdpSocket::bind(listen).context("cannot open the hub's UDP port")?;
-        udp.set_nonblocking(true).context("cannot open the hub's UDP port")?;
-        let port = udp.local_addr().context("cannot open the hub's UDP port")?.port();
-        let out = Arc::new(udp.try_clone().context("cannot open the hub's UDP port")?);
+        let udp = UdpSocket::bind(listen).context(cbb_core::en!("cannot open the hub's UDP port"))?;
+        udp.set_nonblocking(true).context(cbb_core::en!("cannot open the hub's UDP port"))?;
+        let port = udp.local_addr().context(cbb_core::en!("cannot open the hub's UDP port"))?.port();
+        let out = Arc::new(udp.try_clone().context(cbb_core::en!("cannot open the hub's UDP port"))?);
         let secret = StaticSecret::from(*key);
         let public = PublicKey::from(&secret);
         let listen_awg = obf.clone().map(|o| crate::awg::Awg::new(o, public.as_bytes(), public.as_bytes()));
@@ -453,7 +454,7 @@ impl Hub {
     /// tunnel address own.
     pub fn set_peers_at(&self, peers: Vec<Peer>, own: Ipv6Addr) -> Result<()> {
         check_peers(&peers, own)?;
-        *self.peers.lock().map_err(|_| Error::msg("the hub's clients are broken"))? = Some(peers);
+        *self.peers.lock().map_err(|_| Error::msg(cbb_core::en!("the hub's clients are broken")))? = Some(peers);
         Ok(())
     }
 }
@@ -479,13 +480,17 @@ fn check_peers(peers: &[Peer], own: Ipv6Addr) -> Result<()> {
     let mut addrs = HashSet::new();
     for p in peers {
         if p.key == [0; 32] || p.psks().any(|k| *k == [0; 32]) {
-            return Err(Error::msg("a client of the hub has a key of zeros"));
+            return Err(Error::msg(cbb_core::en!("a client of the hub has a key of zeros")));
         }
         if 1 + p.older_psks.len() > MAX_PSKS {
-            return Err(Error::msg(format!("the hub's client at {} has more than {MAX_PSKS} pre-shared keys", p.addr)));
+            return Err(Error::msg(cbb_core::en!(
+                "the hub's client at {} has more than {} pre-shared keys",
+                p.addr,
+                MAX_PSKS
+            )));
         }
         if !keys.insert(p.key) || !addrs.insert(p.addr) || p.addr == own || p.addr == GUEST_HUB {
-            return Err(Error::msg(format!("the hub's client at {} is there twice", p.addr)));
+            return Err(Error::msg(cbb_core::en!("the hub's client at {} is there twice", p.addr)));
         }
     }
     Ok(())

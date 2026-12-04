@@ -64,7 +64,7 @@ func newPortal(logf func(string, ...any)) *portal {
 	}
 	p := portalOn(conn, logf)
 	if p == nil {
-		conn.Close()
+		_ = conn.Close()
 	}
 	return p
 }
@@ -148,7 +148,7 @@ func (p *portal) press(keys []ei.Key) error {
 			p.kbd = nil // the next paste starts a new session
 		}
 		p.mu.Unlock()
-		kbd.Close()
+		_ = kbd.Close()
 		return err
 	}
 	return nil
@@ -218,7 +218,7 @@ func (p *portal) request(obj dbus.BusObject, method string, options map[string]d
 	if err := p.conn.AddMatchSignal(match...); err != nil {
 		return nil, err
 	}
-	defer p.conn.RemoveMatchSignal(match...)
+	defer func() { _ = p.conn.RemoveMatchSignal(match...) }()
 	signals := make(chan *dbus.Signal, 4)
 	p.conn.Signal(signals)
 	defer p.conn.RemoveSignal(signals)
@@ -293,7 +293,7 @@ func (p *portal) close() {
 	p.kbd = nil
 	p.mu.Unlock()
 	if kbd != nil {
-		kbd.Close()
+		_ = kbd.Close()
 	}
-	p.conn.Close()
+	_ = p.conn.Close()
 }

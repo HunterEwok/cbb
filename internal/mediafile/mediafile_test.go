@@ -15,14 +15,24 @@ import (
 func TestCollect(t *testing.T) {
 	dir := t.TempDir()
 	tree := filepath.Join(dir, "trip")
-	os.MkdirAll(filepath.Join(tree, "day 1"), 0o755)
-	os.WriteFile(filepath.Join(tree, "day 1", "a.jpg"), []byte("jpeg"), 0o644)
-	os.WriteFile(filepath.Join(tree, "notes."), []byte("x"), 0o644) // Windows cannot hold this name
+	if err := os.MkdirAll(filepath.Join(tree, "day 1"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(tree, "day 1", "a.jpg"), []byte("jpeg"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(tree, "notes."), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	} // Windows cannot hold this name
 	single := filepath.Join(dir, "con.txt")
-	os.WriteFile(single, []byte("hi"), 0o644)
+	if err := os.WriteFile(single, []byte("hi"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	links := 0
 	if runtime.GOOS != "windows" {
-		os.Symlink("/etc/passwd", filepath.Join(tree, "link"))
+		if err := os.Symlink("/etc/passwd", filepath.Join(tree, "link")); err != nil {
+			t.Fatal(err)
+		}
 		links = 1
 	}
 	parts, skipped, err := Collect([]string{tree, single})

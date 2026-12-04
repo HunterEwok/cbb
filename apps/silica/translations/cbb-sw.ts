@@ -7,6 +7,10 @@
 <context>
     <name>App</name>
     <message>
+        <source>Left the group. These devices were not connected and keep the group until each one leaves it: %1.</source>
+        <translation>Umeondoka kwenye kikundi. Vifaa hivi havikuwa vimeunganishwa na vinabaki na kikundi hadi kila kimoja kiondoke: %1.</translation>
+    </message>
+    <message>
         <source>The clipboard holds no text.</source>
         <translation>Ubao wa kunakili hauna maandishi.</translation>
     </message>
@@ -493,6 +497,42 @@
 <context>
     <name>Errors</name>
     <message>
+        <source>%1 cannot be made a hub yet. On it, turn on Away from home, or allow it: Settings, Advanced, Can be made a hub.</source>
+        <translation>%1 haiwezi kufanywa kitovu bado. Juu yake, washa Mbali na nyumbani, au ruhusu: Mipangilio, Ya kina, Inaweza kufanywa kitovu.</translation>
+    </message>
+    <message>
+        <source>%1 did not answer in time. Try again.</source>
+        <translation>%1 haikujibu kwa wakati. Jaribu tena.</translation>
+    </message>
+    <message>
+        <source>%1 does not have this command.</source>
+        <translation>%1 haina amri hii.</translation>
+    </message>
+    <message>
+        <source>%1 does not take Enter or line breaks. Send one line, or allow Enter there: Settings, Advanced, Paste from other devices.</source>
+        <translation>%1 haipokei Enter wala mistari mipya. Tuma mstari mmoja, au ruhusu Enter huko: Mipangilio, Ya kina, Bandika kutoka vifaa vingine.</translation>
+    </message>
+    <message>
+        <source>%1 has no such quick action.</source>
+        <translation>%1 haina kitendo cha haraka kama hicho.</translation>
+    </message>
+    <message>
+        <source>%1 is locked, or no one is at it. Unlock it and try again.</source>
+        <translation>%1 imefungwa, au hakuna mtu kwake. Ifungue kisha jaribu tena.</translation>
+    </message>
+    <message>
+        <source>%1 refused it.</source>
+        <translation>%1 imekataa.</translation>
+    </message>
+    <message>
+        <source>%1 runs this quick action only for devices whose keys are in hardware.</source>
+        <translation>%1 huendesha kitendo hiki cha haraka kwa vifaa ambavyo funguo zake ziko kwenye maunzi tu.</translation>
+    </message>
+    <message>
+        <source>%1 runs this quick action only for other devices.</source>
+        <translation>%1 huendesha kitendo hiki cha haraka kwa vifaa vingine tu.</translation>
+    </message>
+    <message>
         <source>Adding a device needs the admin PIN.</source>
         <translation>Kuongeza kifaa kunahitaji PIN ya msimamizi.</translation>
     </message>
@@ -513,6 +553,14 @@
         <translation>Hakuna YubiKey iliyochomekwa. Ichomeke kwenye mlango wa USB-C na ujaribu tena.</translation>
     </message>
     <message>
+        <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
+        <translation>Hakuna kitu kwenye %1 kinachoweza kubandika sasa: hakuna aliyeingia, au CBB haifanyi kazi huko.</translation>
+    </message>
+    <message>
+        <source>Only a text console is open on %1, and pasting into consoles is off there.</source>
+        <translation>Kwenye %1 kiweko cha maandishi pekee ndicho kimefunguliwa, na kubandika kwenye viweko kumezimwa huko.</translation>
+    </message>
+    <message>
         <source>Only an admin makes an invitation: an admin phone here, or cbb invite on an admin computer.</source>
         <translation>Ni msimamizi pekee anayeunda mwaliko: simu ya msimamizi hapa, au cbb invite kwenye kompyuta ya msimamizi.</translation>
     </message>
@@ -523,6 +571,18 @@
     <message>
         <source>Only an admin of the group changes its devices.</source>
         <translation>Ni msimamizi wa kikundi pekee anayebadilisha vifaa vyake.</translation>
+    </message>
+    <message>
+        <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
+        <translation>Fungua programu ya CBB kwenye %1. Kwenye Mac, iruhusu pia katika Mipangilio ya Mfumo, Faragha na Usalama, Ufikivu.</translation>
+    </message>
+    <message>
+        <source>Remote paste is off on %1. Turn it on there: Settings, Advanced, Paste from other devices.</source>
+        <translation>Kubandika kwa mbali kumezimwa kwenye %1. Kuwashe huko: Mipangilio, Ya kina, Bandika kutoka vifaa vingine.</translation>
+    </message>
+    <message>
+        <source>Secrets are paused in the group until the main device decides.</source>
+        <translation>Siri zimesitishwa kwenye kikundi hadi kifaa kikuu kiamue.</translation>
     </message>
     <message>
         <source>Seven wrong PINs locked the admin key for good; the phone stays in the group as a member.</source>
@@ -549,6 +609,10 @@
         <translation>Programu haiwezi kutumia ufunguo wa usimamizi wa YubiKey hii. Tumia karatasi iliyochapishwa badala yake.</translation>
     </message>
     <message>
+        <source>The device</source>
+        <translation>Kifaa</translation>
+    </message>
+    <message>
         <source>The device did not paste.</source>
         <translation>Kifaa hakikubandika.</translation>
     </message>
@@ -559,6 +623,14 @@
     <message>
         <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
         <translation>Kitovu cha kikundi hakikujibu. Hakikisha mwaliko bado ni halali na kitovu kimewashwa, kisha jaribu tena.</translation>
+    </message>
+    <message>
+        <source>The images or files did not reach %1. Try again.</source>
+        <translation>Picha au faili hazikufika kwenye %1. Jaribu tena.</translation>
+    </message>
+    <message>
+        <source>The main device must make %1 a hub first.</source>
+        <translation>Kifaa kikuu lazima kwanza kifanye %1 kuwa kitovu.</translation>
     </message>
     <message>
         <source>The phone could not delete its key.</source>
@@ -671,6 +743,14 @@
     <message>
         <source>This phone's admin key predates the admin PIN. Leave the group and join it again.</source>
         <translation>Ufunguo wa msimamizi wa simu hii ni wa kabla ya PIN ya msimamizi. Ondoka kwenye kikundi kisha ujiunge tena.</translation>
+    </message>
+    <message>
+        <source>This quick action is off on %1. Its user turns it on there with sudo cbb action enable.</source>
+        <translation>Kitendo hiki cha haraka kimezimwa kwenye %1. Mtumiaji wake hukiwasha huko kwa sudo cbb action enable.</translation>
+    </message>
+    <message>
+        <source>Too many at once for %1. Wait a moment and try again.</source>
+        <translation>Ni vingi mno kwa mara moja kwa %1. Subiri kidogo kisha jaribu tena.</translation>
     </message>
     <message>
         <source>Two YubiKeys are plugged in. Leave only one and try again.</source>
@@ -996,6 +1076,21 @@
     <message>
         <source>Visible for %1 s</source>
         <translation>Inaonekana kwa sekunde %1</translation>
+    </message>
+</context>
+<context>
+    <name>LeaveDialog</name>
+    <message>
+        <source>Remove all and leave</source>
+        <translation>Ondoa vyote na uondoke</translation>
+    </message>
+    <message>
+        <source>Remove every device and leave?</source>
+        <translation>Uondoe vifaa vyote na uondoke?</translation>
+    </message>
+    <message>
+        <source>This device is the group's main device, so leaving removes every other device first: %1. Devices that are on and connected learn it now and stop syncing. Devices that are off keep the group until each one leaves it. Nothing undoes this.</source>
+        <translation>Kifaa hiki ndicho kifaa kikuu cha kikundi, kwa hiyo kuondoka kunaondoa kwanza vifaa vingine vyote: %1. Vifaa vilivyowashwa na kuunganishwa vinajua sasa na kuacha kusawazisha. Vifaa vilivyozimwa vinabaki na kikundi hadi kila kimoja kiondoke. Hakuna kinachotengua hili.</translation>
     </message>
 </context>
 <context>

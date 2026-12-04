@@ -5,7 +5,7 @@
 # Checks that every processor an Android app's APK or bundle carries libraries
 # for has the Rust core (libcbb_ffi.so) among them:
 #   sh abis.sh FILE...
-# A library of a dependency (JNA, Conscrypt, CameraX) brings its own folder for
+# A library of a dependency (JNA, CameraX) brings its own folder for
 # each processor it is built for; a store then offers the app to such a phone,
 # and without the core there the app stops at its start. Run on the phone app's
 # APKs and bundles, not on the Wear OS app's, which has no core.

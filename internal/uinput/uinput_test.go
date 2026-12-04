@@ -61,7 +61,7 @@ func TestHelper(t *testing.T) {
 		callers = append(callers, uid)
 		return why
 	}, Grant: func(uid uint32, req, grant string) string {
-		if grant != "g1" || uid != uint32(os.Getuid()) {
+		if grant != "g1" || uid != uint32(os.Getuid()) { //nolint:gosec // G115: a user ID fits 32 bits
 			return "no remote paste asked for these keys now"
 		}
 		return ""
@@ -87,7 +87,7 @@ func TestHelper(t *testing.T) {
 		t.Errorf("pressed %v, want %v", got, want)
 	}
 	mu.Lock()
-	if len(callers) != 2 || callers[0] != uint32(os.Getuid()) {
+	if len(callers) != 2 || callers[0] != uint32(os.Getuid()) { //nolint:gosec // G115: a user ID fits 32 bits
 		t.Errorf("the check saw callers %v, want this process's user %d", callers, os.Getuid())
 	}
 	why = "the session is locked"
@@ -133,14 +133,14 @@ func TestKeyboard(t *testing.T) {
 		}
 		t.Skipf("no uinput: %v", err)
 	} else {
-		f.Close()
+		_ = f.Close()
 	}
 	name := "CBB test " + time.Now().Format("150405.000")
 	k, err := Open(Device, name)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer k.Close()
+	defer func() { _ = k.Close() }()
 	var dev string
 	names, _ := filepath.Glob("/sys/class/input/event*/device/name")
 	for _, n := range names {
@@ -155,12 +155,12 @@ func TestKeyboard(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	press := []Key{{KeyLeftShift, true}, {KeyInsert, true}, {KeyInsert, false}, {KeyLeftShift, false}, {KeyEnter, true}, {KeyEnter, false}}
 	if err := k.Press(press); err != nil {
 		t.Fatal(err)
 	}
-	f.SetReadDeadline(time.Now().Add(5 * time.Second))
+	_ = f.SetReadDeadline(time.Now().Add(5 * time.Second))
 	var got []Key
 	var ev event
 	buf := unsafe.Slice((*byte)(unsafe.Pointer(&ev)), unsafe.Sizeof(ev))

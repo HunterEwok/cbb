@@ -30,9 +30,25 @@ use crate::sys::UnixStream;
 #[cfg_attr(not(any(target_os = "macos", windows)), allow(dead_code))]
 pub const KEEP_SECS: u32 = 30;
 
+/// How long, in seconds, a Mac's authorization for an action confirmed
+/// each time stays good inside the one authorization that asked for it:
+/// long enough for the service to check it when the request comes, never
+/// shared with the user's session, so that the next request asks again. A
+/// right that lapsed at once (0) failed the service's own check made a few
+/// milliseconds after the prompt.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub const EACH_CHECK_SECS: u32 = 10;
+
+/// How a Mac's right is written: shared with the user's session or not,
+/// and for how many seconds an authorization holds it.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn right_rule(right: &str) -> (bool, u32) {
+    if right == RIGHT_KEPT { (true, KEEP_SECS) } else { (false, EACH_CHECK_SECS) }
+}
+
 /// What the service says when the user cancelled the prompt; cbb then exits
 /// with CANCELLED_EXIT, and the apps say nothing.
-pub const CANCELLED: &str = "the confirmation was cancelled";
+pub const CANCELLED: &str = cbb_core::en!("the confirmation was cancelled");
 /// What the service says when nothing here confirms an admin action for
 /// this user (no polkit, no prompt in the session, a user who may not);
 /// cbb then exits with NEED_ADMIN_EXIT, and the apps run it as the
@@ -50,13 +66,14 @@ pub const RIGHT_KEPT: &str = "tools.cbb.admin";
 pub const RIGHT_EACH: &str = "tools.cbb.admin.each";
 
 /// The operations confirmed each time: making a group, leaving it, taking
-/// it over or handing it on, recovering its root, making a device an admin,
+/// it over or handing it on, recovering its root, making a device an admin
+/// or taking its admin rights back,
 /// the settings that decide who may hold the group, and what lets another
 /// device in for good or sends this device's copies elsewhere: admitting a
 /// device here or by an invitation, joining a group, a hub and sync away
 /// from home, taking remote pastes, and pairing a Bluetooth keyboard or a
 /// TV's remote, which type what the group sends.
-pub const EACH_TIME: [&str; 16] = [
+pub const EACH_TIME: [&str; 18] = [
     op::NEW,
     op::LEAVE,
     op::TAKE_OVER,
@@ -65,12 +82,14 @@ pub const EACH_TIME: [&str; 16] = [
     op::KEY_LEVEL,
     op::TAKEOVER_DELAY,
     op::MAKE_ADMIN,
+    op::TAKE_ADMIN,
     "pair",
     "join",
     "invite",
     "away",
     "hubs",
     "paste_receive",
+    "hub_allow",
     "keyboard",
     "remote",
 ];
@@ -169,7 +188,7 @@ pub fn action(h: &Header) -> String {
 pub fn action_fits(h: &Header) -> Result<()> {
     for part in [&h.device, &h.name, &h.new_name, &h.value] {
         if part.len() > 64 {
-            return Err(Error::msg("the request names something longer than a prompt shows whole"));
+            return Err(Error::msg(cbb_core::en!("the request names something longer than a prompt shows whole")));
         }
     }
     Ok(())
@@ -224,7 +243,8 @@ const FIRST_PAUSE: std::time::Duration = std::time::Duration::from_secs(5);
 const LONGEST_PAUSE: std::time::Duration = std::time::Duration::from_secs(300);
 
 /// What the service says while a user's prompt waits, or pauses.
-pub const BUSY: &str = "another confirmation is waiting, or one was just cancelled; try again in a moment";
+pub const BUSY: &str =
+    cbb_core::en!("another confirmation is waiting, or one was just cancelled; try again in a moment");
 
 impl Default for Pace {
     fn default() -> Self {
@@ -273,7 +293,7 @@ impl Pace {
 /// Marks the prompts for the catalogs, which take what tr! names
 /// (l10n.rs, catalogs_are_complete).
 #[cfg(test)]
-fn _catalog_marks() -> [&'static str; 18] {
+fn _catalog_marks() -> [&'static str; 20] {
     [
         tr!("Confirm a change to your CBB group."),
         tr!("Confirm an important change to your CBB group: it cannot be undone."),
@@ -285,12 +305,14 @@ fn _catalog_marks() -> [&'static str; 18] {
         tr!("CBB: change where the group's devices must keep their keys."),
         tr!("CBB: change how long a takeover of the group waits."),
         tr!("CBB: make a device an admin of the group."),
+        tr!("CBB: take a device's admin rights back."),
         tr!("CBB: admit a new device to the group."),
         tr!("CBB: join this computer to a group."),
         tr!("CBB: admit new devices to the group by an invitation."),
         tr!("CBB: change sync away from home."),
         tr!("CBB: change the group's hubs."),
         tr!("CBB: change which devices may paste on this computer."),
+        tr!("CBB: change whether admins may make this computer a hub."),
         tr!("CBB: change this computer's Bluetooth keyboard."),
         tr!("CBB: change the TVs this computer is a remote of."),
     ]
@@ -322,12 +344,14 @@ pub fn op_prompt(op: &str) -> Option<&'static str> {
         op::KEY_LEVEL => "CBB: change where the group's devices must keep their keys.",
         op::TAKEOVER_DELAY => "CBB: change how long a takeover of the group waits.",
         op::MAKE_ADMIN => "CBB: make a device an admin of the group.",
+        op::TAKE_ADMIN => "CBB: take a device's admin rights back.",
         "pair" => "CBB: admit a new device to the group.",
         "join" => "CBB: join this computer to a group.",
         "invite" => "CBB: admit new devices to the group by an invitation.",
         "away" => "CBB: change sync away from home.",
         "hubs" => "CBB: change the group's hubs.",
         "paste_receive" => "CBB: change which devices may paste on this computer.",
+        "hub_allow" => "CBB: change whether admins may make this computer a hub.",
         "keyboard" => "CBB: change this computer's Bluetooth keyboard.",
         "remote" => "CBB: change the TVs this computer is a remote of.",
         _ => return None,
@@ -445,12 +469,12 @@ pub fn setup_cli(args: &[String]) -> Result<()> {
     let user = match args {
         [] => "cbb".to_string(),
         [u] if !u.is_empty() && u.chars().all(|c| c.is_ascii_alphanumeric() || "_-.".contains(c)) => u.clone(),
-        _ => return Err(Error::msg("usage: cbb confirm-setup [USER]")),
+        _ => return Err(Error::msg(cbb_core::en!("usage: cbb confirm-setup [USER]"))),
     };
     // SAFETY: geteuid has no preconditions and cannot fail.
     #[cfg(unix)]
     if unsafe { libc::geteuid() } != 0 {
-        return Err(Error::msg("cbb confirm-setup writes the system's settings, so it runs as root"));
+        return Err(Error::msg(cbb_core::en!("cbb confirm-setup writes the system's settings, so it runs as root")));
     }
     #[cfg(target_os = "linux")]
     return linux::install(std::path::Path::new(linux::ACTIONS_DIR), &user);
@@ -486,7 +510,7 @@ pub fn prepare(h: &mut Header, payload: &[u8], ask: &dyn Fn(Header) -> Result<He
     #[cfg(target_os = "linux")]
     {
         h.auth = linux::start_time(std::process::id() as i32)
-            .ok_or_else(|| Error::msg("cannot read when cbb started").context(UNAVAILABLE))?
+            .ok_or_else(|| Error::msg(cbb_core::en!("cannot read when cbb started")).context(UNAVAILABLE))?
             .to_string();
     }
     Ok(())
@@ -500,7 +524,11 @@ pub fn register_cli(args: &[String], request: &dyn Fn(Header) -> Result<Header>)
     let (sid, key) = match args {
         [flag, sid] if flag == "-remove" => (sid, String::new()),
         [sid, key] if !key.is_empty() && !sid.starts_with('-') => (sid, key.clone()),
-        _ => return Err(Error::msg("usage: cbb confirm-key SID KEY\n       cbb confirm-key -remove SID")),
+        _ => {
+            return Err(Error::msg(cbb_core::en!(
+                "usage: cbb confirm-key SID KEY\n       cbb confirm-key -remove SID"
+            )));
+        }
     };
     request(Header { op: OP_REGISTER.into(), name: sid.clone(), value: key, ..Default::default() })?;
     Ok(())
@@ -525,7 +553,7 @@ pub fn challenge_request(h: &Header, payload: &[u8]) -> Header {
 /// The request a challenge request c is for, and its payload's SHA-256.
 #[cfg_attr(not(all(windows, feature = "tunnel")), allow(dead_code))]
 pub fn challenged(c: &Header) -> Result<(Header, [u8; 32])> {
-    let bad = || Error::msg("the confirm request names no request");
+    let bad = || Error::msg(cbb_core::en!("the confirm request names no request"));
     let h: Header = serde_json::from_str(&c.value).map_err(|_| bad())?;
     if c.name.len() != 64 || !c.name.is_ascii() {
         return Err(bad());
@@ -657,10 +685,10 @@ mod linux {
         let path = dir.join(FILE);
         let want = super::polkit_policy(owner);
         let tmp = dir.join(format!(".{FILE}.{}", std::process::id()));
-        std::fs::write(&tmp, &want).context(format!("cannot write {}", tmp.display()))?;
+        std::fs::write(&tmp, &want).context(cbb_core::en!("cannot write {}", tmp.display()))?;
         std::fs::rename(&tmp, &path).map_err(|e| {
             let _ = std::fs::remove_file(&tmp);
-            Error::msg(format!("cannot move the actions to {}: {e}", path.display()))
+            Error::msg(cbb_core::en!("cannot move the actions to {}: {}", path.display(), e))
         })
     }
 
@@ -676,7 +704,9 @@ mod linux {
     pub fn check(conn: &UnixStream, h: &super::Header, accepted: u64) -> Result<()> {
         let Some((pid, uid)) = peer(conn) else { return Err(Error::msg(UNAVAILABLE)) };
         let Some(start) = h.auth.parse::<u64>().ok().filter(|&s| s > 0 && s <= accepted) else {
-            return Err(Error::msg("the request did not say when its process started").context(UNAVAILABLE));
+            return Err(
+                Error::msg(cbb_core::en!("the request did not say when its process started")).context(UNAVAILABLE)
+            );
         };
         let action = super::right(&h.op);
         // An everyday change within KEEP_SECS of the user's last one that
@@ -694,7 +724,7 @@ mod linux {
             .output()
         {
             Ok(o) => o,
-            Err(e) => return Err(Error::msg(format!("pkcheck: {e}")).context(UNAVAILABLE)),
+            Err(e) => return Err(Error::msg(cbb_core::en!("pkcheck: {}", e)).context(UNAVAILABLE)),
         };
         verdict(out.status.code(), &String::from_utf8_lossy(&out.stderr))?;
         if keep {
@@ -767,7 +797,8 @@ mod linux {
         match code {
             Some(0) => Ok(()),
             Some(3) => Err(Error::msg(CANCELLED)),
-            _ => Err(Error::msg(format!("pkcheck exited with {code:?}: {}", stderr.trim())).context(UNAVAILABLE)),
+            _ => Err(Error::msg(cbb_core::en!("pkcheck exited with {}: {}", format!("{:?}", code), stderr.trim()))
+                .context(UNAVAILABLE)),
         }
     }
 
@@ -809,7 +840,7 @@ mod mac {
 
     use base64::Engine as _;
 
-    use super::{CANCELLED, KEEP_SECS, RIGHT_KEPT, UNAVAILABLE};
+    use super::{CANCELLED, UNAVAILABLE};
     use crate::error::{Error, Result};
     use crate::sekey::CFDictionaryCallBacks;
 
@@ -906,14 +937,14 @@ mod mac {
     impl Owned {
         fn keep(&mut self, cf: CFTypeRef) -> Result<CFTypeRef> {
             if cf.is_null() {
-                return Err(Error::msg("Core Foundation could not make an object"));
+                return Err(Error::msg(cbb_core::en!("Core Foundation could not make an object")));
             }
             self.0.push(cf);
             Ok(cf)
         }
 
         fn string(&mut self, s: &str) -> Result<CFStringRef> {
-            let c = CString::new(s).map_err(|_| Error::msg("a text with a NUL"))?;
+            let c = CString::new(s).map_err(|_| Error::msg(cbb_core::en!("a text with a NUL")))?;
             // SAFETY: c is a NUL-terminated UTF-8 string that outlives the call.
             let cf = unsafe { CFStringCreateWithCString(std::ptr::null(), c.as_ptr(), K_CF_STRING_ENCODING_UTF8) };
             self.keep(cf)
@@ -949,7 +980,7 @@ mod mac {
 
     /// Writes the rights to the authorization database (system_rights): an
     /// administrator of this Mac (Touch ID where the Mac has it, else the
-    /// password), for five minutes in the user's session, or each time, one
+    /// password), for KEEP_SECS in the user's session, or each time, one
     /// right for each operation confirmed each time. Only root writes
     /// them: for anyone else, changing a right asks for a password that a
     /// service has no screen to show, and the call would wait for ever.
@@ -963,14 +994,14 @@ mod mac {
         // may change the rights.
         let st = unsafe { AuthorizationCreate(std::ptr::null(), std::ptr::null(), 0, &mut auth) };
         if st != 0 {
-            return Err(Error::msg(format!("AuthorizationCreate: {st}")));
+            return Err(Error::msg(cbb_core::en!("AuthorizationCreate: {}", st)));
         }
         let res = (|| {
             for right in super::system_rights() {
                 let right = right.as_str();
                 let mut o = Owned(Vec::new());
-                let keep = right == RIGHT_KEPT;
-                let timeout: i32 = if keep { KEEP_SECS as i32 } else { 0 };
+                let (keep, secs) = super::right_rule(right);
+                let timeout = secs as i32;
                 let mut prompts = Vec::new();
                 for (lang, text) in super::right_prompts(right) {
                     prompts.push((o.string(lang)?, o.string(text)?));
@@ -998,14 +1029,14 @@ mod mac {
                     keyed.push((o.string(k)?, v));
                 }
                 let def = o.dict(&keyed)?;
-                let name = CString::new(right).map_err(|_| Error::msg("a right with a NUL"))?;
+                let name = CString::new(right).map_err(|_| Error::msg(cbb_core::en!("a right with a NUL")))?;
                 let key = o.string(super::right_prompts(right)[0].1)?;
                 // SAFETY: every argument is a live object or null where the
                 // API takes null (no bundle, no table).
                 let st =
                     unsafe { AuthorizationRightSet(auth, name.as_ptr(), def, key, std::ptr::null(), std::ptr::null()) };
                 if st != 0 {
-                    return Err(Error::msg(format!("AuthorizationRightSet {right}: {st}")));
+                    return Err(Error::msg(cbb_core::en!("AuthorizationRightSet {}: {}", right, st)));
                 }
             }
             Ok(())
@@ -1024,7 +1055,7 @@ mod mac {
         match st {
             0 => Ok(()),
             ERR_CANCELED => Err(Error::msg(CANCELLED)),
-            ERR_DENIED => Err(Error::msg(format!("{what}: denied ({st})")).context(UNAVAILABLE)),
+            ERR_DENIED => Err(Error::msg(cbb_core::en!("{}: denied ({})", what, st)).context(UNAVAILABLE)),
             _ => Err(Error::msg(format!("{what}: {st}")).context(UNAVAILABLE)),
         }
     }
@@ -1040,7 +1071,7 @@ mod mac {
             unsafe { AuthorizationCreate(std::ptr::null(), std::ptr::null(), 0, &mut auth) },
             "AuthorizationCreate",
         )?;
-        let name = CString::new(right).map_err(|_| Error::msg("a right with a NUL"))?;
+        let name = CString::new(right).map_err(|_| Error::msg(cbb_core::en!("a right with a NUL")))?;
         let mut item =
             AuthorizationItem { name: std::ptr::null(), value_length: 0, value: std::ptr::null_mut(), flags: 0 };
         let rights = rights_of(&name, &mut item);
@@ -1092,11 +1123,10 @@ mod mac {
     /// shows no prompt of its own (it has no screen): a right whose five
     /// minutes passed meanwhile is refused, and cbb asks again.
     pub fn check(auth: &str, right: &str) -> Result<()> {
-        let name = CString::new(right).map_err(|_| Error::msg("a right with a NUL"))?;
+        let name = CString::new(right).map_err(|_| Error::msg(cbb_core::en!("a right with a NUL")))?;
         if !defined(&name) {
-            return Err(
-                Error::msg(format!("the right {right} is not set up; run sudo cbb confirm-setup")).context(UNAVAILABLE)
-            );
+            return Err(Error::msg(cbb_core::en!("the right {} is not set up; run sudo cbb confirm-setup", right))
+                .context(UNAVAILABLE));
         }
         let bytes = base64::engine::general_purpose::STANDARD
             .decode(auth)
@@ -1231,7 +1261,7 @@ mod win {
                 return Err(Error::msg(CANCELLED));
             }
             let mut nonce = vec![0u8; 32];
-            getrandom::fill(&mut nonce).map_err(|e| Error::msg(format!("no random numbers: {e}")))?;
+            getrandom::fill(&mut nonce).map_err(|e| Error::msg(cbb_core::en!("no random numbers: {}", e)))?;
             with(|st| {
                 st.challenges.retain(|c| c.4.elapsed() < CHALLENGE_TIME);
                 if st.challenges.len() >= MAX_CHALLENGES {
@@ -1280,7 +1310,7 @@ mod win {
             )
         };
         if ok == 0 {
-            return Err(Error::msg(format!("cannot show the message: {}", std::io::Error::last_os_error()))
+            return Err(Error::msg(cbb_core::en!("cannot show the message: {}", std::io::Error::last_os_error()))
                 .context(UNAVAILABLE));
         }
         Ok(answer == IDOK)
@@ -1303,7 +1333,7 @@ mod win {
                 }
                 Ok(())
             });
-            return Err(Error::msg("this user is no administrator of this PC").context(UNAVAILABLE));
+            return Err(Error::msg(cbb_core::en!("this user is no administrator of this PC")).context(UNAVAILABLE));
         }
         with(|st| {
             if kept(st, &sid, &h.op) {
@@ -1325,12 +1355,14 @@ mod win {
                         && c.3 == super::confirmed(h, &cbb_core::bytes::sha256(payload))
                         && c.4.elapsed() < CHALLENGE_TIME
                 })
-                .ok_or_else(|| Error::msg("the confirmation came too late or for another action; try again"))?;
+                .ok_or_else(|| {
+                    Error::msg(cbb_core::en!("the confirmation came too late or for another action; try again"))
+                })?;
             st.challenges.remove(at);
             let key =
                 keys(&st.dir).get(&sid).and_then(|k| b64.decode(k).ok()).ok_or_else(|| Error::msg(UNAVAILABLE))?;
             if !cbb_core::tls::web::verify_rsa_pkcs1_sha256(&key, &super::hello_message(h, payload, &challenge), &sig) {
-                return Err(Error::msg("the Windows Hello signature does not match this user's key"));
+                return Err(Error::msg(cbb_core::en!("the Windows Hello signature does not match this user's key")));
             }
             if super::right(&h.op) == RIGHT_KEPT {
                 st.kept.insert(sid.clone(), Instant::now() + Duration::from_secs(KEEP_SECS.into()));
@@ -1340,7 +1372,7 @@ mod win {
     }
 
     fn save(dir: &Path, all: &HashMap<String, String>) -> Result<()> {
-        let data = serde_json::to_vec_pretty(all).map_err(|e| Error::with("encoding the keys", e))?;
+        let data = serde_json::to_vec_pretty(all).map_err(|e| Error::with(cbb_core::en!("encoding the keys"), e))?;
         crate::files::write_atomic(&dir.join(FILE), &data, 0o600)
     }
 
@@ -1348,7 +1380,7 @@ mod win {
     /// with no key removes the user's.
     pub fn register(h: &Header) -> Result<Message> {
         if !h.name.starts_with("S-1-") || h.name.len() > 200 {
-            return Err(Error::msg("cbb confirm-key takes the user's SID"));
+            return Err(Error::msg(cbb_core::en!("cbb confirm-key takes the user's SID")));
         }
         if h.value.is_empty() {
             with(|st| {
@@ -1365,11 +1397,13 @@ mod win {
             .decode(&h.value)
             .ok()
             .filter(|k| cbb_core::tls::web::rsa_public_key_ok(k))
-            .ok_or_else(|| Error::msg("cbb confirm-key takes an RSA key of 2048 bits or more, in base64"))?;
+            .ok_or_else(|| {
+                Error::msg(cbb_core::en!("cbb confirm-key takes an RSA key of 2048 bits or more, in base64"))
+            })?;
         // Only an administrator's key confirms an admin action, as an
         // administrator's password does on a Mac and polkit on Linux.
         if !administrator(&h.name) {
-            return Err(Error::msg("only an administrator of this PC confirms admin actions of CBB"));
+            return Err(Error::msg(cbb_core::en!("only an administrator of this PC confirms admin actions of CBB")));
         }
         with(|st| {
             let mut all = keys(&st.dir);
@@ -1467,8 +1501,9 @@ mod win {
                 "kept" => return Ok(()),
                 "sign" => {
                     let b64 = &base64::engine::general_purpose::STANDARD;
-                    let nonce =
-                        b64.decode(&a.value).map_err(|_| Error::msg("the service's challenge is not base64"))?;
+                    let nonce = b64
+                        .decode(&a.value)
+                        .map_err(|_| Error::msg(cbb_core::en!("the service's challenge is not base64")))?;
                     match sign(&super::hello_message(h, payload, &nonce))? {
                         Some(sig) => {
                             h.auth = format!("{}.{}", a.value, b64.encode(sig));
@@ -1492,12 +1527,12 @@ mod win {
         match s {
             KeyCredentialStatus::Success => Ok(()),
             KeyCredentialStatus::UserCanceled => Err(Error::msg(CANCELLED)),
-            other => Err(Error::msg(format!("Windows Hello: status {}", other.0)).context(UNAVAILABLE)),
+            other => Err(Error::msg(cbb_core::en!("Windows Hello: status {}", other.0)).context(UNAVAILABLE)),
         }
     }
 
     fn win(e: windows::core::Error) -> Error {
-        Error::msg(format!("Windows Hello: {e}")).context(UNAVAILABLE)
+        Error::msg(cbb_core::en!("Windows Hello: {}", e)).context(UNAVAILABLE)
     }
 
     fn bytes(b: &IBuffer) -> Result<Vec<u8>> {
@@ -1510,7 +1545,7 @@ mod win {
     /// returns its public key (PKCS #1).
     fn create() -> Result<Vec<u8>> {
         if !KeyCredentialManager::IsSupportedAsync().map_err(win)?.join().map_err(win)? {
-            return Err(Error::msg("Windows Hello is not set up for this user").context(UNAVAILABLE));
+            return Err(Error::msg(cbb_core::en!("Windows Hello is not set up for this user")).context(UNAVAILABLE));
         }
         let r = KeyCredentialManager::RequestCreateAsync(
             &HSTRING::from(KEY_NAME),
@@ -1545,8 +1580,8 @@ mod win {
         use windows_sys::Win32::System::Threading::{GetExitCodeProcess, INFINITE, WaitForSingleObject};
         use windows_sys::Win32::UI::Shell::{SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW};
         use windows_sys::Win32::UI::WindowsAndMessaging::SW_HIDE;
-        let sid = crate::peer::own_sid().ok_or_else(|| Error::msg("cannot read this user's SID"))?;
-        let exe = std::env::current_exe().context("cannot find cbb itself")?;
+        let sid = crate::peer::own_sid().ok_or_else(|| Error::msg(cbb_core::en!("cannot read this user's SID")))?;
+        let exe = std::env::current_exe().context(cbb_core::en!("cannot find cbb itself"))?;
         let wide = |s: &str| s.encode_utf16().chain(std::iter::once(0)).collect::<Vec<u16>>();
         let file = wide(&exe.to_string_lossy());
         let params = wide(&format!("confirm-key {sid} {}", base64::engine::general_purpose::STANDARD.encode(key)));
@@ -1567,14 +1602,16 @@ mod win {
                 if e.raw_os_error() == Some(ERROR_CANCELLED as i32) {
                     return Err(Error::msg(CANCELLED));
                 }
-                return Err(Error::msg(format!("cannot run cbb as the administrator: {e}")).context(UNAVAILABLE));
+                return Err(
+                    Error::msg(cbb_core::en!("cannot run cbb as the administrator: {}", e)).context(UNAVAILABLE)
+                );
             }
             let mut code = 1u32;
             let waited = WaitForSingleObject(info.hProcess, INFINITE) == WAIT_OBJECT_0;
             let read = GetExitCodeProcess(info.hProcess, &mut code) != 0;
             CloseHandle(info.hProcess);
             if !(waited && read && code == 0) {
-                return Err(Error::msg(format!("cbb confirm-key exited with {code}")).context(UNAVAILABLE));
+                return Err(Error::msg(cbb_core::en!("cbb confirm-key exited with {}", code)).context(UNAVAILABLE));
             }
         }
         Ok(())
@@ -1672,6 +1709,7 @@ mod tests {
             "away",
             "hubs",
             "paste_receive",
+            "hub_allow",
             "keyboard",
             "remote",
         ] {
@@ -1904,6 +1942,19 @@ mod tests {
         assert!(!linux::kept(other, t), "another user's confirmation");
         assert!(!linux::kept(uid, t + s(KEEP_SECS.into())), "past its seconds");
         assert_eq!(KEEP_SECS, 30);
+    }
+
+    /// A Mac's everyday right is shared for KEEP_SECS; every right of an
+    /// action confirmed each time stays in its own authorization only, and
+    /// long enough for the service's check, which comes after the prompt.
+    #[test]
+    fn mac_rights_last_until_the_service_checks_them() {
+        assert_eq!(right_rule(RIGHT_KEPT), (true, KEEP_SECS));
+        for right in system_rights().iter().filter(|r| r.as_str() != RIGHT_KEPT) {
+            let (shared, secs) = right_rule(right);
+            assert!(!shared, "{right} is shared");
+            assert!(secs > 0 && secs < KEEP_SECS, "{right} lasts {secs} s");
+        }
     }
 
     #[cfg(target_os = "linux")]

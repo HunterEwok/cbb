@@ -24,14 +24,14 @@ fn msg(ty: u64, mut fields: Vec<(u16, Value<'_>)>) -> Vec<u8> {
 }
 
 fn read<'a>(body: &'a [u8], what: &str) -> Result<(u64, Value<'a>)> {
-    let (ty, v, _) =
-        cbb_core::msg::read_noted(body).map_err(|r| Error::msg(format!("the {what}'s message breaks {r}")))?;
+    let (ty, v, _) = cbb_core::msg::read_noted(body)
+        .map_err(|r| Error::msg(cbb_core::en!("the {}'s message breaks {}", what, r)))?;
     Ok((ty, v))
 }
 
 fn refused(v: &Value<'_>) -> Error {
     let why = v.get(2).and_then(Value::as_text).unwrap_or("no reason");
-    Error::msg(format!("the forwarder refused the registration: {why}"))
+    Error::msg(cbb_core::en!("the forwarder refused the registration: {}", why))
 }
 
 /// The forwarder's challenge: its ephemeral X25519 key.
@@ -46,12 +46,12 @@ pub fn read_challenge(body: &[u8]) -> Result<[u8; 32]> {
     match ty {
         t::T_FWD_CHALLENGE => {}
         t::T_FWD_ERROR => return Err(refused(&v)),
-        _ => return Err(Error::msg("registering with the forwarder: not its challenge")),
+        _ => return Err(Error::msg(cbb_core::en!("registering with the forwarder: not its challenge"))),
     }
     v.get(2)
         .and_then(Value::as_bytes)
         .and_then(|b| <[u8; 32]>::try_from(b).ok())
-        .ok_or_else(|| Error::msg("registering with the forwarder: a bad challenge"))
+        .ok_or_else(|| Error::msg(cbb_core::en!("registering with the forwarder: a bad challenge")))
 }
 
 /// What a hub registers with: its WireGuard key and the proof that it
@@ -88,11 +88,13 @@ impl Register {
     pub fn read(body: &[u8]) -> Result<Register> {
         let (ty, v) = read(body, "hub")?;
         if ty != t::T_FWD_REGISTER {
-            return Err(Error::msg("not a registration"));
+            return Err(Error::msg(cbb_core::en!("not a registration")));
         }
         let key = v.get(2).and_then(|k| Key::from_value(k).ok()).and_then(|k| <[u8; 32]>::try_from(k.public).ok());
         let proof = v.get(3).and_then(Value::as_bytes).and_then(|b| <[u8; 32]>::try_from(b).ok());
-        let (Some(key), Some(proof)) = (key, proof) else { return Err(Error::msg("a registration without its key")) };
+        let (Some(key), Some(proof)) = (key, proof) else {
+            return Err(Error::msg(cbb_core::en!("a registration without its key")));
+        };
         Ok(Register {
             key,
             proof,
@@ -150,12 +152,12 @@ impl Registered {
         match ty {
             t::T_FWD_REGISTERED => {}
             t::T_FWD_ERROR => return Err(refused(&v)),
-            _ => return Err(Error::msg("registering with the forwarder: not its answer")),
+            _ => return Err(Error::msg(cbb_core::en!("registering with the forwarder: not its answer"))),
         }
         let id = v.get(2).and_then(Value::as_uint).unwrap_or(0);
         let mask = v.get(3).and_then(Value::as_bytes).and_then(|b| <[u8; 32]>::try_from(b).ok());
         let Some(mask) = mask else {
-            return Err(Error::msg("registering with the forwarder: no key for the hellos' mask"));
+            return Err(Error::msg(cbb_core::en!("registering with the forwarder: no key for the hellos' mask")));
         };
         let vless = v.get(4).and_then(|w| {
             Some(Way {

@@ -91,7 +91,7 @@ func TestObfuscatedTunnel(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	got, err := roundTrip(ctx, c)
 	cancel()
@@ -126,7 +126,7 @@ func TestObfuscatedPacketsHideWireGuard(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer relay.Close()
+	defer func() { _ = relay.Close() }()
 	var (
 		mu      sync.Mutex
 		packets [][]byte
@@ -146,12 +146,12 @@ func TestObfuscatedPacketsHideWireGuard(t *testing.T) {
 			mu.Unlock()
 			if from.AddrPort() == hubEP.AddrPort() {
 				if client != nil {
-					relay.WriteToUDP(p, client)
+					_, _ = relay.WriteToUDP(p, client)
 				}
 				continue
 			}
 			client = from
-			relay.WriteToUDP(p, hubEP)
+			_, _ = relay.WriteToUDP(p, hubEP)
 		}
 	}()
 
@@ -162,7 +162,7 @@ func TestObfuscatedPacketsHideWireGuard(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	if _, err := roundTrip(ctx, c); err != nil {

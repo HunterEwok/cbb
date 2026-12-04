@@ -99,10 +99,24 @@ android {
     }
 
     buildTypes {
+        // R8, shrinking only (proguard-rules.pro, docs/apps.md, "Shrinking"). A debug build
+        // shrinks too with -Pcbb.shrink, so that the instrumented tests (the emulator's job,
+        // tools/bench's phone suite) run on the code a release ships.
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
             vcsInfo.include = false
+        }
+        debug {
+            isMinifyEnabled = providers.gradleProperty("cbb.shrink").isPresent
+            // proguard-tests.pro: what the test APK takes from the app's (it carries no copy
+            // of a library the app has), so the shrunk app must keep it for the tests.
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+                "proguard-tests.pro",
+            )
         }
     }
 
@@ -189,8 +203,6 @@ dependencies {
     // The same JNA as a jar for the unit tests on the host: the aar has only Android's libraries.
     testImplementation("net.java.dev.jna:jna:5.19.1")
     implementation(project(":shared"))
-    // The kit's TLS: Conscrypt bundled, for TLS 1.3 with the exporter on every Android version.
-    implementation("org.conscrypt:conscrypt-android:2.10.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
     // The full and play builds (src/full/kotlin): the Wear OS watch (../wear) through the

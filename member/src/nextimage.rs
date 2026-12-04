@@ -86,10 +86,10 @@ pub fn decode(kind: &str, data: &[u8]) -> Result<Rgb> {
     let img = match kind {
         "image/png" => decode_png(data)?,
         "image/jpeg" => decode_jpeg(data)?,
-        _ => return Err(Error::msg(format!("the Next shows PNG and JPEG images, not {kind}"))),
+        _ => return Err(Error::msg(cbb_core::en!("the Next shows PNG and JPEG images, not {}", kind))),
     };
     if img.width == 0 || img.height == 0 {
-        return Err(Error::msg("the image is empty"));
+        return Err(Error::msg(cbb_core::en!("the image is empty")));
     }
     Ok(img)
 }
@@ -97,21 +97,21 @@ pub fn decode(kind: &str, data: &[u8]) -> Result<Rgb> {
 fn decode_png(data: &[u8]) -> Result<Rgb> {
     let mut d = png::Decoder::new(Cursor::new(data));
     d.set_transformations(png::Transformations::normalize_to_color8());
-    let mut r = d.read_info().map_err(|e| Error::with("the PNG image is damaged", e))?;
+    let mut r = d.read_info().map_err(|e| Error::with(cbb_core::en!("the PNG image is damaged"), e))?;
     let (w, h) = (r.info().width as usize, r.info().height as usize);
     if w > MAX_SIDE || h > MAX_SIDE {
-        return Err(Error::msg(format!("the image is too large ({w}×{h})")));
+        return Err(Error::msg(cbb_core::en!("the image is too large ({}×{})", w, h)));
     }
-    let size = r.output_buffer_size().ok_or_else(|| Error::msg("the PNG image is too large"))?;
+    let size = r.output_buffer_size().ok_or_else(|| Error::msg(cbb_core::en!("the PNG image is too large")))?;
     let mut buf = vec![0; size];
-    let info = r.next_frame(&mut buf).map_err(|e| Error::with("the PNG image is damaged", e))?;
+    let info = r.next_frame(&mut buf).map_err(|e| Error::with(cbb_core::en!("the PNG image is damaged"), e))?;
     let (ct, _) = r.output_color_type();
     let n = match ct {
         png::ColorType::Grayscale => 1,
         png::ColorType::GrayscaleAlpha => 2,
         png::ColorType::Rgb => 3,
         png::ColorType::Rgba => 4,
-        png::ColorType::Indexed => return Err(Error::msg("the PNG image's palette did not expand")),
+        png::ColorType::Indexed => return Err(Error::msg(cbb_core::en!("the PNG image's palette did not expand"))),
     };
     let line = info.line_size;
     let mut pixels = Vec::with_capacity(w * h);
@@ -139,10 +139,10 @@ fn decode_jpeg(data: &[u8]) -> Result<Rgb> {
         .set_max_height(MAX_SIDE)
         .jpeg_set_out_colorspace(ColorSpace::RGB);
     let mut d = zune_jpeg::JpegDecoder::new_with_options(Cursor::new(data), opts);
-    let buf = d.decode().map_err(|e| Error::msg(format!("the JPEG image is damaged: {e:?}")))?;
-    let (w, h) = d.dimensions().ok_or_else(|| Error::msg("the JPEG image is damaged"))?;
+    let buf = d.decode().map_err(|e| Error::msg(cbb_core::en!("the JPEG image is damaged: {}", format!("{:?}", e))))?;
+    let (w, h) = d.dimensions().ok_or_else(|| Error::msg(cbb_core::en!("the JPEG image is damaged")))?;
     if buf.len() < w * h * 3 {
-        return Err(Error::msg("the JPEG image is damaged"));
+        return Err(Error::msg(cbb_core::en!("the JPEG image is damaged")));
     }
     let pixels = buf.as_chunks::<3>().0.iter().take(w * h).copied().collect();
     Ok(Rgb { width: w, height: h, pixels })

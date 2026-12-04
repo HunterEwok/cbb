@@ -88,7 +88,7 @@ pub fn mkdir_private(dir: &Path) -> Result<()> {
         use std::os::unix::fs::DirBuilderExt;
         b.mode(0o700);
     }
-    b.create(dir).context(format!("cannot make {}", dir.display()))
+    b.create(dir).context(cbb_core::en!("cannot make {}", dir.display()))
 }
 
 /// Stops the process pid at once.
@@ -404,9 +404,9 @@ pub fn run_as(name: &str) -> Result<()> {
     use crate::error::Error;
     use std::ffi::{CStr, CString};
     if !is_root() {
-        return Err(Error::msg("-user needs root"));
+        return Err(Error::msg(cbb_core::en!("-user needs root")));
     }
-    let cname = CString::new(name).map_err(|_| Error::msg("-user names no user"))?;
+    let cname = CString::new(name).map_err(|_| Error::msg(cbb_core::en!("-user names no user")))?;
     // SAFETY: an all-zero passwd is valid for getpwnam_r to fill.
     let mut pw: libc::passwd = unsafe { std::mem::zeroed() };
     let mut buf = vec![0 as libc::c_char; 16 * 1024];
@@ -414,7 +414,7 @@ pub fn run_as(name: &str) -> Result<()> {
     // SAFETY: pw, buf and found are valid, and buf's length is given.
     let rc = unsafe { libc::getpwnam_r(cname.as_ptr(), &mut pw, buf.as_mut_ptr(), buf.len(), &mut found) };
     if rc != 0 || found.is_null() {
-        return Err(Error::msg(format!("no user {name:?}")));
+        return Err(Error::msg(cbb_core::en!("no user {}", format!("{:?}", name))));
     }
     let (uid, gid) = (pw.pw_uid, pw.pw_gid);
     // SAFETY: pw_dir points into buf, a string the call ended with a zero.
@@ -430,16 +430,24 @@ pub fn run_as(name: &str) -> Result<()> {
     // SAFETY: plain system calls with valid arguments.
     unsafe {
         if libc::setgroups(groups.len() as _, groups.as_ptr()) != 0 {
-            return Err(Error::msg(format!("setting the groups of {name}: {}", std::io::Error::last_os_error())));
+            return Err(Error::msg(cbb_core::en!(
+                "setting the groups of {}: {}",
+                name,
+                std::io::Error::last_os_error()
+            )));
         }
         if libc::setgid(gid) != 0 {
-            return Err(Error::msg(format!("setting the group of {name}: {}", std::io::Error::last_os_error())));
+            return Err(Error::msg(cbb_core::en!(
+                "setting the group of {}: {}",
+                name,
+                std::io::Error::last_os_error()
+            )));
         }
         if libc::setuid(uid) != 0 {
-            return Err(Error::msg(format!("becoming {name}: {}", std::io::Error::last_os_error())));
+            return Err(Error::msg(cbb_core::en!("becoming {}: {}", name, std::io::Error::last_os_error())));
         }
         if libc::setuid(0) == 0 {
-            return Err(Error::msg(format!("root came back after becoming {name}")));
+            return Err(Error::msg(cbb_core::en!("root came back after becoming {}", name)));
         }
         // SAFETY: the service has started no thread that reads the
         // environment yet (the mDNS daemon's does not).
@@ -454,7 +462,7 @@ pub fn run_as(name: &str) -> Result<()> {
 /// script passes -user.
 #[cfg(not(any(target_os = "linux", target_os = "freebsd")))]
 pub fn run_as(_name: &str) -> Result<()> {
-    Err(crate::error::Error::msg("-user is for FreeBSD and Linux"))
+    Err(crate::error::Error::msg(cbb_core::en!("-user is for FreeBSD and Linux")))
 }
 
 /// Turns the terminal's echo off while it lives, so that what the user

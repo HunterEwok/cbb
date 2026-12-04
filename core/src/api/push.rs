@@ -275,7 +275,7 @@ impl crate::identity::ExternalKey for Pkcs8Signer {
     fn sign_digest(&self, digest: &[u8; 32]) -> crate::error::Result<Vec<u8>> {
         use p256::ecdsa::signature::hazmat::PrehashSigner as _;
         let sig: p256::ecdsa::Signature =
-            self.0.sign_prehash(digest).map_err(|_| Error::msg("The send key cannot sign."))?;
+            self.0.sign_prehash(digest).map_err(|_| Error::msg(crate::en!("The send key cannot sign.")))?;
         Ok(sig.to_der().as_bytes().to_vec())
     }
 }
@@ -290,7 +290,7 @@ impl crate::identity::ExternalKey for NoSigner {
         Vec::new()
     }
     fn sign_digest(&self, _: &[u8; 32]) -> crate::error::Result<Vec<u8>> {
-        Err(Error::msg("The notification extension signs nothing."))
+        Err(Error::msg(crate::en!("The notification extension signs nothing.")))
     }
 }
 
@@ -305,10 +305,10 @@ impl KeyStore for Opener {
         Vec::new()
     }
     fn put(&mut self, _: Epoch, _: [u8; 32]) -> crate::error::Result<()> {
-        Err(Error::msg("The notification extension keeps no key."))
+        Err(Error::msg(crate::en!("The notification extension keeps no key.")))
     }
     fn erase(&mut self, _: u64) -> crate::error::Result<()> {
-        Err(Error::msg("The notification extension keeps no key."))
+        Err(Error::msg(crate::en!("The notification extension keeps no key.")))
     }
 }
 

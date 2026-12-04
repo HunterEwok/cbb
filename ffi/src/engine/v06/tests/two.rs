@@ -675,3 +675,66 @@ fn a_phone_gives_its_push_vault_what_opens_a_copy() {
     assert_eq!(o.window_ms, 300_000, "the group's lifetime of an ordinary copy");
     assert!(!o.halted && !o.too_old);
 }
+
+/// The why codes of a phone.
+fn why_codes(p: &Phone) -> Vec<String> {
+    let R::DevicesWhy(w) = p.c().ok(Op::DevicesWhy(Default::default())) else { panic!() };
+    w.why.into_iter().map(|w| w.code).collect()
+}
+
+/// The recovery sheet's answer to a change of the main device.
+fn sheet_answer(qr: &str) -> api::process_answer::Answer {
+    api::process_answer::Answer::Sheet(api::process_answer::Sheet {
+        sheet: Some(api::process_answer::sheet::Sheet::Qr(qr.into())),
+    })
+}
+
+#[test]
+fn the_main_device_leaves_by_removing_every_other_device() {
+    let (r, b, sheet) = two("farewell");
+    connect(&r, &b);
+    let refused = r.c().call(Op::GroupLeave(Default::default())).unwrap_err();
+    assert_eq!((refused.code.as_str(), refused.details.as_str()), ("group/root_leaves", "Phone 1"));
+    assert!(r.c().hello().in_group, "a refused leave changes nothing");
+
+    let R::GroupLeave(left) = r.c().ok(Op::GroupLeave(api::GroupLeave { remove_all: true, wait_ms: 30_000 })) else {
+        panic!()
+    };
+    assert_eq!((left.removed, left.reached), (vec!["Phone 1".to_string()], vec!["Phone 1".to_string()]));
+    assert!(!r.c().hello().in_group && !r.has_set(), "the main device left");
+
+    // The phone that was connected took its removal and says so; it can
+    // no longer become the main device with the sheet, since its own record
+    // went with the removal.
+    b.until_true("the removal", |b| why_codes(b).iter().any(|c| c == "removed"));
+    let (p, _) = b.open(Open::ChangeRoot(Default::default())).unwrap();
+    b.c().ok(Op::HostGroupKey(api::HostGroupKey { key: b.app.root.public() }));
+    let changed =
+        b.answer(&p, sheet_answer(&sheet)).and_then(|_| b.answer(&p, api::process_answer::Answer::Confirm(true)));
+    let refused = changed.expect_err("a removed phone takes the group back");
+    assert!(refused.message.contains("removed from the group"), "{refused:?}");
+}
+
+#[test]
+fn a_device_that_missed_the_main_devices_leave_keeps_the_group_and_may_take_it_with_the_sheet() {
+    let (r, b, sheet) = two("missed");
+    let rid = r.id();
+    let R::GroupLeave(left) = r.c().ok(Op::GroupLeave(api::GroupLeave { remove_all: true, wait_ms: 1 })) else {
+        panic!()
+    };
+    assert_eq!(left.removed, ["Phone 1"]);
+    assert!(left.reached.is_empty(), "nobody was connected");
+    drop(r);
+
+    assert!(b.c().hello().in_group, "the phone that missed it keeps the group");
+    let (p, _) = b.open(Open::ChangeRoot(Default::default())).unwrap();
+    b.answer(&p, sheet_answer(&sheet)).unwrap();
+    let st = b.until(&p, 0, |s| matches!(s, Ps::Preview(_)));
+    let leave = api::process_answer::Answer::LeaveOut(api::process_answer::LeaveOut { devices: vec![rid] });
+    b.answer(&p, leave).unwrap();
+    b.until(&p, st.version, |s| matches!(s, Ps::Preview(_)));
+    b.c().ok(Op::HostGroupKey(api::HostGroupKey { key: b.app.root.public() }));
+    b.answer(&p, api::process_answer::Answer::Confirm(true)).unwrap();
+    assert!(matches!(b.end(&p), Ps::Done(_)));
+    b.until_true("the phone as the main device", |b| b.c().hello().role == Role::Root as i32);
+}

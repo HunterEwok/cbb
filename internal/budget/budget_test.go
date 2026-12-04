@@ -122,9 +122,9 @@ func TestCountProperty(t *testing.T) {
 			w := rng.IntN(k)
 			var a netip.Addr
 			if w%2 == 0 {
-				a = netip.AddrFrom4([4]byte{10, byte(w), byte(rng.IntN(4)), byte(rng.IntN(8))})
+				a = netip.AddrFrom4([4]byte{10, byte(w), byte(rng.IntN(4)), byte(rng.IntN(8))}) //nolint:gosec // G115: test addresses: each value is below 256 by construction
 			} else {
-				a = netip.AddrFrom16([16]byte{0x20, 0x01, 0, byte(w), 0, 0, 0, byte(rng.IntN(4)), 15: byte(rng.IntN(8))})
+				a = netip.AddrFrom16([16]byte{0x20, 0x01, 0, byte(w), 0, 0, 0, byte(rng.IntN(4)), 15: byte(rng.IntN(8))}) //nolint:gosec // G115: test addresses: each value is below 256 by construction
 			}
 			if c.Take(a, 1) {
 				taken[a]++

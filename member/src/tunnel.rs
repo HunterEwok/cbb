@@ -556,7 +556,7 @@ impl State {
     /// A state with a key the app keeps itself, as a phone does (ffi/).
     pub fn with_key(key: &[u8]) -> Result<State> {
         if key.len() != 32 || key.iter().all(|&b| b == 0) {
-            return Err(Error::msg("the tunnel key is not 32 bytes, or is zeros"));
+            return Err(Error::msg(cbb_core::en!("the tunnel key is not 32 bytes, or is zeros")));
         }
         Ok(State { version: 1, group: String::new(), key: key.to_vec(), psk: random_key()?, ..State::empty() })
     }
@@ -652,7 +652,9 @@ impl State {
             if key.is_empty() {
                 continue;
             }
-            if let Some(b) = crate::keys::seal(key).map_err(|e| e.context("cannot seal the tunnel key"))? {
+            if let Some(b) =
+                crate::keys::seal(key).map_err(|e| e.context(cbb_core::en!("cannot seal the tunnel key")))?
+            {
                 (*tpm, *se, *sealed_for) = (b.tpm, b.se, key.clone());
                 changed = true;
             }
@@ -666,21 +668,21 @@ impl State {
         let data = match std::fs::read(&path) {
             Ok(d) => d,
             Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
-            Err(e) => return Err(Error::with(format!("cannot read {}", path.display()), e)),
+            Err(e) => return Err(Error::with(cbb_core::en!("cannot read {}", path.display()), e)),
         };
-        let mut st: State = serde_json::from_slice(&data).context(format!("{} is damaged", path.display()))?;
+        let mut st: State = serde_json::from_slice(&data).context(cbb_core::en!("{} is damaged", path.display()))?;
         if st.version != 1 {
-            return Err(Error::msg(format!("{} is of unknown version {}", path.display(), st.version)));
+            return Err(Error::msg(cbb_core::en!("{} is of unknown version {}", path.display(), st.version)));
         }
         st.unseal().map_err(|e| e.context(path.display().to_string()))?;
         if st.key.len() != 32 {
-            return Err(Error::msg(format!("{} is damaged: the key is not 32 bytes", path.display())));
+            return Err(Error::msg(cbb_core::en!("{} is damaged: the key is not 32 bytes", path.display())));
         }
         if st.psk.len() != 32 {
-            return Err(Error::msg(format!("{} is damaged: the preshared key is not 32 bytes", path.display())));
+            return Err(Error::msg(cbb_core::en!("{} is damaged: the preshared key is not 32 bytes", path.display())));
         }
         if [&st.serving, &st.next].iter().any(|k| !k.is_empty() && k.len() != 32) {
-            return Err(Error::msg(format!("{} is damaged: a hub's key is not 32 bytes", path.display())));
+            return Err(Error::msg(cbb_core::en!("{} is damaged: a hub's key is not 32 bytes", path.display())));
         }
         // A key from the file is sealed when the device has the hardware.
         if st.key_tpm.is_none() && st.key_se.is_none() && st.seal()? {
@@ -719,7 +721,7 @@ impl State {
                 key.clear();
             }
         }
-        let data = serde_json::to_vec_pretty(&f).context("cannot encode the tunnel state")?;
+        let data = serde_json::to_vec_pretty(&f).context(cbb_core::en!("cannot encode the tunnel state"))?;
         files::write_atomic(&dir.join(FILE_NAME), &data, 0o600)
     }
 
@@ -728,7 +730,7 @@ impl State {
         let path = dir.join(FILE_NAME);
         match std::fs::remove_file(&path) {
             Err(e) if e.kind() != io::ErrorKind::NotFound => {
-                Err(Error::with(format!("cannot remove {}", path.display()), e))
+                Err(Error::with(cbb_core::en!("cannot remove {}", path.display()), e))
             }
             _ => Ok(()),
         }
@@ -791,11 +793,14 @@ impl State {
         self.members
             .iter()
             .map(|m| {
-                let addr = addr(&m.device).ok_or_else(|| Error::msg(format!("{} is not a device ID", m.device)))?;
-                let key: [u8; 32] = m.key.as_slice().try_into().context("a client's key is not 32 bytes")?;
-                let psk: [u8; 32] = m.psk.as_slice().try_into().context("a client's preshared key is not 32 bytes")?;
+                let addr =
+                    addr(&m.device).ok_or_else(|| Error::msg(cbb_core::en!("{} is not a device ID", m.device)))?;
+                let key: [u8; 32] =
+                    m.key.as_slice().try_into().context(cbb_core::en!("a client's key is not 32 bytes"))?;
+                let psk: [u8; 32] =
+                    m.psk.as_slice().try_into().context(cbb_core::en!("a client's preshared key is not 32 bytes"))?;
                 if self.own_key(&key) {
-                    return Err(Error::msg("a client has the hub's key"));
+                    return Err(Error::msg(cbb_core::en!("a client has the hub's key")));
                 }
                 Ok(crate::hub::Peer { key, psk, older_psks: Vec::new(), addr, until: None, source: None })
             })
@@ -807,20 +812,20 @@ impl State {
     /// the client as the hub keeps it and whether the state changed. An
     /// empty psk keeps the client's, or makes one for a new key.
     pub fn admit(&mut self, device: &str, public: &[u8], psk: &[u8], chain: Vec<Vec<u8>>) -> Result<(Member, bool)> {
-        addr(device).ok_or_else(|| Error::msg(format!("{device} is not a device ID")))?;
+        addr(device).ok_or_else(|| Error::msg(cbb_core::en!("{} is not a device ID", device)))?;
         if chain.is_empty() {
-            return Err(Error::msg("a client without a certificate"));
+            return Err(Error::msg(cbb_core::en!("a client without a certificate")));
         }
         if public.len() != 32 || public.iter().all(|&b| b == 0) || self.own_key(public) {
-            return Err(Error::msg("a client offered no key or the hub's own"));
+            return Err(Error::msg(cbb_core::en!("a client offered no key or the hub's own")));
         }
         if !psk.is_empty() && psk.len() != 32 {
-            return Err(Error::msg("a client offered a preshared key that is not 32 bytes"));
+            return Err(Error::msg(cbb_core::en!("a client offered a preshared key that is not 32 bytes")));
         }
         let psk = if psk.iter().all(|&b| b == 0) { &[][..] } else { psk };
         let i = self.members.iter().position(|m| m.device == device);
         if let Some(o) = self.members.iter().enumerate().find(|(j, m)| Some(*j) != i && m.key == public) {
-            return Err(Error::msg(format!("{device} offered the key of {}", o.1.device)));
+            return Err(Error::msg(cbb_core::en!("{} offered the key of {}", device, o.1.device)));
         }
         if let Some(i) = i {
             let c = &mut self.members[i];
@@ -837,7 +842,7 @@ impl State {
             return Ok((c.clone(), true));
         }
         if self.members.len() >= MAX_MEMBERS {
-            return Err(Error::msg("the hub has too many clients"));
+            return Err(Error::msg(cbb_core::en!("the hub has too many clients")));
         }
         let psk = if psk.is_empty() { random_key()? } else { psk.to_vec() };
         let c = Member { device: device.to_string(), key: public.to_vec(), psk, chain };
@@ -849,20 +854,20 @@ impl State {
     /// preshared key and no chain yet, as Go's State.Take: a client this hub
     /// met itself stays as it is. Returns whether the state changed.
     pub fn take(&mut self, device: &str, public: &[u8], psk: &[u8]) -> Result<bool> {
-        addr(device).ok_or_else(|| Error::msg(format!("{device} is not a device ID")))?;
+        addr(device).ok_or_else(|| Error::msg(cbb_core::en!("{} is not a device ID", device)))?;
         let zero = |k: &[u8]| k.len() != 32 || k.iter().all(|&b| b == 0);
         if zero(public) || zero(psk) {
-            return Err(Error::msg("a client without a key"));
+            return Err(Error::msg(cbb_core::en!("a client without a key")));
         }
         if self.own_key(public) {
-            return Err(Error::msg(format!("{device} has the hub's own key")));
+            return Err(Error::msg(cbb_core::en!("{} has the hub's own key", device)));
         }
         let mut i = None;
         for (j, o) in self.members.iter().enumerate() {
             if o.device == device {
                 i = Some(j);
             } else if o.key == public {
-                return Err(Error::msg(format!("{device} has the key of {}", o.device)));
+                return Err(Error::msg(cbb_core::en!("{} has the key of {}", device, o.device)));
             }
         }
         if let Some(i) = i {
@@ -874,7 +879,7 @@ impl State {
             return Ok(true);
         }
         if self.members.len() >= MAX_MEMBERS {
-            return Err(Error::msg("the hub has too many clients"));
+            return Err(Error::msg(cbb_core::en!("the hub has too many clients")));
         }
         self.members.push(Member {
             device: device.to_string(),
@@ -889,7 +894,7 @@ impl State {
     /// State.SetHub; returns whether the state changed.
     pub fn set_hub(&mut self, h: Hub) -> Result<bool> {
         if self.own_key(&h.key) || !h.next.is_empty() && self.own_key(&h.next) {
-            return Err(Error::msg("the hub offered this device's own key"));
+            return Err(Error::msg(cbb_core::en!("the hub offered this device's own key")));
         }
         let full = self.hubs.len() >= MAX_MEMBERS;
         match self.hubs.iter_mut().find(|o| o.device == h.device) {
@@ -898,7 +903,7 @@ impl State {
                 *o = h;
                 Ok(true)
             }
-            None if full => Err(Error::msg("too many hubs")),
+            None if full => Err(Error::msg(cbb_core::en!("too many hubs"))),
             None => {
                 self.hubs.push(h);
                 Ok(true)
@@ -960,7 +965,8 @@ impl State {
             (changed, switched) = (true, true);
         }
         if self.next.is_empty() {
-            self.next = random_key().map_err(|e| e.context("making the hub's key for the next period"))?;
+            self.next =
+                random_key().map_err(|e| e.context(cbb_core::en!("making the hub's key for the next period")))?;
             (self.next_tpm, self.next_se) = (None, None);
             self.sealed_for[2] = Vec::new();
             self.next_for = period.to_string();
@@ -972,7 +978,9 @@ impl State {
         // or has VLESS, dropped when it no longer does.
         if self.obfuscation.is_some() != self.next_obfuscation.is_some() {
             self.next_obfuscation = match self.obfuscation {
-                Some(_) => Some(new_obfuscation().map_err(|e| e.context("making the hub's next obfuscation"))?),
+                Some(_) => {
+                    Some(new_obfuscation().map_err(|e| e.context(cbb_core::en!("making the hub's next obfuscation")))?)
+                }
                 None => None,
             };
             changed = true;
@@ -1042,7 +1050,7 @@ impl State {
 /// A key of 32 bytes, or an error for a damaged one: a key is never
 /// replaced by zeros.
 pub(crate) fn key32(k: &[u8]) -> Result<[u8; 32]> {
-    k.try_into().map_err(|_| Error::msg("the tunnel's key is damaged: it is not 32 bytes"))
+    k.try_into().map_err(|_| Error::msg(cbb_core::en!("the tunnel's key is damaged: it is not 32 bytes")))
 }
 
 /// The public key of a private key.
@@ -1087,7 +1095,8 @@ fn first_port() -> u16 {
 /// 32 random bytes, for a key.
 fn random_key() -> Result<Vec<u8>> {
     let mut key = vec![0u8; 32];
-    getrandom::fill(&mut key).map_err(|_| Error::msg("cannot make a key: the system has no randomness"))?;
+    getrandom::fill(&mut key)
+        .map_err(|_| Error::msg(cbb_core::en!("cannot make a key: the system has no randomness")))?;
     Ok(key)
 }
 
@@ -1103,39 +1112,39 @@ pub fn hub_from_offer(from: &DeviceId, o: &TunnelOffer) -> Result<Hub> {
         crate::awg::Obfuscation::from_offer(v)?;
     }
     if o.next_key.is_empty() && (o.next_obfuscation.is_some() || o.next_vless.is_some()) {
-        return Err(Error::msg("the hub's offer has settings for its next key without the key"));
+        return Err(Error::msg(cbb_core::en!("the hub's offer has settings for its next key without the key")));
     }
     if let Some(v) = &o.next_vless {
         if o.vless.is_none() {
-            return Err(Error::msg("the hub's offer has VLESS for its next key alone"));
+            return Err(Error::msg(cbb_core::en!("the hub's offer has VLESS for its next key alone")));
         }
         crate::vless::check_offer(v)?;
     }
     if let Some(v) = &o.next_obfuscation {
         if o.obfuscation.is_none() {
-            return Err(Error::msg("the hub's offer has obfuscation for its next key alone"));
+            return Err(Error::msg(cbb_core::en!("the hub's offer has obfuscation for its next key alone")));
         }
         crate::awg::Obfuscation::from_offer(v)?;
     }
     if o.hub_key.len() != 32 || o.psk.len() != 32 || !o.next_key.is_empty() && o.next_key.len() != 32 {
-        return Err(Error::msg("the hub's offer does not have 32-byte keys"));
+        return Err(Error::msg(cbb_core::en!("the hub's offer does not have 32-byte keys")));
     }
     // As in Go: a key of zeros is no key.
     if o.hub_key.iter().all(|&b| b == 0) || o.psk.iter().all(|&b| b == 0) {
-        return Err(Error::msg("the hub's offer has a key of zeros"));
+        return Err(Error::msg(cbb_core::en!("the hub's offer has a key of zeros")));
     }
     if o.endpoints.len() > MAX_ENDPOINTS {
-        return Err(Error::msg(format!("the hub's offer has more than {MAX_ENDPOINTS} addresses")));
+        return Err(Error::msg(cbb_core::en!("the hub's offer has more than {} addresses", MAX_ENDPOINTS)));
     }
     let endpoints = o
         .endpoints
         .iter()
         .map(|e| match e.parse::<SocketAddr>() {
             Ok(a) if a.port() != 0 => Ok(a),
-            _ => Err(Error::msg(format!("the hub's offer has a bad address {e:?}"))),
+            _ => Err(Error::msg(cbb_core::en!("the hub's offer has a bad address {}", format!("{:?}", e)))),
         })
         .collect::<Result<Vec<_>>>()?;
-    addr(from.as_str()).ok_or_else(|| Error::msg(format!("{from} is not a device ID")))?;
+    addr(from.as_str()).ok_or_else(|| Error::msg(cbb_core::en!("{} is not a device ID", from)))?;
     Ok(Hub {
         device: from.to_string(),
         key: o.hub_key.clone(),
@@ -1174,8 +1183,8 @@ pub struct Link {
 impl Link {
     /// Starts the link of this device (me) to the hub.
     pub fn start(st: &State, hub: &Hub, me: &DeviceId, log: Arc<dyn Fn(&str) + Send + Sync>) -> Result<Link> {
-        let own = addr(me.as_str()).ok_or_else(|| Error::msg(format!("{me} is not a device ID")))?;
-        let peer = addr(&hub.device).ok_or_else(|| Error::msg(format!("{} is not a device ID", hub.device)))?;
+        let own = addr(me.as_str()).ok_or_else(|| Error::msg(cbb_core::en!("{} is not a device ID", me)))?;
+        let peer = addr(&hub.device).ok_or_else(|| Error::msg(cbb_core::en!("{} is not a device ID", hub.device)))?;
         Link::start_at(st, hub, own, peer, log)
     }
 
@@ -1188,8 +1197,10 @@ impl Link {
         peer: Ipv6Addr,
         log: Arc<dyn Fn(&str) + Send + Sync>,
     ) -> Result<Link> {
-        let hub_key: [u8; 32] = hub.key.as_slice().try_into().context("the hub's key is not 32 bytes")?;
-        let psk: [u8; 32] = hub.psk.as_slice().try_into().context("the tunnel's preshared key is not 32 bytes")?;
+        let hub_key: [u8; 32] =
+            hub.key.as_slice().try_into().context(cbb_core::en!("the hub's key is not 32 bytes"))?;
+        let psk: [u8; 32] =
+            hub.psk.as_slice().try_into().context(cbb_core::en!("the tunnel's preshared key is not 32 bytes"))?;
         Link::start_with(st.secret(), hub_key, psk, hub, own, peer, log)
     }
 
@@ -1205,9 +1216,10 @@ impl Link {
         log: Arc<dyn Fn(&str) + Send + Sync>,
     ) -> Result<Link> {
         let own = crate::tunnel_addr(&cbb_core::bytes::hex(&me.0))
-            .ok_or_else(|| Error::msg("this device's ID gives no tunnel address"))?;
-        let peer = addr(&hub.device).ok_or_else(|| Error::msg(format!("{} is not a device ID", hub.device)))?;
-        let hub_key: [u8; 32] = hub.key.as_slice().try_into().context("the hub's key is not 32 bytes")?;
+            .ok_or_else(|| Error::msg(cbb_core::en!("this device's ID gives no tunnel address")))?;
+        let peer = addr(&hub.device).ok_or_else(|| Error::msg(cbb_core::en!("{} is not a device ID", hub.device)))?;
+        let hub_key: [u8; 32] =
+            hub.key.as_slice().try_into().context(cbb_core::en!("the hub's key is not 32 bytes"))?;
         Link::start_with(StaticSecret::from(secret), hub_key, psk, hub, own, peer, log)
     }
 
@@ -1221,7 +1233,7 @@ impl Link {
         log: Arc<dyn Fn(&str) + Send + Sync>,
     ) -> Result<Link> {
         if !hub.reachable() {
-            return Err(Error::msg("the group's hub has no address away from home yet"));
+            return Err(Error::msg(cbb_core::en!("the group's hub has no address away from home yet")));
         }
         // With VLESS, the hub's addresses are tried over UDP only when its
         // tunnel is hidden with AmneziaWG, and VLESS after them, or first
@@ -1246,9 +1258,9 @@ impl Link {
             }
         }
         start_with_next(&hub.device, &mut endpoints, vless_at);
-        let ln = TcpListener::bind("127.0.0.1:0").context("cannot open the tunnel's local port")?;
-        ln.set_nonblocking(true).context("cannot open the tunnel's local port")?;
-        let port = ln.local_addr().context("cannot open the tunnel's local port")?.port();
+        let ln = TcpListener::bind("127.0.0.1:0").context(cbb_core::en!("cannot open the tunnel's local port"))?;
+        ln.set_nonblocking(true).context(cbb_core::en!("cannot open the tunnel's local port"))?;
+        let port = ln.local_addr().context(cbb_core::en!("cannot open the tunnel's local port"))?.port();
 
         let public = PublicKey::from(&secret);
         let awg = match &hub.obfuscation {
@@ -1419,8 +1431,8 @@ struct Pump {
 /// A UDP socket of the endpoint's family.
 fn udp_for(ep: &SocketAddr) -> Result<UdpSocket> {
     let any: SocketAddr = if ep.is_ipv4() { "0.0.0.0:0".parse().unwrap() } else { "[::]:0".parse().unwrap() };
-    let s = UdpSocket::bind(any).context("cannot open the tunnel's UDP socket")?;
-    s.set_nonblocking(true).context("cannot open the tunnel's UDP socket")?;
+    let s = UdpSocket::bind(any).context(cbb_core::en!("cannot open the tunnel's UDP socket"))?;
+    s.set_nonblocking(true).context(cbb_core::en!("cannot open the tunnel's UDP socket"))?;
     Ok(s)
 }
 

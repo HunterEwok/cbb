@@ -28,13 +28,16 @@ const PROJECT: &str = "default";
 
 /// What a user agrees to before a device syncs away from home
 /// (docs/design.md, "Turning it on, step by step").
-const AWAY_NOTICE: &str = "Sync away from home lets this device reach the group's hub from the internet,
+fn away_notice() -> &'static str {
+    tr!("Sync away from home lets this device reach the group's hub from the internet,
 through the group's own WireGuard tunnel, with the clipboard encrypted end to end.
 
-";
+")
+}
 
 /// What the user agrees to as well where the device's keys sit in files.
-const KEYS_WARNING: &str = "This device keeps its keys in files, not in a security chip. Whoever copies those
+fn keys_warning() -> &'static str {
+    tr!("This device keeps its keys in files, not in a security chip. Whoever copies those
 files (with root on this device, from its disk or memory card, or from an
 unencrypted backup) can act as this device from anywhere until you remove it from
 the group. To keep that from happening:
@@ -44,7 +47,8 @@ the group. To keep that from happening:
   - remove the device at once (cbb remove, or Remove on the phone) when it is lost
     or someone else may have had root on it.
 
-";
+")
+}
 
 /// The consent's text for this device: the notice, and the warning when its
 /// keys sit in files or the service does not say where they are.
@@ -53,7 +57,7 @@ fn away_consent(g: &Global) -> String {
         .ok()
         .and_then(|m| m.header.devices.into_iter().find(|d| d.this))
         .is_none_or(|d| keys_in_files(&d.store));
-    if in_files { format!("{AWAY_NOTICE}{KEYS_WARNING}") } else { AWAY_NOTICE.to_string() }
+    if in_files { format!("{}{}", away_notice(), keys_warning()) } else { away_notice().to_string() }
 }
 
 /// Whether a device's key store, as the service's list of devices names it, is a file.
@@ -63,7 +67,8 @@ fn keys_in_files(store: &str) -> bool {
 
 /// What a blind relay learns, said before the user agrees to meet there
 /// (docs/design.md, "Blind relay").
-const RELAY_NOTICE: &str = "A blind relay is a meeting point for the devices of a group that has no hub of its own.
+fn relay_notice() -> &'static str {
+    tr!("A blind relay is a meeting point for the devices of a group that has no hub of its own.
 The clipboard stays encrypted end to end between the devices: the relay cannot read it
 or pose as a device. It does learn, while the devices use it:
 
@@ -73,19 +78,21 @@ or pose as a device. It does learn, while the devices use it:
 A hub of the group's own lets none of this out. Use a relay you run yourself, or one
 whose operator you trust with this; the project's relay keeps none of it in logs.
 
-";
+")
+}
 
 /// What depends on the hub being on.
-const HUB_NOTE: &str = "
+fn hub_note() -> &'static str {
+    tr!("
 The hub does not have to stay on. While it is off, nothing syncs away from home;
 at home the devices sync with each other without it. Keep it on all the time, turn
 it on when you need it, or sync only at home.
-";
+")
+}
 
 /// What cbb global takes, as Go's.
 fn usage_text() -> String {
-    format!(
-        "cbb global                     show sync away from home
+    tr!("cbb global                     show sync away from home
        cbb global on                  turn it on here
        cbb global off [-yes]          turn it off here and forget its keys
        cbb global off -on DEVICE      on an admin: turn it off on another device, whose own user
@@ -93,7 +100,7 @@ fn usage_text() -> String {
        cbb global hub [-away-on] [-keep] [-port N] [-firewall ask|yes|no] [-no-obfuscate] [-forwarder default|address:port -forwarder-key KEY] [-no-vless] [address:port...]
                                       make this device the group's hub, reached at these addresses
                                       or through the forwarder (without addresses, the project's at
-                                      {PROJECT_FORWARDER}); it hides WireGuard with AmneziaWG and lets
+                                      {}); it hides WireGuard with AmneziaWG and lets
                                       its clients reach the forwarder over VLESS, for networks that
                                       block WireGuard: -no-vless turns VLESS off, -no-obfuscate with it
                                       plain WireGuard; -away-on turns sync away from home on here first
@@ -103,6 +110,9 @@ fn usage_text() -> String {
                                       (without addresses, the project's) or at these addresses;
                                       -forward-only (on the root) makes any computer that is no admin a
                                       hub that only passes the copies on, sealed, and reads none
+       cbb global hub allow [on|off]  whether the group's admins may make this computer a hub while sync
+                                      away from home is off here, which turns it on for that; only this
+                                      computer's own user sets it
        cbb global hub off [-on DEVICE] [-yes]
                                       stop being one of the group's hubs, or on an admin make DEVICE
                                       stop; its clients go to the next hub, and without one -yes
@@ -113,7 +123,7 @@ fn usage_text() -> String {
                                       forwarder unless others are given; its clients move with it
        cbb global relay default|address:port -key KEY [address:port -key KEY...] [-yes]
                                       meet the group's other devices at a blind relay, for a group
-                                      without a hub: the project's ({PROJECT_RELAY}) or these, up to
+                                      without a hub: the project's ({}) or these, up to
                                       16; on the root, which signs them for the group
        cbb global relay off           on the root: the group meets at no relay
        cbb global hubs DEVICE...      on the root, or an admin that may be a hub: the group's main
@@ -122,8 +132,7 @@ fn usage_text() -> String {
                                       are now, after the hub's addresses changed
        cbb global entries [export [-qr] | import STRING]
                                       the signed entry points of the project's servers: show them,
-                                      give them to another device, or take them from one"
-    )
+                                      give them to another device, or take them from one", PROJECT_FORWARDER, PROJECT_RELAY)
 }
 
 /// The flags of one subcommand, parsed as Go's flag package does: each
@@ -203,45 +212,45 @@ fn relay_args(args: &[String]) -> std::result::Result<(Vec<(String, String)>, bo
             Some(("yes", None)) => yes = true,
             Some(("key", v)) => {
                 if key.is_some() {
-                    return Err("each relay takes one -key".into());
+                    return Err(tr!("each relay takes one -key").into());
                 }
                 key = Some(v.or_else(|| it.next().cloned()).ok_or_else(String::new)?);
             }
             Some(_) => return Err(String::new()),
             None => {
                 if addr.is_some() {
-                    return Err(format!("{a:?} follows an address that has no -key yet"));
+                    return Err(tr!("{} follows an address that has no -key yet", format!("{:?}", a)));
                 }
                 addr = Some(a.clone());
             }
         }
         if addr.as_deref() == Some(PROJECT) {
             if key.is_some() {
-                return Err("the project's relay (cbb global relay default) takes no -key: cbb knows it".into());
+                return Err(tr!("the project's relay (cbb global relay default) takes no -key: cbb knows it").into());
             }
             out.push((addr.take().unwrap_or_default(), PROJECT.to_string()));
         } else if let (Some(_), Some(_)) = (&addr, &key) {
             let (a, k) = (addr.take().unwrap_or_default(), key.take().unwrap_or_default());
             if k == PROJECT {
-                return Err("-key default goes with the project's relay, cbb global relay default".into());
+                return Err(tr!("-key default goes with the project's relay, cbb global relay default").into());
             }
             out.push((a, k));
         }
     }
     if addr.is_none() && key.is_some() && out.last().is_some_and(|(_, k)| k == PROJECT) {
-        return Err("the project's relay (cbb global relay default) takes no -key: cbb knows it".into());
+        return Err(tr!("the project's relay (cbb global relay default) takes no -key: cbb knows it").into());
     }
     if addr.is_some() || key.is_some() || out.is_empty() {
         return Err(String::new());
     }
     if out.len() > 1 && out.iter().any(|(_, k)| k == PROJECT) {
-        return Err("the project's relay goes alone: cbb global relay default".into());
+        return Err(tr!("the project's relay goes alone: cbb global relay default").into());
     }
     if out.len() > MAX_RELAYS {
-        return Err(format!("a group names at most {MAX_RELAYS} relays"));
+        return Err(tr!("a group names at most {} relays", MAX_RELAYS));
     }
     if out.iter().enumerate().any(|(i, (a, _))| out.iter().take(i).any(|(b, _)| a == b)) {
-        return Err("each relay is given once".into());
+        return Err(tr!("each relay is given once").into());
     }
     Ok((out, yes))
 }
@@ -253,9 +262,9 @@ const MAX_RELAYS: usize = cbb_core::records::body::MAX_SERVERS;
 /// A line from standard input, for a question.
 fn answer() -> Result<String> {
     let mut line = String::new();
-    let n = std::io::stdin().lock().read_line(&mut line).context("cannot read the answer")?;
+    let n = std::io::stdin().lock().read_line(&mut line).context(tr!("cannot read the answer"))?;
     if n == 0 {
-        return Err(Error::msg("no answer on standard input"));
+        return Err(Error::msg(tr!("no answer on standard input")));
     }
     Ok(line)
 }
@@ -277,7 +286,7 @@ fn status_now(g: &Global) -> Result<Status> {
     request(g, &Message::new(Header { op: "status".into(), ..Default::default() }, Vec::new()))?
         .header
         .status
-        .ok_or_else(|| Error::msg("the service did not say what it reaches"))
+        .ok_or_else(|| Error::msg(tr!("the service did not say what it reaches")))
 }
 
 /// cbb global.
@@ -286,7 +295,7 @@ pub(crate) fn global(g: &Global, args: &[String]) -> Result<()> {
     let Some(verb) = args.first() else {
         let st = status_now(g)?;
         if st.group.is_empty() {
-            return Err(Error::msg("this device is in no group"));
+            return Err(Error::msg(tr!("this device is in no group")));
         }
         print!("{}", away_text(&net, st.away.as_ref()));
         return Ok(());
@@ -300,7 +309,7 @@ pub(crate) fn global(g: &Global, args: &[String]) -> Result<()> {
                 return Err(usage(usage_text()));
             }
             net.check()?;
-            confirm(&format!("{}Type yes to turn sync away from home on: ", away_consent(g)))?;
+            confirm(&tr!("{}Type yes to turn sync away from home on: ", away_consent(g)))?;
             h.consent = true;
         }
         "off" => {
@@ -324,12 +333,19 @@ pub(crate) fn global(g: &Global, args: &[String]) -> Result<()> {
                     && !f.on("yes")
                 {
                     println!(
-                        "This device reaches the hub {} only through the tunnel now. Turning sync away",
-                        a.hub_device
+                        "{}",
+                        tr!(
+                            "This device reaches the hub {} only through the tunnel now. Turning sync away",
+                            a.hub_device
+                        )
                     );
-                    println!("from home off forgets its keys; new ones reach the hub only on the home network, so");
-                    println!("it syncs with its group again only once it is at home, even after cbb global on.");
-                    confirm("Type yes to turn it off anyway: ")?;
+                    println!(
+                        "{}",
+                        tr!(
+                            "from home off forgets its keys; new ones reach the hub only on the home network, so\nit syncs with its group again only once it is at home, even after cbb global on."
+                        )
+                    );
+                    confirm(tr!("Type yes to turn it off anyway: "))?;
                 }
             }
         }
@@ -340,6 +356,25 @@ pub(crate) fn global(g: &Global, args: &[String]) -> Result<()> {
                 return Err(usage(usage_text()));
             }
             return allow(g, &net);
+        }
+        "hub" if rest.first().is_some_and(|a| a == "allow") => {
+            let name = match &rest[1..] {
+                [] => "",
+                [v] if v == "on" || v == "off" => v.as_str(),
+                _ => return Err(usage(usage_text())),
+            };
+            let h = Header { op: "hub_allow".into(), name: name.into(), ..Default::default() };
+            let m = request(g, &Message::new(h, Vec::new()))?;
+            let on = m.header.status.is_some_and(|s| s.hub_allow);
+            println!(
+                "{}",
+                if on {
+                    tr!("The group's admins may make this computer a hub; it turns sync away from home on for that.")
+                } else {
+                    tr!("The group's admins may make this computer a hub only while sync away from home is on here.")
+                }
+            );
+            return Ok(());
         }
         "hub" if rest.first().is_some_and(|a| a == "off") => {
             let f = Flags::parse(&rest[1..], &["yes"], &["on"])?;
@@ -364,18 +399,18 @@ pub(crate) fn global(g: &Global, args: &[String]) -> Result<()> {
             let on = f.get("on");
             let (keep, away_on) = (f.on("keep"), f.on("away-on"));
             if f.on("forward-only") && on.is_empty() {
-                return Err(usage_plain(
-                    "-forward-only goes with -on DEVICE: an admin makes another computer such a hub",
-                ));
+                return Err(usage_plain(tr!(
+                    "-forward-only goes with -on DEVICE: an admin makes another computer such a hub"
+                )));
             }
             if !on.is_empty() && keep {
-                return Err(usage_plain("-keep changes this hub's own settings; -on makes another device a hub"));
+                return Err(usage_plain(tr!("-keep changes this hub's own settings; -on makes another device a hub")));
             }
             if !on.is_empty() && (port != 0 || f.on("no-obfuscate") || f.on("no-vless") || away_on || firewall != "ask")
             {
-                return Err(usage_plain(
-                    "-on takes only -forwarder, -forwarder-key and the new hub's addresses; its own settings stay its own",
-                ));
+                return Err(usage_plain(tr!(
+                    "-on takes only -forwarder, -forwarder-key and the new hub's addresses; its own settings stay its own"
+                )));
             }
             if on.is_empty() {
                 net.check()?;
@@ -384,12 +419,15 @@ pub(crate) fn global(g: &Global, args: &[String]) -> Result<()> {
                 // cbb global on.
                 if away_on {
                     if keep {
-                        return Err(usage_plain(
-                            "-keep changes a hub's settings; -away-on comes with making this device a hub",
-                        ));
+                        return Err(usage_plain(tr!(
+                            "-keep changes a hub's settings; -away-on comes with making this device a hub"
+                        )));
                     }
-                    print!("A hub needs sync away from home, so this turns it on here first, where it is off.\n\n");
-                    confirm(&format!(
+                    print!(
+                        "{}",
+                        tr!("A hub needs sync away from home, so this turns it on here first, where it is off.\n\n")
+                    );
+                    confirm(&tr!(
                         "{}Type yes to turn sync away from home on and make this device a hub: ",
                         away_consent(g)
                     ))?;
@@ -449,13 +487,13 @@ pub(crate) fn global(g: &Global, args: &[String]) -> Result<()> {
             (h.relay, h.relay_key) = it.next().unwrap_or_default();
             h.relays = it.map(|(a, k)| format!("{a} {k}")).collect();
             if !yes {
-                print!("{RELAY_NOTICE}");
+                print!("{}", relay_notice());
                 // The relay turns sync away from home on where it is off,
                 // and the same yes agrees to that.
                 if status_now(g).is_ok_and(|s| s.away.is_none()) {
-                    print!("This turns sync away from home on here as well.\n\n{}", away_consent(g));
+                    print!("{}", tr!("This turns sync away from home on here as well.\n\n{}", away_consent(g)));
                 }
-                confirm("Type yes to meet at this relay: ")?;
+                confirm(tr!("Type yes to meet at this relay: "))?;
             }
             h.consent = true;
         }
@@ -463,14 +501,17 @@ pub(crate) fn global(g: &Global, args: &[String]) -> Result<()> {
     }
     let m = request(g, &Message::new(h.clone(), Vec::new()))?;
     if h.name == "hub-off" && !h.device.is_empty() {
-        println!("{} is no hub of the group any more.", h.device);
+        println!("{}", tr!("{} is no hub of the group any more.", h.device));
         return Ok(());
     }
     if !h.device.is_empty() && verb == "hub" {
         if h.forward_only {
-            println!("{} is a hub of the group now; it passes the copies on, sealed, and reads none.", h.device);
+            println!(
+                "{}",
+                tr!("{} is a hub of the group now; it passes the copies on, sealed, and reads none.", h.device)
+            );
         } else {
-            println!("{} is a hub of the group now.", h.device);
+            println!("{}", tr!("{} is a hub of the group now.", h.device));
         }
         return Ok(());
     }
@@ -481,13 +522,20 @@ pub(crate) fn global(g: &Global, args: &[String]) -> Result<()> {
         }
         let grant = net.grant_for(a.as_ref());
         apply_grant(g, &net, &grant).map_err(|e| {
-            Error::msg(format!("sync away from home changed, but the service's network did not: {}", e.message()))
+            Error::msg(tr!(
+                "sync away from home changed, but the service's network did not: {}",
+                crate::l10n::translate(e.message())
+            ))
         })?;
         // The service cannot change the system's limit itself, so a client
         // that has not heard its hub yet needs another cbb global allow.
         if net.confined() && grant.on && grant.hub_port == 0 && grant.addrs.is_empty() {
             println!(
-                "The group's servers are not known yet, so this computer's service still reaches the home network only. Once cbb status shows the hub, {ALLOW_HINT}."
+                "{}",
+                tr!(
+                    "The group's servers are not known yet, so this computer's service still reaches the home network only. Once cbb status shows the hub, {}.",
+                    ALLOW_HINT
+                )
             );
         }
         if let Some(fw) = hubport::system() {
@@ -500,18 +548,21 @@ pub(crate) fn global(g: &Global, args: &[String]) -> Result<()> {
         // A group on the records of 0.6: the root signed the relays in the
         // group's settings, and every device takes them from there.
         if m.header.relays.is_empty() {
-            println!("The group meets at no relay now.");
+            println!("{}", tr!("The group meets at no relay now."));
         } else {
             println!(
-                "The group's relays are {} now; every device of the group takes them from the group's settings.",
-                m.header.relays.join(", ")
+                "{}",
+                tr!(
+                    "The group's relays are {} now; every device of the group takes them from the group's settings.",
+                    m.header.relays.join(", ")
+                )
             );
         }
     }
     if h.name == "hub-off" {
-        println!("This device is no hub of the group any more.");
+        println!("{}", tr!("This device is no hub of the group any more."));
     } else if verb == "hub" {
-        print!("{HUB_NOTE}");
+        print!("{}", hub_note());
     }
     Ok(())
 }
@@ -556,14 +607,17 @@ fn apply_grant(g: &Global, net: &Net, grant: &Grant) -> Result<()> {
         let deadline = Instant::now() + Duration::from_secs(15);
         while let Err(e) = status_now(g) {
             if Instant::now() > deadline {
-                return Err(Error::msg(format!("the service did not come back after its restart: {}", e.message())));
+                return Err(Error::msg(tr!(
+                    "the service did not come back after its restart: {}",
+                    crate::l10n::translate(e.message())
+                )));
             }
             std::thread::sleep(Duration::from_millis(250));
         }
     }
     if changed {
-        let how = if restarted { "; it restarted for that" } else { "" };
-        println!("This computer's service may now reach {grant}{how}.");
+        let how = if restarted { tr!("; it restarted for that") } else { "" };
+        println!("{}", tr!("This computer's service may now reach {}{}.", grant, how));
     }
     Ok(())
 }
@@ -576,11 +630,14 @@ fn allow(g: &Global, net: &Net) -> Result<()> {
     // limit allowed before; the installers run it after an update for that.
     let grant = net.grant_for(st.away.as_ref());
     if !net.confined() {
-        println!("This computer has no limit outside the program; the service itself reaches only {grant}.");
+        println!(
+            "{}",
+            tr!("This computer has no limit outside the program; the service itself reaches only {}.", grant)
+        );
         return Ok(());
     }
     if net.granted(&grant).same(&grant) {
-        println!("This computer's service may already reach {grant}.");
+        println!("{}", tr!("This computer's service may already reach {}.", grant));
         return Ok(());
     }
     net.check()?;
@@ -592,14 +649,16 @@ fn allow(g: &Global, net: &Net) -> Result<()> {
 fn project_forwarder(fwd: &mut String, key: &mut String) -> Result<()> {
     if fwd != PROJECT {
         if key == PROJECT {
-            return Err(Error::msg("-forwarder-key default goes with -forwarder default, the project's forwarder"));
+            return Err(Error::msg(tr!(
+                "-forwarder-key default goes with -forwarder default, the project's forwarder"
+            )));
         }
         return Ok(());
     }
     if !key.is_empty() {
-        return Err(Error::msg(
-            "the project's forwarder (-forwarder default) takes no -forwarder-key: cbb knows its key",
-        ));
+        return Err(Error::msg(tr!(
+            "the project's forwarder (-forwarder default) takes no -forwarder-key: cbb knows its key"
+        )));
     }
     (*fwd, *key) = (PROJECT_FORWARDER.into(), PROJECT.into());
     Ok(())
@@ -612,7 +671,8 @@ fn resolve_addr_port(s: &str) -> Result<String> {
     if s.parse::<SocketAddr>().is_ok() {
         return Ok(s.to_string());
     }
-    let bad = || Error::msg(format!("{s:?} is not an address or a name with a port, such as 203.0.113.9:8764"));
+    let bad =
+        || Error::msg(tr!("{} is not an address or a name with a port, such as 203.0.113.9:8764", format!("{:?}", s)));
     let (host, port) = s.rsplit_once(':').ok_or_else(bad)?;
     let host = host.strip_prefix('[').and_then(|h| h.strip_suffix(']')).unwrap_or(host);
     if host.is_empty() || port.is_empty() {
@@ -621,13 +681,13 @@ fn resolve_addr_port(s: &str) -> Result<String> {
     let port: u16 = port.parse().map_err(|_| bad())?;
     let mut ips: Vec<SocketAddr> = (host, port)
         .to_socket_addrs()
-        .map_err(|e| Error::msg(format!("could not find the address of {host}: {e}")))?
+        .map_err(|e| Error::msg(tr!("could not find the address of {}: {}", host, e)))?
         .map(|a| SocketAddr::new(a.ip().to_canonical(), port))
         .collect();
     // IPv4 first: a home network without IPv6 is the more common case.
     ips.sort_by_key(|a| !a.is_ipv4());
-    let ep = ips.first().ok_or_else(|| Error::msg(format!("could not find the address of {host}")))?;
-    println!("{host} is at {ep}.");
+    let ep = ips.first().ok_or_else(|| Error::msg(tr!("could not find the address of {}", host)))?;
+    println!("{}", tr!("{} is at {}.", host, ep));
     Ok(ep.to_string())
 }
 
@@ -639,26 +699,34 @@ const ENTRIES_PREFIX: &str = "cbb-entries:";
 /// gives them as a string or a QR code for another device, or takes them
 /// from one.
 fn entries(g: &Global, args: &[String]) -> Result<()> {
-    const USE: &str = "cbb global entries               show the signed entry points of the project's servers
+    fn use_text() -> &'static str {
+        tr!("cbb global entries               show the signed entry points of the project's servers
        cbb global entries export [-qr]   give them as a string, or a QR code, for another device
-       cbb global entries import STRING  take them from another device's string";
+       cbb global entries import STRING  take them from another device's string")
+    }
     match args {
         [] => {
             let set: serde_json::Value = serde_json::from_slice(&held_entries(g)?)
-                .map_err(|_| Error::msg("the service sent entry points that do not decode"))?;
+                .map_err(|_| Error::msg(tr!("the service sent entry points that do not decode")))?;
             let body = set["entries"]["body"].as_str().and_then(|b| STANDARD.decode(b).ok()).unwrap_or_default();
             let e: serde_json::Value =
-                serde_json::from_slice(&body).map_err(|_| Error::msg("the entry points held do not decode"))?;
+                serde_json::from_slice(&body).map_err(|_| Error::msg(tr!("the entry points held do not decode")))?;
             let until = e["expires_ms"].as_i64().unwrap_or(0);
-            println!("Signed entry points {}, valid until {}:", e["seq"].as_u64().unwrap_or(0), utc_date(until));
+            println!(
+                "{}",
+                tr!("Signed entry points {}, valid until {}:", e["seq"].as_u64().unwrap_or(0), utc_date(until))
+            );
             for f in e["forwarders"].as_array().into_iter().flatten() {
-                println!("  the forwarder {}", f["name"].as_str().unwrap_or(""));
+                println!("{}", tr!("  the forwarder {}", f["name"].as_str().unwrap_or("")));
                 for v in f["vless"].as_array().into_iter().flatten() {
                     println!(
-                        "    over VLESS: XHTTP at {}, port {}, {}",
-                        v["server_name"].as_str().unwrap_or(""),
-                        v["port"].as_u64().unwrap_or(0),
-                        v["path"].as_str().unwrap_or("")
+                        "{}",
+                        tr!(
+                            "    over VLESS: XHTTP at {}, port {}, {}",
+                            v["server_name"].as_str().unwrap_or(""),
+                            v["port"].as_u64().unwrap_or(0),
+                            v["path"].as_str().unwrap_or("")
+                        )
                     );
                 }
             }
@@ -671,9 +739,9 @@ fn entries(g: &Global, args: &[String]) -> Result<()> {
         [e, q] if e == "export" && q == "-qr" => {
             let text = crate::qr(&entries_string(&held_entries(g)?)?);
             if text.is_empty() {
-                return Err(Error::msg(
-                    "the entry points do not fit in a QR code; cbb global entries export gives them as a string",
-                ));
+                return Err(Error::msg(tr!(
+                    "the entry points do not fit in a QR code; cbb global entries export gives them as a string"
+                )));
             }
             print!("{text}");
             Ok(())
@@ -684,11 +752,14 @@ fn entries(g: &Global, args: &[String]) -> Result<()> {
             let data = parse_entries(s)?;
             request(g, &Message::new(Header { op: "entries".into(), ..Default::default() }, data))?;
             println!(
-                "The signed entry points check out; this device keeps the newest it has and passes them to its group."
+                "{}",
+                tr!(
+                    "The signed entry points check out; this device keeps the newest it has and passes them to its group."
+                )
             );
             Ok(())
         }
-        _ => Err(usage(USE)),
+        _ => Err(usage(use_text())),
     }
 }
 
@@ -708,9 +779,12 @@ fn entries_string(set: &[u8]) -> Result<String> {
 /// checks the signatures.
 fn parse_entries(s: &str) -> Result<Vec<u8>> {
     let b64 = s.trim().strip_prefix(ENTRIES_PREFIX).ok_or_else(|| {
-        Error::msg(format!("that is not a string of signed entry points, which starts with {ENTRIES_PREFIX:?}"))
+        Error::msg(tr!(
+            "that is not a string of signed entry points, which starts with {}",
+            format!("{:?}", ENTRIES_PREFIX)
+        ))
     })?;
-    let damaged = || Error::msg("the string of signed entry points is damaged");
+    let damaged = || Error::msg(tr!("the string of signed entry points is damaged"));
     let data = URL_SAFE_NO_PAD.decode(b64).map_err(|_| damaged())?;
     if data.len() > crate::entries::MAX {
         return Err(damaged());

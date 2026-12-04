@@ -50,7 +50,7 @@ struct OrbitView: View {
             Button { select(me.id) } label: {
                 VStack(spacing: 6) {
                     DeviceIcon(device: me, size: 40)
-                    Text("This Mac").font(.footnote.weight(.semibold))
+                    Text("This device").font(.footnote.weight(.semibold))
                 }
                 .foregroundStyle(palette.onAccent)
                 .frame(width: 112, height: 112)
@@ -59,7 +59,7 @@ struct OrbitView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text(verbatim: me.name))
-            .accessibilityValue(Text("This Mac"))
+            .accessibilityValue(Text("This device"))
         }
     }
 

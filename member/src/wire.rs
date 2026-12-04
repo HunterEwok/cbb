@@ -24,7 +24,7 @@ pub struct Chunk {
 /// to a multiple of 16 KiB.
 pub fn chunk_frame(c: &Chunk) -> Result<Vec<u8>> {
     if c.data.len() > MAX_CHUNK_DATA {
-        return Err(Error::msg("a chunk of more than 256 KiB"));
+        return Err(Error::msg(cbb_core::en!("a chunk of more than 256 KiB")));
     }
     let body = 32 + 8 + 4 + c.data.len();
     let padded = body.div_ceil(CHUNK_PAD) * CHUNK_PAD;
@@ -40,7 +40,7 @@ pub fn chunk_frame(c: &Chunk) -> Result<Vec<u8>> {
 
 /// Reads the body of a chunk frame, what follows its length word.
 pub fn decode_chunk(b: &[u8]) -> Result<Chunk> {
-    let bad = || Error::msg("a chunk frame that does not decode");
+    let bad = || Error::msg(cbb_core::en!("a chunk frame that does not decode"));
     if b.len() < 44 || b.len() > MAX_CHUNK_FRAME {
         return Err(bad());
     }

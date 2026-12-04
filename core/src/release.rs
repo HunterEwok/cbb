@@ -76,7 +76,7 @@ impl File {
             sigs: Vec<Sig>,
         }
         if b.len() > MAX_FILE {
-            return Err(Error::msg("the file is too large"));
+            return Err(Error::msg(crate::en!("the file is too large")));
         }
         let space = |c: &u8| matches!(c, b' ' | b'\t' | b'\n' | b'\r');
         let mut b = b;
@@ -90,8 +90,8 @@ impl File {
         {
             b = rest;
         }
-        crate::strict::check_canonical(b, &["body", "sigs"]).map_err(|e| Error::msg(format!("the file: {e}")))?;
-        let r: Raw = serde_json::from_slice(b).map_err(|e| Error::msg(format!("the file: {e}")))?;
+        crate::strict::check_canonical(b, &["body", "sigs"]).map_err(|e| Error::msg(crate::en!("the file: {}", e)))?;
+        let r: Raw = serde_json::from_slice(b).map_err(|e| Error::msg(crate::en!("the file: {}", e)))?;
         Ok(File { body: r.body, sigs: r.sigs })
     }
 }
@@ -357,9 +357,9 @@ impl File {
     /// skipped; one by a half among keys that does not verify refuses it.
     fn verify(&self, keys: &[&Key]) -> Result<()> {
         // As Go's release.ErrSignature, a refusal is an answer.
-        let bad = || Error::msg("the signature is not valid").answer();
+        let bad = || Error::msg(crate::en!("the signature is not valid")).answer();
         if self.body.len() > MAX_BODY {
-            return Err(Error::msg("the file is too large"));
+            return Err(Error::msg(crate::en!("the file is too large")));
         }
         if self.sigs.is_empty() || self.sigs.len() > MAX_SIGS {
             return Err(bad());
@@ -406,7 +406,7 @@ fn check_public(alg: u64, spki: &[u8]) -> Result<()> {
         ALG_SLH_DSA => crate::slhdsa::from_spki(spki).is_some(),
         _ => true,
     };
-    if ok { Ok(()) } else { Err(Error::msg(format!("a key of algorithm {alg} is not valid"))) }
+    if ok { Ok(()) } else { Err(Error::msg(crate::en!("a key of algorithm {} is not valid", alg))) }
 }
 
 /// The halves of the keys for use, a release key's when it is empty.
@@ -429,14 +429,18 @@ fn decode<'a, T: Deserialize<'a>>(body: &'a [u8], kind: &str) -> Result<T> {
     // The strict form of signed bodies first, so that every program reads
     // a file alike (docs/protocol.md, section 16).
     crate::strict::check(body, &["v", "type"])?;
-    let h: Head = serde_json::from_slice(body).map_err(|e| Error::with("the file is not valid", e))?;
+    let h: Head = serde_json::from_slice(body).map_err(|e| Error::with(crate::en!("the file is not valid"), e))?;
     if h.kind != kind {
-        return Err(Error::msg(format!("the file is a {:?}, not a {kind:?}", h.kind)));
+        return Err(Error::msg(crate::en!(
+            "the file is a {}, not a {}",
+            format!("{:?}", h.kind),
+            format!("{:?}", kind)
+        )));
     }
     if h.v != 1 {
-        return Err(Error::msg(format!("unknown version {}", h.v)));
+        return Err(Error::msg(crate::en!("unknown version {}", h.v)));
     }
-    serde_json::from_slice(body).map_err(|e| Error::with("the file is not valid", e))
+    serde_json::from_slice(body).map_err(|e| Error::with(crate::en!("the file is not valid"), e))
 }
 
 fn lifetime(time_ms: i64, expires_ms: i64) -> Result<()> {
@@ -447,7 +451,7 @@ fn lifetime_up_to(time_ms: i64, expires_ms: i64, max: i64) -> Result<()> {
     // A time before 1970 is no signing time; from it the difference cannot
     // leave the range of i64.
     if time_ms < 0 || expires_ms <= time_ms || expires_ms.saturating_sub(time_ms) > max {
-        return Err(Error::msg("the file's lifetime is out of range"));
+        return Err(Error::msg(crate::en!("the file's lifetime is out of range")));
     }
     Ok(())
 }
@@ -515,39 +519,39 @@ const MAX_ENTRY_ENDPOINTS: usize = 8;
 pub(crate) fn decode_entries(body: &[u8]) -> Result<Entries> {
     let e: Entries = decode(body, "entries")?;
     if e.seq == 0 {
-        return Err(Error::msg("entries.json has no sequence number"));
+        return Err(Error::msg(crate::en!("entries.json has no sequence number")));
     }
     lifetime(e.time_ms, e.expires_ms)?;
     if e.forwarders.len() > MAX_ENTRY_FORWARDERS {
-        return Err(Error::msg("entries.json has too long a list of forwarders"));
+        return Err(Error::msg(crate::en!("entries.json has too long a list of forwarders")));
     }
     let mut names = BTreeSet::new();
     for f in &e.forwarders {
         if !is_entry_name(&f.name) || !names.insert(f.name.as_str()) {
-            return Err(Error::msg(format!("{:?} is not a forwarder's name, or twice", f.name)));
+            return Err(Error::msg(crate::en!("{} is not a forwarder's name, or twice", format!("{:?}", f.name))));
         }
         if f.vless.len() > MAX_ENTRY_VLESS {
-            return Err(Error::msg(format!("{} has too many ways in", f.name)));
+            return Err(Error::msg(crate::en!("{} has too many ways in", f.name)));
         }
         for v in &f.vless {
             if v.transport != "xhttp" || !is_site(&v.server_name) || v.port == 0 || !is_entry_path(&v.path) {
-                return Err(Error::msg(format!("a way in to {} is not usable", f.name)));
+                return Err(Error::msg(crate::en!("a way in to {} is not usable", f.name)));
             }
         }
     }
     if e.relays.len() > MAX_ENTRY_RELAYS {
-        return Err(Error::msg("entries.json has too long a list of relays"));
+        return Err(Error::msg(crate::en!("entries.json has too long a list of relays")));
     }
     let mut names = BTreeSet::new();
     for r in &e.relays {
         if !is_entry_name(&r.name) || !names.insert(r.name.as_str()) {
-            return Err(Error::msg(format!("{:?} is not a relay's name, or twice", r.name)));
+            return Err(Error::msg(crate::en!("{} is not a relay's name, or twice", format!("{:?}", r.name))));
         }
         if r.endpoints.len() > MAX_ENTRY_ENDPOINTS {
-            return Err(Error::msg(format!("{} has too many addresses", r.name)));
+            return Err(Error::msg(crate::en!("{} has too many addresses", r.name)));
         }
         if let Some(ep) = r.endpoints.iter().find(|ep| !is_entry_name(ep)) {
-            return Err(Error::msg(format!("{ep:?} is not an address of {}", r.name)));
+            return Err(Error::msg(crate::en!("{} is not an address of {}", format!("{:?}", ep), r.name)));
         }
     }
     Ok(e)
@@ -594,26 +598,29 @@ pub fn compare(a: &str, b: &str) -> core::cmp::Ordering {
 pub(crate) fn decode_keys(body: &[u8]) -> Result<Keys> {
     let k: Keys = decode(body, "keys")?;
     if k.seq == 0 {
-        return Err(Error::msg("keys.json has no sequence number"));
+        return Err(Error::msg(crate::en!("keys.json has no sequence number")));
     }
     lifetime(k.time_ms, k.expires_ms)?;
     if k.keys.is_empty() || k.keys.len() > MAX_KEYS {
-        return Err(Error::msg("keys.json must hold 1 to 64 keys"));
+        return Err(Error::msg(crate::en!("keys.json must hold 1 to 64 keys")));
     }
     let mut halves = BTreeSet::new();
     for key in &k.keys {
         if key.name.is_empty() || key.name.len() > 64 {
-            return Err(Error::msg("a key has no valid name"));
+            return Err(Error::msg(crate::en!("a key has no valid name")));
         }
         if !(1..=MAX_ALG).contains(&key.alg) {
-            return Err(Error::msg("a key names no algorithm"));
+            return Err(Error::msg(crate::en!("a key names no algorithm")));
         }
         check_public(key.alg, &key.key)?;
         // A key that signs is its halves under one name and use, one of
-        // each algorithm; pins of forwarders, relays and the push service may repeat.
+        // each algorithm; pins of forwarders, relays and the push service,
+        // and the push service's VAPID keys, may repeat.
         let usage = if key.usage.is_empty() { "release" } else { key.usage.as_str() };
-        if !matches!(usage, "forwarder" | "relay" | "push") && !halves.insert((key.name.as_str(), usage, key.alg)) {
-            return Err(Error::msg("two keys of one name and use hold a half of one algorithm"));
+        if !matches!(usage, "forwarder" | "relay" | "push" | "vapid")
+            && !halves.insert((key.name.as_str(), usage, key.alg))
+        {
+            return Err(Error::msg(crate::en!("two keys of one name and use hold a half of one algorithm")));
         }
     }
     // A key's use is left out for a release key, never written empty.
@@ -626,9 +633,9 @@ pub(crate) fn decode_keys(body: &[u8]) -> Result<Keys> {
     struct RawKeys {
         keys: Vec<RawKey>,
     }
-    let raw: RawKeys = serde_json::from_slice(body).map_err(|e| Error::with("the file is not valid", e))?;
+    let raw: RawKeys = serde_json::from_slice(body).map_err(|e| Error::with(crate::en!("the file is not valid"), e))?;
     if raw.keys.iter().any(|k| k.usage.as_deref() == Some("")) {
-        return Err(Error::msg("a key's use is empty"));
+        return Err(Error::msg(crate::en!("a key's use is empty")));
     }
     Ok(k)
 }
@@ -636,29 +643,29 @@ pub(crate) fn decode_keys(body: &[u8]) -> Result<Keys> {
 pub(crate) fn decode_release(body: &[u8]) -> Result<Release> {
     let r: Release = decode(body, "release")?;
     if parse_version(&r.version).is_none() || (!r.min_from.is_empty() && parse_version(&r.min_from).is_none()) {
-        return Err(Error::msg("release.json names no valid version"));
+        return Err(Error::msg(crate::en!("release.json names no valid version")));
     }
     if !is_channel(&r.channel) || r.files.is_empty() || r.files.len() > 256 {
-        return Err(Error::msg("release.json is not valid"));
+        return Err(Error::msg(crate::en!("release.json is not valid")));
     }
     let mut names = BTreeSet::new();
     for a in &r.files {
         if !name_ok(&a.name, 128, false) || !names.insert(a.name.as_str()) {
-            return Err(Error::msg(format!("{:?} is not a valid file name", a.name)));
+            return Err(Error::msg(crate::en!("{} is not a valid file name", format!("{:?}", a.name))));
         }
         if a.size < 0 || !is_hex_sha256(&a.sha256) || a.binaries.len() > 64 {
-            return Err(Error::msg(format!("the entry for {} is not valid", a.name)));
+            return Err(Error::msg(crate::en!("the entry for {} is not valid", a.name)));
         }
         for b in &a.binaries {
             if !name_ok(&b.name, 256, true) || b.name.contains("..") || !is_hex_sha256(&b.sha256) {
-                return Err(Error::msg(format!("a binary in {} is not valid", a.name)));
+                return Err(Error::msg(crate::en!("a binary in {} is not valid", a.name)));
             }
         }
     }
     if let Some(d) = &r.docker {
         let ok = d.digest.strip_prefix("sha256:").is_some_and(is_hex_sha256);
         if d.image.is_empty() || !ok {
-            return Err(Error::msg("the Docker image is not valid"));
+            return Err(Error::msg(crate::en!("the Docker image is not valid")));
         }
     }
     Ok(r)
@@ -667,11 +674,11 @@ pub(crate) fn decode_release(body: &[u8]) -> Result<Release> {
 pub fn decode_channel(body: &[u8]) -> Result<Channel> {
     let c: Channel = decode(body, "channel")?;
     if !is_channel(&c.channel) || c.seq == 0 {
-        return Err(Error::msg("the channel file is not valid"));
+        return Err(Error::msg(crate::en!("the channel file is not valid")));
     }
     lifetime(c.time_ms, c.expires_ms)?;
     if parse_version(&c.release).is_none() || !is_hex_sha256(&c.release_sha256) {
-        return Err(Error::msg("the channel file names no valid release"));
+        return Err(Error::msg(crate::en!("the channel file names no valid release")));
     }
     Ok(c)
 }
@@ -695,13 +702,13 @@ fn serial_less(a: &str, b: &str) -> bool {
 pub(crate) fn decode_status(body: &[u8]) -> Result<Status> {
     let s: Status = decode(body, "attest-status")?;
     if s.seq == 0 {
-        return Err(Error::msg("attest-status.json has no sequence number"));
+        return Err(Error::msg(crate::en!("attest-status.json has no sequence number")));
     }
     lifetime_up_to(s.time_ms, s.expires_ms, MAX_STATUS_LIFETIME_MS)?;
     let mut prev: Option<&String> = None;
     for r in &s.android_revoked {
         if !is_serial(r) || prev.is_some_and(|p| !serial_less(p, r)) {
-            return Err(Error::msg(format!("{r:?} is not a serial number in order")));
+            return Err(Error::msg(crate::en!("{} is not a serial number in order", format!("{:?}", r))));
         }
         prev = Some(r);
     }
@@ -714,13 +721,13 @@ pub fn verify_keys(f: &File, roots: &[Key], now_ms: i64, seen: &Seen) -> Result<
     f.verify(&pinned(roots))?;
     let k = decode_keys(&f.body)?;
     if now_ms >= k.expires_ms {
-        return Err(Error::msg("keys.json has expired"));
+        return Err(Error::msg(crate::en!("keys.json has expired")));
     }
     if signed_ahead(k.time_ms, now_ms) {
-        return Err(Error::msg("keys.json was signed ahead of this device's clock"));
+        return Err(Error::msg(crate::en!("keys.json was signed ahead of this device's clock")));
     }
     if k.seq < seen.keys_seq {
-        return Err(Error::msg("keys.json is older than one already seen").answer());
+        return Err(Error::msg(crate::en!("keys.json is older than one already seen")).answer());
     }
     Ok(k)
 }
@@ -736,41 +743,44 @@ pub fn check(
     now_ms: i64,
     seen: &Seen,
 ) -> Result<(Release, Seen)> {
-    let k = verify_keys(keys, roots, now_ms, seen).map_err(|e| e.context("keys.json is not valid"))?;
+    let k = verify_keys(keys, roots, now_ms, seen).map_err(|e| e.context(crate::en!("keys.json is not valid")))?;
     let spkis = of(&k, &["release"]);
     // A channel key signs channel files and nothing else.
     let channel_spkis = of(&k, &["release", "channel"]);
-    channel.verify(&channel_spkis).map_err(|e| e.context(format!("{name}.json is not valid")))?;
-    let c = decode_channel(&channel.body).map_err(|e| e.context(format!("{name}.json is not valid")))?;
+    channel.verify(&channel_spkis).map_err(|e| e.context(crate::en!("{}.json is not valid", name)))?;
+    let c = decode_channel(&channel.body).map_err(|e| e.context(crate::en!("{}.json is not valid", name)))?;
     if c.channel != name {
-        return Err(Error::msg(format!("{name}.json is for the channel {:?}", c.channel)));
+        return Err(Error::msg(crate::en!("{}.json is for the channel {}", name, format!("{:?}", c.channel))));
     }
     if now_ms >= c.expires_ms {
-        return Err(Error::msg(format!("{name}.json has expired")));
+        return Err(Error::msg(crate::en!("{}.json has expired", name)));
     }
     if signed_ahead(c.time_ms, now_ms) {
-        return Err(Error::msg(format!("{name}.json was signed ahead of this device's clock")));
+        return Err(Error::msg(crate::en!("{}.json was signed ahead of this device's clock", name)));
     }
     let at = floor(seen.channel_seq, seen.channel_keys_seq, seen.keys_seq, k.seq);
     if c.seq < at {
-        return Err(Error::msg(format!("{name}.json is older than one already seen")).answer());
+        return Err(Error::msg(crate::en!("{}.json is older than one already seen", name)).answer());
     }
     if c.seq.saturating_sub(at) > MAX_SEQ_STEP {
-        return Err(Error::msg(format!("{name}.json is too far ahead of the one already seen")));
+        return Err(Error::msg(crate::en!("{}.json is too far ahead of the one already seen", name)));
     }
-    rel.verify(&spkis).map_err(|e| e.context("release.json is not valid"))?;
+    rel.verify(&spkis).map_err(|e| e.context(crate::en!("release.json is not valid")))?;
     if hex(&rel.hash()) != c.release_sha256 {
-        return Err(Error::msg(format!("release.json is not the release {name}.json names")));
+        return Err(Error::msg(crate::en!("release.json is not the release {}.json names", name)));
     }
-    let r = decode_release(&rel.body).map_err(|e| e.context("release.json is not valid"))?;
+    let r = decode_release(&rel.body).map_err(|e| e.context(crate::en!("release.json is not valid")))?;
     if r.version != c.release || r.channel != c.channel {
-        return Err(Error::msg(format!(
-            "release.json is {} on {}, {name}.json names {}",
-            r.version, r.channel, c.release
+        return Err(Error::msg(crate::en!(
+            "release.json is {} on {}, {}.json names {}",
+            r.version,
+            r.channel,
+            name,
+            c.release
         )));
     }
     if !seen.version.is_empty() && compare(&r.version, &seen.version).is_lt() {
-        return Err(Error::msg("release.json is older than a release already seen").answer());
+        return Err(Error::msg(crate::en!("release.json is older than a release already seen")).answer());
     }
     let version = if !seen.version.is_empty() && compare(&seen.version, &r.version).is_gt() {
         seen.version.clone()
@@ -798,23 +808,23 @@ pub fn check(
 /// expiry, and that neither is older than seen. Returns the list and the
 /// Seen to keep.
 pub fn check_entries(keys: &File, entries: &File, roots: &[Key], now_ms: i64, seen: &Seen) -> Result<(Entries, Seen)> {
-    let k = verify_keys(keys, roots, now_ms, seen).map_err(|e| e.context("keys.json is not valid"))?;
+    let k = verify_keys(keys, roots, now_ms, seen).map_err(|e| e.context(crate::en!("keys.json is not valid")))?;
     let spkis = of(&k, &["release", "channel"]);
-    let bad = |e: Error| e.context("entries.json is not valid");
+    let bad = |e: Error| e.context(crate::en!("entries.json is not valid"));
     entries.verify(&spkis).map_err(bad)?;
     let e = decode_entries(&entries.body).map_err(bad)?;
     if now_ms >= e.expires_ms {
-        return Err(Error::msg("entries.json has expired"));
+        return Err(Error::msg(crate::en!("entries.json has expired")));
     }
     if signed_ahead(e.time_ms, now_ms) {
-        return Err(Error::msg("entries.json was signed ahead of this device's clock"));
+        return Err(Error::msg(crate::en!("entries.json was signed ahead of this device's clock")));
     }
     let at = floor(seen.entries_seq, seen.entries_keys_seq, seen.keys_seq, k.seq);
     if e.seq < at {
-        return Err(Error::msg("entries.json is older than one already seen").answer());
+        return Err(Error::msg(crate::en!("entries.json is older than one already seen")).answer());
     }
     if e.seq.saturating_sub(at) > MAX_SEQ_STEP {
-        return Err(Error::msg("entries.json is too far ahead of the one already seen"));
+        return Err(Error::msg(crate::en!("entries.json is too far ahead of the one already seen")));
     }
     let next = Seen { keys_seq: k.seq, entries_seq: e.seq, entries_keys_seq: k.seq, ..seen.clone() };
     Ok((e, next))
@@ -825,23 +835,23 @@ pub fn check_entries(keys: &File, entries: &File, roots: &[Key], now_ms: i64, se
 /// and that neither is older than seen (docs/protocol.md, section 17,
 /// "Revoked attestations"). Returns the list and the Seen to keep.
 pub fn check_status(keys: &File, status: &File, roots: &[Key], now_ms: i64, seen: &Seen) -> Result<(Status, Seen)> {
-    let k = verify_keys(keys, roots, now_ms, seen).map_err(|e| e.context("keys.json is not valid"))?;
+    let k = verify_keys(keys, roots, now_ms, seen).map_err(|e| e.context(crate::en!("keys.json is not valid")))?;
     let spkis = of(&k, &["status"]);
-    let bad = |e: Error| e.context("attest-status.json is not valid");
+    let bad = |e: Error| e.context(crate::en!("attest-status.json is not valid"));
     status.verify(&spkis).map_err(bad)?;
     let s = decode_status(&status.body).map_err(bad)?;
     if now_ms >= s.expires_ms {
-        return Err(Error::msg("attest-status.json has expired"));
+        return Err(Error::msg(crate::en!("attest-status.json has expired")));
     }
     if signed_ahead(s.time_ms, now_ms) {
-        return Err(Error::msg("attest-status.json was signed ahead of this device's clock"));
+        return Err(Error::msg(crate::en!("attest-status.json was signed ahead of this device's clock")));
     }
     let at = floor(seen.status_seq, seen.status_keys_seq, seen.keys_seq, k.seq);
     if s.seq < at {
-        return Err(Error::msg("attest-status.json is older than one already seen").answer());
+        return Err(Error::msg(crate::en!("attest-status.json is older than one already seen")).answer());
     }
     if s.seq.saturating_sub(at) > MAX_SEQ_STEP {
-        return Err(Error::msg("attest-status.json is too far ahead of the one already seen"));
+        return Err(Error::msg(crate::en!("attest-status.json is too far ahead of the one already seen")));
     }
     let channel_keys_seq = if seen.channel_keys_seq == 0 { seen.keys_seq } else { seen.channel_keys_seq };
     let next = Seen { keys_seq: k.seq, status_seq: s.seq, status_keys_seq: k.seq, channel_keys_seq, ..seen.clone() };
@@ -861,9 +871,9 @@ impl Release {
             .files
             .iter()
             .find(|a| a.name == name)
-            .ok_or_else(|| Error::msg(format!("{name} is not in the release")))?;
+            .ok_or_else(|| Error::msg(crate::en!("{} is not in the release", name)))?;
         if a.size != data.len() as i64 || hex(&sha256(data)) != a.sha256 {
-            return Err(Error::msg(format!("{name} does not match release.json")));
+            return Err(Error::msg(crate::en!("{} does not match release.json", name)));
         }
         Ok(())
     }
@@ -897,22 +907,22 @@ pub struct ZXNext {
 pub(crate) fn decode_zxnext(body: &[u8]) -> Result<ZXNext> {
     let z: ZXNext = decode(body, "zxnext")?;
     if parse_version(&z.version).is_none() {
-        return Err(Error::msg(format!("{:?} is not a version", z.version)));
+        return Err(Error::msg(crate::en!("{} is not a version", format!("{:?}", z.version))));
     }
     if z.time_ms < 0 {
-        return Err(Error::msg("zxnext.json has no signing time"));
+        return Err(Error::msg(crate::en!("zxnext.json has no signing time")));
     }
     if z.files.len() != ZXNEXT_NAMES.len() {
-        return Err(Error::msg("zxnext.json must list the Next's four files"));
+        return Err(Error::msg(crate::en!("zxnext.json must list the Next's four files")));
     }
     let mut names = BTreeSet::new();
     for f in &z.files {
         if !ZXNEXT_NAMES.contains(&f.name.as_str()) || !names.insert(f.name.as_str()) {
-            return Err(Error::msg(format!("{:?} is not one of the Next's files, or twice", f.name)));
+            return Err(Error::msg(crate::en!("{} is not one of the Next's files, or twice", format!("{:?}", f.name))));
         }
         let crc = f.crc32.len() == 8 && f.crc32.bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c));
         if f.size <= 0 || f.size > MAX_ZXNEXT_FILE || !crc || !is_hex_sha256(&f.sha256) {
-            return Err(Error::msg(format!("the entry for {} is not valid", f.name)));
+            return Err(Error::msg(crate::en!("the entry for {} is not valid", f.name)));
         }
     }
     Ok(z)
@@ -923,16 +933,17 @@ pub(crate) fn decode_zxnext(body: &[u8]) -> Result<ZXNext> {
 /// of now_ms, and not of a release older than installed, the version of
 /// the cbb that checks it (none when empty).
 pub fn check_zxnext(keys: &File, list: &File, roots: &[Key], now_ms: i64, installed: &str) -> Result<ZXNext> {
-    let k = verify_keys(keys, roots, now_ms, &Seen::default()).map_err(|e| e.context("keys.json is not valid"))?;
+    let k = verify_keys(keys, roots, now_ms, &Seen::default())
+        .map_err(|e| e.context(crate::en!("keys.json is not valid")))?;
     let spkis = of(&k, &["release"]);
-    let bad = |e: Error| e.context("zxnext.json is not valid");
+    let bad = |e: Error| e.context(crate::en!("zxnext.json is not valid"));
     list.verify(&spkis).map_err(bad)?;
     let z = decode_zxnext(&list.body).map_err(bad)?;
     if signed_ahead(z.time_ms, now_ms) {
-        return Err(Error::msg("zxnext.json was signed ahead of this device's clock"));
+        return Err(Error::msg(crate::en!("zxnext.json was signed ahead of this device's clock")));
     }
     if !installed.is_empty() && compare(&z.version, installed).is_lt() {
-        return Err(Error::msg(format!("zxnext.json is of {}, older than this cbb, {installed}", z.version)));
+        return Err(Error::msg(crate::en!("zxnext.json is of {}, older than this cbb, {}", z.version, installed)));
     }
     Ok(z)
 }
@@ -958,17 +969,17 @@ pub fn parse_roots(pem: &str) -> Result<Vec<Key>> {
             ("-----BEGIN PUBLIC KEY-----", None) => block = Some((String::new(), String::new(), false)),
             ("-----END PUBLIC KEY-----", Some(_)) => {
                 let Some((name, text, _)) = block.take() else { break };
-                let der =
-                    crate::bytes::b64::decode_str(&text).ok_or_else(|| Error::msg("a PUBLIC KEY is not base64"))?;
+                let der = crate::bytes::b64::decode_str(&text)
+                    .ok_or_else(|| Error::msg(crate::en!("a PUBLIC KEY is not base64")))?;
                 if name.is_empty() || name.len() > 64 {
-                    return Err(Error::msg("a root key has no Name"));
+                    return Err(Error::msg(crate::en!("a root key has no Name")));
                 }
                 let alg = [ALG_ES256, ALG_SLH_DSA]
                     .into_iter()
                     .find(|a| check_public(*a, &der).is_ok())
-                    .ok_or_else(|| Error::msg("a root key of an unknown algorithm"))?;
+                    .ok_or_else(|| Error::msg(crate::en!("a root key of an unknown algorithm")))?;
                 if roots.iter().any(|r: &Key| r.name == name && r.alg == alg) {
-                    return Err(Error::msg("two roots of one Name hold a half of one algorithm"));
+                    return Err(Error::msg(crate::en!("two roots of one Name hold a half of one algorithm")));
                 }
                 roots.push(Key { alg, key: der, name, usage: USE_ROOT.into() });
             }
@@ -986,7 +997,7 @@ pub fn parse_roots(pem: &str) -> Result<Vec<Key>> {
         }
     }
     if roots.is_empty() {
-        return Err(Error::msg("no root keys"));
+        return Err(Error::msg(crate::en!("no root keys")));
     }
     Ok(roots)
 }
@@ -1131,6 +1142,11 @@ mod tests {
         let k = verify_keys(&keys_with(alloc::vec![pin(&push1), pin(&push2)]), &roots, t, &Seen::default()).unwrap();
         let pushes: Vec<_> = k.keys.iter().filter(|k| k.usage == "push").collect();
         assert_eq!(pushes.len(), 2);
+        // The push service's VAPID keys repeat under its name as its pins do.
+        let vapid = |k: &TestKey| Key { usage: "vapid".into(), ..pin(k) };
+        let k =
+            verify_keys(&keys_with(alloc::vec![vapid(&push1), vapid(&push2)]), &roots, t, &Seen::default()).unwrap();
+        assert_eq!(k.keys.iter().filter(|k| k.usage == "vapid").count(), 2);
         let mut twice = push1.keys("status key", "status");
         twice.push(Key {
             alg: ALG_ES256,

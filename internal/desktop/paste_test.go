@@ -91,7 +91,7 @@ func TestKeysHelperPaste(t *testing.T) {
 	}}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	go h.Serve(ctx, ln)
+	go func() { _ = h.Serve(ctx, ln) }()
 
 	kb := keysHelper{socket: sock}
 	var r *connector.Refusal

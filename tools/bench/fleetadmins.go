@@ -30,7 +30,7 @@ func offline(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	}) != nil {
 		return
 	}
-	r.Do(p+"remove", func() error {
+	r.Case(p+"remove", func() error {
 		if _, err := Run(ctx, root, "cbb remove "+gone.Name, ""); err != nil {
 			return err
 		}
@@ -38,7 +38,7 @@ func offline(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	})
 	// The root goes away, so the late device can hear of the removal only
 	// from the member.
-	r.Do(p+"from-a-member", func() error {
+	r.Case(p+"from-a-member", func() error {
 		if err := f.stop(ctx, root); err != nil {
 			return err
 		}
@@ -47,7 +47,7 @@ func offline(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		}
 		return listsAs(ctx, []*Device{late}, gone.Name, "", true, 2*timeout)
 	})
-	r.Do(p+"removed-reaches-nobody", func() error {
+	r.Case(p+"removed-reaches-nobody", func() error {
 		if err := f.start(ctx, root); err != nil {
 			return err
 		}
@@ -91,7 +91,7 @@ func takeoverRefused(ctx context.Context, r *Report, f *Fleet, timeout time.Dura
 	fails(ctx, r, p+"takeover", admin, errorCase{cmd: "cbb takeover " + root.Name, want: want})
 	fails(ctx, r, p+"takeover-delay", root, errorCase{cmd: "cbb takeover -delay 72h", want: want})
 	fails(ctx, r, p+"handover", root, errorCase{cmd: "cbb handover " + admin.Name, want: want})
-	r.Do(p+"root-stays", func() error {
+	r.Case(p+"root-stays", func() error {
 		return listsAs(ctx, g.members, root.Name, "root", false, timeout)
 	})
 }
@@ -135,12 +135,12 @@ func concurrentAdmins(ctx context.Context, r *Report, f *Fleet, timeout time.Dur
 		wg.Wait()
 		return errors.Join(errs...)
 	}
-	r.Do(p+"two-remove-one", func() error {
+	r.Case(p+"two-remove-one", func() error {
 		// One of the two may find the device gone already.
-		at(map[*Device]string{a1: "cbb remove " + x.Name, a2: "cbb remove " + x.Name})
+		_ = at(map[*Device]string{a1: "cbb remove " + x.Name, a2: "cbb remove " + x.Name})
 		return listsAs(ctx, []*Device{root, a1, a2, y, z}, x.Name, "", true, timeout)
 	})
-	r.Do(p+"two-rename-one", func() error {
+	r.Case(p+"two-rename-one", func() error {
 		id, err := deviceOf(ctx, y)
 		if err != nil {
 			return err
@@ -175,7 +175,7 @@ func concurrentAdmins(ctx context.Context, r *Report, f *Fleet, timeout time.Dur
 			return nil
 		})
 	})
-	r.Do(p+"admit-while-removing", func() error {
+	r.Case(p+"admit-while-removing", func() error {
 		d, err := f.Add(ctx)
 		if err != nil {
 			return err
@@ -197,11 +197,11 @@ func concurrentAdmins(ctx context.Context, r *Report, f *Fleet, timeout time.Dur
 		}
 		return listsAs(ctx, live, z.Name, "", true, timeout)
 	})
-	r.Do(p+"freeze-each-other", func() error {
+	r.Case(p+"freeze-each-other", func() error {
 		// Whichever freeze a device hears of first, the other admin then
 		// refuses to sign (it is frozen) or is refused by the members: at
 		// least one ends frozen, and every member agrees on which.
-		at(map[*Device]string{a1: "cbb freeze " + a2.Name, a2: "cbb freeze " + a1.Name})
+		_ = at(map[*Device]string{a1: "cbb freeze " + a2.Name, a2: "cbb freeze " + a1.Name})
 		live := []*Device{root, y}
 		var frozen []*Device
 		if err := eventually(ctx, 2*timeout, func() error {
@@ -272,7 +272,7 @@ func stolenAdmin(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		if err != nil {
 			return err
 		}
-		defer os.RemoveAll(dir)
+		defer func() { _ = os.RemoveAll(dir) }()
 		if _, err := docker(ctx, "cp", admin.Container+":/var/lib/cbb/.", dir); err != nil {
 			return err
 		}
@@ -289,7 +289,7 @@ func stolenAdmin(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 	}) != nil {
 		return
 	}
-	r.Do(p+"acts", func() error {
+	r.Case(p+"acts", func() error {
 		return eventually(ctx, 2*timeout, func() error {
 			if _, err := Run(ctx, thief, "cbb sync -on "+m1.Name+" off", ""); err != nil {
 				return err
@@ -297,16 +297,16 @@ func stolenAdmin(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 			return succeeds(ctx, m1, "cbb sync", "", "Sync is off")
 		})
 	})
-	r.Do(p+"frozen", func() error {
+	r.Case(p+"frozen", func() error {
 		if _, err := Run(ctx, root, "cbb freeze "+admin.Name, ""); err != nil {
 			return err
 		}
 		return listsAs(ctx, []*Device{root, m1, m2}, admin.Name, "frozen", false, timeout)
 	})
-	r.Do(p+"counts-for-nothing", func() error {
+	r.Case(p+"counts-for-nothing", func() error {
 		// What it signs now is refused: a removal and a mode.
-		Run(ctx, thief, "cbb remove "+m2.Name, "")
-		Run(ctx, thief, "cbb sync -on "+m1.Name+" on", "")
+		_, _ = Run(ctx, thief, "cbb remove "+m2.Name, "")
+		_, _ = Run(ctx, thief, "cbb sync -on "+m1.Name+" on", "")
 		time.Sleep(quiet)
 		if err := listsAs(ctx, []*Device{root, m1}, m2.Name, "", false, timeout); err != nil {
 			return err
@@ -327,13 +327,13 @@ func modeKept(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	if r.Do(p+"set", func() error { return setMode(ctx, d, "own") }) != nil {
 		return
 	}
-	r.Do(p+"service-restart", func() error {
+	r.Case(p+"service-restart", func() error {
 		if _, err := Run(ctx, d, fleetKill, ""); err != nil {
 			return err
 		}
 		return eventually(ctx, 20*time.Second, func() error { return succeeds(ctx, d, "cbb sync", "", "Sync is off") })
 	})
-	r.Do(p+"reboot", func() error {
+	r.Case(p+"reboot", func() error {
 		if err := f.stop(ctx, d); err != nil {
 			return err
 		}
@@ -342,5 +342,5 @@ func modeKept(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		}
 		return succeeds(ctx, d, "cbb sync", "", "Sync is off")
 	})
-	r.Do(p+"lists", func() error { return listsAs(ctx, g.members, d.Name, " off ", false, timeout) })
+	r.Case(p+"lists", func() error { return listsAs(ctx, g.members, d.Name, " off ", false, timeout) })
 }

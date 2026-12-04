@@ -49,8 +49,10 @@ android {
     }
 
     buildTypes {
+        // R8, shrinking only (proguard-rules.pro), as the phone app's.
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
         }
     }

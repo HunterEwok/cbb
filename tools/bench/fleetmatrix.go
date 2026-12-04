@@ -47,7 +47,7 @@ func joinMatrix(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 					defer func() { by.Address = "" }()
 				}
 				// A window a failed join left open would take the next.
-				defer Run(context.WithoutCancel(ctx), by, "pkill -f 'cbb pair' || true", "")
+				defer func() { _, _ = Run(context.WithoutCancel(ctx), by, "pkill -f 'cbb pair' || true", "") }()
 				if _, err := pairOne(ctx, by, d); err != nil {
 					return err
 				}
@@ -55,19 +55,19 @@ func joinMatrix(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 			}) != nil {
 				continue
 			}
-			r.Do(name+"syncs", func() error {
+			r.Case(name+"syncs", func() error {
 				if err := eventually(ctx, time.Minute, func() error { return syncs(ctx, g, d, witness, "from "+d.Name, timeout) }); err != nil {
 					return err
 				}
 				return syncs(ctx, g, witness, d, "to "+d.Name, timeout)
 			})
-			r.Do(name+"removed", func() error {
+			r.Case(name+"removed", func() error {
 				if _, err := Run(ctx, by, "cbb remove "+d.Name, ""); err != nil {
 					return err
 				}
 				return listsAs(ctx, []*Device{root, admin, witness}, d.Name, "", true, timeout)
 			})
-			r.Do(name+"refused", func() error {
+			r.Case(name+"refused", func() error {
 				text := "cbb-bench " + g.run + " from the removed " + d.Name
 				if err := Copy(ctx, d, text); err != nil {
 					return err
@@ -82,7 +82,7 @@ func joinMatrix(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 		}
 	}
 	// Y6: across subnets, a member on another network syncs through -peer.
-	r.Do("fleet/Y6-subnets", func() error {
+	r.Case("fleet/Y6-subnets", func() error {
 		other, err := f.Network(ctx)
 		if err != nil {
 			return err
@@ -100,7 +100,7 @@ func joinMatrix(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 		}
 		root.Address = ip + ":8764"
 		defer func() { root.Address = "" }()
-		defer Run(context.WithoutCancel(ctx), root, "pkill -f 'cbb pair' || true", "")
+		defer func() { _, _ = Run(context.WithoutCancel(ctx), root, "pkill -f 'cbb pair' || true", "") }()
 		if _, err := pairOne(ctx, root, d); err != nil {
 			return err
 		}

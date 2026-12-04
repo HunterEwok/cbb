@@ -104,13 +104,13 @@ impl rustls::client::ResolvesClientCert for OneClientCert {
 fn client_builder(clock: &Clock) -> Result<rustls::ConfigBuilder<rustls::ClientConfig, rustls::WantsVerifier>> {
     rustls::ClientConfig::builder_with_details(Arc::new(provider()), clock.clone())
         .with_protocol_versions(&[&rustls::version::TLS13])
-        .map_err(|e| Error::with("cannot set up TLS", TlsError(e)))
+        .map_err(|e| Error::with(crate::en!("cannot set up TLS"), TlsError(e)))
 }
 
 fn server_builder(clock: &Clock) -> Result<rustls::ConfigBuilder<rustls::ServerConfig, rustls::WantsVerifier>> {
     rustls::ServerConfig::builder_with_details(Arc::new(provider()), clock.clone())
         .with_protocol_versions(&[&rustls::version::TLS13])
-        .map_err(|e| Error::with("cannot set up TLS", TlsError(e)))
+        .map_err(|e| Error::with(crate::en!("cannot set up TLS"), TlsError(e)))
 }
 
 /// A server known only by the pin of its key: the SHA-256 of its
@@ -176,7 +176,7 @@ pub fn pinned_client(
     clock: &Clock,
 ) -> Result<rustls::ClientConfig> {
     if chain.is_empty() {
-        return Err(Error::msg("the certificate chain is empty"));
+        return Err(Error::msg(crate::en!("the certificate chain is empty")));
     }
     let chain = chain.into_iter().map(CertificateDer::from).collect();
     let signer: Arc<dyn rustls::sign::SigningKey> = Arc::new(provider::ExternalSigningKey(key));
@@ -281,7 +281,7 @@ pub fn pair_server(cert: &[u8], key: &[u8], clock: &Clock) -> Result<(rustls::Se
     let mut cfg = server_builder(clock)?
         .with_client_cert_verifier(Arc::new(AnyPeer))
         .with_single_cert(chain, key)
-        .map_err(|e| Error::with("cannot use the pairing certificate", TlsError(e)))?;
+        .map_err(|e| Error::with(crate::en!("cannot use the pairing certificate"), TlsError(e)))?;
     cfg.alpn_protocols = alpn::offer(alpn::PAIRS);
     cfg.send_tls13_tickets = 0;
     let exporter = Arc::new(Exporter::default());
@@ -298,7 +298,7 @@ pub fn registration_server(cert: &[u8], key: &[u8], protocol: &[u8], clock: &Clo
     let mut cfg = server_builder(clock)?
         .with_client_cert_verifier(Arc::new(AnyPeer))
         .with_single_cert(chain, key)
-        .map_err(|e| Error::with("cannot use the relay's certificate", TlsError(e)))?;
+        .map_err(|e| Error::with(crate::en!("cannot use the relay's certificate"), TlsError(e)))?;
     cfg.alpn_protocols = vec![protocol.to_vec()];
     cfg.send_tls13_tickets = 0;
     Ok(cfg)
@@ -323,7 +323,7 @@ pub fn pair_client(cert: &[u8], key: &[u8], clock: &Clock) -> Result<(rustls::Cl
         .dangerous()
         .with_custom_certificate_verifier(Arc::new(AnyPeer))
         .with_client_auth_cert(chain, key)
-        .map_err(|e| Error::with("cannot use the pairing certificate", TlsError(e)))?;
+        .map_err(|e| Error::with(crate::en!("cannot use the pairing certificate"), TlsError(e)))?;
     cfg.alpn_protocols = alpn::offer(alpn::PAIRS);
     cfg.resumption = rustls::client::Resumption::disabled();
     let exporter = Arc::new(Exporter::default());

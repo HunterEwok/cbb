@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 4fff371a926e -->
+<!-- source: b3346cf48765 -->
 # Las apps
 
 Para cualquiera que use las apps de Connect Beyond Borders en un teléfono, una tableta, un reloj, un televisor o un ordenador. Para instalar el servicio en segundo plano en ordenadores, routers y servidores, consulta [Instalación](install.md). Para los detalles técnicos, consulta [Especificación de las apps](../apps.md).
@@ -41,6 +41,8 @@ La pantalla **Inicio** muestra cuántos dispositivos están en línea junto con 
 
 - **Sincronizar** (icono de casa): Toca para desactivar o activar la sincronización en este teléfono. Mantén pulsado para pausar la sincronización durante 15 minutos, 1 hora, 8 horas o hasta que vuelvas a activarla. Mientras la sincronización está desactivada, tu portapapeles es privado de este teléfono.
 - **En todas partes** (icono de globo): Activa o desactiva la sincronización fuera de casa. Mientras **Sincronizar** está desactivado, **En todas partes** espera hasta que vuelvas a activar **Sincronizar**.
+
+En iPhone y iPad los dos interruptores se llaman **En casa** (icono de Wi-Fi) y **Fuera de casa** (globo), y cuando algo deja de sincronizarse, **Por qué no se sincroniza** aparece debajo de ellos y explica qué hacer.
 
 Debajo de la cabecera, **Inicio** muestra los avisos del grupo, la última copia recibida (con un botón **Copiar** para devolverla a tu portapapeles) y los dispositivos de tu grupo en mosaicos o en lista. Cada mosaico de dispositivo muestra su estado de conexión tanto con un punto como con texto en su página de detalles.
 
@@ -99,15 +101,15 @@ Los ajustes básicos aparecen primero en la pantalla **Ajustes**:
 
 - **Apariencia y tema:** Elige apariencia **Sistema**, **Oscuro** o **Claro** y uno de **once temas** (Pizarra, Plano, Preciso, Cristal, Suave, Suizo, Hardware, Art déco, Cristal líquido, Terminal y Retro). Android 12 y posteriores también ofrecen **Material You** (colores del fondo de pantalla); Aurora OS sigue el ambiente del sistema.
 - **Idioma:** Seguir el idioma del sistema o elegir entre ocho idiomas: inglés, chino (simplificado), español, ruso, árabe, suajili, hebreo e hindi. El árabe y el hebreo muestran la interfaz de derecha a izquierda.
-- **Notificaciones:** Activa o desactiva interruptores individuales para dispositivos que se unen o salen, cambios de administrador, congelaciones, cambios del dispositivo principal y problemas de conexión del hub. En iPhone y Android, **Avisarme cuando la app esté cerrada** (desactivado hasta que lo actives) activa avisos push sellados que despiertan el teléfono sin revelar tus copias; el interruptor indica qué llegan a saber Apple o Google y el servicio push del proyecto.
+- **Notificaciones:** Activa o desactiva interruptores individuales para dispositivos que se unen o salen, cambios de administrador, congelaciones, cambios del dispositivo principal y problemas de conexión del hub (en iPhone, en **Ajustes avanzados**, **Avisarme cuando**). En Android, **Avisarme cuando la app esté cerrada**, y en iPhone **Notificaciones push**, desactivado hasta que lo actives, activa avisos push sellados que despiertan el teléfono sin revelar tus copias; el interruptor indica qué llegan a saber Apple o Google y el servicio push del proyecto. En iPhone, **Ajustes de notificaciones en iOS** abre los ajustes del sistema para los sonidos y los banners de la app.
 - **Clave de recuperación** (en el dispositivo principal) o **Mover el grupo a este teléfono** (en otros teléfonos).
-- **Abandonar el grupo:** Borra las claves de este teléfono y los datos del grupo manteniendo tus preferencias.
+- **Abandonar el grupo:** Borra las claves de este teléfono y los datos del grupo manteniendo tus preferencias. Si este teléfono es el dispositivo principal y quedan otros dispositivos, vuelve a preguntar y los nombra, luego los quita a todos y abandona el grupo. Los dispositivos encendidos se enteran al momento; los apagados conservan el grupo hasta que lo abandones en cada uno.
 - **Acerca de y detalles de errores:** Toca la fila **Versión** siete veces para mostrar **Mostrar detalles de los errores**, que muestra la causa subyacente debajo de los mensajes de error cortos cuando informas de un problema. En Android (APK completo de la versión), **Acerca de** también incluye comprobación de actualizaciones y ajustes de actualización automática.
 
 Activa **Ajustes avanzados** para acceder a:
 
-- **Por qué no se sincroniza:** Explica en palabras sencillas por qué este dispositivo no se sincroniza y qué hacer a continuación.
-- **Fuera de casa** y **Relé ciego:** Muestra el estado del túnel y permite al dispositivo principal configurar un relé ciego para grupos sin hub ([Fuera de casa](away-from-home.md)).
+- **Por qué no se sincroniza:** Explica en palabras sencillas por qué este dispositivo no se sincroniza y qué hacer a continuación (en iPhone y iPad está en **Inicio**, mientras algo va mal).
+- **Fuera de casa** y **Relé ciego:** Muestra el estado del túnel y permite al dispositivo principal configurar un relé ciego para grupos sin hub ([Fuera de casa](away-from-home.md)). En iPhone están detrás de su propio interruptor, **Relé y reenviador**.
 - **Grupo** (solo administradores): Configura **Duración de una copia** (de 1 minuto a 1 hora; 5 minutos por defecto), **Duración de un secreto** (de 5 segundos a 1 minuto; 60 segundos por defecto) y **Claves de administrador** (el nivel de claves del grupo, en el dispositivo principal).
 - **Laboratorio** (Android, Aurora OS y HarmonyOS): Funciones experimentales como el teclado Bluetooth ([El laboratorio](lab.md)).
 
@@ -125,7 +127,9 @@ Las apps para **Apple Watch**, **Wear OS** y **reloj HarmonyOS** funcionan a tra
 
 - Cuántos dispositivos están en línea y la lista de dispositivos (organizada según las colecciones de tu teléfono)
 - Los eventos recientes del grupo
-- Los interruptores **Sincronizar** (casa) y **En todas partes** (globo) de tu teléfono
+- Los interruptores **Sincronizar** (casa) y **En todas partes** (globo) de tu teléfono, llamados **En casa** y **Fuera de casa** en Apple Watch
+
+En Apple Watch cada dispositivo abre su tarjeta, donde las acciones de administrador y de hub del iPhone (convertirlo en administrador o en hub, o deshacerlo) piden a tu iPhone que las haga; abre CBB en el iPhone si lo indica.
 
 ## Apps de escritorio
 
@@ -138,6 +142,6 @@ Ambas apps de escritorio ofrecen:
 - **Inicio y emparejamiento:** Cuando no estás en un grupo, ofrece **Crear un grupo**, **Unirse a un grupo**, **Unirse con una invitación** y **Mover el grupo a este ordenador** (usando una clave de recuperación). Cuando estás en un grupo como administrador, **+** abre una ventana de emparejamiento (código QR y seis dígitos) o envía una invitación.
 - **Controles de administrador y hub:** Te permite renombrar, silenciar, congelar, quitar, hacer administradores, configurar el ordenador como hub (incluidos los ajustes de AmneziaWG, VLESS y reenviador) y ajustar las duraciones y los niveles de claves del grupo. Las acciones que cambian el grupo piden tu contraseña de administrador o la confirmación del sistema (Touch ID, Windows Hello o polkit).
 - **Pegado remoto en macOS:** La app para Mac actúa como receptor de pegado remoto mientras está abierta, una vez que le concedes permiso de Accesibilidad en **Ajustes del Sistema > Privacidad y seguridad > Accesibilidad**.
-- **Ajustes:** Apariencia, los once temas, ocho idiomas, **Abrir al iniciar sesión**, **Ajustes avanzados** (incluido **Por qué no se sincroniza**) y **Mostrar detalles de los errores** (siete clics en la versión).
+- **Ajustes:** Apariencia, los once temas, ocho idiomas, **Abrir al iniciar sesión**, **Ajustes avanzados** (en la app de la bandeja, incluido **Por qué no se sincroniza**) y **Mostrar detalles de los errores** (siete clics en la versión). La app de Mac muestra **Por qué no se sincroniza** en su ventana mientras algo va mal, y su barra de menús y su ventana usan los interruptores **En casa** y **Fuera de casa**.
 
 Cuando algo no funciona como se esperaba, consulta [Solución de problemas](troubleshooting.md).

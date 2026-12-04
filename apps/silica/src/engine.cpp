@@ -101,7 +101,7 @@ Failure failure(const cbb_api_v1_Error &e)
     QString message = text(e.message);
     if (message.isEmpty())
         message = QCoreApplication::translate("Errors", "This build of CBB is broken.");
-    return Failure{message, details};
+    return Failure{message, details, text(e.code), more};
 }
 
 QVariantMap device(const cbb_api_v1_Device &d)

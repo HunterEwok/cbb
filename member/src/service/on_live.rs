@@ -114,7 +114,7 @@ impl Service {
             let (svc, w) = (self.clone(), Arc::downgrade(&live));
             live.mesh.on_command(Box::new(move |t| match w.upgrade() {
                 Some(l) => svc.live_command(&l, t),
-                None => Err(Error::msg("the service is stopping")),
+                None => Err(Error::msg(cbb_core::en!("the service is stopping"))),
             }));
         }
         self.live_hello(&live);
@@ -254,7 +254,7 @@ impl Service {
                 let limit = svc.limits.lock().unwrap().home;
                 let size = w.blob.map_or(0, |b| b.size);
                 let fetched = match w.blob {
-                    Some(_) if size > limit as u64 => Err(Error::msg(format!(
+                    Some(_) if size > limit as u64 => Err(Error::msg(cbb_core::en!(
                         "a {} copy from {} is over this device's limit of {}",
                         copies::size_text(size as i64),
                         id_text(&w.from),
@@ -342,6 +342,7 @@ impl Service {
             muted_until_ms: muted.filter(|l| *l > 0).map_or(0, |l| uptime::wall_ms() + l),
             sync_until_ms: live.board.sync().1,
             paste: self.paste_status(),
+            hub_allow: crate::huballow::on(&self.state_dir),
             keyboard: peripherals.as_ref().and_then(|p| p.keyboard.clone()),
             tvs: peripherals.map(|p| p.tvs).unwrap_or_default(),
             release: release.clone().unwrap_or_default(),
@@ -381,7 +382,9 @@ impl Service {
             let set = live.mesh.set();
             let set = set.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             facts.checkpoint_stuck = !set.stuck_checkpoints().is_empty();
-            crate::notices::of(&set, &me, uptime::wall_ms().max(0).unsigned_abs())
+            let mut n = crate::notices::of(&set, &me, uptime::wall_ms().max(0).unsigned_abs());
+            n.extend(self.refusals.notices(uptime::wall_ms()));
+            n
         };
         Status { why: cbb_core::why::diagnose(&facts, uptime::wall_ms()), notices, ..status }
     }
@@ -412,6 +415,7 @@ impl Service {
             }
         }
         roster::reached(&mut list, &live.mesh);
+        roster::actions(&mut list);
         list
     }
 
@@ -474,28 +478,28 @@ impl Service {
         let res = match h.op.as_str() {
             op if needs_no_group(op) || op == "paste_receive" => return None,
             "copy" => String::from_utf8(m.payload.clone())
-                .context("the text is not UTF-8")
+                .context(cbb_core::en!("the text is not UTF-8"))
                 .and_then(|text| live.send(&text, kind_of(&h.kind)?, via_of(&h.via)?))
                 .map(|()| control::reply(Header::default(), Vec::new())),
             "paste" => self.live_paste(live),
             // Signed entry points the user gives (cbb update brings them),
             // kept and passed on.
             "entries" => serde_json::from_slice::<Box<serde_json::value::RawValue>>(&m.payload)
-                .map_err(|e| Error::with("the request carries no entry points", e))
+                .map_err(|e| Error::with(cbb_core::en!("the request carries no entry points"), e))
                 .and_then(|set| live.mesh.put_entries(&set))
                 .map(|_| control::reply(Header { done: true, ..Default::default() }, Vec::new())),
             "release" => serde_json::from_slice::<Box<serde_json::value::RawValue>>(&m.payload)
-                .map_err(|e| Error::with("the request carries no release", e))
+                .map_err(|e| Error::with(cbb_core::en!("the request carries no release"), e))
                 .and_then(|set| live.mesh.put_release(&set))
                 .map(|_| control::reply(Header { done: true, ..Default::default() }, Vec::new())),
             "release_held" => live
                 .mesh
                 .releases()
                 .and_then(|r| r.current(uptime::wall_ms()))
-                .ok_or_else(|| Error::msg("this device holds no signed release"))
+                .ok_or_else(|| Error::msg(cbb_core::en!("this device holds no signed release")))
                 .map(|set| control::reply(Header { done: true, ..Default::default() }, set.get().as_bytes().to_vec())),
             "release_want" => serde_json::to_vec(&live.wanted_release_files())
-                .map_err(|e| Error::with("cannot encode the files", e))
+                .map_err(|e| Error::with(cbb_core::en!("cannot encode the files"), e))
                 .map(|data| control::reply(Header { done: true, ..Default::default() }, data)),
             "update_way" => {
                 #[cfg(feature = "tunnel")]
@@ -507,22 +511,25 @@ impl Service {
                     Ok(data) => {
                         Ok(control::reply(Header { done: true, ..Default::default() }, data.unwrap_or_default()))
                     }
-                    Err(e) => Err(Error::with("cannot encode the VLESS settings", e)),
+                    Err(e) => Err(Error::with(cbb_core::en!("cannot encode the VLESS settings"), e)),
                 }
             }
             "entries_get" => live
                 .mesh
                 .entries()
                 .and_then(|e| e.current(uptime::wall_ms()))
-                .ok_or_else(|| Error::msg("this device holds no signed entry points"))
+                .ok_or_else(|| Error::msg(cbb_core::en!("this device holds no signed entry points")))
                 .map(|set| control::reply(Header { done: true, ..Default::default() }, set.get().as_bytes().to_vec())),
             "status" => {
                 Ok(control::reply(Header { status: Some(self.live_status(live)), ..Default::default() }, Vec::new()))
             }
             // A notice the user hid (`Status::notices`): the set keeps it
             // dismissed, on this device only.
+            "dismiss" if self.refusals.dismiss(&h.value) => {
+                Ok(control::reply(Header { done: true, ..Default::default() }, Vec::new()))
+            }
             "dismiss" => crate::notices::record_id(&h.value)
-                .ok_or_else(|| Error::msg("dismiss needs a notice's id"))
+                .ok_or_else(|| Error::msg(cbb_core::en!("dismiss needs a notice's id")))
                 .and_then(|id| {
                     live.mesh.set().lock().unwrap_or_else(std::sync::PoisonError::into_inner).dismiss(&id);
                     live.mesh.changed()
@@ -546,14 +553,16 @@ impl Service {
             "mute" | "unmute" => self.live_mute_op(live, h),
             "remove" => {
                 if self_named(live, &h.device) {
-                    return Some(Err(Error::msg("a device cannot remove itself; run cbb remove on another member")));
+                    return Some(Err(Error::msg(cbb_core::en!(
+                        "a device cannot remove itself; run cbb remove on another member"
+                    ))));
                 }
                 self.live_write(live, |set, k, now| writers::remove(set, k, &h.device, now))
             }
             "rename" => self.live_write(live, |set, k, now| writers::rename(set, k, &h.device, &h.name, now)),
             "freeze" | "thaw" => {
                 if self_named(live, &h.device) {
-                    return Some(Err(Error::msg("a device cannot freeze or unfreeze itself")));
+                    return Some(Err(Error::msg(cbb_core::en!("a device cannot freeze or unfreeze itself"))));
                 }
                 // A computer freezes only admins: an ordinary device is
                 // removed. A device a change of root carried over frozen,
@@ -570,7 +579,7 @@ impl Service {
                     && Some(d.id) != st.root_device
                     && (on || !d.frozen)
                 {
-                    return Some(Err(Error::msg(format!(
+                    return Some(Err(Error::msg(cbb_core::en!(
                         "{} is no admin computer; only those are frozen, and an ordinary device is removed with cbb remove",
                         d.name
                     ))));
@@ -593,9 +602,12 @@ impl Service {
             "ttl" => self.live_ttl(live, &h.value),
             control::op::KEY_LEVEL => self.live_key_level(live, &h.value),
             control::op::MAKE_ADMIN => self.live_make_admin(live, h),
+            control::op::TAKE_ADMIN => self.live_take_admin(live, h),
             control::op::RECOVER => self.live_recover(live, h, &m.payload),
-            control::op::LEAVE => self.live_leave(live),
-            control::op::NEW => Err(Error::msg("this device is already in a group; cbb status shows it")),
+            control::op::LEAVE => self.live_leave(live, h.force),
+            control::op::NEW => {
+                Err(Error::msg(cbb_core::en!("this device is already in a group; cbb status shows it")))
+            }
             "away" if h.name == "relay" => self.live_relay(live, h),
             "away" if matches!(h.name.as_str(), "" | "on" | "off" | "hub") && h.device.is_empty() => {
                 self.live_away(live, h)
@@ -610,12 +622,13 @@ impl Service {
     /// records of 0.6: sync away from home turned on sends `tunnel` to the
     /// hubs connected (`live::away`); the reply shows where it stands.
     fn live_away(&self, live: &Live, h: &Header) -> Result<Message> {
-        let away = live.away().ok_or_else(|| Error::msg("sync away from home did not start on this device"))?;
+        let away =
+            live.away().ok_or_else(|| Error::msg(cbb_core::en!("sync away from home did not start on this device")))?;
         match h.name.as_str() {
             "on" if !h.consent => {
-                return Err(Error::msg(
-                    "sync away from home needs your consent; run cbb global on and read what it says",
-                ));
+                return Err(Error::msg(cbb_core::en!(
+                    "sync away from home needs your consent; run cbb global on and read what it says"
+                )));
             }
             "on" => {
                 away.turn_on()?;
@@ -625,9 +638,9 @@ impl Service {
             // The records must make this device a hub: an admin key, or the
             // root's hubs record (cbb global hubs).
             "hub" if !live.mesh.may_be_hub(&live.mesh.device()) => {
-                return Err(Error::msg(
-                    "the group's records do not make this device a hub; the root names its hubs with cbb global hubs",
-                ));
+                return Err(Error::msg(cbb_core::en!(
+                    "the group's records do not make this device a hub; the root names its hubs with cbb global hubs"
+                )));
             }
             "hub" => {
                 away.make_hub(h)?;
@@ -671,22 +684,22 @@ impl Service {
         let op = match (&*h.op, &h.arrange) {
             ("arrange", Some(v)) => Some(
                 serde_json::from_value::<cbb_core::arrange::Op>(v.clone())
-                    .map_err(|e| Error::msg(format!("arrange: the change does not read: {e}")))?,
+                    .map_err(|e| Error::msg(cbb_core::en!("arrange: the change does not read: {}", e)))?,
             ),
-            ("arrange", None) => return Err(Error::msg("arrange: which change?")),
+            ("arrange", None) => return Err(Error::msg(cbb_core::en!("arrange: which change?"))),
             _ => None,
         };
         let view = self.tiles.view(&live.tag(), self.live_devices(live), op.as_ref())?;
         let view = crate::view::View { warnings: self.live_status(live).why, ..view };
-        let view = serde_json::to_value(view).context("cannot encode the view")?;
+        let view = serde_json::to_value(view).context(cbb_core::en!("cannot encode the view"))?;
         Ok(control::reply(Header { view: Some(view), ..Default::default() }, Vec::new()))
     }
 
     /// cbb sync on or off, on this device.
     fn live_sync(&self, live: &Live, h: &Header) -> Result<Message> {
-        let on = h.on.ok_or_else(|| Error::msg("sync needs on, true or false"))?;
+        let on = h.on.ok_or_else(|| Error::msg(cbb_core::en!("sync needs on, true or false")))?;
         if on && h.for_ms != 0 {
-            return Err(Error::msg("a time goes only with cbb sync off"));
+            return Err(Error::msg(cbb_core::en!("a time goes only with cbb sync off")));
         }
         crate::sync::set(&self.state_dir, &live.board, on, h.for_ms)?;
         (self.log)(&crate::sync::line(&live.board));
@@ -698,9 +711,9 @@ impl Service {
     /// once; another gets a command, which is not on 0.6 yet.
     fn live_mute_op(&self, live: &Live, h: &Header) -> Result<Message> {
         if h.device.is_empty() {
-            return Err(Error::msg(
-                "cbb mute and cbb unmute name a device with -on, as an admin; cbb sync off turns this device's own sync off",
-            ));
+            return Err(Error::msg(cbb_core::en!(
+                "cbb mute and cbb unmute name a device with -on, as an admin; cbb sync off turns this device's own sync off"
+            )));
         }
         // Another device gets a command (orders.rs); this one mutes here.
         let me = live.mesh.device();
@@ -728,7 +741,7 @@ impl Service {
             "proven" => LEVEL_PROVEN,
             "hardware" => LEVEL_HARDWARE,
             "files" => LEVEL_FILES,
-            _ => return Err(Error::msg("the key level is proven, hardware or files")),
+            _ => return Err(Error::msg(cbb_core::en!("the key level is proven, hardware or files"))),
         };
         let own = live.mesh.own();
         let root_store = match own.root.as_ref().and_then(|k| k.held()) {
@@ -764,9 +777,9 @@ impl Service {
     fn live_relay(&self, live: &Live, h: &Header) -> Result<Message> {
         let off = h.relay == "off" && h.relays.is_empty();
         if !h.consent && !off {
-            return Err(Error::msg(
-                "a relay learns which devices of the group talk, when and how much, and their addresses; run cbb global relay and read what it says",
-            ));
+            return Err(Error::msg(cbb_core::en!(
+                "a relay learns which devices of the group talk, when and how much, and their addresses; run cbb global relay and read what it says"
+            )));
         }
         let given: Vec<(String, String)> = std::iter::once((h.relay.clone(), h.relay_key.clone()))
             .chain(h.relays.iter().map(|r| {
@@ -791,25 +804,25 @@ impl Service {
         let st = live.mesh.state();
         let d = writers::find(&st, &h.device)?.clone();
         if d.id == live.mesh.device() {
-            return Err(Error::msg("this device is the group's root, which is more than an admin"));
+            return Err(Error::msg(cbb_core::en!("this device is the group's root, which is more than an admin")));
         }
         if d.role != ROLE_PHONE && d.caps & CAP_ADMIN == 0 {
-            return Err(Error::msg(format!(
+            return Err(Error::msg(cbb_core::en!(
                 "{} cannot hold an admin key; only a phone or a member with the cap admin can be an admin",
                 d.name
             )));
         }
         if d.admin.is_some() {
-            return Err(Error::msg(format!("{} is already an admin", d.name)));
+            return Err(Error::msg(cbb_core::en!("{} is already an admin", d.name)));
         }
         if d.store == STORE_ROOTLESS {
-            return Err(Error::msg(format!(
+            return Err(Error::msg(cbb_core::en!(
                 "{} is installed without root, so every program of its user can read its keys; such a device is never an admin (D-79)",
                 d.name
             )));
         }
         let Some(point) = crate::offered::get(&self.state_dir, &id_text(&d.id))? else {
-            return Err(Error::msg(format!(
+            return Err(Error::msg(cbb_core::en!(
                 "{} offered this device no admin key when it joined (another admin admitted it, or it cannot be one then): pair this device with the root to make it an admin",
                 d.name
             )));
@@ -830,6 +843,15 @@ impl Service {
         Ok(control::reply(Header { name: d.name, done: true, ..Default::default() }, Vec::new()))
     }
 
+    /// cbb admin -revoke: takes a device's admin rights back, on the
+    /// group's root; the device stays a member.
+    fn live_take_admin(&self, live: &Live, h: &Header) -> Result<Message> {
+        let now = uptime::wall_ms().max(0) as u64;
+        let (d, _) = live.mesh.write(|set, k| writers::take_admin(set, k, &h.device, now))?;
+        (self.log)(&format!("cbb: took the admin rights of {} ({}) back", d.name, id_text(&d.id)));
+        Ok(control::reply(Header { name: d.name, done: true, ..Default::default() }, Vec::new()))
+    }
+
     /// cbb recovery: this device becomes the group's root with the
     /// recovery key typed from the sheet (rule 33). It makes a new root key,
     /// writes the change of root with both halves of the recovery key, and
@@ -846,7 +868,7 @@ impl Service {
                 .as_ref()
                 .is_some_and(|k| st.roots.last() == Some(&cbb_core::records::Key::es256(k.public()).hash()))
         {
-            return Err(Error::msg("this device is the group's root already"));
+            return Err(Error::msg(cbb_core::en!("this device is the group's root already")));
         }
         let text = Zeroizing::new(String::from_utf8_lossy(payload).into_owned());
         let set = live.mesh.set();
@@ -863,11 +885,11 @@ impl Service {
             read.secret
         };
         let (k1, k2) = cbb_core::records::pq::recovery_keys(&secret)
-            .map_err(|e| e.context("cannot make the recovery key from the sheet"))?;
+            .map_err(|e| e.context(cbb_core::en!("cannot make the recovery key from the sheet")))?;
         let pkcs8 = Zeroizing::new(
             p256::ecdsa::SigningKey::from(k1)
                 .to_pkcs8_der()
-                .map_err(|_| Error::msg("cannot encode the recovery key"))?
+                .map_err(|_| Error::msg(cbb_core::en!("cannot encode the recovery key")))?
                 .as_bytes()
                 .to_vec(),
         );
@@ -877,7 +899,7 @@ impl Service {
         for name in &h.leave {
             let d = writers::find(&st, name)?;
             if d.id == live.mesh.device() {
-                return Err(Error::msg("this device becomes the root: it stays in the group"));
+                return Err(Error::msg(cbb_core::en!("this device becomes the root: it stays in the group")));
             }
             leave_out.extend(writers::keys_of(d));
         }
@@ -923,18 +945,41 @@ impl Service {
 
     /// cbb leave: the member stops, the group's files and this device's
     /// keys go, and the service starts again in no group. The group's root
-    /// leaves only alone.
-    fn live_leave(&self, live: &Live) -> Result<Message> {
+    /// leaves alone, or with force by removing every other device first
+    /// (`leave::others_of_root`): the devices connected then take their
+    /// removals before it goes (`Mesh::farewell`). The answer names the
+    /// devices removed (`leave`) and those that took it (`reached`).
+    fn live_leave(&self, live: &Live, force: bool) -> Result<Message> {
         let st = live.mesh.state();
         let me = live.mesh.device();
-        if st.root_device == Some(me) {
-            let others: Vec<String> = st.devices.iter().filter(|d| d.id != me).map(|d| d.name.clone()).collect();
-            if !others.is_empty() {
-                return Err(Error::msg(format!(
-                    "this device is the group's root, and the group has other devices ({}): remove them first",
-                    others.join(", ")
-                )));
+        let others = crate::leave::others_of_root(&st, &me);
+        let mut answer = Header::default();
+        if !others.is_empty() {
+            if !force {
+                let names: Vec<String> = others.iter().map(|d| d.name.clone()).collect();
+                return Err(Error::msg(crate::leave::root_refusal(&names)));
             }
+            drop(st);
+            let now = uptime::wall_ms().max(0) as u64;
+            let (removed, reached) =
+                live.mesh.farewell(None, |set, k| writers::remove_all(set, k, now), crate::leave::FAREWELL_WAIT)?;
+            answer.leave = removed.iter().map(|d| d.name.clone()).collect();
+            answer.reached = removed.iter().filter(|d| reached.contains(&d.id)).map(|d| d.name.clone()).collect();
+            let missed: Vec<&str> =
+                removed.iter().filter(|d| !reached.contains(&d.id)).map(|d| d.name.as_str()).collect();
+            (self.log)(&format!(
+                "cbb: this device, the group's root, removed every other device to leave: {}; {}",
+                if answer.reached.is_empty() {
+                    "none was connected to take its removal".to_string()
+                } else {
+                    format!("took it now: {}", answer.reached.join(", "))
+                },
+                if missed.is_empty() {
+                    "every device took it".to_string()
+                } else {
+                    format!("not connected, they keep the group until each leaves it: {}", missed.join(", "))
+                }
+            ));
         }
         live.close();
         let res = crate::leave::leave_group(&self.state_dir);
@@ -949,7 +994,7 @@ impl Service {
             LEFT.store(true, Ordering::SeqCst);
             STOP.store(true, Ordering::SeqCst);
         });
-        res.map(|()| control::reply(Header::default(), Vec::new()))
+        res.map(|()| control::reply(answer, Vec::new()))
     }
 }
 
@@ -996,9 +1041,9 @@ impl Service {
         {
             let mut slot = self.pairing.lock().unwrap();
             if slot.is_some() {
-                return Err(Error::msg(
-                    "a pairing window is already open: stop the cbb pair that opened it (Ctrl+C in its terminal), or wait until it closes, 5 minutes after it opened",
-                ));
+                return Err(Error::msg(cbb_core::en!(
+                    "a pairing window is already open: stop the cbb pair that opened it (Ctrl+C in its terminal), or wait until it closes, 5 minutes after it opened"
+                )));
             }
             *slot = Some(Pairing::Live);
         }
@@ -1052,7 +1097,7 @@ impl Service {
             }
             let left = end.saturating_sub(crate::uptime::now());
             if left.is_zero() {
-                return Err(Error::msg("the pairing window expired: no device paired within 5 minutes"));
+                return Err(Error::msg(cbb_core::en!("the pairing window expired: no device paired within 5 minutes")));
             }
             let attempts = open.next_attempt;
             match rx.recv_timeout(left.min(Duration::from_secs(1))) {
@@ -1095,7 +1140,7 @@ impl Service {
                     }
                 },
                 Err(RecvTimeoutError::Timeout) if !STOP.load(Ordering::SeqCst) => {}
-                Err(_) => return Err(Error::msg("the service is stopping")),
+                Err(_) => return Err(Error::msg(cbb_core::en!("the service is stopping"))),
             }
         }
     }
@@ -1134,7 +1179,12 @@ impl Service {
         let role = match h.kind.as_str() {
             "" | "computer" => ROLE_MEMBER,
             "phone" => ROLE_PHONE,
-            k => return Err(Error::msg(format!("an invitation is for a computer or a phone, not {k:?}"))),
+            k => {
+                return Err(Error::msg(cbb_core::en!(
+                    "an invitation is for a computer or a phone, not {}",
+                    format!("{:?}", k)
+                )));
+            }
         };
         let mut o = live.open_invitation(named, role, expires)?;
         if let Some(hub) = o.through {
@@ -1189,12 +1239,12 @@ impl Service {
             }
             let left = end.saturating_duration_since(Instant::now());
             if left.is_zero() {
-                return Err(Error::msg("the invitation's time is over: no device joined with it"));
+                return Err(Error::msg(cbb_core::en!("the invitation's time is over: no device joined with it")));
             }
             let p = match pairs.recv_timeout(left.min(Duration::from_secs(1))) {
                 Ok(p) => p,
                 Err(RecvTimeoutError::Timeout) if !STOP.load(Ordering::SeqCst) => continue,
-                Err(_) => return Err(Error::msg("the service is stopping")),
+                Err(_) => return Err(Error::msg(cbb_core::en!("the service is stopping"))),
             };
             let mut device = None;
             let mut confirm = |a: &crate::admitting::Asked<'_>| {
@@ -1261,9 +1311,12 @@ impl Service {
     pub(super) fn live_join(&self, m: &Message, out: &mut impl std::io::Write) -> Result<()> {
         let h = &m.header;
         if in_group(&self.state_dir) {
-            return Err(Error::msg("this device is already in a group"));
+            return Err(Error::msg(cbb_core::en!("this device is already in a group")));
         }
-        let _one = self.creating.try_lock().map_err(|_| Error::msg("a join or a pairing is already running here"))?;
+        let _one = self
+            .creating
+            .try_lock()
+            .map_err(|_| Error::msg(cbb_core::en!("a join or a pairing is already running here")))?;
         // cbb pair's -name and -caps, when it gave them, else the service's.
         let name = if h.name.is_empty() { self.name.clone() } else { h.name.clone() };
         let caps = match &h.caps {
@@ -1279,12 +1332,12 @@ impl Service {
         // sync away from home on, which the user agreed to.
         if !h.invite.is_empty() {
             if !h.consent {
-                return Err(Error::msg(
-                    "a device that joins with an invitation syncs away from home, so it needs your consent; run cbb pair -invite and read what it says",
-                ));
+                return Err(Error::msg(cbb_core::en!(
+                    "a device that joins with an invitation syncs away from home, so it needs your consent; run cbb pair -invite and read what it says"
+                )));
             }
             std::fs::create_dir_all(&self.state_dir)
-                .map_err(|e| Error::with(format!("cannot make {}", self.state_dir.display()), e))?;
+                .map_err(|e| Error::with(cbb_core::en!("cannot make {}", self.state_dir.display()), e))?;
             let fp = Own::load(&self.state_dir)?.hash();
             let shown = Header {
                 fingerprint: base64::Engine::encode(&base64::engine::general_purpose::STANDARD, fp.0),
@@ -1297,7 +1350,7 @@ impl Service {
         }
         let at = if h.address.is_empty() { None } else { Some(crate::resolve(&h.address)?) };
         let (addrs, invitation, fp) = crate::joining::window_of(&h.code, at)?;
-        let mut last = Error::msg("no address to dial");
+        let mut last = Error::msg(cbb_core::en!("no address to dial"));
         for a in addrs {
             match crate::joining::at_home(&self.state_dir, a, &me, invitation.clone(), fp) {
                 Ok(_) => {
@@ -1336,8 +1389,8 @@ fn away_status(live: &Live) -> Option<control::Away> {
 /// The two lifetimes cbb ttl sets: "COPY [SECRET]", each a duration within
 /// its bounds or "-" to keep the group's.
 pub(crate) fn ttl_values(value: &str) -> Result<(Option<u64>, Option<u64>)> {
-    const COPY: &str = "a copy lives from 1m to 1h, as 5m";
-    const SECRET: &str = "a secret lives from 5s to 1m, as 30s";
+    const COPY: &str = cbb_core::en!("a copy lives from 1m to 1h, as 5m");
+    const SECRET: &str = cbb_core::en!("a secret lives from 5s to 1m, as 30s");
     let one = |v: &str, lo: u64, hi: u64, why: &str| -> Result<Option<u64>> {
         if v == "-" {
             return Ok(None);
@@ -1353,7 +1406,7 @@ pub(crate) fn ttl_values(value: &str) -> Result<(Option<u64>, Option<u64>)> {
         [c, s] => {
             Ok((one(c, MIN_COPY_TTL_MS, MAX_COPY_TTL_MS, COPY)?, one(s, MIN_SECRET_TTL_MS, MAX_SECRET_TTL_MS, SECRET)?))
         }
-        _ => Err(Error::msg("cbb ttl takes the lifetime of a copy and, after it, of a secret")),
+        _ => Err(Error::msg(cbb_core::en!("cbb ttl takes the lifetime of a copy and, after it, of a secret"))),
     }
 }
 
@@ -1367,14 +1420,18 @@ const MOVING: &[&str] = &["away"];
 
 const NOT_ADMIN: &str =
     "only an admin can change the devices list: the group's root, an admin it made (cbb admin), or an admin phone";
-const NOT_COMMANDER: &str = "only an admin pastes on another device, runs its actions or turns either off: the group's root, an admin it made (cbb admin), or an admin phone";
+const NOT_COMMANDER: &str = cbb_core::en!(
+    "only an admin pastes on another device, runs its actions or turns either off: the group's root, an admin it made (cbb admin), or an admin phone"
+);
 /// What a handover, a claim and a claim's delay answer on the records of
 /// 0.6, where the root changes only with the group's recovery key (rule
 /// 33; docs/decisions.md).
 pub(super) const ROOT_BY_RECOVERY: &str = "the group's root changes only with its recovery key on the records of 0.6 (cbb recovery); a handover and a claim's delay are gone";
 
 /// Why a frozen admin computer is refused what an admin does.
-const FROZEN: &str = "another admin froze this computer's admin key: it changes nothing until the group's root or an admin phone unfreezes it";
+const FROZEN: &str = cbb_core::en!(
+    "another admin froze this computer's admin key: it changes nothing until the group's root or an admin phone unfreezes it"
+);
 
 /// Whether h writes the group's records, or commands another device
 /// (other), as only an admin does.
@@ -1389,7 +1446,9 @@ fn writes(h: &Header, other: bool) -> bool {
 
 /// What cbb pair -qr answers on the records of 0.6: a device that waits
 /// for the group to dial it is gone (D-119).
-pub(crate) const LISTENING_JOINER_GONE: &str = "on the records of 0.6 no device waits for the group to dial it, so a QR code or a code from the new device admits nothing: open a pairing window here with cbb pair, and the new device dials it (cbb pair -code on a computer, the QR code of the window on a phone)";
+pub(crate) const LISTENING_JOINER_GONE: &str = cbb_core::en!(
+    "on the records of 0.6 no device waits for the group to dial it, so a QR code or a code from the new device admits nothing: open a pairing window here with cbb pair, and the new device dials it (cbb pair -code on a computer, the QR code of the window on a phone)"
+);
 
 /// Why a device that is no admin, or not the group's root, is refused.
 pub(super) const NOT_ADMITTER: &str = "this device is in a group already (cbb status lists it); only the group's root or an admin adds devices, and this device is neither";
@@ -1412,6 +1471,7 @@ fn refusal(live: &Live, h: &Header) -> Option<&'static str> {
         "make_admin" if !root => {
             "only the group's root makes admins: run cbb admin on the computer that created the group, or use \"Make it an admin\" on the root phone"
         }
+        "take_admin" if !root => "only the group's main device takes admin rights back",
         "key_level" if !root => "only the group's root sets the key level",
         _ if !admin && frozen && writes(h, other) => FROZEN,
         "rename" | "remove" | "freeze" | "thaw" | "resolve" if !admin => NOT_ADMIN,

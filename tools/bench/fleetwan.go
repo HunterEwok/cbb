@@ -55,7 +55,7 @@ func wanSide(ctx context.Context, r *Report, f *Fleet) {
 		out, _ := runOut(ctx, d, "openssl s_client -tls1_3 -connect "+ip+":8764 -servername cb-"+id+".local -alpn cbb/4 </dev/null 2>&1", time.Minute)
 		return strings.Contains(out, "New, TLSv1.3,"), out
 	}
-	r.Do(p+"home-answers", func() error {
+	r.Case(p+"home-answers", func() error {
 		ip, err := fleetIPOn(ctx, rt, f.net)
 		if err != nil {
 			return err
@@ -67,7 +67,7 @@ func wanSide(ctx context.Context, r *Report, f *Fleet) {
 			return nil
 		})
 	})
-	r.Do(p+"wan-refused", func() error {
+	r.Case(p+"wan-refused", func() error {
 		ip, err := fleetIPOn(ctx, rt, wan)
 		if err != nil {
 			return err

@@ -74,6 +74,7 @@ fn bytes_through_the_esp_and_back() {
     // A free port for the link's own.
     let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
     let mut child = Command::new(bin::cbb())
+        .env("CBB_LANG", "en")
         .args(["next", "link", "-to", &format!("127.0.0.1:{echo_port}"), "-port", &port.to_string()])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

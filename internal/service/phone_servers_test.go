@@ -56,7 +56,7 @@ func rootPhoneWithLaptopArgs(t *testing.T, h *hub, args ...string) (next func(st
 	call := phoneCall(t, next, w)
 	call("found", map[string]any{"key": "laptop", "addrs": []string{laptop.addr()}})
 	waitFor(t, "the phone connected to the laptop", func() bool {
-		fmt.Fprintln(w, "PEERS")
+		_, _ = fmt.Fprintln(w, "PEERS")
 		return next("PEERS ") == "1"
 	})
 	return next, w, dir, laptop, phoneID, laptopID
@@ -78,7 +78,7 @@ func TestFFIPhoneServersRelay(t *testing.T) {
 	r, keys := startRelay(t, laptop.status(t).RelayGroup)
 	// Setting the relay hands the root key over, which renews the
 	// credentials' period that is due for it.
-	fmt.Fprintf(in, "MANAGE {\"action\":\"relay\",\"relays\":[%q]}\n", r.Addr().String()+" "+keys.Pin())
+	_, _ = fmt.Fprintf(in, "MANAGE {\"action\":\"relay\",\"relays\":[%q]}\n", r.Addr().String()+" "+keys.Pin())
 	if got := next("MANAGED "); got != fmt.Sprintf(`{"ok":{"relays":[%q]}}`, r.Addr().String()) {
 		t.Fatalf("setting the group's relay: %s", got)
 	}
@@ -99,7 +99,7 @@ func TestFFIPhoneServersRelay(t *testing.T) {
 	})
 
 	// No relay again: the phone meets the group at none.
-	fmt.Fprintln(in, `MANAGE {"action":"relay","relays":[]}`)
+	_, _ = fmt.Fprintln(in, `MANAGE {"action":"relay","relays":[]}`)
 	if got := next("MANAGED "); got != `{"ok":{"relays":[]}}` {
 		t.Fatalf("setting no relay: %s", got)
 	}
@@ -138,7 +138,7 @@ func TestFFIPhoneIsNoHub(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		fmt.Fprintf(in, "CALL %s\n", req)
+		_, _ = fmt.Fprintf(in, "CALL %s\n", req)
 		var ans struct {
 			OK    map[string]any `json:"ok"`
 			Error map[string]any `json:"error"`
@@ -174,7 +174,7 @@ func TestFFIAdminPhoneMakesAHubAndFreezes(t *testing.T) {
 	served := make(chan struct{})
 	go func() {
 		defer close(served)
-		f.Serve(ctx)
+		_ = f.Serve(ctx)
 	}()
 	defer func() {
 		cancel()
@@ -192,7 +192,7 @@ func TestFFIAdminPhoneMakesAHubAndFreezes(t *testing.T) {
 	if m, err := c.Receive(); err != nil || m.Name != "box" {
 		t.Fatalf("pi's window ended with %+v, %v", m, err)
 	}
-	c.Close()
+	_ = c.Close()
 	makeAdmin(t, pi, box)
 	manage := func(req map[string]any) map[string]any {
 		t.Helper()
@@ -200,7 +200,7 @@ func TestFFIAdminPhoneMakesAHubAndFreezes(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		fmt.Fprintf(in, "MANAGE %s\n", b)
+		_, _ = fmt.Fprintf(in, "MANAGE %s\n", b)
 		var ans struct {
 			OK    map[string]any `json:"ok"`
 			Error map[string]any `json:"error"`
@@ -227,10 +227,10 @@ func TestFFIAdminPhoneMakesAHubAndFreezes(t *testing.T) {
 	found, _ := json.Marshal(map[string]any{"op": "found", "args": map[string]any{
 		"key": "box", "addrs": []string{box.addr()}, "device": self(box).ID,
 	}})
-	fmt.Fprintf(in, "CALL %s\n", found)
+	_, _ = fmt.Fprintf(in, "CALL %s\n", found)
 	next("ANSWER ")
 	waitFor(t, "the phone connected to box", func() bool {
-		fmt.Fprintln(in, "PEERS")
+		_, _ = fmt.Fprintln(in, "PEERS")
 		return next("PEERS ") == "1"
 	})
 

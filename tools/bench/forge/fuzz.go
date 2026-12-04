@@ -45,7 +45,7 @@ func runFuzz(addr, socket, arg string) error {
 			time.Sleep(100 * time.Millisecond)
 			continue
 		}
-		raw.SetDeadline(time.Now().Add(10 * time.Second))
+		_ = raw.SetDeadline(time.Now().Add(10 * time.Second))
 		c := raw
 		n := 1 + rng.IntN(20)
 		for i := 0; i < n; i++ {
@@ -56,14 +56,14 @@ func runFuzz(addr, socket, arg string) error {
 		}
 		// Read what comes back for a moment, so the target's writes
 		// are not what stops it.
-		c.SetReadDeadline(time.Now().Add(time.Duration(rng.IntN(300)) * time.Millisecond))
+		_ = c.SetReadDeadline(time.Now().Add(time.Duration(rng.IntN(300)) * time.Millisecond))
 		buf := make([]byte, 64<<10)
 		for {
 			if _, err := c.Read(buf); err != nil {
 				break
 			}
 		}
-		c.Close()
+		_ = c.Close()
 	}
 	fmt.Printf("fuzz: %d connections, %d frames\n", conns, frames)
 	return nil
@@ -77,7 +77,7 @@ var junk = []any{nil, -1, 1 << 62, 1.5, "", strings.Repeat("A", 70000), []any{},
 func rawFrame(rng *rand.Rand) []byte {
 	b := make([]byte, 1+rng.IntN(4096))
 	for i := range b {
-		b[i] = byte(rng.Uint32())
+		b[i] = byte(rng.Uint32()) //nolint:gosec // G115: random bytes: the low eight bits on purpose
 	}
 	if rng.IntN(3) == 0 {
 		copy(b, []byte{0x16, 0x03, 0x01, 0xff, 0xff})
@@ -155,7 +155,7 @@ func runFuzzControl(path, arg string) error {
 			continue
 		}
 		conns++
-		c.SetDeadline(time.Now().Add(5 * time.Second))
+		_ = c.SetDeadline(time.Now().Add(5 * time.Second))
 		for i := 0; i < 1+rng.IntN(5); i++ {
 			h, _ := json.Marshal(mutate(rng, controlSeeds[rng.IntN(len(controlSeeds))], 0))
 			if rng.IntN(8) == 0 {
@@ -167,14 +167,14 @@ func runFuzzControl(path, arg string) error {
 				break
 			}
 		}
-		c.SetReadDeadline(time.Now().Add(time.Duration(rng.IntN(200)) * time.Millisecond))
+		_ = c.SetReadDeadline(time.Now().Add(time.Duration(rng.IntN(200)) * time.Millisecond))
 		buf := make([]byte, 16<<10)
 		for {
 			if _, err := c.Read(buf); err != nil {
 				break
 			}
 		}
-		c.Close()
+		_ = c.Close()
 	}
 	fmt.Printf("fuzz-control: %d connections\n", conns)
 	return nil

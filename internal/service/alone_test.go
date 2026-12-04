@@ -37,13 +37,13 @@ import (
 // port, until the end of the test.
 func publishMember(t *testing.T, id, tag string, port int, extra ...string) {
 	t.Helper()
-	r, err := mdns.New(mdns.Config{ID: id, Port: uint16(port), TXT: append([]string{"v=1", "g=" + tag}, extra...)})
+	r, err := mdns.New(mdns.Config{ID: id, Port: uint16(port), TXT: append([]string{"v=1", "g=" + tag}, extra...)}) //nolint:gosec // G115: a port fits 16 bits
 	if err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
-	go func() { r.Run(ctx); close(done) }()
+	go func() { _ = r.Run(ctx); close(done) }()
 	t.Cleanup(func() { cancel(); <-done })
 }
 
@@ -58,7 +58,7 @@ func TestListenDialed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer ln.Close()
+	defer func() { _ = ln.Close() }()
 	var dialed atomic.Int32
 	go func() {
 		for {
@@ -67,7 +67,7 @@ func TestListenDialed(t *testing.T) {
 				return
 			}
 			dialed.Add(1)
-			c.Close()
+			_ = c.Close()
 		}
 	}()
 	var h hub
@@ -121,15 +121,15 @@ func startAloneEnv(t *testing.T, bin, dir string, env []string, args ...string) 
 	s.done = done
 	go func() { done <- cmd.Wait() }()
 	s.cancel = func() {
-		cmd.Process.Signal(os.Interrupt)
-		time.AfterFunc(5*time.Second, func() { cmd.Process.Kill() })
+		_ = cmd.Process.Signal(os.Interrupt)
+		time.AfterFunc(5*time.Second, func() { _ = cmd.Process.Kill() })
 	}
 	t.Cleanup(s.stop)
 	// The admin socket, which the tests dial, opens after the control socket.
 	deadline := time.Now().Add(10 * time.Second)
 	for {
 		if c, err := control.Dial(control.AdminSocketFor(s.socket)); err == nil {
-			c.Close()
+			_ = c.Close()
 			return s
 		}
 		select {
@@ -193,7 +193,7 @@ func TestFFIJoiner(t *testing.T) {
 
 	// The phone's member dials the service, with its key outside the core.
 	waitFor(t, "the phone connected", func() bool {
-		fmt.Fprintln(in, "PEERS")
+		_, _ = fmt.Fprintln(in, "PEERS")
 		return next("PEERS ") == "1"
 	})
 	// Its hello presents it as the phone it is, not as a small device. Its
@@ -209,7 +209,7 @@ func TestFFIJoiner(t *testing.T) {
 	// field (docs/core-api.md, "Operations").
 	var devs []control.Device
 	waitFor(t, "the app lists the group's devices", func() bool {
-		fmt.Fprintln(in, "DEVICES")
+		_, _ = fmt.Fprintln(in, "DEVICES")
 		devs = nil
 		dec := json.NewDecoder(strings.NewReader(next("DEVICES ")))
 		dec.DisallowUnknownFields()
@@ -246,21 +246,21 @@ func TestFFIJoiner(t *testing.T) {
 	if got := next("WRITE "); got != "text to the phone" {
 		t.Fatalf("the phone got %q", got)
 	}
-	fmt.Fprintln(in, "COPY from the phone")
+	_, _ = fmt.Fprintln(in, "COPY from the phone")
 	waitFor(t, "the service has the phone's text", func() bool { return pi.paste(t) == "from the phone" })
 
 	// The app's switch turns sync off: the group's copies stay out of the
 	// phone's clipboard, and a text the user hands to the app still goes.
-	fmt.Fprintln(in, "SYNC OFF 3600000")
+	_, _ = fmt.Fprintln(in, "SYNC OFF 3600000")
 	if got := next("MUTED "); got != "true false" {
 		t.Fatalf("with sync off the phone says %q", got)
 	}
 	if _, err := pi.do(t, control.Header{Op: control.OpCopy}, "kept out"); err != nil {
 		t.Fatal(err)
 	}
-	fmt.Fprintln(in, "COPY while paused")
+	_, _ = fmt.Fprintln(in, "COPY while paused")
 	waitFor(t, "the service has the paused phone's text", func() bool { return pi.paste(t) == "while paused" })
-	fmt.Fprintln(in, "SYNC ON")
+	_, _ = fmt.Fprintln(in, "SYNC ON")
 	if got := next("MUTED "); got != "false false" {
 		t.Fatalf("with sync on again the phone says %q", got)
 	}
@@ -280,7 +280,7 @@ func TestFFIJoiner(t *testing.T) {
 	if got := next("MUTE "); !strings.HasPrefix(got, "true ") {
 		t.Fatalf("the app heard %q of the mute", got)
 	}
-	fmt.Fprintln(in, "COPY noise")
+	_, _ = fmt.Fprintln(in, "COPY noise")
 	if got := next("REFUSED "); !strings.Contains(got, "muted") {
 		t.Fatalf("the muted phone's copy: %q", got)
 	}
@@ -294,7 +294,7 @@ func TestFFIJoiner(t *testing.T) {
 	}
 	waitFor(t, "the root lists the phone as muted", func() bool { return phoneMuted(true) })
 	waitFor(t, "the phone connected again", func() bool {
-		fmt.Fprintln(in, "PEERS")
+		_, _ = fmt.Fprintln(in, "PEERS")
 		return next("PEERS ") == "1"
 	})
 	if _, err := pi.do(t, control.Header{Op: control.OpUnmute, Device: "aurora phone"}, ""); err != nil {
@@ -305,10 +305,10 @@ func TestFFIJoiner(t *testing.T) {
 	}
 	waitFor(t, "the root lists the phone as unmuted", func() bool { return phoneMuted(false) })
 	waitFor(t, "the phone connected again", func() bool {
-		fmt.Fprintln(in, "PEERS")
+		_, _ = fmt.Fprintln(in, "PEERS")
 		return next("PEERS ") == "1"
 	})
-	fmt.Fprintln(in, "COPY after the mute")
+	_, _ = fmt.Fprintln(in, "COPY after the mute")
 	waitFor(t, "the service has the phone's text after the mute", func() bool { return pi.paste(t) == "after the mute" })
 }
 
@@ -333,7 +333,7 @@ func TestFFIMember(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		fmt.Fprintf(in, "CALL %s\n", req)
+		_, _ = fmt.Fprintf(in, "CALL %s\n", req)
 		var ans struct {
 			OK    map[string]any `json:"ok"`
 			Error map[string]any `json:"error"`
@@ -478,7 +478,7 @@ func TestFFIPhoneAway(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		fmt.Fprintf(in, "CALL %s\n", req)
+		_, _ = fmt.Fprintf(in, "CALL %s\n", req)
 		var ans struct {
 			OK    map[string]any `json:"ok"`
 			Error map[string]any `json:"error"`
@@ -571,7 +571,7 @@ func TestFFIPhoneReach(t *testing.T) {
 	if _, err := m2.do(t, control.Header{Op: control.OpJoin, Code: link}, ""); err != nil {
 		t.Fatalf("join on m2: %v", err)
 	}
-	c.Close()
+	_ = c.Close()
 	piID, m2ID := pi.status(t).Device, m2.status(t).Device
 	waitFor(t, "m2 is connected to pi", func() bool {
 		for _, p := range pi.status(t).Peers {
@@ -612,7 +612,7 @@ func TestFFIPhoneReach(t *testing.T) {
 	served := make(chan struct{})
 	go func() {
 		defer close(served)
-		f.Serve(ctx)
+		_ = f.Serve(ctx)
 	}()
 	defer func() {
 		cancel()
@@ -656,7 +656,7 @@ func phoneOnLinux(t *testing.T, bin string, args ...string) (next func(prefix st
 		t.Fatal(err)
 	}
 	addr := ln.Addr().String()
-	ln.Close()
+	_ = ln.Close()
 	app := exec.Command(bin, append([]string{"-addr", addr}, args...)...)
 	app.Stderr = testWriter{t, "phone-on-linux: ", nil}
 	out, err := app.StdoutPipe()
@@ -674,18 +674,18 @@ func phoneOnLinux(t *testing.T, bin string, args ...string) (next func(prefix st
 	// instrument-coverage writes what it ran; a kill if it does not.
 	exited := make(chan struct{})
 	t.Cleanup(func() {
-		stdin.Close()
+		_ = stdin.Close()
 		select {
 		case <-exited:
 		case <-time.After(5 * time.Second):
-			app.Process.Kill()
+			_ = app.Process.Kill()
 			<-exited
 		}
 	})
 	lines := make(chan string, 64)
 	go func() {
 		// The process alone, not its pipes, which the scanner below reads.
-		app.Process.Wait()
+		_, _ = app.Process.Wait()
 		close(exited)
 	}()
 	go func() {
@@ -726,7 +726,7 @@ func phoneOnLinux(t *testing.T, bin string, args ...string) (next func(prefix st
 func phoneJoins(t *testing.T, bin string, pi *testService, args ...string) (next func(prefix string) string, in io.Writer, device string) {
 	t.Helper()
 	c, _, link := openWindowLink(t, pi)
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	if link == "" {
 		t.Fatalf("%s's window has no QR code of 0.6: is its group one of 0.6?", pi.name)
 	}
@@ -765,7 +765,7 @@ func adminPhone(t *testing.T, bin string, h *hub) (pi *testService, next func(pr
 		t.Fatalf("the phone joined as %+v, not as a member", d)
 	}
 	waitFor(t, "the phone connected", func() bool {
-		fmt.Fprintln(in, "PEERS")
+		_, _ = fmt.Fprintln(in, "PEERS")
 		return next("PEERS ") == "1"
 	})
 	// On 0.6 no key a phone holds counts as proven without its
@@ -783,7 +783,7 @@ func adminPhone(t *testing.T, bin string, h *hub) (pi *testService, next func(pr
 	}
 	// The phone acts as an admin once the root's record reached it.
 	waitFor(t, "the phone knows it is an admin", func() bool {
-		fmt.Fprintln(in, "DEVICES")
+		_, _ = fmt.Fprintln(in, "DEVICES")
 		var devs []struct{ Admin, Self bool }
 		if err := json.Unmarshal([]byte(next("DEVICES ")), &devs); err != nil {
 			t.Fatal(err)
@@ -799,7 +799,7 @@ func adminPhone(t *testing.T, bin string, h *hub) (pi *testService, next func(pr
 // says it joined.
 func joinPhoneWindow(t *testing.T, h *hub, next func(prefix string) string, in io.Writer, name string, env ...string) *testService {
 	t.Helper()
-	fmt.Fprintln(in, "WINDOW")
+	_, _ = fmt.Fprintln(in, "WINDOW")
 	link := next("WINDOW ")
 	if !strings.HasPrefix(link, "cbb://pair?") {
 		t.Fatalf("the phone's window: %q", link)
@@ -827,7 +827,7 @@ func TestFFIJoinerMadeAdmin(t *testing.T) {
 	pi, next, in := adminPhone(t, bin, &h)
 	// The phone's own list has it as an admin too, from the records.
 	waitFor(t, "the app lists itself as an admin", func() bool {
-		fmt.Fprintln(in, "DEVICES")
+		_, _ = fmt.Fprintln(in, "DEVICES")
 		var devs []struct{ Admin, Self bool }
 		if err := json.Unmarshal([]byte(next("DEVICES ")), &devs); err != nil {
 			t.Fatal(err)
@@ -887,7 +887,7 @@ func TestFFIPhoneRoot(t *testing.T) {
 	if len(made) != 2 {
 		t.Fatalf("the phone's group: %q", made)
 	}
-	fmt.Fprintln(in, "DEVICES")
+	_, _ = fmt.Fprintln(in, "DEVICES")
 	if devices := next("DEVICES "); !strings.Contains(devices, `"root phone"`) {
 		t.Fatalf("the phone does not list itself: %s", devices)
 	}
@@ -899,20 +899,20 @@ func TestFFIPhoneRoot(t *testing.T) {
 		t.Fatalf("the computer joined group %s, not the phone's %s", st.Group, made[1])
 	}
 	admitted := st.Device
-	fmt.Fprintln(in, "DEVICES")
+	_, _ = fmt.Fprintln(in, "DEVICES")
 	if devices := next("DEVICES "); !strings.Contains(devices, `"laptop"`) {
 		t.Fatalf("the phone does not list the computer: %s", devices)
 	}
 
 	// The root's changes to the computer, signed through cbb_member_manage.
 	manage := func(req string) string {
-		fmt.Fprintln(in, "MANAGE "+req)
+		_, _ = fmt.Fprintln(in, "MANAGE "+req)
 		return next("MANAGED ")
 	}
 	if got := manage(`{"action":"rename","device":"` + admitted + `","name":"desk"}`); !strings.Contains(got, `"ok"`) {
 		t.Fatalf("renaming the computer: %s", got)
 	}
-	fmt.Fprintln(in, "DEVICES")
+	_, _ = fmt.Fprintln(in, "DEVICES")
 	if devices := next("DEVICES "); !strings.Contains(devices, `"desk"`) || strings.Contains(devices, `"laptop"`) {
 		t.Fatalf("the phone does not list the computer's new name: %s", devices)
 	}
@@ -922,10 +922,10 @@ func TestFFIPhoneRoot(t *testing.T) {
 	found, _ := json.Marshal(map[string]any{"op": "found", "args": map[string]any{
 		"key": "laptop", "addrs": []string{laptop.addr()}, "device": admitted,
 	}})
-	fmt.Fprintf(in, "CALL %s\n", found)
+	_, _ = fmt.Fprintf(in, "CALL %s\n", found)
 	next("ANSWER ")
 	waitFor(t, "the root phone connected to the computer", func() bool {
-		fmt.Fprintln(in, "PEERS")
+		_, _ = fmt.Fprintln(in, "PEERS")
 		return next("PEERS ") == "1"
 	})
 	if got := manage(`{"action":"mute","device":"` + admitted + `","for_ms":60000}`); !strings.Contains(got, `"status":"done"`) {
@@ -978,7 +978,7 @@ func TestFFIPhoneRoot(t *testing.T) {
 	if got := manage(`{"action":"remove","device":"` + admitted + `"}`); !strings.Contains(got, `"name":"desk"`) {
 		t.Fatalf("removing the computer: %s", got)
 	}
-	fmt.Fprintln(in, "DEVICES")
+	_, _ = fmt.Fprintln(in, "DEVICES")
 	if devices := next("DEVICES "); strings.Contains(devices, `"desk"`) {
 		t.Fatalf("the phone still lists the computer it removed: %s", devices)
 	}
@@ -1005,7 +1005,7 @@ func joinAloneEnv(t *testing.T, bin string, pi *testService, env []string) strin
 func joinAloneAs(t *testing.T, bin string, pi *testService, name string, env []string) string {
 	t.Helper()
 	c, code, link := openWindowLink(t, pi)
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	if link != "" {
 		code = link
 	}
@@ -1070,7 +1070,7 @@ func TestAloneMember(t *testing.T) {
 		t.Fatal(err)
 	}
 	port := free.Addr().(*net.TCPAddr).Port
-	free.Close()
+	_ = free.Close()
 	small := startAlone(t, bin, dir, "-no-mdns", "-port", strconv.Itoa(port), "-peer", pa, "-peer", la, "-peer", da)
 	// The control socket answers while the service still loads its identity.
 	waitFor(t, "the small device in the group", func() bool {
@@ -1235,7 +1235,7 @@ func TestAloneRemotePaste(t *testing.T) {
 
 	// The tmux helper offers to paste.
 	w := small.dial(t)
-	defer w.Close()
+	defer func() { _ = w.Close() }()
 	if _, err := w.Do(&control.Message{Header: control.Header{Op: control.OpWatch, Inject: targetTmux}}); err != nil {
 		t.Fatal(err)
 	}
@@ -1255,7 +1255,7 @@ func TestAloneRemotePaste(t *testing.T) {
 			if strings.Contains(string(m.Payload), "locked") {
 				ans.Error, ans.Refused = "the tmux client is locked", true
 			}
-			w.Send(&control.Message{Header: ans})
+			_ = w.Send(&control.Message{Header: ans})
 		}
 	}()
 	waitFor(t, "the small device offers tmux", func() bool {
@@ -1329,14 +1329,14 @@ func TestAloneKeysGrant(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		defer c.Close()
-		c.SetDeadline(time.Now().Add(10 * time.Second))
+		defer func() { _ = c.Close() }()
+		_ = c.SetDeadline(time.Now().Add(10 * time.Second))
 		_, err = c.Do(&control.Message{Header: control.Header{Op: control.OpKeys, Name: req, Value: uid, Keys: grant}})
 		return err
 	}
 	w := small.dial(t)
-	defer w.Close()
-	w.SetDeadline(time.Now().Add(60 * time.Second))
+	defer func() { _ = w.Close() }()
+	_ = w.SetDeadline(time.Now().Add(60 * time.Second))
 	if _, err := w.Do(&control.Message{Header: control.Header{Op: control.OpWatch, Inject: targetDesktop, PasteOnly: true}}); err != nil {
 		t.Fatal(err)
 	}
@@ -1525,7 +1525,7 @@ func TestAloneMemberAwayXHTTP(t *testing.T) {
 	served := make(chan struct{})
 	go func() {
 		defer close(served)
-		f.Serve(ctx)
+		_ = f.Serve(ctx)
 	}()
 	defer func() {
 		cancel()
@@ -1572,7 +1572,7 @@ func TestAloneMemberAwayXHTTP(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer dead.Close()
+	defer func() { _ = dead.Close() }()
 	file := filepath.Join(dir, "tunnel.json")
 	raw, err := os.ReadFile(file)
 	if err != nil {
@@ -1633,7 +1633,7 @@ func TestAloneRootless(t *testing.T) {
 		t.Fatal(err)
 	}
 	port := free.Addr().(*net.TCPAddr).Port
-	free.Close()
+	_ = free.Close()
 	small := startAloneEnv(t, bin, dir, []string{"CBB_ROOTLESS=1"}, "-no-mdns", "-port", strconv.Itoa(port), "-peer", pa)
 	waitFor(t, "small recorded as rootless", func() bool {
 		for _, d := range pi.devices(t) {
@@ -1682,7 +1682,7 @@ func TestFFIPhoneRemoves(t *testing.T) {
 	pc, pcID := admit("pc", clock.env())
 	second, id := admit("second")
 	call := func(req string) string {
-		fmt.Fprintln(in, "CALL "+req)
+		_, _ = fmt.Fprintln(in, "CALL "+req)
 		return next("ANSWER ")
 	}
 	call(`{"op":"found","args":{"key":"pc","addrs":["` + pc.addr() + `"]}}`)
@@ -1691,7 +1691,7 @@ func TestFFIPhoneRemoves(t *testing.T) {
 		return len(pc.status(t).Peers) == 1 && len(second.status(t).Peers) == 1
 	})
 	manage := func(req string) string {
-		fmt.Fprintln(in, "MANAGE "+req)
+		_, _ = fmt.Fprintln(in, "MANAGE "+req)
 		return next("MANAGED ")
 	}
 	// A remote paste the root phone signs (the HarmonyOS and Aurora apps'
@@ -1737,7 +1737,7 @@ func TestFFIPhoneRemoves(t *testing.T) {
 	// it is connected to now.
 	online := func(s *testService) bool { return len(s.status(t).Peers) > 0 }
 	waitUpTo(t, 60*time.Second, "the group drops the removed computer", func() bool { return !online(second) })
-	fmt.Fprintln(in, "COPY after the removal")
+	_, _ = fmt.Fprintln(in, "COPY after the removal")
 	waitFor(t, "the other computer has the phone's copy", func() bool { return pc.paste(t) == "after the removal" })
 	if second.paste(t) == "after the removal" {
 		t.Fatal("the phone's copy reached the removed computer")
@@ -1778,7 +1778,7 @@ func TestFFIPhoneRemovesAway(t *testing.T) {
 	second := joinPhoneWindow(t, &h, next, in, "second")
 	id := second.status(t).Device
 	manage := func(req string) string {
-		fmt.Fprintln(in, "MANAGE "+req)
+		_, _ = fmt.Fprintln(in, "MANAGE "+req)
 		return next("MANAGED ")
 	}
 	if got := manage(`{"action":"remove","device":"` + id + `"}`); !strings.Contains(got, `"ok"`) {
@@ -1789,16 +1789,16 @@ func TestFFIPhoneRemovesAway(t *testing.T) {
 	if got := manage(`{"action":"rename","device":"` + made[0] + `","name":"renamed phone"}`); !strings.Contains(got, `"ok"`) {
 		t.Fatalf("renaming the phone: %s", got)
 	}
-	fmt.Fprintln(in, `CALL {"op":"found","args":{"key":"second","addrs":["`+second.addr()+`"]}}`)
+	_, _ = fmt.Fprintln(in, `CALL {"op":"found","args":{"key":"second","addrs":["`+second.addr()+`"]}}`)
 	next("ANSWER ")
 	if _, err := second.do(t, control.Header{Op: control.OpCopy}, "from the removed computer"); err != nil {
 		t.Fatal(err)
 	}
-	fmt.Fprintln(in, "COPY from the root phone")
+	_, _ = fmt.Fprintln(in, "COPY from the root phone")
 	// For a while, with the phone dialing it and it dialing the phone: no
 	// connection stands, and nothing crosses either way.
 	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(250 * time.Millisecond) {
-		fmt.Fprintln(in, "PEERS")
+		_, _ = fmt.Fprintln(in, "PEERS")
 		got := next("PEERS ")
 		peers := second.status(t).Peers
 		// In a group of 0.6 the status lists only the connected peers.
@@ -1806,7 +1806,7 @@ func TestFFIPhoneRemovesAway(t *testing.T) {
 			t.Fatalf("a connection with the removed computer stands: the phone has %s, the computer %+v", got, peers)
 		}
 	}
-	fmt.Fprintln(in, `CALL {"op":"current"}`)
+	_, _ = fmt.Fprintln(in, `CALL {"op":"current"}`)
 	if got := next("ANSWER "); strings.Contains(got, "from the removed computer") {
 		t.Fatalf("the removed computer's copy reached the phone: %s", got)
 	}

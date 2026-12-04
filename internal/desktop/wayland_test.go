@@ -32,7 +32,7 @@ func TestWayland(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer w.Close()
+	defer func() { _ = w.Close() }()
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 
@@ -120,21 +120,21 @@ func TestWaylandStuckSource(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer w.Close()
+	defer func() { _ = w.Close() }()
 	// The stuck program: a second client whose source keeps the pipe open
 	// and writes nothing.
 	stuck, err := OpenWayland(t.Logf)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer stuck.Close()
+	defer func() { _ = stuck.Close() }()
 	var mu sync.Mutex
 	var held []int
 	defer func() {
 		mu.Lock()
 		defer mu.Unlock()
 		for _, fd := range held {
-			unix.Close(fd)
+			_ = unix.Close(fd)
 		}
 	}()
 	src := stuck.d.NewID(func(op uint16, a *wl.Args) error {
@@ -147,9 +147,9 @@ func TestWaylandStuckSource(t *testing.T) {
 		}
 		return a.Err
 	})
-	stuck.d.Send(stuck.mgr, mgrCreateSource, (&wl.Request{}).Uint(src))
-	stuck.d.Send(src, srcOffer, (&wl.Request{}).String("text/plain;charset=utf-8"))
-	stuck.d.Send(stuck.device, devSetSelection, (&wl.Request{}).Uint(src))
+	_ = stuck.d.Send(stuck.mgr, mgrCreateSource, (&wl.Request{}).Uint(src))
+	_ = stuck.d.Send(src, srcOffer, (&wl.Request{}).String("text/plain;charset=utf-8"))
+	_ = stuck.d.Send(stuck.device, devSetSelection, (&wl.Request{}).Uint(src))
 	if msg := <-logged; !strings.Contains(msg, "reading the clipboard") {
 		t.Errorf("logged %q", msg)
 	}
@@ -192,7 +192,7 @@ func TestWaylandWrites(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer w.Close()
+	defer func() { _ = w.Close() }()
 	if it, ok, _ := w.Current(); !ok || it.Text != "there before" {
 		t.Errorf("Current = %+v, %v", it, ok)
 	}

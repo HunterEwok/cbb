@@ -31,13 +31,13 @@ func service(t *testing.T) (func() *control.Client, <-chan []*control.Message) {
 	if err != nil {
 		t.Skip("no Unix sockets:", err)
 	}
-	t.Cleanup(func() { l.Close() })
+	t.Cleanup(func() { _ = l.Close() })
 	accepted := make(chan net.Conn, 1)
 	got := make(chan []*control.Message, 1)
 	t.Cleanup(func() {
 		select {
 		case c := <-accepted:
-			c.Close()
+			_ = c.Close()
 		default:
 		}
 	})
@@ -49,10 +49,10 @@ func service(t *testing.T) (func() *control.Client, <-chan []*control.Message) {
 			return
 		}
 		accepted <- c
-		defer c.Close()
+		defer func() { _ = c.Close() }()
 		// However the client's close reaches it, the service stops reading
 		// in a minute, so a test never waits on it for longer.
-		c.SetReadDeadline(time.Now().Add(time.Minute))
+		_ = c.SetReadDeadline(time.Now().Add(time.Minute))
 		r := control.NewReader(c)
 		var ms []*control.Message
 		for {
@@ -86,8 +86,12 @@ func service(t *testing.T) (func() *control.Client, <-chan []*control.Message) {
 func TestSend(t *testing.T) {
 	dir := t.TempDir()
 	big := bytes.Repeat([]byte("0123456789abcdef"), 1<<17) // 2 MiB, more than one message
-	os.WriteFile(filepath.Join(dir, "big"), big, 0o644)
-	os.WriteFile(filepath.Join(dir, "small"), []byte("hi"), 0o644)
+	if err := os.WriteFile(filepath.Join(dir, "big"), big, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "small"), []byte("hi"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	parts := []Part{
 		{Part: control.Part{Path: "f", Dir: true}},
 		{Part: control.Part{Path: "f/big", Size: int64(len(big))}, File: filepath.Join(dir, "big")},
@@ -101,7 +105,7 @@ func TestSend(t *testing.T) {
 	if err := Send(c, control.OpCopyMedia, parts, "text"); err != nil {
 		t.Fatal(err)
 	}
-	c.Close()
+	_ = c.Close()
 	ms := <-got
 	if len(ms) < 6 {
 		t.Fatalf("%d messages", len(ms))
@@ -135,7 +139,9 @@ func TestSend(t *testing.T) {
 func TestSendFails(t *testing.T) {
 	dir := t.TempDir()
 	short := filepath.Join(dir, "short")
-	os.WriteFile(short, []byte("hi"), 0o644)
+	if err := os.WriteFile(short, []byte("hi"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	for name, part := range map[string]Part{
 		"a file that is gone":     {Part: control.Part{Path: "x", Size: 2}, File: filepath.Join(dir, "gone")},
 		"a file that got shorter": {Part: control.Part{Path: "x", Size: 10}, File: short},
@@ -145,12 +151,12 @@ func TestSendFails(t *testing.T) {
 		if err := Send(c, control.OpCopyMedia, []Part{part}, ""); err == nil {
 			t.Errorf("%s was sent", name)
 		}
-		c.Close()
+		_ = c.Close()
 	}
 	// A closed connection fails at once.
 	dial, _ := service(t)
 	c := dial()
-	c.Close()
+	_ = c.Close()
 	if err := Send(c, control.OpCopyMedia, nil, ""); err == nil {
 		t.Error("sent over a closed connection")
 	}
@@ -246,7 +252,9 @@ func TestSaveRefuses(t *testing.T) {
 	}
 	// It never replaces a file that is there.
 	dir := t.TempDir()
-	os.WriteFile(filepath.Join(dir, "a"), []byte("mine"), 0o644)
+	if err := os.WriteFile(filepath.Join(dir, "a"), []byte("mine"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	a := answers{part(control.Part{Path: "a", Size: 1}), data("x"), done()}
 	if _, err := Save(&a, dir); err == nil {
 		t.Error("replaced a file")
@@ -256,7 +264,9 @@ func TestSaveRefuses(t *testing.T) {
 	}
 	// It writes only into folders it made, never into one that was there.
 	dir = t.TempDir()
-	os.Mkdir(filepath.Join(dir, "mine"), 0o755)
+	if err := os.Mkdir(filepath.Join(dir, "mine"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	for _, a := range []answers{
 		{part(control.Part{Path: "mine/a", Size: 1}), data("x"), done()},
 		{part(control.Part{Path: "mine/d", Dir: true}), done()},

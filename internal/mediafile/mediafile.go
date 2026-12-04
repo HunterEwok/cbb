@@ -144,7 +144,7 @@ func sendFile(c *control.Client, p Part, buf []byte) error {
 	if err != nil {
 		return err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	left := p.Size
 	for left > 0 {
 		n, err := io.ReadFull(f, buf[:min(int64(len(buf)), left)])
@@ -178,7 +178,7 @@ func Save(c Receiver, dir string) ([]string, error) {
 	var made []string
 	failed := func(err error) ([]string, error) {
 		for i := len(made) - 1; i >= 0; i-- {
-			os.Remove(made[i])
+			_ = os.Remove(made[i])
 		}
 		return nil, err
 	}

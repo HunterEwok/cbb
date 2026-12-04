@@ -71,21 +71,22 @@ pub(super) fn read_any(r: &mut impl Read) -> Result<In> {
 /// As [`read_any`], with a message frame of at most `limit` bytes.
 pub(super) fn read_limited(r: &mut impl Read, limit: usize) -> Result<In> {
     let mut head = [0u8; 4];
-    r.read_exact(&mut head).map_err(|e| Error::with("cannot read a frame", e))?;
+    r.read_exact(&mut head).map_err(|e| Error::with(cbb_core::en!("cannot read a frame"), e))?;
     if head[0] & 0x80 != 0 {
         let n = (u32::from_be_bytes(head) & 0x7fff_ffff) as usize;
         if n > wire::MAX_CHUNK_FRAME {
-            return Err(Error::msg("a chunk frame is too large"));
+            return Err(Error::msg(cbb_core::en!("a chunk frame is too large")));
         }
         let mut b = vec![0u8; n];
-        r.read_exact(&mut b).map_err(|e| Error::with("the connection broke in the middle of a chunk", e))?;
+        r.read_exact(&mut b)
+            .map_err(|e| Error::with(cbb_core::en!("the connection broke in the middle of a chunk"), e))?;
         return Ok(In::Chunk(wire::decode_chunk(&b)?));
     }
     let n = frame::length(head, limit.min(frame::LIMIT_MEMBER))
-        .map_err(|rule| Error::msg(format!("a frame breaks {rule}")))?;
+        .map_err(|rule| Error::msg(cbb_core::en!("a frame breaks {}", rule)))?;
     let mut body = vec![0u8; n];
-    r.read_exact(&mut body).map_err(|e| Error::with("cannot read a frame", e))?;
-    frame::message(&body).map_err(|rule| Error::msg(format!("a frame breaks {rule}")))?;
+    r.read_exact(&mut body).map_err(|e| Error::with(cbb_core::en!("cannot read a frame"), e))?;
+    frame::message(&body).map_err(|rule| Error::msg(cbb_core::en!("a frame breaks {}", rule)))?;
     Ok(In::Msg(body))
 }
 
@@ -153,8 +154,12 @@ impl Mesh {
         let blob = match blob {
             Some(b) => Some(SealedBlob {
                 k,
-                size: u64::try_from(b.size).map_err(|_| Error::msg("the blob's size is not a size"))?,
-                sha256: b.sha256.as_slice().try_into().map_err(|_| Error::msg("the blob's hash is not 32 bytes"))?,
+                size: u64::try_from(b.size).map_err(|_| Error::msg(cbb_core::en!("the blob's size is not a size")))?,
+                sha256: b
+                    .sha256
+                    .as_slice()
+                    .try_into()
+                    .map_err(|_| Error::msg(cbb_core::en!("the blob's hash is not 32 bytes")))?,
             }),
             None => None,
         };
@@ -196,10 +201,13 @@ impl Mesh {
             return Ok(());
         }
         if blob.size > max {
-            return Err(Error::msg(format!("the images or files are larger than this device takes ({max} bytes)")));
+            return Err(Error::msg(cbb_core::en!(
+                "the images or files are larger than this device takes ({} bytes)",
+                max
+            )));
         }
         if copies::blob::segments(blob.size).is_none() {
-            return Err(Error::msg("the copy's blob has no size a blob has"));
+            return Err(Error::msg(cbb_core::en!("the copy's blob has no size a blob has")));
         }
         let (tx, rx) = mpsc::sync_channel(64);
         let _place = self.place(blob.sha256, tx);
@@ -209,7 +217,7 @@ impl Mesh {
         }
         let mut peers = vec![*from];
         peers.extend(self.connected().into_iter().filter(|p| p != from));
-        let mut last = Error::msg("no member that may hold the blob is connected");
+        let mut last = Error::msg(cbb_core::en!("no member that may hold the blob is connected"));
         let part = self.content.partial(&blob.sha256);
         for p in peers {
             match self.fetch_from(&p, &blob.sha256, blob.size, &part, &rx) {
@@ -234,39 +242,43 @@ impl Mesh {
         rx: &mpsc::Receiver<Got>,
     ) -> Result<()> {
         if let Some(dir) = part.parent() {
-            fs::create_dir_all(dir).context("make the folder of the copies' content")?;
+            fs::create_dir_all(dir).context(cbb_core::en!("make the folder of the copies' content"))?;
         }
-        let mut f = OpenOptions::new().create(true).append(true).open(part).context("keep the blob being fetched")?;
+        let mut f = OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(part)
+            .context(cbb_core::en!("keep the blob being fetched"))?;
         // What an earlier fetch left is continued.
         let mut offset = f.metadata().map(|m| m.len()).unwrap_or(0).min(size);
         while offset < size {
             let len = FETCH_AHEAD.min(size - offset);
             if !self.send_to(peer, range(m::T_GET, sum, offset, len)) {
-                return Err(Error::msg("the member is not connected"));
+                return Err(Error::msg(cbb_core::en!("the member is not connected")));
             }
             let end = offset + len;
             while offset < end {
                 match rx.recv_timeout(CHUNK_WAIT) {
                     Ok(Got::Chunk(from, c)) if from == *peer && c.offset == offset && !c.data.is_empty() => {
                         let n = (c.data.len() as u64).min(end - offset);
-                        f.write_all(&c.data[..n as usize]).context("keep the blob being fetched")?;
+                        f.write_all(&c.data[..n as usize]).context(cbb_core::en!("keep the blob being fetched"))?;
                         offset += n;
                     }
                     // Left from a fetch that was cancelled, or from a peer
                     // this fetch did not ask.
                     Ok(Got::Chunk(..)) => {}
                     Ok(Got::Missing(from)) if from == *peer => {
-                        return Err(Error::msg("the member does not hold the blob"));
+                        return Err(Error::msg(cbb_core::en!("the member does not hold the blob")));
                     }
                     Ok(Got::Missing(_)) => {}
                     Err(RecvTimeoutError::Timeout | RecvTimeoutError::Disconnected) => {
                         let _ = self.send_to(peer, range(m::T_GET, sum, 0, 0));
-                        return Err(Error::msg(format!("no chunk came for {} s", CHUNK_WAIT.as_secs())));
+                        return Err(Error::msg(cbb_core::en!("no chunk came for {} s", CHUNK_WAIT.as_secs())));
                     }
                 }
             }
         }
-        f.flush().context("keep the blob being fetched")?;
+        f.flush().context(cbb_core::en!("keep the blob being fetched"))?;
         Ok(())
     }
 
@@ -275,23 +287,25 @@ impl Mesh {
     /// keeps it once it is whole and matches `release.json`; nothing when
     /// it is held here already.
     pub fn fetch_release_file(&self, sha: &str) -> Result<()> {
-        let r = self.releases().ok_or_else(|| Error::msg("this device keeps no release"))?;
+        let r = self.releases().ok_or_else(|| Error::msg(cbb_core::en!("this device keeps no release")))?;
         let now = crate::uptime::wall_ms();
-        let a = r.file(sha, now).ok_or_else(|| Error::msg("the release this device holds lists no such file"))?;
+        let a = r
+            .file(sha, now)
+            .ok_or_else(|| Error::msg(cbb_core::en!("the release this device holds lists no such file")))?;
         if r.held(sha, now).is_some() {
             return Ok(());
         }
         let sum: [u8; 32] = crate::releases::unhex(sha)
             .and_then(|b| b.try_into().ok())
-            .ok_or_else(|| Error::msg(format!("{sha:?} is not a SHA-256")))?;
-        let size = u64::try_from(a.size).map_err(|_| Error::msg("the archive has no size"))?;
+            .ok_or_else(|| Error::msg(cbb_core::en!("{} is not a SHA-256", format!("{:?}", sha))))?;
+        let size = u64::try_from(a.size).map_err(|_| Error::msg(cbb_core::en!("the archive has no size")))?;
         let (tx, rx) = mpsc::sync_channel(64);
         let _place = self.place(sum, tx);
         if r.held(sha, now).is_some() {
             return Ok(());
         }
         let part = r.files_dir()?.join(format!(".part-{sha}"));
-        let mut last = Error::msg("no member that serves files is connected");
+        let mut last = Error::msg(cbb_core::en!("no member that serves files is connected"));
         let hellos = self.hellos();
         let serving = |p: &DeviceId| hellos.get(p).is_some_and(|h| h.features & crate::hello::FEATURE_MEDIA != 0);
         for p in self.connected().into_iter().filter(serving) {
@@ -302,7 +316,7 @@ impl Mesh {
                     self.logf(&format!("fetched {} from {name} for cbb update", a.name));
                     return Ok(());
                 }
-                Err(e) => last = e.context(format!("from {}", hex(&p.0[..4]))),
+                Err(e) => last = e.context(cbb_core::en!("from {}", hex(&p.0[..4]))),
             }
         }
         let _ = fs::remove_file(&part);
@@ -367,7 +381,7 @@ impl Mesh {
             // The writer drains the queue; waiting on it holds this reader
             // back rather than dropping a chunk.
             if conn.tx.send(f).is_err() {
-                return Err(Error::msg("the connection is closing"));
+                return Err(Error::msg(cbb_core::en!("the connection is closing")));
             }
             at += got;
         }

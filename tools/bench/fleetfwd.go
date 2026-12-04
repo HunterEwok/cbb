@@ -20,7 +20,7 @@ func forwarderRules(ctx context.Context, r *Report, f *Fleet, timeout time.Durat
 		return
 	}
 	m := a.members[1]
-	r.Do(p+"member-not-hub-setup", func() error {
+	r.Case(p+"member-not-hub-setup", func() error {
 		if err := a.in.publish(ctx, hubPublic2, m); err != nil {
 			return err
 		}
@@ -29,7 +29,7 @@ func forwarderRules(ctx context.Context, r *Report, f *Fleet, timeout time.Durat
 	})
 	// The member's own command refuses, and says what to do.
 	fails(ctx, r, p+"member-not-hub", m, errorCase{cmd: a.hubCmd(hubPublic2, a.fwdKey), want: []string{"only the group's root or an admin can be its hub"}})
-	r.Do(p+"hub-kept", func() error {
+	r.Case(p+"hub-kept", func() error {
 		// Whatever the member tried, the forwarder keeps the hub, and the
 		// member never registers.
 		deadline := time.Now().Add(30 * time.Second)

@@ -64,7 +64,7 @@ func mdnsRecords(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		}
 		return ""
 	}
-	r.Do("fleet/D17-txt", func() error {
+	r.Case("fleet/D17-txt", func() error {
 		return eventually(ctx, 20*time.Second, func() error {
 			for _, id := range []string{aID, bID} {
 				l := lineOf(id)
@@ -85,10 +85,10 @@ func mdnsRecords(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 	events := func(what string) int {
 		out, _ := Run(ctx, browser, "grep -c '^"+what+"$' /tmp/mdns/events; true", "")
 		n := 0
-		fmt.Sscan(out, &n)
+		_, _ = fmt.Sscan(out, &n) // no count read is none
 		return n
 	}
-	r.Do("fleet/D17-goodbye-and-announce", func() error {
+	r.Case("fleet/D17-goodbye-and-announce", func() error {
 		// A stopped service says goodbye: its records go at once, not when
 		// their time to live runs out. The container's loop, held until
 		// then, starts it again, and it announces itself.
@@ -96,7 +96,7 @@ func mdnsRecords(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		if _, err := docker(ctx, "kill", "-s", "STOP", b.Container); err != nil {
 			return err
 		}
-		defer docker(context.WithoutCancel(ctx), "kill", "-s", "CONT", b.Container)
+		defer func() { _, _ = docker(context.WithoutCancel(ctx), "kill", "-s", "CONT", b.Container) }()
 		if _, err := Run(ctx, b, strings.ReplaceAll(fleetKill, "-KILL", "-TERM"), ""); err != nil {
 			return err
 		}
@@ -134,26 +134,26 @@ func mdnsRecords(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		ip, err := fleetIP(ctx, d)
 		return strings.Contains(out, "dialed from "+ip+"\n"), err
 	}
-	r.Do("fleet/D3-full-dialed", func() error {
+	r.Case("fleet/D3-full-dialed", func() error {
 		out, err := publish("v=1,g="+tag, 20)
 		if err != nil {
 			return err
 		}
 		for _, d := range []*Device{a, b} {
 			if ok, err := dialedBy(out, d); err != nil || !ok {
-				return fmt.Errorf("%s did not dial a member of its group with a higher device ID (%v): %q", d.Name, err, out)
+				return fmt.Errorf("%s did not dial a member of its group with a higher device ID (%w): %q", d.Name, err, out)
 			}
 		}
 		return nil
 	})
-	r.Do("fleet/D3-listen-dialed", func() error {
+	r.Case("fleet/D3-listen-dialed", func() error {
 		out, err := publishLow("00000000000000000000000000000002", "v=1,g="+tag+",r=listen", 15)
 		if err != nil {
 			return err
 		}
 		for _, d := range []*Device{a, b} {
 			if ok, err := dialedBy(out, d); err != nil || !ok {
-				return fmt.Errorf("%s did not dial a member of its group that publishes r=listen, with a lower device ID (%v): %q", d.Name, err, out)
+				return fmt.Errorf("%s did not dial a member of its group that publishes r=listen, with a lower device ID (%w): %q", d.Name, err, out)
 			}
 		}
 		return nil
@@ -166,7 +166,7 @@ func mdnsRecords(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		{"D3-phone-not-dialed", "v=1,g=" + tag + ",r=phone", false},
 		{"D17-other-group", "v=1,g=0123456789abcdef", false},
 	} {
-		r.Do("fleet/"+c.name, func() error {
+		r.Case("fleet/"+c.name, func() error {
 			pub := publish
 			if c.low {
 				pub = func(txt string, secs int) (string, error) {
@@ -179,7 +179,7 @@ func mdnsRecords(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 			}
 			for _, d := range []*Device{a, b} {
 				if ok, err := dialedBy(out, d); err != nil || ok {
-					return fmt.Errorf("%s dialed a member that publishes %s (%v)", d.Name, c.txt, err)
+					return fmt.Errorf("%s dialed a member that publishes %s (%w)", d.Name, c.txt, err)
 				}
 			}
 			return nil

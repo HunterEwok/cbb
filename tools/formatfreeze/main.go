@@ -291,7 +291,7 @@ func gitShow(rev, path string) ([]byte, bool, error) {
 		if strings.Contains(msg, "does not exist") || strings.Contains(msg, "exists on disk, but not in") {
 			return nil, false, nil
 		}
-		return nil, false, fmt.Errorf("git show %s:%s: %v: %s", rev, path, err, msg)
+		return nil, false, fmt.Errorf("git show %s:%s: %w: %s", rev, path, err, msg)
 	}
 	return out, true, nil
 }
@@ -313,7 +313,7 @@ func manifestAt(rev string) (*Frozen, error) {
 func vectorsAt(rev string) (map[string]string, error) {
 	out, err := exec.Command("git", "ls-tree", "--name-only", rev, Dir+"/").Output()
 	if err != nil {
-		return nil, fmt.Errorf("git ls-tree %s: %v", rev, err)
+		return nil, fmt.Errorf("git ls-tree %s: %w", rev, err)
 	}
 	files := map[string]string{}
 	for _, p := range strings.Fields(string(out)) {
@@ -335,7 +335,7 @@ func vectorsAt(rev string) (map[string]string, error) {
 func Since(base string) error {
 	out, err := exec.Command("git", "rev-list", "--reverse", "--first-parent", base+"..HEAD").Output()
 	if err != nil {
-		return fmt.Errorf("git rev-list %s..HEAD: %v", base, err)
+		return fmt.Errorf("git rev-list %s..HEAD: %w", base, err)
 	}
 	for _, rev := range strings.Fields(string(out)) {
 		child, err := manifestAt(rev)

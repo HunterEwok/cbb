@@ -79,10 +79,10 @@ func runWeb(addr, c string) error {
 	srv := &http.Server{Addr: addr, ReadHeaderTimeout: 10 * time.Second,
 		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if path != "/" && r.URL.Path != path && !strings.HasPrefix(r.URL.Path, path+"/") {
-				fmt.Fprintln(w, siteBody)
+				_, _ = fmt.Fprintln(w, siteBody)
 				return
 			}
-			os.WriteFile(hitsFile, fmt.Appendf(nil, "%d %s\n", hits.Add(1), r.URL.Path), 0o644)
+			_ = os.WriteFile(hitsFile, fmt.Appendf(nil, "%d %s\n", hits.Add(1), r.URL.Path), 0o644)
 			proxy.ServeHTTP(w, r)
 		}),
 		TLSConfig: &tls.Config{MinVersion: tls.VersionTLS12, Certificates: []tls.Certificate{{Certificate: [][]byte{der, caDER}, PrivateKey: key}}}}

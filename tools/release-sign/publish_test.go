@@ -74,7 +74,7 @@ func (g *fakeGitHub) id(tag string) int {
 
 func (g *fakeGitHub) release(tag string) string {
 	d := filepath.Join(g.dir, tag)
-	os.MkdirAll(d, 0o755)
+	_ = os.MkdirAll(d, 0o755)
 	return d
 }
 
@@ -172,7 +172,7 @@ func (g *fakeGitHub) run(args ...string) ([]byte, error) {
 		return nil, nil
 	case args[0] == "api" && strings.Contains(args[1], "/releases/"):
 		var id int
-		fmt.Sscanf(args[1][strings.LastIndex(args[1], "/")+1:], "%d", &id)
+		_, _ = fmt.Sscanf(args[1][strings.LastIndex(args[1], "/")+1:], "%d", &id)
 		if id < 1 || id > len(g.tags) {
 			return nil, errors.New("HTTP 404")
 		}
@@ -244,7 +244,7 @@ func (g *fakeGitHub) verifyPublished(tag string) {
 	}
 	entries, _ := os.ReadDir(g.release(tag))
 	for _, e := range entries {
-		copyFile(filepath.Join(g.release(tag), e.Name()), filepath.Join(d, e.Name()))
+		_ = copyFile(filepath.Join(g.release(tag), e.Name()), filepath.Join(d, e.Name()))
 	}
 	call(g.t, verify, d)
 }
@@ -537,8 +537,8 @@ func TestPublishWantsGetSHPinned(t *testing.T) {
 		t.Fatal(err)
 	}
 	sum := sha256.Sum256(getsh)
-	fmt.Fprintf(sums, "%x  get.sh\n", sum)
-	sums.Close()
+	_, _ = fmt.Fprintf(sums, "%x  get.sh\n", sum)
+	_ = sums.Close()
 	args := []string{"-root", "file:" + k.root1, "-release-key", "file:" + k.release, "-version", "0.6.0", "-docker", "none"}
 	g.notes = "curl -fsSL .../get.sh | sudo sh\n"
 	if err := publish(args); err == nil || !strings.Contains(err.Error(), "pin get.sh") {
@@ -589,7 +589,9 @@ func TestExtendNeverGoesBack(t *testing.T) {
 	}
 	out := t.TempDir()
 	call(t, extend, "-key", "file:"+k.channel, "-out", out, "-from", g.channel(), "-releases", g.dir)
-	os.WriteFile(filepath.Join(g.channel(), stableChannel+".json"), old, 0o644)
+	if err := os.WriteFile(filepath.Join(g.channel(), stableChannel+".json"), old, 0o644); err != nil {
+		t.Fatal(err)
+	}
 	if err := extend([]string{"-key", "file:" + k.channel, "-out", out, "-from", g.channel(), "-releases", g.dir}); err == nil || !strings.Contains(err.Error(), "older than 0.6.1") {
 		t.Errorf("renewed the channel file of 0.6.0: %v", err)
 	}
@@ -629,7 +631,9 @@ func TestDropAChannelKey(t *testing.T) {
 	// The branch put back to keys.json 1, which still lists the key: the
 	// root signs nothing from it, nor does the release key.
 	second, _ := os.ReadFile(filepath.Join(g.channel(), "keys.json"))
-	os.WriteFile(filepath.Join(g.channel(), "keys.json"), first, 0o644)
+	if err := os.WriteFile(filepath.Join(g.channel(), "keys.json"), first, 0o644); err != nil {
+		t.Fatal(err)
+	}
 	if err := renew(append(keyFlags, "-new-keys")); err == nil || !strings.Contains(err.Error(), "put an older one back") {
 		t.Errorf("renewed from an older keys.json: %v", err)
 	}
@@ -638,7 +642,9 @@ func TestDropAChannelKey(t *testing.T) {
 		t.Error("published from an older keys.json")
 	}
 	// Put back, keys.json 2 renews again.
-	os.WriteFile(filepath.Join(g.channel(), "keys.json"), second, 0o644)
+	if err := os.WriteFile(filepath.Join(g.channel(), "keys.json"), second, 0o644); err != nil {
+		t.Fatal(err)
+	}
 	if err := renew(append(keyFlags, "-new-keys")); err != nil {
 		t.Fatal(err)
 	}
@@ -865,5 +871,38 @@ func TestPushPins(t *testing.T) {
 	g.file(g.channel(), "keys.json", &ks)
 	if got := ks.Pushes("cbb.tools:8767"); len(got) != 1 {
 		t.Errorf("after -drop keys.json lists %d push pins", len(got))
+	}
+}
+
+// TestVapidKeys: -vapid lists the push service's VAPID key, one P-256 key,
+// beside its pin and apart from it.
+func TestVapidKeys(t *testing.T) {
+	g := newFakeGitHub(t)
+	k := testKeys(t)
+	keyFlags := []string{"-root", "file:" + k.root1, "-release-key", "file:" + k.release}
+	dir := t.TempDir()
+	push, _ := p256Pub(t, dir, "push.pem")
+	vapid, vapidPin := p256Pub(t, dir, "vapid.pem")
+	g.draft("v0.6.0")
+	if _, err := keyArg("cbb.tools:8767="+k.channelPub, release.UseVapid); err == nil {
+		t.Error("took a key with two halves as a VAPID key")
+	}
+	if err := publish(append(keyFlags, "-version", "0.6.0", "-push", "cbb.tools:8767="+push, "-vapid", "cbb.tools:8767="+vapid)); err != nil {
+		t.Fatal(err)
+	}
+	var ks release.Keys
+	g.file(g.channel(), "keys.json", &ks)
+	if got := ks.Vapids("cbb.tools:8767"); len(got) != 1 {
+		t.Fatalf("keys.json lists %d VAPID keys: %+v", len(got), ks)
+	}
+	if got := ks.Pushes("cbb.tools:8767"); len(got) != 1 {
+		t.Errorf("keys.json lists %d push pins", len(got))
+	}
+	if err := renew(append(keyFlags, "-drop", vapidPin)); err != nil {
+		t.Fatal(err)
+	}
+	g.file(g.channel(), "keys.json", &ks)
+	if got := ks.Vapids("cbb.tools:8767"); len(got) != 0 {
+		t.Errorf("after -drop keys.json lists %d VAPID keys", len(got))
 	}
 }

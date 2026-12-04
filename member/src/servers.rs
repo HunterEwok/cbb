@@ -18,8 +18,10 @@ use crate::error::{Error, Result};
 pub(crate) fn run(g: &Global, name: &str, args: &[String]) -> Result<()> {
     let program = format!("cbb-{name}");
     let path = beside(&program).ok_or_else(|| {
-        Error::msg(format!(
-            "cbb {name} runs {program}, which is not beside this cbb; install it from the release's archive"
+        Error::msg(cbb_core::en!(
+            "cbb {} runs {}, which is not beside this cbb; install it from the release's archive",
+            name,
+            program
         ))
     })?;
     let mut c = Command::new(&path);
@@ -28,11 +30,11 @@ pub(crate) fn run(g: &Global, name: &str, args: &[String]) -> Result<()> {
     {
         use std::os::unix::process::CommandExt;
         let e = c.exec();
-        Err(Error::msg(format!("cannot run {}: {e}", path.display())))
+        Err(Error::msg(cbb_core::en!("cannot run {}: {}", path.display(), e)))
     }
     #[cfg(not(unix))]
     {
-        let st = c.status().map_err(|e| Error::msg(format!("cannot run {}: {e}", path.display())))?;
+        let st = c.status().map_err(|e| Error::msg(cbb_core::en!("cannot run {}: {}", path.display(), e)))?;
         std::process::exit(st.code().unwrap_or(1));
     }
 }
@@ -68,18 +70,21 @@ fn beside_of(exe: &Path, program: &str) -> Option<PathBuf> {
 pub(crate) fn install(args: &[String]) -> Result<()> {
     if !cfg!(windows) {
         eprintln!(
-            "cbb: cbb install is for Windows; on Linux and macOS run packaging/<os>/install.sh from the release archive, or use Homebrew"
+            "{}",
+            tr!(
+                "cbb: cbb install is for Windows; on Linux and macOS run packaging/<os>/install.sh from the release archive, or use Homebrew"
+            )
         );
         std::process::exit(2);
     }
-    let exe = std::env::current_exe().map_err(|e| Error::msg(format!("cannot find this program: {e}")))?;
+    let exe = std::env::current_exe().map_err(|e| Error::msg(cbb_core::en!("cannot find this program: {}", e)))?;
     let script = installer(&crate::files::real_path(&exe))?;
     let st = Command::new("powershell.exe")
         .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
         .arg(&script)
         .args(args)
         .status()
-        .map_err(|e| Error::msg(format!("running {}: {e}", script.display())))?;
+        .map_err(|e| Error::msg(cbb_core::en!("running {}: {}", script.display(), e)))?;
     std::process::exit(st.code().unwrap_or(1))
 }
 
@@ -88,7 +93,7 @@ pub(crate) fn install(args: &[String]) -> Result<()> {
 fn installer(exe: &Path) -> Result<PathBuf> {
     let script = exe.with_file_name("packaging").join("windows").join("install.ps1");
     if !script.is_file() {
-        return Err(Error::msg(format!(
+        return Err(Error::msg(cbb_core::en!(
             "this copy of cbb has no installer beside it ({}); install from the release's zip",
             script.display()
         )));
@@ -110,7 +115,7 @@ mod tests {
         assert_eq!(key_in(None, state, "relay"), state.join("relay.pem"));
         let unit = PathBuf::from("/var/lib/cbb-relay");
         assert_eq!(key_in(Some(unit.clone()), state, "relay"), unit.join("relay.pem"));
-        let g = Global { state: state.to_path_buf(), socket: state.join("sock") };
+        let g = Global::at(state.to_path_buf(), state.join("sock"));
         assert!(key(&g, "forward").ends_with("forwarder.pem"));
     }
 
@@ -127,7 +132,7 @@ mod tests {
         assert_eq!(beside_of(&exe, "cbb-relay"), Some(relay));
         assert_eq!(beside_of(&exe, "cbb-forward"), None);
 
-        let g = Global { state: dir.clone(), socket: dir.join("sock") };
+        let g = Global::at(dir.clone(), dir.join("sock"));
         let err = run(&g, "no-such-server", &[]).unwrap_err();
         assert!(err.message().contains("cbb-no-such-server, which is not beside this cbb"), "{}", err.message());
 

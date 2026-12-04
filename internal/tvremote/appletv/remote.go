@@ -48,11 +48,11 @@ func Dial(ctx context.Context, host string, cr Credentials, name string) (*Remot
 	}
 	r := &Remote{conn: c}
 	if err := r.verify(cr); err != nil {
-		c.Close()
+		_ = c.Close()
 		return nil, err
 	}
 	if err := r.start(cr, name); err != nil {
-		c.Close()
+		_ = c.Close()
 		return nil, err
 	}
 	return r, nil
@@ -160,7 +160,7 @@ func (r *Remote) start(cr Credentials, name string) error {
 func (r *Remote) Call(id string, content map[string]any) (map[string]any, error) {
 	r.xid++
 	x := r.xid
-	r.conn.SetDeadline(time.Now().Add(stepTimeout))
+	_ = r.conn.SetDeadline(time.Now().Add(stepTimeout))
 	if err := r.conn.WriteOPACK(wire.FrameEOPACK, map[string]any{
 		"_i": id, "_t": int64(msgRequest), "_c": content, "_x": x,
 	}); err != nil {
@@ -191,7 +191,7 @@ func (r *Remote) Call(id string, content map[string]any) (map[string]any, error)
 // event sends an event, which has no response.
 func (r *Remote) event(id string, content map[string]any) error {
 	r.xid++
-	r.conn.SetDeadline(time.Now().Add(stepTimeout))
+	_ = r.conn.SetDeadline(time.Now().Add(stepTimeout))
 	return r.conn.WriteOPACK(wire.FrameEOPACK, map[string]any{
 		"_i": id, "_t": int64(msgEvent), "_c": content, "_x": r.xid,
 	})

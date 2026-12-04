@@ -69,7 +69,7 @@ func (c *Client) Name(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("cannot reach the Roku: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode == http.StatusForbidden {
 		return "", ErrOff
 	}
@@ -126,7 +126,7 @@ func (c *Client) press(ctx context.Context, key string) error {
 	if err != nil {
 		return fmt.Errorf("cannot reach the Roku: %w", err)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	switch resp.StatusCode {
 	case http.StatusOK, http.StatusAccepted, http.StatusNoContent:
 		return nil

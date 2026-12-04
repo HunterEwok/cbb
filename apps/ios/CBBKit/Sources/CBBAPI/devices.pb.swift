@@ -315,6 +315,16 @@ public nonisolated struct Cbb_Api_V1_Device: @unchecked Sendable {
     set {_uniqueStorage()._form = newValue}
   }
 
+  /// What this device may do to it now, as the records and its state allow,
+  /// so that a screen shows exactly these actions and no others: "rename",
+  /// "remove", "mute", "unmute", "make_hub", "stop_hub", "make_admin",
+  /// "take_admin", "freeze" and "thaw"; a name this version does not know
+  /// is left out by a screen.
+  public var actions: [String] {
+    get {_storage._actions}
+    set {_uniqueStorage()._actions = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -748,7 +758,7 @@ nonisolated extension Cbb_Api_V1_KeyLevel: SwiftProtobuf._ProtoNameProviding {
 
 nonisolated extension Cbb_Api_V1_Device: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Device"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{3}display_name\0\u{1}kind\0\u{1}os\0\u{3}os_version\0\u{1}version\0\u{1}online\0\u{3}last_seen_ms\0\u{1}root\0\u{1}admin\0\u{1}frozen\0\u{1}relay\0\u{3}hub_rank\0\u{1}rights\0\u{1}standing\0\u{1}key\0\u{1}self\0\u{1}unlisted\0\u{1}leaving\0\u{3}offers_admin\0\u{3}through_hub\0\u{1}rootless\0\u{3}may_hub\0\u{3}forward_only\0\u{1}mode\0\u{1}mac\0\u{1}caps\0\u{1}form\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{3}display_name\0\u{1}kind\0\u{1}os\0\u{3}os_version\0\u{1}version\0\u{1}online\0\u{3}last_seen_ms\0\u{1}root\0\u{1}admin\0\u{1}frozen\0\u{1}relay\0\u{3}hub_rank\0\u{1}rights\0\u{1}standing\0\u{1}key\0\u{1}self\0\u{1}unlisted\0\u{1}leaving\0\u{3}offers_admin\0\u{3}through_hub\0\u{1}rootless\0\u{3}may_hub\0\u{3}forward_only\0\u{1}mode\0\u{1}mac\0\u{1}caps\0\u{1}form\0\u{1}actions\0")
 
   fileprivate class _StorageClass {
     var _id: Data = Data()
@@ -780,6 +790,7 @@ nonisolated extension Cbb_Api_V1_Device: SwiftProtobuf.Message, SwiftProtobuf._M
     var _mac: String = String()
     var _caps: [String] = []
     var _form: String = String()
+    var _actions: [String] = []
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -819,6 +830,7 @@ nonisolated extension Cbb_Api_V1_Device: SwiftProtobuf.Message, SwiftProtobuf._M
       _mac = source._mac
       _caps = source._caps
       _form = source._form
+      _actions = source._actions
     }
   }
 
@@ -866,6 +878,7 @@ nonisolated extension Cbb_Api_V1_Device: SwiftProtobuf.Message, SwiftProtobuf._M
         case 27: try { try decoder.decodeSingularStringField(value: &_storage._mac) }()
         case 28: try { try decoder.decodeRepeatedStringField(value: &_storage._caps) }()
         case 29: try { try decoder.decodeSingularStringField(value: &_storage._form) }()
+        case 30: try { try decoder.decodeRepeatedStringField(value: &_storage._actions) }()
         default: break
         }
       }
@@ -965,6 +978,9 @@ nonisolated extension Cbb_Api_V1_Device: SwiftProtobuf.Message, SwiftProtobuf._M
       if !_storage._form.isEmpty {
         try visitor.visitSingularStringField(value: _storage._form, fieldNumber: 29)
       }
+      if !_storage._actions.isEmpty {
+        try visitor.visitRepeatedStringField(value: _storage._actions, fieldNumber: 30)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -1003,6 +1019,7 @@ nonisolated extension Cbb_Api_V1_Device: SwiftProtobuf.Message, SwiftProtobuf._M
         if _storage._mac != rhs_storage._mac {return false}
         if _storage._caps != rhs_storage._caps {return false}
         if _storage._form != rhs_storage._form {return false}
+        if _storage._actions != rhs_storage._actions {return false}
         return true
       }
       if !storagesAreEqual {return false}

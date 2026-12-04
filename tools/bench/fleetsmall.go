@@ -107,11 +107,11 @@ func smallDevice(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		return
 	}
 
-	r.Do(p+"watch", func() error {
+	r.Case(p+"watch", func() error {
 		if _, err := Run(ctx, small, "rm -f /tmp/w /tmp/w0; setsid sh -c 'timeout 120 cbb watch >/tmp/w' >/dev/null 2>&1 </dev/null & setsid sh -c 'timeout 120 cbb watch -0 >/tmp/w0' >/dev/null 2>&1 </dev/null &", ""); err != nil {
 			return err
 		}
-		defer Run(context.WithoutCancel(ctx), small, "pkill -f 'cbb watch' || true", "")
+		defer func() { _, _ = Run(context.WithoutCancel(ctx), small, "pkill -f 'cbb watch' || true", "") }()
 		if err := eventually(ctx, 10*time.Second, func() error {
 			out, err := Run(ctx, small, "pgrep -fc '^cbb watch' || true", "")
 			if err == nil && strings.TrimSpace(out) != "2" {
@@ -151,7 +151,7 @@ func smallDevice(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		return nil
 	})
 
-	r.Do(p+"next", func() error {
+	r.Case(p+"next", func() error {
 		// Texts in the Spectrum character set with their length and
 		// CRC-32 (member/README.md, "ZX Spectrum Next").
 		zx := "ZX \x605\rnext"
@@ -171,7 +171,7 @@ func smallDevice(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 			return fmt.Errorf("cbb next copy took a frame with a wrong CRC: %q", out)
 		}
 		if got, err := Paste(ctx, hub); err != nil || got != "ZX £5\nnext" {
-			return fmt.Errorf("after a damaged frame %s holds %q (%v)", hub.Name, got, err)
+			return fmt.Errorf("after a damaged frame %s holds %q (%w)", hub.Name, got, err)
 		}
 		if err := Copy(ctx, hub, "to the `Next` £\nαβγδ"); err != nil {
 			return err
@@ -190,7 +190,7 @@ func smallDevice(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		return nil
 	})
 
-	r.Do("fleet/O6-text-only", func() error {
+	r.Case("fleet/O6-text-only", func() error {
 		if _, err := Run(ctx, small, "touch /tmp/o6.start", ""); err != nil {
 			return err
 		}
@@ -212,7 +212,7 @@ func smallDevice(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		// it on to the group, and nowhere else.
 		time.Sleep(5 * time.Second)
 		if got, err := Paste(ctx, small); err != nil || got != beside {
-			return fmt.Errorf("after a copy of a file with no text %s holds %q (%v), not its last text", small.Name, got, err)
+			return fmt.Errorf("after a copy of a file with no text %s holds %q (%w), not its last text", small.Name, got, err)
 		}
 		out, err := Run(ctx, small, "find / -xdev -type f -size +100k -newer /tmp/o6.start ! -path '/proc/*' ! -path '/usr/*' ! -path '/var/lib/cbb/content/*' 2>/dev/null", "")
 		if err != nil {
@@ -255,10 +255,10 @@ func smallRelease(ctx context.Context, r *Report, small *Device) {
 			return "", err
 		}
 		out, err := runOut(ctx, small, feedEnv(at)+"cbb update -check", time.Minute)
-		fmt.Fprintf(r.out, "S22 %s: %s\n", name, strings.Join(strings.Fields(out), " "))
+		_, _ = fmt.Fprintf(r.out, "S22 %s: %s\n", name, strings.Join(strings.Fields(out), " "))
 		return out, err
 	}
-	r.Do(p+"signed", func() error {
+	r.Case(p+"signed", func() error {
 		out, err := check("signed", releaseOpts{})
 		if err != nil {
 			return err
@@ -276,7 +276,7 @@ func smallRelease(ctx context.Context, r *Report, small *Device) {
 		{"unknown-release-key", releaseOpts{relBy: "other"}, "stable.json"},
 		{"keys-by-no-root", releaseOpts{keysBy: "other"}, "keys.json"},
 	} {
-		r.Do(p+c.name, func() error {
+		r.Case(p+c.name, func() error {
 			out, err := check(c.name, c.o)
 			if err == nil {
 				return fmt.Errorf("the small device took a release that is %s: %q", c.name, out)

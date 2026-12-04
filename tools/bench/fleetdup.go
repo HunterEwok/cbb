@@ -63,7 +63,7 @@ func duplicates(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 		}
 		return n, err
 	}
-	r.Do("fleet/Y15-three-paths-written-once", func() error {
+	r.Case("fleet/Y15-three-paths-written-once", func() error {
 		text := "cbb-bench-" + g.run + "-paths"
 		n, err := writes(watchers, 12, text, func() error { return Copy(ctx, a, text) })
 		if err != nil {

@@ -53,6 +53,8 @@ pub struct Out {
     /// The round bound was passed on this message: the peer's digest and
     /// ours, for the log.
     pub stuck: Option<([u8; 32], [u8; 32])>,
+    /// Records went to the peer on this message (`want` answered).
+    pub gave: bool,
 }
 
 /// One connection's side of the exchange.
@@ -104,7 +106,8 @@ impl Exchange {
 
     /// Takes one message (a frame's message, as `frame::read` gives it).
     pub fn take(&mut self, set: &mut RecordSet, msg: &[u8]) -> Result<Out> {
-        let (t, v, _) = cbb_core::msg::read_noted(msg).map_err(|r| Error::msg(format!("a message breaks {r}")))?;
+        let (t, v, _) =
+            cbb_core::msg::read_noted(msg).map_err(|r| Error::msg(cbb_core::en!("a message breaks {}", r)))?;
         let mut out = Out::default();
         match t {
             m::T_HELLO => self.on_hello(set, &v, &mut out),
@@ -136,7 +139,8 @@ impl Exchange {
                 self.answer(set, &ids, list, &mut out);
             }
             welcome::T_RECORDS => {
-                let (records, lists) = welcome::read_part(&v).map_err(|r| Error::msg(format!("records break {r}")))?;
+                let (records, lists) =
+                    welcome::read_part(&v).map_err(|r| Error::msg(cbb_core::en!("records break {}", r)))?;
                 out.changed = self.insert(set, records, &lists);
             }
             other => out.other = Some(other),
@@ -198,6 +202,7 @@ impl Exchange {
                 .collect(),
             None => Vec::new(),
         };
+        out.gave |= !records.is_empty() || !lists.is_empty();
         for part in sync::split(&records, &lists, sync::PART_RECORDS, sync::PART_BYTES) {
             out.send.push(welcome::part_message(&part));
         }
@@ -258,11 +263,12 @@ fn want(ids: &[RecordId], list: Option<[u8; 32]>, out: &mut Out) {
 #[cfg(test)]
 pub fn read_frame(r: &mut impl std::io::Read) -> Result<Vec<u8>> {
     let mut head = [0u8; 4];
-    r.read_exact(&mut head).map_err(|e| Error::with("cannot read a frame", e))?;
-    let n = frame::length(head, frame::LIMIT_MEMBER).map_err(|rule| Error::msg(format!("a frame breaks {rule}")))?;
+    r.read_exact(&mut head).map_err(|e| Error::with(cbb_core::en!("cannot read a frame"), e))?;
+    let n = frame::length(head, frame::LIMIT_MEMBER)
+        .map_err(|rule| Error::msg(cbb_core::en!("a frame breaks {}", rule)))?;
     let mut body = vec![0u8; n];
-    r.read_exact(&mut body).map_err(|e| Error::with("cannot read a frame", e))?;
-    frame::message(&body).map_err(|rule| Error::msg(format!("a frame breaks {rule}")))?;
+    r.read_exact(&mut body).map_err(|e| Error::with(cbb_core::en!("cannot read a frame"), e))?;
+    frame::message(&body).map_err(|rule| Error::msg(cbb_core::en!("a frame breaks {}", rule)))?;
     Ok(body)
 }
 
@@ -283,7 +289,7 @@ pub fn run(
 ) -> Error {
     let first = hello(&set.lock().unwrap_or_else(std::sync::PoisonError::into_inner));
     if let Err(e) = conn.write_all(&first) {
-        return Error::with("cannot send the hello", e);
+        return Error::with(cbb_core::en!("cannot send the hello"), e);
     }
     loop {
         let msg = match read_frame(conn) {
@@ -316,7 +322,7 @@ pub fn run(
         }
         for f in send {
             if let Err(e) = conn.write_all(&f) {
-                return Error::with("cannot send", e);
+                return Error::with(cbb_core::en!("cannot send"), e);
             }
         }
     }

@@ -41,7 +41,7 @@ func (s *Server) HandleAgent(logw io.Writer) {
 			case <-ctx.Done():
 			}
 		}()
-		logf := func(format string, args ...any) { fmt.Fprintf(logw, format+"\n", args...) }
+		logf := func(format string, args ...any) { _, _ = fmt.Fprintf(logw, format+"\n", args...) }
 		return nil, agent.Run(ctx, r.Socket, logf)
 	})
 }

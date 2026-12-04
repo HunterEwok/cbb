@@ -10,7 +10,6 @@
 //! without the parts only an admin holds; where it is kept is the
 //! program's business.
 
-use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::sync::Arc;
 use alloc::vec;
@@ -60,7 +59,8 @@ impl Drop for Identity {
 pub fn new_key() -> Result<Vec<u8>> {
     let key = loop {
         let mut b = [0u8; 32];
-        getrandom::fill(&mut b).map_err(|_| Error::msg("cannot make a key: the system has no randomness"))?;
+        getrandom::fill(&mut b)
+            .map_err(|_| Error::msg(crate::en!("cannot make a key: the system has no randomness")))?;
         // Almost every 32 bytes are a valid scalar.
         let k = SigningKey::from_slice(&b);
         b.zeroize();
@@ -68,13 +68,13 @@ pub fn new_key() -> Result<Vec<u8>> {
             break k;
         }
     };
-    let doc = key.to_pkcs8_der().map_err(|e| Error::msg(format!("cannot encode the new key ({e})")))?;
+    let doc = key.to_pkcs8_der().map_err(|e| Error::msg(crate::en!("cannot encode the new key ({})", e)))?;
     Ok(doc.as_bytes().to_vec())
 }
 
 /// Reads a PKCS #8 P-256 key.
 pub fn signing_key(pkcs8: &[u8]) -> Result<SigningKey> {
-    SigningKey::from_pkcs8_der(pkcs8).map_err(|e| Error::msg(format!("the device key is not a P-256 key ({e})")))
+    SigningKey::from_pkcs8_der(pkcs8).map_err(|e| Error::msg(crate::en!("the device key is not a P-256 key ({})", e)))
 }
 
 /// Signs data with a PKCS #8 P-256 key: ECDSA with SHA-256, DER, as a
@@ -127,7 +127,7 @@ impl ExternalKey for FileKey {
     fn sign_digest(&self, digest: &[u8; 32]) -> Result<Vec<u8>> {
         use p256::ecdsa::signature::hazmat::PrehashSigner as _;
         let sig: p256::ecdsa::Signature =
-            self.0.sign_prehash(digest).map_err(|_| Error::msg("cannot sign with the key"))?;
+            self.0.sign_prehash(digest).map_err(|_| Error::msg(crate::en!("cannot sign with the key")))?;
         Ok(sig.to_der().as_bytes().to_vec())
     }
 }
@@ -152,10 +152,12 @@ pub fn sign_external(key: &dyn ExternalKey, data: &[u8]) -> Result<Vec<u8>> {
     let digest = crate::bytes::sha256(data);
     let sig = key.sign_data(data)?;
     let public = p256::ecdsa::VerifyingKey::from_sec1_bytes(&key.public())
-        .map_err(|_| Error::msg("the device key is not a P-256 key"))?;
-    let parsed =
-        p256::ecdsa::Signature::from_der(&sig).map_err(|_| Error::msg("the device key's signature is not DER"))?;
-    public.verify_prehash(&digest, &parsed).map_err(|_| Error::msg("the device key's signature does not verify"))?;
+        .map_err(|_| Error::msg(crate::en!("the device key is not a P-256 key")))?;
+    let parsed = p256::ecdsa::Signature::from_der(&sig)
+        .map_err(|_| Error::msg(crate::en!("the device key's signature is not DER")))?;
+    public
+        .verify_prehash(&digest, &parsed)
+        .map_err(|_| Error::msg(crate::en!("the device key's signature does not verify")))?;
     Ok(sig)
 }
 
@@ -218,7 +220,7 @@ impl Identity {
         DeviceId::parse(self.id.as_str())?;
         certs::check_ca(&self.group_ca, "group CA", 1)?;
         if !self.roots.is_empty() && self.group_ca.path_len != Some(1) {
-            return Err(Error::msg("only a group whose root is a phone has later roots"));
+            return Err(Error::msg(crate::en!("only a group whose root is a phone has later roots")));
         }
         for r in &self.roots {
             certs::check_root(r)?;
@@ -226,24 +228,24 @@ impl Identity {
         let mut issuers = self.trusted();
         if let Some(issuer) = &self.issuer {
             if !issuers.iter().any(|root| certs::check_admin_ca(issuer, root).is_ok()) {
-                return Err(Error::msg("the issuer is not an admin CA of the group"));
+                return Err(Error::msg(crate::en!("the issuer is not an admin CA of the group")));
             }
             issuers = vec![issuer.clone()];
         }
         if self.cert.is_ca {
-            return Err(Error::msg("the member certificate is a CA"));
+            return Err(Error::msg(crate::en!("the member certificate is a CA")));
         }
         if !issuers.iter().any(|i| self.cert.signed_by(i)) {
-            return Err(Error::msg("the member certificate is not from its CA"));
+            return Err(Error::msg(crate::en!("the member certificate is not from its CA")));
         }
         if self.cert.public_key() != key {
-            return Err(Error::msg("the member certificate does not match the device key"));
+            return Err(Error::msg(crate::en!("the member certificate does not match the device key")));
         }
         if certs::device_of(&self.cert).ok().as_ref() != Some(&self.id) {
-            return Err(Error::msg(format!("the member certificate does not name the device {}", self.id)));
+            return Err(Error::msg(crate::en!("the member certificate does not name the device {}", self.id)));
         }
         if !self.cert.server_auth || !self.cert.client_auth {
-            return Err(Error::msg("the member certificate is not for client and server use"));
+            return Err(Error::msg(crate::en!("the member certificate is not for client and server use")));
         }
         Ok(())
     }
@@ -266,7 +268,7 @@ impl Identity {
                 None => !self.cert.signed_by(root),
             };
         if !replaced && next.cert.not_after <= self.cert.not_after {
-            return Err(Error::msg("the renewed certificate does not end later than the current one"));
+            return Err(Error::msg(crate::en!("the renewed certificate does not end later than the current one")));
         }
         Ok(next)
     }
@@ -286,9 +288,9 @@ impl Identity {
     /// admin CA may be issued in the same second as the current one.
     pub fn with_cert_any_end(&self, der: &[u8], issuer: Option<&[u8]>) -> Result<Identity> {
         let mut next = self.clone();
-        next.cert = Cert::parse(der).wrap("the renewed certificate")?;
+        next.cert = Cert::parse(der).wrap(crate::en!("the renewed certificate"))?;
         if let Some(i) = issuer {
-            next.issuer = Some(Cert::parse(i).wrap("the renewed certificate's issuer")?);
+            next.issuer = Some(Cert::parse(i).wrap(crate::en!("the renewed certificate's issuer"))?);
         } else if next.cert.signed_by(self.root()) {
             // The current root issued it, even when an admin CA for the same
             // key issued the current one, as on the Aurora app after a
@@ -312,10 +314,9 @@ impl Identity {
     pub fn to_file(&self) -> Result<Vec<u8>> {
         let held = match &self.external {
             None => None,
-            Some(k) => Some(
-                k.held()
-                    .ok_or_else(|| Error::msg("an identity whose key is kept outside the core has no identity file"))?,
-            ),
+            Some(k) => Some(k.held().ok_or_else(|| {
+                Error::msg(crate::en!("an identity whose key is kept outside the core has no identity file"))
+            })?),
         };
         self.check()?;
         let f = File {
@@ -335,7 +336,7 @@ impl Identity {
             group_ca: self.group_ca.der.clone(),
             roots: self.roots.iter().map(|c| c.der.clone()).collect(),
         };
-        let mut data = serde_json::to_vec_pretty(&f).context("cannot encode the identity")?;
+        let mut data = serde_json::to_vec_pretty(&f).context(crate::en!("cannot encode the identity"))?;
         data.push(b'\n');
         Ok(data)
     }
@@ -343,9 +344,9 @@ impl Identity {
     /// Reads and checks an identity file's contents.
     pub fn from_file(data: &[u8]) -> Result<Identity> {
         Identity::from_file_with(data, &|_| {
-            Err(Error::msg(
-                "this device's key is in the TPM or the Secure Enclave, which only cbb-helper opens, and there is no cbb-helper beside cbb",
-            ))
+            Err(Error::msg(crate::en!(
+                "this device's key is in the TPM or the Secure Enclave, which only cbb-helper opens, and there is no cbb-helper beside cbb"
+            )))
         })
     }
 
@@ -357,15 +358,15 @@ impl Identity {
 }
 
 fn parse(data: &[u8], open: OpenHeld) -> Result<Identity> {
-    let mut f: File = serde_json::from_slice(data).context("not an identity file")?;
+    let mut f: File = serde_json::from_slice(data).context(crate::en!("not an identity file"))?;
     if f.v != FILE_VERSION {
-        return Err(Error::msg(format!("unknown identity file version {}", f.v)));
+        return Err(Error::msg(crate::en!("unknown identity file version {}", f.v)));
     }
     let held = match (f.key_tpm.take(), f.key_se.take()) {
         (Some(b), None) if f.key.is_empty() => Some(HeldKey::Tpm(b)),
         (None, Some(b)) if f.key.is_empty() => Some(HeldKey::SecureEnclave(b)),
         (None, None) => None,
-        _ => return Err(Error::msg("the identity file keeps its device key in more than one place")),
+        _ => return Err(Error::msg(crate::en!("the identity file keeps its device key in more than one place"))),
     };
     let external = held.as_ref().map(open).transpose()?;
     let id = Identity {

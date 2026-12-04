@@ -39,7 +39,7 @@ class AppModel(private val app: Context) {
     enum class Phase { START, JOINING, HOME, BEFORE_06 }
 
     /** One line about the last action, in plain words, and the error underneath when details are on. */
-    data class Note(@StringRes val text: Int, val detail: String? = null, val error: Boolean = false)
+    data class Note(@StringRes val text: Int, val detail: String? = null, val error: Boolean = false, val args: List<String> = emptyList())
 
     val settings = Settings(app)
 
@@ -761,14 +761,24 @@ class AppModel(private val app: Context) {
      * screen, with a new key of its own for the next group. True when it
      * left.
      */
-    suspend fun leave(): Boolean {
+    /** The other devices that the main device's leave removes first, as the engine named them when it refused a leave without removingAll; LeaveButton asks about them. */
+    var leaveRemoves by mutableStateOf(emptyList<String>())
+
+    suspend fun leave(removingAll: Boolean = false): Boolean {
         busy = true
+        leaveRemoves = emptyList()
         // Push off in this group while the phone still reaches its members.
         withContext(Dispatchers.IO) { PushSetup.leaving(app) }
+        val missed: List<String>
         try {
-            withContext(Dispatchers.IO) { group.leave() }
+            missed = group.leave(removingAll)
         } catch (e: CancellationException) {
             throw e
+        } catch (e: LiveGroup.RootLeaves) {
+            leaveRemoves = e.others
+            message = Note(R.string.error_root_leaves, error = true, args = listOf(e.others.joinToString(", ")))
+            withContext(Dispatchers.IO) { PushSetup.stayed(app) }
+            return false
         } catch (e: Exception) {
             message = describe(e)
             withContext(Dispatchers.IO) { PushSetup.stayed(app) }
@@ -787,7 +797,11 @@ class AppModel(private val app: Context) {
             Log.e(TAG, "no new key after leaving", e)
         }
         phase = Phase.START
-        message = null
+        message = when {
+            !removingAll -> null
+            missed.isEmpty() -> Note(R.string.left_removing_all)
+            else -> Note(R.string.left_removing_missed, args = listOf(missed.joinToString(", ")))
+        }
         update()
         WatchLink.update(app, this)
         return true
@@ -824,7 +838,7 @@ class AppModel(private val app: Context) {
             throw e
         } catch (e: LiveGroup.CommandRefused) {
             Log.e(TAG, app.getString(refused), e)
-            Note(refused, e.reason, error = true)
+            refusal(e)
         } catch (e: LiveGroup.NotConnected) {
             describe(e, R.string.error_no_answer)
         } catch (e: Exception) {
@@ -845,7 +859,7 @@ class AppModel(private val app: Context) {
             throw e
         } catch (e: LiveGroup.CommandRefused) {
             Log.e(TAG, app.getString(R.string.error_paste_refused), e)
-            Note(R.string.error_paste_refused, e.reason, error = true)
+            refusal(e)
         } catch (e: LiveGroup.NotConnected) {
             describe(e, R.string.error_no_answer)
         } catch (e: Exception) {
@@ -866,7 +880,7 @@ class AppModel(private val app: Context) {
             throw e
         } catch (e: LiveGroup.CommandRefused) {
             Log.e(TAG, app.getString(R.string.error_paste_refused), e)
-            Note(R.string.error_paste_refused, e.reason, error = true)
+            refusal(e)
         } catch (e: LiveGroup.NotConnected) {
             describe(e, R.string.error_no_answer)
         } catch (e: Exception) {
@@ -1026,7 +1040,7 @@ class AppModel(private val app: Context) {
             throw e
         } catch (e: LiveGroup.CommandRefused) {
             Log.e(TAG, app.getString(R.string.error_command_refused), e)
-            Note(R.string.error_command_refused, e.reason, error = true)
+            refusal(e)
         } catch (e: LiveGroup.NotConnected) {
             describe(e, R.string.error_no_answer)
         } catch (e: Exception) {
@@ -1045,7 +1059,7 @@ class AppModel(private val app: Context) {
             throw e
         } catch (e: LiveGroup.CommandRefused) {
             Log.e(TAG, app.getString(R.string.error_command_refused), e)
-            Note(R.string.error_command_refused, e.reason, error = true)
+            refusal(e)
         } catch (e: LiveGroup.NotConnected) {
             describe(e, R.string.error_no_answer)
         } catch (e: Exception) {
@@ -1228,6 +1242,37 @@ class AppModel(private val app: Context) {
 
 
     /** The message for an error, with the error itself below it when details are on. The error is logged either way. */
+    /**
+     * What to do about a command a device refused, by the catalogue's word
+     * (docs/reference/errors.md, "Refused commands"), with the device by
+     * name; the device's own text goes to the log, and under the message
+     * only with the error details on.
+     */
+    fun refusal(e: LiveGroup.CommandRefused): Note {
+        val name = devices.firstOrNull { it.id == e.device }?.name ?: app.getString(R.string.refused_device)
+        val text = when (e.why) {
+            "paste_off" -> R.string.refused_paste_off
+            "enter_off" -> R.string.refused_enter_off
+            "console_off" -> R.string.refused_console_off
+            "app_closed" -> R.string.refused_app_closed
+            "no_target" -> R.string.refused_no_target
+            "locked" -> R.string.refused_locked
+            "busy" -> R.string.refused_busy
+            "too_many" -> R.string.refused_too_many
+            "secrets_stopped" -> R.string.refused_secrets_stopped
+            "copy_missing" -> R.string.refused_copy_missing
+            "action_off" -> R.string.refused_action_off
+            "action_missing" -> R.string.refused_action_missing
+            "action_not_for_you" -> R.string.refused_action_not_for_you
+            "action_key_in_file" -> R.string.refused_action_key_in_file
+            "hub_off" -> R.string.refused_hub_off
+            "not_a_hub" -> R.string.refused_not_a_hub
+            "no_command" -> R.string.refused_no_command
+            else -> R.string.refused_other
+        }
+        return Note(text, if (settings.showsErrorDetails) e.message else null, error = true, args = listOf(name))
+    }
+
     fun describe(e: Exception, @StringRes text: Int = summary(e), log: Boolean = true): Note {
         if (log) Log.e(TAG, app.getString(text), e)
         return Note(text, if (settings.showsErrorDetails) e.toString() + (e.cause?.let { "\n" + it } ?: "") else null, error = true)
@@ -1260,7 +1305,6 @@ class AppModel(private val app: Context) {
                 LiveGroup.Failure.Kind.NO_WINDOW -> R.string.error_no_window
                 LiveGroup.Failure.Kind.TWO_WINDOWS -> R.string.error_two_windows
                 LiveGroup.Failure.Kind.NO_GROUP -> R.string.error_nothing_to_leave
-                LiveGroup.Failure.Kind.ROOT_LEAVES -> R.string.error_root_leaves
                 LiveGroup.Failure.Kind.HUB_UNREACHABLE -> R.string.error_hub_unreachable
                 LiveGroup.Failure.Kind.ONLY_ROOT -> R.string.error_not_admin
             }
@@ -1287,7 +1331,6 @@ class AppModel(private val app: Context) {
             is Engine.Failure -> when {
                 e.code == "join/not_invite" -> R.string.invitation_not_one
                 e.code.startsWith("rights/") -> R.string.error_not_admin
-                e.code == "group/root_leaves" -> R.string.error_root_leaves
                 e.error.kind == cbb.api.v1.Error.Kind.UNAVAILABLE -> R.string.error_unreachable
                 e.error.kind == cbb.api.v1.Error.Kind.REFUSED -> R.string.error_refused
                 else -> R.string.error_generic

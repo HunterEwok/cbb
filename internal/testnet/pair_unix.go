@@ -20,17 +20,17 @@ func pair() (net.Conn, net.Conn, error) {
 	}
 	conn := func(fd int) (net.Conn, error) {
 		f := os.NewFile(uintptr(fd), "socketpair")
-		defer f.Close()
+		defer func() { _ = f.Close() }()
 		return net.FileConn(f)
 	}
 	a, err := conn(fds[0])
 	if err != nil {
-		unix.Close(fds[1])
+		_ = unix.Close(fds[1])
 		return nil, nil, err
 	}
 	b, err := conn(fds[1])
 	if err != nil {
-		a.Close()
+		_ = a.Close()
 		return nil, nil, err
 	}
 	return a, b, nil

@@ -61,19 +61,19 @@ func archives(t *testing.T, dir string) {
 		name string
 		mode int64
 	}{{"cbb/cbb", 0o755}, {"cbb/LICENSE", 0o644}, {"cbb/packaging/linux/install.sh", 0o755}} {
-		tw.WriteHeader(&tar.Header{Name: f.name, Mode: f.mode, Size: 4, Typeflag: tar.TypeReg})
-		tw.Write([]byte("data"))
+		_ = tw.WriteHeader(&tar.Header{Name: f.name, Mode: f.mode, Size: 4, Typeflag: tar.TypeReg})
+		_, _ = tw.Write([]byte("data"))
 	}
-	tw.Close()
-	gz.Close()
+	_ = tw.Close()
+	_ = gz.Close()
 	write(t, filepath.Join(dir, "cbb-linux-amd64.tar.gz"), tgz.Bytes())
 	var z bytes.Buffer
 	zw := zip.NewWriter(&z)
 	for _, name := range []string{"cbb/cbb.exe", "cbb/cbbw.exe", "cbb/LICENSE"} {
 		w, _ := zw.Create(name)
-		w.Write([]byte(name))
+		_, _ = w.Write([]byte(name))
 	}
-	zw.Close()
+	_ = zw.Close()
 	write(t, filepath.Join(dir, "cbb-windows-amd64.zip"), z.Bytes())
 	// A software bill of materials is JSON, and one of the release's files.
 	write(t, filepath.Join(dir, "sbom-go.cdx.json"), []byte(`{"bomFormat":"CycloneDX"}`))

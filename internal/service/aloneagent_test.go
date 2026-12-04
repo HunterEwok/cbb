@@ -60,18 +60,18 @@ func TestAloneAgent(t *testing.T) {
 		for _, l := range strings.Split(strings.TrimSpace(string(b)), "\n") {
 			t.Log("agent: " + l)
 		}
-		logFile.Close()
+		_ = logFile.Close()
 	})
 	agent.Stdout, agent.Stderr = logFile, logFile
 	if err := agent.Start(); err != nil {
 		t.Fatal(err)
 	}
 	ended := make(chan struct{})
-	go func() { agent.Wait(); close(ended) }()
+	go func() { _ = agent.Wait(); close(ended) }()
 	t.Cleanup(func() {
-		agent.Process.Kill()
+		_ = agent.Process.Kill()
 		<-ended
-		exec.Command("pkill", "-f", helper).Run()
+		_ = exec.Command("pkill", "-f", helper).Run()
 	})
 
 	xclipIn := func(text string) {

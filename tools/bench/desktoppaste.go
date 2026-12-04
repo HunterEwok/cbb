@@ -75,8 +75,8 @@ func winPaste(ctx context.Context, r *Report, g *benchGroup, d *Device, timeout 
 		return
 	}
 	defer func() {
-		Run(context.WithoutCancel(ctx), d, fmt.Sprintf(`New-Item -Force '%s\box.stop' | Out-Null`, winBench), "")
-		Run(context.WithoutCancel(ctx), d, adminCmd(d)+" paste-receive off", "")
+		_, _ = Run(context.WithoutCancel(ctx), d, fmt.Sprintf(`New-Item -Force '%s\box.stop' | Out-Null`, winBench), "")
+		_, _ = Run(context.WithoutCancel(ctx), d, adminCmd(d)+" paste-receive off", "")
 	}()
 
 	own := fmt.Sprintf("cbb-bench %s T5 the clipboard's own text", g.run)
@@ -157,7 +157,7 @@ func winPaste(ctx context.Context, r *Report, g *benchGroup, d *Device, timeout 
 			done = append(done, c)
 		}
 	}
-	r.Do("desktop/T11-secret-not-logged/"+d.Name, func() error {
+	r.Case("desktop/T11-secret-not-logged/"+d.Name, func() error {
 		secret := cases[len(cases)-1].text
 		out, err := Run(ctx, d, `Get-Content -Raw -ErrorAction SilentlyContinue "$env:ProgramData\cbb\logs\service.log"; Get-Content -Raw -ErrorAction SilentlyContinue "$env:LOCALAPPDATA\cbb\agent.log"`, "")
 		if err != nil {
@@ -168,7 +168,7 @@ func winPaste(ctx context.Context, r *Report, g *benchGroup, d *Device, timeout 
 		}
 		return nil
 	})
-	r.Do("desktop/T12-log/"+d.Name, func() error {
+	r.Case("desktop/T12-log/"+d.Name, func() error {
 		hubID, err := deviceOf(ctx, g.hub)
 		if err != nil {
 			return err

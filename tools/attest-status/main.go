@@ -58,7 +58,7 @@ func run(args []string) error {
 	out := fs.String("out", "", "the directory of the published files")
 	days := fs.Int("days", 8, "days until the list expires, at most 8")
 	allowDrop := fs.Bool("allow-drop", false, "take a list that drops serial numbers the last one revoked")
-	fs.Parse(args)
+	_ = fs.Parse(args)
 	if *keyPath == "" || *out == "" {
 		return errors.New("-key and -out are needed")
 	}
@@ -114,7 +114,7 @@ func fetch() ([]string, int64, error) {
 	if err != nil {
 		return nil, 0, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return nil, 0, fmt.Errorf("the list from Google: %s", resp.Status)
 	}

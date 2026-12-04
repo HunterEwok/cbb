@@ -75,7 +75,7 @@ func probe(bin string) (took bool, why string, err error) {
 	if err != nil {
 		return false, "", err
 	}
-	defer os.RemoveAll(dir)
+	defer func() { _ = os.RemoveAll(dir) }()
 	roots := filepath.Join(dir, "roots.pem")
 	if err := os.WriteFile(roots, pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: root}), 0o644); err != nil {
 		return false, "", err
@@ -102,8 +102,8 @@ func probe(bin string) (took bool, why string, err error) {
 	if err := cmd.Start(); err != nil {
 		return false, "", err
 	}
-	defer cmd.Wait()
-	defer in.Close()
+	defer func() { _ = cmd.Wait() }()
+	defer func() { _ = in.Close() }()
 	req := control.Message{Header: control.Header{Op: helper.OpAttestAndroid, Seq: 1}, Payload: payload}
 	if err := control.Write(in, &req); err != nil {
 		return false, "", fmt.Errorf("writing the request: %w", err)

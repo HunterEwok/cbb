@@ -571,15 +571,36 @@ only in `member/src` (OS syscalls) and `ffi/src` (C ABI entry points) and is che
   `cbb-member` and `cbb-ffi --features member,tunnel` and runs `go test -timeout 60m ./internal/service`
   against an ASan-instrumented `cbb` binary, covering OS syscalls that Miri cannot execute.
 
+## Go linters
+
+The check job runs `golangci-lint` with the linters of [`.golangci.yml`](../.golangci.yml):
+`errcheck` (every error is handled or dropped on purpose with `_ =`), `errorlint` (errors wrapped
+with `%w` and compared with `errors.Is` and `errors.As`), `exhaustive` (a `switch` on an enum names
+every value or has a `default`), `bodyclose` (every HTTP response body is closed) and `gosec` with
+`G115` (a narrowing integer conversion is bounded first, or carries `//nolint:gosec // G115:` with
+the reason). Each such comment is listed in [`exceptions.toml`](../exceptions.toml).
+
+The service (with the relay it runs), the forwarder, the tunnel and the VLESS transport fail their
+tests when a goroutine outlives them: their `TestMain` runs
+[`internal/leakcheck`](../internal/leakcheck/leakcheck.go), which uses `goleak`. It lets pass only
+Xray's own goroutines that end by themselves or live for the program by design, each listed in
+`exceptions.toml`.
+
 ## Mutation testing
 
 Coverage shows that code ran; mutation testing checks whether tests catch deliberate bugs (such as
 dropped checks, boundary shifts like `<` to `<=`, or early returns). The nightly workflow runs
-`cargo mutants` on parsers of untrusted input:
+`cargo mutants` and `gremlins` on parsers of untrusted input:
 
 - `mutants-rust`: Mutates `core/src/strict.rs` across 8 shards.
 - `mutants-service`: Mutates `core/src/seal.rs` (`--lib`) and `member/src/control.rs` across 4
   shards each.
+- `mutants-go`: `gremlins` mutates the Go readers of network and clipboard input (`internal/blind`,
+  `internal/mdns`, `internal/pasteboard` and the TV remotes' wire code). The forwarder's reader is
+  left to its fuzz targets: most of its mutants hang the package's network tests until they time
+  out, which tells nothing. Each package has a floor for the share of its mutants the tests
+  catch (its efficacy), set just under what they catch today; falling below it fails the job. Raise
+  a floor when new tests catch more.
 
 Each shard runs `tools/mutants/check.sh` against `tools/mutants/missed.txt` (ignoring line and
 column numbers) and fails on any unlisted surviving mutant. Write a test to kill each new survivor;
@@ -593,7 +614,45 @@ cargo mutants --in-place -p cbb-core -f core/src/strict.rs
 cargo mutants --in-place -p cbb-core -f core/src/seal.rs --cargo-test-arg=--lib
 cargo mutants --in-place -p cbb-member -f member/src/control.rs
 tools/mutants/check.sh mutants.out/missed.txt tools/mutants/missed.txt
+GOFLAGS=-count=1 go tool -modfile=.github/tools/go/go.mod gremlins unleash --workers 2 --timeout-coefficient 30 ./internal/blind
 ```
+
+`GOFLAGS=-count=1` keeps gremlins' first, timed run out of the test cache: every mutant's run is
+timed against it, and a cached run makes them all time out.
+
+## MobSF
+
+The `mobsf` job scans the release APKs the `android` job builds (the full, F-Droid and Wear OS
+apps, shrunk as a release's) with MobSF, the Mobile Security Framework, running beside the job
+(its image pinned by digest in `ci.yml`). CI holds no release key, so the job first signs the APKs
+(v2 and v3, as a release's) with a key it makes and throws away; an unsigned APK would stay a
+finding. [`tools/mobsf`](../tools/mobsf/main.go) uploads each
+APK through MobSF's API, keeps the report and scorecard as the job's artifact `mobsf-reports`, and
+fails on a finding of high severity that [`exceptions.toml`](../exceptions.toml) does not list
+(kind `mobsf`), or on a listed one no APK shows any more. Each listed finding says why it stays;
+today all three are in native libraries built without a stack protector: the Rust core,
+gotatun (Rust) and JNA's. To run it locally:
+
+```sh
+docker run -d -p 8000:8000 -e MOBSF_API_KEY=local opensecurity/mobile-security-framework-mobsf:v4.6.9
+MOBSF_API_KEY=local go run ./tools/mobsf -out /tmp/mobsf app-full-release.apk app-fdroid-release.apk
+```
+
+### MASVS
+
+How the Android app meets each group of OWASP's Mobile Application Security Verification
+Standard (MASVS 2), checked by hand against the code and by the MobSF scan above:
+
+| Group | How the app meets it |
+|---|---|
+| STORAGE | The device's key lives in the Android Keystore, in StrongBox where the phone has it, else the TEE (`Keys.kt`); the group's state stays in the app's private storage, and no backup or device transfer takes it (`allowBackup="false"`, `data_extraction_rules.xml`). A copy lives minutes (5 by default, a secret 60 seconds). |
+| CRYPTO | All cryptography is the Rust core's ([cryptography](cryptography.md)): standard algorithms from audited crates, no key in the code, random numbers from the system. |
+| AUTH | Pairing is by the admin's QR code or six digits ([protocol](protocol.md)); the main device's key needs the screen lock, and a phone without one is refused as the main device. |
+| NETWORK | Every connection is the core's TLS 1.3 to a peer checked by its pinned key, never by the system's certificate authorities alone; the app allows no cleartext traffic (Android's default for its target version), and MobSF finds nothing in its network setup. Push bodies are sealed end to end. |
+| PLATFORM | Exported components: the main activity, Share's activity (which asks before it sends), the Quick Settings tile and the accessibility service (each behind the system's permission), and UnifiedPush's receivers in the F-Droid build. Screens with secrets set `FLAG_SECURE`. |
+| CODE | Dependencies are pinned and verified (Gradle's verification metadata and lock files), watched by Dependabot and OSV-Scanner; Kotlin's warnings are errors; R8 removes the libraries' unused code ([apps](apps.md#shrinking)); the minimum Android version is 10. |
+| RESILIENCE | Not a goal: the app is open source and reproducible, and its security rests on keys, not on hiding code, so it neither obfuscates nor detects rooted phones. |
+| PRIVACY | No trackers or analytics (MobSF finds none of its 432), no account; the app asks for each permission where it is used, and push through `cbb.tools` is off until the user agrees ([design](design.md), "Push"). |
 
 ## Not tested yet
 
@@ -614,7 +673,7 @@ replacement works on the oldest system an app supports. CI fails on a warning:
 | Kotlin | `allWarningsAsErrors` in every Gradle module; `-Pcbb.warnings=report` keeps them warnings for a local look. Wire's generated messages write a needless `!!` for a packed repeated field, so in the kit that one diagnostic (`UNNECESSARY_NOT_NULL_ASSERTION`) stays a warning |
 | Gradle | CI's builds run with `--warning-mode fail`, so a deprecation Gradle will remove fails them |
 | Swift, C | `SWIFT_TREAT_WARNINGS_AS_ERRORS` and `GCC_TREAT_WARNINGS_AS_ERRORS` for the debug builds in the iPhone and Mac apps' `project.yml` (a release is never held up by one); the kit's `swift test` with `-Xswiftc -warnings-as-errors` |
-| Go | `go vet` and `staticcheck` (CONTRIBUTING, "Go code"); coverage builds name only the packages a test binary can cover (`COVERPKG_INTERNAL` in `ci.yml`), without Go's warning that nothing matched |
+| Go | `go vet`, `staticcheck` and `golangci-lint` (CONTRIBUTING, "Go code", and [Go linters](#go-linters)); coverage builds name only the packages a test binary can cover (`COVERPKG_INTERNAL` in `ci.yml`), without Go's warning that nothing matched |
 
 Where the replacement needs a newer system than the oldest one supported, the old call
 stays with the narrowest suppression and a comment that says why and from which version

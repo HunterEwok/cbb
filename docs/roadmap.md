@@ -265,12 +265,9 @@ documentation describes them.
       unaffected.)
     - Prepare a concise explanation of the accessibility service and development process for
       IzzyOnDroid's manual review policy.
-- **44.** **Planned for 0.7.** Additional CI code checks (all free, CI-only; Rust `cargo-mutants`
-  is already running nightly):
-  - Go mutation testing with `gremlins` on Go parsers/rules.
-  - `golangci-lint` with `errcheck`, `exhaustive`, `gosec` `G115`, `errorlint`, and `bodyclose`,
-    after cleaning up existing findings.
-  - `goleak` in Go service, relay, and forwarder tests to fail on leaked goroutines.
+- **44.** **Planned for 0.7.** Additional CI code checks for the Apple apps (all free, CI-only;
+  the Go checks, `golangci-lint`, `goleak` and `gremlins`, already run, see
+  [testing](testing.md#go-linters)):
   - Thread Sanitizer in the Mac app CI job, followed by Swift 6 strict concurrency mode for the
     remaining Swift networking and state code (`AppModel`, `LiveGroup`).
   - Note: Kani formal verification is ruled out for `cbb_core` parsers (`BTreeMap`, `Vec`,

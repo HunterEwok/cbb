@@ -73,8 +73,8 @@ pub fn load_state(dir: &Path) -> Result<State> {
     let path = dir.join(STATE_FILE);
     match fs::read(&path) {
         Err(e) if e.kind() == ErrorKind::NotFound => Ok(State::default()),
-        Err(e) => Err(Error::with(format!("cannot read {}", path.display()), e)),
-        Ok(data) => serde_json::from_slice(&data).context(format!("{} is damaged", path.display())),
+        Err(e) => Err(Error::with(cbb_core::en!("cannot read {}", path.display()), e)),
+        Ok(data) => serde_json::from_slice(&data).context(cbb_core::en!("{} is damaged", path.display())),
     }
 }
 
@@ -127,7 +127,7 @@ pub fn method_name(method: &str) -> &'static str {
 
 pub fn save_state(dir: &Path, st: &State) -> Result<()> {
     mkdir_private(dir)?;
-    let data = serde_json::to_vec_pretty(st).context("cannot encode the update state")?;
+    let data = serde_json::to_vec_pretty(st).context(cbb_core::en!("cannot encode the update state"))?;
     write_atomic(&dir.join(STATE_FILE), &data, 0o600)
 }
 
@@ -148,17 +148,17 @@ pub fn work_dir(dir: &Path) -> Result<()> {
         if let Some(parent) = dir.parent().filter(|p| !p.as_os_str().is_empty())
             && fs::symlink_metadata(parent).is_err()
         {
-            fs::create_dir_all(parent).context(format!("cannot make {}", parent.display()))?;
+            fs::create_dir_all(parent).context(cbb_core::en!("cannot make {}", parent.display()))?;
         }
         let make = || fs::DirBuilder::new().mode(0o700).create(dir);
         match make() {
             Ok(()) => return Ok(()),
             Err(e) if e.kind() != ErrorKind::AlreadyExists => {
-                return Err(Error::with(format!("cannot make {}", dir.display()), e));
+                return Err(Error::with(cbb_core::en!("cannot make {}", dir.display()), e));
             }
             Err(_) => {}
         }
-        let meta = fs::symlink_metadata(dir).context(format!("cannot read {}", dir.display()))?;
+        let meta = fs::symlink_metadata(dir).context(cbb_core::en!("cannot read {}", dir.display()))?;
         // SAFETY: geteuid has no preconditions.
         let me = unsafe { libc::geteuid() };
         if meta.is_dir() && meta.uid() == me && meta.mode() & 0o077 == 0 {
@@ -166,8 +166,8 @@ pub fn work_dir(dir: &Path) -> Result<()> {
         }
         // remove_dir_all does not follow links inside the folder.
         let gone = if meta.is_dir() { fs::remove_dir_all(dir) } else { fs::remove_file(dir) };
-        gone.context(format!("cannot remove {}, which is not this program's own", dir.display()))?;
-        make().context(format!("cannot make {}", dir.display()))
+        gone.context(cbb_core::en!("cannot remove {}, which is not this program's own", dir.display()))?;
+        make().context(cbb_core::en!("cannot make {}", dir.display()))
     }
     #[cfg(not(unix))]
     {
@@ -210,7 +210,10 @@ impl Source {
 
     pub fn mirror(url: &str) -> Result<Source> {
         if !url.starts_with("https://") || url.len() <= "https://".len() || url.contains(['?', '#', ' ']) {
-            return Err(Error::msg(format!("a mirror is an https:// address without a query, not {url:?}")));
+            return Err(Error::msg(cbb_core::en!(
+                "a mirror is an https:// address without a query, not {}",
+                format!("{:?}", url)
+            )));
         }
         Ok(Source::Http { base: url.trim_end_matches('/').into(), github: false })
     }
@@ -236,14 +239,14 @@ impl Source {
         let _ = fs::remove_file(path);
         match self {
             Source::Dir(d) => {
-                fs::copy(d.join(name), path).context(format!("cannot copy {name} from {}", d.display()))?;
+                fs::copy(d.join(name), path).context(cbb_core::en!("cannot copy {} from {}", name, d.display()))?;
             }
             Source::Http { .. } => fetch(&self.url(name, version), path, max)?,
         }
         let len = fs::metadata(path).map(|m| m.len()).unwrap_or(0);
         if len > max {
             let _ = fs::remove_file(path);
-            return Err(Error::msg(format!("{name} is larger than {max} bytes")));
+            return Err(Error::msg(cbb_core::en!("{} is larger than {} bytes", name, max)));
         }
         Ok(())
     }
@@ -251,14 +254,14 @@ impl Source {
     fn fetch(&self, name: &str, version: &str, work: &Path, max: u64) -> Result<Vec<u8>> {
         let path = work.join(format!(".{name}.part"));
         self.fetch_to(name, version, &path, max)?;
-        let data = fs::read(&path).context(format!("cannot read the downloaded {name}"));
+        let data = fs::read(&path).context(cbb_core::en!("cannot read the downloaded {}", name));
         let _ = fs::remove_file(&path);
         data
     }
 
     fn file(&self, name: &str, version: &str, work: &Path) -> Result<File> {
         let data = self.fetch(name, version, work, MAX_MANIFEST)?;
-        serde_json::from_slice(&data).context(format!("{name} does not decode"))
+        serde_json::from_slice(&data).context(cbb_core::en!("{} does not decode", name))
     }
 }
 
@@ -325,19 +328,19 @@ fn fetch_via(url: &str, path: &Path, max: u64, resolve: Option<&str>, ca: Option
             Command::new(tool).args(&args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn();
         match child {
             Err(e) if e.kind() == ErrorKind::NotFound => continue,
-            Err(e) => return Err(Error::with(format!("cannot run {tool}"), e)),
+            Err(e) => return Err(Error::with(cbb_core::en!("cannot run {}", tool), e)),
             Ok(child) => return fetch_with(tool, url, child, path, max),
         }
     }
     if resolve.is_some() {
-        return Err(Error::msg(
-            "fetching the signed lists from the relay's server needs curl, which this system has not",
-        ));
+        return Err(Error::msg(cbb_core::en!(
+            "fetching the signed lists from the relay's server needs curl, which this system has not"
+        )));
     }
     if crate::openwrt() {
-        return Err(Error::msg("downloading needs curl, which this router has not: apk add curl"));
+        return Err(Error::msg(cbb_core::en!("downloading needs curl, which this router has not: apk add curl")));
     }
-    Err(Error::msg("downloading needs curl or wget, and this system has neither"))
+    Err(Error::msg(cbb_core::en!("downloading needs curl or wget, and this system has neither")))
 }
 
 /// Fetches keys.json and entries.json from the mirror reached at the
@@ -357,7 +360,7 @@ pub fn fetch_lists_at(at: std::net::IpAddr, work: &Path) -> Result<Box<serde_jso
     for name in ["keys.json", "entries.json"] {
         let path = work.join(format!(".{name}.relay.part"));
         let data = fetch_via(&format!("{base}/{name}"), &path, MAX_MANIFEST, Some(&resolve), ca.as_deref(), LISTS_TIME)
-            .and_then(|()| fs::read(&path).context(format!("cannot read the downloaded {name}")));
+            .and_then(|()| fs::read(&path).context(cbb_core::en!("cannot read the downloaded {}", name)));
         let _ = fs::remove_file(&path);
         got.push(data?);
     }
@@ -373,8 +376,9 @@ pub fn fetch_lists_at(at: std::net::IpAddr, work: &Path) -> Result<Box<serde_jso
 fn lists_mirror() -> Result<(u16, Option<String>)> {
     let Some(v) = crate::testbuild::env_os("CBB_TEST_LISTS_MIRROR") else { return Ok((443, None)) };
     let v = v.to_string_lossy();
-    let (port, ca) = v.split_once(' ').ok_or_else(|| Error::msg("CBB_TEST_LISTS_MIRROR is not \"PORT CAFILE\""))?;
-    let port = port.parse().map_err(|_| Error::msg("CBB_TEST_LISTS_MIRROR's port is not a number"))?;
+    let (port, ca) =
+        v.split_once(' ').ok_or_else(|| Error::msg(cbb_core::en!("CBB_TEST_LISTS_MIRROR is not \"PORT CAFILE\"")))?;
+    let port = port.parse().map_err(|_| Error::msg(cbb_core::en!("CBB_TEST_LISTS_MIRROR's port is not a number")))?;
     Ok((port, Some(ca.to_string())))
 }
 
@@ -430,13 +434,16 @@ fn fetch_with(tool: &str, url: &str, mut child: std::process::Child, path: &Path
     let status = child.wait();
     let stderr = errs.join().unwrap_or_default();
     let res = match (copied, status) {
-        (Err(e), _) => Err(Error::with(format!("cannot write the download of {url}"), e)),
-        (Ok(n), _) if n > max => Err(Error::msg(format!("{url} is larger than {max} bytes"))),
+        (Err(e), _) => Err(Error::with(cbb_core::en!("cannot write the download of {}", url), e)),
+        (Ok(n), _) if n > max => Err(Error::msg(cbb_core::en!("{} is larger than {} bytes", url, max))),
         (Ok(_), Ok(s)) if s.success() => Ok(()),
-        (Ok(_), Ok(_)) => {
-            Err(Error::msg(format!("{tool} could not download {url}: {}", String::from_utf8_lossy(&stderr).trim())))
-        }
-        (Ok(_), Err(e)) => Err(Error::with(format!("cannot run {tool}"), e)),
+        (Ok(_), Ok(_)) => Err(Error::msg(cbb_core::en!(
+            "{} could not download {}: {}",
+            tool,
+            url,
+            String::from_utf8_lossy(&stderr).trim()
+        ))),
+        (Ok(_), Err(e)) => Err(Error::with(cbb_core::en!("cannot run {}", tool), e)),
     };
     if res.is_err() {
         let _ = fs::remove_file(path);
@@ -522,12 +529,12 @@ impl Updater<'_> {
                 }
                 let names: Names = serde_json::from_slice(&ch.body).unwrap_or(Names { release: String::new() });
                 if names.release.is_empty() {
-                    return Err(Error::msg(format!("{CHANNEL}.json names no release")));
+                    return Err(Error::msg(cbb_core::en!("{}.json names no release", CHANNEL)));
                 }
                 // The name goes into the release's address before the
                 // channel file is checked, so it must be a version.
                 if release::parse_version(&names.release).is_none() {
-                    return Err(Error::msg(format!("{CHANNEL}.json names a release that is not a version")));
+                    return Err(Error::msg(cbb_core::en!("{}.json names a release that is not a version", CHANNEL)));
                 }
                 let rel = src.file("release.json", &names.release, &self.work)?;
                 Ok((keys, ch, rel))
@@ -571,7 +578,8 @@ impl Updater<'_> {
                     release: File,
                 }
                 // Each file read from the bytes the service sent.
-                let set: Set = serde_json::from_str(v.get()).context("the service's release does not decode")?;
+                let set: Set =
+                    serde_json::from_str(v.get()).context(cbb_core::en!("the service's release does not decode"))?;
                 release::check(&set.keys, &set.channel, &set.release, roots, CHANNEL, self.now_ms, &st.seen)
             });
             match held {
@@ -583,7 +591,7 @@ impl Updater<'_> {
                 Err(e) => errs.push(format!("the group: {}", e.message())),
             }
         }
-        Err(Error::msg(format!("no update server answered: {}", errs.join("; "))))
+        Err(Error::msg(cbb_core::en!("no update server answered: {}", errs.join("; "))))
     }
 
     fn found(&self, st: &State, r: Release, seen: Seen, source: usize) -> Found {
@@ -608,7 +616,12 @@ impl Updater<'_> {
             let file = self.work.join(format!(".group-{name}"));
             let res = work_dir(&self.work)
                 .and_then(|()| src.fetch_to(&a.name, &r.version, &file, MAX_ARCHIVE.min(a.size.max(0) as u64)))
-                .and_then(|()| r.check_file(&a.name, &fs::read(&file).context("cannot read the downloaded archive")?));
+                .and_then(|()| {
+                    r.check_file(
+                        &a.name,
+                        &fs::read(&file).context(cbb_core::en!("cannot read the downloaded archive"))?,
+                    )
+                });
             match res {
                 Ok(()) => g.keep(&a.sha256, a.size, &file),
                 Err(e) => (self.log)(&format!("Not every archive for the group came: {}", e.message())),
@@ -623,21 +636,23 @@ impl Updater<'_> {
     /// the version to st.failed.
     pub fn apply(&self, source: usize, st: &mut State, r: &Release) -> Result<()> {
         if !r.direct(&self.installed) {
-            return Err(Error::msg(format!(
+            return Err(Error::msg(cbb_core::en!(
                 "{} updates only from {} or later; install {} first with get.sh",
-                r.version, r.min_from, r.min_from
+                r.version,
+                r.min_from,
+                r.min_from
             )));
         }
         let asset = r
             .files
             .iter()
             .find(|a| a.name == self.archive)
-            .ok_or_else(|| Error::msg(format!("{} has no {} for this device", r.version, self.archive)))?;
+            .ok_or_else(|| Error::msg(cbb_core::en!("{} has no {} for this device", r.version, self.archive)))?;
         let prog = asset
             .binaries
             .iter()
             .find(|b| matches!(b.name.rsplit('/').next(), Some("cbb" | "cbb.exe")))
-            .ok_or_else(|| Error::msg(format!("release.json lists no cbb in {}", asset.name)))?;
+            .ok_or_else(|| Error::msg(cbb_core::en!("release.json lists no cbb in {}", asset.name)))?;
         work_dir(&self.work)?;
         let new = self.work.join("new");
         let _ = fs::remove_dir_all(&new);
@@ -647,10 +662,12 @@ impl Updater<'_> {
         let max = MAX_ARCHIVE.min(asset.size.max(0) as u64);
         match (source, self.group) {
             (FROM_GROUP, Some(g)) => g.get(&asset.sha256, asset.size, &file)?,
-            (FROM_GROUP, None) => return Err(Error::msg("the release came from the group, which no longer answers")),
+            (FROM_GROUP, None) => {
+                return Err(Error::msg(cbb_core::en!("the release came from the group, which no longer answers")));
+            }
             _ => self.sources[source].fetch_to(&asset.name, &r.version, &file, max)?,
         }
-        let data = fs::read(&file).context("cannot read the downloaded archive")?;
+        let data = fs::read(&file).context(cbb_core::en!("cannot read the downloaded archive"))?;
         r.check_file(&asset.name, &data)?;
         drop(data);
         // The archive's hash is the signed one, so its names are the
@@ -662,7 +679,7 @@ impl Updater<'_> {
         // serve to the group then.
         let _gone = Remove(&file);
         if !out.status.success() {
-            return Err(Error::msg(format!(
+            return Err(Error::msg(cbb_core::en!(
                 "cannot unpack {}: {}",
                 asset.name,
                 String::from_utf8_lossy(&out.stderr).trim()
@@ -673,7 +690,7 @@ impl Updater<'_> {
             let ok = fs::symlink_metadata(&p).map(|m| m.is_file()).unwrap_or(false)
                 && fs::read(&p).map(|d| hex(&sha256(&d)) == b.sha256).unwrap_or(false);
             if !ok {
-                return Err(Error::msg(format!("{} in {} does not match release.json", b.name, asset.name)));
+                return Err(Error::msg(cbb_core::en!("{} in {} does not match release.json", b.name, asset.name)));
             }
         }
         let bin = new.join(&prog.name);
@@ -699,7 +716,7 @@ impl Updater<'_> {
                 p.file_name().unwrap_or_default().to_os_string()
             };
             let to = prev.join(name);
-            fs::copy(p, &to).context(format!("cannot keep a copy of {}", p.display()))?;
+            fs::copy(p, &to).context(cbb_core::en!("cannot keep a copy of {}", p.display()))?;
             if i == 0 {
                 saved = to;
             }
@@ -731,16 +748,22 @@ impl Updater<'_> {
         let why = err.message().to_string();
         (self.log)(&format!("Putting {} back: {why}", self.installed));
         if let Err(e) = (self.install)(&root, &saved) {
-            return Err(err.context(format!("{why}; and putting {} back failed too: {}", self.installed, e.message())));
-        }
-        if let Err(e) = (self.healthy)(&self.installed, HEALTH) {
-            return Err(err.context(format!(
-                "{why}; {} is back, but its service does not answer either: {}",
+            return Err(err.context(cbb_core::en!(
+                "{}; and putting {} back failed too: {}",
+                why,
                 self.installed,
                 e.message()
             )));
         }
-        Err(err.context(format!("{why}; {} is back, and automatic updates skip {}", self.installed, r.version)))
+        if let Err(e) = (self.healthy)(&self.installed, HEALTH) {
+            return Err(err.context(cbb_core::en!(
+                "{}; {} is back, but its service does not answer either: {}",
+                why,
+                self.installed,
+                e.message()
+            )));
+        }
+        Err(err.context(cbb_core::en!("{}; {} is back, and automatic updates skip {}", why, self.installed, r.version)))
     }
 }
 
@@ -772,10 +795,10 @@ pub fn wait_healthy(status: &dyn Fn() -> Result<String>, version: &str, within: 
     loop {
         let last = match status() {
             Ok(v) if v == version => return Ok(()),
-            Ok(v) => Error::msg(format!("it runs {v}")),
+            Ok(v) => Error::msg(cbb_core::en!("it runs {}", v)),
             // Not the hint to start the service: the previous version goes
             // back in and starts. The cause stays for -debug.
-            Err(e) => e.context(format!(
+            Err(e) => e.context(cbb_core::en!(
                 "it does not answer; {} -u cbb (logread on OpenWrt) tells why",
                 crate::rootless::journalctl()
             )),
@@ -830,7 +853,7 @@ fn roots_of(hook: Option<std::ffi::OsString>) -> (Vec<release::Key>, Option<Stri
 /// replaces the keys every release is checked against.
 pub fn read_roots(path: &Path) -> Result<Vec<release::Key>> {
     closed_to_others(path)?;
-    let text = fs::read_to_string(path).context(format!("cannot read {}", path.display()))?;
+    let text = fs::read_to_string(path).context(cbb_core::en!("cannot read {}", path.display()))?;
     release::parse_roots(&text).map_err(|e| Error::msg(format!("{}: {}", path.display(), e.message())))
 }
 
@@ -841,7 +864,7 @@ pub fn read_public_keys(path: &Path) -> Result<Vec<Vec<u8>>> {
     #[derive(Deserialize)]
     struct Der(#[serde(with = "cbb_core::bytes::b64")] Vec<u8>);
     closed_to_others(path)?;
-    let text = fs::read_to_string(path).context(format!("cannot read {}", path.display()))?;
+    let text = fs::read_to_string(path).context(cbb_core::en!("cannot read {}", path.display()))?;
     let mut keys = Vec::new();
     let mut body: Option<String> = None;
     for line in text.lines().map(str::trim) {
@@ -849,7 +872,8 @@ pub fn read_public_keys(path: &Path) -> Result<Vec<Vec<u8>>> {
             "-----BEGIN PUBLIC KEY-----" => body = Some(String::new()),
             "-----END PUBLIC KEY-----" => {
                 if let Some(b) = body.take() {
-                    let Der(der) = serde_json::from_str(&format!("\"{b}\"")).context("a PUBLIC KEY is not base64")?;
+                    let Der(der) = serde_json::from_str(&format!("\"{b}\""))
+                        .context(cbb_core::en!("a PUBLIC KEY is not base64"))?;
                     keys.push(der);
                 }
             }
@@ -861,7 +885,7 @@ pub fn read_public_keys(path: &Path) -> Result<Vec<Vec<u8>>> {
         }
     }
     if keys.is_empty() {
-        return Err(Error::msg(format!("{} holds no PUBLIC KEY", path.display())));
+        return Err(Error::msg(cbb_core::en!("{} holds no PUBLIC KEY", path.display())));
     }
     Ok(keys)
 }
@@ -871,11 +895,11 @@ fn closed_to_others(path: &Path) -> Result<()> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;
-        let m = fs::metadata(path).context(format!("cannot read {}", path.display()))?;
+        let m = fs::metadata(path).context(cbb_core::en!("cannot read {}", path.display()))?;
         // SAFETY: geteuid has no preconditions.
         let me = unsafe { libc::geteuid() };
         if (m.uid() != me && m.uid() != 0) || m.mode() & 0o022 != 0 {
-            return Err(Error::msg(format!(
+            return Err(Error::msg(cbb_core::en!(
                 "{} may be changed by another user than this one or root; it is not used",
                 path.display()
             )));
@@ -918,11 +942,15 @@ pub fn set_timer(on: bool, exe: &Path) -> Result<()> {
         c
     };
     let run = |args: &[&str]| -> Result<()> {
-        let o = systemctl(args).output().context("cannot run systemctl")?;
+        let o = systemctl(args).output().context(cbb_core::en!("cannot run systemctl"))?;
         if o.status.success() {
             Ok(())
         } else {
-            Err(Error::msg(format!("systemctl {}: {}", args.join(" "), String::from_utf8_lossy(&o.stderr).trim())))
+            Err(Error::msg(cbb_core::en!(
+                "systemctl {}: {}",
+                args.join(" "),
+                String::from_utf8_lossy(&o.stderr).trim()
+            )))
         }
     };
     if !on {
@@ -930,7 +958,7 @@ pub fn set_timer(on: bool, exe: &Path) -> Result<()> {
         for p in [&timer_file, &service_file] {
             match fs::remove_file(p) {
                 Err(e) if e.kind() != ErrorKind::NotFound => {
-                    return Err(Error::with(format!("cannot remove {}", p.display()), e));
+                    return Err(Error::with(cbb_core::en!("cannot remove {}", p.display()), e));
                 }
                 _ => {}
             }
@@ -947,7 +975,8 @@ pub fn set_timer(on: bool, exe: &Path) -> Result<()> {
     let timer = "# Written by cbb update -auto on; cbb update -auto off removes it.\n[Unit]\nDescription=Check for a CBB update once a day\n\n\
                  [Timer]\nOnCalendar=daily\nRandomizedDelaySec=6h\nPersistent=true\n\n[Install]\nWantedBy=timers.target\n";
     if user {
-        fs::create_dir_all(timer_file.parent().unwrap()).context("cannot make the user's unit folder")?;
+        fs::create_dir_all(timer_file.parent().unwrap())
+            .context(cbb_core::en!("cannot make the user's unit folder"))?;
     }
     write_atomic(&service_file, service.as_bytes(), 0o644)?;
     write_atomic(&timer_file, timer.as_bytes(), 0o644)?;
@@ -969,14 +998,17 @@ fn cron_timer(on: bool, exe: &Path) -> Result<()> {
     if !out.is_empty() {
         out.push('\n');
     }
-    fs::create_dir_all("/etc/crontabs").context("cannot make /etc/crontabs")?;
+    fs::create_dir_all("/etc/crontabs").context(cbb_core::en!("cannot make /etc/crontabs"))?;
     write_atomic(Path::new(CRON_OPENWRT), out.as_bytes(), 0o600)?;
     if on {
         let _ = Command::new("/etc/init.d/cron").arg("enable").output();
     }
-    let o = Command::new("/etc/init.d/cron").arg("restart").output().context("cannot restart cron")?;
+    let o = Command::new("/etc/init.d/cron").arg("restart").output().context(cbb_core::en!("cannot restart cron"))?;
     if !o.status.success() {
-        return Err(Error::msg(format!("/etc/init.d/cron restart: {}", String::from_utf8_lossy(&o.stderr).trim())));
+        return Err(Error::msg(cbb_core::en!(
+            "/etc/init.d/cron restart: {}",
+            String::from_utf8_lossy(&o.stderr).trim()
+        )));
     }
     Ok(())
 }

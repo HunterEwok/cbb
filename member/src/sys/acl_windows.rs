@@ -123,7 +123,10 @@ pub fn owner_only(path: &Path) -> Result<()> {
         )
     };
     if r != 0 {
-        return Err(Error::with(format!("narrowing {}", path.display()), std::io::Error::from_raw_os_error(r as i32)));
+        return Err(Error::with(
+            cbb_core::en!("narrowing {}", path.display()),
+            std::io::Error::from_raw_os_error(r as i32),
+        ));
     }
     Ok(())
 }
@@ -132,7 +135,7 @@ pub fn owner_only(path: &Path) -> Result<()> {
 pub fn listen(path: &Path, admin: bool) -> Result<UnixListener> {
     let dir = path.parent().unwrap_or(Path::new("."));
     let mk = if admin { dir.parent().unwrap_or(dir) } else { dir };
-    std::fs::create_dir_all(mk).context(format!("cannot create {}", mk.display()))?;
+    std::fs::create_dir_all(mk).context(cbb_core::en!("cannot create {}", mk.display()))?;
     let sd = Descriptor::new(&sddl(admin)?)?;
     let dacl = sd.dacl()?;
     let narrow = DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION;
@@ -155,7 +158,7 @@ pub fn listen(path: &Path, admin: bool) -> Result<UnixListener> {
         unsafe { CloseHandle(h) };
         if r != 0 {
             return Err(Error::with(
-                format!("narrowing {}", dir.display()),
+                cbb_core::en!("narrowing {}", dir.display()),
                 std::io::Error::from_raw_os_error(r as i32),
             ));
         }
@@ -175,7 +178,7 @@ pub fn listen(path: &Path, admin: bool) -> Result<UnixListener> {
         };
         if r != 0 {
             return Err(Error::with(
-                format!("narrowing {}", dir.display()),
+                cbb_core::en!("narrowing {}", dir.display()),
                 std::io::Error::from_raw_os_error(r as i32),
             ));
         }
@@ -184,11 +187,13 @@ pub fn listen(path: &Path, admin: bool) -> Result<UnixListener> {
     // anything else there, which a member of the group may have made in the
     // control socket's folder, is moved aside rather than entered.
     match std::fs::symlink_metadata(path) {
-        Ok(m) if is_socket(&m) => std::fs::remove_file(path).context(format!("cannot remove {}", path.display()))?,
+        Ok(m) if is_socket(&m) => {
+            std::fs::remove_file(path).context(cbb_core::en!("cannot remove {}", path.display()))?
+        }
         Ok(_) => move_aside(path)?,
         Err(_) => {}
     }
-    UnixListener::bind(path).context(format!("cannot listen at {}", path.display()))
+    UnixListener::bind(path).context(cbb_core::en!("cannot listen at {}", path.display()))
 }
 
 /// Whether m is an AF_UNIX socket's file: a reparse point with the tag
@@ -201,9 +206,9 @@ fn is_socket(m: &std::fs::Metadata) -> bool {
 /// Renames what is at path, without following or entering it, to a name
 /// beside it that nothing else uses.
 fn move_aside(path: &Path) -> Result<()> {
-    let tag = getrandom::u64().map_err(|_| Error::msg("the system has no randomness"))?;
+    let tag = getrandom::u64().map_err(|_| Error::msg(cbb_core::en!("the system has no randomness")))?;
     let to = format!("{}.untrusted-{tag:016x}", path.display());
-    std::fs::rename(path, &to).context(format!("cannot move {} aside", path.display()))
+    std::fs::rename(path, &to).context(cbb_core::en!("cannot move {} aside", path.display()))
 }
 
 /// The folder dir, open, made sure to be a folder, not a link, that the
@@ -232,12 +237,12 @@ fn own_dir(dir: &Path, sd: &Descriptor) -> Result<HANDLE> {
                 make()?;
             }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => make()?,
-            Err(e) => return Err(Error::with(format!("the owner of {}", dir.display()), e)),
+            Err(e) => return Err(Error::with(cbb_core::en!("the owner of {}", dir.display()), e)),
         }
     }
     match open_own_dir(dir) {
         Ok(Some(h)) => Ok(h),
-        _ => Err(Error::msg(format!("{} belongs to another user", dir.display()))),
+        _ => Err(Error::msg(cbb_core::en!("{} belongs to another user", dir.display()))),
     }
 }
 
@@ -306,7 +311,8 @@ fn open_own_dir(path: &Path) -> std::io::Result<Option<HANDLE>> {
 /// finds it at start. Without the group only the administrators and the
 /// service's account may connect.
 fn sddl(admin: bool) -> Result<String> {
-    let own = crate::peer::own_sid().ok_or_else(|| Error::msg("the service's account cannot be read"))?;
+    let own =
+        crate::peer::own_sid().ok_or_else(|| Error::msg(cbb_core::en!("the service's account cannot be read")))?;
     let mut s = format!("D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;{own})");
     if admin {
         return Ok(s);
@@ -363,7 +369,7 @@ fn group_members() -> Result<Vec<String>> {
         );
         if r != 0 {
             return Err(Error::with(
-                format!("the members of the {GROUP} group"),
+                cbb_core::en!("the members of the {} group", GROUP),
                 std::io::Error::from_raw_os_error(r as i32),
             ));
         }

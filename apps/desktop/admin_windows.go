@@ -87,6 +87,9 @@ func psScript(cbb string, args []string, inPath string, details bool, outPath st
 	if details {
 		b.WriteString("$env:CBB_DEBUG = '1'\n")
 	}
+	if l, _ := cbbLang.Load().(string); l != "" {
+		b.WriteString("$env:CBB_LANG = " + psQuote(l) + "\n")
+	}
 	if inPath != "" {
 		b.WriteString("Get-Content -Raw -LiteralPath " + psQuote(inPath) + " | ")
 	}

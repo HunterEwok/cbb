@@ -3,8 +3,8 @@
 import SwiftUI
 
 /// The one page: how many devices are online, the two switches of the
-/// phone (the house, sync; the globe, away from home), the devices and the
-/// latest events.
+/// phone (at home, sync; the globe, away from home), the devices, each
+/// opening its card, and the latest events.
 struct WatchHome: View {
     @EnvironmentObject private var model: WatchModel
     @Environment(\.palette) private var palette
@@ -30,13 +30,13 @@ struct WatchHome: View {
                 .font(.headline)
             if let sync = model.state.sync {
                 Toggle(isOn: Binding(get: { sync }, set: { model.setSync($0) })) {
-                    Label { Text("Sync") } icon: { Image(systemName: sync ? "house.fill" : "house") }
+                    Label { Text("At home") } icon: { Image(systemName: "wifi") }
                 }
                 .disabled(model.switching)
             }
             if let away = model.state.away {
                 Toggle(isOn: Binding(get: { away != .off }, set: { model.setAway($0) })) {
-                    Label { Text("Everywhere") } icon: { Image(systemName: "globe") }
+                    Label { Text("Away from home") } icon: { Image(systemName: "globe") }
                 }
                 .disabled(model.switching || (model.state.sync == false && away == .off))
                 awayLine(away).font(.caption2).foregroundStyle(away == .connected ? palette.accent : palette.textDim)
@@ -50,11 +50,7 @@ struct WatchHome: View {
             if section.name == nil || !section.devices.isEmpty {
                 Section {
                     ForEach(section.devices) { d in
-                        if model.admission != nil, !(d.can ?? []).isEmpty {
-                            NavigationLink { WatchDeviceView(device: d) } label: { row(d) }
-                        } else {
-                            row(d)
-                        }
+                        NavigationLink { WatchDeviceView(id: d.id) } label: { row(d) }
                     }
                 } header: {
                     if let name = section.name { Text(verbatim: name) } else { Text("Devices") }
@@ -85,8 +81,8 @@ struct WatchHome: View {
             Image(systemName: d.symbol).foregroundStyle(palette.accent).frame(width: 24).accessibilityHidden(true)
             VStack(alignment: .leading) {
                 Text(verbatim: d.name).lineLimit(1)
-                if d.phone == true {
-                    Text("This watch's iPhone").font(.caption2).foregroundStyle(palette.textDim)
+                if let line = WatchDeviceView.line(d) {
+                    line.font(.caption2).foregroundStyle(palette.textDim).lineLimit(1)
                 }
             }
             Spacer()

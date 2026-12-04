@@ -40,14 +40,14 @@ pub fn load(dir: &Path) -> Result<Settings> {
     match std::fs::read(dir.join(SETTINGS_FILE)) {
         Ok(b) => serde_json::from_slice(&b).context(SETTINGS_FILE),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Settings::default()),
-        Err(e) => Err(Error::with(format!("cannot read {}", dir.join(SETTINGS_FILE).display()), e)),
+        Err(e) => Err(Error::with(cbb_core::en!("cannot read {}", dir.join(SETTINGS_FILE).display()), e)),
     }
 }
 
 /// Writes the settings to dir; off turns Enter and consoles off too.
 pub fn save(dir: &Path, s: Settings) -> Result<()> {
     let s = if s.on { s } else { Settings::default() };
-    let mut b = serde_json::to_vec(&s).context("cannot encode the remote paste settings")?;
+    let mut b = serde_json::to_vec(&s).context(cbb_core::en!("cannot encode the remote paste settings"))?;
     b.push(b'\n');
     files::write_atomic(&dir.join(SETTINGS_FILE), &b, 0o600)
 }
@@ -117,7 +117,7 @@ pub fn append(dir: &Path, e: Entry) -> Result<()> {
     if es.len() > LOG_SIZE {
         es.drain(..es.len() - LOG_SIZE);
     }
-    let b = serde_json::to_vec(&es).context("cannot encode the paste log")?;
+    let b = serde_json::to_vec(&es).context(cbb_core::en!("cannot encode the paste log"))?;
     files::write_atomic(&dir.join(LOG_FILE), &b, 0o600)
 }
 
@@ -126,7 +126,7 @@ pub fn read_log(dir: &Path) -> Result<Vec<Entry>> {
     match std::fs::read(dir.join(LOG_FILE)) {
         Ok(b) => serde_json::from_slice(&b).context(LOG_FILE),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
-        Err(e) => Err(Error::with(format!("cannot read {}", dir.join(LOG_FILE).display()), e)),
+        Err(e) => Err(Error::with(cbb_core::en!("cannot read {}", dir.join(LOG_FILE).display()), e)),
     }
 }
 

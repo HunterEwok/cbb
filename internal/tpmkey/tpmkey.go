@@ -101,7 +101,7 @@ func (t *TPM) Close() error {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if t.srk != nil {
-		tpm2.FlushContext{FlushHandle: t.srk.ObjectHandle}.Execute(t.t)
+		_, _ = tpm2.FlushContext{FlushHandle: t.srk.ObjectHandle}.Execute(t.t)
 		t.srk = nil
 	}
 	t.psrk = nil // persistent: never flushed
@@ -127,7 +127,7 @@ func (t *TPM) room(f func() error) error {
 func (t *TPM) evict() {
 	for _, k := range t.keys {
 		if k.handle != nil {
-			tpm2.FlushContext{FlushHandle: k.handle.ObjectHandle}.Execute(t.t)
+			_, _ = tpm2.FlushContext{FlushHandle: k.handle.ObjectHandle}.Execute(t.t)
 			k.handle = nil
 		}
 	}

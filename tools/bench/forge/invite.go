@@ -98,9 +98,9 @@ func (w *cborWriter) head(major byte, n uint64) {
 	case n <= 0xff:
 		w.b = append(w.b, m|24, byte(n))
 	case n <= 0xffff:
-		w.b = append(w.b, m|25, byte(n>>8), byte(n))
+		w.b = append(w.b, m|25, byte(n>>8), byte(n)) //nolint:gosec // G115: the CBOR head takes the bytes of a number whose width the branch chose
 	default:
-		w.b = append(w.b, m|26, byte(n>>24), byte(n>>16), byte(n>>8), byte(n))
+		w.b = append(w.b, m|26, byte(n>>24), byte(n>>16), byte(n>>8), byte(n)) //nolint:gosec // G115: the CBOR head takes the bytes of a number whose width the branch chose
 	}
 }
 

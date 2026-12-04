@@ -95,7 +95,7 @@ func installers(ctx context.Context, r *Report, f *Fleet, builds map[string]stri
 			return nil
 		})
 	}
-	r.Do(p+"no-firewall", func() error {
+	r.Case(p+"no-firewall", func() error {
 		before, err := rules()
 		if err != nil {
 			return err
@@ -141,8 +141,8 @@ func installers(ctx context.Context, r *Report, f *Fleet, builds map[string]stri
 		}
 		return nil
 	}
-	r.Do(p+"express", func() error { return expressed("--express --auto-update off", "8764") })
-	r.Do(p+"port", func() error {
+	r.Case(p+"express", func() error { return expressed("--express --auto-update off", "8764") })
+	r.Case(p+"port", func() error {
 		if err := expressed("--express --port 8800 --auto-update off", "8800"); err != nil {
 			return err
 		}
@@ -150,7 +150,7 @@ func installers(ctx context.Context, r *Report, f *Fleet, builds map[string]stri
 			return err
 		}
 		if out, err := Run(ctx, d, "cat /etc/cbb/cbb.env", ""); err != nil || !strings.Contains(out, "CBB_PORT=8800") {
-			return fmt.Errorf("the port is not kept: %q %v", out, err)
+			return fmt.Errorf("the port is not kept: %q %w", out, err)
 		}
 		// A run without --port keeps it; --port 8764 moves it back.
 		if _, err := installArchive(ctx, d, builds["0.6.0"], "--express --auto-update off"); err != nil {
@@ -167,7 +167,7 @@ func installers(ctx context.Context, r *Report, f *Fleet, builds map[string]stri
 	installedCases(ctx, r, d, builds["0.6.0"])
 
 	const q = "fleet/I4-uninstall/"
-	r.Do(q+"keeps-state", func() error {
+	r.Case(q+"keeps-state", func() error {
 		keys, err := stateFiles(ctx, d)
 		if err != nil {
 			return err
@@ -192,11 +192,11 @@ func installers(ctx context.Context, r *Report, f *Fleet, builds map[string]stri
 			return fmt.Errorf("uninstall left more than the state:\n%s", strings.Join(other, "\n"))
 		}
 		if after, err := stateFiles(ctx, d); err != nil || after != keys {
-			return fmt.Errorf("uninstall without --purge changed the keys: %v", err)
+			return fmt.Errorf("uninstall without --purge changed the keys: %w", err)
 		}
 		return nil
 	})
-	r.Do(q+"purge", func() error {
+	r.Case(q+"purge", func() error {
 		if _, err := installArchive(ctx, d, builds["0.6.0"], "--express --auto-update off"); err != nil {
 			return err
 		}
@@ -214,7 +214,7 @@ func installers(ctx context.Context, r *Report, f *Fleet, builds map[string]stri
 	})
 
 	const s = "fleet/I7-downgrade/"
-	r.Do(s+"previous", func() error {
+	r.Case(s+"previous", func() error {
 		if _, err := installArchive(ctx, d, builds["0.6.1"], "--express --auto-update off"); err != nil {
 			return err
 		}
@@ -236,19 +236,19 @@ func installers(ctx context.Context, r *Report, f *Fleet, builds map[string]stri
 			return err
 		}
 		out, err := installArchive(ctx, d, builds["0.6.0"], "--express --auto-update off")
-		fmt.Fprintf(r.out, "I7: %s\n", strings.Join(strings.Fields(out), " "))
+		_, _ = fmt.Fprintf(r.out, "I7: %s\n", strings.Join(strings.Fields(out), " "))
 		if err == nil {
 			if err := runsVersion(ctx, d, "0.6.0"); err != nil {
 				return fmt.Errorf("install.sh of 0.6.0 succeeded but: %w", err)
 			}
 			if got, err := groupOf(ctx, d); err != nil || got != tag {
-				return fmt.Errorf("0.6.0 over 0.6.1's state is in group %q, not %q (%v)", got, tag, err)
+				return fmt.Errorf("0.6.0 over 0.6.1's state is in group %q, not %q (%w)", got, tag, err)
 			}
 		} else if !strings.Contains(out, "newer") && !strings.Contains(out, "0.6.1") {
 			return fmt.Errorf("install.sh of 0.6.0 failed without saying why: %q", out)
 		}
 		if after, err := stateFiles(ctx, d); err != nil || after != keys {
-			return fmt.Errorf("the downgrade changed the keys: %v", err)
+			return fmt.Errorf("the downgrade changed the keys: %w", err)
 		}
 		return nil
 	})
@@ -279,7 +279,7 @@ func installers(ctx context.Context, r *Report, f *Fleet, builds map[string]stri
 	}
 	defer g.undoAll()
 	for i, d := range ds {
-		r.Do(fmt.Sprintf("%sstep%d", u, i+1), func() error {
+		r.Case(fmt.Sprintf("%sstep%d", u, i+1), func() error {
 			keys, err := stateFiles(ctx, d)
 			if err != nil {
 				return err
@@ -291,10 +291,10 @@ func installers(ctx context.Context, r *Report, f *Fleet, builds map[string]stri
 				return err
 			}
 			if after, err := stateFiles(ctx, d); err != nil || after != keys {
-				return fmt.Errorf("the upgrade changed the keys of %s: %v", d.Name, err)
+				return fmt.Errorf("the upgrade changed the keys of %s: %w", d.Name, err)
 			}
 			if got, err := groupOf(ctx, d); err != nil || got != g.tag {
-				return fmt.Errorf("%s is in group %q after the upgrade, not %q (%v)", d.Name, got, g.tag, err)
+				return fmt.Errorf("%s is in group %q after the upgrade, not %q (%w)", d.Name, got, g.tag, err)
 			}
 			other := ds[1-i]
 			if err := syncs(ctx, g, d, other, fmt.Sprintf("upgraded %d", i+1), time.Minute); err != nil {

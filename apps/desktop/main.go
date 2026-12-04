@@ -15,6 +15,7 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
+	"github.com/wailsapp/wails/v3/pkg/services/notifications"
 )
 
 //go:embed all:frontend
@@ -25,11 +26,12 @@ var icon []byte
 
 func main() {
 	desk := NewDesk()
+	notes := notifications.New()
 	app := application.New(application.Options{
 		Name:        "CBB",
 		Description: "One clipboard for the devices of your home",
 		Icon:        icon,
-		Services:    []application.Service{application.NewService(desk)},
+		Services:    []application.Service{application.NewService(desk), application.NewService(notes)},
 		Assets:      application.AssetOptions{Handler: application.BundledAssetFileServer(assets)},
 		SingleInstance: &application.SingleInstanceOptions{
 			UniqueID: "tools.cbb.desktop",
@@ -39,6 +41,27 @@ func main() {
 		},
 	})
 	desk.app = app
+	desk.notes = systemNotes{notes}
+	notes.OnNotificationResponse(func(r notifications.NotificationResult) {
+		if r.Error != nil {
+			log.Printf("notification: %v", r.Error)
+			return
+		}
+		why, _ := r.Response.UserInfo["why"].(string)
+		id, _ := r.Response.UserInfo["notice"].(string)
+		if r.Response.ActionIdentifier == refusalAllow {
+			go desk.Lift(why, id)
+		} else {
+			desk.Open()
+		}
+	})
+	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
+		if err := notes.RegisterNotificationCategory(notifications.NotificationCategory{
+			ID: refusalCategory, Actions: []notifications.NotificationAction{{ID: refusalAllow, Title: desk.T("Allow")}},
+		}); err != nil {
+			log.Printf("notifications: %v", err)
+		}
+	})
 
 	window := app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Name:      "main",
@@ -76,5 +99,25 @@ func main() {
 
 	if err := app.Run(); err != nil {
 		log.Fatal(err)
+	}
+}
+
+// systemNotes are the system's notifications through Wails.
+type systemNotes struct {
+	s *notifications.NotificationService
+}
+
+func (n systemNotes) send(id, body string, allow bool, data map[string]any) error {
+	o := notifications.NotificationOptions{ID: id, Title: "CBB", Body: body, Data: data}
+	if !allow {
+		return n.s.SendNotification(o)
+	}
+	o.CategoryID = refusalCategory
+	return n.s.SendNotificationWithActions(o)
+}
+
+func (n systemNotes) remove(id string) {
+	if err := n.s.RemoveDeliveredNotification(id); err != nil {
+		log.Printf("notification: %v", err)
 	}
 }

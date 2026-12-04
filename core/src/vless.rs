@@ -59,18 +59,23 @@ impl Link {
     /// VLESS.Check refuses, and REALITY.
     pub fn from_offer(v: &Value) -> Result<Link> {
         let r: Raw = serde_json::from_value(v.clone())
-            .map_err(|e| Error::msg(format!("the hub's VLESS settings do not read: {e}")))?;
+            .map_err(|e| Error::msg(crate::en!("the hub's VLESS settings do not read: {}", e)))?;
         match r.transport.as_str() {
             "xhttp" => {}
             "" => {
-                return Err(Error::msg(
-                    "the hub's forwarder runs VLESS inside REALITY, which this version no longer speaks; it needs XHTTP",
-                ));
+                return Err(Error::msg(crate::en!(
+                    "the hub's forwarder runs VLESS inside REALITY, which this version no longer speaks; it needs XHTTP"
+                )));
             }
-            t => return Err(Error::msg(format!("the hub's VLESS transport {t:?} needs a newer version"))),
+            t => {
+                return Err(Error::msg(crate::en!(
+                    "the hub's VLESS transport {} needs a newer version",
+                    format!("{:?}", t)
+                )));
+            }
         }
         if r.public_key.is_some() || r.short_id.is_some() {
-            return Err(Error::msg("the hub's XHTTP settings carry a REALITY key"));
+            return Err(Error::msg(crate::en!("the hub's XHTTP settings carry a REALITY key")));
         }
         check_endpoint(&r.endpoint)?;
         check_server_name(&r.server_name)?;
@@ -81,7 +86,7 @@ impl Link {
 
 /// `ip:port` with a port that is not 0, IPv4 or IPv6 in brackets.
 fn check_endpoint(e: &str) -> Result<()> {
-    let bad = || Error::msg(format!("{e:?} is not the forwarder's address, ip:port"));
+    let bad = || Error::msg(crate::en!("{} is not the forwarder's address, ip:port", format!("{:?}", e)));
     let (host, port) = e.rsplit_once(':').ok_or_else(bad)?;
     let port: u16 = port.parse().map_err(|_| bad())?;
     if port == 0 || Some(port.to_string().len()) != e.len().checked_sub(host.len()).and_then(|n| n.checked_sub(1)) {
@@ -97,7 +102,7 @@ fn check_endpoint(e: &str) -> Result<()> {
 /// A site's name as internal/tunnel's CheckServerName takes it: labels of
 /// lowercase letters, digits and hyphens, a top level of 2 to 63 letters.
 pub fn check_server_name(name: &str) -> Result<()> {
-    let bad = || Error::msg(format!("{name:?} is not a site's name, such as www.example.com"));
+    let bad = || Error::msg(crate::en!("{} is not a site's name, such as www.example.com", format!("{:?}", name)));
     let labels: Vec<&str> = name.split('.').collect();
     if labels.len() < 2 {
         return Err(bad());
@@ -126,7 +131,7 @@ fn path_part(p: &str, lo: usize, hi: usize) -> bool {
 /// 8 to 64 of A-Z a-z 0-9 - _, then maybe a slash and the group's own part
 /// of 16 to 64.
 pub fn check_path(p: &str) -> Result<()> {
-    let bad = || Error::msg(format!("{p:?} is not a path such as /AbC-12_xyz0123456"));
+    let bad = || Error::msg(crate::en!("{} is not a path such as /AbC-12_xyz0123456", format!("{:?}", p)));
     let rest = p.strip_prefix('/').ok_or_else(bad)?;
     let ok = match rest.split_once('/') {
         Some((a, b)) => path_part(a, 8, 64) && path_part(b, 16, 64),
@@ -167,7 +172,7 @@ pub fn with_id(v: &Value, id: &str) -> Option<Value> {
 /// A VLESS user ID as internal/tunnel's CheckVLESSID takes it: a UUID of
 /// version 4 in lowercase.
 pub fn parse_id(s: &str) -> Result<[u8; 16]> {
-    let bad = || Error::msg(format!("{s:?} is not a VLESS user ID"));
+    let bad = || Error::msg(crate::en!("{} is not a VLESS user ID", format!("{:?}", s)));
     let b = s.as_bytes();
     let at = |i: usize| b.get(i).copied();
     if b.len() != 36
@@ -242,7 +247,7 @@ pub fn request_header(id: &[u8; 16]) -> Vec<u8> {
 /// One UDP packet as VLESS frames it: its length in two bytes, big-endian,
 /// then the packet.
 pub fn frame(packet: &[u8]) -> Result<Vec<u8>> {
-    let n = u16::try_from(packet.len()).map_err(|_| Error::msg("a packet larger than 64 KiB"))?;
+    let n = u16::try_from(packet.len()).map_err(|_| Error::msg(crate::en!("a packet larger than 64 KiB")))?;
     let mut f = Vec::with_capacity(packet.len().saturating_add(2));
     f.extend_from_slice(&n.to_be_bytes());
     f.extend_from_slice(packet);
@@ -279,7 +284,7 @@ impl Down {
                 return Ok(Vec::new());
             };
             if *version != 0 {
-                return Err(Error::msg(format!("the forwarder answers in VLESS version {version}")));
+                return Err(Error::msg(crate::en!("the forwarder answers in VLESS version {}", version)));
             }
             let n = usize::from(*addons);
             if rest.len() < n {
@@ -305,7 +310,7 @@ impl Down {
         let used = self.buf.len().saturating_sub(rest.len());
         self.buf.drain(..used);
         if self.buf.len() > MAX_HELD {
-            return Err(Error::msg("the forwarder sent a packet that does not end"));
+            return Err(Error::msg(crate::en!("the forwarder sent a packet that does not end")));
         }
         Ok(out)
     }
@@ -363,14 +368,14 @@ const MAX_HEAD: usize = 16 << 10;
 pub fn parse_head(buf: &[u8]) -> Result<Option<Head>> {
     let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") else {
         if buf.len() > MAX_HEAD {
-            return Err(Error::msg("the web server's answer has a head that does not end"));
+            return Err(Error::msg(crate::en!("the web server's answer has a head that does not end")));
         }
         return Ok(None);
     };
     if end > MAX_HEAD {
-        return Err(Error::msg("the web server's answer has a head that does not end"));
+        return Err(Error::msg(crate::en!("the web server's answer has a head that does not end")));
     }
-    let bad = || Error::msg("the web server does not answer in HTTP/1.1");
+    let bad = || Error::msg(crate::en!("the web server does not answer in HTTP/1.1"));
     let head = core::str::from_utf8(buf.get(..end).ok_or_else(bad)?).map_err(|_| bad())?;
     let mut lines = head.split("\r\n");
     let status_line = lines.next().ok_or_else(bad)?;
@@ -389,7 +394,7 @@ pub fn parse_head(buf: &[u8]) -> Result<Option<Head>> {
         let value = value.trim();
         if name.eq_ignore_ascii_case("transfer-encoding") {
             if !value.eq_ignore_ascii_case("chunked") {
-                return Err(Error::msg(format!("the web server sends its answer in {value:?}")));
+                return Err(Error::msg(crate::en!("the web server sends its answer in {}", format!("{:?}", value))));
             }
             body = Body::Chunked;
         } else if name.eq_ignore_ascii_case("content-length") {
@@ -444,7 +449,7 @@ const MAX_LINE: usize = 4 << 10;
 impl Chunked {
     /// Takes the next bytes and adds the body's bytes they hold to out.
     pub fn push(&mut self, data: &[u8], out: &mut Vec<u8>) -> Result<()> {
-        let bad = || Error::msg("the web server's answer has a bad chunk");
+        let bad = || Error::msg(crate::en!("the web server's answer has a bad chunk"));
         let mut buf = core::mem::take(&mut self.buf);
         buf.extend_from_slice(data);
         let mut rest = buf.as_slice();

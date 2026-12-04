@@ -57,7 +57,7 @@ func installerErrors(ctx context.Context, r *Report, f *Fleet, archive string) {
 			return fmt.Errorf("%s with a failing step succeeded: %q", script, lastLines(out, 5))
 		}
 		if exitCode(err) != status {
-			return fmt.Errorf("%s with a failing step ended with %v, not exit status %d: %q", script, err, status, lastLines(out, 5))
+			return fmt.Errorf("%s with a failing step ended with %w, not exit status %d: %q", script, err, status, lastLines(out, 5))
 		}
 		for _, w := range want {
 			if !strings.Contains(out, w) {
@@ -72,20 +72,20 @@ func installerErrors(ctx context.Context, r *Report, f *Fleet, archive string) {
 		return nil
 	}
 	install := "cbb/packaging/linux/install.sh --no-firewall --auto-update off cbb/cbb"
-	r.Do(p+"install-status", func() error {
+	r.Case(p+"install-status", func() error {
 		return fails(install, "", 7, []string{"install.sh: failed (exit status 7). " + hint}, []string{"+ install "})
 	})
-	r.Do(p+"install-details", func() error {
+	r.Case(p+"install-details", func() error {
 		return fails(install, "CBB_ERROR_DETAILS=1", 7, []string{"+ install ", "+ failed 7"}, []string{hint})
 	})
 	uninstall := "/usr/local/share/cbb/uninstall.sh"
-	r.Do(p+"uninstall-status", func() error {
+	r.Case(p+"uninstall-status", func() error {
 		return fails(uninstall, "", 5, []string{"uninstall.sh: failed (exit status 5). " + hint}, []string{"+ sh "})
 	})
-	r.Do(p+"uninstall-details", func() error {
+	r.Case(p+"uninstall-details", func() error {
 		return fails(uninstall, "CBB_ERROR_DETAILS=1", 5, []string{"+ sh /usr/local/share/cbb/firewall.sh close", "+ failed 5"}, []string{hint})
 	})
-	r.Do(p+"then-works", func() error {
+	r.Case(p+"then-works", func() error {
 		// Without the stand-ins both run through.
 		if _, err := installArchive(ctx, d, archive, "--no-firewall --auto-update off"); err != nil {
 			return err

@@ -17,7 +17,9 @@ use cbb_core::clip;
 use crate::error::{Context, Error, Result};
 use crate::{Global, control, request};
 
-const USAGE: &str = "usage: cbb next paste [-max bytes] | image [-mode auto|lo|hi] [-tape] | speed <baud> <bytes> | speed-in <baud> <bytes> | copy [-secret] <len> <crc32> | check-list <file> | link -to host:port [-port port] [-serve esp-port:local-port] [-zone +hh:mm] [-join code] [-log file] [-trace]";
+const USAGE: &str = cbb_core::en!(
+    "usage: cbb next paste [-max bytes] | image [-mode auto|lo|hi] [-tape] | speed <baud> <bytes> | speed-in <baud> <bytes> | copy [-secret] <len> <crc32> | check-list <file> | link -to host:port [-port port] [-serve esp-port:local-port] [-zone +hh:mm] [-join code] [-log file] [-trace]"
+);
 
 /// How long copy waits for the next byte from the Next.
 const READ_TIMEOUT_DECISECONDS: u8 = 100;
@@ -83,9 +85,9 @@ fn read_list(path: &str) -> Result<Vec<u8>> {
     let mut data = Vec::new();
     std::fs::File::open(path)
         .and_then(|f| f.take(MAX_CHECK_LIST + 1).read_to_end(&mut data))
-        .context(format!("cannot read {path}"))?;
+        .context(cbb_core::en!("cannot read {}", path))?;
     if data.len() as u64 > MAX_CHECK_LIST {
-        return Err(Error::msg("the signed list is too large"));
+        return Err(Error::msg(cbb_core::en!("the signed list is too large")));
     }
     Ok(data)
 }
@@ -99,22 +101,23 @@ fn check_signed(
     out: &mut dyn Write,
 ) -> Result<()> {
     use cbb_core::release::{self, File};
-    let text = std::str::from_utf8(data).map_err(|_| Error::msg("the signed list is not text"))?;
+    let text = std::str::from_utf8(data).map_err(|_| Error::msg(cbb_core::en!("the signed list is not text")))?;
     // Only the space every reader passes over: space, tab, CR and LF.
     let mut lines = text.lines().map(|l| l.trim_matches([' ', '\t', '\r', '\n'])).filter(|l| !l.is_empty());
     let (Some(keys), Some(list), None) = (lines.next(), lines.next(), lines.next()) else {
-        return Err(Error::msg("the signed list is not keys.json and zxnext.json"));
+        return Err(Error::msg(cbb_core::en!("the signed list is not keys.json and zxnext.json")));
     };
     let file = |s: &str, what: &str| -> Result<File> {
-        serde_json::from_str(s).map_err(|e| Error::with(format!("{what} is not a signed file"), e))
+        serde_json::from_str(s).map_err(|e| Error::with(cbb_core::en!("{} is not a signed file", what), e))
     };
     let (keys, list) = (file(keys, "keys.json")?, file(list, "zxnext.json")?);
     if roots.is_empty() {
-        return Err(Error::msg("this cbb pins no release keys, so it cannot check the list"));
+        return Err(Error::msg(cbb_core::en!("this cbb pins no release keys, so it cannot check the list")));
     }
     let z = release::check_zxnext(&keys, &list, roots, now_ms, installed).map_err(|e| Error::msg(e.message()))?;
     for f in &z.files {
-        write!(out, "CBBL {} {} {} {}\r", f.name, f.size, f.crc32, f.sha256).context("cannot write the list")?;
+        write!(out, "CBBL {} {} {} {}\r", f.name, f.size, f.crc32, f.sha256)
+            .context(cbb_core::en!("cannot write the list"))?;
     }
     Ok(())
 }
@@ -129,7 +132,7 @@ fn status_text(s: &str) -> String {
 fn paste(g: &Global, args: &[String]) -> Result<()> {
     let max = match args {
         [] => usize::MAX,
-        [f, n] if crate::flag(f) == Some("max") => n.parse().context("the -max value is a number")?,
+        [f, n] if crate::flag(f) == Some("max") => n.parse().context(cbb_core::en!("the -max value is a number"))?,
         _ => return Err(Error::msg(USAGE)),
     };
     let m =
@@ -137,7 +140,7 @@ fn paste(g: &Global, args: &[String]) -> Result<()> {
     let text = to_spectrum(&String::from_utf8_lossy(&m.payload));
     let text = &text[..text.len().min(max)];
     let mut out = std::io::stdout();
-    out.write_all(&frame(text)).context("cannot write the text")?;
+    out.write_all(&frame(text)).context(cbb_core::en!("cannot write the text"))?;
     Ok(())
 }
 
@@ -173,26 +176,26 @@ fn image(g: &Global, args: &[String]) -> Result<()> {
     let mut out = std::io::stdout();
     out.write_all(format!("CBBI {} {} {:08x}\r", f.mode.letter(), bytes.len(), crc32(&bytes)).as_bytes())
         .and_then(|_| out.flush())
-        .context("cannot answer the Next")?;
+        .context(cbb_core::en!("cannot answer the Next"))?;
     // The Next makes room for the image first: then it sends a byte.
     let mut go = [0u8];
     loop {
         match std::io::stdin().read(&mut go) {
-            Ok(0) => return Err(Error::msg("the Next did not ask for the image")),
+            Ok(0) => return Err(Error::msg(cbb_core::en!("the Next did not ask for the image"))),
             Ok(_) => break,
             Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
-            Err(e) => return Err(Error::with("cannot read from the Next", e)),
+            Err(e) => return Err(Error::with(cbb_core::en!("cannot read from the Next"), e)),
         }
     }
     if tape {
         play_tape(&bytes)?;
-        out.write_all(b"\r").and_then(|_| out.flush()).context("cannot answer the Next")?;
+        out.write_all(b"\r").and_then(|_| out.flush()).context(cbb_core::en!("cannot answer the Next"))?;
         return Ok(());
     }
     out.write_all(&bytes)
         .and_then(|_| out.write_all(b"\r"))
         .and_then(|_| out.flush())
-        .context("cannot write the image")?;
+        .context(cbb_core::en!("cannot write the image"))?;
     Ok(())
 }
 
@@ -258,7 +261,7 @@ fn play_tape(bytes: &[u8]) -> Result<()> {
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
         .spawn()
-        .context("the Pi cannot play sound (aplay)")?;
+        .context(cbb_core::en!("the Pi cannot play sound (aplay)"))?;
     let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     {
         let stop = stop.clone();
@@ -272,7 +275,7 @@ fn play_tape(bytes: &[u8]) -> Result<()> {
             }
         });
     }
-    let mut pipe = player.stdin.take().ok_or_else(|| Error::msg("the Pi cannot play sound"))?;
+    let mut pipe = player.stdin.take().ok_or_else(|| Error::msg(cbb_core::en!("the Pi cannot play sound")))?;
     let mut sound = TapeSound { high: false, t: 0 };
     // Half a second first, for the Next to start listening.
     let mut buf = vec![0u8; TAPE_GAP * 4];
@@ -284,7 +287,7 @@ fn play_tape(bytes: &[u8]) -> Result<()> {
                     return Ok(());
                 }
                 sound.add(part, &mut buf);
-                pipe.write_all(&buf).context("the Pi's sound stopped")?;
+                pipe.write_all(&buf).context(cbb_core::en!("the Pi's sound stopped"))?;
                 buf.clear();
             }
             let v: i16 = if sound.high { 20_000 } else { -20_000 };
@@ -293,7 +296,7 @@ fn play_tape(bytes: &[u8]) -> Result<()> {
                 buf.extend(v.to_le_bytes());
             }
         }
-        pipe.write_all(&buf).context("the Pi's sound stopped")?;
+        pipe.write_all(&buf).context(cbb_core::en!("the Pi's sound stopped"))?;
         Ok(())
     })();
     drop(pipe);
@@ -334,10 +337,10 @@ fn speed(args: &[String]) -> Result<()> {
     let _raw = RawTerminal::new(1, true);
     out.write_all(format!("CBBS {baud} {n} {:08x}\r", crc32(&data)).as_bytes())
         .and_then(|_| out.flush())
-        .context("cannot answer the Next")?;
+        .context(cbb_core::en!("cannot answer the Next"))?;
     let _speed = LineSpeed::set(b)?;
     std::thread::sleep(std::time::Duration::from_millis(500));
-    out.write_all(&data).and_then(|_| out.flush()).context("cannot send to the Next")?;
+    out.write_all(&data).and_then(|_| out.flush()).context(cbb_core::en!("cannot send to the Next"))?;
     // SAFETY: tcdrain only waits for the output of fd 1.
     unsafe {
         libc::tcdrain(1);
@@ -360,14 +363,14 @@ fn speed_in(args: &[String]) -> Result<()> {
         let _speed = LineSpeed::set(b)?;
         std::thread::sleep(std::time::Duration::from_millis(500));
         let mut out = std::io::stdout();
-        out.write_all(b"\r\nCBBGO\r\n").and_then(|_| out.flush()).context("cannot answer the Next")?;
+        out.write_all(b"\r\nCBBGO\r\n").and_then(|_| out.flush()).context(cbb_core::en!("cannot answer the Next"))?;
         let mut stdin = std::io::stdin();
         while got < n {
             match stdin.read(&mut data[got..]) {
                 Ok(0) => break,
                 Ok(k) => got += k,
                 Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
-                Err(e) => return Err(Error::with("cannot read from the Next", e)),
+                Err(e) => return Err(Error::with(cbb_core::en!("cannot read from the Next"), e)),
             }
         }
     }
@@ -375,7 +378,7 @@ fn speed_in(args: &[String]) -> Result<()> {
     let mut out = std::io::stdout();
     out.write_all(format!("CBBR {got} {:08x}\r", crc32(&data[..got])).as_bytes())
         .and_then(|_| out.flush())
-        .context("cannot answer the Next")
+        .context(cbb_core::en!("cannot answer the Next"))
 }
 
 #[cfg(unix)]
@@ -383,11 +386,14 @@ fn speed_in(args: &[String]) -> Result<()> {
 /// speed test.
 fn speed_args(args: &[String]) -> Result<(u32, libc::speed_t, usize)> {
     let [baud, n] = args else { return Err(Error::msg(USAGE)) };
-    let baud: u32 = baud.parse().context("the speed is a number")?;
-    let n: usize = n.parse().context("the length is a number")?;
-    let &(_, b) = SPEEDS.iter().find(|s| s.0 == baud).ok_or_else(|| Error::msg("the Pi's line takes no such speed"))?;
+    let baud: u32 = baud.parse().context(cbb_core::en!("the speed is a number"))?;
+    let n: usize = n.parse().context(cbb_core::en!("the length is a number"))?;
+    let &(_, b) = SPEEDS
+        .iter()
+        .find(|s| s.0 == baud)
+        .ok_or_else(|| Error::msg(cbb_core::en!("the Pi's line takes no such speed")))?;
     if n > 1 << 20 {
-        return Err(Error::msg("at most 1 MiB"));
+        return Err(Error::msg(cbb_core::en!("at most 1 MiB")));
     }
     Ok((baud, b, n))
 }
@@ -424,7 +430,7 @@ impl LineSpeed {
             libc::cfsetispeed(&mut t, b);
             libc::cfsetospeed(&mut t, b);
             if libc::tcsetattr(1, libc::TCSADRAIN, &t) != 0 {
-                return Err(Error::msg("the Pi's line takes no such speed"));
+                return Err(Error::msg(cbb_core::en!("the Pi's line takes no such speed")));
             }
             Ok(LineSpeed(Some(old)))
         }
@@ -447,14 +453,14 @@ impl Drop for LineSpeed {
 /// images or files, which the service gives with paste-media.
 pub(crate) fn latest_image(g: &Global) -> Result<(String, Vec<u8>)> {
     let conn = crate::connect(g)?;
-    let mut w = conn.try_clone().context("cannot reach the service")?;
+    let mut w = conn.try_clone().context(cbb_core::en!("cannot reach the service"))?;
     control::write(
         &mut w,
         &control::Message::new(control::Header { op: "paste_media".into(), ..Default::default() }, Vec::new()),
     )?;
     let mut r = control::Reader::new(conn);
     let mut next = || -> Result<control::Message> {
-        let m = r.read()?.ok_or_else(|| Error::msg("the service closed the connection"))?;
+        let m = r.read()?.ok_or_else(|| Error::msg(cbb_core::en!("the service closed the connection")))?;
         crate::check(m)
     };
     next()?;
@@ -464,10 +470,10 @@ pub(crate) fn latest_image(g: &Global) -> Result<(String, Vec<u8>)> {
         if m.header.done {
             break;
         }
-        let p = m.header.part.ok_or_else(|| Error::msg("the copy's parts did not come as said"))?;
+        let p = m.header.part.ok_or_else(|| Error::msg(cbb_core::en!("the copy's parts did not come as said")))?;
         let take = found.is_none() && (p.kind == "image/png" || p.kind == "image/jpeg");
         if take && p.size as usize > crate::nextimage::MAX_FILE {
-            return Err(Error::msg("the image is larger than 48 MiB"));
+            return Err(Error::msg(cbb_core::en!("the image is larger than 48 MiB")));
         }
         let mut data = Vec::new();
         let mut left = if p.dir { 0 } else { p.size.max(0) };
@@ -475,7 +481,7 @@ pub(crate) fn latest_image(g: &Global) -> Result<(String, Vec<u8>)> {
             let d = next()?;
             let n = d.payload.len() as i64;
             if n == 0 || n > left {
-                return Err(Error::msg("the copy's parts did not come as said"));
+                return Err(Error::msg(cbb_core::en!("the copy's parts did not come as said")));
             }
             if take {
                 data.extend_from_slice(&d.payload);
@@ -486,7 +492,7 @@ pub(crate) fn latest_image(g: &Global) -> Result<(String, Vec<u8>)> {
             found = Some((p.kind, data));
         }
     }
-    found.ok_or_else(|| Error::msg("the latest copy has no PNG or JPEG image"))
+    found.ok_or_else(|| Error::msg(cbb_core::en!("the latest copy has no PNG or JPEG image")))
 }
 
 /// The frame of a text for the Next.
@@ -505,32 +511,32 @@ fn copy(g: &Global, args: &[String]) -> Result<()> {
         _ => (false, args),
     };
     let [len, crc] = args else { return Err(Error::msg(USAGE)) };
-    let len: usize = len.parse().context("the length is a number")?;
-    let crc = u32::from_str_radix(crc, 16).context("the CRC-32 is 8 hex digits")?;
+    let len: usize = len.parse().context(cbb_core::en!("the length is a number"))?;
+    let crc = u32::from_str_radix(crc, 16).context(cbb_core::en!("the CRC-32 is 8 hex digits"))?;
     if len > clip::MAX_TEXT {
-        return Err(Error::msg("the text is too long"));
+        return Err(Error::msg(cbb_core::en!("the text is too long")));
     }
     // Fail before the Next sends the text, not after.
     request(g, &control::Message::new(control::Header { op: "status".into(), ..Default::default() }, Vec::new()))?;
     let data = {
         let _raw = RawTerminal::new(READ_TIMEOUT_DECISECONDS, false);
         let mut out = std::io::stdout();
-        out.write_all(b"CBBGO\r").and_then(|_| out.flush()).context("cannot answer the Next")?;
+        out.write_all(b"CBBGO\r").and_then(|_| out.flush()).context(cbb_core::en!("cannot answer the Next"))?;
         let mut data = vec![0; len];
         let mut got = 0;
         let mut stdin = std::io::stdin();
         while got < len {
             match stdin.read(&mut data[got..]) {
-                Ok(0) => return Err(Error::msg(format!("the Next sent {got} of {len} bytes and stopped"))),
+                Ok(0) => return Err(Error::msg(cbb_core::en!("the Next sent {} of {} bytes and stopped", got, len))),
                 Ok(n) => got += n,
                 Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
-                Err(e) => return Err(Error::with("cannot read the text from the Next", e)),
+                Err(e) => return Err(Error::with(cbb_core::en!("cannot read the text from the Next"), e)),
             }
         }
         data
     };
     if crc32(&data) != crc {
-        return Err(Error::msg("the text arrived damaged (CRC-32 mismatch); send it again"));
+        return Err(Error::msg(cbb_core::en!("the text arrived damaged (CRC-32 mismatch); send it again")));
     }
     let h = control::Header {
         op: "copy".into(),

@@ -131,10 +131,10 @@ var readPassphrase = func(prompt string) ([]byte, error) {
 	if err != nil {
 		return nil, errors.New("the passphrase of the post-quantum halves is asked on a terminal, and there is none")
 	}
-	defer tty.Close()
-	fmt.Fprint(tty, prompt)
+	defer func() { _ = tty.Close() }()
+	_, _ = fmt.Fprint(tty, prompt)
 	p, err := term.ReadPassword(int(tty.Fd()))
-	fmt.Fprintln(tty)
+	_, _ = fmt.Fprintln(tty)
 	return p, err
 }
 

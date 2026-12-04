@@ -11,6 +11,7 @@ fn config(dir: &Path, peers: Vec<SocketAddr>) -> Config {
     Config {
         state_dir: dir.to_path_buf(),
         socket: dir.join("cbb.sock"),
+        socket_name: dir.join("cbb.sock").display().to_string(),
         name: "test".into(),
         peers,
         mdns: false,
@@ -125,6 +126,25 @@ fn a_group_of_0_6_runs_the_clipboard_status_and_devices() {
     let e = a.live_command(&la, &t).unwrap_err();
     assert!(e.find::<NotYet>().is_none(), "{}", e.for_log());
     assert_eq!(e.message(), "this device has no command open");
+    assert_eq!(e.find::<crate::commands::Refuse>().map(|r| r.0), Some(cbb_core::wire::why::NO_COMMAND));
+    // A hub command for this device, which the records do not make a hub:
+    // the sender's app hears that the main device names it first.
+    let own = crate::orders::Order::Hub(crate::orders::Hub {
+        hub: Some(("127.0.0.1:9".into(), la.mesh.own().hash().0)),
+        forwarders: Vec::new(),
+        stop: false,
+    });
+    let t = crate::commands::Taken { kind: own.kind(), orders: own.orders().unwrap(), ..t };
+    let e = a.live_command(&la, &t).unwrap_err();
+    assert_eq!(
+        e.find::<crate::commands::Refuse>().map(|r| r.0),
+        Some(cbb_core::wire::why::NOT_A_HUB),
+        "{}",
+        e.message()
+    );
+    // Neither is one its user can turn on here: no notice for it.
+    let notices = ask(&a, "status", |_| {}).unwrap().header.status.unwrap().notices;
+    assert!(!notices.iter().any(|n| n["kind"] == "refused"), "{notices:?}");
     // A device the records do not make a hub is refused as one.
     let e = ask(&a, "away", |h| (h.name, h.consent) = ("hub".into(), true)).unwrap_err();
     assert!(e.message().contains("do not make this device a hub"), "{}", e.message());

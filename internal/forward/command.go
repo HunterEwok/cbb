@@ -40,7 +40,7 @@ func Command(args []string, stdout, stderr io.Writer, defaultKey string) int {
 		return 2
 	}
 	if fs.NArg() != 0 {
-		fmt.Fprintln(stderr, "cbb: forward takes only flags")
+		_, _ = fmt.Fprintln(stderr, "cbb: forward takes only flags")
 		return 2
 	}
 	cert, err := LoadCert(*keyFile)
@@ -49,10 +49,10 @@ func Command(args []string, stdout, stderr io.Writer, defaultKey string) int {
 	}
 	pin := Pin(cert.Leaf)
 	if *showKey {
-		fmt.Fprintln(stdout, pin)
+		_, _ = fmt.Fprintln(stdout, pin)
 		return 0
 	}
-	logf := func(format string, args ...any) { fmt.Fprintf(stderr, format+"\n", args...) }
+	logf := func(format string, args ...any) { _, _ = fmt.Fprintf(stderr, format+"\n", args...) }
 	cfg := Config{Listen: *listen, Cert: cert, Logf: logf}
 	if cfg.Refused, err = refused.Open(*refusedFile, *keyFile); err != nil {
 		return fail(stderr, err)
@@ -75,7 +75,7 @@ func Command(args []string, stdout, stderr io.Writer, defaultKey string) int {
 	}
 	if *vlessXHTTP != "" {
 		if *vlessPort == 0 || *vlessPort > 65535 {
-			fmt.Fprintln(stderr, "cbb: forward: -vless-port is not a TCP port")
+			_, _ = fmt.Fprintln(stderr, "cbb: forward: -vless-port is not a TCP port")
 			return 2
 		}
 		path := *vlessPath
@@ -88,11 +88,11 @@ func Command(args []string, stdout, stderr io.Writer, defaultKey string) int {
 	}
 	if *vlessMirror != "" {
 		if cfg.VLESS == nil {
-			fmt.Fprintln(stderr, "cbb: forward: -vless-mirror goes with -vless-xhttp")
+			_, _ = fmt.Fprintln(stderr, "cbb: forward: -vless-mirror goes with -vless-xhttp")
 			return 2
 		}
 		if _, _, err := net.SplitHostPort(*vlessMirror); err != nil {
-			fmt.Fprintln(stderr, "cbb: forward: -vless-mirror is host:port")
+			_, _ = fmt.Fprintln(stderr, "cbb: forward: -vless-mirror is host:port")
 			return 2
 		}
 		cfg.VLESS.Mirror = *vlessMirror
@@ -135,6 +135,6 @@ func Command(args []string, stdout, stderr io.Writer, defaultKey string) int {
 
 // fail prints err after the program's name and returns the exit code 1.
 func fail(stderr io.Writer, err error) int {
-	fmt.Fprintln(stderr, "cbb:", err)
+	_, _ = fmt.Fprintln(stderr, "cbb:", err)
 	return 1
 }

@@ -52,7 +52,7 @@ func runMDNS(dir, arg string) error {
 		if err != nil {
 			return err
 		}
-		defer events.Close()
+		defer func() { _ = events.Close() }()
 		seen := map[string]bool{}
 		r, err := mdns.New(mdns.Config{ID: "forge", BrowseOnly: true, OnPeers: func(peers []mdns.Peer) {
 			var lines []string
@@ -61,12 +61,12 @@ func runMDNS(dir, arg string) error {
 				lines = append(lines, strings.Join(append([]string{p.ID, strconv.Itoa(int(p.Port))}, p.TXT...), " "))
 				now[p.ID] = true
 				if !seen[p.ID] {
-					fmt.Fprintln(events, "found", p.ID)
+					_, _ = fmt.Fprintln(events, "found", p.ID)
 				}
 			}
 			for id := range seen {
 				if !now[id] {
-					fmt.Fprintln(events, "gone", id)
+					_, _ = fmt.Fprintln(events, "gone", id)
 				}
 			}
 			seen = now
@@ -75,8 +75,8 @@ func runMDNS(dir, arg string) error {
 			if text != "" {
 				text += "\n"
 			}
-			os.WriteFile(dir+"/peers.new", []byte(text), 0o644)
-			os.Rename(dir+"/peers.new", dir+"/peers")
+			_ = os.WriteFile(dir+"/peers.new", []byte(text), 0o644)
+			_ = os.Rename(dir+"/peers.new", dir+"/peers")
 		}})
 		if err != nil {
 			return err
@@ -103,10 +103,10 @@ func runMDNS(dir, arg string) error {
 	if err != nil {
 		return err
 	}
-	defer ln.Close()
+	defer func() { _ = ln.Close() }()
 	go func() {
 		<-ctx.Done()
-		ln.Close()
+		_ = ln.Close()
 	}()
 	go func() {
 		for {
@@ -116,7 +116,7 @@ func runMDNS(dir, arg string) error {
 			}
 			host, _, _ := net.SplitHostPort(c.RemoteAddr().String())
 			fmt.Println("dialed from", host)
-			c.Close()
+			_ = c.Close()
 		}
 	}()
 	r, err := mdns.New(mdns.Config{ID: id, Port: mdnsPort, TXT: strings.Split(f[1], ",")})

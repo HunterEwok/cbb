@@ -114,7 +114,7 @@ func StreamIn(ctx context.Context, d *Device, cmd, stdin string, lines func(stri
 		close(done)
 	}()
 	err := c.Run()
-	pw.Close()
+	_ = pw.Close()
 	<-done
 	if err != nil {
 		return &RunError{Device: d.Name, Cmd: cmd, Err: err, Output: all.String()}
@@ -125,7 +125,7 @@ func StreamIn(ctx context.Context, d *Device, cmd, stdin string, lines func(stri
 func command(ctx context.Context, d *Device, cmd string) *exec.Cmd {
 	if d.OS == "fleet" {
 		// A member of the fleet is a container on the controller.
-		args := []string{"exec", "-i"}
+		args := []string{"exec", "-i", "-e", "CBB_LANG=en"}
 		for _, e := range d.Env {
 			args = append(args, "-e", e)
 		}
@@ -157,7 +157,9 @@ func noLocale(env []string) []string {
 
 // shPath puts the places installers use on the PATH: an SSH command does not
 // run a login shell, and macOS then leaves out /usr/local/bin.
-const shPath = "PATH=$PATH:/usr/local/bin:/opt/homebrew/bin; export PATH; "
+// CBB_LANG keeps cbb's texts, which the bench reads, in English whatever
+// the device's language (member/src/l10n.rs).
+const shPath = "PATH=$PATH:/usr/local/bin:/opt/homebrew/bin; export PATH; CBB_LANG=en; export CBB_LANG; "
 
 // psScript wraps a PowerShell command for an SSH session. PowerShell writes
 // errors to a redirected stream as CLIXML in the console's code page; this
@@ -165,7 +167,7 @@ const shPath = "PATH=$PATH:/usr/local/bin:/opt/homebrew/bin; export PATH; "
 // last program the command ran.
 func psScript(cmd string) string {
 	return "$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; " +
-		"[Console]::OutputEncoding = New-Object Text.UTF8Encoding $false; $global:LASTEXITCODE = 0; " +
+		"[Console]::OutputEncoding = New-Object Text.UTF8Encoding $false; $env:CBB_LANG = 'en'; $global:LASTEXITCODE = 0; " +
 		"try { " + cmd + "\n} catch { [Console]::Error.WriteLine(($_ | Out-String).Trim()); exit 1 }; exit $LASTEXITCODE"
 }
 
@@ -175,7 +177,7 @@ func encodePS(s string) string {
 	u := utf16.Encode([]rune(s))
 	b := make([]byte, 2*len(u))
 	for i, r := range u {
-		b[2*i], b[2*i+1] = byte(r), byte(r>>8)
+		b[2*i], b[2*i+1] = byte(r), byte(r>>8) //nolint:gosec // G115: UTF-16 code units: each byte takes its bits on purpose
 	}
 	return base64.StdEncoding.EncodeToString(b)
 }

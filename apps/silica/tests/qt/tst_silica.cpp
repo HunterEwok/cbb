@@ -476,6 +476,29 @@ private slots:
         QVERIFY(member->recentLog().isEmpty() || !member->recentLog().first().isEmpty());
     }
 
+    // The main device's leave: refused while the group has other devices,
+    // which the engine names in the failure's code and details; with
+    // remove_all it removes them and says which it removed.
+    void rootLeaves()
+    {
+        QScopedPointer<Engine> root(fake(QStringLiteral("root")));
+        QVERIFY(root);
+        Failure failure;
+        cbb_api_v1_Request leave = Api::request(cbb_api_v1_Request_group_leave_tag);
+        Api::Response refused(cbb_api_v1_Response_fields);
+        QVERIFY(!root->call(leave, refused, &failure));
+        QCOMPARE(failure.code, QStringLiteral("group/root_leaves"));
+        QVERIFY2(!failure.engineDetails.isEmpty(), qPrintable(failure.details));
+        const int others = failure.engineDetails.split(QLatin1Char('\n')).size();
+
+        failure = Failure();
+        leave.op.group_leave.remove_all = true;
+        Api::Response left(cbb_api_v1_Response_fields);
+        QVERIFY2(root->call(leave, left, &failure), qPrintable(failure.details));
+        QCOMPARE(int(left->which_result), int(cbb_api_v1_Response_group_leave_tag));
+        QCOMPARE(int(left->result.group_leave.removed_count), others);
+    }
+
     // One call off the GUI thread, also with the admin key handed to the
     // engine first, and without an engine; done runs on the context's
     // thread.

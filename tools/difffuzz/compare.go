@@ -100,21 +100,21 @@ func compare(w io.Writer, corpus string, impls []string, max int, failures strin
 		kindNames = append(kindNames, k)
 	}
 	sort.Strings(kindNames)
-	fmt.Fprintf(w, "%d cases, read by %s\n", len(cases), strings.Join(names, ", "))
+	_, _ = fmt.Fprintf(w, "%d cases, read by %s\n", len(cases), strings.Join(names, ", "))
 	for _, k := range kindNames {
 		t := kinds[k]
-		fmt.Fprintf(w, "  %-14s %6d taken %6d refused %6d read differently\n", k, t.taken, t.refused, t.differ)
+		_, _ = fmt.Fprintf(w, "  %-14s %6d taken %6d refused %6d read differently\n", k, t.taken, t.refused, t.differ)
 	}
 	for j, i := range bad {
 		if j == max {
-			fmt.Fprintf(w, "... and %d more\n", len(bad)-max)
+			_, _ = fmt.Fprintf(w, "... and %d more\n", len(bad)-max)
 			break
 		}
 		c := cases[i]
-		fmt.Fprintf(w, "\ncase %d (%s):\n", i+1, c.Kind)
-		fmt.Fprintf(w, "  body %q\n  base64 %s\n", c.Body, b64.EncodeToString(c.Body))
+		_, _ = fmt.Fprintf(w, "\ncase %d (%s):\n", i+1, c.Kind)
+		_, _ = fmt.Fprintf(w, "  body %q\n  base64 %s\n", c.Body, b64.EncodeToString(c.Body))
 		for _, n := range names {
-			fmt.Fprintf(w, "  %-6s %s\n", n, verdicts[n][i])
+			_, _ = fmt.Fprintf(w, "  %-6s %s\n", n, verdicts[n][i])
 		}
 	}
 	if failures != "" && len(bad) > 0 {
@@ -134,9 +134,9 @@ func compare(w io.Writer, corpus string, impls []string, max int, failures strin
 	}
 	switch {
 	case len(bad) == 0:
-		fmt.Fprintln(w, "all implementations read every case alike")
+		_, _ = fmt.Fprintln(w, "all implementations read every case alike")
 	case failing == 0:
-		fmt.Fprintf(w, "only kinds that are reported, not checked (%s), are read differently\n", strings.Join(reportOnly, ", "))
+		_, _ = fmt.Fprintf(w, "only kinds that are reported, not checked (%s), are read differently\n", strings.Join(reportOnly, ", "))
 	}
 	return failing == 0, nil
 }

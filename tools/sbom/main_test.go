@@ -121,8 +121,8 @@ func TestGoReadsArchives(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	tw.Close()
-	gz.Close()
+	_ = tw.Close()
+	_ = gz.Close()
 	archive := filepath.Join(dir, "x.tar.gz")
 	if err := os.WriteFile(archive, buf.Bytes(), 0o644); err != nil {
 		t.Fatal(err)
@@ -143,7 +143,9 @@ func TestGoReadsArchives(t *testing.T) {
 		t.Fatalf("components %+v", b.Components)
 	}
 	text := filepath.Join(dir, "text")
-	os.WriteFile(text, []byte("no program"), 0o644)
+	if err := os.WriteFile(text, []byte("no program"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	if err := run("go", []string{"-o", out, text}, goCmd); err == nil {
 		t.Fatal("a file without a Go program made a document")
 	}

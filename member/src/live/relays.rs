@@ -35,13 +35,15 @@ impl Live {
         // 2026-11-21); an admin asking the root comes with a command of
         // its own in 0.7.
         if !root {
-            return Err(Error::msg("only the group's root sets the group's relay: run cbb global relay on the root"));
+            return Err(Error::msg(cbb_core::en!(
+                "only the group's root sets the group's relay: run cbb global relay on the root"
+            )));
         }
         let mut relays: Vec<Server> = Vec::new();
         for (addr, key) in given {
             if key == "default" {
                 if given.len() > 1 {
-                    return Err(Error::msg("the project's relay goes alone: cbb global relay default"));
+                    return Err(Error::msg(cbb_core::en!("the project's relay goes alone: cbb global relay default")));
                 }
                 // The project's relay, by name, with the pin of its key the
                 // newest keys.json gives (else the one built in): the
@@ -51,15 +53,16 @@ impl Live {
                     .into_iter()
                     .find(|s| s.address == crate::faces::PROJECT_RELAY)
                     .map(|s| s.pin)
-                    .ok_or_else(|| Error::msg("this build knows no key of the project's relay"))?;
+                    .ok_or_else(|| Error::msg(cbb_core::en!("this build knows no key of the project's relay")))?;
                 relays.push(Server { kind: SERVER_RELAY, endpoint: crate::faces::PROJECT_RELAY.to_string(), pin });
                 break;
             }
             let endpoint = match addr.parse::<SocketAddr>() {
                 Ok(ep) if ep.port() != 0 => ep.to_string(),
                 _ => {
-                    return Err(Error::msg(format!(
-                        "{addr:?} is not the relay's address with a port, such as 203.0.113.9:8764"
+                    return Err(Error::msg(cbb_core::en!(
+                        "{} is not the relay's address with a port, such as 203.0.113.9:8764",
+                        format!("{:?}", addr)
                     )));
                 }
             };
@@ -67,16 +70,19 @@ impl Live {
                 .filter(|b| cbb_core::bytes::b64::encode(b) == *key)
                 .and_then(|b| <[u8; 32]>::try_from(b).ok())
                 .ok_or_else(|| {
-                    Error::msg(format!("{key:?} is not a relay's key; cbb relay prints it, 44 characters of base64"))
+                    Error::msg(cbb_core::en!(
+                        "{} is not a relay's key; cbb relay prints it, 44 characters of base64",
+                        format!("{:?}", key)
+                    ))
                 })?;
             if relays.iter().any(|r| r.endpoint == endpoint) {
-                return Err(Error::msg(format!("the relay {endpoint} is given twice")));
+                return Err(Error::msg(cbb_core::en!("the relay {} is given twice", endpoint)));
             }
             relays.push(Server { kind: SERVER_RELAY, endpoint, pin });
         }
         let others = st.settings.servers.iter().filter(|v| v.kind != SERVER_RELAY).count();
         if relays.len() + others > cbb_core::records::body::MAX_SERVERS {
-            return Err(Error::msg(format!(
+            return Err(Error::msg(cbb_core::en!(
                 "a group names at most {} servers in its settings",
                 cbb_core::records::body::MAX_SERVERS
             )));

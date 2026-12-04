@@ -122,7 +122,7 @@ func TestCompare(t *testing.T) {
 	}
 	write := func(name, s string) string {
 		p := filepath.Join(dir, name)
-		os.WriteFile(p, []byte(s), 0o644)
+		_ = os.WriteFile(p, []byte(s), 0o644)
 		return p
 	}
 	a := write("a", "refused\ntaken\n")

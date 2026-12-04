@@ -19,11 +19,11 @@ func TestState(t *testing.T) {
 	if _, err := st.Find(""); err == nil {
 		t.Error("Find found a TV in none")
 	}
-	st.Put(TV{Name: "Living room", Kind: AndroidTV, Host: "192.168.1.5", Pin: []byte{1}})
+	_ = st.Put(TV{Name: "Living room", Kind: AndroidTV, Host: "192.168.1.5", Pin: []byte{1}})
 	st.TVs[0].Pastes = true
 	// The same address again replaces it and keeps where pastes go.
-	st.Put(TV{Name: "Lounge", Kind: AndroidTV, Host: "192.168.1.5", Pin: []byte{2}})
-	st.Put(TV{Name: "Bedroom", Kind: Roku, Host: "192.168.1.6"})
+	_ = st.Put(TV{Name: "Lounge", Kind: AndroidTV, Host: "192.168.1.5", Pin: []byte{2}})
+	_ = st.Put(TV{Name: "Bedroom", Kind: Roku, Host: "192.168.1.6"})
 	if err := Save(dir, st); err != nil {
 		t.Fatal(err)
 	}
@@ -41,7 +41,7 @@ func TestState(t *testing.T) {
 		t.Errorf("Pasting: %+v, %v", p, ok)
 	}
 	for range MaxTVs {
-		st.Put(TV{Name: "x" + string(rune('a'+len(st.TVs))), Kind: Roku, Host: string(rune('a' + len(st.TVs)))})
+		_ = st.Put(TV{Name: "x" + string(rune('a'+len(st.TVs))), Kind: Roku, Host: string(rune('a' + len(st.TVs)))}) //nolint:gosec // G115: test names of one letter
 	}
 	if len(st.TVs) != MaxTVs {
 		t.Errorf("%d TVs, at most %d", len(st.TVs), MaxTVs)

@@ -89,7 +89,7 @@ func TestFFIPhoneAttest(t *testing.T) {
 	laptop = restartService(t, &h, laptop)
 	call("found", map[string]any{"key": "laptop", "addrs": []string{laptop.addr()}})
 	waitUpTo(t, 30*time.Second, "the phone keeps the evidence", func() bool { return call("attest", nil)["pending"] == float64(1) })
-	fmt.Fprintln(in, `MANAGE {"action":"attest"}`)
+	_, _ = fmt.Fprintln(in, `MANAGE {"action":"attest"}`)
 	if got := next("MANAGED "); got != `{"ok":{"pending":0,"recorded":1}}` {
 		t.Fatalf("recording the attestation: %s", got)
 	}
@@ -124,7 +124,7 @@ func TestFFIPhoneAttest(t *testing.T) {
 	if got := call("attest_status", map[string]any{"keys": keys, "status": status}); got["revoked"] != float64(1) || got["pending"] != float64(1) {
 		t.Fatalf("taking the list: %v", got)
 	}
-	fmt.Fprintln(in, `MANAGE {"action":"attest"}`)
+	_, _ = fmt.Fprintln(in, `MANAGE {"action":"attest"}`)
 	if got := next("MANAGED "); got != `{"ok":{"pending":0,"recorded":1}}` {
 		t.Fatalf("recording the revoked attestation: %s", got)
 	}
@@ -149,7 +149,7 @@ func TestFFIPhoneOwnEvidence(t *testing.T) {
 	next, in := phoneOnLinux(t, bin, "-name", "root phone", "-group06", "-dir", filepath.Join(dir, "root"))
 	next("Group ")
 	call := phoneCall(t, next, in)
-	fmt.Fprintln(in, "WINDOW")
+	_, _ = fmt.Fprintln(in, "WINDOW")
 	link := next("WINDOW ")
 	if !strings.HasPrefix(link, "cbb://pair?") {
 		t.Fatalf("the root phone's window: %q", link)
@@ -163,7 +163,7 @@ func TestFFIPhoneOwnEvidence(t *testing.T) {
 	port := call("listen", map[string]any{"port": 0})["port"]
 	mcall("found", map[string]any{"key": "root", "addrs": []string{fmt.Sprintf("127.0.0.1:%v", port)}})
 	waitFor(t, "the phones connected", func() bool {
-		fmt.Fprintln(min, "PEERS")
+		_, _ = fmt.Fprintln(min, "PEERS")
 		return mnext("PEERS ") == "1"
 	})
 
@@ -183,7 +183,7 @@ func TestFFIPhoneOwnEvidence(t *testing.T) {
 	}
 	mcall("evidence", map[string]any{"evidence": []map[string]any{{"format": "android-key", "key": "member", "salt": salt, "chain": chain}}})
 	waitUpTo(t, 30*time.Second, "the root phone keeps the evidence", func() bool { return call("attest", nil)["pending"] == float64(1) })
-	fmt.Fprintln(in, `MANAGE {"action":"attest"}`)
+	_, _ = fmt.Fprintln(in, `MANAGE {"action":"attest"}`)
 	if got := next("MANAGED "); got != `{"ok":{"pending":0,"recorded":1}}` {
 		t.Fatalf("recording the attestation: %s", got)
 	}

@@ -61,6 +61,7 @@ pub mod hello;
 mod helper;
 #[cfg(feature = "tunnel")]
 mod hub;
+pub mod huballow;
 mod hubport;
 mod identity;
 mod interfaces;
@@ -68,7 +69,7 @@ mod inviter;
 pub mod join;
 pub mod joining;
 mod keys;
-mod leave;
+pub mod leave;
 mod link;
 pub mod live;
 mod logfile;
@@ -83,6 +84,7 @@ mod nextimage;
 #[cfg(unix)]
 mod nextlink;
 pub mod notices;
+pub mod refusals;
 
 pub mod offered;
 pub mod orders;
@@ -151,7 +153,8 @@ use error::{Context, Error, Result};
 /// all every command a person types; the commands that systems and
 /// installers start (service, agent, paste-helper, next) are only in the
 /// command reference.
-const HELP: &str = "Connect Beyond Borders: one clipboard for your computers and phones.
+fn help_short() -> &'static str {
+    tr!("Connect Beyond Borders: one clipboard for your computers and phones.
 
 Usage: cbb <command> [arguments]
 
@@ -180,10 +183,12 @@ This computer
 More: cbb help advanced (admins, away from home, remote control)
       cbb help all (every command). One command: cbb help COMMAND.
 Guide: https://cbb.tools/docs/
-";
+")
+}
 
 /// The commands of cbb help advanced, in cbb help all too.
-const HELP_ADVANCED: &str = "Admins (on the group's main device or an admin)
+fn help_advanced() -> &'static str {
+    tr!("Admins (on the group's main device or an admin)
   pair -admin             Open a pairing window whose new device becomes an admin.
   admin <name or ID>      Make a phone or a computer an admin (on the main device).
   keys [proven|hardware|files]
@@ -236,10 +241,12 @@ Remote control
                           Google TV or an Apple TV pairs with the code it shows, which code
                           reads from standard input, a Roku over plain HTTP; type types TEXT
                           or standard input in its text field.
-";
+")
+}
 
 /// The everyday commands in full, the first part of cbb help all.
-const HELP_ALL_FIRST: &str = "Usage: cbb <command> [arguments]
+fn help_all_first() -> &'static str {
+    tr!("Usage: cbb <command> [arguments]
 
 Start
   new                     Create a group with this computer as its main device.
@@ -290,10 +297,12 @@ This computer
                           Print the short help, the advanced commands, every command,
                           or one command.
 
-";
+")
+}
 
 /// The rarely needed commands, the last part of cbb help all.
-const HELP_ALL_LAST: &str = "
+fn help_all_last() -> &'static str {
+    tr!("
 Rarely needed
   resolve                 Void both histories of a key that signed two (on the main device).
   global hubs <name or ID>...
@@ -323,24 +332,25 @@ network devices it names. Before the command, -state DIR and -socket PATH set ot
 -debug, or CBB_DEBUG=1, shows the details of errors.
 The commands that systems and installers start (service, agent, paste-helper, next) are in
 the command reference: https://cbb.tools/docs/
-";
+")
+}
 
 /// Every command a person types, as cbb help all prints it.
 fn help_all() -> String {
-    format!("{HELP_ALL_FIRST}{HELP_ADVANCED}{HELP_ALL_LAST}")
+    format!("{}{}{}", help_all_first(), help_advanced(), help_all_last())
 }
 
 /// cbb help [advanced|all|COMMAND]: the short help, the advanced commands,
 /// every command, or the entries of one command in cbb help all.
 fn help(topic: Option<&str>) -> Result<String> {
     Ok(match topic {
-        None => HELP.to_string(),
-        Some("advanced") => format!("Usage: cbb <command> [arguments]\n\n{HELP_ADVANCED}"),
+        None => help_short().to_string(),
+        Some("advanced") => format!("{}\n\n{}", tr!("Usage: cbb <command> [arguments]"), help_advanced()),
         Some("all") => help_all(),
         Some(cmd) => {
             let entries = help_entries(&help_all(), cmd);
             if entries.is_empty() {
-                return Err(Error::msg(format!("no command \"{cmd}\"; cbb help all lists every command")));
+                return Err(Error::msg(tr!("no command \"{}\"; cbb help all lists every command", cmd)));
             }
             entries
         }
@@ -377,6 +387,24 @@ pub(crate) fn openwrt() -> bool {
 pub(crate) struct Global {
     state: PathBuf,
     socket: PathBuf,
+    /// The socket as messages name it: the path, or for a rootless
+    /// install's own socket its place in the user's runtime directory,
+    /// which says where it is without the user's number.
+    socket_name: String,
+}
+
+impl Global {
+    /// The state and the socket at paths someone gave, named as given.
+    pub(crate) fn at(state: PathBuf, socket: PathBuf) -> Global {
+        let socket_name = socket.display().to_string();
+        Global { state, socket, socket_name }
+    }
+
+    /// The name of the socket the administrator's commands use, beside the
+    /// service's own.
+    fn admin_socket_name(&self) -> String {
+        control::admin_socket(std::path::Path::new(&self.socket_name)).display().to_string()
+    }
 }
 
 /// The program cbb: reads the arguments and runs the command.
@@ -384,22 +412,22 @@ pub fn main() {
     error::from_env();
     benchtime::start();
     let mut args: Vec<String> = std::env::args().skip(1).collect();
-    let mut g = Global {
-        state: std::env::var_os("CBB_STATE").map(PathBuf::from).unwrap_or_else(|| {
-            if rootless::is() {
-                rootless::state_dir()
-            } else {
-                if openwrt() { PathBuf::from("/etc/cbb/state") } else { sys::default_state() }
-            }
-        }),
-        socket: std::env::var_os("CBB_SOCKET")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| if rootless::is() { rootless::socket() } else { sys::default_socket(openwrt()) }),
+    let state = std::env::var_os("CBB_STATE").map(PathBuf::from).unwrap_or_else(|| {
+        if rootless::is() {
+            rootless::state_dir()
+        } else {
+            if openwrt() { PathBuf::from("/etc/cbb/state") } else { sys::default_state() }
+        }
+    });
+    let mut g = match std::env::var_os("CBB_SOCKET") {
+        Some(given) => Global::at(state, PathBuf::from(given)),
+        None if rootless::is() => Global { state, socket: rootless::socket(), socket_name: rootless::socket_name() },
+        None => Global::at(state, sys::default_socket(openwrt())),
     };
     while let Some(a) = args.first().cloned() {
         match flag(&a) {
             Some("state") if args.len() > 1 => g.state = PathBuf::from(args.remove(1)),
-            Some("socket") if args.len() > 1 => g.socket = PathBuf::from(args.remove(1)),
+            Some("socket") if args.len() > 1 => g = Global::at(g.state, PathBuf::from(args.remove(1))),
             Some("debug") => error::set_show_details(true),
             _ => break,
         }
@@ -407,7 +435,7 @@ pub fn main() {
     }
     let code = match args.first().map(String::as_str) {
         None => {
-            eprint!("{HELP}");
+            eprint!("{}", help_short());
             2
         }
         Some(cmd) => {
@@ -422,7 +450,7 @@ pub fn main() {
                 "next" => std::process::exit(next::run(&g, rest)),
                 "service" => cmd_service(&g, rest),
                 "agent" if rest.is_empty() => agent::run(&g.socket),
-                "agent" => Err(Error::msg("cbb agent takes no arguments")),
+                "agent" => Err(Error::msg(tr!("cbb agent takes no arguments"))),
                 "copy" => cmd_copy(&g, rest),
                 "paste" => cmd_paste(&g, rest),
                 "status" => cmd_status(&g, rest),
@@ -476,26 +504,29 @@ pub fn main() {
                 }
                 "help" | "-h" | "-help" | "--help" => match rest {
                     [] | [_] => help(rest.first().map(String::as_str)).map(|text| print!("{text}")),
-                    _ => Err(Error::msg("usage: cbb help [advanced|all|COMMAND]")),
+                    _ => Err(cli::usage("cbb help [advanced|all|COMMAND]")),
                 },
                 // cbb cbb status: the program's name typed twice, as after a
                 // path to cbb.exe.
                 "cbb" if !rest.is_empty() => {
                     eprintln!(
-                        "cbb: unknown command \"cbb\"; the command comes right after the program: cbb {}",
-                        rest.join(" ")
+                        "{}",
+                        tr!(
+                            "cbb: unknown command \"cbb\"; the command comes right after the program: cbb {}",
+                            rest.join(" ")
+                        )
                     );
                     std::process::exit(2)
                 }
                 _ => {
-                    eprintln!("cbb: unknown command {cmd:?}; cbb help lists the commands");
+                    eprintln!("{}", tr!("cbb: unknown command {}; cbb help lists the commands", format!("{:?}", cmd)));
                     std::process::exit(2)
                 }
             };
             match res {
                 Ok(()) => 0,
                 Err(e) => {
-                    eprintln!("cbb: {}", e.for_user());
+                    eprintln!("cbb: {}", crate::l10n::error_text(&e));
                     if cli::is_usage(&e) { 2 } else { confirm::exit_code(&e).unwrap_or(1) }
                 }
             }
@@ -517,9 +548,9 @@ pub(crate) fn host_name() -> String {
 
 pub(crate) fn resolve(s: &str) -> Result<SocketAddr> {
     s.to_socket_addrs()
-        .context(format!("{s:?} is not host:port"))?
+        .context(tr!("{} is not host:port", format!("{:?}", s)))?
         .next()
-        .ok_or_else(|| Error::msg(format!("{s:?} has no address")))
+        .ok_or_else(|| Error::msg(tr!("{} has no address", format!("{:?}", s))))
 }
 
 /// What a member can do unless told otherwise: everything on a computer,
@@ -536,7 +567,7 @@ fn parse_caps(list: &str) -> Result<Vec<String>> {
     let mut out = Vec::new();
     for c in list.split(',').map(str::trim).filter(|c| !c.is_empty() && *c != "none") {
         if !cbb_core::wire::CAPS.contains(&c) {
-            return Err(Error::msg(format!("-caps: {c:?} is none of admin, dials and hub")));
+            return Err(Error::msg(tr!("-caps: {} is none of admin, dials and hub", format!("{:?}", c))));
         }
         out.push(c.to_string());
     }
@@ -551,16 +582,26 @@ fn member_port() -> u16 {
 }
 
 /// Why the only hub of a group does not stop without the user's word.
-pub(crate) const NO_OTHER_HUB: &str = "the group has no other hub, so its devices away from home stop syncing until a device is a hub again; move the hub to another computer instead (cbb global move DEVICE), or stop it anyway with -yes";
+pub(crate) const NO_OTHER_HUB: &str = cbb_core::en!(
+    "the group has no other hub, so its devices away from home stop syncing until a device is a hub again; move the hub to another computer instead (cbb global move DEVICE), or stop it anyway with -yes"
+);
 
 /// How a device in no group joins on 0.6: it dials a pairing window.
-const JOIN_BY_WINDOW: &str = "to join a group, open a pairing window with cbb pair on a device of the group, then run cbb pair -code here and type the six digits it shows (or scan its QR code with a phone)";
+fn join_by_window() -> &'static str {
+    tr!(
+        "to join a group, open a pairing window with cbb pair on a device of the group, then run cbb pair -code here and type the six digits it shows (or scan its QR code with a phone)"
+    )
+}
 
 /// Why an invitation of a group made before 0.6 joins nothing.
-pub(crate) const OLD_INVITATION: &str = "this invitation comes from a group made before 0.6, which a device joins only at home with cbb pair; ask for an invitation of a group of 0.6";
+pub(crate) const OLD_INVITATION: &str = cbb_core::en!(
+    "this invitation comes from a group made before 0.6, which a device joins only at home with cbb pair; ask for an invitation of a group of 0.6"
+);
 
 /// cbb pair's usage in no group.
-const PAIR_USE: &str = "cbb pair [-code [ADDRESS:PORT] | -invite FILE [-app FILE]] [-caps LIST] [-name NAME]";
+fn pair_use() -> &'static str {
+    tr!("cbb pair [-code [ADDRESS:PORT] | -invite FILE [-app FILE]] [-caps LIST] [-name NAME]")
+}
 
 /// Joins a group: by a pairing window's six digits (-code) or by a remote
 /// invitation (-invite).
@@ -600,15 +641,15 @@ fn join(g: &Global, args: &[String]) -> Result<()> {
             // the fingerprint while cbb waits.
             Some("app") if args.iter().any(|a| flag(a) == Some("invite")) => app = Some(next()?),
             // The QR code a computer showed for a phone to dial it (D-119).
-            Some("app" | "port" | "addr") => return Err(Error::msg(JOIN_BY_WINDOW)),
-            _ => return Err(cli::usage(PAIR_USE)),
+            Some("app" | "port" | "addr") => return Err(Error::msg(join_by_window())),
+            _ => return Err(cli::usage(pair_use())),
         }
         i += 2;
     }
     // The code comes from standard input, never from the command line, and
     // an invitation brings its own way in.
     if invite.is_some() && code_addr.is_some() {
-        return Err(cli::usage(PAIR_USE));
+        return Err(cli::usage(pair_use()));
     }
     // As Go's joinWithCode: the service joins, by the window that mDNS finds
     // or at the address given, and keeps the identity it gets, with its own
@@ -651,7 +692,7 @@ fn join(g: &Global, args: &[String]) -> Result<()> {
             caps: roster::caps_number(&caps),
         };
         let (addrs, invitation, fp) = joining::window_of(code, Some(resolve(a)?))?;
-        let addr = addrs.first().copied().ok_or_else(|| Error::msg("no address to dial"))?;
+        let addr = addrs.first().copied().ok_or_else(|| Error::msg(tr!("no address to dial")))?;
         joining::at_home(&g.state, addr, &me, invitation, fp)?;
         println!("{}", tr!("Joined the group."));
         return Ok(());
@@ -678,7 +719,7 @@ fn join(g: &Global, args: &[String]) -> Result<()> {
     }
     // A device in no group waits for no group to dial it on 0.6 (D-119):
     // it dials a pairing window by its six digits.
-    Err(Error::msg(JOIN_BY_WINDOW))
+    Err(Error::msg(join_by_window()))
 }
 
 /// Joins a group of 0.6 by a remote invitation (cbb pair -invite): through
@@ -705,7 +746,7 @@ fn join_invited(
             .and_then(|_| std::io::Seek::rewind(&mut *f))
             .and_then(|_| f.write_all(format!("{line}\n").as_bytes()))
             .and_then(|_| f.sync_all())
-            .context("cannot write the fingerprint for the app")
+            .context(tr!("cannot write the fingerprint for the app"))
     };
     let shown = |fp: &str| -> Result<()> {
         let fp = fp.get(..23).unwrap_or(fp);
@@ -742,7 +783,7 @@ fn join_invited(
     }
     let me =
         joining::Me { name, os: cbb_core::format::print::os_number(admin::os_name()), caps: roster::caps_number(caps) };
-    std::fs::create_dir_all(&g.state).context(format!("cannot create {}", g.state.display()))?;
+    std::fs::create_dir_all(&g.state).context(tr!("cannot create {}", g.state.display()))?;
     let fp = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, own::Own::load(&g.state)?.hash().0);
     shown(&fp)?;
     let log: std::sync::Arc<dyn Fn(&str) + Send + Sync> = std::sync::Arc::new(|s: &str| eprintln!("{s}"));
@@ -795,9 +836,9 @@ pub(crate) fn open_app_file_read(path: &str) -> Result<std::fs::File> {
 }
 
 fn open_app_file_with(path: &str, write: bool) -> Result<std::fs::File> {
-    let before = std::fs::symlink_metadata(path).context(format!("cannot open {path}"))?;
+    let before = std::fs::symlink_metadata(path).context(tr!("cannot open {}", path))?;
     if !before.file_type().is_file() {
-        return Err(Error::msg(format!("{path} is not a regular file")));
+        return Err(Error::msg(tr!("{} is not a regular file", path)));
     }
     let mut o = std::fs::OpenOptions::new();
     if write {
@@ -810,8 +851,8 @@ fn open_app_file_with(path: &str, write: bool) -> Result<std::fs::File> {
     // FILE_FLAG_OPEN_REPARSE_POINT: a link opens as itself, not its target.
     #[cfg(windows)]
     std::os::windows::fs::OpenOptionsExt::custom_flags(&mut o, 0x0020_0000);
-    let f = o.open(path).context(format!("cannot open {path}"))?;
-    let opened = f.metadata().context(format!("cannot open {path}"))?;
+    let f = o.open(path).context(tr!("cannot open {}", path))?;
+    let opened = f.metadata().context(tr!("cannot open {}", path))?;
     #[cfg(unix)]
     let same = {
         use std::os::unix::fs::MetadataExt;
@@ -820,7 +861,7 @@ fn open_app_file_with(path: &str, write: bool) -> Result<std::fs::File> {
     #[cfg(not(unix))]
     let same = true;
     if !opened.file_type().is_file() || !same {
-        return Err(Error::msg(format!("{path} changed while cbb opened it")));
+        return Err(Error::msg(tr!("{} changed while cbb opened it", path)));
     }
     Ok(f)
 }
@@ -832,7 +873,7 @@ pub(crate) fn watch_app_file(path: String) {
         loop {
             std::thread::sleep(Duration::from_millis(200));
             if std::fs::symlink_metadata(&path).is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound) {
-                eprintln!("cbb: cancelled");
+                eprintln!("{}", tr!("cbb: cancelled"));
                 std::process::exit(1);
             }
         }
@@ -853,19 +894,19 @@ fn invite_consent(path: &str) -> Result<(String, String)> {
             std::io::stdout().flush().ok();
         }
         let mut line = String::new();
-        std::io::stdin().read_line(&mut line).context("cannot read the invitation")?;
+        std::io::stdin().read_line(&mut line).context(tr!("cannot read the invitation"))?;
         (String::new(), line.trim().to_string())
     } else if path.trim_start().starts_with(cbb_core::join::invitation::PREFIX) {
         return Err(Error::msg(tr!(
             "the invitation is a secret, so cbb takes it from its file or, with cbb pair -invite -, pasted on standard input, never on the command line"
         )));
     } else {
-        (path.to_string(), std::fs::read_to_string(path).context(format!("cannot read {path}"))?)
+        (path.to_string(), std::fs::read_to_string(path).context(tr!("cannot read {}", path))?)
     };
     // An invitation carries no expiry: the hub refuses it once its time
     // is over.
     let inv = cbb_core::join::invitation::Invitation::parse(text.trim())
-        .map_err(|r| Error::msg(format!("this is not an invitation: {r}")))?;
+        .map_err(|r| Error::msg(tr!("this is not an invitation: {}", r)))?;
     live::invite::guest_path(&inv)?;
     println!(
         "{}",
@@ -876,9 +917,9 @@ fn invite_consent(path: &str) -> Result<(String, String)> {
     print!("{}", tr!("Type yes to join and turn sync away from home on: "));
     std::io::stdout().flush().ok();
     let mut line = String::new();
-    std::io::stdin().read_line(&mut line).context("cannot read the answer")?;
+    std::io::stdin().read_line(&mut line).context(tr!("cannot read the answer"))?;
     if !line.trim().eq_ignore_ascii_case("yes") {
-        return Err(Error::msg("nothing changed"));
+        return Err(Error::msg(tr!("nothing changed")));
     }
     Ok((path, text))
 }
@@ -913,6 +954,7 @@ fn cmd_service(g: &Global, args: &[String]) -> Result<()> {
     let mut cfg = service::Config {
         state_dir: g.state.clone(),
         socket: g.socket.clone(),
+        socket_name: g.socket_name.clone(),
         name: host_name(),
         peers: Vec::new(),
         mdns: true,
@@ -929,11 +971,14 @@ fn cmd_service(g: &Global, args: &[String]) -> Result<()> {
             // As the Go service takes them, after the command too (launchd's
             // plist and FreeBSD's rc script).
             Some("state") => cfg.state_dir = PathBuf::from(next()?),
-            Some("socket") => cfg.socket = PathBuf::from(next()?),
+            Some("socket") => {
+                cfg.socket = PathBuf::from(next()?);
+                cfg.socket_name = cfg.socket.display().to_string();
+            }
             Some("user") => run_user = Some(next()?),
             Some("peer") => cfg.peers.push(resolve(&next()?)?),
             Some("tunnel-via") => cfg.tunnel_via = Some(resolve(&next()?)?),
-            Some("port") => cfg.port = Some(next()?.parse().context("the port is a number")?),
+            Some("port") => cfg.port = Some(next()?.parse().context(tr!("the port is a number"))?),
             Some("no-mdns") => {
                 cfg.mdns = false;
                 i += 1;
@@ -945,17 +990,17 @@ fn cmd_service(g: &Global, args: &[String]) -> Result<()> {
                 continue;
             }
             Some("caps") => cfg.caps = parse_caps(&next()?)?,
-            _ => return Err(Error::msg(format!("unknown argument {:?}; see cbb help", args[i]))),
+            _ => return Err(Error::msg(tr!("unknown argument {}; see cbb help", format!("{:?}", args[i])))),
         }
         i += 2;
     }
     if !cbb_core::format::name_ok(&cfg.name) {
-        return Err(Error::msg("the device name must be 1 to 64 bytes without control characters"));
+        return Err(Error::msg(tr!("the device name must be 1 to 64 bytes without control characters")));
     }
     if let Some(u) = run_user {
         // Started as root: the mDNS sockets first, then the user.
         if let Err(e) = discovery::preopen() {
-            eprintln!("cbb: opening the mDNS sockets as root: {e}");
+            eprintln!("{}", tr!("cbb: opening the mDNS sockets as root: {}", e));
         }
         sys::run_as(&u)?;
     }
@@ -992,7 +1037,7 @@ fn cmd_service(g: &Global, args: &[String]) -> Result<()> {
         if std::env::var("XPC_SERVICE_NAME").as_deref() == Ok("tools.cbb")
             && let Err(e) = logfile::set(std::path::Path::new("/Library/Logs/cbb/service.log"))
         {
-            eprintln!("cbb: the log: {}", e.for_user());
+            eprintln!("{}", tr!("cbb: the log: {}", crate::l10n::error_text(&e)));
         }
         service::run(cfg)
     }
@@ -1002,10 +1047,10 @@ fn cmd_service(g: &Global, args: &[String]) -> Result<()> {
 /// cbb group may use.
 pub(crate) fn connect(g: &Global) -> Result<UnixStream> {
     match UnixStream::connect(&g.socket) {
-        Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
-            Err(Error::msg("no permission to use the CBB service; add your user to the cbb group and log in again"))
-        }
-        c => c.context(tr!("cannot reach the CBB service at {}; {}", g.socket.display(), not_running())),
+        Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => Err(Error::msg(tr!(
+            "no permission to use the CBB service; add your user to the cbb group and log in again"
+        ))),
+        c => c.context(tr!("cannot reach the CBB service at {}; {}", g.socket_name, not_running())),
     }
 }
 
@@ -1062,9 +1107,10 @@ pub(crate) fn request(g: &Global, m: &control::Message) -> Result<control::Messa
 }
 
 fn send(conn: UnixStream, m: &control::Message) -> Result<control::Message> {
-    let mut w = conn.try_clone().context("cannot reach the service")?;
+    let mut w = conn.try_clone().context(tr!("cannot reach the service"))?;
     control::write(&mut w, m)?;
-    let answer = control::Reader::new(conn).read()?.ok_or_else(|| Error::msg("the service closed the connection"))?;
+    let answer =
+        control::Reader::new(conn).read()?.ok_or_else(|| Error::msg(tr!("the service closed the connection")))?;
     check(answer)
 }
 
@@ -1093,7 +1139,7 @@ pub(crate) fn open(g: &Global, h: &mut control::Header, payload: &[u8]) -> Resul
                     "this command changes the group, so only the administrator may run it; run it with sudo"
                 )));
             }
-            c => c.context(tr!("cannot reach the CBB service at {}; {}", path.display(), not_running()))?,
+            c => c.context(tr!("cannot reach the CBB service at {}; {}", g.admin_socket_name(), not_running()))?,
         }
     } else {
         connect(g)?
@@ -1103,6 +1149,15 @@ pub(crate) fn open(g: &Global, h: &mut control::Header, payload: &[u8]) -> Resul
 pub(crate) fn check(m: control::Message) -> Result<control::Message> {
     if m.header.error.is_empty() {
         return Ok(m);
+    }
+    // A device that refused with a word of the catalogue: what to turn on
+    // there, with the device's own words underneath.
+    if let Some(advice) = cli::refusal(&m.header.why) {
+        let mut under = m.header.error;
+        if !m.header.details.is_empty() {
+            under = format!("{under}\n{}", m.header.details);
+        }
+        return Err(Error::with(advice, Detail(under)));
     }
     let e = Error::msg(m.header.error.clone());
     if m.header.details.is_empty() { Err(e) } else { Err(Error::with(m.header.error, Detail(m.header.details))) }
@@ -1121,15 +1176,17 @@ impl std::fmt::Display for Detail {
 impl std::error::Error for Detail {}
 
 fn cmd_copy(g: &Global, args: &[String]) -> Result<()> {
-    const USE: &str = "cbb copy [-secret] < text\n       cbb copy [-text TEXT] [-type png|jpeg|gif|html] FILE...";
+    fn use_text() -> &'static str {
+        "cbb copy [-secret] < text\n       cbb copy [-text TEXT] [-type png|jpeg|gif|html] FILE..."
+    }
     let (mut secret, mut typ, mut alt, mut files) = (false, String::new(), String::new(), Vec::new());
     let mut it = args.iter();
     while let Some(a) = it.next() {
         match flag(a) {
             Some("secret") => secret = true,
-            Some("type") => typ = it.next().cloned().ok_or_else(|| cli::usage(USE))?,
-            Some("text") => alt = it.next().cloned().ok_or_else(|| cli::usage(USE))?,
-            Some(_) => return Err(cli::usage(USE)),
+            Some("type") => typ = it.next().cloned().ok_or_else(|| cli::usage(use_text()))?,
+            Some("text") => alt = it.next().cloned().ok_or_else(|| cli::usage(use_text()))?,
+            Some(_) => return Err(cli::usage(use_text())),
             None => {
                 files.push(a.clone());
                 files.extend(it.by_ref().cloned());
@@ -1138,15 +1195,18 @@ fn cmd_copy(g: &Global, args: &[String]) -> Result<()> {
     }
     if !files.is_empty() {
         if secret {
-            return Err(cli::usage("-secret is for a text, not for files"));
+            return Err(cli::usage(tr!("-secret is for a text, not for files")));
         }
         return media_cli::copy(g, &files, &typ, &alt);
     }
     if !typ.is_empty() || !alt.is_empty() {
-        return Err(cli::usage("-type and -text go with FILE"));
+        return Err(cli::usage(tr!("-type and -text go with FILE")));
     }
     let mut text = Vec::new();
-    std::io::stdin().take(clip::MAX_TEXT as u64 + 1).read_to_end(&mut text).context("cannot read standard input")?;
+    std::io::stdin()
+        .take(clip::MAX_TEXT as u64 + 1)
+        .read_to_end(&mut text)
+        .context(tr!("cannot read standard input"))?;
     let h = control::Header {
         op: "copy".into(),
         kind: if secret { "secret".into() } else { String::new() },
@@ -1173,19 +1233,19 @@ fn cmd_paste(g: &Global, args: &[String]) -> Result<()> {
     }
     if let Some(dir) = out {
         if terminal || lines || secret {
-            return Err(cli::usage("-o saves images or files; -terminal, -lines and -secret are for a text"));
+            return Err(cli::usage(tr!("-o saves images or files; -terminal, -lines and -secret are for a text")));
         }
         return media_cli::paste_to(g, &dir);
     }
     if (lines || secret) && !terminal {
-        return Err(cli::usage("-lines and -secret go with -terminal"));
+        return Err(cli::usage(tr!("-lines and -secret go with -terminal")));
     }
     let m =
         request(g, &control::Message::new(control::Header { op: "paste".into(), ..Default::default() }, Vec::new()))?;
     let mut out = m.payload;
     if terminal {
         if m.header.kind == "secret" && !secret {
-            return Err(Error::msg("the clipboard holds a secret; add -secret to paste it"));
+            return Err(Error::msg(tr!("the clipboard holds a secret; add -secret to paste it")));
         }
         let (text, dropped) = terminal_text(&String::from_utf8_lossy(&out), lines);
         if dropped > 0 {
@@ -1199,7 +1259,7 @@ fn cmd_paste(g: &Global, args: &[String]) -> Result<()> {
     // Flushed here: a full disk fails the paste rather than lose the text
     // quietly at exit.
     let mut stdout = std::io::stdout();
-    stdout.write_all(&out).and_then(|_| stdout.flush()).context("cannot write the text")?;
+    stdout.write_all(&out).and_then(|_| stdout.flush()).context(tr!("cannot write the text"))?;
     Ok(())
 }
 
@@ -1230,7 +1290,7 @@ fn cmd_status(g: &Global, args: &[String]) -> Result<()> {
     let ask = |op: &str| {
         request(g, &control::Message::new(control::Header { op: op.into(), ..Default::default() }, Vec::new()))
     };
-    let s = ask("status")?.header.status.ok_or_else(|| Error::msg("the service sent no status"))?;
+    let s = ask("status")?.header.status.ok_or_else(|| Error::msg(tr!("the service sent no status")))?;
     if relay {
         // The group as a blind relay of the owner's lists it, alone, for
         // `cbb relay -group` on the server.
@@ -1254,28 +1314,58 @@ group again or another one (cbb pair). The group keeps listing it until an admin
 Leave the group? [y/N] ")
 }
 
+/// The question of a root's leave with -force: the devices it removes
+/// first, and what they learn.
+fn force_question(others: &[String], running: bool) -> String {
+    let list = others.join(", ");
+    if running {
+        tr!(
+            "This device is the group's root, so it removes every other device first: {}.
+Those connected now learn it at once; the others keep the group until each one leaves it.
+Then this device leaves: its keys and the group's files here are deleted.
+Remove them all and leave the group? [y/N] ",
+            list
+        )
+    } else {
+        tr!(
+            "This device is the group's root, and the service does not run, so no other device learns
+that it leaves: {}. Each keeps the group until it leaves it.
+This device's keys and the group's files here are deleted.
+Leave the group? [y/N] ",
+            list
+        )
+    }
+}
+
+/// The other devices a running service's leave removes, by its device
+/// list: every device the records list when this device is the root.
+fn others_by_service(g: &Global) -> Result<Vec<String>> {
+    let m =
+        request(g, &control::Message::new(control::Header { op: "devices".into(), ..Default::default() }, Vec::new()))?;
+    let root = m.header.devices.iter().any(|d| d.this && d.root);
+    Ok(if root {
+        m.header.devices.iter().filter(|d| !d.this && d.listed).map(|d| d.name.clone()).collect()
+    } else {
+        Vec::new()
+    })
+}
+
 /// cbb leave (D-83): through the service, or by itself when the service
-/// does not run, as cbb pair joins.
+/// does not run, as cbb pair joins. The group's root leaves alone, or with
+/// -force by removing every other device first (`leave::others_of_root`).
 fn cmd_leave(g: &Global, args: &[String]) -> Result<()> {
-    let yes = match args {
-        [] => false,
-        [a] if flag(a) == Some("yes") => true,
-        _ => return Err(Error::msg("usage: cbb leave [-yes]")),
-    };
+    let (mut yes, mut force) = (false, false);
+    for a in args {
+        match flag(a) {
+            Some("yes") => yes = true,
+            Some("force") => force = true,
+            _ => return Err(cli::usage("cbb leave [-force] [-yes]")),
+        }
+    }
     // In no group there is nothing to ask about; a state this user cannot
     // read gets the question, and the service says what it can do.
     if !leave::in_group(&g.state) {
         return Err(Error::msg(leave::NOTHING_TO_LEAVE));
-    }
-    if !yes {
-        print!("{}", leave_question());
-        std::io::stdout().flush().ok();
-        let mut line = String::new();
-        std::io::stdin().read_line(&mut line).ok();
-        if !matches!(line.trim().to_lowercase().as_str(), "y" | "yes") {
-            println!("{}", tr!("Nothing changed. (cbb leave -yes leaves without the question.)"));
-            std::process::exit(1);
-        }
     }
     let running = UnixStream::connect(control::admin_socket(&g.socket))
         .map(|_| true)
@@ -1284,8 +1374,41 @@ fn cmd_leave(g: &Global, args: &[String]) -> Result<()> {
             _ => Err(e),
         })
         .unwrap_or(true);
+    let others = if running { others_by_service(g)? } else { leave::others_in(&g.state) };
+    if !others.is_empty() && !force {
+        return Err(Error::msg(leave::root_refusal(&others)));
+    }
+    if !yes {
+        let question = if others.is_empty() { leave_question().to_string() } else { force_question(&others, running) };
+        print!("{question}");
+        std::io::stdout().flush().ok();
+        let mut line = String::new();
+        std::io::stdin().read_line(&mut line).ok();
+        if !matches!(line.trim().to_lowercase().as_str(), "y" | "yes") {
+            println!("{}", tr!("Nothing changed. (cbb leave -yes leaves without the question.)"));
+            std::process::exit(1);
+        }
+    }
     if running {
-        request(g, &control::Message::new(control::Header { op: "leave".into(), ..Default::default() }, Vec::new()))?;
+        let h = control::Header { op: "leave".into(), force, ..Default::default() };
+        let m = request(g, &control::Message::new(h, Vec::new()))?;
+        let removed = &m.header.leave;
+        if !removed.is_empty() {
+            let missed: Vec<&str> =
+                removed.iter().filter(|n| !m.header.reached.contains(n)).map(String::as_str).collect();
+            if !m.header.reached.is_empty() {
+                println!("{}", tr!("Removed, and they learned it now: {}.", m.header.reached.join(", ")));
+            }
+            if !missed.is_empty() {
+                println!(
+                    "{}",
+                    tr!(
+                        "Removed, but not connected: they keep the group until each one leaves it: {}.",
+                        missed.join(", ")
+                    )
+                );
+            }
+        }
         println!("{}", tr!("Left the group. The service restarts in no group: cbb pair joins one."));
     } else {
         if !leave::in_group(&g.state) {
@@ -1299,28 +1422,30 @@ fn cmd_leave(g: &Global, args: &[String]) -> Result<()> {
 
 /// Shows sync, or turns it on or off here, as cbb sync on a full member.
 fn cmd_sync(g: &Global, args: &[String]) -> Result<()> {
-    const USE: &str = "cbb sync [on | off [-for DURATION]]\n       cbb sync -on DEVICE on|off";
+    fn use_text() -> &'static str {
+        "cbb sync [on | off [-for DURATION]]\n       cbb sync -on DEVICE on|off"
+    }
     let (mut on, mut for_ms, mut word) = (String::new(), 0, None);
     let mut it = args.iter();
     while let Some(a) = it.next() {
         match flag(a) {
-            Some("on") => on = it.next().cloned().ok_or_else(|| cli::usage(USE))?,
+            Some("on") => on = it.next().cloned().ok_or_else(|| cli::usage(use_text()))?,
             Some("for") => {
-                let d = it.next().ok_or_else(|| cli::usage(USE))?;
-                for_ms = go_duration_ms(d).ok_or_else(|| cli::usage(USE))?;
+                let d = it.next().ok_or_else(|| cli::usage(use_text()))?;
+                for_ms = go_duration_ms(d).ok_or_else(|| cli::usage(use_text()))?;
                 if for_ms == 0 || for_ms > mute::MAX_MS {
-                    return Err(cli::usage(format!("-for is from 1ms to {}", cli::go_duration(mute::MAX_MS))));
+                    return Err(cli::usage(tr!("-for is from 1ms to {}", cli::go_duration(mute::MAX_MS))));
                 }
             }
             None if word.is_none() && (a == "on" || a == "off") => word = Some(a.clone()),
-            _ => return Err(cli::usage(USE)),
+            _ => return Err(cli::usage(use_text())),
         }
     }
     if !on.is_empty() && word.is_none() {
-        return Err(cli::usage(USE));
+        return Err(cli::usage(use_text()));
     }
     if for_ms != 0 && (word.as_deref() != Some("off") || !on.is_empty()) {
-        return Err(cli::usage("-for goes with cbb sync off on this device"));
+        return Err(cli::usage(tr!("-for goes with cbb sync off on this device")));
     }
     let h = match &word {
         Some(w) => {
@@ -1330,14 +1455,16 @@ fn cmd_sync(g: &Global, args: &[String]) -> Result<()> {
     };
     request(g, &control::Message::new(h, Vec::new()))?;
     if let Some(w) = word.as_ref().filter(|_| !on.is_empty()) {
-        println!("Sync is {w} on {on} now.");
+        println!("{}", if w == "on" { tr!("Sync is on on {} now.", on) } else { tr!("Sync is off on {} now.", on) });
         return Ok(());
     }
     let m =
         request(g, &control::Message::new(control::Header { op: "status".into(), ..Default::default() }, Vec::new()))?;
     let st = m.header.status.unwrap_or_default();
     if st.group.is_empty() {
-        return Err(Error::msg("this device is in no group; run cbb new here to start one, or cbb pair to join one"));
+        return Err(Error::msg(tr!(
+            "this device is in no group; run cbb new here to start one, or cbb pair to join one"
+        )));
     }
     println!("{}", status_text::sync_line(&st));
     Ok(())
@@ -1388,7 +1515,9 @@ pub(crate) fn go_duration_ms(s: &str) -> Option<i64> {
 }
 
 fn cmd_paste_receive(g: &Global, args: &[String]) -> Result<()> {
-    const USE: &str = "cbb paste-receive [on [-enter] [-console] [-no-lock-check] | off [-on DEVICE | -all]]";
+    fn use_text() -> &'static str {
+        "cbb paste-receive [on [-enter] [-console] [-no-lock-check] | off [-on DEVICE | -all]]"
+    }
     // As on Go's flag package, the flags may come before on or off too.
     let mut h = control::Header { op: "status".into(), ..Default::default() };
     let (mut on_flags, mut off_flags) = (false, false);
@@ -1403,23 +1532,23 @@ fn cmd_paste_receive(g: &Global, args: &[String]) -> Result<()> {
             (_, Some("console")) => (h.console, on_flags) = (true, true),
             (_, Some("no-lock-check")) => (h.no_lock_check, on_flags) = (true, true),
             (_, Some("on")) => {
-                h.device = it.next().cloned().ok_or_else(|| cli::usage(USE))?;
+                h.device = it.next().cloned().ok_or_else(|| cli::usage(use_text()))?;
                 off_flags = true;
             }
             (_, Some("all")) => (h.all, off_flags) = (true, true),
-            _ => return Err(cli::usage(USE)),
+            _ => return Err(cli::usage(use_text())),
         }
     }
     if on_flags && h.name != "on" || off_flags && h.name != "off" {
-        return Err(cli::usage(USE));
+        return Err(cli::usage(use_text()));
     }
     if h.all && !h.device.is_empty() {
-        return Err(cli::usage(USE));
+        return Err(cli::usage(use_text()));
     }
     if h.console && rootless::is() {
-        return Err(Error::msg(
-            "text consoles need the console helper, which runs as root; this device is installed without root, so remote paste reaches tmux only",
-        ));
+        return Err(Error::msg(tr!(
+            "text consoles need the console helper, which runs as root; this device is installed without root, so remote paste reaches tmux only"
+        )));
     }
     let (all, device) = (h.all, h.device.clone());
     // What this device's own switch allows, the user who runs this says
@@ -1441,7 +1570,7 @@ fn cmd_paste_receive(g: &Global, args: &[String]) -> Result<()> {
         println!("{}", tr!("Remote paste is off on {}.", device));
         return Ok(());
     }
-    let p = m.header.status.and_then(|s| s.paste).ok_or_else(|| Error::msg("this device is in no group"))?;
+    let p = m.header.status.and_then(|s| s.paste).ok_or_else(|| Error::msg(tr!("this device is in no group")))?;
     println!("{}", paste_line(&p));
     Ok(())
 }
@@ -1450,30 +1579,37 @@ fn cmd_paste_receive(g: &Global, args: &[String]) -> Result<()> {
 /// it.
 fn paste_line(p: &control::Paste) -> String {
     if !p.on {
-        return "Remote paste is off: the group's admins cannot paste here.".into();
+        return tr!("Remote paste is off: the group's admins cannot paste here.").into();
     }
     let line = match (p.enter, p.console) {
-        (true, true) => "Remote paste is on: the group's admins may paste here, press Enter, and reach text consoles.",
-        (true, false) => "Remote paste is on: the group's admins may paste here and press Enter.",
-        (false, true) => {
-            "Remote paste is on: the group's admins may paste here and reach text consoles, without Enter."
+        (true, true) => {
+            tr!("Remote paste is on: the group's admins may paste here, press Enter, and reach text consoles.")
         }
-        (false, false) => "Remote paste is on: the group's admins may paste here, without Enter.",
+        (true, false) => tr!("Remote paste is on: the group's admins may paste here and press Enter."),
+        (false, true) => {
+            tr!("Remote paste is on: the group's admins may paste here and reach text consoles, without Enter.")
+        }
+        (false, false) => tr!("Remote paste is on: the group's admins may paste here, without Enter."),
     };
     let line = if p.no_lock_check {
-        format!("{line} It pastes also where nothing tells whether the session is locked.")
+        tr!("{} It pastes also where nothing tells whether the session is locked.", line)
     } else {
         line.to_string()
     };
     if p.targets.is_empty() {
-        return format!(
-            "{line} Nothing here can paste yet: the desktop connector, the Mac app or the tmux and console helpers do it."
+        return tr!(
+            "{} Nothing here can paste yet: the desktop connector, the Mac app or the tmux and console helpers do it.",
+            line
         );
     }
     line
 }
 
-const ACTION_USAGE: &str = "usage: cbb action [enable NAME [-by root,phone,computer,watch] [-any-key] [-yes] | disable NAME | off |\n                   add NAME [-by KINDS] [-any-key] [-yes] -- PROGRAM ARGS | remove NAME]";
+fn action_usage() -> &'static str {
+    tr!(
+        "cbb action [enable NAME [-by root,phone,computer,watch] [-any-key] [-yes] | disable NAME | off |\n                   add NAME [-by KINDS] [-any-key] [-yes] -- PROGRAM ARGS | remove NAME]"
+    )
+}
 
 /// cbb action: shows this device's quick actions and sets them, as on a
 /// full member (docs/design.md, "Quick actions"). Enabling says what it lets
@@ -1481,7 +1617,7 @@ const ACTION_USAGE: &str = "usage: cbb action [enable NAME [-by root,phone,compu
 /// polkit rule that lets the service ask logind, and disabling takes it
 /// back.
 fn cmd_action(g: &Global, args: &[String]) -> Result<()> {
-    let usage = || Error::msg(ACTION_USAGE);
+    let usage = || cli::usage(action_usage());
     let (verb, name) = match args {
         [] => {
             let m = request(
@@ -1492,7 +1628,7 @@ fn cmd_action(g: &Global, args: &[String]) -> Result<()> {
                 .header
                 .status
                 .filter(|s| !s.group.is_empty())
-                .ok_or_else(|| Error::msg("this device is in no group"))?;
+                .ok_or_else(|| Error::msg(tr!("this device is in no group")))?;
             for a in &st.actions {
                 println!("{:<16} {}", a.name, action_line(a));
             }
@@ -1526,7 +1662,7 @@ fn cmd_action(g: &Global, args: &[String]) -> Result<()> {
             if let Err(e) = grant(&m)
                 && is_root()
             {
-                eprintln!("{}", tr!("cbb: the actions are off, but the rights stay: {}", e.for_user()));
+                eprintln!("{}", tr!("cbb: the actions are off, but the rights stay: {}", crate::l10n::error_text(&e)));
             }
             println!("{}", tr!("The quick actions are off here."));
             return Ok(());
@@ -1565,7 +1701,7 @@ fn cmd_action(g: &Global, args: &[String]) -> Result<()> {
         return Err(Error::msg(why));
     }
     if a.on && rootless::is() && !actions::rights(std::slice::from_ref(&a.name)).is_empty() {
-        return Err(Error::msg(format!(
+        return Err(Error::msg(tr!(
             "{} needs a polkit rule, which only root writes; this device is installed without root, so it runs only the actions that need none",
             a.name
         )));
@@ -1574,10 +1710,10 @@ fn cmd_action(g: &Global, args: &[String]) -> Result<()> {
         print!("{}{}", action_warning(&a), tr!("Type yes to turn it on: "));
         std::io::stdout().flush().ok();
         let mut line = String::new();
-        std::io::stdin().read_line(&mut line).context("cannot read the answer")?;
+        std::io::stdin().read_line(&mut line).context(tr!("cannot read the answer"))?;
         if !line.trim().eq_ignore_ascii_case("yes") {
             println!("{}", tr!("Nothing changed."));
-            return Err(Error::msg("the action stays as it was"));
+            return Err(Error::msg(tr!("the action stays as it was")));
         }
     }
     let h = control::Header { op: "action_set".into(), actions: vec![a.clone()], ..Default::default() };
@@ -1589,7 +1725,7 @@ fn cmd_action(g: &Global, args: &[String]) -> Result<()> {
             let h = control::Header { op: "action_set".into(), actions: vec![off], ..Default::default() };
             let _ = request(g, &control::Message::new(h, Vec::new()));
         }
-        return Err(e.context(format!("giving the service the right to {}", a.name)));
+        return Err(e.context(tr!("giving the service the right to {}", a.name)));
     }
     // The session's agent runs a command only when its user set it here.
     if !a.command.is_empty() {
@@ -1612,7 +1748,7 @@ fn own_command(name: &str, command: &[String]) -> Result<()> {
     #[cfg(unix)]
     if let Some((uid, gid, home)) = actions::sudo_user() {
         use std::os::unix::process::CommandExt;
-        let exe = std::env::current_exe().map_err(|e| Error::with("cannot find cbb", e))?;
+        let exe = std::env::current_exe().map_err(|e| Error::with(tr!("cannot find cbb"), e))?;
         let status = std::process::Command::new(exe)
             .arg("own-command")
             .arg(name)
@@ -1625,7 +1761,7 @@ fn own_command(name: &str, command: &[String]) -> Result<()> {
             .uid(uid)
             .gid(gid)
             .status()
-            .map_err(|e| Error::with("cannot run cbb as the user", e))?;
+            .map_err(|e| Error::with(tr!("cannot run cbb as the user"), e))?;
         return if status.success() {
             Ok(())
         } else {
@@ -1643,7 +1779,7 @@ fn own_paste_consent(c: actions::PasteConsent) -> Result<()> {
     #[cfg(unix)]
     if let Some((uid, gid, home)) = actions::sudo_user() {
         use std::os::unix::process::CommandExt;
-        let exe = std::env::current_exe().map_err(|e| Error::with("cannot find cbb", e))?;
+        let exe = std::env::current_exe().map_err(|e| Error::with(tr!("cannot find cbb"), e))?;
         let mut cmd = std::process::Command::new(exe);
         cmd.arg("own-paste-consent");
         if c.enter {
@@ -1660,7 +1796,7 @@ fn own_paste_consent(c: actions::PasteConsent) -> Result<()> {
             .uid(uid)
             .gid(gid)
             .status()
-            .map_err(|e| Error::with("cannot run cbb as the user", e))?;
+            .map_err(|e| Error::with(tr!("cannot run cbb as the user"), e))?;
         if !status.success() {
             return Err(Error::msg(tr!("cannot write the consent in this user's settings folder")));
         }
@@ -1729,67 +1865,67 @@ fn action_line(a: &control::Action) -> String {
     if !a.on {
         return format!("off{run}");
     }
-    let mut who = if a.by.is_empty() { "every admin".to_string() } else { a.by.join(", ") };
+    let mut who = if a.by.is_empty() { tr!("every admin").to_string() } else { a.by.join(", ") };
     if actions::hardware_by_default(&a.name) && !a.any_key {
-        who += ", keys in hardware only";
+        who += tr!(", keys in hardware only");
     }
-    format!("on, for {who}{run}")
+    tr!("on, for {}{}", who, run)
 }
 
 /// What turning a on lets the group's admins do, and the rights it grants
 /// here.
 fn action_warning(a: &control::Action) -> String {
     let what = match a.name.as_str() {
-        actions::LOCK => "lock this device's screen",
-        actions::SLEEP => "put this device to sleep",
-        actions::REBOOT => "reboot this device, a minute after they ask",
-        actions::SHUTDOWN => "shut this device down, a minute after they ask",
-        actions::CANCEL => "cancel a reboot or shutdown that is pending",
-        actions::RESTART => "restart the CBB service here",
-        actions::LAYOUT => "switch the layout this device's Bluetooth keyboard types in",
-        _ => "run this action here",
+        actions::LOCK => tr!("lock this device's screen"),
+        actions::SLEEP => tr!("put this device to sleep"),
+        actions::REBOOT => tr!("reboot this device, a minute after they ask"),
+        actions::SHUTDOWN => tr!("shut this device down, a minute after they ask"),
+        actions::CANCEL => tr!("cancel a reboot or shutdown that is pending"),
+        actions::RESTART => tr!("restart the CBB service here"),
+        actions::LAYOUT => tr!("switch the layout this device's Bluetooth keyboard types in"),
+        _ => tr!("run this action here"),
     };
     let what = if a.command.is_empty() {
         what.to_string()
     } else {
-        format!("run {} here as the user signed in", a.command.join(" "))
+        tr!("run {} here as the user signed in", a.command.join(" "))
     };
     let mut who = if a.by.is_empty() {
-        "the group's admins".to_string()
+        tr!("the group's admins").to_string()
     } else {
-        format!("the group's admins of the kinds {}", a.by.join(", "))
+        tr!("the group's admins of the kinds {}", a.by.join(", "))
     };
     if actions::hardware_by_default(&a.name) && !a.any_key {
-        who += " whose keys are in hardware (phones, computers with the key in a TPM)";
+        who += tr!(" whose keys are in hardware (phones, computers with the key in a TPM)");
     }
-    let mut s = format!("Turning {} on lets {who} {what}, from wherever they are in the group.\n", a.name);
+    let mut s = tr!("Turning {} on lets {} {}, from wherever they are in the group.\n", a.name, who, what);
     let rights = actions::rights(std::slice::from_ref(&a.name));
     if !rights.is_empty() {
-        s += "It gives the CBB service these rights, in a polkit rule, and no others:\n";
+        s += tr!("It gives the CBB service these rights, in a polkit rule, and no others:\n");
         for r in rights {
             s += &format!("  {r}\n");
         }
         if !is_root() {
-            s += "Writing the rule needs root: run this with sudo.\n";
+            s += tr!("Writing the rule needs root: run this with sudo.\n");
         }
     }
-    s + "Any admin can turn it off from afar, and only you turn it on again.\n\n"
+    s + tr!("Any admin can turn it off from afar, and only you turn it on again.\n\n")
 }
 
 fn cmd_watch(g: &Global, args: &[String]) -> Result<()> {
     let zero = match args {
         [] => false,
         [a] if a == "-0" => true,
-        _ => return Err(Error::msg("usage: cbb watch [-0]")),
+        _ => return Err(cli::usage("cbb watch [-0]")),
     };
     let conn = connect(g)?;
-    let mut w = conn.try_clone().context("cannot reach the service")?;
+    let mut w = conn.try_clone().context(tr!("cannot reach the service"))?;
     control::write(
         &mut w,
         &control::Message::new(control::Header { op: "watch".into(), ..Default::default() }, Vec::new()),
     )?;
     let mut r = control::Reader::new(conn);
-    let first = r.read()?.ok_or_else(|| Error::msg("the service closed the connection"))?;
+    let first = r.read()?.ok_or_else(|| Error::msg(tr!("the service closed the connection")))?;
     check(first)?;
     let mut last = 0;
     let mut out = std::io::stdout();
@@ -1798,17 +1934,19 @@ fn cmd_watch(g: &Global, args: &[String]) -> Result<()> {
             continue;
         }
         last = m.header.seq;
-        out.write_all(&m.payload).context("cannot write the text")?;
-        out.write_all(if zero { b"\0" } else { b"\n" }).context("cannot write the text")?;
+        out.write_all(&m.payload).context(tr!("cannot write the text"))?;
+        out.write_all(if zero { b"\0" } else { b"\n" }).context(tr!("cannot write the text"))?;
         out.flush().ok();
     }
-    Err(Error::msg("the service stopped"))
+    Err(Error::msg(tr!("the service stopped")))
 }
 
 /// cbb update: checks for and installs the newest signed release
 /// (update.rs), and sets automatic updates and the mirror.
 fn cmd_update(g: &Global, args: &[String]) -> Result<()> {
-    const USAGE: &str = "usage: cbb update [-check] | -auto [on|off] | -mirror [URL|default]";
+    fn update_usage() -> &'static str {
+        "cbb update [-check] | -auto [on|off] | -mirror [URL|default]"
+    }
     let (mut check, mut timer) = (false, false);
     let (mut auto, mut mirror, mut method): (Option<String>, Option<String>, Option<String>) = (None, None, None);
     let mut i = 0;
@@ -1828,32 +1966,36 @@ fn cmd_update(g: &Global, args: &[String]) -> Result<()> {
             Some("auto") => auto = Some(value(&mut i)),
             Some("mirror") => mirror = Some(value(&mut i)),
             Some("installed-by") => method = Some(value(&mut i)),
-            _ => return Err(Error::msg(USAGE)),
+            _ => return Err(cli::usage(update_usage())),
         }
         i += 1;
     }
     let modes = [check || timer, auto.is_some(), mirror.is_some(), method.is_some()].iter().filter(|b| **b).count();
     if modes > 1 || (check && timer) {
-        return Err(Error::msg(USAGE));
+        return Err(cli::usage(update_usage()));
     }
     // Refused before anything on the system is looked at.
     if auto.as_deref().is_some_and(|a| !["", "on", "off"].contains(&a)) {
-        return Err(Error::msg("usage: cbb update -auto [on|off]"));
+        return Err(cli::usage("cbb update -auto [on|off]"));
     }
     if method.as_deref().is_some_and(|m| !["get", "brew", "winget", "docker", "package"].contains(&m)) {
-        return Err(Error::msg("usage: cbb update -installed-by get|brew|winget|docker|package"));
+        return Err(cli::usage("cbb update -installed-by get|brew|winget|docker|package"));
     }
     // A rootless install's user owns its files and updates it.
     let root = is_root() || rootless::is();
     let need_root = || {
-        Err(Error::msg(if cfg!(windows) { "run it in a terminal opened as administrator" } else { "run it with sudo" }))
+        Err(Error::msg(if cfg!(windows) {
+            tr!("run it in a terminal opened as administrator")
+        } else {
+            tr!("run it with sudo")
+        }))
     };
     let (dir, work) = update::paths();
     let mut st = if root { update::load_state(&dir)? } else { update::State::default() };
     let exe = update_os::installed_program()?;
     if let Some(m) = method {
         if !["get", "brew", "winget", "docker", "package"].contains(&m.as_str()) {
-            return Err(Error::msg("-installed-by takes get, brew, winget, docker or package"));
+            return Err(Error::msg(tr!("-installed-by takes get, brew, winget, docker or package")));
         }
         if !root {
             return need_root();
@@ -1880,10 +2022,10 @@ fn cmd_update(g: &Global, args: &[String]) -> Result<()> {
             }
             "on" => true,
             "off" => false,
-            _ => return Err(Error::msg("-auto takes on or off")),
+            _ => return Err(Error::msg(tr!("-auto takes on or off"))),
         };
         if let Some(how) = update::method_command(&method).filter(|_| on) {
-            return Err(Error::msg(format!("this copy is updated by {}: {how}", update::method_name(&method))));
+            return Err(Error::msg(tr!("this copy is updated by {}: {}", update::method_name(&method), how)));
         }
         update::set_timer(on, &exe)?;
         st.auto = Some(on);
@@ -1956,8 +2098,11 @@ fn cmd_update(g: &Global, args: &[String]) -> Result<()> {
                         let f = std::path::Path::new(&f);
                         let roots = update::read_roots(f)?;
                         eprintln!(
-                            "cbb: release files are checked against the roots in {}, not the built-in ones (CBB_RELEASE_ROOTS, for tests only)",
-                            f.display()
+                            "{}",
+                            tr!(
+                                "cbb: release files are checked against the roots in {}, not the built-in ones (CBB_RELEASE_ROOTS, for tests only)",
+                                f.display()
+                            )
                         );
                         roots
                     }
@@ -1968,7 +2113,7 @@ fn cmd_update(g: &Global, args: &[String]) -> Result<()> {
             None => (cbb_core::release::pinned_roots(), update::Source::defaults(&st.mirror)?),
         };
         let archive = update_os::archive_name().ok_or_else(|| {
-            Error::msg(format!("the release has no archive for {}/{}", std::env::consts::OS, std::env::consts::ARCH))
+            Error::msg(tr!("the release has no archive for {}/{}", std::env::consts::OS, std::env::consts::ARCH))
         })?;
         let status = || -> Result<String> {
             let m = request(
@@ -2001,7 +2146,7 @@ fn cmd_update(g: &Global, args: &[String]) -> Result<()> {
         }
         let found = match found {
             Err(e) if timer && e.message().starts_with("this build pins no release keys") => return Ok(()),
-            r => r.map_err(|e| update::prefixed(e, "checking for an update"))?,
+            r => r.map_err(|e| update::prefixed(e, tr!("checking for an update")))?,
         };
         let r = &found.release;
         if root {
@@ -2016,33 +2161,34 @@ fn cmd_update(g: &Global, args: &[String]) -> Result<()> {
         let v = service::VERSION;
         let other = update::method_command(&method);
         match () {
-            _ if !found.newer => log(&format!("CBB {} is the newest release; this device runs {v}.", r.version)),
+            _ if !found.newer => log(&tr!("CBB {} is the newest release; this device runs {}.", r.version, v)),
             _ if other.is_some() => {
                 if !timer {
-                    log(&format!(
-                        "CBB {} is available; this device runs {v}. This copy is updated by {}: {}",
+                    log(&tr!(
+                        "CBB {} is available; this device runs {}. This copy is updated by {}: {}",
                         r.version,
+                        v,
                         update::method_name(&method),
                         other.unwrap_or_default()
                     ));
                 }
             }
             _ if check => {
-                let how = if cfg!(windows) { "cbb update, as administrator" } else { "sudo cbb update" };
-                log(&format!("CBB {} is available; this device runs {v}. To install it: {how}", r.version))
+                let how = if cfg!(windows) { tr!("cbb update, as administrator") } else { tr!("sudo cbb update") };
+                log(&tr!("CBB {} is available; this device runs {}. To install it: {}", r.version, v, how))
             }
             _ if v == "dev" => {
-                return Err(Error::msg(format!(
+                return Err(Error::msg(tr!(
                     "this is a development build; cbb update installs {} only over a release",
                     r.version
                 )));
             }
             _ if found.failed && timer => {
-                log(&format!("Skipping {}, which did not start here before; cbb update tries it again.", r.version))
+                log(&tr!("Skipping {}, which did not start here before; cbb update tries it again.", r.version))
             }
             _ => {
                 if found.failed {
-                    log(&format!("{} did not start here before; trying it again.", r.version));
+                    log(&tr!("{} did not start here before; trying it again.", r.version));
                 }
                 let res = u.apply(found.source, &mut st, r);
                 update::save_state(&dir, &st)?;
@@ -2065,15 +2211,15 @@ struct ServiceLink<'a>(&'a Global);
 impl ServiceLink<'_> {
     fn open(&self, op: &str, wait: Duration) -> Result<(UnixStream, control::Reader<UnixStream>)> {
         let path = if control::is_admin(op) { control::admin_socket(&self.0.socket) } else { self.0.socket.clone() };
-        let c = UnixStream::connect(&path).context("cannot reach the service")?;
+        let c = UnixStream::connect(&path).context(tr!("cannot reach the service"))?;
         let _ = c.set_read_timeout(Some(wait));
         let _ = c.set_write_timeout(Some(wait));
-        let r = control::Reader::new(c.try_clone().context("cannot reach the service")?);
+        let r = control::Reader::new(c.try_clone().context(tr!("cannot reach the service"))?);
         Ok((c, r))
     }
 
     fn answer(r: &mut control::Reader<UnixStream>) -> Result<control::Message> {
-        check(r.read()?.ok_or_else(|| Error::msg("the service closed the connection"))?)
+        check(r.read()?.ok_or_else(|| Error::msg(tr!("the service closed the connection")))?)
     }
 
     fn ask(&self, op: &str, payload: Vec<u8>) -> Result<control::Message> {
@@ -2093,7 +2239,7 @@ impl update::Group for ServiceLink<'_> {
 
     fn held(&self) -> Result<Box<serde_json::value::RawValue>> {
         let m = self.ask("release_held", Vec::new())?;
-        serde_json::from_slice(&m.payload).context("the service's release does not decode")
+        serde_json::from_slice(&m.payload).context(tr!("the service's release does not decode"))
     }
 
     fn get(&self, sha: &str, size: i64, path: &std::path::Path) -> Result<()> {
@@ -2104,32 +2250,32 @@ impl update::Group for ServiceLink<'_> {
         control::write(&mut c, &control::Message::new(h, Vec::new()))?;
         let first = Self::answer(&mut r)?;
         if first.header.part.as_ref().map(|p| p.size) != Some(size) {
-            return Err(Error::msg("the service answered with another file"));
+            return Err(Error::msg(tr!("the service answered with another file")));
         }
         // Whole or not at all: a download that breaks leaves nothing.
-        let mut f = crate::files::Atomic::create(path, 0o644).map_err(|e| e.context("cannot keep the archive"))?;
+        let mut f = crate::files::Atomic::create(path, 0o644).map_err(|e| e.context(tr!("cannot keep the archive")))?;
         let mut got: i64 = 0;
         loop {
             let m = Self::answer(&mut r)?;
             got += m.payload.len() as i64;
             if got > size {
-                return Err(Error::msg("the service sent more than the archive"));
+                return Err(Error::msg(tr!("the service sent more than the archive")));
             }
-            f.write_all(&m.payload).context("cannot keep the archive")?;
+            f.write_all(&m.payload).context(tr!("cannot keep the archive"))?;
             if m.header.done {
                 break;
             }
         }
         if got != size {
-            return Err(Error::msg("the service sent less than the archive"));
+            return Err(Error::msg(tr!("the service sent less than the archive")));
         }
-        f.commit().map_err(|e| e.context("cannot keep the archive"))
+        f.commit().map_err(|e| e.context(tr!("cannot keep the archive")))
     }
 
     fn keep(&self, sha: &str, size: i64, path: &std::path::Path) {
         use std::io::Read;
         let res = (|| -> Result<()> {
-            let mut f = std::fs::File::open(path).context("cannot read the archive")?;
+            let mut f = std::fs::File::open(path).context(tr!("cannot read the archive"))?;
             let (mut c, mut r) = self.open("release_file", Duration::from_secs(120))?;
             let part = control::Part { size, ..Default::default() };
             let h = control::Header {
@@ -2141,7 +2287,7 @@ impl update::Group for ServiceLink<'_> {
             control::write(&mut c, &control::Message::new(h, Vec::new()))?;
             let mut buf = vec![0; 1 << 20];
             loop {
-                let n = f.read(&mut buf).context("cannot read the archive")?;
+                let n = f.read(&mut buf).context(tr!("cannot read the archive"))?;
                 if n == 0 {
                     break;
                 }
@@ -2151,7 +2297,7 @@ impl update::Group for ServiceLink<'_> {
             Self::answer(&mut r).map(|_| ())
         })();
         if let Err(e) = res {
-            eprintln!("cbb: the service did not take the archive to serve to the group: {}", e.for_log());
+            eprintln!("{}", tr!("cbb: the service did not take the archive to serve to the group: {}", e.for_log()));
         }
     }
 
@@ -2192,23 +2338,23 @@ fn core_version() -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{HELP, control, core_version, help, help_all, hint, on_actions, qr, terminal_text};
+    use super::{control, core_version, help, help_all, help_short, hint, on_actions, qr, terminal_text};
 
     /// The short help fits one screen of 80 columns, and every command it
     /// and cbb help advanced name is in cbb help all, which cbb help COMMAND
     /// reads.
     #[test]
     fn help_levels() {
-        assert!(HELP.lines().count() <= 30, "{HELP}");
+        assert!(help_short().lines().count() <= 30, "{}", help_short());
         let all = help_all();
-        for text in [HELP, &all] {
+        for text in [help_short(), &all] {
             for line in text.lines() {
                 assert!(line.chars().count() <= 92, "too long: {line}");
             }
         }
-        assert!(HELP.lines().all(|l| l.chars().count() <= 80));
+        assert!(help_short().lines().all(|l| l.chars().count() <= 80));
         let advanced = help(Some("advanced")).unwrap();
-        for text in [HELP, advanced.as_str()] {
+        for text in [help_short(), advanced.as_str()] {
             for line in text.lines().filter(|l| l.starts_with("  ") && !l.starts_with("   ")) {
                 let cmd = line.split_whitespace().next().unwrap();
                 assert!(!help(Some(cmd)).unwrap().is_empty(), "{cmd} is not in cbb help all");
@@ -2311,7 +2457,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("cbb-link-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let g = super::Global { state: dir.clone(), socket: dir.join("cbb.sock") };
+        let g = super::Global::at(dir.clone(), dir.join("cbb.sock"));
         let kept = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
         for path in [g.socket.clone(), control::admin_socket(&g.socket)] {
             let ln = UnixListener::bind(&path).unwrap();
@@ -2386,7 +2532,7 @@ mod tests {
         assert_eq!(kept.lock().unwrap().len(), 1);
 
         // No service: its help costs nothing.
-        let none = super::Global { state: dir.clone(), socket: dir.join("gone").join("cbb.sock") };
+        let none = super::Global::at(dir.clone(), dir.join("gone").join("cbb.sock"));
         let link = super::ServiceLink(&none);
         assert!(link.want().is_empty());
         assert!(link.held().is_err());
@@ -2404,7 +2550,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("cbb-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let g = super::Global { state: dir.clone(), socket: dir.join("cbb.sock") };
+        let g = super::Global::at(dir.clone(), dir.join("cbb.sock"));
         let answer = std::sync::Arc::new(answer);
         for path in [g.socket.clone(), control::admin_socket(&g.socket)] {
             let ln = UnixListener::bind(&path).unwrap();
@@ -2471,7 +2617,7 @@ mod tests {
         // invitation that is no invitation stops it.
         let dir = std::env::temp_dir().join(format!("cbb-join-alone-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        let g = super::Global { state: dir.join("state"), socket: dir.join("gone").join("cbb.sock") };
+        let g = super::Global::at(dir.join("state"), dir.join("gone").join("cbb.sock"));
         assert!(super::join_invited(&g, "pi", &[], None, None, "cbb://join#not-one", None).is_err());
         assert!(g.state.is_dir());
         super::wait_for_hub(&g);
@@ -2519,12 +2665,57 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("cbb-leave-alone-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let g = super::Global { state: dir.clone(), socket: dir.join("gone").join("cbb.sock") };
+        let g = super::Global::at(dir.clone(), dir.join("gone").join("cbb.sock"));
         std::fs::write(dir.join(super::identity::FILE_NAME), b"{}").unwrap();
         super::cmd_leave(&g, &a(&["-yes"])).unwrap();
         assert!(!super::leave::in_group(&dir));
         assert!(super::cmd_status(&g, &[]).is_err());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The group's root leaves only with -force while the group has other
+    /// devices, which the service removes first; the answer says who
+    /// learned it.
+    #[cfg(unix)]
+    #[test]
+    fn the_root_leaves_with_force() {
+        let asked = std::sync::Arc::new(std::sync::Mutex::new(Vec::<control::Header>::new()));
+        let seen = asked.clone();
+        let g = fake_service("leave-root", move |m| {
+            let h = control::Header::default;
+            match m.header.op.as_str() {
+                "devices" => {
+                    let d = |name: &str, this, root| control::Device {
+                        name: name.into(),
+                        this,
+                        root,
+                        listed: true,
+                        ..Default::default()
+                    };
+                    let devices = vec![d("desk", true, true), d("phone", false, false), d("tv", false, false)];
+                    vec![control::reply(control::Header { devices, ..h() }, Vec::new())]
+                }
+                "leave" => {
+                    seen.lock().unwrap().push(m.header.clone());
+                    let answer = control::Header {
+                        leave: vec!["phone".into(), "tv".into()],
+                        reached: vec!["phone".into()],
+                        ..h()
+                    };
+                    vec![control::reply(answer, Vec::new())]
+                }
+                _ => vec![control::failure(&super::Error::msg("unknown"))],
+            }
+        });
+        std::fs::write(g.state.join(super::identity::FILE_NAME), b"{}").unwrap();
+        let a = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let e = super::cmd_leave(&g, &a(&["-yes"])).unwrap_err();
+        assert_eq!(e.to_string(), super::leave::root_refusal(&a(&["phone", "tv"])));
+        assert!(asked.lock().unwrap().is_empty(), "a refused leave asks nothing of the service");
+        super::cmd_leave(&g, &a(&["-force", "-yes"])).unwrap();
+        assert!(asked.lock().unwrap().iter().all(|h| h.force), "the leave goes with force");
+        assert_eq!(asked.lock().unwrap().len(), 1);
+        std::fs::remove_dir_all(&g.state).unwrap();
     }
 
     /// cbb sync and cbb paste-receive ask the service what their words say,

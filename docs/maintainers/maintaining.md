@@ -161,7 +161,7 @@ The `changes` job detects which areas a pull request touches (`.github/ci-change
 areas skip their jobs while `ci-ok` still counts them as passed. The jobs are:
 
 - **check**: `gofmt`, `go mod tidy -diff`, `go mod verify`, `go vet`, `staticcheck`,
-  `govulncheck`, `actionlint`, `zizmor`, [`tools/repocheck`](../../tools/repocheck/main.go) (with
+  `golangci-lint`, `govulncheck`, `actionlint`, `zizmor`, [`tools/repocheck`](../../tools/repocheck/main.go) (with
   `-tests-since` against the pull request base), `tools/strings -lint` (termbase and Vale),
   `tools/tokens -check`, `tools/icon -check`, `tools/site check -strict`, `.github/shellcheck.sh`,
   `.github/release-targets.sh`, `typos`, Biome (`biome.json`), and `reuse lint` (`REUSE.toml`).
@@ -273,7 +273,9 @@ Companion workflows outside `ci.yml`:
 - Pin Go development tools (`staticcheck`, `govulncheck`, `actionlint`) in `go.mod` and run them
   with `go tool`. Allow them explicitly in
   [`.github/dependabot.yml`](../../.github/dependabot.yml) because Go records them as indirect
-  dependencies that Dependabot otherwise skips.
+  dependencies that Dependabot otherwise skips. `golangci-lint` and `gremlins` bring hundreds of
+  dependencies, so they live in their own module, `.github/tools/go/go.mod`, run with
+  `go tool -modfile=.github/tools/go/go.mod`, and Dependabot updates that module too.
 
 ## Releases
 
@@ -1129,6 +1131,30 @@ by `root:root`, mode `0600`) and is injected via systemd credentials
 1. Create a new JSON key for the service account in the Firebase console.
 2. Replace `/etc/cbb/push/fcm.json` (mode `0600`) and run `sudo systemctl restart cbb-push`.
 3. Delete the old key in the Firebase console.
+
+### The push service's VAPID key
+
+`cbb-push` signs each post to a UnifiedPush distributor with its VAPID key (RFC 8292), so that
+an endpoint the F-Droid app registered under the key takes posts from `cbb-push` only. The key
+is a P-256 key made on `cbb.tools` and kept there encrypted by `systemd-creds` (bound to the
+host's key, and to its TPM where it has one), never in plain form on disk:
+
+```sh
+sudo sh -c 'umask 077 && openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 |
+  systemd-creds encrypt --name=vapid.pem - /etc/cbb/push/vapid.cred'
+sudo systemd-creds decrypt --name=vapid.pem /etc/cbb/push/vapid.cred - |
+  openssl pkey -pubout > vapid-public.pem
+sudo systemctl restart cbb-push
+```
+
+The app learns the public half from `keys.json`, where it is listed with `use` `vapid` and the
+service's address: copy `vapid-public.pem` to the Mac and add it at the next release with
+`release-sign publish -vapid cbb.tools:8767=vapid-public.pem` (or `release-sign renew`). Until
+`keys.json` lists it, the app registers without a VAPID key and the distributor takes posts as
+before. To change the key, list the new public half beside the old one, wait until the phones
+registered again under the new one (a `keys.json` that a 0.6.3 or older device reads must not
+list two `vapid` keys under one name, as it takes them for halves of one signer), switch the
+service to it, and drop the old one with `-drop` and its pin.
 
 ## Bug reports
 

@@ -73,6 +73,11 @@ typedef struct _cbb_api_v1_CommandSendResult {
     /* Why the target refused or could not be reached; never the target's
  rule (it stays in the target's log). */
     char *reason;
+    /* For a refusal, the word of the message catalogue (cbb_core::wire::why,
+ docs/reference/errors.md, "Refused commands"), from which the app gives
+ its own advice and keeps the reason for the log and the details; empty
+ when the target gave none, and the app shows the reason. */
+    char *why;
 } cbb_api_v1_CommandSendResult;
 
 /* A quick action of a computer. */
@@ -125,7 +130,7 @@ extern "C" {
 #define cbb_api_v1_CommandSend_Paste_init_default {0, {NULL}, 0, 0, 0}
 #define cbb_api_v1_CommandSend_Action_init_default {NULL}
 #define cbb_api_v1_CommandSend_Relay_init_default {0}
-#define cbb_api_v1_CommandSendResult_init_default {false, cbb_api_v1_DeviceRef_init_default, _cbb_api_v1_CommandStatus_MIN, NULL}
+#define cbb_api_v1_CommandSendResult_init_default {false, cbb_api_v1_DeviceRef_init_default, _cbb_api_v1_CommandStatus_MIN, NULL, NULL}
 #define cbb_api_v1_ActionInfo_init_default       {NULL, NULL, 0, 0, 0, NULL, 0, NULL}
 #define cbb_api_v1_ActionsList_init_default      {0}
 #define cbb_api_v1_ActionsListResult_init_default {0, NULL}
@@ -137,7 +142,7 @@ extern "C" {
 #define cbb_api_v1_CommandSend_Paste_init_zero   {0, {NULL}, 0, 0, 0}
 #define cbb_api_v1_CommandSend_Action_init_zero  {NULL}
 #define cbb_api_v1_CommandSend_Relay_init_zero   {0}
-#define cbb_api_v1_CommandSendResult_init_zero   {false, cbb_api_v1_DeviceRef_init_zero, _cbb_api_v1_CommandStatus_MIN, NULL}
+#define cbb_api_v1_CommandSendResult_init_zero   {false, cbb_api_v1_DeviceRef_init_zero, _cbb_api_v1_CommandStatus_MIN, NULL, NULL}
 #define cbb_api_v1_ActionInfo_init_zero          {NULL, NULL, 0, 0, 0, NULL, 0, NULL}
 #define cbb_api_v1_ActionsList_init_zero         {0}
 #define cbb_api_v1_ActionsListResult_init_zero   {0, NULL}
@@ -168,6 +173,7 @@ extern "C" {
 #define cbb_api_v1_CommandSendResult_device_tag  1
 #define cbb_api_v1_CommandSendResult_status_tag  2
 #define cbb_api_v1_CommandSendResult_reason_tag  3
+#define cbb_api_v1_CommandSendResult_why_tag     4
 #define cbb_api_v1_ActionInfo_id_tag             1
 #define cbb_api_v1_ActionInfo_name_tag           2
 #define cbb_api_v1_ActionInfo_on_tag             3
@@ -239,7 +245,8 @@ X(a, STATIC,   SINGULAR, BOOL,     on,                1)
 #define cbb_api_v1_CommandSendResult_FIELDLIST(X, a) \
 X(a, STATIC,   OPTIONAL, MESSAGE,  device,            1) \
 X(a, STATIC,   SINGULAR, UENUM,    status,            2) \
-X(a, POINTER,  SINGULAR, STRING,   reason,            3)
+X(a, POINTER,  SINGULAR, STRING,   reason,            3) \
+X(a, POINTER,  SINGULAR, STRING,   why,               4)
 #define cbb_api_v1_CommandSendResult_CALLBACK NULL
 #define cbb_api_v1_CommandSendResult_DEFAULT NULL
 #define cbb_api_v1_CommandSendResult_device_MSGTYPE cbb_api_v1_DeviceRef

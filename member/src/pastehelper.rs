@@ -52,7 +52,7 @@ pub trait Target {
     /// user (actions::PASTE_CONSENT_FILE).
     fn consent(&self) -> Result<crate::actions::PasteConsent> {
         let dir = crate::actions::own_settings_dir()
-            .ok_or_else(|| Error::msg("this helper cannot find its user's settings folder"))?;
+            .ok_or_else(|| Error::msg(cbb_core::en!("this helper cannot find its user's settings folder")))?;
         crate::actions::paste_consent(&dir)
     }
 }
@@ -86,7 +86,7 @@ pub fn run(socket: &Path, args: &[String]) -> Result<()> {
         [a] if a == "tmux" => run_tmux(socket),
         [a] if a == "console" => run_console(socket),
         [a] if a == "uinput" => run_uinput(),
-        _ => Err(Error::msg("usage: cbb paste-helper tmux|console|uinput")),
+        _ => Err(Error::msg(cbb_core::en!("usage: cbb paste-helper tmux|console|uinput"))),
     }
 }
 
@@ -94,10 +94,11 @@ pub fn run(socket: &Path, args: &[String]) -> Result<()> {
 /// keyboard in cbb-helper (cbb-helper uinput), which this process becomes.
 fn run_uinput() -> Result<()> {
     use std::os::unix::process::CommandExt;
-    let path = crate::helper::locate()
-        .ok_or_else(|| Error::msg("the uinput helper is in cbb-helper, which is not installed beside cbb"))?;
+    let path = crate::helper::locate().ok_or_else(|| {
+        Error::msg(cbb_core::en!("the uinput helper is in cbb-helper, which is not installed beside cbb"))
+    })?;
     let err = Command::new(&path).arg("uinput").exec();
-    Err(Error::msg(format!("starting {}: {err}", path.display())))
+    Err(Error::msg(cbb_core::en!("starting {}: {}", path.display(), err)))
 }
 
 /// Keeps a watch on the service for target, connecting again whenever the
@@ -107,7 +108,7 @@ pub(crate) fn serve(socket: &Path, target: &dyn Target, log: &dyn Fn(&str)) -> !
     loop {
         let start = std::time::Instant::now();
         let err = match session(socket, target, log) {
-            Ok(()) => Error::msg("the service closed the connection"),
+            Ok(()) => Error::msg(cbb_core::en!("the service closed the connection")),
             Err(e) => e,
         };
         if start.elapsed() > MAX_BACKOFF {
@@ -120,13 +121,14 @@ pub(crate) fn serve(socket: &Path, target: &dyn Target, log: &dyn Fn(&str)) -> !
 }
 
 fn session(socket: &Path, target: &dyn Target, log: &dyn Fn(&str)) -> Result<()> {
-    let conn = UnixStream::connect(socket).context(format!("cannot reach the service at {}", socket.display()))?;
-    let mut w = conn.try_clone().context("cannot reach the service")?;
+    let conn =
+        UnixStream::connect(socket).context(cbb_core::en!("cannot reach the service at {}", socket.display()))?;
+    let mut w = conn.try_clone().context(cbb_core::en!("cannot reach the service"))?;
     let watch =
         Header { op: "watch".into(), inject: target.name().into(), images: target.images(), ..Default::default() };
     control::write(&mut w, &Message::new(watch, Vec::new()))?;
     let mut r = control::Reader::new(conn);
-    let first = r.read()?.ok_or_else(|| Error::msg("the service closed the connection"))?;
+    let first = r.read()?.ok_or_else(|| Error::msg(cbb_core::en!("the service closed the connection")))?;
     if !first.header.error.is_empty() {
         return Err(Error::msg(first.header.error));
     }
@@ -171,7 +173,7 @@ fn run_tmux(socket: &Path) -> Result<()> {
     let tmux_env = std::env::var("TMUX").unwrap_or_default();
     let sock = tmux_env.split(',').next().unwrap_or_default().to_string();
     if sock.is_empty() {
-        return Err(Error::msg("not inside tmux: start it from tmux, as cbb's tmux.conf does"));
+        return Err(Error::msg(cbb_core::en!("not inside tmux: start it from tmux, as cbb's tmux.conf does")));
     }
     let Some(_lock) = lock_helper(&sock) else {
         return Ok(()); // this server has its helper
@@ -346,9 +348,9 @@ impl Tmux {
     }
 
     fn output(&self, args: &[&str]) -> Result<String> {
-        let out = self.command(args).stdin(Stdio::null()).output().context("cannot run tmux")?;
+        let out = self.command(args).stdin(Stdio::null()).output().context(cbb_core::en!("cannot run tmux"))?;
         if !out.status.success() {
-            return Err(Error::msg(format!(
+            return Err(Error::msg(cbb_core::en!(
                 "tmux {}: {}: {}",
                 args[0],
                 out.status,
@@ -365,15 +367,15 @@ impl Tmux {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
-            .context("cannot run tmux")?;
+            .context(cbb_core::en!("cannot run tmux"))?;
         if let Some(mut w) = child.stdin.take() {
-            w.write_all(stdin.as_bytes()).context(format!("tmux {}", args[0]))?;
+            w.write_all(stdin.as_bytes()).context(cbb_core::en!("tmux {}", args[0]))?;
         }
-        let out = child.wait_with_output().context(format!("tmux {}", args[0]))?;
+        let out = child.wait_with_output().context(cbb_core::en!("tmux {}", args[0]))?;
         if !out.status.success() {
             let mut msg = String::from_utf8_lossy(&out.stderr).into_owned();
             msg.push_str(&String::from_utf8_lossy(&out.stdout));
-            return Err(Error::msg(format!("tmux {}: {}: {}", args[0], out.status, msg.trim())));
+            return Err(Error::msg(cbb_core::en!("tmux {}: {}: {}", args[0], out.status, msg.trim())));
         }
         Ok(())
     }
@@ -430,7 +432,7 @@ fn quote(s: &str) -> String {
 fn run_console(socket: &Path) -> Result<()> {
     // SAFETY: geteuid has no preconditions.
     if unsafe { libc::geteuid() } != 0 {
-        return Err(Error::msg("the console helper runs as root, from the cbb-console unit"));
+        return Err(Error::msg(cbb_core::en!("the console helper runs as root, from the cbb-console unit")));
     }
     let log = |s: &str| eprintln!("{s}");
     log("cbb: pasting into the active text console");
@@ -492,7 +494,9 @@ impl Target for Console {
 /// The reason a target gives when nothing tells whether the session is
 /// locked and its user did not allow pastes without the check, as Go's
 /// lockcheck.Unknown.
-const UNKNOWN_LOCK: &str = "this device cannot tell whether its session is locked, as logind does not say, so it takes no remote paste; its user may allow pastes without that check with cbb paste-receive on -no-lock-check";
+const UNKNOWN_LOCK: &str = cbb_core::en!(
+    "this device cannot tell whether its session is locked, as logind does not say, so it takes no remote paste; its user may allow pastes without that check with cbb paste-receive on -no-lock-check"
+);
 
 /// Why a session whose LockedHint logind gave as hint (None when loginctl
 /// failed) takes no paste: it is locked, or logind did not say yes or no
@@ -525,11 +529,11 @@ fn type_into(tty: &str, input: &[u8]) -> std::result::Result<(), Fail> {
         .write(true)
         .custom_flags(libc::O_NOCTTY)
         .open(format!("/dev/{tty}"))
-        .context(format!("cannot open /dev/{tty}"))?;
+        .context(cbb_core::en!("cannot open /dev/{}", tty))?;
     let mut mode: libc::c_int = 0;
     // SAFETY: KDGETMODE writes one int.
     if unsafe { libc::ioctl(f.as_raw_fd(), KDGETMODE as _, &mut mode) } != 0 {
-        return Err(Error::with(format!("reading the mode of {tty}"), std::io::Error::last_os_error()).into());
+        return Err(Error::with(cbb_core::en!("reading the mode of {}", tty), std::io::Error::last_os_error()).into());
     }
     if mode != 0 {
         return refuse("the active console shows a graphical session");
@@ -537,7 +541,7 @@ fn type_into(tty: &str, input: &[u8]) -> std::result::Result<(), Fail> {
     for b in input {
         // SAFETY: TIOCSTI reads one byte.
         if unsafe { libc::ioctl(f.as_raw_fd(), libc::TIOCSTI as _, b as *const u8) } != 0 {
-            return Err(Error::with(format!("typing into {tty}"), std::io::Error::last_os_error()).into());
+            return Err(Error::with(cbb_core::en!("typing into {}", tty), std::io::Error::last_os_error()).into());
         }
     }
     Ok(())
@@ -577,9 +581,13 @@ fn session_on(tty: &str) -> Result<Option<String>> {
 }
 
 fn loginctl(args: &[&str]) -> Result<String> {
-    let out = Command::new("loginctl").args(args).stdin(Stdio::null()).output().context("cannot run loginctl")?;
+    let out = Command::new("loginctl")
+        .args(args)
+        .stdin(Stdio::null())
+        .output()
+        .context(cbb_core::en!("cannot run loginctl"))?;
     if !out.status.success() {
-        return Err(Error::msg(format!("loginctl {}: {}", args[0], String::from_utf8_lossy(&out.stderr).trim())));
+        return Err(Error::msg(cbb_core::en!("loginctl {}: {}", args[0], String::from_utf8_lossy(&out.stderr).trim())));
     }
     Ok(String::from_utf8_lossy(&out.stdout).into_owned())
 }
@@ -856,7 +864,7 @@ mod tests {
     #[test]
     fn pastes_into_tmux() {
         if Command::new("tmux").arg("-V").output().is_err() {
-            eprintln!("no tmux here");
+            eprintln!("{}", tr!("no tmux here"));
             return;
         }
         let dir = fresh("tmux");

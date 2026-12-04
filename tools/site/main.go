@@ -39,12 +39,12 @@ func main() {
 	case "build":
 		fs := flag.NewFlagSet("build", flag.ExitOnError)
 		out := fs.String("out", "site/out", "the directory to write the site to")
-		fs.Parse(os.Args[2:])
+		_ = fs.Parse(os.Args[2:])
 		err = build("site", *out)
 	case "check":
 		fs := flag.NewFlagSet("check", flag.ExitOnError)
 		strict := fs.Bool("strict", false, "fail on a documentation page that is not translated or follows an older original")
-		fs.Parse(os.Args[2:])
+		_ = fs.Parse(os.Args[2:])
 		err = check("site", *strict, os.Stderr)
 	case "docs-sync":
 		err = syncDocs("site")
@@ -55,7 +55,7 @@ func main() {
 		geo := fs.String("geo", "", "DB-IP's country CSV, plain or gzipped, to pick the language by country")
 		addr := fs.String("addr", "127.0.0.1:8780", "the address to listen on")
 		proxy := fs.Bool("proxy", false, "take the visitor's address from X-Real-IP, set by nginx")
-		fs.Parse(os.Args[2:])
+		_ = fs.Parse(os.Args[2:])
 		err = serve(*addr, *dir, *geo, *proxy, *preview)
 	case "lighthouse":
 		fs := flag.NewFlagSet("lighthouse", flag.ExitOnError)
@@ -63,7 +63,7 @@ func main() {
 		bin := fs.String("bin", "site/node_modules/.bin/lighthouse", "Lighthouse, installed by npm ci in site")
 		reports := fs.String("reports", "site/out-lighthouse", "the directory to keep the reports in")
 		runs := fs.Int("runs", 3, "the runs on each page; the median counts")
-		fs.Parse(os.Args[2:])
+		_ = fs.Parse(os.Args[2:])
 		err = lighthouse(*dir, *bin, *reports, *runs)
 	default:
 		usage()

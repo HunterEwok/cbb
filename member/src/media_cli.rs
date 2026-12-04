@@ -37,7 +37,7 @@ fn media_type(t: &str) -> Result<&'static str> {
         "jpeg" | "jpg" | "image/jpeg" => "image/jpeg",
         "gif" | "image/gif" => "image/gif",
         "html" | "text/html" => "text/html",
-        _ => return Err(usage(format!("-type is png, jpeg, gif or html, not {t:?}"))),
+        _ => return Err(usage(tr!("-type is png, jpeg, gif or html, not {}", format!("{:?}", t)))),
     })
 }
 
@@ -77,17 +77,17 @@ struct Collector {
 impl Collector {
     fn add(&mut self, p: Part, file: Option<PathBuf>) -> Result<()> {
         if !self.seen.insert(p.path.clone()) {
-            return Err(Error::msg(format!("two files would be {:?} in the copy", p.path)));
+            return Err(Error::msg(tr!("two files would be {} in the copy", format!("{:?}", p.path))));
         }
         self.names += p.path.len();
         if self.parts.len() == MAX_PARTS {
-            return Err(Error::msg(format!("a copy has at most {MAX_PARTS} files and folders")));
+            return Err(Error::msg(tr!("a copy has at most {} files and folders", MAX_PARTS)));
         }
         if self.names > MAX_PATHS {
-            return Err(Error::msg("the names in the copy are too long together"));
+            return Err(Error::msg(tr!("the names in the copy are too long together")));
         }
         if p.path.len() > MAX_PATH {
-            return Err(Error::msg(format!("the path {:?} is too long", p.path)));
+            return Err(Error::msg(tr!("the path {} is too long", format!("{:?}", p.path))));
         }
         self.parts.push((p, file));
         Ok(())
@@ -97,18 +97,18 @@ impl Collector {
     /// order of its names, as Go's filepath.WalkDir does.
     fn walk(&mut self, dir: &Path, name: &str) -> Result<()> {
         let mut entries: Vec<_> = std::fs::read_dir(dir)
-            .context(format!("cannot read {}", dir.display()))?
+            .context(tr!("cannot read {}", dir.display()))?
             .collect::<std::io::Result<_>>()
-            .context(format!("cannot read {}", dir.display()))?;
+            .context(tr!("cannot read {}", dir.display()))?;
         entries.sort_by_key(|e| e.file_name());
         for e in entries {
-            let t = e.file_type().context(format!("cannot read {}", e.path().display()))?;
+            let t = e.file_type().context(tr!("cannot read {}", e.path().display()))?;
             let child = format!("{name}/{}", os_name(&e.file_name()));
             if t.is_dir() {
                 self.add(Part { path: child.clone(), dir: true, ..Default::default() }, None)?;
                 self.walk(&e.path(), &child)?;
             } else if t.is_file() {
-                let size = e.metadata().context(format!("cannot read {}", e.path().display()))?.len();
+                let size = e.metadata().context(tr!("cannot read {}", e.path().display()))?.len();
                 self.add(Part { path: child, size: size as i64, ..Default::default() }, Some(e.path()))?;
             } else {
                 // Links are neither followed nor sent.
@@ -125,12 +125,12 @@ impl Collector {
 fn collect(paths: &[String]) -> Result<(Vec<Sent>, usize)> {
     let mut c = Collector::default();
     for arg in paths {
-        let abs = std::path::absolute(arg).context(format!("cannot find {arg}"))?;
-        let info = std::fs::metadata(&abs).context(format!("cannot read {arg}"))?;
+        let abs = std::path::absolute(arg).context(tr!("cannot find {}", arg))?;
+        let info = std::fs::metadata(&abs).context(tr!("cannot read {}", arg))?;
         let top = abs.file_name().map_or_else(|| "_".to_string(), os_name);
         if !info.is_dir() {
             if !info.is_file() {
-                return Err(Error::msg(format!("{arg} is not a file or a folder")));
+                return Err(Error::msg(tr!("{} is not a file or a folder", arg)));
             }
             c.add(Part { path: top, size: info.len() as i64, ..Default::default() }, Some(abs))?;
             continue;
@@ -145,27 +145,30 @@ fn collect(paths: &[String]) -> Result<(Vec<Sent>, usize)> {
 /// an image or HTML, with text as its plain text, as Go's copyMedia.
 pub(crate) fn copy(g: &Global, paths: &[String], typ: &str, text: &str) -> Result<()> {
     let parts = if !typ.is_empty() {
-        let [path] = paths else { return Err(usage("copy -type takes one file")) };
+        let [path] = paths else { return Err(usage(tr!("copy -type takes one file"))) };
         let t = media_type(typ)?;
-        let info = std::fs::metadata(path).context(format!("cannot read {path}"))?;
+        let info = std::fs::metadata(path).context(tr!("cannot read {}", path))?;
         if !info.is_file() {
-            return Err(Error::msg(format!("{path} is not a file")));
+            return Err(Error::msg(tr!("{} is not a file", path)));
         }
         vec![(Part { kind: t.into(), size: info.len() as i64, ..Default::default() }, Some(PathBuf::from(path)))]
     } else {
         let (parts, skipped) = collect(paths)?;
         if skipped > 0 {
-            eprintln!("cbb: left out {skipped} links and special files; only files and folders are copied");
+            eprintln!(
+                "{}",
+                tr!("cbb: left out {} links and special files; only files and folders are copied", skipped)
+            );
         }
         parts
     };
     let total: i64 = parts.iter().map(|(p, _)| p.size).sum();
     if total > MAX_MEDIA {
-        return Err(Error::msg(format!("the copy is {}; CBB carries at most 1 GiB", size_text(total))));
+        return Err(Error::msg(tr!("the copy is {}; CBB carries at most 1 GiB", size_text(total))));
     }
     let mut h = Header { op: "copy_media".into(), ..Default::default() };
     let conn = open(g, &mut h, &[])?;
-    let mut w = conn.try_clone().context("cannot reach the service")?;
+    let mut w = conn.try_clone().context(tr!("cannot reach the service"))?;
     let mut r = Reader::new(conn);
     if let Err(e) = send(&mut w, h, &parts, text) {
         // The service may have refused the copy midway and said why.
@@ -174,8 +177,8 @@ pub(crate) fn copy(g: &Global, paths: &[String], typ: &str, text: &str) -> Resul
         }
         return Err(e);
     }
-    check(r.read()?.ok_or_else(|| Error::msg("the service closed the connection"))?)?;
-    println!("Copied {} to the group.", describe(&parts, total));
+    check(r.read()?.ok_or_else(|| Error::msg(tr!("the service closed the connection")))?)?;
+    println!("{}", tr!("Copied {} to the group.", describe(&parts, total)));
     Ok(())
 }
 
@@ -190,11 +193,11 @@ fn send(w: &mut impl Write, h: Header, parts: &[Sent], text: &str) -> Result<()>
             &Message::new(Header { op: "part".into(), part: Some(p.clone()), ..Default::default() }, Vec::new()),
         )?;
         let Some(file) = file.as_ref().filter(|_| !p.dir) else { continue };
-        let mut f = File::open(file).context(format!("cannot read {}", file.display()))?;
+        let mut f = File::open(file).context(tr!("cannot read {}", file.display()))?;
         let mut left = p.size as usize;
         while left > 0 {
             let want = left.min(buf.len());
-            let n = read_full(&mut f, &mut buf[..want]).context(format!("cannot read {}", file.display()))?;
+            let n = read_full(&mut f, &mut buf[..want]).context(tr!("cannot read {}", file.display()))?;
             if n > 0 {
                 control::write(
                     w,
@@ -203,7 +206,7 @@ fn send(w: &mut impl Write, h: Header, parts: &[Sent], text: &str) -> Result<()>
                 left -= n;
             }
             if n < want {
-                return Err(Error::msg(format!("{} changed while it was copied", file.display())));
+                return Err(Error::msg(tr!("{} changed while it was copied", file.display())));
             }
         }
     }
@@ -239,7 +242,7 @@ fn describe(parts: &[Sent], total: i64) -> String {
     match (dirs, files) {
         (0, 1) => format!("{} ({})", parts[0].0.path, size_text(total)),
         (0, _) => format!("{files} files ({})", size_text(total)),
-        _ => format!("{files} files in {dirs} folders ({})", size_text(total)),
+        _ => tr!("{} files in {} folders ({})", files, dirs, size_text(total)),
     }
 }
 
@@ -247,11 +250,11 @@ fn describe(parts: &[Sent], total: i64) -> String {
 /// pasteMedia and mediafile.Save.
 pub(crate) fn paste_to(g: &Global, dir: &str) -> Result<()> {
     if !Path::new(dir).is_dir() {
-        return Err(Error::msg(format!("{dir} is not a folder")));
+        return Err(Error::msg(tr!("{} is not a folder", dir)));
     }
     let mut h = Header { op: "paste_media".into(), ..Default::default() };
     let conn = open(g, &mut h, &[])?;
-    let mut w = conn.try_clone().context("cannot reach the service")?;
+    let mut w = conn.try_clone().context(tr!("cannot reach the service"))?;
     control::write(&mut w, &Message::new(h, Vec::new()))?;
     let mut r = Reader::new(conn);
     check(next(&mut r)?)?;
@@ -274,7 +277,7 @@ pub(crate) fn paste_to(g: &Global, dir: &str) -> Result<()> {
 
 /// The service's next message on r.
 fn next(r: &mut Reader<crate::sys::UnixStream>) -> Result<Message> {
-    let m = r.read()?.ok_or_else(|| Error::msg("the service closed the connection"))?;
+    let m = r.read()?.ok_or_else(|| Error::msg(tr!("the service closed the connection")))?;
     check(m)
 }
 
@@ -292,19 +295,19 @@ fn save(r: &mut Reader<crate::sys::UnixStream>, dir: &Path, made: &mut Vec<PathB
         if m.header.done {
             return Ok(top);
         }
-        let p = m.header.part.ok_or_else(|| Error::msg("the service sent bytes without their part"))?;
+        let p = m.header.part.ok_or_else(|| Error::msg(tr!("the service sent bytes without their part")))?;
         let name = saved_name(&p)?;
         if let Some((parent, _)) = name.rsplit_once('/')
             && !folders.contains(parent)
         {
-            return Err(Error::msg(format!("the copy puts {name} in a folder it does not hold")));
+            return Err(Error::msg(tr!("the copy puts {} in a folder it does not hold", name)));
         }
         let target = name.split('/').fold(dir.to_path_buf(), |t, n| t.join(n));
         if !name.contains('/') {
             top.push(target.clone());
         }
         if p.dir {
-            std::fs::create_dir(&target).context(format!("cannot make {}", target.display()))?;
+            std::fs::create_dir(&target).context(tr!("cannot make {}", target.display()))?;
             made.push(target);
             folders.insert(name);
             continue;
@@ -313,19 +316,19 @@ fn save(r: &mut Reader<crate::sys::UnixStream>, dir: &Path, made: &mut Vec<PathB
         o.write(true).create_new(true);
         #[cfg(unix)]
         std::os::unix::fs::OpenOptionsExt::mode(&mut o, 0o644);
-        let mut f = o.open(&target).context(format!("cannot write {}", target.display()))?;
+        let mut f = o.open(&target).context(tr!("cannot write {}", target.display()))?;
         made.push(target.clone());
         let mut got = 0i64;
         while got < p.size {
             let d = next(r)?;
             let n = d.payload.len() as i64;
             if d.header.part.is_some() || d.header.done || n == 0 || n > p.size - got {
-                return Err(Error::msg("the service sent the bytes of a part not as said"));
+                return Err(Error::msg(tr!("the service sent the bytes of a part not as said")));
             }
-            f.write_all(&d.payload).context(format!("cannot write {}", target.display()))?;
+            f.write_all(&d.payload).context(tr!("cannot write {}", target.display()))?;
             got += n;
         }
-        f.sync_all().context(format!("cannot write {}", target.display()))?;
+        f.sync_all().context(tr!("cannot write {}", target.display()))?;
         drop(f);
         // From another device: the system checks it before it first opens.
         crate::files::mark_download(&target)?;
@@ -345,7 +348,7 @@ fn saved_name(p: &Part) -> Result<String> {
         "image/jpeg" => "image.jpg".into(),
         "image/gif" => "image.gif".into(),
         "text/html" => "clipboard.html".into(),
-        t => return Err(Error::msg(format!("the clipboard holds {t}, which this cbb does not know"))),
+        t => return Err(Error::msg(tr!("the clipboard holds {}, which this cbb does not know", t))),
     })
 }
 
@@ -353,20 +356,22 @@ fn saved_name(p: &Part) -> Result<String> {
 /// standard input is a terminal, where the focus is on another device; with
 /// files, or -copy, images or files instead, as Go's cmdPasteOn.
 pub(crate) fn paste_on(g: &Global, args: &[String]) -> Result<()> {
-    const USE: &str = "cbb paste -on DEVICE [-type] [-enter] [-secret] < text\n       cbb paste -on DEVICE [-enter] [-image] FILE...\n       cbb paste -on DEVICE [-enter] -copy";
+    fn use_text() -> &'static str {
+        "cbb paste -on DEVICE [-type] [-enter] [-secret] < text\n       cbb paste -on DEVICE [-enter] [-image] FILE...\n       cbb paste -on DEVICE [-enter] -copy"
+    }
     let (mut on, mut typed, mut enter, mut secret, mut image, mut current) =
         (String::new(), false, false, false, false, false);
     let mut files = Vec::new();
     let mut it = args.iter();
     while let Some(a) = it.next() {
         match flag(a) {
-            Some("on") => on = it.next().cloned().ok_or_else(|| usage(USE))?,
+            Some("on") => on = it.next().cloned().ok_or_else(|| usage(use_text()))?,
             Some("type") => typed = true,
             Some("enter") => enter = true,
             Some("secret") => secret = true,
             Some("image") => image = true,
             Some("copy") => current = true,
-            Some(_) => return Err(usage(USE)),
+            Some(_) => return Err(usage(use_text())),
             None => {
                 files.push(a.clone());
                 files.extend(it.by_ref().cloned());
@@ -375,7 +380,7 @@ pub(crate) fn paste_on(g: &Global, args: &[String]) -> Result<()> {
     }
     let media = !files.is_empty() || current || image;
     if on.is_empty() || media && (typed || secret) || current && !files.is_empty() || image && files.len() != 1 {
-        return Err(usage(USE));
+        return Err(usage(use_text()));
     }
     let mut h = Header {
         op: "paste_on".into(),
@@ -394,14 +399,14 @@ pub(crate) fn paste_on(g: &Global, args: &[String]) -> Result<()> {
                 typ = match ext.as_str() {
                     "png" => "png",
                     "jpg" | "jpeg" => "jpeg",
-                    _ => return Err(Error::msg(format!("-image takes a .png or .jpg file, not {}", files[0]))),
+                    _ => return Err(Error::msg(tr!("-image takes a .png or .jpg file, not {}", files[0]))),
                 };
             }
             copy(g, &files, typ, "")?;
         }
         h.kind = "media".into();
         request(g, &Message::new(h, Vec::new()))?;
-        println!("Pasted on {on}.");
+        println!("{}", tr!("Pasted on {}.", on));
         return Ok(());
     }
     if typed {
@@ -418,19 +423,20 @@ pub(crate) fn paste_on(g: &Global, args: &[String]) -> Result<()> {
         m.payload
     } else {
         let mut text = Vec::new();
-        std::io::stdin().take(MAX_TEXT as u64 + 1).read_to_end(&mut text).context("cannot read standard input")?;
+        std::io::stdin().take(MAX_TEXT as u64 + 1).read_to_end(&mut text).context(tr!("cannot read standard input"))?;
         if text.len() > MAX_TEXT {
-            return Err(Error::msg("the text is larger than 1 MiB"));
+            return Err(Error::msg(tr!("the text is larger than 1 MiB")));
         }
         text
     };
     if typed && text.len() > MAX_TYPE_TEXT {
-        return Err(Error::msg(format!(
-            "the text is longer than {MAX_TYPE_TEXT} bytes, too long to type; paste it without -type"
+        return Err(Error::msg(tr!(
+            "the text is longer than {} bytes, too long to type; paste it without -type",
+            MAX_TYPE_TEXT
         )));
     }
     request(g, &Message::new(h, text))?;
-    println!("Pasted on {on}.");
+    println!("{}", tr!("Pasted on {}.", on));
     Ok(())
 }
 

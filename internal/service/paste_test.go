@@ -43,7 +43,7 @@ func TestRemotePaste(t *testing.T) {
 
 	// A desktop connector on deck offers to paste.
 	w := deck.dial(t)
-	defer w.Close()
+	defer func() { _ = w.Close() }()
 	if _, err := w.Do(&control.Message{Header: control.Header{Op: control.OpWatch, Inject: targetDesktop}}); err != nil {
 		t.Fatal(err)
 	}
@@ -62,7 +62,7 @@ func TestRemotePaste(t *testing.T) {
 			if strings.Contains(string(m.Payload), "locked") {
 				ans.Error, ans.Refused = "the session is locked", true
 			}
-			w.Send(&control.Message{Header: ans})
+			_ = w.Send(&control.Message{Header: ans})
 		}
 	}()
 	waitFor(t, "deck offers the desktop", func() bool {
@@ -85,7 +85,7 @@ func TestRemotePaste(t *testing.T) {
 	// come within on a busy machine.
 	locked := make(chan error, 1)
 	c := pi.dial(t)
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	go func() {
 		_, err := c.Do(&control.Message{Header: control.Header{Op: control.OpPasteOn, Device: "deck"}, Payload: []byte("locked")})
 		locked <- err
@@ -160,12 +160,12 @@ func TestPasteTargetHasNoClipboard(t *testing.T) {
 	pairWith(t, pi, deck)
 	waitFor(t, "connected", func() bool { return len(pi.status(t).Peers) == 1 })
 	tm := deck.dial(t)
-	defer tm.Close()
+	defer func() { _ = tm.Close() }()
 	if _, err := tm.Do(&control.Message{Header: control.Header{Op: control.OpWatch, Inject: targetTmux}, Payload: []byte("not a clipboard")}); err != nil {
 		t.Fatal(err)
 	}
 	app := deck.dial(t)
-	defer app.Close()
+	defer func() { _ = app.Close() }()
 	if _, err := app.Do(&control.Message{Header: control.Header{Op: control.OpWatch, Inject: targetDesktop, PasteOnly: true}, Payload: []byte("not a clipboard")}); err != nil {
 		t.Fatal(err)
 	}
@@ -191,7 +191,7 @@ func TestPasteTargetHasNoClipboard(t *testing.T) {
 	case <-time.After(500 * time.Millisecond):
 	}
 	w := deck.dial(t)
-	defer w.Close()
+	defer func() { _ = w.Close() }()
 	if _, err := w.Do(&control.Message{Header: control.Header{Op: control.OpWatch, Inject: targetDesktop}}); err != nil {
 		t.Fatal(err)
 	}
@@ -217,7 +217,7 @@ func TestPasteLineBreaks(t *testing.T) {
 	got := make(chan string, 4)
 	watch := func(target string) {
 		c := deck.dial(t)
-		t.Cleanup(func() { c.Close() })
+		t.Cleanup(func() { _ = c.Close() })
 		if _, err := c.Do(&control.Message{Header: control.Header{Op: control.OpWatch, Inject: target}}); err != nil {
 			t.Fatal(err)
 		}
@@ -231,7 +231,7 @@ func TestPasteLineBreaks(t *testing.T) {
 					continue
 				}
 				got <- target + ": " + string(m.Payload)
-				c.Send(&control.Message{Header: control.Header{Op: control.OpInjected, Seq: m.Seq}})
+				_ = c.Send(&control.Message{Header: control.Header{Op: control.OpInjected, Seq: m.Seq}})
 			}
 		}()
 	}

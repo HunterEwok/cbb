@@ -31,7 +31,7 @@ struct PasteNote: View {
                 .buttonStyle(GlassButtonStyle())
         }
         .padding(Tokens.spacingLarge)
-        .background(AppBackground())
+        .sheetBackground()
         .interactiveDismissDisabled()
     }
 }
@@ -88,7 +88,7 @@ struct InviteSheet: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(AppBackground())
+            .sheetBackground()
             .navigationTitle(Text("Send an invitation"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

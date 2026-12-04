@@ -133,7 +133,9 @@ pub fn rotate(store: &mut dyn KeyStore, group: &GroupId, now_ms: u64, wall_ms: O
     };
     let mut newest_made = newest.map(|(_, m)| m);
     if due {
-        let epoch = newest.map_or(Some(1), |(e, _)| e.checked_add(1)).ok_or_else(|| Error::msg("no epoch is left"))?;
+        let epoch = newest
+            .map_or(Some(1), |(e, _)| e.checked_add(1))
+            .ok_or_else(|| Error::msg(crate::en!("no epoch is left")))?;
         let secret = crate::seal::generate_secret()?;
         let seal = Key::new(ALG_XWING, crate::seal::public_key(&secret)?);
         let signer = Key::es256(store.member().public()).hash();
@@ -161,7 +163,7 @@ pub fn rotate(store: &mut dyn KeyStore, group: &GroupId, now_ms: u64, wall_ms: O
 
 /// Keeps an epoch again with its note of a clock behind it changed.
 fn mark_behind(store: &mut dyn KeyStore, e: &Epoch, since: Option<u64>) -> Result<()> {
-    let secret = store.sealing(e.epoch).ok_or_else(|| Error::msg("an epoch without its secret"))?;
+    let secret = store.sealing(e.epoch).ok_or_else(|| Error::msg(crate::en!("an epoch without its secret")))?;
     store.put(Epoch { behind_since_ms: since, ..e.clone() }, secret)
 }
 

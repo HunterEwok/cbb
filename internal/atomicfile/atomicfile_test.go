@@ -65,14 +65,14 @@ func TestWriteReplacesTheFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer old.Close()
+	defer func() { _ = old.Close() }()
 	before, err := old.Stat()
 	if err != nil {
 		t.Fatal(err)
 	}
 	if runtime.GOOS == "windows" {
 		// Windows renames over a file only while nobody has it open.
-		old.Close()
+		_ = old.Close()
 	}
 	if err := Write(path, []byte("new"), 0o600); err != nil {
 		t.Fatal(err)

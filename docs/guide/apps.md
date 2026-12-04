@@ -59,6 +59,10 @@ The **Home** screen shows how many devices are online alongside two switches:
 - **Everywhere** (globe icon): Turns syncing away from home on or off. While **Sync** is off,
   **Everywhere** waits until you turn **Sync** back on.
 
+On iPhone and iPad the two switches are called **At home** (Wi-Fi icon) and **Away from home**
+(globe), and when something stops syncing, **Why it does not sync** appears under them and
+explains what to do.
+
 Under the header, **Home** shows any group notices, the latest copy received (with a **Copy**
 button to put it back on your clipboard), and your group's devices as tiles or a list. Each
 device tile shows its online status both as a dot and as text on its details page.
@@ -171,12 +175,17 @@ Basic settings appear first on the **Settings** screen:
   (Simplified), Spanish, Russian, Arabic, Swahili, Hebrew, and Hindi. Arabic and Hebrew lay out
   the interface right to left.
 - **Notifications:** Turn individual switches on or off for devices joining or leaving, admin
-  changes, freezes, main-device changes, and hub connection problems. On iPhone and Android,
-  **Notify me when the app is closed** (off until you turn it on) enables sealed push notices
+  changes, freezes, main-device changes, and hub connection problems (on iPhone, under
+  **Advanced settings**, **Notify me when**). On Android, **Notify me when the app is closed**,
+  and on iPhone **Push notifications**, off until you turn it on, enables sealed push notices
   that wake the phone without revealing your copies; the switch says what Apple or Google and
-  the project's push service learn.
+  the project's push service learn. On iPhone, **Notification settings in iOS** opens the
+  system's settings for the app's sounds and banners.
 - **Recovery key** (on the main device) or **Move the group to this phone** (on other phones).
 - **Leave the group:** Deletes this phone's keys and group data while keeping your preferences.
+  If this phone is the main device and other devices remain, it asks again and names them, then
+  removes them all and leaves. Devices that are on learn it at once; devices that are off keep
+  the group until you leave it on each one.
 - **About and error details:** Tap the **Version** row seven times to reveal **Show error
   details**, which displays the underlying cause beneath short error messages when reporting a
   problem. On Android (full release APK), **About** also includes update checks and automatic
@@ -185,9 +194,10 @@ Basic settings appear first on the **Settings** screen:
 Turn on **Advanced settings** to access:
 
 - **Why it does not sync:** Explains in plain words why this device is not syncing and what to do
-  next.
+  next (on iPhone and iPad it is on **Home** instead, while something is wrong).
 - **Away from home** and **Blind relay:** Shows tunnel status and lets the main device configure
-  a blind relay for groups without a hub ([Away from home](away-from-home.md)).
+  a blind relay for groups without a hub ([Away from home](away-from-home.md)). On iPhone they
+  sit behind their own switch, **Relay and forwarder**.
 - **Group** (admins only): Set **Copy lifetime** (1 minute to 1 hour; 5 minutes by default),
   **Secret lifetime** (5 seconds to 1 minute; 60 seconds by default), and **Admin keys** (the
   group's key level, on the main device).
@@ -216,7 +226,12 @@ and never hold your clipboard. Each watch app displays:
 
 - How many devices are online and the device list (organized by your phone's collections)
 - Recent group events
-- Your phone's **Sync** (house) and **Everywhere** (globe) switches
+- Your phone's **Sync** (house) and **Everywhere** (globe) switches, called **At home** and
+  **Away from home** on Apple Watch
+
+On Apple Watch every device opens its card, where the iPhone's admin and hub actions (make it an
+admin or a hub, or take that back) ask your iPhone to do them; open CBB on the iPhone if it says
+so.
 
 ## Desktop apps
 
@@ -242,7 +257,9 @@ Both desktop apps provide:
 - **Remote paste on macOS:** The Mac app acts as the remote paste receiver while open, once you
   grant it Accessibility permission in **System Settings > Privacy & Security > Accessibility**.
 - **Settings:** Appearance, all eleven themes, eight languages, **Open at sign-in**, **Advanced
-  settings** (including **Why it does not sync**), and **Show error details** (seven clicks on
-  the version).
+  settings** (on the tray app including **Why it does not sync**), and **Show error details**
+  (seven clicks on the version). The Mac app shows **Why it does not sync** in its window while
+  something is wrong, and its menu bar and window use the **At home** and **Away from home**
+  switches.
 
 When something does not work as expected, see [Troubleshooting](troubleshooting.md).

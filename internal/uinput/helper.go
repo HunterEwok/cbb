@@ -71,7 +71,7 @@ const maxConns = 8
 func (h *Helper) Serve(ctx context.Context, ln *net.UnixListener) error {
 	go func() {
 		<-ctx.Done()
-		ln.Close()
+		_ = ln.Close()
 	}()
 	slots := make(chan struct{}, maxConns)
 	for {
@@ -89,20 +89,20 @@ func (h *Helper) Serve(ctx context.Context, ln *net.UnixListener) error {
 				h.serve(c)
 			}()
 		default:
-			c.Close()
+			_ = c.Close()
 		}
 	}
 }
 
 func (h *Helper) serve(c *net.UnixConn) {
-	defer c.Close()
-	c.SetDeadline(time.Now().Add(5 * time.Second))
+	defer func() { _ = c.Close() }()
+	_ = c.SetDeadline(time.Now().Add(5 * time.Second))
 	line, err := bufio.NewReader(io.LimitReader(c, maxLine)).ReadString('\n')
 	if err != nil {
 		return
 	}
 	req, grant, _ := strings.Cut(strings.TrimSpace(line), " ")
-	answer := func(s string) { fmt.Fprintln(c, s) }
+	answer := func(s string) { _, _ = fmt.Fprintln(c, s) }
 	keys, ok := requests[req]
 	if !ok {
 		answer("error the keys helper presses paste or enter, not " + strconv.Quote(req))
@@ -196,8 +196,8 @@ func AskService(uid uint32, req, grant string) string {
 	if err != nil {
 		return "the keys helper cannot reach the service: " + err.Error()
 	}
-	defer c.Close()
-	c.SetDeadline(time.Now().Add(5 * time.Second))
+	defer func() { _ = c.Close() }()
+	_ = c.SetDeadline(time.Now().Add(5 * time.Second))
 	_, err = c.Do(&control.Message{Header: control.Header{Op: control.OpKeys, Name: req, Value: strconv.FormatUint(uint64(uid), 10), Keys: grant}})
 	if err != nil {
 		return err.Error()
@@ -214,8 +214,8 @@ func Ask(ctx context.Context, socket, req, grant string) error {
 	if err != nil {
 		return fmt.Errorf("the keys helper: %w", err)
 	}
-	defer c.Close()
-	c.SetDeadline(time.Now().Add(5 * time.Second))
+	defer func() { _ = c.Close() }()
+	_ = c.SetDeadline(time.Now().Add(5 * time.Second))
 	if _, err := fmt.Fprintln(c, req, grant); err != nil {
 		return fmt.Errorf("the keys helper: %w", err)
 	}

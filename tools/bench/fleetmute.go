@@ -97,7 +97,7 @@ func syncOffHere(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 	}) != nil {
 		return
 	}
-	r.Do("fleet/M8-restart", func() error {
+	r.Case("fleet/M8-restart", func() error {
 		if err := f.stop(ctx, b); err != nil {
 			return err
 		}
@@ -106,13 +106,13 @@ func syncOffHere(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		}
 		return eventually(ctx, 20*time.Second, func() error { return succeeds(ctx, b, "cbb status", "", "Sync is off") })
 	})
-	r.Do("fleet/M8-sync-on", func() error {
+	r.Case("fleet/M8-sync-on", func() error {
 		if err := succeeds(ctx, b, "cbb sync on", "", "Sync is on"); err != nil {
 			return err
 		}
 		return syncs(ctx, g, a, b, "after cbb sync on", timeout)
 	})
-	r.Do("fleet/M8-for", func() error {
+	r.Case("fleet/M8-for", func() error {
 		if err := succeeds(ctx, b, "cbb sync off -for 8s", "", "Sync is off until"); err != nil {
 			return err
 		}
@@ -182,7 +182,7 @@ func muteByAdmin(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 	}) != nil {
 		return
 	}
-	r.Do("fleet/M9-own-user", func() error {
+	r.Case("fleet/M9-own-user", func() error {
 		// cbb unmute on b ends only its own pause, not the admin's mute.
 		if _, err := Run(ctx, b, "cbb unmute", ""); err != nil {
 			var re *RunError
@@ -193,7 +193,7 @@ func muteByAdmin(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		return silent("after its own cbb unmute")
 	})
 	fails(ctx, r, "fleet/M9-not-admin", b, errorCase{cmd: "cbb mute -on " + rootID, want: []string{"only an admin mutes a device"}})
-	r.Do("fleet/M9-other-admin", func() error {
+	r.Case("fleet/M9-other-admin", func() error {
 		if err := succeeds(ctx, admin, "cbb unmute -on "+bID, "", "is no longer muted"); err != nil {
 			return err
 		}
@@ -202,7 +202,7 @@ func muteByAdmin(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		}
 		return syncs(ctx, g, b, root, "after the other admin unmuted it", timeout)
 	})
-	r.Do("fleet/M9-for", func() error {
+	r.Case("fleet/M9-for", func() error {
 		if err := succeeds(ctx, root, "cbb mute -on "+bID+" -for 15s", "", "is muted until"); err != nil {
 			return err
 		}
@@ -215,7 +215,7 @@ func muteByAdmin(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 			return syncs(ctx, g, b, root, "after the mute's time ran out", 10*time.Second)
 		})
 	})
-	r.Do("fleet/M9-offline", func() error {
+	r.Case("fleet/M9-offline", func() error {
 		// The mute is a command to the device: one that cannot be reached
 		// is refused with why, and stays as it was when it is back.
 		for _, d := range []*Device{root, admin} {
@@ -223,14 +223,14 @@ func muteByAdmin(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 				return err
 			}
 		}
-		defer heal(ctx, root, admin, b)
+		defer func() { _ = heal(ctx, root, admin, b) }()
 		if err := gone(ctx, root, b.Name, timeout); err != nil {
 			return err
 		}
 		out, err := Run(ctx, root, "cbb mute -on "+bID, "")
 		var re *RunError
 		if !errors.As(err, &re) {
-			return fmt.Errorf("a mute of a device that cannot be reached was not refused: %q, %v", strings.TrimSpace(out), err)
+			return fmt.Errorf("a mute of a device that cannot be reached was not refused: %q, %w", strings.TrimSpace(out), err)
 		}
 		if !strings.Contains(re.Output, "did not answer in time") {
 			return fmt.Errorf("refused with %q, not because the device did not answer", strings.TrimSpace(re.Output))
@@ -243,7 +243,7 @@ func muteByAdmin(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		}
 		return mutedRow(ctx, []*Device{root, admin, b}, b.Name, false, timeout)
 	})
-	r.Do("fleet/M9-last-counts", func() error {
+	r.Case("fleet/M9-last-counts", func() error {
 		// Two admins one after the other, before either's record has
 		// reached the other: the later command stands everywhere, even when
 		// it shortens the mute.
@@ -288,8 +288,8 @@ func lifetimes(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 			return succeeds(ctx, d, "cbb ttl", "", want)
 		})
 	}
-	r.Do(p+"default", func() error { return shows(b, "A copy lives 5m in the group and a secret 1m") })
-	r.Do("fleet/M10-ttl", func() error {
+	r.Case(p+"default", func() error { return shows(b, "A copy lives 5m in the group and a secret 1m") })
+	r.Case("fleet/M10-ttl", func() error {
 		want := "A copy lives 2m in the group and a secret 5s"
 		if err := succeeds(ctx, root, "cbb ttl 2m 5s", "", want); err != nil {
 			return err
@@ -309,7 +309,7 @@ func lifetimes(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		if err := cut(ctx, root, b); err != nil {
 			return err
 		}
-		defer heal(ctx, root, b)
+		defer func() { _ = heal(ctx, root, b) }()
 		// Only once the connection is gone: a copy sent into one that
 		// stalls arrives with the age it had when it was sent.
 		if err := gone(ctx, b, root.Name, timeout); err != nil {
@@ -331,8 +331,8 @@ func lifetimes(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		}
 		return syncs(ctx, g, root, b, "after the late secret", timeout)
 	}
-	r.Do("fleet/M10-window", func() error { return late("past its lifetime", false) })
-	r.Do(p+"back", func() error {
+	r.Case("fleet/M10-window", func() error { return late("past its lifetime", false) })
+	r.Case(p+"back", func() error {
 		want := "A copy lives 2m in the group and a secret 1m"
 		if err := succeeds(ctx, root, "cbb ttl - 1m", "", want); err != nil {
 			return err

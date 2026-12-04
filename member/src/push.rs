@@ -107,7 +107,7 @@ fn read_frame(s: &mut impl Read) -> Result<Vec<u8>> {
     let mut h = [0u8; 4];
     read_all(s, &mut h)?;
     let n = frame::length(h, MAX_FRAME)
-        .map_err(|r| Error::msg(format!("the push service sent a bad frame ({})", r.name())))?;
+        .map_err(|r| Error::msg(cbb_core::en!("the push service sent a bad frame ({})", r.name())))?;
     let mut f = vec![0u8; n + 4];
     f[..4].copy_from_slice(&h);
     read_all(s, &mut f[4..])?;
@@ -123,23 +123,23 @@ impl Client {
         let cert = key.cert()?;
         let clock: cbb_core::tls::Clock = Arc::new(crate::forward::SystemClock);
         let cfg = cbb_core::tls::pinned_client(vec![cert], key, vec![pin], push::ALPN, &clock)?;
-        let tcp =
-            TcpStream::connect_timeout(&addr, TIMEOUT.min(ANSWER_WITHIN)).context("cannot reach the push service")?;
+        let tcp = TcpStream::connect_timeout(&addr, TIMEOUT.min(ANSWER_WITHIN))
+            .context(cbb_core::en!("cannot reach the push service"))?;
         let conn = ClientConnection::new(Arc::new(cfg), cbb_core::tls::server_name(None))
-            .context("cannot start TLS to the push service")?;
+            .context(cbb_core::en!("cannot start TLS to the push service"))?;
         let mut tls = StreamOwned::new(conn, Timed { sock: tcp, until });
         while tls.conn.is_handshaking() {
-            tls.conn.complete_io(&mut tls.sock).context("TLS to the push service failed")?;
+            tls.conn.complete_io(&mut tls.sock).context(cbb_core::en!("TLS to the push service failed"))?;
         }
         let face = credentials
             .iter()
             .filter_map(|c| cbb_core::blind::credential::Credential::read(c).ok())
             .find(|c| c.kind == cbb_core::blind::credential::TYPE_HUBS)
             .map(|c| c.group)
-            .ok_or_else(|| Error::msg("the face's hubs' credential is missing"))?;
+            .ok_or_else(|| Error::msg(cbb_core::en!("the face's hubs' credential is missing")))?;
         let hello = push::hello(credentials)
-            .map_err(|r| Error::msg(format!("a credential is not in the profile ({})", r.name())))?;
-        tls.write_all(&hello).and_then(|()| tls.flush()).context("cannot write to the push service")?;
+            .map_err(|r| Error::msg(cbb_core::en!("a credential is not in the profile ({})", r.name())))?;
+        tls.write_all(&hello).and_then(|()| tls.flush()).context(cbb_core::en!("cannot write to the push service"))?;
         let f = read_frame(&mut tls)?;
         let m = frame::read(&f, MAX_FRAME).map_err(|r| Error::msg(r.name()))?;
         match m.t {
@@ -149,9 +149,9 @@ impl Client {
             }
             push::T_ERROR => {
                 let why = m.map.get(2).and_then(cbb_core::format::Value::as_text).unwrap_or("refused");
-                Err(Error::msg(format!("the push service refused: {why}")))
+                Err(Error::msg(cbb_core::en!("the push service refused: {}", why)))
             }
-            _ => Err(Error::msg("the push service answered something else")),
+            _ => Err(Error::msg(cbb_core::en!("the push service answered something else"))),
         }
     }
 
@@ -166,22 +166,25 @@ impl Client {
         let n = self.next;
         self.next = if n >= u64::from(u32::MAX) { 1 } else { n + 1 };
         s.n = n;
-        let f = s.write().ok_or_else(|| Error::msg("the send is not one the push service reads"))?;
-        self.tls.write_all(&f).and_then(|()| self.tls.flush()).context("cannot write to the push service")?;
+        let f = s.write().ok_or_else(|| Error::msg(cbb_core::en!("the send is not one the push service reads")))?;
+        self.tls
+            .write_all(&f)
+            .and_then(|()| self.tls.flush())
+            .context(cbb_core::en!("cannot write to the push service"))?;
         loop {
             let f = read_frame(&mut self.tls)?;
             let m = frame::read(&f, MAX_FRAME).map_err(|r| Error::msg(r.name()))?;
             match m.t {
                 push::T_SENT => {
                     let sent = push::Sent::read(&m.map)
-                        .map_err(|r| Error::msg(format!("the push service sent a bad answer ({})", r.name())))?;
+                        .map_err(|r| Error::msg(cbb_core::en!("the push service sent a bad answer ({})", r.name())))?;
                     if sent.n == n {
                         return Ok(sent);
                     }
                 }
                 push::T_ERROR => {
                     let why = m.map.get(2).and_then(cbb_core::format::Value::as_text).unwrap_or("refused");
-                    return Err(Error::msg(format!("the push service refused: {why}")));
+                    return Err(Error::msg(cbb_core::en!("the push service refused: {}", why)));
                 }
                 _ => {}
             }

@@ -543,7 +543,7 @@ func check(root string, strict bool, warn io.Writer) error {
 			if strict {
 				problems = append(problems, w)
 			} else {
-				fmt.Fprintln(warn, "warning:", w)
+				_, _ = fmt.Fprintln(warn, "warning:", w)
 			}
 		}
 		for _, text := range sortedKeys(tr.missing) {

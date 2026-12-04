@@ -30,14 +30,14 @@ func fileKeys(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		return
 	}
 	root, m := ds[0], ds[1]
-	r.Do(p+"new-warns", func() error {
+	r.Case(p+"new-warns", func() error {
 		return succeeds(ctx, root, "cbb new", "", "Its root key is a file here: guard this computer")
 	})
-	r.Do(p+"join", func() error {
+	r.Case(p+"join", func() error {
 		_, err := pairOne(ctx, root, m)
 		return err
 	})
-	r.Do(p+"status-marks", func() error {
+	r.Case(p+"status-marks", func() error {
 		return eventually(ctx, 20*time.Second, func() error {
 			for _, d := range ds {
 				row, err := statusRow(ctx, root, d.Name)
@@ -52,7 +52,7 @@ func fileKeys(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		})
 	})
 	fails(ctx, r, p+"admin-refused", root, errorCase{cmd: "cbb admin " + m.Name, want: []string{"keeps its keys in a file", "-allow-file-key"}})
-	r.Do(p+"admin-allowed", func() error {
+	r.Case(p+"admin-allowed", func() error {
 		out, err := Run(ctx, root, "cbb admin -allow-file-key "+m.Name, "")
 		if err != nil {
 			return err
@@ -64,7 +64,7 @@ func fileKeys(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		}
 		return nil
 	})
-	r.Do(p+"admin-marked", func() error {
+	r.Case(p+"admin-marked", func() error {
 		return eventually(ctx, 20*time.Second, func() error {
 			row, err := statusRow(ctx, root, m.Name)
 			if err == nil && (!strings.Contains(row, "admin") || !strings.Contains(row, "in a file")) {

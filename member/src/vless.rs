@@ -96,12 +96,15 @@ impl Client {
     /// sent until the tunnel sends its first packet.
     pub fn start(offer: &Value, log: Arc<dyn Fn(&str) + Send + Sync>) -> Result<Client> {
         let link = Link::from_offer(offer)?;
-        let endpoint: SocketAddr =
-            link.endpoint.parse().map_err(|_| Error::msg(format!("{:?} is not an address", link.endpoint)))?;
+        let endpoint: SocketAddr = link
+            .endpoint
+            .parse()
+            .map_err(|_| Error::msg(cbb_core::en!("{} is not an address", format!("{:?}", link.endpoint))))?;
         let tls = Arc::new(tls_config()?);
-        let udp = UdpSocket::bind("127.0.0.1:0").context("cannot open the local port of the way over VLESS")?;
-        udp.set_read_timeout(Some(POLL)).context("cannot open the local port of the way over VLESS")?;
-        let addr = udp.local_addr().context("cannot open the local port of the way over VLESS")?;
+        let udp = UdpSocket::bind("127.0.0.1:0")
+            .context(cbb_core::en!("cannot open the local port of the way over VLESS"))?;
+        udp.set_read_timeout(Some(POLL)).context(cbb_core::en!("cannot open the local port of the way over VLESS"))?;
+        let addr = udp.local_addr().context(cbb_core::en!("cannot open the local port of the way over VLESS"))?;
         let header = cv::request_header(&link.id);
         let out = Out::Udp { udp, peer: Mutex::new(None) };
         let ctx = Arc::new(Ctx { link, endpoint, tls, header, out, stop: Arc::new(AtomicBool::new(false)), log });
@@ -147,8 +150,10 @@ impl Stream {
         let mut link = link.clone();
         link.path = cv::registration_path(&link.path).to_string();
         link.id = cv::REGISTRATION_ID;
-        let endpoint: SocketAddr =
-            link.endpoint.parse().map_err(|_| Error::msg(format!("{:?} is not an address", link.endpoint)))?;
+        let endpoint: SocketAddr = link
+            .endpoint
+            .parse()
+            .map_err(|_| Error::msg(cbb_core::en!("{} is not an address", format!("{:?}", link.endpoint))))?;
         let tls = Arc::new(tls_config()?);
         let what = "cannot open the local port of the stream over VLESS";
         let ln = std::net::TcpListener::bind("127.0.0.1:0").context(what)?;
@@ -251,9 +256,9 @@ fn tls_config() -> Result<ClientConfig> {
         }
         None => {
             let p = ROOTS.iter().map(std::path::Path::new).find(|p| p.exists()).ok_or_else(|| {
-                Error::msg(
-                    "the system has no CA certificates for the way over VLESS; install them or set SSL_CERT_FILE",
-                )
+                Error::msg(cbb_core::en!(
+                    "the system has no CA certificates for the way over VLESS; install them or set SSL_CERT_FILE"
+                ))
             })?;
             (p.to_path_buf(), read_roots(p)?)
         }
@@ -271,11 +276,11 @@ fn tls_config() -> Result<ClientConfig> {
         roots.add_parsable_certificates(extra);
     }
     if roots.is_empty() {
-        return Err(Error::msg(format!("{} has no CA certificates", path.display())));
+        return Err(Error::msg(cbb_core::en!("{} has no CA certificates", path.display())));
     }
     let mut config = ClientConfig::builder_with_provider(Arc::new(cbb_core::tls::web::provider()))
         .with_protocol_versions(&[&rustls::version::TLS13])
-        .context("cannot set up the TLS of the way over VLESS")?
+        .context(cbb_core::en!("cannot set up the TLS of the way over VLESS"))?
         .with_root_certificates(roots)
         .with_no_client_auth();
     config.alpn_protocols = vec![b"http/1.1".to_vec()];
@@ -283,7 +288,7 @@ fn tls_config() -> Result<ClientConfig> {
 }
 
 fn read_roots(path: &std::path::Path) -> Result<Vec<CertificateDer<'static>>> {
-    let certs = CertificateDer::pem_file_iter(path).context(format!("cannot read {}", path.display()))?;
+    let certs = CertificateDer::pem_file_iter(path).context(cbb_core::en!("cannot read {}", path.display()))?;
     // A bundle may hold an entry rustls cannot read; the rest still count.
     Ok(certs.filter_map(|c| c.ok()).collect())
 }
@@ -331,11 +336,11 @@ fn connect(ctx: &Ctx) -> Result<Tls> {
     tcp.set_read_timeout(Some(TIMEOUT)).context(what())?;
     tcp.set_write_timeout(Some(TIMEOUT)).context(what())?;
     let name = ServerName::try_from(ctx.link.server_name.clone())
-        .map_err(|_| Error::msg(format!("{:?} is not a server name", ctx.link.server_name)))?;
+        .map_err(|_| Error::msg(cbb_core::en!("{} is not a server name", format!("{:?}", ctx.link.server_name))))?;
     let conn = ClientConnection::new(ctx.tls.clone(), name).context(what())?;
     let mut tls = StreamOwned::new(conn, tcp);
     while tls.conn.is_handshaking() {
-        tls.conn.complete_io(&mut tls.sock).context(format!("the TLS with {} fails", ctx.link.server_name))?;
+        tls.conn.complete_io(&mut tls.sock).context(cbb_core::en!("the TLS with {} fails", ctx.link.server_name))?;
     }
     tls.sock.set_read_timeout(Some(POLL)).context(what())?;
     Ok(tls)
@@ -350,14 +355,14 @@ fn read_head(ctx: &Ctx, tls: &mut Tls, buf: &mut Vec<u8>, deadline: Option<Insta
             return Ok(h);
         }
         match tls.read(&mut chunk) {
-            Ok(0) => return Err(Error::msg("the forwarder's site closed the connection")),
+            Ok(0) => return Err(Error::msg(cbb_core::en!("the forwarder's site closed the connection"))),
             Ok(n) => buf.extend_from_slice(&chunk[..n]),
             Err(e) if timed_out(&e) => {
                 if ctx.stop.load(Ordering::SeqCst) || deadline.is_some_and(|d| Instant::now() > d) {
-                    return Err(Error::msg("the forwarder's site does not answer"));
+                    return Err(Error::msg(cbb_core::en!("the forwarder's site does not answer")));
                 }
             }
-            Err(e) => return Err(Error::with("the connection to the forwarder's site fails", e)),
+            Err(e) => return Err(Error::with(cbb_core::en!("the connection to the forwarder's site fails"), e)),
         }
     }
 }
@@ -387,18 +392,18 @@ fn read_answer(ctx: &Ctx, tls: &mut Tls) -> Result<cv::Head> {
             Body::Close => body.append(&mut data),
         }
         if body.len() > 64 << 10 {
-            return Err(Error::msg("the forwarder's site answers an upload at length"));
+            return Err(Error::msg(cbb_core::en!("the forwarder's site answers an upload at length")));
         }
         match tls.read(&mut chunk) {
             Ok(0) if head.body == Body::Close => return Ok(head),
-            Ok(0) => return Err(Error::msg("the forwarder's site closed the connection")),
+            Ok(0) => return Err(Error::msg(cbb_core::en!("the forwarder's site closed the connection"))),
             Ok(n) => data.extend_from_slice(&chunk[..n]),
             Err(e) if timed_out(&e) => {
                 if ctx.stop.load(Ordering::SeqCst) || Instant::now() > deadline {
-                    return Err(Error::msg("the forwarder's site does not answer"));
+                    return Err(Error::msg(cbb_core::en!("the forwarder's site does not answer")));
                 }
             }
-            Err(e) => return Err(Error::with("the connection to the forwarder's site fails", e)),
+            Err(e) => return Err(Error::with(cbb_core::en!("the connection to the forwarder's site fails"), e)),
         }
     }
 }
@@ -443,7 +448,7 @@ impl Session {
     /// request header before its packets.
     fn send(&mut self, ctx: &Ctx, queue: &mut VecDeque<Vec<u8>>) -> Result<()> {
         if self.ended.load(Ordering::SeqCst) {
-            return Err(Error::msg("the forwarder ended the session"));
+            return Err(Error::msg(cbb_core::en!("the forwarder ended the session")));
         }
         let mut body = if self.seq == 0 { ctx.header.clone() } else { Vec::new() };
         if let Out::Stream(_) = ctx.out {
@@ -479,7 +484,7 @@ impl Session {
         let sent = tls.write_all(req.as_bytes()).and_then(|_| tls.write_all(&body)).and_then(|_| tls.flush());
         if let Err(e) = sent {
             self.post = None;
-            return Err(Error::with("cannot upload to the forwarder's site", e));
+            return Err(Error::with(cbb_core::en!("cannot upload to the forwarder's site"), e));
         }
         let head = match read_answer(ctx, tls) {
             Ok(h) => h,
@@ -490,7 +495,7 @@ impl Session {
         };
         if head.status != 200 {
             self.post = None;
-            return Err(Error::msg(format!("the forwarder's site answers an upload with {}", head.status)));
+            return Err(Error::msg(cbb_core::en!("the forwarder's site answers an upload with {}", head.status)));
         }
         if head.close {
             self.post = None;
@@ -516,11 +521,11 @@ fn download(ctx: &Ctx, id: &str, ended: &AtomicBool) -> Result<()> {
     let req = cv::request(&ctx.link, id, None, 0, padding());
     tls.write_all(req.as_bytes())
         .and_then(|_| tls.flush())
-        .context("cannot ask the forwarder's site for the download")?;
+        .context(cbb_core::en!("cannot ask the forwarder's site for the download"))?;
     let mut buf = Vec::new();
     let head = read_head(ctx, &mut tls, &mut buf, Some(Instant::now() + TIMEOUT))?;
     if head.status != 200 {
-        return Err(Error::msg(format!("the forwarder's site answers the download with {}", head.status)));
+        return Err(Error::msg(cbb_core::en!("the forwarder's site answers the download with {}", head.status)));
     }
     let mut chunked = Chunked::default();
     let mut down = if let Out::Stream(_) = ctx.out { Down::stream() } else { Down::default() };
@@ -559,22 +564,22 @@ fn download(ctx: &Ctx, id: &str, ended: &AtomicBool) -> Result<()> {
                 Out::Stream(t) => {
                     let mut w = t;
                     for pkt in packets {
-                        w.write_all(&pkt).context("the stream over VLESS cannot pass its bytes on")?;
+                        w.write_all(&pkt).context(cbb_core::en!("the stream over VLESS cannot pass its bytes on"))?;
                     }
                 }
             }
             if chunked.done() || left == 0 {
-                return Err(Error::msg("the forwarder ended the download"));
+                return Err(Error::msg(cbb_core::en!("the forwarder ended the download")));
             }
         }
         if ctx.stop.load(Ordering::SeqCst) || ended.load(Ordering::SeqCst) {
             return Ok(());
         }
         match tls.read(&mut chunk) {
-            Ok(0) => return Err(Error::msg("the forwarder ended the download")),
+            Ok(0) => return Err(Error::msg(cbb_core::en!("the forwarder ended the download"))),
             Ok(n) => data.extend_from_slice(&chunk[..n]),
             Err(e) if timed_out(&e) => {}
-            Err(e) => return Err(Error::with("the download from the forwarder's site fails", e)),
+            Err(e) => return Err(Error::with(cbb_core::en!("the download from the forwarder's site fails"), e)),
         }
     }
 }

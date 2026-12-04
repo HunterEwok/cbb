@@ -175,8 +175,48 @@ impl State {
             rights: Some(d.rights),
             key: api::KeyLevel::KeyHardware as i32,
             self_: d.id == self.me().id,
+            actions: self.actions(d),
             ..Default::default()
         }
+    }
+
+    /// What this device may do to d, by the rules the real engine's list
+    /// carries (`roster::actions` of the member).
+    fn actions(&self, d: &Dev) -> Vec<String> {
+        let me = self.me();
+        let (root, admin) = (me.root, !me.frozen && (me.root || me.admin));
+        let this = d.id == me.id;
+        let computer = d.kind == api::DeviceKind::Computer;
+        let mut out: Vec<&str> = Vec::new();
+        if admin {
+            out.push("rename");
+        }
+        if !this && admin && !d.root && (!d.admin || root) {
+            out.push("remove");
+        }
+        if this || admin {
+            out.push("mute");
+        }
+        if admin && computer && !d.frozen {
+            out.push(if d.rights.relay { "stop_hub" } else { "make_hub" });
+        }
+        if root && !this && !d.root {
+            if d.admin {
+                out.push("take_admin");
+            } else if !d.frozen {
+                out.push("make_admin");
+            }
+        }
+        if admin && !this && !d.root {
+            if d.frozen {
+                if root {
+                    out.push("thaw");
+                }
+            } else if d.admin {
+                out.push("freeze");
+            }
+        }
+        out.into_iter().map(str::to_string).collect()
     }
 
     fn snapshot(&self) -> api::GroupSnapshotResult {
@@ -646,7 +686,12 @@ impl Fake {
         } else {
             (api::CommandStatus::FailedToReach, "the device is offline".into())
         };
-        Ok(R::CommandSend(api::CommandSendResult { device: Some(d.r()), status: status as i32, reason }))
+        Ok(R::CommandSend(api::CommandSendResult {
+            device: Some(d.r()),
+            status: status as i32,
+            reason,
+            why: String::new(),
+        }))
     }
 
     fn clip(&self, op: Op) -> Answer {
@@ -718,20 +763,21 @@ impl Fake {
                 st.in_group()?;
                 R::Done(api::Done {})
             }
-            Op::GroupLeave(_) => {
+            Op::GroupLeave(l) => {
                 st.in_group()?;
-                if st.me().root && st.devices.len() > 1 {
-                    return Err(error::refused(
-                        "group/root_leaves",
-                        "The main device cannot leave while other devices are in the group.",
-                    ));
+                let others: Vec<String> =
+                    if st.me().root { st.devices[1..].iter().map(|d| d.name.clone()).collect() } else { Vec::new() };
+                if !others.is_empty() && !l.remove_all {
+                    return Err(error::root_leaves(&others));
                 }
+                // The fake's other devices are always connected: each takes
+                // its removal.
                 st.in_group = false;
                 st.devices.truncate(1);
                 st.devices[0].root = false;
                 st.devices[0].admin = false;
                 st.current = None;
-                R::Done(api::Done {})
+                R::GroupLeave(api::GroupLeaveResult { removed: others.clone(), reached: others })
             }
             Op::GroupLifetimes(l) => {
                 st.admin()?;
@@ -785,6 +831,16 @@ impl Fake {
                 st.devices[i].admin = true;
                 changed = true;
                 R::AdminsMake(api::AdminsMakeResult { device: Some(st.devices[i].r()) })
+            }
+            Op::AdminsTake(a) => {
+                st.root()?;
+                let i = st.other(&a.device)?;
+                if !st.devices[i].admin {
+                    return Err(error::refused("rights/take_admin", "This device is no admin."));
+                }
+                st.devices[i].admin = false;
+                changed = true;
+                R::AdminsTake(api::AdminsTakeResult { device: Some(st.devices[i].r()) })
             }
             Op::AdminsFreeze(a) => {
                 st.admin()?;
@@ -952,6 +1008,7 @@ impl Engine for Fake {
             | Op::MembersRights(_)
             | Op::MembersSecrets(_)
             | Op::AdminsMake(_)
+            | Op::AdminsTake(_)
             | Op::AdminsFreeze(_)
             | Op::AdminsThaw(_)
             | Op::AdminsResolve(_)) => self.group(op),

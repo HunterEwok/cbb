@@ -219,14 +219,14 @@ pub fn container(tag: &str, card: &[u8], object: &[u8; LEN]) -> crate::error::Re
     use crate::certs::{oid, tagged};
     use p256::ecdsa::signature::Signer as _;
     if !is_tag(tag) {
-        return Err(crate::error::Error::msg("not a group's tag"));
+        return Err(crate::error::Error::msg(crate::en!("not a group's tag")));
     }
     if point(card).is_none() {
         return Err(crate::error::Error::msg(Reason::CardKey.message()));
     }
     let ext = crate::certs::seq(&[&oid(&extension_oid()), &tagged(0x04, &tagged(0x04, object))]);
     let throwaway = p256::ecdsa::SigningKey::from_bytes(&crate::bytes::random_bytes::<32>().into())
-        .map_err(|_| crate::error::Error::msg("no throwaway key"))?;
+        .map_err(|_| crate::error::Error::msg(crate::en!("no throwaway key")))?;
     let cn = alloc::format!("{CN_PREFIX}{tag}");
     crate::certs::self_signed_cert(&cn, card, &ext, &mut |tbs| {
         let sig: p256::ecdsa::Signature = throwaway.sign(tbs);

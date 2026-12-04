@@ -5,8 +5,10 @@ import CBBModel
 import SwiftUI
 
 /// One device beside the devices: a summary of what it is and where it
-/// stands, then what an admin Mac may do with it, each confirmed with
-/// macOS's prompt (docs/apps.md, The Mac app).
+/// stands, then the actions this Mac may take on it now, as the service
+/// lists them (Device.actions), each confirmed with macOS's prompt; a
+/// paired action turns into its opposite once taken, and an action that
+/// can never be taken is not shown (docs/apps.md, "The reference apps").
 struct DeviceDetail: View {
     let id: String
     let close: () -> Void
@@ -14,6 +16,7 @@ struct DeviceDetail: View {
     @Environment(\.palette) private var palette
     @State private var removing = false
     @State private var promoting = false
+    @State private var demoting = false
     @State private var freezing = false
     @State private var thawing = false
     @State private var hubbing = false
@@ -29,6 +32,7 @@ struct DeviceDetail: View {
     @State private var forwarderAddress = ""
     @State private var forwarderKey = ""
     @State private var more = false
+    @State private var copied = false
 
     private var device: Device? { model.devices.first { $0.id == id } }
 
@@ -37,8 +41,7 @@ struct DeviceDetail: View {
             if let d = device {
                 VStack(alignment: .leading, spacing: Tokens.spacingLarge) {
                     header(d)
-                    syncCard(d)
-                    iconRow(d)
+                    muteCard(d)
                     DisclosureGroup(isExpanded: $more) { summary(d) } label: { Text("More") }
                     actions(d)
                     if advanced { hubSettings(d) }
@@ -65,6 +68,11 @@ struct DeviceDetail: View {
                 Text("It can then add and remove devices with cbb pair and cbb remove. Its key is a file on the computer, so do this only for a computer you keep safe.")
             }
         }
+        .confirmationDialog(Text("Remove admin rights from \(device?.name ?? "")?"), isPresented: $demoting) {
+            Button(role: .destructive) { Task { await model.takeAdmin(id) } } label: { Text("Remove admin rights") }
+        } message: {
+            Text("It stays in the group and syncs as before, but no longer adds or removes devices. To make it an admin again later, pair it again.")
+        }
         .confirmationDialog(Text("Make \(device?.name ?? "") a hub?"), isPresented: $hubbing) {
             // A hub that reads the copies is an admin, whose keys the
             // group's key level checks; one that only passes them on is no
@@ -86,8 +94,8 @@ struct DeviceDetail: View {
                     + Text("A hub that reads the copies is an admin. A hub that only passes them on cannot read them: they are sealed to your other devices only, so its keys need no hardware.")
             }
         }
-        .confirmationDialog(Text("Stop \(device?.name ?? "") being the hub?"), isPresented: $unhubbing) {
-            Button(role: .destructive) { if let d = device { Task { await model.stopHub(d) } } } label: { Text("Stop being the hub") }
+        .confirmationDialog(Text("Stop \(device?.name ?? "") being a hub?"), isPresented: $unhubbing) {
+            Button(role: .destructive) { if let d = device { Task { await model.stopHub(d) } } } label: { Text("Stop being a hub") }
         } message: {
             if let d = device, model.otherHub(than: d) {
                 Text("Your devices away from home then go through the group's next hub.")
@@ -114,7 +122,7 @@ struct DeviceDetail: View {
         }
     }
 
-    /// Its icon, name and whether it is online, its badges and, in one
+    /// Its icon, name and whether it is online, its marks and, in one
     /// line, its system and CBB's version.
     private func header(_ d: Device) -> some View {
         HStack(alignment: .top, spacing: Tokens.spacingMedium) {
@@ -125,16 +133,7 @@ struct DeviceDetail: View {
                     OnlineDot(online: d.online || d.isSelf)
                         .accessibilityLabel(d.online || d.isSelf ? Text("online") : Text("offline"))
                 }
-                let badges = Self.badges(d)
-                if !badges.isEmpty {
-                    HStack(spacing: 4) {
-                        ForEach(badges, id: \.self) { b in
-                            Text(verbatim: b).font(.caption.weight(.medium))
-                                .padding(.horizontal, 6).padding(.vertical, 2)
-                                .background(palette.soft, in: Capsule())
-                        }
-                    }
-                }
+                DeviceChips(device: d)
                 let line = [d.systemWithVersion, d.version.map { "CBB " + $0 }, Self.keys(d)].compactMap { $0 }
                     .joined(separator: " · ")
                 if !line.isEmpty {
@@ -160,80 +159,121 @@ struct DeviceDetail: View {
         }
     }
 
-    static func badges(_ d: Device) -> [String] {
-        var out: [String] = []
-        if d.isSelf { out.append(String(localized: "This Mac")) }
-        if d.root { out.append(String(localized: "main device")) } else if d.admin { out.append(String(localized: "admin")) }
-        if d.hub { out.append(String(localized: "hub")) }
-        if d.frozen { out.append(String(localized: "frozen")) }
-        return out
-    }
-
-    /// The house: this Mac's own sync, or, on an admin, another computer's
-    /// that is online; the phones refuse.
-    @ViewBuilder private func syncCard(_ d: Device) -> some View {
-        if d.isSelf || d.mode != nil {
-            let on = d.isSelf ? !model.syncOff : d.mode != "own"
-            let mayTurn = d.isSelf || (model.isAdmin && d.online && d.isMember)
-            Toggle(isOn: Binding(get: { on }, set: { new in Task { await model.setSync(new, on: d.isSelf ? nil : d.id) } })) {
-                Label { Text("Sync") } icon: { Image(systemName: on ? "house.fill" : "house") }
+    /// The mute, on an admin, for another device: muted, until when and
+    /// the way back; otherwise how long to mute it for, as Slack pauses
+    /// its notifications. This Mac's own sync is the window's At home
+    /// switch, not a mute.
+    @ViewBuilder private func muteCard(_ d: Device) -> some View {
+        if !d.isSelf, d.may("mute") || d.may("unmute") {
+            Group {
+                if model.shownMuted(d) {
+                    HStack(spacing: Tokens.spacingSmall) {
+                        Label {
+                            if let until = MuteTime.until(MacModel.date(ms: d.mutedUntilMS)) {
+                                Text("Muted until \(until)")
+                            } else {
+                                Text("Muted")
+                            }
+                        } icon: { Image(systemName: "speaker.slash.fill") }
+                            .foregroundStyle(palette.danger)
+                            .lineLimit(1)
+                        Spacer(minLength: Tokens.spacingSmall)
+                        Button { Task { await model.unmute(d.id) } } label: { Text("Unmute") }
+                            .fixedSize()
+                    }
+                } else if d.online {
+                    Menu {
+                        ForEach(MuteTime.allCases) { t in
+                            Button { Task { await model.mute(d.id, forMS: t.ms()) } } label: { Text(t.title) }
+                        }
+                    } label: {
+                        Label { Text("Mute") } icon: { Image(systemName: "speaker.slash") }
+                    }
+                    .menuStyle(.borderlessButton)
+                    .fixedSize()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .help(Text("Its copies then reach no device of the group; it still takes theirs."))
+                } else {
+                    // Temporarily out of reach: grey, with why.
+                    VStack(alignment: .leading, spacing: 2) {
+                        Label { Text("Mute") } icon: { Image(systemName: "speaker.slash") }
+                        Text("It is offline: mute it once it is online.").font(.footnote)
+                    }
+                    .foregroundStyle(palette.textDim)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityElement(children: .combine)
+                }
             }
-            .toggleStyle(.switch)
-            .disabled(!mayTurn || model.busy)
             .padding(Tokens.spacingMedium)
             .glassTile(.card)
+            .disabled(model.busy)
         }
     }
 
-    /// The row of icons: mute or unmute, on an admin.
-    @ViewBuilder private func iconRow(_ d: Device) -> some View {
-        if model.isAdmin, d.muted || d.online || d.isSelf {
-            HStack {
-                muteLine(d)
-                    .padding(.vertical, 4)
-                    .glassTile(.card)
-                    .disabled(model.busy)
-            }
-        }
-    }
-
-    /// What the group knows of it, a row each.
+    /// What the group knows of it, a row each, one fact a row, on one
+    /// line: a long value is cut in the middle and shown whole on the
+    /// pointer's help.
     private func summary(_ d: Device) -> some View {
         VStack(spacing: 0) {
             row(Text("Type"), Text(d.kind.title))
+            line
+            row(Text("Role"), Text(d.roleTitle))
             if let mac = d.mac {
                 line
-                row(Text("MAC address"), Text(verbatim: mac).monospaced())
+                row(Text("MAC address"), Text(verbatim: mac).monospaced(), help: mac)
             } else if d.kind == .phone || d.kind == .tablet {
                 line
                 row(Text("MAC address"), Text("hidden by the system").foregroundStyle(palette.textDim))
             }
-            line
-            row(Text("Role"), Text(d.roleTitle))
             if d.forwardOnly {
                 line
                 row(Text("Copies"), Text("Passes them on, reads none"))
-            }
-            if d.muted {
-                line
-                row(Text("Copies"), MacModel.date(ms: d.mutedUntilMS).map { Text("Muted until \($0.formatted(date: .abbreviated, time: .shortened))") } ?? Text("Muted until an admin unmutes it"))
-            }
-            if let standing = d.standing {
-                line
-                row(Text("In the group"), Text(standing))
             }
             if d.hub {
                 line
                 row(Text("Away from home"), model.status?.away?.hubDevice == d.id ? Text("The group's hub, in use now") : Text("The group's hub"))
             }
-            if !d.online, d.lastSeenMS > 0 {
+            if !d.online, !d.isSelf, d.lastSeenMS > 0 {
                 line
                 row(Text("Last seen"), Text(Date(timeIntervalSince1970: Double(d.lastSeenMS) / 1000), style: .relative))
             }
             line
-            row(Text("Device ID"), Text(verbatim: d.id).monospaced())
+            deviceID(d)
         }
         .glassTile(.card)
+    }
+
+    /// The device ID on one line, cut in the middle: the pointer shows it
+    /// whole, a click copies it.
+    private func deviceID(_ d: Device) -> some View {
+        Button {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(d.id, forType: .string)
+            copied = true
+            Task {
+                try? await Task.sleep(for: .seconds(1.5))
+                copied = false
+            }
+        } label: {
+            HStack(spacing: Tokens.spacingSmall) {
+                Text("Device ID").foregroundStyle(palette.textDim).fixedSize()
+                Spacer(minLength: Tokens.spacingSmall)
+                if copied {
+                    Label { Text("Copied") } icon: { Image(systemName: "checkmark") }.foregroundStyle(palette.accent).fixedSize()
+                } else {
+                    Text(verbatim: d.id).monospaced().lineLimit(1).truncationMode(.middle)
+                    Image(systemName: "doc.on.doc").foregroundStyle(palette.textDim).accessibilityHidden(true)
+                }
+            }
+            .padding(.horizontal, Tokens.spacingMedium)
+            .frame(minHeight: 36)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(Text(verbatim: d.id))
+        .accessibilityLabel(Text("Device ID"))
+        .accessibilityValue(Text(verbatim: d.id))
+        .accessibilityHint(Text("Copies it"))
     }
 
     private var line: some View { Divider().overlay(palette.line) }
@@ -255,15 +295,22 @@ struct DeviceDetail: View {
                 }
                 .disabled(model.hubTunnel == .plain)
                 line
-                row(Text("Forwarder"), away.forwarder.map { Text(verbatim: $0.endpoint).monospaced() } ?? Text("none"))
+                if let f = away.forwarder, f.project {
+                    ProjectServer(title: Text("Forwarder"), address: f.endpoint)
+                } else {
+                    // Another forwarder, by the address it was set with.
+                    row(Text("Forwarder"), away.forwarder.map { Text(verbatim: $0.endpoint).monospaced() } ?? Text("none"))
+                }
                 if away.forwarder?.entriesStale == true {
                     Label {
                         Text("The list of the project's entry points is out of date, and the forwarder does not answer on the ways this Mac knows. Update CBB on a computer of the group, or import a new list there with cbb global entries import; the group passes it on.")
                     } icon: { Image(systemName: "exclamationmark.triangle") }
                         .font(.footnote)
                 }
-                Link(destination: URL(string: "https://cbb.tools/?p=terms.html")!) { Text("Terms of the project's servers") }
-                    .font(.footnote)
+                if away.forwarder?.project == true {
+                    Link(destination: URL(string: "https://cbb.tools/?p=terms.html")!) { Text("Terms of the project's servers") }
+                        .font(.footnote)
+                }
                 action("arrow.triangle.swap", "Change the forwarder…") {
                     (forwarderAddress, forwarderKey) = ("", "")
                     changingForwarder = true
@@ -306,147 +353,88 @@ struct DeviceDetail: View {
         !d.isSelf && !d.admin && !d.root && !d.frozen && d.can("hub") && !d.rootless
     }
 
-    private func row(_ label: Text, _ value: Text) -> some View {
-        HStack {
-            label.foregroundStyle(palette.textDim)
-            Spacer()
-            value.multilineTextAlignment(.trailing).lineLimit(2)
+    private func row(_ label: Text, _ value: Text, help: String? = nil) -> some View {
+        HStack(spacing: Tokens.spacingSmall) {
+            label.foregroundStyle(palette.textDim).fixedSize()
+            Spacer(minLength: Tokens.spacingSmall)
+            value.lineLimit(1).truncationMode(.middle)
         }
         .padding(.horizontal, Tokens.spacingMedium)
         .frame(minHeight: 36)
+        .help(help.map { Text(verbatim: $0) } ?? Text(verbatim: ""))
         .accessibilityElement(children: .combine)
     }
 
-    /// What this Mac may do with it: nothing unless it is an admin.
+    /// The actions this Mac may take on it now, as the service lists them:
+    /// a paired action shows its opposite once taken (Make it an admin and
+    /// Remove admin rights, Make it a hub and Stop being a hub), the
+    /// dangerous ones last and red. A device that is temporarily out of
+    /// reach shows its action grey, with why.
     @ViewBuilder private func actions(_ d: Device) -> some View {
-        if !model.isAdmin {
-            Text("This Mac is no admin of the group: the phone or an admin computer adds and removes devices.")
+        let rows = actionRows(d)
+        if !model.isAdmin, !d.isSelf {
+            Text("This device is no admin of the group: the main device or an admin adds and removes devices.")
                 .font(.footnote).foregroundStyle(palette.textDim)
-            if d.isSelf {
-                VStack(alignment: .leading, spacing: 0) {
-                    if showsHubLine(d) {
-                        hubLine(d)
-                        line
-                    }
-                    leaveAction
-                }
-                .glassTile(.card)
-                .disabled(model.busy)
-            }
-        } else {
+        }
+        if !rows.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
-                action("pencil", "Rename") {
-                    newName = d.name
-                    renaming = true
-                }
-                if d.frozen, model.isRoot {
-                    line
-                    action("snowflake", "Unfreeze") { thawing = true }
-                }
-                if !d.isSelf, d.admin, !d.root, !d.frozen, d.isMember {
-                    line
-                    action("snowflake", "Freeze", danger: true) { freezing = true }
-                }
-                // A phone joins as a member, and the root makes it an admin
-                // here as a computer, with the admin key its hello offers.
-                if model.isRoot, !d.admin, !d.frozen, d.can("admin") || d.role == .phone {
-                    line
-                    action("star", "Make it an admin") { promoting = true }
-                }
-                if showsHubLine(d) {
-                    line
-                    hubLine(d)
-                }
-                if !d.isSelf {
-                    line
-                    action("xmark.circle", "Remove", danger: true) { removing = true }
-                } else {
-                    line
-                    leaveAction
+                ForEach(Array(rows.enumerated()), id: \.offset) { i, r in
+                    if i > 0 { line }
+                    r
                 }
             }
             .glassTile(.card)
             .disabled(model.busy)
-            if let message = model.message {
-                Text(verbatim: message).font(.callout).foregroundStyle(palette.textDim).textSelection(.enabled)
-            }
+        }
+        if model.isAdmin, let message = model.message {
+            Text(verbatim: message).font(.callout).foregroundStyle(palette.textDim).textSelection(.enabled)
         }
     }
 
-    /// An admin mutes any device for the whole group, for a time or until
-    /// an admin unmutes it, or ends its mute (docs/design.md, "Muting a
-    /// device").
-    @ViewBuilder private func muteLine(_ d: Device) -> some View {
-        if d.muted {
-            action("speaker.wave.2", "Unmute") { Task { await model.unmute(d.id) } }
-        } else {
-            Menu {
-                ForEach(PauseTime.allCases) { t in
-                    Button { Task { await model.mute(d.id, forMS: t.ms) } } label: { t == .ever ? Text("Until an admin unmutes it") : Text(t.title) }
-                }
-            } label: {
-                Label { Text("Mute") } icon: { Image(systemName: "speaker.slash") }
-                    .foregroundStyle(palette.danger)
-            }
-            .menuStyle(.borderlessButton)
-            .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
-            .padding(.horizontal, Tokens.spacingMedium)
-            .help(Text("Its copies then reach no device of the group; it still takes theirs."))
+    private func actionRows(_ d: Device) -> [AnyView] {
+        var rows: [AnyView] = []
+        if d.may("rename") {
+            rows.append(AnyView(action("pencil", "Rename") {
+                newName = d.name
+                renaming = true
+            }))
         }
+        if d.may("make_admin") {
+            rows.append(AnyView(action("star", "Make it an admin") { promoting = true }))
+        } else if d.may("take_admin") {
+            rows.append(AnyView(action("star.slash", "Remove admin rights", danger: true) { demoting = true }))
+        }
+        if d.may("stop_hub") {
+            rows.append(AnyView(action("antenna.radiowaves.left.and.right.slash", "Stop being a hub", danger: true) { unhubbing = true }))
+        } else if d.may("make_hub") {
+            rows.append(AnyView(action("antenna.radiowaves.left.and.right", "Make it a hub") { hubbing = true }))
+        } else if d.isMember, d.frozen, model.isAdmin, d.can("hub") {
+            rows.append(AnyView(unavailable("antenna.radiowaves.left.and.right", "Make it a hub", why: "It is frozen: the main device unfreezes it first.")))
+        }
+        if d.may("thaw") {
+            rows.append(AnyView(action("snowflake", "Unfreeze") { thawing = true }))
+        } else if d.may("freeze") {
+            rows.append(AnyView(action("snowflake", "Freeze", danger: true) { freezing = true }))
+        }
+        if d.isSelf {
+            rows.append(AnyView(leaveAction))
+        } else if d.may("remove") {
+            rows.append(AnyView(action("xmark.circle", "Remove", danger: true) { removing = true }))
+        }
+        return rows
     }
 
-    /// Whether the hub's line shows: always for a hub, otherwise only with
-    /// the advanced settings on.
-    private func showsHubLine(_ d: Device) -> Bool {
-        advanced || (d.isSelf ? model.status?.away?.hub == true : d.hub)
-    }
-
-    /// Whether it is a hub, and, with the advanced settings on, what this
-    /// Mac may do about it, or why a device can never be a hub.
-    @ViewBuilder private func hubLine(_ d: Device) -> some View {
-        if d.isSelf ? model.status?.away?.hub == true : d.hub {
-            Label { Text("This is the group's hub") } icon: { Image(systemName: "antenna.radiowaves.left.and.right") }
-                .foregroundStyle(palette.text)
-                .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
-                .padding(.horizontal, Tokens.spacingMedium)
-            if model.isAdmin || d.isSelf {
-                line
-                action("antenna.radiowaves.left.and.right.slash", "Stop being the hub", danger: true) { unhubbing = true }
-            }
-        } else if let why = noHub(d) {
-            VStack(alignment: .leading, spacing: 2) {
-                Label { Text("Make it a hub") } icon: { Image(systemName: "antenna.radiowaves.left.and.right") }
-                Text(why).font(.footnote)
-            }
-            .foregroundStyle(palette.textDim)
-            .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
-            .padding(.horizontal, Tokens.spacingMedium)
-            .padding(.vertical, 6)
-            .accessibilityElement(children: .combine)
-        } else {
-            action("antenna.radiowaves.left.and.right", "Make it a hub") { hubbing = true }
+    /// An action that cannot be taken now, grey, with why.
+    private func unavailable(_ symbol: String, _ title: LocalizedStringKey, why: LocalizedStringKey) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Label(title, systemImage: symbol)
+            Text(why).font(.footnote)
         }
-    }
-
-    /// Why d cannot be a hub, nil when it can: never a phone (D-134),
-    /// never a member without the cap hub, a watch or a computer without root, and a
-    /// computer only as the root or an admin with the hub power. Another
-    /// computer turns sync away from home on itself, and is told so.
-    private func noHub(_ d: Device) -> LocalizedStringKey? {
-        switch d.role {
-        case .phone: return "A phone is never a hub."
-        case .watch: return "A watch is never a hub."
-        default: break
-        }
-        if !d.can("hub") { return "This device is never a hub." }
-        if d.rootless { return "It runs without administrator rights, so it is never a hub." }
-        if d.frozen { return "It is frozen: the main device unfreezes it first." }
-        // A hub that reads the copies is the root or an admin; an admin
-        // makes any other computer a hub that only passes them on.
-        if d.isSelf, !d.mayHub || d.forwardOnly { return "Only the group's main device or an admin is a hub: the main device makes this Mac an admin first." }
-        if !d.isSelf, !model.isAdmin { return "Only an admin makes another device a hub." }
-        if !d.isSelf, !d.mayHub || d.forwardOnly, !mayPassOn(d) { return "Only the group's main device or an admin is a hub: make it an admin first." }
-        return nil
+        .foregroundStyle(palette.textDim)
+        .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
+        .padding(.horizontal, Tokens.spacingMedium)
+        .padding(.vertical, 6)
+        .accessibilityElement(children: .combine)
     }
 
     /// This Mac leaves its group; the root only when it is alone, which
@@ -465,5 +453,36 @@ struct DeviceDetail: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// One of the project's own servers, named rather than shown by its
+/// address: a seal, its name and a line on what it does with the traffic.
+/// The address stays in the pointer's help.
+struct ProjectServer: View {
+    let title: Text
+    let address: String
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        HStack(alignment: .top, spacing: Tokens.spacingSmall) {
+            Image(systemName: "checkmark.seal.fill")
+                .font(.title2)
+                .foregroundStyle(palette.accent)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                title.font(.footnote).foregroundStyle(palette.textDim)
+                Text(verbatim: "cbb.tools").font(.headline)
+                Text("The project's own server. We are glad to carry your devices' traffic: it stays sealed end to end, and the server cannot read your copies.")
+                    .font(.footnote)
+                    .foregroundStyle(palette.textDim)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(Tokens.spacingSmall)
+        .background(palette.soft, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .help(Text(verbatim: address))
+        .accessibilityElement(children: .combine)
     }
 }

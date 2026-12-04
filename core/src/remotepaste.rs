@@ -82,7 +82,7 @@ fn csi_len(s: &[char]) -> usize {
 pub fn to_paste(text: &str) -> Result<String> {
     let t = clean(text);
     if t.is_empty() {
-        return Err(Error::msg("nothing to paste: the text is empty or only control characters"));
+        return Err(Error::msg(crate::en!("nothing to paste: the text is empty or only control characters")));
     }
     Ok(t)
 }

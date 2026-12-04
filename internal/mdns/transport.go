@@ -90,7 +90,7 @@ func Preopen() error {
 			continue
 		}
 		f, err := pc.(*net.UDPConn).File()
-		pc.Close()
+		_ = pc.Close()
 		if err != nil {
 			errs = append(errs, err)
 			continue
@@ -155,7 +155,7 @@ func listen(logf func(string, ...any), only func(string) bool) (*udp, error) {
 	} else {
 		c := ipv4.NewPacketConn(pc)
 		if err := setup4(c); err != nil {
-			pc.Close()
+			_ = pc.Close()
 			errs = append(errs, err)
 		} else {
 			u.c4 = c
@@ -166,7 +166,7 @@ func listen(logf func(string, ...any), only func(string) bool) (*udp, error) {
 	} else {
 		c := ipv6.NewPacketConn(pc)
 		if err := setup6(c); err != nil {
-			pc.Close()
+			_ = pc.Close()
 			errs = append(errs, err)
 		} else {
 			u.c6 = c
@@ -417,12 +417,12 @@ func (u *udp) close() error {
 	if u.shared {
 		for i := range u.joined4 {
 			if ifi, err := net.InterfaceByIndex(i); err == nil {
-				u.c4.LeaveGroup(ifi, &net.UDPAddr{IP: group4.Addr().AsSlice()})
+				_ = u.c4.LeaveGroup(ifi, &net.UDPAddr{IP: group4.Addr().AsSlice()})
 			}
 		}
 		for i := range u.joined6 {
 			if ifi, err := net.InterfaceByIndex(i); err == nil {
-				u.c6.LeaveGroup(ifi, &net.UDPAddr{IP: group6.Addr().AsSlice()})
+				_ = u.c6.LeaveGroup(ifi, &net.UDPAddr{IP: group6.Addr().AsSlice()})
 			}
 		}
 	}

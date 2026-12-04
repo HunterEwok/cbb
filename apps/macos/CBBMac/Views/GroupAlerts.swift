@@ -115,6 +115,10 @@ struct GroupNotices: View {
                         Label { Text(verbatim: s.text).fixedSize(horizontal: false, vertical: true) } icon: { Image(systemName: "info.circle") }
                             .foregroundStyle(palette.text)
                         Spacer()
+                        if s.notice.kind == "refused", Refusals.lift(s.notice.args["why"] ?? "") != nil {
+                            Button { Task { await model.lift(why: s.notice.args["why"] ?? "", notice: s.notice.id) } } label: { Text("Allow") }
+                                .disabled(model.busy)
+                        }
                         if s.notice.dismissable {
                             Button { Task { await model.dismiss(s.notice) } } label: { Text("Hide") }
                                 .disabled(model.busy)
@@ -153,6 +157,8 @@ struct GroupNotices: View {
             return String(localized: "The frozen admin \(device) holds removals back: unfreeze it or remove it.")
         case "checkpoint_stuck":
             return String(localized: "The main device's records wait for records no device has passed on.")
+        case "refused":
+            return Refusals.text(n, names: names)
         case "returned_after_removal":
             return String(localized: "\(device) was removed before the main device changed, and counts again now: remove it again if it should not be in the group.")
         default:

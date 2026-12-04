@@ -267,6 +267,12 @@ public nonisolated struct Cbb_Api_V1_CommandSendResult: Sendable {
   /// rule (it stays in the target's log).
   public var reason: String = String()
 
+  /// For a refusal, the word of the message catalogue (cbb_core::wire::why,
+  /// docs/reference/errors.md, "Refused commands"), from which the app gives
+  /// its own advice and keeps the reason for the log and the details; empty
+  /// when the target gave none, and the app shows the reason.
+  public var why: String = String()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -774,7 +780,7 @@ nonisolated extension Cbb_Api_V1_CommandSend.Relay: SwiftProtobuf.Message, Swift
 
 nonisolated extension Cbb_Api_V1_CommandSendResult: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CommandSendResult"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}device\0\u{1}status\0\u{1}reason\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}device\0\u{1}status\0\u{1}reason\0\u{1}why\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -785,6 +791,7 @@ nonisolated extension Cbb_Api_V1_CommandSendResult: SwiftProtobuf.Message, Swift
       case 1: try { try decoder.decodeSingularMessageField(value: &self._device) }()
       case 2: try { try decoder.decodeSingularEnumField(value: &self.status) }()
       case 3: try { try decoder.decodeSingularStringField(value: &self.reason) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.why) }()
       default: break
       }
     }
@@ -804,6 +811,9 @@ nonisolated extension Cbb_Api_V1_CommandSendResult: SwiftProtobuf.Message, Swift
     if !self.reason.isEmpty {
       try visitor.visitSingularStringField(value: self.reason, fieldNumber: 3)
     }
+    if !self.why.isEmpty {
+      try visitor.visitSingularStringField(value: self.why, fieldNumber: 4)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -811,6 +821,7 @@ nonisolated extension Cbb_Api_V1_CommandSendResult: SwiftProtobuf.Message, Swift
     if lhs._device != rhs._device {return false}
     if lhs.status != rhs.status {return false}
     if lhs.reason != rhs.reason {return false}
+    if lhs.why != rhs.why {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

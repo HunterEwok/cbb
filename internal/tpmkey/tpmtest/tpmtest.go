@@ -44,19 +44,19 @@ func Start(t testing.TB) {
 		}
 		exited := make(chan struct{})
 		go func() {
-			cmd.Wait()
+			_ = cmd.Wait()
 			close(exited)
 		}()
 		addr := fmt.Sprintf("127.0.0.1:%d", port)
 		if listening(addr, exited) {
 			t.Cleanup(func() {
-				cmd.Process.Kill()
+				_ = cmd.Process.Kill()
 				<-exited
 			})
 			t.Setenv("CBB_TPM_SIMULATOR", addr)
 			return
 		}
-		cmd.Process.Kill()
+		_ = cmd.Process.Kill()
 		<-exited
 		if try == 10 {
 			t.Fatalf("swtpm does not listen on %s", addr)
@@ -74,7 +74,7 @@ func listening(addr string, exited <-chan struct{}) bool {
 		case <-time.After(50 * time.Millisecond):
 		}
 		if l, err := net.Listen("tcp", addr); err == nil {
-			l.Close() // nobody listens there yet
+			_ = l.Close() // nobody listens there yet
 			continue
 		}
 		// Somebody does; it is swtpm if it is still running.
@@ -100,9 +100,9 @@ func freePorts(t testing.TB) int {
 			continue
 		}
 		b, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", p+1))
-		a.Close()
+		_ = a.Close()
 		if err == nil {
-			b.Close()
+			_ = b.Close()
 			return p
 		}
 	}

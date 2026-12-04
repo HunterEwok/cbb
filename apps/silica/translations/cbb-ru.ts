@@ -7,6 +7,10 @@
 <context>
     <name>App</name>
     <message>
+        <source>Left the group. These devices were not connected and keep the group until each one leaves it: %1.</source>
+        <translation>Вы вышли из группы. Эти устройства не были на связи и сохраняют группу, пока каждое из них не выйдет из неё: %1.</translation>
+    </message>
+    <message>
         <source>The clipboard holds no text.</source>
         <translation>В буфере обмена нет текста.</translation>
     </message>
@@ -493,6 +497,42 @@
 <context>
     <name>Errors</name>
     <message>
+        <source>%1 cannot be made a hub yet. On it, turn on Away from home, or allow it: Settings, Advanced, Can be made a hub.</source>
+        <translation>%1 пока нельзя сделать хабом. Включите на нём «Вне дома» или разрешите это: Настройки, Расширенные, Можно сделать хабом.</translation>
+    </message>
+    <message>
+        <source>%1 did not answer in time. Try again.</source>
+        <translation>%1 не ответил вовремя. Попробуйте снова.</translation>
+    </message>
+    <message>
+        <source>%1 does not have this command.</source>
+        <translation>У %1 нет такой команды.</translation>
+    </message>
+    <message>
+        <source>%1 does not take Enter or line breaks. Send one line, or allow Enter there: Settings, Advanced, Paste from other devices.</source>
+        <translation>%1 не принимает Enter и переводы строк. Отправьте одну строку или разрешите Enter там: Настройки, Расширенные, Вставка с других устройств.</translation>
+    </message>
+    <message>
+        <source>%1 has no such quick action.</source>
+        <translation>На %1 нет такого быстрого действия.</translation>
+    </message>
+    <message>
+        <source>%1 is locked, or no one is at it. Unlock it and try again.</source>
+        <translation>%1 заблокирован или за ним никого нет. Разблокируйте его и попробуйте снова.</translation>
+    </message>
+    <message>
+        <source>%1 refused it.</source>
+        <translation>%1 отказался это выполнить.</translation>
+    </message>
+    <message>
+        <source>%1 runs this quick action only for devices whose keys are in hardware.</source>
+        <translation>%1 выполняет это быстрое действие только для устройств, чьи ключи хранятся в оборудовании.</translation>
+    </message>
+    <message>
+        <source>%1 runs this quick action only for other devices.</source>
+        <translation>%1 выполняет это быстрое действие только для других устройств.</translation>
+    </message>
+    <message>
         <source>Adding a device needs the admin PIN.</source>
         <translation>Чтобы добавить устройство, нужен PIN администратора.</translation>
     </message>
@@ -513,6 +553,14 @@
         <translation>YubiKey не подключён. Подключите его к порту USB-C и попробуйте снова.</translation>
     </message>
     <message>
+        <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
+        <translation>На %1 сейчас нечему вставить: никто не вошёл в систему или CBB там не запущен.</translation>
+    </message>
+    <message>
+        <source>Only a text console is open on %1, and pasting into consoles is off there.</source>
+        <translation>На %1 открыта только текстовая консоль, а вставка в консоли там выключена.</translation>
+    </message>
+    <message>
         <source>Only an admin makes an invitation: an admin phone here, or cbb invite on an admin computer.</source>
         <translation>Приглашение делает только администратор: телефон-администратор здесь или cbb invite на компьютере-администраторе.</translation>
     </message>
@@ -523,6 +571,18 @@
     <message>
         <source>Only an admin of the group changes its devices.</source>
         <translation>Менять устройства группы может только её администратор.</translation>
+    </message>
+    <message>
+        <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
+        <translation>Откройте приложение CBB на %1. На Mac также разрешите его в Системных настройках, раздел «Конфиденциальность и безопасность», «Универсальный доступ».</translation>
+    </message>
+    <message>
+        <source>Remote paste is off on %1. Turn it on there: Settings, Advanced, Paste from other devices.</source>
+        <translation>На %1 выключена удалённая вставка. Включите её там: Настройки, Расширенные, Вставка с других устройств.</translation>
+    </message>
+    <message>
+        <source>Secrets are paused in the group until the main device decides.</source>
+        <translation>Секреты в группе приостановлены, пока главное устройство не решит.</translation>
     </message>
     <message>
         <source>Seven wrong PINs locked the admin key for good; the phone stays in the group as a member.</source>
@@ -549,6 +609,10 @@
         <translation>Приложение не может использовать ключ управления этого YubiKey. Используйте распечатанный лист.</translation>
     </message>
     <message>
+        <source>The device</source>
+        <translation>Устройство</translation>
+    </message>
+    <message>
         <source>The device did not paste.</source>
         <translation>Устройство не вставило текст.</translation>
     </message>
@@ -559,6 +623,14 @@
     <message>
         <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
         <translation>Хаб группы не ответил. Проверьте, что приглашение ещё действует и хаб включён, и попробуйте снова.</translation>
+    </message>
+    <message>
+        <source>The images or files did not reach %1. Try again.</source>
+        <translation>Изображения или файлы не дошли до %1. Попробуйте снова.</translation>
+    </message>
+    <message>
+        <source>The main device must make %1 a hub first.</source>
+        <translation>Сначала главное устройство должно сделать %1 хабом.</translation>
     </message>
     <message>
         <source>The phone could not delete its key.</source>
@@ -671,6 +743,14 @@
     <message>
         <source>This phone's admin key predates the admin PIN. Leave the group and join it again.</source>
         <translation>Ключ администратора на этом телефоне старше PIN администратора. Выйдите из группы и вступите в неё снова.</translation>
+    </message>
+    <message>
+        <source>This quick action is off on %1. Its user turns it on there with sudo cbb action enable.</source>
+        <translation>На %1 это быстрое действие выключено. Его пользователь включает его там командой sudo cbb action enable.</translation>
+    </message>
+    <message>
+        <source>Too many at once for %1. Wait a moment and try again.</source>
+        <translation>Для %1 слишком много сразу. Подождите немного и попробуйте снова.</translation>
     </message>
     <message>
         <source>Two YubiKeys are plugged in. Leave only one and try again.</source>
@@ -996,6 +1076,21 @@
     <message>
         <source>Visible for %1 s</source>
         <translation>Виден ещё %1 с</translation>
+    </message>
+</context>
+<context>
+    <name>LeaveDialog</name>
+    <message>
+        <source>Remove all and leave</source>
+        <translation>Удалить все и выйти</translation>
+    </message>
+    <message>
+        <source>Remove every device and leave?</source>
+        <translation>Удалить все устройства и выйти?</translation>
+    </message>
+    <message>
+        <source>This device is the group's main device, so leaving removes every other device first: %1. Devices that are on and connected learn it now and stop syncing. Devices that are off keep the group until each one leaves it. Nothing undoes this.</source>
+        <translation>Это устройство — главное устройство группы, поэтому при выходе оно сначала удаляет все остальные устройства: %1. Устройства, которые включены и на связи, узнают об этом сразу и перестают синхронизироваться. Выключенные устройства сохраняют группу, пока каждое из них не выйдет из неё. Это нельзя отменить.</translation>
     </message>
 </context>
 <context>

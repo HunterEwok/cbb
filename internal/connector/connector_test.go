@@ -88,7 +88,7 @@ func startService(t *testing.T) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { os.RemoveAll(dir) })
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
 	socket := filepath.Join(dir, "c.sock")
 	cmd := exec.Command(bin, "-state", dir, "-socket", socket, "service", "-name", "pi", "-no-mdns", "-no-listen")
 	cmd.Stdout, cmd.Stderr = os.Stderr, os.Stderr
@@ -96,13 +96,13 @@ func startService(t *testing.T) string {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		cmd.Process.Signal(os.Interrupt)
+		_ = cmd.Process.Signal(os.Interrupt)
 		done := make(chan struct{})
-		go func() { cmd.Wait(); close(done) }()
+		go func() { _ = cmd.Wait(); close(done) }()
 		select {
 		case <-done:
 		case <-time.After(5 * time.Second):
-			cmd.Process.Kill()
+			_ = cmd.Process.Kill()
 			<-done
 		}
 	})
@@ -112,7 +112,7 @@ func startService(t *testing.T) string {
 	var c *control.Client
 	for {
 		if u, err := control.Dial(socket); err == nil {
-			u.Close()
+			_ = u.Close()
 			if c, err = control.DialAt(socket, control.OpNew); err == nil {
 				break
 			}
@@ -125,13 +125,13 @@ func startService(t *testing.T) string {
 	if _, err := c.Do(&control.Message{Header: control.Header{Op: control.OpNew}}); err != nil {
 		t.Fatal(err)
 	}
-	c.Close()
+	_ = c.Close()
 	// The service starts in its new group a moment later; the tests' waits
 	// start once it runs there.
 	for {
 		if c, err := control.Dial(socket); err == nil {
 			m, err := c.Do(&control.Message{Header: control.Header{Op: control.OpStatus}})
-			c.Close()
+			_ = c.Close()
 			if err == nil && m.Status != nil && m.Status.Group != "" {
 				return socket
 			}
@@ -149,7 +149,7 @@ func do(t *testing.T, socket string, h control.Header, payload string) *control.
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	m, err := c.Do(&control.Message{Header: h, Payload: []byte(payload)})
 	if err != nil {
 		t.Fatal(err)
@@ -193,7 +193,7 @@ func paste(t *testing.T, socket string) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	m, err := c.Do(&control.Message{Header: control.Header{Op: control.OpPaste}})
 	if err != nil {
 		return ""
@@ -213,7 +213,12 @@ func runWith(t *testing.T, cfg func(context.Context) Config) {
 	done := make(chan error, 1)
 	c := cfg(ctx)
 	go func() { done <- Run(ctx, c) }()
-	t.Cleanup(func() { cancel(); <-done })
+	t.Cleanup(func() {
+		cancel()
+		if err := <-done; err != nil {
+			t.Errorf("the connector: %v", err)
+		}
+	})
 }
 
 // waits makes the connector tell each wait before a try on the channel it
@@ -346,7 +351,7 @@ func listenFake(t *testing.T, socket string) *fakeService {
 		t.Fatal(err)
 	}
 	f := &fakeService{ln: ln, sessions: make(chan *fakeSession, 8)}
-	t.Cleanup(func() { ln.Close() })
+	t.Cleanup(func() { _ = ln.Close() })
 	go func() {
 		for {
 			c, err := ln.Accept()
@@ -356,10 +361,10 @@ func listenFake(t *testing.T, socket string) *fakeService {
 			r := control.NewReader(c)
 			m, err := r.Read()
 			if err != nil || m.Op != control.OpWatch {
-				c.Close()
+				_ = c.Close()
 				continue
 			}
-			control.Write(c, &control.Message{Header: control.Header{Op: control.OpReply}})
+			_ = control.Write(c, &control.Message{Header: control.Header{Op: control.OpReply}})
 			f.sessions <- &fakeSession{c: c, r: r, watch: m}
 		}
 	}()
@@ -369,7 +374,7 @@ func listenFake(t *testing.T, socket string) *fakeService {
 func (f *fakeService) next(t *testing.T) *fakeSession {
 	t.Helper()
 	s := <-f.sessions
-	t.Cleanup(func() { s.c.Close() })
+	t.Cleanup(func() { _ = s.c.Close() })
 	return s
 }
 
@@ -379,7 +384,7 @@ func socketPath(t *testing.T) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { os.RemoveAll(dir) })
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
 	return filepath.Join(dir, "c.sock")
 }
 
@@ -448,7 +453,7 @@ func TestSecretExpires(t *testing.T) {
 	s.write(t, control.Header{Kind: control.KindSecret, Seq: 6, TTLMS: 300}, "code before a restart")
 	expectWrite(t, b, "code before a restart", true)
 	ft = <-timers
-	s.c.Close()
+	_ = s.c.Close()
 	expectCleared(t, b, ft, true)
 }
 
@@ -471,7 +476,7 @@ func TestReconnect(t *testing.T) {
 	s.write(t, control.Header{Seq: 1}, "first session")
 	expectWrite(t, b, "first session", false)
 	// The service restarts: the connector comes back.
-	s.c.Close()
+	_ = s.c.Close()
 	s = f.next(t)
 	s.write(t, control.Header{Seq: 1}, "second session")
 	expectWrite(t, b, "second session", false)
@@ -501,7 +506,7 @@ func TestRefusedThenWatches(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { ln.Close() })
+	t.Cleanup(func() { _ = ln.Close() })
 	var mu sync.Mutex
 	inGroup := false
 	watching := make(chan struct{}, 1)
@@ -513,20 +518,20 @@ func TestRefusedThenWatches(t *testing.T) {
 			}
 			r := control.NewReader(c)
 			if _, err := r.Read(); err != nil {
-				c.Close()
+				_ = c.Close()
 				continue
 			}
 			mu.Lock()
 			ok := inGroup
 			mu.Unlock()
 			if !ok {
-				control.Write(c, &control.Message{Header: control.Header{Op: control.OpReply, Error: "this device is in no group", Done: true}})
-				c.Close()
+				_ = control.Write(c, &control.Message{Header: control.Header{Op: control.OpReply, Error: "this device is in no group", Done: true}})
+				_ = c.Close()
 				continue
 			}
-			control.Write(c, &control.Message{Header: control.Header{Op: control.OpReply}})
+			_ = control.Write(c, &control.Message{Header: control.Header{Op: control.OpReply}})
 			watching <- struct{}{}
-			t.Cleanup(func() { c.Close() })
+			t.Cleanup(func() { _ = c.Close() })
 			return
 		}
 	}()
@@ -579,7 +584,7 @@ func TestTarget(t *testing.T) {
 	tgt := &fakeTarget{name: "tmux", got: make(chan string, 4)}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
-	go func() { Run(ctx, Config{Socket: socket, Target: tgt, Logf: t.Logf}); close(done) }()
+	go func() { _ = Run(ctx, Config{Socket: socket, Target: tgt, Logf: t.Logf}); close(done) }()
 	t.Cleanup(func() { cancel(); <-done })
 	s := f.next(t)
 	if s.watch.Inject != "tmux" || len(s.watch.Payload) != 0 {

@@ -409,15 +409,15 @@ func awayHub(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	}) != nil {
 		return
 	}
-	r.Do("fleet/W3-watch", func() error { return watchOut(ctx, c1) })
+	r.Case("fleet/W3-watch", func() error { return watchOut(ctx, c1) })
 
 	// The tunnel's cases, with c2's keys and c2 itself off meanwhile.
-	r.Do("fleet/W19-tunnel", func() error {
+	r.Case("fleet/W19-tunnel", func() error {
 		h, err := forgeHostOn(ctx, f, a.away, c2)
 		if err != nil {
 			return err
 		}
-		defer a.start(context.WithoutCancel(ctx), c2)
+		defer func() { _ = a.start(context.WithoutCancel(ctx), c2) }()
 		if err := a.in.reach(ctx, h); err != nil {
 			return err
 		}
@@ -440,11 +440,11 @@ func awayHub(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		}
 		// S5 through the forwarder too.
 		if out, err := forgeTunnel(ctx, h, c2, fwdPublic+":8764", "stranger"); err != nil || !strings.Contains(out, "stranger: no answer") {
-			errs = append(errs, fmt.Errorf("a stranger through the forwarder: %q: %v", out, err))
+			errs = append(errs, fmt.Errorf("a stranger through the forwarder: %q: %w", out, err))
 		}
 		return errors.Join(errs...)
 	})
-	r.Do(p+"c2-back", func() error {
+	r.Case(p+"c2-back", func() error {
 		if err := connected(ctx, c2, wait); err != nil {
 			return err
 		}
@@ -466,7 +466,7 @@ func awayHub(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		return syncs(ctx, a.benchGroup, c1, m, "through the forwarder", 2*timeout)
 	}) == nil {
 		// W31: the forwarder restarts; the hub registers again by itself.
-		r.Do("fleet/W31-forwarder-restarted", func() error {
+		r.Case("fleet/W31-forwarder-restarted", func() error {
 			if _, err := docker(ctx, "restart", "-t", "1", a.fwd.Container); err != nil {
 				return err
 			}
@@ -479,12 +479,12 @@ func awayHub(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 			return syncs(ctx, a.benchGroup, hub, c1, "after the forwarder restarted", 3*timeout)
 		})
 	}
-	r.Do(p+"unblock", func() error { return a.in.unblock(ctx, hubPublic, "udp") })
+	r.Case(p+"unblock", func() error { return a.in.unblock(ctx, hubPublic, "udp") })
 
 	// W11: the hub's address changes. The connected client learns the new
 	// one through the tunnel; the client that was off comes in through the
 	// forwarder and then moves to the new address.
-	r.Do("fleet/W11-new-address", func() error {
+	r.Case("fleet/W11-new-address", func() error {
 		if err := connected(ctx, c1, wait); err != nil {
 			return err
 		}
@@ -511,7 +511,7 @@ func awayHub(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		// With the old address blocked, the sync shows the new one is used.
 		return syncs(ctx, a.benchGroup, hub, c1, "at the new address", 2*timeout)
 	})
-	r.Do("fleet/W11-offline-client", func() error {
+	r.Case("fleet/W11-offline-client", func() error {
 		if err := a.start(ctx, c2); err != nil {
 			return err
 		}
@@ -524,7 +524,7 @@ func awayHub(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		if err := a.in.block(ctx, fwdPublic, ""); err != nil {
 			return err
 		}
-		defer a.in.unblock(ctx, fwdPublic, "")
+		defer func() { _ = a.in.unblock(ctx, fwdPublic, "") }()
 		// Moved to the new address already, or cut off and back there:
 		// either way, after the time a dead link takes to notice, it syncs
 		// directly.
@@ -540,7 +540,7 @@ func awayHub(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		{"fleet/W13-hub-hung", "pause", "unpause"},
 		{"fleet/W13-hub-stopped", "stop", "start"},
 	} {
-		r.Do(how.name, func() error {
+		r.Case(how.name, func() error {
 			if _, err := docker(ctx, how.down, hub.Container); err != nil {
 				return err
 			}
@@ -565,7 +565,7 @@ func awayHub(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	}
 
 	// W31: a wrong key pinned for the forwarder.
-	r.Do("fleet/W31-wrong-key", func() error {
+	r.Case("fleet/W31-wrong-key", func() error {
 		wrong := strings.Repeat("A", 43) + "="
 		if _, err := Run(ctx, hub, a.hubCmd(hubPublic2, wrong), ""); err != nil {
 			var re *RunError
@@ -574,10 +574,10 @@ func awayHub(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 			}
 			return err
 		}
-		defer Run(context.WithoutCancel(ctx), hub, a.hubCmd(hubPublic2, a.fwdKey), "")
+		defer func() { _, _ = Run(context.WithoutCancel(ctx), hub, a.hubCmd(hubPublic2, a.fwdKey), "") }()
 		return globalShows(ctx, hub, "Not registered with the forwarder", wait)
 	})
-	r.Do("fleet/W3-nothing-elsewhere", func() error {
+	r.Case("fleet/W3-nothing-elsewhere", func() error {
 		n, err := outElsewhere(ctx, c1)
 		if err == nil && n > 0 {
 			out, _ := Run(ctx, c1, "iptables -L cbbout -v -x -n", "")
@@ -661,7 +661,7 @@ func hubMoves(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		return
 	}
 	text := "cbb-bench " + a.run + " while the root was off"
-	r.Do("fleet/W14-failover", func() error {
+	r.Case("fleet/W14-failover", func() error {
 		if err := f.stop(ctx, root); err != nil {
 			return err
 		}
@@ -669,7 +669,7 @@ func hubMoves(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		if err := globalShows(ctx, admin, "this device is the hub", 2*time.Minute); err != nil {
 			return err
 		}
-		fmt.Fprintf(r.out, "     W14: %s serves %v after the root stopped\n", admin.Name, time.Since(stopped).Round(time.Second))
+		_, _ = fmt.Fprintf(r.out, "     W14: %s serves %v after the root stopped\n", admin.Name, time.Since(stopped).Round(time.Second))
 		if err := globalShows(ctx, c, "connected to the hub "+adminID, wait); err != nil {
 			return err
 		}
@@ -678,7 +678,7 @@ func hubMoves(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		}
 		return arrives(ctx, admin, text, 2*timeout)
 	})
-	r.Do("fleet/W14-back", func() error {
+	r.Case("fleet/W14-back", func() error {
 		if err := a.f.start(ctx, root); err != nil {
 			return err
 		}
@@ -690,7 +690,7 @@ func hubMoves(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		if err := globalShows(ctx, admin, "stands by as its client", 6*time.Minute); err != nil {
 			return err
 		}
-		fmt.Fprintf(r.out, "     W14: %s gave way %v after the root came back\n", admin.Name, time.Since(started).Round(time.Second))
+		_, _ = fmt.Fprintf(r.out, "     W14: %s gave way %v after the root came back\n", admin.Name, time.Since(started).Round(time.Second))
 		if err := arrives(ctx, root, text, 2*timeout); err != nil {
 			return err
 		}

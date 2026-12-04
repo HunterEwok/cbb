@@ -39,8 +39,9 @@ updates:
         patterns: ["*"]
 
   - package-ecosystem: "gomod"
-    # The tray app (apps/desktop) is a module of its own, for Wails.
-    directories: ["/", "/apps/desktop"]
+    # The tray app (apps/desktop) is a module of its own, for Wails; .github/tools/go holds
+    # the CI tools golangci-lint and gremlins, apart from the product's modules.
+    directories: ["/", "/apps/desktop", "/.github/tools/go"]
     schedule:
       interval: "weekly"
       day: "monday"

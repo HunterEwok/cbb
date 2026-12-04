@@ -20,10 +20,13 @@
 # catalog translates every text with the same number of them.
 #
 # The language is CBB_LANG when it is set (the scripts a script starts get
-# its own so), else the locale's as gettext
-# reads it (LANGUAGE, unless the locale is C, then LC_ALL, LC_MESSAGES,
-# LANG), else on a Mac the first of the user's languages; English when the
-# project has no translation (zh es ru ar sw he hi have one).
+# its own so), else the locale's as gettext reads it (LANGUAGE, unless the
+# locale is C, then LC_ALL, LC_MESSAGES, LANG), else, when the locale is
+# empty, the system's: on a Mac the first of the user's languages, elsewhere
+# the system locale of /etc/locale.conf or /etc/default/locale; English when
+# none is set or the project has no translation (zh es ru ar sw he hi have
+# one). cbb (member/src/l10n.rs) and the Windows installers
+# (windows/l10n.ps1) choose the same way.
 
 # cbb_pick VALUE... prints the language of the first value set: one of the
 # project's or en. A value may be a list (LANGUAGE's ru:en), and C and POSIX
@@ -82,6 +85,22 @@ cbb_lang() {
 			cbb_pick "$cbb_first"
 			return
 		fi
+		# Elsewhere the system locale, which systemd and the distributions
+		# keep in one of these files.
+		for cbb_f in /etc/locale.conf /etc/default/locale; do
+			[ -r "$cbb_f" ] || continue
+			cbb_sys=
+			for cbb_k in LC_ALL LC_MESSAGES LANG; do
+				cbb_sys=$(sed -n "s/^[[:space:]]*$cbb_k=[\"']\{0,1\}\([^\"']*\).*/\1/p" "$cbb_f" | head -n 1)
+				[ -z "$cbb_sys" ] || break
+			done
+			[ -n "$cbb_sys" ] || continue
+			case $cbb_sys in
+			C | C.* | POSIX) echo en ;;
+			*) cbb_pick "$(sed -n "s/^[[:space:]]*LANGUAGE=[\"']\{0,1\}\([^\"']*\).*/\1/p" "$cbb_f" | head -n 1)" "$cbb_sys" ;;
+			esac
+			return
+		done
 		echo en
 		return
 		;;

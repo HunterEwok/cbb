@@ -1087,7 +1087,7 @@ confirmation covers the group's everyday changes for 30 seconds (`sync` of anoth
 `mute`, `unmute`, `rename`, `remove`, `freeze`, `thaw`, `resolve`, `ttl`, `network`,
 `paste_on`, the quick actions' operations, `release_file`, `release_want` and `update_way`);
 every other operation, such as `new`, `leave`, `take_over`, `recover`, `hand_over`,
-`key_level`, `takeover_delay`, `make_admin`, `pair`, `join`, `invite`, `away`, `hubs`,
+`key_level`, `takeover_delay`, `make_admin`, `take_admin`, `pair`, `join`, `invite`, `away`, `hubs`,
 `paste_receive`, `keyboard` and `remote`, is confirmed each time, and `confirm_key` only on
 the admin socket. On Linux polkit
 must authorize the calling process for the action of the same name each time, and the service
@@ -1592,7 +1592,12 @@ the one with the smaller ID, with what proves each to a device that missed recor
 for an admin's removal its chain, the root's record that names the key, the changes of root,
 and the root's line the admin's records saw in their `seen`, from that entry down to seq 1 (or
 to the counting checkpoints where the line was pruned). It was a member when those were signed;
-it gets no copies and no other member's records.
+it gets no copies and no other member's records. A member hangs up on a peer once its set removes that peer's key,
+so a removed device usually learns of its removal from a device that still talks to it, or not
+at all. The root that leaves its group with every other device removed (D-138) holds its own
+connections open instead (`Mesh::farewell`): it writes the removals, says hello, and waits until
+each peer connected then has been handed its removal and answered with a hello, or has hung up,
+for at most 10 seconds; only then does it leave.
 
 A removal on a whole chain counts at or above the fork too, on either history, whoever signed
 it, so a key in two histories brings nothing back that it removed. Removals have no limit.
@@ -2744,7 +2749,14 @@ its user or settings say no, such as remote paste being off) or 3 `failed` (it t
 could not carry it out), and for the last two the reason. A refusal before the signature
 verifies gets no answer. The receiver writes the reason as the message carries it: each control
 character (C0, DEL, C1) a space, cut to 256 bytes at a character boundary; a reason that breaks
-this is dropped from the message, so the sender shows none. The sender takes a result only on the
+this is dropped from the message, so the sender shows none. A refusal may also carry field 7,
+`why`: a word of the message catalogue ([errors](reference/errors.md#refused-commands)), such
+as `paste_off` or `hub_off`, at most 32 bytes, from which every app says what to turn on there in
+its own language, while the reason goes to the log and the error details; a receiver that knows
+no word for its refusal leaves the field out, and a sender reads a word it does not know as no
+word (`core/src/wire.rs`, `why`). A computer keeps a refusal its own user can lift (remote paste,
+Enter, the console, an app that was closed, a hub it may not become, a quick action that is off)
+for an hour as a notice of kind `refused`, which its app shows with Allow. The sender takes a result only on the
 connection to the device it sent the command to, as that device's whatever its field 3 says. A
 `hub` command's `done` carries
 the new hub's offer. The sender gives up after 30 s; a sender that has no connection to the
@@ -2882,6 +2894,13 @@ only to sign; on a server, an encrypted credential of the service that signs
   address as `name` (`cbb.tools:8767`): no pin is built in, so a group shows the service a
   face, and its members send to it, only once a `keys.json` they hold lists one
   (`release-sign -push`; [design.md](design.md), "Push").
+- **The project's push service's VAPID keys**, P-256, with `use` `vapid` and the service's
+  address as `name` (`cbb.tools:8767`). The service signs its posts to UnifiedPush
+  distributors with one (RFC 8292), so that an endpoint a phone registered under it takes posts
+  from the service only (`release-sign -vapid`).
+  Several may be listed under the name while the key changes, as the pins above; a reader of
+  0.6.3 or older takes two of one name for halves of one signer and refuses the file, so a
+  second one is listed only once those readers are past.
 
 ### The envelope
 
@@ -2904,7 +2923,7 @@ vectors in `testdata/interop/strict-files.json` (section `releases`) test each r
 
 | `type` | Signed by | Fields |
 |--------|-----------|--------|
-| `keys` (`keys.json`) | a root key | `seq` (from 1, raised with each new file), `time_ms`, `expires_ms`, `keys`: 1 to 64 of `{alg` (from 1: `1` a P-256 half, `4` an SLH-DSA-SHA2-128s half), `key` (SubjectPublicKeyInfo, DER, base64), `name` (1-64 bytes), `use` (`release` when absent, `status`, `channel`, `forwarder`, `relay` or `push`)`}`, the two halves of one key under the same `name` and `use` |
+| `keys` (`keys.json`) | a root key | `seq` (from 1, raised with each new file), `time_ms`, `expires_ms`, `keys`: 1 to 64 of `{alg` (from 1: `1` a P-256 half, `4` an SLH-DSA-SHA2-128s half), `key` (SubjectPublicKeyInfo, DER, base64), `name` (1-64 bytes), `use` (`release` when absent, `status`, `channel`, `forwarder`, `relay`, `push` or `vapid`)`}`, the two halves of one key under the same `name` and `use` |
 | `release` (`release.json`) | a release key | `version`, `channel`, `time_ms`, `min_from` (a version, optional), `files`: 1 to 256 of `{name, size, sha256, binaries?}`, `docker` (optional `{image, digest}`) |
 | `channel` (`stable.json`, ...) | a release key or a channel key | `channel`, `seq` (from 1), `time_ms`, `expires_ms`, `release` (the version), `release_sha256` (SHA-256 of that `release.json`'s body, hex) |
 | `entries` (`entries.json`) | a release key or a channel key | `seq` (from 1), `time_ms`, `expires_ms`, `forwarders`: at most 16 of `{name` (the forwarder, `host:port`, each once), `vless`: at most 8 of `{transport` (`xhttp`), `server_name` (a site's name), `port` (1 to 65535), `path` (`/` and 8 to 64 of `A-Z a-z 0-9 - _`)`}}`, `relays` (optional): at most 16 of `{name` (the relay, `host:port`, each once), `endpoints` (optional): at most 8 `host:port` where it is reached now`}` |
@@ -3541,7 +3560,7 @@ Each message's type and number, with the section that describes it, are in secti
 | Pairing errors | `wrong-code`, `closed`, `busy`, `expired`, `too-many`, `refused`, `declined`, `taken` | 6 |
 | Evidence `format` | `android-key`, `tpm`, `tpm-credential`, `tpm-activated` | 17 |
 | Release file `type` | `keys`, `release`, `channel`, `attest-status` | 16 |
-| Release key `use` | `release`, `status`, `channel`, `forwarder`, `relay`, `push` | 16 |
+| Release key `use` | `release`, `status`, `channel`, `forwarder`, `relay`, `push`, `vapid` | 16 |
 | Server credential `type` | `period`, `server`, `hubs`, `members` | 18 |
 
 ### Addresses and URIs

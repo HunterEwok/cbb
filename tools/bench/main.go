@@ -67,7 +67,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	if fs.NArg() != 1 {
-		fmt.Fprintln(stderr, "usage: bench [flags] check|reset|smoke|full|faults|desktop|away|relay|fleet|time|phone|all|coverage")
+		_, _ = fmt.Fprintln(stderr, "usage: bench [flags] check|reset|smoke|full|faults|desktop|away|relay|fleet|time|phone|all|coverage")
 		return 2
 	}
 	if *coverDir != "" {
@@ -76,7 +76,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 			err = os.MkdirAll(abs, 0o755)
 		}
 		if err != nil {
-			fmt.Fprintf(stderr, "bench: -coverdir: %v\n", err)
+			_, _ = fmt.Fprintf(stderr, "bench: -coverdir: %v\n", err)
 			return 2
 		}
 		fleetCoverDir = abs
@@ -88,14 +88,14 @@ func run(args []string, stdout, stderr io.Writer) int {
 		scenarios[n] = true
 	}
 	if *repeat < 1 {
-		fmt.Fprintln(stderr, "bench: -repeat must be 1 or more")
+		_, _ = fmt.Fprintln(stderr, "bench: -repeat must be 1 or more")
 		return 2
 	}
 	var base []Metric
 	if *baseline != "" {
 		var err error
 		if base, err = readMetrics(*baseline); err != nil {
-			fmt.Fprintf(stderr, "bench: -baseline: %v\n", err)
+			_, _ = fmt.Fprintf(stderr, "bench: -baseline: %v\n", err)
 			return 2
 		}
 	}
@@ -124,7 +124,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		}
 		if *repeat > 1 {
 			if err := writeFlaky(stdout, *reportDir, r.Flaky(), *repeat); err != nil {
-				fmt.Fprintf(stderr, "bench: %v\n", err)
+				_, _ = fmt.Fprintf(stderr, "bench: %v\n", err)
 				return 1
 			}
 		}
@@ -132,19 +132,19 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 	if fs.Arg(0) == "coverage" {
 		if err := Coverage(stdout, *docs); err != nil {
-			fmt.Fprintf(stderr, "bench: %v\n", err)
+			_, _ = fmt.Fprintf(stderr, "bench: %v\n", err)
 			return 1
 		}
 		return 0
 	}
 	inv, err := LoadInventory(*invPath)
 	if err != nil {
-		fmt.Fprintf(stderr, "bench: %v\n", err)
+		_, _ = fmt.Fprintf(stderr, "bench: %v\n", err)
 		return 1
 	}
 	devices, err := inv.Select(*only)
 	if err != nil {
-		fmt.Fprintf(stderr, "bench: %v\n", err)
+		_, _ = fmt.Fprintf(stderr, "bench: %v\n", err)
 		return 2
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
@@ -172,13 +172,13 @@ func run(args []string, stdout, stderr io.Writer) int {
 		var b *Build
 		if *buildDir != "" {
 			if b, err = LoadBuild(*buildDir); err != nil {
-				fmt.Fprintf(stderr, "bench: %v\n", err)
+				_, _ = fmt.Fprintf(stderr, "bench: %v\n", err)
 				return 1
 			}
 		}
 		Reset(ctx, r, devices, b, *quick)
 	default:
-		fmt.Fprintf(stderr, "bench: unknown suite %q\n", fs.Arg(0))
+		_, _ = fmt.Fprintf(stderr, "bench: unknown suite %q\n", fs.Arg(0))
 		return 2
 	}
 	if base != nil {
@@ -195,7 +195,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 func finish(r *Report, reportDir string, stderr io.Writer) int {
 	if reportDir != "" {
 		if err := r.Write(reportDir); err != nil {
-			fmt.Fprintf(stderr, "bench: %v\n", err)
+			_, _ = fmt.Fprintf(stderr, "bench: %v\n", err)
 			return 1
 		}
 	}

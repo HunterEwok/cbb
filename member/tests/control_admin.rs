@@ -577,6 +577,34 @@ fn leaves_the_group() {
     assert!(!g[0].state().join("identity.json").exists());
 }
 
+/// The root leaves with force by removing every other device first: those
+/// connected take their removal before it goes, and say why they no longer
+/// sync.
+#[test]
+fn the_root_leaves_with_force() {
+    let mut g = group(&["root", "desk", "lap"]);
+    let e = g[0].err(true, json!({"op": "leave"}));
+    assert!(e.contains("desk") && e.contains("lap") && e.contains("-force"), "{e}");
+    let m = g[0].ok(true, json!({"op": "leave", "force": true}));
+    let names = |k: &str| {
+        let mut v: Vec<String> =
+            m.h[k].as_array().map(|a| a.iter().map(|x| x.as_str().unwrap().to_string()).collect()).unwrap_or_default();
+        v.sort();
+        v
+    };
+    assert_eq!(names("leave"), ["desk", "lap"]);
+    assert_eq!(names("reached"), ["desk", "lap"], "both were connected");
+    g[0].wait_exit(Duration::from_secs(20));
+    assert!(!g[0].state().join("identity.json").exists());
+    for m in &g[1..] {
+        wait_for(
+            &format!("{} to say it was removed", m.name),
+            || m.status()["why"].as_array().is_some_and(|w| w.iter().any(|r| r["code"] == "removed")).then_some(()),
+            || m.log(),
+        );
+    }
+}
+
 /// A device that joins by another window's link is refused before any
 /// code: the member's key is not the one the link names; it pairs once
 /// this member's window is open. Such a connection tried nothing, so the

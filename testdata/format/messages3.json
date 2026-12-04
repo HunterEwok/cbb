@@ -843,6 +843,12 @@
     "rule": "result/tunnel",
     "type": "map offer",
     "needed": false
+   },
+   {
+    "n": 7,
+    "rule": "result/why",
+    "type": "text 1..32",
+    "needed": false
    }
   ],
   "member-credentials": [

@@ -100,7 +100,7 @@ func exchange(c *wire.Conn, typ byte, extra map[string]any, tlv wire.TLV) (map[b
 	for k, v := range extra {
 		m[k] = v
 	}
-	c.SetDeadline(time.Now().Add(stepTimeout))
+	_ = c.SetDeadline(time.Now().Add(stepTimeout))
 	if err := c.WriteOPACK(typ, m); err != nil {
 		return nil, err
 	}
@@ -160,7 +160,7 @@ func Pair(ctx context.Context, host, name string) (*Pairing, error) {
 	}
 	srp, err := wire.NewSRPClient()
 	if err != nil {
-		c.Close()
+		_ = c.Close()
 		return nil, err
 	}
 	t, err := exchange(c, wire.FramePSStart, map[string]any{"_pwTy": int64(1)}, wire.TLV{
@@ -171,7 +171,7 @@ func Pair(ctx context.Context, host, name string) (*Pairing, error) {
 		err = need(t, wire.TLVSalt, wire.TLVPublicKey)
 	}
 	if err != nil {
-		c.Close()
+		_ = c.Close()
 		return nil, err
 	}
 	return &Pairing{conn: c, srp: srp, salt: t[wire.TLVSalt], b: t[wire.TLVPublicKey], name: name}, nil
@@ -183,7 +183,7 @@ func (p *Pairing) Close() error { return p.conn.Close() }
 // Finish sends the PIN the TV shows, exchanges the keys and returns the
 // credentials.
 func (p *Pairing) Finish(pin string) (Credentials, error) {
-	defer p.conn.Close()
+	defer func() { _ = p.conn.Close() }()
 	pin = strings.TrimSpace(pin)
 	if len(pin) != 4 || strings.Trim(pin, "0123456789") != "" {
 		return Credentials{}, fmt.Errorf("%w: it has four digits", ErrCode)

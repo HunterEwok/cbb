@@ -183,12 +183,31 @@ void Member::joined()
     emit changed();
 }
 
-bool Member::leave(Failure *failure)
+bool Member::leave(bool removingAll, QStringList *others, QStringList *missed, Failure *failure)
 {
     cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_group_leave_tag);
+    r.op.group_leave.remove_all = removingAll;
     Api::Response a(cbb_api_v1_Response_fields);
-    if (!ask(r, a, failure))
+    if (!ask(r, a, failure)) {
+        if (!removingAll && failure->code == QLatin1String("group/root_leaves")) {
+            for (const QString &name : failure->engineDetails.split(QLatin1Char('\n'))) {
+                if (!name.isEmpty())
+                    others->append(name);
+            }
+        }
         return false;
+    }
+    if (a->which_result == cbb_api_v1_Response_group_leave_tag) {
+        const cbb_api_v1_GroupLeaveResult &left = a->result.group_leave;
+        QStringList reached;
+        for (pb_size_t i = 0; i < left.reached_count; i++)
+            reached.append(Api::text(left.reached[i]));
+        for (pb_size_t i = 0; i < left.removed_count; i++) {
+            const QString name = Api::text(left.removed[i]);
+            if (!reached.contains(name))
+                missed->append(name);
+        }
+    }
     m_inGroup = false;
     m_peerTimer.stop();
     m_listening = false;

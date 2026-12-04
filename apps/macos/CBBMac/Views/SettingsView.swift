@@ -5,16 +5,22 @@ import CBBModel
 import AppKit
 import SwiftUI
 
-/// The app's settings, as the tray app's: the look (light or dark, the
-/// colour, the language) as icons in a row, opening at sign-in, the advanced
-/// ones behind a switch (remote paste, the recovery key), and about, where
-/// seven clicks on the version show the switch for error details. A sheet
+/// The app's settings, laid out as the iPhone's (docs/apps.md, "The
+/// reference apps"): the look (light or dark, the colour, the language) as
+/// icons in a row, opening at sign-in, moving the group here with its
+/// recovery key, the advanced ones behind a switch (remote paste, the
+/// group's lifetimes and admin keys), and about, where seven clicks on the
+/// version show the switch for error details. Why it does not sync is no
+/// setting: the window shows it while something is wrong. A sheet
 /// on the window, as the tray app's dialog, so that they belong to the app
 /// rather than float on their own; every row fits its width, a long
 /// version cut in the middle.
 struct SettingsView: View {
     /// The sheet's width; its rows never ask for more.
     static let width: CGFloat = 460
+    /// The window's height: a sheet taller than its window hangs past it,
+    /// off the window's centre, so past it the form scrolls.
+    var maxHeight: CGFloat = 0
 
     @EnvironmentObject private var model: MacModel
     @Environment(\.dismiss) private var dismiss
@@ -28,7 +34,6 @@ struct SettingsView: View {
     @State private var language = AppLanguage.chosen
     @State private var versionClicks = 0
     @State private var recovering = false
-    @State private var why = false
     @State private var askingFiles = false
 
     var body: some View {
@@ -43,9 +48,11 @@ struct SettingsView: View {
             .padding([.horizontal, .bottom], Tokens.spacingLarge)
         }
         .frame(width: Self.width)
+        // Its own height up to the window's, less the room macOS keeps
+        // around a sheet; the form scrolls past it.
+        .frame(maxHeight: maxHeight > 0 ? max(maxHeight - 48, 320) : .infinity)
         .fixedSize(horizontal: false, vertical: true)
         .sheet(isPresented: $recovering) { RecoverySheet().environmentObject(model).modifier(Themed()) }
-        .sheet(isPresented: $why) { WhySheet().environmentObject(model).modifier(Themed()) }
         .alert(Text("Admin keys"), isPresented: $askingFiles) {
             Button { Task { await model.setKeyLevel(.keyFiles) } } label: { Text("Keys in files too") }
             Button(role: .cancel) {} label: { Text("Cancel") }
@@ -105,17 +112,6 @@ struct SettingsView: View {
                         .labelsHidden()
                         .fixedSize()
                     Spacer()
-                    // The globe beside the menu rather than as its label: a
-                    // labelled picker sized to fit takes the form's label
-                    // column too, which widened every row past the sheet.
-                    Image(systemName: "globe").foregroundStyle(palette.textDim).accessibilityHidden(true)
-                    Picker(selection: Binding(get: { language }, set: { language = $0; AppLanguage.choose($0) })) {
-                        Text("System language").tag("")
-                        ForEach(AppLanguage.available, id: \.self) { l in Text(verbatim: AppLanguage.name(l)).tag(l) }
-                    } label: { Text("Language") }
-                        .labelsHidden()
-                        .frame(maxWidth: 200)
-                        .help(Text("Language"))
                 }
                 HStack(spacing: Tokens.spacingSmall) {
                     ForEach(Tokens.themes, id: \.name) { t in
@@ -128,6 +124,12 @@ struct SettingsView: View {
                             .accessibilityAddTraits(t.name == theme ? [.isButton, .isSelected] : .isButton)
                     }
                 }
+                // A row of its own with its word, as in System Settings,
+                // rather than a bare menu beside the look.
+                Picker(selection: Binding(get: { language }, set: { language = $0; AppLanguage.choose($0) })) {
+                    Text("System language").tag("")
+                    ForEach(AppLanguage.available, id: \.self) { l in Text(verbatim: AppLanguage.name(l)).tag(l) }
+                } label: { Text("Language") }
                 if language != AppLanguage.running {
                     LabeledContent {
                         Button { AppLanguage.reopen() } label: { Text("Reopen CBB") }
@@ -146,12 +148,38 @@ struct SettingsView: View {
                     Text(verbatim: loginError).foregroundStyle(palette.danger)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+            }
+            // As the iPhone's main page: the group moves here with its
+            // recovery key, for example when the main device is lost.
+            if model.inGroup, !model.isRoot {
+                Section {
+                    Button { recovering = true } label: { Text("Move the group to this Mac") }
+                } footer: {
+                    Text("With the group's recovery key, this Mac becomes the main device, for example when the old one is lost.")
+                        .foregroundStyle(palette.textDim)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Section {
                 Toggle(isOn: $advanced) { Text("Advanced settings") }
             }
             if advanced {
                 Section {
-                    Button { why = true } label: { Text("Why it does not sync") }
-                        .accessibilityIdentifier("why")
+                    // The service's switches: each change is confirmed by
+                    // this Mac's user, as the service asks.
+                    if model.inGroup, let paste = model.status?.paste {
+                        Toggle(isOn: Binding(get: { paste.on }, set: { on in Task { await model.setPaste(on) } })) {
+                            Text("Paste from other devices")
+                            Text("An admin's paste goes where this computer's keyboard focus is, while this app is open.")
+                        }
+                        .disabled(model.busy)
+                        if paste.on {
+                            Toggle(isOn: Binding(get: { paste.enter }, set: { on in Task { await model.setPaste(true, enter: on) } })) {
+                                Text("Enter and line breaks")
+                            }
+                            .disabled(model.busy)
+                        }
+                    }
                     LabeledContent {
                         if model.pasteAllowed {
                             Text("Allowed")
@@ -159,11 +187,15 @@ struct SettingsView: View {
                             Button { model.allowPaste() } label: { Text("Allow…") }
                         }
                     } label: {
-                        Text("Paste from other devices")
+                        Text("Accessibility")
                     }
-                    .help(Text("An admin's paste goes where this Mac's keyboard focus is, while this app is open. Turn it on with cbb paste-receive on."))
-                    if model.inGroup {
-                        Button { recovering = true } label: { Text("Move the group to this Mac") }
+                    .help(Text("CBB types an admin's paste with the keyboard, which macOS allows in System Settings, Privacy & Security, Accessibility."))
+                    if model.inGroup, model.status?.paste != nil {
+                        Toggle(isOn: Binding(get: { model.status?.hubAllow ?? false }, set: { on in Task { await model.setHubAllow(on) } })) {
+                            Text("Can be made a hub")
+                            Text("The group's admins may make this computer a hub even while Away from home is off here; that turns it on.")
+                        }
+                        .disabled(model.busy)
                     }
                 } header: { Text("Advanced") }
                 if model.inGroup, model.isAdmin {
@@ -223,7 +255,9 @@ enum AppLanguage {
 
     /// The languages the app is translated into.
     static var available: [String] {
-        Bundle.main.localizations.filter { $0 != "Base" }.sorted()
+        // The bundle lists each language twice, from its folder and from
+        // CFBundleLocalizations, so each comes once.
+        Array(Set(Bundle.main.localizations.filter { $0 != "Base" })).sorted()
     }
 
     /// The language the user picked, "" for the system's.
@@ -261,8 +295,9 @@ enum AppLanguage {
 }
 
 /// The menu bar item, as the tray app's menu: where the group stands, the
-/// two switches (sync, with a time to turn it off for, and Everywhere), the
-/// window, its settings, an update, quit (docs/apps.md, The Mac app).
+/// two switches (At home, with a time to turn sync off for, and Away from
+/// home), the window, its settings, an update, quit (docs/apps.md, The Mac
+/// app).
 struct MenuContent: View {
     @EnvironmentObject private var model: MacModel
     @Environment(\.openWindow) private var openWindow
@@ -273,19 +308,19 @@ struct MenuContent: View {
         } else if model.inGroup {
             Text("\(model.devices.filter { $0.online || $0.isSelf }.count) of \(model.devices.count) online")
         } else {
-            Text("This Mac is in no group yet")
+            Text("This device is in no group yet")
         }
         if let message = model.message { Text(verbatim: message) }
         if model.inGroup {
             Divider()
             Toggle(isOn: Binding(get: { !model.syncOff }, set: { on in Task { await model.turnSync(on) } })) {
-                model.syncOff ? Text(verbatim: SyncSwitches.syncOffTitle(until: model.syncOffUntil)) : Text("Sync")
+                model.syncOff ? Text(verbatim: SyncSwitches.syncOffTitle(until: model.syncOffUntil)) : Text("At home")
             }
             .disabled(model.busy)
             if !model.syncOff {
                 Menu {
-                    ForEach(PauseTime.allCases) { t in
-                        Button { Task { await model.turnSync(false, forMS: t.ms) } } label: { Text(t.title) }
+                    ForEach(MuteTime.allCases) { t in
+                        Button { Task { await model.turnSync(false, forMS: t.ms()) } } label: { Text(t.title) }
                     }
                 } label: { Text("Turn sync off") }
                     .disabled(model.busy)
@@ -298,7 +333,7 @@ struct MenuContent: View {
                 } else {
                     Task { await model.setAway(false) }
                 }
-            })) { Text("Everywhere") }
+            })) { Text("Away from home") }
                 .disabled(model.busy || (model.syncOff && !model.awayOn))
         }
         Divider()

@@ -83,7 +83,7 @@ func syncModes(ctx context.Context, r *Report, g *benchGroup, timeout time.Durat
 			if r.Do(prefix+s.name+"/copy", func() error { return Copy(ctx, s.from, t) }) != nil {
 				continue
 			}
-			r.Do(prefix+s.name, func() error {
+			r.Case(prefix+s.name, func() error {
 				if s.arrives {
 					return arrives(ctx, s.to, seen(t, s.from, s.to), timeout)
 				}
@@ -92,7 +92,7 @@ func syncModes(ctx context.Context, r *Report, g *benchGroup, timeout time.Durat
 		}
 		if m.mode == "own" {
 			// In own, cbb paste prints the group's text: the other's copy.
-			r.Do(prefix+"own/paste", func() error {
+			r.Case(prefix+"own/paste", func() error {
 				out, err := Run(ctx, hub, cbbCmd(hub)+" paste", "")
 				if err == nil && strings.TrimRight(out, "\r\n") != seen(text("own-in"), other, hub) {
 					err = fmt.Errorf("cbb paste on %s printed %s, not the group's text", hub.Name, describe(out))
@@ -101,13 +101,13 @@ func syncModes(ctx context.Context, r *Report, g *benchGroup, timeout time.Durat
 			})
 		}
 		if m.mode == "own" {
-			r.Do(prefix+"own/restart", func() error {
+			r.Case(prefix+"own/restart", func() error {
 				if err := restartService(ctx, hub); err != nil {
 					return err
 				}
 				return eventually(ctx, 30*time.Second, func() error { return modeIs(ctx, hub, "own") })
 			})
-			r.Do(prefix+"own/listed", func() error {
+			r.Case(prefix+"own/listed", func() error {
 				return eventually(ctx, timeout, func() error {
 					row, err := statusRow(ctx, other, hub.Name)
 					if err == nil && !strings.Contains(row, " off ") {
@@ -128,11 +128,11 @@ func syncModes(ctx context.Context, r *Report, g *benchGroup, timeout time.Durat
 			if r.Do(p+"own", func() error { return setMode(ctx, d, "own") }) == nil {
 				t := text("own on " + d.Name)
 				if r.Do(p+"own/copy", func() error { return Copy(ctx, hub, t) }) == nil {
-					r.Do(p+"own/paste", func() error { return arrives(ctx, d, t, timeout) })
+					r.Case(p+"own/paste", func() error { return arrives(ctx, d, t, timeout) })
 				}
 			}
 		}
-		r.Do(p+"on-off", func() error {
+		r.Case(p+"on-off", func() error {
 			id, err := deviceOf(ctx, d)
 			if err != nil {
 				return err
@@ -142,7 +142,7 @@ func syncModes(ctx context.Context, r *Report, g *benchGroup, timeout time.Durat
 			}
 			return eventually(ctx, timeout, func() error { return modeIs(ctx, d, "own") })
 		})
-		r.Do(p+"shared", func() error { return setMode(ctx, d, "shared") })
+		r.Case(p+"shared", func() error { return setMode(ctx, d, "shared") })
 	}
 }
 
@@ -224,12 +224,12 @@ func secretCopy(ctx context.Context, r *Report, g *benchGroup, timeout time.Dura
 	}
 	copied := time.Now()
 	for _, d := range g.members[1:] {
-		r.Do(prefix+d.Name+"/arrives", func() error { return arrives(ctx, d, marker, timeout) })
+		r.Case(prefix+d.Name+"/arrives", func() error { return arrives(ctx, d, marker, timeout) })
 	}
 	for _, d := range g.members {
-		r.Do(prefix+d.Name+"/disk", func() error { return notOnDisk(ctx, d, g.run) })
+		r.Case(prefix+d.Name+"/disk", func() error { return notOnDisk(ctx, d, g.run) })
 		if d.OS == "linux" {
-			r.Do(prefix+d.Name+"/swap", func() error {
+			r.Case(prefix+d.Name+"/swap", func() error {
 				out, err := Run(ctx, d, "systemctl show cbb -p MemorySwapMax --value", "")
 				if err == nil && strings.TrimSpace(out) != "0" {
 					err = fmt.Errorf("the service may swap: MemorySwapMax is %q", strings.TrimSpace(out))
@@ -244,7 +244,7 @@ func secretCopy(ctx context.Context, r *Report, g *benchGroup, timeout time.Dura
 	case <-time.After(time.Until(copied.Add(65 * time.Second))):
 	}
 	for _, d := range g.members {
-		r.Do(prefix+d.Name+"/gone", func() error {
+		r.Case(prefix+d.Name+"/gone", func() error {
 			got, err := Paste(ctx, d)
 			var re *RunError
 			if errors.As(err, &re) && strings.Contains(re.Output, "the clipboard is empty") {
@@ -292,7 +292,7 @@ func localAccess(ctx context.Context, r *Report, g *benchGroup) {
 		if d.OS != "linux" && d.OS != "darwin" {
 			continue
 		}
-		r.Do(prefix+d.Name+"/stranger", func() error {
+		r.Case(prefix+d.Name+"/stranger", func() error {
 			stranger := "cd / && sudo -n -u nobody " + cbbCmd(d) + " status"
 			if d.OS == "darwin" {
 				stranger = "sudo -n " + macHelper + " stranger"
@@ -311,10 +311,10 @@ func localAccess(ctx context.Context, r *Report, g *benchGroup) {
 			}
 			return nil
 		})
-		r.Do(prefix+d.Name+"/admin", func() error {
+		r.Case(prefix+d.Name+"/admin", func() error {
 			_, err := Run(ctx, d, cbbCmd(d)+" sync off", "")
 			if err == nil {
-				setMode(ctx, d, "shared")
+				_ = setMode(ctx, d, "shared")
 				return errors.New("the bench user changed the sync mode without root")
 			}
 			return modeIs(ctx, d, "shared")
@@ -349,7 +349,7 @@ func logsClean(ctx context.Context, r *Report, g *benchGroup, since time.Time) {
 			r.Skip(prefix+d.Name, "the bench does not read this device's logs yet")
 			continue
 		}
-		r.Do(prefix+d.Name, func() error {
+		r.Case(prefix+d.Name, func() error {
 			// The logs go to a file first, so that a log the bench cannot
 			// read fails the case instead of looking clean.
 			out, err := Run(ctx, d, "f=$(mktemp) && "+logs+" >$f && { grep -F -w "+pattern+" $f | head -3; rm -f $f; }", "")
@@ -369,7 +369,7 @@ func logsClean(ctx context.Context, r *Report, g *benchGroup, since time.Time) {
 func filesAtRest(ctx context.Context, r *Report, g *benchGroup) {
 	const prefix = "full/S16-files/"
 	for _, d := range g.members {
-		r.Do(prefix+d.Name, func() error {
+		r.Case(prefix+d.Name, func() error {
 			dir, err := stateDir(ctx, d)
 			if err != nil {
 				return err

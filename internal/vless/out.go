@@ -73,12 +73,12 @@ func (o *toForwarder) user(from netip.AddrPort) (string, bool) {
 // Dispatch carries one flow of a client.
 func (o *toForwarder) Dispatch(ctx context.Context, link *transport.Link) {
 	if err := o.carry(ctx, link); err != nil && !errors.Is(err, io.EOF) {
-		common.Interrupt(link.Writer)
-		common.Interrupt(link.Reader)
+		_ = common.Interrupt(link.Writer)
+		_ = common.Interrupt(link.Reader)
 		return
 	}
-	common.Close(link.Writer)
-	common.Interrupt(link.Reader)
+	_ = common.Close(link.Writer)
+	_ = common.Interrupt(link.Reader)
 }
 
 func (o *toForwarder) carry(ctx context.Context, link *transport.Link) error {
@@ -105,7 +105,7 @@ func (o *toForwarder) carry(ctx context.Context, link *transport.Link) error {
 	if err != nil {
 		return err
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	la := conn.LocalAddr().(*net.UDPAddr).AddrPort()
 	from := netip.AddrPortFrom(la.Addr().Unmap(), la.Port())
 	o.mu.Lock()
@@ -148,9 +148,9 @@ func (o *toForwarder) carry(ctx context.Context, link *transport.Link) error {
 		for {
 			b := buf.New()
 			b.Resize(0, buf.Size)
-			conn.SetReadDeadline(time.Now().Add(idle))
+			_ = conn.SetReadDeadline(time.Now().Add(idle))
 			n, err := conn.Read(b.Bytes())
-			if ne, ok := err.(net.Error); ok && ne.Timeout() && time.Since(time.Unix(0, last.Load())) < idle {
+			if ne := net.Error(nil); errors.As(err, &ne) && ne.Timeout() && time.Since(time.Unix(0, last.Load())) < idle {
 				b.Release()
 				continue
 			}
@@ -160,7 +160,7 @@ func (o *toForwarder) carry(ctx context.Context, link *transport.Link) error {
 				return
 			}
 			last.Store(time.Now().UnixNano())
-			b.Resize(0, int32(n))
+			b.Resize(0, int32(n)) //nolint:gosec // G115: a read size below the buffer, far below 2 GiB
 			b.UDP = &target
 			if err := link.Writer.WriteMultiBuffer(buf.MultiBuffer{b}); err != nil {
 				done <- err
@@ -169,8 +169,8 @@ func (o *toForwarder) carry(ctx context.Context, link *transport.Link) error {
 		}
 	}()
 	err = <-done
-	conn.Close()
-	common.Interrupt(link.Reader)
+	_ = conn.Close()
+	_ = common.Interrupt(link.Reader)
 	return err
 }
 
@@ -204,14 +204,14 @@ func (o *toForwarder) toMirror(ctx context.Context, link *transport.Link, user s
 	if err != nil {
 		return err
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	timer := signal.CancelAfterInactivity(ctx, cancel, mirrorIdle)
-	context.AfterFunc(ctx, func() { conn.Close() })
+	context.AfterFunc(ctx, func() { _ = conn.Close() })
 	up := make(chan error, 1)
 	go func() {
 		err := buf.Copy(link.Reader, buf.NewWriter(conn), buf.UpdateActivity(timer))
 		if tc, ok := conn.(*net.TCPConn); ok {
-			tc.CloseWrite()
+			_ = tc.CloseWrite()
 		}
 		up <- err
 	}()
@@ -241,17 +241,17 @@ func sourceOf(in *session.Inbound) netip.Addr {
 // as a registration sends little once it is set up.
 func (o *toForwarder) toRegister(link *transport.Link, from netip.Addr) error {
 	ours, theirs := net.Pipe()
-	defer ours.Close()
+	defer func() { _ = ours.Close() }()
 	go o.register(theirs, from)
 	up := make(chan error, 1)
 	go func() {
 		err := buf.Copy(link.Reader, buf.NewWriter(ours))
-		ours.Close()
+		_ = ours.Close()
 		up <- err
 	}()
 	err := buf.Copy(buf.NewReader(ours), link.Writer)
-	ours.Close()
-	common.Interrupt(link.Reader)
+	_ = ours.Close()
+	_ = common.Interrupt(link.Reader)
 	if uerr := <-up; err == nil {
 		err = uerr
 	}

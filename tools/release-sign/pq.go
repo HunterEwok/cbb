@@ -229,7 +229,7 @@ func pqNew(args []string) error {
 	out := fs.String("out", "", "FILE writes the half as PEM to a new file only its owner reads, - to the standard output when it is a pipe (systemd-creds encrypt), for a key on a server")
 	public := fs.String("public", "", "where both halves' public keys go (PEM); the standard output by default")
 	name := fs.String("name", "", "the Name header of the public keys, for roots.pem")
-	fs.Parse(args)
+	_ = fs.Parse(args)
 	if *key == "" || fs.NArg() != 0 || (*out == "") == (*to == "") || (*to != "" && *identity == "") {
 		return errors.New("pq-new needs -key and either -to with -identity or -out FILE (or -out - into a pipe)")
 	}
@@ -279,8 +279,8 @@ func pqNew(args []string) error {
 				return err
 			}
 			if _, err := f.Write(secret); err != nil {
-				f.Close()
-				os.Remove(*out)
+				_ = f.Close() // the write error is the one to report
+				_ = os.Remove(*out)
 				return err
 			}
 			if err := f.Close(); err != nil {
@@ -317,13 +317,13 @@ func pqNew(args []string) error {
 		step("checking that the hardware opens it: touch it when it asks")
 		back, err := openHalf(classical, "")
 		if err != nil {
-			os.Remove(file)
+			_ = os.Remove(file)
 			return fmt.Errorf("the encrypted half does not open, removed: %w", err)
 		}
 		same := back.Public().(interface{ Equal(crypto.PublicKey) bool }).Equal(pq.Public())
 		release.ClearSLH(back)
 		if !same {
-			os.Remove(file)
+			_ = os.Remove(file)
 			return errors.New("the encrypted half opens to another key, removed")
 		}
 		// Its public key beside it, so that a signature opens it once.
@@ -347,7 +347,7 @@ func pqCheck(args []string) error {
 	fs := flag.NewFlagSet("pq-check", flag.ExitOnError)
 	key := fs.String("key", "", "the signer, as for sign: piv:SLOT, se:KEY, file:KEY.pem or CLASSICAL+slh:FILE")
 	public := fs.String("public", "", "the key's public halves (PEM), as pq-new wrote them")
-	fs.Parse(args)
+	_ = fs.Parse(args)
 	if *key == "" || *public == "" || fs.NArg() != 0 {
 		return errors.New("pq-check needs -key and -public")
 	}
@@ -384,7 +384,7 @@ func pqCheck(args []string) error {
 	if err := f.VerifyWith(keys); err != nil {
 		return fmt.Errorf("the key's signatures do not check out under %s: %w", *public, err)
 	}
-	fmt.Fprintf(stdout, "both halves sign, and the signatures check out under %s\n", *public)
+	_, _ = fmt.Fprintf(stdout, "both halves sign, and the signatures check out under %s\n", *public)
 	return nil
 }
 

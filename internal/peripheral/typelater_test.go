@@ -5,6 +5,7 @@ package peripheral
 
 import (
 	"context"
+	"errors"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -44,7 +45,7 @@ func TestTypeLater(t *testing.T) {
 		t.Errorf("%s stopped typing, want tv", got)
 	}
 	allowed.Store(false) // remote paste off, or the signer removed
-	if err := <-stopped; err != context.Canceled {
+	if err := <-stopped; !errors.Is(err, context.Canceled) {
 		t.Errorf("typing ended with %v", err)
 	}
 	if got := <-free; got != "kb" {
@@ -67,7 +68,7 @@ func TestTVPasteStopsWhenNotAllowed(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.Method == http.MethodGet && r.URL.Path == "/query/device-info":
-			w.Write([]byte(`<?xml version="1.0"?><device-info><user-device-name>Living room</user-device-name></device-info>`))
+			_, _ = w.Write([]byte(`<?xml version="1.0"?><device-info><user-device-name>Living room</user-device-name></device-info>`))
 		case r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/keypress/"):
 			keys.Add(1)
 			select {
@@ -98,7 +99,7 @@ func TestTVPasteStopsWhenNotAllowed(t *testing.T) {
 	allowed.Store(false)
 	// Once the TV is free again, its typing has ended: no key goes after.
 	<-free
-	if n := keys.Load(); n >= int32(len(text)) {
+	if n := keys.Load(); n >= int32(len(text)) { //nolint:gosec // G115: a short test text
 		t.Fatalf("all %d keys went, though the paste was no longer allowed", n)
 	}
 }

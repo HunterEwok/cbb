@@ -102,7 +102,7 @@ func OpenWayland(logf func(string, ...any)) (*Wayland, error) {
 	}
 	reg, err := d.GetRegistry()
 	if err != nil {
-		d.Close()
+		_ = d.Close()
 		return nil, err
 	}
 	w := &Wayland{d: d, logf: logf, offers: map[uint32][]string{}, sources: map[uint32]bool{}, files: transfers{logf: logf},
@@ -115,12 +115,12 @@ func OpenWayland(logf func(string, ...any)) (*Wayland, error) {
 		}
 	}
 	if !found {
-		d.Close()
+		_ = d.Close()
 		return nil, errors.New("wayland: the compositor offers no data-control protocol")
 	}
 	seat, ok := reg.Find("wl_seat")
 	if !ok {
-		d.Close()
+		_ = d.Close()
 		return nil, errors.New("wayland: the compositor has no seat")
 	}
 	w.ifaces = mgr.Interface[:len(mgr.Interface)-len("manager_v1")]
@@ -134,13 +134,13 @@ func OpenWayland(logf func(string, ...any)) (*Wayland, error) {
 	}
 	w.device = d.NewID(w.deviceEvent)
 	if err := d.Send(w.mgr, mgrGetDevice, (&wl.Request{}).Uint(w.device).Uint(seatID)); err != nil {
-		d.Close()
+		_ = d.Close()
 		return nil, err
 	}
 	// The device announces the current selection right away; it is what
 	// the clipboard holds, not a change.
 	if err := d.Roundtrip(); err != nil {
-		d.Close()
+		_ = d.Close()
 		return nil, err
 	}
 	w.mu.Lock()
@@ -161,7 +161,7 @@ func (w *Wayland) loop() {
 	for {
 		if err := w.d.Dispatch(); err != nil {
 			select {
-			case w.errc <- fmt.Errorf("%w: %v", connector.ErrBoardGone, err):
+			case w.errc <- fmt.Errorf("%w: %w", connector.ErrBoardGone, err):
 			default:
 			}
 			return
@@ -214,7 +214,7 @@ func (w *Wayland) dropOffer(id uint32) {
 	_, live := w.offers[id]
 	delete(w.offers, id)
 	if live {
-		w.d.Send(id, offerDestroy, nil)
+		_ = w.d.Send(id, offerDestroy, nil)
 	}
 	w.mu.Unlock()
 	w.d.Forget(id)
@@ -340,9 +340,13 @@ func (w *Wayland) receive(id uint32, mime string, limit int, timeout time.Durati
 	}
 	// Only a non-blocking descriptor takes a deadline, so a program that
 	// never writes or never closes cannot hold the read.
-	unix.SetNonblock(p[0], true)
+	if err := unix.SetNonblock(p[0], true); err != nil {
+		_ = unix.Close(p[0])
+		_ = unix.Close(p[1])
+		return nil, err
+	}
 	r := os.NewFile(uintptr(p[0]), "clipboard")
-	defer r.Close()
+	defer func() { _ = r.Close() }()
 	// A newer selection may have destroyed the offer meanwhile; a receive
 	// for a destroyed offer is a protocol error that ends the connection.
 	w.mu.Lock()
@@ -352,11 +356,11 @@ func (w *Wayland) receive(id uint32, mime string, limit int, timeout time.Durati
 		err = w.d.Send(id, offerReceive, (&wl.Request{}).String(mime).FD(p[1]))
 	}
 	w.mu.Unlock()
-	unix.Close(p[1])
+	_ = unix.Close(p[1])
 	if !live || err != nil {
 		return nil, err
 	}
-	r.SetReadDeadline(time.Now().Add(timeout))
+	_ = r.SetReadDeadline(time.Now().Add(timeout))
 	data, err := io.ReadAll(io.LimitReader(r, int64(limit)+1))
 	if err != nil {
 		return nil, err
@@ -459,7 +463,7 @@ func (w *Wayland) write(it connector.Item, data map[string][]byte, types []strin
 		w.mu.Lock()
 		w.ownPrimary = primary
 		w.mu.Unlock()
-		w.d.Send(w.device, devSetPrimarySelection, (&wl.Request{}).Uint(primary))
+		_ = w.d.Send(w.device, devSetPrimarySelection, (&wl.Request{}).Uint(primary))
 	}
 	w.mu.Lock()
 	w.item, w.has = it, true
@@ -480,19 +484,22 @@ func (w *Wayland) source(it connector.Item, data map[string][]byte, types []stri
 				return a.Err
 			}
 			go func() {
-				unix.SetNonblock(fd, true) // so the deadline works
+				if unix.SetNonblock(fd, true) != nil { // so the deadline works
+					_ = unix.Close(fd)
+					return
+				}
 				f := os.NewFile(uintptr(fd), "clipboard")
-				defer f.Close()
+				defer func() { _ = f.Close() }()
 				switch {
 				case mime == secretType:
-					f.SetWriteDeadline(time.Now().Add(writeTimeout))
-					f.WriteString("secret")
+					_ = f.SetWriteDeadline(time.Now().Add(writeTimeout))
+					_, _ = f.WriteString("secret")
 				case data[mime] != nil:
-					f.SetWriteDeadline(time.Now().Add(imageTimeout))
-					f.Write(data[mime])
+					_ = f.SetWriteDeadline(time.Now().Add(imageTimeout))
+					_, _ = f.Write(data[mime])
 				default:
-					f.SetWriteDeadline(time.Now().Add(writeTimeout))
-					f.WriteString(it.Text)
+					_ = f.SetWriteDeadline(time.Now().Add(writeTimeout))
+					_, _ = f.WriteString(it.Text)
 				}
 			}()
 		case srcEvCancel:
@@ -538,12 +545,12 @@ func (w *Wayland) destroySource(id uint32) {
 		if op == srcEvSend {
 			_ = a.String() // the type
 			if fd := a.FD(); fd >= 0 {
-				unix.Close(fd)
+				_ = unix.Close(fd)
 			}
 		}
 		return a.Err
 	})
-	w.d.Send(id, srcDestroy, nil)
+	_ = w.d.Send(id, srcDestroy, nil)
 }
 
 // ClearIfUnchanged empties the clipboard if it still holds our last write,
@@ -558,7 +565,7 @@ func (w *Wayland) ClearIfUnchanged() error {
 		}
 	}
 	if primary != 0 {
-		w.d.Send(w.device, devSetPrimarySelection, (&wl.Request{}).Uint(0))
+		_ = w.d.Send(w.device, devSetPrimarySelection, (&wl.Request{}).Uint(0))
 	}
 	return nil
 }

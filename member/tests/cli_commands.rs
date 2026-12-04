@@ -187,6 +187,8 @@ fn run_with(dir: &Path, args: &[&str], stdin: &str, handle: Handler, env: &[(&st
     serve(UnixListener::bind(&sock).unwrap(), handle.clone(), got.clone());
     serve(UnixListener::bind(&admin).unwrap(), handle, got.clone());
     let mut cmd = Command::new(bin::cbb());
+    // The tests read cbb's English texts, whatever the language here.
+    cmd.env("CBB_LANG", "en");
     cmd.args(args)
         .current_dir(dir)
         .env("CBB_SOCKET", &sock)
@@ -1265,6 +1267,7 @@ fn paste_write_error() {
     let sock = dir.join("control.sock");
     serve(UnixListener::bind(&sock).unwrap(), always(json!({}), b"text"), Arc::new(Mutex::new(Vec::new())));
     let out = Command::new(bin::cbb())
+        .env("CBB_LANG", "en")
         .arg("paste")
         .env("CBB_SOCKET", &sock)
         .env("LC_ALL", "C")
@@ -1309,6 +1312,7 @@ fn fail_details() {
     let dir = tempdir("fail");
     for (debug, detail) in [("0", false), ("1", true)] {
         let out = Command::new(bin::cbb())
+            .env("CBB_LANG", "en")
             .arg("status")
             .env("CBB_SOCKET", dir.join("none.sock"))
             .env("CBB_DEBUG", debug)
