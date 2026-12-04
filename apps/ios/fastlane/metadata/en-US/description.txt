@@ -1,4 +1,4 @@
-Copy on one device, paste on any of yours. Connect Beyond Borders gives your iPhone, iPad and computers one clipboard with your Mac, Windows and Linux computers, with no cloud and no accounts.
+Copy on one device, paste on any of yours. Connect Beyond Borders gives your iPhone, iPad and your Mac, Windows and Linux computers one clipboard, with no cloud and no accounts.
 
 HOW IT WORKS
 • The app makes your group and keeps its key in the iPhone's Secure Enclave.
