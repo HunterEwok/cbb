@@ -95,6 +95,20 @@ pub fn socket() -> PathBuf {
     socket_in(std::env::var_os("XDG_RUNTIME_DIR"), uid)
 }
 
+/// The control socket as messages name it: its path in the runtime
+/// directory the session gives, else that directory by its variable, so
+/// that no message carries the user's number.
+pub fn socket_name() -> String {
+    socket_name_in(std::env::var_os("XDG_RUNTIME_DIR"))
+}
+
+fn socket_name_in(run: Option<std::ffi::OsString>) -> String {
+    match run.map(PathBuf::from) {
+        Some(p) if p.is_absolute() => p.join("cbb/control.sock").display().to_string(),
+        _ => "$XDG_RUNTIME_DIR/cbb/control.sock".into(),
+    }
+}
+
 fn socket_in(run: Option<std::ffi::OsString>, uid: u32) -> PathBuf {
     let run = match run.map(PathBuf::from) {
         Some(p) if p.is_absolute() => p,
@@ -115,5 +129,9 @@ mod tests {
         assert_eq!(base(Some("/x/state".into()), home(), ".local/state"), PathBuf::from("/x/state"));
         assert_eq!(socket_in(Some("/run/user/7".into()), 1000), PathBuf::from("/run/user/7/cbb/control.sock"));
         assert_eq!(socket_in(None, 1000), PathBuf::from("/run/user/1000/cbb/control.sock"));
+        // A message names the socket without the user's number.
+        assert_eq!(socket_name_in(Some("/run/user/7".into())), "/run/user/7/cbb/control.sock");
+        assert_eq!(socket_name_in(None), "$XDG_RUNTIME_DIR/cbb/control.sock");
+        assert_eq!(socket_name_in(Some("relative".into())), "$XDG_RUNTIME_DIR/cbb/control.sock");
     }
 }

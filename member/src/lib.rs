@@ -385,6 +385,24 @@ pub(crate) fn openwrt() -> bool {
 pub(crate) struct Global {
     state: PathBuf,
     socket: PathBuf,
+    /// The socket as messages name it: the path, or for a rootless
+    /// install's own socket its place in the user's runtime directory,
+    /// which says where it is without the user's number.
+    socket_name: String,
+}
+
+impl Global {
+    /// The state and the socket at paths someone gave, named as given.
+    pub(crate) fn at(state: PathBuf, socket: PathBuf) -> Global {
+        let socket_name = socket.display().to_string();
+        Global { state, socket, socket_name }
+    }
+
+    /// The name of the socket the administrator's commands use, beside the
+    /// service's own.
+    fn admin_socket_name(&self) -> String {
+        control::admin_socket(std::path::Path::new(&self.socket_name)).display().to_string()
+    }
 }
 
 /// The program cbb: reads the arguments and runs the command.
@@ -392,22 +410,22 @@ pub fn main() {
     error::from_env();
     benchtime::start();
     let mut args: Vec<String> = std::env::args().skip(1).collect();
-    let mut g = Global {
-        state: std::env::var_os("CBB_STATE").map(PathBuf::from).unwrap_or_else(|| {
-            if rootless::is() {
-                rootless::state_dir()
-            } else {
-                if openwrt() { PathBuf::from("/etc/cbb/state") } else { sys::default_state() }
-            }
-        }),
-        socket: std::env::var_os("CBB_SOCKET")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| if rootless::is() { rootless::socket() } else { sys::default_socket(openwrt()) }),
+    let state = std::env::var_os("CBB_STATE").map(PathBuf::from).unwrap_or_else(|| {
+        if rootless::is() {
+            rootless::state_dir()
+        } else {
+            if openwrt() { PathBuf::from("/etc/cbb/state") } else { sys::default_state() }
+        }
+    });
+    let mut g = match std::env::var_os("CBB_SOCKET") {
+        Some(given) => Global::at(state, PathBuf::from(given)),
+        None if rootless::is() => Global { state, socket: rootless::socket(), socket_name: rootless::socket_name() },
+        None => Global::at(state, sys::default_socket(openwrt())),
     };
     while let Some(a) = args.first().cloned() {
         match flag(&a) {
             Some("state") if args.len() > 1 => g.state = PathBuf::from(args.remove(1)),
-            Some("socket") if args.len() > 1 => g.socket = PathBuf::from(args.remove(1)),
+            Some("socket") if args.len() > 1 => g = Global::at(g.state, PathBuf::from(args.remove(1))),
             Some("debug") => error::set_show_details(true),
             _ => break,
         }
@@ -1026,7 +1044,7 @@ pub(crate) fn connect(g: &Global) -> Result<UnixStream> {
         Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => Err(Error::msg(tr!(
             "no permission to use the CBB service; add your user to the cbb group and log in again"
         ))),
-        c => c.context(tr!("cannot reach the CBB service at {}; {}", g.socket.display(), not_running())),
+        c => c.context(tr!("cannot reach the CBB service at {}; {}", g.socket_name, not_running())),
     }
 }
 
@@ -1115,7 +1133,7 @@ pub(crate) fn open(g: &Global, h: &mut control::Header, payload: &[u8]) -> Resul
                     "this command changes the group, so only the administrator may run it; run it with sudo"
                 )));
             }
-            c => c.context(tr!("cannot reach the CBB service at {}; {}", path.display(), not_running()))?,
+            c => c.context(tr!("cannot reach the CBB service at {}; {}", g.admin_socket_name(), not_running()))?,
         }
     } else {
         connect(g)?
@@ -2361,7 +2379,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("cbb-link-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let g = super::Global { state: dir.clone(), socket: dir.join("cbb.sock") };
+        let g = super::Global::at(dir.clone(), dir.join("cbb.sock"));
         let kept = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
         for path in [g.socket.clone(), control::admin_socket(&g.socket)] {
             let ln = UnixListener::bind(&path).unwrap();
@@ -2436,7 +2454,7 @@ mod tests {
         assert_eq!(kept.lock().unwrap().len(), 1);
 
         // No service: its help costs nothing.
-        let none = super::Global { state: dir.clone(), socket: dir.join("gone").join("cbb.sock") };
+        let none = super::Global::at(dir.clone(), dir.join("gone").join("cbb.sock"));
         let link = super::ServiceLink(&none);
         assert!(link.want().is_empty());
         assert!(link.held().is_err());
@@ -2454,7 +2472,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("cbb-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let g = super::Global { state: dir.clone(), socket: dir.join("cbb.sock") };
+        let g = super::Global::at(dir.clone(), dir.join("cbb.sock"));
         let answer = std::sync::Arc::new(answer);
         for path in [g.socket.clone(), control::admin_socket(&g.socket)] {
             let ln = UnixListener::bind(&path).unwrap();
@@ -2521,7 +2539,7 @@ mod tests {
         // invitation that is no invitation stops it.
         let dir = std::env::temp_dir().join(format!("cbb-join-alone-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        let g = super::Global { state: dir.join("state"), socket: dir.join("gone").join("cbb.sock") };
+        let g = super::Global::at(dir.join("state"), dir.join("gone").join("cbb.sock"));
         assert!(super::join_invited(&g, "pi", &[], None, None, "cbb://join#not-one", None).is_err());
         assert!(g.state.is_dir());
         super::wait_for_hub(&g);
@@ -2569,7 +2587,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("cbb-leave-alone-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let g = super::Global { state: dir.clone(), socket: dir.join("gone").join("cbb.sock") };
+        let g = super::Global::at(dir.clone(), dir.join("gone").join("cbb.sock"));
         std::fs::write(dir.join(super::identity::FILE_NAME), b"{}").unwrap();
         super::cmd_leave(&g, &a(&["-yes"])).unwrap();
         assert!(!super::leave::in_group(&dir));

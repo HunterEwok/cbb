@@ -18,6 +18,8 @@ All notable changes to cbb are documented in this file. The format follows
 - `cbb`, `cbb-helper`, the installers and the tray app choose the language one way: `CBB_LANG`,
   then the locale, then the system's language, then English. `cbb` shows the service's and the
   core's messages and errors in that language too, and no output mixes two languages.
+- A rootless install's `cbb` names its control socket in an error by the runtime directory
+  (`$XDG_RUNTIME_DIR/cbb/control.sock`) when the session sets none, not by the user's number.
 - An invitation says the time it is valid until as a date, `2026-12-09 14:00`.
 - On OpenWrt the installer and `cbb update` download with curl, which the install command now
   adds first (`apk add curl`): the system's `uclient-fetch` gives up on GitHub's release

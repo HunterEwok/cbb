@@ -115,7 +115,7 @@ mod tests {
         assert_eq!(key_in(None, state, "relay"), state.join("relay.pem"));
         let unit = PathBuf::from("/var/lib/cbb-relay");
         assert_eq!(key_in(Some(unit.clone()), state, "relay"), unit.join("relay.pem"));
-        let g = Global { state: state.to_path_buf(), socket: state.join("sock") };
+        let g = Global::at(state.to_path_buf(), state.join("sock"));
         assert!(key(&g, "forward").ends_with("forwarder.pem"));
     }
 
@@ -132,7 +132,7 @@ mod tests {
         assert_eq!(beside_of(&exe, "cbb-relay"), Some(relay));
         assert_eq!(beside_of(&exe, "cbb-forward"), None);
 
-        let g = Global { state: dir.clone(), socket: dir.join("sock") };
+        let g = Global::at(dir.clone(), dir.join("sock"));
         let err = run(&g, "no-such-server", &[]).unwrap_err();
         assert!(err.message().contains("cbb-no-such-server, which is not beside this cbb"), "{}", err.message());
 

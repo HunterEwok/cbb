@@ -1200,7 +1200,7 @@ mod tests {
         });
         let state = std::env::temp_dir().join(format!("cbb-nextlink-pi-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&state);
-        let g = crate::Global { state: state.clone(), socket: state.join("sock") };
+        let g = crate::Global::at(state.clone(), state.join("sock"));
         let dial = || TcpStream::connect(addr).unwrap();
         let code = format!("{}-{}", &digits[..3], &digits[3..]);
         let e = join_window(&g, dial(), &code, Some(id), Some(cbb_core::format::KeyHash([7; 32]))).unwrap_err();
