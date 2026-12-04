@@ -45,6 +45,7 @@ for f in $files; do
 	tools/site/*) site=true; tools=true ;;
 	tools/sbom/*) core=true; tools=true ;; # the packaging job and the Android job run it
 	tools/size/*) rust=true; tools=true ;; # the esp32 job measures the core with it
+	tools/mobsf/*) android=true; tools=true ;; # the mobsf job runs it
 	tools/*) tools=true ;;
 	# The Rust core's rules, which the phone kits and the Aurora app link.
 	core/*) rust=true; ios=true; android=true; silica=true; harmony=true; model=true ;;

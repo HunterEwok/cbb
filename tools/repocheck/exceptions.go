@@ -35,23 +35,26 @@ type exception struct {
 
 // exceptionKinds are the kinds of exception, with what each one names. A
 // skipped test also says where it does run: a test that runs nowhere is
-// dead and goes.
+// dead and goes. A kind found outside the repository's files (elsewhere)
+// is checked by the tool that finds it, such as tools/mobsf in CI.
 var exceptionKinds = map[string]struct {
-	about string
-	runs  bool
+	about     string
+	runs      bool
+	elsewhere bool
 }{
-	"rust-ignore": {"a Rust test marked #[ignore], by its name", true},
-	"go-skip":     {"a call of t.Skip in a Go function, by its name", true},
-	"kotlin-skip": {"an @Ignore or assume in a Kotlin test, by its name", true},
-	"swift-skip":  {"an XCTSkip in a Swift test, by its name", true},
-	"rust-allow":  {"a Rust #[allow] or #[expect], by its lint", false},
-	"lint":        {"a linter turned off in place, by its tool and rule", false},
-	"workaround":  {"a comment that names a workaround, by its word", false},
-	"osv":         {"an advisory that OSV-Scanner lets pass, by its id", false},
-	"dependabot":  {"a dependency that Dependabot holds back, by its name", false},
-	"deny-git":    {"a git source that cargo-deny allows, by its address", false},
-	"ci-continue": {"a CI step or job that may fail, by continue-on-error", false},
-	"goleak":      {"a goroutine that goleak lets outlive the tests, by its function", false},
+	"rust-ignore": {"a Rust test marked #[ignore], by its name", true, false},
+	"go-skip":     {"a call of t.Skip in a Go function, by its name", true, false},
+	"kotlin-skip": {"an @Ignore or assume in a Kotlin test, by its name", true, false},
+	"swift-skip":  {"an XCTSkip in a Swift test, by its name", true, false},
+	"rust-allow":  {"a Rust #[allow] or #[expect], by its lint", false, false},
+	"lint":        {"a linter turned off in place, by its tool and rule", false, false},
+	"workaround":  {"a comment that names a workaround, by its word", false, false},
+	"osv":         {"an advisory that OSV-Scanner lets pass, by its id", false, false},
+	"dependabot":  {"a dependency that Dependabot holds back, by its name", false, false},
+	"deny-git":    {"a git source that cargo-deny allows, by its address", false, false},
+	"ci-continue": {"a CI step or job that may fail, by continue-on-error", false, false},
+	"goleak":      {"a goroutine that goleak lets outlive the tests, by its function", false, false},
+	"mobsf":       {"a finding of high severity MobSF makes in the Android apps, by its key (tools/mobsf)", false, true},
 }
 
 // exceptionKey names the places that one entry covers.
@@ -334,7 +337,7 @@ func checkExceptions(files map[string][]byte) []string {
 		} else if e.Review.Before(day) {
 			problems = append(problems, fmt.Sprintf("%s: review date %s has passed: remove the exception, fix its cause or give a new reason and date", at, e.Review.Format("2006-01-02")))
 		}
-		if n := found[k]; n != count {
+		if n := found[k]; n != count && !kind.elsewhere {
 			problems = append(problems, fmt.Sprintf("%s: lists %d, the file has %d", at, count, n))
 		}
 	}

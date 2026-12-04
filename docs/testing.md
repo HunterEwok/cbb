@@ -620,6 +620,38 @@ GOFLAGS=-count=1 go tool -modfile=.github/tools/go/go.mod gremlins unleash --wor
 `GOFLAGS=-count=1` keeps gremlins' first, timed run out of the test cache: every mutant's run is
 timed against it, and a cached run makes them all time out.
 
+## MobSF
+
+The `mobsf` job scans the release APKs the `android` job builds (the full, F-Droid and Wear OS
+apps, shrunk as a release's) with MobSF, the Mobile Security Framework, running beside the job
+(its image pinned by digest in `ci.yml`). [`tools/mobsf`](../tools/mobsf/main.go) uploads each
+APK through MobSF's API, keeps the report and scorecard as the job's artifact `mobsf-reports`, and
+fails on a finding of high severity that [`exceptions.toml`](../exceptions.toml) does not list
+(kind `mobsf`), or on a listed one no APK shows any more. Each listed finding says why it stays;
+today all four are in libraries: Rust's and JNA's native libraries built without a stack
+protector, and an API of Conscrypt. To run it locally:
+
+```sh
+docker run -d -p 8000:8000 -e MOBSF_API_KEY=local opensecurity/mobile-security-framework-mobsf:v4.6.9
+MOBSF_API_KEY=local go run ./tools/mobsf -out /tmp/mobsf app-full-release.apk app-fdroid-release.apk
+```
+
+### MASVS
+
+How the Android app meets each group of OWASP's Mobile Application Security Verification
+Standard (MASVS 2), checked by hand against the code and by the MobSF scan above:
+
+| Group | How the app meets it |
+|---|---|
+| STORAGE | The device's key lives in the Android Keystore, in StrongBox where the phone has it, else the TEE (`Keys.kt`); the group's state stays in the app's private storage, and no backup or device transfer takes it (`allowBackup="false"`, `data_extraction_rules.xml`). A copy lives minutes (5 by default, a secret 60 seconds). |
+| CRYPTO | All cryptography is the Rust core's ([cryptography](cryptography.md)): standard algorithms from audited crates, no key in the code, random numbers from the system. |
+| AUTH | Pairing is by the admin's QR code or six digits ([protocol](protocol.md)); the main device's key needs the screen lock, and a phone without one is refused as the main device. |
+| NETWORK | Every connection is the core's TLS 1.3 to a peer checked by its pinned key, never by the system's certificate authorities alone; the app allows no cleartext traffic (Android's default for its target version), and MobSF finds nothing in its network setup. Push bodies are sealed end to end. |
+| PLATFORM | Exported components: the main activity, Share's activity (which asks before it sends), the Quick Settings tile and the accessibility service (each behind the system's permission), and UnifiedPush's receivers in the F-Droid build. Screens with secrets set `FLAG_SECURE`. |
+| CODE | Dependencies are pinned and verified (Gradle's verification metadata and lock files), watched by Dependabot and OSV-Scanner; Kotlin's warnings are errors; R8 removes the libraries' unused code ([apps](apps.md#shrinking)); the minimum Android version is 10. |
+| RESILIENCE | Not a goal: the app is open source and reproducible, and its security rests on keys, not on hiding code, so it neither obfuscates nor detects rooted phones. |
+| PRIVACY | No trackers or analytics (MobSF finds none of its 432), no account; the app asks for each permission where it is used, and push through `cbb.tools` is off until the user agrees ([design](design.md), "Push"). |
+
 ## Not tested yet
 
 Components built and tested in CI that have not yet run on physical hardware are listed in

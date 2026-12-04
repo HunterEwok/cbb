@@ -3009,3 +3009,31 @@ file = "internal/leakcheck/leakcheck.go"
 what = "github.com/xtls/xray-core/common/buf.(*TimeoutWrapperReader).ReadMultiBufferTimeout.func2"
 reason = "The timer of a read with a timeout: it sleeps out the timeout after the read is done and holds nothing."
 review = 2027-06-01
+
+[[exception]]
+kind = "mobsf"
+file = "apps/android/app"
+what = "binary lib/*/libcbb_ffi.so stack_canary"
+reason = "The Rust core: stable Rust has no stack protector, and MobSF looks for __stack_chk_fail. Its code is memory-safe Rust; its few unsafe blocks are listed and fuzzed (docs/testing.md, \"Unsafe code\")."
+review = 2027-06-01
+
+[[exception]]
+kind = "mobsf"
+file = "apps/android/app"
+what = "binary lib/*/libgotatun.so stack_canary"
+reason = "gotatun, the WireGuard library in Rust beside the core: no stack protector on stable Rust, as the core."
+review = 2027-06-01
+
+[[exception]]
+kind = "mobsf"
+file = "apps/android/app"
+what = "binary lib/*/libjnidispatch.so stack_canary"
+reason = "JNA's own native dispatch library, prebuilt in its AAR, through which the kit calls the core; JNA builds it without a stack protector. Watched for JNA updates by Dependabot."
+review = 2027-03-01
+
+[[exception]]
+kind = "mobsf"
+file = "apps/android/app"
+what = "code android_insecure_ssl org/conscrypt/Conscrypt.java"
+reason = "Conscrypt's public API, which lets an app set its own trust manager; MobSF flags the API, not a use. The app's Kotlin code sets no trust manager: its connections are the Rust core's TLS, which checks every peer by its pinned key."
+review = 2027-06-01

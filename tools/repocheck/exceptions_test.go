@@ -99,6 +99,15 @@ review = 2027-06-01
 	if got := checkExceptions(list(ok)); len(got) != 0 {
 		t.Fatalf("checkExceptions = %q, want nothing", got)
 	}
+	// A MobSF finding is found in CI, not in the files: its entry stands
+	// with no place, but still needs its reason and date.
+	mobsf := "\n[[exception]]\nkind = \"mobsf\"\nfile = \"apps/android/app\"\nwhat = \"code r f\"\nreason = \"r\"\nreview = 2027-06-01\n"
+	if got := checkExceptions(list(ok + mobsf)); len(got) != 0 {
+		t.Errorf("a MobSF finding: %q", got)
+	}
+	if got := strings.Join(checkExceptions(list(ok+strings.Replace(mobsf, `reason = "r"`, "", 1))), "\n"); !strings.Contains(got, "no reason") {
+		t.Errorf("a MobSF finding without a reason: %q", got)
+	}
 	cases := []struct {
 		name, entries, want string
 	}{
