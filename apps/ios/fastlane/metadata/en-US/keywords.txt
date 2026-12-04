@@ -1,1 +1,1 @@
-copy,paste,sync,share,encrypted,private,no cloud,mac,windows,linux,files,text,secure,clipboard
+copy,paste,sync,share,encrypted,private,no cloud,mac,files,text,secure,clipboard,devices
