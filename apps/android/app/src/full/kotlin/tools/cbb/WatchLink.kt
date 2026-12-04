@@ -106,7 +106,8 @@ object WatchLink {
 
     fun state(model: AppModel): WatchState {
         val home = model.phase == AppModel.Phase.HOME
-        // In a group of 0.6 the watch signs nothing (D-124): no actions.
+        // The Wear OS watch signs nothing from the wrist yet, which the Apple
+        // Watch app does (D-140): no actions.
         val signs = false
         return state(model, home, signs)
     }

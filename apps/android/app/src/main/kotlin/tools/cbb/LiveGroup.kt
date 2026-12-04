@@ -1297,7 +1297,8 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     /**
      * Adds the group's watch with its key (docs/protocol.md, section 10,
      * "Watches"): the root key signs its device record with the role watch.
-     * On 0.6 the watch shows the group and signs nothing (D-124). Returns
+     * The Wear OS watch shows the group and signs nothing yet, which the
+     * Apple Watch app does (D-140). Returns
      * what the watch keeps.
      */
     suspend fun addWatch(request: WatchState.KeyRequest): WatchState.Admission {
@@ -1408,13 +1409,13 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         admin(R.string.reason_relay) { call(Request(away_relays = AwayRelays(relays = relays, consent = true))) }
     }
 
-    /** What the group's watch may do to a device: nothing on 0.6, where a watch signs nothing from the wrist (D-124). */
+    /** What the group's watch may do to a device: nothing while the Wear OS watch signs nothing from the wrist (D-140 is built on the Apple Watch first). */
     fun watchActions(@Suppress("UNUSED_PARAMETER") id: String): List<String> = emptyList()
 
-    /** The body the watch signs: none on 0.6 (D-124). */
+    /** The body the watch signs: none yet on Wear OS (D-140). */
     fun watchBody(@Suppress("UNUSED_PARAMETER") ask: WatchState.Ask): ByteArray = throw IllegalStateException(NO_WRIST)
 
-    /** Brings what the watch signed into the group: nothing on 0.6 (D-124). */
+    /** Brings what the watch signed into the group: nothing yet on Wear OS (D-140). */
     suspend fun deliverFromWatch(@Suppress("UNUSED_PARAMETER") signed: WatchState.Signed): Unit = throw IllegalStateException(NO_WRIST)
 
     // Notices and changing the root (docs/apps.md, "Notices" and "Changing the main device")
@@ -2003,7 +2004,8 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
         /**
          * Whether the root phone adds a Wear OS watch: not on 0.6, whose
-         * watch app does not run on the records of 0.6 yet (D-124).
+         * watch app does not run on the records of 0.6 yet (D-140 is built on
+         * the Apple Watch first).
          */
         const val WEAR_JOINS = false
 

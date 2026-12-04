@@ -1887,6 +1887,52 @@
         }
       }
     },
+    "Add Apple Watch": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إضافة Apple Watch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir Apple Watch"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספת Apple Watch"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch जोड़ें"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить Apple Watch"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ongeza Apple Watch"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加 Apple Watch"
+          }
+        }
+      }
+    },
     "Add a computer to your group": {
       "localizations": {
         "ar": {
@@ -2067,6 +2113,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "添加“轻点背面”快捷指令"
+          }
+        }
+      }
+    },
+    "Add the watch to your group": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إضافة الساعة إلى مجموعتك"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir el reloj a tu grupo"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספת השעון לקבוצה שלכם"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "घड़ी को अपने समूह में जोड़ें"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить часы в вашу группу"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ongeza saa kwenye kikundi chako"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将手表添加到群组"
           }
         }
       }
@@ -7916,52 +8008,6 @@
         }
       }
     },
-    "In this group the watch shows the devices only: its emergency actions come with CBB 0.7.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "في هذه المجموعة تعرض الساعة الأجهزة فقط: ستأتي إجراءاتها الطارئة مع CBB 0.7."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En este grupo el reloj solo muestra los dispositivos: sus acciones de emergencia llegarán con CBB 0.7."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "בקבוצה הזו השעון רק מציג את המכשירים: פעולות החירום שלו יגיעו עם CBB 0.7."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "इस समूह में घड़ी केवल डिवाइस दिखाती है: इसकी आपात कार्रवाइयाँ CBB 0.7 में आएँगी।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "В этой группе часы только показывают устройства: экстренные действия с часов появятся в CBB 0.7."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Katika kikundi hiki saa inaonyesha vifaa tu: vitendo vyake vya dharura vitakuja na CBB 0.7."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在这个群组中，手表只显示设备：它的紧急操作将在 CBB 0.7 中提供。"
-          }
-        }
-      }
-    },
     "Incoming copies": {
       "localizations": {
         "ar": {
@@ -11270,52 +11316,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "设为管理员"
-          }
-        }
-      }
-    },
-    "Make the watch an admin": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "جعل الساعة مشرفًا"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hacer administrador al reloj"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הפיכת השעון למנהל"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "घड़ी को एडमिन बनाएँ"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Сделать часы администратором"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fanya saa kuwa msimamizi"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "让手表成为管理员"
           }
         }
       }
@@ -23556,48 +23556,48 @@
         }
       }
     },
-    "The iPhone is not connected to that device. Open CBB on the iPhone, then try again.": {
+    "The iPhone did not do it. Try again.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "الـ iPhone غير متصل بذلك الجهاز. افتح CBB على الـ iPhone، ثم حاول مرة أخرى."
+            "value": "لم يفعلها الـ iPhone. حاول مرة أخرى."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El iPhone no está conectado a ese dispositivo. Abre CBB en el iPhone y vuelve a intentarlo."
+            "value": "El iPhone no lo hizo. Vuelve a intentarlo."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ה-iPhone לא מחובר לאותו מכשיר. פתחו את CBB ב-iPhone ונסו שוב."
+            "value": "ה-iPhone לא עשה זאת. נסו שוב."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "iPhone उस डिवाइस से जुड़ा नहीं है। iPhone पर CBB खोलें, फिर दोबारा कोशिश करें।"
+            "value": "iPhone ने यह नहीं किया। दोबारा कोशिश करें।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "iPhone не подключён к этому устройству. Откройте CBB на iPhone и попробуйте снова."
+            "value": "iPhone этого не сделал. Попробуйте снова."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "iPhone haijaunganishwa na kifaa hicho. Fungua CBB kwenye iPhone, kisha ujaribu tena."
+            "value": "iPhone haikufanya hivyo. Jaribu tena."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "iPhone 未连接到该设备。请在 iPhone 上打开 CBB，然后重试。"
+            "value": "iPhone 没有执行。请重试。"
           }
         }
       }
@@ -24660,48 +24660,48 @@
         }
       }
     },
-    "The watch is an admin now. It can freeze an admin computer, remove a device that is no admin and turn things off.": {
+    "The watch is in your group.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "أصبحت الساعة الآن مشرفًا. يمكنها تجميد حاسوب مشرف، وإزالة جهاز ليس مشرفًا، وإيقاف الأشياء."
+            "value": "الساعة في مجموعتك."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ahora el reloj es administrador. Puede congelar un ordenador de administrador, quitar un dispositivo que no sea administrador y desactivar cosas."
+            "value": "El reloj está en tu grupo."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "השעון הוא עכשיו מנהל. הוא יכול להקפיא מחשב מנהל, להסיר מכשיר שאינו מנהל ולכבות דברים."
+            "value": "השעון בקבוצה שלכם."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "अब घड़ी एडमिन है। वह किसी एडमिन कंप्यूटर को फ़्रीज़ कर सकती है, गैर-एडमिन डिवाइस हटा सकती है और चीज़ें बंद कर सकती है।"
+            "value": "घड़ी आपके समूह में है।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Теперь часы — администратор. Они могут заморозить компьютер-администратор, удалить устройство, которое не администратор, и выключать функции."
+            "value": "Часы в вашей группе."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saa sasa ni msimamizi. Inaweza kugandisha kompyuta ya msimamizi, kuondoa kifaa kisicho msimamizi na kuzima vitu."
+            "value": "Saa iko kwenye kikundi chako."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "手表现在是管理员。它可以冻结管理员电脑、移除非管理员设备并关闭各项功能。"
+            "value": "手表已加入群组。"
           }
         }
       }

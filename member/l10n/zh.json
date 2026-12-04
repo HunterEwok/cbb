@@ -179,7 +179,7 @@
  "The recovery key is not a valid pair.": "恢复密钥不是有效的密钥对。",
  "The root key and the recovery key must differ.": "根密钥和恢复密钥必须不同。",
  "a signature is needed": "需要签名",
- "An admin key needs admin_kind: watch, computer or phone.": "管理员密钥需要指定 admin_kind：watch、computer 或 phone。",
+ "An admin key needs admin_kind: computer or phone.": "管理员密钥需要指定 admin_kind：computer 或 phone。",
  "A device ID is not 16 bytes in base64.": "设备 ID 不是 base64 编码的 16 字节数据。",
  "This record is not written as a plain record.": "这条记录不能作为普通记录写入。",
  "The record could not be written.": "无法写入记录。",

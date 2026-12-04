@@ -2514,7 +2514,7 @@ pub struct HostReleaseUpdateWayResult {
 /// process.open
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ProcessOpen {
-    #[prost(oneof = "process_open::Kind", tags = "1, 2, 3, 4, 5, 6")]
+    #[prost(oneof = "process_open::Kind", tags = "1, 2, 3, 4, 5, 6, 7")]
     pub kind: ::core::option::Option<process_open::Kind>,
 }
 /// Nested message and enum types in `ProcessOpen`.
@@ -2587,6 +2587,43 @@ pub mod process_open {
     /// Make this device the main device with the recovery key.
     #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
     pub struct ChangeRoot {}
+    /// An admin operation signed on the wrist by a watch that is an admin of
+    /// the group (core 0.6 on a phone, the watch's phone): the engine makes
+    /// the record or the command, the state need_signature gives the message
+    /// the watch's key signs, and the answer signature carries the watch's
+    /// signature; done when the operation is.
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct WatchSign {
+        /// The watch's device ID.
+        #[prost(bytes = "vec", tag = "1")]
+        pub watch: ::prost::alloc::vec::Vec<u8>,
+        /// The watch's key, the SEC1 point of 65 bytes: the admin key the
+        /// group's records name for the watch.
+        #[prost(bytes = "vec", tag = "9")]
+        pub key: ::prost::alloc::vec::Vec<u8>,
+        #[prost(oneof = "watch_sign::Op", tags = "2, 3, 4, 5, 6, 7, 8")]
+        pub op: ::core::option::Option<watch_sign::Op>,
+    }
+    /// Nested message and enum types in `WatchSign`.
+    pub mod watch_sign {
+        #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+        pub enum Op {
+            #[prost(message, tag = "2")]
+            AdminsMake(super::super::AdminsMake),
+            #[prost(message, tag = "3")]
+            AdminsTake(super::super::AdminsTake),
+            #[prost(message, tag = "4")]
+            AdminsFreeze(super::super::AdminsFreeze),
+            #[prost(message, tag = "5")]
+            AdminsThaw(super::super::AdminsThaw),
+            #[prost(message, tag = "6")]
+            MembersRemove(super::super::MembersRemove),
+            #[prost(message, tag = "7")]
+            AwayServe(super::super::AwayServe),
+            #[prost(message, tag = "8")]
+            CommandSend(super::super::CommandSend),
+        }
+    }
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
     pub enum Kind {
         #[prost(message, tag = "1")]
@@ -2601,6 +2638,8 @@ pub mod process_open {
         CreateGroup(CreateGroup),
         #[prost(message, tag = "6")]
         ChangeRoot(ChangeRoot),
+        #[prost(message, tag = "7")]
+        WatchSign(WatchSign),
     }
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -2635,7 +2674,7 @@ pub struct ProcessAnswer {
     /// the next device's.
     #[prost(uint64, tag = "8")]
     pub version: u64,
-    #[prost(oneof = "process_answer::Answer", tags = "2, 3, 4, 5, 6, 7")]
+    #[prost(oneof = "process_answer::Answer", tags = "2, 3, 4, 5, 6, 7, 9")]
     pub answer: ::core::option::Option<process_answer::Answer>,
 }
 /// Nested message and enum types in `ProcessAnswer`.
@@ -2696,6 +2735,10 @@ pub mod process_answer {
         /// list.
         #[prost(message, tag = "7")]
         LeaveOut(LeaveOut),
+        /// need_signature: the watch's signature of the message, ECDSA P-256
+        /// with SHA-256 in DER.
+        #[prost(bytes, tag = "9")]
+        Signature(::prost::alloc::vec::Vec<u8>),
     }
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2727,7 +2770,7 @@ pub struct ProcessState {
     pub version: u64,
     #[prost(
         oneof = "process_state::State",
-        tags = "3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15"
+        tags = "3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16"
     )]
     pub state: ::core::option::Option<process_state::State>,
 }
@@ -2810,6 +2853,18 @@ pub mod process_state {
     }
     #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
     pub struct NeedKey {}
+    /// A watch signs the message on the wrist (process.open watch_sign): the
+    /// phone hands it to the watch, which reads what it says before it signs
+    /// (core.describe_signed), and gives back the signature as the answer.
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct NeedSignature {
+        /// The watch's device ID.
+        #[prost(bytes = "vec", tag = "1")]
+        pub watch: ::prost::alloc::vec::Vec<u8>,
+        /// The signed message: the label, a zero byte and the body.
+        #[prost(bytes = "vec", tag = "2")]
+        pub message: ::prost::alloc::vec::Vec<u8>,
+    }
     #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
     pub struct TouchCard {}
     #[derive(Clone, PartialEq, ::prost::Message)]
@@ -2886,6 +2941,8 @@ pub mod process_state {
         Failed(Failed),
         #[prost(message, tag = "15")]
         Closed(Closed),
+        #[prost(message, tag = "16")]
+        NeedSignature(NeedSignature),
     }
 }
 #[derive(Clone, PartialEq, ::prost::Message)]

@@ -179,7 +179,7 @@
  "The recovery key is not a valid pair.": "מפתח השחזור אינו זוג מפתחות תקין.",
  "The root key and the recovery key must differ.": "מפתח המכשיר הראשי ומפתח השחזור חייבים להיות שונים.",
  "a signature is needed": "נדרשת חתימה",
- "An admin key needs admin_kind: watch, computer or phone.": "מפתח מנהל דורש admin_kind: watch, computer או phone.",
+ "An admin key needs admin_kind: computer or phone.": "מפתח מנהל דורש admin_kind: computer או phone.",
  "A device ID is not 16 bytes in base64.": "מזהה מכשיר אינו באורך 16 בתים ב־base64.",
  "This record is not written as a plain record.": "הרשומה הזו אינה נכתבת כרשומה רגילה.",
  "The record could not be written.": "לא ניתן היה לכתוב את הרשומה.",

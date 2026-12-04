@@ -284,7 +284,7 @@ export struct SettingsBody {
             if (watch.linked || watch.admin) {
               Column({ space: 6 }) {
                 Text($r('app.string.watch_admin_title')).fontColor($r('app.color.text'))
-                // The watch signs nothing in a group of 0.6 (D-124).
+                // The HarmonyOS watch signs nothing yet, which the Apple Watch app does (D-140).
                 Text($r('app.string.watch_later'))
                   .fontSize(12).fontColor($r('app.color.secondary'))
               }

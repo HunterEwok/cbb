@@ -11,14 +11,19 @@ private let log = Logger(subsystem: "tools.cbb", category: "watch")
 /// The phone's side of the Apple Watch app: it hands the watch the group as
 /// the app sees it, and turns sync away from home on or off when the watch
 /// asks (docs/apps.md, Apple Watch); on the root phone it asks the watch for
-/// its admin key and hands it the admin CA (docs/protocol.md, section 10,
-/// rule 8).
+/// its key and adds the watch to the group (docs/protocol.md, section 10,
+/// "Watches"); for a watch that is an admin it passes what the engine needs
+/// signed to the watch and the signatures back (D-140).
 @MainActor
 final class WatchLink: NSObject {
     static let shared = WatchLink()
 
     private var session: WCSession? { WCSession.isSupported() ? WCSession.default : nil }
     private var last: WatchState?
+    /// The engine's process watch_sign under way, one at a time, and the
+    /// background task that keeps it running while the app is closed.
+    private var signing: String?
+    private var signingTask: UIBackgroundTaskIdentifier = .invalid
 
     /// Starts the session once; a phone without a paired watch has nothing
     /// to send to.
@@ -56,7 +61,7 @@ final class WatchLink: NSObject {
         return session.isPaired && session.isWatchAppInstalled
     }
 
-    /// Asks the watch, whose app must be open, to make a new admin key.
+    /// Asks the watch, whose app must be open, to make a new key.
     func keyRequest() async throws -> WatchState.KeyRequest {
         let reply = try await send([WatchState.certifyKey: true])
         if let d = reply[WatchState.requestKey] as? Data { return try JSONDecoder().decode(WatchState.KeyRequest.self, from: d) }
@@ -67,7 +72,7 @@ final class WatchLink: NSObject {
         }
     }
 
-    /// Hands the watch the admin CA the root issued for its key.
+    /// Tells the watch its place in the group once the root added it.
     func admit(_ a: WatchState.Admission) async throws {
         let reply = try await send([WatchState.admittedKey: try JSONEncoder().encode(a)])
         guard reply[WatchState.admittedKey] as? Bool == true else { throw Failure.refused(reply[WatchState.refusedKey] as? String ?? "") }
@@ -92,9 +97,8 @@ final class WatchLink: NSObject {
     static func state(_ model: AppModel) -> WatchState {
         var s = WatchState()
         s.hasGroup = model.phase == .home
-        s.group = s.hasGroup ? model.group.groupTag : nil
-        // In a group of 0.6 the watch signs nothing (D-124): no actions.
-        s.signs = s.hasGroup ? false : nil
+        s.group = s.hasGroup ? model.group.groupID : nil
+        s.details = AppModel.showsErrorDetails
         // In the user's order, as the phone's own list has it, the phone
         // among them; a collection's devices one after another.
         let arranged: [(AppModel.Computer, String?)] = model.arranged.flatMap { item -> [(AppModel.Computer, String?)] in
@@ -105,13 +109,13 @@ final class WatchLink: NSObject {
         }
         s.devices = arranged.map { d, c in
             var w = d.isSelf
-                ? WatchState.Device(id: d.id, name: d.name, symbol: d.kind.symbol, online: true, can: [], collection: c, phone: true)
+                ? WatchState.Device(id: d.id, name: d.name, symbol: d.kind.symbol, online: true, collection: c, phone: true)
                 : WatchState.Device(id: d.id, name: d.name, symbol: d.kind.symbol, online: d.online,
-                                    can: [], actions: d.actions, collection: c)
+                                    actions: d.actions, collection: c)
             w.role = d.isRoot ? "root" : d.admin ? "admin" : nil
             w.hub = d.hub ? true : nil
             w.frozen = d.frozen ? true : nil
-            w.may = d.may.intersection(WatchState.phoneActions).sorted()
+            w.can = watchCan(d)
             return w
         }
         s.away = model.away.map { a in
@@ -131,62 +135,85 @@ final class WatchLink: NSObject {
 }
 
 extension WatchLink {
-    /// The body of the emergency action the watch asks for.
-    static func body(for data: Data) -> [String: Any] {
-        do {
-            let ask = try JSONDecoder().decode(WatchState.Ask.self, from: data)
-            return [WatchState.bodyKey: try AppModel.shared.group.watchBody(ask)]
-        } catch {
-            return [WatchState.refusedKey: AppModel.describe(error)]
-        }
+    /// What an admin watch may do to a device, of what this phone's card
+    /// offers (D-140): the watch has an admin phone's grants and is never
+    /// the main device, so it removes no admin (member/src/roster.rs,
+    /// actions), and it acts on no watch and not on the main device. The
+    /// engine checks each action again with the watch's own rights.
+    static func watchCan(_ d: AppModel.Computer) -> [String]? {
+        guard !d.isRoot, d.role != "watch" else { return nil }
+        var can = d.may.intersection(WatchState.watchActions)
+        if d.admin { can.remove("remove") }
+        return can.isEmpty ? nil : can.sorted()
     }
 
-    /// Brings what the watch signed into the group, in a background task:
-    /// the watch may have woken the app.
-    static func deliver(_ data: Data) async -> [String: Any] {
-        let task = UIApplication.shared.beginBackgroundTask(withName: "watch action")
-        defer { UIApplication.shared.endBackgroundTask(task) }
+    /// Runs what the watch asked with its key (D-140): the engine's process
+    /// watch_sign, whose messages go to the watch to sign. The answer is
+    /// the first message to sign, done or why not. The watch may have
+    /// woken the app, which goes on in a background task.
+    func sign(_ data: Data) async -> [String: Any] {
         do {
-            let signed = try JSONDecoder().decode(WatchState.Signed.self, from: data)
-            try await AppModel.shared.group.deliverFromWatch(signed)
-            await AppModel.shared.refresh()
-            return [WatchState.doneKey: true]
-        } catch LiveGroup.Failure.notConnected {
-            return [WatchState.refusedKey: String(localized: "The iPhone is not connected to that device. Open CBB on the iPhone, then try again.", bundle: .app)]
-        } catch {
-            return [WatchState.refusedKey: AppModel.describe(error)]
-        }
-    }
-}
-
-extension WatchLink {
-    /// Does what the watch asked of a device's card, as the phone's own card
-    /// would, while the phone may still do it; the answer is the new state.
-    /// The phone asks for Face ID, which only an open app can: closed, it
-    /// says so.
-    static func act(_ data: Data) async -> [String: Any] {
-        let model = AppModel.shared
-        do {
-            let ask = try JSONDecoder().decode(WatchState.Do.self, from: data)
-            guard WatchState.phoneActions.contains(ask.action),
-                  let d = model.devices.first(where: { $0.id == ask.device }), d.may.contains(ask.action) else {
+            let ask = try JSONDecoder().decode(WatchState.Sign.self, from: data)
+            guard WatchState.watchActions.contains(ask.action) else {
                 return [WatchState.refusedKey: String(localized: "The iPhone cannot do that now.", bundle: .app)]
             }
-            guard UIApplication.shared.applicationState == .active else {
-                return [WatchState.refusedKey: String(localized: "Open CBB on the iPhone, then try again.", bundle: .app)]
+            endSigning()
+            signingTask = UIApplication.shared.beginBackgroundTask(withName: "watch action") { [weak self] in
+                Task { @MainActor in self?.endSigning() }
             }
-            switch ask.action {
-            case "make_admin": try await model.group.makeAdmin(d.id)
-            case "take_admin": try await model.group.takeAdmin(d.id)
-            case "make_hub": try await model.group.makeHub(d.id)
-            case "stop_hub": try await model.group.stopHub(d.id)
-            default: try await model.group.setMuted(d.id, false, forMS: 0)
-            }
-            await model.refresh()
-            return state(model).data
+            signing = try await AppModel.shared.group.watchSign(ask)
+            return await step()
         } catch {
-            log.error("watch's ask not done: \(String(reflecting: error), privacy: .public)")
+            endSigning()
+            log.error("watch's action not started: \(String(reflecting: error), privacy: .public)")
             return [WatchState.refusedKey: AppModel.describe(error)]
+        }
+    }
+
+    /// Hands the watch's signature to the engine, and answers with what
+    /// comes next.
+    func signed(_ data: Data) async -> [String: Any] {
+        guard let p = signing else {
+            return [WatchState.refusedKey: String(localized: "The iPhone did not do it. Try again.", bundle: .app)]
+        }
+        do {
+            let s = try JSONDecoder().decode(WatchState.Signature.self, from: data)
+            try await AppModel.shared.group.watchSigned(p, signature: s.signature)
+            return await step()
+        } catch {
+            endSigning()
+            log.error("watch's signature not taken: \(String(reflecting: error), privacy: .public)")
+            return [WatchState.refusedKey: AppModel.describe(error)]
+        }
+    }
+
+    /// Waits for the process's next state: a message to sign, done or failed.
+    private func step() async -> [String: Any] {
+        guard let p = signing else { return [WatchState.refusedKey: ""] }
+        do {
+            switch try await AppModel.shared.group.watchNext(p) {
+            case let .sign(message):
+                return [WatchState.needKey: try JSONEncoder().encode(WatchState.Need(message: message))]
+            case .done:
+                endSigning()
+                await AppModel.shared.refresh()
+                return [WatchState.doneKey: true]
+            }
+        } catch {
+            endSigning()
+            log.error("watch's action failed: \(String(reflecting: error), privacy: .public)")
+            return [WatchState.refusedKey: AppModel.describe(error)]
+        }
+    }
+
+    private func endSigning() {
+        if let p = signing {
+            AppModel.shared.group.watchClose(p)
+            signing = nil
+        }
+        if signingTask != .invalid {
+            UIApplication.shared.endBackgroundTask(signingTask)
+            signingTask = .invalid
         }
     }
 }
@@ -205,19 +232,15 @@ extension WatchLink: WCSessionDelegate {
     }
 
     /// The watch's two switches, the same as Home's: the house (sync) and
-    /// the globe (away from home); and the emergency actions.
+    /// the globe (away from home); and the actions it signs.
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {
         nonisolated(unsafe) let reply = replyHandler
-        if let d = message[WatchState.askKey] as? Data {
-            Task { @MainActor in reply(Self.body(for: d)) }
+        if let d = message[WatchState.signKey] as? Data {
+            Task { @MainActor in reply(await self.sign(d)) }
             return
         }
-        if let d = message[WatchState.signedKey] as? Data {
-            Task { @MainActor in reply(await Self.deliver(d)) }
-            return
-        }
-        if let d = message[WatchState.doKey] as? Data {
-            Task { @MainActor in reply(await Self.act(d)) }
+        if let d = message[WatchState.signatureKey] as? Data {
+            Task { @MainActor in reply(await self.signed(d)) }
             return
         }
         if let on = message[WatchState.syncKey] as? Bool {

@@ -362,11 +362,11 @@ pub unsafe extern "C" fn cbb_member_manage(
     to_c(guard::answer(|| m.manage(req, sign, ctx as usize)), answer_len)
 }
 
-/// Does what the app's watch asked from the wrist (src/watch.rs): as
-/// `cbb_member_manage`, signed by the watch's admin key, which `sign_body`
-/// with `ctx` reaches over the app's link to the watch and which is shown
-/// each record or command whole. `request` is
-/// `{"action","device","watch","public","admin_ca","name"}`.
+/// Does what the app's watch asked from the wrist (src/watch.rs; D-140):
+/// as `cbb_member_manage`, signed by the watch's admin key, which
+/// `sign_body` with `ctx` reaches over the app's link to the watch, shown
+/// each record's or command's message whole. `request` is as
+/// `cbb_member_manage`'s, its `public` the watch's admin key.
 ///
 /// # Safety
 ///
@@ -387,10 +387,16 @@ pub unsafe extern "C" fn cbb_member_manage_watch(
     if request.is_null() || answer_len.is_null() {
         return core::ptr::null_mut();
     }
-    // The watch signs nothing in 0.6: the member refuses every action,
-    // so neither the request nor sign_body is read.
-    let _ = (len, sign_body, ctx);
-    to_c(guard::answer(|| m.manage_watch()), answer_len)
+    // SAFETY: the caller gives len readable bytes at request.
+    let req = unsafe { core::slice::from_raw_parts(request, len) };
+    #[derive(serde::Deserialize)]
+    struct Public {
+        #[serde(default, with = "cbb_core::bytes::b64")]
+        public: Vec<u8>,
+    }
+    let public = serde_json::from_slice::<Public>(req).map(|p| p.public).unwrap_or_default();
+    let key = watch::BodyKey { public, sign_body, ctx: ctx as usize };
+    to_c(guard::answer(|| m.manage_by(req, &key)), answer_len)
 }
 
 /// Makes a remote invitation as an admin of the group (src/invite.rs):

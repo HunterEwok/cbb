@@ -175,8 +175,8 @@ Other long CI jobs also split across runners where splitting shortens wall-clock
   `records::tests::differential::a_set_agrees_with_evaluate`, pinned one per shard); and
   `cbb (Rust), the coverage` combines the profiles into `coverage-rust.json`.
 - **iPhone and iPad UI tests**: `iPhone app (iPhone)` and `iPhone app (iPad)` run in parallel, each
-  booting its simulator while building only the simulator Rust library for the runner's architecture
-  (`ffi/bind.sh ios-sim`).
+  booting its simulator while building only the simulator Rust libraries for the runner's
+  architecture (`ffi/bind.sh ios-sim` and `watch-sim`).
 - **Android**: `Android app` runs the Kotlin kit tests before building and testing the Android and
   Wear OS apps in one job.
 - **Cross-compilation**: `build (Linux, FreeBSD, Windows)` builds all Linux, FreeBSD, and Windows
@@ -189,7 +189,7 @@ To stay within the five-runner macOS concurrency limit, CI keeps macOS work comp
 - Shorter macOS tasks share one runner in `test and build (macOS), homebrew, Mac app`: Swift kit
   tests, `go test -race`, macOS release archives and hook
   checks, Homebrew formula and installer tests, Mac app tests and `.pkg` verification, and
-  `ffi/bind.sh ios` with the latest stable Rust.
+  `ffi/bind.sh ios` with the latest stable Rust, and `ffi/bind.sh watch` with its pinned nightly.
 - `codeql-swift.yml` (Swift) and `codeql.yml`'s `analyze (go, macos)` (the Go files built only on
   macOS) run on every pull request alongside the other jobs and take the next free macOS runners:
   the ruleset of `main` merges a pull request only once Code scanning has CodeQL's results for

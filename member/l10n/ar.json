@@ -179,7 +179,7 @@
  "The recovery key is not a valid pair.": "مفتاح الاسترداد ليس زوج مفاتيح صالحاً.",
  "The root key and the recovery key must differ.": "يجب أن يختلف المفتاح الرئيسي عن مفتاح الاسترداد.",
  "a signature is needed": "يلزم وجود توقيع",
- "An admin key needs admin_kind: watch, computer or phone.": "يحتاج مفتاح المشرف إلى admin_kind: watch أو computer أو phone.",
+ "An admin key needs admin_kind: computer or phone.": "يحتاج مفتاح المشرف إلى admin_kind: computer أو phone.",
  "A device ID is not 16 bytes in base64.": "معرّف الجهاز ليس بطول 16 بايت بترميز base64.",
  "This record is not written as a plain record.": "لا يُكتب هذا السجل كسجل عادي.",
  "The record could not be written.": "تعذّرت كتابة السجل.",

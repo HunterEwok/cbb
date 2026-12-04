@@ -1456,12 +1456,20 @@ No admin takes the group over: the root changes only by the recovery key ("A cha
 
 #### Watches
 
-The root writes a watch's `device` record with role `watch`, `rights` `read`, its admin key the
-one the watch made, and the powers and commands of `AdminKind::Watch`; its member key, from
-which its device ID comes, is made for the record and dropped at once, so nothing signs a keys
-statement or a copy as the watch, and no copy is sealed to it (D-124). It is never a hub
-(section 11). A watch signs nothing from the wrist in this release: records sign a digest
-(`records::key::sign_es256`), which a watch that must see what it signs refuses.
+The root writes a watch's `device` record with role `watch`, `rights` `read`, `store` hardware,
+and no admin key; its member key, from which its device ID comes, is made for the record and
+dropped at once, so nothing signs a keys statement or a copy as the watch, and no copy is sealed
+to it. The key the watch made in its Secure Enclave is its offer, which the root's phone keeps
+like a pairing's (`cbb_member::offered`); the root makes the watch an admin with it, with the
+powers and commands of `AdminKind::Phone` (D-140). It is never a hub (section 11).
+
+A watch's key signs the whole message of a record or a command (section 3, `label ‖ 0x00 ‖
+body`), never a digest: the core signs through `ExternalKey::sign_data` and checks the
+signature against the key (`identity::sign_external`). The watch reads the message through the
+core before it signs (`describe_signed`: the label, the type, the group, the signer and the
+device a record or a command is about; a command's sealed orders stay unread), and signs nothing
+else. The phone carries the message to the watch and the signature back: the API's process
+`watch_sign` ([api](api.md)) or `cbb_member_manage_watch` ([core API](core-api.md)).
 
 #### Rooms and units
 

@@ -470,16 +470,19 @@ struct SwatchGrid: Layout {
 }
 
 extension SettingsView {
-    /// The root phone makes its paired watch an admin, for the emergency
-    /// actions (docs/protocol.md, section 10, "Watches").
+    /// The root phone adds its paired watch to the group, with a key in the
+    /// watch's Secure Enclave (docs/protocol.md, section 10, "Watches";
+    /// D-140); the watch's card in the list makes it an admin, as any
+    /// device's.
     @ViewBuilder var watchSection: some View {
         let watches = model.devices.filter { $0.role == "watch" }
         Section {
             ForEach(watches) { w in
                 Text(verbatim: w.name)
             }
-            // The watch signs nothing in a group of 0.6 (D-124).
-            Text("In this group the watch shows the devices only: its emergency actions come with CBB 0.7.").font(.footnote).foregroundStyle(palette.textDim)
+            if watches.isEmpty {
+                Button { Task { await model.addWatch() } } label: { Text("Add Apple Watch") }
+            }
         } header: {
             Text("Apple Watch")
         }

@@ -10,6 +10,13 @@
 #                         processor: what the simulator's tests link (CI's iPhone app)
 #   bind.sh android OUT   OUT/jniLibs/<abi>/libcbb_ffi.so, for the Android app (needs
 #                         ANDROID_NDK_HOME and cargo-ndk)
+#   bind.sh watch OUT     OUT/watchos/libcbb_ffi.a and OUT/watchsimulator/libcbb_ffi.a,
+#                         the core alone for the Apple Watch app, which reads what it
+#                         signs through cbb_call (needs Xcode; watchOS is a tier 3
+#                         target of Rust, built from source with a pinned nightly,
+#                         CBB_WATCH_TOOLCHAIN to choose another)
+#   bind.sh watch-sim OUT only OUT/watchsimulator/libcbb_ffi.a, for this Mac's
+#                         processor: what the iPhone app's simulator build links
 #   bind.sh host OUT      OUT/libcbb_ffi.a, for the Swift kit's tests on this computer:
 #                         swift test -Xlinker -LOUT
 #   bind.sh aurora OUT    OUT/arm/libcbb_ffi.a and OUT/arm64/libcbb_ffi.a, for the
@@ -21,10 +28,11 @@
 # tests build the host's shared library themselves (apps/android/kit). Every
 # library carries the member (the feature member, docs/core-api.md, "The
 # member"), which the phones' apps sync through, and the tunnel (the feature
-# tunnel), which takes them to the hub away from home.
+# tunnel), which takes them to the hub away from home; only the watch's has
+# neither: it signs on the wrist and syncs through its iPhone.
 set -eu
 if [ $# -ne 2 ]; then
-	echo "usage: bind.sh ios|ios-sim|android|host|aurora|harmony OUT" >&2
+	echo "usage: bind.sh ios|ios-sim|watch|watch-sim|android|host|aurora|harmony OUT" >&2
 	exit 2
 fi
 target=$1
@@ -74,6 +82,34 @@ ios-sim)
 		IPHONEOS_DEPLOYMENT_TARGET=17.0 cargo build --locked -p cbb-ffi --features member,tunnel --release --target "$t"
 	mkdir -p "$out/iphonesimulator"
 	cp "target/$t/release/libcbb_ffi.a" "$out/iphonesimulator/"
+	;;
+watch | watch-sim)
+	# watchOS is a tier 3 target: no standard library from rustup, so
+	# cargo builds it from rust-src, which only a nightly allows.
+	tc=${CBB_WATCH_TOOLCHAIN:-nightly-2026-12-01}
+	rustup toolchain install "$tc" --profile minimal --component rust-src >/dev/null
+	if [ "$target" = watch-sim ]; then
+		case $(uname -m) in
+		arm64) targets=aarch64-apple-watchos-sim ;;
+		*) targets=x86_64-apple-watchos-sim ;;
+		esac
+	else
+		targets="arm64_32-apple-watchos aarch64-apple-watchos aarch64-apple-watchos-sim x86_64-apple-watchos-sim"
+	fi
+	for t in $targets; do
+		WATCHOS_DEPLOYMENT_TARGET=10.0 cargo "+$tc" build --locked -p cbb-ffi --release --target "$t" \
+			-Z build-std=std,panic_unwind
+	done
+	if [ "$target" = watch-sim ]; then
+		mkdir -p "$out/watchsimulator"
+		cp "target/$targets/release/libcbb_ffi.a" "$out/watchsimulator/"
+		exit 0
+	fi
+	mkdir -p "$out/watchos" "$out/watchsimulator"
+	lipo -create target/arm64_32-apple-watchos/release/libcbb_ffi.a target/aarch64-apple-watchos/release/libcbb_ffi.a \
+		-output "$out/watchos/libcbb_ffi.a"
+	lipo -create target/aarch64-apple-watchos-sim/release/libcbb_ffi.a target/x86_64-apple-watchos-sim/release/libcbb_ffi.a \
+		-output "$out/watchsimulator/libcbb_ffi.a"
 	;;
 android)
 	rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android >/dev/null

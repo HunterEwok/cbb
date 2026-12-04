@@ -291,9 +291,16 @@ impl Inner {
         json_answer(&m.call(json!({ "op": op, "args": args }).to_string().as_bytes()), kind)
     }
 
-    /// A signed change or command of cbb_member_manage, with the group key.
+    /// A signed change or command of cbb_member_manage, with the group key,
+    /// or with the watch's key when this thread runs a watch's operation
+    /// (process watch_sign).
     fn manage(&self, action: &str, mut args: Value, kind: Kind) -> Result<Value, api::Error> {
         let m = self.member()?;
+        if let Some(watch) = process::watch_key() {
+            put(&mut args, "action", json!(action));
+            put(&mut args, "public", json!(b64::encode(&cbb_core::identity::ExternalKey::public(&*watch))));
+            return json_answer(&m.manage_by(args.to_string().as_bytes(), &*watch), kind);
+        }
         let key = self.group_key().ok_or_else(error::not_admin)?;
         put(&mut args, "action", json!(action));
         put(&mut args, "public", json!(b64::encode(&key.key)));

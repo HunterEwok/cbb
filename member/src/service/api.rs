@@ -475,7 +475,8 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
                 // The recovery key comes as the process's answer; the
                 // request then is recover with it.
                 Pk::ChangeRoot(_) => (header(control::op::RECOVER, json!({}))?, none()),
-                Pk::AdmitRequest(_) => return Ok(None),
+                // A watch signs through its phone, never a computer's service.
+                Pk::AdmitRequest(_) | Pk::WatchSign(_) => return Ok(None),
             }
         }
         _ => return Ok(None),

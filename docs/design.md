@@ -559,24 +559,23 @@ creates the phone is the root of the group (D-34 to D-36, D-105; the wire side i
 
 ### Watches
 
-A watch is not a member of the group and holds none of its keys. The watch app shows what its
-phone pushes to it (the group, its devices and events, the sync switches) and sends the phone
-the switches for sync and for sync away from home, which the phone applies as its own switches
-do ([apps.md](apps.md), Apple Watch and Wear OS). Nothing signs on the wrist: the member
-refuses an action that comes from a watch, and the watch apps offer none (D-124). The rules
-know a watch's device record (role `watch`; `AdminKind::Watch`: remove and freeze, and the
-commands that turn remote paste, quick actions and sync away from home off on a member), but
-no app writes one, so no watch holds those powers.
+A watch is a device of the group, though not yet a member: it holds no member key, and the
+watch app shows what its phone pushes to it (the group, its devices and events, the sync
+switches) and sends the phone the switches for sync and for sync away from home, which the
+phone applies as its own switches do ([apps.md](apps.md), Apple Watch and Wear OS). The root
+makes a watch an admin by a button, as any device, with the key the watch keeps in its Secure
+Enclave and a phone's powers; it is never a hub. An admin watch signs on the wrist: its phone
+hands it the whole message of each record or command, the watch reads it through the core
+(`describe_signed`) and signs, and the phone sends it on (D-140; [protocol](protocol.md),
+section 10, "Watches").
 
-#### Why not the root
+#### Its own way to the group
 
-The Apple Watch has a Secure Enclave and CryptoKit makes P-256 keys in it, so it could hold
-the root key. But watchOS gives an ordinary app no sockets: no TCP or TLS to the members, no
-Bonjour, no listening, only `URLSession` and WatchConnectivity to its paired iPhone (Apple's
-TN3135; low-level networking is for audio streaming apps only). A watch therefore always
-works through its iPhone and cannot be a member. A root key on the watch with the iPhone as
-the carrier would keep the root safe from a compromised phone, but the root signs rarely and
-the iPhone's key already sits in the Secure Enclave behind Face ID, so the group stays as it is.
+watchOS gives an ordinary app no sockets: no TCP or TLS to the members, no Bonjour, no
+listening, only `URLSession` and WatchConnectivity to its paired iPhone (Apple's TN3135;
+low-level networking is for audio streaming apps only). So a watch works through its iPhone
+today. A watch as a member, or as the group's root, needs a way to the group over HTTPS, which
+a prototype tries first (D-140).
 
 #### Notifications
 
@@ -1833,7 +1832,7 @@ in the pairing Info, in its hello and in its device record: `linux`, `windows`, 
 |----------|---------------------------------------------|-----------------------------------------------------------------|
 | `member` | a computer, Raspberry Pi, router or board with the service | listens on the member port; what more it does its capabilities say |
 | `phone`  | a phone with the app                        | dials every member, never listens for members                   |
-| `watch`  | a watch, through its phone                  | shows the group; nothing signs on the wrist (D-124)             |
+| `watch`  | a watch, through its phone                  | shows the group; an admin watch signs on the wrist (D-140)       |
 | `leaf`   | a small device with firmware (an ESP32 board, a lock) | takes frames of at most 16 KiB; a guarded leaf is a lock or a door |
 
 A member's **capabilities** (protocol.md, section 4, "Capabilities") say what it can do

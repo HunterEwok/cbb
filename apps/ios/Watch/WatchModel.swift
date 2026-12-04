@@ -10,8 +10,9 @@ import WatchKit
 private let log = Logger(subsystem: "tools.cbb.watch", category: "watch")
 
 /// The group as the phone last told it, and the away switch, which asks
-/// the phone; the watch's admin key, which the root phone certifies when
-/// asked (WatchKey).
+/// the phone; the watch's key, which it makes when the root phone adds it
+/// to the group (WatchKey), and the actions it signs with that key while it
+/// is an admin (D-140).
 @MainActor
 final class WatchModel: NSObject, ObservableObject {
     @Published private(set) var state = WatchState()
@@ -20,24 +21,29 @@ final class WatchModel: NSObject, ObservableObject {
     @Published private(set) var switching = false
     /// What the last switch said, when it failed.
     @Published private(set) var note: String?
-    /// The admin CA the root gave this watch, if it did.
+    /// The watch's place in the group, once the root added it.
     @Published private(set) var admission = WatchKey.admission
-    /// Whether an emergency action is on its way, and what the last one said.
+    /// Whether an action is on its way, and what the last one said.
     @Published private(set) var acting = false
     @Published private(set) var actionNote: String?
     @Published private(set) var actionDone = false
 
     enum ActionFailure: Error {
-        /// The phone's body says something else than the watch asked.
-        case mismatch
         case refused(String)
     }
 
-    /// Runs an emergency action (docs/protocol.md, section 10, "Watches"): the
-    /// phone builds the body, the watch checks that it says what was asked,
-    /// checks that it is on the wrist, signs with its admin key, and the
-    /// phone brings the result into the group.
-    func run(_ action: String, on device: String, name: String? = nil) async {
+    /// Whether the group lists this watch as an admin, not frozen.
+    var isAdmin: Bool {
+        guard let a = admission else { return false }
+        return state.devices.contains { $0.id == a.device && $0.role == "admin" && $0.frozen != true }
+    }
+
+    /// Runs one of WatchState.watchActions with the watch's own key (D-140):
+    /// the phone's engine writes the record or the command and hands each
+    /// message to sign here; the watch reads it through its own core,
+    /// checks that it says what was asked, checks that it is on the wrist,
+    /// and signs in its Secure Enclave. The phone only passes the messages.
+    func run(_ action: String, on device: String) async {
         guard let a = admission else { return }
         acting = true
         actionNote = nil
@@ -48,72 +54,44 @@ final class WatchModel: NSObject, ObservableObject {
                 actionNote = String(localized: "Open CBB on the iPhone, then try again.")
                 return
             }
-            let ask = WatchState.Ask(action: action, device: device, name: name, watch: a.device)
-            let reply = try await send([WatchState.askKey: try JSONEncoder().encode(ask)])
-            guard let body = reply[WatchState.bodyKey] as? Data else {
-                throw ActionFailure.refused(reply[WatchState.refusedKey] as? String ?? "")
+            guard let key = try WatchKey.adminKey() else { throw WatchKey.Failure.noKey }
+            let point = key.publicKey.x963Representation
+            var reply = try await send([WatchState.signKey: try JSONEncoder().encode(WatchState.Sign(action: action, device: device, watch: a.device, key: point))])
+            var confirmed = false
+            while let d = reply[WatchState.needKey] as? Data {
+                let need = try JSONDecoder().decode(WatchState.Need.self, from: d)
+                try WatchCore.check(try WatchCore.describe(need.message, key: point), action: action, device: device, group: a.group)
+                if !confirmed {
+                    let ok = try await LAContext().evaluatePolicy(.deviceOwnerAuthenticationWithWristDetection,
+                                                                  localizedReason: String(localized: "Sign the action with this watch's key"))
+                    guard ok else { throw WatchKey.Failure.notProtected }
+                    confirmed = true
+                }
+                let signature = try key.signature(for: need.message).derRepresentation
+                reply = try await send([WatchState.signatureKey: try JSONEncoder().encode(WatchState.Signature(signature: signature))])
             }
-            try Self.check(body, ask: ask, admission: a)
-            let ok = try await LAContext().evaluatePolicy(.deviceOwnerAuthenticationWithWristDetection,
-                                                          localizedReason: String(localized: "Sign the action with this watch's key"))
-            guard ok, let key = try WatchKey.adminKey() else { throw WatchKey.Failure.notProtected }
-            let signed = WatchState.Signed(body: body, signature: try key.signature(for: body).derRepresentation, adminCA: a.adminCA)
-            let done = try await send([WatchState.signedKey: try JSONEncoder().encode(signed)])
-            guard done[WatchState.doneKey] as? Bool == true else {
-                throw ActionFailure.refused(done[WatchState.refusedKey] as? String ?? "")
+            guard reply[WatchState.doneKey] as? Bool == true else {
+                throw ActionFailure.refused(reply[WatchState.refusedKey] as? String ?? "")
             }
             actionDone = true
             actionNote = String(localized: "Done.")
         } catch ActionFailure.refused(let why) {
             actionNote = why.isEmpty ? String(localized: "The iPhone did not do it. Try again.") : why
+        } catch let e as WatchCore.Failure {
+            // What the phone handed over is not what the watch asked: it
+            // signs nothing, and says so.
+            log.error("not signed: \(String(reflecting: e), privacy: .public)")
+            actionNote = detailed(String(localized: "The watch did not sign: the iPhone asked for something else."), e)
         } catch {
-            log.error("emergency action failed: \(String(reflecting: error), privacy: .public)")
-            actionNote = String(localized: "The action was not signed. Keep the watch on your wrist, then try again.")
+            log.error("watch action failed: \(String(reflecting: error), privacy: .public)")
+            actionNote = detailed(String(localized: "The action was not signed. Keep the watch on your wrist, then try again."), error)
         }
     }
 
-    /// Asks the phone to do what its card for a device offers (make or
-    /// stop an admin or a hub, unmute): the phone does it with its own key
-    /// and answers with its new state.
-    func ask(phone action: String, on device: String) async {
-        acting = true
-        actionNote = nil
-        actionDone = false
-        defer { acting = false }
-        guard WCSession.default.isReachable else {
-            actionNote = String(localized: "Open CBB on the iPhone, then try again.")
-            return
-        }
-        do {
-            let reply = try await send([WatchState.doKey: try JSONEncoder().encode(WatchState.Do(action: action, device: device))])
-            guard let s = WatchState(reply) else {
-                throw ActionFailure.refused(reply[WatchState.refusedKey] as? String ?? "")
-            }
-            state = s
-            actionDone = true
-            actionNote = String(localized: "Done.")
-        } catch ActionFailure.refused(let why) {
-            actionNote = why.isEmpty ? String(localized: "The iPhone did not do it. Try again.") : why
-        } catch {
-            log.error("phone action failed: \(String(reflecting: error), privacy: .public)")
-            actionNote = String(localized: "The iPhone did not answer. Try again.")
-        }
-    }
-
-    /// Whether body, which the phone built, says what the watch asked: the
-    /// type, the group, the watch as its signer and, for a command, its
-    /// device and quick action. The keys a freeze or a removal names are
-    /// the phone's to pick; the watch cannot check them.
-    nonisolated static func check(_ body: Data, ask: WatchState.Ask, admission a: WatchState.Admission) throws {
-        guard let o = try JSONSerialization.jsonObject(with: body) as? [String: Any] else { throw ActionFailure.mismatch }
-        let type = ask.action == "remove" ? "revoke" : ask.action
-        guard o["type"] as? String == type, o["group"] as? String == a.group, o["by"] as? String == a.device else {
-            throw ActionFailure.mismatch
-        }
-        if type != "freeze", type != "revoke" {
-            guard o["to"] as? String == ask.device else { throw ActionFailure.mismatch }
-            if type == "action", o["action"] as? String != ask.name { throw ActionFailure.mismatch }
-        }
+    /// The message, with the error under it while the phone shows error
+    /// details (its Settings' switch, on by default in a debug build).
+    private func detailed(_ message: String, _ error: Error) -> String {
+        state.details == true ? message + "\n" + String(reflecting: error) : message
     }
 
     private func send(_ message: [String: Any]) async throws -> [String: Any] {
@@ -133,6 +111,7 @@ final class WatchModel: NSObject, ObservableObject {
         // -showcase (docs/testing.md): nothing is asked of a phone.
         if ProcessInfo.processInfo.arguments.contains("-showcase") {
             state = Self.showcase
+            admission = .init(device: "wrist", group: "showcase")
             reachable = true
             return
         }
@@ -175,8 +154,8 @@ final class WatchModel: NSObject, ObservableObject {
         })
     }
 
-    /// Answers the root phone: a new key to certify, or the admin CA it
-    /// certified.
+    /// Answers the root phone: a new key for the group, or the watch's
+    /// place in the group once it is in.
     fileprivate func answer(_ message: [String: Any]) -> [String: Any] {
         if message[WatchState.certifyKey] != nil {
             do {
@@ -211,14 +190,15 @@ final class WatchModel: NSObject, ObservableObject {
         }
     }
 
-    /// Forgets the admin key once the phone is in no group or in another
-    /// one than the root certified the key in: the phone left its group
-    /// (D-83), and the key signs for nothing any more.
+    /// Forgets the key once the phone is in no group or in another one
+    /// than the root added the watch to: the phone left its group (D-83),
+    /// and the key signs for nothing any more.
     private func forgetIfLeft(_ s: WatchState) {
-        guard let a = admission, !s.hasGroup || (s.group != nil && s.group != a.group) else { return }
+        // A watch added before 0.7 kept the group's tag, the start of its ID.
+        guard let a = admission, !s.hasGroup || (s.group != nil && !(s.group ?? "").hasPrefix(a.group)) else { return }
         WatchKey.forget()
         admission = nil
-        log.notice("the phone left the group: the watch's admin key is deleted")
+        log.notice("the phone left the group: the watch's key is deleted")
     }
 }
 
@@ -231,17 +211,16 @@ extension WatchModel {
         s.group = "showcase"
         s.devices = [
             .init(id: "ewok-iphone", name: "ewok-iphone", symbol: "iphone", online: true, phone: true, role: "root"),
-            .init(id: "mac", name: "studio-mac", symbol: "laptopcomputer", online: true, role: "admin", hub: true,
-                  may: ["stop_hub", "take_admin"]),
-            .init(id: "thinkpad", name: "thinkpad", symbol: "laptopcomputer", online: true, may: ["make_admin"]),
+            .init(id: "mac", name: "studio-mac", symbol: "laptopcomputer", online: true, can: ["mute", "freeze"], role: "admin", hub: true),
+            .init(id: "thinkpad", name: "thinkpad", symbol: "laptopcomputer", online: true, can: ["remove", "mute", "make_hub"]),
             .init(id: "win", name: "win-desk", symbol: "desktopcomputer", online: false),
-            .init(id: "family", name: "iphone", symbol: "iphone", online: true, role: "admin", may: ["take_admin"]),
+            .init(id: "family", name: "iphone", symbol: "iphone", online: true, can: ["mute", "freeze"], role: "admin"),
+            .init(id: "wrist", name: "apple-watch", symbol: "applewatch", online: true, role: "admin"),
             .init(id: "deck", name: "steamdeck", symbol: "gamecontroller", online: false, role: "admin", frozen: true),
             .init(id: "pi", name: "pi4", symbol: "cpu", online: true),
         ]
         s.away = .connected
         s.sync = true
-        s.signs = false
         return s
     }
 }

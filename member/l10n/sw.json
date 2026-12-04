@@ -179,7 +179,7 @@
  "The recovery key is not a valid pair.": "Ufunguo wa urejeshaji si jozi halali.",
  "The root key and the recovery key must differ.": "Ufunguo wa kifaa kikuu na ufunguo wa urejeshaji lazima vitofautiane.",
  "a signature is needed": "sahihi inahitajika",
- "An admin key needs admin_kind: watch, computer or phone.": "Ufunguo wa msimamizi unahitaji admin_kind: watch, computer au phone.",
+ "An admin key needs admin_kind: computer or phone.": "Ufunguo wa msimamizi unahitaji admin_kind: computer au phone.",
  "A device ID is not 16 bytes in base64.": "Kitambulisho cha kifaa si baiti 16 katika base64.",
  "This record is not written as a plain record.": "Rekodi hii haijaandikwa kama rekodi ya kawaida.",
  "The record could not be written.": "Rekodi haikuweza kuandikwa.",

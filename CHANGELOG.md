@@ -7,6 +7,17 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
+- A watch that is an admin of the group signs on the wrist: its phone hands it the whole record
+  or command, the watch reads it through the core before it signs (`describe_signed`), and the
+  phone sends it on (the API's process `watch_sign`, `cbb_member_manage_watch`). A watch joins
+  as an ordinary device and becomes an admin by **Make it an admin**, with a phone's rights; it
+  is never a hub.
+- Apple Watch: the main iPhone adds the watch in Settings (**Add Apple Watch**); an admin watch's
+  device cards offer **Make it a hub**, **Mute**, **Unmute**, **Freeze this admin** and **Remove
+  from the group**, which the watch checks with its own core and signs in its Secure Enclave; the
+  iPhone no longer acts for the watch with its own key.
+- The core builds for watchOS (without the tunnel): `ffi/bind.sh watch` and `watch-sim`, from
+  source with a pinned nightly Rust.
 - A debug build of an unsigned service on a Mac or Windows (`cargo build` without `--release`)
   lets the app run from Xcode or Visual Studio talk to it with nothing to sign; release builds
   keep checking which program connected.
@@ -54,6 +65,9 @@ All notable changes to cbb are documented in this file. The format follows
   MASVS self-check.
 
 ### Changed
+- Records and commands are signed over their whole message through the key (a watch's key
+  sees what it signs), and the core checks each signature an outside key gives before it
+  uses it.
 - `cbb`, `cbb-helper`, the installers and the tray app choose the language one way: `CBB_LANG`,
   then the locale, then the system's language, then English. `cbb` shows the service's and the
   core's messages and errors in that language too, and no output mixes two languages.
@@ -159,8 +173,8 @@ All notable changes to cbb are documented in this file. The format follows
 - A remote paste the device refuses because it is locked, no one is at it, Enter is not allowed
   or, on a Mac, the app may not press keys (Accessibility) now tells the sender what to do in
   its language: the paste targets send the catalogue's word with the refusal.
-- Russian: keys in a security chip are «аппаратные ключи» in the apps, `cbb` and the guide;
-  Chinese: 硬件密钥.
+- Russian and Chinese: keys in a security chip are called hardware keys in the apps, `cbb` and the
+  guide, as the platforms' own words name them.
 - The Mac app checks the answer of sync, mute and unmute sent to another device, and says when
   the device refused it, instead of saying it was done.
 - The iPhone sheets for adding a device, recovery, invitations and pasting fill to their edges.

@@ -18,7 +18,7 @@ use cbb_api::v1::{self as api, process_state as s, process_state::State as Ps, r
 use cbb_core::bytes::{b64, hex};
 use cbb_core::secret::Zeroizing;
 use cbb_engine::Answer;
-use cbb_engine::error::{self, refused};
+use cbb_engine::error::{self, Details as _, refused};
 use serde_json::{Value, json};
 
 use super::{At, put};
@@ -34,6 +34,7 @@ enum Waits {
     Sheet,
     Key,
     Preview,
+    Signature,
 }
 
 enum Work {
@@ -49,6 +50,8 @@ enum Work {
     /// whether the preview showed a change whose records never came, which
     /// the person's yes then writes over.
     ChangeRoot { recovery: Option<Kept>, over_waiting: bool, leave_out: Vec<String> },
+    /// A watch's operation: its thread waits for the watch's signature.
+    WatchSign(Arc<Signature>),
     /// A process whose work is over: once it ends it keeps nothing, the
     /// recovery key least of all.
     Finished,
@@ -100,6 +103,7 @@ impl Slot {
                 stop.store(true, Ordering::SeqCst);
                 w.close();
             }
+            Work::WatchSign(sig) => sig.end(),
             _ => {}
         }
     }
@@ -236,6 +240,7 @@ pub(super) fn open(inner: &Arc<Inner>, o: api::ProcessOpen) -> Answer {
             )
         }
         K::AdmitRequest(_) => return Err(error::unavailable("join requests: they come with the cpb core")),
+        K::WatchSign(w) => watch_sign(inner, w)?,
     };
     Ok(R::ProcessOpen(api::ProcessOpenResult { process: name, state: Some(st) }))
 }
@@ -468,6 +473,7 @@ pub(super) fn answer(inner: &Arc<Inner>, a: api::ProcessAnswer) -> Answer {
             Work::ChangeRoot { recovery, over_waiting, leave_out } => {
                 Some(Answering::ChangeRoot(recovery.clone(), *over_waiting, leave_out.clone()))
             }
+            Work::WatchSign(sig) => Some(Answering::WatchSign(sig.clone())),
             Work::Follow(_) | Work::Window(..) | Work::Finished => None,
         };
         (slot.waits, work, slot.version, asked)
@@ -502,6 +508,7 @@ pub(super) fn answer(inner: &Arc<Inner>, a: api::ProcessAnswer) -> Answer {
             let opened = piv(inner, with_transport(req, &c.transport))?;
             preview(inner, &a.process, json!({ "secret": opened.at("secret") }))?;
         }
+        (Waits::Signature, A::Signature(sig), Some(Answering::WatchSign(waiting))) => waiting.give(sig),
         (Waits::Preview, A::Confirm(false), Some(Answering::ChangeRoot(..))) => {
             set(inner, &a.process, Ps::Closed(s::Closed { reason: "declined".into() }), Waits::Nothing);
         }
@@ -533,6 +540,138 @@ pub(super) fn answer(inner: &Arc<Inner>, a: api::ProcessAnswer) -> Answer {
     Ok(R::Done(api::Done {}))
 }
 
+/// How long a watch's operation waits for the wrist: long enough to raise
+/// the arm and read the action.
+const WATCH_WAIT: Duration = Duration::from_secs(120);
+
+/// The watch's signature as the answer brings it, and whether the process
+/// ended first.
+#[derive(Default)]
+pub(super) struct Signature {
+    given: Mutex<(Option<Vec<u8>>, bool)>,
+    rung: Condvar,
+}
+
+impl Signature {
+    fn give(&self, sig: Vec<u8>) {
+        lock(&self.given).0 = Some(sig);
+        self.rung.notify_all();
+    }
+
+    fn end(&self) {
+        lock(&self.given).1 = true;
+        self.rung.notify_all();
+    }
+
+    /// The signature once given, or why there is none: the process ended,
+    /// or the wrist took longer than WATCH_WAIT.
+    fn wait(&self) -> cbb_core::error::Result<Vec<u8>> {
+        let start = Instant::now();
+        let mut g = lock(&self.given);
+        loop {
+            if let Some(sig) = g.0.take() {
+                return Ok(sig);
+            }
+            if g.1 {
+                return Err(cbb_core::error::Error::msg("the watch's operation was closed before the watch signed"));
+            }
+            let left = WATCH_WAIT.saturating_sub(start.elapsed());
+            if left.is_zero() {
+                return Err(cbb_core::error::Error::msg("the watch did not sign in time"));
+            }
+            g = self.rung.wait_timeout(g, left).map(|(g, _)| g).unwrap_or_else(|e| e.into_inner().0);
+        }
+    }
+}
+
+/// A watch's admin key on its wrist (D-140): it signs the whole message,
+/// which the process hands the app in need_signature for the watch to read
+/// and sign, never a digest the watch could not read.
+struct WatchKey {
+    inner: Weak<Inner>,
+    process: String,
+    watch: Vec<u8>,
+    point: Vec<u8>,
+    signature: Arc<Signature>,
+}
+
+impl cbb_core::identity::ExternalKey for WatchKey {
+    fn public(&self) -> Vec<u8> {
+        self.point.clone()
+    }
+
+    fn sign_digest(&self, _: &[u8; 32]) -> cbb_core::error::Result<Vec<u8>> {
+        Err(cbb_core::error::Error::msg("a watch's key signs the message itself, never a digest"))
+    }
+
+    /// The core checks what comes back against the key
+    /// (`identity::sign_external`).
+    fn sign_data(&self, data: &[u8]) -> cbb_core::error::Result<Vec<u8>> {
+        let inner = self.inner.upgrade().ok_or_else(|| cbb_core::error::Error::msg("the engine stopped"))?;
+        let need = s::NeedSignature { watch: self.watch.clone(), message: data.to_vec() };
+        set(&inner, &self.process, Ps::NeedSignature(need), Waits::Signature);
+        let der = self.signature.wait()?;
+        set(&inner, &self.process, Ps::Starting(s::Starting {}), Waits::Nothing);
+        Ok(der)
+    }
+}
+
+thread_local! {
+    /// The watch's key the operation this thread runs signs with (a
+    /// watch_sign process's thread); None for the app's own key.
+    static WATCH: std::cell::RefCell<Option<Arc<WatchKey>>> = const { std::cell::RefCell::new(None) };
+}
+
+/// The watch's key this thread's operation signs with, if any.
+pub(super) fn watch_key() -> Option<Arc<dyn cbb_core::identity::ExternalKey>> {
+    WATCH.with(|w| w.borrow().clone().map(|k| k as Arc<dyn cbb_core::identity::ExternalKey>))
+}
+
+/// Runs an admin operation signed on the wrist of a watch that is an admin
+/// of the group (D-140): checked against the records first, so the watch is
+/// asked only for what its key may sign; its thread runs the operation as
+/// the app's call would, with the watch's key.
+fn watch_sign(inner: &Arc<Inner>, w: api::process_open::WatchSign) -> Result<(String, api::ProcessState), api::Error> {
+    use api::process_open::watch_sign::Op as W;
+    let m = inner.member()?;
+    let op = match w.op.ok_or_else(|| refused("api/args", "Say what the watch signs."))? {
+        W::AdminsMake(a) => api::request::Op::AdminsMake(a),
+        W::AdminsTake(a) => api::request::Op::AdminsTake(a),
+        W::AdminsFreeze(a) => api::request::Op::AdminsFreeze(a),
+        W::AdminsThaw(a) => api::request::Op::AdminsThaw(a),
+        W::MembersRemove(r) => api::request::Op::MembersRemove(r),
+        W::AwayServe(a) => api::request::Op::AwayServe(a),
+        W::CommandSend(c) => api::request::Op::CommandSend(c),
+    };
+    if w.key.len() != 65 {
+        return Err(refused("api/args", "The watch's key is a SEC1 point of 65 bytes."));
+    }
+    m.watch_admin(&hex(&w.watch), &w.key)
+        .map_err(|why| refused("rights/not_admin", "The watch is no admin of the group.").details(why))?;
+    let signature = Arc::new(Signature::default());
+    let (name, st) = add(inner, Ps::Starting(s::Starting {}), Waits::Nothing, Work::WatchSign(signature.clone()));
+    let key = Arc::new(WatchKey {
+        inner: Arc::downgrade(inner),
+        process: name.clone(),
+        watch: w.watch.clone(),
+        point: w.key,
+        signature,
+    });
+    let engine = super::V06 { inner: inner.clone() };
+    let process = name.clone();
+    std::thread::spawn(move || {
+        WATCH.with(|w| *w.borrow_mut() = Some(key));
+        let r = cbb_engine::Engine::call(&engine, op);
+        WATCH.with(|w| *w.borrow_mut() = None);
+        let state = match r {
+            Ok(_) => Ps::Done(s::Done::default()),
+            Err(e) => failed(e, false),
+        };
+        set(&engine.inner, &process, state, Waits::Nothing);
+    });
+    Ok((name, st))
+}
+
 /// A confirm for a state that is no longer the process's.
 fn stale() -> api::Error {
     refused("process/stale", "The question this answers has changed: answer the one shown now.")
@@ -542,6 +681,7 @@ enum Answering {
     Invite(Arc<crate::invite::Invite>),
     Created(Kept, String, api::DeviceRef),
     ChangeRoot(Option<Kept>, bool, Vec<String>),
+    WatchSign(Arc<Signature>),
 }
 
 /// The group's ID in hex, as cbb_piv takes it, from the base64 or hex the

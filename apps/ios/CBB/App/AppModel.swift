@@ -62,16 +62,19 @@ protocol GroupController: AnyObject {
     /// Whether the saved group was made before 0.6, which this version no
     /// longer runs (D-126): the app offers only Leave.
     var before06: Bool { get }
-    /// Makes the key the paired watch made an admin key with the role
-    /// watch; only the root phone does. Returns what the watch keeps.
+    /// Adds the paired watch to the group with the key it made, with the
+    /// role watch; only the root phone does. Returns what the watch keeps.
     func addWatch(_ request: WatchState.KeyRequest) async throws -> WatchState.Admission
-    /// What the group's watch may do to a device: nothing on 0.6 (D-124).
-    func watchActions(for id: String) -> [String]
-    /// The body the watch signs for what it asked.
-    func watchBody(_ ask: WatchState.Ask) throws -> Data
-    /// Brings what the watch signed into the group: a record to every member,
-    /// a command to its device.
-    func deliverFromWatch(_ signed: WatchState.Signed) async throws
+    /// The group's ID, hex; nil without a group.
+    var groupID: String? { get }
+    /// Opens the engine's process watch_sign for what an admin watch asked
+    /// (D-140) and returns its name.
+    func watchSign(_ ask: WatchState.Sign) async throws -> String
+    /// Hands the watch's signature to the process.
+    func watchSigned(_ p: String, signature: Data) async throws
+    /// The process's next message for the watch to sign, or its end.
+    func watchNext(_ p: String) async throws -> LiveGroup.WatchStep
+    func watchClose(_ p: String)
     /// Gives a device another name; only an admin phone does.
     func rename(_ id: String, to name: String) async throws
     /// Sets the sync mode of a connected computer; only an admin phone does.
@@ -205,9 +208,11 @@ extension GroupController {
     func opened(mayRead: Bool) async throws -> AppModel.SyncResult? { nil }
     func copyReceived(_ id: String) async throws -> AppModel.SyncResult? { nil }
     func addWatch(_ request: WatchState.KeyRequest) async throws -> WatchState.Admission { throw LiveGroup.Failure.notRoot }
-    func watchActions(for id: String) -> [String] { [] }
-    func watchBody(_ ask: WatchState.Ask) throws -> Data { throw LiveGroup.Failure.notForWatch }
-    func deliverFromWatch(_ signed: WatchState.Signed) async throws { throw LiveGroup.Failure.notForWatch }
+    var groupID: String? { hasGroup ? "67726f7570" : nil }
+    func watchSign(_ ask: WatchState.Sign) async throws -> String { throw LiveGroup.Failure.notAdmin }
+    func watchSigned(_ p: String, signature: Data) async throws { throw LiveGroup.Failure.notAdmin }
+    func watchNext(_ p: String) async throws -> LiveGroup.WatchStep { throw LiveGroup.Failure.notAdmin }
+    func watchClose(_ p: String) {}
     func joinByInvite(_ text: String, shown: @escaping @MainActor (String) -> Void) async throws { throw PendingGroup.Failure.notReady }
     func rename(_ id: String, to name: String) async throws {}
     func setMode(_ id: String, to mode: String) async throws {}
@@ -1477,15 +1482,17 @@ final class AppModel: ObservableObject {
         devices = group.devices
     }
 
-    /// Makes the paired Apple Watch an admin with a key of its own, for the
-    /// emergency actions (docs/protocol.md, section 10, "Watches"): the watch,
-    /// whose app is open, makes the key, and the root signs after Face ID.
+    /// Adds the paired Apple Watch to the group with a key of its own
+    /// (docs/protocol.md, section 10, "Watches"; D-140): the watch, whose app
+    /// is open, makes the key in its Secure Enclave, and the root signs
+    /// after Face ID. The watch is a member, which the root makes an admin
+    /// as any device.
     func addWatch() async {
         do {
             let request = try await WatchLink.shared.keyRequest()
             let admission = try await group.addWatch(request)
             try await WatchLink.shared.admit(admission)
-            message = String(localized: "The watch is an admin now. It can freeze an admin computer, remove a device that is no admin and turn things off.", bundle: .app)
+            message = String(localized: "The watch is in your group.", bundle: .app)
         } catch WatchLink.Failure.notReachable {
             message = String(localized: "Open CBB on the watch, then try again.", bundle: .app)
         } catch WatchLink.Failure.notProtected {

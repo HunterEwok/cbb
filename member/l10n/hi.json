@@ -179,7 +179,7 @@
  "The recovery key is not a valid pair.": "रिकवरी कुंजी मान्य जोड़ी नहीं है।",
  "The root key and the recovery key must differ.": "मुख्य डिवाइस की कुंजी और रिकवरी कुंजी अलग होनी चाहिए।",
  "a signature is needed": "हस्ताक्षर चाहिए",
- "An admin key needs admin_kind: watch, computer or phone.": "एडमिन कुंजी को admin_kind चाहिए: watch, computer या phone।",
+ "An admin key needs admin_kind: computer or phone.": "एडमिन कुंजी को admin_kind चाहिए: computer या phone।",
  "A device ID is not 16 bytes in base64.": "डिवाइस ID base64 में 16 बाइट की नहीं है।",
  "This record is not written as a plain record.": "यह रिकॉर्ड साधारण रिकॉर्ड के रूप में नहीं लिखा गया है।",
  "The record could not be written.": "रिकॉर्ड लिखा नहीं जा सका।",

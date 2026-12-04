@@ -179,7 +179,7 @@
  "The recovery key is not a valid pair.": "La clave de recuperación no es un par válido.",
  "The root key and the recovery key must differ.": "La clave raíz y la clave de recuperación deben ser distintas.",
  "a signature is needed": "se necesita una firma",
- "An admin key needs admin_kind: watch, computer or phone.": "Una clave de administrador necesita admin_kind: watch, computer o phone.",
+ "An admin key needs admin_kind: computer or phone.": "Una clave de administrador necesita admin_kind: computer o phone.",
  "A device ID is not 16 bytes in base64.": "Un ID de dispositivo no tiene 16 bytes en base64.",
  "This record is not written as a plain record.": "Este registro no se escribe como un registro simple.",
  "The record could not be written.": "No se pudo escribir el registro.",

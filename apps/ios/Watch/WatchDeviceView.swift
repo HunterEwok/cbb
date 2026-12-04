@@ -3,17 +3,14 @@
 import SwiftUI
 
 /// A device's card on the watch, which every device opens: what it is, its
-/// role, and the buttons the phone's card has for it now (make or stop an
-/// admin or a hub, unmute), which the watch asks the phone to do with its
-/// own key; then the emergency actions a watch that is an admin signs
-/// with its own key (docs/protocol.md, section 10, "Watches"). Each asks
-/// for a tap first.
+/// role, and, while the watch is an admin, what the watch may do to it,
+/// which it signs with its own key (D-140). Each asks for a tap first.
 struct WatchDeviceView: View {
     let id: String
     @EnvironmentObject private var model: WatchModel
     @Environment(\.palette) private var palette
-    /// The action waiting for the tap that confirms it, and its quick action.
-    @State private var asking: (action: String, name: String?)?
+    /// The action waiting for the tap that confirms it.
+    @State private var asking: String?
 
     /// The device as the phone last told it; nil once it left the group.
     private var device: WatchState.Device? { model.state.devices.first { $0.id == id } }
@@ -29,18 +26,12 @@ struct WatchDeviceView: View {
         .navigationTitle(Text(verbatim: device?.name ?? ""))
         .disabled(model.acting)
         .confirmationDialog(Text(question), isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } })) {
-            Button(role: asking.map { Self.destructive.contains($0.action) } == true ? .destructive : nil) {
+            Button(role: asking.map { Self.destructive.contains($0) } == true ? .destructive : nil) {
                 guard let a = asking else { return }
                 asking = nil
-                Task {
-                    if WatchState.phoneActions.contains(a.action) {
-                        await model.ask(phone: a.action, on: id)
-                    } else {
-                        await model.run(a.action, on: id, name: a.name)
-                    }
-                }
+                Task { await model.run(a, on: id) }
             } label: {
-                WatchState.phoneActions.contains(asking?.action ?? "") ? Text("OK") : Text("Sign")
+                title(asking ?? "")
             }
         }
     }
@@ -59,26 +50,10 @@ struct WatchDeviceView: View {
             }
             .font(.caption)
         }
-        let phone = d.may ?? []
-        if !phone.isEmpty {
+        let can = model.isAdmin ? (d.can ?? []).filter(WatchState.watchActions.contains) : []
+        if !can.isEmpty {
             Section {
-                ForEach(phone, id: \.self) { a in button(a, name: nil) }
-            } footer: {
-                Text("The iPhone does it with its own key.")
-            }
-        }
-        let own = model.admission != nil ? d.can ?? [] : []
-        if !own.isEmpty {
-            Section {
-                ForEach(own, id: \.self) { a in
-                    if a == "action" {
-                        ForEach(d.actions ?? [], id: \.self) { n in button(a, name: n) }
-                    } else {
-                        button(a, name: nil)
-                    }
-                }
-            } footer: {
-                Text("This watch signs it with its own key.")
+                ForEach(can, id: \.self) { a in button(a) }
             }
         }
         if let note = model.actionNote {
@@ -103,47 +78,38 @@ struct WatchDeviceView: View {
     }
 
     /// The actions that take something away, in red.
-    private static let destructive: Set<String> = ["take_admin", "stop_hub", "freeze", "remove", "paste-off", "actions-off", "away-off"]
+    private static let destructive: Set<String> = ["freeze", "remove"]
 
-    private func button(_ action: String, name: String?) -> some View {
+    private func button(_ action: String) -> some View {
         Button(role: Self.destructive.contains(action) ? .destructive : nil) {
-            asking = (action, name)
+            asking = action
         } label: {
-            title(action, name: name)
+            title(action)
         }
     }
 
-    private func title(_ action: String, name: String?) -> Text {
+    /// The names the watch gives the actions.
+    private func title(_ action: String) -> Text {
         switch action {
-        case "make_admin": Text("Make it an admin")
-        case "take_admin": Text("Remove admin rights")
         case "make_hub": Text("Make it a hub")
-        case "stop_hub": Text("Stop being a hub")
+        case "mute": Text("Mute")
         case "unmute": Text("Unmute")
         case "freeze": Text("Freeze this admin")
         case "remove": Text("Remove from the group")
-        case "paste-off": Text("Turn remote paste off")
-        case "actions-off": Text("Turn quick actions off")
-        case "away-off": Text("Turn sync away from home off")
-        default: Text(verbatim: name ?? action)
+        default: Text(verbatim: action)
         }
     }
 
     private var question: String {
         guard let a = asking else { return "" }
         let name = device?.name ?? ""
-        return switch a.action {
-        case "make_admin": String(localized: "Make \(name) an admin?")
-        case "take_admin": String(localized: "Remove admin rights from \(name)?")
+        return switch a {
         case "make_hub": String(localized: "Make \(name) a hub?")
-        case "stop_hub": String(localized: "Stop \(name) being a hub?")
+        case "mute": String(localized: "Mute \(name)?")
         case "unmute": String(localized: "Unmute \(name)?")
         case "freeze": String(localized: "Freeze \(name)? It stays an admin in name, but nothing it signs counts until the main device unfreezes it.")
         case "remove": String(localized: "Remove \(name) from the group?")
-        case "paste-off": String(localized: "Turn remote paste off on \(name)?")
-        case "actions-off": String(localized: "Turn every quick action off on \(name)?")
-        case "away-off": String(localized: "Turn sync away from home off on \(name)?")
-        default: String(localized: "Run \(a.name ?? "") on \(name)?")
+        default: ""
         }
     }
 }
