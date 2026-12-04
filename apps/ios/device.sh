@@ -63,7 +63,8 @@ lower=$(printf %s "$team" | tr '[:upper:]' '[:lower:]')
 bundle=${CBB_BUNDLE_ID:-dev.$lower.cbb}
 
 # The paired devices from devicectl: "platform udid name tunnel" lines, the
-# tunnel "connected" when Xcode can reach the device now.
+# tunnel "connected" when Xcode can reach the device now. Only real ones:
+# devicectl lists the simulators as paired too.
 list=$(mktemp)
 trap 'rm -f "$list" device.yml' EXIT
 xcrun devicectl list devices --json-output "$list" >/dev/null
@@ -71,7 +72,7 @@ devices=$(/usr/bin/python3 -I - "$list" <<'EOF'
 import json, sys
 for d in json.load(open(sys.argv[1]))["result"]["devices"]:
     hw, cp = d.get("hardwareProperties", {}), d.get("connectionProperties", {})
-    if cp.get("pairingState") != "paired":
+    if cp.get("pairingState") != "paired" or hw.get("reality") != "physical":
         continue
     print(hw.get("platform", ""), hw.get("udid", ""), d.get("deviceProperties", {}).get("name", "").replace(" ", "_") or "-", cp.get("tunnelState", "-"))
 EOF
