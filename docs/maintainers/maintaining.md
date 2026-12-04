@@ -1288,8 +1288,9 @@ takes `-check`, `-pages`, `-dry-run`, `-first-write` and `-skip STORE` on a comp
 
 A read-only run is held to reading in one place, the tool's HTTP transport: it refuses every request
 that is not a read, but for the sign-ins and Google Play's scratch edit (opened, validated and
-deleted, never committed), and the tests check each store's dry run against the requests its
-stand-in received.
+deleted, never committed), each at its own address only (the key's token address, Google's
+Security Token Service and IAM Credentials, RuStore's `/public/auth`, the Publishing API's
+edits), and the tests check each store's dry run against the requests its stand-in received.
 
 ### Release to everyone
 
@@ -1304,6 +1305,12 @@ never a new upload, and follows each store's own process and API:
 | App Store | The version, from the TestFlight build, through App Review, waiting for its developer ("Manually release this version") | Releases the approved version (`appStoreVersionReleaseRequests`), to everyone (`-percent 100`) or by Apple's 7-day phased release (`-phased`) |
 | RuStore | The version through moderation, publication type manual | Publishes the approved version (`READY_FOR_PUBLICATION`) by the API's "Manual publication", its share first (`publish-settings`, 5 to 75) when not everyone |
 | AppGallery | The version filled in: package, texts, pictures | Submits it for review (the Publishing API has no hold after approval and no open testing), released when it passes: to everyone, or by phase to P% |
+
+A `release` run starts with every chosen store's release dry run, each with that store's secrets
+only (job `release-dry-run`), and a store writes only once all of them passed, so one run never
+releases in some stores and stops in others; job `released` ends the run's summary with a table of
+which stores released and which did not. A store that `apps/stores.toml` has off is left out of
+the release step, its dry run too, with a notice.
 
 The guards are the same for every store: the version is named by its version code, which the
 store must hold where the step expects it; the share is typed; the step is refused while the store
@@ -1419,8 +1426,9 @@ What the stores' references leave open, and how the tool reads it:
 
 `go test ./tools/stores` (in CI) runs every store's commands against stand-ins for their APIs,
 dry runs and release modes included. Each command answers a refusal with the store's own
-message, and each job only warns when its secrets are missing, so a store without a key goes by
-hand.
+message. A store that `apps/stores.toml` has on fails its job at the tag when its secrets are
+missing, so no release misses a store quietly; a store without a key is turned off there, with the
+reason.
 
 ## F-Droid
 
@@ -1488,8 +1496,8 @@ differ from Google Play's (by SHA-256), replaced as a whole. Google Play validat
 it is committed, and an edit that fails is deleted. It skips pre-releases, whose version code is
 the release's too. Production is the release step ([Release to everyone](#release-to-everyone)):
 the owner's `stores` workflow `release`, or this job right after the upload when `release` is
-`at-once` or `staged`; it needs the service account's **Release to production** permission too. Without `CBB_PLAY_SERVICE_ACCOUNT_JSON` it warns and the bundles go up by hand from the
-`google-play` artifact. Create the service account once:
+`at-once` or `staged`; it needs the service account's **Release to production** permission too. Without `CBB_PLAY_SERVICE_ACCOUNT_JSON` the job fails while Google Play is on in
+`apps/stores.toml`; with Google Play off, the bundles go up by hand from the `google-play` artifact. Create the service account once:
 
 1. In Google Cloud Console, in the project `cbb-primary`, enable the **Google Play Android
    Developer API** and create the service account `play-upload` with no project role; add a JSON
@@ -1605,7 +1613,7 @@ printf '%s' 'KEY ID' | gh secret set CBB_RUSTORE_API_KEY_ID -R HunterEwok/cbb --
 gh secret set CBB_RUSTORE_API_KEY -R HunterEwok/cbb --env release   # paste the private key
 ```
 
-Without them a published release warns and leaves the bundle to be uploaded by hand. Run
+Without them a published release fails RuStore's job while RuStore is on in `apps/stores.toml`. Run
 `published` by hand from `main`, or the `stores` workflow's `check`, to check that RuStore takes
 the key: it only asks for a token. A dry run reads the version on sale and its screenshots.
 
@@ -1680,8 +1688,20 @@ go run ./tools/stores appgallery -key ~/.config/cbb-release/appgallery/service-a
   -package tools.cbb.ark -dry-run cbb-harmony-X.Y.Z.app
 ```
 
-Huawei's HarmonyOS reference lists no Publishing API of its own, so `harmony` stays off, and the
-HarmonyOS app goes up by hand in AppGallery Connect, until a `-check` and a dry run against it pass.
+The HarmonyOS app goes through the HarmonyOS publishing API, which Huawei documents apart from
+AppGallery Connect's (HarmonyOS developer documentation, "Publishing API 指南"), so the tool follows
+it for `tools.cbb.ark` and keeps AppGallery Connect's `/publish/v2` for the Android app:
+`/publish/v3/app-info`, `app-language-info`, `app-file-info` (the icons and screenshots, each list
+by language and device type: 4 for the phone, 12 for the smart watch), `app-package-info`, then the
+package's compile status (`/publish/v3/package/compile/status`, read again every two minutes while
+AppGallery compiles), and `app-submit` with a JSON body. The app id (`/publish/v2/appid-list`) and the
+upload address (`/publish/v2/upload-url/for-obs`) are the same for both apps, as that documentation
+names them. Its phased release is a 7-day one with no share (`releasePhase` 3), so the HarmonyOS
+app's release step takes `-percent 100`, with `-phased` for the phased release, and its `staged`
+release mode takes no `percent`. The API reads a HarmonyOS test version but makes none
+(`app-submit` takes the whole network or an enterprise's private release only), so testing stays in
+AppGallery Connect. `harmony` stays off until the page has the phone's and the watch's screenshots
+and a `-check` and a dry run against the live app have passed.
 
 ## Sailfish OS stores
 
