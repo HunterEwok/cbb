@@ -91,7 +91,7 @@ func (t *transfers) close() {
 	defer t.mu.Unlock()
 	t.stopLocked()
 	if t.conn != nil {
-		t.conn.Close()
+		_ = t.conn.Close()
 		t.conn = nil
 	}
 }
@@ -110,7 +110,7 @@ func startTransfer(conn *dbus.Conn, paths []string) (string, error) {
 	fds := make([]dbus.UnixFD, 0, len(paths))
 	defer func() {
 		for _, fd := range fds {
-			unix.Close(int(fd))
+			_ = unix.Close(int(fd))
 		}
 	}()
 	for _, p := range paths {
@@ -118,7 +118,7 @@ func startTransfer(conn *dbus.Conn, paths []string) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		fds = append(fds, dbus.UnixFD(fd))
+		fds = append(fds, dbus.UnixFD(fd)) //nolint:gosec // G115: a file descriptor fits 32 bits
 	}
 	if err := obj.CallWithContext(ctx, fileTransfer+".AddFiles", 0, key, fds, map[string]dbus.Variant{}).Err; err != nil {
 		obj.CallWithContext(ctx, fileTransfer+".StopTransfer", 0, key)

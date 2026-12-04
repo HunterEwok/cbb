@@ -170,29 +170,29 @@ func listenOnce(cfg ServerConfig) (*Server, error) {
 	}
 	om, _ := inst.GetFeature(outbound.ManagerType()).(outbound.Manager)
 	if om == nil {
-		inst.Close()
+		_ = inst.Close()
 		return nil, errors.New("vless: no outbound manager")
 	}
 	if err := om.AddHandler(context.Background(), out); err != nil {
-		inst.Close()
+		_ = inst.Close()
 		return nil, fmt.Errorf("vless: %w", err)
 	}
 	s := &Server{inst: inst, out: out, port: listen.Port(), front: fr}
 	if s.users, err = usersOf(inst, inboundTag); err != nil {
-		inst.Close()
+		_ = inst.Close()
 		return nil, err
 	}
 	if s.regUsers, err = usersOf(inst, regInboundTag); err != nil {
-		inst.Close()
+		_ = inst.Close()
 		return nil, err
 	}
 	if err := fr.start(listen); err != nil {
-		inst.Close()
+		_ = inst.Close()
 		return nil, err
 	}
 	if cfg.Register != nil {
 		if err := addUser(s.regUsers, RegistrationID); err != nil {
-			s.Close()
+			_ = s.Close()
 			return nil, err
 		}
 	}
@@ -212,7 +212,7 @@ func listenAddr(addr string) (netip.AddrPort, error) {
 			return netip.AddrPort{}, fmt.Errorf("vless: %w", err)
 		}
 		_, port, _ = net.SplitHostPort(l.Addr().String())
-		l.Close()
+		_ = l.Close()
 	}
 	if host == "" {
 		host = "0.0.0.0"
@@ -331,7 +331,7 @@ func Dial(l tunnel.VLESS) (*Client, error) {
 		return nil, fmt.Errorf("vless: %w", err)
 	}
 	addr := pc.LocalAddr().(*net.UDPAddr).AddrPort()
-	pc.Close()
+	_ = pc.Close()
 	// The address means nothing: the forwarder sends every packet to its
 	// own port.
 	in := &dokodemo.Config{
@@ -376,7 +376,7 @@ func dialStream(l tunnel.VLESS, port uint32) (*Stream, error) {
 		return nil, fmt.Errorf("vless: %w", err)
 	}
 	addr := ln.Addr().(*net.TCPAddr).AddrPort()
-	ln.Close()
+	_ = ln.Close()
 	// Only the port means something: the forwarder sends a stream to its
 	// registrations or its mirror.
 	in := &dokodemo.Config{
@@ -527,7 +527,7 @@ func start(ins []*core.InboundHandlerConfig, out proto.Message, outStream ...*in
 		return nil, fmt.Errorf("vless: %w", err)
 	}
 	if err := inst.Start(); err != nil {
-		inst.Close()
+		_ = inst.Close()
 		return nil, fmt.Errorf("vless: %w", err)
 	}
 	return inst, nil

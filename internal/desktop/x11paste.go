@@ -194,9 +194,9 @@ func runeKeysym(r rune) xproto.Keysym {
 	case r == '\t':
 		return ksTab
 	case r >= 0x20 && r <= 0x7e, r >= 0xa0 && r <= 0xff:
-		return xproto.Keysym(r)
+		return xproto.Keysym(r) //nolint:gosec // G115: keysyms of Unicode code points and key codes of the X server's range (8 to 255)
 	}
-	return xproto.Keysym(0x1000000 + r)
+	return xproto.Keysym(0x1000000 + r) //nolint:gosec // G115: keysyms of Unicode code points and key codes of the X server's range (8 to 255)
 }
 
 // keyboard reads the keyboard mapping and finds the spare keycodes: those
@@ -211,11 +211,11 @@ func (b *X11) keyboard() (*x11Keys, error) {
 	k.per, k.syms = int(r.KeysymsPerKeycode), r.Keysyms
 	for code := int(k.min); code <= int(k.max); code++ {
 		empty := true
-		for _, s := range k.column(xproto.Keycode(code)) {
+		for _, s := range k.column(xproto.Keycode(code)) { //nolint:gosec // G115: keysyms of Unicode code points and key codes of the X server's range (8 to 255)
 			empty = empty && s == 0
 		}
 		if empty {
-			k.spare = append(k.spare, xproto.Keycode(code))
+			k.spare = append(k.spare, xproto.Keycode(code)) //nolint:gosec // G115: keysyms of Unicode code points and key codes of the X server's range (8 to 255)
 		}
 	}
 	if len(k.spare) == 0 {
@@ -233,8 +233,8 @@ func (k *x11Keys) column(code xproto.Keycode) []xproto.Keysym {
 // column, or 0.
 func (k *x11Keys) mapped(ks xproto.Keysym) xproto.Keycode {
 	for code := int(k.min); code <= int(k.max); code++ {
-		if k.column(xproto.Keycode(code))[0] == ks {
-			return xproto.Keycode(code)
+		if k.column(xproto.Keycode(code))[0] == ks { //nolint:gosec // G115: keysyms of Unicode code points and key codes of the X server's range (8 to 255)
+			return xproto.Keycode(code) //nolint:gosec // G115: keysyms of Unicode code points and key codes of the X server's range (8 to 255)
 		}
 	}
 	return 0
@@ -257,7 +257,7 @@ func (k *x11Keys) keycode(b *X11, ks xproto.Keysym) (xproto.Keycode, error) {
 	for i := range syms {
 		syms[i] = ks
 	}
-	if err := xproto.ChangeKeyboardMappingChecked(b.x, 1, code, byte(k.per), syms).Check(); err != nil {
+	if err := xproto.ChangeKeyboardMappingChecked(b.x, 1, code, byte(k.per), syms).Check(); err != nil { //nolint:gosec // G115: keysyms of Unicode code points and key codes of the X server's range (8 to 255)
 		return 0, fmt.Errorf("mapping a keycode for a key: %w", err)
 	}
 	k.given[ks] = code
@@ -309,8 +309,10 @@ func (k *x11Keys) release(b *X11) {
 	}
 	time.Sleep(10 * keyPause) // let the last key be read with its keysym
 	for _, code := range k.given {
-		xproto.ChangeKeyboardMapping(b.x, 1, code, byte(k.per), make([]xproto.Keysym, k.per))
+		xproto.ChangeKeyboardMapping(b.x, 1, code, byte(k.per), make([]xproto.Keysym, k.per)) //nolint:gosec // G115: keysyms of Unicode code points and key codes of the X server's range (8 to 255)
 	}
-	xproto.GetInputFocus(b.x).Reply()
+	// A round trip, so that the X server has the mappings back before the
+	// next paste; its answer itself is not needed.
+	_, _ = xproto.GetInputFocus(b.x).Reply()
 	clear(k.given)
 }

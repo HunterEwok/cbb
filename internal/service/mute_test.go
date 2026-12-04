@@ -123,7 +123,7 @@ func TestMute(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		defer c.Close()
+		defer func() { _ = c.Close() }()
 		_, err = c.Do(&control.Message{Header: h})
 		return err
 	}

@@ -209,7 +209,7 @@ func webServer(t testing.TB, path string, back func() string, cert *tls.Certific
 	})
 	site.HandleFunc("/", func(rw http.ResponseWriter, r *http.Request) {
 		w.note("site", w.begin())
-		io.WriteString(rw, "the site")
+		_, _ = io.WriteString(rw, "the site")
 	})
 	web := httptest.NewUnstartedServer(site)
 	web.EnableHTTP2 = true

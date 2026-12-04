@@ -276,7 +276,7 @@ func (h *Hub) SetPeers(peers []Peer) error {
 // Close stops the hub and closes its listener and every connection through
 // it.
 func (h *Hub) Close() error {
-	h.listener.Close()
+	_ = h.listener.Close()
 	closeDevice(h.dev)
 	return nil
 }
@@ -401,7 +401,7 @@ func (c *Client) Close() error {
 // channel, which Close closes: a data race in wireguard-go. Down waits for
 // the peers' goroutines to stop.
 func closeDevice(dev *device.Device) {
-	dev.Down()
+	_ = dev.Down()
 	dev.Close()
 }
 
@@ -411,7 +411,7 @@ func freeUDPPort() (int, error) {
 	if err != nil {
 		return 0, fmt.Errorf("tunnel: finding a free UDP port: %w", err)
 	}
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	return c.LocalAddr().(*net.UDPAddr).Port, nil
 }
 

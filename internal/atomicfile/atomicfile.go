@@ -31,8 +31,8 @@ func Write(path string, data []byte, perm fs.FileMode) (err error) {
 	tmp := f.Name()
 	defer func() {
 		if err != nil {
-			f.Close()
-			os.Remove(tmp)
+			_ = f.Close()
+			_ = os.Remove(tmp)
 		}
 	}()
 	// CreateTemp makes the file with mode 0600; set the final mode before

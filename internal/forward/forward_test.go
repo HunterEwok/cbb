@@ -104,7 +104,7 @@ func startHubWith(t *testing.T, f *Forwarder, pin string, clients []tunnel.Peer,
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { h.Close() })
+	t.Cleanup(func() { _ = h.Close() })
 	hs := &hubSide{hub: h, key: key, addr: addr, obf: obf, reports: make(chan Report, 16)}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
@@ -140,7 +140,7 @@ func startHubWith(t *testing.T, f *Forwarder, pin string, clients []tunnel.Peer,
 			}
 			// Over VLESS the forwarder sees the hub at the port its
 			// side of VLESS sends the hub's packets from.
-			if !r.OverVLESS && r.Seen.Port() != uint16(h.UDPPort()) {
+			if !r.OverVLESS && r.Seen.Port() != uint16(h.UDPPort()) { //nolint:gosec // G115: a port fits 16 bits
 				t.Fatalf("the forwarder sees the hub at %v, not on its port %d", r.Seen, h.UDPPort())
 			}
 			return hs
@@ -179,7 +179,7 @@ func roundTripTo(t *testing.T, ep netip.AddrPort, hs *hubSide, key tunnel.Key, p
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	accepted := make(chan net.Conn, 1)
 	go func() {
 		conn, err := hs.hub.Listener().Accept()
@@ -196,23 +196,23 @@ func roundTripTo(t *testing.T, ep netip.AddrPort, hs *hubSide, key tunnel.Key, p
 	if err != nil {
 		return err
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	var server net.Conn
 	select {
 	case server = <-accepted:
 	case <-ctx.Done():
 		return ctx.Err()
 	}
-	defer server.Close()
+	defer func() { _ = server.Close() }()
 	if from := server.RemoteAddr().(*net.TCPAddr).AddrPort().Addr(); from != peer.Addr {
 		t.Fatalf("the hub got a connection from %v, not %v", from, peer.Addr)
 	}
-	go io.Copy(server, server)
+	go func() { _, _ = io.Copy(server, server) }()
 	if _, err := conn.Write([]byte("clipboard")); err != nil {
 		return err
 	}
 	buf := make([]byte, 9)
-	conn.SetReadDeadline(time.Now().Add(10 * time.Second))
+	_ = conn.SetReadDeadline(time.Now().Add(10 * time.Second))
 	if _, err := io.ReadFull(conn, buf); err != nil {
 		return err
 	}
@@ -317,7 +317,7 @@ func TestRoute(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	hubA, hubB := netip.MustParseAddrPort("198.51.100.1:8764"), netip.MustParseAddrPort("198.51.100.2:8764")
 	client := netip.MustParseAddrPort("203.0.113.5:40000")
 	other := netip.MustParseAddrPort("203.0.113.6:40000")
@@ -369,7 +369,7 @@ func TestRouteLimits(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	hub := netip.MustParseAddrPort("198.51.100.1:8764")
 	_, pub := fakeReg(f, "a", hub)
 	now := time.Now()
@@ -386,7 +386,7 @@ func TestRouteLimits(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer g.Close()
+	defer func() { _ = g.Close() }()
 	_, pub = fakeReg(g, "a", hub)
 	from := netip.MustParseAddrPort("203.0.113.5:40000")
 	passed := 0
@@ -420,7 +420,7 @@ func TestScanLimit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	for i := range 4 {
 		fakeReg(f, string(rune('a'+i)), netip.AddrPortFrom(netip.MustParseAddr("198.51.100.1"), uint16(8000+i)))
 	}
@@ -446,7 +446,7 @@ func TestHello(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	hub := netip.MustParseAddrPort("198.51.100.1:8764")
 	r, _ := fakeReg(f, "a", hub)
 	moved := netip.MustParseAddrPort("198.51.100.1:9000")
@@ -502,7 +502,7 @@ func TestRegistration(t *testing.T) {
 	if a.Error != "" {
 		t.Fatalf("registering: %+v", a)
 	}
-	defer tc.Close()
+	defer func() { _ = tc.Close() }()
 	if a := rawRegister(t, f, pin, other, mine.PublicKey().Bytes(), mine, otherGroup.auth(t)); !strings.Contains(a.Error, "another group") {
 		t.Errorf("another group with the same WireGuard key: %+v", a)
 	}
@@ -613,7 +613,7 @@ func TestRouteObfuscated(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	hubA, hubB, hubP := netip.MustParseAddrPort("198.51.100.1:8764"), netip.MustParseAddrPort("198.51.100.2:8764"), netip.MustParseAddrPort("198.51.100.3:8764")
 	client := netip.MustParseAddrPort("203.0.113.5:40000")
 	other := netip.MustParseAddrPort("203.0.113.6:40000")
@@ -705,7 +705,7 @@ func TestThroughXHTTP(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			defer vc.Close()
+			defer func() { _ = vc.Close() }()
 			if err := roundTripTo(t, vc.Addr(), hs, key, peer); err != nil {
 				t.Fatal(err)
 			}
@@ -734,7 +734,7 @@ func TestHubOverXHTTP(t *testing.T) {
 		t.Fatal(err)
 	}
 	dead := closed.Addr().(*net.TCPAddr).AddrPort()
-	closed.Close()
+	_ = closed.Close()
 	id, _ := tunnel.NewVLESSID()
 	given := &tunnel.VLESS{Transport: tunnel.TransportXHTTP, Endpoint: web, ServerName: vlesstest.WebName, Path: path, ID: vless.RegistrationID}
 	key, peer := newClient(t)
@@ -756,7 +756,7 @@ func TestHubOverXHTTP(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer vc.Close()
+	defer func() { _ = vc.Close() }()
 	if err := roundTripTo(t, vc.Addr(), hs, key, peer); err != nil {
 		t.Fatal(err)
 	}
@@ -836,7 +836,7 @@ func TestRegistrationNeedsTheHubsCredential(t *testing.T) {
 	if a.Error != "" || a.ID == 0 {
 		t.Fatalf("the listed hub: %+v", a)
 	}
-	defer tc.Close()
+	defer func() { _ = tc.Close() }()
 	if !f.registered(tag) {
 		t.Fatal("the listed hub is not registered")
 	}
@@ -856,12 +856,12 @@ func TestRegistrationByListedServerKey(t *testing.T) {
 	if a.Error != "" {
 		t.Fatalf("the first hub: %+v", a)
 	}
-	defer c1.Close()
+	defer func() { _ = c1.Close() }()
 	c2, a := rawOpen(t, f, pin, secondCert, k2.PublicKey().Bytes(), k2, hubAuth{creds: [][]byte{both}})
 	if a.Error != "" {
 		t.Fatalf("the second hub: %+v", a)
 	}
-	defer c2.Close()
+	defer func() { _ = c2.Close() }()
 	f.mu.Lock()
 	r := f.regs[tag]
 	f.mu.Unlock()
@@ -873,7 +873,7 @@ func TestRegistrationByListedServerKey(t *testing.T) {
 	if a.Error != "" {
 		t.Fatalf("the first hub with version 2: %+v", a)
 	}
-	defer c1b.Close()
+	defer func() { _ = c1b.Close() }()
 	if a := rawRegister(t, f, pin, secondCert, k2.PublicKey().Bytes(), k2, hubAuth{creds: [][]byte{both}}); !strings.Contains(a.Error, "older") {
 		t.Errorf("the dropped hub with the older credential: %+v", a)
 	}
@@ -903,14 +903,14 @@ func TestRegistrationRemembersVersions(t *testing.T) {
 	if a.Error != "" {
 		t.Fatalf("the group's hub: %+v", a)
 	}
-	rc.Close()
+	_ = rc.Close()
 	waitUntil(f, func() bool { return f.regs[tag] == nil })
 	if a := rawRegister(t, f, pin, droppedCert, dk.PublicKey().Bytes(), dk, hubAuth{creds: [][]byte{before}}); !strings.Contains(a.Error, "older") {
 		t.Errorf("the dropped hub while the group is away: %+v", a)
 	}
 
 	// What goes to disk names neither the tag nor the period key.
-	f.Close()
+	_ = f.Close()
 	b, err := os.ReadFile(state)
 	if err != nil {
 		t.Fatal(err)
@@ -934,7 +934,7 @@ func TestNetworkScanLimit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	for i := range 3 {
 		fakeReg(f, string(rune('a'+i)), netip.AddrPortFrom(netip.MustParseAddr("198.51.100.1"), uint16(8000+i)))
 	}
@@ -960,7 +960,7 @@ func TestRegistrationsPerAddress(t *testing.T) {
 	var open []*tls.Conn
 	defer func() {
 		for _, c := range open {
-			c.Close()
+			_ = c.Close()
 		}
 	}()
 	for i := range 3 {
@@ -988,7 +988,7 @@ func TestRegistrationUnderFirstPeriodKey(t *testing.T) {
 	if a.Error != "" {
 		t.Fatal(a.Error)
 	}
-	defer hc.Close()
+	defer func() { _ = hc.Close() }()
 
 	rogue, rogueCert := newServerKey(t)
 	rogueKey, _ := group.NewKey()
@@ -1035,7 +1035,7 @@ func TestVLESSScansApart(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	for i := range 200 {
 		fakeReg(f, fmt.Sprintf("group %d", i), netip.AddrPortFrom(netip.MustParseAddr("198.51.100.1"), uint16(8000+i)))
 	}
@@ -1088,7 +1088,7 @@ func TestHubRegistersAgainWhenNoHelloComes(t *testing.T) {
 		t.Fatal(err)
 	}
 	dead := closed.Addr().(*net.TCPAddr).AddrPort()
-	closed.Close()
+	_ = closed.Close()
 	given := tunnel.VLESS{Transport: tunnel.TransportXHTTP, Endpoint: web, ServerName: vlesstest.WebName, Path: path, ID: vless.RegistrationID}
 	id, _ := tunnel.NewVLESSID()
 	key, err := tunnel.NewPrivateKey()
@@ -1103,7 +1103,7 @@ func TestHubRegistersAgainWhenNoHelloComes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { h.Close() })
+	t.Cleanup(func() { _ = h.Close() })
 	_, _, g := member(t)
 	// The first registration's hellos are lost on the way.
 	var lose atomic.Bool
@@ -1165,7 +1165,7 @@ func TestDroppedRegistrationLeavesNoClients(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	hub := netip.MustParseAddrPort("198.51.100.1:8764")
 	client := netip.MustParseAddrPort("203.0.113.5:40000")
 	r, pub := fakeReg(f, "a", hub)
@@ -1206,7 +1206,7 @@ func TestRegistrationEndsWhenTheHubSendsMore(t *testing.T) {
 	if a.Error != "" || a.ID == 0 {
 		t.Fatalf("registering: %+v", a)
 	}
-	defer tc.Close()
+	defer func() { _ = tc.Close() }()
 	waitUntil(f, func() bool { return f.regs[tag] != nil })
 	if _, err := tc.Write(make([]byte, 4096)); err != nil {
 		t.Fatal(err)
@@ -1262,7 +1262,7 @@ func TestAcceptFailures(t *testing.T) {
 		t.Fatalf("registering after two accepts failed for want of a descriptor: %+v", a)
 	}
 	waitUntil(f, func() bool { return f.regs[tag] != nil })
-	tc.Close()
+	_ = tc.Close()
 
 	f2, err := Listen(Config{Cert: cert, Listen: "127.0.0.1:0", Logf: t.Logf})
 	if err != nil {
@@ -1273,7 +1273,7 @@ func TestAcceptFailures(t *testing.T) {
 	if err := f2.Serve(context.Background()); err == nil || !strings.Contains(err.Error(), "the listener is broken") {
 		t.Errorf("Serve after a failure that does not pass: %v", err)
 	}
-	f.Close()
+	_ = f.Close()
 	if err := <-served; err != nil {
 		t.Errorf("Serve after Close: %v", err)
 	}
@@ -1288,7 +1288,7 @@ func TestHelloTakesNoOnesAddress(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	hubA, hubB := netip.MustParseAddrPort("198.51.100.1:8764"), netip.MustParseAddrPort("198.51.100.2:8764")
 	a, pubA := fakeReg(f, "a", hubA)
 	stranger, _ := fakeReg(f, "b", hubB)
@@ -1331,7 +1331,7 @@ func TestForgedHandshakesSpareAClient(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	hub := netip.MustParseAddrPort("198.51.100.1:8764")
 	_, pub := fakeReg(f, "a", hub)
 	client := netip.MustParseAddrPort("203.0.113.5:40000")
@@ -1360,7 +1360,7 @@ func TestSessionLimits(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	hub := netip.MustParseAddrPort("198.51.100.1:8764")
 	r, pub := fakeReg(f, "a", hub)
 	now := time.Now()

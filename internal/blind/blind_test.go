@@ -92,10 +92,10 @@ func TestCredentialVectors(t *testing.T) {
 	if err := CheckChain(period, hubs, members); err != nil {
 		t.Errorf("the vectors' chain: %v", err)
 	}
-	if err := CheckChain(period, members, nil); err != ChainHubs {
+	if err := CheckChain(period, members, nil); !errors.Is(err, ChainHubs) {
 		t.Errorf("members in place of hubs: %v", err)
 	}
-	if err := CheckChain(server, hubs, nil); err != ChainPeriod {
+	if err := CheckChain(server, hubs, nil); !errors.Is(err, ChainPeriod) {
 		t.Errorf("a server credential in place of the period: %v", err)
 	}
 	if !period.Live(period.ExpiresMs-1) || period.Live(period.ExpiresMs) {
@@ -226,9 +226,9 @@ func TestProfile(t *testing.T) {
 // document is bounded by that count, not by its bytes.
 func TestItemsInAll(t *testing.T) {
 	two := func(n, m int) []byte {
-		b := []byte{0x82, 0x99, byte(n >> 8), byte(n)}
+		b := []byte{0x82, 0x99, byte(n >> 8), byte(n)} //nolint:gosec // G115: test values below 64 KiB
 		b = append(b, make([]byte, n)...)
-		b = append(b, 0x99, byte(m>>8), byte(m))
+		b = append(b, 0x99, byte(m>>8), byte(m)) //nolint:gosec // G115: test values below 64 KiB
 		return append(b, make([]byte, m)...)
 	}
 	if _, err := Decode(two(40000, 40000)); ruleOf(err) != "cbor/count" {

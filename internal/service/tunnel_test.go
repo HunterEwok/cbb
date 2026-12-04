@@ -439,7 +439,7 @@ func TestAwayObfuscated(t *testing.T) {
 	if _, err := pi.do(t, keep, ""); err != nil {
 		t.Fatal(err)
 	}
-	if st := tunnelState(t, pi); !st.Obfuscation.Equal(obf) || st.ListenPort != port || len(st.Endpoints) != 1 || st.Endpoints[0].Port() != uint16(port) || st.Forwarder != nil {
+	if st := tunnelState(t, pi); !st.Obfuscation.Equal(obf) || st.ListenPort != port || len(st.Endpoints) != 1 || st.Endpoints[0].Port() != uint16(port) || st.Forwarder != nil { //nolint:gosec // G115: a port fits 16 bits
 		t.Errorf("-keep changed the hub: port %d, endpoints %v, forwarder %+v", st.ListenPort, st.Endpoints, st.Forwarder)
 	}
 	piID := pi.status(t).Device
@@ -520,7 +520,7 @@ func deadUDP(t *testing.T) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { dead.Close() })
+	t.Cleanup(func() { _ = dead.Close() })
 	return dead.LocalAddr().String()
 }
 
@@ -571,7 +571,7 @@ func testAwayThroughForwarder(t *testing.T, way awayWay, deckEnv ...string) {
 	served := make(chan struct{})
 	go func() {
 		defer close(served)
-		f.Serve(ctx)
+		_ = f.Serve(ctx)
 	}()
 	defer func() {
 		cancel()
@@ -713,7 +713,7 @@ func TestHubVLESSIDTaken(t *testing.T) {
 	served := make(chan struct{})
 	go func() {
 		defer close(served)
-		f.Serve(ctx)
+		_ = f.Serve(ctx)
 	}()
 	defer func() {
 		cancel()
@@ -908,7 +908,7 @@ func freeUDP(t *testing.T) int {
 		if err != nil {
 			continue
 		}
-		c.Close()
+		_ = c.Close()
 		udpPorts.given[port] = true
 		return port
 	}
@@ -933,7 +933,7 @@ func TestJoinByAddress(t *testing.T) {
 	// mDNS does not reach the deck: it joins with the link of the
 	// window's QR code, at the address given.
 	c, _, link := openWindowLink(t, pi)
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	piID := pi.status(t).Device
 	h.hide(piID) // the deck is on another network
 	addr := h.memberAddr(t, piID)

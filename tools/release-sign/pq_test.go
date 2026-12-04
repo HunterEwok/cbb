@@ -243,9 +243,9 @@ func TestPQNewForAServer(t *testing.T) {
 	if !isPipe(r) || !isPipe(w) || isPipe(plain) {
 		t.Errorf("isPipe: %v %v %v", isPipe(r), isPipe(w), isPipe(plain))
 	}
-	r.Close()
-	w.Close()
-	plain.Close()
+	_ = r.Close()
+	_ = w.Close()
+	_ = plain.Close()
 	// -out FILE: a new file only its owner reads.
 	half := filepath.Join(dir, "status-pq.pem")
 	call(t, pqNew, "-key", "file:"+ec, "-out", half, "-public", filepath.Join(dir, "status.pem"))
@@ -330,7 +330,7 @@ func TestSeal(t *testing.T) {
 // fetch reads a release file whole up to release.MaxFile, as every reader.
 func TestFetchWholeFile(t *testing.T) {
 	big := bytes.Repeat([]byte("a"), release.MaxFile)
-	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write(big) }))
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write(big) }))
 	defer srv.Close()
 	prev := http.DefaultClient
 	http.DefaultClient = srv.Client()

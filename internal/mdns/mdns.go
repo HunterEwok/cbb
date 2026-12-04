@@ -221,7 +221,7 @@ func (r *Responder) Run(ctx context.Context) error {
 	}
 	done := make(chan struct{})
 	defer close(done)
-	defer tr.close()
+	defer func() { _ = tr.close() }()
 	packets := make(chan packet, 64)
 	go func() {
 		defer close(packets)
@@ -512,7 +512,7 @@ func (s *state) sendRecords(ifc iface, rrs []rr, ttl int) {
 	for _, r := range rrs {
 		res := r.res
 		if ttl >= 0 {
-			res.Header.TTL = uint32(ttl)
+			res.Header.TTL = uint32(ttl) //nolint:gosec // G115: a time to live within the protocol's 32 bits
 		}
 		// A goodbye ends only its own record: with the cache-flush bit it
 		// would also end the others of its set, such as the addresses

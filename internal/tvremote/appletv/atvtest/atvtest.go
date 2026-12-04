@@ -124,11 +124,11 @@ func (tv *TV) Wait(t testing.TB, n int) {
 
 // Close stops the TV.
 func (tv *TV) Close() {
-	tv.l.Close()
+	_ = tv.l.Close()
 	tv.mu.Lock()
 	defer tv.mu.Unlock()
 	for _, c := range tv.conns {
-		c.Close()
+		_ = c.Close()
 	}
 }
 
@@ -142,7 +142,7 @@ func (tv *TV) accept() {
 		tv.conns = append(tv.conns, c)
 		tv.mu.Unlock()
 		go func() {
-			defer c.Close()
+			defer func() { _ = c.Close() }()
 			(&conn{tv: tv, c: wire.NewConn(c)}).serve()
 		}()
 	}

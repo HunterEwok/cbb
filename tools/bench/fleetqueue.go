@@ -33,11 +33,11 @@ func slowPeer(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	}) != nil {
 		return
 	}
-	r.Do("fleet/D14-slow-peer-closed", func() error {
+	r.Case("fleet/D14-slow-peer-closed", func() error {
 		if err := signalService(ctx, b, "STOP"); err != nil {
 			return err
 		}
-		defer signalService(context.WithoutCancel(ctx), b, "CONT")
+		defer func() { _ = signalService(context.WithoutCancel(ctx), b, "CONT") }()
 		// Copies of 60 KB each fill the socket's buffers first and then
 		// the queue; a frozen peer answers no heartbeat either, so the
 		// copies come faster than its timeout.
@@ -56,7 +56,7 @@ func slowPeer(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 			return nil
 		})
 	})
-	r.Do("fleet/D14-catches-up", func() error {
+	r.Case("fleet/D14-catches-up", func() error {
 		if err := signalService(ctx, b, "CONT"); err != nil {
 			return err
 		}
@@ -117,7 +117,7 @@ func handshakeSlots(ctx context.Context, r *Report, f *Fleet, timeout time.Durat
 	}) != nil {
 		return
 	}
-	r.Do("fleet/D13-33rd-closed", func() error {
+	r.Case("fleet/D13-33rd-closed", func() error {
 		out, err := RunFor(ctx, b, "bash", floodScript(addr, 40, 0), time.Minute)
 		if err != nil {
 			return err
@@ -131,7 +131,7 @@ func handshakeSlots(ctx context.Context, r *Report, f *Fleet, timeout time.Durat
 		}
 		return nil
 	})
-	r.Do("fleet/D13-members-sync-during-flood", func() error {
+	r.Case("fleet/D13-members-sync-during-flood", func() error {
 		done := make(chan error, 1)
 		go func() {
 			_, err := RunFor(ctx, b, "bash", floodScript(addr, 40, 8), time.Minute)
@@ -144,7 +144,7 @@ func handshakeSlots(ctx context.Context, r *Report, f *Fleet, timeout time.Durat
 		}
 		return err
 	})
-	r.Do("fleet/D13-member-connects-after", func() error {
+	r.Case("fleet/D13-member-connects-after", func() error {
 		// The idle connections time out after 10 seconds; a restarted
 		// member then connects again.
 		if err := signalService(ctx, b, "KILL"); err != nil {
@@ -152,7 +152,7 @@ func handshakeSlots(ctx context.Context, r *Report, f *Fleet, timeout time.Durat
 		}
 		return syncs(ctx, g, a, b, "after the flood", 2*timeout)
 	})
-	r.Do("fleet/D13-out-of-descriptors", func() error {
+	r.Case("fleet/D13-out-of-descriptors", func() error {
 		pid, err := servicePID(ctx, a)
 		if err != nil {
 			return err
@@ -166,14 +166,16 @@ func handshakeSlots(ctx context.Context, r *Report, f *Fleet, timeout time.Durat
 			return fmt.Errorf("prlimit printed %q", out)
 		}
 		var used int
-		fmt.Sscan(f[0], &used)
+		if _, err := fmt.Sscan(f[0], &used); err != nil {
+			return fmt.Errorf("prlimit printed %q", out)
+		}
 		// Below what it holds, so that no descriptor it closes meanwhile
 		// leaves room for another: accepting fails.
 		if _, err := Run(ctx, a, fmt.Sprintf("prlimit --pid %s --nofile=%d:%s", pid, used-2, f[2]), ""); err != nil {
 			return err
 		}
 		restore := func() {
-			Run(context.WithoutCancel(ctx), a, fmt.Sprintf("prlimit --pid %s --nofile=%s:%s", pid, f[1], f[2]), "")
+			_, _ = Run(context.WithoutCancel(ctx), a, fmt.Sprintf("prlimit --pid %s --nofile=%s:%s", pid, f[1], f[2]), "")
 		}
 		defer restore()
 		flood, err := RunFor(ctx, b, "bash", floodScript(addr, 20, 2), time.Minute)

@@ -62,7 +62,7 @@ func hubCases(ctx context.Context, r *Report, g *benchGroup, fwd *Host, joined [
 		if d.OS != "docker" && !noTunnel(ctx, d) {
 			continue
 		}
-		r.Do("away/P37/move-"+d.Name+"/refused", func() error {
+		r.Case("away/P37/move-"+d.Name+"/refused", func() error {
 			id, err := deviceOf(ctx, d)
 			if err != nil {
 				return err
@@ -127,7 +127,7 @@ func hubCases(ctx context.Context, r *Report, g *benchGroup, fwd *Host, joined [
 	if r.Do("away/P36/"+admin.Name+"/serves", func() error {
 		return globalShows(ctx, admin, "this device is the hub", 3*time.Minute)
 	}) == nil {
-		fmt.Fprintf(r.out, "     %s serves %v after the root stopped\n", admin.Name, time.Since(stopped).Round(time.Second))
+		_, _ = fmt.Fprintf(r.out, "     %s serves %v after the root stopped\n", admin.Name, time.Since(stopped).Round(time.Second))
 		for _, d := range joined {
 			if r.Do("away/P36/"+d.Name+"/to-"+admin.Name, func() error { return globalShows(ctx, d, "connected to the hub", 3*time.Minute) }) == nil {
 				awayHub := *g
@@ -136,7 +136,7 @@ func hubCases(ctx context.Context, r *Report, g *benchGroup, fwd *Host, joined [
 			}
 		}
 	}
-	r.Do("away/P36/"+hub.Name+"/start", func() error {
+	r.Case("away/P36/"+hub.Name+"/start", func() error {
 		_, err := Run(context.WithoutCancel(ctx), hub, serviceCmd(hub, "start"), "")
 		return err
 	})
@@ -144,7 +144,7 @@ func hubCases(ctx context.Context, r *Report, g *benchGroup, fwd *Host, joined [
 	if r.Do("away/P36/"+admin.Name+"/gives-way", func() error {
 		return globalShows(ctx, admin, "stands by as its client", 6*time.Minute)
 	}) == nil {
-		fmt.Fprintf(r.out, "     %s gave way %v after the root came back\n", admin.Name, time.Since(started).Round(time.Second))
+		_, _ = fmt.Fprintf(r.out, "     %s gave way %v after the root came back\n", admin.Name, time.Since(started).Round(time.Second))
 	}
 	for _, d := range joined {
 		if r.Do("away/P36/"+d.Name+"/back", func() error { return globalShows(ctx, d, "connected to the hub", 5*time.Minute) }) == nil {

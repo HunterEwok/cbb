@@ -363,7 +363,7 @@ func Challenge(groupTag string, memberKey, salt []byte) ([]byte, error) {
 		if len(f) > 0xffff {
 			return nil, errors.New("a field longer than 65535 bytes")
 		}
-		h.Write([]byte{byte(len(f) >> 8), byte(len(f))})
+		h.Write([]byte{byte(len(f) >> 8), byte(len(f))}) //nolint:gosec // G115: the length of a field of a certificate, which is far below 64 KiB
 		h.Write(f)
 	}
 	h.Write(salt)

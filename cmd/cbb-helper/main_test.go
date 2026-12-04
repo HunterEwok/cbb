@@ -19,7 +19,9 @@ import (
 // TestMain has the tests read the English texts, whatever the developer's
 // language.
 func TestMain(m *testing.M) {
-	os.Setenv("CBB_LANG", "en")
+	if err := os.Setenv("CBB_LANG", "en"); err != nil {
+		panic(err)
+	}
 	os.Exit(m.Run())
 }
 

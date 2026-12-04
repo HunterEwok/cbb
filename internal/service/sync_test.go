@@ -107,8 +107,8 @@ func TestSyncOffForAWhileTurnsOn(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		defer c.Close()
-		c.SetDeadline(time.Now().Add(20 * time.Second))
+		defer func() { _ = c.Close() }()
+		_ = c.SetDeadline(time.Now().Add(20 * time.Second))
 		return c.Do(&control.Message{Header: h})
 	}
 	if m, err := plain(control.Header{Op: control.OpMuted}); err != nil || m.SyncOff || m.Muted {

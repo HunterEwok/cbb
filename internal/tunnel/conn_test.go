@@ -20,7 +20,7 @@ func TestConnKeepsItsAddresses(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { h.Close() })
+	t.Cleanup(func() { _ = h.Close() })
 	client := startClient(t, testHub{h, d}, c)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -43,12 +43,12 @@ func TestConnKeepsItsAddresses(t *testing.T) {
 		t.FailNow()
 	}
 	from, to := got.RemoteAddr().String(), out.RemoteAddr().String()
-	out.Close()
+	_ = out.Close()
 	// The hub reads to the client's close, then closes its own end.
 	if _, err := io.ReadAll(got); err != nil {
 		t.Fatal(err)
 	}
-	got.Close()
+	_ = got.Close()
 	for _, k := range []struct {
 		name string
 		conn net.Conn

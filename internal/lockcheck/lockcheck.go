@@ -113,7 +113,7 @@ func loginctl(args ...string) (string, error) {
 // Locker returns the name of a locker that runs, as this user or, with
 // anyUser, as anyone, or "".
 func Locker(anyUser bool) string {
-	uid := uint32(os.Getuid())
+	uid := uint32(os.Getuid()) //nolint:gosec // G115: a user ID fits 32 bits
 	for _, p := range running() {
 		if slices.Contains(lockers, p.name) && (anyUser || p.uid == uid) {
 			return p.name

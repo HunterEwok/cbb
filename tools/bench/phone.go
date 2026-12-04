@@ -45,17 +45,17 @@ var phoneTask = ":app:connectedFullDebugAndroidTest"
 func Phone(ctx context.Context, r *Report, cbb, android string, timeout time.Duration) {
 	f, err := NewFleet(ctx, cbb)
 	if err != nil {
-		r.Do("phone/fleet", func() error { return err })
+		r.Case("phone/fleet", func() error { return err })
 		return
 	}
 	defer f.Close(ctx)
 	h := &phoneHelper{f: f, timeout: timeout, jobs: map[string]*phoneJob{}}
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
-		r.Do("phone/helper", func() error { return err })
+		r.Case("phone/helper", func() error { return err })
 		return
 	}
-	defer ln.Close()
+	defer func() { _ = ln.Close() }()
 	go h.serve(ctx, ln)
 	if r.Do("phone/member", func() error {
 		_, _, err := h.add(ctx, false)
@@ -65,10 +65,12 @@ func Phone(ctx context.Context, r *Report, cbb, android string, timeout time.Dur
 	}
 	port := ln.Addr().(*net.TCPAddr).Port
 	results := filepath.Join(android, "app", "build", "outputs", "androidTest-results", "connected")
-	os.RemoveAll(results)
+	_ = os.RemoveAll(results)
 	var out strings.Builder
 	runErr := r.Do("phone/gradle", func() error {
-		c := exec.CommandContext(ctx, "./gradlew", "--no-daemon", phoneTask,
+		// -Pcbb.shrink: the debug build shrunk by R8 as a release is
+		// (docs/apps.md, "Shrinking"), so the tests run on the code it ships.
+		c := exec.CommandContext(ctx, "./gradlew", "--no-daemon", "-Pcbb.shrink", phoneTask,
 			fmt.Sprintf("-Pandroid.testInstrumentationRunnerArguments.helper=%s:%d", emulatorHost, port))
 		c.Dir = android
 		c.Stdout = io.MultiWriter(&out, r.out)
@@ -80,7 +82,7 @@ func Phone(ctx context.Context, r *Report, cbb, android string, timeout time.Dur
 	})
 	n, err := phoneResults(r, results)
 	if err != nil || n == 0 && runErr == nil {
-		r.Do("phone/results", func() error {
+		r.Case("phone/results", func() error {
 			if err == nil {
 				err = errors.New("no instrumented test ran")
 			}
@@ -298,7 +300,7 @@ func (h *phoneHelper) serve(ctx context.Context, ln net.Listener) {
 }
 
 func (h *phoneHelper) conn(ctx context.Context, c net.Conn) {
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	in := bufio.NewScanner(c)
 	in.Buffer(make([]byte, 64<<10), 4<<20)
 	enc := json.NewEncoder(c)
@@ -345,7 +347,7 @@ func (h *phoneHelper) add(ctx context.Context, udp bool) (*Device, int, error) {
 			return nil, 0, err
 		}
 		udpPort = c.LocalAddr().(*net.UDPAddr).Port
-		c.Close()
+		_ = c.Close()
 		run = append(run, "-p", fmt.Sprintf("127.0.0.1:%d:%d/udp", udpPort, udpPort))
 	}
 	d, err := h.f.AddWith(ctx, h.f.net, run)
@@ -465,7 +467,7 @@ func (h *phoneHelper) forwarder(ctx context.Context) (*phoneForwarder, error) {
 		return nil, err
 	}
 	port := c.LocalAddr().(*net.UDPAddr).Port
-	c.Close()
+	_ = c.Close()
 	run := []string{"-p", fmt.Sprintf("127.0.0.1:%d:%d/udp", port, port), "-p", fmt.Sprintf("127.0.0.1:%d:%d/tcp", port, port)}
 	d, key, err := startForwarder(ctx, h.f, h.f.net, run, fmt.Sprintf("-listen :%d", port))
 	if err != nil {
@@ -521,7 +523,7 @@ func (h *phoneHelper) phonePort(ctx context.Context, addr string) (*phoneRelay, 
 	}
 	go func() {
 		<-ctx.Done()
-		ln.Close()
+		_ = ln.Close()
 	}()
 	go relayTo(ln, local)
 	p := &phoneRelay{addr: addr, relay: relay}
@@ -571,7 +573,7 @@ func (h *phoneHelper) relayHost(ctx context.Context, first *Device) (bind, host 
 	out, err := Run(ctx, first, "getent ahostsv4 host.docker.internal | awk 'NR==1 {print $1}'", "")
 	host = strings.TrimSpace(out)
 	if err != nil || net.ParseIP(host).To4() == nil {
-		return "", "", fmt.Errorf("the members find no IPv4 address for host.docker.internal (%q): %v", host, err)
+		return "", "", fmt.Errorf("the members find no IPv4 address for host.docker.internal (%q): %w", host, err)
 	}
 	return "127.0.0.1", host, nil
 }
@@ -630,7 +632,7 @@ func (h *phoneHelper) phoneUDP(ctx context.Context, d *Device) error {
 		}
 		go func() {
 			<-ctx.Done()
-			pc.Close()
+			_ = pc.Close()
 		}()
 		go relayUDPOverTCP(pc, local)
 		_, at, _ := net.SplitHostPort(pc.LocalAddr().String())
@@ -738,7 +740,7 @@ func relayUDPOverTCP(pc net.PacketConn, to string) {
 		if err != nil {
 			mu.Lock()
 			for _, o := range outs {
-				o.Close()
+				_ = o.Close()
 			}
 			mu.Unlock()
 			return
@@ -759,7 +761,7 @@ func relayUDPOverTCP(pc net.PacketConn, to string) {
 					if err != nil {
 						break
 					}
-					pc.WriteTo(d, from)
+					_, _ = pc.WriteTo(d, from)
 				}
 				// The next datagram from this sender connects again.
 				mu.Lock()
@@ -767,12 +769,12 @@ func relayUDPOverTCP(pc net.PacketConn, to string) {
 					delete(outs, key)
 				}
 				mu.Unlock()
-				o.Close()
+				_ = o.Close()
 			}(o, from.String(), from)
 		}
 		mu.Unlock()
 		if writeFrame(o, buf[:n]) != nil {
-			o.Close()
+			_ = o.Close()
 		}
 	}
 }
@@ -784,7 +786,7 @@ func writeFrame(w io.Writer, d []byte) error {
 		return fmt.Errorf("a datagram of %d bytes", len(d))
 	}
 	b := make([]byte, 2+len(d))
-	binary.BigEndian.PutUint16(b, uint16(len(d)))
+	binary.BigEndian.PutUint16(b, uint16(len(d))) //nolint:gosec // G115: a datagram below 64 KiB
 	copy(b[2:], d)
 	_, err := w.Write(b)
 	return err
@@ -860,18 +862,18 @@ func pushUDPRelay(ctx context.Context, adb string) error {
 	if err != nil {
 		return err
 	}
-	defer os.RemoveAll(dir)
+	defer func() { _ = os.RemoveAll(dir) }()
 	bin := filepath.Join(dir, "udprelay")
 	build := exec.CommandContext(ctx, "go", "build", "-trimpath", "-o", bin, "github.com/HunterEwok/cbb/tools/bench/udprelay")
 	build.Env = append(os.Environ(), "GOOS=linux", "GOARCH="+arch, "GOARM=7", "CGO_ENABLED=0")
 	if out, err := build.CombinedOutput(); err != nil {
-		return fmt.Errorf("building udprelay for %s: %v: %s", arch, err, out)
+		return fmt.Errorf("building udprelay for %s: %w: %s", arch, err, out)
 	}
 	if out, err := exec.CommandContext(ctx, adb, "push", bin, udprelayPath).CombinedOutput(); err != nil {
-		return fmt.Errorf("adb push udprelay: %v: %s", err, out)
+		return fmt.Errorf("adb push udprelay: %w: %s", err, out)
 	}
 	if out, err := exec.CommandContext(ctx, adb, "shell", "chmod", "755", udprelayPath).CombinedOutput(); err != nil {
-		return fmt.Errorf("adb shell chmod udprelay: %v: %s", err, out)
+		return fmt.Errorf("adb shell chmod udprelay: %w: %s", err, out)
 	}
 	return nil
 }
@@ -884,15 +886,15 @@ func relayTo(ln net.Listener, to string) {
 			return
 		}
 		go func() {
-			defer c.Close()
+			defer func() { _ = c.Close() }()
 			o, err := net.DialTimeout("tcp", to, 10*time.Second)
 			if err != nil {
 				return
 			}
-			defer o.Close()
+			defer func() { _ = o.Close() }()
 			done := make(chan struct{}, 2)
-			go func() { io.Copy(o, c); done <- struct{}{} }()
-			go func() { io.Copy(c, o); done <- struct{}{} }()
+			go func() { _, _ = io.Copy(o, c); done <- struct{}{} }()
+			go func() { _, _ = io.Copy(c, o); done <- struct{}{} }()
 			<-done
 		}()
 	}
@@ -944,7 +946,7 @@ func (h *phoneHelper) job(req phoneRequest, a *phoneAnswer) error {
 			return err
 		}
 		go func() {
-			j.cmd.Wait()
+			_ = j.cmd.Wait()
 			j.mu.Lock()
 			j.done = true
 			j.mu.Unlock()
@@ -958,7 +960,7 @@ func (h *phoneHelper) job(req phoneRequest, a *phoneAnswer) error {
 		return fmt.Errorf("no job %q", req.ID)
 	}
 	if req.Op == "stop" && j.cmd.Process != nil {
-		j.cmd.Process.Kill()
+		_ = j.cmd.Process.Kill()
 	}
 	j.mu.Lock()
 	defer j.mu.Unlock()

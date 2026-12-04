@@ -30,12 +30,12 @@ func runWatch(path, arg string) error {
 	if err != nil {
 		return err
 	}
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	if _, err := c.Do(&control.Message{Header: control.Header{Op: control.OpWatch}}); err != nil {
 		return err
 	}
 	fmt.Println("watch: watching")
-	c.SetDeadline(time.Now().Add(time.Duration(secs) * time.Second))
+	_ = c.SetDeadline(time.Now().Add(time.Duration(secs) * time.Second))
 	for {
 		m, err := c.Receive()
 		if err != nil {

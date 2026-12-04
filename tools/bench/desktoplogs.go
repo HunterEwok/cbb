@@ -26,8 +26,8 @@ func deviceLogs(ctx context.Context, r *Report, devices []*Device) {
 	for _, d := range devices {
 		switch d.OS {
 		case "windows":
-			r.Do(p+d.Name+"/rotated", func() error { return winRotated(ctx, d) })
-			r.Do(p+d.Name+"/agent", func() error {
+			r.Case(p+d.Name+"/rotated", func() error { return winRotated(ctx, d) })
+			r.Case(p+d.Name+"/agent", func() error {
 				out, err := Run(ctx, d, `$f = "$env:LOCALAPPDATA\cbb\agent.log"; if (Test-Path $f) { Get-Content -Raw $f } else { 'none' }`, "")
 				if err != nil {
 					return err
@@ -41,7 +41,7 @@ func deviceLogs(ctx context.Context, r *Report, devices []*Device) {
 				return nil
 			})
 		case "linux":
-			r.Do(p+d.Name+"/journal", func() error {
+			r.Case(p+d.Name+"/journal", func() error {
 				out, err := Run(ctx, d, "sudo -n journalctl -u cbb -n 20 --no-pager -o cat", "")
 				if err != nil {
 					return noSudo(d, err)
@@ -52,8 +52,8 @@ func deviceLogs(ctx context.Context, r *Report, devices []*Device) {
 				return nil
 			})
 		case "darwin":
-			r.Do(p+d.Name+"/rotated", func() error { return macRotated(ctx, d) })
-			r.Do(p+d.Name+"/agent", func() error {
+			r.Case(p+d.Name+"/rotated", func() error { return macRotated(ctx, d) })
+			r.Case(p+d.Name+"/agent", func() error {
 				out, err := Run(ctx, d, `f=~/Library/Logs/cbb/agent.log; if [ -f "$f" ]; then tail -n 20 "$f"; else echo none; fi`, "")
 				if err != nil {
 					return err

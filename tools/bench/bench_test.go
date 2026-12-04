@@ -17,7 +17,7 @@ import (
 
 func TestInventory(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "inventory.toml")
-	os.WriteFile(path, []byte(`
+	if err := os.WriteFile(path, []byte(`
 controller = "controller"
 
 [device.desktop]
@@ -40,7 +40,9 @@ vm = { host = "mac", vmx = "win.vmx", snapshot = "clean" }
 [router]
 ssh = "root@router.lan"
 kind = "openwrt"
-`), 0o600)
+`), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	inv, err := LoadInventory(path)
 	if err != nil {
 		t.Fatal(err)
@@ -56,29 +58,41 @@ kind = "openwrt"
 		t.Fatal("Select took an unknown device")
 	}
 
-	os.WriteFile(path, []byte("[device.nas]\nos = \"docker\"\nssh = \"a@b\"\nroles = [\"hub\"]\n"), 0o600)
+	if err := os.WriteFile(path, []byte("[device.nas]\nos = \"docker\"\nssh = \"a@b\"\nroles = [\"hub\"]\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := LoadInventory(path); err == nil || !strings.Contains(err.Error(), "ordinary member") {
 		t.Fatalf("a container as the hub: %v", err)
 	}
-	os.WriteFile(path, []byte("[device.nas]\nos = \"docker\"\nssh = \"a@b\"\n"), 0o600)
+	if err := os.WriteFile(path, []byte("[device.nas]\nos = \"docker\"\nssh = \"a@b\"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	inv, err = LoadInventory(path)
 	if err != nil || inv.Device["nas"].Container != "cbb" || cbbCmd(inv.Device["nas"]) != "docker exec -i cbb cbb" {
 		t.Fatalf("a container: %+v, %v", inv, err)
 	}
-	os.WriteFile(path, []byte("[device.nas]\nos = \"docker\"\nssh = \"a@b\"\nclipboard = \"x11\"\n"), 0o600)
+	if err := os.WriteFile(path, []byte("[device.nas]\nos = \"docker\"\nssh = \"a@b\"\nclipboard = \"x11\"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := LoadInventory(path); err == nil {
 		t.Fatal("a container with a desktop clipboard")
 	}
-	os.WriteFile(path, []byte("[device.x]\nos = \"darwin\"\nssh = \"a@b\"\npeer = true\n"), 0o600)
+	if err := os.WriteFile(path, []byte("[device.x]\nos = \"darwin\"\nssh = \"a@b\"\npeer = true\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := LoadInventory(path); err == nil || !strings.Contains(err.Error(), "peer is only for os linux") {
 		t.Fatalf("peer on a Mac: %v", err)
 	}
-	os.WriteFile(path, []byte("[device.x]\nos = \"linux\"\nssh = \"a@b\"\ncontainer = \"c\"\n"), 0o600)
+	if err := os.WriteFile(path, []byte("[device.x]\nos = \"linux\"\nssh = \"a@b\"\ncontainer = \"c\"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := LoadInventory(path); err == nil {
 		t.Fatal("a container name on a device that is not one")
 	}
 
-	os.WriteFile(path, []byte("[device.vpn]\nos = \"netns\"\nssh = \"a@b\"\nroles = [\"away\"]\n"), 0o600)
+	if err := os.WriteFile(path, []byte("[device.vpn]\nos = \"netns\"\nssh = \"a@b\"\nroles = [\"away\"]\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	inv, err = LoadInventory(path)
 	if err != nil {
 		t.Fatalf("a member in a namespace: %v", err)
@@ -92,17 +106,23 @@ kind = "openwrt"
 		"[device.Remote-VPN]\nos = \"netns\"\nssh = \"a@b\"\n",
 		"[device.waytoolongname]\nos = \"netns\"\nssh = \"a@b\"\n",
 	} {
-		os.WriteFile(path, []byte(bad), 0o600)
+		if err := os.WriteFile(path, []byte(bad), 0o600); err != nil {
+			t.Fatal(err)
+		}
 		if _, err := LoadInventory(path); err == nil {
 			t.Fatalf("took %q", bad)
 		}
 	}
 
-	os.WriteFile(path, []byte("[device.x]\nos = \"plan9\"\nssh = \"a@b\"\n"), 0o600)
+	if err := os.WriteFile(path, []byte("[device.x]\nos = \"plan9\"\nssh = \"a@b\"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := LoadInventory(path); err == nil || !strings.Contains(err.Error(), "plan9") {
 		t.Fatalf("an unknown os: %v", err)
 	}
-	os.WriteFile(path, []byte("[device.x]\nos = \"linux\"\nssh = \"a@b\"\ncolour = 1\n"), 0o600)
+	if err := os.WriteFile(path, []byte("[device.x]\nos = \"linux\"\nssh = \"a@b\"\ncolour = 1\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := LoadInventory(path); err == nil || !strings.Contains(err.Error(), "unknown keys") {
 		t.Fatalf("an unknown key: %v", err)
 	}
@@ -249,7 +269,7 @@ func TestAdmin(t *testing.T) {
 	if err := r.Do("a", func() error { return noSudo(&Device{Name: "mac"}, refused) }); err == nil {
 		t.Fatal("a skipped case returned nil")
 	}
-	r.Do("b", func() error { return noSudo(&Device{Name: "x"}, errors.New("broken")) })
+	r.Case("b", func() error { return noSudo(&Device{Name: "x"}, errors.New("broken")) })
 	if r.Failed() != 1 || !strings.Contains(buf.String(), "SKIP a: mac runs no sudo") || !strings.Contains(buf.String(), "FAIL b") {
 		t.Fatalf("report:\n%s", buf.String())
 	}
@@ -257,7 +277,7 @@ func TestAdmin(t *testing.T) {
 
 func TestAway(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "inventory.toml")
-	os.WriteFile(path, []byte(`
+	if err := os.WriteFile(path, []byte(`
 [device.desktop]
 os = "linux"
 ssh = "a@desktop"
@@ -277,7 +297,9 @@ service = "cbb-forward"
 [relay]
 address = "relay.example.net:8765"
 key = "BBBB"
-`), 0o600)
+`), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	inv, err := LoadInventory(path)
 	if err != nil {
 		t.Fatal(err)
@@ -328,16 +350,22 @@ func TestReset(t *testing.T) {
 	}
 
 	dir := t.TempDir()
-	os.WriteFile(filepath.Join(dir, "cbb-linux-amd64.tar.gz"), []byte("archive"), 0o600)
+	if err := os.WriteFile(filepath.Join(dir, "cbb-linux-amd64.tar.gz"), []byte("archive"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	b, err := LoadBuild(dir)
 	if err != nil || len(b.sums) != 1 || len(b.sums["cbb-linux-amd64.tar.gz"]) != 64 {
 		t.Fatalf("LoadBuild = %+v, %v", b, err)
 	}
-	os.WriteFile(filepath.Join(dir, "cbb-windows-arm64.zip"), []byte("zip"), 0o600)
+	if err := os.WriteFile(filepath.Join(dir, "cbb-windows-arm64.zip"), []byte("zip"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	if b, err := LoadBuild(dir); err != nil || len(b.sums) != 2 {
 		t.Fatalf("LoadBuild with a zip = %+v, %v", b, err)
 	}
-	os.WriteFile(filepath.Join(dir, "SHA256SUMS"), []byte(strings.Repeat("0", 64)+"  cbb-linux-amd64.tar.gz\n"), 0o600)
+	if err := os.WriteFile(filepath.Join(dir, "SHA256SUMS"), []byte(strings.Repeat("0", 64)+"  cbb-linux-amd64.tar.gz\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := LoadBuild(dir); err == nil || !strings.Contains(err.Error(), "does not match") {
 		t.Fatalf("a wrong checksum: %v", err)
 	}

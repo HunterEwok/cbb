@@ -85,7 +85,7 @@ func fetchStatus(req *control.Message) (*control.Message, error) {
 			return nil, err
 		}
 		data, err := release.ReadAll(resp.Body)
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		if err != nil {
 			return nil, err
 		}

@@ -24,7 +24,7 @@ func TestTPM(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer tpm.Close()
+	defer func() { _ = tpm.Close() }()
 	ek, err := tpm.Endorsement()
 	if err != nil {
 		t.Fatal(err)

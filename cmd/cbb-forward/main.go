@@ -25,7 +25,7 @@ func main() {
 // release sets and checks, or the forwarder.
 func run(args []string, stdout, stderr io.Writer) int {
 	if len(args) == 1 && (args[0] == "version" || args[0] == "-version" || args[0] == "--version") {
-		fmt.Fprintln(stdout, version.String())
+		_, _ = fmt.Fprintln(stdout, version.String())
 		return 0
 	}
 	return forward.Command(args, stdout, stderr, defaultKey())

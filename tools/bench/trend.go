@@ -33,7 +33,7 @@ type Metric struct {
 func (r *Report) Metric(name, unit string, value float64) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	fmt.Fprintf(r.out, "METRIC %s %.1f %s\n", name, value, unit)
+	_, _ = fmt.Fprintf(r.out, "METRIC %s %.1f %s\n", name, value, unit)
 	for i, m := range r.metrics {
 		if m.Name == name {
 			r.metrics[i].Value = max(m.Value, value)
@@ -95,7 +95,7 @@ func compareBaseline(r *Report, base []Metric, slack float64) {
 			continue
 		}
 		delete(old, m.Name)
-		r.Do("baseline/"+m.Name, func() error {
+		r.Case("baseline/"+m.Name, func() error {
 			return worse(m, b, slack)
 		})
 	}
@@ -174,7 +174,7 @@ func writeFlaky(w io.Writer, dir string, fl []Flaky, runs int) error {
 			fmt.Fprintf(&b, "  %s: failed %d of %d\n", f.Name, f.Failed, f.Passed+f.Failed)
 		}
 	}
-	io.WriteString(w, b.String())
+	_, _ = io.WriteString(w, b.String())
 	if dir == "" {
 		return nil
 	}

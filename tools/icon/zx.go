@@ -327,7 +327,7 @@ func zxLogoOutput() (map[string][]byte, error) {
 		return nil, err
 	}
 	img, err := png.Decode(f)
-	f.Close()
+	_ = f.Close() // read only
 	if err != nil {
 		return nil, err
 	}
@@ -448,7 +448,7 @@ func zxPack(data []byte) []byte {
 		for j < len(data) && j-i < 128 && !(j+2 < len(data) && data[j] == data[j+1] && data[j] == data[j+2]) {
 			j++
 		}
-		out = append(out, byte(j-i-1))
+		out = append(out, byte(j-i-1)) //nolint:gosec // G115: a run of at most 128 bytes in the run-length code
 		out = append(out, data[i:j]...)
 		i = j
 	}

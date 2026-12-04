@@ -118,7 +118,7 @@ func (f *Forwarder) acceptRegistrations() error {
 		}
 		f.mu.Unlock()
 		if busy {
-			conn.Close()
+			_ = conn.Close()
 			continue
 		}
 		f.wg.Add(1)
@@ -193,7 +193,7 @@ func (f *Forwarder) registrationOverVLESS(conn net.Conn, from netip.Addr) {
 	}
 	f.mu.Unlock()
 	if busy {
-		conn.Close()
+		_ = conn.Close()
 		return
 	}
 	defer f.wg.Done()
@@ -224,7 +224,7 @@ func (f *Forwarder) serveRegistration(raw net.Conn, unknown bool, from netip.Add
 	}
 	f.mu.Unlock()
 	if err != nil {
-		raw.Close()
+		_ = raw.Close()
 		return
 	}
 	defer func() {
@@ -248,7 +248,7 @@ func (f *Forwarder) serveRegistration(raw net.Conn, unknown bool, from netip.Add
 		case <-f.done:
 			return
 		case ep := <-r.seen:
-			r.conn.SetWriteDeadline(time.Now().Add(setupTimeout))
+			_ = r.conn.SetWriteDeadline(time.Now().Add(setupTimeout))
 			if _, err := r.conn.Write(msgSeen(ep)); err != nil {
 				return
 			}
@@ -261,7 +261,7 @@ func (f *Forwarder) serveRegistration(raw net.Conn, unknown bool, from netip.Add
 // its WireGuard key, bound to this TLS session, and its group's hubs'
 // credential that lists the server key.
 func (f *Forwarder) register(raw net.Conn, from netip.Addr) (*reg, error) {
-	raw.SetDeadline(time.Now().Add(setupTimeout))
+	_ = raw.SetDeadline(time.Now().Add(setupTimeout))
 	tc := tls.Server(raw, f.tlsCfg)
 	if err := tc.Handshake(); err != nil {
 		return nil, err
@@ -279,7 +279,7 @@ func (f *Forwarder) register(raw net.Conn, from netip.Addr) (*reg, error) {
 		return nil, err
 	}
 	refuse := func(msg string) (*reg, error) {
-		tc.Write(msgError(msg))
+		_, _ = tc.Write(msgError(msg)) // the refusal is the error returned; the client may be gone
 		return nil, errors.New(msg)
 	}
 	t, m, _, err := blind.ReadFrame(io.LimitReader(tc, maxSetup), maxSetup)
@@ -431,7 +431,7 @@ func (f *Forwarder) register(raw net.Conn, from netip.Addr) (*reg, error) {
 		f.mu.Unlock()
 		return nil, err
 	}
-	raw.SetDeadline(time.Time{})
+	_ = raw.SetDeadline(time.Time{})
 	return r, nil
 }
 

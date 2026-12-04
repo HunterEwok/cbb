@@ -54,7 +54,7 @@ func fetch(src string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("%s: %s", src, resp.Status)
 	}
@@ -108,7 +108,7 @@ func extend(args []string) error {
 	out := fs.String("out", "", "the directory the files go to, served at https://cbb.tools/channel/")
 	from := fs.String("from", channelFiles, "where the current keys.json and channel file are")
 	releases := fs.String("releases", releaseFiles, "where each release's files are, under vX.Y.Z")
-	fs.Parse(args)
+	_ = fs.Parse(args)
 	if *key == "" || *out == "" || fs.NArg() != 0 {
 		return errors.New("extend needs -key and -out")
 	}
@@ -125,7 +125,9 @@ func extend(args []string) error {
 		return err
 	}
 	var ks release.Keys
-	json.Unmarshal(keys.Body, &ks)
+	if err := json.Unmarshal(keys.Body, &ks); err != nil {
+		return fmt.Errorf("keys.json: %w", err)
+	}
 	halves := map[string]int{}
 	for _, key := range ks.Keys {
 		if key.Use == release.UseChannel && bytes.Equal(key.Key, pubs[key.Alg]) {
@@ -175,7 +177,7 @@ func extend(args []string) error {
 			return err
 		}
 	}
-	fmt.Fprintf(stdout, "%s.json %d names %s until %s\n", stableChannel, next.Seq, next.Release, expiry(ch))
+	_, _ = fmt.Fprintf(stdout, "%s.json %d names %s until %s\n", stableChannel, next.Seq, next.Release, expiry(ch))
 	return renewEntries(*from, *out, keys, k)
 }
 
@@ -191,7 +193,7 @@ func take(args []string) error {
 	src := fs.String("new", renewedChannel, "the renewed channel file")
 	srcEntries := fs.String("new-entries", renewedEntries, "the renewed entry points")
 	releases := fs.String("releases", releaseFiles, "where each release's files are, under vX.Y.Z")
-	fs.Parse(args)
+	_ = fs.Parse(args)
 	if fs.NArg() != 1 {
 		return errors.New("take needs the branch's directory")
 	}
@@ -210,7 +212,7 @@ func take(args []string) error {
 	}
 	switch {
 	case n.Seq <= c.Seq:
-		fmt.Fprintf(stdout, "the branch's %s.json %d is the newest\n", stableChannel, c.Seq)
+		_, _ = fmt.Fprintf(stdout, "the branch's %s.json %d is the newest\n", stableChannel, c.Seq)
 		return takeEntries(dir, *srcEntries)
 	case n.Seq > c.Seq+maxTakeStep:
 		// extend signs the branch's seq and one more; a file further ahead
@@ -230,7 +232,7 @@ func take(args []string) error {
 	if err := writeFile(filepath.Join(dir, stableChannel+".json"), ch); err != nil {
 		return err
 	}
-	fmt.Fprintf(stdout, "took %s.json %d, valid until %s\n", stableChannel, n.Seq, expiry(ch))
+	_, _ = fmt.Fprintf(stdout, "took %s.json %d, valid until %s\n", stableChannel, n.Seq, expiry(ch))
 	return takeEntries(dir, *srcEntries)
 }
 
@@ -239,7 +241,7 @@ func take(args []string) error {
 // file within channelDue, the entry points within entriesDue. The channel workflow opens an issue with it.
 func due(args []string) error {
 	fs := flag.NewFlagSet("due", flag.ExitOnError)
-	fs.Parse(args)
+	_ = fs.Parse(args)
 	if fs.NArg() != 1 {
 		return errors.New("due needs the branch's directory")
 	}
@@ -267,7 +269,7 @@ func due(args []string) error {
 		}
 		left := time.UnixMilli(b.ExpiresMS).Sub(now())
 		if left < c.within {
-			fmt.Fprintf(stdout, "- `%s` expires on %s, in %d days: %s.\n", c.name,
+			_, _ = fmt.Fprintf(stdout, "- `%s` expires on %s, in %d days: %s.\n", c.name,
 				time.UnixMilli(b.ExpiresMS).UTC().Format(time.DateOnly), int(left.Hours()/24), c.todo)
 		}
 	}

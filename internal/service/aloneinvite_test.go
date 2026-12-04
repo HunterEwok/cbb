@@ -73,18 +73,18 @@ func TestAloneInvite(t *testing.T) {
 	var m *control.Message
 	waitFor(t, "an invitation on the Rust hub", func() bool {
 		inv = rust.dial(t)
-		inv.SetDeadline(time.Now().Add(90 * time.Second))
+		_ = inv.SetDeadline(time.Now().Add(90 * time.Second))
 		var err error
 		m, err = inv.Do(&control.Message{Header: control.Header{Op: control.OpInvite, Expires: 600}})
 		if err != nil {
-			inv.Close()
+			_ = inv.Close()
 			if !strings.Contains(err.Error(), "not running") {
 				t.Fatalf("invite on the Rust hub: %v", err)
 			}
 		}
 		return err == nil
 	})
-	defer inv.Close()
+	defer func() { _ = inv.Close() }()
 	if m.Expires != 600 || m.Done {
 		t.Fatalf("the invitation's answer: %+v", m)
 	}
@@ -95,8 +95,8 @@ func TestAloneInvite(t *testing.T) {
 	// A stranger the admin does not confirm stays out.
 	stranger := startService(t, &h, "stranger")
 	s := stranger.dial(t)
-	defer s.Close()
-	s.SetDeadline(time.Now().Add(60 * time.Second))
+	defer func() { _ = s.Close() }()
+	_ = s.SetDeadline(time.Now().Add(60 * time.Second))
 	if _, err := s.Do(&control.Message{Header: control.Header{Op: control.OpJoin, Invite: m.Invite, Consent: true}}); err != nil {
 		t.Fatal(err)
 	}
@@ -119,8 +119,8 @@ func TestAloneInvite(t *testing.T) {
 	// The deck, which the admin confirms, joins.
 	deck := startService(t, &h, "deck")
 	j := deck.dial(t)
-	defer j.Close()
-	j.SetDeadline(time.Now().Add(60 * time.Second))
+	defer func() { _ = j.Close() }()
+	_ = j.SetDeadline(time.Now().Add(60 * time.Second))
 	fp, err := j.Do(&control.Message{Header: control.Header{Op: control.OpJoin, Invite: m.Invite, Consent: true}})
 	if err != nil || fp.Fingerprint == "" {
 		t.Fatalf("join: %+v, %v", fp, err)

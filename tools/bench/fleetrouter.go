@@ -73,7 +73,7 @@ func routerMedia(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 	}
 	src, rt, dst := ds[0], ds[1], ds[2]
 	var pid, sum string
-	r.Do(p+"passes-on", func() error {
+	r.Case(p+"passes-on", func() error {
 		var err error
 		if pid, err = Run(ctx, rt, "pgrep -o -f 'cbb service'", ""); err != nil {
 			return err
@@ -82,7 +82,7 @@ func routerMedia(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		if err := cut(ctx, dst, src); err != nil {
 			return err
 		}
-		defer heal(context.WithoutCancel(ctx), dst, src)
+		defer func() { _ = heal(context.WithoutCancel(ctx), dst, src) }()
 		if _, err := RunFor(ctx, src, "mkdir -p /tmp/o14 && head -c 94371840 /dev/urandom >/tmp/o14/big", "", time.Minute); err != nil {
 			return err
 		}
@@ -103,7 +103,7 @@ func routerMedia(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 			return err
 		})
 	})
-	r.Do(p+"memory", func() error {
+	r.Case(p+"memory", func() error {
 		kills, peak, err := cgroupOOM(ctx, rt)
 		if err != nil {
 			return err

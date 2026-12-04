@@ -614,9 +614,12 @@ pub(crate) fn decode_keys(body: &[u8]) -> Result<Keys> {
         }
         check_public(key.alg, &key.key)?;
         // A key that signs is its halves under one name and use, one of
-        // each algorithm; pins of forwarders, relays and the push service may repeat.
+        // each algorithm; pins of forwarders, relays and the push service,
+        // and the push service's VAPID keys, may repeat.
         let usage = if key.usage.is_empty() { "release" } else { key.usage.as_str() };
-        if !matches!(usage, "forwarder" | "relay" | "push") && !halves.insert((key.name.as_str(), usage, key.alg)) {
+        if !matches!(usage, "forwarder" | "relay" | "push" | "vapid")
+            && !halves.insert((key.name.as_str(), usage, key.alg))
+        {
             return Err(Error::msg(crate::en!("two keys of one name and use hold a half of one algorithm")));
         }
     }
@@ -1139,6 +1142,11 @@ mod tests {
         let k = verify_keys(&keys_with(alloc::vec![pin(&push1), pin(&push2)]), &roots, t, &Seen::default()).unwrap();
         let pushes: Vec<_> = k.keys.iter().filter(|k| k.usage == "push").collect();
         assert_eq!(pushes.len(), 2);
+        // The push service's VAPID keys repeat under its name as its pins do.
+        let vapid = |k: &TestKey| Key { usage: "vapid".into(), ..pin(k) };
+        let k =
+            verify_keys(&keys_with(alloc::vec![vapid(&push1), vapid(&push2)]), &roots, t, &Seen::default()).unwrap();
+        assert_eq!(k.keys.iter().filter(|k| k.usage == "vapid").count(), 2);
         let mut twice = push1.keys("status key", "status");
         twice.push(Key {
             alg: ALG_ES256,

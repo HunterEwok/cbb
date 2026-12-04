@@ -51,15 +51,15 @@ func main() {
 // serve passes the datagrams of the connection c to the address to and
 // the answers back, until either side ends.
 func serve(c net.Conn, to string) {
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	u, err := net.Dial("udp", to)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "udprelay:", err)
 		return
 	}
-	defer u.Close()
+	defer func() { _ = u.Close() }()
 	go func() {
-		defer c.Close()
+		defer func() { _ = c.Close() }()
 		b := make([]byte, 64*1024)
 		for {
 			n, err := u.Read(b)
@@ -89,7 +89,7 @@ func writeFrame(w io.Writer, d []byte) error {
 		return fmt.Errorf("a datagram of %d bytes", len(d))
 	}
 	b := make([]byte, 2+len(d))
-	binary.BigEndian.PutUint16(b, uint16(len(d)))
+	binary.BigEndian.PutUint16(b, uint16(len(d))) //nolint:gosec // G115: a datagram below 64 KiB
 	copy(b[2:], d)
 	_, err := w.Write(b)
 	return err

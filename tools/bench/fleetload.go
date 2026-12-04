@@ -135,7 +135,7 @@ func latency(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 			limit = 5 * time.Second
 			where = "away"
 		}
-		r.Do(fmt.Sprintf("fleet/E1-%s", d.Name), func() error {
+		r.Case(fmt.Sprintf("fleet/E1-%s", d.Name), func() error {
 			at, err := seenAt(ctx, d, file)
 			if err != nil {
 				return err
@@ -156,7 +156,7 @@ func latency(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 			p50, p95 := percentile(ds, 50), percentile(ds, 95)
 			w := worst[where]
 			worst[where] = [2]time.Duration{max(w[0], p50), max(w[1], p95)}
-			fmt.Fprintf(r.out, "     E1: %s got %d copies, p50 %v, p95 %v, %d not seen\n", d.Name, len(ds), p50.Round(time.Millisecond), p95.Round(time.Millisecond), missed)
+			_, _ = fmt.Fprintf(r.out, "     E1: %s got %d copies, p50 %v, p95 %v, %d not seen\n", d.Name, len(ds), p50.Round(time.Millisecond), p95.Round(time.Millisecond), missed)
 			switch {
 			case missed > len(sent)/20:
 				return fmt.Errorf("%s never saw %d of the copies", d.Name, missed)
@@ -210,7 +210,7 @@ func throughput(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 	}) != nil {
 		return
 	}
-	r.Do(p+"copies", func() error {
+	r.Case(p+"copies", func() error {
 		for _, d := range g.members {
 			if _, err := docker(ctx, "exec", "-d", d.Container, "sh", "-c",
 				fmt.Sprintf(`i=0; while [ $i -lt 1800 ]; do echo "cbb-bench %s e2 %s $i" | cbb copy; i=$((i+1)); sleep 0.1; done; touch /tmp/e2-done`, g.run, d.Name)); err != nil {
@@ -226,7 +226,7 @@ func throughput(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 			return nil
 		})
 	})
-	r.Do("fleet/E2-one-text", func() error {
+	r.Case("fleet/E2-one-text", func() error {
 		return eventually(ctx, time.Minute, func() error {
 			first, err := Paste(ctx, g.members[0])
 			if err != nil {
@@ -244,7 +244,7 @@ func throughput(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 			return nil
 		})
 	})
-	r.Do("fleet/E2-no-restarts", func() error {
+	r.Case("fleet/E2-no-restarts", func() error {
 		// The runtime gives memory back a few minutes after the load.
 		time.Sleep(time.Minute)
 		var errs []error
@@ -261,7 +261,7 @@ func throughput(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 			}
 			b := before[d]
 			mostRSS, mostFDs, grew = max(mostRSS, rss), max(mostFDs, fds), max(grew, rss-b.rss)
-			fmt.Fprintf(r.out, "     E2: %s memory %d to %d KiB, descriptors %d to %d\n", d.Name, b.rss, rss, b.fds, fds)
+			_, _ = fmt.Fprintf(r.out, "     E2: %s memory %d to %d KiB, descriptors %d to %d\n", d.Name, b.rss, rss, b.fds, fds)
 			switch {
 			case pid != b.pid:
 				errs = append(errs, fmt.Errorf("%s's service restarted", d.Name))
@@ -339,7 +339,7 @@ func bigTransfers(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 		}
 		return errors.Join(all...)
 	}
-	r.Do("fleet/E4-whole", func() error {
+	r.Case("fleet/E4-whole", func() error {
 		start := time.Now()
 		if err := sendAll(); err != nil {
 			return err
@@ -367,7 +367,7 @@ func bigTransfers(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 		r.Metric("E4/three-50MiB", "s", time.Since(start).Seconds())
 		return nil
 	})
-	r.Do("fleet/E4-text-on-time", func() error {
+	r.Case("fleet/E4-text-on-time", func() error {
 		if err := sendAll(); err != nil {
 			return err
 		}
@@ -389,9 +389,9 @@ func bigTransfers(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 		_, err := Run(ctx, to, "tc qdisc replace dev eth0 root tbf rate 40mbit burst 64kb latency 400ms", "")
 		return err
 	}
-	fast := func() { Run(context.WithoutCancel(ctx), to, "tc qdisc del dev eth0 root || true", "") }
+	fast := func() { _, _ = Run(context.WithoutCancel(ctx), to, "tc qdisc del dev eth0 root || true", "") }
 	sum0 := ""
-	r.Do(p+"slow", func() error {
+	r.Case(p+"slow", func() error {
 		var err error
 		if sum0, err = fileOn(ctx, from, "/tmp/big-0", 50); err != nil {
 			return err
@@ -399,7 +399,7 @@ func bigTransfers(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 		return slow()
 	})
 	defer fast()
-	r.Do("fleet/O7-cut-resumes", func() error {
+	r.Case("fleet/O7-cut-resumes", func() error {
 		if _, err := RunFor(ctx, from, "cbb copy /tmp/big-0", "", time.Minute); err != nil {
 			return err
 		}
@@ -417,7 +417,7 @@ func bigTransfers(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 		}
 		return err
 	})
-	r.Do("fleet/O7-sender-restarts", func() error {
+	r.Case("fleet/O7-sender-restarts", func() error {
 		sum, err := fileOn(ctx, from, "/tmp/big-0", 50)
 		if err != nil {
 			return err
@@ -444,7 +444,7 @@ func bigTransfers(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 			// must then say so, not hang.
 			var re *RunError
 			if errors.As(err, &re) && strings.TrimSpace(re.Output) != "" && !strings.Contains(re.Output, "no answer within") {
-				fmt.Fprintf(r.out, "     O7: after the sender restarted: %s\n", firstLine(re.Output))
+				_, _ = fmt.Fprintf(r.out, "     O7: after the sender restarted: %s\n", firstLine(re.Output))
 				return nil
 			}
 			return err
@@ -453,7 +453,7 @@ func bigTransfers(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 		}
 		return nil
 	})
-	r.Do("fleet/O7-newer-stops-fetch", func() error {
+	r.Case("fleet/O7-newer-stops-fetch", func() error {
 		if _, err := fileOn(ctx, from, "/tmp/big-0", 50); err != nil {
 			return err
 		}

@@ -137,7 +137,7 @@ func loadGeo(name string) (*geoDB, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	var r io.Reader = bufio.NewReader(f)
 	if strings.HasSuffix(name, ".gz") {
 		zr, err := gzip.NewReader(r)

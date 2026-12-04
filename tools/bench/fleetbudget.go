@@ -74,7 +74,7 @@ func cpuTicks(ctx context.Context, d *Device, pid string) (ticks, hz int64, err 
 // and records got as the metric E12/CLASS/NAME.
 func (b budget) within(r *Report, p, name, unit string, got, limit float64) {
 	r.Metric("E12/"+b.class+"/"+name, unit, got)
-	r.Do(p+name, func() error {
+	r.Case(p+name, func() error {
 		if got > limit {
 			return fmt.Errorf("%s on a %s is %.1f %s, over its budget of %.1f %s", name, b.class, got, unit, limit, unit)
 		}
@@ -117,11 +117,11 @@ func budgetOf(ctx context.Context, r *Report, g *benchGroup, hub, d *Device, b b
 	time.Sleep(time.Minute) // the join's work done
 	pid, rss, _, err := serviceUse(ctx, d)
 	if err != nil {
-		r.Do(p+"service", func() error { return err })
+		r.Case(p+"service", func() error { return err })
 		return
 	}
 	b.within(r, p, "idle-rss", "KiB", float64(rss), b.idleRSS)
-	r.Do(p+"idle-cpu-measured", func() error {
+	r.Case(p+"idle-cpu-measured", func() error {
 		t0, hz, err := cpuTicks(ctx, d, pid)
 		if err != nil {
 			return err
@@ -142,7 +142,7 @@ func budgetOf(ctx context.Context, r *Report, g *benchGroup, hub, d *Device, b b
 		if err := watchClipboard(ctx, d, file); err != nil {
 			return err
 		}
-		defer Run(context.WithoutCancel(ctx), d, "pkill -f cbbbench-seen || true", "")
+		defer func() { _, _ = Run(context.WithoutCancel(ctx), d, "pkill -f cbbbench-seen || true", "") }()
 		sent := map[string]int64{}
 		for i := range 20 {
 			text := fmt.Sprintf("cbb-bench %s e12 %s %d", g.run, b.class, i)
@@ -189,7 +189,7 @@ func budgetOf(ctx context.Context, r *Report, g *benchGroup, hub, d *Device, b b
 			err = fmt.Errorf("the %s's service restarted (pid %s, then %s)", b.class, pid, now)
 		}
 		if err != nil {
-			r.Do(p+"copies-rss", func() error { return err })
+			r.Case(p+"copies-rss", func() error { return err })
 		} else {
 			b.within(r, p, "copies-rss", "KiB", float64(rss), b.copiesRSS)
 		}
@@ -199,7 +199,7 @@ func budgetOf(ctx context.Context, r *Report, g *benchGroup, hub, d *Device, b b
 		err = fmt.Errorf("the memory cap killed %d processes on the %s", kills, b.class)
 	}
 	if err != nil {
-		r.Do(p+"peak", func() error { return err })
+		r.Case(p+"peak", func() error { return err })
 	} else if peak > 0 {
 		b.within(r, p, "peak", "KiB", float64(peak>>10), b.peakMemory)
 	} else {

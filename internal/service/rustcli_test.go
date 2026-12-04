@@ -102,7 +102,7 @@ func TestRustCommandLine(t *testing.T) {
 	if err := pair.Start(); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { pair.Process.Kill(); pair.Wait() })
+	t.Cleanup(func() { _ = pair.Process.Kill(); _ = pair.Wait() })
 	lines := bufio.NewScanner(stdout)
 	var code string
 	for code == "" && lines.Scan() {

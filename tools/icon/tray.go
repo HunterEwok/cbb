@@ -65,7 +65,7 @@ func trayOutputs() (map[string][]byte, error) {
 		}
 		shape, err := parsePath(svg)
 		if err != nil {
-			return nil, fmt.Errorf("%s: %v", name, err)
+			return nil, fmt.Errorf("%s: %w", name, err)
 		}
 		if !bytes.Contains(svg, []byte(`fill="#000"`)) {
 			return nil, fmt.Errorf("%s: the drawing is not filled black", name)
@@ -185,7 +185,7 @@ func rasterize(shape [][]point, size int, col color.NRGBA) *image.NRGBA {
 	}
 	img := image.NewNRGBA(image.Rect(0, 0, size, size))
 	for i, c := range cover {
-		col.A = uint8((c*255 + sub*sub/2) / (sub * sub))
+		col.A = uint8((c*255 + sub*sub/2) / (sub * sub)) //nolint:gosec // G115: icon sizes and offsets of a few kilobytes; a color average within 0 to 255
 		img.SetNRGBA(i%size, i/size, col)
 	}
 	return img
@@ -203,15 +203,15 @@ func makeICO(shape [][]point, col color.NRGBA) ([]byte, error) {
 	}
 	var out bytes.Buffer
 	le := binary.LittleEndian
-	out.Write(le.AppendUint16(le.AppendUint16(le.AppendUint16(nil, 0), 1), uint16(len(pngs))))
+	out.Write(le.AppendUint16(le.AppendUint16(le.AppendUint16(nil, 0), 1), uint16(len(pngs)))) //nolint:gosec // G115: icon sizes and offsets of a few kilobytes; a color average within 0 to 255
 	offset := 6 + 16*len(pngs)
 	for i, p := range pngs {
-		size := byte(traySizes[i])
+		size := byte(traySizes[i]) //nolint:gosec // G115: icon sizes and offsets of a few kilobytes; a color average within 0 to 255
 		entry := []byte{size, size, 0, 0}
-		entry = le.AppendUint16(entry, 1)  // colour planes
-		entry = le.AppendUint16(entry, 32) // bits per pixel
-		entry = le.AppendUint32(entry, uint32(len(p)))
-		entry = le.AppendUint32(entry, uint32(offset))
+		entry = le.AppendUint16(entry, 1)              // colour planes
+		entry = le.AppendUint16(entry, 32)             // bits per pixel
+		entry = le.AppendUint32(entry, uint32(len(p))) //nolint:gosec // G115: icon sizes and offsets of a few kilobytes; a color average within 0 to 255
+		entry = le.AppendUint32(entry, uint32(offset)) //nolint:gosec // G115: icon sizes and offsets of a few kilobytes; a color average within 0 to 255
 		out.Write(entry)
 		offset += len(p)
 	}

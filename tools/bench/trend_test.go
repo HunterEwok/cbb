@@ -23,7 +23,7 @@ func TestFlaky(t *testing.T) {
 	for i := range 3 {
 		r.within("run" + string(rune('1'+i)) + "/")
 		for name, ok := range results {
-			r.Do(name, func() error {
+			r.Case(name, func() error {
 				if ok[i] {
 					return nil
 				}
@@ -58,7 +58,7 @@ func TestFlaky(t *testing.T) {
 		t.Errorf("flaky.txt %q, printed %q", b, out.String())
 	}
 	out.Reset()
-	writeFlaky(&out, "", nil, 5)
+	_ = writeFlaky(&out, "", nil, 5)
 	if !strings.Contains(out.String(), "no case both passed and failed in 5 runs") {
 		t.Errorf("printed %q", out.String())
 	}
@@ -70,7 +70,7 @@ func TestMetricsAndBaseline(t *testing.T) {
 	r.Metric("E1/home-p95", "ms", 250) // a second run keeps the worst
 	r.Metric("E2/rss-after", "KiB", 40000)
 	r.Metric("E4/three-50MiB", "s", 30)
-	r.Do("fleet/E1-a", func() error { return nil })
+	r.Case("fleet/E1-a", func() error { return nil })
 	dir := t.TempDir()
 	if err := r.Write(dir); err != nil {
 		t.Fatal(err)
@@ -110,7 +110,7 @@ func TestMetricsAndBaseline(t *testing.T) {
 
 func TestNoMetricsNoFile(t *testing.T) {
 	r := NewReport("check", io.Discard, false)
-	r.Do("check/a", func() error { return nil })
+	r.Case("check/a", func() error { return nil })
 	dir := t.TempDir()
 	if err := r.Write(dir); err != nil {
 		t.Fatal(err)

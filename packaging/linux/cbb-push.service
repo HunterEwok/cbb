@@ -22,12 +22,16 @@ Type=simple
 # given to the service by systemd's credentials, never readable by its user
 # otherwise), and in /etc/cbb/push.env
 # CBB_PUSH_FLAGS="-apns-team TEAM -apns-key-id KEYID -apns-sandbox-key-id KEYID".
+# The VAPID key that signs the posts to UnifiedPush distributors (RFC 8292) lies
+# encrypted by systemd-creds in /etc/cbb/push/vapid.cred (docs/maintainers/maintaining.md,
+# "The push service's VAPID key").
 Environment=CBB_PUSH_FLAGS=
 EnvironmentFile=-/etc/cbb/push.env
 LoadCredential=apns.p8:/etc/cbb/push/apns.p8
 LoadCredential=apns-sandbox.p8:/etc/cbb/push/apns-sandbox.p8
 LoadCredential=fcm.json:/etc/cbb/push/fcm.json
-ExecStart=/usr/local/bin/cbb-push -apns-key ${CREDENTIALS_DIRECTORY}/apns.p8 -apns-sandbox-key ${CREDENTIALS_DIRECTORY}/apns-sandbox.p8 -fcm-account ${CREDENTIALS_DIRECTORY}/fcm.json $CBB_PUSH_FLAGS
+LoadCredentialEncrypted=vapid.pem:/etc/cbb/push/vapid.cred
+ExecStart=/usr/local/bin/cbb-push -apns-key ${CREDENTIALS_DIRECTORY}/apns.p8 -apns-sandbox-key ${CREDENTIALS_DIRECTORY}/apns-sandbox.p8 -fcm-account ${CREDENTIALS_DIRECTORY}/fcm.json -vapid-key ${CREDENTIALS_DIRECTORY}/vapid.pem $CBB_PUSH_FLAGS
 DynamicUser=yes
 StateDirectory=cbb-push
 StateDirectoryMode=0700

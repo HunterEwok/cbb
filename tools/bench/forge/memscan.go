@@ -82,12 +82,12 @@ func scanProcess(pid int, text []byte) (int, int64, error) {
 	if err != nil {
 		return 0, 0, err
 	}
-	defer maps.Close()
+	defer func() { _ = maps.Close() }()
 	mem, err := os.Open(fmt.Sprintf("/proc/%d/mem", pid))
 	if err != nil {
 		return 0, 0, err
 	}
-	defer mem.Close()
+	defer func() { _ = mem.Close() }()
 	const chunk = 1 << 20
 	buf := make([]byte, chunk+len(text))
 	found, read := 0, int64(0)

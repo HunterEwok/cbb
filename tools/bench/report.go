@@ -43,8 +43,16 @@ func NewReport(suite string, out io.Writer, debug bool) *Report {
 	return &Report{suite: suite, out: out, debug: debug, start: time.Now()}
 }
 
-// Do runs one case and records it. f returns nil when the case passed.
-func (r *Report) Do(name string, f func() error) error {
+// Case runs one case and records it, for a caller that goes on whatever
+// the outcome: the report holds the failure. f returns nil when the case
+// passed.
+func (r *Report) Case(name string, f func() error) { _ = r.run(name, f) }
+
+// Do runs one case, records it and returns its error, for a caller whose
+// next steps depend on it.
+func (r *Report) Do(name string, f func() error) error { return r.run(name, f) }
+
+func (r *Report) run(name string, f func() error) error {
 	start := time.Now()
 	err := f()
 	c := Case{Name: name, Duration: time.Since(start)}
@@ -77,7 +85,7 @@ func (r *Report) Skip(name, why string) { r.add(Case{Name: name, Skipped: why}) 
 func (r *Report) Note(name, text string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	fmt.Fprintf(r.out, "NOTE %s%s: %s\n", r.prefix, name, text)
+	_, _ = fmt.Fprintf(r.out, "NOTE %s%s: %s\n", r.prefix, name, text)
 }
 
 // within puts prefix before the names of the cases recorded until the next
@@ -95,14 +103,14 @@ func (r *Report) add(c Case) {
 	r.cases = append(r.cases, c)
 	switch {
 	case c.Skipped != "":
-		fmt.Fprintf(r.out, "SKIP %s: %s\n", c.Name, c.Skipped)
+		_, _ = fmt.Fprintf(r.out, "SKIP %s: %s\n", c.Name, c.Skipped)
 	case c.Failure != "":
-		fmt.Fprintf(r.out, "FAIL %s (%.1fs): %s\n", c.Name, c.Duration.Seconds(), c.Failure)
+		_, _ = fmt.Fprintf(r.out, "FAIL %s (%.1fs): %s\n", c.Name, c.Duration.Seconds(), c.Failure)
 		if r.debug && c.Details != "" {
-			fmt.Fprintf(r.out, "     %s\n", strings.ReplaceAll(strings.TrimSpace(c.Details), "\n", "\n     "))
+			_, _ = fmt.Fprintf(r.out, "     %s\n", strings.ReplaceAll(strings.TrimSpace(c.Details), "\n", "\n     "))
 		}
 	default:
-		fmt.Fprintf(r.out, "PASS %s (%.1fs)\n", c.Name, c.Duration.Seconds())
+		_, _ = fmt.Fprintf(r.out, "PASS %s (%.1fs)\n", c.Name, c.Duration.Seconds())
 	}
 }
 

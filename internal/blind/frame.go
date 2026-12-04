@@ -49,7 +49,7 @@ func padLength(base, entries int) (plen, total int, ok bool) {
 	if OnGrid(base) {
 		return 0, 0, false
 	}
-	grow := headLen(uint64(entries+1)) - headLen(uint64(entries))
+	grow := headLen(uint64(entries+1)) - headLen(uint64(entries)) //nolint:gosec // G115: counts and lengths of a frame, which the frame limit keeps far below 4 GiB
 	fixed := base + grow + 1
 	target := gridAtLeast(fixed + 1)
 	for {
@@ -72,7 +72,7 @@ func padExact(size int, zeros []byte, entries int) bool {
 		}
 	}
 	rest := entries - 1
-	shrink := headLen(uint64(entries)) - headLen(uint64(rest))
+	shrink := headLen(uint64(entries)) - headLen(uint64(rest)) //nolint:gosec // G115: counts and lengths of a frame, which the frame limit keeps far below 4 GiB
 	base := size - (headLen(uint64(len(zeros))) + len(zeros) + shrink + 1)
 	if base < 0 {
 		return false
@@ -89,7 +89,7 @@ func WriteFrame(fields ...Pair) []byte {
 	if p, _, ok := padLength(len(body), len(entries)); ok {
 		body = Encode(Map(append(entries, P(fieldPad, Bytes(make([]byte, p))))...))
 	}
-	out := binary.BigEndian.AppendUint32(nil, uint32(len(body)))
+	out := binary.BigEndian.AppendUint32(nil, uint32(len(body))) //nolint:gosec // G115: counts and lengths of a frame, which the frame limit keeps far below 4 GiB
 	return append(out, body...)
 }
 

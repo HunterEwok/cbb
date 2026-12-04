@@ -56,7 +56,7 @@ func randomWalk(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 	if s, err := strconv.ParseUint(os.Getenv("CBB_BENCH_SEED"), 10, 64); err == nil {
 		seed = s
 	}
-	fmt.Fprintf(r.out, "G40: seed %d\n", seed)
+	_, _ = fmt.Fprintf(r.out, "G40: seed %d\n", seed)
 	rng := rand.New(rand.NewPCG(seed, seed))
 
 	var live []*walker
@@ -251,7 +251,7 @@ func randomWalk(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 				return "", err
 			}
 			if err := recoverAs(ctx, g, w.d, old.id); err != nil {
-				heal(ctx, old.d)
+				_ = heal(ctx, old.d)
 				return "", err
 			}
 			w.mark = "root"
@@ -299,7 +299,7 @@ func randomWalk(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 		total += a.weight
 	}
 	counts := map[string]int{}
-	r.Do(p+"walk", func() error {
+	r.Case(p+"walk", func() error {
 		for step := range walkSteps {
 			var a action
 			for {
@@ -315,7 +315,7 @@ func randomWalk(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 				}
 			}
 			what, err := a.do(step)
-			fmt.Fprintf(r.out, "G40: step %d: %s %s\n", step, a.name, what)
+			_, _ = fmt.Fprintf(r.out, "G40: step %d: %s %s\n", step, a.name, what)
 			if err != nil {
 				return fmt.Errorf("step %d, %s %s: %w", step, a.name, what, err)
 			}
@@ -324,13 +324,13 @@ func randomWalk(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 				for _, w := range live {
 					st, _ := Run(context.WithoutCancel(ctx), w.d, "cbb status", "")
 					logs, _ := docker(context.WithoutCancel(ctx), "logs", "--tail", "40", w.d.Container)
-					fmt.Fprintf(r.out, "G40: %s (%s, %s):\n%s\n%s\n", w.name, w.d.Name, w.id, st, logs)
+					_, _ = fmt.Fprintf(r.out, "G40: %s (%s, %s):\n%s\n%s\n", w.name, w.d.Name, w.id, st, logs)
 				}
 				return fmt.Errorf("after step %d, %s %s (seed %d): %w", step, a.name, what, seed, err)
 			}
 			counts[a.name]++
 		}
-		fmt.Fprintf(r.out, "G40: %d steps: %v\n", walkSteps, counts)
+		_, _ = fmt.Fprintf(r.out, "G40: %d steps: %v\n", walkSteps, counts)
 		return nil
 	})
 }

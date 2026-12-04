@@ -49,10 +49,10 @@ func TestRemotePasteMedia(t *testing.T) {
 	if err := pasteCopy(); err == nil || !strings.Contains(err.Error(), "take only text") {
 		t.Errorf("a paste of files with only tmux: %v", err)
 	}
-	tm.Close()
+	_ = tm.Close()
 
 	w := deck.dial(t)
-	defer w.Close()
+	defer func() { _ = w.Close() }()
 	if _, err := w.Do(&control.Message{Header: control.Header{Op: control.OpWatch, Inject: targetDesktop, Files: true}}); err != nil {
 		t.Fatal(err)
 	}
@@ -69,7 +69,7 @@ func TestRemotePasteMedia(t *testing.T) {
 			ans := control.Header{Op: control.OpInjected, Seq: m.Seq}
 			if m.Kind != control.KindMedia || m.Method != "paste" {
 				ans.Error = "not a paste of images or files"
-				w.Send(&control.Message{Header: ans})
+				_ = w.Send(&control.Message{Header: ans})
 				continue
 			}
 			// As the connector does: fetch the copy the paste names.
@@ -86,12 +86,12 @@ func TestRemotePasteMedia(t *testing.T) {
 					parts[len(parts)-1].data = append(parts[len(parts)-1].data, r.Payload...)
 				}
 			}
-			c.Close()
+			_ = c.Close()
 			if err != nil {
 				ans.Error = err.Error()
 			}
 			got <- parts
-			w.Send(&control.Message{Header: ans})
+			_ = w.Send(&control.Message{Header: ans})
 		}
 	}()
 	waitFor(t, "deck offers the desktop", func() bool { p := deck.status(t).Paste; return p != nil && len(p.Targets) == 1 })

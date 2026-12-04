@@ -46,7 +46,7 @@ func TestOtherUsers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer os.RemoveAll(dir)
+	defer func() { _ = os.RemoveAll(dir) }()
 	exe := filepath.Join(dir, "mdns.test")
 	data, err := os.ReadFile(os.Args[0])
 	if err != nil {
@@ -75,7 +75,7 @@ func TestOtherUsers(t *testing.T) {
 	if err := holder.Start(); err != nil {
 		t.Fatal(err)
 	}
-	defer func() { stdin.Close(); holder.Wait() }()
+	defer func() { _ = stdin.Close(); _ = holder.Wait() }()
 	ready := make(chan string, 1)
 	go func() {
 		sc := bufio.NewScanner(stdout)
@@ -127,7 +127,7 @@ func TestOtherUsersChild(t *testing.T) {
 			return
 		}
 		ifaces, _ := probe.interfaces()
-		probe.close()
+		_ = probe.close()
 		if len(ifaces) == 0 {
 			fmt.Println("holder: skip")
 			return
@@ -135,14 +135,14 @@ func TestOtherUsersChild(t *testing.T) {
 		stop := run(t, idB, 4002, nil)
 		defer stop()
 		fmt.Println("holder: ready")
-		io.Copy(io.Discard, os.Stdin) // until the parent closes it
+		_, _ = io.Copy(io.Discard, os.Stdin) // until the parent closes it
 	case "plain":
 		u, err := listen(t.Logf, nil)
 		if err != nil {
 			fmt.Println("plain: cannot listen:", err)
 			return
 		}
-		u.close()
+		_ = u.close()
 		fmt.Println("plain: ok")
 	case "preopen":
 		if err := Preopen(); err != nil {

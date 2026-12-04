@@ -32,7 +32,7 @@ func file(path string, data []byte) sentPart {
 func (s *testService) copyMedia(t *testing.T, text string, parts ...sentPart) error {
 	t.Helper()
 	c := s.dial(t)
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	if err := c.Send(&control.Message{Header: control.Header{Op: control.OpCopyMedia}, Payload: []byte(text)}); err != nil {
 		t.Fatal(err)
 	}
@@ -48,7 +48,7 @@ func (s *testService) copyMedia(t *testing.T, text string, parts ...sentPart) er
 			b = b[n:]
 		}
 	}
-	c.Send(&control.Message{Header: control.Header{Op: control.OpPart, Done: true}})
+	_ = c.Send(&control.Message{Header: control.Header{Op: control.OpPart, Done: true}})
 	_, err := c.Receive()
 	return err
 }
@@ -58,7 +58,7 @@ func (s *testService) copyMedia(t *testing.T, text string, parts ...sentPart) er
 func (s *testService) pasteMedia(t *testing.T) (string, []sentPart, error) {
 	t.Helper()
 	c := s.dial(t)
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	m, err := c.Do(&control.Message{Header: control.Header{Op: control.OpPasteMedia}})
 	if err != nil {
 		return "", nil, err
@@ -142,7 +142,7 @@ func TestMedia(t *testing.T) {
 	// A watcher whose clipboard takes images gets the image once it has
 	// arrived; one without gets nothing, as it has no text.
 	iw := b.dial(t)
-	defer iw.Close()
+	defer func() { _ = iw.Close() }()
 	if _, err := iw.Do(&control.Message{Header: control.Header{Op: control.OpWatch, Images: true}}); err != nil {
 		t.Fatal(err)
 	}
@@ -150,7 +150,7 @@ func TestMedia(t *testing.T) {
 	if err := a.copyMedia(t, "", png); err != nil {
 		t.Fatal(err)
 	}
-	iw.SetDeadline(time.Now().Add(10 * time.Second))
+	_ = iw.SetDeadline(time.Now().Add(10 * time.Second))
 	for {
 		m, err := iw.Receive()
 		if err != nil {

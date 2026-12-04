@@ -58,8 +58,10 @@ The maintainer follows these rules; they are written down to keep the history co
   checks both, again whenever the description is edited.
 - **Changelog.** User-visible changes go into [CHANGELOG.md](CHANGELOG.md) under
   *Unreleased*.
-- **Go code.** `gofmt`, `go vet`, `staticcheck` and `govulncheck` pass, and tests cover the
-  change.
+- **Go code.** `gofmt`, `go vet`, `staticcheck`, `golangci-lint` (`.golangci.yml`) and
+  `govulncheck` pass, and tests cover the change. An error is handled or dropped on purpose
+  (`_ =`), never ignored, and a narrowing integer conversion is bounded first or says why it
+  cannot overflow.
 - **Tests.** A change keeps every test function of every language, running: one that replaces
   a test keeps its name, and a test does not skip where it did not (`t.Skip`, `#[ignore]`,
   `XCTSkip`, `@Ignore`, an `assume`). `go run ./tools/repocheck -tests-since origin/main`
@@ -67,6 +69,18 @@ The maintainer follows these rules; they are written down to keep the history co
   A test removed together with what it tests, by a decision of docs/decisions.md, gets a
   line in `tools/repocheck/removed-tests.txt` in the same change: the file, the test, the
   decision and why.
+- **Exceptions.** Every place that steps around one of the repository's own checks is
+  listed in [exceptions.toml](exceptions.toml) with a reason and a review date: a test that
+  skips or is left out (`t.Skip`, `#[ignore]`, `XCTSkip`, `@Ignore`, an `assume`, with
+  where it does run), a Rust `#[allow]` or `#[expect]`, a linter turned off in place
+  (`nolint`, `lint:ignore`, `@Suppress`, `swiftlint:disable`, `shellcheck disable`, `noqa`),
+  a comment that names a workaround, an advisory that OSV-Scanner lets pass, a dependency
+  that Dependabot holds back, a git source that cargo-deny allows, and a CI step with
+  `continue-on-error`. `repocheck` fails on a place the file does not list, on an entry
+  with no reason, and on a review date that has passed; on that date the exception goes,
+  its cause is fixed, or it gets a new reason and date. Generated code and code copied from
+  other projects are not counted. `go run ./tools/repocheck -draft-exceptions` prints an
+  entry for each new place, to fill in.
 - **One bug, every client.** A bug found in one app or in `cbb` is looked for in every
   other client that has the same path: the iPhone, Mac, Android, Wear OS, HarmonyOS, Aurora
   OS and watch apps, `cbb` on computers and small devices, and the core and `ffi/` under
@@ -119,6 +133,7 @@ go mod tidy -diff
 go mod verify
 go vet ./...
 go tool staticcheck ./...
+go tool -modfile=.github/tools/go/go.mod golangci-lint run ./...
 go tool govulncheck ./...
 go tool actionlint             # GitHub Actions workflows
 # The check job's Python and npm tools, pinned by hash in .github/tools, once into a venv:

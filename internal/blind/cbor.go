@@ -126,11 +126,11 @@ type reader struct {
 }
 
 func (r *reader) take(n uint64) ([]byte, error) {
-	if n > uint64(len(r.b)-r.pos) {
+	if n > uint64(len(r.b)-r.pos) { //nolint:gosec // G115: the CBOR head takes the bytes of a number whose width the branch chose; positions are within the slice
 		return nil, RuleTruncated
 	}
-	s := r.b[r.pos : r.pos+int(n)]
-	r.pos += int(n)
+	s := r.b[r.pos : r.pos+int(n)] //nolint:gosec // G115: the CBOR head takes the bytes of a number whose width the branch chose; positions are within the slice
+	r.pos += int(n)                //nolint:gosec // G115: the CBOR head takes the bytes of a number whose width the branch chose; positions are within the slice
 	return s, nil
 }
 
@@ -219,7 +219,7 @@ func (r *reader) item(depth int) (Value, error) {
 	if n > MaxCount || n > uint64(MaxItems-r.items) {
 		return Value{}, RuleCount
 	}
-	room := uint64(len(r.b) - r.pos)
+	room := uint64(len(r.b) - r.pos) //nolint:gosec // G115: the CBOR head takes the bytes of a number whose width the branch chose; positions are within the slice
 	if major == 4 {
 		a := make([]Value, 0, min(n, room))
 		for range n {
@@ -273,13 +273,13 @@ func head(b *bytes.Buffer, major byte, n uint64) {
 	case n <= 0xff:
 		b.Write([]byte{major<<5 | 24, byte(n)})
 	case n <= 0xffff:
-		b.Write([]byte{major<<5 | 25, byte(n >> 8), byte(n)})
+		b.Write([]byte{major<<5 | 25, byte(n >> 8), byte(n)}) //nolint:gosec // G115: the CBOR head takes the bytes of a number whose width the branch chose; positions are within the slice
 	case n <= 0xffff_ffff:
-		b.Write([]byte{major<<5 | 26, byte(n >> 24), byte(n >> 16), byte(n >> 8), byte(n)})
+		b.Write([]byte{major<<5 | 26, byte(n >> 24), byte(n >> 16), byte(n >> 8), byte(n)}) //nolint:gosec // G115: the CBOR head takes the bytes of a number whose width the branch chose; positions are within the slice
 	default:
 		b.WriteByte(major<<5 | 27)
 		for i := 7; i >= 0; i-- {
-			b.WriteByte(byte(n >> (8 * i)))
+			b.WriteByte(byte(n >> (8 * i))) //nolint:gosec // G115: the CBOR head takes the bytes of a number whose width the branch chose; positions are within the slice
 		}
 	}
 }

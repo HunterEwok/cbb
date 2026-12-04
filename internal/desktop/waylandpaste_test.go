@@ -36,7 +36,7 @@ func TestWaylandPaste(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer w.Close()
+	defer func() { _ = w.Close() }()
 	if w.Target() != "desktop" {
 		t.Fatalf("Target = %q: the compositor has no virtual keyboards", w.Target())
 	}
@@ -50,7 +50,7 @@ func TestWaylandPaste(t *testing.T) {
 	if err := foot.Start(); err != nil {
 		t.Fatal(err)
 	}
-	defer func() { foot.Process.Kill(); foot.Wait() }()
+	defer func() { _ = foot.Process.Kill(); _ = foot.Wait() }()
 	if _, err := os.ReadFile(out + ".ready"); err != nil {
 		t.Fatal(err)
 	}

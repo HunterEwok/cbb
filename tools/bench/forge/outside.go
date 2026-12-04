@@ -30,7 +30,7 @@ func runOutside(addr, c string) error {
 	hit := func(kind string, from net.Addr) {
 		mu.Lock()
 		defer mu.Unlock()
-		fmt.Fprintf(f, "%s from %s\n", kind, from)
+		_, _ = fmt.Fprintf(f, "%s from %s\n", kind, from)
 	}
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
@@ -48,7 +48,7 @@ func runOutside(addr, c string) error {
 				return
 			}
 			hit("udp", from)
-			pc.WriteTo([]byte("the internet"), from)
+			_, _ = pc.WriteTo([]byte("the internet"), from)
 		}
 	}()
 	for {
@@ -57,7 +57,7 @@ func runOutside(addr, c string) error {
 			return err
 		}
 		hit("tcp", c.RemoteAddr())
-		c.Write([]byte("the internet\n"))
-		c.Close()
+		_, _ = c.Write([]byte("the internet\n"))
+		_ = c.Close()
 	}
 }

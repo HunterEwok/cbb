@@ -127,9 +127,9 @@ func packSized(b []byte, base, long byte, v []byte) []byte {
 	case n <= math.MaxUint16:
 		b = binary.LittleEndian.AppendUint16(append(b, long+2), uint16(n))
 	case long == 0x60:
-		b = binary.LittleEndian.AppendUint32(append(b, long+4), uint32(n))
+		b = binary.LittleEndian.AppendUint32(append(b, long+4), uint32(n)) //nolint:gosec // G115: lengths checked against the data before; the bits of a float as the format stores them
 	default:
-		b = binary.LittleEndian.AppendUint32(append(b, long+3), uint32(n))
+		b = binary.LittleEndian.AppendUint32(append(b, long+3), uint32(n)) //nolint:gosec // G115: lengths checked against the data before; the bits of a float as the format stores them
 	}
 	return append(b, v...)
 }
@@ -215,7 +215,7 @@ func (d *decoder) value(depth int) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		v = float64(math.Float32frombits(uint32(x)))
+		v = float64(math.Float32frombits(uint32(x))) //nolint:gosec // G115: lengths checked against the data before; the bits of a float as the format stores them
 	case tag == 0x36:
 		x, err := d.uint(8)
 		if err != nil {
@@ -302,7 +302,7 @@ func (d *decoder) sized(tag, short, long byte) ([]byte, error) {
 	if n > uint64(len(d.b)) {
 		return nil, fmt.Errorf("%w: cut short", ErrOPACK)
 	}
-	return d.take(int(n))
+	return d.take(int(n)) //nolint:gosec // G115: lengths checked against the data before; the bits of a float as the format stores them
 }
 
 func (d *decoder) ref(i uint64) (any, error) {

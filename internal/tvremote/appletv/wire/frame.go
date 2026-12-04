@@ -81,7 +81,7 @@ func (c *Conn) WriteFrame(typ byte, payload []byte) error {
 	if n > MaxFrame {
 		return fmt.Errorf("a frame of %d bytes is too long", n)
 	}
-	b := []byte{typ, byte(n >> 16), byte(n >> 8), byte(n)}
+	b := []byte{typ, byte(n >> 16), byte(n >> 8), byte(n)} //nolint:gosec // G115: a frame's 24-bit length, checked against the frame limit before
 	if c.out != nil && len(payload) > 0 {
 		b = c.out.Seal(b, counterNonce(c.outCount), payload, b[:4])
 		c.outCount++

@@ -80,7 +80,7 @@ func runControl(path string, cases []string) error {
 			closed := 0
 			one := make([]byte, 1)
 			for _, c := range conns {
-				c.SetReadDeadline(time.Now().Add(100 * time.Millisecond))
+				_ = c.SetReadDeadline(time.Now().Add(100 * time.Millisecond))
 				if _, err := c.Read(one); !isTimeout(err) {
 					closed++
 				}
@@ -90,7 +90,7 @@ func runControl(path string, cases []string) error {
 				held = "refused while open"
 			}
 			for _, c := range conns {
-				c.Close()
+				_ = c.Close()
 			}
 			time.Sleep(500 * time.Millisecond)
 			after := "answered after"
@@ -116,12 +116,12 @@ func exchange(path string, b []byte) string {
 	if err != nil {
 		return "no connection: " + err.Error()
 	}
-	defer c.Close()
-	c.SetDeadline(time.Now().Add(10 * time.Second))
+	defer func() { _ = c.Close() }()
+	_ = c.SetDeadline(time.Now().Add(10 * time.Second))
 	if _, err := c.Write(b); err != nil {
 		return "closed"
 	}
-	c.(*net.UnixConn).CloseWrite()
+	_ = c.(*net.UnixConn).CloseWrite()
 	line, err := bufio.NewReader(c).ReadBytes('\n')
 	if err != nil {
 		if errors.Is(err, net.ErrClosed) || len(line) == 0 {
@@ -150,8 +150,8 @@ func status(path string) error {
 	if err != nil {
 		return err
 	}
-	defer c.Close()
-	c.SetDeadline(time.Now().Add(10 * time.Second))
+	defer func() { _ = c.Close() }()
+	_ = c.SetDeadline(time.Now().Add(10 * time.Second))
 	m, err := c.Do(&control.Message{Header: control.Header{Op: control.OpStatus}})
 	if err == nil && m.Status == nil {
 		err = errors.New("no status in the answer")

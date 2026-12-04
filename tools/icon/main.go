@@ -280,7 +280,7 @@ func main() {
 			os.Exit(1)
 		}
 		drawing, err := png.Decode(f)
-		f.Close()
+		_ = f.Close() // read only
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "icon: %s: %v\n", icon.drawing, err)
 			os.Exit(1)

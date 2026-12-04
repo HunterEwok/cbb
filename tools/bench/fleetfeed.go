@@ -100,7 +100,7 @@ func updates(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		{name: "min-from", build: "0.6.1", version: "0.6.1", o: releaseOpts{minFrom: "0.6.1"}, want: "0.6.1"},
 		{name: "other-platform", build: "0.6.1-other-platform", version: "0.6.1", want: "cbb-linux-" + goarchOf() + ".tar.gz"},
 	} {
-		r.Do("fleet/I9-refused/"+c.name, func() error {
+		r.Case("fleet/I9-refused/"+c.name, func() error {
 			dir, err := publish(c.build, "refused-"+c.name, c.version, c.o)
 			if err != nil {
 				return err
@@ -111,7 +111,7 @@ func updates(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 				}
 			}
 			out, err := update(dir, "")
-			fmt.Fprintf(r.out, "I9 %s: %s\n", c.name, strings.Join(strings.Fields(out), " "))
+			_, _ = fmt.Fprintf(r.out, "I9 %s: %s\n", c.name, strings.Join(strings.Fields(out), " "))
 			if err == nil {
 				return fmt.Errorf("cbb update took a release that is %s: %q", c.name, out)
 			}
@@ -122,7 +122,7 @@ func updates(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		})
 	}
 
-	r.Do("fleet/I8-update/check", func() error {
+	r.Case("fleet/I8-update/check", func() error {
 		dir, err := publish("0.6.1", "0.6.1", "0.6.1", releaseOpts{})
 		if err != nil {
 			return err
@@ -136,7 +136,7 @@ func updates(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		}
 		return runsVersion(ctx, d, "0.6.0")
 	})
-	r.Do("fleet/I8-update/install", func() error {
+	r.Case("fleet/I8-update/install", func() error {
 		dir, err := publish("0.6.1", "0.6.1", "0.6.1", releaseOpts{})
 		if err != nil {
 			return err
@@ -150,26 +150,26 @@ func updates(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		}
 		return runsVersion(ctx, d, "0.6.1")
 	})
-	r.Do("fleet/I9-refused/older", func() error {
+	r.Case("fleet/I9-refused/older", func() error {
 		// An older release is not installed; the highest seen stays.
 		dir, err := publish("0.5.9", "0.5.9", "0.5.9", releaseOpts{})
 		if err != nil {
 			return err
 		}
 		out, err := update(dir, "")
-		fmt.Fprintf(r.out, "I9 older: %s\n", strings.Join(strings.Fields(out), " "))
+		_, _ = fmt.Fprintf(r.out, "I9 older: %s\n", strings.Join(strings.Fields(out), " "))
 		if err == nil && !strings.Contains(out, "newest") && !strings.Contains(out, "not below") {
 			return fmt.Errorf("cbb update with 0.5.9 printed %q", out)
 		}
 		return runsVersion(ctx, d, "0.6.1")
 	})
-	r.Do("fleet/I10-rollback", func() error {
+	r.Case("fleet/I10-rollback", func() error {
 		dir, err := publish("0.6.2-broken", "0.6.2", "0.6.2", releaseOpts{})
 		if err != nil {
 			return err
 		}
 		out, err := update(dir, "")
-		fmt.Fprintf(r.out, "I10: %s\n", strings.Join(strings.Fields(out), " "))
+		_, _ = fmt.Fprintf(r.out, "I10: %s\n", strings.Join(strings.Fields(out), " "))
 		if err == nil {
 			return fmt.Errorf("cbb update installed a build that never starts: %q", out)
 		}
@@ -184,12 +184,12 @@ func updates(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		}
 		return runsVersion(ctx, d, "0.6.1")
 	})
-	r.Do("fleet/I11-method", func() error {
+	r.Case("fleet/I11-method", func() error {
 		dir, err := publish("0.6.3", "0.6.3", "0.6.3", releaseOpts{})
 		if err != nil {
 			return err
 		}
-		defer Run(context.WithoutCancel(ctx), d, "cbb update -installed-by get", "")
+		defer func() { _, _ = Run(context.WithoutCancel(ctx), d, "cbb update -installed-by get", "") }()
 		if _, err := Run(ctx, d, "cbb update -installed-by docker", ""); err != nil {
 			return err
 		}

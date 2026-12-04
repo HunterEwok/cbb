@@ -11,6 +11,8 @@ import (
 // TestMain has the cbb the tests start speak English, whose texts they
 // read, whatever the language of this computer (internal/l10n).
 func TestMain(m *testing.M) {
-	os.Setenv("CBB_LANG", "en")
+	if err := os.Setenv("CBB_LANG", "en"); err != nil {
+		panic(err)
+	}
 	os.Exit(m.Run())
 }

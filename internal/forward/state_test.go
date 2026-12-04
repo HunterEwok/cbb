@@ -48,7 +48,7 @@ func withVersion(p *shown, version uint64) *shown {
 }
 
 func nth(i int) netip.Addr {
-	return netip.AddrFrom4([4]byte{byte(10 + i>>18), byte(i >> 10), byte(i>>8) & 3, 1})
+	return netip.AddrFrom4([4]byte{byte(10 + i>>18), byte(i >> 10), byte(i>>8) & 3, 1}) //nolint:gosec // G115: test addresses: each byte takes its bits on purpose
 }
 
 // TestVersionsKeepsGroupsAgainstNewTags checks that registrations with new

@@ -32,20 +32,20 @@ var (
 // group.
 func Check(ctx context.Context, r *Report, devices []*Device) {
 	for _, d := range devices {
-		r.Do("check/"+d.Name+"/reach", func() error {
+		r.Case("check/"+d.Name+"/reach", func() error {
 			_, err := Run(ctx, d, "exit 0", "")
 			return err
 		})
-		r.Do("check/"+d.Name+"/clock", func() error { return checkClock(ctx, d) })
-		r.Do("check/"+d.Name+"/version", func() error {
+		r.Case("check/"+d.Name+"/clock", func() error { return checkClock(ctx, d) })
+		r.Case("check/"+d.Name+"/version", func() error {
 			out, err := Run(ctx, d, cbbCmd(d)+" version", "")
 			if err != nil {
 				return fmt.Errorf("%s is not installed or does not run: %w", cbbCmd(d), err)
 			}
-			fmt.Fprintf(r.out, "     %s: %s\n", d.Name, strings.TrimSpace(out))
+			_, _ = fmt.Fprintf(r.out, "     %s: %s\n", d.Name, strings.TrimSpace(out))
 			return nil
 		})
-		r.Do("check/"+d.Name+"/group", func() error {
+		r.Case("check/"+d.Name+"/group", func() error {
 			g, err := groupOf(ctx, d)
 			if err != nil {
 				return err
@@ -53,7 +53,7 @@ func Check(ctx context.Context, r *Report, devices []*Device) {
 			if g == "" {
 				g = "none"
 			}
-			fmt.Fprintf(r.out, "     %s: group %s\n", d.Name, g)
+			_, _ = fmt.Fprintf(r.out, "     %s: group %s\n", d.Name, g)
 			return nil
 		})
 	}
@@ -148,13 +148,13 @@ func formGroup(ctx context.Context, r *Report, suite string, devices []*Device) 
 		}
 	}
 	if hub == nil || (hub.OS != "linux" && hub.OS != "openwrt" && hub.OS != "freebsd" && hub.OS != "fleet") {
-		r.Do(suite+"/setup", func() error {
+		r.Case(suite+"/setup", func() error {
 			return errors.New(suite + " needs a Linux, OpenWrt or FreeBSD device with the role hub in the inventory: it makes the group with cbb new")
 		})
 		return nil
 	}
 	g := &benchGroup{suite: suite, run: runID(), hub: hub, members: []*Device{hub}}
-	fmt.Fprintf(r.out, "run %s, hub %s\n", g.run, hub.Name)
+	_, _ = fmt.Fprintf(r.out, "run %s, hub %s\n", g.run, hub.Name)
 
 	ok := true
 	for _, d := range devices {
@@ -187,7 +187,7 @@ func formGroup(ctx context.Context, r *Report, suite string, devices []*Device) 
 			}
 			if r.Do(suite+"/"+d.Name+"/peer", func() error { return peerDropIn(ctx, d, hub.Address) }) == nil {
 				g.undo = append(g.undo, func() {
-					r.Do(suite+"/"+d.Name+"/unpeer", func() error { return peerDropIn(context.WithoutCancel(ctx), d, "") })
+					r.Case(suite+"/"+d.Name+"/unpeer", func() error { return peerDropIn(context.WithoutCancel(ctx), d, "") })
 				})
 			}
 		}
@@ -229,7 +229,7 @@ func formGroup(ctx context.Context, r *Report, suite string, devices []*Device) 
 			g.left = append(g.left, d)
 		}
 	}
-	r.Do(suite+"/group", func() error {
+	r.Case(suite+"/group", func() error {
 		var err error
 		g.tag, err = groupOf(ctx, hub)
 		if err == nil && g.tag == "" {
@@ -272,7 +272,7 @@ func atHome(devices []*Device) []*Device {
 func (g *benchGroup) end(ctx context.Context, r *Report) {
 	ctx = context.WithoutCancel(ctx)
 	for _, d := range append(g.members[1:], g.left...) {
-		r.Do(g.suite+"/"+d.Name+"/remove", func() error {
+		r.Case(g.suite+"/"+d.Name+"/remove", func() error {
 			id, err := deviceOf(ctx, d)
 			if err != nil {
 				return err
@@ -303,7 +303,7 @@ func spread(ctx context.Context, r *Report, prefix string, members []*Device, fr
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			r.Do(fmt.Sprintf("%s%s->%s", prefix, from.Name, to.Name), func() error {
+			r.Case(fmt.Sprintf("%s%s->%s", prefix, from.Name, to.Name), func() error {
 				return arrives(ctx, to, seen(text, from, to), timeout)
 			})
 		}()

@@ -48,9 +48,15 @@ func TestCommandRuns(t *testing.T) {
 	dir := t.TempDir()
 	key := filepath.Join(dir, "forward.pem")
 	groups := filepath.Join(dir, "groups")
-	os.Mkdir(groups, 0o700)
-	os.WriteFile(filepath.Join(groups, "0123456789abcdef.json"), []byte("{}"), 0o600)
-	os.WriteFile(filepath.Join(groups, "other"), []byte("kept"), 0o600)
+	if err := os.Mkdir(groups, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(groups, "0123456789abcdef.json"), []byte("{}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(groups, "other"), []byte("kept"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	t.Setenv("CBB_DEBUG", "1")
 	var stdout bytes.Buffer
 	stderr := lockedBuffer{wrote: make(chan struct{}, 1)}
@@ -67,7 +73,7 @@ func TestCommandRuns(t *testing.T) {
 		case <-stderr.wrote:
 		}
 	}
-	syscall.Kill(os.Getpid(), syscall.SIGINT)
+	_ = syscall.Kill(os.Getpid(), syscall.SIGINT)
 	if c := <-code; c != 0 {
 		t.Errorf("ended with %d: %s", c, stderr.String())
 	}
@@ -88,7 +94,9 @@ func TestCommandRefuses(t *testing.T) {
 	dir := t.TempDir()
 	key := filepath.Join(dir, "forward.pem")
 	notDir := filepath.Join(dir, "file")
-	os.WriteFile(notDir, nil, 0o600)
+	if err := os.WriteFile(notDir, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
 	for _, c := range []struct {
 		args []string
 		code int
@@ -123,7 +131,7 @@ func TestListenRefuses(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	if st := f.Stats(); st != (Stats{}) {
 		t.Errorf("a new forwarder holds %+v", st)
 	}
@@ -133,8 +141,12 @@ func TestListenRefuses(t *testing.T) {
 			t.Errorf("listened on %s", addr)
 		}
 	}
-	os.Mkdir(filepath.Join(dir, "state"), 0o700)
-	os.WriteFile(filepath.Join(dir, "state", "x"), nil, 0o600)
+	if err := os.Mkdir(filepath.Join(dir, "state"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "state", "x"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := Listen(Config{Listen: "127.0.0.1:0", Cert: cert, StateFile: filepath.Join(dir, "state")}); err == nil {
 		t.Error("took a folder for its state file")
 	}
@@ -145,8 +157,8 @@ func TestListenRefuses(t *testing.T) {
 	if udp.LocalAddr().(*net.UDPAddr).Port != tcp.Addr().(*net.TCPAddr).Port {
 		t.Errorf("UDP %v and TCP %v", udp.LocalAddr(), tcp.Addr())
 	}
-	udp.Close()
-	tcp.Close()
+	_ = udp.Close()
+	_ = tcp.Close()
 	if _, _, err := udpFirst("256.0.0.1"); err == nil {
 		t.Error("listened on no address")
 	}

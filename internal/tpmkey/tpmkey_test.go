@@ -32,7 +32,7 @@ func TestKey(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer tpm.Close()
+	defer func() { _ = tpm.Close() }()
 	k, err := tpm.NewKey()
 	if err != nil {
 		t.Fatal(err)
@@ -59,12 +59,12 @@ func TestKey(t *testing.T) {
 	// The blob loads again after the TPM is opened anew, and signs a TLS
 	// handshake.
 	blob := k.Blob()
-	tpm.Close()
+	_ = tpm.Close()
 	tpm, err = tpmkey.Open()
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer tpm.Close()
+	defer func() { _ = tpm.Close() }()
 	k, err = tpm.LoadKey(blob)
 	if err != nil {
 		t.Fatal(err)
@@ -109,7 +109,7 @@ func TestSeal(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer tpm.Close()
+	defer func() { _ = tpm.Close() }()
 	secret := bytes.Repeat([]byte{0x5a}, 32)
 	b, err := tpm.Seal(secret)
 	if err != nil {
@@ -119,7 +119,7 @@ func TestSeal(t *testing.T) {
 		t.Fatal("the blob holds the data in the clear")
 	}
 	// Another process, as after a restart, unseals it with the same TPM.
-	tpm.Close()
+	_ = tpm.Close()
 	if tpm, err = tpmkey.Open(); err != nil {
 		t.Fatal(err)
 	}
@@ -153,7 +153,7 @@ func TestOwnerPassword(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer tpm.Close()
+	defer func() { _ = tpm.Close() }()
 	k, err := tpm.NewKey()
 	if err != nil {
 		t.Fatal(err)
@@ -165,7 +165,7 @@ func TestOwnerPassword(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tpm.Close()
+	_ = tpm.Close()
 	if tpm, err = tpmkey.Open(); err != nil {
 		t.Fatal(err)
 	}
@@ -198,12 +198,12 @@ func provision(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer tr.Close()
+	defer func() { _ = tr.Close() }()
 	srk, err := tpm2.CreatePrimary{PrimaryHandle: tpm2.TPMRHOwner, InPublic: tpm2.New2B(tpm2.RSASRKTemplate)}.Execute(tr)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer tpm2.FlushContext{FlushHandle: srk.ObjectHandle}.Execute(tr)
+	defer func() { _, _ = tpm2.FlushContext{FlushHandle: srk.ObjectHandle}.Execute(tr) }()
 	if _, err := (tpm2.EvictControl{
 		Auth:             tpm2.TPMRHOwner,
 		ObjectHandle:     &tpm2.NamedHandle{Handle: srk.ObjectHandle, Name: srk.Name},

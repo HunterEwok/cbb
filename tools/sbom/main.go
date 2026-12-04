@@ -298,7 +298,7 @@ func programs(name string, data []byte) ([][]byte, error) {
 		var out [][]byte
 		for {
 			h, err := tr.Next()
-			if err == io.EOF {
+			if errors.Is(err, io.EOF) {
 				return out, nil
 			}
 			if err != nil {
@@ -328,7 +328,7 @@ func programs(name string, data []byte) ([][]byte, error) {
 				return nil, err
 			}
 			b, err := io.ReadAll(rc)
-			rc.Close()
+			_ = rc.Close()
 			if err != nil {
 				return nil, err
 			}

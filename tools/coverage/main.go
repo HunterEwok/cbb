@@ -298,9 +298,9 @@ func run(o options, stdout io.Writer) error {
 			failed = append(failed, fmt.Sprintf("%s %d/%d", g.name, g.met, g.of))
 		}
 	}
-	fmt.Fprint(stdout, text)
+	_, _ = fmt.Fprint(stdout, text)
 	for _, s := range short {
-		fmt.Fprintf(stdout, "::warning title=coverage below the target::%s\n", s)
+		_, _ = fmt.Fprintf(stdout, "::warning title=coverage below the target::%s\n", s)
 	}
 	if summary != "" {
 		f, err := os.OpenFile(summary, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
@@ -376,7 +376,7 @@ func readGoProfile(name string, blocks map[string]block) error {
 	if err != nil {
 		return err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	sc := bufio.NewScanner(f)
 	sc.Buffer(make([]byte, 64*1024), 1024*1024)
 	line := 0
@@ -518,7 +518,7 @@ func readJaCoCo(name string) (lines, branches tally, err error) {
 	if err != nil {
 		return tally{}, tally{}, err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	d := xml.NewDecoder(f)
 	d.Strict = false
 	depth := 0

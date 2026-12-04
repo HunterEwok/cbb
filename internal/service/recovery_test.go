@@ -143,7 +143,7 @@ func TestFFIPhoneChangeRoot(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		fmt.Fprintln(in, "NEWROOT "+string(b))
+		_, _ = fmt.Fprintln(in, "NEWROOT "+string(b))
 		return next("NEWROOTED ")
 	}
 	text := func(s string) map[string]any { return map[string]any{"text": s} }
@@ -190,7 +190,7 @@ func TestFFIPhoneChangeRoot(t *testing.T) {
 		t.Errorf("the new root changed the root again: %s", got)
 	}
 	// It signs as the root now.
-	fmt.Fprintln(in, `MANAGE {"action":"rename","device":"a","name":"desk"}`)
+	_, _ = fmt.Fprintln(in, `MANAGE {"action":"rename","device":"a","name":"desk"}`)
 	if got := next("MANAGED "); !strings.HasPrefix(got, `{"ok":`) {
 		t.Fatalf("renaming as the new root: %s", got)
 	}

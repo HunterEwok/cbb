@@ -38,12 +38,12 @@ func ProvisionEK(t testing.TB) []*x509.Certificate {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer tpm.Close()
+	defer func() { _ = tpm.Close() }()
 	ek, err := tpm2.CreatePrimary{PrimaryHandle: tpm2.TPMRHEndorsement, InPublic: tpm2.New2B(tpm2.ECCEKTemplate)}.Execute(tpm)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer tpm2.FlushContext{FlushHandle: ek.ObjectHandle}.Execute(tpm)
+	defer func() { _, _ = tpm2.FlushContext{FlushHandle: ek.ObjectHandle}.Execute(tpm) }()
 	pub, err := ek.OutPublic.Contents()
 	if err != nil {
 		t.Fatal(err)
@@ -85,7 +85,7 @@ func ProvisionEK(t testing.TB) []*x509.Certificate {
 			NameAlg: tpm2.TPMAlgSHA256,
 			Attributes: tpm2.TPMANV{OwnerWrite: true, OwnerRead: true, AuthRead: true, NoDA: true,
 				NT: tpm2.TPMNTOrdinary},
-			DataSize: uint16(len(cert)),
+			DataSize: uint16(len(cert)), //nolint:gosec // G115: a test certificate far below 64 KiB
 		}),
 	}).Execute(tpm); err != nil {
 		t.Fatal(err)

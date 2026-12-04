@@ -173,7 +173,7 @@ const (
 )
 
 func outer(part int, body wire.Builder) wire.Builder {
-	return wire.New().Int(poloVersion, 2).Int(poloStatus, statusOK).Sub(protowire.Number(part), body)
+	return wire.New().Int(poloVersion, 2).Int(poloStatus, statusOK).Sub(protowire.Number(part), body) //nolint:gosec // G115: protobuf field numbers of the protocol, all small
 }
 
 // hexEncoding is the six hexadecimal digits a TV shows.
@@ -201,7 +201,7 @@ func Pair(ctx context.Context, host string, c Client, name string) (*Pairing, er
 	p := &Pairing{conn: conn, r: bufio.NewReader(conn), client: c}
 	ack, err := p.step(outer(poloRequest, wire.New().Str(1, "atvremote").Str(2, name)), poloReqAck)
 	if err != nil {
-		conn.Close()
+		_ = conn.Close()
 		return nil, err
 	}
 	if ack, err := ack.Sub(poloReqAck); err == nil {
@@ -209,12 +209,12 @@ func Pair(ctx context.Context, host string, c Client, name string) (*Pairing, er
 	}
 	options := wire.New().Sub(1, hexEncoding()).Int(3, roleInput)
 	if _, err := p.step(outer(poloOptions, options), poloOptions); err != nil {
-		conn.Close()
+		_ = conn.Close()
 		return nil, err
 	}
 	config := wire.New().Sub(1, hexEncoding()).Int(2, roleInput)
 	if _, err := p.step(outer(poloConfig, config), poloConfAck); err != nil {
-		conn.Close()
+		_ = conn.Close()
 		return nil, err
 	}
 	return p, nil
@@ -226,7 +226,7 @@ var ErrCode = errors.New("that is not the code the TV shows")
 // Finish sends the code the TV shows, and returns the pin of the TV's
 // certificate for the remote to check.
 func (p *Pairing) Finish(code string) (pin []byte, err error) {
-	defer p.conn.Close()
+	defer func() { _ = p.conn.Close() }()
 	code = strings.ToLower(strings.TrimSpace(code))
 	digits, err := hex.DecodeString(code)
 	if err != nil || len(code) != codeLength {
@@ -311,8 +311,8 @@ func (p *Pairing) step(m wire.Builder, want int) (wire.Message, error) {
 }
 
 func (p *Pairing) exchange(m wire.Builder) (wire.Message, error) {
-	p.conn.SetDeadline(time.Now().Add(stepTimeout))
-	defer p.conn.SetDeadline(time.Time{})
+	_ = p.conn.SetDeadline(time.Now().Add(stepTimeout))
+	defer func() { _ = p.conn.SetDeadline(time.Time{}) }()
 	if err := wire.Write(p.conn, m); err != nil {
 		return nil, fmt.Errorf("the TV's pairing: %w", err)
 	}
@@ -327,7 +327,7 @@ func check(m wire.Message, want int) error {
 	if st := m.Int(poloStatus); st != statusOK {
 		return fmt.Errorf("the TV refused the pairing (status %d)", st)
 	}
-	if !m.Has(protowire.Number(want)) {
+	if !m.Has(protowire.Number(want)) { //nolint:gosec // G115: protobuf field numbers of the protocol, all small
 		return fmt.Errorf("the TV answered the pairing with something else than part %d", want)
 	}
 	return nil

@@ -35,14 +35,14 @@ func TestOpen(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer hold.Close()
+	defer func() { _ = hold.Close() }()
 	for wayland, want := range map[string]string{"": "X11", "wayland-none": "X11 through XWayland"} {
 		t.Setenv("WAYLAND_DISPLAY", wayland)
 		b, how, err := Open(t.Logf)
 		if err != nil {
 			t.Fatal(err)
 		}
-		b.Close()
+		_ = b.Close()
 		if how != want {
 			t.Errorf("with WAYLAND_DISPLAY=%q: %s, want %s", wayland, how, want)
 		}

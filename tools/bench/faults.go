@@ -40,7 +40,7 @@ func revertAfter(ctx context.Context, d *Device, unit string, delay time.Duratio
 		return nil, noSudo(d, err)
 	}
 	return func() {
-		Run(context.WithoutCancel(ctx), d, "sudo -n systemctl stop "+unit+".timer "+unit+".service 2>/dev/null; true", "")
+		_, _ = Run(context.WithoutCancel(ctx), d, "sudo -n systemctl stop "+unit+".timer "+unit+".service 2>/dev/null; true", "")
 	}, nil
 }
 
@@ -74,7 +74,7 @@ func lastWins(ctx context.Context, r *Report, g *benchGroup, prefix string, n in
 		time.Sleep(gap)
 	}
 	for _, d := range g.members {
-		r.Do(prefix+"last/"+d.Name, func() error { return arrives(ctx, d, seen(last, from, d), wait) })
+		r.Case(prefix+"last/"+d.Name, func() error { return arrives(ctx, d, seen(last, from, d), wait) })
 	}
 }
 
@@ -114,7 +114,7 @@ func badNetwork(ctx context.Context, r *Report, g *benchGroup, timeout time.Dura
 		return
 	}
 	lastWins(ctx, r, g, prefix, 20, 500*time.Millisecond, 6*timeout)
-	r.Do(prefix+"remove", func() error {
+	r.Case(prefix+"remove", func() error {
 		_, err := Run(context.WithoutCancel(ctx), g.hub, "sudo -n "+del, "")
 		cancel()
 		return err
@@ -149,13 +149,13 @@ func portBlocked(ctx context.Context, r *Report, g *benchGroup, timeout time.Dur
 	for i := 1; i <= 3; i++ {
 		from := others[i%len(others)]
 		last = fmt.Sprintf("cbb-bench %s E8 while %s is cut off %d", g.run, d.Name, i)
-		r.Do(fmt.Sprintf("%scopy/%d", prefix, i), func() error { return Copy(ctx, from, last) })
+		r.Case(fmt.Sprintf("%scopy/%d", prefix, i), func() error { return Copy(ctx, from, last) })
 		time.Sleep(15 * time.Second)
 	}
-	r.Do(prefix+d.Name+"/kept-out", func() error { return staysAway(ctx, d, last) })
-	r.Do(prefix+d.Name+"/open", open)
+	r.Case(prefix+d.Name+"/kept-out", func() error { return staysAway(ctx, d, last) })
+	r.Case(prefix+d.Name+"/open", open)
 	// The member's dials back off up to a minute after failures.
-	r.Do(prefix+d.Name+"/catches-up", func() error { return arrives(ctx, d, last, 90*time.Second) })
+	r.Case(prefix+d.Name+"/catches-up", func() error { return arrives(ctx, d, last, 90*time.Second) })
 }
 
 // blockPort closes a Linux member's port both ways, with a timer on the
@@ -212,7 +212,7 @@ func hungService(ctx context.Context, r *Report, g *benchGroup, timeout time.Dur
 		}
 		return
 	}
-	r.Do(prefix+d.Name+"/status-answers", func() error {
+	r.Case(prefix+d.Name+"/status-answers", func() error {
 		start := time.Now()
 		_, err := RunFor(ctx, d, cbbCmd(d)+" status", "", time.Minute)
 		took := time.Since(start)
@@ -240,7 +240,7 @@ func hungService(ctx context.Context, r *Report, g *benchGroup, timeout time.Dur
 		}
 	}
 	text := fmt.Sprintf("cbb-bench %s E11 after %s hung", g.run, d.Name)
-	r.Do(prefix+d.Name+"/cont", func() error {
+	r.Case(prefix+d.Name+"/cont", func() error {
 		_, err := Run(context.WithoutCancel(ctx), d, "sudo -n "+cont, "")
 		cancel()
 		return err
@@ -250,7 +250,7 @@ func hungService(ctx context.Context, r *Report, g *benchGroup, timeout time.Dur
 		from = g.members[len(g.members)-1]
 	}
 	if from != d && r.Do(prefix+"copy", func() error { return Copy(ctx, from, text) }) == nil {
-		r.Do(prefix+d.Name+"/catches-up", func() error { return arrives(ctx, d, seen(text, from, d), 2*timeout) })
+		r.Case(prefix+d.Name+"/catches-up", func() error { return arrives(ctx, d, seen(text, from, d), 2*timeout) })
 	}
 }
 
@@ -299,9 +299,9 @@ func stoppedService(ctx context.Context, r *Report, g *benchGroup, timeout time.
 			{"copy", cbbCmd(d) + " copy", "cbb-bench " + g.run + " U5"},
 			{"paste", cbbCmd(d) + " paste", ""},
 		} {
-			r.Do(p+c.name, func() error { return errorShown(ctx, d, errorCase{cmd: c.cmd, stdin: c.stdin, want: want}) })
+			r.Case(p+c.name, func() error { return errorShown(ctx, d, errorCase{cmd: c.cmd, stdin: c.stdin, want: want}) })
 		}
-		r.Do(p+"start", func() error {
+		r.Case(p+"start", func() error {
 			_, err := Run(context.WithoutCancel(ctx), d, start, "")
 			return err
 		})
@@ -320,7 +320,7 @@ func stoppedService(ctx context.Context, r *Report, g *benchGroup, timeout time.
 			}
 			text := fmt.Sprintf("cbb-bench %s U5 after %s started", g.run, d.Name)
 			if r.Do(p+"copy-after", func() error { return Copy(ctx, from, text) }) == nil {
-				r.Do(p+"sync", func() error { return arrives(ctx, d, seen(text, from, d), 2*timeout) })
+				r.Case(p+"sync", func() error { return arrives(ctx, d, seen(text, from, d), 2*timeout) })
 			}
 		}
 	}
@@ -351,19 +351,19 @@ func damagedState(ctx context.Context, r *Report, g *benchGroup, timeout time.Du
 	}) != nil {
 		if cancel != nil {
 			cancel()
-			Run(context.WithoutCancel(ctx), d, "sudo -n sh -c "+shellQuote(restore), "")
+			_, _ = Run(context.WithoutCancel(ctx), d, "sudo -n sh -c "+shellQuote(restore), "")
 		}
 		return
 	}
-	r.Do(p+"says", func() error {
+	r.Case(p+"says", func() error {
 		return eventually(ctx, 20*time.Second, func() error {
 			return errorShown(ctx, d, errorCase{cmd: cbbCmd(d) + " status", want: []string{"identity.json"}, detail: true})
 		})
 	})
-	r.Do(p+"copy-refused", func() error {
+	r.Case(p+"copy-refused", func() error {
 		return errorShown(ctx, d, errorCase{cmd: cbbCmd(d) + " copy", stdin: "cbb-bench " + g.run + " U7", want: []string{"identity.json", "damaged"}, detail: true})
 	})
-	r.Do(p+"restore", func() error {
+	r.Case(p+"restore", func() error {
 		_, err := Run(context.WithoutCancel(ctx), d, "sudo -n sh -c "+shellQuote(restore), "")
 		cancel()
 		return err
@@ -383,7 +383,7 @@ func damagedState(ctx context.Context, r *Report, g *benchGroup, timeout time.Du
 		}
 		text := fmt.Sprintf("cbb-bench %s U7 after the restore", g.run)
 		if r.Do(p+"copy-after", func() error { return Copy(ctx, from, text) }) == nil {
-			r.Do(p+"sync", func() error { return arrives(ctx, d, seen(text, from, d), 2*timeout) })
+			r.Case(p+"sync", func() error { return arrives(ctx, d, seen(text, from, d), 2*timeout) })
 		}
 	}
 }

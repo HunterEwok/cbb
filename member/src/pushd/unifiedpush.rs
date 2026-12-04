@@ -30,6 +30,14 @@
 //!   group a share: when one is full, the group with the most entries
 //!   loses its oldest, and no one is refused for it.
 //!
+//! With a VAPID key (`-vapid-key`, RFC 8292) every post carries
+//! `Authorization: vapid t=…, k=…`: a token signed with that key (ES256)
+//! for the endpoint's origin, valid 12 hours and made again after one, and
+//! the key's public point. A phone that registered with its distributor
+//! under the key (keys.json lists it with `use` `vapid`) gets posts only
+//! from the holder of the key; one that registered without it takes them
+//! either way.
+//!
 //! The message the phone decrypts is parts, each a kind (1 byte), a length
 //! (2 bytes, big-endian) and its bytes: kind 1 the body, kind 2 a
 //! challenge of the service (24 bytes: the value, then the hint of the
@@ -44,6 +52,8 @@ use std::time::{Duration, Instant};
 
 use aes_gcm::aead::{Aead, KeyInit, Payload};
 use aes_gcm::{Aes128Gcm, Nonce};
+use base64::Engine as _;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use hkdf::Hkdf;
 use p256::elliptic_curve::sec1::ToSec1Point;
 use rustls::pki_types::ServerName;
@@ -71,6 +81,12 @@ const TABLE_MAX: usize = 65_536;
 const ADDRESS_WAIT_MAX: Duration = Duration::from_secs(300);
 const ADDRESS_WAIT_GROUPS: usize = 3;
 const ADDRESS_WAIT_WINDOW: Duration = Duration::from_secs(600);
+/// How long a VAPID token is valid, and how long one is used (RFC 8292
+/// allows at most 24 hours).
+const VAPID_LIFE: Duration = Duration::from_secs(12 * 3600);
+const VAPID_REUSE: Duration = Duration::from_secs(3600);
+/// The origins whose tokens are kept; the table starts over when full.
+const VAPID_ORIGINS: usize = 1024;
 /// The kinds of the message's parts.
 pub const PART_BODY: u8 = 1;
 pub const PART_CHALLENGE: u8 = 2;
@@ -141,11 +157,73 @@ pub fn pick(addrs: impl IntoIterator<Item = SocketAddr>, allowed: &dyn Fn(IpAddr
 }
 
 /// The request's head for `path` on `host`, a body of `len` bytes kept for
-/// `ttl_s`.
-pub fn request(host: &str, path: &str, len: usize, ttl_s: u64) -> String {
+/// `ttl_s`, with the VAPID authorization when there is one.
+pub fn request(host: &str, path: &str, len: usize, ttl_s: u64, vapid: Option<&str>) -> String {
+    let auth = vapid.map(|v| format!("Authorization: {v}\r\n")).unwrap_or_default();
     format!(
-        "POST {path} HTTP/1.1\r\nHost: {host}\r\nContent-Type: application/octet-stream\r\nContent-Encoding: aes128gcm\r\nContent-Length: {len}\r\nTTL: {ttl_s}\r\nUrgency: high\r\nConnection: close\r\n\r\n"
+        "POST {path} HTTP/1.1\r\nHost: {host}\r\n{auth}Content-Type: application/octet-stream\r\nContent-Encoding: aes128gcm\r\nContent-Length: {len}\r\nTTL: {ttl_s}\r\nUrgency: high\r\nConnection: close\r\n\r\n"
     )
+}
+
+/// The service's VAPID key (RFC 8292) and the tokens made with it, by
+/// origin.
+pub struct Vapid {
+    key: p256::ecdsa::SigningKey,
+    /// The public point, uncompressed, in base64url: the `k` of the header.
+    public: String,
+    /// The `sub` of the tokens: how the distributor reaches the service's
+    /// operator.
+    subject: String,
+    tokens: Mutex<std::collections::HashMap<String, (String, Instant)>>,
+}
+
+impl Vapid {
+    /// The key from a PKCS #8 P-256 key in PEM, and the contact (an
+    /// `https:` or `mailto:` URL).
+    pub fn from_pem(pem: &str, subject: &str) -> crate::error::Result<Vapid> {
+        use crate::error::Error;
+        let b64: String = pem.lines().filter(|l| !l.starts_with("-----")).map(str::trim).collect();
+        let der = base64::engine::general_purpose::STANDARD
+            .decode(b64)
+            .map_err(|_| Error::msg("the VAPID key is not a PEM file"))?;
+        let key = cbb_core::identity::signing_key(&der).map_err(|_| Error::msg("the VAPID key is not a P-256 key"))?;
+        let ok = (subject.starts_with("https://") || subject.starts_with("mailto:"))
+            && subject.len() <= 256
+            && subject.bytes().all(|b| b.is_ascii_graphic() && b != b'"' && b != b'\\');
+        if !ok {
+            return Err(Error::msg("the VAPID contact is an https: or mailto: URL"));
+        }
+        let public = URL_SAFE_NO_PAD.encode(p256::PublicKey::from(key.verifying_key()).to_sec1_point(false).as_bytes());
+        Ok(Vapid { key, public, subject: subject.into(), tokens: Mutex::new(Default::default()) })
+    }
+
+    /// A token for `aud` (the endpoint's origin) that expires at `exp`
+    /// (seconds).
+    pub fn token(&self, aud: &str, exp: u64) -> String {
+        use p256::ecdsa::{Signature, signature::Signer};
+        let head = URL_SAFE_NO_PAD.encode(r#"{"typ":"JWT","alg":"ES256"}"#);
+        let claims = URL_SAFE_NO_PAD.encode(format!(r#"{{"aud":"{aud}","exp":{exp},"sub":"{}"}}"#, self.subject));
+        let signing = format!("{head}.{claims}");
+        let sig: Signature = self.key.sign(signing.as_bytes());
+        format!("{signing}.{}", URL_SAFE_NO_PAD.encode(sig.to_bytes()))
+    }
+
+    /// The header's value for a post to `host`: a token kept for an hour.
+    fn authorization(&self, host: &str) -> String {
+        let aud = format!("https://{host}");
+        let mut t = self.tokens.lock().unwrap_or_else(|e| e.into_inner());
+        let fresh = t.get(&aud).filter(|(_, at)| at.elapsed() < VAPID_REUSE).map(|(tok, _)| tok.clone());
+        let tok = fresh.unwrap_or_else(|| {
+            let now = u64::try_from(crate::uptime::wall_ms() / 1000).unwrap_or(0);
+            let tok = self.token(&aud, now + VAPID_LIFE.as_secs());
+            if t.len() >= VAPID_ORIGINS {
+                t.clear();
+            }
+            t.insert(aud, (tok.clone(), Instant::now()));
+            tok
+        });
+        format!("vapid t={tok}, k={}", self.public)
+    }
 }
 
 /// What an answer's status line and head mean. No redirect is followed.
@@ -229,6 +307,7 @@ pub struct UnifiedPush {
     allowed: Box<dyn Fn(IpAddr) -> bool + Send + Sync>,
     resolve: Resolve,
     budgets: Mutex<Budgets>,
+    vapid: Option<Vapid>,
 }
 
 /// The budgets and waits, each table shared by the groups (a group's tag
@@ -330,7 +409,7 @@ fn resolve_within(resolve: &Resolve, host: &str, limit: Duration) -> Vec<SocketA
 }
 
 impl UnifiedPush {
-    pub fn new(roots: rustls::RootCertStore) -> crate::error::Result<UnifiedPush> {
+    pub fn new(roots: rustls::RootCertStore, vapid: Option<Vapid>) -> crate::error::Result<UnifiedPush> {
         use crate::error::Context;
         let cfg = ClientConfig::builder_with_provider(Arc::new(cbb_core::tls::web::provider()))
             .with_safe_default_protocol_versions()
@@ -342,6 +421,7 @@ impl UnifiedPush {
             allowed: Box::new(cbb_core::blind::card::public_ip),
             resolve: Arc::new(system_resolve),
             budgets: Mutex::new(Budgets::default()),
+            vapid,
         })
     }
 
@@ -355,6 +435,7 @@ impl UnifiedPush {
             allowed: Box::new(allowed),
             resolve: Arc::new(resolve),
             budgets: Mutex::new(Budgets::default()),
+            vapid: None,
         }
     }
 
@@ -538,7 +619,8 @@ impl Platform for UnifiedPush {
             return Outcome::NoPath;
         };
         let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
-        let head = request(&host, &path, sealed.len(), d.expires_s.saturating_sub(now).max(1));
+        let auth = self.vapid.as_ref().map(|v| v.authorization(&host));
+        let head = request(&host, &path, sealed.len(), d.expires_s.saturating_sub(now).max(1), auth.as_deref());
         match self.post(addr, &host, &head, &sealed, until) {
             Some(answer) => {
                 let o = outcome(&answer);
@@ -557,7 +639,6 @@ impl Platform for UnifiedPush {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use base64::Engine as _;
     use base64::engine::general_purpose::URL_SAFE_NO_PAD as B64;
     use p256::elliptic_curve::sec1::ToSec1Point;
     use std::net::TcpListener;
@@ -702,6 +783,55 @@ mod tests {
         }
         assert!(matches!(up.send(&with(cbb_core::push::ENV_UNIFIEDPUSH, t, 1)), Outcome::Later(_)));
         assert!(up.budget(&[2; 32], "up.example.org").is_none());
+    }
+
+    fn vapid() -> (Vapid, p256::ecdsa::VerifyingKey) {
+        let der = cbb_core::identity::new_key().unwrap();
+        let pem = format!(
+            "-----BEGIN PRIVATE KEY-----\n{}\n-----END PRIVATE KEY-----\n",
+            base64::engine::general_purpose::STANDARD.encode(&der)
+        );
+        let v = Vapid::from_pem(&pem, "https://cbb.tools").unwrap();
+        let public = *v.key.verifying_key();
+        (v, public)
+    }
+
+    /// RFC 8292: an ES256 token for the endpoint's origin, with an expiry
+    /// within a day and the contact, beside the key's public point.
+    #[test]
+    fn a_vapid_key_signs_a_token_for_the_endpoints_origin() {
+        use p256::ecdsa::{Signature, signature::Verifier};
+        let (v, public) = vapid();
+        let header = v.authorization("up.example.org:8443");
+        let (t, k) = header.strip_prefix("vapid t=").unwrap().split_once(", k=").unwrap();
+        assert_eq!(B64.decode(k).unwrap(), p256::PublicKey::from(&public).to_sec1_point(false).as_bytes());
+        let parts: Vec<&str> = t.split('.').collect();
+        assert_eq!(B64.decode(parts[0]).unwrap(), br#"{"typ":"JWT","alg":"ES256"}"#);
+        let claims: serde_json::Value = serde_json::from_slice(&B64.decode(parts[1]).unwrap()).unwrap();
+        assert_eq!(claims["aud"], "https://up.example.org:8443");
+        assert_eq!(claims["sub"], "https://cbb.tools");
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs();
+        let exp = claims["exp"].as_u64().unwrap();
+        assert!(exp > now && exp <= now + 24 * 3600, "{exp}");
+        let sig = Signature::from_slice(&B64.decode(parts[2]).unwrap()).unwrap();
+        public.verify(format!("{}.{}", parts[0], parts[1]).as_bytes(), &sig).unwrap();
+        // The same origin's token is used again; another origin has its own.
+        assert_eq!(v.authorization("up.example.org:8443"), header);
+        assert_ne!(v.authorization("ntfy.example.net"), header);
+        // The head carries it; without a key it has no Authorization.
+        let head = request("up.example.org", "/p", 10, 60, Some(&header));
+        assert!(head.contains(&format!("\r\nAuthorization: {header}\r\n")), "{head}");
+        assert!(!request("up.example.org", "/p", 10, 60, None).contains("Authorization"));
+        // A key that is not one, or a contact that is no URL, is refused.
+        assert!(Vapid::from_pem("x", "https://cbb.tools").is_err());
+        let der = cbb_core::identity::new_key().unwrap();
+        let pem = format!(
+            "-----BEGIN PRIVATE KEY-----\n{}\n-----END PRIVATE KEY-----\n",
+            base64::engine::general_purpose::STANDARD.encode(&der)
+        );
+        assert!(Vapid::from_pem(&pem, "admin").is_err());
+        assert!(Vapid::from_pem(&pem, "mailto:a\"b@example.org").is_err());
+        assert!(Vapid::from_pem(&pem, "mailto:admin@example.org").is_ok());
     }
 
     #[test]

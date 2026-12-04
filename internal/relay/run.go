@@ -121,7 +121,7 @@ func Start(bin string, cfg Config) (*Process, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer os.RemoveAll(dir) // the relay reads its keys before it listens
+	defer func() { _ = os.RemoveAll(dir) }() // the relay reads its keys before it listens
 	key := filepath.Join(dir, "relay.pem")
 	if err := cfg.Keys.Write(key); err != nil {
 		return nil, err
@@ -213,7 +213,7 @@ func Start(bin string, cfg Config) (*Process, error) {
 	}
 	if _, err := fmt.Sscanf(line[i:], "port %d", &port); err != nil {
 		p.Close()
-		return nil, fmt.Errorf("no port in %q: %v", line, err)
+		return nil, fmt.Errorf("no port in %q: %w", line, err)
 	}
 	if pin := line[strings.LastIndex(line, " ")+1:]; pin != cfg.Keys.Pin() {
 		p.Close()

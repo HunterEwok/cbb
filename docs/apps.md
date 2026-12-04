@@ -1077,6 +1077,20 @@ processors Android 10 runs on (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`); `ab
 out the folders of other processors that libraries such as JNA bring, so no store offers the app
 to a phone it cannot start on, and `apps/android/abis.sh` checks every APK and bundle for it.
 
+### Shrinking
+
+R8 shrinks the release builds of the phone and watch apps (`isMinifyEnabled`), and nothing else:
+`proguard-rules.pro` in each app turns off renaming (`-dontobfuscate`) and rewriting
+(`-dontoptimize`), so a stack trace in a bug report or in Google Play's reports reads as it is,
+with no mapping file to keep. What goes is the libraries' code the apps never call. The rules keep
+the apps' own code and the API's messages whole (the instrumented tests reach into them), and
+JNA's classes, the kit's `Library` interface, its callbacks and its structures' fields, which JNA
+finds by reflection and from native code. A debug build shrinks too with `-Pcbb.shrink`, which the
+emulator's instrumented tests and the bench's phone suite use, so they run on the code a release
+ships. That build also reads `proguard-tests.pro`, which keeps Kotlin, the coroutines and AndroidX
+whole: the test APK carries no copy of a library the app has and calls the app's, so R8 must not
+take out what only the tests call. F-Droid builds the shrunk release from the same rules and gets the same APK.
+
 ### Updates
 
 The `full` APK installed directly from a GitHub release updates itself (`ApkUpdate.kt`):

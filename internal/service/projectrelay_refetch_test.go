@@ -75,9 +75,9 @@ func newListsMirror(t *testing.T) *listsMirror {
 			http.NotFound(w, r)
 			return
 		}
-		w.Write(data)
+		_, _ = w.Write(data)
 	}))
-	m.srv.Listener.Close()
+	_ = m.srv.Listener.Close()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)

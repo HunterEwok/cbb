@@ -104,7 +104,7 @@ func Start(addr string) (*TV, error) {
 		if tv.remote, err = tls.Listen("tcp", net.JoinHostPort(host, fmt.Sprint(p-1)), cfg); err == nil {
 			break
 		}
-		tv.pair.Close()
+		_ = tv.pair.Close()
 		tv.pair = nil
 		if port != "0" {
 			return nil, err
@@ -150,7 +150,7 @@ func (tv *TV) Focus() {
 	conns := append([]*remoteConn(nil), tv.conns...)
 	tv.mu.Unlock()
 	for _, c := range conns {
-		c.send(focus())
+		_ = c.send(focus())
 	}
 }
 
@@ -184,12 +184,12 @@ func (tv *TV) Wait(t testing.TB, n int) {
 
 // Close stops the TV.
 func (tv *TV) Close() {
-	tv.pair.Close()
-	tv.remote.Close()
+	_ = tv.pair.Close()
+	_ = tv.remote.Close()
 	tv.mu.Lock()
 	defer tv.mu.Unlock()
 	for _, c := range tv.conns {
-		c.conn.Close()
+		_ = c.conn.Close()
 	}
 }
 
@@ -200,12 +200,12 @@ func (tv *TV) accept(l net.Listener, serve func(*tls.Conn) error) {
 			return
 		}
 		go func() {
-			defer c.Close()
+			defer func() { _ = c.Close() }()
 			tc := c.(*tls.Conn)
 			if err := tc.Handshake(); err != nil {
 				return
 			}
-			serve(tc)
+			_ = serve(tc) // a fake TV: a client that hangs up ends it
 		}()
 	}
 }
@@ -361,4 +361,4 @@ func read(r *bufio.Reader) (wire.Message, error) {
 	return wire.Parse(b)
 }
 
-func numberOf(part int) protowire.Number { return protowire.Number(part) }
+func numberOf(part int) protowire.Number { return protowire.Number(part) } //nolint:gosec // G115: protobuf field numbers of the protocol, all small

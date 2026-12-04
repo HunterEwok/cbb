@@ -46,7 +46,7 @@ func TestPairAndType(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer r.Close()
+	defer func() { _ = r.Close() }()
 	if err := r.Type("hello"); !errors.Is(err, androidtv.ErrNoField) {
 		t.Fatalf("Type with no text field: %v", err)
 	}

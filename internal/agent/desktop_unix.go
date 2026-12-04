@@ -39,7 +39,7 @@ func runDesktop(ctx context.Context, socket string, logf func(string, ...any)) e
 			failures, backoff = 0, firstWait
 			logf("cbb: linked the clipboard through %s", how)
 			err = connector.Run(ctx, connector.Config{Socket: socket, Board: b, Commands: true, Files: ReceivedFiles(), Logf: logf})
-			b.Close()
+			_ = b.Close()
 			if err == nil || !errors.Is(err, connector.ErrBoardGone) {
 				return nil
 			}
@@ -72,7 +72,7 @@ func lockAgent() bool {
 		return true
 	}
 	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
-		f.Close()
+		_ = f.Close()
 		return !errors.Is(err, syscall.EWOULDBLOCK)
 	}
 	agentLockFile = f // kept open, and so locked, until the process ends

@@ -52,12 +52,12 @@ func onlyCBB(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	}) != nil {
 		return
 	}
-	r.Do("fleet/W44-only-cbb", func() error {
+	r.Case("fleet/W44-only-cbb", func() error {
 		h, err := forgeHostOn(ctx, f, a.away, c)
 		if err != nil {
 			return err
 		}
-		defer a.start(context.WithoutCancel(ctx), c)
+		defer func() { _ = a.start(context.WithoutCancel(ctx), c) }()
 		if err := a.in.reach(ctx, h); err != nil {
 			return err
 		}
@@ -92,11 +92,11 @@ func onlyCBB(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		}
 		// The stand-in answers what does reach it.
 		if out, err := Run(ctx, h, "timeout 5 bash -c 'cat </dev/tcp/"+outsidePublic+"/7000' || true", ""); err != nil || !strings.Contains(out, "the internet") {
-			errs = append(errs, fmt.Errorf("the stand-in for the internet does not answer a direct stream: %q, %v", out, err))
+			errs = append(errs, fmt.Errorf("the stand-in for the internet does not answer a direct stream: %q, %w", out, err))
 		}
 		return errors.Join(errs...)
 	})
-	r.Do(p+"back", func() error {
+	r.Case(p+"back", func() error {
 		if err := connected(ctx, c, 3*time.Minute); err != nil {
 			return err
 		}
@@ -146,7 +146,7 @@ func hubOverVLESS(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 	}
 	subnet, err := docker(ctx, "network", "inspect", "-f", "{{(index .IPAM.Config 0).Subnet}}", hub.Network)
 	if err != nil {
-		r.Do(p+"block", func() error { return err })
+		r.Case(p+"block", func() error { return err })
 		return
 	}
 	rules := []string{
@@ -155,10 +155,10 @@ func hubOverVLESS(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 	}
 	defer func() {
 		for _, rule := range rules {
-			Run(context.WithoutCancel(ctx), a.in.router, "iptables -t mangle -D PREROUTING "+rule, "")
+			_, _ = Run(context.WithoutCancel(ctx), a.in.router, "iptables -t mangle -D PREROUTING "+rule, "")
 		}
 	}()
-	r.Do("fleet/W45-hub-vless", func() error {
+	r.Case("fleet/W45-hub-vless", func() error {
 		for _, rule := range rules {
 			if _, err := Run(ctx, a.in.router, "iptables -t mangle -I PREROUTING "+rule, ""); err != nil {
 				return err
@@ -272,10 +272,10 @@ func hubOverXHTTP(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 	}
 	defer func() {
 		for _, rule := range rules {
-			Run(context.WithoutCancel(ctx), a.in.router, "iptables -t mangle -D PREROUTING "+rule, "")
+			_, _ = Run(context.WithoutCancel(ctx), a.in.router, "iptables -t mangle -D PREROUTING "+rule, "")
 		}
 	}()
-	r.Do("fleet/W46-xhttp", func() error {
+	r.Case("fleet/W46-xhttp", func() error {
 		for _, rule := range rules {
 			if _, err := Run(ctx, a.in.router, "iptables -t mangle -I PREROUTING "+rule, ""); err != nil {
 				return err
@@ -310,7 +310,7 @@ func hubOverXHTTP(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 		}
 		hits, err := Run(ctx, a.fwd, "cat "+xhttpHits, "")
 		if err != nil || strings.TrimSpace(hits) == "" || strings.TrimSpace(hits) == "0" {
-			return fmt.Errorf("the web server passed no request to the forwarder: %q, %v", strings.TrimSpace(hits), err)
+			return fmt.Errorf("the web server passed no request to the forwarder: %q, %w", strings.TrimSpace(hits), err)
 		}
 		out, err := Run(ctx, c, "curl -sk --max-time 10 --resolve "+xhttpName+":443:"+fwdPublic+" https://"+xhttpName+"/", "")
 		if err == nil && !strings.Contains(out, "cbb-bench borrowed site") {
@@ -318,7 +318,7 @@ func hubOverXHTTP(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 		}
 		return err
 	})
-	r.Do("fleet/W47-mirror", func() error {
+	r.Case("fleet/W47-mirror", func() error {
 		// cbb update on the client away asks the mirror only inside VLESS,
 		// through the forwarder, whose server has the mirror; the
 		// stand-in's TLS is checked on the way, and it serves no release,

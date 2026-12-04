@@ -114,8 +114,8 @@ func Envelopes(sign func() (File, error), large bool) ([]Envelope, error) {
 	env("with an ES256 signature of 16384 bytes by the listed half after the pair", `{"body":"`+body+`","sigs":[`+both+`,`+long(16384)+`]}`, false)
 	// The ES256 signature's DER in other forms of the same numbers.
 	der := func(r, s []byte) []byte {
-		out := []byte{0x30, byte(4 + len(r) + len(s)), 0x02, byte(len(r))}
-		out = append(append(out, r...), 0x02, byte(len(s)))
+		out := []byte{0x30, byte(4 + len(r) + len(s)), 0x02, byte(len(r))} //nolint:gosec // G115: the halves of a P-256 signature are at most 33 bytes each
+		out = append(append(out, r...), 0x02, byte(len(s)))                //nolint:gosec // G115: the halves of a P-256 signature are at most 33 bytes each
 		return append(out, s...)
 	}
 	// The count of signatures, base64 in its one form, the one S.

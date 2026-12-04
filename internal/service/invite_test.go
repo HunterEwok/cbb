@@ -33,8 +33,8 @@ func inviteHubFor(t *testing.T, h *hub, pi *testService, kind string) (inv *cont
 	t.Helper()
 	makeHub(t, h, pi)
 	inv = pi.dial(t)
-	t.Cleanup(func() { inv.Close() })
-	inv.SetDeadline(time.Now().Add(60 * time.Second))
+	t.Cleanup(func() { _ = inv.Close() })
+	_ = inv.SetDeadline(time.Now().Add(60 * time.Second))
 	m, err := inv.Do(&control.Message{Header: control.Header{Op: control.OpInvite, Kind: kind, Expires: 600}})
 	if err != nil {
 		t.Fatal(err)
@@ -68,7 +68,7 @@ func joinInvitation(t *testing.T, text string) []byte {
 func makeHub(t *testing.T, h *hub, pi *testService) {
 	t.Helper()
 	c, _ := openWindow(t, pi) // creates the group
-	c.Close()
+	_ = c.Close()
 	if _, err := pi.do(t, control.Header{Op: control.OpInvite}, ""); err == nil || !strings.Contains(err.Error(), "hub") {
 		t.Errorf("an invitation from a member that is not the hub: %v", err)
 	}
@@ -109,7 +109,7 @@ func TestInviteApp(t *testing.T) {
 	}
 	ended := make(chan error, 1)
 	go func() { ended <- cmd.Wait() }()
-	t.Cleanup(func() { cmd.Process.Kill() })
+	t.Cleanup(func() { _ = cmd.Process.Kill() })
 	type appState struct {
 		Invite  string `json:"invite"`
 		Expires int64  `json:"expires"`
@@ -123,7 +123,7 @@ func TestInviteApp(t *testing.T) {
 	read := func() appState {
 		var a appState
 		data, _ := os.ReadFile(state)
-		json.Unmarshal(data, &a)
+		_ = json.Unmarshal(data, &a)
 		return a
 	}
 	waitUpTo(t, 60*time.Second, "cbb writes the invitation", func() bool { return read().Invite != "" })
@@ -132,8 +132,8 @@ func TestInviteApp(t *testing.T) {
 	}
 
 	j := deck.dial(t)
-	defer j.Close()
-	j.SetDeadline(time.Now().Add(90 * time.Second))
+	defer func() { _ = j.Close() }()
+	_ = j.SetDeadline(time.Now().Add(90 * time.Second))
 	m, err := j.Do(&control.Message{Header: control.Header{Op: control.OpJoin, Invite: read().Invite, Consent: true}})
 	if err != nil || m.Fingerprint == "" {
 		t.Fatalf("join: %+v, %v", m, err)
@@ -178,8 +178,8 @@ func TestInvite(t *testing.T) {
 		t.Errorf("a join with an invitation without consent: %v", err)
 	}
 	j := deck.dial(t)
-	defer j.Close()
-	j.SetDeadline(time.Now().Add(60 * time.Second))
+	defer func() { _ = j.Close() }()
+	_ = j.SetDeadline(time.Now().Add(60 * time.Second))
 	m, err := j.Do(&control.Message{Header: control.Header{Op: control.OpJoin, Invite: text, Consent: true}})
 	if err != nil || m.Fingerprint == "" {
 		t.Fatalf("join: %+v, %v", m, err)
@@ -220,8 +220,8 @@ func TestInvite(t *testing.T) {
 	other := startService(t, &h, "other")
 	join := func() error {
 		o := other.dial(t)
-		defer o.Close()
-		o.SetDeadline(time.Now().Add(60 * time.Second))
+		defer func() { _ = o.Close() }()
+		_ = o.SetDeadline(time.Now().Add(60 * time.Second))
 		if _, err := o.Do(&control.Message{Header: control.Header{Op: control.OpJoin, Invite: text, Consent: true}}); err != nil {
 			t.Fatal(err) // the fingerprint, before it tries
 		}
@@ -252,8 +252,8 @@ func TestInviteDeclined(t *testing.T) {
 	inv, text := inviteHub(t, &h, pi)
 
 	j := stranger.dial(t)
-	defer j.Close()
-	j.SetDeadline(time.Now().Add(60 * time.Second))
+	defer func() { _ = j.Close() }()
+	_ = j.SetDeadline(time.Now().Add(60 * time.Second))
 	if _, err := j.Do(&control.Message{Header: control.Header{Op: control.OpJoin, Invite: text, Consent: true}}); err != nil {
 		t.Fatal(err)
 	}
@@ -314,18 +314,18 @@ func TestInviteThroughHub(t *testing.T) {
 	var m *control.Message
 	waitFor(t, "an invitation through the pi", func() bool {
 		inv = desk.dial(t)
-		inv.SetDeadline(time.Now().Add(90 * time.Second))
+		_ = inv.SetDeadline(time.Now().Add(90 * time.Second))
 		var err error
 		m, err = inv.Do(&control.Message{Header: control.Header{Op: control.OpInvite, Expires: 600}})
 		if err != nil {
-			inv.Close()
+			_ = inv.Close()
 			if !strings.Contains(err.Error(), "hub") && !strings.Contains(err.Error(), "not running") {
 				t.Fatalf("invite on the desk: %v", err)
 			}
 		}
 		return err == nil
 	})
-	defer inv.Close()
+	defer func() { _ = inv.Close() }()
 	if raw := joinInvitation(t, m.Invite); !bytes.Contains(raw, []byte(fmt.Sprintf("127.0.0.1:%d", port))) {
 		t.Errorf("the invitation through the pi names not its endpoint: %x", raw)
 	}
@@ -334,8 +334,8 @@ func TestInviteThroughHub(t *testing.T) {
 	}
 
 	j := deck.dial(t)
-	defer j.Close()
-	j.SetDeadline(time.Now().Add(90 * time.Second))
+	defer func() { _ = j.Close() }()
+	_ = j.SetDeadline(time.Now().Add(90 * time.Second))
 	fp, err := j.Do(&control.Message{Header: control.Header{Op: control.OpJoin, Invite: m.Invite, Consent: true}})
 	if err != nil || fp.Fingerprint == "" {
 		t.Fatalf("join: %+v, %v", fp, err)

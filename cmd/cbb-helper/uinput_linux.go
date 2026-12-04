@@ -23,18 +23,18 @@ import (
 // (internal/uinput).
 func runUinput(ctx context.Context, stderr io.Writer) int {
 	fail := func(err error) int {
-		fmt.Fprintln(stderr, "cbb:", err)
+		_, _ = fmt.Fprintln(stderr, "cbb:", err)
 		return 1
 	}
 	if os.Geteuid() != 0 {
 		return fail(errors.New("the uinput helper runs as root, from the cbb-uinput unit"))
 	}
-	logf := func(format string, args ...any) { fmt.Fprintf(stderr, format+"\n", args...) }
+	logf := func(format string, args ...any) { _, _ = fmt.Fprintf(stderr, format+"\n", args...) }
 	kbd, err := uinput.Open(uinput.Device, "CBB remote paste")
 	if err != nil {
 		return fail(fmt.Errorf("%w (is the uinput module loaded?)", err))
 	}
-	defer kbd.Close()
+	defer func() { _ = kbd.Close() }()
 	// The desktop connectors reach the helper as they reach the service:
 	// through the group of the service's control socket.
 	fi, err := os.Stat(control.SocketPath())
@@ -45,12 +45,12 @@ func runUinput(ctx context.Context, stderr io.Writer) int {
 	if err := os.MkdirAll(filepath.Dir(uinput.Socket), 0o755); err != nil {
 		return fail(err)
 	}
-	os.Remove(uinput.Socket)
+	_ = os.Remove(uinput.Socket)
 	ln, err := net.ListenUnix("unix", &net.UnixAddr{Name: uinput.Socket, Net: "unix"})
 	if err != nil {
 		return fail(err)
 	}
-	defer os.Remove(uinput.Socket)
+	defer func() { _ = os.Remove(uinput.Socket) }()
 	// The helper presses the keys only for a remote paste that the service
 	// handed to the session on the screen, by the caller's credentials and
 	// the service's grant.

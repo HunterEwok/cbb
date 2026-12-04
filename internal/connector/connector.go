@@ -313,12 +313,12 @@ func session(ctx context.Context, cfg Config, exp *expiry, cp *copies) error {
 	if err != nil {
 		return err
 	}
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	// Closing the connection on cancel must cover the watch request too: a
 	// service that accepts but never answers would otherwise hold Run.
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	stop := context.AfterFunc(ctx, func() { c.Close() })
+	stop := context.AfterFunc(ctx, func() { _ = c.Close() })
 	defer stop()
 	watchReq := &control.Message{Header: control.Header{Op: control.OpWatch}}
 	tgt := cfg.target()

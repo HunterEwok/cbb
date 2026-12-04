@@ -35,7 +35,7 @@ func entries(args []string) error {
 	key := fs.String("key", "", "the signer: the release key or a channel key (file:, piv: or se:)")
 	in := fs.String("in", "", "the entry points to sign, a JSON object with forwarders and relays")
 	days := fs.Int("days", int(entriesLife.Hours()/24), "how many days the list is valid, at most 100")
-	fs.Parse(args)
+	_ = fs.Parse(args)
 	if *key == "" || *in == "" || fs.NArg() != 1 {
 		return errors.New("entries needs -key, -in and the branch's directory")
 	}
@@ -82,7 +82,7 @@ func entries(args []string) error {
 	if err := replaceFile(filepath.Join(dir, entriesName), f); err != nil {
 		return err
 	}
-	fmt.Fprintf(stdout, "%s %d valid until %s\n", entriesName, seq, expiry(f))
+	_, _ = fmt.Fprintf(stdout, "%s %d valid until %s\n", entriesName, seq, expiry(f))
 	return nil
 }
 
@@ -143,7 +143,7 @@ func renewEntries(from, out string, keys release.File, k release.Signer) error {
 	if err := replaceFile(filepath.Join(out, entriesName), n); err != nil {
 		return err
 	}
-	fmt.Fprintf(stdout, "%s %d valid until %s\n", entriesName, e.Seq, expiry(n))
+	_, _ = fmt.Fprintf(stdout, "%s %d valid until %s\n", entriesName, e.Seq, expiry(n))
 	return nil
 }
 
@@ -185,7 +185,7 @@ func takeEntries(dir, src string) error {
 	case err != nil:
 		return fmt.Errorf("the renewed %s: %w", entriesName, err)
 	case n.Seq <= c.Seq:
-		fmt.Fprintf(stdout, "the branch's %s %d is the newest\n", entriesName, c.Seq)
+		_, _ = fmt.Fprintf(stdout, "the branch's %s %d is the newest\n", entriesName, c.Seq)
 		return nil
 	case n.Seq > c.Seq+maxTakeStep:
 		return fmt.Errorf("the renewed %s %d is more than %d past the branch's %d", entriesName, n.Seq, maxTakeStep, c.Seq)
@@ -195,7 +195,7 @@ func takeEntries(dir, src string) error {
 	if err := writeFile(filepath.Join(dir, entriesName), f); err != nil {
 		return err
 	}
-	fmt.Fprintf(stdout, "took %s %d, valid until %s\n", entriesName, n.Seq, expiry(f))
+	_, _ = fmt.Fprintf(stdout, "took %s %d, valid until %s\n", entriesName, n.Seq, expiry(f))
 	return nil
 }
 

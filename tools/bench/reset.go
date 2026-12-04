@@ -54,7 +54,7 @@ func LoadBuild(dir string) (*Build, error) {
 				want[strings.TrimPrefix(name, "*")] = sum
 			}
 		}
-		f.Close()
+		_ = f.Close()
 	}
 	for _, e := range entries {
 		if !strings.HasSuffix(e.Name(), ".tar.gz") && !strings.HasSuffix(e.Name(), ".zip") {
@@ -82,7 +82,7 @@ func fileSum(path string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	h := sha256.New()
 	if _, err := io.Copy(h, f); err != nil {
 		return "", err
@@ -127,7 +127,7 @@ func archiveFor(d *Device, machine string) (string, error) {
 // group, without checking the installer again.
 func Reset(ctx context.Context, r *Report, devices []*Device, b *Build, quick bool) {
 	if b == nil && !quick {
-		r.Do("reset/setup", func() error { return errors.New("reset needs -build DIR with the release archives, or -quick") })
+		r.Case("reset/setup", func() error { return errors.New("reset needs -build DIR with the release archives, or -quick") })
 		return
 	}
 	var wg sync.WaitGroup
@@ -138,7 +138,7 @@ func Reset(ctx context.Context, r *Report, devices []*Device, b *Build, quick bo
 			if r.Do("reset/"+d.Name, func() error { return resetDevice(ctx, r, d, b, quick) }) != nil {
 				return
 			}
-			r.Do("reset/"+d.Name+"/no-group", func() error {
+			r.Case("reset/"+d.Name+"/no-group", func() error {
 				return eventually(ctx, 30*time.Second, func() error {
 					tag, err := groupOf(ctx, d)
 					if err == nil && tag != "" {
@@ -172,7 +172,7 @@ func resetDevice(ctx context.Context, r *Report, d *Device, b *Build, quick bool
 		if _, err := RunFor(ctx, d, "[ ! -f /usr/local/share/cbb/uninstall.sh ] || sudo -n sh /usr/local/share/cbb/uninstall.sh --purge", "", 2*time.Minute); err != nil {
 			return noSudo(d, err)
 		}
-		r.Do("reset/"+d.Name+"/L10-clean", func() error { return uninstalled(ctx, d) })
+		r.Case("reset/"+d.Name+"/L10-clean", func() error { return uninstalled(ctx, d) })
 		opt := "--express"
 		if d.Firewall == "no" {
 			opt = "--no-firewall"
@@ -208,7 +208,7 @@ func resetDevice(ctx context.Context, r *Report, d *Device, b *Build, quick bool
 		}
 		// The pasteboard agent runs in the signed-in user's session; a
 		// build without the pasteboard (no cgo) exits there at once.
-		r.Do("reset/"+d.Name+"/agent", func() error {
+		r.Case("reset/"+d.Name+"/agent", func() error {
 			return eventually(ctx, 15*time.Second, func() error {
 				out, err := Run(ctx, d, "launchctl print gui/$(id -u)/tools.cbb.agent 2>&1 | grep -m1 -E '^\\s*state = '; true", "")
 				if err == nil && !strings.Contains(out, "running") {
@@ -290,7 +290,7 @@ func resetRouterOrBSD(ctx context.Context, r *Report, d *Device, b *Build, quick
 	if _, err := RunFor(ctx, d, "[ ! -f "+u+" ] || "+rootPrefix(d)+"sh "+u+" --purge", "", 2*time.Minute); err != nil {
 		return noSudo(d, err)
 	}
-	r.Do("reset/"+d.Name+"/L10-clean", func() error { return uninstalled(ctx, d) })
+	r.Case("reset/"+d.Name+"/L10-clean", func() error { return uninstalled(ctx, d) })
 	install := "sh " + dir + "/packaging/openwrt/install.sh " + dir + "/cbb"
 	if d.OS == "freebsd" {
 		opt := "--express"
@@ -326,7 +326,7 @@ Start-Service cbb`, "", 2*time.Minute)
 if (Test-Path $u) { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $u -Purge -Details }`, "", 2*time.Minute); err != nil {
 		return err
 	}
-	r.Do("reset/"+d.Name+"/L10-clean", func() error { return uninstalledWindows(ctx, d) })
+	r.Case("reset/"+d.Name+"/L10-clean", func() error { return uninstalledWindows(ctx, d) })
 	opt := "-Express"
 	if d.Firewall == "no" {
 		opt = "-NoFirewall"
@@ -336,7 +336,7 @@ if (Test-Path $u) { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $u
 	}
 	// install.ps1 starts the agent in the session of the user signed in
 	// at the console, through a scheduled task.
-	r.Do("reset/"+d.Name+"/agent", func() error {
+	r.Case("reset/"+d.Name+"/agent", func() error {
 		return eventually(ctx, 15*time.Second, func() error {
 			out, err := Run(ctx, d, `@(Get-Process cbbw -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -ne 0 }).Count`, "")
 			if err == nil && strings.TrimSpace(out) == "0" {

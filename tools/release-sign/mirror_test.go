@@ -25,13 +25,13 @@ func (g *fakeGitHub) zxnext(tag, dot string) {
 	var tgz bytes.Buffer
 	gz := gzip.NewWriter(&tgz)
 	tw := tar.NewWriter(gz)
-	tw.WriteHeader(&tar.Header{Name: "zxnext/", Mode: 0o755, Typeflag: tar.TypeDir})
+	_ = tw.WriteHeader(&tar.Header{Name: "zxnext/", Mode: 0o755, Typeflag: tar.TypeDir})
 	for _, f := range [][2]string{{"CBB", dot}, {"CBB.OVL", "overlay"}, {"CBB.DRV", "driver"}, {"cbb", "pi"}, {"LIST", "list " + dot}} {
-		tw.WriteHeader(&tar.Header{Name: "zxnext/" + f[0], Mode: 0o644, Size: int64(len(f[1])), Typeflag: tar.TypeReg})
-		tw.Write([]byte(f[1]))
+		_ = tw.WriteHeader(&tar.Header{Name: "zxnext/" + f[0], Mode: 0o644, Size: int64(len(f[1])), Typeflag: tar.TypeReg})
+		_, _ = tw.Write([]byte(f[1]))
 	}
-	tw.Close()
-	gz.Close()
+	_ = tw.Close()
+	_ = gz.Close()
 	d := g.release(tag)
 	write(g.t, filepath.Join(d, zxnextArchive), tgz.Bytes())
 	var sums strings.Builder
@@ -114,18 +114,18 @@ func TestMirror(t *testing.T) {
 	pub("-version", "0.6.0")
 	g.draft("v0.6.1")
 	pub("-version", "0.6.1", "-min-from", "0.6.0")
-	os.RemoveAll(filepath.Join(out, "v0.6.0"))
+	_ = os.RemoveAll(filepath.Join(out, "v0.6.0"))
 	if got := run(); !strings.Contains(got, "names 0.6.1") {
 		t.Errorf("mirror printed %q", got)
 	}
 	for _, v := range []string{"v0.6.0", "v0.6.1"} {
 		d := t.TempDir()
 		for _, name := range []string{"keys.json", "stable.json"} {
-			copyFile(filepath.Join(out, name), filepath.Join(d, name))
+			_ = copyFile(filepath.Join(out, name), filepath.Join(d, name))
 		}
 		entries, _ := os.ReadDir(filepath.Join(out, v))
 		for _, e := range entries {
-			copyFile(filepath.Join(out, v, e.Name()), filepath.Join(d, e.Name()))
+			_ = copyFile(filepath.Join(out, v, e.Name()), filepath.Join(d, e.Name()))
 		}
 		if v == "v0.6.1" {
 			call(t, verify, d)
@@ -146,12 +146,12 @@ func TestMirror(t *testing.T) {
 	zj := filepath.Join(out, "v0.6.0", zxnextName)
 	good := must(os.ReadFile(zj))
 	other := filepath.Join(out, "v0.6.0-rc.1", zxnextName)
-	copyFile(other, zj)
+	_ = copyFile(other, zj)
 	run()
 	if _, err := os.Stat(filepath.Join(zx, zxnextSigned)); err == nil {
 		t.Error("SIGNED holds a list of other files")
 	}
-	os.Remove(zj)
+	_ = os.Remove(zj)
 	run()
 	if _, err := os.Stat(filepath.Join(zx, zxnextSigned)); err == nil {
 		t.Error("SIGNED without a zxnext.json")
@@ -196,10 +196,10 @@ func TestReadZXNextRefusesOtherPaths(t *testing.T) {
 		var tgz bytes.Buffer
 		gz := gzip.NewWriter(&tgz)
 		tw := tar.NewWriter(gz)
-		tw.WriteHeader(&tar.Header{Name: name, Mode: 0o644, Size: 1, Typeflag: tar.TypeReg})
-		tw.Write([]byte("x"))
-		tw.Close()
-		gz.Close()
+		_ = tw.WriteHeader(&tar.Header{Name: name, Mode: 0o644, Size: 1, Typeflag: tar.TypeReg})
+		_, _ = tw.Write([]byte("x"))
+		_ = tw.Close()
+		_ = gz.Close()
 		p := write(t, filepath.Join(t.TempDir(), zxnextArchive), tgz.Bytes())
 		if _, err := readZXNext(p); err == nil {
 			t.Errorf("read %s", name)

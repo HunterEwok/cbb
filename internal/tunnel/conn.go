@@ -29,7 +29,7 @@ func (c *addrConn) RemoteAddr() net.Addr { return c.remote }
 func withAddrs(c net.Conn) (net.Conn, error) {
 	local, remote := c.LocalAddr(), c.RemoteAddr()
 	if local == nil || remote == nil {
-		c.Close()
+		_ = c.Close()
 		return nil, errNotConnected
 	}
 	return &addrConn{Conn: c, local: local, remote: remote}, nil

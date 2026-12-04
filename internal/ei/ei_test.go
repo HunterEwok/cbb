@@ -37,7 +37,7 @@ func (f *fakeEIS) send(id uint64, op uint32, a ...[]byte) {
 
 func (f *fakeEIS) recv() msg {
 	f.t.Helper()
-	f.c.SetReadDeadline(time.Now().Add(5 * time.Second))
+	_ = f.c.SetReadDeadline(time.Now().Add(5 * time.Second))
 	h := make([]byte, 16)
 	if _, err := ioReadFull(f.c, h); err != nil {
 		f.t.Fatal(err)
@@ -78,11 +78,11 @@ func TestKeyboard(t *testing.T) {
 	}
 	sf := os.NewFile(uintptr(fds[1]), "server")
 	sc, err := net.FileConn(sf)
-	sf.Close()
+	_ = sf.Close()
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer sc.Close()
+	defer func() { _ = sc.Close() }()
 	f := &fakeEIS{t: t, c: sc.(*net.UnixConn)}
 
 	const (
@@ -138,7 +138,7 @@ func TestKeyboard(t *testing.T) {
 	case err := <-errc:
 		t.Fatal(err)
 	}
-	defer k.Close()
+	defer func() { _ = k.Close() }()
 	go func() {
 		errc <- k.Press([]Key{{KeyLeftShift, true}, {KeyInsert, true}, {KeyInsert, false}, {KeyLeftShift, false}})
 	}()

@@ -57,7 +57,7 @@ func NewFleet(ctx context.Context, cbb string) (*Fleet, error) {
 		return nil, err
 	}
 	if fi, err := os.Stat(abs); err != nil || fi.IsDir() {
-		return nil, fmt.Errorf("the fleet needs -cbb FILE, a static Linux cbb of the build under test: %v", err)
+		return nil, fmt.Errorf("the fleet needs -cbb FILE, a static Linux cbb of the build under test: %w", err)
 	}
 	if _, err := docker(ctx, "version", "-f", "{{.Server.Version}}"); err != nil {
 		return nil, fmt.Errorf("the fleet needs Docker on the controller (tools/bench/setup-controller.sh): %w", err)
@@ -66,7 +66,7 @@ func NewFleet(ctx context.Context, cbb string) (*Fleet, error) {
 		c := exec.CommandContext(ctx, "docker", "build", "-q", "-t", fleetImage, "-")
 		c.Stdin = strings.NewReader(fleetDockerfile)
 		if out, err := c.CombinedOutput(); err != nil {
-			return nil, fmt.Errorf("cannot build the fleet's image: %v: %s", err, out)
+			return nil, fmt.Errorf("cannot build the fleet's image: %w: %s", err, out)
 		}
 	}
 	f := &Fleet{run: "cbbfleet-" + runID()[9:], cbb: abs}
@@ -211,7 +211,7 @@ func (f *Fleet) Close(ctx context.Context) {
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
-				docker(ctx, "exec", d.Container, "sh", "-c", "pkill -TERM -x cbb; sleep 2")
+				_, _ = docker(ctx, "exec", d.Container, "sh", "-c", "pkill -TERM -x cbb; sleep 2")
 			}()
 		}
 		wg.Wait()
@@ -221,19 +221,19 @@ func (f *Fleet) Close(ctx context.Context) {
 		for _, d := range ms {
 			args = append(args, d.Container)
 		}
-		docker(ctx, args...)
+		_, _ = docker(ctx, args...)
 	}
-	docker(ctx, append([]string{"network", "rm", f.net}, f.extra...)...)
+	_, _ = docker(ctx, append([]string{"network", "rm", f.net}, f.extra...)...)
 }
 
 // cleanFleet removes what an earlier run left behind, as when the
 // controller lost its power during a run.
 func cleanFleet(ctx context.Context) {
 	if out, err := docker(ctx, "ps", "-aq", "--filter", "label=cbbbench=fleet"); err == nil && strings.TrimSpace(out) != "" {
-		docker(ctx, append([]string{"rm", "-f", "-v"}, strings.Fields(out)...)...)
+		_, _ = docker(ctx, append([]string{"rm", "-f", "-v"}, strings.Fields(out)...)...)
 	}
 	if out, err := docker(ctx, "network", "ls", "-q", "--filter", "label=cbbbench=fleet"); err == nil && strings.TrimSpace(out) != "" {
-		docker(ctx, append([]string{"network", "rm"}, strings.Fields(out)...)...)
+		_, _ = docker(ctx, append([]string{"network", "rm"}, strings.Fields(out)...)...)
 	}
 }
 

@@ -35,15 +35,17 @@ func TestAloneServiceFlags(t *testing.T) {
 	done := make(chan error, 1)
 	go func() { done <- cmd.Wait() }()
 	defer func() {
-		cmd.Process.Signal(os.Interrupt)
-		<-done
+		_ = cmd.Process.Signal(os.Interrupt)
+		if err := <-done; err != nil {
+			t.Logf("small: it ended: %v", err)
+		}
 	}()
 	waitFor(t, "the control socket at -socket", func() bool {
 		c, err := control.Dial(socket)
 		if err != nil {
 			return false
 		}
-		c.Close()
+		_ = c.Close()
 		return true
 	})
 	if _, err := os.Stat(filepath.Join(dir, "state")); err != nil {

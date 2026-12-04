@@ -50,12 +50,18 @@ const (
 	// UsePush is the key of the push service the project runs, named by
 	// its address: no signer, but the pin the members accept from it.
 	UsePush = "push"
+	// UseVapid is the key with which the push service at its name signs
+	// its posts to UnifiedPush distributors (RFC 8292): no signer of these
+	// files, but the key a phone registers with its distributor.
+	UseVapid = "vapid"
 )
 
-// IsPin reports whether keys of use u are a server's pins, which sign
-// nothing: one P-256 key each, and several under one name while a key
-// changes.
-func IsPin(u string) bool { return u == UseForwarder || u == UseRelay || u == UsePush }
+// IsPin reports whether keys of use u are a server's own keys, which sign
+// none of these files: one P-256 key each, and several under one name
+// while a key changes.
+func IsPin(u string) bool {
+	return u == UseForwarder || u == UseRelay || u == UsePush || u == UseVapid
+}
 
 const (
 	formatVersion = 1
@@ -738,6 +744,10 @@ func (k Keys) Relays(name string) [][]byte { return k.named(UseRelay, name) }
 
 // Pushes returns the keys certified as the push service at name.
 func (k Keys) Pushes(name string) [][]byte { return k.named(UsePush, name) }
+
+// Vapids returns the keys with which the push service at name signs its
+// posts to UnifiedPush distributors.
+func (k Keys) Vapids(name string) [][]byte { return k.named(UseVapid, name) }
 
 func (k Keys) named(use, name string) [][]byte {
 	var out [][]byte

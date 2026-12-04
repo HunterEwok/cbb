@@ -22,7 +22,7 @@ func dialBack(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		return
 	}
 	walled := g.members[2]
-	defer heal(ctx, walled)
+	defer func() { _ = heal(ctx, walled) }()
 	if r.Do(p+"firewall", func() error {
 		// New connections to the member port are dropped; the service is
 		// started again so that no connection from before is left.
@@ -39,13 +39,13 @@ func dialBack(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		if from != walled {
 			to = walled
 		}
-		r.Do(fmt.Sprintf("%ssyncs-%d-%s-to-%s", p, i, from.Name, to.Name), func() error {
+		r.Case(fmt.Sprintf("%ssyncs-%d-%s-to-%s", p, i, from.Name, to.Name), func() error {
 			return eventually(ctx, time.Minute, func() error {
 				return syncs(ctx, g, from, to, fmt.Sprintf("dial-back %d", i), timeout)
 			})
 		})
 	}
-	r.Do(p+"status-warns", func() error {
+	r.Case(p+"status-warns", func() error {
 		return eventually(ctx, 2*time.Minute, func() error {
 			out, err := Run(ctx, walled, "cbb status", "")
 			if err != nil {
@@ -64,7 +64,7 @@ func dialBack(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 			return nil
 		})
 	})
-	r.Do(p+"others-quiet", func() error {
+	r.Case(p+"others-quiet", func() error {
 		// Only the member behind the firewall is told.
 		out, err := Run(ctx, g.hub, "cbb status", "")
 		if err == nil && strings.Contains(out, "could not connect to this device") {
@@ -104,7 +104,7 @@ func stranger(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	for _, d := range g.members {
 		names = append(names, d.Name)
 	}
-	r.Do(p+"mdns", func() error {
+	r.Case(p+"mdns", func() error {
 		return eventually(ctx, 30*time.Second, func() error {
 			out, err := Run(ctx, browser, "cat /tmp/mdns/peers 2>/dev/null; true", "")
 			if err != nil {
@@ -133,7 +133,7 @@ func stranger(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 			return nil
 		})
 	})
-	r.Do(p+"member-port", func() error {
+	r.Case(p+"member-port", func() error {
 		for _, d := range g.members {
 			ip, err := fleetIP(ctx, d)
 			if err != nil {
@@ -148,11 +148,11 @@ func stranger(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 					return fmt.Errorf("the member port of %s shows a stranger %q:\n%s", d.Name, secret, out)
 				}
 			}
-			fmt.Fprintf(r.out, "%s's member port shows a stranger: %s\n", d.Name, strings.ReplaceAll(strings.TrimSpace(out), "\n", "; "))
+			_, _ = fmt.Fprintf(r.out, "%s's member port shows a stranger: %s\n", d.Name, strings.ReplaceAll(strings.TrimSpace(out), "\n", "; "))
 		}
 		return nil
 	})
-	r.Do(p+"still-syncs", func() error {
+	r.Case(p+"still-syncs", func() error {
 		return syncs(ctx, g, g.members[1], g.members[2], "after a stranger looked", timeout)
 	})
 }

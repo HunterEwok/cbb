@@ -28,7 +28,7 @@ func joinPaths(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 	const p = "fleet/G4-paths/"
 	g := fleetGroup(ctx, r, f, "fleet/G4-address", 2)
 	if g != nil && len(g.members) == 2 {
-		r.Do(p+"by-address", func() error {
+		r.Case(p+"by-address", func() error {
 			d, err := f.Add(ctx)
 			if err != nil {
 				return err
@@ -60,7 +60,7 @@ func joinPaths(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		}) != nil {
 			return
 		}
-		r.Do(p+name+"/refused", func() error {
+		r.Case(p+name+"/refused", func() error {
 			ds := make([]*Device, 2)
 			for i := range ds {
 				var err error
@@ -97,7 +97,7 @@ func joinPaths(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 	refusedOn("D7-public", "--subnet", "203.0.113.0/24")
 	// G4: carrier-grade NAT is not home unless the setting says so.
 	refusedOn("cgnat-off", "--subnet", "100.64.77.0/24")
-	r.Do(p+"cgnat-on", func() error {
+	r.Case(p+"cgnat-on", func() error {
 		n, err := f.Network(ctx, "--subnet", "100.64.78.0/24")
 		if err != nil {
 			return err
@@ -113,7 +113,7 @@ func joinPaths(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		r.Skip("fleet/D8-ipv6-only", "the controller's kernel has no IPv6")
 		return
 	}
-	r.Do("fleet/D8-ipv6-only", func() error {
+	r.Case("fleet/D8-ipv6-only", func() error {
 		n, err := f.Network(ctx, "--ipv6", "--ipv4=false", "--subnet", "fd00:cbb:77::/64")
 		if err != nil {
 			return err

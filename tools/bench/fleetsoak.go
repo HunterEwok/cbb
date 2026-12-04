@@ -116,7 +116,7 @@ func soak(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		}
 		return syncs(ctx, g, b, a, fmt.Sprintf("E10 after fault %d", n), 2*time.Minute)
 	}
-	r.Do(p+"run", func() error {
+	r.Case(p+"run", func() error {
 		end := start.Add(soakFor)
 		faultEvery, sampleEvery := min(soakFaultEvery, soakFor/4), min(soakSampleEvery, soakFor/12)
 		nextFault := start.Add(faultEvery)
@@ -159,7 +159,7 @@ func soak(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		}
 		return nil
 	})
-	r.Do(p+"flat", func() error {
+	r.Case(p+"flat", func() error {
 		if err := sample(); err != nil {
 			return err
 		}

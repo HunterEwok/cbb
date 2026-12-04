@@ -54,7 +54,7 @@ func LoadTerms(read func(name string) ([]byte, error)) (Terms, error) {
 	dec := json.NewDecoder(strings.NewReader(string(data)))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&file); err != nil {
-		return nil, fmt.Errorf("%s: %v", TermsFile, err)
+		return nil, fmt.Errorf("%s: %w", TermsFile, err)
 	}
 	var problems []string
 	seen := map[string]bool{}

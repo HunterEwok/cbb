@@ -47,11 +47,11 @@ func mdnsResolve(name string) error {
 	if err != nil {
 		return err
 	}
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	if _, err := c.WriteToUDP(q, &net.UDPAddr{IP: net.IPv4(224, 0, 0, 251), Port: 5353}); err != nil {
 		return err
 	}
-	c.SetReadDeadline(time.Now().Add(3 * time.Second))
+	_ = c.SetReadDeadline(time.Now().Add(3 * time.Second))
 	seen := map[string]bool{}
 	buf := make([]byte, 9000)
 	for {
@@ -92,7 +92,7 @@ func tlsPeek(host string) error {
 		fmt.Println("handshake:", err)
 		return nil
 	}
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	for _, cert := range c.ConnectionState().PeerCertificates {
 		fmt.Println("subject", cert.Subject.String())
 		for _, n := range cert.DNSNames {

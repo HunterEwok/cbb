@@ -383,37 +383,37 @@ func Coverage(w io.Writer, docs string) error {
 			needs[n] = append(needs[n], c.ID)
 		}
 	}
-	fmt.Fprintf(w, "%-4s %35s   %s\n", "", "functions", "cases")
-	fmt.Fprintf(w, "%-4s %6s %7s %6s %6s %6s   %5s %6s %5s %5s\n", "area", "all", "a case", "auto", "run", "full", "all", "auto", "run", "full")
+	_, _ = fmt.Fprintf(w, "%-4s %35s   %s\n", "", "functions", "cases")
+	_, _ = fmt.Fprintf(w, "%-4s %6s %7s %6s %6s %6s   %5s %6s %5s %5s\n", "area", "all", "a case", "auto", "run", "full", "all", "auto", "run", "full")
 	var ft, ct tally
 	for _, a := range order {
 		f, c := fa[a], ca[a]
 		ft.add(*f)
 		ct.add(*c)
-		fmt.Fprintf(w, "%-4s %6d %7d %6d %6d %6d   %5d %6d %5d %5d\n", a, f.all, f.covered, f.auto, f.run, f.full, c.all, c.auto, c.run, c.full)
+		_, _ = fmt.Fprintf(w, "%-4s %6d %7d %6d %6d %6d   %5d %6d %5d %5d\n", a, f.all, f.covered, f.auto, f.run, f.full, c.all, c.auto, c.run, c.full)
 	}
-	fmt.Fprintf(w, "%-4s %6d %7d %6d %6d %6d   %5d %6d %5d %5d\n", "all", ft.all, ft.covered, ft.auto, ft.run, ft.full, ct.all, ct.auto, ct.run, ct.full)
-	fmt.Fprintf(w, "\nfunctions with a case %.1f%%, with a case that runs by itself %.1f%%, run by the harness today %.1f%%, of them in full %.1f%%\n",
+	_, _ = fmt.Fprintf(w, "%-4s %6d %7d %6d %6d %6d   %5d %6d %5d %5d\n", "all", ft.all, ft.covered, ft.auto, ft.run, ft.full, ct.all, ct.auto, ct.run, ct.full)
+	_, _ = fmt.Fprintf(w, "\nfunctions with a case %.1f%%, with a case that runs by itself %.1f%%, run by the harness today %.1f%%, of them in full %.1f%%\n",
 		pct(ft.covered, ft.all), pct(ft.auto, ft.all), pct(ft.run, ft.all), pct(ft.full, ft.all))
-	fmt.Fprintf(w, "cases that run by themselves %.1f%%, run by the harness today %.1f%%, of them in full %.1f%%\n", pct(ct.auto, ct.all), pct(ct.run, ct.all), pct(ct.full, ct.all))
+	_, _ = fmt.Fprintf(w, "cases that run by themselves %.1f%%, run by the harness today %.1f%%, of them in full %.1f%%\n", pct(ct.auto, ct.all), pct(ct.run, ct.all), pct(ct.full, ct.all))
 	if len(partly) > 0 {
-		fmt.Fprintf(w, "\nrun in part, without (%d): %s\n", len(partly), strings.Join(partly, ", "))
+		_, _ = fmt.Fprintf(w, "\nrun in part, without (%d): %s\n", len(partly), strings.Join(partly, ", "))
 	}
 	if len(uncovered) > 0 {
-		fmt.Fprintf(w, "\nfunctions without a case:\n  %s\n", strings.Join(uncovered, "\n  "))
+		_, _ = fmt.Fprintf(w, "\nfunctions without a case:\n  %s\n", strings.Join(uncovered, "\n  "))
 	}
 	if len(person) > 0 {
-		fmt.Fprintf(w, "\nneed a person: %s\n", strings.Join(person, ", "))
+		_, _ = fmt.Fprintf(w, "\nneed a person: %s\n", strings.Join(person, ", "))
 	}
 	if len(needs) > 0 {
-		fmt.Fprintln(w, "\nwaiting for:")
+		_, _ = fmt.Fprintln(w, "\nwaiting for:")
 		var ns []string
 		for n := range needs {
 			ns = append(ns, n)
 		}
 		sort.Strings(ns)
 		for _, n := range ns {
-			fmt.Fprintf(w, "  %s: %s\n", n, strings.Join(needs[n], ", "))
+			_, _ = fmt.Fprintf(w, "  %s: %s\n", n, strings.Join(needs[n], ", "))
 		}
 	}
 	var todo []string
@@ -423,7 +423,7 @@ func Coverage(w io.Writer, docs string) error {
 		}
 	}
 	if len(todo) > 0 {
-		fmt.Fprintf(w, "\nready to automate (%d): %s\n", len(todo), strings.Join(todo, ", "))
+		_, _ = fmt.Fprintf(w, "\nready to automate (%d): %s\n", len(todo), strings.Join(todo, ", "))
 	}
 	return nil
 }
@@ -440,13 +440,13 @@ func pct(a, b int) float64 {
 func allCoverage(stdout, stderr io.Writer, docs, reportDir string) {
 	var b strings.Builder
 	if err := Coverage(&b, docs); err != nil {
-		fmt.Fprintf(stderr, "bench: coverage: %v\n", err)
+		_, _ = fmt.Fprintf(stderr, "bench: coverage: %v\n", err)
 		return
 	}
-	fmt.Fprintf(stdout, "\n%s", b.String())
+	_, _ = fmt.Fprintf(stdout, "\n%s", b.String())
 	if reportDir != "" {
 		if err := os.WriteFile(filepath.Join(reportDir, "coverage.txt"), []byte(b.String()), 0o600); err != nil {
-			fmt.Fprintf(stderr, "bench: %v\n", err)
+			_, _ = fmt.Fprintf(stderr, "bench: %v\n", err)
 		}
 	}
 }

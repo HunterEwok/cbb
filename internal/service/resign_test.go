@@ -71,7 +71,7 @@ func TestRestoredAdminSignsAgain(t *testing.T) {
 	for f, data := range backup {
 		path := filepath.Join(a.dir, f)
 		if data == nil {
-			os.Remove(path)
+			_ = os.Remove(path)
 		} else if err := os.WriteFile(path, data, 0o600); err != nil {
 			t.Fatal(err)
 		}

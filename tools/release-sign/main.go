@@ -81,7 +81,7 @@ func main() {
 	}
 	err := cmd(os.Args[2:])
 	for _, dir := range tempDirs {
-		os.RemoveAll(dir)
+		_ = os.RemoveAll(dir)
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "release-sign:", err)
@@ -127,7 +127,7 @@ func manifest(args []string) error {
 	ch := fs.String("channel", "stable", "the channel")
 	minFrom := fs.String("min-from", "", "the lowest version that may update to this one directly")
 	docker := fs.String("docker", "", "the image as NAME@sha256:DIGEST")
-	fs.Parse(args)
+	_ = fs.Parse(args)
 	if fs.NArg() != 1 {
 		return errors.New("manifest needs the directory of the release's files")
 	}
@@ -211,7 +211,7 @@ func binaries(name string, data []byte) ([]release.Binary, error) {
 		tr := tar.NewReader(gz)
 		for {
 			h, err := tr.Next()
-			if err == io.EOF {
+			if errors.Is(err, io.EOF) {
 				break
 			}
 			if err != nil {
@@ -240,7 +240,7 @@ func binaries(name string, data []byte) ([]release.Binary, error) {
 				return nil, err
 			}
 			b, err := io.ReadAll(rc)
-			rc.Close()
+			_ = rc.Close()
 			if err != nil {
 				return nil, err
 			}
@@ -287,7 +287,12 @@ func keys(args []string) error {
 		pushes = append(pushes, v)
 		return nil
 	})
-	fs.Parse(args)
+	var vapids []string
+	fs.Func("vapid", "ADDRESS=KEY.pem of the key with which the project's push service signs its posts to UnifiedPush distributors (repeatable)", func(v string) error {
+		vapids = append(vapids, v)
+		return nil
+	})
+	_ = fs.Parse(args)
 	k := release.Keys{V: 1, Type: release.TypeKeys, Seq: *seq, TimeMS: now().UnixMilli()}
 	k.ExpiresMS = k.TimeMS + int64(*days)*24*time.Hour.Milliseconds()
 	add := func(arg, use string) error {
@@ -320,6 +325,11 @@ func keys(args []string) error {
 			return err
 		}
 	}
+	for _, arg := range vapids {
+		if err := add(arg, release.UseVapid); err != nil {
+			return err
+		}
+	}
 	return writeJSON(k)
 }
 
@@ -329,7 +339,7 @@ func channel(args []string) error {
 	fs := flag.NewFlagSet("channel", flag.ExitOnError)
 	seq := fs.Uint64("seq", 0, "the sequence number, above the channel's last")
 	days := fs.Int("days", int(channelLife.Hours()/24), "days until it expires")
-	fs.Parse(args)
+	_ = fs.Parse(args)
 	if fs.NArg() != 1 {
 		return errors.New("channel needs the signed release.json")
 	}
@@ -375,7 +385,7 @@ func keyArg(arg, use string) ([]release.Key, error) {
 	}
 	if release.IsPin(use) {
 		if len(halves) != 1 || halves[release.AlgES256] == nil {
-			return nil, fmt.Errorf("%s: a forwarder's, relay's or push service's pin is one P-256 key", path)
+			return nil, fmt.Errorf("%s: a forwarder's, relay's or push service's pin, or a VAPID key, is one P-256 key", path)
 		}
 		return []release.Key{{Alg: release.AlgES256, Key: halves[release.AlgES256], Name: name, Use: use}}, nil
 	}
@@ -411,7 +421,7 @@ func readRoots(paths []string) ([]release.Key, error) {
 func sign(args []string) error {
 	fs := flag.NewFlagSet("sign", flag.ExitOnError)
 	key := fs.String("key", "", "the signer: file:KEY.pem, piv:SLOT or se:KEY")
-	fs.Parse(args)
+	_ = fs.Parse(args)
 	if fs.NArg() != 1 {
 		return errors.New("sign needs the body")
 	}
@@ -439,7 +449,7 @@ func public(args []string) error {
 	fs := flag.NewFlagSet("public", flag.ExitOnError)
 	key := fs.String("key", "", "the signer: file:KEY.pem, piv:SLOT or se:KEY")
 	name := fs.String("name", "", "the Name header, as roots.pem names a root")
-	fs.Parse(args)
+	_ = fs.Parse(args)
 	s, err := signer(*key)
 	if err != nil {
 		return err
@@ -461,7 +471,7 @@ func verify(args []string) error {
 	rootsFlag := fs.String("roots", "", "the root keys' PEM files, comma-separated; the pinned roots by default")
 	ch := fs.String("channel", "stable", "the channel")
 	pinned := fs.Bool("pinned", false, "check the release by name, without a channel file: a pre-release")
-	fs.Parse(args)
+	_ = fs.Parse(args)
 	if fs.NArg() != 1 {
 		return errors.New("verify needs the directory")
 	}
@@ -509,10 +519,10 @@ func verify(args []string) error {
 	if err := checkSums(dir, r); err != nil {
 		return err
 	}
-	fmt.Fprintf(stdout, "%s %s: %s and %d files check out\n", r.Version, r.Channel, checked, len(r.Files))
+	_, _ = fmt.Fprintf(stdout, "%s %s: %s and %d files check out\n", r.Version, r.Channel, checked, len(r.Files))
 	if r.Docker != nil {
 		// The release workflow compares it with the image ghcr.io serves.
-		fmt.Fprintf(stdout, "docker %s@%s\n", r.Docker.Image, r.Docker.Digest)
+		_, _ = fmt.Fprintf(stdout, "docker %s@%s\n", r.Docker.Image, r.Docker.Digest)
 	}
 	return nil
 }
@@ -652,7 +662,7 @@ func seHelper() (string, error) {
 		return "", err
 	}
 	if _, err := f.Write(seSwift); err != nil {
-		f.Close()
+		_ = f.Close() // the write error is the one to report
 		return "", err
 	}
 	return path, f.Close()
@@ -724,7 +734,7 @@ func drill(args []string) error {
 	fault := fs.String("fault", "", "a fault no reader takes, in keys.json or release.json, for the installers' tests: "+strings.Join(drillFaults, ", "))
 	padKeys := fs.Int("pad-keys", 0, "keys.json's body made up to this many bytes with spaces after it, for the installers' tests of the largest body")
 	envelopes := fs.String("envelopes", "", "a directory for release.json written in each way the readers must agree on (NN.json, and list: NN, whether it is taken, its name), for the installers' tests")
-	fs.Parse(args)
+	_ = fs.Parse(args)
 	if fs.NArg() != 2 {
 		return errors.New("drill needs the directory and the file for the roots")
 	}

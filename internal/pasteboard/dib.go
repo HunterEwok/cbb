@@ -64,7 +64,7 @@ func decodeDIB(dib []byte) (image.Image, error) {
 	if hs < 40 || hs > len(dib) {
 		return nil, fmt.Errorf("pasteboard: a bitmap header of %d bytes", hs)
 	}
-	w, h := int(int32(le.Uint32(dib[4:]))), int(int32(le.Uint32(dib[8:])))
+	w, h := int(int32(le.Uint32(dib[4:]))), int(int32(le.Uint32(dib[8:]))) //nolint:gosec // G115: the DIB header's signed sizes, read as the format defines; image sizes within the pixel limit
 	bpp, comp := int(le.Uint16(dib[14:])), le.Uint32(dib[16:])
 	used := int(le.Uint32(dib[32:]))
 	topDown := h < 0
@@ -190,9 +190,9 @@ func channel(v, mask uint32) uint8 {
 	n := bits.OnesCount32(mask)
 	x := (v & mask) >> shift
 	if n >= 8 {
-		return uint8(x >> (n - 8))
+		return uint8(x >> (n - 8)) //nolint:gosec // G115: the DIB header's signed sizes, read as the format defines; image sizes within the pixel limit
 	}
-	return uint8(x * 0xFF / (1<<n - 1))
+	return uint8(x * 0xFF / (1<<n - 1)) //nolint:gosec // G115: the DIB header's signed sizes, read as the format defines; image sizes within the pixel limit
 }
 
 // imageDIBV5 converts an image to the DIB of CF_DIBV5: 32 bits, bottom-up,
@@ -203,13 +203,13 @@ func imageDIBV5(img image.Image) []byte {
 	w, h := r.Dx(), r.Dy()
 	b := make([]byte, v5HeaderSize+4*w*h)
 	le.PutUint32(b, v5HeaderSize)
-	le.PutUint32(b[4:], uint32(w))
-	le.PutUint32(b[8:], uint32(h))
+	le.PutUint32(b[4:], uint32(w)) //nolint:gosec // G115: the DIB header's signed sizes, read as the format defines; image sizes within the pixel limit
+	le.PutUint32(b[8:], uint32(h)) //nolint:gosec // G115: the DIB header's signed sizes, read as the format defines; image sizes within the pixel limit
 	le.PutUint16(b[12:], 1)
 	le.PutUint16(b[14:], 32)
 	le.PutUint32(b[16:], biBitfields)
-	le.PutUint32(b[20:], uint32(4*w*h))
-	le.PutUint32(b[24:], 2835) // 72 dots an inch
+	le.PutUint32(b[20:], uint32(4*w*h)) //nolint:gosec // G115: the DIB header's signed sizes, read as the format defines; image sizes within the pixel limit
+	le.PutUint32(b[24:], 2835)          // 72 dots an inch
 	le.PutUint32(b[28:], 2835)
 	le.PutUint32(b[40:], 0x00FF0000)
 	le.PutUint32(b[44:], 0x0000FF00)

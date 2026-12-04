@@ -161,7 +161,7 @@ func Load(read func(name string) ([]byte, error)) (Source, error) {
 	}
 	var en map[string]Entry
 	if err := json.Unmarshal(data, &en); err != nil {
-		return nil, fmt.Errorf("%s/en.json: %v", Dir, err)
+		return nil, fmt.Errorf("%s/en.json: %w", Dir, err)
 	}
 	texts := map[string]map[string]string{}
 	for _, l := range Languages {
@@ -171,7 +171,7 @@ func Load(read func(name string) ([]byte, error)) (Source, error) {
 		}
 		var m map[string]string
 		if err := json.Unmarshal(data, &m); err != nil {
-			return nil, fmt.Errorf("%s/%s.json: %v", Dir, l, err)
+			return nil, fmt.Errorf("%s/%s.json: %w", Dir, l, err)
 		}
 		texts[l] = m
 	}

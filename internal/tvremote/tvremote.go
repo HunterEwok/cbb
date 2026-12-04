@@ -209,7 +209,7 @@ func Type(ctx context.Context, t TV, client *androidtv.Client, text string) erro
 		if err != nil {
 			return err
 		}
-		defer r.Close()
+		defer func() { _ = r.Close() }()
 		if err := r.WaitField(ctx, fieldWait); err != nil {
 			return err
 		}
@@ -222,7 +222,7 @@ func Type(ctx context.Context, t TV, client *androidtv.Client, text string) erro
 		if err != nil {
 			return err
 		}
-		defer r.Close()
+		defer func() { _ = r.Close() }()
 		return r.Type(text)
 	case Roku:
 		return roku.New(t.Host, Dialer().DialContext).Type(ctx, text)

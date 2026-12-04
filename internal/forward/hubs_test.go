@@ -144,7 +144,7 @@ func rawRegister(t *testing.T, f *Forwarder, pin string, cert tls.Certificate, c
 	t.Helper()
 	tc, a := rawOpen(t, f, pin, cert, claimKey, holder, auth)
 	if tc != nil {
-		tc.Close()
+		_ = tc.Close()
 	}
 	return a
 }
@@ -198,7 +198,7 @@ func rawOpen(t *testing.T, f *Forwarder, pin string, cert tls.Certificate, claim
 	}
 	ty, m, _, err := blind.ReadFrame(tc, maxSetup)
 	if err != nil || ty != tChallenge {
-		tc.Close()
+		_ = tc.Close()
 		if err == nil {
 			err = io.ErrUnexpectedEOF
 		}
@@ -207,7 +207,7 @@ func rawOpen(t *testing.T, f *Forwarder, pin string, cert tls.Certificate, claim
 	ev, _ := m.Get(2)
 	e, err := ecdh.X25519().NewPublicKey(ev.Bytes)
 	if err != nil {
-		tc.Close()
+		_ = tc.Close()
 		return nil, answer{Error: err.Error()}
 	}
 	shared, _ := holder.ECDH(e)
@@ -217,12 +217,12 @@ func rawOpen(t *testing.T, f *Forwarder, pin string, cert tls.Certificate, claim
 		auth.edit(&r)
 	}
 	if _, err := tc.Write(registerFrame(t, claimKey, r)); err != nil {
-		tc.Close()
+		_ = tc.Close()
 		return nil, answer{Error: err.Error()}
 	}
 	a, err := readAnswerFrom(tc)
 	if err != nil {
-		tc.Close()
+		_ = tc.Close()
 		return nil, answer{Error: err.Error()}
 	}
 	return tc, a

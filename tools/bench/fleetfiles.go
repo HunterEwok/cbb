@@ -65,7 +65,7 @@ func files(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 			return nil
 		})
 	}
-	r.Do("fleet/O2-tree", func() error {
+	r.Case("fleet/O2-tree", func() error {
 		// 100 files in ten folders, an empty file and folder, a link and
 		// a pipe, which stay behind.
 		mk := "rm -rf /tmp/t && mkdir -p /tmp/t/top/empty && cd /tmp/t/top && for i in $(seq 0 9); do mkdir d$i; for j in $(seq 0 9); do head -c $((i*1000+j)) /dev/urandom >d$i/f$j; done; done && : >zero && ln -s d0/f0 link && mkfifo pipe"
@@ -85,7 +85,7 @@ func files(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		_, err = Run(ctx, b, "test ! -e /tmp/o/top/link && test ! -e /tmp/o/top/pipe && test -d /tmp/o/top/empty && test -f /tmp/o/top/zero", "")
 		return err
 	})
-	r.Do("fleet/O2-names", func() error {
+	r.Case("fleet/O2-names", func() error {
 		long := strings.Repeat("x", 255)
 		mk := "rm -rf /tmp/n && mkdir -p /tmp/n/names && cd /tmp/n/names && echo 1 >CON && echo 2 >notes. && echo 3 >\"$(printf 'a\\001b')\" && echo 4 >'q?' && echo 5 >" + long
 		if _, err := Run(ctx, a, mk, ""); err != nil {
@@ -109,7 +109,7 @@ func files(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 			return nil
 		})
 	})
-	r.Do("fleet/O2-ten-thousand", func() error {
+	r.Case("fleet/O2-ten-thousand", func() error {
 		// The folder and 9 999 files are 10 000 entries.
 		if _, err := RunFor(ctx, a, "rm -rf /tmp/m && mkdir -p /tmp/m/many && cd /tmp/m/many && seq 1 9999 | xargs touch", "", time.Minute); err != nil {
 			return err
@@ -130,7 +130,7 @@ func files(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	})
 	fails(ctx, r, "fleet/O2-ten-thousand-one", a, errorCase{cmd: "touch /tmp/m/many/10000 && cbb copy /tmp/m/many", want: []string{"at most 10000 files and folders"}})
 
-	r.Do("fleet/O3-never-replaces", func() error {
+	r.Case("fleet/O3-never-replaces", func() error {
 		if _, err := Run(ctx, a, "rm -rf /tmp/s && mkdir /tmp/s && echo theirs >/tmp/s/same.txt && cbb copy /tmp/s/same.txt", ""); err != nil {
 			return err
 		}
@@ -145,7 +145,7 @@ func files(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 			return nil
 		})
 	})
-	r.Do("fleet/O3-image-and-text", func() error {
+	r.Case("fleet/O3-image-and-text", func() error {
 		if _, err := Run(ctx, a, "echo "+tinyPNG+" | base64 -d >/tmp/i.png && cbb copy -text 'the alt text' -type png /tmp/i.png", ""); err != nil {
 			return err
 		}
@@ -163,11 +163,11 @@ func files(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 			return err
 		})
 	})
-	r.Do("fleet/O3-own-saves-the-group's", func() error {
+	r.Case("fleet/O3-own-saves-the-group's", func() error {
 		if err := setMode(ctx, b, "own"); err != nil {
 			return err
 		}
-		defer shareClipboard(context.WithoutCancel(ctx), b)
+		defer func() { _ = shareClipboard(context.WithoutCancel(ctx), b) }()
 		if _, err := Run(ctx, a, "rm -rf /tmp/w && mkdir /tmp/w && echo own >/tmp/w/group.txt && cbb copy /tmp/w/group.txt", ""); err != nil {
 			return err
 		}
@@ -183,21 +183,21 @@ func files(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	fails(ctx, r, "fleet/O5-below-1MiB", a, errorCase{cmd: "cbb config max-copy 512KiB", want: []string{"max-copy must be from 1 MiB to 1 GiB"}})
 	fails(ctx, r, "fleet/O5-over-1GiB", a, errorCase{cmd: "cbb config max-copy 2GiB", want: []string{"max-copy must be from 1 MiB to 1 GiB"}})
 	fails(ctx, r, "fleet/O5-away-over-home", a, errorCase{cmd: "cbb config max-copy-away 200MiB", want: []string{"max-copy-away must be from 1 MiB to max-copy, 100 MiB"}})
-	r.Do("fleet/O5-sender's-limit", func() error {
+	r.Case("fleet/O5-sender's-limit", func() error {
 		if err := succeeds(ctx, a, "cbb config max-copy 1MiB", "", "1 MiB"); err != nil {
 			return err
 		}
-		defer Run(context.WithoutCancel(ctx), a, "cbb config max-copy 100MiB", "")
+		defer func() { _, _ = Run(context.WithoutCancel(ctx), a, "cbb config max-copy 100MiB", "") }()
 		if _, err := fileOn(ctx, a, "/tmp/two", 2); err != nil {
 			return err
 		}
 		return errorShown(ctx, a, errorCase{cmd: "cbb copy /tmp/two", want: []string{"larger than this device's limit of 1 MiB"}})
 	})
-	r.Do("fleet/O5-receiver's-limit", func() error {
+	r.Case("fleet/O5-receiver's-limit", func() error {
 		if err := succeeds(ctx, c, "cbb config max-copy 1MiB", "", "1 MiB"); err != nil {
 			return err
 		}
-		defer Run(context.WithoutCancel(ctx), c, "cbb config max-copy 100MiB", "")
+		defer func() { _, _ = Run(context.WithoutCancel(ctx), c, "cbb config max-copy 100MiB", "") }()
 		sum, err := fileOn(ctx, a, "/tmp/two", 2)
 		if err != nil {
 			return err
@@ -241,15 +241,15 @@ func commandLine(ctx context.Context, r *Report, f *Fleet) {
 		return
 	}
 	d := g.members[1]
-	r.Do(p+"version", func() error {
+	r.Case(p+"version", func() error {
 		out, err := Run(ctx, d, "cbb version", "")
 		if err == nil && !regexp.MustCompile(`^cbb \S+ .*linux/`).MatchString(out) {
 			err = fmt.Errorf("cbb version printed %q", firstLine(out))
 		}
 		return err
 	})
-	r.Do(p+"help", func() error { return succeeds(ctx, d, "cbb help", "", "Usage: cbb <command>") })
-	r.Do(p+"each-h", func() error {
+	r.Case(p+"help", func() error { return succeeds(ctx, d, "cbb help", "", "Usage: cbb <command>") })
+	r.Case(p+"each-h", func() error {
 		var errs []error
 		for _, c := range usageCommands {
 			out, err := Run(ctx, d, "cbb "+c+" -h; echo \"exit $?\"", "")
@@ -264,7 +264,7 @@ func commandLine(ctx context.Context, r *Report, f *Fleet) {
 	})
 	fails(ctx, r, p+"unknown-command", d, errorCase{cmd: "cbb frobnicate", want: []string{`unknown command "frobnicate"`}})
 	fails(ctx, r, p+"unknown-flag", d, errorCase{cmd: "cbb copy -frobnicate", want: []string{"flag provided but not defined: -frobnicate"}})
-	r.Do(p+"nothing-done", func() error {
+	r.Case(p+"nothing-done", func() error {
 		// The -h runs above removed, froze and took nothing over.
 		return listsAs(ctx, g.members, d.Name, "", false, 10*time.Second)
 	})
@@ -292,7 +292,7 @@ func freshness(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		return
 	}
 	old := "cbb-bench " + g.run + " during the drop"
-	r.Do("fleet/Y23-keeps-its-text", func() error {
+	r.Case("fleet/Y23-keeps-its-text", func() error {
 		if err := cut(ctx, c, a); err != nil {
 			return err
 		}
@@ -312,7 +312,7 @@ func freshness(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		}
 		return err
 	})
-	r.Do("fleet/Y22-drop-opens-no-window", func() error {
+	r.Case("fleet/Y22-drop-opens-no-window", func() error {
 		if err := heal(ctx, a, b, c); err != nil {
 			return err
 		}
@@ -337,7 +337,7 @@ func freshness(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		}
 		return syncs(ctx, g, a, c, "after the drop", timeout)
 	})
-	r.Do("fleet/Y21-away-opens-the-window", func() error {
+	r.Case("fleet/Y21-away-opens-the-window", func() error {
 		if err := f.stop(ctx, c); err != nil {
 			return err
 		}
@@ -351,7 +351,7 @@ func freshness(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		}
 		return arrives(ctx, c, text, 40*time.Second)
 	})
-	r.Do("fleet/Y33-secret-in-a-hello", func() error {
+	r.Case("fleet/Y33-secret-in-a-hello", func() error {
 		if err := f.stop(ctx, c); err != nil {
 			return err
 		}
@@ -376,7 +376,7 @@ func freshness(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		}
 		return err
 	})
-	r.Do("fleet/D16-new-address", func() error {
+	r.Case("fleet/D16-new-address", func() error {
 		ip, err := fleetIP(ctx, c)
 		if err != nil {
 			return err
@@ -393,9 +393,9 @@ func freshness(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 			return err
 		}
 		if now, err := fleetIP(ctx, c); err != nil || now == ip {
-			return fmt.Errorf("%s kept the address %s (%v)", c.Name, ip, err)
+			return fmt.Errorf("%s kept the address %s (%w)", c.Name, ip, err)
 		}
-		f.stop(ctx, taker)
+		_ = f.stop(ctx, taker)
 		if err := syncs(ctx, g, a, c, "to the new address", time.Minute); err != nil {
 			return err
 		}
@@ -438,7 +438,7 @@ func removedAway(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 	}) != nil {
 		return
 	}
-	r.Do("fleet/W21-key-dropped", func() error {
+	r.Case("fleet/W21-key-dropped", func() error {
 		n, err := clients()
 		if err != nil {
 			return err
@@ -454,7 +454,7 @@ func removedAway(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 			return err
 		})
 	})
-	r.Do("fleet/W21-gets-nothing", func() error {
+	r.Case("fleet/W21-gets-nothing", func() error {
 		if err := cutOff(ctx, c2, time.Minute); err != nil {
 			return err
 		}
@@ -472,7 +472,7 @@ func removedAway(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 	})
 	// S6: the removed client reaches no one: what it copies arrives
 	// nowhere, at home or away.
-	r.Do("fleet/S6-removed-reaches-no-one", func() error {
+	r.Case("fleet/S6-removed-reaches-no-one", func() error {
 		text := "cbb-bench " + a.run + " from the removed client"
 		if err := Copy(ctx, c2, text); err != nil {
 			return err
@@ -490,7 +490,7 @@ func removedAway(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		}
 		return nil
 	})
-	r.Do("fleet/W40-forwarder-keeps-nothing", func() error {
+	r.Case("fleet/W40-forwarder-keeps-nothing", func() error {
 		var secrets []string
 		for _, d := range a.members {
 			id, err := deviceOf(ctx, d)
@@ -555,7 +555,7 @@ func controlSocket(ctx context.Context, r *Report, f *Fleet) {
 		{"unknown", "answered: "}, {"admin", "answered: \"remove\" changes the group"}, {"short", "closed"},
 		{"idle-100", "100 open, 36 closed, status refused while open, answered after"}, {"status", "answered"},
 	} {
-		r.Do(p+c.name, func() error {
+		r.Case(p+c.name, func() error {
 			for _, l := range strings.Split(out, "\n") {
 				if rest, ok := strings.CutPrefix(l, c.name+": "); ok {
 					if !strings.HasPrefix(rest, c.want) {

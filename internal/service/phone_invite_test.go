@@ -26,7 +26,7 @@ func phoneCall(t *testing.T, next func(string) string, in io.Writer) func(op str
 		if err != nil {
 			t.Fatal(err)
 		}
-		fmt.Fprintf(in, "CALL %s\n", req)
+		_, _ = fmt.Fprintf(in, "CALL %s\n", req)
 		var ans struct {
 			OK    map[string]any `json:"ok"`
 			Error map[string]any `json:"error"`
@@ -107,14 +107,14 @@ func TestFFIInviteThroughHub(t *testing.T) {
 	// With no hub named, the phone has nowhere to open the guest tunnel;
 	// until the root's record reaches it, the phone is no admin yet.
 	waitFor(t, "the phone an admin, in a group with no hub", func() bool {
-		fmt.Fprintln(in, "INVITE 600")
+		_, _ = fmt.Fprintln(in, "INVITE 600")
 		got, failed := strings.CutPrefix(next("INVITE "), "FAILED ")
 		if !failed {
 			t.Fatalf("an invitation in a group with no hub: %q", got)
 		}
 		return !strings.Contains(got, "admin key")
 	})
-	fmt.Fprintln(in, "INVITE 600")
+	_, _ = fmt.Fprintln(in, "INVITE 600")
 	if got := next("INVITE "); !strings.HasPrefix(got, "FAILED ") || !strings.Contains(got, "hub") {
 		t.Fatalf("an invitation in a group with no hub: %q", got)
 	}
@@ -132,7 +132,7 @@ func TestFFIInviteThroughHub(t *testing.T) {
 
 	var text string
 	waitUpTo(t, 60*time.Second, "an invitation through the pi", func() bool {
-		fmt.Fprintln(in, "INVITE 600")
+		_, _ = fmt.Fprintln(in, "INVITE 600")
 		got := next("INVITE ")
 		if msg, failed := strings.CutPrefix(got, "FAILED "); failed {
 			if !strings.Contains(msg, "hub") && !strings.Contains(msg, "not running") {
@@ -151,8 +151,8 @@ func TestFFIInviteThroughHub(t *testing.T) {
 	}
 
 	j := deck.dial(t)
-	defer j.Close()
-	j.SetDeadline(time.Now().Add(90 * time.Second))
+	defer func() { _ = j.Close() }()
+	_ = j.SetDeadline(time.Now().Add(90 * time.Second))
 	fp, err := j.Do(&control.Message{Header: control.Header{Op: control.OpJoin, Invite: text, Consent: true}})
 	if err != nil || fp.Fingerprint == "" {
 		t.Fatalf("join: %+v, %v", fp, err)
@@ -160,7 +160,7 @@ func TestFFIInviteThroughHub(t *testing.T) {
 	if asked := next("INVITE JOINING "); asked != "deck "+fp.Fingerprint {
 		t.Fatalf("the phone asked about %q; the deck shows %s", asked, fp.Fingerprint)
 	}
-	fmt.Fprintln(in, "INVITE ANSWER yes "+fp.Fingerprint)
+	_, _ = fmt.Fprintln(in, "INVITE ANSWER yes "+fp.Fingerprint)
 	if done := next("INVITE DONE "); done != "deck" {
 		t.Fatalf("the invitation ended with %q", done)
 	}

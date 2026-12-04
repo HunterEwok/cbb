@@ -136,7 +136,7 @@ func captures(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	}) != nil {
 		return
 	}
-	r.Do(p+"nothing-in-clear", func() error {
+	r.Case(p+"nothing-in-clear", func() error {
 		// The canary to the hub's WireGuard port, which drops it.
 		if _, err := Run(ctx, c, "bash -c 'echo "+canary+" > /dev/udp/"+hubPublic+"/51820'", ""); err != nil {
 			return err
@@ -166,7 +166,7 @@ func captures(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		}
 		return err
 	})
-	r.Do("fleet/S2-lan", func() error {
+	r.Case("fleet/S2-lan", func() error {
 		ip, err := fleetIP(ctx, home)
 		if err != nil {
 			return err
@@ -198,7 +198,7 @@ func captures(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	})
 	failClosed(ctx, r, a, c, words)
 	awayLimit(ctx, r, a, c, timeout)
-	r.Do("fleet/S18-forwarder-keeps-nothing", func() error {
+	r.Case("fleet/S18-forwarder-keeps-nothing", func() error {
 		id, _, err := statusIDs(ctx, c)
 		if err != nil {
 			return err
@@ -237,7 +237,7 @@ func serverKeepsNothing(ctx context.Context, d *Device, dir string, keep, words 
 		}
 	}
 	if n, err := Run(ctx, d, "wc -l < "+dir+"/log", ""); err != nil || strings.TrimSpace(n) == "0" {
-		return fmt.Errorf("%s's log is empty or unreadable (%v), so a search of it proves nothing", d.Name, err)
+		return fmt.Errorf("%s's log is empty or unreadable (%w), so a search of it proves nothing", d.Name, err)
 	}
 	var hits []string
 	for _, w := range words {
@@ -262,7 +262,7 @@ func serverKeepsNothing(ctx context.Context, d *Device, dir string, keep, words 
 // router drops the blocked packets before it forwards them, so the client
 // counts what it sends itself.
 func failClosed(ctx context.Context, r *Report, a *awayGroup, c *Device, words []string) {
-	r.Do("fleet/S9-fail-closed", func() error {
+	r.Case("fleet/S9-fail-closed", func() error {
 		id, _, err := statusIDs(ctx, c)
 		if err != nil {
 			return err
@@ -278,7 +278,7 @@ func failClosed(ctx context.Context, r *Report, a *awayGroup, c *Device, words [
 		if err := a.in.block(ctx, hubPublic, "udp"); err != nil {
 			return err
 		}
-		defer a.in.unblock(ctx, hubPublic, "udp")
+		defer func() { _ = a.in.unblock(ctx, hubPublic, "udp") }()
 		if err := Copy(ctx, c, "cbb-bench "+a.run+" fail closed"); err != nil {
 			return err
 		}
@@ -315,11 +315,11 @@ func failClosed(ctx context.Context, r *Report, a *awayGroup, c *Device, words [
 // says so and it saves nothing.
 func awayLimit(ctx context.Context, r *Report, a *awayGroup, c *Device, timeout time.Duration) {
 	hub, home := a.hub, a.members[1]
-	r.Do("fleet/O10-away-limit", func() error {
+	r.Case("fleet/O10-away-limit", func() error {
 		if err := succeeds(ctx, c, "cbb config max-copy-away 2MiB", "", "2 MiB"); err != nil {
 			return err
 		}
-		defer Run(context.WithoutCancel(ctx), c, "cbb config max-copy-away 25MiB", "")
+		defer func() { _, _ = Run(context.WithoutCancel(ctx), c, "cbb config max-copy-away 25MiB", "") }()
 		sum, err := fileOn(ctx, home, "/tmp/one", 1)
 		if err != nil {
 			return err

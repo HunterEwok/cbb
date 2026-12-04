@@ -114,7 +114,7 @@ func StreamIn(ctx context.Context, d *Device, cmd, stdin string, lines func(stri
 		close(done)
 	}()
 	err := c.Run()
-	pw.Close()
+	_ = pw.Close()
 	<-done
 	if err != nil {
 		return &RunError{Device: d.Name, Cmd: cmd, Err: err, Output: all.String()}
@@ -177,7 +177,7 @@ func encodePS(s string) string {
 	u := utf16.Encode([]rune(s))
 	b := make([]byte, 2*len(u))
 	for i, r := range u {
-		b[2*i], b[2*i+1] = byte(r), byte(r>>8)
+		b[2*i], b[2*i+1] = byte(r), byte(r>>8) //nolint:gosec // G115: UTF-16 code units: each byte takes its bits on purpose
 	}
 	return base64.StdEncoding.EncodeToString(b)
 }
