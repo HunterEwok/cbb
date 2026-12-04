@@ -21,6 +21,9 @@ All notable changes to cbb are documented in this file. The format follows
   the Go code, with every finding fixed; the service, forwarder, tunnel and VLESS tests fail on
   a leaked goroutine (`goleak`); and the nightly run mutation-tests the Go readers of network
   and clipboard input with `gremlins`.
+- The push service signs its posts to UnifiedPush distributors with a VAPID key (RFC 8292,
+  `cbb-push -vapid-key`, kept encrypted by `systemd-creds`), and `keys.json` can list the key's
+  public half (`use` `vapid`, `release-sign -vapid`).
 
 ### Changed
 - On OpenWrt the installer and `cbb update` download with curl, which the install command now

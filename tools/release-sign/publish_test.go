@@ -873,3 +873,36 @@ func TestPushPins(t *testing.T) {
 		t.Errorf("after -drop keys.json lists %d push pins", len(got))
 	}
 }
+
+// TestVapidKeys: -vapid lists the push service's VAPID key, one P-256 key,
+// beside its pin and apart from it.
+func TestVapidKeys(t *testing.T) {
+	g := newFakeGitHub(t)
+	k := testKeys(t)
+	keyFlags := []string{"-root", "file:" + k.root1, "-release-key", "file:" + k.release}
+	dir := t.TempDir()
+	push, _ := p256Pub(t, dir, "push.pem")
+	vapid, vapidPin := p256Pub(t, dir, "vapid.pem")
+	g.draft("v0.6.0")
+	if _, err := keyArg("cbb.tools:8767="+k.channelPub, release.UseVapid); err == nil {
+		t.Error("took a key with two halves as a VAPID key")
+	}
+	if err := publish(append(keyFlags, "-version", "0.6.0", "-push", "cbb.tools:8767="+push, "-vapid", "cbb.tools:8767="+vapid)); err != nil {
+		t.Fatal(err)
+	}
+	var ks release.Keys
+	g.file(g.channel(), "keys.json", &ks)
+	if got := ks.Vapids("cbb.tools:8767"); len(got) != 1 {
+		t.Fatalf("keys.json lists %d VAPID keys: %+v", len(got), ks)
+	}
+	if got := ks.Pushes("cbb.tools:8767"); len(got) != 1 {
+		t.Errorf("keys.json lists %d push pins", len(got))
+	}
+	if err := renew(append(keyFlags, "-drop", vapidPin)); err != nil {
+		t.Fatal(err)
+	}
+	g.file(g.channel(), "keys.json", &ks)
+	if got := ks.Vapids("cbb.tools:8767"); len(got) != 0 {
+		t.Errorf("after -drop keys.json lists %d VAPID keys", len(got))
+	}
+}

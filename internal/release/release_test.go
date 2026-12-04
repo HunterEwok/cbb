@@ -840,6 +840,28 @@ func TestPushPins(t *testing.T) {
 	}
 }
 
+// The push service's VAPID key is listed as its pin is: two under one name
+// while it changes.
+func TestVapidKeys(t *testing.T) {
+	root, rel, v1, v2 := newSigner(t), newSigner(t), newSigner(t), newSigner(t)
+	kb := keysBody(1, nowMS-1000, 90*24*time.Hour, rel)
+	kb.Keys = append(kb.Keys, Key{Alg: AlgES256, Key: v1.spki, Name: "cbb.tools:8767", Use: UseVapid},
+		Key{Alg: AlgES256, Key: v2.spki, Name: "cbb.tools:8767", Use: UseVapid})
+	k, err := VerifyKeys(sign(t, kb, root), roots(root), time.UnixMilli(nowMS), Seen{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := k.Vapids("cbb.tools:8767"); len(got) != 2 || !bytes.Equal(got[0], v1.spki) || !bytes.Equal(got[1], v2.spki) {
+		t.Errorf("Vapids = %x", got)
+	}
+	if got := k.Pushes("cbb.tools:8767"); len(got) != 0 {
+		t.Errorf("a VAPID key taken as the push service's pin: %x", got)
+	}
+	if !IsPin(UseVapid) {
+		t.Error("IsPin")
+	}
+}
+
 func entriesBody(seq uint64, at int64, life time.Duration) Entries {
 	return Entries{V: 1, Type: TypeEntries, Seq: seq, TimeMS: at, ExpiresMS: at + life.Milliseconds(),
 		Forwarders: []EntryForwarder{{Name: "cbb.tools:8764",

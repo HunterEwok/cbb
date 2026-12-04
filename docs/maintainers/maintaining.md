@@ -1132,6 +1132,30 @@ by `root:root`, mode `0600`) and is injected via systemd credentials
 2. Replace `/etc/cbb/push/fcm.json` (mode `0600`) and run `sudo systemctl restart cbb-push`.
 3. Delete the old key in the Firebase console.
 
+### The push service's VAPID key
+
+`cbb-push` signs each post to a UnifiedPush distributor with its VAPID key (RFC 8292), so that
+an endpoint the F-Droid app registered under the key takes posts from `cbb-push` only. The key
+is a P-256 key made on `cbb.tools` and kept there encrypted by `systemd-creds` (bound to the
+host's key, and to its TPM where it has one), never in plain form on disk:
+
+```sh
+sudo sh -c 'umask 077 && openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 |
+  systemd-creds encrypt --name=vapid.pem - /etc/cbb/push/vapid.cred'
+sudo systemd-creds decrypt --name=vapid.pem /etc/cbb/push/vapid.cred - |
+  openssl pkey -pubout > vapid-public.pem
+sudo systemctl restart cbb-push
+```
+
+The app learns the public half from `keys.json`, where it is listed with `use` `vapid` and the
+service's address: copy `vapid-public.pem` to the Mac and add it at the next release with
+`release-sign publish -vapid cbb.tools:8767=vapid-public.pem` (or `release-sign renew`). Until
+`keys.json` lists it, the app registers without a VAPID key and the distributor takes posts as
+before. To change the key, list the new public half beside the old one, wait until the phones
+registered again under the new one (a `keys.json` that a 0.6.3 or older device reads must not
+list two `vapid` keys under one name, as it takes them for halves of one signer), switch the
+service to it, and drop the old one with `-drop` and its pin.
+
 ## Bug reports
 
 The apps and `cbb` seal each bug report to the robot's key, an X-Wing key pair the maintainer

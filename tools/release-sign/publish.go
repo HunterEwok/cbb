@@ -99,7 +99,8 @@ func (s *signing) flags(fs *flag.FlagSet) {
 	fs.Func("forwarder", "ADDRESS=KEY.pem of the project's forwarder (cbb.tools:8764), whose pin hubs then accept, added to keys.json (repeatable: the old and the new key while it changes)", add(release.UseForwarder))
 	fs.Func("relay", "ADDRESS=KEY.pem of the project's relay (cbb.tools:8765), whose pin its members then accept, added to keys.json (repeatable: the old and the new key while it changes)", add(release.UseRelay))
 	fs.Func("push", "ADDRESS=KEY.pem of the project's push service (cbb.tools:8767), whose pin its members then accept, added to keys.json (repeatable: the old and the new key while it changes)", add(release.UsePush))
-	fs.Func("drop", "the NAME of a key keys.json drops, lost or stolen, or a forwarder's, relay's or push service's key's pin (repeatable)", func(v string) error {
+	fs.Func("vapid", "ADDRESS=KEY.pem of the key with which the project's push service (cbb.tools:8767) signs its posts to UnifiedPush distributors, added to keys.json (repeatable: the old and the new key while it changes)", add(release.UseVapid))
+	fs.Func("drop", "the NAME of a key keys.json drops, lost or stolen, or a forwarder's, relay's or push service's key's pin, or a VAPID key's (repeatable)", func(v string) error {
 		s.drop = append(s.drop, v)
 		return nil
 	})

@@ -2882,6 +2882,13 @@ only to sign; on a server, an encrypted credential of the service that signs
   address as `name` (`cbb.tools:8767`): no pin is built in, so a group shows the service a
   face, and its members send to it, only once a `keys.json` they hold lists one
   (`release-sign -push`; [design.md](design.md), "Push").
+- **The project's push service's VAPID keys**, P-256, with `use` `vapid` and the service's
+  address as `name` (`cbb.tools:8767`). The service signs its posts to UnifiedPush
+  distributors with one (RFC 8292), so that an endpoint a phone registered under it takes posts
+  from the service only (`release-sign -vapid`).
+  Several may be listed under the name while the key changes, as the pins above; a reader of
+  0.6.3 or older takes two of one name for halves of one signer and refuses the file, so a
+  second one is listed only once those readers are past.
 
 ### The envelope
 
@@ -2904,7 +2911,7 @@ vectors in `testdata/interop/strict-files.json` (section `releases`) test each r
 
 | `type` | Signed by | Fields |
 |--------|-----------|--------|
-| `keys` (`keys.json`) | a root key | `seq` (from 1, raised with each new file), `time_ms`, `expires_ms`, `keys`: 1 to 64 of `{alg` (from 1: `1` a P-256 half, `4` an SLH-DSA-SHA2-128s half), `key` (SubjectPublicKeyInfo, DER, base64), `name` (1-64 bytes), `use` (`release` when absent, `status`, `channel`, `forwarder`, `relay` or `push`)`}`, the two halves of one key under the same `name` and `use` |
+| `keys` (`keys.json`) | a root key | `seq` (from 1, raised with each new file), `time_ms`, `expires_ms`, `keys`: 1 to 64 of `{alg` (from 1: `1` a P-256 half, `4` an SLH-DSA-SHA2-128s half), `key` (SubjectPublicKeyInfo, DER, base64), `name` (1-64 bytes), `use` (`release` when absent, `status`, `channel`, `forwarder`, `relay`, `push` or `vapid`)`}`, the two halves of one key under the same `name` and `use` |
 | `release` (`release.json`) | a release key | `version`, `channel`, `time_ms`, `min_from` (a version, optional), `files`: 1 to 256 of `{name, size, sha256, binaries?}`, `docker` (optional `{image, digest}`) |
 | `channel` (`stable.json`, ...) | a release key or a channel key | `channel`, `seq` (from 1), `time_ms`, `expires_ms`, `release` (the version), `release_sha256` (SHA-256 of that `release.json`'s body, hex) |
 | `entries` (`entries.json`) | a release key or a channel key | `seq` (from 1), `time_ms`, `expires_ms`, `forwarders`: at most 16 of `{name` (the forwarder, `host:port`, each once), `vless`: at most 8 of `{transport` (`xhttp`), `server_name` (a site's name), `port` (1 to 65535), `path` (`/` and 8 to 64 of `A-Z a-z 0-9 - _`)`}}`, `relays` (optional): at most 16 of `{name` (the relay, `host:port`, each once), `endpoints` (optional): at most 8 `host:port` where it is reached now`}` |
@@ -3541,7 +3548,7 @@ Each message's type and number, with the section that describes it, are in secti
 | Pairing errors | `wrong-code`, `closed`, `busy`, `expired`, `too-many`, `refused`, `declined`, `taken` | 6 |
 | Evidence `format` | `android-key`, `tpm`, `tpm-credential`, `tpm-activated` | 17 |
 | Release file `type` | `keys`, `release`, `channel`, `attest-status` | 16 |
-| Release key `use` | `release`, `status`, `channel`, `forwarder`, `relay`, `push` | 16 |
+| Release key `use` | `release`, `status`, `channel`, `forwarder`, `relay`, `push`, `vapid` | 16 |
 | Server credential `type` | `period`, `server`, `hubs`, `members` | 18 |
 
 ### Addresses and URIs
