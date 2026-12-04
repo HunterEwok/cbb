@@ -67,6 +67,18 @@ The maintainer follows these rules; they are written down to keep the history co
   A test removed together with what it tests, by a decision of docs/decisions.md, gets a
   line in `tools/repocheck/removed-tests.txt` in the same change: the file, the test, the
   decision and why.
+- **Exceptions.** Every place that steps around one of the repository's own checks is
+  listed in [exceptions.toml](exceptions.toml) with a reason and a review date: a test that
+  skips or is left out (`t.Skip`, `#[ignore]`, `XCTSkip`, `@Ignore`, an `assume`, with
+  where it does run), a Rust `#[allow]` or `#[expect]`, a linter turned off in place
+  (`nolint`, `lint:ignore`, `@Suppress`, `swiftlint:disable`, `shellcheck disable`, `noqa`),
+  a comment that names a workaround, an advisory that OSV-Scanner lets pass, a dependency
+  that Dependabot holds back, a git source that cargo-deny allows, and a CI step with
+  `continue-on-error`. `repocheck` fails on a place the file does not list, on an entry
+  with no reason, and on a review date that has passed; on that date the exception goes,
+  its cause is fixed, or it gets a new reason and date. Generated code and code copied from
+  other projects are not counted. `go run ./tools/repocheck -draft-exceptions` prints an
+  entry for each new place, to fill in.
 - **One bug, every client.** A bug found in one app or in `cbb` is looked for in every
   other client that has the same path: the iPhone, Mac, Android, Wear OS, HarmonyOS, Aurora
   OS and watch apps, `cbb` on computers and small devices, and the core and `ffi/` under

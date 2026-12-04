@@ -230,6 +230,7 @@ func TestCheckRepo(t *testing.T) {
 	write("third_party/gone/gone.go", copied)
 	write("deleted.md", "removed below\n")
 	write(".gitignore", "ignored.md\n")
+	write(exceptionsFile, "# none\n")
 	runGit("add", "-A")
 	runGit("-c", "user.name=test", "-c", "user.email=test@example.org", "commit", "-q", "-m", "initial")
 
@@ -267,10 +268,10 @@ func TestCheckRepo(t *testing.T) {
 			t.Errorf("problem %d = %q, want it to contain %q", i, problems[i], w)
 		}
 	}
-	// .gitignore, README.md, link, sub/new.md, sub/noheader.go, sub/ok.go,
-	// third_party/pkg/LICENSE, README.md and pkg.go, third_party/gone/README.md
-	// and gone.go
-	if checked != 11 {
-		t.Errorf("checked = %d files, want 11", checked)
+	// .gitignore, exceptions.toml, README.md, link, sub/new.md,
+	// sub/noheader.go, sub/ok.go, third_party/pkg/LICENSE, README.md and
+	// pkg.go, third_party/gone/README.md and gone.go
+	if checked != 12 {
+		t.Errorf("checked = %d files, want 12", checked)
 	}
 }

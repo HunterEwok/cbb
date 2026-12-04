@@ -44,6 +44,10 @@
 //   - no compiled program (ELF, Mach-O, PE) and no file over 1 MiB is
 //     committed: build output belongs outside the repository, and a large
 //     file stays in git's history for good;
+//   - every exception to the repository's own checks (a skipped test, a
+//     lint turned off, an advisory let through, a dependency held back, a
+//     way around a fault) is listed in exceptions.toml with a reason and a review
+//     date that has not passed (exceptions.go);
 //   - with -tests-since COMMIT, every test function of Go, Rust, Swift and
 //     Kotlin that COMMIT has is still there, unless the change lists it in
 //     removed-tests.txt with a decision (tests.go).
@@ -75,7 +79,21 @@ var copyrightLine = regexp.MustCompile(`^// Copyright \(C\) \d{4}(-\d{4})? Hunte
 
 func main() {
 	since := flag.String("tests-since", "", "also report the test functions that this commit has and the tree does not")
+	draft := flag.Bool("draft-exceptions", false, "print an entry of "+exceptionsFile+" for each exception it does not list yet, and check nothing")
 	flag.Parse()
+	if *draft {
+		contents, err := repoContents()
+		if err == nil {
+			var out string
+			out, err = draftExceptions(contents)
+			fmt.Print(out)
+		}
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "repocheck:", err)
+			os.Exit(1)
+		}
+		return
+	}
 	problems, checked, err := checkRepo(*since)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "repocheck:", err)
@@ -159,6 +177,7 @@ func checkRepo(testsSince string) (problems []string, checked int, err error) {
 	problems = append(problems, checkAppStrings(contents)...)
 	problems = append(problems, checkEntitlements(contents)...)
 	problems = append(problems, checkPlainLabels(contents)...)
+	problems = append(problems, checkExceptions(contents)...)
 	if testsSince != "" {
 		lost, err := checkTestsKept(testsSince, contents)
 		if err != nil {
@@ -167,6 +186,32 @@ func checkRepo(testsSince string) (problems []string, checked int, err error) {
 		problems = append(problems, lost...)
 	}
 	return problems, len(files), nil
+}
+
+// repoContents returns the files that repocheck checks, by name, from the top
+// of the repository that contains the current directory.
+func repoContents() (map[string][]byte, error) {
+	top, err := git("rev-parse", "--show-toplevel")
+	if err != nil {
+		return nil, err
+	}
+	if err := os.Chdir(strings.TrimSpace(top)); err != nil {
+		return nil, err
+	}
+	out, err := git("ls-files", "-z", "--cached", "--others", "--exclude-standard", "--deduplicate")
+	if err != nil {
+		return nil, err
+	}
+	contents := map[string][]byte{}
+	for _, name := range strings.Split(out, "\x00") {
+		if name == "" {
+			continue
+		}
+		if data, ok, err := readEntry(name); err == nil && ok {
+			contents[name] = data
+		}
+	}
+	return contents, nil
 }
 
 // readEntry returns the content to check for one listed path: the file, or

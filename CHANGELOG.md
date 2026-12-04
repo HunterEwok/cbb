@@ -13,6 +13,10 @@ All notable changes to cbb are documented in this file. The format follows
   until the main device admits it itself, removes it, or removes one of the two admins.
 - The push service keeps several connections to Apple's and Google's push services, so pushes
   of different groups never wait on each other; each address has one push with them at a time.
+- `exceptions.toml` lists every place that steps around one of the repository's own checks
+  (skipped tests, allowed lints, linters turned off, advisories let through, dependencies held
+  back, workarounds), each with a reason and a review date; `repocheck` fails on one it does
+  not list or whose date has passed.
 
 ### Changed
 - On OpenWrt the installer and `cbb update` download with curl, which the install command now
