@@ -41,7 +41,7 @@ release = "manual"
 
 [harmony]
 enabled = false
-reason = "no HarmonyOS page of its own and no HarmonyOS screenshots yet (the Mac's screenshot command makes them)"
+reason = "no HarmonyOS phone and watch screenshots yet (the screenshot command makes them on the Mac)"
 write = true
 release = "manual"
 

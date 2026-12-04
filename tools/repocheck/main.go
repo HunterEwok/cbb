@@ -300,10 +300,18 @@ var desktopEntryTranslation = regexp.MustCompile(`^(Name|GenericName|Comment|Key
 // of the iPhone app; the second group is its language.
 var storeTranslation = regexp.MustCompile(`(^|/)fastlane/(metadata/android|stores|metadata)/([a-z]{2,3})(-[A-Za-z0-9]+)?/`)
 
+// harmonyStoreTranslation matches the HarmonyOS app's page in AppGallery
+// of a locale, by AppGallery's code (apps/harmony/store/<code>/); the group
+// is its language.
+var harmonyStoreTranslation = regexp.MustCompile(`^apps/harmony/store/([a-z]{2,3})([-_][A-Za-z0-9]+)?/`)
+
 // isTranslation reports whether a file holds the apps' translations, which
 // are the one place for other languages.
 func isTranslation(name string) bool {
 	if m := storeTranslation.FindStringSubmatch(name); m != nil && m[3] != "en" {
+		return true
+	}
+	if m := harmonyStoreTranslation.FindStringSubmatch(name); m != nil && m[1] != "en" {
 		return true
 	}
 	return strings.HasSuffix(name, ".xcstrings") || androidTranslation.MatchString(name) || desktopTranslation.MatchString(name) || siteTranslation.MatchString(name) || docTranslation.MatchString(name) || silicaTranslation.MatchString(name) || (appsTranslation.MatchString(name) && name != "apps/l10n/en.json") || harmonyTranslation.MatchString(name) || cliTranslation.MatchString(name) || installerTranslation.MatchString(name) || name == "apps/l10n/terms.json" || termRules.MatchString(name)
