@@ -34,6 +34,8 @@ type fakeGallery struct {
 	objects   map[string]int // object id → bytes received
 	texts     map[string]map[string]string
 	compiling int // how many submissions answer "being compiled"
+	parsing   int // how many HarmonyOS compile-status reads answer 1 (parsing)
+	pkgFailed bool
 	submitted []string
 	key       *rsa.PublicKey
 	requests  []string // every request, as "METHOD path"
@@ -123,7 +125,11 @@ func (f *fakeGallery) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		f.ret(w, 0, "success", map[string]any{"appids": []map[string]string{{"key": "CBB", "value": id}}})
-	case "GET /api/publish/v2/app-info":
+	case "GET /api/publish/v2/app-info", "GET /api/publish/v3/app-info":
+		if (r.URL.Path == "/api/publish/v3/app-info") != (q.Get("appId") == "1200") {
+			f.ret(w, 204144660, "the app's publishing API is the other one", nil)
+			return
+		}
 		f.log = append(f.log, "app-info")
 		f.ret(w, 0, "success", map[string]any{
 			"appInfo": map[string]any{"versionCode": 604, "versionNumber": "0.6.4", "releaseState": 5},
@@ -158,6 +164,71 @@ func (f *fakeGallery) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			line += fmt.Sprintf(" device %d", info.DeviceType)
 		}
 		f.log = append(f.log, line)
+		f.ret(w, 0, "success", nil)
+	case "PUT /api/publish/v3/app-file-info":
+		// The HarmonyOS publishing API: lists by language, each with its
+		// device types' object ids.
+		var info map[string][]struct {
+			Lang         string
+			FileInfoList []struct {
+				DeviceType   int
+				ObjectIDList []string
+				ShowType     *int
+			}
+		}
+		_ = json.Unmarshal(body, &info)
+		for _, list := range []string{"appIconList", "screenShotList"} {
+			for _, lf := range info[list] {
+				for _, fi := range lf.FileInfoList {
+					for _, id := range fi.ObjectIDList {
+						if _, ok := f.objects[id]; !ok {
+							f.ret(w, 204144647, "file not uploaded", nil)
+							return
+						}
+					}
+					if list == "screenShotList" && fi.ShowType == nil {
+						f.ret(w, 204144648, "no showType", nil)
+						return
+					}
+					f.log = append(f.log, fmt.Sprintf("v3 %s %s device %d: %d", list, lf.Lang, fi.DeviceType, len(fi.ObjectIDList)))
+				}
+			}
+		}
+		f.ret(w, 0, "success", nil)
+	case "PUT /api/publish/v3/app-package-info":
+		var pk struct{ FileName, ObjectID string }
+		_ = json.Unmarshal(body, &pk)
+		if _, ok := f.objects[pk.ObjectID]; !ok || pk.FileName == "" {
+			f.ret(w, 204144647, "file not uploaded", nil)
+			return
+		}
+		f.log = append(f.log, "v3 package "+pk.FileName)
+		f.ret(w, 0, "success", map[string]any{"packageId": "pkg-7"})
+	case "GET /api/publish/v3/package/compile/status":
+		st := 0
+		switch {
+		case f.pkgFailed:
+			st = 2
+		case f.parsing > 0:
+			f.parsing--
+			st = 1
+		}
+		f.log = append(f.log, fmt.Sprintf("compile status %s %d", q.Get("pkgIds"), st))
+		f.ret(w, 0, "success", map[string]any{"pkgStateList": []map[string]any{{"pkgId": q.Get("pkgIds"), "successStatus": st}}})
+	case "PUT /api/publish/v3/app-language-info":
+		var t map[string]string
+		_ = json.Unmarshal(body, &t)
+		f.texts[t["lang"]] = t
+		f.log = append(f.log, "v3 texts "+t["lang"])
+		f.ret(w, 0, "success", nil)
+	case "POST /api/publish/v3/app-submit":
+		var b map[string]any
+		if err := json.Unmarshal(body, &b); err != nil || q.Get("appId") != "1200" {
+			f.ret(w, 204144649, "bad submission", nil)
+			return
+		}
+		f.log = append(f.log, "v3 submit")
+		f.submitted = append(f.submitted, string(body))
 		f.ret(w, 0, "success", nil)
 	case "PUT /api/publish/v2/app-language-info":
 		var t map[string]string
@@ -293,12 +364,12 @@ func TestAppGalleryDryRun(t *testing.T) {
 	if got := strings.Join(f.log, ","); got != "app-info" || len(f.objects) != 0 {
 		t.Fatalf("calls %s, objects %v", got, f.objects)
 	}
-	assertReadOnly(t, f.requests, 2)
+	assertReadOnly(t, f.srv.URL, f.requests, 2)
 	f.requests = nil
 	if err := appgalleryCommand([]string{"-root", root, "-pages"}); err != nil {
 		t.Fatal(err)
 	}
-	assertReadOnly(t, f.requests, 2)
+	assertReadOnly(t, f.srv.URL, f.requests, 2)
 	f.log = []string{"app-info"}
 	// write = false: a run without -dry-run or -first-write is refused
 	// before any call.
@@ -327,7 +398,8 @@ func TestAppGalleryHarmony(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := strings.Join(f.log, "\n")
-	for _, want := range []string{"bind 0 en-US icon.png", "bind 2 en-US 1.png device 4", "bind 2 en-US 1.png device 7", "bind 5  cbb-harmony-0.6.4.app", "submit"} {
+	for _, want := range []string{"v3 appIconList en-US device 4: 1", "v3 screenShotList en-US device 4: 1", "v3 screenShotList en-US device 12: 1",
+		"v3 package cbb-harmony-0.6.4.app", "compile status pkg-7 0", "v3 texts en-US", "v3 submit"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("no %q in\n%s", want, got)
 		}
@@ -425,7 +497,7 @@ func TestAppGalleryRelease(t *testing.T) {
 	if err := rel("-version-code", "604", "-percent", "100", "-dry-run"); err != nil {
 		t.Fatal(err)
 	}
-	assertReadOnly(t, f.requests, 2)
+	assertReadOnly(t, f.srv.URL, f.requests, 2)
 	if len(f.submitted) != 0 {
 		t.Fatalf("a dry run submitted: %v", f.submitted)
 	}
@@ -444,5 +516,67 @@ func TestAppGalleryRelease(t *testing.T) {
 	configWith(t, root, "appgallery", "write = true", "write = false")
 	if err := rel("-version-code", "604", "-percent", "100"); err == nil || !strings.Contains(err.Error(), "no first real run") {
 		t.Fatalf("write = false: %v", err)
+	}
+}
+
+// The HarmonyOS app's release step goes through the HarmonyOS publishing
+// API: everyone, or the 7-day phased release, never a share.
+func TestHarmonyRelease(t *testing.T) {
+	f := setupGallery(t)
+	noWaiting(t)
+	root := repoPages(t)
+	rel := func(args ...string) error {
+		return appgalleryCommand(append([]string{"-root", root, "-package", "tools.cbb.ark", "-release", "-version-code", "604"}, args...))
+	}
+	if err := rel("-percent", "20"); err == nil || !strings.Contains(err.Error(), "7-day phased release") {
+		t.Fatalf("a share: %v", err)
+	}
+	if err := appgalleryCommand([]string{"-root", root, "-release", "-version-code", "604", "-percent", "100", "-phased"}); err == nil || !strings.Contains(err.Error(), "-phased goes with") {
+		t.Fatalf("-phased for the Android app: %v", err)
+	}
+	f.requests = nil
+	if err := rel("-percent", "100", "-phased", "-dry-run"); err != nil {
+		t.Fatal(err)
+	}
+	assertReadOnly(t, f.srv.URL, f.requests, 2)
+	if err := rel("-percent", "100"); err != nil {
+		t.Fatal(err)
+	}
+	if err := rel("-percent", "100", "-phased"); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.submitted) != 2 || !strings.Contains(f.submitted[0], `"releasePhase":0`) || !strings.Contains(f.submitted[1], `"releasePhase":3`) {
+		t.Fatalf("submissions %v", f.submitted)
+	}
+	cfg := strings.Replace(testConfig, "[harmony]\nenabled = true\nwrite = true\nrelease = \"at-once\"", "[harmony]\nenabled = true\nwrite = true\nrelease = \"staged\"\npercent = 20", 1)
+	write(t, filepath.Join(root, configFile), cfg)
+	if _, err := loadConfig(root); err == nil || !strings.Contains(err.Error(), "takes no percent") {
+		t.Fatalf("a HarmonyOS share in the config: %v", err)
+	}
+}
+
+// The HarmonyOS package is submitted only once AppGallery compiled it.
+func TestHarmonyPackageCompiles(t *testing.T) {
+	f := setupGallery(t)
+	noWaiting(t)
+	root := repoPages(t)
+	app := write(t, filepath.Join(t.TempDir(), "cbb-harmony-0.6.4.app"), "harmony")
+	f.parsing = 2
+	if err := appgalleryCommand([]string{"-root", root, "-package", "tools.cbb.ark", app}); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(f.log, "\n"); strings.Count(got, "compile status pkg-7 1") != 2 || !strings.Contains(got, "v3 submit") {
+		t.Fatalf("calls:\n%s", got)
+	}
+	f.log, f.submitted, f.pkgFailed = nil, nil, true
+	if err := appgalleryCommand([]string{"-root", root, "-package", "tools.cbb.ark", app}); err == nil || !strings.Contains(err.Error(), "could not compile") {
+		t.Fatalf("a failed package: %v", err)
+	}
+	if len(f.submitted) != 0 {
+		t.Fatal("a failed package was submitted")
+	}
+	f.pkgFailed, f.parsing = false, 100
+	if err := appgalleryCommand([]string{"-root", root, "-package", "tools.cbb.ark", app}); err == nil || !strings.Contains(err.Error(), "still compiles") {
+		t.Fatalf("a package that never compiles: %v", err)
 	}
 }

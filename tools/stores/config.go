@@ -120,7 +120,9 @@ func (c storeConfig) problems(name string, enabledSet bool) []string {
 		p = append(p, fmt.Sprintf("[rustore] percent is %v; RuStore takes 5, 10, 25, 50 or 75", c.Percent))
 	case c.Release == "staged" && name == "appstore" && c.Percent != 0:
 		p = append(p, "[appstore] a staged release is Apple's 7-day phased release; it takes no percent")
-	case c.Release == "staged" && name != "rustore" && name != "appstore" && (c.Percent <= 0 || c.Percent >= 100):
+	case c.Release == "staged" && name == "harmony" && c.Percent != 0:
+		p = append(p, "[harmony] a staged release is AppGallery's 7-day phased release of a HarmonyOS app; it takes no percent")
+	case c.Release == "staged" && name != "rustore" && name != "appstore" && name != "harmony" && (c.Percent <= 0 || c.Percent >= 100):
 		p = append(p, fmt.Sprintf("[%s] percent is %v; a staged release needs more than 0 and less than 100", name, c.Percent))
 	}
 	if name == "play" {

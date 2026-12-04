@@ -26,6 +26,17 @@ package main
 //
 // The Service Account's key file (the private.json AppGallery Connect gave)
 // comes from $APPGALLERY_SERVICE_ACCOUNT (the file's content) or -key FILE.
+//
+// The HarmonyOS app (tools.cbb.ark) goes through the HarmonyOS publishing
+// API, as Huawei's HarmonyOS developer documentation gives it ("Publishing API
+// 指南", doccenter-submission): /publish/v3/app-info, app-language-info,
+// app-file-info (each picture list by language and device type: 4 phone, 12
+// smart watch), app-package-info with the package's compile status
+// (/publish/v3/package/compile/status), and app-submit with a JSON body, whose
+// phased release (releasePhase 3) is a 7-day one with no share. The app id
+// (/publish/v2/appid-list) and the upload address (/publish/v2/upload-url/for-obs)
+// are the same for both apps, as that documentation names them. The Android
+// app keeps the AppGallery Connect Publishing API (/publish/v2).
 
 import (
 	"crypto"
@@ -75,7 +86,8 @@ func appgalleryCommand(args []string) error {
 	skip := fs.String("skip", "", "stores this run leaves out, comma-separated")
 	release := fs.Bool("release", false, "release to everyone: submit for review the version a release filled in, named by -version-code")
 	versionCode := fs.Int64("version-code", 0, "with -release: the package's version code, as AppGallery holds it")
-	percent := fs.Float64("percent", 0, "with -release: the share of users, 1 to 100 (100: everyone; less: a phased release), always typed")
+	percent := fs.Float64("percent", 0, "with -release: the share of users, 1 to 100 (100: everyone; less: a phased release), always typed; HarmonyOS: 100")
+	phased := fs.Bool("phased", false, "with -release, HarmonyOS only: AppGallery's 7-day phased release")
 	if err := parse(fs, args); err != nil {
 		return err
 	}
@@ -96,7 +108,13 @@ func appgalleryCommand(args []string) error {
 	if err != nil {
 		return err
 	}
+	if *phased && (!*release || store != "harmony") {
+		return usageError("-phased goes with -release -package tools.cbb.ark: AppGallery's 7-day phased release of the HarmonyOS app")
+	}
 	if *release {
+		if leftOut(cfg, store, *skip) {
+			return nil
+		}
 		req := releaseRequest{*versionCode, *percent, *dryRun}
 		if err := releaseCheck(store, cfg, req); err != nil {
 			return err
@@ -106,6 +124,7 @@ func appgalleryCommand(args []string) error {
 		if err != nil {
 			return err
 		}
+		g.harmony, g.phased = store == "harmony", *phased
 		app, err := g.appID(*pkg)
 		if err != nil {
 			return err
@@ -133,12 +152,13 @@ func appgalleryCommand(args []string) error {
 	if err != nil {
 		return err
 	}
+	g.harmony = store == "harmony"
 	app, err := g.appID(*pkg)
 	if err != nil {
 		return err
 	}
 	if *check {
-		if _, err := g.call("the app's page", "GET", "/publish/v2/app-info", url.Values{"appId": {app}}, nil, nil); err != nil {
+		if _, err := g.call("the app's page", "GET", g.api("app-info"), url.Values{"appId": {app}}, nil, nil); err != nil {
 			return err
 		}
 		fmt.Printf("AppGallery takes the Service Account: %s is the app %s, and its page reads.\n", *pkg, app)
@@ -172,8 +192,9 @@ type galleryPage struct {
 	shots             map[int][]string // device type → screenshots
 }
 
-// AppGallery's device types (app-file-info): a phone and a watch.
-const galleryPhone, galleryWatch = 4, 7
+// AppGallery's device types (app-file-info's FileInfo in the HarmonyOS
+// publishing API): a phone and a smart watch.
+const galleryPhone, galleryWatch = 4, 12
 
 // galleryPages reads the pages of the Android app (appgallery: the Android
 // pages, by the language table) or of the HarmonyOS app (harmony).
@@ -266,6 +287,18 @@ type galleryKey struct {
 
 type gallery struct {
 	token string
+	// harmony: the HarmonyOS app, through the HarmonyOS publishing API (v3);
+	// phased: its release step by the 7-day phased release.
+	harmony, phased bool
+}
+
+// api is the path of a Publishing API method for the app: the HarmonyOS
+// app's /publish/v3, the Android app's /publish/v2.
+func (g *gallery) api(method string) string {
+	if g.harmony {
+		return "/publish/v3/" + method
+	}
+	return "/publish/v2/" + method
 }
 
 // galleryAudience is the JWT's aud, as Huawei's "Getting Started" sets it.
@@ -419,6 +452,12 @@ func (g *gallery) publish(root, app, pkgFile string, pages []galleryPage, cfg st
 	if _, err := os.Stat(pkgFile); err != nil {
 		return err
 	}
+	if g.harmony {
+		if err := g.harmonyFiles(app, pkgFile, pages); err != nil {
+			return err
+		}
+		return g.finish(root, app, pages, cfg)
+	}
 	// The pictures first: binding them resets the language's texts.
 	for _, p := range pages {
 		if p.icon != "" {
@@ -465,12 +504,122 @@ func (g *gallery) publish(root, app, pkgFile string, pages []galleryPage, cfg st
 		return err
 	}
 	fmt.Printf("AppGallery's app %s: %s\n", app, filepath.Base(pkgFile))
+	return g.finish(root, app, pages, cfg)
+}
+
+// harmonyFiles binds the HarmonyOS app's pictures, each list by language
+// and device type, and its package, once AppGallery has compiled it.
+func (g *gallery) harmonyFiles(app, pkgFile string, pages []galleryPage) error {
+	type fileInfo struct {
+		DeviceType   int      `json:"deviceType"`
+		ObjectIDList []string `json:"objectIdList"`
+		ShowType     *int     `json:"showType,omitempty"`
+	}
+	type langFiles struct {
+		Lang         string     `json:"lang"`
+		FileInfoList []fileInfo `json:"fileInfoList"`
+	}
+	portrait := 0
+	var icons, shots []langFiles
+	for _, p := range pages {
+		if p.icon != "" {
+			id, err := g.upload(app, p.icon)
+			if err != nil {
+				return err
+			}
+			icons = append(icons, langFiles{p.lang, []fileInfo{{DeviceType: galleryPhone, ObjectIDList: []string{id}}}})
+		}
+		var list []fileInfo
+		for _, device := range []int{galleryPhone, galleryWatch} {
+			var ids []string
+			for _, f := range p.shots[device] {
+				id, err := g.upload(app, f)
+				if err != nil {
+					return err
+				}
+				ids = append(ids, id)
+			}
+			if len(ids) > 0 {
+				list = append(list, fileInfo{DeviceType: device, ObjectIDList: ids, ShowType: &portrait})
+			}
+		}
+		if len(list) > 0 {
+			shots = append(shots, langFiles{p.lang, list})
+		}
+	}
+	if len(icons)+len(shots) > 0 {
+		info := map[string]any{}
+		if len(icons) > 0 {
+			info["appIconList"] = icons
+		}
+		if len(shots) > 0 {
+			info["screenShotList"] = shots
+		}
+		if _, err := g.call("the icons and screenshots", "PUT", g.api("app-file-info"), url.Values{"appId": {app}}, info, nil); err != nil {
+			return err
+		}
+	}
+	id, err := g.upload(app, pkgFile)
+	if err != nil {
+		return err
+	}
+	var pkg struct {
+		PackageID string `json:"packageId"`
+	}
+	if _, err := g.call("the package", "PUT", g.api("app-package-info"), url.Values{"appId": {app}},
+		map[string]string{"fileName": filepath.Base(pkgFile), "objectId": id}, &pkg); err != nil {
+		return err
+	}
+	if pkg.PackageID == "" {
+		return errors.New("the package: AppGallery gave no packageId")
+	}
+	fmt.Printf("AppGallery's HarmonyOS app %s: %s\n", app, filepath.Base(pkgFile))
+	return g.compiled(app, pkg.PackageID)
+}
+
+// compiled waits while AppGallery compiles the HarmonyOS package (successStatus
+// 0 normal, 1 parsing, 2 failed).
+func (g *gallery) compiled(app, pkgID string) error {
+	for try := 1; ; try++ {
+		var st struct {
+			PkgStateList []struct {
+				PkgID         string `json:"pkgId"`
+				SuccessStatus int    `json:"successStatus"`
+			} `json:"pkgStateList"`
+		}
+		if _, err := g.call("the package's compile status", "GET", g.api("package/compile/status"), url.Values{"appId": {app}, "pkgIds": {pkgID}}, nil, &st); err != nil {
+			return err
+		}
+		status := -1
+		for _, s := range st.PkgStateList {
+			if s.PkgID == pkgID {
+				status = s.SuccessStatus
+			}
+		}
+		switch {
+		case status == 0:
+			return nil
+		case status == 2:
+			return fmt.Errorf("the package: AppGallery could not compile package %s; it cannot be released", pkgID)
+		case status != 1:
+			return fmt.Errorf("the package's compile status: AppGallery does not list package %s", pkgID)
+		case try >= gallerySubmitTries:
+			return errors.New("the package: AppGallery still compiles it; once it has, submit the version in AppGallery Connect")
+		}
+		fmt.Printf("AppGallery still compiles the package; looking again in %s\n", galleryRetryEvery)
+		sleep(galleryRetryEvery)
+	}
+}
+
+// finish sets every language's texts and, as the release mode says,
+// submits the version.
+func (g *gallery) finish(root, app string, pages []galleryPage, cfg storeConfig) error {
 	for _, p := range pages {
 		info := map[string]string{"lang": p.lang, "appName": p.name, "briefInfo": p.brief, "appDesc": p.desc}
 		if p.notes != "" {
 			info["newFeatures"] = p.notes
 		}
-		if _, err := g.call("the texts in "+p.lang, "PUT", "/publish/v2/app-language-info", url.Values{"appId": {app}}, info, nil); err != nil {
+		if _, err := g.call("the texts in "+p.lang, "PUT", g.api("app-language-info"), url.Values{"appId": {app}}, info, nil); err != nil {
 			return err
 		}
 	}
@@ -512,7 +661,7 @@ func (g *gallery) plan(app, pkgFile string, pages []galleryPage) error {
 			IntroPic    string `json:"introPic"`
 		} `json:"languages"`
 	}
-	if _, err := g.call("the app's page", "GET", "/publish/v2/app-info", url.Values{"appId": {app}}, nil, &info); err != nil {
+	if _, err := g.call("the app's page", "GET", g.api("app-info"), url.Values{"appId": {app}}, nil, &info); err != nil {
 		return err
 	}
 	have := map[string]int{}
@@ -557,18 +706,25 @@ func (g *gallery) release(app string, req releaseRequest, remark string) error {
 			ReleaseState int    `json:"releaseState"`
 		} `json:"appInfo"`
 	}
-	if _, err := g.call("the app's page", "GET", "/publish/v2/app-info", url.Values{"appId": {app}}, nil, &info); err != nil {
+	if _, err := g.call("the app's page", "GET", g.api("app-info"), url.Values{"appId": {app}}, nil, &info); err != nil {
 		return err
 	}
 	if info.AppInfo.VersionCode != req.code {
 		return fmt.Errorf("AppGallery's version being prepared holds version code %d (%s), not %d", info.AppInfo.VersionCode, info.AppInfo.VersionNum, req.code)
 	}
 	cfg := storeConfig{Release: "at-once"}
-	if req.percent < 100 {
+	switch {
+	case g.phased:
+		cfg = storeConfig{Release: "staged"}
+	case req.percent < 100:
 		cfg = storeConfig{Release: "staged", Percent: req.percent}
 	}
 	if req.dryRun {
-		fmt.Printf("would submit AppGallery's version %s (version code %d) for review, released to %v%% of users when it passes\n", info.AppInfo.VersionNum, req.code, req.percent)
+		how := fmt.Sprintf("released to %v%% of users when it passes", req.percent)
+		if g.phased {
+			how = "released by AppGallery's 7-day phased release when it passes"
+		}
+		fmt.Printf("would submit AppGallery's version %s (version code %d) for review, %s\n", info.AppInfo.VersionNum, req.code, how)
 		fmt.Println("dry run: nothing was written to AppGallery")
 		return nil
 	}
@@ -577,6 +733,9 @@ func (g *gallery) release(app string, req releaseRequest, remark string) error {
 
 // submit asks for review, again while AppGallery still parses the package.
 func (g *gallery) submit(app string, cfg storeConfig, remark string) error {
+	if g.harmony {
+		return g.submitHarmony(app, cfg, remark)
+	}
 	q := url.Values{"appId": {app}, "releaseType": {"1"}}
 	if remark != "" {
 		q.Set("remark", remark)
@@ -611,6 +770,27 @@ func (g *gallery) submit(app string, cfg storeConfig, remark string) error {
 		fmt.Printf("AppGallery still parses the package (%s); trying again in %s\n", ret.Ret.Msg, galleryRetryEvery)
 		sleep(galleryRetryEvery)
 	}
+}
+
+// submitHarmony submits the HarmonyOS app's version: the body carries the
+// release type (1, the whole network) and the phase (0, or 3: the 7-day
+// phased release, which takes no share).
+func (g *gallery) submitHarmony(app string, cfg storeConfig, remark string) error {
+	body := map[string]any{"releaseType": 1, "releasePhase": 0}
+	if remark != "" {
+		body["remark"] = remark
+	}
+	if cfg.Release == "staged" {
+		body["releasePhase"] = 3
+		body["phasedReleaseDescription"] = "Staged release"
+	}
+	if _, err := g.call("the submission", "POST", g.api("app-submit"), url.Values{"appId": {app}}, body, nil); err != nil {
+		return err
+	}
+	fmt.Printf("AppGallery has the HarmonyOS version for review; once it passes: %s.\n", map[string]string{
+		"at-once": "it is released", "staged": "AppGallery's 7-day phased release",
+	}[cfg.Release])
+	return nil
 }
 
 func parsing(r galleryRet) bool {

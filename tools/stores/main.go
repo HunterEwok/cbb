@@ -51,7 +51,7 @@ const usage = `usage:
   stores appgallery [-check] [-key FILE] [-package tools.cbb|tools.cbb.ark] [-root DIR] [PACKAGE]
   stores appstore [-check] [-bundle-id ID] -version X.Y.Z -build N [-submit] [-root DIR]
   stores play|rustore|appgallery|appstore -release -version-code N -percent P [-dry-run]   (release to everyone;
-        appgallery -package tools.cbb.ark for HarmonyOS; appstore -percent 100 [-phased])
+        appgallery -package tools.cbb.ark for HarmonyOS, -percent 100 [-phased]; appstore -percent 100 [-phased])
   stores aurora [-root DIR] -out DIR cbb-rustore-aurora-X.Y.Z-32bit.rpm cbb-rustore-aurora-X.Y.Z-64bit.rpm
   stores sailfish [-root DIR] -out DIR cbb-sailfish-X.Y.Z-armv7hl.rpm cbb-sailfish-X.Y.Z-aarch64.rpm
         (the set to upload by hand, with the store's steps)

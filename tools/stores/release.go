@@ -53,6 +53,10 @@ func releaseCheck(store string, cfg storeConfig, r releaseRequest) error {
 		if !slices.Contains(append(rustorePercents, 100), r.percent) {
 			return usageError("RuStore releases to 5, 10, 25, 50, 75 or 100 percent of users")
 		}
+	case "harmony":
+		if r.percent != 100 {
+			return usageError("AppGallery releases a HarmonyOS app to everyone (-percent 100), or by its 7-day phased release (-percent 100 -phased); it takes no other share")
+		}
 	case "appstore":
 		if r.percent != 100 {
 			return usageError("the App Store releases to everyone (-percent 100), or by Apple's 7-day phased release (-percent 100 -phased); it takes no other share")
