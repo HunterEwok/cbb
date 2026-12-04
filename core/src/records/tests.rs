@@ -1403,10 +1403,10 @@ fn a_removed_devices_id_stays_taken() {
     assert!(set.state().id_taken(&old.key.device_id()));
 }
 
-/// The two kinds of admin give fixed powers and commands, and the rules
-/// hold each to them and to any other set, such as a limited one.
+/// The three kinds of admin, a computer's, a phone's and a limited one,
+/// give fixed powers and commands, and the rules hold each to them.
 #[test]
-fn the_kinds_of_admin() {
+fn the_three_kinds_of_admin() {
     use AdminKind::*;
     let bits = |ts: &[u64]| ts.iter().fold(0, |b, &t| b | command_bit(t));
     let all = bits(&(COMMAND_MODE..=COMMAND_DEVICE).collect::<Vec<_>>());

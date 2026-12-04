@@ -3805,6 +3805,7 @@ export namespace cbb {
                 admitRequest?: (cbb.api.v1.ProcessOpen.IAdmitRequest|null);
                 createGroup?: (cbb.api.v1.ProcessOpen.ICreateGroup|null);
                 changeRoot?: (cbb.api.v1.ProcessOpen.IChangeRoot|null);
+                watchSign?: (cbb.api.v1.ProcessOpen.IWatchSign|null);
             }
 
             class ProcessOpen implements IProcessOpen {
@@ -3815,7 +3816,8 @@ export namespace cbb {
                 public admitRequest?: (cbb.api.v1.ProcessOpen.IAdmitRequest|null);
                 public createGroup?: (cbb.api.v1.ProcessOpen.ICreateGroup|null);
                 public changeRoot?: (cbb.api.v1.ProcessOpen.IChangeRoot|null);
-                public kind?: ("addDevice"|"join"|"invite"|"admitRequest"|"createGroup"|"changeRoot");
+                public watchSign?: (cbb.api.v1.ProcessOpen.IWatchSign|null);
+                public kind?: ("addDevice"|"join"|"invite"|"admitRequest"|"createGroup"|"changeRoot"|"watchSign");
                 public static create(properties?: cbb.api.v1.IProcessOpen): cbb.api.v1.ProcessOpen;
                 public static encode(message: cbb.api.v1.IProcessOpen, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessOpen;
@@ -3916,6 +3918,36 @@ export namespace cbb {
                     public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessOpen.ChangeRoot;
                     public static getTypeUrl(typeUrlPrefix?: string): string;
                 }
+
+                interface IWatchSign {
+                    watch?: (Uint8Array|null);
+                    key?: (Uint8Array|null);
+                    adminsMake?: (cbb.api.v1.IAdminsMake|null);
+                    adminsTake?: (cbb.api.v1.IAdminsTake|null);
+                    adminsFreeze?: (cbb.api.v1.IAdminsFreeze|null);
+                    adminsThaw?: (cbb.api.v1.IAdminsThaw|null);
+                    membersRemove?: (cbb.api.v1.IMembersRemove|null);
+                    awayServe?: (cbb.api.v1.IAwayServe|null);
+                    commandSend?: (cbb.api.v1.ICommandSend|null);
+                }
+
+                class WatchSign implements IWatchSign {
+                    constructor(properties?: cbb.api.v1.ProcessOpen.IWatchSign);
+                    public watch: Uint8Array;
+                    public key: Uint8Array;
+                    public adminsMake?: (cbb.api.v1.IAdminsMake|null);
+                    public adminsTake?: (cbb.api.v1.IAdminsTake|null);
+                    public adminsFreeze?: (cbb.api.v1.IAdminsFreeze|null);
+                    public adminsThaw?: (cbb.api.v1.IAdminsThaw|null);
+                    public membersRemove?: (cbb.api.v1.IMembersRemove|null);
+                    public awayServe?: (cbb.api.v1.IAwayServe|null);
+                    public commandSend?: (cbb.api.v1.ICommandSend|null);
+                    public op?: ("adminsMake"|"adminsTake"|"adminsFreeze"|"adminsThaw"|"membersRemove"|"awayServe"|"commandSend");
+                    public static create(properties?: cbb.api.v1.ProcessOpen.IWatchSign): cbb.api.v1.ProcessOpen.WatchSign;
+                    public static encode(message: cbb.api.v1.ProcessOpen.IWatchSign, writer?: $protobuf.Writer): $protobuf.Writer;
+                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessOpen.WatchSign;
+                    public static getTypeUrl(typeUrlPrefix?: string): string;
+                }
             }
 
             interface IProcessOpenResult {
@@ -3967,6 +3999,7 @@ export namespace cbb {
                 card?: (cbb.api.v1.ProcessAnswer.ICard|null);
                 skip?: (boolean|null);
                 leaveOut?: (cbb.api.v1.ProcessAnswer.ILeaveOut|null);
+                signature?: (Uint8Array|null);
                 version?: (number|null);
             }
 
@@ -3979,8 +4012,9 @@ export namespace cbb {
                 public card?: (cbb.api.v1.ProcessAnswer.ICard|null);
                 public skip?: (boolean|null);
                 public leaveOut?: (cbb.api.v1.ProcessAnswer.ILeaveOut|null);
+                public signature?: (Uint8Array|null);
                 public version: number;
-                public answer?: ("confirm"|"saved"|"sheet"|"card"|"skip"|"leaveOut");
+                public answer?: ("confirm"|"saved"|"sheet"|"card"|"skip"|"leaveOut"|"signature");
                 public static create(properties?: cbb.api.v1.IProcessAnswer): cbb.api.v1.ProcessAnswer;
                 public static encode(message: cbb.api.v1.IProcessAnswer, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessAnswer;
@@ -4104,6 +4138,7 @@ export namespace cbb {
                 done?: (cbb.api.v1.ProcessState.IDone|null);
                 failed?: (cbb.api.v1.ProcessState.IFailed|null);
                 closed?: (cbb.api.v1.ProcessState.IClosed|null);
+                needSignature?: (cbb.api.v1.ProcessState.INeedSignature|null);
             }
 
             class ProcessState implements IProcessState {
@@ -4123,7 +4158,8 @@ export namespace cbb {
                 public done?: (cbb.api.v1.ProcessState.IDone|null);
                 public failed?: (cbb.api.v1.ProcessState.IFailed|null);
                 public closed?: (cbb.api.v1.ProcessState.IClosed|null);
-                public state?: ("starting"|"showCode"|"connecting"|"confirm"|"sentToRoot"|"showFingerprint"|"showRecovery"|"needKey"|"touchCard"|"preview"|"done"|"failed"|"closed");
+                public needSignature?: (cbb.api.v1.ProcessState.INeedSignature|null);
+                public state?: ("starting"|"showCode"|"connecting"|"confirm"|"sentToRoot"|"showFingerprint"|"showRecovery"|"needKey"|"touchCard"|"preview"|"done"|"failed"|"closed"|"needSignature");
                 public static create(properties?: cbb.api.v1.IProcessState): cbb.api.v1.ProcessState;
                 public static encode(message: cbb.api.v1.IProcessState, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessState;
@@ -4269,6 +4305,21 @@ export namespace cbb {
                     public static create(properties?: cbb.api.v1.ProcessState.INeedKey): cbb.api.v1.ProcessState.NeedKey;
                     public static encode(message: cbb.api.v1.ProcessState.INeedKey, writer?: $protobuf.Writer): $protobuf.Writer;
                     public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessState.NeedKey;
+                    public static getTypeUrl(typeUrlPrefix?: string): string;
+                }
+
+                interface INeedSignature {
+                    watch?: (Uint8Array|null);
+                    message?: (Uint8Array|null);
+                }
+
+                class NeedSignature implements INeedSignature {
+                    constructor(properties?: cbb.api.v1.ProcessState.INeedSignature);
+                    public watch: Uint8Array;
+                    public message: Uint8Array;
+                    public static create(properties?: cbb.api.v1.ProcessState.INeedSignature): cbb.api.v1.ProcessState.NeedSignature;
+                    public static encode(message: cbb.api.v1.ProcessState.INeedSignature, writer?: $protobuf.Writer): $protobuf.Writer;
+                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessState.NeedSignature;
                     public static getTypeUrl(typeUrlPrefix?: string): string;
                 }
 

@@ -15,8 +15,10 @@
 #                         signs through cbb_call (needs Xcode; watchOS is a tier 3
 #                         target of Rust, built from source with a pinned nightly,
 #                         CBB_WATCH_TOOLCHAIN to choose another)
-#   bind.sh watch-sim OUT only OUT/watchsimulator/libcbb_ffi.a, for this Mac's
-#                         processor: what the iPhone app's simulator build links
+#   bind.sh watch-sim OUT only OUT/watchsimulator/libcbb_ffi.a, for the arm64
+#                         simulator, the only one the watch app builds for
+#                         (apps/ios/project.yml): what the iPhone app's simulator
+#                         build links
 #   bind.sh host OUT      OUT/libcbb_ffi.a, for the Swift kit's tests on this computer:
 #                         swift test -Xlinker -LOUT
 #   bind.sh aurora OUT    OUT/arm/libcbb_ffi.a and OUT/arm64/libcbb_ffi.a, for the
@@ -89,12 +91,9 @@ watch | watch-sim)
 	tc=${CBB_WATCH_TOOLCHAIN:-nightly-2026-12-01}
 	rustup toolchain install "$tc" --profile minimal --component rust-src >/dev/null
 	if [ "$target" = watch-sim ]; then
-		case $(uname -m) in
-		arm64) targets=aarch64-apple-watchos-sim ;;
-		*) targets=x86_64-apple-watchos-sim ;;
-		esac
+		targets=aarch64-apple-watchos-sim
 	else
-		targets="arm64_32-apple-watchos aarch64-apple-watchos aarch64-apple-watchos-sim x86_64-apple-watchos-sim"
+		targets="arm64_32-apple-watchos aarch64-apple-watchos aarch64-apple-watchos-sim"
 	fi
 	for t in $targets; do
 		WATCHOS_DEPLOYMENT_TARGET=10.0 cargo "+$tc" build --locked -p cbb-ffi --release --target "$t" \
@@ -108,8 +107,7 @@ watch | watch-sim)
 	mkdir -p "$out/watchos" "$out/watchsimulator"
 	lipo -create target/arm64_32-apple-watchos/release/libcbb_ffi.a target/aarch64-apple-watchos/release/libcbb_ffi.a \
 		-output "$out/watchos/libcbb_ffi.a"
-	lipo -create target/aarch64-apple-watchos-sim/release/libcbb_ffi.a target/x86_64-apple-watchos-sim/release/libcbb_ffi.a \
-		-output "$out/watchsimulator/libcbb_ffi.a"
+	cp target/aarch64-apple-watchos-sim/release/libcbb_ffi.a "$out/watchsimulator/"
 	;;
 android)
 	rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android >/dev/null

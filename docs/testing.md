@@ -176,7 +176,7 @@ Other long CI jobs also split across runners where splitting shortens wall-clock
   `cbb (Rust), the coverage` combines the profiles into `coverage-rust.json`.
 - **iPhone and iPad UI tests**: `iPhone app (iPhone)` and `iPhone app (iPad)` run in parallel, each
   booting its simulator while building only the simulator Rust libraries for the runner's
-  architecture (`ffi/bind.sh ios-sim` and `watch-sim`).
+  architecture (`ffi/bind.sh ios-sim`) and the arm64 one of the watch (`watch-sim`).
 - **Android**: `Android app` runs the Kotlin kit tests before building and testing the Android and
   Wear OS apps in one job.
 - **Cross-compilation**: `build (Linux, FreeBSD, Windows)` builds all Linux, FreeBSD, and Windows

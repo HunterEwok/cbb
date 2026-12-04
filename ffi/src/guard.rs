@@ -114,7 +114,7 @@ pub fn test_panic() -> Vec<u8> {
 pub(crate) static ON_PURPOSE: std::sync::RwLock<()> = std::sync::RwLock::new(());
 
 /// Holds off the tests that panic on purpose while it lives.
-#[cfg(test)]
+#[cfg(all(test, feature = "member"))]
 pub(crate) fn no_panics_on_purpose() -> std::sync::RwLockReadGuard<'static, ()> {
     ON_PURPOSE.read().unwrap_or_else(PoisonError::into_inner)
 }

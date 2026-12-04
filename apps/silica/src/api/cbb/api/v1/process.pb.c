@@ -27,6 +27,9 @@ PB_BIND(cbb_api_v1_ProcessOpen_CreateGroup, cbb_api_v1_ProcessOpen_CreateGroup, 
 PB_BIND(cbb_api_v1_ProcessOpen_ChangeRoot, cbb_api_v1_ProcessOpen_ChangeRoot, AUTO)
 
 
+PB_BIND(cbb_api_v1_ProcessOpen_WatchSign, cbb_api_v1_ProcessOpen_WatchSign, AUTO)
+
+
 PB_BIND(cbb_api_v1_ProcessOpenResult, cbb_api_v1_ProcessOpenResult, AUTO)
 
 
@@ -88,6 +91,9 @@ PB_BIND(cbb_api_v1_ProcessState_ShowRecovery, cbb_api_v1_ProcessState_ShowRecove
 
 
 PB_BIND(cbb_api_v1_ProcessState_NeedKey, cbb_api_v1_ProcessState_NeedKey, AUTO)
+
+
+PB_BIND(cbb_api_v1_ProcessState_NeedSignature, cbb_api_v1_ProcessState_NeedSignature, AUTO)
 
 
 PB_BIND(cbb_api_v1_ProcessState_TouchCard, cbb_api_v1_ProcessState_TouchCard, AUTO)
