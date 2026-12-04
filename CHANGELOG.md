@@ -17,6 +17,10 @@ All notable changes to cbb are documented in this file. The format follows
   (skipped tests, allowed lints, linters turned off, advisories let through, dependencies held
   back, workarounds), each with a reason and a review date; `repocheck` fails on one it does
   not list or whose date has passed.
+- CI runs `golangci-lint` (`errcheck`, `errorlint`, `exhaustive`, `bodyclose`, `gosec` G115) on
+  the Go code, with every finding fixed; the service, forwarder, tunnel and VLESS tests fail on
+  a leaked goroutine (`goleak`); and the nightly run mutation-tests the Go readers of network
+  and clipboard input with `gremlins`.
 
 ### Changed
 - On OpenWrt the installer and `cbb update` download with curl, which the install command now

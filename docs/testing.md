@@ -571,15 +571,36 @@ only in `member/src` (OS syscalls) and `ffi/src` (C ABI entry points) and is che
   `cbb-member` and `cbb-ffi --features member,tunnel` and runs `go test -timeout 60m ./internal/service`
   against an ASan-instrumented `cbb` binary, covering OS syscalls that Miri cannot execute.
 
+## Go linters
+
+The check job runs `golangci-lint` with the linters of [`.golangci.yml`](../.golangci.yml):
+`errcheck` (every error is handled or dropped on purpose with `_ =`), `errorlint` (errors wrapped
+with `%w` and compared with `errors.Is` and `errors.As`), `exhaustive` (a `switch` on an enum names
+every value or has a `default`), `bodyclose` (every HTTP response body is closed) and `gosec` with
+`G115` (a narrowing integer conversion is bounded first, or carries `//nolint:gosec // G115:` with
+the reason). Each such comment is listed in [`exceptions.toml`](../exceptions.toml).
+
+The service (with the relay it runs), the forwarder, the tunnel and the VLESS transport fail their
+tests when a goroutine outlives them: their `TestMain` runs
+[`internal/leakcheck`](../internal/leakcheck/leakcheck.go), which uses `goleak`. It lets pass only
+Xray's own goroutines that end by themselves or live for the program by design, each listed in
+`exceptions.toml`.
+
 ## Mutation testing
 
 Coverage shows that code ran; mutation testing checks whether tests catch deliberate bugs (such as
 dropped checks, boundary shifts like `<` to `<=`, or early returns). The nightly workflow runs
-`cargo mutants` on parsers of untrusted input:
+`cargo mutants` and `gremlins` on parsers of untrusted input:
 
 - `mutants-rust`: Mutates `core/src/strict.rs` across 8 shards.
 - `mutants-service`: Mutates `core/src/seal.rs` (`--lib`) and `member/src/control.rs` across 4
   shards each.
+- `mutants-go`: `gremlins` mutates the Go readers of network and clipboard input (`internal/blind`,
+  `internal/mdns`, `internal/pasteboard` and the TV remotes' wire code). The forwarder's reader is
+  left to its fuzz targets: most of its mutants hang the package's network tests until they time
+  out, which tells nothing. Each package has a floor for the share of its mutants the tests
+  catch (its efficacy), set just under what they catch today; falling below it fails the job. Raise
+  a floor when new tests catch more.
 
 Each shard runs `tools/mutants/check.sh` against `tools/mutants/missed.txt` (ignoring line and
 column numbers) and fails on any unlisted surviving mutant. Write a test to kill each new survivor;
@@ -593,7 +614,11 @@ cargo mutants --in-place -p cbb-core -f core/src/strict.rs
 cargo mutants --in-place -p cbb-core -f core/src/seal.rs --cargo-test-arg=--lib
 cargo mutants --in-place -p cbb-member -f member/src/control.rs
 tools/mutants/check.sh mutants.out/missed.txt tools/mutants/missed.txt
+GOFLAGS=-count=1 go tool -modfile=.github/tools/go/go.mod gremlins unleash --workers 2 --timeout-coefficient 30 ./internal/blind
 ```
+
+`GOFLAGS=-count=1` keeps gremlins' first, timed run out of the test cache: every mutant's run is
+timed against it, and a cached run makes them all time out.
 
 ## Not tested yet
 
@@ -614,7 +639,7 @@ replacement works on the oldest system an app supports. CI fails on a warning:
 | Kotlin | `allWarningsAsErrors` in every Gradle module; `-Pcbb.warnings=report` keeps them warnings for a local look. Wire's generated messages write a needless `!!` for a packed repeated field, so in the kit that one diagnostic (`UNNECESSARY_NOT_NULL_ASSERTION`) stays a warning |
 | Gradle | CI's builds run with `--warning-mode fail`, so a deprecation Gradle will remove fails them |
 | Swift, C | `SWIFT_TREAT_WARNINGS_AS_ERRORS` and `GCC_TREAT_WARNINGS_AS_ERRORS` for the debug builds in the iPhone and Mac apps' `project.yml` (a release is never held up by one); the kit's `swift test` with `-Xswiftc -warnings-as-errors` |
-| Go | `go vet` and `staticcheck` (CONTRIBUTING, "Go code"); coverage builds name only the packages a test binary can cover (`COVERPKG_INTERNAL` in `ci.yml`), without Go's warning that nothing matched |
+| Go | `go vet`, `staticcheck` and `golangci-lint` (CONTRIBUTING, "Go code", and [Go linters](#go-linters)); coverage builds name only the packages a test binary can cover (`COVERPKG_INTERNAL` in `ci.yml`), without Go's warning that nothing matched |
 
 Where the replacement needs a newer system than the oldest one supported, the old call
 stays with the narrowest suppression and a comment that says why and from which version

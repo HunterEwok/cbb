@@ -67,7 +67,7 @@ jobs:
   check:
     name: check
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -77,7 +77,9 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
-          cache-dependency-path: go.sum
+          cache-dependency-path: |
+            go.sum
+            .github/tools/go/go.sum
       - name: gofmt
         run: |
           unformatted="$(gofmt -l .)"
@@ -87,13 +89,21 @@ jobs:
             exit 1
           fi
       - name: go mod tidy
-        run: go mod tidy -diff
+        run: |
+          go mod tidy -diff
+          (cd .github/tools/go && go mod tidy -diff)
       - name: go mod verify
-        run: go mod verify
+        run: |
+          go mod verify
+          (cd .github/tools/go && go mod verify)
       - name: go vet
         run: go vet ./...
       - name: staticcheck
         run: go tool staticcheck ./...
+      # The linters of .golangci.yml (docs/testing.md, "Go linters"), from the
+      # tools module beside the build's: their dependencies stay out of go.mod.
+      - name: golangci-lint
+        run: go tool -modfile=.github/tools/go/go.mod golangci-lint run ./...
       - name: govulncheck
         run: go tool govulncheck ./...
       - name: actionlint

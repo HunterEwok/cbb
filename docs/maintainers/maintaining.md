@@ -161,7 +161,7 @@ The `changes` job detects which areas a pull request touches (`.github/ci-change
 areas skip their jobs while `ci-ok` still counts them as passed. The jobs are:
 
 - **check**: `gofmt`, `go mod tidy -diff`, `go mod verify`, `go vet`, `staticcheck`,
-  `govulncheck`, `actionlint`, `zizmor`, [`tools/repocheck`](../../tools/repocheck/main.go) (with
+  `golangci-lint`, `govulncheck`, `actionlint`, `zizmor`, [`tools/repocheck`](../../tools/repocheck/main.go) (with
   `-tests-since` against the pull request base), `tools/strings -lint` (termbase and Vale),
   `tools/tokens -check`, `tools/icon -check`, `tools/site check -strict`, `.github/shellcheck.sh`,
   `.github/release-targets.sh`, `typos`, Biome (`biome.json`), and `reuse lint` (`REUSE.toml`).
@@ -273,7 +273,9 @@ Companion workflows outside `ci.yml`:
 - Pin Go development tools (`staticcheck`, `govulncheck`, `actionlint`) in `go.mod` and run them
   with `go tool`. Allow them explicitly in
   [`.github/dependabot.yml`](../../.github/dependabot.yml) because Go records them as indirect
-  dependencies that Dependabot otherwise skips.
+  dependencies that Dependabot otherwise skips. `golangci-lint` and `gremlins` bring hundreds of
+  dependencies, so they live in their own module, `.github/tools/go/go.mod`, run with
+  `go tool -modfile=.github/tools/go/go.mod`, and Dependabot updates that module too.
 
 ## Releases
 

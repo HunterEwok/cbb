@@ -58,8 +58,10 @@ The maintainer follows these rules; they are written down to keep the history co
   checks both, again whenever the description is edited.
 - **Changelog.** User-visible changes go into [CHANGELOG.md](CHANGELOG.md) under
   *Unreleased*.
-- **Go code.** `gofmt`, `go vet`, `staticcheck` and `govulncheck` pass, and tests cover the
-  change.
+- **Go code.** `gofmt`, `go vet`, `staticcheck`, `golangci-lint` (`.golangci.yml`) and
+  `govulncheck` pass, and tests cover the change. An error is handled or dropped on purpose
+  (`_ =`), never ignored, and a narrowing integer conversion is bounded first or says why it
+  cannot overflow.
 - **Tests.** A change keeps every test function of every language, running: one that replaces
   a test keeps its name, and a test does not skip where it did not (`t.Skip`, `#[ignore]`,
   `XCTSkip`, `@Ignore`, an `assume`). `go run ./tools/repocheck -tests-since origin/main`
@@ -131,6 +133,7 @@ go mod tidy -diff
 go mod verify
 go vet ./...
 go tool staticcheck ./...
+go tool -modfile=.github/tools/go/go.mod golangci-lint run ./...
 go tool govulncheck ./...
 go tool actionlint             # GitHub Actions workflows
 # The check job's Python and npm tools, pinned by hash in .github/tools, once into a venv:
