@@ -2484,6 +2484,21 @@ review = 2027-06-01
 
 [[exception]]
 kind = "workaround"
+file = "apps/ios/CBB/Views/DeviceDetailView.swift"
+what = "for now"
+reason = "not a workaround: a device out of reach at this moment shows its action grey, with why"
+review = 2027-06-01
+
+[[exception]]
+kind = "workaround"
+file = "apps/macos/CBBMac/Views/DeviceDetail.swift"
+what = "temporarily"
+count = 2
+reason = "not a workaround: a device out of reach for a while shows its actions grey, with why"
+review = 2027-06-01
+
+[[exception]]
+kind = "workaround"
 file = "apps/desktop/desk.go"
 what = "for now"
 reason = "not a workaround: \"what the window should ask for now\" means at this moment"
