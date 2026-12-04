@@ -144,8 +144,7 @@ func harmonyImages(root, code, kind string) []string {
 
 // checkKinds checks that each store the release reaches has every kind of
 // picture it requires, and lists what a store that is off still lacks.
-func checkKinds(root string, cfg map[string]storeConfig) []string {
-	var problems []string
+func checkKinds(root string, cfg map[string]storeConfig) (problems, notes []string) {
 	for _, store := range storeNames {
 		for _, k := range required[store] {
 			if hasKind(root, store, k.kind) {
@@ -153,10 +152,13 @@ func checkKinds(root string, cfg map[string]storeConfig) []string {
 			}
 			if cfg[store].Enabled {
 				problems = append(problems, fmt.Sprintf("%s: no %s pictures in %s, and %s; add them, or turn %s off in %s with the reason", store, k.kind, defaultLanguage[store], k.why, store, configFile))
+			} else {
+				// What stands between a store that is off and turning it on.
+				notes = append(notes, fmt.Sprintf("%s: no %s pictures in %s, and %s (before %s is turned on)", store, k.kind, defaultLanguage[store], k.why, store))
 			}
 		}
 	}
-	return problems
+	return problems, notes
 }
 
 // otherPlatforms are, for each store, the words its page must not hold:
@@ -228,7 +230,8 @@ func checkAll(root string) (problems, notes []string) {
 			notes = append(notes, rest+" (before "+store+" is turned on)")
 		}
 	}
-	return append(problems, checkKinds(root, cfg)...), notes
+	missing, lack := checkKinds(root, cfg)
+	return append(problems, missing...), append(notes, lack...)
 }
 
 var storeTitle = map[string]string{

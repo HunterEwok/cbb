@@ -133,7 +133,8 @@ func TestRequiredKinds(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := strings.Join(checkKinds(root, cfg), "\n")
+	problems, _ := checkKinds(root, cfg)
+	got := strings.Join(problems, "\n")
 	for _, want := range []string{"play: no featureGraphic", "play: no wearScreenshots", "appstore: no watch", "appstore: no ipad"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("no %q in\n%s", want, got)
@@ -143,15 +144,20 @@ func TestRequiredKinds(t *testing.T) {
 		t.Errorf("a store with every kind was named:\n%s", got)
 	}
 	cfg["appstore"] = storeConfig{Reason: "no watch screenshots"}
-	if strings.Contains(strings.Join(checkKinds(root, cfg), "\n"), "appstore") {
-		t.Error("a store that is off was named")
+	problems, notes := checkKinds(root, cfg)
+	if strings.Contains(strings.Join(problems, "\n"), "appstore") {
+		t.Error("a store that is off failed the check")
+	}
+	// What a store that is off still lacks is a note.
+	if n := strings.Join(notes, "\n"); !strings.Contains(n, "appstore: no watch pictures in en-US") || !strings.Contains(n, "(before appstore is turned on)") {
+		t.Errorf("notes of a store that is off:\n%s", n)
 	}
 	// RuStore sends the ru-RU pictures, so it needs them in ru-RU, whatever
 	// en-US has.
 	if err := os.RemoveAll(filepath.Join(root, androidPages, "ru-RU", "images", "phoneScreenshots")); err != nil {
 		t.Fatal(err)
 	}
-	if got := strings.Join(checkKinds(root, cfg), "\n"); !strings.Contains(got, "rustore: no phoneScreenshots pictures in ru-RU") {
+	if problems, _ := checkKinds(root, cfg); !strings.Contains(strings.Join(problems, "\n"), "rustore: no phoneScreenshots pictures in ru-RU") {
 		t.Errorf("RuStore without ru-RU screenshots:\n%s", got)
 	}
 	// A language without its own screenshots: what each store shows instead.
