@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: f1e6aa4cb546 -->
+<!-- source: 837a8ded47c7 -->
 # Kusakinisha
 
 Kwa yeyote anayesakinisha, kusasisha, kukagua, au kuondoa Connect Beyond Borders kwenye kompyuta, kipanga njia, au seva ya nyumbani. Kwa programu za simu, kompyuta kibao, saa, na TV, tazama [Programu](apps.md).
@@ -132,8 +132,11 @@ Inatumika kwenye vipanga njia vinavyoendesha OpenWrt 25.12 au mpya zaidi (vinavy
 Unganisha kupitia SSH kama `root` na uendeshe:
 
 ```sh
-uclient-fetch -qO - https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | sh
+apk update && apk add curl
+curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | sh
 ```
+
+Kisakinishi na `cbb update` vinahitaji curl: `uclient-fetch` ya OpenWrt yenyewe hushindwa kupakua kutoka GitHub, kwa sababu vichwa vyake ni virefu kuliko inavyoweza kusoma.
 
 Kisakinishi huweka `cbb` (bila `cbb-helper`) kama huduma ya `procd` inayosikiliza kwenye eneo la `lan` pekee na kamwe haijibu kwenye `wan`. Funguo hukaa katika `/etc/cbb/state`, ambayo `sysupgrade` huihifadhi; baada ya attended sysupgrade (ASU au `owut`), endesha amri ya usakinishaji tena. Kinapoendeshwa kwenye terminal shirikishi, kisakinishi huanzisha kuoanisha mara moja (`--no-pair` huruka hili). Kwa maeneo ya ziada (kama mtandao wa IoT), maelezo ya ngome, na ukaguzi, tazama [Vipanga njia na FreeBSD](../admin/routers.md#openwrt).
 

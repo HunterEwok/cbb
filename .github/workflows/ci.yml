@@ -1889,11 +1889,14 @@ jobs:
           # launched it at once; or "Application 'tools.cbb' does not have a
           # process ID" after a minute, seen on the first launch of a run
           # while the app had started, drawn its screen and stood idle in
-          # front (its video and spindump, 2026-11-23). When every failed
-          # test failed only so, those
+          # front (its video and spindump, 2026-11-23); or "Failed to
+          # terminate tools.cbb" after a minute, when a test ends the app it
+          # has driven to the end, every check before it passed
+          # (ReadersUITests' testLanguages and testLargestText, 2026-12-02
+          # and 2026-12-03). When every failed test failed only so, those
           # tests (and only they) run again on the simulator booted again; a
           # failed assertion is never run again.
-          launch="Failed to launch <XCUIApplicationImpl|Failed to get background assertion for target app|Application 'tools\.cbb' does not have a process ID"
+          launch="Failed to launch <XCUIApplicationImpl|Failed to get background assertion for target app|Application 'tools\.cbb' does not have a process ID|Failed to terminate tools\.cbb"
           failed_tests() {
             sed -nE "s/^Test Case '-\[([A-Za-z0-9_]+)\.([A-Za-z0-9_]+) ([A-Za-z0-9_]+)\]' failed .*/\1\/\2\/\3/p" "$1" | sort -u
           }

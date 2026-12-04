@@ -53,6 +53,7 @@ this installer is for Linux, macOS and FreeBSD; on Windows use get.ps1	此安装
 tar is required	需要 tar
 sha256sum or shasum is required	需要 sha256sum 或 shasum
 curl or wget is required	需要 curl 或 wget
+needs curl here: apk add curl	这里需要 curl：apk add curl
 CBB_VERSION must look like v1.2.3	CBB_VERSION 的格式必须类似 v1.2.3
 the signed %s file is not in the strict form of signed bodies; not installing	已签名的 %s 文件不符合签名内容的严格格式；不安装
 Not checked: the release's signature (CBB_VERIFY=skip).	未检查：版本的签名（CBB_VERIFY=skip）。
@@ -132,7 +133,7 @@ the service did not answer within 40 s: %s	服务在 40 秒内没有响应：%s
 see logread -e cbb	请查看 logread -e cbb
 CBB is running on TCP port %s, on the lan zone. To remove it: sh /usr/share/cbb/uninstall.sh	CBB 正在 lan 区域的 TCP 端口 %s 上运行。卸载：sh /usr/share/cbb/uninstall.sh
 Packages from outside OpenWrt's feeds are left out by attended sysupgrade (ASU, owut): install it again after one.	attended sysupgrade（ASU、owut）不会保留 OpenWrt 软件源以外的软件包：升级后请重新安装。
-Next: open a pairing window on a device of the group, then run su -s /bin/sh cbb -c 'cbb pair -code -name router' here and type the six digits it shows.	下一步：在群组中的某台设备上打开配对窗口，然后在这里运行 su -s /bin/sh cbb -c 'cbb pair -code -name router'，并输入它显示的六位数字。
+Next: open a pairing window on a device of the group, then run cbb pair -code -name router here and type the six digits it shows.	下一步：在群组中的某台设备上打开配对窗口，然后在这里运行 cbb pair -code -name router，并输入它显示的六位数字。
 CBB is removed. Its keys stay in /etc/cbb for a reinstall; --purge removes them.	CBB 已移除。其密钥保留在 /etc/cbb 中以便重新安装；--purge 会删除它们。
 This device is in no group yet. Open a pairing window on a device of the group (cbb pair there), then type the six digits it shows here (--no-pair skips this).	此设备尚未加入群组。请在群组中的某台设备上打开配对窗口（在那里运行 cbb pair），然后在这里输入它显示的六位数字（--no-pair 可跳过）。
 could not record how CBB was installed; cbb update takes it as get.sh	无法记录 CBB 的安装方式；cbb update 将把它视为 get.sh

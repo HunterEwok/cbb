@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: f1e6aa4cb546 -->
+<!-- source: 837a8ded47c7 -->
 # התקנה
 
 למי שמתקין, מעדכן, מאמת או מסיר את Connect Beyond Borders במחשב, בנתב או בשרת ביתי. לאפליקציות לטלפון, לטאבלט, לשעון ולטלוויזיה, ראו [האפליקציות](apps.md).
@@ -132,8 +132,11 @@ cbb install
 התחברו דרך SSH כ-`root` והריצו:
 
 ```sh
-uclient-fetch -qO - https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | sh
+apk update && apk add curl
+curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | sh
 ```
+
+המתקין ו-`cbb update` צריכים curl: ה-`uclient-fetch` המובנה ב-OpenWrt נכשל בהורדות מ-GitHub, שהכותרות שלהן ארוכות ממה שהוא מסוגל לקרוא.
 
 תוכנית ההתקנה מגדירה את `cbb` (בלי `cbb-helper`) כשירות `procd` שמאזין באזור `lan` בלבד ולעולם אינו עונה ב-`wan`. המפתחות נמצאים ב-`/etc/cbb/state`, ש-`sysupgrade` שומר; אחרי sysupgrade מבוקר (ASU או `owut`), הריצו שוב את פקודת ההתקנה. כשמריצים אותה במסוף אינטראקטיבי, תוכנית ההתקנה מתחילה צימוד מיד (`--no-pair` מדלג על כך). לאזורים נוספים (כמו רשת IoT), לפרטי חומת האש ולבדיקות, ראו [נתבים ו-FreeBSD](../admin/routers.md#openwrt).
 

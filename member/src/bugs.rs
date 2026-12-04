@@ -455,7 +455,8 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("cbb-bugs-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let b = Bugs::new(&dir);
+        // An address that refuses: the report the user allows waits.
+        let b = Bugs { url: "https://127.0.0.1:1/".into(), ..Bugs::new(&dir) };
         assert!(!b.waiting());
         assert!(b.offer(&[]).unwrap().is_none());
         std::fs::write(
@@ -470,12 +471,13 @@ mod tests {
         assert_eq!(o["report"]["app"], "cbb");
         let log = o["report"]["log"].to_string();
         assert!(!log.contains("192.168.0.2") && !log.contains("pi\""), "{log}");
-        // No robot key in this build: allowing posts nothing, and the panic
-        // no longer waits.
+        // Allowing seals the report to the robot and posts it; the address
+        // refuses, so it waits in the queue, and the panic no longer waits.
         b.allow(false, &[]).unwrap();
         assert!(!b.waiting());
         let st: Value = serde_json::from_slice(&std::fs::read(dir.join(STATE_FILE)).unwrap()).unwrap();
         assert_eq!(st["allowed"], 1);
+        assert_eq!(st["queue"].as_array().map(Vec::len), Some(1), "{st}");
         std::fs::write(dir.join(PANIC_FILE), r#"{"details":"panic: again"}"#).unwrap();
         b.cancel();
         assert!(!b.waiting());

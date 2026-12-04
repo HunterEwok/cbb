@@ -53,6 +53,7 @@ this installer is for Linux, macOS and FreeBSD; on Windows use get.ps1	kisakinis
 tar is required	tar inahitajika
 sha256sum or shasum is required	sha256sum au shasum inahitajika
 curl or wget is required	curl au wget inahitajika
+needs curl here: apk add curl	hapa curl inahitajika: apk add curl
 CBB_VERSION must look like v1.2.3	CBB_VERSION lazima ionekane kama v1.2.3
 the signed %s file is not in the strict form of signed bodies; not installing	faili iliyosainiwa %s haiko katika umbo kali la maudhui yaliyosainiwa; haisakinishwi
 Not checked: the release's signature (CBB_VERIFY=skip).	Haijakaguliwa: sahihi ya toleo (CBB_VERIFY=skip).
@@ -132,7 +133,7 @@ the service did not answer within 40 s: %s	huduma haikujibu ndani ya sekunde 40:
 see logread -e cbb	angalia logread -e cbb
 CBB is running on TCP port %s, on the lan zone. To remove it: sh /usr/share/cbb/uninstall.sh	CBB inaendeshwa kwenye mlango wa TCP %s, katika eneo la lan. Kuiondoa: sh /usr/share/cbb/uninstall.sh
 Packages from outside OpenWrt's feeds are left out by attended sysupgrade (ASU, owut): install it again after one.	Vifurushi vilivyo nje ya vyanzo vya OpenWrt huachwa na attended sysupgrade (ASU, owut): isakinishe tena baada ya uboreshaji huo.
-Next: open a pairing window on a device of the group, then run su -s /bin/sh cbb -c 'cbb pair -code -name router' here and type the six digits it shows.	Kinachofuata: fungua dirisha la kuoanisha kwenye kifaa cha kikundi, kisha endesha su -s /bin/sh cbb -c 'cbb pair -code -name router' hapa na uandike tarakimu sita zinazoonyeshwa.
+Next: open a pairing window on a device of the group, then run cbb pair -code -name router here and type the six digits it shows.	Kinachofuata: fungua dirisha la kuoanisha kwenye kifaa cha kikundi, kisha endesha cbb pair -code -name router hapa na uandike tarakimu sita zinazoonyeshwa.
 CBB is removed. Its keys stay in /etc/cbb for a reinstall; --purge removes them.	CBB imeondolewa. Funguo zake zinabaki katika /etc/cbb kwa usakinishaji upya; --purge huziondoa.
 This device is in no group yet. Open a pairing window on a device of the group (cbb pair there), then type the six digits it shows here (--no-pair skips this).	Kifaa hiki bado hakimo katika kikundi chochote. Fungua dirisha la kuoanisha kwenye kifaa cha kikundi (cbb pair huko), kisha andika hapa tarakimu sita zinazoonyeshwa (--no-pair huruka hili).
 could not record how CBB was installed; cbb update takes it as get.sh	imeshindwa kurekodi jinsi CBB ilivyosakinishwa; cbb update itaichukulia kama get.sh

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: f1e6aa4cb546 -->
+<!-- source: 837a8ded47c7 -->
 # Установка
 
 Для всех, кто устанавливает, обновляет, проверяет или удаляет Connect Beyond Borders на компьютере,
@@ -176,8 +176,11 @@ cbb install
 Подключитесь по SSH как `root` и выполните:
 
 ```sh
-uclient-fetch -qO - https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | sh
+apk update && apk add curl
+curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | sh
 ```
+
+Установщику и `cbb update` нужен curl: встроенный в OpenWrt `uclient-fetch` не справляется с загрузками GitHub, чьи заголовки длиннее, чем он умеет читать.
 
 Установщик настраивает `cbb` (без `cbb-helper`) как службу `procd`, которая слушает только в зоне
 `lan` и никогда не отвечает в `wan`. Ключи хранятся в `/etc/cbb/state`, который сохраняется при

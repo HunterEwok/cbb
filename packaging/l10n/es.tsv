@@ -53,6 +53,7 @@ this installer is for Linux, macOS and FreeBSD; on Windows use get.ps1	este inst
 tar is required	se necesita tar
 sha256sum or shasum is required	se necesita sha256sum o shasum
 curl or wget is required	se necesita curl o wget
+needs curl here: apk add curl	aquí se necesita curl: apk add curl
 CBB_VERSION must look like v1.2.3	CBB_VERSION debe tener la forma v1.2.3
 the signed %s file is not in the strict form of signed bodies; not installing	el archivo firmado %s no está en la forma estricta de los cuerpos firmados; no se instala
 Not checked: the release's signature (CBB_VERIFY=skip).	Sin comprobar: la firma de la versión (CBB_VERIFY=skip).
@@ -132,7 +133,7 @@ the service did not answer within 40 s: %s	el servicio no respondió en 40 s: %s
 see logread -e cbb	vea logread -e cbb
 CBB is running on TCP port %s, on the lan zone. To remove it: sh /usr/share/cbb/uninstall.sh	CBB funciona en el puerto TCP %s, en la zona lan. Para quitarlo: sh /usr/share/cbb/uninstall.sh
 Packages from outside OpenWrt's feeds are left out by attended sysupgrade (ASU, owut): install it again after one.	La actualización asistida (ASU, owut) deja fuera los paquetes que no vienen de los repositorios de OpenWrt: instálelo de nuevo después de una.
-Next: open a pairing window on a device of the group, then run su -s /bin/sh cbb -c 'cbb pair -code -name router' here and type the six digits it shows.	Siguiente: abra una ventana de emparejamiento en un dispositivo del grupo, luego ejecute aquí su -s /bin/sh cbb -c 'cbb pair -code -name router' y escriba los seis dígitos que muestra.
+Next: open a pairing window on a device of the group, then run cbb pair -code -name router here and type the six digits it shows.	Siguiente: abra una ventana de emparejamiento en un dispositivo del grupo, luego ejecute aquí cbb pair -code -name router y escriba los seis dígitos que muestra.
 CBB is removed. Its keys stay in /etc/cbb for a reinstall; --purge removes them.	CBB se quitó. Sus claves quedan en /etc/cbb para reinstalarlo; --purge las borra.
 This device is in no group yet. Open a pairing window on a device of the group (cbb pair there), then type the six digits it shows here (--no-pair skips this).	Este dispositivo aún no está en ningún grupo. Abra una ventana de emparejamiento en un dispositivo del grupo (allí, cbb pair) y escriba aquí los seis dígitos que muestra (--no-pair lo omite).
 could not record how CBB was installed; cbb update takes it as get.sh	no se pudo guardar cómo se instaló CBB; cbb update lo tomará como get.sh
