@@ -571,6 +571,9 @@ type Device struct {
 	// every member derives from the records alone (docs/protocol.md,
 	// section 11, "Several hubs"); 0 when it may not serve.
 	HubRank int `json:"hub_rank,omitempty"`
+	// Actions is what this device may do to it now, as the records and the
+	// devices' state allow, so that the apps show these and no others.
+	Actions []string `json:"actions,omitempty"`
 }
 
 // Can reports whether d is a member with the capability c.

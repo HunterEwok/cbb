@@ -202,9 +202,10 @@ struct PadDevices: View {
     @AppStorage(DeviceLayout.wideKey) private var layout = DeviceLayout.tiles
     @State private var query = ""
     @FocusState private var focused: Bool
-    /// When a key last moved the choice: a key that both the devices'
-    /// handler and the window's shortcut see moves it once.
-    @State private var lastKey = Date.distantPast
+    /// The press that last moved the choice, by which of the two ways saw
+    /// it: a press that both the devices' handler and the window's
+    /// shortcut see moves it once, however long apart they come.
+    @State private var lastKey: (step: Int, byShortcut: Bool, at: Date)?
     /// Whether something dragged from another app is over the devices.
     @State private var dropping = false
     /// The card's width, as the text size grows.
@@ -289,7 +290,7 @@ struct PadDevices: View {
         .focused($focused)
         .focusEffectDisabled()
         .onKeyPress(keys: [.leftArrow, .upArrow, .rightArrow, .downArrow]) { press in
-            move(by: press.key == .leftArrow || press.key == .upArrow ? -1 : 1)
+            move(by: press.key == .leftArrow || press.key == .upArrow ? -1 : 1, byShortcut: false)
         }
         .onKeyPress(.escape) {
             guard selected != nil else { return .ignored }
@@ -392,10 +393,10 @@ struct PadDevices: View {
     /// are the window's.
     private var keys: some View {
         Group {
-            Button { _ = move(by: -1) } label: { Color.clear }.keyboardShortcut(.leftArrow, modifiers: [])
-            Button { _ = move(by: -1) } label: { Color.clear }.keyboardShortcut(.upArrow, modifiers: [])
-            Button { _ = move(by: 1) } label: { Color.clear }.keyboardShortcut(.rightArrow, modifiers: [])
-            Button { _ = move(by: 1) } label: { Color.clear }.keyboardShortcut(.downArrow, modifiers: [])
+            Button { _ = move(by: -1, byShortcut: true) } label: { Color.clear }.keyboardShortcut(.leftArrow, modifiers: [])
+            Button { _ = move(by: -1, byShortcut: true) } label: { Color.clear }.keyboardShortcut(.upArrow, modifiers: [])
+            Button { _ = move(by: 1, byShortcut: true) } label: { Color.clear }.keyboardShortcut(.rightArrow, modifiers: [])
+            Button { _ = move(by: 1, byShortcut: true) } label: { Color.clear }.keyboardShortcut(.downArrow, modifiers: [])
             Button { selected = nil } label: { Color.clear }
                 .keyboardShortcut(.escape, modifiers: [])
                 .disabled(selected == nil)
@@ -406,10 +407,16 @@ struct PadDevices: View {
     }
 
     /// Moves the choice to the device before or after it, as they stand.
-    private func move(by step: Int) -> KeyPress.Result {
-        // The same press seen by the handler and by the shortcut.
-        if Date().timeIntervalSince(lastKey) < 0.05 { return .handled }
-        defer { lastKey = Date() }
+    private func move(by step: Int, byShortcut: Bool) -> KeyPress.Result {
+        // The same press seen the other way: it moved the choice already.
+        // A time window alone let one press move it twice once the screen
+        // was busy laying out the card (PadUITests, CI's video, 2026-12-04:
+        // the right arrow chose the device below).
+        if let last = lastKey, last.step == step, last.byShortcut != byShortcut, Date().timeIntervalSince(last.at) < 1 {
+            lastKey = nil
+            return .handled
+        }
+        lastKey = (step, byShortcut, Date())
         let ids = (query.isEmpty ? shown : shown.filter { $0.matches(query) }).map(\.id)
         guard beside, !ids.isEmpty, !arrange.on else { return .ignored }
         guard let at = selected.flatMap(ids.firstIndex(of:)) else {

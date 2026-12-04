@@ -157,7 +157,7 @@ final class MacModel: ObservableObject {
         defer { askingBug = false }
         guard let b = try? await engine.ask(.engineBug(.init()), "engine.bug", { if case let .engineBug(b) = $0 { b } else { nil } }),
               !b.report.isEmpty else { return }
-        log.error("the service broke and started again: \(b.details, privacy: .public)")
+        Self.log.error("the service broke and started again: \(b.details, privacy: .public)")
         if Self.showsErrorDetails || b.action != "ask" {
             if Self.showsErrorDetails {
                 message = String(localized: "Something in CBB broke. It started again.") + "\n\n" + b.details
@@ -266,7 +266,7 @@ final class MacModel: ObservableObject {
                 show(view: Arrangement.View(view) { byID[$0] })
             } catch {
                 let (_, detail) = Self.summary(error)
-                log.error("arrange: \(detail, privacy: .public)")
+                Self.log.error("arrange: \(detail, privacy: .public)")
                 let text = String(localized: "The tiles stay as they were: that change does not fit.")
                 message = Self.showsErrorDetails ? text + "\n\n" + detail : text
             }
@@ -959,6 +959,7 @@ final class MacModel: ObservableObject {
 
     /// Runs work, with the service's refusal of a command for device
     /// (the error code command/<word>) as CommandRefused.
+    @discardableResult
     private func refusing<T>(_ device: String, _ work: () async throws -> T) async throws -> T {
         do {
             return try await work()
