@@ -1051,6 +1051,9 @@ final class AppModel: ObservableObject {
         // change under a person reading it, or a test reading its elements.
         keep(\.computers, group.computers)
         keep(\.devices, group.devices)
+        // The role, as the group's last state says it: at the start the
+        // engine may not have told it yet, and a role changes later too.
+        keep(\.isAdmin, group.isAdmin)
         keep(\.isRoot, group.isRoot)
         keep(\.before06, group.before06)
         keep(\.removed, group.removed)

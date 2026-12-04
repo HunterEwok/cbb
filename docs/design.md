@@ -2208,7 +2208,7 @@ wire format and the keys are in docs/protocol.md, section 16.
 
 - **Linux, OpenWrt, FreeBSD, macOS and Windows from `get.sh`/`get.ps1`:** `cbb update`
   (`member/src/update.rs`, `update_os.rs`; `-check` only reports) downloads the archive with
-  the system's curl, wget or uclient-fetch, checks the manifest, the archive and the programs
+  the system's curl (or wget, except on OpenWrt), checks the manifest, the archive and the programs
   in it, and installs with the new release's own installer, which replaces files by rename or
   after stopping them, never over a running program, and keeps the user's answers. On
   Windows `cbb update` runs from a copy in its own folder, since `install.ps1` stops every
@@ -2335,8 +2335,10 @@ GotaTun needs 64-bit atomics (roadmap item 37).
   apk feed of the project's own on `cbb.tools` is built by the release job
   ([maintaining.md](maintainers/maintaining.md#the-openwrt-feed)). ASU and owut drop a
   package from another feed on upgrade, and the docs say so.
-- **What the base system lacks.** No curl (`get.sh` fetches with `uclient-fetch`, whose
-  `wget` does not take `--https-only`), no `useradd` or `sudo`, and no `/usr/local`; the
+- **What the base system lacks.** No curl, which `get.sh` and `cbb update` need: the system's
+  `uclient-fetch` (also its `wget`) gives up on a header line longer than about 4 KB, and
+  github.com sends one with every release download, so the docs start with `apk add curl`
+  and `get.sh` stops at once without it. No `useradd` or `sudo`, and no `/usr/local`; the
   socket and state paths are set per platform. CI runs `cbb`'s tests for mips and mipsle
   under qemu-mips.
 - **The router's own WireGuard or AmneziaWG** stays separate: `cbb` runs its tunnel in its

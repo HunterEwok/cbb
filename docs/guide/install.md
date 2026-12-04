@@ -170,8 +170,12 @@ Supported on routers running OpenWrt 25.12 or later (using `apk`) with room for 
 Connect over SSH as `root` and run:
 
 ```sh
-uclient-fetch -qO - https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | sh
+apk update && apk add curl
+curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | sh
 ```
+
+The installer and `cbb update` need curl: OpenWrt's own `uclient-fetch` gives up on GitHub's
+downloads, whose headers are longer than it can read.
 
 The installer sets up `cbb` (without `cbb-helper`) as a `procd` service that listens on the `lan`
 zone only and never answers on `wan`. Keys live in `/etc/cbb/state`, which `sysupgrade` keeps;

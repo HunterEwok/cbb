@@ -53,6 +53,7 @@ this installer is for Linux, macOS and FreeBSD; on Windows use get.ps1	यह �
 tar is required	tar ज़रूरी है
 sha256sum or shasum is required	sha256sum या shasum ज़रूरी है
 curl or wget is required	curl या wget ज़रूरी है
+needs curl here: apk add curl	यहाँ curl ज़रूरी है: apk add curl
 CBB_VERSION must look like v1.2.3	CBB_VERSION v1.2.3 जैसा दिखना चाहिए
 the signed %s file is not in the strict form of signed bodies; not installing	हस्ताक्षरित %s फ़ाइल हस्ताक्षरित सामग्री के सख़्त रूप में नहीं है; इंस्टॉल नहीं किया जा रहा
 Not checked: the release's signature (CBB_VERIFY=skip).	जाँचा नहीं गया: रिलीज़ का हस्ताक्षर (CBB_VERIFY=skip)।
@@ -132,7 +133,7 @@ the service did not answer within 40 s: %s	सेवा ने 40 सेकं�
 see logread -e cbb	logread -e cbb देखें
 CBB is running on TCP port %s, on the lan zone. To remove it: sh /usr/share/cbb/uninstall.sh	CBB TCP पोर्ट %s पर चल रहा है, lan ज़ोन में। इसे हटाने के लिए: sh /usr/share/cbb/uninstall.sh
 Packages from outside OpenWrt's feeds are left out by attended sysupgrade (ASU, owut): install it again after one.	OpenWrt के फ़ीड से बाहर के पैकेज attended sysupgrade (ASU, owut) में छूट जाते हैं: उसके बाद इसे फिर से इंस्टॉल करें।
-Next: open a pairing window on a device of the group, then run su -s /bin/sh cbb -c 'cbb pair -code -name router' here and type the six digits it shows.	आगे: समूह के किसी डिवाइस पर पेयरिंग विंडो खोलें, फिर यहाँ su -s /bin/sh cbb -c 'cbb pair -code -name router' चलाएँ और वह जो छह अंक दिखाती है उन्हें टाइप करें।
+Next: open a pairing window on a device of the group, then run cbb pair -code -name router here and type the six digits it shows.	आगे: समूह के किसी डिवाइस पर पेयरिंग विंडो खोलें, फिर यहाँ cbb pair -code -name router चलाएँ और वह जो छह अंक दिखाती है उन्हें टाइप करें।
 CBB is removed. Its keys stay in /etc/cbb for a reinstall; --purge removes them.	CBB हटा दिया गया। इसकी कुंजियाँ दोबारा इंस्टॉल के लिए /etc/cbb में रहती हैं; --purge उन्हें हटाता है।
 This device is in no group yet. Open a pairing window on a device of the group (cbb pair there), then type the six digits it shows here (--no-pair skips this).	यह डिवाइस अभी किसी समूह में नहीं है। समूह के किसी डिवाइस पर पेयरिंग विंडो खोलें (वहाँ cbb pair), फिर वह जो छह अंक दिखाती है उन्हें यहाँ टाइप करें (--no-pair इसे छोड़ देता है)।
 could not record how CBB was installed; cbb update takes it as get.sh	यह दर्ज नहीं हो सका कि CBB कैसे इंस्टॉल हुआ; cbb update इसे get.sh मानेगा

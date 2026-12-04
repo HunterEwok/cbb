@@ -6,8 +6,8 @@
 //! roots, downloads the archive for this device, checks it and
 //! the program in it, runs the archive's own installer, and puts the
 //! previous program back when the service does not report the new version
-//! within a minute. The downloads go through curl, wget or uclient-fetch,
-//! whichever the system has, so cbb carries no HTTPS client of
+//! within a minute. The downloads go through curl or wget, whichever the
+//! system has (on OpenWrt only curl), so cbb carries no HTTPS client of
 //! its own; the signatures make the transport untrusted.
 
 use std::fs;
@@ -271,8 +271,8 @@ impl std::fmt::Display for Source {
     }
 }
 
-/// Downloads url to path with the first of curl, wget and uclient-fetch
-/// that the system has: https only, also after a redirect where the tool
+/// Downloads url to path with curl, or wget when there is no curl (not on
+/// OpenWrt, whose wget is uclient-fetch): https only, also after a redirect where the tool
 /// can be told, with the User-Agent cbb and nothing about this device. The
 /// tool writes to a pipe, so that no more than max bytes reach the disk
 /// (the RAM on OpenWrt), and it is stopped after FETCH_TIME.
@@ -309,15 +309,16 @@ fn fetch_via(url: &str, path: &Path, max: u64, resolve: Option<&str>, ca: Option
     }
     curl.push(url);
     let mut tools: Vec<(&str, Vec<&str>)> = vec![("curl", curl)];
-    if resolve.is_none() {
+    if resolve.is_none() && !crate::openwrt() {
         // GNU wget can be told https only, also after a redirect; BusyBox's
-        // and uclient-fetch cannot. What they fetch is signed either way.
+        // cannot. What it fetches is signed either way. OpenWrt's wget is
+        // uclient-fetch, which gives up on a header line longer than about
+        // 4 KB, and github.com sends one with every release download.
         let mut wget = vec!["-q", "-U", "cbb", "-O", "-", url];
         if wget_https_only() {
             wget.insert(0, "--https-only");
         }
         tools.push(("wget", wget));
-        tools.push(("uclient-fetch", vec!["-q", "-O", "-", url]));
     }
     for (tool, args) in tools {
         let child =
@@ -333,7 +334,10 @@ fn fetch_via(url: &str, path: &Path, max: u64, resolve: Option<&str>, ca: Option
             "fetching the signed lists from the relay's server needs curl, which this system has not",
         ));
     }
-    Err(Error::msg("downloading needs curl, wget or uclient-fetch, and this system has none"))
+    if crate::openwrt() {
+        return Err(Error::msg("downloading needs curl, which this router has not: apk add curl"));
+    }
+    Err(Error::msg("downloading needs curl or wget, and this system has neither"))
 }
 
 /// Fetches keys.json and entries.json from the mirror reached at the

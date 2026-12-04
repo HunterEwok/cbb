@@ -669,19 +669,27 @@ preliminary (D-131). In 0.7 the core is the Ciphered Private Bus (CPB, item 70),
 | Layer | What | Where |
 |---|---|---|
 | 1. The bus | Format, membership, pairing, keys, channels, calls, streams, relays | CPB's own repository and crate; whatever CBB needs from the bus goes to CPB as a request |
-| 2. The CBB profile and host adapters | Copies, secrets, commands, hubs and admins in the bus's terms; transport (TLS, VLESS, AmneziaWG), atomic storage, hardware keys, randomness, time | `core/`, which shrinks to this |
+| 2. The CBB profile and host adapters | Copies, secrets, commands, hubs and admins in the bus's terms (a copy is a channel one deep, the secrets' readers are the root's list, a hub holds the right to relay, an admin the right to accept requests); transport (TLS, VLESS, AmneziaWG), atomic storage, hardware keys, randomness, time | `core/`, which shrinks to this |
 | 3. The service and the apps | Interface only, through the client API | `member/`, `apps/`, `cbb-helper` |
 
-Only the group's root signs membership; an admin holds rights, not a signing key of the group.
+Only the group's root signs membership; an admin holds rights, not a signing key of the group: it
+takes a new device's request and passes it to the root. A group's bus is made only on a device
+whose key is in hardware. In pairing, the person compares the digits both screens show, which 0.6
+leaves out (its QR code carries the secret).
 
 The order:
 
 1. The CBB profile as a document: every CBB function in the bus's primitives, and every gap as a
    request to CPB.
 2. A small model of the profile's own rules, where it has any (who reads secrets, copy lifetimes).
-3. The profile in code on CPB's simulator, then the client API and the apps on it.
-4. The host adapters against CPB's interface, checked on CPB's deterministic simulator and on real
-   devices, the ESP32 board among them.
+3. The profile in code, not before CPB has passed its gate G2 (a frozen format, vectors, two
+   decoders): first on CPB's simulator, then the app API ([App API](api.md)) and the apps on it.
+   The apps keep the one API they use in 0.6; only the engine behind it changes, and a fake
+   engine answers their tests.
+4. The host adapters against the Rust interface of CPB's crate: every part of CBB that calls the
+   bus is Rust (the service, the engine in `ffi/`, the ESP32 board), and the apps reach only the
+   engine, so CBB needs no C interface of CPB. They are checked on CPB's deterministic simulator
+   and on real devices, the ESP32 board among them.
 5. CPB's core in place of the simulator; the contract and profile tests stay the same.
 6. One release moves over, with no two cores side by side: 0.6 groups are set up again, and 0.7
    freezes CPB v1 and the profile v1.
@@ -689,6 +697,17 @@ The order:
 
 0.7 ships once CPB has passed its gate G3 (the core built to its model). If the bus is late, 0.7
 waits; CBB's own format is not frozen in its place.
+
+Beside the core, 0.7 brings:
+
+- **The apps.** The iPhone, Mac and Apple Watch apps are finished first as the reference, and the
+  others then match them. On computers the model stays: `cbb` and `cbb-helper` run the group and
+  the app is a client of the service; the Mac app is SwiftUI, the Windows app WinUI 3 in C#, the
+  Linux app GTK 4 with libadwaita in Rust (`gtk-rs`), each with its tray or status icon, in place
+  of the Wails tray app. A sandboxed store build (Mac App Store, Microsoft Store, Flathub) runs
+  the engine inside the app instead of the service. 0.8 finishes the apps.
+- **Updates that keep the group.** From 0.7 on a device of one release works with devices of the
+  release before it (D-92), and CI updates the last release's members to the new build.
 
 The 0.6 core stays in the repository as a reference core, outside the releases: a source of
 scenarios and adversarial cases for the profile and the adapters. Its waves, built for 0.6:

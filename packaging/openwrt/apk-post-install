@@ -26,5 +26,11 @@ ubus call service list >/dev/null 2>&1 || exit 0
 # The router has set its clock long ago; the wait is for the next boot.
 mkdir -p /var/state
 touch /var/state/cbb.time
-/etc/init.d/cbb restart
+# restart stops first, and procd answers "Command failed: Not found" for a
+# service it does not run yet: the first install starts it instead.
+if ubus call service list '{"name":"cbb"}' 2>/dev/null | grep -q '"cbb"'; then
+	/etc/init.d/cbb restart
+else
+	/etc/init.d/cbb start
+fi
 exit 0

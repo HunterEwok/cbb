@@ -5,6 +5,7 @@ package tools.cbb.kit
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -20,17 +21,15 @@ class BugReportsTest {
                 log = listOf("dialed 192.168.0.2:8764 for Pixel"), names = listOf("Pixel"),
             ),
         )
-        // This build has no robot key yet: the engine skips the report, and
-        // none waits; with a key, the person is asked.
-        if (o == null) {
-            assertNull(bugs.waiting())
-        } else {
-            assertEquals("ask", o.action)
-            assertTrue(!o.text.contains("192.168.0.2") && !o.text.contains("Pixel"), o.text)
-            bugs.answer(allow = true)
-            assertNull(bugs.waiting())
-        }
-        assertEquals(posted.size, bugs.send())
+        // The builds carry the robot's key: the person is asked, and the
+        // report they allow is posted once.
+        assertNotNull(o)
+        assertEquals("ask", o.action)
+        assertTrue(!o.text.contains("192.168.0.2") && !o.text.contains("Pixel"), o.text)
+        bugs.answer(allow = true)
+        assertNull(bugs.waiting())
+        assertEquals(1, bugs.send())
+        assertEquals(listOf("https://bug.cbb.tools/"), posted)
         assertEquals(0, bugs.send())
     }
 }

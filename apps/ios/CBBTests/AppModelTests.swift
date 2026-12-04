@@ -294,6 +294,25 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(m.devices.first { $0.id == "a" }?.name, "pi4")
     }
 
+    /// The admin's buttons follow the role the group's state tells after
+    /// the start, as when the engine answers after the first screen.
+    func testRefreshTakesTheRole() async {
+        let g = FakeGroup()
+        g.hasGroup = true
+        g.isAdmin = false
+        let m = AppModel(group: g)
+        XCTAssertFalse(m.isAdmin)
+        g.isAdmin = true
+        g.isRoot = true
+        await m.refresh()
+        XCTAssertTrue(m.isAdmin, "the root phone shows Add a device")
+        XCTAssertTrue(m.isRoot)
+        g.isAdmin = false
+        g.isRoot = false
+        await m.refresh()
+        XCTAssertFalse(m.isAdmin)
+    }
+
     /// A removed phone leaves and is back on Start with a new key; the
     /// root leaves only alone; a phone in no group has nothing to leave.
     func testLeave() async {
