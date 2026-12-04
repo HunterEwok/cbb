@@ -18,6 +18,10 @@
         <source>There is nothing to send: no file could be read.</source>
         <translation>Hakuna cha kutuma: hakuna faili iliyoweza kusomwa.</translation>
     </message>
+    <message>
+        <source>This phone was removed from the group. It can join a group again.</source>
+        <translation>Simu hii imeondolewa kwenye kikundi. Inaweza kujiunga na kikundi tena.</translation>
+    </message>
 </context>
 <context>
     <name>ArrangePage</name>

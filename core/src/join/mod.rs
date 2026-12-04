@@ -82,6 +82,9 @@ pub const RULE_EARLY_WELCOME: Rule = Rule::field("pair/early-welcome");
 /// The label of the admin key's proof at pairing.
 pub const LABEL_ADMIN_POP: &str = "cbb admin pop v1";
 
+/// The label of the admin key's proof in an `admin-offer` (t 31).
+pub const LABEL_ADMIN_OFFER: &str = "cbb admin offer v1";
+
 /// The prefix of CPace's channel identifier in 0.6.
 const CHANNEL_PREFIX: &[u8] = b"cbb pair channel v3\0";
 
@@ -191,6 +194,38 @@ pub fn channel_id(member: &KeyHash, joiner: &KeyHash, invitation: &[u8; 16]) -> 
 /// an admin key without it is admitted without one.
 pub fn sign_admin_pop(admin: &dyn ExternalKey, exporter: &PairExporter) -> crate::error::Result<[u8; 64]> {
     crate::records::key::sign_es256(admin, LABEL_ADMIN_POP, exporter.bytes())
+}
+
+/// What an `admin-offer`'s proof signs: the group ID, the offering device's ID
+/// and the key's point.
+fn offer_body(group: &crate::format::GroupId, device: &crate::records::DeviceId, point: &[u8]) -> alloc::vec::Vec<u8> {
+    let mut b = alloc::vec::Vec::with_capacity(point.len().saturating_add(32));
+    b.extend_from_slice(&group.0);
+    b.extend_from_slice(&device.0);
+    b.extend_from_slice(point);
+    b
+}
+
+/// The proof of an admin key a device offers its root on its own
+/// connection (`admin-offer`, t 31): the key's signature, under
+/// [`LABEL_ADMIN_OFFER`], over the group, the device and the key, so that
+/// the offer holds for that device of that group alone.
+pub fn sign_admin_offer(
+    admin: &dyn ExternalKey,
+    group: &crate::format::GroupId,
+    device: &crate::records::DeviceId,
+) -> crate::error::Result<[u8; 64]> {
+    crate::records::key::sign_es256(admin, LABEL_ADMIN_OFFER, &offer_body(group, device, &admin.public()))
+}
+
+/// Checks an offer's proof (sign_admin_offer).
+pub fn verify_admin_offer(
+    admin: &Key,
+    group: &crate::format::GroupId,
+    device: &crate::records::DeviceId,
+    pop: &[u8],
+) -> bool {
+    crate::records::key::verify_es256(admin, LABEL_ADMIN_OFFER, &offer_body(group, device, admin.public()), pop).is_ok()
 }
 
 /// Checks an admin key's proof over this session's exporter.

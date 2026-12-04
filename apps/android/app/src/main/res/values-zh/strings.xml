@@ -120,6 +120,7 @@
     <string name="error_details_switch">显示错误详情</string>
     <string name="error_file_key">这台电脑将密钥保存在文件中。请先在它的页面上将其设为管理员，页面会提示这意味着什么。</string>
     <string name="error_generic">出了点问题。请重试。</string>
+    <string name="error_group_refused">群组目前不允许此操作。</string>
     <string name="error_hub_unreachable">群组的中心节点没有响应。请确认邀请仍然有效且中心节点已开启，然后重试。</string>
     <string name="error_image_too_large">此图片大于 100 MB，因此留在电脑上。</string>
     <string name="error_image_unavailable">无法从电脑获取图片。请在那边重新复制，然后重试。</string>
@@ -464,6 +465,7 @@
     <string name="remove_body">它将不再与你的设备同步。要再次添加，请重新扫描它的二维码。</string>
     <string name="remove_title">移除 %1$s？</string>
     <string name="removed">已移除。从现在起其他设备会拒绝它。</string>
+    <string name="removed_self_left">这部手机已从群组中移除。它可以再次加入群组。</string>
     <string name="removed_self_text">群组的设备现在拒绝它。退出群组即可删除这里的密钥；之后它可以重新加入群组。</string>
     <string name="removed_self_title">这部手机已从群组中移除</string>
     <string name="rename">重命名</string>

@@ -178,6 +178,10 @@ pub struct Mesh {
     /// computer last told each connected phone (`reach`).
     reach_in: Mutex<HashMap<DeviceId, Vec<DeviceId>>>,
     reach_out: Mutex<HashMap<DeviceId, Vec<DeviceId>>>,
+    /// The admin key this device offers the group's root on its connection
+    /// (`admin-offer`, t 31): the key's point and the frame; None when it
+    /// offers none.
+    admin_offer: Mutex<Option<(Vec<u8>, Vec<u8>)>>,
     /// The release archive each device seen since the service started
     /// updates from, as its hello names it: a hub fetches those for the
     /// group (`archives`).
@@ -475,6 +479,7 @@ impl Mesh {
                 farewell_moved: Condvar::new(),
                 reach_in: Mutex::new(HashMap::new()),
                 reach_out: Mutex::new(HashMap::new()),
+                admin_offer: Mutex::new(None),
                 archives: Mutex::new(HashMap::new()),
                 clock,
                 hello: RwLock::new(Hello::default()),
@@ -1618,6 +1623,7 @@ impl Mesh {
         for f in self.on_connected.read().unwrap().iter() {
             f(&peer);
         }
+        self.offer_admin_to(&peer);
         self.send_reach();
         let mut x = Exchange::new(self.own.hash(), point);
         let mut reader = Reader { c: &conn, buf: Vec::new(), until: None };
@@ -1921,6 +1927,10 @@ impl Mesh {
                 Ok(())
             }
             Some(m::T_REACH) => self.take_reach(&conn.peer, msg),
+            Some(m::T_ADMIN_OFFER) => {
+                self.take_admin_offer(&conn.peer, msg);
+                Ok(())
+            }
             Some(
                 t @ (cbb_core::msg::tables::T_TUNNEL
                 | cbb_core::msg::tables::T_HUBS
@@ -2276,6 +2286,7 @@ fn copy_id(msg: &[u8]) -> Option<[u8; 16]> {
 
 mod media;
 pub use media::SentMedia;
+mod admin_offer;
 mod reach;
 mod signed;
 pub use signed::FILE_NAME as SIGNED_FILE;

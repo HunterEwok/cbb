@@ -584,6 +584,7 @@ authority, change operating mode, or alter values shown for user approval.
 | 28 | `push` | Phone to member; section 9.6 | Member |
 | 29 | `push-renew` | Member to phone; section 9.6 | Member |
 | 30 | `want` | `2` record IDs (set of 1..4096), `3` recovery list hash (bytes 32); at least one required ("send me these") | Member |
+| 31 | `admin-offer` | Device to its root: `2` `admin` (ES256 Key, required), `3` `pop` (bytes 64, required): the key's ES256 signature over `"cbb admin offer v1" ‖ 0x00 ‖ group_id ‖ device_id ‖ point`, the group's and the sender's 16-byte IDs and the key's point ([protocol.md](protocol.md), section 10, "A new admin key") | Member |
 | 64–69 | Pairing | Section 11.1 | `cbb-pair/3` |
 | 80–84 | Forwarder | Section 9.5 | `cbb-forward/3` |
 | 90–99 | Relay | Section 9.5 | `cbb-relay/3` |
@@ -1453,6 +1454,7 @@ same change.
 | `cbb server card v1` | Server cards |
 | `cbb beacon v1` | Freshness beacons |
 | `cbb admin pop v1` | Admin key proof of possession during pairing |
+| `cbb admin offer v1` | Admin key proof in an `admin-offer` (t 31) |
 | `cbb copy v2` | Copy header hash `h` |
 | `cbb copy sig v2` | Copy signature |
 | `cbb copy payload v2`, `cbb copy blob v2`, `cbb copy commit v2` | Copy HKDF info strings |

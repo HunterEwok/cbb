@@ -464,8 +464,17 @@ final class AppModel: ObservableObject {
     /// The saved group was made before 0.6 (D-126): the app shows that a
     /// new group is needed and offers Leave.
     @Published private(set) var before06 = false
-    /// The group removed this phone; the app offers to leave.
+    /// The group removed this phone. The app then leaves the group by
+    /// itself (D-141): it deletes the group's keys and files and goes back
+    /// to Start, ready to join again. The card on Home offers Leave only
+    /// when that failed.
     @Published private(set) var removed = false
+    /// How many refreshes in a row saw this phone removed: one is not enough
+    /// to delete its keys, as a list read in the middle of a change could
+    /// lack it for a moment.
+    private var removedSeen = 0
+    /// A leave of a removed phone is under way.
+    private var leavingRemoved = false
 
     /// Sync away from home as Settings shows it: nil without a group.
     struct Away: Equatable {
@@ -1062,6 +1071,7 @@ final class AppModel: ObservableObject {
         keep(\.isRoot, group.isRoot)
         keep(\.before06, group.before06)
         keep(\.removed, group.removed)
+        leaveIfRemoved()
         keep(\.notices, group.notices)
         keep(\.rootChanged, group.rootChanged)
         keep(\.keyLevel, group.keyLevel)
@@ -1218,6 +1228,22 @@ final class AppModel: ObservableObject {
         isAdmin = group.isAdmin
     }
 
+    /// Leaves the group once two refreshes in a row saw this phone removed
+    /// (D-141): the group's devices refuse it, so its keys are of no more
+    /// use, and the phone is ready to join a group again.
+    private func leaveIfRemoved() {
+        removedSeen = removed ? removedSeen + 1 : 0
+        guard removedSeen >= 2, !leavingRemoved, !busy else { return }
+        leavingRemoved = true
+        Task {
+            defer { leavingRemoved = false }
+            log.notice("this phone was removed from its group: it leaves the group")
+            if await leave() {
+                message = String(localized: "This phone was removed from the group. It can join a group again.", bundle: .app)
+            }
+        }
+    }
+
     /// What the main device says once it left by removing every other
     /// device: those that were not connected keep the group.
     static func leftRemoving(_ missed: [String]) -> String {
@@ -1269,6 +1295,7 @@ final class AppModel: ObservableObject {
         await refresh()
         isAdmin = group.isAdmin
         removed = false
+        removedSeen = 0
         if notifies { WatchLink.shared.update(self) }
         return true
     }
@@ -1791,6 +1818,12 @@ final class AppModel: ObservableObject {
             }
             if f.code == "join/not_invite" { return String(localized: "This is not a CBB invitation.", bundle: .app) }
             if f.code.hasPrefix("rights/") { return String(localized: "Only an admin phone can do this.", bundle: .app) }
+            if f.code == "group/refused" {
+                // An admin action the group's rules do not allow now: said
+                // as such, the rule's own words in the details.
+                let shown = String(localized: "The group does not allow this now.", bundle: .app)
+                return Self.showsErrorDetails ? shown + "\n\n" + f.error.message : shown
+            }
             switch f.error.kind {
             case .unavailable: return String(localized: "Could not reach the computer. Is it on the same network as this phone, and does its firewall let CBB in?", bundle: .app)
             case .refused: return String(localized: "The computer refused. Run cbb pair on it again.", bundle: .app)

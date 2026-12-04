@@ -326,6 +326,7 @@
     {"name": "relay_paused", "value": "Waiting: the relay works while the app syncs."},
     {"name": "relay_title", "value": "Blind relay"},
     {"name": "relay_with", "value": "At the relay; devices of the group there: %1$d."},
+    {"name": "removed_self_left", "value": "This phone was removed from the group. It can join a group again."},
     {"name": "removed_self_text", "value": "The group's devices refuse it now. Leave the group to delete its keys here; then it can join a group again."},
     {"name": "removed_self_title", "value": "This phone was removed from the group"},
     {"name": "root_changed_body", "value": "%1$s is now the group's main device, in place of %2$s."},

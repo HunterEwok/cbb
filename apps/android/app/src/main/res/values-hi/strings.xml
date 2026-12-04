@@ -120,6 +120,7 @@
     <string name="error_details_switch">त्रुटि का विवरण दिखाएँ</string>
     <string name="error_file_key">यह कंप्यूटर अपनी कुंजियाँ एक फ़ाइल में रखता है। पहले इसके पेज पर इसे एडमिन बनाएँ, जो बताता है कि इसका क्या मतलब है।</string>
     <string name="error_generic">कुछ गड़बड़ हो गई। दोबारा कोशिश करें।</string>
+    <string name="error_group_refused">समूह अभी इसकी अनुमति नहीं देता।</string>
     <string name="error_hub_unreachable">समूह के हब ने जवाब नहीं दिया। जाँचें कि निमंत्रण अभी मान्य है और हब चालू है, फिर दोबारा कोशिश करें।</string>
     <string name="error_image_too_large">यह छवि 100 MB से बड़ी है, इसलिए कंप्यूटर पर ही रहती है।</string>
     <string name="error_image_unavailable">कंप्यूटरों से छवि नहीं मिल सकी। उसे वहाँ फिर से कॉपी करें, फिर दोबारा कोशिश करें।</string>
@@ -464,6 +465,7 @@
     <string name="remove_body">यह अब आपके डिवाइसों के साथ सिंक नहीं करेगा। इसे फिर जोड़ने के लिए, इसका QR कोड फिर से स्कैन करें।</string>
     <string name="remove_title">%1$s हटाएँ?</string>
     <string name="removed">हटाया गया। अब से बाकी डिवाइस इसे ठुकराते हैं।</string>
+    <string name="removed_self_left">यह फ़ोन समूह से हटा दिया गया। यह फिर से किसी समूह से जुड़ सकता है।</string>
     <string name="removed_self_text">समूह के डिवाइस अब इसे ठुकराते हैं। यहाँ इसकी कुंजियाँ मिटाने के लिए समूह छोड़ें; फिर यह फिर से किसी समूह से जुड़ सकता है।</string>
     <string name="removed_self_title">यह फ़ोन समूह से हटा दिया गया</string>
     <string name="rename">नाम बदलें</string>

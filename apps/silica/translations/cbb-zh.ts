@@ -18,6 +18,10 @@
         <source>There is nothing to send: no file could be read.</source>
         <translation>没有可发送的内容：无法读取任何文件。</translation>
     </message>
+    <message>
+        <source>This phone was removed from the group. It can join a group again.</source>
+        <translation>这部手机已从群组中移除。它可以再次加入群组。</translation>
+    </message>
 </context>
 <context>
     <name>ArrangePage</name>

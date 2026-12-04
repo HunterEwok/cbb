@@ -299,12 +299,13 @@ impl Inner {
         if let Some(watch) = process::watch_key() {
             put(&mut args, "action", json!(action));
             put(&mut args, "public", json!(b64::encode(&cbb_core::identity::ExternalKey::public(&*watch))));
-            return json_answer(&m.manage_by(args.to_string().as_bytes(), &*watch), kind);
+            return json_answer(&m.manage_by(args.to_string().as_bytes(), &*watch), kind).map_err(group_refused);
         }
         let key = self.group_key().ok_or_else(error::not_admin)?;
         put(&mut args, "action", json!(action));
         put(&mut args, "public", json!(b64::encode(&key.key)));
         json_answer(&m.manage(args.to_string().as_bytes(), sign_with, key as *const KeyCtx as usize), kind)
+            .map_err(group_refused)
     }
 
     /// A step of cbb_member_manage that signs nothing.
@@ -1213,3 +1214,11 @@ fn release_check(
 
 #[cfg(test)]
 mod tests;
+
+/// A change of the group that the group's rules refused on this device (an
+/// admin action the records do not allow now): `group/refused`, so that
+/// the apps say so instead of what a refused pairing means; the core's
+/// words stay in the message and details.
+fn group_refused(e: api::Error) -> api::Error {
+    if e.code == "core/refused" { api::Error { code: "group/refused".into(), ..e } } else { e }
+}

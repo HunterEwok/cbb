@@ -120,6 +120,7 @@
     <string name="error_details_switch">عرض تفاصيل الأخطاء</string>
     <string name="error_file_key">يحتفظ هذا الحاسوب بمفاتيحه في ملف. اجعله مشرفًا أولًا في صفحته، التي تحذّر مما يعنيه ذلك.</string>
     <string name="error_generic">حدث خطأ ما. حاول مرة أخرى.</string>
+    <string name="error_group_refused">لا تسمح المجموعة بهذا الآن.</string>
     <string name="error_hub_unreachable">لم يستجب محور المجموعة. تحقّق من أن الدعوة ما زالت صالحة وأن المحور يعمل، ثم حاول مجددًا.</string>
     <string name="error_image_too_large">هذه الصورة أكبر من 100 ميغابايت، لذا تبقى على الحاسوب.</string>
     <string name="error_image_unavailable">تعذّر جلب الصورة من الحواسيب. انسخها هناك مجددًا، ثم حاول مرة أخرى.</string>
@@ -464,6 +465,7 @@
     <string name="remove_body">لن يتزامن بعد الآن مع أجهزتك. لإضافته مرة أخرى، امسح رمز QR الخاص به من جديد.</string>
     <string name="remove_title">إزالة %1$s؟</string>
     <string name="removed">أُزيل. ترفضه الأجهزة الأخرى من الآن فصاعدًا.</string>
+    <string name="removed_self_left">أُزيل هذا الهاتف من المجموعة. يمكنه الانضمام إلى مجموعة مرة أخرى.</string>
     <string name="removed_self_text">ترفضه أجهزة المجموعة الآن. غادر المجموعة لحذف مفاتيحه هنا؛ ثم يمكنه الانضمام إلى مجموعة مرة أخرى.</string>
     <string name="removed_self_title">أُزيل هذا الهاتف من المجموعة</string>
     <string name="rename">إعادة تسمية</string>

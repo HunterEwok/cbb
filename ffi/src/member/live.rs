@@ -966,7 +966,13 @@ impl Phone {
                 }
                 "leave" => return self.leave(&a, key, now),
                 "make_admin" => self.make_admin(&a, key, now)?,
-                "take_admin" => mesh.write_by(key, |set, k| writers::take_admin(set, k, &a.device, now))?.0,
+                "take_admin" => {
+                    let (d, _) = mesh.write_by(key, |set, k| writers::take_admin(set, k, &a.device, now))?;
+                    // The key is never an admin's again: the device offers a
+                    // new one, and until then nothing makes it an admin.
+                    cbb_member::offered::forget(mesh.dir(), &id_text(&d.id))?;
+                    d
+                }
                 "key_level" => return self.key_level(&a, key, now),
                 "add_watch" => return self.add_watch(&a, key, now),
                 "change_preview" => return self.change_preview(&a),
@@ -1023,12 +1029,19 @@ impl Phone {
     /// key may send a hub command, as for every command.
     fn hub_command(&self, a: &ManageArgs, key: &dyn ExternalKey, root_only: bool) -> Result<Value> {
         let mesh = &self.live.mesh;
-        let st = mesh.state();
+        let mut st = mesh.state();
         let root = st.roots.last() == Some(&cbb_core::records::Key::es256(key.public()).hash());
         if root_only && !root {
             return Err(Error::msg("only the group's root names a hub's forwarder"));
         }
-        let d = writers::find(&st, &a.device)?.clone();
+        let mut d = writers::find(&st, &a.device)?.clone();
+        if root && !st.may_be_hub(&d.id) {
+            drop(st);
+            let now = cbb_member::uptime::wall_ms().max(0) as u64;
+            mesh.write_by(key, |set, k| writers::name_hub(set, k, &a.device, now))?;
+            st = mesh.state();
+            d = writers::find(&st, &a.device)?.clone();
+        }
         if !st.may_be_hub(&d.id) {
             return Err(Error::msg(format!(
                 "the group's records do not make {} a hub; only a computer with an admin key or one the root names can be one",
@@ -1566,9 +1579,9 @@ fn level_name(level: u64) -> &'static str {
 }
 
 /// The group as the apps show it. `dir` is the member's own, where the
-/// admin keys offered at pairing wait (`cbb_member::offered`): a device that
-/// offered one and is no admin yet `offers_admin`, which the root's "Make it
-/// an admin" needs.
+/// admin keys offered at pairing or since wait (`cbb_member::offered`): a
+/// device that offered one the root did not take back and is no admin yet
+/// `offers_admin`, which the root's "Make it an admin" needs.
 fn group_view(set: &cbb_core::records::RecordSet, me: &cbb_core::records::DeviceId, dir: &std::path::Path) -> Value {
     use cbb_core::records::body::{ROLE_LEAF, ROLE_MEMBER, ROLE_PHONE, ROLE_WATCH};
     use cbb_core::records::eval::{DeviceState, Stop};
@@ -1582,6 +1595,11 @@ fn group_view(set: &cbb_core::records::RecordSet, me: &cbb_core::records::Device
     let st = &set.state();
     let admin = |d: &DeviceState| d.admin.as_ref().is_some_and(|h| set.is_admin(h));
     let mine = st.devices.iter().find(|d| d.id == *me);
+    // A key the root took back is no offer: the device makes a new one.
+    let fresh = |point: &[u8]| {
+        let hash = cbb_core::records::Key::es256(point.to_vec()).hash();
+        !set.admin_key_taken_back(st, &hash) && !st.revoked.contains(&hash)
+    };
     let devices: Vec<Value> = st
         .devices
         .iter()
@@ -1589,7 +1607,7 @@ fn group_view(set: &cbb_core::records::RecordSet, me: &cbb_core::records::Device
             json!({
                 "device": id_text(&d.id), "name": d.name, "os": cbb_core::format::print::os_name(d.os),
                 "role": role(d.role), "admin": admin(d), "frozen": d.frozen, "hub": st.hubs.contains(&d.id),
-                "offers_admin": d.admin.is_none() && cbb_member::offered::get(dir, &id_text(&d.id)).ok().flatten().is_some(),
+                "offers_admin": d.admin.is_none() && cbb_member::offered::get(dir, &id_text(&d.id)).ok().flatten().is_some_and(|p| fresh(&p)),
             })
         })
         .collect();

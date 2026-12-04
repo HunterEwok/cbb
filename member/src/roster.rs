@@ -151,15 +151,25 @@ pub fn devices(set: &RecordSet, me: &Me, hellos: &HashMap<DeviceId, Hello>, now_
 }
 
 /// Adds to the list what the records and hellos do not tell: which devices
-/// offered an admin key at pairing and wait for the root to make them admins
+/// offered an admin key, at pairing or on their connection since, that no
+/// root took back, and wait for the root to make them admins
 /// (`offers_admin`, from the keys kept in `mesh`'s folder), and which this
 /// device reaches only through a connected member (`through_hub`, shown
 /// online).
 pub fn reached(list: &mut [Device], mesh: &crate::mesh::Mesh) {
     let through: std::collections::HashSet<String> =
         mesh.connected().iter().flat_map(|p| mesh.reach_of(p)).map(|d| id_text(&d)).collect();
+    let st = mesh.state();
+    // A key the root took back is no offer: the device makes a new one.
+    let fresh = |point: &[u8]| {
+        let hash = cbb_core::records::Key::es256(point.to_vec()).hash();
+        let set = mesh.set();
+        let taken = set.lock().unwrap_or_else(std::sync::PoisonError::into_inner).admin_key_taken_back(&st, &hash);
+        !taken && !st.revoked.contains(&hash)
+    };
     for d in list.iter_mut() {
-        d.offers_admin = !d.admin && !d.root && crate::offered::get(mesh.dir(), &d.id).ok().flatten().is_some();
+        d.offers_admin =
+            !d.admin && !d.root && crate::offered::get(mesh.dir(), &d.id).ok().flatten().is_some_and(|p| fresh(&p));
         if !d.this && !d.online && through.contains(&d.id) {
             d.online = true;
             d.through_hub = true;
@@ -194,7 +204,9 @@ pub fn actions(list: &mut [Device]) {
         if admin && member && !rootless && !d.frozen {
             if d.hub {
                 out.push("stop_hub");
-            } else if d.may_hub || d.caps.iter().any(|c| c == "hub") {
+            } else if d.may_hub || (root && d.caps.iter().any(|c| c == "hub")) {
+                // The root names a computer that may serve among the hubs
+                // as it makes it one (writers::name_hub); an admin cannot.
                 out.push("make_hub");
             }
         }

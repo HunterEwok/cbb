@@ -120,6 +120,7 @@
     <string name="error_details_switch">Onyesha maelezo ya hitilafu</string>
     <string name="error_file_key">Kompyuta hii huweka funguo zake kwenye faili. Ifanye msimamizi kwanza kwenye ukurasa wake, unaoonya maana yake.</string>
     <string name="error_generic">Hitilafu imetokea. Jaribu tena.</string>
+    <string name="error_group_refused">Kikundi hakiruhusu hili sasa.</string>
     <string name="error_hub_unreachable">Kitovu cha kikundi hakikujibu. Hakikisha mwaliko bado ni halali na kitovu kimewashwa, kisha jaribu tena.</string>
     <string name="error_image_too_large">Picha hii ni kubwa kuliko MB 100, kwa hivyo inabaki kwenye kompyuta.</string>
     <string name="error_image_unavailable">Haikuweza kupata picha kutoka kwa kompyuta. Inakili huko tena, kisha ujaribu tena.</string>
@@ -464,6 +465,7 @@
     <string name="remove_body">Hakitasawazisha tena na vifaa vyako. Ili kukiongeza tena, changanua msimbo wake wa QR tena.</string>
     <string name="remove_title">Uondoe %1$s?</string>
     <string name="removed">Kimeondolewa. Vifaa vingine vinakikataa kuanzia sasa.</string>
+    <string name="removed_self_left">Simu hii imeondolewa kwenye kikundi. Inaweza kujiunga na kikundi tena.</string>
     <string name="removed_self_text">Vifaa vya kikundi vinakikataa sasa. Ondoka kwenye kikundi ili kufuta funguo zake hapa; kisha kinaweza kujiunga na kikundi tena.</string>
     <string name="removed_self_title">Simu hii imeondolewa kwenye kikundi</string>
     <string name="rename">Badilisha jina</string>

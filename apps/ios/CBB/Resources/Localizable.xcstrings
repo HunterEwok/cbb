@@ -22360,6 +22360,52 @@
         }
       }
     },
+    "The group does not allow this now.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا تسمح المجموعة بهذا الآن."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El grupo no lo permite ahora."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקבוצה לא מאפשרת זאת כרגע."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह अभी इसकी अनुमति नहीं देता।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Группа сейчас этого не разрешает."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kikundi hakiruhusu hili sasa."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群组目前不允许此操作。"
+          }
+        }
+      }
+    },
     "The group has records of a newer version.": {
       "localizations": {
         "ar": {
@@ -26772,6 +26818,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "这部手机已从群组中移除"
+          }
+        }
+      }
+    },
+    "This phone was removed from the group. It can join a group again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أُزيل هذا الهاتف من المجموعة. يمكنه الانضمام إلى مجموعة مرة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este teléfono se quitó del grupo. Puede unirse a un grupo de nuevo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הטלפון הזה הוסר מהקבוצה. הוא יכול להצטרף שוב לקבוצה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह फ़ोन समूह से हटा दिया गया। यह फिर से किसी समूह से जुड़ सकता है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот телефон удалён из группы. Он может снова вступить в группу."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simu hii imeondolewa kwenye kikundi. Inaweza kujiunga na kikundi tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这部手机已从群组中移除。它可以再次加入群组。"
           }
         }
       }
