@@ -224,7 +224,9 @@ Page {
                 height: Theme.paddingLarge * 2
             }
             // The root's key goes with it: the group then has no root until
-            // its recovery key moves it to another device.
+            // its recovery key moves it to another device. With other devices
+            // in the group the main device removes them first, after a
+            // dialog that names them (LeaveDialog).
             Button {
                 visible: app.group !== ""
                 anchors.horizontalCenter: parent.horizontalCenter

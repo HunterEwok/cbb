@@ -163,6 +163,16 @@ installing it stays `cbb update`, which the system's installer runs after the ad
 password. When a package manager installed the computer's copy (Homebrew, winget, Docker, a
 distribution package), `update_command` names that manager's command, which the app shows to
 copy instead of its button.
+Its `paste` and `hub_allow` are the computer's remote paste and whether the group's admins may
+make it a hub (`computer.paste_receive`, `computer.hub_allow`), which the app's Advanced settings
+show; `computer.hub_allow` without `on` reads it, and with it changes it after the user confirms.
+
+A device that refused a command answers `command.send` with `RefusedByTarget`, its `reason` and,
+where it gave one, `why`, a word of the message catalogue
+([errors](reference/errors.md#refused-commands)); the app shows the advice for the word and logs
+the reason. The service refuses a hub command the computer refused (`away.serve` with a device)
+with the error code `command/<word>`, its message the English advice and its details the reason;
+the phones' engine does the same.
 
 ## Messages
 

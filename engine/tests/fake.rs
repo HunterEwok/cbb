@@ -273,7 +273,9 @@ fn the_main_device_manages_and_the_group_reports_it() {
     let lifetimes = api::GroupLifetimes { copy_ms: Some(10), secret_ms: None };
     assert_eq!(app.code(Op::GroupLifetimes(lifetimes)), "group/lifetime");
     app.ok(Op::GroupLifetimes(api::GroupLifetimes { copy_ms: Some(600_000), secret_ms: None }));
-    assert_eq!(app.code(Op::GroupLeave(Default::default())), "group/root_leaves");
+    let refused = app.call(Op::GroupLeave(Default::default())).unwrap_err();
+    assert_eq!(refused.code, "group/root_leaves");
+    assert!(refused.details.contains("Office PC"), "the others are named: {}", refused.details);
 
     app.ok(Op::MembersRemove(api::MembersRemove { device: office.id.clone() }));
     assert_eq!(app.devices().len(), 2);
@@ -289,6 +291,13 @@ fn the_main_device_manages_and_the_group_reports_it() {
         .collect();
     assert_eq!(changes.len(), 3, "freeze, lifetimes, removal");
     assert_eq!(*changes.last().unwrap(), 600_000);
+
+    let others: Vec<String> = app.devices().iter().filter(|d| !d.self_).map(|d| d.name.clone()).collect();
+    let R::GroupLeave(left) = app.ok(Op::GroupLeave(api::GroupLeave { remove_all: true, ..Default::default() })) else {
+        panic!()
+    };
+    assert_eq!(left.removed, others, "every other device goes");
+    assert_eq!(app.code(Op::GroupLeave(Default::default())), "group/none");
 }
 
 #[test]

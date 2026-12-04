@@ -11,7 +11,7 @@
 
 use super::*;
 
-use crate::commands::{Taken, refuse};
+use crate::commands::{Taken, refuse, refuse_as};
 use crate::orders::{Order, Way, What};
 use cbb_core::records::{KeyHash, State};
 
@@ -49,12 +49,16 @@ fn still_signs(st: &State, key: &KeyHash) -> bool {
         || st.devices.iter().any(|d| !d.frozen && (d.key.hash() == *key || d.admin.as_ref() == Some(key)))
 }
 
-/// A command's result as an error for the one who sent it: done is Ok.
-fn outcome(status: &str, reason: &str) -> Result<()> {
-    match status {
+/// A command's result as an error for the one who sent it: done is Ok; a
+/// refusal keeps its word for the sender's app.
+fn outcome(res: &wire::CommandResult) -> Result<()> {
+    match res.status.as_str() {
         "done" => Ok(()),
-        "refused" => Err(refuse(reason.to_string())),
-        _ => Err(Error::msg(reason.to_string())),
+        "refused" => {
+            let word = cbb_core::wire::why::ALL.iter().find(|w| **w == res.why).copied().unwrap_or("");
+            Err(refuse_as(word, res.reason.clone()))
+        }
+        _ => Err(Error::msg(res.reason.clone())),
     }
 }
 
@@ -66,6 +70,19 @@ impl Service {
         let by = signed(&st, &t.signer);
         let who = if by.name.is_empty() { by.id.clone() } else { by.name.clone() };
         let order = Order::read(t.kind, t.orders.as_deref())?;
+        let action = if let Order::Action(name) = &order { name.clone() } else { String::new() };
+        let res = self.live_order_taken(live, t, &st, &by, &who, order);
+        // A refusal this computer's user can lift here: the app offers to.
+        if let Err(e) = &res
+            && let Some(r) = e.find::<crate::commands::Refuse>()
+        {
+            self.refusals.note(r.0, &who, &action, uptime::wall_ms());
+        }
+        res
+    }
+
+    /// Carries out the order of a command another member sent.
+    fn live_order_taken(&self, live: &Live, t: &Taken, st: &State, by: &Signed, who: &str, order: Order) -> Result<()> {
         match order {
             Order::Mute(ms) => {
                 let until = ms.map_or(0, |ms| uptime::wall_ms().saturating_add(i64::try_from(ms).unwrap_or(i64::MAX)));
@@ -113,7 +130,7 @@ impl Service {
                     &|set| self.live_paste_copy(live, &body, set, &by.name),
                     &|len| self.live_watch_typing(live, t.signer, len),
                 );
-                outcome(&res.status, &res.reason)
+                outcome(&res)
             }
             Order::Action(name) => {
                 let body = crate::records::Command {
@@ -128,19 +145,19 @@ impl Service {
                     role: by.role.clone(),
                     store: by.store.clone(),
                 });
-                outcome(&res.status, &res.reason)
+                outcome(&res)
             }
             Order::AwayOff => {
                 live.away_off(Duration::from_millis(500))?;
                 (self.log)(&format!("cbb: {who} turned sync away from home off here"));
                 Ok(())
             }
-            Order::Hub(h) => self.live_take_hub(live, &who, &h),
+            Order::Hub(h) => self.live_take_hub(live, who, &h),
             // A computer or a Pi defines no commands of its own: the
             // small devices that do (the leaves) come with 0.7.
             Order::Device { name, .. } => {
                 (self.log)(&format!("cbb: {who} sent the command {name:?}, which this device does not have"));
-                Err(refuse(format!("this device has no command {name}")))
+                Err(refuse_as(cbb_core::wire::why::NO_COMMAND, format!("this device has no command {name}")))
             }
         }
     }
@@ -166,7 +183,10 @@ impl Service {
             return Err(refuse("the hub command names another device as the hub"));
         }
         if !live.mesh.may_be_hub(&live.mesh.device()) {
-            return Err(refuse(format!("{NOT_A_HUB_YET}; the root names its hubs with cbb global hubs")));
+            return Err(refuse_as(
+                cbb_core::wire::why::NOT_A_HUB,
+                format!("{NOT_A_HUB_YET}; the root names its hubs with cbb global hubs"),
+            ));
         }
         let (fwd, key) = h
             .forwarders
@@ -178,11 +198,22 @@ impl Service {
         // router away from home forwards.
         let given = h.hub.as_ref().and_then(|(e, _)| e.parse::<std::net::SocketAddr>().ok()).map_or(0, |a| a.port());
         let port = away.hub_settings().map_or(i64::from(given), |(_, _, port)| i64::from(port));
+        // Sync away from home off here: only its user's leave ahead
+        // (cbb global hub -allow on, the apps' Can be made a hub) turns it
+        // on for the hub; without it the sender is told what to ask for.
+        let allowed = crate::huballow::on(&self.state_dir);
+        if !away.is_on() && !allowed {
+            return Err(refuse_as(
+                cbb_core::wire::why::HUB_OFF,
+                "sync away from home is off here, and its user has not let admins make it a hub; its user turns sync away from home on, or allows it with cbb global hub allow on",
+            ));
+        }
         let hdr = Header {
             addrs: h.hub.iter().map(|(e, _)| e.clone()).collect(),
             port,
             forwarder: fwd,
             forwarder_key: key,
+            consent: allowed,
             ..Default::default()
         };
         away.make_hub(&hdr).map_err(|e| refuse(e.message().to_string()))?;
@@ -349,7 +380,7 @@ impl Service {
             }
             if Instant::now() >= until {
                 let reason = "the copy to paste did not arrive here, or a newer copy replaced it".into();
-                return wire::CommandResult { reason, ..res };
+                return wire::CommandResult { reason, why: cbb_core::wire::why::COPY_MISSING.into(), ..res };
             }
             std::thread::sleep(Duration::from_millis(50));
         };
@@ -359,7 +390,7 @@ impl Service {
             } else {
                 "this device cannot read the copy to paste"
             };
-            return wire::CommandResult { reason: reason.into(), ..res };
+            return wire::CommandResult { reason: reason.into(), why: cbb_core::wire::why::COPY_MISSING.into(), ..res };
         };
         self.inject_copy(body, set, name, &m, res, || match c.blob {
             Some(b) => live.mesh.fetch(&b, &c.from, self.limits.lock().unwrap().home as u64),
@@ -381,10 +412,13 @@ impl Service {
             .map_err(|e| Error::msg(format!("{}: {}", d.name, e.message())))?;
         match r.status {
             1 => Ok(d.name),
-            s => {
-                let status = if s == cbb_core::commands::STATUS_REFUSED { "refused" } else { "failed" };
-                Err(Error::msg(cbb_core::en!("{} {} it: {}", d.name, status, r.reason)))
+            s if s == cbb_core::commands::STATUS_REFUSED => {
+                // The word goes on to the app (api.rs), which gives its own
+                // advice; cbb prints the reason.
+                let word = cbb_core::wire::why::ALL.iter().find(|w| **w == r.why).copied().unwrap_or("");
+                Err(refuse_as(word, cbb_core::en!("{} refused it: {}", d.name, r.reason)))
             }
+            _ => Err(Error::msg(cbb_core::en!("{} failed it: {}", d.name, r.reason))),
         }
     }
 

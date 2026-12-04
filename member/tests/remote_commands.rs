@@ -154,7 +154,17 @@ fn pastes_on_a_member() {
     let g = group_with(&["root", "desk"], &[clock.env()]);
     let (root, desk) = (&g[0], &g[1]);
     has(&root.err_with(true, json!({"op": "paste_on", "device": "desk"}), b"hi"), "remote paste is off");
+    // Desk's own user can turn it on: its app shows the refusal, by word
+    // and sender, until then.
+    let refused = || {
+        desk.status()["notices"]
+            .as_array()
+            .and_then(|n| n.iter().find(|n| n["kind"] == "refused" && n["args"]["why"] == "paste_off").cloned())
+    };
+    let n = wait_for("desk's notice of the refusal", refused, || desk.log());
+    assert_eq!(n["args"]["by"], "root", "{n}");
     desk.ok(true, json!({"op": "paste_receive", "name": "on"}));
+    assert!(refused().is_none(), "turning remote paste on lifts the notice");
     // On, with nothing that pastes.
     has(&root.err_with(true, json!({"op": "paste_on", "device": "desk"}), b"hi"), "nothing on this device can paste");
     clock.next_second();

@@ -264,10 +264,12 @@ final class AppModelTests: XCTestCase {
         }
         var removed = false
         var isRoot = false
-        func leave() async throws {
+        func leave(removingAll: Bool) async throws -> [String] {
             guard hasGroup else { throw LiveGroup.Failure.noGroup }
-            if isRoot, !computers.isEmpty { throw LiveGroup.Failure.rootLeaves(computers.map(\.name)) }
+            if isRoot, !computers.isEmpty, !removingAll { throw LiveGroup.Failure.rootLeaves(computers.map(\.name)) }
+            let missed = removingAll ? computers.filter { !$0.online }.map(\.name) : []
             (hasGroup, computers, removed, isAdmin) = (false, [], false, true)
+            return missed
         }
     }
 
@@ -339,6 +341,26 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(m.message, AppModel.describe(LiveGroup.Failure.noGroup, log: false))
     }
 
+    /// The main device of a group with other devices leaves only after
+    /// the person saw them, by removing them all; it says which were not
+    /// connected.
+    func testRootLeavesRemovingEveryDevice() async {
+        let g = FakeGroup()
+        let m = AppModel(group: g)
+        let ok = await m.joinByWindow(qr)
+        XCTAssertTrue(ok)
+        g.isRoot = true
+        g.computers = [.init(id: "a", name: "pi", online: true), .init(id: "b", name: "tv", online: false)]
+        var left = await m.leave()
+        XCTAssertFalse(left)
+        XCTAssertEqual(m.leaveRemoves, ["pi", "tv"])
+        left = await m.leave(removingAll: true)
+        XCTAssertTrue(left)
+        XCTAssertEqual(m.phase, .start)
+        XCTAssertTrue(m.leaveRemoves.isEmpty)
+        XCTAssertEqual(m.message, AppModel.leftRemoving(["tv"]))
+    }
+
     func testRename() async {
         let g = FakeGroup()
         g.computers = [.init(id: "a", name: "pi", online: true)]
@@ -359,9 +381,9 @@ final class AppModelTests: XCTestCase {
         g.hasGroup = true
         let m = AppModel(group: g)
         XCTAssertNil(m.syncOff)
-        m.turnSync(false, forMS: PauseTime.hour.ms)
+        m.turnSync(false, forMS: MuteTime.hour.ms())
         XCTAssertEqual(m.syncOff?.until?.timeIntervalSinceNow ?? 0, 3600, accuracy: 60)
-        m.turnSync(false, forMS: PauseTime.ever.ms)
+        m.turnSync(false, forMS: MuteTime.ever.ms())
         XCTAssertNotNil(m.syncOff)
         XCTAssertNil(m.syncOff?.until)
         // The house in Control Center follows it.
@@ -369,7 +391,7 @@ final class AppModelTests: XCTestCase {
         m.turnSync(true)
         XCTAssertNil(m.syncOff)
         XCTAssertEqual(SyncSwitch.isOn, true)
-        await m.setMuted("a", true, forMS: PauseTime.quarter.ms)
+        await m.setMuted("a", true, forMS: MuteTime.hour.ms())
         XCTAssertNotNil(m.devices.first { $0.id == "a" }?.muted?.until)
         await m.setMuted("a", false)
         XCTAssertNil(m.devices.first { $0.id == "a" }?.muted)

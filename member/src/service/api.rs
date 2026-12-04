@@ -290,7 +290,7 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
         }
         Op::DevicesArrange(a) => (header("arrange", json!({ "arrange": convert::arrange(a.clone())? }))?, none()),
         Op::GroupDismiss(d) => (header("dismiss", json!({ "value": d.id }))?, none()),
-        Op::GroupLeave(_) => (header(control::op::LEAVE, json!({}))?, none()),
+        Op::GroupLeave(l) => (header(control::op::LEAVE, json!({ "force": l.remove_all }))?, none()),
         Op::GroupLifetimes(l) => {
             let ms = |v: Option<u64>| v.map_or_else(|| "-".to_string(), |ms| format!("{ms}ms"));
             (header("ttl", json!({ "value": format!("{} {}", ms(l.copy_ms), ms(l.secret_ms)) }))?, none())
@@ -317,6 +317,7 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
             header(control::op::MAKE_ADMIN, json!({ "device": dev(&a.device), "allow_file_key": a.allow_file_key }))?,
             none(),
         ),
+        Op::AdminsTake(a) => (header(control::op::TAKE_ADMIN, json!({ "device": dev(&a.device) }))?, none()),
         Op::AdminsFreeze(a) => (header("freeze", json!({ "device": dev(&a.device) }))?, none()),
         Op::AdminsThaw(a) => (header("thaw", json!({ "device": dev(&a.device) }))?, none()),
         Op::AdminsResolve(_) => (header("resolve", json!({}))?, none()),
@@ -389,6 +390,9 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
             )?,
             none(),
         ),
+        Op::ComputerHubAllow(a) => {
+            (header("hub_allow", json!({ "name": a.on.map_or("", |on| if on { "on" } else { "off" }) }))?, none())
+        }
         Op::ComputerKeyboard(k) => {
             use api::computer_keyboard::Op as Kb;
             match k.op.as_ref().ok_or_else(|| need("Say what the keyboard does."))? {
@@ -602,6 +606,10 @@ impl cbb_engine::Engine for Conn {
                 }
                 done()
             }
+            Op::GroupLeave(l) if !l.remove_all && self.root_with_others().is_some() => {
+                let names = self.root_with_others().unwrap_or_default();
+                Err(error::root_leaves(&names))
+            }
             op => {
                 let Some((h, payload)) = request_of(&op)? else {
                     return Err(error::unavailable("this operation in the service with the core 0.6"));
@@ -611,7 +619,21 @@ impl cbb_engine::Engine for Conn {
                 } else {
                     K::Refused
                 };
-                let a = self.run(h, payload, kind)?;
+                let a = match self.run(h, payload, kind) {
+                    // The target refused: an answer with the catalogue's
+                    // word, as the phones' engine gives it.
+                    Err(e) if e.code.starts_with("command/") => {
+                        let Op::CommandSend(c) = &op else { return Err(e) };
+                        let why = e.code.trim_start_matches("command/");
+                        return Ok(R::CommandSend(api::CommandSendResult {
+                            device: Some(convert::device_ref(&hex(&c.device), "")),
+                            status: api::CommandStatus::RefusedByTarget as i32,
+                            reason: e.details,
+                            why: if why == "refused" { String::new() } else { why.to_string() },
+                        }));
+                    }
+                    r => r?,
+                };
                 self.answer_of(op, &a)
             }
         }
@@ -642,7 +664,12 @@ impl Conn {
         let op = h.op.clone();
         self.svc.request(&Message::new(h, payload)).map_err(|e| {
             (self.svc.log)(&format!("cbb: api: {op}: {}", e.for_log()));
-            service_error(&e, K::Refused)
+            // A device that refused a command with a word of the catalogue:
+            // the app says what to turn on there.
+            match e.find::<crate::commands::Refuse>() {
+                Some(r) if !r.0.is_empty() => error::command_refused(r.0, e.message()),
+                _ => service_error(&e, K::Refused),
+            }
         })
     }
 
@@ -712,6 +739,17 @@ impl Conn {
             update: convert::text(s.at("update")),
             update_command: convert::text(s.at("update_command")),
             bug: s.at("bug").as_bool().unwrap_or(false),
+            paste: s.at("paste").as_object().map(|_| {
+                let p = s.at("paste");
+                let on = |k: &str| p.at(k).as_bool().unwrap_or(false);
+                api::ComputerPasteReceive {
+                    on: on("on"),
+                    enter: on("enter"),
+                    console: on("console"),
+                    no_lock_check: on("no_lock_check"),
+                }
+            }),
+            hub_allow: s.at("hub_allow").as_bool().unwrap_or(false),
         }))
     }
 
@@ -804,6 +842,16 @@ impl Conn {
         convert::away(&json!({ "away": s.at("away") }))
     }
 
+    /// The other devices' names when this device is the group's root and
+    /// the group has others, which its leave removes (`leave::others_of_root`).
+    fn root_with_others(&self) -> Option<Vec<String>> {
+        let live = self.svc.live()?;
+        let st = live.mesh.state();
+        let names: Vec<String> =
+            crate::leave::others_of_root(&st, &live.mesh.device()).iter().map(|d| d.name.clone()).collect();
+        (!names.is_empty()).then_some(names)
+    }
+
     /// The answer of an operation that ran as one request of the table.
     fn answer_of(&self, op: Op, a: &Value) -> Answer {
         let named = |a: &Value| convert::device_ref("", &convert::text(a.at("name")));
@@ -842,6 +890,7 @@ impl Conn {
             }),
             Op::MembersRemove(_) => R::MembersRemove(api::MembersRemoveResult { device: Some(named(a)) }),
             Op::AdminsMake(_) => R::AdminsMake(api::AdminsMakeResult { device: Some(named(a)) }),
+            Op::AdminsTake(_) => R::AdminsTake(api::AdminsTakeResult { device: Some(named(a)) }),
             Op::AdminsFreeze(_) | Op::AdminsThaw(_) => {
                 R::AdminsFreeze(api::AdminsFreezeResult { device: Some(named(a)) })
             }
@@ -857,6 +906,7 @@ impl Conn {
                 device: Some(convert::device_ref(&hex(&c.device), "")),
                 status: api::CommandStatus::Done as i32,
                 reason: String::new(),
+                why: String::new(),
             }),
             Op::ActionsSet(_) | Op::ActionsRemove(_) => self.actions(a.at("status"))?,
             Op::AwaySet(_) | Op::AwayServe(_) => R::Away(self.away(&self.status_json()?)),
@@ -875,6 +925,9 @@ impl Conn {
                     }),
                 })
             }
+            Op::ComputerHubAllow(_) => R::ComputerHubAllow(api::ComputerHubAllowResult {
+                on: a.at("status").at("hub_allow").as_bool().unwrap_or(false),
+            }),
             Op::ComputerKeyboard(_) => {
                 let k = a.at("status").at("keyboard");
                 let on = |key: &str| k.at(key).as_bool().unwrap_or(false);
@@ -903,6 +956,11 @@ impl Conn {
                         })
                         .collect(),
                 })
+            }
+            Op::GroupLeave(_) => {
+                let names =
+                    |k: &str| a.at(k).as_array().map(|l| l.iter().map(convert::text).collect()).unwrap_or_default();
+                R::GroupLeave(api::GroupLeaveResult { removed: names("leave"), reached: names("reached") })
             }
             _ => R::Done(api::Done {}),
         })

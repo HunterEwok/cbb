@@ -7,6 +7,10 @@
 <context>
     <name>App</name>
     <message>
+        <source>Left the group. These devices were not connected and keep the group until each one leaves it: %1.</source>
+        <translation>समूह छोड़ दिया। ये डिवाइस जुड़े हुए नहीं थे और समूह तब तक रखते हैं जब तक हर एक उसे छोड़ न दे: %1।</translation>
+    </message>
+    <message>
         <source>The clipboard holds no text.</source>
         <translation>क्लिपबोर्ड में कोई टेक्स्ट नहीं है।</translation>
     </message>
@@ -493,6 +497,42 @@
 <context>
     <name>Errors</name>
     <message>
+        <source>%1 cannot be made a hub yet. On it, turn on Away from home, or allow it: Settings, Advanced, Can be made a hub.</source>
+        <translation>%1 को अभी हब नहीं बनाया जा सकता। उस पर घर से बाहर चालू करें, या अनुमति दें: सेटिंग्स, उन्नत, हब बनाया जा सकता है।</translation>
+    </message>
+    <message>
+        <source>%1 did not answer in time. Try again.</source>
+        <translation>%1 ने समय पर जवाब नहीं दिया। फिर से कोशिश करें।</translation>
+    </message>
+    <message>
+        <source>%1 does not have this command.</source>
+        <translation>%1 के पास यह कमांड नहीं है।</translation>
+    </message>
+    <message>
+        <source>%1 does not take Enter or line breaks. Send one line, or allow Enter there: Settings, Advanced, Paste from other devices.</source>
+        <translation>%1 Enter या नई पंक्तियाँ नहीं लेता। एक पंक्ति भेजें, या वहाँ Enter की अनुमति दें: सेटिंग्स, उन्नत, दूसरे डिवाइसों से पेस्ट।</translation>
+    </message>
+    <message>
+        <source>%1 has no such quick action.</source>
+        <translation>%1 पर ऐसी कोई त्वरित क्रिया नहीं है।</translation>
+    </message>
+    <message>
+        <source>%1 is locked, or no one is at it. Unlock it and try again.</source>
+        <translation>%1 लॉक है, या उस पर कोई नहीं है। उसे अनलॉक करके फिर से कोशिश करें।</translation>
+    </message>
+    <message>
+        <source>%1 refused it.</source>
+        <translation>%1 ने इसे मना कर दिया।</translation>
+    </message>
+    <message>
+        <source>%1 runs this quick action only for devices whose keys are in hardware.</source>
+        <translation>%1 यह त्वरित क्रिया केवल उन डिवाइसों के लिए चलाता है जिनकी कुंजियाँ हार्डवेयर में हैं।</translation>
+    </message>
+    <message>
+        <source>%1 runs this quick action only for other devices.</source>
+        <translation>%1 यह त्वरित क्रिया केवल दूसरे डिवाइसों के लिए चलाता है।</translation>
+    </message>
+    <message>
         <source>Adding a device needs the admin PIN.</source>
         <translation>डिवाइस जोड़ने के लिए एडमिन PIN चाहिए।</translation>
     </message>
@@ -513,6 +553,14 @@
         <translation>कोई YubiKey लगी नहीं है। उसे USB-C पोर्ट में लगाएँ और फिर से कोशिश करें।</translation>
     </message>
     <message>
+        <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
+        <translation>%1 पर अभी कुछ भी पेस्ट नहीं कर सकता: कोई साइन इन नहीं है, या वहाँ CBB नहीं चल रहा।</translation>
+    </message>
+    <message>
+        <source>Only a text console is open on %1, and pasting into consoles is off there.</source>
+        <translation>%1 पर केवल टेक्स्ट कंसोल खुला है, और वहाँ कंसोल में पेस्ट बंद है।</translation>
+    </message>
+    <message>
         <source>Only an admin makes an invitation: an admin phone here, or cbb invite on an admin computer.</source>
         <translation>निमंत्रण केवल एडमिन बनाता है: यहाँ एक एडमिन फ़ोन, या एडमिन कंप्यूटर पर cbb invite।</translation>
     </message>
@@ -523,6 +571,18 @@
     <message>
         <source>Only an admin of the group changes its devices.</source>
         <translation>समूह के डिवाइस केवल उसका एडमिन बदलता है।</translation>
+    </message>
+    <message>
+        <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
+        <translation>%1 पर CBB ऐप खोलें। Mac पर उसे सिस्टम सेटिंग्स, गोपनीयता और सुरक्षा, एक्सेसिबिलिटी में अनुमति भी दें।</translation>
+    </message>
+    <message>
+        <source>Remote paste is off on %1. Turn it on there: Settings, Advanced, Paste from other devices.</source>
+        <translation>%1 पर रिमोट पेस्ट बंद है। उसे वहाँ चालू करें: सेटिंग्स, उन्नत, दूसरे डिवाइसों से पेस्ट।</translation>
+    </message>
+    <message>
+        <source>Secrets are paused in the group until the main device decides.</source>
+        <translation>मुख्य डिवाइस के फ़ैसला करने तक समूह में सीक्रेट रुके हुए हैं।</translation>
     </message>
     <message>
         <source>Seven wrong PINs locked the admin key for good; the phone stays in the group as a member.</source>
@@ -549,6 +609,10 @@
         <translation>ऐप इस YubiKey की प्रबंधन कुंजी का उपयोग नहीं कर सकता। इसके बजाय छपी हुई शीट का उपयोग करें।</translation>
     </message>
     <message>
+        <source>The device</source>
+        <translation>डिवाइस</translation>
+    </message>
+    <message>
         <source>The device did not paste.</source>
         <translation>डिवाइस ने पेस्ट नहीं किया।</translation>
     </message>
@@ -559,6 +623,14 @@
     <message>
         <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
         <translation>समूह के हब ने जवाब नहीं दिया। जाँचें कि निमंत्रण अभी मान्य है और हब चालू है, फिर दोबारा कोशिश करें।</translation>
+    </message>
+    <message>
+        <source>The images or files did not reach %1. Try again.</source>
+        <translation>चित्र या फ़ाइलें %1 तक नहीं पहुँचीं। फिर से कोशिश करें।</translation>
+    </message>
+    <message>
+        <source>The main device must make %1 a hub first.</source>
+        <translation>मुख्य डिवाइस को पहले %1 को हब बनाना होगा।</translation>
     </message>
     <message>
         <source>The phone could not delete its key.</source>
@@ -671,6 +743,14 @@
     <message>
         <source>This phone's admin key predates the admin PIN. Leave the group and join it again.</source>
         <translation>इस फ़ोन की एडमिन कुंजी एडमिन PIN से पुरानी है। समूह छोड़ें और फिर से जुड़ें।</translation>
+    </message>
+    <message>
+        <source>This quick action is off on %1. Its user turns it on there with sudo cbb action enable.</source>
+        <translation>%1 पर यह त्वरित क्रिया बंद है। उसका उपयोगकर्ता उसे वहाँ sudo cbb action enable से चालू करता है।</translation>
+    </message>
+    <message>
+        <source>Too many at once for %1. Wait a moment and try again.</source>
+        <translation>%1 के लिए एक साथ बहुत ज़्यादा। थोड़ा रुककर फिर से कोशिश करें।</translation>
     </message>
     <message>
         <source>Two YubiKeys are plugged in. Leave only one and try again.</source>
@@ -996,6 +1076,21 @@
     <message>
         <source>Visible for %1 s</source>
         <translation>%1 सेकंड तक दिखेगा</translation>
+    </message>
+</context>
+<context>
+    <name>LeaveDialog</name>
+    <message>
+        <source>Remove all and leave</source>
+        <translation>सब हटाएँ और छोड़ें</translation>
+    </message>
+    <message>
+        <source>Remove every device and leave?</source>
+        <translation>सभी डिवाइस हटाकर छोड़ें?</translation>
+    </message>
+    <message>
+        <source>This device is the group's main device, so leaving removes every other device first: %1. Devices that are on and connected learn it now and stop syncing. Devices that are off keep the group until each one leaves it. Nothing undoes this.</source>
+        <translation>यह डिवाइस समूह का मुख्य डिवाइस है, इसलिए छोड़ने पर पहले बाकी सभी डिवाइस हट जाते हैं: %1। जो डिवाइस चालू और जुड़े हुए हैं, उन्हें अभी पता चल जाता है और वे सिंक करना बंद कर देते हैं। बंद डिवाइस समूह तब तक रखते हैं जब तक हर एक उसे छोड़ न दे। इसे पलटा नहीं जा सकता।</translation>
     </message>
 </context>
 <context>

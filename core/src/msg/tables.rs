@@ -379,7 +379,9 @@ pub static RELAY_CALL: Table = Table {
 };
 pub static RELAY_OK: Table = Table { shape: "relay/ok/shape", fields: &[] };
 
-/// `result` (t 10), with the hub's offer in field 6.
+/// `result` (t 10), with the hub's offer in field 6 and, in field 7, a
+/// word for why the device refused (`crate::wire::why`), which the apps
+/// turn into their own advice.
 pub static RESULT: Table = Table {
     shape: "result/shape",
     fields: &[
@@ -388,6 +390,7 @@ pub static RESULT: Table = Table {
         f(4, "result/status", Ty::Uint { min: 1, max: 3 }, true),
         f(5, "result/reason", REASON, false),
         f(6, "result/tunnel", Ty::Map(&OFFER), false),
+        f(7, "result/why", Ty::Text(32), false),
     ],
 };
 

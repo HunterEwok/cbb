@@ -30,7 +30,7 @@ export function failureOf(e: cbb.api.v1.IError, what: string): Failure {
   if ((e.details ?? '').length > 0) {
     details += `\n${e.details}`;
   }
-  return new Failure((e.message ?? '').length > 0 ? e.message as string : BROKEN, details);
+  return new Failure((e.message ?? '').length > 0 ? e.message as string : BROKEN, details, e.code ?? '', e.details ?? '');
 }
 
 export class Engine {

@@ -1042,7 +1042,7 @@ internal fun NoteText(note: AppModel.Note, dim: Boolean = false) {
     val palette = LocalPalette.current
     val color = if (note.error && !dim) palette.danger else palette.textDim
     Column(Modifier.fillMaxWidth()) {
-        Text(stringResource(note.text), color = if (note.error) palette.danger else color)
+        Text(stringResource(note.text, *note.args.toTypedArray()), color = if (note.error) palette.danger else color)
         note.detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, color = palette.textDim) }
     }
 }

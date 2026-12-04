@@ -145,7 +145,7 @@ open class SendActivity : Activity() {
         val model = (application as CBBApp).model
         scope.launch {
             val note = model.sendShared(streams)
-            Toast.makeText(this@SendActivity, getString(note.text), Toast.LENGTH_LONG).show()
+            Toast.makeText(this@SendActivity, getString(note.text, *note.args.toTypedArray()), Toast.LENGTH_LONG).show()
             finish()
         }
     }
@@ -188,7 +188,7 @@ open class SendActivity : Activity() {
         val model = (application as CBBApp).model
         scope.launch {
             val note = model.syncFromOutside(text, secret)
-            Toast.makeText(this@SendActivity, getString(note.text), Toast.LENGTH_SHORT).show()
+            Toast.makeText(this@SendActivity, getString(note.text, *note.args.toTypedArray()), Toast.LENGTH_SHORT).show()
             finish()
         }
     }

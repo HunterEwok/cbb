@@ -1,5 +1,5 @@
 {
- "comment": "The arrangement of the device tiles (docs/apps.md, \"Collections and the order of the tiles\"). Each case starts from stored (fresh when null, for another group or version), prunes with devices when prune is set, applies ops in turn (the last one failing when error is set, leaving the items as they were), then has items stored and shows view. devices are listed in the app's order; self is this device, an item as the others, first while the stored items do not place it.",
+ "comment": "The arrangement of the device tiles (docs/apps.md, \"Collections and the order of the tiles\"). Each case starts from stored (fresh when null, for another group or version), prunes with devices when prune is set, applies ops in turn (the last one failing when error is set, leaving the items as they were), then has items stored and shows view. devices are listed in the app's order; self is this device: it always comes first on its own, the stored items leave it out, and a change that names it fails.",
  "cases": [
   {
    "name": "nothing stored: this device first, then the order given",
@@ -413,7 +413,7 @@
    ]
   },
   {
-   "name": "this device stays where it is stored",
+   "name": "this device stays first, wherever it is stored",
    "group": "G",
    "self": "s",
    "devices": [
@@ -456,9 +456,6 @@
      "device": "a"
     },
     {
-     "device": "s"
-    },
-    {
      "device": "c"
     },
     {
@@ -467,13 +464,13 @@
    ],
    "view": [
     {
+     "device": "s"
+    },
+    {
      "device": "b"
     },
     {
      "device": "a"
-    },
-    {
-     "device": "s"
     },
     {
      "device": "c"
@@ -509,9 +506,6 @@
    ],
    "error": false,
    "items": [
-    {
-     "device": "s"
-    },
     {
      "device": "b"
     },
@@ -566,9 +560,6 @@
    ],
    "error": false,
    "items": [
-    {
-     "device": "s"
-    },
     {
      "device": "b"
     },
@@ -626,9 +617,6 @@
    ],
    "error": false,
    "items": [
-    {
-     "device": "s"
-    },
     {
      "device": "a"
     },
@@ -701,9 +689,6 @@
    "error": false,
    "items": [
     {
-     "device": "s"
-    },
-    {
      "device": "x"
     },
     {
@@ -762,9 +747,6 @@
    ],
    "error": false,
    "items": [
-    {
-     "device": "s"
-    },
     {
      "device": "a"
     },
@@ -825,9 +807,6 @@
    ],
    "error": false,
    "items": [
-    {
-     "device": "s"
-    },
     {
      "device": "a"
     },
@@ -917,9 +896,6 @@
    "error": false,
    "items": [
     {
-     "device": "s"
-    },
-    {
      "device": "a"
     },
     {
@@ -997,9 +973,6 @@
    ],
    "error": false,
    "items": [
-    {
-     "device": "s"
-    },
     {
      "device": "a"
     },
@@ -1081,9 +1054,6 @@
    ],
    "error": false,
    "items": [
-    {
-     "device": "s"
-    },
     {
      "device": "a"
     },
@@ -1172,9 +1142,6 @@
    "error": false,
    "items": [
     {
-     "device": "s"
-    },
-    {
      "device": "a"
     },
     {
@@ -1252,9 +1219,6 @@
    ],
    "error": false,
    "items": [
-    {
-     "device": "s"
-    },
     {
      "device": "a"
     },
@@ -1338,9 +1302,6 @@
    ],
    "error": false,
    "items": [
-    {
-     "device": "s"
-    },
     {
      "device": "a"
     },
@@ -1428,9 +1389,6 @@
    "error": false,
    "items": [
     {
-     "device": "s"
-    },
-    {
      "collection": {
       "id": "c1",
       "name": "Office",
@@ -1512,9 +1470,6 @@
    ],
    "error": false,
    "items": [
-    {
-     "device": "s"
-    },
     {
      "device": "b"
     },
@@ -1608,9 +1563,6 @@
    "error": false,
    "items": [
     {
-     "device": "s"
-    },
-    {
      "device": "a"
     },
     {
@@ -1688,9 +1640,6 @@
    ],
    "error": false,
    "items": [
-    {
-     "device": "s"
-    },
     {
      "collection": {
       "id": "c1",
@@ -1774,9 +1723,6 @@
    ],
    "error": false,
    "items": [
-    {
-     "device": "s"
-    },
     {
      "device": "a"
     },
@@ -1869,9 +1815,6 @@
    ],
    "error": false,
    "items": [
-    {
-     "device": "s"
-    },
     {
      "collection": {
       "id": "c1",
@@ -1966,9 +1909,6 @@
    ],
    "error": false,
    "items": [
-    {
-     "device": "s"
-    },
     {
      "device": "a"
     },
@@ -2157,9 +2097,6 @@
    "error": false,
    "items": [
     {
-     "device": "s"
-    },
-    {
      "collection": {
       "id": "c1",
       "name": "éééééééééééééééééééééééééééééééé",
@@ -2245,9 +2182,6 @@
    "error": false,
    "items": [
     {
-     "device": "s"
-    },
-    {
      "device": "a"
     },
     {
@@ -2319,9 +2253,6 @@
    ],
    "error": false,
    "items": [
-    {
-     "device": "s"
-    },
     {
      "collection": {
       "id": "c1",
@@ -2399,9 +2330,6 @@
    ],
    "error": false,
    "items": [
-    {
-     "device": "s"
-    },
     {
      "device": "a"
     },
@@ -2485,9 +2413,6 @@
    ],
    "error": false,
    "items": [
-    {
-     "device": "s"
-    },
     {
      "collection": {
       "id": "c2",
@@ -2588,7 +2513,7 @@
    ]
   },
   {
-   "name": "this device moves as the others do",
+   "name": "a change that names this device fails",
    "group": "G",
    "self": "s",
    "devices": [
@@ -2611,33 +2536,17 @@
      }
     }
    ],
-   "error": false,
-   "items": [
-    {
-     "device": "a"
-    },
-    {
-     "device": "b"
-    },
-    {
-     "device": "s"
-    },
-    {
-     "device": "c"
-    },
-    {
-     "device": "d"
-    }
-   ],
+   "error": true,
+   "items": [],
    "view": [
     {
+     "device": "s"
+    },
+    {
      "device": "a"
     },
     {
      "device": "b"
-    },
-    {
-     "device": "s"
     },
     {
      "device": "c"
@@ -2700,7 +2609,7 @@
    ]
   },
   {
-   "name": "reset puts this device first",
+   "name": "reset keeps this device first",
    "group": "G",
    "self": "s",
    "devices": [
@@ -2733,9 +2642,6 @@
    ],
    "error": false,
    "items": [
-    {
-     "device": "s"
-    },
     {
      "device": "a"
     },
@@ -3649,9 +3555,6 @@
    ],
    "error": false,
    "items": [
-    {
-     "device": "s"
-    },
     {
      "device": "b"
     },

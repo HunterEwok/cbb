@@ -5,21 +5,44 @@ import CBBModel
 import AppKit
 import SwiftUI
 
-/// The two switches in the window's header: the house turns sync on this
-/// Mac off or on (a click; its menu turns it off for a time), the globe
-/// turns Everywhere, sync away from home, on or off; the globe waits while
-/// sync is off (docs/design.md, "Sync on and off").
+/// The two switches over the devices, in the window's body as Apple's
+/// guidelines put switches (docs/apps.md, "The reference apps"): At home
+/// (Wi-Fi's symbol) turns sync on this Mac on or off, Away from home (the
+/// globe) sync away from home, which waits while sync is off. Sync off for
+/// a time comes from this Mac's tile and the menu bar; the switch then
+/// says until when.
 struct SyncSwitches: View {
     @EnvironmentObject private var model: MacModel
     @Environment(\.palette) private var palette
 
     var body: some View {
-        HStack(spacing: Tokens.spacingSmall) {
-            house
-            globe
-            AwayBadge(away: model.status?.away)
+        HStack(alignment: .top, spacing: Tokens.spacingLarge) {
+            VStack(alignment: .leading, spacing: 2) {
+                Toggle(isOn: Binding(get: { !model.syncOff }, set: { on in Task { await model.turnSync(on) } })) {
+                    Label { Text("At home") } icon: { Image(systemName: "wifi") }
+                }
+                if model.syncOff {
+                    Text(verbatim: Self.syncOffTitle(until: model.syncOffUntil)).font(.caption).foregroundStyle(palette.danger)
+                }
+            }
+            .disabled(model.busy)
+            .help(Text("Sync with your devices at home"))
+            VStack(alignment: .leading, spacing: 2) {
+                Toggle(isOn: Binding(get: { model.awayOn }, set: { on in
+                    if on { model.askingAway = true } else { Task { await model.setAway(false) } }
+                })) {
+                    Label { Text("Away from home") } icon: { Image(systemName: "globe") }
+                }
+                if model.syncOff && !model.awayOn {
+                    Text("Waits while sync is off").font(.caption).foregroundStyle(palette.textDim)
+                }
+            }
+            .disabled(model.busy || (model.syncOff && !model.awayOn))
+            .help(Text("Sync with your devices over the internet when they are away from home"))
         }
-        .alert(Text("Turn Everywhere on?"), isPresented: $model.askingAway) {
+        .toggleStyle(.switch)
+        .fixedSize()
+        .alert(Text("Turn sync away from home on?"), isPresented: $model.askingAway) {
             Button { Task { await model.setAway(true) } } label: { Text("Turn on") }
             Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {
@@ -27,65 +50,9 @@ struct SyncSwitches: View {
         }
     }
 
-    private var syncText: Text {
-        model.syncOff ? Text(verbatim: Self.syncOffTitle(until: model.syncOffUntil)) : Text("Sync is on")
-    }
-
-    private var house: some View {
-        Menu {
-            ForEach(PauseTime.allCases) { t in
-                Button { Task { await model.turnSync(false, forMS: t.ms) } } label: { Text(t.title) }
-            }
-        } label: {
-            SwitchFace(symbol: model.syncOff ? "house" : "house.fill", on: !model.syncOff)
-        } primaryAction: {
-            Task { await model.turnSync(model.syncOff) }
-        }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .disabled(model.busy)
-        .help(Text("Sync: click to turn it off or on; hold it for a time"))
-        .accessibilityLabel(syncText)
-        .accessibilityAddTraits(model.syncOff ? [] : .isSelected)
-    }
-
-    private var globe: some View {
-        let away = model.awayOn
-        let text: Text = away ? Text("Everywhere is on") : model.syncOff ? Text("Everywhere waits while sync is off") : Text("Everywhere is off")
-        return Button {
-            if away { Task { await model.setAway(false) } } else { model.askingAway = true }
-        } label: {
-            SwitchFace(symbol: "globe", on: away)
-        }
-        .buttonStyle(.plain)
-        .disabled(model.busy || (model.syncOff && !away))
-        .help(text)
-        .accessibilityLabel(text)
-        .accessibilityAddTraits(away ? .isSelected : [])
-    }
-
     static func syncOffTitle(until: Date?) -> String {
-        guard let until else { return String(localized: "Sync off") }
-        return String(localized: "Sync off until \(until.formatted(date: .omitted, time: .shortened))")
-    }
-}
-
-/// A switch's round face: filled with the accent while on.
-private struct SwitchFace: View {
-    let symbol: String
-    let on: Bool
-    @Environment(\.palette) private var palette
-    @Environment(\.isEnabled) private var enabled
-
-    var body: some View {
-        Image(systemName: symbol)
-            .font(.system(size: 17, weight: .semibold))
-            .foregroundStyle(on ? palette.onAccent : palette.textDim)
-            .frame(width: 38, height: 38)
-            .background(on ? palette.accent : palette.soft, in: Circle())
-            .opacity(enabled ? 1 : 0.5)
-            .contentShape(Circle())
+        guard let until = MuteTime.until(until) else { return String(localized: "Sync off") }
+        return String(localized: "Sync off until \(until)")
     }
 }
 

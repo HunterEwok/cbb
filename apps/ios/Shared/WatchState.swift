@@ -19,10 +19,25 @@ struct WatchState: Codable, Equatable {
         var actions: [String]?
         /// The name of the phone's collection it is in; nil in none.
         var collection: String?
-        /// The watch's own phone, first until the user moves it, as every
-        /// app lists the device it runs on; nil for the others.
+        /// The watch's own phone, first, as every app lists the device it
+        /// runs on; nil for the others.
         var phone: Bool?
+        /// Its role, as the phone's card names it: "root" (the main
+        /// device), "admin" or nil for a member.
+        var role: String?
+        /// One of the group's hubs.
+        var hub: Bool?
+        /// It is frozen.
+        var frozen: Bool?
+        /// What the phone may do to it now, as its card offers it (the app
+        /// API's Device.actions), of those the watch asks the phone to do:
+        /// "make_admin", "take_admin", "make_hub", "stop_hub" and "unmute".
+        var may: [String]?
     }
+
+    /// The actions the watch asks its phone to do, as the phone's card
+    /// would; the phone signs them with its own key.
+    static let phoneActions: Set<String> = ["make_admin", "take_admin", "make_hub", "stop_hub", "unmute"]
 
     /// The devices as the watch lists them: those in no collection, then
     /// each of the phone's collections in its order (docs/apps.md,
@@ -106,6 +121,16 @@ struct WatchState: Codable, Equatable {
         var name: String?
         /// The watch's own device ID.
         var watch: String
+    }
+
+    /// The watch's ask that the phone do one of phoneActions to a device,
+    /// as its card would: the phone answers with its new state, or with
+    /// refusedKey.
+    static let doKey = "do"
+
+    struct Do: Codable, Equatable {
+        var action: String
+        var device: String
     }
 
     struct Signed: Codable, Equatable {

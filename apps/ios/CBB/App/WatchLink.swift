@@ -104,10 +104,15 @@ final class WatchLink: NSObject {
             }
         }
         s.devices = arranged.map { d, c in
-            d.isSelf
+            var w = d.isSelf
                 ? WatchState.Device(id: d.id, name: d.name, symbol: d.kind.symbol, online: true, can: [], collection: c, phone: true)
                 : WatchState.Device(id: d.id, name: d.name, symbol: d.kind.symbol, online: d.online,
                                     can: [], actions: d.actions, collection: c)
+            w.role = d.isRoot ? "root" : d.admin ? "admin" : nil
+            w.hub = d.hub ? true : nil
+            w.frozen = d.frozen ? true : nil
+            w.may = d.may.intersection(WatchState.phoneActions).sorted()
+            return w
         }
         s.away = model.away.map { a in
             guard a.on else { return .off }
@@ -154,6 +159,38 @@ extension WatchLink {
     }
 }
 
+extension WatchLink {
+    /// Does what the watch asked of a device's card, as the phone's own card
+    /// would, while the phone may still do it; the answer is the new state.
+    /// The phone asks for Face ID, which only an open app can: closed, it
+    /// says so.
+    static func act(_ data: Data) async -> [String: Any] {
+        let model = AppModel.shared
+        do {
+            let ask = try JSONDecoder().decode(WatchState.Do.self, from: data)
+            guard WatchState.phoneActions.contains(ask.action),
+                  let d = model.devices.first(where: { $0.id == ask.device }), d.may.contains(ask.action) else {
+                return [WatchState.refusedKey: String(localized: "The iPhone cannot do that now.", bundle: .app)]
+            }
+            guard UIApplication.shared.applicationState == .active else {
+                return [WatchState.refusedKey: String(localized: "Open CBB on the iPhone, then try again.", bundle: .app)]
+            }
+            switch ask.action {
+            case "make_admin": try await model.group.makeAdmin(d.id)
+            case "take_admin": try await model.group.takeAdmin(d.id)
+            case "make_hub": try await model.group.makeHub(d.id)
+            case "stop_hub": try await model.group.stopHub(d.id)
+            default: try await model.group.setMuted(d.id, false, forMS: 0)
+            }
+            await model.refresh()
+            return state(model).data
+        } catch {
+            log.error("watch's ask not done: \(String(reflecting: error), privacy: .public)")
+            return [WatchState.refusedKey: AppModel.describe(error)]
+        }
+    }
+}
+
 extension WatchLink: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {
         if let error { log.error("watch session: \(String(reflecting: error), privacy: .public)") }
@@ -177,6 +214,10 @@ extension WatchLink: WCSessionDelegate {
         }
         if let d = message[WatchState.signedKey] as? Data {
             Task { @MainActor in reply(await Self.deliver(d)) }
+            return
+        }
+        if let d = message[WatchState.doKey] as? Data {
+            Task { @MainActor in reply(await Self.act(d)) }
             return
         }
         if let on = message[WatchState.syncKey] as? Bool {

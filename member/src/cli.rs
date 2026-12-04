@@ -32,6 +32,46 @@ pub(crate) fn is_usage(e: &Error) -> bool {
     e.find::<Usage>().is_some() || e.message().starts_with("usage: ")
 }
 
+/// What to do about a command another device refused, by the catalogue's
+/// word (`cbb_core::wire::why`, docs/reference/errors.md, "Refused
+/// commands"), in the user's language; None for no word or one this cbb
+/// does not know, which keeps the device's own words.
+pub(crate) fn refusal(why: &str) -> Option<&'static str> {
+    use cbb_core::wire::why as w;
+    Some(match why {
+        w::PASTE_OFF => tr!(
+            "Remote paste is off on that device. Turn it on there: Settings, Advanced, Paste from other devices, or cbb paste-receive on."
+        ),
+        w::ENTER_OFF => tr!(
+            "That device does not take Enter or line breaks. Send one line, or allow Enter there: cbb paste-receive on -enter."
+        ),
+        w::CONSOLE_OFF => tr!(
+            "Only a text console is open on that device, and pasting into consoles is off there: cbb paste-receive on -console allows it."
+        ),
+        w::APP_CLOSED => tr!(
+            "Open the CBB app on that computer. On a Mac, also allow it in System Settings, Privacy & Security, Accessibility."
+        ),
+        w::NO_TARGET => tr!("Nothing on that device can paste now: no one is signed in, or CBB does not run there."),
+        w::LOCKED => tr!("That device is locked, or no one is at it. Unlock it and try again."),
+        w::BUSY => tr!("That device did not answer in time. Try again."),
+        w::TOO_MANY => tr!("Too many at once. Wait a moment and try again."),
+        w::SECRETS_STOPPED => tr!("Secrets are paused in the group until the main device decides."),
+        w::COPY_MISSING => tr!("The images or files did not reach that device. Try again."),
+        w::ACTION_OFF => {
+            tr!("This quick action is off on that device. Its user turns it on there with sudo cbb action enable.")
+        }
+        w::ACTION_MISSING => tr!("That device has no such quick action."),
+        w::ACTION_NOT_FOR_YOU => tr!("That device runs this quick action only for other devices."),
+        w::ACTION_KEY_IN_FILE => tr!("That device runs this quick action only for devices whose keys are in hardware."),
+        w::HUB_OFF => tr!(
+            "That computer cannot be made a hub yet. On it, turn on sync away from home, or allow it: sudo cbb global hub allow on."
+        ),
+        w::NOT_A_HUB => tr!("The main device must make that computer a hub first."),
+        w::NO_COMMAND => tr!("That device does not have this command."),
+        _ => return None,
+    })
+}
+
 /// Whether a command's only argument asks for its usage, which no device's
 /// name or ID can be taken for (Go's helpFlag).
 fn help_flag(a: &str) -> bool {
@@ -247,18 +287,28 @@ pub(crate) fn freeze(g: &Global, args: &[String], on: bool) -> Result<()> {
 /// cbb admin, on the group's root.
 pub(crate) fn admin(g: &Global, args: &[String]) -> Result<()> {
     fn use_text() -> &'static str {
-        tr!("cbb admin [-allow-file-key] <name or device ID>; cbb status lists them")
+        tr!("cbb admin [-allow-file-key | -revoke] <name or device ID>; cbb status lists them")
     }
     let mut allow = false;
+    let mut revoke = false;
     let mut names = Vec::new();
     for a in args {
         match flag(a) {
             Some("allow-file-key") => allow = true,
+            Some("revoke") => revoke = true,
             Some(_) if names.is_empty() => return Err(usage(use_text())),
             _ => names.push(a.clone()),
         }
     }
     let [name] = names.as_slice() else { return Err(usage(use_text())) };
+    if revoke {
+        if allow {
+            return Err(usage(use_text()));
+        }
+        let m = ask(g, Header { device: name.clone(), ..header("take_admin") })?;
+        println!("{}", tr!("{} is no admin any more: it stays in the group.", m.header.name));
+        return Ok(());
+    }
     let m = ask(g, Header { device: name.clone(), allow_file_key: allow, ..header("make_admin") })?;
     println!("{}", tr!("{} is an admin now: it can admit and remove devices.", m.header.name));
     if allow {

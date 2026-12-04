@@ -54,16 +54,30 @@ export function noticeText(n: Notice): string {
 export struct GroupCards {
   @Local notMe: boolean = false;
 
+  // Leaves; the main device of a group with other devices asks once more,
+  // naming them, and removes them all.
+  async leaveNow(removingAll: boolean): Promise<void> {
+    if (await app.leave(removingAll)) {
+      router.clear();
+      router.replaceUrl({ url: 'pages/Start' });
+    } else if (!removingAll && app.leaveRemoves.length > 0) {
+      this.getUIContext().showAlertDialog({
+        message: t('leave_remove_all_text', app.leaveRemoves.join(', ')),
+        primaryButton: { value: t('cancel'), action: () => {} },
+        secondaryButton: { value: t('leave_remove_all'), fontColor: $r('app.color.error'), action: async () => {
+          await this.leaveNow(true);
+        } }
+      });
+    }
+  }
+
   leave(): void {
     this.getUIContext().showAlertDialog({
       message: app.isRoot() ? t('settings_leave_root_confirm') : t('settings_leave_confirm'),
       primaryButton: { value: t('cancel'), action: () => {} },
       secondaryButton: { value: t('settings_leave'), fontColor: $r('app.color.error'), action: async () => {
         await app.member.rootChangeSeen();
-        if (await app.leave()) {
-          router.clear();
-          router.replaceUrl({ url: 'pages/Start' });
-        }
+        await this.leaveNow(false);
       } }
     });
   }

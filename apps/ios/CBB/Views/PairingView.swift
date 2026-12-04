@@ -45,7 +45,7 @@ struct WindowView: View {
                 }
                 .padding(Tokens.spacingLarge)
             }
-            .background(AppBackground())
+            .sheetBackground()
             .navigationTitle(Text("Add a device"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

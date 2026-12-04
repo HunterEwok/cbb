@@ -38,6 +38,12 @@ func TestCbbFailed(t *testing.T) {
 	if e.msg != "no device named nope in the group" || !strings.Contains(e.detail, "Detail: dial unix") {
 		t.Errorf("cbbFailed = %+v", e)
 	}
+	// In debug mode the details follow the message: a refusal's advice
+	// stays the message, the device's own words go underneath.
+	e = cbbFailed("cbb: Remote paste is off on that device.\n  details: desk refused it: remote paste is off\n", "exit 1")
+	if e.msg != "Remote paste is off on that device." || !strings.Contains(e.detail, "remote paste is off") {
+		t.Errorf("cbbFailed with details = %+v", e)
+	}
 	if e := cbbFailed("  ", "exit 1"); e.msg != "exit 1" {
 		t.Errorf("cbbFailed with no output = %+v", e)
 	}
@@ -206,7 +212,8 @@ func TestDeskActions(t *testing.T) {
 		says  string
 	}{
 		{d.CreateGroup, "new", "", "The group is made: this computer is its main device. Add a device with the + button."},
-		{d.Leave, "leave -yes", "", "Left the group. This computer can join a group again."},
+		{func() { d.Leave(false) }, "leave -yes", "", "Left the group. This computer can join a group again."},
+		{func() { d.Leave(true) }, "leave -force -yes", "", "Left the group. Devices that were not connected keep the group until each one leaves it."},
 		{func() { d.Freeze("mac") }, "freeze mac", "", "Frozen."},
 		{func() { d.Unfreeze("mac") }, "unfreeze mac", "", "Unfrozen."},
 		{func() { d.MakeHub("mac", false, true) }, "global hub -on mac -forward-only", "", "It is a hub now that only passes the copies on, and reads none of them."},

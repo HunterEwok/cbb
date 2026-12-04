@@ -139,7 +139,11 @@ public:
     void joined();
     // Leaves the group (group.leave), which deletes the engine's files of
     // it; the engine runs on without a group.
-    bool leave(Failure *failure);
+    // Leaves the group (group.leave). The main device leaves alone, or
+    // with removingAll by removing every other device first; refused for
+    // them, others names them. missed: the devices it removed that were not
+    // connected, which keep the group until each one leaves it.
+    bool leave(bool removingAll, QStringList *others, QStringList *missed, Failure *failure);
     // The made-up group of the store's screenshots (App::showcase): this
     // phone as device of group, the root, and these devices, nothing else;
     // the engine does not start, and every action does nothing, as without
@@ -208,6 +212,8 @@ public:
     void pollDevices();
     // Brings where sync away from home and the relay stand up to date.
     void pollAway();
+    // A device's name as the group's devices list it, else its ID.
+    QString deviceName(const QString &id) const;
 
 private:
     void onEvent(const QByteArray &bytes);
@@ -219,8 +225,6 @@ private:
     bool ask(cbb_api_v1_Request &request, Api::Response &response, Failure *failure) const;
     void write(const QString &text, bool secret, qint64 ttlMs);
     void pollPeers();
-    // A device's name as the group's devices list it, else its ID.
-    QString deviceName(const QString &id) const;
     void setLast(const QString &text, bool secret);
     void showError(const Failure &failure);
     // Takes the group's copy: a text into the clipboard, images or files

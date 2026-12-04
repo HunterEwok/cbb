@@ -85,20 +85,74 @@ extension Device {
         return os == "linux" ? v : "\(system) \(v)"
     }
 
-    /// Its place in the group, in a word; nil for a plain member.
-    var standing: LocalizedStringKey? {
-        if isSelf { return admin ? "This Mac · admin" : "This Mac" }
-        if frozen { return "frozen" }
-        if root { return "main device" }
-        if admin { return "admin" }
-        return nil
+    /// Its role in the group, in a word: the main device, an admin or a
+    /// member (docs/apps.md, "The reference apps").
+    var roleTitle: LocalizedStringKey {
+        if root { return "Main device" }
+        if admin { return "Admin" }
+        return "Member"
+    }
+}
+
+/// A device's marks in a row, the same on its tile and its card: This
+/// device for the one the app runs on, its role when it is above a plain
+/// member, a hub, frozen. Where the row does not fit, the marks keep only
+/// their symbols, and the words go to VoiceOver and the pointer's help.
+struct DeviceChips: View {
+    let device: Device
+    var large = false
+    @Environment(\.palette) private var palette
+
+    private struct Mark: Identifiable {
+        let id: String
+        let symbol: String
+        let title: LocalizedStringKey
+        var danger = false
     }
 
-    var roleTitle: LocalizedStringKey {
-        switch role {
-        case .phone: "Phone app"
-        case .watch: "Watch"
-        default: "Member"
+    private var marks: [Mark] {
+        var out: [Mark] = []
+        if device.isSelf { out.append(Mark(id: "self", symbol: "location.fill", title: "This device")) }
+        if device.root {
+            out.append(Mark(id: "root", symbol: "star.fill", title: "Main device"))
+        } else if device.admin {
+            out.append(Mark(id: "admin", symbol: "star", title: "Admin"))
+        }
+        if device.hub { out.append(Mark(id: "hub", symbol: "antenna.radiowaves.left.and.right", title: "Hub")) }
+        if device.frozen { out.append(Mark(id: "frozen", symbol: "snowflake", title: "Frozen", danger: true)) }
+        return out
+    }
+
+    var body: some View {
+        let marks = marks
+        if !marks.isEmpty {
+            ViewThatFits(in: .horizontal) {
+                row(marks, words: true)
+                row(marks, words: false)
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    private func row(_ marks: [Mark], words: Bool) -> some View {
+        HStack(spacing: 4) {
+            ForEach(marks) { m in
+                Group {
+                    if words {
+                        Label { Text(m.title) } icon: { Image(systemName: m.symbol) }
+                    } else {
+                        Image(systemName: m.symbol).accessibilityLabel(Text(m.title))
+                    }
+                }
+                .labelStyle(.titleAndIcon)
+                .font(large ? .callout.weight(.medium) : .caption.weight(.medium))
+                .lineLimit(1)
+                .fixedSize()
+                .foregroundStyle(m.danger ? palette.danger : palette.text)
+                .padding(.horizontal, 6).padding(.vertical, 2)
+                .background(m.danger ? palette.danger.opacity(0.15) : palette.soft, in: Capsule())
+                .help(Text(m.title))
+            }
         }
     }
 }

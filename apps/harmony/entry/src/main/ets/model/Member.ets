@@ -178,6 +178,15 @@ export function levelOf(name: string): cbb.api.v1.KeyLevel {
   return name === 'files' ? cbb.api.v1.KeyLevel.KEY_FILES : cbb.api.v1.KeyLevel.KEY_HARDWARE;
 }
 
+// What a leave did: why it failed, the other devices the main device's
+// leave removes first (when it was refused for them), and the devices it
+// removed that were not connected.
+export class Left {
+  failure: Failure | undefined = undefined;
+  others: string[] = [];
+  missed: string[] = [];
+}
+
 @ObservedV2
 export class Member {
   // The engine runs a group.
@@ -419,18 +428,28 @@ export class Member {
   }
 
   // Takes this phone out of its group (D-83): the engine stops and deletes
-  // the group's files. The root leaves only when the group has no other
-  // device.
-  async leave(): Promise<Failure | undefined> {
+  // the group's files. The main device leaves alone, or with removingAll by
+  // removing every other device first, a watch too, signed with the group's
+  // key; the engine refuses it otherwise and names the others (others).
+  // missed: the devices removed that were not connected.
+  async leave(removingAll: boolean): Promise<Left> {
+    const out = new Left();
     if (!this.running) {
-      return undefined;
+      return out;
     }
-    const r = await this.req({ groupLeave: {} }, 'group: leave');
+    const r = await this.req({ groupLeave: { removeAll: removingAll } }, 'group: leave');
     if (r.failure !== undefined) {
-      return r.failure;
+      if (r.failure.code === 'group/root_leaves' && !removingAll) {
+        out.others = r.failure.engineDetails.split('\n').filter((n: string) => n.length > 0);
+      }
+      out.failure = r.failure;
+      return out;
     }
+    const left = r.ok?.groupLeave;
+    const reached = left?.reached ?? [];
+    out.missed = (left?.removed ?? []).filter((n: string) => !reached.includes(n));
     await this.stop();
-    return undefined;
+    return out;
   }
 
   // Sends request to the engine for what: the answer, or the failure.

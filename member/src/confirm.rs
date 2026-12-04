@@ -30,6 +30,22 @@ use crate::sys::UnixStream;
 #[cfg_attr(not(any(target_os = "macos", windows)), allow(dead_code))]
 pub const KEEP_SECS: u32 = 30;
 
+/// How long, in seconds, a Mac's authorization for an action confirmed
+/// each time stays good inside the one authorization that asked for it:
+/// long enough for the service to check it when the request comes, never
+/// shared with the user's session, so that the next request asks again. A
+/// right that lapsed at once (0) failed the service's own check made a few
+/// milliseconds after the prompt.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub const EACH_CHECK_SECS: u32 = 10;
+
+/// How a Mac's right is written: shared with the user's session or not,
+/// and for how many seconds an authorization holds it.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub fn right_rule(right: &str) -> (bool, u32) {
+    if right == RIGHT_KEPT { (true, KEEP_SECS) } else { (false, EACH_CHECK_SECS) }
+}
+
 /// What the service says when the user cancelled the prompt; cbb then exits
 /// with CANCELLED_EXIT, and the apps say nothing.
 pub const CANCELLED: &str = cbb_core::en!("the confirmation was cancelled");
@@ -50,13 +66,14 @@ pub const RIGHT_KEPT: &str = "tools.cbb.admin";
 pub const RIGHT_EACH: &str = "tools.cbb.admin.each";
 
 /// The operations confirmed each time: making a group, leaving it, taking
-/// it over or handing it on, recovering its root, making a device an admin,
+/// it over or handing it on, recovering its root, making a device an admin
+/// or taking its admin rights back,
 /// the settings that decide who may hold the group, and what lets another
 /// device in for good or sends this device's copies elsewhere: admitting a
 /// device here or by an invitation, joining a group, a hub and sync away
 /// from home, taking remote pastes, and pairing a Bluetooth keyboard or a
 /// TV's remote, which type what the group sends.
-pub const EACH_TIME: [&str; 16] = [
+pub const EACH_TIME: [&str; 18] = [
     op::NEW,
     op::LEAVE,
     op::TAKE_OVER,
@@ -65,12 +82,14 @@ pub const EACH_TIME: [&str; 16] = [
     op::KEY_LEVEL,
     op::TAKEOVER_DELAY,
     op::MAKE_ADMIN,
+    op::TAKE_ADMIN,
     "pair",
     "join",
     "invite",
     "away",
     "hubs",
     "paste_receive",
+    "hub_allow",
     "keyboard",
     "remote",
 ];
@@ -274,7 +293,7 @@ impl Pace {
 /// Marks the prompts for the catalogs, which take what tr! names
 /// (l10n.rs, catalogs_are_complete).
 #[cfg(test)]
-fn _catalog_marks() -> [&'static str; 18] {
+fn _catalog_marks() -> [&'static str; 20] {
     [
         tr!("Confirm a change to your CBB group."),
         tr!("Confirm an important change to your CBB group: it cannot be undone."),
@@ -286,12 +305,14 @@ fn _catalog_marks() -> [&'static str; 18] {
         tr!("CBB: change where the group's devices must keep their keys."),
         tr!("CBB: change how long a takeover of the group waits."),
         tr!("CBB: make a device an admin of the group."),
+        tr!("CBB: take a device's admin rights back."),
         tr!("CBB: admit a new device to the group."),
         tr!("CBB: join this computer to a group."),
         tr!("CBB: admit new devices to the group by an invitation."),
         tr!("CBB: change sync away from home."),
         tr!("CBB: change the group's hubs."),
         tr!("CBB: change which devices may paste on this computer."),
+        tr!("CBB: change whether admins may make this computer a hub."),
         tr!("CBB: change this computer's Bluetooth keyboard."),
         tr!("CBB: change the TVs this computer is a remote of."),
     ]
@@ -323,12 +344,14 @@ pub fn op_prompt(op: &str) -> Option<&'static str> {
         op::KEY_LEVEL => "CBB: change where the group's devices must keep their keys.",
         op::TAKEOVER_DELAY => "CBB: change how long a takeover of the group waits.",
         op::MAKE_ADMIN => "CBB: make a device an admin of the group.",
+        op::TAKE_ADMIN => "CBB: take a device's admin rights back.",
         "pair" => "CBB: admit a new device to the group.",
         "join" => "CBB: join this computer to a group.",
         "invite" => "CBB: admit new devices to the group by an invitation.",
         "away" => "CBB: change sync away from home.",
         "hubs" => "CBB: change the group's hubs.",
         "paste_receive" => "CBB: change which devices may paste on this computer.",
+        "hub_allow" => "CBB: change whether admins may make this computer a hub.",
         "keyboard" => "CBB: change this computer's Bluetooth keyboard.",
         "remote" => "CBB: change the TVs this computer is a remote of.",
         _ => return None,
@@ -817,7 +840,7 @@ mod mac {
 
     use base64::Engine as _;
 
-    use super::{CANCELLED, KEEP_SECS, RIGHT_KEPT, UNAVAILABLE};
+    use super::{CANCELLED, UNAVAILABLE};
     use crate::error::{Error, Result};
     use crate::sekey::CFDictionaryCallBacks;
 
@@ -957,7 +980,7 @@ mod mac {
 
     /// Writes the rights to the authorization database (system_rights): an
     /// administrator of this Mac (Touch ID where the Mac has it, else the
-    /// password), for five minutes in the user's session, or each time, one
+    /// password), for KEEP_SECS in the user's session, or each time, one
     /// right for each operation confirmed each time. Only root writes
     /// them: for anyone else, changing a right asks for a password that a
     /// service has no screen to show, and the call would wait for ever.
@@ -977,8 +1000,8 @@ mod mac {
             for right in super::system_rights() {
                 let right = right.as_str();
                 let mut o = Owned(Vec::new());
-                let keep = right == RIGHT_KEPT;
-                let timeout: i32 = if keep { KEEP_SECS as i32 } else { 0 };
+                let (keep, secs) = super::right_rule(right);
+                let timeout = secs as i32;
                 let mut prompts = Vec::new();
                 for (lang, text) in super::right_prompts(right) {
                     prompts.push((o.string(lang)?, o.string(text)?));
@@ -1686,6 +1709,7 @@ mod tests {
             "away",
             "hubs",
             "paste_receive",
+            "hub_allow",
             "keyboard",
             "remote",
         ] {
@@ -1918,6 +1942,19 @@ mod tests {
         assert!(!linux::kept(other, t), "another user's confirmation");
         assert!(!linux::kept(uid, t + s(KEEP_SECS.into())), "past its seconds");
         assert_eq!(KEEP_SECS, 30);
+    }
+
+    /// A Mac's everyday right is shared for KEEP_SECS; every right of an
+    /// action confirmed each time stays in its own authorization only, and
+    /// long enough for the service's check, which comes after the prompt.
+    #[test]
+    fn mac_rights_last_until_the_service_checks_them() {
+        assert_eq!(right_rule(RIGHT_KEPT), (true, KEEP_SECS));
+        for right in system_rights().iter().filter(|r| r.as_str() != RIGHT_KEPT) {
+            let (shared, secs) = right_rule(right);
+            assert!(!shared, "{right} is shared");
+            assert!(secs > 0 && secs < KEEP_SECS, "{right} lasts {secs} s");
+        }
     }
 
     #[cfg(target_os = "linux")]

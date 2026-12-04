@@ -142,57 +142,94 @@ public nonisolated struct Cbb_Api_V1_EngineStatus: Sendable {
   public init() {}
 }
 
-public nonisolated struct Cbb_Api_V1_EngineStatusResult: Sendable {
+public nonisolated struct Cbb_Api_V1_EngineStatusResult: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
   public var device: Cbb_Api_V1_DeviceRef {
-    get {_device ?? Cbb_Api_V1_DeviceRef()}
-    set {_device = newValue}
+    get {_storage._device ?? Cbb_Api_V1_DeviceRef()}
+    set {_uniqueStorage()._device = newValue}
   }
   /// Returns true if `device` has been explicitly set.
-  public var hasDevice: Bool {self._device != nil}
+  public var hasDevice: Bool {_storage._device != nil}
   /// Clears the value of `device`. Subsequent reads from it will return its default value.
-  public mutating func clearDevice() {self._device = nil}
+  public mutating func clearDevice() {_uniqueStorage()._device = nil}
 
-  public var role: Cbb_Api_V1_EngineHelloResult.Role = .unspecified
+  public var role: Cbb_Api_V1_EngineHelloResult.Role {
+    get {_storage._role}
+    set {_uniqueStorage()._role = newValue}
+  }
 
   /// Group fingerprint as shown to the person; empty in no group.
-  public var group: String = String()
+  public var group: String {
+    get {_storage._group}
+    set {_uniqueStorage()._group = newValue}
+  }
 
   public var standing: Cbb_Api_V1_Standing {
-    get {_standing ?? Cbb_Api_V1_Standing()}
-    set {_standing = newValue}
+    get {_storage._standing ?? Cbb_Api_V1_Standing()}
+    set {_uniqueStorage()._standing = newValue}
   }
   /// Returns true if `standing` has been explicitly set.
-  public var hasStanding: Bool {self._standing != nil}
+  public var hasStanding: Bool {_storage._standing != nil}
   /// Clears the value of `standing`. Subsequent reads from it will return its default value.
-  public mutating func clearStanding() {self._standing = nil}
+  public mutating func clearStanding() {_uniqueStorage()._standing = nil}
 
-  public var awayOn: Bool = false
+  public var awayOn: Bool {
+    get {_storage._awayOn}
+    set {_uniqueStorage()._awayOn = newValue}
+  }
 
   /// Why copies do not flow, most severe first; empty when all is well.
-  public var why: [Cbb_Api_V1_Why] = []
+  public var why: [Cbb_Api_V1_Why] {
+    get {_storage._why}
+    set {_uniqueStorage()._why = newValue}
+  }
 
   /// The newest signed release the group passed around, when this device
   /// runs an older one; empty otherwise.
-  public var update: String = String()
+  public var update: String {
+    get {_storage._update}
+    set {_uniqueStorage()._update = newValue}
+  }
 
   /// A bug report waits for the person's answer (engine.bug).
-  public var bug: Bool = false
+  public var bug: Bool {
+    get {_storage._bug}
+    set {_uniqueStorage()._bug = newValue}
+  }
 
   /// The command that installs update on a computer whose copy a package
   /// manager installed (brew upgrade cbb ...), shown to the person instead
   /// of a button; empty when cbb update installs it, and in the phones.
-  public var updateCommand: String = String()
+  public var updateCommand: String {
+    get {_storage._updateCommand}
+    set {_uniqueStorage()._updateCommand = newValue}
+  }
+
+  /// A computer's remote paste (computer.paste_receive) and whether the
+  /// group's admins may make it a hub (computer.hub_allow), which its
+  /// Advanced settings show; unset and false in the phones.
+  public var paste: Cbb_Api_V1_ComputerPasteReceive {
+    get {_storage._paste ?? Cbb_Api_V1_ComputerPasteReceive()}
+    set {_uniqueStorage()._paste = newValue}
+  }
+  /// Returns true if `paste` has been explicitly set.
+  public var hasPaste: Bool {_storage._paste != nil}
+  /// Clears the value of `paste`. Subsequent reads from it will return its default value.
+  public mutating func clearPaste() {_uniqueStorage()._paste = nil}
+
+  public var hubAllow: Bool {
+    get {_storage._hubAllow}
+    set {_uniqueStorage()._hubAllow = newValue}
+  }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
-  fileprivate var _device: Cbb_Api_V1_DeviceRef? = nil
-  fileprivate var _standing: Cbb_Api_V1_Standing? = nil
+  fileprivate var _storage = _StorageClass.defaultInstance
 }
 
 /// engine.bug_report: the app broke (the last time it ran, or now) and files
@@ -676,73 +713,139 @@ nonisolated extension Cbb_Api_V1_EngineStatus: SwiftProtobuf.Message, SwiftProto
 
 nonisolated extension Cbb_Api_V1_EngineStatusResult: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".EngineStatusResult"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}device\0\u{1}role\0\u{1}group\0\u{1}standing\0\u{3}away_on\0\u{1}why\0\u{1}update\0\u{1}bug\0\u{3}update_command\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}device\0\u{1}role\0\u{1}group\0\u{1}standing\0\u{3}away_on\0\u{1}why\0\u{1}update\0\u{1}bug\0\u{3}update_command\0\u{1}paste\0\u{3}hub_allow\0")
+
+  fileprivate class _StorageClass {
+    var _device: Cbb_Api_V1_DeviceRef? = nil
+    var _role: Cbb_Api_V1_EngineHelloResult.Role = .unspecified
+    var _group: String = String()
+    var _standing: Cbb_Api_V1_Standing? = nil
+    var _awayOn: Bool = false
+    var _why: [Cbb_Api_V1_Why] = []
+    var _update: String = String()
+    var _bug: Bool = false
+    var _updateCommand: String = String()
+    var _paste: Cbb_Api_V1_ComputerPasteReceive? = nil
+    var _hubAllow: Bool = false
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _device = source._device
+      _role = source._role
+      _group = source._group
+      _standing = source._standing
+      _awayOn = source._awayOn
+      _why = source._why
+      _update = source._update
+      _bug = source._bug
+      _updateCommand = source._updateCommand
+      _paste = source._paste
+      _hubAllow = source._hubAllow
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularMessageField(value: &self._device) }()
-      case 2: try { try decoder.decodeSingularEnumField(value: &self.role) }()
-      case 3: try { try decoder.decodeSingularStringField(value: &self.group) }()
-      case 4: try { try decoder.decodeSingularMessageField(value: &self._standing) }()
-      case 5: try { try decoder.decodeSingularBoolField(value: &self.awayOn) }()
-      case 6: try { try decoder.decodeRepeatedMessageField(value: &self.why) }()
-      case 7: try { try decoder.decodeSingularStringField(value: &self.update) }()
-      case 8: try { try decoder.decodeSingularBoolField(value: &self.bug) }()
-      case 9: try { try decoder.decodeSingularStringField(value: &self.updateCommand) }()
-      default: break
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularMessageField(value: &_storage._device) }()
+        case 2: try { try decoder.decodeSingularEnumField(value: &_storage._role) }()
+        case 3: try { try decoder.decodeSingularStringField(value: &_storage._group) }()
+        case 4: try { try decoder.decodeSingularMessageField(value: &_storage._standing) }()
+        case 5: try { try decoder.decodeSingularBoolField(value: &_storage._awayOn) }()
+        case 6: try { try decoder.decodeRepeatedMessageField(value: &_storage._why) }()
+        case 7: try { try decoder.decodeSingularStringField(value: &_storage._update) }()
+        case 8: try { try decoder.decodeSingularBoolField(value: &_storage._bug) }()
+        case 9: try { try decoder.decodeSingularStringField(value: &_storage._updateCommand) }()
+        case 10: try { try decoder.decodeSingularMessageField(value: &_storage._paste) }()
+        case 11: try { try decoder.decodeSingularBoolField(value: &_storage._hubAllow) }()
+        default: break
+        }
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
-    try { if let v = self._device {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
-    } }()
-    if self.role != .unspecified {
-      try visitor.visitSingularEnumField(value: self.role, fieldNumber: 2)
-    }
-    if !self.group.isEmpty {
-      try visitor.visitSingularStringField(value: self.group, fieldNumber: 3)
-    }
-    try { if let v = self._standing {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
-    } }()
-    if self.awayOn != false {
-      try visitor.visitSingularBoolField(value: self.awayOn, fieldNumber: 5)
-    }
-    if !self.why.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.why, fieldNumber: 6)
-    }
-    if !self.update.isEmpty {
-      try visitor.visitSingularStringField(value: self.update, fieldNumber: 7)
-    }
-    if self.bug != false {
-      try visitor.visitSingularBoolField(value: self.bug, fieldNumber: 8)
-    }
-    if !self.updateCommand.isEmpty {
-      try visitor.visitSingularStringField(value: self.updateCommand, fieldNumber: 9)
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every if/case branch local when no optimizations
+      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+      // https://github.com/apple/swift-protobuf/issues/1182
+      try { if let v = _storage._device {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+      } }()
+      if _storage._role != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._role, fieldNumber: 2)
+      }
+      if !_storage._group.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._group, fieldNumber: 3)
+      }
+      try { if let v = _storage._standing {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+      } }()
+      if _storage._awayOn != false {
+        try visitor.visitSingularBoolField(value: _storage._awayOn, fieldNumber: 5)
+      }
+      if !_storage._why.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._why, fieldNumber: 6)
+      }
+      if !_storage._update.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._update, fieldNumber: 7)
+      }
+      if _storage._bug != false {
+        try visitor.visitSingularBoolField(value: _storage._bug, fieldNumber: 8)
+      }
+      if !_storage._updateCommand.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._updateCommand, fieldNumber: 9)
+      }
+      try { if let v = _storage._paste {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
+      } }()
+      if _storage._hubAllow != false {
+        try visitor.visitSingularBoolField(value: _storage._hubAllow, fieldNumber: 11)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Cbb_Api_V1_EngineStatusResult, rhs: Cbb_Api_V1_EngineStatusResult) -> Bool {
-    if lhs._device != rhs._device {return false}
-    if lhs.role != rhs.role {return false}
-    if lhs.group != rhs.group {return false}
-    if lhs._standing != rhs._standing {return false}
-    if lhs.awayOn != rhs.awayOn {return false}
-    if lhs.why != rhs.why {return false}
-    if lhs.update != rhs.update {return false}
-    if lhs.bug != rhs.bug {return false}
-    if lhs.updateCommand != rhs.updateCommand {return false}
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._device != rhs_storage._device {return false}
+        if _storage._role != rhs_storage._role {return false}
+        if _storage._group != rhs_storage._group {return false}
+        if _storage._standing != rhs_storage._standing {return false}
+        if _storage._awayOn != rhs_storage._awayOn {return false}
+        if _storage._why != rhs_storage._why {return false}
+        if _storage._update != rhs_storage._update {return false}
+        if _storage._bug != rhs_storage._bug {return false}
+        if _storage._updateCommand != rhs_storage._updateCommand {return false}
+        if _storage._paste != rhs_storage._paste {return false}
+        if _storage._hubAllow != rhs_storage._hubAllow {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

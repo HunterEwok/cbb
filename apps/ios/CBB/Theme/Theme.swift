@@ -199,6 +199,15 @@ struct AppBackground: View {
     }
 }
 
+extension View {
+    /// The app's background on a sheet, under its corners too: a sheet's
+    /// own background otherwise shows as pale strips at its edges, since
+    /// iOS 26 lays a sheet's content inside its rounded glass.
+    func sheetBackground() -> some View {
+        background(AppBackground()).presentationBackground { AppBackground() }
+    }
+}
+
 /// The one big button style: generous, the accent colour, with the
 /// theme's corners; Liquid Glass tinted with it from iOS 26 in the glass
 /// themes.

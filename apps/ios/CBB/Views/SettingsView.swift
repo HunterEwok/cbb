@@ -32,6 +32,7 @@ struct SettingsView: View {
     @AppStorage("ShowErrorDetails") private var errorDetails = AppModel.showsErrorDetails
     @AppStorage("ShowErrorDetailsSwitch") private var detailsSwitch = UserDefaults.standard.bool(forKey: "ShowErrorDetailsSwitch")
     @AppStorage("AdvancedSettings") private var advanced = false
+    @AppStorage("RelaySettings") private var relaySettings = false
 
     private var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
@@ -45,6 +46,7 @@ struct SettingsView: View {
             if shows(.look) { lookSection }
             if shows(.notifications) {
                 NotificationSettings()
+                if part == .notifications { NotificationKinds() }
                 if model.devices.contains(where: { $0.isSelf && $0.isRoot }), WatchLink.shared.watchApp {
                     watchSection
                 }
@@ -73,13 +75,20 @@ struct SettingsView: View {
                 .listRowBackground(palette.surface)
             }
             if part == nil, advanced {
-                Section {
-                    NavigationLink { WhyScreen() } label: { Text("Why it does not sync") }
-                        .accessibilityIdentifier("why")
+                NotificationKinds()
+                if model.away != nil || model.blindRelay != nil {
+                    Section {
+                        Toggle(isOn: $relaySettings) {
+                            Text("Relay and forwarder").fixedSize(horizontal: false, vertical: true)
+                        }
+                        .accessibilityIdentifier("relay-settings")
+                    } footer: {
+                        Text("Where this device stands with the hub's forwarder and the blind relay away from home, and the relay's address.")
+                    }
+                    .listRowBackground(palette.surface)
                 }
-                .listRowBackground(palette.surface)
             }
-            if part == nil ? advanced : part == .away {
+            if part == nil ? advanced && relaySettings : part == .away {
                 if let away = model.away {
                     awaySection(away)
                 }
@@ -480,10 +489,11 @@ extension SettingsView {
 
 /// A part of the settings, as a big screen's sidebar lists them: the look,
 /// notifications (and the watch), the recovery key on the root, away from
-/// home (the hub, Everywhere, the relay), the group's rules for
-/// admins, why it does not sync, and about (leaving the group too).
+/// home (the hub's forwarder and the relay), the group's rules for
+/// admins, and about (leaving the group too). Why it does not sync is no
+/// setting: Home shows it when something is wrong.
 enum SettingsPart: String, CaseIterable, Hashable {
-    case look, notifications, recovery, away, group, why, about
+    case look, notifications, recovery, away, group, about
 
     var title: Text {
         switch self {
@@ -492,7 +502,6 @@ enum SettingsPart: String, CaseIterable, Hashable {
         case .recovery: Text("Recovery key")
         case .away: Text("Away from home")
         case .group: Text("Group")
-        case .why: Text("Why it does not sync")
         case .about: Text("About")
         }
     }
@@ -504,7 +513,6 @@ enum SettingsPart: String, CaseIterable, Hashable {
         case .recovery: "key"
         case .away: "globe"
         case .group: "person.3"
-        case .why: "questionmark.circle"
         case .about: "info.circle"
         }
     }
@@ -521,16 +529,39 @@ enum SettingsPart: String, CaseIterable, Hashable {
     }
 }
 
-/// A switch for each kind of the group's events (GroupEvent.Kind).
+/// Notifications on the main page: push while the app is closed, and the
+/// way to the system's own notification settings for this app (sounds,
+/// banners, the lock screen), as Apple's apps have it.
 struct NotificationSettings: View {
+    @Environment(\.palette) private var palette
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        Section {
+            if PushSetup.accessGroup != nil { PushToggle() }
+            Button {
+                if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+            } label: {
+                Text("Notification settings in iOS")
+            }
+            .accessibilityIdentifier("ios-notifications")
+        } header: {
+            Text("Notifications")
+        }
+        .listRowBackground(palette.surface)
+    }
+}
+
+/// A switch for each kind of the group's events (GroupEvent.Kind), among
+/// the advanced settings.
+struct NotificationKinds: View {
     @Environment(\.palette) private var palette
 
     var body: some View {
         Section {
             ForEach(GroupEvent.Kind.allCases) { NotifyToggle(kind: $0) }
-            if PushSetup.accessGroup != nil { PushToggle() }
         } header: {
-            Text("Notifications")
+            Text("Notify me when")
         }
         .listRowBackground(palette.surface)
     }
@@ -543,7 +574,7 @@ private struct PushToggle: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Toggle(isOn: Binding(get: { on }, set: { PushSetup.shared.set(on: $0); on = $0 })) {
-                Text("Notify me when the app is closed")
+                Text("Push notifications")
             }
             Text("A sealed notice goes through Apple's push service; only this phone opens it, and neither Apple nor CBB's service sees your copies. They learn this phone's push token, the address of the device that sends it and when.")
                 .font(.footnote)

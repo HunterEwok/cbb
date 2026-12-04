@@ -456,6 +456,7 @@ impl cbb_engine::Engine for V06 {
             | Op::GroupKeyLevel(_)
             | Op::MembersRemove(_)
             | Op::AdminsMake(_)
+            | Op::AdminsTake(_)
             | Op::AdminsFreeze(_)
             | Op::AdminsThaw(_)
             | Op::AdminsResolve(_)) => self.group(op),
@@ -510,6 +511,9 @@ impl V06 {
             update: String::new(),
             update_command: String::new(),
             bug: s.bugs.waiting(),
+            // A phone receives no paste and is never a hub.
+            paste: None,
+            hub_allow: false,
         }))
     }
 
@@ -651,7 +655,7 @@ impl V06 {
                 s.op("root_change_seen", json!({}), Kind::Failed)?;
                 R::Done(api::Done {})
             }
-            Op::GroupLeave(_) => return self.leave(),
+            Op::GroupLeave(l) => return self.leave(&l),
             Op::GroupLifetimes(l) => {
                 let mut args = json!({});
                 if let Some(ms) = l.copy_ms {
@@ -694,6 +698,13 @@ impl V06 {
                     Kind::Refused,
                 )?)),
             }),
+            Op::AdminsTake(a) => R::AdminsTake(api::AdminsTakeResult {
+                device: Some(convert::named(&s.manage(
+                    "take_admin",
+                    json!({ "device": hex(&a.device) }),
+                    Kind::Refused,
+                )?)),
+            }),
             Op::AdminsResolve(_) => {
                 let a = s.manage("resolve", json!({}), Kind::Refused)?;
                 let names = a.at("names").as_array().cloned().unwrap_or_default();
@@ -716,16 +727,22 @@ impl V06 {
     }
 
     /// Leaves the group: the member stops and the group's files go, as the
-    /// apps of 0.6 do it themselves; the main device leaves only alone.
-    fn leave(&self) -> Answer {
+    /// apps of 0.6 do it themselves. The main device leaves alone, or with
+    /// remove_all by removing every other device first (the member's rule,
+    /// `leave::others_of_root`), signed with its root key.
+    fn leave(&self, l: &api::GroupLeave) -> Answer {
         let s = &self.inner;
-        let g = s.group_view()?;
-        let others = g.at("devices").as_array().map_or(0, |d| d.len().saturating_sub(1));
-        if g.at("root_device").as_str() == g.at("me").at("device").as_str() && others > 0 {
-            return Err(error::refused(
-                "group/root_leaves",
-                "The main device cannot leave while other devices are in the group.",
-            ));
+        let check = s.manage_unsigned("leave", json!({}))?;
+        let others: Vec<String> =
+            check.at("others").as_array().map(|a| a.iter().map(convert::text).collect()).unwrap_or_default();
+        let mut result = api::GroupLeaveResult::default();
+        if !others.is_empty() {
+            if !l.remove_all {
+                return Err(error::root_leaves(&others));
+            }
+            let a = s.manage("leave", json!({ "force": true, "wait_ms": l.wait_ms }), Kind::Refused)?;
+            let names = |k: &str| a.at(k).as_array().map(|v| v.iter().map(convert::text).collect()).unwrap_or_default();
+            result = api::GroupLeaveResult { removed: names("removed"), reached: names("reached") };
         }
         if let Some(m) = lock(&s.member).take() {
             m.stop();
@@ -741,7 +758,7 @@ impl V06 {
                     .details(format!("{}: {err}", p.display()))
             })?;
         }
-        done()
+        Ok(R::GroupLeave(result))
     }
 
     fn command(&self, c: api::CommandSend) -> Answer {
@@ -765,6 +782,7 @@ impl V06 {
                 device: Some(device_ref(&s.device_id(), &s.cfg.name)),
                 status: api::CommandStatus::Done as i32,
                 reason: String::new(),
+                why: String::new(),
             }));
         }
         let (action, args) = match c.command.ok_or_else(|| error::refused("api/args", "Say which command to send."))? {
@@ -800,6 +818,7 @@ impl V06 {
             device: Some(convert::named(&a)),
             status: status as i32,
             reason: a.at("reason").as_str().unwrap_or_default().into(),
+            why: a.at("why").as_str().filter(|w| cbb_core::wire::why::ALL.contains(w)).unwrap_or_default().into(),
         }))
     }
 
@@ -838,6 +857,12 @@ impl V06 {
                 let r = s.manage("hub", args, Kind::Failed)?;
                 if r.at("status").as_str() != Some("done") {
                     let reason = r.at("reason").as_str().unwrap_or_default();
+                    // A refusal with the catalogue's word, as the computers'
+                    // service gives it: the app says what to turn on there.
+                    let why = r.at("why").as_str().filter(|w| cbb_core::wire::why::ALL.contains(w));
+                    if let (Some("refused"), Some(why)) = (r.at("status").as_str(), why) {
+                        return Err(error::command_refused(why, reason));
+                    }
                     return Err(error::failed("commands/not_done", "The device did not become a hub.").details(reason));
                 }
                 R::Done(api::Done {})

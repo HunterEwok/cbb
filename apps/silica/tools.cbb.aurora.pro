@@ -149,6 +149,7 @@ DISTFILES += \
     qml/pages/PasteFilesDialog.qml \
     qml/pages/SwitchFace.qml \
     qml/pages/AwayDialog.qml \
+    qml/pages/LeaveDialog.qml \
     qml/pages/devices.js \
     qml/pages/arrange.js \
     qml/cover/CoverPage.qml \

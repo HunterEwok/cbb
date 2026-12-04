@@ -303,6 +303,7 @@ public class Device(
     schemaIndex = 28,
   )
   public val form: String = "",
+  actions: List<String> = emptyList(),
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<Device, Nothing>(ADAPTER, unknownFields) {
   /**
@@ -316,6 +317,21 @@ public class Device(
     schemaIndex = 27,
   )
   public val caps: List<String> = immutableCopyOf("caps", caps)
+
+  /**
+   * What this device may do to it now, as the records and its state allow,
+   * so that a screen shows exactly these actions and no others: "rename",
+   * "remove", "mute", "unmute", "make_hub", "stop_hub", "make_admin",
+   * "take_admin", "freeze" and "thaw"; a name this version does not know
+   * is left out by a screen.
+   */
+  @field:WireField(
+    tag = 30,
+    adapter = "com.squareup.wire.ProtoAdapter#STRING",
+    label = WireField.Label.REPEATED,
+    schemaIndex = 29,
+  )
+  public val actions: List<String> = immutableCopyOf("actions", actions)
 
   @Deprecated(
     message = "Shouldn't be used in Kotlin",
@@ -356,6 +372,7 @@ public class Device(
     if (mac != other.mac) return false
     if (caps != other.caps) return false
     if (form != other.form) return false
+    if (actions != other.actions) return false
     return true
   }
 
@@ -392,6 +409,7 @@ public class Device(
       result = result * 37 + mac.hashCode()
       result = result * 37 + caps.hashCode()
       result = result * 37 + form.hashCode()
+      result = result * 37 + actions.hashCode()
       super.hashCode = result
     }
     return result
@@ -428,6 +446,7 @@ public class Device(
     result += """mac=${sanitize(mac)}"""
     if (caps.isNotEmpty()) result += """caps=${sanitize(caps)}"""
     result += """form=${sanitize(form)}"""
+    if (actions.isNotEmpty()) result += """actions=${sanitize(actions)}"""
     return result.joinToString(prefix = "Device{", separator = ", ", postfix = "}")
   }
 
@@ -461,8 +480,9 @@ public class Device(
     mac: String = this.mac,
     caps: List<String> = this.caps,
     form: String = this.form,
+    actions: List<String> = this.actions,
     unknownFields: ByteString = this.unknownFields,
-  ): Device = Device(id, name, display_name, kind, os, os_version, version, online, last_seen_ms, root, admin, frozen, relay, hub_rank, rights, standing, key, self, unlisted, leaving, offers_admin, through_hub, rootless, may_hub, forward_only, mode, mac, caps, form, unknownFields)
+  ): Device = Device(id, name, display_name, kind, os, os_version, version, online, last_seen_ms, root, admin, frozen, relay, hub_rank, rights, standing, key, self, unlisted, leaving, offers_admin, through_hub, rootless, may_hub, forward_only, mode, mac, caps, form, actions, unknownFields)
 
   public companion object {
     @JvmField
@@ -561,6 +581,7 @@ public class Device(
         if (value.form != "") {
           size += ProtoAdapter.STRING.encodedSizeWithTag(29, value.form)
         }
+        size += ProtoAdapter.STRING.asRepeated().encodedSizeWithTag(30, value.actions)
         return size
       }
 
@@ -650,11 +671,13 @@ public class Device(
         if (value.form != "") {
           ProtoAdapter.STRING.encodeWithTag(writer, 29, value.form)
         }
+        ProtoAdapter.STRING.asRepeated().encodeWithTag(writer, 30, value.actions)
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: Device) {
         writer.writeBytes(value.unknownFields)
+        ProtoAdapter.STRING.asRepeated().encodeWithTag(writer, 30, value.actions)
         if (value.form != "") {
           ProtoAdapter.STRING.encodeWithTag(writer, 29, value.form)
         }
@@ -772,6 +795,7 @@ public class Device(
         var mac: String = ""
         val caps = mutableListOf<String>()
         var form: String = ""
+        val actions = mutableListOf<String>()
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
@@ -819,6 +843,7 @@ public class Device(
             27 -> mac = ProtoAdapter.STRING.decode(reader)
             28 -> caps.add(ProtoAdapter.STRING.decode(reader))
             29 -> form = ProtoAdapter.STRING.decode(reader)
+            30 -> actions.add(ProtoAdapter.STRING.decode(reader))
             else -> reader.readUnknownField(tag)
           }
         }
@@ -852,6 +877,7 @@ public class Device(
           mac = mac,
           caps = caps,
           form = form,
+          actions = actions,
           unknownFields = unknownFields
         )
       }
