@@ -7,6 +7,7 @@ package agent
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -34,7 +35,7 @@ func TestLockAgent(t *testing.T) {
 	cmd.Env = append(os.Environ(), "CBB_LOCK_CHILD=1")
 	if err := cmd.Run(); err == nil {
 		t.Error("a second agent got the lock too")
-	} else if e, ok := err.(*exec.ExitError); !ok || e.ExitCode() != 3 {
+	} else if e := (*exec.ExitError)(nil); !errors.As(err, &e) || e.ExitCode() != 3 {
 		t.Errorf("the second agent: %v", err)
 	}
 }

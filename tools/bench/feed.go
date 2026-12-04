@@ -52,7 +52,7 @@ func newFeed(ctx context.Context) (fd *feed, err error) {
 	}()
 	fd = &feed{dir: dir, rs: filepath.Join(dir, "release-sign"), roots: filepath.Join(dir, "roots.pem"), seq: 1}
 	if out, err := exec.CommandContext(ctx, "go", "build", "-o", fd.rs, "./tools/release-sign").CombinedOutput(); err != nil {
-		return nil, fmt.Errorf("run the bench at the repository's top: building tools/release-sign: %v: %s", err, out)
+		return nil, fmt.Errorf("run the bench at the repository's top: building tools/release-sign: %w: %s", err, out)
 	}
 	for _, name := range []string{"root1", "root2", "release", "other"} {
 		// Both halves of each key in its file (docs/protocol.md, section 16,
@@ -89,7 +89,7 @@ func (fd *feed) sign(ctx context.Context, args ...string) ([]byte, error) {
 	c.Stderr = &stderr
 	out, err := c.Output()
 	if err != nil {
-		return nil, fmt.Errorf("release-sign %s: %v: %s", args[0], err, stderr.String())
+		return nil, fmt.Errorf("release-sign %s: %w: %s", args[0], err, stderr.String())
 	}
 	return out, nil
 }
@@ -113,12 +113,12 @@ func (fd *feed) build(ctx context.Context, version, goarch, name string) (string
 	c := exec.CommandContext(ctx, "go", "build", "-trimpath", "-ldflags", "-X github.com/HunterEwok/cbb/internal/version.Version=v"+version, "-o", filepath.Join(bins, "cbb-helper"), "./cmd/cbb-helper")
 	c.Env = append(os.Environ(), "CGO_ENABLED=0", "GOOS=linux", "GOARCH="+goarch)
 	if b, err := c.CombinedOutput(); err != nil {
-		return "", fmt.Errorf("building cbb-helper %s: %v: %s", version, err, b)
+		return "", fmt.Errorf("building cbb-helper %s: %w: %s", version, err, b)
 	}
 	c = exec.CommandContext(ctx, "cargo", "build", "-q", "--locked", "--release", "--bin", "cbb", "--target-dir", "target/benchfeed")
 	c.Env = append(os.Environ(), "CBB_VERSION="+version)
 	if b, err := c.CombinedOutput(); err != nil {
-		return "", fmt.Errorf("building cbb %s: %v: %s", version, err, b)
+		return "", fmt.Errorf("building cbb %s: %w: %s", version, err, b)
 	}
 	prog, err := os.ReadFile("target/benchfeed/release/cbb")
 	if err != nil {
@@ -136,7 +136,7 @@ func (fd *feed) build(ctx context.Context, version, goarch, name string) (string
 		return "", err
 	}
 	if b, err := exec.CommandContext(ctx, "sh", "packaging/archive.sh", bin, "linux", name, out).CombinedOutput(); err != nil {
-		return "", fmt.Errorf("packing cbb %s: %v: %s", version, err, b)
+		return "", fmt.Errorf("packing cbb %s: %w: %s", version, err, b)
 	}
 	return out, nil
 }

@@ -5,6 +5,7 @@ package peripheral
 
 import (
 	"context"
+	"errors"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -44,7 +45,7 @@ func TestTypeLater(t *testing.T) {
 		t.Errorf("%s stopped typing, want tv", got)
 	}
 	allowed.Store(false) // remote paste off, or the signer removed
-	if err := <-stopped; err != context.Canceled {
+	if err := <-stopped; !errors.Is(err, context.Canceled) {
 		t.Errorf("typing ended with %v", err)
 	}
 	if got := <-free; got != "kb" {

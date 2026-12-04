@@ -84,7 +84,7 @@ func runTunnel(state, selfID, hubState, endpoint string, cases []string) error {
 	if selfID == "" {
 		b, err := os.ReadFile(filepath.Join(state, "bench-device-id"))
 		if err != nil {
-			return fmt.Errorf("give -device: %v", err)
+			return fmt.Errorf("give -device: %w", err)
 		}
 		selfID = strings.TrimSpace(string(b))
 	}
@@ -102,7 +102,7 @@ func runTunnel(state, selfID, hubState, endpoint string, cases []string) error {
 			}
 			if _, err := dialTunnel(tn, netip.AddrPortFrom(hubAddr, tunnel.Port), 20*time.Second); err != nil {
 				stop()
-				return fmt.Errorf("the hub's member port does not answer through the tunnel: %v", err)
+				return fmt.Errorf("the hub's member port does not answer through the tunnel: %w", err)
 			}
 			var open []string
 			for p := 1; p <= 65535; p++ {
@@ -156,7 +156,7 @@ func runTunnel(state, selfID, hubState, endpoint string, cases []string) error {
 			}
 			if _, err := dialTunnel(tn, netip.AddrPortFrom(hubAddr, tunnel.Port), 20*time.Second); err != nil {
 				stop()
-				return fmt.Errorf("the hub's member port does not answer through the tunnel: %v", err)
+				return fmt.Errorf("the hub's member port does not answer through the tunnel: %w", err)
 			}
 			for _, a := range strings.Split(arg, ",") {
 				to, err := netip.ParseAddrPort(a)

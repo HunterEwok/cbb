@@ -150,7 +150,7 @@ func installers(ctx context.Context, r *Report, f *Fleet, builds map[string]stri
 			return err
 		}
 		if out, err := Run(ctx, d, "cat /etc/cbb/cbb.env", ""); err != nil || !strings.Contains(out, "CBB_PORT=8800") {
-			return fmt.Errorf("the port is not kept: %q %v", out, err)
+			return fmt.Errorf("the port is not kept: %q %w", out, err)
 		}
 		// A run without --port keeps it; --port 8764 moves it back.
 		if _, err := installArchive(ctx, d, builds["0.6.0"], "--express --auto-update off"); err != nil {
@@ -192,7 +192,7 @@ func installers(ctx context.Context, r *Report, f *Fleet, builds map[string]stri
 			return fmt.Errorf("uninstall left more than the state:\n%s", strings.Join(other, "\n"))
 		}
 		if after, err := stateFiles(ctx, d); err != nil || after != keys {
-			return fmt.Errorf("uninstall without --purge changed the keys: %v", err)
+			return fmt.Errorf("uninstall without --purge changed the keys: %w", err)
 		}
 		return nil
 	})
@@ -242,13 +242,13 @@ func installers(ctx context.Context, r *Report, f *Fleet, builds map[string]stri
 				return fmt.Errorf("install.sh of 0.6.0 succeeded but: %w", err)
 			}
 			if got, err := groupOf(ctx, d); err != nil || got != tag {
-				return fmt.Errorf("0.6.0 over 0.6.1's state is in group %q, not %q (%v)", got, tag, err)
+				return fmt.Errorf("0.6.0 over 0.6.1's state is in group %q, not %q (%w)", got, tag, err)
 			}
 		} else if !strings.Contains(out, "newer") && !strings.Contains(out, "0.6.1") {
 			return fmt.Errorf("install.sh of 0.6.0 failed without saying why: %q", out)
 		}
 		if after, err := stateFiles(ctx, d); err != nil || after != keys {
-			return fmt.Errorf("the downgrade changed the keys: %v", err)
+			return fmt.Errorf("the downgrade changed the keys: %w", err)
 		}
 		return nil
 	})
@@ -291,10 +291,10 @@ func installers(ctx context.Context, r *Report, f *Fleet, builds map[string]stri
 				return err
 			}
 			if after, err := stateFiles(ctx, d); err != nil || after != keys {
-				return fmt.Errorf("the upgrade changed the keys of %s: %v", d.Name, err)
+				return fmt.Errorf("the upgrade changed the keys of %s: %w", d.Name, err)
 			}
 			if got, err := groupOf(ctx, d); err != nil || got != g.tag {
-				return fmt.Errorf("%s is in group %q after the upgrade, not %q (%v)", d.Name, got, g.tag, err)
+				return fmt.Errorf("%s is in group %q after the upgrade, not %q (%w)", d.Name, got, g.tag, err)
 			}
 			other := ds[1-i]
 			if err := syncs(ctx, g, d, other, fmt.Sprintf("upgraded %d", i+1), time.Minute); err != nil {

@@ -159,7 +159,7 @@ func ufwRules(ctx context.Context, r *Report, f *Fleet, archive string) {
 		}
 		out, err := Run(ctx, d, "command -v ufw && ufw allow 22/tcp >/dev/null && ufw --force enable && ufw status", "")
 		if err != nil || !strings.Contains(out, "Status: active") {
-			return fmt.Errorf("cannot turn ufw on in the image: %q %v", out, err)
+			return fmt.Errorf("cannot turn ufw on in the image: %q %w", out, err)
 		}
 		return nil
 	}) != nil {

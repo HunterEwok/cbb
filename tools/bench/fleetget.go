@@ -77,7 +77,7 @@ func getScript(ctx context.Context, r *Report, f *Fleet, fd *feed, builds map[st
 				return err
 			}
 			if out, err := exec.CommandContext(ctx, "sh", "-c", "cd "+dir+" && sha256sum -- *.tar.gz >SHA256SUMS").CombinedOutput(); err != nil {
-				return fmt.Errorf("%v: %s", err, out)
+				return fmt.Errorf("%w: %s", err, out)
 			}
 			return nil
 		}, want: archive + " does not match the signed release.json"},
@@ -173,10 +173,10 @@ func getNoHelper(ctx context.Context, r *Report, f *Fleet, fd *feed, builds map[
 			return fmt.Errorf("get.sh --no-helper printed %q, without that the signature checks out", out)
 		}
 		if out, err := Run(ctx, d, "cbb version", ""); err != nil || !strings.Contains(out, "0.6.1") {
-			return fmt.Errorf("cbb version after get.sh --no-helper: %q (%v)", out, err)
+			return fmt.Errorf("cbb version after get.sh --no-helper: %q (%w)", out, err)
 		}
 		if out, err := Run(ctx, d, "ls /usr/local/bin/cbb-helper 2>/dev/null; ls "+smallConf, ""); err != nil || strings.TrimSpace(out) != smallConf {
-			return fmt.Errorf("after get.sh --no-helper, want only %s and no cbb-helper: %q (%v)", smallConf, out, err)
+			return fmt.Errorf("after get.sh --no-helper, want only %s and no cbb-helper: %q (%w)", smallConf, out, err)
 		}
 		return eventually(ctx, 30*time.Second, func() error {
 			out, err := Run(ctx, d, "systemctl is-active cbb; cbb status 2>&1; true", "")

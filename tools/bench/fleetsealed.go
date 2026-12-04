@@ -17,7 +17,7 @@ func memHas(ctx context.Context, d *Device, text string) (bool, error) {
 	out, err := docker(ctx, "exec", "--privileged", d.Container, "/usr/local/bin/cbbbench-forge", "memscan", text)
 	switch {
 	case err != nil:
-		return false, fmt.Errorf("memscan on %s: %v: %s", d.Name, err, strings.TrimSpace(out))
+		return false, fmt.Errorf("memscan on %s: %w: %s", d.Name, err, strings.TrimSpace(out))
 	case strings.Contains(out, "memscan: none"):
 		return false, nil
 	case strings.Contains(out, "memscan: found"):
@@ -202,7 +202,7 @@ func forwardOnlyHub(ctx context.Context, r *Report, f *Fleet, timeout time.Durat
 		out, err := Run(ctx, root, "cbb paste -on "+hubID, "cbb-bench "+a.run)
 		var re *RunError
 		if !errors.As(err, &re) {
-			return fmt.Errorf("a paste on the hub that only passes copies on was not refused: %q, %v", strings.TrimSpace(out), err)
+			return fmt.Errorf("a paste on the hub that only passes copies on was not refused: %q, %w", strings.TrimSpace(out), err)
 		}
 		if !strings.Contains(re.Output, "only passes the copies on") {
 			return fmt.Errorf("refused with %q, not because it only passes the copies on", strings.TrimSpace(re.Output))

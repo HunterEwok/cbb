@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 HunterEwok
+
+# golangci-lint: the Go checks beyond go vet and staticcheck (roadmap item
+# 44). CI's check job runs it with the version that .github/tools/go/go.mod
+# pins: go tool -modfile=.github/tools/go/go.mod golangci-lint run ./...
+version: "2"
+linters:
+  default: none
+  enable:
+    - bodyclose
+    - errcheck
+    - errorlint
+    - exhaustive
+    - gosec
+  settings:
+    exhaustive:
+      # A switch with a default case handles every other value there.
+      default-signifies-exhaustive: true
+    gosec:
+      # Only the integer conversions that can overflow; staticcheck and the
+      # tests cover the rest of gosec's rules for this code.
+      includes:
+        - G115
+  exclusions:
+    generated: strict
+    paths:
+      - third_party/
+run:
+  timeout: 15m
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

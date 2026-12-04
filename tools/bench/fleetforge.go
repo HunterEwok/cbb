@@ -16,13 +16,13 @@ import (
 // at the repository's top).
 func buildForge(ctx context.Context, dir string) (string, error) {
 	if _, err := os.Stat(filepath.Join("tools", "bench", "forge", "main.go")); err != nil {
-		return "", fmt.Errorf("run the bench at the repository's top, where tools/bench/forge is: %v", err)
+		return "", fmt.Errorf("run the bench at the repository's top, where tools/bench/forge is: %w", err)
 	}
 	out := filepath.Join(dir, "forge")
 	c := exec.CommandContext(ctx, "go", "build", "-o", out, "./tools/bench/forge")
 	c.Env = append(os.Environ(), "CGO_ENABLED=0", "GOOS=linux")
 	if b, err := c.CombinedOutput(); err != nil {
-		return "", fmt.Errorf("go build ./tools/bench/forge: %v: %s", err, b)
+		return "", fmt.Errorf("go build ./tools/bench/forge: %w: %s", err, b)
 	}
 	return out, nil
 }

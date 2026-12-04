@@ -287,7 +287,7 @@ func publish(args []string) error {
 	}
 	if err := sameAssets(s.repo, view.ID, dir, served); err != nil {
 		if _, derr := gh("release", "delete", tag, "--repo", s.repo, "--yes"); derr != nil {
-			return fmt.Errorf("%s was published with files that changed after the checks (%w), and deleting it failed: %v; delete it by hand", tag, err, derr)
+			return fmt.Errorf("%s was published with files that changed after the checks (%w), and deleting it failed: %w; delete it by hand", tag, err, derr)
 		}
 		return fmt.Errorf("%s was published with files that changed after the checks, and is deleted again: %w", tag, err)
 	}

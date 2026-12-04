@@ -237,7 +237,7 @@ func serverKeepsNothing(ctx context.Context, d *Device, dir string, keep, words 
 		}
 	}
 	if n, err := Run(ctx, d, "wc -l < "+dir+"/log", ""); err != nil || strings.TrimSpace(n) == "0" {
-		return fmt.Errorf("%s's log is empty or unreadable (%v), so a search of it proves nothing", d.Name, err)
+		return fmt.Errorf("%s's log is empty or unreadable (%w), so a search of it proves nothing", d.Name, err)
 	}
 	var hits []string
 	for _, w := range words {

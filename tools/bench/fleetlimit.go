@@ -48,7 +48,7 @@ func systemLimit(ctx context.Context, r *Report, f *Fleet, archive string, timeo
 			return err
 		}
 		if out, err := Run(ctx, d, "systemctl show -p IPAddressDeny cbb.service", ""); err != nil || !strings.Contains(out, "IPAddressDeny=") || strings.TrimSpace(out) == "IPAddressDeny=" {
-			return fmt.Errorf("the installed unit does not keep the service on the home network: %q %v", out, err)
+			return fmt.Errorf("the installed unit does not keep the service on the home network: %q %w", out, err)
 		}
 		if err := inviteJoin(ctx, a.benchGroup, d); err != nil {
 			return err

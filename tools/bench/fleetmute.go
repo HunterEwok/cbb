@@ -230,7 +230,7 @@ func muteByAdmin(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		out, err := Run(ctx, root, "cbb mute -on "+bID, "")
 		var re *RunError
 		if !errors.As(err, &re) {
-			return fmt.Errorf("a mute of a device that cannot be reached was not refused: %q, %v", strings.TrimSpace(out), err)
+			return fmt.Errorf("a mute of a device that cannot be reached was not refused: %q, %w", strings.TrimSpace(out), err)
 		}
 		if !strings.Contains(re.Output, "did not answer in time") {
 			return fmt.Errorf("refused with %q, not because the device did not answer", strings.TrimSpace(re.Output))

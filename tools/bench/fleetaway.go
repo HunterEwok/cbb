@@ -440,7 +440,7 @@ func awayHub(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		}
 		// S5 through the forwarder too.
 		if out, err := forgeTunnel(ctx, h, c2, fwdPublic+":8764", "stranger"); err != nil || !strings.Contains(out, "stranger: no answer") {
-			errs = append(errs, fmt.Errorf("a stranger through the forwarder: %q: %v", out, err))
+			errs = append(errs, fmt.Errorf("a stranger through the forwarder: %q: %w", out, err))
 		}
 		return errors.Join(errs...)
 	})

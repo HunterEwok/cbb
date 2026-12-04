@@ -150,7 +150,7 @@ func (o *toForwarder) carry(ctx context.Context, link *transport.Link) error {
 			b.Resize(0, buf.Size)
 			conn.SetReadDeadline(time.Now().Add(idle))
 			n, err := conn.Read(b.Bytes())
-			if ne, ok := err.(net.Error); ok && ne.Timeout() && time.Since(time.Unix(0, last.Load())) < idle {
+			if ne := net.Error(nil); errors.As(err, &ne) && ne.Timeout() && time.Since(time.Unix(0, last.Load())) < idle {
 				b.Release()
 				continue
 			}

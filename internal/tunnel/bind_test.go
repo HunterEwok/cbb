@@ -44,7 +44,7 @@ func TestBindSkipsICMPReports(t *testing.T) {
 	if n, err := fns[0](nil, nil, nil); n != 1 || err != nil {
 		t.Errorf("the first receive gave %d, %v, want the packet", n, err)
 	}
-	if _, err := fns[0](nil, nil, nil); err != other {
+	if _, err := fns[0](nil, nil, nil); !errors.Is(err, other) {
 		t.Errorf("the second receive gave %v, want %v", err, other)
 	}
 }

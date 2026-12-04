@@ -92,7 +92,7 @@ func onlyCBB(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		}
 		// The stand-in answers what does reach it.
 		if out, err := Run(ctx, h, "timeout 5 bash -c 'cat </dev/tcp/"+outsidePublic+"/7000' || true", ""); err != nil || !strings.Contains(out, "the internet") {
-			errs = append(errs, fmt.Errorf("the stand-in for the internet does not answer a direct stream: %q, %v", out, err))
+			errs = append(errs, fmt.Errorf("the stand-in for the internet does not answer a direct stream: %q, %w", out, err))
 		}
 		return errors.Join(errs...)
 	})
@@ -310,7 +310,7 @@ func hubOverXHTTP(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 		}
 		hits, err := Run(ctx, a.fwd, "cat "+xhttpHits, "")
 		if err != nil || strings.TrimSpace(hits) == "" || strings.TrimSpace(hits) == "0" {
-			return fmt.Errorf("the web server passed no request to the forwarder: %q, %v", strings.TrimSpace(hits), err)
+			return fmt.Errorf("the web server passed no request to the forwarder: %q, %w", strings.TrimSpace(hits), err)
 		}
 		out, err := Run(ctx, c, "curl -sk --max-time 10 --resolve "+xhttpName+":443:"+fwdPublic+" https://"+xhttpName+"/", "")
 		if err == nil && !strings.Contains(out, "cbb-bench borrowed site") {

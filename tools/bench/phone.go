@@ -571,7 +571,7 @@ func (h *phoneHelper) relayHost(ctx context.Context, first *Device) (bind, host 
 	out, err := Run(ctx, first, "getent ahostsv4 host.docker.internal | awk 'NR==1 {print $1}'", "")
 	host = strings.TrimSpace(out)
 	if err != nil || net.ParseIP(host).To4() == nil {
-		return "", "", fmt.Errorf("the members find no IPv4 address for host.docker.internal (%q): %v", host, err)
+		return "", "", fmt.Errorf("the members find no IPv4 address for host.docker.internal (%q): %w", host, err)
 	}
 	return "127.0.0.1", host, nil
 }
@@ -865,13 +865,13 @@ func pushUDPRelay(ctx context.Context, adb string) error {
 	build := exec.CommandContext(ctx, "go", "build", "-trimpath", "-o", bin, "github.com/HunterEwok/cbb/tools/bench/udprelay")
 	build.Env = append(os.Environ(), "GOOS=linux", "GOARCH="+arch, "GOARM=7", "CGO_ENABLED=0")
 	if out, err := build.CombinedOutput(); err != nil {
-		return fmt.Errorf("building udprelay for %s: %v: %s", arch, err, out)
+		return fmt.Errorf("building udprelay for %s: %w: %s", arch, err, out)
 	}
 	if out, err := exec.CommandContext(ctx, adb, "push", bin, udprelayPath).CombinedOutput(); err != nil {
-		return fmt.Errorf("adb push udprelay: %v: %s", err, out)
+		return fmt.Errorf("adb push udprelay: %w: %s", err, out)
 	}
 	if out, err := exec.CommandContext(ctx, adb, "shell", "chmod", "755", udprelayPath).CombinedOutput(); err != nil {
-		return fmt.Errorf("adb shell chmod udprelay: %v: %s", err, out)
+		return fmt.Errorf("adb shell chmod udprelay: %w: %s", err, out)
 	}
 	return nil
 }

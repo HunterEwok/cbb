@@ -215,7 +215,7 @@ func Open(conn *dbus.Conn, name, dir string, logf func(string, ...any)) (*Keyboa
 func findAdapter(conn *dbus.Conn) (dbus.ObjectPath, error) {
 	var objs map[dbus.ObjectPath]map[string]map[string]dbus.Variant
 	if err := conn.Object(bluezBus, "/").Call(objectManager+".GetManagedObjects", 0).Store(&objs); err != nil {
-		return "", fmt.Errorf("%w (asking BlueZ: %v)", ErrNoAdapter, err)
+		return "", fmt.Errorf("%w (asking BlueZ: %w)", ErrNoAdapter, err)
 	}
 	var paths []dbus.ObjectPath
 	for p, ifaces := range objs {

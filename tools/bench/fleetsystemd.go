@@ -34,7 +34,7 @@ func (f *Fleet) AddSystemd(ctx context.Context, net string) (*Device, error) {
 		c := exec.CommandContext(ctx, "docker", "build", "-q", "-t", systemdImage, "-")
 		c.Stdin = strings.NewReader(systemdDockerfile)
 		if out, err := c.CombinedOutput(); err != nil {
-			return nil, fmt.Errorf("cannot build the image with systemd: %v: %s", err, out)
+			return nil, fmt.Errorf("cannot build the image with systemd: %w: %s", err, out)
 		}
 	}
 	f.mu.Lock()

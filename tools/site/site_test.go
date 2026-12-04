@@ -391,7 +391,13 @@ func TestGzipStatic(t *testing.T) {
 	}
 	srv := httptest.NewServer(gzipStatic(dir))
 	defer srv.Close()
-	get := func(path string, gzip bool) *http.Response {
+	// What the server answered, the body read and closed.
+	type answer struct {
+		Header        http.Header
+		ContentLength int64
+		StatusCode    int
+	}
+	get := func(path string, gzip bool) answer {
 		t.Helper()
 		req, _ := http.NewRequest("GET", srv.URL+path, nil)
 		if gzip {
@@ -403,7 +409,7 @@ func TestGzipStatic(t *testing.T) {
 			t.Fatal(err)
 		}
 		resp.Body.Close()
-		return resp
+		return answer{resp.Header, resp.ContentLength, resp.StatusCode}
 	}
 	if r := get("/en/", true); r.Header.Get("Content-Encoding") != "gzip" || !strings.HasPrefix(r.Header.Get("Content-Type"), "text/html") || r.ContentLength != int64(len(gz)) {
 		t.Errorf("/en/ with gzip: %v %v %d", r.Header.Get("Content-Encoding"), r.Header.Get("Content-Type"), r.ContentLength)

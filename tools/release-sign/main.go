@@ -211,7 +211,7 @@ func binaries(name string, data []byte) ([]release.Binary, error) {
 		tr := tar.NewReader(gz)
 		for {
 			h, err := tr.Next()
-			if err == io.EOF {
+			if errors.Is(err, io.EOF) {
 				break
 			}
 			if err != nil {

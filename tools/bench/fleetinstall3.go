@@ -57,7 +57,7 @@ func installerErrors(ctx context.Context, r *Report, f *Fleet, archive string) {
 			return fmt.Errorf("%s with a failing step succeeded: %q", script, lastLines(out, 5))
 		}
 		if exitCode(err) != status {
-			return fmt.Errorf("%s with a failing step ended with %v, not exit status %d: %q", script, err, status, lastLines(out, 5))
+			return fmt.Errorf("%s with a failing step ended with %w, not exit status %d: %q", script, err, status, lastLines(out, 5))
 		}
 		for _, w := range want {
 			if !strings.Contains(out, w) {

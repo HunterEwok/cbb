@@ -62,7 +62,7 @@ func besideAvahi(ctx context.Context, r *Report, f *Fleet, archive string) {
 				return err
 			}
 			if out, err := Run(ctx, b, "avahi-resolve -4 -n "+strings.TrimSpace(host)+".local", ""); err != nil || !strings.Contains(out, ".local") {
-				return fmt.Errorf("avahi on %s does not resolve %s's host beside cbb: %q %v", b.Name, a.Name, out, err)
+				return fmt.Errorf("avahi on %s does not resolve %s's host beside cbb: %q %w", b.Name, a.Name, out, err)
 			}
 			return nil
 		})

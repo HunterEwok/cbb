@@ -131,7 +131,7 @@ raw=b"".join(b"\0"+c*4 for _ in range(4))
 def ch(t,d): return struct.pack(">I",len(d))+t+d+struct.pack(">I",zlib.crc32(t+d))
 sys.stdout.buffer.write(b"\x89PNG\r\n\x1a\n"+ch(b"IHDR",struct.pack(">IIBBBBB",4,4,8,2,0,0,0))+ch(b"IDAT",zlib.compress(raw))+ch(b"IEND",b""))' `+shellQuote(run)+` >/tmp/o1.png && echo ok`, "")
 		if err != nil || strings.TrimSpace(png) != "ok" {
-			return fmt.Errorf("making the PNG on %s: %v %s", l.Name, err, png)
+			return fmt.Errorf("making the PNG on %s: %w %s", l.Name, err, png)
 		}
 		if l.Clipboard == "wayland" {
 			_, err = Run(ctx, l, wlEnv+"wl-copy -t image/png </tmp/o1.png >/dev/null 2>&1", "")

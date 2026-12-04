@@ -7,6 +7,7 @@ package wl
 
 import (
 	"encoding/binary"
+	"errors"
 	"net"
 	"os"
 	"testing"
@@ -217,7 +218,7 @@ func TestProtocolError(t *testing.T) {
 	d, f := newPair(t)
 	f.event(displayID, 0, (&Request{}).Uint(5).Uint(1).String("bad request"), -1)
 	err := d.Dispatch()
-	if e, ok := err.(*Error); !ok || e.Object != 5 || e.Message != "bad request" {
+	if e := (*Error)(nil); !errors.As(err, &e) || e.Object != 5 || e.Message != "bad request" {
 		t.Errorf("Dispatch = %v, want the protocol error", err)
 	}
 }

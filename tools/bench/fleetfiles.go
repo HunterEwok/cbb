@@ -393,7 +393,7 @@ func freshness(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 			return err
 		}
 		if now, err := fleetIP(ctx, c); err != nil || now == ip {
-			return fmt.Errorf("%s kept the address %s (%v)", c.Name, ip, err)
+			return fmt.Errorf("%s kept the address %s (%w)", c.Name, ip, err)
 		}
 		f.stop(ctx, taker)
 		if err := syncs(ctx, g, a, c, "to the new address", time.Minute); err != nil {

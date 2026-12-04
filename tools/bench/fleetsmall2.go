@@ -33,7 +33,7 @@ func smallOptions(ctx context.Context, r *Report, f *Fleet, g *benchGroup, hub, 
 		// The service answers cbb status before it binds the member port.
 		if err := eventually(ctx, 20*time.Second, func() error {
 			if out, err := listening("t"); err != nil || !strings.Contains(out, ":8800 ") || strings.Contains(out, ":8764 ") {
-				return fmt.Errorf("with -port 8800 the small device listens on %q (%v)", out, err)
+				return fmt.Errorf("with -port 8800 the small device listens on %q (%w)", out, err)
 			}
 			return nil
 		}); err != nil {
@@ -46,7 +46,7 @@ func smallOptions(ctx context.Context, r *Report, f *Fleet, g *benchGroup, hub, 
 			return err
 		}
 		if out, err := listening("t"); err != nil || strings.TrimSpace(out) != "" {
-			return fmt.Errorf("with -no-listen the small device listens on %q (%v)", out, err)
+			return fmt.Errorf("with -no-listen the small device listens on %q (%w)", out, err)
 		}
 		// It still dials the computers.
 		return syncs(ctx, g, hub, small, "with -no-listen", timeout)
@@ -60,7 +60,7 @@ func smallOptions(ctx context.Context, r *Report, f *Fleet, g *benchGroup, hub, 
 			return err
 		}
 		if out, err := listening("u"); err != nil || strings.Contains(out, ":5353 ") {
-			return fmt.Errorf("with -no-mdns the small device holds UDP 5353: %q (%v)", out, err)
+			return fmt.Errorf("with -no-mdns the small device holds UDP 5353: %q (%w)", out, err)
 		}
 		return syncs(ctx, g, hub, small, "with -no-mdns and -peer", timeout)
 	})

@@ -92,10 +92,10 @@ func TestCredentialVectors(t *testing.T) {
 	if err := CheckChain(period, hubs, members); err != nil {
 		t.Errorf("the vectors' chain: %v", err)
 	}
-	if err := CheckChain(period, members, nil); err != ChainHubs {
+	if err := CheckChain(period, members, nil); !errors.Is(err, ChainHubs) {
 		t.Errorf("members in place of hubs: %v", err)
 	}
-	if err := CheckChain(server, hubs, nil); err != ChainPeriod {
+	if err := CheckChain(server, hubs, nil); !errors.Is(err, ChainPeriod) {
 		t.Errorf("a server credential in place of the period: %v", err)
 	}
 	if !period.Live(period.ExpiresMs-1) || period.Live(period.ExpiresMs) {

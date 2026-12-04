@@ -65,7 +65,7 @@ func trayOutputs() (map[string][]byte, error) {
 		}
 		shape, err := parsePath(svg)
 		if err != nil {
-			return nil, fmt.Errorf("%s: %v", name, err)
+			return nil, fmt.Errorf("%s: %w", name, err)
 		}
 		if !bytes.Contains(svg, []byte(`fill="#000"`)) {
 			return nil, fmt.Errorf("%s: the drawing is not filled black", name)

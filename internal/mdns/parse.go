@@ -86,6 +86,7 @@ func parseBody(p *dnsmessage.Parser, t dnsmessage.Type) (dnsmessage.ResourceBody
 	case dnsmessage.TypeAAAA:
 		r, err := p.AAAAResource()
 		return &r, err
+	default:
+		return nil, nil
 	}
-	return nil, nil
 }

@@ -187,7 +187,7 @@ func linuxAgent(ctx context.Context, r *Report, l, other *Device, run string, ti
 			return fmt.Errorf("a second agent printed %q", strings.TrimSpace(out))
 		}
 		if now, err := agents(); err != nil || now != first {
-			return fmt.Errorf("after a second agent the agents are %q, not %q (%v)", now, first, err)
+			return fmt.Errorf("after a second agent the agents are %q, not %q (%w)", now, first, err)
 		}
 		return nil
 	})
@@ -319,7 +319,7 @@ func secretMarks(ctx context.Context, r *Report, l, d *Device, run string, timeo
 	r.Do(p+"expires", func() error {
 		time.Sleep(time.Until(sent.Add(40 * time.Second)))
 		if got, err := Paste(ctx, d); err != nil || got != s {
-			return fmt.Errorf("40 s after the copy %s no longer holds the secret but %s (%v)", d.Name, describe(got), err)
+			return fmt.Errorf("40 s after the copy %s no longer holds the secret but %s (%w)", d.Name, describe(got), err)
 		}
 		time.Sleep(time.Until(sent.Add(60 * time.Second)))
 		return eventually(ctx, 20*time.Second, func() error {

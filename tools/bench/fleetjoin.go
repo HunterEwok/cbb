@@ -142,7 +142,7 @@ func killedJoiner(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 					return err
 				}
 				if err := arrives(ctx, joiner, text, timeout); err != nil {
-					return fmt.Errorf("joined but does not sync: %v", err)
+					return fmt.Errorf("joined but does not sync: %w", err)
 				}
 			default:
 				refused++
@@ -166,7 +166,7 @@ func killedJoiner(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 			return err
 		}
 		if tag, stored, err := state(); err != nil || tag != want || !stored {
-			return fmt.Errorf("after the attempts %s did not join (group %q, identity %v, %v); %d of them ended joined, %d not", joiner.Name, tag, stored, err, joined, refused)
+			return fmt.Errorf("after the attempts %s did not join (group %q, identity %v, %w); %d of them ended joined, %d not", joiner.Name, tag, stored, err, joined, refused)
 		}
 		return nil
 	})

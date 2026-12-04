@@ -274,13 +274,13 @@ func twoGroupsAway(ctx context.Context, r *Report, f *Fleet, timeout time.Durati
 		}
 		// The probe reaches its own hub, which shows that it works.
 		if out, err := forge("member"); err != nil || !strings.Contains(out, "member: answered") {
-			return fmt.Errorf("the forge did not reach its own hub: %q: %v", out, err)
+			return fmt.Errorf("the forge did not reach its own hub: %q: %w", out, err)
 		}
 		var errs []error
 		for _, ep := range []string{"", "-endpoint " + fwdPublic + ":8764 "} {
 			out, err := forge(ep + "-hub-state /tmp/" + cb.Name + " member")
 			if err != nil || !strings.Contains(out, "member: no answer") {
-				errs = append(errs, fmt.Errorf("a member of a with b's offer (%s): %q: %v", strings.TrimSpace(ep), out, err))
+				errs = append(errs, fmt.Errorf("a member of a with b's offer (%s): %q: %w", strings.TrimSpace(ep), out, err))
 			}
 		}
 		return errors.Join(errs...)

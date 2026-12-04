@@ -161,7 +161,7 @@ func (w *Wayland) loop() {
 	for {
 		if err := w.d.Dispatch(); err != nil {
 			select {
-			case w.errc <- fmt.Errorf("%w: %v", connector.ErrBoardGone, err):
+			case w.errc <- fmt.Errorf("%w: %w", connector.ErrBoardGone, err):
 			default:
 			}
 			return

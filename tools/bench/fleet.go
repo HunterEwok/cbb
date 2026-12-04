@@ -57,7 +57,7 @@ func NewFleet(ctx context.Context, cbb string) (*Fleet, error) {
 		return nil, err
 	}
 	if fi, err := os.Stat(abs); err != nil || fi.IsDir() {
-		return nil, fmt.Errorf("the fleet needs -cbb FILE, a static Linux cbb of the build under test: %v", err)
+		return nil, fmt.Errorf("the fleet needs -cbb FILE, a static Linux cbb of the build under test: %w", err)
 	}
 	if _, err := docker(ctx, "version", "-f", "{{.Server.Version}}"); err != nil {
 		return nil, fmt.Errorf("the fleet needs Docker on the controller (tools/bench/setup-controller.sh): %w", err)
@@ -66,7 +66,7 @@ func NewFleet(ctx context.Context, cbb string) (*Fleet, error) {
 		c := exec.CommandContext(ctx, "docker", "build", "-q", "-t", fleetImage, "-")
 		c.Stdin = strings.NewReader(fleetDockerfile)
 		if out, err := c.CombinedOutput(); err != nil {
-			return nil, fmt.Errorf("cannot build the fleet's image: %v: %s", err, out)
+			return nil, fmt.Errorf("cannot build the fleet's image: %w: %s", err, out)
 		}
 	}
 	f := &Fleet{run: "cbbfleet-" + runID()[9:], cbb: abs}

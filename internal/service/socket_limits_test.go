@@ -4,6 +4,7 @@
 package service
 
 import (
+	"errors"
 	"io"
 	"net"
 	"testing"
@@ -22,7 +23,7 @@ func TestControlIdleConnection(t *testing.T) {
 	}
 	defer c.Close()
 	c.SetReadDeadline(time.Now().Add(45 * time.Second))
-	if _, err := c.Read(make([]byte, 1)); err != io.EOF {
+	if _, err := c.Read(make([]byte, 1)); !errors.Is(err, io.EOF) {
 		t.Errorf("read from an idle connection: %v, want it closed", err)
 	}
 }

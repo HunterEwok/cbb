@@ -89,11 +89,11 @@ func runVale(src catalog.Source) ([]string, error) {
 	cmd.Stderr = &stderr
 	got, err := cmd.Output()
 	if err != nil {
-		return nil, fmt.Errorf("vale: %v: %s", err, strings.TrimSpace(stderr.String()))
+		return nil, fmt.Errorf("vale: %w: %s", err, strings.TrimSpace(stderr.String()))
 	}
 	var alerts map[string][]valeAlert
 	if err := json.Unmarshal(got, &alerts); err != nil {
-		return nil, fmt.Errorf("vale's output: %v: %s", err, bytes.TrimSpace(got))
+		return nil, fmt.Errorf("vale's output: %w: %s", err, bytes.TrimSpace(got))
 	}
 	var out []string
 	sung := map[string]bool{}

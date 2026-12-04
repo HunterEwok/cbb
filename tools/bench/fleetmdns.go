@@ -141,7 +141,7 @@ func mdnsRecords(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		}
 		for _, d := range []*Device{a, b} {
 			if ok, err := dialedBy(out, d); err != nil || !ok {
-				return fmt.Errorf("%s did not dial a member of its group with a higher device ID (%v): %q", d.Name, err, out)
+				return fmt.Errorf("%s did not dial a member of its group with a higher device ID (%w): %q", d.Name, err, out)
 			}
 		}
 		return nil
@@ -153,7 +153,7 @@ func mdnsRecords(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		}
 		for _, d := range []*Device{a, b} {
 			if ok, err := dialedBy(out, d); err != nil || !ok {
-				return fmt.Errorf("%s did not dial a member of its group that publishes r=listen, with a lower device ID (%v): %q", d.Name, err, out)
+				return fmt.Errorf("%s did not dial a member of its group that publishes r=listen, with a lower device ID (%w): %q", d.Name, err, out)
 			}
 		}
 		return nil
@@ -179,7 +179,7 @@ func mdnsRecords(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 			}
 			for _, d := range []*Device{a, b} {
 				if ok, err := dialedBy(out, d); err != nil || ok {
-					return fmt.Errorf("%s dialed a member that publishes %s (%v)", d.Name, c.txt, err)
+					return fmt.Errorf("%s dialed a member that publishes %s (%w)", d.Name, c.txt, err)
 				}
 			}
 			return nil

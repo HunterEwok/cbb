@@ -171,7 +171,7 @@ func smallDevice(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 			return fmt.Errorf("cbb next copy took a frame with a wrong CRC: %q", out)
 		}
 		if got, err := Paste(ctx, hub); err != nil || got != "ZX £5\nnext" {
-			return fmt.Errorf("after a damaged frame %s holds %q (%v)", hub.Name, got, err)
+			return fmt.Errorf("after a damaged frame %s holds %q (%w)", hub.Name, got, err)
 		}
 		if err := Copy(ctx, hub, "to the `Next` £\nαβγδ"); err != nil {
 			return err
@@ -212,7 +212,7 @@ func smallDevice(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		// it on to the group, and nowhere else.
 		time.Sleep(5 * time.Second)
 		if got, err := Paste(ctx, small); err != nil || got != beside {
-			return fmt.Errorf("after a copy of a file with no text %s holds %q (%v), not its last text", small.Name, got, err)
+			return fmt.Errorf("after a copy of a file with no text %s holds %q (%w), not its last text", small.Name, got, err)
 		}
 		out, err := Run(ctx, small, "find / -xdev -type f -size +100k -newer /tmp/o6.start ! -path '/proc/*' ! -path '/usr/*' ! -path '/var/lib/cbb/content/*' 2>/dev/null", "")
 		if err != nil {

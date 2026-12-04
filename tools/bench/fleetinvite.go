@@ -314,7 +314,7 @@ func invitations(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 			return fmt.Errorf("%s, already in a group, joined with an invitation: %q", m.Name, firstLine(out))
 		}
 		if after, err := groupOf(ctx, m); err != nil || after != before {
-			return fmt.Errorf("%s is in group %q after the refusal, not %q (%v)", m.Name, after, before, err)
+			return fmt.Errorf("%s is in group %q after the refusal, not %q (%w)", m.Name, after, before, err)
 		}
 		return nil
 	})
@@ -346,7 +346,7 @@ func invitations(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		}
 		defer inv.cancel(ctx)
 		if mode, err := Run(ctx, a.hub, "stat -c %a "+inv.file, ""); err != nil || strings.TrimSpace(mode) != "600" {
-			return fmt.Errorf("the invitation file on %s has mode %q, not 600 (%v)", a.hub.Name, strings.TrimSpace(mode), err)
+			return fmt.Errorf("the invitation file on %s has mode %q, not 600 (%w)", a.hub.Name, strings.TrimSpace(mode), err)
 		}
 		m, err := joiner()
 		if err != nil {

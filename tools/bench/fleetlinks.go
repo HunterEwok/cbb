@@ -287,7 +287,7 @@ func heartbeats(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 		start := time.Now()
 		time.Sleep(4 * time.Second)
 		if row, err := statusRow(ctx, a, b.Name); err != nil || !strings.Contains(row, "online") {
-			return fmt.Errorf("closed within 4 s of silence: %q %v", row, err)
+			return fmt.Errorf("closed within 4 s of silence: %q %w", row, err)
 		}
 		if err := eventually(ctx, 30*time.Second, func() error {
 			row, err := statusRow(ctx, a, b.Name)
