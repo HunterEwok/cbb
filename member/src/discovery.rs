@@ -1999,6 +1999,13 @@ mod tests {
         dials: Mutex<Vec<SocketAddr>>,
         accepted: Mutex<Vec<SocketAddr>>,
         logs: Mutex<Vec<String>>,
+        /// Its own device ID in place of ...02, and that it waits to be
+        /// dialed rather than dials.
+        id: Option<DeviceId>,
+        waits: bool,
+        window: AtomicBool,
+        /// The devices found here (true) or lost (false), in order.
+        seen: Mutex<Vec<(DeviceId, bool)>>,
     }
 
     impl FakePeers {
@@ -2018,7 +2025,7 @@ mod tests {
 
     impl Peers for FakePeers {
         fn me(&self) -> DeviceId {
-            DeviceId::parse("00000000000000000000000000000002").unwrap()
+            self.id.clone().unwrap_or_else(|| DeviceId::parse("00000000000000000000000000000002").unwrap())
         }
         fn is_closed(&self) -> bool {
             self.closed.load(Ordering::SeqCst)
@@ -2068,7 +2075,7 @@ mod tests {
             self.logs.lock().unwrap().push(s.to_string());
         }
         fn can_dial(&self) -> bool {
-            true
+            !self.waits
         }
         fn may_dial(&self, _id: &DeviceId) -> bool {
             !self.not_of_the_group.load(Ordering::SeqCst)
@@ -2077,9 +2084,17 @@ mod tests {
             None
         }
         fn window_open(&self) -> bool {
-            false
+            self.window.load(Ordering::SeqCst)
         }
-        fn found(&self, _id: &DeviceId, _here: bool) {}
+        fn window_fingerprint(&self) -> String {
+            if self.window_open() { "ab".repeat(32) } else { String::new() }
+        }
+        fn window_id(&self) -> String {
+            if self.window_open() { "cd".repeat(8) } else { String::new() }
+        }
+        fn found(&self, id: &DeviceId, here: bool) {
+            self.seen.lock().unwrap().push((id.clone(), here));
+        }
         fn known(&self) -> Vec<String> {
             Vec::new()
         }
@@ -2088,6 +2103,69 @@ mod tests {
     fn logger(node: &Arc<FakePeers>) -> Arc<dyn Fn(&str) + Send + Sync> {
         let n = node.clone();
         Arc::new(move |s: &str| n.logf(s))
+    }
+
+    /// Members of one group find each other by mDNS (docs/protocol.md,
+    /// "Discovery"): each publishes itself with the group's tag, one that
+    /// does not dial with r=listen, and a pairing window with p=1; the
+    /// member that dials dials the one that waits, at its port, and a phone
+    /// dials both; a device of another group's tag is not dialed. Closed,
+    /// they stop.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn members_find_each_other_by_mdns() {
+        let Some(_) = if_addrs::get_if_addrs().unwrap_or_default().into_iter().find(|f| match f.ip() {
+            IpAddr::V4(_) => !f.is_loopback() && interfaces::allowed(&f.name),
+            _ => false,
+        }) else {
+            eprintln!("no interface for mDNS; skipped");
+            return;
+        };
+        let nanos = std::time::SystemTime::UNIX_EPOCH.elapsed().unwrap_or_default().as_nanos() as u64;
+        let id = |n: u8| DeviceId::parse(&format!("{n:02x}{:014x}{nanos:016x}", std::process::id())).unwrap();
+        let tag = format!("tag-{nanos:x}");
+        let node = |n: u8, waits: bool| Arc::new(FakePeers { id: Some(id(n)), waits, ..Default::default() });
+        let (dialer, waiter, phone, stranger) = (node(1, false), node(2, true), node(3, false), node(4, true));
+        // Ports nobody listens on: the dials fail, and are counted.
+        let ports = [40001u16, 40002];
+        start(dialer.clone(), tag.clone(), Vec::new(), true, Some(ports[0]), logger(&dialer));
+        start(waiter.clone(), tag.clone(), Vec::new(), true, Some(ports[1]), logger(&waiter));
+        start(stranger.clone(), format!("{tag}-other"), Vec::new(), true, Some(40004), logger(&stranger));
+        start_as_phone(phone.clone(), tag.clone(), logger(&phone));
+        let dialed = |n: &FakePeers, port: u16| n.dials.lock().unwrap().iter().any(|a| a.port() == port);
+        let wait = |n: &FakePeers, what: &str, ok: &dyn Fn(&FakePeers) -> bool| {
+            let until = Instant::now() + Duration::from_secs(30);
+            while !ok(n) {
+                assert!(Instant::now() < until, "{what}: logs {:?}", n.logs.lock().unwrap());
+                std::thread::sleep(Duration::from_millis(20));
+            }
+        };
+        wait(&waiter, "published", &|n| n.logged("cbb: publishing this device by mDNS at "));
+        // On a network whose addresses are no home network's (a test
+        // network's, say), a member is found and not dialed, and says so.
+        let away = |n: &FakePeers, who: u8| {
+            n.logged(&format!("cbb: found {} by mDNS with no address of a home network", id(who)))
+        };
+        wait(&dialer, "the waiting member dialed", &|n| dialed(n, ports[1]) || away(n, 2));
+        if dialed(&dialer, ports[1]) {
+            assert!(dialer.logged(&format!("cbb: found {} at ", id(2))), "{:?}", dialer.logs.lock().unwrap());
+            assert!(dialer.seen.lock().unwrap().contains(&(id(2), true)));
+        }
+        wait(&phone, "the phone dials both", &|n| {
+            (dialed(n, ports[0]) || away(n, 1)) && (dialed(n, ports[1]) || away(n, 2))
+        });
+        // The member that waits dials nobody; nobody dials the stranger.
+        assert!(waiter.dials.lock().unwrap().is_empty(), "{:?}", waiter.dials.lock().unwrap());
+        for n in [&dialer, &phone] {
+            assert!(!dialed(n, 40004), "the other group's device was dialed");
+        }
+        // A pairing window opens: published again with it.
+        waiter.window.store(true, Ordering::SeqCst);
+        wait(&waiter, "published with the window", &|n| n.logged("with the pairing window open"));
+        for n in [&dialer, &waiter, &phone, &stranger] {
+            n.closed.store(true, Ordering::SeqCst);
+            n.kick();
+        }
     }
 
     /// A phone's member port (Listener) takes the connections that come to
