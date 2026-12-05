@@ -7,6 +7,7 @@ import (
 	"crypto/ecdh"
 	"crypto/rand"
 	"encoding/json"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -62,4 +63,36 @@ func TestRegistrationRefusals(t *testing.T) {
 			t.Fatalf("%s: the group is registered", c.name)
 		}
 	}
+}
+
+// TestListenRefusesVLESS: VLESS without the web server in front, with a
+// site name that is none, without the web server's port or on an address
+// it cannot take stops the forwarder from starting (VLESSConfig); one on
+// every address passes VLESS's packets to its UDP port over the loopback.
+func TestListenRefusesVLESS(t *testing.T) {
+	cert, err := LoadCert(filepath.Join(t.TempDir(), "forward.pem"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	path, err := tunnel.NewVLESSPath()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, v := range map[string]*VLESSConfig{
+		"no web server":   {Listen: "127.0.0.1:0"},
+		"not a site name": {Listen: "127.0.0.1:0", XHTTP: &XHTTPConfig{Host: "not a name", Port: 443, Path: path}},
+		"no port":         {Listen: "127.0.0.1:0", XHTTP: &XHTTPConfig{Host: "cbb.example.org", Path: path}},
+		"bad address":     {Listen: "nohost", XHTTP: &XHTTPConfig{Host: "cbb.example.org", Port: 443, Path: path}},
+	} {
+		if f, err := Listen(Config{Listen: "127.0.0.1:0", Cert: cert, VLESS: v}); err == nil {
+			_ = f.Close()
+			t.Errorf("%s: started", name)
+		}
+	}
+	f, err := Listen(Config{Listen: "0.0.0.0:0", Cert: cert, VLESS: &VLESSConfig{Listen: "127.0.0.1:0",
+		XHTTP: &XHTTPConfig{Host: "cbb.example.org", Port: 443, Path: path}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = f.Close()
 }
