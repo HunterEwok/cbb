@@ -358,3 +358,187 @@ fn a_process_belongs_to_the_user_who_opened_it() {
     assert!(theirs.try_recv().is_err());
     let _ = std::fs::remove_dir_all(&base);
 }
+
+/// The request of the JSON table an operation runs as (docs/core-api.md,
+/// "The JSON table"): its op and the fields it carries.
+fn request(op: Op) -> (Value, Vec<u8>) {
+    let (h, payload) = request_of(&op).unwrap_or_else(|e| panic!("{op:?}: {}", e.message)).expect("a request");
+    (serde_json::to_value(&h).unwrap(), payload)
+}
+
+fn refusal(op: Op) -> api::Error {
+    match request_of(&op) {
+        Err(e) => e,
+        Ok(r) => panic!("{op:?} was taken as {r:?}"),
+    }
+}
+
+/// Each operation of the app API that the JSON table carries runs as its
+/// request there (docs/core-api.md): the TV remote (`remote`, a Roku with
+/// `value: "roku"`), the Bluetooth keyboard, the remote commands, being a
+/// hub, the processes. An operation that must say what it does and does
+/// not, or reaches a server outside home without the person's consent
+/// (the protos' `consent`), is refused before anything runs; one the
+/// table has no request for (core cpb) runs as none.
+#[test]
+fn operations_run_as_the_json_tables_requests() {
+    use api::computer_tv::{self as tv, Op as Tv};
+    let dev = vec![0xab; 16];
+    let hexdev = "ab".repeat(16);
+
+    let (h, _) = request(Op::ComputerTv(api::ComputerTv {
+        op: Some(Tv::Add(tv::Add {
+            address: "192.168.1.30".into(),
+            kind: "roku".into(),
+            name: "Den".into(),
+            consent: true,
+        })),
+    }));
+    assert_eq!(
+        (h["op"].as_str(), h["name"].as_str(), h["value"].as_str()),
+        (Some("remote"), Some("add"), Some("roku"))
+    );
+    assert_eq!(
+        (h["address"].as_str(), h["new_name"].as_str(), h["consent"].as_bool()),
+        (Some("192.168.1.30"), Some("Den"), Some(true))
+    );
+    let (h, _) = request(Op::ComputerTv(api::ComputerTv {
+        op: Some(Tv::Add(tv::Add { address: "192.168.1.31".into(), kind: "android".into(), ..Default::default() })),
+    }));
+    assert_eq!(h["value"].as_str().unwrap_or_default(), "", "an Android TV is the default kind");
+    let (h, payload) = request(Op::ComputerTv(api::ComputerTv {
+        op: Some(Tv::Type(tv::Type { name: "Den".into(), text: "hello".into() })),
+    }));
+    assert_eq!(
+        (h["name"].as_str(), h["value"].as_str(), payload.as_slice()),
+        (Some("type"), Some("Den"), &b"hello"[..])
+    );
+    for (op, name) in [
+        (Tv::List(Default::default()), ""),
+        (Tv::Code("12AB34".into()), "code"),
+        (Tv::Cancel(Default::default()), "cancel"),
+        (Tv::Remove("Den".into()), "remove"),
+        (Tv::Pastes(tv::Pastes { name: "Den".into(), on: true }), "pastes"),
+    ] {
+        let (h, _) = request(Op::ComputerTv(api::ComputerTv { op: Some(op) }));
+        assert_eq!((h["op"].as_str(), h["name"].as_str().unwrap_or_default()), (Some("remote"), name));
+    }
+    assert_eq!(refusal(Op::ComputerTv(api::ComputerTv { op: None })).code, "api/args");
+
+    use api::computer_keyboard::{Op as Kb, Settings};
+    let (h, _) = request(Op::ComputerKeyboard(api::ComputerKeyboard {
+        op: Some(Kb::On(Settings { layout: "ru".into(), rate: 20, pastes: true })),
+    }));
+    assert_eq!((h["op"].as_str(), h["name"].as_str()), (Some("keyboard"), Some("on")));
+    assert_eq!(h["keyboard"], json!({ "layout": "ru", "rate": 20, "pastes": true }));
+    let (h, payload) = request(Op::ComputerKeyboard(api::ComputerKeyboard { op: Some(Kb::Type("typed".into())) }));
+    assert_eq!((h["name"].as_str(), payload.as_slice()), (Some("type"), &b"typed"[..]));
+    for (op, name) in [
+        (Kb::Status(Default::default()), ""),
+        (Kb::Off(Default::default()), "off"),
+        (Kb::Pair(Default::default()), "pair"),
+    ] {
+        let (h, _) = request(Op::ComputerKeyboard(api::ComputerKeyboard { op: Some(op) }));
+        assert_eq!((h["op"].as_str(), h["name"].as_str().unwrap_or_default()), (Some("keyboard"), name));
+    }
+    assert_eq!(refusal(Op::ComputerKeyboard(api::ComputerKeyboard { op: None })).code, "api/args");
+
+    use api::command_send::{Command as C, Mute, Paste, paste::What};
+    let send = |c: C| Op::CommandSend(api::CommandSend { device: dev.clone(), command: Some(c) });
+    for (c, op) in [
+        (C::Mute(Mute { for_ms: 60_000 }), "mute"),
+        (C::Unmute(Default::default()), "unmute"),
+        (C::SyncOff(Default::default()), "sync"),
+        (C::SyncOn(Default::default()), "sync"),
+        (C::PasteOff(Default::default()), "paste_receive"),
+        (C::ActionsOff(Default::default()), "actions_off"),
+        (C::AwayOff(Default::default()), "away"),
+    ] {
+        let (h, _) = request(send(c));
+        assert_eq!((h["op"].as_str(), h["device"].as_str()), (Some(op), Some(hexdev.as_str())));
+    }
+    let (h, payload) =
+        request(send(C::Paste(Paste { what: Some(What::Text("pw".into())), secret: true, r#type: true, enter: true })));
+    assert_eq!(
+        (h["op"].as_str(), h["kind"].as_str(), h["method"].as_str(), h["enter"].as_bool()),
+        (Some("paste_on"), Some("secret"), Some("type"), Some(true))
+    );
+    assert_eq!(payload, b"pw");
+    let (h, payload) = request(send(C::Paste(Paste { what: Some(What::Copy(vec![1])), ..Default::default() })));
+    assert_eq!((h["kind"].as_str(), h["method"].as_str(), payload.len()), (Some("media"), Some("paste"), 0));
+    assert_eq!(refusal(send(C::Paste(Paste::default()))).code, "api/args");
+    assert_eq!(refusal(Op::CommandSend(api::CommandSend { device: dev.clone(), command: None })).code, "api/args");
+    assert!(
+        request_of(&send(C::Attest(Default::default()))).unwrap().is_none(),
+        "a command of the core cpb runs as a request"
+    );
+
+    // Outside home only with the person's consent.
+    assert_eq!(refusal(Op::AwaySet(api::AwaySet { on: true, consent: false })).code, "away/consent");
+    let (h, _) = request(Op::AwaySet(api::AwaySet { on: false, consent: false }));
+    assert_eq!((h["op"].as_str(), h["name"].as_str()), (Some("away"), Some("off")));
+    assert_eq!(
+        refusal(Op::AwayRelays(api::AwayRelays { relays: vec!["relay.example:443".into()], consent: false })).code,
+        "away/consent"
+    );
+    let (h, _) = request(Op::AwayRelays(api::AwayRelays { relays: Vec::new(), consent: false }));
+    assert_eq!(h["name"].as_str(), Some("relay"));
+    let (h, _) = request(Op::AwayServe(api::AwayServe {
+        device: dev.clone(),
+        on: true,
+        port: 8443,
+        consent: true,
+        ..Default::default()
+    }));
+    assert_eq!(
+        (h["op"].as_str(), h["name"].as_str(), h["device"].as_str()),
+        (Some("away"), Some("hub"), Some(hexdev.as_str()))
+    );
+    let (h, _) = request(Op::AwayServe(api::AwayServe::default()));
+    assert_eq!((h["name"].as_str(), h["device"].as_str().unwrap_or_default()), (Some("hub-off"), ""));
+
+    use api::process_open::{self as po, Kind as Pk, join::Code};
+    let open = |k: Pk| Op::ProcessOpen(api::ProcessOpen { kind: Some(k) });
+    let join = |code: Code, consent: bool| open(Pk::Join(po::Join { code: Some(code), name: "Desk".into(), consent }));
+    let (h, _) = request(join(Code::Digits("123456".into()), false));
+    assert_eq!(
+        (h["op"].as_str(), h["code"].as_str(), h["name"].as_str()),
+        (Some("join"), Some("123456"), Some("Desk"))
+    );
+    let (h, _) = request(join(Code::Qr("cbb:qr".into()), false));
+    assert_eq!(h["invite"].as_str(), Some("cbb:qr"));
+    assert_eq!(refusal(join(Code::Invite("cbb:invite".into()), false)).code, "away/consent");
+    let (h, _) = request(join(Code::Invite("cbb:invite".into()), true));
+    assert_eq!((h["invite"].as_str(), h["consent"].as_bool()), (Some("cbb:invite"), Some(true)));
+    assert_eq!(refusal(open(Pk::Join(po::Join::default()))).code, "api/args");
+    let (h, _) = request(open(Pk::Invite(po::Invite { expires_s: 600, hub: dev.clone(), phone: true })));
+    assert_eq!(
+        (h["op"].as_str(), h["kind"].as_str(), h["device"].as_str()),
+        (Some("invite"), Some("phone"), Some(hexdev.as_str()))
+    );
+    let (h, _) = request(open(Pk::Invite(po::Invite::default())));
+    assert_eq!(h["kind"].as_str(), Some("computer"));
+    assert!(request_of(&open(Pk::AdmitRequest(Default::default()))).unwrap().is_none());
+    assert_eq!(refusal(Op::ProcessOpen(api::ProcessOpen { kind: None })).code, "api/args");
+
+    // The group's settings.
+    let (h, _) = request(Op::GroupLifetimes(api::GroupLifetimes { copy_ms: Some(300_000), secret_ms: None }));
+    assert_eq!((h["op"].as_str(), h["value"].as_str()), (Some("ttl"), Some("300000ms -")));
+    let (h, _) = request(Op::GroupKeyLevel(api::GroupKeyLevel { level: api::KeyLevel::KeyHardware as i32 }));
+    assert_eq!(h["value"].as_str(), Some("hardware"));
+    assert_eq!(refusal(Op::GroupKeyLevel(api::GroupKeyLevel { level: 999 })).code, "api/args");
+    assert_eq!(
+        refusal(Op::DevicesDisplayName(api::DevicesDisplayName { device: dev.clone(), name: String::new() })).code,
+        "api/args"
+    );
+    let (h, _) = request(Op::DevicesDisplayName(api::DevicesDisplayName { device: dev.clone(), name: "Den".into() }));
+    assert_eq!((h["op"].as_str(), h["name"].as_str()), (Some("rename"), Some("Den")));
+    assert_eq!(refusal(Op::HostReleaseOffer(api::HostReleaseOffer { what: None })).code, "api/args");
+    let (h, payload) = request(Op::HostReleaseOffer(api::HostReleaseOffer {
+        what: Some(api::host_release_offer::What::Entries(b"{}".to_vec())),
+    }));
+    assert_eq!((h["op"].as_str(), payload.as_slice()), (Some("entries"), &b"{}"[..]));
+    assert_eq!(refusal(Op::ActionsSet(api::ActionsSet { action: None })).code, "api/args");
+    let (h, _) = request(Op::ComputerHubAllow(api::ComputerHubAllow { on: Some(false) }));
+    assert_eq!((h["op"].as_str(), h["name"].as_str()), (Some("hub_allow"), Some("off")));
+}
