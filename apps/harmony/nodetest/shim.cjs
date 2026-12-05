@@ -162,6 +162,9 @@ const protobuf = require('protobufjs/minimal');
 protobuf.util.Long = undefined;
 protobuf.configure();
 
+// BuildProfile: a debug build, unless a test makes it a release one.
+const buildProfile = { DEBUG: true };
+
 const load = Module._load;
 Module._load = function (request, ...rest) {
   // A test's own stand-in for a kit, set before the code that imports it loads.
@@ -171,7 +174,7 @@ Module._load = function (request, ...rest) {
     return new Proxy(kit, { get: (t, k) => (k in t ? t[k] : k === '__esModule' ? false : nothing()) });
   }
   if (request === '@ohos/hypium') return hypium;
-  if (request === 'BuildProfile') return { __esModule: true, default: { DEBUG: true } };
+  if (request === 'BuildProfile') return { __esModule: true, default: buildProfile };
   if (request === 'libcbb_napi.so') return napi;
   if (request === '@kit.ArkTS') return { util };
   if (request === '@ohos/protobufjs') return { __esModule: true, default: protobuf };
@@ -179,4 +182,4 @@ Module._load = function (request, ...rest) {
   return load.call(this, request, ...rest);
 };
 
-module.exports = { out: process.env.CBB_TEST_OUT };
+module.exports = { out: process.env.CBB_TEST_OUT, buildProfile, napi };

@@ -3,7 +3,7 @@
 
 // Stand-ins for the kits the phone's model uses, for the tests under Node
 // (member.test.cjs, app.test.cjs): the pasteboard, the files (Node's own),
-// images, hashes (Node's crypto), HTTP, the networks, notifications and
+// images, hashes and random bytes (Node's crypto), HTTP, the networks, notifications and
 // preferences. Each
 // keeps what the code did in it and does what the test set, and goes into
 // globalThis.cbbKits before shim.cjs loads the app's code. Requiring it also
@@ -102,12 +102,22 @@ const fileIo = {
   unlinkSync: (p) => fs.unlinkSync(p),
   renameSync: (a, b) => fs.renameSync(a, b),
   moveFileSync: (a, b) => fs.renameSync(a, b),
-  copyFileSync: (a, b) => fs.copyFileSync(a, b),
+  // From a path, or from an open file's descriptor, as HarmonyOS takes.
+  copyFileSync: (a, b) => (typeof a === 'number' ? fs.writeFileSync(b, readAll(a)) : fs.copyFileSync(a, b)),
   listFileSync: (p) => fs.readdirSync(p),
 };
 
-// Hashes: Node's crypto.
+function readAll(fd) {
+  const parts = [];
+  const buf = Buffer.alloc(65536);
+  let n;
+  while ((n = fs.readSync(fd, buf)) > 0) parts.push(Buffer.from(buf.subarray(0, n)));
+  return Buffer.concat(parts);
+}
+
+// Hashes and random bytes: Node's crypto.
 const cryptoFramework = {
+  createRandom: () => ({ generateRandomSync: (n) => ({ data: new Uint8Array(crypto.randomBytes(n)) }) }),
   createMd: (alg) => {
     assert.strictEqual(alg, 'SHA256');
     const h = crypto.createHash('sha256');
@@ -155,6 +165,7 @@ function prefs() {
     putSync: (k, v) => { m.set(k, v); },
     deleteSync: (k) => { m.delete(k); },
     flush: async function () { this.flushes++; },
+    flushSync: function () { this.flushes++; },
   };
 }
 
