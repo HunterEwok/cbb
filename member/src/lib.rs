@@ -2542,7 +2542,7 @@ mod tests {
     /// A fake service on a Global's sockets in a folder of its own: each
     /// request gets `answer`'s messages.
     #[cfg(unix)]
-    fn fake_service(
+    pub(crate) fn fake_service(
         name: &str,
         answer: impl Fn(&control::Message) -> Vec<control::Message> + Send + Sync + 'static,
     ) -> super::Global {
