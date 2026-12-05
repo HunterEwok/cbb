@@ -609,8 +609,10 @@ export class AppModel {
     if (!this.member.running) {
       return undefined;
     }
-    if (recovery['card'] === undefined || this.changing.length === 0) {
-      const p = this.changing.length > 0 ? this.changing : await this.openChange();
+    // The sheet opens a new change once; the list asked again, with other
+    // devices left out, goes to the change under way, past its sheet.
+    if (this.changing.length === 0) {
+      const p = await this.openChange();
       if (p === undefined) {
         return undefined;
       }

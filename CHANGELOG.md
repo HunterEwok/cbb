@@ -198,6 +198,8 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- HarmonyOS: ticking a device in the "who stays" list of a change of the main device shows the
+  list again, instead of failing and ending the change.
 - The Bluetooth keyboard of `cbb-helper` on Linux no longer stops the helper when it closes after
   the system bus connection has ended.
 - A remote paste of images or files ends its permission to press keys when the desktop answers,
