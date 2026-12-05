@@ -9,7 +9,8 @@
 // libcbb_napi.so's abi and call, which go to the real core through
 // core-call (CBB_CORE_CALL), its engine, which runs the core's fake engine
 // there, and its keys, made in memory. Anything else of the native module
-// throws. A test puts its own stand-in for a kit in globalThis.cbbKits.
+// throws. A test puts its own stand-in for a kit in globalThis.cbbKits;
+// what the stand-in leaves out does nothing.
 'use strict';
 const assert = require('node:assert');
 const { execFileSync, spawn } = require('node:child_process');
@@ -164,7 +165,11 @@ protobuf.configure();
 const load = Module._load;
 Module._load = function (request, ...rest) {
   // A test's own stand-in for a kit, set before the code that imports it loads.
-  if (globalThis.cbbKits !== undefined && request in globalThis.cbbKits) return globalThis.cbbKits[request];
+  // What it does not stand in for does nothing, as any other kit.
+  if (globalThis.cbbKits !== undefined && request in globalThis.cbbKits) {
+    const kit = globalThis.cbbKits[request];
+    return new Proxy(kit, { get: (t, k) => (k in t ? t[k] : k === '__esModule' ? false : nothing()) });
+  }
   if (request === '@ohos/hypium') return hypium;
   if (request === 'BuildProfile') return { __esModule: true, default: { DEBUG: true } };
   if (request === 'libcbb_napi.so') return napi;
