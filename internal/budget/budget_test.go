@@ -176,3 +176,39 @@ func TestRates(t *testing.T) {
 		t.Errorf("an hour later %d payers are kept", r.Payers())
 	}
 }
+
+// TestLevelsAndSweep: each level names what it counts by (docs/design.md:
+// an address, a network, a wide network, a provider); a payer that took
+// nothing has its whole burst left; Rates forgets payers that earned
+// their burst back on its own once it holds minSweep of them.
+func TestLevelsAndSweep(t *testing.T) {
+	for l, want := range map[Level]string{Address: "address", Network: "network", Wide: "wide network", Provider: "provider", All: "all sources", Level(9): "level 9"} {
+		if l.String() != want {
+			t.Errorf("level %d is %q, want %q", int(l), l.String(), want)
+		}
+	}
+	if l := levelOf(netip.MustParsePrefix("192.0.2.0/20")); l != Address {
+		t.Errorf("a prefix of no level is %v", l)
+	}
+	now := time.Unix(1000, 0)
+	r := NewRates(Rate{1, 4}, Rate{1, 1000}, Rate{1, 1e6}, Rate{1, 1e6})
+	if r.Left(netip.MustParseAddr("198.51.100.1"), Address) != 4 {
+		t.Error("a payer that took nothing has less than its burst left")
+	}
+	// The payers that come an hour later find the others' bursts full
+	// again: the one that brings Rates to minSweep payers sweeps them.
+	most := 0
+	for i := range minSweep / 2 { // two new payers each, its address and network
+		at := now
+		if i >= minSweep/2-8 {
+			at = now.Add(time.Hour)
+		}
+		if !r.Take(netip.AddrFrom4([4]byte{10, byte(i >> 8), byte(i), 1}), 1, at) {
+			t.Fatalf("payer %d refused", i)
+		}
+		most = max(most, r.Payers())
+	}
+	if r.Payers() >= most {
+		t.Errorf("%d payers at most, %d at the end: none forgotten", most, r.Payers())
+	}
+}
