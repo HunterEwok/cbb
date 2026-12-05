@@ -802,6 +802,38 @@ mod tests {
         std::fs::remove_dir_all(&g.state).unwrap();
     }
 
+    /// Every word of docs/reference/errors.md, "Refused commands", has
+    /// its advice, which names what the table says to do; a word cbb does
+    /// not know keeps the device's own words.
+    #[test]
+    fn every_refusal_word_has_its_advice() {
+        for (word, advice) in [
+            ("paste_off", "cbb paste-receive on"),
+            ("enter_off", "cbb paste-receive on -enter"),
+            ("console_off", "cbb paste-receive on -console"),
+            ("app_closed", "Accessibility"),
+            ("no_target", "no one is signed in"),
+            ("locked", "Unlock it"),
+            ("busy", "Try again"),
+            ("too_many", "Wait a moment"),
+            ("secrets_stopped", "main device decides"),
+            ("copy_missing", "Try again"),
+            ("action_off", "sudo cbb action enable"),
+            ("action_missing", "no such quick action"),
+            ("action_not_for_you", "other devices"),
+            ("action_key_in_file", "hardware"),
+            ("hub_off", "sudo cbb global hub allow on"),
+            ("not_a_hub", "a hub first"),
+            ("no_command", "this command"),
+        ] {
+            let got = refusal(word).unwrap_or_else(|| panic!("{word} has no advice"));
+            assert!(got.contains(advice), "{word}: {got}");
+        }
+        for word in ["", "unknown", "PASTE_OFF"] {
+            assert_eq!(refusal(word), None, "{word:?}");
+        }
+    }
+
     #[test]
     fn usage_errors_are_told_apart() {
         assert!(is_usage(&usage("cbb network")));
