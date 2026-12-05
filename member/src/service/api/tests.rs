@@ -1427,3 +1427,79 @@ fn a_watcher_takes_the_writes_and_reports_its_clipboard() {
     assert_eq!(la.board.local().map(|l| l.0).as_deref(), Some("hello"));
     std::fs::remove_dir_all(&base).unwrap();
 }
+
+/// A streaming request's answers become its process's states, in order
+/// (docs/api.md, "Processes"): a fingerprint to show, a code or an
+/// invitation with its expiry, a device to confirm, a device that did not
+/// pair (which may be tried again), done with the device's name; an error
+/// fails it with the request's own words; answers that end without one
+/// fail it as ended.
+#[test]
+fn a_streams_answers_become_its_processs_states() {
+    let base = std::env::temp_dir().join(format!("cbb-svc-api-follow-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    std::fs::create_dir_all(&base).unwrap();
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
+    let svc = Service::new(&config(&base, Vec::new()), log, false);
+    let open = || {
+        let (name, st) = add(&svc, None, Ps::Starting(ps::Starting {}), Waits::Nothing, Work::Nothing, None);
+        let (r, w) = std::io::pipe().unwrap();
+        let p = svc.api.procs.lock().unwrap().get(&name).cloned().unwrap();
+        let s = svc.clone();
+        let followed = std::thread::spawn(move || follow(&s, &p, r));
+        (name, st.version, w, followed)
+    };
+    let next = |name: &str, version: &mut u64| {
+        let n = api::ProcessNext { process: name.into(), version: *version, timeout_ms: 10_000 };
+        let Ok(R::ProcessState(s)) = super::next(&svc, n, None) else { panic!("no state") };
+        assert!(s.version > *version, "no new state");
+        *version = s.version;
+        s.state.unwrap()
+    };
+    let say = |w: &mut PipeWriter, h: Header| control::write(w, &Message::new(h, Vec::new())).unwrap();
+
+    let (name, mut v, mut w, followed) = open();
+    say(&mut w, Header { fingerprint: "AB12".into(), ..Default::default() });
+    assert_eq!(next(&name, &mut v), Ps::ShowFingerprint(ps::ShowFingerprint { fingerprint: "AB12".into() }));
+    let before = wall_ms();
+    say(&mut w, Header { code: "123456".into(), invite: "cbb://pair/x".into(), expires: 60, ..Default::default() });
+    let Ps::ShowCode(c) = next(&name, &mut v) else { panic!() };
+    assert_eq!((c.qr.as_str(), c.digits.as_str(), c.invite.as_str()), ("cbb://pair/x", "123456", ""));
+    assert!(c.expires_ms >= before + 60_000 && c.expires_ms <= wall_ms() + 60_000, "{}", c.expires_ms);
+    say(&mut w, Header { invite: "cbb://join/y".into(), ..Default::default() });
+    let Ps::ShowCode(c) = next(&name, &mut v) else { panic!() };
+    assert_eq!((c.invite.as_str(), c.digits.as_str()), ("cbb://join/y", ""));
+    let joining =
+        control::Joining { id: "ab".repeat(16), name: "pi".into(), os: "linux".into(), fingerprint: "CD34".into() };
+    say(&mut w, Header { joining: Some(joining), ..Default::default() });
+    let Ps::Confirm(c) = next(&name, &mut v) else { panic!() };
+    assert_eq!((c.name.as_str(), c.os.as_str(), c.fingerprint.as_str()), ("pi", "linux", "CD34"));
+    let p = svc.api.procs.lock().unwrap().get(&name).cloned().unwrap();
+    assert!(matches!(&p.slot.lock().unwrap().work, Work::Asking(id) if *id == "ab".repeat(16)));
+    say(&mut w, Header { refused: true, detail: "the user said no".into(), ..Default::default() });
+    let Ps::Failed(f) = next(&name, &mut v) else { panic!() };
+    assert!(f.retry);
+    assert_eq!(f.error.unwrap().details, "the user said no");
+    say(&mut w, Header { done: true, name: "pi".into(), ..Default::default() });
+    let Ps::Done(d) = next(&name, &mut v) else { panic!() };
+    assert_eq!(d.device.unwrap().name, "pi");
+    followed.join().unwrap();
+
+    let (name, mut v, mut w, followed) = open();
+    say(
+        &mut w,
+        Header { error: "the window is closed".into(), details: "closed by the user".into(), ..Default::default() },
+    );
+    let Ps::Failed(f) = next(&name, &mut v) else { panic!() };
+    assert!(!f.retry);
+    let e = f.error.unwrap();
+    assert_eq!((e.message.as_str(), e.details.as_str()), ("the window is closed", "closed by the user"));
+    followed.join().unwrap();
+
+    let (name, mut v, w, followed) = open();
+    drop(w);
+    let Ps::Failed(f) = next(&name, &mut v) else { panic!() };
+    assert_eq!(f.error.unwrap().code, "process/ended");
+    followed.join().unwrap();
+    std::fs::remove_dir_all(&base).unwrap();
+}
