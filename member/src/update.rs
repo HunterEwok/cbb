@@ -1401,9 +1401,12 @@ mod tests {
         // A tool that writes on past the limit is stopped there, and
         // waited for before fetch_with returns: it never gets to the
         // command after its output (here one that would note the part's
-        // size), and the part is gone.
+        // size), and the part is gone. The tool writes without end, so
+        // only the stop ends it: a tool that wrote a fixed amount could
+        // finish into the pipe's buffer, whose size the kernel chooses,
+        // before it is stopped.
         let size = dir.join("size");
-        let script = format!("head -c 100000 /dev/zero; wc -c < {} > {}", path.display(), size.display());
+        let script = format!("cat /dev/zero; wc -c < {} > {}", path.display(), size.display());
         let child =
             Command::new("sh").args(["-c", &script]).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
         assert!(fetch_with("sh", "test", child, &path, 1000).is_err());

@@ -1,0 +1,20 @@
+Copia en un dispositivo y pega en otro. Connect Beyond Borders da a tus teléfonos y ordenadores un solo portapapeles: Android, iPhone, Linux, Windows y Mac, en tu propia red, sin nube y sin cuentas.
+
+<b>Cómo funciona</b>
+<ul>
+<li>La app crea tu grupo y guarda su clave en el chip de seguridad del teléfono.</li>
+<li>Un ordenador se une con el código QR de <tt>cbb pair</tt>; otro teléfono se une desde la pantalla de inicio de la app.</li>
+<li>Lo que copias en un ordenador llega solo al teléfono. Lo que copias en el teléfono se envía solo con el servicio de accesibilidad, o con un toque: el mosaico de Ajustes rápidos, el widget, la notificación o Compartir.</li>
+<li>Textos, imágenes y archivos.</li>
+</ul>
+
+<b>Solo tu red</b>
+<ul>
+<li>En casa, los dispositivos hablan entre sí directamente. Fuera de casa llegan a un ordenador tuyo que está en casa, y nada de lo que hay por el camino puede leer las copias.</li>
+<li>Todo el tráfico usa TLS, y un dispositivo solo habla con los dispositivos de su grupo.</li>
+<li>Sin telemetría, sin anuncios, sin cuenta.</li>
+</ul>
+
+Los ordenadores ejecutan el servicio Connect Beyond Borders, también software libre: en la página del proyecto se explica cómo instalarlo en Linux, Windows o Mac.
+
+Esta versión no incluye la app para relojes Wear OS, a los que solo llegan los servicios de Google Play; la versión de la página de lanzamientos del proyecto sí la incluye y está firmada con la misma clave, así que cada una actualiza a la otra.
