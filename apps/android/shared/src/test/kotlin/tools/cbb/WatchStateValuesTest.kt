@@ -86,6 +86,12 @@ class WatchStateValuesTest {
         assertEquals(true, now.sync)
         assertEquals(false, now.signs)
         assertEquals("g", now.group)
+        assertNull(WatchState.decode("""{"hasGroup":true,"sync":null,"signs":null}""".toByteArray())!!.sync)
+        val on = WatchState(hasGroup = true, sync = true, signs = true)
+        assertEquals(on, WatchState.decode(on.encode()))
+        // A device without its lists has none.
+        val bare = WatchState.decode("""{"devices":[{"id":"a","name":"pi","collection":null}]}""".toByteArray())!!
+        assertEquals(listOf(WatchState.Device("a", "pi", "other", false)), bare.devices)
     }
 
     /** A theme is found by its name, an unknown one is the first; the glass and the wash are lighter in the dark. */
