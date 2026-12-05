@@ -1240,7 +1240,10 @@ impl Service {
                 self.grants.lock().unwrap().remove(&keys);
                 continue;
             }
-            let reason = match answer.recv_timeout(COPY_PASTE_WAIT) {
+            let answered = answer.recv_timeout(COPY_PASTE_WAIT);
+            // The grant ends with the session's answer, as a text paste's.
+            self.grants.lock().unwrap().remove(&keys);
+            let reason = match answered {
                 Ok((status, _)) if status == "done" => {
                     res.status = status;
                     return res;
