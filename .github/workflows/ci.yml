@@ -3090,6 +3090,17 @@ jobs:
         run: |
           cargo llvm-cov nextest-archive --locked --workspace --archive-file "$RUNNER_TEMP/rust-tests.tar.zst"
           ls -l "$RUNNER_TEMP/rust-tests.tar.zst"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      # The tests of the keys in a TPM run cbb-helper on swtpm, each test on
+      # a TPM of its own that devtpm starts (CONTRIBUTING, "A TPM for the
+      # tests"): only a helper built with the test hooks reads where it is.
+      - name: devtpm and cbb-helper with the test hooks, for the tests of the keys in a TPM
+        run: |
+          go build -o "$RUNNER_TEMP/tools/devtpm" ./tools/devtpm
+          go build -tags testhooks -o "$RUNNER_TEMP/tools/testhooks/cbb-helper" ./cmd/cbb-helper
       - name: the Rust build into this pull request's cache
         uses: ./.github/actions/rust-cache # zizmor: ignore[self-repository]
         with:
@@ -3137,9 +3148,11 @@ jobs:
       - name: the Rust toolchain that built the tests, and swtpm for the key in a TPM
         run: |
           rustup component add llvm-tools-preview
-          chmod 755 "$RUNNER_TEMP"/rust-tests/tools/*
+          chmod 755 "$RUNNER_TEMP"/rust-tests/tools/* "$RUNNER_TEMP"/rust-tests/tools/testhooks/cbb-helper
           echo "$RUNNER_TEMP/rust-tests/tools" >>"$GITHUB_PATH"
           echo CBB_TPM_REQUIRED=1 >>"$GITHUB_ENV"
+          echo "CBB_DEVTPM=$RUNNER_TEMP/rust-tests/tools/devtpm" >>"$GITHUB_ENV"
+          echo "CBB_TEST_HELPER=$RUNNER_TEMP/rust-tests/tools/testhooks/cbb-helper" >>"$GITHUB_ENV"
       - name: this part of the workspace's tests (the interop vectors in testdata/interop too), with coverage
         env:
           CBB_FULL_SIZE: "1" # the records' tests at real size too

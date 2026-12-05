@@ -43,7 +43,8 @@ protection; skipped jobs count as passed because `main` already tested those unc
   race-detector issues can surface on only one platform.
 - **Clock injection**: Go code takes time from the caller (`now time.Time`), so unit tests exercise
   lifetimes and renewals at exact boundaries without sleeping.
-- **System integrations**: TPM tests run against `swtpm` (`internal/tpmkey`), the `ei` remote-input
+- **System integrations**: TPM tests run against `swtpm` (`internal/tpmkey`; the Rust tests through
+  `tools/devtpm`, CONTRIBUTING, "A TPM for the tests"), the `ei` remote-input
   protocol runs against a test EIS server (`internal/ei/eitest`), and Linux clipboard tests run
   against `wl-clipboard` under headless Sway and `xclip` under Xvfb.
 - **Rust core and firmware**: `cbb_core` is `no_std`. Its unit tests run on the host, and the

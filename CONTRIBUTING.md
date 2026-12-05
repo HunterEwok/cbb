@@ -215,6 +215,28 @@ with in every program it publishes, and the `hooks` job checks that the same scr
 line in a hooks build. A new hook that changes whom they trust or their clock goes into the
 list in `.github/release-ignores-hooks.sh`.
 
+#### A TPM for the tests
+
+`tools/devtpm` gives `cbb` a TPM where the machine has none: swtpm with an EK certificate of
+a test maker in it, and `cbb-helper` built with the test hooks on it, the only build that reads
+`CBB_TPM_SIMULATOR` and `CBB_TEST_TPM_ROOTS`. `devtpm run` runs a command with the helper and the
+TPM, so that a `cbb` built with the test hooks keeps its keys in that TPM and proves them to its
+group's root; it stops the TPM and removes its state when the command ends:
+
+```sh
+go run ./tools/devtpm run -- cargo run -p cbb-member --features testhooks -- service
+```
+
+The Rust tests of the keys in a TPM (`member/src/keys.rs`, `member/src/live/evidence.rs`) run
+the real helper on a TPM of each test's own, which `devtpm swtpm` starts, when
+`CBB_TEST_HELPER` names a helper built with the test hooks and `CBB_DEVTPM` names devtpm; CI's
+Rust tests set both, with `CBB_TPM_REQUIRED=1`:
+
+```sh
+go build -o /tmp/devtpm ./tools/devtpm && mkdir -p /tmp/cbb-th && go build -tags testhooks -o /tmp/cbb-th/cbb-helper ./cmd/cbb-helper
+CBB_DEVTPM=/tmp/devtpm CBB_TEST_HELPER=/tmp/cbb-th/cbb-helper cargo test -p cbb-member --lib tpm
+```
+
 The Android app (`apps/android`, Gradle 9 with JDK 17 or later): the protocol core `kit` has
 no Android dependencies and builds anywhere with Rust, whose core its tests build (see below);
 the app needs the Android SDK with the NDK of `cbb.ndk` in `apps/android/gradle.properties`,

@@ -469,46 +469,123 @@ pub(crate) mod tests {
 
     /// The script that starts fake_helper, written once for every test: a
     /// script, so that the Helper starts it with no arguments, as cbb starts
-    /// cbb-helper. A process another test forks while the script is open
-    /// for writing keeps it busy (ETXTBSY) until it execs, so the script is
-    /// run once until it starts.
+    /// cbb-helper. The helper keeps only the environment it needs, so the
+    /// script names where an instrumented test program writes its coverage.
     #[cfg(unix)]
     fn script() -> &'static std::path::Path {
         static SCRIPT: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
         SCRIPT.get_or_init(|| {
-            let dir = std::env::temp_dir().join(format!("cbb-helper-test-{}-{}", std::process::id(), next()));
-            std::fs::create_dir_all(&dir).unwrap();
-            // cbb refuses a helper in a folder its group may write, which a
-            // umask of 0002 would make it.
-            {
-                use std::os::unix::fs::PermissionsExt;
-                std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755)).unwrap();
-            }
-            let script = dir.join(PROGRAM);
             let exe = std::env::current_exe().unwrap();
-            std::fs::write(
-                &script,
-                format!(
-                    "#!/bin/sh\n[ \"$1\" = probe ] && exit 0\nCBB_FAKE_HELPER=1 exec '{}' --exact helper::tests::fake_helper --nocapture --quiet --test-threads=1 3>&1 >/dev/null\n",
-                    exe.display()
-                ),
-            )
-            .unwrap();
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::PermissionsExt;
-                std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
-            }
-            for _ in 0..100 {
-                match Command::new(&script).arg("probe").status() {
-                    Err(e) if e.raw_os_error() == Some(libc::ETXTBSY) => {
-                        std::thread::sleep(Duration::from_millis(20))
-                    }
-                    _ => break,
-                }
-            }
-            script
+            let profile = std::env::var("LLVM_PROFILE_FILE")
+                .map(|p| format!("LLVM_PROFILE_FILE={} ", quoted(&p)))
+                .unwrap_or_default();
+            write_script(&format!(
+                "{profile}CBB_FAKE_HELPER=1 exec {} --exact helper::tests::fake_helper --nocapture --quiet --test-threads=1 3>&1 >/dev/null",
+                quoted(&exe.display().to_string())
+            ))
         })
+    }
+
+    /// s in single quotes, for sh.
+    #[cfg(unix)]
+    fn quoted(s: &str) -> String {
+        format!("'{}'", s.replace('\'', "'\\''"))
+    }
+
+    /// A script named cbb-helper, in a folder of its own, that runs line. A
+    /// process another test forks while the script is open for writing
+    /// keeps it busy (ETXTBSY) until it execs, so the script is run once
+    /// until it starts.
+    #[cfg(unix)]
+    fn write_script(line: &str) -> PathBuf {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("cbb-helper-test-{}-{}", std::process::id(), next()));
+        std::fs::create_dir_all(&dir).unwrap();
+        // cbb refuses a helper in a folder its group may write, which a
+        // umask of 0002 would make it.
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let script = dir.join(PROGRAM);
+        std::fs::write(&script, format!("#!/bin/sh\n[ \"$1\" = probe ] && exit 0\n{line}\n")).unwrap();
+        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+        for _ in 0..100 {
+            match Command::new(&script).arg("probe").status() {
+                Err(e) if e.raw_os_error() == Some(libc::ETXTBSY) => std::thread::sleep(Duration::from_millis(20)),
+                _ => break,
+            }
+        }
+        script
+    }
+
+    /// A TPM of a test's own: swtpm with a test maker's EK certificate,
+    /// which tools/devtpm starts, and cbb-helper built with the test hooks
+    /// on it, as `devtpm run` gives cbb in development (CONTRIBUTING,
+    /// "A TPM for the tests"). The helper's script and the TPM go when it
+    /// is dropped.
+    #[cfg(unix)]
+    pub(crate) struct Tpm {
+        pub(crate) helper: Arc<Helper>,
+        devtpm: std::process::Child,
+        script: PathBuf,
+    }
+
+    #[cfg(unix)]
+    impl Drop for Tpm {
+        fn drop(&mut self) {
+            // Keys opened through the helper may outlive this.
+            let mut st = self.helper.state.lock().unwrap_or_else(|e| e.into_inner());
+            self.helper.stop(&mut st);
+            drop(st);
+            // The end of its input stops the TPM.
+            drop(self.devtpm.stdin.take());
+            let _ = self.devtpm.wait();
+            if let Some(dir) = self.script.parent() {
+                let _ = std::fs::remove_dir_all(dir);
+            }
+        }
+    }
+
+    /// A [`Tpm`] whose helper logs into log: CBB_TEST_HELPER names the
+    /// helper built with the test hooks and CBB_DEVTPM tools/devtpm built.
+    /// None without them, as with no swtpm in Go's tests, unless
+    /// CBB_TPM_REQUIRED is set, as in CI.
+    #[cfg(unix)]
+    pub(crate) fn tpm(log: Arc<Mutex<Vec<String>>>) -> Option<Tpm> {
+        use std::io::BufRead as _;
+        let (Some(helper), Some(devtpm)) = (std::env::var_os("CBB_TEST_HELPER"), std::env::var_os("CBB_DEVTPM")) else {
+            assert!(
+                std::env::var_os("CBB_TPM_REQUIRED").is_none(),
+                "CBB_TEST_HELPER and CBB_DEVTPM name no helper and no devtpm"
+            );
+            eprintln!("no TPM: CBB_TEST_HELPER and CBB_DEVTPM are not set");
+            return None;
+        };
+        let mut child = Command::new(devtpm)
+            .arg("swtpm")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .expect("devtpm swtpm");
+        let mut line = String::new();
+        std::io::BufReader::new(child.stdout.take().unwrap()).read_line(&mut line).unwrap();
+        #[derive(Deserialize)]
+        struct Started {
+            simulator: String,
+            roots: String,
+        }
+        let started: Started = serde_json::from_str(&line).unwrap_or_else(|e| panic!("devtpm said {line:?}: {e}"));
+        let script = write_script(&format!(
+            "CBB_TPM_SIMULATOR={} CBB_TEST_TPM_ROOTS={} exec {}",
+            quoted(&started.simulator),
+            quoted(&started.roots),
+            quoted(&PathBuf::from(helper).display().to_string())
+        ));
+        let helper = Arc::new(Helper::new(
+            &script,
+            Arc::new(move |s: &str| {
+                log.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push(s.to_string());
+            }),
+        ));
+        Some(Tpm { helper, devtpm: child, script })
     }
 
     #[cfg(unix)]

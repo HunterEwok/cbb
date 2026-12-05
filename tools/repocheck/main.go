@@ -377,6 +377,8 @@ var (
 	// which by custom ends the file.
 	rustTestFile = regexp.MustCompile(`(^|/)(tests?|nettest)(/|\.rs$)|_tests?\.rs$`)
 	rustTestMod  = regexp.MustCompile(`^#\[cfg\(.*\btest\b.*\)\]$`)
+	// The module it opens, which other test modules may use (pub(crate)).
+	rustModLine = regexp.MustCompile(`^(pub(\([a-z]+\))? )?mod `)
 )
 
 // testHookProblems reports a program's own code that reads a test hook
@@ -400,7 +402,7 @@ func testHookProblems(name string, data []byte) []string {
 	var problems []string
 	lines := strings.Split(string(data), "\n")
 	for i, line := range lines {
-		if re == rustHookRead && rustTestMod.MatchString(line) && i+1 < len(lines) && strings.HasPrefix(lines[i+1], "mod ") {
+		if re == rustHookRead && rustTestMod.MatchString(line) && i+1 < len(lines) && rustModLine.MatchString(lines[i+1]) {
 			break // the tests at the end of the file
 		}
 		if re.MatchString(line) {

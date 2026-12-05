@@ -92,6 +92,7 @@ These variables do not affect standard installations. See
 | `CBB_DANGEROUS_SHEET` | Tray window tests, Android unit tests | Output directory for multilingual confirmation-screen sheets (`TestWindow/dangerous screens`, `DangerousScreensTest`); skipped when unset. |
 | `CBB_DERIVED` | `apps/ios/device.sh` | DerivedData directory for local iOS device builds (`/tmp/cbb-device.noindex` by default). |
 | `CBB_DEVICE` | `apps/ios/device.sh` | Target iPhone identifier when multiple devices are connected. |
+| `CBB_DEVTPM` | `cbb` unit tests | Path to `tools/devtpm` built; with `CBB_TEST_HELPER`, the tests of keys in a TPM run the real helper on a swtpm of their own ([Contributing](../../CONTRIBUTING.md#a-tpm-for-the-tests)). |
 | `CBB_E2E_COVERDIR` | `tools/e2e/e2e.sh` | Directory for Go `-cover` coverage output (`GOCOVERDIR`) in container tests ([Testing](../testing.md#coverage)). |
 | `CBB_FAKE_HELPER` | `cbb` unit tests | Causes the test binary to act as a fake `cbb-helper` for IPC tests. |
 | `CBB_FAKE_HELPER_MODE` | `cbb` fault tests (`member/tests/helper_faults.rs`) | Selects fake helper behavior (`crash`, `silent`, `garbage`, `hang`, `die-on-call`, or `tpm`). |
@@ -148,6 +149,7 @@ These variables do not affect standard installations. See
 | `CBB_TEST_DEAD_UDP` | `cbb` (`testhooks` build only) | Unresponsive `host:port` replacing hubs' UDP addresses to force VLESS fallback. Ignored in release builds. |
 | `CBB_TEST_ELSEWHERE` | `cbb` (`testhooks` build only) | Directory where a file named after a device ID disables mDNS advertising and local dialing for that device. Ignored in release builds. |
 | `CBB_TEST_FALLBACK` | `cbb` (`testhooks` build only) | Milliseconds to wait before reverse-dialing a lower-ID peer (default 30 s) and forces dialing higher-ID peers on port 1 to test firewall fallback. Ignored in release builds. |
+| `CBB_TEST_HELPER` | `cbb` unit tests | Path to `cbb-helper` built with the test hooks, which the tests of keys in a TPM run on the swtpm `CBB_DEVTPM` starts. |
 | `CBB_TEST_HUB_KEY_AHEAD` | `cbb` (`testhooks` build only) | Seconds before a new credential period that a hub advertises its next key (default 3 days). Ignored in release builds. |
 | `CBB_TEST_IPV6` | `cbb` tests | `1` fails IPv6 tests instead of skipping when IPv6 loopback is unavailable. |
 | `CBB_TEST_LISTS_MIRROR` | `cbb` (`testhooks` build only) | `PORT CAFILE` pointing signed-list fetches at a local test mirror with custom root CAs. Ignored in release builds. |
@@ -171,7 +173,7 @@ These variables do not affect standard installations. See
 | `CBB_TEST_WAYLAND` | Go desktop connector tests | Runs clipboard tests against a live Wayland compositor. |
 | `CBB_TEST_X11` | Go desktop connector tests | Runs clipboard tests against a live X11 server. |
 | `CBB_TEST_XHTTP_CA` | `cbb` (`testhooks`/`benchtime` builds) | PEM file of extra root CAs trusted by VLESS over XHTTP clients in tests and on the bench. Ignored in release builds. |
-| `CBB_TPM_REQUIRED` | Go TPM tests | Fails TPM tests instead of skipping when `swtpm` is missing. |
+| `CBB_TPM_REQUIRED` | Go and `cbb` TPM tests | Fails TPM tests instead of skipping when `swtpm` (or, for `cbb`'s, `CBB_DEVTPM` and `CBB_TEST_HELPER`) is missing. |
 | `CBB_TPM_SIMULATOR` | `cbb-helper` (`testhooks` build) and Go tests | `host:port` of a TPM simulator command port (platform port is `port + 1`). Ignored in release builds. |
 | `CBB_UI_BROWSER` | Tray window tests | Path to Chrome, Chromium, or Edge binary for running tray UI tests. |
 | `CBB_UNLINKED` | ZX Spectrum Next simulated SD card | Directory where files deleted by `.cbb` are backed up for inspection. |

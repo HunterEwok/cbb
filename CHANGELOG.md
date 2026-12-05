@@ -7,6 +7,9 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
+- `tools/devtpm` gives `cbb` a TPM for development and tests on a machine without one (swtpm
+  and `cbb-helper` built with the test hooks), and the Rust tests now keep keys in it and prove
+  a member key in a TPM to the group's root through the real helper.
 - `prcheck` fails a pull request with a commit whose signature GitHub did not verify, which
   main's ruleset would refuse at the merge.
 - A phone offers the main device its admin key as it joins, after one Face ID or fingerprint
