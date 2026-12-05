@@ -84,11 +84,19 @@ public class ProcessOpen(
     schemaIndex = 5,
   )
   public val change_root: ChangeRoot? = null,
+  @field:WireField(
+    tag = 7,
+    adapter = "cbb.api.v1.ProcessOpen${'$'}WatchSign#ADAPTER",
+    jsonName = "watchSign",
+    oneofName = "kind",
+    schemaIndex = 6,
+  )
+  public val watch_sign: WatchSign? = null,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<ProcessOpen, Nothing>(ADAPTER, unknownFields) {
   init {
-    require(countNonNull(add_device, join, invite, admit_request, create_group, change_root) <= 1) {
-      "At most one of add_device, join, invite, admit_request, create_group, change_root may be non-null"
+    require(countNonNull(add_device, join, invite, admit_request, create_group, change_root, watch_sign) <= 1) {
+      "At most one of add_device, join, invite, admit_request, create_group, change_root, watch_sign may be non-null"
     }
   }
 
@@ -108,6 +116,7 @@ public class ProcessOpen(
     if (admit_request != other.admit_request) return false
     if (create_group != other.create_group) return false
     if (change_root != other.change_root) return false
+    if (watch_sign != other.watch_sign) return false
     return true
   }
 
@@ -121,6 +130,7 @@ public class ProcessOpen(
       result = result * 37 + (admit_request?.hashCode() ?: 0)
       result = result * 37 + (create_group?.hashCode() ?: 0)
       result = result * 37 + (change_root?.hashCode() ?: 0)
+      result = result * 37 + (watch_sign?.hashCode() ?: 0)
       super.hashCode = result
     }
     return result
@@ -134,6 +144,7 @@ public class ProcessOpen(
     if (admit_request != null) result += """admit_request=$admit_request"""
     if (create_group != null) result += """create_group=$create_group"""
     if (change_root != null) result += """change_root=$change_root"""
+    if (watch_sign != null) result += """watch_sign=$watch_sign"""
     return result.joinToString(prefix = "ProcessOpen{", separator = ", ", postfix = "}")
   }
 
@@ -144,8 +155,9 @@ public class ProcessOpen(
     admit_request: AdmitRequest? = this.admit_request,
     create_group: CreateGroup? = this.create_group,
     change_root: ChangeRoot? = this.change_root,
+    watch_sign: WatchSign? = this.watch_sign,
     unknownFields: ByteString = this.unknownFields,
-  ): ProcessOpen = ProcessOpen(add_device, join, invite, admit_request, create_group, change_root, unknownFields)
+  ): ProcessOpen = ProcessOpen(add_device, join, invite, admit_request, create_group, change_root, watch_sign, unknownFields)
 
   public companion object {
     @JvmField
@@ -165,6 +177,7 @@ public class ProcessOpen(
         size += AdmitRequest.ADAPTER.encodedSizeWithTag(4, value.admit_request)
         size += CreateGroup.ADAPTER.encodedSizeWithTag(5, value.create_group)
         size += ChangeRoot.ADAPTER.encodedSizeWithTag(6, value.change_root)
+        size += WatchSign.ADAPTER.encodedSizeWithTag(7, value.watch_sign)
         return size
       }
 
@@ -175,11 +188,13 @@ public class ProcessOpen(
         AdmitRequest.ADAPTER.encodeWithTag(writer, 4, value.admit_request)
         CreateGroup.ADAPTER.encodeWithTag(writer, 5, value.create_group)
         ChangeRoot.ADAPTER.encodeWithTag(writer, 6, value.change_root)
+        WatchSign.ADAPTER.encodeWithTag(writer, 7, value.watch_sign)
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: ProcessOpen) {
         writer.writeBytes(value.unknownFields)
+        WatchSign.ADAPTER.encodeWithTag(writer, 7, value.watch_sign)
         ChangeRoot.ADAPTER.encodeWithTag(writer, 6, value.change_root)
         CreateGroup.ADAPTER.encodeWithTag(writer, 5, value.create_group)
         AdmitRequest.ADAPTER.encodeWithTag(writer, 4, value.admit_request)
@@ -195,6 +210,7 @@ public class ProcessOpen(
         var admit_request: AdmitRequest? = null
         var create_group: CreateGroup? = null
         var change_root: ChangeRoot? = null
+        var watch_sign: WatchSign? = null
         var kind_tag: Int = 0
         val unknownFields = reader.forEachTag { tag ->
           when (tag) {
@@ -246,6 +262,14 @@ public class ProcessOpen(
               kind_tag = 6
             }
 
+            7 -> run {
+              if (kind_tag != 7) {
+                watch_sign = null
+              }
+              watch_sign = decodeMessageOrMerge(WatchSign.ADAPTER, reader, watch_sign)
+              kind_tag = 7
+            }
+
             else -> reader.readUnknownField(tag)
           }
         }
@@ -256,6 +280,7 @@ public class ProcessOpen(
           admit_request = if (kind_tag == 4) admit_request else null,
           create_group = if (kind_tag == 5) create_group else null,
           change_root = if (kind_tag == 6) change_root else null,
+          watch_sign = if (kind_tag == 7) watch_sign else null,
           unknownFields = unknownFields
         )
       }
@@ -267,6 +292,7 @@ public class ProcessOpen(
         admit_request = value.admit_request?.let(AdmitRequest.ADAPTER::redact),
         create_group = value.create_group?.let(CreateGroup.ADAPTER::redact),
         change_root = value.change_root?.let(ChangeRoot.ADAPTER::redact),
+        watch_sign = value.watch_sign?.let(WatchSign.ADAPTER::redact),
         unknownFields = ByteString.EMPTY
       )
     }
@@ -1067,6 +1093,332 @@ public class ProcessOpen(
         }
 
         override fun redact(`value`: ChangeRoot): ChangeRoot = value.copy(
+          unknownFields = ByteString.EMPTY
+        )
+      }
+
+      private const val serialVersionUID: Long = 0L
+    }
+  }
+
+  /**
+   * An admin operation signed on the wrist by a watch that is an admin of
+   * the group (core 0.6 on a phone, the watch's phone): the engine makes
+   * the record or the command, the state need_signature gives the message
+   * the watch's key signs, and the answer signature carries the watch's
+   * signature; done when the operation is.
+   */
+  public class WatchSign(
+    /**
+     * The watch's device ID.
+     */
+    @field:WireField(
+      tag = 1,
+      adapter = "com.squareup.wire.ProtoAdapter#BYTES",
+      label = WireField.Label.OMIT_IDENTITY,
+      schemaIndex = 0,
+    )
+    public val watch: ByteString = ByteString.EMPTY,
+    /**
+     * The watch's key, the SEC1 point of 65 bytes: the admin key the
+     * group's records name for the watch.
+     */
+    @field:WireField(
+      tag = 9,
+      adapter = "com.squareup.wire.ProtoAdapter#BYTES",
+      label = WireField.Label.OMIT_IDENTITY,
+      schemaIndex = 1,
+    )
+    public val key: ByteString = ByteString.EMPTY,
+    @field:WireField(
+      tag = 2,
+      adapter = "cbb.api.v1.AdminsMake#ADAPTER",
+      jsonName = "adminsMake",
+      oneofName = "op",
+      schemaIndex = 2,
+    )
+    public val admins_make: AdminsMake? = null,
+    @field:WireField(
+      tag = 3,
+      adapter = "cbb.api.v1.AdminsTake#ADAPTER",
+      jsonName = "adminsTake",
+      oneofName = "op",
+      schemaIndex = 3,
+    )
+    public val admins_take: AdminsTake? = null,
+    @field:WireField(
+      tag = 4,
+      adapter = "cbb.api.v1.AdminsFreeze#ADAPTER",
+      jsonName = "adminsFreeze",
+      oneofName = "op",
+      schemaIndex = 4,
+    )
+    public val admins_freeze: AdminsFreeze? = null,
+    @field:WireField(
+      tag = 5,
+      adapter = "cbb.api.v1.AdminsThaw#ADAPTER",
+      jsonName = "adminsThaw",
+      oneofName = "op",
+      schemaIndex = 5,
+    )
+    public val admins_thaw: AdminsThaw? = null,
+    @field:WireField(
+      tag = 6,
+      adapter = "cbb.api.v1.MembersRemove#ADAPTER",
+      jsonName = "membersRemove",
+      oneofName = "op",
+      schemaIndex = 6,
+    )
+    public val members_remove: MembersRemove? = null,
+    @field:WireField(
+      tag = 7,
+      adapter = "cbb.api.v1.AwayServe#ADAPTER",
+      jsonName = "awayServe",
+      oneofName = "op",
+      schemaIndex = 7,
+    )
+    public val away_serve: AwayServe? = null,
+    @field:WireField(
+      tag = 8,
+      adapter = "cbb.api.v1.CommandSend#ADAPTER",
+      jsonName = "commandSend",
+      oneofName = "op",
+      schemaIndex = 8,
+    )
+    public val command_send: CommandSend? = null,
+    unknownFields: ByteString = ByteString.EMPTY,
+  ) : Message<WatchSign, Nothing>(ADAPTER, unknownFields) {
+    init {
+      require(countNonNull(admins_make, admins_take, admins_freeze, admins_thaw, members_remove, away_serve, command_send) <= 1) {
+        "At most one of admins_make, admins_take, admins_freeze, admins_thaw, members_remove, away_serve, command_send may be non-null"
+      }
+    }
+
+    @Deprecated(
+      message = "Shouldn't be used in Kotlin",
+      level = DeprecationLevel.HIDDEN,
+    )
+    override fun newBuilder(): Nothing = throw AssertionError("Builders are deprecated and only available in a javaInterop build; see https://square.github.io/wire/wire_compiler/#kotlin")
+
+    override fun equals(other: Any?): Boolean {
+      if (other === this) return true
+      if (other !is WatchSign) return false
+      if (unknownFields != other.unknownFields) return false
+      if (watch != other.watch) return false
+      if (key != other.key) return false
+      if (admins_make != other.admins_make) return false
+      if (admins_take != other.admins_take) return false
+      if (admins_freeze != other.admins_freeze) return false
+      if (admins_thaw != other.admins_thaw) return false
+      if (members_remove != other.members_remove) return false
+      if (away_serve != other.away_serve) return false
+      if (command_send != other.command_send) return false
+      return true
+    }
+
+    override fun hashCode(): Int {
+      var result = super.hashCode
+      if (result == 0) {
+        result = unknownFields.hashCode()
+        result = result * 37 + watch.hashCode()
+        result = result * 37 + key.hashCode()
+        result = result * 37 + (admins_make?.hashCode() ?: 0)
+        result = result * 37 + (admins_take?.hashCode() ?: 0)
+        result = result * 37 + (admins_freeze?.hashCode() ?: 0)
+        result = result * 37 + (admins_thaw?.hashCode() ?: 0)
+        result = result * 37 + (members_remove?.hashCode() ?: 0)
+        result = result * 37 + (away_serve?.hashCode() ?: 0)
+        result = result * 37 + (command_send?.hashCode() ?: 0)
+        super.hashCode = result
+      }
+      return result
+    }
+
+    override fun toString(): String {
+      val result = mutableListOf<String>()
+      result += """watch=$watch"""
+      result += """key=$key"""
+      if (admins_make != null) result += """admins_make=$admins_make"""
+      if (admins_take != null) result += """admins_take=$admins_take"""
+      if (admins_freeze != null) result += """admins_freeze=$admins_freeze"""
+      if (admins_thaw != null) result += """admins_thaw=$admins_thaw"""
+      if (members_remove != null) result += """members_remove=$members_remove"""
+      if (away_serve != null) result += """away_serve=$away_serve"""
+      if (command_send != null) result += """command_send=$command_send"""
+      return result.joinToString(prefix = "WatchSign{", separator = ", ", postfix = "}")
+    }
+
+    public fun copy(
+      watch: ByteString = this.watch,
+      key: ByteString = this.key,
+      admins_make: AdminsMake? = this.admins_make,
+      admins_take: AdminsTake? = this.admins_take,
+      admins_freeze: AdminsFreeze? = this.admins_freeze,
+      admins_thaw: AdminsThaw? = this.admins_thaw,
+      members_remove: MembersRemove? = this.members_remove,
+      away_serve: AwayServe? = this.away_serve,
+      command_send: CommandSend? = this.command_send,
+      unknownFields: ByteString = this.unknownFields,
+    ): WatchSign = WatchSign(watch, key, admins_make, admins_take, admins_freeze, admins_thaw, members_remove, away_serve, command_send, unknownFields)
+
+    public companion object {
+      @JvmField
+      public val ADAPTER: ProtoAdapter<WatchSign> = object : ProtoAdapter<WatchSign>(
+        FieldEncoding.LENGTH_DELIMITED,
+        WatchSign::class,
+        "type.googleapis.com/cbb.api.v1.ProcessOpen.WatchSign",
+        PROTO_3,
+        null,
+        "cbb/api/v1/process.proto"
+      ) {
+        override fun encodedSize(`value`: WatchSign): Int {
+          var size = value.unknownFields.size
+          if (value.watch != okio.ByteString.EMPTY) {
+            size += ProtoAdapter.BYTES.encodedSizeWithTag(1, value.watch)
+          }
+          if (value.key != okio.ByteString.EMPTY) {
+            size += ProtoAdapter.BYTES.encodedSizeWithTag(9, value.key)
+          }
+          size += AdminsMake.ADAPTER.encodedSizeWithTag(2, value.admins_make)
+          size += AdminsTake.ADAPTER.encodedSizeWithTag(3, value.admins_take)
+          size += AdminsFreeze.ADAPTER.encodedSizeWithTag(4, value.admins_freeze)
+          size += AdminsThaw.ADAPTER.encodedSizeWithTag(5, value.admins_thaw)
+          size += MembersRemove.ADAPTER.encodedSizeWithTag(6, value.members_remove)
+          size += AwayServe.ADAPTER.encodedSizeWithTag(7, value.away_serve)
+          size += CommandSend.ADAPTER.encodedSizeWithTag(8, value.command_send)
+          return size
+        }
+
+        override fun encode(writer: ProtoWriter, `value`: WatchSign) {
+          if (value.watch != okio.ByteString.EMPTY) {
+            ProtoAdapter.BYTES.encodeWithTag(writer, 1, value.watch)
+          }
+          if (value.key != okio.ByteString.EMPTY) {
+            ProtoAdapter.BYTES.encodeWithTag(writer, 9, value.key)
+          }
+          AdminsMake.ADAPTER.encodeWithTag(writer, 2, value.admins_make)
+          AdminsTake.ADAPTER.encodeWithTag(writer, 3, value.admins_take)
+          AdminsFreeze.ADAPTER.encodeWithTag(writer, 4, value.admins_freeze)
+          AdminsThaw.ADAPTER.encodeWithTag(writer, 5, value.admins_thaw)
+          MembersRemove.ADAPTER.encodeWithTag(writer, 6, value.members_remove)
+          AwayServe.ADAPTER.encodeWithTag(writer, 7, value.away_serve)
+          CommandSend.ADAPTER.encodeWithTag(writer, 8, value.command_send)
+          writer.writeBytes(value.unknownFields)
+        }
+
+        override fun encode(writer: ReverseProtoWriter, `value`: WatchSign) {
+          writer.writeBytes(value.unknownFields)
+          CommandSend.ADAPTER.encodeWithTag(writer, 8, value.command_send)
+          AwayServe.ADAPTER.encodeWithTag(writer, 7, value.away_serve)
+          MembersRemove.ADAPTER.encodeWithTag(writer, 6, value.members_remove)
+          AdminsThaw.ADAPTER.encodeWithTag(writer, 5, value.admins_thaw)
+          AdminsFreeze.ADAPTER.encodeWithTag(writer, 4, value.admins_freeze)
+          AdminsTake.ADAPTER.encodeWithTag(writer, 3, value.admins_take)
+          AdminsMake.ADAPTER.encodeWithTag(writer, 2, value.admins_make)
+          if (value.key != okio.ByteString.EMPTY) {
+            ProtoAdapter.BYTES.encodeWithTag(writer, 9, value.key)
+          }
+          if (value.watch != okio.ByteString.EMPTY) {
+            ProtoAdapter.BYTES.encodeWithTag(writer, 1, value.watch)
+          }
+        }
+
+        override fun decode(reader: ProtoReader): WatchSign {
+          var watch: ByteString = ByteString.EMPTY
+          var key: ByteString = ByteString.EMPTY
+          var admins_make: AdminsMake? = null
+          var admins_take: AdminsTake? = null
+          var admins_freeze: AdminsFreeze? = null
+          var admins_thaw: AdminsThaw? = null
+          var members_remove: MembersRemove? = null
+          var away_serve: AwayServe? = null
+          var command_send: CommandSend? = null
+          var op_tag: Int = 0
+          val unknownFields = reader.forEachTag { tag ->
+            when (tag) {
+              1 -> watch = ProtoAdapter.BYTES.decode(reader)
+              9 -> key = ProtoAdapter.BYTES.decode(reader)
+              2 -> run {
+                if (op_tag != 2) {
+                  admins_make = null
+                }
+                admins_make = decodeMessageOrMerge(AdminsMake.ADAPTER, reader, admins_make)
+                op_tag = 2
+              }
+
+              3 -> run {
+                if (op_tag != 3) {
+                  admins_take = null
+                }
+                admins_take = decodeMessageOrMerge(AdminsTake.ADAPTER, reader, admins_take)
+                op_tag = 3
+              }
+
+              4 -> run {
+                if (op_tag != 4) {
+                  admins_freeze = null
+                }
+                admins_freeze = decodeMessageOrMerge(AdminsFreeze.ADAPTER, reader, admins_freeze)
+                op_tag = 4
+              }
+
+              5 -> run {
+                if (op_tag != 5) {
+                  admins_thaw = null
+                }
+                admins_thaw = decodeMessageOrMerge(AdminsThaw.ADAPTER, reader, admins_thaw)
+                op_tag = 5
+              }
+
+              6 -> run {
+                if (op_tag != 6) {
+                  members_remove = null
+                }
+                members_remove = decodeMessageOrMerge(MembersRemove.ADAPTER, reader, members_remove)
+                op_tag = 6
+              }
+
+              7 -> run {
+                if (op_tag != 7) {
+                  away_serve = null
+                }
+                away_serve = decodeMessageOrMerge(AwayServe.ADAPTER, reader, away_serve)
+                op_tag = 7
+              }
+
+              8 -> run {
+                if (op_tag != 8) {
+                  command_send = null
+                }
+                command_send = decodeMessageOrMerge(CommandSend.ADAPTER, reader, command_send)
+                op_tag = 8
+              }
+
+              else -> reader.readUnknownField(tag)
+            }
+          }
+          return WatchSign(
+            watch = watch,
+            key = key,
+            admins_make = if (op_tag == 2) admins_make else null,
+            admins_take = if (op_tag == 3) admins_take else null,
+            admins_freeze = if (op_tag == 4) admins_freeze else null,
+            admins_thaw = if (op_tag == 5) admins_thaw else null,
+            members_remove = if (op_tag == 6) members_remove else null,
+            away_serve = if (op_tag == 7) away_serve else null,
+            command_send = if (op_tag == 8) command_send else null,
+            unknownFields = unknownFields
+          )
+        }
+
+        override fun redact(`value`: WatchSign): WatchSign = value.copy(
+          admins_make = value.admins_make?.let(AdminsMake.ADAPTER::redact),
+          admins_take = value.admins_take?.let(AdminsTake.ADAPTER::redact),
+          admins_freeze = value.admins_freeze?.let(AdminsFreeze.ADAPTER::redact),
+          admins_thaw = value.admins_thaw?.let(AdminsThaw.ADAPTER::redact),
+          members_remove = value.members_remove?.let(MembersRemove.ADAPTER::redact),
+          away_serve = value.away_serve?.let(AwayServe.ADAPTER::redact),
+          command_send = value.command_send?.let(CommandSend.ADAPTER::redact),
           unknownFields = ByteString.EMPTY
         )
       }

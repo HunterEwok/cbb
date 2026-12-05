@@ -19,13 +19,9 @@ Column {
     property var changed: app.member.rootChanged && app.member.rootChanged.to ? app.member.rootChanged : null
     property var shown: app.member.notices.filter(function(n) { return text(n) !== "" })
     property bool notMe: false
-    // The group's records, once it has some, no longer list this phone.
-    property bool removed: {
-        var g = app.member.groupState
-        var me = g.me ? g.me.device : ""
-        var listed = g.devices || []
-        return listed.length > 0 && me !== "" && !listed.some(function(d) { return d.device === me })
-    }
+    // The group's records, once it has some, no longer list this phone: the
+    // app leaves the group by itself, and this shows only when that failed.
+    property bool removed: app.member.removed
 
     RemorsePopup { id: remorse }
 

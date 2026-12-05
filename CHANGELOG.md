@@ -7,6 +7,27 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
+- A phone offers the main device its admin key as it joins, after one Face ID or fingerprint
+  (iPhone, Android), and a member phone offers it on its own connection too, so that the main
+  device can make it an admin later without pairing again; after **Remove admin rights** the
+  phone makes a new key and offers it once its person allows it (iPhone, Android, HarmonyOS,
+  and Aurora with its PIN) (D-142).
+- Phones stop another device being a hub (**Stop being a hub**) on iPhone, Android, HarmonyOS
+  and Aurora, which say when the group then has no hub.
+- A watch that is an admin of the group signs on the wrist: its phone hands it the whole record
+  or command, the watch reads it through the core before it signs (`describe_signed`), and the
+  phone sends it on (the API's process `watch_sign`, `cbb_member_manage_watch`). A watch joins
+  as an ordinary device and becomes an admin by **Make it an admin**, with a phone's rights; it
+  is never a hub.
+- Apple Watch: the main iPhone adds the watch in Settings (**Add Apple Watch**); an admin watch's
+  device cards offer **Make it a hub**, **Mute**, **Unmute**, **Freeze this admin** and **Remove
+  from the group**, which the watch checks with its own core and signs in its Secure Enclave; the
+  iPhone no longer acts for the watch with its own key.
+- The core builds for watchOS (without the tunnel): `ffi/bind.sh watch` and `watch-sim`, from
+  source with a pinned nightly Rust.
+- A debug build of an unsigned service on a Mac or Windows (`cargo build` without `--release`)
+  lets the app run from Xcode or Visual Studio talk to it with nothing to sign; release builds
+  keep checking which program connected.
 - A refused command says what to do: when a computer refuses a paste, a quick action, sync,
   mute or a hub command, every app and `cbb` name the device and the setting to turn on there,
   in the user's language, and the device's own words go to the log (`why` in `result`, the
@@ -51,6 +72,12 @@ All notable changes to cbb are documented in this file. The format follows
   MASVS self-check.
 
 ### Changed
+- A device that the group removed leaves the group by itself: it deletes the group's keys and
+  files and is ready to join again (a computer's service, and the iPhone, Android, Aurora and
+  HarmonyOS apps, which say so on their start screen).
+- Records and commands are signed over their whole message through the key (a watch's key
+  sees what it signs), and the core checks each signature an outside key gives before it
+  uses it.
 - `cbb`, `cbb-helper`, the installers and the tray app choose the language one way: `CBB_LANG`,
   then the locale, then the system's language, then English. `cbb` shows the service's and the
   core's messages and errors in that language too, and no output mixes two languages.
@@ -151,6 +178,30 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- iPad: one press of an arrow key moves the chosen device by one, also while the app is busy;
+  a held key no longer moves it again.
+- **Admit it as an admin** on the Mac did nothing: the main device now makes the device that
+  joins an admin at once, where the group's key level allows it, and the iPhone, the main
+  device, has the same switch; the phone's engine no longer answers that it cannot.
+- The iPhone and Android said a phone's "this engine cannot do it" as a network failure; they
+  now say **This phone cannot do this yet.**
+- An admin asking for a hub that only passes copies on, and a phone asked for a member port
+  other than the home one, got "does not work in this build yet"; they now hear the rule (the
+  main device alone does the first; a phone is never a hub).
+- After the main device took a computer's admin rights back, **Make it an admin** works again
+  without pairing it again: the computer makes a new admin key at once and offers it to the main
+  device (message `admin-offer`, t 31). **Make it a hub** works for that computer too: the main
+  device names it among the hubs first.
+- An admin action the group's rules refuse now says so ("The group does not allow this now."),
+  with the rule's words in the error details, instead of asking to pair the computer again.
+- The Aurora app shows again that the group removed this phone.
+- A phone shows a computer that a hub command made a hub as a hub, with **Stop being a hub**,
+  as the computers do, not only one the main device's hubs record names.
+- A remote paste the device refuses because it is locked, no one is at it, Enter is not allowed
+  or, on a Mac, the app may not press keys (Accessibility) now tells the sender what to do in
+  its language: the paste targets send the catalogue's word with the refusal.
+- Russian and Chinese: keys in a security chip are called hardware keys in the apps, `cbb` and the
+  guide, as the platforms' own words name them.
 - The Mac app checks the answer of sync, mute and unmute sent to another device, and says when
   the device refused it, instead of saying it was done.
 - The iPhone sheets for adding a device, recovery, invitations and pasting fill to their edges.

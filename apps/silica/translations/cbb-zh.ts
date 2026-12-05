@@ -18,6 +18,10 @@
         <source>There is nothing to send: no file could be read.</source>
         <translation>没有可发送的内容：无法读取任何文件。</translation>
     </message>
+    <message>
+        <source>This phone was removed from the group. It can join a group again.</source>
+        <translation>这部手机已从群组中移除。它可以再次加入群组。</translation>
+    </message>
 </context>
 <context>
     <name>ArrangePage</name>
@@ -412,6 +416,14 @@
         <translation>重命名</translation>
     </message>
     <message>
+        <source>Stop being a hub</source>
+        <translation>不再作为中心节点</translation>
+    </message>
+    <message>
+        <source>Stopping %1 being a hub</source>
+        <translation>%1 正在停止作为中心节点</translation>
+    </message>
+    <message>
         <source>Sync</source>
         <translation>同步</translation>
     </message>
@@ -426,6 +438,10 @@
     <message>
         <source>System version</source>
         <translation>系统版本</translation>
+    </message>
+    <message>
+        <source>The group then has no hub</source>
+        <translation>群组将没有中心节点</translation>
     </message>
     <message>
         <source>Type</source>
@@ -1842,7 +1858,7 @@
     </message>
     <message>
         <source>Proven hardware only</source>
-        <translation>仅限经验证的硬件</translation>
+        <translation>仅限经认证的硬件密钥</translation>
     </message>
     <message>
         <source>Puts the error itself under each error message</source>
@@ -2223,11 +2239,11 @@
     </message>
     <message>
         <source>Keys in hardware</source>
-        <translation>密钥在硬件中</translation>
+        <translation>硬件密钥</translation>
     </message>
     <message>
         <source>Keys in proven hardware</source>
-        <translation>密钥在经认证的硬件中</translation>
+        <translation>经认证的硬件密钥</translation>
     </message>
     <message>
         <source>Main device</source>

@@ -31,6 +31,8 @@ export const call: (request: string) => string;
 export const setAuth: (auth: (challenge: ArrayBuffer) => Promise<ArrayBuffer>) => void;
 export const keyEnsure: (which: Which) => Promise<string>;
 export const keyForget: () => Promise<string>;
+// Deletes the one key which: {"ok":{}} or an error.
+export const keyDrop: (which: Which) => Promise<string>;
 // The key that wraps the engine folder's local key, sealed in the file at
 // path by a HUKS key (keys.h, folderKey): {"ok":{"key"}} base64.
 export const folderKey: (path: string) => Promise<string>;

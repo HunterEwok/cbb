@@ -599,52 +599,6 @@
         }
       }
     },
-    "In this group the watch shows the devices only: its emergency actions come with CBB 0.7.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "في هذه المجموعة تعرض الساعة الأجهزة فقط: ستأتي إجراءاتها الطارئة مع CBB 0.7."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En este grupo el reloj solo muestra los dispositivos: sus acciones de emergencia llegarán con CBB 0.7."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "בקבוצה הזו השעון רק מציג את המכשירים: פעולות החירום שלו יגיעו עם CBB 0.7."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "इस समूह में घड़ी केवल डिवाइस दिखाती है: इसकी आपात कार्रवाइयाँ CBB 0.7 में आएँगी।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "В этой группе часы только показывают устройства: экстренные действия с часов появятся в CBB 0.7."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Katika kikundi hiki saa inaonyesha vifaa tu: vitendo vyake vya dharura vitakuja na CBB 0.7."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在这个群组中，手表只显示设备：它的紧急操作将在 CBB 0.7 中提供。"
-          }
-        }
-      }
-    },
     "It is no longer in the group.": {
       "localizations": {
         "ar": {
@@ -829,52 +783,6 @@
         }
       }
     },
-    "Make %@ an admin?": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "جعل %@ مشرفًا؟"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¿Hacer administrador a %@?"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "להפוך את %@ למנהל?"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ को एडमिन बनाएँ?"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Сделать %@ администратором?"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ufanye %@ kuwa msimamizi?"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "让 %@ 成为管理员？"
-          }
-        }
-      }
-    },
     "Make it a hub": {
       "localizations": {
         "ar": {
@@ -921,94 +829,94 @@
         }
       }
     },
-    "Make it an admin": {
+    "Mute": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "جعله مشرفًا"
+            "value": "كتم"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hacerlo administrador"
+            "value": "Silenciar"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הפיכה למנהל"
+            "value": "השתקה"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "इसे एडमिन बनाएँ"
+            "value": "म्यूट करें"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сделать администратором"
+            "value": "Заглушить"
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kifanye msimamizi"
+            "value": "Nyamazisha"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "设为管理员"
+            "value": "静音"
           }
         }
       }
     },
-    "OK": {
+    "Mute %@?": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "حسنًا"
+            "value": "كتم %@؟"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aceptar"
+            "value": "¿Silenciar %@?"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אישור"
+            "value": "להשתיק את %@?"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "ठीक है"
+            "value": "%@ को म्यूट करें?"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "OK"
+            "value": "Заглушить %@?"
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sawa"
+            "value": "Unyamazishe %@?"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "好"
+            "value": "将 %@ 静音？"
           }
         }
       }
@@ -1289,98 +1197,6 @@
         }
       }
     },
-    "Remove admin rights": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "إزالة صلاحيات المشرف"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quitar derechos de administrador"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הסרת הרשאות מנהל"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "एडमिन अधिकार हटाएँ"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Снять права администратора"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ondoa haki za msimamizi"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "移除管理员权限"
-          }
-        }
-      }
-    },
-    "Remove admin rights from %@?": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "إزالة صلاحيات المشرف من %@؟"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¿Quitar los derechos de administrador a %@?"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "להסיר את הרשאות המנהל מ-%@?"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ के एडमिन अधिकार हटाएँ?"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Снять права администратора с %@?"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uondoe haki za msimamizi za %@?"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "移除 %@ 的管理员权限？"
-          }
-        }
-      }
-    },
     "Remove from the group": {
       "localizations": {
         "ar": {
@@ -1469,52 +1285,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "在 %2$@ 上运行 %1$@？"
-          }
-        }
-      }
-    },
-    "Sign": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "توقيع"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Firmar"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "חתימה"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "हस्ताक्षर करें"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Подписать"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tia sahihi"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "签名"
           }
         }
       }
@@ -1841,48 +1611,48 @@
         }
       }
     },
-    "The iPhone does it with its own key.": {
+    "The watch did not sign: the iPhone asked for something else.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يفعلها الـ iPhone بمفتاحه الخاص."
+            "value": "لم تُوقِّع الساعة: طلب iPhone شيئًا آخر."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El iPhone lo hace con su propia clave."
+            "value": "El reloj no firmó: el iPhone pidió otra cosa."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ה-iPhone עושה זאת עם המפתח שלו."
+            "value": "השעון לא חתם: ה-iPhone ביקש משהו אחר."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "iPhone इसे अपनी कुंजी से करता है।"
+            "value": "घड़ी ने हस्ताक्षर नहीं किए: iPhone ने कुछ और माँगा।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "iPhone делает это своим ключом."
+            "value": "Часы не подписали: iPhone попросил о другом."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "iPhone hufanya hivyo kwa ufunguo wake yenyewe."
+            "value": "Saa haikutia sahihi: iPhone iliomba kitu kingine."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "iPhone 用它自己的密钥执行。"
+            "value": "手表未签名：iPhone 请求的是其他操作。"
           }
         }
       }
@@ -1929,52 +1699,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "这块手表是群组的管理员。"
-          }
-        }
-      }
-    },
-    "This watch signs it with its own key.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تُوقّعها هذه الساعة بمفتاحها الخاص."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Este reloj lo firma con su propia clave."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "השעון הזה חותם על כך במפתח שלו."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "यह घड़ी इसे अपनी कुंजी से हस्ताक्षरित करती है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Эти часы подписывают это своим ключом."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saa hii hutia sahihi kwa ufunguo wake yenyewe."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这块手表用它自己的密钥签名。"
           }
         }
       }

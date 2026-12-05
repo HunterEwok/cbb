@@ -441,6 +441,8 @@ final class CBBMacTests: XCTestCase {
         XCTAssertEqual(Injector.consent(at: file), Injector.PasteConsent())
         let none = Injector.PasteConsent()
         XCTAssertNotNil(Injector.consented(enter: true, typed: false, text: "a", consent: none))
+        // The sender says it in its language by the catalogue's word.
+        XCTAssertEqual(Injector.consented(enter: true, typed: false, text: "a", consent: none)?.why, "enter_off")
         XCTAssertNotNil(Injector.consented(enter: false, typed: true, text: "a\nrm -rf ~", consent: none))
         XCTAssertNil(Injector.consented(enter: false, typed: false, text: "a\nb", consent: none))
         XCTAssertNotNil(Injector.consented(enter: false, typed: false, text: "a", consent: nil))

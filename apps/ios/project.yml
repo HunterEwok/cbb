@@ -15,9 +15,12 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     # The Rust core the kit links (its CCbbCore module), one library for each SDK:
-    # sh ../../ffi/bind.sh ios CbbCore (not committed).
+    # sh ../../ffi/bind.sh ios CbbCore (not committed); the watch's, the core
+    # alone: sh ../../ffi/bind.sh watch CbbCore.
     "LIBRARY_SEARCH_PATHS[sdk=iphoneos*]": $(SRCROOT)/CbbCore/iphoneos
     "LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]": $(SRCROOT)/CbbCore/iphonesimulator
+    "LIBRARY_SEARCH_PATHS[sdk=watchos*]": $(SRCROOT)/CbbCore/watchos
+    "LIBRARY_SEARCH_PATHS[sdk=watchsimulator*]": $(SRCROOT)/CbbCore/watchsimulator
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_EMIT_LOC_STRINGS: YES
@@ -251,6 +254,15 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(CBB_BUNDLE_ID).watchkitapp
+        # The core alone, which reads what the watch signs (Watch/WatchCore.swift):
+        # the kit's C module, without the kit.
+        SWIFT_INCLUDE_PATHS: $(SRCROOT)/CBBKit/Sources/CCbbCore
+        OTHER_LDFLAGS: -lcbb_ffi
+        # Built beside the iPhone app, the watch takes every simulator
+        # processor, not only the one that runs; Xcode runs on Apple
+        # silicon alone, so its simulator is arm64, the one that
+        # `ffi/bind.sh watch-sim` builds.
+        EXCLUDED_ARCHS[sdk=watchsimulator*]: x86_64
         # Drawn by tools/icon.
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SWIFT_EMIT_LOC_STRINGS: YES

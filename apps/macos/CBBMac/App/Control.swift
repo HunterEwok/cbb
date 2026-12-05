@@ -27,6 +27,10 @@ enum Control {
         var method: String?
         var enter: Bool?
         var refused: Bool?
+        /// With refused, in an injected answer: the word of the catalogue
+        /// the refusal is (cbb_core::wire::why), which the sender says in
+        /// its language; nil when none fits.
+        var why: String?
         /// A watch request: the app pastes images, files and formatted
         /// text too. paste-media: the copy of a remote paste, and its
         /// answers' parts.
@@ -37,7 +41,7 @@ enum Control {
         var part: Part?
 
         enum CodingKeys: String, CodingKey {
-            case op, kind, len, error, detail, done, name, inject, seq, method, enter, refused
+            case op, kind, len, error, detail, done, name, inject, seq, method, enter, refused, why
             case images, files, html, value, part
             case pasteOnly = "paste_only"
         }

@@ -567,7 +567,7 @@ func (f *fakeTarget) Target() string { return f.name }
 func (f *fakeTarget) Inject(_ context.Context, text, method string, enter, secret bool) error {
 	switch {
 	case strings.Contains(text, "locked"):
-		return &Refusal{Reason: "the session is locked"}
+		return &Refusal{Reason: "the session is locked", Why: WhyLocked}
 	case strings.Contains(text, "broken"):
 		return errors.New("XTEST went away")
 	}
@@ -596,7 +596,7 @@ func TestTarget(t *testing.T) {
 		want         control.Header
 	}{
 		{"ls", "type", control.Header{}},
-		{"locked", "paste", control.Header{Error: "the session is locked", Refused: true}},
+		{"locked", "paste", control.Header{Error: "the session is locked", Refused: true, Why: WhyLocked}},
 		{"broken", "paste", control.Header{Error: "the tmux target could not paste", Detail: "XTEST went away"}},
 	} {
 		seq := uint64(i + 1)
@@ -608,7 +608,7 @@ func TestTarget(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if m.Op != control.OpInjected || m.Seq != seq || m.Error != tt.want.Error || m.Refused != tt.want.Refused || m.Detail != tt.want.Detail {
+		if m.Op != control.OpInjected || m.Seq != seq || m.Error != tt.want.Error || m.Refused != tt.want.Refused || m.Detail != tt.want.Detail || m.Why != tt.want.Why {
 			t.Errorf("%s: answered %+v", tt.text, m.Header)
 		}
 	}
@@ -707,7 +707,7 @@ func TestInjectNeedsTheUsersConsent(t *testing.T) {
 		method, text string
 		enter        bool
 	}{{"paste", "x", true}, {"type", "x", true}, {"type", "line\nrm -rf", false}, {"type", "line\r", false}} {
-		if ans := inject(c.method, c.text, c.enter, false); !ans.Refused || !strings.Contains(ans.Error, "-enter") {
+		if ans := inject(c.method, c.text, c.enter, false); !ans.Refused || !strings.Contains(ans.Error, "-enter") || ans.Why != WhyEnterOff {
 			t.Errorf("%s %q enter %v without consent: %+v", c.method, c.text, c.enter, ans.Header)
 		}
 	}

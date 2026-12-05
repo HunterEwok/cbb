@@ -72,6 +72,12 @@ typedef struct _cbb_api_v1_HostNewDeviceKeyResult {
 typedef struct _cbb_api_v1_HostGroupKey {
     /* 65-byte uncompressed SEC1 point; empty for none. */
     pb_bytes_array_t *key;
+    /* A phone's admin key, offered to the group's root while the phone may be
+ an admin and is none, so that the root can make it an admin (D-141).
+ The offer's proof is signed once a key: the key must sign then, else
+ the error admin/locked. A key the root took back answers
+ admin/taken_back, and the app makes a new one. */
+    bool offer;
 } cbb_api_v1_HostGroupKey;
 
 /* host.sign_digest */
@@ -520,7 +526,7 @@ extern "C" {
 #define cbb_api_v1_HostWaitResult_init_default   {0}
 #define cbb_api_v1_HostNewDeviceKey_init_default {0}
 #define cbb_api_v1_HostNewDeviceKeyResult_init_default {NULL, NULL}
-#define cbb_api_v1_HostGroupKey_init_default     {NULL}
+#define cbb_api_v1_HostGroupKey_init_default     {NULL, 0}
 #define cbb_api_v1_HostSignDigest_init_default   {NULL, NULL}
 #define cbb_api_v1_HostSignDigestResult_init_default {NULL}
 #define cbb_api_v1_HostQrRead_init_default       {NULL, 0, 0, 0}
@@ -590,7 +596,7 @@ extern "C" {
 #define cbb_api_v1_HostWaitResult_init_zero      {0}
 #define cbb_api_v1_HostNewDeviceKey_init_zero    {0}
 #define cbb_api_v1_HostNewDeviceKeyResult_init_zero {NULL, NULL}
-#define cbb_api_v1_HostGroupKey_init_zero        {NULL}
+#define cbb_api_v1_HostGroupKey_init_zero        {NULL, 0}
 #define cbb_api_v1_HostSignDigest_init_zero      {NULL, NULL}
 #define cbb_api_v1_HostSignDigestResult_init_zero {NULL}
 #define cbb_api_v1_HostQrRead_init_zero          {NULL, 0, 0, 0}
@@ -663,6 +669,7 @@ extern "C" {
 #define cbb_api_v1_HostNewDeviceKeyResult_pkcs8_tag 1
 #define cbb_api_v1_HostNewDeviceKeyResult_public_tag 2
 #define cbb_api_v1_HostGroupKey_key_tag          1
+#define cbb_api_v1_HostGroupKey_offer_tag        2
 #define cbb_api_v1_HostSignDigest_pkcs8_tag      1
 #define cbb_api_v1_HostSignDigest_digest_tag     2
 #define cbb_api_v1_HostSignDigestResult_sig_tag  1
@@ -862,7 +869,8 @@ X(a, POINTER,  SINGULAR, BYTES,    public,            2)
 #define cbb_api_v1_HostNewDeviceKeyResult_DEFAULT NULL
 
 #define cbb_api_v1_HostGroupKey_FIELDLIST(X, a) \
-X(a, POINTER,  SINGULAR, BYTES,    key,               1)
+X(a, POINTER,  SINGULAR, BYTES,    key,               1) \
+X(a, STATIC,   SINGULAR, BOOL,     offer,             2)
 #define cbb_api_v1_HostGroupKey_CALLBACK NULL
 #define cbb_api_v1_HostGroupKey_DEFAULT NULL
 

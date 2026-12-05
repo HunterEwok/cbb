@@ -6,7 +6,9 @@
 //! field 5): kept by device in `offered.json`, so that `cbb admin` makes a
 //! device an admin later by writing the key into its record. Only the
 //! root keeps them: a device another admin admitted pairs with the root to
-//! become an admin. Nothing of it is secret; it is the root's own state,
+//! become an admin, or offers one on its connection later
+//! (`mesh::admin_offer`) once the root took its key back, which forgets
+//! the old one. Nothing of it is secret; it is the root's own state,
 //! never sent.
 
 use std::collections::BTreeMap;
@@ -50,6 +52,17 @@ pub fn keep(dir: &Path, id: &str, point: &[u8]) -> Result<()> {
     files::write_atomic(&dir.join(FILE_NAME), &data, 0o600)
 }
 
+/// Forgets the key the device `id` offered: the root took it back, and
+/// the device offers a new one (`admin-offer`).
+pub fn forget(dir: &Path, id: &str) -> Result<()> {
+    let mut m = read(dir)?;
+    if m.remove(&id.to_ascii_lowercase()).is_none() {
+        return Ok(());
+    }
+    let data = serde_json::to_vec_pretty(&m).context(cbb_core::en!("cannot encode the offered admin keys"))?;
+    files::write_atomic(&dir.join(FILE_NAME), &data, 0o600)
+}
+
 /// The admin key point the device `id` offered, if it paired with this
 /// device offering one.
 pub fn get(dir: &Path, id: &str) -> Result<Option<Vec<u8>>> {
@@ -73,6 +86,9 @@ mod tests {
         assert_eq!(get(&dir, "ab").unwrap(), Some(vec![4, 1, 2]));
         keep(&dir, "ab", &[4, 3]).unwrap();
         assert_eq!(get(&dir, "AB").unwrap(), Some(vec![4, 3]));
+        forget(&dir, "AB").unwrap();
+        assert_eq!(get(&dir, "ab").unwrap(), None);
+        forget(&dir, "ab").unwrap();
         std::fs::write(dir.join(FILE_NAME), b"{").unwrap();
         assert!(get(&dir, "ab").is_err());
         let _ = std::fs::remove_dir_all(&dir);

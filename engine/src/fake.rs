@@ -92,6 +92,7 @@ enum Kind {
     Invite,
     CreateGroup,
     ChangeRoot,
+    WatchSign,
 }
 
 struct State {
@@ -441,6 +442,8 @@ fn finish(st: &mut State, kind: Kind) {
             st.devices[me].admin = false;
             st.root_generation += 1;
         }
+        // The fake keeps no records: what the watch signed changes nothing.
+        Kind::WatchSign => {}
     }
 }
 
@@ -557,6 +560,14 @@ fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>
         K::AdmitRequest(_) => {
             return Err(error::unavailable("process admit_request: join requests come with the cpb core"));
         }
+        K::WatchSign(w) => {
+            st.in_group()?;
+            let need = Ps::NeedSignature(s::NeedSignature {
+                watch: w.watch.clone(),
+                message: b"cbb record v3\0fake".to_vec(),
+            });
+            (Kind::WatchSign, vec![waits(need), step(Ps::Done(s::Done::default()))])
+        }
     })
 }
 
@@ -594,6 +605,7 @@ impl Fake {
                     | (Ps::ShowRecovery(_), A::Saved(true) | A::Card(_) | A::Skip(true))
                     | (Ps::NeedKey(_), A::Sheet(_) | A::Card(_))
                     | (Ps::Preview(_), A::LeaveOut(_) | A::Confirm(true))
+                    | (Ps::NeedSignature(_), A::Signature(_))
             );
             if !fits || !p.waits {
                 return Err(error::refused("process/answer", "This step does not take that answer."));

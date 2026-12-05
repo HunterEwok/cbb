@@ -106,6 +106,14 @@ struct StartView: View {
                 .buttonStyle(GlassButtonStyle())
             Button { invited = true } label: { Text("Join with an invitation") }
                 .buttonStyle(GlassButtonStyle())
+            // Why the phone is here again, as when the group removed it.
+            if let message = model.message {
+                Text(message)
+                    .font(.footnote)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(palette.textDim)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 }

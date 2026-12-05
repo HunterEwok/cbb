@@ -692,12 +692,14 @@ jobs:
       - name: the phone core, the iPhone's libraries with the latest Rust
         # The apps' jobs build them with the Rust of rust-toolchain.toml;
         # this follows the latest, which RUSTUP_TOOLCHAIN puts over the pin.
+        # The watch's, from source, take the nightly bind.sh pins.
         if: env.RUST == 'true'
         env:
           RUSTUP_TOOLCHAIN: stable
         run: |
           rustup toolchain install stable --profile minimal
           sh ffi/bind.sh ios "$RUNNER_TEMP/phonecore"
+          sh ffi/bind.sh watch "$RUNNER_TEMP/phonecore"
           find "$RUNNER_TEMP/phonecore" -maxdepth 3 | sort
 
   mips:
@@ -1863,9 +1865,11 @@ jobs:
           xcrun simctl boot "$device" || true
       - name: build the Rust core, which the kit links
         # Only the simulator's library for this Mac's processor, which is all
-        # the tests link; the phone core job builds every library of the
-        # three targets.
-        run: sh ffi/bind.sh ios-sim apps/ios/CbbCore
+        # the tests link, and the watch's, which the app's build links; the
+        # phone core jobs build every library of every target.
+        run: |
+          sh ffi/bind.sh ios-sim apps/ios/CbbCore
+          sh ffi/bind.sh watch-sim apps/ios/CbbCore
       - name: the Rust build into this pull request's cache
         uses: ./.github/actions/rust-cache # zizmor: ignore[self-repository]
         with:

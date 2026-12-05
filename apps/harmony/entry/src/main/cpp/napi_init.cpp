@@ -433,6 +433,18 @@ napi_value keyForget(napi_env env, napi_callback_info)
     });
 }
 
+// keyDrop(which: "member" | "admin"): Promise<string>, {"ok":{}} or an
+// error: the one key gone (keys::drop).
+napi_value keyDrop(napi_env env, napi_callback_info info)
+{
+    Args a(env, info);
+    const keys::Which which = whichOf(env, a.v[0]);
+    return laterString(env, [which]() {
+        keys::Failure f;
+        return keys::drop(which, &f) ? std::string("{\"ok\":{}}") : errorAnswer(f);
+    });
+}
+
 // setCard(fn: (apdu: ArrayBuffer) => Promise<ArrayBuffer>, bulk?: boolean):
 // void, the YubiKey that the engine speaks to; bulk when fn moves the bytes
 // of its CCID interface on USB.
@@ -665,6 +677,7 @@ napi_value init(napi_env env, napi_value exports)
         {"setAuth", nullptr, setAuth, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"keyEnsure", nullptr, keyEnsure, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"keyForget", nullptr, keyForget, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"keyDrop", nullptr, keyDrop, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"folderKey", nullptr, folderKey, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"setCard", nullptr, setCard, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"qrRead", nullptr, qrRead, nullptr, nullptr, nullptr, napi_default, nullptr},

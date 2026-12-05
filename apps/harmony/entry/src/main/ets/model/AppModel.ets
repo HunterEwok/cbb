@@ -386,6 +386,10 @@ export class AppModel {
       case 'hub':
         request = { awayServe: { device: id, on: true } };
         break;
+      case 'hub_off':
+        // The person saw whether the group keeps another hub.
+        request = { awayServe: { device: id, on: false, force: true } };
+        break;
       case 'mute':
         request = { commandSend: { device: id, mute: { forMs: forMs } } };
         break;

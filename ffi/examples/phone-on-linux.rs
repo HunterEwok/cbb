@@ -38,9 +38,11 @@
 //! ANSWER <yes|no> <fingerprint>" answers about the joining device with that
 //! fingerprint. "WATCH ADD <name>"
 //! adds a watch as the root does (add_watch), answered "WATCH ADDED <answer
-//! as JSON>", and "WATCH <request as JSON>" asks for an action from the
-//! wrist (cbb_member_manage_watch), answered "WATCH SAW <what the watch was
-//! shown>" and "WATCHED <answer as JSON>". -keys N gives a second phone
+//! as JSON>", "WATCH ADMIN" makes it an admin with the key it offered,
+//! answered "WATCH ADMINED <answer as JSON>", and "WATCH <request as JSON>"
+//! asks for an action from the wrist (cbb_member_manage_watch), answered
+//! "WATCH SAW <what the watch was shown, label and type>" and "WATCHED
+//! <answer as JSON>". -keys N gives a second phone
 //! keys of its own.
 //!
 //! With -card FILE a YubiKey kept in FILE stands for the one the app reads
@@ -261,8 +263,8 @@ fn serve(key: &SigningKey, req: &str, admin: Option<(&SigningKey, &str)>, window
             let r: serde_json::Value = serde_json::from_str(req).unwrap_or_default();
             println!("PIV {}", card::piv(&r));
         } else if let Some(name) = line.strip_prefix("WATCH ADD ") {
-            // The root makes its watch an admin with the key the watch made
-            // (add_watch); the watch keeps its device ID and admin CA.
+            // The root adds its watch, which offers the key it made
+            // (add_watch); the watch keeps its device ID.
             match admin {
                 Some((k, public)) => {
                     let req = serde_json::json!({
@@ -275,6 +277,15 @@ fn serve(key: &SigningKey, req: &str, admin: Option<(&SigningKey, &str)>, window
                     println!("WATCH ADDED {got}");
                 }
                 None => println!("WATCH ADDED {{\"error\":{{\"message\":\"this phone is not an admin\"}}}}"),
+            }
+        } else if line == "WATCH ADMIN" {
+            // The root makes the watch an admin with the key it offered.
+            match admin {
+                Some((k, public)) => {
+                    let req = serde_json::json!({ "action": "make_admin", "device": watch::device() }).to_string();
+                    println!("WATCH ADMINED {}", manage(m, k, public, &req));
+                }
+                None => println!("WATCH ADMINED {{\"error\":{{\"message\":\"this phone is not an admin\"}}}}"),
             }
         } else if let Some(req) = line.strip_prefix("WATCH ") {
             // What the watch asked from the wrist, signed on the watch
@@ -932,12 +943,14 @@ mod watch {
         }
     }
 
-    /// Adds the watch's own fields to a request from the wrist.
+    /// The watch's device ID, as the phone added it.
+    pub fn device() -> serde_json::Value {
+        ADMITTED.lock().unwrap().clone().unwrap_or_default()["device"].clone()
+    }
+
+    /// Adds the watch's key, which signs, to a request from the wrist.
     pub fn fill(r: &mut serde_json::Value) {
         use base64::Engine as _;
-        let a = ADMITTED.lock().unwrap().clone().unwrap_or_default();
-        r["watch"] = a["device"].clone();
-        r["admin_ca"] = a["admin_ca"].clone();
         r["public"] = base64::engine::general_purpose::STANDARD.encode(point()).into();
     }
 
@@ -956,11 +969,19 @@ mod watch {
         sig: *mut u8,
         sig_len: *mut usize,
     ) -> i32 {
+        use base64::Engine as _;
         // SAFETY: body is len readable bytes, as cbb_core.h says.
         let body = unsafe { std::slice::from_raw_parts(body, len) };
-        let v: serde_json::Value = serde_json::from_slice(body).unwrap_or_default();
-        let kind = v["type"].as_str().or(v["command"]["action"].as_str()).unwrap_or("?");
-        SEEN.lock().unwrap().push(kind.to_string());
+        // The watch reads what it signs through the core, as the watch
+        // apps do (describe_signed), and signs nothing it cannot read.
+        let req = serde_json::json!({
+            "abi": 1, "op": "describe_signed",
+            "args": { "message": base64::engine::general_purpose::STANDARD.encode(body) },
+        });
+        let v: serde_json::Value =
+            serde_json::from_slice(&cbb_core::api::call(req.to_string().as_bytes())).unwrap_or_default();
+        let Some(kind) = v["ok"]["type"].as_str() else { return 1 };
+        SEEN.lock().unwrap().push(format!("{} {kind}", v["ok"]["label"].as_str().unwrap_or("?")));
         if !ctx.is_null() {
             return 1;
         }

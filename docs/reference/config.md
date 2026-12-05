@@ -177,6 +177,7 @@ These variables do not affect standard installations. See
 | `CBB_UPDATE_VECTORS` | `cbb-core` keyboard and push tests | `1` regenerates keyboard layout test vectors (`cargo test -p cbb-core keyboard`). |
 | `CBB_VERDICTS` | Cross-implementation verdict tests | Path to a `tools/difffuzz gen` corpus ([Differential fuzzing](../differential.md)). |
 | `CBB_VERDICTS_OUT` | Cross-implementation verdict tests | Output file path for verdict results (one line per case). |
+| `CBB_WATCH_TOOLCHAIN` | `ffi/bind.sh watch`, `watch-sim` | Rust toolchain that builds the Apple Watch's core from source (the nightly the script pins by default; watchOS is a tier 3 target). |
 | `CBB_WEEKLY_SCENARIO` | `tools/bench/weekly.sh` | Restricts the weekly fleet bench run to specified `-scenario` names. |
 | `CBB_WRITE_BOUNDS` | `cbb-core` tests | Any non-empty value regenerates `testdata/format/bounds.json` and the bounds table in `docs/protocol.md` from `core/src/bounds.rs`. |
 | `CBB_WRITE_MUTANTS` | `cbb-core` tests | `1` regenerates `testdata/format/wave4-mutants.json` from current reader outputs. |

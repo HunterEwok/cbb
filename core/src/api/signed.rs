@@ -207,11 +207,98 @@ fn release_named(a: NamedArgs) -> core::result::Result<Vec<u8>, Refusal> {
     Ok(json(Value::Object(m)))
 }
 
+/// The arguments of `describe_signed`.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DescribeArgs {
+    #[serde(with = "b64")]
+    message: Vec<u8>,
+    /// The watch's own key, the SEC1 point: the answer's `by_key` says
+    /// whether the message names it as the signer.
+    #[serde(default, with = "b64::opt")]
+    key: Option<Vec<u8>>,
+}
+
+/// What a signed message says, for a watch that reads it before its key
+/// signs (D-140; docs/core-api.md, "Signed bodies"): only a record's or a
+/// command's message, `label ‖ 0x00 ‖ body`; anything else is refused, so
+/// the watch signs nothing it cannot read.
+fn describe_signed(a: DescribeArgs) -> core::result::Result<Vec<u8>, Refusal> {
+    use crate::bytes::hex;
+    use crate::format::sig::{LABEL_COMMAND, LABEL_RECORD};
+    use crate::records::body::{Body, Kind, ROLE_LEAF, ROLE_MEMBER, ROLE_PHONE, ROLE_WATCH};
+    let bad =
+        |what: &str| refuse(Code::Request, Error::msg(alloc::format!("The message is no {what} this version reads.")));
+    let mut parts = a.message.splitn(2, |b| *b == 0);
+    let (Some(label), Some(body)) = (parts.next(), parts.next()) else {
+        return Err(bad("signed message"));
+    };
+    let v = crate::format::cbor::decode(body).map_err(|_| bad("signed message"))?;
+    let mut m = Map::new();
+    let s = |t: &str| Value::String(t.into());
+    let list = |ids: &mut dyn Iterator<Item = String>| Value::Array(ids.map(Value::String).collect());
+    if label == LABEL_RECORD.as_bytes() {
+        let b = Body::from_value(&v).map_err(|_| bad("record"))?;
+        m.insert("label".into(), s("record"));
+        m.insert("group".into(), s(&hex(&b.group.0)));
+        m.insert("signer".into(), s(&hex(&b.signer.0)));
+        m.insert("seq".into(), Value::from(b.seq));
+        m.insert("type".into(), s(crate::records::body::type_name(b.kind.type_number())));
+        match &b.kind {
+            Kind::Device(d) => {
+                m.insert("device".into(), s(&hex(&d.key.device_id().0)));
+                m.insert("name".into(), s(&d.name));
+                let role = match d.role {
+                    ROLE_MEMBER => "member",
+                    ROLE_PHONE => "phone",
+                    ROLE_WATCH => "watch",
+                    ROLE_LEAF => "leaf",
+                    _ => "unknown",
+                };
+                m.insert("role".into(), s(role));
+                m.insert("admin".into(), d.admin.as_ref().map_or(Value::Null, |k| s(&hex(&k.hash().0))));
+                m.insert("powers".into(), Value::from(d.powers));
+                m.insert("commands".into(), Value::from(d.commands));
+            }
+            Kind::Revoke(r) | Kind::Freeze(r) => {
+                m.insert("keys".into(), list(&mut r.keys.iter().map(|k| hex(&k.0))));
+            }
+            Kind::Thaw { ids, .. } | Kind::Resolve(ids) => {
+                m.insert("records".into(), list(&mut ids.iter().map(|i| hex(&i.0))));
+            }
+            Kind::Hubs { hubs, .. } => {
+                m.insert("devices".into(), list(&mut hubs.iter().map(|d| hex(&d.0))));
+            }
+            _ => {}
+        }
+    } else if label == LABEL_COMMAND.as_bytes() {
+        let get = |f: u16| v.as_map().and_then(|m| m.iter().find(|(k, _)| *k == f)).map(|(_, v)| v);
+        let bytes = |f: u16, n: usize| get(f).and_then(|v| v.as_bytes()).filter(|b| b.len() == n).map(hex);
+        let kind = get(1).and_then(|v| v.as_uint()).ok_or_else(|| bad("command"))?;
+        let name = crate::commands::name(kind).ok_or_else(|| bad("command"))?;
+        m.insert("label".into(), s("command"));
+        m.insert("type".into(), s(name));
+        m.insert("group".into(), s(&bytes(2, 16).ok_or_else(|| bad("command"))?));
+        m.insert("signer".into(), s(&bytes(3, 32).ok_or_else(|| bad("command"))?));
+        m.insert("device".into(), s(&bytes(10, 16).ok_or_else(|| bad("command"))?));
+        m.insert("sealed".into(), Value::Bool(get(15).is_some()));
+    } else {
+        return Err(bad("record or command"));
+    }
+    if let Some(k) = a.key {
+        let mine = hex(&crate::records::key::Key::es256(k).hash().0);
+        let by = m.get("signer").and_then(Value::as_str) == Some(mine.as_str());
+        m.insert("by_key".into(), Value::Bool(by));
+    }
+    Ok(json(Value::Object(m)))
+}
+
 /// Runs a call over a signed body; None for an op that is not one.
 pub(super) fn dispatch(op: &str, args: &Value) -> Option<core::result::Result<Vec<u8>, Refusal>> {
     Some(match op {
         "parse_body" => serde_json::from_value(args.clone()).map_err(bad_args).and_then(parse_body),
         "release_named" => serde_json::from_value(args.clone()).map_err(bad_args).and_then(release_named),
+        "describe_signed" => serde_json::from_value(args.clone()).map_err(bad_args).and_then(describe_signed),
         "release_check" | "release_check_status" | "release_check_entries" => {
             serde_json::from_value(args.clone()).map_err(bad_args).and_then(|a| release_check(op, a))
         }
@@ -449,6 +536,66 @@ mod tests {
         assert_eq!(KINDS.len(), 8);
         for kind in KINDS {
             assert_eq!(ask(kind, b"{}")["error"]["name"], "signed", "{kind}");
+        }
+    }
+
+    /// describe_signed reads what a record's and a command's message
+    /// say, and refuses any other message, so a watch signs only what it
+    /// can read (D-140).
+    #[test]
+    fn describe_signed_reads_records_and_commands() {
+        use crate::format::sig;
+        use crate::records::body::{Body, Device, Kind, ROLE_WATCH};
+        use crate::records::key::{DeviceId, Key, KeyHash};
+        let describe = |m: &[u8]| -> Value {
+            let req = format!(r#"{{"abi":1,"op":"describe_signed","args":{{"message":"{}"}}}}"#, STANDARD.encode(m));
+            let mut v: Value = serde_json::from_slice(&call(req.as_bytes())).unwrap();
+            v.get_mut("ok").map(Value::take).unwrap_or(v)
+        };
+        let mut d = Device::new(Key::es256(vec![4; 65]), "Wrist", ROLE_WATCH);
+        d.admin = Some(Key::es256(vec![5; 65]));
+        let body = Body {
+            group: DeviceId([1; 16]),
+            signer: KeyHash([2; 32]),
+            seq: 3,
+            prev: Some(crate::records::RecordId([9; 32])),
+            time_ms: 0,
+            kind: Kind::device(d.clone()),
+            held: false,
+        };
+        let v = describe(&sig::message(sig::LABEL_RECORD, &body.encode()));
+        assert_eq!(v["type"], "device", "{v}");
+        assert_eq!(v["label"], "record");
+        assert_eq!(v["name"], "Wrist");
+        assert_eq!(v["role"], "watch");
+        assert_eq!(v["device"], crate::bytes::hex(&d.key.device_id().0));
+        assert_eq!(v["admin"], crate::bytes::hex(&Key::es256(vec![5; 65]).hash().0));
+        assert!(v.get("by_key").is_none(), "{v}");
+        // With the watch's key, whether the message names it as the signer.
+        let by = |m: &[u8], key: &[u8]| -> Value {
+            let req = format!(
+                r#"{{"abi":1,"op":"describe_signed","args":{{"message":"{}","key":"{}"}}}}"#,
+                STANDARD.encode(m),
+                STANDARD.encode(key)
+            );
+            serde_json::from_slice::<Value>(&call(req.as_bytes())).unwrap()["ok"]["by_key"].clone()
+        };
+        let mut mine = body.clone();
+        mine.signer = Key::es256(vec![5; 65]).hash();
+        assert_eq!(by(&sig::message(sig::LABEL_RECORD, &mine.encode()), &[5; 65]), true);
+        assert_eq!(by(&sig::message(sig::LABEL_RECORD, &body.encode()), &[5; 65]), false);
+        let cmd = crate::format::cbor::Value::Map(vec![
+            (1, crate::format::cbor::Value::Uint(crate::records::body::COMMAND_MUTE)),
+            (2, crate::format::cbor::Value::Bytes(&[1; 16])),
+            (3, crate::format::cbor::Value::Bytes(&[2; 32])),
+            (10, crate::format::cbor::Value::Bytes(&[7; 16])),
+        ])
+        .encode();
+        let v = describe(&sig::message(sig::LABEL_COMMAND, &cmd));
+        assert_eq!((v["label"].as_str(), v["type"].as_str()), (Some("command"), Some("mute")), "{v}");
+        assert_eq!(v["device"], crate::bytes::hex(&[7; 16]));
+        for other in [sig::message(sig::LABEL_COPY, &cmd), b"no zero".to_vec(), sig::message(sig::LABEL_RECORD, b"x")] {
+            assert!(describe(&other)["error"].is_object(), "{other:?}");
         }
     }
 }

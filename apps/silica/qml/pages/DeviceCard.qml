@@ -86,9 +86,20 @@ Item {
                                            function() { app.manage("thaw", page.device.id) })
             }
             MenuItem {
+                // What the engine says this phone may do (Device.actions);
+                // the app warns when the group keeps no other hub.
+                visible: page.acts && (page.device.may || []).indexOf("stop_hub") >= 0
+                text: qsTr("Stop being a hub")
+                onClicked: remorse.execute(app.member.devices.some(function(x) { return x.id !== page.device.id && x.hub_rank > 0 })
+                                           ? qsTr("Stopping %1 being a hub").arg(Devices.name(page.device))
+                                           : qsTr("The group then has no hub"),
+                                           function() { app.manage("hub_off", page.device.id) })
+            }
+            MenuItem {
                 // A hub is a computer, a router or a board, never a phone
-                // (D-134): an admin phone makes an admin computer one.
-                visible: page.acts && page.device.role === "member" && page.device.admin && !page.device.frozen
+                // (D-134): what the engine says this phone may do; the root
+                // also names a computer with the cap hub among the hubs.
+                visible: page.acts && (page.device.may || []).indexOf("make_hub") >= 0
                 text: qsTr("Make it a hub")
                 onClicked: remorse.execute(qsTr("Making %1 a hub").arg(Devices.name(page.device)),
                                            function() { app.manage("hub", page.device.id) })

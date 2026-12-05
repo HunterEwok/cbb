@@ -28,6 +28,18 @@ type granted interface {
 	withGrant(grant string) keyboard
 }
 
+// lockRefusal is the refusal for why, the reason the session takes no
+// paste now: locked, which the sender says in its language, unless nothing
+// tells whether the session is locked, which no word of the catalogue
+// names.
+func lockRefusal(why string) *connector.Refusal {
+	r := &connector.Refusal{Reason: why}
+	if why != lockcheck.Unknown {
+		r.Why = connector.WhyLocked
+	}
+	return r
+}
+
 // keysInject pastes through the clipboard and kb, on GNOME and KDE and
 // where the user installed the uinput helper.
 func keysInject(ctx context.Context, kb keyboard, b connector.PasteBoard, text, method string, enter, secret bool) error {
@@ -39,7 +51,7 @@ func keysInject(ctx context.Context, kb keyboard, b connector.PasteBoard, text, 
 		return &connector.Refusal{Reason: fmt.Sprintf("this desktop pastes, not %q", method)}
 	}
 	if why := lockcheck.Reason(connector.NoLockCheck(ctx)); why != "" {
-		return &connector.Refusal{Reason: why}
+		return lockRefusal(why)
 	}
 	if k, ok := kb.(granted); ok {
 		kb = k.withGrant(connector.KeysGrant(ctx))
@@ -58,7 +70,7 @@ func keysInject(ctx context.Context, kb keyboard, b connector.PasteBoard, text, 
 // write puts them in, kb presses Shift+Insert, then Enter if enter is set.
 func keysInjectMedia(ctx context.Context, kb keyboard, write func() error, enter bool) error {
 	if why := lockcheck.Reason(connector.NoLockCheck(ctx)); why != "" {
-		return &connector.Refusal{Reason: why}
+		return lockRefusal(why)
 	}
 	if k, ok := kb.(granted); ok {
 		kb = k.withGrant(connector.KeysGrant(ctx))

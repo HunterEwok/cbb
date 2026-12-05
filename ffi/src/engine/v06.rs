@@ -291,13 +291,46 @@ impl Inner {
         json_answer(&m.call(json!({ "op": op, "args": args }).to_string().as_bytes()), kind)
     }
 
-    /// A signed change or command of cbb_member_manage, with the group key.
+    /// A signed change or command of cbb_member_manage, with the group key,
+    /// or with the watch's key when this thread runs a watch's operation
+    /// (process watch_sign).
     fn manage(&self, action: &str, mut args: Value, kind: Kind) -> Result<Value, api::Error> {
         let m = self.member()?;
+        if let Some(watch) = process::watch_key() {
+            put(&mut args, "action", json!(action));
+            put(&mut args, "public", json!(b64::encode(&cbb_core::identity::ExternalKey::public(&*watch))));
+            return json_answer(&m.manage_by(args.to_string().as_bytes(), &*watch), kind).map_err(group_refused);
+        }
         let key = self.group_key().ok_or_else(error::not_admin)?;
         put(&mut args, "action", json!(action));
         put(&mut args, "public", json!(b64::encode(&key.key)));
         json_answer(&m.manage(args.to_string().as_bytes(), sign_with, key as *const KeyCtx as usize), kind)
+            .map_err(group_refused)
+    }
+
+    /// Offers the group's root the admin key the app handed over, when
+    /// this phone may be an admin and is none (D-141): the proof is signed
+    /// once a key, which needs the key unlocked then. Nothing without a
+    /// key or a running member.
+    pub(super) fn offer_admin(&self) -> Result<(), api::Error> {
+        let (Some(key), Ok(m)) = (self.group_key(), self.member()) else { return Ok(()) };
+        let args = json!({ "action": "offer_admin", "public": b64::encode(&key.key) });
+        let ans = json_answer(
+            &m.manage(args.to_string().as_bytes(), sign_with, key as *const KeyCtx as usize),
+            Kind::Refused,
+        );
+        match ans {
+            Ok(_) => Ok(()),
+            Err(e) if e.message.contains(crate::member::live::ADMIN_TAKEN_BACK) => {
+                Err(error::refused("admin/taken_back", "The group's root took this admin key back."))
+            }
+            Err(e) if e.message.contains("did not sign") => Err(api::Error {
+                code: "admin/locked".into(),
+                message: "The admin key signs its offer only once the person unlocks it.".into(),
+                ..e
+            }),
+            Err(e) => Err(api::Error { code: "admin/not_offered".into(), ..e }),
+        }
     }
 
     /// A step of cbb_member_manage that signs nothing.
@@ -847,7 +880,18 @@ impl V06 {
             }
             Op::AwayServe(a) => {
                 if !a.on {
-                    return Err(error::unavailable("ending another device's hub from a phone with the core 0.6"));
+                    // The hub command off; the app warned first when the
+                    // group has no other hub (the Mac app does the same).
+                    let r = s.manage("hub_off", json!({ "device": hex(&a.device) }), Kind::Failed)?;
+                    if r.at("status").as_str() != Some("done") {
+                        let reason = r.at("reason").as_str().unwrap_or_default();
+                        let why = r.at("why").as_str().filter(|w| cbb_core::wire::why::ALL.contains(w));
+                        if let (Some("refused"), Some(why)) = (r.at("status").as_str(), why) {
+                            return Err(error::command_refused(why, reason));
+                        }
+                        return Err(error::failed("commands/not_done", "The device is still a hub.").details(reason));
+                    }
+                    return Ok(R::Done(api::Done {}));
                 }
                 let mut args = json!({ "device": hex(&a.device) });
                 if !a.forwarder.is_empty() {
@@ -929,6 +973,9 @@ impl V06 {
                     return Err(error::refused("api/args", "A group key is a 65-byte point."));
                 }
                 *lock(&s.group) = (!k.key.is_empty()).then(|| key_ctx(s.host, &k.key));
+                if k.offer && !k.key.is_empty() {
+                    s.offer_admin()?;
+                }
                 R::Done(api::Done {})
             }
             Op::HostAttestEvidence(e) => {
@@ -1206,3 +1253,11 @@ fn release_check(
 
 #[cfg(test)]
 mod tests;
+
+/// A change of the group that the group's rules refused on this device (an
+/// admin action the records do not allow now): `group/refused`, so that
+/// the apps say so instead of what a refused pairing means; the core's
+/// words stay in the message and details.
+fn group_refused(e: api::Error) -> api::Error {
+    if e.code == "core/refused" { api::Error { code: "group/refused".into(), ..e } } else { e }
+}

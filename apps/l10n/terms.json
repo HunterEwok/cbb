@@ -142,15 +142,16 @@
     },
     {
       "concept": "hardware",
-      "note": "Keys made in a security chip or a TPM.",
+      "note": "Keys made in a security chip or a TPM: in Russian the adjective, as Android and Microsoft say it («аппаратные ключи»); a key in a file is on the device too, so «в устройстве» does not set them apart.",
       "langs": {
         "en": {
           "use": "hardware"
         },
         "ru": {
-          "use": "оборудование",
+          "use": "аппаратный",
           "avoid": [
-            "\\bжелез(?:о|а|у|ом|е|ный|ная|ное|ные|ного|ных)\\b"
+            "\\bжелез(?:о|а|у|ом|е|ный|ная|ное|ные|ного|ных)\\b",
+            "\\bоборудовани(?:е|я|ю|ем|и)\\b"
           ]
         }
       }

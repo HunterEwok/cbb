@@ -120,6 +120,7 @@
     <string name="error_details_switch">Onyesha maelezo ya hitilafu</string>
     <string name="error_file_key">Kompyuta hii huweka funguo zake kwenye faili. Ifanye msimamizi kwanza kwenye ukurasa wake, unaoonya maana yake.</string>
     <string name="error_generic">Hitilafu imetokea. Jaribu tena.</string>
+    <string name="error_group_refused">Kikundi hakiruhusu hili sasa.</string>
     <string name="error_hub_unreachable">Kitovu cha kikundi hakikujibu. Hakikisha mwaliko bado ni halali na kitovu kimewashwa, kisha jaribu tena.</string>
     <string name="error_image_too_large">Picha hii ni kubwa kuliko MB 100, kwa hivyo inabaki kwenye kompyuta.</string>
     <string name="error_image_unavailable">Haikuweza kupata picha kutoka kwa kompyuta. Inakili huko tena, kisha ujaribu tena.</string>
@@ -144,6 +145,7 @@
     <string name="error_timed_out">Hakuna simu iliyochanganua msimbo ndani ya dakika tano. Jaribu tena.</string>
     <string name="error_too_many_codes">Misimbo mingi mno isiyo sahihi. Jaribu tena kwa msimbo mpya.</string>
     <string name="error_two_windows">Vifaa viwili vya kikundi chako vinaonyesha tarakimu sita kwa wakati mmoja. Funga Ongeza kifaa kwenye kimoja wapo, kisha ujaribu tena.</string>
+    <string name="error_unavailable_here">Simu hii bado haiwezi kufanya hivi.</string>
     <string name="error_unreachable">Haikuweza kufikia kompyuta. Je, iko kwenye mtandao mmoja na simu hii, na ngome yake inaruhusu CBB?</string>
     <string name="error_wrong_code">Msimbo haukulingana. Endesha cbb pair kwenye kompyuta tena na uchanganue msimbo mpya.</string>
     <string name="error_yubikey">YubiKey haikujibu kama ilivyotarajiwa. Ishikilie bila kusogea dhidi ya simu na ujaribu tena.</string>
@@ -394,12 +396,14 @@
     <string name="reason_make_admin">Fanya kifaa kuwa msimamizi</string>
     <string name="reason_make_hub">Fanya kompyuta kuwa kitovu</string>
     <string name="reason_mute">Nyamazisha kifaa</string>
+    <string name="reason_offer_admin">Ruhusu simu hii kufanywa msimamizi</string>
     <string name="reason_paste">Bandika kwenye kifaa</string>
     <string name="reason_period">Fanya upya funguo za kikundi za kusawazisha ukiwa mbali na nyumbani</string>
     <string name="reason_relay">Weka relei ya kikundi</string>
     <string name="reason_remove">Ondoa kifaa kwenye kikundi chako</string>
     <string name="reason_rename">Badilisha jina la kifaa</string>
     <string name="reason_set_mode">Badilisha hali ya usawazishaji ya kompyuta</string>
+    <string name="reason_stop_hub">Kompyuta iache kuwa kitovu</string>
     <string name="reason_ttl">Badilisha muda wa nakala na siri</string>
     <string name="reason_unfreeze">Yeyusha kompyuta ya msimamizi</string>
     <string name="reason_unmute">Ondoa unyamazishaji wa kifaa</string>
@@ -464,6 +468,7 @@
     <string name="remove_body">Hakitasawazisha tena na vifaa vyako. Ili kukiongeza tena, changanua msimbo wake wa QR tena.</string>
     <string name="remove_title">Uondoe %1$s?</string>
     <string name="removed">Kimeondolewa. Vifaa vingine vinakikataa kuanzia sasa.</string>
+    <string name="removed_self_left">Simu hii imeondolewa kwenye kikundi. Inaweza kujiunga na kikundi tena.</string>
     <string name="removed_self_text">Vifaa vya kikundi vinakikataa sasa. Ondoka kwenye kikundi ili kufuta funguo zake hapa; kisha kinaweza kujiunga na kikundi tena.</string>
     <string name="removed_self_title">Simu hii imeondolewa kwenye kikundi</string>
     <string name="rename">Badilisha jina</string>
@@ -508,6 +513,11 @@
     <string name="signature_n">Sahihi %1$d</string>
     <string name="signature_of">Sahihi %1$d kati ya %2$d</string>
     <string name="source">Msimbo chanzo na leseni (AGPL-3.0)</string>
+    <string name="stop_hub">Acha kuwa kitovu</string>
+    <string name="stop_hub_body">Kisha vifaa vyako vilivyo mbali na nyumbani hupitia kitovu kinachofuata cha kikundi, kama kipo.</string>
+    <string name="stop_hub_last_body">Kikundi hakina kitovu kingine: vifaa vyako vilivyo mbali na nyumbani vinaacha kusawazisha hadi kifaa kiwe kitovu tena. Ili viendelee kusawazisha, fanya kompyuta nyingine kuwa kitovu kwanza.</string>
+    <string name="stop_hub_title">%1$s kiache kuwa kitovu?</string>
+    <string name="stopped_hub">Si kitovu tena.</string>
     <string name="swapped">Imetumwa.</string>
     <string name="sync">Sawazisha</string>
     <string name="sync_off">Usawazishaji umezimwa</string>

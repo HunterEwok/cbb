@@ -171,7 +171,9 @@ public:
 
     // The admin key's point, which the engine signs a group's changes with;
     // empty for none (host.group.key). Any thread.
-    bool setGroupKey(const QByteArray &point, Failure *failure);
+    // With offer, the engine offers point to the group's root as this
+    // phone's admin key (D-141).
+    bool setGroupKey(const QByteArray &point, Failure *failure, bool offer = false);
     QByteArray deviceKey() const { return m_deviceKey; }
     QByteArray groupKey() const;
 

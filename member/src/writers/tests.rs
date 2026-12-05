@@ -268,7 +268,9 @@ fn point_of(seed: u8) -> Vec<u8> {
 /// The root adds a watch with the key the watch made as its admin key and
 /// a watch's grants; each watch gets a member key of its own, and what
 /// another key of the group holds, another device's name, a system that is
-/// no watch's or a key that is not the root's is refused (D-124).
+/// no watch's or a key that is not the root's is refused (D-140). The
+/// watch joins as no admin, and the root makes it one with the key it
+/// offered, with a phone's powers (D-140).
 #[test]
 fn the_root_adds_a_watch_whose_member_key_nobody_keeps() {
     use cbb_core::records::body::{AdminKind, RIGHT_READ, ROLE_WATCH};
@@ -279,8 +281,13 @@ fn the_root_adds_a_watch_whose_member_key_nobody_keeps() {
     let st = set.state();
     let w = st.device(&id).unwrap();
     assert_eq!((w.role, w.rights, w.name.as_str()), (ROLE_WATCH, RIGHT_READ, "Wrist"));
+    assert_eq!((w.admin, w.powers, w.commands), (None, 0, 0));
+    drop(st);
+    make_admin(&mut set, &*root, "Wrist", &point_of(9), T + 10).unwrap();
+    let st = set.state();
+    let w = st.device(&id).unwrap();
     assert_eq!(w.admin, Some(Key::es256(point_of(9)).hash()));
-    assert_eq!((w.powers, w.commands), AdminKind::Watch.grants());
+    assert_eq!((w.powers, w.commands), AdminKind::Phone.grants());
     let (id2, _) = add_watch(&mut set, &*root, "Second", "wearos", &point_of(10), T + 11).unwrap();
     assert_ne!(id, id2, "one member key for both watches");
     assert!(add_watch(&mut set, &*root, "Third", "harmonyos", &point_of(9), T + 12).is_err(), "an admin key taken");
@@ -292,7 +299,7 @@ fn the_root_adds_a_watch_whose_member_key_nobody_keeps() {
 
 /// Even someone holding a watch's member key signs nothing that counts:
 /// its keys statement verifies, yet no copy is sealed to a watch, and a
-/// copy it signed is refused, since a watch sends nothing (D-124).
+/// copy it signed is refused, since a watch sends nothing (D-140).
 #[test]
 fn a_watchs_member_key_signs_nothing_that_counts() {
     use cbb_core::content::Content;
@@ -357,4 +364,36 @@ fn the_root_takes_admin_rights_back() {
     assert!(take_admin(&mut set, &*root, "laptop", T + 6).is_err(), "no admin any more");
     assert!(take_admin(&mut set, &*root, "desk", T + 7).is_err(), "the root's own device");
     assert!(make_admin(&mut set, &*root, "laptop", &admin.public(), T + 8).is_err(), "the same key never again");
+}
+
+/// A computer whose admin key the root took back keeps the cap hub but not
+/// the right: the root names it among the hubs as it makes it one, and an
+/// admin's or a device the records let serve already gets nothing written.
+#[test]
+fn the_root_names_a_hub_whose_admin_key_it_took_back() {
+    let (o, mut set) = group("name-hub");
+    let root = o.root.clone().unwrap();
+    let dir = temp("name-hub-admin");
+    let admin = own(&dir).make(&dir, Which::Admin).unwrap();
+    let k = SigningKey::from_slice(&[10; 32]).unwrap();
+    let mut mac =
+        Device::new(Key::es256(k.verifying_key().to_sec1_point(false).as_bytes().to_vec()), "mac", ROLE_MEMBER);
+    mac.rights = body::RIGHT_READ | body::RIGHT_SEND;
+    mac.caps = body::CAP_HUB | body::CAP_ADMIN;
+    let st = set.state();
+    set.write_record(&st, &*root, Kind::device(mac), T + 2).unwrap();
+    make_admin(&mut set, &*root, "mac", &admin.public(), T + 3).unwrap();
+    let id = find(&set.state(), "mac").unwrap().id;
+    assert!(set.state().may_be_hub(&id), "an admin computer may serve");
+    assert!(name_hub(&mut set, &*root, "mac", T + 4).unwrap().is_empty(), "nothing to name");
+
+    take_admin(&mut set, &*root, "mac", T + 5).unwrap();
+    assert!(!set.state().may_be_hub(&id), "no admin key, not named");
+    assert!(name_hub(&mut set, &*admin, "mac", T + 6).unwrap().is_empty(), "an admin names no hub");
+
+    assert!(!name_hub(&mut set, &*root, "mac", T + 7).unwrap().is_empty());
+    let st = set.state();
+    assert!(st.may_be_hub(&id), "named by the root");
+    assert!(st.hubs.contains(&id), "{:?}", st.hubs);
+    assert!(name_hub(&mut set, &*root, "laptop", T + 8).unwrap().is_empty(), "the laptop has no cap hub");
 }

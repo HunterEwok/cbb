@@ -107,8 +107,8 @@
     <string name="create_group_main_hint">Устройство, которое создаёт группу, хранит её главный ключ: лучше то, что всегда с вами, например телефон.</string>
     <string name="device_id">ID устройства</string>
     <string name="device_keys_file">Ключи в файле</string>
-    <string name="device_keys_hardware">Ключи в оборудовании</string>
-    <string name="device_keys_proven">Ключи в проверенном оборудовании</string>
+    <string name="device_keys_hardware">Аппаратные ключи</string>
+    <string name="device_keys_proven">Проверенные аппаратные ключи</string>
     <string name="devices">Устройства</string>
     <string name="error_action_refused">Устройство не выполнило действие.</string>
     <string name="error_arrangement">Плитки остались как были: такое изменение не подходит.</string>
@@ -120,6 +120,7 @@
     <string name="error_details_switch">Показывать подробности ошибок</string>
     <string name="error_file_key">Этот компьютер хранит ключи в файле. Сначала сделайте его администратором на его странице: там сказано, что это значит.</string>
     <string name="error_generic">Что-то пошло не так. Попробуйте ещё раз.</string>
+    <string name="error_group_refused">Группа сейчас этого не разрешает.</string>
     <string name="error_hub_unreachable">Хаб группы не ответил. Проверьте, что приглашение ещё действует и хаб включён, и попробуйте снова.</string>
     <string name="error_image_too_large">Картинка больше 100 МБ, поэтому она осталась на компьютере.</string>
     <string name="error_image_unavailable">Не удалось получить картинку с компьютеров. Скопируйте её там ещё раз и повторите.</string>
@@ -144,6 +145,7 @@
     <string name="error_timed_out">За пять минут код никто не отсканировал. Попробуйте снова.</string>
     <string name="error_too_many_codes">Слишком много неверных кодов. Попробуйте снова с новым кодом.</string>
     <string name="error_two_windows">Два устройства вашей группы одновременно показывают шесть цифр. Закройте «Добавить устройство» на одном из них и попробуйте снова.</string>
+    <string name="error_unavailable_here">Этот телефон пока так не умеет.</string>
     <string name="error_unreachable">Не удалось связаться с компьютером. Находится ли он в той же сети, что и телефон, и пропускает ли его файрвол CBB?</string>
     <string name="error_wrong_code">Код не совпал. Запустите cbb pair на компьютере ещё раз и отсканируйте новый код.</string>
     <string name="error_yubikey">YubiKey ответил не так, как ожидалось. Держите его неподвижно у телефона и попробуйте снова.</string>
@@ -216,11 +218,11 @@
     <string name="join_tv">Вступить в группу телефона</string>
     <string name="join_tv_hint">На устройстве группы откройте окно сопряжения: нажмите там «+». Затем введите шесть цифр, которые оно показывает.</string>
     <string name="key_guard_weak">У этого устройства нет защищённого чипа для ключей или надёжного датчика отпечатка или лица: главным устройством группы оно защищает её хуже, чем телефон, у которого есть и то и другое.</string>
-    <string name="key_level_body">Какие устройства могут быть администраторами и хабами группы. Ключи в оборудовании никогда не покидают устройство, а ключ в файле может скопировать любой, кто получит файл. Уже назначенные администраторы остаются, пока вы их не удалите.</string>
+    <string name="key_level_body">Какие устройства могут быть администраторами и хабами группы. Аппаратные ключи никогда не покидают устройство, а ключ в файле может скопировать любой, кто получит файл. Уже назначенные администраторы остаются, пока вы их не удалите.</string>
     <string name="key_level_files">Ключи и в файлах</string>
-    <string name="key_level_hardware">Ключи в оборудовании</string>
+    <string name="key_level_hardware">Аппаратные ключи</string>
     <string name="key_level_own_key">Ключ этого телефона не проверен, поэтому группа пока не может требовать проверенных ключей.</string>
-    <string name="key_level_proven">Только проверенное оборудование</string>
+    <string name="key_level_proven">Только проверенные аппаратные ключи</string>
     <string name="key_level_saved">Сохранено. Все устройства группы следуют этой настройке.</string>
     <string name="key_level_title">Ключи администраторов</string>
     <string name="keyboard">Клавиатура Bluetooth</string>
@@ -288,7 +290,7 @@
     <string name="make_admin">Сделать администратором</string>
     <string name="make_admin_body">Тогда он сможет добавлять и удалять устройства командами cbb pair и cbb remove. Его ключи лежат в файле на компьютере: кто скопирует этот файл, сможет действовать как администратор, пока другой администратор его не удалит. Делайте так только для компьютера, который надёжно защищён.</string>
     <string name="make_admin_files_body">Тогда группа разрешит ключи в файлах для администраторов и хабов (Настройки, «Ключи администраторов»).</string>
-    <string name="make_admin_hardware_body">Тогда он сможет добавлять и удалять устройства командами cbb pair и cbb remove. Его ключи хранятся в его оборудовании и никогда его не покидают.</string>
+    <string name="make_admin_hardware_body">Тогда он сможет добавлять и удалять устройства командами cbb pair и cbb remove. Его ключи аппаратные и никогда не покидают компьютер.</string>
     <string name="make_admin_phone_body">Тогда он сможет добавлять и удалять устройства.</string>
     <string name="make_admin_title">Сделать %1$s администратором?</string>
     <string name="make_hub">Сделать хабом</string>
@@ -394,12 +396,14 @@
     <string name="reason_make_admin">Сделать устройство администратором</string>
     <string name="reason_make_hub">Сделать компьютер хабом</string>
     <string name="reason_mute">Заглушить устройство</string>
+    <string name="reason_offer_admin">Разрешить сделать этот телефон администратором</string>
     <string name="reason_paste">Вставить на устройстве</string>
     <string name="reason_period">Обновить ключи группы для синхронизации вне дома</string>
     <string name="reason_relay">Задать ретранслятор группы</string>
     <string name="reason_remove">Удалить устройство из вашей группы</string>
     <string name="reason_rename">Переименовать устройство</string>
     <string name="reason_set_mode">Изменить режим синхронизации компьютера</string>
+    <string name="reason_stop_hub">Компьютер перестанет быть хабом</string>
     <string name="reason_ttl">Изменить, сколько живут копии и секреты</string>
     <string name="reason_unfreeze">Разморозить компьютер-администратор</string>
     <string name="reason_unmute">Снять заглушение с устройства</string>
@@ -425,7 +429,7 @@
     <string name="recovery_unsaved_body">Без него потеря этого телефона означает, что придётся создать новую группу и заново добавить в неё все устройства.</string>
     <string name="recovery_unsaved_title">Выйти, не сохранив ключ восстановления?</string>
     <string name="recovery_write_sheet">Записать на лист</string>
-    <string name="refused_action_key_in_file">%1$s выполняет это быстрое действие только для устройств, чьи ключи хранятся в оборудовании.</string>
+    <string name="refused_action_key_in_file">%1$s выполняет это быстрое действие только для устройств с аппаратными ключами.</string>
     <string name="refused_action_missing">На %1$s нет такого быстрого действия.</string>
     <string name="refused_action_not_for_you">%1$s выполняет это быстрое действие только для других устройств.</string>
     <string name="refused_action_off">На %1$s это быстрое действие выключено. Его пользователь включает его там командой sudo cbb action enable.</string>
@@ -464,6 +468,7 @@
     <string name="remove_body">Он больше не будет синхронизироваться с вашими устройствами. Чтобы вернуть его, отсканируйте его QR-код снова.</string>
     <string name="remove_title">Удалить %1$s?</string>
     <string name="removed">Удалено. Остальные устройства больше его не принимают.</string>
+    <string name="removed_self_left">Этот телефон удалён из группы. Он может снова вступить в группу.</string>
     <string name="removed_self_text">Устройства группы его больше не принимают. Выйдите из группы, чтобы удалить его ключи; потом он сможет снова вступить в группу.</string>
     <string name="removed_self_title">Этот телефон удалён из группы</string>
     <string name="rename">Переименовать</string>
@@ -508,6 +513,11 @@
     <string name="signature_n">Подпись %1$d</string>
     <string name="signature_of">Подпись %1$d из %2$d</string>
     <string name="source">Исходный код и лицензия (AGPL-3.0)</string>
+    <string name="stop_hub">Перестать быть хабом</string>
+    <string name="stop_hub_body">Вне дома ваши устройства пойдут через следующий хаб группы, если он есть.</string>
+    <string name="stop_hub_last_body">Другого хаба в группе нет: вне дома ваши устройства перестанут синхронизироваться, пока какое-нибудь устройство снова не станет хабом. Чтобы они не теряли связь, сначала сделайте хабом другой компьютер.</string>
+    <string name="stop_hub_title">%1$s перестанет быть хабом?</string>
+    <string name="stopped_hub">Больше не хаб.</string>
     <string name="swapped">Отправлено.</string>
     <string name="sync">Синхронизация</string>
     <string name="sync_off">Синхронизация выключена</string>
