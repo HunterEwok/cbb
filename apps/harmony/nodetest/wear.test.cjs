@@ -34,14 +34,17 @@ const huks = new Proxy({
 globalThis.cbbKits = { '@kit.WearEngine': wearKit, '@kit.UniversalKeystoreKit': { huks } };
 
 const { out } = require('./shim.cjs');
-const ets = path.join(out, 'wearable/src/main/ets');
+const bytes = (o) => new Uint8Array(Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)));
+
+// The phone's app keeps the same Wear, WatchState, Errors and Text as the
+// watch's (entry/src/main/ets/common, core): both copies are tested alike.
+for (const where of ['wearable', 'entry']) {
+const ets = path.join(out, `${where}/src/main/ets`);
 const { Wear } = require(path.join(ets, 'common/Wear.js'));
 const ws = require(path.join(ets, 'common/WatchState.js'));
 const { Errors, Failure } = require(path.join(ets, 'core/Errors.js'));
 const text = require(path.join(ets, 'core/Text.js'));
-const adminKey = require(path.join(ets, 'model/AdminKey.js'));
-
-const bytes = (o) => new Uint8Array(Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)));
+const adminKey = where === 'wearable' ? require(path.join(ets, 'model/AdminKey.js')) : undefined;
 
 // A Wear with a stand-in client and devices; log holds their calls.
 function wear(found, installed = true) {
@@ -58,7 +61,7 @@ function wear(found, installed = true) {
   return { w, log };
 }
 
-describe('watch pieces', () => {
+describe(`watch pieces (${where})`, () => {
   it('links with the first watch that has CBB, once', async () => {
     const got = [];
     const { w, log } = wear([{ randomId: 'p1', category: 'phone' }, { randomId: 'w1', category: 'watch', model: 'Watch 5' }]);
@@ -155,7 +158,8 @@ describe('watch pieces', () => {
     assert.strictEqual(text.t('watch_gone'), 'watch_gone');
   });
 
-  it('makes its admin key in HUKS, needing a screen lock, and signs with it', async () => {
+  // The admin key is the watch's own (model/AdminKey.ets).
+  (adminKey !== undefined ? it : () => {})('makes its admin key in HUKS, needing a screen lock, and signs with it', async () => {
     huksCalls.length = 0;
     assert.strictEqual(await adminKey.makeKey(), 'AQID');
     assert.deepStrictEqual(huksCalls, [['exists', 'cbb_watch_admin'], ['delete', 'cbb_watch_admin'], ['generate', 'cbb_watch_admin', 5]]);
@@ -170,3 +174,4 @@ describe('watch pieces', () => {
     await assert.rejects(adminKey.sign(bytes('body')), /made no signature/);
   });
 });
+}
