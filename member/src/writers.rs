@@ -310,7 +310,7 @@ pub fn make_admin(
     admin: &[u8],
     now_ms: u64,
 ) -> Result<(DeviceState, Vec<Record>)> {
-    use cbb_core::records::body::{AdminKind, ROLE_PHONE};
+    use cbb_core::records::body::{AdminKind, ROLE_PHONE, ROLE_WATCH};
     let st = set.state();
     let d = find(&st, target)?.clone();
     let key = Key::es256(admin.to_vec());
@@ -324,7 +324,9 @@ pub fn make_admin(
     }
     let mut rec =
         device_record(set, &st, &d.id).ok_or_else(|| Error::msg(cbb_core::en!("the device's record is not here")))?;
-    let kind = if d.role == ROLE_PHONE { AdminKind::Phone } else { AdminKind::Computer };
+    // A phone's and a watch's keys need their person, so they get a
+    // phone's set (D-140).
+    let kind = if d.role == ROLE_PHONE || d.role == ROLE_WATCH { AdminKind::Phone } else { AdminKind::Computer };
     let (powers, commands) = kind.grants();
     rec.admin = Some(key);
     rec.powers = powers;
@@ -364,12 +366,14 @@ pub fn take_admin(
 
 /// On the group's root (signer holds the current root key), writes the
 /// device record of a watch (docs/protocol.md, section 10, "Watches"):
-/// it reads through its phone, its admin key is `admin`, the one the
-/// watch made and keeps, with a watch's powers and commands
-/// (`AdminKind::Watch`). Its device ID comes from a member key nobody
-/// keeps (D-124): made here, read for its public half, and dropped at
-/// once, never stored, logged or sent, so nothing can sign a statement or
-/// a copy as the watch. Gives the watch's device ID and the records added.
+/// it reads through its phone and joins as no admin; `admin`, the key the
+/// watch made and keeps in its Secure Enclave, is only checked here: the
+/// caller keeps it as the watch's offer, and make_admin names it when the
+/// root makes the watch an admin (D-140). Its device ID comes from a
+/// member key nobody keeps: made here, read for its public half, and
+/// dropped at once, never stored, logged or sent, so nothing can sign a
+/// statement or a copy as the watch. Gives the watch's device ID and the
+/// records added.
 pub fn add_watch(
     set: &mut RecordSet,
     signer: &dyn ExternalKey,
@@ -396,7 +400,7 @@ fn add_watch_with(
     admin: &[u8],
     now_ms: u64,
 ) -> Result<(DeviceId, Vec<Record>)> {
-    use cbb_core::records::body::{AdminKind, RIGHT_READ, ROLE_WATCH};
+    use cbb_core::records::body::{RIGHT_READ, ROLE_WATCH, STORE_HARDWARE};
     let st = set.state();
     if st.roots.last() != Some(&Key::es256(signer.public()).hash()) {
         return Err(Error::msg(cbb_core::en!("only the group's root adds a watch")));
@@ -414,8 +418,7 @@ fn add_watch_with(
     if st.devices.iter().any(|d| d.name == name) {
         return Err(Error::msg(cbb_core::en!("another device of the group is named {}", name)));
     }
-    let admin = Key::es256(admin.to_vec());
-    let hash = admin.hash();
+    let hash = Key::es256(admin.to_vec()).hash();
     if st.devices.iter().any(|o| o.key.hash() == hash || o.admin == Some(hash)) || st.roots.contains(&hash) {
         return Err(Error::msg(cbb_core::en!("the watch's admin key belongs to another key of the group")));
     }
@@ -423,8 +426,8 @@ fn add_watch_with(
     let id = d.key.device_id();
     d.rights = RIGHT_READ;
     d.os = cbb_core::format::print::os_number(os);
-    d.admin = Some(admin);
-    (d.powers, d.commands) = AdminKind::Watch.grants();
+    // The watch's key is in its Secure Enclave.
+    d.store = STORE_HARDWARE;
     let out = set
         .write_record(&st, signer, Kind::device(d), now_ms)
         .map_err(|e| Error::msg(cbb_core::en!("cannot add the watch: {}", e)))?;
@@ -663,6 +666,25 @@ pub fn set_hubs(set: &mut RecordSet, signer: &dyn ExternalKey, targets: &[String
             .map_err(|e| Error::msg(cbb_core::en!("cannot name the hubs: {}", e)))?,
     );
     Ok(out)
+}
+
+/// Before the root makes the device target a hub with the hub command:
+/// names it after the group's hubs when the records do not let it be one
+/// yet (a member computer with the cap hub and no admin key, such as one
+/// whose admin key the root took back), so that "Make it a hub" works the
+/// same for every computer that can serve. Writes nothing for a device
+/// that may be a hub already, or when the signer is not the root.
+pub fn name_hub(set: &mut RecordSet, signer: &dyn ExternalKey, target: &str, now_ms: u64) -> Result<Vec<Record>> {
+    let st = set.state();
+    let d = find(&st, target)?;
+    let by_root = st.roots.last() == Some(&Key::es256(signer.public()).hash());
+    if st.may_be_hub(&d.id) || !by_root || d.frozen || d.role != ROLE_MEMBER || d.caps & CAP_HUB == 0 {
+        return Ok(Vec::new());
+    }
+    let mut targets: Vec<String> = st.hubs.iter().map(crate::roster::id_text).collect();
+    targets.push(crate::roster::id_text(&d.id));
+    drop(st);
+    set_hubs(set, signer, &targets, now_ms)
 }
 
 /// Whether a device's rights make it a hub that only passes copies on: the

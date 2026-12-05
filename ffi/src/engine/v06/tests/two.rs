@@ -185,6 +185,7 @@ fn connect(r: &Phone, b: &Phone) {
 
 #[test]
 fn a_new_phone_joins_by_the_main_devices_window() {
+    let _calm = crate::guard::no_panics_on_purpose();
     let (r, _) = root("window");
     // Once only.
     assert_eq!(r.open(Open::CreateGroup(Default::default())).unwrap_err().code, "group/already");
@@ -226,6 +227,7 @@ fn a_new_phone_joins_by_the_main_devices_window() {
 /// counted against the window.
 #[test]
 fn a_dialer_that_sends_nothing_keeps_no_one_out() {
+    let _calm = crate::guard::no_panics_on_purpose();
     use p256::pkcs8::EncodePrivateKey as _;
     let (r, _) = root("silent");
     let (w, code) = window(&r);
@@ -259,6 +261,7 @@ fn a_dialer_that_sends_nothing_keeps_no_one_out() {
 
 #[test]
 fn a_window_needs_the_member_port_open() {
+    let _calm = crate::guard::no_panics_on_purpose();
     let (r, _) = root("noport");
     let add =
         Open::AddDevice(api::process_open::AddDevice { addrs: vec!["127.0.0.1".into()], expires_s: 0, admin: false });
@@ -267,6 +270,7 @@ fn a_window_needs_the_member_port_open() {
 
 #[test]
 fn a_wrong_code_joins_no_one_and_writes_nothing_and_three_close_the_window() {
+    let _calm = crate::guard::no_panics_on_purpose();
     let (r, _) = root("wrong");
     let (w, code) = window(&r);
     let other = if code.digits == "000000" { "000001" } else { "000000" };
@@ -298,6 +302,7 @@ fn a_wrong_code_joins_no_one_and_writes_nothing_and_three_close_the_window() {
 
 #[test]
 fn a_window_lets_one_device_join_and_then_closes() {
+    let _calm = crate::guard::no_panics_on_purpose();
     let (r, _) = root("once");
     let (w, code) = window(&r);
     let first = Phone::new("once-tablet", "Tablet", false);
@@ -312,6 +317,7 @@ fn a_window_lets_one_device_join_and_then_closes() {
 
 #[test]
 fn a_closed_window_lets_no_one_join() {
+    let _calm = crate::guard::no_panics_on_purpose();
     let (r, _) = root("closed");
     let (w, code) = window(&r);
     r.c().ok(Op::ProcessClose(api::ProcessClose { process: w }));
@@ -326,6 +332,7 @@ fn a_closed_window_lets_no_one_join() {
 
 #[test]
 fn a_joiner_takes_six_digits_and_a_windows_code() {
+    let _calm = crate::guard::no_panics_on_purpose();
     let b = Phone::new("codes", "Tablet", false);
     for d in ["", "12345", "1234567", "12a456"] {
         let digits = Open::Join(api::process_open::Join {
@@ -353,6 +360,7 @@ fn a_joiner_takes_six_digits_and_a_windows_code() {
 
 #[test]
 fn a_main_device_without_a_hub_cannot_invite() {
+    let _calm = crate::guard::no_panics_on_purpose();
     let (r, _) = root("invite");
     let invite = |hub: Vec<u8>| Open::Invite(api::process_open::Invite { expires_s: 600, hub, phone: true });
     assert!(r.open(invite(Vec::new())).is_err(), "no hub is connected");
@@ -362,6 +370,7 @@ fn a_main_device_without_a_hub_cannot_invite() {
 
 #[test]
 fn a_lone_phone_says_why_it_does_not_sync() {
+    let _calm = crate::guard::no_panics_on_purpose();
     let (r, _) = root("why");
     let why = |r: &Phone| {
         let R::DevicesWhy(w) = r.c().ok(Op::DevicesWhy(Default::default())) else { panic!() };
@@ -391,6 +400,7 @@ fn a_lone_phone_says_why_it_does_not_sync() {
 
 #[test]
 fn the_main_device_signs_its_own_records() {
+    let _calm = crate::guard::no_panics_on_purpose();
     let (r, b, _) = two("records");
     let level = |p: &Phone, l: api::KeyLevel| p.c().call(Op::GroupKeyLevel(api::GroupKeyLevel { level: l as i32 }));
     assert!(level(&b, api::KeyLevel::KeyFiles).unwrap_err().code.starts_with("rights/"), "only the main device");
@@ -413,6 +423,7 @@ fn the_main_device_signs_its_own_records() {
 
 #[test]
 fn two_phones_sync_and_carry_out_the_main_devices_commands() {
+    let _calm = crate::guard::no_panics_on_purpose();
     let (r, b, _) = two("sync");
     connect(&r, &b);
     let (rid, bid) = (r.id(), b.id());
@@ -470,6 +481,7 @@ fn two_phones_sync_and_carry_out_the_main_devices_commands() {
 
 #[test]
 fn a_phones_picture_and_files_reach_the_other_phone() {
+    let _calm = crate::guard::no_panics_on_purpose();
     let (r, b, _) = two("media");
     connect(&r, &b);
     let out = dir("media-out");
@@ -523,6 +535,7 @@ fn a_phones_picture_and_files_reach_the_other_phone() {
 
 #[test]
 fn the_other_phone_becomes_the_main_device_with_the_recovery_key() {
+    let _calm = crate::guard::no_panics_on_purpose();
     let (r, b, sheet) = two("change");
     let notices = |p: &Phone| match p.c().ok(Op::GroupNotices(Default::default())) {
         R::GroupNotices(n) => n.notices,
@@ -560,7 +573,7 @@ fn the_other_phone_becomes_the_main_device_with_the_recovery_key() {
 
     let no_key = b.answer(&p, api::process_answer::Answer::Confirm(true)).unwrap_err();
     assert_eq!(no_key.code, "process/no_key", "the app makes the new main device's key once the person said yes");
-    b.c().ok(Op::HostGroupKey(api::HostGroupKey { key: b.app.root.public() }));
+    b.c().ok(Op::HostGroupKey(api::HostGroupKey { key: b.app.root.public(), offer: false }));
     b.answer(&p, api::process_answer::Answer::Confirm(true)).unwrap();
     let Ps::Done(done) = b.end(&p) else { panic!() };
     assert!(done.root_generation > 0);
@@ -578,6 +591,7 @@ fn the_other_phone_becomes_the_main_device_with_the_recovery_key() {
 #[cfg(feature = "tunnel")]
 #[test]
 fn a_phone_is_no_hub_and_the_relay_is_the_groups() {
+    let _calm = crate::guard::no_panics_on_purpose();
     let (r, b, _) = two("away");
     connect(&r, &b);
     let pin = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=";
@@ -639,6 +653,7 @@ fn a_phone_is_no_hub_and_the_relay_is_the_groups() {
 
 #[test]
 fn calls_while_the_engine_closes_answer_or_fail() {
+    let _calm = crate::guard::no_panics_on_purpose();
     let (r, _) = root("closing");
     let calls = std::sync::atomic::AtomicUsize::new(0);
     let started = std::sync::Barrier::new(5);
@@ -665,6 +680,7 @@ fn calls_while_the_engine_closes_answer_or_fail() {
 
 #[test]
 fn a_phone_gives_its_push_vault_what_opens_a_copy() {
+    let _calm = crate::guard::no_panics_on_purpose();
     let (r, b, _) = two("opening");
     connect(&r, &b);
     let R::HostPushOpening(o) = b.c().ok(Op::HostPushOpening(Default::default())) else { panic!() };
@@ -691,6 +707,7 @@ fn sheet_answer(qr: &str) -> api::process_answer::Answer {
 
 #[test]
 fn the_main_device_leaves_by_removing_every_other_device() {
+    let _calm = crate::guard::no_panics_on_purpose();
     let (r, b, sheet) = two("farewell");
     connect(&r, &b);
     let refused = r.c().call(Op::GroupLeave(Default::default())).unwrap_err();
@@ -708,7 +725,7 @@ fn the_main_device_leaves_by_removing_every_other_device() {
     // went with the removal.
     b.until_true("the removal", |b| why_codes(b).iter().any(|c| c == "removed"));
     let (p, _) = b.open(Open::ChangeRoot(Default::default())).unwrap();
-    b.c().ok(Op::HostGroupKey(api::HostGroupKey { key: b.app.root.public() }));
+    b.c().ok(Op::HostGroupKey(api::HostGroupKey { key: b.app.root.public(), offer: false }));
     let changed =
         b.answer(&p, sheet_answer(&sheet)).and_then(|_| b.answer(&p, api::process_answer::Answer::Confirm(true)));
     let refused = changed.expect_err("a removed phone takes the group back");
@@ -717,6 +734,7 @@ fn the_main_device_leaves_by_removing_every_other_device() {
 
 #[test]
 fn a_device_that_missed_the_main_devices_leave_keeps_the_group_and_may_take_it_with_the_sheet() {
+    let _calm = crate::guard::no_panics_on_purpose();
     let (r, b, sheet) = two("missed");
     let rid = r.id();
     let R::GroupLeave(left) = r.c().ok(Op::GroupLeave(api::GroupLeave { remove_all: true, wait_ms: 1 })) else {
@@ -733,8 +751,69 @@ fn a_device_that_missed_the_main_devices_leave_keeps_the_group_and_may_take_it_w
     let leave = api::process_answer::Answer::LeaveOut(api::process_answer::LeaveOut { devices: vec![rid] });
     b.answer(&p, leave).unwrap();
     b.until(&p, st.version, |s| matches!(s, Ps::Preview(_)));
-    b.c().ok(Op::HostGroupKey(api::HostGroupKey { key: b.app.root.public() }));
+    b.c().ok(Op::HostGroupKey(api::HostGroupKey { key: b.app.root.public(), offer: false }));
     b.answer(&p, api::process_answer::Answer::Confirm(true)).unwrap();
     assert!(matches!(b.end(&p), Ps::Done(_)));
     b.until_true("the phone as the main device", |b| b.c().hello().role == Role::Root as i32);
+}
+
+#[test]
+fn a_member_phone_offers_its_admin_key_and_a_new_one_after_a_take_back() {
+    let _calm = crate::guard::no_panics_on_purpose();
+    let (r, b, _) = two("offer");
+    connect(&r, &b);
+    let bid = b.id();
+    let offers = |r: &Phone| {
+        let R::DevicesList(l) = r.c().ok(Op::DevicesList(api::DevicesList { offline: true })) else { panic!() };
+        l.devices.iter().find(|d| d.id == bid).is_some_and(|d| d.offers_admin)
+    };
+    let make = |r: &Phone| r.c().call(Op::AdminsMake(api::AdminsMake { device: bid.clone(), allow_file_key: true }));
+    assert!(!offers(&r), "a phone that joined without one offers no admin key");
+    assert!(make(&r).is_err());
+
+    // The app hands its admin key over as a member's: the engine offers it.
+    let offer = |key: Vec<u8>| b.c().call(Op::HostGroupKey(api::HostGroupKey { key, offer: true }));
+    offer(b.app.root.public()).unwrap();
+    b.until_true("the offer kept on disk", |b| std::path::Path::new(&b.dir).join("admin-offer").exists());
+    r.until_true("the root keeps the offer", offers);
+    make(&r).unwrap();
+    b.until_true("the phone an admin", |b| b.c().hello().role == Role::Admin as i32);
+    assert!(!offers(&r), "an admin offers nothing");
+    // An admin's key is the admin's: handing it over again offers nothing.
+    offer(b.app.root.public()).unwrap();
+
+    r.c().ok(Op::AdminsTake(api::AdminsTake { device: bid.clone() }));
+    b.until_true("the phone a member again", |b| b.c().hello().role == Role::Member as i32);
+    let e = offer(b.app.root.public()).unwrap_err();
+    assert_eq!(e.code, "admin/taken_back", "{e:?}");
+    // The app's new key signs only once its person allows it.
+    let new = FileKey::new(&cbb_core::identity::new_key().unwrap()).unwrap();
+    let e = offer(new.public()).unwrap_err();
+    assert_eq!(e.code, "admin/locked", "{e:?}");
+}
+
+#[test]
+fn the_main_device_makes_the_phone_that_joins_an_admin_at_once() {
+    let _calm = crate::guard::no_panics_on_purpose();
+    let (r, _) = root("at-once-root");
+    let R::HostListen(_) = r.c().ok(Op::HostListen(api::HostListen { port: 0 })) else { panic!() };
+    let (w, st) = r
+        .open(Open::AddDevice(api::process_open::AddDevice {
+            addrs: vec!["127.0.0.1".into()],
+            expires_s: 0,
+            admin: true,
+        }))
+        .unwrap();
+    let Some(Ps::ShowCode(code)) = st.state else { panic!("no code: {st:?}") };
+    // The app hands its admin key over before it joins: the joiner offers it.
+    let b = Phone::new("at-once-phone", "Phone 1", true);
+    let (j, _) = b.open(join_qr(&code.qr)).unwrap();
+    assert!(matches!(b.end(&j), Ps::Done(_)));
+    assert!(matches!(r.end(&w), Ps::Done(_)));
+    connect(&r, &b);
+    b.until_true("the phone an admin", |b| b.c().hello().role == Role::Admin as i32);
+    assert!(
+        std::path::Path::new(&b.dir).join("admin-offer").exists(),
+        "the offer is kept for a root that did not admit it"
+    );
 }

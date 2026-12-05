@@ -168,19 +168,22 @@ bool ensure(Which which, Key *key, Failure *failure)
     return ensureAt(aliasOf(which), which == Which::Admin, nameOf(which), key, failure);
 }
 
-bool forget(Failure *failure)
+bool drop(Which which, Failure *failure)
 {
     Params empty(nullptr, 0);
-    for (const Which which : {Which::Member, Which::Admin}) {
-        const std::string name = aliasOf(which);
-        OH_Huks_Blob alias = blobOf(name);
-        const OH_Huks_Result r = OH_Huks_DeleteKeyItem(&alias, empty.get());
-        if (r.errorCode != OH_HUKS_SUCCESS && r.errorCode != OH_HUKS_ERR_CODE_ITEM_NOT_EXIST) {
-            *failure = {"The phone could not delete its key.", why(("delete the " + nameOf(which)).c_str(), r)};
-            return false;
-        }
+    const std::string name = aliasOf(which);
+    OH_Huks_Blob alias = blobOf(name);
+    const OH_Huks_Result r = OH_Huks_DeleteKeyItem(&alias, empty.get());
+    if (r.errorCode != OH_HUKS_SUCCESS && r.errorCode != OH_HUKS_ERR_CODE_ITEM_NOT_EXIST) {
+        *failure = {"The phone could not delete its key.", why(("delete the " + nameOf(which)).c_str(), r)};
+        return false;
     }
     return true;
+}
+
+bool forget(Failure *failure)
+{
+    return drop(Which::Member, failure) && drop(Which::Admin, failure);
 }
 
 namespace {

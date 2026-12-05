@@ -13,14 +13,18 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
+use cbb_core::wire::why;
+
 use crate::control::{self, Header, Message};
 use crate::error::{Context, Error, Result};
 
 /// Why a target did not paste: a refusal, whose reason goes to the sender
-/// as it is, or a failure, whose cause goes to the log and the detail.
+/// as it is with the word of the catalogue it is (`cbb_core::wire::why`,
+/// empty when none fits), or a failure, whose cause goes to the log and the
+/// detail.
 #[derive(Debug)]
 pub enum Fail {
-    Refused(String),
+    Refused { why: &'static str, reason: String },
     Failed(Error),
 }
 
@@ -30,8 +34,15 @@ impl From<Error> for Fail {
     }
 }
 
-pub(crate) fn refuse<T>(why: impl Into<String>) -> std::result::Result<T, Fail> {
-    Err(Fail::Refused(why.into()))
+/// A refusal that no word of the catalogue names.
+pub(crate) fn refuse<T>(reason: impl Into<String>) -> std::result::Result<T, Fail> {
+    refuse_as("", reason)
+}
+
+/// A refusal the catalogue's word why names, so that the sender says in
+/// its language what to do.
+pub(crate) fn refuse_as<T>(why: &'static str, reason: impl Into<String>) -> std::result::Result<T, Fail> {
+    Err(Fail::Refused { why, reason: reason.into() })
 }
 
 /// A paste target.
@@ -64,13 +75,15 @@ pub trait Target {
 /// where nothing tells whether the session is locked only when the user
 /// allowed that too. It returns whether the lock check may be skipped.
 fn consented(target: &dyn Target, h: &Header, payload: &[u8]) -> std::result::Result<bool, Fail> {
-    let c = target.consent().map_err(|e| {
-        Fail::Refused(format!("this helper cannot read its user's consent to remote paste: {}", e.message()))
+    let c = target.consent().map_err(|e| Fail::Refused {
+        why: "",
+        reason: format!("this helper cannot read its user's consent to remote paste: {}", e.message()),
     })?;
     let line_break =
         (h.method == "type" || target.name() == "console") && payload.iter().any(|b| matches!(b, b'\n' | b'\r'));
     if (h.enter || line_break) && !c.enter {
-        return refuse(
+        return refuse_as(
+            why::ENTER_OFF,
             "this session presses Enter only when its user allowed it as this user (cbb paste-receive on -enter)",
         );
     }
@@ -153,8 +166,9 @@ fn answer(target: &str, seq: u64, res: std::result::Result<(), Fail>, log: &dyn 
     let mut h = Header { op: "injected".into(), seq, ..Default::default() };
     match res {
         Ok(()) => {}
-        Err(Fail::Refused(why)) => {
-            h.error = why;
+        Err(Fail::Refused { why, reason }) => {
+            h.error = reason;
+            h.why = why.into();
             h.refused = true;
         }
         Err(Fail::Failed(e)) => {
@@ -399,10 +413,10 @@ fn pane(clients: &str) -> std::result::Result<String, Fail> {
         }
     }
     if pane.is_empty() {
-        return refuse("no one is attached to tmux here");
+        return refuse_as(why::NO_TARGET, "no one is attached to tmux here");
     }
     if locked {
-        return refuse("the tmux client is locked");
+        return refuse_as(why::LOCKED, "the tmux client is locked");
     }
     Ok(pane)
 }
@@ -475,15 +489,15 @@ impl Target for Console {
         };
         let tty = active.trim();
         if let Some(name) = locker() {
-            return refuse(format!("the console is locked ({name} runs)"));
+            return refuse_as(why::LOCKED, format!("the console is locked ({name} runs)"));
         }
         match session_on(tty) {
             Err(e) => return refuse(format!("cannot tell who is logged in on the console: {}", e.message())),
-            Ok(None) => return refuse("no one is logged in on the active console"),
+            Ok(None) => return refuse_as(why::NO_TARGET, "no one is logged in on the active console"),
             Ok(Some(id)) => {
                 let hint = loginctl(&["show-session", &id, "-p", "LockedHint", "--value"]);
-                if let Some(why) = lock_refusal(hint.as_deref().ok(), no_lock_check) {
-                    return refuse(why);
+                if let Some(reason) = lock_refusal(hint.as_deref().ok(), no_lock_check) {
+                    return refuse_as(why::LOCKED, reason);
                 }
             }
         }
@@ -644,8 +658,10 @@ mod tests {
     fn picks_the_pane_used_last() {
         let out = "100 attached,focused %1\n300 attached,focused %7\n200 attached %2\n";
         assert_eq!(pane(out).unwrap(), "%7");
-        assert!(matches!(pane(""), Err(Fail::Refused(r)) if r == "no one is attached to tmux here"));
-        assert!(matches!(pane("5 attached,suspended %1\n"), Err(Fail::Refused(r)) if r == "the tmux client is locked"));
+        assert!(matches!(pane(""), Err(Fail::Refused { reason: r, .. }) if r == "no one is attached to tmux here"));
+        assert!(
+            matches!(pane("5 attached,suspended %1\n"), Err(Fail::Refused { reason: r, .. }) if r == "the tmux client is locked")
+        );
     }
 
     #[test]
@@ -653,8 +669,14 @@ mod tests {
         let quiet = |_: &str| {};
         let h = answer("tmux", 4, Ok(()), &quiet);
         assert_eq!((h.op.as_str(), h.seq, h.error.as_str(), h.refused), ("injected", 4, "", false));
-        let h = answer("tmux", 5, Err(Fail::Refused("the tmux client is locked".into())), &quiet);
+        let h = answer(
+            "tmux",
+            5,
+            Err(Fail::Refused { why: why::LOCKED, reason: "the tmux client is locked".into() }),
+            &quiet,
+        );
         assert_eq!((h.error.as_str(), h.refused, h.detail.as_str()), ("the tmux client is locked", true, ""));
+        assert_eq!(h.why, why::LOCKED, "the sender says it by the catalogue's word");
         let h = answer("console", 6, Err(Fail::Failed(Error::msg("typing into tty2"))), &quiet);
         assert_eq!(
             (h.error.as_str(), h.refused, h.detail.as_str()),
@@ -854,7 +876,9 @@ mod tests {
 
     #[test]
     fn the_console_pastes_or_types_only() {
-        assert!(matches!(Console.inject("x", "click", false, false), Err(Fail::Refused(r)) if r.contains("\"click\"")));
+        assert!(
+            matches!(Console.inject("x", "click", false, false), Err(Fail::Refused { reason: r, .. }) if r.contains("\"click\""))
+        );
         assert_eq!(Console.name(), "console");
         assert!(locker().is_none_or(|n| LOCKERS.contains(&n.as_str())));
     }
@@ -878,7 +902,7 @@ mod tests {
             .unwrap();
         assert!(tm.alive());
         assert!(
-            matches!(tm.inject("x", "paste", false, false), Err(Fail::Refused(r)) if r == "no one is attached to tmux here")
+            matches!(tm.inject("x", "paste", false, false), Err(Fail::Refused { reason: r, .. }) if r == "no one is attached to tmux here")
         );
         let mut client = tm.command(&["-C", "attach"]).stdin(Stdio::piped()).stdout(Stdio::null()).spawn().unwrap();
         let attached = (0..100).any(|_| {
@@ -888,7 +912,9 @@ mod tests {
         assert!(attached, "the control client did not attach");
         tm.inject("pasted", "paste", true, false).unwrap();
         tm.inject("typed 'quoted'\nline", "type", true, false).unwrap();
-        assert!(matches!(tm.inject("x", "drag", false, false), Err(Fail::Refused(r)) if r.contains("\"drag\"")));
+        assert!(
+            matches!(tm.inject("x", "drag", false, false), Err(Fail::Refused { reason: r, .. }) if r.contains("\"drag\""))
+        );
         let want = "pasted\ntyped 'quoted'\nline\n";
         let got = (0..100)
             .map(|_| {

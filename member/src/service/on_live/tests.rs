@@ -223,7 +223,7 @@ fn a_computer_pairs_with_the_window_of_a_new_group() {
         let (a2, la2) = (a.clone(), la.clone());
         std::thread::spawn(move || {
             let mut out = a_srv.try_clone().unwrap();
-            a2.live_pair_window(&la2, control::Reader::new(a_srv), &mut out).unwrap();
+            a2.live_pair_window(&la2, false, control::Reader::new(a_srv), &mut out).unwrap();
         });
         r.read().unwrap().unwrap()
     };
@@ -286,6 +286,103 @@ fn a_computer_pairs_with_the_window_of_a_new_group() {
     until("the new device's connection", || {
         la.mesh.connected().contains(&lc.mesh.device()) && lc.mesh.connected().contains(&la.mesh.device())
     });
+    lc.close();
+    la.close();
+}
+
+/// A window the root opened with admins makes the device that joined an
+/// admin at once, with the admin key it offered over the pairing.
+#[test]
+fn the_roots_window_with_admins_makes_the_device_that_joins_an_admin() {
+    let base = std::env::temp_dir().join(format!("cbb-svc-pair-admin-{}", std::process::id()));
+    let (da, dc) = (base.join("a"), base.join("c"));
+    let _ = std::fs::remove_dir_all(&base);
+    std::fs::create_dir_all(&da).unwrap();
+    std::fs::create_dir_all(&dc).unwrap();
+    let me = crate::founding::Me { name: "desk", os: 1, caps: cbb_core::records::body::CAP_ADMIN };
+    crate::founding::found_with(&da, &me, uptime::wall_ms() as u64, &|| None).unwrap();
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
+    let a = Service::new(&config(&da, Vec::new()), log.clone(), false);
+    let la = a.start_live(&config(&da, Vec::new())).unwrap();
+    let port = a.port.lock().unwrap().unwrap();
+    let (a_cli, a_srv) = UnixStream::pair().unwrap();
+    let opened = {
+        let mut r = control::Reader::new(a_cli.try_clone().unwrap());
+        let (a2, la2) = (a.clone(), la.clone());
+        std::thread::spawn(move || {
+            let mut out = a_srv.try_clone().unwrap();
+            a2.live_pair_window(&la2, true, control::Reader::new(a_srv), &mut out).unwrap();
+        });
+        r.read().unwrap().unwrap()
+    };
+    until("the window to open", || la.window_open());
+    let id = crate::discovery::Peers::window_id(&*la);
+    let at_a = client(a_cli);
+    let link = cbb_core::join::invitation::WindowLink {
+        addrs: vec![format!("127.0.0.1:{port}")],
+        fp: la.mesh.own().hash(),
+        id: cbb_core::join::invitation::hex_bytes(&id).unwrap(),
+        digits: opened.header.code.clone(),
+    }
+    .text();
+    // A computer that may be an admin offers its admin key as it pairs.
+    let c = Service::new(&Config { caps: vec!["admin".into()], ..config(&dc, Vec::new()) }, log, false);
+    let (c_cli, c_srv) = UnixStream::pair().unwrap();
+    let h = Header { op: "join".into(), code: link, name: "laptop".into(), ..Default::default() };
+    let mut out = c_srv.try_clone().unwrap();
+    c.live_join(&Message::new(h, Vec::new()), &mut out).unwrap();
+    drop(c_cli);
+    let (_, done) = at_a.join().unwrap();
+    assert_eq!(done.header.name, "laptop");
+    // The test's laptop keeps its keys in a file, which an admin's never are
+    // without the person's word (cbb admin -allow-file-key): it joined, as
+    // no admin, and the window says why.
+    assert!(done.header.detail.contains("keeps its keys in a file"), "{}", done.header.detail);
+    let laptop = la.mesh.state().devices.iter().find(|d| d.name == "laptop").cloned().unwrap();
+    assert!(laptop.admin.is_none());
+    // Its offer stays: cbb admin -allow-file-key makes it one.
+    let id = crate::roster::id_text(&laptop.id);
+    assert!(crate::offered::get(&da, &id).unwrap().is_some());
+    let h = Header { device: id, allow_file_key: true, ..Default::default() };
+    a.live_make_admin(&la, &h).unwrap();
+    assert!(la.mesh.state().devices.iter().any(|d| d.name == "laptop" && d.admin.is_some()));
+    la.close();
+}
+
+/// D-141 without a restart: when the root takes an admin's rights back, the
+/// device forgets the taken-back key, makes a new one and offers it the
+/// root on the member that runs, so the root makes it an admin again.
+#[test]
+fn a_device_whose_admin_key_is_taken_back_offers_a_new_one_without_a_restart() {
+    let base = std::env::temp_dir().join(format!("cbb-svc-take-back-{}", std::process::id()));
+    let (da, dc) = (base.join("a"), base.join("c"));
+    let _ = std::fs::remove_dir_all(&base);
+    std::fs::create_dir_all(&da).unwrap();
+    std::fs::create_dir_all(&dc).unwrap();
+    let me = crate::founding::Me { name: "desk", os: 1, caps: cbb_core::records::body::CAP_ADMIN };
+    crate::founding::found_with(&da, &me, uptime::wall_ms() as u64, &|| None).unwrap();
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
+    let a = Service::new(&config(&da, Vec::new()), log, false);
+    let la = a.start_live(&config(&da, Vec::new())).unwrap();
+    let (_c, lc) = pair_at_home(&a, &la, &dc, "laptop", &["admin"]);
+    let id = crate::roster::id_text(&lc.mesh.device());
+    until("the laptop's offer", || crate::offered::get(&da, &id).is_ok_and(|o| o.is_some()));
+    let make = || a.live_make_admin(&la, &Header { device: id.clone(), allow_file_key: true, ..Default::default() });
+    make().unwrap();
+    let old = lc.mesh.own().admin.clone().unwrap().public();
+    until("the laptop learns it is an admin", || {
+        lc.mesh.state().device(&lc.mesh.device()).is_some_and(|d| d.admin.is_some())
+    });
+    a.live_take_admin(&la, &Header { device: id.clone(), ..Default::default() }).unwrap();
+    until("the laptop forgets the taken-back key", || lc.mesh.own().admin.as_ref().is_none_or(|k| k.public() != old));
+    assert!(!lc.is_closed(), "the laptop's member stopped");
+    if lc.mesh.own().admin.is_some() {
+        // A device that may hold the group's keys made a new one: the root
+        // keeps its offer and makes it an admin again.
+        until("the root keeps the new offer", || crate::offered::get(&da, &id).is_ok_and(|o| o.is_some()));
+        make().unwrap();
+        assert!(la.mesh.state().device(&lc.mesh.device()).is_some_and(|d| d.admin.is_some()));
+    }
     lc.close();
     la.close();
 }
@@ -543,7 +640,7 @@ fn pair_at_home(a: &Arc<Service>, la: &Arc<Live>, dir: &Path, name: &str, caps: 
         let (a2, la2) = (a.clone(), la.clone());
         std::thread::spawn(move || {
             let mut out = a_srv.try_clone().unwrap();
-            let _ = a2.live_pair_window(&la2, control::Reader::new(a_srv), &mut out);
+            let _ = a2.live_pair_window(&la2, false, control::Reader::new(a_srv), &mut out);
         });
         r.read().unwrap().unwrap()
     };

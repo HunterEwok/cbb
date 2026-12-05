@@ -1192,8 +1192,8 @@ func TestSeveralHubs(t *testing.T) {
 // TestMakeHub has the pi, the group's root and not a hub, make the Mac, an
 // admin, a hub of the group: the Mac refuses while sync away from home is
 // off there, then, once the root names it with cbb global hubs, becomes a hub and
-// serves, and the pi keeps its offer. A device that is no admin cannot be
-// made one before the root names it.
+// serves, and the pi keeps its offer. The root names the device it makes a
+// hub, an admin or not; a device that is no admin makes no hub.
 func TestMakeHub(t *testing.T) {
 	var h hub
 	pi := startService(t, &h, "pi")
@@ -1216,8 +1216,16 @@ func TestMakeHub(t *testing.T) {
 	if _, err := pi.do(t, control.Header{Op: control.OpAway, Name: "hub", Device: "mac", Addrs: addr}, ""); err == nil || !strings.Contains(err.Error(), "sync away from home is off here") {
 		t.Errorf("a Mac without sync away from home became a hub: %v", err)
 	}
-	if _, err := pi.do(t, control.Header{Op: control.OpAway, Name: "hub", Device: "deck", Addrs: addr}, ""); err == nil || !strings.Contains(err.Error(), "the root names its hubs with cbb global hubs") {
-		t.Errorf("a device that is no admin became a hub: %v", err)
+	// The root names a computer with the hub right in its hubs record as
+	// it makes it a hub (D-141), so the deck, no admin, refuses as the Mac
+	// does, once the deck is connected and the pi holds its keys statement.
+	var err error
+	waitUpTo(t, 30*time.Second, "the pi can command the deck", func() bool {
+		_, err = pi.do(t, control.Header{Op: control.OpAway, Name: "hub", Device: "deck", Addrs: addr}, "")
+		return err == nil || !strings.Contains(err.Error(), "no keys statement here yet") && !strings.Contains(err.Error(), "the device is not connected")
+	})
+	if err == nil || !strings.Contains(err.Error(), "sync away from home is off here") {
+		t.Errorf("a device without sync away from home became a hub: %v", err)
 	}
 	if _, err := deck.do(t, control.Header{Op: control.OpAway, Name: "hub", Device: "mac", Addrs: addr}, ""); err == nil {
 		t.Error("a device that is no admin made another a hub")

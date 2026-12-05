@@ -113,9 +113,10 @@ documentation describes them.
   [Devices that are hard to type into](#devices-that-are-hard-to-type-into).
 - **26.** **Watches**: Built—Apple Watch, Wear OS, and HarmonyOS watch apps displaying group devices,
   collections, and the away-from-home switch, plus watch notifications
-  ([Design: watches](design.md#watches)). Remaining: signing admin and emergency actions from the
-  wrist (deferred to 0.7 per D-124), physical verification on Wear OS and HarmonyOS watches, and
-  live iPhone push delivery (item 57).
+  ([Design: watches](design.md#watches)); an admin Apple Watch signs its actions on the wrist
+  (D-140). Remaining: signing from the wrist on Wear OS and HarmonyOS watches, the main device on
+  a watch, physical verification on Wear OS and HarmonyOS watches, and live iPhone push delivery
+  (item 57).
 - **28.** **Blind relay**: Built—open relay server (`cbb-relay`, `member/src/relayd/`),
   `cbb global relay` / `cbb global relay default`, the project's open relay on `cbb.tools`, the
   self-hosting guide ([Running your own servers](admin/self-hosting.md)), signed `keys.json` and

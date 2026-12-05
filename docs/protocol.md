@@ -539,6 +539,7 @@ would grant more, change the mode, or change what the person compares or approve
 | 27 | `dismiss` | that admin to the holder | 12 |
 | 28, 29 | `push`, `push-renew` | `push` phone to member, `push-renew` member to phone ([format](format.md), section 9.6) | 4 |
 | 30 | `want` | record IDs or a list's hash: "give me these" | 10 |
+| 31 | `admin-offer` | a device's new admin key and its proof, to the root | 10 |
 | 64–69 | pairing | `cbb-pair/3` only | 6 |
 | 80–84 | forwarder | device and forwarder | 13 |
 | 90–99 | relay | device and relay, and inside the relay's tunnel | 14 |
@@ -1183,7 +1184,9 @@ A desktop connector or the Mac's pasteboard agent keeps a `watch` connection ope
   is set, clears the clipboard after a `secret`, shows a notification with the sender, and
   answers `injected` with the same `seq`: no `error` when it did, or `error` (and `detail`),
   with `refused` when it would not (a locked session, an administrator's window, a missing
-  permission) rather than could not. An `inject` of `kind` `media` goes only to a `desktop`
+  permission) rather than could not, and then `why`, the word of the catalogue the refusal
+  is (`locked`, `no_target`, `enter_off`, `app_closed`; [error reference](reference/errors.md),
+  "Refused commands"), which the service passes on to the sender, or none when no word fits. An `inject` of `kind` `media` goes only to a `desktop`
   watcher whose watch request set `images`, `files` (or `html`) for what the copy holds; its
   payload is the copy's event ID, which the watcher fetches with `paste_media` and `value`
   on a connection of its own, writes into its clipboard as it writes a copy, and pastes with
@@ -1454,12 +1457,47 @@ No admin takes the group over: the root changes only by the recovery key ("A cha
 
 #### Watches
 
-The root writes a watch's `device` record with role `watch`, `rights` `read`, its admin key the
-one the watch made, and the powers and commands of `AdminKind::Watch`; its member key, from
-which its device ID comes, is made for the record and dropped at once, so nothing signs a keys
-statement or a copy as the watch, and no copy is sealed to it (D-124). It is never a hub
-(section 11). A watch signs nothing from the wrist in this release: records sign a digest
-(`records::key::sign_es256`), which a watch that must see what it signs refuses.
+The root writes a watch's `device` record with role `watch`, `rights` `read`, `store` hardware,
+and no admin key; its member key, from which its device ID comes, is made for the record and
+dropped at once, so nothing signs a keys statement or a copy as the watch, and no copy is sealed
+to it. The key the watch made in its Secure Enclave is its offer, which the root's phone keeps
+like a pairing's (`cbb_member::offered`); the root makes the watch an admin with it, with the
+powers and commands of `AdminKind::Phone` (D-140). It is never a hub (section 11).
+
+A watch's key signs the whole message of a record or a command (section 3, `label ‖ 0x00 ‖
+body`), never a digest: the core signs through `ExternalKey::sign_data` and checks the
+signature against the key (`identity::sign_external`). The watch reads the message through the
+core before it signs (`describe_signed`: the label, the type, the group, the signer and the
+device a record or a command is about; a command's sealed orders stay unread), and signs nothing
+else. The phone carries the message to the watch and the signature back: the API's process
+`watch_sign` ([api](api.md)) or `cbb_member_manage_watch` ([core API](core-api.md)).
+
+#### A new admin key
+
+An admin key the root took back is never an admin's again (`ADMIN_KEY_TAKEN_BACK`). A device
+whose admin key the records show taken back or revoked forgets that key at once and makes a
+new one (the computers' service, then starting again); a device that may be an admin (a phone,
+or a member with the cap `admin`, not installed without root) and is none offers the admin key
+it holds to the root on its own connection, as message `admin-offer` (t 31): field 2 the key
+(ES256), field 3 its proof, the key's signature with the label `cbb admin offer v1` over the
+group ID, the device ID and the key's point ([format](format.md), section 9.2). The proof is
+bound to the group and the device, not to the session, so a key that needs its person signs it
+once. The root keeps an offer that verifies, from a device that may be an admin and is none,
+with a key new to the group, as a pairing's (`cbb_member::offered`), and forgets the offer it
+kept when it takes an admin key back; an offer it does not keep it logs and drops. "Make
+admin" then works again without a new pairing. A phone's app makes the new key and the engine
+signs its offer once, when its person allows it, and keeps the frame in the member's folder
+(`admin-offer`, D-142); the same frame goes out after a phone joined with its key, for a root
+that did not admit it. A watch makes a new key in a later version: until then the root adds
+it again.
+
+#### A removed device
+
+A device that the records no longer list, once they listed it (its ID taken, or its member key
+revoked), leaves the group by itself: it deletes the group's keys and files, makes new keys and
+is ready to join again, as after `cbb leave` (D-141). A phone's app leaves once two reads in a
+row show it removed and says so on its start screen; a hub that was removed joins again as a
+member like any other device.
 
 #### Rooms and units
 
@@ -1973,7 +2011,9 @@ own device and the other devices with an admin key, the computers before the pho
 part the root's own device first, then by device ID; frozen devices are left out. A phone that
 made the group is its root and holds no admin key; it may be a hub all the same
 (`State::may_be_hub`). The root is a hub only when its hubs record names it or the user makes
-it one there.
+it one there. When the root makes a member computer with the cap `hub` a hub and the records do
+not let it serve (no admin key, as after the root took it back, and not named), the root first
+names it after the devices of its hubs record (`writers::name_hub`), then sends the hub command.
 
 - A device tries the hubs whose offers it keeps in that order, and none outside it. It learns
   a hub's offer only from its own `tunnel` to that hub.

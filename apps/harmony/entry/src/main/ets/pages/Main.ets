@@ -129,6 +129,21 @@ struct Main {
     this.rearrange();
   }
 
+  // The group removed this phone: it leaves the group by itself (D-141),
+  // deleting the group's keys and files, and is ready to join again.
+  @Monitor('member.leaveDue')
+  async leaveRemoved(): Promise<void> {
+    if (!app.member.leaveDue || app.busy) {
+      return;
+    }
+    Errors.log('group: this phone was removed from its group; it leaves the group');
+    if (await app.leave(false)) {
+      app.show(t('removed_self_left'));
+      router.clear();
+      router.replaceUrl({ url: 'pages/Start' });
+    }
+  }
+
   rearrange(): void {
     if (app.membership !== undefined) {
       this.tiles = app.arranged(app.member.devices);

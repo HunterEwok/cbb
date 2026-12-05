@@ -79,7 +79,7 @@ func (w *Wayland) Inject(ctx context.Context, text, method string, enter, secret
 		return keysInject(ctx, w.kb, w, text, method, enter, secret)
 	}
 	if why := lockcheck.Reason(connector.NoLockCheck(ctx)); why != "" {
-		return &connector.Refusal{Reason: why}
+		return lockRefusal(why)
 	}
 	if w.inj.vk == 0 {
 		w.inj.vk = w.d.NewID(nil)
@@ -120,7 +120,7 @@ func (w *Wayland) InjectMedia(ctx context.Context, write func() error, enter boo
 		return keysInjectMedia(ctx, w.kb, write, enter)
 	}
 	if why := lockcheck.Reason(connector.NoLockCheck(ctx)); why != "" {
-		return &connector.Refusal{Reason: why}
+		return lockRefusal(why)
 	}
 	if w.inj.vk == 0 {
 		w.inj.vk = w.d.NewID(nil)

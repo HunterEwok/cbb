@@ -23,6 +23,17 @@ use crate::records::{Body, GroupId, Key, KeyHash, Record, RecordId, RecordSet};
 pub const T0: u64 = 1_793_000_000_000;
 
 /// A key made from a name, so that a test replays exactly.
+/// An admin's powers and commands that no writer gives but the rules
+/// take: it removes and freezes, turns paste, quick actions and sync away
+/// from home off and runs an action; it admits nobody and pastes nothing.
+pub const LIMITED: (u64, u64) = (
+    POWER_REMOVE | POWER_FREEZE,
+    command_bit(COMMAND_PASTE_OFF)
+        | command_bit(COMMAND_ACTIONS_OFF)
+        | command_bit(COMMAND_AWAY_OFF)
+        | command_bit(COMMAND_ACTION),
+);
+
 pub struct K {
     pub sk: SigningKey,
     pub key: Key,
@@ -124,8 +135,14 @@ impl G {
     /// The root makes member's device an admin of kind with the admin key
     /// named admin.
     pub fn admin(&mut self, member: &str, admin: &str, kind: AdminKind) -> (K, K) {
+        self.admin_with(member, admin, kind.grants())
+    }
+
+    /// The root makes member's device an admin with these powers and
+    /// commands, as the rules take any: LIMITED for an admin that removes,
+    /// freezes and turns things off only.
+    pub fn admin_with(&mut self, member: &str, admin: &str, (powers, commands): (u64, u64)) -> (K, K) {
         let a = k(admin);
-        let (powers, commands) = kind.grants();
         let m = self.device(member, ROLE_PHONE, RIGHT_READ | RIGHT_SEND | RIGHT_SECRETS, |d| {
             d.admin = Some(a.key.clone());
             d.powers = powers;

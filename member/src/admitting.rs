@@ -134,7 +134,7 @@ pub fn admit(mesh: &Mesh, p: Pairing, way: Way<'_>, confirm: &mut dyn FnMut(&Ask
         device: cbb_core::format::DeviceId(me.0),
         name: state.device(&me).map(|d| d.name.clone()).unwrap_or_default(),
     };
-    if crate::writers::signer(mesh.own(), &state).is_none() {
+    if crate::writers::signer(&mesh.own(), &state).is_none() {
         return Err(Error::msg(cbb_core::en!(
             "this device admits no one: it holds neither the group's root key nor an admin key"
         )));

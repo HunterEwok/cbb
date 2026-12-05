@@ -184,6 +184,56 @@ impl Service {
             }));
         }
         {
+            // What the records say of this device's own keys (D-141): an
+            // admin key the root took back is forgotten and a new one made
+            // at once, which the member takes and offers the root without
+            // a restart; a device the group removed leaves the group and
+            // restarts in none, ready to join again with new keys. Off the
+            // set's lock, one at a time.
+            let (w, log, dir) = (Arc::downgrade(&live), log.clone(), self.state_dir.clone());
+            let busy = Arc::new(std::sync::atomic::AtomicBool::new(false));
+            live.on_own(Box::new(move |news| {
+                if busy.swap(true, Ordering::SeqCst) {
+                    return;
+                }
+                let (w, log, dir, busy) = (w.clone(), log.clone(), dir.clone(), busy.clone());
+                std::thread::spawn(move || match news {
+                    live::OwnNews::AdminTakenBack => {
+                        match renew_admin_key(&dir).and_then(|made| Ok((made, Own::load(&dir)?))) {
+                            Ok((made, own)) => {
+                                log(if made {
+                                    "cbb: the root took this device's admin key back: it is forgotten, and a new one is offered the root to make this device an admin again"
+                                } else {
+                                    "cbb: the root took this device's admin key back: it is forgotten"
+                                });
+                                // Free before the new keys are taken: their
+                                // offer runs this again, with nothing to do.
+                                busy.store(false, Ordering::SeqCst);
+                                if let Some(l) = w.upgrade() {
+                                    l.renew_own(own);
+                                }
+                            }
+                            Err(e) => log(&format!("cbb: {}", e.for_log())),
+                        }
+                    }
+                    live::OwnNews::Removed => {
+                        if let Some(l) = w.upgrade() {
+                            l.close();
+                        }
+                        match crate::leave::leave_group(&dir) {
+                            Ok(()) => {
+                                log("cbb: this device was removed from the group: it left it, its keys and the group's files are deleted; it restarts in no group, ready to join again");
+                                std::thread::sleep(RESTART_AFTER);
+                                LEFT.store(true, Ordering::SeqCst);
+                                STOP.store(true, Ordering::SeqCst);
+                            }
+                            Err(e) => log(&format!("cbb: {}", e.for_log())),
+                        }
+                    }
+                });
+            }));
+        }
+        {
             let (l, log) = (live.clone(), log.clone());
             std::thread::spawn(move || {
                 while !l.is_closed() && !STOP.load(Ordering::SeqCst) {
@@ -216,7 +266,7 @@ impl Service {
             },
             features: crate::hello::FEATURE_MEDIA,
             actions: actions::load(&self.state_dir).map(|s| s.on()).unwrap_or_default(),
-            key_store: own_store(live.mesh.own()),
+            key_store: own_store(&live.mesh.own()),
             ..Default::default()
         });
     }
@@ -405,15 +455,7 @@ impl Service {
             &live.mesh.hellos(),
             uptime::wall_ms(),
         );
-        // A hub as this device knows (`control::Device::hub`): with sync
-        // away from home on, itself while it serves or a hub whose offer it
-        // keeps; with it off, a device the root's hubs record names.
-        if let Some(a) = live.away().filter(|a| a.is_on()) {
-            let (serving, held) = (a.is_hub_now(), a.held_hubs());
-            for d in &mut list {
-                d.hub = if d.this { serving } else { held.contains(&d.id) };
-            }
-        }
+        live.mark_hubs(&mut list);
         roster::reached(&mut list, &live.mesh);
         roster::actions(&mut list);
         list
@@ -723,7 +765,7 @@ impl Service {
         // A mute an admin set on this device only an admin ends, after a
         // restart too (mute.json keeps who set it).
         let by = crate::mute::by(&self.state_dir, &live.board)?;
-        if !on && !by.is_empty() && by != me && writers::signer(live.mesh.own(), &live.mesh.state()).is_none() {
+        if !on && !by.is_empty() && by != me && writers::signer(&live.mesh.own(), &live.mesh.state()).is_none() {
             return Err(Error::msg(MUTE_NOT_ADMIN));
         }
         let saved =
@@ -823,7 +865,7 @@ impl Service {
         }
         let Some(point) = crate::offered::get(&self.state_dir, &id_text(&d.id))? else {
             return Err(Error::msg(cbb_core::en!(
-                "{} offered this device no admin key when it joined (another admin admitted it, or it cannot be one then): pair this device with the root to make it an admin",
+                "{} has offered this device no admin key yet: a phone offers one once its app runs in the group and its person allows it, a computer when it pairs with the root",
                 d.name
             )));
         };
@@ -843,11 +885,39 @@ impl Service {
         Ok(control::reply(Header { name: d.name, done: true, ..Default::default() }, Vec::new()))
     }
 
+    /// Makes the device id that just joined an admin, as `cbb admin` does,
+    /// when this device is the group's root: why not, for the window's
+    /// answer and the log, or empty once it is.
+    fn admin_at_join(&self, live: &Live, id: &str) -> String {
+        let st = live.mesh.state();
+        let root = live
+            .mesh
+            .own()
+            .root
+            .as_ref()
+            .is_some_and(|k| st.roots.last() == Some(&cbb_core::records::Key::es256(k.public()).hash()));
+        if !root {
+            let why = cbb_core::en!("only the group's root makes admins");
+            (self.log)(&format!("cbb: the device that joined is no admin: {why}"));
+            return why.to_string();
+        }
+        match self.live_make_admin(live, &Header { device: id.to_string(), ..Default::default() }) {
+            Ok(_) => String::new(),
+            Err(e) => {
+                (self.log)(&format!("cbb: the device that joined is no admin: {}", e.for_log()));
+                e.to_string()
+            }
+        }
+    }
+
     /// cbb admin -revoke: takes a device's admin rights back, on the
     /// group's root; the device stays a member.
     fn live_take_admin(&self, live: &Live, h: &Header) -> Result<Message> {
         let now = uptime::wall_ms().max(0) as u64;
         let (d, _) = live.mesh.write(|set, k| writers::take_admin(set, k, &h.device, now))?;
+        // The key is never an admin's again: the device offers a new one,
+        // and until then nothing makes it an admin.
+        crate::offered::forget(&self.state_dir, &id_text(&d.id))?;
         (self.log)(&format!("cbb: took the admin rights of {} ({}) back", d.name, id_text(&d.id)));
         Ok(control::reply(Header { name: d.name, done: true, ..Default::default() }, Vec::new()))
     }
@@ -1019,14 +1089,17 @@ impl Service {
     /// digits (`code`), its QR code's text (`invite`) and an address; a
     /// partial `refused` with why for each device that failed (a wrong
     /// code spends one of three tries); the device's name once it is in
-    /// the group. The third failure closes the window.
+    /// the group. The third failure closes the window. With admins, on the
+    /// root, the device that joined becomes an admin at once with the admin
+    /// key it offered over the pairing (a phone of its person).
     pub(super) fn live_pair_window(
         &self,
         live: &Arc<Live>,
+        admins: bool,
         mut r: control::Reader<impl std::io::Read + Send + 'static>,
         out: &mut impl std::io::Write,
     ) -> Result<()> {
-        if writers::signer(live.mesh.own(), &live.mesh.state()).is_none() {
+        if writers::signer(&live.mesh.own(), &live.mesh.state()).is_none() {
             return Err(Error::msg(NOT_ADMITTER));
         }
         // The client hanging up (Ctrl+C) closes the window.
@@ -1100,6 +1173,7 @@ impl Service {
                 return Err(Error::msg(cbb_core::en!("the pairing window expired: no device paired within 5 minutes")));
             }
             let attempts = open.next_attempt;
+            let mut joined = None;
             match rx.recv_timeout(left.min(Duration::from_secs(1))) {
                 // A device that dials after the client hung up finds the
                 // window closed.
@@ -1110,7 +1184,10 @@ impl Service {
                     &live.mesh,
                     p,
                     crate::join::Way { open: &mut open, network: cbb_core::join::invitation::Network::Home },
-                    &mut |_| !hung.load(Ordering::SeqCst),
+                    &mut |a| {
+                        joined = Some(a.device);
+                        !hung.load(Ordering::SeqCst)
+                    },
                 ) {
                     // A connection that ended before the device began an
                     // attempt (one that dialed before the window opened, or
@@ -1121,7 +1198,10 @@ impl Service {
                     }
                     Ok(info) => {
                         (self.log)(&format!("cbb: {} joined the group", info.name));
-                        let done = Header { name: info.name, done: true, ..Default::default() };
+                        let mut done = Header { name: info.name, done: true, ..Default::default() };
+                        if let (true, Some(id)) = (admins, joined) {
+                            done.detail = self.admin_at_join(live, &id_text(&id));
+                        }
                         return control::write(out, &control::reply(done, Vec::new()));
                     }
                     Err(e) => {
@@ -1163,7 +1243,7 @@ impl Service {
     ) -> Result<()> {
         use cbb_core::records::body::{ROLE_MEMBER, ROLE_PHONE};
         let h = &m.header;
-        if writers::signer(live.mesh.own(), &live.mesh.state()).is_none() {
+        if writers::signer(&live.mesh.own(), &live.mesh.state()).is_none() {
             return Err(Error::msg(NOT_ADMITTER));
         }
         // On this hub, unless another is named or this device serves as
@@ -1460,7 +1540,7 @@ fn refusal(live: &Live, h: &Header) -> Option<&'static str> {
     let own = live.mesh.own();
     let root =
         own.root.as_ref().is_some_and(|k| st.roots.last() == Some(&cbb_core::records::Key::es256(k.public()).hash()));
-    let admin = writers::signer(own, &st).is_some();
+    let admin = writers::signer(&own, &st).is_some();
     // An admin key the records name, but frozen.
     let frozen = own.admin.as_ref().is_some_and(|k| {
         let h = cbb_core::records::Key::es256(k.public()).hash();
@@ -1612,4 +1692,17 @@ fn live_conflicts(st: &cbb_core::records::State) -> Vec<control::Conflict> {
 fn update_command() -> String {
     let st = crate::update::load_state(&crate::update::paths().0).unwrap_or_default();
     crate::update::method_command(&crate::update::method(&st)).unwrap_or_default().to_string()
+}
+
+/// Forgets this device's admin key, which the root took back, and makes a
+/// new one where this device may hold one (`admin::keys_allowed`): true
+/// when it made one.
+fn renew_admin_key(dir: &std::path::Path) -> Result<bool> {
+    let mut own = Own::load(dir)?;
+    own.forget(dir, crate::own::Which::Admin)?;
+    if crate::admin::keys_allowed().is_err() {
+        return Ok(false);
+    }
+    own.make(dir, crate::own::Which::Admin)?;
+    Ok(true)
 }

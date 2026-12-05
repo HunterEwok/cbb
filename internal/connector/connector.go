@@ -139,7 +139,20 @@ func KeysGrant(ctx context.Context) string {
 }
 
 // A Refusal is a Target's reason not to paste, such as a locked session.
-type Refusal struct{ Reason string }
+type Refusal struct {
+	Reason string
+	// Why is the word of the catalogue the refusal is (control.Header's
+	// Why), empty when none fits.
+	Why string
+}
+
+// The catalogue's words a paste target refuses with
+// (cbb_core::wire::why, docs/reference/errors.md).
+const (
+	WhyLocked   = "locked"
+	WhyNoTarget = "no_target"
+	WhyEnterOff = "enter_off"
+)
 
 func (r *Refusal) Error() string { return r.Reason }
 
@@ -532,7 +545,7 @@ func consented(m *control.Message, typed bool) (noLockCheck bool, err error) {
 	}
 	lineBreak := typed && m.Method == "type" && bytes.ContainsAny(m.Payload, "\r\n")
 	if (m.Enter || lineBreak) && !c.Enter {
-		return false, &Refusal{Reason: "this session presses Enter only when its user allowed it as this user (cbb paste-receive on -enter)"}
+		return false, &Refusal{Reason: "this session presses Enter only when its user allowed it as this user (cbb paste-receive on -enter)", Why: WhyEnterOff}
 	}
 	return m.NoLockCheck && c.NoLockCheck, nil
 }
@@ -553,7 +566,7 @@ func injected(ctx context.Context, tgt Target, m *control.Message, logf func(str
 	switch {
 	case err == nil:
 	case errors.As(err, &r):
-		ans.Error, ans.Refused = r.Reason, true
+		ans.Error, ans.Refused, ans.Why = r.Reason, true, r.Why
 	default:
 		ans.Error, ans.Detail = "the "+tgt.Target()+" target could not paste", err.Error()
 		logf("cbb: a remote paste failed: %v", err)
@@ -573,7 +586,7 @@ func injectedMedia(ctx context.Context, socket string, b Board, tgt Target, cp *
 	}
 	noLock, err := consented(m, false)
 	if r := (*Refusal)(nil); errors.As(err, &r) {
-		ans.Error, ans.Refused = r.Reason, true
+		ans.Error, ans.Refused, ans.Why = r.Reason, true, r.Why
 		return ans
 	}
 	ctx = WithoutLockCheck(WithKeysGrant(ctx, m.Keys), noLock)
@@ -589,7 +602,7 @@ func injectedMedia(ctx context.Context, socket string, b Board, tgt Target, cp *
 	switch {
 	case err == nil:
 	case errors.As(err, &r):
-		ans.Error, ans.Refused = r.Reason, true
+		ans.Error, ans.Refused, ans.Why = r.Reason, true, r.Why
 	default:
 		ans.Error, ans.Detail = "the "+tgt.Target()+" target could not paste the images or files", err.Error()
 		logf("cbb: a remote paste of images or files failed: %v", err)

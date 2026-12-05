@@ -18,6 +18,10 @@
         <source>There is nothing to send: no file could be read.</source>
         <translation>لا يوجد ما يُرسل: تعذّرت قراءة أي ملف.</translation>
     </message>
+    <message>
+        <source>This phone was removed from the group. It can join a group again.</source>
+        <translation>أُزيل هذا الهاتف من المجموعة. يمكنه الانضمام إلى مجموعة مرة أخرى.</translation>
+    </message>
 </context>
 <context>
     <name>ArrangePage</name>
@@ -412,6 +416,14 @@
         <translation>إعادة تسمية</translation>
     </message>
     <message>
+        <source>Stop being a hub</source>
+        <translation>التوقف عن كونه محورًا</translation>
+    </message>
+    <message>
+        <source>Stopping %1 being a hub</source>
+        <translation>يتوقف %1 عن كونه محورًا</translation>
+    </message>
+    <message>
         <source>Sync</source>
         <translation>المزامنة</translation>
     </message>
@@ -426,6 +438,10 @@
     <message>
         <source>System version</source>
         <translation>إصدار النظام</translation>
+    </message>
+    <message>
+        <source>The group then has no hub</source>
+        <translation>لن يبقى للمجموعة محور</translation>
     </message>
     <message>
         <source>Type</source>

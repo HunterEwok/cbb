@@ -275,6 +275,20 @@
     "needed": true
    }
   ],
+  "admin-offer": [
+   {
+    "n": 2,
+    "rule": "admin-offer/admin",
+    "type": "key 1",
+    "needed": true
+   },
+   {
+    "n": 3,
+    "rule": "admin-offer/pop",
+    "type": "bytes 64",
+    "needed": true
+   }
+  ],
   "evidence/android": [
    {
     "n": 1,
@@ -379,7 +393,8 @@
   "18": "reach",
   "19": "evidence",
   "25": "entries",
-  "30": "want"
+  "30": "want",
+  "31": "admin-offer"
  },
  "take": [
   {
@@ -437,6 +452,12 @@
    "name": "want of a list",
    "t": 30,
    "message": "a200181e03582091a52d7b2c4e19d0e926b125d2c494a7e0209c2402043fbf5634ec1405d202f1"
+  },
+  {
+   "name": "admin-offer",
+   "t": 31,
+   "message": "a300181f0282015841040b9e5110a460bd98b9ac83a8164d8eb15cbe1730b57901a36d15659eb372717f78cad22a453140f281f0b079e0c097af1966316f3e8c1c83c3892f1445ef79ae03584042bc3f3eb914f697fe804d48f00b832d3462b68562ff546a9c82429f3159b80b5f7489691c21f450a714bc89c7ef4876647ef9f5ee46d77006ac90d84275e346",
+   "note": "the laptop's new admin key, its proof over the group, the laptop's ID and the key"
   },
   {
    "name": "release",
@@ -571,6 +592,21 @@
    "name": "want, a list hash of 31 bytes",
    "rule": "want/list",
    "message": "a200181e03581f91a52d7b2c4e19d0e926b125d2c494a7e0209c2402043fbf5634ec1405d202"
+  },
+  {
+   "name": "admin-offer without its proof",
+   "rule": "admin-offer/pop",
+   "message": "a200181f0282015841040b9e5110a460bd98b9ac83a8164d8eb15cbe1730b57901a36d15659eb372717f78cad22a453140f281f0b079e0c097af1966316f3e8c1c83c3892f1445ef79ae"
+  },
+  {
+   "name": "admin-offer, a proof of 63 bytes",
+   "rule": "admin-offer/pop",
+   "message": "a300181f0282015841040b9e5110a460bd98b9ac83a8164d8eb15cbe1730b57901a36d15659eb372717f78cad22a453140f281f0b079e0c097af1966316f3e8c1c83c3892f1445ef79ae03583f42bc3f3eb914f697fe804d48f00b832d3462b68562ff546a9c82429f3159b80b5f7489691c21f450a714bc89c7ef4876647ef9f5ee46d77006ac90d84275e3"
+  },
+  {
+   "name": "admin-offer without its key",
+   "rule": "admin-offer/admin",
+   "message": "a200181f03584042bc3f3eb914f697fe804d48f00b832d3462b68562ff546a9c82429f3159b80b5f7489691c21f450a714bc89c7ef4876647ef9f5ee46d77006ac90d84275e346"
   },
   {
    "name": "release without its channel file",

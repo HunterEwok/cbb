@@ -95,17 +95,15 @@ pub const fn command_bit(t: u64) -> u64 {
 
 /// The kind of device a root makes an admin, which fixes its powers and
 /// commands. The rules evaluate any powers and commands; the writers only
-/// ever give one of these three sets, so that every client gives the same.
+/// ever give one of these two sets, so that every client gives the same.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum AdminKind {
-    /// A watch: removes and freezes, turns things off, runs an action;
-    /// admits nobody.
-    Watch,
     /// A computer: admits, manages, removes, freezes, sets the hubs; all
     /// commands.
     Computer,
-    /// A phone: all of a computer's, and removes admins and thaws. No
-    /// admin takes the group over (rule 33).
+    /// A phone or a watch, whose keys need its person: all of a
+    /// computer's, and removes admins and thaws. No admin takes the group
+    /// over (rule 33).
     Phone,
 }
 
@@ -115,13 +113,6 @@ impl AdminKind {
         const ALL_COMMANDS: u64 = (1 << COMMAND_DEVICE) - 1;
         const ADMIN: u64 = POWER_ADMIT | POWER_MANAGE | POWER_REMOVE | POWER_FREEZE | POWER_HUB;
         match self {
-            AdminKind::Watch => (
-                POWER_REMOVE | POWER_FREEZE,
-                command_bit(COMMAND_PASTE_OFF)
-                    | command_bit(COMMAND_ACTIONS_OFF)
-                    | command_bit(COMMAND_AWAY_OFF)
-                    | command_bit(COMMAND_ACTION),
-            ),
             AdminKind::Computer => (ADMIN, ALL_COMMANDS),
             AdminKind::Phone => (ADMIN | POWER_REMOVE_ADMINS | POWER_THAW, ALL_COMMANDS),
         }
@@ -411,7 +402,7 @@ fn field(t: &'static str, f: &'static str) -> Rule {
     Rule::field(t, f)
 }
 
-fn type_name(t: u64) -> &'static str {
+pub(crate) fn type_name(t: u64) -> &'static str {
     match t {
         TYPE_DEVICE => "device",
         TYPE_REVOKE => "revoke",

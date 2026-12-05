@@ -738,7 +738,8 @@ private fun WatchSection(model: AppModel) {
     Section(stringResource(R.string.watch_title)) {
         Column(Modifier.padding(Tokens.spacingMedium), verticalArrangement = Arrangement.spacedBy(Tokens.spacingSmall)) {
             watches.forEach { Text(it.name, fontWeight = FontWeight.SemiBold) }
-            // The Wear OS watch does not join a group of 0.6 yet (D-124).
+            // The Wear OS watch does not join a group of 0.6 yet (D-140 is built on
+            // the Apple Watch first).
             val later = !LiveGroup.WEAR_JOINS
             if (watches.isEmpty() && !later) {
                 Button(onClick = {

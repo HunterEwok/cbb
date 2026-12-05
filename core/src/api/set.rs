@@ -480,13 +480,12 @@ impl WriteKind {
                 }
                 if let Some(a) = admin {
                     let kind = match admin_kind.as_deref() {
-                        Some("watch") => AdminKind::Watch,
                         Some("computer") => AdminKind::Computer,
                         Some("phone") => AdminKind::Phone,
                         _ => {
                             return Err(refuse(
                                 Code::Request,
-                                Error::msg(crate::en!("An admin key needs admin_kind: watch, computer or phone.")),
+                                Error::msg(crate::en!("An admin key needs admin_kind: computer or phone.")),
                             ));
                         }
                     };

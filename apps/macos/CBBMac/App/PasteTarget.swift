@@ -68,6 +68,7 @@ final class PasteTarget {
             if let failure {
                 done.error = failure.reason
                 done.refused = failure.refused ? true : nil
+                done.why = failure.refused ? failure.why : nil
                 log.notice("remote paste from \(m.name ?? "?", privacy: .public): \(failure.reason, privacy: .public)")
             } else {
                 log.notice("remote paste from \(m.name ?? "?", privacy: .public): \(payload.count) bytes")
@@ -271,6 +272,9 @@ enum Injector {
     struct Failure: Error, Equatable {
         var reason: String
         var refused = true
+        /// The catalogue's word for a refusal (docs/reference/errors.md),
+        /// nil when none fits.
+        var why: String?
     }
 
     /// What this Mac's user allows a remote paste beyond putting text in,
@@ -319,7 +323,7 @@ enum Injector {
         guard let consent else { return Failure(reason: "this Mac cannot read its user's consent to remote paste") }
         let lineBreak = typed && text.contains(where: { $0 == "\n" || $0 == "\r" || $0 == "\r\n" })
         if (enter || lineBreak) && !consent.enter {
-            return Failure(reason: "this Mac presses Return only when its user allowed it as this user (cbb paste-receive on -enter)")
+            return Failure(reason: "this Mac presses Return only when its user allowed it as this user (cbb paste-receive on -enter)", why: "enter_off")
         }
         return nil
     }
@@ -357,14 +361,14 @@ enum Injector {
     /// Why keys cannot go to the focus now, or nil.
     static func blocked() -> Failure? {
         if !allowed {
-            return Failure(reason: "CBB may not press keys on this Mac; its user allows it in System Settings, Privacy & Security, Accessibility")
+            return Failure(reason: "CBB may not press keys on this Mac; its user allows it in System Settings, Privacy & Security, Accessibility", why: "app_closed")
         }
         let session = CGSessionCopyCurrentDictionary() as? [String: Any] ?? [:]
         if session["kCGSSessionOnConsoleKey"] as? Bool == false {
-            return Failure(reason: "this user's session is not the one on the screen")
+            return Failure(reason: "this user's session is not the one on the screen", why: "locked")
         }
         if session["CGSSessionScreenIsLocked"] as? Bool == true {
-            return Failure(reason: "the screen is locked")
+            return Failure(reason: "the screen is locked", why: "locked")
         }
         if IsSecureEventInputEnabled() {
             return Failure(reason: "a password field or Secure Keyboard Entry has the keyboard, and macOS keeps keys from other apps out of it")

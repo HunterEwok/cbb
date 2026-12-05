@@ -618,6 +618,24 @@ final class AppModelTests: XCTestCase {
         XCTAssertNil(WatchState([:]))
     }
 
+    /// An admin watch does what the phone's card offers, of what it signs,
+    /// but removes no admin and leaves the main device and watches alone
+    /// (D-140).
+    func testWatchCan() {
+        var mac = AppModel.Computer(id: "a", name: "mac", online: true)
+        mac.may = ["rename", "remove", "mute", "make_hub", "make_admin"]
+        XCTAssertEqual(WatchLink.watchCan(mac), ["make_hub", "mute", "remove"])
+        mac.admin = true
+        mac.may = ["remove", "mute", "freeze", "take_admin"]
+        XCTAssertEqual(WatchLink.watchCan(mac), ["freeze", "mute"])
+        var root = AppModel.Computer(id: "r", name: "iphone", online: true)
+        (root.isRoot, root.may) = (true, ["mute"])
+        XCTAssertNil(WatchLink.watchCan(root))
+        var watch = AppModel.Computer(id: "w", name: "watch", online: true)
+        (watch.role, watch.may) = ("watch", ["remove", "make_admin"])
+        XCTAssertNil(WatchLink.watchCan(watch))
+    }
+
     /// The watch lists the devices in no collection first, then each
     /// collection in the phone's order.
     func testWatchSections() {

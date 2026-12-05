@@ -122,6 +122,7 @@
     <string name="error_details_switch">Show error details</string>
     <string name="error_file_key">This computer keeps its keys in a file. Make it an admin first on its page, which warns what that means.</string>
     <string name="error_generic">Something went wrong. Try again.</string>
+    <string name="error_group_refused">The group does not allow this now.</string>
     <string name="error_hub_unreachable">The group\'s hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</string>
     <string name="error_image_too_large">This image is larger than 100 MB, so it stays on the computer.</string>
     <string name="error_image_unavailable">Could not get the image from the computers. Copy it there again, then try again.</string>
@@ -146,6 +147,7 @@
     <string name="error_timed_out">No phone scanned the code in five minutes. Try again.</string>
     <string name="error_too_many_codes">Too many wrong codes. Try again with a new code.</string>
     <string name="error_two_windows">Two devices of your group show six digits at once. Close Add a device on one of them, then try again.</string>
+    <string name="error_unavailable_here">This phone cannot do this yet.</string>
     <string name="error_unreachable">Could not reach the computer. Is it on the same network as this phone, and does its firewall let CBB in?</string>
     <string name="error_wrong_code">The code did not match. Run cbb pair on the computer again and scan the new code.</string>
     <string name="error_yubikey">The YubiKey did not answer as expected. Hold it still against the phone and try again.</string>
@@ -397,12 +399,14 @@
     <string name="reason_make_admin">Make a device an admin</string>
     <string name="reason_make_hub">Make a computer a hub</string>
     <string name="reason_mute">Mute a device</string>
+    <string name="reason_offer_admin">Allow this phone to be made an admin</string>
     <string name="reason_paste">Paste on a device</string>
     <string name="reason_period">Renew the group\'s keys for sync away from home</string>
     <string name="reason_relay">Set the group\'s relay</string>
     <string name="reason_remove">Remove a device from your group</string>
     <string name="reason_rename">Rename a device</string>
     <string name="reason_set_mode">Change a computer\'s sync mode</string>
+    <string name="reason_stop_hub">Stop a computer being a hub</string>
     <string name="reason_ttl">Change how long copies and secrets last</string>
     <string name="reason_unfreeze">Unfreeze an admin computer</string>
     <string name="reason_unmute">Unmute a device</string>
@@ -467,6 +471,7 @@
     <string name="remove_body">It will no longer sync with your devices. To add it again, scan its QR code again.</string>
     <string name="remove_title">Remove %1$s?</string>
     <string name="removed">Removed. The other devices refuse it from now on.</string>
+    <string name="removed_self_left">This phone was removed from the group. It can join a group again.</string>
     <string name="removed_self_text">The group\'s devices refuse it now. Leave the group to delete its keys here; then it can join a group again.</string>
     <string name="removed_self_title">This phone was removed from the group</string>
     <string name="rename">Rename</string>
@@ -511,6 +516,11 @@
     <string name="signature_n">Signature %1$d</string>
     <string name="signature_of">Signature %1$d of %2$d</string>
     <string name="source">Source code and license (AGPL-3.0)</string>
+    <string name="stop_hub">Stop being a hub</string>
+    <string name="stop_hub_body">Your devices away from home then go through the group\'s next hub, if it has one.</string>
+    <string name="stop_hub_last_body">The group has no other hub: your devices away from home stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.</string>
+    <string name="stop_hub_title">Stop %1$s being a hub?</string>
+    <string name="stopped_hub">It is no hub any more.</string>
     <string name="swapped">Sent.</string>
     <string name="sync">Sync</string>
     <string name="sync_off">Sync is off</string>

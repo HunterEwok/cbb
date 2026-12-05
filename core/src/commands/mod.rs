@@ -108,6 +108,28 @@ pub const RULE_STALE: Rule = Rule::field("commands/stale");
 /// The body's fields below 256 that 0.6 defines.
 const FIELDS: [u16; 11] = [1, 2, 3, 4, 6, 7, 10, 11, 13, 14, 15];
 
+/// A command type's name, as the log, the views and a watch reading what
+/// it signs show it; None for a type 0.6 does not define.
+pub fn name(kind: u64) -> Option<&'static str> {
+    use crate::records::body::{
+        COMMAND_ACTION, COMMAND_ACTIONS_OFF, COMMAND_AWAY_OFF, COMMAND_DEVICE, COMMAND_HUB, COMMAND_MODE, COMMAND_MUTE,
+        COMMAND_PASTE, COMMAND_PASTE_OFF, COMMAND_UNMUTE,
+    };
+    Some(match kind {
+        COMMAND_MODE => "mode",
+        COMMAND_HUB => "hub",
+        COMMAND_PASTE => "paste",
+        COMMAND_PASTE_OFF => "paste-off",
+        COMMAND_ACTION => "action",
+        COMMAND_ACTIONS_OFF => "actions-off",
+        COMMAND_AWAY_OFF => "away-off",
+        COMMAND_MUTE => "mute",
+        COMMAND_UNMUTE => "unmute",
+        COMMAND_DEVICE => "device",
+        _ => return None,
+    })
+}
+
 /// A command read from its envelope and checked for its form.
 #[derive(Clone, Debug)]
 pub struct Command<'a> {

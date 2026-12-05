@@ -18,6 +18,10 @@
         <source>There is nothing to send: no file could be read.</source>
         <translation>No hay nada que enviar: no se pudo leer ningún archivo.</translation>
     </message>
+    <message>
+        <source>This phone was removed from the group. It can join a group again.</source>
+        <translation>Este teléfono se quitó del grupo. Puede unirse a un grupo de nuevo.</translation>
+    </message>
 </context>
 <context>
     <name>ArrangePage</name>
@@ -412,6 +416,14 @@
         <translation>Renombrar</translation>
     </message>
     <message>
+        <source>Stop being a hub</source>
+        <translation>Dejar de ser un hub</translation>
+    </message>
+    <message>
+        <source>Stopping %1 being a hub</source>
+        <translation>%1 deja de ser un hub</translation>
+    </message>
+    <message>
         <source>Sync</source>
         <translation>Sincronización</translation>
     </message>
@@ -426,6 +438,10 @@
     <message>
         <source>System version</source>
         <translation>Versión del sistema</translation>
+    </message>
+    <message>
+        <source>The group then has no hub</source>
+        <translation>El grupo se queda sin hub</translation>
     </message>
     <message>
         <source>Type</source>

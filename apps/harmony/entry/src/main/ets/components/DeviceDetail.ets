@@ -190,9 +190,17 @@ export struct DeviceDetail {
                   })
                 }
                 // A hub is a computer, a router or a board, never a phone
-                // (D-134): an admin phone makes an admin computer one.
-                if ((this.device() as DeviceInfo).role === 'member' && (this.device() as DeviceInfo).admin === true &&
-                  (this.device() as DeviceInfo).frozen !== true) {
+                // (D-134): what the engine says this phone may do
+                // (Device.actions); the root also names a computer with the
+                // cap hub among the hubs.
+                if (((this.device() as DeviceInfo).may ?? []).includes('stop_hub')) {
+                  this.action(t('stop_hub'), true, () => {
+                    const others = app.member.devices.some((x: DeviceInfo) => x.id !== this.deviceId && x.hub === true);
+                    this.confirm(t(others ? 'stop_hub_body' : 'stop_hub_last_body'), t('stop_hub'), () => {
+                      app.manage('hub_off', this.deviceId);
+                    });
+                  })
+                } else if (((this.device() as DeviceInfo).may ?? []).includes('make_hub')) {
                   this.action(t('device_make_hub'), false, () => {
                     this.confirm(t('device_make_hub_confirm'), t('device_make_hub'), () => {
                       app.manage('hub', this.deviceId);

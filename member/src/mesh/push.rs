@@ -197,7 +197,7 @@ fn current(mesh: &Mesh, state: &State) -> Option<Held> {
     if pins.is_empty() {
         return None;
     }
-    let member = mesh.own.member.public();
+    let member = mesh.own().member.public();
     let (server, shown) = mesh.faces.for_relay(state, &member, &pins, now.max(0) as u64)?;
     let Some(addr) = resolve(&server.address) else {
         mesh.logf(&format!("cbb: the push service {} could not be looked up", server.address));

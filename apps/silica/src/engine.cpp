@@ -121,6 +121,10 @@ QVariantMap device(const cbb_api_v1_Device &d)
     else if (d.key == cbb_api_v1_KeyLevel_KEY_HARDWARE)
         store = QStringLiteral("hardware");
     const QString display = text(d.display_name);
+    // What this phone may do to it now, as the engine says (Device.actions).
+    QStringList may;
+    for (pb_size_t i = 0; i < d.actions_count; ++i)
+        may << QString::fromUtf8(d.actions[i]);
     return QVariantMap{
         {QStringLiteral("id"), hex(d.id)},
         {QStringLiteral("name"), display.isEmpty() ? text(d.name) : display},
@@ -140,6 +144,8 @@ QVariantMap device(const cbb_api_v1_Device &d)
         {QStringLiteral("mode"), d.has_standing && d.standing.sync_off ? QStringLiteral("own") : QStringLiteral("shared")},
         {QStringLiteral("store"), store},
         {QStringLiteral("offers_admin"), d.offers_admin},
+        {QStringLiteral("hub_rank"), int(d.hub_rank)},
+        {QStringLiteral("may"), may},
     };
 }
 
@@ -335,11 +341,12 @@ bool Engine::send(const QByteArray &bytes, Api::Response &response, Failure *fai
     return true;
 }
 
-bool Engine::setGroupKey(const QByteArray &point, Failure *failure)
+bool Engine::setGroupKey(const QByteArray &point, Failure *failure, bool offer)
 {
     Api::Arena a;
     cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_host_group_key_tag);
     r.op.host_group_key.key = a.bytes(point);
+    r.op.host_group_key.offer = offer;
     {
         // The callback signs with the new key from now on.
         QMutexLocker lock(&m_host->mutex);

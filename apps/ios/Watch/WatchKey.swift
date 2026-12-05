@@ -5,11 +5,12 @@ import Foundation
 import LocalAuthentication
 import Security
 
-/// The watch's admin key (docs/protocol.md, section 10, "Watches"): a P-256
-/// key in the watch's Secure Enclave, usable only while the watch is
-/// unlocked, which the root phone certifies as an admin CA with the role
-/// watch. The key's blob, which only this Secure Enclave can use, sits in
-/// the keychain; the admin CA the root gave it in the defaults.
+/// The watch's key (docs/protocol.md, section 10, "Watches"; D-140): a
+/// P-256 key in the watch's Secure Enclave, usable only while the watch is
+/// unlocked, which the root phone adds to the group as the watch's device
+/// key, and which signs as an admin's once the root makes the watch one.
+/// The key's blob, which only this Secure Enclave can use, sits in the
+/// keychain; the watch's place in the group in the defaults.
 enum WatchKey {
     enum Failure: Error, Equatable {
         /// The watch has no passcode, or its wrist detection is off.
@@ -17,11 +18,13 @@ enum WatchKey {
         /// No Secure Enclave here, as in the simulator.
         case noSecureEnclave
         case keychain(OSStatus)
+        /// The watch is in no group yet.
+        case noKey
     }
 
     private static let service = "tools.cbb.watch"
-    /// The key the watch offered and the root has not certified yet, and
-    /// the certified one.
+    /// The key the watch offered and the root has not added yet, and the
+    /// one in the group.
     private static let pendingAccount = "admin-key-pending", adminAccount = "admin-key"
     private static let pendingDeviceKey = "watchPendingDevice", admissionKey = "watchAdmission"
 
@@ -33,10 +36,10 @@ enum WatchKey {
         return LAContext().canEvaluatePolicy(.deviceOwnerAuthenticationWithWristDetection, error: &error)
     }
 
-    /// Makes a new key for the root to certify, under a new device ID, and
+    /// Makes a new key for the root to add, under a new device ID, and
     /// returns what the phone needs: the ID, the watch's name and the key's
-    /// SubjectPublicKeyInfo. An earlier pending key goes; a certified one
-    /// stays until the new one is certified.
+    /// SubjectPublicKeyInfo. An earlier pending key goes; the key in the
+    /// group stays until the new one is added.
     static func request(name: String) throws -> WatchState.KeyRequest {
         guard protected() else { throw Failure.notProtected }
         guard SecureEnclave.isAvailable else { throw Failure.noSecureEnclave }
@@ -63,19 +66,19 @@ enum WatchKey {
         UserDefaults.standard.set(try JSONEncoder().encode(a), forKey: admissionKey)
     }
 
-    /// What the root certified, when it did.
+    /// The watch's place in the group, once the root added it.
     static var admission: WatchState.Admission? {
         UserDefaults.standard.data(forKey: admissionKey).flatMap { try? JSONDecoder().decode(WatchState.Admission.self, from: $0) }
     }
 
-    /// The certified key, for signing; nil without one.
+    /// The key in the group, for signing; nil without one.
     static func adminKey() throws -> SecureEnclave.P256.Signing.PrivateKey? {
         guard let blob = load(account: adminAccount) else { return nil }
         return try SecureEnclave.P256.Signing.PrivateKey(dataRepresentation: blob)
     }
 
-    /// Forgets the admin key, the pending one and the admission, as when
-    /// the phone left the group the root certified the key in.
+    /// Forgets the key, the pending one and the admission, as when the
+    /// phone left the group the root added the watch to.
     static func forget() {
         remove(account: adminAccount)
         remove(account: pendingAccount)

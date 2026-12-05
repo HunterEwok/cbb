@@ -120,6 +120,7 @@
     <string name="error_details_switch">הצגת פרטי שגיאות</string>
     <string name="error_file_key">המחשב הזה שומר את המפתחות שלו בקובץ. הפכו אותו קודם למנהל בדף שלו, שמזהיר מה זה אומר.</string>
     <string name="error_generic">משהו השתבש. נסו שוב.</string>
+    <string name="error_group_refused">הקבוצה לא מאפשרת זאת כרגע.</string>
     <string name="error_hub_unreachable">הרכזת של הקבוצה לא ענתה. ודאו שההזמנה עדיין בתוקף ושהרכזת פועלת, ונסו שוב.</string>
     <string name="error_image_too_large">התמונה הזו גדולה מ-100 MB, ולכן היא נשארת במחשב.</string>
     <string name="error_image_unavailable">לא ניתן היה לקבל את התמונה מהמחשבים. העתיקו אותה שם שוב ונסו שוב.</string>
@@ -144,6 +145,7 @@
     <string name="error_timed_out">אף טלפון לא סרק את הקוד בתוך חמש דקות. נסו שוב.</string>
     <string name="error_too_many_codes">יותר מדי קודים שגויים. נסו שוב עם קוד חדש.</string>
     <string name="error_two_windows">שני מכשירים בקבוצה שלכם מציגים שש ספרות בו־זמנית. סגרו את „הוספת מכשיר” באחד מהם ונסו שוב.</string>
+    <string name="error_unavailable_here">הטלפון הזה עדיין לא יכול לעשות זאת.</string>
     <string name="error_unreachable">לא ניתן היה להגיע למחשב. האם הוא באותה רשת כמו הטלפון הזה, והאם חומת האש שלו מאפשרת ל-CBB להיכנס?</string>
     <string name="error_wrong_code">הקוד לא תאם. הריצו שוב cbb pair במחשב וסרקו את הקוד החדש.</string>
     <string name="error_yubikey">ה-YubiKey לא ענה כמצופה. החזיקו אותו יציב צמוד לטלפון ונסו שוב.</string>
@@ -394,12 +396,14 @@
     <string name="reason_make_admin">הפיכת מכשיר למנהל</string>
     <string name="reason_make_hub">הפיכת מחשב לרכזת</string>
     <string name="reason_mute">השתקת מכשיר</string>
+    <string name="reason_offer_admin">לאפשר להפוך את הטלפון הזה למנהל</string>
     <string name="reason_paste">הדבקה במכשיר</string>
     <string name="reason_period">חידוש מפתחות הקבוצה לסנכרון מחוץ לבית</string>
     <string name="reason_relay">הגדרת הממסר של הקבוצה</string>
     <string name="reason_remove">הסרת מכשיר מהקבוצה שלכם</string>
     <string name="reason_rename">שינוי שם של מכשיר</string>
     <string name="reason_set_mode">שינוי מצב הסנכרון של מחשב</string>
+    <string name="reason_stop_hub">מחשב יפסיק להיות רכזת</string>
     <string name="reason_ttl">שינוי משך השמירה של העתקות וסודות</string>
     <string name="reason_unfreeze">הפשרת מחשב מנהל</string>
     <string name="reason_unmute">ביטול השתקה של מכשיר</string>
@@ -464,6 +468,7 @@
     <string name="remove_body">הוא לא יסתנכרן עוד עם המכשירים שלכם. כדי להוסיף אותו שוב, סרקו שוב את קוד ה-QR שלו.</string>
     <string name="remove_title">להסיר את %1$s?</string>
     <string name="removed">הוסר. המכשירים האחרים דוחים אותו מעכשיו.</string>
+    <string name="removed_self_left">הטלפון הזה הוסר מהקבוצה. הוא יכול להצטרף שוב לקבוצה.</string>
     <string name="removed_self_text">מכשירי הקבוצה דוחים אותו עכשיו. עזבו את הקבוצה כדי למחוק את המפתחות שלו כאן; אחר כך הוא יוכל להצטרף שוב לקבוצה.</string>
     <string name="removed_self_title">הטלפון הזה הוסר מהקבוצה</string>
     <string name="rename">שינוי שם</string>
@@ -508,6 +513,11 @@
     <string name="signature_n">חתימה %1$d</string>
     <string name="signature_of">חתימה %1$d מתוך %2$d</string>
     <string name="source">קוד מקור ורישיון (AGPL-3.0)</string>
+    <string name="stop_hub">הפסקת התפקיד כרכזת</string>
+    <string name="stop_hub_body">אז המכשירים שלכם מחוץ לבית עוברים דרך הרכזת הבאה של הקבוצה, אם יש כזו.</string>
+    <string name="stop_hub_last_body">לקבוצה אין רכזת אחרת: המכשירים שלכם מחוץ לבית מפסיקים לסנכרן עד שמכשיר יהפוך שוב לרכזת. כדי שימשיכו לסנכרן, הפכו קודם מחשב אחר לרכזת.</string>
+    <string name="stop_hub_title">ש-%1$s יפסיק להיות רכזת?</string>
+    <string name="stopped_hub">הוא כבר לא רכזת.</string>
     <string name="swapped">נשלח.</string>
     <string name="sync">סנכרון</string>
     <string name="sync_off">הסנכרון כבוי</string>

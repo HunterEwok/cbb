@@ -41,6 +41,10 @@ bool ensure(Which which, Key *key, Failure *failure);
 // no failure.
 bool forget(Failure *failure);
 
+// Deletes the one key which, as when the group's root took the admin key
+// back and the phone makes a new one (D-141).
+bool drop(Which which, Failure *failure);
+
 // Asks the user for the admin key: given a challenge (empty for the admin
 // key, whose consent is by time), it answers the auth token that User
 // Authentication Kit gave, or an empty token when the user declined. It is

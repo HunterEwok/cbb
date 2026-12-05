@@ -195,6 +195,8 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         val actions: List<String> = emptyList(),
         /** The records let it be a hub. */
         val mayHub: Boolean = false,
+        /** What this phone may do to it now, as the engine says (Device.actions): "make_hub", "stop_hub" and the rest. */
+        val may: List<String> = emptyList(),
         /** A hub that only passes the copies on: none is sealed to it. */
         val forwardOnly: Boolean = false,
         /** Where it stands among the group's hubs, as this phone knows: null when it is none. */
@@ -409,6 +411,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
                     throughHub = !self && d.through_hub,
                     muted = if (self) Hold.of(mutedUntilMS) else d.standing?.takeIf { it.muted }?.let { Hold.of(it.muted_until_ms) },
                     syncOff = if (self) syncOffUntilMS?.let(Hold::of) else null,
+                    may = d.actions,
                 )
             }
         }
@@ -660,17 +663,59 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
     /**
      * Hands the engine the group's key this phone holds by its role: the
-     * root key on the root, the admin key on an admin, none on a member.
+     * root key on the root, the admin key on an admin and on a member,
+     * which the engine offers to the root so that the root can make the
+     * phone an admin (D-141). A key the root took back gives way to a new
+     * one; the offer's proof, signed once a key, waits for the person while
+     * the app is in front (offerAdminKey).
      */
-    private fun handGroupKey() {
+    private fun handGroupKey(renewed: Boolean = false) {
         val alias = when (snapshot?.role) {
             EngineHelloResult.Role.ROOT -> Keys.ROOT
-            EngineHelloResult.Role.ADMIN -> Keys.ADMIN
+            EngineHelloResult.Role.ADMIN, EngineHelloResult.Role.MEMBER -> Keys.ADMIN
             else -> null
         }
         val key = alias?.let { a -> Keys.load(a) ?: if (a == Keys.ADMIN) authorized(a, R.string.reason_add) else null }
-        runCatching { call(Request(host_group_key = HostGroupKey(key = key?.let { point(it.publicKeyDER).toByteString() } ?: ByteString.EMPTY))) }
-            .onFailure { Log.w(TAG, "handing the engine the group's key", it) }
+        val offer = snapshot?.role == EngineHelloResult.Role.MEMBER
+        runCatching { call(Request(host_group_key = HostGroupKey(key = key?.let { point(it.publicKeyDER).toByteString() } ?: ByteString.EMPTY, offer = offer))) }
+            .onSuccess { offerWaits = false }
+            .onFailure { e ->
+                val code = (e as? Engine.Failure)?.error?.code
+                when {
+                    code == "admin/taken_back" && !renewed -> {
+                        Log.i(TAG, "the group's root took the admin key back: making a new one")
+                        runCatching { Keys.remove(Keys.ADMIN) }
+                        handGroupKey(renewed = true)
+                    }
+                    code == "admin/locked" -> {
+                        offerWaits = true
+                        offerAdminKey()
+                    }
+                    else -> Log.w(TAG, "handing the engine the group's key", e)
+                }
+            }
+    }
+
+    /** Whether this phone's admin key waits for the person to sign its offer to the root. */
+    @Volatile private var offerWaits = false
+
+    /** Whether this run of the app asked for the offer already: one who cancels is asked again on the next start. */
+    @Volatile private var offerAsked = false
+
+    /** Signs the admin key's offer to the root after the person allows it, once a run and only while the app is in front. Blocks. */
+    private fun offerAdminKey() {
+        if (!offerWaits || offerAsked || !foreground || activity == null) return
+        val key = Keys.load(Keys.ADMIN) ?: return
+        offerAsked = true
+        val s = allow(Signing(R.string.reason_offer_admin, null, Prompts()))
+        try {
+            call(Request(host_group_key = HostGroupKey(key = point(key.publicKeyDER).toByteString(), offer = true)))
+            offerWaits = false
+        } catch (e: Exception) {
+            Log.w(TAG, "offering the admin key to the root", e)
+        } finally {
+            disallow(s)
+        }
     }
 
     /** Handles an event of the engine, on the events' thread. */
@@ -835,10 +880,39 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     suspend fun joinByWindow(qr: String, digits: String = "") {
         if (hasGroup) return
         val code = qr.ifEmpty { findHomeWindow(digits) }
-        val opened = withContext(Dispatchers.IO) {
-            call(Request(process_open = ProcessOpen(join = ProcessOpen.Join(qr = code, name = validName(deviceName))))).process_open
-        } ?: throw Failure(Failure.Kind.UNREACHABLE)
-        follow(opened.process, opened.state, invite = false) {}
+        offeringAdminKey {
+            val opened = withContext(Dispatchers.IO) {
+                call(Request(process_open = ProcessOpen(join = ProcessOpen.Join(qr = code, name = validName(deviceName))))).process_open
+            } ?: throw Failure(Failure.Kind.UNREACHABLE)
+            follow(opened.process, opened.state, invite = false) {}
+        }
+    }
+
+    /**
+     * Runs a join with this phone's admin key handed to the engine, so that
+     * the phone offers it to the group as it joins and the root can make it
+     * an admin (D-141). The person allows the key once first, which covers
+     * the join's signatures (Keys.KEEP_SECONDS); one who declines joins all
+     * the same, offering none.
+     */
+    private suspend fun offeringAdminKey(join: suspend () -> Unit) {
+        val handed = activity != null && withContext(Dispatchers.IO) {
+            runCatching {
+                val key = authorized(Keys.ADMIN, R.string.reason_offer_admin)
+                key.signDigest(ByteArray(32))
+                call(Request(host_group_key = HostGroupKey(key = point(key.publicKeyDER).toByteString())))
+            }.onFailure { Log.i(TAG, "joining without an admin key", it) }.isSuccess
+        }
+        if (!handed) return join()
+        val s = allow(Signing(R.string.reason_offer_admin, null, Prompts()))
+        try {
+            join()
+        } catch (e: Throwable) {
+            withContext(NonCancellable + Dispatchers.IO) { runCatching { call(Request(host_group_key = HostGroupKey())) } }
+            throw e
+        } finally {
+            disallow(s)
+        }
     }
 
     /**
@@ -850,10 +924,12 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
      */
     suspend fun joinByInvite(text: String, shown: (String) -> Unit) {
         if (hasGroup) return
-        val opened = withContext(Dispatchers.IO) {
-            call(Request(process_open = ProcessOpen(join = ProcessOpen.Join(invite = text, name = validName(deviceName), consent = true)))).process_open
-        } ?: throw Failure(Failure.Kind.UNREACHABLE)
-        follow(opened.process, opened.state, invite = true, shown)
+        offeringAdminKey {
+            val opened = withContext(Dispatchers.IO) {
+                call(Request(process_open = ProcessOpen(join = ProcessOpen.Join(invite = text, name = validName(deviceName), consent = true)))).process_open
+            } ?: throw Failure(Failure.Kind.UNREACHABLE)
+            follow(opened.process, opened.state, invite = true, shown)
+        }
     }
 
     /** Follows a joining process to its end: on done the group runs here; by an invitation, a hub that never answered is HUB_UNREACHABLE. */
@@ -1030,6 +1106,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             started = maxOf(0, started + if (on) 1 else -1)
             started > 0
         }
+        if (foreground && offerWaits) engineEvents.execute { offerAdminKey() }
     }
 
     /** Why the phone does not sync (docs/apps.md, "Why it does not sync"): the member's reasons. Blocks. */
@@ -1146,6 +1223,22 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         admin(R.string.reason_make_hub) {
             try {
                 call(Request(away_serve = AwayServe(device = id.decodeHex(), on = true)))
+            } catch (e: Engine.Failure) {
+                if (e.code == "commands/not_done" || e.code.startsWith("command/")) {
+                    val word = e.code.removePrefix("command/").takeIf { e.code.startsWith("command/") && it != "refused" } ?: ""
+                    throw CommandRefused(e.error.details.ifEmpty { e.error.message }, word, id)
+                }
+                throw e
+            }
+        }
+    }
+
+    /** Stops a computer being a hub with the hub command off; the computer answers. */
+    suspend fun stopHub(id: String) {
+        admin(R.string.reason_stop_hub) {
+            try {
+                // The person saw whether the group keeps another hub.
+                call(Request(away_serve = AwayServe(device = id.decodeHex(), on = false, force = true)))
             } catch (e: Engine.Failure) {
                 if (e.code == "commands/not_done" || e.code.startsWith("command/")) {
                     val word = e.code.removePrefix("command/").takeIf { e.code.startsWith("command/") && it != "refused" } ?: ""
@@ -1297,7 +1390,8 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     /**
      * Adds the group's watch with its key (docs/protocol.md, section 10,
      * "Watches"): the root key signs its device record with the role watch.
-     * On 0.6 the watch shows the group and signs nothing (D-124). Returns
+     * The Wear OS watch shows the group and signs nothing yet, which the
+     * Apple Watch app does (D-140). Returns
      * what the watch keeps.
      */
     suspend fun addWatch(request: WatchState.KeyRequest): WatchState.Admission {
@@ -1408,13 +1502,13 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         admin(R.string.reason_relay) { call(Request(away_relays = AwayRelays(relays = relays, consent = true))) }
     }
 
-    /** What the group's watch may do to a device: nothing on 0.6, where a watch signs nothing from the wrist (D-124). */
+    /** What the group's watch may do to a device: nothing while the Wear OS watch signs nothing from the wrist (D-140 is built on the Apple Watch first). */
     fun watchActions(@Suppress("UNUSED_PARAMETER") id: String): List<String> = emptyList()
 
-    /** The body the watch signs: none on 0.6 (D-124). */
+    /** The body the watch signs: none yet on Wear OS (D-140). */
     fun watchBody(@Suppress("UNUSED_PARAMETER") ask: WatchState.Ask): ByteArray = throw IllegalStateException(NO_WRIST)
 
-    /** Brings what the watch signed into the group: nothing on 0.6 (D-124). */
+    /** Brings what the watch signed into the group: nothing yet on Wear OS (D-140). */
     suspend fun deliverFromWatch(@Suppress("UNUSED_PARAMETER") signed: WatchState.Signed): Unit = throw IllegalStateException(NO_WRIST)
 
     // Notices and changing the root (docs/apps.md, "Notices" and "Changing the main device")
@@ -2003,7 +2097,8 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
         /**
          * Whether the root phone adds a Wear OS watch: not on 0.6, whose
-         * watch app does not run on the records of 0.6 yet (D-124).
+         * watch app does not run on the records of 0.6 yet (D-140 is built on
+         * the Apple Watch first).
          */
         const val WEAR_JOINS = false
 
