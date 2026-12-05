@@ -6,16 +6,20 @@
 package blekeyboard
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/godbus/dbus/v5"
 
 	"github.com/HunterEwok/cbb/internal/blekeyboard/bluetest"
+	"github.com/HunterEwok/cbb/internal/keyboard"
 )
 
 // TestHostsAndForget: the keyboard's hosts are the devices that read it
@@ -40,7 +44,9 @@ func TestHostsAndForget(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer k.Close()
-	dev := func(i int) dbus.ObjectPath { return dbus.ObjectPath(fmt.Sprintf("/org/bluez/hci0/dev_AA_BB_CC_DD_EE_%02X", i)) }
+	dev := func(i int) dbus.ObjectPath {
+		return dbus.ObjectPath(fmt.Sprintf("/org/bluez/hci0/dev_AA_BB_CC_DD_EE_%02X", i))
+	}
 	addr := func(i int) string { return fmt.Sprintf("AA:BB:CC:DD:EE:%02X", i) }
 	f.AddDevice(dev(1), "TV", addr(1), true)
 	f.AddDevice(dev(0), "Phone", addr(0), true)
@@ -101,5 +107,49 @@ func TestHostsAndForget(t *testing.T) {
 	kept := loadHosts(dir)
 	if len(kept) != maxKeptHosts || kept[0] == dev(2) || kept[len(kept)-1] != dev(16+maxKeptHosts) {
 		t.Errorf("kept %d hosts: %v", len(kept), kept)
+	}
+}
+
+// TestBootProtocolTypes: a host that chose the boot protocol (HID over
+// GATT 1.0, Protocol Mode 0) gets the keys on the Boot Keyboard Input
+// Report; a text longer than a keyboard types is refused before any key,
+// and typing that is given up releases the keys.
+func TestBootProtocolTypes(t *testing.T) {
+	f := bluetest.Start(t)
+	k, err := Open(f.Connect(t), "deck", "", t.Logf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer k.Close()
+	if err := f.Keyboard(root+"/hid/protocol").Call(charIface+".WriteValue", 0, []byte{0}, map[string]dbus.Variant{}).Err; err != nil {
+		t.Fatal(err)
+	}
+	reports, stop := f.SubscribeTo(t, root+"/hid/boot_input")
+	defer stop()
+	next := func() []byte { return <-reports }
+	var refusal *Refusal
+	if err := k.Type(t.Context(), strings.Repeat("a", MaxChars+1), keyboard.US, MaxRate); !errors.As(err, &refusal) {
+		t.Fatalf("a text too long: %v", err)
+	}
+	if err := k.Type(t.Context(), "a", keyboard.US, MaxRate); err != nil {
+		t.Fatal(err)
+	}
+	want, _ := keyboard.US.Reports("a")
+	for i, w := range want {
+		if v := next(); !slices.Equal(v, w[:]) {
+			t.Fatalf("boot report %d: %x, want %x", i, v, w)
+		}
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if err := k.Type(ctx, "b", keyboard.US, MaxRate); !errors.Is(err, context.Canceled) {
+		t.Fatalf("typing given up: %v", err)
+	}
+	var last []byte
+	for range 2 { // the key, then its release
+		last = next()
+	}
+	if !slices.Equal(last, keyboard.Release[:]) {
+		t.Errorf("the last report after giving up: %x, want the release", last)
 	}
 }

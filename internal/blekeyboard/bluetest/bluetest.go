@@ -162,15 +162,22 @@ func (f *BlueZ) Keyboard(path dbus.ObjectPath) dbus.BusObject {
 // the keyboard sends come on the channel. Stop ends it.
 func (f *BlueZ) Subscribe(t testing.TB) (reports <-chan []byte, stop func()) {
 	t.Helper()
+	return f.SubscribeTo(t, Report)
+}
+
+// SubscribeTo plays a host that subscribes to the characteristic at path,
+// as Subscribe does to the input report.
+func (f *BlueZ) SubscribeTo(t testing.TB, path dbus.ObjectPath) (reports <-chan []byte, stop func()) {
+	t.Helper()
 	signals := make(chan *dbus.Signal, 256)
 	f.conn.Signal(signals)
-	if err := f.conn.AddMatchSignal(dbus.WithMatchObjectPath(Report), dbus.WithMatchInterface(propsIface)); err != nil {
+	if err := f.conn.AddMatchSignal(dbus.WithMatchObjectPath(path), dbus.WithMatchInterface(propsIface)); err != nil {
 		t.Fatal(err)
 	}
 	out := make(chan []byte, 256)
 	go func() {
 		for s := range signals {
-			if s.Path != Report || len(s.Body) < 2 {
+			if s.Path != path || len(s.Body) < 2 {
 				continue
 			}
 			if v, ok := s.Body[1].(map[string]dbus.Variant)["Value"].Value().([]byte); ok {
@@ -178,10 +185,10 @@ func (f *BlueZ) Subscribe(t testing.TB) (reports <-chan []byte, stop func()) {
 			}
 		}
 	}()
-	if err := f.Keyboard(Report).Call(charIface+".StartNotify", 0).Err; err != nil {
+	if err := f.Keyboard(path).Call(charIface+".StartNotify", 0).Err; err != nil {
 		t.Fatal(err)
 	}
-	return out, func() { f.Keyboard(Report).Call(charIface+".StopNotify", 0) }
+	return out, func() { f.Keyboard(path).Call(charIface+".StopNotify", 0) }
 }
 
 func (f *BlueZ) GetManagedObjects() (map[dbus.ObjectPath]map[string]map[string]dbus.Variant, *dbus.Error) {
