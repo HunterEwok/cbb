@@ -980,3 +980,104 @@ fn a_copy_of_images_or_files_goes_to_a_desktop_that_takes_it() {
     svc.watchers.lock().unwrap().clear();
     std::fs::remove_dir_all(&base).unwrap();
 }
+
+/// The group's and this computer's operations of the app API run as the
+/// computer's requests of docs/core-api.md: `sync`, `dismiss`, `leave`
+/// with `force`, `ttl` with `-` for a lifetime kept, `key_level`,
+/// `make_admin` and `take_admin`, `action_set` with one action, `hubs`,
+/// `network`, `paste_receive`, `release` and `entries`, and the admin
+/// key's registration; one that does not say enough is refused.
+#[test]
+fn group_and_computer_operations_run_as_their_requests() {
+    let dev = vec![0xcd; 16];
+    let hexdev = "cd".repeat(16);
+    let op_of = |op: Op| {
+        let (h, payload) = request(op);
+        (h["op"].as_str().unwrap_or_default().to_string(), h, payload)
+    };
+
+    let (op, h, _) = op_of(Op::ClipSync(api::ClipSync { on: false, for_ms: 60_000 }));
+    assert_eq!((op.as_str(), h["on"].as_bool(), h["for_ms"].as_i64()), ("sync", Some(false), Some(60_000)));
+    let (_, h, _) = op_of(Op::ClipSync(api::ClipSync { on: true, for_ms: 60_000 }));
+    assert_eq!((h["on"].as_bool(), h["for_ms"].as_i64().unwrap_or_default()), (Some(true), 0), "on lasts");
+
+    let (op, h, _) = op_of(Op::GroupDismiss(api::GroupDismiss { id: "AAEC".into() }));
+    assert_eq!((op.as_str(), h["value"].as_str()), ("dismiss", Some("AAEC")));
+    let (op, h, _) = op_of(Op::GroupLeave(api::GroupLeave { remove_all: true, ..Default::default() }));
+    assert_eq!((op.as_str(), h["force"].as_bool()), ("leave", Some(true)));
+    let (_, h, _) = op_of(Op::GroupLifetimes(api::GroupLifetimes { copy_ms: None, secret_ms: Some(30_000) }));
+    assert_eq!(h["value"].as_str(), Some("- 30000ms"));
+
+    for (level, want) in [
+        (api::KeyLevel::KeyProven, "proven"),
+        (api::KeyLevel::KeyHardware, "hardware"),
+        (api::KeyLevel::KeyFiles, "files"),
+    ] {
+        let (op, h, _) = op_of(Op::GroupKeyLevel(api::GroupKeyLevel { level: level as i32 }));
+        assert_eq!((op.as_str(), h["value"].as_str()), ("key_level", Some(want)));
+    }
+    let no_level = refusal(Op::GroupKeyLevel(api::GroupKeyLevel { level: api::KeyLevel::Unspecified as i32 }));
+    assert_eq!(no_level.code, "api/args");
+
+    let (op, h, _) = op_of(Op::AdminsMake(api::AdminsMake { device: dev.clone(), allow_file_key: true }));
+    assert_eq!(
+        (op.as_str(), h["device"].as_str(), h["allow_file_key"].as_bool()),
+        ("make_admin", Some(hexdev.as_str()), Some(true))
+    );
+    let (op, h, _) = op_of(Op::AdminsTake(api::AdminsTake { device: dev.clone() }));
+    assert_eq!((op.as_str(), h["device"].as_str()), ("take_admin", Some(hexdev.as_str())));
+
+    // action_set takes one action: the preset by its ID, the person's own
+    // by its name, with its command.
+    let action = |id: &str, command: &str| api::ActionInfo {
+        id: id.into(),
+        name: "Backup".into(),
+        on: true,
+        by: vec![dev.clone()],
+        any_device: false,
+        command: command.into(),
+        ..Default::default()
+    };
+    let (op, h, _) = op_of(Op::ActionsSet(api::ActionsSet { action: Some(action("lock", "")) }));
+    assert_eq!(op, "action_set");
+    // The header leaves out what is false or empty.
+    assert_eq!(h["actions"], json!([{ "name": "lock", "on": true, "by": [hexdev] }]));
+    let (_, h, _) = op_of(Op::ActionsSet(api::ActionsSet { action: Some(action("", "/usr/local/bin/backup")) }));
+    assert_eq!(
+        (h["actions"][0]["name"].as_str(), &h["actions"][0]["command"]),
+        (Some("Backup"), &json!(["/usr/local/bin/backup"]))
+    );
+    assert_eq!(refusal(Op::ActionsSet(api::ActionsSet { action: None })).code, "api/args");
+
+    let (op, h, _) = op_of(Op::AwayHubs(api::AwayHubs { hubs: vec![dev.clone(), vec![0x01; 16]] }));
+    assert_eq!((op.as_str(), h["hubs"].clone()), ("hubs", json!([hexdev, "01".repeat(16)])));
+    assert_eq!(op_of(Op::NetworkHome(Default::default())).0, "network");
+
+    let (op, h, _) = op_of(Op::ComputerPasteReceive(api::ComputerPasteReceive {
+        on: true,
+        enter: true,
+        console: false,
+        no_lock_check: true,
+    }));
+    assert_eq!(
+        (op.as_str(), h["name"].as_str(), h["enter"].as_bool(), h["no_lock_check"].as_bool()),
+        ("paste_receive", Some("on"), Some(true), Some(true))
+    );
+    let (_, h, _) = op_of(Op::ComputerPasteReceive(Default::default()));
+    assert_eq!(h["name"].as_str(), Some("off"));
+
+    use api::host_release_offer::What;
+    let offer = |w| Op::HostReleaseOffer(api::HostReleaseOffer { what: w });
+    let (op, _, payload) = op_of(offer(Some(What::Release(b"rel".to_vec()))));
+    assert_eq!((op.as_str(), payload.as_slice()), ("release", &b"rel"[..]));
+    let (op, _, payload) = op_of(offer(Some(What::Entries(b"ent".to_vec()))));
+    assert_eq!((op.as_str(), payload.as_slice()), ("entries", &b"ent"[..]));
+    assert_eq!(refusal(offer(None)).code, "api/args");
+
+    let (op, h, _) =
+        op_of(Op::HostAdminRegisterKey(api::HostAdminRegisterKey { user: "ewok".into(), key: vec![1, 2, 3] }));
+    assert_eq!(
+        (op.as_str(), h["name"].as_str(), h["value"].as_str()),
+        (crate::confirm::OP_REGISTER, Some("ewok"), Some("AQID"))
+    );
+}
