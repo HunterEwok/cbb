@@ -1735,6 +1735,53 @@ fn paste_on_another_device() {
                 stderr: "off on desk",
                 ..Case::default()
             },
+            // The group's current copy of images or files.
+            Case {
+                name: "-copy",
+                args: &["paste", "-on", "desk", "-enter", "-copy"],
+                sent: Some(("paste_on", Some(|s| s.s("kind") == "media" && s.b("enter") && s.payload.is_empty()))),
+                stdout: "Pasted on desk.",
+                ..Case::default()
+            },
+            Case {
+                name: "-image of another type",
+                args: &["paste", "-on", "desk", "-image", "a.gif"],
+                code: 1,
+                stderr: "-image takes a .png or .jpg file, not a.gif",
+                ..Case::default()
+            },
+            Case {
+                name: "no device",
+                args: &["paste", "-on"],
+                code: 2,
+                stderr: "usage: cbb paste -on",
+                ..Case::default()
+            },
+            Case { name: "unknown flag", args: &["paste", "-on", "desk", "-loud"], code: 2, ..Case::default() },
+            Case {
+                name: "-copy and files",
+                args: &["paste", "-on", "desk", "-copy", "a.txt"],
+                code: 2,
+                ..Case::default()
+            },
+            Case {
+                name: "-type and -copy",
+                args: &["paste", "-on", "desk", "-type", "-copy"],
+                code: 2,
+                ..Case::default()
+            },
+            Case {
+                name: "-secret and files",
+                args: &["paste", "-on", "desk", "-secret", "a.txt"],
+                code: 2,
+                ..Case::default()
+            },
+            Case {
+                name: "-image of two",
+                args: &["paste", "-on", "desk", "-image", "a.png", "b.png"],
+                code: 2,
+                ..Case::default()
+            },
         ],
     );
 }
@@ -3108,4 +3155,148 @@ fn update_settings_rootless() {
     let saved = std::fs::read_to_string(state.join("cbb-update/update.json")).unwrap();
     assert!(saved.contains("\"brew\""), "{saved}");
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// cbb update in a rootless install from a mirror that does not answer
+/// (docs/reference/cli.md, `cbb update`): -check and an update say that
+/// checking failed; -timer does nothing until a daily check is due, and
+/// once it is, writes what it did to update.log, stamped.
+#[test]
+#[cfg_attr(not(target_os = "linux"), ignore = "rootless installs are Linux only (D-79)")]
+fn update_from_a_mirror_that_does_not_answer() {
+    let dir = tempdir("update-unanswered");
+    let state = dir.join("xdg-state");
+    let env = [("CBB_ROOTLESS", "1"), ("XDG_STATE_HOME", state.to_str().unwrap())];
+    let run = |args: &[&str]| run_with(&dir, args, "", always(json!({}), b""), &env);
+    // Port 1 on the loopback: nothing listens there.
+    let r = run(&["update", "-mirror", "https://127.0.0.1:1"]);
+    want("-mirror", &r, 0, "", "");
+    let r = run(&["update", "-check"]);
+    want("-check", &r, 1, "", "checking for an update");
+    let r = run(&["update"]);
+    want("update", &r, 1, "", "checking for an update");
+    // Automatic updates are off: the timer has nothing to do.
+    let log = state.join("cbb-update/update.log");
+    let r = run(&["update", "-timer"]);
+    want("-timer, not due", &r, 0, "", "");
+    let logged = std::fs::read_to_string(&log).unwrap_or_default();
+    assert!(logged.is_empty(), "the timer logged with automatic updates off: {logged}");
+    // On, and never checked: due now.
+    let file = state.join("cbb-update/update.json");
+    let mut st: Value = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
+    st["auto"] = json!(true);
+    std::fs::write(&file, st.to_string()).unwrap();
+    let r = run(&["update", "-timer"]);
+    want("-timer, due", &r, 1, "", "checking for an update");
+    let logged = std::fs::read_to_string(&log).unwrap();
+    assert!(logged.contains("cbb update: ") && logged.contains("checking for an update"), "{logged}");
+    // Each line starts with its time stamp, before the text.
+    assert!(!logged.starts_with("cbb update"), "{logged}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// cbb leave (docs/reference/cli.md, `cbb leave`): in no group there is
+/// nothing to leave; without -yes it asks first, and anything but yes
+/// changes nothing; the main device leaves alone only with -force, which
+/// removes every other device first and says which learned it now and
+/// which keep the group until they leave it; without the service it
+/// deletes the group's files itself.
+#[test]
+fn leave() {
+    let dir = tempdir("leave");
+    let state = dir.join("state");
+    std::fs::create_dir_all(&state).unwrap();
+    let r = run_in(&dir, &["leave", "-yes"], "", json!({}), b"");
+    want("in no group", &r, 1, "", "");
+    assert!(ops(&r).is_empty(), "{:?}", ops(&r));
+    std::fs::write(state.join("identity.json"), "{}").unwrap();
+    let r = run_in(&dir, &["leave", "-now"], "", json!({}), b"");
+    want("usage", &r, 2, "", "usage: cbb leave [-force] [-yes]");
+
+    // A member: the question, and a no.
+    let member = json!({ "devices": [{ "id": "01010101010101010101010101010101", "name": "Desk", "self": true }, { "id": "02020202020202020202020202020202", "name": "Mac", "root": true, "listed": true }] });
+    let r = run_in(&dir, &["leave"], "n\n", member.clone(), b"");
+    want("no", &r, 1, "Leave the group? [y/N] Nothing changed.", "");
+    assert!(!ops(&r).contains(&"leave"), "{:?}", ops(&r));
+    let r = run_in(&dir, &["leave"], "y\n", member, b"");
+    want("yes", &r, 0, "Left the group. The service restarts in no group", "");
+    assert!(r.sent.iter().any(|s| s.op() == "leave" && !s.b("force")));
+
+    // The main device: refused without -force, asked with the devices
+    // it removes, and told who learned it.
+    let root = |extra: Value| {
+        let mut a = json!({ "devices": [
+            { "id": "02020202020202020202020202020202", "name": "Mac", "self": true, "root": true, "listed": true },
+            { "id": "01010101010101010101010101010101", "name": "Desk", "listed": true },
+            { "id": "03030303030303030303030303030303", "name": "Pi", "listed": true },
+        ] });
+        a.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+        a
+    };
+    let r = run_in(&dir, &["leave", "-yes"], "", root(json!({})), b"");
+    want("root alone", &r, 1, "", "Desk, Pi");
+    let r = run_in(&dir, &["leave", "-force"], "no\n", root(json!({})), b"");
+    want("root, no", &r, 1, "Desk, Pi", "");
+    assert!(r.stdout.contains("Nothing changed."), "{}", r.stdout);
+    let r =
+        run_in(&dir, &["leave", "-force"], "yes\n", root(json!({ "leave": ["Desk", "Pi"], "reached": ["Desk"] })), b"");
+    want("root, yes", &r, 0, "Removed, and they learned it now: Desk.", "");
+    assert!(r.stdout.contains("they keep the group until each one leaves it: Pi."), "{}", r.stdout);
+    assert!(r.sent.iter().any(|s| s.op() == "leave" && s.b("force")));
+
+    // Without the service: the group's files go, here.
+    let alone = dir.join("alone");
+    let alone_state = alone.join("state");
+    std::fs::create_dir_all(&alone_state).unwrap();
+    std::fs::write(alone_state.join("identity.json"), "{}").unwrap();
+    let out = Command::new(bin::cbb())
+        .args(["leave", "-yes"])
+        .env("CBB_LANG", "en")
+        .env("CBB_SOCKET", alone.join("control.sock"))
+        .env("CBB_STATE", &alone_state)
+        .env("HOME", &alone)
+        .output()
+        .unwrap();
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(out.status.success(), "{stdout} {}", String::from_utf8_lossy(&out.stderr));
+    assert!(stdout.contains("Left the group: cbb pair joins one."), "{stdout}");
+    assert!(!alone_state.join("identity.json").exists());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// What cbb service refuses before it starts (docs/reference/cli.md,
+/// `cbb service`): a flag it does not know, a flag without its value, a
+/// port that is not a number, a name the group takes no device by, and
+/// capabilities other than admin, dials and hub.
+#[test]
+fn service_refuses_its_arguments() {
+    run_cases(
+        "service-args",
+        vec![
+            Case {
+                name: "unknown",
+                args: &["service", "-colour"],
+                code: 1,
+                stderr: "unknown argument",
+                ..Case::default()
+            },
+            Case { name: "no value", args: &["service", "-port"], code: 1, stderr: "needs a value", ..Case::default() },
+            Case {
+                name: "port",
+                args: &["service", "-port", "eighty"],
+                code: 1,
+                stderr: "the port is a number",
+                ..Case::default()
+            },
+            Case {
+                name: "name",
+                args: &["service", "-name", "", "-no-mdns", "-no-listen"],
+                code: 1,
+                stderr: "the device name must be 1 to 64 bytes",
+                ..Case::default()
+            },
+            Case { name: "caps", args: &["service", "-caps", "wings"], code: 1, ..Case::default() },
+            Case { name: "peer", args: &["service", "-peer", "no port"], code: 1, ..Case::default() },
+        ],
+    );
 }

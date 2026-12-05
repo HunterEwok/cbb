@@ -520,6 +520,28 @@ fn operations_run_as_the_json_tables_requests() {
     assert_eq!(h["kind"].as_str(), Some("computer"));
     assert!(request_of(&open(Pk::AdmitRequest(Default::default()))).unwrap().is_none());
     assert_eq!(refusal(Op::ProcessOpen(api::ProcessOpen { kind: None })).code, "api/args");
+    // A new group: `new`, with no fields.
+    let (h, _) = request(open(Pk::CreateGroup(Default::default())));
+    assert_eq!(h["op"].as_str(), Some("new"));
+
+    // The admins' operations: `freeze` and `thaw` name the device,
+    // `resolve` nothing.
+    let (h, _) = request(Op::AdminsFreeze(api::AdminsFreeze { device: dev.clone() }));
+    assert_eq!((h["op"].as_str(), h["device"].as_str()), (Some("freeze"), Some(hexdev.as_str())));
+    let (h, _) = request(Op::AdminsThaw(api::AdminsThaw { device: dev.clone() }));
+    assert_eq!((h["op"].as_str(), h["device"].as_str()), (Some("thaw"), Some(hexdev.as_str())));
+    let (h, _) = request(Op::AdminsResolve(api::AdminsResolve {}));
+    assert_eq!((h["op"].as_str(), h["device"].as_str()), (Some("resolve"), None));
+
+    // Quick actions: `action_on` with `name` and `device`, `action_remove`
+    // with `name`.
+    let (h, _) = request(send(C::Action(api::command_send::Action { id: "lock".into() })));
+    assert_eq!(
+        (h["op"].as_str(), h["name"].as_str(), h["device"].as_str()),
+        (Some("action_on"), Some("lock"), Some(hexdev.as_str()))
+    );
+    let (h, _) = request(Op::ActionsRemove(api::ActionsRemove { id: "lock".into() }));
+    assert_eq!((h["op"].as_str(), h["name"].as_str()), (Some("action_remove"), Some("lock")));
 
     // The group's settings.
     let (h, _) = request(Op::GroupLifetimes(api::GroupLifetimes { copy_ms: Some(300_000), secret_ms: None }));
