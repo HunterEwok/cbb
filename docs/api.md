@@ -94,6 +94,10 @@ each callable from any thread with its `ctx`, also briefly after `cbb_engine_clo
   the app made to create a group or to become the main device); the keys stay in the platform's
   key store, and the host asks the person first when the key needs it.
 - `event` gets each encoded `Event`; `log` each log line.
+- `host.group_key` with `offer` hands a member phone's admin key over to be offered to the root
+  (D-142): `admin/taken_back` when the root took that key back (the app makes a new one),
+  `admin/locked` when the key did not sign the offer because its person has not allowed it yet,
+  `admin/not_offered` for another cause in its details. The key is set in every case.
 - `transmit` carries APDUs to a YubiKey (`recovery.card`), as `cbb_piv` does.
 
 `EngineConfig.fake` starts the fake engine. Otherwise the engine runs on the core 0.6, only in
@@ -107,7 +111,9 @@ sealed under (one kept in the clear is wrapped at the next open), so that the fo
 opens nothing. The iPhone app also keeps its folders out of the device's backups. Its `engine.hello` names core `0.6` and place
 `inapp`, with `media.send`, `media.receive`, `group.admins`, `qr.read`, `group.create` when the
 app gave a key for the main device, and what the host provides. A refusal of the core 0.6
-arrives as `core/refused`, a failure as `core/failed`, with the core's message in `details`;
+arrives as `core/refused`, a failure as `core/failed`, with the core's message in `details`; a
+change of the group the group's rules refuse (an admin action the records do not allow now)
+arrives as `group/refused`, so that the app does not take it for a refused pairing;
 operations a phone does not have on this core (settings, join requests, quick actions, the
 computer's own functions) answer `engine/unavailable`. It keeps its bug reports in
 `EngineConfig.dir` and hands their posts to the app ([Bug reports](#bug-reports)).
@@ -127,7 +133,9 @@ user; on a Mac whose service is signed by a developer team, when its code is val
 the same team; on Windows whose service is signed, when its program file is validly signed by
 the same certificate; in unsigned Mac and Windows builds, when its program file lies in the
 service's own folder and, on the Mac, that file and every folder above it belong to root and
-nobody else may write them. The program counts only where the system ties it to the connection
+nobody else may write them; in a debug build of an unsigned service (`cargo build` without
+`--release`), any program of a user who may reach the socket, as on Linux, so that an app run
+from Xcode or Visual Studio needs no signature (a release build never carries this). The program counts only where the system ties it to the connection
 and keeps other code out of it (the Mac's audit token and hardened runtime, Windows'
 signatures). On Linux and the other Unix systems a program of the user may connect and then
 start CBB's in its place, or start CBB's with a library of its own, so there the socket's own
@@ -215,6 +223,16 @@ device that used an invitation) carries that state's `version`; one for another 
 refused with `process/stale`, so a late answer never admits the next device. The core binds the
 answer to the device's fingerprint as well, and on a computer `cbb invite` answers with the
 device's ID.
+
+A watch that is an admin signs an admin operation on the wrist through the process `watch_sign`
+on its phone (D-140): it names the watch, its key and the operation (`admins.make`,
+`admins.take`, `admins.freeze`, `admins.thaw`, `members.remove`, `away.serve` or
+`command.send`). The engine checks that the group's records name the key as the watch's admin
+key, then makes the record or command; the state `need_signature` gives the whole message, which
+the phone hands the watch, and the watch reads it through the core (`describe_signed`) before it
+signs. The answer `signature` carries the watch's DER signature, which the core checks; the
+process ends `done` with the operation, `failed` with its error, or `failed` after two minutes
+without a signature. A computer's service opens no such process.
 
 ## Errors and logs
 

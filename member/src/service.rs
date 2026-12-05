@@ -92,7 +92,7 @@ enum ToWatcher {
 struct Act {
     name: String,
     command: Vec<String>,
-    done: SyncSender<(String, String)>,
+    done: SyncSender<Injected>,
 }
 
 /// The quick actions in peer::may_take, as Go's targetAct.
@@ -111,7 +111,7 @@ struct Inject {
     keys: String,
     kind: String,
     name: String,
-    done: SyncSender<(String, String)>,
+    done: SyncSender<Injected>,
 }
 
 /// A grant lets the uinput helper press the keys of one remote paste for
@@ -128,7 +128,7 @@ struct Grant {
 }
 
 /// The pastes sent to a watcher that wait for its answer, by their seq.
-type Waiting = HashMap<u64, SyncSender<(String, String)>>;
+type Waiting = HashMap<u64, SyncSender<Injected>>;
 
 /// A watcher connected to the control socket.
 struct Watcher {
@@ -712,7 +712,7 @@ impl Service {
             }
             // On the control socket only an admin mutes itself; a member
             // that is no admin turns its own sync off instead.
-            if crate::writers::signer(live.mesh.own(), &live.mesh.state()).is_none() {
+            if crate::writers::signer(&live.mesh.own(), &live.mesh.state()).is_none() {
                 return false;
             }
             if peer::may_take(peer::uid(conn), DESKTOP, peer::at_screen_surely) != peer::Verdict::Allowed {
@@ -847,7 +847,7 @@ impl Service {
             if tx.try_send(ToWatcher::Act(a)).is_err() {
                 continue;
             }
-            let Ok((status, reason)) = answer.recv_timeout(crate::admin::ACTION_WAIT) else {
+            let Ok(Injected { status, reason, .. }) = answer.recv_timeout(crate::admin::ACTION_WAIT) else {
                 return Err(actions::Failure::Failed(Error::msg(cbb_core::en!("the agent did not answer"))));
             };
             match status.as_str() {
@@ -1125,18 +1125,18 @@ impl Service {
             // The grant ends with the session's answer.
             self.grants.lock().unwrap().remove(&keys);
             let reason = match answered {
-                Ok((status, _)) if status == "done" => {
-                    res.status = status;
+                Ok(i) if i.status == "done" => {
+                    res.status = i.status;
                     return res;
                 }
-                Ok((status, reason)) => {
-                    // The session's own refusals: a locked session or no
-                    // one at it is the one the sender can be told of.
-                    if reason.contains("locked") || reason.contains("logged in") {
-                        res.why = cbb_core::wire::why::LOCKED.into();
+                Ok(i) => {
+                    // The session's own refusal, with the catalogue's word
+                    // it sent, which the sender says in its language.
+                    if !i.why.is_empty() {
+                        res.why = i.why;
                     }
-                    res.status = status;
-                    reason
+                    res.status = i.status;
+                    i.reason
                 }
                 Err(RecvTimeoutError::Timeout) => {
                     if res.why.is_empty() {
@@ -1244,13 +1244,16 @@ impl Service {
             // The grant ends with the session's answer, as a text paste's.
             self.grants.lock().unwrap().remove(&keys);
             let reason = match answered {
-                Ok((status, _)) if status == "done" => {
-                    res.status = status;
+                Ok(i) if i.status == "done" => {
+                    res.status = i.status;
                     return res;
                 }
-                Ok((status, reason)) => {
-                    res.status = status;
-                    reason
+                Ok(i) => {
+                    if !i.why.is_empty() {
+                        res.why = i.why;
+                    }
+                    res.status = i.status;
+                    i.reason
                 }
                 Err(RecvTimeoutError::Timeout) => {
                     res.why = cbb_core::wire::why::BUSY.into();
@@ -1428,7 +1431,7 @@ impl Service {
             return Ok(());
         }
         if control::is_own_device_op(&h.op)
-            && self.live().is_some_and(|l| crate::writers::signer(l.mesh.own(), &l.mesh.state()).is_none())
+            && self.live().is_some_and(|l| crate::writers::signer(&l.mesh.own(), &l.mesh.state()).is_none())
         {
             return Err(Error::msg(on_live::MUTE_NOT_ADMIN));
         }
@@ -1544,7 +1547,9 @@ impl Service {
         // A window of 0.6: right after cbb new, the group may still be
         // starting, and the window waits for it as any request does.
         if m.header.op == "pair" && m.header.addrs.is_empty() && m.header.code.is_empty() {
-            if let Err(e) = self.started(|| self.live()).and_then(|live| self.live_pair_window(&live, r, &mut out)) {
+            if let Err(e) =
+                self.started(|| self.live()).and_then(|live| self.live_pair_window(&live, m.header.admins, r, &mut out))
+            {
                 (self.log)(&format!("cbb: pair: {}", e.for_log()));
                 let _ = control::write(&mut out, &control::failure(&e));
             }
@@ -2083,13 +2088,27 @@ impl Service {
 }
 
 /// The status and reason of an injected answer, as a full member reads it.
-fn injected(h: &Header) -> (String, String) {
+fn injected(h: &Header) -> Injected {
     if h.error.is_empty() {
-        return ("done".into(), String::new());
+        return Injected { status: "done".into(), ..Default::default() };
     }
     let status = if h.refused { "refused" } else { "failed" };
     let reason = if h.detail.is_empty() { h.error.clone() } else { format!("{}: {}", h.error, h.detail) };
-    (status.into(), reason)
+    // Only a word of the catalogue goes on to the sender; a target's
+    // other word is none.
+    let why =
+        if h.refused && cbb_core::wire::why::ALL.contains(&h.why.as_str()) { h.why.clone() } else { String::new() };
+    Injected { status: status.into(), reason, why }
+}
+
+/// How a paste target or a session's action ended: done, refused or
+/// failed; the reason for the log and the sender's details; and the word
+/// of the catalogue a refusal is (`cbb_core::wire::why`), empty for none.
+#[derive(Debug, Default, Clone, PartialEq)]
+struct Injected {
+    status: String,
+    reason: String,
+    why: String,
 }
 
 /// The name of the group's device id, empty when unknown.
@@ -2502,14 +2521,22 @@ mod tests {
     }
 
     /// A helper's answer to a paste, as the full member reads it: done
-    /// without an error, refused or failed with its reason and detail.
+    /// without an error, refused or failed with its reason and detail, and
+    /// the catalogue's word of a refusal, never another word nor a failure's.
     #[test]
     fn an_injected_answer_says_how_the_paste_went() {
-        use super::{Header, injected};
-        assert_eq!(injected(&Header::default()), ("done".into(), String::new()));
-        let h = Header { error: "locked".into(), refused: true, ..Default::default() };
-        assert_eq!(injected(&h), ("refused".into(), "locked".into()));
-        let h = Header { error: "tmux".into(), detail: "no server".into(), ..Default::default() };
-        assert_eq!(injected(&h), ("failed".into(), "tmux: no server".into()));
+        use super::{Header, Injected, injected};
+        let said = |status: &str, reason: &str, why: &str| Injected {
+            status: status.into(),
+            reason: reason.into(),
+            why: why.into(),
+        };
+        assert_eq!(injected(&Header::default()), said("done", "", ""));
+        let h = Header { error: "locked".into(), refused: true, why: "locked".into(), ..Default::default() };
+        assert_eq!(injected(&h), said("refused", "locked", "locked"));
+        let h = Header { error: "locked".into(), refused: true, why: "not a word".into(), ..Default::default() };
+        assert_eq!(injected(&h), said("refused", "locked", ""));
+        let h = Header { error: "tmux".into(), detail: "no server".into(), why: "busy".into(), ..Default::default() };
+        assert_eq!(injected(&h), said("failed", "tmux: no server", ""));
     }
 }

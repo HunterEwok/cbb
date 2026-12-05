@@ -2087,7 +2087,7 @@ kind = "lint"
 file = "apps/android/app/src/main/kotlin/tools/cbb/LiveGroup.kt"
 what = "Suppress UNUSED_PARAMETER"
 count = 3
-reason = "the watch's calls on 0.6, which signs nothing from the watch (D-124): the parameters are the interface's"
+reason = "the Wear OS watch's calls, which sign nothing from the watch yet (D-140 is built on the Apple Watch first): the parameters are the interface's"
 review = 2027-06-01
 
 [[exception]]

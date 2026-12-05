@@ -420,7 +420,10 @@ jobs:
           go-version-file: go.mod
           cache: false # a release builds from scratch
       - name: build the Rust core, with the phones' tunnel, which the app links
-        run: sh ffi/bind.sh ios apps/ios/CbbCore
+        # And the watch's, the core alone.
+        run: |
+          sh ffi/bind.sh ios apps/ios/CbbCore
+          sh ffi/bind.sh watch apps/ios/CbbCore
       - name: generate the Xcode project
         working-directory: apps/ios
         run: |

@@ -107,8 +107,8 @@
     <string name="create_group_main_hint">创建群组的设备保存群组的主密钥：最好是随身携带的设备，比如手机。</string>
     <string name="device_id">设备 ID</string>
     <string name="device_keys_file">密钥在文件中</string>
-    <string name="device_keys_hardware">密钥在硬件中</string>
-    <string name="device_keys_proven">密钥在经认证的硬件中</string>
+    <string name="device_keys_hardware">硬件密钥</string>
+    <string name="device_keys_proven">经认证的硬件密钥</string>
     <string name="devices">设备</string>
     <string name="error_action_refused">设备未运行该操作。</string>
     <string name="error_arrangement">磁贴保持原样：该更改不适用。</string>
@@ -120,6 +120,7 @@
     <string name="error_details_switch">显示错误详情</string>
     <string name="error_file_key">这台电脑将密钥保存在文件中。请先在它的页面上将其设为管理员，页面会提示这意味着什么。</string>
     <string name="error_generic">出了点问题。请重试。</string>
+    <string name="error_group_refused">群组目前不允许此操作。</string>
     <string name="error_hub_unreachable">群组的中心节点没有响应。请确认邀请仍然有效且中心节点已开启，然后重试。</string>
     <string name="error_image_too_large">此图片大于 100 MB，因此留在电脑上。</string>
     <string name="error_image_unavailable">无法从电脑获取图片。请在那边重新复制，然后重试。</string>
@@ -144,6 +145,7 @@
     <string name="error_timed_out">五分钟内没有手机扫描二维码。请重试。</string>
     <string name="error_too_many_codes">错误代码次数过多。请用新代码重试。</string>
     <string name="error_two_windows">你的群组中有两台设备同时在显示六位数字。请在其中一台上关闭“添加设备”，然后重试。</string>
+    <string name="error_unavailable_here">这部手机暂时还不能这样做。</string>
     <string name="error_unreachable">无法连接到电脑。它是否与这部手机在同一网络，防火墙是否允许 CBB？</string>
     <string name="error_wrong_code">代码不匹配。请在电脑上再次运行 cbb pair 并扫描新二维码。</string>
     <string name="error_yubikey">YubiKey 的响应不符合预期。请将它稳稳贴住手机，然后重试。</string>
@@ -218,9 +220,9 @@
     <string name="key_guard_weak">此设备没有安全密钥芯片，或没有可靠的指纹或面部传感器：作为群组的主设备，它对群组的保护不如同时具备两者的手机。</string>
     <string name="key_level_body">哪些设备可以成为群组的管理员和中心节点。硬件中的密钥永远不会离开设备；任何获得文件中密钥的人都能复制它。已在群组中的管理员会保留，直到你移除他们。</string>
     <string name="key_level_files">密钥也可在文件中</string>
-    <string name="key_level_hardware">密钥在硬件中</string>
+    <string name="key_level_hardware">硬件密钥</string>
     <string name="key_level_own_key">这部手机自己的密钥未经验证，因此群组暂时不能要求经验证的密钥。</string>
-    <string name="key_level_proven">仅限经验证的硬件</string>
+    <string name="key_level_proven">仅限经认证的硬件密钥</string>
     <string name="key_level_saved">已保存。群组的每台设备都会遵循它。</string>
     <string name="key_level_title">管理员密钥</string>
     <string name="keyboard">蓝牙键盘</string>
@@ -394,12 +396,14 @@
     <string name="reason_make_admin">让设备成为管理员</string>
     <string name="reason_make_hub">将电脑设为中心节点</string>
     <string name="reason_mute">将设备静音</string>
+    <string name="reason_offer_admin">允许把这部手机设为管理员</string>
     <string name="reason_paste">在设备上粘贴</string>
     <string name="reason_period">续期群组用于离家同步的密钥</string>
     <string name="reason_relay">设置群组的中继</string>
     <string name="reason_remove">从群组中移除设备</string>
     <string name="reason_rename">重命名设备</string>
     <string name="reason_set_mode">更改电脑的同步模式</string>
+    <string name="reason_stop_hub">让一台电脑不再作为中心节点</string>
     <string name="reason_ttl">更改副本和机密的保留时长</string>
     <string name="reason_unfreeze">解冻管理员电脑</string>
     <string name="reason_unmute">取消设备静音</string>
@@ -464,6 +468,7 @@
     <string name="remove_body">它将不再与你的设备同步。要再次添加，请重新扫描它的二维码。</string>
     <string name="remove_title">移除 %1$s？</string>
     <string name="removed">已移除。从现在起其他设备会拒绝它。</string>
+    <string name="removed_self_left">这部手机已从群组中移除。它可以再次加入群组。</string>
     <string name="removed_self_text">群组的设备现在拒绝它。退出群组即可删除这里的密钥；之后它可以重新加入群组。</string>
     <string name="removed_self_title">这部手机已从群组中移除</string>
     <string name="rename">重命名</string>
@@ -508,6 +513,11 @@
     <string name="signature_n">签名 %1$d</string>
     <string name="signature_of">签名 %1$d/%2$d</string>
     <string name="source">源代码和许可证 (AGPL-3.0)</string>
+    <string name="stop_hub">不再作为中心节点</string>
+    <string name="stop_hub_body">之后你离家的设备会通过群组的下一个中心节点（如果有）。</string>
+    <string name="stop_hub_last_body">群组没有其他中心节点：你离家的设备会停止同步，直到某台设备再次成为中心节点。要让它们继续同步，请先让另一台电脑成为中心节点。</string>
+    <string name="stop_hub_title">让 %1$s 不再作为中心节点？</string>
+    <string name="stopped_hub">它不再是中心节点。</string>
     <string name="swapped">已发送。</string>
     <string name="sync">同步</string>
     <string name="sync_off">同步已关闭</string>

@@ -73,8 +73,6 @@ final class LiveGroup: GroupController {
         /// The group's key level does not let the device's keys be an admin
         /// or the root; the root sets another level first.
         case belowKeyLevel
-        /// A watch signs nothing from the wrist on 0.6 (D-124).
-        case notForWatch
     }
 
     /// A device refused a command (docs/protocol.md, section 15): why is
@@ -400,11 +398,12 @@ final class LiveGroup: GroupController {
     }
 
     /// The label of the group's key this phone holds by its role: the root
-    /// key on the root, the admin key on an admin, none on a member.
+    /// key on the root, the admin key on an admin and on a member, which
+    /// offers it to the root so that the root can make it an admin (D-141).
     private var groupKeyLabel: String? {
         switch snapshot?.role {
         case .root: Self.caLabel
-        case .admin: Self.adminLabel
+        case .admin, .member: Self.adminLabel
         default: nil
         }
     }
@@ -417,8 +416,11 @@ final class LiveGroup: GroupController {
     }
 
     /// Hands the engine the group's key this phone holds by its role; an
-    /// admin without its key yet makes it, behind Face ID.
-    private func handGroupKey() async {
+    /// admin or a member without its admin key yet makes it, behind Face
+    /// ID. The engine offers a member's key to the root (D-141): a key the
+    /// root took back gives way to a new one, and the offer's proof, signed
+    /// once a key, waits for Face ID while the app is in front.
+    private func handGroupKey(renewed: Bool = false) async {
         if groupKeyLabel == Self.adminLabel, (try? KeychainIdentity.loadKey(label: Self.adminLabel)) == nil {
             let se = Self.secureEnclave
             do { _ = try KeychainIdentity.makeKey(label: Self.adminLabel, secureEnclave: se, userPresence: se) } catch {
@@ -426,9 +428,45 @@ final class LiveGroup: GroupController {
             }
         }
         var k = Cbb_Api_V1_HostGroupKey()
-        k.key = handedKey()
-        do { try await call(.hostGroupKey(k)) } catch {
+        (k.key, k.offer) = (handedKey(), snapshot?.role == .member)
+        do {
+            try await call(.hostGroupKey(k))
+            offerWaits = false
+        } catch let f as Engine.Failure where f.code == "admin/taken_back" && !renewed {
+            keysLog.notice("the group's root took the admin key back: making a new one")
+            KeychainIdentity.removeKey(label: Self.adminLabel)
+            KeychainIdentity.removePublicKeys(label: Self.adminLabel)
+            await handGroupKey(renewed: true)
+        } catch let f as Engine.Failure where f.code == "admin/locked" {
+            offerWaits = true
+            await offerAdminKey()
+        } catch {
             keysLog.error("handing the engine the group's key: \(String(reflecting: error), privacy: .public)")
+        }
+    }
+
+    /// Whether this phone's admin key waits for Face ID to sign its offer
+    /// to the root.
+    private var offerWaits = false
+    /// Whether this run of the app asked Face ID for the offer already: a
+    /// person who cancels it is asked again only on the next start.
+    private var offerAsked = false
+
+    /// Signs the admin key's offer to the root behind Face ID, once a run
+    /// of the app and only while it is in front.
+    private func offerAdminKey() async {
+        guard offerWaits, !offerAsked, foreground, !background, groupKeyLabel == Self.adminLabel else { return }
+        offerAsked = true
+        do {
+            let s = try await signer(label: Self.adminLabel, reason: String(localized: "Allow this phone to be made an admin", bundle: .app))
+            let token = host.unlock(s)
+            defer { host.lock(token) }
+            var k = Cbb_Api_V1_HostGroupKey()
+            (k.key, k.offer) = (Self.point(s.publicKeyDER), true)
+            try await call(.hostGroupKey(k))
+            offerWaits = false
+        } catch {
+            keysLog.error("offering the admin key to the root: \(String(reflecting: error), privacy: .public)")
         }
     }
 
@@ -829,7 +867,7 @@ final class LiveGroup: GroupController {
     /// that dials proves the digits; nobody is asked. Returns the name of
     /// the device that joined; the window closes when it does, when its
     /// time is up, after three wrong codes, or when the task is cancelled.
-    func openWindow(shown: @escaping @MainActor (_ qr: String, _ digits: String) -> Void) async throws -> String {
+    func openWindow(asAdmin: Bool, shown: @escaping @MainActor (_ qr: String, _ digits: String) -> Void) async throws -> String {
         guard inGroup, isAdmin else { throw Failure.noGroup }
         // The device that joins gets its record signed with the group's
         // key, while the window is open.
@@ -838,7 +876,7 @@ final class LiveGroup: GroupController {
             let hosts = LocalAddresses.current()
             guard !hosts.isEmpty else { throw Failure.noNetwork }
             var open = Cbb_Api_V1_ProcessOpen()
-            open.addDevice.addrs = hosts
+            (open.addDevice.addrs, open.addDevice.admin) = (hosts, asAdmin)
             let opened = try await ask(.processOpen(open), "process.open") { if case let .processOpen(o) = $0 { o } else { nil } }
             let p = opened.process
             var announced: BonjourPublisher?
@@ -907,8 +945,34 @@ final class LiveGroup: GroupController {
         let code = qr.isEmpty ? try await findHomeWindow(digits: digits) : qr
         var open = Cbb_Api_V1_ProcessOpen()
         (open.join.qr, open.join.name) = (code, Self.validName(UIDevice.current.name))
-        let opened = try await ask(.processOpen(open), "process.open") { if case let .processOpen(o) = $0 { o } else { nil } }
-        try await follow(opened.process, opened.state, invite: false) { _ in }
+        try await offeringAdminKey {
+            let opened = try await ask(.processOpen(open), "process.open") { if case let .processOpen(o) = $0 { o } else { nil } }
+            try await follow(opened.process, opened.state, invite: false) { _ in }
+        }
+    }
+
+    /// Runs a join with this phone's admin key handed to the engine and
+    /// unlocked by Face ID, so that the phone offers it to the group as it
+    /// joins and the root can make it an admin (D-141). A person who
+    /// declines joins all the same, offering none.
+    private func offeringAdminKey(_ join: () async throws -> Void) async throws {
+        var token: UUID?
+        do {
+            let s = try await signer(label: Self.adminLabel, reason: String(localized: "Allow this phone to be made an admin", bundle: .app))
+            var k = Cbb_Api_V1_HostGroupKey()
+            k.key = Self.point(s.publicKeyDER)
+            try await call(.hostGroupKey(k))
+            token = host.unlock(s)
+        } catch {
+            keysLog.notice("joining without an admin key: \(String(reflecting: error), privacy: .public)")
+        }
+        defer { if let token { host.lock(token) } }
+        do {
+            try await join()
+        } catch {
+            if token != nil { _ = try? await call(.hostGroupKey(.init())) }
+            throw error
+        }
     }
 
     /// Joins a group of 0.6 from afar by a remote invitation's text
@@ -920,8 +984,10 @@ final class LiveGroup: GroupController {
         guard !inGroup else { return }
         var open = Cbb_Api_V1_ProcessOpen()
         (open.join.invite, open.join.name, open.join.consent) = (text, Self.validName(UIDevice.current.name), true)
-        let opened = try await ask(.processOpen(open), "process.open") { if case let .processOpen(o) = $0 { o } else { nil } }
-        try await follow(opened.process, opened.state, invite: true, shown)
+        try await offeringAdminKey {
+            let opened = try await ask(.processOpen(open), "process.open") { if case let .processOpen(o) = $0 { o } else { nil } }
+            try await follow(opened.process, opened.state, invite: true, shown)
+        }
     }
 
     /// Follows a joining process to its end: on done the group runs here.
@@ -1208,7 +1274,8 @@ final class LiveGroup: GroupController {
     /// computer answers.
     func stopHub(_ id: String) async throws {
         var s = Cbb_Api_V1_AwayServe()
-        (s.device, s.on) = (Data(hex: id) ?? Data(), false)
+        // The person saw whether the group keeps another hub.
+        (s.device, s.on, s.force) = (Data(hex: id) ?? Data(), false, true)
         do {
             try await admin(String(localized: "Stop a computer being a hub", bundle: .app), .awayServe(s))
         } catch let f as Engine.Failure where f.code == "commands/not_done" || f.code.hasPrefix("command/") {
@@ -1372,27 +1439,99 @@ final class LiveGroup: GroupController {
     }
 
     /// Adds the group's watch with its key (docs/protocol.md, section 10,
-    /// "Watches"): the root key, after Face ID, signs its device record with
-    /// the role watch. On 0.6 the watch shows the group and signs nothing
-    /// (D-124).
+    /// "Watches"; D-140): the root key, after Face ID, signs its device
+    /// record with the role watch, a member until the root makes it an
+    /// admin as any device.
     func addWatch(_ request: WatchState.KeyRequest) async throws -> WatchState.Admission {
         guard isRoot else { throw Failure.notRoot }
         var w = Cbb_Api_V1_DevicesAddWatch()
         (w.key, w.name, w.os) = (request.key, request.name, "watchos")
-        let r = try await asking(String(localized: "Make the watch an admin", bundle: .app)) {
+        let r = try await asking(String(localized: "Add the watch to your group", bundle: .app)) {
             try await ask(.devicesAddWatch(w), "devices.add_watch") { if case let .devicesAddWatch(r) = $0 { r } else { nil } }
         }
         await refresh()
-        return WatchState.Admission(device: r.device.id.isEmpty ? request.device : r.device.id.hex, adminCA: Data(), group: groupTag ?? "")
+        return WatchState.Admission(device: r.device.id.isEmpty ? request.device : r.device.id.hex, group: groupID ?? "")
     }
 
-    /// The watch signs nothing from the wrist on 0.6 (D-124).
-    func watchActions(for _: String) -> [String] { [] }
+    /// The group's ID, hex; nil without a group.
+    var groupID: String? {
+        guard let g = snapshot?.group, let id = Data(base64Encoded: g), !id.isEmpty else { return nil }
+        return id.hex
+    }
 
-    func watchBody(_: WatchState.Ask) throws -> Data { throw Failure.notForWatch }
+    /// What the engine's process watch_sign asks next: the watch's
+    /// signature over a message, or nothing more.
+    enum WatchStep: Equatable {
+        case sign(Data)
+        case done
+    }
 
-    func deliverFromWatch(_: WatchState.Signed) async throws {
-        throw Failure.notForWatch
+    /// The last state of each process watch_sign that the phone read.
+    private var watchVersions: [String: UInt64] = [:]
+
+    /// Opens the engine's process watch_sign for what the watch asked
+    /// (D-140): the engine writes it with the watch's key, and each
+    /// message to sign goes to the watch. No Face ID here: the watch asks
+    /// for its person on the wrist.
+    func watchSign(_ ask: WatchState.Sign) async throws -> String {
+        guard let device = Data(hex: ask.device), let watch = Data(hex: ask.watch) else { throw Failure.unreachable }
+        var w = Cbb_Api_V1_ProcessOpen.WatchSign()
+        (w.watch, w.key) = (watch, ask.key)
+        switch ask.action {
+        case "make_hub":
+            var s = Cbb_Api_V1_AwayServe()
+            (s.device, s.on) = (device, true)
+            w.awayServe = s
+        case "mute", "unmute":
+            var c = Cbb_Api_V1_CommandSend()
+            c.device = device
+            if ask.action == "mute" { c.mute = .init() } else { c.unmute = .init() }
+            w.commandSend = c
+        case "freeze":
+            var f = Cbb_Api_V1_AdminsFreeze()
+            f.device = device
+            w.adminsFreeze = f
+        case "remove":
+            var r = Cbb_Api_V1_MembersRemove()
+            r.device = device
+            w.membersRemove = r
+        default:
+            throw Failure.unreachable
+        }
+        var open = Cbb_Api_V1_ProcessOpen()
+        open.watchSign = w
+        let o = try await self.ask(.processOpen(open), "process.open") { if case let .processOpen(o) = $0 { o } else { nil } }
+        watchVersions[o.process] = 0
+        return o.process
+    }
+
+    /// Hands the watch's signature, DER, to process p.
+    func watchSigned(_ p: String, signature: Data) async throws {
+        var a = Cbb_Api_V1_ProcessAnswer()
+        (a.process, a.signature) = (p, signature)
+        try await call(.processAnswer(a))
+    }
+
+    /// Waits for process p's next message to sign, or its end.
+    func watchNext(_ p: String) async throws -> WatchStep {
+        let until = Date().addingTimeInterval(120)
+        while Date() < until {
+            let st = try await next(p, watchVersions[p] ?? 0)
+            watchVersions[p] = st.version
+            switch st.state {
+            case let .needSignature(n)?: return .sign(n.message)
+            case .done?: return .done
+            case let .failed(f)?: throw Engine.Failure(f.error)
+            case .closed?: throw Failure.unreachable
+            default: continue
+            }
+        }
+        throw Failure.unreachable
+    }
+
+    func watchClose(_ p: String) {
+        watchVersions[p] = nil
+        closeProcess(p)
     }
 
     // MARK: Changing the root
@@ -1630,6 +1769,7 @@ final class LiveGroup: GroupController {
             if connectedIDs.isEmpty { browser?.restart() }
             await renewPeriod()
             await sendShared()
+            await offerAdminKey()
         }
     }
 

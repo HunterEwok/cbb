@@ -92,7 +92,7 @@ func (b *X11) Inject(ctx context.Context, text, method string, enter, secret boo
 		return &connector.Refusal{Reason: "this desktop cannot press keys for a paste: " + b.inj.err.Error()}
 	}
 	if why := b.locked(connector.NoLockCheck(ctx)); why != "" {
-		return &connector.Refusal{Reason: why}
+		return lockRefusal(why)
 	}
 	keys, err := b.keyboard()
 	if err != nil {
@@ -133,7 +133,7 @@ func (b *X11) InjectMedia(ctx context.Context, write func() error, enter bool) e
 		return &connector.Refusal{Reason: "this desktop cannot press keys for a paste: " + b.inj.err.Error()}
 	}
 	if why := b.locked(connector.NoLockCheck(ctx)); why != "" {
-		return &connector.Refusal{Reason: why}
+		return lockRefusal(why)
 	}
 	if err := write(); err != nil {
 		return err

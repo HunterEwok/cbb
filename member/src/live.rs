@@ -71,6 +71,18 @@ pub type OnWrite = Box<dyn Fn(Write) + Send + Sync>;
 /// its lock (a phone's member tells its app of a change of root and of
 /// its notices).
 pub type OnRecords = Box<dyn Fn(&cbb_core::records::RecordSet) + Send + Sync>;
+/// What the records say of this device's own keys, for whoever holds them
+/// to act on (`Live::on_own`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OwnNews {
+    /// The root took this device's admin key back: the device forgets it
+    /// and makes a new one, which it offers the root.
+    AdminTakenBack,
+    /// The group removed this device: it leaves the group and is ready to
+    /// join again with new keys.
+    Removed,
+}
+pub type OnOwn = Box<dyn Fn(OwnNews) + Send + Sync>;
 
 /// An operation this version does not have: the cause of the error it
 /// answers with, which debug mode shows.
@@ -125,6 +137,7 @@ pub struct Live {
     me: DeviceId,
     on_write: RwLock<Option<OnWrite>>,
     on_records: RwLock<Option<OnRecords>>,
+    on_own: RwLock<Option<OnOwn>>,
     kick: (Mutex<u64>, Condvar),
     redials: AtomicUsize,
     paused: AtomicBool,
@@ -213,6 +226,7 @@ impl Live {
             board,
             on_write: RwLock::new(None),
             on_records: RwLock::new(None),
+            on_own: RwLock::new(None),
             kick: (Mutex::new(0), Condvar::new()),
             redials: AtomicUsize::new(0),
             paused: AtomicBool::new(false),
@@ -276,9 +290,70 @@ impl Live {
                 if let Some(f) = &*l.on_records.read().unwrap() {
                     f(set);
                 }
+                l.own_keys(set, &st);
             }
         }));
+        {
+            let set = live.mesh.set();
+            let set = set.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            live.own_keys(&set, &set.state());
+        }
         Ok(live)
+    }
+
+    /// Calls f with what the records say of this device's own keys, each
+    /// time they say it (`OwnNews`).
+    pub fn on_own(&self, f: OnOwn) {
+        *self.on_own.write().unwrap() = Some(f);
+        let set = self.mesh.set();
+        let set = set.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        self.own_keys(&set, &set.state());
+    }
+
+    /// Takes this device's keys anew after its admin key was renewed in
+    /// the state directory (D-141), and offers the root the new admin key
+    /// at once, without a restart.
+    pub fn renew_own(&self, own: Own) {
+        self.mesh.set_own(own);
+        let set = self.mesh.set();
+        let set = set.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        self.own_keys(&set, &set.state());
+    }
+
+    /// What follows from the records for this device's own keys: its
+    /// removal, an admin key the root took back, or the admin key it holds
+    /// and offers the root (docs/protocol.md, section 10, "A new admin
+    /// key").
+    fn own_keys(&self, set: &cbb_core::records::RecordSet, st: &State) {
+        let me = self.mesh.device();
+        let news = |n: OwnNews| {
+            if let Some(f) = &*self.on_own.read().unwrap() {
+                f(n);
+            }
+        };
+        let Some(d) = st.device(&me) else {
+            // A device the records hold no more: removed, once it was in
+            // them (a group just made or joined holds it from the start).
+            if st.id_taken(&me) || st.revoked.contains(&self.mesh.own().hash()) {
+                news(OwnNews::Removed);
+            }
+            return;
+        };
+        let Some(admin) = self.mesh.own().admin.clone() else { return };
+        let hash = cbb_core::records::Key::es256(admin.public()).hash();
+        let offer = if d.admin == Some(hash) || st.root_device == Some(me) {
+            None
+        } else if set.admin_key_taken_back(st, &hash) || st.revoked.contains(&hash) {
+            news(OwnNews::AdminTakenBack);
+            None
+        } else if d.role == cbb_core::records::body::ROLE_PHONE || d.caps & cbb_core::records::body::CAP_ADMIN != 0 {
+            Some(admin)
+        } else {
+            None
+        };
+        if let Err(e) = self.mesh.offer_admin(offer.as_deref(), st) {
+            self.logf(&format!("cbb: cannot offer the root this device's admin key: {}", e.for_log()));
+        }
     }
 
     /// Keeps the signed release and entry points in dir and passes them on
@@ -779,6 +854,24 @@ impl Peers for Live {
         let mut out: Vec<String> = self.mesh.state().devices.iter().map(|d| id_text(&d.id)).collect();
         out.sort();
         out
+    }
+}
+
+impl Live {
+    /// Marks the hubs of list as this device knows them
+    /// (`control::Device::hub`), on a computer and a phone alike: with sync
+    /// away from home on, itself while it serves and every device whose hub
+    /// offer it keeps, which a hub command made a hub as much as the root's
+    /// hubs record; with it off, the devices the root's hubs record names,
+    /// as roster::devices left them. A phone never serves, so only the
+    /// offers count there.
+    pub fn mark_hubs(&self, list: &mut [crate::control::Device]) {
+        if let Some(a) = self.away().filter(|a| a.is_on()) {
+            let (serving, held) = (a.is_hub_now(), a.held_hubs());
+            for d in list {
+                d.hub = if d.this { serving } else { held.contains(&d.id) };
+            }
+        }
     }
 }
 

@@ -177,6 +177,17 @@ App::App(QObject *parent)
             m_events.observe(m_node.devices());
     });
     connect(&m_node, &Member::groupChanged, this, &App::groupChanged);
+    // The group removed this phone: it leaves the group by itself (D-141),
+    // deleting the group's keys and files, and is ready to join again.
+    connect(&m_node, &Member::leaveDue, this, [this]() {
+        if (m_busy || m_showcase)
+            return;
+        Errors::log(QStringLiteral("group: this phone was removed from its group; it leaves the group"));
+        leave(false);
+        // A leave that went through leaves no error behind.
+        if (m_error.isEmpty() && m_leaveRemoves.isEmpty())
+            show(QCoreApplication::translate("App", "This phone was removed from the group. It can join a group again."));
+    });
     // The admin token stays logged in only while the app is on the screen,
     // and is logged out once unused for five minutes, which adminPinHeld
     // checks.
@@ -380,6 +391,14 @@ void App::manage(const QString &action, const QString &device, const QString &na
             r.which_op = cbb_api_v1_Request_away_serve_tag;
             r.op.away_serve.device = a.id(device);
             r.op.away_serve.on = true;
+        };
+    } else if (action == QStringLiteral("hub_off")) {
+        // The person saw whether the group keeps another hub.
+        build = [device](cbb_api_v1_Request &r, Api::Arena &a) {
+            r.which_op = cbb_api_v1_Request_away_serve_tag;
+            r.op.away_serve.device = a.id(device);
+            r.op.away_serve.on = false;
+            r.op.away_serve.force = true;
         };
     } else if (action == QStringLiteral("mute") || action == QStringLiteral("unmute") || action == QStringLiteral("sync_off")
                || action == QStringLiteral("sync_on")) {

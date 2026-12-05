@@ -23,7 +23,7 @@ import { Engine, failureOf, hex, unhex } from '../core/Engine';
 import { Errors, Failure } from '../core/Errors';
 import { OS, osVersion } from '../core/Phone';
 import { t } from '../core/Text';
-import { ensure, folderKey } from '../core/Keys';
+import { drop, ensure, folderKey } from '../core/Keys';
 
 // The most bytes the phone fetches of a copy, or sends of shared files.
 const MAX_FETCH_BYTES: number = 200 * 1024 * 1024;
@@ -72,6 +72,11 @@ export interface Device {
   // Where its keys are, as the group's records say: "file", "hardware" or
   // "proven"; "" when unknown.
   keys?: string;
+  // A hub of the group, as this phone knows.
+  hub?: boolean;
+  // What this phone may do to it now, as the engine says (Device.actions):
+  // "make_hub", "stop_hub" and the rest.
+  may?: string[];
 }
 
 // Why the phone does not sync (docs/apps.md "Why it does not sync"), the
@@ -145,7 +150,7 @@ export function deviceOf(d: cbb.api.v1.IDevice): Device {
     os: d.os ?? '', admin: d.admin === true, root: d.root === true, frozen: d.frozen === true,
     online: d.online === true, through: d.throughHub === true, self: d.self === true, listed: d.unlisted !== true, caps: d.caps ?? [],
     mode: d.mode ?? '', version: d.version ?? '', os_version: d.osVersion ?? '', mac: d.mac ?? '',
-    muted: d.standing?.muted === true, keys: keysOf(d.key)
+    muted: d.standing?.muted === true, keys: keysOf(d.key), hub: (d.hubRank ?? 0) > 0, may: d.actions ?? []
   };
 }
 
@@ -204,8 +209,14 @@ export class Member {
   @Trace rootChangedFrom: string = '';
   @Trace rootChangedTo: string = '';
   // The group removed this phone: its records, once it has some, no
-  // longer list it. Home then offers to leave.
+  // longer list it. The app then leaves the group by itself (D-141); Home
+  // offers Leave only when that failed.
   @Trace removed: boolean = false;
+  // Two reads in a row saw this phone removed: one is not enough to delete
+  // its keys, as a list read in the middle of a change could lack it for a
+  // moment. Main leaves the group when it turns true.
+  @Trace leaveDue: boolean = false;
+  private removedReads: number = 0;
   // The group's key level (proven, hardware or files), as its records set it.
   @Trace keyLevel: string = 'hardware';
   // The devices that offered this phone an admin key at pairing and are no
@@ -413,6 +424,8 @@ export class Member {
     this.mutedPeers = [];
     this.notices = [];
     this.removed = false;
+    this.leaveDue = false;
+    this.removedReads = 0;
     this.devices = [];
     this.why = [];
     this.view = { tiles: [] };
@@ -561,10 +574,14 @@ export class Member {
   }
 
   // Hands the engine the group's key this phone holds by its role: the
-  // root's or an admin's admin key in HUKS, none on a member.
-  private async handGroupKey(): Promise<void> {
+  // admin key in HUKS on the root, an admin and a member, whose key the
+  // engine offers to the root so that the root can make the phone an admin
+  // (D-141). The offer's proof is signed once a key, behind the user's
+  // face, fingerprint or PIN; a key the root took back gives way to a new
+  // one.
+  private async handGroupKey(renewed: boolean = false): Promise<void> {
     let key = new Uint8Array(0);
-    if (this.role === 'root' || this.role === 'admin') {
+    if (this.role.length > 0) {
       const k = await ensure('admin');
       if (k.ok === undefined) {
         Errors.log(`engine: the group's key: ${(k.failure as Failure).details}`);
@@ -572,19 +589,31 @@ export class Member {
       }
       key = new Uint8Array(fromBase64(k.ok.public));
     }
-    await this.setGroupKey(key);
+    const f = await this.setGroupKey(key, this.role === 'member');
+    if (f?.code === 'admin/taken_back' && !renewed) {
+      Errors.log('engine: the group\'s root took the admin key back: making a new one');
+      const d = await drop('admin');
+      if (d.failure !== undefined) {
+        Errors.log(`engine: the group's key: ${(d.failure as Failure).details}`);
+        return;
+      }
+      await this.handGroupKey(true);
+    } else if (f !== undefined && f.code !== 'admin/locked') {
+      Errors.log(`engine: the group's key: ${f.details}`);
+    }
   }
 
   // The key the engine signs the group's changes with from now on, a new
-  // root key for a new group or a change of root; empty for none.
-  async setGroupKey(key: Uint8Array): Promise<Failure | undefined> {
+  // root key for a new group or a change of root; empty for none. With
+  // offer, the engine offers it to the root as this phone's admin key.
+  async setGroupKey(key: Uint8Array, offer: boolean = false): Promise<Failure | undefined> {
     const e = this.engine;
     if (e === null) {
       return new Failure(t('error_not_running'), 'engine: the group\'s key: no engine');
     }
     this.groupKey = key;
     e.keys(this.deviceKey, key);
-    return (await this.req({ hostGroupKey: { key: key } }, 'engine: the group\'s key')).failure;
+    return (await this.req({ hostGroupKey: { key: key, offer: offer } }, 'engine: the group\'s key')).failure;
   }
 
   // The one button (docs/design.md, "The one button", D-128): reads the
@@ -927,6 +956,10 @@ export class Member {
     const removed = devices.length > 0 && !devices.some((x: Device) => x.self === true);
     if (removed !== this.removed) {
       this.removed = removed;
+    }
+    this.removedReads = removed ? this.removedReads + 1 : 0;
+    if ((this.removedReads >= 2) !== this.leaveDue) {
+      this.leaveDue = this.removedReads >= 2;
     }
     const offers = (d.ok.devicesList?.devices ?? []).filter((x: cbb.api.v1.IDevice) => x.offersAdmin === true)
       .map((x: cbb.api.v1.IDevice) => hex(x.id));

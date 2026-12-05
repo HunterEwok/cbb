@@ -158,6 +158,7 @@ impl Calls<'_> {
 
 #[test]
 fn a_phone_makes_a_group_and_works_in_it() {
+    let _calm = crate::guard::no_panics_on_purpose();
     use api::engine_hello_result::Role;
     let app = app();
     let d = dir("made");
@@ -249,11 +250,11 @@ fn a_phone_makes_a_group_and_works_in_it() {
     let none = c.call(Op::AdminsResolve(Default::default())).unwrap_err();
     assert_eq!(
         (none.code.as_str(), none.message.as_str()),
-        ("core/refused", "no key of the group signed two histories")
+        ("group/refused", "no key of the group signed two histories")
     );
 
     let gone = c.call(Op::MembersRemove(api::MembersRemove { device: vec![9; 16] })).unwrap_err();
-    assert_eq!((gone.code.as_str(), gone.kind), ("core/refused", api::error::Kind::Refused as i32));
+    assert_eq!((gone.code.as_str(), gone.kind), ("group/refused", api::error::Kind::Refused as i32));
     let alone = c.call(Op::GroupLeave(Default::default()));
     assert!(alone.is_ok(), "the main device leaves when it is alone: {alone:?}");
     assert!(!c.hello().in_group);
@@ -269,6 +270,7 @@ fn op_create() -> Op {
 
 #[test]
 fn without_a_key_for_the_main_device_there_is_no_new_group() {
+    let _calm = crate::guard::no_panics_on_purpose();
     let app = app();
     let d = dir("nokey");
     let e = open(app, &d, false);
@@ -281,9 +283,9 @@ fn without_a_key_for_the_main_device_there_is_no_new_group() {
     assert_eq!(settings.code, "engine/unavailable");
     // The app makes the main device's key and names it: a new group may
     // be made then.
-    let short = c.call(Op::HostGroupKey(api::HostGroupKey { key: vec![4; 3] })).unwrap_err();
+    let short = c.call(Op::HostGroupKey(api::HostGroupKey { key: vec![4; 3], offer: false })).unwrap_err();
     assert_eq!(short.code, "api/args");
-    c.ok(Op::HostGroupKey(api::HostGroupKey { key: app.root.public() }));
+    c.ok(Op::HostGroupKey(api::HostGroupKey { key: app.root.public(), offer: false }));
     assert!(c.hello().capabilities.iter().any(|c| c == "group.create"));
     let R::ProcessOpen(p) = c.ok(op_create()) else { panic!() };
     assert!(matches!(p.state.unwrap().state, Some(Ps::ShowRecovery(_))));
@@ -293,6 +295,7 @@ fn without_a_key_for_the_main_device_there_is_no_new_group() {
 
 #[test]
 fn an_engine_needs_a_folder_and_a_device_key_for_a_group() {
+    let _calm = crate::guard::no_panics_on_purpose();
     let app = app();
     let kept = dir("keptgroup");
     std::fs::create_dir_all(&kept).unwrap();
@@ -313,6 +316,7 @@ fn an_engine_needs_a_folder_and_a_device_key_for_a_group() {
 
 #[test]
 fn an_engine_without_a_key_answers_the_host_operations_alone() {
+    let _calm = crate::guard::no_panics_on_purpose();
     let app = app();
     let d = dir("tools");
     let cfg = api::EngineConfig { dir: d.clone(), ..Default::default() };
@@ -328,6 +332,7 @@ fn an_engine_without_a_key_answers_the_host_operations_alone() {
 
 #[test]
 fn the_host_operations_without_a_group_answer() {
+    let _calm = crate::guard::no_panics_on_purpose();
     let app = app();
     let d = dir("host");
     let e = open(app, &d, false);
@@ -391,6 +396,7 @@ fn the_host_operations_without_a_group_answer() {
 
 #[test]
 fn an_opened_push_event_keeps_its_number() {
+    let _calm = crate::guard::no_panics_on_purpose();
     let core = |_: serde_json::Value| -> Result<serde_json::Value, api::Error> {
         Ok(serde_json::json!({ "kind": "event", "key_index": 1, "event": 4, "time_ms": 7 }))
     };
@@ -401,6 +407,7 @@ fn an_opened_push_event_keeps_its_number() {
 
 #[test]
 fn a_release_check_passes_its_roots() {
+    let _calm = crate::guard::no_panics_on_purpose();
     let seen = Mutex::new(serde_json::Value::Null);
     let core = |v: serde_json::Value| -> Result<serde_json::Value, api::Error> {
         *seen.lock().unwrap() = v;

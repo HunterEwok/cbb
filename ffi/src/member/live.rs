@@ -226,10 +226,6 @@ impl Me {
 /// Why a takeover, a handover or a claim's delay is refused on 0.6 (D-117).
 const ROOT_BY_RECOVERY: &str = "the group's root changes only with its recovery key on the records of 0.6 (change the root with the recovery sheet or YubiKey); a takeover, a handover and a claim's delay are gone";
 
-/// Why a watch does nothing to a group of 0.6 from the wrist.
-const WATCH_SIGNS_NOTHING: &str =
-    "on a group of 0.6 the watch shows the group and signs nothing: its emergency actions come with cbb 0.7";
-
 /// The phone's member on the records of 0.6.
 pub struct Phone {
     live: Arc<Live>,
@@ -514,7 +510,11 @@ impl Phone {
             "listen" => {
                 match arg("kind").as_str() {
                     None | Some("home") => {}
-                    Some(k) => return Err(not_yet(&format!("a member port for {k}"))),
+                    // A phone is never a hub (D-134): its member port is
+                    // the home one alone.
+                    Some(k) => {
+                        return Err(Error::msg(format!("a phone has no member port for {k}, only the home one")));
+                    }
                 }
                 let port = u16::try_from(arg("port").as_u64().unwrap_or(0)).map_err(|_| Error::msg("not a port"))?;
                 let mut held = lock(&self.port);
@@ -530,7 +530,11 @@ impl Phone {
             "unlisten" => {
                 match arg("kind").as_str() {
                     None | Some("home") => {}
-                    Some(k) => return Err(not_yet(&format!("a member port for {k}"))),
+                    // A phone is never a hub (D-134): its member port is
+                    // the home one alone.
+                    Some(k) => {
+                        return Err(Error::msg(format!("a phone has no member port for {k}, only the home one")));
+                    }
                 }
                 if let Some(ln) = lock(&self.port).take() {
                     ln.stop();
@@ -762,6 +766,10 @@ impl Phone {
         // reaches is online through it (docs/protocol.md, section 4,
         // "Reach"), on every phone alike; and the devices that offered an
         // admin key wait for the root.
+        // A hub as the computers count it: one whose offer this phone
+        // keeps is a hub too, made so by a hub command and not only by the
+        // root's hubs record, so that its card offers "Stop being a hub".
+        l.mark_hubs(&mut devices);
         roster::reached(&mut devices, &l.mesh);
         roster::actions(&mut devices);
         devices
@@ -851,27 +859,38 @@ impl Phone {
     /// answered by that device (`{status, reason}`); the records judge
     /// whether the key may.
     pub fn manage(&self, request: &[u8], sign: SignFn, ctx: usize) -> Vec<u8> {
+        let public = serde_json::from_slice::<ManageArgs>(request).map(|a| a.public).unwrap_or_default();
+        self.manage_by(request, &AppKey { public, sign, ctx })
+    }
+
+    /// manage, signed by key: the app's key, or a watch's key that signs
+    /// the message itself on the wrist (D-140); `public` in the request
+    /// names it.
+    pub fn manage_by(&self, request: &[u8], key: &dyn ExternalKey) -> Vec<u8> {
         answer((|| -> Result<Value> {
             if self.stopped.load(Ordering::SeqCst) {
                 return Err(Error::msg("the member stopped"));
             }
             let a: ManageArgs = serde_json::from_slice(request)
                 .map_err(|e| Error::msg(format!("the manage request does not decode: {e}")))?;
-            let key = AppKey { public: a.public.clone(), sign, ctx };
+            if key.public() != a.public {
+                return Err(Error::msg("the manage request names another key than the one that signs"));
+            }
             let now = cbb_member::uptime::wall_ms().max(0).unsigned_abs();
             let mesh = &self.live.mesh;
             let named_me = || writers::find(&mesh.state(), &a.device).is_ok_and(|d| d.id == mesh.device());
             let d = match a.action.as_str() {
+                "offer_admin" => return Ok(json!({ "status": self.offer_admin_key(key)? })),
                 "remove" => {
                     if named_me() {
                         return Err(Error::msg("a device cannot remove itself; remove it from another member"));
                     }
-                    mesh.write_by(&key, |set, k| writers::remove(set, k, &a.device, now))?.0
+                    mesh.write_by(key, |set, k| writers::remove(set, k, &a.device, now))?.0
                 }
-                "rename" => mesh.write_by(&key, |set, k| writers::rename(set, k, &a.device, &a.name, now))?.0,
+                "rename" => mesh.write_by(key, |set, k| writers::rename(set, k, &a.device, &a.name, now))?.0,
                 // The root voids both histories of every key that signed two.
                 "resolve" => {
-                    let (who, _) = mesh.write_by(&key, |set, k| writers::resolve(set, k, now))?;
+                    let (who, _) = mesh.write_by(key, |set, k| writers::resolve(set, k, now))?;
                     return Ok(json!({ "names": who }));
                 }
                 "freeze" | "thaw" => {
@@ -879,7 +898,7 @@ impl Phone {
                         return Err(Error::msg("a device cannot freeze or unfreeze itself"));
                     }
                     let on = a.action == "freeze";
-                    mesh.write_by(&key, |set, k| writers::freeze(set, k, &a.device, on, now))?.0
+                    mesh.write_by(key, |set, k| writers::freeze(set, k, &a.device, on, now))?.0
                 }
                 "mute" | "unmute" | "sync_off" | "sync_on" | "paste" | "paste_off" | "actions_off" | "away_off" => {
                     if named_me() {
@@ -888,7 +907,7 @@ impl Phone {
                     let o = self.order(&a)?;
                     let d = writers::find(&mesh.state(), &a.device)?.clone();
                     let r = mesh
-                        .command(&key, d.id, o.kind(), o.orders()?.as_deref())
+                        .command(key, d.id, o.kind(), o.orders()?.as_deref())
                         .map_err(|e| Error::msg(format!("{}: {}", d.name, e.message())))?;
                     let status = match r.status {
                         1 => "done",
@@ -909,8 +928,8 @@ impl Phone {
                             None => (r.trim().to_string(), String::new()),
                         })
                         .collect();
-                    let relays = self.live.set_relays(Some(&key), &given)?;
-                    self.renew_by(&key);
+                    let relays = self.live.set_relays(Some(key), &given)?;
+                    self.renew_by(key);
                     return Ok(json!({ "relays": relays.into_iter().map(|r| r.endpoint).collect::<Vec<_>>() }));
                 }
                 // The root's key, handed over to renew the group's server
@@ -918,7 +937,7 @@ impl Phone {
                 // the group's servers that needs one (protocol.md, section
                 // 18), as the root computer does by itself.
                 "period" => {
-                    mesh.refresh_faces_by(&key)?;
+                    mesh.refresh_faces_by(key)?;
                     let (due, overdue) = mesh.periods();
                     return Ok(json!({ "period_due": due, "period_overdue": overdue }));
                 }
@@ -927,8 +946,8 @@ impl Phone {
                 // project's) with the hub command, as cbb global hub -on
                 // does, and makes the group's credentials for it there.
                 "forwarder" => {
-                    let r = self.hub_command(&a, &key, true)?;
-                    self.renew_by(&key);
+                    let r = self.hub_command(&a, key, true)?;
+                    self.renew_by(key);
                     return Ok(r);
                 }
                 // An admin phone's "Make it a hub": the root or an admin
@@ -937,42 +956,50 @@ impl Phone {
                 // cbb global hub -on NAME does on an admin computer; the
                 // computer refuses while its sync away from home is off.
                 "hub" => {
-                    let r = self.hub_command(&a, &key, false)?;
-                    self.renew_by(&key);
+                    let r = self.hub_command(&a, key, false)?;
+                    self.renew_by(key);
                     return Ok(r);
                 }
+                // "Stop being a hub" for another device: the hub command
+                // off, as cbb global hub-off DEVICE sends it from a
+                // computer; the device answers. The app asks first when the
+                // group would have no other hub.
+                "hub_off" => return self.hub_off_command(&a, key),
                 // The group's lifetimes of copies, which every member's
                 // copies carry, set by the root or an admin (format,
                 // "copies").
                 "ttl" => {
-                    mesh.write_by(&key, |set, k| writers::set_ttl(set, k, a.ttl_ms, a.secret_ttl_ms, now))?;
+                    mesh.write_by(key, |set, k| writers::set_ttl(set, k, a.ttl_ms, a.secret_ttl_ms, now))?;
                     let st = mesh.state();
                     return Ok(json!({ "ttl_ms": st.ttl_ms, "secret_ttl_ms": st.secret_ttl_ms }));
                 }
                 "hubs" => {
-                    mesh.write_by(&key, |set, k| writers::set_hubs(set, k, &a.hubs, now))?;
-                    self.renew_by(&key);
+                    mesh.write_by(key, |set, k| writers::set_hubs(set, k, &a.hubs, now))?;
+                    self.renew_by(key);
                     return Ok(json!({ "hubs": a.hubs }));
                 }
-                "leave" => return self.leave(&a, &key, now),
-                "make_admin" => self.make_admin(&a, &key, now)?,
-                "take_admin" => mesh.write_by(&key, |set, k| writers::take_admin(set, k, &a.device, now))?.0,
-                "key_level" => return self.key_level(&a, &key, now),
-                "add_watch" => return self.add_watch(&a, &key, now),
+                "leave" => return self.leave(&a, key, now),
+                "make_admin" => self.make_admin(&a, key, now)?,
+                "take_admin" => {
+                    let (d, _) = mesh.write_by(key, |set, k| writers::take_admin(set, k, &a.device, now))?;
+                    // The key is never an admin's again: the device offers a
+                    // new one, and until then nothing makes it an admin.
+                    cbb_member::offered::forget(mesh.dir(), &id_text(&d.id))?;
+                    d
+                }
+                "key_level" => return self.key_level(&a, key, now),
+                "add_watch" => return self.add_watch(&a, key, now),
                 "change_preview" => return self.change_preview(&a),
-                "change_root" => return self.change_root(&a, &key, now),
+                "change_root" => return self.change_root(&a, key, now),
                 // On 0.6 the root changes only with the recovery key (D-117).
                 "take_over" | "take_handed_over" | "recover" | "hand_over" | "takeover_delay" | "finish_takeover" => {
                     return Err(Error::msg(ROOT_BY_RECOVERY));
                 }
-                // On 0.6 a watch signs nothing from the wrist (D-124): it
-                // shows the group and may do nothing to a device.
-                "watch_actions" => return Ok(json!({ "actions": [] })),
                 // The root's key, handed over for the Android evidence that
                 // waits: the phone checks it and records what it proves
                 // (protocol.md, section 17), as a root computer's helper does.
                 "attest" => {
-                    let recorded = self.live.attest_record(&key)?;
+                    let recorded = self.live.attest_record(key)?;
                     return Ok(json!({ "recorded": recorded, "pending": self.live.attest_pending() }));
                 }
                 other => return Err(not_yet(&format!("the admin's action {other:?}"))),
@@ -987,7 +1014,7 @@ impl Phone {
     /// them, signed with the app's root key, and the devices connected then
     /// take their removal (`Mesh::farewell`): `removed` and `reached` name
     /// them. The app stops the member and clears its files then.
-    fn leave(&self, a: &ManageArgs, key: &AppKey, now: u64) -> Result<Value> {
+    fn leave(&self, a: &ManageArgs, key: &dyn ExternalKey, now: u64) -> Result<Value> {
         let mesh = &self.live.mesh;
         let st = mesh.state();
         let others: Vec<String> =
@@ -1014,14 +1041,21 @@ impl Phone {
     /// answered as a command is (`{status, reason}`). Only the root names a
     /// forwarder when `root_only`; otherwise the records judge whether the
     /// key may send a hub command, as for every command.
-    fn hub_command(&self, a: &ManageArgs, key: &AppKey, root_only: bool) -> Result<Value> {
+    fn hub_command(&self, a: &ManageArgs, key: &dyn ExternalKey, root_only: bool) -> Result<Value> {
         let mesh = &self.live.mesh;
-        let st = mesh.state();
-        let root = st.roots.last() == Some(&cbb_core::records::Key::es256(key.public.clone()).hash());
+        let mut st = mesh.state();
+        let root = st.roots.last() == Some(&cbb_core::records::Key::es256(key.public()).hash());
         if root_only && !root {
             return Err(Error::msg("only the group's root names a hub's forwarder"));
         }
-        let d = writers::find(&st, &a.device)?.clone();
+        let mut d = writers::find(&st, &a.device)?.clone();
+        if root && !st.may_be_hub(&d.id) {
+            drop(st);
+            let now = cbb_member::uptime::wall_ms().max(0) as u64;
+            mesh.write_by(key, |set, k| writers::name_hub(set, k, &a.device, now))?;
+            st = mesh.state();
+            d = writers::find(&st, &a.device)?.clone();
+        }
         if !st.may_be_hub(&d.id) {
             return Err(Error::msg(format!(
                 "the group's records do not make {} a hub; only a computer with an admin key or one the root names can be one",
@@ -1054,13 +1088,33 @@ impl Phone {
         Ok(json!({ "device": id_text(&d.id), "name": d.name, "status": status, "reason": r.reason, "why": r.why }))
     }
 
+    /// Sends the device named in a the hub command off, signed with key,
+    /// and gives its answer as `hub_command` does.
+    fn hub_off_command(&self, a: &ManageArgs, key: &dyn ExternalKey) -> Result<Value> {
+        let mesh = &self.live.mesh;
+        let d = writers::find(&mesh.state(), &a.device)?.clone();
+        if d.id == mesh.device() {
+            return Err(Error::msg("a phone is no hub"));
+        }
+        let o = cbb_member::orders::Order::Hub(cbb_member::orders::Hub { stop: true, ..Default::default() });
+        let r = mesh
+            .command(key, d.id, o.kind(), o.orders()?.as_deref())
+            .map_err(|e| Error::msg(format!("{}: {}", d.name, e.message())))?;
+        let status = match r.status {
+            1 => "done",
+            s if s == cbb_core::commands::STATUS_REFUSED => "refused",
+            _ => "failed",
+        };
+        Ok(json!({ "device": id_text(&d.id), "name": d.name, "status": status, "reason": r.reason, "why": r.why }))
+    }
+
     /// Renews the group's server credentials with the root's key that a
     /// root action handed over, while it is here: the next root action
     /// renews a period that is due, so the app asks for no key at another
     /// moment. Another key renews nothing.
-    fn renew_by(&self, key: &AppKey) {
+    fn renew_by(&self, key: &dyn ExternalKey) {
         let mesh = &self.live.mesh;
-        if mesh.state().roots.last() == Some(&cbb_core::records::Key::es256(key.public.clone()).hash())
+        if mesh.state().roots.last() == Some(&cbb_core::records::Key::es256(key.public()).hash())
             && mesh.periods().0
             && let Err(e) = mesh.refresh_faces_by(key)
         {
@@ -1077,20 +1131,25 @@ impl Phone {
     /// device's record again with the admin key it offered when it paired
     /// with this phone (`cbb_member::offered`), if the key level allows
     /// where it keeps its keys.
-    fn make_admin(&self, a: &ManageArgs, key: &AppKey, now: u64) -> Result<cbb_core::records::eval::DeviceState> {
-        use cbb_core::records::body::{CAP_ADMIN, ROLE_PHONE, STORE_ROOTLESS};
+    fn make_admin(
+        &self,
+        a: &ManageArgs,
+        key: &dyn ExternalKey,
+        now: u64,
+    ) -> Result<cbb_core::records::eval::DeviceState> {
+        use cbb_core::records::body::{CAP_ADMIN, ROLE_PHONE, ROLE_WATCH, STORE_ROOTLESS};
         let mesh = &self.live.mesh;
         let st = mesh.state();
-        if st.roots.last() != Some(&cbb_core::records::Key::es256(key.public.clone()).hash()) {
+        if st.roots.last() != Some(&cbb_core::records::Key::es256(key.public()).hash()) {
             return Err(Error::msg("only the group's root makes admins"));
         }
         let d = writers::find(&st, &a.device)?.clone();
         if d.id == mesh.device() {
             return Err(Error::msg("this phone is the group's root, which is more than an admin"));
         }
-        if d.role != ROLE_PHONE && d.caps & CAP_ADMIN == 0 {
+        if d.role != ROLE_PHONE && d.role != ROLE_WATCH && d.caps & CAP_ADMIN == 0 {
             return Err(Error::msg(format!(
-                "{} cannot hold an admin key; only a phone or a member with the cap admin can be an admin",
+                "{} cannot hold an admin key; only a phone, a watch or a member with the cap admin can be an admin",
                 d.name
             )));
         }
@@ -1105,7 +1164,7 @@ impl Phone {
         }
         let Some(point) = cbb_member::offered::get(mesh.dir(), &id_text(&d.id))? else {
             return Err(Error::msg(format!(
-                "{} offered this phone no admin key when it joined (another admin admitted it, or it cannot be one then): pair it with this phone again to make it an admin",
+                "{} has offered this phone no admin key yet: it offers one once its app runs in the group and its person allows it",
                 d.name
             )));
         };
@@ -1117,7 +1176,7 @@ impl Phone {
     /// The root's key level, as the service's cbb keys: never one this
     /// phone's own keys do not pass. Answers `{below}`, the admins and hubs
     /// whose keys the new level would not let in, which stay until removed.
-    fn key_level(&self, a: &ManageArgs, key: &AppKey, now: u64) -> Result<Value> {
+    fn key_level(&self, a: &ManageArgs, key: &dyn ExternalKey, now: u64) -> Result<Value> {
         use cbb_core::records::body::{LEVEL_FILES, LEVEL_HARDWARE, LEVEL_PROVEN};
         let level = match a.level.as_str() {
             "proven" => LEVEL_PROVEN,
@@ -1202,11 +1261,65 @@ impl Phone {
         crate::window::Window::open(self.live.clone(), port, request, sign, ctx)
     }
 
-    /// An action from the watch's wrist: none on 0.6, where the watch
-    /// signs nothing and only shows the group (D-124; signing on the watch
-    /// comes with 0.7).
-    pub fn manage_watch(&self) -> Vec<u8> {
-        answer::<()>(Err(Error::msg(WATCH_SIGNS_NOTHING)))
+    /// The admin key the app holds for this phone, offered to the root
+    /// while the phone may be an admin and is none (docs/protocol.md,
+    /// section 10, "A new admin key"): the proof is signed once a key and
+    /// kept in the member's folder (`ADMIN_OFFER_FILE`), since the key
+    /// signs only with its person. Answers "offered", "admin" (an admin or
+    /// the root already: nothing to offer), or Err with code
+    /// `ADMIN_TAKEN_BACK` for a key the root took back, which the app
+    /// replaces with a new one.
+    pub fn offer_admin_key(&self, key: &dyn ExternalKey) -> Result<&'static str> {
+        use cbb_core::records::body::{CAP_ADMIN, ROLE_PHONE, STORE_ROOTLESS};
+        let mesh = &self.live.mesh;
+        let st = mesh.state();
+        let me = mesh.device();
+        let Some(d) = st.device(&me) else { return Ok("admin") };
+        let point = key.public();
+        let hash = cbb_core::records::Key::es256(point.clone()).hash();
+        if d.admin == Some(hash) || st.root_device == Some(me) {
+            return Ok("admin");
+        }
+        let taken = lock(&mesh.set()).admin_key_taken_back(&st, &hash) || st.revoked.contains(&hash);
+        if taken {
+            return Err(Error::msg(ADMIN_TAKEN_BACK));
+        }
+        // As the root judges an offer (cbb_member::mesh::admin_offer): a
+        // watch is made an admin by its phone (D-140), not by an offer.
+        if (d.role != ROLE_PHONE && d.caps & CAP_ADMIN == 0) || d.store == STORE_ROOTLESS || d.frozen {
+            return Ok("admin");
+        }
+        let path = self.dir.join(ADMIN_OFFER_FILE);
+        let kept = std::fs::read(&path)
+            .ok()
+            .and_then(|f| f.strip_prefix(point.as_slice()).filter(|rest| !rest.is_empty()).map(<[u8]>::to_vec));
+        let frame = match kept {
+            Some(f) => f,
+            None => {
+                let f = mesh.admin_offer_frame(key, &st)?;
+                let mut file = point.clone();
+                file.extend_from_slice(&f);
+                cbb_member::files::write_atomic(&path, &file, 0o600)?;
+                f
+            }
+        };
+        mesh.offer_admin_frame(point, frame, &st);
+        Ok("offered")
+    }
+
+    /// Whether the group's records name point as the admin key of the
+    /// watch `device` (hex, a name, or a prefix): Err with why not.
+    pub fn watch_admin(&self, device: &str, point: &[u8]) -> std::result::Result<(), String> {
+        use cbb_core::records::body::ROLE_WATCH;
+        let st = self.live.mesh.state();
+        let d = writers::find(&st, device).map_err(|e| e.message().to_string())?;
+        if d.role != ROLE_WATCH {
+            return Err(format!("{} is no watch", d.name));
+        }
+        if d.admin != Some(cbb_core::records::Key::es256(point.to_vec()).hash()) {
+            return Err(format!("{} is no admin of the group with this key", d.name));
+        }
+        Ok(())
     }
 
     /// The recovery key the request gives, checked against the group's:
@@ -1287,7 +1400,7 @@ impl Phone {
     /// both halves of the key sign the change, the app's new root key
     /// (`key`) its first records, and the devices left out go in the same
     /// act. Answers the change's step.
-    fn change_root(&self, a: &ManageArgs, key: &AppKey, now: u64) -> Result<Value> {
+    fn change_root(&self, a: &ManageArgs, key: &dyn ExternalKey, now: u64) -> Result<Value> {
         self.not_root_yet()?;
         let (k1, k2) = self.recovery_keys(a)?;
         let out = self.left_out(a)?;
@@ -1298,11 +1411,12 @@ impl Phone {
         Ok(json!({ "seq": w.record.body().seq }))
     }
 
-    /// The root makes the watch a device of the group whose admin key is
-    /// the one the watch made (`a.key`, a SubjectPublicKeyInfo in base64),
-    /// with a member key nobody keeps (D-124): answers its device ID and
-    /// name.
-    fn add_watch(&self, a: &ManageArgs, key: &AppKey, now: u64) -> Result<Value> {
+    /// The root makes the watch a device of the group, with a member key
+    /// nobody keeps, and keeps the key the watch made (`a.key`, a
+    /// SubjectPublicKeyInfo in base64) as its offer, which make_admin names
+    /// when the root makes the watch an admin (D-140): answers its device
+    /// ID and name.
+    fn add_watch(&self, a: &ManageArgs, key: &dyn ExternalKey, now: u64) -> Result<Value> {
         #[derive(serde::Deserialize)]
         struct Der(#[serde(with = "cbb_core::bytes::b64")] Vec<u8>);
         let Der(spki) =
@@ -1315,6 +1429,7 @@ impl Phone {
         let name = if a.name.trim().is_empty() { "Watch" } else { a.name.trim() };
         let os = if a.os.is_empty() { "harmonyos" } else { a.os.as_str() };
         let (id, _) = self.live.mesh.write_by(key, |set, k| writers::add_watch(set, k, name, os, &point, now))?;
+        cbb_member::offered::keep(self.live.mesh.dir(), &id_text(&id), &point)?;
         Ok(json!({ "device": id_text(&id), "name": name }))
     }
 }
@@ -1543,10 +1658,18 @@ fn level_name(level: u64) -> &'static str {
     }
 }
 
+/// The file in the member's folder that keeps a phone's signed
+/// `admin-offer`: the key's point, then the frame.
+const ADMIN_OFFER_FILE: &str = "admin-offer";
+
+/// Why a phone's admin key is offered no more: the root took it back, and
+/// the app makes a new one.
+pub const ADMIN_TAKEN_BACK: &str = "the group's root took this admin key back: make a new one";
+
 /// The group as the apps show it. `dir` is the member's own, where the
-/// admin keys offered at pairing wait (`cbb_member::offered`): a device that
-/// offered one and is no admin yet `offers_admin`, which the root's "Make it
-/// an admin" needs.
+/// admin keys offered at pairing or since wait (`cbb_member::offered`): a
+/// device that offered one the root did not take back and is no admin yet
+/// `offers_admin`, which the root's "Make it an admin" needs.
 fn group_view(set: &cbb_core::records::RecordSet, me: &cbb_core::records::DeviceId, dir: &std::path::Path) -> Value {
     use cbb_core::records::body::{ROLE_LEAF, ROLE_MEMBER, ROLE_PHONE, ROLE_WATCH};
     use cbb_core::records::eval::{DeviceState, Stop};
@@ -1560,6 +1683,11 @@ fn group_view(set: &cbb_core::records::RecordSet, me: &cbb_core::records::Device
     let st = &set.state();
     let admin = |d: &DeviceState| d.admin.as_ref().is_some_and(|h| set.is_admin(h));
     let mine = st.devices.iter().find(|d| d.id == *me);
+    // A key the root took back is no offer: the device makes a new one.
+    let fresh = |point: &[u8]| {
+        let hash = cbb_core::records::Key::es256(point.to_vec()).hash();
+        !set.admin_key_taken_back(st, &hash) && !st.revoked.contains(&hash)
+    };
     let devices: Vec<Value> = st
         .devices
         .iter()
@@ -1567,7 +1695,7 @@ fn group_view(set: &cbb_core::records::RecordSet, me: &cbb_core::records::Device
             json!({
                 "device": id_text(&d.id), "name": d.name, "os": cbb_core::format::print::os_name(d.os),
                 "role": role(d.role), "admin": admin(d), "frozen": d.frozen, "hub": st.hubs.contains(&d.id),
-                "offers_admin": d.admin.is_none() && cbb_member::offered::get(dir, &id_text(&d.id)).ok().flatten().is_some(),
+                "offers_admin": d.admin.is_none() && cbb_member::offered::get(dir, &id_text(&d.id)).ok().flatten().is_some_and(|p| fresh(&p)),
             })
         })
         .collect();
@@ -2005,18 +2133,24 @@ mod tests {
         assert_eq!(facts.away.map(|a| a.hub_device), Some(String::new()), "Everywhere is on, no hub's offer kept");
         ok(&call("away", json!({ "on": false })));
         assert_eq!(m.0.why_facts(None).away, None, "Everywhere is off again");
-        // A collection the person makes is kept, and ungrouping undoes it.
-        let made = json!({ "arrange": { "op": "new", "name": "Desk", "devices": [device] } });
+        // A collection the person makes is kept, and ungrouping undoes it;
+        // this device stays first, in none (docs/apps.md, "Collections and
+        // the order of the tiles").
+        let mine = json!({ "arrange": { "op": "new", "name": "Desk", "devices": [device] } });
+        assert!(error(&call("arrange", mine)).contains("cannot take that"));
+        let made = json!({ "arrange": { "op": "new", "name": "Desk", "devices": [] } });
         let v = ok(&call("arrange", made))["view"].clone();
         assert_eq!(v["custom"], true, "{v}");
-        assert_eq!(v["tiles"][0]["collection"]["name"], "Desk", "{v}");
+        assert_eq!(v["tiles"][0]["device"]["id"], device.as_str(), "{v}");
         assert!(dir.join(cbb_member::view::FILE).is_file(), "the order stays in the phone's folder");
-        assert_eq!(ok(&call("view", Value::Null))["view"]["tiles"][0]["collection"]["name"], "Desk");
+        let desk = |v: &Value| v["tiles"].as_array().unwrap().iter().find_map(|t| t.get("collection").cloned());
+        let c = desk(&ok(&call("view", Value::Null))["view"]).expect("the collection is kept");
+        assert_eq!(c["name"], "Desk");
         let bad = json!({ "arrange": { "op": "into", "device": device, "collection": "none" } });
         assert!(m.call(json!({ "op": "arrange", "args": bad }).to_string().as_bytes()).starts_with(b"{\"error\""));
         assert!(error(&call("arrange", json!({ "arrange": { "op": "fly" } }))).starts_with("arrange:"));
-        let c = ok(&call("view", Value::Null))["view"]["tiles"][0]["collection"]["id"].clone();
-        let v = ok(&call("arrange", json!({ "arrange": { "op": "ungroup", "collection": c } })))["view"].clone();
+        let v = ok(&call("arrange", json!({ "arrange": { "op": "ungroup", "collection": c["id"] } })))["view"].clone();
+        assert!(desk(&v).is_none(), "{v}");
         assert_eq!(v["tiles"][0]["device"]["id"], device.as_str(), "{v}");
 
         // A new group tells nothing; a notice hidden stays hidden in the set.

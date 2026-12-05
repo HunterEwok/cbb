@@ -120,6 +120,7 @@
     <string name="error_details_switch">त्रुटि का विवरण दिखाएँ</string>
     <string name="error_file_key">यह कंप्यूटर अपनी कुंजियाँ एक फ़ाइल में रखता है। पहले इसके पेज पर इसे एडमिन बनाएँ, जो बताता है कि इसका क्या मतलब है।</string>
     <string name="error_generic">कुछ गड़बड़ हो गई। दोबारा कोशिश करें।</string>
+    <string name="error_group_refused">समूह अभी इसकी अनुमति नहीं देता।</string>
     <string name="error_hub_unreachable">समूह के हब ने जवाब नहीं दिया। जाँचें कि निमंत्रण अभी मान्य है और हब चालू है, फिर दोबारा कोशिश करें।</string>
     <string name="error_image_too_large">यह छवि 100 MB से बड़ी है, इसलिए कंप्यूटर पर ही रहती है।</string>
     <string name="error_image_unavailable">कंप्यूटरों से छवि नहीं मिल सकी। उसे वहाँ फिर से कॉपी करें, फिर दोबारा कोशिश करें।</string>
@@ -144,6 +145,7 @@
     <string name="error_timed_out">पाँच मिनट में किसी फ़ोन ने कोड स्कैन नहीं किया। दोबारा कोशिश करें।</string>
     <string name="error_too_many_codes">बहुत सारे ग़लत कोड। नए कोड के साथ दोबारा कोशिश करें।</string>
     <string name="error_two_windows">आपके समूह के दो डिवाइस एक साथ छह अंक दिखा रहे हैं। उनमें से एक पर डिवाइस जोड़ें बंद करें, फिर से कोशिश करें।</string>
+    <string name="error_unavailable_here">यह फ़ोन अभी ऐसा नहीं कर सकता।</string>
     <string name="error_unreachable">कंप्यूटर तक नहीं पहुँच सका। क्या वह इस फ़ोन वाले नेटवर्क पर है, और क्या उसका फ़ायरवॉल CBB को आने देता है?</string>
     <string name="error_wrong_code">कोड मेल नहीं खाया। कंप्यूटर पर cbb pair फिर से चलाएँ और नया कोड स्कैन करें।</string>
     <string name="error_yubikey">YubiKey ने अपेक्षित जवाब नहीं दिया। इसे फ़ोन से सटाकर स्थिर रखें और दोबारा कोशिश करें।</string>
@@ -394,12 +396,14 @@
     <string name="reason_make_admin">किसी डिवाइस को एडमिन बनाएँ</string>
     <string name="reason_make_hub">किसी कंप्यूटर को हब बनाएँ</string>
     <string name="reason_mute">किसी डिवाइस को म्यूट करें</string>
+    <string name="reason_offer_admin">इस फ़ोन को एडमिन बनाने की अनुमति दें</string>
     <string name="reason_paste">किसी डिवाइस पर पेस्ट करें</string>
     <string name="reason_period">घर से बाहर सिंक के लिए समूह की कुंजियाँ नवीनीकृत करें</string>
     <string name="reason_relay">समूह का रिले सेट करें</string>
     <string name="reason_remove">अपने समूह से कोई डिवाइस हटाएँ</string>
     <string name="reason_rename">किसी डिवाइस का नाम बदलें</string>
     <string name="reason_set_mode">किसी कंप्यूटर का सिंक मोड बदलें</string>
+    <string name="reason_stop_hub">किसी कंप्यूटर का हब होना बंद करें</string>
     <string name="reason_ttl">बदलें कि कॉपी और सीक्रेट कितनी देर रहते हैं</string>
     <string name="reason_unfreeze">किसी एडमिन कंप्यूटर को अनफ़्रीज़ करें</string>
     <string name="reason_unmute">किसी डिवाइस को अनम्यूट करें</string>
@@ -464,6 +468,7 @@
     <string name="remove_body">यह अब आपके डिवाइसों के साथ सिंक नहीं करेगा। इसे फिर जोड़ने के लिए, इसका QR कोड फिर से स्कैन करें।</string>
     <string name="remove_title">%1$s हटाएँ?</string>
     <string name="removed">हटाया गया। अब से बाकी डिवाइस इसे ठुकराते हैं।</string>
+    <string name="removed_self_left">यह फ़ोन समूह से हटा दिया गया। यह फिर से किसी समूह से जुड़ सकता है।</string>
     <string name="removed_self_text">समूह के डिवाइस अब इसे ठुकराते हैं। यहाँ इसकी कुंजियाँ मिटाने के लिए समूह छोड़ें; फिर यह फिर से किसी समूह से जुड़ सकता है।</string>
     <string name="removed_self_title">यह फ़ोन समूह से हटा दिया गया</string>
     <string name="rename">नाम बदलें</string>
@@ -508,6 +513,11 @@
     <string name="signature_n">हस्ताक्षर %1$d</string>
     <string name="signature_of">%2$d में से हस्ताक्षर %1$d</string>
     <string name="source">सोर्स कोड और लाइसेंस (AGPL-3.0)</string>
+    <string name="stop_hub">हब होना बंद करें</string>
+    <string name="stop_hub_body">तब घर से बाहर आपके डिवाइस समूह के अगले हब से होकर जाते हैं, अगर कोई हो।</string>
+    <string name="stop_hub_last_body">समूह में कोई दूसरा हब नहीं है: घर से बाहर आपके डिवाइस तब तक सिंक करना बंद कर देते हैं जब तक कोई डिवाइस फिर से हब न बने। उन्हें सिंक करते रहने के लिए, पहले किसी दूसरे कंप्यूटर को हब बनाएँ।</string>
+    <string name="stop_hub_title">%1$s का हब होना बंद करें?</string>
+    <string name="stopped_hub">यह अब हब नहीं है।</string>
     <string name="swapped">भेज दिया गया।</string>
     <string name="sync">सिंक</string>
     <string name="sync_off">सिंक बंद है</string>

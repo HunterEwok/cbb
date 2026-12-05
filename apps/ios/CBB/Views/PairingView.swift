@@ -13,11 +13,17 @@ struct WindowView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.palette) private var palette
     @Environment(\.themeStyle) private var style
+    /// On the group's root: the device that joins becomes an admin at once
+    /// with the admin key it offers. A change opens a new window.
+    @State private var asAdmin = false
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: Tokens.spacingLarge) {
+                    if model.isRoot {
+                        Toggle(isOn: $asAdmin) { Text("Admit it as an admin: only for your own phone.") }
+                    }
                     if let qr = model.windowQr, let image = QRImage.make(qr) {
                         Image(uiImage: image)
                             .interpolation(.none)
@@ -51,7 +57,7 @@ struct WindowView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             }
-            .task { if await model.addByWindow() { dismiss() } }
+            .task(id: asAdmin) { if await model.addByWindow(asAdmin: asAdmin) { dismiss() } }
             // The code and the digits let whoever sees them join.
             .shielded()
             .fullScreenCover(item: Binding(get: { model.newSheet.map(ShownSheet.init) }, set: { if $0 == nil { model.sheetKept() } })) { s in

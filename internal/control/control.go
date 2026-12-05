@@ -150,6 +150,11 @@ type Header struct {
 	PasteOnly   bool   `json:"paste_only,omitempty"`
 	Refused     bool   `json:"refused,omitempty"`
 	NoLockCheck bool   `json:"no_lock_check,omitempty"`
+	// Why, with Refused in an injected answer, is the word of the
+	// catalogue the refusal is (cbb_core::wire::why: "locked",
+	// "no_target", "enter_off", "app_closed"), which the sender says in its
+	// language; empty when none fits.
+	Why string `json:"why,omitempty"`
 	// Keys, in an inject to a desktop session, is the grant that the
 	// session's desktop connector hands the uinput helper, which asks the
 	// service with keys whether it may press the paste's keys.

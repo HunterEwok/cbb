@@ -18,6 +18,10 @@
         <source>There is nothing to send: no file could be read.</source>
         <translation>Нечего отправлять: ни один файл не удалось прочитать.</translation>
     </message>
+    <message>
+        <source>This phone was removed from the group. It can join a group again.</source>
+        <translation>Этот телефон удалён из группы. Он может снова вступить в группу.</translation>
+    </message>
 </context>
 <context>
     <name>ArrangePage</name>
@@ -412,6 +416,14 @@
         <translation>Переименовать</translation>
     </message>
     <message>
+        <source>Stop being a hub</source>
+        <translation>Перестать быть хабом</translation>
+    </message>
+    <message>
+        <source>Stopping %1 being a hub</source>
+        <translation>%1 перестаёт быть хабом</translation>
+    </message>
+    <message>
         <source>Sync</source>
         <translation>Синхронизация</translation>
     </message>
@@ -426,6 +438,10 @@
     <message>
         <source>System version</source>
         <translation>Версия системы</translation>
+    </message>
+    <message>
+        <source>The group then has no hub</source>
+        <translation>В группе не останется хаба</translation>
     </message>
     <message>
         <source>Type</source>
@@ -526,7 +542,7 @@
     </message>
     <message>
         <source>%1 runs this quick action only for devices whose keys are in hardware.</source>
-        <translation>%1 выполняет это быстрое действие только для устройств, чьи ключи хранятся в оборудовании.</translation>
+        <translation>%1 выполняет это быстрое действие только для устройств с аппаратными ключами.</translation>
     </message>
     <message>
         <source>%1 runs this quick action only for other devices.</source>
@@ -1770,11 +1786,11 @@
     </message>
     <message>
         <source>Hardware</source>
-        <translation>Оборудование</translation>
+        <translation>Аппаратные</translation>
     </message>
     <message>
         <source>Hardware or a file</source>
-        <translation>Оборудование или файл</translation>
+        <translation>Аппаратные или в файле</translation>
     </message>
     <message>
         <source>In a file on the phone</source>
@@ -1842,7 +1858,7 @@
     </message>
     <message>
         <source>Proven hardware only</source>
-        <translation>Только проверенное оборудование</translation>
+        <translation>Только проверенные аппаратные ключи</translation>
     </message>
     <message>
         <source>Puts the error itself under each error message</source>
@@ -2223,11 +2239,11 @@
     </message>
     <message>
         <source>Keys in hardware</source>
-        <translation>Ключи в оборудовании</translation>
+        <translation>Аппаратные ключи</translation>
     </message>
     <message>
         <source>Keys in proven hardware</source>
-        <translation>Ключи в проверенном оборудовании</translation>
+        <translation>Проверенные аппаратные ключи</translation>
     </message>
     <message>
         <source>Main device</source>

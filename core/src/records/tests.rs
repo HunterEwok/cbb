@@ -1403,41 +1403,35 @@ fn a_removed_devices_id_stays_taken() {
     assert!(set.state().id_taken(&old.key.device_id()));
 }
 
-/// The three kinds of admin give fixed powers and commands, and the rules
-/// hold each to them.
+/// The three kinds of admin, a computer's, a phone's and a limited one,
+/// give fixed powers and commands, and the rules hold each to them.
 #[test]
 fn the_three_kinds_of_admin() {
     use AdminKind::*;
     let bits = |ts: &[u64]| ts.iter().fold(0, |b, &t| b | command_bit(t));
     let all = bits(&(COMMAND_MODE..=COMMAND_DEVICE).collect::<Vec<_>>());
-    assert_eq!(
-        Watch.grants(),
-        (
-            POWER_REMOVE | POWER_FREEZE,
-            bits(&[COMMAND_PASTE_OFF, COMMAND_ACTIONS_OFF, COMMAND_AWAY_OFF, COMMAND_ACTION])
-        )
-    );
     assert_eq!(Computer.grants(), (POWER_ADMIT | POWER_MANAGE | POWER_REMOVE | POWER_FREEZE | POWER_HUB, all));
     assert_eq!(Phone.grants().0, Computer.grants().0 | POWER_REMOVE_ADMINS | POWER_THAW);
     assert_eq!(Phone.grants().1, all);
     assert_eq!(all, 0x3ff);
-    for kind in [Watch, Computer, Phone] {
+    for kind in [Computer, Phone] {
         assert_eq!(kind.grants().0 & (POWER_PERIODS | POWER_RETIRED), 0);
     }
     let mut g = G::new();
     let root = k("root");
-    let admin = |g: &mut G, who: &str, kind: AdminKind| {
+    let admin = |g: &mut G, who: &str, (powers, commands): (u64, u64)| {
         let (p, a) = (k(&format!("phone {who}")), k(&format!("admin {who}")));
         g.device(&root, &p, who, |d| {
             d.admin = Some(a.key.clone());
-            (d.powers, d.commands) = kind.grants();
-            if kind == Watch {
-                d.role = ROLE_WATCH;
-            }
+            (d.powers, d.commands) = (powers, commands);
         });
         a
     };
-    let (h, a, s_) = (admin(&mut g, "h", Watch), admin(&mut g, "a", Computer), admin(&mut g, "s", Phone));
+    let (h, a, s_) = (
+        admin(&mut g, "h", crate::testkit::LIMITED),
+        admin(&mut g, "a", Computer.grants()),
+        admin(&mut g, "s", Phone.grants()),
+    );
     let laptop = k("laptop");
     g.device(&root, &laptop, "laptop", |_| {});
     let by_helper = g.device(&h, &k("w1"), "w1", |_| {});
@@ -1786,7 +1780,7 @@ fn seen_names_each_key_once() {
 fn two_removals_of_ones_own_key() {
     let mut g = G::new();
     let (pw, w, pa, a) = (k("watch"), k("admin w"), k("phone a"), k("admin a"));
-    let (watch, _) = AdminKind::Watch.grants();
+    let (watch, _) = crate::testkit::LIMITED;
     let (phone, _) = AdminKind::Phone.grants();
     g.admin(&pw, &w, watch);
     g.admin(&pa, &a, phone);

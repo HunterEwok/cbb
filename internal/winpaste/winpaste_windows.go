@@ -73,8 +73,8 @@ func (t *Target) Inject(ctx context.Context, text, method string, enter, secret 
 	if method != "paste" && method != "type" {
 		return &connector.Refusal{Reason: fmt.Sprintf("this desktop pastes or types, not %q", method)}
 	}
-	if why := blocked(); why != "" {
-		return &connector.Refusal{Reason: why}
+	if r := blocked(); r != nil {
+		return r
 	}
 	var err error
 	if method == "paste" {
@@ -94,8 +94,8 @@ func (t *Target) Inject(ctx context.Context, text, method string, enter, secret 
 func (t *Target) InjectMedia(ctx context.Context, write func() error, enter bool) error {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	if why := blocked(); why != "" {
-		return &connector.Refusal{Reason: why}
+	if r := blocked(); r != nil {
+		return r
 	}
 	if err := write(); err != nil {
 		return err
@@ -107,30 +107,32 @@ func (t *Target) InjectMedia(ctx context.Context, write func() error, enter bool
 	return err
 }
 
-// blocked says why keys cannot go to the window with the focus now, or "".
-func blocked() string {
+// blocked says why keys cannot go to the window with the focus now, or
+// nil: the secure desktop is locked to the sender (the catalogue's
+// "locked"); the other reasons no word names.
+func blocked() *connector.Refusal {
 	if name, err := inputDesktop(); err != nil || !strings.EqualFold(name, "Default") {
 		// The secure desktop: UAC's prompt, the lock screen, the sign-in
 		// screen. A process in the session cannot open it.
-		return "the secure desktop shows (the lock screen or an administrator prompt)"
+		return &connector.Refusal{Reason: "the secure desktop shows (the lock screen or an administrator prompt)", Why: connector.WhyLocked}
 	}
 	hwnd := windows.GetForegroundWindow()
 	if hwnd == 0 {
-		return "no window has the focus"
+		return &connector.Refusal{Reason: "no window has the focus"}
 	}
 	var pid uint32
 	if _, err := windows.GetWindowThreadProcessId(hwnd, &pid); err != nil || pid == 0 {
-		return "no window has the focus"
+		return &connector.Refusal{Reason: "no window has the focus"}
 	}
 	mine, err := integrity(windows.CurrentProcess())
 	if err != nil {
-		return ""
+		return nil
 	}
 	theirs, err := processIntegrity(pid)
 	if err != nil || theirs > mine {
-		return "the window with the focus runs as administrator, and Windows drops keys sent to it"
+		return &connector.Refusal{Reason: "the window with the focus runs as administrator, and Windows drops keys sent to it"}
 	}
-	return ""
+	return nil
 }
 
 // inputDesktop returns the name of the desktop that takes input.

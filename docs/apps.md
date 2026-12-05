@@ -67,7 +67,11 @@ In the user interface, the device that holds the group's root key is called the 
      are deleted only when the user confirms leaving.
    - **Group state:** The device list, main-device role, and admin roles come from the member's
      `group` or `devices` operation ([core-api.md](core-api.md)). Joining phones join as ordinary
-     members (on iOS and Android, `CorePairing.Joiner` does not pass an admin key during join).
+     members and offer their admin key as they join (iOS and Android ask Face ID or the
+     fingerprint once first; a person who declines joins all the same), so that the root can
+     make them admins; on the root, **Admit it as an admin** makes the phone that joins one at
+     once (D-142). A member phone offers its key again after the root took it back, with a new
+     key that asks its person once while the app is in front.
 
 2. **Home.** Displays the online device count, two header switches, any notices or alerts, the last
    received copy, and the group's devices as tiles or a list:
@@ -253,8 +257,10 @@ In the user interface, the device that holds the group's root key is called the 
      HarmonyOS prompt or the Aurora admin PIN), the devices connected at that moment learn it, and
      the app says which devices were off and keep the group until each one leaves it. The Mac app
      and the tray app ask the same. If leaving fails, the app shows why. When group
-     records revoke this phone, Home displays **This phone was removed from the group** with the
-     same leave button.
+     records revoke this phone, the app leaves the group by itself once two reads in a row show it
+     (D-141), and the start screen says **This phone was removed from the group. It can join a
+     group again.** Only when that leave fails does Home display **This phone was removed from the
+     group** with the same leave button. A computer's service leaves the same way.
 
 Errors appear inline as a single plain-language line with the next step rather than blocking modal
 dialogs.
@@ -588,24 +594,30 @@ Using the phone's dark theme palette, it displays:
   away from home stands.
 - Recent group events.
 
-Every device opens its card (`WatchDeviceView`): its name, role and online state, then the
-iPhone card's buttons for it that the watch passes on (`WatchState.phoneActions`: **Make it an
-admin**, **Remove admin rights**, **Make it a hub**, **Stop being a hub**, **Unmute**), each after
-a tap that confirms it. The watch sends `WatchState.Do` to the phone, which checks that its own
-card offers the action (`Device.actions`), does it with its own key after Face ID, and answers
-with its new state; a closed or locked iPhone app answers that it should be opened first.
+Every device opens its card (`WatchDeviceView`): its name, role and online state, and, while the
+watch is an admin, what the watch may do to it (`WatchState.Device.can`, of
+`WatchState.watchActions`: **Make it a hub**, **Mute**, **Unmute**, **Freeze this admin**,
+**Remove from the group**), each after a tap that confirms it. The watch signs these itself
+(D-140): it sends `WatchState.Sign` to the phone, which opens the engine's process `watch_sign`
+([api.md](api.md), "Processes") and hands each message the engine needs signed to the watch as a
+`WatchState.Need`; the watch reads it through its own core (`WatchCore`, `describe_signed`, the core
+alone from `ffi/bind.sh watch`), checks that it is signed by its key, in its group and of the kind
+the action writes to that device, asks for the wrist (`deviceOwnerAuthenticationWithWristDetection`)
+and signs with its Secure Enclave key; the phone passes the signature back and answers done or why
+not. The phone computes `can` from its own card's `Device.actions`: an admin watch has an admin
+phone's grants and is never the main device, so it makes and takes no admins, thaws nothing and
+removes no admin; the engine checks each action again.
 
-The phone pushes `WatchState` (`hasGroup`, `group`, `devices` with their `role`, `hub`,
-`frozen` and `may`, `away`, `sync`, `events`, `signs`, `theme`; never the clipboard) whenever
-state changes. The watch caches the latest state and reports when the iPhone is unreachable.
-Group notifications mirror from the iPhone automatically.
+The phone pushes `WatchState` (`hasGroup`, `group` (the group's ID), `devices` with their `role`,
+`hub`, `frozen` and `can`, `away`, `sync`, `events`, `details` (the phone's error details switch),
+`theme`; never the clipboard) whenever state changes. The watch caches the latest state and
+reports when the iPhone is unreachable. Group notifications mirror from the iPhone automatically.
 
-`WatchKey` (`apps/ios/Watch/WatchKey.swift`) supports generating an unlocked-only Secure Enclave
-P-256 key guarded by `LAPolicy.deviceOwnerAuthenticationWithWristDetection`, and `LiveGroup`
-exposes the watch management hooks (`addWatch`, `watchActions`, `watchBody`). The watch's own
-emergency actions, signed with that key, show on the card below the iPhone's when the phone lists
-them; in a group of 0.6 the phone still sets `WatchState.signs = false` and lists none. When the
-phone leaves its group or joins a different group, `WatchModel` deletes any stored watch admin key.
+`WatchKey` (`apps/ios/Watch/WatchKey.swift`) makes an unlocked-only Secure Enclave P-256 key when
+the root phone adds the watch (Settings, **Add Apple Watch**; `devices.add_watch`): the key is the
+watch's device key and, once the root makes the watch an admin from its card in the list as any
+device's (**Make it an admin**), its admin key. When the phone leaves its group or joins a
+different group, `WatchModel` deletes the watch's key.
 
 ## Wear OS
 
@@ -622,8 +634,9 @@ Google Play services Wearable Data Layer:
   signing key, and `apps/android/shared` (design tokens, device glyphs, `WatchState`).
 - **Admin key hooks:** `WearListener` and `WatchKey` implement the Data Layer paths (`/cbb/certify`,
   `/cbb/key`, `/cbb/admitted`, `/cbb/ask`, `/cbb/body`, `/cbb/signed`, `/cbb/done`) with an
-  unlocked-only Keystore P-256 key requiring a secure lock screen. As on Apple Watch, wrist signing
-  is disabled in the current build (`signs = false`, D-124; see [Roadmap](roadmap.md)).
+  unlocked-only Keystore P-256 key requiring a secure lock screen. Wrist signing, which the Apple
+  Watch app has (D-140), is not built here yet: the phone sets `signs = false` (see
+  [Roadmap](roadmap.md)).
 
 Group notifications mirror from the Android phone through standard Android notification bridging.
 
@@ -1179,8 +1192,8 @@ verified by `apps/harmony/check.sh`).
   in `module.json5`, and the signing certificate fingerprint in `WatchState.FINGERPRINT`.
 - **Admin key:** `wearable/.../model/AdminKey.ets`, `model/Link.ets`, and `model/Watch.ets`
   implement HUKS screen-lock-gated P-256 key creation, and the root phone writes the watch's record
-  with `devices.add_watch`. As on Apple Watch and Wear OS, the watch signs nothing from the wrist
-  in a group of 0.6 (`WatchState.signs = false`, D-124; see [Roadmap](roadmap.md)): the phone answers
+  with `devices.add_watch`. As on Wear OS, wrist signing, which the Apple Watch app has (D-140),
+  is not built here yet (`WatchState.signs = false`; see [Roadmap](roadmap.md)): the phone answers
   an action with "later".
 
 ## Releasing the Android app

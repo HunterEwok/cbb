@@ -10,15 +10,15 @@ import (
 	"testing"
 )
 
-// TestFFIPhoneWatch: the root phone adds its watch to a group of 0.6 with
-// the key the watch made as its admin key and a member key nobody keeps
-// (add_watch; docs/protocol.md, section 10, "Watches"; D-124): the watch
-// is listed as a watch, may do nothing to a device, and an action from
-// the wrist is refused, saying that it comes with 0.7, where signing on
-// the watch moves.
+// TestFFIPhoneWatch: the root phone adds its watch to a group of 0.6 as no
+// admin, with a member key nobody keeps (add_watch; docs/protocol.md,
+// section 10, "Watches"), and makes it an admin with the key the watch
+// offered (D-140): the watch is listed as a watch, and a command from the
+// wrist goes out signed on the watch, which read what it signed through
+// the core (describe_signed); a watch that refuses signs nothing.
 func TestFFIPhoneWatch(t *testing.T) {
 	var h hub
-	next, in, _, _, phoneID, laptopID := rootPhoneWithLaptop(t, &h)
+	next, in, _, _, _, laptopID := rootPhoneWithLaptop(t, &h)
 	_, _ = fmt.Fprintln(in, "WATCH ADD Wrist")
 	var added struct {
 		OK struct {
@@ -29,38 +29,56 @@ func TestFFIPhoneWatch(t *testing.T) {
 	if got := next("WATCH ADDED "); json.Unmarshal([]byte(got), &added) != nil || added.OK.Device == "" || added.OK.Name != "Wrist" {
 		t.Fatalf("adding the watch: %s", got)
 	}
-	_, _ = fmt.Fprintln(in, "DEVICES")
-	var devices []struct {
-		ID   string `json:"id"`
-		Name string `json:"name"`
-		Role string `json:"role"`
+	devices := func() []struct {
+		ID    string `json:"id"`
+		Name  string `json:"name"`
+		Role  string `json:"role"`
+		Admin bool   `json:"admin"`
+	} {
+		_, _ = fmt.Fprintln(in, "DEVICES")
+		var list []struct {
+			ID    string `json:"id"`
+			Name  string `json:"name"`
+			Role  string `json:"role"`
+			Admin bool   `json:"admin"`
+		}
+		if got := next("DEVICES "); json.Unmarshal([]byte(got), &list) != nil {
+			t.Fatalf("the devices: %s", got)
+		}
+		return list
 	}
-	if got := next("DEVICES "); json.Unmarshal([]byte(got), &devices) != nil {
-		t.Fatalf("the devices: %s", got)
+	watchIs := func(admin bool) bool {
+		for _, d := range devices() {
+			if d.ID == added.OK.Device && d.Name == "Wrist" && d.Role == "watch" && d.Admin == admin {
+				return true
+			}
+		}
+		return false
 	}
-	listed := false
-	for _, d := range devices {
-		listed = listed || (d.ID == added.OK.Device && d.Name == "Wrist" && d.Role == "watch")
-	}
-	if !listed {
-		t.Fatalf("the watch is not listed as a watch: %+v", devices)
+	if !watchIs(false) {
+		t.Fatalf("the watch is not listed as a watch that is no admin: %+v", devices())
 	}
 	_, _ = fmt.Fprintln(in, "WATCH ADD Wrist")
 	if got := next("WATCH ADDED "); !strings.Contains(got, "error") {
 		t.Fatalf("the same watch was added twice: %s", got)
 	}
-	manage := func(req string) string {
-		_, _ = fmt.Fprintln(in, "MANAGE "+req)
-		return next("MANAGED ")
+	_, _ = fmt.Fprintln(in, `WATCH {"action":"paste_off","device":"`+laptopID+`"}`)
+	if seen, got := next("WATCH SAW "), next("WATCHED "); !strings.Contains(got, "error") {
+		t.Fatalf("a watch that is no admin was obeyed: shown %q, answered %s", seen, got)
 	}
-	for _, id := range []string{phoneID, laptopID} {
-		if got := manage(`{"action":"watch_actions","device":"` + id + `"}`); got != `{"ok":{"actions":[]}}` {
-			t.Fatalf("the watch's actions on %s: %s", id, got)
-		}
+	_, _ = fmt.Fprintln(in, "WATCH ADMIN")
+	if got := next("WATCH ADMINED "); strings.Contains(got, "error") {
+		t.Fatalf("making the watch an admin: %s", got)
+	}
+	if !watchIs(true) {
+		t.Fatalf("the watch is no admin after make_admin: %+v", devices())
+	}
+	_, _ = fmt.Fprintln(in, `WATCH {"action":"paste_off","device":"`+laptopID+`","refuse":true}`)
+	if seen, got := next("WATCH SAW "), next("WATCHED "); seen != "command paste-off" || !strings.Contains(got, "error") {
+		t.Fatalf("a watch that refused: shown %q, answered %s", seen, got)
 	}
 	_, _ = fmt.Fprintln(in, `WATCH {"action":"paste_off","device":"`+laptopID+`"}`)
-	seen, got := next("WATCH SAW "), next("WATCHED ")
-	if seen != "" || !strings.Contains(got, "error") || !strings.Contains(got, "0.7") {
-		t.Fatalf("an action from the wrist: shown %q, answered %s", seen, got)
+	if seen, got := next("WATCH SAW "), next("WATCHED "); seen != "command paste-off" || !strings.Contains(got, `"status":"done"`) {
+		t.Fatalf("a command from the wrist: shown %q, answered %s", seen, got)
 	}
 }

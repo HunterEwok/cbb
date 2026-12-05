@@ -112,6 +112,17 @@ public class ProcessAnswer(
   )
   public val leave_out: LeaveOut? = null,
   /**
+   * need_signature: the watch's signature of the message, ECDSA P-256
+   * with SHA-256 in DER.
+   */
+  @field:WireField(
+    tag = 9,
+    adapter = "com.squareup.wire.ProtoAdapter#BYTES",
+    oneofName = "answer",
+    schemaIndex = 7,
+  )
+  public val signature: ByteString? = null,
+  /**
    * The version of the state the answer is to (ProcessState.version). A
    * confirm whose version is not the process's now is refused
    * (process/stale): a late answer to a question that ended never answers
@@ -121,14 +132,14 @@ public class ProcessAnswer(
     tag = 8,
     adapter = "com.squareup.wire.ProtoAdapter#UINT64",
     label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 7,
+    schemaIndex = 8,
   )
   public val version: Long = 0L,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<ProcessAnswer, Nothing>(ADAPTER, unknownFields) {
   init {
-    require(countNonNull(confirm, saved, sheet, card, skip, leave_out) <= 1) {
-      "At most one of confirm, saved, sheet, card, skip, leave_out may be non-null"
+    require(countNonNull(confirm, saved, sheet, card, skip, leave_out, signature) <= 1) {
+      "At most one of confirm, saved, sheet, card, skip, leave_out, signature may be non-null"
     }
   }
 
@@ -149,6 +160,7 @@ public class ProcessAnswer(
     if (card != other.card) return false
     if (skip != other.skip) return false
     if (leave_out != other.leave_out) return false
+    if (signature != other.signature) return false
     if (version != other.version) return false
     return true
   }
@@ -164,6 +176,7 @@ public class ProcessAnswer(
       result = result * 37 + (card?.hashCode() ?: 0)
       result = result * 37 + (skip?.hashCode() ?: 0)
       result = result * 37 + (leave_out?.hashCode() ?: 0)
+      result = result * 37 + (signature?.hashCode() ?: 0)
       result = result * 37 + version.hashCode()
       super.hashCode = result
     }
@@ -179,6 +192,7 @@ public class ProcessAnswer(
     if (card != null) result += """card=$card"""
     if (skip != null) result += """skip=$skip"""
     if (leave_out != null) result += """leave_out=$leave_out"""
+    if (signature != null) result += """signature=$signature"""
     result += """version=$version"""
     return result.joinToString(prefix = "ProcessAnswer{", separator = ", ", postfix = "}")
   }
@@ -191,9 +205,10 @@ public class ProcessAnswer(
     card: Card? = this.card,
     skip: Boolean? = this.skip,
     leave_out: LeaveOut? = this.leave_out,
+    signature: ByteString? = this.signature,
     version: Long = this.version,
     unknownFields: ByteString = this.unknownFields,
-  ): ProcessAnswer = ProcessAnswer(process, confirm, saved, sheet, card, skip, leave_out, version, unknownFields)
+  ): ProcessAnswer = ProcessAnswer(process, confirm, saved, sheet, card, skip, leave_out, signature, version, unknownFields)
 
   public companion object {
     @JvmField
@@ -216,6 +231,7 @@ public class ProcessAnswer(
         size += Card.ADAPTER.encodedSizeWithTag(5, value.card)
         size += ProtoAdapter.BOOL.encodedSizeWithTag(6, value.skip)
         size += LeaveOut.ADAPTER.encodedSizeWithTag(7, value.leave_out)
+        size += ProtoAdapter.BYTES.encodedSizeWithTag(9, value.signature)
         if (value.version != 0L) {
           size += ProtoAdapter.UINT64.encodedSizeWithTag(8, value.version)
         }
@@ -235,11 +251,13 @@ public class ProcessAnswer(
         Card.ADAPTER.encodeWithTag(writer, 5, value.card)
         ProtoAdapter.BOOL.encodeWithTag(writer, 6, value.skip)
         LeaveOut.ADAPTER.encodeWithTag(writer, 7, value.leave_out)
+        ProtoAdapter.BYTES.encodeWithTag(writer, 9, value.signature)
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: ProcessAnswer) {
         writer.writeBytes(value.unknownFields)
+        ProtoAdapter.BYTES.encodeWithTag(writer, 9, value.signature)
         LeaveOut.ADAPTER.encodeWithTag(writer, 7, value.leave_out)
         ProtoAdapter.BOOL.encodeWithTag(writer, 6, value.skip)
         Card.ADAPTER.encodeWithTag(writer, 5, value.card)
@@ -262,6 +280,7 @@ public class ProcessAnswer(
         var card: Card? = null
         var skip: Boolean? = null
         var leave_out: LeaveOut? = null
+        var signature: ByteString? = null
         var version: Long = 0L
         var answer_tag: Int = 0
         val unknownFields = reader.forEachTag { tag ->
@@ -314,6 +333,11 @@ public class ProcessAnswer(
               answer_tag = 7
             }
 
+            9 -> run {
+              signature = ProtoAdapter.BYTES.decode(reader)
+              answer_tag = 9
+            }
+
             8 -> version = ProtoAdapter.UINT64.decode(reader)
             else -> reader.readUnknownField(tag)
           }
@@ -326,6 +350,7 @@ public class ProcessAnswer(
           card = if (answer_tag == 5) card else null,
           skip = if (answer_tag == 6) skip else null,
           leave_out = if (answer_tag == 7) leave_out else null,
+          signature = if (answer_tag == 9) signature else null,
           version = version,
           unknownFields = unknownFields
         )

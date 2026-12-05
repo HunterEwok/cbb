@@ -69,9 +69,10 @@ jobs:
         # Before CodeQL watches: Homebrew refuses to run under its tracer. The app
         # links the Rust core (ffi/), with the phones' tunnel, which Rust builds:
         # only the simulator's library for this Mac's processor, the one the
-        # build below links.
+        # build below links, and the watch's core alone.
         run: |
           sh ffi/bind.sh ios-sim apps/ios/CbbCore
+          sh ffi/bind.sh watch-sim apps/ios/CbbCore
           sh apps/ios/xcodegen.sh apps/ios # pinned by its SHA-256, with the kit's package pins
           xcodebuild -resolvePackageDependencies -project apps/ios/CBB.xcodeproj -disableAutomaticPackageResolution -scheme CBB
       - name: the Rust build into this pull request's cache

@@ -840,7 +840,7 @@ func TestAloneForwardOnly(t *testing.T) {
 	if _, err := rust.do(t, control.Header{Op: control.OpAway, Name: "hub", Device: "board", Addrs: hubAt}, ""); err == nil || !strings.Contains(err.Error(), "do not make board a hub") {
 		t.Errorf("a hub -on a member that is no admin: %v", err)
 	}
-	if _, err := rust.do(t, control.Header{Op: control.OpAway, Name: "hub", Device: "board", Addrs: hubAt, ForwardOnly: true}, ""); err == nil || !strings.Contains(err.Error(), "the group's root does it") {
+	if _, err := rust.do(t, control.Header{Op: control.OpAway, Name: "hub", Device: "board", Addrs: hubAt, ForwardOnly: true}, ""); err == nil || !strings.Contains(err.Error(), "only the group's root makes a hub that only passes copies on") {
 		t.Errorf("cbb global hub -on board -forward-only on the Rust admin: %v", err)
 	}
 	if _, err := desk.do(t, control.Header{Op: control.OpAway, Name: "hub", Device: "board", Addrs: hubAt, ForwardOnly: true}, ""); err != nil {

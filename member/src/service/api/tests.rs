@@ -627,7 +627,11 @@ fn a_quick_action_runs_in_the_session_of_an_agent() {
             let mut asked = Vec::new();
             while let Ok(ToWatcher::Act(a)) = rx.recv() {
                 asked.push((a.name, a.command));
-                let _ = a.done.send((status.into(), reason.into()));
+                let _ = a.done.send(crate::service::Injected {
+                    status: status.into(),
+                    reason: reason.into(),
+                    ..Default::default()
+                });
             }
             asked
         })
@@ -715,15 +719,20 @@ fn a_remote_paste_goes_to_the_targets_in_their_order() {
         });
         rx
     };
-    // A target that answers every paste with status and reason, and keeps
-    // what it was handed; reason None hangs up without an answer.
-    let answers = |rx: Receiver<ToWatcher>, status: &'static str, reason: Option<&'static str>| {
+    // A target that answers every paste with status, reason and the
+    // catalogue's word of a refusal, and keeps what it was handed; reason
+    // None hangs up without an answer.
+    let answers = |rx: Receiver<ToWatcher>, status: &'static str, reason: Option<&'static str>, word: &'static str| {
         std::thread::spawn(move || {
             let mut got = Vec::new();
             while let Ok(ToWatcher::Inject(i)) = rx.recv() {
                 got.push((i.text, i.method, i.enter, i.kind, i.name, !i.keys.is_empty()));
                 if let Some(r) = reason {
-                    let _ = i.done.send((status.into(), r.into()));
+                    let _ = i.done.send(crate::service::Injected {
+                        status: status.into(),
+                        reason: r.into(),
+                        why: word.into(),
+                    });
                 }
             }
             got
@@ -754,7 +763,7 @@ fn a_remote_paste_goes_to_the_targets_in_their_order() {
 
     // A text of control characters only, or with a line break where Enter
     // is not allowed, is refused before any target hears of it.
-    let t = answers(target(TMUX, Some(0), 1), "done", Some(""));
+    let t = answers(target(TMUX, Some(0), 1), "done", Some(""), "");
     assert!(paste("", on).2.contains("only control characters"));
     let (status, word, _) = paste("ls\nrm", on);
     assert_eq!((status.as_str(), word.as_str()), ("refused", why::ENTER_OFF));
@@ -769,8 +778,8 @@ fn a_remote_paste_goes_to_the_targets_in_their_order() {
     clear();
 
     // A locked desktop session refuses; tmux, the next in order, pastes.
-    let tmux = answers(target(TMUX, Some(0), 1), "done", Some(""));
-    let desk = answers(target(DESKTOP, Some(0), 1), "refused", Some("the session is locked"));
+    let tmux = answers(target(TMUX, Some(0), 1), "done", Some(""), "");
+    let desk = answers(target(DESKTOP, Some(0), 1), "refused", Some("the session is locked"), why::LOCKED);
     // Only a refusal carries its word to the sender (on_live/orders.rs,
     // outcome), so a done is its status alone.
     assert_eq!(paste("hi", on).0, "done");
@@ -780,14 +789,14 @@ fn a_remote_paste_goes_to_the_targets_in_their_order() {
     assert!(svc.grants.lock().unwrap().is_empty(), "a grant ends with the session's answer");
 
     // Only locked sessions: the sender hears it is locked.
-    let desk = answers(target(DESKTOP, Some(0), 1), "refused", Some("the session is locked"));
+    let desk = answers(target(DESKTOP, Some(0), 1), "refused", Some("the session is locked"), why::LOCKED);
     let (status, word, reason) = paste("hi", on);
     assert_eq!((status.as_str(), word.as_str(), reason.as_str()), ("refused", why::LOCKED, "the session is locked"));
     clear();
     desk.join().unwrap();
 
     // A target that hangs up failed; one that cannot take more is busy.
-    let gone = answers(target(TMUX, Some(0), 1), "", None);
+    let gone = answers(target(TMUX, Some(0), 1), "", None, "");
     let (status, word, reason) = paste("hi", on);
     assert_eq!((status.as_str(), word.as_str()), ("failed", ""));
     assert!(reason.contains("closed"), "{reason}");
@@ -801,7 +810,7 @@ fn a_remote_paste_goes_to_the_targets_in_their_order() {
 
     // With consoles allowed, a console pastes, and Enter lets a line break
     // through.
-    let console = answers(target(CONSOLE, Some(0), 1), "done", Some(""));
+    let console = answers(target(CONSOLE, Some(0), 1), "done", Some(""), "");
     let set = remotepaste::Settings { console: true, enter: true, ..on };
     assert_eq!(paste("ls\nrm", set).0, "done");
     clear();
@@ -839,7 +848,11 @@ fn a_paste_passes_this_devices_switches_first() {
         let mut n = 0;
         while let Ok(ToWatcher::Inject(i)) = rx.recv() {
             n += 1;
-            let _ = i.done.send(("done".into(), String::new()));
+            let _ = i.done.send(crate::service::Injected {
+                status: "done".into(),
+                reason: String::new(),
+                ..Default::default()
+            });
         }
         n
     });
@@ -970,7 +983,11 @@ fn a_copy_of_images_or_files_goes_to_a_desktop_that_takes_it() {
     assert!(reason.contains("did not arrive") && reason.contains("the hub is gone"), "{reason}");
     let desk = std::thread::spawn(move || {
         let ToWatcher::Inject(i) = desk.recv().unwrap() else { panic!("not a paste") };
-        let _ = i.done.send(("done".into(), String::new()));
+        let _ = i.done.send(crate::service::Injected {
+            status: "done".into(),
+            reason: String::new(),
+            ..Default::default()
+        });
         (i.text, i.kind, i.keys.is_empty())
     });
     assert_eq!(run(true).0, "done");

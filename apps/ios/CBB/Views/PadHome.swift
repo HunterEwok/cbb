@@ -202,10 +202,6 @@ struct PadDevices: View {
     @AppStorage(DeviceLayout.wideKey) private var layout = DeviceLayout.tiles
     @State private var query = ""
     @FocusState private var focused: Bool
-    /// The press that last moved the choice, by which of the two ways saw
-    /// it: a press that both the devices' handler and the window's
-    /// shortcut see moves it once, however long apart they come.
-    @State private var lastKey: (step: Int, byShortcut: Bool, at: Date)?
     /// Whether something dragged from another app is over the devices.
     @State private var dropping = false
     /// The card's width, as the text size grows.
@@ -269,7 +265,14 @@ struct PadDevices: View {
             ToolbarItem(placement: .secondaryAction) { viewMenu }
         }
         .sensoryFeedback(.success, trigger: model.message)
-        // The keys are taken twice, and both ways are needed.
+        // The keys are taken twice, and both ways are needed, but only one
+        // of them moves the choice: while the devices hold the keyboard's
+        // focus their own handler does, for a press only (a held key's
+        // repeats move nothing), and the window's shortcut only while the
+        // focus stands elsewhere. Neither counts on time: on CI's busy
+        // machine a press's handler, shortcut and a repeat came in one turn
+        // of the main thread, after two seconds without one, and a press
+        // moved the choice twice (PadUITests, CI's video, 2026-12-05).
         //
         // While the devices hold the keyboard's focus, their own handlers
         // take the arrows and Escape: there the system's focus movement
@@ -277,7 +280,8 @@ struct PadDevices: View {
         // the search field (seen by hand on the simulator, 2026-11).
         //
         // The window's shortcuts (`keys`), as Command-1 opens a section,
-        // take them wherever the focus stands. They are there because in
+        // take them wherever the focus stands, and move the choice where
+        // the devices do not hold it. They are there because in
         // PadUITests (2026-11, Xcode 27.2, iPadOS 27.2) the keys that
         // XCUIElement.typeKey sends never reached the devices' handlers,
         // while Command-1 did; a probe logging every key showed none
@@ -289,8 +293,8 @@ struct PadDevices: View {
         .focusable()
         .focused($focused)
         .focusEffectDisabled()
-        .onKeyPress(keys: [.leftArrow, .upArrow, .rightArrow, .downArrow]) { press in
-            move(by: press.key == .leftArrow || press.key == .upArrow ? -1 : 1, byShortcut: false)
+        .onKeyPress(keys: [.leftArrow, .upArrow, .rightArrow, .downArrow], phases: .down) { press in
+            move(by: press.key == .leftArrow || press.key == .upArrow ? -1 : 1)
         }
         .onKeyPress(.escape) {
             guard selected != nil else { return .ignored }
@@ -390,13 +394,14 @@ struct PadDevices: View {
     }
 
     /// The keys of the devices, as buttons nobody sees: their shortcuts
-    /// are the window's.
+    /// are the window's, and the arrows move the choice only while the
+    /// devices do not hold the focus (their own handler does then).
     private var keys: some View {
         Group {
-            Button { _ = move(by: -1, byShortcut: true) } label: { Color.clear }.keyboardShortcut(.leftArrow, modifiers: [])
-            Button { _ = move(by: -1, byShortcut: true) } label: { Color.clear }.keyboardShortcut(.upArrow, modifiers: [])
-            Button { _ = move(by: 1, byShortcut: true) } label: { Color.clear }.keyboardShortcut(.rightArrow, modifiers: [])
-            Button { _ = move(by: 1, byShortcut: true) } label: { Color.clear }.keyboardShortcut(.downArrow, modifiers: [])
+            Button { if !focused { _ = move(by: -1) } } label: { Color.clear }.keyboardShortcut(.leftArrow, modifiers: [])
+            Button { if !focused { _ = move(by: -1) } } label: { Color.clear }.keyboardShortcut(.upArrow, modifiers: [])
+            Button { if !focused { _ = move(by: 1) } } label: { Color.clear }.keyboardShortcut(.rightArrow, modifiers: [])
+            Button { if !focused { _ = move(by: 1) } } label: { Color.clear }.keyboardShortcut(.downArrow, modifiers: [])
             Button { selected = nil } label: { Color.clear }
                 .keyboardShortcut(.escape, modifiers: [])
                 .disabled(selected == nil)
@@ -407,16 +412,7 @@ struct PadDevices: View {
     }
 
     /// Moves the choice to the device before or after it, as they stand.
-    private func move(by step: Int, byShortcut: Bool) -> KeyPress.Result {
-        // The same press seen the other way: it moved the choice already.
-        // A time window alone let one press move it twice once the screen
-        // was busy laying out the card (PadUITests, CI's video, 2026-12-04:
-        // the right arrow chose the device below).
-        if let last = lastKey, last.step == step, last.byShortcut != byShortcut, Date().timeIntervalSince(last.at) < 1 {
-            lastKey = nil
-            return .handled
-        }
-        lastKey = (step, byShortcut, Date())
+    private func move(by step: Int) -> KeyPress.Result {
         let ids = (query.isEmpty ? shown : shown.filter { $0.matches(query) }).map(\.id)
         guard beside, !ids.isEmpty, !arrange.on else { return .ignored }
         guard let at = selected.flatMap(ids.firstIndex(of:)) else {

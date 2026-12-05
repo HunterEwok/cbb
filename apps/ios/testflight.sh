@@ -9,7 +9,7 @@
 #   KEYCHAIN=... PROFILES=... sh apps/ios/testflight.sh VERSION BUILD OUTDIR [upload]
 #
 # Run from the repository root, after sh apps/ios/xcodegen.sh apps/ios and the
-# library the app links (ffi/bind.sh ios),
+# libraries the app and its watch link (ffi/bind.sh ios and watch),
 # as the release workflow does. KEYCHAIN holds the Apple Distribution identity
 # (packaging/macos/keychain.sh); PROFILES is a base64 tar.gz of the five App
 # Store profiles, one for each App ID (tools.cbb, .share, .widgets,

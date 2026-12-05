@@ -6,8 +6,9 @@
 // it tells the watch the group as the phone sees it whenever that changes,
 // and turns the phone's sync or sync away from home on or off when the
 // watch asks, as Home's switches do. The root makes the watch an admin with
-// a key the watch makes and keeps; in a group of 0.6 the watch signs
-// nothing from the wrist (D-124), so it offers no actions.
+// a key the watch makes and keeps; the HarmonyOS watch signs nothing from
+// the wrist yet, which the Apple Watch app does (D-140), so it offers no
+// actions.
 
 import { common } from '@kit.AbilityKit';
 import { preferences } from '@kit.ArkData';
@@ -29,7 +30,7 @@ const KEPT: string = 'watch_admin';
 
 // The watch as an admin, as the phone keeps it: its device ID, its key
 // point (base64), the group's tag and its key's hash, which stays empty in
-// a group of 0.6, where the watch signs nothing (D-124).
+// a group of 0.6, where the HarmonyOS watch signs nothing yet (D-140).
 interface WatchAdmin {
   device: string;
   public: string;
@@ -155,7 +156,7 @@ export class Watch {
   // Sends the state when it changed since the watch got it last.
   private async tell(): Promise<void> {
     this.admin = this.stillAdmin();
-    // In a group of 0.6 the watch signs nothing (D-124): no actions.
+    // The HarmonyOS watch signs nothing yet (D-140): no actions.
     this.actions = new Map<string, string[]>();
     const data = fit(stateOf(this.actions, this.admin));
     const text = data.join(',');
@@ -193,7 +194,7 @@ export class Watch {
         this.answer(a);
       }
     } else if (a.type === 'act') {
-      // The watch signs nothing in a group of 0.6 (D-124).
+      // The HarmonyOS watch signs nothing yet (D-140).
       this.note({ type: 'done', ok: false, message: t('watch_later') });
     }
   }

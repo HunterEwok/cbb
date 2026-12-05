@@ -133,14 +133,19 @@ struct DeviceDetailView: View {
                 Task { await model.takeAdmin(id) }
             } label: { Text("Remove admin rights") }
         } message: {
-            Text("It stays in the group and syncs as before, but no longer adds or removes devices. To make it an admin again later, pair it again.")
+            Text("It stays in the group and syncs as before, but no longer adds or removes devices.")
         }
         .confirmationDialog(Text("Stop \(device?.name ?? "") being a hub?"), isPresented: $unhubbing, titleVisibility: .visible) {
             Button(role: .destructive) {
                 Task { await model.stopHub(id) }
             } label: { Text("Stop being a hub") }
         } message: {
-            Text("Your devices away from home then go through the group's next hub, if it has one.")
+            // The last hub: said plainly, as the Mac app says it.
+            if model.devices.contains(where: { $0.id != id && $0.hub }) {
+                Text("Your devices away from home then go through the group's next hub, if it has one.")
+            } else {
+                Text("The group has no other hub: your devices away from home stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.")
+            }
         }
         .confirmationDialog(Text("Make \(device?.name ?? "") a hub?"), isPresented: $hubbing, titleVisibility: .visible) {
             Button {

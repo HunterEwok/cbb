@@ -120,6 +120,7 @@
     <string name="error_details_switch">عرض تفاصيل الأخطاء</string>
     <string name="error_file_key">يحتفظ هذا الحاسوب بمفاتيحه في ملف. اجعله مشرفًا أولًا في صفحته، التي تحذّر مما يعنيه ذلك.</string>
     <string name="error_generic">حدث خطأ ما. حاول مرة أخرى.</string>
+    <string name="error_group_refused">لا تسمح المجموعة بهذا الآن.</string>
     <string name="error_hub_unreachable">لم يستجب محور المجموعة. تحقّق من أن الدعوة ما زالت صالحة وأن المحور يعمل، ثم حاول مجددًا.</string>
     <string name="error_image_too_large">هذه الصورة أكبر من 100 ميغابايت، لذا تبقى على الحاسوب.</string>
     <string name="error_image_unavailable">تعذّر جلب الصورة من الحواسيب. انسخها هناك مجددًا، ثم حاول مرة أخرى.</string>
@@ -144,6 +145,7 @@
     <string name="error_timed_out">لم يمسح أي هاتف الرمز خلال خمس دقائق. حاول مرة أخرى.</string>
     <string name="error_too_many_codes">رموز خاطئة كثيرة جدًا. حاول مرة أخرى برمز جديد.</string>
     <string name="error_two_windows">يعرض جهازان من مجموعتك ستة أرقام في الوقت نفسه. أغلق «إضافة جهاز» على أحدهما، ثم حاول مرة أخرى.</string>
+    <string name="error_unavailable_here">لا يستطيع هذا الهاتف فعل ذلك بعد.</string>
     <string name="error_unreachable">تعذّر الوصول إلى الحاسوب. هل هو على الشبكة نفسها التي عليها هذا الهاتف، وهل يسمح جداره الناري لـCBB؟</string>
     <string name="error_wrong_code">الرمز غير مطابق. شغّل cbb pair على الحاسوب مرة أخرى وامسح الرمز الجديد.</string>
     <string name="error_yubikey">لم يُجب YubiKey كما هو متوقع. أبقِه ثابتًا على الهاتف وحاول مرة أخرى.</string>
@@ -394,12 +396,14 @@
     <string name="reason_make_admin">جعل جهاز مشرفًا</string>
     <string name="reason_make_hub">جعل حاسوب محورًا</string>
     <string name="reason_mute">كتم جهاز</string>
+    <string name="reason_offer_admin">السماح بجعل هذا الهاتف مشرفًا</string>
     <string name="reason_paste">لصق على جهاز</string>
     <string name="reason_period">تجديد مفاتيح المجموعة للمزامنة خارج المنزل</string>
     <string name="reason_relay">تعيين مُرحِّل المجموعة</string>
     <string name="reason_remove">إزالة جهاز من مجموعتك</string>
     <string name="reason_rename">إعادة تسمية جهاز</string>
     <string name="reason_set_mode">تغيير وضع مزامنة حاسوب</string>
+    <string name="reason_stop_hub">إيقاف حاسوب عن كونه محورًا</string>
     <string name="reason_ttl">تغيير مدة بقاء النسخ والأسرار</string>
     <string name="reason_unfreeze">إلغاء تجميد حاسوب مشرف</string>
     <string name="reason_unmute">إلغاء كتم جهاز</string>
@@ -464,6 +468,7 @@
     <string name="remove_body">لن يتزامن بعد الآن مع أجهزتك. لإضافته مرة أخرى، امسح رمز QR الخاص به من جديد.</string>
     <string name="remove_title">إزالة %1$s؟</string>
     <string name="removed">أُزيل. ترفضه الأجهزة الأخرى من الآن فصاعدًا.</string>
+    <string name="removed_self_left">أُزيل هذا الهاتف من المجموعة. يمكنه الانضمام إلى مجموعة مرة أخرى.</string>
     <string name="removed_self_text">ترفضه أجهزة المجموعة الآن. غادر المجموعة لحذف مفاتيحه هنا؛ ثم يمكنه الانضمام إلى مجموعة مرة أخرى.</string>
     <string name="removed_self_title">أُزيل هذا الهاتف من المجموعة</string>
     <string name="rename">إعادة تسمية</string>
@@ -508,6 +513,11 @@
     <string name="signature_n">التوقيع %1$d</string>
     <string name="signature_of">التوقيع %1$d من %2$d</string>
     <string name="source">الشيفرة المصدرية والترخيص (AGPL-3.0)</string>
+    <string name="stop_hub">التوقف عن كونه محورًا</string>
+    <string name="stop_hub_body">عندها تمر أجهزتك الموجودة خارج المنزل عبر المحور التالي في المجموعة، إن وُجد.</string>
+    <string name="stop_hub_last_body">ليس للمجموعة محور آخر: تتوقف أجهزتك الموجودة خارج المنزل عن المزامنة حتى يصبح جهاز ما محورًا مرة أخرى. لإبقائها متزامنة، اجعل حاسوبًا آخر محورًا أولًا.</string>
+    <string name="stop_hub_title">إيقاف %1$s عن كونه محورًا؟</string>
+    <string name="stopped_hub">لم يعد محورًا.</string>
     <string name="swapped">تم الإرسال.</string>
     <string name="sync">مزامنة</string>
     <string name="sync_off">المزامنة متوقفة</string>

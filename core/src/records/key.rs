@@ -251,12 +251,13 @@ pub fn verify_es256(key: &Key, label: &str, body: &[u8], s: &[u8]) -> Result<(),
     Ok(sig::verify_es256(&key.public, label, body, s)?)
 }
 
-/// Signs body under label with key, which signs a SHA-256 digest in DER
-/// (a hardware key or a key in a file); the signature is turned into the
-/// format's 64 bytes with a low S.
+/// Signs body under label with key, ECDSA P-256 over the signed message
+/// in DER (a hardware key, a key in a file, or a watch's key, which takes
+/// the message itself so that the watch reads what it signs), checked
+/// against the key so that a wrong signature fails here; the signature is
+/// turned into the format's 64 bytes with a low S.
 pub fn sign_es256(key: &dyn ExternalKey, label: &str, body: &[u8]) -> crate::error::Result<[u8; 64]> {
-    let digest = sha256(&sig::message(label, body));
-    let der = key.sign_digest(&digest)?;
+    let der = crate::identity::sign_external(key, &sig::message(label, body))?;
     let sig = Signature::from_der(&der)
         .map_err(|_| crate::error::Error::msg(crate::en!("the key's signature is not DER")))?;
     let sig = sig.normalize_s();

@@ -15,7 +15,8 @@ use std::collections::BTreeMap;
 use cbb_core::bytes::sha256;
 use cbb_core::identity::ExternalKey;
 use cbb_core::records::body::{
-    AdminKind, Device, Head, RIGHT_READ, RIGHT_SEND, ROLE_MEMBER, ROLE_PHONE, Removal, Seen,
+    AdminKind, COMMAND_ACTION, COMMAND_ACTIONS_OFF, COMMAND_AWAY_OFF, COMMAND_PASTE_OFF, Device, Head, POWER_FREEZE,
+    POWER_REMOVE, RIGHT_READ, RIGHT_SEND, ROLE_MEMBER, ROLE_PHONE, Removal, Seen, command_bit,
 };
 use cbb_core::records::eval::{ChangeState, ConflictKind, Stop};
 use cbb_core::records::pq::PqKey;
@@ -75,15 +76,24 @@ struct Group {
 impl Group {
     fn new() -> Group {
         let mut g = Group { root: k("R"), heads: BTreeMap::new(), recs: Vec::new(), lists: Vec::new() };
-        for (member, admin, kind) in [
-            ("A phone", "A", AdminKind::Phone),
-            ("C computer", "C", AdminKind::Computer),
-            ("W watch", "W", AdminKind::Watch),
+        // The model's watch admin keeps the powers the model gives it:
+        // remove and freeze, and four commands; the rules take any.
+        let watch = (
+            POWER_REMOVE | POWER_FREEZE,
+            command_bit(COMMAND_PASTE_OFF)
+                | command_bit(COMMAND_ACTIONS_OFF)
+                | command_bit(COMMAND_AWAY_OFF)
+                | command_bit(COMMAND_ACTION),
+        );
+        for (member, admin, (powers, commands)) in [
+            ("A phone", "A", AdminKind::Phone.grants()),
+            ("C computer", "C", AdminKind::Computer.grants()),
+            ("W watch", "W", watch),
         ] {
             let mut d = Device::new(k(member).key, member, ROLE_PHONE);
             d.rights = RIGHT_READ | RIGHT_SEND;
             d.admin = Some(k(admin).key);
-            (d.powers, d.commands) = kind.grants();
+            (d.powers, d.commands) = (powers, commands);
             g.sign("R", Kind::device(d));
         }
         g

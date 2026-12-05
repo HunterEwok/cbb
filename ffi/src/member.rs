@@ -216,8 +216,15 @@ impl Member {
         self.0.manage(request, sign, ctx)
     }
 
-    pub fn manage_watch(&self) -> Vec<u8> {
-        self.0.manage_watch()
+    /// manage, signed by key, a watch's (D-140).
+    pub fn manage_by(&self, request: &[u8], key: &dyn cbb_core::identity::ExternalKey) -> Vec<u8> {
+        self.0.manage_by(request, key)
+    }
+
+    /// Whether the group's records name point as the admin key of the
+    /// watch `device` (hex): Err with why not.
+    pub fn watch_admin(&self, device: &str, point: &[u8]) -> Result<(), String> {
+        self.0.watch_admin(device, point)
     }
 
     /// A pairing window on the records of 0.6.

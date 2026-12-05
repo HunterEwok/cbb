@@ -730,13 +730,13 @@ fn set_clock(secs: i64, log: &mut dyn FnMut(&str)) {
     if now.is_ok_and(|n| (n - secs).abs() <= CLOCK_SLACK) {
         return;
     }
-    // A phone (the library inside its app) never sets the clock.
-    #[cfg(any(target_os = "ios", target_env = "ohos"))]
+    // A phone or a watch (the library inside its app) never sets the clock.
+    #[cfg(any(target_os = "ios", target_os = "watchos", target_env = "ohos"))]
     let set = {
         let _ = secs;
         false
     };
-    #[cfg(not(any(target_os = "ios", target_env = "ohos")))]
+    #[cfg(not(any(target_os = "ios", target_os = "watchos", target_env = "ohos")))]
     let set = {
         let ts = libc::timespec { tv_sec: secs as _, tv_nsec: 0 };
         // SAFETY: clock_settime only reads the timespec passed to it.
@@ -1279,7 +1279,7 @@ mod tests {
         k.inject("hi", "paste", true, false).unwrap();
         let Ok(Msg::Keys(keys)) = rx.try_recv() else { panic!("no keys") };
         assert_eq!(keys, b"hi\r");
-        assert!(matches!(k.inject("", "type", false, false), Err(Fail::Refused(_))));
+        assert!(matches!(k.inject("", "type", false, false), Err(Fail::Refused { .. })));
         drop(rx);
         assert!(matches!(k.inject("x", "paste", false, false), Err(Fail::Failed(_))));
     }

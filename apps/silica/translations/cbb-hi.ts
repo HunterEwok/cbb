@@ -18,6 +18,10 @@
         <source>There is nothing to send: no file could be read.</source>
         <translation>भेजने को कुछ नहीं: कोई फ़ाइल पढ़ी नहीं जा सकी।</translation>
     </message>
+    <message>
+        <source>This phone was removed from the group. It can join a group again.</source>
+        <translation>यह फ़ोन समूह से हटा दिया गया। यह फिर से किसी समूह से जुड़ सकता है।</translation>
+    </message>
 </context>
 <context>
     <name>ArrangePage</name>
@@ -412,6 +416,14 @@
         <translation>नाम बदलें</translation>
     </message>
     <message>
+        <source>Stop being a hub</source>
+        <translation>हब होना बंद करें</translation>
+    </message>
+    <message>
+        <source>Stopping %1 being a hub</source>
+        <translation>%1 का हब होना बंद हो रहा है</translation>
+    </message>
+    <message>
         <source>Sync</source>
         <translation>सिंक</translation>
     </message>
@@ -426,6 +438,10 @@
     <message>
         <source>System version</source>
         <translation>सिस्टम संस्करण</translation>
+    </message>
+    <message>
+        <source>The group then has no hub</source>
+        <translation>समूह में कोई हब नहीं रहेगा</translation>
     </message>
     <message>
         <source>Type</source>

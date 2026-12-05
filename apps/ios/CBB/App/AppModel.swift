@@ -62,16 +62,19 @@ protocol GroupController: AnyObject {
     /// Whether the saved group was made before 0.6, which this version no
     /// longer runs (D-126): the app offers only Leave.
     var before06: Bool { get }
-    /// Makes the key the paired watch made an admin key with the role
-    /// watch; only the root phone does. Returns what the watch keeps.
+    /// Adds the paired watch to the group with the key it made, with the
+    /// role watch; only the root phone does. Returns what the watch keeps.
     func addWatch(_ request: WatchState.KeyRequest) async throws -> WatchState.Admission
-    /// What the group's watch may do to a device: nothing on 0.6 (D-124).
-    func watchActions(for id: String) -> [String]
-    /// The body the watch signs for what it asked.
-    func watchBody(_ ask: WatchState.Ask) throws -> Data
-    /// Brings what the watch signed into the group: a record to every member,
-    /// a command to its device.
-    func deliverFromWatch(_ signed: WatchState.Signed) async throws
+    /// The group's ID, hex; nil without a group.
+    var groupID: String? { get }
+    /// Opens the engine's process watch_sign for what an admin watch asked
+    /// (D-140) and returns its name.
+    func watchSign(_ ask: WatchState.Sign) async throws -> String
+    /// Hands the watch's signature to the process.
+    func watchSigned(_ p: String, signature: Data) async throws
+    /// The process's next message for the watch to sign, or its end.
+    func watchNext(_ p: String) async throws -> LiveGroup.WatchStep
+    func watchClose(_ p: String)
     /// Gives a device another name; only an admin phone does.
     func rename(_ id: String, to name: String) async throws
     /// Sets the sync mode of a connected computer; only an admin phone does.
@@ -164,7 +167,7 @@ protocol GroupController: AnyObject {
     func cancelChangeRoot()
     /// Opens the group's home window: shown gets its QR code and
     /// six digits; returns the name of the device that joined.
-    func openWindow(shown: @escaping @MainActor (_ qr: String, _ digits: String) -> Void) async throws -> String
+    func openWindow(asAdmin: Bool, shown: @escaping @MainActor (_ qr: String, _ digits: String) -> Void) async throws -> String
     /// Joins a group by a window's QR code, or by the six digits
     /// typed from its screen (qr empty).
     func joinByWindow(_ qr: String, digits: String) async throws
@@ -176,7 +179,7 @@ extension GroupController {
     func sealOnCard(pin: String, plugged: @escaping @MainActor () -> Void) async throws { throw PendingGroup.Failure.notReady }
     func readInvite(_ text: String) throws -> Bool { false }
     func cancelChangeRoot() {}
-    func openWindow(shown: @escaping @MainActor (_ qr: String, _ digits: String) -> Void) async throws -> String {
+    func openWindow(asAdmin _: Bool, shown _: @escaping @MainActor (_ qr: String, _ digits: String) -> Void) async throws -> String {
         throw PendingGroup.Failure.notReady
     }
     func joinByWindow(_ qr: String, digits: String) async throws { throw PendingGroup.Failure.notReady }
@@ -205,9 +208,11 @@ extension GroupController {
     func opened(mayRead: Bool) async throws -> AppModel.SyncResult? { nil }
     func copyReceived(_ id: String) async throws -> AppModel.SyncResult? { nil }
     func addWatch(_ request: WatchState.KeyRequest) async throws -> WatchState.Admission { throw LiveGroup.Failure.notRoot }
-    func watchActions(for id: String) -> [String] { [] }
-    func watchBody(_ ask: WatchState.Ask) throws -> Data { throw LiveGroup.Failure.notForWatch }
-    func deliverFromWatch(_ signed: WatchState.Signed) async throws { throw LiveGroup.Failure.notForWatch }
+    var groupID: String? { hasGroup ? "67726f7570" : nil }
+    func watchSign(_ ask: WatchState.Sign) async throws -> String { throw LiveGroup.Failure.notAdmin }
+    func watchSigned(_ p: String, signature: Data) async throws { throw LiveGroup.Failure.notAdmin }
+    func watchNext(_ p: String) async throws -> LiveGroup.WatchStep { throw LiveGroup.Failure.notAdmin }
+    func watchClose(_ p: String) {}
     func joinByInvite(_ text: String, shown: @escaping @MainActor (String) -> Void) async throws { throw PendingGroup.Failure.notReady }
     func rename(_ id: String, to name: String) async throws {}
     func setMode(_ id: String, to mode: String) async throws {}
@@ -459,8 +464,17 @@ final class AppModel: ObservableObject {
     /// The saved group was made before 0.6 (D-126): the app shows that a
     /// new group is needed and offers Leave.
     @Published private(set) var before06 = false
-    /// The group removed this phone; the app offers to leave.
+    /// The group removed this phone. The app then leaves the group by
+    /// itself (D-141): it deletes the group's keys and files and goes back
+    /// to Start, ready to join again. The card on Home offers Leave only
+    /// when that failed.
     @Published private(set) var removed = false
+    /// How many refreshes in a row saw this phone removed: one is not enough
+    /// to delete its keys, as a list read in the middle of a change could
+    /// lack it for a moment.
+    private var removedSeen = 0
+    /// A leave of a removed phone is under way.
+    private var leavingRemoved = false
 
     /// Sync away from home as Settings shows it: nil without a group.
     struct Away: Equatable {
@@ -771,7 +785,7 @@ final class AppModel: ObservableObject {
     /// A group made here takes the phone Home only once the window ends:
     /// Start shows this window, and leaving Start while it is open would
     /// close it the moment it opened.
-    func addByWindow() async -> Bool {
+    func addByWindow(asAdmin: Bool = false) async -> Bool {
         message = nil
         var made = false
         defer {
@@ -787,7 +801,7 @@ final class AppModel: ObservableObject {
                 await refresh()
                 isAdmin = group.isAdmin
             }
-            let name = try await group.openWindow { [weak self] qr, digits in
+            let name = try await group.openWindow(asAdmin: asAdmin && group.isRoot) { [weak self] qr, digits in
                 self?.windowQr = qr
                 self?.windowDigits = digits
             }
@@ -1057,6 +1071,7 @@ final class AppModel: ObservableObject {
         keep(\.isRoot, group.isRoot)
         keep(\.before06, group.before06)
         keep(\.removed, group.removed)
+        leaveIfRemoved()
         keep(\.notices, group.notices)
         keep(\.rootChanged, group.rootChanged)
         keep(\.keyLevel, group.keyLevel)
@@ -1213,6 +1228,22 @@ final class AppModel: ObservableObject {
         isAdmin = group.isAdmin
     }
 
+    /// Leaves the group once two refreshes in a row saw this phone removed
+    /// (D-141): the group's devices refuse it, so its keys are of no more
+    /// use, and the phone is ready to join a group again.
+    private func leaveIfRemoved() {
+        removedSeen = removed ? removedSeen + 1 : 0
+        guard removedSeen >= 2, !leavingRemoved, !busy else { return }
+        leavingRemoved = true
+        Task {
+            defer { leavingRemoved = false }
+            log.notice("this phone was removed from its group: it leaves the group")
+            if await leave() {
+                message = String(localized: "This phone was removed from the group. It can join a group again.", bundle: .app)
+            }
+        }
+    }
+
     /// What the main device says once it left by removing every other
     /// device: those that were not connected keep the group.
     static func leftRemoving(_ missed: [String]) -> String {
@@ -1264,6 +1295,7 @@ final class AppModel: ObservableObject {
         await refresh()
         isAdmin = group.isAdmin
         removed = false
+        removedSeen = 0
         if notifies { WatchLink.shared.update(self) }
         return true
     }
@@ -1477,15 +1509,17 @@ final class AppModel: ObservableObject {
         devices = group.devices
     }
 
-    /// Makes the paired Apple Watch an admin with a key of its own, for the
-    /// emergency actions (docs/protocol.md, section 10, "Watches"): the watch,
-    /// whose app is open, makes the key, and the root signs after Face ID.
+    /// Adds the paired Apple Watch to the group with a key of its own
+    /// (docs/protocol.md, section 10, "Watches"; D-140): the watch, whose app
+    /// is open, makes the key in its Secure Enclave, and the root signs
+    /// after Face ID. The watch is a member, which the root makes an admin
+    /// as any device.
     func addWatch() async {
         do {
             let request = try await WatchLink.shared.keyRequest()
             let admission = try await group.addWatch(request)
             try await WatchLink.shared.admit(admission)
-            message = String(localized: "The watch is an admin now. It can freeze an admin computer, remove a device that is no admin and turn things off.", bundle: .app)
+            message = String(localized: "The watch is in your group.", bundle: .app)
         } catch WatchLink.Failure.notReachable {
             message = String(localized: "Open CBB on the watch, then try again.", bundle: .app)
         } catch WatchLink.Failure.notProtected {
@@ -1784,8 +1818,18 @@ final class AppModel: ObservableObject {
             }
             if f.code == "join/not_invite" { return String(localized: "This is not a CBB invitation.", bundle: .app) }
             if f.code.hasPrefix("rights/") { return String(localized: "Only an admin phone can do this.", bundle: .app) }
+            if f.code == "group/refused" {
+                // An admin action the group's rules do not allow now: said
+                // as such, the rule's own words in the details.
+                let shown = String(localized: "The group does not allow this now.", bundle: .app)
+                return Self.showsErrorDetails ? shown + "\n\n" + f.error.message : shown
+            }
             switch f.error.kind {
-            case .unavailable: return String(localized: "Could not reach the computer. Is it on the same network as this phone, and does its firewall let CBB in?", bundle: .app)
+            case .unavailable:
+                // The engine cannot do it on this phone (engine/unavailable):
+                // said as such, never as a network fault.
+                let shown = String(localized: "This phone cannot do this yet.", bundle: .app)
+                return Self.showsErrorDetails ? shown + "\n\n" + f.error.details : shown
             case .refused: return String(localized: "The computer refused. Run cbb pair on it again.", bundle: .app)
             default: break
             }
