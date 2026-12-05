@@ -358,3 +358,1165 @@ fn a_process_belongs_to_the_user_who_opened_it() {
     assert!(theirs.try_recv().is_err());
     let _ = std::fs::remove_dir_all(&base);
 }
+
+/// The request of the JSON table an operation runs as (docs/core-api.md,
+/// "The JSON table"): its op and the fields it carries.
+fn request(op: Op) -> (Value, Vec<u8>) {
+    let (h, payload) = request_of(&op).unwrap_or_else(|e| panic!("{op:?}: {}", e.message)).expect("a request");
+    (serde_json::to_value(&h).unwrap(), payload)
+}
+
+fn refusal(op: Op) -> api::Error {
+    match request_of(&op) {
+        Err(e) => e,
+        Ok(r) => panic!("{op:?} was taken as {r:?}"),
+    }
+}
+
+/// Each operation of the app API that the JSON table carries runs as its
+/// request there (docs/core-api.md): the TV remote (`remote`, a Roku with
+/// `value: "roku"`), the Bluetooth keyboard, the remote commands, being a
+/// hub, the processes. An operation that must say what it does and does
+/// not, or reaches a server outside home without the person's consent
+/// (the protos' `consent`), is refused before anything runs; one the
+/// table has no request for (core cpb) runs as none.
+#[test]
+fn operations_run_as_the_json_tables_requests() {
+    use api::computer_tv::{self as tv, Op as Tv};
+    let dev = vec![0xab; 16];
+    let hexdev = "ab".repeat(16);
+
+    let (h, _) = request(Op::ComputerTv(api::ComputerTv {
+        op: Some(Tv::Add(tv::Add {
+            address: "192.168.1.30".into(),
+            kind: "roku".into(),
+            name: "Den".into(),
+            consent: true,
+        })),
+    }));
+    assert_eq!(
+        (h["op"].as_str(), h["name"].as_str(), h["value"].as_str()),
+        (Some("remote"), Some("add"), Some("roku"))
+    );
+    assert_eq!(
+        (h["address"].as_str(), h["new_name"].as_str(), h["consent"].as_bool()),
+        (Some("192.168.1.30"), Some("Den"), Some(true))
+    );
+    let (h, _) = request(Op::ComputerTv(api::ComputerTv {
+        op: Some(Tv::Add(tv::Add { address: "192.168.1.31".into(), kind: "android".into(), ..Default::default() })),
+    }));
+    assert_eq!(h["value"].as_str().unwrap_or_default(), "", "an Android TV is the default kind");
+    let (h, payload) = request(Op::ComputerTv(api::ComputerTv {
+        op: Some(Tv::Type(tv::Type { name: "Den".into(), text: "hello".into() })),
+    }));
+    assert_eq!(
+        (h["name"].as_str(), h["value"].as_str(), payload.as_slice()),
+        (Some("type"), Some("Den"), &b"hello"[..])
+    );
+    for (op, name) in [
+        (Tv::List(Default::default()), ""),
+        (Tv::Code("12AB34".into()), "code"),
+        (Tv::Cancel(Default::default()), "cancel"),
+        (Tv::Remove("Den".into()), "remove"),
+        (Tv::Pastes(tv::Pastes { name: "Den".into(), on: true }), "pastes"),
+    ] {
+        let (h, _) = request(Op::ComputerTv(api::ComputerTv { op: Some(op) }));
+        assert_eq!((h["op"].as_str(), h["name"].as_str().unwrap_or_default()), (Some("remote"), name));
+    }
+    assert_eq!(refusal(Op::ComputerTv(api::ComputerTv { op: None })).code, "api/args");
+
+    use api::computer_keyboard::{Op as Kb, Settings};
+    let (h, _) = request(Op::ComputerKeyboard(api::ComputerKeyboard {
+        op: Some(Kb::On(Settings { layout: "ru".into(), rate: 20, pastes: true })),
+    }));
+    assert_eq!((h["op"].as_str(), h["name"].as_str()), (Some("keyboard"), Some("on")));
+    assert_eq!(h["keyboard"], json!({ "layout": "ru", "rate": 20, "pastes": true }));
+    let (h, payload) = request(Op::ComputerKeyboard(api::ComputerKeyboard { op: Some(Kb::Type("typed".into())) }));
+    assert_eq!((h["name"].as_str(), payload.as_slice()), (Some("type"), &b"typed"[..]));
+    for (op, name) in [
+        (Kb::Status(Default::default()), ""),
+        (Kb::Off(Default::default()), "off"),
+        (Kb::Pair(Default::default()), "pair"),
+    ] {
+        let (h, _) = request(Op::ComputerKeyboard(api::ComputerKeyboard { op: Some(op) }));
+        assert_eq!((h["op"].as_str(), h["name"].as_str().unwrap_or_default()), (Some("keyboard"), name));
+    }
+    assert_eq!(refusal(Op::ComputerKeyboard(api::ComputerKeyboard { op: None })).code, "api/args");
+
+    use api::command_send::{Command as C, Mute, Paste, paste::What};
+    let send = |c: C| Op::CommandSend(api::CommandSend { device: dev.clone(), command: Some(c) });
+    for (c, op) in [
+        (C::Mute(Mute { for_ms: 60_000 }), "mute"),
+        (C::Unmute(Default::default()), "unmute"),
+        (C::SyncOff(Default::default()), "sync"),
+        (C::SyncOn(Default::default()), "sync"),
+        (C::PasteOff(Default::default()), "paste_receive"),
+        (C::ActionsOff(Default::default()), "actions_off"),
+        (C::AwayOff(Default::default()), "away"),
+    ] {
+        let (h, _) = request(send(c));
+        assert_eq!((h["op"].as_str(), h["device"].as_str()), (Some(op), Some(hexdev.as_str())));
+    }
+    let (h, payload) =
+        request(send(C::Paste(Paste { what: Some(What::Text("pw".into())), secret: true, r#type: true, enter: true })));
+    assert_eq!(
+        (h["op"].as_str(), h["kind"].as_str(), h["method"].as_str(), h["enter"].as_bool()),
+        (Some("paste_on"), Some("secret"), Some("type"), Some(true))
+    );
+    assert_eq!(payload, b"pw");
+    let (h, payload) = request(send(C::Paste(Paste { what: Some(What::Copy(vec![1])), ..Default::default() })));
+    assert_eq!((h["kind"].as_str(), h["method"].as_str(), payload.len()), (Some("media"), Some("paste"), 0));
+    assert_eq!(refusal(send(C::Paste(Paste::default()))).code, "api/args");
+    assert_eq!(refusal(Op::CommandSend(api::CommandSend { device: dev.clone(), command: None })).code, "api/args");
+    assert!(
+        request_of(&send(C::Attest(Default::default()))).unwrap().is_none(),
+        "a command of the core cpb runs as a request"
+    );
+
+    // Outside home only with the person's consent.
+    assert_eq!(refusal(Op::AwaySet(api::AwaySet { on: true, consent: false })).code, "away/consent");
+    let (h, _) = request(Op::AwaySet(api::AwaySet { on: false, consent: false }));
+    assert_eq!((h["op"].as_str(), h["name"].as_str()), (Some("away"), Some("off")));
+    assert_eq!(
+        refusal(Op::AwayRelays(api::AwayRelays { relays: vec!["relay.example:443".into()], consent: false })).code,
+        "away/consent"
+    );
+    let (h, _) = request(Op::AwayRelays(api::AwayRelays { relays: Vec::new(), consent: false }));
+    assert_eq!(h["name"].as_str(), Some("relay"));
+    let (h, _) = request(Op::AwayServe(api::AwayServe {
+        device: dev.clone(),
+        on: true,
+        port: 8443,
+        consent: true,
+        ..Default::default()
+    }));
+    assert_eq!(
+        (h["op"].as_str(), h["name"].as_str(), h["device"].as_str()),
+        (Some("away"), Some("hub"), Some(hexdev.as_str()))
+    );
+    let (h, _) = request(Op::AwayServe(api::AwayServe::default()));
+    assert_eq!((h["name"].as_str(), h["device"].as_str().unwrap_or_default()), (Some("hub-off"), ""));
+
+    use api::process_open::{self as po, Kind as Pk, join::Code};
+    let open = |k: Pk| Op::ProcessOpen(api::ProcessOpen { kind: Some(k) });
+    let join = |code: Code, consent: bool| open(Pk::Join(po::Join { code: Some(code), name: "Desk".into(), consent }));
+    let (h, _) = request(join(Code::Digits("123456".into()), false));
+    assert_eq!(
+        (h["op"].as_str(), h["code"].as_str(), h["name"].as_str()),
+        (Some("join"), Some("123456"), Some("Desk"))
+    );
+    let (h, _) = request(join(Code::Qr("cbb:qr".into()), false));
+    assert_eq!(h["invite"].as_str(), Some("cbb:qr"));
+    assert_eq!(refusal(join(Code::Invite("cbb:invite".into()), false)).code, "away/consent");
+    let (h, _) = request(join(Code::Invite("cbb:invite".into()), true));
+    assert_eq!((h["invite"].as_str(), h["consent"].as_bool()), (Some("cbb:invite"), Some(true)));
+    assert_eq!(refusal(open(Pk::Join(po::Join::default()))).code, "api/args");
+    let (h, _) = request(open(Pk::Invite(po::Invite { expires_s: 600, hub: dev.clone(), phone: true })));
+    assert_eq!(
+        (h["op"].as_str(), h["kind"].as_str(), h["device"].as_str()),
+        (Some("invite"), Some("phone"), Some(hexdev.as_str()))
+    );
+    let (h, _) = request(open(Pk::Invite(po::Invite::default())));
+    assert_eq!(h["kind"].as_str(), Some("computer"));
+    assert!(request_of(&open(Pk::AdmitRequest(Default::default()))).unwrap().is_none());
+    assert_eq!(refusal(Op::ProcessOpen(api::ProcessOpen { kind: None })).code, "api/args");
+
+    // The group's settings.
+    let (h, _) = request(Op::GroupLifetimes(api::GroupLifetimes { copy_ms: Some(300_000), secret_ms: None }));
+    assert_eq!((h["op"].as_str(), h["value"].as_str()), (Some("ttl"), Some("300000ms -")));
+    let (h, _) = request(Op::GroupKeyLevel(api::GroupKeyLevel { level: api::KeyLevel::KeyHardware as i32 }));
+    assert_eq!(h["value"].as_str(), Some("hardware"));
+    assert_eq!(refusal(Op::GroupKeyLevel(api::GroupKeyLevel { level: 999 })).code, "api/args");
+    assert_eq!(
+        refusal(Op::DevicesDisplayName(api::DevicesDisplayName { device: dev.clone(), name: String::new() })).code,
+        "api/args"
+    );
+    let (h, _) = request(Op::DevicesDisplayName(api::DevicesDisplayName { device: dev.clone(), name: "Den".into() }));
+    assert_eq!((h["op"].as_str(), h["name"].as_str()), (Some("rename"), Some("Den")));
+    assert_eq!(refusal(Op::HostReleaseOffer(api::HostReleaseOffer { what: None })).code, "api/args");
+    let (h, payload) = request(Op::HostReleaseOffer(api::HostReleaseOffer {
+        what: Some(api::host_release_offer::What::Entries(b"{}".to_vec())),
+    }));
+    assert_eq!((h["op"].as_str(), payload.as_slice()), (Some("entries"), &b"{}"[..]));
+    assert_eq!(refusal(Op::ActionsSet(api::ActionsSet { action: None })).code, "api/args");
+    let (h, _) = request(Op::ComputerHubAllow(api::ComputerHubAllow { on: Some(false) }));
+    assert_eq!((h["op"].as_str(), h["name"].as_str()), (Some("hub_allow"), Some("off")));
+}
+
+/// What an app reads of a device alone at home (docs/reference/cli.md,
+/// `cbb config`): the largest copy, 100 MiB at home and 25 MiB away by
+/// default, set within 1 MiB to 1 GiB and away at most the home's; its
+/// standing (sync on, not muted), away from home off, no reasons copies
+/// do not flow to report as such, no actions of its user's own; a change
+/// of the main device to acknowledge is none.
+#[test]
+fn an_app_reads_and_sets_a_devices_settings() {
+    let (da, _db) = two_dirs("svc-api-settings");
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
+    let a = Service::new(&config(&da, Vec::new()), log, false);
+    let _la = a.start_live(&config(&da, Vec::new())).unwrap();
+    let mut app = App::new(&a, true);
+
+    let R::Settings(s) = app.ok(Op::SettingsGet(Default::default())) else { panic!("no settings") };
+    assert_eq!((s.max_copy, s.max_copy_away), (100 << 20, 25 << 20));
+    let R::Settings(s) =
+        app.ok(Op::SettingsSet(api::SettingsSet { max_copy: Some(200 << 20), max_copy_away: Some(50 << 20) }))
+    else {
+        panic!("no settings")
+    };
+    assert_eq!((s.max_copy, s.max_copy_away), (200 << 20, 50 << 20));
+    // Absent fields keep their value.
+    let R::Settings(s) = app.ok(Op::SettingsSet(api::SettingsSet { max_copy: Some(300 << 20), max_copy_away: None }))
+    else {
+        panic!("no settings")
+    };
+    assert_eq!((s.max_copy, s.max_copy_away), (300 << 20, 50 << 20));
+    for (max_copy, max_copy_away) in [(Some(2 << 30), None), (Some(1 << 10), None), (None, Some(400 << 20))] {
+        let e = app.error(Op::SettingsSet(api::SettingsSet { max_copy, max_copy_away }));
+        assert!(!e.message.is_empty(), "{max_copy:?} {max_copy_away:?} taken");
+    }
+    let R::Settings(s) = app.ok(Op::SettingsGet(Default::default())) else { panic!("no settings") };
+    assert_eq!((s.max_copy, s.max_copy_away), (300 << 20, 50 << 20), "a refused setting changed one");
+
+    let R::Standing(st) = app.ok(Op::ClipStanding(Default::default())) else { panic!("no standing") };
+    assert!(!st.sync_off && !st.muted && st.by.is_none(), "{st:?}");
+    let R::Away(away) = app.ok(Op::AwayStatus(Default::default())) else { panic!("no away") };
+    assert!(!away.on && away.hub.is_none(), "{away:?}");
+    let R::ActionsList(acts) = app.ok(Op::ActionsList(Default::default())) else { panic!("no actions") };
+    assert!(acts.actions.iter().all(|a| a.by.is_empty()), "{acts:?}");
+    assert!(matches!(app.ok(Op::DevicesWhy(Default::default())), R::DevicesWhy(_)));
+    assert!(matches!(app.ok(Op::DevicesView(Default::default())), R::DevicesView(_)));
+    assert!(matches!(app.ok(Op::GroupNotices(Default::default())), R::GroupNotices(_)));
+    assert!(matches!(app.ok(Op::GroupRootChangeSeen(Default::default())), R::Done(_)));
+}
+
+/// A quick action goes to CBB's agent in the user's session, and the first
+/// agent that answers decides (docs/protocol.md, section 15): nobody
+/// signed in, or nobody at the screen, refuses it; an agent's refusal
+/// stays a refusal, its failure a failure, and an agent that cannot take
+/// it leaves it to the next one.
+#[cfg(unix)]
+#[test]
+fn a_quick_action_runs_in_the_session_of_an_agent() {
+    use std::sync::mpsc::{Receiver, sync_channel};
+    let base = std::env::temp_dir().join(format!("cbb-svc-act-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    std::fs::create_dir_all(&base).unwrap();
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
+    let svc = Service::new(&config(&base, Vec::new()), log, false);
+    let agent = |uid: Option<peer::Who>, size: usize| {
+        let (tx, rx) = sync_channel(size);
+        let id = svc.next_watcher.fetch_add(1, Ordering::SeqCst);
+        svc.watchers.lock().unwrap().push(Watcher {
+            id,
+            target: String::new(),
+            board: false,
+            uid,
+            act: true,
+            images: false,
+            files: false,
+            html: false,
+            tx,
+        });
+        rx
+    };
+    // An agent that answers every action with status and reason, and
+    // keeps what it was asked.
+    let answers = |rx: Receiver<ToWatcher>, status: &'static str, reason: &'static str| {
+        std::thread::spawn(move || {
+            let mut asked = Vec::new();
+            while let Ok(ToWatcher::Act(a)) = rx.recv() {
+                asked.push((a.name, a.command));
+                let _ = a.done.send(crate::service::Injected {
+                    status: status.into(),
+                    reason: reason.into(),
+                    ..Default::default()
+                });
+            }
+            asked
+        })
+    };
+    let refused = |r: std::result::Result<(), actions::Failure>| match r {
+        Err(actions::Failure::Refused(why)) => why,
+        other => panic!("not refused: {:?}", other.err().map(|f| matches!(f, actions::Failure::Failed(_)))),
+    };
+    let failed = |r: std::result::Result<(), actions::Failure>| match r {
+        Err(actions::Failure::Failed(e)) => e.to_string(),
+        other => panic!("not failed: {:?}", other.err().map(|f| matches!(f, actions::Failure::Refused(_)))),
+    };
+    let cmd = vec!["true".to_string()];
+
+    assert!(refused(svc.in_session("lock", &cmd)).contains("nobody is signed in"));
+    // An agent whose user nobody knows is at no screen.
+    let _unknown = agent(None, 1);
+    assert!(refused(svc.in_session("lock", &cmd)).contains("not signed in at the screen"));
+
+    // An agent that cannot take more is passed over: with no other, the
+    // agent is busy.
+    let full = agent(Some(0), 0);
+    assert!(failed(svc.in_session("lock", &cmd)).contains("busy"));
+    drop(full);
+    svc.watchers.lock().unwrap().clear();
+
+    // Two agents that fail say so once.
+    let a = answers(agent(Some(0), 1), "failed", "no display");
+    let b = answers(agent(Some(0), 1), "failed", "no display");
+    assert_eq!(failed(svc.in_session("lock", &cmd)), "no display");
+    svc.watchers.lock().unwrap().clear();
+    assert_eq!(a.join().unwrap(), [("lock".to_string(), cmd.clone())]);
+    assert_eq!(b.join().unwrap().len(), 1);
+
+    // A refusal decides at once; so does a run.
+    let r = answers(agent(Some(0), 1), "refused", "the user said no");
+    assert_eq!(refused(svc.in_session("lock", &cmd)), "the user said no");
+    svc.watchers.lock().unwrap().clear();
+    r.join().unwrap();
+    let ok = answers(agent(Some(0), 1), "done", "");
+    let body = crate::records::Command { id: "c1".into(), action: "lock".into(), ..Default::default() };
+    let res = svc.run_action(&body, &cmd);
+    assert_eq!((res.id.as_str(), res.status.as_str(), res.reason.as_str()), ("c1", "done", ""));
+    svc.watchers.lock().unwrap().clear();
+    assert_eq!(ok.join().unwrap(), [("lock".to_string(), cmd.clone())]);
+
+    // run_action reports what the agent said.
+    for (status, want) in [("refused", "refused"), ("failed", "failed")] {
+        let t = answers(agent(Some(0), 1), status, "why");
+        let res = svc.run_action(&body, &cmd);
+        assert_eq!((res.status.as_str(), res.reason.as_str()), (want, "why"));
+        svc.watchers.lock().unwrap().clear();
+        t.join().unwrap();
+    }
+    std::fs::remove_dir_all(&base).unwrap();
+}
+
+/// A remote paste goes to the paste targets here, a desktop session first,
+/// then tmux, then a console where its user allowed consoles, until one
+/// pastes it; the words of a refusal are those of docs/reference/errors.md,
+/// "Refused commands".
+#[cfg(unix)]
+#[test]
+fn a_remote_paste_goes_to_the_targets_in_their_order() {
+    use cbb_core::wire::why;
+    use std::sync::mpsc::{Receiver, sync_channel};
+    let base = std::env::temp_dir().join(format!("cbb-svc-inject-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    std::fs::create_dir_all(&base).unwrap();
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
+    let svc = Service::new(&config(&base, Vec::new()), log, false);
+    let target = |name: &str, uid: Option<peer::Who>, size: usize| {
+        let (tx, rx) = sync_channel(size);
+        let id = svc.next_watcher.fetch_add(1, Ordering::SeqCst);
+        svc.watchers.lock().unwrap().push(Watcher {
+            id,
+            target: name.into(),
+            board: false,
+            uid,
+            act: false,
+            images: false,
+            files: false,
+            html: false,
+            tx,
+        });
+        rx
+    };
+    // A target that answers every paste with status, reason and the
+    // catalogue's word of a refusal, and keeps what it was handed; reason
+    // None hangs up without an answer.
+    let answers = |rx: Receiver<ToWatcher>, status: &'static str, reason: Option<&'static str>, word: &'static str| {
+        std::thread::spawn(move || {
+            let mut got = Vec::new();
+            while let Ok(ToWatcher::Inject(i)) = rx.recv() {
+                got.push((i.text, i.method, i.enter, i.kind, i.name, !i.keys.is_empty()));
+                if let Some(r) = reason {
+                    let _ = i.done.send(crate::service::Injected {
+                        status: status.into(),
+                        reason: r.into(),
+                        why: word.into(),
+                    });
+                }
+            }
+            got
+        })
+    };
+    let clear = || svc.watchers.lock().unwrap().clear();
+    let on = remotepaste::Settings { on: true, ..Default::default() };
+    let body = crate::records::Command {
+        id: "c1".into(),
+        mode: "paste".into(),
+        paste_kind: "text".into(),
+        ..Default::default()
+    };
+    let paste = |text: &str, set| {
+        let r = svc.inject(&body, text, set, "phone");
+        (r.status, r.why, r.reason)
+    };
+
+    // Nothing here pastes; a console its user did not allow is no target.
+    let (status, word, _) = paste("hi", on);
+    assert_eq!(
+        (status.as_str(), word.as_str()),
+        ("refused", if cfg!(target_os = "macos") { why::APP_CLOSED } else { why::NO_TARGET })
+    );
+    let _console = target(CONSOLE, Some(0), 1);
+    assert_eq!(paste("hi", on).1, why::CONSOLE_OFF);
+    clear();
+
+    // A text of control characters only, or with a line break where Enter
+    // is not allowed, is refused before any target hears of it.
+    let t = answers(target(TMUX, Some(0), 1), "done", Some(""), "");
+    assert!(paste("", on).2.contains("only control characters"));
+    let (status, word, _) = paste("ls\nrm", on);
+    assert_eq!((status.as_str(), word.as_str()), ("refused", why::ENTER_OFF));
+    clear();
+    assert!(t.join().unwrap().is_empty());
+
+    // A target whose user is at no screen takes nothing.
+    let _away = target(TMUX, None, 1);
+    let (_, word, reason) = paste("hi", on);
+    assert_eq!(word, why::LOCKED);
+    assert!(reason.contains("not at the screen"), "{reason}");
+    clear();
+
+    // A locked desktop session refuses; tmux, the next in order, pastes.
+    let tmux = answers(target(TMUX, Some(0), 1), "done", Some(""), "");
+    let desk = answers(target(DESKTOP, Some(0), 1), "refused", Some("the session is locked"), why::LOCKED);
+    // Only a refusal carries its word to the sender (on_live/orders.rs,
+    // outcome), so a done is its status alone.
+    assert_eq!(paste("hi", on).0, "done");
+    clear();
+    assert_eq!(desk.join().unwrap(), [("hi".into(), "paste".into(), false, "text".into(), "phone".into(), true)]);
+    assert_eq!(tmux.join().unwrap(), [("hi".into(), "paste".into(), false, "text".into(), "phone".into(), false)]);
+    assert!(svc.grants.lock().unwrap().is_empty(), "a grant ends with the session's answer");
+
+    // Only locked sessions: the sender hears it is locked.
+    let desk = answers(target(DESKTOP, Some(0), 1), "refused", Some("the session is locked"), why::LOCKED);
+    let (status, word, reason) = paste("hi", on);
+    assert_eq!((status.as_str(), word.as_str(), reason.as_str()), ("refused", why::LOCKED, "the session is locked"));
+    clear();
+    desk.join().unwrap();
+
+    // A target that hangs up failed; one that cannot take more is busy.
+    let gone = answers(target(TMUX, Some(0), 1), "", None, "");
+    let (status, word, reason) = paste("hi", on);
+    assert_eq!((status.as_str(), word.as_str()), ("failed", ""));
+    assert!(reason.contains("closed"), "{reason}");
+    clear();
+    gone.join().unwrap();
+    let _full = target(TMUX, Some(0), 0);
+    let (status, word, reason) = paste("hi", on);
+    assert_eq!((status.as_str(), word.as_str()), ("refused", why::BUSY));
+    assert!(reason.contains("busy"), "{reason}");
+    clear();
+
+    // With consoles allowed, a console pastes, and Enter lets a line break
+    // through.
+    let console = answers(target(CONSOLE, Some(0), 1), "done", Some(""), "");
+    let set = remotepaste::Settings { console: true, enter: true, ..on };
+    assert_eq!(paste("ls\nrm", set).0, "done");
+    clear();
+    assert_eq!(console.join().unwrap().len(), 1);
+    std::fs::remove_dir_all(&base).unwrap();
+}
+
+/// A paste another device sends passes this device's own switches first
+/// (docs/reference/cli.md, cbb paste-receive; docs/reference/errors.md,
+/// "Refused commands"): off, Enter not allowed, secrets stopped, too many
+/// from one device; a paste that is let through reaches a target, and the
+/// paste log keeps every one but a secret.
+#[cfg(unix)]
+#[test]
+fn a_paste_passes_this_devices_switches_first() {
+    use cbb_core::wire::why;
+    let base = std::env::temp_dir().join(format!("cbb-svc-paste-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    std::fs::create_dir_all(&base).unwrap();
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
+    let svc = Service::new(&config(&base, Vec::new()), log, false);
+    let (tx, rx) = std::sync::mpsc::sync_channel(4);
+    svc.watchers.lock().unwrap().push(Watcher {
+        id: 1,
+        target: TMUX.into(),
+        board: false,
+        uid: Some(0),
+        act: false,
+        images: false,
+        files: false,
+        html: false,
+        tx,
+    });
+    let tmux = std::thread::spawn(move || {
+        let mut n = 0;
+        while let Ok(ToWatcher::Inject(i)) = rx.recv() {
+            n += 1;
+            let _ = i.done.send(crate::service::Injected {
+                status: "done".into(),
+                reason: String::new(),
+                ..Default::default()
+            });
+        }
+        n
+    });
+    let sender = |key: &str| Sender { key: key.into(), verified: key != "k-unverified", name: "phone".into() };
+    let cmd = |kind: &str, enter: bool| crate::records::Command {
+        id: "c".into(),
+        by: "abcd".into(),
+        mode: "paste".into(),
+        paste_kind: kind.into(),
+        enter,
+        text: "hello".into(),
+        ..Default::default()
+    };
+    let media_asked = std::sync::atomic::AtomicUsize::new(0);
+    let media = |_: remotepaste::Settings| {
+        media_asked.fetch_add(1, Ordering::SeqCst);
+        wire::CommandResult { status: "done".into(), ..Default::default() }
+    };
+    let typed = |_: usize| {};
+    let paste = |key: &str, body: &crate::records::Command, stopped: bool| {
+        let r = svc.paste_from(&sender(key), body, stopped, &media, &typed);
+        (r.status, r.why)
+    };
+    let refused = |w: &str| ("refused".to_string(), w.to_string());
+
+    // Off until this device's user turns it on.
+    assert_eq!(paste("k1", &cmd("text", false), false), refused(why::PASTE_OFF));
+    remotepaste::save(&base, remotepaste::Settings { on: true, ..Default::default() }).unwrap();
+    assert_eq!(paste("k2", &cmd("text", true), false), refused(why::ENTER_OFF));
+    assert_eq!(paste("k3", &cmd("secret", false), true), refused(why::SECRETS_STOPPED));
+
+    // At most one paste a second from one device.
+    assert_eq!(paste("k4", &cmd("text", false), false).0, "done");
+    assert_eq!(paste("k4", &cmd("text", false), false), refused(why::TOO_MANY));
+    assert_eq!(paste("k-unverified", &cmd("secret", false), false).0, "done");
+    assert_eq!(paste("k5", &cmd("media", false), false).0, "done");
+    assert_eq!(media_asked.load(Ordering::SeqCst), 1);
+
+    // The log keeps the pastes but the secret, each as it ended.
+    let entries = remotepaste::read_log(&base).unwrap();
+    let kept: Vec<_> = entries.iter().map(|e| (e.result.as_str(), e.reason.is_empty(), e.unverified)).collect();
+    assert_eq!(
+        kept,
+        [
+            ("refused", false, false),
+            ("refused", false, false),
+            ("done", true, false),
+            ("refused", false, false),
+            ("done", true, false),
+        ]
+    );
+    assert!(entries.iter().all(|e| e.len == 5 && e.method == "paste" && e.by == "abcd" && e.name == "phone"));
+
+    // Settings that do not read fail the paste rather than refuse it.
+    std::fs::write(base.join("paste-receive"), b"{").unwrap();
+    assert_eq!(paste("k6", &cmd("text", false), false), ("failed".to_string(), String::new()));
+    svc.watchers.lock().unwrap().clear();
+    assert_eq!(tmux.join().unwrap(), 2);
+    std::fs::remove_dir_all(&base).unwrap();
+}
+
+/// A paste of a copy of images or files goes only to a desktop whose
+/// clipboard takes it whole (docs/apps.md, remote paste of images and
+/// files): with none, nothing is fetched and the sender hears there is
+/// no target; a copy that does not arrive fails; a desktop that pastes
+/// ends it.
+#[cfg(unix)]
+#[test]
+fn a_copy_of_images_or_files_goes_to_a_desktop_that_takes_it() {
+    use cbb_core::media::{Manifest, Part};
+    use cbb_core::wire::why;
+    let base = std::env::temp_dir().join(format!("cbb-svc-inject-copy-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    std::fs::create_dir_all(&base).unwrap();
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
+    let svc = Service::new(&config(&base, Vec::new()), log, false);
+    let watcher = |target: &str, images: bool, files: bool, uid: Option<peer::Who>| {
+        let (tx, rx) = std::sync::mpsc::sync_channel(1);
+        let id = svc.next_watcher.fetch_add(1, Ordering::SeqCst);
+        svc.watchers.lock().unwrap().push(Watcher {
+            id,
+            target: target.into(),
+            board: true,
+            uid,
+            act: false,
+            images,
+            files,
+            html: false,
+            tx,
+        });
+        rx
+    };
+    let image = Manifest { size: 3, parts: vec![Part { kind: "image/png".into(), size: 3, ..Default::default() }] };
+    let body = crate::records::Command {
+        id: "c".into(),
+        mode: "paste".into(),
+        paste_kind: "media".into(),
+        text: "0011".into(),
+        ..Default::default()
+    };
+    let set = remotepaste::Settings { on: true, ..Default::default() };
+    let fetched = std::sync::atomic::AtomicUsize::new(0);
+    let run = |fetch_ok: bool| {
+        let start = wire::CommandResult { id: "c".into(), status: "refused".into(), ..Default::default() };
+        let r = svc.inject_copy(&body, set, "phone", &image, start, || {
+            fetched.fetch_add(1, Ordering::SeqCst);
+            if fetch_ok { Ok(()) } else { Err(Error::msg("the hub is gone")) }
+        });
+        (r.status, r.why, r.reason)
+    };
+
+    // No desktop at all.
+    let (status, word, reason) = run(true);
+    assert_eq!((status.as_str(), word.as_str()), ("refused", why::NO_TARGET));
+    assert!(reason.contains("no desktop session"), "{reason}");
+    // Targets that take only text: tmux, and a desktop with no images.
+    let _tmux = watcher(TMUX, false, false, Some(0));
+    let _text_desk = watcher(DESKTOP, false, true, Some(0));
+    let (_, word, reason) = run(true);
+    assert_eq!(word, why::NO_TARGET);
+    assert!(reason.contains("take only text"), "{reason}");
+    assert_eq!(fetched.load(Ordering::SeqCst), 0, "nothing is fetched for no target");
+
+    // A desktop that takes images: the copy is fetched first.
+    let desk = watcher(DESKTOP, true, false, Some(0));
+    let (status, _, reason) = run(false);
+    assert_eq!(status, "failed");
+    assert!(reason.contains("did not arrive") && reason.contains("the hub is gone"), "{reason}");
+    let desk = std::thread::spawn(move || {
+        let ToWatcher::Inject(i) = desk.recv().unwrap() else { panic!("not a paste") };
+        let _ = i.done.send(crate::service::Injected {
+            status: "done".into(),
+            reason: String::new(),
+            ..Default::default()
+        });
+        (i.text, i.kind, i.keys.is_empty())
+    });
+    assert_eq!(run(true).0, "done");
+    assert_eq!(desk.join().unwrap(), ("0011".to_string(), "media".to_string(), false));
+    assert_eq!(fetched.load(Ordering::SeqCst), 2);
+    assert!(svc.grants.lock().unwrap().is_empty(), "a grant ends with the session's answer");
+    svc.watchers.lock().unwrap().clear();
+    std::fs::remove_dir_all(&base).unwrap();
+}
+
+/// The group's and this computer's operations of the app API run as the
+/// computer's requests of docs/core-api.md: `sync`, `dismiss`, `leave`
+/// with `force`, `ttl` with `-` for a lifetime kept, `key_level`,
+/// `make_admin` and `take_admin`, `action_set` with one action, `hubs`,
+/// `network`, `paste_receive`, `release` and `entries`, and the admin
+/// key's registration; one that does not say enough is refused.
+#[test]
+fn group_and_computer_operations_run_as_their_requests() {
+    let dev = vec![0xcd; 16];
+    let hexdev = "cd".repeat(16);
+    let op_of = |op: Op| {
+        let (h, payload) = request(op);
+        (h["op"].as_str().unwrap_or_default().to_string(), h, payload)
+    };
+
+    let (op, h, _) = op_of(Op::ClipSync(api::ClipSync { on: false, for_ms: 60_000 }));
+    assert_eq!((op.as_str(), h["on"].as_bool(), h["for_ms"].as_i64()), ("sync", Some(false), Some(60_000)));
+    let (_, h, _) = op_of(Op::ClipSync(api::ClipSync { on: true, for_ms: 60_000 }));
+    assert_eq!((h["on"].as_bool(), h["for_ms"].as_i64().unwrap_or_default()), (Some(true), 0), "on lasts");
+
+    let (op, h, _) = op_of(Op::GroupDismiss(api::GroupDismiss { id: "AAEC".into() }));
+    assert_eq!((op.as_str(), h["value"].as_str()), ("dismiss", Some("AAEC")));
+    let (op, h, _) = op_of(Op::GroupLeave(api::GroupLeave { remove_all: true, ..Default::default() }));
+    assert_eq!((op.as_str(), h["force"].as_bool()), ("leave", Some(true)));
+    let (_, h, _) = op_of(Op::GroupLifetimes(api::GroupLifetimes { copy_ms: None, secret_ms: Some(30_000) }));
+    assert_eq!(h["value"].as_str(), Some("- 30000ms"));
+
+    for (level, want) in [
+        (api::KeyLevel::KeyProven, "proven"),
+        (api::KeyLevel::KeyHardware, "hardware"),
+        (api::KeyLevel::KeyFiles, "files"),
+    ] {
+        let (op, h, _) = op_of(Op::GroupKeyLevel(api::GroupKeyLevel { level: level as i32 }));
+        assert_eq!((op.as_str(), h["value"].as_str()), ("key_level", Some(want)));
+    }
+    let no_level = refusal(Op::GroupKeyLevel(api::GroupKeyLevel { level: api::KeyLevel::Unspecified as i32 }));
+    assert_eq!(no_level.code, "api/args");
+
+    let (op, h, _) = op_of(Op::AdminsMake(api::AdminsMake { device: dev.clone(), allow_file_key: true }));
+    assert_eq!(
+        (op.as_str(), h["device"].as_str(), h["allow_file_key"].as_bool()),
+        ("make_admin", Some(hexdev.as_str()), Some(true))
+    );
+    let (op, h, _) = op_of(Op::AdminsTake(api::AdminsTake { device: dev.clone() }));
+    assert_eq!((op.as_str(), h["device"].as_str()), ("take_admin", Some(hexdev.as_str())));
+
+    // action_set takes one action: the preset by its ID, the person's own
+    // by its name, with its command.
+    let action = |id: &str, command: &str| api::ActionInfo {
+        id: id.into(),
+        name: "Backup".into(),
+        on: true,
+        by: vec![dev.clone()],
+        any_device: false,
+        command: command.into(),
+        ..Default::default()
+    };
+    let (op, h, _) = op_of(Op::ActionsSet(api::ActionsSet { action: Some(action("lock", "")) }));
+    assert_eq!(op, "action_set");
+    // The header leaves out what is false or empty.
+    assert_eq!(h["actions"], json!([{ "name": "lock", "on": true, "by": [hexdev] }]));
+    let (_, h, _) = op_of(Op::ActionsSet(api::ActionsSet { action: Some(action("", "/usr/local/bin/backup")) }));
+    assert_eq!(
+        (h["actions"][0]["name"].as_str(), &h["actions"][0]["command"]),
+        (Some("Backup"), &json!(["/usr/local/bin/backup"]))
+    );
+    assert_eq!(refusal(Op::ActionsSet(api::ActionsSet { action: None })).code, "api/args");
+
+    let (op, h, _) = op_of(Op::AwayHubs(api::AwayHubs { hubs: vec![dev.clone(), vec![0x01; 16]] }));
+    assert_eq!((op.as_str(), h["hubs"].clone()), ("hubs", json!([hexdev, "01".repeat(16)])));
+    assert_eq!(op_of(Op::NetworkHome(Default::default())).0, "network");
+
+    let (op, h, _) = op_of(Op::ComputerPasteReceive(api::ComputerPasteReceive {
+        on: true,
+        enter: true,
+        console: false,
+        no_lock_check: true,
+    }));
+    assert_eq!(
+        (op.as_str(), h["name"].as_str(), h["enter"].as_bool(), h["no_lock_check"].as_bool()),
+        ("paste_receive", Some("on"), Some(true), Some(true))
+    );
+    let (_, h, _) = op_of(Op::ComputerPasteReceive(Default::default()));
+    assert_eq!(h["name"].as_str(), Some("off"));
+
+    use api::host_release_offer::What;
+    let offer = |w| Op::HostReleaseOffer(api::HostReleaseOffer { what: w });
+    let (op, _, payload) = op_of(offer(Some(What::Release(b"rel".to_vec()))));
+    assert_eq!((op.as_str(), payload.as_slice()), ("release", &b"rel"[..]));
+    let (op, _, payload) = op_of(offer(Some(What::Entries(b"ent".to_vec()))));
+    assert_eq!((op.as_str(), payload.as_slice()), ("entries", &b"ent"[..]));
+    assert_eq!(refusal(offer(None)).code, "api/args");
+
+    let (op, h, _) =
+        op_of(Op::HostAdminRegisterKey(api::HostAdminRegisterKey { user: "ewok".into(), key: vec![1, 2, 3] }));
+    assert_eq!(
+        (op.as_str(), h["name"].as_str(), h["value"].as_str()),
+        (crate::confirm::OP_REGISTER, Some("ewok"), Some("AQID"))
+    );
+}
+
+/// The answers of docs/core-api.md's computer requests become the app
+/// API's results: `{name}` names the device acted on (resolve's, every
+/// device, comma-separated), `{below}` the devices below a key level,
+/// `{leave, reached}` those removed and reached, and `{status}` the
+/// switches of remote paste, the keyboard and the TVs; a command that the
+/// service took is done.
+#[test]
+fn the_requests_answers_become_the_apis_results() {
+    let base = std::env::temp_dir().join(format!("cbb-svc-answers-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    std::fs::create_dir_all(&base).unwrap();
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
+    let svc = Service::new(&config(&base, Vec::new()), log, false);
+    let c = Conn { svc, caller: Caller { out: None, admin: true, accepted: 0, auth: String::new(), owner: None } };
+    let answer = |op: Op, a: Value| c.answer_of(op, &a).unwrap_or_else(|e| panic!("{}", e.message));
+    let named = |n: &str| Some(api::DeviceRef { name: n.into(), ..Default::default() });
+    let dev = vec![0xef; 16];
+
+    assert_eq!(
+        answer(Op::MembersRemove(Default::default()), json!({ "name": "pi" })),
+        R::MembersRemove(api::MembersRemoveResult { device: named("pi") })
+    );
+    assert_eq!(
+        answer(Op::AdminsMake(Default::default()), json!({ "name": "mac" })),
+        R::AdminsMake(api::AdminsMakeResult { device: named("mac") })
+    );
+    assert_eq!(
+        answer(Op::AdminsTake(Default::default()), json!({ "name": "mac" })),
+        R::AdminsTake(api::AdminsTakeResult { device: named("mac") })
+    );
+    for op in [Op::AdminsFreeze(Default::default()), Op::AdminsThaw(Default::default())] {
+        assert_eq!(
+            answer(op, json!({ "name": "mac" })),
+            R::AdminsFreeze(api::AdminsFreezeResult { device: named("mac") })
+        );
+    }
+    assert_eq!(
+        answer(Op::AdminsResolve(Default::default()), json!({ "name": "mac, pi,," })),
+        R::AdminsResolve(api::AdminsResolveResult { devices: vec![named("mac").unwrap(), named("pi").unwrap()] })
+    );
+    assert_eq!(
+        answer(Op::DevicesDisplayName(Default::default()), json!({ "name": "old" })),
+        R::DevicesDisplayName(api::DevicesDisplayNameResult { previous: "old".into() })
+    );
+    assert_eq!(
+        answer(Op::GroupKeyLevel(Default::default()), json!({ "below": ["tv", "pi"] })),
+        R::GroupKeyLevel(api::GroupKeyLevelResult { below: vec![named("tv").unwrap(), named("pi").unwrap()] })
+    );
+    assert_eq!(
+        answer(Op::GroupKeyLevel(Default::default()), json!({})),
+        R::GroupKeyLevel(api::GroupKeyLevelResult { below: Vec::new() })
+    );
+    assert_eq!(
+        answer(Op::GroupLeave(Default::default()), json!({ "leave": ["pi"], "reached": [] })),
+        R::GroupLeave(api::GroupLeaveResult { removed: vec!["pi".into()], reached: Vec::new() })
+    );
+
+    let R::CommandSend(r) = answer(Op::CommandSend(api::CommandSend { device: dev.clone(), command: None }), json!({}))
+    else {
+        panic!("not a command's result")
+    };
+    assert_eq!((r.status, r.device.unwrap().id), (api::CommandStatus::Done as i32, dev.clone()));
+
+    // A relay list the service gives wins over the one asked for.
+    let asked = Op::AwayRelays(api::AwayRelays { relays: vec!["a.example:443".into()], consent: true });
+    assert_eq!(
+        answer(asked.clone(), json!({ "relays": ["b.example:443"] })),
+        R::AwayRelays(api::AwayRelaysResult { relays: vec!["b.example:443".into()] })
+    );
+    assert_eq!(answer(asked, json!({})), R::AwayRelays(api::AwayRelaysResult { relays: vec!["a.example:443".into()] }));
+
+    let paste = json!({ "status": { "paste": { "on": true, "console": true } } });
+    assert_eq!(
+        answer(Op::ComputerPasteReceive(Default::default()), paste),
+        R::ComputerPasteReceive(api::ComputerPasteReceiveResult {
+            state: Some(api::ComputerPasteReceive { on: true, enter: false, console: true, no_lock_check: false })
+        })
+    );
+    assert_eq!(
+        answer(Op::ComputerHubAllow(Default::default()), json!({ "status": { "hub_allow": true } })),
+        R::ComputerHubAllow(api::ComputerHubAllowResult { on: true })
+    );
+    let kb = json!({ "status": { "keyboard": { "on": true, "paired": true, "layout": "us", "rate": 25 } } });
+    assert_eq!(
+        answer(Op::ComputerKeyboard(Default::default()), kb),
+        R::ComputerKeyboard(api::ComputerKeyboardResult {
+            on: true,
+            paired: true,
+            connected: false,
+            settings: Some(api::computer_keyboard::Settings { layout: "us".into(), rate: 25, pastes: false }),
+        })
+    );
+    let tvs =
+        json!({ "status": { "tvs": [{ "name": "Den", "kind": "roku", "host": "192.168.1.30", "pastes": true }] } });
+    assert_eq!(
+        answer(Op::ComputerTv(Default::default()), tvs),
+        R::ComputerTv(api::ComputerTvResult {
+            tvs: vec![api::computer_tv_result::Tv {
+                name: "Den".into(),
+                kind: "roku".into(),
+                host: "192.168.1.30".into(),
+                pastes: true,
+                pairing: false,
+            }]
+        })
+    );
+    assert_eq!(answer(Op::NetworkHome(Default::default()), json!({})), R::Done(api::Done {}));
+    std::fs::remove_dir_all(&base).unwrap();
+}
+
+/// cbb global hub allow (docs/reference/cli.md): read anywhere, set only
+/// in a group, on or off and nothing else; off by default.
+#[test]
+fn hub_allow_is_read_anywhere_and_set_in_a_group() {
+    let base = std::env::temp_dir().join(format!("cbb-svc-huballow-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    std::fs::create_dir_all(&base).unwrap();
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
+    let svc = Service::new(&config(&base, Vec::new()), log, false);
+    let ask =
+        |name: &str| svc.set_hub_allow(&Header { op: "hub_allow".into(), name: name.into(), ..Default::default() });
+    let m = ask("").unwrap();
+    assert!(!m.header.status.unwrap().hub_allow, "off by default");
+    assert!(ask("on").unwrap_err().to_string().contains("no group"));
+    assert!(ask("maybe").unwrap_err().to_string().contains("on or off"));
+    assert!(!crate::huballow::on(&base), "nothing was set");
+    std::fs::remove_dir_all(&base).unwrap();
+}
+
+/// On a group's root alone, the requests of docs/core-api.md's computer
+/// table refuse what they cannot do, each saying why, and leave the group
+/// as it was: a key level its own key store does not meet (only `files`
+/// for a root key in a file), making itself an admin or freezing itself,
+/// a second group, sync on for a time, a mute that names no device, sync
+/// away from home or a relay without consent, an arrangement that does
+/// not read; `relay off` and `files` go through.
+#[test]
+fn the_root_alone_refuses_what_its_requests_cannot_do() {
+    let base = std::env::temp_dir().join(format!("cbb-svc-root-alone-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    std::fs::create_dir_all(&base).unwrap();
+    let me = crate::founding::Me { name: "desk", os: 1, caps: cbb_core::records::body::CAP_ADMIN };
+    crate::founding::found_with(&base, &me, uptime::wall_ms() as u64, &|| None).unwrap();
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
+    let a = Service::new(&config(&base, Vec::new()), log, false);
+    let la = a.start_live(&config(&base, Vec::new())).unwrap();
+    let ask = |h: Header| a.request(&Message::new(h, Vec::new()));
+    let op = |op: &str| Header { op: op.into(), ..Default::default() };
+    let refused = |h: Header, why: &str| {
+        let e = ask(h.clone()).expect_err(&h.op);
+        assert!(e.to_string().contains(why), "{}: {e}", h.op);
+    };
+
+    refused(Header { value: "strong".into(), ..op("key_level") }, "proven, hardware or files");
+    refused(Header { value: "proven".into(), ..op("key_level") }, "root");
+    let m = ask(Header { value: "files".into(), ..op("key_level") }).unwrap();
+    assert!(m.header.below.is_empty(), "no admin or hub below it");
+    let s = ask(op("status")).unwrap().header.status.unwrap();
+    assert_eq!(s.key_level, "files");
+
+    refused(Header { device: "desk".into(), ..op("make_admin") }, "the group's root");
+    refused(Header { device: "nobody".into(), ..op("make_admin") }, "nobody");
+    refused(Header { device: "nobody".into(), ..op("take_admin") }, "nobody");
+    refused(Header { device: "desk".into(), ..op("freeze") }, "cannot freeze or unfreeze itself");
+    refused(op("new"), "already in a group");
+
+    refused(op("sync"), "on, true or false");
+    refused(Header { on: Some(true), for_ms: 60_000, ..op("sync") }, "only with cbb sync off");
+    refused(op("mute"), "-on");
+    refused(Header { name: "on".into(), ..op("away") }, "consent");
+    refused(Header { name: "relay".into(), relay: "relay.example:443".into(), ..op("away") }, "a relay learns");
+    let m = ask(Header { name: "relay".into(), relay: "off".into(), ..op("away") }).unwrap();
+    assert!(m.header.relays.is_empty(), "the group meets at no relay");
+
+    refused(op("arrange"), "which change");
+    refused(Header { arrange: Some(json!({ "op": "sideways" })), ..op("arrange") }, "does not read");
+    refused(op("paste"), "empty");
+    la.close();
+    std::fs::remove_dir_all(&base).unwrap();
+}
+
+/// Through the app API on a group's root alone (docs/api.md): the snapshot
+/// names the key level the root set, the lifetimes are the defaults, an
+/// empty clipboard is no copy, the arrangement comes back as the view, and
+/// the confirmation of a request says how the person confirms it (on
+/// Linux, the process `cbb` runs), none for one that needs no admin, and
+/// bytes that are no request are refused.
+#[test]
+fn an_app_reads_the_root_alone() {
+    let base = std::env::temp_dir().join(format!("cbb-svc-api-alone-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    std::fs::create_dir_all(&base).unwrap();
+    let me = crate::founding::Me { name: "desk", os: 1, caps: cbb_core::records::body::CAP_ADMIN };
+    crate::founding::found_with(&base, &me, uptime::wall_ms() as u64, &|| None).unwrap();
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
+    let a = Service::new(&config(&base, Vec::new()), log, false);
+    let la = a.start_live(&config(&base, Vec::new())).unwrap();
+    let mut admin = App::new(&a, true);
+    let mut app = App::new(&a, false);
+
+    admin.ok(Op::GroupKeyLevel(api::GroupKeyLevel { level: api::KeyLevel::KeyFiles as i32 }));
+    let R::GroupSnapshot(g) = app.ok(Op::GroupSnapshot(Default::default())) else { panic!() };
+    assert_eq!(g.key_level, api::KeyLevel::KeyFiles as i32);
+    assert_eq!(g.role, api::engine_hello_result::Role::Root as i32);
+    assert_eq!(g.stop, api::group_snapshot_result::Stop::None as i32);
+    let R::GroupLifetimes(l) =
+        admin.ok(Op::GroupLifetimes(api::GroupLifetimes { copy_ms: Some(600_000), secret_ms: None }))
+    else {
+        panic!()
+    };
+    assert_eq!((l.copy_ms, l.secret_ms), (600_000, 60_000));
+
+    let R::ClipCurrent(c) = app.ok(Op::ClipCurrent(Default::default())) else { panic!() };
+    assert_eq!(c.copy, None, "an empty clipboard is no copy");
+
+    let reset = api::DevicesArrange { op: Some(api::devices_arrange::Op::Reset(Default::default())) };
+    let R::DevicesView(v) = app.ok(Op::DevicesArrange(reset)) else { panic!() };
+    assert!(!v.tiles.is_empty(), "this device's tile at least");
+
+    let confirm = |app: &mut App, request: Vec<u8>| app.send(Op::HostAdminConfirm(api::HostAdminConfirm { request }));
+    let remove =
+        api::Request { op: Some(Op::MembersRemove(api::MembersRemove { device: vec![1; 16] })), ..Default::default() };
+    if cfg!(target_os = "linux") {
+        let Some(R::HostAdminConfirm(c)) = confirm(&mut app, remove.encode_to_vec()).result else { panic!() };
+        assert_eq!(c.answer, "process");
+        assert!(c.action.starts_with("cbb remove"), "{}", c.action);
+    }
+    let sync = api::Request { op: Some(Op::ClipSync(api::ClipSync { on: true, for_ms: 0 })), ..Default::default() };
+    let Some(R::HostAdminConfirm(c)) = confirm(&mut app, sync.encode_to_vec()).result else { panic!() };
+    assert_eq!(c.answer, "none", "this device's own sync needs no admin");
+    let relay = api::Request {
+        op: Some(Op::CommandSend(api::CommandSend {
+            device: vec![1; 16],
+            command: Some(api::command_send::Command::Relay(Default::default())),
+        })),
+        ..Default::default()
+    };
+    let Some(R::HostAdminConfirm(c)) = confirm(&mut app, relay.encode_to_vec()).result else { panic!() };
+    assert_eq!(c.answer, "none", "a request the table has none for");
+    let Some(R::Error(e)) = confirm(&mut app, vec![0xff, 0xff]).result else { panic!() };
+    assert_eq!(e.code, "api/decode");
+    let Some(R::Error(e)) = confirm(&mut app, api::Request::default().encode_to_vec()).result else { panic!() };
+    assert_eq!(e.code, "api/args");
+    la.close();
+    std::fs::remove_dir_all(&base).unwrap();
+}
+
+/// A watcher holds the device's clipboard for the service: it gets each
+/// write the engine decides on, in order, with its kind, its way and a
+/// secret's lifetime; a write decided while none was connected goes to the
+/// next one if the device's own text is still that; what it copies becomes
+/// the device's own text. A paste target it does not name, a kind it does
+/// not know and an operation it does not send are only logged, and a
+/// watcher that only pastes reports no clipboard.
+#[test]
+fn a_watcher_takes_the_writes_and_reports_its_clipboard() {
+    use crate::clip::{Kind, Via};
+    let base = std::env::temp_dir().join(format!("cbb-svc-watcher-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    std::fs::create_dir_all(&base).unwrap();
+    let me = crate::founding::Me { name: "desk", os: 1, caps: cbb_core::records::body::CAP_ADMIN };
+    crate::founding::found_with(&base, &me, uptime::wall_ms() as u64, &|| None).unwrap();
+    let logged = Arc::new(Mutex::new(Vec::<String>::new()));
+    let lines = logged.clone();
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(move |s| lines.lock().unwrap().push(s.to_string()));
+    let a = Service::new(&config(&base, Vec::new()), log, false);
+    let la = a.start_live(&config(&base, Vec::new())).unwrap();
+    let write = |text: &str, kind, via, seq, ttl| crate::service::WriteReq {
+        text: text.into(),
+        media: None,
+        kind,
+        via,
+        seq,
+        ttl,
+    };
+    let watch = |h: Header, clip: &[u8]| {
+        let (mut cli, srv) = UnixStream::pair().unwrap();
+        let svc = a.clone();
+        let served = std::thread::spawn(move || svc.serve(srv, false));
+        control::write(&mut cli, &Message::new(Header { op: "watch".into(), ..h }, clip.to_vec())).unwrap();
+        cli.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
+        let mut r = control::Reader::new(cli.try_clone().unwrap());
+        assert_eq!(r.read().unwrap().unwrap().header.op, "reply");
+        (cli, r, served)
+    };
+    let said = |what: &str| logged.lock().unwrap().iter().any(|l| l.contains(what));
+
+    // Nobody holds the clipboard: the write waits, and goes nowhere once
+    // the device's text is another.
+    a.deliver(write("early", Kind::Text, Via::Copy, 1, None));
+    assert!(a.pending.lock().unwrap().is_some());
+    let (mut cli, mut r, served) =
+        watch(Header { kind: "text".into(), inject: "carrier-pigeon".into(), ..Default::default() }, b"stale");
+    assert!(a.pending.lock().unwrap().is_none());
+    assert!(said("\"carrier-pigeon\", which is not known"), "{:?}", logged.lock().unwrap());
+    assert_eq!(la.board.local().map(|l| l.0).as_deref(), Some("stale"));
+
+    a.deliver(write("pw", Kind::Secret, Via::Phone, 2, Some(Duration::from_secs(60))));
+    a.deliver(write("plain", Kind::Text, Via::Copy, 3, None));
+    let m = r.read().unwrap().unwrap();
+    assert_eq!(
+        (m.header.op.as_str(), m.header.kind.as_str(), m.header.via.as_str(), m.header.seq, m.header.ttl_ms),
+        ("write", "secret", "phone", 2, 60_000)
+    );
+    assert_eq!(m.payload, b"pw");
+    let m = r.read().unwrap().unwrap();
+    assert_eq!((m.header.kind.as_str(), m.header.via.as_str(), m.header.seq, m.header.ttl_ms), ("text", "", 3, 0));
+    assert_eq!(m.payload, b"plain");
+
+    let report = |cli: &mut UnixStream, op: &str, kind: &str, text: &[u8]| {
+        let h = Header { op: op.into(), kind: kind.into(), ..Default::default() };
+        control::write(cli, &Message::new(h, text.to_vec())).unwrap();
+    };
+    report(&mut cli, "copied", "weird", b"x");
+    report(&mut cli, "dance", "text", b"x");
+    report(&mut cli, "clipboard", "text", b"seen");
+    report(&mut cli, "copied", "text", b"hello");
+    drop((cli, r));
+    served.join().unwrap();
+    assert!(a.watchers.lock().unwrap().is_empty(), "a watcher that closed is no longer one");
+    assert!(said("unknown kind \"weird\""));
+    assert!(said("a watcher sent \"dance\""));
+    assert_eq!(la.board.local().map(|l| l.0).as_deref(), Some("hello"));
+
+    // The device's text is still the write's: the next watcher gets it
+    // in place of the stale text its clipboard holds.
+    a.deliver(write("hello", Kind::Text, Via::Copy, 4, None));
+    let (cli, mut r, served) = watch(Header::default(), b"older");
+    let m = r.read().unwrap().unwrap();
+    assert_eq!((m.header.op.as_str(), m.header.seq), ("write", 4));
+    assert_eq!(m.payload, b"hello");
+    assert_eq!(la.board.local().map(|l| l.0).as_deref(), Some("hello"), "the stale text is not taken");
+    drop((cli, r));
+    served.join().unwrap();
+
+    // A watcher that only pastes holds no clipboard.
+    let (mut cli, r, served) = watch(Header { paste_only: true, ..Default::default() }, b"not mine");
+    assert_eq!(la.board.local().map(|l| l.0).as_deref(), Some("hello"));
+    report(&mut cli, "copied", "text", b"nope");
+    drop((cli, r));
+    served.join().unwrap();
+    assert!(said("which it does not send"));
+    assert_eq!(la.board.local().map(|l| l.0).as_deref(), Some("hello"));
+    std::fs::remove_dir_all(&base).unwrap();
+}
+
+/// A streaming request's answers become its process's states, in order
+/// (docs/api.md, "Processes"): a fingerprint to show, a code or an
+/// invitation with its expiry, a device to confirm, a device that did not
+/// pair (which may be tried again), done with the device's name; an error
+/// fails it with the request's own words; answers that end without one
+/// fail it as ended.
+#[test]
+fn a_streams_answers_become_the_process_states() {
+    let base = std::env::temp_dir().join(format!("cbb-svc-api-follow-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    std::fs::create_dir_all(&base).unwrap();
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
+    let svc = Service::new(&config(&base, Vec::new()), log, false);
+    let open = || {
+        let (name, st) = add(&svc, None, Ps::Starting(ps::Starting {}), Waits::Nothing, Work::Nothing, None);
+        let (r, w) = std::io::pipe().unwrap();
+        let p = svc.api.procs.lock().unwrap().get(&name).cloned().unwrap();
+        let s = svc.clone();
+        let followed = std::thread::spawn(move || follow(&s, &p, r));
+        (name, st.version, w, followed)
+    };
+    let next = |name: &str, version: &mut u64| {
+        let n = api::ProcessNext { process: name.into(), version: *version, timeout_ms: 10_000 };
+        let Ok(R::ProcessState(s)) = super::next(&svc, n, None) else { panic!("no state") };
+        assert!(s.version > *version, "no new state");
+        *version = s.version;
+        s.state.unwrap()
+    };
+    let say = |w: &mut PipeWriter, h: Header| control::write(w, &Message::new(h, Vec::new())).unwrap();
+
+    let (name, mut v, mut w, followed) = open();
+    say(&mut w, Header { fingerprint: "AB12".into(), ..Default::default() });
+    assert_eq!(next(&name, &mut v), Ps::ShowFingerprint(ps::ShowFingerprint { fingerprint: "AB12".into() }));
+    let before = wall_ms();
+    say(&mut w, Header { code: "123456".into(), invite: "cbb://pair/x".into(), expires: 60, ..Default::default() });
+    let Ps::ShowCode(c) = next(&name, &mut v) else { panic!() };
+    assert_eq!((c.qr.as_str(), c.digits.as_str(), c.invite.as_str()), ("cbb://pair/x", "123456", ""));
+    assert!(c.expires_ms >= before + 60_000 && c.expires_ms <= wall_ms() + 60_000, "{}", c.expires_ms);
+    say(&mut w, Header { invite: "cbb://join/y".into(), ..Default::default() });
+    let Ps::ShowCode(c) = next(&name, &mut v) else { panic!() };
+    assert_eq!((c.invite.as_str(), c.digits.as_str()), ("cbb://join/y", ""));
+    let joining =
+        control::Joining { id: "ab".repeat(16), name: "pi".into(), os: "linux".into(), fingerprint: "CD34".into() };
+    say(&mut w, Header { joining: Some(joining), ..Default::default() });
+    let Ps::Confirm(c) = next(&name, &mut v) else { panic!() };
+    assert_eq!((c.name.as_str(), c.os.as_str(), c.fingerprint.as_str()), ("pi", "linux", "CD34"));
+    let p = svc.api.procs.lock().unwrap().get(&name).cloned().unwrap();
+    assert!(matches!(&p.slot.lock().unwrap().work, Work::Asking(id) if *id == "ab".repeat(16)));
+    say(&mut w, Header { refused: true, detail: "the user said no".into(), ..Default::default() });
+    let Ps::Failed(f) = next(&name, &mut v) else { panic!() };
+    assert!(f.retry);
+    assert_eq!(f.error.unwrap().details, "the user said no");
+    say(&mut w, Header { done: true, name: "pi".into(), ..Default::default() });
+    let Ps::Done(d) = next(&name, &mut v) else { panic!() };
+    assert_eq!(d.device.unwrap().name, "pi");
+    followed.join().unwrap();
+
+    let (name, mut v, mut w, followed) = open();
+    say(
+        &mut w,
+        Header { error: "the window is closed".into(), details: "closed by the user".into(), ..Default::default() },
+    );
+    let Ps::Failed(f) = next(&name, &mut v) else { panic!() };
+    assert!(!f.retry);
+    let e = f.error.unwrap();
+    assert_eq!((e.message.as_str(), e.details.as_str()), ("the window is closed", "closed by the user"));
+    followed.join().unwrap();
+
+    let (name, mut v, w, followed) = open();
+    drop(w);
+    let Ps::Failed(f) = next(&name, &mut v) else { panic!() };
+    assert_eq!(f.error.unwrap().code, "process/ended");
+    followed.join().unwrap();
+    std::fs::remove_dir_all(&base).unwrap();
+}

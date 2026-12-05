@@ -77,3 +77,35 @@ func TestLift(t *testing.T) {
 		t.Fatalf("ran %q", ran)
 	}
 }
+
+// TestLiftEachSwitch: each refusal's Allow turns on its own switch and
+// keeps the others (docs/apps.md, "Refusals"); a refusal no switch lifts
+// opens the window, and turning remote paste off takes no other switch.
+func TestLiftEachSwitch(t *testing.T) {
+	var ran [][]string
+	old := adminRun
+	adminRun = func(a []string, _ string, _ bool) error {
+		ran = append(ran, a)
+		return nil
+	}
+	defer func() { adminRun = old }()
+	d := &Desk{tr: map[string]string{}, socket: filepath.Join(t.TempDir(), "none.sock")}
+	d.status = &control.Status{Paste: &control.Paste{Enter: true}}
+	d.Lift("paste_off", "refused:paste_off:iPhone")
+	d.Lift("console_off", "refused:console_off:iPhone")
+	d.Lift("too_many", "refused:too_many:iPhone")
+	d.SetPaste(false, true, true)
+	want := [][]string{
+		{"paste-receive", "on", "-enter"},
+		{"paste-receive", "on", "-enter", "-console"},
+		{"paste-receive", "off"},
+	}
+	if len(ran) != len(want) {
+		t.Fatalf("ran %q", ran)
+	}
+	for i := range want {
+		if !slices.Equal(ran[i], want[i]) {
+			t.Fatalf("ran %q, want %q", ran, want)
+		}
+	}
+}

@@ -7,6 +7,7 @@ import (
 	"bufio"
 	"encoding/json"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -162,5 +163,27 @@ func TestReadAppInvite(t *testing.T) {
 	os.WriteFile(path, []byte(`{"invite":"cbb://join#x","expires":60,"done":true,"name":"pi"}`+"\n"), 0o600)
 	if a, ok := readAppInvite(path); !ok || !a.Done || a.Name != "pi" {
 		t.Errorf("%+v, %v", a, ok)
+	}
+}
+
+// TestInviteStateAsCbbWritesIt: before cbb has written a whole line the
+// window shows the invitation running without its code; once the device
+// joined it names the device; an answer to a file that is gone is lost.
+func TestInviteStateAsCbbWritesIt(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "invite.json")
+	os.WriteFile(path, []byte(`{"invite":"cbb://jo`), 0o600)
+	d := &Desk{tr: map[string]string{}, invitePath: path, answersPath: filepath.Join(dir, "gone")}
+	if inv := d.InviteState(); !inv.Running || inv.Image != "" || inv.Text != "" {
+		t.Fatalf("half a line: %+v", inv)
+	}
+	os.WriteFile(path, []byte(`{"invite":"cbb://join#x","expires":60,"done":true,"name":"pi"}`+"\n"), 0o600)
+	inv := d.InviteState()
+	if inv.Joined != "pi" || inv.Text != "cbb://join#x" || inv.Joining != nil {
+		t.Fatalf("joined: %+v", inv)
+	}
+	d.AnswerInvite(true)
+	if _, err := os.Stat(filepath.Join(dir, "gone")); err == nil {
+		t.Error("an answer made the file cbb no longer reads")
 	}
 }

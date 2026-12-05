@@ -5,7 +5,10 @@ package release
 
 import (
 	"bytes"
+	"crypto"
+	"crypto/ecdh"
 	"crypto/ecdsa"
+	"crypto/ed25519"
 	"crypto/elliptic"
 	"crypto/rand"
 	"crypto/x509"
@@ -242,5 +245,48 @@ func TestSerialsAndVersions(t *testing.T) {
 		if IsVersion(v) != ok {
 			t.Errorf("IsVersion(%q) = %v", v, !ok)
 		}
+	}
+}
+
+// TestSignerHalvesRefused: a release key's halves are one P-256 key and
+// one SLH-DSA-SHA2-128s key (docs/cryptography.md): a key of another
+// curve or type, two halves of one algorithm, or a private key that cannot
+// sign is refused, and the signer gives no keys or PEM.
+func TestSignerHalvesRefused(t *testing.T) {
+	p384, err := ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, ed, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, pub := range map[string]crypto.PublicKey{"P-384": p384.Public(), "Ed25519": ed.Public()} {
+		if _, _, err := MarshalPublic(pub); err == nil {
+			t.Errorf("%s: marshalled as a half", name)
+		}
+	}
+	s := newSigner(t)
+	for name, signer := range map[string]Signer{
+		"two P-256 halves": {s.key[0], s.key[0], s.key[1]},
+		"a P-384 half":     {p384, s.key[1]},
+	} {
+		if _, err := signer.Keys("drill", "release"); err == nil {
+			t.Errorf("%s: gave keys", name)
+		}
+		if _, err := PublicPEM(signer, ""); err == nil {
+			t.Errorf("%s: gave PEM", name)
+		}
+	}
+	x, err := ecdh.X25519().GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	der, err := x509.MarshalPKCS8PrivateKey(x)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ParseHalf(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der})); err == nil {
+		t.Error("read an X25519 key, which cannot sign, as a half")
 	}
 }

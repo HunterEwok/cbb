@@ -122,3 +122,16 @@ func TestCommits(t *testing.T) {
 		t.Fatalf("got %v, want the merge's author and committer", bad)
 	}
 }
+
+func TestCheckSigned(t *testing.T) {
+	if bad := checkSigned(""); len(bad) != 0 {
+		t.Errorf("no unverified commit: %v", bad)
+	}
+	if bad := checkSigned("aebe559c06164af5eac5d304b2962013c8ab829b\n"); len(bad) != 0 {
+		t.Errorf("a replaced commit: %v", bad)
+	}
+	bad := checkSigned("880fa214b241cb74a0a8392d55e75e86c23055f4\nabc\n")
+	if len(bad) != 2 || !strings.HasPrefix(bad[0], "880fa214b:") || !strings.Contains(bad[0], "signature") || !strings.HasPrefix(bad[1], "abc:") {
+		t.Errorf("two unverified commits: %v", bad)
+	}
+}

@@ -7,6 +7,8 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
+- `prcheck` fails a pull request with a commit whose signature GitHub did not verify, which
+  main's ruleset would refuse at the merge.
 - A phone offers the main device its admin key as it joins, after one Face ID or fingerprint
   (iPhone, Android), and a member phone offers it on its own connection too, so that the main
   device can make it an admin later without pairing again; after **Remove admin rights** the
@@ -196,6 +198,10 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- The Bluetooth keyboard of `cbb-helper` on Linux no longer stops the helper when it closes after
+  the system bus connection has ended.
+- A remote paste of images or files ends its permission to press keys when the desktop answers,
+  as a paste of text does.
 - iPad: one press of an arrow key moves the chosen device by one, also while the app is busy;
   a held key no longer moves it again.
 - **Admit it as an admin** on the Mac did nothing: the main device now makes the device that

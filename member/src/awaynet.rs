@@ -775,4 +775,46 @@ mod tests {
         let g = Grant { on: true, addrs: vec![fwd_addr()], hub_port: 9000, ..Default::default() };
         assert_eq!(g.to_string(), "the home network and 198.51.100.9, any address on the hub's UDP port 9000");
     }
+
+    /// What status says beside sync away from home on a confined computer
+    /// (docs/reference/cli.md, "cbb global allow"): with it off, what the
+    /// limit still allows; with it on, nothing while the limit fits the
+    /// group's servers, and that it no longer does when they moved.
+    #[test]
+    fn the_status_says_when_the_limit_does_not_fit() {
+        struct Fixed(bool, Grant);
+        impl Limit for Fixed {
+            fn present(&self) -> bool {
+                self.0
+            }
+            fn granted(&self) -> Grant {
+                self.1.clone()
+            }
+            fn set(&self, _: &Grant) -> Result<()> {
+                unreachable!("status changes nothing")
+            }
+            fn restarts(&self) -> bool {
+                false
+            }
+        }
+        let net = |present, g: Grant| Net { limit: Some(Box::new(Fixed(present, g))), elevated: false };
+        let allowed = Grant { on: true, addrs: vec![fwd_addr()], ..Default::default() };
+        let away = Away { allow: vec!["198.51.100.9".into()], ..Default::default() };
+
+        assert_eq!(limit_note(&Net { limit: None, elevated: false }, None), "");
+        assert_eq!(limit_note(&net(false, allowed.clone()), Some(&away)), "", "no unit: nothing is confined");
+        assert_eq!(limit_note(&net(true, Grant::default()), None), "");
+        assert_eq!(
+            limit_note(&net(true, allowed.clone()), None),
+            format!("This computer still lets the service reach the home network and 198.51.100.9: {ALLOW_HINT}.\n")
+        );
+        assert_eq!(limit_note(&net(true, allowed.clone()), Some(&away)), "");
+        let moved = Away { allow: vec!["203.0.113.7".into()], ..Default::default() };
+        assert_eq!(
+            limit_note(&net(true, allowed), Some(&moved)),
+            format!(
+                "This computer lets the service reach the home network and 198.51.100.9, but the group's servers are now the home network and 203.0.113.7: {ALLOW_HINT}.\n"
+            )
+        );
+    }
 }

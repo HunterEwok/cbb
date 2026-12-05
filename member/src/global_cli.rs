@@ -909,4 +909,122 @@ mod tests {
         assert_eq!(utc_date(0), "1970-01-01");
         assert_eq!(utc_date(1_793_404_800_000), "2026-10-31");
     }
+
+    /// The admin's hub commands of docs/reference/cli.md send the service
+    /// what they name: hub -on DEVICE with its addresses (and only
+    /// those), hub off -on DEVICE with -yes, hub allow on|off, move DEVICE,
+    /// and relay off; a wrong mix of flags is refused before anything.
+    #[cfg(unix)]
+    #[test]
+    fn the_hub_commands_ask_the_service_what_they_name() {
+        use crate::control;
+        use std::sync::{Arc, Mutex};
+        let sent: Arc<Mutex<Vec<Header>>> = Arc::default();
+        let seen = sent.clone();
+        let g = crate::tests::fake_service("global-hub", move |m| {
+            seen.lock().unwrap().push(m.header.clone());
+            let status =
+                (m.header.op == "hub_allow").then(|| Status { hub_allow: m.header.name == "on", ..Default::default() });
+            vec![control::reply(Header { status, ..Default::default() }, Vec::new())]
+        });
+        let take = || std::mem::take(&mut *sent.lock().unwrap());
+
+        global(&g, &strings(&["hub", "-on", "mac", "-forward-only", "192.0.2.7:8443"])).unwrap();
+        let h = take().pop().unwrap();
+        assert_eq!((h.op.as_str(), h.name.as_str(), h.device.as_str()), ("away", "hub", "mac"));
+        assert_eq!((h.addrs, h.forward_only, h.forwarder), (strings(&["192.0.2.7:8443"]), true, String::new()));
+
+        global(&g, &strings(&["hub", "off", "-on", "mac", "-yes"])).unwrap();
+        let h = take().pop().unwrap();
+        assert_eq!((h.name.as_str(), h.device.as_str(), h.force), ("hub-off", "mac", true));
+
+        for (args, want) in
+            [(&["hub", "allow", "on"][..], "on"), (&["hub", "allow", "off"], "off"), (&["hub", "allow"], "")]
+        {
+            global(&g, &strings(args)).unwrap();
+            let h = take().pop().unwrap();
+            assert_eq!((h.op.as_str(), h.name.as_str()), ("hub_allow", want));
+        }
+
+        global(&g, &strings(&["move", "pi", "192.0.2.8:8443"])).unwrap();
+        let h = take().pop().unwrap();
+        assert_eq!((h.name.as_str(), h.device.as_str(), h.addrs.clone()), ("move", "pi", strings(&["192.0.2.8:8443"])));
+
+        global(&g, &strings(&["relay", "off"])).unwrap();
+        let h = take().pop().unwrap();
+        assert_eq!((h.name.as_str(), h.relay.as_str()), ("relay", "off"));
+
+        for args in [
+            // (A mix that is wrong in its own words ends cbb at once, as
+            // the Go cbb's did, and is not tried here.)
+            &["hub", "-port", "many"][..],
+            &["hub", "-on"],
+            &["hub", "-keep=maybe"],
+            &["hub", "allow", "maybe"],
+            &["hub", "allow", "on", "off"],
+            &["hub", "off", "stray"],
+            &["move"],
+            &["move", "-forwarder"],
+            &["allow", "stray"],
+            &["on", "stray"],
+            &["sideways"],
+        ] {
+            let e = global(&g, &strings(args)).unwrap_err();
+            assert!(crate::cli::is_usage(&e), "{args:?}: {e}");
+        }
+        assert!(take().is_empty(), "a refused command asks the service nothing");
+        std::fs::remove_dir_all(&g.state).unwrap();
+    }
+
+    /// cbb global allow (docs/reference/cli.md): on a computer with no
+    /// limit outside the program nothing changes; a limit that already lets
+    /// the service reach the group's servers stays; another one changes
+    /// only as root, to what the service's state asks for, and when that
+    /// restarts the service the command waits until it answers.
+    #[cfg(unix)]
+    #[test]
+    fn allow_lets_the_service_reach_what_its_state_asks_for() {
+        use std::cell::RefCell;
+        use std::rc::Rc;
+        struct Fake {
+            have: Rc<RefCell<Grant>>,
+            set: Rc<RefCell<Vec<Grant>>>,
+        }
+        impl awaynet::Limit for Fake {
+            fn present(&self) -> bool {
+                true
+            }
+            fn granted(&self) -> Grant {
+                self.have.borrow().clone()
+            }
+            fn set(&self, g: &Grant) -> Result<()> {
+                self.set.borrow_mut().push(g.clone());
+                *self.have.borrow_mut() = g.clone();
+                Ok(())
+            }
+            fn restarts(&self) -> bool {
+                true
+            }
+        }
+        let g = crate::tests::fake_service("global-allow", |_| {
+            let away = Away { allow: vec!["198.51.100.9".into()], ..Default::default() };
+            let status = Status { group: "g".into(), away: Some(away), ..Default::default() };
+            vec![crate::control::reply(Header { status: Some(status), ..Default::default() }, Vec::new())]
+        });
+        allow(&g, &Net { limit: None, elevated: false }).unwrap();
+
+        let have = Rc::new(RefCell::new(Grant::default()));
+        let set = Rc::new(RefCell::new(Vec::new()));
+        let net = |elevated| Net { limit: Some(Box::new(Fake { have: have.clone(), set: set.clone() })), elevated };
+        let e = allow(&g, &net(false)).unwrap_err();
+        assert_eq!(e.message(), awaynet::NEED_ROOT);
+        assert!(set.borrow().is_empty(), "nothing changes without root");
+        allow(&g, &net(true)).unwrap();
+        let want = Grant { on: true, addrs: vec!["198.51.100.9".parse().unwrap()], ..Default::default() };
+        assert_eq!(set.borrow().len(), 1);
+        assert!(set.borrow()[0].same(&want), "{}", set.borrow()[0]);
+        allow(&g, &net(false)).unwrap();
+        assert_eq!(set.borrow().len(), 1, "a limit that fits stays, and needs no root");
+        std::fs::remove_dir_all(&g.state).unwrap();
+    }
 }

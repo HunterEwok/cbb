@@ -366,6 +366,80 @@ fn the_root_takes_admin_rights_back() {
     assert!(make_admin(&mut set, &*root, "laptop", &admin.public(), T + 8).is_err(), "the same key never again");
 }
 
+/// The root records what a device's attestation proves (docs/protocol.md,
+/// section 17; docs/format.md: `proof` only with `store` 4, proven): a
+/// key that is not the record's, the root's own device, a record that
+/// says it already, and a signer that is not the root change nothing; a
+/// revoked proof takes proven back to hardware only.
+#[test]
+fn the_root_records_what_an_attestation_proves() {
+    use body::{STORE_HARDWARE, STORE_PROVEN};
+    let (o, mut set) = group("proven");
+    let root = o.root.clone().unwrap();
+    let st = set.state();
+    let laptop = find(&st, "laptop").unwrap().clone();
+    let desk = find(&st, "desk").unwrap().clone();
+    let (id, key) = (laptop.id, laptop.key.hash());
+    let tpm = Shown::Store { store: STORE_PROVEN, proof: 3 };
+
+    let dir = temp("proven-other");
+    let other = own(&dir).make(&dir, Which::Admin).unwrap();
+    assert!(record_proven(&mut set, &*other, &id, &key, tpm, T + 2).unwrap().is_none(), "not the root");
+    assert!(record_proven(&mut set, &*root, &id, &desk.key.hash(), tpm, T + 2).unwrap().is_none(), "another key");
+    assert!(record_proven(&mut set, &*root, &desk.id, &desk.key.hash(), tpm, T + 2).unwrap().is_none(), "the root's");
+    let nobody = DeviceId([9; 16]);
+    assert!(record_proven(&mut set, &*root, &nobody, &key, tpm, T + 2).unwrap().is_none(), "no such device");
+    assert!(record_proven(&mut set, &*root, &id, &key, Shown::NotProven, T + 2).unwrap().is_none(), "never proven");
+
+    let (d, store, proof) = record_proven(&mut set, &*root, &id, &key, tpm, T + 3).unwrap().unwrap();
+    assert_eq!((d.name.as_str(), store, proof), ("laptop", STORE_PROVEN, 3));
+    let now = set.state().device(&id).unwrap().clone();
+    assert_eq!((now.store, now.proof), (STORE_PROVEN, 3));
+    assert!(record_proven(&mut set, &*root, &id, &key, tpm, T + 4).unwrap().is_none(), "said already");
+
+    // Hardware carries no proof, whatever the evidence named.
+    let hw = Shown::Store { store: STORE_HARDWARE, proof: 1 };
+    record_proven(&mut set, &*root, &id, &key, hw, T + 5).unwrap().unwrap();
+    assert_eq!((set.state().device(&id).unwrap().store, set.state().device(&id).unwrap().proof), (STORE_HARDWARE, 0));
+    record_proven(&mut set, &*root, &id, &key, tpm, T + 6).unwrap().unwrap();
+    let (_, store, proof) = record_proven(&mut set, &*root, &id, &key, Shown::NotProven, T + 7).unwrap().unwrap();
+    assert_eq!((store, proof), (STORE_HARDWARE, 0));
+    assert_eq!(set.state().device(&id).unwrap().name, "laptop", "the rest stays");
+}
+
+/// What freezing refuses (docs/protocol.md, section 10): the root's own
+/// device, a device frozen already or not frozen; an admin freezes only
+/// another device's admin key, never a plain member, and only the root (or
+/// an admin with the powers to thaw and remove admins) thaws.
+#[test]
+fn freezing_refuses_what_its_rules_do_not_allow() {
+    let (o, mut set) = group("freeze-rules");
+    let root = o.root.clone().unwrap();
+    let e = freeze(&mut set, &*root, "desk", true, T + 2).unwrap_err();
+    assert!(e.message().contains("holds the group's root, which nobody freezes"), "{}", e.message());
+    let e = freeze(&mut set, &*root, "laptop", false, T + 2).unwrap_err();
+    assert!(e.message().contains("laptop is not frozen"), "{}", e.message());
+
+    let dir = temp("freeze-rules-admin");
+    let admin = own(&dir).make(&dir, Which::Admin).unwrap();
+    make_admin(&mut set, &*root, "laptop", &admin.public(), T + 3).unwrap();
+    let e = freeze(&mut set, &*admin, "old laptop", true, T + 4).unwrap_err();
+    assert!(e.message().contains("old laptop is no admin, and an admin freezes only admins"), "{}", e.message());
+
+    let dir = temp("freeze-rules-other");
+    let other = own(&dir).make(&dir, Which::Admin).unwrap();
+    make_admin(&mut set, &*root, "old laptop", &other.public(), T + 5).unwrap();
+    let (d, _) = freeze(&mut set, &*admin, "old laptop", true, T + 6).unwrap();
+    let st = set.state();
+    assert!(st.device(&d.id).unwrap().frozen);
+    let e = freeze(&mut set, &*admin, "old laptop", true, T + 7).unwrap_err();
+    assert!(e.message().contains("old laptop is frozen already"), "{}", e.message());
+    let e = freeze(&mut set, &*admin, "old laptop", false, T + 7).unwrap_err();
+    assert!(e.message().contains("only the group's root unfreezes old laptop"), "{}", e.message());
+    freeze(&mut set, &*root, "old laptop", false, T + 8).unwrap();
+    assert!(!set.state().device(&d.id).unwrap().frozen);
+}
+
 /// A computer whose admin key the root took back keeps the cap hub but not
 /// the right: the root names it among the hubs as it makes it one, and an
 /// admin's or a device the records let serve already gets nothing written.

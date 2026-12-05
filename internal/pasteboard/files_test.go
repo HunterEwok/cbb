@@ -52,3 +52,15 @@ func TestFiles(t *testing.T) {
 		t.Errorf("Read after a text = %+v, %v, %v", it, ok, err)
 	}
 }
+
+// TestFilesRefused: no files, or a path with a NUL, which no file system
+// holds and which would end the list early, are refused.
+func TestFilesRefused(t *testing.T) {
+	b := private(t)
+	if _, err := b.WriteFiles(nil); err == nil {
+		t.Error("wrote no files")
+	}
+	if _, err := b.WriteFiles([]string{filepath.Join(t.TempDir(), "a\x00b")}); err == nil {
+		t.Error("wrote a path with a NUL")
+	}
+}

@@ -351,3 +351,143 @@ func TestPairingAsksTheUser(t *testing.T) {
 		t.Fatalf("hosts kept: %v", kept)
 	}
 }
+
+// TestCloseAfterTheBusWentAway closes a keyboard whose system bus
+// connection has already ended, as when the bus restarts under the
+// service: Close gives up on BlueZ quietly instead of failing.
+func TestCloseAfterTheBusWentAway(t *testing.T) {
+	f := bluetest.Start(t)
+	conn := f.Connect(t)
+	k, err := Open(conn, "deck", "", t.Logf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := conn.Close(); err != nil {
+		t.Fatal(err)
+	}
+	k.Close()
+}
+
+// TestGATTAsAHostSeesIt reads and writes the keyboard's characteristics as
+// a host does through BlueZ, against the HID over GATT profile and the HID
+// service (HIDS 1.0): the HID Information is HID 1.11, no country, normally
+// connectable; the Protocol Mode starts at the report protocol (1) and
+// takes the boot one (0); input reports take no writes; the battery is
+// full; the Advertisement and Agent take BlueZ's Release.
+func TestGATTAsAHostSeesIt(t *testing.T) {
+	f := bluetest.Start(t)
+	k, err := Open(f.Connect(t), "deck", "", t.Logf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer k.Close()
+	read := func(p dbus.ObjectPath) []byte {
+		t.Helper()
+		var v []byte
+		if err := f.Keyboard(p).Call(charIface+".ReadValue", 0, map[string]dbus.Variant{}).Store(&v); err != nil {
+			t.Fatalf("reading %s: %v", p, err)
+		}
+		return v
+	}
+	write := func(p dbus.ObjectPath, v []byte) error {
+		return f.Keyboard(p).Call(charIface+".WriteValue", 0, v, map[string]dbus.Variant{}).Err
+	}
+	hid := dbus.ObjectPath(root + "/hid")
+	if v := read(hid + "/info"); !slices.Equal(v, []byte{0x11, 0x01, 0x00, 0x02}) {
+		t.Errorf("HID Information: %x", v)
+	}
+	if v := read(root + "/battery/level"); !slices.Equal(v, []byte{100}) {
+		t.Errorf("battery level: %v", v)
+	}
+	if v := read(hid + "/protocol"); !slices.Equal(v, []byte{1}) {
+		t.Errorf("protocol mode at the start: %v", v)
+	}
+	if err := write(hid+"/protocol", []byte{0}); err != nil {
+		t.Fatal(err)
+	}
+	if v := read(hid + "/protocol"); !slices.Equal(v, []byte{0}) {
+		t.Errorf("protocol mode after the host chose the boot one: %v", v)
+	}
+	if err := write(hid+"/control", []byte{0}); err != nil {
+		t.Errorf("HID Control Point, suspend: %v", err)
+	}
+	if err := write(hid+"/report", []byte{1}); err == nil {
+		t.Error("the input report took a write")
+	}
+	if err := write(hid+"/boot_input", []byte{1}); err == nil {
+		t.Error("the boot input report took a write")
+	}
+	var desc []byte
+	if err := f.Keyboard(hid+"/report/ref").Call(descIface+".ReadValue", 0, map[string]dbus.Variant{}).Store(&desc); err != nil || !slices.Equal(desc, []byte{0, 1}) {
+		t.Errorf("the input report's reference: %x %v", desc, err)
+	}
+	for _, c := range []struct {
+		path   dbus.ObjectPath
+		method string
+	}{{root + "/advertisement", advIface + ".Release"}, {root + "/agent", agentIface + ".Release"}} {
+		if err := f.Keyboard(c.path).Call(c.method, 0).Err; err != nil {
+			t.Errorf("%s: %v", c.method, err)
+		}
+	}
+}
+
+// TestAgentWithoutDisplay: the keyboard pairs with no input and no output
+// (it registers NoInputNoOutput), so BlueZ asking it for a PIN or a
+// passkey is refused, and showing one is taken and ignored.
+func TestAgentWithoutDisplay(t *testing.T) {
+	f := bluetest.Start(t)
+	k, err := Open(f.Connect(t), "deck", "", t.Logf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer k.Close()
+	if err := k.Visible(time.Minute); err != nil {
+		t.Fatal(err)
+	}
+	ag := f.Keyboard(root + "/agent")
+	dev := dbus.ObjectPath("/org/bluez/hci0/dev_AA")
+	if err := ag.Call(agentIface+".RequestPinCode", 0, dev).Err; err == nil {
+		t.Error("a PIN was given")
+	}
+	if err := ag.Call(agentIface+".RequestPasskey", 0, dev).Err; err == nil {
+		t.Error("a passkey was given")
+	}
+	if err := ag.Call(agentIface+".DisplayPinCode", 0, dev, "0000").Err; err != nil {
+		t.Errorf("DisplayPinCode: %v", err)
+	}
+	if err := ag.Call(agentIface+".DisplayPasskey", 0, dev, uint32(123456), uint16(0)).Err; err != nil {
+		t.Errorf("DisplayPasskey: %v", err)
+	}
+}
+
+// TestPairingCancelled: BlueZ cancelling a pairing the user is asked about
+// ends it as a no.
+func TestPairingCancelled(t *testing.T) {
+	f := bluetest.Start(t)
+	k, err := Open(f.Connect(t), "deck", t.TempDir(), t.Logf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer k.Close()
+	asked := make(chan Host, 1)
+	k.mu.Lock()
+	k.asked = func(h Host) { asked <- h }
+	k.mu.Unlock()
+	tv := dbus.ObjectPath("/org/bluez/hci0/dev_AA")
+	f.AddDevice(tv, "TV", "AA:BB:CC:DD:EE:01", false)
+	if err := k.Visible(time.Minute); err != nil {
+		t.Fatal(err)
+	}
+	ag := f.Keyboard(root + "/agent")
+	call := ag.Go(agentIface+".RequestConfirmation", 0, nil, tv, uint32(1))
+	<-asked
+	if err := ag.Call(agentIface+".Cancel", 0).Err; err != nil {
+		t.Fatal(err)
+	}
+	if err := (<-call.Done).Err; err == nil {
+		t.Error("a cancelled pairing went through")
+	}
+	if f.Trusted(tv) {
+		t.Error("a cancelled device is trusted")
+	}
+}

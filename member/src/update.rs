@@ -1161,6 +1161,37 @@ mod tests {
         d
     }
 
+    /// The tests' attestation roots (CBB_TEST_ATTEST_ROOTS) are the PUBLIC
+    /// KEY blocks of a PEM file closed to others' writing, as the release
+    /// roots: each block's DER; a file with none, a block that is not
+    /// base64, or a file others may change, is refused.
+    #[cfg(all(feature = "tunnel", unix))]
+    #[test]
+    fn public_keys_of_a_pem_file() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tmp("public-keys");
+        let write = |name: &str, text: &str, mode: u32| {
+            let p = dir.join(name);
+            fs::write(&p, text).unwrap();
+            fs::set_permissions(&p, fs::Permissions::from_mode(mode)).unwrap();
+            p
+        };
+        let two = write(
+            "two.pem",
+            "a note\n-----BEGIN PUBLIC KEY-----\nAQID\nBA==\n-----END PUBLIC KEY-----\n-----BEGIN PUBLIC KEY-----\nBQY=\n-----END PUBLIC KEY-----\n",
+            0o600,
+        );
+        assert_eq!(read_public_keys(&two).unwrap(), vec![vec![1, 2, 3, 4], vec![5, 6]]);
+        let none = write("none.pem", "-----BEGIN CERTIFICATE-----\nAQID\n-----END CERTIFICATE-----\n", 0o600);
+        assert!(read_public_keys(&none).unwrap_err().message().contains("holds no PUBLIC KEY"));
+        let broken = write("broken.pem", "-----BEGIN PUBLIC KEY-----\n*\n-----END PUBLIC KEY-----\n", 0o600);
+        assert!(read_public_keys(&broken).is_err());
+        let open = write("open.pem", &fs::read_to_string(&two).unwrap(), 0o666);
+        assert!(read_public_keys(&open).unwrap_err().message().contains("another user"));
+        assert!(read_public_keys(&dir.join("missing.pem")).is_err());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
     /// The service in the tests: it holds the release in dir and its
     /// archive, and notes what cbb update hands it.
     struct FakeGroup {
@@ -1265,6 +1296,52 @@ mod tests {
         assert!(msg.contains("0.6.0 is back"), "{msg}");
         assert_eq!((installs, running.as_str()), (vec!["0.6.1".to_string(), "0.6.0".to_string()], "0.6.0"));
         assert_eq!((st.failed.clone(), st.available.as_str()), (vec!["0.6.1".to_string()], ""));
+    }
+
+    /// A release that does not start is put back; when putting the old one
+    /// back fails, or the old one's service does not answer either, the
+    /// error says so, and automatic updates skip the release.
+    #[test]
+    fn a_rollback_that_fails_says_so() {
+        for (case, fail_back, old_answers, want) in [
+            ("back-fails", true, true, "putting 0.6.0 back failed too: no disk"),
+            ("old-silent", false, false, "0.6.0 is back, but its service does not answer either"),
+        ] {
+            let dir = tmp(case);
+            publish(&dir, "0.6.1", 1, None);
+            let program = dir.join("bin/cbb");
+            fs::create_dir_all(program.parent().unwrap()).unwrap();
+            fs::write(&program, "cbb 0.6.0").unwrap();
+            let installs = RefCell::new(Vec::<String>::new());
+            let install = |_: &Path, bin: &Path| -> Result<()> {
+                let v = fs::read_to_string(bin).unwrap().trim_start_matches("cbb ").to_string();
+                installs.borrow_mut().push(v.clone());
+                if v == "0.6.0" && fail_back { Err(Error::msg("no disk")) } else { Ok(()) }
+            };
+            let healthy = |v: &str, _: Duration| -> Result<()> {
+                if v == "0.6.0" && old_answers { Ok(()) } else { Err(Error::msg("silent")) }
+            };
+            let u = Updater {
+                work: dir.join("work"),
+                roots: key(1).root("root-1"),
+                sources: vec![Source::Dir(dir.clone())],
+                installed: "0.6.0".into(),
+                archive: ARCHIVE.into(),
+                programs: vec![program],
+                now_ms: NOW,
+                install: &install,
+                healthy: &healthy,
+                log: &|_| {},
+                group: None,
+            };
+            let mut st = State { available: "0.6.1".into(), ..State::default() };
+            let f = u.check(&st).unwrap();
+            let msg = u.apply(f.source, &mut st, &f.release).unwrap_err().for_user();
+            assert!(msg.contains("the service did not report 0.6.1"), "{case}: {msg}");
+            assert!(msg.contains(want), "{case}: {msg}");
+            assert_eq!(*installs.borrow(), ["0.6.1", "0.6.0"], "{case}");
+            assert_eq!((st.failed.clone(), st.available.as_str()), (vec!["0.6.1".to_string()], ""), "{case}");
+        }
     }
 
     #[test]

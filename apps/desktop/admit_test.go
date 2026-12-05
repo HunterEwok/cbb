@@ -96,3 +96,22 @@ func TestOpenWindow(t *testing.T) {
 		t.Errorf("a join said %q", d.message)
 	}
 }
+
+// TestReadAppWindow: a line cbb has not finished, or one without its six
+// digits, is not the pairing window yet.
+func TestReadAppWindow(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "window.json")
+	if _, ok := readAppWindow(path); ok {
+		t.Error("a missing file read")
+	}
+	for _, text := range []string{"", "\n", `{"code":"123`, `{"code":"12345"}`, `{"qr":"cbb://pair"}`} {
+		os.WriteFile(path, []byte(text), 0o600)
+		if _, ok := readAppWindow(path); ok {
+			t.Errorf("%q read", text)
+		}
+	}
+	os.WriteFile(path, []byte(`{"code":"123456","qr":"cbb://pair#x","expires":120}`+"\n"), 0o600)
+	if a, ok := readAppWindow(path); !ok || a.Code != "123456" || a.Expires != 120 {
+		t.Errorf("%+v, %v", a, ok)
+	}
+}

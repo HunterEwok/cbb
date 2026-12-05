@@ -58,6 +58,16 @@ class EngineTest {
         }
     }
 
+    /** An error answer says its code and message, and its details when it has them. */
+    @Test
+    fun aFailureSaysItsCodeMessageAndDetails() {
+        val bare = Engine.Failure(cbb.api.v1.Error(code = "core/refused", message = "No."))
+        assertEquals("engine: core/refused: No.", bare.toString())
+        assertEquals("core/refused", bare.code)
+        val full = Engine.Failure(cbb.api.v1.Error(code = "core/refused", message = "No.", details = "the key is frozen"))
+        assertEquals("engine: core/refused: No.: the key is frozen", full.toString())
+    }
+
     @Test
     fun theToolsEngineHasNoGroupAndMakesPushKeys() {
         val hello = Tools.engine.call(Request(engine_hello = EngineHello())).engine_hello!!

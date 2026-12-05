@@ -277,4 +277,75 @@ mod tests {
         assert_eq!(run(&["stray"]).0, 2);
         let _ = std::fs::remove_dir_all(&dir);
     }
+
+    /// A PEM block of der.
+    fn pem(t: &str, der: &[u8]) -> String {
+        use base64::Engine as _;
+        format!("-----BEGIN {t}-----\n{}\n-----END {t}-----\n", base64::engine::general_purpose::STANDARD.encode(der))
+    }
+
+    /// The platforms' files are read before the service starts: the CA
+    /// roots its TLS to Apple, Google and the push servers trusts, which
+    /// must hold a certificate, and a VAPID key with a contact of https or
+    /// mailto (the usage). With them all it serves until it is stopped,
+    /// and then exits 0.
+    #[test]
+    fn the_platforms_files_are_read_before_it_starts() {
+        let dir = std::env::temp_dir().join(format!("cbb-push-files-{}", cbb_core::certs::random_id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let p = |n: &str| dir.join(n).to_string_lossy().into_owned();
+        let k = Keys::new().unwrap();
+        std::fs::write(dir.join("apns.p8"), pem("PRIVATE KEY", &k.key)).unwrap();
+        std::fs::write(dir.join("vapid.pem"), pem("PRIVATE KEY", &k.key)).unwrap();
+        std::fs::write(dir.join("roots.pem"), pem("CERTIFICATE", &k.cert)).unwrap();
+        std::fs::write(dir.join("empty.pem"), "").unwrap();
+        std::fs::write(dir.join("bad.pem"), "not a key").unwrap();
+        let (key, apns, vapid, roots) = (p("push.pem"), p("apns.p8"), p("vapid.pem"), p("roots.pem"));
+        let base = ["-key", &key, "-apns-team", "ABCDE12345", "-apns-key", &apns, "-apns-key-id", "KEY0000001"];
+        let with = |more: &[&str]| -> (i32, String) {
+            let mut args = base.to_vec();
+            args.extend_from_slice(more);
+            let (code, _, err) = run(&args);
+            (code, err)
+        };
+
+        let (code, err) = with(&["-roots", &p("none.pem")]);
+        assert!(code == 1 && err.contains("cannot read"), "{code} {err}");
+        let (code, err) = with(&["-roots", &p("empty.pem")]);
+        assert!(code == 1 && err.contains("has no CA certificates"), "{code} {err}");
+        let (code, err) = with(&["-roots", &roots, "-vapid-key", &p("bad.pem")]);
+        assert!(code == 1 && err.contains("VAPID"), "{code} {err}");
+        let (code, err) = with(&["-roots", &roots, "-vapid-key", &vapid, "-vapid-contact", "http://x.example"]);
+        assert_eq!(code, 1, "{err}");
+        let (code, err) = with(&["-roots", &roots, "-vapid-key", &p("none.pem")]);
+        assert!(code == 1 && err.contains("cannot read"), "{code} {err}");
+        let (code, err) = with(&["-roots", &roots, "-fcm-account", &p("none.json")]);
+        assert!(code == 1 && err.contains("cannot read"), "{code} {err}");
+        let (code, err) = with(&["-roots", &roots, "-listen", "nowhere"]);
+        assert_eq!(code, 1, "{err}");
+        let (code, err) =
+            with(&["-roots", &roots, "-apns-sandbox-key", &p("none.p8"), "-apns-sandbox-key-id", "KEY0000002"]);
+        assert!(code == 1 && err.contains("cannot read"), "{code} {err}");
+
+        // Stopped as it starts: it writes its bindings and exits 0.
+        STOP.store(true, Ordering::SeqCst);
+        let state = p("push.state");
+        let (code, err) = with(&[
+            "-roots",
+            &roots,
+            "-vapid-key",
+            &vapid,
+            "-vapid-contact",
+            "mailto:ops@example.org",
+            "-listen",
+            "127.0.0.1:0",
+            "-state",
+            &state,
+            "-new-state",
+        ]);
+        STOP.store(false, Ordering::SeqCst);
+        assert_eq!(code, 0, "{err}");
+        assert!(std::path::Path::new(&state).exists(), "the bindings are written");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

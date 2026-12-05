@@ -347,4 +347,49 @@ mod tests {
         assert_eq!(r.version(now).as_deref(), Some("0.6.0"));
         let _ = std::fs::remove_dir_all(&dir);
     }
+
+    /// An archive is kept only whole, of the size the signed release lists
+    /// and with its hash, and served by ranges once held whole; a release
+    /// kept in the folder is held again when the member opens it, and one
+    /// that does not decode is dropped, and said.
+    #[test]
+    fn an_archive_is_kept_whole_and_served_by_ranges() {
+        let dir = std::env::temp_dir().join(format!("cbb-releases-keep-{}", std::process::id()));
+        let (r, now) = held_vector(&dir);
+        let a = r.files(now).into_iter().find(|a| a.name == "cbb_0.6.0_linux_amd64.tar.gz").unwrap();
+        let size = usize::try_from(a.size).unwrap();
+        let tmp = dir.join("download");
+        let err = |sha: &str| r.keep_file(sha, &tmp, now).unwrap_err().to_string();
+
+        std::fs::write(&tmp, b"short").unwrap();
+        assert!(err(&"00".repeat(32)).contains("lists no such file"));
+        assert!(err(&a.sha256).contains("not as said"));
+        std::fs::write(&tmp, vec![7u8; size]).unwrap();
+        assert!(err(&a.sha256).contains("does not match"));
+        assert!(tmp.exists() && r.held(&a.sha256, now).is_none(), "a refused archive is not kept");
+
+        // Held whole (its bytes written as kept): served by ranges.
+        r.files_dir().unwrap();
+        let body: Vec<u8> = (0..size).map(|i| (i % 251) as u8).collect();
+        std::fs::write(r.path_of(&a.sha256), &body).unwrap();
+        let sum: Vec<u8> =
+            (0..a.sha256.len()).step_by(2).map(|i| u8::from_str_radix(&a.sha256[i..i + 2], 16).unwrap()).collect();
+        assert_eq!(r.read(&sum, 0, 4, now).unwrap(), body[..4]);
+        assert_eq!(r.read(&sum, a.size as u64 - 2, 10, now).unwrap(), body[size - 2..], "cut at the end");
+        assert_eq!(r.read(&sum, a.size as u64, 10, now).unwrap(), Vec::<u8>::new());
+        assert_eq!(r.read(&[0u8; 32], 0, 4, now), None, "not held");
+        assert_eq!(r.read(&sum, 0, 4, i64::MAX), None, "an expired release");
+
+        // Opened again from its folder.
+        let lines = std::sync::Mutex::new(Vec::<String>::new());
+        let roots = r.roots.clone();
+        let again = Releases::open(&dir, roots.clone(), now, &|l| lines.lock().unwrap().push(l.into()));
+        assert_eq!(again.version(now).as_deref(), Some("0.6.0"));
+        assert!(lines.lock().unwrap().is_empty());
+        std::fs::write(dir.join(FILE), b"{").unwrap();
+        let dropped = Releases::open(&dir, roots, now, &|l| lines.lock().unwrap().push(l.into()));
+        assert_eq!(dropped.version(now), None);
+        assert!(lines.lock().unwrap().iter().any(|l| l.contains("does not decode")), "{:?}", lines.lock().unwrap());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

@@ -94,14 +94,27 @@ func (k *Keyboard) watchDisconnects() {
 		return
 	}
 	ch := make(chan *dbus.Signal, 8)
+	done := make(chan struct{})
 	k.conn.Signal(ch)
+	// The library closes ch itself when the connection closes, so only
+	// done ends the loop here: closing ch again would panic.
 	k.stopWatch = func() {
 		k.conn.RemoveSignal(ch)
 		_ = k.conn.RemoveMatchSignal(match...)
-		close(ch)
+		close(done)
 	}
 	go func() {
-		for sig := range ch {
+		for {
+			var sig *dbus.Signal
+			select {
+			case <-done:
+				return
+			case s, ok := <-ch:
+				if !ok {
+					return
+				}
+				sig = s
+			}
 			if sig.Name != deviceIface+".Disconnected" || len(sig.Body) == 0 {
 				continue
 			}

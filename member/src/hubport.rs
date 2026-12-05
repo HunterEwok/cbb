@@ -363,4 +363,82 @@ mod tests {
         sync(&fw, true, Some(&hub(8764)), "yes", &mut out, &mut || panic!("asked"));
         assert!(String::from_utf8(out).unwrap().contains("No firewall rule was added."));
     }
+
+    /// A port cbb opened that the device no longer needs: closed as root,
+    /// named with what closes it otherwise, and a close that fails says so.
+    /// A firewall that filters nothing gets no rule; asked without root, only
+    /// who may add it is said; no answer is a No.
+    #[test]
+    fn a_port_no_longer_needed_and_who_may_open_one() {
+        struct Fw {
+            opened: RefCell<i64>,
+            active: bool,
+            close_fails: bool,
+        }
+        impl Firewall for Fw {
+            fn name(&self) -> &'static str {
+                "the firewall"
+            }
+            fn active(&self) -> bool {
+                self.active
+            }
+            fn opened(&self) -> i64 {
+                *self.opened.borrow()
+            }
+            fn open(&self, port: i64) -> Result<()> {
+                *self.opened.borrow_mut() = port;
+                Ok(())
+            }
+            fn close(&self) -> Result<()> {
+                if self.close_fails {
+                    return Err(Error::msg("denied"));
+                }
+                *self.opened.borrow_mut() = 0;
+                Ok(())
+            }
+            fn commands(&self, _: i64) -> Vec<String> {
+                Vec::new()
+            }
+        }
+        let fw = |opened, active, close_fails| Fw { opened: RefCell::new(opened), active, close_fails };
+        let run = |fw: &Fw, elevated, a: Option<&Away>, mode: &str, answer: Option<&str>| {
+            let mut out = Vec::new();
+            let answer = answer.map(str::to_string);
+            sync(fw, elevated, a, mode, &mut out, &mut || answer.clone());
+            String::from_utf8(out).unwrap()
+        };
+
+        let f = fw(9000, true, false);
+        let text = run(&f, false, None, "ask", None);
+        assert_eq!(
+            text,
+            format!(
+                "The firewall still lets the internet reach UDP port 9000, which this device no longer needs; {}, or run cbb global again as {}.\n",
+                close_hint(),
+                admin_name()
+            )
+        );
+        assert_eq!(f.opened(), 9000, "only root closes it");
+        assert_eq!(run(&f, true, None, "ask", None), "");
+        assert_eq!(f.opened(), 0);
+        let f = fw(9000, true, true);
+        assert_eq!(run(&f, true, None, "ask", None), "Closing UDP port 9000 in the firewall failed: denied\n");
+
+        // A firewall that filters nothing needs no rule.
+        let f = fw(0, false, false);
+        assert_eq!(run(&f, true, Some(&hub(9000)), "yes", None), "");
+        assert_eq!(f.opened(), 0);
+
+        let f = fw(0, true, false);
+        let text = run(&f, false, Some(&hub(9000)), "ask", None);
+        assert!(text.contains(&format!("Only {} can add it.\n", admin_name())), "{text}");
+        assert!(!text.contains("Add this rule now?") && !text.contains("To add it by hand"), "{text}");
+        let text = run(&f, true, Some(&hub(9000)), "ask", None);
+        assert!(text.contains("\nNo answer; taken as No.\n") && text.contains("No firewall rule was added."), "{text}");
+        assert_eq!(f.opened(), 0);
+        let text = run(&f, true, Some(&hub(9000)), "yes", None);
+        assert!(text.contains("Added the rule above (-firewall yes).\n"), "{text}");
+        assert!(text.ends_with("A router in front of this device must forward UDP 9000 to it as well.\n"), "{text}");
+        assert_eq!(f.opened(), 9000);
+    }
 }

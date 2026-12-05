@@ -462,4 +462,12 @@ mod tests {
         rs.sweep(now + Duration::from_secs(3600));
         assert_eq!(rs.payers(), 0, "an hour later payers are kept");
     }
+
+    /// The levels' names, as the relay's log says them.
+    #[test]
+    fn the_levels_say_their_names() {
+        let names: Vec<String> = LEVELS.iter().map(ToString::to_string).collect();
+        assert_eq!(names, ["address", "network", "wide network", "provider"]);
+        assert_eq!(Level::All.to_string(), "all sources");
+    }
 }

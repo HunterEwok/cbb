@@ -93,6 +93,8 @@ func TestWindow(t *testing.T) {
 	t.Run("add", w.add)
 	t.Run("join", w.joinGroup)
 	t.Run("notices", w.notices)
+	t.Run("why", w.why)
+	t.Run("invite", w.invite)
 	t.Run("dangerous screens", w.dangerous)
 }
 

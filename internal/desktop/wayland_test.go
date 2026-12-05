@@ -84,6 +84,10 @@ func TestWayland(t *testing.T) {
 	if types := paste("--list-types"); !strings.Contains(types, "x-kde-passwordManagerHint") {
 		t.Errorf("a secret offered only:\n%s", types)
 	}
+	// The hint's value is "secret", as KDE's clipboard reads it.
+	if got := paste("--type", "x-kde-passwordManagerHint"); got != "secret" {
+		t.Errorf("the hint's value: %q", got)
+	}
 	// Giving up an expired secret empties the clipboard.
 	if err := w.ClearIfUnchanged(); err != nil {
 		t.Fatal(err)

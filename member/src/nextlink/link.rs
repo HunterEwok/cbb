@@ -1679,4 +1679,41 @@ mod tests {
         assert_eq!(host_port("[fe80::1]:8763").unwrap(), ("fe80::1".into(), 8763));
         assert!(host_port("host").is_err());
     }
+
+    /// cbb next link takes only the flags of its usage, each with a value of
+    /// its form (docs/reference/cli.md, cbb next link): one missing or of
+    /// another form refuses the command before it opens a port, saying how;
+    /// -to is needed.
+    #[test]
+    fn the_link_refuses_flags_out_of_its_usage() {
+        let g = crate::Global::at(
+            std::env::temp_dir().join("cbb-link-args"),
+            std::env::temp_dir().join("cbb-link-args.sock"),
+        );
+        let run_with = |args: &[&str]| {
+            let args: Vec<String> = args.iter().map(|s| s.to_string()).collect();
+            run(&g, &args).unwrap_err().message().to_string()
+        };
+        assert_eq!(run_with(&[]), USAGE, "no -to");
+        assert_eq!(run_with(&["-trace"]), USAGE, "-trace alone");
+        assert_eq!(run_with(&["-to"]), USAGE, "-to without its value");
+        assert_eq!(run_with(&["-to", "pc:8763", "-rewind", "x"]), USAGE);
+        assert_eq!(run_with(&["-to", "pc:8763", "-serve", "8080"]), USAGE);
+        assert_eq!(run_with(&["-to", "pc:8763", "-udp", "9000"]), USAGE);
+        assert_eq!(run_with(&["-to", "pc:8763", "-paste", "maybe"]), USAGE);
+        for (args, want) in [
+            (&["-to", "pc"][..], "host:port"),
+            (&["-to", "pc:8763", "-port", "x"], "the port is a number"),
+            (&["-to", "pc:8763", "-zone", "+15:00"], "+hh:mm"),
+            (&["-to", "pc:8763", "-serve", "x:80"], "the ESP's port is a number"),
+            (&["-to", "pc:8763", "-serve", "80:x"], "the local port is a number"),
+            (&["-to", "pc:8763", "-udp", "x:pc:9"], "the local UDP port is a number"),
+            (&["-to", "pc:8763", "-udp", "9000:pc"], "host:port"),
+            (&["-to", "pc:8763", "-window", "abc"], "32 hex digits"),
+            (&["-to", "pc:8763", "-fp", "abc"], "64 hex digits"),
+        ] {
+            let got = run_with(args);
+            assert!(got.contains(want), "{args:?}: {got}");
+        }
+    }
 }

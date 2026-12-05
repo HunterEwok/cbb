@@ -13,6 +13,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
+	"errors"
 	"math/big"
 	"net"
 	"os"
@@ -38,13 +39,17 @@ func TestKey(t *testing.T) {
 		t.Fatal(err)
 	}
 	pub := k.Public().(*ecdsa.PublicKey)
-	for _, h := range []crypto.Hash{crypto.SHA256, crypto.SHA384} {
+	for _, h := range []crypto.Hash{crypto.SHA256, crypto.SHA384, crypto.SHA512} {
 		var d []byte
-		if h == crypto.SHA256 {
+		switch h {
+		case crypto.SHA256:
 			s := sha256.Sum256([]byte("hello"))
 			d = s[:]
-		} else {
+		case crypto.SHA384:
 			s := sha512.Sum384([]byte("hello"))
+			d = s[:]
+		default:
+			s := sha512.Sum512([]byte("hello"))
 			d = s[:]
 		}
 		sig, err := k.Sign(rand.Reader, d, h)
@@ -54,6 +59,14 @@ func TestKey(t *testing.T) {
 		if !ecdsa.VerifyASN1(pub, d, sig) {
 			t.Errorf("%v: the signature does not verify", h)
 		}
+	}
+	// As ecdsa.PrivateKey.Sign: a digest of another hash, or of a length
+	// that is not its hash's, is not signed.
+	if _, err := k.Sign(rand.Reader, make([]byte, 16), crypto.MD5); err == nil {
+		t.Error("an MD5 digest signed")
+	}
+	if _, err := k.Sign(rand.Reader, make([]byte, 31), crypto.SHA256); err == nil {
+		t.Error("a SHA-256 digest of 31 bytes signed")
 	}
 
 	// The blob loads again after the TPM is opened anew, and signs a TLS
@@ -216,5 +229,29 @@ func provision(t *testing.T) {
 		NewAuth:    tpm2.TPM2BAuth{Buffer: []byte("random, then forgotten")},
 	}).Execute(tr); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// TestSimulatorAddress: CBB_TPM_SIMULATOR is host:port of a simulator's
+// command port, its platform port the next (docs/reference/config.md);
+// anything else, or no simulator there, opens no TPM, and a test binary
+// without it opens none either, never the machine's own.
+func TestSimulatorAddress(t *testing.T) {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	free := l.Addr().String()
+	_ = l.Close()
+	for _, addr := range []string{"localhost", "localhost:port", "localhost:0", "localhost:65535", free} {
+		t.Setenv("CBB_TPM_SIMULATOR", addr)
+		if tpm, err := tpmkey.Open(); err == nil {
+			_ = tpm.Close()
+			t.Errorf("%q opened a TPM", addr)
+		}
+	}
+	t.Setenv("CBB_TPM_SIMULATOR", "")
+	if _, err := tpmkey.Open(); !errors.Is(err, tpmkey.ErrNoTPM) {
+		t.Errorf("a test binary with no simulator: %v", err)
 	}
 }

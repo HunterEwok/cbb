@@ -226,7 +226,8 @@ areas skip their jobs while `ci-ok` still counts them as passed. The jobs are:
 Companion workflows outside `ci.yml`:
 
 - [`prcheck.yml`](../../.github/workflows/prcheck.yml): verifies commit author/committer/co-author
-  addresses and pull request metadata (`tools/prcheck`); required by the branch ruleset.
+  addresses, that GitHub verified every commit's signature, and pull request metadata
+  (`tools/prcheck`); required by the branch ruleset.
 - [`nightly.yml`](../../.github/workflows/nightly.yml): daily extended differential fuzzing,
   native Go and Cargo fuzz targets, 1,000-seed group simulation, slow core tests, mutation testing
   (`cargo-mutants`), reproducible-build checks, Miri on `ffi/`, ASan on `cbb` and `ffi/`, Rust core
