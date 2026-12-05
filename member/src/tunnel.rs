@@ -2681,4 +2681,58 @@ pub(crate) mod tests {
         let gone = st.forget_hubs(&|h| h.device == a);
         assert_eq!((gone, st.hubs.len()), (vec![b.clone()], 1));
     }
+
+    /// What a log line may show of the tunnel's state never holds a
+    /// secret: the preshared keys, the VLESS user ID and way, and the
+    /// AmneziaWG settings show only as their length or hidden.
+    #[test]
+    fn debug_output_hides_the_secrets() {
+        let secret = vec![0x5au8; 32];
+        let m = Member { device: "ab".repeat(16), key: vec![1u8; 32], psk: secret.clone(), chain: Vec::new() };
+        let h = Hub {
+            device: "ab".repeat(16),
+            key: vec![1u8; 32],
+            psk: secret.clone(),
+            obfuscation: Some(serde_json::json!({ "jc": 4242 })),
+            vless: Some(serde_json::json!({ "id": "hidden-way" })),
+            ..Default::default()
+        };
+        let f = Forwarder {
+            endpoint: "192.0.2.1:443".parse().unwrap(),
+            pin: "pin".into(),
+            vless_id: "0b0e0e0f-user-id".into(),
+            vless: Some(serde_json::json!({ "path": "hidden-path" })),
+            project: false,
+        };
+        let shown = format!("{m:?} {h:?} {f:?}");
+        assert!(!shown.contains(&format!("{:?}", secret)), "{shown}");
+        for s in ["90, 90", "4242", "hidden-way", "0b0e0e0f", "hidden-path"] {
+            assert!(!shown.contains(s), "{s} in {shown}");
+        }
+        assert!(shown.contains("192.0.2.1:443") && shown.contains(&"ab".repeat(16)));
+    }
+
+    /// A device that meets its group at a relay keeps its own keys and
+    /// nothing of a hub's; a hub forgets the clients its group no longer
+    /// names.
+    #[test]
+    fn a_relay_state_keeps_only_the_devices_own_keys() {
+        let mut st = State::new("g").unwrap();
+        st.group = "home".into();
+        st.admit(&"ab".repeat(16), &[1u8; 32], &[], vec![vec![1]]).unwrap();
+        st.admit(&"cd".repeat(16), &[2u8; 32], &[], vec![vec![1]]).unwrap();
+        let r = Forwarder {
+            endpoint: "192.0.2.1:443".parse().unwrap(),
+            pin: "pin".into(),
+            vless_id: String::new(),
+            vless: None,
+            project: true,
+        };
+        let at = st.meeting_at(r.clone());
+        assert_eq!((at.group.as_str(), &at.key, &at.psk), ("home", &st.key, &st.psk));
+        assert!(at.members.is_empty() && at.hubs.is_empty());
+        assert_eq!(at.relay, Some(r));
+        let gone = st.prune(&|m| m.device == "ab".repeat(16));
+        assert_eq!((gone, st.members.len()), (vec!["cd".repeat(16)], 1));
+    }
 }
