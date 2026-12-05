@@ -40,7 +40,7 @@ func TestCheckRefusesForms(t *testing.T) {
 		`{"a":"\ud800"}`,
 		`{"a":"\udc00x"}`,
 		`{"a":nul}`,
-		`{"a":tru}`,
+		`{"a":trux}`,
 		`{"a":"\u12"}`,
 	} {
 		if err := Check([]byte(in)); err == nil {
