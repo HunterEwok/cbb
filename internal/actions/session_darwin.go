@@ -18,9 +18,11 @@ import (
 // a restart or shutdown is the agent's own timer.
 
 // Session returns the runner of the presets in this session.
-func Session() Runner { return &mac{} }
+func Session() Runner { return &mac{delay: ScheduleDelay, tool: run} }
 
 type mac struct {
+	delay   time.Duration                                                // before a reboot or shutdown
+	tool    func(ctx context.Context, name string, args ...string) error // runs a system tool
 	mu      sync.Mutex
 	pending *time.Timer
 }
@@ -30,9 +32,9 @@ func (m *mac) Run(ctx context.Context, name string) error {
 	case Lock:
 		// The display sleeps; the Mac locks when it asks for the password
 		// right after that (System Settings, Lock Screen).
-		return run(ctx, "pmset", "displaysleepnow")
+		return m.tool(ctx, "pmset", "displaysleepnow")
 	case Sleep:
-		return run(ctx, "pmset", "sleepnow")
+		return m.tool(ctx, "pmset", "sleepnow")
 	case Reboot, Shutdown:
 		event := "aevtrrst"
 		if name == Shutdown {
@@ -43,11 +45,11 @@ func (m *mac) Run(ctx context.Context, name string) error {
 		if m.pending != nil {
 			return &Refusal{Reason: "a reboot or shutdown is pending here already; cancel-shutdown stops it"}
 		}
-		m.pending = time.AfterFunc(ScheduleDelay, func() {
+		m.pending = time.AfterFunc(m.delay, func() {
 			m.mu.Lock()
 			m.pending = nil
 			m.mu.Unlock()
-			run(context.Background(), "osascript", "-e", fmt.Sprintf(`tell application "loginwindow" to «event %s»`, event))
+			_ = m.tool(context.Background(), "osascript", "-e", fmt.Sprintf(`tell application "loginwindow" to «event %s»`, event))
 		})
 		return nil
 	case Cancel:
