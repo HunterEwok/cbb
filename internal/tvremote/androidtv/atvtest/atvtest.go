@@ -154,6 +154,27 @@ func (tv *TV) Focus() {
 	}
 }
 
+// ShowKeyboard has the TV show its keyboard for a text field, as some TVs
+// say a field opened (RemoteImeShowRequest, its RemoteTextFieldStatus
+// with the field's counter), instead of an edit.
+func (tv *TV) ShowKeyboard() {
+	tv.broadcast(wire.New().Sub(22, wire.New().Sub(2, wire.New().Int(1, 3))))
+}
+
+// Fail has the TV end the remote with an error (RemoteError).
+func (tv *TV) Fail() {
+	tv.broadcast(wire.New().Sub(3, wire.New().Int(1, 1)))
+}
+
+func (tv *TV) broadcast(m wire.Builder) {
+	tv.mu.Lock()
+	conns := append([]*remoteConn(nil), tv.conns...)
+	tv.mu.Unlock()
+	for _, c := range conns {
+		_ = c.send(m)
+	}
+}
+
 func focus() wire.Builder {
 	return wire.New().Sub(21, wire.New().Int(1, 7).Int(2, 3))
 }

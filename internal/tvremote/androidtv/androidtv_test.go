@@ -117,3 +117,53 @@ func TestPinAndReset(t *testing.T) {
 		t.Fatal("Dial worked with no pin")
 	}
 }
+
+// TestKeyboardShownAndError: a TV that shows its keyboard for a field has
+// a field open; with none open, WaitField gives up at its time or the
+// caller's; a TV that ends the remote with an error ends it for typing
+// and waiting too, and Pairing.Close ends a pairing the user gave up on.
+func TestKeyboardShownAndError(t *testing.T) {
+	tv := atvtest.New(t)
+	c, err := androidtv.NewClient("test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pin := pair(t, tv, c)
+	r, err := androidtv.Dial(t.Context(), tv.Addr(), c, pin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := r.WaitField(t.Context(), time.Millisecond); !errors.Is(err, androidtv.ErrNoField) {
+		t.Errorf("no field: %v", err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if err := r.WaitField(ctx, time.Minute); !errors.Is(err, context.Canceled) {
+		t.Errorf("the caller gave up: %v", err)
+	}
+	tv.ShowKeyboard()
+	if err := r.WaitField(t.Context(), 10*time.Second); err != nil {
+		t.Fatalf("the keyboard shown: %v", err)
+	}
+	_ = r.Close()
+	r2, err := androidtv.Dial(t.Context(), tv.Addr(), c, pin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = r2.Close() }()
+	tv.Fail()
+	if err := r2.WaitField(t.Context(), time.Minute); err == nil || errors.Is(err, androidtv.ErrNoField) {
+		t.Errorf("a TV that ended the remote: %v", err)
+	}
+	if err := r2.Type("x"); err == nil || errors.Is(err, androidtv.ErrNoField) {
+		t.Errorf("typing after the TV ended the remote: %v", err)
+	}
+
+	p, err := androidtv.Pair(t.Context(), tv.Addr(), c, "deck")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Close(); err != nil {
+		t.Errorf("closing a pairing: %v", err)
+	}
+}
