@@ -589,3 +589,98 @@ fn an_app_reads_and_sets_a_devices_settings() {
     assert!(matches!(app.ok(Op::GroupNotices(Default::default())), R::GroupNotices(_)));
     assert!(matches!(app.ok(Op::GroupRootChangeSeen(Default::default())), R::Done(_)));
 }
+
+/// A quick action goes to CBB's agent in the user's session, and the first
+/// agent that answers decides (docs/protocol.md, section 15): nobody
+/// signed in, or nobody at the screen, refuses it; an agent's refusal
+/// stays a refusal, its failure a failure, and an agent that cannot take
+/// it leaves it to the next one.
+#[cfg(unix)]
+#[test]
+fn a_quick_action_runs_in_the_session_of_an_agent() {
+    use std::sync::mpsc::{Receiver, sync_channel};
+    let base = std::env::temp_dir().join(format!("cbb-svc-act-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    std::fs::create_dir_all(&base).unwrap();
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
+    let svc = Service::new(&config(&base, Vec::new()), log, false);
+    let agent = |uid: Option<peer::Who>, size: usize| {
+        let (tx, rx) = sync_channel(size);
+        let id = svc.next_watcher.fetch_add(1, Ordering::SeqCst);
+        svc.watchers.lock().unwrap().push(Watcher {
+            id,
+            target: String::new(),
+            board: false,
+            uid,
+            act: true,
+            images: false,
+            files: false,
+            html: false,
+            tx,
+        });
+        rx
+    };
+    // An agent that answers every action with status and reason, and
+    // keeps what it was asked.
+    let answers = |rx: Receiver<ToWatcher>, status: &'static str, reason: &'static str| {
+        std::thread::spawn(move || {
+            let mut asked = Vec::new();
+            while let Ok(ToWatcher::Act(a)) = rx.recv() {
+                asked.push((a.name, a.command));
+                let _ = a.done.send((status.into(), reason.into()));
+            }
+            asked
+        })
+    };
+    let refused = |r: std::result::Result<(), actions::Failure>| match r {
+        Err(actions::Failure::Refused(why)) => why,
+        other => panic!("not refused: {:?}", other.err().map(|f| matches!(f, actions::Failure::Failed(_)))),
+    };
+    let failed = |r: std::result::Result<(), actions::Failure>| match r {
+        Err(actions::Failure::Failed(e)) => e.to_string(),
+        other => panic!("not failed: {:?}", other.err().map(|f| matches!(f, actions::Failure::Refused(_)))),
+    };
+    let cmd = vec!["true".to_string()];
+
+    assert!(refused(svc.in_session("lock", &cmd)).contains("nobody is signed in"));
+    // An agent whose user nobody knows is at no screen.
+    let _unknown = agent(None, 1);
+    assert!(refused(svc.in_session("lock", &cmd)).contains("not signed in at the screen"));
+
+    // An agent that cannot take more is passed over: with no other, the
+    // agent is busy.
+    let full = agent(Some(0), 0);
+    assert!(failed(svc.in_session("lock", &cmd)).contains("busy"));
+    drop(full);
+    svc.watchers.lock().unwrap().clear();
+
+    // Two agents that fail say so once.
+    let a = answers(agent(Some(0), 1), "failed", "no display");
+    let b = answers(agent(Some(0), 1), "failed", "no display");
+    assert_eq!(failed(svc.in_session("lock", &cmd)), "no display");
+    svc.watchers.lock().unwrap().clear();
+    assert_eq!(a.join().unwrap(), [("lock".to_string(), cmd.clone())]);
+    assert_eq!(b.join().unwrap().len(), 1);
+
+    // A refusal decides at once; so does a run.
+    let r = answers(agent(Some(0), 1), "refused", "the user said no");
+    assert_eq!(refused(svc.in_session("lock", &cmd)), "the user said no");
+    svc.watchers.lock().unwrap().clear();
+    r.join().unwrap();
+    let ok = answers(agent(Some(0), 1), "done", "");
+    let body = crate::records::Command { id: "c1".into(), action: "lock".into(), ..Default::default() };
+    let res = svc.run_action(&body, &cmd);
+    assert_eq!((res.id.as_str(), res.status.as_str(), res.reason.as_str()), ("c1", "done", ""));
+    svc.watchers.lock().unwrap().clear();
+    assert_eq!(ok.join().unwrap(), [("lock".to_string(), cmd.clone())]);
+
+    // run_action reports what the agent said.
+    for (status, want) in [("refused", "refused"), ("failed", "failed")] {
+        let t = answers(agent(Some(0), 1), status, "why");
+        let res = svc.run_action(&body, &cmd);
+        assert_eq!((res.status.as_str(), res.reason.as_str()), (want, "why"));
+        svc.watchers.lock().unwrap().clear();
+        t.join().unwrap();
+    }
+    std::fs::remove_dir_all(&base).unwrap();
+}
