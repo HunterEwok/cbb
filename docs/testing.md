@@ -494,7 +494,7 @@ Below the coverage table, `tools/coverage` enforces three hard gates that fail C
 | `js-tray` | Lines in `apps/desktop/frontend` scripts | Browser coverage under `TestWindow` (`CBB_JS_COVERAGE`, LCOV) in `tray app (ubuntu-latest)` |
 | `cpp-aurora` | Lines in headless Aurora C++ sources (`apps/silica/src`: `errors.cpp`, `events.cpp`, `membership.cpp`, `core.cpp`, `platform/keystore_file.cpp`) | `apps/silica/tests/qt/run.sh` (Qt 5 + `gcovr` LCOV) in `Aurora and HarmonyOS apps' code on the computer` |
 | `ets-harmony` | Lines in HarmonyOS phone model, core, and common ArkTS (`apps/harmony/entry/src/main/ets`) | `apps/harmony/nodetest/run.sh` (compiled TypeScript + Node test runner against host `libcbb_ffi.a`) in `Aurora and HarmonyOS apps' code on the computer` |
-| `ets-harmony-watch` | Lines in HarmonyOS watch ArkTS (`apps/harmony/wearable/src/main/ets`) | `apps/harmony/nodetest/run.sh` with `watch.test.cjs` in `Aurora and HarmonyOS apps' code on the computer` |
+| `ets-harmony-watch` | Lines in HarmonyOS watch ArkTS (`apps/harmony/wearable/src/main/ets`) | `apps/harmony/nodetest/run.sh` with `watch.test.cjs` and `wear.test.cjs` in `Aurora and HarmonyOS apps' code on the computer` |
 
 Tests that compare their own execution time against cryptographic operations are skipped under
 `cfg(coverage)` because instrumentation slows only the measured crate:

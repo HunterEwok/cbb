@@ -7,7 +7,8 @@
 // @kit.ArkTS's util, which Node's own Buffer and TextEncoder play;
 // protobuf.js for its OpenHarmony port (@ohos/protobufjs); and
 // libcbb_napi.so's abi and call, which go to the real core through
-// core-call (CBB_CORE_CALL). Anything else of the native module throws.
+// core-call (CBB_CORE_CALL). Anything else of the native module throws. A
+// test puts its own stand-in for a kit in globalThis.cbbKits.
 'use strict';
 const assert = require('node:assert');
 const { execFileSync } = require('node:child_process');
@@ -61,6 +62,8 @@ const hypium = {
 
 const load = Module._load;
 Module._load = function (request, ...rest) {
+  // A test's own stand-in for a kit, set before the code that imports it loads.
+  if (globalThis.cbbKits !== undefined && request in globalThis.cbbKits) return globalThis.cbbKits[request];
   if (request === '@ohos/hypium') return hypium;
   if (request === 'BuildProfile') return { __esModule: true, default: { DEBUG: true } };
   if (request === 'libcbb_napi.so') return napi;

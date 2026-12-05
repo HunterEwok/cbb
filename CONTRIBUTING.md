@@ -341,7 +341,9 @@ or the emulator, and on the computer under Node (`nodetest/run.sh`): TypeScript 
 model, core and common ArkTS into JavaScript, `nodetest/shim.cjs` plays Hypium, ArkUI's
 decorators and the kits, and the native module's `call` goes to the real core built for the
 computer. Beside them, `nodetest/watch.test.cjs` tests the watch's link to its phone, with a
-fake Wear Engine and admin key. CI runs them in its `Aurora and HarmonyOS apps' code on the computer` job.
+fake Wear Engine and admin key, and `nodetest/wear.test.cjs` the pieces below it (Wear Engine's
+P2P link, the HUKS admin key, the watch's messages and errors) with stand-in kits, which a test
+puts in `globalThis.cbbKits` for `shim.cjs`. CI runs them in its `Aurora and HarmonyOS apps' code on the computer` job.
 
 ```sh
 apps/harmony/build.sh             # the core for arm64-v8a, into apps/harmony/core/ffi
