@@ -900,3 +900,83 @@ fn a_paste_passes_this_devices_switches_first() {
     assert_eq!(tmux.join().unwrap(), 2);
     std::fs::remove_dir_all(&base).unwrap();
 }
+
+/// A paste of a copy of images or files goes only to a desktop whose
+/// clipboard takes it whole (docs/apps.md, remote paste of images and
+/// files): with none, nothing is fetched and the sender hears there is
+/// no target; a copy that does not arrive fails; a desktop that pastes
+/// ends it.
+#[cfg(unix)]
+#[test]
+fn a_copy_of_images_or_files_goes_to_a_desktop_that_takes_it() {
+    use cbb_core::media::{Manifest, Part};
+    use cbb_core::wire::why;
+    let base = std::env::temp_dir().join(format!("cbb-svc-inject-copy-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    std::fs::create_dir_all(&base).unwrap();
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
+    let svc = Service::new(&config(&base, Vec::new()), log, false);
+    let watcher = |target: &str, images: bool, files: bool, uid: Option<peer::Who>| {
+        let (tx, rx) = std::sync::mpsc::sync_channel(1);
+        let id = svc.next_watcher.fetch_add(1, Ordering::SeqCst);
+        svc.watchers.lock().unwrap().push(Watcher {
+            id,
+            target: target.into(),
+            board: true,
+            uid,
+            act: false,
+            images,
+            files,
+            html: false,
+            tx,
+        });
+        rx
+    };
+    let image = Manifest { size: 3, parts: vec![Part { kind: "image/png".into(), size: 3, ..Default::default() }] };
+    let body = crate::records::Command {
+        id: "c".into(),
+        mode: "paste".into(),
+        paste_kind: "media".into(),
+        text: "0011".into(),
+        ..Default::default()
+    };
+    let set = remotepaste::Settings { on: true, ..Default::default() };
+    let fetched = std::sync::atomic::AtomicUsize::new(0);
+    let run = |fetch_ok: bool| {
+        let start = wire::CommandResult { id: "c".into(), status: "refused".into(), ..Default::default() };
+        let r = svc.inject_copy(&body, set, "phone", &image, start, || {
+            fetched.fetch_add(1, Ordering::SeqCst);
+            if fetch_ok { Ok(()) } else { Err(Error::msg("the hub is gone")) }
+        });
+        (r.status, r.why, r.reason)
+    };
+
+    // No desktop at all.
+    let (status, word, reason) = run(true);
+    assert_eq!((status.as_str(), word.as_str()), ("refused", why::NO_TARGET));
+    assert!(reason.contains("no desktop session"), "{reason}");
+    // Targets that take only text: tmux, and a desktop with no images.
+    let _tmux = watcher(TMUX, false, false, Some(0));
+    let _text_desk = watcher(DESKTOP, false, true, Some(0));
+    let (_, word, reason) = run(true);
+    assert_eq!(word, why::NO_TARGET);
+    assert!(reason.contains("take only text"), "{reason}");
+    assert_eq!(fetched.load(Ordering::SeqCst), 0, "nothing is fetched for no target");
+
+    // A desktop that takes images: the copy is fetched first.
+    let desk = watcher(DESKTOP, true, false, Some(0));
+    let (status, _, reason) = run(false);
+    assert_eq!(status, "failed");
+    assert!(reason.contains("did not arrive") && reason.contains("the hub is gone"), "{reason}");
+    let desk = std::thread::spawn(move || {
+        let ToWatcher::Inject(i) = desk.recv().unwrap() else { panic!("not a paste") };
+        let _ = i.done.send(("done".into(), String::new()));
+        (i.text, i.kind, i.keys.is_empty())
+    });
+    assert_eq!(run(true).0, "done");
+    assert_eq!(desk.join().unwrap(), ("0011".to_string(), "media".to_string(), false));
+    assert_eq!(fetched.load(Ordering::SeqCst), 2);
+    assert!(svc.grants.lock().unwrap().is_empty(), "a grant ends with the session's answer");
+    svc.watchers.lock().unwrap().clear();
+    std::fs::remove_dir_all(&base).unwrap();
+}
