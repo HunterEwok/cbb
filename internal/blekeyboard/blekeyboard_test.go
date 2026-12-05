@@ -351,3 +351,19 @@ func TestPairingAsksTheUser(t *testing.T) {
 		t.Fatalf("hosts kept: %v", kept)
 	}
 }
+
+// TestCloseAfterTheBusWentAway closes a keyboard whose system bus
+// connection has already ended, as when the bus restarts under the
+// service: Close gives up on BlueZ quietly instead of failing.
+func TestCloseAfterTheBusWentAway(t *testing.T) {
+	f := bluetest.Start(t)
+	conn := f.Connect(t)
+	k, err := Open(conn, "deck", "", t.Logf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := conn.Close(); err != nil {
+		t.Fatal(err)
+	}
+	k.Close()
+}
