@@ -1,0 +1,14 @@
+Copy on one device, paste on another. Connect Beyond Borders gives your Sailfish OS phone and your computers one clipboard, on your own network, with no cloud and no accounts.
+
+How it works
+• The app makes your group or joins one you already have.
+• A copy on a computer arrives in the phone's clipboard while the app is open. To send from the phone, use Share > CBB; Send as a secret sends a text that does not stay on the other devices.
+• Texts, links, images and files up to 50 MB.
+• The app's cover shows sync and the connected devices, and pauses sync.
+
+Your network only
+• At home the devices talk to each other directly. Away from home they reach a computer of yours at home, and nothing in between can read the copies.
+• All traffic is encrypted end to end, and a device talks only to the devices of its group.
+• No telemetry, no ads, no account.
+
+The computers run the Connect Beyond Borders service, which is free software: see cbb.tools for installing it on Linux, Windows or a Mac.

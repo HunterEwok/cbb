@@ -1,0 +1,481 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# The owner's runs of tools/stores, by hand (docs/maintainers/maintaining.md,
+# "Publishing to the stores"), for one store or for all of them in one run:
+#
+#   check            sign in to the store and read the app: the key works. From
+#                    main or a tag, also for a store apps/stores.toml has off.
+#   pages            compare the store page alone with the store's, no package:
+#                    from main, before a tag. With "all", every store's
+#                    comparison lands in this run's summary.
+#   dry-run          read the store and print what the release would change.
+#   first-write      the one real run that makes a store's write = true safe:
+#                    the page and the package, never a request for review.
+#   release-dry-run, release
+#                    release to everyone the version the tag put on each
+#                    store's stage (release.go in tools/stores): named by its
+#                    version code, to the typed share (100: everyone; "all"
+#                    takes 100 only), the dry run first. Google Play moves the
+#                    testing track's release to production, the App Store
+#                    releases the approved version (phased: Apple's 7 days),
+#                    RuStore publishes the approved version, AppGallery
+#                    submits the version for review, released when it passes.
+#                    A release first runs every chosen store's release dry run
+#                    (job release-dry-run); a store writes only once every one
+#                    of them passed, so one run never releases in some stores
+#                    and stops in others. Job released lists, at the end,
+#                    which stores released and which did not.
+#   check-keyless    Google Play only: sign in without the service account's
+#                    key, by Workload Identity Federation (the repository's
+#                    variables CBB_PLAY_WIF_PROVIDER and CBB_PLAY_WIF_SERVICE_ACCOUNT).
+#
+# dry-run, first-write and release run from the release's tag; the bundles
+# come from the release run of the tag's commit (its artifacts are kept 30
+# days). Each store's job gets that store's secrets only, and only the
+# keyless check may ask GitHub for an OIDC token. Every job writes what it
+# printed to the run's summary. The HarmonyOS app is signed on the
+# maintainer's Mac and goes up from there; here it has check, pages and the
+# release step. RuStore's Aurora OS app has no API: it goes up by hand.
+name: stores
+
+on:
+  workflow_dispatch:
+    inputs:
+      store:
+        description: "The store, or all of them"
+        required: true
+        type: choice
+        options: [all, play, rustore, appgallery, harmony, appstore]
+      action:
+        description: "What to do"
+        required: true
+        type: choice
+        options: [check, pages, dry-run, first-write, release-dry-run, release, check-keyless]
+      version-code:
+        description: "release only: the version code each store holds (X*10000+Y*100+Z)"
+        required: false
+        default: ""
+        type: string
+      percent:
+        description: "release only: the share of users, 1 to 100 (100: everyone; all stores: 100)"
+        required: false
+        default: ""
+        type: string
+      phased:
+        description: "release only: the App Store and the HarmonyOS app release by the store's 7-day phased release"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stores
+  cancel-in-progress: false
+
+jobs:
+  asked:
+    # The run asked for, checked before any job gets a secret.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: the store, the action and where it runs from
+        env:
+          STORE: ${{ inputs.store }}
+          ACTION: ${{ inputs.action }}
+          CODE: ${{ inputs.version-code }}
+          PERCENT: ${{ inputs.percent }}
+          PHASED: ${{ inputs.phased }}
+        run: |
+          case "$STORE/$ACTION" in
+          play/check-keyless | */check | */pages | */dry-run | */first-write | */release | */release-dry-run) ;;
+          *)
+            echo "::error::$ACTION is for Google Play only"
+            exit 1
+            ;;
+          esac
+          case "$STORE/$ACTION" in
+          */check | */pages | play/check-keyless) ;;
+          harmony/dry-run | harmony/first-write)
+            echo "::error::the HarmonyOS app goes up from the maintainer's Mac; here it has check, pages and the release step"
+            exit 1
+            ;;
+          *)
+            if [ "$GITHUB_REF_TYPE" != tag ]; then
+              echo "::error::$ACTION runs from the release's tag"
+              exit 1
+            fi
+            ;;
+          esac
+          case "$ACTION" in
+          release | release-dry-run)
+            if [ -z "$CODE" ] || [ -z "$PERCENT" ]; then
+              echo "::error::the release step takes the version code and the share, 1 to 100, both typed"
+              exit 1
+            fi
+            if [ "$STORE" = all ] && [ "$PERCENT" != 100 ]; then
+              echo "::error::all stores together release to everyone (100); a share is one store's run"
+              exit 1
+            fi
+            ;;
+          *)
+            if [ -n "$CODE$PERCENT" ] || [ "$PHASED" = true ]; then
+              echo "::error::the version code, the share and phased are for the release step only"
+              exit 1
+            fi
+            ;;
+          esac
+
+  release-dry-run:
+    # Before any store releases: the release dry run of every store chosen,
+    # each leg with its own store's secrets only. A store that is off says so
+    # and passes; a store whose version is not ready fails, and then no store
+    # writes.
+    needs: [asked]
+    if: inputs.action == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        store: ${{ fromJSON(inputs.store == 'all' && '["play","rustore","appgallery","harmony","appstore"]' || format('["{0}"]', inputs.store)) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: tools/stores ${{ matrix.store }} -release -dry-run
+        env:
+          STORE: ${{ matrix.store }}
+          CODE: ${{ inputs.version-code }}
+          PERCENT: ${{ inputs.percent }}
+          PHASED: ${{ inputs.phased }}
+          SERVICE_ACCOUNT_JSON: ${{ matrix.store == 'play' && secrets.CBB_PLAY_SERVICE_ACCOUNT_JSON || '' }}
+          RUSTORE_KEY_ID: ${{ matrix.store == 'rustore' && secrets.CBB_RUSTORE_API_KEY_ID || '' }}
+          RUSTORE_KEY: ${{ matrix.store == 'rustore' && secrets.CBB_RUSTORE_API_KEY || '' }}
+          APPGALLERY_SERVICE_ACCOUNT: ${{ (matrix.store == 'appgallery' || matrix.store == 'harmony') && secrets.CBB_APPGALLERY_SERVICE_ACCOUNT || '' }}
+          ASC_KEY: ${{ matrix.store == 'appstore' && secrets.CBB_ASC_KEY || '' }}
+          ASC_KEY_ID: ${{ matrix.store == 'appstore' && secrets.CBB_ASC_KEY_ID || '' }}
+          ASC_ISSUER_ID: ${{ matrix.store == 'appstore' && secrets.CBB_ASC_ISSUER_ID || '' }}
+        run: |
+          set -- -release -version-code "$CODE" -percent "$PERCENT" -dry-run
+          case "$STORE" in
+          play)
+            key=$RUNNER_TEMP/play-service-account.json
+            trap 'rm -f "$key"' EXIT
+            printf '%s' "$SERVICE_ACCOUNT_JSON" >"$key"
+            set -- play -key "$key" "$@"
+            ;;
+          harmony)
+            [ "$PHASED" != true ] || set -- "$@" -phased
+            set -- appgallery -package tools.cbb.ark "$@"
+            ;;
+          appstore)
+            [ "$PHASED" != true ] || set -- "$@" -phased
+            set -- appstore "$@"
+            ;;
+          *) set -- "$STORE" "$@" ;;
+          esac
+          sh .github/store-run.sh "Release dry run before the release: $STORE" go run ./tools/stores "$@"
+
+  play:
+    needs: [asked, release-dry-run]
+    if: >-
+      !cancelled() && needs.asked.result == 'success' && needs.release-dry-run.result != 'failure' &&
+      (inputs.store == 'all' || inputs.store == 'play') && inputs.action != 'check-keyless'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: release # the service account's key
+    permissions:
+      contents: read
+      actions: read # the release run's artifacts and number
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: the bundles of the release run
+        if: inputs.action == 'dry-run' || inputs.action == 'first-write'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: sh .github/store-bundle.sh google-play "cbb-play-${GITHUB_REF_NAME#v}.aab"
+      - name: tools/stores play
+        env:
+          ACTION: ${{ inputs.action }}
+          CODE: ${{ inputs.version-code }}
+          PERCENT: ${{ inputs.percent }}
+          SERVICE_ACCOUNT_JSON: ${{ secrets.CBB_PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          case "$ACTION" in
+          check) set -- -check ;;
+          pages) set -- -pages ;;
+          dry-run) set -- -dry-run ;;
+          first-write) set -- -first-write ;;
+          release) set -- -release -version-code "$CODE" -percent "$PERCENT" ;;
+          release-dry-run) set -- -release -version-code "$CODE" -percent "$PERCENT" -dry-run ;;
+          esac
+          case "$ACTION" in
+          dry-run | first-write) set -- "$@" "$BUNDLE" "$(dirname "$BUNDLE")/cbb-wear-play-${GITHUB_REF_NAME#v}.aab" ;;
+          esac
+          key=$RUNNER_TEMP/play-service-account.json
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$SERVICE_ACCOUNT_JSON" >"$key"
+          sh .github/store-run.sh "Google Play: $ACTION" go run ./tools/stores play -key "$key" "$@"
+
+  play-keyless:
+    needs: [asked]
+    if: inputs.store == 'play' && inputs.action == 'check-keyless'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: read
+      id-token: write # GitHub's OIDC token, exchanged at Google for the service account's
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: tools/stores play -check, keyless
+        env:
+          PLAY_WIF_PROVIDER: ${{ vars.CBB_PLAY_WIF_PROVIDER }}
+          PLAY_WIF_SERVICE_ACCOUNT: ${{ vars.CBB_PLAY_WIF_SERVICE_ACCOUNT }}
+        run: sh .github/store-run.sh "Google Play, keyless check" go run ./tools/stores play -check
+
+  rustore:
+    needs: [asked, release-dry-run]
+    if: >-
+      !cancelled() && needs.asked.result == 'success' && needs.release-dry-run.result != 'failure' &&
+      (inputs.store == 'all' || inputs.store == 'rustore')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: release # RuStore's API key
+    permissions:
+      contents: read
+      actions: read # the release run's artifacts and number
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: the bundle of the release run
+        if: inputs.action == 'dry-run' || inputs.action == 'first-write'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: sh .github/store-bundle.sh rustore "cbb-rustore-android-${GITHUB_REF_NAME#v}.aab"
+      - name: tools/stores rustore
+        env:
+          ACTION: ${{ inputs.action }}
+          CODE: ${{ inputs.version-code }}
+          PERCENT: ${{ inputs.percent }}
+          RUSTORE_KEY_ID: ${{ secrets.CBB_RUSTORE_API_KEY_ID }}
+          RUSTORE_KEY: ${{ secrets.CBB_RUSTORE_API_KEY }}
+        run: |
+          case "$ACTION" in
+          check) set -- -check ;;
+          pages) set -- -pages ;;
+          dry-run) set -- -dry-run ;;
+          first-write) set -- -first-write ;;
+          release) set -- -release -version-code "$CODE" -percent "$PERCENT" ;;
+          release-dry-run) set -- -release -version-code "$CODE" -percent "$PERCENT" -dry-run ;;
+          esac
+          case "$ACTION" in
+          dry-run | first-write) set -- "$@" "$BUNDLE" ;;
+          esac
+          sh .github/store-run.sh "RuStore: $ACTION" go run ./tools/stores rustore "$@"
+
+  appgallery:
+    needs: [asked, release-dry-run]
+    if: >-
+      !cancelled() && needs.asked.result == 'success' && needs.release-dry-run.result != 'failure' &&
+      (inputs.store == 'all' || inputs.store == 'appgallery')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: release # AppGallery Connect's Service Account
+    permissions:
+      contents: read
+      actions: read # the release run's artifacts and number
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: the bundle of the release run
+        if: inputs.action == 'dry-run' || inputs.action == 'first-write'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: sh .github/store-bundle.sh appgallery "cbb-appgallery-android-${GITHUB_REF_NAME#v}.aab"
+      - name: tools/stores appgallery
+        env:
+          ACTION: ${{ inputs.action }}
+          CODE: ${{ inputs.version-code }}
+          PERCENT: ${{ inputs.percent }}
+          APPGALLERY_SERVICE_ACCOUNT: ${{ secrets.CBB_APPGALLERY_SERVICE_ACCOUNT }}
+        run: |
+          case "$ACTION" in
+          check) set -- -check ;;
+          pages) set -- -pages ;;
+          dry-run) set -- -dry-run ;;
+          first-write) set -- -first-write ;;
+          release) set -- -release -version-code "$CODE" -percent "$PERCENT" ;;
+          release-dry-run) set -- -release -version-code "$CODE" -percent "$PERCENT" -dry-run ;;
+          esac
+          case "$ACTION" in
+          dry-run | first-write) set -- "$@" "$BUNDLE" ;;
+          esac
+          sh .github/store-run.sh "AppGallery (Android): $ACTION" go run ./tools/stores appgallery "$@"
+
+  harmony:
+    needs: [asked, release-dry-run]
+    if: >-
+      !cancelled() && needs.asked.result == 'success' && needs.release-dry-run.result != 'failure' &&
+      (inputs.store == 'all' || inputs.store == 'harmony')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: release # AppGallery Connect's Service Account
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: tools/stores appgallery -package tools.cbb.ark
+        env:
+          ACTION: ${{ inputs.action }}
+          CODE: ${{ inputs.version-code }}
+          PERCENT: ${{ inputs.percent }}
+          PHASED: ${{ inputs.phased }}
+          APPGALLERY_SERVICE_ACCOUNT: ${{ secrets.CBB_APPGALLERY_SERVICE_ACCOUNT }}
+        run: |
+          # The package goes up from the maintainer's Mac: with all stores,
+          # a dry run and a first write compare the page alone here.
+          case "$ACTION" in
+          dry-run | first-write) ACTION=pages ;;
+          esac
+          case "$ACTION" in
+          check) set -- -check ;;
+          pages) set -- -pages ;;
+          dry-run) set -- -dry-run ;;
+          first-write) set -- -first-write ;;
+          release) set -- -release -version-code "$CODE" -percent "$PERCENT" ;;
+          release-dry-run) set -- -release -version-code "$CODE" -percent "$PERCENT" -dry-run ;;
+          esac
+          case "$ACTION" in
+          release | release-dry-run) [ "$PHASED" != true ] || set -- "$@" -phased ;;
+          esac
+          sh .github/store-run.sh "AppGallery (HarmonyOS): $ACTION" go run ./tools/stores appgallery -package tools.cbb.ark "$@"
+
+  appstore:
+    needs: [asked, release-dry-run]
+    if: >-
+      !cancelled() && needs.asked.result == 'success' && needs.release-dry-run.result != 'failure' &&
+      (inputs.store == 'all' || inputs.store == 'appstore')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: release # the App Store Connect key
+    permissions:
+      contents: read
+      actions: read # the release run's number
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: tools/stores appstore
+        env:
+          ACTION: ${{ inputs.action }}
+          CODE: ${{ inputs.version-code }}
+          PERCENT: ${{ inputs.percent }}
+          PHASED: ${{ inputs.phased }}
+          GH_TOKEN: ${{ github.token }}
+          ASC_KEY: ${{ secrets.CBB_ASC_KEY }}
+          ASC_KEY_ID: ${{ secrets.CBB_ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.CBB_ASC_ISSUER_ID }}
+        run: |
+          case "$ACTION" in
+          check) set -- -check ;;
+          pages) set -- -pages ;;
+          dry-run) set -- -dry-run ;;
+          first-write) set -- -first-write ;;
+          release) set -- -release -version-code "$CODE" -percent "$PERCENT" ;;
+          release-dry-run) set -- -release -version-code "$CODE" -percent "$PERCENT" -dry-run ;;
+          esac
+          case "$ACTION" in
+          release | release-dry-run) [ "$PHASED" != true ] || set -- "$@" -phased ;;
+          dry-run | first-write)
+            # The release run of this tag's commit that succeeded last: its number is the build's.
+            build=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?event=push&head_sha=$GITHUB_SHA&per_page=100" \
+              --jq '[.workflow_runs[] | select(.path == ".github/workflows/release.yml" and .conclusion == "success")][0].run_number // empty')
+            if [ -z "$build" ]; then
+              echo "::error::no successful release run for $GITHUB_REF_NAME ($GITHUB_SHA)"
+              exit 1
+            fi
+            set -- "$@" -version "${GITHUB_REF_NAME#v}" -build "$build"
+            ;;
+          esac
+          sh .github/store-run.sh "App Store: $ACTION" go run ./tools/stores appstore "$@"
+
+  released:
+    # After a release: which stores released and which did not, in one table.
+    # A store's own section above says whether it released or was left out
+    # (off in apps/stores.toml).
+    needs: [asked, release-dry-run, play, rustore, appgallery, harmony, appstore]
+    if: always() && inputs.action == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: the stores' answers
+        env:
+          GATE: ${{ needs.release-dry-run.result }}
+          PLAY: ${{ needs.play.result }}
+          RUSTORE: ${{ needs.rustore.result }}
+          APPGALLERY: ${{ needs.appgallery.result }}
+          HARMONY: ${{ needs.harmony.result }}
+          APPSTORE: ${{ needs.appstore.result }}
+        run: |
+          {
+            echo "### Release to everyone"
+            echo
+            if [ "$GATE" != success ]; then
+              echo "The release dry run did not pass ($GATE): no store was released."
+              echo
+            fi
+            echo "| Store | Release step |"
+            echo "|---|---|"
+            for row in "Google Play:$PLAY" "RuStore:$RUSTORE" "AppGallery (Android):$APPGALLERY" \
+              "AppGallery (HarmonyOS):$HARMONY" "App Store:$APPSTORE"; do
+              case "${row#*:}" in
+              success) answer="done: released, or left out as its section says" ;;
+              failure) answer="**failed**: not released, see its section" ;;
+              skipped) answer="not run" ;;
+              *) answer=${row#*:} ;;
+              esac
+              echo "| ${row%%:*} | $answer |"
+            done
+          } >>"$GITHUB_STEP_SUMMARY"
+          [ "$GATE" = success ] && ! printf '%s\n' "$PLAY" "$RUSTORE" "$APPGALLERY" "$HARMONY" "$APPSTORE" | grep -qx failure

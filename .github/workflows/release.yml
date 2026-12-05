@@ -563,7 +563,7 @@ jobs:
           cp app/build/outputs/apk/fdroid/release/app-fdroid-release.apk "$RUNNER_TEMP/dist/cbb-fdroid-$version.apk"
           cp wear/build/outputs/apk/release/wear-release.apk "$RUNNER_TEMP/dist/cbb-wear-$version.apk"
           # The bundles for Google Play, the play build and the Wear OS app, signed with the
-          # upload key; they go to Google Play by hand (docs/maintainers/maintaining.md,
+          # upload key; the google-play job sends them to Google Play (docs/maintainers/maintaining.md,
           # "Google Play"), not to the release.
           if [ -n "$PLAY_KEYSTORE_BASE64" ]; then
             mkdir -p "$RUNNER_TEMP/play"
@@ -592,8 +592,8 @@ jobs:
             echo "::warning::no Google Play upload key in the secrets; no bundles for Google Play"
           fi
           # The bundle for RuStore: the fdroid build (no Google services, push through
-          # UnifiedPush, no update of its own), signed with RuStore's upload key; it goes to
-          # RuStore by hand (docs/maintainers/maintaining.md, "RuStore"), not to the release.
+          # UnifiedPush, no update of its own), signed with RuStore's upload key; published.yml
+          # sends it to RuStore (docs/maintainers/maintaining.md, "RuStore"), not to the release.
           # RuStore has no watch, so the phone's bundle alone, with the phone's version code.
           if [ -n "$RUSTORE_KEYSTORE_BASE64" ]; then
             mkdir -p "$RUNNER_TEMP/rustore"
@@ -621,8 +621,8 @@ jobs:
             echo "::warning::no RuStore upload key in the secrets; no bundle for RuStore"
           fi
           # The bundle for AppGallery's Android app: the same fdroid build (Huawei's phones
-          # without Google services), signed with AppGallery's own upload key; it goes to
-          # AppGallery by hand (docs/maintainers/maintaining.md, "AppGallery"), not to the
+          # without Google services), signed with AppGallery's own upload key; published.yml
+          # sends it to AppGallery (docs/maintainers/maintaining.md, "AppGallery"), not to the
           # release. No watch: the Wear OS app needs Google's services.
           if [ -n "$APPGALLERY_KEYSTORE_BASE64" ]; then
             mkdir -p "$RUNNER_TEMP/appgallery"
@@ -658,27 +658,27 @@ jobs:
           path: ${{ runner.temp }}/dist/
           if-no-files-found: ignore
           retention-days: 1
-      # The bundles for Google Play, kept for a week to upload in Play Console.
+      # The stores' bundles, kept for 30 days: the stores' jobs take them when the release
+      # is published (published.yml), and a person by hand from Play Console, RuStore
+      # Console or AppGallery Connect.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: google-play
           path: ${{ runner.temp }}/play/
           if-no-files-found: ignore
-          retention-days: 7
-      # The bundle for RuStore, kept for a week to upload in RuStore Console.
+          retention-days: 30
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rustore
           path: ${{ runner.temp }}/rustore/
           if-no-files-found: ignore
-          retention-days: 7
-      # The bundle for AppGallery's Android app, kept for a week to upload in AppGallery Connect.
+          retention-days: 30
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: appgallery
           path: ${{ runner.temp }}/appgallery/
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 30
 
   aurora:
     # The Aurora OS 5 app's RPMs for RuStore, signed with the developer certificate in
@@ -913,8 +913,8 @@ jobs:
           sh packaging/l10n-embed.sh packaging/windows/get.ps1 >dist/get.ps1
           cd dist
           # The bundles for Google Play, RuStore and AppGallery came with every other
-          # artifact; they go to the stores by hand from the google-play, rustore and
-          # appgallery artifacts, not to the release.
+          # artifact; they go to the stores from the google-play, rustore and appgallery
+          # artifacts, not to the release.
           rm -f -- *.aab
           set -- *.tar.gz *.zip get.sh get.ps1 *.cdx.json
           for f in *.apk *.pkg *.rpm; do [ -e "$f" ] && set -- "$@" "$f"; done
@@ -1010,10 +1010,14 @@ jobs:
 
   google-play:
     # The bundles of the google-play artifact to Google Play's internal testing track,
-    # the phone's and the Wear OS app's, with the release notes of fastlane's changelogs
-    # (tools/playupload; docs/maintainers/maintaining.md, "Google Play"). A release only,
-    # not a pre-release: a pre-release's version code is the release's too, and Google
-    # Play takes each version code once. Moving to a wider track stays in Play Console.
+    # the phone's and the Wear OS app's, with the release notes of fastlane's changelogs,
+    # and the store page (texts and pictures) of apps/android/app/fastlane (tools/stores;
+    # docs/maintainers/maintaining.md, "Google Play"). A release only, not a pre-release:
+    # a pre-release's version code is the release's too, and Google Play takes each
+    # version code once. apps/stores.toml names the testing track and the release mode,
+    # and may turn Google Play off; with write = false the job only compares (-dry-run).
+    # Production is the release step: the owner's stores.yml release, or this
+    # job itself when apps/stores.toml says release = "at-once" or "staged".
     if: github.event_name == 'push' && github.ref_type == 'tag' && !contains(github.ref_name, '-')
     needs: [release]
     runs-on: ubuntu-latest
@@ -1031,20 +1035,27 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false # a release builds from scratch
-      - name: send the bundles to the internal testing track
+      - name: what apps/stores.toml says of Google Play
+        id: setting
+        run: go run ./tools/stores setting play
+      - name: send the bundles and the store page to the testing track
+        if: steps.setting.outputs.enabled == 'true'
         env:
           SERVICE_ACCOUNT_JSON: ${{ secrets.CBB_PLAY_SERVICE_ACCOUNT_JSON }}
+          WRITE: ${{ steps.setting.outputs.write }}
         run: |
           if [ -z "$SERVICE_ACCOUNT_JSON" ]; then
-            echo "::warning::no CBB_PLAY_SERVICE_ACCOUNT_JSON in the secrets; the bundles go to Google Play by hand"
-            exit 0
+            # apps/stores.toml has Google Play on: a release must never miss it quietly.
+            echo "::error::no CBB_PLAY_SERVICE_ACCOUNT_JSON in the secrets; apps/stores.toml has Google Play on, so the release must reach it (or turn it off there with the reason)"
+            exit 1
           fi
           version=${GITHUB_REF_NAME#v}
           key=$RUNNER_TEMP/play-service-account.json
           trap 'rm -f "$key"' EXIT
           printf '%s' "$SERVICE_ACCOUNT_JSON" >"$key"
-          go run ./tools/playupload -key "$key" -track internal \
-            -notes apps/android/app/fastlane/metadata/android \
+          set --
+          [ "$WRITE" = true ] || set -- -dry-run
+          go run ./tools/stores play -key "$key" "$@" \
             "$RUNNER_TEMP/play/cbb-play-$version.aab" "$RUNNER_TEMP/play/cbb-wear-play-$version.aab"
 
   docker:

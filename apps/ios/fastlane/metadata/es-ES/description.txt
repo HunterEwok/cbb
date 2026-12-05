@@ -1,0 +1,16 @@
+Copia en un dispositivo y pega en cualquiera de los tuyos. Connect Beyond Borders da a tu iPhone, tu iPad y tus ordenadores Mac, Windows y Linux un solo portapapeles, sin nube y sin cuentas.
+
+CÓMO FUNCIONA
+• La app crea tu grupo y guarda su clave en el Secure Enclave del iPhone.
+• Un ordenador se une con un código QR o con seis cifras; otro teléfono se une desde la pantalla de inicio de la app.
+• Lo que copias en un ordenador llega al iPhone. Lo que copias en el iPhone va a tus ordenadores con un toque: el widget, Compartir o la propia app.
+• Textos, imágenes y archivos. Una copia marcada como secreto desaparece al cabo de un minuto.
+
+PRIVADO POR DISEÑO
+• Cada copia se cifra de extremo a extremo, con claves poscuánticas, antes de salir del dispositivo.
+• En casa, tus dispositivos hablan entre sí directamente. Fuera de casa llegan a un ordenador tuyo que está en casa, y nada de lo que hay por el camino puede leer las copias.
+• Sin almacenamiento en la nube, sin cuenta, sin anuncios, sin rastreo, sin analíticas.
+• Gratuito y de código abierto.
+
+QUÉ NECESITAS
+Los ordenadores ejecutan el servicio gratuito Connect Beyond Borders. Instálalo en un Mac, en Windows o en Linux desde cbb.tools y después añade el ordenador desde la app.

@@ -75,6 +75,18 @@ func TestCheck(t *testing.T) {
 			name: "the English store text", file: "apps/android/app/fastlane/metadata/android/en-US/title.txt", content: cyrillicWord + "\n",
 			want: []string{"title.txt:1: Cyrillic letter"},
 		},
+		{name: "a store translation for the stores but F-Droid", file: "apps/android/app/fastlane/stores/ru-RU/full_description.txt", content: cyrillicWord + "\n"},
+		{name: "an App Store translation", file: "apps/ios/fastlane/metadata/ru/keywords.txt", content: cyrillicWord + "\n"},
+		{name: "a HarmonyOS page translation", file: "apps/harmony/store/ru-RU/title.txt", content: cyrillicWord + "\n"},
+		{name: "the Aurora OS card's page", file: "apps/silica/store/aurora/ru-RU/full_description.txt", content: cyrillicWord + "\n"},
+		{
+			name: "the English HarmonyOS page", file: "apps/harmony/store/en-US/title.txt", content: cyrillicWord + "\n",
+			want: []string{"title.txt:1: Cyrillic letter"},
+		},
+		{
+			name: "the English App Store text", file: "apps/ios/fastlane/metadata/en-US/name.txt", content: cyrillicWord + "\n",
+			want: []string{"name.txt:1: Cyrillic letter"},
+		},
 		{
 			name: "the tray app's script", file: "apps/desktop/frontend/app.js", content: `t("` + cyrillicWord + `")`,
 			want: []string{"app.js:1: Cyrillic letter"},

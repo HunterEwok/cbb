@@ -16,8 +16,9 @@
 //     the website's site/l10n/<language>.json, the apps' termbase
 //     apps/l10n/terms.json and the Vale rules made from it,
 //     tools/strings/vale/styles/<language>/Terms.yml,
-//     and the Android app's store texts, fastlane/metadata/android/<locale>/
-//     for a language other than English);
+//     and the store texts of the Android and iPhone apps,
+//     fastlane/metadata/android/<locale>/, fastlane/stores/<locale>/ and
+//     fastlane/metadata/<locale>/, for a language other than English);
 //   - every Go and Rust file, except generated Go code, starts with the
 //     license header;
 //   - code copied from other projects lives in a directory below a
@@ -170,6 +171,7 @@ func checkRepo(testsSince string) (problems []string, checked int, err error) {
 	problems = append(problems, checkPlanned(contents)...)
 	problems = append(problems, checkAndroidVersion(contents)...)
 	problems = append(problems, checkSpecVersions(contents)...)
+	problems = append(problems, checkHarmonyVersion(contents)...)
 	problems = append(problems, checkRustPins(contents)...)
 	problems = append(problems, checkReleaseSecrets(contents)...)
 	problems = append(problems, checkAppTranslations(contents)...)
@@ -292,14 +294,25 @@ var termRules = regexp.MustCompile(`^tools/strings/vale/styles/[a-z]{2,3}/Terms\
 // Desktop Entry Specification's way to translate it (Comment[ru]=...).
 var desktopEntryTranslation = regexp.MustCompile(`^(Name|GenericName|Comment|Keywords)\[[A-Za-z_@]+\]=`)
 
-// storeTranslation matches the store texts of a locale in an Android
-// project (F-Droid's fastlane layout); the first group is its language.
-var storeTranslation = regexp.MustCompile(`(^|/)fastlane/metadata/android/([a-z]{2,3})(-[A-Za-z0-9]+)?/`)
+// storeTranslation matches the store texts of a locale (tools/stores):
+// fastlane/metadata/android/<locale>/ of an Android project (F-Droid's
+// layout), fastlane/stores/<locale>/ beside it, and fastlane/metadata/<locale>/
+// of the iPhone app; the second group is its language.
+var storeTranslation = regexp.MustCompile(`(^|/)fastlane/(metadata/android|stores|metadata)/([a-z]{2,3})(-[A-Za-z0-9]+)?/`)
+
+// harmonyStoreTranslation matches the HarmonyOS app's page in AppGallery
+// of a locale, by AppGallery's code (apps/harmony/store/<code>/), and the
+// Silica app's pages in the stores without an API
+// (apps/silica/store/<store>/<locale>/); the group is its language.
+var harmonyStoreTranslation = regexp.MustCompile(`^apps/(?:harmony/store|silica/store/[a-z]+)/([a-z]{2,3})([-_][A-Za-z0-9]+)?/`)
 
 // isTranslation reports whether a file holds the apps' translations, which
 // are the one place for other languages.
 func isTranslation(name string) bool {
-	if m := storeTranslation.FindStringSubmatch(name); m != nil && m[2] != "en" {
+	if m := storeTranslation.FindStringSubmatch(name); m != nil && m[3] != "en" {
+		return true
+	}
+	if m := harmonyStoreTranslation.FindStringSubmatch(name); m != nil && m[1] != "en" {
 		return true
 	}
 	return strings.HasSuffix(name, ".xcstrings") || androidTranslation.MatchString(name) || desktopTranslation.MatchString(name) || siteTranslation.MatchString(name) || docTranslation.MatchString(name) || silicaTranslation.MatchString(name) || (appsTranslation.MatchString(name) && name != "apps/l10n/en.json") || harmonyTranslation.MatchString(name) || cliTranslation.MatchString(name) || installerTranslation.MatchString(name) || name == "apps/l10n/terms.json" || termRules.MatchString(name)

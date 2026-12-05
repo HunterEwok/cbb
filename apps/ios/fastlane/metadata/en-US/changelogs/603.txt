@@ -1,0 +1,1 @@
+0.6.3: when CBB on your Mac came from Homebrew or another package manager, the Mac app shows that package manager's update command in place of its update button. A pairing window that the app closes ends at once, even while a device is pairing.
