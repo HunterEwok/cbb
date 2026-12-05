@@ -1435,7 +1435,7 @@ fn a_watcher_takes_the_writes_and_reports_its_clipboard() {
 /// fails it with the request's own words; answers that end without one
 /// fail it as ended.
 #[test]
-fn a_streams_answers_become_its_processs_states() {
+fn a_streams_answers_become_the_process_states() {
     let base = std::env::temp_dir().join(format!("cbb-svc-api-follow-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
     std::fs::create_dir_all(&base).unwrap();
