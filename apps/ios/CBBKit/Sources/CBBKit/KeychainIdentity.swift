@@ -47,8 +47,13 @@ public enum KeychainIdentity {
     /// Touch ID or the passcode (an evaluated LAContext that loadKey takes)
     /// and only while the phone is unlocked; without it the key also signs
     /// while the phone is locked, once it was unlocked after starting, so
-    /// that the member key syncs in the background.
-    public static func makeKey(label: String, secureEnclave: Bool = false, userPresence: Bool = false) throws -> SecKey {
+    /// that the member key syncs in the background. With a password in
+    /// place of userPresence, a Secure Enclave key signs only for an
+    /// authentication context that holds that password, and asks no one,
+    /// even while the phone is locked once it was unlocked after starting
+    /// (D-145): the app keeps the password behind Face ID, and the person's
+    /// Apple Watch keeps a copy. The rule is fixed when the key is made.
+    public static func makeKey(label: String, secureEnclave: Bool = false, userPresence: Bool = false, password: Data? = nil) throws -> SecKey {
         // Only the private key is stored: a public key under the same label
         // and key hash can pair with the certificate in an identity, and TLS
         // then fails to sign with it.
@@ -62,13 +67,21 @@ public enum KeychainIdentity {
             // A Secure Enclave key needs an access control that allows
             // signing; it stays on this device.
             var error: Unmanaged<CFError>?
-            let flags: SecAccessControlCreateFlags = userPresence ? [.privateKeyUsage, .userPresence] : .privateKeyUsage
-            let when = userPresence ? kSecAttrAccessibleWhenUnlockedThisDeviceOnly : kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            let flags = accessFlags(userPresence: userPresence, password: password != nil)
+            let when = userPresence && password == nil ? kSecAttrAccessibleWhenUnlockedThisDeviceOnly : kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
             guard let access = SecAccessControlCreateWithFlags(nil, when, flags, &error) else {
                 throw error!.takeRetainedValue() as Error
             }
             attrs[kSecAttrTokenID] = kSecAttrTokenIDSecureEnclave
             privateAttrs[kSecAttrAccessControl] = access
+            #if canImport(LocalAuthentication)
+            // The key takes its password as it is made.
+            if let password {
+                let context = LAContext()
+                guard context.setCredential(password, type: .applicationPassword) else { throw Failure.noIdentity }
+                attrs[kSecUseAuthenticationContext] = context
+            }
+            #endif
         } else {
             #if !os(macOS)
             privateAttrs[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
@@ -83,6 +96,27 @@ public enum KeychainIdentity {
             throw error!.takeRetainedValue() as Error
         }
         return key
+    }
+
+    /// What a Secure Enclave key needs before it signs: nothing but the
+    /// unlocked phone, its person (Face ID, Touch ID or the passcode), or
+    /// its application password, which takes the person's place (D-145).
+    static func accessFlags(userPresence: Bool, password: Bool) -> SecAccessControlCreateFlags {
+        if password { return [.privateKeyUsage, .applicationPassword] }
+        return userPresence ? [.privateKeyUsage, .userPresence] : .privateKeyUsage
+    }
+
+    /// An authentication context that opens a key made with password, and
+    /// asks no one: a key that needs a person fails with it.
+    public static func context(password: Data) throws -> AnyObject {
+        #if canImport(LocalAuthentication)
+        let context = LAContext()
+        context.interactionNotAllowed = true
+        guard context.setCredential(password, type: .applicationPassword) else { throw Failure.noIdentity }
+        return context
+        #else
+        throw Failure.noIdentity
+        #endif
     }
 
     /// The key that makeKey created under label, or nil.

@@ -118,6 +118,7 @@ final class WatchLink: NSObject {
             w.hub = d.hub ? true : nil
             w.frozen = d.frozen ? true : nil
             w.can = watchCan(d)
+            w.near = nearCan(d, model)
             return w
         }
         s.away = model.away.map { a in
@@ -147,6 +148,92 @@ extension WatchLink {
         var can = d.may.intersection(WatchState.watchActions)
         if d.admin { can.remove("remove") }
         return can.isEmpty ? nil : can.sorted()
+    }
+
+    /// What the phone does to a device for its watch (D-145): what its
+    /// card offers, of WatchState.nearActions, while the watch keeps the
+    /// password of its root or admin key; never to itself or to a watch,
+    /// which the phone's own card handles with the watch's link.
+    static func nearCan(_ d: AppModel.Computer, _ model: AppModel) -> [String]? {
+        guard model.group.watchActsNear, !d.isSelf, d.role != "watch" else { return nil }
+        var can = d.may.intersection(WatchState.nearActions)
+        // The phone's card warns first before it makes a computer whose
+        // keys sit in a file an admin, and a rootless one never is: the
+        // watch leaves those to the phone.
+        if d.keysInFile || d.rootless { can.remove("make_admin") }
+        return can.isEmpty ? nil : can.sorted()
+    }
+
+    /// The highest counter the phone took from its watch's asks.
+    private static let counterKey = "watchNearCounter"
+
+    /// Runs what the watch asked with the phone's own key (D-145): the
+    /// person confirmed it on the wrist, and the password the watch sent
+    /// opens the key for this action in place of Face ID, while the phone
+    /// may be locked in a pocket. An ask the phone saw, or an older one, is
+    /// refused. The watch may have woken the app, which goes on in a
+    /// background task.
+    func near(_ data: Data) async -> [String: Any] {
+        var task = UIBackgroundTaskIdentifier.invalid
+        task = UIApplication.shared.beginBackgroundTask(withName: "watch action") {
+            UIApplication.shared.endBackgroundTask(task)
+        }
+        defer { UIApplication.shared.endBackgroundTask(task) }
+        do {
+            let ask = try JSONDecoder().decode(WatchState.Near.self, from: data)
+            let model = AppModel.shared
+            let seen = UInt64(UserDefaults.standard.string(forKey: Self.counterKey) ?? "") ?? 0
+            guard ask.counter > seen, WatchState.nearActions.contains(ask.action),
+                  let d = model.devices.first(where: { $0.id == ask.device }),
+                  Self.nearCan(d, model)?.contains(ask.action) == true else {
+                return [WatchState.refusedKey: String(localized: "The iPhone cannot do that now.", bundle: .app)]
+            }
+            UserDefaults.standard.set(String(ask.counter), forKey: Self.counterKey)
+            try await LiveGroup.$watchPassword.withValue(ask.password) {
+                try await Self.run(ask.action, on: d, model.group)
+            }
+            await model.refresh()
+            update(model)
+            return [WatchState.doneKey: true]
+        } catch {
+            log.error("watch's action failed: \(String(reflecting: error), privacy: .public)")
+            return [WatchState.refusedKey: AppModel.describe(error)]
+        }
+    }
+
+    /// Hands the watch, whose app must be open, the password of the phone's
+    /// root or admin key after Face ID, or asks it to forget it (D-145).
+    func handPassword(_ on: Bool, _ model: AppModel) async throws {
+        if on {
+            guard let group = model.group.groupID else { throw Failure.refused("") }
+            let p = WatchState.Password(group: group, password: try await model.group.passwordForWatch())
+            let reply = try await send([WatchState.passwordKey: try JSONEncoder().encode(p)])
+            guard reply[WatchState.passwordKey] as? Bool == true else { throw Failure.refused(reply[WatchState.refusedKey] as? String ?? "") }
+        } else {
+            // The phone stops taking the watch's asks even when the watch
+            // is out of reach and keeps the password till it hears.
+            model.group.watchKept(false)
+            update(model)
+            _ = try await send([WatchState.forgetKey: true])
+        }
+        model.group.watchKept(on)
+        update(model)
+    }
+
+    /// One of WatchState.nearActions, as the phone's card runs it.
+    private static func run(_ action: String, on d: AppModel.Computer, _ group: GroupController) async throws {
+        switch action {
+        case "make_hub": try await group.makeHub(d.id)
+        case "stop_hub": try await group.stopHub(d.id)
+        case "make_admin": try await group.makeAdmin(d.id)
+        case "take_admin": try await group.takeAdmin(d.id)
+        case "freeze": try await group.freeze(d.id)
+        case "thaw": try await group.unfreeze(d.id)
+        case "mute": try await group.setMuted(d.id, true, forMS: 0)
+        case "unmute": try await group.setMuted(d.id, false, forMS: 0)
+        case "remove": try await group.remove(d.id)
+        default: throw Failure.refused(action)
+        }
     }
 
     /// Runs what the watch asked with its key (D-140): the engine's process
@@ -239,6 +326,10 @@ extension WatchLink: WCSessionDelegate {
         nonisolated(unsafe) let reply = replyHandler
         if let d = message[WatchState.signKey] as? Data {
             Task { @MainActor in reply(await self.sign(d)) }
+            return
+        }
+        if let d = message[WatchState.nearKey] as? Data {
+            Task { @MainActor in reply(await self.near(d)) }
             return
         }
         if let d = message[WatchState.signatureKey] as? Data {

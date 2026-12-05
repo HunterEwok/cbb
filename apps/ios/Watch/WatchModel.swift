@@ -38,12 +38,85 @@ final class WatchModel: NSObject, ObservableObject {
         return state.devices.contains { $0.id == a.device && $0.role == "admin" && $0.frozen != true }
     }
 
+    /// Whether the watch keeps the password of its phone's key for the
+    /// group the phone is in, and the phone answers (D-145).
+    var approves: Bool {
+        guard reachable, let p = WatchKey.password, let g = state.group else { return false }
+        return g.hasPrefix(p.group) || p.group.hasPrefix(g)
+    }
+
+    /// What the watch offers on a device's card, in a steady order: near
+    /// its phone, what the phone does with its own key (D-145), and what
+    /// the watch signs itself while it is an admin (D-140).
+    func actions(_ d: WatchState.Device) -> [String] {
+        let near = approves ? Set(d.near ?? []).intersection(WatchState.nearActions) : []
+        let own = isAdmin ? Set(d.can ?? []).intersection(WatchState.watchActions) : []
+        return Self.order.filter { near.contains($0) || own.contains($0) }
+    }
+
+    private static let order = ["make_admin", "take_admin", "make_hub", "stop_hub", "mute", "unmute", "thaw", "freeze", "remove"]
+
+    /// Runs an action from a device's card: through the phone near it with
+    /// the phone's key when the phone offers it (D-145), else with the
+    /// watch's own key.
+    func run(_ action: String, on device: String) async {
+        if approves, state.devices.first(where: { $0.id == device })?.near?.contains(action) == true {
+            await runNear(action, on: device)
+        } else {
+            await sign(action, on: device)
+        }
+    }
+
+    /// The counter of the last ask: the time in milliseconds, or one more
+    /// than the last when the clock went back, so that each is higher than
+    /// any before, also after the watch kept a new password.
+    private static let counterKey = "watchNearCounter"
+
+    private static func nextCounter() -> UInt64 {
+        let last = UInt64(UserDefaults.standard.string(forKey: counterKey) ?? "") ?? 0
+        let next = max(last + 1, UInt64(Date().timeIntervalSince1970 * 1000))
+        UserDefaults.standard.set(String(next), forKey: counterKey)
+        return next
+    }
+
+    /// Asks the phone to run the action with its own key (D-145): the
+    /// person confirms on the wrist first, and the watch sends the password
+    /// it keeps, which opens the phone's key for this action alone while
+    /// the phone may be locked in a pocket.
+    private func runNear(_ action: String, on device: String) async {
+        acting = true
+        actionNote = nil
+        actionDone = false
+        defer { acting = false }
+        do {
+            guard let p = WatchKey.password else { throw WatchKey.Failure.noKey }
+            let ok = try await LAContext().evaluatePolicy(.deviceOwnerAuthenticationWithWristDetection,
+                                                          localizedReason: String(localized: "Approve the action with this watch"))
+            guard ok else { throw WatchKey.Failure.notProtected }
+            let ask = WatchState.Near(action: action, device: device, counter: Self.nextCounter(), password: p.password)
+            let reply = try await send([WatchState.nearKey: try JSONEncoder().encode(ask)])
+            guard reply[WatchState.doneKey] as? Bool == true else {
+                throw ActionFailure.refused(reply[WatchState.refusedKey] as? String ?? "")
+            }
+            actionDone = true
+            actionNote = String(localized: "Done.")
+        } catch ActionFailure.refused(let why) {
+            actionNote = why.isEmpty ? String(localized: "The iPhone did not do it. Try again.") : why
+        } catch let e as WatchKey.Failure {
+            log.error("action not approved: \(String(reflecting: e), privacy: .public)")
+            actionNote = detailed(String(localized: "The action was not approved. Keep the watch on your wrist, then try again."), e)
+        } catch {
+            log.error("action through the phone failed: \(String(reflecting: error), privacy: .public)")
+            actionNote = detailed(String(localized: "The iPhone did not answer. Try again."), error)
+        }
+    }
+
     /// Runs one of WatchState.watchActions with the watch's own key (D-140):
     /// the phone's engine writes the record or the command and hands each
     /// message to sign here; the watch reads it through its own core,
     /// checks that it says what was asked, checks that it is on the wrist,
     /// and signs in its Secure Enclave. The phone only passes the messages.
-    func run(_ action: String, on device: String) async {
+    private func sign(_ action: String, on device: String) async {
         guard let a = admission else { return }
         acting = true
         actionNote = nil
@@ -172,6 +245,21 @@ final class WatchModel: NSObject, ObservableObject {
                 return [WatchState.refusedKey: String(reflecting: error)]
             }
         }
+        if let d = message[WatchState.passwordKey] as? Data {
+            do {
+                try WatchKey.keepPassword(try JSONDecoder().decode(WatchState.Password.self, from: d))
+                objectWillChange.send()
+                return [WatchState.passwordKey: true]
+            } catch {
+                log.error("password not kept: \(String(reflecting: error), privacy: .public)")
+                return [WatchState.refusedKey: String(reflecting: error)]
+            }
+        }
+        if message[WatchState.forgetKey] != nil {
+            WatchKey.forgetPassword()
+            objectWillChange.send()
+            return [WatchState.forgetKey: true]
+        }
         if let d = message[WatchState.admittedKey] as? Data {
             do {
                 try WatchKey.admit(try JSONDecoder().decode(WatchState.Admission.self, from: d))
@@ -196,6 +284,10 @@ final class WatchModel: NSObject, ObservableObject {
     /// than the root added the watch to: the phone left its group (D-83),
     /// and the key signs for nothing any more.
     private func forgetIfLeft(_ s: WatchState) {
+        if let p = WatchKey.password, !s.hasGroup || (s.group != nil && !(s.group ?? "").hasPrefix(p.group)) {
+            WatchKey.forgetPassword()
+            log.notice("the phone left the group: the password of its key is deleted")
+        }
         // A watch added before 0.7 kept the group's tag, the start of its ID.
         guard let a = admission, !s.hasGroup || (s.group != nil && !(s.group ?? "").hasPrefix(a.group)) else { return }
         WatchKey.forget()

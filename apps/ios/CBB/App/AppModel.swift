@@ -70,6 +70,17 @@ protocol GroupController: AnyObject {
     func renewWatch(_ request: WatchState.KeyRequest) async throws
     /// The group's ID, hex; nil without a group.
     var groupID: String? { get }
+    /// Whether the watch near this phone may act with the phone's rights:
+    /// it keeps the password of the phone's root or admin key (D-145).
+    var watchActsNear: Bool { get }
+    /// Whether the phone's root or admin key has a password its watch can
+    /// keep; a key made before D-145 has none.
+    var keyHasPassword: Bool { get }
+    /// The password of the phone's root or admin key, after Face ID, for
+    /// its watch to keep (D-145).
+    func passwordForWatch() async throws -> Data
+    /// Notes whether the watch keeps that password.
+    func watchKept(_ keeps: Bool)
     /// Opens the engine's process watch_sign for what an admin watch asked
     /// (D-140) and returns its name.
     func watchSign(_ ask: WatchState.Sign) async throws -> String
@@ -177,6 +188,10 @@ protocol GroupController: AnyObject {
 }
 
 extension GroupController {
+    var watchActsNear: Bool { false }
+    var keyHasPassword: Bool { false }
+    func passwordForWatch() async throws -> Data { throw PendingGroup.Failure.notReady }
+    func watchKept(_ keeps: Bool) {}
     func newGroup() async throws -> RecoverySheet { throw PendingGroup.Failure.notReady }
     func sheetKept() {}
     func sealOnCard(pin: String, plugged: @escaping @MainActor () -> Void) async throws { throw PendingGroup.Failure.notReady }
@@ -1532,6 +1547,23 @@ final class AppModel: ObservableObject {
             message = String(localized: "The watch needs a passcode and wrist detection, and must be on your wrist. Turn them on in the Watch app on this iPhone.", bundle: .app)
         } catch WatchLink.Failure.noSecureEnclave {
             message = Self.describe(WatchLink.Failure.noSecureEnclave, summary: String(localized: "This watch cannot keep a key in its Secure Enclave.", bundle: .app))
+        } catch {
+            message = Self.describe(error)
+        }
+        devices = group.devices
+    }
+
+    /// Lets the paired watch approve this phone's actions, or stops it
+    /// (Settings, Apple Watch, "Approve with Apple Watch"; D-145): the watch
+    /// keeps the password of this phone's root or admin key, handed after
+    /// Face ID, or forgets it.
+    func watchApproves(_ on: Bool) async {
+        do {
+            try await WatchLink.shared.handPassword(on, self)
+            message = on ? String(localized: "Your Apple Watch approves this iPhone's actions now.", bundle: .app) : nil
+        } catch WatchLink.Failure.notReachable {
+            message = on ? String(localized: "Open CBB on the watch, then try again.", bundle: .app)
+                : String(localized: "This iPhone no longer takes the watch's approvals. Open CBB on the watch so that it forgets the password.", bundle: .app)
         } catch {
             message = Self.describe(error)
         }

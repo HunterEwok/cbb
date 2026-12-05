@@ -7,6 +7,10 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
+- An Apple Watch approves on the wrist what its iPhone may do in the group, the main device's
+  actions too, while the iPhone is near, even locked in a pocket: the iPhone's root and admin keys
+  open by a password that the iPhone keeps behind Face ID and the watch keeps a copy of
+  (Settings, Apple Watch, **Approve with Apple Watch**) (D-145).
 - The root makes an Apple Watch an admin again after taking its rights back: the watch makes a
   new key in its Secure Enclave when asked and keeps its place, so it no longer has to be added
   again (D-144).

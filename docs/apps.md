@@ -609,9 +609,32 @@ not. The phone computes `can` from its own card's `Device.actions`: an admin wat
 phone's grants and is never the main device, so it makes and takes no admins, thaws nothing and
 removes no admin; the engine checks each action again.
 
+The watch also acts with its phone's own rights (D-145). A phone with a Secure Enclave makes its
+root key and its admin key there with an application password (`KeychainIdentity.makeKey` with
+`password`, `LiveGroup.makeGroupKey`): 32 random bytes that the key asks for before each signature,
+kept in the keychain behind Face ID, Touch ID or the passcode (`KeyPassword`). The phone's own
+actions open the password after Face ID and the key with it. Settings, Apple Watch, **Approve with
+Apple Watch** hands the paired watch, whose app must be open, a copy after Face ID
+(`WatchState.Password`), which the watch keeps while unlocked, on that watch only, with the group's
+ID (`WatchKey.keepPassword`); turning it off makes the phone stop taking the watch's asks at once
+and asks the watch to forget the copy (`WatchState.forgetKey`). While the watch keeps it, the phone
+lists for each device what its card offers, of `WatchState.nearActions` (**Make it an admin**,
+**Remove admin rights**, **Make it a hub**, **Stop being a hub**, **Mute**, **Unmute**,
+**Unfreeze**, **Freeze**, **Remove**), as `WatchState.Device.near`, never for itself or for a watch,
+and never **Make it an admin** for a computer whose keys sit in a file or a rootless one, which the
+phone's card warns of first. When the phone answers, the watch's card offers these too: after a tap
+that confirms it and the wrist (`deviceOwnerAuthenticationWithWristDetection`), the watch sends
+`WatchState.Near` with the action, the device, a counter higher than any before and the password;
+the phone refuses a counter it saw or an older one, runs the action as its own card does with the
+key opened by the password (`LiveGroup.watchPassword`), asking no one, also while it is locked, in a
+background task when the watch woke the app. An action the phone does not offer goes the watch's own
+way above. A key made before has no password and cannot get one: Settings says so, and the watch can
+approve once the key is made again. The iPad makes its keys the same way, but no watch pairs with
+it.
+
 The phone pushes `WatchState` (`hasGroup`, `group` (the group's ID), `devices` with their `role`,
-`hub`, `frozen` and `can`, `away`, `sync`, `events`, `details` (the phone's error details switch),
-`theme`; never the clipboard) whenever state changes. The watch caches the latest state and
+`hub`, `frozen`, `can` and `near`, `away`, `sync`, `events`, `details` (the phone's error details
+switch), `theme`; never the clipboard) whenever state changes. The watch caches the latest state and
 reports when the iPhone is unreachable. Group notifications mirror from the iPhone automatically.
 
 `WatchKey` (`apps/ios/Watch/WatchKey.swift`) makes an unlocked-only Secure Enclave P-256 key when

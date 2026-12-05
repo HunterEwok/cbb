@@ -117,6 +117,66 @@ final class LiveGroup: GroupController {
         return SecureEnclave.isAvailable
         #endif
     }
+    /// The label under which the phone notes that its watch keeps the
+    /// password of the key under a label (D-145): set once the watch took
+    /// it, cleared when the watch forgets it or the key goes.
+    nonisolated static func watchKeepsKey(_ label: String) -> String { "watchKeepsPassword.\(label)" }
+
+    /// Makes the root or the admin key under label: in the Secure Enclave,
+    /// where there is one, with a new application password that the phone
+    /// keeps behind Face ID and its watch may keep a copy of (D-145).
+    @discardableResult
+    nonisolated static func makeGroupKey(label: String) throws -> SecKey {
+        UserDefaults.standard.removeObject(forKey: watchKeepsKey(label))
+        guard secureEnclave else { return try KeychainIdentity.makeKey(label: label) }
+        let password = try KeyPassword.random()
+        try KeyPassword.save(password, label: label)
+        do {
+            return try KeychainIdentity.makeKey(label: label, secureEnclave: true, password: password)
+        } catch {
+            KeyPassword.remove(label: label)
+            throw error
+        }
+    }
+
+    /// The password the person's watch sent with an action it confirmed on
+    /// the wrist, while the phone runs that action (WatchLink.near): it
+    /// opens the phone's key in place of Face ID (D-145).
+    @TaskLocal static var watchPassword: Data?
+    /// The context that holds the watch's password for its last action.
+    private var watchContext: AnyObject?
+
+    /// Whether the watch near this phone may act with its rights: it holds
+    /// a root or an admin key whose password the watch keeps.
+    var watchActsNear: Bool {
+        guard isAdmin, let label = groupKeyLabel else { return false }
+        return UserDefaults.standard.bool(forKey: Self.watchKeepsKey(label)) && KeyPassword.exists(label: label)
+    }
+
+    /// Whether the key this phone holds by its role has a password, so that
+    /// its watch can keep one: a key made before D-145 has none.
+    var keyHasPassword: Bool {
+        guard isAdmin, let label = groupKeyLabel else { return false }
+        return KeyPassword.exists(label: label)
+    }
+
+    /// The password of the key this phone holds by its role, after Face ID,
+    /// for its watch to keep (D-145); the phone notes that the watch keeps
+    /// it once it answers (watchKept).
+    func passwordForWatch() async throws -> Data {
+        guard isAdmin, let label = groupKeyLabel else { throw Failure.notAdmin }
+        let context = try await authorized(reason: String(localized: "Let your Apple Watch approve this iPhone's actions", bundle: .app))
+        guard let p = try KeyPassword.load(label: label, context: context) else { throw Failure.notAdmin }
+        return p
+    }
+
+    /// Notes whether the watch keeps the password of the key this phone
+    /// holds by its role.
+    func watchKept(_ keeps: Bool) {
+        guard let label = groupKeyLabel else { return }
+        UserDefaults.standard.set(keeps, forKey: Self.watchKeepsKey(label))
+    }
+
     /// How long the button waits for a computer to connect before it says
     /// none is, in milliseconds.
     static let connectWaitMS: UInt32 = 5000
@@ -422,8 +482,7 @@ final class LiveGroup: GroupController {
     /// once a key, waits for Face ID while the app is in front.
     private func handGroupKey(renewed: Bool = false) async {
         if groupKeyLabel == Self.adminLabel, (try? KeychainIdentity.loadKey(label: Self.adminLabel)) == nil {
-            let se = Self.secureEnclave
-            do { _ = try KeychainIdentity.makeKey(label: Self.adminLabel, secureEnclave: se, userPresence: se) } catch {
+            do { try Self.makeGroupKey(label: Self.adminLabel) } catch {
                 keysLog.error("making the admin key: \(String(reflecting: error), privacy: .public)")
             }
         }
@@ -436,6 +495,7 @@ final class LiveGroup: GroupController {
             keysLog.notice("the group's root took the admin key back: making a new one")
             KeychainIdentity.removeKey(label: Self.adminLabel)
             KeychainIdentity.removePublicKeys(label: Self.adminLabel)
+            KeyPassword.remove(label: Self.adminLabel)
             await handGroupKey(renewed: true)
         } catch let f as Engine.Failure where f.code == "admin/locked" {
             offerWaits = true
@@ -733,19 +793,40 @@ final class LiveGroup: GroupController {
     /// The signer of the key under label, after Face ID as caSigner asks.
     private func signer(label: String, reason: String) async throws -> SecKeySigner {
         guard Self.secureEnclave else { return try SecKeySigner(key(label: label, secureEnclave: false)) }
-        let context: LAContext
-        if let c = authorization.context() {
-            context = c
-        } else {
-            context = LAContext()
-            try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)
-            authorization.keep(context)
+        if let password = Self.watchPassword {
+            // For the watch the phone may be locked in a pocket: the
+            // password the watch sent opens the key, and nothing is asked
+            // here (D-145). A key without that password refuses it.
+            let context = try KeychainIdentity.context(password: password)
+            // Kept until the next action of the watch, as the key signs
+            // through it for the whole action.
+            watchContext = context
+            guard let k = try KeychainIdentity.loadKey(label: label, context: context) else {
+                throw KeychainIdentity.Failure.noIdentity
+            }
+            return try SecKeySigner(k)
         }
+        let context = try await authorized(reason: reason)
         if try KeychainIdentity.loadKey(label: label) == nil {
-            _ = try KeychainIdentity.makeKey(label: label, secureEnclave: true, userPresence: true)
+            try Self.makeGroupKey(label: label)
+        }
+        // A key made with a password opens by it, which Face ID opened; a
+        // key made before opens by Face ID itself.
+        if let password = try KeyPassword.load(label: label, context: context) {
+            guard context.setCredential(password, type: .applicationPassword) else { throw KeychainIdentity.Failure.noIdentity }
         }
         guard let k = try KeychainIdentity.loadKey(label: label, context: context) else { throw KeychainIdentity.Failure.noIdentity }
         return try SecKeySigner(k)
+    }
+
+    /// A context the person passed by Face ID, Touch ID or the passcode,
+    /// asked once and good for the next few seconds.
+    private func authorized(reason: String) async throws -> LAContext {
+        if let c = authorization.context() { return c }
+        let context = LAContext()
+        try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)
+        authorization.keep(context)
+        return context
     }
 
     /// Runs body while the group's key, unlocked by Face ID for the action
@@ -763,8 +844,7 @@ final class LiveGroup: GroupController {
     /// or a change of root; a root key left from an earlier group goes.
     private func newRootKey(reason: String) async throws -> SecKeySigner {
         KeychainIdentity.removeKey(label: Self.caLabel)
-        let se = Self.secureEnclave
-        _ = try KeychainIdentity.makeKey(label: Self.caLabel, secureEnclave: se, userPresence: se)
+        try Self.makeGroupKey(label: Self.caLabel)
         return try await signer(label: Self.caLabel, reason: reason)
     }
 
@@ -1219,6 +1299,8 @@ final class LiveGroup: GroupController {
             KeychainIdentity.removeKey(label: label)
             KeychainIdentity.removePublicKeys(label: label)
             KeychainIdentity.removeCertificates(label: label)
+            KeyPassword.remove(label: label)
+            UserDefaults.standard.removeObject(forKey: Self.watchKeepsKey(label))
         }
         // What Share left for the group, and what a group from before 0.6
         // kept beside the group's file.

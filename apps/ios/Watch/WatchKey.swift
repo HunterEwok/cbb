@@ -103,6 +103,27 @@ enum WatchKey {
         UserDefaults.standard.removeObject(forKey: admissionKey)
     }
 
+    /// The password of the phone's root or admin key (D-145), which the
+    /// phone handed the watch: kept while the watch is unlocked, on this
+    /// watch only, with the group it is for.
+    private static let passwordAccount = "phone-key-password", passwordGroupKey = "watchPasswordGroup"
+
+    static func keepPassword(_ p: WatchState.Password) throws {
+        try store(p.password, account: passwordAccount)
+        UserDefaults.standard.set(p.group, forKey: passwordGroupKey)
+    }
+
+    /// The password and the group it is for; nil without one.
+    static var password: WatchState.Password? {
+        guard let group = UserDefaults.standard.string(forKey: passwordGroupKey), let p = load(account: passwordAccount) else { return nil }
+        return WatchState.Password(group: group, password: p)
+    }
+
+    static func forgetPassword() {
+        remove(account: passwordAccount)
+        UserDefaults.standard.removeObject(forKey: passwordGroupKey)
+    }
+
     private static func query(_ account: String) -> [String: Any] {
         [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: account]
     }
