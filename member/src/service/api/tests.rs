@@ -1262,3 +1262,69 @@ fn the_root_alone_refuses_what_its_requests_cannot_do() {
     la.close();
     std::fs::remove_dir_all(&base).unwrap();
 }
+
+/// Through the app API on a group's root alone (docs/api.md): the snapshot
+/// names the key level the root set, the lifetimes are the defaults, an
+/// empty clipboard is no copy, the arrangement comes back as the view, and
+/// the confirmation of a request says how the person confirms it (on
+/// Linux, the process `cbb` runs), none for one that needs no admin, and
+/// bytes that are no request are refused.
+#[test]
+fn an_app_reads_the_root_alone() {
+    let base = std::env::temp_dir().join(format!("cbb-svc-api-alone-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    std::fs::create_dir_all(&base).unwrap();
+    let me = crate::founding::Me { name: "desk", os: 1, caps: cbb_core::records::body::CAP_ADMIN };
+    crate::founding::found_with(&base, &me, uptime::wall_ms() as u64, &|| None).unwrap();
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
+    let a = Service::new(&config(&base, Vec::new()), log, false);
+    let la = a.start_live(&config(&base, Vec::new())).unwrap();
+    let mut admin = App::new(&a, true);
+    let mut app = App::new(&a, false);
+
+    admin.ok(Op::GroupKeyLevel(api::GroupKeyLevel { level: api::KeyLevel::KeyFiles as i32 }));
+    let R::GroupSnapshot(g) = app.ok(Op::GroupSnapshot(Default::default())) else { panic!() };
+    assert_eq!(g.key_level, api::KeyLevel::KeyFiles as i32);
+    assert_eq!(g.role, api::engine_hello_result::Role::Root as i32);
+    assert_eq!(g.stop, api::group_snapshot_result::Stop::None as i32);
+    let R::GroupLifetimes(l) =
+        admin.ok(Op::GroupLifetimes(api::GroupLifetimes { copy_ms: Some(600_000), secret_ms: None }))
+    else {
+        panic!()
+    };
+    assert_eq!((l.copy_ms, l.secret_ms), (600_000, 60_000));
+
+    let R::ClipCurrent(c) = app.ok(Op::ClipCurrent(Default::default())) else { panic!() };
+    assert_eq!(c.copy, None, "an empty clipboard is no copy");
+
+    let reset = api::DevicesArrange { op: Some(api::devices_arrange::Op::Reset(Default::default())) };
+    let R::DevicesView(v) = app.ok(Op::DevicesArrange(reset)) else { panic!() };
+    assert!(!v.tiles.is_empty(), "this device's tile at least");
+
+    let confirm = |app: &mut App, request: Vec<u8>| app.send(Op::HostAdminConfirm(api::HostAdminConfirm { request }));
+    let remove =
+        api::Request { op: Some(Op::MembersRemove(api::MembersRemove { device: vec![1; 16] })), ..Default::default() };
+    if cfg!(target_os = "linux") {
+        let Some(R::HostAdminConfirm(c)) = confirm(&mut app, remove.encode_to_vec()).result else { panic!() };
+        assert_eq!(c.answer, "process");
+        assert!(c.action.starts_with("cbb remove"), "{}", c.action);
+    }
+    let sync = api::Request { op: Some(Op::ClipSync(api::ClipSync { on: true, for_ms: 0 })), ..Default::default() };
+    let Some(R::HostAdminConfirm(c)) = confirm(&mut app, sync.encode_to_vec()).result else { panic!() };
+    assert_eq!(c.answer, "none", "this device's own sync needs no admin");
+    let relay = api::Request {
+        op: Some(Op::CommandSend(api::CommandSend {
+            device: vec![1; 16],
+            command: Some(api::command_send::Command::Relay(Default::default())),
+        })),
+        ..Default::default()
+    };
+    let Some(R::HostAdminConfirm(c)) = confirm(&mut app, relay.encode_to_vec()).result else { panic!() };
+    assert_eq!(c.answer, "none", "a request the table has none for");
+    let Some(R::Error(e)) = confirm(&mut app, vec![0xff, 0xff]).result else { panic!() };
+    assert_eq!(e.code, "api/decode");
+    let Some(R::Error(e)) = confirm(&mut app, api::Request::default().encode_to_vec()).result else { panic!() };
+    assert_eq!(e.code, "api/args");
+    la.close();
+    std::fs::remove_dir_all(&base).unwrap();
+}
