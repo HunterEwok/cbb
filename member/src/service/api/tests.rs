@@ -1210,3 +1210,55 @@ fn hub_allow_is_read_anywhere_and_set_in_a_group() {
     assert!(!crate::huballow::on(&base), "nothing was set");
     std::fs::remove_dir_all(&base).unwrap();
 }
+
+/// On a group's root alone, the requests of docs/core-api.md's computer
+/// table refuse what they cannot do, each saying why, and leave the group
+/// as it was: a key level its own key store does not meet (only `files`
+/// for a root key in a file), making itself an admin or freezing itself,
+/// a second group, sync on for a time, a mute that names no device, sync
+/// away from home or a relay without consent, an arrangement that does
+/// not read; `relay off` and `files` go through.
+#[test]
+fn the_root_alone_refuses_what_its_requests_cannot_do() {
+    let base = std::env::temp_dir().join(format!("cbb-svc-root-alone-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    std::fs::create_dir_all(&base).unwrap();
+    let me = crate::founding::Me { name: "desk", os: 1, caps: cbb_core::records::body::CAP_ADMIN };
+    crate::founding::found_with(&base, &me, uptime::wall_ms() as u64, &|| None).unwrap();
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
+    let a = Service::new(&config(&base, Vec::new()), log, false);
+    let la = a.start_live(&config(&base, Vec::new())).unwrap();
+    let ask = |h: Header| a.request(&Message::new(h, Vec::new()));
+    let op = |op: &str| Header { op: op.into(), ..Default::default() };
+    let refused = |h: Header, why: &str| {
+        let e = ask(h.clone()).expect_err(&h.op);
+        assert!(e.to_string().contains(why), "{}: {e}", h.op);
+    };
+
+    refused(Header { value: "strong".into(), ..op("key_level") }, "proven, hardware or files");
+    refused(Header { value: "proven".into(), ..op("key_level") }, "root");
+    let m = ask(Header { value: "files".into(), ..op("key_level") }).unwrap();
+    assert!(m.header.below.is_empty(), "no admin or hub below it");
+    let s = ask(op("status")).unwrap().header.status.unwrap();
+    assert_eq!(s.key_level, "files");
+
+    refused(Header { device: "desk".into(), ..op("make_admin") }, "the group's root");
+    refused(Header { device: "nobody".into(), ..op("make_admin") }, "nobody");
+    refused(Header { device: "nobody".into(), ..op("take_admin") }, "nobody");
+    refused(Header { device: "desk".into(), ..op("freeze") }, "cannot freeze or unfreeze itself");
+    refused(op("new"), "already in a group");
+
+    refused(op("sync"), "on, true or false");
+    refused(Header { on: Some(true), for_ms: 60_000, ..op("sync") }, "only with cbb sync off");
+    refused(op("mute"), "-on");
+    refused(Header { name: "on".into(), ..op("away") }, "consent");
+    refused(Header { name: "relay".into(), relay: "relay.example:443".into(), ..op("away") }, "a relay learns");
+    let m = ask(Header { name: "relay".into(), relay: "off".into(), ..op("away") }).unwrap();
+    assert!(m.header.relays.is_empty(), "the group meets at no relay");
+
+    refused(op("arrange"), "which change");
+    refused(Header { arrange: Some(json!({ "op": "sideways" })), ..op("arrange") }, "does not read");
+    refused(op("paste"), "empty");
+    la.close();
+    std::fs::remove_dir_all(&base).unwrap();
+}
