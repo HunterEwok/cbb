@@ -975,4 +975,56 @@ mod tests {
         assert!(take().is_empty(), "a refused command asks the service nothing");
         std::fs::remove_dir_all(&g.state).unwrap();
     }
+
+    /// cbb global allow (docs/reference/cli.md): on a computer with no
+    /// limit outside the program nothing changes; a limit that already lets
+    /// the service reach the group's servers stays; another one changes
+    /// only as root, to what the service's state asks for, and when that
+    /// restarts the service the command waits until it answers.
+    #[cfg(unix)]
+    #[test]
+    fn allow_lets_the_service_reach_what_its_state_asks_for() {
+        use std::cell::RefCell;
+        use std::rc::Rc;
+        struct Fake {
+            have: Rc<RefCell<Grant>>,
+            set: Rc<RefCell<Vec<Grant>>>,
+        }
+        impl awaynet::Limit for Fake {
+            fn present(&self) -> bool {
+                true
+            }
+            fn granted(&self) -> Grant {
+                self.have.borrow().clone()
+            }
+            fn set(&self, g: &Grant) -> Result<()> {
+                self.set.borrow_mut().push(g.clone());
+                *self.have.borrow_mut() = g.clone();
+                Ok(())
+            }
+            fn restarts(&self) -> bool {
+                true
+            }
+        }
+        let g = crate::tests::fake_service("global-allow", |_| {
+            let away = Away { allow: vec!["198.51.100.9".into()], ..Default::default() };
+            let status = Status { group: "g".into(), away: Some(away), ..Default::default() };
+            vec![crate::control::reply(Header { status: Some(status), ..Default::default() }, Vec::new())]
+        });
+        allow(&g, &Net { limit: None, elevated: false }).unwrap();
+
+        let have = Rc::new(RefCell::new(Grant::default()));
+        let set = Rc::new(RefCell::new(Vec::new()));
+        let net = |elevated| Net { limit: Some(Box::new(Fake { have: have.clone(), set: set.clone() })), elevated };
+        let e = allow(&g, &net(false)).unwrap_err();
+        assert_eq!(e.message(), awaynet::NEED_ROOT);
+        assert!(set.borrow().is_empty(), "nothing changes without root");
+        allow(&g, &net(true)).unwrap();
+        let want = Grant { on: true, addrs: vec!["198.51.100.9".parse().unwrap()], ..Default::default() };
+        assert_eq!(set.borrow().len(), 1);
+        assert!(set.borrow()[0].same(&want), "{}", set.borrow()[0]);
+        allow(&g, &net(false)).unwrap();
+        assert_eq!(set.borrow().len(), 1, "a limit that fits stays, and needs no root");
+        std::fs::remove_dir_all(&g.state).unwrap();
+    }
 }
