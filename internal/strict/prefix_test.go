@@ -12,7 +12,7 @@ import (
 // is a whole object, so Check, CheckCanonical and Canonicalize refuse each
 // one (RFC 8259: an object ends with its closing brace).
 func TestEveryPrefixRefused(t *testing.T) {
-	body := `{"a":[1,-2,true,false,{"b":"\u0001\"\\x`+"\U0001F600"+`"}],"c":"","d":{}}`
+	body := `{"a":[1,-2,true,false,{"b":"\u0001\"\\x` + "\U0001F600" + `"}],"c":"","d":{}}`
 	if err := CheckCanonical([]byte(body)); err != nil {
 		t.Fatalf("the whole body: %v", err)
 	}

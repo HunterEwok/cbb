@@ -106,7 +106,7 @@ func TestX11ServesRequestors(t *testing.T) {
 		t.Fatal(err)
 	}
 	r := newRequestor(t)
-	mine := r.atom("CBB_TEST")
+	mine := r.atom("cbb_test_selection")
 	if p, v, typ := r.convert("TEXT", mine); p != mine || string(v) != "hello" || typ != r.atom("UTF8_STRING") {
 		t.Errorf("TEXT: property %d, %q, type %d", p, v, typ)
 	}

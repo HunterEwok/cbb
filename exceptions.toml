@@ -565,6 +565,22 @@ review = 2027-06-01
 
 [[exception]]
 kind = "go-skip"
+file = "internal/desktop/waylandpaste_test.go"
+what = "TestWaylandPasteRefuses"
+reason = "needs a Wayland session with a compositor with virtual keyboards, which a plain runner has not"
+runs = "CI jobs desktop and gocover (ci.yml), in a headless compositor"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
+file = "internal/desktop/x11serve_test.go"
+what = "TestX11ServesRequestors"
+reason = "needs an X server, which a plain runner has not"
+runs = "CI jobs desktop, gocover, service and freebsd (ci.yml), under Xvfb"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
 file = "internal/desktop/x11_test.go"
 what = "TestX11"
 reason = "needs an X server and its tools, which a plain runner has not"
@@ -2622,6 +2638,13 @@ file = "internal/desktop/x11.go"
 what = "nolint:gosec"
 count = 8
 reason = "atom names and property sizes within the clipboard limit, far below the X protocol's widths"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
+file = "internal/desktop/x11serve_test.go"
+what = "nolint:gosec"
+reason = "the test's own short atom names, far below the X protocol's width"
 review = 2027-06-01
 
 [[exception]]
