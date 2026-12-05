@@ -358,3 +358,44 @@ fn the_root_takes_admin_rights_back() {
     assert!(take_admin(&mut set, &*root, "desk", T + 7).is_err(), "the root's own device");
     assert!(make_admin(&mut set, &*root, "laptop", &admin.public(), T + 8).is_err(), "the same key never again");
 }
+
+/// The root records what a device's attestation proves (docs/protocol.md,
+/// section 17; docs/format.md: `proof` only with `store` 4, proven): a
+/// key that is not the record's, the root's own device, a record that
+/// says it already, and a signer that is not the root change nothing; a
+/// revoked proof takes proven back to hardware only.
+#[test]
+fn the_root_records_what_an_attestation_proves() {
+    use body::{STORE_HARDWARE, STORE_PROVEN};
+    let (o, mut set) = group("proven");
+    let root = o.root.clone().unwrap();
+    let st = set.state();
+    let laptop = find(&st, "laptop").unwrap().clone();
+    let desk = find(&st, "desk").unwrap().clone();
+    let (id, key) = (laptop.id, laptop.key.hash());
+    let tpm = Shown::Store { store: STORE_PROVEN, proof: 3 };
+
+    let dir = temp("proven-other");
+    let other = own(&dir).make(&dir, Which::Admin).unwrap();
+    assert!(record_proven(&mut set, &*other, &id, &key, tpm, T + 2).unwrap().is_none(), "not the root");
+    assert!(record_proven(&mut set, &*root, &id, &desk.key.hash(), tpm, T + 2).unwrap().is_none(), "another key");
+    assert!(record_proven(&mut set, &*root, &desk.id, &desk.key.hash(), tpm, T + 2).unwrap().is_none(), "the root's");
+    let nobody = DeviceId([9; 16]);
+    assert!(record_proven(&mut set, &*root, &nobody, &key, tpm, T + 2).unwrap().is_none(), "no such device");
+    assert!(record_proven(&mut set, &*root, &id, &key, Shown::NotProven, T + 2).unwrap().is_none(), "never proven");
+
+    let (d, store, proof) = record_proven(&mut set, &*root, &id, &key, tpm, T + 3).unwrap().unwrap();
+    assert_eq!((d.name.as_str(), store, proof), ("laptop", STORE_PROVEN, 3));
+    let now = set.state().device(&id).unwrap().clone();
+    assert_eq!((now.store, now.proof), (STORE_PROVEN, 3));
+    assert!(record_proven(&mut set, &*root, &id, &key, tpm, T + 4).unwrap().is_none(), "said already");
+
+    // Hardware carries no proof, whatever the evidence named.
+    let hw = Shown::Store { store: STORE_HARDWARE, proof: 1 };
+    record_proven(&mut set, &*root, &id, &key, hw, T + 5).unwrap().unwrap();
+    assert_eq!((set.state().device(&id).unwrap().store, set.state().device(&id).unwrap().proof), (STORE_HARDWARE, 0));
+    record_proven(&mut set, &*root, &id, &key, tpm, T + 6).unwrap().unwrap();
+    let (_, store, proof) = record_proven(&mut set, &*root, &id, &key, Shown::NotProven, T + 7).unwrap().unwrap();
+    assert_eq!((store, proof), (STORE_HARDWARE, 0));
+    assert_eq!(set.state().device(&id).unwrap().name, "laptop", "the rest stays");
+}
