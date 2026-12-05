@@ -399,3 +399,36 @@ fn the_root_records_what_an_attestation_proves() {
     assert_eq!((store, proof), (STORE_HARDWARE, 0));
     assert_eq!(set.state().device(&id).unwrap().name, "laptop", "the rest stays");
 }
+
+/// What freezing refuses (docs/protocol.md, section 10): the root's own
+/// device, a device frozen already or not frozen; an admin freezes only
+/// another device's admin key, never a plain member, and only the root (or
+/// an admin with the powers to thaw and remove admins) thaws.
+#[test]
+fn freezing_refuses_what_its_rules_do_not_allow() {
+    let (o, mut set) = group("freeze-rules");
+    let root = o.root.clone().unwrap();
+    let e = freeze(&mut set, &*root, "desk", true, T + 2).unwrap_err();
+    assert!(e.message().contains("holds the group's root, which nobody freezes"), "{}", e.message());
+    let e = freeze(&mut set, &*root, "laptop", false, T + 2).unwrap_err();
+    assert!(e.message().contains("laptop is not frozen"), "{}", e.message());
+
+    let dir = temp("freeze-rules-admin");
+    let admin = own(&dir).make(&dir, Which::Admin).unwrap();
+    make_admin(&mut set, &*root, "laptop", &admin.public(), T + 3).unwrap();
+    let e = freeze(&mut set, &*admin, "old laptop", true, T + 4).unwrap_err();
+    assert!(e.message().contains("old laptop is no admin, and an admin freezes only admins"), "{}", e.message());
+
+    let dir = temp("freeze-rules-other");
+    let other = own(&dir).make(&dir, Which::Admin).unwrap();
+    make_admin(&mut set, &*root, "old laptop", &other.public(), T + 5).unwrap();
+    let (d, _) = freeze(&mut set, &*admin, "old laptop", true, T + 6).unwrap();
+    let st = set.state();
+    assert!(st.device(&d.id).unwrap().frozen);
+    let e = freeze(&mut set, &*admin, "old laptop", true, T + 7).unwrap_err();
+    assert!(e.message().contains("old laptop is frozen already"), "{}", e.message());
+    let e = freeze(&mut set, &*admin, "old laptop", false, T + 7).unwrap_err();
+    assert!(e.message().contains("only the group's root unfreezes old laptop"), "{}", e.message());
+    freeze(&mut set, &*root, "old laptop", false, T + 8).unwrap();
+    assert!(!set.state().device(&d.id).unwrap().frozen);
+}
