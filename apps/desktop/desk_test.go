@@ -374,3 +374,10 @@ func TestDeskShowsWhatFailed(t *testing.T) {
 		t.Errorf("a failed action says %q", gone.message)
 	}
 }
+
+// A view the member sends that does not decode is no arrangement.
+func TestReadViewRefusesWhatDoesNotDecode(t *testing.T) {
+	if _, _, _, err := readView(json.RawMessage(`{"tiles":`)); err == nil {
+		t.Error("half a view read")
+	}
+}
