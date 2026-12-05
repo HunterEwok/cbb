@@ -2572,4 +2572,113 @@ pub(crate) mod tests {
         assert!(host_udp.recv_from(&mut [0u8; 64]).is_err(), "a packet from the tunnel reached the computer");
         drop(link);
     }
+
+    /// A hub admits a client (docs/protocol.md, section 11): with a device
+    /// ID, a certificate chain, a key of 32 bytes that is not zero nor the
+    /// hub's own nor another client's, and a preshared key of 32 bytes or
+    /// none, which the hub then makes; the same offer again changes
+    /// nothing, a new key gets a new preshared key, and the hub keeps at
+    /// most MAX_MEMBERS clients.
+    #[test]
+    fn a_hub_admits_its_clients_by_their_offers() {
+        let mut st = State::new("g").unwrap();
+        let own = public_of(&st.key);
+        let (a, b) = ("ab".repeat(16), "cd".repeat(16));
+        let (ka, kb, psk) = (vec![1u8; 32], vec![2u8; 32], vec![3u8; 32]);
+        let chain = vec![vec![9u8; 4]];
+        let err = |r: Result<(Member, bool)>| r.unwrap_err().to_string();
+
+        assert!(err(st.admit("nope", &ka, &[], chain.clone())).contains("not a device ID"));
+        assert!(err(st.admit(&a, &ka, &[], Vec::new())).contains("without a certificate"));
+        for bad in [vec![0u8; 32], vec![1u8; 31], own.clone()] {
+            assert!(err(st.admit(&a, &bad, &[], chain.clone())).contains("no key or the hub's own"));
+        }
+        assert!(err(st.admit(&a, &ka, &[3u8; 31], chain.clone())).contains("not 32 bytes"));
+
+        let (m, changed) = st.admit(&a, &ka, &[], chain.clone()).unwrap();
+        assert!(changed && m.psk.len() == 32 && m.psk.iter().any(|&x| x != 0), "the hub makes the preshared key");
+        let made = m.psk.clone();
+        assert!(!st.admit(&a, &ka, &[], chain.clone()).unwrap().1, "the same offer");
+        assert!(!st.admit(&a, &ka, &made, chain.clone()).unwrap().1, "its own preshared key again");
+        assert!(err(st.admit(&b, &ka, &[], chain.clone())).contains("offered the key of"));
+
+        let (m, changed) = st.admit(&a, &ka, &psk, chain.clone()).unwrap();
+        assert!(changed && m.psk == psk, "a preshared key it gives");
+        let (m, changed) = st.admit(&a, &kb, &[], chain.clone()).unwrap();
+        assert!(changed && m.key == kb && m.psk != psk, "a new key, a new preshared key");
+        let (m, changed) = st.admit(&a, &kb, &[0u8; 32], vec![vec![8u8; 4]]).unwrap();
+        assert!(changed && m.chain == [vec![8u8; 4]], "zeros are no preshared key; the chain changes");
+
+        // The clients as the running hub takes them.
+        let peers = st.peers().unwrap();
+        assert_eq!(peers.len(), 1);
+        assert_eq!((peers[0].key.to_vec(), peers[0].addr), (kb.clone(), addr(&a).unwrap()));
+
+        // Full: one more is refused, one it has is still updated.
+        while st.members.len() < MAX_MEMBERS {
+            let n = st.members.len();
+            let id = format!("{n:032x}");
+            let mut k = vec![0u8; 32];
+            k[..8].copy_from_slice(&(n as u64 + 100).to_be_bytes());
+            st.admit(&id, &k, &[], chain.clone()).unwrap();
+        }
+        assert!(err(st.admit(&b, &[7u8; 32], &[], chain.clone())).contains("too many clients"));
+        assert!(st.admit(&a, &[6u8; 32], &[], chain.clone()).unwrap().1);
+    }
+
+    /// A client another hub shared comes with its key and preshared key and
+    /// no chain (Go's State.Take): one this hub met itself, with a chain,
+    /// stays as it is; keys that are zero, the hub's own, or another
+    /// client's are refused.
+    #[test]
+    fn a_hub_takes_the_clients_another_hub_shared() {
+        let mut st = State::new("g").unwrap();
+        let own = public_of(&st.key);
+        let (a, b) = ("ab".repeat(16), "cd".repeat(16));
+        let (ka, kb, psk) = (vec![1u8; 32], vec![2u8; 32], vec![3u8; 32]);
+        let err = |r: Result<bool>| r.unwrap_err().to_string();
+        assert!(err(st.take("nope", &ka, &psk)).contains("not a device ID"));
+        assert!(err(st.take(&a, &[0u8; 32], &psk)).contains("without a key"));
+        assert!(err(st.take(&a, &ka, &[0u8; 32])).contains("without a key"));
+        assert!(err(st.take(&a, &own, &psk)).contains("the hub's own key"));
+
+        assert!(st.take(&a, &ka, &psk).unwrap());
+        assert!(!st.take(&a, &ka, &psk).unwrap(), "the same");
+        assert!(err(st.take(&b, &ka, &psk)).contains("has the key of"));
+        assert!(st.take(&a, &kb, &psk).unwrap(), "a new key");
+        assert_eq!(st.members[0].key, kb);
+
+        st.admit(&b, &[4u8; 32], &[], vec![vec![1]]).unwrap();
+        assert!(!st.take(&b, &[5u8; 32], &psk).unwrap(), "met here: stays");
+        assert_eq!(st.members[1].key, [4u8; 32]);
+    }
+
+    /// A member keeps one offer per hub, the newest (Go's State.SetHub),
+    /// never one with its own key, and forgets the hubs its group no
+    /// longer names.
+    #[test]
+    fn a_member_keeps_one_offer_per_hub() {
+        let mut st = State::new("g").unwrap();
+        let own = public_of(&st.key);
+        let hub = |device: &str, key: u8| Hub {
+            device: device.into(),
+            key: vec![key; 32],
+            psk: vec![3u8; 32],
+            ..Default::default()
+        };
+        let (a, b) = ("ab".repeat(16), "cd".repeat(16));
+        assert!(st.set_hub(hub(&a, 1)).unwrap());
+        assert!(!st.set_hub(hub(&a, 1)).unwrap(), "the same offer");
+        assert!(st.set_hub(hub(&a, 2)).unwrap(), "a newer offer");
+        assert_eq!(st.hubs.len(), 1);
+        let mut mine = hub(&b, 1);
+        mine.key = own.clone();
+        assert!(st.set_hub(mine).is_err());
+        let mut next_mine = hub(&b, 1);
+        next_mine.next = own;
+        assert!(st.set_hub(next_mine).is_err());
+        assert!(st.set_hub(hub(&b, 5)).unwrap());
+        let gone = st.forget_hubs(&|h| h.device == a);
+        assert_eq!((gone, st.hubs.len()), (vec![b.clone()], 1));
+    }
 }
