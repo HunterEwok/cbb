@@ -81,3 +81,18 @@ func TestNoDisplay(t *testing.T) {
 		t.Fatal("no display, and no error")
 	}
 }
+
+// TestReceivedFilesWithoutACache: a user with no cache folder (neither
+// XDG_CACHE_HOME nor HOME) takes no files, and a cache folder holds them
+// under cbb/received.
+func TestReceivedFilesWithoutACache(t *testing.T) {
+	t.Setenv("XDG_CACHE_HOME", "")
+	t.Setenv("HOME", "")
+	if dir := ReceivedFiles(); dir != "" {
+		t.Errorf("received files in %s", dir)
+	}
+	t.Setenv("XDG_CACHE_HOME", "/cache")
+	if dir := ReceivedFiles(); dir != filepath.Join("/cache", "cbb", "received") {
+		t.Errorf("received files in %s", dir)
+	}
+}
