@@ -2172,6 +2172,7 @@ jobs:
         working-directory: apps/android
         run: for _ in 1 2 3; do ./gradlew --no-daemon -q --version >/dev/null && exit 0; sleep 30; done; exit 1
       - name: Gradle's dependencies from the cache
+        id: gradle-deps
         # Maven Central refuses a runner that asks it too often (status
         # 429); what a build of this job fetched before comes from here,
         # Robolectric's Android jars too, which it fetches into ~/.m2.
@@ -2183,6 +2184,12 @@ jobs:
             ~/.m2/repository/org/robolectric
           key: gradle-deps-${{ runner.os }}-${{ github.job }}-m2-${{ hashFiles('apps/android/**/*.gradle.kts', 'apps/android/gradle.properties', 'apps/android/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: gradle-deps-${{ runner.os }}-${{ github.job }}-
+      - name: Gradle's plugins, their download tried three times when they are not in the cache
+        # A cold cache fetches every plugin anew, and one refused or cut
+        # download fails the whole build at its first task.
+        if: steps.gradle-deps.outputs.cache-hit != 'true'
+        working-directory: apps/android
+        run: for _ in 1 2 3; do ./gradlew --no-daemon -q help >/dev/null && exit 0; sleep 30; done; exit 1
       - name: the protocol core's tests
         working-directory: apps/android
         run: ./gradlew --no-daemon --warning-mode fail -p kit test jacocoTestReport
@@ -2377,6 +2384,7 @@ jobs:
         working-directory: apps/android
         run: for _ in 1 2 3; do ./gradlew --no-daemon -q --version >/dev/null && exit 0; sleep 30; done; exit 1
       - name: Gradle's dependencies from the cache
+        id: gradle-deps
         # Maven Central refuses a runner that asks it too often (status
         # 429); what a build of this job fetched before comes from here,
         # Robolectric's Android jars too, which it fetches into ~/.m2.
@@ -2388,6 +2396,12 @@ jobs:
             ~/.m2/repository/org/robolectric
           key: gradle-deps-${{ runner.os }}-${{ github.job }}-m2-${{ hashFiles('apps/android/**/*.gradle.kts', 'apps/android/gradle.properties', 'apps/android/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: gradle-deps-${{ runner.os }}-${{ github.job }}-
+      - name: Gradle's plugins, their download tried three times when they are not in the cache
+        # A cold cache fetches every plugin anew, and one refused or cut
+        # download fails the whole build at its first task.
+        if: steps.gradle-deps.outputs.cache-hit != 'true'
+        working-directory: apps/android
+        run: for _ in 1 2 3; do ./gradlew --no-daemon -q help >/dev/null && exit 0; sleep 30; done; exit 1
       - name: the NDK the core is built with
         working-directory: apps/android
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$(sed -n "s/^cbb.ndk=//p" gradle.properties)" >/dev/null </dev/null'
@@ -3755,6 +3769,7 @@ jobs:
         working-directory: apps/android
         run: for _ in 1 2 3; do ./gradlew --no-daemon -q --version >/dev/null && exit 0; sleep 30; done; exit 1
       - name: Gradle's dependencies from the cache
+        id: gradle-deps
         # Maven Central refuses a runner that asks it too often (status
         # 429); what a build of this job fetched before comes from here,
         # Robolectric's Android jars too, which it fetches into ~/.m2.
@@ -3766,6 +3781,12 @@ jobs:
             ~/.m2/repository/org/robolectric
           key: gradle-deps-${{ runner.os }}-${{ github.job }}-m2-${{ hashFiles('apps/android/**/*.gradle.kts', 'apps/android/gradle.properties', 'apps/android/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: gradle-deps-${{ runner.os }}-${{ github.job }}-
+      - name: Gradle's plugins, their download tried three times when they are not in the cache
+        # A cold cache fetches every plugin anew, and one refused or cut
+        # download fails the whole build at its first task.
+        if: steps.gradle-deps.outputs.cache-hit != 'true'
+        working-directory: apps/android
+        run: for _ in 1 2 3; do ./gradlew --no-daemon -q help >/dev/null && exit 0; sleep 30; done; exit 1
       - name: the versions Gradle resolves
         working-directory: apps/android
         # The builds lock every configuration; the scan reads lock files written

@@ -124,6 +124,8 @@ func (f *front) start(listen netip.AddrPort) error {
 				f.running.Add(1)
 			case http.StateHijacked, http.StateClosed:
 				f.running.Done()
+			case http.StateActive, http.StateIdle:
+				// Still the same connection and goroutine.
 			}
 		},
 		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
