@@ -148,7 +148,7 @@ class ReleasesTest {
         r.checkFile("cbb-linux-amd64.tar.gz", data)
         fun refused(name: String, d: ByteArray) = assertFailsWith<Releases.Refused> { r.checkFile(name, d) }.message.orEmpty()
         assertTrue(refused("cbb-plan9-amd64.tar.gz", data).contains("is not in the release"))
-        assertTrue(refused("cbb-linux-amd64.tar.gz", "the archivE".toByteArray()).contains("does not match release.json"))
+        assertTrue(refused("cbb-linux-amd64.tar.gz", "THE ARCHIVE".toByteArray()).contains("does not match release.json"))
         assertTrue(refused("cbb-linux-amd64.tar.gz", "the archive!".toByteArray()).contains("does not match release.json"))
         assertTrue(r.direct("0.1.0") && r.direct("dev"), "no minimum: one step from anything")
         val stepped = Releases.Release("0.7.0", "stable", "0.6.0", listOf(asset), null)
