@@ -6,14 +6,17 @@
 # (esp32/) and the fuzz targets (core/fuzz/) are workspaces of their own.
 [workspace]
 members = ["api", "core", "engine", "ffi", "member", "ring-shim", "tools/size"]
-exclude = ["esp32", "core/fuzz", "member/fuzz"]
+exclude = ["esp32", "core/fuzz", "member/fuzz", "member/third_party/gotatun"]
 # A cargo build or run without -p or --workspace means the program cbb.
 default-members = ["member"]
 resolver = "3"
 
 # GotaTun's AEAD on RustCrypto instead of ring's C and assembly (ring-shim/src/lib.rs).
+# GotaTun itself from member/third_party/gotatun, which builds for watchOS too
+# (its README says what changed).
 [patch.crates-io]
 ring = { path = "ring-shim" }
+gotatun = { path = "member/third_party/gotatun" }
 
 [profile.release]
 # Small devices: a small binary matters more than the last bit of speed.

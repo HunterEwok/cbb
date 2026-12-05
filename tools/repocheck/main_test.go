@@ -154,6 +154,7 @@ func TestCheck(t *testing.T) {
 			want: []string{"x.rs:1: missing license header"},
 		},
 		{name: "copied Rust code", file: "internal/third_party/cpace/mod.rs", content: copied},
+		{name: "copied Rust code under the MPL 2.0", file: "internal/third_party/cpace/mpl.rs", content: "// This Source Code Form is subject to the terms of the Mozilla Public\n// License, v. 2.0. If a copy of the MPL was not distributed with this\n// file, You can obtain one at https://mozilla.org/MPL/2.0/.\n\nfn f() {}\n"},
 		{
 			name: "a test hook read around the guard", file: "member/src/x.rs", content: header + "fn f() {\n    std::env::var_os(\"CBB_TEST_X\");\n}\n",
 			want: []string{"member/src/x.rs:5: reads a test hook directly"},

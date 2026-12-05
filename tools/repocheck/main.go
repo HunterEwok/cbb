@@ -340,7 +340,7 @@ func check(name string, data []byte, listed map[string]bool) []string {
 		if !listed[dir+"/README.md"] {
 			problems = append(problems, fmt.Sprintf("%s:1: copied code without %s/README.md, which names its source, version and changes", name, dir))
 		}
-		if !generated && !strings.HasPrefix(string(data), "// Copyright ") {
+		if !generated && !hasCopiedNotice(data) {
 			problems = append(problems, fmt.Sprintf("%s:1: copied code must keep its copyright notice on the first line", name))
 		}
 		return problems
@@ -464,4 +464,14 @@ func hasHeader(data []byte) bool {
 	}
 	return strings.TrimSuffix(lines[0], "\r") == spdxLine &&
 		copyrightLine.MatchString(strings.TrimSuffix(lines[1], "\r"))
+}
+
+// mplNotice is the first line of the notice the Mozilla Public License 2.0
+// (Exhibit A) puts at the top of each file in place of a copyright line.
+const mplNotice = "// This Source Code Form is subject to the terms of the Mozilla Public\n"
+
+// hasCopiedNotice reports whether copied code starts with its project's
+// notice: a copyright line, or the MPL 2.0's own notice.
+func hasCopiedNotice(data []byte) bool {
+	return strings.HasPrefix(string(data), "// Copyright ") || strings.HasPrefix(string(data), mplNotice)
 }

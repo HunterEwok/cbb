@@ -65,7 +65,8 @@ What the design cannot choose:
 - **No third-party servers.** Nothing may depend on a service the project does not run or
   the user cannot run (D-3, D-4).
 - **Licence.** The code is AGPL-3.0-only with one author (D-1); copied code keeps its own
-  licence under `internal/third_party`, `core/src/third_party` and `member/src/third_party`.
+  licence under `internal/third_party`, `core/src/third_party`, `member/src/third_party` and
+  `member/third_party` (GotaTun, which the workspace patches in).
 - **Small devices.** The protocol core (`core/`) is `no_std` Rust with no I/O, so that it
   fits an ESP32.
 - **Signing.** Apple's code signing needs the project's developer account and Windows'

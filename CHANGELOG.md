@@ -79,6 +79,10 @@ All notable changes to cbb are documented in this file. The format follows
   MASVS self-check.
 
 ### Changed
+- GotaTun, the WireGuard of `cbb` and the phones' core, now builds from a copy in
+  `member/third_party/gotatun` with two changes that let it build for watchOS (its clock, and
+  `constant_time_eq` 0.6.2 for the 32-bit pointer watches), the first step of an Apple Watch's
+  own network (D-146).
 - Remote paste chooses the way itself: the phones lost their **Type it key by key** switch, and
   a computer pastes, then types the text (up to 4 KB) where the focused field did not take the
   paste (macOS, Windows), types at once into a remote desktop or virtual machine window, and
