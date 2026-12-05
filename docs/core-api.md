@@ -76,8 +76,9 @@ which return the standard code `5` panic envelope.
   engine).
 - `tunnel` (implies `join` and `cbb-member/tunnel`): Builds the member's away-from-home WireGuard,
   AmneziaWG, and VLESS over XHTTP tunnel into the library. Every phone build produced by
-  `ffi/bind.sh` enables `member` and `tunnel`; the Apple Watch's (`ffi/bind.sh watch`) enables
-  neither: the watch only reads what it signs (`describe_signed`), and syncs through its iPhone.
+  `ffi/bind.sh` enables `member` and `tunnel`, the Apple Watch's (`ffi/bind.sh watch`) too: the
+  watch reads what it signs (`describe_signed`), syncs through its iPhone, and on its own network
+  (D-146) runs the member through the app's URLSession (`cbb_member_set_web`).
 - `testhooks`: Enables test environment hooks for the `phone-on-linux` integration example. Release
   app builds never enable this feature.
 

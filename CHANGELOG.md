@@ -7,6 +7,9 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
+- **Sync without iPhone** on the Apple Watch, off by default: while its iPhone is out of reach the
+  watch runs the engine itself on its own Wi-Fi or cellular network, its XHTTP through URLSession,
+  and goes back through the iPhone once it is in reach (D-146).
 - An Apple Watch makes a member key of its own in its Secure Enclave when its iPhone adds it, for
   its own network, and the group knows the watch by it (`DevicesAddWatch.member`, D-146).
 - Online means one thing on every device: reached now, through the group or over a link of

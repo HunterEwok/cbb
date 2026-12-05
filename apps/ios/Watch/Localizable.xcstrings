@@ -1289,6 +1289,52 @@
         }
       }
     },
+    "Over the watch's own Wi-Fi or cellular network, only while the iPhone is out of reach.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عبر شبكة Wi-Fi أو الشبكة الخلوية الخاصة بالساعة، فقط عندما يكون الـiPhone خارج النطاق."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por la Wi-Fi o la red móvil del propio reloj, solo mientras el iPhone está fuera de alcance."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "דרך ה־Wi-Fi או הרשת הסלולרית של השעון עצמו, רק כשה־iPhone מחוץ לטווח."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "घड़ी के अपने Wi-Fi या सेल्युलर नेटवर्क से, केवल तब जब iPhone पहुँच से बाहर हो।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Через Wi-Fi или сотовую сеть часов, только пока iPhone вне досягаемости."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kupitia Wi-Fi au mtandao wa simu wa saa yenyewe, tu wakati iPhone haipatikani karibu."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅在 iPhone 不在范围内时，通过手表自身的 Wi-Fi 或蜂窝网络。"
+          }
+        }
+      }
+    },
     "Remove %@ from the group?": {
       "localizations": {
         "ar": {
@@ -1699,6 +1745,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "同步"
+          }
+        }
+      }
+    },
+    "Sync without iPhone": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المزامنة بدون iPhone"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sincronizar sin iPhone"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סנכרון בלי iPhone"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone के बिना सिंक"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Синхронизация без iPhone"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sawazisha bila iPhone"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无需 iPhone 同步"
           }
         }
       }

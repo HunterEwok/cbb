@@ -66,6 +66,15 @@ struct WatchHome: View {
                 Text("Latest")
             }
         }
+        if model.admission != nil {
+            Section {
+                Toggle(isOn: Binding(get: { model.ownNetwork }, set: { model.setOwnNetwork($0) })) {
+                    Text("Sync without iPhone")
+                }
+            } footer: {
+                Text("Over the watch's own Wi-Fi or cellular network, only while the iPhone is out of reach.")
+            }
+        }
         if model.isAdmin {
             Text("This watch is an admin of the group.").font(.caption2).foregroundStyle(palette.textDim)
         }

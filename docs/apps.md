@@ -585,8 +585,15 @@ snapshot, posting local notifications for each enabled event kind (all enabled b
 
 ## Apple Watch
 
-The Apple Watch app (`apps/ios/Watch`, watchOS 10) has no direct network sockets and communicates
-solely with its paired iPhone over WatchConnectivity (`WatchLink` on iPhone, `WatchModel` on watch).
+The Apple Watch app (`apps/ios/Watch`, watchOS 10) talks to its paired iPhone over WatchConnectivity
+(`WatchLink` on iPhone, `WatchModel` on watch). watchOS gives it no sockets to the internet, only
+URLSession (TN3135). With **Sync without iPhone** on (off by default), and only while the iPhone is
+out of reach, the watch runs the kit's engine itself (`WatchEngine`, CBBKit on watchOS) with the
+member key it made in its Secure Enclave when its iPhone added it, reaching its hub through the
+forwarder the group's records name: the member's XHTTP goes through URLSession (`WatchWeb`,
+`cbb_member_set_web`), which wakes the watch's Wi-Fi or cellular network for each request (D-146).
+Once the iPhone is in reach again the engine stops. A watch added before it made such a key goes
+only through its iPhone. The engine runs while the app does.
 Using the phone's dark theme palette, it displays:
 
 - Online device count and each device with its icon, live status dot and its role under its name
@@ -606,8 +613,8 @@ watch is an admin, what the watch may do to it (`WatchState.Device.can`, of
 **Remove from the group**), each after a tap that confirms it. The watch signs these itself
 (D-140): it sends `WatchState.Sign` to the phone, which opens the engine's process `watch_sign`
 ([api.md](api.md), "Processes") and hands each message the engine needs signed to the watch as a
-`WatchState.Need`; the watch reads it through its own core (`WatchCore`, `describe_signed`, the core
-alone from `ffi/bind.sh watch`), checks that it is signed by its key, in its group and of the kind
+`WatchState.Need`; the watch reads it through its own core (`WatchCore`, `describe_signed`, from
+`ffi/bind.sh watch`), checks that it is signed by its key, in its group and of the kind
 the action writes to that device, asks for the wrist (`deviceOwnerAuthenticationWithWristDetection`)
 and signs with its Secure Enclave key; the phone passes the signature back and answers done or why
 not. The phone computes `can` from its own card's `Device.actions`: an admin watch has an admin

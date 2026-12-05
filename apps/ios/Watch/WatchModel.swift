@@ -18,7 +18,20 @@ final class WatchModel: NSObject, ObservableObject {
     @Published private(set) var state = WatchState()
     /// Whether the phone answers now; the state may be old without it.
     @Published private(set) var reachable = false {
-        didSet { markPhone() }
+        didSet {
+            markPhone()
+            WatchEngine.shared.follow(reachable: reachable)
+        }
+    }
+    /// The person's switch for the watch's own network (D-146).
+    @Published private(set) var ownNetwork = WatchEngine.ownNetwork
+
+    /// Turns the watch's own network on or off: it is used only while the
+    /// iPhone is out of reach.
+    func setOwnNetwork(_ on: Bool) {
+        WatchEngine.ownNetwork = on
+        ownNetwork = on
+        WatchEngine.shared.follow(reachable: reachable)
     }
     @Published private(set) var switching = false
     /// What the last switch said, when it failed.

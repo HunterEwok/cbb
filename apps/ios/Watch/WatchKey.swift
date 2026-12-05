@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import CBBKit
 import CryptoKit
 import Foundation
 import LocalAuthentication
@@ -26,9 +27,10 @@ enum WatchKey {
     /// The key the watch offered and the root has not added yet, and the
     /// one in the group.
     private static let pendingAccount = "admin-key-pending", adminAccount = "admin-key"
-    /// The member key for the watch's own network (D-146): pending until
-    /// the root added the watch with it, then the one in the group.
-    private static let pendingMemberAccount = "member-key-pending", memberAccount = "member-key"
+    /// The member key for the watch's own network (D-146), in the Secure
+    /// Enclave as the iPhone's (KeychainIdentity): made again with each
+    /// request to be added; the group knows the watch by it once added.
+    static let memberLabel = "tools.cbb.watch.member"
     private static let pendingDeviceKey = "watchPendingDevice", admissionKey = "watchAdmission"
 
     /// Whether the watch has a passcode and is on the wrist with wrist
@@ -54,16 +56,13 @@ enum WatchKey {
         // The member key signs without the person, as the iPhone's does, so
         // that the watch syncs on its own network with its screen off;
         // after the first unlock, on this watch only.
-        guard let memberAccess = SecAccessControlCreateWithFlags(nil, kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly, .privateKeyUsage, &error) else {
-            throw error.map { $0.takeRetainedValue() as Error } ?? Failure.noSecureEnclave
-        }
-        let member = try SecureEnclave.P256.Signing.PrivateKey(accessControl: memberAccess)
+        KeychainIdentity.removeKey(label: memberLabel)
+        let member = try SecKeySigner(KeychainIdentity.makeKey(label: memberLabel, secureEnclave: true))
         try store(key.dataRepresentation, account: pendingAccount)
-        try store(member.dataRepresentation, account: pendingMemberAccount)
         let device = (0..<16).map { _ in String(format: "%02x", UInt8.random(in: 0...255)) }.joined()
         UserDefaults.standard.set(device, forKey: pendingDeviceKey)
         return WatchState.KeyRequest(device: device, name: name, key: key.publicKey.derRepresentation,
-                                     member: member.publicKey.derRepresentation)
+                                     member: member.publicKeyDER)
     }
 
     /// Makes a new key for the root to take in place of the admin key it
@@ -79,7 +78,6 @@ enum WatchKey {
         }
         let key = try SecureEnclave.P256.Signing.PrivateKey(accessControl: access)
         try store(key.dataRepresentation, account: pendingAccount)
-        remove(account: pendingMemberAccount)
         UserDefaults.standard.set(device, forKey: pendingDeviceKey)
         return WatchState.KeyRequest(device: device, name: name, key: key.publicKey.derRepresentation)
     }
@@ -92,11 +90,7 @@ enum WatchKey {
         }
         try store(blob, account: adminAccount)
         remove(account: pendingAccount)
-        // A renewal (D-144) brings no member key: the one in the group stays.
-        if let member = load(account: pendingMemberAccount) {
-            try store(member, account: memberAccount)
-            remove(account: pendingMemberAccount)
-        }
+
         UserDefaults.standard.removeObject(forKey: pendingDeviceKey)
         UserDefaults.standard.set(try JSONEncoder().encode(a), forKey: admissionKey)
     }
@@ -114,9 +108,9 @@ enum WatchKey {
 
     /// The member key in the group, for the watch's own network (D-146);
     /// nil for a watch the root added before it.
-    static func memberKey() throws -> SecureEnclave.P256.Signing.PrivateKey? {
-        guard let blob = load(account: memberAccount) else { return nil }
-        return try SecureEnclave.P256.Signing.PrivateKey(dataRepresentation: blob)
+    static func memberKey() throws -> SecKeySigner? {
+        guard admission != nil, let k = try KeychainIdentity.loadKey(label: memberLabel) else { return nil }
+        return try SecKeySigner(k)
     }
 
     /// Forgets the keys, the pending ones and the admission, as when the
@@ -124,8 +118,7 @@ enum WatchKey {
     static func forget() {
         remove(account: adminAccount)
         remove(account: pendingAccount)
-        remove(account: memberAccount)
-        remove(account: pendingMemberAccount)
+        KeychainIdentity.removeKey(label: memberLabel)
         UserDefaults.standard.removeObject(forKey: pendingDeviceKey)
         UserDefaults.standard.removeObject(forKey: admissionKey)
     }
