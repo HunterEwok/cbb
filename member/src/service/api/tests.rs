@@ -158,6 +158,33 @@ fn an_app_runs_on_the_service_socket() {
     };
     assert_eq!(arrived.text, "over");
     assert_eq!(arrived.origin.unwrap().id, lb.mesh.device().0.to_vec());
+    // A copy of images, of files or a secret arrives as what it is, with
+    // its parts and a secret's time in the clipboard.
+    let part = |kind: &str, path: &str| cbb_core::media::Part {
+        kind: kind.into(),
+        path: path.into(),
+        size: 3,
+        ..Default::default()
+    };
+    let copies = [
+        (Some(vec![part("image/png", "")]), Kind::Text, None, api::CopyKind::Media),
+        (Some(vec![part("", "/tmp/a.txt")]), Kind::Text, None, api::CopyKind::Files),
+        (None, Kind::Secret, Some(Duration::from_secs(60)), api::CopyKind::Secret),
+    ];
+    for (parts, kind, ttl, want) in copies {
+        let media = parts.map(|parts| cbb_core::media::Manifest { size: 3, parts });
+        let w =
+            crate::live::Write { id: [7; 16], text: "x".into(), kind, media, blob: None, from: lb.mesh.device(), ttl };
+        a.api_arrived(&w);
+        let c = loop {
+            if let Some(E::ClipArrived(c)) = events.event().event {
+                break c;
+            }
+        };
+        assert_eq!(c.kind, want as i32, "{c:?}");
+        assert_eq!(c.ttl_ms, ttl.map_or(0, |t| t.as_millis() as u64));
+        assert!(c.media.iter().all(|p| p.size == 3), "{c:?}");
+    }
     let R::ClipCurrent(c) = app.ok(Op::ClipCurrent(Default::default())) else { panic!() };
     assert_eq!(c.copy.unwrap().text, "over");
     let R::ClipSend(sent) = app.ok(Op::ClipSend(api::ClipSend { text: "mine".into(), secret: false })) else {
@@ -1323,6 +1350,19 @@ fn the_root_alone_refuses_what_its_requests_cannot_do() {
     refused(op("arrange"), "which change");
     refused(Header { arrange: Some(json!({ "op": "sideways" })), ..op("arrange") }, "does not read");
     refused(op("paste"), "empty");
+
+    // In a group the user lets admins make this computer a hub, and takes
+    // it back (docs/reference/cli.md, cbb global hub allow).
+    for (name, on) in [("on", true), ("off", false)] {
+        let m = ask(Header { name: name.into(), ..op("hub_allow") }).unwrap();
+        assert_eq!(m.header.status.unwrap().hub_allow, on, "{name}");
+        assert_eq!(crate::huballow::on(&base), on, "{name} saved");
+    }
+    // No bug report waits (docs/core-api.md, "Bug reports"): bug answers
+    // with nothing, and bug_allow with "always" still goes through.
+    assert!(ask(op("bug")).unwrap().payload.is_empty(), "no report waits");
+    let allow = Message::new(op("bug_allow"), br#"{"always":true}"#.to_vec());
+    assert!(a.request(&allow).is_ok());
     la.close();
     std::fs::remove_dir_all(&base).unwrap();
 }

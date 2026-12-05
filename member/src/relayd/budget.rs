@@ -322,6 +322,23 @@ mod tests {
         Some(IpAddr::V6(Ipv6Addr::from(b)))
     }
 
+    /// A count lists each payer's holding in order and the total: two
+    /// counts that hold the same, charged in another order, say the same.
+    #[test]
+    fn a_count_says_what_each_payer_holds() {
+        let mut a = Count::new(Caps::default());
+        a.add(ip("192.0.2.7"), 1);
+        a.add(ip("192.0.2.8"), 2);
+        let mut b = Count::new(Caps::default());
+        b.add(ip("192.0.2.8"), 2);
+        b.add(ip("192.0.2.7"), 1);
+        let text = a.to_string();
+        assert_eq!(text, b.to_string());
+        assert!(text.contains("192.0.2.7/32 1\n") && text.contains("192.0.2.0/24 3\n"), "{text}");
+        assert!(text.ends_with("all 3"), "{text}");
+        assert_eq!(Count::new(Caps::default()).to_string(), "all 0");
+    }
+
     #[test]
     fn payers_of_each_level() {
         for (addr, want) in [

@@ -1324,6 +1324,14 @@ fn fail_details() {
         assert!(stderr.contains("cannot reach"), "CBB_DEBUG={debug}: {stderr:?}");
         assert_eq!(stderr.contains("details:"), detail, "CBB_DEBUG={debug}: {stderr:?}");
     }
+    // The service's own details of an error, the same way.
+    let refused = json!({ "error": "the group refused it", "details": "records: rule 12" });
+    for (debug, detail) in [("0", false), ("1", true)] {
+        let r = run_with(&dir, &["status"], "", always(refused.clone(), b""), &[("CBB_DEBUG", debug)]);
+        assert_eq!(r.code, 1, "{}", r.stderr);
+        assert!(r.stderr.contains("the group refused it"), "CBB_DEBUG={debug}: {:?}", r.stderr);
+        assert_eq!(r.stderr.contains("records: rule 12"), detail, "CBB_DEBUG={debug}: {:?}", r.stderr);
+    }
     let _ = std::fs::remove_dir_all(&dir);
 }
 
