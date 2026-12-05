@@ -553,7 +553,9 @@ final class LiveGroup: GroupController {
             c.isSelf = me
             c.admin = d.admin
             c.isRoot = d.root
-            c.canMakeAdmin = root && !me && d.offersAdmin
+            c.offersAdmin = d.offersAdmin
+            // A watch makes a new admin key when the root asks (D-143).
+            c.canMakeAdmin = root && !me && !d.admin && (d.offersAdmin || d.kind == .watch)
             c.may = Set(d.actions)
             c.hub = d.relay
             c.keysInFile = d.key == .keyFiles
@@ -1451,6 +1453,17 @@ final class LiveGroup: GroupController {
         }
         await refresh()
         return WatchState.Admission(device: r.device.id.isEmpty ? request.device : r.device.id.hex, group: groupID ?? "")
+    }
+
+    /// Takes a watch's new key, after the root took its admin key back, as
+    /// its offer (D-143): nothing is signed, so no Face ID.
+    func renewWatch(_ request: WatchState.KeyRequest) async throws {
+        guard isRoot else { throw Failure.notRoot }
+        guard let watch = Data(hex: request.device) else { throw Engine.Mismatch("watch device ID") }
+        var w = Cbb_Api_V1_DevicesAddWatch()
+        (w.key, w.name, w.os, w.watch) = (request.key, request.name, "watchos", watch)
+        _ = try await ask(.devicesAddWatch(w), "devices.add_watch") { if case let .devicesAddWatch(r) = $0 { r } else { nil } }
+        await refresh()
     }
 
     /// The group's ID, hex; nil without a group.

@@ -61,6 +61,18 @@ public class DevicesAddWatch(
     schemaIndex = 2,
   )
   public val os: String = "",
+  /**
+   * A watch already in the group whose admin key the root took back: its
+   * device ID. The key becomes that watch's new offer, which "Make admin"
+   * names, and the watch keeps its place (D-143).
+   */
+  @field:WireField(
+    tag = 4,
+    adapter = "com.squareup.wire.ProtoAdapter#BYTES",
+    label = WireField.Label.OMIT_IDENTITY,
+    schemaIndex = 3,
+  )
+  public val watch: ByteString = ByteString.EMPTY,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<DevicesAddWatch, Nothing>(ADAPTER, unknownFields) {
   @Deprecated(
@@ -76,6 +88,7 @@ public class DevicesAddWatch(
     if (key != other.key) return false
     if (name != other.name) return false
     if (os != other.os) return false
+    if (watch != other.watch) return false
     return true
   }
 
@@ -86,6 +99,7 @@ public class DevicesAddWatch(
       result = result * 37 + key.hashCode()
       result = result * 37 + name.hashCode()
       result = result * 37 + os.hashCode()
+      result = result * 37 + watch.hashCode()
       super.hashCode = result
     }
     return result
@@ -96,6 +110,7 @@ public class DevicesAddWatch(
     result += """key=$key"""
     result += """name=${sanitize(name)}"""
     result += """os=${sanitize(os)}"""
+    result += """watch=$watch"""
     return result.joinToString(prefix = "DevicesAddWatch{", separator = ", ", postfix = "}")
   }
 
@@ -103,8 +118,9 @@ public class DevicesAddWatch(
     key: ByteString = this.key,
     name: String = this.name,
     os: String = this.os,
+    watch: ByteString = this.watch,
     unknownFields: ByteString = this.unknownFields,
-  ): DevicesAddWatch = DevicesAddWatch(key, name, os, unknownFields)
+  ): DevicesAddWatch = DevicesAddWatch(key, name, os, watch, unknownFields)
 
   public companion object {
     @JvmField
@@ -127,6 +143,9 @@ public class DevicesAddWatch(
         if (value.os != "") {
           size += ProtoAdapter.STRING.encodedSizeWithTag(3, value.os)
         }
+        if (value.watch != okio.ByteString.EMPTY) {
+          size += ProtoAdapter.BYTES.encodedSizeWithTag(4, value.watch)
+        }
         return size
       }
 
@@ -140,11 +159,17 @@ public class DevicesAddWatch(
         if (value.os != "") {
           ProtoAdapter.STRING.encodeWithTag(writer, 3, value.os)
         }
+        if (value.watch != okio.ByteString.EMPTY) {
+          ProtoAdapter.BYTES.encodeWithTag(writer, 4, value.watch)
+        }
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: DevicesAddWatch) {
         writer.writeBytes(value.unknownFields)
+        if (value.watch != okio.ByteString.EMPTY) {
+          ProtoAdapter.BYTES.encodeWithTag(writer, 4, value.watch)
+        }
         if (value.os != "") {
           ProtoAdapter.STRING.encodeWithTag(writer, 3, value.os)
         }
@@ -160,11 +185,13 @@ public class DevicesAddWatch(
         var key: ByteString = ByteString.EMPTY
         var name: String = ""
         var os: String = ""
+        var watch: ByteString = ByteString.EMPTY
         val unknownFields = reader.forEachTag { tag ->
           when (tag) {
             1 -> key = ProtoAdapter.BYTES.decode(reader)
             2 -> name = ProtoAdapter.STRING.decode(reader)
             3 -> os = ProtoAdapter.STRING.decode(reader)
+            4 -> watch = ProtoAdapter.BYTES.decode(reader)
             else -> reader.readUnknownField(tag)
           }
         }
@@ -172,6 +199,7 @@ public class DevicesAddWatch(
           key = key,
           name = name,
           os = os,
+          watch = watch,
           unknownFields = unknownFields
         )
       }

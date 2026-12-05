@@ -653,6 +653,13 @@ impl V06 {
             Op::DevicesWhy(_) => R::DevicesWhy(api::DevicesWhyResult {
                 why: convert::whys(s.op("why", json!({}), Kind::Failed)?.at("why")),
             }),
+            // A watch's new key, after the root took its admin key back,
+            // is kept as its offer: nothing is signed (D-143).
+            Op::DevicesAddWatch(w) if !w.watch.is_empty() => {
+                let a =
+                    s.manage_unsigned("watch_key", json!({ "key": b64::encode(&w.key), "device": hex(&w.watch) }))?;
+                R::DevicesAddWatch(api::DevicesAddWatchResult { device: Some(convert::named(&a)) })
+            }
             Op::DevicesAddWatch(w) => {
                 let a = s.manage(
                     "add_watch",

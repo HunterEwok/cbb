@@ -7,6 +7,9 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
+- The root makes an Apple Watch an admin again after taking its rights back: the watch makes a
+  new key in its Secure Enclave when asked and keeps its place, so it no longer has to be added
+  again (D-143).
 - A phone offers the main device its admin key as it joins, after one Face ID or fingerprint
   (iPhone, Android), and a member phone offers it on its own connection too, so that the main
   device can make it an admin later without pairing again; after **Remove admin rights** the

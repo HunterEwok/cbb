@@ -1367,6 +1367,7 @@ export namespace cbb {
                 key?: (Uint8Array|null);
                 name?: (string|null);
                 os?: (string|null);
+                watch?: (Uint8Array|null);
             }
 
             class DevicesAddWatch implements IDevicesAddWatch {
@@ -1374,6 +1375,7 @@ export namespace cbb {
                 public key: Uint8Array;
                 public name: string;
                 public os: string;
+                public watch: Uint8Array;
                 public static create(properties?: cbb.api.v1.IDevicesAddWatch): cbb.api.v1.DevicesAddWatch;
                 public static encode(message: cbb.api.v1.IDevicesAddWatch, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.DevicesAddWatch;

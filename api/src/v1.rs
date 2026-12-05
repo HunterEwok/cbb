@@ -1410,6 +1410,11 @@ pub struct DevicesAddWatch {
     /// "watchos", "wearos" or "harmonyos".
     #[prost(string, tag = "3")]
     pub os: ::prost::alloc::string::String,
+    /// A watch already in the group whose admin key the root took back: its
+    /// device ID. The key becomes that watch's new offer, which "Make admin"
+    /// names, and the watch keeps its place (D-143).
+    #[prost(bytes = "vec", tag = "4")]
+    pub watch: ::prost::alloc::vec::Vec<u8>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct DevicesAddWatchResult {

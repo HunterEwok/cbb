@@ -61,9 +61,11 @@ final class WatchLink: NSObject {
         return session.isPaired && session.isWatchAppInstalled
     }
 
-    /// Asks the watch, whose app must be open, to make a new key.
-    func keyRequest() async throws -> WatchState.KeyRequest {
-        let reply = try await send([WatchState.certifyKey: true])
+    /// Asks the watch, whose app must be open, to make a new key: for the
+    /// group, or with renew, its device ID, in place of the admin key the
+    /// root took back (D-143).
+    func keyRequest(renew: String? = nil) async throws -> WatchState.KeyRequest {
+        let reply = try await send(renew.map { [WatchState.renewKey: $0] } ?? [WatchState.certifyKey: true])
         if let d = reply[WatchState.requestKey] as? Data { return try JSONDecoder().decode(WatchState.KeyRequest.self, from: d) }
         switch reply[WatchState.refusedKey] as? String {
         case WatchState.notProtected: throw Failure.notProtected

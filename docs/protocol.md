@@ -1488,8 +1488,11 @@ kept when it takes an admin key back; an offer it does not keep it logs and drop
 admin" then works again without a new pairing. A phone's app makes the new key and the engine
 signs its offer once, when its person allows it, and keeps the frame in the member's folder
 (`admin-offer`, D-142); the same frame goes out after a phone joined with its key, for a root
-that did not admit it. A watch makes a new key in a later version: until then the root adds
-it again.
+that did not admit it. A watch has no connection of its own: when the root makes a watch
+that offers no key an admin, the root's phone, which added it, asks it over their link for a
+new key in its Secure Enclave under its device ID, and keeps that key as the watch's offer
+with the same checks (`Mesh::keep_watch_key`; the API's `devices.add_watch` with `watch`;
+D-143); nothing is signed for it.
 
 #### A removed device
 

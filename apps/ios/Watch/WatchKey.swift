@@ -54,6 +54,23 @@ enum WatchKey {
         return WatchState.KeyRequest(device: device, name: name, key: key.publicKey.derRepresentation)
     }
 
+    /// Makes a new key for the root to take in place of the admin key it
+    /// took back, under the watch's own device ID in the group (D-143); the
+    /// old key stays until the root's answer. Refuses another device's ID.
+    static func renew(device: String, name: String) throws -> WatchState.KeyRequest {
+        guard let a = admission, a.device == device else { throw Failure.noKey }
+        guard protected() else { throw Failure.notProtected }
+        guard SecureEnclave.isAvailable else { throw Failure.noSecureEnclave }
+        var error: Unmanaged<CFError>?
+        guard let access = SecAccessControlCreateWithFlags(nil, kSecAttrAccessibleWhenUnlockedThisDeviceOnly, .privateKeyUsage, &error) else {
+            throw error.map { $0.takeRetainedValue() as Error } ?? Failure.noSecureEnclave
+        }
+        let key = try SecureEnclave.P256.Signing.PrivateKey(accessControl: access)
+        try store(key.dataRepresentation, account: pendingAccount)
+        UserDefaults.standard.set(device, forKey: pendingDeviceKey)
+        return WatchState.KeyRequest(device: device, name: name, key: key.publicKey.derRepresentation)
+    }
+
     /// Takes the root's answer to the pending request: the pending key
     /// becomes the admin key. An answer for another request is refused.
     static func admit(_ a: WatchState.Admission) throws {

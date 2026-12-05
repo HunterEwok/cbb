@@ -157,9 +157,11 @@ final class WatchModel: NSObject, ObservableObject {
     /// Answers the root phone: a new key for the group, or the watch's
     /// place in the group once it is in.
     fileprivate func answer(_ message: [String: Any]) -> [String: Any] {
-        if message[WatchState.certifyKey] != nil {
+        let renew = message[WatchState.renewKey] as? String
+        if message[WatchState.certifyKey] != nil || renew != nil {
             do {
-                let r = try WatchKey.request(name: WKInterfaceDevice.current().name)
+                let name = WKInterfaceDevice.current().name
+                let r = try renew.map { try WatchKey.renew(device: $0, name: name) } ?? WatchKey.request(name: name)
                 return [WatchState.requestKey: try JSONEncoder().encode(r)]
             } catch let e as WatchKey.Failure where e == .notProtected {
                 return [WatchState.refusedKey: WatchState.notProtected]

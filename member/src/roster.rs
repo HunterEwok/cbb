@@ -213,7 +213,9 @@ pub fn actions(list: &mut [Device]) {
         if root && !d.this && !d.root {
             if d.admin {
                 out.push("take_admin");
-            } else if d.offers_admin && !d.frozen && !rootless {
+            } else if (d.offers_admin || d.role == "watch") && !d.frozen && !rootless {
+                // A watch with no offer makes a new key when the root's
+                // phone asks it, as the root makes it an admin (D-143).
                 out.push("make_admin");
             }
         }
@@ -351,8 +353,11 @@ mod tests {
         let mut admin = shown("mac", "member");
         (admin.admin, admin.hub) = (true, true);
         let other_phone = shown("ipad", "phone");
-        let mut list = vec![root, pc, admin, other_phone];
+        let watch = shown("wrist", "watch");
+        let mut list = vec![root, pc, admin, other_phone, watch];
         actions(&mut list);
+        assert_eq!(acts(&list[4]), ["rename", "remove", "mute", "make_admin"], "a watch makes a new key when asked");
+        list.pop();
         assert_eq!(acts(&list[0]), ["rename", "mute"], "the root's own device");
         assert_eq!(acts(&list[1]), ["rename", "remove", "mute", "make_hub", "make_admin"]);
         assert_eq!(acts(&list[2]), ["rename", "remove", "mute", "stop_hub", "take_admin", "freeze"]);
