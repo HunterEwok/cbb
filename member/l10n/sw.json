@@ -1596,6 +1596,7 @@
  "the tunnel's preshared key is not 32 bytes": "ufunguo wa handaki ulioshirikiwa awali si wa baiti 32",
  "this device's ID gives no tunnel address": "kitambulisho cha kifaa hiki hakitoi anwani ya handaki",
  "the group's hub has no address away from home yet": "kitovu cha kikundi bado hakina anwani ya nje ya nyumbani",
+ "the group's hub has no way through a forwarder over VLESS, the only one this device has": "kitovu cha kikundi hakina njia kupitia kisambazaji kwa VLESS, ambayo ndiyo njia pekee ya kifaa hiki",
  "cannot open the tunnel's local port": "haiwezi kufungua mlango wa ndani wa handaki",
  "cannot open the tunnel's UDP socket": "haiwezi kufungua soketi ya UDP ya handaki",
  "the tunnel key is not 32 bytes, or is zeros": "ufunguo wa handaki si wa baiti 32, au ni sifuri tupu",

@@ -1596,6 +1596,7 @@
  "the tunnel's preshared key is not 32 bytes": "la clave precompartida del túnel no tiene 32 bytes",
  "this device's ID gives no tunnel address": "el ID de este dispositivo no da ninguna dirección de túnel",
  "the group's hub has no address away from home yet": "el hub del grupo aún no tiene dirección fuera de casa",
+ "the group's hub has no way through a forwarder over VLESS, the only one this device has": "el hub del grupo no tiene camino por un reenviador sobre VLESS, el único que tiene este dispositivo",
  "cannot open the tunnel's local port": "no se puede abrir el puerto local del túnel",
  "cannot open the tunnel's UDP socket": "no se puede abrir el socket UDP del túnel",
  "the tunnel key is not 32 bytes, or is zeros": "la clave del túnel no tiene 32 bytes o son ceros",

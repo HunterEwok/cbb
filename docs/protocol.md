@@ -2176,7 +2176,9 @@ and keeps it with its key; it learns the rest from the forwarder's answer when i
   same requests through URLSession: to `https://{host}:{port}{path}…`, the site found by its
   name in DNS and the port taken from `endpoint`, over the TLS and HTTP version (`h2` or
   `http/1.1`) that the system picks; the forwarder's web server passes both. It reaches the hub
-  only this way, as watchOS gives an app no UDP to the internet either.
+  only this way, as watchOS gives an app no UDP to the internet either: it tries none of the
+  hub's own addresses, also when the hub hides its tunnel with AmneziaWG, and a hub without
+  VLESS is out of its reach.
 - A receiver MUST refuse settings that do not have this form and not start the tunnel; it
   never falls back to plain WireGuard.
 

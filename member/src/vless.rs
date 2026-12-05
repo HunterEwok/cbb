@@ -367,6 +367,13 @@ pub fn set_web(web: Option<Arc<dyn Web>>) {
     *HOST_WEB.lock().unwrap_or_else(|e| e.into_inner()) = web;
 }
 
+/// Whether the host's web carries the ways over VLESS: a host with no
+/// sockets to the internet, as an Apple Watch's app (D-146), which reaches
+/// a hub only that way.
+pub fn host_web() -> bool {
+    HOST_WEB.lock().unwrap_or_else(|e| e.into_inner()).is_some()
+}
+
 /// The web for a way to the link's site: the host's, or TLS on TCP to the
 /// link's address.
 fn web_for(link: &Link) -> Result<Arc<dyn Web>> {

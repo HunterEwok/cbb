@@ -1596,6 +1596,7 @@
  "the tunnel's preshared key is not 32 bytes": "общий ключ туннеля не равен 32 байтам",
  "this device's ID gives no tunnel address": "ID этого устройства не даёт адреса туннеля",
  "the group's hub has no address away from home yet": "у хаба группы ещё нет адреса для работы вне дома",
+ "the group's hub has no way through a forwarder over VLESS, the only one this device has": "у хаба группы нет пути через сервер пересылки по VLESS, а у этого устройства есть только он",
  "cannot open the tunnel's local port": "не удалось открыть локальный порт туннеля",
  "cannot open the tunnel's UDP socket": "не удалось открыть UDP-сокет туннеля",
  "the tunnel key is not 32 bytes, or is zeros": "ключ туннеля не равен 32 байтам или состоит из нулей",

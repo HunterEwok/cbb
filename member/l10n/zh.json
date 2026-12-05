@@ -1596,6 +1596,7 @@
  "the tunnel's preshared key is not 32 bytes": "隧道的预共享密钥不是 32 字节",
  "this device's ID gives no tunnel address": "此设备的 ID 无法生成隧道地址",
  "the group's hub has no address away from home yet": "群组的中心节点尚无离家地址",
+ "the group's hub has no way through a forwarder over VLESS, the only one this device has": "群组的中心节点没有经由转发器的 VLESS 通道，而这是本设备唯一可用的通道",
  "cannot open the tunnel's local port": "无法打开隧道的本地端口",
  "cannot open the tunnel's UDP socket": "无法打开隧道的 UDP 套接字",
  "the tunnel key is not 32 bytes, or is zeros": "隧道密钥不是 32 字节，或为全零",

@@ -1596,6 +1596,7 @@
  "the tunnel's preshared key is not 32 bytes": "सुरंग की पूर्व-साझा कुंजी 32 बाइट की नहीं है",
  "this device's ID gives no tunnel address": "इस डिवाइस की ID से कोई सुरंग पता नहीं बनता",
  "the group's hub has no address away from home yet": "समूह के हब का अभी घर से बाहर कोई पता नहीं है",
+ "the group's hub has no way through a forwarder over VLESS, the only one this device has": "समूह के हब के पास फ़ॉरवर्डर से होकर VLESS का कोई रास्ता नहीं है, जबकि इस डिवाइस के पास बस यही रास्ता है",
  "cannot open the tunnel's local port": "सुरंग का स्थानीय पोर्ट नहीं खोल सकते",
  "cannot open the tunnel's UDP socket": "सुरंग का UDP सॉकेट नहीं खोल सकते",
  "the tunnel key is not 32 bytes, or is zeros": "सुरंग की कुंजी 32 बाइट की नहीं है, या शून्यों वाली है",

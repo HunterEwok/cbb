@@ -1596,6 +1596,7 @@
  "the tunnel's preshared key is not 32 bytes": "المفتاح المشترك مسبقاً للنفق ليس بطول 32 بايت",
  "this device's ID gives no tunnel address": "معرّف هذا الجهاز لا يعطي عنوان نفق",
  "the group's hub has no address away from home yet": "ليس لمحور المجموعة عنوان خارج المنزل بعد",
+ "the group's hub has no way through a forwarder over VLESS, the only one this device has": "ليس لمحور المجموعة طريق عبر مُعيد توجيه باستخدام VLESS، وهو الطريق الوحيد المتاح لهذا الجهاز",
  "cannot open the tunnel's local port": "تعذّر فتح المنفذ المحلي للنفق",
  "cannot open the tunnel's UDP socket": "تعذّر فتح مقبس UDP للنفق",
  "the tunnel key is not 32 bytes, or is zeros": "مفتاح النفق ليس بطول 32 بايت، أو أنه كله أصفار",

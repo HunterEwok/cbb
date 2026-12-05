@@ -1596,6 +1596,7 @@
  "the tunnel's preshared key is not 32 bytes": "המפתח המשותף מראש של המנהרה אינו באורך 32 בתים",
  "this device's ID gives no tunnel address": "המזהה של המכשיר הזה לא נותן כתובת מנהרה",
  "the group's hub has no address away from home yet": "לרכזת של הקבוצה עדיין אין כתובת מחוץ לבית",
+ "the group's hub has no way through a forwarder over VLESS, the only one this device has": "לרכזת של הקבוצה אין דרך דרך מעביר ב־VLESS, הדרך היחידה שיש למכשיר הזה",
  "cannot open the tunnel's local port": "לא ניתן לפתוח את הפורט המקומי של המנהרה",
  "cannot open the tunnel's UDP socket": "לא ניתן לפתוח את שקע ה־UDP של המנהרה",
  "the tunnel key is not 32 bytes, or is zeros": "מפתח המנהרה אינו באורך 32 בתים, או שהוא מורכב מאפסים",
