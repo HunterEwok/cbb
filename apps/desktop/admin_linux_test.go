@@ -124,3 +124,21 @@ func TestPkexecFromTheSystem(t *testing.T) {
 		t.Errorf("places %v", pkexecPlaces)
 	}
 }
+
+// With cbb nowhere the installer puts it as root's, an action asks for
+// nothing and says how to go on: install again, or sudo in a terminal
+// (docs/apps.md, "Privilege confirmation").
+func TestRunConfirmedWithoutCbb(t *testing.T) {
+	old := cbbPlaces
+	cbbPlaces = []string{filepath.Join(t.TempDir(), "cbb")}
+	t.Cleanup(func() { cbbPlaces = old })
+	err := runConfirmed([]string{"freeze", "mac"}, "", false)
+	var e *adminError
+	if !errors.As(err, &e) || !strings.Contains(e.Error(), "install it again") || !strings.Contains(e.detail, "sudo cbb freeze mac") {
+		t.Fatalf("got %v", err)
+	}
+	// update needs root at once, and says the same.
+	if err := runConfirmed([]string{"update"}, "", false); !errors.As(err, &e) || !strings.Contains(e.detail, "sudo cbb update") {
+		t.Fatalf("update: %v", err)
+	}
+}
