@@ -17,12 +17,16 @@ private let log = Logger(subsystem: "tools.cbb.watch", category: "watch")
 final class WatchModel: NSObject, ObservableObject {
     @Published private(set) var state = WatchState()
     /// Whether the phone answers now; the state may be old without it.
-    @Published private(set) var reachable = false
+    @Published private(set) var reachable = false {
+        didSet { markPhone() }
+    }
     @Published private(set) var switching = false
     /// What the last switch said, when it failed.
     @Published private(set) var note: String?
     /// The watch's place in the group, once the root added it.
-    @Published private(set) var admission = WatchKey.admission
+    @Published private(set) var admission = WatchKey.admission {
+        didSet { tellDevice() }
+    }
     /// Whether an action is on its way, and what the last one said.
     @Published private(set) var acting = false
     @Published private(set) var actionNote: String?
@@ -276,7 +280,30 @@ final class WatchModel: NSObject, ObservableObject {
     private func take(_ context: [String: Any]) {
         if let s = WatchState(context) {
             state = s
+            markPhone()
             forgetIfLeft(s)
+        }
+    }
+
+    /// The phone is online while the watch reaches it now, its app woken
+    /// if need be ("Online" in docs/api.md); the phone's own list always
+    /// shows itself online.
+    private func markPhone() {
+        for i in state.devices.indices where state.devices[i].phone == true && state.devices[i].online != reachable {
+            state.devices[i].online = reachable
+        }
+    }
+
+    /// Tells the phone, in the watch's own context, the watch's device ID
+    /// in the group, so that the phone shows the watch online while the two
+    /// reach each other (host.near).
+    func tellDevice() {
+        let session = WCSession.default
+        guard session.activationState == .activated else { return }
+        do {
+            try session.updateApplicationContext(admission.map { [WatchState.deviceKey: $0.device] } ?? [:])
+        } catch {
+            log.error("device ID not told: \(String(reflecting: error), privacy: .public)")
         }
     }
 
@@ -328,6 +355,7 @@ extension WatchModel: WCSessionDelegate {
         Task { @MainActor in
             self.take(c)
             self.reachable = reachable
+            self.tellDevice()
         }
     }
 

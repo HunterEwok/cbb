@@ -400,3 +400,41 @@ fn a_bug_report_waits_for_the_answer() {
     assert!(out.posts.is_empty());
     assert_eq!(app.code(Op::HostBugSent(Default::default())), "bug/unknown");
 }
+
+#[test]
+fn a_device_the_apps_own_link_reaches_shows_online_and_near() {
+    let mut app = App::new("member");
+    let office = app.devices().into_iter().find(|d| d.name == "Office PC").unwrap();
+    let mac = app.devices().into_iter().find(|d| d.name == "Mac").unwrap();
+    let me = app.devices().into_iter().find(|d| d.self_).unwrap();
+    assert!(!office.online && !office.near);
+    let online = |app: &mut App| -> Vec<String> {
+        match app.ok(Op::DevicesList(api::DevicesList { offline: false })) {
+            R::DevicesList(l) => l.devices.into_iter().map(|d| d.name).collect(),
+            r => panic!("{r:?}"),
+        }
+    };
+    assert!(!online(&mut app).contains(&office.name));
+
+    let changes = |app: &App| {
+        app.events.lock().unwrap().iter().filter(|e| matches!(e.event, Some(event::Event::GroupChanged(_)))).count()
+    };
+    let near = |devices: Vec<Vec<u8>>| Op::HostNear(api::HostNear { devices });
+    app.ok(near(vec![office.id.clone(), mac.id.clone(), me.id.clone()]));
+    assert_eq!(changes(&app), 1, "the screens read the list again");
+    let devices = app.devices();
+    let office_now = devices.iter().find(|d| d.id == office.id).unwrap();
+    assert!(office_now.online && office_now.near);
+    // Seen by the group already, or this device itself: not "near".
+    assert!(!devices.iter().find(|d| d.id == mac.id).unwrap().near);
+    assert!(!devices.iter().find(|d| d.self_).unwrap().near);
+    assert!(online(&mut app).contains(&office.name));
+
+    app.ok(near(vec![office.id.clone(), mac.id.clone(), me.id.clone()]));
+    assert_eq!(changes(&app), 1, "the same list changes nothing");
+
+    app.ok(near(Vec::new()));
+    assert_eq!(changes(&app), 2);
+    let office_now = app.devices().into_iter().find(|d| d.id == office.id).unwrap();
+    assert!(!office_now.online && !office_now.near, "reachable only by a push is offline");
+}

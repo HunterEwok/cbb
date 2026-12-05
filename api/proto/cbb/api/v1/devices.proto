@@ -75,6 +75,11 @@ message Device {
   // "take_admin", "freeze" and "thaw"; a name this version does not know
   // is left out by a screen.
   repeated string actions = 30;
+  // Online only over a link of this app's own that wakes the device's app
+  // now (host.near), not through the group: an iPhone's own watch, a
+  // watch's own iPhone; online is set with it. A device found only by a
+  // push is not online.
+  bool near = 31;
 }
 
 enum DeviceKind {

@@ -90,6 +90,8 @@ pub(super) struct Inner {
     bugs: cbb_member::bugs::Bugs,
     halted: AtomicBool,
     closed: AtomicBool,
+    /// The devices the app reaches now over a link of its own (host.near).
+    near: Mutex<Vec<Vec<u8>>>,
 }
 
 /// The engine on the core 0.6.
@@ -99,6 +101,16 @@ pub struct V06 {
 
 fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// A device the group does not show online but the app's own link reaches
+/// now (host.near): online and near ("Online" in docs/api.md).
+fn with_near(mut d: api::Device, near: &[Vec<u8>]) -> api::Device {
+    if !d.online && !d.self_ && near.contains(&d.id) {
+        d.online = true;
+        d.near = true;
+    }
+    d
 }
 
 fn text_of(v: &Value) -> String {
@@ -155,6 +167,7 @@ impl V06 {
             bugs: cbb_member::bugs::Bugs::in_app(std::path::Path::new(&c.dir)),
             halted: AtomicBool::new(false),
             closed: AtomicBool::new(false),
+            near: Mutex::new(Vec::new()),
         });
         if has_group {
             inner.start_member()?;
@@ -630,8 +643,11 @@ impl V06 {
         Ok(match op {
             Op::DevicesList(l) => {
                 let a = s.op("devices", json!({}), Kind::Failed)?;
-                let devices =
-                    convert::devices(a.at("devices")).into_iter().filter(|d| l.offline || d.online || d.self_);
+                let near = lock(&s.near).clone();
+                let devices = convert::devices(a.at("devices"))
+                    .into_iter()
+                    .map(|d| with_near(d, &near))
+                    .filter(|d| l.offline || d.online || d.self_);
                 R::DevicesList(api::DevicesListResult { devices: devices.collect() })
             }
             Op::DevicesView(_) => R::DevicesView(convert::view(s.op("view", json!({}), Kind::Failed)?.at("view"))),
@@ -944,6 +960,23 @@ impl V06 {
             }
             Op::HostPause(_) => {
                 s.op("pause", json!({}), Kind::Failed)?;
+                R::Done(api::Done {})
+            }
+            Op::HostNear(n) => {
+                let changed = {
+                    let mut near = lock(&s.near);
+                    let changed = *near != n.devices;
+                    *near = n.devices;
+                    changed
+                };
+                // The screens read the list again, as when a device
+                // connects or goes.
+                if changed
+                    && s.in_group()
+                    && let Ok(R::GroupSnapshot(snap)) = self.group(Op::GroupSnapshot(api::GroupSnapshot {}))
+                {
+                    s.emit(api::event::Event::GroupChanged(snap));
+                }
                 R::Done(api::Done {})
             }
             Op::HostResume(_) => {

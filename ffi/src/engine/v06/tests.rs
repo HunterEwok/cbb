@@ -424,3 +424,19 @@ fn a_release_check_passes_its_roots() {
     assert_eq!(v["op"], "release_check_status");
     assert_eq!(v["args"]["roots"], serde_json::json!([{ "alg": 1, "key": "AQI=", "name": "r", "use": "" }]));
 }
+
+#[test]
+fn a_device_the_apps_own_link_reaches_is_online_and_near() {
+    let dev = |id: u8, online: bool, me: bool| api::Device { id: vec![id], online, self_: me, ..Default::default() };
+    let near = [vec![2], vec![3], vec![1]];
+    let away = super::with_near(dev(2, false, false), &near);
+    assert!(away.online && away.near);
+    // Seen by the group already: online, not "near".
+    let seen = super::with_near(dev(3, true, false), &near);
+    assert!(seen.online && !seen.near);
+    // This device is never "near" itself.
+    assert!(!super::with_near(dev(1, false, true), &near).near);
+    // Not reached by the app's link: stays offline.
+    let gone = super::with_near(dev(4, false, false), &near);
+    assert!(!gone.online && !gone.near);
+}

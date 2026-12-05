@@ -99,6 +99,12 @@ each callable from any thread with its `ctx`, also briefly after `cbb_engine_clo
   `admin/locked` when the key did not sign the offer because its person has not allowed it yet,
   `admin/not_offered` for another cause in its details. The key is set in every case.
 - `transmit` carries APDUs to a YubiKey (`recovery.card`), as `cbb_piv` does.
+- `host.near` names the devices the app reaches now over a link of its own that wakes their
+  app, beside the group's connections: on Apple's devices WatchConnectivity, an iPhone's own
+  watch while the watch's app is open and a watch's own iPhone while it is in reach. Online
+  means a device this one reaches now, without a push: `devices.list` shows a device online when
+  it is connected through the group or near, and `Device.near` when only the app's link reaches
+  it; a device that only a push would wake is offline. Each call replaces the last list.
 
 `EngineConfig.fake` starts the fake engine. Otherwise the engine runs on the core 0.6, only in
 a library built with the feature `member` (`ffi/src/engine/v06.rs`); without it the answer is

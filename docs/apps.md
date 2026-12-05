@@ -595,6 +595,11 @@ Using the phone's dark theme palette, it displays:
   away from home stands.
 - Recent group events.
 
+Online follows one rule on every device (`host.near` in [api.md](api.md)): a device this one
+reaches now, without a push. The watch shows its iPhone online while WatchConnectivity reaches
+it, the iPhone's app woken if need be, and the iPhone, told the watch's device ID by the watch's
+own context (`WatchState.deviceKey`), shows the watch online while the watch's app is open.
+
 Every device opens its card (`WatchDeviceView`): its name, role and online state, and, while the
 watch is an admin, what the watch may do to it (`WatchState.Device.can`, of
 `WatchState.watchActions`: **Make it a hub**, **Mute**, **Unmute**, **Freeze this admin**,

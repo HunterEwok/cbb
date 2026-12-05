@@ -177,6 +177,17 @@ final class LiveGroup: GroupController {
         UserDefaults.standard.set(keeps, forKey: Self.watchKeepsKey(label))
     }
 
+    func near(_ devices: [String]) {
+        guard let engine else { return }
+        var n = Cbb_Api_V1_HostNear()
+        n.devices = devices.compactMap { Data(hex: $0) }
+        Task.detached {
+            do { _ = try engine.call(.hostNear(n)) } catch {
+                relayLog.error("near devices: \(String(reflecting: error), privacy: .public)")
+            }
+        }
+    }
+
     /// How long the button waits for a computer to connect before it says
     /// none is, in milliseconds.
     static let connectWaitMS: UInt32 = 5000

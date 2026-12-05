@@ -81,6 +81,10 @@ protocol GroupController: AnyObject {
     func passwordForWatch() async throws -> Data
     /// Notes whether the watch keeps that password.
     func watchKept(_ keeps: Bool)
+    /// The devices of the group this phone reaches now over a link of its
+    /// own, such as its watch over WatchConnectivity, by their IDs, hex:
+    /// the engine shows them online (host.near, docs/api.md).
+    func near(_ devices: [String])
     /// Opens the engine's process watch_sign for what an admin watch asked
     /// (D-140) and returns its name.
     func watchSign(_ ask: WatchState.Sign) async throws -> String
@@ -192,6 +196,7 @@ extension GroupController {
     var keyHasPassword: Bool { false }
     func passwordForWatch() async throws -> Data { throw PendingGroup.Failure.notReady }
     func watchKept(_ keeps: Bool) {}
+    func near(_ devices: [String]) {}
     func newGroup() async throws -> RecoverySheet { throw PendingGroup.Failure.notReady }
     func sheetKept() {}
     func sealOnCard(pin: String, plugged: @escaping @MainActor () -> Void) async throws { throw PendingGroup.Failure.notReady }

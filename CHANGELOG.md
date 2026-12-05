@@ -7,6 +7,10 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
+- Online means one thing on every device: reached now, through the group or over a link of
+  the app's own that wakes the other app, never only by a push. The app API's `host.near` names
+  such devices and `Device.near` marks them; an iPhone and its Apple Watch show each other online
+  while WatchConnectivity reaches them.
 - The member's way over VLESS can go through the app's own web instead of its TLS
   (`cbb_member_set_web`), for an Apple Watch, whose apps reach the internet only through
   URLSession: the same XHTTP requests, the site found by its name on the offer's port (D-146).

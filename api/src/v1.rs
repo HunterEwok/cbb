@@ -1238,6 +1238,12 @@ pub struct Device {
     /// is left out by a screen.
     #[prost(string, repeated, tag = "30")]
     pub actions: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Online only over a link of this app's own that wakes the device's app
+    /// now (host.near), not through the group: an iPhone's own watch, a
+    /// watch's own iPhone; online is set with it. A device found only by a
+    /// push is not online.
+    #[prost(bool, tag = "31")]
+    pub near: bool,
 }
 /// What a device may do in the group.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1906,6 +1912,16 @@ pub struct HostListenResult {
 pub struct HostPause {}
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct HostResume {}
+/// host.near: the devices this app reaches now over a link of its own that
+/// wakes their app, beside the group's connections (on Apple's devices
+/// WatchConnectivity between an iPhone and its watch); each call replaces
+/// the last list. devices.list shows them online and near ("Online" in
+/// docs/api.md).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HostNear {
+    #[prost(bytes = "vec", repeated, tag = "1")]
+    pub devices: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
+}
 /// host.wait: wait until a device connects (background refresh).
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct HostWait {
@@ -2972,7 +2988,7 @@ pub struct Request {
     pub auth: ::prost::alloc::string::String,
     #[prost(
         oneof = "request::Op",
-        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 40, 41, 42, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 67, 70, 71, 72, 73, 80, 81, 82, 83, 84, 90, 91, 92, 93, 100, 101, 102, 103, 104, 105, 110, 111, 112, 113, 114, 120, 121, 122, 123, 200, 201, 202, 204, 205, 206, 210, 211, 212, 213, 214, 220, 221, 222, 223, 230, 231, 232, 233, 234, 235, 236, 237, 240, 241, 250, 251, 252, 253, 254, 255, 256, 257, 260, 261"
+        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 40, 41, 42, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 67, 70, 71, 72, 73, 80, 81, 82, 83, 84, 90, 91, 92, 93, 100, 101, 102, 103, 104, 105, 110, 111, 112, 113, 114, 120, 121, 122, 123, 200, 201, 202, 204, 205, 206, 207, 210, 211, 212, 213, 214, 220, 221, 222, 223, 230, 231, 232, 233, 234, 235, 236, 237, 240, 241, 250, 251, 252, 253, 254, 255, 256, 257, 260, 261"
     )]
     pub op: ::core::option::Option<request::Op>,
 }
@@ -3110,6 +3126,8 @@ pub mod request {
         HostResume(super::HostResume),
         #[prost(message, tag = "206")]
         HostWait(super::HostWait),
+        #[prost(message, tag = "207")]
+        HostNear(super::HostNear),
         #[prost(message, tag = "210")]
         HostNewDeviceKey(super::HostNewDeviceKey),
         #[prost(message, tag = "211")]

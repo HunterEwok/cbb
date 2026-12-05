@@ -132,6 +132,11 @@
       "hex": "08011015e20c00"
     },
     {
+      "name": "host.near",
+      "message": "Request",
+      "hex": "08011017fa0c220a200a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a"
+    },
+    {
       "name": "host.listen answer",
       "message": "Response",
       "hex": "0816c20c0308e839"

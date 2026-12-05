@@ -27,6 +27,8 @@ final class WatchLink: NSObject {
     /// The background tasks of the actions the watch asked with the phone's
     /// key (D-145).
     private var nearTasks: Set<UIBackgroundTaskIdentifier> = []
+    /// The paired watch's device ID in the group, as its own context says.
+    private var watchDevice: String?
 
     /// Starts the session once; a phone without a paired watch has nothing
     /// to send to.
@@ -40,6 +42,8 @@ final class WatchLink: NSObject {
     func update(_ model: AppModel) {
         start()
         let state = Self.state(model)
+        // A group the engine started again knows no near devices yet.
+        if state.group != last?.group { reportNear(model) }
         guard state != last, let session, session.activationState == .activated, session.isWatchAppInstalled else { return }
         do {
             try session.updateApplicationContext(state.data)
@@ -93,6 +97,13 @@ final class WatchLink: NSObject {
                 c.resume(returning: r)
             }, errorHandler: { c.resume(throwing: $0) })
         }
+    }
+
+    /// Tells the engine whether the paired watch is near: it is online
+    /// while this phone reaches its app now ("Online" in docs/api.md).
+    func reportNear(_ model: AppModel) {
+        let reachable = session.map { $0.activationState == .activated && $0.isReachable } ?? false
+        model.group.near(reachable ? watchDevice.map { [$0] } ?? [] : [])
     }
 
     func eventsChanged() {
@@ -322,7 +333,25 @@ extension WatchLink {
 extension WatchLink: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {
         if let error { log.error("watch session: \(String(reflecting: error), privacy: .public)") }
-        Task { @MainActor in self.update(AppModel.shared) }
+        let device = session.receivedApplicationContext[WatchState.deviceKey] as? String
+        Task { @MainActor in
+            self.watchDevice = device
+            self.update(AppModel.shared)
+            self.reportNear(AppModel.shared)
+        }
+    }
+
+    nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
+        Task { @MainActor in self.reportNear(AppModel.shared) }
+    }
+
+    /// The watch's own context: its device ID in the group.
+    nonisolated func session(_ session: WCSession, didReceiveApplicationContext context: [String: Any]) {
+        let device = context[WatchState.deviceKey] as? String
+        Task { @MainActor in
+            self.watchDevice = device
+            self.reportNear(AppModel.shared)
+        }
     }
 
     nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}

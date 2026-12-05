@@ -90,6 +90,9 @@ struct WatchState: Codable, Equatable {
     var theme = Tokens.themes[0].name
 
     static let key = "state"
+    /// The watch's own context for its phone: its device ID in the group,
+    /// none before the root added it.
+    static let deviceKey = "device"
     /// The message that turns the phone's sync away from home on or off.
     static let awayKey = "away"
     /// The message that turns the phone's sync on or off.
