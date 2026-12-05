@@ -1298,6 +1298,52 @@ mod tests {
         assert_eq!((st.failed.clone(), st.available.as_str()), (vec!["0.6.1".to_string()], ""));
     }
 
+    /// A release that does not start is put back; when putting the old one
+    /// back fails, or the old one's service does not answer either, the
+    /// error says so, and automatic updates skip the release.
+    #[test]
+    fn a_rollback_that_fails_says_so() {
+        for (case, fail_back, old_answers, want) in [
+            ("back-fails", true, true, "putting 0.6.0 back failed too: no disk"),
+            ("old-silent", false, false, "0.6.0 is back, but its service does not answer either"),
+        ] {
+            let dir = tmp(case);
+            publish(&dir, "0.6.1", 1, None);
+            let program = dir.join("bin/cbb");
+            fs::create_dir_all(program.parent().unwrap()).unwrap();
+            fs::write(&program, "cbb 0.6.0").unwrap();
+            let installs = RefCell::new(Vec::<String>::new());
+            let install = |_: &Path, bin: &Path| -> Result<()> {
+                let v = fs::read_to_string(bin).unwrap().trim_start_matches("cbb ").to_string();
+                installs.borrow_mut().push(v.clone());
+                if v == "0.6.0" && fail_back { Err(Error::msg("no disk")) } else { Ok(()) }
+            };
+            let healthy = |v: &str, _: Duration| -> Result<()> {
+                if v == "0.6.0" && old_answers { Ok(()) } else { Err(Error::msg("silent")) }
+            };
+            let u = Updater {
+                work: dir.join("work"),
+                roots: key(1).root("root-1"),
+                sources: vec![Source::Dir(dir.clone())],
+                installed: "0.6.0".into(),
+                archive: ARCHIVE.into(),
+                programs: vec![program],
+                now_ms: NOW,
+                install: &install,
+                healthy: &healthy,
+                log: &|_| {},
+                group: None,
+            };
+            let mut st = State { available: "0.6.1".into(), ..State::default() };
+            let f = u.check(&st).unwrap();
+            let msg = u.apply(f.source, &mut st, &f.release).unwrap_err().for_user();
+            assert!(msg.contains("the service did not report 0.6.1"), "{case}: {msg}");
+            assert!(msg.contains(want), "{case}: {msg}");
+            assert_eq!(*installs.borrow(), ["0.6.1", "0.6.0"], "{case}");
+            assert_eq!((st.failed.clone(), st.available.as_str()), (vec!["0.6.1".to_string()], ""), "{case}");
+        }
+    }
+
     #[test]
     fn refuses() {
         // A program that is not the one release.json lists.

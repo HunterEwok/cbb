@@ -2958,4 +2958,23 @@ mod tests {
         let w = super::action_warning(&act("backup", true, &[], false, &["/bin/b", "now"]));
         assert!(w.contains("run /bin/b now here as the user signed in"), "{w}");
     }
+
+    /// What cbb leave asks before it deletes the keys, and a root's leave
+    /// with -force: whom it removes, and whether they learn it, which they
+    /// do only while the service runs.
+    #[test]
+    fn leave_asks_what_it_deletes_and_whom_it_removes() {
+        let q = super::leave_question();
+        assert!(q.contains("its keys and the group's files here are deleted"), "{q}");
+        assert!(q.ends_with("Leave the group? [y/N] "), "{q}");
+        let others = ["pi".to_string(), "phone".to_string()];
+        let q = super::force_question(&others, true);
+        assert!(q.contains("removes every other device first: pi, phone."), "{q}");
+        assert!(q.contains("Those connected now learn it at once"), "{q}");
+        assert!(q.ends_with("Remove them all and leave the group? [y/N] "), "{q}");
+        let q = super::force_question(&others, false);
+        assert!(q.contains("the service does not run, so no other device learns\nthat it leaves: pi, phone."), "{q}");
+        assert!(!q.contains("learn it at once"), "{q}");
+        assert!(q.ends_with("Leave the group? [y/N] "), "{q}");
+    }
 }
