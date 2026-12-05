@@ -408,7 +408,8 @@ fn no_invitation_has_an_id_of_zeros() {
     assert_eq!(invitation::not_zero(|| draws.next().unwrap()), [7u8; 16]);
     let mut draws = [[0u8; 32], [5u8; 32]].into_iter();
     assert_eq!(invitation::not_zero(|| draws.next().unwrap()), [5u8; 32]);
-    let home = Path { kind: PathKind::Home, endpoints: vec![], hub_key: None, guest: None, obfuscation: None };
+    let home =
+        Path { kind: PathKind::Home, endpoints: vec![], hub_key: None, guest: None, obfuscation: None, vless: None };
     let mut inv = Invitation::new(vec![home], Profile::small_device());
     assert_ne!(inv.id, [0; 16]);
     assert!(Invitation::decode(&inv.encode()).is_ok());
@@ -1148,13 +1149,21 @@ fn obfuscation() -> crate::msg::Obfuscation {
 fn invitation() -> Invitation {
     Invitation::new(
         vec![
-            Path { kind: PathKind::Home, endpoints: vec![], hub_key: None, guest: None, obfuscation: None },
+            Path {
+                kind: PathKind::Home,
+                endpoints: vec![],
+                hub_key: None,
+                guest: None,
+                obfuscation: None,
+                vless: None,
+            },
             Path {
                 kind: PathKind::Guest,
                 endpoints: vec!["192.0.2.1:51820".into()],
                 hub_key: Some([1; 32]),
                 guest: Some(([2; 32], [3; 32])),
                 obfuscation: None,
+                vless: None,
             },
         ],
         Profile { role: ROLE_MEMBER, rights: RIGHT_READ | RIGHT_SEND, home_only: false, guarded: false },
@@ -1200,8 +1209,51 @@ fn one_invitation_for_home_and_away() {
     assert_eq!(Invitation::decode(&home.encode()), Err(invitation::RULE_OBFUSCATION));
     assert!(crate::msg::Obfuscation::decode(&obfuscation_with(300, 1, 2), "x").is_err(), "jc above 128");
     assert!(crate::msg::Obfuscation::decode(&obfuscation_with(4, 9, 2), "x").is_err(), "jmin above jmax");
+    // A bypass path through the hub's forwarder over VLESS (D-146), for a
+    // guest with no other way: the one endpoint of the forwarder, the
+    // hub's key and the guest's keys, and the way in its shape.
+    let way = invitation::VlessWay {
+        id: [9; 16],
+        port: Some(443),
+        host: Some("forward.example".into()),
+        path: Some("/AbC-12_xyz0123456".into()),
+    };
+    let bypass = |w: invitation::VlessWay| Path {
+        kind: PathKind::Bypass,
+        endpoints: vec!["192.0.2.7:443".into()],
+        vless: Some(w),
+        ..inv.paths[1].clone()
+    };
+    let mut vless = inv.clone();
+    vless.paths.push(bypass(way.clone()));
+    assert_eq!(Invitation::parse(&vless.text()).unwrap(), vless);
+    let bare = invitation::VlessWay { id: [9; 16], port: None, host: None, path: None };
+    let mut short = inv.clone();
+    short.paths.push(bypass(bare));
+    assert_eq!(Invitation::parse(&short.text()).unwrap(), short, "the endpoint's port and address");
+    let mut guest = inv.clone();
+    guest.paths[1].endpoints = vec!["192.0.2.7:443".into()];
+    guest.paths[1].vless = Some(way.clone());
+    assert_eq!(Invitation::decode(&guest.encode()), Err(invitation::RULE_VLESS), "not on a guest path");
+    let mut two = vless.clone();
+    two.paths[2].endpoints.push("192.0.2.2:443".into());
+    assert_eq!(Invitation::decode(&two.encode()), Err(invitation::RULE_VLESS), "one endpoint, the forwarder's");
+    let mut keyless = vless.clone();
+    keyless.paths[2].guest = None;
+    assert_eq!(Invitation::decode(&keyless.encode()), Err(invitation::RULE_VLESS), "the guest's keys");
+    let mut zero = inv.clone();
+    zero.paths.push(bypass(invitation::VlessWay { port: Some(0), ..way }));
+    // Settings out of shape make only their way unusable (format 9.1).
+    assert_eq!(Invitation::decode(&zero.encode()).unwrap().paths.len(), 2, "port 0: that way only goes");
     let small = Invitation::new(
-        vec![Path { kind: PathKind::Home, endpoints: vec![], hub_key: None, guest: None, obfuscation: None }],
+        vec![Path {
+            kind: PathKind::Home,
+            endpoints: vec![],
+            hub_key: None,
+            guest: None,
+            obfuscation: None,
+            vless: None,
+        }],
         Profile::small_device(),
     );
     assert_eq!(Invitation::parse(&small.text()).unwrap(), small);
@@ -2025,6 +2077,7 @@ fn an_invitation_at_its_bounds() {
         hub_key: Some([5; 32]),
         guest: Some(([6; 32], [7; 32])),
         obfuscation: None,
+        vless: None,
     };
     let away = Profile { role: ROLE_MEMBER, rights: RIGHT_READ | RIGHT_SEND, home_only: false, guarded: false };
     let read = |paths: Vec<Path>| Invitation::decode(&Invitation::new(paths, away).encode());

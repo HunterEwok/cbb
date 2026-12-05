@@ -138,6 +138,7 @@ pub static PATH: Table = Table {
         f(4, "invite/path", B32, false),
         f(5, "invite/path", B32, false),
         f(6, "invite/obfuscation", Ty::Map(&OBFUSCATION), false),
+        f(7, "invite/vless", Ty::Map(&VLESS), false),
     ],
 };
 

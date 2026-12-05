@@ -1270,6 +1270,7 @@ Path map:
 | 4 | `guest` | bytes 32 | Kind 2 | Guest's one-time WireGuard private key (not all zero); forbidden for kind `1` |
 | 5 | `psk` | bytes 32 | Kind 2 | One-time pre-shared key (not all zero); forbidden for kind `1` |
 | 6 | `obfuscation` | map | no | Group's AmneziaWG settings, allowed on kind `2` or `3`; forbidden for kind `1` |
+| 7 | `vless` | map vless | no | The way through the hub's forwarder over VLESS, as an offer's `vless`: only on kind `3`, with exactly one endpoint (the forwarder's) and fields 3 to 5 (`invite/vless`); settings this version cannot read make only this path unusable |
 
 Profile map:
 

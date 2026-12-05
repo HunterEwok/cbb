@@ -266,5 +266,12 @@ fn path_of(offer: &[u8], key: [u8; 32], psk: [u8; 32]) -> Result<Path> {
         ),
         None => None,
     };
-    Ok(Path { kind: PathKind::Guest, endpoints, hub_key: Some(hub_key), guest: Some((key, psk)), obfuscation })
+    Ok(Path {
+        kind: PathKind::Guest,
+        endpoints,
+        hub_key: Some(hub_key),
+        guest: Some((key, psk)),
+        obfuscation,
+        vless: None,
+    })
 }

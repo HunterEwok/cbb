@@ -55,6 +55,7 @@ pub const RULE_SHAPE: Rule = Rule::field("invite/shape");
 pub const RULE_PATH: Rule = Rule::field("invite/path");
 pub const RULE_PROFILE: Rule = Rule::field("invite/profile");
 pub const RULE_OBFUSCATION: Rule = Rule::field("invite/obfuscation");
+pub const RULE_VLESS: Rule = Rule::field("invite/vless");
 
 /// How a path reaches the group.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -83,6 +84,64 @@ pub struct Path {
     /// invitation that is not one-time; in 0.6 they change only by hand).
     /// Only on a guest or bypass path.
     pub obfuscation: Option<crate::msg::Obfuscation>,
+    /// A bypass path's way through the hub's forwarder over VLESS (D-146):
+    /// the way a guest with no other way to the internet takes, as an Apple
+    /// Watch, on the path's one endpoint, the forwarder's, with the hub's
+    /// key and the guest's keys as on a guest path. Only on a bypass path.
+    pub vless: Option<VlessWay>,
+}
+
+/// The way through a hub's forwarder over VLESS, as a hub's offer gives it
+/// (`offer/vless`): the group's user ID at the forwarder, and the port, the
+/// site and the path of the forwarder's web, which default to the
+/// endpoint's.
+#[derive(Clone, PartialEq, Eq)]
+pub struct VlessWay {
+    pub id: [u8; 16],
+    pub port: Option<u16>,
+    pub host: Option<String>,
+    pub path: Option<String>,
+}
+
+impl core::fmt::Debug for VlessWay {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("VlessWay")
+            .field("id", &crate::secret::Redacted(self.id.len()))
+            .field("port", &self.port)
+            .field("host", &self.host)
+            .field("path", &self.path)
+            .finish()
+    }
+}
+
+impl VlessWay {
+    /// Reads `offer/vless`'s map, which the table checked.
+    pub fn read(v: &Value<'_>) -> Result<VlessWay, Rule> {
+        let id: [u8; 16] = v.get(1).and_then(Value::as_bytes).and_then(|b| b.try_into().ok()).ok_or(RULE_VLESS)?;
+        let port = match v.get(2) {
+            None => None,
+            Some(p) => Some(p.as_uint().and_then(|p| u16::try_from(p).ok()).filter(|&p| p != 0).ok_or(RULE_VLESS)?),
+        };
+        let text = |k: u16| -> Result<Option<String>, Rule> {
+            v.get(k).map(|t| t.as_text().map(ToString::to_string).ok_or(RULE_VLESS)).transpose()
+        };
+        Ok(VlessWay { id, port, host: text(3)?, path: text(4)? })
+    }
+
+    /// The map, as `offer/vless`.
+    pub fn value(&self) -> Value<'_> {
+        let mut m = alloc::vec![(1u16, Value::Bytes(&self.id))];
+        if let Some(p) = self.port {
+            m.push((2, Value::Uint(u64::from(p))));
+        }
+        if let Some(h) = &self.host {
+            m.push((3, Value::Text(h)));
+        }
+        if let Some(p) = &self.path {
+            m.push((4, Value::Text(p)));
+        }
+        Value::Map(m)
+    }
 }
 
 impl core::fmt::Debug for Path {
@@ -94,6 +153,7 @@ impl core::fmt::Debug for Path {
             .field("hub_key", &self.hub_key)
             .field("guest", &self.guest.as_ref().map(|(k, p)| (Redacted(k.len()), Redacted(p.len()))))
             .field("obfuscation", &self.obfuscation)
+            .field("vless", &self.vless)
             .finish()
     }
 }
@@ -220,7 +280,14 @@ impl Invitation {
             return None;
         }
         let secret = home_secret(digits)?;
-        let home = Path { kind: PathKind::Home, endpoints: Vec::new(), hub_key: None, guest: None, obfuscation: None };
+        let home = Path {
+            kind: PathKind::Home,
+            endpoints: Vec::new(),
+            hub_key: None,
+            guest: None,
+            obfuscation: None,
+            vless: None,
+        };
         Some(Invitation { id, secret, paths: alloc::vec![home], profile: Profile::home() })
     }
 
@@ -243,6 +310,9 @@ impl Invitation {
                 }
                 if let Some(o) = p.obfuscation.as_ref().and_then(crate::msg::Obfuscation::value) {
                     m.push((6, o));
+                }
+                if let Some(w) = &p.vless {
+                    m.push((7, w.value()));
                 }
                 Value::Map(m)
             })
@@ -365,7 +435,16 @@ impl Invitation {
                 Some(o) if crate::msg::later::unusable(o) => continue,
                 Some(o) => Some(crate::msg::Obfuscation::read(o, "invite/obfuscation")?),
             };
-            paths.push(Path { kind, endpoints, hub_key, guest, obfuscation });
+            let vless = match p.get(7) {
+                None => None,
+                Some(_) if kind != PathKind::Bypass || endpoints.len() != 1 || hub_key.is_none() || guest.is_none() => {
+                    return Err(RULE_VLESS);
+                }
+                // A way of a later version: this path is unusable.
+                Some(w) if crate::msg::later::unusable(w) => continue,
+                Some(w) => Some(VlessWay::read(w)?),
+            };
+            paths.push(Path { kind, endpoints, hub_key, guest, obfuscation, vless });
         }
         if paths.is_empty() {
             return Err(RULE_PATH);

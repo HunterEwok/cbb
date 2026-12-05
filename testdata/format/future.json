@@ -123,6 +123,11 @@
    "later": "unusable"
   },
   {
+   "table": "invite/path",
+   "n": 7,
+   "later": "unusable"
+  },
+  {
    "table": "invite/profile",
    "n": 2,
    "later": "bits 15"

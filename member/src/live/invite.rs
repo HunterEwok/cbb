@@ -107,8 +107,14 @@ impl Live {
     pub fn open_guest(self: &Arc<Self>, key: [u8; 32], public: [u8; 32], psk: [u8; 32]) -> Result<Opened> {
         let (tx, rx) = mpsc::sync_channel(1);
         let (hub_key, endpoints, obfuscation) = self.let_in(public, psk, Some(tx), None)?;
-        let path =
-            Path { kind: PathKind::Guest, endpoints, hub_key: Some(hub_key), guest: Some((key, psk)), obfuscation };
+        let path = Path {
+            kind: PathKind::Guest,
+            endpoints,
+            hub_key: Some(hub_key),
+            guest: Some((key, psk)),
+            obfuscation,
+            vless: None,
+        };
         Ok(Opened { path, pairs: rx })
     }
 

@@ -147,6 +147,7 @@ mod tests {
             hub_key: None,
             guest: Some(([0xab; 32], [0xcd; 32])),
             obfuscation: None,
+            vless: None,
         };
         let shown = alloc::format!("{path:?}");
         assert!(!shown.contains("171") && !shown.contains("205"), "{shown}");

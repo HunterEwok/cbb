@@ -338,6 +338,9 @@ func inviteCross(v any) string {
 				return "invite/path"
 			}
 		}
+		if e, _ := p[uint64(2)].([]any); has(p, 7) && (kind != 3 || len(e) != 1 || !has(p, 3) || !has(p, 4)) {
+			return "invite/vless"
+		}
 		if kind != 1 {
 			away = true
 		}

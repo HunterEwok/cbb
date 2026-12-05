@@ -1778,6 +1778,7 @@ TABLES = {
         (4, "invite/path", "bytes 32", False),
         (5, "invite/path", "bytes 32", False),
         (6, "invite/obfuscation", "map obfuscation", False),
+        (7, "invite/vless", "map vless", False),
     ],
     "invite/profile": [
         (1, "invite/profile", "uint 1..4", True),
@@ -2141,7 +2142,7 @@ def between_rule(name, v):
 # listed refuses. core/src/msg/later.rs holds the same rows.
 LATER = {
     ("welcome", 4): "absent", ("welcome", 7): "absent",
-    ("invite/path", 6): "unusable", ("invite/profile", 2): "bits 15",
+    ("invite/path", 6): "unusable", ("invite/path", 7): "unusable", ("invite/profile", 2): "bits 15",
     ("offer", 3): "unusable", ("offer", 4): "unusable",
     ("member-credentials", 3): "unusable", ("pair/info", 3): "bits 7", ("pair/info", 10): "absent",
     ("forward/register", 4): "unusable", ("forward/registered", 4): "unusable",
@@ -2853,6 +2854,8 @@ def invitation_vectors():
                 return "invite/path"
             if p[1] == 1 and 6 in p:
                 return "invite/obfuscation"
+            if 7 in p and (p[1] != 3 or len(p.get(2, [])) != 1 or 3 not in p or 4 not in p):
+                return "invite/vless"
         pr = v[4]
         if pr.get(4) == 1 and pr[1] != 4:
             return "invite/profile"
@@ -2889,6 +2892,17 @@ def invitation_vectors():
     ok("home and away, plain WireGuard", base)
     ok("home and away, a group with AmneziaWG", {**base, 3: [home, {**guest, 6: obf}]})
     ok("a small device: a leaf, home only", {**base, 3: [home], 4: {1: 4, 3: 1}})
+    vless = {1: fake("group vless user", 16), 2: 443, 3: "forward.example", 4: "/AbC-12_xyz0123456"}
+    fwd = {**guest, 1: 3, 2: ["203.0.113.7:443"], 7: vless}
+    ok("home, away, and away through the forwarder over VLESS", {**base, 3: [home, guest, fwd]})
+    ok("a watch: through the forwarder over VLESS only", {**base, 3: [fwd], 4: {1: 3, 2: 1}})
+    no("a way over VLESS on the home path", {**base, 3: [{1: 1, 7: vless}, guest]}, "invite/vless", cross=True)
+    no("a way over VLESS on a guest path", {**base, 3: [home, {**fwd, 1: 2}]}, "invite/vless", cross=True)
+    no("a way over VLESS without the guest's keys", {**base, 3: [home, {k: v for k, v in fwd.items() if k not in (4, 5)}]},
+       "invite/vless", cross=True)
+    no("a way over VLESS with two endpoints", {**base, 3: [home, {**fwd, 2: ["203.0.113.7:443", "203.0.113.8:443"]}]},
+       "invite/vless", cross=True)
+    no("a way over VLESS out of shape", {**base, 3: [home, {**fwd, 7: {**vless, 2: 0}}]}, "invite/path", paths=1)
     no("settings on the home path", {**base, 3: [{1: 1, 6: obf}, guest]}, "invite/obfuscation", cross=True)
     no("settings out of shape", {**base, 3: [home, {**guest, 6: {**obf, 3: 2000}}]}, "invite/path", paths=1)
     no("jmin above jmax", {**base, 3: [home, {**guest, 6: {**obf, 2: 80}}]}, "invite/path", paths=1)

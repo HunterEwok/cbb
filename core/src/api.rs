@@ -571,8 +571,16 @@ mod tests {
             hub_key: Some([7; 32]),
             guest: Some(([8; 32], [9; 32])),
             obfuscation: None,
+            vless: None,
         };
-        let home = Path { kind: PathKind::Home, endpoints: Vec::new(), hub_key: None, guest: None, obfuscation: None };
+        let home = Path {
+            kind: PathKind::Home,
+            endpoints: Vec::new(),
+            hub_key: None,
+            guest: None,
+            obfuscation: None,
+            vless: None,
+        };
         let profile = |role| Profile { role, rights: RIGHT_READ | RIGHT_SEND, home_only: false, guarded: false };
         let phone = Invitation::new(alloc::vec![guest.clone()], profile(ROLE_PHONE));
         let got = ask("read_invite", serde_json::json!({"text": phone.text()}));
