@@ -227,7 +227,7 @@ describe('the phone as a Bluetooth keyboard', () => {
     k.type('x'.repeat(K.MAX_CHARS + 1));
     assert.strictEqual(k.typed, 'keyboard_too_long');
     // A character the US layout has no key for.
-    k.type('aж');
+    k.type('a\u0436');
     assert.strictEqual(k.typed, 'keyboard_untypeable');
     // A host that stops answering mid-way.
     k.setRate(60);
@@ -244,7 +244,7 @@ describe('the phone as a Bluetooth keyboard', () => {
     k.setRate(60);
     host('h');
     // The Russian letter at the US 'f' key (usage 0x09).
-    k.type('а');
+    k.type('\u0430');
     await until(() => !k.typing);
     assert.strictEqual(k.typed, 'typed');
     assert.strictEqual(server.notified[0][2], '0000090000000000');
