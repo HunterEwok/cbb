@@ -1458,9 +1458,12 @@ No admin takes the group over: the root changes only by the recovery key ("A cha
 #### Watches
 
 The root writes a watch's `device` record with role `watch`, `rights` `read`, `store` hardware,
-and no admin key; its member key, from which its device ID comes, is made for the record and
-dropped at once, so nothing signs a keys statement or a copy as the watch, and no copy is sealed
-to it. The key the watch made in its Secure Enclave is its offer, which the root's phone keeps
+and no admin key. Its member key, from which its device ID comes, is the one the watch made in
+its Secure Enclave for its own network (D-146), signing without its person after the first
+unlock, as an iPhone's member key does; a watch that made none, from an app before it, gets one
+made for the record and dropped at once, so nothing signs a keys statement or a copy as that
+watch, and no copy is sealed to it. The member key may be neither the watch's admin key nor
+another key of the group. The key the watch made in its Secure Enclave is its offer, which the root's phone keeps
 like a pairing's (`cbb_member::offered`); the root makes the watch an admin with it, with the
 powers and commands of `AdminKind::Phone` (D-140). It is never a hub (section 11).
 

@@ -1710,6 +1710,8 @@
  "the watch needs a name": "تحتاج الساعة إلى اسم",
  "another device of the group is named {}": "يوجد جهاز آخر في المجموعة باسم {}",
  "the watch's admin key belongs to another key of the group": "مفتاح المشرف الخاص بالساعة يعود لمفتاح آخر في المجموعة",
+ "the watch's member key belongs to another key of the group": "مفتاح العضو الخاص بالساعة يعود لمفتاح آخر في المجموعة",
+ "the watch's member key is its admin key": "مفتاح العضو الخاص بالساعة هو مفتاح المشرف الخاص بها",
  "cannot add the watch: {}": "تعذّرت إضافة الساعة: {}",
  "cannot record where {}'s keys live: {}": "تعذّر تسجيل مكان حفظ مفاتيح {}: {}",
  "cannot record what {}'s attestation proves: {}": "تعذّر تسجيل ما يثبته تصديق {}: {}",

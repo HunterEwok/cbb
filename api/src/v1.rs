@@ -1421,6 +1421,12 @@ pub struct DevicesAddWatch {
     /// names, and the watch keeps its place (D-144).
     #[prost(bytes = "vec", tag = "4")]
     pub watch: ::prost::alloc::vec::Vec<u8>,
+    /// The member key the watch made for its own network (D-146),
+    /// SubjectPublicKeyInfo: the watch's device ID comes from it. Empty: a
+    /// member key nobody keeps, and the watch reaches the group only through
+    /// its phone.
+    #[prost(bytes = "vec", tag = "5")]
+    pub member: ::prost::alloc::vec::Vec<u8>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct DevicesAddWatchResult {

@@ -7107,6 +7107,7 @@ DevicesAddWatch.prototype.key = $util.newBuffer([]);
 DevicesAddWatch.prototype.name = "";
 DevicesAddWatch.prototype.os = "";
 DevicesAddWatch.prototype.watch = $util.newBuffer([]);
+DevicesAddWatch.prototype.member = $util.newBuffer([]);
 
 DevicesAddWatch.create = function create(properties) {
 return new DevicesAddWatch(properties);
@@ -7127,6 +7128,8 @@ if (message.os != null && Object.hasOwnProperty.call(message, "os"))
 writer.uint32(26).string(message.os);
 if (message.watch != null && Object.hasOwnProperty.call(message, "watch"))
 writer.uint32(34).bytes(message.watch);
+if (message.member != null && Object.hasOwnProperty.call(message, "member"))
+writer.uint32(42).bytes(message.member);
 return writer;
 };
 
@@ -7167,6 +7170,10 @@ break;
 }
 case 4: {
 message.watch = reader.bytes();
+break;
+}
+case 5: {
+message.member = reader.bytes();
 break;
 }
 default:

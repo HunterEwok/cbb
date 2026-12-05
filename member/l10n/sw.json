@@ -1710,6 +1710,8 @@
  "the watch needs a name": "saa inahitaji jina",
  "another device of the group is named {}": "kifaa kingine cha kikundi kinaitwa {}",
  "the watch's admin key belongs to another key of the group": "ufunguo wa msimamizi wa saa ni wa ufunguo mwingine wa kikundi",
+ "the watch's member key belongs to another key of the group": "ufunguo wa mwanachama wa saa ni wa ufunguo mwingine wa kikundi",
+ "the watch's member key is its admin key": "ufunguo wa mwanachama wa saa ndio ufunguo wake wa msimamizi",
  "cannot add the watch: {}": "haiwezi kuongeza saa: {}",
  "cannot record where {}'s keys live: {}": "haiwezi kurekodi funguo za {} zinapokaa: {}",
  "cannot record what {}'s attestation proves: {}": "haiwezi kurekodi kile uthibitisho wa {} unachothibitisha: {}",

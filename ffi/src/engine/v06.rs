@@ -679,7 +679,7 @@ impl V06 {
             Op::DevicesAddWatch(w) => {
                 let a = s.manage(
                     "add_watch",
-                    json!({ "key": b64::encode(&w.key), "name": w.name, "os": w.os }),
+                    json!({ "key": b64::encode(&w.key), "name": w.name, "os": w.os, "member": b64::encode(&w.member) }),
                     Kind::Refused,
                 )?;
                 R::DevicesAddWatch(api::DevicesAddWatchResult { device: Some(convert::named(&a)) })

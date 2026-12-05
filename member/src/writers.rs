@@ -369,19 +369,32 @@ pub fn take_admin(
 /// it reads through its phone and joins as no admin; `admin`, the key the
 /// watch made and keeps in its Secure Enclave, is only checked here: the
 /// caller keeps it as the watch's offer, and make_admin names it when the
-/// root makes the watch an admin (D-140). Its device ID comes from a
-/// member key nobody keeps: made here, read for its public half, and
-/// dropped at once, never stored, logged or sent, so nothing can sign a
-/// statement or a copy as the watch. Gives the watch's device ID and the
-/// records added.
+/// root makes the watch an admin (D-140). Its device ID comes from its
+/// member key: `member`, the one the watch made for its own network and
+/// keeps in its Secure Enclave (D-146), or else one nobody keeps, made
+/// here, read for its public half, and dropped at once, never stored,
+/// logged or sent, so nothing can sign a statement or a copy as the watch.
+/// Gives the watch's device ID and the records added.
 pub fn add_watch(
     set: &mut RecordSet,
     signer: &dyn ExternalKey,
     name: &str,
     os: &str,
     admin: &[u8],
+    member: Option<&[u8]>,
     now_ms: u64,
 ) -> Result<(DeviceId, Vec<Record>)> {
+    if let Some(m) = member {
+        let hash = Key::es256(m.to_vec()).hash();
+        if m == admin {
+            return Err(Error::msg(cbb_core::en!("the watch's member key is its admin key")));
+        }
+        let st = set.state();
+        if st.devices.iter().any(|o| o.key.hash() == hash || o.admin == Some(hash)) || st.roots.contains(&hash) {
+            return Err(Error::msg(cbb_core::en!("the watch's member key belongs to another key of the group")));
+        }
+        return add_watch_with(set, signer, m, name, os, admin, now_ms);
+    }
     let member = {
         let pkcs8 = cbb_core::secret::Zeroizing::new(cbb_core::identity::new_key()?);
         let k = cbb_core::identity::signing_key(&pkcs8)?;
@@ -390,7 +403,7 @@ pub fn add_watch(
     add_watch_with(set, signer, &member, name, os, admin, now_ms)
 }
 
-/// add_watch with the watch's member key given, for the tests.
+/// add_watch with the watch's member key given.
 fn add_watch_with(
     set: &mut RecordSet,
     signer: &dyn ExternalKey,

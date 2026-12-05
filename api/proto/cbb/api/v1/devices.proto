@@ -218,6 +218,11 @@ message DevicesAddWatch {
   // device ID. The key becomes that watch's new offer, which "Make admin"
   // names, and the watch keeps its place (D-144).
   bytes watch = 4;
+  // The member key the watch made for its own network (D-146),
+  // SubjectPublicKeyInfo: the watch's device ID comes from it. Empty: a
+  // member key nobody keeps, and the watch reaches the group only through
+  // its phone.
+  bytes member = 5;
 }
 
 message DevicesAddWatchResult {

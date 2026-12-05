@@ -1710,6 +1710,8 @@
  "the watch needs a name": "el reloj necesita un nombre",
  "another device of the group is named {}": "otro dispositivo del grupo se llama {}",
  "the watch's admin key belongs to another key of the group": "la clave de administrador del reloj pertenece a otra clave del grupo",
+ "the watch's member key belongs to another key of the group": "la clave de miembro del reloj pertenece a otra clave del grupo",
+ "the watch's member key is its admin key": "la clave de miembro del reloj es su clave de administrador",
  "cannot add the watch: {}": "no se puede añadir el reloj: {}",
  "cannot record where {}'s keys live: {}": "no se puede registrar dónde viven las claves de {}: {}",
  "cannot record what {}'s attestation proves: {}": "no se puede registrar lo que demuestra la atestación de {}: {}",

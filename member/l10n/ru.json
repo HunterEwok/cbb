@@ -1710,6 +1710,8 @@
  "the watch needs a name": "часам нужно имя",
  "another device of the group is named {}": "другое устройство группы уже называется {}",
  "the watch's admin key belongs to another key of the group": "ключ администратора часов принадлежит другому ключу группы",
+ "the watch's member key belongs to another key of the group": "ключ участника часов принадлежит другому ключу группы",
+ "the watch's member key is its admin key": "ключ участника часов совпадает с их ключом администратора",
  "cannot add the watch: {}": "не удалось добавить часы: {}",
  "cannot record where {}'s keys live: {}": "не удалось записать, где хранятся ключи {}: {}",
  "cannot record what {}'s attestation proves: {}": "не удалось записать, что подтверждает аттестация {}: {}",

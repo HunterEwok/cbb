@@ -7,6 +7,8 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
+- An Apple Watch makes a member key of its own in its Secure Enclave when its iPhone adds it, for
+  its own network, and the group knows the watch by it (`DevicesAddWatch.member`, D-146).
 - Online means one thing on every device: reached now, through the group or over a link of
   the app's own that wakes the other app, never only by a push. The app API's `host.near` names
   such devices and `Device.near` marks them; an iPhone and its Apple Watch show each other online

@@ -732,6 +732,12 @@ public nonisolated struct Cbb_Api_V1_DevicesAddWatch: Sendable {
   /// names, and the watch keeps its place (D-144).
   public var watch: Data = Data()
 
+  /// The member key the watch made for its own network (D-146),
+  /// SubjectPublicKeyInfo: the watch's device ID comes from it. Empty: a
+  /// member key nobody keeps, and the watch reaches the group only through
+  /// its phone.
+  public var member: Data = Data()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1817,7 +1823,7 @@ nonisolated extension Cbb_Api_V1_DevicesWhyResult: SwiftProtobuf.Message, SwiftP
 
 nonisolated extension Cbb_Api_V1_DevicesAddWatch: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".DevicesAddWatch"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}key\0\u{1}name\0\u{1}os\0\u{1}watch\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}key\0\u{1}name\0\u{1}os\0\u{1}watch\0\u{1}member\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1829,6 +1835,7 @@ nonisolated extension Cbb_Api_V1_DevicesAddWatch: SwiftProtobuf.Message, SwiftPr
       case 2: try { try decoder.decodeSingularStringField(value: &self.name) }()
       case 3: try { try decoder.decodeSingularStringField(value: &self.os) }()
       case 4: try { try decoder.decodeSingularBytesField(value: &self.watch) }()
+      case 5: try { try decoder.decodeSingularBytesField(value: &self.member) }()
       default: break
       }
     }
@@ -1847,6 +1854,9 @@ nonisolated extension Cbb_Api_V1_DevicesAddWatch: SwiftProtobuf.Message, SwiftPr
     if !self.watch.isEmpty {
       try visitor.visitSingularBytesField(value: self.watch, fieldNumber: 4)
     }
+    if !self.member.isEmpty {
+      try visitor.visitSingularBytesField(value: self.member, fieldNumber: 5)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1855,6 +1865,7 @@ nonisolated extension Cbb_Api_V1_DevicesAddWatch: SwiftProtobuf.Message, SwiftPr
     if lhs.name != rhs.name {return false}
     if lhs.os != rhs.os {return false}
     if lhs.watch != rhs.watch {return false}
+    if lhs.member != rhs.member {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

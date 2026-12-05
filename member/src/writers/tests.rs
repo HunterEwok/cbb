@@ -276,7 +276,7 @@ fn the_root_adds_a_watch_whose_member_key_nobody_keeps() {
     use cbb_core::records::body::{AdminKind, RIGHT_READ, ROLE_WATCH};
     let (o, mut set) = group("watch");
     let root = o.root.clone().unwrap();
-    let (id, recs) = add_watch(&mut set, &*root, " Wrist ", "harmonyos", &point_of(9), T + 10).unwrap();
+    let (id, recs) = add_watch(&mut set, &*root, " Wrist ", "harmonyos", &point_of(9), None, T + 10).unwrap();
     assert_eq!(recs.len(), 1);
     let st = set.state();
     let w = st.device(&id).unwrap();
@@ -288,13 +288,34 @@ fn the_root_adds_a_watch_whose_member_key_nobody_keeps() {
     let w = st.device(&id).unwrap();
     assert_eq!(w.admin, Some(Key::es256(point_of(9)).hash()));
     assert_eq!((w.powers, w.commands), AdminKind::Phone.grants());
-    let (id2, _) = add_watch(&mut set, &*root, "Second", "wearos", &point_of(10), T + 11).unwrap();
+    let (id2, _) = add_watch(&mut set, &*root, "Second", "wearos", &point_of(10), None, T + 11).unwrap();
     assert_ne!(id, id2, "one member key for both watches");
-    assert!(add_watch(&mut set, &*root, "Third", "harmonyos", &point_of(9), T + 12).is_err(), "an admin key taken");
-    assert!(add_watch(&mut set, &*root, "Wrist", "watchos", &point_of(11), T + 12).is_err(), "a name taken");
-    assert!(add_watch(&mut set, &*root, "Third", "linux", &point_of(11), T + 12).is_err(), "no watch's system");
+    assert!(
+        add_watch(&mut set, &*root, "Third", "harmonyos", &point_of(9), None, T + 12).is_err(),
+        "an admin key taken"
+    );
+    assert!(add_watch(&mut set, &*root, "Wrist", "watchos", &point_of(11), None, T + 12).is_err(), "a name taken");
+    assert!(add_watch(&mut set, &*root, "Third", "linux", &point_of(11), None, T + 12).is_err(), "no watch's system");
     let other = cbb_core::identity::FileKey::new(&cbb_core::identity::new_key().unwrap()).unwrap();
-    assert!(add_watch(&mut set, &other, "Third", "harmonyos", &point_of(11), T + 12).is_err(), "not the root");
+    assert!(add_watch(&mut set, &other, "Third", "harmonyos", &point_of(11), None, T + 12).is_err(), "not the root");
+}
+
+/// A watch that made its own member key for its own network (D-146) is
+/// known by it: its device ID comes from that key, which may be neither
+/// its admin key nor another key of the group.
+#[test]
+fn a_watch_with_a_member_key_of_its_own_is_known_by_it() {
+    let (o, mut set) = group("watch");
+    let root = o.root.clone().unwrap();
+    let (id, _) = add_watch(&mut set, &*root, "Wrist", "watchos", &point_of(9), Some(&point_of(12)), T + 10).unwrap();
+    assert_eq!(id, Key::es256(point_of(12)).device_id());
+    let same = add_watch(&mut set, &*root, "Other", "watchos", &point_of(13), Some(&point_of(13)), T + 11);
+    assert!(same.is_err(), "its admin key");
+    make_admin(&mut set, &*root, "Wrist", &point_of(9), T + 10).unwrap();
+    let taken = add_watch(&mut set, &*root, "Other", "watchos", &point_of(14), Some(&point_of(12)), T + 11);
+    assert!(taken.is_err(), "a key the group knows");
+    let admins = add_watch(&mut set, &*root, "Other", "watchos", &point_of(14), Some(&point_of(9)), T + 11);
+    assert!(admins.is_err(), "another watch's admin key");
 }
 
 /// Even someone holding a watch's member key signs nothing that counts:

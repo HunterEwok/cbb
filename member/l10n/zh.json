@@ -1710,6 +1710,8 @@
  "the watch needs a name": "手表需要一个名称",
  "another device of the group is named {}": "群组中已有另一台设备名为 {}",
  "the watch's admin key belongs to another key of the group": "手表的管理员密钥属于群组的另一个密钥",
+ "the watch's member key belongs to another key of the group": "手表的成员密钥属于群组的另一个密钥",
+ "the watch's member key is its admin key": "手表的成员密钥就是它的管理员密钥",
  "cannot add the watch: {}": "无法添加该手表：{}",
  "cannot record where {}'s keys live: {}": "无法记录 {} 的密钥存放位置：{}",
  "cannot record what {}'s attestation proves: {}": "无法记录 {} 的认证所证实的内容：{}",

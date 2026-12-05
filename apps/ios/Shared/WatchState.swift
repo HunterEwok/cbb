@@ -120,6 +120,11 @@ struct WatchState: Codable, Equatable {
         var name: String
         /// Its SubjectPublicKeyInfo, DER.
         var key: Data
+        /// The member key the watch made for its own network (D-146),
+        /// SubjectPublicKeyInfo, DER: the group knows the watch by it, so
+        /// the root's answer names the device ID it makes, not device. Nil
+        /// from a watch app before it, and when renewing.
+        var member: Data?
     }
 
     /// The watch's ask that its phone run one of watchActions with the
@@ -188,6 +193,9 @@ struct WatchState: Codable, Equatable {
     struct Admission: Codable, Equatable {
         var device: String
         var group: String
+        /// The KeyRequest's device this answers, when the group knows the
+        /// watch by another ID, its member key's.
+        var request: String?
     }
 
     var data: [String: Any] {

@@ -1541,11 +1541,15 @@ final class LiveGroup: GroupController {
         guard isRoot else { throw Failure.notRoot }
         var w = Cbb_Api_V1_DevicesAddWatch()
         (w.key, w.name, w.os) = (request.key, request.name, "watchos")
+        // The watch's own member key, for its own network (D-146): the
+        // group knows the watch by it.
+        if let member = request.member { w.member = member }
         let r = try await asking(String(localized: "Add the watch to your group", bundle: .app)) {
             try await ask(.devicesAddWatch(w), "devices.add_watch") { if case let .devicesAddWatch(r) = $0 { r } else { nil } }
         }
         await refresh()
-        return WatchState.Admission(device: r.device.id.isEmpty ? request.device : r.device.id.hex, group: groupID ?? "")
+        return WatchState.Admission(device: r.device.id.isEmpty ? request.device : r.device.id.hex, group: groupID ?? "",
+                                    request: request.device)
     }
 
     /// Takes a watch's new key, after the root took its admin key back, as

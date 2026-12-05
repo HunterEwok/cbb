@@ -160,6 +160,11 @@ struct ManageArgs {
     forwarder: String,
     #[serde(default)]
     key: String,
+    /// With add_watch: the member key the watch made for its own network
+    /// (D-146), a SubjectPublicKeyInfo in base64; empty for one nobody
+    /// keeps.
+    #[serde(default)]
+    member: String,
     /// With change_preview and change_root: the group's recovery key, as
     /// `{qr}` or `{text}` from the sheet or `{secret}` (base64, 32 bytes)
     /// a YubiKey opened; the devices that do not stay, by name or ID; and
@@ -1421,16 +1426,20 @@ impl Phone {
         Ok(json!({ "seq": w.record.body().seq }))
     }
 
-    /// The root makes the watch a device of the group, with a member key
-    /// nobody keeps, and keeps the key the watch made (`a.key`, a
-    /// SubjectPublicKeyInfo in base64) as its offer, which make_admin names
-    /// when the root makes the watch an admin (D-140): answers its device
-    /// ID and name.
+    /// The root makes the watch a device of the group, with the member key
+    /// it made for its own network (`a.member`, D-146) or one nobody keeps,
+    /// and keeps the key the watch made (`a.key`, a SubjectPublicKeyInfo in
+    /// base64) as its offer, which make_admin names when the root makes the
+    /// watch an admin (D-140): answers its device ID and name.
     fn add_watch(&self, a: &ManageArgs, key: &dyn ExternalKey, now: u64) -> Result<Value> {
         let point = watch_point(&a.key)?;
+        let member = if a.member.trim().is_empty() { None } else { Some(watch_point(&a.member)?) };
         let name = if a.name.trim().is_empty() { "Watch" } else { a.name.trim() };
         let os = if a.os.is_empty() { "harmonyos" } else { a.os.as_str() };
-        let (id, _) = self.live.mesh.write_by(key, |set, k| writers::add_watch(set, k, name, os, &point, now))?;
+        let (id, _) = self
+            .live
+            .mesh
+            .write_by(key, |set, k| writers::add_watch(set, k, name, os, &point, member.as_deref(), now))?;
         cbb_member::offered::keep(self.live.mesh.dir(), &id_text(&id), &point)?;
         Ok(json!({ "device": id_text(&id), "name": name }))
     }
@@ -1995,6 +2004,14 @@ mod tests {
         let g = ok(&call("group", Value::Null));
         let w = g["devices"].as_array().unwrap().iter().find(|d| d["device"] == id.as_str()).unwrap().clone();
         assert_eq!(w["admin"], true, "{w}");
+        // A watch with a member key of its own for its own network (D-146)
+        // is known by it.
+        let (k3, k4) = (new_key(), new_key());
+        let r = json!({ "action": "add_watch", "key": spki(&k3), "member": spki(&k4), "name": "Ultra",
+                        "os": "watchos", "public": b64(&root.0.public()) });
+        let own = ok(&m.manage(r.to_string().as_bytes(), sign, ctx(root)));
+        let expected = cbb_core::records::Key::es256(k4.public().to_vec()).device_id();
+        assert_eq!(own["device"].as_str(), Some(id_text(&expected).as_str()));
 
         m.stop();
         assert_eq!(error(&call("devices", Value::Null)), "the member stopped");

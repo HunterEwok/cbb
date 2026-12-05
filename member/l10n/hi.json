@@ -1710,6 +1710,8 @@
  "the watch needs a name": "घड़ी को एक नाम चाहिए",
  "another device of the group is named {}": "समूह के किसी दूसरे डिवाइस का नाम {} है",
  "the watch's admin key belongs to another key of the group": "घड़ी की एडमिन कुंजी समूह की किसी दूसरी कुंजी की है",
+ "the watch's member key belongs to another key of the group": "घड़ी की सदस्य कुंजी समूह की किसी दूसरी कुंजी की है",
+ "the watch's member key is its admin key": "घड़ी की सदस्य कुंजी उसकी एडमिन कुंजी ही है",
  "cannot add the watch: {}": "घड़ी नहीं जोड़ सकते: {}",
  "cannot record where {}'s keys live: {}": "{} की कुंजियाँ कहाँ रहती हैं, यह दर्ज नहीं कर सकते: {}",
  "cannot record what {}'s attestation proves: {}": "{} का अटेस्टेशन क्या साबित करता है, यह दर्ज नहीं कर सकते: {}",

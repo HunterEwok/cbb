@@ -1710,6 +1710,8 @@
  "the watch needs a name": "השעון צריך שם",
  "another device of the group is named {}": "מכשיר אחר בקבוצה נקרא {}",
  "the watch's admin key belongs to another key of the group": "מפתח המנהל של השעון שייך למפתח אחר של הקבוצה",
+ "the watch's member key belongs to another key of the group": "מפתח החבר של השעון שייך למפתח אחר של הקבוצה",
+ "the watch's member key is its admin key": "מפתח החבר של השעון הוא מפתח המנהל שלו",
  "cannot add the watch: {}": "אי אפשר להוסיף את השעון: {}",
  "cannot record where {}'s keys live: {}": "אי אפשר לתעד איפה נשמרים המפתחות של {}: {}",
  "cannot record what {}'s attestation proves: {}": "אי אפשר לתעד מה הצהרת האימות של {} מוכיחה: {}",
