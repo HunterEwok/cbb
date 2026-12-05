@@ -2825,4 +2825,137 @@ mod tests {
         assert!(super::cmd_watch(&g, &a(&["-x"])).is_err());
         std::fs::remove_dir_all(&g.state).unwrap();
     }
+
+    /// cbb action asks the service what its words say (docs/reference/cli.md,
+    /// "cbb action"), lists the actions as they stand, and refuses the words
+    /// its usage does not take.
+    #[cfg(unix)]
+    #[test]
+    fn action_commands_ask_the_service_what_their_usage_says() {
+        let asked = std::sync::Arc::new(std::sync::Mutex::new(Vec::<control::Header>::new()));
+        let seen = asked.clone();
+        let g = fake_service("action", move |m| {
+            seen.lock().unwrap().push(m.header.clone());
+            // Nothing is on, so no polkit rule is ever written.
+            let actions = vec![
+                control::Action { name: "lock".into(), ..Default::default() },
+                control::Action { name: "backup".into(), command: vec!["/bin/true".into()], ..Default::default() },
+            ];
+            let status = control::Status { group: "g".into(), actions, ..Default::default() };
+            vec![control::reply(control::Header { status: Some(status), ..Default::default() }, Vec::new())]
+        });
+        let a = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let last = || asked.lock().unwrap().last().cloned().unwrap();
+
+        super::cmd_action(&g, &[]).unwrap();
+        assert_eq!(last().op, "status");
+
+        super::cmd_action(&g, &a(&["off", "-on", "pi"])).unwrap();
+        let h = last();
+        assert_eq!((h.op.as_str(), h.device.as_str(), h.all), ("actions_off", "pi", false));
+        super::cmd_action(&g, &a(&["off", "-all"])).unwrap();
+        let h = last();
+        assert_eq!((h.op.as_str(), h.device.as_str(), h.all), ("actions_off", "", true));
+        super::cmd_action(&g, &a(&["-on", "pi", "lock"])).unwrap();
+        let h = last();
+        assert_eq!((h.op.as_str(), h.device.as_str(), h.name.as_str()), ("action_on", "pi", "lock"));
+        super::cmd_action(&g, &a(&["off"])).unwrap();
+        let h = last();
+        assert_eq!((h.op.as_str(), h.device.as_str(), h.all), ("actions_off", "", false));
+        // A preset has no command of the user's own to remove.
+        super::cmd_action(&g, &a(&["remove", "lock"])).unwrap();
+        let h = last();
+        assert_eq!((h.op.as_str(), h.name.as_str()), ("action_remove", "lock"));
+
+        super::cmd_action(&g, &a(&["enable", "lock", "-by", "phone,watch", "-yes"])).unwrap();
+        let h = last();
+        assert_eq!(h.op, "action_set");
+        let want = control::Action {
+            name: "lock".into(),
+            on: true,
+            by: vec!["phone".into(), "watch".into()],
+            ..Default::default()
+        };
+        assert_eq!(h.actions, vec![want]);
+        super::cmd_action(&g, &a(&["enable", "reboot", "-any-key", "-yes"])).unwrap();
+        let h = last();
+        assert!(h.actions[0].on && h.actions[0].any_key && h.actions[0].by.is_empty(), "{:?}", h.actions);
+        super::cmd_action(&g, &a(&["disable", "lock"])).unwrap();
+        let h = last();
+        assert_eq!(h.actions, vec![control::Action { name: "lock".into(), ..Default::default() }]);
+
+        let before = asked.lock().unwrap().len();
+        for bad in [
+            &["what"][..],
+            &["enable"],
+            &["disable", "lock", "-by", "phone"],
+            &["disable", "lock", "-yes"],
+            &["enable", "lock", "-by"],
+            &["enable", "lock", "-by", "printer"],
+            &["enable", "lock", "--", "/bin/true"],
+            &["off", "-on"],
+            &["off", "-sometimes"],
+            // A command of the user's own is by its full path, and its name is not a preset's.
+            &["add", "backup", "-yes", "--", "true"],
+            &["add", "lock", "-yes", "--", "/bin/true"],
+            &["add", "Backup", "-yes", "--", "/bin/true"],
+            &["add", "backup", "-yes"],
+        ] {
+            assert!(super::cmd_action(&g, &a(bad)).is_err(), "{bad:?}");
+        }
+        assert_eq!(asked.lock().unwrap().len(), before, "a refused command asks the service nothing");
+        std::fs::remove_dir_all(&g.state).unwrap();
+    }
+
+    /// The line of an action and what turning it on lets the admins do, as
+    /// docs/reference/cli.md says: reboot and shutdown take keys in hardware
+    /// unless -any-key, and the rights it needs are named.
+    #[test]
+    fn an_action_says_who_runs_it_and_what_it_lets_them_do() {
+        let act = |name: &str, on, by: &[&str], any_key, command: &[&str]| control::Action {
+            name: name.into(),
+            on,
+            by: by.iter().map(|s| s.to_string()).collect(),
+            any_key,
+            command: command.iter().map(|s| s.to_string()).collect(),
+            ..Default::default()
+        };
+        assert_eq!(super::action_line(&act("lock", false, &[], false, &[])), "off");
+        assert_eq!(super::action_line(&act("backup", false, &[], false, &["/bin/b", "-x"])), "off: /bin/b -x");
+        assert_eq!(super::action_line(&act("lock", true, &[], false, &[])), "on, for every admin");
+        assert_eq!(super::action_line(&act("lock", true, &["phone", "watch"], false, &[])), "on, for phone, watch");
+        assert_eq!(
+            super::action_line(&act("reboot", true, &[], false, &[])),
+            "on, for every admin, keys in hardware only"
+        );
+        assert_eq!(super::action_line(&act("reboot", true, &[], true, &[])), "on, for every admin");
+        assert_eq!(super::action_line(&act("backup", true, &["root"], false, &["/bin/b"])), "on, for root: /bin/b");
+
+        let w = super::action_warning(&act("lock", true, &[], false, &[]));
+        assert!(w.starts_with("Turning lock on lets the group's admins lock this device's screen"), "{w}");
+        assert!(w.ends_with("Any admin can turn it off from afar, and only you turn it on again.\n\n"), "{w}");
+        assert!(w.contains("  org.freedesktop.login1.lock-sessions\n"), "{w}");
+        let w = super::action_warning(&act("restart", true, &[], false, &[]));
+        assert!(!w.contains("polkit"), "restart needs no right: {w}");
+        let w = super::action_warning(&act("reboot", true, &["computer"], false, &[]));
+        assert!(w.contains("the group's admins of the kinds computer whose keys are in hardware"), "{w}");
+        assert!(w.contains("reboot this device, a minute after they ask"), "{w}");
+        assert!(w.contains("polkit rule"), "{w}");
+        for r in crate::actions::rights(&["reboot".to_string()]) {
+            assert!(w.contains(&format!("  {r}\n")), "{r}: {w}");
+        }
+        let w = super::action_warning(&act("shutdown", true, &[], true, &[]));
+        assert!(w.contains("shut this device down") && !w.contains("hardware"), "{w}");
+        for (name, what) in [
+            ("sleep", "put this device to sleep"),
+            ("cancel-shutdown", "cancel a reboot or shutdown"),
+            ("restart", "restart the CBB service here"),
+            ("keyboard-layout", "Bluetooth keyboard"),
+        ] {
+            let w = super::action_warning(&act(name, true, &[], false, &[]));
+            assert!(w.contains(what), "{name}: {w}");
+        }
+        let w = super::action_warning(&act("backup", true, &[], false, &["/bin/b", "now"]));
+        assert!(w.contains("run /bin/b now here as the user signed in"), "{w}");
+    }
 }
