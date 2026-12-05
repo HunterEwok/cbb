@@ -2918,7 +2918,6 @@ mod tests {
             by: by.iter().map(|s| s.to_string()).collect(),
             any_key,
             command: command.iter().map(|s| s.to_string()).collect(),
-            ..Default::default()
         };
         assert_eq!(super::action_line(&act("lock", false, &[], false, &[])), "off");
         assert_eq!(super::action_line(&act("backup", false, &[], false, &["/bin/b", "-x"])), "off: /bin/b -x");
