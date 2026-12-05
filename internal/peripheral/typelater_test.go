@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -101,5 +102,57 @@ func TestTVPasteStopsWhenNotAllowed(t *testing.T) {
 	<-free
 	if n := keys.Load(); n >= int32(len(text)) { //nolint:gosec // G115: a short test text
 		t.Fatalf("all %d keys went, though the paste was no longer allowed", n)
+	}
+}
+
+// TestRokuPasteBusyAndEnter: a paste with Enter after it ends with the
+// Roku's Enter key (ECP: keypress/Enter); while the Roku types one paste,
+// another is refused, and says why; a paste to a Roku that does not
+// answer fails, and says so.
+func TestRokuPasteBusyAndEnter(t *testing.T) {
+	defer func(d func(context.Context, string, string) (net.Conn, error)) { TVDial = d }(TVDial)
+	TVDial = (&net.Dialer{}).DialContext
+	release := make(chan struct{})
+	var mu sync.Mutex
+	var keys []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/query/device-info":
+			_, _ = w.Write([]byte(`<?xml version="1.0"?><device-info><user-device-name>Living room</user-device-name></device-info>`))
+		case r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/keypress/"):
+			<-release
+			mu.Lock()
+			keys = append(keys, strings.TrimPrefix(r.URL.Path, "/keypress/"))
+			mu.Unlock()
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	dir := t.TempDir()
+	if err := tvremote.Save(dir, tvremote.State{TVs: []tvremote.TV{{Name: "tv", Kind: tvremote.Roku, Host: srv.Listener.Addr().String(), Pastes: true}}}); err != nil {
+		t.Fatal(err)
+	}
+	free := make(chan string, 1)
+	s := &Host{Dir: dir, Logf: t.Logf, typed: func(target string) { free <- target }}
+	always := func() bool { return true }
+	if res, ok := s.tvPaste("ab", true, true, always); !ok || res.Status != Done {
+		t.Fatalf("the first paste: %v %+v", ok, res)
+	}
+	res, ok := s.tvPaste("cd", true, false, always)
+	if !ok || res.Status != Refused || !strings.Contains(res.Reason, "still typing") {
+		t.Errorf("a paste while the Roku types: %v %+v", ok, res)
+	}
+	close(release)
+	<-free
+	mu.Lock()
+	got := strings.Join(keys, " ")
+	mu.Unlock()
+	if got != "Lit_a Lit_b Enter" {
+		t.Errorf("keys %q, want a, b and Enter", got)
+	}
+	srv.Close()
+	if res, ok := s.tvPaste("ef", false, false, always); !ok || res.Status != Failed || !strings.Contains(res.Reason, "cannot reach the Roku") {
+		t.Errorf("a paste to a Roku that does not answer: %v %+v", ok, res)
 	}
 }
