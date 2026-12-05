@@ -95,3 +95,25 @@ func TestPairCode(t *testing.T) {
 		t.Error("a TV outside the home network was dialed")
 	}
 }
+
+// TestPairingClosed: a pairing the user gives up on ends, and the next
+// one pairs.
+func TestPairingClosed(t *testing.T) {
+	tv := atvtest.New(t)
+	p, err := appletv.Pair(t.Context(), tv.Addr(), "x")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if p, err = appletv.Pair(t.Context(), tv.Addr(), "Desk"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.Finish(tv.PIN()); err != nil {
+		t.Fatal(err)
+	}
+	if n := tv.Names(); len(n) != 1 || n[0] != "Desk" {
+		t.Errorf("paired remotes: %v", n)
+	}
+}
