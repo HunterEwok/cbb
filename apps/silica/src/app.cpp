@@ -692,7 +692,7 @@ void App::cancelChangeRoot()
     }
 }
 
-void App::paste(const QString &device, const QString &text, bool typing, bool enter, bool secret)
+void App::paste(const QString &device, const QString &text, bool enter, bool secret)
 {
     // An empty field sends what the phone's clipboard holds.
     const QString out = text.isEmpty() ? QGuiApplication::clipboard()->text() : text;
@@ -702,7 +702,7 @@ void App::paste(const QString &device, const QString &text, bool typing, bool en
         return;
     }
     runAdmin(QStringLiteral("paste"), device,
-             [device, out, typing, enter, secret](cbb_api_v1_Request &r, Api::Arena &a) {
+             [device, out, enter, secret](cbb_api_v1_Request &r, Api::Arena &a) {
                  r.which_op = cbb_api_v1_Request_command_send_tag;
                  cbb_api_v1_CommandSend &c = r.op.command_send;
                  c.device = a.id(device);
@@ -710,7 +710,6 @@ void App::paste(const QString &device, const QString &text, bool typing, bool en
                  c.command.paste.which_what = cbb_api_v1_CommandSend_Paste_text_tag;
                  c.command.paste.what.text = a.str(out);
                  c.command.paste.secret = secret;
-                 c.command.paste.type = typing;
                  c.command.paste.enter = enter;
              },
              nullptr);

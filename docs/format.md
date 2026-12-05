@@ -372,7 +372,7 @@ receiver can read them.
 |---|---|---|
 | 1 | `mode` | `10` `mode`: `1` shared, `2` own |
 | 2 | `hub` | `13` `stop`: flag `1`, alone; or at least one of `10` `[endpoint: text, key_hash: bytes 32]` (away endpoint, 1 to 255 bytes without hidden characters, and chosen hub's key hash; a receiver with a different key hash refuses it) and `11` `forwarders`: 1 to 8 `[address: text, pin: bytes 32]` (`address` 1 to 255 bytes without hidden characters, each address `once`). Field 12 is retired and refused (`orders/hub`). An empty orders map is refused. |
-| 3 | `paste` | `10` `way`: `1` paste, `2` type; `11` `enter`: flag; `12` `kind`: `1` text, `2` secret, `3` media; `13` `text`: 1 byte to 1 MiB (1 byte to 16 KiB when `way` is `2`); `14` `copy`: Copy ID, used instead of `text` only with `kind` `3` and `way` `1` |
+| 3 | `paste` | `10` `way`: `1` paste, which the receiver types out instead where the field with the focus did not take it, `2` type; `11` `enter`: flag; `12` `kind`: `1` text, `2` secret, `3` media; `13` `text`: 1 byte to 1 MiB (1 byte to 16 KiB when `way` is `2`); `14` `copy`: Copy ID, used instead of `text` only with `kind` `3` and `way` `1` |
 | 4 | `paste-off` | None |
 | 5 | `action` | `10` `action`: text, 1 to 32 ASCII characters from `a-z`, `0-9`, `-`, starting with a letter |
 | 6 | `actions-off` | None |

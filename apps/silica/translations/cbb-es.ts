@@ -1415,16 +1415,16 @@
 <context>
     <name>PastePage</name>
     <message>
-        <source>A paste suits most apps; typing suits those that take no paste, and only up to 4 KB. Enter runs a command in a terminal, so the computer takes it only when its user allowed that. A secret leaves no trace in the computer's log or clipboard.</source>
-        <translation>Pegar sirve para la mayoría de las apps; escribir sirve para las que no aceptan pegar, y solo hasta 4 KB. Intro ejecuta una orden en una terminal, así que el ordenador lo acepta solo si su usuario lo permitió. Un secreto no deja rastro en el registro ni en el portapapeles del ordenador.</translation>
-    </message>
-    <message>
         <source>A picture or files go to the group as a copy, and the computer pastes them where its focus is, as Ctrl+V would: into a chat, a document or a folder. Enter, if on, sends them in a chat.</source>
         <translation>Una imagen o archivos van al grupo como una copia, y el ordenador los pega donde tiene el foco, como lo haría Ctrl+V: en un chat, un documento o una carpeta. Intro, si está activado, los envía en un chat.</translation>
     </message>
     <message>
         <source>A secret</source>
         <translation>Un secreto</translation>
+    </message>
+    <message>
+        <source>Enter runs a command in a terminal, so the computer takes it only when its user allowed that. A secret leaves no trace in the computer's log or clipboard.</source>
+        <translation>Intro ejecuta una orden en una terminal, así que el ordenador lo acepta solo si su usuario lo permitió. Un secreto no deja rastro en el registro ni en el portapapeles del ordenador.</translation>
     </message>
     <message>
         <source>It goes where %1's keyboard focus is, once its user turned remote paste on there. Left empty, Paste sends what the clipboard holds.</source>
@@ -1449,10 +1449,6 @@
     <message>
         <source>Text</source>
         <translation>Texto</translation>
-    </message>
-    <message>
-        <source>Type it key by key</source>
-        <translation>Escribirlo tecla a tecla</translation>
     </message>
 </context>
 <context>

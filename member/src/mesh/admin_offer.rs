@@ -12,11 +12,11 @@ use cbb_core::format::cbor::Value;
 use cbb_core::format::{Alg, frame};
 use cbb_core::identity::ExternalKey;
 use cbb_core::msg::member as m;
-use cbb_core::records::body::{CAP_ADMIN, ROLE_PHONE, STORE_ROOTLESS};
+use cbb_core::records::body::{CAP_ADMIN, ROLE_PHONE, ROLE_WATCH, STORE_ROOTLESS};
 use cbb_core::records::{DeviceId, Key, State};
 
 use super::{Mesh, hex};
-use crate::error::Result;
+use crate::error::{Error, Result};
 
 /// The frame of an `admin-offer` of key for device of group.
 pub fn frame(key: &dyn ExternalKey, group: &cbb_core::format::GroupId, device: &DeviceId) -> Result<Vec<u8>> {
@@ -44,7 +44,7 @@ pub fn refusal(st: &State, device: &DeviceId, key: &Key, taken_back: bool) -> Op
     if d.frozen {
         return Some("it is frozen");
     }
-    if d.role != ROLE_PHONE && d.caps & CAP_ADMIN == 0 {
+    if d.role != ROLE_PHONE && d.role != ROLE_WATCH && d.caps & CAP_ADMIN == 0 {
         return Some("it cannot hold an admin key");
     }
     if d.store == STORE_ROOTLESS {
@@ -118,6 +118,32 @@ impl Mesh {
         {
             self.logf(&format!("cbb: offered the group's root {} a new admin key", hex(&root.0[..4])));
         }
+    }
+
+    /// On the group's root: keeps point, the new key a watch of the group
+    /// made in its Secure Enclave after the root took its admin key back,
+    /// as the watch's offer, which "Make admin" names then (D-143). The
+    /// watch has no connection of its own: its phone, the root that added
+    /// it, hands the key over the same link as when it added the watch.
+    pub fn keep_watch_key(&self, device: &DeviceId, point: &[u8]) -> Result<()> {
+        let st = self.state();
+        if st.root_device != Some(self.device()) {
+            return Err(Error::msg(cbb_core::en!("only the group's root takes a watch's new key")));
+        }
+        if st.device(device).is_none_or(|d| d.role != ROLE_WATCH) {
+            return Err(Error::msg(cbb_core::en!("the device is no watch of the group")));
+        }
+        let key = Key::es256(point.to_vec());
+        let taken_back = self.set.lock().unwrap().admin_key_taken_back(&st, &key.hash());
+        if let Some(why) = refusal(&st, device, &key, taken_back) {
+            return Err(Error::msg(cbb_core::en!("the watch's new key is not kept: {}", why)));
+        }
+        crate::offered::keep(&self.dir, &crate::roster::id_text(device), point)?;
+        let set = self.set.lock().unwrap();
+        if let Some(f) = &*self.on_set.read().unwrap() {
+            f(&set);
+        }
+        Ok(())
     }
 
     /// On the group's root: an offer from peer, kept for `make_admin` when

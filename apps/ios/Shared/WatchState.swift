@@ -90,6 +90,11 @@ struct WatchState: Codable, Equatable {
     static let certifyKey = "certify", requestKey = "request", refusedKey = "refused"
     /// The root's answer once the watch is in the group: an Admission.
     static let admittedKey = "admitted"
+    /// The root phone's ask, with the watch's device ID, that a watch whose
+    /// admin key the root took back make a new one under the same ID
+    /// (D-143); the watch answers as to certifyKey, and refuses an ID that
+    /// is not its own.
+    static let renewKey = "renew"
     /// Why a watch makes no key: no passcode or no wrist detection, or no
     /// Secure Enclave.
     static let notProtected = "not-protected", noSecureEnclave = "no-secure-enclave"

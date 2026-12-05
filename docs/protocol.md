@@ -1488,8 +1488,11 @@ kept when it takes an admin key back; an offer it does not keep it logs and drop
 admin" then works again without a new pairing. A phone's app makes the new key and the engine
 signs its offer once, when its person allows it, and keeps the frame in the member's folder
 (`admin-offer`, D-142); the same frame goes out after a phone joined with its key, for a root
-that did not admit it. A watch makes a new key in a later version: until then the root adds
-it again.
+that did not admit it. A watch has no connection of its own: when the root makes a watch
+that offers no key an admin, the root's phone, which added it, asks it over their link for a
+new key in its Secure Enclave under its device ID, and keeps that key as the watch's offer
+with the same checks (`Mesh::keep_watch_key`; the API's `devices.add_watch` with `watch`;
+D-143); nothing is signed for it.
 
 #### A removed device
 
@@ -2828,7 +2831,10 @@ The switches MUST be set only on the device itself, never by a command. The rece
 clean the text (newlines and tabs stay; other control characters, terminal escape
 sequences and bytes that are not UTF-8 go; CR LF and CR become LF), hands it to a target
 (the watcher protocol's `inject`, section 8: a desktop session first, then tmux, then a text
-console only where the user allowed consoles). A line break may run what comes before it
+console only where the user allowed consoles). A desktop target puts a paste in as it
+chooses (design.md, "How the text gets in"): it types it into a remote screen or a virtual
+machine, and types it, up to 4 KB, into a field it read that did not take the paste; it
+never puts a text in both ways. A line break may run what comes before it
 wherever the focused program does not take a paste bracketed, which no target can tell (a
 shell or console window on a desktop may not ask for it), so unless the user allowed Enter,
 the receiver MUST refuse a text with a line break on each of these targets, and when it

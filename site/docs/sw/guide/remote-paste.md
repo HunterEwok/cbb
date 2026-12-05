@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 16a1435dbef4 -->
+<!-- source: a4f63ce0cc9e -->
 # Kubandika kwa mbali
 
 Kwa yeyote anayetaka kubandika maandishi, picha, au faili kutoka kwenye simu au kompyuta ya msimamizi moja kwa moja kwenye programu iliyolengwa kwenye kompyuta nyingine — kwa mfano, nywila kwenye sehemu ya kuingia, amri kwenye terminal, au picha ya skrini kwenye gumzo.
@@ -61,7 +61,7 @@ cbb paste -on DEVICE -copy                          # paste the group's current 
 
 1. Fungua **CBB**, gusa kompyuta lengwa kwenye **Mwanzo**, kisha uguse **Bandika kwake…**.
 2. Chagua cha kutuma:
-   - **Maandishi:** Andika maandishi (au acha sehemu ya maandishi tupu ili kutuma ubao wa kunakili wa simu yako), kwa hiari chagua kuandika kitufe kwa kitufe, **Siri**, au **Bonyeza Enter baada yake**, kisha uguse **Bandika**.
+   - **Maandishi:** Andika maandishi (au acha sehemu ya maandishi tupu ili kutuma ubao wa kunakili wa simu yako), kwa hiari chagua **Siri** au **Bonyeza Enter baada yake**, kisha uguse **Bandika**.
    - **Picha au faili:** Gusa **Bandika picha au faili…** (kwenye iPhone, **Bandika picha…** au **Bandika faili…**) na uchague vipengee.
 3. Thibitisha kwa uso wako, alama ya kidole, nambari ya siri, au (kwenye Aurora OS) PIN yako ya msimamizi.
 
@@ -71,8 +71,14 @@ Kwenye iPhone, weka **Mipangilio > Programu > CBB > Bandika kutoka Programu Nyin
 
 ### Kubandika dhidi ya kuandika
 
-- **Kubandika** hufanya kazi katika programu nyingi za eneo-kazi na hutumia maandishi (hadi MiB 1), picha, na faili.
-- **Kuandika** (`-type`) hutuma mibonyezo ya vitufe mmoja mmoja (maandishi pekee, hadi KiB 4) kwa programu zinazozuia kubandika kutoka ubao wa kunakili. Kuandika hufanya kazi katika mipangilio mbalimbali ya kibodi kwenye X11, vikusanyaji vya Wayland vyenye itifaki ya kibodi pepe, Windows, na macOS. Kwenye GNOME na KDE kupitia kisanduku cha mfumo cha udhibiti wa mbali, kubandika hufanya kazi ilhali kuandika hakupatikani.
+Kompyuta huchagua yenyewe jinsi ya kuingiza maandishi, kwa hivyo huhitaji kuchagua:
+
+- Kwanza **hubandika**. Kubandika hufanya kazi katika programu nyingi za eneo-kazi na hutumia maandishi (hadi MiB 1), picha, na faili.
+- Pale ambapo sehemu haikupokea ubandikaji, **huandika** maandishi kitufe kwa kitufe badala yake (hadi KiB 4). Inaweza kutambua hili kwenye macOS na katika visanduku vya kawaida vya maandishi vya Windows; maandishi yenye mikato ya mistari huandikwa tu ikiwa uliruhusu Enter.
+- Kwenye dirisha la kompyuta ya mbali au mashine pepe (Remote Desktop, VNC, Screen Sharing, VirtualBox na zinazofanana), huandika mara moja, kwa sababu ubandikaji ungebaki kwenye kompyuta hii.
+- Siri hubandikwa, na huandikwa tu ikiwa ubandikaji umeshindwa.
+
+Kuandika hufanya kazi katika mipangilio mbalimbali ya kibodi kwenye X11, vikusanyaji vya Wayland vyenye itifaki ya kibodi pepe, Windows, na macOS. Kwenye GNOME na KDE kupitia kisanduku cha mfumo cha udhibiti wa mbali, kompyuta hubandika tu. Kutoka kwenye kompyuta, `cbb paste -type` huomba kuandika kwa makusudi.
 
 ## Kifaa lengwa kinapokataa kubandika
 

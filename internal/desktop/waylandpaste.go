@@ -88,20 +88,22 @@ func (w *Wayland) Inject(ctx context.Context, text, method string, enter, secret
 			return err
 		}
 	}
-	var err error
-	switch method {
-	case "paste":
-		err = connector.PasteThrough(w, text, secret, func() error {
-			if err := w.sync(); err != nil { // the selection is set before the keys
-				return err
-			}
-			return w.keys([]string{"Insert"}, modShift)
-		})
-	case "type":
-		err = w.typeText(ctx, text)
-	default:
+	if method != "paste" && method != "type" {
 		return &connector.Refusal{Reason: fmt.Sprintf("this desktop pastes or types, not %q", method)}
 	}
+	// Wayland tells no program which window has the focus, nor what its
+	// field holds: a paste stays a paste here.
+	err := connector.PutIn(ctx, connector.Ways{
+		Paste: func() error {
+			return connector.PasteThrough(w, text, secret, func() error {
+				if err := w.sync(); err != nil { // the selection is set before the keys
+					return err
+				}
+				return w.keys([]string{"Insert"}, modShift)
+			})
+		},
+		Type: func() error { return w.typeText(ctx, text) },
+	}, text, method, secret)
 	if err == nil && enter {
 		err = w.keys([]string{"Return"}, 0)
 	}

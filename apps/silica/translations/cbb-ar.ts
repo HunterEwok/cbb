@@ -1415,16 +1415,16 @@
 <context>
     <name>PastePage</name>
     <message>
-        <source>A paste suits most apps; typing suits those that take no paste, and only up to 4 KB. Enter runs a command in a terminal, so the computer takes it only when its user allowed that. A secret leaves no trace in the computer's log or clipboard.</source>
-        <translation>اللصق يناسب معظم التطبيقات؛ والكتابة تناسب التي لا تقبل اللصق، وحتى 4 كيلوبايت فقط. ‏Enter يشغّل أمرًا في الطرفية، لذا لا يقبله الحاسوب إلا إذا سمح مستخدمه بذلك. السرّ لا يترك أثرًا في سجل الحاسوب أو حافظته.</translation>
-    </message>
-    <message>
         <source>A picture or files go to the group as a copy, and the computer pastes them where its focus is, as Ctrl+V would: into a chat, a document or a folder. Enter, if on, sends them in a chat.</source>
         <translation>تذهب الصورة أو الملفات إلى المجموعة كنسخة، ويلصقها الحاسوب حيث يكون التركيز، كما يفعل Ctrl+V: في محادثة أو مستند أو مجلد. مفتاح Enter، إن كان مفعّلًا، يرسلها في المحادثة.</translation>
     </message>
     <message>
         <source>A secret</source>
         <translation>سرّ</translation>
+    </message>
+    <message>
+        <source>Enter runs a command in a terminal, so the computer takes it only when its user allowed that. A secret leaves no trace in the computer's log or clipboard.</source>
+        <translation>‏Enter يشغّل أمرًا في الطرفية، لذا لا يقبله الحاسوب إلا إذا سمح مستخدمه بذلك. السرّ لا يترك أثرًا في سجل الحاسوب أو حافظته.</translation>
     </message>
     <message>
         <source>It goes where %1's keyboard focus is, once its user turned remote paste on there. Left empty, Paste sends what the clipboard holds.</source>
@@ -1449,10 +1449,6 @@
     <message>
         <source>Text</source>
         <translation>نص</translation>
-    </message>
-    <message>
-        <source>Type it key by key</source>
-        <translation>كتابته مفتاحًا مفتاحًا</translation>
     </message>
 </context>
 <context>

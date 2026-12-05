@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 16a1435dbef4 -->
+<!-- source: a4f63ce0cc9e -->
 # Pegado remoto
 
 Para cualquiera que quiera pegar texto, imágenes o archivos desde un teléfono o un ordenador administrador directamente en la app activa de otro ordenador —por ejemplo, una contraseña en un campo de inicio de sesión, un comando en una terminal o una captura de pantalla en un chat.
@@ -61,7 +61,7 @@ cbb paste -on DEVICE -copy                          # paste the group's current 
 
 1. Abre **CBB**, toca el ordenador de destino en **Inicio** y toca **Pegar en él…**.
 2. Elige qué enviar:
-   - **Texto:** Escribe el texto (o deja el campo de texto vacío para enviar el portapapeles de tu teléfono), selecciona opcionalmente escribir tecla a tecla, **Un secreto** o **Pulsar Intro después**, y toca **Pegar**.
+   - **Texto:** Escribe el texto (o deja el campo de texto vacío para enviar el portapapeles de tu teléfono), selecciona opcionalmente **Un secreto** o **Pulsar Intro después**, y toca **Pegar**.
    - **Imágenes o archivos:** Toca **Pegar una imagen o archivos…** (en el iPhone, **Pegar una imagen…** o **Pegar archivos…**) y selecciona los elementos.
 3. Confirma con tu cara, huella, código o (en Aurora OS) tu PIN de administrador.
 
@@ -71,8 +71,14 @@ En el iPhone, configura **Ajustes > Apps > CBB > Pegar desde otras apps** en **P
 
 ### Pegar frente a escribir
 
-- **Pegar** funciona en la mayoría de las apps de escritorio y admite texto (hasta 1 MiB), imágenes y archivos.
-- **Escribir** (`-type`) envía pulsaciones de teclas una a una (solo texto, hasta 4 KiB) para apps que bloquean el pegado desde el portapapeles. Escribir funciona con distintas distribuciones de teclado en X11, compositores Wayland con protocolo de teclado virtual, Windows y macOS. En GNOME y KDE a través del cuadro de diálogo de control remoto del sistema, pegar funciona mientras que escribir no está disponible.
+El ordenador elige cómo introducir el texto, para que tú no tengas que hacerlo:
+
+- Primero **pega**. Pegar funciona en la mayoría de las apps de escritorio y admite texto (hasta 1 MiB), imágenes y archivos.
+- Si el campo no aceptó el pegado, **escribe** el texto tecla a tecla (hasta 4 KiB). Puede saberlo en macOS y en los cuadros de texto estándar de Windows; el texto con saltos de línea solo se escribe si permitiste Intro.
+- En una ventana de escritorio remoto o de máquina virtual (Escritorio remoto, VNC, Compartir pantalla, VirtualBox y similares), escribe desde el principio, porque un pegado se quedaría en este ordenador.
+- Un secreto se pega, y solo se escribe si el pegado falla.
+
+Escribir funciona con distintas distribuciones de teclado en X11, compositores Wayland con protocolo de teclado virtual, Windows y macOS. En GNOME y KDE a través del cuadro de diálogo de control remoto del sistema, el ordenador solo pega. Desde un ordenador, `cbb paste -type` pide escribir a propósito.
 
 ## Cuándo rechaza un pegado el destino
 

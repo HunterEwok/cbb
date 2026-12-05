@@ -239,6 +239,10 @@ typedef struct _cbb_api_v1_DevicesAddWatch {
     char *name;
     /* "watchos", "wearos" or "harmonyos". */
     char *os;
+    /* A watch already in the group whose admin key the root took back: its
+ device ID. The key becomes that watch's new offer, which "Make admin"
+ names, and the watch keeps its place (D-143). */
+    pb_bytes_array_t *watch;
 } cbb_api_v1_DevicesAddWatch;
 
 typedef struct _cbb_api_v1_DevicesAddWatchResult {
@@ -306,7 +310,7 @@ extern "C" {
 #define cbb_api_v1_DevicesDisplayNameResult_init_default {NULL}
 #define cbb_api_v1_DevicesWhy_init_default       {0}
 #define cbb_api_v1_DevicesWhyResult_init_default {0, NULL}
-#define cbb_api_v1_DevicesAddWatch_init_default  {NULL, NULL, NULL}
+#define cbb_api_v1_DevicesAddWatch_init_default  {NULL, NULL, NULL, NULL}
 #define cbb_api_v1_DevicesAddWatchResult_init_default {false, cbb_api_v1_DeviceRef_init_default}
 #define cbb_api_v1_Device_init_zero              {NULL, NULL, NULL, _cbb_api_v1_DeviceKind_MIN, NULL, NULL, NULL, 0, 0, 0, 0, 0, 0, 0, false, cbb_api_v1_Rights_init_zero, false, cbb_api_v1_Standing_init_zero, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, 0, NULL, NULL, 0, NULL}
 #define cbb_api_v1_Rights_init_zero              {0, 0, 0, 0}
@@ -328,7 +332,7 @@ extern "C" {
 #define cbb_api_v1_DevicesDisplayNameResult_init_zero {NULL}
 #define cbb_api_v1_DevicesWhy_init_zero          {0}
 #define cbb_api_v1_DevicesWhyResult_init_zero    {0, NULL}
-#define cbb_api_v1_DevicesAddWatch_init_zero     {NULL, NULL, NULL}
+#define cbb_api_v1_DevicesAddWatch_init_zero     {NULL, NULL, NULL, NULL}
 #define cbb_api_v1_DevicesAddWatchResult_init_zero {false, cbb_api_v1_DeviceRef_init_zero}
 
 /* Field tags (for use in manual encoding/decoding) */
@@ -402,6 +406,7 @@ extern "C" {
 #define cbb_api_v1_DevicesAddWatch_key_tag       1
 #define cbb_api_v1_DevicesAddWatch_name_tag      2
 #define cbb_api_v1_DevicesAddWatch_os_tag        3
+#define cbb_api_v1_DevicesAddWatch_watch_tag     4
 #define cbb_api_v1_DevicesAddWatchResult_device_tag 1
 
 /* Struct field encoding specification for nanopb */
@@ -574,7 +579,8 @@ X(a, POINTER,  REPEATED, MESSAGE,  why,               1)
 #define cbb_api_v1_DevicesAddWatch_FIELDLIST(X, a) \
 X(a, POINTER,  SINGULAR, BYTES,    key,               1) \
 X(a, POINTER,  SINGULAR, STRING,   name,              2) \
-X(a, POINTER,  SINGULAR, STRING,   os,                3)
+X(a, POINTER,  SINGULAR, STRING,   os,                3) \
+X(a, POINTER,  SINGULAR, BYTES,    watch,             4)
 #define cbb_api_v1_DevicesAddWatch_CALLBACK NULL
 #define cbb_api_v1_DevicesAddWatch_DEFAULT NULL
 

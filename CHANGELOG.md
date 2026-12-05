@@ -7,6 +7,9 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
+- The root makes an Apple Watch an admin again after taking its rights back: the watch makes a
+  new key in its Secure Enclave when asked and keeps its place, so it no longer has to be added
+  again (D-143).
 - A phone offers the main device its admin key as it joins, after one Face ID or fingerprint
   (iPhone, Android), and a member phone offers it on its own connection too, so that the main
   device can make it an admin later without pairing again; after **Remove admin rights** the
@@ -72,6 +75,10 @@ All notable changes to cbb are documented in this file. The format follows
   MASVS self-check.
 
 ### Changed
+- Remote paste chooses the way itself: the phones lost their **Type it key by key** switch, and
+  a computer pastes, then types the text (up to 4 KB) where the focused field did not take the
+  paste (macOS, Windows), types at once into a remote desktop or virtual machine window, and
+  types a secret only when its paste fails; typed line breaks still need Enter allowed.
 - A device that the group removed leaves the group by itself: it deletes the group's keys and
   files and is ready to join again (a computer's service, and the iPhone, Android, Aurora and
   HarmonyOS apps, which say so on their start screen).

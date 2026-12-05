@@ -65,6 +65,9 @@ protocol GroupController: AnyObject {
     /// Adds the paired watch to the group with the key it made, with the
     /// role watch; only the root phone does. Returns what the watch keeps.
     func addWatch(_ request: WatchState.KeyRequest) async throws -> WatchState.Admission
+    /// Takes the new key of a watch whose admin key the root took back as
+    /// its offer, so that "Make admin" works again (D-143); only the root.
+    func renewWatch(_ request: WatchState.KeyRequest) async throws
     /// The group's ID, hex; nil without a group.
     var groupID: String? { get }
     /// Opens the engine's process watch_sign for what an admin watch asked
@@ -208,6 +211,7 @@ extension GroupController {
     func opened(mayRead: Bool) async throws -> AppModel.SyncResult? { nil }
     func copyReceived(_ id: String) async throws -> AppModel.SyncResult? { nil }
     func addWatch(_ request: WatchState.KeyRequest) async throws -> WatchState.Admission { throw LiveGroup.Failure.notRoot }
+    func renewWatch(_ request: WatchState.KeyRequest) async throws { throw LiveGroup.Failure.notRoot }
     var groupID: String? { hasGroup ? "67726f7570" : nil }
     func watchSign(_ ask: WatchState.Sign) async throws -> String { throw LiveGroup.Failure.notAdmin }
     func watchSigned(_ p: String, signature: Data) async throws { throw LiveGroup.Failure.notAdmin }
@@ -274,8 +278,10 @@ final class AppModel: ObservableObject {
         /// The phone that holds the group's root.
         var isRoot = false
         /// A computer this phone, the root, can make an admin: it offers an
-        /// admin key.
+        /// admin key, or it is a watch that makes a new one when asked.
         var canMakeAdmin = false
+        /// It offers the root an admin key now.
+        var offersAdmin = false
         /// Its keys sit in a file, as its hello or else its record says: a
         /// thief with it can copy them.
         var keysInFile = false
@@ -1595,8 +1601,19 @@ final class AppModel: ObservableObject {
     /// Makes a computer an admin.
     func makeAdmin(_ id: String) async {
         do {
+            // A watch whose admin key the root took back makes a new one
+            // first, which the root keeps as its offer (D-143).
+            if let d = group.devices.first(where: { $0.id == id }), d.role == "watch", !d.offersAdmin {
+                let request = try await WatchLink.shared.keyRequest(renew: id)
+                try await group.renewWatch(request)
+                try await WatchLink.shared.admit(WatchState.Admission(device: id, group: group.groupID ?? ""))
+            }
             try await group.makeAdmin(id)
             message = String(localized: "It is an admin now: it adds and removes devices with cbb pair and cbb remove.", bundle: .app)
+        } catch WatchLink.Failure.notReachable {
+            message = String(localized: "Open CBB on the watch, then try again.", bundle: .app)
+        } catch WatchLink.Failure.notProtected {
+            message = String(localized: "The watch needs a passcode and wrist detection, and must be on your wrist. Turn them on in the Watch app on this iPhone.", bundle: .app)
         } catch {
             message = Self.describe(error)
         }

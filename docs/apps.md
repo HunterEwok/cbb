@@ -189,8 +189,9 @@ In the user interface, the device that holds the group's root key is called the 
        command ([protocol.md](protocol.md), section 15). The iPhone's card has none: muting is
        the one way it keeps a device's copies apart, as on the Mac.
      - **Mute / Unmute:** Signs a `mute` command.
-     - **Paste on it…** ([design.md](design.md), "Remote paste"): Sends text (pasted or typed key by
-       key, with optional Enter and secret flag) or picked images/files to a computer or small
+     - **Paste on it…** ([design.md](design.md), "Remote paste"): Sends text as a paste (the
+       computer types it where the paste does not go in; there is no typing switch), with optional
+       Enter and secret flag, or picked images/files to a computer or small
        device by signing a `paste` command. On iOS, `PasteView.swift` reads `UIPasteboard.general`
        when the text field is left empty and offers `PhotosPicker` and `fileImporter` (up to
        100 MiB).
@@ -616,7 +617,10 @@ reports when the iPhone is unreachable. Group notifications mirror from the iPho
 `WatchKey` (`apps/ios/Watch/WatchKey.swift`) makes an unlocked-only Secure Enclave P-256 key when
 the root phone adds the watch (Settings, **Add Apple Watch**; `devices.add_watch`): the key is the
 watch's device key and, once the root makes the watch an admin from its card in the list as any
-device's (**Make it an admin**), its admin key. When the phone leaves its group or joins a
+device's (**Make it an admin**), its admin key. After the root took its rights back, **Make it
+an admin** first asks the watch, whose app must be open, for a new key under its device ID
+(`WatchState.renewKey`, `WatchKey.renew`), which the phone hands the engine as the watch's offer
+(`devices.add_watch` with `watch`, D-143). When the phone leaves its group or joins a
 different group, `WatchModel` deletes the watch's key.
 
 ## Wear OS

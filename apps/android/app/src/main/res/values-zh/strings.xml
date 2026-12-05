@@ -350,7 +350,7 @@
     <string name="paste_empty_clipboard">留空时发送手机的剪贴板。</string>
     <string name="paste_enter">之后按回车</string>
     <string name="paste_hint">粘贴 cbb pair 二维码的文本。</string>
-    <string name="paste_note">粘贴适合大多数应用；输入适合不接受粘贴的应用，且最多 4 KB。回车会在终端中执行命令，所以只有电脑的用户允许时才会接受。机密不会在电脑的日志或剪贴板中留下痕迹。</string>
+    <string name="paste_note">回车会在终端中执行命令，所以只有电脑的用户允许时才会接受。机密不会在电脑的日志或剪贴板中留下痕迹。</string>
     <string name="paste_on_body">它会进入 %1$s 键盘焦点所在之处，前提是那里的用户已开启远程粘贴。</string>
     <string name="paste_on_it">在其上粘贴…</string>
     <string name="paste_on_title">在 %1$s 上粘贴</string>
@@ -358,7 +358,6 @@
     <string name="paste_pick_note">图片或文件作为一份副本发送到群组，电脑会像按 Ctrl+V 一样把它们粘贴到焦点所在处：聊天、文档或文件夹中。如果开启了回车，会在聊天中发送它们。</string>
     <string name="paste_secret">机密</string>
     <string name="paste_text">文本</string>
-    <string name="paste_type">逐键输入</string>
     <string name="pasted">已粘贴。</string>
     <string name="pause_eight">8 小时</string>
     <string name="pause_ever">直到我开启</string>

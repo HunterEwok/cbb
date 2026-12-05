@@ -350,7 +350,7 @@
     <string name="paste_empty_clipboard">إذا تُرك فارغًا، تُرسل حافظة الهاتف.</string>
     <string name="paste_enter">اضغط Enter بعده</string>
     <string name="paste_hint">الصق نص رمز QR الخاص بـ cbb pair.</string>
-    <string name="paste_note">اللصق يناسب معظم التطبيقات؛ والكتابة تناسب التي لا تقبل اللصق، وحتى 4 كيلوبايت فقط. ‏Enter يشغّل أمرًا في الطرفية، لذا لا يقبله الحاسوب إلا إذا سمح مستخدمه بذلك. السرّ لا يترك أثرًا في سجل الحاسوب أو حافظته.</string>
+    <string name="paste_note">‏Enter يشغّل أمرًا في الطرفية، لذا لا يقبله الحاسوب إلا إذا سمح مستخدمه بذلك. السرّ لا يترك أثرًا في سجل الحاسوب أو حافظته.</string>
     <string name="paste_on_body">يذهب إلى حيث تركيز لوحة مفاتيح %1$s، بعد أن يشغّل مستخدمه اللصق عن بُعد هناك.</string>
     <string name="paste_on_it">لصق عليه…</string>
     <string name="paste_on_title">لصق على %1$s</string>
@@ -358,7 +358,6 @@
     <string name="paste_pick_note">تذهب الصورة أو الملفات إلى المجموعة كنسخة، ويلصقها الحاسوب حيث يكون التركيز، كما يفعل Ctrl+V: في محادثة أو مستند أو مجلد. مفتاح Enter، إن كان مفعّلًا، يرسلها في المحادثة.</string>
     <string name="paste_secret">سرّ</string>
     <string name="paste_text">نص</string>
-    <string name="paste_type">كتابته مفتاحًا مفتاحًا</string>
     <string name="pasted">تم اللصق.</string>
     <string name="pause_eight">لمدة 8 ساعات</string>
     <string name="pause_ever">حتى أشغّلها</string>

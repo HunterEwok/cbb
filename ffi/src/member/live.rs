@@ -989,6 +989,16 @@ impl Phone {
                 }
                 "key_level" => return self.key_level(&a, key, now),
                 "add_watch" => return self.add_watch(&a, key, now),
+                // On the root: a watch's new key after the root took its
+                // admin key back, kept as its offer; nothing is signed, so
+                // no key need be unlocked (D-143).
+                "watch_key" => {
+                    let point = watch_point(&a.key)?;
+                    let st = mesh.state();
+                    let d = writers::find(&st, &a.device)?;
+                    mesh.keep_watch_key(&d.id, &point)?;
+                    return Ok(json!({ "device": id_text(&d.id), "name": d.name }));
+                }
                 "change_preview" => return self.change_preview(&a),
                 "change_root" => return self.change_root(&a, key, now),
                 // On 0.6 the root changes only with the recovery key (D-117).
@@ -1417,21 +1427,26 @@ impl Phone {
     /// when the root makes the watch an admin (D-140): answers its device
     /// ID and name.
     fn add_watch(&self, a: &ManageArgs, key: &dyn ExternalKey, now: u64) -> Result<Value> {
-        #[derive(serde::Deserialize)]
-        struct Der(#[serde(with = "cbb_core::bytes::b64")] Vec<u8>);
-        let Der(spki) =
-            serde_json::from_value(json!(a.key.trim())).map_err(|_| Error::msg("the watch's key is not base64"))?;
-        let point = certs::p256_spki(&spki)
-            .ok_or_else(|| Error::msg("the watch's key is no P-256 key"))?
-            .to_sec1_point(false)
-            .as_bytes()
-            .to_vec();
+        let point = watch_point(&a.key)?;
         let name = if a.name.trim().is_empty() { "Watch" } else { a.name.trim() };
         let os = if a.os.is_empty() { "harmonyos" } else { a.os.as_str() };
         let (id, _) = self.live.mesh.write_by(key, |set, k| writers::add_watch(set, k, name, os, &point, now))?;
         cbb_member::offered::keep(self.live.mesh.dir(), &id_text(&id), &point)?;
         Ok(json!({ "device": id_text(&id), "name": name }))
     }
+}
+
+/// The P-256 point of a watch's key, a SubjectPublicKeyInfo in base64.
+fn watch_point(key: &str) -> Result<Vec<u8>> {
+    #[derive(serde::Deserialize)]
+    struct Der(#[serde(with = "cbb_core::bytes::b64")] Vec<u8>);
+    let Der(spki) =
+        serde_json::from_value(json!(key.trim())).map_err(|_| Error::msg("the watch's key is not base64"))?;
+    Ok(certs::p256_spki(&spki)
+        .ok_or_else(|| Error::msg("the watch's key is no P-256 key"))?
+        .to_sec1_point(false)
+        .as_bytes()
+        .to_vec())
 }
 
 /// Carries out a command for the phone itself that the core took and
@@ -1947,6 +1962,39 @@ mod tests {
         assert_eq!(ok(&m.manage(secret.to_string().as_bytes(), sign, ctx(root)))["secret_ttl_ms"], 30_000);
         let g = ok(&call("group", Value::Null));
         assert_eq!((&g["ttl_ms"], &g["secret_ttl_ms"]), (&json!(120_000), &json!(30_000)));
+
+        // A watch whose admin key the root took back gets a new one taken
+        // as its offer, keeping its place, and is an admin again (D-143).
+        let spki = |k: &dyn ExternalKey| {
+            // A P-256 key's SubjectPublicKeyInfo, before its point.
+            let mut d = vec![
+                0x30, 0x59, 0x30, 0x13, 0x06, 0x07, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01, 0x06, 0x08, 0x2a, 0x86,
+                0x48, 0xce, 0x3d, 0x03, 0x01, 0x07, 0x03, 0x42, 0x00,
+            ];
+            d.extend_from_slice(&k.public());
+            cbb_core::bytes::b64::encode(&d)
+        };
+        let new_key = || cbb_core::identity::FileKey::new(&cbb_core::identity::new_key().unwrap()).unwrap();
+        let (k1, k2) = (new_key(), new_key());
+        let watch = |key: &str, device: &str| {
+            let action = if device.is_empty() { "add_watch" } else { "watch_key" };
+            let r = json!({ "action": action, "key": key, "name": "Wrist", "os": "watchos", "device": device,
+                            "public": b64(&root.0.public()) });
+            m.manage(r.to_string().as_bytes(), sign, ctx(root))
+        };
+        let added = ok(&watch(&spki(&k1), ""));
+        let id = added["device"].as_str().unwrap().to_string();
+        ok(&manage("make_admin", &id, ""));
+        ok(&manage("take_admin", &id, ""));
+        assert!(!error(&manage("make_admin", &id, "")).is_empty(), "the taken-back key is no offer");
+        assert!(error(&watch(&spki(&k1), &id)).contains("not new to the group"), "the taken-back key stays out");
+        assert!(error(&watch(&spki(&k2), "tablet")).contains("no watch"));
+        let renewed = ok(&watch(&spki(&k2), &id));
+        assert_eq!((renewed["device"].as_str(), renewed["name"].as_str()), (Some(id.as_str()), Some("Wrist")));
+        ok(&manage("make_admin", &id, ""));
+        let g = ok(&call("group", Value::Null));
+        let w = g["devices"].as_array().unwrap().iter().find(|d| d["device"] == id.as_str()).unwrap().clone();
+        assert_eq!(w["admin"], true, "{w}");
 
         m.stop();
         assert_eq!(error(&call("devices", Value::Null)), "the member stopped");
