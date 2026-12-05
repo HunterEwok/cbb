@@ -3300,3 +3300,131 @@ fn service_refuses_its_arguments() {
         ],
     );
 }
+
+/// cbb update -auto in a rootless install (docs/reference/cli.md, `cbb
+/// update`): on writes the user's own systemd units, a oneshot service that
+/// runs cbb update -timer and a daily timer, and enables the timer with
+/// systemctl --user; off disables it and removes both units.
+#[test]
+#[cfg_attr(not(target_os = "linux"), ignore = "rootless installs are Linux only (D-79)")]
+fn update_auto_in_a_rootless_install() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempdir("update-auto-rootless");
+    let (state, config, bin) = (dir.join("xdg-state"), dir.join("xdg-config"), dir.join("bin"));
+    std::fs::create_dir_all(&bin).unwrap();
+    // systemctl stands in, writing what it was asked.
+    let calls = dir.join("systemctl.log");
+    let fake = bin.join("systemctl");
+    std::fs::write(&fake, format!("#!/bin/sh\necho \"$*\" >>'{}'\n", calls.display())).unwrap();
+    std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let path = format!("{}:/usr/bin:/bin", bin.display());
+    let env = [
+        ("CBB_ROOTLESS", "1"),
+        ("XDG_STATE_HOME", state.to_str().unwrap()),
+        ("XDG_CONFIG_HOME", config.to_str().unwrap()),
+        ("PATH", path.as_str()),
+    ];
+    let run = |args: &[&str]| run_with(&dir, args, "", always(json!({}), b""), &env);
+    let r = run(&["update", "-auto", "on"]);
+    want("-auto on", &r, 0, "Automatic updates are on", "");
+    let units = config.join("systemd/user");
+    let service = std::fs::read_to_string(units.join("cbb-update.service")).unwrap();
+    assert!(service.contains("Type=oneshot") && service.contains(" update -timer\n"), "{service}");
+    let timer = std::fs::read_to_string(units.join("cbb-update.timer")).unwrap();
+    assert!(timer.contains("OnCalendar=daily") && timer.contains("WantedBy=timers.target"), "{timer}");
+    let log = std::fs::read_to_string(&calls).unwrap();
+    assert!(log.contains("--user daemon-reload") && log.contains("--user enable --now cbb-update.timer"), "{log}");
+    let r = run(&["update", "-auto"]);
+    want("-auto shows on", &r, 0, "on", "");
+
+    let r = run(&["update", "-auto", "off"]);
+    want("-auto off", &r, 0, "Automatic updates are off", "");
+    assert!(!units.join("cbb-update.service").exists() && !units.join("cbb-update.timer").exists());
+    let log = std::fs::read_to_string(&calls).unwrap();
+    assert!(log.contains("--user disable --now cbb-update.timer"), "{log}");
+    let r = run(&["update", "-auto"]);
+    want("-auto shows off", &r, 0, "off", "");
+
+    // systemctl fails: so does -auto on, saying why.
+    std::fs::write(&fake, "#!/bin/sh\necho 'Failed to connect to bus' >&2\nexit 1\n").unwrap();
+    let r = run(&["update", "-auto", "on"]);
+    want("-auto on, systemctl fails", &r, 1, "", "Failed to connect to bus");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// cbb recovery (docs/reference/cli.md, `cbb recovery`): the recovery key,
+/// or with -yubikey the PIN, comes from standard input as a secret, with
+/// the devices -leave names; none typed is a usage error; the service's
+/// done makes this device the root, and an answer without it says so.
+#[test]
+fn recovery_takes_the_key_from_standard_input() {
+    run_cases(
+        "recovery",
+        vec![
+            Case {
+                name: "the sheet's key",
+                args: &["recovery", "-leave", "Old Mac"],
+                stdin: "ABCD EFGH IJKL\n",
+                sent: Some((
+                    "recover",
+                    Some(|s| {
+                        s.s("kind") == "secret"
+                            && s.s("name").is_empty()
+                            && s.h["leave"] == json!(["Old Mac"])
+                            && s.payload == b"ABCD EFGH IJKL"
+                    }),
+                )),
+                stdout: "This device is the group's root now",
+                ..Case::default()
+            },
+            Case {
+                name: "a YubiKey's PIN",
+                args: &["recovery", "-yubikey"],
+                stdin: "123456\n",
+                sent: Some(("recover", Some(|s| s.s("name") == "yubikey" && s.payload == b"123456"))),
+                stdout: "This device is the group's root now",
+                ..Case::default()
+            },
+            Case {
+                name: "no key",
+                args: &["recovery"],
+                stdin: "\n",
+                code: 2,
+                stderr: "no recovery key was typed",
+                ..Case::default()
+            },
+            Case {
+                name: "no PIN",
+                args: &["recovery", "-yubikey"],
+                stdin: "",
+                code: 2,
+                stderr: "no PIN was typed",
+                ..Case::default()
+            },
+            Case {
+                name: "a PIN too long",
+                args: &["recovery", "-yubikey"],
+                stdin: leak("1".repeat(65)),
+                code: 1,
+                stderr: "longer than 64 characters",
+                ..Case::default()
+            },
+            Case {
+                name: "refused",
+                args: &["recovery"],
+                stdin: "ABCD\n",
+                answer: err("that is not the group's recovery key"),
+                sent: Some(("recover", None)),
+                code: 1,
+                stderr: "not the group's recovery key",
+                ..Case::default()
+            },
+        ],
+    );
+    // An answer that is not done: the device is not the root.
+    let dir = tempdir("recovery-not-done");
+    let handler: Handler = Arc::new(|_: &Sent| vec![(json!({}), Vec::new())]);
+    let r = run_with(&dir, &["recovery"], "ABCD\n", handler, &[]);
+    want("not done", &r, 1, "", "the service did not make this device the group's root");
+    let _ = std::fs::remove_dir_all(&dir);
+}

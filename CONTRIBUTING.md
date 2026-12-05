@@ -365,10 +365,18 @@ decorators and the kits, and the native module's `call` goes to the real core bu
 computer. The engine (`engineOpen`, `engineCall`) runs the core's fake engine through
 `core-call engine`, in the scenario a test puts in `globalThis.cbbScenario` (`no_group`,
 `member` or `root`), with device keys kept in memory. Beside them, `nodetest/member.test.cjs` tests the phone's
-model of its group on that fake engine and on a scripted one, `nodetest/watch.test.cjs` tests the watch's link to its phone, with a
+model of its group on that fake engine and on a scripted one, and `nodetest/app.test.cjs` the app's
+model around it (joining, inviting, a pairing window, notifications, bug reports, the Share menu);
+`nodetest/keyboard.test.cjs` the phone as a Bluetooth keyboard, `nodetest/yubikey.test.cjs` its
+YubiKey, `nodetest/phone-watch.test.cjs` the phone's side of its watch,
+`nodetest/pieces.test.cjs` the smaller pieces (devices, widgets, keys, sharing, errors in debug
+and release) and `nodetest/plumbing.test.cjs` the network, the bug reports, the group's file and
+the engine. `nodetest/watch.test.cjs` tests the watch's link to its phone, with a
 fake Wear Engine and admin key, and `nodetest/wear.test.cjs` the pieces below it (Wear Engine's
-P2P link, the HUKS admin key, the watch's messages and errors) with stand-in kits, which a test
-puts in `globalThis.cbbKits` for `shim.cjs`. CI runs them in its `Aurora and HarmonyOS apps' code on the computer` job.
+P2P link, the HUKS admin key, the watch's messages and errors). The stand-in kits of
+`nodetest/kits.cjs` (the pasteboard, files, crypto, HTTP, networks, notifications, preferences)
+go in `globalThis.cbbKits` for `shim.cjs`, and `shim.cjs` lets a test swap the native module's
+functions and the build's DEBUG flag. CI runs them in its `Aurora and HarmonyOS apps' code on the computer` job.
 
 ```sh
 apps/harmony/build.sh             # the core for arm64-v8a, into apps/harmony/core/ffi
