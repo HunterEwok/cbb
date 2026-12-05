@@ -1161,6 +1161,37 @@ mod tests {
         d
     }
 
+    /// The tests' attestation roots (CBB_TEST_ATTEST_ROOTS) are the PUBLIC
+    /// KEY blocks of a PEM file closed to others' writing, as the release
+    /// roots: each block's DER; a file with none, a block that is not
+    /// base64, or a file others may change, is refused.
+    #[cfg(all(feature = "tunnel", unix))]
+    #[test]
+    fn public_keys_of_a_pem_file() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tmp("public-keys");
+        let write = |name: &str, text: &str, mode: u32| {
+            let p = dir.join(name);
+            fs::write(&p, text).unwrap();
+            fs::set_permissions(&p, fs::Permissions::from_mode(mode)).unwrap();
+            p
+        };
+        let two = write(
+            "two.pem",
+            "a note\n-----BEGIN PUBLIC KEY-----\nAQID\nBA==\n-----END PUBLIC KEY-----\n-----BEGIN PUBLIC KEY-----\nBQY=\n-----END PUBLIC KEY-----\n",
+            0o600,
+        );
+        assert_eq!(read_public_keys(&two).unwrap(), vec![vec![1, 2, 3, 4], vec![5, 6]]);
+        let none = write("none.pem", "-----BEGIN CERTIFICATE-----\nAQID\n-----END CERTIFICATE-----\n", 0o600);
+        assert!(read_public_keys(&none).unwrap_err().message().contains("holds no PUBLIC KEY"));
+        let broken = write("broken.pem", "-----BEGIN PUBLIC KEY-----\n*\n-----END PUBLIC KEY-----\n", 0o600);
+        assert!(read_public_keys(&broken).is_err());
+        let open = write("open.pem", &fs::read_to_string(&two).unwrap(), 0o666);
+        assert!(read_public_keys(&open).unwrap_err().message().contains("another user"));
+        assert!(read_public_keys(&dir.join("missing.pem")).is_err());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
     /// The service in the tests: it holds the release in dir and its
     /// archive, and notes what cbb update hands it.
     struct FakeGroup {
