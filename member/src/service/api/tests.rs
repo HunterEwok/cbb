@@ -808,3 +808,95 @@ fn a_remote_paste_goes_to_the_targets_in_their_order() {
     assert_eq!(console.join().unwrap().len(), 1);
     std::fs::remove_dir_all(&base).unwrap();
 }
+
+/// A paste another device sends passes this device's own switches first
+/// (docs/reference/cli.md, cbb paste-receive; docs/reference/errors.md,
+/// "Refused commands"): off, Enter not allowed, secrets stopped, too many
+/// from one device; a paste that is let through reaches a target, and the
+/// paste log keeps every one but a secret.
+#[cfg(unix)]
+#[test]
+fn a_paste_passes_this_devices_switches_first() {
+    use cbb_core::wire::why;
+    let base = std::env::temp_dir().join(format!("cbb-svc-paste-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    std::fs::create_dir_all(&base).unwrap();
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
+    let svc = Service::new(&config(&base, Vec::new()), log, false);
+    let (tx, rx) = std::sync::mpsc::sync_channel(4);
+    svc.watchers.lock().unwrap().push(Watcher {
+        id: 1,
+        target: TMUX.into(),
+        board: false,
+        uid: Some(0),
+        act: false,
+        images: false,
+        files: false,
+        html: false,
+        tx,
+    });
+    let tmux = std::thread::spawn(move || {
+        let mut n = 0;
+        while let Ok(ToWatcher::Inject(i)) = rx.recv() {
+            n += 1;
+            let _ = i.done.send(("done".into(), String::new()));
+        }
+        n
+    });
+    let sender = |key: &str| Sender { key: key.into(), verified: key != "k-unverified", name: "phone".into() };
+    let cmd = |kind: &str, enter: bool| crate::records::Command {
+        id: "c".into(),
+        by: "abcd".into(),
+        mode: "paste".into(),
+        paste_kind: kind.into(),
+        enter,
+        text: "hello".into(),
+        ..Default::default()
+    };
+    let media_asked = std::sync::atomic::AtomicUsize::new(0);
+    let media = |_: remotepaste::Settings| {
+        media_asked.fetch_add(1, Ordering::SeqCst);
+        wire::CommandResult { status: "done".into(), ..Default::default() }
+    };
+    let typed = |_: usize| {};
+    let paste = |key: &str, body: &crate::records::Command, stopped: bool| {
+        let r = svc.paste_from(&sender(key), body, stopped, &media, &typed);
+        (r.status, r.why)
+    };
+    let refused = |w: &str| ("refused".to_string(), w.to_string());
+
+    // Off until this device's user turns it on.
+    assert_eq!(paste("k1", &cmd("text", false), false), refused(why::PASTE_OFF));
+    remotepaste::save(&base, remotepaste::Settings { on: true, ..Default::default() }).unwrap();
+    assert_eq!(paste("k2", &cmd("text", true), false), refused(why::ENTER_OFF));
+    assert_eq!(paste("k3", &cmd("secret", false), true), refused(why::SECRETS_STOPPED));
+
+    // At most one paste a second from one device.
+    assert_eq!(paste("k4", &cmd("text", false), false).0, "done");
+    assert_eq!(paste("k4", &cmd("text", false), false), refused(why::TOO_MANY));
+    assert_eq!(paste("k-unverified", &cmd("secret", false), false).0, "done");
+    assert_eq!(paste("k5", &cmd("media", false), false).0, "done");
+    assert_eq!(media_asked.load(Ordering::SeqCst), 1);
+
+    // The log keeps the pastes but the secret, each as it ended.
+    let entries = remotepaste::read_log(&base).unwrap();
+    let kept: Vec<_> = entries.iter().map(|e| (e.result.as_str(), e.reason.is_empty(), e.unverified)).collect();
+    assert_eq!(
+        kept,
+        [
+            ("refused", false, false),
+            ("refused", false, false),
+            ("done", true, false),
+            ("refused", false, false),
+            ("done", true, false),
+        ]
+    );
+    assert!(entries.iter().all(|e| e.len == 5 && e.method == "paste" && e.by == "abcd" && e.name == "phone"));
+
+    // Settings that do not read fail the paste rather than refuse it.
+    std::fs::write(base.join("paste-receive"), b"{").unwrap();
+    assert_eq!(paste("k6", &cmd("text", false), false), ("failed".to_string(), String::new()));
+    svc.watchers.lock().unwrap().clear();
+    assert_eq!(tmux.join().unwrap(), 2);
+    std::fs::remove_dir_all(&base).unwrap();
+}
