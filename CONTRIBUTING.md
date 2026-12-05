@@ -54,8 +54,10 @@ The maintainer follows these rules; they are written down to keep the history co
   (the owner's GitHub address, `Claude <noreply@anthropic.com>`, GitHub's and Dependabot's):
   GitHub lists any other address as a contributor of its own, for good. The pull request's
   title and description become the squash commit's message, so they do not link to a
-  conversation with an assistant (`claude.ai/...`) or name a model. CI's `prcheck` workflow
-  checks both, again whenever the description is edited.
+  conversation with an assistant (`claude.ai/...`) or name a model. Every commit is signed
+  (main's ruleset requires a signature GitHub verified); never turn signing off for a commit
+  (`git -c commit.gpgsign=false`). CI's `prcheck` workflow checks all three, again whenever
+  the description is edited.
 - **Changelog.** User-visible changes go into [CHANGELOG.md](CHANGELOG.md) under
   *Unreleased*.
 - **Go code.** `gofmt`, `go vet`, `staticcheck`, `golangci-lint` (`.golangci.yml`) and

@@ -7,6 +7,8 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
+- `prcheck` fails a pull request with a commit whose signature GitHub did not verify, which
+  main's ruleset would refuse at the merge.
 - A phone offers the main device its admin key as it joins, after one Face ID or fingerprint
   (iPhone, Android), and a member phone offers it on its own connection too, so that the main
   device can make it an admin later without pairing again; after **Remove admin rights** the

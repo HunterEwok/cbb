@@ -2,7 +2,8 @@
 # What a pull request puts on main besides its tree (tools/prcheck): every author,
 # committer and co-author of its commits is one of the known addresses, so GitHub
 # lists no stray contributor, and its title and description, the squash commit's
-# message, neither link to a conversation with an assistant nor name a model.
+# message, neither link to a conversation with an assistant nor name a model, and
+# GitHub verified every commit's signature, which main's ruleset requires.
 # A separate workflow so that editing the description runs only this check, not CI;
 # it takes seconds. Main's ruleset requires the job "prcheck" next to "ci-ok".
 name: prcheck
@@ -13,6 +14,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read # the commits GitHub verified
 
 concurrency:
   group: prcheck-${{ github.event.pull_request.number }}
@@ -39,6 +41,25 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: echo "squash=$(gh api "repos/$REPO" --jq '.squash_merge_commit_message // ""')" >> "$GITHUB_OUTPUT"
+      - name: the commits GitHub verified no signature on
+        id: signed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          {
+            echo "unverified<<EOF"
+            page=1
+            while :; do
+              list=$(gh api "repos/$REPO/pulls/$PR/commits?per_page=100&page=$page")
+              n=$(jq length <<<"$list")
+              jq -r '.[] | select(.commit.verification.verified | not) | .sha' <<<"$list"
+              [ "$n" -lt 100 ] && break
+              page=$((page + 1))
+            done
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
       - name: the commits' people, the title and the description
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
@@ -46,4 +67,5 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
           SQUASH_MESSAGE: ${{ steps.repo.outputs.squash }}
+          UNVERIFIED: ${{ steps.signed.outputs.unverified }}
         run: go run ./tools/prcheck -base "$BASE" -head "$HEAD"
