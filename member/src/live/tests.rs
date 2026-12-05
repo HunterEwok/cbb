@@ -634,3 +634,70 @@ fn a_removed_device_is_not_dialed() {
     a.close();
     b.close();
 }
+
+/// The way through the hub's forwarder over VLESS (D-146): a watch's
+/// invitation carries it as a bypass path, on the forwarder's endpoint with
+/// the hub's key and the guest's keys, as the hub's offer to an admin gives
+/// it; another device's invitation does not; the invitation's text keeps it.
+#[test]
+#[cfg(feature = "tunnel")]
+fn a_watchs_invitation_carries_the_hubs_way_over_vless() {
+    use cbb_core::format::cbor::Value;
+    use cbb_core::join::invitation::{Invitation, Path, PathKind, Profile, VlessWay};
+    use cbb_core::records::body::{RIGHT_READ, ROLE_WATCH};
+    let hub_key = [7u8; 32];
+    let (key, psk) = ([1u8; 32], [2u8; 32]);
+    let way = VlessWay {
+        id: [9u8; 16],
+        port: Some(443),
+        host: Some("cbb.example.org".into()),
+        path: Some("/AbC-12_xyz0123456/a-group-of-its-own".into()),
+    };
+    let hk = cbb_core::format::Key::new(cbb_core::format::Alg::X25519, &hub_key);
+    let offer = Value::Map(vec![
+        (1, hk.to_value()),
+        (2, Value::Array(vec![Value::Text("192.0.2.1:51820"), Value::Text("192.0.2.7:8764")])),
+        (4, way.value()),
+        (9, Value::Array(vec![Value::Map(vec![(1, Value::Text("192.0.2.7:8764")), (2, hk.to_value())])])),
+    ])
+    .encode();
+    let paths = super::through::paths_of(&offer, key, psk).unwrap();
+    assert_eq!(paths.len(), 2);
+    assert_eq!(paths[0].kind, PathKind::Guest);
+    assert_eq!(paths[0].endpoints, vec!["192.0.2.1:51820".to_string(), "192.0.2.7:8764".to_string()]);
+    assert_eq!(paths[0].vless, None);
+    let b = &paths[1];
+    assert_eq!(b.kind, PathKind::Bypass);
+    assert_eq!(b.endpoints, vec!["192.0.2.7:8764".to_string()]);
+    assert_eq!((b.hub_key, b.guest), (Some(hub_key), Some((key, psk))));
+    assert_eq!(b.vless.as_ref(), Some(&way));
+
+    // The invitation's text keeps both paths.
+    let profile = Profile { role: ROLE_WATCH, rights: RIGHT_READ, home_only: false, guarded: false };
+    let mut inv = Invitation::new(Vec::new(), profile);
+    inv.paths = paths.clone();
+    let back = Invitation::parse(&inv.text()).unwrap();
+    assert_eq!(back.paths.len(), 2);
+    assert_eq!(back.paths[1].vless.as_ref(), Some(&way));
+
+    // Off the host's web, a device joins by the guest path, and by the way
+    // over VLESS only when the invitation has no other.
+    assert!(!crate::vless::host_web());
+    assert_eq!(super::invite::guest_path(&back).unwrap().kind, PathKind::Guest);
+    let only: Vec<Path> = paths.iter().filter(|p| p.kind == PathKind::Bypass).cloned().collect();
+    let alone = Invitation::new(only, profile);
+    assert_eq!(super::invite::guest_path(&alone).unwrap().kind, PathKind::Bypass);
+
+    // A hub with no forwarder's way gives only the guest path, and another
+    // device's invitation leaves the way out.
+    let way_of = |bypass: Option<(String, VlessWay)>| crate::away::GuestWay {
+        key: hub_key,
+        endpoints: vec!["192.0.2.1:51820".into()],
+        obfuscation: None,
+        bypass,
+    };
+    assert_eq!(super::invite::paths_of(way_of(None), key, psk, true).len(), 1);
+    let with = || Some(("192.0.2.7:8764".to_string(), way.clone()));
+    assert_eq!(super::invite::paths_of(way_of(with()), key, psk, false).len(), 1);
+    assert_eq!(super::invite::paths_of(way_of(with()), key, psk, true).len(), 2);
+}

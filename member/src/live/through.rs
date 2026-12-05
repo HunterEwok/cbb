@@ -54,6 +54,7 @@ impl Live {
         (key, public, psk): ([u8; 32], [u8; 32], [u8; 32]),
         expires_ms: u64,
         invite: [u8; 16],
+        bypass: bool,
     ) -> Result<(Opened, DeviceId)> {
         let me = self.mesh.device();
         let connected = self.mesh.connected();
@@ -65,7 +66,12 @@ impl Live {
         let mut other = None;
         for h in hubs {
             match self.open_at(h, key, public, psk, expires_ms, invite) {
-                Ok(o) => return Ok((o, h)),
+                Ok(mut o) => {
+                    if !bypass {
+                        o.paths.retain(|p| p.kind != PathKind::Bypass);
+                    }
+                    return Ok((o, h));
+                }
                 Err(e) if e.message().contains(NOT_A_HUB) => {}
                 Err(e) => other = Some(e),
             }
@@ -114,8 +120,8 @@ impl Live {
                 return Err(Error::msg(cbb_core::en!("the hub {} did not answer", super::id_text4(&hub))));
             }
         };
-        match path_of(&offer, key, psk) {
-            Ok(path) => Ok(Opened { path, pairs: rx }),
+        match paths_of(&offer, key, psk) {
+            Ok(paths) => Ok(Opened { paths, pairs: rx }),
             Err(e) => {
                 self.through_ended(&public, None);
                 Err(e.context(cbb_core::en!("the hub {}'s answer", super::id_text4(&hub))))
@@ -239,9 +245,10 @@ impl Live {
     }
 }
 
-/// The guest path of an invitation from the hub's offer: its key, its
-/// addresses and the group's obfuscation settings, with the guest's keys.
-fn path_of(offer: &[u8], key: [u8; 32], psk: [u8; 32]) -> Result<Path> {
+/// The paths of an invitation from the hub's offer: its guest path, with
+/// its key, its addresses and the group's obfuscation settings, and its
+/// way through its forwarder over VLESS, when it gave one.
+pub(super) fn paths_of(offer: &[u8], key: [u8; 32], psk: [u8; 32]) -> Result<Vec<Path>> {
     use cbb_core::format::cbor::Value;
     let v =
         cbb_core::format::cbor::decode(offer).map_err(|_| Error::msg(cbb_core::en!("the offer does not decode")))?;
@@ -266,12 +273,22 @@ fn path_of(offer: &[u8], key: [u8; 32], psk: [u8; 32]) -> Result<Path> {
         ),
         None => None,
     };
-    Ok(Path {
-        kind: PathKind::Guest,
+    let fw = match v.get(9) {
+        Some(Value::Array(a)) => a.first().and_then(|f| f.get(1)).and_then(Value::as_text).map(str::to_string),
+        _ => None,
+    };
+    let vless = match v.get(4) {
+        Some(w) => Some(
+            cbb_core::join::invitation::VlessWay::read(w)
+                .map_err(|r| Error::msg(cbb_core::en!("the offer's way over VLESS breaks {}", r)))?,
+        ),
+        None => None,
+    };
+    let way = crate::away::GuestWay {
+        key: hub_key,
         endpoints,
-        hub_key: Some(hub_key),
-        guest: Some((key, psk)),
         obfuscation,
-        vless: None,
-    })
+        bypass: fw.zip(vless),
+    };
+    Ok(super::invite::paths_of(way, key, psk, true))
 }

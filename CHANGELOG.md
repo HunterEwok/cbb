@@ -16,6 +16,9 @@ All notable changes to cbb are documented in this file. The format follows
   the app's own that wakes the other app, never only by a push. The app API's `host.near` names
   such devices and `Device.near` marks them; an iPhone and its Apple Watch show each other online
   while WatchConnectivity reaches them.
+- A watch's remote invitation carries the hub's way through its forwarder over VLESS, beside the
+  guest path, and a device whose app carries VLESS and no other way to the internet joins by it;
+  an admin's invitation through a hub gets the way in the hub's answer (D-146).
 - The member's way over VLESS can go through the app's own web instead of its TLS
   (`cbb_member_set_web`), for an Apple Watch, whose apps reach the internet only through
   URLSession: the same XHTTP requests, the site found by its name on the offer's port (D-146).

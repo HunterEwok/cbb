@@ -2225,6 +2225,14 @@ no hub and no expiry, only one-time values and one guest path: the hub's address
 home (its forwarder's after its own, at most eight), the key it serves under, the guest's
 one-time WireGuard key and pre-shared key, and the group's obfuscation settings.
 
+A watch's invitation (role watch) carries one more path once the hub's forwarder gave the
+group its way over VLESS (D-146): a bypass path (kind 3) with the forwarder's endpoint alone,
+the hub's key, the same guest keys and obfuscation settings, and the way (field 7: the
+group's VLESS user ID at the forwarder, its port, site and path). It is the one way of a watch
+whose app carries VLESS and no other way to the internet. The user ID is the group's, not
+one-time: it changes with the hub's periods (section 11, "VLESS"), and an invitation is a
+secret until it is used. Other roles' invitations leave the path out.
+
 - Its profile is a computer's (role member) or, with `cbb invite -phone`, a phone's, with
   the rights a home window gives (read, send, secrets, and hub for a member with the cap
   that the root admits); never home only. A phone refuses another role's invitation before it
@@ -2261,7 +2269,10 @@ one-time WireGuard key and pre-shared key, and the group's obfuscation settings.
 ### Joining
 
 - The new device starts a tunnel client with the guest key and the hub's key, tries the
-  hub's endpoints in turn, and dials the hub's guest address.
+  hub's endpoints in turn, and dials the hub's guest address. A device whose app carries
+  VLESS and no other way to the internet (an Apple Watch) takes the bypass path instead, over
+  VLESS through the forwarder to the same guest address, and refuses an invitation without
+  one; another device takes the bypass path only when the invitation has no guest path.
 - The pairing is section 8's, by the invitation, from network `guest`. Once the device
   proved the secret, the member writes nothing yet: the operation `invite` answers a partial
   `joining` with the device's name, system, device ID and key fingerprint (standard base64 of
@@ -2286,7 +2297,9 @@ The two talk in their member connection with message `guest` (t 17, table `guest
 the op, 3 the guest's WireGuard key (which names the invitation), and by op 1 `open` 4 the
 pre-shared key, 5 the expiry (Unix ms, at most 24 hours and a minute away) and 11 the
 invitation's ID; 2 `opened` 6 the hub's offer (table `offer`: 1 its key, 2 its addresses, 3
-the obfuscation settings), from which the admin makes the guest path; 3 `refused` 7 a
+the obfuscation settings, and once its forwarder gave the group its way over VLESS 4 the way
+and 9 the forwarder's endpoint with the hub's key there), from which the admin makes the guest
+path, and for a watch the bypass path; 3 `refused` 7 a
 sentence for the user; 4 `data` 8 the connection (numbered by the hub from 1) and 9 at most
 16 KiB of its bytes; 5 `end` 8; 6 `admitted` 10 the device ID; 7 `close`.
 

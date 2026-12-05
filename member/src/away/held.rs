@@ -11,6 +11,7 @@
 use cbb_core::format::cbor::Value;
 use cbb_core::hubkey::{self, Psk};
 use cbb_core::records::DeviceId;
+use cbb_core::join::invitation::VlessWay;
 
 use super::Away;
 use crate::error::{Error, Result};
@@ -132,7 +133,7 @@ impl Away {
     /// (docs/protocol.md, section 12): the key it serves under, its
     /// addresses away from home (its forwarder's after its own, at most
     /// eight) and the group's AmneziaWG settings, in the format's table.
-    pub fn guest_way(&self) -> Result<([u8; 32], Vec<String>, Option<cbb_core::msg::Obfuscation>)> {
+    pub fn guest_way(&self) -> Result<GuestWay> {
         let cur = self.st.lock().unwrap();
         let st = cur
             .as_ref()
@@ -160,7 +161,18 @@ impl Away {
             }
             None => None,
         };
-        Ok((key, endpoints, obfuscation))
+        // The way through the forwarder over VLESS, once the forwarder gave
+        // the group its way (D-146): the forwarder's endpoint, where the hub
+        // serves under its own key as in its offer's field 9.
+        let bypass = st
+            .forwarder
+            .as_ref()
+            .filter(|f| !f.vless_id.is_empty())
+            .and_then(|f| Some((f.endpoint.to_string(), vless_parts(f.vless.as_ref()?)?)))
+            .map(|(endpoint, (id, port, host, path))| {
+                (endpoint, VlessWay { id, port: Some(port), host: Some(host), path })
+            });
+        Ok(GuestWay { key, endpoints, obfuscation, bypass })
     }
 
     /// The pins the hub's forwarder's key may have, while this device is a
@@ -448,6 +460,16 @@ fn key_value(k: &[u8]) -> Value<'_> {
 /// The parts of the tunnel's VLESS settings that the offer carries: the user
 /// ID, the web server's port, the site's name and the path.
 /// The offer's map of a way over VLESS (`tables::VLESS`) from its parts.
+/// What an invitation of this hub says of it (`Away::guest_way`): its
+/// key, its addresses, the group's obfuscation settings, and its way
+/// through the forwarder over VLESS, the forwarder's endpoint with it.
+pub struct GuestWay {
+    pub key: [u8; 32],
+    pub endpoints: Vec<String>,
+    pub obfuscation: Option<cbb_core::msg::Obfuscation>,
+    pub bypass: Option<(String, VlessWay)>,
+}
+
 fn vless_map((id, port, host, path): &([u8; 16], u16, String, Option<String>)) -> Value<'_> {
     let mut v = vec![(1, Value::Bytes(id)), (2, Value::Uint(u64::from(*port))), (3, Value::Text(host))];
     if let Some(p) = path {

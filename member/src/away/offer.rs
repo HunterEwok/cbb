@@ -96,13 +96,13 @@ pub fn read(hub: &DeviceId, v: &Value<'_>) -> Result<Offer> {
             Error::msg(cbb_core::en!("the hub's offer has a way over VLESS without the forwarder's endpoint"))
         })
     };
-    let vless_now = v.get(4).map(|x| vless(forwarder_at()?, x)).transpose()?;
+    let vless_now = v.get(4).map(|x| vless_json(forwarder_at()?, x)).transpose()?;
     let next = v.get(7).map(wg_key).transpose()?.unwrap_or_default();
     // The settings and the way the hub takes with its next key, at the
     // same forwarder (the table holds them to the next key and the
     // present ones).
     let next_obfuscation = v.get(10).map(crate::awg::Obfuscation::from_cbor).transpose()?.map(|o| o.to_value());
-    let next_vless = v.get(11).map(|x| vless(forwarder_at()?, x)).transpose()?;
+    let next_vless = v.get(11).map(|x| vless_json(forwarder_at()?, x)).transpose()?;
     let confirm = v.get(8).and_then(Value::as_bytes).and_then(|b| <[u8; 32]>::try_from(b).ok());
     let hub = Hub {
         device: cbb_core::bytes::hex(&hub.0),
@@ -119,9 +119,9 @@ pub fn read(hub: &DeviceId, v: &Value<'_>) -> Result<Offer> {
     Ok(Offer { hub, confirm, moved: v.get(6).is_some() })
 }
 
-/// The tunnel's VLESS settings for the offer's `vless` and the forwarder's
-/// endpoint at.
-fn vless(at: SocketAddr, v: &Value<'_>) -> Result<serde_json::Value> {
+/// The tunnel's VLESS settings for an offer's or an invitation's `vless`
+/// and the forwarder's endpoint at.
+pub(crate) fn vless_json(at: SocketAddr, v: &Value<'_>) -> Result<serde_json::Value> {
     let bad = || Error::msg(cbb_core::en!("the hub's VLESS settings do not read"));
     let id: [u8; 16] = v.get(1).and_then(Value::as_bytes).and_then(|b| b.try_into().ok()).ok_or_else(bad)?;
     let port = match v.get(2) {
