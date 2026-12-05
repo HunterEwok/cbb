@@ -1218,11 +1218,11 @@ func TestMakeHub(t *testing.T) {
 	}
 	// The root names a computer with the hub right in its hubs record as
 	// it makes it a hub (D-141), so the deck, no admin, refuses as the Mac
-	// does, once the pi holds its keys statement.
+	// does, once the deck is connected and the pi holds its keys statement.
 	var err error
 	waitUpTo(t, 30*time.Second, "the pi can command the deck", func() bool {
 		_, err = pi.do(t, control.Header{Op: control.OpAway, Name: "hub", Device: "deck", Addrs: addr}, "")
-		return err == nil || !strings.Contains(err.Error(), "no keys statement here yet")
+		return err == nil || !strings.Contains(err.Error(), "no keys statement here yet") && !strings.Contains(err.Error(), "the device is not connected")
 	})
 	if err == nil || !strings.Contains(err.Error(), "sync away from home is off here") {
 		t.Errorf("a device without sync away from home became a hub: %v", err)
