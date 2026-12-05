@@ -1,0 +1,15 @@
+Copy on one device, paste on another. Connect Beyond Borders gives your HarmonyOS phone and your computers one clipboard, on your own network, with no cloud and no accounts.
+
+How it works
+• The app makes your group and keeps its key in the phone's secure hardware (TEE).
+• A computer joins by scanning a QR code or typing six digits; another phone joins from the app's start screen.
+• A copy on a computer arrives on the phone. To send from the phone, tap the paste button in the app, use the Sync clipboard widget, the app's shortcut, or Share > CBB.
+• Texts, links, images and files up to 50 MB.
+• Your watch shows your devices and turns sync and away from home on or off.
+
+Your network only
+• At home the devices talk to each other directly. Away from home they reach a computer of yours at home, and nothing in between can read the copies.
+• All traffic is encrypted end to end, and a device talks only to the devices of its group.
+• No telemetry, no ads, no account.
+
+The computers run the Connect Beyond Borders service, which is free software: see cbb.tools for installing it on Linux, Windows or a Mac.

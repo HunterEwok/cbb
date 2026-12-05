@@ -48,6 +48,24 @@ All notable changes to cbb are documented in this file. The format follows
   rights** in the apps, `cbb admin -revoke <name>` on a computer.
 - The device list says which actions this device may take on each device now, so the apps show
   only the buttons that work (the app API's `Device.actions`).
+- A published release goes on to the stores by itself (`tools/stores`) and puts its build on each
+  store's own stage: Google Play's testing track, the App Store's version in App Review (from the
+  TestFlight build, with release notes of its own for the Apple apps), RuStore's moderation and
+  AppGallery's version filled in, each with every language's texts, screenshots and release notes.
+  Release to everyone is one more step, the same for every store and made from that same build:
+  the `stores` workflow's `release`, for one store or all of them, with the version code and the
+  share typed and a dry run first; `apps/stores.toml` can make it the release's own, store by
+  store; a release over all stores runs every store's release dry run first and writes only when
+  all pass. The HarmonyOS app goes to AppGallery from the Mac with one command, through the
+  HarmonyOS publishing API. `apps/stores.toml` says, for each release, which stores it reaches,
+  whether the tool writes there and how the release to everyone goes; the `stores` workflow also
+  runs every store's check, page comparison, dry run and first write by hand, with one summary for
+  all stores. AppGallery signs in with a Service Account, and Google Play may sign in without a
+  key (Workload Identity Federation). Each platform's store pictures are drawn by one command
+  (`apps/android/screenshots.sh`, and `apps/ios/screenshots.sh` on a Mac for the iPhone, the iPad
+  and the Apple Watch). For the stores without an API, RuStore's Aurora OS card and the Sailfish
+  OS stores, the published release makes a checked set to upload by hand: both RPMs, the store
+  page in `apps/silica/store` and the form's steps (`stores aurora`, `stores sailfish`).
 - The phone apps offer **Send as a secret**: beside **Send** in the Share menu for a text, and in
   the menu of a long press on the app's icon (Aurora OS: in the share menu).
 - The apps and `cbb status` show a device that two admins admitted differently: it stays blocked
@@ -206,6 +224,8 @@ All notable changes to cbb are documented in this file. The format follows
   its language: the paste targets send the catalogue's word with the refusal.
 - Russian and Chinese: keys in a security chip are called hardware keys in the apps, `cbb` and the
   guide, as the platforms' own words name them.
+- Stopping the XHTTP front of a server's VLESS transport waits until its connections have
+  ended, so none is left running after it.
 - The Mac app checks the answer of sync, mute and unmute sent to another device, and says when
   the device refused it, instead of saying it was done.
 - The iPhone sheets for adding a device, recovery, invitations and pasting fill to their edges.

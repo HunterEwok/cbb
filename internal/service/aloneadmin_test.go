@@ -44,6 +44,13 @@ func TestAloneAdminCommands(t *testing.T) {
 		t.Errorf("an action from a member that is no admin: %v", err)
 	}
 	adminOn(t, cli, desk, "rust")
+	// The deck takes a command only from a key its records name: one
+	// signed before the root's new record reaches it goes unanswered, as
+	// any unknown signer's (commands::accept_member in the core), and the
+	// Rust member waits for it longer than this test reads.
+	waitFor(t, "the deck lists the Rust member as an admin", func() bool {
+		return slices.ContainsFunc(deck.devices(t), func(d control.Device) bool { return d.Name == "rust" && d.Admin })
+	})
 	if _, err := deck.do(t, control.Header{Op: control.OpActionSet, Actions: []control.Action{{Name: actions.Lock, On: true}}}, ""); err != nil {
 		t.Fatal(err)
 	}

@@ -1,0 +1,20 @@
+Nakili kwenye kifaa kimoja, bandika kwenye kingine. Connect Beyond Borders inazipa simu na kompyuta zako ubao mmoja wa kunakili: Android, iPhone, Linux, Windows na Mac, kwenye mtandao wako mwenyewe, bila wingu na bila akaunti.
+
+<b>Jinsi inavyofanya kazi</b>
+<ul>
+<li>Programu inaunda kikundi chako na kuhifadhi ufunguo wake kwenye chipu ya usalama ya simu.</li>
+<li>Kompyuta inajiunga kwa msimbo wa QR wa <tt>cbb pair</tt>; simu nyingine inajiunga kutoka skrini ya mwanzo ya programu.</li>
+<li>Unachonakili kwenye kompyuta hufika kwenye simu chenyewe. Unachonakili kwenye simu hutumwa chenyewe kupitia huduma ya ufikivu, au kwa mguso mmoja: kigae cha Mipangilio ya haraka, wijeti, arifa au Shiriki.</li>
+<li>Maandishi, picha na faili.</li>
+</ul>
+
+<b>Mtandao wako pekee</b>
+<ul>
+<li>Nyumbani vifaa huwasiliana moja kwa moja. Mbali na nyumbani vinafikia kompyuta yako iliyoko nyumbani, na hakuna kitu njiani kinachoweza kusoma nakala.</li>
+<li>Trafiki yote inatumia TLS, na kifaa huwasiliana tu na vifaa vya kikundi chake.</li>
+<li>Hakuna telemetri, hakuna matangazo, hakuna akaunti.</li>
+</ul>
+
+Kompyuta zinaendesha huduma ya Connect Beyond Borders, ambayo pia ni programu huru: angalia ukurasa wa mradi kujua jinsi ya kuisakinisha kwenye Linux, Windows au Mac.
+
+Toleo hili halina programu ya saa ya Wear OS, ambayo hufikiwa tu na huduma za Google Play; toleo lililo kwenye ukurasa wa matoleo wa mradi linayo na limesainiwa kwa ufunguo uleule, kwa hiyo kila moja linasasisha jingine.
