@@ -129,3 +129,22 @@ func TestNoTemporaryFolder(t *testing.T) {
 		}
 	}
 }
+
+// TestReadAppJoin: a line cbb has not finished, or one without the
+// fingerprint, is not what cbb pair -invite -app writes yet.
+func TestReadAppJoin(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "join.json")
+	if _, ok := readAppJoin(path); ok {
+		t.Error("a missing file read")
+	}
+	for _, text := range []string{"", " \n", `{"fingerprint":"AB`, `{"done":true}`} {
+		os.WriteFile(path, []byte(text), 0o600)
+		if _, ok := readAppJoin(path); ok {
+			t.Errorf("%q read", text)
+		}
+	}
+	os.WriteFile(path, []byte(`{"fingerprint":"AB12 CD34","done":true}`+"\n"), 0o600)
+	if a, ok := readAppJoin(path); !ok || !a.Done || a.Fingerprint != "AB12 CD34" {
+		t.Errorf("%+v, %v", a, ok)
+	}
+}

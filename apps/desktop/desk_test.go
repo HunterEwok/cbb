@@ -348,3 +348,29 @@ func TestBug(t *testing.T) {
 	d.BugAllow(false)
 	d.BugCancel()
 }
+
+// With the details on, a message shows the error underneath it
+// (docs/apps.md, "Errors"); settings that cannot be written say so, and an
+// action that fails says why instead of what it did.
+func TestDeskShowsWhatFailed(t *testing.T) {
+	svc := newFakeService(t)
+	on := true
+	file := filepath.Join(t.TempDir(), "file")
+	os.WriteFile(file, nil, 0o600)
+	d := &Desk{socket: svc.path, tr: map[string]string{}, settingsPath: filepath.Join(file, "desktop.json")}
+	d.settings.Details = &on
+	d.State()
+	d.Arrange(ArrangeOp{Op: "rename", Collection: "none", Name: strings.Repeat("x", 65)})
+	msg, detail, ok := strings.Cut(d.message, "\n\n")
+	if !ok || msg != "The tiles stay as they were: that change does not fit." || detail == "" {
+		t.Errorf("refused with details: %q", d.message)
+	}
+	if err := d.SaveSettings(Settings{Details: &on}); err == nil {
+		t.Error("settings under a file were written")
+	}
+	gone := &Desk{socket: filepath.Join(t.TempDir(), "none.sock"), tr: map[string]string{}}
+	gone.plain(control.Header{Op: control.OpMute, Device: "pi"}, "Muted.")
+	if gone.message == "" || gone.message == "Muted." {
+		t.Errorf("a failed action says %q", gone.message)
+	}
+}

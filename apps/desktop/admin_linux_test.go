@@ -142,3 +142,26 @@ func TestRunConfirmedWithoutCbb(t *testing.T) {
 		t.Fatalf("update: %v", err)
 	}
 }
+
+// The cbb the window runs speaks the window's language (CBB_LANG), as the
+// user and through pkexec, which clears the environment.
+func TestCbbSpeaksTheWindowsLanguage(t *testing.T) {
+	before, _ := cbbLang.Load().(string)
+	defer cbbLang.Store(before)
+	cbbLang.Store("")
+	if got := pkexecArgs("/usr/local/bin/cbb", nil, false); got[0] != "/usr/local/bin/cbb" {
+		t.Fatalf("a language before the window has one: %q", got)
+	}
+	cbbLang.Store("ru")
+	got := pkexecArgs("/usr/local/bin/cbb", []string{"remove", "x"}, false)
+	if want := []string{"/usr/bin/env", "CBB_LANG=ru", "/usr/local/bin/cbb", "remove", "x"}; !slices.Equal(got, want) {
+		t.Errorf("pkexecArgs = %q, want %q", got, want)
+	}
+	p := filepath.Join(t.TempDir(), "cbb")
+	if err := os.WriteFile(p, []byte("#!/bin/sh\n[ \"$CBB_LANG\" = ru ]\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := runAsUser(p, nil, "", false); err != nil {
+		t.Fatalf("cbb did not hear the language: %v", err)
+	}
+}
