@@ -1081,3 +1081,113 @@ fn group_and_computer_operations_run_as_their_requests() {
         (crate::confirm::OP_REGISTER, Some("ewok"), Some("AQID"))
     );
 }
+
+/// The answers of docs/core-api.md's computer requests become the app
+/// API's results: `{name}` names the device acted on (resolve's, every
+/// device, comma-separated), `{below}` the devices below a key level,
+/// `{leave, reached}` those removed and reached, and `{status}` the
+/// switches of remote paste, the keyboard and the TVs; a command that the
+/// service took is done.
+#[test]
+fn the_requests_answers_become_the_apis_results() {
+    let base = std::env::temp_dir().join(format!("cbb-svc-answers-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    std::fs::create_dir_all(&base).unwrap();
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
+    let svc = Service::new(&config(&base, Vec::new()), log, false);
+    let c = Conn { svc, caller: Caller { out: None, admin: true, accepted: 0, auth: String::new(), owner: None } };
+    let answer = |op: Op, a: Value| c.answer_of(op, &a).unwrap_or_else(|e| panic!("{}", e.message));
+    let named = |n: &str| Some(api::DeviceRef { name: n.into(), ..Default::default() });
+    let dev = vec![0xef; 16];
+
+    assert_eq!(
+        answer(Op::MembersRemove(Default::default()), json!({ "name": "pi" })),
+        R::MembersRemove(api::MembersRemoveResult { device: named("pi") })
+    );
+    assert_eq!(
+        answer(Op::AdminsMake(Default::default()), json!({ "name": "mac" })),
+        R::AdminsMake(api::AdminsMakeResult { device: named("mac") })
+    );
+    assert_eq!(
+        answer(Op::AdminsTake(Default::default()), json!({ "name": "mac" })),
+        R::AdminsTake(api::AdminsTakeResult { device: named("mac") })
+    );
+    for op in [Op::AdminsFreeze(Default::default()), Op::AdminsThaw(Default::default())] {
+        assert_eq!(
+            answer(op, json!({ "name": "mac" })),
+            R::AdminsFreeze(api::AdminsFreezeResult { device: named("mac") })
+        );
+    }
+    assert_eq!(
+        answer(Op::AdminsResolve(Default::default()), json!({ "name": "mac, pi,," })),
+        R::AdminsResolve(api::AdminsResolveResult { devices: vec![named("mac").unwrap(), named("pi").unwrap()] })
+    );
+    assert_eq!(
+        answer(Op::DevicesDisplayName(Default::default()), json!({ "name": "old" })),
+        R::DevicesDisplayName(api::DevicesDisplayNameResult { previous: "old".into() })
+    );
+    assert_eq!(
+        answer(Op::GroupKeyLevel(Default::default()), json!({ "below": ["tv", "pi"] })),
+        R::GroupKeyLevel(api::GroupKeyLevelResult { below: vec![named("tv").unwrap(), named("pi").unwrap()] })
+    );
+    assert_eq!(
+        answer(Op::GroupKeyLevel(Default::default()), json!({})),
+        R::GroupKeyLevel(api::GroupKeyLevelResult { below: Vec::new() })
+    );
+    assert_eq!(
+        answer(Op::GroupLeave(Default::default()), json!({ "leave": ["pi"], "reached": [] })),
+        R::GroupLeave(api::GroupLeaveResult { removed: vec!["pi".into()], reached: Vec::new() })
+    );
+
+    let R::CommandSend(r) = answer(Op::CommandSend(api::CommandSend { device: dev.clone(), command: None }), json!({}))
+    else {
+        panic!("not a command's result")
+    };
+    assert_eq!((r.status, r.device.unwrap().id), (api::CommandStatus::Done as i32, dev.clone()));
+
+    // A relay list the service gives wins over the one asked for.
+    let asked = Op::AwayRelays(api::AwayRelays { relays: vec!["a.example:443".into()], consent: true });
+    assert_eq!(
+        answer(asked.clone(), json!({ "relays": ["b.example:443"] })),
+        R::AwayRelays(api::AwayRelaysResult { relays: vec!["b.example:443".into()] })
+    );
+    assert_eq!(answer(asked, json!({})), R::AwayRelays(api::AwayRelaysResult { relays: vec!["a.example:443".into()] }));
+
+    let paste = json!({ "status": { "paste": { "on": true, "console": true } } });
+    assert_eq!(
+        answer(Op::ComputerPasteReceive(Default::default()), paste),
+        R::ComputerPasteReceive(api::ComputerPasteReceiveResult {
+            state: Some(api::ComputerPasteReceive { on: true, enter: false, console: true, no_lock_check: false })
+        })
+    );
+    assert_eq!(
+        answer(Op::ComputerHubAllow(Default::default()), json!({ "status": { "hub_allow": true } })),
+        R::ComputerHubAllow(api::ComputerHubAllowResult { on: true })
+    );
+    let kb = json!({ "status": { "keyboard": { "on": true, "paired": true, "layout": "us", "rate": 25 } } });
+    assert_eq!(
+        answer(Op::ComputerKeyboard(Default::default()), kb),
+        R::ComputerKeyboard(api::ComputerKeyboardResult {
+            on: true,
+            paired: true,
+            connected: false,
+            settings: Some(api::computer_keyboard::Settings { layout: "us".into(), rate: 25, pastes: false }),
+        })
+    );
+    let tvs =
+        json!({ "status": { "tvs": [{ "name": "Den", "kind": "roku", "host": "192.168.1.30", "pastes": true }] } });
+    assert_eq!(
+        answer(Op::ComputerTv(Default::default()), tvs),
+        R::ComputerTv(api::ComputerTvResult {
+            tvs: vec![api::computer_tv_result::Tv {
+                name: "Den".into(),
+                kind: "roku".into(),
+                host: "192.168.1.30".into(),
+                pastes: true,
+                pairing: false,
+            }]
+        })
+    );
+    assert_eq!(answer(Op::NetworkHome(Default::default()), json!({})), R::Done(api::Done {}));
+    std::fs::remove_dir_all(&base).unwrap();
+}
