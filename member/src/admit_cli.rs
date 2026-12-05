@@ -498,3 +498,96 @@ fn on_interrupt(path: &str) {
         }
     }
 }
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+
+    /// cbb invite takes a lifetime of up to 24h and -app only with
+    /// -answers (docs/reference/cli.md), before it asks the service.
+    #[test]
+    fn invite_refuses_what_its_usage_does_not_take() {
+        let dir = std::env::temp_dir().join(format!("cbb-invite-usage-{}", std::process::id()));
+        let g = Global::at(dir.clone(), dir.join("gone").join("cbb.sock"));
+        let a = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        for args in [
+            &["-for", "25h"][..],
+            &["-for", "0s"],
+            &["-for", "soon"],
+            &["-for"],
+            &["-app", "a.json"],
+            &["-answers", "b.txt"],
+            &["-o"],
+            &["-hub"],
+            &["-other"],
+        ] {
+            let e = invite(&g, &a(args)).unwrap_err();
+            assert!(crate::cli::is_usage(&e), "{args:?}: {e}");
+        }
+    }
+
+    /// cbb invite -app, for the desktop apps: the invitation's state goes
+    /// into the app's file as a line of JSON each time it changes, the
+    /// user's answers come from the answers file, and done names the
+    /// device that joined.
+    #[test]
+    fn invite_for_an_app_writes_its_state_and_reads_its_answers() {
+        use std::os::unix::net::UnixListener;
+        let dir = std::env::temp_dir().join(format!("cbb-invite-app-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let g = Global::at(dir.clone(), dir.join("cbb.sock"));
+        let asked = std::sync::Arc::new(std::sync::Mutex::new(Vec::<Header>::new()));
+        for path in [g.socket.clone(), control::admin_socket(&g.socket)] {
+            let ln = UnixListener::bind(&path).unwrap();
+            let asked = asked.clone();
+            std::thread::spawn(move || {
+                for c in ln.incoming() {
+                    let Ok(mut c) = c else { return };
+                    let mut r = Reader::new(c.try_clone().unwrap());
+                    let Ok(Some(m)) = r.read() else { continue };
+                    asked.lock().unwrap().push(m.header.clone());
+                    let h = Header::default;
+                    let invite = Header { invite: "cbb://join#abc".into(), expires: 600, ..h() };
+                    let _ = control::write(&mut c, &control::partial(invite));
+                    let joining = control::Joining {
+                        id: "ab12".into(),
+                        name: "laptop".into(),
+                        os: "linux".into(),
+                        fingerprint: "AAAA BBBB".into(),
+                    };
+                    let _ = control::write(&mut c, &control::partial(Header { joining: Some(joining), ..h() }));
+                    // The answer comes before the service goes on.
+                    if let Ok(Some(a)) = r.read() {
+                        asked.lock().unwrap().push(a.header.clone());
+                    }
+                    let _ = control::write(
+                        &mut c,
+                        &control::reply(Header { done: true, name: "laptop".into(), ..h() }, Vec::new()),
+                    );
+                }
+            });
+        }
+        // The app's files stay: removing the state file cancels.
+        let app = std::env::temp_dir().join(format!("cbb-invite-app-{}.json", std::process::id()));
+        let answers = std::env::temp_dir().join(format!("cbb-invite-answers-{}.txt", std::process::id()));
+        std::fs::write(&app, "").unwrap();
+        std::fs::write(&answers, "yes\n").unwrap();
+        let s = |p: &std::path::Path| p.to_string_lossy().into_owned();
+        let args: Vec<String> = ["-phone", "-for", "10m", "-hub", "mac", "-app", &s(&app), "-answers", &s(&answers)]
+            .map(String::from)
+            .into();
+        invite(&g, &args).unwrap();
+
+        let asked = asked.lock().unwrap();
+        let (h, a) = (&asked[0], &asked[1]);
+        assert_eq!((h.op.as_str(), h.expires, h.device.as_str(), h.kind.as_str()), ("invite", 600, "mac", "phone"));
+        assert_eq!((a.op.as_str(), a.consent, a.device.as_str()), ("answer", true, "ab12"));
+        let last: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&app).unwrap()).unwrap();
+        assert_eq!(
+            last,
+            serde_json::json!({ "invite": "cbb://join#abc", "expires": 600, "done": true, "name": "laptop" })
+        );
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+}
