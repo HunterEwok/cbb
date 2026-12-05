@@ -83,3 +83,49 @@ func hex4(i int) string {
 	const digits = "0123456789abcdef"
 	return string([]byte{digits[i>>12&15], digits[i>>8&15], digits[i>>4&15], digits[i&15]})
 }
+
+// TestStartRefuses: a hub needs its key and an address in fd00:cbb::/32
+// (docs/protocol.md, section 14), and a client also the hub's key, the
+// preshared key, the hub's address and its endpoint; neither starts with
+// AmneziaWG settings that do not check.
+func TestStartRefuses(t *testing.T) {
+	key := func(b byte) Key { return Key(bytes.Repeat([]byte{b}, 32)) }
+	hubAddr, err := Addr("0123456789abcdef0123456789abcdef")
+	if err != nil {
+		t.Fatal(err)
+	}
+	clientAddr, err := Addr("00112233445566778899aabbccddeeff")
+	if err != nil {
+		t.Fatal(err)
+	}
+	bad := &Obfuscation{}
+	for name, cfg := range map[string]HubConfig{
+		"no key":              {Addr: hubAddr},
+		"an address outside":  {PrivateKey: key(1), Addr: netip.MustParseAddr("fd00:cbc::1")},
+		"bad obfuscation":     {PrivateKey: key(1), Addr: hubAddr, Obfuscation: bad},
+		"a peer at its place": {PrivateKey: key(1), Addr: hubAddr, Peers: []Peer{{PublicKey: key(2), PresharedKey: key(3), Addr: hubAddr}}},
+	} {
+		if h, err := StartHub(cfg); err == nil {
+			_ = h.Close()
+			t.Errorf("a hub with %s started", name)
+		}
+	}
+	ok := ClientConfig{PrivateKey: key(1), PresharedKey: key(2), Addr: clientAddr, HubPublicKey: key(3), HubAddr: hubAddr,
+		Endpoint: netip.MustParseAddrPort("192.0.2.1:8764")}
+	for name, f := range map[string]func(*ClientConfig){
+		"no key":                func(c *ClientConfig) { c.PrivateKey = Key{} },
+		"no hub key":            func(c *ClientConfig) { c.HubPublicKey = Key{} },
+		"no preshared key":      func(c *ClientConfig) { c.PresharedKey = Key{} },
+		"an address outside":    func(c *ClientConfig) { c.Addr = netip.MustParseAddr("192.0.2.2") },
+		"a hub address outside": func(c *ClientConfig) { c.HubAddr = netip.MustParseAddr("fd00:cbc::1") },
+		"no endpoint":           func(c *ClientConfig) { c.Endpoint = netip.AddrPort{} },
+		"bad obfuscation":       func(c *ClientConfig) { c.Obfuscation = bad },
+	} {
+		cfg := ok
+		f(&cfg)
+		if c, err := StartClient(cfg); err == nil {
+			_ = c.Close()
+			t.Errorf("a client with %s started", name)
+		}
+	}
+}
