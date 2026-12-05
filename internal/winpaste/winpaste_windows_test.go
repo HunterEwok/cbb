@@ -70,7 +70,10 @@ func TestInjectWithoutKeys(t *testing.T) {
 	if err := tg.Inject(t.Context(), "x", "speak", false, false); !errors.As(err, &ref) || !strings.Contains(ref.Reason, `not "speak"`) {
 		t.Errorf("an unknown method: %v", err)
 	}
-	why := blocked()
+	why := ""
+	if r := blocked(); r != nil {
+		why = r.Reason
+	}
 	known := []string{"", "the secure desktop shows (the lock screen or an administrator prompt)", "no window has the focus",
 		"the window with the focus runs as administrator, and Windows drops keys sent to it"}
 	if !slices.Contains(known, why) {

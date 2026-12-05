@@ -113,7 +113,11 @@ func TestNoTemporaryFolder(t *testing.T) {
 		return nil
 	}
 	t.Cleanup(func() { adminRun = old })
-	t.Setenv("TMPDIR", filepath.Join(t.TempDir(), "gone"))
+	// The temporary folder, as each system names it.
+	gone := filepath.Join(t.TempDir(), "gone")
+	t.Setenv("TMPDIR", gone)
+	t.Setenv("TMP", gone)
+	t.Setenv("TEMP", gone)
 	off := false
 	d := &Desk{tr: map[string]string{}}
 	d.settings.Details = &off

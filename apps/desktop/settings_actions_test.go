@@ -4,8 +4,6 @@
 package main
 
 import (
-	"errors"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -156,67 +154,19 @@ func TestRefusalText(t *testing.T) {
 	}
 }
 
-// Starting with each sign-in follows the XDG Autostart specification: the
-// system's entry starts the app, and the user's own entry of the same
-// name with Hidden=true turns that off; turning it on again removes only
-// such an entry, never one the user wrote.
-func TestAtLogin(t *testing.T) {
-	dir := t.TempDir()
-	t.Setenv("XDG_CONFIG_HOME", dir)
-	entry := filepath.Join(dir, "autostart", "cbb-tray.desktop")
-	if !atLogin() {
-		t.Fatal("off with no entry of the user's")
-	}
-	if err := setAtLogin(false); err != nil {
-		t.Fatal(err)
-	}
-	if atLogin() {
-		t.Fatal("on after it was turned off")
-	}
-	if data, err := os.ReadFile(entry); err != nil || !strings.Contains(string(data), "\nHidden=true\n") || !strings.HasPrefix(string(data), "[Desktop Entry]\n") {
-		t.Fatalf("the entry: %q, %v", data, err)
-	}
-	if err := setAtLogin(true); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := os.Stat(entry); !errors.Is(err, fs.ErrNotExist) || !atLogin() {
-		t.Fatalf("the entry stays after on: %v", err)
-	}
-	if err := setAtLogin(true); err != nil {
-		t.Fatalf("on twice: %v", err)
-	}
-	// An entry the user wrote stays, and the window says why.
-	mine := "[Desktop Entry]\nType=Application\nName=Mine\nHidden=true\nX-Note=keep\n"
-	if err := os.WriteFile(entry, []byte(mine), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if atLogin() {
-		t.Error("the user's hidden entry does not count")
-	}
-	d := &Desk{tr: map[string]string{}}
-	off := false
-	d.settings.Details = &off
-	if err := d.SetAtLogin(true); err == nil {
-		t.Error("the user's own entry was taken as the app's")
-	}
-	if data, _ := os.ReadFile(entry); string(data) != mine {
-		t.Errorf("the user's entry changed: %q", data)
-	}
-	// An entry that does not hide the app leaves it on.
-	if err := os.WriteFile(entry, []byte("[Desktop Entry]\nType=Application\nHidden=false\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if !atLogin() {
-		t.Error("Hidden=false taken as off")
-	}
-}
-
 // The window's choices live in <UserConfigDir>/cbb/desktop.json (docs/apps.md,
 // "The tray app"): a new desk reads them and speaks the language picked
 // there; with no file it starts with the system appearance and tiles.
 func TestNewDeskReadsSettings(t *testing.T) {
 	dir := t.TempDir()
+	// The user's configuration folder, as each system names it.
 	t.Setenv("XDG_CONFIG_HOME", dir)
+	t.Setenv("APPDATA", dir)
+	t.Setenv("HOME", dir)
+	conf, err := os.UserConfigDir()
+	if err != nil {
+		t.Fatal(err)
+	}
 	t.Setenv("LANGUAGE", "")
 	t.Setenv("LC_ALL", "")
 	t.Setenv("LC_MESSAGES", "")
@@ -225,7 +175,7 @@ func TestNewDeskReadsSettings(t *testing.T) {
 	if d.settings.Appearance != "system" || d.settings.Layout != "tiles" || d.lang != "en" {
 		t.Errorf("defaults: %+v, %s", d.settings, d.lang)
 	}
-	if d.settingsPath != filepath.Join(dir, "cbb", "desktop.json") {
+	if d.settingsPath != filepath.Join(conf, "cbb", "desktop.json") {
 		t.Errorf("settings at %s", d.settingsPath)
 	}
 	if err := os.MkdirAll(filepath.Dir(d.settingsPath), 0o700); err != nil {

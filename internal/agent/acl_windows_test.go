@@ -4,6 +4,8 @@
 package agent
 
 import (
+	"fmt"
+	"os"
 	"strings"
 	"testing"
 	"unsafe"
@@ -14,7 +16,13 @@ import (
 // TestGrantAccess: the entry grantAccess adds lets the account have the
 // access asked for on the object, beside the entries it had.
 func TestGrantAccess(t *testing.T) {
-	h, err := windows.CreateEvent(nil, 0, 0, nil)
+	// A named object, which gets the default access list: one without a
+	// name gets none, and reading its list fails.
+	name, err := windows.UTF16PtrFromString(fmt.Sprintf("cbb-test-acl-%d", os.Getpid()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	h, err := windows.CreateEvent(nil, 0, 0, name)
 	if err != nil {
 		t.Fatal(err)
 	}

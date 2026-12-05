@@ -20,7 +20,8 @@ func documentedReasons(t *testing.T) []control.WhyReason {
 	if err != nil {
 		t.Fatal(err)
 	}
-	doc := string(data)
+	// A checkout on Windows may end its lines with CR LF.
+	doc := strings.ReplaceAll(string(data), "\r\n", "\n")
 	start := strings.Index(doc, "\n## Why it does not sync\n")
 	if start < 0 {
 		t.Fatal("docs/apps.md has no section Why it does not sync")
