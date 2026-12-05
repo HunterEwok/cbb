@@ -2828,7 +2828,10 @@ The switches MUST be set only on the device itself, never by a command. The rece
 clean the text (newlines and tabs stay; other control characters, terminal escape
 sequences and bytes that are not UTF-8 go; CR LF and CR become LF), hands it to a target
 (the watcher protocol's `inject`, section 8: a desktop session first, then tmux, then a text
-console only where the user allowed consoles). A line break may run what comes before it
+console only where the user allowed consoles). A desktop target puts a paste in as it
+chooses (design.md, "How the text gets in"): it types it into a remote screen or a virtual
+machine, and types it, up to 4 KB, into a field it read that did not take the paste; it
+never puts a text in both ways. A line break may run what comes before it
 wherever the focused program does not take a paste bracketed, which no target can tell (a
 shell or console window on a desktop may not ask for it), so unless the user allowed Enter,
 the receiver MUST refuse a text with a line break on each of these targets, and when it

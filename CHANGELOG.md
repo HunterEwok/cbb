@@ -72,6 +72,10 @@ All notable changes to cbb are documented in this file. The format follows
   MASVS self-check.
 
 ### Changed
+- Remote paste chooses the way itself: the phones lost their **Type it key by key** switch, and
+  a computer pastes, then types the text (up to 4 KB) where the focused field did not take the
+  paste (macOS, Windows), types at once into a remote desktop or virtual machine window, and
+  types a secret only when its paste fails; typed line breaks still need Enter allowed.
 - A device that the group removed leaves the group by itself: it deletes the group's keys and
   files and is ready to join again (a computer's service, and the iPhone, Android, Aurora and
   HarmonyOS apps, which say so on their start screen).

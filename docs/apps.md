@@ -189,8 +189,9 @@ In the user interface, the device that holds the group's root key is called the 
        command ([protocol.md](protocol.md), section 15). The iPhone's card has none: muting is
        the one way it keeps a device's copies apart, as on the Mac.
      - **Mute / Unmute:** Signs a `mute` command.
-     - **Paste on it…** ([design.md](design.md), "Remote paste"): Sends text (pasted or typed key by
-       key, with optional Enter and secret flag) or picked images/files to a computer or small
+     - **Paste on it…** ([design.md](design.md), "Remote paste"): Sends text as a paste (the
+       computer types it where the paste does not go in; there is no typing switch), with optional
+       Enter and secret flag, or picked images/files to a computer or small
        device by signing a `paste` command. On iOS, `PasteView.swift` reads `UIPasteboard.general`
        when the text field is left empty and offers `PhotosPicker` and `fileImporter` (up to
        100 MiB).

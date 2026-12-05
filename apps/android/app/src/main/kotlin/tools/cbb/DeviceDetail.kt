@@ -391,7 +391,6 @@ internal fun PasteOn(model: AppModel, d: LiveGroup.Device, dismiss: () -> Unit) 
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var text by rememberSaveable { mutableStateOf("") }
-    var typing by rememberSaveable { mutableStateOf(false) }
     var enter by rememberSaveable { mutableStateOf(false) }
     var secret by rememberSaveable { mutableStateOf(false) }
     var sending by remember { mutableStateOf(false) }
@@ -419,7 +418,6 @@ internal fun PasteOn(model: AppModel, d: LiveGroup.Device, dismiss: () -> Unit) 
                 )
                 // Why the device did not take it, right under the text.
                 model.message?.takeIf { !sending }?.let { NoteText(it) }
-                Switch(stringResource(R.string.paste_type), typing) { typing = it }
                 Switch(stringResource(R.string.paste_enter), enter) { enter = it }
                 Switch(stringResource(R.string.paste_secret), secret) { secret = it }
                 Text(stringResource(R.string.paste_note), style = MaterialTheme.typography.bodySmall)
@@ -439,7 +437,7 @@ internal fun PasteOn(model: AppModel, d: LiveGroup.Device, dismiss: () -> Unit) 
                 }
                 sending = true
                 scope.launch {
-                    val done = model.paste(d.id, out, if (typing) "type" else "paste", enter, secret)
+                    val done = model.paste(d.id, out, "paste", enter, secret)
                     sending = false
                     if (done) dismiss()
                 }

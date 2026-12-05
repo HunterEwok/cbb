@@ -350,7 +350,7 @@
     <string name="paste_empty_clipboard">Ikiachwa tupu, ubao wa kunakili wa simu ndio unaotumwa.</string>
     <string name="paste_enter">Bonyeza Enter baada yake</string>
     <string name="paste_hint">Bandika maandishi ya msimbo wa QR wa cbb pair.</string>
-    <string name="paste_note">Kubandika kunafaa programu nyingi; kuandika kunafaa zile zisizokubali kubandika, na hadi KB 4 tu. Enter huendesha amri kwenye terminal, kwa hiyo kompyuta huikubali tu ikiwa mtumiaji wake aliruhusu. Siri haiachi alama kwenye kumbukumbu au ubao wa kunakili wa kompyuta.</string>
+    <string name="paste_note">Enter huendesha amri kwenye terminal, kwa hiyo kompyuta huikubali tu ikiwa mtumiaji wake aliruhusu. Siri haiachi alama kwenye kumbukumbu au ubao wa kunakili wa kompyuta.</string>
     <string name="paste_on_body">Huenda mahali ambapo kibodi ya %1$s imeelekezwa, mara mtumiaji wake atakapowasha kubandika kwa mbali huko.</string>
     <string name="paste_on_it">Bandika kwake…</string>
     <string name="paste_on_title">Bandika kwenye %1$s</string>
@@ -358,7 +358,6 @@
     <string name="paste_pick_note">Picha au faili huenda kwenye kikundi kama nakala, na kompyuta huzibandika mahali lengo lake lilipo, kama Ctrl+V ingefanya: kwenye gumzo, hati au folda. Enter, ikiwa imewashwa, huzituma kwenye gumzo.</string>
     <string name="paste_secret">Siri</string>
     <string name="paste_text">Maandishi</string>
-    <string name="paste_type">Iandike kitufe kwa kitufe</string>
     <string name="pasted">Imebandikwa.</string>
     <string name="pause_eight">Kwa saa 8</string>
     <string name="pause_ever">Hadi nitakapowasha</string>

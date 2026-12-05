@@ -24,7 +24,6 @@ import { BusyLine, ErrorText, NORMAL_BUTTON, PageTitle } from '../components/Com
 struct Paste {
   @Local deviceId: string = '';
   @Local text: string = '';
-  @Local typing: boolean = false;
   @Local enter: boolean = false;
   @Local secret: boolean = false;
   @Local error: string = '';
@@ -46,7 +45,7 @@ struct Paste {
       return;
     }
     this.error = '';
-    if (await app.pasteOn(this.deviceId, this.text, this.typing ? 'type' : 'paste', this.enter, this.secret)) {
+    if (await app.pasteOn(this.deviceId, this.text, 'paste', this.enter, this.secret)) {
       this.getUIContext().getPromptAction().showToast({ message: t('pasted') });
       router.back();
     }
@@ -111,9 +110,6 @@ struct Paste {
             }
           })
 
-        this.switchRow(t('paste_type'), this.typing, (on: boolean) => {
-          this.typing = on;
-        })
         this.switchRow(t('paste_enter'), this.enter, (on: boolean) => {
           this.enter = on;
         })

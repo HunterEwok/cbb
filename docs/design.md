@@ -1981,7 +1981,31 @@ no secrets and BASIC's lines need Enter.
 Two methods: **paste** (write the text to the target's clipboard, then press the paste
 keys) and **type** (send each character as a key). Paste comes first: it does not depend
 on the keyboard layout, it is fast, and a terminal with bracketed paste does not run a
-pasted newline before the user sees it. The `enter` flag presses Enter afterwards.
+pasted newline before the user sees it. The `enter` flag presses Enter afterwards, after
+the text whichever way it went in.
+
+**The computer chooses.** The phones send every text as a paste, with no switch for
+typing; the desktop targets then choose themselves (`connector.PutIn`, and the same rule in
+the Mac app's `Injector.inject`), since only the computer sees where the focus is:
+
+1. A window that shows another computer's screen or a virtual machine (Remote Desktop,
+   the Windows App, VNC viewers, Screen Sharing, AnyDesk, TeamViewer, RustDesk, Parsec,
+   Hyper-V, VMware, VirtualBox, QEMU, UTM, Parallels; `connector.RemoteApp` by program
+   or `WM_CLASS`, the Mac app by bundle ID) is typed into at once: a paste would reach
+   only that program's own clipboard, typed keys reach the field on the other side.
+2. Otherwise the text is pasted. Where the system lets a program read the field with the
+   focus (Accessibility on the Mac, `WM_GETTEXT` of the system's edit controls on
+   Windows), the target reads it before and for 700 ms after the paste; a field that did
+   not change took no paste, and the text is typed into it instead. A field that cannot
+   be read, or a focus that moved, counts as a paste that went in.
+3. A secret and a password field are never read: they are pasted, and a secret is typed
+   only when the paste itself failed.
+4. Never both ways, so a text never goes in twice. A text typed instead is at most 4 KB,
+   and one with line breaks is typed instead only where the user allowed Enter, since
+   typed lines press Return. Wayland lets no program see the focused window or its field,
+   and GNOME and KDE take no typed keys, so there a paste stays a paste.
+
+`cbb paste -type` still asks for typing on purpose.
 
 | Target | Method | Limits |
 |---|---|---|
