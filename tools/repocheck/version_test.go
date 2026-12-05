@@ -106,3 +106,34 @@ func TestCheckSpecVersions(t *testing.T) {
 		t.Errorf("without a spec: %q", got)
 	}
 }
+
+func TestHarmonyVersion(t *testing.T) {
+	const changelog = "# Changelog\n\n## [Unreleased]\n\n## [0.12.3] - 2026-12-01\n"
+	tests := []struct {
+		name, app string
+		want      []string
+	}{
+		{name: "the last release", app: `{"app": {"versionCode": 1203, "versionName": "0.12.3"}}`},
+		{name: "an old version", app: `{"app": {"versionCode": 1, "versionName": "0.6.0"}}`, want: []string{`versionName is not "0.12.3"`, "versionCode is not 1203"}},
+		{name: "no version", app: `{"app": {}}`, want: []string{"versionName", "versionCode"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := checkHarmonyVersion(map[string][]byte{harmonyApp: []byte(tt.app), "CHANGELOG.md": []byte(changelog)})
+			if len(got) != len(tt.want) {
+				t.Fatalf("got %q, want %d problems", got, len(tt.want))
+			}
+			for i, w := range tt.want {
+				if !strings.Contains(got[i], w) {
+					t.Errorf("problem %d: %q, want %q", i, got[i], w)
+				}
+			}
+		})
+	}
+	if got := checkHarmonyVersion(map[string][]byte{"CHANGELOG.md": []byte(changelog)}); got != nil {
+		t.Errorf("without the app: %q", got)
+	}
+	if got := checkHarmonyVersion(map[string][]byte{harmonyApp: []byte("{}")}); len(got) != 1 {
+		t.Errorf("without a release: %q", got)
+	}
+}

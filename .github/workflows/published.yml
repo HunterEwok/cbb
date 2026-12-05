@@ -2,7 +2,9 @@
 # Runs when the maintainer publishes a release that release.yml left as a
 # draft and release-sign publish signed (docs/maintainers/maintaining.md, "Signed
 # releases"): checks the signed files GitHub serves and updates the Homebrew
-# tap. A draft cannot reach the tap, so nothing unsigned does.
+# tap, then sends the release on to the stores with a publishing API
+# (tools/stores). A draft cannot reach the tap or a store, so nothing
+# unsigned does.
 name: published
 
 on:
@@ -185,10 +187,14 @@ jobs:
   rustore:
     # The Android bundle to RuStore: the release run's rustore artifact (the
     # fdroid build signed with RuStore's upload key), checked, sent as a new
-    # version with the ru-RU "What's new" of its version code, and put to
-    # RuStore's moderation; it goes on sale when it passes
-    # (docs/maintainers/maintaining.md, "RuStore"). A pre-release stays out.
-    # Run by hand from main, it only checks that RuStore takes the API key.
+    # version with the ru-RU store page (texts, icon, screenshots) and the
+    # "What's new" of its version code, and put to RuStore's moderation; once it
+    # passes, apps/stores.toml's release mode decides (tools/stores;
+    # docs/maintainers/maintaining.md, "Publishing to the stores"). A
+    # pre-release stays out, and a release whose apps/stores.toml turns RuStore
+    # off; with write = false the job only compares (-dry-run), and the first
+    # real write is the owner's, by stores.yml. Run by hand from main, it only
+    # checks that RuStore takes the API key.
     if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -200,56 +206,229 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: the bundle of the release run, and its "What's new"
-        if: github.ref_type == 'tag'
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: what apps/stores.toml says of rustore
+        id: setting
+        run: go run ./tools/stores setting rustore
+      - name: the bundle of the release run
+        if: github.ref_type == 'tag' && steps.setting.outputs.enabled == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # The release run of this tag's commit that succeeded last.
-          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?event=push&head_sha=$GITHUB_SHA&per_page=100" \
-            --jq '[.workflow_runs[] | select(.path == ".github/workflows/release.yml" and .conclusion == "success")][0].id // empty')
-          if [ -z "$run" ]; then
-            echo "::error::no successful release run for $GITHUB_REF_NAME ($GITHUB_SHA)"
-            exit 1
-          fi
-          # The artifact lives seven days (release.yml); a release published later goes to RuStore by hand.
-          gh run download "$run" --repo "$GITHUB_REPOSITORY" --name rustore --dir "$RUNNER_TEMP/rustore"
-          aab="$RUNNER_TEMP/rustore/cbb-rustore-android-${GITHUB_REF_NAME#v}.aab"
-          [ -f "$aab" ] || { echo "::error::the release run $run has no $(basename "$aab")"; exit 1; }
+          sh .github/store-bundle.sh rustore "cbb-rustore-android-${GITHUB_REF_NAME#v}.aab"
           # Signed, and not with the release key, as release.yml checked when it signed it.
           release_cert=$(sed -n 's/^AllowedAPKSigningKeys: //p' packaging/fdroid/tools.cbb.yml)
-          cert=$(cd apps/android && sh cert.sh "$aab")
+          cert=$(cd apps/android && sh cert.sh "$BUNDLE")
           if [ -z "$release_cert" ] || [ "$cert" = "$release_cert" ]; then
-            echo "::error::$(basename "$aab") is not signed with RuStore's upload key"
+            echo "::error::$(basename "$BUNDLE") is not signed with RuStore's upload key"
             exit 1
           fi
-          code=$(sed -n 's/^versionCode=//p' apps/android/version.properties)
-          name=$(sed -n 's/^versionName=//p' apps/android/version.properties)
-          if [ "v$name" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::apps/android/version.properties names $name, the tag $GITHUB_REF_NAME"
-            exit 1
-          fi
-          whatsnew=apps/android/app/fastlane/metadata/android/ru-RU/changelogs/$code.txt
-          [ -s "$whatsnew" ] || { echo "::error::no $whatsnew"; exit 1; }
-          { echo "AAB=$aab"; echo "WHATSNEW=$whatsnew"; } >>"$GITHUB_ENV"
       - name: send it to RuStore's moderation
+        if: steps.setting.outputs.enabled == 'true'
         env:
           RUSTORE_KEY_ID: ${{ secrets.CBB_RUSTORE_API_KEY_ID }}
           RUSTORE_KEY: ${{ secrets.CBB_RUSTORE_API_KEY }}
+          WRITE: ${{ steps.setting.outputs.write }}
         run: |
           if [ -z "$RUSTORE_KEY_ID" ] || [ -z "$RUSTORE_KEY" ]; then
             if [ "$GITHUB_REF_TYPE" != tag ]; then
               echo "::error::no CBB_RUSTORE_API_KEY_ID and CBB_RUSTORE_API_KEY in the secrets"
               exit 1
             fi
-            echo "::warning::no RuStore API key in the secrets; the bundle goes to RuStore by hand"
-            exit 0
+            # apps/stores.toml has the store on: a release must never miss it quietly.
+            echo "::error::no RuStore API key in the secrets; apps/stores.toml has RuStore on, so the release must reach it (or turn it off there with the reason)"
+            exit 1
           fi
           if [ "$GITHUB_REF_TYPE" != tag ]; then
-            sh packaging/rustore/upload.sh check
+            go run ./tools/stores rustore -check
           else
-            sh packaging/rustore/upload.sh "$AAB" "$WHATSNEW"
+            set --
+            [ "$WRITE" = true ] || set -- -dry-run
+            go run ./tools/stores rustore "$@" "$BUNDLE"
           fi
+
+  hand-sets:
+    # The stores without a publishing API, RuStore's Aurora OS card (aurora)
+    # and Jolla Harbour, OpenRepos and Chum (sailfish): the release's signed
+    # RPMs with the store page, checked against the store's limits, as an
+    # artifact to upload by hand with the steps in STEPS.txt (tools/stores
+    # handsets.go; docs/maintainers/maintaining.md, "The sets to upload by
+    # hand"). A store that apps/stores.toml turns off makes no set.
+    if: github.event_name == 'release' && !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - store: aurora
+            rpms: cbb-rustore-aurora-VERSION-32bit.rpm cbb-rustore-aurora-VERSION-64bit.rpm
+          - store: sailfish
+            rpms: cbb-sailfish-VERSION-armv7hl.rpm cbb-sailfish-VERSION-aarch64.rpm
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: what apps/stores.toml says of ${{ matrix.store }}
+        id: setting
+        run: go run ./tools/stores setting "$STORE"
+        env:
+          STORE: ${{ matrix.store }}
+      - name: the set to upload by hand
+        if: steps.setting.outputs.enabled == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STORE: ${{ matrix.store }}
+          RPMS: ${{ matrix.rpms }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          rel=$RUNNER_TEMP/release
+          set --
+          for name in $RPMS; do
+            name=$(printf '%s' "$name" | sed "s/VERSION/$version/")
+            gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --dir "$rel" --pattern "$name"
+            set -- "$@" "$rel/$name"
+          done
+          go run ./tools/stores "$STORE" -out "$RUNNER_TEMP/set" "$@" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.setting.outputs.enabled == 'true'
+        with:
+          name: ${{ matrix.store }}-set-${{ github.ref_name }}
+          path: ${{ runner.temp }}/set
+          if-no-files-found: error
+
+  appgallery:
+    # The Android bundle to AppGallery: the release run's appgallery artifact
+    # (the fdroid build signed with AppGallery's upload key), with every
+    # locale's store page and "What's new"; apps/stores.toml's release mode
+    # decides whether it is submitted for review (tools/stores;
+    # docs/maintainers/maintaining.md, "Publishing to the stores"). The
+    # HarmonyOS app goes up from the maintainer's Mac, where it is signed. A
+    # pre-release stays out, and a release whose apps/stores.toml turns
+    # AppGallery off; with write = false the job only compares (-dry-run). Run
+    # by hand from main, it only checks the Service Account.
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: release # AppGallery Connect's Service Account
+    permissions:
+      contents: read
+      actions: read # the release run's artifact
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: what apps/stores.toml says of appgallery
+        id: setting
+        run: go run ./tools/stores setting appgallery
+      - name: the bundle of the release run
+        if: github.ref_type == 'tag' && steps.setting.outputs.enabled == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sh .github/store-bundle.sh appgallery "cbb-appgallery-android-${GITHUB_REF_NAME#v}.aab"
+          release_cert=$(sed -n 's/^AllowedAPKSigningKeys: //p' packaging/fdroid/tools.cbb.yml)
+          cert=$(cd apps/android && sh cert.sh "$BUNDLE")
+          if [ -z "$release_cert" ] || [ "$cert" = "$release_cert" ]; then
+            echo "::error::$(basename "$BUNDLE") is not signed with AppGallery's upload key"
+            exit 1
+          fi
+      - name: send it to AppGallery's review
+        if: steps.setting.outputs.enabled == 'true'
+        env:
+          APPGALLERY_SERVICE_ACCOUNT: ${{ secrets.CBB_APPGALLERY_SERVICE_ACCOUNT }}
+          WRITE: ${{ steps.setting.outputs.write }}
+        run: |
+          if [ -z "$APPGALLERY_SERVICE_ACCOUNT" ]; then
+            if [ "$GITHUB_REF_TYPE" != tag ]; then
+              echo "::error::no CBB_APPGALLERY_SERVICE_ACCOUNT in the secrets"
+              exit 1
+            fi
+            # apps/stores.toml has the store on: a release must never miss it quietly.
+            echo "::error::no AppGallery Service Account in the secrets; apps/stores.toml has AppGallery on, so the release must reach it (or turn it off there with the reason)"
+            exit 1
+          fi
+          if [ "$GITHUB_REF_TYPE" != tag ]; then
+            go run ./tools/stores appgallery -check
+          else
+            set --
+            [ "$WRITE" = true ] || set -- -dry-run
+            go run ./tools/stores appgallery "$@" "$BUNDLE"
+          fi
+
+  app-store:
+    # The App Store's version of the release: the build the release run sent
+    # to TestFlight (its run number is the build number), every locale's store
+    # page of apps/ios/fastlane and the "What's new" of the release notes, sent
+    # to App Review with its notes and TestFlight's "What to Test"; once it
+    # passes, apps/stores.toml's release mode decides (tools/stores;
+    # docs/maintainers/maintaining.md, "Publishing to the stores"). A
+    # pre-release stays out, and a release whose apps/stores.toml turns the
+    # App Store off; with write = false the job only compares (-dry-run). Run
+    # by hand from main, it only checks the key.
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    timeout-minutes: 60 # Apple may still be processing the build
+    environment: release # the App Store Connect key
+    permissions:
+      contents: read
+      actions: read # the release run's number
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: what apps/stores.toml says of appstore
+        id: setting
+        run: go run ./tools/stores setting appstore
+      - name: send the version to App Review
+        if: steps.setting.outputs.enabled == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASC_KEY: ${{ secrets.CBB_ASC_KEY }}
+          ASC_KEY_ID: ${{ secrets.CBB_ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.CBB_ASC_ISSUER_ID }}
+          WRITE: ${{ steps.setting.outputs.write }}
+        run: |
+          if [ -z "$ASC_KEY" ] || [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ]; then
+            if [ "$GITHUB_REF_TYPE" != tag ]; then
+              echo "::error::no CBB_ASC_KEY, CBB_ASC_KEY_ID and CBB_ASC_ISSUER_ID in the secrets"
+              exit 1
+            fi
+            # apps/stores.toml has the store on: a release must never miss it quietly.
+            echo "::error::no App Store Connect key in the secrets; apps/stores.toml has the App Store on, so the release must reach it (or turn it off there with the reason)"
+            exit 1
+          fi
+          if [ "$GITHUB_REF_TYPE" != tag ]; then
+            go run ./tools/stores appstore -check
+            exit 0
+          fi
+          # The release run of this tag's commit that succeeded last: its number is the build's.
+          build=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?event=push&head_sha=$GITHUB_SHA&per_page=100" \
+            --jq '[.workflow_runs[] | select(.path == ".github/workflows/release.yml" and .conclusion == "success")][0].run_number // empty')
+          if [ -z "$build" ]; then
+            echo "::error::no successful release run for $GITHUB_REF_NAME ($GITHUB_SHA)"
+            exit 1
+          fi
+          set -- -submit
+          [ "$WRITE" = true ] || set -- -dry-run
+          go run ./tools/stores appstore -version "${GITHUB_REF_NAME#v}" -build "$build" "$@"
 
   release-check:
     # The published release as a whole (the bench's I22): release-sign verify

@@ -2180,6 +2180,14 @@ review = 2027-06-01
 
 [[exception]]
 kind = "lint"
+file = "apps/ios/screenshots.sh"
+what = "shellcheck SC2086"
+count = 3
+reason = "the signing settings are three words; one argument for each place"
+review = 2027-06-01
+
+[[exception]]
+kind = "lint"
 file = "apps/silica/api/gen.sh"
 what = "shellcheck SC2046"
 reason = "one argument per schema file"
