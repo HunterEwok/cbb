@@ -5,7 +5,7 @@
 // shim.cjs (run.sh): on the core's fake engine (docs/api.md, "The fake
 // engine": no_group, member, root), and on a scripted engine for the
 // answers the fake never gives; with stand-ins for the pasteboard, the
-// files, images, hashes and HTTP. What each test expects comes from the
+// files, images, hashes and HTTP (kits.cjs). What each test expects comes from the
 // fake engine's scenarios as docs/api.md describes them and from the
 // model's own comments, which say what the pages rely on.
 'use strict';
@@ -16,116 +16,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { describe, it, afterEach } = require('node:test');
 
-// A copy's line goes when the copy's lifetime runs out, minutes later: the
-// test process does not wait for such timers.
-const later = globalThis.setTimeout;
-globalThis.setTimeout = (f, ms, ...a) => {
-  const t = later(f, ms, ...a);
-  if (ms > 1000 && t.unref) t.unref();
-  return t;
-};
-const every = globalThis.setInterval;
-globalThis.setInterval = (f, ms, ...a) => {
-  const t = every(f, ms, ...a);
-  if (t.unref) t.unref();
-  return t;
-};
-
-// The pasteboard: one record list, a share option, change listeners.
-function pasteData(mime, value) {
-  const records = [];
-  if (mime !== undefined) records.push(mime === 'pixelMap' ? { mimeType: mime, pixelMap: value } : { mimeType: mime, plainText: value });
-  let prop = { shareOption: 2 };
-  return {
-    records,
-    getProperty: () => ({ ...prop }),
-    setProperty: (p) => { prop = p; },
-    getRecordCount: () => records.length,
-    getRecord: (i) => records[i],
-    getPrimaryText: () => (records.find((r) => r.mimeType === 'text/plain') || {}).plainText,
-  };
-}
-const board = { data: pasteData(), listeners: [], readFails: null, writeFails: null, writes: [], clears: 0 };
-const system = {
-  getData: async () => { if (board.readFails) throw board.readFails; return board.data; },
-  setData: async (d) => {
-    if (board.writeFails) throw board.writeFails;
-    board.data = d;
-    board.writes.push(d);
-    board.listeners.forEach((f) => f());
-  },
-  clearData: async () => { board.clears++; board.data = pasteData(); },
-  on: (_event, f) => { board.listeners.push(f); },
-};
-const pasteboard = {
-  ShareOption: { INAPP: 0, LOCALDEVICE: 1, CROSSDEVICE: 2 },
-  MIMETYPE_TEXT_PLAIN: 'text/plain',
-  MIMETYPE_PIXELMAP: 'pixelMap',
-  createData: pasteData,
-  getSystemPasteboard: () => system,
-};
-
-// Images: what packing gives and what a file's image measures.
-const images = { png: new Uint8Array([137, 80, 78, 71, 1, 2, 3]).buffer, packFails: null, size: { width: 10, height: 10 }, sourceFails: null };
-const image = {
-  createImagePacker: () => ({
-    packToData: async () => { if (images.packFails) throw images.packFails; return images.png; },
-    release: () => {},
-  }),
-  createImageSource: (p) => {
-    if (images.sourceFails) throw images.sourceFails;
-    return {
-      path: p,
-      getImageInfo: async () => ({ size: images.size }),
-      createPixelMap: async () => ({ pixels: p }),
-      release: () => {},
-    };
-  },
-};
-
-// The files: Node's own.
-const fileIo = {
-  OpenMode: { READ_ONLY: 0 },
-  openSync: (p) => ({ fd: fs.openSync(p, 'r') }),
-  statSync: (p) => fs.statSync(p),
-  readSync: (fd, buf) => fs.readSync(fd, new Uint8Array(buf)),
-  closeSync: (f) => fs.closeSync(f.fd),
-  accessSync: (p) => fs.existsSync(p),
-  rmdirSync: (p) => fs.rmSync(p, { recursive: true }),
-};
-
-// Hashes: Node's crypto.
-const cryptoFramework = {
-  createMd: (alg) => {
-    assert.strictEqual(alg, 'SHA256');
-    const h = crypto.createHash('sha256');
-    return { updateSync: (b) => h.update(b.data), digestSync: () => ({ data: new Uint8Array(h.digest()) }) };
-  },
-};
-
-// HTTP: each request answers what the test set for its URL's file.
-const web = { answers: {}, asked: [] };
-const http = {
-  RequestMethod: { GET: 'GET' },
-  HttpDataType: { STRING: 0 },
-  createHttp: () => ({
-    request: async (url) => {
-      web.asked.push(url);
-      const a = web.answers[url.substring(url.lastIndexOf('/') + 1)];
-      if (a === undefined) throw new Error('no network');
-      return a;
-    },
-    destroy: () => {},
-  }),
-};
-
-globalThis.cbbKits = {
-  '@kit.BasicServicesKit': { pasteboard },
-  '@kit.ImageKit': { image },
-  '@kit.CoreFileKit': { fileIo },
-  '@kit.CryptoArchitectureKit': { cryptoFramework },
-  '@kit.NetworkKit': { http },
-};
+const { later, pasteData, board, pasteboard, images, fileIo, web, reset, until } = require('./kits.cjs');
 
 const { out } = require('./shim.cjs');
 const ets = path.join(out, 'entry/src/main/ets');
@@ -157,11 +48,7 @@ async function opened(scenario) {
 
 afterEach(async () => {
   while (open.length > 0) await open.pop().stop();
-  board.data = pasteData();
-  board.readFails = board.writeFails = null;
-  board.writes = [];
-  images.packFails = images.sourceFails = null;
-  images.size = { width: 10, height: 10 };
+  reset();
 });
 
 // An engine that answers each operation as the test says: answers maps an
@@ -195,12 +82,6 @@ function onScript(answers, fields = {}) {
   m.running = true;
   Object.assign(m, fields);
   return { m, e };
-}
-
-// Waits until cond holds: the model reads the group again on the engine's
-// events too, and a read asked while one runs comes after it.
-async function until(cond) {
-  while (!cond()) await new Promise((r) => later(r, 5));
 }
 
 const refused = (code, details = '') => new Failure(`refused ${code}`, `x: ${code}`, code, details);
@@ -835,7 +716,6 @@ describe('the phone on a scripted engine', () => {
     // An image over the limit never goes.
     images.png = new ArrayBuffer(M.MAX_SEND_BYTES + 1);
     assert.strictEqual(await i.m.sendPasteboard(), false);
-    images.png = new Uint8Array([137, 80, 78, 71, 1, 2, 3]).buffer;
   });
 
   it('takes the group\'s files into the received folder, one image into the pasteboard', async () => {
@@ -905,7 +785,7 @@ describe('the phone on a scripted engine', () => {
     web.answers = { 'keys.json': { responseCode: 200, result: 'K' }, 'attest-status.json': { responseCode: 200, result: 'S' } };
     assert.strictEqual(await m.attestPending(), 2);
     assert.deepStrictEqual(taken, ['K']);
-    assert.ok(web.asked[0].startsWith('https://cbb.tools/attest/'));
+    assert.ok(web.asked[0].url.startsWith('https://cbb.tools/attest/'));
     // Within the day: not fetched again.
     assert.strictEqual(await m.attestPending(), 2);
     assert.strictEqual(web.asked.length, 2);
