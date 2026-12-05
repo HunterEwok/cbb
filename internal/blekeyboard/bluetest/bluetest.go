@@ -237,6 +237,16 @@ func (d device) GetAll(iface string) (map[string]dbus.Variant, *dbus.Error) {
 	return maps.Clone(props), nil
 }
 
+func (d device) Get(iface, name string) (dbus.Variant, *dbus.Error) {
+	d.f.mu.Lock()
+	defer d.f.mu.Unlock()
+	v, ok := d.f.devices[d.path][name]
+	if !ok || iface != deviceIface {
+		return dbus.Variant{}, dbus.MakeFailedError(errors.New("no such property"))
+	}
+	return v, nil
+}
+
 func (d device) Set(iface, name string, v dbus.Variant) *dbus.Error {
 	d.f.mu.Lock()
 	defer d.f.mu.Unlock()
