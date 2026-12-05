@@ -1191,3 +1191,22 @@ fn the_requests_answers_become_the_apis_results() {
     assert_eq!(answer(Op::NetworkHome(Default::default()), json!({})), R::Done(api::Done {}));
     std::fs::remove_dir_all(&base).unwrap();
 }
+
+/// cbb global hub allow (docs/reference/cli.md): read anywhere, set only
+/// in a group, on or off and nothing else; off by default.
+#[test]
+fn hub_allow_is_read_anywhere_and_set_in_a_group() {
+    let base = std::env::temp_dir().join(format!("cbb-svc-huballow-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    std::fs::create_dir_all(&base).unwrap();
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
+    let svc = Service::new(&config(&base, Vec::new()), log, false);
+    let ask =
+        |name: &str| svc.set_hub_allow(&Header { op: "hub_allow".into(), name: name.into(), ..Default::default() });
+    let m = ask("").unwrap();
+    assert!(!m.header.status.unwrap().hub_allow, "off by default");
+    assert!(ask("on").unwrap_err().to_string().contains("no group"));
+    assert!(ask("maybe").unwrap_err().to_string().contains("on or off"));
+    assert!(!crate::huballow::on(&base), "nothing was set");
+    std::fs::remove_dir_all(&base).unwrap();
+}
