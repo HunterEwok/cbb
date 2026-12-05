@@ -684,3 +684,127 @@ fn a_quick_action_runs_in_the_session_of_an_agent() {
     }
     std::fs::remove_dir_all(&base).unwrap();
 }
+
+/// A remote paste goes to the paste targets here, a desktop session first,
+/// then tmux, then a console where its user allowed consoles, until one
+/// pastes it; the words of a refusal are those of docs/reference/errors.md,
+/// "Refused commands".
+#[cfg(unix)]
+#[test]
+fn a_remote_paste_goes_to_the_targets_in_their_order() {
+    use cbb_core::wire::why;
+    use std::sync::mpsc::{Receiver, sync_channel};
+    let base = std::env::temp_dir().join(format!("cbb-svc-inject-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    std::fs::create_dir_all(&base).unwrap();
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
+    let svc = Service::new(&config(&base, Vec::new()), log, false);
+    let target = |name: &str, uid: Option<peer::Who>, size: usize| {
+        let (tx, rx) = sync_channel(size);
+        let id = svc.next_watcher.fetch_add(1, Ordering::SeqCst);
+        svc.watchers.lock().unwrap().push(Watcher {
+            id,
+            target: name.into(),
+            board: false,
+            uid,
+            act: false,
+            images: false,
+            files: false,
+            html: false,
+            tx,
+        });
+        rx
+    };
+    // A target that answers every paste with status and reason, and keeps
+    // what it was handed; reason None hangs up without an answer.
+    let answers = |rx: Receiver<ToWatcher>, status: &'static str, reason: Option<&'static str>| {
+        std::thread::spawn(move || {
+            let mut got = Vec::new();
+            while let Ok(ToWatcher::Inject(i)) = rx.recv() {
+                got.push((i.text, i.method, i.enter, i.kind, i.name, !i.keys.is_empty()));
+                if let Some(r) = reason {
+                    let _ = i.done.send((status.into(), r.into()));
+                }
+            }
+            got
+        })
+    };
+    let clear = || svc.watchers.lock().unwrap().clear();
+    let on = remotepaste::Settings { on: true, ..Default::default() };
+    let body = crate::records::Command {
+        id: "c1".into(),
+        mode: "paste".into(),
+        paste_kind: "text".into(),
+        ..Default::default()
+    };
+    let paste = |text: &str, set| {
+        let r = svc.inject(&body, text, set, "phone");
+        (r.status, r.why, r.reason)
+    };
+
+    // Nothing here pastes; a console its user did not allow is no target.
+    let (status, word, _) = paste("hi", on);
+    assert_eq!(
+        (status.as_str(), word.as_str()),
+        ("refused", if cfg!(target_os = "macos") { why::APP_CLOSED } else { why::NO_TARGET })
+    );
+    let _console = target(CONSOLE, Some(0), 1);
+    assert_eq!(paste("hi", on).1, why::CONSOLE_OFF);
+    clear();
+
+    // A text of control characters only, or with a line break where Enter
+    // is not allowed, is refused before any target hears of it.
+    let t = answers(target(TMUX, Some(0), 1), "done", Some(""));
+    assert!(paste("", on).2.contains("only control characters"));
+    let (status, word, _) = paste("ls\nrm", on);
+    assert_eq!((status.as_str(), word.as_str()), ("refused", why::ENTER_OFF));
+    clear();
+    assert!(t.join().unwrap().is_empty());
+
+    // A target whose user is at no screen takes nothing.
+    let _away = target(TMUX, None, 1);
+    let (_, word, reason) = paste("hi", on);
+    assert_eq!(word, why::LOCKED);
+    assert!(reason.contains("not at the screen"), "{reason}");
+    clear();
+
+    // A locked desktop session refuses; tmux, the next in order, pastes.
+    let tmux = answers(target(TMUX, Some(0), 1), "done", Some(""));
+    let desk = answers(target(DESKTOP, Some(0), 1), "refused", Some("the session is locked"));
+    // Only a refusal carries its word to the sender (on_live/orders.rs,
+    // outcome), so a done is its status alone.
+    assert_eq!(paste("hi", on).0, "done");
+    clear();
+    assert_eq!(desk.join().unwrap(), [("hi".into(), "paste".into(), false, "text".into(), "phone".into(), true)]);
+    assert_eq!(tmux.join().unwrap(), [("hi".into(), "paste".into(), false, "text".into(), "phone".into(), false)]);
+    assert!(svc.grants.lock().unwrap().is_empty(), "a grant ends with the session's answer");
+
+    // Only locked sessions: the sender hears it is locked.
+    let desk = answers(target(DESKTOP, Some(0), 1), "refused", Some("the session is locked"));
+    let (status, word, reason) = paste("hi", on);
+    assert_eq!((status.as_str(), word.as_str(), reason.as_str()), ("refused", why::LOCKED, "the session is locked"));
+    clear();
+    desk.join().unwrap();
+
+    // A target that hangs up failed; one that cannot take more is busy.
+    let gone = answers(target(TMUX, Some(0), 1), "", None);
+    let (status, word, reason) = paste("hi", on);
+    assert_eq!((status.as_str(), word.as_str()), ("failed", ""));
+    assert!(reason.contains("closed"), "{reason}");
+    clear();
+    gone.join().unwrap();
+    let _full = target(TMUX, Some(0), 0);
+    let (status, word, reason) = paste("hi", on);
+    assert_eq!((status.as_str(), word.as_str()), ("refused", why::BUSY));
+    assert!(reason.contains("busy"), "{reason}");
+    clear();
+
+    // With consoles allowed, a console pastes, and Enter lets a line break
+    // through.
+    let console = answers(target(CONSOLE, Some(0), 1), "done", Some(""));
+    let set = remotepaste::Settings { console: true, enter: true, ..on };
+    assert_eq!(paste("ls\nrm", set).0, "done");
+    clear();
+    assert_eq!(console.join().unwrap().len(), 1);
+    std::fs::remove_dir_all(&base).unwrap();
+}
