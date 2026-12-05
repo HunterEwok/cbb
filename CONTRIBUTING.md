@@ -340,7 +340,9 @@ phone in no group; outside mainland China DevEco offers only a watch emulator, w
 or the emulator, and on the computer under Node (`nodetest/run.sh`): TypeScript turns the
 model, core and common ArkTS into JavaScript, `nodetest/shim.cjs` plays Hypium, ArkUI's
 decorators and the kits, and the native module's `call` goes to the real core built for the
-computer. Beside them, `nodetest/watch.test.cjs` tests the watch's link to its phone, with a
+computer. The engine (`engineOpen`, `engineCall`) runs the core's fake engine through
+`core-call engine`, in the scenario a test puts in `globalThis.cbbScenario` (`no_group`,
+`member` or `root`), with device keys kept in memory. Beside them, `nodetest/watch.test.cjs` tests the watch's link to its phone, with a
 fake Wear Engine and admin key, and `nodetest/wear.test.cjs` the pieces below it (Wear Engine's
 P2P link, the HUKS admin key, the watch's messages and errors) with stand-in kits, which a test
 puts in `globalThis.cbbKits` for `shim.cjs`. CI runs them in its `Aurora and HarmonyOS apps' code on the computer` job.

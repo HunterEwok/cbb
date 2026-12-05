@@ -7,16 +7,28 @@
 // @kit.ArkTS's util, which Node's own Buffer and TextEncoder play;
 // protobuf.js for its OpenHarmony port (@ohos/protobufjs); and
 // libcbb_napi.so's abi and call, which go to the real core through
-// core-call (CBB_CORE_CALL). Anything else of the native module throws. A
-// test puts its own stand-in for a kit in globalThis.cbbKits.
+// core-call (CBB_CORE_CALL), its engine, which runs the core's fake engine
+// there, and its keys, made in memory. Anything else of the native module
+// throws. A test puts its own stand-in for a kit in globalThis.cbbKits.
 'use strict';
 const assert = require('node:assert');
-const { execFileSync } = require('node:child_process');
+const { execFileSync, spawn } = require('node:child_process');
+const crypto = require('node:crypto');
+const path = require('node:path');
 const Module = require('node:module');
 const test = require('node:test');
 
 globalThis.Trace = () => {};
 globalThis.ObservedV2 = (c) => c;
+// ArkUI's AppStorage, the app's values by name.
+const stored = new Map();
+globalThis.AppStorage = {
+  get: (k) => stored.get(k),
+  set: (k, v) => { stored.set(k, v); return true; },
+  setOrCreate: (k, v) => { stored.set(k, v); },
+  has: (k) => stored.has(k),
+  delete: (k) => stored.delete(k),
+};
 
 function nothing() {
   const p = new Proxy(function () {}, {
@@ -37,9 +49,92 @@ const util = {
 };
 
 const core = process.env.CBB_CORE_CALL;
+
+// The phone's keys in HUKS: a P-256 key for each of member and admin, made
+// once, and the folder's key.
+const keys = new Map();
+function keyOf(which) {
+  if (!keys.has(which)) {
+    const k = crypto.createECDH('prime256v1');
+    k.generateKeys();
+    keys.set(which, k);
+  }
+  return keys.get(which);
+}
+const ok = (o) => Promise.resolve(JSON.stringify({ ok: o }));
+
+// The app API's engine: core-call engine (CBB_CORE_CALL), one process for
+// each engine, on the fake engine of the scenario globalThis.cbbScenario
+// (member unless a test names another), as the phone runs the real one.
+function engineOpen(config, _deviceKey, _groupKey, onEvent, onLog) {
+  const { cbb } = require(path.join(process.env.CBB_TEST_OUT, 'entry/src/main/ets/api/cbb.js'));
+  const cfg = cbb.api.v1.EngineConfig.decode(new Uint8Array(config));
+  cfg.fake = { scenario: globalThis.cbbScenario || 'member', stepMs: 0 };
+  const child = spawn(core, ['engine'], { stdio: ['pipe', 'pipe', 'inherit'] });
+  const e = { child, seq: 0, waiting: new Map(), closed: new Promise((r) => child.on('exit', r)) };
+  let buf = Buffer.alloc(0);
+  let opened;
+  const done = new Promise((r) => { opened = r; });
+  child.stdout.on('data', (d) => {
+    buf = Buffer.concat([buf, d]);
+    while (buf.length >= 9 && buf.length >= 9 + buf.readUInt32LE(5)) {
+      const [type, seq, len] = [String.fromCharCode(buf[0]), buf.readUInt32LE(1), buf.readUInt32LE(5)];
+      const body = buf.subarray(9, 9 + len);
+      buf = buf.subarray(9 + len);
+      const ab = () => body.buffer.slice(body.byteOffset, body.byteOffset + body.length);
+      if (type === 'O') {
+        const answer = body.subarray(1);
+        opened({ handle: body[0] === 1 ? e : null, answer: answer.buffer.slice(answer.byteOffset, answer.byteOffset + answer.length) });
+      } else if (type === 'A') {
+        const w = e.waiting.get(seq);
+        e.waiting.delete(seq);
+        if (w) w(ab());
+      } else if (type === 'E') {
+        onEvent(ab());
+      } else if (type === 'L') {
+        onLog(body.toString('utf8'));
+      }
+    }
+  });
+  send(e, 0, cbb.api.v1.EngineConfig.encode(cfg).finish());
+  return done;
+}
+
+function send(e, seq, bytes) {
+  const head = Buffer.alloc(8);
+  head.writeUInt32LE(seq, 0);
+  head.writeUInt32LE(bytes.length, 4);
+  e.child.stdin.write(Buffer.concat([head, Buffer.from(bytes)]));
+}
+
+function engineCall(e, request) {
+  e.seq++;
+  const seq = e.seq;
+  return new Promise((resolve) => {
+    e.waiting.set(seq, resolve);
+    send(e, seq, new Uint8Array(request));
+  });
+}
+
+async function engineClose(e) {
+  send(e, 0, new Uint8Array(0));
+  e.child.stdin.end();
+  await e.closed;
+}
+
 const napi = new Proxy({
   abi: () => Number(execFileSync(core, ['abi'], { encoding: 'utf8' })),
   call: (request) => execFileSync(core, { input: request, encoding: 'utf8' }),
+  setAuth: () => {},
+  setCard: () => {},
+  keyEnsure: (which) => ok({ public: keyOf(which).getPublicKey().toString('base64'), created: true }),
+  keyForget: () => { keys.clear(); return ok({}); },
+  keyDrop: (which) => { keys.delete(which); return ok({}); },
+  folderKey: () => ok({ key: Buffer.alloc(32, 7).toString('base64') }),
+  engineOpen,
+  engineCall,
+  engineKeys: () => {},
+  engineClose,
 }, {
   get: (t, k) => {
     if (k in t) return t[k];
@@ -60,6 +155,12 @@ const hypium = {
   }),
 };
 
+// protobuf.js as on the phone, where no Long is there: 64-bit numbers read
+// as numbers.
+const protobuf = require('protobufjs/minimal');
+protobuf.util.Long = undefined;
+protobuf.configure();
+
 const load = Module._load;
 Module._load = function (request, ...rest) {
   // A test's own stand-in for a kit, set before the code that imports it loads.
@@ -68,7 +169,7 @@ Module._load = function (request, ...rest) {
   if (request === 'BuildProfile') return { __esModule: true, default: { DEBUG: true } };
   if (request === 'libcbb_napi.so') return napi;
   if (request === '@kit.ArkTS') return { util };
-  if (request === '@ohos/protobufjs') return { __esModule: true, default: require('protobufjs/minimal') };
+  if (request === '@ohos/protobufjs') return { __esModule: true, default: protobuf };
   if (request.startsWith('@kit.') || request.startsWith('@ohos.')) return new Proxy({}, { get: (_, k) => (k === '__esModule' ? false : nothing()) });
   return load.call(this, request, ...rest);
 };
