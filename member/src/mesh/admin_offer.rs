@@ -122,7 +122,7 @@ impl Mesh {
 
     /// On the group's root: keeps point, the new key a watch of the group
     /// made in its Secure Enclave after the root took its admin key back,
-    /// as the watch's offer, which "Make admin" names then (D-143). The
+    /// as the watch's offer, which "Make admin" names then (D-144). The
     /// watch has no connection of its own: its phone, the root that added
     /// it, hands the key over the same link as when it added the watch.
     pub fn keep_watch_key(&self, device: &DeviceId, point: &[u8]) -> Result<()> {

@@ -92,7 +92,7 @@ struct WatchState: Codable, Equatable {
     static let admittedKey = "admitted"
     /// The root phone's ask, with the watch's device ID, that a watch whose
     /// admin key the root took back make a new one under the same ID
-    /// (D-143); the watch answers as to certifyKey, and refuses an ID that
+    /// (D-144); the watch answers as to certifyKey, and refuses an ID that
     /// is not its own.
     static let renewKey = "renew"
     /// Why a watch makes no key: no passcode or no wrist detection, or no

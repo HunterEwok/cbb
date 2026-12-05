@@ -64,7 +64,7 @@ public class DevicesAddWatch(
   /**
    * A watch already in the group whose admin key the root took back: its
    * device ID. The key becomes that watch's new offer, which "Make admin"
-   * names, and the watch keeps its place (D-143).
+   * names, and the watch keeps its place (D-144).
    */
   @field:WireField(
     tag = 4,

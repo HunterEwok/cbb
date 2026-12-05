@@ -1492,7 +1492,7 @@ that did not admit it. A watch has no connection of its own: when the root makes
 that offers no key an admin, the root's phone, which added it, asks it over their link for a
 new key in its Secure Enclave under its device ID, and keeps that key as the watch's offer
 with the same checks (`Mesh::keep_watch_key`; the API's `devices.add_watch` with `watch`;
-D-143); nothing is signed for it.
+D-144); nothing is signed for it.
 
 #### A removed device
 

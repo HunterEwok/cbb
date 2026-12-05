@@ -55,7 +55,7 @@ enum WatchKey {
     }
 
     /// Makes a new key for the root to take in place of the admin key it
-    /// took back, under the watch's own device ID in the group (D-143); the
+    /// took back, under the watch's own device ID in the group (D-144); the
     /// old key stays until the root's answer. Refuses another device's ID.
     static func renew(device: String, name: String) throws -> WatchState.KeyRequest {
         guard let a = admission, a.device == device else { throw Failure.noKey }

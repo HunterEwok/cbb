@@ -241,7 +241,7 @@ typedef struct _cbb_api_v1_DevicesAddWatch {
     char *os;
     /* A watch already in the group whose admin key the root took back: its
  device ID. The key becomes that watch's new offer, which "Make admin"
- names, and the watch keeps its place (D-143). */
+ names, and the watch keeps its place (D-144). */
     pb_bytes_array_t *watch;
 } cbb_api_v1_DevicesAddWatch;
 

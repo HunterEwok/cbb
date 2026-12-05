@@ -720,7 +720,7 @@ public nonisolated struct Cbb_Api_V1_DevicesAddWatch: Sendable {
 
   /// A watch already in the group whose admin key the root took back: its
   /// device ID. The key becomes that watch's new offer, which "Make admin"
-  /// names, and the watch keeps its place (D-143).
+  /// names, and the watch keeps its place (D-144).
   public var watch: Data = Data()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()

@@ -554,7 +554,7 @@ final class LiveGroup: GroupController {
             c.admin = d.admin
             c.isRoot = d.root
             c.offersAdmin = d.offersAdmin
-            // A watch makes a new admin key when the root asks (D-143).
+            // A watch makes a new admin key when the root asks (D-144).
             c.canMakeAdmin = root && !me && !d.admin && (d.offersAdmin || d.kind == .watch)
             c.may = Set(d.actions)
             c.hub = d.relay
@@ -1456,7 +1456,7 @@ final class LiveGroup: GroupController {
     }
 
     /// Takes a watch's new key, after the root took its admin key back, as
-    /// its offer (D-143): nothing is signed, so no Face ID.
+    /// its offer (D-144): nothing is signed, so no Face ID.
     func renewWatch(_ request: WatchState.KeyRequest) async throws {
         guard isRoot else { throw Failure.notRoot }
         guard let watch = Data(hex: request.device) else { throw Engine.Mismatch("watch device ID") }

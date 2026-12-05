@@ -215,7 +215,7 @@ pub fn actions(list: &mut [Device]) {
                 out.push("take_admin");
             } else if (d.offers_admin || d.role == "watch") && !d.frozen && !rootless {
                 // A watch with no offer makes a new key when the root's
-                // phone asks it, as the root makes it an admin (D-143).
+                // phone asks it, as the root makes it an admin (D-144).
                 out.push("make_admin");
             }
         }

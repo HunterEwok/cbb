@@ -991,7 +991,7 @@ impl Phone {
                 "add_watch" => return self.add_watch(&a, key, now),
                 // On the root: a watch's new key after the root took its
                 // admin key back, kept as its offer; nothing is signed, so
-                // no key need be unlocked (D-143).
+                // no key need be unlocked (D-144).
                 "watch_key" => {
                     let point = watch_point(&a.key)?;
                     let st = mesh.state();
@@ -1964,7 +1964,7 @@ mod tests {
         assert_eq!((&g["ttl_ms"], &g["secret_ttl_ms"]), (&json!(120_000), &json!(30_000)));
 
         // A watch whose admin key the root took back gets a new one taken
-        // as its offer, keeping its place, and is an admin again (D-143).
+        // as its offer, keeping its place, and is an admin again (D-144).
         let spki = |k: &dyn ExternalKey| {
             // A P-256 key's SubjectPublicKeyInfo, before its point.
             let mut d = vec![

@@ -620,7 +620,7 @@ watch's device key and, once the root makes the watch an admin from its card in 
 device's (**Make it an admin**), its admin key. After the root took its rights back, **Make it
 an admin** first asks the watch, whose app must be open, for a new key under its device ID
 (`WatchState.renewKey`, `WatchKey.renew`), which the phone hands the engine as the watch's offer
-(`devices.add_watch` with `watch`, D-143). When the phone leaves its group or joins a
+(`devices.add_watch` with `watch`, D-144). When the phone leaves its group or joins a
 different group, `WatchModel` deletes the watch's key.
 
 ## Wear OS

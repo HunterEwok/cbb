@@ -654,7 +654,7 @@ impl V06 {
                 why: convert::whys(s.op("why", json!({}), Kind::Failed)?.at("why")),
             }),
             // A watch's new key, after the root took its admin key back,
-            // is kept as its offer: nothing is signed (D-143).
+            // is kept as its offer: nothing is signed (D-144).
             Op::DevicesAddWatch(w) if !w.watch.is_empty() => {
                 let a =
                     s.manage_unsigned("watch_key", json!({ "key": b64::encode(&w.key), "device": hex(&w.watch) }))?;

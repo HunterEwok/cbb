@@ -66,7 +66,7 @@ protocol GroupController: AnyObject {
     /// role watch; only the root phone does. Returns what the watch keeps.
     func addWatch(_ request: WatchState.KeyRequest) async throws -> WatchState.Admission
     /// Takes the new key of a watch whose admin key the root took back as
-    /// its offer, so that "Make admin" works again (D-143); only the root.
+    /// its offer, so that "Make admin" works again (D-144); only the root.
     func renewWatch(_ request: WatchState.KeyRequest) async throws
     /// The group's ID, hex; nil without a group.
     var groupID: String? { get }
@@ -1602,7 +1602,7 @@ final class AppModel: ObservableObject {
     func makeAdmin(_ id: String) async {
         do {
             // A watch whose admin key the root took back makes a new one
-            // first, which the root keeps as its offer (D-143).
+            // first, which the root keeps as its offer (D-144).
             if let d = group.devices.first(where: { $0.id == id }), d.role == "watch", !d.offersAdmin {
                 let request = try await WatchLink.shared.keyRequest(renew: id)
                 try await group.renewWatch(request)

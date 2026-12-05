@@ -63,7 +63,7 @@ final class WatchLink: NSObject {
 
     /// Asks the watch, whose app must be open, to make a new key: for the
     /// group, or with renew, its device ID, in place of the admin key the
-    /// root took back (D-143).
+    /// root took back (D-144).
     func keyRequest(renew: String? = nil) async throws -> WatchState.KeyRequest {
         let reply = try await send(renew.map { [WatchState.renewKey: $0] } ?? [WatchState.certifyKey: true])
         if let d = reply[WatchState.requestKey] as? Data { return try JSONDecoder().decode(WatchState.KeyRequest.self, from: d) }
