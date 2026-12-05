@@ -158,3 +158,22 @@ impl Peripherals {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The quick action keyboard-layout on a computer that is no
+    /// Bluetooth keyboard: refused, saying how to make it one.
+    #[test]
+    fn the_next_layout_needs_the_keyboard_on() {
+        let dir = std::env::temp_dir().join(format!("cbb-peripheral-layout-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let p = Peripherals::new(&dir, "cbb-test");
+        match p.next_layout() {
+            Err(crate::actions::Failure::Refused(why)) => assert!(why.contains("sudo cbb keyboard on"), "{why}"),
+            other => panic!("{:?}", other.is_ok()),
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+}

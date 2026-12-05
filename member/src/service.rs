@@ -2500,4 +2500,16 @@ mod tests {
         assert!(!err.contains(&dir.display().to_string()), "{err}");
         let _ = std::fs::remove_dir_all(&dir);
     }
+
+    /// A helper's answer to a paste, as the full member reads it: done
+    /// without an error, refused or failed with its reason and detail.
+    #[test]
+    fn an_injected_answer_says_how_the_paste_went() {
+        use super::{Header, injected};
+        assert_eq!(injected(&Header::default()), ("done".into(), String::new()));
+        let h = Header { error: "locked".into(), refused: true, ..Default::default() };
+        assert_eq!(injected(&h), ("refused".into(), "locked".into()));
+        let h = Header { error: "tmux".into(), detail: "no server".into(), ..Default::default() };
+        assert_eq!(injected(&h), ("failed".into(), "tmux: no server".into()));
+    }
 }

@@ -590,4 +590,15 @@ mod tests {
         );
         std::fs::remove_dir_all(&dir).unwrap();
     }
+
+    /// cbb pair's usage names each way docs/reference/cli.md gives it.
+    #[test]
+    fn pair_usage_names_each_way() {
+        let u = pair_usage();
+        for want in
+            ["cbb pair [-admin] [-app FILE]", "cbb pair -code [address:port]", "cbb pair -invite FILE [-app FILE]"]
+        {
+            assert!(u.contains(want), "{want}: {u}");
+        }
+    }
 }
