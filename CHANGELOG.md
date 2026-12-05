@@ -178,6 +178,8 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- iPad: one press of an arrow key moves the chosen device by one, also while the app is busy;
+  a held key no longer moves it again.
 - **Admit it as an admin** on the Mac did nothing: the main device now makes the device that
   joins an admin at once, where the group's key level allows it, and the iPhone, the main
   device, has the same switch; the phone's engine no longer answers that it cannot.
