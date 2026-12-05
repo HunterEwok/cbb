@@ -190,6 +190,14 @@ reads it with `describe_signed` and returns its ECDSA P-256 signature in DER, or
 core checks the signature against `public` before it uses it (D-140). The apps of the API do the
 same with the process `watch_sign` ([api](api.md)).
 
+`cbb_member_set_web(web)` (feature `tunnel`, `ffi/src/web.rs`) puts the app's web under every
+way over VLESS that starts after it, for an app that may not open connections itself: an Apple
+Watch on its own network (D-146). `cbb_web` holds four callbacks with the app's `ctx`: `upload`
+POSTs a body to a URL with a `Referer` and returns the HTTP status; `open` starts the
+download's GET and returns a handle and its status; `read` hands on what came of the body,
+waiting a little; `close` ends it. The member builds the URL (the site's name on the offer's
+port, XHTTP's path) and Xray's padded `Referer`; `NULL` puts cbb's own TLS back.
+
 #### Creating a group (`cbb_group_new`)
 
 `cbb_group_new(request, len, sign, ctx, answer_len)` (`ffi/src/found.rs`, feature `join` +

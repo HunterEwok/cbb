@@ -57,11 +57,10 @@ const MAX_BACKOFF: Duration = Duration::from_secs(30);
 
 type Tls = StreamOwned<ClientConnection, TcpStream>;
 
-/// What the threads share: the link, the TLS and where answers go.
+/// What the threads share: the link, the web under it and where answers go.
 struct Ctx {
     link: Link,
-    endpoint: SocketAddr,
-    tls: Arc<ClientConfig>,
+    web: Arc<dyn Web>,
     /// VLESS's request header, which the first upload of a session carries.
     header: Vec<u8>,
     out: Out,
@@ -96,18 +95,14 @@ impl Client {
     /// sent until the tunnel sends its first packet.
     pub fn start(offer: &Value, log: Arc<dyn Fn(&str) + Send + Sync>) -> Result<Client> {
         let link = Link::from_offer(offer)?;
-        let endpoint: SocketAddr = link
-            .endpoint
-            .parse()
-            .map_err(|_| Error::msg(cbb_core::en!("{} is not an address", format!("{:?}", link.endpoint))))?;
-        let tls = Arc::new(tls_config()?);
+        let web = web_for(&link)?;
         let udp = UdpSocket::bind("127.0.0.1:0")
             .context(cbb_core::en!("cannot open the local port of the way over VLESS"))?;
         udp.set_read_timeout(Some(POLL)).context(cbb_core::en!("cannot open the local port of the way over VLESS"))?;
         let addr = udp.local_addr().context(cbb_core::en!("cannot open the local port of the way over VLESS"))?;
         let header = cv::request_header(&link.id);
         let out = Out::Udp { udp, peer: Mutex::new(None) };
-        let ctx = Arc::new(Ctx { link, endpoint, tls, header, out, stop: Arc::new(AtomicBool::new(false)), log });
+        let ctx = Arc::new(Ctx { link, web, header, out, stop: Arc::new(AtomicBool::new(false)), log });
         let thread = {
             let ctx = ctx.clone();
             std::thread::spawn(move || upload(&ctx))
@@ -150,11 +145,7 @@ impl Stream {
         let mut link = link.clone();
         link.path = cv::registration_path(&link.path).to_string();
         link.id = cv::REGISTRATION_ID;
-        let endpoint: SocketAddr = link
-            .endpoint
-            .parse()
-            .map_err(|_| Error::msg(cbb_core::en!("{} is not an address", format!("{:?}", link.endpoint))))?;
-        let tls = Arc::new(tls_config()?);
+        let web = web_for(&link)?;
         let what = "cannot open the local port of the stream over VLESS";
         let ln = std::net::TcpListener::bind("127.0.0.1:0").context(what)?;
         ln.set_nonblocking(true).context(what)?;
@@ -187,7 +178,7 @@ impl Stream {
                 }
                 let Ok(reader) = tcp.try_clone() else { return };
                 let header = cv::stream_header(&link.id, cv::REGISTRATION_PORT);
-                let ctx = Arc::new(Ctx { link, endpoint, tls, header, out: Out::Stream(tcp), stop, log });
+                let ctx = Arc::new(Ctx { link, web, header, out: Out::Stream(tcp), stop, log });
                 carry(&ctx, &reader);
             })
         };
@@ -328,26 +319,221 @@ fn timed_out(e: &io::Error) -> bool {
     matches!(e.kind(), io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut)
 }
 
-/// A TLS connection to the web server, its handshake done.
-fn connect(ctx: &Ctx) -> Result<Tls> {
-    let what = || format!("cannot reach the forwarder's site at {}", ctx.endpoint);
-    let tcp = TcpStream::connect_timeout(&ctx.endpoint, TIMEOUT).context(what())?;
-    let _ = tcp.set_nodelay(true);
-    tcp.set_read_timeout(Some(TIMEOUT)).context(what())?;
-    tcp.set_write_timeout(Some(TIMEOUT)).context(what())?;
-    let name = ServerName::try_from(ctx.link.server_name.clone())
-        .map_err(|_| Error::msg(cbb_core::en!("{} is not a server name", format!("{:?}", ctx.link.server_name))))?;
-    let conn = ClientConnection::new(ctx.tls.clone(), name).context(what())?;
-    let mut tls = StreamOwned::new(conn, tcp);
-    while tls.conn.is_handshaking() {
-        tls.conn.complete_io(&mut tls.sock).context(cbb_core::en!("the TLS with {} fails", ctx.link.server_name))?;
+/// One request of XHTTP's `packet-up` mode, for whatever web carries it.
+pub struct WebRequest<'a> {
+    /// The link's site and path (`cv::target`, `cv::referer`).
+    pub link: &'a Link,
+    /// `{path}/{session}` or `{path}/{session}/{seq}`.
+    pub target: String,
+    /// The `Referer`, with Xray's padding.
+    pub referer: String,
+    /// The upload's body; empty for the download.
+    pub body: Vec<u8>,
+    /// The upload's number; None for the download.
+    pub seq: Option<u64>,
+}
+
+/// The web under the way over VLESS: how XHTTP's requests reach the
+/// forwarder's site. cbb's own is TLS on a TCP connection (`Native`); an
+/// Apple Watch, whose apps may not open connections to the internet, gives
+/// its URLSession instead (`set_web`, the API's watch network, D-146).
+pub trait Web: Send + Sync {
+    /// A session's uploads, in order.
+    fn uploads(&self) -> Box<dyn Uploads>;
+    /// Starts a session's download; `stop` says when to give up waiting.
+    fn download(&self, req: &WebRequest<'_>, stop: &AtomicBool) -> Result<Box<dyn Download>>;
+}
+
+/// A session's uploads, one after another.
+pub trait Uploads: Send {
+    /// Sends one upload and waits for its answer's status.
+    fn send(&mut self, req: &WebRequest<'_>, stop: &AtomicBool) -> Result<u16>;
+}
+
+/// A session's download, as its body comes.
+pub trait Download: Send {
+    /// What came of the body since the last call: Some bytes, None when
+    /// nothing came for a while (about POLL); an error once the download
+    /// ends or fails.
+    fn next(&mut self) -> Result<Option<Vec<u8>>>;
+}
+
+/// The web an Apple Watch's app gives the member, while it has one.
+static HOST_WEB: Mutex<Option<Arc<dyn Web>>> = Mutex::new(None);
+
+/// Puts the host's web under every way over VLESS that starts from now on,
+/// or cbb's own again (None).
+pub fn set_web(web: Option<Arc<dyn Web>>) {
+    *HOST_WEB.lock().unwrap_or_else(|e| e.into_inner()) = web;
+}
+
+/// The web for a way to the link's site: the host's, or TLS on TCP to the
+/// link's address.
+fn web_for(link: &Link) -> Result<Arc<dyn Web>> {
+    if let Some(w) = HOST_WEB.lock().unwrap_or_else(|e| e.into_inner()).clone() {
+        return Ok(w);
     }
-    tls.sock.set_read_timeout(Some(POLL)).context(what())?;
-    Ok(tls)
+    let endpoint: SocketAddr = link
+        .endpoint
+        .parse()
+        .map_err(|_| Error::msg(cbb_core::en!("{} is not an address", format!("{:?}", link.endpoint))))?;
+    Ok(Arc::new(Native { endpoint, tls: Arc::new(tls_config()?) }))
+}
+
+/// cbb's own web: TLS 1.3 with HTTP/1.1 on a TCP connection to the site's
+/// address from the offer.
+struct Native {
+    endpoint: SocketAddr,
+    tls: Arc<ClientConfig>,
+}
+
+impl Native {
+    /// A TLS connection to the web server, its handshake done.
+    fn connect(&self, link: &Link) -> Result<Tls> {
+        let what = || format!("cannot reach the forwarder's site at {}", self.endpoint);
+        let tcp = TcpStream::connect_timeout(&self.endpoint, TIMEOUT).context(what())?;
+        let _ = tcp.set_nodelay(true);
+        tcp.set_read_timeout(Some(TIMEOUT)).context(what())?;
+        tcp.set_write_timeout(Some(TIMEOUT)).context(what())?;
+        let name = ServerName::try_from(link.server_name.clone())
+            .map_err(|_| Error::msg(cbb_core::en!("{} is not a server name", format!("{:?}", link.server_name))))?;
+        let conn = ClientConnection::new(self.tls.clone(), name).context(what())?;
+        let mut tls = StreamOwned::new(conn, tcp);
+        while tls.conn.is_handshaking() {
+            tls.conn.complete_io(&mut tls.sock).context(cbb_core::en!("the TLS with {} fails", link.server_name))?;
+        }
+        tls.sock.set_read_timeout(Some(POLL)).context(what())?;
+        Ok(tls)
+    }
+}
+
+impl Web for Native {
+    fn uploads(&self) -> Box<dyn Uploads> {
+        Box::new(NativeUploads { endpoint: self.endpoint, tls: self.tls.clone(), post: None, left: 0 })
+    }
+
+    fn download(&self, req: &WebRequest<'_>, stop: &AtomicBool) -> Result<Box<dyn Download>> {
+        let mut tls = self.connect(req.link)?;
+        let head = request_head(req);
+        tls.write_all(head.as_bytes())
+            .and_then(|_| tls.flush())
+            .context(cbb_core::en!("cannot ask the forwarder's site for the download"))?;
+        let mut buf = Vec::new();
+        let head = read_head(stop, &mut tls, &mut buf, Some(Instant::now() + TIMEOUT))?;
+        if head.status != 200 {
+            return Err(Error::msg(cbb_core::en!("the forwarder's site answers the download with {}", head.status)));
+        }
+        let left = match head.body {
+            Body::Length(n) => n,
+            _ => u64::MAX,
+        };
+        Ok(Box::new(NativeDownload { tls, body: head.body, chunked: Chunked::default(), left, data: buf, done: false }))
+    }
+}
+
+/// The HTTP/1.1 head of a request, as `cv::request` writes it, with the
+/// request's own `Referer`.
+fn request_head(req: &WebRequest<'_>) -> String {
+    let (target, referer, host) = (&req.target, &req.referer, &req.link.server_name);
+    match req.seq {
+        Some(_) => format!(
+            "POST {target} HTTP/1.1\r\nHost: {host}\r\nReferer: {referer}\r\nContent-Length: {}\r\nContent-Type: application/octet-stream\r\nConnection: keep-alive\r\n\r\n",
+            req.body.len()
+        ),
+        None => format!(
+            "GET {target} HTTP/1.1\r\nHost: {host}\r\nReferer: {referer}\r\nAccept: */*\r\nConnection: keep-alive\r\n\r\n"
+        ),
+    }
+}
+
+/// A session's uploads on one connection at a time.
+struct NativeUploads {
+    endpoint: SocketAddr,
+    tls: Arc<ClientConfig>,
+    post: Option<Tls>,
+    /// The requests the connection still takes before a new one, as Xray's
+    /// client drops its connections after a few hundred.
+    left: u32,
+}
+
+impl Uploads for NativeUploads {
+    fn send(&mut self, req: &WebRequest<'_>, stop: &AtomicBool) -> Result<u16> {
+        if self.post.is_none() || self.left == 0 {
+            let native = Native { endpoint: self.endpoint, tls: self.tls.clone() };
+            self.post = Some(native.connect(req.link)?);
+            self.left = between(600, 900);
+        }
+        let tls = self.post.as_mut().expect("connected");
+        let head = request_head(req);
+        let sent = tls.write_all(head.as_bytes()).and_then(|_| tls.write_all(&req.body)).and_then(|_| tls.flush());
+        if let Err(e) = sent {
+            self.post = None;
+            return Err(Error::with(cbb_core::en!("cannot upload to the forwarder's site"), e));
+        }
+        let head = match read_answer(stop, tls) {
+            Ok(h) => h,
+            Err(e) => {
+                self.post = None;
+                return Err(e);
+            }
+        };
+        if head.status != 200 || head.close {
+            self.post = None;
+        }
+        self.left = self.left.saturating_sub(1);
+        Ok(head.status)
+    }
+}
+
+/// A download on its own connection, its body as HTTP/1.1 frames it.
+struct NativeDownload {
+    tls: Tls,
+    body: Body,
+    chunked: Chunked,
+    /// What a body of known length still holds.
+    left: u64,
+    /// What came and is not read yet.
+    data: Vec<u8>,
+    /// The body ended.
+    done: bool,
+}
+
+impl Download for NativeDownload {
+    fn next(&mut self) -> Result<Option<Vec<u8>>> {
+        if self.done {
+            return Err(Error::msg(cbb_core::en!("the forwarder ended the download")));
+        }
+        if self.data.is_empty() {
+            let mut chunk = [0u8; 16 << 10];
+            match self.tls.read(&mut chunk) {
+                Ok(0) => return Err(Error::msg(cbb_core::en!("the forwarder ended the download"))),
+                Ok(n) => self.data.extend_from_slice(&chunk[..n]),
+                Err(e) if timed_out(&e) => return Ok(None),
+                Err(e) => return Err(Error::with(cbb_core::en!("the download from the forwarder's site fails"), e)),
+            }
+        }
+        let body = match self.body {
+            Body::Chunked => {
+                let mut out = Vec::new();
+                self.chunked.push(&self.data, &mut out)?;
+                self.done = self.chunked.done();
+                out
+            }
+            Body::Length(_) => {
+                let n = (self.data.len() as u64).min(self.left) as usize;
+                self.left -= n as u64;
+                self.done = self.left == 0;
+                self.data[..n].to_vec()
+            }
+            Body::Close => std::mem::take(&mut self.data),
+        };
+        self.data.clear();
+        Ok(Some(body))
+    }
 }
 
 /// Reads an answer's head, leaving in buf what came after it.
-fn read_head(ctx: &Ctx, tls: &mut Tls, buf: &mut Vec<u8>, deadline: Option<Instant>) -> Result<cv::Head> {
+fn read_head(stop: &AtomicBool, tls: &mut Tls, buf: &mut Vec<u8>, deadline: Option<Instant>) -> Result<cv::Head> {
     let mut chunk = [0u8; 4096];
     loop {
         if let Some(h) = cv::parse_head(buf)? {
@@ -358,7 +544,7 @@ fn read_head(ctx: &Ctx, tls: &mut Tls, buf: &mut Vec<u8>, deadline: Option<Insta
             Ok(0) => return Err(Error::msg(cbb_core::en!("the forwarder's site closed the connection"))),
             Ok(n) => buf.extend_from_slice(&chunk[..n]),
             Err(e) if timed_out(&e) => {
-                if ctx.stop.load(Ordering::SeqCst) || deadline.is_some_and(|d| Instant::now() > d) {
+                if stop.load(Ordering::SeqCst) || deadline.is_some_and(|d| Instant::now() > d) {
                     return Err(Error::msg(cbb_core::en!("the forwarder's site does not answer")));
                 }
             }
@@ -368,10 +554,10 @@ fn read_head(ctx: &Ctx, tls: &mut Tls, buf: &mut Vec<u8>, deadline: Option<Insta
 }
 
 /// Reads an upload's answer to its end.
-fn read_answer(ctx: &Ctx, tls: &mut Tls) -> Result<cv::Head> {
+fn read_answer(stop: &AtomicBool, tls: &mut Tls) -> Result<cv::Head> {
     let deadline = Instant::now() + TIMEOUT;
     let mut data = Vec::new();
-    let head = read_head(ctx, tls, &mut data, Some(deadline))?;
+    let head = read_head(stop, tls, &mut data, Some(deadline))?;
     let mut chunked = Chunked::default();
     let mut body = Vec::new();
     let mut chunk = [0u8; 4096];
@@ -399,7 +585,7 @@ fn read_answer(ctx: &Ctx, tls: &mut Tls) -> Result<cv::Head> {
             Ok(0) => return Err(Error::msg(cbb_core::en!("the forwarder's site closed the connection"))),
             Ok(n) => data.extend_from_slice(&chunk[..n]),
             Err(e) if timed_out(&e) => {
-                if ctx.stop.load(Ordering::SeqCst) || Instant::now() > deadline {
+                if stop.load(Ordering::SeqCst) || Instant::now() > deadline {
                     return Err(Error::msg(cbb_core::en!("the forwarder's site does not answer")));
                 }
             }
@@ -409,14 +595,11 @@ fn read_answer(ctx: &Ctx, tls: &mut Tls) -> Result<cv::Head> {
 }
 
 /// One XHTTP session: its download in a thread of its own, its uploads in
-/// order on one connection.
+/// order.
 struct Session {
     id: String,
     seq: u64,
-    post: Option<Tls>,
-    /// The requests the upload connection still takes before a new one, as
-    /// Xray's client drops its connections after a few hundred.
-    left: u32,
+    uploads: Box<dyn Uploads>,
     ended: Arc<AtomicBool>,
     down: Option<JoinHandle<()>>,
 }
@@ -441,7 +624,7 @@ impl Session {
                 }
             })
         };
-        Session { id, seq: 0, post: None, left: 0, ended, down: Some(down) }
+        Session { id, seq: 0, uploads: ctx.web.uploads(), ended, down: Some(down) }
     }
 
     /// Sends what fits of the queue in one upload; the first carries VLESS's
@@ -475,32 +658,11 @@ impl Session {
             body.extend_from_slice(&f);
             queue.pop_front();
         }
-        if self.post.is_none() || self.left == 0 {
-            self.post = Some(connect(ctx)?);
-            self.left = between(600, 900);
+        let req = web_request(ctx, &self.id, Some(self.seq), body);
+        let status = self.uploads.send(&req, &ctx.stop)?;
+        if status != 200 {
+            return Err(Error::msg(cbb_core::en!("the forwarder's site answers an upload with {}", status)));
         }
-        let tls = self.post.as_mut().expect("connected");
-        let req = cv::request(&ctx.link, &self.id, Some(self.seq), body.len(), padding());
-        let sent = tls.write_all(req.as_bytes()).and_then(|_| tls.write_all(&body)).and_then(|_| tls.flush());
-        if let Err(e) = sent {
-            self.post = None;
-            return Err(Error::with(cbb_core::en!("cannot upload to the forwarder's site"), e));
-        }
-        let head = match read_answer(ctx, tls) {
-            Ok(h) => h,
-            Err(e) => {
-                self.post = None;
-                return Err(e);
-            }
-        };
-        if head.status != 200 {
-            self.post = None;
-            return Err(Error::msg(cbb_core::en!("the forwarder's site answers an upload with {}", head.status)));
-        }
-        if head.close {
-            self.post = None;
-        }
-        self.left -= 1;
         self.seq += 1;
         Ok(())
     }
@@ -515,71 +677,38 @@ impl Drop for Session {
     }
 }
 
+/// A request of the session `id`: its upload `seq`, or its download.
+fn web_request<'a>(ctx: &'a Ctx, id: &'a str, seq: Option<u64>, body: Vec<u8>) -> WebRequest<'a> {
+    let target = cv::target(&ctx.link, id, seq);
+    let referer = cv::referer(&ctx.link, &target, padding());
+    WebRequest { link: &ctx.link, target, referer, body, seq }
+}
+
 /// The session's download: the forwarder's answers, passed to the tunnel.
 fn download(ctx: &Ctx, id: &str, ended: &AtomicBool) -> Result<()> {
-    let mut tls = connect(ctx)?;
-    let req = cv::request(&ctx.link, id, None, 0, padding());
-    tls.write_all(req.as_bytes())
-        .and_then(|_| tls.flush())
-        .context(cbb_core::en!("cannot ask the forwarder's site for the download"))?;
-    let mut buf = Vec::new();
-    let head = read_head(ctx, &mut tls, &mut buf, Some(Instant::now() + TIMEOUT))?;
-    if head.status != 200 {
-        return Err(Error::msg(cbb_core::en!("the forwarder's site answers the download with {}", head.status)));
-    }
-    let mut chunked = Chunked::default();
+    let mut d = ctx.web.download(&web_request(ctx, id, None, Vec::new()), &ctx.stop)?;
     let mut down = if let Out::Stream(_) = ctx.out { Down::stream() } else { Down::default() };
-    let mut left = match head.body {
-        Body::Length(n) => n,
-        _ => u64::MAX,
-    };
-    let mut chunk = [0u8; 16 << 10];
-    let mut data = buf;
     loop {
-        if !data.is_empty() {
-            let body = match head.body {
-                Body::Chunked => {
-                    let mut out = Vec::new();
-                    chunked.push(&data, &mut out)?;
-                    out
-                }
-                Body::Length(_) => {
-                    let n = (data.len() as u64).min(left) as usize;
-                    left -= n as u64;
-                    data[..n].to_vec()
-                }
-                Body::Close => std::mem::take(&mut data),
-            };
-            data.clear();
-            let packets = down.push(&body)?;
-            match &ctx.out {
-                Out::Udp { udp, peer } => {
-                    let peer = *peer.lock().unwrap();
-                    if let Some(p) = peer {
-                        for pkt in packets {
-                            let _ = udp.send_to(&pkt, p);
-                        }
-                    }
-                }
-                Out::Stream(t) => {
-                    let mut w = t;
-                    for pkt in packets {
-                        w.write_all(&pkt).context(cbb_core::en!("the stream over VLESS cannot pass its bytes on"))?;
-                    }
-                }
-            }
-            if chunked.done() || left == 0 {
-                return Err(Error::msg(cbb_core::en!("the forwarder ended the download")));
-            }
-        }
         if ctx.stop.load(Ordering::SeqCst) || ended.load(Ordering::SeqCst) {
             return Ok(());
         }
-        match tls.read(&mut chunk) {
-            Ok(0) => return Err(Error::msg(cbb_core::en!("the forwarder ended the download"))),
-            Ok(n) => data.extend_from_slice(&chunk[..n]),
-            Err(e) if timed_out(&e) => {}
-            Err(e) => return Err(Error::with(cbb_core::en!("the download from the forwarder's site fails"), e)),
+        let Some(body) = d.next()? else { continue };
+        let packets = down.push(&body)?;
+        match &ctx.out {
+            Out::Udp { udp, peer } => {
+                let peer = *peer.lock().unwrap();
+                if let Some(p) = peer {
+                    for pkt in packets {
+                        let _ = udp.send_to(&pkt, p);
+                    }
+                }
+            }
+            Out::Stream(t) => {
+                let mut w = t;
+                for pkt in packets {
+                    w.write_all(&pkt).context(cbb_core::en!("the stream over VLESS cannot pass its bytes on"))?;
+                }
+            }
         }
     }
 }

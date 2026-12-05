@@ -2169,6 +2169,11 @@ and keeps it with its key; it learns the rest from the forwarder's answer when i
   session that no client has opened ([relay-budget.md](relay-budget.md#xhttp)). The forwarder
   passes every UDP packet that comes over VLESS to its own UDP port, so the packets are
   forwarded as in section 13; VLESS carries nothing else.
+- An Apple Watch on its own network (D-146), whose app may not open connections, sends the
+  same requests through URLSession: to `https://{host}:{port}{path}…`, the site found by its
+  name in DNS and the port taken from `endpoint`, over the TLS and HTTP version (`h2` or
+  `http/1.1`) that the system picks; the forwarder's web server passes both. It reaches the hub
+  only this way, as watchOS gives an app no UDP to the internet either.
 - A receiver MUST refuse settings that do not have this form and not start the tunnel; it
   never falls back to plain WireGuard.
 

@@ -322,20 +322,35 @@ impl Down {
 /// a `Referer` whose query `x_padding` is `padding` X's (100 to 1000 by
 /// default on the forwarder).
 pub fn request(link: &Link, session: &str, seq: Option<u64>, body_len: usize, padding: usize) -> String {
-    let target = match seq {
-        Some(s) => format!("{}/{session}/{s}", link.path),
-        None => format!("{}/{session}", link.path),
-    };
-    let pad: String = core::iter::repeat_n('X', padding).collect();
+    let target = target(link, session, seq);
+    let referer = referer(link, &target, padding);
     let host = &link.server_name;
     match seq {
         Some(_) => format!(
-            "POST {target} HTTP/1.1\r\nHost: {host}\r\nReferer: https://{host}{target}?x_padding={pad}\r\nContent-Length: {body_len}\r\nContent-Type: application/octet-stream\r\nConnection: keep-alive\r\n\r\n"
+            "POST {target} HTTP/1.1\r\nHost: {host}\r\nReferer: {referer}\r\nContent-Length: {body_len}\r\nContent-Type: application/octet-stream\r\nConnection: keep-alive\r\n\r\n"
         ),
         None => format!(
-            "GET {target} HTTP/1.1\r\nHost: {host}\r\nReferer: https://{host}{target}?x_padding={pad}\r\nAccept: */*\r\nConnection: keep-alive\r\n\r\n"
+            "GET {target} HTTP/1.1\r\nHost: {host}\r\nReferer: {referer}\r\nAccept: */*\r\nConnection: keep-alive\r\n\r\n"
         ),
     }
+}
+
+/// The path of a request of XHTTP's `packet-up` mode: `{path}/{session}`
+/// for the download, `{path}/{session}/{seq}` for the upload `seq`; for a
+/// client whose own HTTP stack writes the request (an Apple Watch's
+/// URLSession) as for `request`.
+pub fn target(link: &Link, session: &str, seq: Option<u64>) -> String {
+    match seq {
+        Some(s) => format!("{}/{session}/{s}", link.path),
+        None => format!("{}/{session}", link.path),
+    }
+}
+
+/// The `Referer` of a request to `target`, whose query `x_padding` is
+/// `padding` X's: Xray's padding.
+pub fn referer(link: &Link, target: &str, padding: usize) -> String {
+    let pad: String = core::iter::repeat_n('X', padding).collect();
+    format!("https://{}{target}?x_padding={pad}", link.server_name)
 }
 
 /// How the body of a response ends.
@@ -628,6 +643,10 @@ mod tests {
         let post = request(&l, "abc", Some(3), 77, 120);
         assert!(post.starts_with("POST /AbC-12_xyz0123456/a-group-of-its-own/abc/3 HTTP/1.1\r\n"));
         assert!(post.contains("Content-Length: 77\r\n") && post.ends_with("\r\n\r\n"));
+        assert_eq!(target(&l, "abc", Some(3)), "/AbC-12_xyz0123456/a-group-of-its-own/abc/3");
+        let r = referer(&l, &target(&l, "abc", None), 100);
+        assert!(post.contains("Host: ") && get.contains(&format!("Referer: {r}\r\n")));
+        assert!(r.starts_with("https://") && r.ends_with(&format!("/abc?x_padding={}", "X".repeat(100))));
     }
 
     #[test]

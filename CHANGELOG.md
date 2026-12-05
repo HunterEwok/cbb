@@ -7,6 +7,9 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
+- The member's way over VLESS can go through the app's own web instead of its TLS
+  (`cbb_member_set_web`), for an Apple Watch, whose apps reach the internet only through
+  URLSession: the same XHTTP requests, the site found by its name on the offer's port (D-146).
 - An Apple Watch approves on the wrist what its iPhone may do in the group, the main device's
   actions too, while the iPhone is near, even locked in a pocket: the iPhone's root and admin keys
   open by a password that the iPhone keeps behind Face ID and the watch keeps a copy of

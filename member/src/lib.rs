@@ -134,7 +134,7 @@ mod update_os;
 pub mod uptime;
 pub mod view;
 #[cfg(feature = "tunnel")]
-mod vless;
+pub mod vless;
 pub mod why;
 mod wire;
 

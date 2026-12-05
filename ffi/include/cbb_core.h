@@ -141,6 +141,34 @@ uint8_t *cbb_member_manage_watch(const cbb_member *m, const uint8_t *request, si
                                  void *ctx, size_t *answer_len);
 
 /*
+ * The app's web under the member's ways over VLESS (src/web.rs), only with
+ * the feature tunnel, for an app that may not open connections itself (an
+ * Apple Watch's, D-146). The callbacks may be called from any thread, and
+ * ctx is passed back to each. upload sends a POST to url with the Referer
+ * and the len bytes at body and returns the answer's HTTP status, or a
+ * negative value when it failed or took more than 10 seconds. open starts
+ * a GET of url with the Referer and returns a handle above 0, writing the
+ * answer's status to status, or 0 or less when it failed. read writes to
+ * buf at most cap bytes of the download's body that came, waiting at most
+ * wait_ms for some, and returns how many, 0 when none came, or a negative
+ * value once the body ended or the download failed. close ends the
+ * download and forgets its handle.
+ */
+typedef struct cbb_web {
+    void *ctx;
+    int32_t (*upload)(void *ctx, const char *url, const char *referer, const uint8_t *body, size_t len);
+    int64_t (*open)(void *ctx, const char *url, const char *referer, int32_t *status);
+    int64_t (*read)(void *ctx, int64_t handle, uint8_t *buf, size_t cap, uint32_t wait_ms);
+    void (*close)(void *ctx, int64_t handle);
+} cbb_web;
+
+/*
+ * Puts web under the member's ways over VLESS that start from now on; NULL
+ * puts cbb's own TLS back. Returns 1, or 0 when web lacks a callback.
+ */
+int32_t cbb_member_set_web(const cbb_web *web);
+
+/*
  * The texts of the QR codes in a grey camera frame (src/qr.rs), only with the
  * feature join: height rows of width bytes, stride bytes apart; the answer is
  * {"texts":[...]}.

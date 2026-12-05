@@ -160,6 +160,8 @@ pub mod piv;
 pub mod qr;
 #[cfg(feature = "member")]
 pub mod watch;
+#[cfg(feature = "tunnel")]
+pub mod web;
 #[cfg(feature = "member")]
 pub mod window;
 
@@ -397,6 +399,23 @@ pub unsafe extern "C" fn cbb_member_manage_watch(
     let public = serde_json::from_slice::<Public>(req).map(|p| p.public).unwrap_or_default();
     let key = watch::BodyKey { public, sign_body, ctx: ctx as usize };
     to_c(guard::answer(|| m.manage_by(req, &key)), answer_len)
+}
+
+/// Puts the app's web (src/web.rs) under the member's ways over VLESS that
+/// start from now on, for an app that may not open connections itself (an
+/// Apple Watch's); NULL puts cbb's own TLS back. Returns 1, or 0 when web
+/// lacks a callback.
+///
+/// # Safety
+///
+/// web is NULL or points to a cbb_web whose callbacks may be called from
+/// any thread with its ctx for as long as the member runs.
+#[cfg(feature = "tunnel")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cbb_member_set_web(web: *const web::CWeb) -> i32 {
+    // SAFETY: the caller gives a readable struct or NULL.
+    let web = unsafe { web.as_ref() };
+    std::panic::catch_unwind(|| web::set(web)).map_or(0, i32::from)
 }
 
 /// Makes a remote invitation as an admin of the group (src/invite.rs):

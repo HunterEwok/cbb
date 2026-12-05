@@ -37,8 +37,7 @@ fn udp_way(site: &Site, log: Arc<dyn Fn(&str) + Send + Sync>) -> (Arc<Ctx>, Join
     let header = cv::request_header(&link.id);
     let ctx = Arc::new(Ctx {
         link,
-        endpoint: site.addr,
-        tls: crate::nettest::xhttp::client_config(),
+        web: Arc::new(Native { endpoint: site.addr, tls: crate::nettest::xhttp::client_config() }),
         header,
         out: Out::Udp { udp, peer: Mutex::new(None) },
         stop: Arc::new(AtomicBool::new(false)),
@@ -198,8 +197,7 @@ fn the_queue() {
     let addr = udp.local_addr().unwrap();
     let ctx = Ctx {
         link: Link::from_offer(&Site::start(Knobs::default()).offer(ID)).unwrap(),
-        endpoint: addr,
-        tls: crate::nettest::xhttp::client_config(),
+        web: Arc::new(Native { endpoint: addr, tls: crate::nettest::xhttp::client_config() }),
         header: Vec::new(),
         out: Out::Udp { udp, peer: Mutex::new(None) },
         stop: Arc::new(AtomicBool::new(false)),
@@ -244,8 +242,7 @@ fn a_stream_there_and_back() {
     let ctx = Arc::new(Ctx {
         header: cv::stream_header(&link.id, cv::REGISTRATION_PORT),
         link,
-        endpoint: site.addr,
-        tls: crate::nettest::xhttp::client_config(),
+        web: Arc::new(Native { endpoint: site.addr, tls: crate::nettest::xhttp::client_config() }),
         out: Out::Stream(ours),
         stop: Arc::new(AtomicBool::new(false)),
         log,
@@ -289,8 +286,7 @@ fn a_stream_refused() {
     let ctx = Arc::new(Ctx {
         header: cv::stream_header(&link.id, cv::REGISTRATION_PORT),
         link,
-        endpoint: site.addr,
-        tls: crate::nettest::xhttp::client_config(),
+        web: Arc::new(Native { endpoint: site.addr, tls: crate::nettest::xhttp::client_config() }),
         out: Out::Stream(ours),
         stop: Arc::new(AtomicBool::new(false)),
         log,
@@ -355,4 +351,101 @@ fn roots_from_a_file() {
     assert!(between(3, 3) == 3);
     assert!(timed_out(&io::Error::from(io::ErrorKind::TimedOut)));
     assert!(!timed_out(&io::Error::from(io::ErrorKind::BrokenPipe)));
+}
+
+/// An echo of XHTTP as a host's web gives it (an Apple Watch's URLSession,
+/// `set_web`): what the uploads carry comes back in the download.
+struct EchoWeb {
+    requests: Mutex<Vec<(Option<u64>, String, String)>>,
+    down: Arc<Mutex<VecDeque<Vec<u8>>>>,
+}
+
+struct EchoUploads(Arc<EchoWeb>);
+struct EchoDownload(Arc<Mutex<VecDeque<Vec<u8>>>>);
+
+impl Web for Arc<EchoWeb> {
+    fn uploads(&self) -> Box<dyn Uploads> {
+        Box::new(EchoUploads(self.clone()))
+    }
+
+    fn download(&self, req: &WebRequest<'_>, _: &AtomicBool) -> Result<Box<dyn Download>> {
+        self.requests.lock().unwrap().push((req.seq, req.target.clone(), req.referer.clone()));
+        Ok(Box::new(EchoDownload(self.down.clone())))
+    }
+}
+
+impl Uploads for EchoUploads {
+    fn send(&mut self, req: &WebRequest<'_>, _: &AtomicBool) -> Result<u16> {
+        self.0.requests.lock().unwrap().push((req.seq, req.target.clone(), req.referer.clone()));
+        let frames = if req.seq == Some(0) { &req.body[HEADER..] } else { &req.body[..] };
+        self.0.down.lock().unwrap().push_back(frames.to_vec());
+        Ok(200)
+    }
+}
+
+impl Download for EchoDownload {
+    fn next(&mut self) -> Result<Option<Vec<u8>>> {
+        match self.0.lock().unwrap().pop_front() {
+            Some(b) => Ok(Some(b)),
+            None => {
+                std::thread::sleep(Duration::from_millis(5));
+                Ok(None)
+            }
+        }
+    }
+}
+
+/// The tunnel's packets go through a host's web as through cbb's own TLS:
+/// the uploads in order in one session, the download beside them, each
+/// request with XHTTP's path and padded Referer.
+#[test]
+fn packets_through_a_hosts_web() {
+    // The download starts with VLESS's answer header: version 0, no addons.
+    let down = Arc::new(Mutex::new(VecDeque::from([vec![0u8, 0]])));
+    let web = Arc::new(EchoWeb { requests: Mutex::new(Vec::new()), down });
+    let link = Link::from_offer(&serde_json::json!({
+        "transport": "xhttp", "endpoint": "192.0.2.1:443", "server_name": "site.example",
+        "path": "/AbC-12_xyz0123456", "id": ID,
+    }))
+    .unwrap();
+    let udp = UdpSocket::bind("127.0.0.1:0").unwrap();
+    let addr = udp.local_addr().unwrap();
+    let header = cv::request_header(&link.id);
+    let (logs, log) = logger();
+    let ctx = Arc::new(Ctx {
+        link,
+        web: Arc::new(web.clone()),
+        header,
+        out: Out::Udp { udp, peer: Mutex::new(None) },
+        stop: Arc::new(AtomicBool::new(false)),
+        log,
+    });
+    let t = {
+        let ctx = ctx.clone();
+        std::thread::spawn(move || upload(&ctx))
+    };
+    let tunnel = UdpSocket::bind("127.0.0.1:0").unwrap();
+    tunnel.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
+    let mut buf = [0u8; 2048];
+    for i in 0..5u8 {
+        tunnel.send_to(&[i; 80], addr).unwrap();
+        let (n, _) = tunnel.recv_from(&mut buf).expect("the packet back through the host's web");
+        assert_eq!(&buf[..n], &[i; 80]);
+    }
+    stop(&ctx, t);
+    let requests = web.requests.lock().unwrap().clone();
+    let gets: Vec<_> = requests.iter().filter(|r| r.0.is_none()).collect();
+    let posts: Vec<_> = requests.iter().filter_map(|r| r.0).collect();
+    assert_eq!(gets.len(), 1);
+    assert_eq!(posts, (0..posts.len() as u64).collect::<Vec<_>>());
+    let session = gets[0].1.rsplit('/').next().unwrap().to_string();
+    for (seq, target, referer) in &requests {
+        let want = match seq {
+            Some(s) => format!("/AbC-12_xyz0123456/{session}/{s}"),
+            None => format!("/AbC-12_xyz0123456/{session}"),
+        };
+        assert_eq!(target, &want);
+        assert!(referer.starts_with(&format!("https://site.example{want}?x_padding=XXX")), "{referer}");
+    }
+    assert!(logs.lock().unwrap().is_empty(), "{:?}", logs.lock().unwrap());
 }
