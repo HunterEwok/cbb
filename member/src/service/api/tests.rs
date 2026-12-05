@@ -277,6 +277,21 @@ fn the_pairing_window_is_a_process() {
     let Some(Ps::Failed(f)) = s.state else { panic!("{s:?}") };
     assert!(f.retry);
     assert!(matches!(root.ok(leave(Vec::new())), R::Done(_)), "the list may change before another try");
+    // The key on a YubiKey: none here, so it fails and may be tried again.
+    let answer = |a: Option<api::process_answer::Answer>| {
+        Op::ProcessAnswer(api::ProcessAnswer { process: p.process.clone(), answer: a, ..Default::default() })
+    };
+    let card =
+        api::process_answer::Answer::Card(api::process_answer::Card { pin: "123456".into(), ..Default::default() });
+    assert!(matches!(root.ok(answer(Some(card))), R::Done(_)));
+    let next = Op::ProcessNext(api::ProcessNext { process: p.process.clone(), version: 0, timeout_ms: 10_000 });
+    let R::ProcessState(s) = root.ok(next) else { panic!() };
+    assert!(matches!(s.state, Some(Ps::Failed(ps::Failed { retry: true, .. }))), "{s:?}");
+    // No sheet, no answer, or an answer this step does not take: refused.
+    let no_sheet = api::process_answer::Answer::Sheet(api::process_answer::Sheet { sheet: None });
+    assert_eq!(root.error(answer(Some(no_sheet))).code, "api/args");
+    assert_eq!(root.error(answer(None)).code, "api/args");
+    assert_eq!(root.error(answer(Some(api::process_answer::Answer::Confirm(true)))).code, "process/answer");
 
     la.close();
 }
@@ -610,6 +625,16 @@ fn an_app_reads_and_sets_a_devices_settings() {
     assert!(matches!(app.ok(Op::DevicesView(Default::default())), R::DevicesView(_)));
     assert!(matches!(app.ok(Op::GroupNotices(Default::default())), R::GroupNotices(_)));
     assert!(matches!(app.ok(Op::GroupRootChangeSeen(Default::default())), R::Done(_)));
+
+    // The release files (docs/core-api.md): none held yet, release nor
+    // entry points; a device that is no hub wants no archives; the way to
+    // update answers; a channel file that does not read names no release.
+    app.error(Op::HostReleaseHeld(api::HostReleaseHeld { entries: false }));
+    app.error(Op::HostReleaseHeld(api::HostReleaseHeld { entries: true }));
+    let R::HostReleaseWanted(w) = app.ok(Op::HostReleaseWanted(Default::default())) else { panic!("no wanted") };
+    assert!(w.names.is_empty(), "{w:?}");
+    assert!(matches!(app.ok(Op::HostReleaseUpdateWay(Default::default())), R::HostReleaseUpdateWay(_)));
+    app.error(Op::HostReleaseNamed(api::HostReleaseNamed { channel: b"not a channel".to_vec() }));
 }
 
 /// A quick action goes to CBB's agent in the user's session, and the first

@@ -2109,8 +2109,8 @@ mod tests {
     /// "Discovery"): each publishes itself with the group's tag, one that
     /// does not dial with r=listen, and a pairing window with p=1; the
     /// member that dials dials the one that waits, at its port, and a phone
-    /// dials both; a device of another group's tag is not dialed. Closed,
-    /// they stop.
+    /// dials both; a device of another group's tag is not dialed. One that
+    /// stops says goodbye, and the others no longer count it at home.
     #[cfg(target_os = "linux")]
     #[test]
     fn members_find_each_other_by_mdns() {
@@ -2162,6 +2162,10 @@ mod tests {
         // A pairing window opens: published again with it.
         waiter.window.store(true, Ordering::SeqCst);
         wait(&waiter, "published with the window", &|n| n.logged("with the pairing window open"));
+        // The member that waits stops: its goodbye tells the others it is
+        // no longer at home.
+        waiter.closed.store(true, Ordering::SeqCst);
+        wait(&dialer, "the goodbye", &|n| n.seen.lock().unwrap().contains(&(id(2), false)));
         for n in [&dialer, &waiter, &phone, &stranger] {
             n.closed.store(true, Ordering::SeqCst);
             n.kick();

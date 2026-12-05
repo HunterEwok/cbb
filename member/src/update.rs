@@ -986,18 +986,9 @@ pub fn set_timer(on: bool, exe: &Path) -> Result<()> {
 
 fn cron_timer(on: bool, exe: &Path) -> Result<()> {
     let old = fs::read_to_string(CRON_OPENWRT).unwrap_or_default();
-    let mut lines: Vec<String> =
-        old.lines().filter(|l| !l.is_empty() && !l.ends_with(CRON_MARK)).map(String::from).collect();
-    if on {
-        // cron has no random delay: a time of day of this device's own.
-        let r = cbb_core::bytes::random_bytes::<2>();
-        let (hour, minute) = (1 + r[0] % 6, r[1] % 60);
-        lines.push(format!("{minute} {hour} * * * {} update -timer {CRON_MARK}", exe.display()));
-    }
-    let mut out = lines.join("\n");
-    if !out.is_empty() {
-        out.push('\n');
-    }
+    // cron has no random delay: a time of day of this device's own.
+    let r = cbb_core::bytes::random_bytes::<2>();
+    let out = crontab(&old, on.then_some((1 + r[0] % 6, r[1] % 60)), exe);
     fs::create_dir_all("/etc/crontabs").context(cbb_core::en!("cannot make /etc/crontabs"))?;
     write_atomic(Path::new(CRON_OPENWRT), out.as_bytes(), 0o600)?;
     if on {
@@ -1013,11 +1004,41 @@ fn cron_timer(on: bool, exe: &Path) -> Result<()> {
     Ok(())
 }
 
+/// root's crontab old with cbb's line taken out, and with at (hour,
+/// minute) put back for exe: every other line stays.
+fn crontab(old: &str, at: Option<(u8, u8)>, exe: &Path) -> String {
+    let mut lines: Vec<String> =
+        old.lines().filter(|l| !l.is_empty() && !l.ends_with(CRON_MARK)).map(String::from).collect();
+    if let Some((hour, minute)) = at {
+        lines.push(format!("{minute} {hour} * * * {} update -timer {CRON_MARK}", exe.display()));
+    }
+    let mut out = lines.join("\n");
+    if !out.is_empty() {
+        out.push('\n');
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     /// CBB_RELEASE_ROOTS in a hooks build: the roots it names, said; a file
     /// that cannot be read or holds no key gives no roots, said, and never
     /// the pinned ones; unset, the pinned ones, unsaid.
+    /// OpenWrt's daily check is a line of root's crontab, marked as cbb's:
+    /// on puts it in once at its time, off takes it out, and every other
+    /// line stays.
+    #[test]
+    fn the_crontab_line_of_openwrt() {
+        let exe = Path::new("/usr/bin/cbb");
+        let mine = "7 3 * * * /usr/bin/cbb update -timer # cbb-update\n";
+        assert_eq!(crontab("", Some((3, 7)), exe), mine);
+        let theirs = "0 5 * * * /sbin/backup\n";
+        let both = crontab(&format!("{theirs}\n0 1 * * * /old/cbb update -timer # cbb-update\n"), Some((3, 7)), exe);
+        assert_eq!(both, format!("{theirs}{mine}"));
+        assert_eq!(crontab(&both, None, exe), theirs);
+        assert_eq!(crontab(mine, None, exe), "");
+    }
+
     #[test]
     fn named_roots_are_said_and_never_fall_back() {
         let (r, said) = super::roots_of(None);
