@@ -125,7 +125,18 @@ func TestX11Paste(t *testing.T) {
 	if err := b.InjectMedia(ctx, func() error { return nil }, false); !errors.As(err, &r) {
 		t.Errorf("media under Wayland without keys: %v", err)
 	}
+	// A text too, and the desktop is no paste target there.
+	if err := b.Inject(ctx, "hi", "paste", false, false); !errors.As(err, &r) || !strings.Contains(r.Reason, "no way to press keys") {
+		t.Errorf("a paste under Wayland without keys: %v", err)
+	}
+	if got := b.Target(); got != "" {
+		t.Errorf("Target under Wayland without keys = %q", got)
+	}
 	t.Setenv("WAYLAND_DISPLAY", "")
+	// A way of pasting the desktop does not know is refused.
+	if err := b.Inject(ctx, "hi", "speak", false, false); !errors.As(err, &r) || !strings.Contains(r.Reason, `not "speak"`) {
+		t.Errorf("an unknown method: %v", err)
+	}
 	// Typing leaves the keyboard mapping as it was.
 	keys, err := b.keyboard()
 	if err != nil {
@@ -159,6 +170,19 @@ func mapped(t *testing.T, win xproto.Window) {
 		}
 		if _, ok := ev.(xproto.MapNotifyEvent); ok {
 			return
+		}
+	}
+}
+
+// TestRuneKeysym: a line break is Return and a tab is Tab; Latin-1 is its
+// own keysym, and the rest is X11's Unicode keysym, 0x1000000 plus the
+// code point (X11 keysymdef.h).
+func TestRuneKeysym(t *testing.T) {
+	for r, want := range map[rune]xproto.Keysym{
+		'\n': 0xff0d, '\t': 0xff09, 'a': 'a', '~': '~', '\u00e9': 0xe9, '\u03b1': 0x10003b1, '\u20ac': 0x10020ac,
+	} {
+		if got := runeKeysym(r); got != want {
+			t.Errorf("%q: %#x, want %#x", r, got, want)
 		}
 	}
 }
