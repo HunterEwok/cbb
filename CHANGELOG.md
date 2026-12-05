@@ -169,6 +169,8 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- Stopping the XHTTP front of a server's VLESS transport waits until its connections have
+  ended, so none is left running after it.
 - The Mac app checks the answer of sync, mute and unmute sent to another device, and says when
   the device refused it, instead of saying it was done.
 - The iPhone sheets for adding a device, recovery, invitations and pasting fill to their edges.

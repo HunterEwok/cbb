@@ -39,6 +39,9 @@ type front struct {
 	all     *budget.Rates // all sources together
 
 	srv *http.Server
+	// running counts the server's goroutines, Serve's and one for each
+	// connection, so that close returns only once they have ended.
+	running sync.WaitGroup
 }
 
 // What uploads to a session that no download has opened may come, a
@@ -111,6 +114,18 @@ func (f *front) start(listen netip.AddrPort) error {
 	groups, regs := proxy(f.groups), proxy(f.regs)
 	f.srv = &http.Server{
 		ReadHeaderTimeout: 30 * time.Second,
+		// Each connection's goroutine, counted from its first state to
+		// its last: Close only closes the connections, and a goroutine
+		// can still wait half a second after its handler (net/http's
+		// closeWriteAndWait) before it ends.
+		ConnState: func(_ net.Conn, st http.ConnState) {
+			switch st {
+			case http.StateNew:
+				f.running.Add(1)
+			case http.StateHijacked, http.StateClosed:
+				f.running.Done()
+			}
+		},
 		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			rest, ok := strings.CutPrefix(r.URL.Path, f.path+"/")
 			if !ok {
@@ -137,7 +152,9 @@ func (f *front) start(listen netip.AddrPort) error {
 			to.ServeHTTP(w, r)
 		}),
 	}
+	f.running.Add(1)
 	go func() {
+		defer f.running.Done()
 		if err := f.srv.Serve(l); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			_ = l.Close()
 		}
@@ -178,8 +195,10 @@ func (f *front) has(seg string) bool {
 	return f.paths[seg] > 0
 }
 
+// close stops the server and returns once its goroutines have ended.
 func (f *front) close() {
 	if f.srv != nil {
 		_ = f.srv.Close()
+		f.running.Wait()
 	}
 }
