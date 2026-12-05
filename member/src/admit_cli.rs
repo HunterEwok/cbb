@@ -592,6 +592,32 @@ mod tests {
     }
 
     /// cbb pair's usage names each way docs/reference/cli.md gives it.
+    /// cbb pair takes -admin and -app FILE only, and a service that opens
+    /// no window of 0.6 opens nothing, in the terminal or for an app.
+    #[test]
+    fn pair_needs_a_window_of_the_group() {
+        let asked = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let seen = asked.clone();
+        let g = crate::tests::fake_service("pair-window", move |m| {
+            seen.lock().unwrap().push(m.header.admins);
+            vec![control::reply(Header { kind: "other".into(), ..Default::default() }, Vec::new())]
+        });
+        let a = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        for args in [a(&["-code"]), a(&["-app"]), a(&["pi"])] {
+            assert!(pair(&g, &args).as_ref().is_err_and(crate::cli::is_usage), "{args:?}");
+        }
+        assert!(asked.lock().unwrap().is_empty());
+        // The app makes its file; cbb only writes into it.
+        let file = g.state.join("window.json");
+        std::fs::write(&file, "").unwrap();
+        for args in [a(&["-admin"]), a(&[]), a(&["-app", file.to_str().unwrap()])] {
+            let err = pair(&g, &args).unwrap_err().to_string();
+            assert!(err.contains("no pairing window of a group of 0.6"), "{args:?}: {err}");
+        }
+        assert_eq!(*asked.lock().unwrap(), [true, false, false]);
+        std::fs::remove_dir_all(&g.state).unwrap();
+    }
+
     #[test]
     fn pair_usage_names_each_way() {
         let u = pair_usage();
