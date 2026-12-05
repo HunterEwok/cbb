@@ -36,6 +36,10 @@ type fakePortal struct {
 	answer   chan struct{} // if set, the user answers in the dialog once it is closed
 	restored []string      // the restore tokens the client brought
 	servers  []*eitest.Server
+
+	noSession bool   // CreateSession answers without a session
+	startCode uint32 // Start's answer, when not 0 (success) or 1 (declined)
+	noEIS     bool   // ConnectToEIS fails
 }
 
 func (f *fakePortal) respond(sender dbus.Sender, opts map[string]dbus.Variant, code uint32, results map[string]dbus.Variant, after <-chan struct{}) dbus.ObjectPath {
@@ -52,6 +56,12 @@ func (f *fakePortal) respond(sender dbus.Sender, opts map[string]dbus.Variant, c
 }
 
 func (f *fakePortal) CreateSession(sender dbus.Sender, opts map[string]dbus.Variant) (dbus.ObjectPath, *dbus.Error) {
+	f.mu.Lock()
+	none := f.noSession
+	f.mu.Unlock()
+	if none {
+		return f.respond(sender, opts, 0, map[string]dbus.Variant{}, nil), nil
+	}
 	return f.respond(sender, opts, 0, map[string]dbus.Variant{"session_handle": dbus.MakeVariant("/org/freedesktop/portal/desktop/session/1")}, nil), nil
 }
 
@@ -69,8 +79,11 @@ func (f *fakePortal) SelectDevices(sender dbus.Sender, session dbus.ObjectPath, 
 
 func (f *fakePortal) Start(sender dbus.Sender, session dbus.ObjectPath, parent string, opts map[string]dbus.Variant) (dbus.ObjectPath, *dbus.Error) {
 	f.mu.Lock()
-	decline, answer := f.decline, f.answer
+	decline, answer, code := f.decline, f.answer, f.startCode
 	f.mu.Unlock()
+	if code != 0 {
+		return f.respond(sender, opts, code, map[string]dbus.Variant{}, answer), nil
+	}
 	if decline {
 		return f.respond(sender, opts, 1, map[string]dbus.Variant{}, answer), nil
 	}
@@ -79,6 +92,12 @@ func (f *fakePortal) Start(sender dbus.Sender, session dbus.ObjectPath, parent s
 }
 
 func (f *fakePortal) ConnectToEIS(session dbus.ObjectPath, opts map[string]dbus.Variant) (dbus.UnixFD, *dbus.Error) {
+	f.mu.Lock()
+	no := f.noEIS
+	f.mu.Unlock()
+	if no {
+		return 0, dbus.MakeFailedError(errors.New("no EIS here"))
+	}
 	s, fd, err := eitest.New()
 	if err != nil {
 		return 0, dbus.MakeFailedError(err)
@@ -273,4 +292,67 @@ func TestPortalVersion(t *testing.T) {
 	if p := openPortal(t, addr); p != nil {
 		t.Error("a portal at version 1 is used")
 	}
+}
+
+// TestPortalFails: a session the portal does not make, a start that ends
+// otherwise than with the user's yes or no (xdg-desktop-portal's
+// Request.Response: 2, "ended in some other way") or no EIS connection
+// leaves no keyboard, and the paste says what failed; keys with no session
+// are refused.
+func TestPortalFails(t *testing.T) {
+	t.Setenv("XDG_STATE_HOME", t.TempDir())
+	for name, c := range map[string]struct {
+		set  func(f *fakePortal)
+		want string
+	}{
+		"no session":  {func(f *fakePortal) { f.noSession = true }, "returned no session"},
+		"start ended": {func(f *fakePortal) { f.startCode = 2 }, "Start ended with code 2"},
+		"no EIS":      {func(f *fakePortal) { f.noEIS = true }, "ConnectToEIS"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f, addr := startPortal(t, 2)
+			f.mu.Lock()
+			c.set(f)
+			f.mu.Unlock()
+			p := openPortal(t, addr)
+			p.wait = func(time.Duration) <-chan time.Time { return nil } // waits for the start to end
+			err := p.ready()
+			var r *connector.Refusal
+			if err == nil || errors.As(err, &r) || !strings.Contains(err.Error(), c.want) {
+				t.Fatalf("got %v, want an error saying %q", err, c.want)
+			}
+			if err := p.press(nil); err == nil || !strings.Contains(err.Error(), "session ended") {
+				t.Errorf("keys with no session: %v", err)
+			}
+		})
+	}
+}
+
+// TestPortalStateDir: the restore token is kept in $XDG_STATE_HOME/cbb, or
+// without it in ~/.local/state/cbb (the XDG Base Directory
+// Specification); one that cannot be kept is logged.
+func TestPortalStateDir(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_STATE_HOME", "")
+	if dir, err := stateDir(); err != nil || dir != filepath.Join(home, ".local", "state", "cbb") {
+		t.Errorf("without XDG_STATE_HOME: %q, %v", dir, err)
+	}
+	var logged []string
+	// The token's file is taken by a folder.
+	if err := os.Mkdir(filepath.Join(home, "state"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(home, "state", portalTokenFile), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	p := &portal{state: filepath.Join(home, "state"), logf: func(f string, a ...any) { logged = append(logged, fmt.Sprintf(f, a...)) }}
+	p.saveToken("t")
+	if len(logged) != 1 || !strings.Contains(logged[0], "restore token") {
+		t.Errorf("logged %q", logged)
+	}
+	if got := (&portal{}).restoreToken(); got != "" {
+		t.Errorf("a token without a folder: %q", got)
+	}
+	(&portal{}).saveToken("t") // nowhere to keep it: nothing happens
 }
