@@ -786,3 +786,40 @@ fn the_lower_id_dials_the_member_it_joined_through() {
     assert!(!dials_first(&high, &low));
     assert!(!dials_first(&low, &low));
 }
+
+/// The conflicts as `cbb status` gives them (docs/core-api.md, "status"):
+/// each kind by its name, and a signer no device of the group has by the
+/// first four bytes of its key in hex.
+#[test]
+fn conflicts_by_their_kinds_and_signers() {
+    use cbb_core::records::eval::{Conflict, ConflictKind};
+    use cbb_core::records::{KeyHash, State};
+    let conflict = |kind, signer: u8| Conflict {
+        kind,
+        records: Vec::new(),
+        signers: vec![KeyHash([signer; 32])],
+        blocked: Vec::new(),
+    };
+    let st = State {
+        conflicts: vec![
+            conflict(ConflictKind::Admins, 0x0a),
+            conflict(ConflictKind::Fork, 0x0b),
+            conflict(ConflictKind::TwoHistories, 0x0c),
+            conflict(ConflictKind::Admits, 0x0d),
+            conflict(ConflictKind::Ids, 0x0e),
+        ],
+        ..Default::default()
+    };
+    let got: Vec<(String, Vec<String>)> = live_conflicts(&st).into_iter().map(|c| (c.kind, c.devices)).collect();
+    let want: Vec<(String, Vec<String>)> = [
+        ("admins", "0a0a0a0a"),
+        ("fork", "0b0b0b0b"),
+        ("two_histories", "0c0c0c0c"),
+        ("admits", "0d0d0d0d"),
+        ("ids", "0e0e0e0e"),
+    ]
+    .iter()
+    .map(|(k, d)| (k.to_string(), vec![d.to_string()]))
+    .collect();
+    assert_eq!(got, want);
+}

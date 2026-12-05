@@ -547,14 +547,36 @@ mod tests {
         assert!((share - 0.5).abs() < 0.02, "{share}");
     }
 
-    /// What the Next would show, as a PNG at 640×512, for a look by eye:
-    /// `CBB_IMAGE=in.jpg CBB_PREVIEW=out.png cargo test preview -- --ignored`.
+    /// What the Next would show, as a PNG at 640×512 with the colours of
+    /// its palette, for a look by eye:
+    /// `CBB_IMAGE=in.jpg CBB_PREVIEW=out.png cargo test preview`. Without
+    /// them, of a gradient of this test's own, into a file that goes after.
     #[test]
-    #[ignore]
     fn preview() {
-        let input = std::env::var("CBB_IMAGE").unwrap();
-        let data = std::fs::read(&input).unwrap();
-        let kind = if input.ends_with(".png") { "image/png" } else { "image/jpeg" };
+        let (data, kind) = match std::env::var("CBB_IMAGE") {
+            Ok(input) => {
+                let kind = if input.ends_with(".png") { "image/png" } else { "image/jpeg" };
+                (std::fs::read(&input).unwrap(), kind)
+            }
+            Err(_) => {
+                let (w, h) = (96u32, 64u32);
+                let mut px = Vec::with_capacity((w * h * 3) as usize);
+                for y in 0..h {
+                    for x in 0..w {
+                        px.extend_from_slice(&[(x * 255 / w) as u8, (y * 255 / h) as u8, 128]);
+                    }
+                }
+                let mut png = Vec::new();
+                let mut e = png::Encoder::new(&mut png, w, h);
+                e.set_color(png::ColorType::Rgb);
+                e.set_depth(png::BitDepth::Eight);
+                e.write_header().unwrap().write_image_data(&px).unwrap();
+                (png, "image/png")
+            }
+        };
+        let path = std::env::var("CBB_PREVIEW")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|_| std::env::temp_dir().join(format!("cbb-next-preview-{}.png", std::process::id())));
         let f = convert(&decode(kind, &data).unwrap(), None);
         let mut rgb = Vec::with_capacity(640 * 512 * 3);
         for y in 0..512 {
@@ -569,12 +591,21 @@ mod tests {
                 rgb.extend_from_slice(&colour(f.palette[i as usize]));
             }
         }
-        let out = std::fs::File::create(std::env::var("CBB_PREVIEW").unwrap()).unwrap();
+        let out = std::fs::File::create(&path).unwrap();
         let mut e = png::Encoder::new(out, 640, 512);
         e.set_color(png::ColorType::Rgb);
         e.set_depth(png::BitDepth::Eight);
         e.write_header().unwrap().write_image_data(&rgb).unwrap();
         eprintln!("{:?}, {} colours", f.mode, f.palette.len());
+        // It reads back at the Next's size, in no more colours than its
+        // palette has.
+        let back = decode("image/png", &std::fs::read(&path).unwrap()).unwrap();
+        assert_eq!((back.width, back.height), (640, 512));
+        let colours: std::collections::HashSet<[u8; 3]> = back.pixels.iter().copied().collect();
+        assert!(colours.len() <= f.palette.len(), "{} colours, a palette of {}", colours.len(), f.palette.len());
+        if std::env::var_os("CBB_PREVIEW").is_none() {
+            let _ = std::fs::remove_file(&path);
+        }
     }
 
     #[test]

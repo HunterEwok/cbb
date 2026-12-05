@@ -102,7 +102,7 @@ These variables do not affect standard installations. See
 | `CBB_HARMONY_KEY_PASSWORD` | `apps/harmony/sign.sh` | Password of the signing key; the key store's password when unset. |
 | `CBB_HARMONY_KEYSTORE_PASSWORD` | `apps/harmony/sign.sh` | Password of the key store `key.p12`; required. |
 | `CBB_HELPER` | `cbb` (`testhooks` build only) | Path to `cbb-helper` binary instead of the binary beside `cbb` (empty string disables helper). Subject to the same ownership check as the default helper. Ignored in release builds. |
-| `CBB_IMAGE`, `CBB_PREVIEW` | `cbb` image preview test | Input PNG/JPEG path (`CBB_IMAGE`) and output preview PNG path (`CBB_PREVIEW`) for inspecting `cbb next image` conversion (`cargo test -p cbb-member preview -- --ignored`). |
+| `CBB_IMAGE`, `CBB_PREVIEW` | `cbb` image preview test | Input PNG/JPEG path (`CBB_IMAGE`) and output preview PNG path (`CBB_PREVIEW`) for inspecting `cbb next image` conversion (`cargo test -p cbb-member preview`); without them the test converts a gradient of its own. |
 | `CBB_IPAD` | `apps/ios/screenshots.sh` | Simulator for the iPad's store screenshots, as `xcrun simctl list devices` names it (`iPad Pro 13-inch (M5)` by default) ([Store pictures](../maintainers/maintaining.md#store-pictures)). |
 | `CBB_IPHONE` | `apps/ios/screenshots.sh` | Simulator for the iPhone's store screenshots (`iPhone 17 Pro` by default). |
 | `CBB_JS_COVERAGE` | Tray window tests | Output LCOV path for frontend JavaScript coverage (`tools/coverage` row `js-tray`). |

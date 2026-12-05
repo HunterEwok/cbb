@@ -287,6 +287,14 @@ mod tests {
         Err(Error::msg("no hardware here"))
     }
 
+    /// A stored key shows in a log as where it is, never its bytes.
+    #[test]
+    fn a_stored_key_shows_where_it_is() {
+        let file = Stored { pkcs8: "c2VjcmV0".into(), ..Default::default() };
+        assert_eq!(format!("{file:?}"), "Stored(file)");
+        assert_eq!(format!("{:?}", Stored::default()), "Stored(held)");
+    }
+
     #[test]
     fn the_member_key_is_made_once_and_names_the_device() {
         let dir = temp("member");
