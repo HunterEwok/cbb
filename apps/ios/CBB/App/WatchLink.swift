@@ -24,6 +24,9 @@ final class WatchLink: NSObject {
     /// background task that keeps it running while the app is closed.
     private var signing: String?
     private var signingTask: UIBackgroundTaskIdentifier = .invalid
+    /// The background tasks of the actions the watch asked with the phone's
+    /// key (D-145).
+    private var nearTasks: Set<UIBackgroundTaskIdentifier> = []
 
     /// Starts the session once; a phone without a paired watch has nothing
     /// to send to.
@@ -164,6 +167,15 @@ extension WatchLink {
         return can.isEmpty ? nil : can.sorted()
     }
 
+    /// Ends the background task of a watch's action, once; nil ends them
+    /// all, as when the time for them ran out.
+    private func endNearTask(_ task: UIBackgroundTaskIdentifier? = nil) {
+        for t in task.map({ nearTasks.contains($0) ? [$0] : [] }) ?? Array(nearTasks) {
+            nearTasks.remove(t)
+            UIApplication.shared.endBackgroundTask(t)
+        }
+    }
+
     /// The highest counter the phone took from its watch's asks.
     private static let counterKey = "watchNearCounter"
 
@@ -174,11 +186,11 @@ extension WatchLink {
     /// refused. The watch may have woken the app, which goes on in a
     /// background task.
     func near(_ data: Data) async -> [String: Any] {
-        var task = UIBackgroundTaskIdentifier.invalid
-        task = UIApplication.shared.beginBackgroundTask(withName: "watch action") {
-            UIApplication.shared.endBackgroundTask(task)
+        let task = UIApplication.shared.beginBackgroundTask(withName: "watch action") { [weak self] in
+            Task { @MainActor in self?.endNearTask() }
         }
-        defer { UIApplication.shared.endBackgroundTask(task) }
+        nearTasks.insert(task)
+        defer { endNearTask(task) }
         do {
             let ask = try JSONDecoder().decode(WatchState.Near.self, from: data)
             let model = AppModel.shared
