@@ -542,3 +542,50 @@ fn operations_run_as_the_json_tables_requests() {
     let (h, _) = request(Op::ComputerHubAllow(api::ComputerHubAllow { on: Some(false) }));
     assert_eq!((h["op"].as_str(), h["name"].as_str()), (Some("hub_allow"), Some("off")));
 }
+
+/// What an app reads of a device alone at home (docs/reference/cli.md,
+/// `cbb config`): the largest copy, 100 MiB at home and 25 MiB away by
+/// default, set within 1 MiB to 1 GiB and away at most the home's; its
+/// standing (sync on, not muted), away from home off, no reasons copies
+/// do not flow to report as such, no actions of its user's own; a change
+/// of the main device to acknowledge is none.
+#[test]
+fn an_app_reads_and_sets_a_devices_settings() {
+    let (da, _db) = two_dirs("svc-api-settings");
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
+    let a = Service::new(&config(&da, Vec::new()), log, false);
+    let _la = a.start_live(&config(&da, Vec::new())).unwrap();
+    let mut app = App::new(&a, true);
+
+    let R::Settings(s) = app.ok(Op::SettingsGet(Default::default())) else { panic!("no settings") };
+    assert_eq!((s.max_copy, s.max_copy_away), (100 << 20, 25 << 20));
+    let R::Settings(s) =
+        app.ok(Op::SettingsSet(api::SettingsSet { max_copy: Some(200 << 20), max_copy_away: Some(50 << 20) }))
+    else {
+        panic!("no settings")
+    };
+    assert_eq!((s.max_copy, s.max_copy_away), (200 << 20, 50 << 20));
+    // Absent fields keep their value.
+    let R::Settings(s) = app.ok(Op::SettingsSet(api::SettingsSet { max_copy: Some(300 << 20), max_copy_away: None }))
+    else {
+        panic!("no settings")
+    };
+    assert_eq!((s.max_copy, s.max_copy_away), (300 << 20, 50 << 20));
+    for (max_copy, max_copy_away) in [(Some(2 << 30), None), (Some(1 << 10), None), (None, Some(400 << 20))] {
+        let e = app.error(Op::SettingsSet(api::SettingsSet { max_copy, max_copy_away }));
+        assert!(!e.message.is_empty(), "{max_copy:?} {max_copy_away:?} taken");
+    }
+    let R::Settings(s) = app.ok(Op::SettingsGet(Default::default())) else { panic!("no settings") };
+    assert_eq!((s.max_copy, s.max_copy_away), (300 << 20, 50 << 20), "a refused setting changed one");
+
+    let R::Standing(st) = app.ok(Op::ClipStanding(Default::default())) else { panic!("no standing") };
+    assert!(!st.sync_off && !st.muted && st.by.is_none(), "{st:?}");
+    let R::Away(away) = app.ok(Op::AwayStatus(Default::default())) else { panic!("no away") };
+    assert!(!away.on && away.hub.is_none(), "{away:?}");
+    let R::ActionsList(acts) = app.ok(Op::ActionsList(Default::default())) else { panic!("no actions") };
+    assert!(acts.actions.iter().all(|a| a.by.is_empty()), "{acts:?}");
+    assert!(matches!(app.ok(Op::DevicesWhy(Default::default())), R::DevicesWhy(_)));
+    assert!(matches!(app.ok(Op::DevicesView(Default::default())), R::DevicesView(_)));
+    assert!(matches!(app.ok(Op::GroupNotices(Default::default())), R::GroupNotices(_)));
+    assert!(matches!(app.ok(Op::GroupRootChangeSeen(Default::default())), R::Done(_)));
+}
