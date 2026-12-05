@@ -153,6 +153,8 @@ All notable changes to cbb are documented in this file. The format follows
 ### Fixed
 - The Bluetooth keyboard of `cbb-helper` on Linux no longer stops the helper when it closes after
   the system bus connection has ended.
+- A remote paste of images or files ends its permission to press keys when the desktop answers,
+  as a paste of text does.
 - The Mac app checks the answer of sync, mute and unmute sent to another device, and says when
   the device refused it, instead of saying it was done.
 - The iPhone sheets for adding a device, recovery, invitations and pasting fill to their edges.
