@@ -1328,3 +1328,102 @@ fn an_app_reads_the_root_alone() {
     la.close();
     std::fs::remove_dir_all(&base).unwrap();
 }
+
+/// A watcher holds the device's clipboard for the service: it gets each
+/// write the engine decides on, in order, with its kind, its way and a
+/// secret's lifetime; a write decided while none was connected goes to the
+/// next one if the device's own text is still that; what it copies becomes
+/// the device's own text. A paste target it does not name, a kind it does
+/// not know and an operation it does not send are only logged, and a
+/// watcher that only pastes reports no clipboard.
+#[test]
+fn a_watcher_takes_the_writes_and_reports_its_clipboard() {
+    use crate::clip::{Kind, Via};
+    let base = std::env::temp_dir().join(format!("cbb-svc-watcher-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    std::fs::create_dir_all(&base).unwrap();
+    let me = crate::founding::Me { name: "desk", os: 1, caps: cbb_core::records::body::CAP_ADMIN };
+    crate::founding::found_with(&base, &me, uptime::wall_ms() as u64, &|| None).unwrap();
+    let logged = Arc::new(Mutex::new(Vec::<String>::new()));
+    let lines = logged.clone();
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(move |s| lines.lock().unwrap().push(s.to_string()));
+    let a = Service::new(&config(&base, Vec::new()), log, false);
+    let la = a.start_live(&config(&base, Vec::new())).unwrap();
+    let write = |text: &str, kind, via, seq, ttl| crate::service::WriteReq {
+        text: text.into(),
+        media: None,
+        kind,
+        via,
+        seq,
+        ttl,
+    };
+    let watch = |h: Header, clip: &[u8]| {
+        let (mut cli, srv) = UnixStream::pair().unwrap();
+        let svc = a.clone();
+        let served = std::thread::spawn(move || svc.serve(srv, false));
+        control::write(&mut cli, &Message::new(Header { op: "watch".into(), ..h }, clip.to_vec())).unwrap();
+        cli.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
+        let mut r = control::Reader::new(cli.try_clone().unwrap());
+        assert_eq!(r.read().unwrap().unwrap().header.op, "reply");
+        (cli, r, served)
+    };
+    let said = |what: &str| logged.lock().unwrap().iter().any(|l| l.contains(what));
+
+    // Nobody holds the clipboard: the write waits, and goes nowhere once
+    // the device's text is another.
+    a.deliver(write("early", Kind::Text, Via::Copy, 1, None));
+    assert!(a.pending.lock().unwrap().is_some());
+    let (mut cli, mut r, served) =
+        watch(Header { kind: "text".into(), inject: "carrier-pigeon".into(), ..Default::default() }, b"stale");
+    assert!(a.pending.lock().unwrap().is_none());
+    assert!(said("\"carrier-pigeon\", which is not known"), "{:?}", logged.lock().unwrap());
+    assert_eq!(la.board.local().map(|l| l.0).as_deref(), Some("stale"));
+
+    a.deliver(write("pw", Kind::Secret, Via::Phone, 2, Some(Duration::from_secs(60))));
+    a.deliver(write("plain", Kind::Text, Via::Copy, 3, None));
+    let m = r.read().unwrap().unwrap();
+    assert_eq!(
+        (m.header.op.as_str(), m.header.kind.as_str(), m.header.via.as_str(), m.header.seq, m.header.ttl_ms),
+        ("write", "secret", "phone", 2, 60_000)
+    );
+    assert_eq!(m.payload, b"pw");
+    let m = r.read().unwrap().unwrap();
+    assert_eq!((m.header.kind.as_str(), m.header.via.as_str(), m.header.seq, m.header.ttl_ms), ("text", "", 3, 0));
+    assert_eq!(m.payload, b"plain");
+
+    let report = |cli: &mut UnixStream, op: &str, kind: &str, text: &[u8]| {
+        let h = Header { op: op.into(), kind: kind.into(), ..Default::default() };
+        control::write(cli, &Message::new(h, text.to_vec())).unwrap();
+    };
+    report(&mut cli, "copied", "weird", b"x");
+    report(&mut cli, "dance", "text", b"x");
+    report(&mut cli, "clipboard", "text", b"seen");
+    report(&mut cli, "copied", "text", b"hello");
+    drop((cli, r));
+    served.join().unwrap();
+    assert!(a.watchers.lock().unwrap().is_empty(), "a watcher that closed is no longer one");
+    assert!(said("unknown kind \"weird\""));
+    assert!(said("a watcher sent \"dance\""));
+    assert_eq!(la.board.local().map(|l| l.0).as_deref(), Some("hello"));
+
+    // The device's text is still the write's: the next watcher gets it
+    // in place of the stale text its clipboard holds.
+    a.deliver(write("hello", Kind::Text, Via::Copy, 4, None));
+    let (cli, mut r, served) = watch(Header::default(), b"older");
+    let m = r.read().unwrap().unwrap();
+    assert_eq!((m.header.op.as_str(), m.header.seq), ("write", 4));
+    assert_eq!(m.payload, b"hello");
+    assert_eq!(la.board.local().map(|l| l.0).as_deref(), Some("hello"), "the stale text is not taken");
+    drop((cli, r));
+    served.join().unwrap();
+
+    // A watcher that only pastes holds no clipboard.
+    let (mut cli, r, served) = watch(Header { paste_only: true, ..Default::default() }, b"not mine");
+    assert_eq!(la.board.local().map(|l| l.0).as_deref(), Some("hello"));
+    report(&mut cli, "copied", "text", b"nope");
+    drop((cli, r));
+    served.join().unwrap();
+    assert!(said("which it does not send"));
+    assert_eq!(la.board.local().map(|l| l.0).as_deref(), Some("hello"));
+    std::fs::remove_dir_all(&base).unwrap();
+}
