@@ -24,7 +24,7 @@ internal/phone/phone_test.go TestSyncErrors D-80: the shortcut's /sync is gone
 internal/phone/phone_test.go TestSyncSecret D-80: the shortcut's /sync is gone
 internal/phone/phone_test.go TestToken D-80: the shortcut's tokens are gone
 internal/service/demux_test.go TestPassedBounded D-80: the member port no longer passes plain HTTP on to the shortcut's server: it takes TLS alone
-internal/service/service_test.go TestAdminsShareTheIPhoneCA D-80: no iPhone CA is shared now; TestOnlyTheRootRemovesAnAdmin keeps its check on removing admins
+internal/service/service_test.go TestAdminsShareTheIPhoneCA D-80: no iPhone CA is shared now; TestAnAdminRemovesAnAdmin keeps its check on removing admins
 internal/service/service_test.go TestAloneHoldsTheName D-80: the election for cbb.local is gone
 internal/service/service_test.go TestHolderPriority D-80: the election for cbb.local is gone
 internal/service/service_test.go TestIPhone D-80: the shortcut's endpoints on the member port are gone
@@ -1467,3 +1467,4 @@ ffi/src/pair06.rs a_small_device_does_not_join_at_home D-148: a light device joi
 member/src/pushd/tests.rs only_a_phone_or_a_computer_registers_and_only_for_the_kinds_it_asks D-148: every device but a light one registers; every_device_but_a_light_one_registers_and_only_for_the_kinds_it_asks tests it
 member/src/service/on_live/tests.rs the_roots_window_with_admins_makes_the_device_that_joins_an_admin D-148: no window admits an admin; a_device_joins_as_a_plain_member_and_the_root_makes_it_an_admin_later tests what replaces it
 member/src/writers/tests.rs a_watchs_member_key_signs_nothing_that_counts D-148: a watch reads and sends like any device; a_watchs_member_key_reads_and_sends_like_any_devices tests it
+internal/service/service_test.go TestOnlyTheRootRemovesAnAdmin D-148: any admin removes an admin now; TestAnAdminRemovesAnAdmin checks it

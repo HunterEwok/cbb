@@ -108,7 +108,7 @@ TestMute 19.4
 TestNextKeyboardLayout 0.0
 TestNoGroupSaysItsPort 0.1
 TestOneConnectionBetweenTwo 14.0
-TestOnlyTheRootRemovesAnAdmin 13.0
+TestAnAdminRemovesAnAdmin 13.0
 TestOwnActions 11.0
 TestPairingAcrossARenewal 8.1
 TestPairingWindow 7.0

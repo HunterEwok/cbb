@@ -1105,10 +1105,9 @@ func TestDevicesAndRevoke(t *testing.T) {
 	}
 }
 
-// TestOnlyTheRootRemovesAnAdmin checks that an admin computer does not
-// remove another admin, and that the other admin drops the one the root
-// removed.
-func TestOnlyTheRootRemovesAnAdmin(t *testing.T) {
+// TestAnAdminRemovesAnAdmin checks that an admin computer removes another
+// admin (D-148), and that the root and the removed admin's peers drop it.
+func TestAnAdminRemovesAnAdmin(t *testing.T) {
 	var h hub
 	pi := startService(t, &h, "pi")
 	a := startService(t, &h, "a")
@@ -1117,14 +1116,22 @@ func TestOnlyTheRootRemovesAnAdmin(t *testing.T) {
 	pairWith(t, pi, b)
 	makeAdmin(t, pi, a)
 	makeAdmin(t, pi, b)
+	// b's admin record comes to a from the root; until then a takes b for
+	// an ordinary device.
+	waitFor(t, "a knows b is an admin", func() bool {
+		for _, d := range a.devices(t) {
+			if d.Name == "b" {
+				return d.Admin
+			}
+		}
+		return false
+	})
 	b.stop()
-	if _, err := a.do(t, control.Header{Op: control.OpRemove, Device: "b"}, ""); err == nil || !strings.Contains(err.Error(), "only the group's root") {
-		t.Errorf("an admin removed another admin: %v", err)
-	}
-	if _, err := pi.do(t, control.Header{Op: control.OpRemove, Device: "b"}, ""); err != nil {
+	if _, err := a.do(t, control.Header{Op: control.OpRemove, Device: "b"}, ""); err != nil {
 		t.Fatal(err)
 	}
 	waitFor(t, "a drops b", func() bool { return listed(a.devices(t)) == "a pi" })
+	waitFor(t, "the root drops b", func() bool { return listed(pi.devices(t)) == "a pi" })
 }
 
 // TestTakeover checks that an admin takes a group over from its lost root
@@ -1374,8 +1381,8 @@ func TestTakeoverUndone(t *testing.T) {
 }
 
 // TestFreezeAnAdmin checks that an admin computer freezes another one,
-// which then changes nothing and is refused, and that only the root
-// unfreezes it.
+// which is then refused and whose records from the frozen time stay cut,
+// and that an admin unfreezes it (D-148).
 func TestFreezeAnAdmin(t *testing.T) {
 	var h hub
 	pi := startService(t, &h, "pi")
@@ -1413,13 +1420,10 @@ func TestFreezeAnAdmin(t *testing.T) {
 	// a list it frozen, and the root refuses it.
 	waitFor(t, "the root and a hold the freeze", func() bool { return frozen(pi) && frozen(a) })
 	waitFor(t, "b is refused", func() bool { return len(pi.status(t).Peers) == 1 })
-	if _, err := b.do(t, control.Header{Op: control.OpRemove, Device: "a"}, ""); err == nil {
-		t.Error("a frozen admin signed a record")
-	}
-	if _, err := a.do(t, control.Header{Op: control.OpThaw, Device: "b"}, ""); err == nil || !strings.Contains(err.Error(), "only the group's root") {
-		t.Errorf("an admin computer unfroze another: %v", err)
-	}
-	if _, err := pi.do(t, control.Header{Op: control.OpThaw, Device: "b"}, ""); err != nil {
+	// b does not know it is frozen and may sign a removal; the thaw does
+	// not list it, so it stays cut.
+	_, _ = b.do(t, control.Header{Op: control.OpRemove, Device: "a"}, "")
+	if _, err := a.do(t, control.Header{Op: control.OpThaw, Device: "b"}, ""); err != nil {
 		t.Fatal(err)
 	}
 	waitFor(t, "b is an admin again", func() bool {
@@ -1430,6 +1434,20 @@ func TestFreezeAnAdmin(t *testing.T) {
 		}
 		return false
 	})
+	waitFor(t, "b connects again", func() bool { return len(pi.status(t).Peers) == 2 })
+	waitFor(t, "b holds its thaw", func() bool {
+		for _, d := range b.devices(t) {
+			if d.Self {
+				return d.Admin && !d.Frozen
+			}
+		}
+		return false
+	})
+	for _, s := range []*testService{pi, a} {
+		if got := listed(s.devices(t)); got != "a b pi" {
+			t.Errorf("%s lists %q: a removal from the frozen time counted", s.name, got)
+		}
+	}
 }
 
 // TestThawReconnectsAtOnce checks that an unfrozen admin connects again
