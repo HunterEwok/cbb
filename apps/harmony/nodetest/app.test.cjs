@@ -164,8 +164,9 @@ describe('the app on the fake engine', () => {
     const read = await readInvitation(a.member, ' cbb://join#phone ');
     assert.strictEqual(read.text, 'cbb://join#phone');
     assert.strictEqual(read.error, '');
-    const computers = await readInvitation(a.member, 'cbb://join#x');
-    assert.match(computers.error, /^error_invite_not_phone/);
+    // An invitation names no kind of device (D-148): any of them reads.
+    const any = await readInvitation(a.member, 'cbb://join#x');
+    assert.strictEqual(any.error, '');
     const not = await readInvitation(a.member, 'hello');
     assert.match(not.error, /This is not an invitation of CBB/);
     a.startJoinByInvite('cbb://join#phone');
