@@ -140,6 +140,9 @@ All notable changes to cbb are documented in this file. The format follows
   `member/third_party/gotatun` with two changes that let it build for watchOS (its clock, and
   `constant_time_eq` 0.6.2 for the 32-bit pointer watches), the first step of an Apple Watch's
   own network (D-146).
+- The tunnel's amneziawg-go is AmneziaWG 3.1 (v3.1.20261116, was a commit of July), with
+  upstream's fixes since; its timer fix replaces ours, and the listen port without IPv6 stays
+  our change.
 - Remote paste chooses the way itself: the phones lost their **Type it key by key** switch, and
   a computer pastes, then types the text (up to 4 KB) where the focused field did not take the
   paste (macOS, Windows), types at once into a remote desktop or virtual machine window, and
