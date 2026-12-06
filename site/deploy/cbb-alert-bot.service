@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 HunterEwok
+#
+# Answers the maintainer's /status in the alerts' Telegram chat
+# (site/deploy/cbb-alert-bot.sh; site/README.md, "The server"):
+# /etc/systemd/system/cbb-alert-bot.service. No root: it runs as the
+# system user cbb-alert-bot, gets the alerts' settings as a credential and
+# reads only what the site serves and what systemd tells any user. Not a
+# DynamicUser: Ubuntu's dbus-daemon does not let such a user ask systemd
+# about units ("Transport endpoint is not connected").
+
+[Unit]
+Description=Answer /status in the cbb.tools alerts chat
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=cbb-alert-bot
+Group=cbb-alert-bot
+StateDirectory=cbb-alert-bot
+LoadCredential=alert.env:/etc/cbb/alert.env
+ExecStart=/usr/local/lib/cbb/cbb-alert-bot.sh
+Restart=always
+RestartSec=30
+MemoryMax=64M
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+
+[Install]
+WantedBy=multi-user.target

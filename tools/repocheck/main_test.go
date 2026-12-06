@@ -292,3 +292,20 @@ func TestCheckRepo(t *testing.T) {
 		t.Errorf("checked = %d files, want 12", checked)
 	}
 }
+
+// TestAlertTranslations checks that the server alerts' catalogs of other
+// languages may hold Cyrillic letters, and that their English one and the
+// script beside them may not.
+func TestAlertTranslations(t *testing.T) {
+	for name, want := range map[string]bool{
+		"site/deploy/l10n/ru.tsv":      true,
+		"site/deploy/l10n/en.tsv":      false,
+		"site/deploy/cbb-alert.sh":     false,
+		"site/deploy/l10n/ru/x.tsv":    false,
+		"site/deploy/l10n/russian.tsv": false,
+	} {
+		if got := isTranslation(name); got != want {
+			t.Errorf("isTranslation(%q) = %v, want %v", name, got, want)
+		}
+	}
+}
