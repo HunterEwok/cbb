@@ -129,6 +129,8 @@ All notable changes to cbb are documented in this file. The format follows
   Cloudflare Worker (`packaging/cloudflare/digest-mail`).
 
 ### Changed
+- The guide for a lost or stolen device says that any admin removes, freezes and unfreezes another
+  admin, and that a freeze, unlike a removal, can be undone (D-148).
 - Invitations and pairing windows no longer name a kind of device: every device joins as a plain
   member and offers its admin key, and the main device makes it an admin later. **Admit it as an
   admin** in the apps, `cbb pair -admin` and `cbb invite -phone` are gone; `cbb invite` writes
