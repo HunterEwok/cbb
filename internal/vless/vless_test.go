@@ -111,8 +111,12 @@ func refused(t *testing.T, l tunnel.VLESS, start func() netip.AddrPort) bool {
 	defer again.Stop()
 	for {
 		select {
-		case <-back:
-			return false
+		case passed := <-back:
+			// Only a packet that came back passed; a read that failed
+			// (an ICMP refusal before the tunnel is up, say) did not.
+			if passed {
+				return false
+			}
 		case <-refusal:
 			return true
 		case <-again.C:
