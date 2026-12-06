@@ -61,7 +61,7 @@ func TestWakeConnReadsAcrossPolls(t *testing.T) {
 // the read or while it waits, and a cleared one lets reads wait again.
 func TestWakeConnKeepsTheCallersDeadline(t *testing.T) {
 	p, b := net.Pipe()
-	defer b.Close()
+	defer func() { _ = b.Close() }()
 	a := newAsks(p)
 	w := wake(a, time.Millisecond)
 	buf := make([]byte, 1)
@@ -99,7 +99,7 @@ func TestWakeConnKeepsTheCallersDeadline(t *testing.T) {
 // Closing the connection ends a read that waits.
 func TestWakeConnCloseEndsARead(t *testing.T) {
 	p, b := net.Pipe()
-	defer b.Close()
+	defer func() { _ = b.Close() }()
 	a := newAsks(p)
 	w := wake(a, time.Millisecond)
 	ended := make(chan error, 1)
@@ -114,8 +114,8 @@ func TestWakeConnCloseEndsARead(t *testing.T) {
 // With no poll, as off Windows, the connection is left as it is.
 func TestWakeWithoutAPoll(t *testing.T) {
 	a, b := net.Pipe()
-	defer a.Close()
-	defer b.Close()
+	defer func() { _ = a.Close() }()
+	defer func() { _ = b.Close() }()
 	if wake(a, 0) != a {
 		t.Error("wake with no poll wrapped the connection")
 	}
