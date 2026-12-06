@@ -313,6 +313,21 @@ impl Live {
         above || ladder.lost.is_some_and(|t| t.elapsed() < again_after())
     }
 
+    /// The hub's offer changed (its next key, or its forwarder's VLESS):
+    /// each client connected gets the new one on its connection, which
+    /// stays up, confirming the key it sent there (a client that sent none
+    /// on it gets it with its next `tunnel`).
+    fn offer_again(&self, away: &Away) {
+        let connected = self.mesh.connected();
+        for d in away.held_devices().iter().filter(|d| connected.contains(d)) {
+            let Some(psk) = self.mesh.tunnel_psk(d, true) else { continue };
+            let Some(offer) = away.offer_encoding(&psk.confirm) else { continue };
+            if let Ok(f) = crate::away::offer_result(&self.mesh.device(), &psk.confirm, &offer) {
+                self.mesh.send(d, f);
+            }
+        }
+    }
+
     /// This hub of 0.6 stops being one: each client connected gets an offer
     /// that says the hub moved, so that it takes the next hub in the order,
     /// and then the hub's settings go; its tunnel stops, and it tells the
@@ -683,32 +698,35 @@ fn serve_hub(w: &Weak<Live>) {
                     l.hub.lock().unwrap().take();
                 }
                 if changed {
-                    let connected = l.mesh.connected();
-                    for d in away.held_devices().iter().filter(|d| connected.contains(d)) {
-                        l.mesh.disconnect(d);
-                    }
+                    l.offer_again(&away);
                 }
+                // Each client's tunnel shows in the log as it begins and as
+                // it goes quiet.
+                let short = |key: &[u8; 32]| {
+                    away.held_name(key).map_or_else(|| "a client".to_string(), |n| n.chars().take(8).collect())
+                };
                 for (key, psk) in h.take_handshakes() {
+                    l.logf(&cbb_core::said!("cbb: the hub serves {} through its tunnel", short(&key)));
                     if let Err(e) = away.hub_handshaked(&key, &psk) {
                         l.logf(&cbb_core::said!("cbb: {}", e.for_log()));
                     }
                 }
+                for key in h.take_ended() {
+                    l.logf(&cbb_core::said!(
+                        "cbb: nothing came from {} through the hub's tunnel for 3 minutes",
+                        short(&key)
+                    ));
+                }
                 // The forwarder's VLESS settings change the offer: the
-                // clients connected connect again, and take it with their
-                // next `tunnel`.
+                // clients connected get it again on their connections,
+                // which stay up.
                 let r = report.and_then(|r| r.lock().ok().map(|r| r.clone()));
                 if r.as_ref().is_some_and(|r| away.hub_vless_taken(r)) {
                     // Registered again with the new user ID.
                     l.hub.lock().unwrap().take();
-                    let connected = l.mesh.connected();
-                    for d in away.held_devices().iter().filter(|d| connected.contains(d)) {
-                        l.mesh.disconnect(d);
-                    }
+                    l.offer_again(&away);
                 } else if r.is_some_and(|r| away.hub_learned(&r)) {
-                    let connected = l.mesh.connected();
-                    for d in away.held_devices().iter().filter(|d| connected.contains(d)) {
-                        l.mesh.disconnect(d);
-                    }
+                    l.offer_again(&away);
                 }
             }
             (None, None) => {}

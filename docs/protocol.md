@@ -2110,8 +2110,8 @@ in `member/src/away/serve.rs`, called from `serve_hub` in `member/src/live/away.
 - A hub that sees a period always holds the next key, made at random, and with it new
   AmneziaWG settings when it hides its tunnel and a new VLESS user ID when it has VLESS, which
   its offers give as `next-key`, `next-obfuscation` and `next-vless` from then on, to every
-  connected client at once (they connect again and take the offer with their next `tunnel`)
-  and to the others when they meet it.
+  connected client at once (a `result` with the offer on its connection, confirming the tag
+  of that connection's `tunnel`) and to the others when they meet it.
 - When a period comes that it serves with no key for, and at least three days after it made
   the next key, it serves with the next key in place of the old one, with the settings and
   the VLESS user ID that go with it: it starts its tunnel again, registers again with its
@@ -2173,8 +2173,8 @@ and keeps it with its key; it learns the rest from the forwarder's answer when i
   carries `obfuscation` beside `vless`. Inside VLESS it hides WireGuard's fixed sizes from
   what the TLS records show, and over UDP it lets a client try the faster way first.
 - Until the hub has the forwarder's answer it MUST NOT send an offer with `vless`. When the
-  answer comes, or changes, the clients connected connect again and take the new offer with
-  their next `tunnel`.
+  answer comes, or changes, each client connected gets the new offer on its connection, which
+  stays up.
 - The client runs VLESS without encryption (Xray-core) from a local UDP port to that
   endpoint, and points its WireGuard at the local port. It is XHTTP's `packet-up` mode (plain
   HTTP requests, which any web server and proxy passes) on `path`, with `host` as the host,

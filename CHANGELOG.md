@@ -309,6 +309,10 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- A computer made a hub no longer drops the connections of the devices at home a few seconds
+  later, when its forwarder answers or its next key is made: it sends them its new offer on the
+  connections they have. The hub's log shows each client's tunnel as it begins and when it goes
+  quiet, and a refused connection from the same address is logged once in ten minutes.
 - The device lists show a hub as the hub itself last said, with **Everywhere** on or off, so a
   phone no longer offers only "Stop being a hub" for a computer that stopped, nor misses an admin
   computer that became one; a device that hears a hub stop forgets its offer (D-150).

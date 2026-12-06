@@ -281,8 +281,8 @@ Bluetooth keyboard.
   while they meet the new hub at home or at the relay (option C of D-122, `TestMoveHub`;
   `CBB_TEST_MOVE_LINGER` in tests). A hub with a forwarder registers with the hubs'
   credential of the forwarder's face (`TestAloneHubCredential`), keeps the forwarder's VLESS
-  settings once the registration returns them and has the members connect again for the
-  offer with them; VLESS brings AmneziaWG (`TestAloneHubVLESS`). The root signs the `hubs`
+  settings once the registration returns them and sends the members connected the offer with
+  them on their connections, which stay up; VLESS brings AmneziaWG (`TestAloneHubVLESS`). The root signs the `hubs`
   record and sends `away-off` (`Order::AwayOff`) to another device. `hub -on DEVICE
   -forward-only` on the root signs the device's record with `forward_only` first; an
   admin's is refused (D-122). Such a member takes the hub command, seals no
