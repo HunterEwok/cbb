@@ -24,7 +24,7 @@ const M = require(path.join(ets, 'model/Member.js'));
 const { Member, Left } = M;
 const { cbb } = require(path.join(ets, 'api/cbb.js'));
 const { Result } = require(path.join(ets, 'core/Core.js'));
-const { Failure } = require(path.join(ets, 'core/Errors.js'));
+const { Errors, Failure } = require(path.join(ets, 'core/Errors.js'));
 const { hex } = require(path.join(ets, 'core/Engine.js'));
 
 const V1 = cbb.api.v1;
@@ -539,10 +539,17 @@ describe('the phone on a scripted engine', () => {
     assert.strictEqual(panics.length, 1);
     assert.match(panics[0], /engine\/panic/);
     m.event(V1.Event.create({}));
-    // The log keeps the last 300 lines.
-    for (let i = 0; i < 305; i++) m.logged(`line ${i}`);
-    assert.strictEqual(m.recentLog.length, 300);
-    assert.strictEqual(m.recentLog[0], 'line 5');
+    // The engine's lines go to the system log only, marked as the engine's:
+    // the app keeps none of them.
+    const lines = [];
+    const log = Errors.log;
+    Errors.log = (line) => lines.push(line);
+    try {
+      m.logged('line 1');
+    } finally {
+      Errors.log = log;
+    }
+    assert.deepStrictEqual(lines, ['engine: line 1']);
   });
 
   it('a copy that comes: the last line, and the pasteboard while on the screen', async () => {
