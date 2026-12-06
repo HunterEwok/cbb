@@ -319,6 +319,8 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- On the iPhone, iPad and Mac a tile's chips wrap and the tile grows with them, instead of
+  running past its edge.
 - Leaving the group asks one question in every app: the group's main device names the devices
   it removes in that question, where the Mac app's second question never showed. **Leaving the
   group…** covers the window until it is done, instead of the old screen standing still. The Mac

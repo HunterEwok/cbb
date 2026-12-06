@@ -126,24 +126,16 @@ struct DeviceChips: View {
     var body: some View {
         let marks = marks
         if !marks.isEmpty {
-            ViewThatFits(in: .horizontal) {
-                row(marks, words: true)
-                row(marks, words: false)
-            }
-            .accessibilityElement(children: .combine)
+            // They wrap to the next line when the tile is narrow, and the
+            // tile grows with them.
+            ChipFlow { chips(marks) }
+                .accessibilityElement(children: .combine)
         }
     }
 
-    private func row(_ marks: [Mark], words: Bool) -> some View {
-        HStack(spacing: 4) {
-            ForEach(marks) { m in
-                Group {
-                    if words {
-                        Label { Text(m.title) } icon: { Image(systemName: m.symbol) }
-                    } else {
-                        Image(systemName: m.symbol).accessibilityLabel(Text(m.title))
-                    }
-                }
+    private func chips(_ marks: [Mark]) -> some View {
+        ForEach(marks) { m in
+            Label { Text(m.title) } icon: { Image(systemName: m.symbol) }
                 .labelStyle(.titleAndIcon)
                 .font(large ? .callout.weight(.medium) : .caption.weight(.medium))
                 .lineLimit(1)
@@ -152,8 +144,58 @@ struct DeviceChips: View {
                 .padding(.horizontal, 6).padding(.vertical, 2)
                 .background(m.danger ? palette.danger.opacity(0.15) : palette.soft, in: Capsule())
                 .help(Text(m.title))
-            }
         }
+    }
+}
+
+/// Lays its chips out in rows, left to right, starting a new row when the
+/// next one does not fit: a tile's marks wrap and the tile grows with
+/// them, instead of running past its edge.
+struct ChipFlow: Layout {
+    var spacing: CGFloat = 4
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = rows(subviews, width: proposal.width ?? .infinity)
+        let height = rows.reduce(0) { $0 + $1.height } + spacing * CGFloat(max(rows.count - 1, 0))
+        let width = rows.map(\.width).max() ?? 0
+        return CGSize(width: proposal.width ?? width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for row in rows(subviews, width: bounds.width) {
+            var x = bounds.minX
+            for i in row.items {
+                let size = subviews[i].sizeThatFits(.unspecified)
+                subviews[i].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+                x += size.width + spacing
+            }
+            y += row.height + spacing
+        }
+    }
+
+    private struct Row {
+        var items: [Int] = []
+        var width: CGFloat = 0
+        var height: CGFloat = 0
+    }
+
+    private func rows(_ subviews: Subviews, width: CGFloat) -> [Row] {
+        var out: [Row] = []
+        var row = Row()
+        for i in subviews.indices {
+            let size = subviews[i].sizeThatFits(.unspecified)
+            let needed = row.items.isEmpty ? size.width : row.width + spacing + size.width
+            if !row.items.isEmpty, needed > width {
+                out.append(row)
+                row = Row()
+            }
+            row.width = row.items.isEmpty ? size.width : row.width + spacing + size.width
+            row.height = max(row.height, size.height)
+            row.items.append(i)
+        }
+        if !row.items.isEmpty { out.append(row) }
+        return out
     }
 }
 

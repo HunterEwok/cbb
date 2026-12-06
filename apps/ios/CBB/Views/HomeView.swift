@@ -500,9 +500,10 @@ extension EnvironmentValues {
 }
 
 /// A device as a tile: its icon and live dot, its name, its system or its
-/// mute, and its marks (This device, its role, a hub). Every tile is as
-/// high as the others, its content at the top; at the accessibility text
-/// sizes a tile grows with its text instead of cutting it.
+/// mute, and its marks (This device, its role, a hub). Every tile is at
+/// least as high as the others, its content at the top; a tile grows
+/// with its marks when they wrap, and with its text at the accessibility
+/// sizes, instead of cutting them.
 struct DeviceTile: View {
     let device: AppModel.Computer
     @EnvironmentObject private var model: AppModel
@@ -528,8 +529,8 @@ struct DeviceTile: View {
             DeviceChips(device: device, hub: model.hubMark(device) != nil, large: metrics.large)
         }
         .padding(Tokens.spacingMedium)
-        .frame(maxWidth: .infinity, minHeight: metrics.height,
-               maxHeight: textSize.isAccessibilitySize ? .infinity : metrics.height, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: metrics.height, maxHeight: .infinity, alignment: .topLeading)
+        .fixedSize(horizontal: false, vertical: true)
         .glassTile()
         // Muted, the tile's line turns dashed in the warning colour.
         .overlay {

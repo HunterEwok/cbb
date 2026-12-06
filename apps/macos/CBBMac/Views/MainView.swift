@@ -299,7 +299,9 @@ struct DeviceTile: View {
             DeviceChips(device: device, large: metrics.large)
         }
         .padding(Tokens.spacingMedium)
-        .frame(maxWidth: .infinity, minHeight: metrics.height, maxHeight: metrics.height, alignment: .topLeading)
+        // At least the tiles' height, and more when its marks wrap.
+        .frame(maxWidth: .infinity, minHeight: metrics.height, maxHeight: .infinity, alignment: .topLeading)
+        .fixedSize(horizontal: false, vertical: true)
         .glassTile()
         // Muted, the tile's line turns dashed in the warning colour.
         .overlay {

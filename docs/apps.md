@@ -354,10 +354,12 @@ their screens, words and behaviour. What they share:
 - **Words.** One label everywhere, from the termbase (`apps/l10n/terms.json`): **This device**
   for the device the app runs on (never This Mac or This phone), **Main device**, **Admin**,
   **Hub**, **Away from home**, **At home**.
-- **Tiles.** All tiles of a screen have one height. This device always comes first and cannot be
+- **Tiles.** All tiles of a screen have one height, and a tile grows past it rather than cut
+  its chips: on the iPhone, iPad and Mac the chips wrap to a second line. This device always comes first and cannot be
   moved ([Collections and the order of the tiles](#collections-and-the-order-of-the-tiles)). A
   tile shows the device's name, kind, online dot and chips for its role: **This device**, **Main
-  device** or **Admin**, **Hub**, **Frozen**; a narrow tile shows the chips as icons only. Tiles
+  device** or **Admin**, **Hub**, **Frozen**; a narrow tile in the other apps shows the chips as
+  icons only. Tiles
   come in two sizes, as Apple's Home has them: large while every device fits the space as a large
   tile (on the iPhone and iPad, while two large tiles fit a row), normal otherwise. A tile is never
   wider than 320 points (growing with the text size on the iPhone and iPad), and the grid is
