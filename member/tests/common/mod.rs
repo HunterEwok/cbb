@@ -67,7 +67,7 @@ pub fn send(conn: &mut UnixStream, h: &Value, payload: &[u8]) {
 }
 
 /// The fields an answer carries beside its `ok`.
-const ANSWER_FIELDS: [&str; 6] = ["error", "detail", "details", "done", "len", "seq"];
+const ANSWER_FIELDS: [&str; 7] = ["error", "detail", "details", "why", "done", "len", "seq"];
 
 /// The flat header of a message on the wire, checking its envelope: an
 /// answer is `{"ok": {...}}` or `{"error", "detail"}` with only the fields

@@ -82,14 +82,14 @@ enum Control {
     }
 
     /// The fields of an answer that stand beside its ok, not in it.
-    static let answerFields = ["error", "detail", "details", "done", "len", "seq"]
+    static let answerFields = ["error", "detail", "details", "why", "done", "len", "seq"]
     /// The fields of a request or a message that stand beside its args.
     static let requestFields = ["len", "seq"]
 
     /// The header flat as Header encodes it, put as it goes on the wire: a
     /// request or a watcher's message as {"op", "args", "len", "seq"}, an
-    /// answer as {"ok", "len", "seq", "done"} or {"error", "detail", "seq",
-    /// "done"}, the
+    /// answer as {"ok", "len", "seq", "done"} or {"error", "detail", "why",
+    /// "seq", "done"}, the
     /// envelope of cbb_member_call (docs/core-api.md, "Operations").
     static func envelope(_ flat: Data) throws -> Data {
         guard var fields = try JSONSerialization.jsonObject(with: flat) as? [String: Any] else {
