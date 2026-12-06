@@ -723,7 +723,10 @@ limiting each IPv4 address or IPv6 `/64` to 6 requests/minute) forwards POSTs to
   (`PER_SOURCE`), or an IPv6 `/48` reaches 500 reports/day (`PER_WIDE`), tracked in memory per day
   via nginx prefix headers.
 - Deletes day directories older than 30 days (`KEEP_DAYS`).
-- Offline key generation and decryption: `cbb-bug keygen SECRET` creates the robot keypair;
+- Gives the sealed reports to the collector `cbb-digest` on a second loopback port (`-feed`),
+  which opens them with the robot's secret ([Maintaining: The
+  collector](maintainers/maintaining.md#the-collector)).
+- Key generation and decryption by hand: `cbb-bug keygen SECRET` creates the robot keypair;
   `cbb-bug read SECRET FOLDER...` decrypts copied reports.
 
 ## The group (records v3)

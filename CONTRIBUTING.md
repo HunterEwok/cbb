@@ -443,6 +443,7 @@ translates it at once. A message of the service or the core goes through `cbb_co
 English `format!` whose places are only `{}` (or `{0}`, `{1}`): the service may run in another
 language than the person's terminal, so it says every message in English, and `cbb` finds the
 template that made it in the catalogs and shows its translation (`l10n::translate`). Logs, wire
-text and the server tools (`cbb relay`, `cbb-push`, `cbb-bug`) stay English and use neither.
+text and the server tools (`cbb relay`, `cbb-push`, `cbb-bug`, `cbb-digest`) stay English and use
+neither; only `cbb-digest`'s mails to the maintainer are translated with `tr!`.
 The test `catalogs_are_complete` fails when a catalog lacks a text of `tr!` or `en!`, or a
 translation changes its places.

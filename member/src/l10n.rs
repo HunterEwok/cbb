@@ -70,6 +70,11 @@ pub fn pick(vars: &[Option<String>]) -> &'static str {
     "en"
 }
 
+/// The language of the texts: a catalog's code, or "en".
+pub fn language() -> &'static str {
+    lang()
+}
+
 /// The user's language, read once.
 fn lang() -> &'static str {
     // Tests compare the English texts, whatever the developer's locale.

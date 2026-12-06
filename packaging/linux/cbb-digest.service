@@ -1,0 +1,71 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 HunterEwok
+
+# cbb-digest on cbb.tools, the collector (docs/maintainers/maintaining.md,
+# "The collector"): GitHub's runs, the machines' runs (nginx-digest.conf),
+# cbb-bug's reports, which it opens with the robot's secret, and the mails
+# to cbb.tools; it mails the maintainer a red run at once and a summary
+# once a week, through the mail Worker (packaging/cloudflare/digest-mail).
+[Unit]
+Description=CBB collector
+Documentation=https://github.com/HunterEwok/cbb/blob/main/docs/maintainers/maintaining.md#the-collector
+After=network-online.target cbb-bug.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+# The secrets, encrypted by systemd-creds in /etc/cbb/digest/ and given to
+# the service by systemd's credentials: the robot's secret, GitHub's
+# read-only token, the AI service's key and the mail Worker's token. The
+# rest in /etc/cbb/digest.env, for example
+# CBB_DIGEST_FLAGS="-ai-url https://... -ai-model ... -mail-url https://... -mail-db service=cbb_mail_digest".
+# Its mails are in Russian; CBB_LANG=en for English.
+Environment=CBB_LANG=ru
+Environment=CBB_DIGEST_FLAGS=
+EnvironmentFile=-/etc/cbb/digest.env
+LoadCredentialEncrypted=robot.secret:/etc/cbb/digest/robot.cred
+LoadCredentialEncrypted=github.token:/etc/cbb/digest/github.cred
+LoadCredentialEncrypted=ai.key:/etc/cbb/digest/ai.cred
+LoadCredentialEncrypted=mail.token:/etc/cbb/digest/mail.cred
+ExecStart=/usr/local/bin/cbb-digest -dir /var/lib/cbb-digest -listen 127.0.0.1:8793 -machines /etc/cbb/digest/machines.json -robot-secret ${CREDENTIALS_DIRECTORY}/robot.secret -github-token ${CREDENTIALS_DIRECTORY}/github.token -ai-key ${CREDENTIALS_DIRECTORY}/ai.key -mail-token ${CREDENTIALS_DIRECTORY}/mail.token $CBB_DIGEST_FLAGS
+DynamicUser=yes
+StateDirectory=cbb-digest
+StateDirectoryMode=0700
+UMask=0077
+Restart=on-failure
+RestartSec=10s
+
+# It needs no privileges: it listens on a loopback port and asks out over
+# HTTPS (curl) and the mail database (psql) on this host.
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+DevicePolicy=closed
+PrivateUsers=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RemoveIPC=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+SystemCallErrorNumber=EPERM
+MemorySwapMax=0
+
+[Install]
+WantedBy=multi-user.target

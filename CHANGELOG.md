@@ -90,6 +90,12 @@ All notable changes to cbb are documented in this file. The format follows
   app's APK is 44% smaller, the watch's 78%. CI scans the release APKs with MobSF and fails on a
   finding of high severity that `exceptions.toml` does not list; `docs/testing.md` has the app's
   MASVS self-check.
+- `cbb-digest`, the collector on `cbb.tools`: it gathers the scheduled GitHub runs, the runs
+  the maintainer's machines send with `cbb-digest send`, the crash reports, which it takes
+  sealed from `cbb-bug -feed` and opens itself, and the mail to `cbb.tools`; it mails a red run,
+  a crash spike or a failing source at once, and once a week a table with an AI service's
+  summary, or the table alone when the service does not answer. Mail goes out through a
+  Cloudflare Worker (`packaging/cloudflare/digest-mail`).
 
 ### Changed
 - A bug report's log lines are the templates of the lines logged last, without the values put

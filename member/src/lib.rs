@@ -43,6 +43,8 @@ pub mod control;
 mod copies;
 mod device;
 mod devices_cli;
+#[cfg(feature = "tunnel")]
+pub mod digestd;
 pub mod discovery;
 mod entries;
 mod epochs;

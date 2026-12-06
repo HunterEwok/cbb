@@ -27,6 +27,8 @@ Release builds ignore them ([Maintaining](../maintainers/maintaining.md), "Test 
 | `/etc/cbb/forward.env` | Forwarder server (`cbb-forward.service`) | Operator | `CBB_FORWARD_FLAGS`; see [Running your own servers](../admin/self-hosting.md). |
 | `/etc/cbb/relay.env` | Blind relay server (`cbb-relay.service`) | Operator | `CBB_RELAY_FLAGS`; see [Running your own servers](../admin/self-hosting.md). |
 | `/etc/cbb/push.env` | Push service (`cbb-push.service`) | Operator | `CBB_PUSH_FLAGS`; see `packaging/linux/cbb-push.service`. |
+| `/etc/cbb/digest.env` | Collector (`cbb-digest.service`) | Operator | `CBB_DIGEST_FLAGS`; see `packaging/linux/cbb-digest.service`. |
+| `/etc/cbb/digest/machines.json` | Collector (`cbb-digest`) | `cbb-digest machine NAME` | The SHA-256 of each machine's token, by its name ([Maintaining](../maintainers/maintaining.md#the-collector), "The collector"). |
 
 Group settings (sync mode, remote paste, quick actions, hubs, relays, copy lifetimes, key level,
 and sync away from home) live in the state directory and are modified through `cbb` commands or
@@ -58,6 +60,8 @@ A variable set in the process environment takes precedence over the same key in 
 |---|---|---|
 | `CBB_FORWARD_FLAGS` | `cbb-forward.service` | Command-line flags passed to `cbb-forward` (for example `-vless-xhttp vpn.example.org`). |
 | `CBB_PUSH_FLAGS` | `cbb-push.service` | Command-line flags passed to `cbb-push` (`-apns-team`, `-apns-key-id`, `-apns-sandbox-key-id`, and `-new-state` on first start only; platform keys come from systemd credentials). |
+| `CBB_DIGEST_FLAGS` | `cbb-digest.service` | Command-line flags passed to `cbb-digest` (`-ai-url`, `-ai-model`, `-mail-url`, `-mail-db`, `-mail-query`, `-github-workflows`, `-weekly-hour`; its secrets come from systemd credentials). |
+| `CBB_DIGEST_TOKEN` | `cbb-digest send` | The machine's own token, which `cbb-digest machine NAME` printed on the collector's server. |
 | `CBB_RELAY_FLAGS` | `cbb-relay.service` | Command-line flags passed to `cbb-relay` (`-group GROUP` from `cbb status -relay`, or `-open`). |
 | `CBB_TRAFFIC_IFACE` | `site/deploy/cbb-traffic.sh` | Network interface measured for server traffic accounting ([The servers' budget](../relay-budget.md#money-and-traffic)); defaults to the default-route interface. |
 | `CBB_TRAFFIC_OUT` | `site/deploy/cbb-traffic.sh` | Output file path for 24-hour traffic totals (`/srv/cbb.tools/status/traffic.json` by default). |
@@ -71,7 +75,7 @@ A variable set in the process environment takes precedence over the same key in 
 | `CBB_ERROR_DETAILS` | `get.sh`, `get.ps1`, all `install.*` and `uninstall.*` scripts | `1` enables shell command tracing (`set -x`) in POSIX scripts and full PowerShell error records (same as `-Details`) in Windows scripts. |
 | `CBB_FIREWALL` | `get.sh`, Linux/macOS/FreeBSD `install.sh`, Windows `get.ps1`/`install.ps1` | `express` adds firewall rules without prompting (`--express`/`-Express`); `no` adds no rules and prints commands (`--no-firewall`/`-NoFirewall`); unset prompts. |
 | `CBB_INSTALL_METHOD` | Installers | Installation source recorded via `cbb update -installed-by`: `get` (default), `brew`, `winget`, `docker`, or `package`. |
-| `CBB_LANG` | `cbb`, `cbb-helper`, the tray app, `get.sh`, `get.ps1`, all `install.*` and `uninstall.*` scripts | The language of messages: `ar`, `en`, `es`, `he`, `hi`, `ru`, `sw`, or `zh`. Unset follows the locale, then the system's language, then English ([cli](cli.md), "Sockets, permissions, and language"). The tray app passes its own language to the `cbb` it runs. |
+| `CBB_LANG` | `cbb`, `cbb-helper`, `cbb-digest`'s mails, the tray app, `get.sh`, `get.ps1`, all `install.*` and `uninstall.*` scripts | The language of messages: `ar`, `en`, `es`, `he`, `hi`, `ru`, `sw`, or `zh`. Unset follows the locale, then the system's language, then English ([cli](cli.md), "Sockets, permissions, and language"). The tray app passes its own language to the `cbb` it runs. |
 | `CBB_PAIR` | `get.sh`, Linux and OpenWrt `install.sh` | `no` skips automatic pairing at the end of installation on devices without `cbb-helper` (same as `--no-pair`). |
 | `CBB_UPDATE_FROM`, `CBB_UPDATE_PARENT` | `cbb update`, Windows `install.ps1` | Internal variables set by `cbb update` on Windows when running from a temporary copy so `install.ps1` renames instead of terminating the running updater process. Do not set by hand. |
 | `CBB_UPDATING` | Installers | Internal variable set by `cbb update` while invoking the new release's installer so interactive update prompts are skipped. |
