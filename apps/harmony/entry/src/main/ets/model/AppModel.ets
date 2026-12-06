@@ -91,6 +91,11 @@ export class AppModel {
   // The other devices the main device's leave removes first, as the engine
   // named them; the page asks about them (leave).
   @Trace leaveRemoves: string[] = [];
+  // The device (hex ID) asked to change (hub, admin, freeze, name) that
+  // has not answered yet: its card says whom it waits for, and app.busy
+  // keeps every button from sending again (docs/apps.md, "Waiting for a
+  // device").
+  @Trace waitingFor: string = '';
   // The recovery sheet of the group the phone just made, shown once.
   @Trace recoveryText: string = '';
   @Trace recoveryModules: string[] = [];
@@ -405,7 +410,17 @@ export class AppModel {
         this.show(Errors.shown(new Failure(t('error_broken'), `manage: no action ${action}`)));
         return false;
     }
-    return await this.runManage(request, `manage: ${action} ${device}`) !== undefined;
+    const waits = ['rename', 'freeze', 'thaw', 'make_admin', 'hub', 'hub_off'].includes(action);
+    if (waits) {
+      this.waitingFor = device;
+    }
+    try {
+      return await this.runManage(request, `manage: ${action} ${device}`) !== undefined;
+    } finally {
+      if (waits) {
+        this.waitingFor = '';
+      }
+    }
   }
 
   // Puts text where a computer's focus is (docs/design.md, "Remote paste"),

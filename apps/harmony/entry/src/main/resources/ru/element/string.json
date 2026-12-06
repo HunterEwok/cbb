@@ -382,6 +382,7 @@
     {"name": "try_again", "value": "Попробовать снова"},
     {"name": "ttl_minutes", "value": "%d мин"},
     {"name": "ttl_seconds", "value": "%d с"},
+    {"name": "waiting_confirm", "value": "Ждём, пока %1$s подтвердит…"},
     {"name": "watch_admin_title", "value": "Часы как администратор"},
     {"name": "watch_later", "value": "В этой группе часы только показывают устройства: экстренные действия с часов появятся в CBB 0.7."},
     {"name": "watch_not_protected", "value": "Часам нужна блокировка экрана. Включите её на часах, наденьте их и попробуйте снова."},

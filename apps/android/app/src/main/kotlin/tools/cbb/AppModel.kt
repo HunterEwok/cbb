@@ -838,7 +838,7 @@ class AppModel(private val app: Context) {
     }
 
     /** Gives a device another name. */
-    suspend fun rename(id: String, name: String) {
+    suspend fun rename(id: String, name: String) = waitingOn(id) {
         message = try {
             group.rename(id, name)
             Note(R.string.renamed)
@@ -984,7 +984,7 @@ class AppModel(private val app: Context) {
     }
 
     /** Unfreezes an admin that another admin froze. */
-    suspend fun unfreeze(id: String) {
+    suspend fun unfreeze(id: String) = waitingOn(id) {
         message = try {
             group.unfreeze(id)
             Note(R.string.unfrozen)
@@ -997,7 +997,7 @@ class AppModel(private val app: Context) {
     }
 
     /** Freezes a stolen admin: nothing it signs counts until an admin unfreezes it. */
-    suspend fun freeze(id: String) {
+    suspend fun freeze(id: String) = waitingOn(id) {
         message = try {
             group.freeze(id)
             Note(R.string.frozen_done)
@@ -1010,7 +1010,7 @@ class AppModel(private val app: Context) {
     }
 
     /** Makes an admin computer a hub, through the project's forwarder, with a hub command (D-134). */
-    suspend fun makeHub(id: String) {
+    suspend fun makeHub(id: String) = waitingOn(id) {
         message = try {
             group.makeHub(id)
             Note(R.string.made_hub)
@@ -1023,7 +1023,7 @@ class AppModel(private val app: Context) {
     }
 
     /** Stops a computer being a hub with the hub command off. */
-    suspend fun stopHub(id: String) {
+    suspend fun stopHub(id: String) = waitingOn(id) {
         message = try {
             group.stopHub(id)
             Note(R.string.stopped_hub)
@@ -1036,6 +1036,19 @@ class AppModel(private val app: Context) {
     }
 
     /** The mutes asked for and not yet answered, by device: the tile shows the new state at once and goes back only when it is refused. */
+    /** The devices asked to change (hub, admin, freeze, name) that have not answered yet: their card says "Waiting for … to confirm" and sends nothing again meanwhile (docs/apps.md, "Waiting for a device"). */
+    val waiting = mutableStateMapOf<String, Boolean>()
+
+    private suspend fun waitingOn(id: String, change: suspend () -> Unit) {
+        if (waiting.containsKey(id)) return
+        waiting[id] = true
+        try {
+            change()
+        } finally {
+            waiting.remove(id)
+        }
+    }
+
     val pendingMute = mutableStateMapOf<String, Boolean>()
 
     /** Whether a device's tile shows it muted: the answer still awaited, else its mute; for this phone, its sync turned off. */
@@ -1199,7 +1212,7 @@ class AppModel(private val app: Context) {
     }
 
     /** Makes a device an admin; never one whose key is in a file (D-151). */
-    suspend fun makeAdmin(id: String) {
+    suspend fun makeAdmin(id: String) = waitingOn(id) {
         message = try {
             group.makeAdmin(id)
             Note(R.string.made_admin)

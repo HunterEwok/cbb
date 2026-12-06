@@ -459,6 +459,10 @@
         <source>Unmute</source>
         <translation>Reactivar</translation>
     </message>
+    <message>
+        <source>Waiting for %1 to confirm…</source>
+        <translation>Esperando a que %1 lo confirme…</translation>
+    </message>
 </context>
 <context>
     <name>DeviceItems</name>

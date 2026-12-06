@@ -459,6 +459,10 @@
         <source>Unmute</source>
         <translation>إلغاء الكتم</translation>
     </message>
+    <message>
+        <source>Waiting for %1 to confirm…</source>
+        <translation>في انتظار تأكيد %1…</translation>
+    </message>
 </context>
 <context>
     <name>DeviceItems</name>

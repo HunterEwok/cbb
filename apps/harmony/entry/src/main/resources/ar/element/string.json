@@ -382,6 +382,7 @@
     {"name": "try_again", "value": "حاول مرة أخرى"},
     {"name": "ttl_minutes", "value": "%d د"},
     {"name": "ttl_seconds", "value": "%d ث"},
+    {"name": "waiting_confirm", "value": "في انتظار تأكيد %1$s…"},
     {"name": "watch_admin_title", "value": "الساعة كمشرف"},
     {"name": "watch_later", "value": "في هذه المجموعة تعرض الساعة الأجهزة فقط: ستأتي إجراءاتها الطارئة مع CBB 0.7."},
     {"name": "watch_not_protected", "value": "تحتاج الساعة إلى قفل شاشة. اضبط واحدًا على الساعة، وأبقِها على معصمك، ثم حاول مرة أخرى."},

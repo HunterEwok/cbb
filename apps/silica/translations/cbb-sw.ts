@@ -459,6 +459,10 @@
         <source>Unmute</source>
         <translation>Ondoa unyamazishaji</translation>
     </message>
+    <message>
+        <source>Waiting for %1 to confirm…</source>
+        <translation>Inasubiri %1 kuthibitisha…</translation>
+    </message>
 </context>
 <context>
     <name>DeviceItems</name>

@@ -30,6 +30,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -159,6 +160,15 @@ private fun DeviceMenu(model: AppModel, d: LiveGroup.Device) {
     var hubbing by remember { mutableStateOf(false) }
     var unhubbing by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
+    // Asked and not yet answered: whom it waits for, and nothing to send
+    // again until the answer.
+    if (model.waiting.containsKey(d.id)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.spacingSmall)) {
+            CircularProgressIndicator(Modifier.size(16.dp), color = LocalPalette.current.accent, strokeWidth = 2.dp)
+            Text(stringResource(R.string.waiting_confirm, d.name), style = MaterialTheme.typography.bodySmall, color = LocalPalette.current.textDim)
+        }
+        return
+    }
     Box {
         IconText("⋯", stringResource(R.string.more)) { open = true }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {

@@ -382,6 +382,7 @@
     {"name": "try_again", "value": "לנסות שוב"},
     {"name": "ttl_minutes", "value": "%d דק׳"},
     {"name": "ttl_seconds", "value": "%d שנ׳"},
+    {"name": "waiting_confirm", "value": "ממתינים לאישור של %1$s…"},
     {"name": "watch_admin_title", "value": "השעון כמנהל"},
     {"name": "watch_later", "value": "בקבוצה הזו השעון רק מציג את המכשירים: פעולות החירום שלו יגיעו עם CBB 0.7."},
     {"name": "watch_not_protected", "value": "השעון צריך נעילת מסך. הגדירו אחת בשעון, השאירו אותו על פרק היד ונסו שוב."},

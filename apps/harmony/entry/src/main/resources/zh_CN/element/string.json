@@ -382,6 +382,7 @@
     {"name": "try_again", "value": "重试"},
     {"name": "ttl_minutes", "value": "%d 分钟"},
     {"name": "ttl_seconds", "value": "%d 秒"},
+    {"name": "waiting_confirm", "value": "正在等待 %1$s 确认…"},
     {"name": "watch_admin_title", "value": "手表作为管理员"},
     {"name": "watch_later", "value": "在这个群组中，手表只显示设备：它的紧急操作将在 CBB 0.7 中提供。"},
     {"name": "watch_not_protected", "value": "手表需要屏幕锁定。请在手表上设置一个，将它戴在手腕上，然后重试。"},

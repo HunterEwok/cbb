@@ -459,6 +459,10 @@
         <source>Unmute</source>
         <translation>म्यूट हटाएँ</translation>
     </message>
+    <message>
+        <source>Waiting for %1 to confirm…</source>
+        <translation>%1 की पुष्टि का इंतज़ार…</translation>
+    </message>
 </context>
 <context>
     <name>DeviceItems</name>

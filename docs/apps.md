@@ -288,6 +288,16 @@ Dismissable notices show a **Hide** button that sends `dismiss` over the member 
 without administrator elevation; non-dismissable notices stay until the condition clears. Unknown
 notice kinds are ignored.
 
+### Waiting for a device
+
+A change that a device must take before it holds (**Make it a hub**, **Stop being a hub**, **Make
+it an admin**, **Remove admin rights**, **Freeze**, **Unfreeze**, **Rename**) shows **Waiting for
+NAME to confirm…** with a small spinner on the device's card from the moment it is sent until the
+answer comes, in every app (iPhone and iPad, Mac, Android, HarmonyOS, Aurora OS, the tray). While it
+waits, the card's actions are off, so the same change cannot go twice and its opposite cannot cross
+it; the answer brings the new state or the reason it was refused (see "Refused commands"). Mute
+stays as it is: its tile shows the new state at once and goes back only on a refusal.
+
 ### Refused commands
 
 A device that refuses an admin's command answers with a word of the message catalogue

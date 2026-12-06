@@ -459,6 +459,10 @@
         <source>Unmute</source>
         <translation>ביטול השתקה</translation>
     </message>
+    <message>
+        <source>Waiting for %1 to confirm…</source>
+        <translation>ממתינים לאישור של %1…</translation>
+    </message>
 </context>
 <context>
     <name>DeviceItems</name>

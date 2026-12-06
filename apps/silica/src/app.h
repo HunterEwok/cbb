@@ -32,6 +32,10 @@ class App : public QObject
     Q_PROPERTY(QString keyLevel READ keyLevel NOTIFY keyChanged)
     Q_PROPERTY(QString keyFingerprint READ keyFingerprint NOTIFY keyChanged)
     Q_PROPERTY(bool busy READ busy NOTIFY keyChanged)
+    // The device (hex ID) asked to change (hub, admin, freeze, name) that has
+    // not answered yet: its card says whom it waits for (docs/apps.md,
+    // "Waiting for a device").
+    Q_PROPERTY(QString waitingFor READ waitingFor NOTIFY waitingChanged)
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
     Q_PROPERTY(QString group READ group NOTIFY groupChanged)
     Q_PROPERTY(QString device READ device NOTIFY groupChanged)
@@ -93,6 +97,7 @@ public:
     // The first bytes of the public key's SHA-256, for the about screen.
     QString keyFingerprint() const { return m_keyFingerprint; }
     bool busy() const { return m_busy; }
+    QString waitingFor() const { return m_waitingFor; }
     // The last error as shown (with its details when Errors::showDetails()).
     QString error() const { return m_error; }
 
@@ -252,6 +257,7 @@ signals:
     void settingsChanged();
     // ok: the change is in the group's records or the device took the command.
     void managed(const QString &action, const QString &device, bool ok);
+    void waitingChanged();
     void changePreviewed(bool ok, const QVariantList &rows, bool waiting);
     void rootChangedHere(bool ok);
     void cardOpened(bool ok);
@@ -315,6 +321,7 @@ private:
     Bugs m_bugs;
     BleKeyboard m_keyboard;
     bool m_busy = false;
+    QString m_waitingFor;
     bool m_showcase = false;
     QString m_error;
     QString m_startLanguage;

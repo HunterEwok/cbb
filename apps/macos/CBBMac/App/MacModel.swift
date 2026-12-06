@@ -29,6 +29,10 @@ final class MacModel: ObservableObject {
     /// The mutes asked for and not yet answered, by device (this Mac's
     /// own sync by its id too): the tile shows the new state at once and
     /// goes back only when the change is refused.
+    /// The devices asked to change (hub, admin, freeze, name) that have not
+    /// answered yet: their card says "Waiting for … to confirm" and sends
+    /// nothing again meanwhile (docs/apps.md, "Waiting for a device").
+    @Published private(set) var waiting: Set<String> = []
     @Published private(set) var pendingMute: [String: Bool] = [:]
     @Published private(set) var busy = false
     /// Whether a pairing window is open (AddDeviceSheet), and its digits
@@ -378,6 +382,9 @@ final class MacModel: ObservableObject {
 
     /// Renames a device in its record, as the root or an admin.
     func rename(_ id: String, to name: String) async {
+        guard !waiting.contains(id) else { return }
+        waiting.insert(id)
+        defer { waiting.remove(id) }
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, let device = Data(hex: id) else { return }
         var r = Cbb_Api_V1_DevicesDisplayName()
@@ -395,6 +402,9 @@ final class MacModel: ObservableObject {
     /// Makes a device an admin, on the main device; never one whose key is
     /// in a file, which offers no such action (D-151).
     func makeAdmin(_ id: String) async {
+        guard !waiting.contains(id) else { return }
+        waiting.insert(id)
+        defer { waiting.remove(id) }
         guard let device = Data(hex: id) else { return }
         var a = Cbb_Api_V1_AdminsMake()
         a.device = device
@@ -404,6 +414,9 @@ final class MacModel: ObservableObject {
     /// On the main device: takes an admin's rights back; the device stays
     /// in the group as a member (cbb admin -revoke).
     func takeAdmin(_ id: String) async {
+        guard !waiting.contains(id) else { return }
+        waiting.insert(id)
+        defer { waiting.remove(id) }
         guard let device = Data(hex: id) else { return }
         var a = Cbb_Api_V1_AdminsTake()
         a.device = device
@@ -442,6 +455,9 @@ final class MacModel: ObservableObject {
     }
 
     func freeze(_ id: String) async {
+        guard !waiting.contains(id) else { return }
+        waiting.insert(id)
+        defer { waiting.remove(id) }
         guard let device = Data(hex: id) else { return }
         var f = Cbb_Api_V1_AdminsFreeze()
         f.device = device
@@ -449,6 +465,9 @@ final class MacModel: ObservableObject {
     }
 
     func unfreeze(_ id: String) async {
+        guard !waiting.contains(id) else { return }
+        waiting.insert(id)
+        defer { waiting.remove(id) }
         guard let device = Data(hex: id) else { return }
         var t = Cbb_Api_V1_AdminsThaw()
         t.device = device
@@ -463,6 +482,9 @@ final class MacModel: ObservableObject {
     /// computer that is no admin becomes a hub that only passes them on and
     /// reads none.
     func makeHub(_ d: Device, forwardOnly: Bool = false) async {
+        guard !waiting.contains(d.id) else { return }
+        waiting.insert(d.id)
+        defer { waiting.remove(d.id) }
         await act { [self] in
             if d.isSelf, !awayOn {
                 var on = Cbb_Api_V1_AwaySet()
@@ -486,6 +508,9 @@ final class MacModel: ObservableObject {
     /// the service sends a signed hub command. Its clients go to the next
     /// hub; the app warned first when there is none.
     func stopHub(_ d: Device) async {
+        guard !waiting.contains(d.id) else { return }
+        waiting.insert(d.id)
+        defer { waiting.remove(d.id) }
         var s = Cbb_Api_V1_AwayServe()
         (s.on, s.force) = (false, true)
         if !d.isSelf { s.device = Data(hex: d.id) ?? Data() }

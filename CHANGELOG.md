@@ -319,6 +319,8 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- A change asked of a device (hub, admin, freeze, name) shows **Waiting for … to confirm** on its
+  card until the device answers, and cannot be sent twice meanwhile, in every app.
 - The Mac app, the tray, Aurora and HarmonyOS say an engine's or the service's error in their own
   words, by its code, as the iPhone and Android do, with the English the engine gives in the
   error's details; an iPhone and an Android phone say that a device is not connected instead of a

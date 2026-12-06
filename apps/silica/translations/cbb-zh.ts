@@ -459,6 +459,10 @@
         <source>Unmute</source>
         <translation>取消静音</translation>
     </message>
+    <message>
+        <source>Waiting for %1 to confirm…</source>
+        <translation>正在等待 %1 确认…</translation>
+    </message>
 </context>
 <context>
     <name>DeviceItems</name>

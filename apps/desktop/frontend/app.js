@@ -924,6 +924,7 @@ function renderDetail() {
     lines.map(([k, v, mono]) => `<div class="line"><span class="dim">${esc(k)}</span><span class="value${mono ? " mono" : ""}">${esc(v)}</span></div>`).join("") + `</details>` +
     hubLine(d, me) +
     hubCard(d) +
+    (state.waiting === d.id ? `<p class="dim small waiting">… ${esc(t("Waiting for %s to confirm…", d.name))}</p>` : "") +
     (actions.length
       ? `<div class="card actions">${actions.map(([a, label, danger]) => `<button data-action="${a}"${danger ? ' class="danger"' : ""} ${busy}>${esc(label)}</button>`).join("")}</div>` : "") +
     (me?.admin ? "" : `<p class="dim small">${esc(t("This computer is no admin of the group: the phone or an admin computer adds and removes devices."))}</p>`);
@@ -979,6 +980,19 @@ async function act(method, ...args) {
   await refresh();
 }
 
+// waitAct sends a change that the device d must confirm (hub, admin,
+// freeze, name): its card says whom it waits for, and every button stays
+// off until the answer (docs/apps.md, "Waiting for a device").
+async function waitAct(d, method, ...args) {
+  state.waiting = d.id;
+  try {
+    await act(method, ...args);
+  } finally {
+    state.waiting = null;
+    render();
+  }
+}
+
 // leave asks, then takes this computer out of its group (D-83). The main
 // device of a group with other devices names them: it removes them all
 // first, which the service does (cbb leave -force).
@@ -1004,7 +1018,7 @@ async function deviceAction(action) {
   switch (action) {
     case "rename": {
       const name = await ask(t("Rename %s", d.name), t("Every device of the group shows the new name."), t("Rename"), d.name);
-      if (name?.trim()) await act("Rename", d.id, name.trim());
+      if (name?.trim()) await waitAct(d, "Rename", d.id, name.trim());
       break;
     }
     case "remove":
@@ -1019,7 +1033,7 @@ async function deviceAction(action) {
       const text = d.role === "phone"
         ? t("It can then add and remove devices. Its keys are in the phone's hardware, which never lets them out.")
         : t("It can then add and remove devices with cbb pair and cbb remove. Its keys are in its hardware, which never lets them out.");
-      if (await ask(t("Make %s an admin?", d.name), text, t("Make it an admin"))) await act("MakeAdmin", d.id);
+      if (await ask(t("Make %s an admin?", d.name), text, t("Make it an admin"))) await waitAct(d, "MakeAdmin", d.id);
       break;
     }
     case "hub": {
@@ -1031,19 +1045,19 @@ async function deviceAction(action) {
         : d.self
           ? t("Your devices then reach the group through it when they are away from home, through the project's forwarder at cbb.tools.")
           : t("Your devices then reach the group through it when they are away from home, through the project's forwarder at cbb.tools. Sync away from home must be on there already; only its own user turns it on.");
-      if (await ask(t("Make %s a hub?", d.name), text, t("Make it a hub"))) await act("MakeHub", d.self ? "" : d.id, awayOn, false);
+      if (await ask(t("Make %s a hub?", d.name), text, t("Make it a hub"))) await waitAct(d, "MakeHub", d.self ? "" : d.id, awayOn, false);
       break;
     }
     case "hub-forward":
       if (await ask(t("Make %s a hub?", d.name), t("Your devices then reach the group through it when they are away from home, through the project's forwarder at cbb.tools. Sync away from home must be on there already; only its own user turns it on.") +
-        " " + t("A hub that only passes the copies on cannot read them: they are sealed to your other devices only, so its keys need no hardware."), t("Make it a hub"))) await act("MakeHub", d.id, false, true);
+        " " + t("A hub that only passes the copies on cannot read them: they are sealed to your other devices only, so its keys need no hardware."), t("Make it a hub"))) await waitAct(d, "MakeHub", d.id, false, true);
       break;
     case "unhub": {
       const other = state.devices.some((x) => x.id !== d.id && x.hub);
       const text = other
         ? t("Your devices away from home then go through the group's next hub.")
         : t("The group has no other hub: your devices away from home stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.");
-      if (await ask(t("Stop %s being the hub?", d.name), text, t("Stop being the hub"))) await act("StopHub", d.self ? "" : d.id);
+      if (await ask(t("Stop %s being the hub?", d.name), text, t("Stop being the hub"))) await waitAct(d, "StopHub", d.self ? "" : d.id);
       break;
     }
     case "terms":
@@ -1069,10 +1083,10 @@ async function deviceAction(action) {
       await act("Unmute", d.id);
       break;
     case "freeze":
-      if (await ask(t("Freeze %s?", d.name), t("For a stolen admin: it changes nothing more and the others refuse it until an admin unfreezes or removes it."), t("Freeze"))) await act("Freeze", d.id);
+      if (await ask(t("Freeze %s?", d.name), t("For a stolen admin: it changes nothing more and the others refuse it until an admin unfreezes or removes it."), t("Freeze"))) await waitAct(d, "Freeze", d.id);
       break;
     case "unfreeze":
-      if (await ask(t("Unfreeze %s?", d.name), t("Unfreeze it only if it is in safe hands; otherwise remove it."), t("Unfreeze"))) await act("Unfreeze", d.id);
+      if (await ask(t("Unfreeze %s?", d.name), t("Unfreeze it only if it is in safe hands; otherwise remove it."), t("Unfreeze"))) await waitAct(d, "Unfreeze", d.id);
       break;
   }
 }

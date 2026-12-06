@@ -257,6 +257,17 @@ struct DeviceDetailView: View {
     /// the dangerous ones last and red, as Find My lists a device's.
     @ViewBuilder private func actions(_ d: AppModel.Computer) -> some View {
         let rows = actionRows(d)
+        if model.waiting.contains(d.id) {
+            // Asked and not yet answered: whom it waits for, and nothing to
+            // send again until the answer.
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small)
+                Text("Waiting for \(d.name) to confirm…")
+                    .font(.footnote)
+                    .foregroundStyle(palette.textDim)
+            }
+            .padding(.vertical, 4)
+        }
         if !rows.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(rows.enumerated()), id: \.offset) { i, r in
@@ -265,7 +276,7 @@ struct DeviceDetailView: View {
                 }
             }
             .glassTile(.card)
-            .disabled(model.busy)
+            .disabled(model.busy || model.waiting.contains(d.id))
         }
     }
 

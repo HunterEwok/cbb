@@ -382,6 +382,7 @@
     {"name": "try_again", "value": "Intentar de nuevo"},
     {"name": "ttl_minutes", "value": "%d min"},
     {"name": "ttl_seconds", "value": "%d s"},
+    {"name": "waiting_confirm", "value": "Esperando a que %1$s lo confirme…"},
     {"name": "watch_admin_title", "value": "El reloj como administrador"},
     {"name": "watch_later", "value": "En este grupo el reloj solo muestra los dispositivos: sus acciones de emergencia llegarán con CBB 0.7."},
     {"name": "watch_not_protected", "value": "El reloj necesita un bloqueo de pantalla. Configura uno en el reloj, mantenlo en la muñeca y vuelve a intentarlo."},

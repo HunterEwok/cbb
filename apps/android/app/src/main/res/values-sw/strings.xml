@@ -572,6 +572,7 @@
     <string name="update_up_to_date">%1$s ndilo toleo jipya zaidi.</string>
     <string name="version">Toleo</string>
     <string name="view_next">Onyesha kama %1$s</string>
+    <string name="waiting_confirm">Inasubiri %1$s kuthibitisha…</string>
     <string name="watch_body">Ikiwa na ufunguo wake, saa inaweza kugandisha kompyuta ya msimamizi, kuondoa kifaa kisicho msimamizi, na kuzima kubandika kwa mbali, vitendo vya haraka na kusawazisha ukiwa mbali na nyumbani. Inahitaji kufuli ya skrini, na utambuzi wa kuvaliwa kwenye kifundo cha mkono unapaswa kuwashwa.</string>
     <string name="watch_later">Katika kikundi hiki saa inaonyesha vifaa tu: vitendo vyake vya dharura vitakuja na CBB 0.7.</string>
     <string name="watch_made_admin">Saa sasa ni msimamizi. Inaweza kugandisha kompyuta ya msimamizi, kuondoa kifaa kisicho msimamizi na kuzima vitu.</string>

@@ -572,6 +572,7 @@
     <string name="update_up_to_date">%1$s 是最新版本。</string>
     <string name="version">版本</string>
     <string name="view_next">显示为 %1$s</string>
+    <string name="waiting_confirm">正在等待 %1$s 确认…</string>
     <string name="watch_body">拥有自己的密钥后，手表可以冻结管理员电脑、移除非管理员设备，并关闭远程粘贴、快捷操作和离家同步。它需要屏幕锁定，并且应开启佩戴检测。</string>
     <string name="watch_later">在这个群组中，手表只显示设备：它的紧急操作将在 CBB 0.7 中提供。</string>
     <string name="watch_made_admin">手表现在是管理员。它可以冻结管理员电脑、移除非管理员设备并关闭各项功能。</string>

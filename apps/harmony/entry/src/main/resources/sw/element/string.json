@@ -382,6 +382,7 @@
     {"name": "try_again", "value": "Jaribu tena"},
     {"name": "ttl_minutes", "value": "dak %d"},
     {"name": "ttl_seconds", "value": "sek %d"},
+    {"name": "waiting_confirm", "value": "Inasubiri %1$s kuthibitisha…"},
     {"name": "watch_admin_title", "value": "Saa kama msimamizi"},
     {"name": "watch_later", "value": "Katika kikundi hiki saa inaonyesha vifaa tu: vitendo vyake vya dharura vitakuja na CBB 0.7."},
     {"name": "watch_not_protected", "value": "Saa inahitaji kufuli ya skrini. Weka moja kwenye saa, iache kwenye kifundo cha mkono, kisha ujaribu tena."},

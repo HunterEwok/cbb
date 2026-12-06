@@ -382,6 +382,7 @@
     {"name": "try_again", "value": "फिर से कोशिश करें"},
     {"name": "ttl_minutes", "value": "%d मिनट"},
     {"name": "ttl_seconds", "value": "%d सेकंड"},
+    {"name": "waiting_confirm", "value": "%1$s की पुष्टि का इंतज़ार…"},
     {"name": "watch_admin_title", "value": "घड़ी एडमिन के रूप में"},
     {"name": "watch_later", "value": "इस समूह में घड़ी केवल डिवाइस दिखाती है: इसकी आपात कार्रवाइयाँ CBB 0.7 में आएँगी।"},
     {"name": "watch_not_protected", "value": "घड़ी को स्क्रीन लॉक चाहिए। घड़ी पर एक सेट करें, उसे कलाई पर रखें, फिर दोबारा कोशिश करें।"},

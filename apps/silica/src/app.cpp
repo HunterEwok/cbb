@@ -160,6 +160,13 @@ void cardAnswer(cbb_api_v1_Request &r, const QString &pin, Api::Arena &a)
 App::App(QObject *parent)
     : QObject(parent), m_os(OsInfo::current()), m_invite(&m_node), m_startLanguage(language())
 {
+    // A change asked of a device waits for its answer, whatever it is.
+    connect(this, &App::managed, this, [this](const QString &, const QString &device, bool) {
+        if (m_waitingFor == device) {
+            m_waitingFor.clear();
+            emit waitingChanged();
+        }
+    });
     Failure failure;
     m_core = Core::versionLine(&failure);
     if (!failure.isNull())
@@ -419,6 +426,15 @@ void App::manage(const QString &action, const QString &device, const QString &na
         show(Errors::shown({QCoreApplication::translate("Errors", "This build of CBB is broken."), QStringLiteral("manage: no action %1").arg(action)}));
         emit managed(action, device, false);
         return;
+    }
+    static const QStringList waits = {QStringLiteral("rename"), QStringLiteral("freeze"), QStringLiteral("thaw"),
+                                      QStringLiteral("make_admin"), QStringLiteral("hub"), QStringLiteral("hub_off")};
+    if (waits.contains(action)) {
+        // Nothing goes twice while the device has not answered.
+        if (m_waitingFor == device)
+            return;
+        m_waitingFor = device;
+        emit waitingChanged();
     }
     runAdmin(action, device, build, nullptr);
 }

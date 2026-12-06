@@ -454,6 +454,10 @@ final class AppModel: ObservableObject {
     @Published var message: String?
     /// The mutes asked for and not yet answered, by device: the tile shows
     /// the new state at once and goes back only when the group refuses it.
+    /// The devices asked to change (hub, admin, freeze, name) that have not
+    /// answered yet: their card says "Waiting for … to confirm" and sends
+    /// nothing again meanwhile (docs/apps.md, "Waiting for a device").
+    @Published private(set) var waiting: Set<String> = []
     @Published private(set) var pendingMute: [String: Bool] = [:]
     /// The bug report to ask about in release mode ("Oops, something
     /// broke"); in debug mode a break shows whole in `message` instead.
@@ -1326,6 +1330,9 @@ final class AppModel: ObservableObject {
 
     /// Gives a device another name.
     func rename(_ id: String, to name: String) async {
+        guard !waiting.contains(id) else { return }
+        waiting.insert(id)
+        defer { waiting.remove(id) }
         do {
             try await group.rename(id, to: name)
             message = String(localized: "Renamed. The other devices show the new name as soon as they hear of it.", bundle: .app)
@@ -1385,6 +1392,9 @@ final class AppModel: ObservableObject {
 
     /// Unfreezes an admin computer that another admin froze.
     func unfreeze(_ id: String) async {
+        guard !waiting.contains(id) else { return }
+        waiting.insert(id)
+        defer { waiting.remove(id) }
         do {
             try await group.unfreeze(id)
             message = String(localized: "It is an admin again.", bundle: .app)
@@ -1397,6 +1407,9 @@ final class AppModel: ObservableObject {
     /// Freezes a stolen admin computer: nothing it signs counts until the
     /// root unfreezes it.
     func freeze(_ id: String) async {
+        guard !waiting.contains(id) else { return }
+        waiting.insert(id)
+        defer { waiting.remove(id) }
         do {
             try await group.freeze(id)
             message = String(localized: "Frozen.", bundle: .app)
@@ -1409,6 +1422,9 @@ final class AppModel: ObservableObject {
     /// Stops a computer being a hub with a hub command; the computer
     /// answers.
     func stopHub(_ id: String) async {
+        guard !waiting.contains(id) else { return }
+        waiting.insert(id)
+        defer { waiting.remove(id) }
         do {
             try await group.stopHub(id)
             message = String(localized: "It is no hub any more.", bundle: .app)
@@ -1420,6 +1436,9 @@ final class AppModel: ObservableObject {
 
     /// Takes an admin's rights back; the device stays in the group.
     func takeAdmin(_ id: String) async {
+        guard !waiting.contains(id) else { return }
+        waiting.insert(id)
+        defer { waiting.remove(id) }
         do {
             try await group.takeAdmin(id)
             message = String(localized: "It is no admin any more: it stays in the group.", bundle: .app)
@@ -1432,6 +1451,9 @@ final class AppModel: ObservableObject {
     /// Makes an admin computer a hub with a hub command; the computer
     /// answers (D-134: a hub is never a phone).
     func makeHub(_ id: String) async {
+        guard !waiting.contains(id) else { return }
+        waiting.insert(id)
+        defer { waiting.remove(id) }
         do {
             try await group.makeHub(id)
             message = String(localized: "It is a hub now.", bundle: .app)
@@ -1635,6 +1657,9 @@ final class AppModel: ObservableObject {
 
     /// Makes a computer an admin.
     func makeAdmin(_ id: String) async {
+        guard !waiting.contains(id) else { return }
+        waiting.insert(id)
+        defer { waiting.remove(id) }
         do {
             // A watch whose admin key the root took back makes a new one
             // first, which the root keeps as its offer (D-144).

@@ -459,6 +459,10 @@
         <source>Unmute</source>
         <translation>Снять заглушение</translation>
     </message>
+    <message>
+        <source>Waiting for %1 to confirm…</source>
+        <translation>Ждём, пока %1 подтвердит…</translation>
+    </message>
 </context>
 <context>
     <name>DeviceItems</name>
