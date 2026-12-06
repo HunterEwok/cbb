@@ -109,3 +109,135 @@ fn a_sealed_report_comes_from_cbb_bugs_feed_and_opens() {
     assert!(sources::crashes(&format!("http://{addr}"), &secret, now + 1000).unwrap().is_empty());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// cbb-digest's command line as its usage says: a flag without its value,
+/// a word that is no flag, a weekly hour or spam score that is no number,
+/// and send without exactly one of -ok and -failed are usage (2); a
+/// secret's file that cannot be read, a robot secret that is no base64,
+/// a mail query that cannot be read and a listen address that is not
+/// loopback are errors (1). machine NAME prints the machine's token.
+#[test]
+fn the_command_line_refuses_what_its_usage_does_not_say() {
+    let dir = tmp("cmd");
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = |name: &str, body: &str| {
+        let p = dir.join(name);
+        std::fs::write(&p, body).unwrap();
+        p.display().to_string()
+    };
+    let robot = file("robot", "!!! not base64");
+    let empty = file("empty", "");
+    let missing = dir.join("missing").display().to_string();
+    let code = |args: &[&str]| {
+        let mut err = Vec::new();
+        let args: Vec<String> = args.iter().map(ToString::to_string).collect();
+        let c = command(&args, &mut err);
+        (c, String::from_utf8(err).unwrap())
+    };
+    for args in [
+        &["-dir"][..],
+        &["loose"],
+        &["-weekly-hour", "seven"],
+        &["-mail-db", "db", "-mail-spam-above", "high"],
+        &["machine"],
+        &["send", "-url", "https://digest.example/v1/runs", "-job", "tests"],
+        &["send", "-url", "https://digest.example/v1/runs", "-job", "tests", "-ok", "-failed"],
+        &["send", "-job", "tests", "-ok"],
+    ] {
+        let (c, err) = code(args);
+        assert_eq!(c, 2, "{args:?}: {err}");
+        assert!(err.starts_with("usage: cbb-digest"), "{args:?}: {err}");
+    }
+    for (args, says) in [
+        (vec!["-github-token", missing.as_str()], "cannot read"),
+        (vec!["-robot-secret", robot.as_str()], "does not decode"),
+        (vec!["-mail-db", "db", "-mail-query", missing.as_str()], "cannot read"),
+        // The empty secrets leave their parts off; the address stops it.
+        (
+            vec![
+                "-ai-key",
+                empty.as_str(),
+                "-mail-token",
+                empty.as_str(),
+                "-weekly-hour",
+                "99",
+                "-listen",
+                "0.0.0.0:8793",
+            ],
+            "is not a loopback address",
+        ),
+        (vec!["-listen", "not an address"], "usage"),
+        (vec!["machine", "not a name!", "-machines", missing.as_str()], "is not a machine's name"),
+    ] {
+        let (c, err) = code(&args);
+        assert!(c == 1 || (says == "usage" && c == 2), "{args:?}: {c} {err}");
+        assert!(err.contains(says), "{args:?}: {err}");
+    }
+    let machines = dir.join("machines.json");
+    let (c, err) = code(&["machine", "desk", "-machines", machines.to_str().unwrap()]);
+    assert_eq!(c, 0, "{err}");
+    assert!(machines::load(&machines).contains_key("desk"));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A failing source mails once after FAILS rounds: in debug mode with its
+/// error, in release mode only that the reason is in the log
+/// (docs/maintainers/maintaining.md, "The collector"). The outbox keeps
+/// the newest MAX_OUTBOX mails.
+#[test]
+fn a_source_failure_says_its_reason_as_the_mode_lets_and_the_outbox_is_bounded() {
+    let dir = tmp("why");
+    let mut c = Collector::new(&dir, Config::default()).unwrap();
+    for _ in 0..FAILS {
+        c.take("crash", Err(Error::msg("the feed answered 502")), 1).unwrap();
+    }
+    let text = &c.state.outbox[0].text;
+    if crate::error::show_details() {
+        assert!(text.contains("the feed answered 502"), "{text}");
+    } else {
+        assert!(!text.contains("502"), "{text}");
+    }
+    for i in 0..MAX_OUTBOX + 5 {
+        c.queue(Mail { subject: format!("m{i}"), text: String::new() });
+    }
+    assert_eq!(c.state.outbox.len(), MAX_OUTBOX);
+    assert_eq!(c.state.outbox.last().unwrap().subject, format!("m{}", MAX_OUTBOX + 4));
+    assert_eq!(c.state.outbox[0].subject, "m5", "the oldest go first");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A round asks every source it has from its cursor: one that does not
+/// answer counts a failure and keeps its cursor; the weekly summary forced
+/// waits in the outbox while no mail Worker takes it, and the state is
+/// kept for the next start.
+#[test]
+fn a_round_counts_the_sources_that_do_not_answer_and_keeps_what_did_not_go() {
+    let dir = tmp("round");
+    // A port nothing listens on.
+    let closed = {
+        let ln = TcpListener::bind("127.0.0.1:0").unwrap();
+        ln.local_addr().unwrap()
+    };
+    let cfg = Config {
+        github: Some(GitHub {
+            repo: "o/n".into(),
+            token: "t".into(),
+            workflows: Vec::new(),
+            api: format!("http://{closed}"),
+        }),
+        feed: Some((format!("http://{closed}"), vec![1; 32])),
+        ..Config::default()
+    };
+    let c = Mutex::new(Collector::new(&dir, cfg).unwrap());
+    round(&c, true);
+    let g = c.lock().unwrap();
+    assert_eq!(g.state.fails.get("github"), Some(&1));
+    assert_eq!(g.state.fails.get("crash"), Some(&1));
+    assert!(!g.state.cursors.contains_key("github"), "a failed source keeps its cursor");
+    assert_eq!(g.state.outbox.len(), 1, "the weekly summary waits: {:?}", g.state.outbox);
+    let kept = g.store.state();
+    assert_eq!(kept.outbox.len(), 1);
+    assert_eq!(kept.fails.get("crash"), Some(&1));
+    drop(g);
+    let _ = std::fs::remove_dir_all(&dir);
+}
