@@ -321,6 +321,8 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- On the iPhone, Android and the Mac a failed action's message leaves the screen once things stand
+  otherwise, instead of staying after its cause went.
 - **Add Apple Watch** also turns on **Approve with Apple Watch**; the watch's row in Settings opens
   its card; the phone checks that the watch answers before asking for Face ID and shows
   **Waiting for the watch…**; Settings on the iPhone and the Mac shows the message of its own

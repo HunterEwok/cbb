@@ -109,7 +109,21 @@ class AppModel(private val app: Context) {
         }
     }
     val computers: List<LiveGroup.Device> get() = devices.filter { !it.isSelf }
-    var message by mutableStateOf<Note?>(null)
+    private var shownMessage by mutableStateOf<Note?>(null)
+    var message: Note?
+        get() = shownMessage
+        set(value) {
+            shownMessage = value
+            messageIn = if (value == null) null else situation()
+        }
+
+    /** How things stood when the message came: once they stand otherwise, as when the hub that refused is a hub no more, update takes it off the screen. */
+    private var messageIn: String? = null
+
+    /** What a message may depend on: sync from the internet here and which devices are hubs. */
+    private fun situation(): String =
+        "${away?.on}|${away?.status}|" + devices.filter { it.hub != null }.joinToString(",") { it.id }
+
     var busy by mutableStateOf(false)
         private set
 
@@ -659,6 +673,7 @@ class AppModel(private val app: Context) {
         val tag = withContext(Dispatchers.IO) { group.groupTag }
         withContext(Dispatchers.IO) { PushSetup.group(app, tag, d, group.pushFace, copyTtlMS = group.ttlMS.first) }
         update06(root)
+        if (messageIn != null && messageIn != situation()) message = null
         WatchLink.update(app, this)
     }
 

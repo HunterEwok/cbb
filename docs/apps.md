@@ -301,6 +301,14 @@ waits, the card's actions are off, so the same change cannot go twice and its op
 it; the answer brings the new state or the reason it was refused (see "Refused commands"). Mute
 stays as it is: its tile shows the new state at once and goes back only on a refusal.
 
+### A message that no longer holds
+
+A failed action's message says how things stood. The iPhone, Android and Mac apps note what it may
+depend on when it shows (sync from the internet here and which devices are hubs; on the Mac
+also why it does not sync) and take it off the screen once that changes, as when the forwarder a
+hub lacked came. Every other message stays until the next one replaces it or the person closes
+it.
+
 ### Refused commands
 
 A device that refuses an admin's command answers with a word of the message catalogue

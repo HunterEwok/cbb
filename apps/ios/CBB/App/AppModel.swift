@@ -451,7 +451,21 @@ final class AppModel: ObservableObject {
     /// one stops or warns (docs/apps.md, "Why it does not sync").
     @Published private(set) var warnings: [WhyReason] = []
     /// One line about the last action, in plain words.
-    @Published var message: String?
+    @Published var message: String? {
+        didSet { messageIn = message == nil ? nil : situation }
+    }
+
+    /// How things stood when the message came: once they stand otherwise,
+    /// as when the hub that refused is a hub no more, refresh takes the
+    /// message off the screen.
+    private var messageIn: String?
+
+    /// What a message may depend on: sync away from home here and which
+    /// devices are hubs.
+    private var situation: String {
+        let a = away.map { "\($0.on)|\($0.status)|\($0.hub ?? "")|\($0.hubs)" } ?? ""
+        return a + "|" + devices.filter(\.hub).map(\.id).joined(separator: ",")
+    }
     /// The mutes asked for and not yet answered, by device: the tile shows
     /// the new state at once and goes back only when the group refuses it.
     /// The devices asked to change (hub, admin, freeze, name) that have not
@@ -1108,6 +1122,7 @@ final class AppModel: ObservableObject {
         keep(\.secretTtlMS, ttl.1)
         await refreshAway()
         await refreshRelay()
+        if let then = messageIn, then != situation { message = nil }
         if notifies {
             Notifier.shared.observe(devices)
             Notifier.shared.clearCopies(lifetimeMS: ttl.0)

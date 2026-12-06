@@ -198,6 +198,24 @@ final class MacModel: ObservableObject {
     func show(status: Status?, devices list: [Cbb_Api_V1_Device], view: Cbb_Api_V1_DevicesViewResult) {
         self.status = status
         show(devices: list, view: view)
+        // A refusal says how things stood: once they stand otherwise, as
+        // when the forwarder the hub lacked came, it goes from the screen.
+        if let then = failedIn, then != situation {
+            message = nil
+            failedIn = nil
+        }
+    }
+
+    /// How things stood when the last action failed, while its message
+    /// shows; nil otherwise.
+    private var failedIn: String?
+
+    /// What a failed action's message may depend on: why it does not sync,
+    /// sync away from home here, and which devices are hubs.
+    private var situation: String {
+        let why = status?.why.map(\.code) ?? []
+        let away = status?.away.map { [$0.hub, $0.through, $0.forwarder != nil, $0.relay != nil] } ?? []
+        return "\(why)|\(away)|\(devices.filter(\.hub).map(\.id))"
     }
 
     /// Shows the member's tiles, and the devices in them: each as the list
@@ -1031,6 +1049,7 @@ final class MacModel: ObservableObject {
     private func act(_ work: @escaping () async throws -> String) async {
         busy = true
         defer { busy = false }
+        failedIn = nil
         do {
             let done = try await work()
             message = done.isEmpty ? nil : done
@@ -1040,6 +1059,7 @@ final class MacModel: ObservableObject {
             message = nil
         } catch {
             message = Self.describe(error)
+            failedIn = situation
         }
         await refresh()
     }
