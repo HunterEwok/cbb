@@ -1770,5 +1770,6 @@
  "A source fails: {}": "מקור נכשל: {}",
  "The reason is in the service's log.": "הסיבה ביומן השירות.",
  "Spam, not shown: {}": "דואר זבל, לא מוצג: {}",
- "a hub request turns AmneziaWG or VLESS both on and off": "בקשת הרכזת מפעילה ומכבה בבת אחת את AmneziaWG או את VLESS"
+ "a hub request turns AmneziaWG or VLESS both on and off": "בקשת הרכזת מפעילה ומכבה בבת אחת את AmneziaWG או את VLESS",
+ "the system's check of certificates for the way over VLESS: {}": "בדיקת האישורים של המערכת לדרך דרך VLESS: {}"
 }

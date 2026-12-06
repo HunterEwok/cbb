@@ -372,7 +372,9 @@ mod tests {
         away.make_hub(&crate::control::Header { vless_on: true, ..base.clone() }).unwrap();
         away.make_hub(&crate::control::Header { obfuscate_off: true, ..base.clone() }).unwrap();
         assert_eq!(hidden(), (false, false), "AmneziaWG off takes VLESS with it");
-        assert!(away.make_hub(&crate::control::Header { obfuscate_off: true, vless_on: true, ..base.clone() }).is_err());
+        assert!(
+            away.make_hub(&crate::control::Header { obfuscate_off: true, vless_on: true, ..base.clone() }).is_err()
+        );
         assert!(away.make_hub(&crate::control::Header { obfuscate_on: true, obfuscate_off: true, ..base }).is_err());
         let _ = std::fs::remove_dir_all(&dir);
     }

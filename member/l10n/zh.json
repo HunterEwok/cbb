@@ -1770,5 +1770,6 @@
  "A source fails: {}": "来源出错：{}",
  "The reason is in the service's log.": "原因见服务日志。",
  "Spam, not shown: {}": "垃圾邮件（未显示）：{}",
- "a hub request turns AmneziaWG or VLESS both on and off": "中心节点请求同时开启又关闭 AmneziaWG 或 VLESS"
+ "a hub request turns AmneziaWG or VLESS both on and off": "中心节点请求同时开启又关闭 AmneziaWG 或 VLESS",
+ "the system's check of certificates for the way over VLESS: {}": "系统对 VLESS 通道证书的检查：{}"
 }

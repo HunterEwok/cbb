@@ -408,8 +408,7 @@ pub(crate) fn global(g: &Global, args: &[String]) -> Result<()> {
                 return Err(usage_plain(tr!("-keep changes this hub's own settings; -on makes another device a hub")));
             }
             let strict = ["obfuscate", "no-obfuscate", "vless", "no-vless"].iter().any(|n| f.on(n));
-            if !on.is_empty() && (port != 0 || strict || away_on || firewall != "ask")
-            {
+            if !on.is_empty() && (port != 0 || strict || away_on || firewall != "ask") {
                 return Err(usage_plain(tr!(
                     "-on takes only -forwarder, -forwarder-key and the new hub's addresses; its own settings stay its own"
                 )));

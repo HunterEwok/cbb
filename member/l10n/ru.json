@@ -1770,5 +1770,6 @@
  "A source fails: {}": "Источник не отвечает: {}",
  "The reason is in the service's log.": "Причина в журнале службы.",
  "Spam, not shown: {}": "Спам, не показан: {}",
- "a hub request turns AmneziaWG or VLESS both on and off": "запрос хаба одновременно включает и выключает AmneziaWG или VLESS"
+ "a hub request turns AmneziaWG or VLESS both on and off": "запрос хаба одновременно включает и выключает AmneziaWG или VLESS",
+ "the system's check of certificates for the way over VLESS: {}": "системная проверка сертификатов для пути через VLESS: {}"
 }

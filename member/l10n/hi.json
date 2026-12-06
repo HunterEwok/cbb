@@ -1770,5 +1770,6 @@
  "A source fails: {}": "एक स्रोत विफल है: {}",
  "The reason is in the service's log.": "कारण सेवा के लॉग में है।",
  "Spam, not shown: {}": "स्पैम, नहीं दिखाया गया: {}",
- "a hub request turns AmneziaWG or VLESS both on and off": "हब का अनुरोध AmneziaWG या VLESS को एक साथ चालू और बंद करता है"
+ "a hub request turns AmneziaWG or VLESS both on and off": "हब का अनुरोध AmneziaWG या VLESS को एक साथ चालू और बंद करता है",
+ "the system's check of certificates for the way over VLESS: {}": "VLESS वाले रास्ते के लिए सिस्टम की प्रमाणपत्र जाँच: {}"
 }

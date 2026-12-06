@@ -1623,8 +1623,11 @@ relay, or a hub.
    XHTTP on Linux, a client of its own on rustls and HTTP/1.1 (`member/src/vless.rs`, its bytes
    in `cbb_core::vless`), without Chrome's TLS fingerprint: a network sees rustls's
    ClientHello and HTTP/1.1 where Xray's client shows a browser's and HTTP/2. The site's
-   certificate is checked against the system's roots with `cbb_core::tls::web`, which adds
-   RSA and P-384 to the members' provider. REALITY, which borrows a well-known site's TLS,
+   certificate is checked with `cbb_core::tls::web`, which adds RSA and P-384 to the members'
+   provider, against the system's trust: the system's own check on Apple's systems and
+   Windows (rustls-platform-verifier), which keep no CA file every app may read, and the
+   system's CA files elsewhere (Linux's bundles, Android's folders). A way over VLESS that
+   cannot start leaves the hub's addresses over UDP, unless it is the device's only way. REALITY, which borrows a well-known site's TLS,
    is not written in Rust (D-91): it needs a browser's ClientHello, which rustls does not
    make, and `cbb.tools` runs XHTTP.
 

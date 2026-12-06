@@ -305,6 +305,10 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- The iPhone, iPad, Mac, Windows and Android reach a hub over VLESS again: the way over VLESS
+  looked only for Linux's CA files, which the phones and Windows do not have, and its failure
+  stopped the tunnel's tries over UDP as well. It now checks the site's certificate with the
+  system's trust, and a way over VLESS that does not start leaves UDP.
 - Any admin, not only the main device, is offered Remove on another admin and Unfreeze on a frozen
   one, and any admin, a phone included, may be frozen, in every app (D-148); the Android, HarmonyOS,
   Aurora and tray apps show these actions from the device list as the Apple apps do, and the freeze
