@@ -57,3 +57,35 @@ func TestBodyAndFileLimits(t *testing.T) {
 		t.Errorf("a failed read: %v", err)
 	}
 }
+
+// TestAnObjectCutShortAndAKeyWithoutRandomness checks the readers'
+// and the key maker's own errors: an object that ends, or closes with
+// a bracket, before its closing brace is no object, a member that is not there is missing,
+// and an SLH-DSA key needs randomness to be made.
+func TestAnObjectCutShortAndAKeyWithoutRandomness(t *testing.T) {
+	for _, cut := range []string{`{"alg":1`, `{"alg":1]`} {
+		if _, err := members([]byte(cut), "alg"); err == nil {
+			t.Errorf("%s, an object without its closing brace, was read", cut)
+		}
+	}
+	if _, err := base64Member(nil); err == nil || err.Error() != "missing" {
+		t.Errorf("no member: %v", err)
+	}
+	broken := errors.New("no randomness")
+	if _, err := GenerateSLH(iotest.ErrReader(broken)); !errors.Is(err, broken) {
+		t.Errorf("a key made without randomness: %v", err)
+	}
+}
+
+// TestABodyThatIsNoJSONAndTwoStringsThatAreNoVersions checks that Sign
+// refuses a body JSON cannot write before it signs anything, and that
+// Compare holds two strings that are no versions equal, both below
+// every version.
+func TestABodyThatIsNoJSONAndTwoStringsThatAreNoVersions(t *testing.T) {
+	if _, err := Sign(make(chan int), nil); err == nil {
+		t.Error("a body that is no JSON was signed")
+	}
+	if c := Compare("next", "latest"); c != 0 {
+		t.Errorf("two strings that are no versions compare as %d, not 0", c)
+	}
+}
