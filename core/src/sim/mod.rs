@@ -876,6 +876,12 @@ impl World {
         let torn = if self.step == 0 || self.whole_saves { 0 } else { self.plan.as_ref().map_or(0, |p| p.torn) };
         let cut = torn > 0 && u32::from(self.rng.byte()) * 4 + u32::from(self.rng.byte() & 3) < u32::from(torn);
         let records_first = cut && self.rng.byte() & 1 == 0;
+        let elsewhere: BTreeSet<RecordId> = if cut && !records_first {
+            let others = self.members.iter().enumerate().filter(|(j, _)| *j != i);
+            others.flat_map(|(_, o)| o.live.set.ids().copied()).collect()
+        } else {
+            BTreeSet::new()
+        };
         let m = &mut self.members[i];
         let records: Vec<Vec<u8>> = m.live.set.in_dependency_order().into_iter().map(Record::envelope).collect();
         let lists: Vec<Vec<u8>> = m.live.set.lists().map(<[u8]>::to_vec).collect();
@@ -899,7 +905,9 @@ impl World {
         };
         // Records the member signed since its last whole save and did not
         // write are lost with it, as a power cut after signing loses them
-        // (`power_loss`): nobody may hold one.
+        // (`power_loss`): nobody may hold one. A record of its own keys that
+        // another member holds was written before it left (a record leaves
+        // only once stored) and came back since: that one is not lost.
         let own: Vec<KeyHash> = live.keys.iter().map(|n| k(n).hash).collect();
         let lost: Vec<RecordId> = if records_first {
             Vec::new()
@@ -908,6 +916,7 @@ impl World {
                 .ids()
                 .filter(|id| !old.set.contains(id))
                 .filter(|id| live.set.get(id).is_some_and(|r| own.contains(&r.body().signer)))
+                .filter(|id| !elsewhere.contains(id))
                 .copied()
                 .collect()
         };
@@ -1927,14 +1936,23 @@ impl World {
             return Ok(());
         }
         let Some(c) = self.write_checkpoint(by, &key) else { return Ok(()) };
-        let _ = self.members[to].live.set.insert(c.clone());
-        self.refresh(to);
-        self.save(to);
+        // A record leaves only once stored: a checkpoint whose save the
+        // power cut never leaves the root.
+        let reached = self.members[by].saved.mem.set.contains(&c.id());
+        if reached {
+            let _ = self.members[to].live.set.insert(c.clone());
+            self.refresh(to);
+            self.save(to);
+        }
         self.crash(by);
         self.members[by].back_at = None;
         self.admitted[by] = false;
         self.gone = Some((by, c.id(), self.changes));
-        self.note(format!("the root m{by} is lost; its checkpoint reached m{to} without the record it names"));
+        if reached {
+            self.note(format!("the root m{by} is lost; its checkpoint reached m{to} without the record it names"));
+        } else {
+            self.note(format!("the root m{by} is lost with its checkpoint, which it never stored"));
+        }
         self.after_save(to)
     }
 
@@ -1964,6 +1982,11 @@ impl World {
                 }
                 continue;
             }
+            // A checkpoint of a root the member does not know yet (the
+            // change of root went down with the root) waits for nothing.
+            if m.set.get(&c).map(|r| r.body().signer) != m.state.roots.last().copied() {
+                continue;
+            }
             let state = m.state.clone();
             for _ in 0..=crate::records::set::MISSING_ROUNDS {
                 m.set.missing(&state);
@@ -1978,6 +2001,24 @@ impl World {
             }
         }
         Ok(())
+    }
+
+    /// Whether a deviating root's checkpoint left the root's own device
+    /// out: a member that holds the current root key of the longest chain
+    /// of changes counts no device of its own.
+    fn root_left_itself(&self) -> bool {
+        let longest = self.members.iter().map(|m| m.live.state.chain().len()).max().unwrap_or(0);
+        self.deviated
+            && (0..self.members.len()).any(|i| {
+                let m = &self.members[i];
+                let st = &m.live.state;
+                self.admitted[i]
+                    && !self.is_gone(i)
+                    && !st.halted()
+                    && st.chain().len() == longest
+                    && st.roots.last().is_some_and(|r| m.live.keys.iter().any(|n| k(n).hash == *r))
+                    && st.device(&m.id).is_none()
+            })
     }
 
     /// Whether a deviating root's checkpoint left nobody in at the newest
@@ -2608,6 +2649,18 @@ impl World {
         };
         let at = self.members.iter().position(|m| m.live.set.digest() == digest).unwrap();
         let state = self.members[at].live.state.clone();
+        // With the root lost for good the reference may be a member that
+        // never heard of a removal, as when only the lost root and removed
+        // members held it (a member that took its removal, or that a
+        // checkpoint made unknown, says nothing more): a member that counts
+        // itself out is out all the same, and is checked on that alone. Not
+        // a root: one whose own device is out is a deviating root's limit.
+        let ranked = root_view.is_none() && self.gone.is_some();
+        let out = |i: usize| {
+            let m = &self.members[i];
+            let root = m.live.state.roots.last().is_some_and(|r| m.live.keys.iter().any(|n| k(n).hash == *r));
+            ranked && !state.halted() && !own(m) && !root
+        };
         // A fork's heads go to every peer: once the group is halted, every
         // member that was ever admitted must be halted on the same fork.
         let group: Vec<usize> = (0..self.members.len())
@@ -2625,6 +2678,8 @@ impl World {
                 if !st.halted() || st.fork != state.fork {
                     return Err(format!("m{i} is not halted on the group's fork"));
                 }
+            } else if out(*i) {
+                // It counts itself out, which is all it can know.
             } else if self.members[*i].live.set.digest() != digest {
                 if self.root_left_nobody() {
                     // The stated limit of a deviating root: its checkpoint
@@ -2633,6 +2688,14 @@ impl World {
                     // the others cannot follow it (docs/threat-model.md).
                     return Err(format!(
                         "{LIMIT}m{i} holds other records than the group: the root's checkpoint left nobody in"
+                    ));
+                }
+                if self.root_left_itself() {
+                    // The stated limit of a deviating root: its checkpoint
+                    // left the root's own device out, so no member talks to
+                    // it any more (docs/threat-model.md).
+                    return Err(format!(
+                        "{LIMIT}m{i} holds other records than the group: the root's checkpoint left the root's own device out"
                     ));
                 }
                 return Err(format!("m{i} holds other records than the group after the network went quiet"));
@@ -2904,8 +2967,9 @@ pub const KNOWN: [&str; 3] = ["N-1: ", LIMIT, "admin twin (expected until the co
 
 /// The start of a failure that is a stated limit of a deviating root other
 /// than N-1 (docs/threat-model.md, "A faulty root"): a device its
-/// checkpoint dropped without a removal never learns it is out, and a
-/// checkpoint that leaves nobody in leaves the others behind.
+/// checkpoint dropped without a removal never learns it is out, a
+/// checkpoint that leaves nobody in leaves the others behind, and one that
+/// leaves the root's own device out cuts the root off.
 pub const LIMIT: &str = "deviating root limit: ";
 
 /// What a run of a schedule ended with.

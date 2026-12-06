@@ -288,10 +288,13 @@ All notable changes to cbb are documented in this file. The format follows
 - A change of root's list that arrives after its records, alone, now counts as a change: the
   device saved it and told its peers only when records came too, so the new root could reach
   some devices late or not at all. `set_add` says `changed` for it too.
-- Group simulator: a root lost for good no longer syncs in the quiet phase; the checks no longer
-  expect a device lost for good to learn its removal, count heads a set keeps aside as a fork it
-  holds, or refuse a checkpoint that counts without the record its head names (as the core has
-  it); and the stated limits of a root that writes wrong checkpoints are expected
+- Group simulator: a root lost for good no longer syncs in the quiet phase, nor hands out a
+  checkpoint it never stored; a cut save loses only records that never left the device; the
+  checks no longer expect a device lost for good to learn its removal, count heads a set keeps
+  aside as a fork it holds, refuse a checkpoint that counts without the record its head names (as
+  the core has it), compare a device that counts itself out with a reference that never heard of
+  its removal, or ask for a notice on a checkpoint of a root the device does not know yet; and the
+  stated limits of a root that writes wrong checkpoints are expected
   ([threat model](docs/threat-model.md), "A faulty root").
 - Windows: a read on the control socket could miss the close of the other end and wait for
   ever, so the clipboard helper stayed on a service that had restarted, a `cbb` command could
