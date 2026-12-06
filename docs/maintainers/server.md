@@ -131,10 +131,13 @@ systemctl daemon-reload
 grep -v '^ssh\|^getty\|^systemd-' units-enabled.txt | awk '{print $1}' | xargs systemctl enable --now
 ```
 
-Bring the rest of `/root/old/etc` over one file at a time, comparing with `diff -r`: never copy
-the whole `/etc` over the new system, whose network, mounts and kernel are its own. Then point
-`cbb.tools` and its subdomains at the new addresses (IPv4 and IPv6) in DNS, and check
-`systemctl --failed`, `sudo nginx -t` and `sudo monit summary`.
+The files do not bring the system users back. On the new server, do the server's part of
+[site/README.md](../../site/README.md), "The server", step 10: the user `cbb-backup` and its
+`authorized_keys`. Make the other system users the services need by comparing with
+`/root/old/etc/passwd`. Bring the rest of `/root/old/etc` over one file at a time, comparing with
+`diff -r`: never copy the whole `/etc` over the new system, whose network, mounts and kernel are
+its own. Then point `cbb.tools` and its subdomains at the new addresses (IPv4 and IPv6) in DNS,
+and check `systemctl --failed`, `sudo nginx -t` and `sudo monit summary`.
 
 ## Ways out carry only cbb
 

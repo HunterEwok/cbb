@@ -20,11 +20,18 @@ cd /tmp
 # Root writes the dumps; postgres only reads the databases.
 # shellcheck disable=SC2024
 sudo -u postgres pg_dumpall --globals-only >"$tmp/pg-globals.sql"
-sudo -u postgres psql -XAtc "SELECT datname FROM pg_database WHERE NOT datistemplate AND datname <> 'postgres'" |
-	while IFS= read -r db; do
-		# shellcheck disable=SC2024
-		sudo -u postgres pg_dump -Fc "$db" >"$tmp/$db.dump"
-	done
+# The list goes to a file first, so that a failed psql stops the run; a
+# server with no database of its own is a failure too.
+# shellcheck disable=SC2024
+sudo -u postgres psql -XAtc "SELECT datname FROM pg_database WHERE NOT datistemplate AND datname <> 'postgres'" >"$tmp/databases.txt"
+[ -s "$tmp/databases.txt" ] || {
+	echo "cbb-backup: PostgreSQL lists no database" >&2
+	exit 1
+}
+while IFS= read -r db; do
+	# shellcheck disable=SC2024
+	sudo -u postgres pg_dump -Fc "$db" >"$tmp/$db.dump"
+done <"$tmp/databases.txt"
 # The release mirror comes back from the releases themselves. tar's 1 means
 # a file changed while it read it: still a good copy.
 rc=0
