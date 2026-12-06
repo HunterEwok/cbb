@@ -85,6 +85,15 @@ struct NewArgs {
     /// finds the window that device opens for it and dials it.
     #[serde(default)]
     show: bool,
+    /// Whether the core finds that window by mDNS; a host that browses
+    /// itself (EngineConfig.no_mdns) says false, finds the window the
+    /// state's `window` names and hands it over (Joiner::found).
+    #[serde(default = "yes")]
+    mdns: bool,
+}
+
+fn yes() -> bool {
+    true
 }
 
 #[derive(Clone, Serialize)]
@@ -102,6 +111,10 @@ struct StateAnswer {
     qr: String,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     modules: Vec<String>,
+    /// While showing on a host that browses itself: the ID, in hex, of the
+    /// window to look for (TXT `i`).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    window: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     group: String,
     #[serde(skip_serializing_if = "String::is_empty")]
@@ -123,6 +136,9 @@ struct Shared {
     st: Mutex<StateAnswer>,
     changed: Condvar,
     cancelled: AtomicBool,
+    /// The window the host found for the own code (Joiner::found): its
+    /// addresses and the hash of its member's key.
+    found: Mutex<Option<(Vec<SocketAddr>, KeyHash)>>,
 }
 
 impl Shared {
@@ -226,20 +242,22 @@ impl Joiner {
             cbb_core::bytes::b64::encode(&Key::es256(a.public.clone()).hash().0)
         };
         let key: Arc<dyn ExternalKey> = Arc::new(AppKey { public: a.public, sign, ctx });
-        let (qr, modules) = match &shown {
+        let (qr, modules, window) = match &shown {
             Some(l) => {
                 let t = l.text();
                 let m = crate::join::modules(&t)?;
-                (t, m)
+                (t, m, if a.mdns { String::new() } else { cbb_core::bytes::hex(&l.id()) })
             }
-            None => (String::new(), Vec::new()),
+            None => (String::new(), Vec::new(), String::new()),
         };
+        let mdns = a.mdns;
         let shared = Arc::new(Shared {
             st: Mutex::new(StateAnswer {
                 version: 1,
                 state: if shown.is_some() { "showing" } else { "dialing" },
                 qr,
                 modules,
+                window,
                 group: String::new(),
                 device: String::new(),
                 name: String::new(),
@@ -249,6 +267,7 @@ impl Joiner {
             }),
             changed: Condvar::new(),
             cancelled: AtomicBool::new(false),
+            found: Mutex::new(None),
         });
         let sh = shared.clone();
         // A phone's app runs in a sandbox: it never serves as a hub, and it
@@ -272,7 +291,7 @@ impl Joiner {
                     Ok(())
                 };
                 let got = if let Some(link) = &shown {
-                    shown_found(link, &sh).and_then(|t| run(t, key, admin, info, &sh, &Opts::HOME, &keep))
+                    shown_found(link, mdns, &sh).and_then(|t| run(t, key, admin, info, &sh, &Opts::HOME, &keep))
                 } else if invite.is_empty() {
                     code.or_else(|digits| find(&digits)).and_then(|t| run(t, key, admin, info, &sh, &Opts::HOME, &keep))
                 } else {
@@ -310,6 +329,34 @@ impl Joiner {
         }
         answer(Ok(st.clone()))
     }
+
+    /// The window the host found for this phone's own code on a host that
+    /// browses itself: its addresses, host:port each, and the hash of its
+    /// member's key in hex (TXT `f`). Taken while showing, once.
+    pub fn found(&self, addrs: &[String], fingerprint: &str) -> Result<()> {
+        let fp = cbb_core::join::invitation::hex_bytes::<32>(fingerprint.trim())
+            .map(KeyHash)
+            .ok_or_else(|| Error::msg("the window's fingerprint is not 32 bytes in hex"))?;
+        let addrs: Vec<SocketAddr> =
+            addrs.iter().filter_map(|a| a.to_socket_addrs().ok().and_then(|mut i| i.next())).take(4).collect();
+        if addrs.is_empty() {
+            return Err(Error::msg("the window has no address to dial"));
+        }
+        let st = self.shared.lock();
+        if st.state != "showing" || st.window.is_empty() {
+            return Err(Error::msg("this join is not waiting for a window"));
+        }
+        drop(st);
+        *self.shared.found.lock().unwrap_or_else(|e| e.into_inner()) = Some((addrs, fp));
+        self.shared.changed.notify_all();
+        Ok(())
+    }
+
+    /// Gives up: the joiner dials nothing more.
+    pub fn cancel(&self) {
+        self.shared.cancelled.store(true, Ordering::SeqCst);
+        self.shared.changed.notify_all();
+    }
 }
 
 impl Drop for Joiner {
@@ -327,14 +374,39 @@ const SHOW: Duration = Duration::from_secs(600);
 /// The window a device opened for this phone's own code (D-154), found
 /// by its ID while the app shows the code; the state turns to dialing
 /// then.
-fn shown_found(link: &JoinerLink, sh: &Shared) -> Result<Target> {
-    let w = cbb_member::discovery::find_window_by_id(link.id(), SHOW, &|| sh.cancelled.load(Ordering::SeqCst))?;
+fn shown_found(link: &JoinerLink, mdns: bool, sh: &Shared) -> Result<Target> {
+    let (addrs, fp) = if mdns {
+        let w = cbb_member::discovery::find_window_by_id(link.id(), SHOW, &|| sh.cancelled.load(Ordering::SeqCst))?;
+        (w.addrs, w.fp)
+    } else {
+        let (addrs, fp) = handed(sh, SHOW)?;
+        (addrs, Some(fp))
+    };
     sh.set(|s| {
         s.state = "dialing";
         s.qr.clear();
         s.modules.clear();
+        s.window.clear();
     });
-    Ok(Target { addrs: w.addrs, invitation: link.invitation(), fp: w.fp })
+    Ok(Target { addrs, invitation: link.invitation(), fp })
+}
+
+/// The window the host hands over (Joiner::found) within wait, unless the
+/// join is given up first.
+fn handed(sh: &Shared, wait: Duration) -> Result<(Vec<SocketAddr>, KeyHash)> {
+    let until = Instant::now().checked_add(wait).unwrap_or_else(Instant::now);
+    loop {
+        if sh.cancelled.load(Ordering::SeqCst) {
+            return Err(Error::msg("joining was given up"));
+        }
+        if let Some(w) = sh.found.lock().unwrap_or_else(|e| e.into_inner()).take() {
+            return Ok(w);
+        }
+        if Instant::now() >= until {
+            return Err(Error::msg("no device of the group opened a window for this code in time"));
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
 }
 
 /// The one home window open on the network, found by mDNS, whose digits

@@ -459,7 +459,9 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
                     match j.code.as_ref().ok_or_else(|| need("Say the code to join with."))? {
                         Code::Digits(d) => put(&mut args, "code", json!(d)),
                         Code::OwnCode(_) => put(&mut args, "kind", json!(super::on_live::OWN_CODE)),
-                        Code::Qr(q) => put(&mut args, "invite", json!(q)),
+                        // A pairing window's link (cbb://pair?…) is read
+                        // where its digits are (joining::window_of).
+                        Code::Qr(q) => put(&mut args, "code", json!(q)),
                         Code::Invite(i) => {
                             if !j.consent {
                                 return Err(error::refused(

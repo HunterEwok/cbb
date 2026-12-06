@@ -48,6 +48,9 @@ PB_BIND(cbb_api_v1_ProcessAnswer, cbb_api_v1_ProcessAnswer, AUTO)
 PB_BIND(cbb_api_v1_ProcessAnswer_Sheet, cbb_api_v1_ProcessAnswer_Sheet, AUTO)
 
 
+PB_BIND(cbb_api_v1_ProcessAnswer_Found, cbb_api_v1_ProcessAnswer_Found, AUTO)
+
+
 PB_BIND(cbb_api_v1_ProcessAnswer_Card, cbb_api_v1_ProcessAnswer_Card, AUTO)
 
 

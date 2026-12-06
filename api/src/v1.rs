@@ -2597,7 +2597,9 @@ pub mod process_open {
             Invite(::prost::alloc::string::String),
             /// Show this device's own code (D-154): show_code carries it in qr
             /// with its modules, for a device with a camera to scan; the device
-            /// then dials the window that one opens for it.
+            /// then dials the window that one opens for it. A host that browses
+            /// itself (EngineConfig.no_mdns) finds that window, whose ID
+            /// show_code.announce.window names, and answers with found.
             #[prost(message, tag = "6")]
             OwnCode(OwnCode),
         }
@@ -2713,7 +2715,7 @@ pub struct ProcessAnswer {
     /// the next device's.
     #[prost(uint64, tag = "8")]
     pub version: u64,
-    #[prost(oneof = "process_answer::Answer", tags = "2, 3, 4, 5, 6, 7, 9")]
+    #[prost(oneof = "process_answer::Answer", tags = "2, 3, 4, 5, 6, 7, 9, 10")]
     pub answer: ::core::option::Option<process_answer::Answer>,
 }
 /// Nested message and enum types in `ProcessAnswer`.
@@ -2732,6 +2734,16 @@ pub mod process_answer {
             #[prost(string, tag = "2")]
             Qr(::prost::alloc::string::String),
         }
+    }
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct Found {
+        /// Where the window listens, host:port each.
+        #[prost(string, repeated, tag = "1")]
+        pub addrs: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+        /// The hash of its member's key in hex, as its announcement gives it
+        /// (TXT f).
+        #[prost(string, tag = "2")]
+        pub fingerprint: ::prost::alloc::string::String,
     }
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
     pub struct Card {
@@ -2778,6 +2790,10 @@ pub mod process_answer {
         /// with SHA-256 in DER.
         #[prost(bytes, tag = "9")]
         Signature(::prost::alloc::vec::Vec<u8>),
+        /// show_code of a join by this device's own code, on a host that
+        /// browses itself: the window it found.
+        #[prost(message, tag = "10")]
+        Found(Found),
     }
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]

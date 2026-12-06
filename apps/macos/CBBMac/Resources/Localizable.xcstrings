@@ -7867,6 +7867,52 @@
         }
       }
     },
+    "Joining through a computer? Open a pairing window there and type its six digits or paste its link here.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تنضم عبر حاسوب؟ افتح نافذة إقران عليه واكتب هنا أرقامها الستة أو الصق رابطها."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Te unes a través de un ordenador? Abre allí una ventana de emparejamiento y escribe aquí sus seis dígitos o pega su enlace."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מצטרפים דרך מחשב? פתחו בו חלון צימוד והקלידו כאן את שש הספרות שלו או הדביקו את הקישור שלו."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कंप्यूटर के ज़रिए जुड़ रहे हैं? उस पर पेयरिंग विंडो खोलें और यहाँ उसके छह अंक टाइप करें या उसका लिंक चिपकाएँ।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вступаете через компьютер? Откройте на нём окно сопряжения и введите здесь его шесть цифр или вставьте его ссылку."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unajiunga kupitia kompyuta? Fungua dirisha la kuoanisha huko kisha uandike tarakimu zake sita au ubandike kiungo chake hapa."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要通过电脑加入？请在那台电脑上打开配对窗口，然后在此输入它的六位数字或粘贴它的链接。"
+          }
+        }
+      }
+    },
     "Keep this device on near the group's other devices until it arrives.": {
       "localizations": {
         "ar": {
@@ -11041,52 +11087,6 @@
         }
       }
     },
-    "On a device of the group, open a pairing window: tap + there. Then type the six digits it shows.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "على جهاز من المجموعة، افتح نافذة الاقتران: اضغط + هناك. ثم اكتب الأرقام الستة التي تعرضها."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En un dispositivo del grupo, abre una ventana de emparejamiento: toca + allí. Luego escribe los seis dígitos que muestra."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "במכשיר של הקבוצה, פתחו חלון צימוד: הקישו שם על +. ואז הקלידו את שש הספרות שהוא מציג."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "समूह के किसी डिवाइस पर पेयरिंग विंडो खोलें: वहाँ + पर टैप करें। फिर वह जो छह अंक दिखाती है उन्हें टाइप करें।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "На устройстве группы откройте окно сопряжения: нажмите там «+». Затем введите шесть цифр, которые оно показывает."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kwenye kifaa cha kikundi, fungua dirisha la kuoanisha: gusa + huko. Kisha andika tarakimu sita zinazoonyeshwa."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在群组中的某台设备上打开配对窗口：在那里点按 +。然后输入它显示的六位数字。"
-          }
-        }
-      }
-    },
     "On a new phone, open CBB, tap Join with an invitation and scan the code. On a computer, run cbb pair -invite - and paste its text. Show or send it only to the person who joins.": {
       "localizations": {
         "ar": {
@@ -11129,6 +11129,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "在新手机上打开 CBB，点按“通过邀请加入”并扫描二维码。在电脑上运行 cbb pair -invite - 并粘贴其文本。只向要加入的人出示或发送它。"
+          }
+        }
+      }
+    },
+    "On a phone of the group, tap Add a device and scan this code.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "على هاتف من المجموعة، اضغط «إضافة جهاز» وامسح هذا الرمز."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En un teléfono del grupo, toca Añadir un dispositivo y escanea este código."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בטלפון שבקבוצה, הקישו על „הוספת מכשיר” וסרקו את הקוד הזה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह के किसी फ़ोन पर «डिवाइस जोड़ें» पर टैप करें और यह कोड स्कैन करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На телефоне из группы нажмите «Добавить устройство» и отсканируйте этот код."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kwenye simu ya kikundi, gusa Ongeza kifaa na uchanganue msimbo huu."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在群组中的手机上，点按“添加设备”并扫描此代码。"
           }
         }
       }
@@ -14579,6 +14625,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "显示错误详情"
+          }
+        }
+      }
+    },
+    "Six digits or the window's link": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ستة أرقام أو رابط النافذة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seis dígitos o el enlace de la ventana"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שש ספרות או הקישור של החלון"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "छह अंक या विंडो का लिंक"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шесть цифр или ссылка окна"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tarakimu sita au kiungo cha dirisha"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "六位数字或窗口链接"
           }
         }
       }
@@ -19179,6 +19271,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "这台电脑拒绝了来自 %@ 的命令。"
+          }
+        }
+      }
+    },
+    "This computer's code": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رمز هذا الحاسوب"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Código de este ordenador"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקוד של המחשב הזה"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस कंप्यूटर का कोड"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Код этого компьютера"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Msimbo wa kompyuta hii"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台电脑的代码"
           }
         }
       }

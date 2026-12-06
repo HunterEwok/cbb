@@ -498,7 +498,9 @@ public class ProcessOpen(
     /**
      * Show this device's own code (D-154): show_code carries it in qr
      * with its modules, for a device with a camera to scan; the device
-     * then dials the window that one opens for it.
+     * then dials the window that one opens for it. A host that browses
+     * itself (EngineConfig.no_mdns) finds that window, whose ID
+     * show_code.announce.window names, and answers with found.
      */
     @field:WireField(
       tag = 6,

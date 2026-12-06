@@ -35,15 +35,20 @@ enum Waits {
     Key,
     Preview,
     Signature,
+    /// A join by its own code on a host that browses itself: the window
+    /// the host found (D-154).
+    Found,
 }
 
 enum Work {
-    /// A thread follows the core's states; it stops when this is set.
-    Follow(Arc<AtomicBool>),
-    /// The same, for an invitation, which takes the admin's answer.
+    /// A remote invitation, which takes the admin's answer; its thread
+    /// follows the core's states and stops when the flag is set.
     Invite(Arc<AtomicBool>, Arc<crate::invite::Invite>),
     /// The same, for the home window, which closes with its process.
     Window(Arc<AtomicBool>, Arc<crate::window::Window>),
+    /// The same, for a join, which takes the window the host found and
+    /// gives up with its process.
+    Join(Arc<AtomicBool>, Arc<crate::joiner::Joiner>),
     /// A new group, whose recovery secret may go on a YubiKey.
     Created { recovery: Kept, group: String, device: api::DeviceRef },
     /// A change of the main device: the recovery key once given, and
@@ -92,7 +97,6 @@ impl Slot {
 
     fn stop(&self) {
         match &self.work {
-            Work::Follow(stop) => stop.store(true, Ordering::SeqCst),
             // The window or invitation ends here, not when its thread lets
             // go of it: a device that comes after the close gets no way in.
             Work::Invite(stop, inv) => {
@@ -102,6 +106,10 @@ impl Slot {
             Work::Window(stop, w) => {
                 stop.store(true, Ordering::SeqCst);
                 w.close();
+            }
+            Work::Join(stop, j) => {
+                stop.store(true, Ordering::SeqCst);
+                j.cancel();
             }
             Work::WatchSign(sig) => sig.end(),
             _ => {}
@@ -310,7 +318,7 @@ fn join(inner: &Arc<Inner>, j: api::process_open::Join) -> Result<(String, api::
     let mut req = json!({
         "dir": inner.cfg.dir, "name": if j.name.is_empty() { inner.cfg.name.clone() } else { j.name.clone() },
         "os": inner.cfg.os, "public": key_b64(inner.device),
-        "store": if inner.cfg.keys_in_file { "file" } else { "hardware" },
+        "store": if inner.cfg.keys_in_file { "file" } else { "hardware" }, "mdns": inner.cfg.mdns,
     });
     match j.code.ok_or_else(|| refused("api/args", "Give the code to join with."))? {
         Code::Qr(q) => put(&mut req, "qr", json!(q)),
@@ -339,7 +347,8 @@ fn join(inner: &Arc<Inner>, j: api::process_open::Join) -> Result<(String, api::
     let joiner = Arc::new(joiner.ok_or_else(|| error::bug("engine/joiner", "no joiner and no error"))?);
     let first_state = joining_state(&first).unwrap_or(Ps::Starting(s::Starting {}));
     let stop = Arc::new(AtomicBool::new(false));
-    let (name, st) = add(inner, first_state, Waits::Nothing, Work::Follow(stop.clone()));
+    let first_waits = waits_of(&first_state);
+    let (name, st) = add(inner, first_state, first_waits, Work::Join(stop.clone(), joiner.clone()));
     follow(
         inner,
         name.clone(),
@@ -361,10 +370,22 @@ fn join(inner: &Arc<Inner>, j: api::process_open::Join) -> Result<(String, api::
             {
                 (inner.log)(&cbb_core::said!("engine: the admin key was not offered: {} ({})", e.message, e.details));
             }
-            joining_state(v).map(|s| (s, Waits::Nothing))
+            joining_state(v).map(|s| {
+                let w = waits_of(&s);
+                (s, w)
+            })
         },
     );
     Ok((name, st))
+}
+
+/// What a joining state waits for: the window the host finds, while the
+/// own code shows on a host that browses itself.
+fn waits_of(s: &Ps) -> Waits {
+    match s {
+        Ps::ShowCode(c) if c.announce.as_ref().is_some_and(|a| !a.window.is_empty()) => Waits::Found,
+        _ => Waits::Nothing,
+    }
 }
 
 /// How long the joiner shows its own code (src/joiner.rs, SHOW).
@@ -377,6 +398,12 @@ fn joining_state(v: &Value) -> Option<Ps> {
             qr: text(v.at("qr")),
             modules: modules(v.at("modules")),
             expires_ms: wall_ms().saturating_add(SHOW_OWN_CODE_MS),
+            // The window to browse for, on a host that browses itself.
+            announce: v
+                .at("window")
+                .as_str()
+                .filter(|w| !w.is_empty())
+                .map(|w| s::show_code::Announce { window: w.into(), ..Default::default() }),
             ..Default::default()
         }),
         "dialing" => match v.at("fingerprint").as_str().filter(|f| !f.is_empty()) {
@@ -504,7 +531,8 @@ pub(super) fn answer(inner: &Arc<Inner>, a: api::ProcessAnswer) -> Answer {
                 Some(Answering::ChangeRoot(recovery.clone(), *over_waiting, leave_out.clone()))
             }
             Work::WatchSign(sig) => Some(Answering::WatchSign(sig.clone())),
-            Work::Follow(_) | Work::Window(..) | Work::Finished => None,
+            Work::Join(_, j) => Some(Answering::Join(j.clone())),
+            Work::Window(..) | Work::Finished => None,
         };
         (slot.waits, work, slot.version, asked)
     };
@@ -539,6 +567,9 @@ pub(super) fn answer(inner: &Arc<Inner>, a: api::ProcessAnswer) -> Answer {
             preview(inner, &a.process, json!({ "secret": opened.at("secret") }))?;
         }
         (Waits::Signature, A::Signature(sig), Some(Answering::WatchSign(waiting))) => waiting.give(sig),
+        (Waits::Found, A::Found(f), Some(Answering::Join(j))) => {
+            j.found(&f.addrs, &f.fingerprint).map_err(|e| refused("join/found", &e.to_string()))?;
+        }
         (Waits::Preview, A::Confirm(false), Some(Answering::ChangeRoot(..))) => {
             set(inner, &a.process, Ps::Closed(s::Closed { reason: "declined".into() }), Waits::Nothing);
         }
@@ -712,6 +743,7 @@ enum Answering {
     Created(Kept, String, api::DeviceRef),
     ChangeRoot(Option<Kept>, bool, Vec<String>),
     WatchSign(Arc<Signature>),
+    Join(Arc<crate::joiner::Joiner>),
 }
 
 /// The group's ID in hex, as cbb_piv takes it, from the base64 or hex the

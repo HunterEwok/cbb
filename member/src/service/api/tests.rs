@@ -561,8 +561,10 @@ fn operations_run_as_the_json_tables_requests() {
         (h["op"].as_str(), h["code"].as_str(), h["name"].as_str()),
         (Some("join"), Some("123456"), Some("Desk"))
     );
-    let (h, _) = request(join(Code::Qr("cbb:qr".into()), false));
-    assert_eq!(h["invite"].as_str(), Some("cbb:qr"));
+    let (h, _) = request(join(Code::Qr("cbb://pair?x".into()), false));
+    assert_eq!((h["code"].as_str(), h.get("invite")), (Some("cbb://pair?x"), None));
+    let (h, _) = request(join(Code::OwnCode(Default::default()), false));
+    assert_eq!((h["kind"].as_str(), h.get("code")), (Some("own_code"), None));
     assert_eq!(refusal(join(Code::Invite("cbb:invite".into()), false)).code, "away/consent");
     let (h, _) = request(join(Code::Invite("cbb:invite".into()), true));
     assert_eq!((h["invite"].as_str(), h["consent"].as_bool()), (Some("cbb:invite"), Some(true)));

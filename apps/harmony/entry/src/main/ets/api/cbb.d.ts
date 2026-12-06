@@ -4033,6 +4033,7 @@ export namespace cbb {
                 skip?: (boolean|null);
                 leaveOut?: (cbb.api.v1.ProcessAnswer.ILeaveOut|null);
                 signature?: (Uint8Array|null);
+                found?: (cbb.api.v1.ProcessAnswer.IFound|null);
                 version?: (number|null);
             }
 
@@ -4046,8 +4047,9 @@ export namespace cbb {
                 public skip?: (boolean|null);
                 public leaveOut?: (cbb.api.v1.ProcessAnswer.ILeaveOut|null);
                 public signature?: (Uint8Array|null);
+                public found?: (cbb.api.v1.ProcessAnswer.IFound|null);
                 public version: number;
-                public answer?: ("confirm"|"saved"|"sheet"|"card"|"skip"|"leaveOut"|"signature");
+                public answer?: ("confirm"|"saved"|"sheet"|"card"|"skip"|"leaveOut"|"signature"|"found");
                 public static create(properties?: cbb.api.v1.IProcessAnswer): cbb.api.v1.ProcessAnswer;
                 public static encode(message: cbb.api.v1.IProcessAnswer, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessAnswer;
@@ -4069,6 +4071,21 @@ export namespace cbb {
                     public static create(properties?: cbb.api.v1.ProcessAnswer.ISheet): cbb.api.v1.ProcessAnswer.Sheet;
                     public static encode(message: cbb.api.v1.ProcessAnswer.ISheet, writer?: $protobuf.Writer): $protobuf.Writer;
                     public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessAnswer.Sheet;
+                    public static getTypeUrl(typeUrlPrefix?: string): string;
+                }
+
+                interface IFound {
+                    addrs?: (string[]|null);
+                    fingerprint?: (string|null);
+                }
+
+                class Found implements IFound {
+                    constructor(properties?: cbb.api.v1.ProcessAnswer.IFound);
+                    public addrs: string[];
+                    public fingerprint: string;
+                    public static create(properties?: cbb.api.v1.ProcessAnswer.IFound): cbb.api.v1.ProcessAnswer.Found;
+                    public static encode(message: cbb.api.v1.ProcessAnswer.IFound, writer?: $protobuf.Writer): $protobuf.Writer;
+                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessAnswer.Found;
                     public static getTypeUrl(typeUrlPrefix?: string): string;
                 }
 

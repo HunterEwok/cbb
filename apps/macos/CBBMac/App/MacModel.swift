@@ -65,6 +65,9 @@ final class MacModel: ObservableObject {
     /// this Mac's key fingerprint once the service shows it.
     @Published private(set) var joiningByInvite = false
     @Published private(set) var joinFingerprint: String?
+    /// This Mac's own code while the join sheet shows it (D-154), for a
+    /// phone of the group to scan; nil until the service made it.
+    @Published private(set) var ownCode: String?
     /// The recovery sheet of a group made here (NewGroupSheet), until the
     /// user kept it.
     @Published private(set) var newSheet: NewSheet?
@@ -74,7 +77,7 @@ final class MacModel: ObservableObject {
     /// The processes open now, by what they are: closing a sheet closes its
     /// process.
     private var processes: [Flow: String] = [:]
-    private enum Flow { case window, invite, join, newGroup }
+    private enum Flow { case window, invite, join, ownCode, newGroup }
 
     private let defaults: UserDefaults
     private let engine = ServiceEngine()
@@ -757,16 +760,63 @@ final class MacModel: ObservableObject {
         Task { await close(p) }
     }
 
+    /// Shows this Mac's own code in the join sheet (D-154): a phone of the
+    /// group scans it and opens a window for this Mac alone, which the
+    /// service finds and dials. Returns when the Mac joined, the code ran
+    /// out, or stopOwnCode gave it up; the sheet's digits are the other way.
+    func showOwnCode() async {
+        guard processes[.ownCode] == nil, !inGroup else { return }
+        var j = Cbb_Api_V1_ProcessOpen.Join()
+        j.code = .ownCode(.init())
+        var o = Cbb_Api_V1_ProcessOpen()
+        o.kind = .join(j)
+        defer {
+            processes[.ownCode] = nil
+            ownCode = nil
+        }
+        do {
+            let opened = try await engine.ask(.processOpen(o), "process.open") { if case let .processOpen(r) = $0 { r } else { nil } }
+            processes[.ownCode] = opened.process
+            let end = try await follow(opened.process, first: opened.state) { [weak self] st in
+                if case let .showCode(c) = st, !c.qr.isEmpty, self?.ownCode != c.qr { self?.ownCode = c.qr }
+            }
+            if case .done = end {
+                message = String(localized: "Joined the group.")
+                await refresh()
+            }
+        } catch is ServiceEngine.Cancelled {
+            // The person closed the system's prompt: the digits still work.
+        } catch {
+            // Given up for digits, or out of time: the sheet says nothing
+            // unless the sheet is still waiting on it.
+            if processes[.ownCode] != nil {
+                Self.log.error("own code: \(Self.describe(error), privacy: .public)")
+            }
+        }
+    }
+
+    /// Gives up showing this Mac's own code.
+    func stopOwnCode() async {
+        guard let p = processes[.ownCode] else { return }
+        processes[.ownCode] = nil
+        await close(p)
+    }
+
     /// Joins a group by the six digits of a pairing window open on one of
-    /// its devices (D-119).
+    /// its devices (D-119), or by the window's link (cbb://pair?…) pasted
+    /// in their place. Showing this Mac's own code stops first.
     func joinGroup(_ text: String) async {
-        guard let digits = Self.shownCode(text) else {
+        let link = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let isLink = link.lowercased().hasPrefix("cbb://pair?")
+        let digits = Self.shownCode(text)
+        guard isLink || digits != nil else {
             message = String(localized: "Type the six digits the pairing window shows.")
             return
         }
+        await stopOwnCode()
         await act { [self] in
             var j = Cbb_Api_V1_ProcessOpen.Join()
-            j.code = .digits(digits)
+            if isLink { j.code = .qr(link) } else if let digits { j.code = .digits(digits) }
             var o = Cbb_Api_V1_ProcessOpen()
             o.kind = .join(j)
             let opened = try await engine.ask(.processOpen(o), "process.open") { if case let .processOpen(r) = $0 { r } else { nil } }

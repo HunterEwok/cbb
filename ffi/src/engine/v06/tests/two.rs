@@ -832,9 +832,11 @@ fn a_phone_that_offers_its_admin_key_as_it_joins_is_a_member_until_the_root_make
 
 /// A phone that joins by its own code (D-154) shows cbb://joiner?…, and a
 /// phone of the group that scanned it opens a window for that key alone:
-/// no digits and no QR code, announced under the id the code gives.
+/// no digits and no QR code, announced under the id the code gives. The
+/// joining phone's app finds that window itself (no_mdns) and hands it
+/// over; the phone then joins.
 #[test]
-fn a_joiners_own_code_opens_a_window_for_it() {
+fn a_phone_joins_by_its_own_code() {
     let _calm = crate::guard::no_panics_on_purpose();
     let (r, _) = root("own-code");
     let b = Phone::new("own-code-tablet", "Tablet", false);
@@ -848,8 +850,10 @@ fn a_joiners_own_code_opens_a_window_for_it() {
     assert!(!shown.modules.is_empty() && shown.digits.is_empty());
     let link = cbb_core::join::invitation::JoinerLink::parse(&shown.qr).expect("the code reads back");
     assert_eq!(link.name, "Tablet");
+    let look_for = shown.announce.expect("the app browses for the window itself").window;
+    assert_eq!(look_for, cbb_core::bytes::hex(&link.id()));
 
-    let R::HostListen(_) = r.c().ok(Op::HostListen(api::HostListen { port: 0 })) else { panic!() };
+    let R::HostListen(l) = r.c().ok(Op::HostListen(api::HostListen { port: 0 })) else { panic!() };
     let add = |joiner: &str| {
         r.open(Open::AddDevice(api::process_open::AddDevice {
             addrs: vec!["127.0.0.1".into()],
@@ -862,8 +866,22 @@ fn a_joiners_own_code_opens_a_window_for_it() {
     let Some(Ps::ShowCode(code)) = st.state else { panic!("no window: {st:?}") };
     assert!(code.qr.is_empty() && code.digits.is_empty() && code.modules.is_empty(), "{code:?}");
     let a = code.announce.expect("the phone announces the window itself");
-    assert_eq!(a.window, cbb_core::bytes::hex(&link.id()));
-    r.c().ok(Op::ProcessClose(api::ProcessClose { process: w }));
-    b.c().ok(Op::ProcessClose(api::ProcessClose { process: j }));
-    assert!(!b.has_set());
+    assert_eq!(a.window, look_for, "the window goes by the code's id");
+
+    // What the joining phone's app found by its own browsing.
+    let found = |fingerprint: &str| {
+        b.answer(
+            &j,
+            api::process_answer::Answer::Found(api::process_answer::Found {
+                addrs: vec![format!("127.0.0.1:{}", l.port)],
+                fingerprint: fingerprint.into(),
+            }),
+        )
+    };
+    assert!(found("not hex").is_err());
+    found(&a.fingerprint).unwrap();
+    let e = b.end(&j);
+    assert!(matches!(e, Ps::Done(_)), "{e:?}");
+    assert!(matches!(r.end(&w), Ps::Done(_)));
+    assert_eq!(r.names(), ["Root phone", "Tablet"]);
 }
