@@ -501,14 +501,18 @@ fn an_admin_never_widens_a_device() {
     let (w, x, y, z) = (k("w"), k("x"), k("y"), k("z"));
     g.admin(&pa, &a, POWER_ADMIT);
     g.admin(&pm, &m, POWER_MANAGE);
-    // Past base rights: a hub, an admin key, a watch.
+    // Past base rights: a hub, an admin key, a guarded leaf.
     let hub = g.device(&a, &w, "w", |d| d.rights |= RIGHT_HUB);
     let admin_key = g.device(&a, &x, "x", |d| d.admin = Some(k("x admin").key.clone()));
-    let watch = g.device(&a, &y, "y", |d| d.role = ROLE_WATCH);
+    let guarded = g.device(&a, &y, "y", |d| {
+        d.role = ROLE_LEAF;
+        d.rights = 0;
+        d.guarded = true;
+    });
     // Secrets only when the admin's own device has them; a's has not.
     let wider = g.device(&a, &z, "z", |d| d.rights |= RIGHT_SECRETS);
     let s = g.state();
-    for (n, r) in [&hub, &admin_key, &watch, &wider].into_iter().enumerate() {
+    for (n, r) in [&hub, &admin_key, &guarded, &wider].into_iter().enumerate() {
         assert!(!s.counting.contains(&r.id()), "record {n}");
     }
     assert!(s.devices.iter().all(|d| d.name == "admin"));
@@ -532,6 +536,9 @@ fn an_admin_never_widens_a_device() {
     });
     let given = g.device(&sa, &v, "v", |d| d.rights |= RIGHT_SECRETS);
     assert!(g.state().counting.contains(&given.id()));
+    // A watch is a device like any other: an admin admits it (D-148).
+    let watch = g.device(&sa, &k("watch"), "watch", |d| d.role = ROLE_WATCH);
+    assert!(g.state().counting.contains(&watch.id()));
 }
 
 #[test]
@@ -1403,20 +1410,17 @@ fn a_removed_devices_id_stays_taken() {
     assert!(set.state().id_taken(&old.key.device_id()));
 }
 
-/// The three kinds of admin, a computer's, a phone's and a limited one,
-/// give fixed powers and commands, and the rules hold each to them.
+/// The kinds of admin, the one set every admin key gets (D-148) and a
+/// limited one, give fixed powers and commands, and the rules hold each to
+/// them.
 #[test]
-fn the_three_kinds_of_admin() {
-    use AdminKind::*;
+fn the_kinds_of_admin() {
     let bits = |ts: &[u64]| ts.iter().fold(0, |b, &t| b | command_bit(t));
     let all = bits(&(COMMAND_MODE..=COMMAND_DEVICE).collect::<Vec<_>>());
-    assert_eq!(Computer.grants(), (POWER_ADMIT | POWER_MANAGE | POWER_REMOVE | POWER_FREEZE | POWER_HUB, all));
-    assert_eq!(Phone.grants().0, Computer.grants().0 | POWER_REMOVE_ADMINS | POWER_THAW);
-    assert_eq!(Phone.grants().1, all);
+    let every = POWER_ADMIT | POWER_MANAGE | POWER_REMOVE | POWER_FREEZE | POWER_HUB | POWER_REMOVE_ADMINS | POWER_THAW;
+    assert_eq!(admin_grants(), (every, all));
     assert_eq!(all, 0x3ff);
-    for kind in [Computer, Phone] {
-        assert_eq!(kind.grants().0 & (POWER_PERIODS | POWER_RETIRED), 0);
-    }
+    assert_eq!(admin_grants().0 & (POWER_PERIODS | POWER_RETIRED), 0);
     let mut g = G::new();
     let root = k("root");
     let admin = |g: &mut G, who: &str, (powers, commands): (u64, u64)| {
@@ -1429,8 +1433,8 @@ fn the_three_kinds_of_admin() {
     };
     let (h, a, s_) = (
         admin(&mut g, "h", crate::testkit::LIMITED),
-        admin(&mut g, "a", Computer.grants()),
-        admin(&mut g, "s", Phone.grants()),
+        admin(&mut g, "a", admin_grants()),
+        admin(&mut g, "s", admin_grants()),
     );
     let laptop = k("laptop");
     g.device(&root, &laptop, "laptop", |_| {});
@@ -1438,7 +1442,7 @@ fn the_three_kinds_of_admin() {
     let by_admin = g.device(&a, &k("w2"), "w2", |_| {});
     let seen = g.seen();
     let removal = g.rec(&h, Kind::Revoke(removal(&[laptop.hash], seen)));
-    // No admin takes the group over, a phone's included (rule 33).
+    // No admin takes the group over (rule 33).
     let by_a = g.rec(
         &a,
         Kind::Recovery {
@@ -1781,7 +1785,7 @@ fn two_removals_of_ones_own_key() {
     let mut g = G::new();
     let (pw, w, pa, a) = (k("watch"), k("admin w"), k("phone a"), k("admin a"));
     let (watch, _) = crate::testkit::LIMITED;
-    let (phone, _) = AdminKind::Phone.grants();
+    let (phone, _) = admin_grants();
     g.admin(&pw, &w, watch);
     g.admin(&pa, &a, phone);
     let f1 = g.rec(&w, Kind::Freeze(removal(&[w.hash], vec![])));

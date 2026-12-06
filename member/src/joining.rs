@@ -156,11 +156,11 @@ pub fn over_with(
     // Where its keys live, as its hello will say (docs/protocol.md, section
     // 17): the admitter takes its word for hardware in its first record.
     info.store = crate::own::store_word(&own);
-    // A computer that may be an admin offers its admin key with its proof
-    // over this session: the root keeps it, and cbb admin there makes it
-    // an admin later. One installed without root never is (D-79), nor one
-    // in a container without its user's CBB_KEYS_IN_FILE=yes.
-    if me.caps & cbb_core::records::body::CAP_ADMIN != 0 && crate::admin::keys_allowed().is_ok() {
+    // Every computer offers its admin key with its proof over this session
+    // (D-148): the root keeps it, and cbb admin there makes it an admin
+    // later. One installed without root never is (D-79), nor one in a
+    // container without its user's CBB_KEYS_IN_FILE=yes.
+    if crate::admin::keys_allowed().is_ok() {
         let admin = match own.admin.clone() {
             Some(k) => k,
             None => own.make(dir, crate::own::Which::Admin)?,

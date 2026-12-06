@@ -138,13 +138,13 @@ pub static PATH: Table = Table {
         f(4, "invite/path", B32, false),
         f(5, "invite/path", B32, false),
         f(6, "invite/obfuscation", Ty::Map(&OBFUSCATION), false),
+        f(7, "invite/vless", Ty::Map(&VLESS), false),
     ],
 };
 
 pub static PROFILE: Table = Table {
     shape: "invite/profile/shape",
     fields: &[
-        f(1, "invite/profile", Ty::Uint { min: 1, max: 4 }, true),
         f(2, "invite/profile", Ty::Uint { min: 1, max: 15 }, false),
         f(3, "invite/profile", Ty::Flag, false),
         f(4, "invite/profile", Ty::Flag, false),

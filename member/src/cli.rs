@@ -274,7 +274,7 @@ pub(crate) fn freeze(g: &Global, args: &[String], on: bool) -> Result<()> {
         println!(
             "{}",
             tr!(
-                "Froze {}: it is no admin and the members refuse it as soon as they hear of it.\nThe group's root or an admin phone unfreezes it (cbb unfreeze) or removes it (cbb remove).",
+                "Froze {}: it is no admin and the members refuse it as soon as they hear of it.\nAny admin unfreezes it (cbb unfreeze) or removes it (cbb remove).",
                 m.header.name
             )
         );
@@ -310,12 +310,12 @@ pub(crate) fn admin(g: &Global, args: &[String]) -> Result<()> {
         return Ok(());
     }
     let m = ask(g, Header { device: name.clone(), allow_file_key: allow, ..header("make_admin") })?;
-    println!("{}", tr!("{} is an admin now: it can admit and remove devices.", m.header.name));
+    println!("{}", tr!("{} is an admin now: it can admit and remove devices, and other admins.", m.header.name));
     if allow {
         println!(
             "{}",
             tr!(
-                "If it keeps its keys in a file, guard it: whoever copies that file acts as an admin until another admin removes {}.",
+                "If it keeps its keys in a file, guard it: whoever copies that file acts as an admin, other admins' removal included, until another admin removes {}.",
                 m.header.name
             )
         );

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 8a4822a1fdc4 -->
+<!-- source: 13adde42744e -->
 # Mbali na nyumbani
 
 Kwa yeyote anayetaka vifaa vyake viendelee kusawazisha nje ya mtandao wake wa nyumbani. Kwenye ukurasa huu, unaweka kompyuta nyumbani kama **kitovu**, unawasha usawazishaji ukiwa mbali na nyumbani kwenye vifaa vyako vingine, kwa hiari unasanidi **kisambazaji** au **relei pofu**, na unaalika vifaa ambavyo haviko nyumbani.
@@ -137,7 +137,7 @@ Mara usawazishaji ukiwa mbali na nyumbani unapofanya kazi kupitia kitovu, unawez
 ### Alika na ukubali kifaa
 
 1. Kwenye kifaa kikuu au msimamizi, unda mwaliko:
-   - **Kwenye terminal kwenye kompyuta ya msimamizi:** Endesha `sudo cbb invite` kwa kompyuta (huandika `cbb.cbbinvite`), au `sudo cbb invite -phone` kwa simu (huchapisha msimbo wa QR). Acha amri ikiendeshwa hadi kifaa kipya kijiunge.
+   - **Kwenye terminal kwenye kompyuta ya msimamizi:** Endesha `sudo cbb invite`. Huandika `cbb.cbbinvite` kwa kompyuta na huchapisha msimbo wa QR kwa simu; kifaa chochote hujiunga nao. Acha amri ikiendeshwa hadi kifaa kipya kijiunge.
    - **Kwenye programu ya simu au kompyuta:** Gusa **+** kwenye **Mwanzo** (au chagua **Ongeza kifaa > Kifaa kiko mbali? Tuma mwaliko** katika programu ya kompyuta) na ufuate maelekezo.
 2. Tuma faili ya mwaliko, maandishi (`cbb://join#...`), au msimbo wa QR kwenye kifaa kipya kupitia njia unayoiamini. Yeyote anayeshikilia mwaliko ambao haujatumika anaweza kuomba kujiunga, ingawa bado unaidhinisha kukubaliwa kwa kulinganisha alama za funguo.
 3. Kwenye kifaa kipya, tumia mwaliko:

@@ -122,8 +122,8 @@ var modulePins = []struct {
 	re           *regexp.Regexp
 }{
 	{"gVisor (go.mod)", "gvisor.dev/gvisor", regexp.MustCompile(`(?m)^\s+gvisor\.dev/gvisor (v\S+)\s*$`)},
-	{"amneziawg-go (go.mod, internal/third_party)", "github.com/amnezia-vpn/amneziawg-go",
-		regexp.MustCompile(`(?m)^\s+github\.com/amnezia-vpn/amneziawg-go (v\S+)\s*$|^(v0\.[0-9]+\.[0-9]+-0\.[0-9]{14}-[0-9a-f]{12}) \(module checksum`)},
+	{"amneziawg-go (go.mod, internal/third_party)", "github.com/amnezia-vpn/amneziawg-go/v3",
+		regexp.MustCompile(`(?m)^\s+github\.com/amnezia-vpn/amneziawg-go/v3 (v\S+)\s*$|^(v3\.[0-9]+\.[0-9]+\S*) \(module checksum`)},
 	{"go-libpcsclite (member/src/third_party)", "github.com/gballet/go-libpcsclite", regexp.MustCompile(`go-libpcsclite at (v\S+?)\.\s`)},
 	{"mote, for CPace (core/src/third_party)", "rsc.io/cmd/mote", regexp.MustCompile(`rsc\.io/cmd/mote\) (v[0-9.]*[0-9])`)},
 }

@@ -243,7 +243,7 @@ that signer at or below `seq` counts as seen only if it lies on the `prev` chain
 | 12 | `role` | uint | yes | `1` member, `2` phone, `3` watch, `4` leaf | |
 | 13 | `rights` | uint, bits | no | `1` read (copies sealed to it), `2` send (may originate copies), `4` hub, `8` secrets (secrets sealed to it). A hub without `read` only relays copies. Unknown bits grant nothing. | `0` |
 | 14 | `skip` | uint, bits | no | Content types not sealed to this device: bit `(type − 1)` for each content type in section 10.3 | `0` |
-| 16 | `caps` | uint, bits | no | `1` admin, `2` dials, `4` hub; allowed only with role `member` | `0` |
+| 16 | `caps` | uint, bits | no | `2` dials, `4` hub, facts of the device's build (D-148); `1` (admin) is read and grants nothing, and no writer sets it; not on role `leaf` | `0` |
 | 17 | `os` | uint | no | System registry (section 14); unknown values are kept and displayed as unknown | unknown (`0`) |
 | 18 | `store` | uint | no | Key storage level: `1` file, `2` hardware, `3` rootless, `4` proven ([protocol.md](protocol.md), section 17) | `1` |
 | 19 | `proof` | uint | no | `1` android-tee, `2` android-strongbox, `3` tpm; allowed only with `store` `4` | |
@@ -256,8 +256,8 @@ that signer at or below `seq` counts as seen only if it lies on the `prev` chain
 | 26 | `seen` | `seen` | no | Heads of the previous admin key's chain that remain valid when a root record removes or replaces the device's admin key | empty |
 
 Field 15 is retired: a `device` record containing field 15 is refused (`form/critical`). The apps
-and `cbb` assign one of three predefined combinations of `powers` and `commands`
-(`records::body::AdminKind`: watch, computer, or phone).
+and `cbb` give every admin one combination of `powers` and `commands`
+(`records::body::admin_grants`: every power and every command, D-148).
 
 ### 4.2 `revoke` (2) and `freeze` (3)
 
@@ -372,7 +372,7 @@ receiver can read them.
 |---|---|---|
 | 1 | `mode` | `10` `mode`: `1` shared, `2` own |
 | 2 | `hub` | `13` `stop`: flag `1`, alone; or at least one of `10` `[endpoint: text, key_hash: bytes 32]` (away endpoint, 1 to 255 bytes without hidden characters, and chosen hub's key hash; a receiver with a different key hash refuses it) and `11` `forwarders`: 1 to 8 `[address: text, pin: bytes 32]` (`address` 1 to 255 bytes without hidden characters, each address `once`). Field 12 is retired and refused (`orders/hub`). An empty orders map is refused. |
-| 3 | `paste` | `10` `way`: `1` paste, `2` type; `11` `enter`: flag; `12` `kind`: `1` text, `2` secret, `3` media; `13` `text`: 1 byte to 1 MiB (1 byte to 16 KiB when `way` is `2`); `14` `copy`: Copy ID, used instead of `text` only with `kind` `3` and `way` `1` |
+| 3 | `paste` | `10` `way`: `1` paste, which the receiver types out instead where the field with the focus did not take it, `2` type; `11` `enter`: flag; `12` `kind`: `1` text, `2` secret, `3` media; `13` `text`: 1 byte to 1 MiB (1 byte to 16 KiB when `way` is `2`); `14` `copy`: Copy ID, used instead of `text` only with `kind` `3` and `way` `1` |
 | 4 | `paste-off` | None |
 | 5 | `action` | `10` `action`: text, 1 to 32 ASCII characters from `a-z`, `0-9`, `-`, starting with a letter |
 | 6 | `actions-off` | None |
@@ -1208,7 +1208,7 @@ Joiner's `Info` (encoded inside `ADa`):
 | 10 | `store` | uint 1..3 | |
 
 `role` and `caps` use the numbering of `device` records; unknown `caps` bits grant nothing. `admin`
-and `admin-pop` appear together and only for role `phone` or a `member` with the `admin` capability.
+and `admin-pop` appear together, from any role but `leaf`.
 `admin-pop` is the admin key's 64-byte ES256 signature over
 `"cbb admin pop v1" ‖ 0x00 ‖ tls_exporter`, where `tls_exporter` is the pairing session's TLS
 exporter (`EXPERIMENTAL-cbb-pair-v3`). `keys` is the joiner's epoch-1 keys statement; `device` uses
@@ -1258,7 +1258,7 @@ map; QR codes carry the same string (`cbb_core::join::invitation`):
 | 1 | `id` | bytes 16 | yes | One-time invitation ID, never all zero |
 | 2 | `secret` | bytes 32 | yes | CPace password, never all zero (`invite/shape`) |
 | 3 | `paths` | array of maps | yes | 1 to 4 connection paths (below) |
-| 4 | `profile` | map | yes | Allowed role and restrictions for the invited device (below) |
+| 4 | `profile` | map | yes | Rights and restrictions for the invited device (below); it names no kind of device |
 
 Path map:
 
@@ -1270,15 +1270,18 @@ Path map:
 | 4 | `guest` | bytes 32 | Kind 2 | Guest's one-time WireGuard private key (not all zero); forbidden for kind `1` |
 | 5 | `psk` | bytes 32 | Kind 2 | One-time pre-shared key (not all zero); forbidden for kind `1` |
 | 6 | `obfuscation` | map | no | Group's AmneziaWG settings, allowed on kind `2` or `3`; forbidden for kind `1` |
+| 7 | `vless` | map vless | no | The way through the hub's forwarder over VLESS, as an offer's `vless`: only on kind `3`, with exactly one endpoint (the forwarder's) and fields 3 to 5 (`invite/vless`); settings this version cannot read make only this path unusable |
 
 Profile map:
 
 | # | Field | Type | Needed | Meaning |
 |---|---|---|---|---|
-| 1 | `role` | uint | yes | `1` member, `2` phone, `3` watch, `4` leaf |
 | 2 | `rights` | uint, bits | no | Maximum rights granted, numbered as in `device` records |
 | 3 | `home_only` | flag | no | Joiner may connect only over the home network (forbids paths of kind `2` or `3`) |
-| 4 | `guarded` | flag | no | Guarded leaf; allowed only with role `leaf` (`4`); only the root may admit it |
+| 4 | `guarded` | flag | no | For a guarded leaf: a joiner of another role asks the root (only the root may admit it) |
+
+Field 1 was the invited device's role before D-148; a reader passes over it in an older
+invitation.
 
 AmneziaWG `obfuscation` map (used in invitation paths, `credentials`, `forward/register`, and hub
 offers); requires `jmin ≤ jmax` (`obfuscation/jmax`):

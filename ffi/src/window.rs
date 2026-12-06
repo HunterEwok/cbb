@@ -426,7 +426,7 @@ pub(crate) fn admit_on(
         }
         statement.clone_from(&info.keys);
         pop_holds = s.admin_pop_holds();
-        let home = crate::pair06::home_profile(info.role, info.caps);
+        let home = cbb_core::join::invitation::Profile::home();
         mesh.write_by(key, |set, k| {
             crate::pair06::admit(set, k, &own_pub, &joiner, info, profile.unwrap_or(&home), s, now())
         })

@@ -66,7 +66,8 @@ func New(b connector.PasteBoard) *Target { return &Target{b: b} }
 // Target names the target (connector.Target).
 func (t *Target) Target() string { return "desktop" }
 
-// Inject puts text into the window with the focus (connector.Target).
+// Inject puts text into the window with the focus (connector.Target), as
+// connector.PutIn chooses: pasted, or typed where a paste did not go in.
 func (t *Target) Inject(ctx context.Context, text, method string, enter, secret bool) error {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -76,12 +77,14 @@ func (t *Target) Inject(ctx context.Context, text, method string, enter, secret 
 	if r := blocked(); r != nil {
 		return r
 	}
-	var err error
-	if method == "paste" {
-		err = connector.PasteThrough(t.b, text, secret, func() error { return send(ctx, pasteKeys()) })
-	} else {
-		err = send(ctx, typeKeys(text))
-	}
+	err := connector.PutIn(ctx, connector.Ways{
+		Paste: func() error {
+			return connector.PasteThrough(t.b, text, secret, func() error { return send(ctx, pasteKeys()) })
+		},
+		Type:   func() error { return send(ctx, typeKeys(text)) },
+		Field:  field{},
+		Remote: foregroundRemote,
+	}, text, method, secret)
 	if err == nil && enter {
 		err = send(ctx, enterKeys())
 	}

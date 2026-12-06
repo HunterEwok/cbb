@@ -589,20 +589,23 @@ admit devices.
 
 #### Capabilities
 
-A member's capabilities are bits ([format](format.md), section 4.1, `caps`):
+A member's capabilities are bits ([format](format.md), section 4.1, `caps`): facts of its
+build, which the core cannot learn otherwise; nothing a device declares makes it an admin
+(D-148).
 
 | Bit | Capability | Meaning |
 |---|---|---|
-| 1 | `admin` | it can hold an admin key. The capability gives no rights: only the root's records do (section 10) |
+| 1 | `admin` | read from 0.6.3 and grants nothing; no writer sets it. A device may be an admin when it offered an admin key with its proof (section 10, "Admins") |
 | 2 | `dials` | it dials other members ("Who dials whom") |
-| 4 | `hub` | it may be chosen as the group's hub (section 11). It says only that it may: the hubs record and the admins choose |
+| 4 | `hub` | its build runs as an always-on service, so it may be chosen as the group's hub (section 11). It says only that it may: the hubs record and the admins choose |
 
 A member says them in its hello (`caps`) and its joiner Info when it pairs (section 6), and its
-device record names them (section 10), which is what counts. Only the role member has them; a
-phone and a watch have none, and neither is ever a hub (D-134). Computers, Raspberry Pis
-and routers have all three. A board such as the ESP32 has none. A Raspberry Pi inside a ZX
-Spectrum Next, which reaches the network only through the Next's UART and is on only while the
-Next is, has `admin` and `dials` but not `hub`. A hello's bits this version does not know are
+device record names them (section 10), which is what counts. `cbb` on a computer, a Raspberry
+Pi or a router, installed as a service from the project's build, has `dials` and `hub`. Builds
+that live only in their user's session have no `hub`: the phone, tablet and watch apps, and
+the sandboxed desktop builds (the Mac App Store, Flatpak, Snap); phones and watches are never
+hubs (D-134), and a light device has no caps. A build that claims `hub` falsely only lets the
+root choose it. A board such as the ESP32 has none. A hello's bits this version does not know are
 read as absent; in a record or an Info they grant nothing.
 
 #### Hello
@@ -868,8 +871,8 @@ shows the member holds it too. One approval makes one message 67. The vectors ar
 camera between them: an invitation that lives only at the member that opened it, never written
 as text. Its ID is 16 random bytes, never all zero; its code is six random digits, each code as
 likely; its secret is SHA-256(`cbb pair home code v1` 0x00 ‖ the six ASCII digits); its profile
-is home only, any role but a leaf's, with at most read, send, secrets, and hub for a member
-with the hub's capability. The member shows the six digits and a QR code
+is home only, with at most read, send, secrets, and hub for a device with the hub's
+capability; a light device (role leaf) joins at any window with no rights (D-148). The member shows the six digits and a QR code
 `cbb://pair?addr=…&fp=…&i=<ID hex>&c=<digits>`; its mDNS announcement adds `i=<ID hex>`, never
 the digits. The joiner scans the QR code, or finds the window by mDNS and takes the digits its
 person types, and derives the same invitation. A wrong digit fails at `Ta` (`wrong-code`), with
@@ -896,7 +899,7 @@ The joiner's Info is the map `ADa` carries:
 | 2 | `os` | uint | no | its system |
 | 3 | `caps` | uint, bits 1 to 7 | no | its capabilities (section 4) |
 | 4 | `role` | uint 1 to 4 | yes | as the device record's |
-| 5 | `admin` | key, ES256 | no | a joiner with `admin` in `caps`, or a phone: its admin key |
+| 5 | `admin` | key, ES256 | no | its admin key, which the root keeps as its offer (D-148); never from a light device |
 | 6 | `admin_pop` | bytes | with 5 | the admin key's signature over `cbb admin pop v1` 0x00 ‖ the session's TLS exporter |
 | 7 | `keys` | envelope | no | the joiner's keys statement, epoch 1 |
 | 8 | `device` | map | no | as the hello's `device` |
@@ -1423,13 +1426,13 @@ types gives it. An admin may sign:
 
 | Record | An admin signs it with |
 |--------|-------------------------|
-| `device`, the first record of a device no root recorded | `admit`: role and rights within its base rights (`read`, `send`, and `secrets` when its own device has it), and no admin key, powers, commands, root, replacement, guard or role `watch`; two admins' first records for one device count only when they say the same, and otherwise neither counts (conflict `admits`) until a root records the device, removes it, or removes one of the admins |
+| `device`, the first record of a device no root recorded | `admit`: role and rights within its base rights (`read`, `send`, and `secrets` when its own device has it), and no admin key, powers, commands, root, replacement or guard; two admins' first records for one device count only when they say the same, and otherwise neither counts (conflict `admits`) until a root records the device, removes it, or removes one of the admins |
 | `device`, a later record of such a device | `manage`: the same role, rights within the admitted record's, skips covering its |
 | `device` of a device a root recorded | nothing: it is the root's to change |
 | `revoke` of member keys | `remove` |
 | `revoke` of an admin key, or of the member key of an admin's device | `remove-admins` |
 | `revoke` of a root key or of the recovery key | nothing |
-| `freeze` | `freeze`, and every key it names is an admin key without `remove-admins` |
+| `freeze` | `freeze`, and every key it names is an admin key: any admin freezes any other (D-148) |
 | `thaw` | `thaw` and `remove-admins` |
 | `hubs` | `hub` |
 | `copies`, `ack` | any power |
@@ -1446,25 +1449,28 @@ what that key signs after it, so two such removals never cut each other.
 
 #### Admins
 
-The rules evaluate any powers and commands; the writers give only the three sets of
-`AdminKind` (`records::body`), so every client gives the same:
-
-| Admin | `powers` | `commands` |
-|-------|----------|-----------|
-| a phone | `admit`, `manage`, `remove`, `remove-admins`, `freeze`, `thaw`, `hub` | all |
-| a computer | `admit`, `manage`, `remove`, `freeze`, `hub` | all |
-| a watch | `remove`, `freeze` | `paste-off`, `actions-off`, `away-off`, `action` |
+The rules evaluate any powers and commands; the writers give only one set
+(`records::body::admin_grants`), so every client gives the same, whatever kind of device the
+admin is and whatever keeps its admin key (D-148): the powers `admit`, `manage`, `remove`,
+`remove-admins`, `freeze`, `thaw` and `hub`, and all commands. A device becomes an admin when
+it offered an admin key with its proof and its store is one the group's `key_level` accepts
+(attested, or its word for hardware); a key in a file only when the root says so
+(`cbb admin -allow-file-key`). A light device (role `leaf`) holds no admin key.
 
 No admin takes the group over: the root changes only by the recovery key ("A change of root").
 
 #### Watches
 
-The root writes a watch's `device` record with role `watch`, `rights` `read`, `store` hardware,
-and no admin key; its member key, from which its device ID comes, is made for the record and
-dropped at once, so nothing signs a keys statement or a copy as the watch, and no copy is sealed
-to it. The key the watch made in its Secure Enclave is its offer, which the root's phone keeps
+The root or an admin writes a watch's `device` record with role `watch`, the rights it gives any
+device it admits (`read` and `send`, and `secrets` when the root writes it or the admin's own
+device has them), `store` hardware, no caps and no admin key. Its member key, from which its device ID comes, is the one the watch made in
+its Secure Enclave for its own network (D-146), signing without its person after the first
+unlock, as an iPhone's member key does; a watch that made none, from an app before it, gets one
+made for the record and dropped at once, so nothing signs a keys statement or a copy as that
+watch, and no copy is sealed to it. The member key may be neither the watch's admin key nor
+another key of the group. The key the watch made in its Secure Enclave is its offer, which the root's phone keeps
 like a pairing's (`cbb_member::offered`); the root makes the watch an admin with it, with the
-powers and commands of `AdminKind::Phone` (D-140). It is never a hub (section 11).
+one set of every admin (D-140, D-148). It is never a hub (section 11).
 
 A watch's key signs the whole message of a record or a command (section 3, `label ‖ 0x00 ‖
 body`), never a digest: the core signs through `ExternalKey::sign_data` and checks the
@@ -1490,8 +1496,11 @@ kept when it takes an admin key back; an offer it does not keep it logs and drop
 admin" then works again without a new pairing. A phone's app makes the new key and the engine
 signs its offer once, when its person allows it, and keeps the frame in the member's folder
 (`admin-offer`, D-142); the same frame goes out after a phone joined with its key, for a root
-that did not admit it. A watch makes a new key in a later version: until then the root adds
-it again.
+that did not admit it. A watch has no connection of its own: when the root makes a watch
+that offers no key an admin, the root's phone, which added it, asks it over their link for a
+new key in its Secure Enclave under its device ID, and keeps that key as the watch's offer
+with the same checks (`Mesh::keep_watch_key`; the API's `devices.add_watch` with `watch`;
+D-144); nothing is signed for it.
 
 #### A removed device
 
@@ -2168,6 +2177,13 @@ and keeps it with its key; it learns the rest from the forwarder's answer when i
   session that no client has opened ([relay-budget.md](relay-budget.md#xhttp)). The forwarder
   passes every UDP packet that comes over VLESS to its own UDP port, so the packets are
   forwarded as in section 13; VLESS carries nothing else.
+- An Apple Watch on its own network (D-146), whose app may not open connections, sends the
+  same requests through URLSession: to `https://{host}:{port}{path}…`, the site found by its
+  name in DNS and the port taken from `endpoint`, over the TLS and HTTP version (`h2` or
+  `http/1.1`) that the system picks; the forwarder's web server passes both. It reaches the hub
+  only this way, as watchOS gives an app no UDP to the internet either: it tries none of the
+  hub's own addresses, also when the hub hides its tunnel with AmneziaWG, and a hub without
+  VLESS is out of its reach.
 - A receiver MUST refuse settings that do not have this form and not start the tunnel; it
   never falls back to plain WireGuard.
 
@@ -2214,10 +2230,18 @@ no hub and no expiry, only one-time values and one guest path: the hub's address
 home (its forwarder's after its own, at most eight), the key it serves under, the guest's
 one-time WireGuard key and pre-shared key, and the group's obfuscation settings.
 
-- Its profile is a computer's (role member) or, with `cbb invite -phone`, a phone's, with
-  the rights a home window gives (read, send, secrets, and hub for a member with the cap
-  that the root admits); never home only. A phone refuses another role's invitation before it
-  asks its user; the hub refuses a device of another role.
+An invitation carries one more path once the hub's forwarder gave the group its way over VLESS
+(D-146): a bypass path (kind 3) with the forwarder's endpoint alone,
+the hub's key, the same guest keys and obfuscation settings, and the way (field 7: the
+group's VLESS user ID at the forwarder, its port, site and path). It is the one way of a watch
+whose app carries VLESS and no other way to the internet. The user ID is the group's, not
+one-time: it changes with the hub's periods (section 11, "VLESS"), and an invitation is a
+secret until it is used.
+
+- It names no kind of device (D-148): any device joins by it, as a plain member with the
+  rights a home window gives (read, send, secrets, and hub for a device with the cap `hub`);
+  never home only. A device that offers an admin key stays a member until the root makes it
+  an admin.
 - It serves one device once, for 1 hour unless the admin asks for up to 24 hours, which the
   hub keeps; it closes after three failed attempts, when its time is over or when the admin
   cancels it. A hub that only passes copies on (section 11, "Two kinds of hub") makes none
@@ -2250,7 +2274,10 @@ one-time WireGuard key and pre-shared key, and the group's obfuscation settings.
 ### Joining
 
 - The new device starts a tunnel client with the guest key and the hub's key, tries the
-  hub's endpoints in turn, and dials the hub's guest address.
+  hub's endpoints in turn, and dials the hub's guest address. A device whose app carries
+  VLESS and no other way to the internet (an Apple Watch) takes the bypass path instead, over
+  VLESS through the forwarder to the same guest address, and refuses an invitation without
+  one; another device takes the bypass path only when the invitation has no guest path.
 - The pairing is section 8's, by the invitation, from network `guest`. Once the device
   proved the secret, the member writes nothing yet: the operation `invite` answers a partial
   `joining` with the device's name, system, device ID and key fingerprint (standard base64 of
@@ -2275,7 +2302,9 @@ The two talk in their member connection with message `guest` (t 17, table `guest
 the op, 3 the guest's WireGuard key (which names the invitation), and by op 1 `open` 4 the
 pre-shared key, 5 the expiry (Unix ms, at most 24 hours and a minute away) and 11 the
 invitation's ID; 2 `opened` 6 the hub's offer (table `offer`: 1 its key, 2 its addresses, 3
-the obfuscation settings), from which the admin makes the guest path; 3 `refused` 7 a
+the obfuscation settings, and once its forwarder gave the group its way over VLESS 4 the way
+and 9 the forwarder's endpoint with the hub's key there), from which the admin makes the guest
+path, and for a watch the bypass path; 3 `refused` 7 a
 sentence for the user; 4 `data` 8 the connection (numbered by the hub from 1) and 9 at most
 16 KiB of its bytes; 5 `end` 8; 6 `admitted` 10 the device ID; 7 `close`.
 
@@ -2830,7 +2859,10 @@ The switches MUST be set only on the device itself, never by a command. The rece
 clean the text (newlines and tabs stay; other control characters, terminal escape
 sequences and bytes that are not UTF-8 go; CR LF and CR become LF), hands it to a target
 (the watcher protocol's `inject`, section 8: a desktop session first, then tmux, then a text
-console only where the user allowed consoles). A line break may run what comes before it
+console only where the user allowed consoles). A desktop target puts a paste in as it
+chooses (design.md, "How the text gets in"): it types it into a remote screen or a virtual
+machine, and types it, up to 4 KB, into a field it read that did not take the paste; it
+never puts a text in both ways. A line break may run what comes before it
 wherever the focused program does not take a paste bracketed, which no target can tell (a
 shell or console window on a desktop may not ask for it), so unless the user allowed Enter,
 the receiver MUST refuse a text with a line break on each of these targets, and when it
@@ -3585,7 +3617,7 @@ Each message's type and number, with the section that describes it, are in secti
 |---|---|---|
 | Role (hello) | `member`, `phone` | 4 |
 | Role (device record) | `member`, `phone`, `watch`, `leaf` | 10 |
-| Capabilities (hello `caps`, record `caps`, ADa `caps`) | `admin`, `dials`, `hub` | 4 |
+| Capabilities (hello `caps`, record `caps`, ADa `caps`) | `admin` (read only), `dials`, `hub` | 4 |
 | System (`os`) | `linux`, `windows`, `macos`, `ios`, `android`, `aurora`, `sailfish`, `harmonyos`, `watchos`, `wearos`, `none` | 4, 10 |
 | Device form | `laptop`, `desktop`, `phone`, `tablet`, `tv`, `board`, `server`, `router`, `console`, `watch`, `retro`, `other` | 4 |
 | Event `kind` | `text`, `secret`, `media` | 4 |

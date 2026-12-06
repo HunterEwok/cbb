@@ -322,7 +322,7 @@ fn an_admins_record_reaches_the_root_on_a_kept_connection() {
     let mut rec = Device::new(kd.key(), "d", body::ROLE_MEMBER);
     rec.rights = body::RIGHT_READ | body::RIGHT_SEND | body::RIGHT_SECRETS;
     rec.admin = Some(ad.key());
-    (rec.powers, rec.commands) = body::AdminKind::Computer.grants();
+    (rec.powers, rec.commands) = body::admin_grants();
     sr.write_record(&st, &root, Kind::device(rec), 3).unwrap();
     let h = hello(&sr);
     flow((&mut sr, &mut xr), (&mut sd, &mut xd), vec![(true, h)]);

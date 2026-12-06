@@ -10,9 +10,11 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
+	"github.com/jezek/xgb"
 	"github.com/jezek/xgb/screensaver"
 	"github.com/jezek/xgb/xproto"
 	"github.com/jezek/xgb/xtest"
@@ -99,14 +101,16 @@ func (b *X11) Inject(ctx context.Context, text, method string, enter, secret boo
 		return err
 	}
 	defer keys.release(b)
-	switch method {
-	case "paste":
-		err = connector.PasteThrough(b, text, secret, func() error { return keys.press(b, ksInsert, true) })
-	case "type":
-		err = b.typeText(ctx, keys, text)
-	default:
+	if method != "paste" && method != "type" {
 		return &connector.Refusal{Reason: fmt.Sprintf("this desktop pastes or types, not %q", method)}
 	}
+	err = connector.PutIn(ctx, connector.Ways{
+		Paste: func() error {
+			return connector.PasteThrough(b, text, secret, func() error { return keys.press(b, ksInsert, true) })
+		},
+		Type:   func() error { return b.typeText(ctx, keys, text) },
+		Remote: b.activeRemote,
+	}, text, method, secret)
 	if err == nil && enter {
 		err = keys.press(b, ksReturn, false)
 	}
@@ -315,4 +319,26 @@ func (k *x11Keys) release(b *X11) {
 	// next paste; its answer itself is not needed.
 	_, _ = xproto.GetInputFocus(b.x).Reply()
 	clear(k.given)
+}
+
+// activeRemote reports whether the active window, by its WM_CLASS, shows
+// another computer's screen or a virtual machine (connector.RemoteApp).
+func (b *X11) activeRemote() bool {
+	root := xproto.Setup(b.x).DefaultScreen(b.x).Root
+	act, err := xproto.GetProperty(b.x, false, root, b.atoms["_NET_ACTIVE_WINDOW"], xproto.AtomWindow, 0, 1).Reply()
+	if err != nil || act.Format != 32 || len(act.Value) < 4 {
+		return false
+	}
+	win := xproto.Window(xgb.Get32(act.Value))
+	cls, err := xproto.GetProperty(b.x, false, win, b.atoms["WM_CLASS"], xproto.AtomString, 0, 64).Reply()
+	if err != nil || cls.Format != 8 {
+		return false
+	}
+	// WM_CLASS is the instance name and the class name, each ended by a NUL.
+	for _, name := range strings.Split(string(cls.Value), "\x00") {
+		if name != "" && connector.RemoteApp(name) {
+			return true
+		}
+	}
+	return false
 }

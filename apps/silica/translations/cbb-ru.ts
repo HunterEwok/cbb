@@ -737,10 +737,6 @@
         <translation>Эта сборка CBB повреждена.</translation>
     </message>
     <message>
-        <source>This invitation is for another kind of device. Ask for one for this phone.</source>
-        <translation>Это приглашение для устройства другого типа. Попросите приглашение для этого телефона.</translation>
-    </message>
-    <message>
         <source>This is not a CBB invitation.</source>
         <translation>Это не приглашение CBB.</translation>
     </message>
@@ -1415,16 +1411,16 @@
 <context>
     <name>PastePage</name>
     <message>
-        <source>A paste suits most apps; typing suits those that take no paste, and only up to 4 KB. Enter runs a command in a terminal, so the computer takes it only when its user allowed that. A secret leaves no trace in the computer's log or clipboard.</source>
-        <translation>Вставка подходит большинству приложений, а набор по клавишам нужен тем, что вставку не принимают, и только до 4 КБ. Enter в терминале запускает команду, поэтому компьютер примет его, только если его пользователь это разрешил. Секрет не остаётся ни в журнале компьютера, ни в его буфере.</translation>
-    </message>
-    <message>
         <source>A picture or files go to the group as a copy, and the computer pastes them where its focus is, as Ctrl+V would: into a chat, a document or a folder. Enter, if on, sends them in a chat.</source>
         <translation>Картинка или файлы уходят в группу копией, и компьютер вставляет их туда, где фокус, как Ctrl+V: в чат, документ или папку. Enter, если включён, отправляет их в чате.</translation>
     </message>
     <message>
         <source>A secret</source>
         <translation>Секрет</translation>
+    </message>
+    <message>
+        <source>Enter runs a command in a terminal, so the computer takes it only when its user allowed that. A secret leaves no trace in the computer's log or clipboard.</source>
+        <translation>Enter в терминале запускает команду, поэтому компьютер примет его, только если его пользователь это разрешил. Секрет не остаётся ни в журнале компьютера, ни в его буфере.</translation>
     </message>
     <message>
         <source>It goes where %1's keyboard focus is, once its user turned remote paste on there. Left empty, Paste sends what the clipboard holds.</source>
@@ -1449,10 +1445,6 @@
     <message>
         <source>Text</source>
         <translation>Текст</translation>
-    </message>
-    <message>
-        <source>Type it key by key</source>
-        <translation>Набрать по клавишам</translation>
     </message>
 </context>
 <context>

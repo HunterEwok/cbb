@@ -990,8 +990,8 @@ func (w *window) switches(t *testing.T) {
 
 // add: + opens a pairing window with cbb pair -app as the administrator
 // and shows its six digits and QR code; closing the dialog closes the
-// window, a device that joins closes the dialog, and on the root the box
-// below opens it again for an admin phone (cbb pair -admin).
+// window, and a device that joins closes the dialog; no box makes the
+// device an admin as it joins (D-148).
 func (w *window) add(t *testing.T) {
 	w.t = t
 	old := adminRun
@@ -1028,13 +1028,8 @@ func (w *window) add(t *testing.T) {
 	if a := <-ran; !reflect.DeepEqual(a[:2], []string{"pair", "-app"}) || len(a) != 3 {
 		t.Errorf("the window ran %q", a)
 	}
-	// On the root, the box opens it again for an admin phone.
-	w.wait(`!$q("#admit-admin-row").hidden`)
-	w.eval(`$click("#admit-admin")`, nil)
-	if a := <-ran; len(a) != 4 || a[3] != "-admin" {
-		t.Errorf("the admin's window ran %q", a)
-	}
-	w.wait(`!$q("#admit-window").hidden`)
+	// No box makes the device an admin as it joins (D-148).
+	w.wait(`$q("#admit-admin") === null`)
 	w.eval(`$clickText("#add-dialog menu button", "Cancel")`, nil)
 	w.wait(`!$q("#add-dialog").open && $q("#message").textContent === ""`)
 

@@ -573,10 +573,10 @@ pub fn read_renew(m: &Value<'_>) -> Result<([u8; 16], bool), Rule> {
 }
 
 /// Who may register: the device itself over its own member connection, and
-/// only a phone or a computer, never a leaf or a watch (they never get a
-/// push, and a leaf has no app to wake).
+/// any device but a light one (a leaf keeps only its grant and has no app
+/// to wake).
 pub fn may_register(role: u64) -> bool {
-    role == crate::records::body::ROLE_PHONE || role == crate::records::body::ROLE_MEMBER
+    role != crate::records::body::ROLE_LEAF
 }
 
 /// A UnifiedPush token: the endpoint and RFC 8291's keys.

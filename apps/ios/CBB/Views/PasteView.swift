@@ -14,7 +14,6 @@ struct PasteView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.palette) private var palette
     @State private var text = ""
-    @State private var typing = false
     @State private var enter = false
     @State private var secret = false
     @State private var sending = false
@@ -42,11 +41,10 @@ struct PasteView: View {
                     }
                 }
                 Section {
-                    Toggle(isOn: $typing) { Text("Type it key by key") }
                     Toggle(isOn: $enter) { Text("Press Enter after it") }
                     Toggle(isOn: $secret) { Text("A secret") }
                 } footer: {
-                    Text("A paste suits most apps; typing suits those that take no paste, and only up to 4 KB. Enter runs a command in a terminal, so the computer takes it only when its user allowed that. A secret leaves no trace in the computer's log or clipboard.")
+                    Text("Enter runs a command in a terminal, so the computer takes it only when its user allowed that. A secret leaves no trace in the computer's log or clipboard.")
                 }
                 Section {
                     PhotosPicker(selection: $photo, matching: .images) { Text("Paste a picture…") }
@@ -94,7 +92,7 @@ struct PasteView: View {
                 sending = false
                 return
             }
-            let done = await model.paste(device.id, text: text, method: typing ? "type" : "paste", enter: enter, secret: secret)
+            let done = await model.paste(device.id, text: text, method: "paste", enter: enter, secret: secret)
             sending = false
             if done { dismiss() }
         }

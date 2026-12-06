@@ -192,7 +192,6 @@
     <string name="invitation_join">Join with an invitation</string>
     <string name="invitation_joined">This phone is in the group. It syncs through the group\'s hub away from home.</string>
     <string name="invitation_not_one">This is not a CBB invitation.</string>
-    <string name="invitation_not_phone">This invitation is for another kind of device. Ask for one for this phone.</string>
     <string name="invitation_open_file">Open a file</string>
     <string name="invitation_read">Read</string>
     <string name="invitation_scan_hint">Point the camera at the invitation\'s QR code.</string>
@@ -353,7 +352,7 @@
     <string name="paste_empty_clipboard">Left empty, the phone\'s clipboard goes.</string>
     <string name="paste_enter">Press Enter after it</string>
     <string name="paste_hint">Paste the text of the QR code of cbb pair.</string>
-    <string name="paste_note">A paste suits most apps; typing suits those that take no paste, and only up to 4 KB. Enter runs a command in a terminal, so the computer takes it only when its user allowed that. A secret leaves no trace in the computer\'s log or clipboard.</string>
+    <string name="paste_note">Enter runs a command in a terminal, so the computer takes it only when its user allowed that. A secret leaves no trace in the computer\'s log or clipboard.</string>
     <string name="paste_on_body">It goes where %1$s\'s keyboard focus is, once its user turned remote paste on there.</string>
     <string name="paste_on_it">Paste on it…</string>
     <string name="paste_on_title">Paste on %1$s</string>
@@ -361,7 +360,6 @@
     <string name="paste_pick_note">A picture or files go to the group as a copy, and the computer pastes them where its focus is, as Ctrl+V would: into a chat, a document or a folder. Enter, if on, sends them in a chat.</string>
     <string name="paste_secret">A secret</string>
     <string name="paste_text">Text</string>
-    <string name="paste_type">Type it key by key</string>
     <string name="pasted">Pasted.</string>
     <string name="pause_eight">For 8 hours</string>
     <string name="pause_ever">Until I turn it on</string>

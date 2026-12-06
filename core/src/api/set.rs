@@ -29,7 +29,7 @@ use super::{Code, Refusal, b64_value, bad_args, json, refuse};
 use crate::bytes::b64;
 use crate::error::{Error, Result};
 use crate::identity::ExternalKey;
-use crate::records::body::{self, AdminKind, Device, Kind, Settings};
+use crate::records::body::{self, Device, Kind, Settings};
 use crate::records::eval::{ChangeState, ConflictKind, Stop};
 use crate::records::set::{Added, Outcome, Refused};
 use crate::records::{DeviceId, Key, KeyHash, Record, RecordId, RecordSet, Recovery, State};
@@ -363,12 +363,10 @@ enum WriteKind {
         /// `file`, `hardware`, `rootless` or `proven`.
         #[serde(default)]
         store: Option<String>,
-        /// The device's admin key, SEC1, and what kind of admin it is.
+        /// The device's admin key, SEC1, with the one admin set
+        /// (`body::admin_grants`).
         #[serde(default, with = "b64::opt")]
         admin: Option<Vec<u8>>,
-        /// `watch`, `computer` or `phone`, with `admin`.
-        #[serde(default)]
-        admin_kind: Option<String>,
         #[serde(default)]
         holds_root: bool,
         #[serde(default)]
@@ -457,20 +455,7 @@ impl WriteKind {
     fn kind(self) -> core::result::Result<Kind, Refusal> {
         let ids = |v: &[String]| v.iter().map(|s| record_id(s)).collect::<core::result::Result<Vec<_>, _>>();
         Ok(match self {
-            WriteKind::Device {
-                key,
-                name,
-                role: r,
-                rights,
-                caps,
-                os,
-                store,
-                admin,
-                admin_kind,
-                holds_root,
-                guarded,
-                replaces,
-            } => {
+            WriteKind::Device { key, name, role: r, rights, caps, os, store, admin, holds_root, guarded, replaces } => {
                 let mut d = Device::new(es256(&key)?, &name, role(&r)?);
                 d.rights = bits(&rights, RIGHTS, "right")?;
                 d.caps = bits(&caps, CAPS, "capability")?;
@@ -479,18 +464,8 @@ impl WriteKind {
                     d.store = bits(&[s], STORES, "key store")?;
                 }
                 if let Some(a) = admin {
-                    let kind = match admin_kind.as_deref() {
-                        Some("computer") => AdminKind::Computer,
-                        Some("phone") => AdminKind::Phone,
-                        _ => {
-                            return Err(refuse(
-                                Code::Request,
-                                Error::msg(crate::en!("An admin key needs admin_kind: computer or phone.")),
-                            ));
-                        }
-                    };
                     d.admin = Some(es256(&a)?);
-                    (d.powers, d.commands) = kind.grants();
+                    (d.powers, d.commands) = body::admin_grants();
                 }
                 d.holds_root = holds_root;
                 d.guarded = guarded;
@@ -1147,7 +1122,7 @@ mod tests {
             "time_ms": 1}),
             &[&root],
         );
-        let mac = device(&key(3), "mac", json!({"caps": ["admin"], "admin": public(&admin), "admin_kind": "computer"}));
+        let mac = device(&key(3), "mac", json!({"caps": ["admin"], "admin": public(&admin)}));
         let (w, _) = signed(
             "set_write",
             json!({"set": w["set"], "signer": public(&root), "record": mac,

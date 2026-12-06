@@ -69,8 +69,8 @@ In the user interface, the device that holds the group's root key is called the 
      `group` or `devices` operation ([core-api.md](core-api.md)). Joining phones join as ordinary
      members and offer their admin key as they join (iOS and Android ask Face ID or the
      fingerprint once first; a person who declines joins all the same), so that the root can
-     make them admins; on the root, **Admit it as an admin** makes the phone that joins one at
-     once (D-142). A member phone offers its key again after the root took it back, with a new
+     make them admins later (D-142); no screen admits a device as an admin as it joins, and an
+     invitation names no kind of device, so any device joins by it (D-148). A member phone offers its key again after the root took it back, with a new
      key that asks its person once while the app is in front.
 
 2. **Home.** Displays the online device count, two header switches, any notices or alerts, the last
@@ -189,8 +189,9 @@ In the user interface, the device that holds the group's root key is called the 
        command ([protocol.md](protocol.md), section 15). The iPhone's card has none: muting is
        the one way it keeps a device's copies apart, as on the Mac.
      - **Mute / Unmute:** Signs a `mute` command.
-     - **Paste on it…** ([design.md](design.md), "Remote paste"): Sends text (pasted or typed key by
-       key, with optional Enter and secret flag) or picked images/files to a computer or small
+     - **Paste on it…** ([design.md](design.md), "Remote paste"): Sends text as a paste (the
+       computer types it where the paste does not go in; there is no typing switch), with optional
+       Enter and secret flag, or picked images/files to a computer or small
        device by signing a `paste` command. On iOS, `PasteView.swift` reads `UIPasteboard.general`
        when the text field is left empty and offers `PhotosPicker` and `fileImporter` (up to
        100 MiB).
@@ -584,8 +585,15 @@ snapshot, posting local notifications for each enabled event kind (all enabled b
 
 ## Apple Watch
 
-The Apple Watch app (`apps/ios/Watch`, watchOS 10) has no direct network sockets and communicates
-solely with its paired iPhone over WatchConnectivity (`WatchLink` on iPhone, `WatchModel` on watch).
+The Apple Watch app (`apps/ios/Watch`, watchOS 10) talks to its paired iPhone over WatchConnectivity
+(`WatchLink` on iPhone, `WatchModel` on watch). watchOS gives it no sockets to the internet, only
+URLSession (TN3135). With **Sync without iPhone** on (off by default), and only while the iPhone is
+out of reach, the watch runs the kit's engine itself (`WatchEngine`, CBBKit on watchOS) with the
+member key it made in its Secure Enclave when its iPhone added it, reaching its hub through the
+forwarder the group's records name: the member's XHTTP goes through URLSession (`WatchWeb`,
+`cbb_member_set_web`), which wakes the watch's Wi-Fi or cellular network for each request (D-146).
+Once the iPhone is in reach again the engine stops. A watch added before it made such a key goes
+only through its iPhone. The engine runs while the app does.
 Using the phone's dark theme palette, it displays:
 
 - Online device count and each device with its icon, live status dot and its role under its name
@@ -594,29 +602,60 @@ Using the phone's dark theme palette, it displays:
   away from home stands.
 - Recent group events.
 
+Online follows one rule on every device (`host.near` in [api.md](api.md)): a device this one
+reaches now, without a push. The watch shows its iPhone online while WatchConnectivity reaches
+it, the iPhone's app woken if need be, and the iPhone, told the watch's device ID by the watch's
+own context (`WatchState.deviceKey`), shows the watch online while the watch's app is open.
+
 Every device opens its card (`WatchDeviceView`): its name, role and online state, and, while the
 watch is an admin, what the watch may do to it (`WatchState.Device.can`, of
 `WatchState.watchActions`: **Make it a hub**, **Mute**, **Unmute**, **Freeze this admin**,
 **Remove from the group**), each after a tap that confirms it. The watch signs these itself
 (D-140): it sends `WatchState.Sign` to the phone, which opens the engine's process `watch_sign`
 ([api.md](api.md), "Processes") and hands each message the engine needs signed to the watch as a
-`WatchState.Need`; the watch reads it through its own core (`WatchCore`, `describe_signed`, the core
-alone from `ffi/bind.sh watch`), checks that it is signed by its key, in its group and of the kind
+`WatchState.Need`; the watch reads it through its own core (`WatchCore`, `describe_signed`, from
+`ffi/bind.sh watch`), checks that it is signed by its key, in its group and of the kind
 the action writes to that device, asks for the wrist (`deviceOwnerAuthenticationWithWristDetection`)
 and signs with its Secure Enclave key; the phone passes the signature back and answers done or why
 not. The phone computes `can` from its own card's `Device.actions`: an admin watch has an admin
 phone's grants and is never the main device, so it makes and takes no admins, thaws nothing and
 removes no admin; the engine checks each action again.
 
+The watch also acts with its phone's own rights (D-145). A phone with a Secure Enclave makes its
+root key and its admin key there with an application password (`KeychainIdentity.makeKey` with
+`password`, `LiveGroup.makeGroupKey`): 32 random bytes that the key asks for before each signature,
+kept in the keychain behind Face ID, Touch ID or the passcode (`KeyPassword`). The phone's own
+actions open the password after Face ID and the key with it. Settings, Apple Watch, **Approve with
+Apple Watch** hands the paired watch, whose app must be open, a copy after Face ID
+(`WatchState.Password`), which the watch keeps while unlocked, on that watch only, with the group's
+ID (`WatchKey.keepPassword`); turning it off makes the phone stop taking the watch's asks at once
+and asks the watch to forget the copy (`WatchState.forgetKey`). While the watch keeps it, the phone
+lists for each device what its card offers, of `WatchState.nearActions` (**Make it an admin**,
+**Remove admin rights**, **Make it a hub**, **Stop being a hub**, **Mute**, **Unmute**,
+**Unfreeze**, **Freeze**, **Remove**), as `WatchState.Device.near`, never for itself or for a watch,
+and never **Make it an admin** for a computer whose keys sit in a file or a rootless one, which the
+phone's card warns of first. When the phone answers, the watch's card offers these too: after a tap
+that confirms it and the wrist (`deviceOwnerAuthenticationWithWristDetection`), the watch sends
+`WatchState.Near` with the action, the device, a counter higher than any before and the password;
+the phone refuses a counter it saw or an older one, runs the action as its own card does with the
+key opened by the password (`LiveGroup.watchPassword`), asking no one, also while it is locked, in a
+background task when the watch woke the app. An action the phone does not offer goes the watch's own
+way above. A key made before has no password and cannot get one: Settings says so, and the watch can
+approve once the key is made again. The iPad makes its keys the same way, but no watch pairs with
+it.
+
 The phone pushes `WatchState` (`hasGroup`, `group` (the group's ID), `devices` with their `role`,
-`hub`, `frozen` and `can`, `away`, `sync`, `events`, `details` (the phone's error details switch),
-`theme`; never the clipboard) whenever state changes. The watch caches the latest state and
+`hub`, `frozen`, `can` and `near`, `away`, `sync`, `events`, `details` (the phone's error details
+switch), `theme`; never the clipboard) whenever state changes. The watch caches the latest state and
 reports when the iPhone is unreachable. Group notifications mirror from the iPhone automatically.
 
 `WatchKey` (`apps/ios/Watch/WatchKey.swift`) makes an unlocked-only Secure Enclave P-256 key when
 the root phone adds the watch (Settings, **Add Apple Watch**; `devices.add_watch`): the key is the
 watch's device key and, once the root makes the watch an admin from its card in the list as any
-device's (**Make it an admin**), its admin key. When the phone leaves its group or joins a
+device's (**Make it an admin**), its admin key. After the root took its rights back, **Make it
+an admin** first asks the watch, whose app must be open, for a new key under its device ID
+(`WatchState.renewKey`, `WatchKey.renew`), which the phone hands the engine as the watch's offer
+(`devices.add_watch` with `watch`, D-144). When the phone leaves its group or joins a
 different group, `WatchModel` deletes the watch's key.
 
 ## Wear OS
@@ -691,7 +730,7 @@ polls status and devices every 4 seconds.
   and a line on what it does with the traffic, and the address in the pointer's help; another
   forwarder shows the address it was set with.
 - **Pairing and invitations (`AddDeviceSheet.swift`, `InviteSheet.swift`):** On an admin Mac, **+**
-  runs `cbb pair -app FILE` (or with `-admin` on the main device) and displays the QR code and 6
+  runs `cbb pair -app FILE` and displays the QR code and 6
   digits read from the JSON file (`code`, `qr`, `address`, `expires`, `refused`, `done`, `name`);
   closing removes the file and closes the window. **Device far away? Send an invitation** runs
   `cbb invite -for 1h -app FILE -answers FILE`, displays the QR code and text, prompts with the
@@ -768,7 +807,7 @@ clipboard agent keep syncing independently.
   temp output file on Windows—only for commands that require root (`update`, `pair -app`) or when
   `cbb` exits `77` (`needsAdminExit`). A dismissed prompt changes nothing silently.
 - **Pairing and invitations (`admit.go`, `invite.go`, `join.go`):** **Add a device** (`+`) runs
-  `cbb pair -app FILE` (or with `-admin` on main device) and reads the status JSON (`code`, `qr`,
+  `cbb pair -app FILE` and reads the status JSON (`code`, `qr`,
   `address`, `expires`, `refused`, `done`, `name`); on Linux `cbb` overwrites the pre-created file
   with `O_NOFOLLOW` without creating files in `/tmp`. **Send an invitation** runs
   `cbb invite -for 1h -app FILE -answers FILE`. **Join a group** runs `cbb pair -code`, and

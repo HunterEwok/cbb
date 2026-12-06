@@ -14,7 +14,6 @@ import com.squareup.wire.ProtoReader
 import com.squareup.wire.ProtoWriter
 import com.squareup.wire.ReverseProtoWriter
 import com.squareup.wire.Syntax.PROTO_3
-import com.squareup.wire.WireField
 import com.squareup.wire.`internal`.JvmField
 import kotlin.Any
 import kotlin.AssertionError
@@ -26,20 +25,12 @@ import kotlin.Long
 import kotlin.Nothing
 import kotlin.String
 import kotlin.Suppress
-import kotlin.Unit
 import okio.ByteString
 
+/**
+ * An invitation names no kind of device: any device joins by it (D-148).
+ */
 public class ProcessReadInviteResult(
-  /**
-   * The invitation is for a phone; one for a computer is taken there.
-   */
-  @field:WireField(
-    tag = 1,
-    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
-    label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 0,
-  )
-  public val phone: Boolean = false,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<ProcessReadInviteResult, Nothing>(ADAPTER, unknownFields) {
   @Deprecated(
@@ -52,27 +43,14 @@ public class ProcessReadInviteResult(
     if (other === this) return true
     if (other !is ProcessReadInviteResult) return false
     if (unknownFields != other.unknownFields) return false
-    if (phone != other.phone) return false
     return true
   }
 
-  override fun hashCode(): Int {
-    var result = super.hashCode
-    if (result == 0) {
-      result = unknownFields.hashCode()
-      result = result * 37 + phone.hashCode()
-      super.hashCode = result
-    }
-    return result
-  }
+  override fun hashCode(): Int = unknownFields.hashCode()
 
-  override fun toString(): String {
-    val result = mutableListOf<String>()
-    result += """phone=$phone"""
-    return result.joinToString(prefix = "ProcessReadInviteResult{", separator = ", ", postfix = "}")
-  }
+  override fun toString(): String = "ProcessReadInviteResult{}"
 
-  public fun copy(phone: Boolean = this.phone, unknownFields: ByteString = this.unknownFields): ProcessReadInviteResult = ProcessReadInviteResult(phone, unknownFields)
+  public fun copy(unknownFields: ByteString = this.unknownFields): ProcessReadInviteResult = ProcessReadInviteResult(unknownFields)
 
   public companion object {
     @JvmField
@@ -85,46 +63,19 @@ public class ProcessReadInviteResult(
       null,
       "cbb/api/v1/process.proto"
     ) {
-      override fun encodedSize(`value`: ProcessReadInviteResult): Int {
-        var size = value.unknownFields.size
-        if (value.phone != false) {
-          size += ProtoAdapter.BOOL.encodedSizeWithTag(1, value.phone)
-        }
-        return size
-      }
+      override fun encodedSize(`value`: ProcessReadInviteResult): Int = value.unknownFields.size
 
       override fun encode(writer: ProtoWriter, `value`: ProcessReadInviteResult) {
-        if (value.phone != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 1, value.phone)
-        }
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: ProcessReadInviteResult) {
         writer.writeBytes(value.unknownFields)
-        if (value.phone != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 1, value.phone)
-        }
       }
 
       override fun decode(reader: ProtoReader): ProcessReadInviteResult {
-        var phone: Boolean = false
-        val unknownFields = reader.forEachTag { tag ->
-          if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
-            when (tag) {
-              1 -> {
-                reader.readUnknownField(tag)
-                return@forEachTag Unit
-              }
-            }
-          }
-          when (tag) {
-            1 -> phone = ProtoAdapter.BOOL.decode(reader)
-            else -> reader.readUnknownField(tag)
-          }
-        }
+        val unknownFields = reader.forEachTag(reader::readUnknownField)
         return ProcessReadInviteResult(
-          phone = phone,
           unknownFields = unknownFields
         )
       }

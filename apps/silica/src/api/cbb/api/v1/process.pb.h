@@ -14,7 +14,8 @@
 #endif
 
 /* Struct definitions */
-/* Add a device at home (the main device; with core 0.6 also an admin). */
+/* Add a device at home (the main device; with core 0.6 also an admin).
+ The device joins as a plain member; the root makes it an admin later. */
 typedef struct _cbb_api_v1_ProcessOpen_AddDevice {
     /* 0 for the default (5 minutes); at most an hour. */
     uint32_t expires_s;
@@ -23,9 +24,6 @@ typedef struct _cbb_api_v1_ProcessOpen_AddDevice {
  opens the port first (host.listen). */
     pb_size_t addrs_count;
     char **addrs;
-    /* Core 0.6, the main device: the phone that joins becomes an admin with
- the admin key it offers. */
-    bool admin;
 } cbb_api_v1_ProcessOpen_AddDevice;
 
 /* Join a group from this device. */
@@ -47,7 +45,6 @@ typedef struct _cbb_api_v1_ProcessOpen_Invite {
     uint32_t expires_s;
     /* Empty for any connected hub. */
     pb_bytes_array_t *hub;
-    bool phone;
 } cbb_api_v1_ProcessOpen_Invite;
 
 /* Answer a join request on the main device (core cpb). */
@@ -111,9 +108,9 @@ typedef struct _cbb_api_v1_ProcessReadInvite {
     char *invite;
 } cbb_api_v1_ProcessReadInvite;
 
+/* An invitation names no kind of device: any device joins by it (D-148). */
 typedef struct _cbb_api_v1_ProcessReadInviteResult {
-    /* The invitation is for a phone; one for a computer is taken there. */
-    bool phone;
+    char dummy_field;
 } cbb_api_v1_ProcessReadInviteResult;
 
 typedef struct _cbb_api_v1_ProcessAnswer_Sheet {
@@ -340,9 +337,9 @@ extern "C" {
 
 /* Initializer values for message structs */
 #define cbb_api_v1_ProcessOpen_init_default      {0, {cbb_api_v1_ProcessOpen_AddDevice_init_default}}
-#define cbb_api_v1_ProcessOpen_AddDevice_init_default {0, 0, NULL, 0}
+#define cbb_api_v1_ProcessOpen_AddDevice_init_default {0, 0, NULL}
 #define cbb_api_v1_ProcessOpen_Join_init_default {0, {NULL}, NULL, 0}
-#define cbb_api_v1_ProcessOpen_Invite_init_default {0, NULL, 0}
+#define cbb_api_v1_ProcessOpen_Invite_init_default {0, NULL}
 #define cbb_api_v1_ProcessOpen_AdmitRequest_init_default {NULL}
 #define cbb_api_v1_ProcessOpen_CreateGroup_init_default {NULL}
 #define cbb_api_v1_ProcessOpen_ChangeRoot_init_default {0}
@@ -376,9 +373,9 @@ extern "C" {
 #define cbb_api_v1_ProcessState_Failed_init_default {false, cbb_api_v1_Error_init_default, 0}
 #define cbb_api_v1_ProcessState_Closed_init_default {NULL}
 #define cbb_api_v1_ProcessOpen_init_zero         {0, {cbb_api_v1_ProcessOpen_AddDevice_init_zero}}
-#define cbb_api_v1_ProcessOpen_AddDevice_init_zero {0, 0, NULL, 0}
+#define cbb_api_v1_ProcessOpen_AddDevice_init_zero {0, 0, NULL}
 #define cbb_api_v1_ProcessOpen_Join_init_zero    {0, {NULL}, NULL, 0}
-#define cbb_api_v1_ProcessOpen_Invite_init_zero  {0, NULL, 0}
+#define cbb_api_v1_ProcessOpen_Invite_init_zero  {0, NULL}
 #define cbb_api_v1_ProcessOpen_AdmitRequest_init_zero {NULL}
 #define cbb_api_v1_ProcessOpen_CreateGroup_init_zero {NULL}
 #define cbb_api_v1_ProcessOpen_ChangeRoot_init_zero {0}
@@ -415,7 +412,6 @@ extern "C" {
 /* Field tags (for use in manual encoding/decoding) */
 #define cbb_api_v1_ProcessOpen_AddDevice_expires_s_tag 1
 #define cbb_api_v1_ProcessOpen_AddDevice_addrs_tag 2
-#define cbb_api_v1_ProcessOpen_AddDevice_admin_tag 3
 #define cbb_api_v1_ProcessOpen_Join_qr_tag       1
 #define cbb_api_v1_ProcessOpen_Join_digits_tag   2
 #define cbb_api_v1_ProcessOpen_Join_invite_tag   3
@@ -423,7 +419,6 @@ extern "C" {
 #define cbb_api_v1_ProcessOpen_Join_consent_tag  5
 #define cbb_api_v1_ProcessOpen_Invite_expires_s_tag 1
 #define cbb_api_v1_ProcessOpen_Invite_hub_tag    2
-#define cbb_api_v1_ProcessOpen_Invite_phone_tag  3
 #define cbb_api_v1_ProcessOpen_AdmitRequest_request_tag 1
 #define cbb_api_v1_ProcessOpen_CreateGroup_name_tag 1
 #define cbb_api_v1_ProcessOpen_WatchSign_watch_tag 1
@@ -443,7 +438,6 @@ extern "C" {
 #define cbb_api_v1_ProcessOpen_change_root_tag   6
 #define cbb_api_v1_ProcessOpen_watch_sign_tag    7
 #define cbb_api_v1_ProcessReadInvite_invite_tag  1
-#define cbb_api_v1_ProcessReadInviteResult_phone_tag 1
 #define cbb_api_v1_ProcessAnswer_Sheet_text_tag  1
 #define cbb_api_v1_ProcessAnswer_Sheet_qr_tag    2
 #define cbb_api_v1_ProcessAnswer_Card_pin_tag    1
@@ -536,8 +530,7 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (kind,watch_sign,kind.watch_sign),   7)
 
 #define cbb_api_v1_ProcessOpen_AddDevice_FIELDLIST(X, a) \
 X(a, STATIC,   SINGULAR, UINT32,   expires_s,         1) \
-X(a, POINTER,  REPEATED, STRING,   addrs,             2) \
-X(a, STATIC,   SINGULAR, BOOL,     admin,             3)
+X(a, POINTER,  REPEATED, STRING,   addrs,             2)
 #define cbb_api_v1_ProcessOpen_AddDevice_CALLBACK NULL
 #define cbb_api_v1_ProcessOpen_AddDevice_DEFAULT NULL
 
@@ -552,8 +545,7 @@ X(a, STATIC,   SINGULAR, BOOL,     consent,           5)
 
 #define cbb_api_v1_ProcessOpen_Invite_FIELDLIST(X, a) \
 X(a, STATIC,   SINGULAR, UINT32,   expires_s,         1) \
-X(a, POINTER,  SINGULAR, BYTES,    hub,               2) \
-X(a, STATIC,   SINGULAR, BOOL,     phone,             3)
+X(a, POINTER,  SINGULAR, BYTES,    hub,               2)
 #define cbb_api_v1_ProcessOpen_Invite_CALLBACK NULL
 #define cbb_api_v1_ProcessOpen_Invite_DEFAULT NULL
 
@@ -605,7 +597,7 @@ X(a, POINTER,  SINGULAR, STRING,   invite,            1)
 #define cbb_api_v1_ProcessReadInvite_DEFAULT NULL
 
 #define cbb_api_v1_ProcessReadInviteResult_FIELDLIST(X, a) \
-X(a, STATIC,   SINGULAR, BOOL,     phone,             1)
+
 #define cbb_api_v1_ProcessReadInviteResult_CALLBACK NULL
 #define cbb_api_v1_ProcessReadInviteResult_DEFAULT NULL
 
@@ -916,7 +908,7 @@ union cbb_api_v1_ProcessOpen_WatchSign_op_size_union {char f2[(6 + cbb_api_v1_Ad
 #define cbb_api_v1_ProcessAnswerResult_size      0
 #define cbb_api_v1_ProcessCloseResult_size       0
 #define cbb_api_v1_ProcessOpen_ChangeRoot_size   0
-#define cbb_api_v1_ProcessReadInviteResult_size  2
+#define cbb_api_v1_ProcessReadInviteResult_size  0
 #define cbb_api_v1_ProcessState_NeedKey_size     0
 #define cbb_api_v1_ProcessState_Starting_size    0
 #define cbb_api_v1_ProcessState_TouchCard_size   0

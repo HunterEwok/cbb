@@ -13,16 +13,18 @@
 //! - A root admits anyone. An admin with `admit` admits any device with
 //!   base rights (read and send, secrets only when its own device has
 //!   them), an ordinary leaf included; a guarded leaf only a root admits.
-//! - An admin key goes into the record only with its proof of possession,
-//!   and only in a record a root signs. Its powers are one of the core's
-//!   three sets ([`AdminKind::grants`]); no client sets the bits itself.
+//! - Every device joins as a plain member (D-148): its first record holds
+//!   no admin key, whatever kind of device it is. A root or an admin
+//!   raises its rights afterwards, and a root makes it an admin with the
+//!   key it offered. A light device (leaf) gets no rights: it keeps only
+//!   its grant.
 //! - Where a key is stored: a store counts as proven only with evidence
 //!   the admitter checked. Without it the device's word that its keys are
 //!   in hardware is recorded as hardware (not proven), as a root takes a
 //!   member's hello (the owner, 2026-11-30); anything else is a file.
 
 use crate::records::body::{
-    AdminKind, CAP_HUB, Device, POWER_ADMIT, RIGHT_HUB, RIGHT_READ, RIGHT_SECRETS, RIGHT_SEND, ROLE_LEAF, STORE_FILE,
+    CAP_HUB, Device, POWER_ADMIT, RIGHT_HUB, RIGHT_READ, RIGHT_SECRETS, RIGHT_SEND, ROLE_LEAF, STORE_FILE,
     STORE_HARDWARE, STORE_PROVEN,
 };
 use crate::records::eval::DeviceState;
@@ -43,8 +45,9 @@ pub enum Refusal {
     GuardedNeedsRoot,
     /// The joiner's key is not a P-256 key on the curve.
     BadKey,
-    /// The joiner asks for more than its invitation's profile: another
-    /// role, or a hub where the profile gives none.
+    /// The joiner asks for more than its invitation's profile: a hub where
+    /// the profile gives none, or anything but a light device on a guarded
+    /// light device's invitation.
     AsksMore,
 }
 
@@ -75,9 +78,6 @@ pub enum Signer {
 /// What the admitter checked about the joiner beyond its Info.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub struct Checked {
-    /// The admin key's proof over this session verified
-    /// (`crate::join::verify_admin_pop`).
-    pub admin_pop: bool,
     /// Key evidence the admitter verified itself, as the record's `proof`
     /// (1 android-tee, 2 android-strongbox, 3 tpm); None counts as a file.
     pub proof: Option<u64>,
@@ -89,9 +89,6 @@ pub struct Choice {
     /// The rights a root gives (an admin's are fixed: read and send, and
     /// secrets when its own device has them).
     pub rights: u64,
-    /// The admin set, when a root makes the joiner an admin and it offered
-    /// a proven admin key.
-    pub admin: Option<AdminKind>,
     /// A guarded leaf (a lock, a door): the firmware says so, or the root.
     pub guarded: bool,
 }
@@ -158,10 +155,11 @@ pub fn joiner_record(
             return Err(Refusal::Taken);
         }
     }
-    if info.role != profile.role || (info.caps & CAP_HUB != 0 && profile.rights & RIGHT_HUB == 0) {
+    let leaf = info.role == ROLE_LEAF;
+    if (profile.guarded && !leaf) || (info.caps & CAP_HUB != 0 && profile.rights & RIGHT_HUB == 0) {
         return Err(Refusal::AsksMore);
     }
-    let guarded = (choice.guarded || profile.guarded) && info.role == ROLE_LEAF;
+    let guarded = (choice.guarded || profile.guarded) && leaf;
     if guarded && signer != Signer::Root {
         return Err(Refusal::GuardedNeedsRoot);
     }
@@ -181,20 +179,18 @@ pub fn joiner_record(
         _ if info.store == STORE_HARDWARE => d.store = STORE_HARDWARE,
         _ => d.store = STORE_FILE,
     }
-    match signer {
+    d.rights = match signer {
+        // A light device keeps only its grant.
+        _ if leaf => 0,
         Signer::Admin => {
             let secrets = own.is_some_and(|o| o.rights & RIGHT_SECRETS != 0);
-            d.rights = (RIGHT_READ | RIGHT_SEND | if secrets { RIGHT_SECRETS } else { 0 }) & profile.rights;
+            (RIGHT_READ | RIGHT_SEND | if secrets { RIGHT_SECRETS } else { 0 }) & profile.rights
         }
-        Signer::Root => {
-            d.rights = choice.rights & profile.rights;
-            if let (Some(kind), Some(admin), true) = (choice.admin, info.admin_key(), checked.admin_pop) {
-                let (powers, commands) = kind.grants();
-                d.admin = Some(admin);
-                d.powers = powers;
-                d.commands = commands;
-            }
-        }
+        Signer::Root => choice.rights & profile.rights,
+    };
+    // A hub only where its build says it serves as one (D-148).
+    if info.caps & CAP_HUB == 0 {
+        d.rights &= !RIGHT_HUB;
     }
     Ok(d)
 }

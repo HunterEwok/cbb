@@ -78,6 +78,20 @@ const INJECT_WAIT: Duration = Duration::from_secs(5);
 const COPY_WAIT: Duration = Duration::from_secs(20);
 const COPY_PASTE_WAIT: Duration = Duration::from_secs(8);
 const TYPE_WAIT: Duration = Duration::from_millis(5);
+/// A paste may be typed out, up to PASTE_TYPED bytes, where the field with
+/// the focus did not take it, after the watcher read the field for up to
+/// FIELD_WAIT (Go's connector.MaxTypedFallback, RestoreAfter and FieldWait).
+const PASTE_TYPED: usize = 4 << 10;
+const FIELD_WAIT: Duration = Duration::from_secs(2);
+
+/// How long a watcher may take to put a text of len bytes in by mode:
+/// typing it, or pasting it and typing it out where the paste did not go
+/// in.
+fn inject_wait(mode: &str, len: usize) -> Duration {
+    let typed = if mode == "type" { len } else { len.min(PASTE_TYPED) };
+    let extra = if mode == "type" { Duration::ZERO } else { FIELD_WAIT };
+    INJECT_WAIT.saturating_add(extra).saturating_add(TYPE_WAIT.saturating_mul(u32::try_from(typed).unwrap_or(u32::MAX)))
+}
 
 /// What the service sends a watcher: a write for its clipboard, or a paste
 /// to put where the focus is.
@@ -1098,7 +1112,7 @@ impl Service {
                 return res;
             }
         };
-        let wait = if body.mode == "type" { INJECT_WAIT + TYPE_WAIT * text.len() as u32 } else { INJECT_WAIT };
+        let wait = inject_wait(&body.mode, text.len());
         let mut reasons: Vec<String> = Vec::new();
         for (target, uid, tx) in targets {
             let (done, answer) = mpsc::sync_channel(1);
@@ -1552,9 +1566,7 @@ impl Service {
         // A window of 0.6: right after cbb new, the group may still be
         // starting, and the window waits for it as any request does.
         if m.header.op == "pair" && m.header.addrs.is_empty() && m.header.code.is_empty() {
-            if let Err(e) =
-                self.started(|| self.live()).and_then(|live| self.live_pair_window(&live, m.header.admins, r, &mut out))
-            {
+            if let Err(e) = self.started(|| self.live()).and_then(|live| self.live_pair_window(&live, r, &mut out)) {
                 (self.log)(&cbb_core::said!("cbb: pair: {}", e.for_log()));
                 let _ = control::write(&mut out, &control::failure(&e));
             }
@@ -2314,6 +2326,14 @@ fn consent_taken(admin: bool, op: &str, at_screen: impl FnOnce() -> peer::Verdic
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_paste_waits_for_the_typing_it_may_fall_back_to() {
+        use super::{FIELD_WAIT, INJECT_WAIT, PASTE_TYPED, TYPE_WAIT, inject_wait};
+        assert_eq!(inject_wait("type", 10), INJECT_WAIT + TYPE_WAIT * 10);
+        assert_eq!(inject_wait("paste", 10), INJECT_WAIT + FIELD_WAIT + TYPE_WAIT * 10);
+        assert_eq!(inject_wait("paste", 1 << 20), INJECT_WAIT + FIELD_WAIT + TYPE_WAIT * PASTE_TYPED as u32);
+    }
+
     #[cfg(unix)]
     use super::{CONSOLE, DESKTOP, TMUX, act_takers, grant_keys, paste_takers, peer, take_keys};
 

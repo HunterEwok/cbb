@@ -1010,16 +1010,14 @@ fn the_sender_wakes_a_phone_once_and_never_one_that_is_connected() {
 }
 
 #[test]
-fn only_a_phone_or_a_computer_registers_and_only_for_the_kinds_it_asks() {
-    use cbb_core::records::body::{ROLE_LEAF, ROLE_MEMBER, ROLE_WATCH};
+fn every_device_but_a_light_one_registers_and_only_for_the_kinds_it_asks() {
+    use cbb_core::records::body::{ROLE_LEAF, ROLE_MEMBER};
     let w = world(Budgets::default());
     let (s, _) = sender(&w, 52);
     let (g, phone) = (DeviceId([1; 16]), DeviceId([2; 16]));
     let f = registration(52, 1, push::KIND_EVENTS, [8; 32]);
-    for role in [ROLE_LEAF, ROLE_WATCH, 0, 99] {
-        s.registration(&g, &phone, role, &read_reg(&f));
-        assert_eq!(s.held(), 0, "role {role} registered");
-    }
+    s.registration(&g, &phone, ROLE_LEAF, &read_reg(&f));
+    assert_eq!(s.held(), 0, "a light device registered");
     s.registration(&g, &phone, ROLE_MEMBER, &read_reg(&f));
     assert_eq!(s.held(), 1);
     // It asked for events only: a copy wakes nothing, an event does.

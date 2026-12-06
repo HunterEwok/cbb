@@ -30,7 +30,8 @@ mod offer;
 mod serve;
 mod toward;
 
-pub use held::{forwarder_named, offer_result};
+pub use held::{GuestWay, forwarder_named, offer_result};
+pub(crate) use offer::vless_json;
 
 /// Sync away from home on this device.
 pub struct Away {

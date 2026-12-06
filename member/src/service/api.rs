@@ -441,7 +441,7 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
         Op::ProcessOpen(o) => {
             use api::process_open::{Kind as Pk, join::Code};
             match o.kind.as_ref().ok_or_else(|| need("Say which process to open."))? {
-                Pk::AddDevice(a) => (header("pair", json!({ "admins": a.admin }))?, none()),
+                Pk::AddDevice(_) => (header("pair", json!({}))?, none()),
                 Pk::Join(j) => {
                     let mut args = json!({});
                     if !j.name.is_empty() {
@@ -464,8 +464,7 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
                     (header("join", args)?, none())
                 }
                 Pk::Invite(i) => {
-                    let mut args =
-                        json!({ "expires": i.expires_s, "kind": if i.phone { "phone" } else { "computer" } });
+                    let mut args = json!({ "expires": i.expires_s });
                     if !i.hub.is_empty() {
                         put(&mut args, "device", json!(dev(&i.hub)));
                     }
@@ -1352,9 +1351,7 @@ fn start_stream(svc: &Arc<Service>, owner: Owner, first: Ps, m: Message) -> (Str
             let op = m.header.op.clone();
             let r = control::Reader::new(req_r);
             let res = match op.as_str() {
-                "pair" => svc
-                    .started(|| svc.live())
-                    .and_then(|live| svc.live_pair_window(&live, m.header.admins, r, &mut ans_w)),
+                "pair" => svc.started(|| svc.live()).and_then(|live| svc.live_pair_window(&live, r, &mut ans_w)),
                 "invite" => svc.started(|| svc.live()).and_then(|live| svc.live_invite(&live, &m, r, &mut ans_w)),
                 _ => svc.live_join(&m, &mut ans_w),
             };

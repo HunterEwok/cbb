@@ -193,9 +193,9 @@ on your home network. An invitation works once and lasts 1 hour by default (up t
 ### Invite and admit a device
 
 1. On the main device or an admin, create an invitation:
-   - **In a terminal on an admin computer:** Run `sudo cbb invite` for a computer (writes
-     `cbb.cbbinvite`), or `sudo cbb invite -phone` for a phone (prints a QR code). Keep the
-     command running until the new device joins.
+   - **In a terminal on an admin computer:** Run `sudo cbb invite`. It writes `cbb.cbbinvite`
+     for a computer and prints a QR code for a phone; any device joins by it. Keep the command
+     running until the new device joins.
    - **In a phone or desktop app:** Tap **+** on **Home** (or choose **Add a device > Device far
      away? Send an invitation** in a desktop app) and follow the prompt.
 2. Send the invitation file, text (`cbb://join#...`), or QR code to the new device through a

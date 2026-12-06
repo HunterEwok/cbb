@@ -189,7 +189,6 @@
     <string name="invitation_join">Вступить по приглашению</string>
     <string name="invitation_joined">Телефон в группе. Вне дома он синхронизируется через хаб группы.</string>
     <string name="invitation_not_one">Это не приглашение CBB.</string>
-    <string name="invitation_not_phone">Это приглашение для устройства другого типа. Попросите приглашение для этого телефона.</string>
     <string name="invitation_open_file">Открыть файл</string>
     <string name="invitation_read">Прочитать</string>
     <string name="invitation_scan_hint">Наведите камеру на QR-код приглашения.</string>
@@ -350,7 +349,7 @@
     <string name="paste_empty_clipboard">Если оставить пустым, уйдёт буфер обмена телефона.</string>
     <string name="paste_enter">Нажать Enter после него</string>
     <string name="paste_hint">Вставьте текст QR-кода cbb pair.</string>
-    <string name="paste_note">Вставка подходит большинству приложений, а набор по клавишам нужен тем, что вставку не принимают, и только до 4 КБ. Enter в терминале запускает команду, поэтому компьютер примет его, только если его пользователь это разрешил. Секрет не остаётся ни в журнале компьютера, ни в его буфере.</string>
+    <string name="paste_note">Enter в терминале запускает команду, поэтому компьютер примет его, только если его пользователь это разрешил. Секрет не остаётся ни в журнале компьютера, ни в его буфере.</string>
     <string name="paste_on_body">Текст попадёт туда, где фокус клавиатуры устройства %1$s, если его пользователь включил там удалённую вставку.</string>
     <string name="paste_on_it">Вставить на нём…</string>
     <string name="paste_on_title">Вставить на %1$s</string>
@@ -358,7 +357,6 @@
     <string name="paste_pick_note">Картинка или файлы уходят в группу копией, и компьютер вставляет их туда, где фокус, как Ctrl+V: в чат, документ или папку. Enter, если включён, отправляет их в чате.</string>
     <string name="paste_secret">Секрет</string>
     <string name="paste_text">Текст</string>
-    <string name="paste_type">Набрать по клавишам</string>
     <string name="pasted">Вставлено.</string>
     <string name="pause_eight">На 8 часов</string>
     <string name="pause_ever">Пока не включу</string>

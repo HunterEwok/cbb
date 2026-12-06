@@ -4,13 +4,15 @@
 //! The hub order (docs/protocol.md, section 11, "Several hubs"): the
 //! root's hubs record first, in its order, then the root's own device and
 //! the computers with an admin key, the root's own device first, then by
-//! device ID; frozen devices, phones, watches, leaves and devices that may
-//! not be hubs left out.
+//! device ID; frozen devices and devices that do not declare CAP_HUB (a
+//! phone, a watch or a light device never does) left out.
 
 use crate::format::{DeviceId, KeyHash};
-use crate::records::body::{ROLE_LEAF, ROLE_MEMBER, ROLE_PHONE, ROLE_WATCH};
+use crate::records::body::{CAP_HUB, ROLE_LEAF, ROLE_MEMBER, ROLE_PHONE, ROLE_WATCH};
 use crate::records::eval::{DeviceState, State};
 
+/// A device as its app declares it: a computer can be a hub, a phone, a
+/// watch and a light device cannot.
 fn device(n: u8, role: u64, admin: bool) -> DeviceState {
     let k = crate::records::Key::es256(vec![n; 65]);
     DeviceState {
@@ -20,7 +22,7 @@ fn device(n: u8, role: u64, admin: bool) -> DeviceState {
         role,
         rights: 3,
         skip: 0,
-        caps: 0,
+        caps: if role == ROLE_MEMBER { CAP_HUB } else { 0 },
         os: 1,
         store: 1,
         proof: 0,
@@ -68,11 +70,13 @@ fn the_hub_order() {
     assert!(!st.may_be_hub(&id(6)));
 }
 
-// A hub is a computer, a router or a board: a phone is none, not even the
-// root's phone, nor a watch or a leaf with an admin key, nor one the hubs
-// record names; a computer that is the root is one without an admin key.
+// A hub is a device that declares it can be one (a computer, a router or a
+// board): a phone is none, not even the root's phone, nor a watch or a
+// leaf with an admin key, nor one the hubs record names, nor a computer
+// that does not declare it; a computer that is the root is one without an
+// admin key.
 #[test]
-fn only_computers_are_hubs() {
+fn only_devices_that_declare_it_are_hubs() {
     let id = |n: u8| DeviceId([n; 16]);
     let mut st = State {
         devices: vec![
@@ -95,4 +99,9 @@ fn only_computers_are_hubs() {
     assert_eq!(st.hub_order(), vec![id(6), id(2)]);
     st.devices[5].frozen = true;
     assert_eq!(st.hub_order(), vec![id(2)]);
+    // A computer that does not declare the cap is none, whatever names it.
+    st.devices[1].caps = 0;
+    st.hubs = vec![id(2)];
+    assert!(!st.may_be_hub(&id(2)));
+    assert!(st.hub_order().is_empty());
 }

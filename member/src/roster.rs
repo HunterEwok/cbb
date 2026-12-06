@@ -70,9 +70,10 @@ fn caps_names(c: u64) -> Vec<String> {
 }
 
 /// The caps' bits of their names, as a computer's service is told them;
-/// a name this version does not know counts for nothing.
+/// a name this version does not know counts for nothing, and neither does
+/// `admin`, which this version writes no more (D-148).
 pub fn caps_number(names: &[String]) -> u64 {
-    [("admin", CAP_ADMIN), ("dials", CAP_DIALS), ("hub", CAP_HUB)]
+    [("dials", CAP_DIALS), ("hub", CAP_HUB)]
         .iter()
         .filter(|(n, _)| names.iter().any(|x| x == n))
         .fold(0, |c, (_, b)| c | b)
@@ -213,7 +214,9 @@ pub fn actions(list: &mut [Device]) {
         if root && !d.this && !d.root {
             if d.admin {
                 out.push("take_admin");
-            } else if d.offers_admin && !d.frozen && !rootless {
+            } else if (d.offers_admin || d.role == "watch") && !d.frozen && !rootless {
+                // A watch with no offer makes a new key when the root's
+                // phone asks it, as the root makes it an admin (D-144).
                 out.push("make_admin");
             }
         }
@@ -325,8 +328,8 @@ mod tests {
         assert!(pi.hub && !pi.online && pi.listed);
         assert_eq!(id_text(&c.id).len(), 32);
         let names = vec!["hub".to_string(), "admin".to_string(), "fly".to_string()];
-        assert_eq!(caps_number(&names), CAP_ADMIN | CAP_HUB);
-        assert_eq!(caps_names(caps_number(&names)), vec!["admin".to_string(), "hub".to_string()]);
+        assert_eq!(caps_number(&names), CAP_HUB, "admin is written no more");
+        assert_eq!(caps_names(CAP_ADMIN | CAP_HUB), vec!["admin".to_string(), "hub".to_string()], "and shown");
     }
 
     fn shown(name: &str, role: &str) -> Device {
@@ -351,8 +354,11 @@ mod tests {
         let mut admin = shown("mac", "member");
         (admin.admin, admin.hub) = (true, true);
         let other_phone = shown("ipad", "phone");
-        let mut list = vec![root, pc, admin, other_phone];
+        let watch = shown("wrist", "watch");
+        let mut list = vec![root, pc, admin, other_phone, watch];
         actions(&mut list);
+        assert_eq!(acts(&list[4]), ["rename", "remove", "mute", "make_admin"], "a watch makes a new key when asked");
+        list.pop();
         assert_eq!(acts(&list[0]), ["rename", "mute"], "the root's own device");
         assert_eq!(acts(&list[1]), ["rename", "remove", "mute", "make_hub", "make_admin"]);
         assert_eq!(acts(&list[2]), ["rename", "remove", "mute", "stop_hub", "take_admin", "freeze"]);

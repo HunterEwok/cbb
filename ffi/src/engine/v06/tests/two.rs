@@ -141,11 +141,7 @@ fn window(r: &Phone) -> (String, api::process_state::ShowCode) {
     let R::HostListen(l) = r.c().ok(Op::HostListen(api::HostListen { port: 0 })) else { panic!() };
     assert_ne!(l.port, 0);
     let (p, st) = r
-        .open(Open::AddDevice(api::process_open::AddDevice {
-            addrs: vec!["127.0.0.1".into()],
-            expires_s: 0,
-            admin: false,
-        }))
+        .open(Open::AddDevice(api::process_open::AddDevice { addrs: vec!["127.0.0.1".into()], expires_s: 0 }))
         .unwrap();
     let Some(Ps::ShowCode(code)) = st.state else { panic!("no code: {st:?}") };
     (p, code)
@@ -263,8 +259,7 @@ fn a_dialer_that_sends_nothing_keeps_no_one_out() {
 fn a_window_needs_the_member_port_open() {
     let _calm = crate::guard::no_panics_on_purpose();
     let (r, _) = root("noport");
-    let add =
-        Open::AddDevice(api::process_open::AddDevice { addrs: vec!["127.0.0.1".into()], expires_s: 0, admin: false });
+    let add = Open::AddDevice(api::process_open::AddDevice { addrs: vec!["127.0.0.1".into()], expires_s: 0 });
     assert!(r.open(add).is_err());
 }
 
@@ -362,7 +357,7 @@ fn a_joiner_takes_six_digits_and_a_windows_code() {
 fn a_main_device_without_a_hub_cannot_invite() {
     let _calm = crate::guard::no_panics_on_purpose();
     let (r, _) = root("invite");
-    let invite = |hub: Vec<u8>| Open::Invite(api::process_open::Invite { expires_s: 600, hub, phone: true });
+    let invite = |hub: Vec<u8>| Open::Invite(api::process_open::Invite { expires_s: 600, hub });
     assert!(r.open(invite(Vec::new())).is_err(), "no hub is connected");
     assert!(r.open(invite(r.id())).is_err(), "a phone is no hub");
     assert!(r.open(invite(vec![1, 2, 3])).is_err(), "not a device");
@@ -793,27 +788,28 @@ fn a_member_phone_offers_its_admin_key_and_a_new_one_after_a_take_back() {
 }
 
 #[test]
-fn the_main_device_makes_the_phone_that_joins_an_admin_at_once() {
+fn a_phone_that_offers_its_admin_key_as_it_joins_is_a_member_until_the_root_makes_it_one() {
     let _calm = crate::guard::no_panics_on_purpose();
-    let (r, _) = root("at-once-root");
+    let (r, _) = root("later-root");
     let R::HostListen(_) = r.c().ok(Op::HostListen(api::HostListen { port: 0 })) else { panic!() };
     let (w, st) = r
-        .open(Open::AddDevice(api::process_open::AddDevice {
-            addrs: vec!["127.0.0.1".into()],
-            expires_s: 0,
-            admin: true,
-        }))
+        .open(Open::AddDevice(api::process_open::AddDevice { addrs: vec!["127.0.0.1".into()], expires_s: 0 }))
         .unwrap();
     let Some(Ps::ShowCode(code)) = st.state else { panic!("no code: {st:?}") };
     // The app hands its admin key over before it joins: the joiner offers it.
-    let b = Phone::new("at-once-phone", "Phone 1", true);
+    let b = Phone::new("later-phone", "Phone 1", true);
     let (j, _) = b.open(join_qr(&code.qr)).unwrap();
     assert!(matches!(b.end(&j), Ps::Done(_)));
     assert!(matches!(r.end(&w), Ps::Done(_)));
     connect(&r, &b);
+    // A plain member (D-148), whose offer the root keeps.
+    assert_eq!(b.c().hello().role, Role::Member as i32);
+    let bid = b.id();
+    let offers = |r: &Phone| {
+        let R::DevicesList(l) = r.c().ok(Op::DevicesList(api::DevicesList { offline: true })) else { panic!() };
+        l.devices.iter().find(|d| d.id == bid).is_some_and(|d| d.offers_admin)
+    };
+    r.until_true("the root keeps the offer", offers);
+    r.c().ok(Op::AdminsMake(api::AdminsMake { device: bid.clone(), allow_file_key: true }));
     b.until_true("the phone an admin", |b| b.c().hello().role == Role::Admin as i32);
-    assert!(
-        std::path::Path::new(&b.dir).join("admin-offer").exists(),
-        "the offer is kept for a root that did not admit it"
-    );
 }

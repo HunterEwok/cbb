@@ -15,8 +15,8 @@ use std::collections::BTreeMap;
 use cbb_core::bytes::sha256;
 use cbb_core::identity::ExternalKey;
 use cbb_core::records::body::{
-    AdminKind, COMMAND_ACTION, COMMAND_ACTIONS_OFF, COMMAND_AWAY_OFF, COMMAND_PASTE_OFF, Device, Head, POWER_FREEZE,
-    POWER_REMOVE, RIGHT_READ, RIGHT_SEND, ROLE_MEMBER, ROLE_PHONE, Removal, Seen, command_bit,
+    COMMAND_ACTION, COMMAND_ACTIONS_OFF, COMMAND_AWAY_OFF, COMMAND_PASTE_OFF, Device, Head, POWER_FREEZE, POWER_REMOVE,
+    RIGHT_READ, RIGHT_SEND, ROLE_MEMBER, ROLE_PHONE, Removal, Seen, admin_grants, command_bit,
 };
 use cbb_core::records::eval::{ChangeState, ConflictKind, Stop};
 use cbb_core::records::pq::PqKey;
@@ -85,11 +85,9 @@ impl Group {
                 | command_bit(COMMAND_AWAY_OFF)
                 | command_bit(COMMAND_ACTION),
         );
-        for (member, admin, (powers, commands)) in [
-            ("A phone", "A", AdminKind::Phone.grants()),
-            ("C computer", "C", AdminKind::Computer.grants()),
-            ("W watch", "W", watch),
-        ] {
+        for (member, admin, (powers, commands)) in
+            [("A phone", "A", admin_grants()), ("C computer", "C", admin_grants()), ("W watch", "W", watch)]
+        {
             let mut d = Device::new(k(member).key, member, ROLE_PHONE);
             d.rights = RIGHT_READ | RIGHT_SEND;
             d.admin = Some(k(admin).key);
@@ -177,12 +175,12 @@ impl Group {
 
     /// The root's record of an admin's device again: with another admin key,
     /// or none, and the heads it saw of the old one.
-    fn admin_again(&mut self, member: &str, admin: Option<(&str, AdminKind)>) -> Record {
+    fn admin_again(&mut self, member: &str, admin: Option<&str>) -> Record {
         let mut d = Device::new(k(member).key, member, ROLE_PHONE);
         d.rights = RIGHT_READ | RIGHT_SEND;
-        if let Some((a, kind)) = admin {
+        if let Some(a) = admin {
             d.admin = Some(k(a).key);
-            (d.powers, d.commands) = kind.grants();
+            (d.powers, d.commands) = admin_grants();
         }
         d.seen = self.seen();
         self.sign("R", Kind::device(d))
@@ -449,7 +447,7 @@ fn an_old_roots_thief_counts_nowhere() {
     let mut d = Device::new(k("X phone").key, "X phone", ROLE_PHONE);
     d.rights = RIGHT_READ | RIGHT_SEND;
     d.admin = Some(k("X").key);
-    (d.powers, d.commands) = AdminKind::Phone.grants();
+    (d.powers, d.commands) = admin_grants();
     let admin = g.sign("R", Kind::device(d));
     let twin = g.sign_twin("R", Kind::Revoke(Removal { keys: vec![k("D").hash], seen: g.seen() }));
     take(&mut m, &[&rm, &admin, &twin], &g.lists);
@@ -488,7 +486,7 @@ fn a_key_a_root_off_the_path_names_teaches_nothing() {
     let mut d = Device::new(k("X computer").key, "X computer", ROLE_PHONE);
     d.rights = RIGHT_READ | RIGHT_SEND;
     d.admin = Some(k("X").key);
-    (d.powers, d.commands) = AdminKind::Computer.grants();
+    (d.powers, d.commands) = admin_grants();
     let named = g.sign("NA", Kind::device(d));
     let x = g.device("X");
     let mut m = g.member(&g.all());
@@ -538,7 +536,7 @@ fn an_admin_key_the_root_took_off_signs_nothing() {
 #[test]
 fn an_admin_key_the_root_replaced_signs_nothing() {
     let mut g = Group::new();
-    g.admin_again("C computer", Some(("C2", AdminKind::Computer)));
+    g.admin_again("C computer", Some("C2"));
     g.device("C");
     let s = g.member(&g.all()).state();
     assert!(!has(&s, "D"));
