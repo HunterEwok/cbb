@@ -45,6 +45,98 @@ pub const CONTEXT_FETCH: &[u8] = b"cbb recovery fetch v3";
 /// recursively over a chain.
 pub const VERIFY_STACK: usize = 48 * 1024;
 
+/// The group simulator's stand-in for K2's signing (feature `sim`, and
+/// the core's own tests). While a [`StandIn`] lives on a thread, K2 signs
+/// there with a cheap signature of the same length, the marker and the
+/// SHA-256 of the key, the context and the message, and `verify` accepts
+/// exactly that signature, so a simulated change of root costs no
+/// SLH-DSA (most of a run's time) and every rule about records stays as
+/// it is. ES256 stays real; a signature it verified once on the thread is
+/// remembered until the guard ends (members verify the same records again
+/// at each restore and exchange). Without a guard nothing changes, and
+/// the real verifier refuses a stand-in signature. No release builds it.
+#[cfg(any(test, feature = "sim"))]
+pub(crate) mod stand_in {
+    use alloc::vec::Vec;
+    use core::cell::Cell;
+
+    use sha2::{Digest, Sha256};
+
+    /// The length of an SLH-DSA-SHA2-128s signature (FIPS 205, table 2),
+    /// which a stand-in signature keeps.
+    pub(crate) const SIG_LEN: usize = 7856;
+
+    std::thread_local! {
+        static ON: Cell<bool> = const { Cell::new(false) };
+        static VERIFIED: core::cell::RefCell<alloc::collections::BTreeSet<[u8; 32]>> =
+            const { core::cell::RefCell::new(alloc::collections::BTreeSet::new()) };
+    }
+
+    /// The first bytes of a stand-in signature.
+    const MARKER: &[u8; 16] = b"cbb sim stand-in";
+
+    /// The stand-in on this thread while it lives.
+    pub struct StandIn(());
+
+    /// Turns the stand-in on for this thread.
+    pub fn on() -> StandIn {
+        ON.with(|c| c.set(true));
+        StandIn(())
+    }
+
+    impl Drop for StandIn {
+        fn drop(&mut self) {
+            ON.with(|c| c.set(false));
+            VERIFIED.with(|v| v.borrow_mut().clear());
+        }
+    }
+
+    /// ES256's verdict on sig of data under label by public: verify's own,
+    /// remembered while the stand-in is on when it was a pass.
+    pub fn es256<E>(
+        public: &[u8],
+        label: &str,
+        data: &[u8],
+        sig: &[u8],
+        verify: impl FnOnce() -> Result<(), E>,
+    ) -> Result<(), E> {
+        if !active() {
+            return verify();
+        }
+        let mut h = Sha256::new();
+        for part in [public, label.as_bytes(), data, sig] {
+            h.update((part.len() as u64).to_le_bytes());
+            h.update(part);
+        }
+        let key: [u8; 32] = h.finalize().into();
+        if VERIFIED.with(|v| v.borrow().contains(&key)) {
+            return Ok(());
+        }
+        verify()?;
+        VERIFIED.with(|v| v.borrow_mut().insert(key));
+        Ok(())
+    }
+
+    /// Whether the stand-in is on on this thread.
+    pub fn active() -> bool {
+        ON.with(Cell::get)
+    }
+
+    /// The stand-in signature of msg under ctx by the key of public.
+    pub fn sig(public: &[u8], msg: &[u8], ctx: &[u8]) -> Vec<u8> {
+        let mut h = Sha256::new();
+        h.update(public);
+        h.update([u8::try_from(ctx.len()).unwrap_or(u8::MAX)]);
+        h.update(ctx);
+        h.update(msg);
+        let mut out = Vec::with_capacity(SIG_LEN);
+        out.extend_from_slice(MARKER);
+        out.extend_from_slice(&h.finalize());
+        out.resize(SIG_LEN, 0);
+        out
+    }
+}
+
 #[cfg(test)]
 static SIGNED: std::sync::Mutex<alloc::collections::BTreeMap<[u8; 32], Vec<u8>>> =
     std::sync::Mutex::new(alloc::collections::BTreeMap::new());
@@ -71,6 +163,10 @@ impl PqKey {
 
     /// The signature of msg under the context ctx (at most 255 bytes).
     pub fn sign(&self, msg: &[u8], ctx: &[u8]) -> Result<Vec<u8>> {
+        #[cfg(any(test, feature = "sim"))]
+        if stand_in::active() {
+            return Ok(stand_in::sig(&self.public(), msg, ctx));
+        }
         // Signing is deterministic and slow; the unit tests sign the same
         // heads many times, so they keep what they signed.
         #[cfg(test)]
@@ -138,5 +234,32 @@ pub fn recovery_keys(secret: &[u8; 32]) -> Result<(p256::SecretKey, PqKey)> {
 
 /// Whether sig is K2's signature of msg under ctx.
 pub fn verify(k2: &Key, msg: &[u8], sig: &[u8], ctx: &[u8]) -> bool {
+    #[cfg(any(test, feature = "sim"))]
+    if stand_in::active() {
+        return k2.alg() == ALG_SLH_DSA && sig == stand_in::sig(k2.public(), msg, ctx).as_slice();
+    }
     k2.alg() == ALG_SLH_DSA && crate::slhdsa::verify(k2.public(), msg, sig, ctx)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_stand_in_signature_counts_only_under_its_guard() {
+        let k2 = crate::testkit::rk2();
+        let real = k2.sign(b"head", CONTEXT_RECORD).unwrap();
+        assert_eq!(real.len(), stand_in::SIG_LEN, "SIG_LEN is SLH-DSA-SHA2-128s's signature length");
+        let fake = {
+            let _g = stand_in::on();
+            let fake = k2.sign(b"head", CONTEXT_RECORD).unwrap();
+            assert_eq!(fake.len(), stand_in::SIG_LEN);
+            assert!(verify(&k2.key(), b"head", &fake, CONTEXT_RECORD));
+            assert!(!verify(&k2.key(), b"head!", &fake, CONTEXT_RECORD));
+            assert!(!verify(&k2.key(), b"head", &fake, CONTEXT_FETCH));
+            fake
+        };
+        assert!(!verify(&k2.key(), b"head", &fake, CONTEXT_RECORD), "the real verifier refuses a stand-in");
+        assert!(verify(&k2.key(), b"head", &real, CONTEXT_RECORD));
+    }
 }

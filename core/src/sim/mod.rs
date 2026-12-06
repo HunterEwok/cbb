@@ -278,11 +278,19 @@ pub const FAULT_NAMES: [&str; 8] = ["session", "deliver", "drop", "split", "heal
 /// - byte 0: members, 3 to 12; byte 1: how many the root admits first;
 /// - byte 2: switches: small rooms, SIM_CAP, a root lost, a deviating root,
 ///   an admin twin, no root twins, whole sessions, the records model's
-///   rooms (14, 8, 5) for small rooms in place of 56, 12, 2;
+///   rooms (14, 8, 5) for small rooms in place of 56, 12, 2 (unless bytes 30
+///   and 31 choose them);
 /// - byte 3: the share of steps that act (n of 256), the rest fault;
 /// - bytes 4 to 19: each kind of `ACTS`, bytes 20 to 27: each of `FAULTS`:
 ///   under 128 never, else weight 1 to 8 by the low three bits;
-/// - bytes 28 to 31: kept for later, read as nothing.
+/// - byte 28: how often a save is cut between its two files (`World::save`),
+///   n of 1024 saves;
+/// - byte 29: the share (n of 256) of clock skews set at the edge of a
+///   reader's allowance for an origin's clock (`copies::fresh::ALLOWANCE_MS`)
+///   rather than anywhere within two minutes;
+/// - bytes 30 and 31: with small rooms, the set's room (6 to 64 units), a
+///   root's ceiling (2 to 17) and an admin key's (1 to 8); both 0 keeps
+///   the two sets of byte 2.
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Plan {
     members: usize,
@@ -291,6 +299,8 @@ struct Plan {
     act: u8,
     acts: [u8; 16],
     faults: [u8; 8],
+    torn: u8,
+    edge: u8,
 }
 
 impl Plan {
@@ -305,7 +315,11 @@ impl Plan {
             members,
             first: 1 + usize::from(h[1]) % (members - 1),
             mode: Mode {
-                small: bit(0).then_some(if bit(7) { (14, 8, 5) } else { (56, 12, 2) }),
+                small: bit(0).then_some(match (h[30], h[31]) {
+                    (0, 0) if bit(7) => (14, 8, 5),
+                    (0, 0) => (56, 12, 2),
+                    (a, b) => (6 + u64::from(a) % 59, 2 + u64::from(b & 15), 1 + u64::from(b >> 4) % 8),
+                }),
                 cap: bit(1),
                 root_lost: bit(2),
                 deviates: bit(3),
@@ -317,6 +331,8 @@ impl Plan {
             act: h[3],
             acts: core::array::from_fn(|i| weight(h[4 + i])),
             faults: core::array::from_fn(|i| weight(h[20 + i])),
+            torn: h[28],
+            edge: h[29],
         }
     }
 
@@ -376,6 +392,9 @@ struct Member {
     offset: i64,
     live: Mem,
     saved: Saved,
+    /// A save was cut between its two files: the process is going down,
+    /// writes nothing more, and the step ends with its crash.
+    dying: bool,
 }
 
 #[derive(Clone)]
@@ -442,6 +461,8 @@ struct World {
     /// thaw that lifts a freeze for the key's records is a rule of its own.
     admin_freezes: BTreeSet<RecordId>,
     admin_thaws: usize,
+    /// Saves are whole while set (`twin`).
+    whole_saves: bool,
     forks: Vec<(RecordId, RecordId)>,
     /// Every change of root written, by its seq.
     heads: Vec<(u64, RecordId)>,
@@ -656,7 +677,7 @@ impl World {
                 last: Timestamp::default(),
             };
             let saved = Saved { mem: mem.clone(), records: Vec::new(), lists: Vec::new() };
-            members.push(Member { key, id, store, on: true, back_at: None, offset: 0, live: mem, saved });
+            members.push(Member { key, id, store, on: true, back_at: None, offset: 0, live: mem, saved, dying: false });
         }
         let mut w = World {
             seed,
@@ -677,6 +698,7 @@ impl World {
             freezes: Vec::new(),
             admin_freezes: BTreeSet::new(),
             admin_thaws: 0,
+            whole_saves: false,
             forks: Vec::new(),
             heads: Vec::new(),
             lost: Vec::new(),
@@ -837,10 +859,62 @@ impl World {
     }
 
     fn save(&mut self, i: usize) {
+        if self.members[i].dying {
+            return;
+        }
+        // A member writes its records (with the statements and the heads
+        // it signs at) and its store of copies as two files, each whole
+        // (member/src/set.rs, sealed.rs); it writes the marks of the copies
+        // it showed before it shows one, and its keys live in the system's
+        // key store from the moment they are made. A schedule may cut a
+        // save between the two files, in either order.
+        // Not while the group is made (step 0): only in the run.
+        let torn = if self.step == 0 || self.whole_saves { 0 } else { self.plan.as_ref().map_or(0, |p| p.torn) };
+        let cut = torn > 0 && u32::from(self.rng.byte()) * 4 + u32::from(self.rng.byte() & 3) < u32::from(torn);
+        let records_first = cut && self.rng.byte() & 1 == 0;
         let m = &mut self.members[i];
-        let records = m.live.set.in_dependency_order().into_iter().map(Record::envelope).collect();
-        let lists = m.live.set.lists().map(<[u8]>::to_vec).collect();
-        m.saved = Saved { mem: m.live.clone(), records, lists };
+        let records: Vec<Vec<u8>> = m.live.set.in_dependency_order().into_iter().map(Record::envelope).collect();
+        let lists: Vec<Vec<u8>> = m.live.set.lists().map(<[u8]>::to_vec).collect();
+        if !cut {
+            m.saved = Saved { mem: m.live.clone(), records, lists };
+            return;
+        }
+        let (live, old) = (&m.live, &m.saved.mem);
+        let (rec, copies) = if records_first { (live, old) } else { (old, live) };
+        let mem = Mem {
+            set: rec.set.clone(),
+            state: rec.state.clone(),
+            heads: rec.heads.clone(),
+            keys: live.keys.clone(),
+            statements: rec.statements.clone(),
+            marks: live.marks.clone(),
+            copies: copies.copies.clone(),
+            waiting: copies.waiting.clone(),
+            kept: copies.kept.clone(),
+            last: live.last,
+        };
+        // Records the member signed since its last whole save and did not
+        // write are lost with it, as a power cut after signing loses them
+        // (`power_loss`): nobody may hold one.
+        let own: Vec<KeyHash> = live.keys.iter().map(|n| k(n).hash).collect();
+        let lost: Vec<RecordId> = if records_first {
+            Vec::new()
+        } else {
+            live.set
+                .ids()
+                .filter(|id| !old.set.contains(id))
+                .filter(|id| live.set.get(id).is_some_and(|r| own.contains(&r.body().signer)))
+                .copied()
+                .collect()
+        };
+        let (records, lists) =
+            if records_first { (records, lists) } else { (m.saved.records.clone(), m.saved.lists.clone()) };
+        m.saved = Saved { mem, records, lists };
+        m.dying = true;
+        TORN.fetch_add(1, Ordering::Relaxed);
+        self.lost.extend(lost);
+        let first = if records_first { "its records, not its copies" } else { "its copies, not its records" };
+        self.note(format!("m{i} loses power after writing {first}"));
     }
 
     /// Signs a record with the key named key_name on member i, takes it
@@ -952,6 +1026,14 @@ impl World {
     /// which reaches another member. The group halts until a change of
     /// root by the recovery key.
     fn twin(&mut self) -> Check {
+        // The twin's model needs both records stored: no cut saves in it.
+        self.whole_saves = true;
+        let r = self.twin_both();
+        self.whole_saves = false;
+        r
+    }
+
+    fn twin_both(&mut self) -> Check {
         let Some((i, key)) = self.signer(true) else { return Ok(()) };
         // The second reaches a member of the group that knows the root key
         // (another refuses it, and it is lost): not one a removal named.
@@ -1187,13 +1269,23 @@ impl World {
                 let seen = SeenCopy::of(&c, &content, DAY, DAY);
                 let state = m.live.state.clone();
                 let marks = &mut self.members[j].live.marks;
+                // A copy signed more than the allowance ahead of the
+                // reader's clock is from the future (copies::fresh::ahead);
+                // one within it is not.
+                let ahead = u64::try_from(c.time.wall)
+                    .is_ok_and(|wall| wall > now.saturating_add(crate::copies::fresh::ALLOWANCE_MS));
                 match marks.judge(&seen, Some(now), &state) {
+                    Fresh::New { .. } if ahead => {
+                        return Err(format!("m{j} showed a copy signed past the allowance ahead of its clock"));
+                    }
                     Fresh::New { .. } => {
                         marks.wrote(&c.origin, c.time);
                         fx.push(Effect::Shown(c.origin, c.id));
                     }
-                    Fresh::Ahead => return Err(format!("m{j} took a copy for one from the future")),
-                    Fresh::Behind | Fresh::SeenSecret => {}
+                    Fresh::Ahead if !ahead => {
+                        return Err(format!("m{j} took a copy within the allowance for one from the future"));
+                    }
+                    Fresh::Ahead | Fresh::Behind | Fresh::SeenSecret => {}
                 }
             }
             Ok(Opened::Reseal { .. }) => {
@@ -2234,7 +2326,20 @@ impl World {
             // always did; a schedule's only when it chose the skew.
             _ if self.plan.is_none() || (95..=99).contains(&roll) => {
                 let i = self.rng.below(n);
-                let skew = self.rng.range(0, 2 * SKEW_MS) as i64 - SKEW_MS as i64;
+                let edge = self.plan.as_ref().map_or(0, |p| p.edge);
+                let skew = if edge > 0 && self.rng.byte() < edge {
+                    // At the allowance, a millisecond or two seconds either
+                    // side, or well past it, ahead or behind.
+                    const NEAR: [i64; 6] = [-2_000, -1, 0, 1, 2_000, 30_000];
+                    let near = NEAR[self.rng.below(NEAR.len())];
+                    let at = crate::copies::fresh::ALLOWANCE_MS as i64 + near;
+                    let skew = if self.rng.byte() & 1 == 0 { at } else { -at };
+                    EDGE_SKEWS.fetch_add(1, Ordering::Relaxed);
+                    self.note(format!("m{i}'s clock moves {skew} ms, at the edge of the allowance"));
+                    skew
+                } else {
+                    self.rng.range(0, 2 * SKEW_MS) as i64 - SKEW_MS as i64
+                };
                 self.members[i].offset = skew;
             }
             _ => {}
@@ -2257,7 +2362,21 @@ impl World {
                 Some(p) => self.rng.byte() < p.act,
                 None => self.rng.chance(1, 4),
             };
-            if act { self.act()? } else { self.fault()? }
+            if act {
+                self.act()?
+            } else {
+                self.fault()?
+            }
+            for i in 0..self.members.len() {
+                if self.members[i].dying {
+                    self.members[i].dying = false;
+                    self.crash(i);
+                }
+            }
+        }
+        // Cut saves belong to the run; the quiet phase writes whole.
+        if let Some(p) = &mut self.plan {
+            p.torn = 0;
         }
         self.rng.settle();
         Ok(())
@@ -2273,6 +2392,13 @@ impl World {
                 self.restart(i)?;
             }
             self.members[i].offset = 0;
+        }
+        // A clock set past the allowance left copies stamped ahead of the
+        // others (a member's clock never runs back): time passes until the
+        // last of them is within the allowance, as it would once the
+        // clocks were right. Seeds never move a clock that far.
+        if self.plan.as_ref().is_some_and(|p| p.edge > 0) {
+            self.time += 2 * crate::copies::fresh::ALLOWANCE_MS;
         }
         let print = |w: &World| -> Vec<([u8; 32], usize, usize, usize, usize)> {
             w.members
@@ -2732,6 +2858,10 @@ pub fn run_bytes(data: &[u8]) -> Outcome {
     let plan = Plan::of(data);
     let steps = (data.len().saturating_sub(HEAD) / STEP).clamp(MIN_STEPS, MAX_STEPS);
     let _rooms = rooms(&plan.mode);
+    // A schedule signs K2 with the stand-in (records::pq::stand_in): the
+    // simulation is about the group's rules, and SLH-DSA took most of a
+    // run. Seeds keep the real signer, so a seed replays as it always did.
+    let _pq = crate::records::pq::stand_in::on();
     let before = COUNTERS.map(|c| c.load(Ordering::Relaxed));
     let mut w = World::of_bytes(data);
     let r = w.run(steps).and_then(|()| w.finish());
@@ -2881,6 +3011,10 @@ static ASIDE_SEEN: AtomicUsize = AtomicUsize::new(0);
 static EVIDENCE_LOST: AtomicUsize = AtomicUsize::new(0);
 static ROOT_POWER: AtomicUsize = AtomicUsize::new(0);
 static CUT_SHAPE: AtomicUsize = AtomicUsize::new(0);
+/// Saves cut between a member's two files.
+static TORN: AtomicUsize = AtomicUsize::new(0);
+/// Clocks moved to the edge of the allowance.
+static EDGE_SKEWS: AtomicUsize = AtomicUsize::new(0);
 static NOT_KEPT: AtomicUsize = AtomicUsize::new(0);
 static CP_REFUSED: AtomicUsize = AtomicUsize::new(0);
 /// Settled checks without a root's view to compare with (the sets ranked).
@@ -2932,7 +3066,7 @@ fn refused_why(e: &str) -> &'static AtomicUsize {
     }
 }
 
-const COUNTERS: [&AtomicUsize; 27] = [
+const COUNTERS: [&AtomicUsize; 29] = [
     &REAL_UNITS,
     &CHANGE_TOO_BIG_REMOVALS,
     &CHANGE_TOO_BIG,
@@ -2960,10 +3094,12 @@ const COUNTERS: [&AtomicUsize; 27] = [
     &EVIDENCE_LOST,
     &ROOT_POWER,
     &CUT_SHAPE,
+    &TORN,
+    &EDGE_SKEWS,
 ];
 
 /// The names of `COUNTERS`, in their order, for the coverage table.
-pub const COUNTER_NAMES: [&str; 27] = [
+pub const COUNTER_NAMES: [&str; 29] = [
     "real_units",
     "change_too_big_removals",
     "change_too_big",
@@ -2991,6 +3127,8 @@ pub const COUNTER_NAMES: [&str; 27] = [
     "evidence_lost",
     "root_power",
     "cut_shape",
+    "torn_saves",
+    "edge_skews",
 ];
 
 /// Root twins (two writers with one key) are made unless SIM_TWINS=0.
@@ -3121,7 +3259,7 @@ fn schedules(path: &str) -> Vec<(String, Vec<u8>)> {
 #[cfg(test)]
 const KEPT_BYTES: usize = 512 * 1024;
 #[cfg(test)]
-const KEPT_FILES: usize = 400;
+const KEPT_FILES: usize = 500;
 
 #[test]
 fn kept_schedules_stay_small() {

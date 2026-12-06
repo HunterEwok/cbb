@@ -18,6 +18,9 @@ All notable changes to cbb are documented in this file. The format follows
   place of 1,000 seeds and says whether the search was enough, and `tools/sim/measure.sh` and
   `go run ./tools/simcov rules` measure what the runs reach (docs/testing.md, "The simulation";
   the generated docs/simulation-rules.md). `repocheck` reads the kept schedules as bytes.
+  A schedule also cuts saves between a member's records and its copies, moves clocks to the edge
+  of the five-minute allowance, sizes small rooms from its bytes, and signs the recovery key's
+  SLH-DSA half with a stand-in (never in a release), which makes a run about three times faster.
 - `prcheck` fails a pull request with a commit whose signature GitHub did not verify, which
   main's ruleset would refuse at the merge.
 - A phone offers the main device its admin key as it joins, after one Face ID or fingerprint

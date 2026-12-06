@@ -28,22 +28,22 @@ enters it ([testing.md](testing.md), "The simulation"). What no run reaches come
 | Stopping the exchange | (names no code) | not measured: the section names no function; its tests are the unit tests and the model | | |
 | Sync | `records::sync` | **not reached** | 0% |  |
 | What is offered again after a restart | (names no code) | not measured: the section names no function; its tests are the unit tests and the model | | |
-| Who signs what | `eval::permitted` | reached | 77% | kept-019deae85a32b294f64ccd1ad59c8c3ab9d8cf62 |
-| Admins | `records::body` | reached | 58% | kept-007253f131d68a19821ce98ebdf0803dada2f25f |
+| Who signs what | `eval::permitted` | reached | 77% | kept-01002f9f795b441a390b21b3395a442973aa8b70 |
+| Admins | `records::body` | reached | 59% | kept-0011fc72ebe2247944c01c5f24bd894b8f1e39ea |
 | Watches | `cbb_member::offered` | outside the simulation (not a record rule file) |  |  |
 | Watches | `identity::sign_external` | outside the simulation (not a record rule file) |  |  |
 | A new admin key | `cbb_member::offered` | outside the simulation (not a record rule file) |  |  |
-| Tiers inside the rooms | `eval::rooms` | reached | 100% | kept-007253f131d68a19821ce98ebdf0803dada2f25f |
-| Tiers inside the rooms | `eval::not_live` | reached | 92% | kept-007253f131d68a19821ce98ebdf0803dada2f25f |
-| Tiers inside the rooms | `RecordSet::write_record` | reached | 91% | kept-007253f131d68a19821ce98ebdf0803dada2f25f |
-| What a writer refuses | `RecordSet::write_record` | reached | 91% | kept-007253f131d68a19821ce98ebdf0803dada2f25f |
-| Two histories | `eval::voids` | reached | 77% | kept-007253f131d68a19821ce98ebdf0803dada2f25f |
+| Tiers inside the rooms | `eval::rooms` | reached | 100% | kept-0011fc72ebe2247944c01c5f24bd894b8f1e39ea |
+| Tiers inside the rooms | `eval::not_live` | reached | 93% | kept-0011fc72ebe2247944c01c5f24bd894b8f1e39ea |
+| Tiers inside the rooms | `RecordSet::write_record` | reached | 91% | kept-0011fc72ebe2247944c01c5f24bd894b8f1e39ea |
+| What a writer refuses | `RecordSet::write_record` | reached | 91% | kept-0011fc72ebe2247944c01c5f24bd894b8f1e39ea |
+| Two histories | `eval::voids` | reached | 77% | kept-0011fc72ebe2247944c01c5f24bd894b8f1e39ea |
 | Two histories | `writers::resolve` | outside the simulation (not a record rule file) |  |  |
-| A change of root | `eval::first_gap` | reached | 95% | kept-0184aece54f11e27dec8cceaabed76e0e4d30c94 |
-| Re-issue | `RecordSet::spare_of` | reached | 82% | kept-0184aece54f11e27dec8cceaabed76e0e4d30c94 |
-| Re-issue | `RecordSet::for_peer` | reached | 91% | kept-007253f131d68a19821ce98ebdf0803dada2f25f |
-| The copies setting | `eval::best` | reached | 68% | kept-007253f131d68a19821ce98ebdf0803dada2f25f |
-| The state | `records::State` | reached | 83% | kept-007253f131d68a19821ce98ebdf0803dada2f25f |
+| A change of root | `eval::first_gap` | reached | 95% | kept-0011fc72ebe2247944c01c5f24bd894b8f1e39ea |
+| Re-issue | `RecordSet::spare_of` | reached | 82% | kept-0011fc72ebe2247944c01c5f24bd894b8f1e39ea |
+| Re-issue | `RecordSet::for_peer` | reached | 92% | kept-0011fc72ebe2247944c01c5f24bd894b8f1e39ea |
+| The copies setting | `eval::best` | reached | 68% | kept-0011fc72ebe2247944c01c5f24bd894b8f1e39ea |
+| The state | `records::State` | reached | 83% | kept-0011fc72ebe2247944c01c5f24bd894b8f1e39ea |
 | The state | `cbb_core::why` | outside the simulation (not a record rule file) |  |  |
 
 ## Refusals of the writers
@@ -53,6 +53,6 @@ enters it ([testing.md](testing.md), "The simulation"). What no run reaches come
 | the current root's key is not taken back as an admin key | set.rs:3316 | **not reached** |  |
 | the new root key was an admin key: a new root is always a new key | set.rs:2639 | **not reached** |  |
 | the spare key is not a new key | set.rs:3211 | **not reached** |  |
-| take back the admin keys that hold removals back first | set.rs:4221 | reached | kept-05b2b02956d8c3d4f6f620080586444e974578d3 |
-| the change does not fit the new root's room: leave out some devices | set.rs:2672, set.rs:2773 | reached | kept-1a1f4dd34855735355093f364eb736645bd1ca5b |
-| a change of root is waiting here: sync with the group, then try again | set.rs:2519, set.rs:2607, set.rs:2609 | reached | kept-05cc3ea08969d46f47d69e54bfab734995944c64 |
+| take back the admin keys that hold removals back first | set.rs:4221 | reached | kept-01002f9f795b441a390b21b3395a442973aa8b70 |
+| the change does not fit the new root's room: leave out some devices | set.rs:2672, set.rs:2773 | reached | kept-1b526ec47ecc33905041a6c9b3e5d91ced951fc2 |
+| a change of root is waiting here: sync with the group, then try again | set.rs:2519, set.rs:2607, set.rs:2609 | reached | kept-1f17a32356ff1c3b1b62cad85f266ed29749c544 |

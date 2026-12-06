@@ -278,12 +278,18 @@ from that source alone: a numeric seed, or a schedule of bytes that a guided sea
   `tools/sim/seeds.sh` runs many seeds in batches on a server.
 - **Schedules**: a schedule is a head of 32 bytes and then 8 bytes for each step (`sim::Rng`,
   `sim::Plan`). The head chooses the group's size, its modes (small rooms, a lost root, a deviating
-  root, an admin twin, root twins, whole sessions) and the share of each of 16 kinds of action and 8
-  kinds of fault, a kind left out at all in about half the runs, so that each run has its own mix
-  (swarm testing). Each draw of step k takes one byte of step k's own bytes (two for a wider
-  range), so a changed byte changes one decision and leaves the other steps as they were. A
-  schedule runs 300 steps, or up to 400 when its bytes hold more; steps past its end draw from the
-  whole input. `SIM_BYTES=FILE` (or a folder) replays schedules:
+  root, an admin twin, root twins, whole sessions, and the rooms' sizes when they are small), the
+  share of each of 16 kinds of action and 8 kinds of fault, a kind left out at all in about half
+  the runs, so that each run has its own mix (swarm testing), how often a save is cut between a
+  member's two files (its records, its copies; it writes the marks of the copies it shows before
+  it shows one) and how often a clock moves to the edge of the reader's allowance for an origin's
+  clock (five minutes, `copies::fresh::ALLOWANCE_MS`) rather than within two minutes. A schedule
+  signs the recovery key's SLH-DSA half with a stand-in of the same length
+  (`records::pq::stand_in`, never in a release) and remembers the ES256 signatures it verified:
+  the rules are the same and a run is about three times faster. A seed keeps the real signer.
+  Each draw of step k takes one byte of step k's own bytes (two for a wider range), so a changed
+  byte changes one decision and leaves the other steps as they were. A schedule runs 300 steps, or
+  up to 400 when its bytes hold more; steps past its end draw from the whole input. `SIM_BYTES=FILE` (or a folder) replays schedules:
   `SIM_BYTES=… cargo test -p cbb-core --lib sim::`.
 - **The guided search**: the cargo fuzz target `sim` (core/fuzz, feature `sim` of the core, which no
   release builds) runs a schedule and panics on a failed check. Besides the code it runs, libFuzzer
@@ -292,13 +298,13 @@ from that source alone: a numeric seed, or a schedule of bytes that a guided sea
   rare events' counters, each bucketed), as its extra counters, so it keeps a schedule that reaches
   a new kind of state even when it runs no new code. `sh tools/sim/fuzz.sh run OUT SECONDS JOBS` searches from the
   kept schedules; it builds the target as cargo fuzz does, except that only the core and the
-  target are instrumented (`tools/sim/rustc-sancov.sh`): SHA-256 inside SLH-DSA's signing of a
-  change of root took most of an instrumented run. A failure the simulator expects
+  target are instrumented, without tracing comparisons (`tools/sim/rustc-sancov.sh`): SHA-256
+  inside SLH-DSA took most of a run instrumented as cargo fuzz does. A failure the simulator expects
   (`sim::KNOWN`: the stated limit N-1 of a deviating root, an admin key's twin after its removal)
   is not one.
 - **Kept cases**: `sh tools/sim/fuzz.sh keep OUT [JOBS]` merges a search's inputs with the kept ones into the
   fewest that keep all their coverage (libFuzzer's `-merge=1`, cargo fuzz's `cmin`) in
-  `core/fuzz/kept/sim`, at most 400 files and 512 KiB (`kept_schedules_stay_small`). Beside them,
+  `core/fuzz/kept/sim`, at most 500 files and 512 KiB (`kept_schedules_stay_small`). Beside them,
   `KEPT_SEEDS` in `core/src/sim/mod.rs` lists every seed that ever found a failure, with its steps
   and mode. With no `SIM_SEED`, `SIM_SEEDS` or `SIM_FIRST`, `cargo test -p cbb-core --lib sim::`
   runs all of them, in parallel: that is what a pull request runs.
@@ -321,32 +327,34 @@ from that source alone: a numeric seed, or a schedule of bytes that a guided sea
 The baseline and the kept cases, measured on 2026-12-06 with `tools/sim/measure.sh` on four
 cores: the baseline is 4,000 seeds (`plain:0:1000 small:0:1000:SIM_SMALL=1
 lost:0:1000:SIM_ROOT_LOST=1 deviates:0:1000:SIM_ROOT_DEVIATES=1`, 454 s); the kept cases are the
-330 schedules that two guided searches left (one hour, then an hour and a half, 4 jobs each),
-merged, one process each (367 s). Each cell is lines, regions or branches covered: baseline /
-kept.
+402 schedules that four guided searches left (one hour, an hour and a half, and two shorter ones
+with cut saves, edge skews and room sizes, 4 jobs each), merged, one process each (239 s). Each
+cell is lines, regions or branches covered: baseline / kept.
 
 | File | Lines | Regions | Branches |
 |---|---|---|---|
-| `records/eval.rs` | 81.31% / 84.50% | 79.39% / 82.85% | 59.04% / 65.30% |
-| `records/set.rs` | 71.68% / 73.25% | 70.76% / 72.50% | 59.37% / 62.75% |
+| `records/eval.rs` | 81.31% / 84.64% | 79.39% / 83.02% | 59.04% / 65.78% |
+| `records/set.rs` | 71.68% / 73.57% | 70.76% / 72.84% | 59.37% / 63.73% |
 | `records/keep.rs` | 38.29% / 38.29% | 29.88% / 29.88% | 61.76% / 61.76% |
-| `records/body.rs` | 65.60% / 65.60% | 59.59% / 59.59% | 37.37% / 37.88% |
+| `records/body.rs` | 65.60% / 65.77% | 59.59% / 59.88% | 37.37% / 38.38% |
 | `records/key.rs` | 66.67% / 66.67% | 57.69% / 57.69% | 25.00% / 25.00% |
 | `records/mod.rs` | 53.30% / 53.30% | 50.00% / 50.00% | 29.69% / 29.69% |
 | `records/statement.rs` | 48.41% / 48.41% | 48.59% / 48.59% | 41.67% / 41.67% |
-| `records/pq.rs` | 49.23% / 47.69% | 51.25% / 50.00% | 50.00% / 37.50% |
+| `records/pq.rs` | 32 of 65 / 66 of 135 lines | 41 of 80 / 77 of 185 | 4 of 8 / 6 of 18 |
 | `copies/mod.rs` | 56.86% / 57.43% | 49.80% / 50.40% | 39.81% / 41.67% |
-| `copies/fresh.rs` | 42.14% / 42.14% | 40.58% / 40.58% | 30.56% / 30.56% |
+| `copies/fresh.rs` | 42.14% / 42.86% | 40.58% / 41.06% | 30.56% / 33.33% |
 
 `join/*`, `commands/*`, `records/sync.rs` and `records/set/notice.rs` stay at 0% in both: the
-simulator does not run them. The one line of `records/pq.rs` only the baseline covers is the unit
-tests' cache of signatures, which a process running many seeds hits and one running a single
-schedule does not; it is no rule. The kept cases cover at least what the baseline covers in each
-record file with a twelfth of its runs, and a pull request runs them in about 80 s (debug build,
-four cores). Finding them cost more machine time than the baseline: an instrumented run of the
-fuzz target takes about 2 s, most of it SLH-DSA's signing of a change of root, against about
-0.45 s for a seed in the coverage build. A freeze of an admin key and its thaw, which the seeds
-reach and code coverage alone did not lead the search to, are among its extra counters.
+simulator does not run them. `records/pq.rs` is given in counts: the kept cases' build holds the
+SLH-DSA stand-in there too, which the baseline's did not, so the shares do not compare; the kept
+cases cover more of it. The kept cases cover at least what the baseline covers in each record
+file with a tenth of its runs, and a pull request runs them, with the kept seeds, in about 85 s
+(debug build, four cores). Finding them cost more machine time than the baseline: before the
+stand-in, an instrumented run of the fuzz target took about 2 s, most of it SLH-DSA's signing of a
+change of root; with the stand-in, the memo of ES256 checks, the test keys made once and no
+tracing of comparisons it takes about 0.27 s, against about 0.45 s for a seed in the coverage
+build. A freeze of an admin key and its thaw, which the seeds reach and code coverage alone did
+not lead the search to, are among its extra counters.
 
 ## Recovery drills
 
