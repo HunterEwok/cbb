@@ -11,14 +11,15 @@ and continue syncing without needing to pair again.
 ## 1. Remove the lost device
 
 Removing a device spreads a signed removal record so every other device refuses connections from
-it and stops sealing copies to it. Only the **main device** (called *root* in command-line tools)
-or an **admin phone** can remove another admin; an admin computer removes ordinary members only.
+it and stops sealing copies to it. The **main device** (called *root* in command-line tools) or any
+admin can remove any other device, an admin included; nobody can remove the main device. Admin
+rights given before version 0.7 neither remove nor unfreeze admins: do that on the main device.
 
-- **On the main device or an admin phone:**
+- **On a phone (main device or admin):**
   1. Open **CBB** and tap the lost device on **Home**.
   2. Tap **Remove** and confirm with your face, fingerprint, passcode, or (on Aurora OS) your
      admin PIN.
-- **On the main device or an admin computer (terminal):**
+- **On a computer (main device or admin, terminal):**
 
   ```sh
   sudo cbb remove NAME
@@ -36,21 +37,22 @@ device.
 ## 2. If it was an admin computer: freeze it first
 
 An admin computer can sign group changes and send commands. If an admin computer may be in someone
-else's hands and you do not have the main device or an admin phone at hand to remove it, freeze it
-from any admin device first.
+else's hands, freeze it at once from any admin device. A freeze stops it immediately and can be
+undone if the computer turns up again; a removal cannot be undone.
 
 1. Run on any admin device:
    - **Terminal:** `sudo cbb freeze NAME`
    - **Phone or desktop app:** Open the admin computer on **Home**, select **Freeze**, and confirm.
 
    **Result:** Nothing the frozen admin signs counts from that point on, and every other device
-   refuses its connections. A frozen admin cannot freeze the main device or an admin phone.
+   refuses its connections. Nobody can freeze the main device.
 
-2. As soon as you have the main device or an admin phone, remove the frozen computer (step 1).
+2. Decide on the main device or any other admin device:
+   - **If the computer is gone for good:** remove it (step 1).
+   - **If you have it back:** run `sudo cbb unfreeze NAME` or choose **Unfreeze** in the app.
 
 If two admin computers freeze each other before learning of the other's freeze, both stay frozen
-until the main device decides: run `sudo cbb unfreeze NAME` or `sudo cbb remove NAME` on the main
-computer, or choose **Unfreeze** or **Remove** on the main phone.
+until the main device or another admin unfreezes or removes them.
 
 ## 3. If it was the main device: move the group
 

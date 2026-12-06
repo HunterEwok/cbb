@@ -185,7 +185,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         val keys: String? = null,
         /** It is a rootless install: never an admin or a hub (D-79). */
         val rootless: Boolean = false,
-        /** An admin computer another admin froze: the root or an admin phone unfreezes or removes it. */
+        /** An admin another admin froze: any admin unfreezes or removes it. */
         val frozen: Boolean = false,
         /** What the group knows of its device; this phone's own for itself. */
         val device: Member.DeviceInfo? = null,
@@ -1209,7 +1209,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         admin(R.string.reason_rename) { call(Request(devices_display_name = DevicesDisplayName(device = id.decodeHex(), name = name))) }
     }
 
-    /** Unfreezes an admin computer that another admin froze: a thaw record signed with this phone's root or admin key. */
+    /** Unfreezes an admin that another admin froze: a thaw record signed with this phone's root or admin key. */
     suspend fun unfreeze(id: String) {
         admin(R.string.reason_unfreeze) { call(Request(admins_thaw = AdminsThaw(device = id.decodeHex()))) }
     }

@@ -170,7 +170,7 @@
     <string name="files_sent">Отправлено на компьютеры, они сейчас заберут это с телефона.</string>
     <string name="filter_online">В сети</string>
     <string name="freeze">Заморозить</string>
-    <string name="freeze_body">Для украденного компьютера-администратора: он больше ничего не меняет, и остальные отказываются с ним работать, пока главное устройство не разморозит или не удалит его.</string>
+    <string name="freeze_body">Для украденного администратора: он больше ничего не меняет, и остальные отказываются с ним работать, пока администратор не разморозит или не удалит его.</string>
     <string name="freeze_title">Заморозить %1$s?</string>
     <string name="frozen">заморожен</string>
     <string name="frozen_done">Заморожено.</string>

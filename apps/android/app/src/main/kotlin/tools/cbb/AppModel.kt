@@ -983,7 +983,7 @@ class AppModel(private val app: Context) {
         return done
     }
 
-    /** Unfreezes an admin computer that another admin froze. */
+    /** Unfreezes an admin that another admin froze. */
     suspend fun unfreeze(id: String) {
         message = try {
             group.unfreeze(id)
@@ -996,7 +996,7 @@ class AppModel(private val app: Context) {
         update()
     }
 
-    /** Freezes a stolen admin computer: nothing it signs counts until the root unfreezes it. */
+    /** Freezes a stolen admin: nothing it signs counts until an admin unfreezes it. */
     suspend fun freeze(id: String) {
         message = try {
             group.freeze(id)
