@@ -112,13 +112,12 @@
     <string name="devices">Vifaa</string>
     <string name="error_action_refused">Kifaa hakikuendesha kitendo.</string>
     <string name="error_arrangement">Vigae vinabaki kama vilivyokuwa: badiliko hilo halifai.</string>
-    <string name="error_below_key_level">Mpangilio wa funguo za msimamizi wa kikundi hauruhusu funguo za kifaa hiki kuwa msimamizi. Ubadilishe katika Mipangilio, Funguo za msimamizi.</string>
     <string name="error_clipboard_unreadable">Ubao wa kunakili una kitu ambacho CBB haitumi kutoka ubao wa kunakili, kwa hiyo umeachwa kama ulivyo. Nakili maandishi au picha, au shiriki faili na CBB.</string>
     <string name="error_command_refused">Kompyuta ilikataa.</string>
     <string name="error_copy_unread">Nakala hii haikufungwa kwa ajili ya simu hii, kwa hivyo haiwezi kusomwa hapa. Inakili tena kwenye kifaa hicho.</string>
     <string name="error_details_body">Ujumbe wa hitilafu huonyesha hitilafu chini yake, ili kujua kilichoshindwa. Gusa toleo mara saba ili kuona swichi hii.</string>
     <string name="error_details_switch">Onyesha maelezo ya hitilafu</string>
-    <string name="error_file_key">Kompyuta hii huweka funguo zake kwenye faili. Ifanye msimamizi kwanza kwenye ukurasa wake, unaoonya maana yake.</string>
+    <string name="error_file_key">Kifaa hiki huweka funguo zake kwenye faili, kwa hiyo hakiwezi kuwa msimamizi. Bado kinaweza kuwa kitovu.</string>
     <string name="error_generic">Hitilafu imetokea. Jaribu tena.</string>
     <string name="error_group_refused">Kikundi hakiruhusu hili sasa.</string>
     <string name="error_hub_unreachable">Kitovu cha kikundi hakikujibu. Hakikisha mwaliko bado ni halali na kitovu kimewashwa, kisha jaribu tena.</string>
@@ -217,13 +216,8 @@
     <string name="join_tv">Jiunge na kikundi cha simu</string>
     <string name="join_tv_hint">Kwenye kifaa cha kikundi, fungua dirisha la kuoanisha: gusa + huko. Kisha andika tarakimu sita zinazoonyeshwa.</string>
     <string name="key_guard_weak">Kifaa hiki hakina chipu salama ya funguo au kihisi cha kuaminika cha alama ya kidole au uso: kama kifaa kikuu cha kikundi hakilindi kikundi vizuri kama simu yenye vyote viwili.</string>
-    <string name="key_level_body">Vifaa vipi vinaweza kuwa wasimamizi na vitovu vya kikundi. Funguo zilizo kwenye maunzi haziondoki kwenye kifaa kamwe; yeyote anayepata ufunguo ulio kwenye faili anaweza kuunakili. Wasimamizi walio tayari kwenye kikundi wanabaki hadi uwaondoe.</string>
-    <string name="key_level_files">Funguo pia kwenye faili</string>
-    <string name="key_level_hardware">Funguo kwenye maunzi</string>
     <string name="key_level_own_key">Ufunguo wa simu hii yenyewe haujathibitishwa, kwa hivyo kikundi bado hakiwezi kudai funguo zilizothibitishwa.</string>
-    <string name="key_level_proven">Maunzi yaliyothibitishwa pekee</string>
     <string name="key_level_saved">Imehifadhiwa. Kila kifaa cha kikundi kinafuata hili.</string>
-    <string name="key_level_title">Funguo za msimamizi</string>
     <string name="keyboard">Kibodi ya Bluetooth</string>
     <string name="keyboard_allow">Ruhusu Bluetooth</string>
     <string name="keyboard_bluetooth_off">Bluetooth imezimwa.</string>
@@ -287,8 +281,6 @@
     <string name="made_admin">Sasa ni msimamizi: huongeza na kuondoa vifaa kwa cbb pair na cbb remove.</string>
     <string name="made_hub">Sasa ni kitovu.</string>
     <string name="make_admin">Kifanye msimamizi</string>
-    <string name="make_admin_body">Kisha kitaweza kuongeza na kuondoa vifaa kwa cbb pair na cbb remove. Funguo zake ziko kwenye faili kwenye kompyuta: yeyote anayenakili faili hilo anaweza kutenda kama msimamizi hadi msimamizi mwingine akiondoe. Fanya hivi tu kwa kompyuta unayoilinda.</string>
-    <string name="make_admin_files_body">Kisha kikundi huruhusu funguo zilizo kwenye faili kuwa wasimamizi na vitovu (Mipangilio, Funguo za msimamizi).</string>
     <string name="make_admin_hardware_body">Kisha kitaweza kuongeza na kuondoa vifaa kwa cbb pair na cbb remove. Funguo zake ziko kwenye maunzi yake, ambayo hayaziachi zitoke kamwe.</string>
     <string name="make_admin_phone_body">Kisha itaweza kuongeza na kuondoa vifaa.</string>
     <string name="make_admin_title">Ufanye %1$s kuwa msimamizi?</string>
@@ -389,7 +381,7 @@
     <string name="reason_add_watch">Fanya saa kuwa msimamizi</string>
     <string name="reason_change_root">Fanya simu hii kuwa kifaa kikuu cha kikundi</string>
     <string name="reason_freeze">Gandisha kompyuta ya msimamizi</string>
-    <string name="reason_key_level">Badilisha funguo zinazoweza kuwa wasimamizi</string>
+    <string name="reason_key_level">Badilisha kama kikundi kinahitaji uthibitisho</string>
     <string name="reason_leave_remove_all">Ondoa vifaa vyote na uondoke kwenye kikundi</string>
     <string name="reason_make_admin">Fanya kifaa kuwa msimamizi</string>
     <string name="reason_make_hub">Fanya kompyuta kuwa kitovu</string>
@@ -474,6 +466,8 @@
     <string name="rename_invalid">Jina lina herufi 1 hadi 64.</string>
     <string name="rename_title">Badilisha jina la %1$s</string>
     <string name="renamed">Jina limebadilishwa. Vifaa vingine vinaonyesha jina jipya mara tu vinapolisikia.</string>
+    <string name="require_attestation">Hitaji uthibitisho</string>
+    <string name="require_attestation_body">Kifaa ambacho mtengenezaji wake anathibitisha kuwa ufunguo wake uko kwenye maunzi pekee ndicho kinaweza kuwa kifaa kikuu au msimamizi. Wasimamizi ambao tayari wako kwenye kikundi wanabaki.</string>
     <string name="restricted_hint">Android ikisema mpangilio umezuiliwa: fungua Maelezo ya programu, gusa ⋮, chagua Ruhusu mipangilio iliyozuiliwa, kisha ujaribu tena.</string>
     <string name="role">Jukumu</string>
     <string name="role_member">Mwanachama</string>

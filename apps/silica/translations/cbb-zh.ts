@@ -1721,10 +1721,6 @@
         <translation>充当蓝牙键盘</translation>
     </message>
     <message>
-        <source>Admin keys</source>
-        <translation>管理员密钥</translation>
-    </message>
-    <message>
         <source>Advanced settings</source>
         <translation>高级设置</translation>
     </message>
@@ -1775,14 +1771,6 @@
     <message>
         <source>Group</source>
         <translation>群组</translation>
-    </message>
-    <message>
-        <source>Hardware</source>
-        <translation>硬件</translation>
-    </message>
-    <message>
-        <source>Hardware or a file</source>
-        <translation>硬件或文件</translation>
     </message>
     <message>
         <source>In a file on the phone</source>
@@ -1849,8 +1837,8 @@
         <translation>开</translation>
     </message>
     <message>
-        <source>Proven hardware only</source>
-        <translation>仅限经认证的硬件密钥</translation>
+        <source>Only a device whose maker proves that its key is in hardware may be the main device or an admin. Admins already in the group stay.</source>
+        <translation>只有制造商证明其密钥位于硬件中的设备，才能成为主设备或管理员。群组中已有的管理员保持不变。</translation>
     </message>
     <message>
         <source>Puts the error itself under each error message</source>
@@ -1859,6 +1847,10 @@
     <message>
         <source>Recovery key</source>
         <translation>恢复密钥</translation>
+    </message>
+    <message>
+        <source>Require attestation</source>
+        <translation>需要认证</translation>
     </message>
     <message>
         <source>Secret lifetime</source>
@@ -1875,10 +1867,6 @@
     <message>
         <source>Show error details</source>
         <translation>显示错误详情</translation>
-    </message>
-    <message>
-        <source>Some admins keep weaker keys; they stay until removed</source>
-        <translation>部分管理员的密钥较弱；在被移除之前他们仍会保留</translation>
     </message>
     <message>
         <source>System</source>

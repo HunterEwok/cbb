@@ -368,8 +368,8 @@ final class MacModel: ObservableObject {
         await change(.groupLifetimes(l), done: String(localized: "Saved. Every device of the group follows it."))
     }
 
-    /// Sets which keys may be the group's admins and hubs, on the main
-    /// device.
+    /// Requires attestation of the main device's and admins' keys, or not,
+    /// on the main device (D-151).
     func setKeyLevel(_ level: Cbb_Api_V1_KeyLevel) async {
         var k = Cbb_Api_V1_GroupKeyLevel()
         k.level = level
@@ -392,12 +392,12 @@ final class MacModel: ObservableObject {
         await change(.membersRemove(r), done: String(localized: "Removed from the group."))
     }
 
-    /// The dialog that asks first warns that the computer's key is a file,
-    /// which allowFileKey consents to.
+    /// Makes a device an admin, on the main device; never one whose key is
+    /// in a file, which offers no such action (D-151).
     func makeAdmin(_ id: String) async {
         guard let device = Data(hex: id) else { return }
         var a = Cbb_Api_V1_AdminsMake()
-        (a.device, a.allowFileKey) = (device, true)
+        a.device = device
         await change(.adminsMake(a), done: String(localized: "It is an admin now."))
     }
 

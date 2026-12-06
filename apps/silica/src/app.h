@@ -79,7 +79,6 @@ class App : public QObject
     Q_PROPERTY(QStringList recoveryModules READ recoveryModules NOTIFY recoveryChanged)
     // The admins and hubs whose keys the key level set last does not let
     // in, by device ID: they stay until the user removes them.
-    Q_PROPERTY(QStringList belowLevel READ belowLevel NOTIFY recoveryChanged)
     // The other devices the main device's leave removes first.
     Q_PROPERTY(QStringList leaveRemoves READ leaveRemoves NOTIFY leaveRemovesChanged)
 
@@ -225,7 +224,6 @@ public:
     Q_INVOKABLE void forgetRecovery();
     QString recoveryText() const { return m_recoveryText; }
     QStringList recoveryModules() const { return m_recoveryModules; }
-    QStringList belowLevel() const { return m_belowLevel; }
     // Leaves the group on this phone: the engine deletes its files of the
     // group (group.leave), and the keys go. The group still lists the phone
     // until an admin removes it. The main device of a group with other
@@ -325,7 +323,6 @@ private:
     std::function<void()> m_pinRun, m_pinCancel;
     QString m_recoveryText;
     QStringList m_recoveryModules;
-    QStringList m_belowLevel;
     QStringList m_leaveRemoves;
     int m_inviteSeconds = 3600;
     // The making of the group: its process, and whether the answer under

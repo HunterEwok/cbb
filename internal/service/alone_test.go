@@ -778,11 +778,8 @@ func adminPhone(t *testing.T, bin string, h *hub) (pi *testService, next func(pr
 	})
 	// On 0.6 no key a phone holds counts as proven without its
 	// attestation (TestFFIPhoneAttest): its keys are "file", which the
-	// root makes an admin only when told so.
-	if _, err := pi.do(t, control.Header{Op: control.OpMakeAdmin, Device: "member phone"}, ""); err == nil || !strings.Contains(err.Error(), "-allow-file-key") {
-		t.Fatalf("made a phone with keys in a file an admin unasked: %v", err)
-	}
-	m, err := pi.do(t, control.Header{Op: control.OpMakeAdmin, Device: "member phone", AllowFileKey: true}, "")
+	// tests' root counts as in hardware (TestMain; D-151).
+	m, err := pi.do(t, control.Header{Op: control.OpMakeAdmin, Device: "member phone"}, "")
 	if err != nil || m.Name != "member phone" {
 		t.Fatalf("making the phone an admin: %+v, %v", m, err)
 	}
@@ -842,13 +839,13 @@ func TestFFIJoinerMadeAdmin(t *testing.T) {
 		}
 		return slices.ContainsFunc(devs, func(d struct{ Admin, Self bool }) bool { return d.Self && d.Admin })
 	})
-	if _, err := pi.do(t, control.Header{Op: control.OpMakeAdmin, Device: "member phone", AllowFileKey: true}, ""); err == nil {
+	if _, err := pi.do(t, control.Header{Op: control.OpMakeAdmin, Device: "member phone"}, ""); err == nil {
 		t.Fatal("the root made the phone an admin twice")
 	}
 
 	// A phone that offered no admin key is never made an admin.
 	phoneJoins(t, bin, pi, "-name", "plain phone", "-keys", "1", "-dir", t.TempDir(), "-peer", pi.addr())
-	if _, err := pi.do(t, control.Header{Op: control.OpMakeAdmin, Device: "plain phone", AllowFileKey: true}, ""); err == nil || !strings.Contains(err.Error(), "offered this device no admin key") {
+	if _, err := pi.do(t, control.Header{Op: control.OpMakeAdmin, Device: "plain phone"}, ""); err == nil || !strings.Contains(err.Error(), "offered this device no admin key") {
 		t.Fatalf("made a phone an admin that offered no key: %v", err)
 	}
 }
@@ -956,28 +953,21 @@ func TestFFIPhoneRoot(t *testing.T) {
 		t.Fatalf("the phone muting itself by a command: %s", got)
 	}
 
-	// The root's key level and "Make it an admin", by the core's key level
-	// rule (cbb_core::keylevel). Neither the phone's keys nor the
-	// computer's count as proven in this test: both are "file", which only
-	// the level files lets be the root or an admin.
+	// The root's key level and "Make it an admin", by the core's rule
+	// (cbb_core::keylevel; D-151). Neither the phone's keys nor the
+	// computer's count as proven in this test, and the computer's are in a
+	// file, which is never an admin's: the phone's core reads no test hook.
 	if got := manage(`{"action":"key_level","level":"proven"}`); !strings.Contains(got, "error") {
-		t.Fatalf("the root phone set a key level its own keys do not pass: %s", got)
+		t.Fatalf("the root phone required attestation its own keys do not pass: %s", got)
 	}
-	if got := manage(`{"action":"make_admin","device":"` + admitted + `","allow_file_key":true}`); !strings.Contains(got, "key level") {
-		t.Fatalf("made a computer with keys in a file an admin at the level hardware: %s", got)
+	if got := manage(`{"action":"key_level","level":"files"}`); !strings.Contains(got, "proven or hardware") {
+		t.Fatalf("the root phone set the key level files: %s", got)
 	}
-	if got := manage(`{"action":"key_level","level":"files"}`); got != `{"ok":{"below":[]}}` {
+	if got := manage(`{"action":"key_level","level":"hardware"}`); got != `{"ok":{}}` {
 		t.Fatalf("setting the key level: %s", got)
 	}
-	if got := manage(`{"action":"make_admin","device":"` + admitted + `"}`); !strings.Contains(got, "allow keys in a file") {
-		t.Fatalf("made a computer with keys in a file an admin unasked: %s", got)
-	}
-	if got := manage(`{"action":"make_admin","device":"` + admitted + `","allow_file_key":true}`); !strings.Contains(got, `"ok"`) {
-		t.Fatalf("making the computer an admin: %s", got)
-	}
-	waitFor(t, "the computer is an admin", func() bool { return laptop.isAdmin(t) })
-	if got := manage(`{"action":"make_admin","device":"` + admitted + `","allow_file_key":true}`); !strings.Contains(got, "already an admin") {
-		t.Fatalf("making the computer an admin twice: %s", got)
+	if got := manage(`{"action":"make_admin","device":"` + admitted + `"}`); !strings.Contains(got, "keeps its keys in a file") {
+		t.Fatalf("made a computer with keys in a file an admin: %s", got)
 	}
 
 	if got := manage(`{"action":"remove","device":"` + made[0] + `"}`); !strings.Contains(got, "cannot remove itself") {

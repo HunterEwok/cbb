@@ -36,7 +36,7 @@ class Member : public QObject
     // most first.
     Q_PROPERTY(QVariantList why READ why NOTIFY devicesChanged)
     // The group as its records stand (group.snapshot): root_device,
-    // key_level ("proven", "hardware" or "files"), ttl_ms, secret_ttl_ms,
+    // key_level ("proven" or "hardware"), ttl_ms, secret_ttl_ms,
     // halted, update_needed, and offers_admin, the devices that offered this
     // phone an admin key when it paired and are no admins yet.
     Q_PROPERTY(QVariantMap groupState READ groupState NOTIFY devicesChanged)

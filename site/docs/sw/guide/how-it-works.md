@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: fe266bc537ea -->
+<!-- source: a4247d76a5c7 -->
 # Jinsi inavyofanya kazi
 
 Kwa yeyote anayetaka kuelewa kinachotokea kwa nakala zake na jinsi Connect Beyond Borders inavyounganisha vifaa vyake. Connect Beyond Borders hushiriki ubao mmoja wa kunakili kati ya vifaa vyako mwenyewe bila akaunti, huduma ya wingu, wala seva kuu.
@@ -100,7 +100,7 @@ Ndani ya handaki la WireGuard, vifaa huendesha miunganisho ileile ya TLS ya pand
 
 Unaweza kuchagua kati ya aina mbili za kitovu:
 
-- **Kitovu kinachosoma nakala**: Kifaa chako kikuu (ikiwa ni kompyuta) au kompyuta ya msimamizi. Vifaa vyako hufunga nakala kwa ajili yake kama kwa kifaa kingine chochote kinachosoma, na [kiwango cha funguo](keys.md#the-three-levels) cha kikundi chako hutumika kwenye funguo zake.
+- **Kitovu kinachosoma nakala**: Kifaa chako kikuu (ikiwa ni kompyuta) au kompyuta ya msimamizi. Vifaa vyako hufunga nakala kwa ajili yake kama kwa kifaa kingine chochote kinachosoma, kwa hiyo funguo zake lazima ziwe kwenye maunzi, kama za kila msimamizi ([Funguo na uthibitisho](keys.md#admins-and-attestation)).
 - **Kitovu kinachopitisha nakala tu**: Kompyuta ya kawaida au bodi ndogo (kama Raspberry Pi au NAS) ambayo kifaa chako kikuu huichagua. Vifaa vyako hufunga nakala mwisho hadi mwisho bila kukihusisha, kwa hiyo hakisomi yoyote, hakitengenezi nakala zake zenyewe, na hakihitaji chipu ya usalama ya maunzi.
 
 Sifa kuu za kitovu:
@@ -129,7 +129,7 @@ Vifaa hujaribu anwani za moja kwa moja za kitovu chako kwanza na hutumia kisamba
 
 ## Mitandao inayozuia VPN
 
-Baadhi ya mitandao ya Wi-Fi ya hoteli na ofisi, watoa huduma wa simu, na nchi huzuia trafiki ya kawaida ya WireGuard. Kwa chaguo-msingi, kitovu huficha handaki lake ili miunganisho ipite:
+Baadhi ya mitandao ya Wi-Fi ya hoteli na ofisi, watoa huduma wa simu, na nchi huzuia trafiki ya kawaida ya WireGuard. Kwa chaguo-msingi kitovu hutumia WireGuard ya kawaida; wewe huwasha ufichaji wake ili miunganisho ipite:
 
 - **AmneziaWG**: Hubadilisha vichwa vya pakiti kwa nasibu na kuongeza mjazo ili handaki lisionekane kama WireGuard kwenye mtandao.
 - **VLESS** (unapotumia kisambazaji): Hubeba handaki lililofichwa ndani ya kinachoonekana kama muunganisho wa kawaida wa HTTPS kwenda kwenye tovuti ya kisambazaji.

@@ -122,7 +122,7 @@ catalogue.
 | G.37 | Invitations from a phone through a computer hub | G14 |
 | G.38 | The hub's addresses allowed for a join and taken back | G15 |
 | G.39 | The identity replaced in one step | G16 |
-| G.40 | `cbb admin` and `-allow-file-key` | G20 |
+| G.40 | `cbb admin`, never of a key in a file | G20 |
 | G.41 | An admin computer admits, renews, removes ordinary devices | G21 |
 | G.42 | An admin computer cannot make admins or remove admins | G21 |
 | G.43 | `cbb freeze` | G22 |
@@ -143,7 +143,7 @@ catalogue.
 | G.59 | Records converge in any order | G31 |
 | G.60 | Record limits (4096, 1024 per signer) | G32 |
 | G.61 | Admins acting at once | G33 |
-| G.62 | Key levels decide who may be an admin | G34, K9 |
+| G.62 | The key store decides who may be an admin | G34, K9, K11 |
 | G.63 | A new record when a device's system changes | G35 |
 | G.64 | A computer of a phone's group made an admin | G36 |
 | G.65 | The `watch` role and its key | G37 |
@@ -176,7 +176,7 @@ catalogue.
 | K.14 | Phones' keys in hardware | K8, G2 |
 | K.15 | The sealed WireGuard key | K8 |
 | K.16 | The identity file's permissions | K8, S16 |
-| K.17 | Key levels 1, 2 and 3 | K9 |
+| K.17 | Attestation required, or not | K9 |
 | K.18 | The key store shown (`file`, `hardware`, `proven`) | K9, U1 |
 | K.19 | Android attestation (TEE, StrongBox) | K10 |
 | K.20 | App Attest | K10 |
@@ -380,7 +380,7 @@ catalogue.
 | W.7 | Fail closed | W3, S9 |
 | W.8 | `cbb global hub` with addresses and `-port` | W4 |
 | W.9 | `-firewall ask/yes/no` and closing the port | W4 |
-| W.10 | AmneziaWG by default, `-no-obfuscate` | W4, W35 |
+| W.10 | Plain WireGuard by default, `-obfuscate`, `-no-obfuscate` | W4, W35 |
 | W.11 | `-forwarder`, `-forwarder-key` | W4, W10 |
 | W.12 | VLESS by default at a forwarder, `-no-vless` | W4, W34 |
 | W.13 | The router as the hub | W4 |

@@ -398,15 +398,19 @@ fn the_main_device_signs_its_own_records() {
     let _calm = crate::guard::no_panics_on_purpose();
     let (r, b, _) = two("records");
     let level = |p: &Phone, l: api::KeyLevel| p.c().call(Op::GroupKeyLevel(api::GroupKeyLevel { level: l as i32 }));
-    assert!(level(&b, api::KeyLevel::KeyFiles).unwrap_err().code.starts_with("rights/"), "only the main device");
+    assert!(level(&b, api::KeyLevel::KeyHardware).unwrap_err().code.starts_with("rights/"), "only the main device");
     assert!(level(&r, api::KeyLevel::Unspecified).is_err());
-    let R::GroupKeyLevel(below) = level(&r, api::KeyLevel::KeyFiles).unwrap() else { panic!() };
-    assert!(below.below.is_empty());
+    // A key in a file is never an admin's, so no group lets one in (D-151).
+    assert!(level(&r, api::KeyLevel::KeyFiles).is_err());
+    // The phone's key is in hardware by its own word, which attestation
+    // does not prove.
+    assert!(level(&r, api::KeyLevel::KeyProven).is_err());
+    let R::GroupKeyLevel(_) = level(&r, api::KeyLevel::KeyHardware).unwrap() else { panic!() };
     let snapshot = |p: &Phone| match p.c().ok(Op::GroupSnapshot(Default::default())) {
         R::GroupSnapshot(g) => g,
         r => panic!("{r:?}"),
     };
-    assert_eq!(snapshot(&r).key_level, api::KeyLevel::KeyFiles as i32);
+    assert_eq!(snapshot(&r).key_level, api::KeyLevel::KeyHardware as i32);
     r.c().ok(Op::GroupLifetimes(api::GroupLifetimes { copy_ms: Some(120_000), secret_ms: None }));
     r.c().ok(Op::GroupLifetimes(api::GroupLifetimes { copy_ms: None, secret_ms: Some(30_000) }));
     let g = snapshot(&r);
@@ -762,7 +766,7 @@ fn a_member_phone_offers_its_admin_key_and_a_new_one_after_a_take_back() {
         let R::DevicesList(l) = r.c().ok(Op::DevicesList(api::DevicesList { offline: true })) else { panic!() };
         l.devices.iter().find(|d| d.id == bid).is_some_and(|d| d.offers_admin)
     };
-    let make = |r: &Phone| r.c().call(Op::AdminsMake(api::AdminsMake { device: bid.clone(), allow_file_key: true }));
+    let make = |r: &Phone| r.c().call(Op::AdminsMake(api::AdminsMake { device: bid.clone() }));
     assert!(!offers(&r), "a phone that joined without one offers no admin key");
     assert!(make(&r).is_err());
 
@@ -810,6 +814,6 @@ fn a_phone_that_offers_its_admin_key_as_it_joins_is_a_member_until_the_root_make
         l.devices.iter().find(|d| d.id == bid).is_some_and(|d| d.offers_admin)
     };
     r.until_true("the root keeps the offer", offers);
-    r.c().ok(Op::AdminsMake(api::AdminsMake { device: bid.clone(), allow_file_key: true }));
+    r.c().ok(Op::AdminsMake(api::AdminsMake { device: bid.clone() }));
     b.until_true("the phone an admin", |b| b.c().hello().role == Role::Admin as i32);
 }

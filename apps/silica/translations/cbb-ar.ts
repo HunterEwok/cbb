@@ -1721,10 +1721,6 @@
         <translation>العمل كلوحة مفاتيح بلوتوث</translation>
     </message>
     <message>
-        <source>Admin keys</source>
-        <translation>مفاتيح المشرفين</translation>
-    </message>
-    <message>
         <source>Advanced settings</source>
         <translation>إعدادات متقدمة</translation>
     </message>
@@ -1775,14 +1771,6 @@
     <message>
         <source>Group</source>
         <translation>المجموعة</translation>
-    </message>
-    <message>
-        <source>Hardware</source>
-        <translation>عتاد</translation>
-    </message>
-    <message>
-        <source>Hardware or a file</source>
-        <translation>عتاد أو ملف</translation>
     </message>
     <message>
         <source>In a file on the phone</source>
@@ -1849,8 +1837,8 @@
         <translation>يعمل</translation>
     </message>
     <message>
-        <source>Proven hardware only</source>
-        <translation>عتاد مُثبَت فقط</translation>
+        <source>Only a device whose maker proves that its key is in hardware may be the main device or an admin. Admins already in the group stay.</source>
+        <translation>لا يكون الجهاز الرئيسي أو مشرفًا إلا جهازٌ تُثبت الشركة المصنّعة أن مفتاحه في العتاد. يبقى المشرفون الموجودون في المجموعة.</translation>
     </message>
     <message>
         <source>Puts the error itself under each error message</source>
@@ -1859,6 +1847,10 @@
     <message>
         <source>Recovery key</source>
         <translation>مفتاح الاسترداد</translation>
+    </message>
+    <message>
+        <source>Require attestation</source>
+        <translation>طلب الإثبات</translation>
     </message>
     <message>
         <source>Secret lifetime</source>
@@ -1875,10 +1867,6 @@
     <message>
         <source>Show error details</source>
         <translation>إظهار تفاصيل الأخطاء</translation>
-    </message>
-    <message>
-        <source>Some admins keep weaker keys; they stay until removed</source>
-        <translation>بعض المشرفين يحفظون مفاتيح أضعف؛ ويبقون حتى تتم إزالتهم</translation>
     </message>
     <message>
         <source>System</source>

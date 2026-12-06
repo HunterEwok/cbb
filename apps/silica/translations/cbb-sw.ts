@@ -1721,10 +1721,6 @@
         <translation>Fanya kazi kama kibodi ya Bluetooth</translation>
     </message>
     <message>
-        <source>Admin keys</source>
-        <translation>Funguo za msimamizi</translation>
-    </message>
-    <message>
         <source>Advanced settings</source>
         <translation>Mipangilio ya kina</translation>
     </message>
@@ -1775,14 +1771,6 @@
     <message>
         <source>Group</source>
         <translation>Kikundi</translation>
-    </message>
-    <message>
-        <source>Hardware</source>
-        <translation>Maunzi</translation>
-    </message>
-    <message>
-        <source>Hardware or a file</source>
-        <translation>Maunzi au faili</translation>
     </message>
     <message>
         <source>In a file on the phone</source>
@@ -1849,8 +1837,8 @@
         <translation>Imewashwa</translation>
     </message>
     <message>
-        <source>Proven hardware only</source>
-        <translation>Maunzi yaliyothibitishwa tu</translation>
+        <source>Only a device whose maker proves that its key is in hardware may be the main device or an admin. Admins already in the group stay.</source>
+        <translation>Kifaa ambacho mtengenezaji wake anathibitisha kuwa ufunguo wake uko kwenye maunzi pekee ndicho kinaweza kuwa kifaa kikuu au msimamizi. Wasimamizi ambao tayari wako kwenye kikundi wanabaki.</translation>
     </message>
     <message>
         <source>Puts the error itself under each error message</source>
@@ -1859,6 +1847,10 @@
     <message>
         <source>Recovery key</source>
         <translation>Ufunguo wa kurejesha</translation>
+    </message>
+    <message>
+        <source>Require attestation</source>
+        <translation>Hitaji uthibitisho</translation>
     </message>
     <message>
         <source>Secret lifetime</source>
@@ -1875,10 +1867,6 @@
     <message>
         <source>Show error details</source>
         <translation>Onyesha maelezo ya hitilafu</translation>
-    </message>
-    <message>
-        <source>Some admins keep weaker keys; they stay until removed</source>
-        <translation>Baadhi ya wasimamizi wana funguo dhaifu zaidi; wanabaki hadi waondolewe</translation>
     </message>
     <message>
         <source>System</source>

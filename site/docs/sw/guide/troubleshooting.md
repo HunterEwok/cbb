@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 50c1a7a6666c -->
+<!-- source: a857922ffd9f -->
 # Utatuzi wa matatizo
 
 Kwa yeyote ambaye vifaa vyake havisawazishi, vinashindwa kuoanishwa, au vinatoa hitilafu. Kila kipengee hapa chini kinaorodhesha **dalili**, **chanzo**, na **suluhisho**.
@@ -89,7 +89,7 @@ Kabla ya kubadilisha mipangilio, angalia kile Connect Beyond Borders inaripoti:
 
 - **Chanzo:** Mojawapo ya matatizo manne ya kawaida:
   - Kipanga njia chako hakielekezi mlango wa UDP 8764 kwenye kitovu, ngome ya kitovu inaudondosha, au anwani ya umma iliyopewa `cbb global hub` iko nyuma ya carrier-grade NAT.
-  - Kifaa kilicho mbali hakijakutana na kitovu kwenye mtandao wako wa nyumbani tangu usawazishaji ukiwa mbali na nyumbani uwashwe au tangu kitovu kibadilishe mipangilio yake ya handaki (`-no-obfuscate`, `-no-vless`).
+  - Kifaa kilicho mbali hakijakutana na kitovu kwenye mtandao wako wa nyumbani tangu usawazishaji ukiwa mbali na nyumbani uwashwe au tangu kitovu kibadilishe mipangilio yake ya handaki (`-obfuscate`, `-vless` na aina zake za `-no-`).
   - Anwani ya IP ya nyumbani kwako imebadilika na kanuni ya mfumo ya mtandao unaotoka nje ya kompyuta bado inaruhusu anwani ya zamani pekee.
   - Mtandao unaotembelea unazuia trafiki ya WireGuard au UDP.
 - **Suluhisho:**

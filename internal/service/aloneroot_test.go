@@ -295,10 +295,12 @@ func TestAloneRoot(t *testing.T) {
 	}
 	root.logMu.Unlock()
 
-	if out, err := cbb("", "admin", "desk"); err == nil || !strings.Contains(out, "allow-file-key") {
-		t.Errorf("cbb admin of a computer whose keys are in a file: %v\n%s", err, out)
+	// A key in a file is never an admin's (D-151): no flag allows one. The
+	// tests' root counts the laptop's key as in hardware (TestMain).
+	if out, err := cbb("", "admin", "-allow-file-key", "desk"); err == nil || !strings.Contains(out, "usage: cbb admin") {
+		t.Errorf("cbb admin -allow-file-key: %v\n%s", err, out)
 	}
-	if out := must("", "admin", "-allow-file-key", "desk"); !strings.Contains(out, "desk is an admin now") {
+	if out := must("", "admin", "desk"); !strings.Contains(out, "desk is an admin now") {
 		t.Errorf("cbb admin:\n%s", out)
 	}
 	waitFor(t, "the laptop an admin", func() bool { return listed("desk", true)() && laptop.isAdmin(t) })
@@ -331,14 +333,14 @@ func TestAloneRoot(t *testing.T) {
 	must("", "unfreeze", "desk")
 	waitFor(t, "the laptop unfrozen", listed("desk", true))
 
-	// The root's own keys are in a file, so the level stays files.
-	if out, err := cbb("", "keys", "hardware"); err == nil || !strings.Contains(out, "the group's root, keeps its keys in a file") {
-		t.Errorf("cbb keys hardware on a root whose keys are in a file: %v\n%s", err, out)
+	// The root's own keys are in a file, which attestation never proves.
+	if out, err := cbb("", "keys", "proven"); err == nil || !strings.Contains(out, "the group's root, keeps its key in hardware") {
+		t.Errorf("cbb keys proven on a root whose keys are in a file: %v\n%s", err, out)
 	}
-	if out := must("", "keys", "files"); !strings.Contains(out, "Key level files") {
-		t.Errorf("cbb keys files:\n%s", out)
+	if out := must("", "keys", "hardware"); !strings.Contains(out, "Admins keep their keys in hardware") {
+		t.Errorf("cbb keys hardware:\n%s", out)
 	}
-	if out := must("", "keys"); !strings.Contains(out, "Key level files") {
+	if out := must("", "keys"); !strings.Contains(out, "Admins keep their keys in hardware") {
 		t.Errorf("cbb keys:\n%s", out)
 	}
 	if out, err := cbb("", "resolve"); err == nil || !strings.Contains(out, "no key of the group signed two histories") {

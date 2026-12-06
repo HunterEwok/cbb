@@ -1913,13 +1913,13 @@ impl Service {
             role: "member".into(),
             os: crate::admin::os_name().into(),
             version: VERSION.into(),
-            key_level: if f.root_held { "hardware" } else { "files" }.into(),
+            key_level: "hardware".into(),
             key_problem: f.key_problem.clone(),
             ..Default::default()
         };
         // The recovery sheet goes to the person who made the group, once:
         // the service keeps no copy.
-        let sheet = serde_json::to_vec(&serde_json::json!({ "sheet": &*f.sheet, "qr": &*f.qr }))
+        let sheet = serde_json::to_vec(&serde_json::json!({ "sheet": &*f.sheet, "qr": &*f.qr, "root_in_file": !f.root_held }))
             .context(cbb_core::en!("cannot encode the recovery sheet"))?;
         Ok(control::reply(Header { status: Some(status), done: true, ..Default::default() }, sheet))
     }

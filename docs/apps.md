@@ -231,7 +231,7 @@ In the user interface, the device that holds the group's root key is called the 
      **Blind relay** (on Android, the Settings section shows **Blind relay** while away-from-home
      status appears on Home; on Aurora OS, Group and Blind relay stay visible outside **Advanced
      settings**), **Group** (admins: **Copy lifetime** and **Secret lifetime**, D-129; main device:
-     **Admin keys**), and **Lab** (Android, Aurora OS, HarmonyOS). Brief inline tips explain complex
+     **Require attestation**), and **Lab** (Android, Aurora OS, HarmonyOS). Brief inline tips explain complex
      settings until dismissed (`TipKit` on iOS).
    - **Away from home and blind relay:** The Rust member (`member/src/live/away.rs`) manages tunnel
      keys, hub offers, and blind relay connections in user space inside the app process, trying
@@ -745,7 +745,7 @@ polls status and devices every 4 seconds.
   (`AppleLanguages`, applied on reopen), **Open at sign-in**, **Move the group to this Mac** via
   `cbb recovery -leave … -yubikey` when it is not the main device, **Advanced settings** (remote
   paste permission status, and for admins **Copy lifetime**, **Secret lifetime** [`cbb ttl`], and
-  **Admin keys** [`cbb keys`]), and
+  on the main device **Require attestation** [`cbb keys`]), and
   **About** (7 clicks reveal **Show error details**, also controlled by `ShowErrorDetails` default
   and passed as `CBB_DEBUG=1`).
 - **Privilege confirmation (`Admin.swift`):** Runs `cbb` as the regular user first for group
@@ -803,8 +803,8 @@ clipboard agent keep syncing independently.
   autostart directory on Linux; `StartupApproved\Run` `"cbb tray"` on Windows), **Advanced
   settings** (Why it does not sync, hub and tunnel settings on this computer's card, **Move the
   group to this computer** via `cbb recovery -leave … -yubikey`, and for admins **Copy lifetime**,
-  **Secret lifetime** [`cbb ttl`], and **Admin keys** [`cbb keys`]), and **About** (7 clicks reveal
-  **Show error details**, matching `CBB_DEBUG=1`/`0` or non-release builds).
+  **Secret lifetime** [`cbb ttl`], and on the main device **Require attestation** [`cbb keys`]),
+  and **About** (7 clicks reveal **Show error details**, matching `CBB_DEBUG=1`/`0` or non-release builds).
 - **Privilege confirmation (`admin.go`, `admin_linux.go`, `admin_windows.go`):** Runs `cbb` as the
   regular user first (`userConfirms = true`) so the service confirms through polkit (Linux) or
   Windows Hello (Windows). Falls back to administrator elevation—`pkexec` without a shell on Linux,

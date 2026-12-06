@@ -416,7 +416,7 @@
   "What networks, servers, update checks, push services, and app stores can observe.": "网络、服务器、更新检查、推送服务和应用商店各自能观察到什么。",
   "What password managers mark as secret is not synced automatically. A password you send on purpose lives 60 seconds and is then cleared.": "密码管理器标记为机密的内容不会自动同步。你主动发送的密码只保留 60 秒，随后会被清除。",
   "When you make a group, you keep its recovery key on a sheet of paper or a YubiKey. If the main device is lost, the key moves the group to another device of yours.": "创建群组时，你可以把恢复密钥保存在一张纸上或 YubiKey 中。如果主设备丢失，用这个密钥就能把群组移到你的另一台设备。",
-  "Where each device stores its keys, how hardware attestation works, and the three key levels.": "每台设备把密钥存放在哪里、硬件认证如何工作，以及三个密钥级别。",
+  "Where each device stores its keys, how hardware attestation works, and why only keys in hardware are admins'.": "每台设备把密钥存放在哪里、硬件认证如何工作，以及为什么只有硬件中的密钥才能属于管理员。",
   "Where is the HarmonyOS app?": "HarmonyOS 应用在哪里？",
   "Why we recommend a computer: it is on far more often than a phone app is open, so sync just works, at home with no server at all, and the iPhone gives an app little time in the background. You can add a computer to a group of phones at any time and make it the hub from its page in the app.": "为什么我们推荐用电脑：它开机的时间远多于手机应用打开的时间，所以同步自然就能用，在家时完全不需要服务器，而且 iPhone 给应用的后台时间很少。你可以随时把电脑加入只有手机的群组，并在应用中打开它的页面将它设为中心节点。",
   "Why will the iPhone need a gesture?": "为什么 iPhone 会需要一个手势？",

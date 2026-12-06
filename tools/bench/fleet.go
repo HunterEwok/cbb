@@ -10,7 +10,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -111,6 +110,10 @@ func (f *Fleet) Add(ctx context.Context, env ...string) (*Device, error) {
 	return f.AddOn(ctx, f.net, env...)
 }
 
+// adminInFile is the test hook that has a root count a key in a file as
+// one in hardware when it makes an admin (member/src/service/on_live.rs).
+const adminInFile = "CBB_TEST_ADMIN_IN_FILE"
+
 // AddOn starts a new member in no group on the network net.
 func (f *Fleet) AddOn(ctx context.Context, net string, env ...string) (*Device, error) {
 	return f.AddWith(ctx, net, nil, env...)
@@ -120,8 +123,12 @@ func (f *Fleet) AddOn(ctx context.Context, net string, env ...string) (*Device, 
 // arguments for docker run, such as a small tmpfs for its state.
 func (f *Fleet) AddWith(ctx context.Context, net string, run []string, env ...string) (*Device, error) {
 	// sh stands in for the service manager: it starts the service again
-	// a second after it dies, as systemd's Restart= does.
-	d, err := f.container(ctx, net, run, append(slices.Clone(f.memberEnv), env...), "mkdir -p /run/cbb /var/lib/cbb; while :; do cbb service; sleep 1; done")
+	// a second after it dies, as systemd's Restart= does. The containers
+	// keep their keys in files, which a root never makes admins (D-151);
+	// the build under test reads hooks, so its root does here, unless env
+	// says otherwise (the last value of a variable wins).
+	all := append([]string{adminInFile + "=yes"}, f.memberEnv...)
+	d, err := f.container(ctx, net, run, append(all, env...), "mkdir -p /run/cbb /var/lib/cbb; while :; do cbb service; sleep 1; done")
 	if err != nil {
 		return nil, err
 	}

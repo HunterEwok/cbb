@@ -2255,52 +2255,6 @@
         }
       }
     },
-    "Admin keys": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "مفاتيح المشرفين"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claves de administrador"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מפתחות מנהל"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "एडमिन कुंजियाँ"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ключи администраторов"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Funguo za msimamizi"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "管理员密钥"
-          }
-        }
-      }
-    },
     "Admins removed or froze each other without seeing it: %@. The main device removes one of them.": {
       "localizations": {
         "ar": {
@@ -4558,48 +4512,48 @@
         }
       }
     },
-    "Change which keys may be admins": {
+    "Change whether the group requires attestation": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "تغيير المفاتيح التي يمكن أن تكون مشرفة"
+            "value": "تغيير ما إذا كانت المجموعة تطلب الإثبات"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cambiar qué claves pueden ser administradoras"
+            "value": "Cambiar si el grupo exige atestación"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "שינוי המפתחות שיכולים להיות מנהלים"
+            "value": "שינוי האם הקבוצה דורשת אימות"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "बदलें कि कौन-सी कुंजियाँ एडमिन हो सकती हैं"
+            "value": "बदलें कि समूह सत्यापन माँगता है या नहीं"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Изменить, какие ключи могут быть у администраторов"
+            "value": "Изменить, требует ли группа аттестацию"
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Badilisha funguo zinazoweza kuwa wasimamizi"
+            "value": "Badilisha kama kikundi kinahitaji uthibitisho"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "更改哪些密钥可以成为管理员"
+            "value": "更改群组是否需要认证"
           }
         }
       }
@@ -8514,52 +8468,6 @@
         }
       }
     },
-    "It can then add and remove devices with cbb pair and cbb remove. Its keys sit in a file on the computer: whoever copies that file can act as an admin until another admin removes it. Do this only for a computer you keep safe.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يمكنه بعد ذلك إضافة الأجهزة وإزالتها باستخدام cbb pair وcbb remove. مفاتيحه في ملف على الحاسوب: من ينسخ هذا الملف يمكنه التصرف كمشرف حتى يزيله مشرف آخر. افعل هذا فقط لحاسوب تحافظ على أمانه."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Entonces podrá añadir y quitar dispositivos con cbb pair y cbb remove. Sus claves están en un archivo del ordenador: quien copie ese archivo puede actuar como administrador hasta que otro administrador lo quite. Hazlo solo con un ordenador que mantengas seguro."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אז הוא יוכל להוסיף ולהסיר מכשירים עם cbb pair ו-cbb remove. המפתחות שלו בקובץ במחשב: מי שמעתיק את הקובץ הזה יכול לפעול כמנהל עד שמנהל אחר יסיר אותו. עשו זאת רק למחשב שאתם שומרים עליו."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "फिर वह cbb pair और cbb remove से डिवाइस जोड़ और हटा सकता है। उसकी कुंजियाँ कंप्यूटर पर एक फ़ाइल में हैं: जो भी उस फ़ाइल को कॉपी करे, वह तब तक एडमिन की तरह काम कर सकता है जब तक कोई दूसरा एडमिन उसे हटा न दे। यह केवल उसी कंप्यूटर के लिए करें जिसे आप सुरक्षित रखते हैं।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Тогда он сможет добавлять и удалять устройства командами cbb pair и cbb remove. Его ключи лежат в файле на компьютере: кто скопирует этот файл, сможет действовать как администратор, пока другой администратор его не удалит. Делайте так только для компьютера, который надёжно защищён."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kisha kitaweza kuongeza na kuondoa vifaa kwa cbb pair na cbb remove. Funguo zake ziko kwenye faili kwenye kompyuta: yeyote anayenakili faili hilo anaweza kutenda kama msimamizi hadi msimamizi mwingine akiondoe. Fanya hivi tu kwa kompyuta unayoilinda."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "之后它就可以用 cbb pair 和 cbb remove 添加和移除设备。它的密钥存放在电脑上的一个文件中：任何复制该文件的人都能以管理员身份行事，直到另一位管理员将其移除。只对你妥善保管的电脑这样做。"
-          }
-        }
-      }
-    },
     "It can then add and remove devices.": {
       "localizations": {
         "ar": {
@@ -9706,52 +9614,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "密钥在文件中"
-          }
-        }
-      }
-    },
-    "Keys in files too": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "المفاتيح في الملفات أيضًا"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claves también en archivos"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מפתחות גם בקבצים"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "कुंजियाँ फ़ाइलों में भी"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ключи и в файлах"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Funguo pia kwenye faili"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "密钥也可在文件中"
           }
         }
       }
@@ -11040,52 +10902,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "主设备"
-          }
-        }
-      }
-    },
-    "Main device, admins, hubs": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الجهاز الرئيسي، المشرفون، المحاور"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dispositivo principal, administradores, hubs"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מכשיר ראשי, מנהלים, רכזות"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "मुख्य डिवाइस, एडमिन, हब"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Главное устройство, администраторы, хабы"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kifaa kikuu, wasimamizi, vitovu"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "主设备、管理员、中心节点"
           }
         }
       }
@@ -14402,6 +14218,52 @@
         }
       }
     },
+    "Only a device whose maker proves that its key is in hardware may be the main device or an admin. Admins already in the group stay.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يكون الجهاز الرئيسي أو مشرفًا إلا جهازٌ تُثبت الشركة المصنّعة أن مفتاحه في العتاد. يبقى المشرفون الموجودون في المجموعة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo un dispositivo cuyo fabricante demuestre que su clave está en hardware puede ser el dispositivo principal o un administrador. Los administradores que ya están en el grupo se quedan."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רק מכשיר שהיצרן שלו מוכיח שהמפתח שלו נמצא בחומרה יכול להיות המכשיר הראשי או מנהל. מנהלים שכבר בקבוצה נשארים."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "केवल वही डिवाइस मुख्य डिवाइस या एडमिन हो सकता है जिसका निर्माता प्रमाणित करे कि उसकी कुंजी हार्डवेयर में है। समूह में पहले से मौजूद एडमिन बने रहते हैं।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Главным устройством или администратором может быть только устройство, производитель которого подтверждает, что его ключ аппаратный. Администраторы, которые уже есть в группе, остаются."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa ambacho mtengenezaji wake anathibitisha kuwa ufunguo wake uko kwenye maunzi pekee ndicho kinaweza kuwa kifaa kikuu au msimamizi. Wasimamizi ambao tayari wako kwenye kikundi wanabaki."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有制造商证明其密钥位于硬件中的设备，才能成为主设备或管理员。群组中已有的管理员保持不变。"
+          }
+        }
+      }
+    },
     "Only a text console is open on %@, and pasting into consoles is off there.": {
       "localizations": {
         "ar": {
@@ -15916,52 +15778,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "项目服务器"
-          }
-        }
-      }
-    },
-    "Proven hardware only": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "العتاد المُثبت فقط"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Solo hardware verificado"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "רק חומרה מאומתת"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "केवल प्रमाणित हार्डवेयर"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Только проверенные аппаратные ключи"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Maunzi yaliyothibitishwa pekee"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "仅限经认证的硬件密钥"
           }
         }
       }
@@ -17802,6 +17618,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "续期这部手机的证书"
+          }
+        }
+      }
+    },
+    "Require attestation": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "طلب الإثبات"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exigir atestación"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "דרישת אימות"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सत्यापन आवश्यक करें"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Требовать аттестацию"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hitaji uthibitisho"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要认证"
           }
         }
       }
@@ -23188,98 +23050,6 @@
         }
       }
     },
-    "The group then lets keys in files be admins and hubs (Settings, Admin keys).": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تسمح المجموعة عندها للمفاتيح في الملفات بأن تكون مشرفين ومحاور (الإعدادات، مفاتيح المشرفين)."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Entonces el grupo permite que las claves en archivos sean administradores y hubs (Ajustes, Claves de administrador)."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אז הקבוצה מאפשרת למפתחות בקבצים להיות מנהלים ורכזות (הגדרות, מפתחות מנהל)."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "तब समूह फ़ाइलों में रखी कुंजियों को एडमिन और हब बनने देता है (सेटिंग्स, एडमिन कुंजियाँ)।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Тогда группа разрешит ключи в файлах для администраторов и хабов (Настройки, «Ключи администраторов»)."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kisha kikundi huruhusu funguo zilizo kwenye faili kuwa wasimamizi na vitovu (Mipangilio, Funguo za msimamizi)."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "之后群组允许文件中的密钥成为管理员和中心节点（“设置”>“管理员密钥”）。"
-          }
-        }
-      }
-    },
-    "The group's admin keys setting does not let this device's keys be an admin. Change it in Settings, Admin keys.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "إعداد مفاتيح المشرفين في المجموعة لا يسمح لمفاتيح هذا الجهاز بأن تكون مشرفًا. غيّره في الإعدادات، مفاتيح المشرفين."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El ajuste de claves de administrador del grupo no permite que las claves de este dispositivo sean de administrador. Cámbialo en Ajustes, Claves de administrador."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הגדרת מפתחות המנהל של הקבוצה לא מאפשרת למפתחות של המכשיר הזה להיות מנהל. שנו אותה בהגדרות, מפתחות מנהל."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "समूह की एडमिन कुंजी सेटिंग इस डिवाइस की कुंजियों को एडमिन नहीं बनने देती। इसे सेटिंग्स, एडमिन कुंजियाँ में बदलें।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Настройка группы «Ключи администраторов» не позволяет ключам этого устройства быть администратором. Измените её в Настройках, раздел «Ключи администраторов»."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mpangilio wa funguo za msimamizi wa kikundi hauruhusu funguo za kifaa hiki kuwa msimamizi. Ubadilishe katika Mipangilio, Funguo za msimamizi."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "群组的管理员密钥设置不允许此设备的密钥成为管理员。请在“设置”>“管理员密钥”中更改。"
-          }
-        }
-      }
-    },
     "The group's copies come to it; its own stay on it.": {
       "localizations": {
         "ar": {
@@ -25672,52 +25442,6 @@
         }
       }
     },
-    "This computer keeps its keys in a file. Make it an admin first on its page, which warns what that means.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يحتفظ هذا الحاسوب بمفاتيحه في ملف. اجعله مشرفًا أولًا في صفحته، التي تحذّر مما يعنيه ذلك."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Este ordenador guarda sus claves en un archivo. Hazlo antes administrador en su página, que avisa de lo que eso significa."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "המחשב הזה שומר את המפתחות שלו בקובץ. הפכו אותו קודם למנהל בדף שלו, שמזהיר מה זה אומר."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "यह कंप्यूटर अपनी कुंजियाँ एक फ़ाइल में रखता है। पहले इसके पेज पर इसे एडमिन बनाएँ, जो बताता है कि इसका क्या मतलब है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Этот компьютер хранит ключи в файле. Сначала сделайте его администратором на его странице: там сказано, что это значит."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kompyuta hii huweka funguo zake kwenye faili. Ifanye msimamizi kwanza kwenye ukurasa wake, unaoonya maana yake."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这台电脑将密钥保存在文件中。请先在它的页面上将其设为管理员，页面会提示这意味着什么。"
-          }
-        }
-      }
-    },
     "This copy was not sealed to this phone, so it cannot be read here. Copy it again on that device.": {
       "localizations": {
         "ar": {
@@ -26174,6 +25898,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "此设备是中心节点，但尚无设备连接。"
+          }
+        }
+      }
+    },
+    "This device keeps its keys in a file, so it cannot be an admin. It can still be a hub.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يحفظ هذا الجهاز مفاتيحه في ملف، لذا لا يمكن أن يكون مشرفًا. لكن يمكن أن يكون مركزًا."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este dispositivo guarda sus claves en un archivo, así que no puede ser administrador. Sí puede ser un hub."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המכשיר הזה שומר את המפתחות שלו בקובץ, ולכן אינו יכול להיות מנהל. הוא עדיין יכול להיות רכזת."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह डिवाइस अपनी कुंजियाँ एक फ़ाइल में रखता है, इसलिए एडमिन नहीं हो सकता। यह फिर भी हब हो सकता है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это устройство хранит ключи в файле, поэтому не может быть администратором. Хабом оно быть может."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa hiki huweka funguo zake kwenye faili, kwa hiyo hakiwezi kuwa msimamizi. Bado kinaweza kuwa kitovu."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此设备将密钥保存在文件中，因此不能成为管理员，但仍可以作为中枢。"
           }
         }
       }
@@ -29900,98 +29670,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "此设备离家时与中心节点的转发器和盲中继的连接状态，以及中继地址。"
-          }
-        }
-      }
-    },
-    "Which devices may be admins and hubs. Keys in hardware never leave the device; a key in a file can be copied.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "أيّ الأجهزة يمكن أن تكون مشرفين ومحاور. المفاتيح في العتاد لا تغادر الجهاز أبدًا؛ أما المفتاح في ملف فيمكن نسخه."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Qué dispositivos pueden ser administradores y hubs. Las claves en hardware nunca salen del dispositivo; una clave en un archivo se puede copiar."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אילו מכשירים יכולים להיות מנהלים ורכזות. מפתחות בחומרה לעולם לא יוצאים מהמכשיר; מפתח בקובץ אפשר להעתיק."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "कौन-से डिवाइस एडमिन और हब हो सकते हैं। हार्डवेयर में रखी कुंजियाँ डिवाइस से कभी बाहर नहीं जातीं; फ़ाइल में रखी कुंजी कॉपी की जा सकती है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Какие устройства могут быть администраторами и хабами. Аппаратные ключи не покидают устройство; ключ в файле можно скопировать."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vifaa vipi vinaweza kuwa wasimamizi na vitovu. Funguo zilizo kwenye maunzi haziondoki kwenye kifaa kamwe; ufunguo ulio kwenye faili unaweza kunakiliwa."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "哪些设备可以成为管理员和中心节点。硬件中的密钥永远不会离开设备；文件中的密钥可以被复制。"
-          }
-        }
-      }
-    },
-    "Which devices may be the group's admins and hubs. Keys in hardware never leave the device; whoever gets a key in a file can copy it. Admins already in the group stay until you remove them.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "أيّ الأجهزة يمكن أن تكون مشرفي المجموعة ومحاورها. المفاتيح في العتاد لا تغادر الجهاز أبدًا؛ ومن يحصل على مفتاح في ملف يمكنه نسخه. يبقى المشرفون الموجودون في المجموعة حتى تزيلهم."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Qué dispositivos pueden ser administradores y hubs del grupo. Las claves en hardware nunca salen del dispositivo; quien consiga una clave en un archivo puede copiarla. Los administradores que ya están en el grupo siguen hasta que los quites."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אילו מכשירים יכולים להיות המנהלים והרכזות של הקבוצה. מפתחות בחומרה לעולם לא יוצאים מהמכשיר; מי שמשיג מפתח בקובץ יכול להעתיק אותו. מנהלים שכבר בקבוצה נשארים עד שתסירו אותם."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "कौन-से डिवाइस समूह के एडमिन और हब हो सकते हैं। हार्डवेयर में रखी कुंजियाँ डिवाइस से कभी बाहर नहीं जातीं; जिसे फ़ाइल में रखी कुंजी मिले वह उसे कॉपी कर सकता है। समूह में पहले से मौजूद एडमिन तब तक रहते हैं जब तक आप उन्हें न हटाएँ।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Какие устройства могут быть администраторами и хабами группы. Аппаратные ключи никогда не покидают устройство, а ключ в файле может скопировать любой, кто получит файл. Уже назначенные администраторы остаются, пока вы их не удалите."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vifaa vipi vinaweza kuwa wasimamizi na vitovu vya kikundi. Funguo zilizo kwenye maunzi haziondoki kwenye kifaa kamwe; yeyote anayepata ufunguo ulio kwenye faili anaweza kuunakili. Wasimamizi walio tayari kwenye kikundi wanabaki hadi uwaondoe."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "哪些设备可以成为群组的管理员和中心节点。硬件中的密钥永远不会离开设备；任何获得文件中密钥的人都能复制它。已在群组中的管理员会保留，直到你移除他们。"
           }
         }
       }

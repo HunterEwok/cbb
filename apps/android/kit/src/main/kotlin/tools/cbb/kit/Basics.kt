@@ -86,19 +86,16 @@ object Records {
     const val ROOTLESS = "rootless"
 
     /**
-     * The group's key levels (docs/guide/keys.md, "The three levels"): which
-     * keys may be its root, an admin or a hub. The levels proven and
-     * hardware share their names with the stores they let in; files lets in
-     * keys in files too, each after a warning.
+     * The group's key levels (docs/guide/keys.md; D-151): proven when the
+     * group requires attestation of its root's and admins' keys, else
+     * hardware. A key in a file is never an admin's.
      */
-    const val LEVEL_FILES = "files"
-    val KEY_LEVELS = listOf(PROVEN, HARDWARE, LEVEL_FILES)
+    val KEY_LEVELS = listOf(PROVEN, HARDWARE)
 
-    /** Whether the key level lets a device whose keys are in store be the group's root, an admin or a hub; a key in a file needs consent too. */
-    fun levelAllows(level: String, store: String, consent: Boolean): Boolean = when (store) {
-        ROOTLESS -> false
+    /** Whether a device whose keys are in store may be the group's root or an admin at the key level: never a key in a file nor a rootless install; with attestation required only a proven key. */
+    fun levelAllows(level: String, store: String): Boolean = when (store) {
+        ROOTLESS, FILE -> false
         PROVEN -> true
-        FILE -> level == LEVEL_FILES && consent
         else -> level != PROVEN
     }
 }

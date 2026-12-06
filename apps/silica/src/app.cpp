@@ -751,20 +751,12 @@ void App::setGroupKeyLevel(const QString &level)
     cbb_api_v1_KeyLevel l = cbb_api_v1_KeyLevel_KEY_HARDWARE;
     if (level == QStringLiteral("proven"))
         l = cbb_api_v1_KeyLevel_KEY_PROVEN;
-    else if (level == QStringLiteral("files"))
-        l = cbb_api_v1_KeyLevel_KEY_FILES;
     runAdmin(QStringLiteral("key_level"), QString(),
              [l](cbb_api_v1_Request &r, Api::Arena &) {
                  r.which_op = cbb_api_v1_Request_group_key_level_tag;
                  r.op.group_key_level.level = l;
              },
-             [this](const Api::Response &a) {
-                 m_belowLevel.clear();
-                 const cbb_api_v1_GroupKeyLevelResult &k = a->result.group_key_level;
-                 for (pb_size_t i = 0; i < k.below_count; ++i)
-                     m_belowLevel << Api::hex(k.below[i].id);
-                 emit recoveryChanged();
-             });
+             nullptr);
 }
 
 void App::setGroupTtl(double ttlMs, double secretTtlMs)

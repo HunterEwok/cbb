@@ -730,15 +730,10 @@ impl V06 {
                 let level = match api::KeyLevel::try_from(k.level) {
                     Ok(api::KeyLevel::KeyProven) => "proven",
                     Ok(api::KeyLevel::KeyHardware) => "hardware",
-                    Ok(api::KeyLevel::KeyFiles) => "files",
-                    _ => return Err(error::refused("api/args", "Say which key level.")),
+                    _ => return Err(error::refused("api/args", "Say whether the group requires attestation.")),
                 };
-                let a = s.manage("key_level", json!({ "level": level }), Kind::Refused)?;
-                let below = a
-                    .at("below")
-                    .as_array()
-                    .map(|b| b.iter().map(|n| device_ref("", n.as_str().unwrap_or_default())).collect());
-                R::GroupKeyLevel(api::GroupKeyLevelResult { below: below.unwrap_or_default() })
+                s.manage("key_level", json!({ "level": level }), Kind::Refused)?;
+                R::GroupKeyLevel(api::GroupKeyLevelResult {})
             }
             Op::MembersRemove(m) => R::MembersRemove(api::MembersRemoveResult {
                 device: Some(convert::named(&s.manage(
@@ -750,7 +745,7 @@ impl V06 {
             Op::AdminsMake(a) => R::AdminsMake(api::AdminsMakeResult {
                 device: Some(convert::named(&s.manage(
                     "make_admin",
-                    json!({ "device": hex(&a.device), "allow_file_key": a.allow_file_key }),
+                    json!({ "device": hex(&a.device) }),
                     Kind::Refused,
                 )?)),
             }),

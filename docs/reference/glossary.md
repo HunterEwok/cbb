@@ -9,7 +9,7 @@ first, with the protocol or CLI term in parentheses. Entries are in alphabetical
 |---|---|
 | **admin** | A device chosen by the main device to admit, remove, rename, or freeze devices and send signed commands. Phones and computers can be admins; the protocol also defines limited admin rights for a paired watch. |
 | **admin key** | The signing key an admin uses to sign group records and commands, authorized by a record signed by the main device. |
-| **Admin keys** (*key level*) | Group setting controlling which key storage tiers may hold main device, admin, or reading hub roles: attested hardware keys (`proven`), hardware keys (`hardware`, default), or file-backed keys (`files`). See [Keys and attestation](../guide/keys.md#the-three-levels). |
+| **Require attestation** (*key level*) | Group setting: with it on (`proven`), only devices whose keys hardware attestation proves can be the main device or an admin; off (`hardware`, default), any key in hardware can be an admin's. A key in a file never is. See [Keys and attestation](../guide/keys.md#require-attestation). |
 | **admin socket** | Local Unix domain socket used for administrative commands that modify the group or device privileges. Accessible only by root (or administrators on Windows). |
 | **agent** | Per-session desktop process (`cbb agent`, also called the desktop connector on Linux) that links the graphical clipboard to the background service. |
 | **AmneziaWG** | WireGuard-compatible obfuscation layer that randomizes packet headers and adds padding to pass networks that block standard WireGuard. See [Networks that block VPNs](../guide/blocked-networks.md). |

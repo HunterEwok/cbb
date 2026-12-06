@@ -115,7 +115,7 @@ fn key_level(s: &str) -> api::KeyLevel {
     match s {
         "proven" => api::KeyLevel::KeyProven,
         "hardware" => api::KeyLevel::KeyHardware,
-        "files" | "file" => api::KeyLevel::KeyFiles,
+        "file" => api::KeyLevel::KeyFiles,
         _ => api::KeyLevel::Unspecified,
     }
 }

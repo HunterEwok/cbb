@@ -1,16 +1,16 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 6e944da2c5ca -->
+<!-- source: fd48b8d5f98c -->
 # 屏蔽 VPN 的网络
 
 适合离家后在过滤或屏蔽 WireGuard 的网络上同步的人，例如酒店 Wi-Fi、办公室网络、移动运营商，或对流量实施严格过滤的国家。在本页中，你可以查看或更改中心节点伪装隧道的方式。
 
-离家时，你的设备通过群组的 WireGuard 隧道连接到中心节点。默认情况下，中心节点会同时使用 **AmneziaWG** 和（搭配支持 VLESS 的转发器时）**VLESS**，让你的隧道穿过实施过滤的网络。无论采用哪种伪装，你的副本始终受 WireGuard、双向 TLS 1.3 和端到端加密保护；见[工作原理](how-it-works.md#networks-that-block-vpns)。
+离家时，你的设备通过群组的 WireGuard 隧道连接到中心节点。默认情况下，中心节点使用普通 WireGuard。对于过滤 VPN 的网络，你需要自己开启 **AmneziaWG**，并在搭配支持 VLESS 的转发器时开启 **VLESS**；之后无论从这台电脑还是其他设备再次把电脑设为中心节点，都会保留你的选择。无论采用哪种伪装，你的副本始终受 WireGuard、双向 TLS 1.3 和端到端加密保护；见[工作原理](how-it-works.md#networks-that-block-vpns)。
 
 | 传输方式 | 网络看到的内容 | 所需条件 | 支持的设备 |
 |---|---|---|---|
-| **AmneziaWG**（默认开启） | 带有随机报头和填充的 UDP 数据包 | 中心节点或转发器 | 电脑、小型设备（MIPS 路由器除外）、手机 |
-| **VLESS**（搭配 VLESS 转发器时默认开启） | 到转发器网站的 HTTPS 连接 | 开启了 VLESS 的转发器（项目在 `cbb.tools` 上的转发器已开启） | 电脑、小型设备（MIPS 路由器除外）、手机 |
-| **普通 WireGuard**（`-no-obfuscate -no-vless`） | 标准 WireGuard UDP 数据包 | 中心节点或转发器 | 电脑、小型设备（MIPS 路由器除外）、手机 |
+| **AmneziaWG**（`-obfuscate`） | 带有随机报头和填充的 UDP 数据包 | 中心节点或转发器 | 电脑、小型设备（MIPS 路由器除外）、手机 |
+| **VLESS**（`-vless`，需配合 AmneziaWG） | 到转发器网站的 HTTPS 连接 | 开启了 VLESS 的转发器（项目在 `cbb.tools` 上的转发器已开启） | 电脑、小型设备（MIPS 路由器除外）、手机 |
+| **普通 WireGuard**（默认） | 标准 WireGuard UDP 数据包 | 中心节点或转发器 | 电脑、小型设备（MIPS 路由器除外）、手机 |
 
 ## 设备如何选择
 
@@ -35,25 +35,17 @@
 
 ## AmneziaWG
 
-每台中心节点在设置完成后默认就会启用 AmneziaWG：
-
-```sh
-sudo cbb global hub 203.0.113.7:8764
-```
-
-中心节点会为你的群组随机生成 AmneziaWG 参数，并在每个服务器凭据周期（大约每月一次）自动轮换，同时提前分发下一套参数。
-
-要在不屏蔽 VPN 的网络上切换回普通 WireGuard（以减少数据包开销）：
+要在屏蔽 VPN 的网络上开启 AmneziaWG：
 
 1. 在中心节点上运行（使用 `-keep` 保留中心节点现有的地址和转发器）：
 
    ```sh
-   sudo cbb global hub -keep -no-obfuscate -no-vless
+   sudo cbb global hub -keep -obfuscate
    ```
 
 2. 将每台离家使用的笔记本电脑和手机连接到家庭网络一次（手机应用需短暂打开），让它们接收新的设置。
 
-**结果：**你的设备在家获取到更新后的配置后，就会使用普通 WireGuard。
+**结果：**中心节点会为你的群组随机生成 AmneziaWG 参数，并在每个服务器凭据周期（大约每月一次）自动轮换，同时提前分发下一套参数。要切换回数据包开销更小的普通 WireGuard，请运行 `sudo cbb global hub -keep -no-obfuscate`；VLESS 会随 AmneziaWG 一起关闭。
 
 ## VLESS
 
@@ -81,9 +73,17 @@ VLESS 将经过 AmneziaWG 伪装的隧道承载在网络看来像是访问转发
    sudo cbb global hub -forwarder 198.51.100.9:8764 -forwarder-key KEY
    ```
 
-   **结果：**中心节点会自动请求 VLESS。如果转发器支持 VLESS，它会把自己的网站名称和路径发给中心节点；否则中心节点只登记 UDP。要关闭 VLESS 但保留 AmneziaWG，请传入 `-no-vless`（例如 `sudo cbb global hub -keep -no-vless`）。
+   **结果：**中心节点通过转发器提供普通 WireGuard。
 
-3. **在家同步一次：**更改中心节点设置后，把每台笔记本电脑和手机连入家庭网络（并短暂打开手机应用）。
+3. **开启 VLESS：**在中心节点上运行：
+
+   ```sh
+   sudo cbb global hub -keep -vless
+   ```
+
+   **结果：**中心节点会同时开启 AmneziaWG 和 VLESS，并向转发器请求 VLESS。如果转发器支持 VLESS，它会把自己的网站名称和路径发给中心节点；否则中心节点只登记 UDP。要关闭 VLESS 但保留 AmneziaWG，请传入 `-no-vless`（例如 `sudo cbb global hub -keep -no-vless`）。
+
+4. **在家同步一次：**更改中心节点设置后，把每台笔记本电脑和手机连入家庭网络（并短暂打开手机应用）。
 
    **结果：**你的设备会收到中心节点的 VLESS 配置，并在 UDP 被屏蔽时自动使用它。
 

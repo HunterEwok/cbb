@@ -97,7 +97,6 @@ export class AppModel {
   // The sheet's QR code text, which sealing it onto a YubiKey takes.
   recoveryQr: string = '';
   // The admins and hubs the key level set last does not let in.
-  @Trace belowLevel: string[] = [];
   // Bumped when the user's arrangement of the tiles changes.
   @Trace arrangement: number = 0;
   @Trace deviceList: boolean = false;
@@ -443,13 +442,7 @@ export class AppModel {
     if (!this.isRoot()) {
       return;
     }
-    const a = await this.runManage({ groupKeyLevel: { level: levelOf(level) } }, `key level: ${level}`);
-    if (a !== undefined) {
-      this.belowLevel = (a.groupKeyLevel?.below ?? []).map((d: cbb.api.v1.IDeviceRef) => {
-        const n = d.name ?? '';
-        return n.length > 0 ? n : this.member.nameOf(hex(d.id));
-      });
-    }
+    await this.runManage({ groupKeyLevel: { level: levelOf(level) } }, `key level: ${level}`);
   }
 
   // Sets how long a copy or a secret lives for the whole group (D-129);

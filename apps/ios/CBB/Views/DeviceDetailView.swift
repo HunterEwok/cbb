@@ -74,14 +74,10 @@ struct DeviceDetailView: View {
                 Task { await model.makeAdmin(id) }
             } label: { Text("Make it an admin") }
         } message: {
+            // A key in a file is never an admin's (D-151): no such device
+            // offers the action.
             if device?.role == "phone" {
                 Text("It can then add and remove devices.")
-            } else if device?.keysInFile != false, model.keyLevel != Records.levelFiles {
-                Text("It can then add and remove devices with cbb pair and cbb remove. Its keys sit in a file on the computer: whoever copies that file can act as an admin until another admin removes it. Do this only for a computer you keep safe.")
-                    + Text(verbatim: " ")
-                    + Text("The group then lets keys in files be admins and hubs (Settings, Admin keys).")
-            } else if device?.keysInFile != false {
-                Text("It can then add and remove devices with cbb pair and cbb remove. Its keys sit in a file on the computer: whoever copies that file can act as an admin until another admin removes it. Do this only for a computer you keep safe.")
             } else {
                 Text("It can then add and remove devices with cbb pair and cbb remove. Its keys are in its hardware, which never lets them out.")
             }

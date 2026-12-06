@@ -148,7 +148,7 @@ func muteByAdmin(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		if bID, err = deviceOf(ctx, b); err != nil {
 			return err
 		}
-		if err := succeeds(ctx, root, "cbb admin -allow-file-key "+admin.Name, "", "is an admin now"); err != nil {
+		if err := succeeds(ctx, root, "cbb admin "+admin.Name, "", "is an admin now"); err != nil {
 			return err
 		}
 		if err := listsAs(ctx, []*Device{admin}, admin.Name, "admin", false, timeout); err != nil {

@@ -59,9 +59,12 @@ export default function apiTest() {
     });
 
     it('names_key_levels', 0, () => {
-      for (const n of ['proven', 'hardware', 'files']) {
+      for (const n of ['proven', 'hardware']) {
         expect(levelName(levelOf(n))).assertEqual(n);
       }
+      // A key in a file is never an admin's: the level files is gone (D-151).
+      expect(levelName(cbb.api.v1.KeyLevel.KEY_FILES)).assertEqual('hardware');
+      expect(levelOf('files')).assertEqual(cbb.api.v1.KeyLevel.KEY_HARDWARE);
       expect(levelName(undefined)).assertEqual('hardware');
     });
 

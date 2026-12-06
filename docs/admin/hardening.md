@@ -23,18 +23,16 @@ leaves your home network until you turn syncing away from home on.
    device if your main device is lost, and moving the group requires at least one remaining device
    in the group ([Upgrades and backups](upgrade-and-backup.md)). Keep the recovery key offline and
    away from your devices.
-3. **Add only hardware-backed admins and keep the key level at `hardware` or `proven`.** A second
-   admin phone lets you admit or remove members and remove a compromised admin computer when the
-   main device is unavailable. Avoid lowering the group key level to `files` (`sudo cbb keys files`)
-   or promoting a file-key computer with `sudo cbb admin -allow-file-key`: anyone who copies a
-   file-backed admin key can admit devices until another admin freezes or removes that computer.
+3. **Add a second admin.** A second admin phone lets you admit or remove members and remove a
+   compromised admin computer when the main device is unavailable. Every admin keeps its keys in
+   hardware: a computer whose keys live in a file is never made an admin.
 4. **Prefer attested hardware keys (`proven`).** Check the device list in the apps and the `KEYS`
    column of `cbb status`, which prints `proven hardware`, `hardware`, `in a file`, or
    `in a file, rootless` ([Keys and attestation](../guide/keys.md)). Android phones with a locked
    bootloader and verified OS, and Linux or Windows PCs with a discrete TPM 2.0 holding an on-chip
    Endorsement Key certificate, reach `proven hardware`. If your main device and admins all reach
-   `proven hardware`, tighten the group key level with `sudo cbb keys proven` on the main computer
-   (or **Settings > Advanced settings > Group > Admin keys** in the app).
+   `proven hardware`, require attestation with `sudo cbb keys proven` on the main computer
+   (or **Settings > Advanced settings > Group > Require attestation** in the app).
 5. **Use a forwarding-only hub on always-on devices without hardware keys.** If your always-on hub
    is a NAS, router, Raspberry Pi, or Docker container that keeps keys in files, configure it as a
    **hub that only passes copies on** (`sudo cbb global hub -on DEVICE -forward-only` on the main

@@ -160,7 +160,7 @@ func obfuscation(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		return
 	}
 	r.Case("fleet/W18-not-away", func() error {
-		if _, err := Run(ctx, hub, a.hubCmd(hubPublic, a.fwdKey, "-no-vless"), ""); err != nil {
+		if _, err := Run(ctx, hub, a.hubCmd(hubPublic, a.fwdKey, "-obfuscate", "-no-vless"), ""); err != nil {
 			return err
 		}
 		if err := cutOff(ctx, c, wait); err != nil {
@@ -665,7 +665,7 @@ func vlessAway(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		if err := connected(ctx, c, wait); err != nil {
 			return fmt.Errorf("after the web server's CA: %w", err)
 		}
-		if err := succeeds(ctx, hub, a.hubCmdWith(hubPublic, a.fwdKey), "", "VLESS"); err != nil {
+		if err := succeeds(ctx, hub, a.hubCmdWith(hubPublic, a.fwdKey, "-vless"), "", "VLESS"); err != nil {
 			return err
 		}
 		// VLESS turns AmneziaWG on too, so the client away, which knows

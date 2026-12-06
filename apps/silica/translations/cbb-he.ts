@@ -1721,10 +1721,6 @@
         <translation>שימוש כמקלדת Bluetooth</translation>
     </message>
     <message>
-        <source>Admin keys</source>
-        <translation>מפתחות מנהל</translation>
-    </message>
-    <message>
         <source>Advanced settings</source>
         <translation>הגדרות מתקדמות</translation>
     </message>
@@ -1775,14 +1771,6 @@
     <message>
         <source>Group</source>
         <translation>קבוצה</translation>
-    </message>
-    <message>
-        <source>Hardware</source>
-        <translation>חומרה</translation>
-    </message>
-    <message>
-        <source>Hardware or a file</source>
-        <translation>חומרה או קובץ</translation>
     </message>
     <message>
         <source>In a file on the phone</source>
@@ -1849,8 +1837,8 @@
         <translation>פועל</translation>
     </message>
     <message>
-        <source>Proven hardware only</source>
-        <translation>חומרה מאומתת בלבד</translation>
+        <source>Only a device whose maker proves that its key is in hardware may be the main device or an admin. Admins already in the group stay.</source>
+        <translation>רק מכשיר שהיצרן שלו מוכיח שהמפתח שלו נמצא בחומרה יכול להיות המכשיר הראשי או מנהל. מנהלים שכבר בקבוצה נשארים.</translation>
     </message>
     <message>
         <source>Puts the error itself under each error message</source>
@@ -1859,6 +1847,10 @@
     <message>
         <source>Recovery key</source>
         <translation>מפתח שחזור</translation>
+    </message>
+    <message>
+        <source>Require attestation</source>
+        <translation>דרישת אימות</translation>
     </message>
     <message>
         <source>Secret lifetime</source>
@@ -1875,10 +1867,6 @@
     <message>
         <source>Show error details</source>
         <translation>הצגת פרטי שגיאות</translation>
-    </message>
-    <message>
-        <source>Some admins keep weaker keys; they stay until removed</source>
-        <translation>לחלק מהמנהלים יש מפתחות חלשים יותר; הם נשארים עד שיוסרו</translation>
     </message>
     <message>
         <source>System</source>

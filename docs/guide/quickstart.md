@@ -127,9 +127,9 @@ Once your first phone and computer are syncing, consider these two additions:
 - **Promote an always-on computer to admin and hub:** If you have a computer that stays on (such
   as a desktop, home server, or Raspberry Pi), open it on **Home** on your main phone and tap
   **Make it an admin**. An admin computer can add and remove devices (`sudo cbb pair` and
-  `sudo cbb remove NAME`) when your phone is not at hand. If the computer lacks a hardware
-  security chip (TPM or Secure Enclave), its keys live in a file and the app warns you before
-  confirming ([Keys and attestation](keys.md#the-three-levels)). You can also make an always-on
+  `sudo cbb remove NAME`) when your phone is not at hand. A computer without a hardware security
+  chip (TPM or Secure Enclave) keeps its keys in a file and cannot be an admin, but it can be a hub
+  ([Keys and attestation](keys.md#admins-and-attestation)). You can also make an always-on
   computer your group's **hub** so your devices keep syncing away from home; see
   [Away from home](away-from-home.md).
 - **Add a second phone:** Tap **+** on your main phone, then tap **Join a group** on the second

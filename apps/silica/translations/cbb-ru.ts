@@ -1721,10 +1721,6 @@
         <translation>Работать как Bluetooth-клавиатура</translation>
     </message>
     <message>
-        <source>Admin keys</source>
-        <translation>Ключи администраторов</translation>
-    </message>
-    <message>
         <source>Advanced settings</source>
         <translation>Дополнительные настройки</translation>
     </message>
@@ -1775,14 +1771,6 @@
     <message>
         <source>Group</source>
         <translation>Группа</translation>
-    </message>
-    <message>
-        <source>Hardware</source>
-        <translation>Аппаратные</translation>
-    </message>
-    <message>
-        <source>Hardware or a file</source>
-        <translation>Аппаратные или в файле</translation>
     </message>
     <message>
         <source>In a file on the phone</source>
@@ -1849,8 +1837,8 @@
         <translation>Вкл.</translation>
     </message>
     <message>
-        <source>Proven hardware only</source>
-        <translation>Только проверенные аппаратные ключи</translation>
+        <source>Only a device whose maker proves that its key is in hardware may be the main device or an admin. Admins already in the group stay.</source>
+        <translation>Главным устройством или администратором может быть только устройство, производитель которого подтверждает, что его ключ аппаратный. Администраторы, которые уже есть в группе, остаются.</translation>
     </message>
     <message>
         <source>Puts the error itself under each error message</source>
@@ -1859,6 +1847,10 @@
     <message>
         <source>Recovery key</source>
         <translation>Ключ восстановления</translation>
+    </message>
+    <message>
+        <source>Require attestation</source>
+        <translation>Требовать аттестацию</translation>
     </message>
     <message>
         <source>Secret lifetime</source>
@@ -1875,10 +1867,6 @@
     <message>
         <source>Show error details</source>
         <translation>Показывать подробности ошибок</translation>
-    </message>
-    <message>
-        <source>Some admins keep weaker keys; they stay until removed</source>
-        <translation>У некоторых администраторов ключи слабее; они остаются, пока их не удалят</translation>
     </message>
     <message>
         <source>System</source>

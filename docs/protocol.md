@@ -1453,9 +1453,9 @@ The rules evaluate any powers and commands; the writers give only one set
 (`records::body::admin_grants`), so every client gives the same, whatever kind of device the
 admin is and whatever keeps its admin key (D-148): the powers `admit`, `manage`, `remove`,
 `remove-admins`, `freeze`, `thaw` and `hub`, and all commands. A device becomes an admin when
-it offered an admin key with its proof and its store is one the group's `key_level` accepts
-(attested, or its word for hardware); a key in a file only when the root says so
-(`cbb admin -allow-file-key`). A light device (role `leaf`) holds no admin key.
+it offered an admin key with its proof and its store is in hardware: attested when the group's
+`key_level` is `proven` (attestation required), else attested or its word for hardware; a key
+in a file never (D-151). A light device (role `leaf`) holds no admin key.
 
 No admin takes the group over: the root changes only by the recovery key ("A change of root").
 
@@ -2060,15 +2060,15 @@ Copies are sealed end to end (section 4), so a hub needs no more trust than the 
 passes them between. A group has two kinds of hub, chosen when a device is made one (D-84):
 
 - A **trusted hub** is the root or an admin, as in the rest of this section. It reads the
-  copies as every reader does, and as an admin it admits devices; the group's key level
-  (section 17) applies to it as to every admin.
+  copies as every reader does, and as an admin it admits devices; its keys are in hardware
+  (section 17) as every admin's.
 - A hub that **only passes copies on** is a computer whose device record has `forward_only`
   (section 10), which the group's root alone signs, naming it in the hubs record too; an
   admin's order for one is refused (D-122). No copy is sealed to it, so it
   reads none; it makes no copies (every member refuses one whose origin has `forward_only`,
   [format](format.md), section 10.4), writes none to a clipboard and takes no `paste` or `action` command.
   It holds no admin key, so it makes no remote invitation (section 12): a device far away
-  joins through a trusted hub, or at home. No key level applies to it, since whoever takes
+  joins through a trusted hub, or at home. Its keys may be in a file, since whoever takes
   its keys can hold copies back and learn what any member in between learns (section 4,
   "What the members in between see"), and nothing more: an always-on board whose keys sit in
   files serves as well as any.
@@ -3300,19 +3300,16 @@ device.
   with a value the reader does not know, counts as `hardware` for a `phone` and as `file`
   for every other role. `cbb status` and the
   apps' device pages show it.
-- **Admins.** By default a device whose keys sit in a file does not become an admin: the
-  root asks the user first, who allows it after a warning that whoever copies the file acts
-  as an admin until another admin removes it (`cbb admin -allow-file-key`, and the warning
-  in the phones' "Make it an admin" dialog). The root then signs the device record with
-  `store` `file`. Moving the hub to such a computer makes it an admin only through that
-  dialog; a hub that only passes copies on is no admin, and no key store keeps a computer from
+- **Admins.** A device whose keys sit in a file never becomes an admin (D-151): the root
+  refuses it, and no app offers "Make it an admin" for it. Records an older root signed with
+  such an admin stay valid until the root takes its rights back. A hub that only passes copies
+  on is no admin, and no key store keeps a computer from
   being one.
 - **The root.** `cbb new` on a computer warns that its root key is a file: the group's CA
   keys are not in the TPM or the Secure Enclave yet (roadmap, D-44). A computer that holds
   the current root's CA key in a file therefore says `file` for its keys, in its hello and
-  `cbb status`, whatever its member key, and `cbb new` signs the level `files` for its
-  group; `key_level` refuses `hardware` and `proven` there. Making a group or an admin with
-  keys in a file asks first too.
+  `cbb status`, whatever its member key, and `key_level` refuses `proven` there. The level
+  `files` that 0.6 signed counts as `hardware` (D-151).
 - **The attestation challenge.** An Android key is made with the attestation challenge
   `SHA-256("cbb attest v1" || field(group tag) || field(member key) || salt)`, where
   `field` is a two-byte big-endian length followed by the bytes, the group tag is its
@@ -3888,5 +3885,5 @@ section lists what an implementation must not get wrong, by section.
 - **Updates** (section 16) are taken only under the pinned root keys and never to an older
   version than the device has seen, so neither a server nor the network can hold a device
   back or give it another build.
-- **Keys in files** (section 17) can be copied by whoever reads the disk; such a device
-  becomes an admin or turns sync away from home on only after the user's consent.
+- **Keys in files** (section 17) can be copied by whoever reads the disk; such a device is
+  never an admin (D-151) and turns sync away from home on only after the user's consent.

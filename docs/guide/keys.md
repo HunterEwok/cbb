@@ -2,7 +2,7 @@
 # Keys and attestation
 
 For anyone who wants to understand where each device stores its cryptographic keys, how devices
-prove that their keys live in security hardware, and which **key level** to choose for their
+prove that their keys live in security hardware, and when to **require attestation** for their
 group. For the full wire specification, see [Protocol](../protocol.md), section 17, and
 [Cryptography](../cryptography.md).
 
@@ -73,47 +73,44 @@ generated inside the chip and cannot leave it.
   external server and records the computer as **proven**. Firmware TPMs (common on Intel and AMD
   CPUs) often omit an on-chip EK certificate and therefore remain **hardware**.
 
-## The three levels
+## Admins and attestation
 
-Your group's **key level** sets the minimum key storage tier required for a device to act as the
-**main device**, an **admin**, or a **hub that reads copies**.
+Every device keeps its keys in the best store it has, and they stay there: a key made in hardware
+never moves to a file, and a key in a file never moves into hardware. Only a key in hardware
+(`hardware` or `proven`) is ever an **admin**'s or a **hub that reads copies**: a device whose keys
+live in a file can be a member or a **hub that only passes copies on**, but never an admin. A
+**rootless member** can never be the main device, an admin, or a hub.
 
-A **hub that only passes copies on** needs no key level because every copy is sealed end to end
+A hub that only passes copies on needs no key in hardware because every copy is sealed end to end
 past it: an attacker who copies its keys can delay traffic and observe metadata (see
 [Privacy: what the devices in between see](privacy.md#what-the-devices-in-between-see)), but
-cannot read or forge copies. A **rootless member** can never be the main device, an admin, or a
-hub at any key level.
+cannot read or forge copies.
 
-1. **Proven hardware only (`proven`):** Only devices whose keys are proven by hardware attestation
-   (`proven`) can be the main device, an admin, or a hub that reads copies. On Android, strict
-   verification requires chains issued through Google's Remote Key Provisioning (RKP). A main
-   device whose own key is not `proven` cannot set the group to this level.
-2. **Keys in hardware (`hardware`, default and recommended):** Any device whose keys live in
-   security hardware (`hardware` or `proven`) can be the main device, an admin, or a hub that
-   reads copies. Offline proofs (Android Key Attestation and TPMs with on-chip EK certificates)
-   are still verified and displayed, and no device information leaves your home network beyond
-   fetching the shared revocation list from `cbb.tools`.
-3. **Keys in files too (`files`):** Also allows devices whose keys live in files (`file`) to be
-   the main device, an admin, or a hub that reads copies, after an explicit warning each time
-   (`cbb admin -allow-file-key` in a terminal, or the warning dialog in the apps). A group created
-   on a computer without a TPM or Secure Enclave starts at `files`.
+A group made on a computer without a TPM or Secure Enclave keeps its main device's key in a file:
+`cbb new` warns about it, and the computer needs the same care as the file itself.
 
-### View or change the key level
+### Require attestation
 
-Only the group's **main device** can change the key level:
+One group setting goes further: **Require attestation** (`proven`). With it on, only devices whose
+keys are proven by hardware attestation (`proven`) can be the main device or an admin. On Android,
+strict verification requires chains issued through Google's Remote Key Provisioning (RKP). A main
+device whose own key is not `proven` cannot turn it on. With it off (the default), offline proofs
+(Android Key Attestation and TPMs with on-chip EK certificates) are still verified and displayed,
+and no device information leaves your home network beyond fetching the shared revocation list from
+`cbb.tools`.
 
-- **In the phone or desktop app:** Open **Settings**, turn on **Advanced settings**, and go to
-  **Group > Admin keys**.
-- **In a terminal on a main computer:** Run `cbb keys` to view the current level, or set it with:
+Only the group's **main device** changes it:
+
+- **In the phone or desktop app:** Open **Settings**, turn on **Advanced settings**, and turn on
+  **Group > Require attestation**.
+- **In a terminal on a main computer:** Run `cbb keys` to see it, or set it with:
 
   ```sh
   sudo cbb keys proven
   sudo cbb keys hardware
-  sudo cbb keys files
   ```
 
-Admins and hubs already in the group with weaker keys stay active until you remove them, and
-Connect Beyond Borders warns you which devices fall below the new level.
+Admins already in the group stay until you take their rights back or remove them.
 
 ## If a device is lost
 

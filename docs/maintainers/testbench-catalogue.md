@@ -116,7 +116,7 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 
 | ID | Case | How | Needs |
 |---|---|---|---|
-| G20 | `cbb admin NAME` on the root: refused for a file key without `-allow-file-key`, allowed for a TPM key; the target must be connected; refused for a container, and for cbb without its helper (keys in files) without `-allow-file-key` [L5] | real, fleet | |
+| G20 | `cbb admin NAME` on the root: refused for a file key (D-151), allowed for a TPM key; the target must be connected; refused for a container and for cbb without its helper (keys in files) [L5] | real, fleet | |
 | G21 | An admin computer admits, renews, removes ordinary devices; it cannot make admins or remove the root or another admin [L5] | real, fleet | |
 | G22 | `cbb freeze` from any admin; a frozen admin's records, commands, pastes and connections refused everywhere; `cbb unfreeze` on the root; a mutual freeze keeps both frozen; a frozen admin cannot take over; the root and admin phones cannot be frozen | fleet | |
 | G23 | Remove by name and by device ID: a member, an admin (the devices it admitted stay), a phone (both keys), a watch; the removed device's connections close at once and every member, with and without its helper, and the hub refuse it [L3, L7] | real, fleet | |
@@ -129,7 +129,7 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 | G31 | Records converge in any order: 200 records delivered to 10 members in random orders give one devices list | fleet | |
 | G32 | Record limits: 4096 records, 1024 per signer; an admin that floods records cannot push out the root's removal | fleet | |
 | G33 | Admins at once: two remove one device; two rename one device; one admits while another removes; two freeze each other; every member ends with the same list | fleet | |
-| G34 | Key levels for admins: a file key refused at level 2 (the default), allowed at level 3 after the warning, only proven keys at level 1 | fleet | |
+| G34 | Admins by key store: a computer whose key is in a file is refused as an admin and stays a possible hub; with attestation required, only proven keys | fleet | |
 | G35 | A device whose hello names another system than its record gets a new record from an admin | fleet | |
 | G36 | A computer of a phone's group becomes an admin: the root phone's "Make it an admin" certifies the key its hello offers, after the warning; the computer then admits and removes with `cbb pair` and `cbb remove` | ui, fleet | |
 
@@ -162,9 +162,9 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 | K6 | Clock behind (a board booting in 1970): certificates still accepted; clock ahead by 1 h, 3 h and a year: within the margin it works, beyond it a clear message; `cbb status` shows a skew over 5 s [F8] | fleet, time | |
 | K7 | The 12 h renewal timer renews certificates of connections that stay up | time | |
 | K8 | Keys at rest: TPM keys on Linux (member, admin, the sealed WireGuard key) and Windows; the Mac's signing key through the agent; phones' keys in hardware; the identity file readable only by the service [S16] | real, helper | |
-| K9 | Key levels 1, 2 and 3: who may be root, admin and hub at each; `cbb status` and the devices lists show `file`, `hardware` or `proven (kind)` | fleet, real | |
+| K9 | `cbb status` and the devices lists show `file`, `hardware` or `proven (kind)`; who may be root, admin and hub with and without attestation required | fleet, real | |
 | K10 | Evidence: a phone's attestation (Android TEE and StrongBox, App Attest), TPM EK chains checked offline, the Intel and AMD fetch only at level 1; a bad chain refused; the revocation list marks a revoked chain `hardware` with the reason | fleet, ui | |
-| K11 | Old groups whose root or admins hold file keys are warned and offered a move to a proven root | fleet | |
+| K11 | A root with a file key is warned at `cbb new`; a computer with a file key is never made an admin (D-151); old groups are offered a move to a proven root | fleet | |
 | K13 | The TPM evidence flow: AK made under the EK, credential activation, the result shown by `cbb status`; Windows through the platform crypto provider | real, helper | |
 | K14 | Chains through an admin CA: a device certified by an admin presents the admin CA in TLS; every member, with and without its helper, and both kits accept it, and still accept it once that admin is removed, since the removal keeps the devices it admitted | fleet | |
 
@@ -324,7 +324,7 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 | W1 | `cbb global on` with its warnings (consent for keys in files); `off` keeps the keys and the hubs' offers but goes through no hub, and asks first on a device that reaches the hub only through the tunnel; `-yes` [P11, P22] | real | |
 | W2 | The system's limit: the systemd drop-in, the Windows rule `cbb-home-only`, the program's own limit on macOS; `cbb global allow` after the hub's addresses change; `cbb global` and `cbb status` say when the limit lags | real | |
 | W3 | Fail closed: the service reaches only the home network and the group's servers; with the tunnel broken nothing goes elsewhere [S9] | real, fleet | |
-| W4 | `cbb global hub` with addresses, `-port`, `-firewall ask/yes/no` (closing the port when stopped), AmneziaWG and VLESS by default and `-no-obfuscate`, `-no-vless`, `-forwarder -forwarder-key`; hostnames resolved once; the router as hub through its init script | real, fleet | |
+| W4 | `cbb global hub` with addresses, `-port`, `-firewall ask/yes/no` (closing the port when stopped), plain WireGuard by default, `-obfuscate`, `-vless`, `-no-obfuscate`, `-no-vless` (a hub set again keeps them), `-forwarder -forwarder-key`; hostnames resolved once; the router as hub through its init script | real, fleet | |
 | W5 | `cbb global` and the apps say where it stands: waiting for the hub's offer, at home, connecting, connected through the tunnel, and what went wrong | real, ui | |
 
 ### 10.2 Hubs

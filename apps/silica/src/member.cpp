@@ -60,7 +60,6 @@ QString levelName(cbb_api_v1_KeyLevel level)
 {
     switch (level) {
     case cbb_api_v1_KeyLevel_KEY_PROVEN: return QStringLiteral("proven");
-    case cbb_api_v1_KeyLevel_KEY_FILES: return QStringLiteral("files");
     default: break;
     }
     return QStringLiteral("hardware");

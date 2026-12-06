@@ -1721,10 +1721,6 @@
         <translation>Actuar como teclado Bluetooth</translation>
     </message>
     <message>
-        <source>Admin keys</source>
-        <translation>Claves de administrador</translation>
-    </message>
-    <message>
         <source>Advanced settings</source>
         <translation>Ajustes avanzados</translation>
     </message>
@@ -1775,14 +1771,6 @@
     <message>
         <source>Group</source>
         <translation>Grupo</translation>
-    </message>
-    <message>
-        <source>Hardware</source>
-        <translation>Hardware</translation>
-    </message>
-    <message>
-        <source>Hardware or a file</source>
-        <translation>Hardware o un archivo</translation>
     </message>
     <message>
         <source>In a file on the phone</source>
@@ -1849,8 +1837,8 @@
         <translation>Activado</translation>
     </message>
     <message>
-        <source>Proven hardware only</source>
-        <translation>Solo hardware verificado</translation>
+        <source>Only a device whose maker proves that its key is in hardware may be the main device or an admin. Admins already in the group stay.</source>
+        <translation>Solo un dispositivo cuyo fabricante demuestre que su clave está en hardware puede ser el dispositivo principal o un administrador. Los administradores que ya están en el grupo se quedan.</translation>
     </message>
     <message>
         <source>Puts the error itself under each error message</source>
@@ -1859,6 +1847,10 @@
     <message>
         <source>Recovery key</source>
         <translation>Clave de recuperación</translation>
+    </message>
+    <message>
+        <source>Require attestation</source>
+        <translation>Exigir atestación</translation>
     </message>
     <message>
         <source>Secret lifetime</source>
@@ -1875,10 +1867,6 @@
     <message>
         <source>Show error details</source>
         <translation>Mostrar detalles de los errores</translation>
-    </message>
-    <message>
-        <source>Some admins keep weaker keys; they stay until removed</source>
-        <translation>Algunos administradores guardan claves más débiles; siguen hasta que se eliminen</translation>
     </message>
     <message>
         <source>System</source>

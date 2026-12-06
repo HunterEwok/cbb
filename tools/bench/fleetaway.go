@@ -255,7 +255,7 @@ func (a *awayGroup) hubCmd(pub, key string, more ...string) string {
 }
 
 // hubCmdWith is hubCmd with exactly the flags more: without any, a hub as
-// cbb sets it by default, with AmneziaWG and VLESS.
+// cbb sets it by default, with plain WireGuard, or with what it had.
 func (a *awayGroup) hubCmdWith(pub, key string, more ...string) string {
 	return strings.Join(append([]string{"cbb global hub -firewall no -forwarder", fwdPublic + ":8764", "-forwarder-key", key}, append(more, pub+":8764")...), " ")
 }
@@ -613,7 +613,7 @@ func hubMoves(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		if adminID, err = deviceOf(ctx, admin); err != nil {
 			return err
 		}
-		if err := succeeds(ctx, root, "cbb admin -allow-file-key "+admin.Name, "", "is an admin now"); err != nil {
+		if err := succeeds(ctx, root, "cbb admin "+admin.Name, "", "is an admin now"); err != nil {
 			return err
 		}
 		if err := listsAs(ctx, []*Device{admin}, admin.Name, "admin", false, timeout); err != nil {

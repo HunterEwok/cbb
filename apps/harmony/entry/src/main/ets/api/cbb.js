@@ -11985,14 +11985,11 @@ return GroupKeyLevel;
 v1.GroupKeyLevelResult = (function() {
 
 function GroupKeyLevelResult(properties) {
-this.below = [];
 if (properties)
 for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
 if (properties[keys[i]] != null && keys[i] !== "__proto__")
 this[keys[i]] = properties[keys[i]];
 }
-
-GroupKeyLevelResult.prototype.below = $util.emptyArray;
 
 GroupKeyLevelResult.create = function create(properties) {
 return new GroupKeyLevelResult(properties);
@@ -12005,9 +12002,6 @@ if (q === undefined)
 q = 0;
 if (q > $util.recursionLimit)
 throw Error("max depth exceeded");
-if (message.below != null && message.below.length)
-for (let i = 0; i < message.below.length; ++i)
-$root.cbb.api.v1.DeviceRef.encode(message.below[i], writer.uint32(10).fork(), q + 1).ldelim();
 return writer;
 };
 
@@ -12034,12 +12028,6 @@ let tag = reader.uint32();
 if (tag === error)
 break;
 switch (tag >>> 3) {
-case 1: {
-if (!(message.below && message.below.length))
-message.below = [];
-message.below.push($root.cbb.api.v1.DeviceRef.decode(reader, reader.uint32(), undefined, long + 1));
-break;
-}
 default:
 reader.skipType(tag & 7, long);
 break;
@@ -12927,7 +12915,6 @@ this[keys[i]] = properties[keys[i]];
 }
 
 AdminsMake.prototype.device = $util.newBuffer([]);
-AdminsMake.prototype.allowFileKey = false;
 
 AdminsMake.create = function create(properties) {
 return new AdminsMake(properties);
@@ -12942,8 +12929,6 @@ if (q > $util.recursionLimit)
 throw Error("max depth exceeded");
 if (message.device != null && Object.hasOwnProperty.call(message, "device"))
 writer.uint32(10).bytes(message.device);
-if (message.allowFileKey != null && Object.hasOwnProperty.call(message, "allowFileKey"))
-writer.uint32(16).bool(message.allowFileKey);
 return writer;
 };
 
@@ -12972,10 +12957,6 @@ break;
 switch (tag >>> 3) {
 case 1: {
 message.device = reader.bytes();
-break;
-}
-case 2: {
-message.allowFileKey = reader.bool();
 break;
 }
 default:

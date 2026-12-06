@@ -204,23 +204,19 @@ struct SettingsView: View {
         return URL(string: "https://cbb.tools/\(site.contains(app) ? app : "en")/privacy.html")!
     }
 
-    /// Which keys may be the group's admins and hubs, on the root phone
-    /// (docs/guide/keys.md, "The three levels").
+    /// Whether the group requires attestation of its main device's and
+    /// admins' keys, on the root phone (docs/guide/keys.md; D-151).
     private func keyLevelSection(_ level: String) -> some View {
         Section {
-            Picker(selection: Binding(get: { level }, set: { new in Task { await model.setKeyLevel(new) } })) {
-                Text("Proven hardware only").tag(Records.proven)
-                Text("Keys in hardware").tag(Records.hardware)
-                Text("Keys in files too").tag(Records.levelFiles)
-            } label: {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Admin keys")
-                    Text("Main device, admins, hubs").font(.caption).foregroundStyle(palette.textDim)
-                }
+            Toggle(isOn: Binding(get: { level == Records.proven }, set: { on in
+                Task { await model.setKeyLevel(on ? Records.proven : Records.hardware) }
+            })) {
+                Text("Require attestation")
             }
-            TipView(SettingTip.securityLevel)
         } header: {
             Text("Group")
+        } footer: {
+            Text("Only a device whose maker proves that its key is in hardware may be the main device or an admin. Admins already in the group stay.")
         }
         .listRowBackground(palette.surface)
     }
@@ -686,8 +682,6 @@ struct SettingTip: Tip {
         message: Text("For a group without a hub: the devices meet at a relay. It cannot read the clipboard, but it sees which devices are online and talk to each other."))
     static let copyLifetime = SettingTip(id: "copyLifetime", title: Text("Copy lifetime"),
         message: Text("How long the latest copy shows as received, for the whole group. A secret also leaves the clipboard when its time is up."))
-    static let securityLevel = SettingTip(id: "securityLevel", title: Text("Admin keys"),
-        message: Text("Which devices may be admins and hubs. Keys in hardware never leave the device; a key in a file can be copied."))
 }
 
 /// "Why it does not sync" (docs/apps.md): the core's reasons for this

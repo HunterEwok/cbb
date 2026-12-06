@@ -28,7 +28,7 @@ Pick a computer that is on regularly (Linux, macOS, Windows, or FreeBSD) and
 
 **Result:** This computer becomes the group's main device. On a Mac with Apple silicon or a T2
 chip, or a Linux or Windows PC with a TPM 2.0, its keys live in security hardware; otherwise they
-live in protected files (`cbb keys` starts at `files`; see [Keys and attestation](keys.md)).
+live in protected files, which `cbb new` warns about (see [Keys and attestation](keys.md)).
 Nothing keeps a copy of the recovery sheet—it is the only way to move the group if this computer
 is lost.
 
@@ -65,21 +65,12 @@ the main device.
 
 1. Find the computer's name or device ID with `cbb status`.
 2. On the main device, promote the computer:
-   - **Computer with a TPM 2.0 or Secure Enclave:**
+   ```sh
+   sudo cbb admin NAME
+   ```
 
-     ```sh
-     sudo cbb admin NAME
-     ```
-
-   - **Computer whose keys live in files** (requires key level `files`, set with `sudo cbb keys
-     files`):
-
-     ```sh
-     sudo cbb admin -allow-file-key NAME
-     ```
-
-     Anyone who copies a file-key admin's key files can act as an admin until another admin
-     removes that computer, so promote only computers you keep physically secure and disk-encrypted.
+   Only a computer whose keys live in a TPM 2.0 or Secure Enclave can be an admin; one whose keys
+   live in files can still be a hub ([Keys and attestation](keys.md#admins-and-attestation)).
 
 **Result:** `cbb status` lists the second computer as an admin, and it can run `sudo cbb pair` and
 `sudo cbb remove NAME` for ordinary members.

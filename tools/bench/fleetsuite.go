@@ -277,9 +277,10 @@ func roles(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		return
 	}
 	root, admin, m1, m2, m3 := g.members[0], g.members[1], g.members[2], g.members[3], g.members[4]
-	fails(ctx, r, "fleet/G34-file-key-refused", root, errorCase{cmd: "cbb admin " + admin.Name, want: []string{"-allow-file-key"}})
+	// The containers keep their keys in files, which only the test hook
+	// lets be an admin's (fleet.go); fleet/K11 checks the refusal (D-151).
 	r.Case(p+"admin", func() error {
-		if err := succeeds(ctx, root, "cbb admin -allow-file-key "+admin.Name, "", "is an admin now"); err != nil {
+		if err := succeeds(ctx, root, "cbb admin "+admin.Name, "", "is an admin now"); err != nil {
 			return err
 		}
 		return listsAs(ctx, g.members, admin.Name, "admin", false, timeout)
@@ -294,7 +295,7 @@ func roles(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		}
 		return nil
 	})
-	fails(ctx, r, p+"G21-admin-makes-no-admin", admin, errorCase{cmd: "cbb admin -allow-file-key " + m1.Name, want: []string{"only the group's root"}})
+	fails(ctx, r, p+"G21-admin-makes-no-admin", admin, errorCase{cmd: "cbb admin " + m1.Name, want: []string{"only the group's root"}})
 	fails(ctx, r, p+"G21-admin-keeps-root", admin, errorCase{cmd: "cbb remove " + root.Name, want: []string{"holds the group's root", "cbb recovery"}})
 	fails(ctx, r, p+"G21-member-removes-none", m1, errorCase{cmd: "cbb remove " + m2.Name, want: []string{"admin"}})
 	fails(ctx, r, p+"M5-member-sets-no-mode", m1, errorCase{cmd: "cbb sync -on " + m2.Name + " off", want: []string{"only an admin"}})
@@ -391,7 +392,7 @@ func recovery(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	}
 	root, admin, m := g.members[0], g.members[1], g.members[2]
 	if r.Do(p+"admin", func() error {
-		return succeeds(ctx, root, "cbb admin -allow-file-key "+admin.Name, "", "is an admin now")
+		return succeeds(ctx, root, "cbb admin "+admin.Name, "", "is an admin now")
 	}) != nil {
 		return
 	}
@@ -415,7 +416,7 @@ func recovery(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		return err
 	})
 	r.Case(p+"new-root-makes-admin", func() error {
-		if err := succeeds(ctx, admin, "cbb admin -allow-file-key "+m.Name, "", "is an admin now"); err != nil {
+		if err := succeeds(ctx, admin, "cbb admin "+m.Name, "", "is an admin now"); err != nil {
 			return err
 		}
 		return listsAs(ctx, []*Device{admin, m}, m.Name, "admin", false, timeout)

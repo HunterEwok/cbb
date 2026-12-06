@@ -125,7 +125,7 @@ pub const STORE_HARDWARE: u64 = 2;
 pub const STORE_ROOTLESS: u64 = 3;
 pub const STORE_PROVEN: u64 = 4;
 
-/// Key levels of `settings`.
+/// Key levels of `settings`; LEVEL_FILES is only read, as hardware (D-151).
 pub const LEVEL_PROVEN: u64 = 1;
 pub const LEVEL_HARDWARE: u64 = 2;
 pub const LEVEL_FILES: u64 = 3;
@@ -1019,8 +1019,15 @@ fn encode_settings<'a>(m: &mut Vec<(u16, Value<'a>)>, s: &'a Settings) {
 }
 
 impl Settings {
+    /// The group's key level: proven when it requires attestation, else
+    /// hardware. The level files that 0.6 wrote counts as hardware: a key
+    /// in a file is never an admin's (D-151).
     pub fn level(&self) -> u64 {
-        if self.key_level == 0 { LEVEL_HARDWARE } else { self.key_level }
+        if self.key_level == LEVEL_PROVEN { LEVEL_PROVEN } else { LEVEL_HARDWARE }
+    }
+    /// Whether the group requires attestation of its root and admins.
+    pub fn proven(&self) -> bool {
+        self.key_level == LEVEL_PROVEN
     }
     pub fn rules(&self) -> u64 {
         if self.min_rules == 0 { 1 } else { self.min_rules }

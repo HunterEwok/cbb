@@ -264,12 +264,10 @@ func (d *Desk) CreateGroup() {
 
 // Rename, Remove, MakeAdmin, Freeze, Unfreeze, MakeHub, StopHub, SetAway and SetSync change the group:
 // cbb does them as the administrator (admin_*.go), after the system asks.
-// MakeAdmin's dialog warns that the computer's key is a file, which
-// -allow-file-key consents to.
 func (d *Desk) Rename(id, name string) { d.admin([]string{"rename", id, name}, false, "Renamed.") }
 func (d *Desk) Remove(id string)       { d.admin([]string{"remove", id}, false, "Removed from the group.") }
 func (d *Desk) MakeAdmin(id string) {
-	d.admin([]string{"admin", "-allow-file-key", id}, false, "It is an admin now.")
+	d.admin([]string{"admin", id}, false, "It is an admin now.")
 }
 
 // Leave takes this computer out of its group (cbb leave, D-83): its keys
@@ -298,8 +296,8 @@ func (d *Desk) SetTTL(copyMS, secretMS int64) {
 	d.admin([]string{"ttl", value(copyMS), value(secretMS)}, false, "Saved. Every device of the group follows it.")
 }
 
-// SetKeyLevel sets which keys may be the group's admins and hubs (cbb
-// keys), on the root: proven, hardware or files.
+// SetKeyLevel requires attestation of the main device's and admins' keys
+// (proven) or not (hardware), on the root (cbb keys; D-151).
 func (d *Desk) SetKeyLevel(level string) {
 	d.admin([]string{"keys", level}, false, "Saved. Every device of the group follows it.")
 }

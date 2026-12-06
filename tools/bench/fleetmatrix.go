@@ -24,7 +24,7 @@ func joinMatrix(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 	}
 	root, admin, witness := g.members[0], g.members[1], g.members[2]
 	if r.Do(p+"admin", func() error {
-		return succeeds(ctx, root, "cbb admin -allow-file-key "+admin.Name, "", "is an admin now")
+		return succeeds(ctx, root, "cbb admin "+admin.Name, "", "is an admin now")
 	}) != nil {
 		return
 	}

@@ -25,8 +25,8 @@ syncing directly.
 Choose which kind of hub you want:
 
 - **A hub that reads copies:** Your group's **main device** (if it is a computer) or an **admin**
-  computer. Devices seal copies to it like to any other reading device, and your group's
-  [key level](keys.md#the-three-levels) applies to its keys.
+  computer. Devices seal copies to it like to any other reading device, so its keys must be in
+  hardware, as every admin's ([Keys and attestation](keys.md#admins-and-attestation)).
 - **A hub that only passes copies on:** Any ordinary computer or small board in your group.
   Devices seal copies end to end past it, so it reads no copies, makes no copies of its own, takes
   no remote pastes or quick actions, and needs no hardware security chip. Only the group's main
@@ -180,9 +180,9 @@ addresses first and fall back to the forwarder if direct connections fail.
 
 ## 6. Networks that block VPNs
 
-Hotels, offices, mobile operators, and some countries block WireGuard. By default, a hub disguises
-its tunnel with **AmneziaWG** and (when using a forwarder that supports it) **VLESS** over HTTPS.
-To configure or adjust tunnel disguising, see [Networks that block VPNs](blocked-networks.md).
+Hotels, offices, mobile operators, and some countries block WireGuard. A hub speaks plain WireGuard
+until you turn on **AmneziaWG** and (with a forwarder that supports it) **VLESS** over HTTPS. To
+turn them on, see [Networks that block VPNs](blocked-networks.md).
 
 ## A computer that is not at home: an invitation
 

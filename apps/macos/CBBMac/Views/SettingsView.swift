@@ -34,7 +34,6 @@ struct SettingsView: View {
     @State private var language = AppLanguage.chosen
     @State private var versionClicks = 0
     @State private var recovering = false
-    @State private var askingFiles = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -53,12 +52,6 @@ struct SettingsView: View {
         .frame(maxHeight: maxHeight > 0 ? max(maxHeight - 48, 320) : .infinity)
         .fixedSize(horizontal: false, vertical: true)
         .sheet(isPresented: $recovering) { RecoverySheet().environmentObject(model).modifier(Themed()) }
-        .alert(Text("Admin keys"), isPresented: $askingFiles) {
-            Button { Task { await model.setKeyLevel(.keyFiles) } } label: { Text("Keys in files too") }
-            Button(role: .cancel) {} label: { Text("Cancel") }
-        } message: {
-            Text("Which devices may be the group's admins and hubs. Keys in hardware never leave the device; whoever gets a key in a file can copy it. Admins already in the group stay until you remove them.")
-        }
     }
 
     /// The choices of a lifetime, as on the phones (D-129).
@@ -87,15 +80,17 @@ struct SettingsView: View {
                 ForEach(Self.choices(Self.secretTTLChoices, secret), id: \.self) { ms in Text(verbatim: Self.lifetime(ms)).tag(ms) }
             } label: { Text("Secret lifetime") }
             if model.isRoot {
-                Picker(selection: Binding(get: { model.status?.keyLevel ?? .keyHardware }, set: { new in
-                    if new == .keyFiles { askingFiles = true } else { Task { await model.setKeyLevel(new) } }
-                })) {
-                    Text("Proven hardware only").tag(Cbb_Api_V1_KeyLevel.keyProven)
-                    Text("Keys in hardware").tag(Cbb_Api_V1_KeyLevel.keyHardware)
-                    Text("Keys in files too").tag(Cbb_Api_V1_KeyLevel.keyFiles)
-                } label: { Text("Admin keys") }
+                // D-151: an admin's key is always in hardware; the root may
+                // require its maker's proof of it too.
+                Toggle(isOn: Binding(get: { model.status?.keyLevel == .keyProven }, set: { on in
+                    Task { await model.setKeyLevel(on ? .keyProven : .keyHardware) }
+                })) { Text("Require attestation") }
             }
-        } header: { Text("Group") }
+        } header: { Text("Group") } footer: {
+            if model.isRoot {
+                Text("Only a device whose maker proves that its key is in hardware may be the main device or an admin. Admins already in the group stay.")
+            }
+        }
         .disabled(model.busy)
     }
 

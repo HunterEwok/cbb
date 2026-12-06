@@ -158,6 +158,12 @@ All notable changes to cbb are documented in this file. The format follows
   off too, and turning **Everywhere** off (`cbb global off`) keeps the keys and the hubs' offers:
   the device reaches its hub at once when it is turned on, even a computer made a hub meanwhile;
   it only goes through no hub while off (D-150).
+- The group no longer picks a level for its admins' keys: every device keeps its keys in the best
+  store it has, a device whose keys are in a file is never made an admin (it can still be a hub),
+  and one switch remains, **Require attestation** in the apps (`cbb keys proven|hardware`).
+  `cbb admin -allow-file-key`, `cbb keys files`, **Admin keys** and the warning about admins below
+  the level are gone, and a group made on a computer without a TPM or Secure Enclave no longer
+  starts at `files`; a record that says `files` reads as hardware (D-151).
 - Turning **Everywhere** (`cbb global off`) off keeps the tunnel keys and the hubs' offers: the
   device goes on learning its hubs at home and reaches them at once when it is turned on again,
   even a computer made a hub meanwhile; it only goes through no hub while off (D-150).

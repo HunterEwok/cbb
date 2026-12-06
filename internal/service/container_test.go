@@ -92,7 +92,7 @@ func TestRootlessHoldsNoKeys(t *testing.T) {
 		}
 		return false
 	})
-	if _, err := pi.do(t, control.Header{Op: control.OpMakeAdmin, Device: "box", AllowFileKey: true}, ""); err == nil || !strings.Contains(err.Error(), "without root") {
+	if _, err := pi.do(t, control.Header{Op: control.OpMakeAdmin, Device: "box"}, ""); err == nil || !strings.Contains(err.Error(), "without root") {
 		t.Fatalf("making the rootless install an admin: %v", err)
 	}
 	if _, err := box.do(t, control.Header{Op: control.OpAway, Name: "on", Consent: true}, ""); err != nil {

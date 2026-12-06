@@ -1198,10 +1198,10 @@ class AppModel(private val app: Context) {
         update()
     }
 
-    /** Makes a computer an admin, after the dialog that warns when its keys sit in a file. */
+    /** Makes a device an admin; never one whose key is in a file (D-151). */
     suspend fun makeAdmin(id: String) {
         message = try {
-            group.makeAdmin(id, allowFileKey = true)
+            group.makeAdmin(id)
             Note(R.string.made_admin)
         } catch (e: CancellationException) {
             throw e
@@ -1382,7 +1382,7 @@ class AppModel(private val app: Context) {
                 else -> R.string.error_generic
             }
             is LiveGroup.FileKey -> R.string.error_file_key
-            is LiveGroup.BelowKeyLevel -> R.string.error_below_key_level
+            is LiveGroup.BelowKeyLevel -> R.string.key_level_own_key
             is LiveGroup.Rootless -> R.string.error_rootless
             is LiveGroup.Before06 -> R.string.before06_body
             is Keys.NoScreenLock -> R.string.error_no_screen_lock

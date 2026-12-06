@@ -1366,24 +1366,19 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     /**
      * Makes a phone or a computer an admin (docs/protocol.md, section 10,
      * "Admins"): the root key certifies the admin key the device offers. A
-     * computer whose keys sit in a file becomes one only with allowFileKey,
-     * after the user read the warning; else FileKey. A rootless install
-     * never (Rootless).
+     * key in a file is never an admin's (FileKey; D-151), nor a rootless
+     * install's (Rootless).
      */
-    suspend fun makeAdmin(id: String, allowFileKey: Boolean = false) {
+    suspend fun makeAdmin(id: String) {
         if (!isRoot) throw Failure(Failure.Kind.NOT_ADMIN)
         val d = withContext(Dispatchers.IO) { runCatching { call(Request(devices_list = DevicesList(offline = true))).devices_list?.devices }.getOrNull() }
             ?.firstOrNull { it.id.hex() == id }
         val phone = d?.kind == DeviceKind.PHONE
         if (!phone && d?.rootless == true) throw Rootless()
-        val inFile = !phone && d?.key == KeyLevel.KEY_FILES
-        if (inFile && !allowFileKey) throw FileKey()
+        if (d?.key == KeyLevel.KEY_FILES) throw FileKey()
         val prompts = Prompts()
         admin(R.string.reason_make_admin, prompts) {
-            // The user's consent to a key in a file, after the dialog's
-            // warning, lets the group take keys in files too.
-            if (inFile && snapshot?.key_level != KeyLevel.KEY_FILES) call(Request(group_key_level = GroupKeyLevel(level = KeyLevel.KEY_FILES)))
-            call(Request(admins_make = AdminsMake(device = id.decodeHex(), allow_file_key = allowFileKey)))
+            call(Request(admins_make = AdminsMake(device = id.decodeHex())))
         }
         refresh()
     }
@@ -1407,7 +1402,6 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     val keyLevel: String?
         get() = if (!isRoot) null else when (snapshot?.key_level) {
             KeyLevel.KEY_PROVEN -> KitRecords.PROVEN
-            KeyLevel.KEY_FILES -> KitRecords.LEVEL_FILES
             else -> KitRecords.HARDWARE
         }
 
@@ -1429,19 +1423,15 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     }
 
     /**
-     * Sets the group's key level (docs/guide/keys.md, "The three levels"): a
-     * settings record, signed with the root key.
+     * Requires attestation of the root's and admins' keys, or not
+     * (docs/guide/keys.md; D-151): a settings record, signed with the root key.
      */
     suspend fun setKeyLevel(level: String) {
         if (!isRoot) throw Failure(Failure.Kind.ONLY_ROOT)
         // The engine refuses it too; asked here first, the screen says why
         // before the fingerprint. A phone's keys are in its hardware.
-        if (!KitRecords.levelAllows(level, KitRecords.HARDWARE, true)) throw BelowKeyLevel()
-        val l = when (level) {
-            KitRecords.PROVEN -> KeyLevel.KEY_PROVEN
-            KitRecords.LEVEL_FILES -> KeyLevel.KEY_FILES
-            else -> KeyLevel.KEY_HARDWARE
-        }
+        if (!KitRecords.levelAllows(level, KitRecords.HARDWARE)) throw BelowKeyLevel()
+        val l = if (level == KitRecords.PROVEN) KeyLevel.KEY_PROVEN else KeyLevel.KEY_HARDWARE
         admin(R.string.reason_key_level) { call(Request(group_key_level = GroupKeyLevel(level = l))) }
         refresh()
     }

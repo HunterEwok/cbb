@@ -212,8 +212,8 @@ Bluetooth keyboard.
   reads in the same folder, or when `cbb`'s records stop taking its command, when `cbb`
   sends `peripheral-stop` (`TestAlonePeripherals`).
 - **Attestation.** `attest-android`, `attest-tpm`, `tpm-evidence`, `tpm-activate` and
-  `attest-status` check an Android key attestation and a TPM's evidence for the key levels
-  ([keys](guide/keys.md#the-three-levels); `internal/attest`).
+  `attest-status` check an Android key attestation and a TPM's evidence, which a group that
+  requires attestation asks of its admins ([keys](guide/keys.md#require-attestation); `internal/attest`).
 - **The way over VLESS.** `cbb` makes it itself, over XHTTP (`member/src/vless.rs`); the
   helper has no part in it (D-91).
 - **The agent.** `cbb agent`, which the user's session starts, links that session's clipboard
@@ -950,7 +950,7 @@ prompt, and the service checks that confirmation itself, never what the caller s
   30 seconds, on computers and phones alike. None of them lets a device in, sends copies anywhere new or lets anything type
   on this computer.
 - **What cannot be undone, changes who holds the group, or lets another device in for good**
-  (making a group, leaving it, recovering its root, making a device an admin, the key level;
+  (making a group, leaving it, recovering its root, making a device an admin, whether the group requires attestation;
   admitting a device, by its code or
   an invitation, joining a group, a hub and sync away from home; taking remote pastes, and
   pairing a Bluetooth keyboard or a TV's remote): a confirmation each time.
@@ -1908,9 +1908,8 @@ section 10, "Removals and freezes keep what the author saw".
 always on) is often the admin a person relies on most, and splitting admins by what protects
 their keys leaves such a group with no device that can undo a stolen admin. The person who
 makes a device an admin accepts the risk that whoever holds it acts as an admin, other admins'
-removal included. A key in a file is the easiest to steal: the root makes such a device an
-admin only when told so (`cbb admin -allow-file-key`), and the warning says that it can remove
-the other admins.
+removal included. A key in a file is the easiest to steal, so it is never an admin's: such a
+device can still be a hub that only passes copies on (D-151).
 
 **Freezing first.** A freeze stops a stolen admin at once from any admin device and loses
 nothing: what the frozen admin did before stays, and an unfreeze undoes it. A removal cannot
@@ -2379,11 +2378,10 @@ NAS (Synology, QNAP, TrueNAS, Unraid), a home server, a VPS. Like a router, the 
 infrastructure, not a place to copy and paste:
 
 - **An always-on member, and the hub only by choice.** At home it keeps the group's events
-  while no computer is on. Only the root or an admin can be
-  the hub, so a container is the hub for sync away from home only once the user made it an
-  admin, with its keys in a file in the volume: the least safe of the key levels (roadmap item 31),
-  which the user must allow explicitly. The service enforces it: in the image
-  (`CBB_CONTAINER`) it makes no group and offers no admin key unless `CBB_KEYS_IN_FILE=yes`.
+  while no computer is on. Its keys sit in a file in the volume, so it is never an admin
+  (D-151): it serves sync away from home only as a hub that only passes copies on. The
+  service enforces it: in the image (`CBB_CONTAINER`) it makes no group and offers no admin
+  key unless `CBB_KEYS_IN_FILE=yes`, and no root makes an admin of a key in a file.
 - **A forwarder or a relay on a VPS.** `cbb forward` and `cbb relay` hold no group keys, so
   a container on a rented server is the natural way to run them.
 - **Never the creator, and an admin only by choice.** It joins as an ordinary member; the
@@ -2456,8 +2454,8 @@ has lingering). So a rootless device:
 
 - says `rootless` in its hello's `key_store` and gets it as `store` in its device record
   (docs/protocol.md, section 17); a reader that does not know the value takes it as `file`;
-- is never the group's root, an admin or a trusted hub, not even after the warning that lets
-  a device with keys in a file be one (D-66), nor a hub that only passes copies on: any
+- is never the group's root, an admin or a trusted hub, as no device with keys in a file is
+  (D-151), nor a hub that only passes copies on: any
   program of the user can copy its keys;
 - has quick actions and remote paste off, as every device until its own user turns them on
   (D-71);

@@ -1721,10 +1721,6 @@
         <translation>ब्लूटूथ कीबोर्ड की तरह काम करें</translation>
     </message>
     <message>
-        <source>Admin keys</source>
-        <translation>एडमिन कुंजियाँ</translation>
-    </message>
-    <message>
         <source>Advanced settings</source>
         <translation>उन्नत सेटिंग्स</translation>
     </message>
@@ -1775,14 +1771,6 @@
     <message>
         <source>Group</source>
         <translation>समूह</translation>
-    </message>
-    <message>
-        <source>Hardware</source>
-        <translation>हार्डवेयर</translation>
-    </message>
-    <message>
-        <source>Hardware or a file</source>
-        <translation>हार्डवेयर या फ़ाइल</translation>
     </message>
     <message>
         <source>In a file on the phone</source>
@@ -1849,8 +1837,8 @@
         <translation>चालू</translation>
     </message>
     <message>
-        <source>Proven hardware only</source>
-        <translation>केवल प्रमाणित हार्डवेयर</translation>
+        <source>Only a device whose maker proves that its key is in hardware may be the main device or an admin. Admins already in the group stay.</source>
+        <translation>केवल वही डिवाइस मुख्य डिवाइस या एडमिन हो सकता है जिसका निर्माता प्रमाणित करे कि उसकी कुंजी हार्डवेयर में है। समूह में पहले से मौजूद एडमिन बने रहते हैं।</translation>
     </message>
     <message>
         <source>Puts the error itself under each error message</source>
@@ -1859,6 +1847,10 @@
     <message>
         <source>Recovery key</source>
         <translation>रिकवरी कुंजी</translation>
+    </message>
+    <message>
+        <source>Require attestation</source>
+        <translation>सत्यापन आवश्यक करें</translation>
     </message>
     <message>
         <source>Secret lifetime</source>
@@ -1875,10 +1867,6 @@
     <message>
         <source>Show error details</source>
         <translation>त्रुटि का विवरण दिखाएँ</translation>
-    </message>
-    <message>
-        <source>Some admins keep weaker keys; they stay until removed</source>
-        <translation>कुछ एडमिन की कुंजियाँ कमज़ोर हैं; हटाए जाने तक वे बने रहते हैं</translation>
     </message>
     <message>
         <source>System</source>

@@ -402,12 +402,7 @@ impl Service {
             removed: mine.is_none(),
             frozen: mine.is_some_and(|d| d.frozen),
             media: Some(self.media_status()),
-            key_level: match st.settings.level() {
-                cbb_core::records::body::LEVEL_PROVEN => "proven",
-                cbb_core::records::body::LEVEL_FILES => "files",
-                _ => "hardware",
-            }
-            .into(),
+            key_level: if st.settings.proven() { "proven" } else { "hardware" }.into(),
             ttl_ms: st.ttl_ms.unwrap_or(DEFAULT_COPY_TTL_MS) as i64,
             secret_ttl_ms: st.secret_ttl_ms.unwrap_or(DEFAULT_SECRET_TTL_MS) as i64,
             unreached: live.unreached(),
@@ -776,39 +771,31 @@ impl Service {
         Ok(control::reply(Header::default(), Vec::new()))
     }
 
-    /// cbb keys: the group's key level, on its root, which its own keys
-    /// must meet; the answer names the admins and hubs below it, which
-    /// stay until the user removes them.
+    /// cbb keys: whether the group requires attestation of its root's and
+    /// admins' keys (proven) or not (hardware), on its root, whose own key
+    /// must pass it (D-151). Admins already made stay until the root takes
+    /// their rights back.
     fn live_key_level(&self, live: &Live, value: &str) -> Result<Message> {
-        use cbb_core::records::body::{LEVEL_FILES, LEVEL_HARDWARE, LEVEL_PROVEN};
-        let level = match value {
-            "proven" => LEVEL_PROVEN,
-            "hardware" => LEVEL_HARDWARE,
-            "files" => LEVEL_FILES,
-            _ => return Err(Error::msg(cbb_core::en!("the key level is proven, hardware or files"))),
+        use cbb_core::records::body::LEVEL_PROVEN;
+        let proven = match value {
+            "proven" => true,
+            "hardware" => false,
+            _ => return Err(Error::msg(cbb_core::en!("the key level is proven or hardware"))),
         };
-        let own = live.mesh.own();
-        let root_store = match own.root.as_ref().and_then(|k| k.held()) {
-            Some(_) => "hardware",
-            None => "file",
-        };
-        crate::admin::level_allows(value, root_store, "this device, the group's root,", "", true)?;
+        if proven {
+            let own = live.mesh.own();
+            let root_store = match own.root.as_ref().and_then(|k| k.held()) {
+                Some(_) => "hardware",
+                None => "file",
+            };
+            cbb_core::keylevel::allows(true, root_store, "this device, the group's root,")?;
+        }
         let now = uptime::wall_ms().max(0) as u64;
         // The default, hardware, is written as no level at all (format 4.4).
-        let kept = if level == LEVEL_HARDWARE { 0 } else { level };
+        let kept = if proven { LEVEL_PROVEN } else { 0 };
         live.mesh.write(|set, k| writers::set_settings(set, k, |s| s.key_level = kept, now))?;
         (self.log)(&cbb_core::said!("cbb: the group's key level is {value} now"));
-        let st = live.mesh.state();
-        let me = live.mesh.device();
-        let below = self
-            .live_devices(live)
-            .into_iter()
-            .filter(|d| d.id != id_text(&me))
-            .filter(|d| d.admin || st.hubs.iter().any(|h| id_text(h) == d.id))
-            .filter(|d| crate::admin::level_allows(value, &d.store, &d.name, "", true).is_err())
-            .map(|d| d.name)
-            .collect();
-        Ok(control::reply(Header { below, done: true, ..Default::default() }, Vec::new()))
+        Ok(control::reply(Header { done: true, ..Default::default() }, Vec::new()))
     }
 
     /// cbb global relay: the group's own relay, which the root signs in the
@@ -870,14 +857,7 @@ impl Service {
         };
         let shown = self.live_devices(live).into_iter().find(|x| x.id == id_text(&d.id));
         let store = shown.map(|x| x.store).unwrap_or_default();
-        let level = self.live_status(live).key_level;
-        crate::admin::level_allows(
-            &level,
-            &store,
-            &d.name,
-            &format!("run cbb admin -allow-file-key {}", h.device),
-            h.allow_file_key,
-        )?;
+        cbb_core::keylevel::allows(live.mesh.state().settings.proven(), &admin_store(store), &d.name)?;
         let now = uptime::wall_ms().max(0) as u64;
         let (d, _) = live.mesh.write(|set, k| writers::make_admin(set, k, &h.device, &point, now))?;
         (self.log)(&cbb_core::said!("cbb: made {} ({}) an admin of the group", d.name, id_text(&d.id)));
@@ -1606,6 +1586,18 @@ fn self_named(live: &Live, target: &str) -> bool {
 /// 17): `rootless` for an install without root, `file` while it holds the
 /// group's root key (the CA key is a file) or its member key is in one,
 /// else `hardware`.
+/// Where the root counts a device's keys for cbb admin: where the device
+/// says, except that a test build's hook CBB_TEST_ADMIN_IN_FILE=yes counts
+/// a key in a file as one in hardware, for the tests' computers, which have
+/// no TPM; a release reads no hook (`crate::testbuild`).
+fn admin_store(store: String) -> String {
+    if store == "file" && crate::testbuild::env("CBB_TEST_ADMIN_IN_FILE").as_deref() == Some("yes") {
+        "hardware".into()
+    } else {
+        store
+    }
+}
+
 fn own_store(own: &Own) -> u64 {
     crate::own::store_word(own)
 }

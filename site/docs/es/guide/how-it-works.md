@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: fe266bc537ea -->
+<!-- source: a4247d76a5c7 -->
 # Cómo funciona
 
 Para cualquiera que quiera entender qué ocurre con lo que copia y cómo conecta Connect Beyond Borders sus dispositivos. Connect Beyond Borders comparte un único portapapeles entre tus propios dispositivos sin cuentas, sin servicios en la nube y sin un servidor central.
@@ -100,7 +100,7 @@ Dentro del túnel WireGuard, los dispositivos utilizan las mismas conexiones TLS
 
 Puedes elegir entre dos tipos de hub:
 
-- **Un hub que lee las copias**: tu dispositivo principal (si es un ordenador) o un ordenador administrador. Tus dispositivos sellan las copias para él igual que para cualquier otro dispositivo lector, y el [nivel de claves](keys.md#the-three-levels) de tu grupo se aplica a sus claves.
+- **Un hub que lee las copias**: tu dispositivo principal (si es un ordenador) o un ordenador administrador. Tus dispositivos sellan las copias para él igual que para cualquier otro dispositivo lector, así que sus claves deben estar en hardware, como las de todo administrador ([Claves y atestación](keys.md#admins-and-attestation)).
 - **Un hub que solo reenvía las copias**: un ordenador normal o una placa pequeña (como una Raspberry Pi o un NAS) que elige tu dispositivo principal. Tus dispositivos sellan las copias de extremo a extremo sin incluirlo, así que no lee ninguna, no hace copias propias y no necesita chip de seguridad por hardware.
 
 Propiedades clave de un hub:
@@ -129,7 +129,7 @@ Los dispositivos prueban primero las direcciones directas de tu hub y usan el re
 
 ## Redes que bloquean las VPN
 
-Algunas redes Wi-Fi de hoteles y oficinas, operadores móviles y países bloquean el tráfico WireGuard estándar. Por defecto, un hub disfraza su túnel para que las conexiones logren pasar:
+Algunas redes Wi-Fi de hoteles y oficinas, operadores móviles y países bloquean el tráfico WireGuard estándar. Un hub usa WireGuard normal por defecto; tú activas sus disfraces para que las conexiones logren pasar:
 
 - **AmneziaWG**: aleatoriza las cabeceras de los paquetes y añade relleno para que el túnel no se parezca a WireGuard en la red.
 - **VLESS** (cuando se usa un reenviador): transporta el túnel disfrazado dentro de lo que parece una conexión HTTPS normal al sitio web del reenviador.

@@ -211,43 +211,33 @@ pub(crate) fn go_duration(ms: i64) -> String {
     }
 }
 
-/// cbb keys: shows the group's key level, or sets it on the root.
+/// cbb keys: shows whether the group requires attestation of its root's
+/// and admins' keys, or sets it on the root (D-151).
 pub(crate) fn keys(g: &Global, args: &[String]) -> Result<()> {
     match args {
         [] => {
             let s = status_in_group(g)?;
             println!("{}", key_level_line(&s.key_level));
         }
-        [a] if !help_flag(a) => {
-            let m = ask(g, Header { value: a.clone(), ..header("key_level") })?;
+        [a] if matches!(a.as_str(), "proven" | "hardware") => {
+            ask(g, Header { value: a.clone(), ..header("key_level") })?;
             println!("{}", key_level_line(a));
-            if !m.header.below.is_empty() {
-                println!(
-                    "{}",
-                    tr!(
-                        "Below it: {}. They stay until you remove them (cbb remove) or take back their admin or hub role.",
-                        m.header.below.join(", ")
-                    )
-                );
-            }
         }
-        _ => return Err(usage("cbb keys [proven|hardware|files]")),
+        _ => return Err(usage("cbb keys [proven|hardware]")),
     }
     Ok(())
 }
 
-/// What the group's key level lets in (Go's keyLevelLine).
+/// What the group's key level lets in: an admin's key is always in
+/// hardware, and proven requires attestation of it too.
 pub(crate) fn key_level_line(level: &str) -> &'static str {
     match level {
         "proven" => tr!(
-            "Key level proven: only keys that attestation proves are in hardware may be the group's root, an admin or a hub."
+            "Attestation required: only keys that attestation proves are in hardware may be the group's root or an admin."
         ),
         "hardware" => tr!(
-            "Key level hardware: only keys in hardware (a TPM, the Secure Enclave, a phone's keystore) may be the group's root, an admin or a hub."
+            "Admins keep their keys in hardware (a TPM, the Secure Enclave, a phone's keystore); cbb keys proven requires attestation of them too."
         ),
-        "files" => {
-            tr!("Key level files: keys in files may be the group's root, an admin or a hub too, each after a warning.")
-        }
         _ => "",
     }
 }
@@ -287,39 +277,25 @@ pub(crate) fn freeze(g: &Global, args: &[String], on: bool) -> Result<()> {
 /// cbb admin, on the group's root.
 pub(crate) fn admin(g: &Global, args: &[String]) -> Result<()> {
     fn use_text() -> &'static str {
-        tr!("cbb admin [-allow-file-key | -revoke] <name or device ID>; cbb status lists them")
+        tr!("cbb admin [-revoke] <name or device ID>; cbb status lists them")
     }
-    let mut allow = false;
     let mut revoke = false;
     let mut names = Vec::new();
     for a in args {
         match flag(a) {
-            Some("allow-file-key") => allow = true,
             Some("revoke") => revoke = true,
-            Some(_) if names.is_empty() => return Err(usage(use_text())),
+            Some(_) => return Err(usage(use_text())),
             _ => names.push(a.clone()),
         }
     }
     let [name] = names.as_slice() else { return Err(usage(use_text())) };
     if revoke {
-        if allow {
-            return Err(usage(use_text()));
-        }
         let m = ask(g, Header { device: name.clone(), ..header("take_admin") })?;
         println!("{}", tr!("{} is no admin any more: it stays in the group.", m.header.name));
         return Ok(());
     }
-    let m = ask(g, Header { device: name.clone(), allow_file_key: allow, ..header("make_admin") })?;
+    let m = ask(g, Header { device: name.clone(), ..header("make_admin") })?;
     println!("{}", tr!("{} is an admin now: it can admit and remove devices, and other admins.", m.header.name));
-    if allow {
-        println!(
-            "{}",
-            tr!(
-                "If it keeps its keys in a file, guard it: whoever copies that file acts as an admin, other admins' removal included, until another admin removes {}.",
-                m.header.name
-            )
-        );
-    }
     Ok(())
 }
 
@@ -434,7 +410,8 @@ pub(crate) fn new(g: &Global, args: &[String]) -> Result<()> {
     let m = ask(g, header("new"))?;
     let s = m.header.status.unwrap_or_default();
     println!("{}", tr!("Created the group {}; this computer is its root.", s.group));
-    if s.key_level == "files" {
+    let sheet = serde_json::from_slice::<RecoverySheet>(&m.payload).ok();
+    if sheet.as_ref().is_some_and(|s| s.root_in_file) {
         println!(
             "{}",
             tr!(
@@ -445,7 +422,7 @@ pub(crate) fn new(g: &Global, args: &[String]) -> Result<()> {
     if !s.key_problem.is_empty() {
         println!("{}", tr!("This computer's own key is in a file too, although it has a TPM: {}.", s.key_problem));
     }
-    if let Ok(sheet) = serde_json::from_slice::<RecoverySheet>(&m.payload) {
+    if let Some(sheet) = sheet {
         println!();
         println!(
             "{}",
@@ -475,6 +452,9 @@ pub(crate) fn new(g: &Global, args: &[String]) -> Result<()> {
 struct RecoverySheet {
     sheet: String,
     qr: String,
+    /// The root's key is in a file on this computer, which has no TPM.
+    #[serde(default)]
+    root_in_file: bool,
 }
 
 /// The most cbb recovery reads: the QR code's text with its admin CA fits
@@ -629,9 +609,7 @@ mod tests {
                 "take_over" | "hand_over" | "takeover_delay" => {
                     vec![control::failure(&Error::msg("the root changes only with the recovery key: cbb recovery"))]
                 }
-                "key_level" => {
-                    vec![control::reply(Header { below: vec!["pi".into()], ..Default::default() }, Vec::new())]
-                }
+                "key_level" => vec![control::reply(Header::default(), Vec::new())],
                 "status" => {
                     let s = Status { group: "home".into(), key_level: "hardware".into(), ..Default::default() };
                     vec![control::reply(Header { status: Some(s), ..Default::default() }, Vec::new())]
@@ -644,11 +622,11 @@ mod tests {
                 "new" => {
                     let s = Status {
                         group: "home".into(),
-                        key_level: "files".into(),
+                        key_level: "hardware".into(),
                         key_problem: "the TPM refused".into(),
                         ..Default::default()
                     };
-                    let sheet = br#"{"sheet":"AAAA BBBB\nCCCC DDDD","qr":"cbb-recovery:x"}"#.to_vec();
+                    let sheet = br#"{"sheet":"AAAA BBBB\nCCCC DDDD","qr":"cbb-recovery:x","root_in_file":true}"#.to_vec();
                     vec![control::reply(Header { status: Some(s), ..Default::default() }, sheet)]
                 }
                 _ => vec![control::reply(named, Vec::new())],
@@ -686,20 +664,13 @@ mod tests {
             refused(mute(&g, &a(args), unmute));
         }
 
-        // cbb admin [-allow-file-key] NAME and cbb admin -revoke NAME.
+        // cbb admin NAME and cbb admin -revoke NAME; a key in a file is
+        // never an admin's, so no flag allows one (D-151).
         admin(&g, &a(&["pi"])).unwrap();
-        admin(&g, &a(&["-allow-file-key", "pi"])).unwrap();
         admin(&g, &a(&["-revoke", "pi"])).unwrap();
-        let ops: Vec<_> = take().into_iter().map(|h| (h.op, h.device, h.allow_file_key)).collect();
-        assert_eq!(
-            ops,
-            [
-                ("make_admin".to_string(), "pi".to_string(), false),
-                ("make_admin".into(), "pi".into(), true),
-                ("take_admin".into(), "pi".into(), false),
-            ]
-        );
-        for args in [&[][..], &["pi", "tv"], &["-revoke", "-allow-file-key", "pi"], &["-other", "pi"]] {
+        let ops: Vec<_> = take().into_iter().map(|h| (h.op, h.device)).collect();
+        assert_eq!(ops, [("make_admin".to_string(), "pi".to_string()), ("take_admin".into(), "pi".into())]);
+        for args in [&[][..], &["pi", "tv"], &["-allow-file-key", "pi"], &["-other", "pi"]] {
             refused(admin(&g, &a(args)));
         }
 
@@ -733,13 +704,14 @@ mod tests {
         refused(network(&g, &a(&["x"])));
         refused(new(&g, &a(&["x"])));
 
-        // cbb keys [proven|hardware|files].
+        // cbb keys [proven|hardware]; files is gone (D-151).
         keys(&g, &[]).unwrap();
         keys(&g, &a(&["proven"])).unwrap();
         let ops: Vec<_> = take().into_iter().map(|h| (h.op, h.value)).collect();
         assert_eq!(ops, [("status".to_string(), String::new()), ("key_level".into(), "proven".into())]);
         refused(keys(&g, &a(&["-h"])));
-        refused(keys(&g, &a(&["files", "x"])));
+        refused(keys(&g, &a(&["files"])));
+        refused(keys(&g, &a(&["proven", "x"])));
 
         // cbb global hubs NAME..., in the order they serve.
         hubs(&g, &a(&["mac", "pi"])).unwrap();

@@ -527,8 +527,8 @@ describe('the phone on a scripted engine', () => {
     m.event(V1.Event.create({ clipStanding: { syncOff: true, syncOffUntilMs: 7 } }));
     assert.strictEqual(m.paused, true);
     assert.strictEqual(m.pausedUntil, 7);
-    m.event(V1.Event.create({ groupChanged: { keyLevel: V1.KeyLevel.KEY_FILES } }));
-    assert.strictEqual(m.keyLevel, 'files');
+    m.event(V1.Event.create({ groupChanged: { keyLevel: V1.KeyLevel.KEY_PROVEN } }));
+    assert.strictEqual(m.keyLevel, 'proven');
     await until(() => m.devices.length === 2);
     m.event(V1.Event.create({ groupNotice: { kind: 'k' } }));
     m.event(V1.Event.create({ groupRootChanged: { rootGeneration: 2, from: { id: id(MAC) }, to: { name: 'Phone' } } }));
@@ -878,10 +878,10 @@ describe('the model\'s pieces', () => {
 
   it('the key levels by name', () => {
     assert.strictEqual(M.levelName(V1.KeyLevel.KEY_PROVEN), 'proven');
-    assert.strictEqual(M.levelName(V1.KeyLevel.KEY_FILES), 'files');
+    assert.strictEqual(M.levelName(V1.KeyLevel.KEY_FILES), 'hardware', 'the level files is gone (D-151)');
     assert.strictEqual(M.levelName(undefined), 'hardware');
     assert.strictEqual(M.levelOf('proven'), V1.KeyLevel.KEY_PROVEN);
-    assert.strictEqual(M.levelOf('files'), V1.KeyLevel.KEY_FILES);
+    assert.strictEqual(M.levelOf('files'), V1.KeyLevel.KEY_HARDWARE);
     assert.strictEqual(M.levelOf('x'), V1.KeyLevel.KEY_HARDWARE);
   });
 

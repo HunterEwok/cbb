@@ -139,8 +139,8 @@ If your phone is the main device or an admin, a device's page lets you:
 - **Rename:** Change the device's name across the whole group.
 - **Make it an admin** (main device only): Let another phone or computer add and remove devices.
   Macs with Apple silicon or a T2 chip keep admin keys in the Secure Enclave, and Linux and
-  Windows PCs with a TPM keep them in the TPM. If a computer keeps its keys in a file, the app
-  warns you before promoting it ([Keys and attestation](keys.md#the-three-levels)).
+  Windows PCs with a TPM keep them in the TPM. A computer that keeps its keys in a file is never
+  an admin; it can still be a hub ([Keys and attestation](keys.md#admins-and-attestation)).
 - **Make it a hub:** Turn an admin computer into a hub for syncing away from home (a phone is
   never a hub).
 - **Freeze / Unfreeze:** Freeze a stolen admin computer so nothing it signs counts until the main
@@ -199,8 +199,8 @@ Turn on **Advanced settings** to access:
   a blind relay for groups without a hub ([Away from home](away-from-home.md)). On iPhone they
   sit behind their own switch, **Relay and forwarder**.
 - **Group** (admins only): Set **Copy lifetime** (1 minute to 1 hour; 5 minutes by default),
-  **Secret lifetime** (5 seconds to 1 minute; 60 seconds by default), and **Admin keys** (the
-  group's key level, on the main device).
+  **Secret lifetime** (5 seconds to 1 minute; 60 seconds by default), and **Require attestation**
+  (on the main device; [Keys and attestation](keys.md#require-attestation)).
 - **Lab** (Android, Aurora OS, and HarmonyOS): Experimental features such as the Bluetooth
   keyboard ([The lab](lab.md)).
 
@@ -252,7 +252,7 @@ Both desktop apps provide:
   invitation.
 - **Admin and hub controls:** Lets you rename, mute, freeze, remove, promote admins, configure
   the computer as a hub (including AmneziaWG, VLESS, and forwarder settings), and adjust group
-  lifetimes and key levels. Actions that change the group ask for your administrator password or
+  lifetimes and attestation. Actions that change the group ask for your administrator password or
   system confirmation (Touch ID, Windows Hello, or polkit).
 - **Remote paste on macOS:** The Mac app acts as the remote paste receiver while open, once you
   grant it Accessibility permission in **System Settings > Privacy & Security > Accessibility**.

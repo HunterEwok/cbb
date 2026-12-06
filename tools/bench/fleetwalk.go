@@ -220,7 +220,7 @@ func randomWalk(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 		}},
 		{"admin", 2, func() bool { return len(plain()) > 0 && len(with("admin"))+len(with("frozen")) < 3 }, func(int) (string, error) {
 			w := pick(plain())
-			if err := succeeds(ctx, root().d, "cbb admin -allow-file-key "+w.id, "", "is an admin now"); err != nil {
+			if err := succeeds(ctx, root().d, "cbb admin "+w.id, "", "is an admin now"); err != nil {
 				return "", err
 			}
 			w.mark = "admin"

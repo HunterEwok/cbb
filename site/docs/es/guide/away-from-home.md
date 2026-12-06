@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 13adde42744e -->
+<!-- source: fa317a86c953 -->
 # Fuera de casa
 
 Para cualquiera que quiera que sus dispositivos sigan sincronizando fuera de su red doméstica. En esta página configuras un ordenador de casa como **hub**, activas la sincronización fuera de casa en tus demás dispositivos, configuras opcionalmente un **reenviador** o un **relé ciego** e invitas dispositivos que no están en casa.
@@ -14,7 +14,7 @@ Un **hub** es un ordenador, un router o una placa pequeña en casa (Linux, macOS
 
 Elige qué tipo de hub quieres:
 
-- **Un hub que lee las copias:** El **dispositivo principal** de tu grupo (si es un ordenador) o un ordenador **administrador**. Los dispositivos sellan las copias para él igual que para cualquier otro dispositivo lector, y el [nivel de claves](keys.md#the-three-levels) de tu grupo se aplica a sus claves.
+- **Un hub que lee las copias:** El **dispositivo principal** de tu grupo (si es un ordenador) o un ordenador **administrador**. Los dispositivos sellan las copias para él igual que para cualquier otro dispositivo lector, así que sus claves deben estar en hardware, como las de todo administrador ([Claves y atestación](keys.md#admins-and-attestation)).
 - **Un hub que solo reenvía las copias:** Cualquier ordenador normal o placa pequeña de tu grupo. Los dispositivos sellan las copias de extremo a extremo sin incluirlo, así que no lee ninguna copia, no hace copias propias, no acepta pegados remotos ni acciones rápidas y no necesita chip de seguridad por hardware. Solo el dispositivo principal del grupo puede designar un hub que solo reenvía las copias.
 
 Un grupo puede tener varios hubs en orden de prioridad; solo el hub en línea con mayor prioridad presta servicio cada vez. Para fijar el orden desde el dispositivo principal (o desde un ordenador administrador que pueda ser hub), ejecuta `sudo cbb global hubs NAME...`.
@@ -128,7 +128,7 @@ Elige una de estas dos opciones en tu hub:
 
 ## 6. Redes que bloquean las VPN
 
-Los hoteles, las oficinas, los operadores móviles y algunos países bloquean WireGuard. Por defecto, un hub disfraza su túnel con **AmneziaWG** y (cuando usa un reenviador compatible) con **VLESS** sobre HTTPS. Para configurar o ajustar el disfraz del túnel, consulta [Redes que bloquean las VPN](blocked-networks.md).
+Los hoteles, las oficinas, los operadores móviles y algunos países bloquean WireGuard. Un hub usa WireGuard normal hasta que activas **AmneziaWG** y (con un reenviador compatible) **VLESS** sobre HTTPS. Para activarlos, consulta [Redes que bloquean las VPN](blocked-networks.md).
 
 ## Un ordenador que no está en casa: una invitación
 
@@ -197,4 +197,4 @@ Para que un ordenador deje de actuar como hub manteniendo activada en él la sin
 - **En un ordenador:** Ejecuta `sudo cbb global off` (en Windows, `cbb global off` en una terminal de administrador), o desactiva **En todas partes** en la app de escritorio.
 - **En un teléfono:** Desactiva **En todas partes** en **Inicio**.
 
-**Resultado:** El dispositivo olvida sus claves del túnel y deja de sincronizar fuera de casa. En Linux y Windows, `cbb global off` también quita los servidores del grupo de la regla de red saliente del sistema. Como las claves nuevas del túnel se intercambian con el hub en tu red doméstica, un dispositivo que desactive la sincronización fuera de casa estando fuera solo reanuda la sincronización fuera de casa cuando vuelva a conectarse en casa.
+**Resultado:** El dispositivo deja de sincronizar fuera de casa. Conserva sus claves del túnel y sigue conociendo los hubs del grupo en tu red doméstica, así que cuando vuelves a activar **En todas partes** sincroniza fuera de casa al momento, aunque mientras tanto un ordenador se haya convertido en hub. En Linux y Windows, `cbb global off` también quita los servidores del grupo de la regla de red saliente del sistema.

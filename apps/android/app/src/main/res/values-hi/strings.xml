@@ -112,13 +112,12 @@
     <string name="devices">डिवाइस</string>
     <string name="error_action_refused">डिवाइस ने क्रिया नहीं चलाई।</string>
     <string name="error_arrangement">टाइलें जैसी थीं वैसी ही रहती हैं: वह बदलाव फ़िट नहीं होता।</string>
-    <string name="error_below_key_level">समूह की एडमिन कुंजी सेटिंग इस डिवाइस की कुंजियों को एडमिन नहीं बनने देती। इसे सेटिंग्स, एडमिन कुंजियाँ में बदलें।</string>
     <string name="error_clipboard_unreadable">क्लिपबोर्ड में कुछ ऐसा है जिसे CBB क्लिपबोर्ड से नहीं भेजता, इसलिए उसे वैसे ही छोड़ दिया गया। कोई टेक्स्ट या इमेज कॉपी करें, या फ़ाइलें CBB से साझा करें।</string>
     <string name="error_command_refused">कंप्यूटर ने मना कर दिया।</string>
     <string name="error_copy_unread">यह कॉपी इस फ़ोन के लिए सील नहीं की गई थी, इसलिए इसे यहाँ पढ़ा नहीं जा सकता। उस डिवाइस पर इसे फिर से कॉपी करें।</string>
     <string name="error_details_body">त्रुटि संदेशों के नीचे असली त्रुटि दिखती है, ताकि पता चले कि क्या विफल हुआ। यह स्विच देखने के लिए संस्करण पर सात बार टैप करें।</string>
     <string name="error_details_switch">त्रुटि का विवरण दिखाएँ</string>
-    <string name="error_file_key">यह कंप्यूटर अपनी कुंजियाँ एक फ़ाइल में रखता है। पहले इसके पेज पर इसे एडमिन बनाएँ, जो बताता है कि इसका क्या मतलब है।</string>
+    <string name="error_file_key">यह डिवाइस अपनी कुंजियाँ एक फ़ाइल में रखता है, इसलिए एडमिन नहीं हो सकता। यह फिर भी हब हो सकता है।</string>
     <string name="error_generic">कुछ गड़बड़ हो गई। दोबारा कोशिश करें।</string>
     <string name="error_group_refused">समूह अभी इसकी अनुमति नहीं देता।</string>
     <string name="error_hub_unreachable">समूह के हब ने जवाब नहीं दिया। जाँचें कि निमंत्रण अभी मान्य है और हब चालू है, फिर दोबारा कोशिश करें।</string>
@@ -217,13 +216,8 @@
     <string name="join_tv">किसी फ़ोन के समूह से जुड़ें</string>
     <string name="join_tv_hint">समूह के किसी डिवाइस पर पेयरिंग विंडो खोलें: वहाँ + पर टैप करें। फिर वह जो छह अंक दिखाती है उन्हें टाइप करें।</string>
     <string name="key_guard_weak">इस डिवाइस में कुंजियों के लिए सुरक्षित चिप या भरोसेमंद फ़िंगरप्रिंट या चेहरा सेंसर नहीं है: समूह के मुख्य डिवाइस के रूप में यह समूह की रक्षा उस फ़ोन से कम करता है जिसमें दोनों हों।</string>
-    <string name="key_level_body">कौन-से डिवाइस समूह के एडमिन और हब हो सकते हैं। हार्डवेयर में रखी कुंजियाँ डिवाइस से कभी बाहर नहीं जातीं; जिसे फ़ाइल में रखी कुंजी मिले वह उसे कॉपी कर सकता है। समूह में पहले से मौजूद एडमिन तब तक रहते हैं जब तक आप उन्हें न हटाएँ।</string>
-    <string name="key_level_files">कुंजियाँ फ़ाइलों में भी</string>
-    <string name="key_level_hardware">कुंजियाँ हार्डवेयर में</string>
     <string name="key_level_own_key">इस फ़ोन की अपनी कुंजी प्रमाणित नहीं है, इसलिए समूह अभी प्रमाणित कुंजियाँ नहीं माँग सकता।</string>
-    <string name="key_level_proven">केवल प्रमाणित हार्डवेयर</string>
     <string name="key_level_saved">सहेजा गया। समूह का हर डिवाइस इसका पालन करता है।</string>
-    <string name="key_level_title">एडमिन कुंजियाँ</string>
     <string name="keyboard">ब्लूटूथ कीबोर्ड</string>
     <string name="keyboard_allow">ब्लूटूथ की अनुमति दें</string>
     <string name="keyboard_bluetooth_off">ब्लूटूथ बंद है।</string>
@@ -287,8 +281,6 @@
     <string name="made_admin">अब यह एडमिन है: यह cbb pair और cbb remove से डिवाइस जोड़ता और हटाता है।</string>
     <string name="made_hub">अब यह हब है।</string>
     <string name="make_admin">इसे एडमिन बनाएँ</string>
-    <string name="make_admin_body">फिर वह cbb pair और cbb remove से डिवाइस जोड़ और हटा सकता है। उसकी कुंजियाँ कंप्यूटर पर एक फ़ाइल में हैं: जो भी उस फ़ाइल को कॉपी करे, वह तब तक एडमिन की तरह काम कर सकता है जब तक कोई दूसरा एडमिन उसे हटा न दे। यह केवल उसी कंप्यूटर के लिए करें जिसे आप सुरक्षित रखते हैं।</string>
-    <string name="make_admin_files_body">तब समूह फ़ाइलों में रखी कुंजियों को एडमिन और हब बनने देता है (सेटिंग्स, एडमिन कुंजियाँ)।</string>
     <string name="make_admin_hardware_body">फिर वह cbb pair और cbb remove से डिवाइस जोड़ और हटा सकता है। उसकी कुंजियाँ उसके हार्डवेयर में हैं, जो उन्हें कभी बाहर नहीं जाने देता।</string>
     <string name="make_admin_phone_body">फिर वह डिवाइस जोड़ और हटा सकेगा।</string>
     <string name="make_admin_title">%1$s को एडमिन बनाएँ?</string>
@@ -389,7 +381,7 @@
     <string name="reason_add_watch">घड़ी को एडमिन बनाएँ</string>
     <string name="reason_change_root">इस फ़ोन को समूह का मुख्य डिवाइस बनाएँ</string>
     <string name="reason_freeze">किसी एडमिन कंप्यूटर को फ़्रीज़ करें</string>
-    <string name="reason_key_level">बदलें कि कौन-सी कुंजियाँ एडमिन हो सकती हैं</string>
+    <string name="reason_key_level">बदलें कि समूह सत्यापन माँगता है या नहीं</string>
     <string name="reason_leave_remove_all">सभी डिवाइस हटाकर समूह छोड़ें</string>
     <string name="reason_make_admin">किसी डिवाइस को एडमिन बनाएँ</string>
     <string name="reason_make_hub">किसी कंप्यूटर को हब बनाएँ</string>
@@ -474,6 +466,8 @@
     <string name="rename_invalid">नाम में 1 से 64 अक्षर होते हैं।</string>
     <string name="rename_title">%1$s का नाम बदलें</string>
     <string name="renamed">नाम बदला गया। बाकी डिवाइस पता चलते ही नया नाम दिखाते हैं।</string>
+    <string name="require_attestation">सत्यापन आवश्यक करें</string>
+    <string name="require_attestation_body">केवल वही डिवाइस मुख्य डिवाइस या एडमिन हो सकता है जिसका निर्माता प्रमाणित करे कि उसकी कुंजी हार्डवेयर में है। समूह में पहले से मौजूद एडमिन बने रहते हैं।</string>
     <string name="restricted_hint">अगर Android कहे कि सेटिंग प्रतिबंधित है: ऐप जानकारी खोलें, ⋮ टैप करें, प्रतिबंधित सेटिंग्स की अनुमति दें चुनें, फिर दोबारा कोशिश करें।</string>
     <string name="role">भूमिका</string>
     <string name="role_member">सदस्य</string>

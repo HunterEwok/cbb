@@ -1,16 +1,16 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 6e944da2c5ca -->
+<!-- source: fd48b8d5f98c -->
 # Redes que bloquean las VPN
 
 Para cualquiera que sincronice fuera de casa en redes que filtran o bloquean WireGuard, como el Wi-Fi de hoteles, redes de oficinas, operadores móviles o países con un filtrado estricto del tráfico. En esta página compruebas o cambias cómo disfraza el túnel tu hub.
 
-Fuera de casa, tus dispositivos llegan a tu hub por el túnel WireGuard de tu grupo. Por defecto, un hub usa tanto **AmneziaWG** como (cuando se usa con un reenviador compatible con VLESS) **VLESS** para que tu túnel atraviese redes con filtrado. Sea cual sea el disfraz, tus copias permanecen dentro de WireGuard, TLS 1.3 mutuo y cifrado de extremo a extremo; consulta [Cómo funciona](how-it-works.md#networks-that-block-vpns).
+Fuera de casa, tus dispositivos llegan a tu hub por el túnel WireGuard de tu grupo. Por defecto, un hub usa WireGuard normal. Para las redes que filtran las VPN, activas tú mismo **AmneziaWG** y, con un reenviador compatible con VLESS, **VLESS**; volver a hacer hub un ordenador, desde ese ordenador o desde otro dispositivo, conserva lo que elegiste. Sea cual sea el disfraz, tus copias permanecen dentro de WireGuard, TLS 1.3 mutuo y cifrado de extremo a extremo; consulta [Cómo funciona](how-it-works.md#networks-that-block-vpns).
 
 | Transporte | Qué ve la red | Requisitos | Dispositivos compatibles |
 |---|---|---|---|
-| **AmneziaWG** (activado por defecto) | Paquetes UDP con cabeceras y relleno aleatorios | Hub o reenviador | Ordenadores, dispositivos pequeños (salvo routers MIPS), teléfonos |
-| **VLESS** (activado por defecto con un reenviador VLESS) | Una conexión HTTPS al sitio web del reenviador | Reenviador con VLESS activado (el reenviador del proyecto en `cbb.tools` lo tiene) | Ordenadores, dispositivos pequeños (salvo routers MIPS), teléfonos |
-| **WireGuard normal** (`-no-obfuscate -no-vless`) | Paquetes UDP estándar de WireGuard | Hub o reenviador | Ordenadores, dispositivos pequeños (salvo routers MIPS), teléfonos |
+| **AmneziaWG** (`-obfuscate`) | Paquetes UDP con cabeceras y relleno aleatorios | Hub o reenviador | Ordenadores, dispositivos pequeños (salvo routers MIPS), teléfonos |
+| **VLESS** (`-vless`, con AmneziaWG) | Una conexión HTTPS al sitio web del reenviador | Reenviador con VLESS activado (el reenviador del proyecto en `cbb.tools` lo tiene) | Ordenadores, dispositivos pequeños (salvo routers MIPS), teléfonos |
+| **WireGuard normal** (predeterminado) | Paquetes UDP estándar de WireGuard | Hub o reenviador | Ordenadores, dispositivos pequeños (salvo routers MIPS), teléfonos |
 
 ## Cómo eligen los dispositivos
 
@@ -35,25 +35,17 @@ En un hub que ejecute la app para Mac o la app de la bandeja para Linux y Window
 
 ## AmneziaWG
 
-Cada hub activa AmneziaWG por defecto en cuanto lo configuras:
-
-```sh
-sudo cbb global hub 203.0.113.7:8764
-```
-
-El hub genera parámetros aleatorios de AmneziaWG para tu grupo y los rota automáticamente con cada periodo de credenciales del servidor (más o menos una vez al mes), compartiendo el siguiente conjunto con antelación.
-
-Para cambiar a WireGuard normal en redes donde nada bloquea las VPN (lo que reduce la sobrecarga de los paquetes):
+Para activar AmneziaWG en redes que bloquean las VPN:
 
 1. Ejecuta en el hub (usa `-keep` para conservar las direcciones y el reenviador actuales del hub):
 
    ```sh
-   sudo cbb global hub -keep -no-obfuscate -no-vless
+   sudo cbb global hub -keep -obfuscate
    ```
 
 2. Conecta cada portátil y teléfono de fuera de casa a tu red doméstica una vez (mantén la app del teléfono abierta brevemente) para que reciba los ajustes nuevos.
 
-**Resultado:** Tus dispositivos usan WireGuard normal en cuanto recogen la oferta actualizada en casa.
+**Resultado:** El hub genera parámetros aleatorios de AmneziaWG para tu grupo y los rota automáticamente con cada periodo de credenciales del servidor (más o menos una vez al mes), compartiendo el siguiente conjunto con antelación. Para volver a WireGuard normal, que tiene menos sobrecarga en los paquetes, ejecuta `sudo cbb global hub -keep -no-obfuscate`; VLESS se desactiva con AmneziaWG.
 
 ## VLESS
 
@@ -81,9 +73,17 @@ VLESS transporta tu túnel disfrazado con AmneziaWG dentro de lo que para la red
    sudo cbb global hub -forwarder 198.51.100.9:8764 -forwarder-key KEY
    ```
 
-   **Resultado:** El hub solicita VLESS automáticamente. Si el reenviador admite VLESS, envía al hub el nombre de su sitio y su ruta; de lo contrario, el hub se registra solo para UDP. Para desactivar VLESS manteniendo AmneziaWG, pasa `-no-vless` (por ejemplo, `sudo cbb global hub -keep -no-vless`).
+   **Resultado:** El hub sirve WireGuard normal a través del reenviador.
 
-3. **Sincroniza una vez en casa:** Trae cada portátil y teléfono a tu red doméstica (y abre la app del teléfono brevemente) después de cambiar los ajustes del hub.
+3. **Activa VLESS:** En el hub, ejecuta:
+
+   ```sh
+   sudo cbb global hub -keep -vless
+   ```
+
+   **Resultado:** El hub activa AmneziaWG junto con VLESS y solicita VLESS al reenviador. Si el reenviador admite VLESS, envía al hub el nombre de su sitio y su ruta; de lo contrario, el hub se registra solo para UDP. Para desactivar VLESS manteniendo AmneziaWG, pasa `-no-vless` (por ejemplo, `sudo cbb global hub -keep -no-vless`).
+
+4. **Sincroniza una vez en casa:** Trae cada portátil y teléfono a tu red doméstica (y abre la app del teléfono brevemente) después de cambiar los ajustes del hub.
 
    **Resultado:** Tus dispositivos reciben la oferta VLESS del hub y la usan automáticamente siempre que UDP esté bloqueado.
 

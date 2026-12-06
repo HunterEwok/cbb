@@ -299,8 +299,7 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
             let level = match api::KeyLevel::try_from(k.level) {
                 Ok(api::KeyLevel::KeyProven) => "proven",
                 Ok(api::KeyLevel::KeyHardware) => "hardware",
-                Ok(api::KeyLevel::KeyFiles) => "files",
-                _ => return Err(need("Say which key level.")),
+                _ => return Err(need("Say whether the group requires attestation.")),
             };
             (header(control::op::KEY_LEVEL, json!({ "value": level }))?, none())
         }
@@ -314,7 +313,7 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
             (header("rename", json!({ "device": dev(&d.device), "name": d.name }))?, none())
         }
         Op::AdminsMake(a) => (
-            header(control::op::MAKE_ADMIN, json!({ "device": dev(&a.device), "allow_file_key": a.allow_file_key }))?,
+            header(control::op::MAKE_ADMIN, json!({ "device": dev(&a.device) }))?,
             none(),
         ),
         Op::AdminsTake(a) => (header(control::op::TAKE_ADMIN, json!({ "device": dev(&a.device) }))?, none()),
@@ -775,7 +774,6 @@ impl Conn {
         let level = match s.at("key_level").as_str() {
             Some("proven") => api::KeyLevel::KeyProven,
             Some("hardware") => api::KeyLevel::KeyHardware,
-            Some("files") => api::KeyLevel::KeyFiles,
             _ => api::KeyLevel::Unspecified,
         };
         let ttl = |v: &Value, default: u64| v.as_u64().filter(|&ms| ms > 0).unwrap_or(default);
@@ -889,13 +887,7 @@ impl Conn {
                 let g = self.snapshot()?;
                 R::GroupLifetimes(api::GroupLifetimesResult { copy_ms: g.copy_ttl_ms, secret_ms: g.secret_ttl_ms })
             }
-            Op::GroupKeyLevel(_) => R::GroupKeyLevel(api::GroupKeyLevelResult {
-                below: a
-                    .at("below")
-                    .as_array()
-                    .map(|b| b.iter().map(|n| convert::device_ref("", n.as_str().unwrap_or_default())).collect())
-                    .unwrap_or_default(),
-            }),
+            Op::GroupKeyLevel(_) => R::GroupKeyLevel(api::GroupKeyLevelResult {}),
             Op::MembersRemove(_) => R::MembersRemove(api::MembersRemoveResult { device: Some(named(a)) }),
             Op::AdminsMake(_) => R::AdminsMake(api::AdminsMakeResult { device: Some(named(a)) }),
             Op::AdminsTake(_) => R::AdminsTake(api::AdminsTakeResult { device: Some(named(a)) }),

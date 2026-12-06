@@ -96,7 +96,7 @@ final class CBBMacTests: XCTestCase {
         newer.value = "4"
         s.why = [blocked, muted, newer]
         var g = Cbb_Api_V1_GroupSnapshotResult()
-        g.keyLevel = .keyFiles
+        g.keyLevel = .keyProven
         g.copyTtlMs = 120_000
         var c = Cbb_Api_V1_GroupSnapshotResult.Conflict()
         c.kind = "admins"
@@ -119,7 +119,7 @@ final class CBBMacTests: XCTestCase {
         XCTAssertEqual(st.why[0].device, "pi")
         XCTAssertNotNil(st.why[1].until)
         XCTAssertEqual(st.newer, 4)
-        XCTAssertEqual(st.keyLevel, .keyFiles)
+        XCTAssertEqual(st.keyLevel, .keyProven)
         XCTAssertEqual(st.ttlMS, 120_000)
         XCTAssertEqual(st.secretTTLMS, 60_000, "an unset lifetime keeps the default")
         XCTAssertEqual(st.conflicts, [Conflict(kind: "admins", signers: [.init(name: "studio", id: "0b"), .init(name: "laptop", id: nil)])])

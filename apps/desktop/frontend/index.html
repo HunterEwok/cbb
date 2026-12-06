@@ -210,7 +210,10 @@
           <h3 data-t>Group</h3>
           <label class="field-row"><span data-t>Copy lifetime</span> <select id="ttl" class="field"></select></label>
           <label class="field-row"><span data-t>Secret lifetime</span> <select id="secret-ttl" class="field"></select></label>
-          <label class="field-row" id="key-level-row"><span data-t>Admin keys</span> <select id="key-level" class="field"></select></label>
+          <div id="key-level-row">
+            <label class="switch"><input type="checkbox" id="require-attestation"> <span data-t>Require attestation</span></label>
+            <p class="dim small" data-t>Only a device whose maker proves that its key is in hardware may be the main device or an admin. Admins already in the group stay.</p>
+          </div>
         </div>
       </div>
       <h3 data-t>About</h3>

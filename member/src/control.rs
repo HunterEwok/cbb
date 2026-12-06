@@ -112,10 +112,6 @@ pub struct Header {
     /// In copy-media and paste-media, the next part of the copy.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub part: Option<Part>,
-    /// In make_admin: the device's admin key may be in a file, which the
-    /// user agreed to after the warning.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub allow_file_key: bool,
     /// In sync: on or off.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub on: Option<bool>,
@@ -125,9 +121,6 @@ pub struct Header {
     /// In rename, the device's new name.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub new_name: String,
-    /// In the answer to key-level, the admins and hubs below the new level.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub below: Vec<String>,
     /// In pair and join: the code; in pair by QR code, the joiner's
     /// addresses and its certificate's fingerprint.
     #[serde(default, skip_serializing_if = "String::is_empty")]
@@ -263,11 +256,9 @@ impl core::fmt::Debug for Header {
             .field("for_ms", &self.for_ms)
             .field("value", &self.value)
             .field("part", &self.part)
-            .field("allow_file_key", &self.allow_file_key)
             .field("on", &self.on)
             .field("standing", &self.standing)
             .field("new_name", &self.new_name)
-            .field("below", &self.below)
             .field("code", &cbb_core::secret::Redacted(self.code.len()))
             .field("addrs", &self.addrs)
             .field("leave", &self.leave)
@@ -429,7 +420,8 @@ pub struct Status {
     pub frozen: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub media: Option<Media>,
-    /// The group's key level: which keys may be its root, an admin or a hub.
+    /// The group's key level: proven when it requires attestation of its
+    /// root's and admins' keys, else hardware (D-151).
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub key_level: String,
     /// Why this device's own key is in a file although the machine has a

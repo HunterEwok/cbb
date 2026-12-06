@@ -135,7 +135,9 @@ public class GroupSnapshotResult(
   )
   public val secret_ttl_ms: Long = 0L,
   /**
-   * Core 0.6: the lowest key level of admins and hubs.
+   * Core 0.6: KEY_PROVEN when the group requires attestation of its main
+   * device's and admins' keys, else KEY_HARDWARE: an admin's key is never
+   * in a file (D-151).
    */
   @field:WireField(
     tag = 12,

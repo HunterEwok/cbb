@@ -1014,9 +1014,11 @@ async function deviceAction(action) {
       await leave();
       break;
     case "admin": {
+      // A key in a file is never an admin's, so its device offers no such
+      // action (D-151).
       const text = d.role === "phone"
         ? t("It can then add and remove devices. Its keys are in the phone's hardware, which never lets them out.")
-        : t("It can then add and remove devices with cbb pair and cbb remove. Its key is a file on the computer, so do this only for a computer you keep safe.");
+        : t("It can then add and remove devices with cbb pair and cbb remove. Its keys are in its hardware, which never lets them out.");
       if (await ask(t("Make %s an admin?", d.name), text, t("Make it an admin"))) await act("MakeAdmin", d.id);
       break;
     }
@@ -1142,10 +1144,10 @@ let versionTaps = 0;
 
 // The group's settings, as the phones have them (docs/apps.md, Settings):
 // how long a copy and a secret live (D-129), on the root and the admins,
-// and which keys may be admins, on the root. Each choice signs a record.
+// and whether the group requires attestation of its main device's and
+// admins' keys, on the root (D-151). Each choice signs a record.
 export const ttlChoices = [60000, 300000, 900000, 1800000, 3600000];
 export const secretTtlChoices = [5000, 15000, 30000, 60000];
-export const keyLevels = [["proven", "Proven hardware only"], ["hardware", "Keys in hardware"], ["files", "Keys in files too"]];
 export function lifetime(ms) {
   const s = Math.round(ms / 1000);
   return s >= 60 && s % 60 === 0 ? t("%d min", s / 60) : t("%d s", s);
@@ -1163,14 +1165,9 @@ function renderGroupSettings() {
   $("ttl").innerHTML = lifetimeOptions(ttlChoices, s.ttl_ms || 300000);
   $("secret-ttl").innerHTML = lifetimeOptions(secretTtlChoices, s.secret_ttl_ms || 60000);
   $("key-level-row").hidden = !me.root;
-  const level = s.key_level || "hardware";
-  $("key-level").innerHTML = keyLevels.map(([v, name]) => `<option value="${v}" ${v === level ? "selected" : ""}>${esc(t(name))}</option>`).join("");
+  $("require-attestation").checked = s.key_level === "proven";
 }
 async function setKeyLevel(level) {
-  if (level === "files" && !(await ask(t("Admin keys"), t("Which devices may be the group's admins and hubs. Keys in hardware never leave the device; whoever gets a key in a file can copy it. Admins already in the group stay until you remove them."), t("Keys in files too")))) {
-    renderGroupSettings();
-    return;
-  }
   await act("SetKeyLevel", level);
   renderGroupSettings();
 }
@@ -1654,7 +1651,7 @@ $("paste-enter").addEventListener("change", (e) => act("SetPaste", true, e.targe
 $("hub-allow").addEventListener("change", (e) => act("SetHubAllow", e.target.checked).then(renderSettings));
 $("ttl").addEventListener("change", (e) => act("SetTTL", Number(e.target.value), 0).then(renderGroupSettings));
 $("secret-ttl").addEventListener("change", (e) => act("SetTTL", 0, Number(e.target.value)).then(renderGroupSettings));
-$("key-level").addEventListener("change", (e) => setKeyLevel(e.target.value));
+$("require-attestation").addEventListener("change", (e) => setKeyLevel(e.target.checked ? "proven" : "hardware"));
 
 // The house: a tap turns sync off until turned on again, or on; holding it
 // (or its context menu) picks a time first.

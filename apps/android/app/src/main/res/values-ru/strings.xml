@@ -112,13 +112,12 @@
     <string name="devices">Устройства</string>
     <string name="error_action_refused">Устройство не выполнило действие.</string>
     <string name="error_arrangement">Плитки остались как были: такое изменение не подходит.</string>
-    <string name="error_below_key_level">Настройка группы «Ключи администраторов» не позволяет ключам этого устройства быть администратором. Измените её в Настройках, раздел «Ключи администраторов».</string>
     <string name="error_clipboard_unreadable">В буфере обмена то, что CBB из буфера не отправляет, поэтому он оставлен как есть. Скопируйте текст или картинку, а файлы отправьте в CBB через «Поделиться».</string>
     <string name="error_command_refused">Компьютер отказался.</string>
     <string name="error_copy_unread">Эта копия запечатана не для этого телефона, поэтому здесь её не прочитать. Скопируйте её ещё раз на том устройстве.</string>
     <string name="error_details_body">Под сообщением об ошибке показывается сама ошибка, чтобы понять, что не так. Этот переключатель появляется после семи нажатий на версию.</string>
     <string name="error_details_switch">Показывать подробности ошибок</string>
-    <string name="error_file_key">Этот компьютер хранит ключи в файле. Сначала сделайте его администратором на его странице: там сказано, что это значит.</string>
+    <string name="error_file_key">Это устройство хранит ключи в файле, поэтому не может быть администратором. Хабом оно быть может.</string>
     <string name="error_generic">Что-то пошло не так. Попробуйте ещё раз.</string>
     <string name="error_group_refused">Группа сейчас этого не разрешает.</string>
     <string name="error_hub_unreachable">Хаб группы не ответил. Проверьте, что приглашение ещё действует и хаб включён, и попробуйте снова.</string>
@@ -217,13 +216,8 @@
     <string name="join_tv">Вступить в группу телефона</string>
     <string name="join_tv_hint">На устройстве группы откройте окно сопряжения: нажмите там «+». Затем введите шесть цифр, которые оно показывает.</string>
     <string name="key_guard_weak">У этого устройства нет защищённого чипа для ключей или надёжного датчика отпечатка или лица: главным устройством группы оно защищает её хуже, чем телефон, у которого есть и то и другое.</string>
-    <string name="key_level_body">Какие устройства могут быть администраторами и хабами группы. Аппаратные ключи никогда не покидают устройство, а ключ в файле может скопировать любой, кто получит файл. Уже назначенные администраторы остаются, пока вы их не удалите.</string>
-    <string name="key_level_files">Ключи и в файлах</string>
-    <string name="key_level_hardware">Аппаратные ключи</string>
     <string name="key_level_own_key">Ключ этого телефона не проверен, поэтому группа пока не может требовать проверенных ключей.</string>
-    <string name="key_level_proven">Только проверенные аппаратные ключи</string>
     <string name="key_level_saved">Сохранено. Все устройства группы следуют этой настройке.</string>
-    <string name="key_level_title">Ключи администраторов</string>
     <string name="keyboard">Клавиатура Bluetooth</string>
     <string name="keyboard_allow">Разрешить Bluetooth</string>
     <string name="keyboard_bluetooth_off">Bluetooth выключен.</string>
@@ -287,8 +281,6 @@
     <string name="made_admin">Теперь это администратор: он добавляет и удаляет устройства командами cbb pair и cbb remove.</string>
     <string name="made_hub">Теперь это хаб.</string>
     <string name="make_admin">Сделать администратором</string>
-    <string name="make_admin_body">Тогда он сможет добавлять и удалять устройства командами cbb pair и cbb remove. Его ключи лежат в файле на компьютере: кто скопирует этот файл, сможет действовать как администратор, пока другой администратор его не удалит. Делайте так только для компьютера, который надёжно защищён.</string>
-    <string name="make_admin_files_body">Тогда группа разрешит ключи в файлах для администраторов и хабов (Настройки, «Ключи администраторов»).</string>
     <string name="make_admin_hardware_body">Тогда он сможет добавлять и удалять устройства командами cbb pair и cbb remove. Его ключи аппаратные и никогда не покидают компьютер.</string>
     <string name="make_admin_phone_body">Тогда он сможет добавлять и удалять устройства.</string>
     <string name="make_admin_title">Сделать %1$s администратором?</string>
@@ -389,7 +381,7 @@
     <string name="reason_add_watch">Сделать часы администратором</string>
     <string name="reason_change_root">Сделать этот телефон главным устройством группы</string>
     <string name="reason_freeze">Заморозить компьютер-администратор</string>
-    <string name="reason_key_level">Изменить, какие ключи могут быть у администраторов</string>
+    <string name="reason_key_level">Изменить, требует ли группа аттестацию</string>
     <string name="reason_leave_remove_all">Удалить все устройства и выйти из группы</string>
     <string name="reason_make_admin">Сделать устройство администратором</string>
     <string name="reason_make_hub">Сделать компьютер хабом</string>
@@ -474,6 +466,8 @@
     <string name="rename_invalid">В имени от 1 до 64 символов.</string>
     <string name="rename_title">Переименовать %1$s</string>
     <string name="renamed">Переименовано. Остальные устройства покажут новое имя, как только узнают о нём.</string>
+    <string name="require_attestation">Требовать аттестацию</string>
+    <string name="require_attestation_body">Главным устройством или администратором может быть только устройство, производитель которого подтверждает, что его ключ аппаратный. Администраторы, которые уже есть в группе, остаются.</string>
     <string name="restricted_hint">Если Android пишет, что настройка ограничена: откройте «О приложении», нажмите ⋮, выберите «Разрешить ограниченные настройки» и попробуйте снова.</string>
     <string name="role">Роль</string>
     <string name="role_member">Участник</string>

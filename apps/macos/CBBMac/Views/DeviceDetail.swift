@@ -57,7 +57,7 @@ struct DeviceDetail: View {
             if device?.role == .phone {
                 Text("It can then add and remove devices. Its keys are in the phone's hardware, which never lets them out.")
             } else {
-                Text("It can then add and remove devices with cbb pair and cbb remove. Its key is a file on the computer, so do this only for a computer you keep safe.")
+                Text("It can then add and remove devices with cbb pair and cbb remove. Its keys are in its hardware, which never lets them out.")
             }
         }
         .confirmationDialog(Text("Remove admin rights from \(device?.name ?? "")?"), isPresented: $demoting) {

@@ -16,9 +16,13 @@ import (
 // the package's tests when a goroutine outlives them, the mDNS browser the
 // tests share stopped first.
 func TestMain(m *testing.M) {
-	if err := os.Setenv("CBB_LANG", "en"); err != nil {
-		_, _ = fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
+	// The tests' computers keep their keys in files, which a root never
+	// makes admins (D-151); a test build's root does here.
+	for k, v := range map[string]string{"CBB_LANG": "en", "CBB_TEST_ADMIN_IN_FILE": "yes"} {
+		if err := os.Setenv(k, v); err != nil {
+			_, _ = fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
 	}
 	leakcheck.Main(m, stopBrowse)
 }

@@ -119,26 +119,17 @@ Page {
                 value: app.member.relayAt !== "" ? app.member.relayAt : qsTr("Off")
                 onClicked: pageStack.push(Qt.resolvedUrl("RelayPage.qml"))
             }
-            // The root's settings, each signed with the root key: which keys
-            // may be admins, and the recovery key.
-            ComboBox {
-                id: level
+            // The root's settings, each signed with the root key: whether
+            // the group requires attestation of its main device's and
+            // admins' keys (an admin's key is always in hardware, D-151),
+            // and the recovery key.
+            TextSwitch {
                 visible: app.root && app.member.running
-                label: qsTr("Admin keys")
-                description: app.belowLevel.length > 0
-                             ? qsTr("Some admins keep weaker keys; they stay until removed") : ""
-                property var levels: ["proven", "hardware", "files"]
-                currentIndex: Math.max(levels.indexOf(app.member.groupState.key_level || "hardware"), 0)
-                menu: ContextMenu {
-                    Repeater {
-                        model: [qsTr("Proven hardware only"), qsTr("Hardware"), qsTr("Hardware or a file")]
-                        MenuItem {
-                            text: modelData
-                            onClicked: if (level.levels[index] !== app.member.groupState.key_level)
-                                           app.setGroupKeyLevel(level.levels[index])
-                        }
-                    }
-                }
+                text: qsTr("Require attestation")
+                description: qsTr("Only a device whose maker proves that its key is in hardware may be the main device or an admin. Admins already in the group stay.")
+                automaticCheck: false
+                checked: app.member.groupState.key_level === "proven"
+                onClicked: app.setGroupKeyLevel(checked ? "hardware" : "proven")
             }
             // How long a copy and a secret live for the whole group (D-129),
             // inside the core's bounds: 1 min to 1 h, and 5 s to 1 min.

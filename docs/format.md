@@ -277,7 +277,7 @@ and `cbb` give every admin one combination of `powers` and `commands`
 
 | # | Field | Type | Needed | Values | Default |
 |---|---|---|---|---|---|
-| 11 | `key_level` | uint | no | Minimum key store required to receive secrets: `1` proven, `2` hardware, `3` files | `2` |
+| 11 | `key_level` | uint | no | Key store required of the root and admins: `1` proven (attestation required), `2` hardware; `3` files, written before D-151, is read as `2` | `2` |
 | 12 | `min_rules` | uint | no | Minimum rules version (`≥ 1`, section 3.3) | `1` |
 | 14 | `shared` | flag | no | Marks a shared group where copies are sent only on explicit user action | |
 | 15 | `servers` | array | no | At most 16 entries `[kind: uint, endpoint: text, pin: bytes 32]` in user-chosen order, each `(kind, endpoint)` pair at most once. `kind`: `1` forwarder, `2` relay, `3` push (reserved); unknown kinds are kept and ignored. `endpoint`: `host:port`, 1 to 255 bytes, no control character. `pin`: `SHA-256` of the server's TLS SubjectPublicKeyInfo. Members write relay entries only (D-121). | empty |

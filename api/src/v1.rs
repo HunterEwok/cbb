@@ -1541,7 +1541,9 @@ pub struct GroupSnapshotResult {
     pub copy_ttl_ms: u64,
     #[prost(uint64, tag = "11")]
     pub secret_ttl_ms: u64,
-    /// Core 0.6: the lowest key level of admins and hubs.
+    /// Core 0.6: KEY_PROVEN when the group requires attestation of its main
+    /// device's and admins' keys, else KEY_HARDWARE: an admin's key is never
+    /// in a file (D-151).
     #[prost(enumeration = "KeyLevel", tag = "12")]
     pub key_level: i32,
     /// Core cpb: postmen and hubs need a proven hardware key.
@@ -1684,19 +1686,16 @@ pub struct GroupLifetimesResult {
     #[prost(uint64, tag = "2")]
     pub secret_ms: u64,
 }
-/// group.key_level (core 0.6, the main device): the lowest key level of
-/// admins and hubs.
+/// group.key_level (core 0.6, the main device): KEY_PROVEN requires
+/// attestation of the main device's and admins' keys, KEY_HARDWARE does
+/// not; the main device's own key must pass it. Admins already made stay.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GroupKeyLevel {
     #[prost(enumeration = "KeyLevel", tag = "1")]
     pub level: i32,
 }
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct GroupKeyLevelResult {
-    /// Admins and hubs below the new level; they stay until removed.
-    #[prost(message, repeated, tag = "1")]
-    pub below: ::prost::alloc::vec::Vec<DeviceRef>,
-}
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GroupKeyLevelResult {}
 /// group.hardware_for_helpers (core cpb, the main device).
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GroupHardwareForHelpers {
@@ -1765,11 +1764,9 @@ pub struct MembersCommandsResult {}
 /// the admin key it offered when it paired.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct AdminsMake {
+    /// Never a device whose keys are in a file (D-151).
     #[prost(bytes = "vec", tag = "1")]
     pub device: ::prost::alloc::vec::Vec<u8>,
-    /// Accept an admin key kept in a file.
-    #[prost(bool, tag = "2")]
-    pub allow_file_key: bool,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct AdminsMakeResult {

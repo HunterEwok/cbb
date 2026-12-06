@@ -14,10 +14,7 @@ import com.squareup.wire.ProtoReader
 import com.squareup.wire.ProtoWriter
 import com.squareup.wire.ReverseProtoWriter
 import com.squareup.wire.Syntax.PROTO_3
-import com.squareup.wire.WireField
 import com.squareup.wire.`internal`.JvmField
-import com.squareup.wire.`internal`.immutableCopyOf
-import com.squareup.wire.`internal`.redactElements
 import kotlin.Any
 import kotlin.AssertionError
 import kotlin.Boolean
@@ -28,24 +25,11 @@ import kotlin.Long
 import kotlin.Nothing
 import kotlin.String
 import kotlin.Suppress
-import kotlin.collections.List
 import okio.ByteString
 
 public class GroupKeyLevelResult(
-  below: List<DeviceRef> = emptyList(),
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<GroupKeyLevelResult, Nothing>(ADAPTER, unknownFields) {
-  /**
-   * Admins and hubs below the new level; they stay until removed.
-   */
-  @field:WireField(
-    tag = 1,
-    adapter = "cbb.api.v1.DeviceRef#ADAPTER",
-    label = WireField.Label.REPEATED,
-    schemaIndex = 0,
-  )
-  public val below: List<DeviceRef> = immutableCopyOf("below", below)
-
   @Deprecated(
     message = "Shouldn't be used in Kotlin",
     level = DeprecationLevel.HIDDEN,
@@ -56,27 +40,14 @@ public class GroupKeyLevelResult(
     if (other === this) return true
     if (other !is GroupKeyLevelResult) return false
     if (unknownFields != other.unknownFields) return false
-    if (below != other.below) return false
     return true
   }
 
-  override fun hashCode(): Int {
-    var result = super.hashCode
-    if (result == 0) {
-      result = unknownFields.hashCode()
-      result = result * 37 + below.hashCode()
-      super.hashCode = result
-    }
-    return result
-  }
+  override fun hashCode(): Int = unknownFields.hashCode()
 
-  override fun toString(): String {
-    val result = mutableListOf<String>()
-    if (below.isNotEmpty()) result += """below=$below"""
-    return result.joinToString(prefix = "GroupKeyLevelResult{", separator = ", ", postfix = "}")
-  }
+  override fun toString(): String = "GroupKeyLevelResult{}"
 
-  public fun copy(below: List<DeviceRef> = this.below, unknownFields: ByteString = this.unknownFields): GroupKeyLevelResult = GroupKeyLevelResult(below, unknownFields)
+  public fun copy(unknownFields: ByteString = this.unknownFields): GroupKeyLevelResult = GroupKeyLevelResult(unknownFields)
 
   public companion object {
     @JvmField
@@ -89,38 +60,24 @@ public class GroupKeyLevelResult(
       null,
       "cbb/api/v1/group.proto"
     ) {
-      override fun encodedSize(`value`: GroupKeyLevelResult): Int {
-        var size = value.unknownFields.size
-        size += DeviceRef.ADAPTER.asRepeated().encodedSizeWithTag(1, value.below)
-        return size
-      }
+      override fun encodedSize(`value`: GroupKeyLevelResult): Int = value.unknownFields.size
 
       override fun encode(writer: ProtoWriter, `value`: GroupKeyLevelResult) {
-        DeviceRef.ADAPTER.asRepeated().encodeWithTag(writer, 1, value.below)
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: GroupKeyLevelResult) {
         writer.writeBytes(value.unknownFields)
-        DeviceRef.ADAPTER.asRepeated().encodeWithTag(writer, 1, value.below)
       }
 
       override fun decode(reader: ProtoReader): GroupKeyLevelResult {
-        val below = mutableListOf<DeviceRef>()
-        val unknownFields = reader.forEachTag { tag ->
-          when (tag) {
-            1 -> below.add(DeviceRef.ADAPTER.decode(reader))
-            else -> reader.readUnknownField(tag)
-          }
-        }
+        val unknownFields = reader.forEachTag(reader::readUnknownField)
         return GroupKeyLevelResult(
-          below = below,
           unknownFields = unknownFields
         )
       }
 
       override fun redact(`value`: GroupKeyLevelResult): GroupKeyLevelResult = value.copy(
-        below = value.below.redactElements(DeviceRef.ADAPTER),
         unknownFields = ByteString.EMPTY
       )
     }

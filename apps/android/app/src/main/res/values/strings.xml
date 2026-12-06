@@ -114,13 +114,12 @@
     <string name="devices">Devices</string>
     <string name="error_action_refused">The device did not run the action.</string>
     <string name="error_arrangement">The tiles stay as they were: that change does not fit.</string>
-    <string name="error_below_key_level">The group\'s admin keys setting does not let this device\'s keys be an admin. Change it in Settings, Admin keys.</string>
     <string name="error_clipboard_unreadable">The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB.</string>
     <string name="error_command_refused">The computer refused.</string>
     <string name="error_copy_unread">This copy was not sealed to this phone, so it cannot be read here. Copy it again on that device.</string>
     <string name="error_details_body">Error messages show the error underneath them, to find out what failed. Tap the version seven times to see this switch.</string>
     <string name="error_details_switch">Show error details</string>
-    <string name="error_file_key">This computer keeps its keys in a file. Make it an admin first on its page, which warns what that means.</string>
+    <string name="error_file_key">This device keeps its keys in a file, so it cannot be an admin. It can still be a hub.</string>
     <string name="error_generic">Something went wrong. Try again.</string>
     <string name="error_group_refused">The group does not allow this now.</string>
     <string name="error_hub_unreachable">The group\'s hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</string>
@@ -220,13 +219,8 @@
     <string name="join_tv">Join a phone\'s group</string>
     <string name="join_tv_hint">On a device of the group, open a pairing window: tap + there. Then type the six digits it shows.</string>
     <string name="key_guard_weak">This device has no secure key chip or no strong fingerprint or face sensor: as the group\'s main device it guards the group less well than a phone that has both.</string>
-    <string name="key_level_body">Which devices may be the group\'s admins and hubs. Keys in hardware never leave the device; whoever gets a key in a file can copy it. Admins already in the group stay until you remove them.</string>
-    <string name="key_level_files">Keys in files too</string>
-    <string name="key_level_hardware">Keys in hardware</string>
     <string name="key_level_own_key">This phone\'s own key is not proven, so the group cannot ask for proven keys yet.</string>
-    <string name="key_level_proven">Proven hardware only</string>
     <string name="key_level_saved">Saved. Every device of the group follows it.</string>
-    <string name="key_level_title">Admin keys</string>
     <string name="keyboard">Bluetooth keyboard</string>
     <string name="keyboard_allow">Allow Bluetooth</string>
     <string name="keyboard_bluetooth_off">Bluetooth is off.</string>
@@ -290,8 +284,6 @@
     <string name="made_admin">It is an admin now: it adds and removes devices with cbb pair and cbb remove.</string>
     <string name="made_hub">It is a hub now.</string>
     <string name="make_admin">Make it an admin</string>
-    <string name="make_admin_body">It can then add and remove devices with cbb pair and cbb remove. Its keys sit in a file on the computer: whoever copies that file can act as an admin until another admin removes it. Do this only for a computer you keep safe.</string>
-    <string name="make_admin_files_body">The group then lets keys in files be admins and hubs (Settings, Admin keys).</string>
     <string name="make_admin_hardware_body">It can then add and remove devices with cbb pair and cbb remove. Its keys are in its hardware, which never lets them out.</string>
     <string name="make_admin_phone_body">It can then add and remove devices.</string>
     <string name="make_admin_title">Make %1$s an admin?</string>
@@ -392,7 +384,7 @@
     <string name="reason_add_watch">Make the watch an admin</string>
     <string name="reason_change_root">Make this phone the group\'s main device</string>
     <string name="reason_freeze">Freeze an admin computer</string>
-    <string name="reason_key_level">Change which keys may be admins</string>
+    <string name="reason_key_level">Change whether the group requires attestation</string>
     <string name="reason_leave_remove_all">Remove every device and leave the group</string>
     <string name="reason_make_admin">Make a device an admin</string>
     <string name="reason_make_hub">Make a computer a hub</string>
@@ -477,6 +469,8 @@
     <string name="rename_invalid">A name has 1 to 64 characters.</string>
     <string name="rename_title">Rename %1$s</string>
     <string name="renamed">Renamed. The other devices show the new name as soon as they hear of it.</string>
+    <string name="require_attestation">Require attestation</string>
+    <string name="require_attestation_body">Only a device whose maker proves that its key is in hardware may be the main device or an admin. Admins already in the group stay.</string>
     <string name="restricted_hint">If Android says the setting is restricted: open App info, tap ⋮, choose Allow restricted settings, then try again.</string>
     <string name="role">Role</string>
     <string name="role_member">Member</string>

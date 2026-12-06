@@ -112,13 +112,12 @@
     <string name="devices">الأجهزة</string>
     <string name="error_action_refused">لم يشغّل الجهاز الإجراء.</string>
     <string name="error_arrangement">تبقى المربعات كما كانت: ذلك التغيير غير مناسب.</string>
-    <string name="error_below_key_level">إعداد مفاتيح المشرفين في المجموعة لا يسمح لمفاتيح هذا الجهاز بأن تكون مشرفًا. غيّره في الإعدادات، مفاتيح المشرفين.</string>
     <string name="error_clipboard_unreadable">تحتوي الحافظة على شيء لا يرسله CBB من الحافظة، فتُركت كما هي. انسخ نصًا أو صورة، أو شارك الملفات مع CBB.</string>
     <string name="error_command_refused">رفض الحاسوب.</string>
     <string name="error_copy_unread">لم تُختم هذه النسخة لهذا الهاتف، لذا لا يمكن قراءتها هنا. انسخها مرة أخرى على ذلك الجهاز.</string>
     <string name="error_details_body">تعرض رسائل الخطأ الخطأَ تحتها، لمعرفة ما الذي فشل. اضغط على الإصدار سبع مرات لرؤية هذا المفتاح.</string>
     <string name="error_details_switch">عرض تفاصيل الأخطاء</string>
-    <string name="error_file_key">يحتفظ هذا الحاسوب بمفاتيحه في ملف. اجعله مشرفًا أولًا في صفحته، التي تحذّر مما يعنيه ذلك.</string>
+    <string name="error_file_key">يحفظ هذا الجهاز مفاتيحه في ملف، لذا لا يمكن أن يكون مشرفًا. لكن يمكن أن يكون مركزًا.</string>
     <string name="error_generic">حدث خطأ ما. حاول مرة أخرى.</string>
     <string name="error_group_refused">لا تسمح المجموعة بهذا الآن.</string>
     <string name="error_hub_unreachable">لم يستجب محور المجموعة. تحقّق من أن الدعوة ما زالت صالحة وأن المحور يعمل، ثم حاول مجددًا.</string>
@@ -217,13 +216,8 @@
     <string name="join_tv">الانضمام إلى مجموعة هاتف</string>
     <string name="join_tv_hint">على جهاز من المجموعة، افتح نافذة الاقتران: اضغط + هناك. ثم اكتب الأرقام الستة التي تعرضها.</string>
     <string name="key_guard_weak">ليس لهذا الجهاز شريحة آمنة للمفاتيح أو مستشعر موثوق للبصمة أو للوجه: فهو كجهاز رئيسي للمجموعة يحميها أقل من هاتف لديه الاثنان.</string>
-    <string name="key_level_body">أيّ الأجهزة يمكن أن تكون مشرفي المجموعة ومحاورها. المفاتيح في العتاد لا تغادر الجهاز أبدًا؛ ومن يحصل على مفتاح في ملف يمكنه نسخه. يبقى المشرفون الموجودون في المجموعة حتى تزيلهم.</string>
-    <string name="key_level_files">المفاتيح في الملفات أيضًا</string>
-    <string name="key_level_hardware">المفاتيح في العتاد</string>
     <string name="key_level_own_key">مفتاح هذا الهاتف الخاص غير مُثبت، لذا لا تستطيع المجموعة طلب مفاتيح مُثبتة بعد.</string>
-    <string name="key_level_proven">العتاد المُثبت فقط</string>
     <string name="key_level_saved">تم الحفظ. تتبعه كل أجهزة المجموعة.</string>
-    <string name="key_level_title">مفاتيح المشرفين</string>
     <string name="keyboard">لوحة مفاتيح بلوتوث</string>
     <string name="keyboard_allow">السماح بالبلوتوث</string>
     <string name="keyboard_bluetooth_off">البلوتوث متوقف.</string>
@@ -287,8 +281,6 @@
     <string name="made_admin">أصبح الآن مشرفًا: يضيف الأجهزة ويزيلها باستخدام cbb pair وcbb remove.</string>
     <string name="made_hub">أصبح الآن محورًا.</string>
     <string name="make_admin">جعله مشرفًا</string>
-    <string name="make_admin_body">يمكنه بعد ذلك إضافة الأجهزة وإزالتها باستخدام cbb pair وcbb remove. مفاتيحه في ملف على الحاسوب: من ينسخ هذا الملف يمكنه التصرف كمشرف حتى يزيله مشرف آخر. افعل هذا فقط لحاسوب تحافظ على أمانه.</string>
-    <string name="make_admin_files_body">تسمح المجموعة عندها للمفاتيح في الملفات بأن تكون مشرفين ومحاور (الإعدادات، مفاتيح المشرفين).</string>
     <string name="make_admin_hardware_body">يمكنه بعد ذلك إضافة الأجهزة وإزالتها باستخدام cbb pair وcbb remove. مفاتيحه في عتاده الذي لا يسمح بخروجها أبدًا.</string>
     <string name="make_admin_phone_body">سيتمكن بعدها من إضافة الأجهزة وإزالتها.</string>
     <string name="make_admin_title">جعل %1$s مشرفًا؟</string>
@@ -389,7 +381,7 @@
     <string name="reason_add_watch">جعل الساعة مشرفًا</string>
     <string name="reason_change_root">اجعل هذا الهاتف الجهاز الرئيسي للمجموعة</string>
     <string name="reason_freeze">تجميد حاسوب مشرف</string>
-    <string name="reason_key_level">تغيير المفاتيح التي يمكن أن تكون مشرفة</string>
+    <string name="reason_key_level">تغيير ما إذا كانت المجموعة تطلب الإثبات</string>
     <string name="reason_leave_remove_all">إزالة كل الأجهزة ومغادرة المجموعة</string>
     <string name="reason_make_admin">جعل جهاز مشرفًا</string>
     <string name="reason_make_hub">جعل حاسوب محورًا</string>
@@ -474,6 +466,8 @@
     <string name="rename_invalid">الاسم من 1 إلى 64 حرفًا.</string>
     <string name="rename_title">إعادة تسمية %1$s</string>
     <string name="renamed">تمت إعادة التسمية. تعرض الأجهزة الأخرى الاسم الجديد بمجرد علمها به.</string>
+    <string name="require_attestation">طلب الإثبات</string>
+    <string name="require_attestation_body">لا يكون الجهاز الرئيسي أو مشرفًا إلا جهازٌ تُثبت الشركة المصنّعة أن مفتاحه في العتاد. يبقى المشرفون الموجودون في المجموعة.</string>
     <string name="restricted_hint">إذا قال Android إن الإعداد مقيّد: افتح معلومات التطبيق، واضغط ⋮، واختر السماح بالإعدادات المقيّدة، ثم حاول مرة أخرى.</string>
     <string name="role">الدور</string>
     <string name="role_member">عضو</string>

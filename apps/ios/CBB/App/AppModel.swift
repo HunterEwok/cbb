@@ -1620,7 +1620,7 @@ final class AppModel: ObservableObject {
         (ttlMS, secretTtlMS) = group.ttlMS
     }
 
-    /// Sets which keys may be the group's admins and hubs.
+    /// Requires attestation of the root's and admins' keys, or not.
     func setKeyLevel(_ level: String) async {
         do {
             try await group.setKeyLevel(level)
@@ -1826,9 +1826,9 @@ final class AppModel: ObservableObject {
             case .rootless:
                 return String(localized: "This computer is installed without root, so any of its programs can read its keys. It can never be an admin.", bundle: .app)
             case .belowKeyLevel:
-                return String(localized: "The group's admin keys setting does not let this device's keys be an admin. Change it in Settings, Admin keys.", bundle: .app)
+                return String(localized: "This phone's own key is not proven, so the group cannot ask for proven keys yet.", bundle: .app)
             case .fileKey:
-                return String(localized: "This computer keeps its keys in a file. Make it an admin first on its page, which warns what that means.", bundle: .app)
+                return String(localized: "This device keeps its keys in a file, so it cannot be an admin. It can still be a hub.", bundle: .app)
             case let .rootLeaves(others):
                 let names = others.formatted(.list(type: .and))
                 return String(localized: "This device is the group's main device, so leaving removes every other device first: \(names).", bundle: .app)

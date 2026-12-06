@@ -2408,12 +2408,10 @@ export namespace cbb {
             }
 
             interface IGroupKeyLevelResult {
-                below?: (cbb.api.v1.IDeviceRef[]|null);
             }
 
             class GroupKeyLevelResult implements IGroupKeyLevelResult {
                 constructor(properties?: cbb.api.v1.IGroupKeyLevelResult);
-                public below: cbb.api.v1.IDeviceRef[];
                 public static create(properties?: cbb.api.v1.IGroupKeyLevelResult): cbb.api.v1.GroupKeyLevelResult;
                 public static encode(message: cbb.api.v1.IGroupKeyLevelResult, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.GroupKeyLevelResult;
@@ -2560,13 +2558,11 @@ export namespace cbb {
 
             interface IAdminsMake {
                 device?: (Uint8Array|null);
-                allowFileKey?: (boolean|null);
             }
 
             class AdminsMake implements IAdminsMake {
                 constructor(properties?: cbb.api.v1.IAdminsMake);
                 public device: Uint8Array;
-                public allowFileKey: boolean;
                 public static create(properties?: cbb.api.v1.IAdminsMake): cbb.api.v1.AdminsMake;
                 public static encode(message: cbb.api.v1.IAdminsMake, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.AdminsMake;

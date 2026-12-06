@@ -418,23 +418,30 @@ fn device_commands() {
             },
             Case {
                 name: "key level",
-                args: &["keys", "hardware"],
-                answer: json!({"below": ["desk"]}),
-                sent: Some(("key_level", Some(|s| s.s("value") == "hardware"))),
-                stdout: "Below it: desk.",
+                args: &["keys", "proven"],
+                answer: json!({}),
+                sent: Some(("key_level", Some(|s| s.s("value") == "proven"))),
+                stdout: "Attestation required",
                 ..Case::default()
             },
             Case {
                 name: "key level shown",
                 args: &["keys"],
-                answer: status(json!({"group": "g", "key_level": "files"})),
+                answer: status(json!({"group": "g", "key_level": "hardware"})),
                 sent: Some(("status", None)),
-                stdout: "Key level files",
+                stdout: "Admins keep their keys in hardware",
+                ..Case::default()
+            },
+            Case {
+                name: "key level files is gone",
+                args: &["keys", "files"],
+                code: 2,
+                stderr: "usage: cbb keys",
                 ..Case::default()
             },
             Case {
                 name: "key level with two",
-                args: &["keys", "files", "hardware"],
+                args: &["keys", "proven", "hardware"],
                 code: 2,
                 stderr: "usage: cbb keys",
                 ..Case::default()
@@ -523,11 +530,10 @@ fn device_commands() {
                 ..Case::default()
             },
             Case {
-                name: "admin with a file key",
+                name: "admin with a file key is gone",
                 args: &["admin", "-allow-file-key", "desk"],
-                answer: json!({"name": "desk"}),
-                sent: Some(("make_admin", Some(|s| s.b("allow_file_key")))),
-                stdout: "guard it",
+                code: 2,
+                stderr: "usage: cbb admin",
                 ..Case::default()
             },
             Case {

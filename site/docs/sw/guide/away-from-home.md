@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 13adde42744e -->
+<!-- source: fa317a86c953 -->
 # Mbali na nyumbani
 
 Kwa yeyote anayetaka vifaa vyake viendelee kusawazisha nje ya mtandao wake wa nyumbani. Kwenye ukurasa huu, unaweka kompyuta nyumbani kama **kitovu**, unawasha usawazishaji ukiwa mbali na nyumbani kwenye vifaa vyako vingine, kwa hiari unasanidi **kisambazaji** au **relei pofu**, na unaalika vifaa ambavyo haviko nyumbani.
@@ -14,7 +14,7 @@ Usawazishaji ukiwa mbali na nyumbani hubaki umezimwa hadi uuwashe kwenye kitovu 
 
 Chagua aina ya kitovu unayotaka:
 
-- **Kitovu kinachosoma nakala:** **Kifaa kikuu** cha kikundi chako (ikiwa ni kompyuta) au kompyuta ya **msimamizi**. Vifaa hufunga nakala kwa ajili yake kama kwa kifaa kingine chochote kinachosoma, na [kiwango cha funguo](keys.md#the-three-levels) cha kikundi chako hutumika kwenye funguo zake.
+- **Kitovu kinachosoma nakala:** **Kifaa kikuu** cha kikundi chako (ikiwa ni kompyuta) au kompyuta ya **msimamizi**. Vifaa hufunga nakala kwa ajili yake kama kwa kifaa kingine chochote kinachosoma, kwa hiyo funguo zake lazima ziwe kwenye maunzi, kama za kila msimamizi ([Funguo na uthibitisho](keys.md#admins-and-attestation)).
 - **Kitovu kinachopitisha nakala tu:** Kompyuta yoyote ya kawaida au bodi ndogo katika kikundi chako. Vifaa hufunga nakala mwisho hadi mwisho bila kukihusisha, kwa hiyo hakisomi nakala zozote, hakitengenezi nakala zake zenyewe, hakikubali kubandika kwa mbali wala vitendo vya haraka, na hakihitaji chipu ya usalama ya maunzi. Kifaa kikuu cha kikundi pekee ndicho kinaweza kuteua kitovu kinachopitisha nakala tu.
 
 Kikundi kinaweza kuwa na vitovu kadhaa kwa mpangilio wa kipaumbele; ni kitovu kilicho mtandaoni chenye kipaumbele cha juu zaidi pekee kinachohudumu kwa wakati mmoja. Ili kuweka mpangilio kutoka kwenye kifaa kikuu (au kompyuta ya msimamizi inayoweza kuwa kitovu), endesha `sudo cbb global hubs NAME...`.
@@ -128,7 +128,7 @@ Chagua mojawapo ya chaguo mbili kwenye kitovu chako:
 
 ## 6. Mitandao inayozuia VPN
 
-Hoteli, ofisi, watoa huduma wa simu, na baadhi ya nchi huzuia WireGuard. Kwa chaguo-msingi, kitovu huficha handaki lake kwa **AmneziaWG** na (unapotumia kisambazaji kinachounga mkono) **VLESS** kupitia HTTPS. Ili kusanidi au kurekebisha ufichaji wa handaki, tazama [Mitandao inayozuia VPN](blocked-networks.md).
+Hoteli, ofisi, watoa huduma wa simu, na baadhi ya nchi huzuia WireGuard. Kitovu hutumia WireGuard ya kawaida hadi utakapowasha **AmneziaWG** na (ukiwa na kisambazaji kinachoiunga mkono) **VLESS** kupitia HTTPS. Ili kuviwasha, tazama [Mitandao inayozuia VPN](blocked-networks.md).
 
 ## Kompyuta isiyo nyumbani: mwaliko
 
@@ -197,4 +197,4 @@ Ili kusimamisha kompyuta isifanye kazi kama kitovu huku usawazishaji ukiwa mbali
 - **Kwenye kompyuta:** Endesha `sudo cbb global off` (kwenye Windows, `cbb global off` kwenye terminal ya msimamizi wa mfumo), au zima **Kila mahali** katika programu ya kompyuta.
 - **Kwenye simu:** Zima **Kila mahali** kwenye **Mwanzo**.
 
-**Matokeo:** Kifaa husahau funguo zake za handaki na kuacha kusawazisha kikiwa mbali na nyumbani. Kwenye Linux na Windows, `cbb global off` pia huondoa seva za kikundi kutoka kwenye kanuni ya mfumo ya mtandao unaotoka nje. Kwa sababu funguo mpya za handaki hubadilishanwa na kitovu kwenye mtandao wako wa nyumbani, kifaa kinachozima usawazishaji ukiwa mbali na nyumbani kikiwa mbali huendelea na usawazishaji wa mbali baada tu ya kuunganishwa tena nyumbani.
+**Matokeo:** Kifaa huacha kusawazisha kikiwa mbali na nyumbani. Huhifadhi funguo zake za handaki na kuendelea kujua vitovu vya kikundi kwenye mtandao wako wa nyumbani, kwa hiyo unapowasha **Kila mahali** tena husawazisha mara moja kikiwa mbali, hata kama kompyuta imekuwa kitovu wakati huo. Kwenye Linux na Windows, `cbb global off` pia huondoa seva za kikundi kutoka kwenye kanuni ya mfumo ya mtandao unaotoka nje.

@@ -173,14 +173,14 @@ export function levelName(l: cbb.api.v1.KeyLevel | null | undefined): string {
   if (l === cbb.api.v1.KeyLevel.KEY_PROVEN) {
     return 'proven';
   }
-  return l === cbb.api.v1.KeyLevel.KEY_FILES ? 'files' : 'hardware';
+  return 'hardware';
 }
 
 export function levelOf(name: string): cbb.api.v1.KeyLevel {
   if (name === 'proven') {
     return cbb.api.v1.KeyLevel.KEY_PROVEN;
   }
-  return name === 'files' ? cbb.api.v1.KeyLevel.KEY_FILES : cbb.api.v1.KeyLevel.KEY_HARDWARE;
+  return cbb.api.v1.KeyLevel.KEY_HARDWARE;
 }
 
 // What a leave did: why it failed, the other devices the main device's

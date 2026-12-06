@@ -112,13 +112,12 @@
     <string name="devices">Dispositivos</string>
     <string name="error_action_refused">El dispositivo no ejecutó la acción.</string>
     <string name="error_arrangement">Los mosaicos se quedan como estaban: ese cambio no encaja.</string>
-    <string name="error_below_key_level">El ajuste de claves de administrador del grupo no permite que las claves de este dispositivo sean de administrador. Cámbialo en Ajustes, Claves de administrador.</string>
     <string name="error_clipboard_unreadable">El portapapeles contiene algo que CBB no envía desde el portapapeles, así que se dejó como estaba. Copia un texto o una imagen, o comparte los archivos con CBB.</string>
     <string name="error_command_refused">El ordenador lo rechazó.</string>
     <string name="error_copy_unread">Esta copia no se selló para este teléfono, así que no se puede leer aquí. Vuelve a copiarla en ese dispositivo.</string>
     <string name="error_details_body">Los mensajes de error muestran el error debajo, para averiguar qué falló. Toca la versión siete veces para ver este interruptor.</string>
     <string name="error_details_switch">Mostrar detalles de los errores</string>
-    <string name="error_file_key">Este ordenador guarda sus claves en un archivo. Hazlo antes administrador en su página, que avisa de lo que eso significa.</string>
+    <string name="error_file_key">Este dispositivo guarda sus claves en un archivo, así que no puede ser administrador. Sí puede ser un hub.</string>
     <string name="error_generic">Algo salió mal. Vuelve a intentarlo.</string>
     <string name="error_group_refused">El grupo no lo permite ahora.</string>
     <string name="error_hub_unreachable">El hub del grupo no respondió. Comprueba que la invitación sigue siendo válida y que el hub está encendido, y vuelve a intentarlo.</string>
@@ -217,13 +216,8 @@
     <string name="join_tv">Unirse al grupo de un teléfono</string>
     <string name="join_tv_hint">En un dispositivo del grupo, abre una ventana de emparejamiento: toca + allí. Luego escribe los seis dígitos que muestra.</string>
     <string name="key_guard_weak">Este dispositivo no tiene un chip seguro para las claves o un sensor fiable de huella o de rostro: como dispositivo principal del grupo lo protege peor que un teléfono que tenga ambos.</string>
-    <string name="key_level_body">Qué dispositivos pueden ser administradores y hubs del grupo. Las claves en hardware nunca salen del dispositivo; quien consiga una clave en un archivo puede copiarla. Los administradores que ya están en el grupo siguen hasta que los quites.</string>
-    <string name="key_level_files">Claves también en archivos</string>
-    <string name="key_level_hardware">Claves en hardware</string>
     <string name="key_level_own_key">La clave propia de este teléfono no está verificada, así que el grupo aún no puede exigir claves verificadas.</string>
-    <string name="key_level_proven">Solo hardware verificado</string>
     <string name="key_level_saved">Guardado. Todos los dispositivos del grupo lo siguen.</string>
-    <string name="key_level_title">Claves de administrador</string>
     <string name="keyboard">Teclado Bluetooth</string>
     <string name="keyboard_allow">Permitir Bluetooth</string>
     <string name="keyboard_bluetooth_off">El Bluetooth está desactivado.</string>
@@ -287,8 +281,6 @@
     <string name="made_admin">Ahora es administrador: añade y quita dispositivos con cbb pair y cbb remove.</string>
     <string name="made_hub">Ahora es un hub.</string>
     <string name="make_admin">Hacerlo administrador</string>
-    <string name="make_admin_body">Entonces podrá añadir y quitar dispositivos con cbb pair y cbb remove. Sus claves están en un archivo del ordenador: quien copie ese archivo puede actuar como administrador hasta que otro administrador lo quite. Hazlo solo con un ordenador que mantengas seguro.</string>
-    <string name="make_admin_files_body">Entonces el grupo permite que las claves en archivos sean administradores y hubs (Ajustes, Claves de administrador).</string>
     <string name="make_admin_hardware_body">Entonces podrá añadir y quitar dispositivos con cbb pair y cbb remove. Sus claves están en su hardware, que nunca las deja salir.</string>
     <string name="make_admin_phone_body">Así podrá añadir y quitar dispositivos.</string>
     <string name="make_admin_title">¿Hacer administrador a %1$s?</string>
@@ -389,7 +381,7 @@
     <string name="reason_add_watch">Hacer administrador al reloj</string>
     <string name="reason_change_root">Hacer de este teléfono el dispositivo principal del grupo</string>
     <string name="reason_freeze">Congelar un ordenador de administrador</string>
-    <string name="reason_key_level">Cambiar qué claves pueden ser administradoras</string>
+    <string name="reason_key_level">Cambiar si el grupo exige atestación</string>
     <string name="reason_leave_remove_all">Quitar todos los dispositivos y abandonar el grupo</string>
     <string name="reason_make_admin">Hacer administrador a un dispositivo</string>
     <string name="reason_make_hub">Convertir un ordenador en hub</string>
@@ -474,6 +466,8 @@
     <string name="rename_invalid">Un nombre tiene de 1 a 64 caracteres.</string>
     <string name="rename_title">Renombrar %1$s</string>
     <string name="renamed">Renombrado. Los demás dispositivos muestran el nombre nuevo en cuanto se enteran.</string>
+    <string name="require_attestation">Exigir atestación</string>
+    <string name="require_attestation_body">Solo un dispositivo cuyo fabricante demuestre que su clave está en hardware puede ser el dispositivo principal o un administrador. Los administradores que ya están en el grupo se quedan.</string>
     <string name="restricted_hint">Si Android dice que el ajuste está restringido: abre Información de la app, toca ⋮, elige Permitir ajustes restringidos y vuelve a intentarlo.</string>
     <string name="role">Función</string>
     <string name="role_member">Miembro</string>

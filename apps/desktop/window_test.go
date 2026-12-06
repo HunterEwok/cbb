@@ -576,14 +576,14 @@ func (w *window) admin(t *testing.T) {
 	w.eval(`$click('.tile[data-id="iphone"]')`, nil)
 	w.wait(`$q('[data-action="freeze"]') && !$q('[data-action="unfreeze"]')`)
 
-	// Making a computer an admin warns that its key is a file.
+	// Making a computer an admin: its keys are in its hardware (D-151).
 	w.eval(`$click('.tile[data-id="srv"]')`, nil)
 	w.wait(`$q('[data-action="admin"]')`)
 	w.eval(`$click('[data-action="admin"]')`, nil)
-	w.wait(`$q("#confirm").open && $q("#confirm-text").textContent.includes("file")`)
+	w.wait(`$q("#confirm").open && $q("#confirm-text").textContent.includes("hardware")`)
 	w.eval(`$click("#confirm-ok")`, nil)
 	w.wait(`$q("#message").textContent === "It is an admin now."`)
-	if r := ran(); !reflect.DeepEqual(r, [][]string{{"admin", "-allow-file-key", "srv"}}) {
+	if r := ran(); !reflect.DeepEqual(r, [][]string{{"admin", "srv"}}) {
 		t.Errorf("make it an admin ran %q", r)
 	}
 
@@ -694,7 +694,7 @@ func (w *window) admin(t *testing.T) {
 		return fmt.Sprintf(`(() => { const s = $q("#%s"); s.value = %q; s.dispatchEvent(new Event("change")); return true; })()`, id, value)
 	}
 	w.eval(`$click("#settings"); true`, nil)
-	w.wait(`$q("#settings-dialog").open && !$q("#group-box").hidden && !$q("#key-level-row").hidden && $q("#ttl").value === "300000" && $q("#key-level").value === "hardware"`)
+	w.wait(`$q("#settings-dialog").open && !$q("#group-box").hidden && !$q("#key-level-row").hidden && $q("#ttl").value === "300000" && !$q("#require-attestation").checked`)
 	var labels string
 	w.eval(`[...$q("#ttl").options].map((o) => o.textContent).join(",") + "|" + [...$q("#secret-ttl").options].map((o) => o.textContent).join(",")`, &labels)
 	if labels != "1 min,5 min,15 min,30 min,60 min|5 s,15 s,30 s,1 min" {
@@ -705,16 +705,8 @@ func (w *window) admin(t *testing.T) {
 	w.wait(`!$q("#settings-dialog").hidden && $q("#secret-ttl")`)
 	w.eval(pick("secret-ttl", "15000"), nil)
 	waitRan("a secret lifetime of 15 seconds", [][]string{{"ttl", "-", "15s"}})
-	w.eval(pick("key-level", "files"), nil)
-	w.wait(`$q("#confirm").open && $q("#confirm-text").textContent.includes("file")`)
-	w.eval(`$clickText("#confirm menu button", "Cancel")`, nil)
-	w.wait(`!$q("#confirm").open && $q("#key-level").value === "hardware"`)
-	w.eval(pick("key-level", "files"), nil)
-	w.wait(`$q("#confirm").open`)
-	w.eval(`$click("#confirm-ok")`, nil)
-	waitRan("admin keys in files too", [][]string{{"keys", "files"}})
-	w.eval(pick("key-level", "proven"), nil)
-	waitRan("admin keys proven only", [][]string{{"keys", "proven"}})
+	w.eval(`$click("#require-attestation"); true`, nil)
+	waitRan("attestation required", [][]string{{"keys", "proven"}})
 
 	// Moving the group here: who stays, every other device ticked but the
 	// old main device; the key from a YubiKey with its PIN.

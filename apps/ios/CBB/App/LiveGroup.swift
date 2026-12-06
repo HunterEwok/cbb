@@ -67,11 +67,11 @@ final class LiveGroup: GroupController {
         case notConnected
         /// An admin muted this phone: its copies do not reach the group.
         case muted
-        /// The computer keeps its keys in a file, or is a rootless install,
-        /// which is never an admin (D-79).
+        /// The device keeps its keys in a file (D-151), or is a rootless
+        /// install (D-79): it is never an admin.
         case fileKey, rootless
-        /// The group's key level does not let the device's keys be an admin
-        /// or the root; the root sets another level first.
+        /// The group requires attestation, which this phone's own key does
+        /// not pass.
         case belowKeyLevel
     }
 
@@ -727,7 +727,6 @@ final class LiveGroup: GroupController {
         guard isRoot else { return nil }
         switch snapshot?.keyLevel {
         case .keyProven: return Records.proven
-        case .keyFiles: return Records.levelFiles
         default: return Records.hardware
         }
     }
@@ -1479,23 +1478,16 @@ final class LiveGroup: GroupController {
 
     /// Makes a phone or a computer an admin (docs/protocol.md, section 10,
     /// "Admins"): the root key, after Face ID, certifies the admin key the
-    /// device offers. The dialog before it warned when the computer's keys
-    /// sit in a file, and that consent lets the group take keys in files
-    /// too; a rootless install never (Failure.rootless).
+    /// device offers. A key in a file is never an admin's (Failure.fileKey;
+    /// D-151), nor a rootless install's (Failure.rootless).
     func makeAdmin(_ id: String) async throws {
         guard isRoot else { throw Failure.notAdmin }
         let d = list.first { $0.id.hex == id }
-        let phone = d?.kind == .phone
-        if !phone, d?.rootless == true { throw Failure.rootless }
-        let inFile = !phone && d?.key == .keyFiles
+        if d?.kind != .phone, d?.rootless == true { throw Failure.rootless }
+        if d?.key == .keyFiles { throw Failure.fileKey }
         try await asking(String(localized: "Make a device an admin", bundle: .app)) {
-            if inFile, snapshot?.keyLevel != .keyFiles {
-                var l = Cbb_Api_V1_GroupKeyLevel()
-                l.level = .keyFiles
-                try await call(.groupKeyLevel(l))
-            }
             var m = Cbb_Api_V1_AdminsMake()
-            (m.device, m.allowFileKey) = (Data(hex: id) ?? Data(), true)
+            m.device = Data(hex: id) ?? Data()
             try await call(.adminsMake(m))
         }
         await refresh()
@@ -1511,16 +1503,17 @@ final class LiveGroup: GroupController {
         try await admin(String(localized: "Change how long copies and secrets last", bundle: .app), .groupLifetimes(l))
     }
 
-    /// Sets the group's key level (docs/guide/keys.md, "The three levels"):
-    /// a settings record, signed with the root key after Face ID.
+    /// Requires attestation of the root's and admins' keys, or not
+    /// (docs/guide/keys.md; D-151): a settings record, signed with the root
+    /// key after Face ID.
     func setKeyLevel(_ level: String) async throws {
         guard isRoot else { throw Failure.notRoot }
         // The engine refuses it too; asked here first, the screen says why
         // before Face ID. A phone's keys are in its hardware.
-        guard Records.levelAllows(level, store: Records.hardware, consent: true) else { throw Failure.belowKeyLevel }
+        guard Records.levelAllows(level, store: Records.hardware) else { throw Failure.belowKeyLevel }
         var l = Cbb_Api_V1_GroupKeyLevel()
-        l.level = level == Records.proven ? .keyProven : level == Records.levelFiles ? .keyFiles : .keyHardware
-        try await admin(String(localized: "Change which keys may be admins", bundle: .app), .groupKeyLevel(l))
+        l.level = level == Records.proven ? .keyProven : .keyHardware
+        try await admin(String(localized: "Change whether the group requires attestation", bundle: .app), .groupKeyLevel(l))
     }
 
     /// Adds the group's watch with its key (docs/protocol.md, section 10,
