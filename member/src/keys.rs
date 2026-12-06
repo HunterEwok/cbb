@@ -321,14 +321,14 @@ fn new_key_by(helper: Option<Arc<Helper>>) -> (Option<Arc<dyn ExternalKey>>, Str
 }
 
 /// [`open`] through helper, for the tests of the code that keeps a key in
-/// a TPM.
-#[cfg(test)]
+/// a TPM (which run where the helper's simulator does, on Unix).
+#[cfg(all(test, unix))]
 pub(crate) fn open_by_for_tests(held: &HeldKey, helper: Arc<Helper>) -> Result<Arc<dyn ExternalKey>> {
     open_by(held, || Some(helper))
 }
 
 /// [`new_device_key`] through helper, for the same tests.
-#[cfg(test)]
+#[cfg(all(test, unix))]
 pub(crate) fn new_key_for_tests(helper: Arc<Helper>) -> Option<Arc<dyn ExternalKey>> {
     new_key_by(Some(helper)).0
 }
