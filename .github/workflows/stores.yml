@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# The owner's runs of tools/stores, by hand (docs/maintainers/maintaining.md,
+# The owner's runs of tools/stores, by hand (docs/maintainers/stores.md,
 # "Publishing to the stores"), for one store or for all of them in one run:
 #
 #   check            sign in to the store and read the app: the key works. From

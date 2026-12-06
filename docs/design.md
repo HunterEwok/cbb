@@ -5,7 +5,7 @@ For engineers: how Connect Beyond Borders works and why, as built. The document 
 the goals and constraints first, then the context, the building blocks, how they work at run
 time and where they run, then the concepts that cut across them, the decisions, the quality
 requirements and the risks. The wire format is in [protocol.md](protocol.md), what comes
-next in [roadmap.md](roadmap.md), the decisions in [decisions.md](decisions.md), and the
+next in [roadmap.md](roadmap.md), the decisions in [decisions.md](decisions/README.md), and the
 threats with their defences in [threat-model.md](threat-model.md).
 
 ## 1. Introduction and goals
@@ -2347,7 +2347,7 @@ GotaTun needs 64-bit atomics (roadmap item 37).
 - **Packages.** OpenWrt 25.12 and later only, which install `.apk` packages (apk 3); 24.10
   and older (`.ipk`, opkg) are not supported. `get.sh` installs, as elsewhere, and a signed
   apk feed of the project's own on `cbb.tools` is built by the release job
-  ([maintaining.md](maintainers/maintaining.md#the-openwrt-feed)). ASU and owut drop a
+  ([distribution.md](maintainers/distribution.md#the-openwrt-feed)). ASU and owut drop a
   package from another feed on upgrade, and the docs say so.
 - **What the base system lacks.** No curl, which `get.sh` and `cbb update` need: the system's
   `uclient-fetch` (also its `wget`) gives up on a header line longer than about 4 KB, and
@@ -2576,7 +2576,7 @@ Every limit, timeout and lifetime is listed in [limits and lifetimes](reference/
 
 ## 9. Architecture decisions
 
-Every decision has a number and a row in [decisions.md](decisions.md), with its status;
+Every decision has a number and a row in [decisions.md](decisions/README.md), with its status;
 the sections above cite them as (D-N).
 
 ## 10. Quality requirements

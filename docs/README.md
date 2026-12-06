@@ -64,7 +64,7 @@ implementers, and security reviewers.
 | Document | Contents |
 |---|---|
 | [Design](design.md) | System architecture (arc42): goals, context, building blocks, runtime, deployment, cross-cutting concepts, quality, and risks. |
-| [Architecture decisions](decisions.md) | Numbered register of active architecture decisions and replaced historical decisions. |
+| [Architecture decisions](decisions/README.md) | Numbered register of active architecture decisions and replaced historical decisions. |
 | [Threat model](threat-model.md) | Assets, adversaries, trust boundaries, threats with defences and source locations, and residual risks. |
 | [Protocol](protocol.md) | Normative protocol specification: messages, records, rules, and registries. |
 | [Wire format](format.md) | Byte-by-byte binary wire encoding of messages, records, commands, credentials, and copies. |
@@ -87,7 +87,7 @@ Release procedures, hardware testing, and security audits.
 
 | Document | Contents |
 |---|---|
-| [Maintaining](maintainers/maintaining.md) | Repository settings, CI jobs, release signing, notarization, and Homebrew publishing. |
+| [Maintaining](maintainers/README.md) | Repository settings, CI jobs, release signing, notarization, and Homebrew publishing. |
 | [Test bench](maintainers/testbench.md) | Specification for running pre-release tests on physical devices. |
 | [Test bench catalogue](maintainers/testbench-catalogue.md) | One-line summary of every test bench case, how it runs, and what hardware or account it needs. |
 | [Test bench functions](maintainers/testbench-functions.md) | Product functions mapped to the test bench cases that verify them. |

@@ -2,7 +2,7 @@
 # Builds the Aurora app's RPMs and signs them with the developer certificate,
 # for a phone and for RuStore: run by hand from main ("Run workflow") or by the
 # release. The environment aurora, which alone holds the certificate's key,
-# admits only main and release tags (docs/maintainers/maintaining.md, "Signing
+# admits only main and release tags (docs/maintainers/signing-aurora.md, "Signing
 # for Aurora OS"). A release's rehearsal builds them unsigned. CI builds the
 # same RPMs unsigned on every pull request.
 name: aurora
@@ -67,7 +67,7 @@ jobs:
             (umask 077 && printf '%s' "$KEY_BASE64" | base64 -d >"$SIGN_KEY_FILE")
             printf '%s' "$CERT_BASE64" | base64 -d >"$SIGN_CERT_FILE"
             # The certificate is public: its hash says which one signs, to compare with the
-            # maintainer's copy (docs/maintainers/maintaining.md, "Signing for Aurora OS").
+            # maintainer's copy (docs/maintainers/signing-aurora.md, "Signing for Aurora OS").
             echo "developer certificate: sha256 $(sha256sum "$SIGN_CERT_FILE" | cut -d' ' -f1)"
             trap 'rm -f "$SIGN_KEY_FILE"' EXIT
           fi

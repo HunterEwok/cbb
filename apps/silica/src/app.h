@@ -131,7 +131,7 @@ public:
     void setDeviceList(bool on);
 
     // The made-up group of the store's screenshots, as on the iPhone and
-    // Android (docs/maintainers/maintaining.md, "Store pictures"): main.cpp
+    // Android (docs/maintainers/store-pictures.md, "Store pictures"): main.cpp
     // calls it, instead of setUpKey, when the app is started with
     // cbb-showcase:. Nothing is saved and nothing leaves the phone: the key
     // store is not asked, the member does not start, and the group is only

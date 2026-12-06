@@ -31,7 +31,7 @@
 // the list of the project's entry points, which extend renews and take
 // brings in as well; mirror keeps
 // dl.cbb.tools and the ZX Spectrum Next's files on cbb.tools.
-// docs/maintainers/maintaining.md, "Signed releases", has the whole flow.
+// docs/maintainers/signed-releases.md, "Signed releases", has the whole flow.
 package main
 
 import (

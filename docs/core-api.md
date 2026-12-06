@@ -735,7 +735,7 @@ limiting each IPv4 address or IPv6 `/64` to 6 requests/minute) forwards POSTs to
 - Deletes day directories older than 30 days (`KEEP_DAYS`).
 - Gives the sealed reports to the collector `cbb-digest` on a second loopback port (`-feed`),
   which opens them with the robot's secret ([Maintaining: The
-  collector](maintainers/maintaining.md#the-collector)).
+  collector](maintainers/bugs-and-collector.md#the-collector)).
 - Key generation and decryption by hand: `cbb-bug keygen SECRET` creates the robot keypair;
   `cbb-bug read SECRET FOLDER...` decrypts copied reports.
 

@@ -3,7 +3,7 @@
 
 For users and administrators checking which releases of Connect Beyond Borders work together in
 one group and what updates preserve. For architectural rationale, see
-[Decisions](../decisions.md) (D-131); for normative wire rules, see [Protocol](../protocol.md).
+[Decisions](../decisions/README.md) (D-131); for normative wire rules, see [Protocol](../protocol.md).
 
 ## Group release compatibility
 

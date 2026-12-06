@@ -1192,7 +1192,7 @@ kind = "kotlin-skip"
 file = "apps/android/app/src/test/kotlin/tools/cbb/DangerousScreensTest.kt"
 what = "setUp"
 reason = "draws the store pictures or the confirmation sheet, for a person to look at"
-runs = "by hand: CBB_STORE_SCREENSHOTS=1 or CBB_DANGEROUS_SHEET (docs/maintainers/maintaining.md, \"Store pictures\")"
+runs = "by hand: CBB_STORE_SCREENSHOTS=1 or CBB_DANGEROUS_SHEET (docs/maintainers/store-pictures.md, \"Store pictures\")"
 review = 2027-06-01
 
 [[exception]]
@@ -1200,7 +1200,7 @@ kind = "kotlin-skip"
 file = "apps/android/app/src/test/kotlin/tools/cbb/StoreScreenshotsTest.kt"
 what = "setUp"
 reason = "draws the store pictures or the confirmation sheet, for a person to look at"
-runs = "by hand: CBB_STORE_SCREENSHOTS=1 or CBB_DANGEROUS_SHEET (docs/maintainers/maintaining.md, \"Store pictures\")"
+runs = "by hand: CBB_STORE_SCREENSHOTS=1 or CBB_DANGEROUS_SHEET (docs/maintainers/store-pictures.md, \"Store pictures\")"
 review = 2027-06-01
 
 [[exception]]
@@ -1208,7 +1208,7 @@ kind = "kotlin-skip"
 file = "apps/android/app/src/test/kotlin/tools/cbb/TabletStoreScreenshotsTest.kt"
 what = "setUp"
 reason = "draws the store pictures or the confirmation sheet, for a person to look at"
-runs = "by hand: CBB_STORE_SCREENSHOTS=1 or CBB_DANGEROUS_SHEET (docs/maintainers/maintaining.md, \"Store pictures\")"
+runs = "by hand: CBB_STORE_SCREENSHOTS=1 or CBB_DANGEROUS_SHEET (docs/maintainers/store-pictures.md, \"Store pictures\")"
 review = 2027-06-01
 
 [[exception]]
@@ -1216,7 +1216,7 @@ kind = "kotlin-skip"
 file = "apps/android/app/src/test/kotlin/tools/cbb/TvStoreScreenshotsTest.kt"
 what = "setUp"
 reason = "draws the store pictures or the confirmation sheet, for a person to look at"
-runs = "by hand: CBB_STORE_SCREENSHOTS=1 or CBB_DANGEROUS_SHEET (docs/maintainers/maintaining.md, \"Store pictures\")"
+runs = "by hand: CBB_STORE_SCREENSHOTS=1 or CBB_DANGEROUS_SHEET (docs/maintainers/store-pictures.md, \"Store pictures\")"
 review = 2027-06-01
 
 [[exception]]
@@ -1224,7 +1224,7 @@ kind = "kotlin-skip"
 file = "apps/android/wear/src/test/kotlin/tools/cbb/wear/StoreScreenshotsTest.kt"
 what = "setUp"
 reason = "draws the store pictures or the confirmation sheet, for a person to look at"
-runs = "by hand: CBB_STORE_SCREENSHOTS=1 or CBB_DANGEROUS_SHEET (docs/maintainers/maintaining.md, \"Store pictures\")"
+runs = "by hand: CBB_STORE_SCREENSHOTS=1 or CBB_DANGEROUS_SHEET (docs/maintainers/store-pictures.md, \"Store pictures\")"
 review = 2027-06-01
 
 
@@ -3123,13 +3123,6 @@ file = "docs/format.md"
 what = "lines"
 reason = "the wire format of 0.6; written again in pages with the move to CPB (0.7 plan, stage 6)"
 review = 2027-03-01
-
-[[exception]]
-kind = "long-page"
-file = "docs/maintainers/maintaining.md"
-what = "lines"
-reason = "split into one page per procedure, the text kept as it is"
-review = 2027-01-15
 
 [[exception]]
 kind = "long-page"

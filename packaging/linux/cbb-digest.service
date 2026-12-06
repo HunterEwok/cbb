@@ -1,14 +1,14 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 HunterEwok
 
-# cbb-digest on cbb.tools, the collector (docs/maintainers/maintaining.md,
+# cbb-digest on cbb.tools, the collector (docs/maintainers/bugs-and-collector.md,
 # "The collector"): GitHub's runs, the machines' runs (nginx-digest.conf),
 # cbb-bug's reports, which it opens with the robot's secret, and the mails
 # to cbb.tools; it mails the maintainer a red run at once and a summary
 # once a week, through the mail Worker (packaging/cloudflare/digest-mail).
 [Unit]
 Description=CBB collector
-Documentation=https://github.com/HunterEwok/cbb/blob/main/docs/maintainers/maintaining.md#the-collector
+Documentation=https://github.com/HunterEwok/cbb/blob/main/docs/maintainers/bugs-and-collector.md#the-collector
 After=network-online.target cbb-bug.service
 Wants=network-online.target
 

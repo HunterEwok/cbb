@@ -19,7 +19,7 @@ var rootsPEM []byte
 const UseRoot = "root"
 
 // Roots are the pinned root keys, the halves of each named by its PEM
-// header Name, that every keys.json must verify under (docs/maintainers/maintaining.md,
+// header Name, that every keys.json must verify under (docs/maintainers/signed-releases.md,
 // "Signed releases").
 var Roots = mustRoots(rootsPEM)
 
@@ -67,7 +67,7 @@ func ParseRoots(data []byte) ([]Key, error) {
 // CompleteRoots checks that roots can sign a keys.json devices take: two
 // roots or more, each with exactly one half for every algorithm of
 // Required. The pinned roots must pass it before a release
-// (docs/maintainers/maintaining.md, "Two signatures"): a root missing a half signs
+// (docs/maintainers/signed-releases.md, "Two signatures"): a root missing a half signs
 // nothing a device of that build takes.
 func CompleteRoots(roots []Key) error {
 	halves := map[string]map[int]int{}

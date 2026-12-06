@@ -13,7 +13,7 @@ HarmonyOS) on the same core through `ffi/`.
   its reader.
 - Before a larger change: [docs/design.md](docs/design.md), [docs/protocol.md](docs/protocol.md)
   (the wire format, kept in step with the code), [docs/core-api.md](docs/core-api.md) and
-  [docs/apps.md](docs/apps.md); why things are as they are: [docs/decisions.md](docs/decisions.md).
+  [docs/apps.md](docs/apps.md); why things are as they are: [docs/decisions/](docs/decisions/README.md).
 - Where each part lives: [docs/design.md](docs/design.md), section 5, "Building blocks";
   what runs where and what is tried on real devices: [docs/parity.md](docs/parity.md).
 - [CONTRIBUTING.md](CONTRIBUTING.md): the rules below in full, and how to build and test
@@ -48,7 +48,7 @@ HarmonyOS) on the same core through `ffi/`.
 - No old names come back: no aliases, no "formerly", no retired words (`repocheck` checks).
 - Apple signing never blocks development: CI signs ad hoc (`CODE_SIGN_IDENTITY=-`). The
   project's Apple developer account exists: the release workflow signs and notarizes with it
-  and sends the iPhone app to TestFlight ([maintaining](docs/maintainers/maintaining.md),
+  and sends the iPhone app to TestFlight ([maintaining](docs/maintainers/README.md),
   "Signing for macOS"). Never register anything in the account yourself; give the owner the
   steps.
 - Security findings: no details of a vulnerability in commits, pull requests, the

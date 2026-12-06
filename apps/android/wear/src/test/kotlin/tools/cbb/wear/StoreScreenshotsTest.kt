@@ -30,7 +30,7 @@ import org.robolectric.annotation.GraphicsMode
 import tools.cbb.WatchState
 
 /**
- * The Wear OS app's pictures for Google Play (docs/maintainers/maintaining.md,
+ * The Wear OS app's pictures for Google Play (docs/maintainers/store-pictures.md,
  * "Store pictures"), written into the phone app's
  * fastlane/metadata/android/<locale>/images/wearScreenshots: three square
  * screenshots (the switches, the devices, the latest events), in English and

@@ -1,4 +1,4 @@
-# Tests removed together with what they test, by a decision of docs/decisions.md:
+# Tests removed together with what they test, by a decision of docs/decisions/:
 # one line each, "FILE TEST D-N: why" (CONTRIBUTING.md, "Tests"). A line excuses
 # a test only in the change that adds it.
 

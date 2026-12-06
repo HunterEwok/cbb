@@ -20,7 +20,7 @@
 # and the age of the esp-hal commit: Dependabot proposes none of them.
 # The cooldown waits a week after a release before proposing it, so a compromised release
 # has time to be noticed and pulled.
-# The pull requests are taken the week they come (docs/maintainers/maintaining.md,
+# The pull requests are taken the week they come (docs/maintainers/ci.md,
 # "Dependencies and SDKs"); a version is held back only by an ignore entry below that
 # says why and what lifts it.
 version: 2

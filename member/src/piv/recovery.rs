@@ -234,7 +234,7 @@ fn authenticate(c: &mut dyn Card, alg: u8, key: &[u8]) -> Result<bool> {
 /// Authenticates with the management key as the card keeps it; ask gives
 /// a changed key, typed by the person, for try 1, 2 or 3, None if they
 /// give up. Returns whether it is the factory key, which cbb uses as it
-/// is (the owner's choice, docs/decisions.md D-127).
+/// is (the owner's choice, docs/decisions/ D-127).
 fn unlock(c: &mut dyn Card, ask: &mut dyn FnMut(u8) -> Option<Zeroizing<Vec<u8>>>) -> Result<bool> {
     match management(c)? {
         Management::Default(alg) => match authenticate(c, alg, &super::factory_management_key())? {

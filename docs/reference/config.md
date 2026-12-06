@@ -13,7 +13,7 @@ preserve).
 Test hooks (`CBB_TEST_*`, `CBB_TPM_SIMULATOR`, `CBB_HELPER`, and in `cbb` itself
 `CBB_RELEASE_DIR` and `CBB_RELEASE_ROOTS`) are read only by test builds (`cbb` with feature
 `testhooks` or `benchtime`, `cbb-helper` with build tag `testhooks`, and Go test binaries).
-Release builds ignore them ([Maintaining](../maintainers/maintaining.md), "Test builds").
+Release builds ignore them ([Maintaining](../maintainers/README.md), "Test builds").
 
 ## Settings files
 
@@ -28,7 +28,7 @@ Release builds ignore them ([Maintaining](../maintainers/maintaining.md), "Test 
 | `/etc/cbb/relay.env` | Blind relay server (`cbb-relay.service`) | Operator | `CBB_RELAY_FLAGS`; see [Running your own servers](../admin/self-hosting.md). |
 | `/etc/cbb/push.env` | Push service (`cbb-push.service`) | Operator | `CBB_PUSH_FLAGS`; see `packaging/linux/cbb-push.service`. |
 | `/etc/cbb/digest.env` | Collector (`cbb-digest.service`) | Operator | `CBB_DIGEST_FLAGS`; see `packaging/linux/cbb-digest.service`. |
-| `/etc/cbb/digest/machines.json` | Collector (`cbb-digest`) | `cbb-digest machine NAME` | The SHA-256 of each machine's token, by its name ([Maintaining](../maintainers/maintaining.md#the-collector), "The collector"). |
+| `/etc/cbb/digest/machines.json` | Collector (`cbb-digest`) | `cbb-digest machine NAME` | The SHA-256 of each machine's token, by its name ([Maintaining](../maintainers/bugs-and-collector.md#the-collector), "The collector"). |
 
 Group settings (sync mode, remote paste, quick actions, hubs, relays, copy lifetimes, key level,
 and sync away from home) live in the state directory and are modified through `cbb` commands or
@@ -58,7 +58,7 @@ A variable set in the process environment takes precedence over the same key in 
 
 | Variable | Read by | Meaning |
 |---|---|---|
-| `CBB_ALERT_CHAT` | `site/deploy/cbb-alert.sh` | The Telegram chat that gets the alerts about cbb.tools ([Maintaining](../maintainers/maintaining.md#watching-cbbtools)); read from `/etc/cbb/alert.env` on the server, a secret in the `monitor` workflow. |
+| `CBB_ALERT_CHAT` | `site/deploy/cbb-alert.sh` | The Telegram chat that gets the alerts about cbb.tools ([Maintaining](../maintainers/server.md#watching-cbbtools)); read from `/etc/cbb/alert.env` on the server, a secret in the `monitor` workflow. |
 | `CBB_ALERT_DEBUG` | `site/deploy/cbb-alert.sh` | `1` writes Telegram's whole answer to the system log when it refuses an alert. |
 | `CBB_ALERT_ENV` | `site/deploy/cbb-alert.sh` | The file the alert settings are read from (`/etc/cbb/alert.env` by default). |
 | `CBB_ALERT_L10N` | `site/deploy/cbb-alert.sh` | The directory of the alerts' texts, `<language>.tsv` (`/usr/local/share/cbb/alert` by default). |
@@ -109,12 +109,12 @@ These variables do not affect standard installations. See
 | `CBB_FAKE_HELPER_MODE` | `cbb` fault tests (`member/tests/helper_faults.rs`) | Selects fake helper behavior (`crash`, `silent`, `garbage`, `hang`, `die-on-call`, or `tpm`). |
 | `CBB_FFI_LIB` | Aurora and HarmonyOS host tests (`apps/silica/tests/qt/run.sh`, `apps/harmony/nodetest/run.sh`) | Path to a prebuilt host `libcbb_ffi.a` instead of rebuilding with Cargo. |
 | `CBB_FULL_SIZE` | `cbb-core` record tests | `1` runs record tests at full production size limits. |
-| `CBB_HARMONY_KEY_ALIAS` | `apps/harmony/sign.sh` | Alias of the signing key in `key.p12` (`cbb` by default) ([Signing for HarmonyOS](../maintainers/maintaining.md#signing-for-harmonyos)). |
+| `CBB_HARMONY_KEY_ALIAS` | `apps/harmony/sign.sh` | Alias of the signing key in `key.p12` (`cbb` by default) ([Signing for HarmonyOS](../maintainers/signing-harmony.md#signing-for-harmonyos)). |
 | `CBB_HARMONY_KEY_PASSWORD` | `apps/harmony/sign.sh` | Password of the signing key; the key store's password when unset. |
 | `CBB_HARMONY_KEYSTORE_PASSWORD` | `apps/harmony/sign.sh` | Password of the key store `key.p12`; required. |
 | `CBB_HELPER` | `cbb` (`testhooks` build only) | Path to `cbb-helper` binary instead of the binary beside `cbb` (empty string disables helper). Subject to the same ownership check as the default helper. Ignored in release builds. |
 | `CBB_IMAGE`, `CBB_PREVIEW` | `cbb` image preview test | Input PNG/JPEG path (`CBB_IMAGE`) and output preview PNG path (`CBB_PREVIEW`) for inspecting `cbb next image` conversion (`cargo test -p cbb-member preview`); without them the test converts a gradient of its own. |
-| `CBB_IPAD` | `apps/ios/screenshots.sh` | Simulator for the iPad's store screenshots, as `xcrun simctl list devices` names it (`iPad Pro 13-inch (M5)` by default) ([Store pictures](../maintainers/maintaining.md#store-pictures)). |
+| `CBB_IPAD` | `apps/ios/screenshots.sh` | Simulator for the iPad's store screenshots, as `xcrun simctl list devices` names it (`iPad Pro 13-inch (M5)` by default) ([Store pictures](../maintainers/store-pictures.md#store-pictures)). |
 | `CBB_IPHONE` | `apps/ios/screenshots.sh` | Simulator for the iPhone's store screenshots (`iPhone 17 Pro` by default). |
 | `CBB_JS_COVERAGE` | Tray window tests | Output LCOV path for frontend JavaScript coverage (`tools/coverage` row `js-tray`). |
 | `CBB_LOCK_CHILD`, `CBB_MDNS_CHILD` | Go tests | Internal markers set for child test processes. Do not set by hand. |
@@ -145,7 +145,7 @@ These variables do not affect standard installations. See
 | `CBB_SCREENSHOT_OUT` | Tray window tests | Directory for saving failed screenshot diffs (`cbb-screenshots` in the system temp dir by default). |
 | `CBB_SE_TEST` | macOS Go tests (`internal/sekey`) | `1` permits tests to create keys in the Mac Secure Enclave. |
 | `CBB_SOURCE` | Rust core build | Commit identifier reported by the core's `version` call ([The core's entry point](../core-api.md)). |
-| `CBB_STORE_SCREENSHOTS` | Android unit tests | Any value draws the Android stores' screenshots into fastlane's `images` (`StoreScreenshotsTest`, [Store pictures](../maintainers/maintaining.md#store-pictures)); skipped when unset. |
+| `CBB_STORE_SCREENSHOTS` | Android unit tests | Any value draws the Android stores' screenshots into fastlane's `images` (`StoreScreenshotsTest`, [Store pictures](../maintainers/store-pictures.md#store-pictures)); skipped when unset. |
 | `CBB_TEAM` | `apps/ios/device.sh` | 10-character Apple Team ID for signing local iOS builds (defaults to Xcode's signed-in Personal Team). |
 | `CBB_TEST_ACTIONS` | `cbb` (`testhooks` build only) | Directory simulating quick actions (`refuse-NAME` refuses an action; other presets log to `ran`). Ignored in release builds. |
 | `CBB_TEST_AHEAD_FILE` | `cbb` (`testhooks` build only) | File holding wall-clock offset in milliseconds, re-read dynamically during tests. Ignored in release builds. |

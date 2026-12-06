@@ -68,7 +68,7 @@ The maintainer follows these rules; they are written down to keep the history co
   a test keeps its name, and a test does not skip where it did not (`t.Skip`, `#[ignore]`,
   `XCTSkip`, `@Ignore`, an `assume`). `go run ./tools/repocheck -tests-since origin/main`
   lists the tests a branch lost or made skip, and CI runs it against the pull request's base.
-  A test removed together with what it tests, by a decision of docs/decisions.md, gets a
+  A test removed together with what it tests, by a decision of docs/decisions/, gets a
   line in `tools/repocheck/removed-tests.txt` in the same change: the file, the test, the
   decision and why.
 - **Exceptions.** Every place that steps around one of the repository's own checks is
@@ -124,7 +124,7 @@ The maintainer follows these rules; they are written down to keep the history co
   - **One fact, one place.** A number, a rule or a list lives on one page; the others link
     to it.
   - **The current state only, in the present tense.** What was is in git, the changelog and
-    [docs/decisions.md](docs/decisions.md). A page does not cite a decision (`D-…`) for what
+    [docs/decisions/](docs/decisions/README.md). A page does not cite a decision (`D-…`) for what
     holds: the decision links to the page.
   - **Short sentences.** Most under 26 words, none over 40: split a longer one, or make a
     list.
@@ -151,7 +151,7 @@ The maintainer follows these rules; they are written down to keep the history co
 ## Development
 
 The checks that CI runs, by part. CI also builds every target; see
-`.github/workflows/ci.yml` and the job list in [docs/maintainers/maintaining.md](docs/maintainers/maintaining.md#ci).
+`.github/workflows/ci.yml` and the job list in [docs/maintainers/ci.md](docs/maintainers/ci.md#ci).
 
 ### Go
 
@@ -344,7 +344,7 @@ core; docs/roadmap.md, item 60): one code in `src/` and `qml/`, and what differs
 Sailfish OS 4.6), which `psdk.sh` sets up as root (about 10 GB) for the `SYSTEM` in the
 environment; CI's `Aurora app` jobs build every package and architecture unsigned
 (`ci.sh`), and the workflow `aurora` signs Aurora 5's with the developer certificate after
-the maintainer approves ([docs/maintainers/maintaining.md](docs/maintainers/maintaining.md#signing-for-aurora-os)).
+the maintainer approves ([docs/maintainers/signing-aurora.md](docs/maintainers/signing-aurora.md#signing-for-aurora-os)).
 The translations are `translations/cbb-<language>.ts`, English being the source, made from
 `apps/l10n` like every app's ([Translations](#translations)): a new `qsTr` text, or a message passed to
 `QCoreApplication::translate("Errors", ...)`, gets an entry there with the place

@@ -3,7 +3,7 @@
 # Copyright (C) 2026 HunterEwok
 
 # Makes every Android store picture of fastlane's images in one command
-# (docs/maintainers/maintaining.md, "Store pictures"):
+# (docs/maintainers/store-pictures.md, "Store pictures"):
 #
 #   sh apps/android/screenshots.sh
 #

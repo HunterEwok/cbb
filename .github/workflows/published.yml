@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Runs when the maintainer publishes a release that release.yml left as a
-# draft and release-sign publish signed (docs/maintainers/maintaining.md, "Signed
+# draft and release-sign publish signed (docs/maintainers/signed-releases.md, "Signed
 # releases"): checks the signed files GitHub serves and updates the Homebrew
 # tap, then sends the release on to the stores with a publishing API
 # (tools/stores). A draft cannot reach the tap or a store, so nothing
@@ -64,7 +64,7 @@ jobs:
           cat "$RUNNER_TEMP/cbb.rb"
       - name: push it to the tap
         # A deploy key with write access to the tap repository only
-        # (docs/maintainers/maintaining.md, "Homebrew"); without it the tap keeps its formula.
+        # (docs/maintainers/distribution.md, "Homebrew"); without it the tap keeps its formula.
         env:
           TAP_KEY: ${{ secrets.CBB_HOMEBREW_TAP_KEY }}
         run: |
@@ -190,7 +190,7 @@ jobs:
     # version with the ru-RU store page (texts, icon, screenshots) and the
     # "What's new" of its version code, and put to RuStore's moderation; once it
     # passes, apps/stores.toml's release mode decides (tools/stores;
-    # docs/maintainers/maintaining.md, "Publishing to the stores"). A
+    # docs/maintainers/stores.md, "Publishing to the stores"). A
     # pre-release stays out, and a release whose apps/stores.toml turns RuStore
     # off; with write = false the job only compares (-dry-run), and the first
     # real write is the owner's, by stores.yml. Run by hand from main, it only
@@ -255,7 +255,7 @@ jobs:
     # and Jolla Harbour, OpenRepos and Chum (sailfish): the release's signed
     # RPMs with the store page, checked against the store's limits, as an
     # artifact to upload by hand with the steps in STEPS.txt (tools/stores
-    # handsets.go; docs/maintainers/maintaining.md, "The sets to upload by
+    # handsets.go; docs/maintainers/stores.md, "The sets to upload by
     # hand"). A store that apps/stores.toml turns off makes no set.
     if: github.event_name == 'release' && !github.event.release.prerelease
     runs-on: ubuntu-latest
@@ -311,7 +311,7 @@ jobs:
     # (the fdroid build signed with AppGallery's upload key), with every
     # locale's store page and "What's new"; apps/stores.toml's release mode
     # decides whether it is submitted for review (tools/stores;
-    # docs/maintainers/maintaining.md, "Publishing to the stores"). The
+    # docs/maintainers/stores.md, "Publishing to the stores"). The
     # HarmonyOS app goes up from the maintainer's Mac, where it is signed. A
     # pre-release stays out, and a release whose apps/stores.toml turns
     # AppGallery off; with write = false the job only compares (-dry-run). Run
@@ -375,7 +375,7 @@ jobs:
     # page of apps/ios/fastlane and the "What's new" of the release notes, sent
     # to App Review with its notes and TestFlight's "What to Test"; once it
     # passes, apps/stores.toml's release mode decides (tools/stores;
-    # docs/maintainers/maintaining.md, "Publishing to the stores"). A
+    # docs/maintainers/stores.md, "Publishing to the stores"). A
     # pre-release stays out, and a release whose apps/stores.toml turns the
     # App Store off; with write = false the job only compares (-dry-run). Run
     # by hand from main, it only checks the key.

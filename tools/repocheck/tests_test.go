@@ -145,9 +145,9 @@ func TestTestsKeptRunning(t *testing.T) {
 }
 
 // A test removed with what it tests is excused only by a line the change
-// adds to the list, naming a decision that docs/decisions.md records.
+// adds to the list, naming a decision that docs/decisions/README.md records.
 func TestRemovedTests(t *testing.T) {
-	decisions := []byte("| ID | Status | Decision |\n|---|---|---|\n| D-7 | accepted | x |\n")
+	decisions := []byte("| ID | Decision | Status |\n|---|---|---|\n| [D-7](0007-x.md) | X | accepted |\n")
 	list := []byte("# comment\n\np/a_test.go TestGone D-7: what it tested is gone\n" +
 		"p/a_test.go TestOld D-7: listed before\n" +
 		"p/a_test.go TestUnknown D-9: no such decision\n" +
@@ -188,9 +188,9 @@ func TestTestsKeptWithTheList(t *testing.T) {
 	runGit("-c", "user.name=test", "-c", "user.email=test@example.org", "commit", "-q", "-m", "initial")
 	t.Chdir(repo)
 	now := map[string][]byte{
-		"p/a_test.go":       []byte("func TestKept(t *testing.T) {}\n"),
-		"docs/decisions.md": []byte("| D-7 | accepted | x |\n"),
-		removedTestsFile:    []byte("p/a_test.go TestGone D-7: gone with its feature\np/a_test.go TestKept D-7: still here\n"),
+		"p/a_test.go":              []byte("func TestKept(t *testing.T) {}\n"),
+		"docs/decisions/README.md": []byte("| [D-7](0007-x.md) | X | accepted |\n"),
+		removedTestsFile:           []byte("p/a_test.go TestGone D-7: gone with its feature\np/a_test.go TestKept D-7: still here\n"),
 	}
 	problems, err := checkTestsKept("HEAD", now)
 	if err != nil {

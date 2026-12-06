@@ -1462,7 +1462,7 @@ const NOT_COMMANDER: &str = cbb_core::en!(
 );
 /// What a handover, a claim and a claim's delay answer on the records of
 /// 0.6, where the root changes only with the group's recovery key (rule
-/// 33; docs/decisions.md).
+/// 33; docs/decisions/).
 pub(super) const ROOT_BY_RECOVERY: &str = "the group's root changes only with its recovery key on the records of 0.6 (cbb recovery); a handover and a claim's delay are gone";
 
 /// Why a frozen admin computer is refused what an admin does.

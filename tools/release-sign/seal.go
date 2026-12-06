@@ -23,7 +23,7 @@ import (
 // the hardware. The hardware's wrap is P-256, which the adversary the
 // second signature is for breaks; the passphrase's is symmetric. So a
 // copied HASH.age opens neither with the hardware alone nor, to that
-// adversary, without the passphrase (docs/maintainers/maintaining.md, "Two
+// adversary, without the passphrase (docs/maintainers/signed-releases.md, "Two
 // signatures"). One passphrase serves every hardware half; release-sign
 // asks for it once a run and keeps it in memory only.
 //

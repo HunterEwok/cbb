@@ -5,7 +5,7 @@
 # in the repository: before `wrangler deploy`, put it in place of
 # MAINTAINER_ADDRESS below and in TO (`wrangler secret put TO`), and the
 # collector's token in TOKEN (`wrangler secret put TOKEN`); the binding
-# sends to that one address only (docs/maintainers/maintaining.md, "The
+# sends to that one address only (docs/maintainers/bugs-and-collector.md, "The
 # collector").
 name = "cbb-digest-mail"
 main = "worker.js"

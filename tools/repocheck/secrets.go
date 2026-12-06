@@ -27,7 +27,7 @@ var (
 // checkReleaseSecrets checks that every job of the release workflows that
 // reads a secret (other than GITHUB_TOKEN, which GitHub gives each run)
 // runs in the deployment environment release (or, gated on the run's right
-// to sign, in none), whose protection rules guard those secrets (docs/maintainers/maintaining.md, "Release secrets").
+// to sign, in none), whose protection rules guard those secrets (docs/maintainers/repository.md, "Release secrets").
 func checkReleaseSecrets(files map[string][]byte) []string {
 	var problems []string
 	for _, name := range releaseWorkflows {

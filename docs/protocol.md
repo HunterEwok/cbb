@@ -2940,7 +2940,7 @@ when a quantum computer breaks P-256. Where the P-256 half lives in hardware (a 
 Mac's Secure Enclave), the SLH-DSA half, which no such hardware holds, is a file encrypted to
 that same hardware (with `age` and its plugin for the YubiKey or the Secure Enclave) and opened
 only to sign; on a server, an encrypted credential of the service that signs
-(maintaining.md, "Two signatures").
+(signed-releases.md, "Two signatures").
 
 - Two **root keys**, each on its own hardware key kept offline. Every program pins both,
   each by its two halves' SubjectPublicKeyInfos under its name (`internal/release/roots/roots.pem`,

@@ -182,7 +182,7 @@ Traffic is monitored publicly without recording per-group or per-IP data:
   interface every 15 minutes and publishes rolling 24-hour totals at
   `https://cbb.tools/status/traffic.json`.
 - The `monitor` workflow (`.github/workflows/monitor.yml`;
-  [Maintaining](maintainers/maintaining.md), "Watching cbb.tools") alerts the maintainer if
+  [Maintaining](maintainers/README.md), "Watching cbb.tools") alerts the maintainer if
   24-hour traffic exceeds 1 TB (half the throttle threshold) or if `traffic.json` is more than 2
   hours old.
 

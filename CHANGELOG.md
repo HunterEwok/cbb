@@ -146,6 +146,11 @@ All notable changes to cbb are documented in this file. The format follows
   Cloudflare Worker (`packaging/cloudflare/digest-mail`).
 
 ### Changed
+
+- The decisions are one page each in `docs/decisions/`, with the register in its README: a new
+  decision says why and links to the text it shaped, and `repocheck` checks each page against
+  its row. The maintainer's guide is one page per procedure in `docs/maintainers/`, from its
+  README.
 - The guide for a lost or stolen device says that any admin removes, freezes and unfreezes another
   admin, and that a freeze, unlike a removal, can be undone (D-148).
 - Invitations and pairing windows no longer name a kind of device: every device joins as a plain

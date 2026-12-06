@@ -21,7 +21,7 @@ import (
 	"github.com/HunterEwok/cbb/internal/release"
 )
 
-// The post-quantum half of a key (docs/maintainers/maintaining.md, "Two signatures")
+// The post-quantum half of a key (docs/maintainers/signed-releases.md, "Two signatures")
 // cannot live in a YubiKey or the Secure Enclave. It is a file sealed with
 // the maintainer's passphrase (seal.go) and then encrypted with age to a
 // key in the same hardware that holds the classical half
@@ -92,7 +92,7 @@ func cutPaths(arg string, windows bool) (string, string, bool) {
 // pqOf returns the post-quantum half that goes with classical, from spec
 // (slh:FILE, a key in a file, or age:IDENTITY:FILE) or, when spec is
 // empty, from the encrypted file pqDir names for it. The half is opened
-// for each signature and cleared after it (docs/maintainers/maintaining.md, "Two
+// for each signature and cleared after it (docs/maintainers/signed-releases.md, "Two
 // signatures"): the hardware asks once for each file signed. Its public
 // key comes from HASH.pub beside the encrypted file when pq-new wrote
 // one, otherwise from opening it once.

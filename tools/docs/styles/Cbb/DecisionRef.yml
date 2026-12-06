@@ -1,8 +1,8 @@
 # A page reads without the register of decisions: a decision links to the
 # text it changed, the text does not cite the decision. Checked outside
-# docs/decisions.md and the changelog (vale.ini).
+# docs/decisions/ and the changelog (vale.ini).
 extends: existence
-message: "Write what holds, without citing the decision '%s'; docs/decisions.md links here."
+message: "Write what holds, without citing the decision '%s'; docs/decisions/ links here."
 level: warning
 nonword: true
 tokens:

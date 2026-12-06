@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <!-- The privacy manifest of every bundle of the iPhone app (project.yml): what the app tells
-     App Store Connect (docs/maintainers/maintaining.md, "App Store"). No tracking. Data that
+     App Store Connect (docs/maintainers/signing-macos.md, "iPhone app to TestFlight"). No tracking. Data that
      leaves the phone: the push token, for push while the app is closed, and a crash report
      the user agreed to send; neither is linked to the person. The clipboard goes end to end
      encrypted to the group's own devices only. The reasons for the APIs Apple asks about:
