@@ -2120,4 +2120,21 @@ mod tests {
         );
         drop(hub);
     }
+
+    /// A client's debug output names its key and address, never its
+    /// pre-shared keys.
+    #[test]
+    fn a_peers_debug_output_hides_its_preshared_keys() {
+        let p = Peer {
+            key: [3; 32],
+            psk: [0xab; 32],
+            older_psks: vec![[0xcd; 32]],
+            addr: Ipv6Addr::LOCALHOST,
+            until: None,
+            source: None,
+        };
+        let s = format!("{p:?}");
+        assert!(s.contains("addr: ::1") && s.contains("older_psks: 1"), "{s}");
+        assert!(!s.contains("171") && !s.contains("205"), "a pre-shared key's bytes: {s}");
+    }
 }

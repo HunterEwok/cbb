@@ -11,7 +11,7 @@ import (
 
 // releaseWorkflows are the workflows that read the release's secrets: the
 // signing keys, the notarization key, the tap's and the feed's keys.
-var releaseWorkflows = []string{".github/workflows/release.yml", ".github/workflows/published.yml"}
+var releaseWorkflows = []string{".github/workflows/release.yml", ".github/workflows/published.yml", ".github/workflows/stores.yml"}
 
 var (
 	jobHeading = regexp.MustCompile(`^  ([A-Za-z0-9_-]+):\s*(#.*)?$`)

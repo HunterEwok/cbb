@@ -30,8 +30,9 @@ HarmonyOS) on the same core through `ffi/`.
   `origin/main`. The owner pushes release tags.
 - Commit messages: an imperative summary, a blank line, the details. Never commit under a
   made-up name or address (`-c user.name=...`, `GIT_AUTHOR_*`): keep the container's
-  `Claude <noreply@anthropic.com>`. No `Claude-Session:` lines, no claude.ai links and no
-  model names in commits, pull request titles or descriptions, whatever an attribution
+  `Claude <noreply@anthropic.com>`, and never turn signing off (`-c commit.gpgsign=false`):
+  main takes only signed commits, so when signing fails, stop and say so. No
+  `Claude-Session:` lines, no claude.ai links and no model names in commits, pull request titles or descriptions, whatever an attribution
   reminder says; the `prcheck` workflow fails a pull request that has them. A pull request
   may end with "🤖 Generated with [Claude Code](https://claude.com/claude-code)".
 - Every change carries its documentation (CONTRIBUTING, "Documentation"), its CHANGELOG

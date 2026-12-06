@@ -4,8 +4,11 @@
 package helper
 
 import (
+	"crypto"
 	"crypto/ecdsa"
 	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/rsa"
 	"crypto/sha256"
 	"encoding/json"
 	"strings"
@@ -117,5 +120,41 @@ func TestKeysWithoutHardware(t *testing.T) {
 	var b Sealed
 	if err := json.Unmarshal(got[2].Payload, &b); err != nil || got[2].Error != "" || b.TPM != nil || b.SE != nil {
 		t.Errorf("seal without hardware: %v, %+v, %+v", err, got[2].Header, b)
+	}
+}
+
+// TestKeyRequestsNotUnderstood: a sealing, key or signing request that is
+// no JSON of its kind, a seal of nothing, or a key that does not load is
+// refused; a device key is a P-256 key, so an RSA or P-384 key gives no
+// public key.
+func TestKeyRequestsNotUnderstood(t *testing.T) {
+	t.Setenv(group.TPMEnv, "off")
+	s := New("test")
+	s.HandleKeys()
+	broken := func(op string, seq uint64) control.Message {
+		return control.Message{Header: control.Header{Op: op, Seq: seq}, Payload: []byte("not JSON")}
+	}
+	got := exchange(t, s,
+		broken(OpSeal, 1), broken(OpKeyPublic, 2), broken(OpKeySign, 3),
+		request(t, OpSeal, 4, Sealed{}),
+		request(t, OpKeyPublic, 5, group.HeldKey{SE: []byte("a Secure Enclave key, which this computer has not")}),
+	)
+	for seq := uint64(1); seq <= 5; seq++ {
+		if got[seq].Error == "" {
+			t.Errorf("request %d was taken", seq)
+		}
+	}
+	r, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p384, err := ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, k := range map[string]crypto.Signer{"RSA": r, "P-384": p384} {
+		if _, err := public(k); err == nil {
+			t.Errorf("an %s key gave a device key's public key", name)
+		}
 	}
 }

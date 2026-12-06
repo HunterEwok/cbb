@@ -26,19 +26,31 @@ var icon []byte
 
 func main() {
 	desk := NewDesk()
+	// Launching cbb-desktop again opens the window of the one running.
+	app := newApp(desk, &application.SingleInstanceOptions{
+		UniqueID: "tools.cbb.desktop",
+		OnSecondInstanceLaunch: func(application.SecondInstanceData) {
+			desk.Open()
+		},
+	})
+	go desk.watch()
+	if err := app.Run(); err != nil {
+		log.Fatal(err)
+	}
+}
+
+// newApp makes the app around desk: the window, hidden until opened, the
+// tray item and the system's notifications; single keeps it to one
+// running copy.
+func newApp(desk *Desk, single *application.SingleInstanceOptions) *application.App {
 	notes := notifications.New()
 	app := application.New(application.Options{
-		Name:        "CBB",
-		Description: "One clipboard for the devices of your home",
-		Icon:        icon,
-		Services:    []application.Service{application.NewService(desk), application.NewService(notes)},
-		Assets:      application.AssetOptions{Handler: application.BundledAssetFileServer(assets)},
-		SingleInstance: &application.SingleInstanceOptions{
-			UniqueID: "tools.cbb.desktop",
-			OnSecondInstanceLaunch: func(application.SecondInstanceData) {
-				desk.Open()
-			},
-		},
+		Name:           "CBB",
+		Description:    "One clipboard for the devices of your home",
+		Icon:           icon,
+		Services:       []application.Service{application.NewService(desk), application.NewService(notes)},
+		Assets:         application.AssetOptions{Handler: application.BundledAssetFileServer(assets)},
+		SingleInstance: single,
 	})
 	desk.app = app
 	desk.notes = systemNotes{notes}
@@ -92,14 +104,10 @@ func main() {
 	tray.OnClick(desk.Open)
 	desk.tray = tray
 	desk.updateTray()
-	go desk.watch()
 	// The start window, after the install and while this computer is in
 	// no group.
 	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) { go desk.openIfNoGroup() })
-
-	if err := app.Run(); err != nil {
-		log.Fatal(err)
-	}
+	return app
 }
 
 // systemNotes are the system's notifications through Wails.

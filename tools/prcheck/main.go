@@ -12,12 +12,15 @@
 // the repository's page as a contributor of its own and cannot be taken off
 // without rewriting main, so every address must be one of allowedEmails.
 // The title and description must not link to a conversation with an
-// assistant or name a model; the description is what lands on main.
+// assistant or name a model; the description is what lands on main. Every
+// commit carries a signature GitHub verified, as main's ruleset asks: a
+// commit made with signing turned off would block the merge.
 //
 //	prcheck -base <sha> -head <sha>
 //
-// reads the title and description from PR_TITLE and PR_BODY, and the
-// repository's squash setting from SQUASH_MESSAGE when it is set.
+// reads the title and description from PR_TITLE and PR_BODY, the
+// repository's squash setting from SQUASH_MESSAGE when it is set, and the
+// commits GitHub did not verify, one hash per line, from UNVERIFIED.
 package main
 
 import (
@@ -121,6 +124,23 @@ func checkSquash(setting string) []string {
 	return []string{fmt.Sprintf("the repository squashes with %s as the message; set Settings, General, Pull Requests, \"Allow squash merging\" to \"Pull request title and description\"", setting)}
 }
 
+// checkSigned returns what is wrong with the commits GitHub did not
+// verify (unverified: their hashes, one per line, as GitHub lists them).
+func checkSigned(unverified string) []string {
+	var bad []string
+	for _, h := range strings.Fields(unverified) {
+		if replaced[h] {
+			continue
+		}
+		short := h
+		if len(short) > 9 {
+			short = short[:9]
+		}
+		bad = append(bad, fmt.Sprintf("%s: GitHub verified no signature on it; commit with signing on (never git -c commit.gpgsign=false) and sign the commit again", short))
+	}
+	return bad
+}
+
 // commits lists the commits of base..head, merges included.
 func commits(base, head string) ([]commit, error) {
 	out, err := exec.Command("git", "log", "--format=%H%x00%an%x00%ae%x00%cn%x00%ce%x00%B%x1e", base+".."+head).Output()
@@ -175,11 +195,12 @@ func main() {
 	bad = append(bad, checkText("the title", os.Getenv("PR_TITLE"))...)
 	bad = append(bad, checkText("the description", os.Getenv("PR_BODY"))...)
 	bad = append(bad, checkSquash(os.Getenv("SQUASH_MESSAGE"))...)
+	bad = append(bad, checkSigned(os.Getenv("UNVERIFIED"))...)
 	for _, b := range bad {
 		fmt.Println(b)
 	}
 	if len(bad) > 0 {
 		os.Exit(1)
 	}
-	fmt.Printf("prcheck: %d commits, title and description are fine\n", len(list))
+	fmt.Printf("prcheck: %d commits, title, description and signatures are fine\n", len(list))
 }

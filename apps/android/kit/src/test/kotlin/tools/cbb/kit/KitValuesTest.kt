@@ -72,6 +72,76 @@ class KitValuesTest {
         assertTrue(outside.salt.isEmpty() && outside.chain.isEmpty())
     }
 
+    /**
+     * The readers take a missing key or null as absent and refuse a value of
+     * another type, as Go's encoding/json does (Wire.kt); an integer is
+     * written as Go writes it, and base64 is standard with padding in its one
+     * spelling.
+     */
+    @Test
+    fun theReadersRefuseAValueOfAnotherType() {
+        val o = kotlinx.serialization.json.Json.parseToJsonElement(
+            """{"s":"text","n":7,"neg":-3,"z":0,"b":true,"nul":null,"o":{},"a":["AQI="],"f":1.5,"negz":-0,"bad64":"AQI","odd64":"AQJ=","nums":[1],"objs":[{}]}""",
+        ) as kotlinx.serialization.json.JsonObject
+        assertEquals("text", o.optString("s"))
+        assertEquals(7L, o.optLong("n"))
+        assertEquals(-3L, o.optLong("neg"))
+        assertEquals(0L, o.optLong("z"))
+        assertEquals(true, o.optBool("b"))
+        for (k in listOf("missing", "nul")) {
+            assertNull(o.optString(k))
+            assertNull(o.optLong(k))
+            assertNull(o.optBool(k))
+            assertNull(o.optBytes(k))
+            assertNull(o.optObject(k))
+            assertNull(o.optArray(k))
+            assertNull(o.optBytesList(k))
+        }
+        assertEquals(0, o.optObject("o")?.size)
+        assertEquals(listOf(listOf<Byte>(1, 2)), o.optBytesList("a")?.map { it.toList() })
+        fun refused(read: () -> Any?) = assertFailsWith<WireTypeException> { read() }.message.orEmpty()
+        assertEquals("n: not a string", refused { o.optString("n") })
+        assertEquals("o: not a string", refused { o.optString("o") })
+        for (k in listOf("s", "f", "negz", "b", "o")) assertTrue(refused { o.optLong(k) }.endsWith("not an integer"), k)
+        assertEquals("s: not a boolean", refused { o.optBool("s") })
+        assertEquals("a: not a boolean", refused { o.optBool("a") })
+        assertEquals("n: not a boolean", refused { o.optBool("n") })
+        assertEquals("bad64: not base64", refused { o.optBytes("bad64") })
+        assertEquals("odd64: not base64", refused { o.optBytes("odd64") })
+        assertEquals("a: not an object", refused { o.optObject("a") })
+        assertEquals("o: not an array", refused { o.optArray("o") })
+        assertEquals("nums: not a string", refused { o.optBytesList("nums") })
+        assertEquals("objs: not a string", refused { o.optBytesList("objs") })
+        val bad = Wire.parse("""{"l":["AQ"]}""".toByteArray())!!
+        assertEquals("l: not base64", refused { bad.optBytesList("l") })
+        assertNull(Wire.parse("[1]".toByteArray()), "not an object")
+        assertNull(Wire.parse("{".toByteArray()))
+        assertNull(Wire.list(null))
+        assertEquals("[\"AQ==\"]", Wire.list(listOf(byteArrayOf(1))).toString())
+    }
+
+    /** Two optional byte strings are the same when both are absent or both hold the same bytes. */
+    @Test
+    fun optionalBytesCompare() {
+        val none: ByteArray? = null
+        assertTrue(none.contentEqualsOrNull(null))
+        assertFalse(none.contentEqualsOrNull(byteArrayOf(1)))
+        assertFalse(byteArrayOf(1).contentEqualsOrNull(null))
+        assertTrue(byteArrayOf(1).contentEqualsOrNull(byteArrayOf(1)))
+        assertFalse(byteArrayOf(1).contentEqualsOrNull(byteArrayOf(2)))
+    }
+
+    /** An attestation differs from another in any of its fields. */
+    @Test
+    fun anAttestationDiffersInEachField() {
+        val e = Member.Evidence(Member.Evidence.ANDROID, Member.Evidence.MEMBER, "tag", byteArrayOf(1), listOf(byteArrayOf(3)))
+        assertNotEquals(e, Member.Evidence(Member.Evidence.MEMBER, e.key, e.groupTag, e.salt, e.chain))
+        assertNotEquals(e, Member.Evidence(e.format, "other", e.groupTag, e.salt, e.chain))
+        assertNotEquals(e, Member.Evidence(e.format, e.key, e.groupTag, byteArrayOf(2), e.chain))
+        assertNotEquals(e, Member.Evidence(e.format, e.key, e.groupTag, e.salt, listOf(byteArrayOf(4))))
+        assertEquals(e, Member.Evidence(e.format, e.key, e.groupTag, byteArrayOf(1), listOf(byteArrayOf(3))))
+    }
+
     @Test
     fun aSoftwareKeySignsAndItsSignaturesCheck() {
         val k = SoftwareSigner()

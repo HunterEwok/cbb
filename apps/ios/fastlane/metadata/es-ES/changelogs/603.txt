@@ -1,0 +1,1 @@
+0.6.3: si CBB llegó a tu Mac con Homebrew u otro gestor de paquetes, la app para Mac muestra el comando de actualización de ese gestor en lugar de su botón de actualizar. Una ventana de vinculación que la app cierra termina al instante, aunque un dispositivo se esté vinculando.

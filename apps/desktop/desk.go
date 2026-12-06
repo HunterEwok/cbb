@@ -693,7 +693,17 @@ func (d *Desk) updateTray() {
 		return
 	}
 	s := d.snapshot()
-	menu := d.app.NewMenu()
+	d.tray.SetMenu(d.trayMenu(s))
+	if state := trayState(s); state != d.trayState {
+		d.trayState = state
+		setTrayIcon(d.tray, state)
+	}
+	d.tray.SetTooltip("CBB · " + d.headline(s))
+}
+
+// trayMenu is the tray's menu for the state s.
+func (d *Desk) trayMenu(s State) *application.Menu {
+	menu := application.NewMenu()
 	menu.Add(d.headline(s)).SetEnabled(false)
 	if s.Message != "" {
 		menu.Add(s.Message).SetEnabled(false)
@@ -738,12 +748,7 @@ func (d *Desk) updateTray() {
 	}
 	menu.AddSeparator()
 	menu.Add(d.T("Quit")).OnClick(func(*application.Context) { d.app.Quit() })
-	d.tray.SetMenu(menu)
-	if state := trayState(s); state != d.trayState {
-		d.trayState = state
-		setTrayIcon(d.tray, state)
-	}
-	d.tray.SetTooltip("CBB · " + d.headline(s))
+	return menu
 }
 
 // headline is the group in a line.

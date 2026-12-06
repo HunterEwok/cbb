@@ -102,6 +102,16 @@ func TestTPM(t *testing.T) {
 		"broken signature":  {with(ev, func(e *attest.TPMEvidence) { e.Signature = flip(sig) }), spki, challenge, policy},
 		"broken attest":     {with(ev, func(e *attest.TPMEvidence) { e.Attest = flip(at) }), spki, challenge, policy},
 		"broken EK cert":    {with(ev, func(e *attest.TPMEvidence) { e.EKCert = flip(ek.Cert) }), spki, challenge, policy},
+		// Bytes that are no TPM structure, where each one belongs.
+		"the makers' own roots":        {ev, spki, challenge, attest.TPMPolicy{}},
+		"an EK that is no TPMT_PUBLIC": {with(ev, func(e *attest.TPMEvidence) { e.EK = []byte{0, 1} }), spki, challenge, policy},
+		"an AK that is no TPMT_PUBLIC": {with(ev, func(e *attest.TPMEvidence) { e.AK = []byte{0, 1} }), spki, challenge, policy},
+		"a key that is no TPMT_PUBLIC": {with(ev, func(e *attest.TPMEvidence) { e.Key = []byte{0, 1} }), spki, challenge, policy},
+		"an AK that decrypts":          {with(ev, func(e *attest.TPMEvidence) { e.AK = ek.Public }), spki, challenge, policy},
+		"a member key that is no SPKI": {ev, []byte{0x30, 0}, challenge, policy},
+		"no signature":                 {with(ev, func(e *attest.TPMEvidence) { e.Signature = nil }), spki, challenge, policy},
+		"an attest cut short":          {with(ev, func(e *attest.TPMEvidence) { e.Attest = at[:8] }), spki, challenge, policy},
+		"a chain with no certificate":  {with(ev, func(e *attest.TPMEvidence) { e.EKChain = [][]byte{{0x30, 0}} }), spki, challenge, policy},
 	} {
 		if _, _, err := attest.CheckTPM(c.ev, c.spki, c.challenge, c.policy); !errors.Is(err, attest.ErrInvalid) {
 			t.Errorf("%s: %v, want ErrInvalid", name, err)

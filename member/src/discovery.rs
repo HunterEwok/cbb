@@ -1986,4 +1986,187 @@ mod tests {
         let scoped: SocketAddr = "[fe80::1%3]:8764".parse().unwrap();
         assert_eq!(order([scoped].into_iter()), vec![scoped]);
     }
+
+    /// A member for discovery that the test steers: what it answers, and
+    /// what discovery asked of it.
+    #[derive(Default)]
+    struct FakePeers {
+        closed: AtomicBool,
+        refuses_network: AtomicBool,
+        not_of_the_group: AtomicBool,
+        kicks: Mutex<usize>,
+        woken: std::sync::Condvar,
+        dials: Mutex<Vec<SocketAddr>>,
+        accepted: Mutex<Vec<SocketAddr>>,
+        logs: Mutex<Vec<String>>,
+    }
+
+    impl FakePeers {
+        /// Waits until what says the fake is as wanted.
+        fn wait_for(&self, what: &str, ok: impl Fn(&FakePeers) -> bool) {
+            let until = Instant::now() + Duration::from_secs(10);
+            while !ok(self) {
+                assert!(Instant::now() < until, "{what}: logs {:?}", self.logs.lock().unwrap());
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        }
+
+        fn logged(&self, part: &str) -> bool {
+            self.logs.lock().unwrap().iter().any(|l| l.contains(part))
+        }
+    }
+
+    impl Peers for FakePeers {
+        fn me(&self) -> DeviceId {
+            DeviceId::parse("00000000000000000000000000000002").unwrap()
+        }
+        fn is_closed(&self) -> bool {
+            self.closed.load(Ordering::SeqCst)
+        }
+        fn is_paused(&self) -> bool {
+            false
+        }
+        fn redials(&self) -> usize {
+            0
+        }
+        fn nap(&self, d: Duration) -> bool {
+            let k = self.kicks.lock().unwrap();
+            let before = *k;
+            let (k, _) = self.woken.wait_timeout_while(k, d, |k| *k == before).unwrap();
+            *k != before
+        }
+        fn kick(&self) {
+            *self.kicks.lock().unwrap() += 1;
+            self.woken.notify_all();
+        }
+        fn connected(&self, _id: &DeviceId) -> bool {
+            false
+        }
+        fn connected_for(&self, _id: &DeviceId, _addr: &SocketAddr) -> bool {
+            false
+        }
+        fn set_unreached(&self, _id: &DeviceId, _unreached: bool) {}
+        fn dial_ended(&self, addr: SocketAddr, _peer: Option<DeviceId>) -> crate::error::Result<Dialed> {
+            self.dials.lock().unwrap().push(addr);
+            Err(crate::error::Error::msg("connection refused"))
+        }
+        fn accept_checked(
+            &self,
+            _sock: TcpStream,
+            addr: SocketAddr,
+            handshaken: &mut dyn FnMut(),
+            _admit: Option<&Admit>,
+        ) -> crate::error::Result<()> {
+            handshaken();
+            self.accepted.lock().unwrap().push(addr);
+            Err(crate::error::Error::msg("no handshake"))
+        }
+        fn takes_on(&self, _local: SocketAddr, _from: SocketAddr) -> bool {
+            !self.refuses_network.load(Ordering::SeqCst)
+        }
+        fn logf(&self, s: &str) {
+            self.logs.lock().unwrap().push(s.to_string());
+        }
+        fn can_dial(&self) -> bool {
+            true
+        }
+        fn may_dial(&self, _id: &DeviceId) -> bool {
+            !self.not_of_the_group.load(Ordering::SeqCst)
+        }
+        fn networks(&self) -> Option<Arc<Networks>> {
+            None
+        }
+        fn window_open(&self) -> bool {
+            false
+        }
+        fn found(&self, _id: &DeviceId, _here: bool) {}
+        fn known(&self) -> Vec<String> {
+            Vec::new()
+        }
+    }
+
+    fn logger(node: &Arc<FakePeers>) -> Arc<dyn Fn(&str) + Send + Sync> {
+        let n = node.clone();
+        Arc::new(move |s: &str| n.logf(s))
+    }
+
+    /// A phone's member port (Listener) takes the connections that come to
+    /// it, logs one that fails and one from a network the device has not
+    /// met its group on (closed unserved), and closes on stop; a port in use
+    /// is no listener.
+    #[test]
+    fn a_listener_takes_connections_until_it_stops() {
+        let node = Arc::new(FakePeers::default());
+        // A member with no window announces neither its key nor an ID.
+        assert!(node.window_fingerprint().is_empty() && node.window_id().is_empty());
+        let l = Listener::open_with(node.clone(), 0, true, None, logger(&node)).expect("a listener");
+        let to = SocketAddr::from(([127, 0, 0, 1], l.port));
+        let _c = TcpStream::connect(to).unwrap();
+        node.wait_for("the connection served", |n| n.accepted.lock().unwrap().len() == 1);
+        node.wait_for("its failure logged", |n| n.logged("no handshake"));
+
+        node.refuses_network.store(true, Ordering::SeqCst);
+        let _c = TcpStream::connect(to).unwrap();
+        node.wait_for("a connection from another network closed", |n| n.logged("has not met its group on"));
+        assert_eq!(node.accepted.lock().unwrap().len(), 1, "a connection from another network was served");
+
+        // The port in use: no second listener on it.
+        let busy = Arc::new(FakePeers::default());
+        assert!(Listener::open_with(busy.clone(), l.port, true, None, logger(&busy)).is_none());
+        assert!(busy.logged(&format!("cannot listen on port {}", l.port)));
+
+        l.stop();
+        l.stop();
+        drop(l);
+        // Stopped, the listener takes no more: what connects now is dropped.
+        node.refuses_network.store(false, Ordering::SeqCst);
+        if let Ok(c) = TcpStream::connect(to) {
+            drop(c);
+        }
+        std::thread::sleep(Duration::from_millis(50));
+        assert_eq!(node.accepted.lock().unwrap().len(), 1, "a stopped listener served a connection");
+    }
+
+    /// A member the app found is dialed at the addresses of the home
+    /// network it gave (not one outside), and why it cannot be reached is
+    /// logged once; lost, it is dialed no more.
+    #[test]
+    fn dialers_dial_a_found_member_until_it_is_lost() {
+        let node = Arc::new(FakePeers::default());
+        let d = Dialers::default();
+        let home: SocketAddr = "127.0.0.1:1".parse().unwrap();
+        d.found(&node, "the hub", vec!["8.8.8.8:8764".parse().unwrap(), home], None);
+        node.wait_for("a dial", |n| !n.dials.lock().unwrap().is_empty());
+        node.wait_for("why logged", |n| n.logged("cannot reach the member: 127.0.0.1:1: connection refused"));
+        assert!(node.dials.lock().unwrap().iter().all(|a| *a == home), "dialed {:?}", node.dials.lock().unwrap());
+        // Found again, it is the same loop.
+        d.found(&node, "the hub", vec![home], None);
+        let kicks = *node.kicks.lock().unwrap();
+        d.lost(&*node, "the hub");
+        assert!(*node.kicks.lock().unwrap() > kicks, "lost woke nothing");
+        let n = node.dials.lock().unwrap().len();
+        node.kick();
+        std::thread::sleep(Duration::from_millis(50));
+        assert_eq!(node.dials.lock().unwrap().len(), n, "a lost member was dialed again");
+        // Lost twice, nothing changes.
+        let kicks = *node.kicks.lock().unwrap();
+        d.lost(&*node, "the hub");
+        assert_eq!(*node.kicks.lock().unwrap(), kicks);
+        node.closed.store(true, Ordering::SeqCst);
+    }
+
+    /// A device no longer of the group is not dialed: the loop says so once
+    /// and waits for the records to bring it back.
+    #[test]
+    fn a_removed_device_is_not_dialed() {
+        let node = Arc::new(FakePeers::default());
+        node.not_of_the_group.store(true, Ordering::SeqCst);
+        let peer = DeviceId::parse("00000000000000000000000000000003").unwrap();
+        let d = Dialers::default();
+        d.found(&node, &peer.to_string(), vec!["127.0.0.1:1".parse().unwrap()], Some(peer.clone()));
+        node.wait_for("the stop logged", |n| n.logged(&format!("stops dialing {peer}: it is no device of the group")));
+        assert!(node.dials.lock().unwrap().is_empty());
+        node.closed.store(true, Ordering::SeqCst);
+        node.kick();
+    }
 }

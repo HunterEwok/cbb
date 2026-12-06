@@ -102,6 +102,8 @@ These variables do not affect standard installations. See
 | `CBB_HARMONY_KEYSTORE_PASSWORD` | `apps/harmony/sign.sh` | Password of the key store `key.p12`; required. |
 | `CBB_HELPER` | `cbb` (`testhooks` build only) | Path to `cbb-helper` binary instead of the binary beside `cbb` (empty string disables helper). Subject to the same ownership check as the default helper. Ignored in release builds. |
 | `CBB_IMAGE`, `CBB_PREVIEW` | `cbb` image preview test | Input PNG/JPEG path (`CBB_IMAGE`) and output preview PNG path (`CBB_PREVIEW`) for inspecting `cbb next image` conversion (`cargo test -p cbb-member preview -- --ignored`). |
+| `CBB_IPAD` | `apps/ios/screenshots.sh` | Simulator for the iPad's store screenshots, as `xcrun simctl list devices` names it (`iPad Pro 13-inch (M5)` by default) ([Store pictures](../maintainers/maintaining.md#store-pictures)). |
+| `CBB_IPHONE` | `apps/ios/screenshots.sh` | Simulator for the iPhone's store screenshots (`iPhone 17 Pro` by default). |
 | `CBB_JS_COVERAGE` | Tray window tests | Output LCOV path for frontend JavaScript coverage (`tools/coverage` row `js-tray`). |
 | `CBB_LOCK_CHILD`, `CBB_MDNS_CHILD` | Go tests | Internal markers set for child test processes. Do not set by hand. |
 | `CBB_MAP` | ZX Spectrum Next `drvtest` `run` example | Path to `cbb.map` (`apps/zxnext/build/cbb.map`) for overlay page lookup ([apps/zxnext/README.md](../../apps/zxnext/README.md#testing-on-a-played-next)). |
@@ -177,6 +179,7 @@ These variables do not affect standard installations. See
 | `CBB_UPDATE_VECTORS` | `cbb-core` keyboard and push tests | `1` regenerates keyboard layout test vectors (`cargo test -p cbb-core keyboard`). |
 | `CBB_VERDICTS` | Cross-implementation verdict tests | Path to a `tools/difffuzz gen` corpus ([Differential fuzzing](../differential.md)). |
 | `CBB_VERDICTS_OUT` | Cross-implementation verdict tests | Output file path for verdict results (one line per case). |
+| `CBB_WATCH` | `apps/ios/screenshots.sh` | Simulator for the Apple Watch's store screenshots (`Apple Watch Series 11 (46mm)` by default). |
 | `CBB_WATCH_TOOLCHAIN` | `ffi/bind.sh watch`, `watch-sim` | Rust toolchain that builds the Apple Watch's core from source (the nightly the script pins by default; watchOS is a tier 3 target). |
 | `CBB_WEEKLY_SCENARIO` | `tools/bench/weekly.sh` | Restricts the weekly fleet bench run to specified `-scenario` names. |
 | `CBB_WRITE_BOUNDS` | `cbb-core` tests | Any non-empty value regenerates `testdata/format/bounds.json` and the bounds table in `docs/protocol.md` from `core/src/bounds.rs`. |

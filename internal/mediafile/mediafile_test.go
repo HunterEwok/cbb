@@ -4,11 +4,14 @@
 package mediafile
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 
+	"github.com/HunterEwok/cbb/internal/clip"
 	"github.com/HunterEwok/cbb/internal/control"
 )
 
@@ -65,5 +68,33 @@ func TestCollect(t *testing.T) {
 	}
 	if name, err := SavedName(control.Part{Type: "image/png"}); err != nil || name != "image.png" {
 		t.Errorf("savedName of an image = %q, %v", name, err)
+	}
+}
+
+// TestCollectRefuses: a copy of more than 10 000 files and folders, or of
+// names longer than 2 MiB together (docs/protocol.md, media::MAX_PARTS and
+// media::MAX_PATHS), or of a path that is not there is refused.
+func TestCollectRefuses(t *testing.T) {
+	many := t.TempDir()
+	for i := range clip.MaxParts { // with the folder itself, one more
+		if err := os.WriteFile(filepath.Join(many, fmt.Sprintf("%05d", i)), nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, _, err := Collect([]string{many}); err == nil || !strings.Contains(err.Error(), "at most") {
+		t.Errorf("%d files and their folder: %v", clip.MaxParts, err)
+	}
+	long := t.TempDir()
+	name := strings.Repeat("n", 250)
+	for i := range clip.MaxPaths/len(name) + 1 { // each name and its folder's longer than name
+		if err := os.WriteFile(filepath.Join(long, fmt.Sprintf("%s%05d", name, i)), nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, _, err := Collect([]string{long}); err == nil || !strings.Contains(err.Error(), "too long together") {
+		t.Errorf("long names: %v", err)
+	}
+	if _, _, err := Collect([]string{filepath.Join(t.TempDir(), "gone")}); err == nil {
+		t.Error("collected a path that is not there")
 	}
 }

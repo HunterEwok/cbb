@@ -1,0 +1,16 @@
+Copy on one device, paste on any of yours. Connect Beyond Borders gives your iPhone, iPad and your Mac, Windows and Linux computers one clipboard, with no cloud and no accounts.
+
+HOW IT WORKS
+• The app makes your group and keeps its key in the iPhone's Secure Enclave.
+• A computer joins by scanning a QR code or typing six digits; another phone joins from the app's start screen.
+• A copy on a computer arrives on the iPhone. A copy on the iPhone goes to your computers with one tap: the widget, Share, or the app.
+• Texts, images and files. A copy marked as a secret disappears after a minute.
+
+PRIVATE BY DESIGN
+• Every copy is encrypted end to end, with post-quantum keys, before it leaves the device.
+• At home your devices talk to each other directly. Away from home they reach a computer of yours at home, and nothing in between can read the copies.
+• No cloud storage, no account, no ads, no tracking, no analytics.
+• Free and open source.
+
+WHAT YOU NEED
+The computers run the free Connect Beyond Borders service. Install it on a Mac, Windows or Linux from cbb.tools, then add the computer from the app.

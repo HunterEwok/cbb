@@ -7,6 +7,7 @@ package desktop
 
 import (
 	"context"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -95,7 +96,19 @@ func TestWaylandPaste(t *testing.T) {
 	if err := w.Inject(ctx, "a secret", "paste", true, true); err != nil {
 		t.Fatal(err)
 	}
-	want := "pasted é αβγ€\ntyped Text: é αβγ€ & ~|\tend " + long.String() + "\na secret\n"
+	// Images and files go in through the clipboard the same way: here a
+	// text stands in for them.
+	if err := w.InjectMedia(ctx, func() error { return w.Write("as media", false) }, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.InjectMedia(ctx, func() error { return errors.New("no media") }, true); err == nil {
+		t.Error("pasted media it could not write")
+	}
+	var r *connector.Refusal
+	if err := w.Inject(ctx, "x", "drag", false, false); !errors.As(err, &r) {
+		t.Errorf("a way of pasting the desktop does not have: %v", err)
+	}
+	want := "pasted é αβγ€\ntyped Text: é αβγ€ & ~|\tend " + long.String() + "\na secret\nas media\n"
 	var got []byte
 	for range 50 {
 		if got, _ = os.ReadFile(out); len(got) >= start && string(got[start:]) == want {
@@ -108,5 +121,39 @@ func TestWaylandPaste(t *testing.T) {
 	}
 	if string(got) != want {
 		t.Errorf("foot got %q, want %q", got, want)
+	}
+}
+
+// TestWaylandPasteRefuses: with a session whose lock state is unknown and
+// no leave from the user to paste anyway, a paste is refused, as is one
+// on a compositor with no virtual keyboard and no uinput keys to press,
+// whose desktop is then no paste target (docs/design.md, "Remote paste").
+func TestWaylandPasteRefuses(t *testing.T) {
+	if os.Getenv("CBB_TEST_WAYLAND") == "" {
+		t.Skip("set CBB_TEST_WAYLAND in a session with a compositor with virtual keyboards")
+	}
+	w, err := OpenWayland(t.Logf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = w.Close() }()
+	var r *connector.Refusal
+	ctx := context.Background()
+	if err := w.Inject(ctx, "x", "paste", false, false); !errors.As(err, &r) {
+		t.Errorf("a paste with the lock state unknown: %v", err)
+	}
+	if err := w.InjectMedia(ctx, func() error { return nil }, false); !errors.As(err, &r) {
+		t.Errorf("media with the lock state unknown: %v", err)
+	}
+	w.vkm, w.kb = 0, nil
+	if got := w.Target(); got != "" {
+		t.Errorf("Target without keys = %q", got)
+	}
+	ctx = connector.WithoutLockCheck(ctx, true)
+	if err := w.Inject(ctx, "x", "paste", false, false); !errors.As(err, &r) {
+		t.Errorf("a paste without keys: %v", err)
+	}
+	if err := w.InjectMedia(ctx, func() error { return nil }, false); !errors.As(err, &r) {
+		t.Errorf("media without keys: %v", err)
 	}
 }

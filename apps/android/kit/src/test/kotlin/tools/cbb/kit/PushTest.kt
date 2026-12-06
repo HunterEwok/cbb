@@ -429,6 +429,57 @@ class PushTest {
         assertTrue(l.all { it.event == 6L && it.atMs >= 60_000 })
     }
 
+    /**
+     * What a mark tells (docs/core-api.md, "Push"): a removal is contradicted
+     * while the device it names is listed, a new root while the root is
+     * another, a stop while the group is not stopped; a mark knows nothing
+     * else. One is in force until a key drawn after it or a week after the app
+     * met a member, and without the group's list or root it cannot tell its
+     * change was applied, so it stays in force.
+     */
+    @Test
+    fun aMarkTellsWhatItsEventSays() {
+        val me = bytes(1, 16)
+        val gone = bytes(2, 16)
+        fun mark(event: Long, device: ByteArray?, metMs: Long? = null) = PushMarks.Mark(event, device, 5_000, metMs)
+        val g = PushVault.Group(members = listOf(me, gone), root = me, keyDrawnMs = 1_000)
+        val bare = PushVault.Group()
+
+        assertTrue(mark(2, gone).contradicted(g), "the device a removal names is listed")
+        assertFalse(mark(2, bytes(3, 16)).contradicted(g))
+        assertFalse(mark(2, gone).contradicted(bare), "no list: nothing contradicts it")
+        assertFalse(mark(2, null).contradicted(g))
+        assertTrue(mark(4, gone).contradicted(g), "the root is not the one the event names")
+        assertFalse(mark(4, me).contradicted(g))
+        assertFalse(mark(4, gone).contradicted(bare), "no root: nothing contradicts it")
+        assertTrue(mark(6, null).contradicted(g), "the group is not stopped")
+        assertFalse(mark(6, null).contradicted(PushVault.Group(halted = true)))
+        assertFalse(mark(9, gone).contradicted(g), "an event a mark does not know")
+
+        assertTrue(mark(2, gone).inForce(bare, NOW), "no key drawn: in force")
+        assertFalse(mark(2, gone).inForce(PushVault.Group(keyDrawnMs = 5_000), NOW), "a key drawn at the mark ends it")
+        assertTrue(mark(2, gone, metMs = 6_000).inForce(bare, 6_000 + PushMarks.LIFE_MS - 1))
+        assertFalse(mark(2, gone, metMs = 6_000).inForce(bare, 6_000 + PushMarks.LIFE_MS), "a week after the app met a member")
+        assertTrue(mark(2, null).inForce(g, NOW), "a removal naming no device")
+        assertTrue(mark(4, me).inForce(bare, NOW), "no root known: the new root may still come")
+        assertFalse(mark(4, me).inForce(g, NOW), "the root it names is already the root")
+
+        // A group with no marks, or none any more, has nothing to spend or forget.
+        val marks = PushMarks(MemoryStore()) { NOW }
+        marks.spend("g", g)
+        marks.synced("g", 9_000, listOf(gone), 8_000, g)
+        marks.forget("g")
+        assertTrue(marks.of("g").isEmpty())
+        // A mark made before the app applied any of the group's state.
+        marks.mark("g", 6, null, null, 2_000)
+        assertEquals(listOf(6L), marks.of("g").map { it.event })
+        assertTrue(marks.hintsOnly("g", bare))
+        // Of two marks, the one a key drawn after it ends goes; the other stays.
+        marks.mark("g", 2, gone, null, 4_000)
+        marks.spend("g", PushVault.Group(members = listOf(me, gone), keyDrawnMs = 3_000))
+        assertEquals(listOf(2L), marks.of("g").map { it.event })
+    }
+
     @Test
     fun aUnifiedPushMessageIsPartsByKind() {
         val body = bytes(5, 2972)

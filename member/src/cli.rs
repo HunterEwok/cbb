@@ -612,6 +612,228 @@ mod tests {
         assert!(ttl_line(90_000, 30_000).contains(" 1m30s in the group and a secret 30s:"));
     }
 
+    /// The group commands send the service what docs/reference/cli.md
+    /// gives them, and refuse arguments out of their usage before asking
+    /// it anything.
+    #[cfg(unix)]
+    #[test]
+    fn group_commands_ask_the_service_what_their_usage_says() {
+        use crate::control::{self, Status};
+        use std::sync::{Arc, Mutex};
+        let sent: Arc<Mutex<Vec<Header>>> = Arc::default();
+        let seen = sent.clone();
+        let g = crate::tests::fake_service("cli-group", move |m| {
+            seen.lock().unwrap().push(m.header.clone());
+            let named = Header { name: m.header.device.clone(), ..Default::default() };
+            match m.header.op.as_str() {
+                "take_over" | "hand_over" | "takeover_delay" => {
+                    vec![control::failure(&Error::msg("the root changes only with the recovery key: cbb recovery"))]
+                }
+                "key_level" => {
+                    vec![control::reply(Header { below: vec!["pi".into()], ..Default::default() }, Vec::new())]
+                }
+                "status" => {
+                    let s = Status { group: "home".into(), key_level: "hardware".into(), ..Default::default() };
+                    vec![control::reply(Header { status: Some(s), ..Default::default() }, Vec::new())]
+                }
+                "config" => {
+                    let media = control::Media { max_copy: 100 << 20, max_copy_away: 25 << 20, ..Default::default() };
+                    let s = Status { media: Some(media), ..Default::default() };
+                    vec![control::reply(Header { status: Some(s), ..Default::default() }, Vec::new())]
+                }
+                "new" => {
+                    let s = Status {
+                        group: "home".into(),
+                        key_level: "files".into(),
+                        key_problem: "the TPM refused".into(),
+                        ..Default::default()
+                    };
+                    let sheet = br#"{"sheet":"AAAA BBBB\nCCCC DDDD","qr":"cbb-recovery:x"}"#.to_vec();
+                    vec![control::reply(Header { status: Some(s), ..Default::default() }, sheet)]
+                }
+                _ => vec![control::reply(named, Vec::new())],
+            }
+        });
+        let a = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let take = || std::mem::take(&mut *sent.lock().unwrap());
+        let refused = |r: Result<()>| assert!(r.as_ref().is_err_and(is_usage), "{:?}", r.err());
+
+        // cbb mute -on DEVICE [-for DURATION], from 1ms to 720h.
+        mute(&g, &a(&["-on", "tv", "-for", "90m"]), false).unwrap();
+        mute(&g, &a(&["-on", "tv"]), false).unwrap();
+        mute(&g, &a(&["-on", "tv", "-for", "720h"]), false).unwrap();
+        mute(&g, &a(&["-on", "tv"]), true).unwrap();
+        let ops: Vec<_> = take().into_iter().map(|h| (h.op, h.device, h.for_ms)).collect();
+        assert_eq!(
+            ops,
+            [
+                ("mute".to_string(), "tv".to_string(), 90 * 60_000),
+                ("mute".into(), "tv".into(), 0),
+                ("mute".into(), "tv".into(), 720 * 3_600_000),
+                ("unmute".into(), "tv".into(), 0),
+            ]
+        );
+        for (args, unmute) in [
+            (&["-on", "tv", "-for", "721h"][..], false),
+            (&["-on", "tv", "-for", "0s"], false),
+            (&["-on", "tv", "-for", "soon"], false),
+            (&["-on", "tv", "-for"], false),
+            (&["-on"], false),
+            (&[], false),
+            (&["tv"], false),
+            (&["-on", "tv", "-for", "1h"], true),
+        ] {
+            refused(mute(&g, &a(args), unmute));
+        }
+
+        // cbb admin [-allow-file-key] NAME and cbb admin -revoke NAME.
+        admin(&g, &a(&["pi"])).unwrap();
+        admin(&g, &a(&["-allow-file-key", "pi"])).unwrap();
+        admin(&g, &a(&["-revoke", "pi"])).unwrap();
+        let ops: Vec<_> = take().into_iter().map(|h| (h.op, h.device, h.allow_file_key)).collect();
+        assert_eq!(
+            ops,
+            [
+                ("make_admin".to_string(), "pi".to_string(), false),
+                ("make_admin".into(), "pi".into(), true),
+                ("take_admin".into(), "pi".into(), false),
+            ]
+        );
+        for args in [&[][..], &["pi", "tv"], &["-revoke", "-allow-file-key", "pi"], &["-other", "pi"]] {
+            refused(admin(&g, &a(args)));
+        }
+
+        // cbb takeover and cbb handover are unavailable: the service's
+        // error points to cbb recovery (D-117).
+        for r in [takeover(&g, &a(&["root"])), takeover(&g, &a(&["-delay", "72h"])), handover(&g, &a(&["pi"]))] {
+            let e = r.unwrap_err();
+            assert!(!is_usage(&e) && e.to_string().contains("cbb recovery"), "{e}");
+        }
+        let ops: Vec<_> = take().into_iter().map(|h| (h.op, h.device, h.value)).collect();
+        assert_eq!(
+            ops,
+            [
+                ("take_over".to_string(), "root".to_string(), String::new()),
+                ("takeover_delay".into(), String::new(), "72h".into()),
+                ("hand_over".into(), "pi".into(), String::new()),
+            ]
+        );
+        for args in [&[][..], &["-delay"], &["-delay", "-h"], &["-delay", "1h", "2h"], &["--help"], &["a", "b"]] {
+            refused(takeover(&g, &a(args)));
+        }
+        refused(handover(&g, &a(&[])));
+
+        // cbb resolve, cbb network and cbb new take no arguments.
+        resolve(&g, &[]).unwrap();
+        network(&g, &[]).unwrap();
+        new(&g, &[]).unwrap();
+        let ops: Vec<_> = take().into_iter().map(|h| h.op).collect();
+        assert_eq!(ops, ["resolve", "network", "new"]);
+        refused(resolve(&g, &a(&["x"])));
+        refused(network(&g, &a(&["x"])));
+        refused(new(&g, &a(&["x"])));
+
+        // cbb keys [proven|hardware|files].
+        keys(&g, &[]).unwrap();
+        keys(&g, &a(&["proven"])).unwrap();
+        let ops: Vec<_> = take().into_iter().map(|h| (h.op, h.value)).collect();
+        assert_eq!(ops, [("status".to_string(), String::new()), ("key_level".into(), "proven".into())]);
+        refused(keys(&g, &a(&["-h"])));
+        refused(keys(&g, &a(&["files", "x"])));
+
+        // cbb global hubs NAME..., in the order they serve.
+        hubs(&g, &a(&["mac", "pi"])).unwrap();
+        assert_eq!(take().pop().unwrap().hubs, ["mac", "pi"]);
+        refused(hubs(&g, &[]));
+        refused(hubs(&g, &a(&["-help"])));
+
+        // cbb freeze and cbb unfreeze NAME.
+        freeze(&g, &a(&["pi"]), true).unwrap();
+        freeze(&g, &a(&["pi"]), false).unwrap();
+        let ops: Vec<_> = take().into_iter().map(|h| (h.op, h.device)).collect();
+        assert_eq!(ops, [("freeze".to_string(), "pi".to_string()), ("thaw".into(), "pi".into())]);
+        refused(freeze(&g, &[], true));
+        refused(freeze(&g, &a(&["a", "b"]), false));
+
+        // cbb ttl [COPY [SECRET]]: values out of their ranges never reach
+        // the service.
+        ttl(&g, &a(&["10m", "30s"])).unwrap();
+        ttl(&g, &a(&["-", "30s"])).unwrap();
+        let ops: Vec<_> = take().into_iter().map(|h| (h.op, h.value)).collect();
+        assert_eq!(
+            ops,
+            [
+                ("ttl".to_string(), "10m 30s".to_string()),
+                ("status".into(), String::new()),
+                ("ttl".into(), "- 30s".into()),
+                ("status".into(), String::new()),
+            ]
+        );
+        for args in [&["2h"][..], &["10m", "2m"], &["30s"], &["1m", "1m", "1m"], &["-h"]] {
+            refused(ttl(&g, &a(args)));
+        }
+        assert!(take().is_empty(), "a refused ttl asks the service nothing");
+
+        // cbb config, and cbb config NAME SIZE.
+        config(&g, &[]).unwrap();
+        config(&g, &a(&["max-copy", "200MiB"])).unwrap();
+        let ops: Vec<_> = take().into_iter().map(|h| (h.op, h.name, h.value)).collect();
+        assert_eq!(
+            ops,
+            [
+                ("config".to_string(), String::new(), String::new()),
+                ("config".into(), "max-copy".into(), "200MiB".into()),
+            ]
+        );
+        refused(config(&g, &a(&["max-copy"])));
+        std::fs::remove_dir_all(&g.state).unwrap();
+    }
+
+    /// With no group, the commands that show the group say so.
+    #[cfg(unix)]
+    #[test]
+    fn commands_that_show_the_group_say_when_there_is_none() {
+        use crate::control;
+        let g = crate::tests::fake_service("cli-nogroup", |_| vec![control::reply(Header::default(), Vec::new())]);
+        for r in [keys(&g, &[]), ttl(&g, &[])] {
+            assert!(r.unwrap_err().to_string().contains("in no group"));
+        }
+        assert!(config(&g, &[]).unwrap_err().to_string().contains("in no group"));
+        std::fs::remove_dir_all(&g.state).unwrap();
+    }
+
+    /// Every word of docs/reference/errors.md, "Refused commands", has
+    /// its advice, which names what the table says to do; a word cbb does
+    /// not know keeps the device's own words.
+    #[test]
+    fn every_refusal_word_has_its_advice() {
+        for (word, advice) in [
+            ("paste_off", "cbb paste-receive on"),
+            ("enter_off", "cbb paste-receive on -enter"),
+            ("console_off", "cbb paste-receive on -console"),
+            ("app_closed", "Accessibility"),
+            ("no_target", "no one is signed in"),
+            ("locked", "Unlock it"),
+            ("busy", "Try again"),
+            ("too_many", "Wait a moment"),
+            ("secrets_stopped", "main device decides"),
+            ("copy_missing", "Try again"),
+            ("action_off", "sudo cbb action enable"),
+            ("action_missing", "no such quick action"),
+            ("action_not_for_you", "other devices"),
+            ("action_key_in_file", "hardware"),
+            ("hub_off", "sudo cbb global hub allow on"),
+            ("not_a_hub", "a hub first"),
+            ("no_command", "this command"),
+        ] {
+            let got = refusal(word).unwrap_or_else(|| panic!("{word} has no advice"));
+            assert!(got.contains(advice), "{word}: {got}");
+        }
+        for word in ["", "unknown", "PASTE_OFF"] {
+            assert_eq!(refusal(word), None, "{word:?}");
+        }
+    }
+
     #[test]
     fn usage_errors_are_told_apart() {
         assert!(is_usage(&usage("cbb network")));

@@ -334,4 +334,77 @@ mod tests {
         assert_eq!(away.offered(&pi, &offer(3, 4, 8765), &admins), Some(pi.clone()), "no link up");
         std::fs::remove_dir_all(&dir).unwrap();
     }
+
+    /// The tunnel state a service starts with: its own group's; one made in
+    /// no group takes this group; another group's is removed; a damaged one
+    /// leaves sync away from home off and says why. Turning it off forgets
+    /// the keys; an offer that does not decode, or that the hub's settings
+    /// refuse, is ignored and said.
+    #[test]
+    fn the_state_a_service_starts_with() {
+        let dir = std::env::temp_dir().join(format!("cbb-away-start-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let me = DeviceId::parse(&"d".repeat(32)).unwrap();
+        let pi = DeviceId::parse(&"a".repeat(32)).unwrap();
+        let logged = Arc::new(Mutex::new(Vec::<String>::new()));
+        let away = |group: &str| {
+            let l = logged.clone();
+            Away::new(dir.clone(), group.into(), me.clone(), Arc::new(move |s: &str| l.lock().unwrap().push(s.into())))
+        };
+        let said = |what: &str| logged.lock().unwrap().iter().any(|l| l.contains(what));
+
+        let a = away("g");
+        assert!(a.key().is_none() && !a.is_hub());
+        assert!(a.error.lock().unwrap().is_none());
+        let (key, psk) = a.turn_on().unwrap();
+        assert!(said("sync away from home is on"));
+        assert_eq!(away("g").key(), Some((key.clone(), psk.clone())), "its own group's state");
+
+        // Made in no group: this group takes it, and keeps it.
+        let mut st = State::load(&dir).unwrap().unwrap();
+        st.group = String::new();
+        st.save(&dir).unwrap();
+        assert_eq!(away("g2").key(), Some((key.clone(), psk.clone())));
+        assert_eq!(State::load(&dir).unwrap().unwrap().group, "g2");
+
+        // Another group's: removed.
+        let other = away("g3");
+        assert!(other.key().is_none());
+        assert!(said("this device is in another group now"));
+        assert!(State::load(&dir).unwrap().is_none());
+
+        // Damaged: off, and why.
+        std::fs::write(dir.join(tunnel::FILE_NAME), b"{not json").unwrap();
+        let broken = away("g");
+        assert!(broken.key().is_none());
+        let why = broken.error.lock().unwrap().clone().unwrap().0;
+        assert!(why.contains("is damaged"), "{why}");
+        broken.turn_on().unwrap();
+        assert!(broken.error.lock().unwrap().is_none(), "turning it on again clears why");
+
+        let n = logged.lock().unwrap().len();
+        assert_eq!(broken.offered(&pi, &serde_json::json!({"hub_key": 5}), &|_| true), None);
+        assert!(said("ignored a tunnel offer from") && said("does not decode"));
+        assert!(broken.error.lock().unwrap().is_some());
+        let alone = TunnelOffer {
+            hub_key: vec![1; 32],
+            psk: vec![9; 32],
+            endpoints: vec!["192.0.2.1:8764".into()],
+            next_obfuscation: Some(serde_json::json!({})),
+            ..Default::default()
+        };
+        assert_eq!(broken.offered(&pi, &serde_json::to_value(alone).unwrap(), &|_| true), None);
+        assert!(said("settings for its next key without the key"));
+        assert_eq!(logged.lock().unwrap().len(), n + 2);
+
+        broken.turn_off().unwrap();
+        assert!(broken.key().is_none() && State::load(&dir).unwrap().is_none());
+        assert!(said("sync away from home is off"));
+        let n = logged.lock().unwrap().len();
+        broken.turn_off().unwrap();
+        assert_eq!(logged.lock().unwrap().len(), n, "off again says nothing");
+        assert_eq!(broken.offered(&pi, &serde_json::json!({}), &|_| true), None, "off: no offer is kept");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }

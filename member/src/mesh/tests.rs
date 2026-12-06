@@ -1056,3 +1056,36 @@ fn a_halted_group_only_exchanges_records() {
     a.close();
     s.close();
 }
+
+/// What opens a copy in a push while a phone's app is closed (docs/core-api.md,
+/// "Push"): the sealing secret of each epoch this device holds, every device
+/// of the group as an origin with its rights and whether it is frozen, and
+/// the window of an ordinary copy, the group's (5 minutes by default); a
+/// group that is not stopped opens. The periods of the server credentials
+/// stand only on the root's device: on another, neither due nor overdue.
+#[test]
+fn a_push_opens_with_the_epochs_held_and_every_device() {
+    let (da, db) = dirs_with("push-opening", &[], body::ROLE_MEMBER, true);
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
+    let a = Mesh::open(&da, own(&da), log.clone()).unwrap();
+    let b = Mesh::open(&db, own(&db), log).unwrap();
+    a.rotate().unwrap();
+    let p = a.push_opening();
+    assert!(!p.sealing.is_empty(), "no sealing secret after a rotation");
+    let mut epochs: Vec<u64> = p.sealing.iter().map(|(e, _)| *e).collect();
+    epochs.dedup();
+    assert_eq!(epochs.len(), p.sealing.len(), "an epoch twice");
+    let st = a.state();
+    assert_eq!(p.origins.len(), st.devices.len());
+    for d in &st.devices {
+        let o = p.origins.iter().find(|o| o.0 == d.key.encode()).expect("a device that is no origin");
+        assert_eq!((o.1, o.2), (d.rights, d.frozen));
+    }
+    assert!(st.devices.iter().any(|d| d.frozen), "b is not frozen in a's records");
+    assert!(p.origins.iter().any(|o| o.2), "no frozen origin");
+    drop(b);
+    assert_eq!(p.window_ms, st.ttl_ms.unwrap_or(5 * 60 * 1000));
+    assert!(!p.halted && !p.too_old);
+    assert_ne!(st.root_device, Some(a.device()));
+    assert_eq!(a.periods(), (false, false));
+}

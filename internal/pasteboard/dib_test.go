@@ -566,3 +566,86 @@ func TestDIBPNG(t *testing.T) {
 		t.Fatal("a PNG of a DIB with transparency")
 	}
 }
+
+// TestDecodeDIBForms: the other forms the BITMAPINFOHEADER reference
+// defines: 16 bits as 5-5-5 without masks and 5-6-5 with them, 1 and 4
+// bits with a palette, and a palette that holds every color when the
+// header leaves its size at zero; and the refusals of a broken one.
+func TestDecodeDIBForms(t *testing.T) {
+	le := binary.LittleEndian
+	px := func(dib []byte, x, y int) color.NRGBA {
+		t.Helper()
+		img, err := decodeDIB(dib)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+	}
+	// 16 bits, no masks: 5 bits each, red the highest; rows of 4 bytes.
+	dib := header(2, 1, 16, biRGB)
+	dib = le.AppendUint16(dib, 0x7C00)
+	dib = le.AppendUint16(dib, 0x001F)
+	if c := px(dib, 0, 0); c != (color.NRGBA{R: 255, A: 255}) {
+		t.Errorf("5-5-5 red is %v", c)
+	}
+	if c := px(dib, 1, 0); c != (color.NRGBA{B: 255, A: 255}) {
+		t.Errorf("5-5-5 blue is %v", c)
+	}
+	// 16 bits with masks: 5-6-5.
+	dib = header(1, 1, 16, biBitfields)
+	dib = le.AppendUint32(dib, 0xF800)
+	dib = le.AppendUint32(dib, 0x07E0)
+	dib = le.AppendUint32(dib, 0x001F)
+	dib = le.AppendUint16(dib, 0x07E0)
+	dib = append(dib, 0, 0)
+	if c := px(dib, 0, 0); c != (color.NRGBA{G: 255, A: 255}) {
+		t.Errorf("5-6-5 green is %v", c)
+	}
+	// 1 bit: the highest bit is the leftmost pixel.
+	dib = header(2, 1, 1, biRGB)
+	dib = append(dib, 0, 0, 0, 0, 255, 255, 255, 0) // black, white
+	dib = append(dib, 0b0100_0000, 0, 0, 0)
+	if c := px(dib, 0, 0); c != (color.NRGBA{A: 255}) {
+		t.Errorf("1-bit first pixel is %v", c)
+	}
+	if c := px(dib, 1, 0); c != (color.NRGBA{R: 255, G: 255, B: 255, A: 255}) {
+		t.Errorf("1-bit second pixel is %v", c)
+	}
+	// 4 bits, palette size zero: all 16 colors follow.
+	dib = header(2, 1, 4, biRGB)
+	for i := range 16 {
+		dib = append(dib, byte(i), 0, 0, 0)
+	}
+	dib = append(dib, 0x0F, 0, 0, 0)
+	if c := px(dib, 1, 0); c != (color.NRGBA{B: 15, A: 255}) {
+		t.Errorf("4-bit second pixel is %v", c)
+	}
+
+	outside := header(2, 1, 8, biRGB)
+	le.PutUint32(outside[32:], 1)
+	outside = append(outside, 1, 2, 3, 0, 0, 1, 0, 0)
+	bigHeader := header(1, 1, 24, biRGB)
+	le.PutUint32(bigHeader, 41)
+	smallHeader := append(header(1, 1, 24, biRGB), make([]byte, 8)...)
+	le.PutUint32(smallHeader, 39)
+	masks24 := header(1, 1, 24, biBitfields)
+	masks24 = append(masks24, make([]byte, 16)...)
+	noMasks := header(1, 1, 32, biBitfields)
+	for name, bad := range map[string][]byte{
+		"header larger than the bitmap": bigHeader,
+		"header too small":              smallHeader,
+		"pixel outside the palette":     outside,
+		"no palette":                    header(1, 1, 8, biRGB),
+		"24 bits with masks":            masks24,
+		"no masks":                      noMasks,
+		"zero width":                    append(header(0, 1, 24, biRGB), make([]byte, 4)...),
+		"12 bits":                       append(header(1, 1, 12, biRGB), make([]byte, 4)...),
+	} {
+		if _, err := decodeDIB(bad); err == nil {
+			t.Errorf("%s: decoded", name)
+		}
+	}
+	if _, err := dibToPNG(header(1, 1, 24, biRGB)); err == nil {
+		t.Error("a bitmap without its rows became a PNG")
+	}
+}

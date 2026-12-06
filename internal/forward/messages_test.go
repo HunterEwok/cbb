@@ -10,7 +10,9 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/HunterEwok/cbb/internal/blind"
 )
@@ -219,5 +221,68 @@ func TestObfuscationVectors(t *testing.T) {
 	}
 	if n < 3 {
 		t.Fatalf("%d vectors of the table obfuscation", n)
+	}
+}
+
+// TestObfuscationShape: settings that are not a table, or whose paddings,
+// ranges or key break docs/protocol.md section 11, "Obfuscation" (up to 4
+// paddings of 0 to 1280 bytes, up to 4 ranges of 32-bit numbers, a key of
+// 32 bytes), are refused.
+func TestObfuscationShape(t *testing.T) {
+	ranges := blind.Array(blind.Array(blind.Uint(5), blind.Uint(9)), blind.Array(blind.Uint(10), blind.Uint(19)),
+		blind.Array(blind.Uint(20), blind.Uint(29)), blind.Array(blind.Uint(30), blind.Uint(39)))
+	sizes := blind.Array(blind.Uint(16), blind.Uint(30), blind.Uint(17), blind.Uint(18))
+	with := func(s, h blind.Value, key ...blind.Value) blind.Value {
+		p := []blind.Pair{blind.P(1, blind.Uint(4)), blind.P(2, blind.Uint(40)), blind.P(3, blind.Uint(70)), blind.P(4, s), blind.P(5, h)}
+		if len(key) > 0 {
+			p = append(p, blind.P(6, key[0]))
+		}
+		return blind.Map(p...)
+	}
+	key := blind.Bytes(bytes.Repeat([]byte{7}, 32))
+	if o, ok := obfuscationOf(with(sizes, ranges, key)); o == nil || !ok {
+		t.Fatalf("good settings: %+v, usable %v", o, ok)
+	}
+	five := blind.Array(blind.Uint(1), blind.Uint(2), blind.Uint(3), blind.Uint(4), blind.Uint(5))
+	for name, v := range map[string]blind.Value{
+		"not a table":          blind.Array(),
+		"no paddings":          with(blind.Array(), ranges),
+		"paddings not a list":  with(blind.Uint(1), ranges),
+		"five paddings":        with(five, ranges),
+		"padding too large":    with(blind.Array(blind.Uint(1281)), ranges),
+		"padding not a number": with(blind.Array(blind.Text("1")), ranges),
+		"no ranges":            with(sizes, blind.Array()),
+		"ranges not a list":    with(sizes, blind.Uint(5)),
+		"range not a pair":     with(sizes, blind.Array(blind.Uint(5))),
+		"range of three":       with(sizes, blind.Array(blind.Array(blind.Uint(5), blind.Uint(6), blind.Uint(7)))),
+		"range above 32 bits":  with(sizes, blind.Array(blind.Array(blind.Uint(5), blind.Uint(1<<32)))),
+		"key too short":        with(sizes, ranges, blind.Bytes(make([]byte, 31))),
+		"key not bytes":        with(sizes, ranges, blind.Text(strings.Repeat("k", 32))),
+	} {
+		if o, _ := obfuscationOf(v); o != nil {
+			t.Errorf("%s: read as %+v", name, o)
+		}
+	}
+}
+
+// TestErrorReason: a refusal without a reason says "refused", and a long
+// one is cut to 256 bytes at a whole character (forward/error).
+func TestErrorReason(t *testing.T) {
+	reason := func(b []byte) string {
+		t.Helper()
+		_, m, _, err := blind.ReadFrame(bytes.NewReader(b), 1<<16)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r, _ := m.Get(2)
+		return string(r.Bytes)
+	}
+	if got := reason(msgError("")); got != "refused" {
+		t.Errorf("an empty reason is %q", got)
+	}
+	long := strings.Repeat("a", 255) + "éé"
+	got := reason(msgError(long))
+	if got != strings.Repeat("a", 255) || !utf8.ValidString(got) {
+		t.Errorf("a long reason became %d bytes %q", len(got), got)
 	}
 }

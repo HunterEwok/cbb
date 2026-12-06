@@ -1254,7 +1254,10 @@ impl Service {
                 self.grants.lock().unwrap().remove(&keys);
                 continue;
             }
-            let reason = match answer.recv_timeout(COPY_PASTE_WAIT) {
+            let answered = answer.recv_timeout(COPY_PASTE_WAIT);
+            // The grant ends with the session's answer, as a text paste's.
+            self.grants.lock().unwrap().remove(&keys);
+            let reason = match answered {
                 Ok(i) if i.status == "done" => {
                     res.status = i.status;
                     return res;
@@ -2535,5 +2538,25 @@ mod tests {
         assert!(err.contains("another cbb service runs at $XDG_RUNTIME_DIR/cbb/control.sock"), "{err}");
         assert!(!err.contains(&dir.display().to_string()), "{err}");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A helper's answer to a paste, as the full member reads it: done
+    /// without an error, refused or failed with its reason and detail, and
+    /// the catalogue's word of a refusal, never another word nor a failure's.
+    #[test]
+    fn an_injected_answer_says_how_the_paste_went() {
+        use super::{Header, Injected, injected};
+        let said = |status: &str, reason: &str, why: &str| Injected {
+            status: status.into(),
+            reason: reason.into(),
+            why: why.into(),
+        };
+        assert_eq!(injected(&Header::default()), said("done", "", ""));
+        let h = Header { error: "locked".into(), refused: true, why: "locked".into(), ..Default::default() };
+        assert_eq!(injected(&h), said("refused", "locked", "locked"));
+        let h = Header { error: "locked".into(), refused: true, why: "not a word".into(), ..Default::default() };
+        assert_eq!(injected(&h), said("refused", "locked", ""));
+        let h = Header { error: "tmux".into(), detail: "no server".into(), why: "busy".into(), ..Default::default() };
+        assert_eq!(injected(&h), said("failed", "tmux: no server", ""));
     }
 }

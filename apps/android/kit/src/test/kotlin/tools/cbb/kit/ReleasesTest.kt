@@ -14,6 +14,8 @@ import kotlinx.serialization.json.long
 import java.util.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -127,7 +129,36 @@ class ReleasesTest {
         assertEquals(-1, Releases.compare("0.6.0-rc.1", "0.6.0"))
         assertEquals(-1, Releases.compare("0.6.0-rc.2", "0.6.0-rc.10"))
         assertEquals(1, Releases.compare("0.6.0-rc.1", "0.5.9"))
-        assertEquals(-1, Releases.compare("0.6.0-rc.0", "0.0.0"))
+        assertEquals(1, Releases.compare("0.0.0", "nightly"), "a version sorts above what is none")
+        assertEquals(0, Releases.compare("nightly", "latest"))
+    }
+
+    /**
+     * A release's file is the one release.json names, by its size and SHA-256;
+     * a release with no minimum is one step from any version, one with a
+     * minimum only from that version on, and a key read from JSON with no
+     * fields is empty.
+     */
+    @Test
+    fun aReleasesFilesAndItsSteps() {
+        val data = "the archive".toByteArray()
+        val sum = java.security.MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it) }
+        val asset = Releases.Asset("cbb-linux-amd64.tar.gz", data.size.toLong(), sum, emptyList())
+        val r = Releases.Release("0.7.0", "stable", "", listOf(asset), null)
+        r.checkFile("cbb-linux-amd64.tar.gz", data)
+        fun refused(name: String, d: ByteArray) = assertFailsWith<Releases.Refused> { r.checkFile(name, d) }.message.orEmpty()
+        assertTrue(refused("cbb-plan9-amd64.tar.gz", data).contains("is not in the release"))
+        assertTrue(refused("cbb-linux-amd64.tar.gz", "THE ARCHIVE".toByteArray()).contains("does not match release.json"))
+        assertTrue(refused("cbb-linux-amd64.tar.gz", "the archive!".toByteArray()).contains("does not match release.json"))
+        assertTrue(r.direct("0.1.0") && r.direct("dev"), "no minimum: one step from anything")
+        val stepped = Releases.Release("0.7.0", "stable", "0.6.0", listOf(asset), null)
+        assertTrue(stepped.direct("0.6.0") && stepped.direct("0.6.3"))
+        assertFalse(stepped.direct("0.5.9"))
+        assertFalse(stepped.direct("dev"), "a build that is no version takes the minimum first")
+        val k = Releases.Key.fromJson(JsonObject(emptyMap()))
+        assertEquals(0L, k.alg)
+        assertEquals(0, k.key.size)
+        assertEquals("" to "", k.name to k.use)
     }
 }
 

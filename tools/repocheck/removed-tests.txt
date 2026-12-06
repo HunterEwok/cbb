@@ -1454,3 +1454,8 @@ apps/macos/CBBMacTests/CBBMacTests.swift testUpdate D-135: the update the group 
 apps/macos/CBBMacTests/CBBMacTests.swift testWhy D-135: the reasons are the API's; testStatus reads them with their parameters and testWhyWords gives each its words
 ffi/src/member/live.rs a_device_a_computer_reaches_is_online D-135: the phones' device list comes from the engine, which marks a device a computer reaches by member::roster::reached (member/src/mesh/tests.rs a_computer_tells_a_phone_what_it_reaches)
 apps/android/app/src/test/kotlin/tools/cbb/DangerousScreensTest.kt removeRoot D-117: the main device is never removed, so the app no longer has a dialog for removing it
+tools/playupload/main_test.go TestPhoneAndWatch D-143: tools/playupload became tools/stores, whose play_test.go keeps the test under its name
+tools/playupload/main_test.go TestPhoneOnlyWithoutNotes D-143: tools/playupload became tools/stores, whose play_test.go keeps the test under its name
+tools/playupload/main_test.go TestProductionRefused D-143: tools/playupload became tools/stores, whose play_test.go keeps the test under its name
+tools/playupload/main_test.go TestGoogleErrorShown D-143: tools/playupload became tools/stores, whose play_test.go keeps the test under its name
+tools/playupload/main_test.go TestNotAServiceAccountKey D-143: tools/playupload became tools/stores, whose play_test.go keeps the test under its name

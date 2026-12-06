@@ -7,6 +7,7 @@ package pasteboard
 
 import (
 	"bytes"
+	"image/gif"
 	"image/jpeg"
 	"image/png"
 	"testing"
@@ -55,5 +56,28 @@ func TestImage(t *testing.T) {
 	}
 	if _, err := b.WriteImage(clip.TypePNG, []byte("not an image"), ""); err == nil {
 		t.Error("wrote an image that is none")
+	}
+}
+
+// TestImageGIF: a GIF goes on the clipboard as itself, beside a bitmap of
+// its first frame, and reads back as the same GIF (docs/design.md, "Images
+// and files", "Where": Windows' registered GIF format, the Mac's
+// com.compuserve.gif).
+func TestImageGIF(t *testing.T) {
+	b := private(t)
+	var g bytes.Buffer
+	if err := gif.Encode(&g, testImage(), nil); err != nil {
+		t.Fatal(err)
+	}
+	change, err := b.WriteImage(clip.TypeGIF, g.Bytes(), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	it, ok, err := b.Read()
+	if err != nil || !ok || it.Change != change {
+		t.Fatalf("Read = %+v, %v, %v", it.Change, ok, err)
+	}
+	if it.ImageType != clip.TypeGIF || !bytes.Equal(it.Image, g.Bytes()) {
+		t.Errorf("the GIF read back as %s of %d bytes, want the %d bytes written", it.ImageType, len(it.Image), g.Len())
 	}
 }
