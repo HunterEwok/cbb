@@ -172,7 +172,7 @@
     <string name="files_sent">Sent to the computers, which fetch it from this phone now.</string>
     <string name="filter_online">Online</string>
     <string name="freeze">Freeze</string>
-    <string name="freeze_body">For a stolen admin computer: it changes nothing more and the others refuse it until the main device unfreezes or removes it.</string>
+    <string name="freeze_body">For a stolen admin: it changes nothing more and the others refuse it until an admin unfreezes or removes it.</string>
     <string name="freeze_title">Freeze %1$s?</string>
     <string name="frozen">frozen</string>
     <string name="frozen_done">Frozen.</string>

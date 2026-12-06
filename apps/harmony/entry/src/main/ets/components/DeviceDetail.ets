@@ -182,7 +182,7 @@ export struct DeviceDetail {
                     });
                   })
                 }
-                if ((this.device() as DeviceInfo).frozen === true) {
+                if (((this.device() as DeviceInfo).may ?? []).includes('thaw')) {
                   this.action(t('device_thaw'), false, () => {
                     this.confirm(t('device_thaw_confirm'), t('device_thaw'), () => {
                       app.manage('thaw', this.deviceId);
@@ -207,10 +207,9 @@ export struct DeviceDetail {
                     });
                   })
                 }
-                // A stolen admin computer: an admin freezes it, the root
-                // unfreezes it.
-                if ((this.device() as DeviceInfo).role === 'member' && (this.device() as DeviceInfo).admin === true &&
-                  (this.device() as DeviceInfo).root !== true && (this.device() as DeviceInfo).frozen !== true) {
+                // A stolen admin: any admin freezes it and unfreezes it
+                // (D-148).
+                if (((this.device() as DeviceInfo).may ?? []).includes('freeze')) {
                   this.action(t('device_freeze'), true, () => {
                     this.confirm(t('device_freeze_confirm'), t('device_freeze'), () => {
                       app.manage('freeze', this.deviceId);

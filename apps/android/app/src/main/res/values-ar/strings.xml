@@ -170,7 +170,7 @@
     <string name="files_sent">أُرسل إلى الحواسيب، التي تجلبه الآن من هذا الهاتف.</string>
     <string name="filter_online">متصل</string>
     <string name="freeze">تجميد</string>
-    <string name="freeze_body">لحاسوب مشرف مسروق: لا يغيّر شيئًا بعد ذلك ويرفضه الآخرون حتى يلغي الجهاز الرئيسي تجميده أو يزيله.</string>
+    <string name="freeze_body">لمشرف مسروق: لا يغيّر شيئًا بعد ذلك ويرفضه الآخرون حتى يلغي مشرفٌ تجميده أو يزيله.</string>
     <string name="freeze_title">تجميد %1$s؟</string>
     <string name="frozen">مجمّد</string>
     <string name="frozen_done">تم التجميد.</string>

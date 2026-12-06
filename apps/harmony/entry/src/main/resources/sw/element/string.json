@@ -63,7 +63,7 @@
     {"name": "confirm", "value": "Thibitisha"},
     {"name": "create_group_main_hint", "value": "Kifaa kinachounda kikundi hushika ufunguo wake mkuu: bora kiwe kile kilicho nawe kila wakati, kama simu yako."},
     {"name": "device_freeze", "value": "Gandisha"},
-    {"name": "device_freeze_confirm", "value": "Kwa kompyuta ya msimamizi iliyoibiwa: haibadilishi chochote tena na vingine huikataa hadi kifaa kikuu kiiyeyushe au kiiondoe."},
+    {"name": "device_freeze_confirm", "value": "Kwa msimamizi aliyeibiwa: haibadilishi chochote tena na vingine humkataa hadi msimamizi amyeyushe au amwondoe."},
     {"name": "device_gone", "value": "Kifaa hiki hakimo tena kwenye kikundi."},
     {"name": "device_id", "value": "Kitambulisho cha kifaa"},
     {"name": "device_in_group", "value": "Ndani ya kikundi"},
