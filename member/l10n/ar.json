@@ -1772,5 +1772,6 @@
  "The AI summary did not come; the reason is in the service's log.": "لم يصل ملخص الذكاء الاصطناعي؛ السبب في سجل الخدمة.",
  "CBB week of {}": "CBB، أسبوع {}",
  "A source fails: {}": "مصدر لا يعمل: {}",
- "The reason is in the service's log.": "السبب في سجل الخدمة."
+ "The reason is in the service's log.": "السبب في سجل الخدمة.",
+ "Spam, not shown: {}": "رسائل مزعجة، غير معروضة: {}"
 }

@@ -1772,5 +1772,6 @@
  "The AI summary did not come; the reason is in the service's log.": "未收到 AI 摘要；原因见服务日志。",
  "CBB week of {}": "CBB 周报（{} 起）",
  "A source fails: {}": "来源出错：{}",
- "The reason is in the service's log.": "原因见服务日志。"
+ "The reason is in the service's log.": "原因见服务日志。",
+ "Spam, not shown: {}": "垃圾邮件（未显示）：{}"
 }

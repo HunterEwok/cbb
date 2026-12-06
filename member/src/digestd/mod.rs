@@ -46,8 +46,8 @@ pub struct Config {
     pub github: Option<GitHub>,
     /// cbb-bug's feed, `http://127.0.0.1:8792`, with the robot's secret.
     pub feed: Option<(String, Vec<u8>)>,
-    /// The mails' database connection and query.
-    pub mail: Option<(String, String)>,
+    /// The mails' database connection, query and spam threshold.
+    pub mail: Option<(String, String, Option<f64>)>,
     pub ai: Ai,
     pub outbox: Outbox,
     /// The hour (UTC) on Monday of the weekly summary.
@@ -175,11 +175,11 @@ fn ask(cfg: &Config, cursors: &BTreeMap<String, i64>) -> Vec<(&'static str, Got)
             }),
         ));
     }
-    if let Some((db, query)) = &cfg.mail {
+    if let Some((db, query, spam_above)) = &cfg.mail {
         let since = cursors["mail"];
         out.push((
             "mail",
-            sources::mails(db, query, since).map(|r| {
+            sources::mails(db, query, *spam_above, since).map(|r| {
                 let last = r.iter().map(|x| x.at_ms).max().unwrap_or(since);
                 (r, last)
             }),
@@ -300,7 +300,7 @@ fn secret_file(path: &str) -> Result<String> {
 
 const USAGE: &str = "usage: cbb-digest [-dir FOLDER] [-listen 127.0.0.1:8793] [-machines FILE]
     [-github-repo OWNER/NAME -github-token FILE [-github-workflows A.yml,B.yml]]
-    [-feed http://127.0.0.1:8792 -robot-secret FILE] [-mail-db CONNINFO [-mail-query FILE]]
+    [-feed http://127.0.0.1:8792 -robot-secret FILE] [-mail-db CONNINFO [-mail-query FILE] [-mail-spam-above SCORE]]
     [-ai-url URL -ai-model MODEL -ai-key FILE] [-mail-url URL -mail-token FILE]
     [-weekly-hour 7] [-debug|-release] [-weekly-now]
   cbb-digest machine NAME [-machines FILE]
@@ -404,7 +404,8 @@ fn run(args: &[String]) -> Result<()> {
             Some(f) => std::fs::read_to_string(&f).context(format!("cannot read {f}"))?,
             None => sources::MAIL_QUERY.into(),
         };
-        cfg.mail = Some((db, query));
+        let spam = get("mail-spam-above").map(|v| v.parse::<f64>().map_err(|_| Error::msg(USAGE))).transpose()?;
+        cfg.mail = Some((db, query, spam));
     }
     if let Some(key) = secret("ai-key")? {
         cfg.ai = Ai { url: get("ai-url").unwrap_or_default(), model: get("ai-model").unwrap_or_default(), key };

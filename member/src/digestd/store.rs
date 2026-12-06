@@ -27,10 +27,10 @@ pub struct Record {
     pub id: String,
     /// Where it came from: `github`, a machine's name, `crash`, `mail`.
     pub source: String,
-    /// `run`, `crash` or `mail`.
+    /// `run`, `crash`, `mail` or `spam`.
     pub kind: String,
     pub at_ms: i64,
-    /// A run passed; always true for crashes and mails.
+    /// A run passed, a mail needs no answer; always true for crashes.
     pub ok: bool,
     /// What groups records: a run's workflow or job, a crash's fingerprint,
     /// a mail's recipient.

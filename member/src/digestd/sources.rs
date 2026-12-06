@@ -174,11 +174,13 @@ fn crash(id: &str, at_ms: i64, post: &str, secret: &[u8]) -> Record {
 }
 
 /// The default query of the mails after `{since}` (ms): the columns it
-/// must give are id, at (ms), sender, recipient, subject and body. Another
-/// database names its own in the file of `-mail-query`.
+/// must give are id, at (ms), sender, recipient, subject and body, and may
+/// give spam (a score) and action (it needs an answer). Another database
+/// names its own in the file of `-mail-query`.
 pub const MAIL_QUERY: &str = "SELECT coalesce(json_agg(t ORDER BY t.at), '[]') FROM (\
 SELECT id::text AS id, (extract(epoch FROM received_at) * 1000)::bigint AS at, \
-sender_email AS sender, recipient_email AS recipient, subject, left(coalesce(body_text, ''), 4000) AS body \
+sender_email AS sender, recipient_email AS recipient, subject, left(coalesce(body_text, ''), 4000) AS body, \
+spam_score::float8 AS spam, ai_action_needed AS action \
 FROM incoming_emails WHERE received_at >= to_timestamp({since} / 1000.0)) t";
 
 /// The domain of a mail's sender, never its whole address.
@@ -190,7 +192,7 @@ pub fn domain(sender: &str) -> String {
 /// The mails at or after since_ms, as psql gives them for query with the
 /// database connection db (`postgresql://cbb_digest@127.0.0.1/cbb_mail`, a role that may only
 /// read).
-pub fn mails(db: &str, query: &str, since_ms: i64) -> Result<Vec<Record>> {
+pub fn mails(db: &str, query: &str, spam_above: Option<f64>, since_ms: i64) -> Result<Vec<Record>> {
     let sql = query.replace("{since}", &since_ms.to_string());
     let out = std::process::Command::new("psql")
         .args(["-X", "-q", "-A", "-t", "-v", "ON_ERROR_STOP=1", "-d", db, "-c", &sql])
@@ -199,11 +201,13 @@ pub fn mails(db: &str, query: &str, since_ms: i64) -> Result<Vec<Record>> {
     if !out.status.success() {
         return Err(Error::msg(format!("psql: {}", String::from_utf8_lossy(&out.stderr).trim())));
     }
-    parse_mails(&out.stdout)
+    parse_mails(&out.stdout, spam_above)
 }
 
-/// The mails of psql's JSON as records: a sender only by its domain.
-pub fn parse_mails(json: &[u8]) -> Result<Vec<Record>> {
+/// The mails of psql's JSON as records: a sender only by its domain; one
+/// whose spam score is above spam_above is kind `spam`, which the summary
+/// only counts, and one that needs an answer is not ok.
+pub fn parse_mails(json: &[u8], spam_above: Option<f64>) -> Result<Vec<Record>> {
     let v: Value = serde_json::from_slice(json).context("the mails do not decode")?;
     let s = |m: &Value, k: &str| m[k].as_str().unwrap_or_default().to_string();
     Ok(v.as_array()
@@ -212,9 +216,14 @@ pub fn parse_mails(json: &[u8]) -> Result<Vec<Record>> {
         .map(|m| Record {
             id: s(m, "id"),
             source: "mail".into(),
-            kind: "mail".into(),
+            kind: if spam_above.zip(m["spam"].as_f64()).is_some_and(|(max, score)| score > max) {
+                "spam"
+            } else {
+                "mail"
+            }
+            .into(),
             at_ms: m["at"].as_i64().unwrap_or(0),
-            ok: true,
+            ok: m["action"] != true,
             key: s(m, "recipient"),
             title: s(m, "subject"),
             link: String::new(),
@@ -250,11 +259,17 @@ mod tests {
     #[test]
     fn a_mail_gives_its_senders_domain_only() {
         let json = br#"[{"id":"7","at":5,"sender":"Ann Lee <ann@Example.org>","recipient":"hello@cbb.tools","subject":"Hi","body":"text"}]"#;
-        let m = parse_mails(json).unwrap();
+        let m = parse_mails(json, None).unwrap();
         assert_eq!(m[0].text, "From: someone at example.org\n\ntext");
         assert!(!m[0].text.contains("ann"));
         assert_eq!((m[0].key.as_str(), m[0].title.as_str(), m[0].at_ms), ("hello@cbb.tools", "Hi", 5));
-        assert!(parse_mails(b"[]").unwrap().is_empty());
+        assert!(parse_mails(b"[]", None).unwrap().is_empty());
+        let json = br#"[{"id":"1","spam":9.5,"action":false},{"id":"2","spam":1.0,"action":true},{"id":"3"}]"#;
+        let m = parse_mails(json, Some(5.0)).unwrap();
+        let kinds: Vec<(&str, bool)> = m.iter().map(|r| (r.kind.as_str(), r.ok)).collect();
+        assert_eq!(kinds, [("spam", true), ("mail", false), ("mail", true)]);
+        // Without a threshold no mail is spam.
+        assert!(parse_mails(json, None).unwrap().iter().all(|r| r.kind == "mail"));
     }
 
     #[test]

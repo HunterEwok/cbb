@@ -1772,5 +1772,6 @@
  "The AI summary did not come; the reason is in the service's log.": "Muhtasari wa AI haukufika; sababu iko kwenye kumbukumbu ya huduma.",
  "CBB week of {}": "CBB, wiki ya {}",
  "A source fails: {}": "Chanzo kinashindwa: {}",
- "The reason is in the service's log.": "Sababu iko kwenye kumbukumbu ya huduma."
+ "The reason is in the service's log.": "Sababu iko kwenye kumbukumbu ya huduma.",
+ "Spam, not shown: {}": "Barua taka, hazijaonyeshwa: {}"
 }

@@ -1772,5 +1772,6 @@
  "The AI summary did not come; the reason is in the service's log.": "סיכום ה-AI לא הגיע; הסיבה ביומן השירות.",
  "CBB week of {}": "CBB, שבוע {}",
  "A source fails: {}": "מקור נכשל: {}",
- "The reason is in the service's log.": "הסיבה ביומן השירות."
+ "The reason is in the service's log.": "הסיבה ביומן השירות.",
+ "Spam, not shown: {}": "דואר זבל, לא מוצג: {}"
 }

@@ -1260,8 +1260,10 @@ sources what is new and keeps it as records of one shape for 90 days in
 - **Mails** to `*@cbb.tools` from the `cbb_mail` database (`incoming_emails`), read by `psql`
   as the role `cbb_digest`, which may read only the columns the query takes (the default in
   `member/src/digestd/sources.rs`; `-mail-query FILE` gives another, whose columns are `id`,
-  `at` in ms, `sender`, `recipient`, `subject` and `body`). Only the sender's domain is kept,
-  never the whole address.
+  `at` in ms, `sender`, `recipient`, `subject`, `body`, and optionally `spam` and `action`).
+  A mail that needs an answer (`ai_action_needed`) comes first in the summary; one whose
+  `spam_score` is above `-mail-spam-above SCORE` is only counted. Only the sender's domain is
+  kept, never the whole address.
 
 It mails at once a red run of any source, a crash fingerprint that reached ten reports in a day,
 and a source that failed six rounds in a row; on Monday at 07:00 UTC (`-weekly-hour`) it mails
@@ -1292,7 +1294,7 @@ sudo -u postgres psql -d cbb_mail -v pw="$pw" <<'SQL'
 CREATE ROLE cbb_digest LOGIN PASSWORD :'pw';
 GRANT CONNECT ON DATABASE cbb_mail TO cbb_digest;
 GRANT USAGE ON SCHEMA public TO cbb_digest;
-GRANT SELECT (id, sender_email, recipient_email, subject, body_text, received_at) ON incoming_emails TO cbb_digest;
+GRANT SELECT (id, sender_email, recipient_email, subject, body_text, received_at, spam_score, ai_action_needed) ON incoming_emails TO cbb_digest;
 SQL
 printf '127.0.0.1:5432:cbb_mail:cbb_digest:%s\n' "$pw" | sudo systemd-creds encrypt --name=pgpass - /etc/cbb/digest/pgpass.cred
 unset pw
