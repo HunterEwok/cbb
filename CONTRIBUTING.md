@@ -104,6 +104,39 @@ The maintainer follows these rules; they are written down to keep the history co
   reasons (`docs/reference`), the engineers' pages, and the maintainers' pages on releases,
   the bench and the audit (`docs/maintainers`). A new command, flag or `CBB_*`
   variable goes into the reference in the same change. A change to the wire format changes
+  [the protocol](docs/protocol.md), which is normative (MUST, SHOULD), its registries
+  (section 19), the interop vectors and every implementation together
+  ([testing](docs/testing.md)). A design that is built moves from the roadmap into the
+  design.
+
+  How a page is written, after the
+  [Google developer documentation style guide](https://developers.google.com/style) and
+  [Diátaxis](https://diataxis.fr/) (one page serves one need: learning, a task, looking up a
+  fact, or understanding why):
+
+  - **Short first.** A page opens with who it is for and a paragraph that says what it
+    holds; the details follow.
+  - **At most 500 lines a page.** A page that grows past it is split into pages of one
+    subject each. `repocheck` counts the lines of every page of `docs/` and the Markdown
+    files at the top of the repository (the changelog aside); a longer page is listed in
+    [exceptions.toml](exceptions.toml) (`long-page`) with the reason and the date by which
+    it is split.
+  - **One fact, one place.** A number, a rule or a list lives on one page; the others link
+    to it.
+  - **The current state only, in the present tense.** What was is in git, the changelog and
+    [docs/decisions.md](docs/decisions.md). A page does not cite a decision (`D-…`) for what
+    holds: the decision links to the page.
+  - **Short sentences.** Most under 26 words, none over 40: split a longer one, or make a
+    list.
+  - **The project's words.** "Home network" and "internet", "admin", "main device" (`root`
+    in commands), as in [the glossary](docs/reference/glossary.md) and the apps' termbase.
+
+  `go run ./tools/docs`, which CI runs, checks the pages with Vale: Google's style
+  (`tools/docs/third_party/Google`) and the project's rules (`tools/docs/styles/Cbb`). An
+  error fails the check; a warning is counted by rule and by page (`-v` shows each one, and
+  `go run ./tools/docs FILE...` checks only those pages). A rule whose warnings reach zero
+  becomes an error in `tools/docs/vale.ini`, so the count only goes down.
+
   The users' guides (`docs/guide`) are also translated into every language of the website,
   in `site/docs/<language>/guide/<page>.md`: the same headings, links, pictures and code
   blocks as the English page, only the text translated. When you change a guide page, change
@@ -112,10 +145,6 @@ The maintainer follows these rules; they are written down to keep the history co
   fails on a translation that follows an older page. The text inside the pictures of `docs/images` is
   translated in `tools/diagrams/l10n/<language>.json`; `python3 tools/diagrams/diagrams.py`
   draws them again. Every other page stays English and opens on GitHub from the website.
-    [the protocol](docs/protocol.md), which is normative (MUST, SHOULD), its registries
-  (section 19), the interop vectors and every implementation together
-  ([testing](docs/testing.md)). A design that is built moves from the roadmap into the
-  design.
 - **No secrets.** No tokens, keys, real addresses or device names in the repository.
   GitHub secret scanning with push protection is enabled.
 
@@ -148,6 +177,7 @@ go run ./tools/repocheck       # English only, license headers, copied code, no 
 go run ./tools/tokens -check   # apps/design/tokens.json -> Swift and Kotlin, WCAG contrast
 go run ./tools/strings -check  # apps/l10n -> the apps' String Catalogs, strings.xml, .ts, string.json and tray l10n
 go run ./tools/strings -lint   # the apps' words: the termbase apps/l10n/terms.json and Vale (docs/apps.md, "Words in the apps")
+go run ./tools/docs            # the documentation's words: Vale with Google's style and the project's (CONTRIBUTING, "Documentation")
 go run ./tools/icon -check     # the apps' icons
 sh .github/shellcheck.sh       # every shell script
 /tmp/lint/bin/typos            # spelling of the English text (_typos.toml)

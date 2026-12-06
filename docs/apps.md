@@ -369,7 +369,7 @@ their screens, words and behaviour. What they share:
   stop while there is one, as Home shows No Response on an accessory, and opens the reasons
   ([Why it does not sync](#why-it-does-not-sync)).
 - **Settings** (the iPhone's, which the Mac's sheet follows): the look (light or dark and the
-  colour), the language in a row of its own (**Language**), **Push notifications** with
+  color), the language in a row of its own (**Language**), **Push notifications** with
   a link to the system's notification settings (iPhone), moving the group to this device with the
   recovery key, then **Advanced settings**: the switches for each kind of event (**Notify me
   when**), **Relay and forwarder** behind its own switch (where this device stands with the hub's

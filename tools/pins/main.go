@@ -9,7 +9,7 @@
 // so go.mod pins a tag's commit and names the tag in a comment), the Go
 // modules that go.mod pins at a commit and the code copied under
 // third_party, whose newer versions Dependabot never proposes, the ESP32
-// firmware's esp-hal commit, and so on. For each pin it asks the tool's own registry or
+// firmware's esp-hal commit, Vale and its Google style, lychee, and so on. For each pin it asks the tool's own registry or
 // release page for its latest stable version and prints one line; it
 // exits 1 when a pin is behind, when one tool is pinned at two versions,
 // when the pinned nightly Rust is older than -nightly-days, when a module or
@@ -80,6 +80,9 @@ var files = []string{
 	"internal/third_party/*/README.md",
 	"core/src/third_party/*/README.md",
 	"member/src/third_party/*/README.md",
+	"tools/strings/lint.go",
+	"tools/docs/main.go",
+	"tools/docs/third_party/*/README.md",
 }
 
 var pins = []pin{
@@ -98,6 +101,9 @@ var pins = []pin{
 	{name: "Rust (rust-toolchain.toml)", re: regexp.MustCompile(`(?m)^channel = "([0-9][0-9.]*)"\s*$`), releases: githubRelease("rust-lang/rust", "")},
 	{name: "Rust (F-Droid build)", re: regexp.MustCompile(`--default-toolchain ([0-9][0-9.]*)`), releases: githubRelease("rust-lang/rust", "")},
 	{name: "Xray-core (go.mod)", re: xrayRe, releases: githubTag(xrayRepo, "v"), check: xrayCommit},
+	{name: "Vale (tools/strings, tools/docs)", re: regexp.MustCompile(`vale-cli/vale/v3/cmd/vale@v([0-9][0-9.]*)`), releases: githubRelease("vale-cli/vale", "v")},
+	{name: "Google's style for Vale (tools/docs/third_party)", re: regexp.MustCompile(`vale-cli/Google\)\s+release\s+v([0-9][0-9.]*)`), releases: githubRelease("vale-cli/Google", "v")},
+	{name: "lychee", re: regexp.MustCompile(`(?m)^\s+LYCHEE: "?lychee-v([0-9][0-9.]*)"?\s*$`), releases: githubRelease("lycheeverse/lychee", "lychee-v")},
 	{name: "rustup (F-Droid build)", re: regexp.MustCompile(`rustup@([0-9][0-9.]*)`), releases: githubTag("rust-lang/rustup", "")},
 }
 

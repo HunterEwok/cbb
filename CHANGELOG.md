@@ -35,6 +35,12 @@ All notable changes to cbb are documented in this file. The format follows
   English or Russian (`site/deploy/cbb-alert.sh`). The workflow now runs every hour, checks the
   push service's port too, and fails on a missing signed file. The bot answers `/status` with
   the server's state at that moment (`site/deploy/cbb-alert-bot.sh`).
+- The documentation is checked for how it is written: `go run ./tools/docs`, in CI, runs Vale
+  with Google's developer documentation style and the project's rules (sentences over 40 words,
+  "away from home", decisions cited in the text, what was in place of what is) on every page;
+  an error fails it, and the warnings are counted until each rule reaches zero. `repocheck`
+  holds a page to 500 lines, the longer pages listed with the date by which they are split, and
+  a nightly job follows the documentation's links to other sites (lychee).
 - `tools/devtpm` gives `cbb` a TPM for development and tests on a machine without one (swtpm
   and `cbb-helper` built with the test hooks), and the Rust tests now keep keys in it and prove
   a member key in a TPM to the group's root through the real helper.

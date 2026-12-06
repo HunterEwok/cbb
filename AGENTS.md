@@ -36,7 +36,9 @@ HarmonyOS) on the same core through `ffi/`.
   reminder says; the `prcheck` workflow fails a pull request that has them. A pull request
   may end with "🤖 Generated with [Claude Code](https://claude.com/claude-code)".
 - Every change carries its documentation (CONTRIBUTING, "Documentation"), its CHANGELOG
-  line under *Unreleased*, and license headers on new files. Copied code goes under a
+  line under *Unreleased*, and license headers on new files. A page is written short and in
+  the present tense, at most 500 lines, one fact in one place, no `D-…` for what holds;
+  `go run ./tools/docs` checks how it is written. Copied code goes under a
   `third_party/` directory beside the code that uses it, with its LICENSE and a README.
 - Never skip, disable or weaken a test or a check to get CI green, and never write a red
   test off; fix the cause.
@@ -62,6 +64,7 @@ go test ./...                          # Go: cbb-helper, the forwarder, the e2e 
 cargo test --workspace                 # Rust: the core, cbb, ffi
 go run ./tools/repocheck               # the repository's rules
 go run ./tools/site check              # the website and its translations
+go run ./tools/docs                    # how the documentation is written (Vale)
 ```
 
 In a cloud session use `$(go env GOROOT)/bin/gofmt`; the `gofmt` on `PATH` may be older.

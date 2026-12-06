@@ -694,7 +694,7 @@ sealing, the filter scrubs every field and log line:
   `key=value`, `key:value`, or `key: value` forms, plus addresses following any `key:` prefix.
 - Non-Latin words (logs are English, so non-Latin tokens are treated as user text), usernames in
   home directory paths, and every string passed in `input.names` (case-insensitive and hyphenated
-  hostname form, e.g. `Office PC` and `office-pc`).
+  hostname form, for example `Office PC` and `office-pc`).
 - Panic messages retain only standard-library panic kinds (such as `index out of bounds` or
   `called Result::unwrap() on an Err value`) and replace custom panic messages with `"a panic"`,
   while preserving file, line, column, and thread name.

@@ -165,6 +165,7 @@ areas skip their jobs while `ci-ok` still counts them as passed. The jobs are:
 - **check**: `gofmt`, `go mod tidy -diff`, `go mod verify`, `go vet`, `staticcheck`,
   `golangci-lint`, `govulncheck`, `actionlint`, `zizmor`, [`tools/repocheck`](../../tools/repocheck/main.go) (with
   `-tests-since` against the pull request base), `tools/strings -lint` (termbase and Vale),
+  `tools/docs` (the documentation by Vale),
   `tools/tokens -check`, `tools/icon -check`, `tools/site check -strict`, `.github/shellcheck.sh`,
   `.github/release-targets.sh`, `typos`, Biome (`biome.json`), and `reuse lint` (`REUSE.toml`).
 - **test**: `go test -race` with coverage on Linux x86-64, Linux ARM64, and Windows (plus 32-bit

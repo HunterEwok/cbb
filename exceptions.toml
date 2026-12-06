@@ -3087,3 +3087,95 @@ what = "binary lib/*/libjnidispatch.so stack_canary"
 reason = "JNA's own native dispatch library, prebuilt in its AAR, through which the kit calls the core; JNA builds it without a stack protector. Watched for JNA updates by Dependabot."
 review = 2027-03-01
 
+# Documentation pages longer than 500 lines
+
+[[exception]]
+kind = "long-page"
+file = "CONTRIBUTING.md"
+what = "lines"
+reason = "the rules and every part's build and test commands; the commands (Development) move to a page of their own"
+review = 2027-01-15
+
+[[exception]]
+kind = "long-page"
+file = "docs/apps.md"
+what = "lines"
+reason = "the app specification; split into a page per screen family when the reference apps are carried to every platform (0.7 plan, stage 3)"
+review = 2027-03-01
+
+[[exception]]
+kind = "long-page"
+file = "docs/core-api.md"
+what = "lines"
+reason = "the core's entry point of 0.6; written again in pages with the move to CPB (0.7 plan, stage 6)"
+review = 2027-03-01
+
+[[exception]]
+kind = "long-page"
+file = "docs/design.md"
+what = "lines"
+reason = "arc42 in one file; split into a page per chapter when the core moves to CPB, which rewrites most of it (0.7 plan, stage 6)"
+review = 2027-03-01
+
+[[exception]]
+kind = "long-page"
+file = "docs/format.md"
+what = "lines"
+reason = "the wire format of 0.6; written again in pages with the move to CPB (0.7 plan, stage 6)"
+review = 2027-03-01
+
+[[exception]]
+kind = "long-page"
+file = "docs/maintainers/maintaining.md"
+what = "lines"
+reason = "split into one page per procedure, the text kept as it is"
+review = 2027-01-15
+
+[[exception]]
+kind = "long-page"
+file = "docs/maintainers/testbench-cases.md"
+what = "lines"
+reason = "the bench's cases in one file; split by area of the bench"
+review = 2027-02-01
+
+[[exception]]
+kind = "long-page"
+file = "docs/maintainers/testbench-catalogue.md"
+what = "lines"
+reason = "the bench's catalogue in one file; split by area of the bench"
+review = 2027-02-01
+
+[[exception]]
+kind = "long-page"
+file = "docs/maintainers/testbench-functions.md"
+what = "lines"
+reason = "the bench's functions in one file; split by area of the bench"
+review = 2027-02-01
+
+[[exception]]
+kind = "long-page"
+file = "docs/maintainers/testbench.md"
+what = "lines"
+reason = "the bench's specification in one file; split by area of the bench"
+review = 2027-02-01
+
+[[exception]]
+kind = "long-page"
+file = "docs/protocol.md"
+what = "lines"
+reason = "the protocol of 0.6 in one file; written again as docs/protocol/, a page per section, with the move to CPB (0.7 plan, stage 6)"
+review = 2027-03-01
+
+[[exception]]
+kind = "long-page"
+file = "docs/roadmap.md"
+what = "lines"
+reason = "the roadmap in one file; split by release"
+review = 2027-02-01
+
+[[exception]]
+kind = "long-page"
+file = "docs/testing.md"
+what = "lines"
+reason = "the test levels in one file; split by level"
+review = 2027-02-01

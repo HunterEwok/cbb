@@ -1072,7 +1072,7 @@ sections 10.2 and 10.3. In short:
 - The copy carries a **manifest** inside its sealed content: for each part its type (or
   name and path inside a copied folder), size and SHA-256, and an optional plain-text
   alternative. It travels in copies and hellos like a text, and the sync model applies
-  unchanged; duplicates (two Macs reporting one Universal Clipboard image) are recognised by
+  unchanged; duplicates (two Macs reporting one Universal Clipboard image) are recognized by
   hash once opened.
 - The parts' bytes travel as one sealed **blob**, in segments of 64 KiB that each carry
   their own tag, so a member in between holds, serves and passes on a copy's bytes without

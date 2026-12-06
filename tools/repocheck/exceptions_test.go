@@ -21,6 +21,9 @@ func withToday(t *testing.T, day string) {
 	t.Cleanup(func() { today = old })
 }
 
+// longPage is a page one line longer than a documentation page may be.
+var longPage = []byte(strings.Repeat("a\n", docPageLines+1))
+
 func TestScanExceptions(t *testing.T) {
 	files := map[string][]byte{
 		"a/x_test.go": []byte("package a\n\nfunc TestOne(t *testing.T) {\n\tif x {\n\t\tt.Skip(\"no x\")\n\t}\n\tt.Skipf(\"%s\", y)\n}\n" +
@@ -39,6 +42,12 @@ func TestScanExceptions(t *testing.T) {
 		"osv-scanner.toml":        []byte("[[IgnoredVulns]]\nid = \"RUSTSEC-1\"\nreason = \"r\"\n"),
 		"deny.toml":               []byte("[sources]\nallow-git = [\"https://example.org/x\"]\n"),
 		".github/workflows/w.yml": []byte("jobs:\n  a:\n    continue-on-error: true\n  b:\n    continue-on-error: false\n"),
+		"docs/long.md":            longPage,
+		"docs/short.md":           longPage[:docPageLines*2],
+		"README.md":               longPage,
+		"CHANGELOG.md":            longPage,
+		"site/docs/ru/long.md":    longPage,
+		"tools/x/README.md":       longPage,
 	}
 	got, err := scanExceptions(files)
 	if err != nil {
@@ -61,6 +70,8 @@ func TestScanExceptions(t *testing.T) {
 		{"osv", "osv-scanner.toml", "RUSTSEC-1"}:                        1,
 		{"deny-git", "deny.toml", "https://example.org/x"}:              1,
 		{"ci-continue", ".github/workflows/w.yml", "continue-on-error"}: 1,
+		{"long-page", "docs/long.md", "lines"}:                          1,
+		{"long-page", "README.md", "lines"}:                             1,
 	}
 	for k, n := range want {
 		if got[k] != n {
