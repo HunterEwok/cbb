@@ -2807,6 +2807,35 @@ fn own_command_as_the_user() {
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
+/// cbb own-paste-consent writes the user's consent to a remote paste's
+/// Enter and to pasting when the lock cannot be told (docs/apps.md, remote
+/// paste) in the user's settings folder, where the session's helper reads
+/// it; a word it does not know is a usage error.
+#[test]
+fn own_paste_consent_as_the_user() {
+    let dir = tempdir("own-paste-consent");
+    let (config, env): (PathBuf, Vec<(&str, String)>) = if cfg!(target_os = "macos") {
+        (dir.join("Library/Application Support"), vec![("HOME", dir.to_str().unwrap().to_string())])
+    } else {
+        let c = dir.join(".config");
+        let v = c.to_str().unwrap().to_string();
+        (c, vec![("XDG_CONFIG_HOME", v)])
+    };
+    let env: Vec<(&str, &str)> = env.iter().map(|(k, v)| (*k, v.as_str())).collect();
+    let none = || always(json!({}), b"");
+    let read =
+        || -> Value { serde_json::from_slice(&std::fs::read(config.join("cbb/paste-consent.json")).unwrap()).unwrap() };
+    let r = run_with(&dir, &["own-paste-consent", "enter", "no-lock-check"], "", none(), &env);
+    want("own-paste-consent", &r, 0, "", "");
+    assert_eq!((read()["enter"].clone(), read()["no_lock_check"].clone()), (json!(true), json!(true)));
+    let r = run_with(&dir, &["own-paste-consent", "enter"], "", none(), &env);
+    want("own-paste-consent enter", &r, 0, "", "");
+    assert_eq!((read()["enter"].clone(), read()["no_lock_check"].clone()), (json!(true), json!(false)));
+    let r = run_with(&dir, &["own-paste-consent", "always"], "", none(), &env);
+    assert_eq!(r.code, 2, "{}", r.stderr);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
 /// The ZX Spectrum Next's commands (member/README.md, "ZX Spectrum Next"):
 /// each answer ends in one status line, CBBOK or CBBERR.
 #[test]

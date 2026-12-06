@@ -481,7 +481,8 @@ mod tests {
         assert!(saved_name(&p("", "../x")).is_err());
         assert!(saved_name(&p("image/bmp", "")).is_err());
         // Every type -type names, and the names of what each saves as.
-        for (t, want) in [("png", "image/png"), ("gif", "image/gif"), ("HTML", "text/html"), ("image/gif", "image/gif")] {
+        for (t, want) in [("png", "image/png"), ("gif", "image/gif"), ("HTML", "text/html"), ("image/gif", "image/gif")]
+        {
             assert_eq!(media_type(t).unwrap(), want);
         }
         for (kind, want) in [("image/jpeg", "image.jpg"), ("image/gif", "image.gif"), ("text/html", "clipboard.html")] {

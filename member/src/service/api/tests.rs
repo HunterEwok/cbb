@@ -1607,3 +1607,40 @@ fn a_streams_answers_become_the_process_states() {
     followed.join().unwrap();
     std::fs::remove_dir_all(&base).unwrap();
 }
+
+/// A new group through the app API (docs/api.md, processes): the process
+/// opens on the recovery sheet, which the person saves, and ends naming
+/// this device and the group; the service then runs in the group, and a
+/// second new group is refused.
+#[test]
+fn a_new_group_is_a_process_that_shows_its_recovery_sheet() {
+    let base = std::env::temp_dir().join(format!("cbb-svc-api-new-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    std::fs::create_dir_all(&base).unwrap();
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
+    let a = Service::new(&config(&base, Vec::new()), log, false);
+    let mut admin = App::new(&a, true);
+    let open =
+        || Op::ProcessOpen(api::ProcessOpen { kind: Some(api::process_open::Kind::CreateGroup(Default::default())) });
+    let R::ProcessOpen(p) = admin.ok(open()) else { panic!() };
+    let Some(Ps::ShowRecovery(sheet)) = p.state.unwrap().state else { panic!("not the recovery sheet") };
+    assert!(sheet.text.len() >= 4, "{:?}", sheet.text);
+    // The QR code is text in QR's alphanumeric mode that starts with CBBR
+    // (docs/protocol.md, "The QR code, version 1").
+    assert!(sheet.qr.starts_with("CBBR"), "{}", sheet.qr);
+    let answer = |a: api::process_answer::Answer| {
+        Op::ProcessAnswer(api::ProcessAnswer { process: p.process.clone(), answer: Some(a), ..Default::default() })
+    };
+    assert_eq!(admin.error(answer(api::process_answer::Answer::Confirm(true))).code, "process/answer");
+    assert!(matches!(admin.ok(answer(api::process_answer::Answer::Saved(true))), R::Done(_)));
+    let next = Op::ProcessNext(api::ProcessNext { process: p.process.clone(), version: 0, timeout_ms: 10_000 });
+    let R::ProcessState(s) = admin.ok(next) else { panic!() };
+    let Some(Ps::Done(d)) = s.state else { panic!("{s:?}") };
+    assert!(!d.group.is_empty() && d.device.is_some(), "{d:?}");
+    assert!(on_live::in_group(&base));
+    let live = a.start_live(&config(&base, Vec::new())).unwrap();
+    let e = a.request(&Message::new(Header { op: "new".into(), ..Default::default() }, Vec::new())).unwrap_err();
+    assert!(e.message().contains("already in a group"), "{}", e.message());
+    live.close();
+    std::fs::remove_dir_all(&base).unwrap();
+}
