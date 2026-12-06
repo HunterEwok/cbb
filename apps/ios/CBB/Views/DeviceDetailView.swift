@@ -142,9 +142,9 @@ struct DeviceDetailView: View {
         } message: {
             // The last hub: said plainly, as the Mac app says it.
             if model.devices.contains(where: { $0.id != id && $0.hub }) {
-                Text("Your devices away from home then go through the group's next hub, if it has one.")
+                Text("Your devices outside the home network then go through the group's next hub, if it has one.")
             } else {
-                Text("The group has no other hub: your devices away from home stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.")
+                Text("The group has no other hub: your devices outside the home network stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.")
             }
         }
         .confirmationDialog(Text("Make \(device?.name ?? "") a hub?"), isPresented: $hubbing, titleVisibility: .visible) {
@@ -152,7 +152,7 @@ struct DeviceDetailView: View {
                 Task { await model.makeHub(id) }
             } label: { Text("Make it a hub") }
         } message: {
-            Text("Your devices then reach the group through it when they are away from home, through the project's forwarder at cbb.tools. Sync away from home must be on there already; only its own user turns it on.")
+            Text("Your devices outside the home network then reach the group through it, through the project's forwarder at cbb.tools. Sync over the internet must be on there already; only its own user turns it on.")
         }
     }
 
@@ -330,7 +330,7 @@ struct DeviceDetailView: View {
             }
             if let mark = model.hubMark(d) {
                 Divider().overlay(palette.line)
-                row(Text("Away from home"), mark == .inUse ? Text("The group's hub, in use now") : Text("The group's hub"))
+                row(Text("Everywhere"), mark == .inUse ? Text("The group's hub, in use now") : Text("The group's hub"))
             }
             Divider().overlay(palette.line)
             deviceID(d)

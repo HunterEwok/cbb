@@ -418,7 +418,7 @@ fn releases_and_entry_points() {
     // Signed by nobody the device trusts: refused.
     assert!(!svc.err_with(false, json!({"op": "entries"}), b"{\"v\":1}").is_empty());
     assert!(!svc.err_with(false, json!({"op": "release"}), b"{\"v\":1}").is_empty());
-    // Not a hub: it wants no archives; no way to update away from home.
+    // Not a hub: it wants no archives; no way to update over the internet.
     let m = svc.ok(true, json!({"op": "release_want"}));
     assert_eq!(m.payload, b"null");
     let m = svc.ok(true, json!({"op": "update_way"}));

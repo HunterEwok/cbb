@@ -15,7 +15,7 @@ import (
 
 // The fleet's copies of files and folders (O2, O3, O5), the command line
 // (U2), what a member writes to its clipboard after an absence (Y20 to
-// Y23), and a removed device away from home and what the servers keep
+// Y23), and a removed device over the internet and what the servers keep
 // (W21, W40).
 
 // tinyPNG is a 1x1 PNG.

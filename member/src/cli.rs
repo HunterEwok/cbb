@@ -64,7 +64,7 @@ pub(crate) fn refusal(why: &str) -> Option<&'static str> {
         w::ACTION_NOT_FOR_YOU => tr!("That device runs this quick action only for other devices."),
         w::ACTION_KEY_IN_FILE => tr!("That device runs this quick action only for devices whose keys are in hardware."),
         w::HUB_OFF => tr!(
-            "That computer cannot be made a hub yet. On it, turn on sync away from home, or allow it: sudo cbb global hub allow on."
+            "That computer cannot be made a hub yet. On it, turn on sync over the internet, or allow it: sudo cbb global hub allow on."
         ),
         w::NOT_A_HUB => tr!("The main device must make that computer a hub first."),
         w::NO_COMMAND => tr!("That device does not have this command."),
@@ -409,7 +409,7 @@ pub(crate) fn config(g: &Global, args: &[String]) -> Result<()> {
             crate::copies::size_text(media.max_copy)
         )
     );
-    println!("{}", tr!("max-copy-away  {}  the same away from home", crate::copies::size_text(media.max_copy_away)));
+    println!("{}", tr!("max-copy-away  {}  the same over the internet", crate::copies::size_text(media.max_copy_away)));
     Ok(())
 }
 

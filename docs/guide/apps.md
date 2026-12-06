@@ -43,11 +43,11 @@ When you open the app with no group configured, you have three choices:
   computer on your home network, or lets you type its six digits. A phone always joins as a
   member; the main device can promote it to an admin afterward.
 - **Join with an invitation:** Scans an invitation QR code, pastes its text, or opens an
-  invitation file to join a group from away from home through the group's hub.
+  invitation file to join a group from outside the home network through the group's hub.
 
 To add a device from **Home** on the main device or an admin phone, tap **+** and choose
 **Add a device** (shows a QR code and six digits for five minutes) or **Send an invitation** (for
-a device away from home).
+a device outside the home network).
 
 ### Everyday syncing
 
@@ -56,10 +56,10 @@ The **Home** screen shows how many devices are online alongside two switches:
 - **Sync** (house icon): Tap to turn syncing off or on for this phone. Touch and hold to pause
   syncing for 15 minutes, 1 hour, 8 hours, or until you turn it back on. While sync is off, your
   clipboard stays private to this phone.
-- **Everywhere** (globe icon): Turns syncing away from home on or off. While **Sync** is off,
+- **Everywhere** (globe icon): Turns syncing over the internet on or off. While **Sync** is off,
   **Everywhere** waits until you turn **Sync** back on.
 
-On iPhone and iPad the two switches are called **At home** (Wi-Fi icon) and **Away from home**
+On iPhone and iPad the two switches are called **At home** (Wi-Fi icon) and **Everywhere**
 (globe), and when something stops syncing, **Why it does not sync** appears under them and
 explains what to do.
 
@@ -141,7 +141,7 @@ If your phone is the main device or an admin, a device's page lets you:
   Macs with Apple silicon or a T2 chip keep admin keys in the Secure Enclave, and Linux and
   Windows PCs with a TPM keep them in the TPM. If a computer keeps its keys in a file, the app
   warns you before promoting it ([Keys and attestation](keys.md#the-three-levels)).
-- **Make it a hub:** Turn an admin computer into a hub for syncing away from home (a phone is
+- **Make it a hub:** Turn an admin computer into a hub for syncing over the internet (a phone is
   never a hub).
 - **Freeze / Unfreeze:** Freeze a stolen admin computer so nothing it signs counts until the main
   device unfreezes or removes it.
@@ -150,7 +150,7 @@ If your phone is the main device or an admin, a device's page lets you:
 Every action that changes the group asks for your face, fingerprint, passcode, or (on Aurora OS)
 your admin PIN. On Aurora OS 5, the phone's secure element enforces the PIN, and seven wrong PINs
 lock the admin key permanently (the phone remains in the group as a member). On the main device,
-the app also asks to renew the group's away-from-home server credentials every 30 days.
+the app also asks to renew the group's server credentials for sync over the internet every 30 days.
 
 ### A second phone and a lost phone
 
@@ -195,8 +195,8 @@ Turn on **Advanced settings** to access:
 
 - **Why it does not sync:** Explains in plain words why this device is not syncing and what to do
   next (on iPhone and iPad it is on **Home** instead, while something is wrong).
-- **Away from home** and **Blind relay:** Shows tunnel status and lets the main device configure
-  a blind relay for groups without a hub ([Away from home](away-from-home.md)). On iPhone they
+- **Everywhere** and **Blind relay:** Shows tunnel status and lets the main device configure
+  a blind relay for groups without a hub ([Over the internet](over-the-internet.md)). On iPhone they
   sit behind their own switch, **Relay and forwarder**.
 - **Group** (admins only): Set **Copy lifetime** (1 minute to 1 hour; 5 minutes by default),
   **Secret lifetime** (5 seconds to 1 minute; 60 seconds by default), and **Admin keys** (the
@@ -227,7 +227,7 @@ and never hold your clipboard. Each watch app displays:
 - How many devices are online and the device list (organized by your phone's collections)
 - Recent group events
 - Your phone's **Sync** (house) and **Everywhere** (globe) switches, called **At home** and
-  **Away from home** on Apple Watch
+  **Everywhere** on Apple Watch
 
 On Apple Watch every device opens its card, where the iPhone's admin and hub actions (make it an
 admin or a hub, or take that back) ask your iPhone to do them; open CBB on the iPhone if it says
@@ -259,7 +259,7 @@ Both desktop apps provide:
 - **Settings:** Appearance, all eleven themes, eight languages, **Open at sign-in**, **Advanced
   settings** (on the tray app including **Why it does not sync**), and **Show error details**
   (seven clicks on the version). The Mac app shows **Why it does not sync** in its window while
-  something is wrong, and its menu bar and window use the **At home** and **Away from home**
+  something is wrong, and its menu bar and window use the **At home** and **Everywhere**
   switches.
 
 When something does not work as expected, see [Troubleshooting](troubleshooting.md).

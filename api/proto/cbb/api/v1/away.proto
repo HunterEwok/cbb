@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-// Away from home: hubs, relays and this device's own away state.
+// Over the internet: hubs, relays and this device's own away state.
 syntax = "proto3";
 
 package cbb.api.v1;
@@ -51,7 +51,7 @@ message Endpoint {
 // away.status
 message AwayStatus {}
 
-// away.set: this device's away-from-home sync on or off.
+// away.set: this device's sync over the internet on or off.
 message AwaySet {
   bool on = 1;
   // The person agreed to reach a server outside home.

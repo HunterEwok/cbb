@@ -103,14 +103,14 @@ sudo cbb global move DEVICE
 
 Requirements and behavior:
 
-- `DEVICE` must be a hub-capable computer in the group (not frozen, with syncing away from home
+- `DEVICE` must be a hub-capable computer in the group (not frozen, with syncing over the internet
   turned on): the main computer, an admin computer, or a computer listed in the group's hubs record
   (`sudo cbb global hubs`).
 - The new hub inherits the current hub's forwarder unless you pass `-forwarder` (with
   `-forwarder-key` for your own forwarder) or a direct `ADDRESS:PORT`.
-- The retiring hub keeps serving away clients until the new hub starts serving, and then for up to
-  5 minutes before switching to a client. Away devices that have already met the new hub (at home
-  or through a blind relay) switch automatically; away devices that have never met the new hub
+- The retiring hub keeps serving clients outside the home network until the new hub starts serving, and then for up to
+  5 minutes before switching to a client. Devices outside the home network that have already met the new hub (at home
+  or through a blind relay) switch automatically; devices outside the home network that have never met the new hub
   connect to it once they meet it at home or at the group's relay ([Command reference](../reference/cli.md),
   [Protocol](../protocol.md), section 11, "Moving the hub").
 - Never copy a hub's state directory onto another computer.

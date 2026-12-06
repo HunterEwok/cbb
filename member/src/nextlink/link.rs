@@ -48,11 +48,11 @@ const DIAL_TIMEOUT: Duration = Duration::from_secs(30);
 /// home) would hold back the tunnel's datagrams.
 const DIAL_BACKOFF: (Duration, Duration) = (Duration::from_secs(5), Duration::from_secs(60));
 /// The longest of those waits while the tunnel's hub answers: the member is
-/// away from home, where -to is not reached, and each dial would silence
+/// over the internet, where -to is not reached, and each dial would silence
 /// the tunnel's member connection for as long as the ESP tries, which on
 /// a link this slow its peers count as a broken connection.
 const DIAL_BACKOFF_AWAY: Duration = Duration::from_secs(600);
-/// How recent an answer from the tunnel's hub counts as away from home.
+/// How recent an answer from the tunnel's hub counts as over the internet.
 const AWAY_ANSWER: Duration = Duration::from_secs(120);
 /// How long the link waits for the Next's clock before it starts the
 /// service without it.

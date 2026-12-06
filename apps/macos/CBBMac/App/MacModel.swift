@@ -455,10 +455,10 @@ final class MacModel: ObservableObject {
         await change(.adminsThaw(t), done: String(localized: "Unfrozen."))
     }
 
-    /// Makes a device a hub of the group for sync away from home, reached
+    /// Makes a device a hub of the group for sync over the internet, reached
     /// through the project's forwarder: this Mac, or another computer, to
     /// which the service sends a signed hub command. This Mac turns sync
-    /// away from home on first where it is off, after the question the app
+    /// over the internet on first where it is off, after the question the app
     /// showed. A hub that reads the copies is an admin; with forwardOnly a
     /// computer that is no admin becomes a hub that only passes them on and
     /// reads none.
@@ -552,12 +552,12 @@ final class MacModel: ObservableObject {
         await send(c, done: String(localized: "Sync is set."))
     }
 
-    /// Turns sync away from home on or off; on comes after the user's yes
+    /// Turns sync over the internet on or off; on comes after the user's yes
     /// to the warning the app showed.
     func setAway(_ on: Bool) async {
         var a = Cbb_Api_V1_AwaySet()
         (a.on, a.consent) = (on, on)
-        await change(.awaySet(a), done: on ? String(localized: "Sync away from home is on.") : String(localized: "Sync away from home is off."))
+        await change(.awaySet(a), done: on ? String(localized: "Sync over the internet is on.") : String(localized: "Sync over the internet is off."))
     }
 
     /// Whether sync is off on this Mac now, and until when, nil for until
@@ -706,7 +706,7 @@ final class MacModel: ObservableObject {
     }
 
     /// Joins a group far away by an invitation (docs/protocol.md, section
-    /// 12), with the user's yes to sync away from home, which the sheet
+    /// 12), with the user's yes to sync over the internet, which the sheet
     /// asked: the window shows this Mac's key fingerprint, which whoever
     /// invited it compares. cancelJoin gives up.
     func joinInvite(_ text: String) async {
@@ -1033,7 +1033,7 @@ final class MacModel: ObservableObject {
         case "action_missing": return String(localized: "\(d) has no such quick action.")
         case "action_not_for_you": return String(localized: "\(d) runs this quick action only for other devices.")
         case "action_key_in_file": return String(localized: "\(d) runs this quick action only for devices whose keys are in hardware.")
-        case "hub_off": return String(localized: "\(d) cannot be made a hub yet. On it, turn on Away from home, or allow it: Settings, Advanced, Can be made a hub.")
+        case "hub_off": return String(localized: "\(d) cannot be made a hub yet. On it, turn on Everywhere, or allow it: Settings, Advanced, Can be made a hub.")
         case "not_a_hub": return String(localized: "The main device must make \(d) a hub first.")
         case "no_command": return String(localized: "\(d) does not have this command.")
         default: return String(localized: "\(d) refused it.")

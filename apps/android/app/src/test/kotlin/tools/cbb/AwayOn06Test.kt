@@ -10,7 +10,7 @@ import okio.ByteString.Companion.decodeHex
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** The cards' states on a group of 0.6, from where the Live member says sync away from home stands. */
+/** The cards' states on a group of 0.6, from where the Live member says sync over the internet stands. */
 class AwayOn06Test {
     private val hubID = "0f1e2d3c4b5a69788796a5b4c3d2e1f0"
 

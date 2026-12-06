@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: e51f90fef61a -->
+<!-- source: 74419cdf369c -->
 # Kuanza haraka
 
 Kwa yeyote anayeweka Connect Beyond Borders kwa mara ya kwanza akiwa na simu na kompyuta kwenye mtandao wa nyumbani. Katika hatua nne, unasakinisha programu ya simu, unaunda kikundi, unaongeza kompyuta yako ya kwanza, na unashiriki ubao wako wa kunakili kati yao.
@@ -80,12 +80,12 @@ Kwa vipengele na ishara zote za programu katika majukwaa mbalimbali, tazama [Pro
 
 Mara simu yako ya kwanza na kompyuta vinaposawazisha, fikiria nyongeza hizi mbili:
 
-- **Pandisha cheo kompyuta inayowashwa kila wakati iwe msimamizi na kitovu:** Ikiwa una kompyuta inayobaki imewashwa (kama kompyuta ya mezani, seva ya nyumbani, au Raspberry Pi), ifungue kwenye **Mwanzo** kwenye simu yako kuu na uguse **Kifanye msimamizi**. Kompyuta ya msimamizi inaweza kuongeza na kuondoa vifaa (`sudo cbb pair` na `sudo cbb remove NAME`) simu yako isipokuwa karibu. Ikiwa kompyuta haina chipu ya usalama ya maunzi (TPM au Secure Enclave), funguo zake hukaa kwenye faili na programu inakuonya kabla ya kuthibitisha ([Funguo na uthibitisho](keys.md#the-three-levels)). Unaweza pia kuifanya kompyuta inayowashwa kila wakati kuwa **kitovu** cha kikundi chako ili vifaa vyako viendelee kusawazisha vikiwa mbali na nyumbani; tazama [Mbali na nyumbani](away-from-home.md).
+- **Pandisha cheo kompyuta inayowashwa kila wakati iwe msimamizi na kitovu:** Ikiwa una kompyuta inayobaki imewashwa (kama kompyuta ya mezani, seva ya nyumbani, au Raspberry Pi), ifungue kwenye **Mwanzo** kwenye simu yako kuu na uguse **Kifanye msimamizi**. Kompyuta ya msimamizi inaweza kuongeza na kuondoa vifaa (`sudo cbb pair` na `sudo cbb remove NAME`) simu yako isipokuwa karibu. Ikiwa kompyuta haina chipu ya usalama ya maunzi (TPM au Secure Enclave), funguo zake hukaa kwenye faili na programu inakuonya kabla ya kuthibitisha ([Funguo na uthibitisho](keys.md#the-three-levels)). Unaweza pia kuifanya kompyuta inayowashwa kila wakati kuwa **kitovu** cha kikundi chako ili vifaa vyako viendelee kusawazisha kupitia intaneti; tazama [Kupitia intaneti](over-the-internet.md).
 - **Ongeza simu ya pili:** Gusa **+** kwenye simu yako kuu, kisha uguse **Jiunge na kikundi** kwenye simu ya pili na uchanganue msimbo wa QR. Simu ya pili inajiunga kama mwanachama. Ili kuiruhusu isimamie vifaa pia, ifungue kwenye **Mwanzo** kwenye simu yako kuu na uguse **Kifanye msimamizi**. Weka ufunguo wako wa urejeshaji salama endapo utawahi kuhitaji kuhamishia kikundi kwenye kifaa kingine kikuu ([Kifaa kikipotea](lost-device.md)).
 
 ## Kinachofuata
 
-- [Jinsi inavyofanya kazi](how-it-works.md): Elewa majukumu ya kikundi, usimbaji, na jinsi vifaa vinavyounganishwa nyumbani na mbali.
+- [Jinsi inavyofanya kazi](how-it-works.md): Elewa majukumu ya kikundi, usimbaji, na jinsi vifaa vinavyounganishwa nyumbani na kupitia intaneti.
 - [Programu](apps.md): Gundua kile programu za simu, saa, TV, na kompyuta zinaonyesha na kufanya.
-- [Mbali na nyumbani](away-from-home.md): Sawazisha ubao wako wa kunakili nje ya mtandao wako wa nyumbani kupitia kitovu au relei pofu.
+- [Kupitia intaneti](over-the-internet.md): Sawazisha ubao wako wa kunakili nje ya mtandao wako wa nyumbani kupitia kitovu au relei pofu.
 - [Utatuzi wa matatizo](troubleshooting.md): Tambua matatizo ya muunganisho, ngome, na kuoanisha.

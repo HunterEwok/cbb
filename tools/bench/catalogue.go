@@ -31,7 +31,7 @@ var automated = map[string][]string{
 	"U1": {"check", "smoke"}, "U3": {"full"}, "U4": {"full", "away", "relay", "faults"},
 	"U5": {"faults"}, "U6": {"faults"}, "U7": {"faults"}, "U10": {"full"},
 	"H6": {"full"}, "K8": {"full"},
-	// Away from home.
+	// Over the internet.
 	"W1": {"away"}, "W10": {"away", "fleet"}, "W13": {"away", "fleet"}, "W14": {"away", "fleet"}, "W15": {"away", "fleet"},
 	"W31": {"away", "fleet"}, "W36": {"relay", "fleet"}, "W3": {"fleet"}, "W11": {"fleet"}, "W18": {"fleet"},
 	"W19": {"fleet"}, "W20": {"fleet"}, "W32": {"fleet"}, "W33": {"fleet"}, "W34": {"fleet"}, "W35": {"fleet"},

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-// Package tunnel carries the member protocol away from home: the group's own
+// Package tunnel carries the member protocol over the internet: the group's own
 // WireGuard tunnel in a star around one member, the hub (docs/design.md,
-// "Sync away from home").
+// "Sync over the internet").
 //
 // WireGuard runs in user space inside the process (amneziawg-go, a fork of
 // wireguard-go that is plain WireGuard until obfuscation is set) with an

@@ -1,10 +1,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 6e944da2c5ca -->
+<!-- source: d8f9191e3352 -->
 # Redes que bloquean las VPN
 
-Para cualquiera que sincronice fuera de casa en redes que filtran o bloquean WireGuard, como el Wi-Fi de hoteles, redes de oficinas, operadores móviles o países con un filtrado estricto del tráfico. En esta página compruebas o cambias cómo disfraza el túnel tu hub.
+Para cualquiera que sincronice por internet en redes que filtran o bloquean WireGuard, como el Wi-Fi de hoteles, redes de oficinas, operadores móviles o países con un filtrado estricto del tráfico. En esta página compruebas o cambias cómo disfraza el túnel tu hub.
 
-Fuera de casa, tus dispositivos llegan a tu hub por el túnel WireGuard de tu grupo. Por defecto, un hub usa tanto **AmneziaWG** como (cuando se usa con un reenviador compatible con VLESS) **VLESS** para que tu túnel atraviese redes con filtrado. Sea cual sea el disfraz, tus copias permanecen dentro de WireGuard, TLS 1.3 mutuo y cifrado de extremo a extremo; consulta [Cómo funciona](how-it-works.md#networks-that-block-vpns).
+Por internet, tus dispositivos llegan a tu hub por el túnel WireGuard de tu grupo. Por defecto, un hub usa tanto **AmneziaWG** como (cuando se usa con un reenviador compatible con VLESS) **VLESS** para que tu túnel atraviese redes con filtrado. Sea cual sea el disfraz, tus copias permanecen dentro de WireGuard, TLS 1.3 mutuo y cifrado de extremo a extremo; consulta [Cómo funciona](how-it-works.md#networks-that-block-vpns).
 
 | Transporte | Qué ve la red | Requisitos | Dispositivos compatibles |
 |---|---|---|---|
@@ -14,7 +14,7 @@ Fuera de casa, tus dispositivos llegan a tu hub por el túnel WireGuard de tu gr
 
 ## Cómo eligen los dispositivos
 
-Cuando un hub usa un reenviador compatible con VLESS, los dispositivos fuera de casa prueban primero **AmneziaWG** por UDP, porque UDP es más rápido donde la red lo permite. Si UDP está bloqueado —como en redes que solo permiten tráfico web—, cambian automáticamente a **VLESS** por HTTPS (puerto TCP 443) hacia el reenviador y se quedan con el transporte que haya funcionado.
+Cuando un hub usa un reenviador compatible con VLESS, los dispositivos fuera de la red de casa prueban primero **AmneziaWG** por UDP, porque UDP es más rápido donde la red lo permite. Si UDP está bloqueado —como en redes que solo permiten tráfico web—, cambian automáticamente a **VLESS** por HTTPS (puerto TCP 443) hacia el reenviador y se quedan con el transporte que haya funcionado.
 
 Cuando VLESS está activado, los dispositivos nunca retroceden a WireGuard normal, de modo que las redes con filtrado no ven tráfico VPN sin ocultar. Un hub sin reenviador ofrece solo AmneziaWG.
 
@@ -51,7 +51,7 @@ Para cambiar a WireGuard normal en redes donde nada bloquea las VPN (lo que redu
    sudo cbb global hub -keep -no-obfuscate -no-vless
    ```
 
-2. Conecta cada portátil y teléfono de fuera de casa a tu red doméstica una vez (mantén la app del teléfono abierta brevemente) para que reciba los ajustes nuevos.
+2. Conecta cada portátil y teléfono de fuera de la red de casa a tu red doméstica una vez (mantén la app del teléfono abierta brevemente) para que reciba los ajustes nuevos.
 
 **Resultado:** Tus dispositivos usan WireGuard normal en cuanto recogen la oferta actualizada en casa.
 
@@ -94,4 +94,4 @@ VLESS transporta tu túnel disfrazado con AmneziaWG dentro de lo que para la red
 - **Cuenta con el bloqueo de dominios:** El nombre de dominio del reenviador aparece en el saludo TLS (SNI). Si una red bloquea `cbb.tools`, ejecuta tu propio reenviador detrás de otro nombre de dominio.
 - **Conserva tu VPN del sistema:** El túnel de Connect Beyond Borders se ejecuta dentro de la app como tráfico ordinario y no ocupa el espacio de VPN de tu teléfono, así que tu propia VPN sigue funcionando al mismo tiempo.
 - **Renueva puntos de entrada bloqueados:** Si cambian los puntos de entrada del reenviador del proyecto y un dispositivo no puede alcanzarlos, exporta puntos de entrada firmados desde un ordenador conectado con `cbb global entries export` (o `-qr`) e impórtalos en el ordenador afectado con `sudo cbb global entries import STRING`.
-- **Inspecciona los fallos:** Ejecuta `cbb global` en un portátil para ver por qué falló el túnel, y activa `CBB_DEBUG=1` en el servicio para ver los registros del saludo de WireGuard ([Solución de problemas: sincronizar fuera de casa](troubleshooting.md#sync-away-from-home)).
+- **Inspecciona los fallos:** Ejecuta `cbb global` en un portátil para ver por qué falló el túnel, y activa `CBB_DEBUG=1` en el servicio para ver los registros del saludo de WireGuard ([Solución de problemas: sincronizar por internet](troubleshooting.md#sync-over-the-internet)).

@@ -8,7 +8,7 @@ each defence, see [Threat model](../threat-model.md).
 The defaults are safe for typical home use: every connection uses mutual TLS 1.3 under your group's
 keys, every copy is sealed end to end, the background service runs unprivileged in a sandbox,
 remote paste and quick actions stay off until each device's own user enables them, and nothing
-leaves your home network until you turn syncing away from home on.
+leaves your home network until you turn syncing over the internet on.
 
 ## Protect the group's keys
 
@@ -92,7 +92,7 @@ Both features remain off on every device until that device's own user turns them
   to trusted home interfaces in `cbb.env`—or `list zone` on OpenWrt—so guest, IoT, and WAN
   interfaces are excluded ([Routers and FreeBSD](routers.md),
   [Settings and environment variables](../reference/config.md)).
-- **Turn syncing away from home off where it is not needed.** Run `sudo cbb global off` on devices
+- **Turn syncing over the internet off where it is not needed.** Run `sudo cbb global off` on devices
   that never leave home so they keep no tunnel keys and stay confined to your home network. On an
   admin, run `sudo cbb global off -on NAME` to disable it remotely on a lost device.
 - **Prefer a direct hub or your own servers.** Port forwarding or IPv6 to your own hub avoids

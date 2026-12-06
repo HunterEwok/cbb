@@ -317,7 +317,7 @@ fn an_old_admin_s_record_after_the_change_is_void() {
 }
 
 /// L4.1: the re-issue carries the newest settings, hubs and copies
-/// records: away-from-home sync goes on after the change.
+/// records: sync over the internet goes on after the change.
 #[test]
 fn settings_hubs_and_copies_are_carried() {
     let (g, member, _) = changed("l12", &[]);

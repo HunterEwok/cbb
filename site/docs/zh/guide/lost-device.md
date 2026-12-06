@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: a59f6ac366a2 -->
+<!-- source: 2480c0d41ade -->
 # 如果设备丢失或被盗
 
 适合群组中的手机、电脑或其他设备丢失或被盗的人。在本页中，你将了解如何移除丢失的设备、冻结被盗的管理员电脑、在主设备丢失时把群组移到新的主设备，以及关闭其余设备上的远程功能。
@@ -85,7 +85,7 @@
 |---|---|---|
 | [远程粘贴](remote-paste.md) | `sudo cbb paste-receive off -on DEVICE`（或 `-all`） | 打开设备页面并关闭远程粘贴 |
 | [快捷操作](quick-actions.md) | `sudo cbb action off -on DEVICE`（或 `-all`） | 打开设备页面并点按**全部关闭** |
-| [离家同步](away-from-home.md) | `sudo cbb global off -on DEVICE` | 打开设备页面并关闭离家同步 |
+| [通过互联网同步](over-the-internet.md) | `sudo cbb global off -on DEVICE` | 打开设备页面并关闭通过互联网同步 |
 
 **结果：**受影响的设备会立即停用这些功能。只有每台设备自己的用户才能在本机重新开启它们。
 

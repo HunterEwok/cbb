@@ -63,7 +63,7 @@ pub struct Store {
     /// stays until a computer fetched what it shared.
     served: Mutex<HashMap<Vec<u8>, u64>>,
     /// The largest blob served through the group's tunnel: a hub's limit
-    /// away from home caps its whole star, as Go's serves.
+    /// over the internet caps its whole star, as Go's serves.
     away: Mutex<u64>,
 }
 
@@ -100,7 +100,7 @@ impl Store {
     }
 
     /// Whether the blob sum is served to a peer through the group's tunnel:
-    /// only one held within the limit away from home.
+    /// only one held within the limit over the internet.
     pub fn serves_away(&self, sum: &[u8]) -> bool {
         self.held(sum).is_some_and(|n| n <= *self.away.lock().unwrap())
     }

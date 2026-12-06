@@ -1,10 +1,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 6e944da2c5ca -->
+<!-- source: d8f9191e3352 -->
 # 屏蔽 VPN 的网络
 
-适合离家后在过滤或屏蔽 WireGuard 的网络上同步的人，例如酒店 Wi-Fi、办公室网络、移动运营商，或对流量实施严格过滤的国家。在本页中，你可以查看或更改中心节点伪装隧道的方式。
+适合离开家庭网络后在过滤或屏蔽 WireGuard 的网络上同步的人，例如酒店 Wi-Fi、办公室网络、移动运营商，或对流量实施严格过滤的国家。在本页中，你可以查看或更改中心节点伪装隧道的方式。
 
-离家时，你的设备通过群组的 WireGuard 隧道连接到中心节点。默认情况下，中心节点会同时使用 **AmneziaWG** 和（搭配支持 VLESS 的转发器时）**VLESS**，让你的隧道穿过实施过滤的网络。无论采用哪种伪装，你的副本始终受 WireGuard、双向 TLS 1.3 和端到端加密保护；见[工作原理](how-it-works.md#networks-that-block-vpns)。
+通过互联网时，你的设备通过群组的 WireGuard 隧道连接到中心节点。默认情况下，中心节点会同时使用 **AmneziaWG** 和（搭配支持 VLESS 的转发器时）**VLESS**，让你的隧道穿过实施过滤的网络。无论采用哪种伪装，你的副本始终受 WireGuard、双向 TLS 1.3 和端到端加密保护；见[工作原理](how-it-works.md#networks-that-block-vpns)。
 
 | 传输方式 | 网络看到的内容 | 所需条件 | 支持的设备 |
 |---|---|---|---|
@@ -14,7 +14,7 @@
 
 ## 设备如何选择
 
-当中心节点使用支持 VLESS 的转发器时，离家设备会先通过 UDP 尝试 **AmneziaWG**，因为在网络放行 UDP 时它更快。如果 UDP 被屏蔽（例如只允许网页流量的网络），它们会自动切换为通过 HTTPS（TCP 443 端口）向转发器建立 **VLESS** 连接，并持续使用成功的那种传输方式。
+当中心节点使用支持 VLESS 的转发器时，不在家庭网络中的设备会先通过 UDP 尝试 **AmneziaWG**，因为在网络放行 UDP 时它更快。如果 UDP 被屏蔽（例如只允许网页流量的网络），它们会自动切换为通过 HTTPS（TCP 443 端口）向转发器建立 **VLESS** 连接，并持续使用成功的那种传输方式。
 
 启用 VLESS 时，设备绝不会回退到普通 WireGuard，因此过滤网络不会看到未伪装的 VPN 流量。没有转发器的中心节点只提供 AmneziaWG。
 
@@ -51,7 +51,7 @@ sudo cbb global hub 203.0.113.7:8764
    sudo cbb global hub -keep -no-obfuscate -no-vless
    ```
 
-2. 将每台离家使用的笔记本电脑和手机连接到家庭网络一次（手机应用需短暂打开），让它们接收新的设置。
+2. 将每台在家庭网络之外使用的笔记本电脑和手机连接到家庭网络一次（手机应用需短暂打开），让它们接收新的设置。
 
 **结果：**你的设备在家获取到更新后的配置后，就会使用普通 WireGuard。
 
@@ -94,4 +94,4 @@ VLESS 将经过 AmneziaWG 伪装的隧道承载在网络看来像是访问转发
 - **做好域名被屏蔽的准备：**转发器的域名会出现在 TLS 握手（SNI）中。如果网络屏蔽了 `cbb.tools`，请在另一个域名后面运行你自己的转发器。
 - **保留你的系统 VPN：**Connect Beyond Borders 的隧道在应用内作为普通流量运行，不占用手机的 VPN 名额，因此你自己的 VPN 可以与它同时正常工作。
 - **刷新被屏蔽的入口：**如果项目转发器的入口发生变化，而某台设备无法连接它们，可以在已联网的电脑上运行 `cbb global entries export`（或 `-qr`）导出带签名的入口，然后在受影响的电脑上运行 `sudo cbb global entries import STRING` 导入。
-- **排查失败原因：**在笔记本电脑上运行 `cbb global` 查看隧道失败的原因，并在服务上启用 `CBB_DEBUG=1` 查看 WireGuard 握手日志（[故障排除：离家同步](troubleshooting.md#sync-away-from-home)）。
+- **排查失败原因：**在笔记本电脑上运行 `cbb global` 查看隧道失败的原因，并在服务上启用 `CBB_DEBUG=1` 查看 WireGuard 握手日志（[故障排除：通过互联网同步](troubleshooting.md#sync-over-the-internet)）。

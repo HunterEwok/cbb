@@ -2,7 +2,7 @@
 // Copyright (C) 2026 HunterEwok
 
 //! A request that waits for an admin (A-49). A joiner that reaches the
-//! group while no device that may admit is there (away from home, through a
+//! group while no device that may admit is there (over the internet, through a
 //! hub's guest path) leaves its request with the device it reached, the
 //! holder: a hub of the group. When a device that may admit connects, the
 //! holder sends it `waiting` (t 26) with what knocked; that admin's app

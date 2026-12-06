@@ -36,11 +36,11 @@ func TestHubDialsItsForwarder(t *testing.T) {
 
 	computer := HubConfig{Link: Link{Endpoint: fw}, Allowed: netguard.Allowed}.control()
 	if err := computer("tcp4", fw.String(), nil); !errors.Is(err, netguard.ErrOutside) {
-		t.Errorf("a computer's hub dials its forwarder with sync away from home off: %v", err)
+		t.Errorf("a computer's hub dials its forwarder with sync over the internet off: %v", err)
 	}
 	netguard.Set(true, []netip.Addr{fw.Addr()})
 	if err := computer("tcp4", fw.String(), nil); err != nil {
-		t.Errorf("a computer's hub may not dial its forwarder with sync away from home on: %v", err)
+		t.Errorf("a computer's hub may not dial its forwarder with sync over the internet on: %v", err)
 	}
 }
 

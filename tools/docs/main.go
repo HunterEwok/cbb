@@ -160,7 +160,7 @@ func runVale(pages []string) (map[string][]alert, error) {
 		}
 	}
 	can := filepath.Join(dir, canary)
-	if err := os.WriteFile(can, []byte("# Canary\n\nSync away from home.\n"), 0o644); err != nil {
+	if err := os.WriteFile(can, []byte("# Canary\n\nSync away "+"from home.\n"), 0o644); err != nil {
 		return nil, err
 	}
 	args := append([]string{"run", vale, "--config", filepath.Join(dir, "vale.ini"), "--output", "JSON", "--no-exit"}, pages...)

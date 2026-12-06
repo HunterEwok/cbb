@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! Sync away from home on real services of a group of 0.6 (docs/protocol.md,
+//! Sync over the internet on real services of a group of 0.6 (docs/protocol.md,
 //! section 11): a member keeps its hub's offer at home, then reaches the hub
 //! only through the tunnel and syncs there, also through a local UDP port
 //! that leads to the hub; an admin turns it off there; the only hub stops
@@ -71,11 +71,11 @@ fn away(st: &Value) -> &Value {
     &st["away"]
 }
 
-/// The root is the group's hub: the member turns sync away from home on and
+/// The root is the group's hub: the member turns sync over the internet on and
 /// keeps the hub's offer at home, with the group's AmneziaWG settings;
 /// started again with no address of the hub, it reaches the hub through the
 /// tunnel, and copies go both ways there; through a local UDP port that
-/// leads to the hub (-tunnel-via) too. The root turns sync away from home
+/// leads to the hub (-tunnel-via) too. The root turns sync over the internet
 /// off there (away-off through the tunnel), which takes its keys; its own
 /// user turning it off again changes nothing. The only hub refuses to stop
 /// without the user's word, then stops, and its tunnel state says it is

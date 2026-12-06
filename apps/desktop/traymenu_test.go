@@ -60,7 +60,7 @@ func TestTrayMenu(t *testing.T) {
 			"This computer is in no group yet (off)", "-", "Open CBB", "Settings", "-", "Quit"}},
 		{"sync on", State{Status: group("shared"), Devices: devices}, []string{
 			"2 of 3 online (off)", "-", "[x] Sync", off, "[ ] Everywhere", "-", "Open CBB", "Settings", "-", "Quit"}},
-		// Sync away from home works only while sync is on (docs/design.md,
+		// Sync over the internet works only while sync is on (docs/design.md,
 		// "Sync on and off"), so with sync off it cannot be turned on.
 		{"sync off", State{Status: group("own"), Devices: devices}, []string{
 			"2 of 3 online (off)", "-", "[ ] Sync", "[ ] Everywhere (off)", "-", "Open CBB", "Settings", "-", "Quit"}},

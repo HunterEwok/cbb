@@ -1,10 +1,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 6e944da2c5ca -->
+<!-- source: d8f9191e3352 -->
 # Mitandao inayozuia VPN
 
-Kwa yeyote anayesawazisha akiwa mbali na nyumbani kwenye mitandao inayochuja au kuzuia WireGuard, kama vile Wi-Fi ya hoteli, mitandao ya ofisi, waendeshaji wa simu, au nchi zenye uchujaji mkali wa trafiki. Kwenye ukurasa huu, unahakiki au kubadilisha jinsi kitovu chako kinavyoficha handaki lake.
+Kwa yeyote anayesawazisha kupitia intaneti kwenye mitandao inayochuja au kuzuia WireGuard, kama vile Wi-Fi ya hoteli, mitandao ya ofisi, waendeshaji wa simu, au nchi zenye uchujaji mkali wa trafiki. Kwenye ukurasa huu, unahakiki au kubadilisha jinsi kitovu chako kinavyoficha handaki lake.
 
-Ukiwa mbali na nyumbani, vifaa vyako hufikia kitovu chako kupitia handaki la WireGuard la kikundi chako. Kwa chaguo-msingi, kitovu hutumia **AmneziaWG** na (kinapooanishwa na kisambazaji chenye uwezo wa VLESS) **VLESS** pia ili handaki lako lipite kwenye mitandao inayochuja. Bila kujali ufichaji unaotumika, nakala zako hubaki ndani ya WireGuard, TLS 1.3 ya pande zote mbili, na usimbaji wa mwisho hadi mwisho; tazama [Jinsi inavyofanya kazi](how-it-works.md#networks-that-block-vpns).
+Kupitia intaneti, vifaa vyako hufikia kitovu chako kupitia handaki la WireGuard la kikundi chako. Kwa chaguo-msingi, kitovu hutumia **AmneziaWG** na (kinapooanishwa na kisambazaji chenye uwezo wa VLESS) **VLESS** pia ili handaki lako lipite kwenye mitandao inayochuja. Bila kujali ufichaji unaotumika, nakala zako hubaki ndani ya WireGuard, TLS 1.3 ya pande zote mbili, na usimbaji wa mwisho hadi mwisho; tazama [Jinsi inavyofanya kazi](how-it-works.md#networks-that-block-vpns).
 
 | Njia ya usafirishaji | Kinachoonwa na mtandao | Mahitaji | Vifaa vinavyotumika |
 |---|---|---|---|
@@ -14,7 +14,7 @@ Ukiwa mbali na nyumbani, vifaa vyako hufikia kitovu chako kupitia handaki la Wir
 
 ## Jinsi vifaa vinavyochagua
 
-Wakati kitovu kinatumia kisambazaji chenye uwezo wa VLESS, vifaa vilivyo mbali hujaribu **AmneziaWG** kupitia UDP kwanza kwa sababu UDP ina kasi zaidi pale mtandao unapoiruhusu. Ikiwa UDP imezuiwa — kama kwenye mitandao inayoruhusu trafiki ya wavuti pekee — hubadilika moja kwa moja kwenda **VLESS** kupitia HTTPS (mlango wa TCP 443) kwenda kwa kisambazaji na kubaki kwenye njia iliyofaulu.
+Wakati kitovu kinatumia kisambazaji chenye uwezo wa VLESS, vifaa vilivyo nje ya mtandao wa nyumbani hujaribu **AmneziaWG** kupitia UDP kwanza kwa sababu UDP ina kasi zaidi pale mtandao unapoiruhusu. Ikiwa UDP imezuiwa — kama kwenye mitandao inayoruhusu trafiki ya wavuti pekee — hubadilika moja kwa moja kwenda **VLESS** kupitia HTTPS (mlango wa TCP 443) kwenda kwa kisambazaji na kubaki kwenye njia iliyofaulu.
 
 VLESS ikiwa imewashwa, vifaa kamwe havirudi kwenye WireGuard ya kawaida, kwa hiyo mitandao inayochuja haioni trafiki ya VPN isiyofichwa. Kitovu kisicho na kisambazaji hutoa AmneziaWG pekee.
 
@@ -51,7 +51,7 @@ Ili kubadilisha kwenda WireGuard ya kawaida kwenye mitandao ambapo hakuna kinach
    sudo cbb global hub -keep -no-obfuscate -no-vless
    ```
 
-2. Unganisha kila kompyuta mpakato na simu iliyo mbali kwenye mtandao wako wa nyumbani mara moja (acha programu ya simu wazi kwa muda mfupi) ili ipokee mipangilio mipya.
+2. Unganisha kila kompyuta mpakato na simu iliyo nje ya mtandao wa nyumbani kwenye mtandao wako wa nyumbani mara moja (acha programu ya simu wazi kwa muda mfupi) ili ipokee mipangilio mipya.
 
 **Matokeo:** Vifaa vyako hutumia WireGuard ya kawaida mara tu vinapochukua toleo jipya la mipangilio nyumbani.
 
@@ -94,4 +94,4 @@ VLESS hubeba handaki lako lililofichwa kwa AmneziaWG ndani ya kile kinachoonekan
 - **Tarajia uzuiaji wa vikoa:** Jina la kikoa cha kisambazaji huonekana katika salamu ya TLS (SNI). Ikiwa mtandao unazuia `cbb.tools`, endesha kisambazaji chako mwenyewe nyuma ya jina tofauti la kikoa.
 - **Endelea kutumia VPN ya mfumo wako:** Handaki la Connect Beyond Borders huendeshwa ndani ya programu kama trafiki ya kawaida na halichukui nafasi ya VPN ya simu yako, kwa hiyo VPN yako mwenyewe inaendelea kufanya kazi pamoja nayo.
 - **Sasisha milango ya kuingilia iliyozuiwa:** Ikiwa milango ya kuingilia ya kisambazaji cha mradi inabadilika na kifaa hakiwezi kuifikia, hamisha milango ya kuingilia iliyotiwa sahihi kutoka kompyuta iliyounganishwa kwa `cbb global entries export` (au `-qr`) na uiingize kwenye kompyuta iliyoathirika kwa `sudo cbb global entries import STRING`.
-- **Chunguza matatizo:** Endesha `cbb global` kwenye kompyuta mpakato ili kuona sababu ya handaki kushindwa, na washa `CBB_DEBUG=1` kwenye huduma ili kuona kumbukumbu za salamu ya WireGuard ([Utatuzi wa matatizo: usawazishaji ukiwa mbali na nyumbani](troubleshooting.md#sync-away-from-home)).
+- **Chunguza matatizo:** Endesha `cbb global` kwenye kompyuta mpakato ili kuona sababu ya handaki kushindwa, na washa `CBB_DEBUG=1` kwenye huduma ili kuona kumbukumbu za salamu ya WireGuard ([Utatuzi wa matatizo: usawazishaji kupitia intaneti](troubleshooting.md#sync-over-the-internet)).

@@ -1,16 +1,16 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 13adde42744e -->
-# Fuera de casa
+<!-- source: f552f4c3314a -->
+# Por internet
 
-Para cualquiera que quiera que sus dispositivos sigan sincronizando fuera de su red doméstica. En esta página configuras un ordenador de casa como **hub**, activas la sincronización fuera de casa en tus demás dispositivos, configuras opcionalmente un **reenviador** o un **relé ciego** e invitas dispositivos que no están en casa.
+Para cualquiera que quiera que sus dispositivos sigan sincronizando fuera de su red doméstica. En esta página configuras un ordenador de casa como **hub**, activas la sincronización por internet en tus demás dispositivos, configuras opcionalmente un **reenviador** o un **relé ciego** e invitas dispositivos que no están en casa.
 
-En casa, tus dispositivos se conectan directamente en tu red local. Fuera de casa, llegan a un hub en casa mediante el túnel cifrado WireGuard propio de tu grupo. Para saber cómo funcionan los hubs, los reenviadores y los relés ciegos, consulta [Cómo funciona](how-it-works.md#away-from-home-the-hub). Para ver qué puede ver cada servidor, consulta [Privacidad: quién ve qué](privacy.md).
+En casa, tus dispositivos se conectan directamente en tu red local. Por internet, llegan a un hub en casa mediante el túnel cifrado WireGuard propio de tu grupo. Para saber cómo funcionan los hubs, los reenviadores y los relés ciegos, consulta [Cómo funciona](how-it-works.md#over-the-internet-the-hub). Para ver qué puede ver cada servidor, consulta [Privacidad: quién ve qué](privacy.md).
 
-La sincronización fuera de casa permanece desactivada hasta que la actives en el hub y en cada dispositivo que la necesite. Configúrala **mientras todos los dispositivos están en tu red doméstica**, porque los dispositivos intercambian las claves del túnel localmente con el hub.
+La sincronización por internet permanece desactivada hasta que la actives en el hub y en cada dispositivo que la necesite. Configúrala **mientras todos los dispositivos están en tu red doméstica**, porque los dispositivos intercambian las claves del túnel localmente con el hub.
 
 ## 1. Elige el hub
 
-Un **hub** es un ordenador, un router o una placa pequeña en casa (Linux, macOS, Windows, FreeBSD, OpenWrt u OPNsense). Un teléfono, un reloj o una [instalación sin root en Linux](install.md#without-sudo-rootless) nunca es un hub. Elige un dispositivo que permanezca encendido la mayor parte del tiempo, como un servidor doméstico, un NAS, un router o una Raspberry Pi. Mientras el hub está apagado, la sincronización fuera de casa se detiene, mientras que los dispositivos en casa siguen sincronizando directamente.
+Un **hub** es un ordenador, un router o una placa pequeña en casa (Linux, macOS, Windows, FreeBSD, OpenWrt u OPNsense). Un teléfono, un reloj o una [instalación sin root en Linux](install.md#without-sudo-rootless) nunca es un hub. Elige un dispositivo que permanezca encendido la mayor parte del tiempo, como un servidor doméstico, un NAS, un router o una Raspberry Pi. Mientras el hub está apagado, la sincronización por internet se detiene, mientras que los dispositivos en casa siguen sincronizando directamente.
 
 Elige qué tipo de hub quieres:
 
@@ -27,13 +27,13 @@ Puedes configurar el hub desde una app de escritorio, desde un teléfono adminis
 
 1. Abre **CBB** en el ordenador que quieras usar como hub.
 2. Abre la página de ese mismo ordenador y haz clic en **Convertirlo en hub**.
-3. Si te lo pregunta, elige **Un hub que lee las copias** o **Un hub que solo las reenvía**, y confirma activar la sincronización fuera de casa.
+3. Si te lo pregunta, elige **Un hub que lee las copias** o **Un hub que solo las reenvía**, y confirma activar la sincronización por internet.
 
-**Resultado:** La app activa la sincronización fuera de casa en este ordenador y lo configura como hub mediante el reenviador del proyecto en `cbb.tools`, así que no necesitas abrir ningún puerto en tu router.
+**Resultado:** La app activa la sincronización por internet en este ordenador y lo configura como hub mediante el reenviador del proyecto en `cbb.tools`, así que no necesitas abrir ningún puerto en tu router.
 
 ### Usando un teléfono administrador
 
-1. En el ordenador que quieras convertir en hub, activa primero la sincronización fuera de casa (`sudo cbb global on`, o activa **En todas partes** en la app de escritorio).
+1. En el ordenador que quieras convertir en hub, activa primero la sincronización por internet (`sudo cbb global on`, o activa **En todas partes** en la app de escritorio).
 2. En tu teléfono, abre **CBB** y toca el ordenador en **Inicio**.
 3. Si el ordenador aún no es administrador (y quieres un hub que lea las copias), toca **Hacerlo administrador** y confirma.
 4. Toca **Convertirlo en hub** y confirma con tu cara, huella, código o (en Aurora OS) tu PIN de administrador.
@@ -44,7 +44,7 @@ Puedes configurar el hub desde una app de escritorio, desde un teléfono adminis
 
 En Linux, macOS o FreeBSD, ejecuta estos comandos en el ordenador hub (en Windows, omite `sudo` y usa una terminal de administrador):
 
-1. Activa la sincronización fuera de casa:
+1. Activa la sincronización por internet:
 
    ```sh
    sudo cbb global on
@@ -73,7 +73,7 @@ En Linux, macOS o FreeBSD, ejecuta estos comandos en el ordenador hub (en Window
 
    En un **router OpenWrt** que actúe como hub, ejecuta los comandos anteriores como `root` sin `sudo`. No hace falta redirección de puertos salvo que el router esté detrás de otro router (doble NAT): cuando confirmas la pregunta del cortafuegos, Connect Beyond Borders añade la regla UDP de WAN a las propias reglas de cortafuegos del servicio sin editar `/etc/config/firewall`.
 
-Para convertir otro ordenador en un hub que solo reenvía las copias desde el dispositivo principal (llamado *root* en las herramientas de línea de comandos), activa primero la sincronización fuera de casa en ese ordenador y luego ejecuta en el dispositivo principal:
+Para convertir otro ordenador en un hub que solo reenvía las copias desde el dispositivo principal (llamado *root* en las herramientas de línea de comandos), activa primero la sincronización por internet en ese ordenador y luego ejecuta en el dispositivo principal:
 
 ```sh
 sudo cbb global hub -on DEVICE -forward-only
@@ -84,7 +84,7 @@ sudo cbb global hub -on DEVICE -forward-only
 Mientras todos los dispositivos están en tu red doméstica y el hub está en marcha:
 
 - **Ordenadores y dispositivos pequeños:** Ejecuta `sudo cbb global on` (en una terminal de administrador sin `sudo` en Windows), o activa **En todas partes** en la app para Mac o en la app de la bandeja. Ten en cuenta que las compilaciones para routers MIPS solo sincronizan en la red doméstica; consulta [Dispositivos, puertos y archivos](../reference/devices.md).
-- **Teléfonos:** Abre **CBB** y activa **En todas partes** (el interruptor del globo) desde **Inicio**; después mantén la app abierta brevemente en casa para que intercambie las claves del túnel con el hub. Los teléfonos Android siguen sincronizando fuera de casa en segundo plano; los teléfonos iPhone, Aurora OS y HarmonyOS sincronizan mientras la app está abierta.
+- **Teléfonos:** Abre **CBB** y activa **En todas partes** (el interruptor del globo) desde **Inicio**; después mantén la app abierta brevemente en casa para que intercambie las claves del túnel con el hub. Los teléfonos Android siguen sincronizando por internet en segundo plano; los teléfonos iPhone, Aurora OS y HarmonyOS sincronizan mientras la app está abierta.
 
 **Resultado:** Cada dispositivo recibe la oferta de túnel del hub e intercambia con él las claves del túnel.
 
@@ -96,19 +96,19 @@ Mientras todos los dispositivos están en tu red doméstica y el hub está en ma
    cbb global
    ```
 
-   **Resultado:** La salida muestra si la sincronización fuera de casa está activada, qué dispositivo es el hub, si el túnel está conectado y cualquier error.
+   **Resultado:** La salida muestra si la sincronización por internet está activada, qué dispositivo es el hub, si el túnel está conectado y cualquier error.
 
 2. Saca un teléfono o un portátil del Wi-Fi de casa (por ejemplo, cambia un teléfono a datos móviles) y copia una línea de texto.
 
    **Resultado:** El texto copiado llega a tus dispositivos de casa.
 
-Si el túnel no conecta, comprueba la redirección del puerto UDP y la dirección pública de tu router, o consulta [Solución de problemas: sincronización fuera de casa](troubleshooting.md#sync-away-from-home).
+Si el túnel no conecta, comprueba la redirección del puerto UDP y la dirección pública de tu router, o consulta [Solución de problemas: sincronización por internet](troubleshooting.md#sync-over-the-internet).
 
 Si la dirección pública de tu casa cambia más adelante, el hub comparte la dirección nueva la próxima vez que tus dispositivos se encuentren. Cuando `cbb global` o `cbb status` informa de que la regla saliente de red del sistema va retrasada, ejecuta `sudo cbb global allow` en ese ordenador para actualizar la regla.
 
 ## 5. Cuando internet no puede llegar a tu casa: un reenviador
 
-Muchos proveedores de internet colocan los hogares tras un NAT de operador (una dirección IP pública compartida), que bloquea las conexiones entrantes incluso con redirección de puertos. Un **reenviador** resuelve esto: tu hub abre una conexión saliente hacia el reenviador, y los dispositivos fuera de casa envían paquetes cifrados del túnel al hub a través de él. No hace falta abrir ningún puerto en el router, y el reenviador no guarda ninguna clave del grupo.
+Muchos proveedores de internet colocan los hogares tras un NAT de operador (una dirección IP pública compartida), que bloquea las conexiones entrantes incluso con redirección de puertos. Un **reenviador** resuelve esto: tu hub abre una conexión saliente hacia el reenviador, y los dispositivos fuera de la red de casa envían paquetes cifrados del túnel al hub a través de él. No hace falta abrir ningún puerto en el router, y el reenviador no guarda ninguna clave del grupo.
 
 Elige una de estas dos opciones en tu hub:
 
@@ -124,7 +124,7 @@ Elige una de estas dos opciones en tu hub:
   sudo cbb global hub -forwarder 198.51.100.9:8764 -forwarder-key KEY
   ```
 
-**Resultado:** Cuando un hub tiene tanto direcciones directas como un reenviador, los dispositivos fuera de casa prueban primero las direcciones directas y recurren al reenviador si las conexiones directas fallan.
+**Resultado:** Cuando un hub tiene tanto direcciones directas como un reenviador, los dispositivos fuera de la red de casa prueban primero las direcciones directas y recurren al reenviador si las conexiones directas fallan.
 
 ## 6. Redes que bloquean las VPN
 
@@ -132,7 +132,7 @@ Los hoteles, las oficinas, los operadores móviles y algunos países bloquean Wi
 
 ## Un ordenador que no está en casa: una invitación
 
-Cuando la sincronización fuera de casa ya funciona a través de un hub, puedes invitar a un ordenador o a un teléfono que no esté en tu red doméstica. Una invitación sirve una sola vez y dura 1 hora por defecto (hasta 24 horas con `-for`).
+Cuando la sincronización por internet ya funciona a través de un hub, puedes invitar a un ordenador o a un teléfono que no esté en tu red doméstica. Una invitación sirve una sola vez y dura 1 hora por defecto (hasta 24 horas con `-for`).
 
 ### Invitar y admitir un dispositivo
 
@@ -185,16 +185,16 @@ Para dejar de usar un relé ciego, ejecuta `sudo cbb global relay off` en el ord
 
 ### Hacer que un ordenador deje de ser un hub
 
-Para que un ordenador deje de actuar como hub manteniendo activada en él la sincronización fuera de casa:
+Para que un ordenador deje de actuar como hub manteniendo activada en él la sincronización por internet:
 
 - **En la app para Mac o la app de la bandeja:** Abre la página del hub y haz clic en **Dejar de ser el hub**.
 - **En una terminal:** Ejecuta `sudo cbb global hub off` en el hub, o `sudo cbb global hub off -on NAME` desde un ordenador administrador.
 
-**Resultado:** Los dispositivos fuera de casa conectados cambian automáticamente al siguiente hub del grupo. Si el grupo no tiene otro hub, Connect Beyond Borders pide confirmación antes de detenerlo (pasa `-yes` en scripts para confirmar), porque los dispositivos fuera de casa dejan de sincronizar hasta que se configure otro hub.
+**Resultado:** Los dispositivos fuera de la red de casa conectados cambian automáticamente al siguiente hub del grupo. Si el grupo no tiene otro hub, Connect Beyond Borders pide confirmación antes de detenerlo (pasa `-yes` en scripts para confirmar), porque los dispositivos fuera de la red de casa dejan de sincronizar hasta que se configure otro hub.
 
-### Desactivar la sincronización fuera de casa en un dispositivo
+### Desactivar la sincronización por internet en un dispositivo
 
 - **En un ordenador:** Ejecuta `sudo cbb global off` (en Windows, `cbb global off` en una terminal de administrador), o desactiva **En todas partes** en la app de escritorio.
 - **En un teléfono:** Desactiva **En todas partes** en **Inicio**.
 
-**Resultado:** El dispositivo olvida sus claves del túnel y deja de sincronizar fuera de casa. En Linux y Windows, `cbb global off` también quita los servidores del grupo de la regla de red saliente del sistema. Como las claves nuevas del túnel se intercambian con el hub en tu red doméstica, un dispositivo que desactive la sincronización fuera de casa estando fuera solo reanuda la sincronización fuera de casa cuando vuelva a conectarse en casa.
+**Resultado:** El dispositivo olvida sus claves del túnel y deja de sincronizar por internet. En Linux y Windows, `cbb global off` también quita los servidores del grupo de la regla de red saliente del sistema. Como las claves nuevas del túnel se intercambian con el hub en tu red doméstica, un dispositivo que desactive la sincronización por internet estando fuera de la red de casa solo reanuda la sincronización por internet cuando vuelva a conectarse en casa.

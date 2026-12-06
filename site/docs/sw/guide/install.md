@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: c9b43aa9d8fe -->
+<!-- source: 57b6e4e56079 -->
 # Kusakinisha
 
 Kwa yeyote anayesakinisha, kusasisha, kukagua, au kuondoa Connect Beyond Borders kwenye kompyuta, kipanga njia, au seva ya nyumbani. Kwa programu za simu, kompyuta kibao, saa, na TV, tazama [Programu](apps.md).
@@ -156,7 +156,7 @@ Unaweza pia kusakinisha kutoka kwenye hazina ya vifurushi ya `apk` ya mradi ili 
    apk update && apk add cbb
    ```
 
-`apk del cbb` huondoa kifurushi na kuhifadhi funguo katika `/etc/cbb`. Kumbuka kwamba matoleo ya vipanga njia vya `mips` na `mipsle` husawazisha kwenye mtandao wa nyumbani pekee (hakuna usawazishaji ukiwa mbali na nyumbani).
+`apk del cbb` huondoa kifurushi na kuhifadhi funguo katika `/etc/cbb`. Kumbuka kwamba matoleo ya vipanga njia vya `mips` na `mipsle` husawazisha kwenye mtandao wa nyumbani pekee (hakuna usawazishaji kupitia intaneti).
 
 ## FreeBSD
 

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: c9b43aa9d8fe -->
+<!-- source: 57b6e4e56079 -->
 # Установка
 
 Для всех, кто устанавливает, обновляет, проверяет или удаляет Connect Beyond Borders на компьютере,
@@ -208,7 +208,7 @@ curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | s
    ```
 
 `apk del cbb` удаляет пакет и сохраняет ключи в `/etc/cbb`. Учтите, что сборки для роутеров `mips` и
-`mipsle` синхронизируются только в домашней сети (без синхронизации вне дома).
+`mipsle` синхронизируются только в домашней сети (без синхронизации через интернет).
 
 ## FreeBSD
 

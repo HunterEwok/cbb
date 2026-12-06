@@ -150,7 +150,7 @@ class AppModel(private val app: Context) {
     var appearance by mutableStateOf(settings.appearance)
         private set
 
-    /** Sync away from home as Settings shows it: null without a group. */
+    /** Sync over the internet as Settings shows it: null without a group. */
     data class Away(val on: Boolean, val status: AwayFromHome.Status, val error: Note? = null)
 
     var away by mutableStateOf<Away?>(null)
@@ -663,7 +663,7 @@ class AppModel(private val app: Context) {
     }
 
     /**
-     * Away from home and the relay on a group of 0.6, as the Live
+     * Everywhere and the relay on a group of 0.6, as the Live
      * member runs them (AwayOn06), from where the member says they stand.
      * The relay is the group's, which the root sets.
      */
@@ -672,7 +672,7 @@ class AppModel(private val app: Context) {
         val awayStatus = withContext(Dispatchers.IO) { AwayOn06.awayStatus(a) { group.reaches(it) } }
         val awayError = a?.takeIf { awayStatus == AwayFromHome.Status.CONNECTING && it.error.isNotEmpty() }?.let { Exception(if (it.detail.isEmpty()) it.error else "${it.error} (${it.detail})") }
         notifier.away(awayError != null)
-        if (awayError != null) Log.w(TAG, "sync away from home: ${awayError.message}")
+        if (awayError != null) Log.w(TAG, "sync over the internet: ${awayError.message}")
         away = Away(a != null && awayStatus != AwayFromHome.Status.OFF, awayStatus, awayError?.let { describe(it, R.string.away_error, log = false) })
         val (relayStatus, relayErr) = AwayOn06.relayStatus(a)
         if (relayErr != relayError) {
@@ -760,7 +760,7 @@ class AppModel(private val app: Context) {
         inviteNote = r.fold({ Note(R.string.invite_admitted) }, { e -> describe(e as? Exception ?: Exception(e)) })
     }
 
-    /** Turns sync away from home on or off; the hub's answer comes on the next connection at home. */
+    /** Turns sync over the internet on or off; the hub's answer comes on the next connection at home. */
     suspend fun setAway(on: Boolean) {
         awayNote = try {
             withContext(Dispatchers.IO) { group.setAwayFromHome(on) }

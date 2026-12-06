@@ -148,7 +148,7 @@ fn a_group_of_0_6_runs_the_clipboard_status_and_devices() {
     // A device the records do not make a hub is refused as one.
     let e = ask(&a, "away", |h| (h.name, h.consent) = ("hub".into(), true)).unwrap_err();
     assert!(e.message().contains("do not make this device a hub"), "{}", e.message());
-    // Sync away from home turns on, with consent to keys in files, and
+    // Sync over the internet turns on, with consent to keys in files, and
     // off; cbb global shows it.
     assert!(ask(&a, "away", |_| {}).unwrap().header.status.unwrap().away.is_none(), "off");
     let e = ask(&a, "away", |h| h.name = "on".into()).unwrap_err();
@@ -530,7 +530,7 @@ fn a_computer_joins_from_afar_with_an_invitation() {
     assert!(e.message().contains("no hub of the group is connected"), "{}", e.message());
     let e = invite_now(&a, &la, |h| h.device = "desk".into()).unwrap_err();
     assert!(e.message().contains("this device is none"), "{}", e.message());
-    // The root is the hub, with an address away from home.
+    // The root is the hub, with an address on the internet.
     let udp = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
     let hub_port = udp.local_addr().unwrap().port();
     drop(udp);

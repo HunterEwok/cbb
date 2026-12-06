@@ -7,7 +7,7 @@ with a public address.
 Connect Beyond Borders needs no server at home: one of your own computers acts as the hub. A server
 on the internet helps in two cases:
 
-- **Forwarder (`cbb forward`):** Relays encrypted WireGuard packets between your away devices and a
+- **Forwarder (`cbb forward`):** Relays encrypted WireGuard packets between your devices outside the home network and a
   hub that incoming internet connections cannot reach (for example, behind carrier-grade NAT), or
   carries VLESS traffic on networks that block VPNs.
 - **Blind relay (`cbb relay`):** Provides a meeting point when a group has no computer to act as a
@@ -145,7 +145,7 @@ sudo firewall-cmd --reload
 ## A forwarder
 
 Without your own forwarder, a hub with no direct addresses uses the project's forwarder at
-`cbb.tools` ([Away from home: a forwarder](../guide/away-from-home.md#5-when-the-internet-cannot-reach-your-home-a-forwarder)),
+`cbb.tools` ([Over the internet: a forwarder](../guide/over-the-internet.md#5-when-the-internet-cannot-reach-your-home-a-forwarder)),
 provided under the [terms of the public servers](https://cbb.tools/en/terms.html) and shared under
 [the servers' budget](../relay-budget.md).
 
@@ -285,7 +285,7 @@ A blind relay serves either a fixed list of groups (`-group`) or any group that 
 
 Only the main device can set the group's relays ([Protocol](../protocol.md), section 10). Every
 other device in the group receives the relay setting automatically from the group's signed settings
-and meets there whenever syncing away from home (**Everywhere**) is on and the devices are not on
+and meets there whenever syncing over the internet (**Everywhere**) is on and the devices are not on
 the same home network.
 
 Both devices must be online at the same time to exchange a copy, because a blind relay stores

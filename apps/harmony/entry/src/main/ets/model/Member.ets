@@ -248,7 +248,7 @@ export class Member {
   @Trace fetching: boolean = false;
   // The folder the last received files are in, for the main page's Save.
   @Trace received: string = '';
-  // Sync away from home: on, where it stands ("off", "waiting", "home",
+  // Sync over the internet: on, where it stands ("off", "waiting", "home",
   // "connecting", "connected"), the hub's name and what went wrong last.
   @Trace awayOn: boolean = false;
   @Trace awayStatus: string = 'off';
@@ -890,7 +890,7 @@ export class Member {
     this.readStanding(a.ok.standing);
   }
 
-  // Turns sync away from home on, with new tunnel keys that the hellos offer
+  // Turns sync over the internet on, with new tunnel keys that the hellos offer
   // the group's hubs, or off, forgetting them; on is the person's consent to
   // reach a server outside home.
   async setAway(on: boolean): Promise<void> {
@@ -900,7 +900,7 @@ export class Member {
       await this.pollAway();
       return;
     }
-    Errors.log(on ? 'away: sync away from home is on' : 'away: sync away from home is off');
+    Errors.log(on ? 'away: sync over the internet is on' : 'away: sync over the internet is off');
     this.readAway(a.ok.away);
   }
 

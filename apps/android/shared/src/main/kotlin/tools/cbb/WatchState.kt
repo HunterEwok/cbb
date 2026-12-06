@@ -127,7 +127,7 @@ data class WatchState(
         }
     }
 
-    /** Where sync away from home stands, as the phone's Settings say it. */
+    /** Where sync over the internet stands, as the phone's Settings say it. */
     enum class Away(val key: String) {
         OFF("off"), AT_HOME("atHome"), CONNECTING("connecting"), CONNECTED("connected"), WAITING("waiting");
 
@@ -218,7 +218,7 @@ data class WatchState(
         /** The data item with the state, which the phone replaces. */
         const val STATE_PATH = "/cbb/state"
 
-        /** The watch's message that turns the phone's sync away from home on (1) or off (0). */
+        /** The watch's message that turns the phone's sync over the internet on (1) or off (0). */
         const val AWAY_PATH = "/cbb/away"
 
         /** The watch's message that turns the phone's sync on (1) or off (0): the house. */

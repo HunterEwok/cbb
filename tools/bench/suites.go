@@ -252,7 +252,7 @@ func formGroup(ctx context.Context, r *Report, suite string, devices []*Device) 
 	return g
 }
 
-// atHome leaves out the devices that are only away from home (the role away
+// atHome leaves out the devices that are only over the internet (the role away
 // without member or hub): they cannot pair by code, and join by invitation
 // in the away suite.
 func atHome(devices []*Device) []*Device {
@@ -532,7 +532,7 @@ func adminCmd(d *Device) string {
 }
 
 // noTunnel tells whether the device runs a build of cbb without the tunnel
-// (MIPS), which can neither be the hub nor sync away from home.
+// (MIPS), which can neither be the hub nor sync over the internet.
 func noTunnel(ctx context.Context, d *Device) bool {
 	if d.OS != "linux" && d.OS != "openwrt" {
 		return false

@@ -47,7 +47,7 @@ and OpenWrt. Its short name is CBB and its command-line tool is `cbb`.
 
 You can also create a group of phones alone (meeting through a blind relay) or run a group held by
 a computer without a phone app. Adding a computer that stays on gives you direct local syncing and
-away-from-home syncing at any time ([Two kinds of group](docs/guide/how-it-works.md#two-kinds-of-group)).
+syncing over the internet at any time ([Two kinds of group](docs/guide/how-it-works.md#two-kinds-of-group)).
 
 For a step-by-step walkthrough, read [Quick start](docs/guide/quickstart.md). For Homebrew, winget,
 Docker, firewall rules, ports, and uninstalling, see [Installing](docs/guide/install.md) and
@@ -69,8 +69,8 @@ sync. On Linux, `cbb` supports X11 and Wayland desktops as well as headless mach
 
 Additional capabilities:
 
-- **Away from home**: Keep syncing outside your home network through a computer or small board at
-  home acting as a **hub**, or through a **blind relay** ([Away from home](docs/guide/away-from-home.md)).
+- **Everywhere**: Keep syncing outside your home network through a computer or small board at
+  home acting as a **hub**, or through a **blind relay** ([Over the internet](docs/guide/over-the-internet.md)).
 - **Images, files, and formatted text**: Sync images, files, folders, and HTML up to per-device
   size limits ([Images, files and formatted text](docs/guide/images-and-files.md)).
 - **Remote paste and quick actions**: Paste from an admin device into the focused window on a
@@ -84,7 +84,7 @@ Additional capabilities:
 ## Principles
 
 - **Your devices only.** At home, devices discover each other on your local network and connect
-  directly. Away from home, they connect through your own hub
+  directly. Over the internet, they connect through your own hub
   ([How it works](docs/guide/how-it-works.md)). No cloud, no accounts, and no telemetry.
 - **End-to-end encrypted.** Every copy—text, images, and files—is sealed on the copying device for
   only the reading devices in your group and signed with the sender's key. Hubs that only pass
@@ -125,7 +125,7 @@ and QR code private, as anyone who sees them during the pairing window can join.
 - [KDE Connect](https://apps.kde.org/kdeconnect) shares clipboards across Linux, Android, iOS,
   macOS, and Windows along with notifications and media controls, pairing devices two by two.
   Connect Beyond Borders focuses on clipboard sharing across one signed device group, keeps the
-  main key in phone security hardware, and syncs away from home through your own hub.
+  main key in phone security hardware, and syncs over the internet through your own hub.
 - [ClipCascade](https://github.com/Sathvik-Rao/ClipCascade) syncs clipboards across Windows, macOS,
   Linux, and Android with end-to-end encryption through a server or peer to peer. Connect Beyond
   Borders needs no server or account at home and includes native iPhone, Aurora OS, and HarmonyOS
@@ -156,8 +156,8 @@ Connect Beyond Borders is early software not yet tested on every hardware platfo
 
 - **Tested on real devices:** Linux computers (including Raspberry Pi and Steam Deck), macOS
   service and Mac app, iPhone app as main device (Secure Enclave and Face ID), Apple Watch app,
-  Aurora OS 5.1.5 app (on an F+ R570E), Raspberry Pi Zero W without helper, away-from-home phone
-  sync through a Mac hub and the `cbb.tools` forwarder, remote paste from iPhone to Mac, and
+  Aurora OS 5.1.5 app (on an F+ R570E), Raspberry Pi Zero W without helper, phone sync over the
+  internet through a Mac hub and the `cbb.tools` forwarder, remote paste from iPhone to Mac, and
   typing on an Apple TV 4K.
 - **Built and tested in CI (not yet on physical hardware):** Windows (tested in an Arm Windows 11
   virtual machine), Android (CI emulator), HarmonyOS, FreeBSD, OpenWrt, Sailfish OS, Linux tray
@@ -170,7 +170,7 @@ For planned features and upcoming release work, see [Roadmap](docs/roadmap.md).
 
 - **User guides:** [Quick start](docs/guide/quickstart.md), [How it works](docs/guide/how-it-works.md),
   [Installing](docs/guide/install.md), [The apps](docs/guide/apps.md),
-  [Away from home](docs/guide/away-from-home.md),
+  [Over the internet](docs/guide/over-the-internet.md),
   [Networks that block VPNs](docs/guide/blocked-networks.md),
   [Images, files and formatted text](docs/guide/images-and-files.md),
   [Remote paste](docs/guide/remote-paste.md), [Quick actions](docs/guide/quick-actions.md),
