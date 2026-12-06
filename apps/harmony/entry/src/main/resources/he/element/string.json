@@ -63,7 +63,7 @@
     {"name": "confirm", "value": "אישור"},
     {"name": "create_group_main_hint", "value": "המכשיר שיוצר את הקבוצה שומר את המפתח הראשי שלה: עדיף מכשיר שתמיד איתכם, כמו הטלפון."},
     {"name": "device_freeze", "value": "הקפאה"},
-    {"name": "device_freeze_confirm", "value": "למחשב מנהל שנגנב: הוא לא משנה עוד דבר והאחרים דוחים אותו עד שהמכשיר הראשי יפשיר או יסיר אותו."},
+    {"name": "device_freeze_confirm", "value": "למנהל שנגנב: הוא לא משנה עוד דבר והאחרים דוחים אותו עד שמנהל יפשיר או יסיר אותו."},
     {"name": "device_gone", "value": "המכשיר כבר לא בקבוצה."},
     {"name": "device_id", "value": "מזהה מכשיר"},
     {"name": "device_in_group", "value": "בקבוצה"},

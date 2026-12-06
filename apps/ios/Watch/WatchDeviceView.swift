@@ -117,7 +117,7 @@ struct WatchDeviceView: View {
         case "thaw": String(localized: "Unfreeze \(name)?")
         case "mute": String(localized: "Mute \(name)?")
         case "unmute": String(localized: "Unmute \(name)?")
-        case "freeze": String(localized: "Freeze \(name)? It stays an admin in name, but nothing it signs counts until the main device unfreezes it.")
+        case "freeze": String(localized: "Freeze \(name)? It stays an admin in name, but nothing it signs counts until an admin unfreezes it.")
         case "remove": String(localized: "Remove \(name) from the group?")
         default: ""
         }

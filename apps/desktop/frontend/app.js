@@ -193,7 +193,7 @@ function noHub(d, me) {
   if (never) return t(never);
   if (!can(d, "hub")) return t("This device is never a hub.");
   if (d.store === "rootless") return t("It runs without administrator rights, so it is never a hub.");
-  if (d.frozen) return t("It is frozen: the main device unfreezes it first.");
+  if (d.frozen) return t("It is frozen: an admin unfreezes it first.");
   // A hub that reads the copies is the root or an admin; an admin makes any
   // other computer a hub that only passes them on.
   if (d.self && (!d.may_hub || d.forward_only)) return t("Only the group's main device or an admin is a hub that reads the copies; an admin makes this computer a hub that only passes them on.");
@@ -902,17 +902,16 @@ function renderDetail() {
     if (d.muted) row.push(["unmute", t("Unmute")]);
     else if (d.online || d.self) row.push(["mute", t("Mute")]);
   }
-  // The menu: rename, make it an admin, freeze, unfreeze, remove, leave.
+  // The menu: rename, make it an admin, freeze, unfreeze, remove, leave;
+  // what the service says this computer may do to it (Device.actions), as
+  // every app shows.
+  const may = (a) => (d.actions || []).includes(a);
   const actions = [];
-  if (me?.admin) {
-    actions.push(["rename", t("Rename")]);
-    if (d.frozen && me.root) actions.push(["unfreeze", t("Unfreeze")]);
-    if (!d.self && d.admin && !d.root && !d.frozen && d.role === "member") actions.push(["freeze", t("Freeze"), true]);
-    // A phone joins as a member, and the root makes it an admin here as a
-    // computer, with the admin key its hello offers.
-    if (me.root && !d.admin && !d.frozen && (can(d, "admin") || d.role === "phone")) actions.push(["admin", t("Make it an admin")]);
-    if (!d.self) actions.push(["remove", t("Remove"), true]);
-  }
+  if (may("rename")) actions.push(["rename", t("Rename")]);
+  if (may("thaw")) actions.push(["unfreeze", t("Unfreeze")]);
+  if (may("freeze")) actions.push(["freeze", t("Freeze"), true]);
+  if (may("make_admin")) actions.push(["admin", t("Make it an admin")]);
+  if (may("remove")) actions.push(["remove", t("Remove"), true]);
   // Any computer leaves by itself; the root by removing every other device first.
   if (d.self) actions.push(["leave", t("Leave the group"), true]);
   pane.innerHTML = `<div class="detail-head">${glyph(d, 56)}<div><div class="name">${esc(d.name)} ${dot(d.online || d.self)}</div>` +
@@ -1068,7 +1067,7 @@ async function deviceAction(action) {
       await act("Unmute", d.id);
       break;
     case "freeze":
-      if (await ask(t("Freeze %s?", d.name), t("For a stolen admin computer: it changes nothing more and the others refuse it until the main device unfreezes or removes it."), t("Freeze"))) await act("Freeze", d.id);
+      if (await ask(t("Freeze %s?", d.name), t("For a stolen admin: it changes nothing more and the others refuse it until an admin unfreezes or removes it."), t("Freeze"))) await act("Freeze", d.id);
       break;
     case "unfreeze":
       if (await ask(t("Unfreeze %s?", d.name), t("Unfreeze it only if it is in safe hands; otherwise remove it."), t("Unfreeze"))) await act("Unfreeze", d.id);

@@ -80,7 +80,7 @@ Item {
                                            function() { app.manage("make_admin", page.device.id) })
             }
             MenuItem {
-                visible: page.acts && page.device.frozen
+                visible: page.acts && (page.device.may || []).indexOf("thaw") >= 0
                 text: qsTr("Unfreeze")
                 onClicked: remorse.execute(qsTr("Unfreezing %1").arg(Devices.name(page.device)),
                                            function() { app.manage("thaw", page.device.id) })
@@ -105,9 +105,9 @@ Item {
                                            function() { app.manage("hub", page.device.id) })
             }
             MenuItem {
-                // A stolen admin computer: an admin freezes it, the root
-                // unfreezes it.
-                visible: page.acts && page.device.role === "member" && page.device.admin && !page.device.root && !page.device.frozen
+                // A stolen admin: any admin freezes it and unfreezes it
+                // (D-148).
+                visible: page.acts && (page.device.may || []).indexOf("freeze") >= 0
                 text: qsTr("Freeze")
                 onClicked: remorse.execute(qsTr("Freezing %1").arg(Devices.name(page.device)),
                                            function() { app.manage("freeze", page.device.id) })

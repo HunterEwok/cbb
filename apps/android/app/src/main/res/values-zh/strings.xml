@@ -170,7 +170,7 @@
     <string name="files_sent">已发送到电脑，它们现在正从这部手机获取。</string>
     <string name="filter_online">在线</string>
     <string name="freeze">冻结</string>
-    <string name="freeze_body">用于被盗的管理员电脑：它不能再更改任何内容，其他设备会拒绝它，直到主设备解冻或移除它。</string>
+    <string name="freeze_body">用于被盗的管理员：它不能再更改任何内容，其他设备会拒绝它，直到某位管理员解冻或移除它。</string>
     <string name="freeze_title">冻结 %1$s？</string>
     <string name="frozen">已冻结</string>
     <string name="frozen_done">已冻结。</string>

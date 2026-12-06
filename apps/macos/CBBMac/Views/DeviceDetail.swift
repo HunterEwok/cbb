@@ -106,7 +106,7 @@ struct DeviceDetail: View {
         .confirmationDialog(Text("Freeze \(device?.name ?? "")?"), isPresented: $freezing) {
             Button(role: .destructive) { Task { await model.freeze(id) } } label: { Text("Freeze") }
         } message: {
-            Text("For a stolen admin computer: it changes nothing more and the others refuse it until the main device unfreezes or removes it.")
+            Text("For a stolen admin: it changes nothing more and the others refuse it until an admin unfreezes or removes it.")
         }
         .confirmationDialog(Text("Unfreeze \(device?.name ?? "")?"), isPresented: $thawing) {
             Button { Task { await model.unfreeze(id) } } label: { Text("Unfreeze") }
@@ -409,7 +409,7 @@ struct DeviceDetail: View {
         } else if d.may("make_hub") {
             rows.append(AnyView(action("antenna.radiowaves.left.and.right", "Make it a hub") { hubbing = true }))
         } else if d.isMember, d.frozen, model.isAdmin, d.can("hub") {
-            rows.append(AnyView(unavailable("antenna.radiowaves.left.and.right", "Make it a hub", why: "It is frozen: the main device unfreezes it first.")))
+            rows.append(AnyView(unavailable("antenna.radiowaves.left.and.right", "Make it a hub", why: "It is frozen: an admin unfreezes it first.")))
         }
         if d.may("thaw") {
             rows.append(AnyView(action("snowflake", "Unfreeze") { thawing = true }))
