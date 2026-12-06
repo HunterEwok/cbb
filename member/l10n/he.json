@@ -1269,6 +1269,7 @@
  "the recovery key is not a P-256 key": "מפתח השחזור אינו מפתח P-256",
  "the YubiKey's signature does not match its certificate's key": "החתימה של ה־YubiKey לא תואמת למפתח של התעודה שלו",
  "every retired PIV slot of this YubiKey is in use": "כל חריצי ה־PIV בדימוס של ה־YubiKey הזה נמצאים בשימוש",
+ "the YubiKey's new key does not parse": "לא ניתן לפענח את המפתח החדש של ה־YubiKey",
  "no YubiKey found: plug it in, or hold it to the reader": "לא נמצא YubiKey: חברו אותו, או הצמידו אותו לקורא",
  "the YubiKey's recovery key is not the one the records name": "מפתח השחזור של ה־YubiKey אינו זה שמצוין ברשומות",
  "two YubiKeys hold the recovery key: leave only one plugged in": "שני התקני YubiKey מחזיקים את מפתח השחזור: השאירו רק אחד מחובר",
