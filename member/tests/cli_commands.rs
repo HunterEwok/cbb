@@ -1126,6 +1126,35 @@ fn pairing_by_a_home_window() {
     for part in ["Pairing code: 654 321", "scan this QR code", "A device did not pair", "laptop joined the group"] {
         assert!(r.stdout.contains(part), "{part}: {:?}", r.stdout);
     }
+    // A window for an admin phone says what the phone may do; one the
+    // service names no address for gives its line alone; and the root that
+    // is the group's only admin hears that it should make another.
+    let window = group_then("g1", |s| match s.op() {
+        "pair" if s.b("admins") => vec![
+            (
+                json!({"kind": "home-window", "code": "654321", "expires": 300, "invite": WINDOW_LINK.trim()}),
+                Vec::new(),
+            ),
+            done(json!({"name": "phone"})),
+        ],
+        "devices" => {
+            vec![done(json!({"devices": [{"name": "desk", "id": "d1", "self": true, "root": true, "admin": true}]}))]
+        }
+        _ => vec![done(json!({"error": "not an admin window"}))],
+    });
+    let r = run_with(&dir, &["pair", "-admin"], "", window, &[]);
+    want("admin window", &r, 0, "becomes an admin of the group", "");
+    for part in ["type this line instead of the code:", "phone joined the group", "the group's only admin"] {
+        assert!(r.stdout.contains(part), "{part}: {:?}", r.stdout);
+    }
+    assert!(!r.stdout.contains("scan this QR code"), "no QR code without an address: {:?}", r.stdout);
+    // The code typed: six digits or the QR code's text, at most 1024 bytes.
+    let joiner = || group_then("", |_| vec![done(json!({}))]);
+    let r = run_with(&dir, &["pair", "-code"], "12345\n", joiner(), &[]);
+    want("five digits", &r, 1, "", "type the six digits the pairing window shows");
+    let long = format!("{}\n", "1".repeat(1025));
+    let r = run_with(&dir, &["pair", "-code"], &long, joiner(), &[]);
+    want("too long", &r, 1, "", "the input is longer than 1024 bytes");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -2203,6 +2232,56 @@ fn global_commands() {
                 args: &["global", "relay", "198.51.100.9:8765", "-key", "default"],
                 code: 2,
                 stderr: "goes with the project's relay",
+                ..Case::default()
+            },
+            Case {
+                name: "on, no answer on standard input",
+                args: &["global", "on"],
+                code: 1,
+                stderr: "no answer on standard input",
+                ..Case::default()
+            },
+            Case {
+                name: "forward-only for this device",
+                args: &["global", "hub", "-forward-only", "203.0.113.7:9000"],
+                code: 2,
+                stderr: "-forward-only goes with -on DEVICE",
+                ..Case::default()
+            },
+            Case {
+                name: "away-on with keep",
+                args: &["global", "hub", "-away-on", "-keep"],
+                code: 2,
+                stderr: "-away-on comes with making this device a hub",
+                ..Case::default()
+            },
+            Case {
+                name: "a switch given false, and the addresses after --",
+                args: &["global", "hub", "-no-vless=false", "-no-obfuscate=1", "--", "203.0.113.7:9000"],
+                answer: away(json!({})),
+                sent: Some((
+                    "away",
+                    Some(|s| {
+                        s.s("name") == "hub"
+                            && !s.b("vless_off")
+                            && s.b("obfuscate_off")
+                            && s.list("addrs") == ["203.0.113.7:9000"]
+                    }),
+                )),
+                ..Case::default()
+            },
+            Case {
+                name: "a switch given what is no truth value",
+                args: &["global", "hub", "-keep=maybe"],
+                code: 2,
+                stderr: "usage: cbb global",
+                ..Case::default()
+            },
+            Case {
+                name: "a port that is no number",
+                args: &["global", "hub", "-port", "high", "203.0.113.7:9000"],
+                code: 2,
+                stderr: "usage: cbb global",
                 ..Case::default()
             },
             Case { name: "allow with an argument", args: &["global", "allow", "x"], code: 2, ..Case::default() },
