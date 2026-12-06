@@ -737,10 +737,6 @@
         <translation>Muundo huu wa CBB umeharibika.</translation>
     </message>
     <message>
-        <source>This invitation is for another kind of device. Ask for one for this phone.</source>
-        <translation>Mwaliko huu ni wa aina nyingine ya kifaa. Omba mwaliko wa simu hii.</translation>
-    </message>
-    <message>
         <source>This is not a CBB invitation.</source>
         <translation>Huu si mwaliko wa CBB.</translation>
     </message>
@@ -1415,16 +1411,16 @@
 <context>
     <name>PastePage</name>
     <message>
-        <source>A paste suits most apps; typing suits those that take no paste, and only up to 4 KB. Enter runs a command in a terminal, so the computer takes it only when its user allowed that. A secret leaves no trace in the computer's log or clipboard.</source>
-        <translation>Kubandika kunafaa programu nyingi; kuandika kunafaa zile zisizokubali kubandika, na hadi KB 4 tu. Enter huendesha amri kwenye terminal, kwa hiyo kompyuta huikubali tu ikiwa mtumiaji wake aliruhusu. Siri haiachi alama kwenye kumbukumbu au ubao wa kunakili wa kompyuta.</translation>
-    </message>
-    <message>
         <source>A picture or files go to the group as a copy, and the computer pastes them where its focus is, as Ctrl+V would: into a chat, a document or a folder. Enter, if on, sends them in a chat.</source>
         <translation>Picha au faili huenda kwenye kikundi kama nakala, na kompyuta huzibandika mahali lengo lake lilipo, kama Ctrl+V ingefanya: kwenye gumzo, hati au folda. Enter, ikiwa imewashwa, huzituma kwenye gumzo.</translation>
     </message>
     <message>
         <source>A secret</source>
         <translation>Siri</translation>
+    </message>
+    <message>
+        <source>Enter runs a command in a terminal, so the computer takes it only when its user allowed that. A secret leaves no trace in the computer's log or clipboard.</source>
+        <translation>Enter huendesha amri kwenye terminal, kwa hiyo kompyuta huikubali tu ikiwa mtumiaji wake aliruhusu. Siri haiachi alama kwenye kumbukumbu au ubao wa kunakili wa kompyuta.</translation>
     </message>
     <message>
         <source>It goes where %1's keyboard focus is, once its user turned remote paste on there. Left empty, Paste sends what the clipboard holds.</source>
@@ -1449,10 +1445,6 @@
     <message>
         <source>Text</source>
         <translation>Maandishi</translation>
-    </message>
-    <message>
-        <source>Type it key by key</source>
-        <translation>Iandike kitufe kwa kitufe</translation>
     </message>
 </context>
 <context>

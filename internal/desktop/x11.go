@@ -107,7 +107,7 @@ type sendKey struct {
 
 var x11Atoms = []string{"CLIPBOARD", "PRIMARY", "TARGETS", "UTF8_STRING", "STRING", "TEXT", "text/plain;charset=utf-8",
 	"text/plain", "INCR", "ATOM", "TIMESTAMP", secretType, "CBB_SELECTION", "MULTIPLE", clip.TypePNG, clip.TypeJPEG, clip.TypeGIF,
-	clip.TypeHTML, uriListType, gnomeFilesType, portalFilesType}
+	clip.TypeHTML, uriListType, gnomeFilesType, portalFilesType, "_NET_ACTIVE_WINDOW", "WM_CLASS"}
 
 // An xgb extension's Init writes the package-wide tables of its events and
 // errors, which the reader of every connection reads as events come in: an

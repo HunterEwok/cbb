@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amnezia-vpn/amneziawg-go/device"
+	"github.com/amnezia-vpn/amneziawg-go/v3/device"
 
 	"github.com/HunterEwok/cbb/internal/third_party/netstack"
 )

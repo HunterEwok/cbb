@@ -41,7 +41,11 @@ pub const RETIRED_TYPES: &[u64] = &[5, 11, 12];
 /// owner, 2026-11-12).
 pub const MAX_RECOVERY: u64 = 64;
 
-/// Roles of a device record.
+/// What kind of device a record names: a computer (or a router, a board
+/// with a full member), a phone, a watch, or a light device (a leaf: a small
+/// device without a screen that keeps no records, only its grant). The kind
+/// describes the device; what it may do comes from its rights, its
+/// capabilities and its key's store, except a light device's own rules.
 pub const ROLE_MEMBER: u64 = 1;
 pub const ROLE_PHONE: u64 = 2;
 pub const ROLE_WATCH: u64 = 3;
@@ -54,10 +58,18 @@ pub const RIGHT_SEND: u64 = 2;
 pub const RIGHT_HUB: u64 = 4;
 pub const RIGHT_SECRETS: u64 = 8;
 
-/// Caps bits (only with role member).
+/// Caps bits, facts a device's build gives of itself as it joins and in
+/// its hellos (never on a light device), set by no person (D-148): it
+/// dials other members, and it may serve as a hub (a build outside a
+/// sandbox: a computer, a router or a board, never a phone, a tablet or a
+/// watch). CAP_ADMIN is what 0.6.3 and earlier said of a device that may
+/// hold an admin key; this version reads it, needs it nowhere and writes
+/// it no more: the admin key a device offers says so.
 pub const CAP_ADMIN: u64 = 1;
 pub const CAP_DIALS: u64 = 2;
 pub const CAP_HUB: u64 = 4;
+/// Every capability bit this version knows.
+pub const CAPS_ALL: u64 = CAP_ADMIN | CAP_DIALS | CAP_HUB;
 
 /// Powers of an admin key.
 pub const POWER_ADMIT: u64 = 1;
@@ -93,30 +105,18 @@ pub const fn command_bit(t: u64) -> u64 {
     }
 }
 
-/// The kind of device a root makes an admin, which fixes its powers and
-/// commands. The rules evaluate any powers and commands; the writers only
-/// ever give one of these two sets, so that every client gives the same.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum AdminKind {
-    /// A computer: admits, manages, removes, freezes, sets the hubs; all
-    /// commands.
-    Computer,
-    /// A phone or a watch, whose keys need its person: all of a
-    /// computer's, and removes admins and thaws. No admin takes the group
-    /// over (rule 33).
-    Phone,
-}
-
-impl AdminKind {
-    /// The powers and the commands of a device record for this kind.
-    pub const fn grants(self) -> (u64, u64) {
-        const ALL_COMMANDS: u64 = (1 << COMMAND_DEVICE) - 1;
-        const ADMIN: u64 = POWER_ADMIT | POWER_MANAGE | POWER_REMOVE | POWER_FREEZE | POWER_HUB;
-        match self {
-            AdminKind::Computer => (ADMIN, ALL_COMMANDS),
-            AdminKind::Phone => (ADMIN | POWER_REMOVE_ADMINS | POWER_THAW, ALL_COMMANDS),
-        }
-    }
+/// The powers and the commands of an admin's device record: one set for
+/// every admin key, whatever protects it (D-148): admits, manages, removes,
+/// freezes, sets the hubs, removes admins and thaws; all commands. The
+/// rules evaluate any powers and commands; the writers only ever give this
+/// set, so that every client gives the same. No admin takes the group over
+/// (rule 33).
+pub const fn admin_grants() -> (u64, u64) {
+    const ALL_COMMANDS: u64 = (1 << COMMAND_DEVICE) - 1;
+    (
+        POWER_ADMIT | POWER_MANAGE | POWER_REMOVE | POWER_FREEZE | POWER_HUB | POWER_REMOVE_ADMINS | POWER_THAW,
+        ALL_COMMANDS,
+    )
 }
 
 /// Store kinds; `proof` only with STORE_PROVEN.
@@ -902,7 +902,7 @@ fn check_device(d: &Device) -> Result<bool, Rule> {
     if !(ROLE_MEMBER..=ROLE_LEAF).contains(&d.role) {
         return Err(field(t, "role"));
     }
-    if d.caps != 0 && d.role != ROLE_MEMBER || d.caps > (CAP_ADMIN | CAP_DIALS | CAP_HUB) {
+    if d.caps != 0 && d.role == ROLE_LEAF || d.caps & !CAPS_ALL != 0 {
         return Err(field(t, "caps"));
     }
     // os: any number is taken as it is; one this version does not name

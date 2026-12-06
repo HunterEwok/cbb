@@ -41,10 +41,6 @@ struct NewArgs {
     /// of the group when empty.
     #[serde(default)]
     hub: String,
-    /// The kind of device it is for: "computer" (the default) or
-    /// "phone".
-    #[serde(default)]
-    kind: String,
 }
 
 #[derive(Serialize)]
@@ -171,7 +167,6 @@ impl Invite {
     }
 
     fn make_live(live: Arc<Live>, request: &[u8], sign: SignFn, ctx: usize) -> Result<(Invite, NewAnswer)> {
-        use cbb_core::records::body::{ROLE_MEMBER, ROLE_PHONE};
         let a: NewArgs = serde_json::from_slice(request)
             .map_err(|e| Error::msg(format!("the invite request does not decode: {e}")))?;
         let key: Arc<dyn ExternalKey> = Arc::new(AppKey { public: a.public, sign, ctx });
@@ -186,13 +181,8 @@ impl Invite {
             "" => None,
             h => Some(cbb_member::writers::find(&state, h)?.id),
         };
-        let role = match a.kind.as_str() {
-            "" | "computer" => ROLE_MEMBER,
-            "phone" => ROLE_PHONE,
-            k => return Err(Error::msg(format!("an invitation is for a computer or a phone, not {k:?}"))),
-        };
         let expires = (a.expires > 0).then(|| Duration::from_secs(a.expires));
-        let mut o = live.open_invitation(named, role, expires)?;
+        let mut o = live.open_invitation(named, expires)?;
         let text = o.open.invitation.text();
         let ans =
             NewAnswer { invite: text.clone(), expires: o.lifetime.as_secs(), modules: crate::join::modules(&text)? };

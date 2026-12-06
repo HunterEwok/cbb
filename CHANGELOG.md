@@ -7,6 +7,28 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
+- **Sync without iPhone** on the Apple Watch, off by default: while its iPhone is out of reach the
+  watch runs the engine itself on its own Wi-Fi or cellular network, its XHTTP through URLSession,
+  and goes back through the iPhone once it is in reach (D-146).
+- An Apple Watch makes a member key of its own in its Secure Enclave when its iPhone adds it, for
+  its own network, and the group knows the watch by it (`DevicesAddWatch.member`, D-146).
+- Online means one thing on every device: reached now, through the group or over a link of
+  the app's own that wakes the other app, never only by a push. The app API's `host.near` names
+  such devices and `Device.near` marks them; an iPhone and its Apple Watch show each other online
+  while WatchConnectivity reaches them.
+- A watch's remote invitation carries the hub's way through its forwarder over VLESS, beside the
+  guest path, and a device whose app carries VLESS and no other way to the internet joins by it;
+  an admin's invitation through a hub gets the way in the hub's answer (D-146).
+- The member's way over VLESS can go through the app's own web instead of its TLS
+  (`cbb_member_set_web`), for an Apple Watch, whose apps reach the internet only through
+  URLSession: the same XHTTP requests, the site found by its name on the offer's port (D-146).
+- An Apple Watch approves on the wrist what its iPhone may do in the group, the main device's
+  actions too, while the iPhone is near, even locked in a pocket: the iPhone's root and admin keys
+  open by a password that the iPhone keeps behind Face ID and the watch keeps a copy of
+  (Settings, Apple Watch, **Approve with Apple Watch**) (D-145).
+- The root makes an Apple Watch an admin again after taking its rights back: the watch makes a
+  new key in its Secure Enclave when asked and keeps its place, so it no longer has to be added
+  again (D-144).
 - cbb.tools is watched from inside by Monit (`site/deploy/monit-cbb.conf`): load, memory, disk,
   failed or stopped services and timers, old status files, bursts of traffic, certificates and
   ports. Its alerts, and those of the `monitor` workflow, go to the maintainer's Telegram chat in
@@ -16,6 +38,17 @@ All notable changes to cbb are documented in this file. The format follows
 - `tools/devtpm` gives `cbb` a TPM for development and tests on a machine without one (swtpm
   and `cbb-helper` built with the test hooks), and the Rust tests now keep keys in it and prove
   a member key in a TPM to the group's root through the real helper.
+- The group simulator is guided by coverage: a run is either a seed, as before, or a schedule of
+  bytes whose head chooses the group's size, its modes and the share of each kind of action and
+  fault; libFuzzer searches the schedules (core/fuzz, target `sim`) and keeps those that reach
+  new code of the core or a new kind of group state. Pull requests run the kept schedules and
+  every seed that ever failed in place of 16 seeds, the nightly job searches for an hour and a half in
+  place of 1,000 seeds and says whether the search was enough, and `tools/sim/measure.sh` and
+  `go run ./tools/simcov rules` measure what the runs reach (docs/testing.md, "The simulation";
+  the generated docs/simulation-rules.md). `repocheck` reads the kept schedules as bytes.
+  A schedule also cuts saves between a member's records and its copies, moves clocks to the edge
+  of the five-minute allowance, sizes small rooms from its bytes, and signs the recovery key's
+  SLH-DSA half with a stand-in (never in a release), which makes a run about three times faster.
 - `prcheck` fails a pull request with a commit whose signature GitHub did not verify, which
   main's ruleset would refuse at the merge.
 - A phone offers the main device its admin key as it joins, after one Face ID or fingerprint
@@ -109,6 +142,25 @@ All notable changes to cbb are documented in this file. The format follows
 ### Changed
 - Every part's coverage floor in CI is 90% of its lines now (`tools/coverage/floor.json`):
   each part reached the target, and a part that falls back fails CI.
+- Invitations and pairing windows no longer name a kind of device: every device joins as a plain
+  member and offers its admin key, and the main device makes it an admin later. **Admit it as an
+  admin** in the apps, `cbb pair -admin` and `cbb invite -phone` are gone; `cbb invite` writes
+  the file and prints the QR code for any device. Every admin can now do the same, whatever keeps
+  its key: admit, remove and freeze devices and other admins, unfreeze and choose hubs; a watch
+  gets the rights of any device. The `admin` capability is gone, and `hub` says that the build
+  runs as an always-on service (D-148).
+- GotaTun, the WireGuard of `cbb` and the phones' core, now comes from a branch of a fork,
+  pinned to its commit: 0.10.3 with two changes that let it build for watchOS (its clock, and
+  `constant_time_eq` 0.6.2 for the 32-bit pointer watches), the first step of an Apple Watch's
+  own network (D-146). The clock change is sent to GotaTun; the fork goes once a release
+  carries both.
+- The tunnel's amneziawg-go is AmneziaWG 3.1 (v3.1.20261116, was a commit of July), with
+  upstream's fixes since; its timer fix replaces ours, and the listen port without IPv6 stays
+  our change.
+- Remote paste chooses the way itself: the phones lost their **Type it key by key** switch, and
+  a computer pastes, then types the text (up to 4 KB) where the focused field did not take the
+  paste (macOS, Windows), types at once into a remote desktop or virtual machine window, and
+  types a secret only when its paste fails; typed line breaks still need Enter allowed.
 - A bug report's log lines are the templates of the lines logged last, without the values put
   into them (`cannot reach <...>: <...>`): every line of the service and the engines is made
   with `cbb_core::said!`, which keeps only its literal for the report, and `tools/repocheck`
@@ -232,6 +284,10 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- Windows: a read on the control socket could miss the close of the other end and wait for
+  ever, so the clipboard helper stayed on a service that had restarted, a `cbb` command could
+  hang on a service that stopped, and the service kept a session of a client that was gone.
+  Reads on both sides, in the Go clients and in `cbb`, now look again every second.
 - `cbb` says again what to turn on when a device refuses a command with a word of the
   catalogue (remote paste off, Enter not allowed, locked, busy): the service's answer lost the
   word on the control socket, so only the device's own message showed.
@@ -241,6 +297,9 @@ All notable changes to cbb are documented in this file. The format follows
   recovery sheet comes first, so the HarmonyOS app makes a group on it too.
 - HarmonyOS: ticking a device in the "who stays" list of a change of the main device shows the
   list again, instead of failing and ending the change.
+- The group simulator knows the writer's refusal of a change of root that does not fit the new
+  root's room again; since the refusal's text changed in 0.6 it took that refusal for a failure,
+  and the nightly simulation failed on it.
 - The Bluetooth keyboard of `cbb-helper` on Linux no longer stops the helper when it closes after
   the system bus connection has ended.
 - A remote paste of images or files ends its permission to press keys when the desktop answers,

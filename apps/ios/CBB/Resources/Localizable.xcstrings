@@ -1565,52 +1565,6 @@
         }
       }
     },
-    "A paste suits most apps; typing suits those that take no paste, and only up to 4 KB. Enter runs a command in a terminal, so the computer takes it only when its user allowed that. A secret leaves no trace in the computer's log or clipboard.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اللصق يناسب معظم التطبيقات؛ والكتابة تناسب التي لا تقبل اللصق، وحتى 4 كيلوبايت فقط. ‏Enter يشغّل أمرًا في الطرفية، لذا لا يقبله الحاسوب إلا إذا سمح مستخدمه بذلك. السرّ لا يترك أثرًا في سجل الحاسوب أو حافظته."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pegar sirve para la mayoría de las apps; escribir sirve para las que no aceptan pegar, y solo hasta 4 KB. Intro ejecuta una orden en una terminal, así que el ordenador lo acepta solo si su usuario lo permitió. Un secreto no deja rastro en el registro ni en el portapapeles del ordenador."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הדבקה מתאימה לרוב האפליקציות; הקלדה מתאימה לאלה שלא מקבלות הדבקה, ורק עד 4 KB. ‏Enter מריץ פקודה במסוף, ולכן המחשב מקבל אותו רק אם המשתמש שלו התיר זאת. סוד לא משאיר עקבות ביומן או בלוח של המחשב."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "पेस्ट ज़्यादातर ऐप के लिए ठीक है; टाइप करना उन ऐप के लिए जो पेस्ट नहीं लेते, और केवल 4 KB तक। Enter टर्मिनल में कमांड चला देता है, इसलिए कंप्यूटर इसे तभी लेता है जब उसके उपयोगकर्ता ने अनुमति दी हो। सीक्रेट कंप्यूटर के लॉग या क्लिपबोर्ड में कोई निशान नहीं छोड़ता।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Вставка подходит большинству приложений, а набор по клавишам нужен тем, что вставку не принимают, и только до 4 КБ. Enter в терминале запускает команду, поэтому компьютер примет его, только если его пользователь это разрешил. Секрет не остаётся ни в журнале компьютера, ни в его буфере."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kubandika kunafaa programu nyingi; kuandika kunafaa zile zisizokubali kubandika, na hadi KB 4 tu. Enter huendesha amri kwenye terminal, kwa hiyo kompyuta huikubali tu ikiwa mtumiaji wake aliruhusu. Siri haiachi alama kwenye kumbukumbu au ubao wa kunakili wa kompyuta."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "粘贴适合大多数应用；输入适合不接受粘贴的应用，且最多 4 KB。回车会在终端中执行命令，所以只有电脑的用户允许时才会接受。机密不会在电脑的日志或剪贴板中留下痕迹。"
-          }
-        }
-      }
-    },
     "A picture or files go to the group as a copy, and the computer pastes them where its focus is, as Cmd+V or Ctrl+V would: into a chat, a document or a folder. Enter, if on, sends them in a chat.": {
       "localizations": {
         "ar": {
@@ -2439,52 +2393,6 @@
         }
       }
     },
-    "Admit it as an admin: only for your own phone.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اقبله مشرفًا: لهاتفك أنت فقط."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Admitirlo como administrador: solo para tu propio teléfono."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "קבלה כמנהל: רק לטלפון שלכם."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "इसे एडमिन के रूप में शामिल करें: केवल अपने फ़ोन के लिए।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Принять как администратора: только для своего телефона."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kikubali kama msimamizi: kwa simu yako mwenyewe tu."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "作为管理员接纳：仅限你自己的手机。"
-          }
-        }
-      }
-    },
     "Advanced settings": {
       "localizations": {
         "ar": {
@@ -3125,6 +3033,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apple Watch"
+          }
+        }
+      }
+    },
+    "Approve with Apple Watch": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الموافقة باستخدام Apple Watch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aprobar con el Apple Watch"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אישור באמצעות Apple Watch"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch से स्वीकृति दें"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подтверждать с Apple Watch"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Idhinisha kwa Apple Watch"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 Apple Watch 批准"
           }
         }
       }
@@ -6670,6 +6624,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "拖动以整理。把设备放到合集上即可放入其中。"
+          }
+        }
+      }
+    },
+    "Enter runs a command in a terminal, so the computer takes it only when its user allowed that. A secret leaves no trace in the computer's log or clipboard.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "‏Enter يشغّل أمرًا في الطرفية، لذا لا يقبله الحاسوب إلا إذا سمح مستخدمه بذلك. السرّ لا يترك أثرًا في سجل الحاسوب أو حافظته."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intro ejecuta una orden en una terminal, así que el ordenador lo acepta solo si su usuario lo permitió. Un secreto no deja rastro en el registro ni en el portapapeles del ordenador."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "‏Enter מריץ פקודה במסוף, ולכן המחשב מקבל אותו רק אם המשתמש שלו התיר זאת. סוד לא משאיר עקבות ביומן או בלוח של המחשב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter टर्मिनल में कमांड चला देता है, इसलिए कंप्यूटर इसे तभी लेता है जब उसके उपयोगकर्ता ने अनुमति दी हो। सीक्रेट कंप्यूटर के लॉग या क्लिपबोर्ड में कोई निशान नहीं छोड़ता।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter в терминале запускает команду, поэтому компьютер примет его, только если его пользователь это разрешил. Секрет не остаётся ни в журнале компьютера, ни в его буфере."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter huendesha amri kwenye terminal, kwa hiyo kompyuta huikubali tu ikiwa mtumiaji wake aliruhusu. Siri haiachi alama kwenye kumbukumbu au ubao wa kunakili wa kompyuta."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回车会在终端中执行命令，所以只有电脑的用户允许时才会接受。机密不会在电脑的日志或剪贴板中留下痕迹。"
           }
         }
       }
@@ -10354,6 +10354,52 @@
         }
       }
     },
+    "Let your Apple Watch approve this iPhone's actions": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "السماح لساعة Apple Watch بالموافقة على إجراءات هذا الـ iPhone"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permitir que tu Apple Watch apruebe las acciones de este iPhone"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לאפשר ל‑Apple Watch לאשר את הפעולות של ה‑iPhone הזה"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अपनी Apple Watch को इस iPhone की क्रियाएँ स्वीकृत करने दें"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разрешить Apple Watch подтверждать действия этого iPhone"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ruhusu Apple Watch yako iidhinishe vitendo vya iPhone hii"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允许你的 Apple Watch 批准此 iPhone 的操作"
+          }
+        }
+      }
+    },
     "Light": {
       "localizations": {
         "ar": {
@@ -12374,6 +12420,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "名称"
+          }
+        }
+      }
+    },
+    "Near this iPhone, your Apple Watch approves on your wrist what this iPhone may do in the group, even while this iPhone is locked. Turning it on asks for Face ID once.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عندما تكون قريبة من هذا الـ iPhone، توافق ساعة Apple Watch من معصمك على ما يمكن لهذا الـ iPhone فعله في المجموعة، حتى وهو مقفل. يُطلب Face ID مرة واحدة عند التشغيل."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerca de este iPhone, tu Apple Watch aprueba desde la muñeca lo que este iPhone puede hacer en el grupo, incluso con el iPhone bloqueado. Al activarlo se pide Face ID una vez."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ליד ה‑iPhone הזה, ה‑Apple Watch מאשר על פרק היד את מה שה‑iPhone הזה רשאי לעשות בקבוצה, גם כשה‑iPhone נעול. ההפעלה מבקשת Face ID פעם אחת."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस iPhone के पास होने पर आपकी Apple Watch कलाई पर वह स्वीकृत करती है जो यह iPhone समूह में कर सकता है, iPhone लॉक होने पर भी। चालू करते समय एक बार Face ID माँगा जाता है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Рядом с этим iPhone ваши Apple Watch подтверждают на запястье то, что этот iPhone может делать в группе, даже когда iPhone заблокирован. При включении один раз запрашивается Face ID."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ikiwa karibu na iPhone hii, Apple Watch yako huidhinisha kwenye kifundo cha mkono kile ambacho iPhone hii inaweza kufanya katika kikundi, hata iPhone ikiwa imefungwa. Kuiwasha huomba Face ID mara moja."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在此 iPhone 附近时，你的 Apple Watch 可以在手腕上批准此 iPhone 在群组中可执行的操作，即使此 iPhone 已锁定。开启时会请求一次面容 ID。"
           }
         }
       }
@@ -25902,6 +25994,98 @@
         }
       }
     },
+    "This iPhone no longer takes the watch's approvals. Open CBB on the watch so that it forgets the password.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يعد هذا الـ iPhone يقبل موافقات الساعة. افتح CBB على الساعة لكي تنسى كلمة السر."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este iPhone ya no acepta las aprobaciones del reloj. Abre CBB en el reloj para que olvide la contraseña."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ה‑iPhone הזה כבר לא מקבל אישורים מהשעון. פתחו את CBB בשעון כדי שישכח את הסיסמה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह iPhone अब घड़ी की स्वीकृतियाँ नहीं लेता। घड़ी पर CBB खोलें ताकि वह पासवर्ड भूल जाए।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот iPhone больше не принимает подтверждения с часов. Откройте CBB на часах, чтобы они забыли пароль."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone hii haipokei tena idhini za saa. Fungua CBB kwenye saa ili isahau nenosiri."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 iPhone 不再接受手表的批准。请在手表上打开 CBB，让它忘记密码。"
+          }
+        }
+      }
+    },
+    "This iPhone's key was made before and opens only with Face ID. Your watch can approve once the key is made again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أُنشئ مفتاح هذا الـ iPhone من قبل ولا يُفتح إلا بـ Face ID. ستتمكن ساعتك من الموافقة بعد إنشاء المفتاح من جديد."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La clave de este iPhone se creó antes y solo se abre con Face ID. Tu reloj podrá aprobar cuando se vuelva a crear la clave."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המפתח של ה‑iPhone הזה נוצר קודם ונפתח רק באמצעות Face ID. השעון יוכל לאשר אחרי שהמפתח ייווצר מחדש."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस iPhone की कुंजी पहले बनाई गई थी और सिर्फ़ Face ID से खुलती है। कुंजी दोबारा बनने पर आपकी घड़ी स्वीकृति दे सकेगी।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ключ этого iPhone создан раньше и открывается только по Face ID. Часы смогут подтверждать, когда ключ будет создан заново."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ufunguo wa iPhone hii uliundwa awali na hufunguka kwa Face ID pekee. Saa yako itaweza kuidhinisha ufunguo ukiundwa upya."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 iPhone 的密钥是之前创建的，只能用面容 ID 打开。重新创建密钥后，你的手表即可批准。"
+          }
+        }
+      }
+    },
     "This image is larger than 100 MB, so it stays on the computer.": {
       "localizations": {
         "ar": {
@@ -25944,52 +26128,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "此图片大于 100 MB，因此留在电脑上。"
-          }
-        }
-      }
-    },
-    "This invitation is for another kind of device. Ask for one for this phone.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "هذه الدعوة لنوع آخر من الأجهزة. اطلب دعوة لهذا الهاتف."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esta invitación es para otro tipo de dispositivo. Pide una para este teléfono."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ההזמנה הזו מיועדת לסוג אחר של מכשיר. בקשו הזמנה לטלפון הזה."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "यह निमंत्रण किसी दूसरी तरह के डिवाइस के लिए है। इस फ़ोन के लिए निमंत्रण माँगें।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Это приглашение для устройства другого типа. Попросите приглашение для этого телефона."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mwaliko huu ni wa aina nyingine ya kifaa. Omba mwaliko wa simu hii."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "此邀请适用于其他类型的设备。请索要适用于此手机的邀请。"
           }
         }
       }
@@ -28110,52 +28248,6 @@
         }
       }
     },
-    "Type it key by key": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "كتابته مفتاحًا مفتاحًا"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Escribirlo tecla a tecla"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הקלדה מקש אחר מקש"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "इसे एक-एक कुंजी से टाइप करें"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Набрать по клавишам"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Iandike kitufe kwa kitufe"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "逐键输入"
-          }
-        }
-      }
-    },
     "Type the YubiKey's PIN, then hold the YubiKey to the phone or plug it into the USB-C port until it is done.": {
       "localizations": {
         "ar": {
@@ -30084,6 +30176,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "你被邀请加入一个群组"
+          }
+        }
+      }
+    },
+    "Your Apple Watch approves this iPhone's actions now.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أصبحت ساعة Apple Watch توافق الآن على إجراءات هذا الـ iPhone."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora tu Apple Watch aprueba las acciones de este iPhone."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מעכשיו ה‑Apple Watch מאשר את הפעולות של ה‑iPhone הזה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अब आपकी Apple Watch इस iPhone की क्रियाएँ स्वीकृत करती है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Теперь Apple Watch подтверждают действия этого iPhone."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sasa Apple Watch yako inaidhinisha vitendo vya iPhone hii."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的 Apple Watch 现在可以批准此 iPhone 的操作。"
           }
         }
       }

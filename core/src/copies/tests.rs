@@ -74,10 +74,10 @@ fn a_copy_is_sealed_to_the_devices_that_read_it() {
     let state = w.g.state();
     let s = w.sealing();
     let ids = |rs: Vec<Reader>| rs.into_iter().map(|r| r.id).collect::<Vec<_>>();
-    let mut want = vec![w.id("laptop"), w.id("desktop")];
+    let mut want = vec![w.id("laptop"), w.id("desktop"), w.id("watch")];
     want.sort();
-    // Not the origin, not the watch (it reads through its phone), not the
-    // forward-only hub, not a leaf it is not a reader of.
+    // Not the origin, not the forward-only hub, not a leaf it is not a
+    // reader of; a watch reads as any other device (D-148).
     assert_eq!(ids(readers(&state, &s, &Content::text("x", false), &w.id("phone"), &[], None)), want);
     // A secret only to devices that take secrets.
     assert_eq!(ids(readers(&state, &s, &Content::text("x", true), &w.id("phone"), &[], None)), vec![w.id("laptop")]);
@@ -106,13 +106,13 @@ fn every_reader_opens_its_own_wrap_and_nobody_else_reads() {
     let v = cbor::decode(&copy).unwrap();
     let c = check(&v, &state).unwrap();
     assert_eq!(c.origin, w.id("phone"));
-    for name in ["laptop", "desktop"] {
+    for name in ["laptop", "desktop", "watch"] {
         let got = opened(open(&c, &w.id(name), &w.stores[name], &state).unwrap());
         assert_eq!(got.text.as_deref(), Some("hello"));
     }
-    // The hub passes it on unread; so does the watch.
+    // The hub passes it on unread; so does a leaf it was not sealed to.
     assert_eq!(open(&c, &w.id("hub"), &w.stores["hub"], &state).unwrap(), Opened::NotForMe);
-    assert_eq!(open(&c, &w.id("watch"), &w.stores["watch"], &state).unwrap(), Opened::NotForMe);
+    assert_eq!(open(&c, &w.id("kettle"), &w.stores["kettle"], &state).unwrap(), Opened::NotForMe);
     // Another device's key does not open a wrap.
     let laptop_wrap_for_desktop =
         Checked { readers: c.readers.iter().map(|(_, e)| (w.id("desktop"), *e)).collect(), ..c.clone() };
@@ -367,7 +367,7 @@ fn a_device_that_slept_through_a_key_change_gets_the_copy_sealed_again() {
     assert_eq!(s[&w.id("laptop")].statement.body().epoch, 3);
     // Not to a device that was no reader, nor to another epoch.
     let ask = |who: &str, epoch| Ask { asker: w.id(who), epoch, leaves: &[], now_ms: Some(T0), group_ttl_ms: DAY };
-    assert_eq!(reseal(&w.phone, &mut kept, &state, &s, &ask("watch", 1)).err(), Some(RULE_RESEAL_READER));
+    assert_eq!(reseal(&w.phone, &mut kept, &state, &s, &ask("hub", 1)).err(), Some(RULE_RESEAL_READER));
     assert_eq!(reseal(&w.phone, &mut kept, &state, &s, &ask("laptop", 2)).err(), Some(RULE_RESEAL_EPOCH));
     // A halted group (a recovery record this device cannot read, as for
     // a fork) seals nothing again, seals to nobody and opens nothing.

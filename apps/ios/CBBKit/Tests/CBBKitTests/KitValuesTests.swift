@@ -143,5 +143,16 @@ final class KitValuesTests: XCTestCase {
     func testASoftwareKeyIsNoEnclaveKey() throws {
         XCTAssertFalse(KeychainIdentity.inSecureEnclave(try KeychainIdentity.secKey(P256.Signing.PrivateKey())))
     }
+
+    /// A key that needs its person opens by Face ID, Touch ID or the
+    /// passcode; a key made with a password opens only by that password,
+    /// which takes the person's place (D-145); a key that needs no one only
+    /// signs.
+    func testWhatAKeyNeedsBeforeItSigns() {
+        XCTAssertEqual(KeychainIdentity.accessFlags(userPresence: false, password: false), .privateKeyUsage)
+        XCTAssertEqual(KeychainIdentity.accessFlags(userPresence: true, password: false), [.privateKeyUsage, .userPresence])
+        XCTAssertEqual(KeychainIdentity.accessFlags(userPresence: true, password: true), [.privateKeyUsage, .applicationPassword])
+        XCTAssertEqual(KeychainIdentity.accessFlags(userPresence: false, password: true), [.privateKeyUsage, .applicationPassword])
+    }
     #endif
 }

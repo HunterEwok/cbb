@@ -33,6 +33,10 @@ fuzzing = []
 # seeded release-signing keys (release::testing) to the service's tests;
 # never a release's.
 testkit = []
+# sim opens the group simulator (src/sim) and the test hooks it needs to
+# its cargo fuzz target in fuzz/, which drives it from the fuzzer's bytes;
+# never a release's.
+sim = ["std"]
 # benchtime is the bench's time-scaled build (src/benchtime.rs), never a
 # release's.
 benchtime = []

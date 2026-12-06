@@ -76,8 +76,9 @@ which return the standard code `5` panic envelope.
   engine).
 - `tunnel` (implies `join` and `cbb-member/tunnel`): Builds the member's away-from-home WireGuard,
   AmneziaWG, and VLESS over XHTTP tunnel into the library. Every phone build produced by
-  `ffi/bind.sh` enables `member` and `tunnel`; the Apple Watch's (`ffi/bind.sh watch`) enables
-  neither: the watch only reads what it signs (`describe_signed`), and syncs through its iPhone.
+  `ffi/bind.sh` enables `member` and `tunnel`, the Apple Watch's (`ffi/bind.sh watch`) too: the
+  watch reads what it signs (`describe_signed`), syncs through its iPhone, and on its own network
+  (D-146) runs the member through the app's URLSession (`cbb_member_set_web`).
 - `testhooks`: Enables test environment hooks for the `phone-on-linux` integration example. Release
   app builds never enable this feature.
 
@@ -178,6 +179,7 @@ must run off the main thread.
 | `key_level` | `level` (`proven`, `hardware`, or `files`) | `{"below"}` (names of admins and hubs below the new level, which stay until removed). Root only; refuses a level the root's own key store does not satisfy. |
 | `attest` | none (requires root `public`) | `{"recorded", "pending"}`. Root only; verifies pending Android peer attestations and records proven keys ([Protocol](protocol.md), section 17). |
 | `add_watch` | `key` (the key the watch made, as base64 SubjectPublicKeyInfo), `name`? (default `"Watch"`), `os`? (`watchos`, `wearos`, or `harmonyos`; default `"harmonyos"`) | `{"device", "name"}`. Root only; writes a watch record with no admin key and a throwaway member key nobody stores, and keeps `key` as the watch's offer, which `make_admin` names (D-140). |
+| `watch_key` | `key` (a watch's new key, as base64 SubjectPublicKeyInfo), `device` | `{"device", "name"}`. Root only, signs nothing: keeps `key` as the offer of `device`, a watch whose admin key the root took back, with an `admin-offer`'s checks (D-144). |
 | `change_preview` | `recovery` (`{"qr"}`, `{"text"}`, or `{"secret"}` base64 32 bytes), `leave_out`? (names or device IDs); no `public` needed | `{"rows": [{"device", "name", "os", "outcome", "frozen"}], "waiting"}`. Previews root replacement without signing. `outcome` is `stays`, `out`, `admin_kept`, `admin_lost`, or `frozen`. |
 | `change_root` | `recovery`, `leave_out`?, `drop_hubs`? (bool), `over_waiting`? (bool), `public` (new root key) | `{"seq"}`. Makes this phone the group's root using the recovery key and signs the new root's initial records. Refuses if this phone is already the root. |
 | `take_over`, `take_handed_over`, `recover`, `hand_over`, `takeover_delay`, `finish_takeover` | any | Always returns an error stating that the group's root changes only with the recovery key. |
@@ -188,6 +190,14 @@ sends the whole message of each record or command (`label ‖ 0x00 ‖ body`) to
 reads it with `describe_signed` and returns its ECDSA P-256 signature in DER, or refuses; the
 core checks the signature against `public` before it uses it (D-140). The apps of the API do the
 same with the process `watch_sign` ([api](api.md)).
+
+`cbb_member_set_web(web)` (feature `tunnel`, `ffi/src/web.rs`) puts the app's web under every
+way over VLESS that starts after it, for an app that may not open connections itself: an Apple
+Watch on its own network (D-146). `cbb_web` holds four callbacks with the app's `ctx`: `upload`
+POSTs a body to a URL with a `Referer` and returns the HTTP status; `open` starts the
+download's GET and returns a handle and its status; `read` hands on what came of the body,
+waiting a little; `close` ends it. The member builds the URL (the site's name on the offer's
+port, XHTTP's path) and Xray's padded `Referer`; `NULL` puts cbb's own TLS back.
 
 #### Creating a group (`cbb_group_new`)
 
@@ -432,7 +442,7 @@ Group record operations (`set_*`) appear in [The group (records v3)](#the-group-
 | `op` | `args` | `ok` |
 |---|---|---|
 | `version` | none | `{"abi", "core", "source"?}`: ABI version (`1`), crate version (`cbb_core::api::VERSION`), and commit hash when `CBB_SOURCE` was set at build time (omitted otherwise). |
-| `read_invite` | `text`: remote invitation URI (`cbb://join#...`, [Protocol](protocol.md), section 12) | `{"invitation": {"phone"}}` (`phone` is `true` for a phone invitation) when a guest path is present; otherwise `{"refused": {"reason", "message"}}` (`invite/guest`, `invite/shape`, `invite/path`, or CBOR rule). A refused invitation returns `ok`, not `error`. |
+| `read_invite` | `text`: remote invitation URI (`cbb://join#...`, [Protocol](protocol.md), section 12) | `{"invitation": {}}` (an invitation names no kind of device, D-148) when a guest path is present; otherwise `{"refused": {"reason", "message"}}` (`invite/guest`, `invite/shape`, `invite/path`, or CBOR rule). A refused invitation returns `ok`, not `error`. |
 | `describe_signed` | `message` (base64: `label ‖ 0x00 ‖ body` of a record or a command); optional `key` (base64, the watch's SEC1 point) | What it says, for a watch before it signs (D-140): `{"label": "record", "type", "group", "signer", "seq"}` plus, by type, `device`, `name`, `role`, `admin`, `powers`, `commands` (a device record), `keys` (revoke, freeze), `records` (thaw, resolve) or `devices` (hubs); or `{"label": "command", "type", "group", "signer", "device", "sealed"}`; with `key`, also `by_key`, whether the message names that key as its signer. Any other message returns code `1` (`request`). |
 | `parse_body` | `kind` (`credential`, `keys`, `release`, `channel`, `attest-status`, `entries`, `zxnext`, or `manifest`), `body` (base64) | `{"kind", "value"}`: decoded body fields after strict validation (see [Signed bodies](#signed-bodies)). Unknown `kind` returns code `1` (`request`); invalid body (and `credential`, which has no decoder arm) returns code `16` (`signed`). |
 | `release_check` | `keys`, `channel`, `release` (raw fetched file bytes, base64), `name` (channel name, default `""`), `now_ms`, `seen`? (previous state), `roots`? (`[{alg, key, name, use}]`, overrides pinned roots for tests) | `{"value", "seen"}`: verified `release.json` body and updated `Seen` state. Missing file arguments return code `1`; malformed or unverified files return code `16` (`signed`). See [Release files](#release-files). |
@@ -774,7 +784,7 @@ the next round.
 | `set_add` | `records`? (base64 envelopes), `lists`? (base64) | View fields + `set`, `changed` (bool), `stored` (record IDs), `refused` (`[{id (nullable), why ("group"|"unknown_signer"|rule)}]`). Runs multiple passes until no more records apply. |
 | `set_view` | none | View fields. |
 | `set_records` | `peer`? (base64 member key hash) | `{"records", "lists", "digest"}` in dependency order (filtered for `peer` when given). |
-| `set_write` | `signer`, `record`, `time_ms`, `sigs`? | `{"sign": [...]}` or view fields + `set`, `records`. `record` is tagged by `type`: `device` (`key`, `name`, `role` (`member`, `phone`, `watch`, `leaf`), `rights`? (`read`, `send`, `hub`, `secrets`), `caps`? (`admin`, `dials`, `hub`), `os`?, `store`? (`file`, `hardware`, `rootless`, `proven`), `admin`?, `admin_kind`? (`computer`, `phone`; required with `admin`), `holds_root`?, `guarded`?, `replaces`?), `freeze` (`keys`), `thaw` (`ids`), `resolve` (`ids`), `settings` (`key_level`?, `min_rules`?, `shared`?; preserves existing `servers`), `copies` (`ttl_ms`, `secret_ttl_ms`?), `hubs` (`hubs`: base64 device IDs), `ack` (`spare`?), or `checkpoint`. |
+| `set_write` | `signer`, `record`, `time_ms`, `sigs`? | `{"sign": [...]}` or view fields + `set`, `records`. `record` is tagged by `type`: `device` (`key`, `name`, `role` (`member`, `phone`, `watch`, `leaf`), `rights`? (`read`, `send`, `hub`, `secrets`), `caps`? (`admin`, `dials`, `hub`), `os`?, `store`? (`file`, `hardware`, `rootless`, `proven`), `admin`? (with the powers and commands every admin gets, `records::body::admin_grants`), `holds_root`?, `guarded`?, `replaces`?), `freeze` (`keys`), `thaw` (`ids`), `resolve` (`ids`), `settings` (`key_level`?, `min_rules`?, `shared`?; preserves existing `servers`), `copies` (`ttl_ms`, `secret_ttl_ms`?), `hubs` (`hubs`: base64 device IDs), `ack` (`spare`?), or `checkpoint`. |
 | `set_remove` | `signer`, `keys` (base64 member key hashes), `time_ms`, `sigs`? | `{"sign": [...]}` or view fields + `set`, `records`. |
 | `set_dismiss` | `id` (base64 record ID) | View fields + `set`. |
 | `set_change_preview` | `leave_out`? (base64 member key hashes) | `{"preview": [{"device", "outcome", "frozen"}]}`. `outcome` is `stays`, `out`, `admin_kept_with_spare`, `admin_rights_lost`, or `frozen`. |

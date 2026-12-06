@@ -207,7 +207,11 @@ fn a_computer_pairs_with_the_window_of_a_new_group() {
     let _ = std::fs::remove_dir_all(&base);
     std::fs::create_dir_all(&da).unwrap();
     std::fs::create_dir_all(&dc).unwrap();
-    let me = crate::founding::Me { name: "desk", os: 1, caps: cbb_core::records::body::CAP_ADMIN };
+    let me = crate::founding::Me {
+        name: "desk",
+        os: 1,
+        caps: cbb_core::records::body::CAP_DIALS | cbb_core::records::body::CAP_HUB,
+    };
     let f = crate::founding::found_with(&da, &me, uptime::wall_ms() as u64, &|| None).unwrap();
     assert!(!f.sheet.is_empty());
     let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
@@ -223,7 +227,7 @@ fn a_computer_pairs_with_the_window_of_a_new_group() {
         let (a2, la2) = (a.clone(), la.clone());
         std::thread::spawn(move || {
             let mut out = a_srv.try_clone().unwrap();
-            a2.live_pair_window(&la2, false, control::Reader::new(a_srv), &mut out).unwrap();
+            a2.live_pair_window(&la2, control::Reader::new(a_srv), &mut out).unwrap();
         });
         r.read().unwrap().unwrap()
     };
@@ -290,16 +294,20 @@ fn a_computer_pairs_with_the_window_of_a_new_group() {
     la.close();
 }
 
-/// A window the root opened with admins makes the device that joined an
-/// admin at once, with the admin key it offered over the pairing.
+/// A device that offers an admin key as it pairs joins as a plain member
+/// (D-148): the root keeps its offer and makes it an admin afterwards.
 #[test]
-fn the_roots_window_with_admins_makes_the_device_that_joins_an_admin() {
+fn a_device_joins_as_a_plain_member_and_the_root_makes_it_an_admin_later() {
     let base = std::env::temp_dir().join(format!("cbb-svc-pair-admin-{}", std::process::id()));
     let (da, dc) = (base.join("a"), base.join("c"));
     let _ = std::fs::remove_dir_all(&base);
     std::fs::create_dir_all(&da).unwrap();
     std::fs::create_dir_all(&dc).unwrap();
-    let me = crate::founding::Me { name: "desk", os: 1, caps: cbb_core::records::body::CAP_ADMIN };
+    let me = crate::founding::Me {
+        name: "desk",
+        os: 1,
+        caps: cbb_core::records::body::CAP_DIALS | cbb_core::records::body::CAP_HUB,
+    };
     crate::founding::found_with(&da, &me, uptime::wall_ms() as u64, &|| None).unwrap();
     let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
     let a = Service::new(&config(&da, Vec::new()), log.clone(), false);
@@ -311,7 +319,7 @@ fn the_roots_window_with_admins_makes_the_device_that_joins_an_admin() {
         let (a2, la2) = (a.clone(), la.clone());
         std::thread::spawn(move || {
             let mut out = a_srv.try_clone().unwrap();
-            a2.live_pair_window(&la2, true, control::Reader::new(a_srv), &mut out).unwrap();
+            a2.live_pair_window(&la2, control::Reader::new(a_srv), &mut out).unwrap();
         });
         r.read().unwrap().unwrap()
     };
@@ -334,13 +342,11 @@ fn the_roots_window_with_admins_makes_the_device_that_joins_an_admin() {
     drop(c_cli);
     let (_, done) = at_a.join().unwrap();
     assert_eq!(done.header.name, "laptop");
-    // The test's laptop keeps its keys in a file, which an admin's never are
-    // without the person's word (cbb admin -allow-file-key): it joined, as
-    // no admin, and the window says why.
-    assert!(done.header.detail.contains("keeps its keys in a file"), "{}", done.header.detail);
+    assert!(done.header.detail.is_empty(), "{}", done.header.detail);
     let laptop = la.mesh.state().devices.iter().find(|d| d.name == "laptop").cloned().unwrap();
-    assert!(laptop.admin.is_none());
-    // Its offer stays: cbb admin -allow-file-key makes it one.
+    assert!(laptop.admin.is_none() && laptop.powers == 0, "a plain member");
+    // Its offer stays: cbb admin makes it one (-allow-file-key: the test's
+    // laptop keeps its keys in a file).
     let id = crate::roster::id_text(&laptop.id);
     assert!(crate::offered::get(&da, &id).unwrap().is_some());
     let h = Header { device: id, allow_file_key: true, ..Default::default() };
@@ -359,7 +365,11 @@ fn a_device_whose_admin_key_is_taken_back_offers_a_new_one_without_a_restart() {
     let _ = std::fs::remove_dir_all(&base);
     std::fs::create_dir_all(&da).unwrap();
     std::fs::create_dir_all(&dc).unwrap();
-    let me = crate::founding::Me { name: "desk", os: 1, caps: cbb_core::records::body::CAP_ADMIN };
+    let me = crate::founding::Me {
+        name: "desk",
+        os: 1,
+        caps: cbb_core::records::body::CAP_DIALS | cbb_core::records::body::CAP_HUB,
+    };
     crate::founding::found_with(&da, &me, uptime::wall_ms() as u64, &|| None).unwrap();
     let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
     let a = Service::new(&config(&da, Vec::new()), log, false);
@@ -396,7 +406,11 @@ fn the_root_sets_the_groups_relay() {
     let base = std::env::temp_dir().join(format!("cbb-svc-relay-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
     std::fs::create_dir_all(&base).unwrap();
-    let me = crate::founding::Me { name: "desk", os: 1, caps: cbb_core::records::body::CAP_ADMIN };
+    let me = crate::founding::Me {
+        name: "desk",
+        os: 1,
+        caps: cbb_core::records::body::CAP_DIALS | cbb_core::records::body::CAP_HUB,
+    };
     crate::founding::found_with(&base, &me, uptime::wall_ms() as u64, &|| None).unwrap();
     let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
     let a = Service::new(&config(&base, Vec::new()), log, false);
@@ -528,12 +542,9 @@ fn a_computer_joins_from_afar_with_an_invitation() {
     };
     la.away().unwrap().make_hub(&h).unwrap();
     ask(&a, "hubs", |h| h.hubs = vec!["desk".into()]).unwrap();
-    // Through a device the group does not have: refused; one for a watch
-    // is no invitation.
+    // Through a device the group does not have: refused.
     let e = invite_now(&a, &la, |h| h.device = "00112233445566778899aabbccddeeff".into()).unwrap_err();
     assert!(e.message().contains("no device"), "{}", e.for_log());
-    let e = invite_now(&a, &la, |h| h.kind = "watch".into()).unwrap_err();
-    assert!(e.message().contains("a computer or a phone"), "{}", e.message());
     assert!(invite_now(&a, &la, |h| h.expires = 25 * 3600).is_err(), "a day at most");
 
     let (a_cli, a_srv) = UnixStream::pair().unwrap();
@@ -554,8 +565,7 @@ fn a_computer_joins_from_afar_with_an_invitation() {
     let path = crate::live::invite::guest_path(&inv).unwrap();
     assert_eq!(path.endpoints, vec![format!("127.0.0.1:{hub_port}")]);
     assert!(path.obfuscation.is_some(), "the group's AmneziaWG settings");
-    assert_eq!(inv.profile.role, cbb_core::records::body::ROLE_MEMBER);
-    assert!(!inv.profile.home_only);
+    assert!(!inv.profile.home_only && !inv.profile.guarded);
     // The admin: no to the first device, yes to the second.
     let admin = {
         let mut w = a_cli;
@@ -640,7 +650,7 @@ fn pair_at_home(a: &Arc<Service>, la: &Arc<Live>, dir: &Path, name: &str, caps: 
         let (a2, la2) = (a.clone(), la.clone());
         std::thread::spawn(move || {
             let mut out = a_srv.try_clone().unwrap();
-            let _ = a2.live_pair_window(&la2, false, control::Reader::new(a_srv), &mut out);
+            let _ = a2.live_pair_window(&la2, control::Reader::new(a_srv), &mut out);
         });
         r.read().unwrap().unwrap()
     };
@@ -684,7 +694,11 @@ fn a_computer_joins_from_afar_through_the_hub() {
     for d in [&da, &db, &dc] {
         std::fs::create_dir_all(d).unwrap();
     }
-    let me = crate::founding::Me { name: "desk", os: 1, caps: cbb_core::records::body::CAP_ADMIN };
+    let me = crate::founding::Me {
+        name: "desk",
+        os: 1,
+        caps: cbb_core::records::body::CAP_DIALS | cbb_core::records::body::CAP_HUB,
+    };
     crate::founding::found_with(&da, &me, uptime::wall_ms() as u64, &|| None).unwrap();
     let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|l| eprintln!("a: {l}"));
     let a = Service::new(&config(&da, Vec::new()), log, false);

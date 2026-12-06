@@ -10,23 +10,18 @@ import SwiftUI
 /// window (MacModel.openWindow) and shows its six digits, which a new
 /// computer types, and its QR code, which a new phone scans (D-119).
 /// Closing the sheet closes the window; a device that joins closes the
-/// sheet. On the root, a toggle opens it again for a phone that joins as an
-/// admin. A device far away gets an invitation.
+/// sheet. The device joins as a plain member. A device far away gets an
+/// invitation.
 struct AddDeviceSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.palette) private var palette
     @EnvironmentObject private var model: MacModel
-    @State private var asAdmin = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.spacingLarge) {
             Text("Add a device").font(.title2.weight(.semibold))
             if model.isAdmin {
                 window
-                // Only the group's root makes admins.
-                if model.isRoot {
-                    Toggle(isOn: $asAdmin) { Text("Admit it as an admin: only for your own phone.") }
-                }
                 Button {
                     dismiss()
                     Task { await model.invite() }
@@ -46,17 +41,16 @@ struct AddDeviceSheet: View {
         .padding(Tokens.spacingLarge)
         .frame(width: 460)
         .background(AppBackground())
-        // A new window for each choice: the last one closes first. The
-        // window that ends by itself (a device joined, or it ran out)
+        // The window that ends by itself (a device joined, or it ran out)
         // closes the sheet.
-        .task(id: asAdmin) {
+        .task {
             guard model.isAdmin else { return }
             if model.pairing {
                 model.closeWindow()
                 while model.pairing, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(50)) }
             }
             if Task.isCancelled { return }
-            await model.openWindow(asAdmin: asAdmin && model.isRoot)
+            await model.openWindow()
             if !Task.isCancelled { dismiss() }
         }
         .onDisappear { model.closeWindow() }

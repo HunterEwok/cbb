@@ -62,44 +62,55 @@ final class ReadersUITests: XCTestCase {
     /// has acted on it since.
     private func audit(_ app: XCUIApplication, _ types: XCUIAccessibilityAuditType, _ screen: String, lastRows: Bool = false, settled: Bool = false) {
         if !settled { app.settle(screen) }
-        do {
-            try app.performAccessibilityAudit(for: types) { issue in
-                guard let e = issue.element else {
-                    // An issue the audit cannot tie to an element (one it found
-                    // at a text size it stepped to itself, or the system's
-                    // own drawing): the element tree as it stands goes with
-                    // the picture, so the log shows what was on the screen.
-                    self.fail("\(screen): \(issue.compactDescription) on no element (audit type \(issue.auditType.rawValue)): \(issue.detailedDescription)",
-                              picture: XCUIScreen.main.screenshot(), screen)
-                    let tree = XCTAttachment(string: app.debugDescription)
-                    tree.name = "failed-\(screen)-elements"
-                    tree.lifetime = .keepAlways
-                    self.add(tree)
+        // On CI's small machine the audit can run out of its own time
+        // before it has looked at the screen (XCTest's accessibilityAudit
+        // error -56, "Audit failed to complete in time", CI 2026-12-06):
+        // that is no finding, so the audit runs again, three times in all.
+        // Every other error, and every issue any run finds, still fails.
+        for attempt in 1...3 {
+            do {
+                try app.performAccessibilityAudit(for: types) { issue in
+                    guard let e = issue.element else {
+                        // An issue the audit cannot tie to an element (one it found
+                        // at a text size it stepped to itself, or the system's
+                        // own drawing): the element tree as it stands goes with
+                        // the picture, so the log shows what was on the screen.
+                        self.fail("\(screen): \(issue.compactDescription) on no element (audit type \(issue.auditType.rawValue)): \(issue.detailedDescription)",
+                                  picture: XCUIScreen.main.screenshot(), screen)
+                        let tree = XCTAttachment(string: app.debugDescription)
+                        tree.name = "failed-\(screen)-elements"
+                        tree.lifetime = .keepAlways
+                        self.add(tree)
+                        return true
+                    }
+                    // What a person cannot reach (the screen under a sheet, a
+                    // row scrolled half out of its list) is not looked at, as
+                    // in `contrast`; it is audited where it is in view.
+                    if !e.isHittable { return true }
+                    // Half under a bar (a row scrolled up under the navigation
+                    // bar or down under the tab bar) is half out of view too.
+                    if !Self.inView(app).contains(e.frame) { return true }
+                    // The rows at the foot of a list that runs on past the
+                    // screen (lastRows): the audit steps the text up itself, and
+                    // a row near the screen's bottom edge, pushed past it by the
+                    // rows above as they grow, counts as clipped, although its
+                    // text wraps whole at every size (testLargestText and the
+                    // screens at each size show it). Only clipped text, and only
+                    // within two rows of the edge, is let through.
+                    if lastRows, issue.auditType == .textClipped, Self.inView(app).maxY - e.frame.maxY < Self.lastRowsHeight { return true }
+                    // The system's status bar is not the app's to fix.
+                    if e.elementType == .statusBar || app.statusBars.firstMatch.exists && app.statusBars.firstMatch.frame.contains(e.frame) { return true }
+                    self.fail("\(screen): \(issue.compactDescription) on \(e.elementType.rawValue) '\(e.label)' at \(e.frame): \(issue.detailedDescription)",
+                              picture: e.screenshot(), screen)
                     return true
                 }
-                // What a person cannot reach (the screen under a sheet, a
-                // row scrolled half out of its list) is not looked at, as
-                // in `contrast`; it is audited where it is in view.
-                if !e.isHittable { return true }
-                // Half under a bar (a row scrolled up under the navigation
-                // bar or down under the tab bar) is half out of view too.
-                if !Self.inView(app).contains(e.frame) { return true }
-                // The rows at the foot of a list that runs on past the
-                // screen (lastRows): the audit steps the text up itself, and
-                // a row near the screen's bottom edge, pushed past it by the
-                // rows above as they grow, counts as clipped, although its
-                // text wraps whole at every size (testLargestText and the
-                // screens at each size show it). Only clipped text, and only
-                // within two rows of the edge, is let through.
-                if lastRows, issue.auditType == .textClipped, Self.inView(app).maxY - e.frame.maxY < Self.lastRowsHeight { return true }
-                // The system's status bar is not the app's to fix.
-                if e.elementType == .statusBar || app.statusBars.firstMatch.exists && app.statusBars.firstMatch.frame.contains(e.frame) { return true }
-                self.fail("\(screen): \(issue.compactDescription) on \(e.elementType.rawValue) '\(e.label)' at \(e.frame): \(issue.detailedDescription)",
-                          picture: e.screenshot(), screen)
-                return true
+                break
+            } catch let e as NSError where e.domain == "com.apple.xcode.xctest.accessibilityAudit" && e.code == -56 && attempt < 3 {
+                print("audit: \(screen) did not complete in time on try \(attempt); running it again")
+            } catch {
+                XCTFail("\(screen): \(error)")
+                break
             }
-        } catch {
-            XCTFail("\(screen): \(error)")
         }
         contrast(app, screen)
     }

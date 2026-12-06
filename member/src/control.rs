@@ -129,16 +129,13 @@ pub struct Header {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub below: Vec<String>,
     /// In pair and join: the code; in pair by QR code, the joiner's
-    /// addresses and its certificate's fingerprint; admins lets the window
-    /// make a phone an admin, on the root.
+    /// addresses and its certificate's fingerprint.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub code: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub addrs: Vec<String>,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub fingerprint: String,
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub admins: bool,
     /// In the answer to pair: the seconds the window stays open, and an
     /// address of this member for a joiner whose network has no multicast.
     #[serde(default, skip_serializing_if = "is_zero_i")]
@@ -268,7 +265,6 @@ impl core::fmt::Debug for Header {
             .field("addrs", &self.addrs)
             .field("leave", &self.leave)
             .field("fingerprint", &self.fingerprint)
-            .field("admins", &self.admins)
             .field("expires", &self.expires)
             .field("address", &self.address)
             .field("listen", &self.listen)

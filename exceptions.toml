@@ -192,6 +192,13 @@ review = 2027-06-01
 [[exception]]
 kind = "deny-git"
 file = "deny.toml"
+what = "https://github.com/HunterEwok/gotatun"
+reason = "GotaTun 0.10.3 with the two changes that let it build for watchOS, pinned to a commit of the project's fork (Cargo.toml) until a GotaTun release carries them (mullvad/gotatun#243)"
+review = 2027-03-01
+
+[[exception]]
+kind = "deny-git"
+file = "deny.toml"
 what = "https://github.com/esp-rs/esp-hal"
 reason = "the firmware's esp-hal and its pieces are pinned to a git commit (esp32/Cargo.toml) until a release carries what it needs"
 review = 2027-06-01
@@ -1391,37 +1398,48 @@ review = 2027-12-01
 kind = "rust-allow"
 file = "core/src/lib.rs"
 what = "clippy::arithmetic_side_effects"
-reason = "the CPace module is kept close to its reference: its indexes and unwraps are on fixed-size arrays, its arithmetic on u128 limbs reduced modulo p"
+count = 3
+reason = "the CPace module is kept close to its reference: its indexes and unwraps are on fixed-size arrays, its arithmetic on u128 limbs reduced modulo p; the simulator and the tests' kit, built for tests and the feature sim (its fuzz target), never in a release, fail a run by panicking"
 review = 2027-06-01
 
 [[exception]]
 kind = "rust-allow"
 file = "core/src/lib.rs"
 what = "clippy::expect_used"
-count = 2
-reason = "a fuzz target reports a broken promise by panicking"
+count = 4
+reason = "a fuzz target reports a broken promise by panicking; the simulator and the tests' kit, built for tests and the feature sim (its fuzz target), never in a release, fail a run by panicking"
 review = 2027-12-01
 
 [[exception]]
 kind = "rust-allow"
 file = "core/src/lib.rs"
 what = "clippy::indexing_slicing"
-reason = "the CPace module is kept close to its reference: its indexes and unwraps are on fixed-size arrays, its arithmetic on u128 limbs reduced modulo p"
+count = 3
+reason = "the CPace module is kept close to its reference: its indexes and unwraps are on fixed-size arrays, its arithmetic on u128 limbs reduced modulo p; the simulator and the tests' kit, built for tests and the feature sim (its fuzz target), never in a release, fail a run by panicking"
 review = 2027-06-01
 
 [[exception]]
 kind = "rust-allow"
 file = "core/src/lib.rs"
 what = "clippy::panic"
-reason = "a fuzz target reports a broken promise by panicking"
+count = 3
+reason = "a fuzz target reports a broken promise by panicking; the simulator and the tests' kit, built for tests and the feature sim (its fuzz target), never in a release, fail a run by panicking"
 review = 2027-12-01
 
 [[exception]]
 kind = "rust-allow"
 file = "core/src/lib.rs"
 what = "clippy::unwrap_used"
-reason = "the CPace module is kept close to its reference: its indexes and unwraps are on fixed-size arrays, its arithmetic on u128 limbs reduced modulo p"
+count = 3
+reason = "the CPace module is kept close to its reference: its indexes and unwraps are on fixed-size arrays, its arithmetic on u128 limbs reduced modulo p; the simulator and the tests' kit, built for tests and the feature sim (its fuzz target), never in a release, fail a run by panicking"
 review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/lib.rs"
+what = "clippy::unreachable"
+reason = "the simulator, built for tests and the feature sim (its fuzz target), never in a release, fails a run by panicking"
+review = 2027-12-01
 
 [[exception]]
 kind = "rust-allow"

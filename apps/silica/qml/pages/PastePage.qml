@@ -6,8 +6,9 @@ import Sailfish.Silica 1.0
 import "devices.js" as Devices
 
 // Remote paste (docs/design.md, "Remote paste"), as the iPhone's PasteView
-// and Android's PasteOn: a text to put where a device's focus is, pasted or
-// typed, with Enter after it if asked; or a picture or files, which go to
+// and Android's PasteOn: a text to put where a device's focus is, which
+// the device pastes, or types where a paste does not go in, with Enter
+// after it if asked; or a picture or files, which go to
 // the group as a copy that the device pastes. The device takes it only
 // when its user turned remote paste on there. Sending signs a paste
 // command with the admin key.
@@ -95,7 +96,7 @@ Page {
                 onClicked: {
                     field.focus = false
                     page.tried = false
-                    app.paste(page.device.id, field.text, typing.checked, enter.checked, secret.checked)
+                    app.paste(page.device.id, field.text, enter.checked, secret.checked)
                 }
             }
             BusyIndicator {
@@ -105,10 +106,6 @@ Page {
                 visible: running
             }
 
-            TextSwitch {
-                id: typing
-                text: qsTr("Type it key by key")
-            }
             TextSwitch {
                 id: enter
                 text: qsTr("Press Enter after it")
@@ -124,7 +121,7 @@ Page {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeSmall
                 color: Theme.secondaryHighlightColor
-                text: qsTr("A paste suits most apps; typing suits those that take no paste, and only up to 4 KB. Enter runs a command in a terminal, so the computer takes it only when its user allowed that. A secret leaves no trace in the computer's log or clipboard.")
+                text: qsTr("Enter runs a command in a terminal, so the computer takes it only when its user allowed that. A secret leaves no trace in the computer's log or clipboard.")
             }
 
             Button {

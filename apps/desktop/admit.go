@@ -48,11 +48,10 @@ type appWindow struct {
 	Name    string `json:"name"`
 }
 
-// OpenWindow opens a pairing window for a new device; with admin, on the
-// group's root, the phone that joins becomes an admin (cbb pair -admin).
-// It returns when the window closes, while the dialog asks WindowState for
-// its code.
-func (d *Desk) OpenWindow(admin bool) {
+// OpenWindow opens a pairing window for a new device, which joins as a
+// plain member (D-148). It returns when the window closes, while the
+// dialog asks WindowState for its code.
+func (d *Desk) OpenWindow() {
 	f, err := os.CreateTemp("", "cbb-window-*.json")
 	if err != nil {
 		msg := d.describe(err) // describe takes d.mu
@@ -77,9 +76,6 @@ func (d *Desk) OpenWindow(admin bool) {
 		d.mu.Unlock()
 	}()
 	args := []string{"pair", "-app", path}
-	if admin {
-		args = append(args, "-admin")
-	}
 	details := d.showDetails()
 	d.act(func() (string, error) {
 		err := adminRun(args, "", details)

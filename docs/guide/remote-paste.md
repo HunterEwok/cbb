@@ -81,7 +81,7 @@ or reports the exact reason the target refused it.
 1. Open **CBB**, tap the target computer on **Home**, and tap **Paste on it…**.
 2. Choose what to send:
    - **Text:** Type the text (or leave the text field empty to send your phone's clipboard),
-     optionally select typing key by key, **A secret**, or **Press Enter after it**, and tap
+     optionally select **A secret** or **Press Enter after it**, and tap
      **Paste**.
    - **Images or files:** Tap **Paste a picture or files…** (on iPhone, **Paste a picture…** or
      **Paste files…**) and pick the items.
@@ -95,11 +95,20 @@ shows **Pasted.**
 
 ### Pasting versus typing
 
-- **Paste** works in most desktop apps and supports text (up to 1 MiB), images, and files.
-- **Type** (`-type`) sends keystrokes one by one (text only, up to 4 KiB) for apps that block
-  clipboard paste. Typing works across keyboard layouts on X11, Wayland compositors with a virtual
-  keyboard protocol, Windows, and macOS. On GNOME and KDE through the system remote-control
-  dialog, pasting works while typing is unavailable.
+The computer chooses how the text goes in, so you don't have to:
+
+- It **pastes** first. A paste works in most desktop apps and supports text (up to 1 MiB),
+  images, and files.
+- Where the field didn't take the paste, it **types** the text key by key instead (up to 4 KiB).
+  It can tell on macOS and in standard Windows text boxes; text with line breaks is typed only
+  when you allowed Enter.
+- Into a remote desktop or virtual machine window (Remote Desktop, VNC, Screen Sharing,
+  VirtualBox and similar), it types at once, because a paste would stay on this computer.
+- A secret is pasted, and typed only if the paste fails.
+
+Typing works across keyboard layouts on X11, Wayland compositors with a virtual keyboard
+protocol, Windows, and macOS. On GNOME and KDE through the system remote-control dialog, the
+computer only pastes. From a computer, `cbb paste -type` asks for typing on purpose.
 
 ## When a target refuses a paste
 

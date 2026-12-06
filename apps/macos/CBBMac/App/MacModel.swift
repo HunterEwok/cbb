@@ -647,10 +647,10 @@ final class MacModel: ObservableObject {
     }
 
     /// Opens a pairing window for a new device on the root or an admin
-    /// (D-119). With asAdmin, on the group's root, the phone that joins
-    /// becomes an admin. Returns when the window closes: a device joined,
-    /// it ran out, or the sheet closed it (closeWindow).
-    func openWindow(asAdmin: Bool = false) async {
+    /// (D-119). The device that joins is a plain member; the root makes it
+    /// an admin later (D-148). Returns when the window closes: a device
+    /// joined, it ran out, or the sheet closed it (closeWindow).
+    func openWindow() async {
         guard !pairing else { return }
         pairing = true
         defer {
@@ -659,10 +659,8 @@ final class MacModel: ObservableObject {
             pairing = false
         }
         await act { [self] in
-            var a = Cbb_Api_V1_ProcessOpen.AddDevice()
-            a.admin = asAdmin
             var o = Cbb_Api_V1_ProcessOpen()
-            o.kind = .addDevice(a)
+            o.kind = .addDevice(Cbb_Api_V1_ProcessOpen.AddDevice())
             let opened = try await engine.ask(.processOpen(o), "process.open") { if case let .processOpen(r) = $0 { r } else { nil } }
             processes[.window] = opened.process
             let end = try await follow(opened.process, first: opened.state) { [weak self] st in

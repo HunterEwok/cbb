@@ -69,10 +69,25 @@ pub fn sign_by(body: crate::records::body::Body, by: &dyn ExternalKey) -> Record
     }
 }
 
+/// The key made from name. A key's public point costs a scalar
+/// multiplication, and the simulator asks for the same few names at every
+/// signature, so each thread keeps the keys it made.
 pub fn k(name: &str) -> K {
-    let sk = SigningKey::from_slice(&sha256(name.as_bytes())).unwrap();
-    let key = Key::es256(sk.verifying_key().to_sec1_point(false).as_bytes().to_vec());
-    let hash = key.hash();
+    std::thread_local! {
+        static MADE: core::cell::RefCell<BTreeMap<alloc::string::String, (SigningKey, Key, KeyHash)>> =
+            const { core::cell::RefCell::new(BTreeMap::new()) };
+    }
+    let (sk, key, hash) = MADE.with(|m| {
+        m.borrow_mut()
+            .entry(name.into())
+            .or_insert_with(|| {
+                let sk = SigningKey::from_slice(&sha256(name.as_bytes())).unwrap();
+                let key = Key::es256(sk.verifying_key().to_sec1_point(false).as_bytes().to_vec());
+                let hash = key.hash();
+                (sk, key, hash)
+            })
+            .clone()
+    });
     K { sk, key, hash }
 }
 
@@ -132,10 +147,10 @@ impl G {
         m
     }
 
-    /// The root makes member's device an admin of kind with the admin key
-    /// named admin.
-    pub fn admin(&mut self, member: &str, admin: &str, kind: AdminKind) -> (K, K) {
-        self.admin_with(member, admin, kind.grants())
+    /// The root makes member's device an admin with the admin key named
+    /// admin.
+    pub fn admin(&mut self, member: &str, admin: &str) -> (K, K) {
+        self.admin_with(member, admin, admin_grants())
     }
 
     /// The root makes member's device an admin with these powers and

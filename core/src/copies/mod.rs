@@ -47,7 +47,7 @@ use crate::format::{Rule, sha256, sig};
 use crate::hlc::Timestamp;
 use crate::identity::ExternalKey;
 use crate::keystore::KeyStore;
-use crate::records::body::{RIGHT_READ, RIGHT_SECRETS, RIGHT_SEND, ROLE_LEAF, ROLE_WATCH};
+use crate::records::body::{RIGHT_READ, RIGHT_SECRETS, RIGHT_SEND, ROLE_LEAF};
 use crate::records::eval::{DeviceState, State};
 use crate::records::key::{self as rkey, DeviceId};
 use crate::records::statement::Sealing;
@@ -111,7 +111,7 @@ pub const STATEMENT_MAX_AGE_MS: u64 = 35 * 86_400_000;
 /// The devices a copy of this content is sealed to: each device of the
 /// state that reads (and, for a secret, takes secrets, while the group's
 /// rules allow secrets here), does not skip the content's type, is not a
-/// watch (it reads through its phone) and not a leaf, and has a keys
+/// leaf, and has a keys
 /// statement that counts and, on a sender with a clock (`now_ms`), is not
 /// older than [`STATEMENT_MAX_AGE_MS`] (a statement without a time, from a
 /// device without a clock, has no age); the origin itself is left out. A
@@ -138,7 +138,6 @@ pub fn readers(
             || d.frozen
             || d.rights & RIGHT_READ == 0
             || d.skip & skip_bit != 0
-            || d.role == ROLE_WATCH
             || (leaf && !leaves.contains(&d.id))
             || state.nothing_to.contains(&d.id)
             || (secret && (d.rights & RIGHT_SECRETS == 0 || state.too_old || state.no_secrets_to.contains(&d.id)))

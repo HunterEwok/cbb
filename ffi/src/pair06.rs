@@ -16,22 +16,8 @@ use cbb_core::join::info::Info;
 use cbb_core::join::invitation::Profile;
 use cbb_core::join::session::MemberSession;
 use cbb_core::join::welcome::Welcome;
-use cbb_core::records::body::{
-    CAP_HUB, Kind, RIGHT_HUB, RIGHT_READ, RIGHT_SECRETS, RIGHT_SEND, ROLE_LEAF, ROLE_MEMBER, ROLE_WATCH,
-};
+use cbb_core::records::body::Kind;
 use cbb_core::records::{Key, RecordSet};
-
-/// What a device admitted at home may get, as a computer gives it
-/// (`cbb_member::admitting`): a member or a phone reads, sends and takes
-/// secrets, and a member that can be a hub (`caps`) may be one, which only
-/// the root grants (an admin's record gives the base rights); a watch only
-/// reads, through its phone; a leaf joins at home by its own profile, never
-/// by this one.
-pub(crate) fn home_profile(role: u64, caps: u64) -> Profile {
-    let hub = if role == ROLE_MEMBER && caps & CAP_HUB != 0 { RIGHT_HUB } else { 0 };
-    let rights = if role == ROLE_WATCH { RIGHT_READ } else { RIGHT_READ | RIGHT_SEND | RIGHT_SECRETS | hub };
-    Profile { role, rights, home_only: true, guarded: false }
-}
 
 /// Who `key` signs as in `set`: the current root, or an admin.
 fn signer_of(set: &RecordSet, key: &dyn ExternalKey) -> Signer {
@@ -42,8 +28,9 @@ fn signer_of(set: &RecordSet, key: &dyn ExternalKey) -> Signer {
 /// Writes the joiner's first record into `set` with `key` and gives the
 /// frames of message 67 and its parts. `own` is the admitting device's
 /// member key: an admin's own device must be one that may admit. The
-/// profile bounds what the record gives; at home it is [`home_profile`]
-/// of the role the joiner asks for, and a leaf is refused.
+/// profile bounds what the record gives; at home it is `Profile::home`,
+/// the same for every device (D-148): the core gives a light device no
+/// rights and a hub's right only to a build that serves as one.
 #[allow(clippy::too_many_arguments, reason = "each is one input of the admission")]
 pub(crate) fn admit(
     set: &mut RecordSet,
@@ -55,16 +42,13 @@ pub(crate) fn admit(
     session: &mut MemberSession,
     now_ms: u64,
 ) -> Result<Vec<Vec<u8>>> {
-    if info.role == ROLE_LEAF && profile.role != ROLE_LEAF {
-        return Err(Error::msg("a small device joins by its own invitation, not at home from a phone"));
-    }
     let state = set.state();
     let signer = signer_of(set, key);
     let own_hash = Key::es256(own.to_vec()).hash();
     let own_device = state.device_by_key(&own_hash);
     // A root gives what the profile allows; it makes admins later, from the
     // admin key the joiner's hellos offer.
-    let choice = Choice { rights: profile.rights, admin: None, guarded: false };
+    let choice = Choice { rights: profile.rights, guarded: false };
     let d = decide::joiner_record(&state, signer, own_device, joiner, info, profile, Checked::default(), choice)
         .map_err(|r| match r {
             // The joiner hears `taken`, not a bare refusal.
@@ -90,7 +74,9 @@ mod tests {
     use cbb_core::join::invitation::{Invitation, JoinerAttempts, Network};
     use cbb_core::join::session::{Adb, Joined, JoinerSession};
     use cbb_core::join::welcome::Joining;
-    use cbb_core::records::body::{ROLE_MEMBER, ROLE_PHONE};
+    use cbb_core::records::body::{
+        CAP_HUB, RIGHT_HUB, RIGHT_READ, RIGHT_SECRETS, RIGHT_SEND, ROLE_LEAF, ROLE_MEMBER, ROLE_PHONE,
+    };
     use cbb_member::own::Own;
 
     use super::*;
@@ -150,17 +136,8 @@ mod tests {
         let (mut set, own, mut j, _a, mut m, info, jp) = approved("root", ROLE_MEMBER);
         let root = own.root.clone().unwrap();
         let now = cbb_member::uptime::wall_ms().max(0).unsigned_abs();
-        let frames = admit(
-            &mut set,
-            root.as_ref(),
-            &own.member.public(),
-            &jp,
-            &info,
-            &home_profile(info.role, info.caps),
-            &mut m,
-            now,
-        )
-        .unwrap();
+        let frames =
+            admit(&mut set, root.as_ref(), &own.member.public(), &jp, &info, &Profile::home(), &mut m, now).unwrap();
         let hash = Key::es256(jp.to_vec()).hash();
         let d = set.state().device_by_key(&hash).cloned().expect("the joiner's record");
         assert_eq!(d.rights, RIGHT_READ | RIGHT_SEND | RIGHT_SECRETS);
@@ -181,21 +158,9 @@ mod tests {
         info.caps = CAP_HUB;
         let root = own.root.clone().unwrap();
         let now = cbb_member::uptime::wall_ms().max(0).unsigned_abs();
-        admit(
-            &mut set,
-            root.as_ref(),
-            &own.member.public(),
-            &jp,
-            &info,
-            &home_profile(info.role, info.caps),
-            &mut m,
-            now,
-        )
-        .unwrap();
+        admit(&mut set, root.as_ref(), &own.member.public(), &jp, &info, &Profile::home(), &mut m, now).unwrap();
         let d = set.state().device_by_key(&Key::es256(jp.to_vec()).hash()).cloned().expect("the joiner's record");
         assert_eq!(d.rights, RIGHT_READ | RIGHT_SEND | RIGHT_SECRETS | RIGHT_HUB);
-        // A phone or a watch is never a hub by its caps.
-        assert_eq!(home_profile(ROLE_PHONE, CAP_HUB).rights & RIGHT_HUB, 0);
     }
 
     #[test]
@@ -203,7 +168,7 @@ mod tests {
         let (mut set, own, _j, _a, mut m, info, jp) = approved("removed", ROLE_PHONE);
         let root = own.root.clone().unwrap();
         let now = cbb_member::uptime::wall_ms().max(0).unsigned_abs();
-        let profile = home_profile(info.role, info.caps);
+        let profile = Profile::home();
         admit(&mut set, root.as_ref(), &own.member.public(), &jp, &info, &profile, &mut m, now).unwrap();
         let hash = Key::es256(jp.to_vec()).hash();
         let st = set.state();
@@ -225,39 +190,20 @@ mod tests {
         let before = set.digest();
         let now = cbb_member::uptime::wall_ms().max(0).unsigned_abs();
         // The member key is no admin key: the records refuse it.
-        let e = admit(
-            &mut set,
-            own.member.as_ref(),
-            &own.member.public(),
-            &jp,
-            &info,
-            &home_profile(info.role, info.caps),
-            &mut m,
-            now,
-        )
-        .unwrap_err();
+        let e = admit(&mut set, own.member.as_ref(), &own.member.public(), &jp, &info, &Profile::home(), &mut m, now)
+            .unwrap_err();
         assert!(e.to_string().contains("may not admit"), "{e}");
         assert_eq!(set.digest(), before);
     }
 
     #[test]
-    fn a_small_device_does_not_join_at_home() {
+    fn a_small_device_joins_at_home_with_no_rights() {
         let (mut set, own, _j, _a, mut m, mut info, jp) = approved("leaf", ROLE_MEMBER);
         info.role = ROLE_LEAF;
         let root = own.root.clone().unwrap();
         let now = cbb_member::uptime::wall_ms().max(0).unsigned_abs();
-        assert!(
-            admit(
-                &mut set,
-                root.as_ref(),
-                &own.member.public(),
-                &jp,
-                &info,
-                &home_profile(ROLE_MEMBER, 0),
-                &mut m,
-                now
-            )
-            .is_err()
-        );
+        admit(&mut set, root.as_ref(), &own.member.public(), &jp, &info, &Profile::home(), &mut m, now).unwrap();
+        let d = set.state().device_by_key(&Key::es256(jp.to_vec()).hash()).cloned().expect("the joiner's record");
+        assert_eq!((d.role, d.rights), (ROLE_LEAF, 0), "a light device keeps only its grant (D-148)");
     }
 }

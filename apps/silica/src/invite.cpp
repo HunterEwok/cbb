@@ -156,10 +156,8 @@ QVariantMap Invite::read(const QString &text) const
         return {{QStringLiteral("error"), Errors::shown(failure)}};
     }
     // An invitation carries no expiry: the hub refuses one whose time is over.
-    if (!answer->result.process_read_invite.phone)
-        return {{QStringLiteral("error"), Errors::shown({QCoreApplication::translate("Errors", "This invitation is for another kind of device. Ask for one for this phone."),
-                                                          QStringLiteral("invite: the invitation is not a phone's")})}};
-    return {{QStringLiteral("phone"), true}};
+    // Any device joins by an invitation.
+    return {{QStringLiteral("ok"), true}};
 }
 
 QString Invite::scan(const QVariant &frame) const

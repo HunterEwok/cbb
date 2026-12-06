@@ -65,8 +65,26 @@ protocol GroupController: AnyObject {
     /// Adds the paired watch to the group with the key it made, with the
     /// role watch; only the root phone does. Returns what the watch keeps.
     func addWatch(_ request: WatchState.KeyRequest) async throws -> WatchState.Admission
+    /// Takes the new key of a watch whose admin key the root took back as
+    /// its offer, so that "Make admin" works again (D-144); only the root.
+    func renewWatch(_ request: WatchState.KeyRequest) async throws
     /// The group's ID, hex; nil without a group.
     var groupID: String? { get }
+    /// Whether the watch near this phone may act with the phone's rights:
+    /// it keeps the password of the phone's root or admin key (D-145).
+    var watchActsNear: Bool { get }
+    /// Whether the phone's root or admin key has a password its watch can
+    /// keep; a key made before D-145 has none.
+    var keyHasPassword: Bool { get }
+    /// The password of the phone's root or admin key, after Face ID, for
+    /// its watch to keep (D-145).
+    func passwordForWatch() async throws -> Data
+    /// Notes whether the watch keeps that password.
+    func watchKept(_ keeps: Bool)
+    /// The devices of the group this phone reaches now over a link of its
+    /// own, such as its watch over WatchConnectivity, by their IDs, hex:
+    /// the engine shows them online (host.near, docs/api.md).
+    func near(_ devices: [String])
     /// Opens the engine's process watch_sign for what an admin watch asked
     /// (D-140) and returns its name.
     func watchSign(_ ask: WatchState.Sign) async throws -> String
@@ -160,26 +178,31 @@ protocol GroupController: AnyObject {
     /// Seals the new group's recovery key on a YubiKey instead of the
     /// sheet; plugged tells when the key was found.
     func sealOnCard(pin: String, plugged: @escaping @MainActor () -> Void) async throws
-    /// Whether text is a remote invitation of CBB; throws when it is one
-    /// that cannot be used.
-    func readInvite(_ text: String) throws -> Bool
+    /// Checks that text is a remote invitation of CBB; throws when it is
+    /// none.
+    func readInvite(_ text: String) throws
     /// Drops a change of root the person did not confirm.
     func cancelChangeRoot()
     /// Opens the group's home window: shown gets its QR code and
     /// six digits; returns the name of the device that joined.
-    func openWindow(asAdmin: Bool, shown: @escaping @MainActor (_ qr: String, _ digits: String) -> Void) async throws -> String
+    func openWindow(shown: @escaping @MainActor (_ qr: String, _ digits: String) -> Void) async throws -> String
     /// Joins a group by a window's QR code, or by the six digits
     /// typed from its screen (qr empty).
     func joinByWindow(_ qr: String, digits: String) async throws
 }
 
 extension GroupController {
+    var watchActsNear: Bool { false }
+    var keyHasPassword: Bool { false }
+    func passwordForWatch() async throws -> Data { throw PendingGroup.Failure.notReady }
+    func watchKept(_ keeps: Bool) {}
+    func near(_ devices: [String]) {}
     func newGroup() async throws -> RecoverySheet { throw PendingGroup.Failure.notReady }
     func sheetKept() {}
     func sealOnCard(pin: String, plugged: @escaping @MainActor () -> Void) async throws { throw PendingGroup.Failure.notReady }
-    func readInvite(_ text: String) throws -> Bool { false }
+    func readInvite(_ text: String) throws { throw PendingGroup.Failure.notReady }
     func cancelChangeRoot() {}
-    func openWindow(asAdmin _: Bool, shown _: @escaping @MainActor (_ qr: String, _ digits: String) -> Void) async throws -> String {
+    func openWindow(shown _: @escaping @MainActor (_ qr: String, _ digits: String) -> Void) async throws -> String {
         throw PendingGroup.Failure.notReady
     }
     func joinByWindow(_ qr: String, digits: String) async throws { throw PendingGroup.Failure.notReady }
@@ -208,6 +231,7 @@ extension GroupController {
     func opened(mayRead: Bool) async throws -> AppModel.SyncResult? { nil }
     func copyReceived(_ id: String) async throws -> AppModel.SyncResult? { nil }
     func addWatch(_ request: WatchState.KeyRequest) async throws -> WatchState.Admission { throw LiveGroup.Failure.notRoot }
+    func renewWatch(_ request: WatchState.KeyRequest) async throws { throw LiveGroup.Failure.notRoot }
     var groupID: String? { hasGroup ? "67726f7570" : nil }
     func watchSign(_ ask: WatchState.Sign) async throws -> String { throw LiveGroup.Failure.notAdmin }
     func watchSigned(_ p: String, signature: Data) async throws { throw LiveGroup.Failure.notAdmin }
@@ -274,8 +298,10 @@ final class AppModel: ObservableObject {
         /// The phone that holds the group's root.
         var isRoot = false
         /// A computer this phone, the root, can make an admin: it offers an
-        /// admin key.
+        /// admin key, or it is a watch that makes a new one when asked.
         var canMakeAdmin = false
+        /// It offers the root an admin key now.
+        var offersAdmin = false
         /// Its keys sit in a file, as its hello or else its record says: a
         /// thief with it can copy them.
         var keysInFile = false
@@ -702,8 +728,8 @@ final class AppModel: ObservableObject {
 
     /// Reads a remote invitation the user scanned, opened or pasted, for
     /// the screen that accepts or declines it; false with a message when it
-    /// is none, is another kind of device's, or the phone is in a group
-    /// already. It carries no expiry: the hub refuses one whose time is over.
+    /// is none or the phone is in a group already. Any device joins by an
+    /// invitation. It carries no expiry: the hub refuses one whose time is over.
     func readInvitation(_ text: String) -> Bool {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard phase == .start else {
@@ -711,10 +737,7 @@ final class AppModel: ObservableObject {
             return false
         }
         do {
-            guard try group.readInvite(text) else {
-                message = String(localized: "This invitation is for another kind of device. Ask for one for this phone.", bundle: .app)
-                return false
-            }
+            try group.readInvite(text)
             message = nil
             pendingInvite = PendingInvite(text: text)
             return true
@@ -784,7 +807,7 @@ final class AppModel: ObservableObject {
     /// A group made here takes the phone Home only once the window ends:
     /// Start shows this window, and leaving Start while it is open would
     /// close it the moment it opened.
-    func addByWindow(asAdmin: Bool = false) async -> Bool {
+    func addByWindow() async -> Bool {
         message = nil
         var made = false
         defer {
@@ -800,7 +823,7 @@ final class AppModel: ObservableObject {
                 await refresh()
                 isAdmin = group.isAdmin
             }
-            let name = try await group.openWindow(asAdmin: asAdmin && group.isRoot) { [weak self] qr, digits in
+            let name = try await group.openWindow { [weak self] qr, digits in
                 self?.windowQr = qr
                 self?.windowDigits = digits
             }
@@ -1531,6 +1554,23 @@ final class AppModel: ObservableObject {
         devices = group.devices
     }
 
+    /// Lets the paired watch approve this phone's actions, or stops it
+    /// (Settings, Apple Watch, "Approve with Apple Watch"; D-145): the watch
+    /// keeps the password of this phone's root or admin key, handed after
+    /// Face ID, or forgets it.
+    func watchApproves(_ on: Bool) async {
+        do {
+            try await WatchLink.shared.handPassword(on, self)
+            message = on ? String(localized: "Your Apple Watch approves this iPhone's actions now.", bundle: .app) : nil
+        } catch WatchLink.Failure.notReachable {
+            message = on ? String(localized: "Open CBB on the watch, then try again.", bundle: .app)
+                : String(localized: "This iPhone no longer takes the watch's approvals. Open CBB on the watch so that it forgets the password.", bundle: .app)
+        } catch {
+            message = Self.describe(error)
+        }
+        devices = group.devices
+    }
+
     /// Whether a YubiKey is plugged into the USB-C port now (CryptoTokenKit).
     func yubiKeyPlugged() async -> Bool { await YubiKeyUsb.pluggedSlot() != nil }
 
@@ -1594,8 +1634,19 @@ final class AppModel: ObservableObject {
     /// Makes a computer an admin.
     func makeAdmin(_ id: String) async {
         do {
+            // A watch whose admin key the root took back makes a new one
+            // first, which the root keeps as its offer (D-144).
+            if let d = group.devices.first(where: { $0.id == id }), d.role == "watch", !d.offersAdmin {
+                let request = try await WatchLink.shared.keyRequest(renew: id)
+                try await group.renewWatch(request)
+                try await WatchLink.shared.admit(WatchState.Admission(device: id, group: group.groupID ?? ""))
+            }
             try await group.makeAdmin(id)
             message = String(localized: "It is an admin now: it adds and removes devices with cbb pair and cbb remove.", bundle: .app)
+        } catch WatchLink.Failure.notReachable {
+            message = String(localized: "Open CBB on the watch, then try again.", bundle: .app)
+        } catch WatchLink.Failure.notProtected {
+            message = String(localized: "The watch needs a passcode and wrist detection, and must be on your wrist. Turn them on in the Watch app on this iPhone.", bundle: .app)
         } catch {
             message = Self.describe(error)
         }

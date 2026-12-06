@@ -19,7 +19,7 @@ use core::cell::RefCell;
 use super::body::{
     self, Body, Device, Head, Kind, List, MAX_RECOVERY, POWER_ADMIT, POWER_FREEZE, POWER_HUB, POWER_MANAGE,
     POWER_REMOVE, POWER_REMOVE_ADMINS, POWER_THAW, RIGHT_HUB, RIGHT_READ, RIGHT_SECRETS, RIGHT_SEND, ROLE_LEAF,
-    ROLE_WATCH, Removal, Seen, Settings,
+    Removal, Seen, Settings,
 };
 use super::key::{DeviceId, GroupId, Key, KeyHash, RecordId, Recovery};
 use super::{MAX_ADMIN_RECORDS, MAX_DEVICES, MAX_NEWER, MAX_ROOT_RECORDS, MAX_SEQ, RULES_VERSION, Record};
@@ -310,13 +310,14 @@ impl State {
         self.devices.binary_search_by(|d| d.id.cmp(id)).ok().and_then(|i| self.devices.get(i))
     }
 
-    /// Whether the device may be a hub: a computer, router or board of the
-    /// group (a member, never a phone, a watch or a leaf), not frozen, that
+    /// Whether the device may be a hub: a device that declares it can be
+    /// one (CAP_HUB: a computer, a router or a board; never a phone, a
+    /// watch or a light device, which do not declare it), not frozen, that
     /// holds an admin key, that is the root's own device, or that the
     /// root's hubs record names.
     pub fn may_be_hub(&self, id: &DeviceId) -> bool {
         self.device(id).is_some_and(|d| {
-            d.role == super::body::ROLE_MEMBER
+            d.caps & super::body::CAP_HUB != 0
                 && !d.frozen
                 && (d.admin.is_some() || self.root_device == Some(d.id) || self.hubs.contains(id))
         })
@@ -326,8 +327,8 @@ impl State {
     /// they serve (docs/protocol.md, section 11, "Several hubs"): those of
     /// the root's hubs record first, in its order, then the root's own
     /// device and the other computers with an admin key, the root's own
-    /// device first, then by device ID. Frozen devices, phones, watches and
-    /// leaves are left out. Every member and the apps derive the same order
+    /// device first, then by device ID. Frozen devices and devices that do
+    /// not declare CAP_HUB are left out. Every member and the apps derive the same order
     /// from the records alone.
     pub fn hub_order(&self) -> Vec<DeviceId> {
         let mut out: Vec<DeviceId> = Vec::new();
@@ -617,7 +618,7 @@ pub(crate) fn order_key(b: &Body, id: &RecordId) -> (u64, KeyHash, RecordId) {
 /// The record as the keeping sees it (`keep`).
 /// The units r takes in the rooms (a test's small rooms may say).
 fn units_of(r: &Record) -> u64 {
-    #[cfg(test)]
+    #[cfg(any(test, feature = "sim"))]
     if let Some(u) = super::keep::small::units_of(&r.id()) {
         return u;
     }
@@ -2534,8 +2535,8 @@ impl<'e, 'a> Epoch<'e, 'a> {
 
     /// Reports whether device record i keeps within what admin a may sign
     /// for any device: base rights, no admin key, nothing a
-    /// root alone gives. An admin may admit an ordinary leaf, never a
-    /// watch or a guarded leaf (owner, 11.11).
+    /// root alone gives. An admin may admit any device, an ordinary leaf
+    /// included, never a guarded leaf (owner, 11.11; D-148).
     fn admin_device_ok(&self, a: &KeyHash, d: &Device) -> bool {
         d.rights & !self.base_rights(a) == 0
             && d.admin.is_none()
@@ -2543,7 +2544,6 @@ impl<'e, 'a> Epoch<'e, 'a> {
             && d.commands == 0
             && !d.holds_root
             && d.replaces.is_none()
-            && d.role != ROLE_WATCH
             && !d.guarded
     }
 
@@ -2676,10 +2676,10 @@ impl<'e, 'a> Epoch<'e, 'a> {
                     self.has(a, POWER_REMOVE)
                 }
             }),
-            Kind::Freeze(rm) => {
-                self.has(a, POWER_FREEZE)
-                    && rm.keys.iter().all(|k| self.admins.contains_key(k) && !self.has(k, POWER_REMOVE_ADMINS))
-            }
+            // An admin freezes another admin key, whatever its powers: the
+            // gentle, undoable form of a removal, which every admin with the
+            // one set may write too (D-148).
+            Kind::Freeze(rm) => self.has(a, POWER_FREEZE) && rm.keys.iter().all(|k| self.admins.contains_key(k)),
             Kind::Thaw { .. } => self.has(a, POWER_THAW) && self.has(a, POWER_REMOVE_ADMINS),
             Kind::Hubs { .. } => self.has(a, POWER_HUB),
             // Any admin sets how long incoming copies stay live.

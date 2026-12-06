@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use cbb_core::join::invitation::JoinerAttempts;
 use cbb_core::join::welcome::Joining;
-use cbb_core::records::body::{self, ROLE_PHONE};
+use cbb_core::records::body::{self, ROLE_MEMBER, ROLE_PHONE};
 use cbb_core::records::{RecordSet, Recovery, key::ALG_SLH_DSA, pq};
 use p256::ecdsa::SigningKey;
 use p256::pkcs8::EncodePrivateKey as _;

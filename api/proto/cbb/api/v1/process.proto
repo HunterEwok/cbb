@@ -26,16 +26,16 @@ message ProcessOpen {
   }
 
   // Add a device at home (the main device; with core 0.6 also an admin).
+  // The device joins as a plain member; the root makes it an admin later.
   message AddDevice {
+    reserved 3;
+    reserved "admin";
     // 0 for the default (5 minutes); at most an hour.
     uint32 expires_s = 1;
     // This device's home addresses without a port, best first, which the
     // QR code names with the member port's: a phone's app knows them, and
     // opens the port first (host.listen).
     repeated string addrs = 2;
-    // Core 0.6, the main device: the phone that joins becomes an admin with
-    // the admin key it offers.
-    bool admin = 3;
   }
 
   // Join a group from this device.
@@ -52,11 +52,12 @@ message ProcessOpen {
 
   // Invite a device from afar through a hub.
   message Invite {
+    reserved 3;
+    reserved "phone";
     // 0 for the default (an hour); at most a day.
     uint32 expires_s = 1;
     // Empty for any connected hub.
     bytes hub = 2;
-    bool phone = 3;
   }
 
   // Answer a join request on the main device (core cpb).
@@ -109,9 +110,10 @@ message ProcessReadInvite {
   string invite = 1 [(cbb.api.v1.secret) = true];
 }
 
+// An invitation names no kind of device: any device joins by it (D-148).
 message ProcessReadInviteResult {
-  // The invitation is for a phone; one for a computer is taken there.
-  bool phone = 1;
+  reserved 1;
+  reserved "phone";
 }
 
 // process.answer: the person's answer to the current state.

@@ -346,7 +346,7 @@ impl Live {
         } else if set.admin_key_taken_back(st, &hash) || st.revoked.contains(&hash) {
             news(OwnNews::AdminTakenBack);
             None
-        } else if d.role == cbb_core::records::body::ROLE_PHONE || d.caps & cbb_core::records::body::CAP_ADMIN != 0 {
+        } else if d.role != cbb_core::records::body::ROLE_LEAF {
             Some(admin)
         } else {
             None

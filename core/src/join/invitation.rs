@@ -10,9 +10,12 @@
 //!   A home window ([`Invitation::home`]) has six digits instead of a long
 //!   secret: its QR code carries them with its ID, and they stay for
 //!   typing by hand.
-//! - **The profile** (A-42) says what the device may be: its role, its
-//!   rights, whether it may be a hub, and whether it may join only from
-//!   home. The device cannot ask for more.
+//! - **The profile** (A-42) says what the device may get: its rights,
+//!   whether it may be a hub, whether it may join only from home, and
+//!   whether it is a guarded light device. It names no kind of device: a
+//!   leaked invitation is as dangerous whatever joins with it, so every
+//!   device joins as a plain member and a root or an admin raises its
+//!   rights later (D-148). The device cannot ask for more.
 //! - **One-time values only** (A-46): an ID, a secret, a guest key. Nothing
 //!   that stays the group's after the invitation is used.
 //! - **The admitter checks the expiry** (A-47): a board has no clock; it
@@ -55,6 +58,7 @@ pub const RULE_SHAPE: Rule = Rule::field("invite/shape");
 pub const RULE_PATH: Rule = Rule::field("invite/path");
 pub const RULE_PROFILE: Rule = Rule::field("invite/profile");
 pub const RULE_OBFUSCATION: Rule = Rule::field("invite/obfuscation");
+pub const RULE_VLESS: Rule = Rule::field("invite/vless");
 
 /// How a path reaches the group.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -83,6 +87,64 @@ pub struct Path {
     /// invitation that is not one-time; in 0.6 they change only by hand).
     /// Only on a guest or bypass path.
     pub obfuscation: Option<crate::msg::Obfuscation>,
+    /// A bypass path's way through the hub's forwarder over VLESS (D-146):
+    /// the way a guest with no other way to the internet takes, as an Apple
+    /// Watch, on the path's one endpoint, the forwarder's, with the hub's
+    /// key and the guest's keys as on a guest path. Only on a bypass path.
+    pub vless: Option<VlessWay>,
+}
+
+/// The way through a hub's forwarder over VLESS, as a hub's offer gives it
+/// (`offer/vless`): the group's user ID at the forwarder, and the port, the
+/// site and the path of the forwarder's web, which default to the
+/// endpoint's.
+#[derive(Clone, PartialEq, Eq)]
+pub struct VlessWay {
+    pub id: [u8; 16],
+    pub port: Option<u16>,
+    pub host: Option<String>,
+    pub path: Option<String>,
+}
+
+impl core::fmt::Debug for VlessWay {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("VlessWay")
+            .field("id", &crate::secret::Redacted(self.id.len()))
+            .field("port", &self.port)
+            .field("host", &self.host)
+            .field("path", &self.path)
+            .finish()
+    }
+}
+
+impl VlessWay {
+    /// Reads `offer/vless`'s map, which the table checked.
+    pub fn read(v: &Value<'_>) -> Result<VlessWay, Rule> {
+        let id: [u8; 16] = v.get(1).and_then(Value::as_bytes).and_then(|b| b.try_into().ok()).ok_or(RULE_VLESS)?;
+        let port = match v.get(2) {
+            None => None,
+            Some(p) => Some(p.as_uint().and_then(|p| u16::try_from(p).ok()).filter(|&p| p != 0).ok_or(RULE_VLESS)?),
+        };
+        let text = |k: u16| -> Result<Option<String>, Rule> {
+            v.get(k).map(|t| t.as_text().map(ToString::to_string).ok_or(RULE_VLESS)).transpose()
+        };
+        Ok(VlessWay { id, port, host: text(3)?, path: text(4)? })
+    }
+
+    /// The map, as `offer/vless`.
+    pub fn value(&self) -> Value<'_> {
+        let mut m = alloc::vec![(1u16, Value::Bytes(&self.id))];
+        if let Some(p) = self.port {
+            m.push((2, Value::Uint(u64::from(p))));
+        }
+        if let Some(h) = &self.host {
+            m.push((3, Value::Text(h)));
+        }
+        if let Some(p) = &self.path {
+            m.push((4, Value::Text(p)));
+        }
+        Value::Map(m)
+    }
 }
 
 impl core::fmt::Debug for Path {
@@ -94,46 +156,37 @@ impl core::fmt::Debug for Path {
             .field("hub_key", &self.hub_key)
             .field("guest", &self.guest.as_ref().map(|(k, p)| (Redacted(k.len()), Redacted(p.len()))))
             .field("obfuscation", &self.obfuscation)
+            .field("vless", &self.vless)
             .finish()
     }
 }
 
-/// What the invited device may be (A-42).
+/// What the invited device may get (A-42). Whatever kind of device joins,
+/// it joins as a plain member; a light device (leaf) gets no rights at all
+/// and keeps only its grant.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Profile {
-    /// 1 member, 2 phone, 3 watch, 4 leaf.
-    pub role: u64,
     /// The most rights it gets: read, send, hub, secrets.
     pub rights: u64,
     /// It may join only from the home network.
     pub home_only: bool,
-    /// A guarded leaf: only the root admits it.
+    /// For a guarded light device only: only the root admits it, and
+    /// nothing but a light device joins with it.
     pub guarded: bool,
 }
 
-/// A profile's role that admits any role but a leaf's: a home window's,
-/// where the device says what it is and the admitter gives the rights of
-/// that role. It is never encoded: a home window is not written as an
-/// invitation's text.
-pub const ROLE_ANY: u64 = 0;
-
 impl Profile {
     /// The profile of a small device without a screen (a kettle, a lamp):
-    /// a leaf that reads and sends nothing by default, home only.
+    /// no rights by default, home only.
     pub fn small_device() -> Profile {
-        Profile { role: ROLE_LEAF, rights: 0, home_only: true, guarded: false }
+        Profile { rights: 0, home_only: true, guarded: false }
     }
 
-    /// A home window's profile: a computer, a phone or a watch that joins
-    /// from the home network, with at most the rights a pairing at home
-    /// gives (read, send, secrets, and hub for a member with the cap).
+    /// A home window's profile: a device that joins from the home network,
+    /// with at most the rights a pairing at home gives (read, send,
+    /// secrets, and hub for a device that declares the cap).
     pub fn home() -> Profile {
-        Profile {
-            role: ROLE_ANY,
-            rights: RIGHT_READ | RIGHT_SEND | RIGHT_SECRETS | RIGHT_HUB,
-            home_only: true,
-            guarded: false,
-        }
+        Profile { rights: RIGHT_READ | RIGHT_SEND | RIGHT_SECRETS | RIGHT_HUB, home_only: true, guarded: false }
     }
 }
 
@@ -220,7 +273,14 @@ impl Invitation {
             return None;
         }
         let secret = home_secret(digits)?;
-        let home = Path { kind: PathKind::Home, endpoints: Vec::new(), hub_key: None, guest: None, obfuscation: None };
+        let home = Path {
+            kind: PathKind::Home,
+            endpoints: Vec::new(),
+            hub_key: None,
+            guest: None,
+            obfuscation: None,
+            vless: None,
+        };
         Some(Invitation { id, secret, paths: alloc::vec![home], profile: Profile::home() })
     }
 
@@ -244,11 +304,14 @@ impl Invitation {
                 if let Some(o) = p.obfuscation.as_ref().and_then(crate::msg::Obfuscation::value) {
                     m.push((6, o));
                 }
+                if let Some(w) = &p.vless {
+                    m.push((7, w.value()));
+                }
                 Value::Map(m)
             })
             .collect();
         let pr = self.profile;
-        let mut prof = alloc::vec![(1u16, Value::Uint(pr.role))];
+        let mut prof = Vec::new();
         if pr.rights != 0 {
             prof.push((2, Value::Uint(pr.rights)));
         }
@@ -365,13 +428,24 @@ impl Invitation {
                 Some(o) if crate::msg::later::unusable(o) => continue,
                 Some(o) => Some(crate::msg::Obfuscation::read(o, "invite/obfuscation")?),
             };
-            paths.push(Path { kind, endpoints, hub_key, guest, obfuscation });
+            let vless = match p.get(7) {
+                None => None,
+                Some(_) if kind != PathKind::Bypass || endpoints.len() != 1 || hub_key.is_none() || guest.is_none() => {
+                    return Err(RULE_VLESS);
+                }
+                // A way of a later version: this path is unusable.
+                Some(w) if crate::msg::later::unusable(w) => continue,
+                Some(w) => Some(VlessWay::read(w)?),
+            };
+            paths.push(Path { kind, endpoints, hub_key, guest, obfuscation, vless });
         }
         if paths.is_empty() {
             return Err(RULE_PATH);
         }
         let pv = v.get(4).ok_or(RULE_PROFILE)?;
-        let role = pv.get(1).and_then(Value::as_uint).filter(|r| (1..=4).contains(r)).ok_or(RULE_PROFILE)?;
+        if pv.as_map().is_none() {
+            return Err(RULE_PROFILE);
+        }
         let flag = |k: u16| -> Result<bool, Rule> {
             match pv.get(k) {
                 None => Ok(false),
@@ -386,10 +460,7 @@ impl Invitation {
                 .filter(|r| r & !(RIGHT_READ | RIGHT_SEND | RIGHT_HUB | RIGHT_SECRETS) == 0)
                 .ok_or(RULE_PROFILE)?,
         };
-        let profile = Profile { role, rights, home_only: flag(3)?, guarded: flag(4)? };
-        if profile.guarded && role != ROLE_LEAF {
-            return Err(RULE_PROFILE);
-        }
+        let profile = Profile { rights, home_only: flag(3)?, guarded: flag(4)? };
         if profile.home_only && paths.iter().any(|p| p.kind != PathKind::Home) {
             return Err(RULE_PROFILE);
         }
@@ -470,12 +541,12 @@ impl Open {
         self.allowed_key.map(|k| &k == joiner)
     }
 
-    /// The joiner asks for more than the profile allows: a role of its
-    /// own, or the hub's capability without hub rights.
+    /// The joiner asks for more than the profile allows: the hub's
+    /// capability without hub rights, or anything but a light device on a
+    /// guarded light device's invitation.
     pub fn asks_more(&self, info: &Info) -> bool {
         let p = self.invitation.profile;
-        let role = if p.role == ROLE_ANY { info.role == ROLE_LEAF } else { info.role != p.role };
-        role || (info.caps & CAP_HUB != 0 && p.rights & RIGHT_HUB == 0)
+        (p.guarded && info.role != ROLE_LEAF) || (info.caps & CAP_HUB != 0 && p.rights & RIGHT_HUB == 0)
     }
 }
 

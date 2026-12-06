@@ -110,6 +110,23 @@ public nonisolated struct Cbb_Api_V1_HostResume: Sendable {
   public init() {}
 }
 
+/// host.near: the devices this app reaches now over a link of its own that
+/// wakes their app, beside the group's connections (on Apple's devices
+/// WatchConnectivity between an iPhone and its watch); each call replaces
+/// the last list. devices.list shows them online and near ("Online" in
+/// docs/api.md).
+public nonisolated struct Cbb_Api_V1_HostNear: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var devices: [Data] = []
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 /// host.wait: wait until a device connects (background refresh).
 public nonisolated struct Cbb_Api_V1_HostWait: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
@@ -1426,6 +1443,36 @@ nonisolated extension Cbb_Api_V1_HostResume: SwiftProtobuf.Message, SwiftProtobu
   }
 
   public static func ==(lhs: Cbb_Api_V1_HostResume, rhs: Cbb_Api_V1_HostResume) -> Bool {
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_HostNear: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".HostNear"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}devices\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeRepeatedBytesField(value: &self.devices) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.devices.isEmpty {
+      try visitor.visitRepeatedBytesField(value: self.devices, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_HostNear, rhs: Cbb_Api_V1_HostNear) -> Bool {
+    if lhs.devices != rhs.devices {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

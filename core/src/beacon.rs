@@ -207,14 +207,14 @@ pub fn checkpoint_ms(state: &State, set: &crate::records::set::RecordSet) -> u64
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::records::body::{AdminKind, RIGHT_READ, ROLE_MEMBER};
+    use crate::records::body::{RIGHT_READ, ROLE_MEMBER};
     use crate::testkit::{G, T0, k};
 
     #[test]
     fn an_admin_device_says_which_set_it_saw_and_when() {
         let mut g = G::new();
         g.device("laptop", ROLE_MEMBER, RIGHT_READ, |_| {});
-        g.admin("phone", "phone admin", AdminKind::Phone);
+        g.admin("phone", "phone admin");
         let state = g.state();
         let digest = g.set.digest();
         let count = g.set.len() as u64;
@@ -232,7 +232,7 @@ mod tests {
         assert_eq!(check(&other, &state), Err(RULE_GROUP));
         // A frozen admin is no witness.
         let mut g2 = G::new();
-        g2.admin("phone", "phone admin", AdminKind::Phone);
+        g2.admin("phone", "phone admin");
         g2.freeze(&[k("phone").hash]);
         let b = sign(&k("phone"), &g2.gid, 1, T0, &digest, count).unwrap();
         assert_eq!(check(&b, &g2.state()), Err(RULE_SIGNER));
@@ -293,7 +293,7 @@ mod tests {
         assert_eq!(bs.freshness(&[3; 32], 12, Some(T0), 0), Freshness { current_at_ms: None, behind: false });
         // A signer no longer a witness is forgotten.
         let mut g = G::new();
-        g.admin("phone", "phone admin", AdminKind::Phone);
+        g.admin("phone", "phone admin");
         bs.retain(&g.state());
         assert_eq!(bs.0.len(), 1);
     }

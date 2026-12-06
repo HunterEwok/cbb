@@ -60,11 +60,13 @@ final class PasteTarget {
             let activity = ProcessInfo.processInfo.beginActivity(options: .userInitiated, reason: "remote paste")
             defer { ProcessInfo.processInfo.endActivity(activity) }
             let method = m.method ?? "paste"
+            let consent = Injector.consent()
             let failure = Injector.consented(enter: m.enter == true, typed: m.kind != "media" && method == "type", text: text,
-                                             consent: Injector.consent())
+                                             consent: consent)
                 ?? (m.kind == "media"
                     ? pasteCopy(text, enter: m.enter == true)
-                    : Injector.inject(text, method: method, enter: m.enter == true, secret: m.kind == "secret"))
+                    : Injector.inject(text, method: method, enter: m.enter == true, secret: m.kind == "secret",
+                                      enterAllowed: consent?.enter == true))
             if let failure {
                 done.error = failure.reason
                 done.refused = failure.refused ? true : nil
@@ -376,16 +378,94 @@ enum Injector {
         return nil
     }
 
-    /// Puts text in; nil when it did.
-    static func inject(_ text: String, method: String, enter: Bool, secret: Bool) -> Failure? {
+    /// The most a paste that did not go in is typed out instead
+    /// (internal/connector.MaxTypedFallback).
+    static let typedFallback = 4 << 10
+    /// How long the focused field has to show a paste before it counts as
+    /// one that took none (internal/connector.FieldWait).
+    static let fieldWait: TimeInterval = 0.7
+
+    /// Apps whose window shows another computer's screen or a virtual
+    /// machine: a paste reaches only that app's own clipboard, typed keys
+    /// reach the field (internal/connector.RemoteApp).
+    static let remoteApps: Set<String> = [
+        "com.apple.ScreenSharing", "com.microsoft.rdc.macos", "com.microsoft.rdc.osx.beta",
+        "com.teamviewer.TeamViewer", "com.philandro.anydesk", "com.carriez.rustdesk", "com.realvnc.vncviewer",
+        "tv.parsec.www", "com.parallels.desktop.console", "com.vmware.fusion", "org.virtualbox.app.VirtualBoxVM",
+        "com.utmapp.UTM",
+    ]
+
+    /// Whether the app with the focus is one of remoteApps.
+    static func remoteFront() -> Bool {
+        onMain { NSWorkspace.shared.frontmostApplication?.bundleIdentifier }.map(remoteApps.contains) ?? false
+    }
+
+    /// The text of the field with the focus, through Accessibility; nil
+    /// where no field has it or its app does not tell, and for a password
+    /// field, whose text is never read.
+    static func focusedField() -> String? {
+        let system = AXUIElementCreateSystemWide()
+        AXUIElementSetMessagingTimeout(system, 0.2)
+        var focused: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(system, kAXFocusedUIElementAttribute as CFString, &focused) == .success,
+              let focused, CFGetTypeID(focused) == AXUIElementGetTypeID() else { return nil }
+        let field = focused as! AXUIElement // the type ID was checked
+        var subrole: CFTypeRef?
+        if AXUIElementCopyAttributeValue(field, kAXSubroleAttribute as CFString, &subrole) == .success,
+           subrole as? String == kAXSecureTextFieldSubrole as String {
+            return nil
+        }
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(field, kAXValueAttribute as CFString, &value) == .success else { return nil }
+        return value as? String
+    }
+
+    /// Whether the focused field shows something other than before within
+    /// fieldWait, or can no longer be read, which counts as a paste that
+    /// went in.
+    static func fieldChanged(from before: String) -> Bool {
+        let until = Date().addingTimeInterval(fieldWait)
+        while true {
+            guard let now = focusedField(), now == before else { return true }
+            if Date() > until { return false }
+            Thread.sleep(forTimeInterval: 0.05)
+        }
+    }
+
+    /// Puts text in, as the Mac itself chooses (docs/design.md, "Remote
+    /// paste"); nil when it did. Method "type" types it; "paste" types it
+    /// at once into a remote screen or a virtual machine, else pastes it,
+    /// then reads the focused field and types the text, up to
+    /// typedFallback, into a field that did not change. A secret, and a
+    /// password field, are never read: they are pasted, and typed only when
+    /// the paste fails. Typed lines press Return, so they are typed only
+    /// where the user allowed Enter. Return after the text, when asked.
+    static func inject(_ text: String, method: String, enter: Bool, secret: Bool, enterAllowed: Bool) -> Failure? {
         guard method == "paste" || method == "type" else { return Failure(reason: "this Mac pastes or types, not \(method)") }
         if let why = blocked() { return why }
-        var strokes = method == "paste" ? [Stroke.paste] : strokes(for: text)
-        if enter { strokes.append(.key(CGKeyCode(kVK_Return))) }
-        if method == "paste" {
-            return paste(text, secret: secret) { press(strokes) }
+        let lines = text.contains(where: { $0 == "\n" || $0 == "\r" || $0 == "\r\n" }) && !enterAllowed
+        let typable = text.utf8.count <= typedFallback && !lines
+        let failure: Failure?
+        if method == "type" || (typable && remoteFront()) {
+            failure = press(strokes(for: text))
+        } else {
+            let before = secret ? nil : focusedField()
+            if let pasted = paste(text, secret: secret, press: { press([.paste]) }) {
+                failure = secret && typable && !pasted.refused ? press(strokes(for: text)) : pasted
+            } else if let before, !fieldChanged(from: before) {
+                if lines {
+                    failure = Failure(reason: "the field with the focus did not take the paste, and typing these lines would press Return, which this Mac's user did not allow", why: "enter_off")
+                } else if !typable {
+                    failure = Failure(reason: "the field with the focus did not take the paste, and the text is too long to type key by key (at most 4 KB)")
+                } else {
+                    failure = press(strokes(for: text))
+                }
+            } else {
+                failure = nil
+            }
         }
-        return press(strokes)
+        if failure == nil && enter { return press([.key(CGKeyCode(kVK_Return))]) }
+        return failure
     }
 
     /// One key event: a key, Cmd+V, or up to unitsPerEvent UTF-16 units.

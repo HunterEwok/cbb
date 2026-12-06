@@ -12,8 +12,12 @@ default-members = ["member"]
 resolver = "3"
 
 # GotaTun's AEAD on RustCrypto instead of ring's C and assembly (ring-shim/src/lib.rs).
+# GotaTun 0.10.3 with two changes that let it build for watchOS (CLOCK_MONOTONIC there,
+# constant_time_eq 0.6.2 for arm64_32), from a branch of a fork pinned to its commit, until
+# a GotaTun release carries them (the clock is mullvad/gotatun#243).
 [patch.crates-io]
 ring = { path = "ring-shim" }
+gotatun = { git = "https://github.com/HunterEwok/gotatun", rev = "e7e8a3e1ec12301d6fefab86ace18dc33ff96d3b" }
 
 [profile.release]
 # Small devices: a small binary matters more than the last bit of speed.

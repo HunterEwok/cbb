@@ -11,8 +11,9 @@
 #   bind.sh android OUT   OUT/jniLibs/<abi>/libcbb_ffi.so, for the Android app (needs
 #                         ANDROID_NDK_HOME and cargo-ndk)
 #   bind.sh watch OUT     OUT/watchos/libcbb_ffi.a and OUT/watchsimulator/libcbb_ffi.a,
-#                         the core alone for the Apple Watch app, which reads what it
-#                         signs through cbb_call (needs Xcode; watchOS is a tier 3
+#                         for the Apple Watch app, which reads what it signs through
+#                         cbb_call and runs the member with its tunnel on its own
+#                         network (D-146) (needs Xcode; watchOS is a tier 3
 #                         target of Rust, built from source with a pinned nightly,
 #                         CBB_WATCH_TOOLCHAIN to choose another)
 #   bind.sh watch-sim OUT only OUT/watchsimulator/libcbb_ffi.a, for the arm64
@@ -30,8 +31,9 @@
 # tests build the host's shared library themselves (apps/android/kit). Every
 # library carries the member (the feature member, docs/core-api.md, "The
 # member"), which the phones' apps sync through, and the tunnel (the feature
-# tunnel), which takes them to the hub away from home; only the watch's has
-# neither: it signs on the wrist and syncs through its iPhone.
+# tunnel), which takes them to the hub away from home; the watch's too, whose
+# member goes through the app's URLSession (cbb_member_set_web) on the watch's
+# own network and otherwise syncs through its iPhone.
 set -eu
 if [ $# -ne 2 ]; then
 	echo "usage: bind.sh ios|ios-sim|watch|watch-sim|android|host|aurora|harmony OUT" >&2
@@ -96,8 +98,8 @@ watch | watch-sim)
 		targets="arm64_32-apple-watchos aarch64-apple-watchos aarch64-apple-watchos-sim"
 	fi
 	for t in $targets; do
-		WATCHOS_DEPLOYMENT_TARGET=10.0 cargo "+$tc" build --locked -p cbb-ffi --release --target "$t" \
-			-Z build-std=std,panic_unwind
+		WATCHOS_DEPLOYMENT_TARGET=10.0 cargo "+$tc" build --locked -p cbb-ffi --features member,tunnel --release \
+			--target "$t" -Z build-std=std,panic_unwind
 	done
 	if [ "$target" = watch-sim ]; then
 		mkdir -p "$out/watchsimulator"

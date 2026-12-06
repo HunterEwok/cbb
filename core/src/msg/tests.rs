@@ -520,19 +520,16 @@ mod reading {
             (&tables::REQUEST, 4),
             (&tables::INFO, 4),
             (&tables::PATH, 1),
-            (&tables::PROFILE, 1),
         ] {
             let f = table.fields.iter().find(|f| f.n == n).unwrap();
             let Ty::Uint { max, .. } = f.ty else { panic!("{} {n} is no number", table.name()) };
             assert!(f.needed, "{} {n}", table.name());
-            if let Some(val) =
-                (!core::ptr::eq(table, &tables::PATH) && !core::ptr::eq(table, &tables::PROFILE)).then(|| sample(table))
-            {
+            if let Some(val) = (!core::ptr::eq(table, &tables::PATH)).then(|| sample(table)) {
                 assert!(read_map(table, &val).is_ok(), "{}", table.name());
                 assert_eq!(read_map(table, &set(&val, n, max + 1)), Err(Rule::field(f.rule)), "{} {n}", table.name());
             }
         }
-        // The kinds: a role, a path, a profile's role, a network.
+        // The kinds: a role, a path, a network.
         let role = crate::join::info::Info::decode(&m(vec![(1, Value::Text("tv")), (4, Value::Uint(5))]).encode());
         assert!(role.is_err());
         let inv = v["invitations"]["take"].as_array().unwrap()[0]["invitation"].clone();
@@ -546,13 +543,22 @@ mod reading {
             .map(|(k, x)| (*k, if *k == 3 { Value::Array(vec![set(&paths[0], 1, 4)]) } else { x.clone() }))
             .collect());
         assert!(crate::join::invitation::Invitation::decode(&bad_path.encode()).is_err());
-        let bad_role = m(inv
-            .as_map()
-            .unwrap()
-            .iter()
-            .map(|(k, x)| (*k, if *k == 4 { set(x, 1, 5) } else { x.clone() }))
-            .collect());
-        assert!(crate::join::invitation::Invitation::decode(&bad_role.encode()).is_err());
+        // A profile names no kind of device (D-148): the kind an older
+        // invitation wrote, any number, is read past.
+        for kind in [1, 2, 4, 5] {
+            let old = m(inv
+                .as_map()
+                .unwrap()
+                .iter()
+                .map(|(k, x)| {
+                    let mut p = x.as_map().map(<[_]>::to_vec).unwrap_or_default();
+                    p.push((1, Value::Uint(kind)));
+                    p.sort_by_key(|(n, _)| *n);
+                    (*k, if *k == 4 { Value::Map(p) } else { x.clone() })
+                })
+                .collect());
+            assert!(crate::join::invitation::Invitation::decode(&old.encode()).is_ok(), "kind {kind}");
+        }
         // A message type this version does not number is passed on as it
         // is, never read by another type's table.
         let unknown = m(vec![(0, Value::Uint(200)), (2, Value::Uint(1))]).encode();

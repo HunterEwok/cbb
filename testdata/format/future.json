@@ -123,6 +123,11 @@
    "later": "unusable"
   },
   {
+   "table": "invite/path",
+   "n": 7,
+   "later": "unusable"
+  },
+  {
    "table": "invite/profile",
    "n": 2,
    "later": "bits 15"
@@ -640,13 +645,13 @@
   {
    "name": "a profile, unknown rights bits ignored",
    "table": "invite/profile",
-   "value": "a201010212",
-   "read": "a201010202"
+   "value": "a10212",
+   "read": "a10202"
   },
   {
    "name": "a profile, home only of a later version: refused",
    "table": "invite/profile",
-   "value": "a201010302",
+   "value": "a10302",
    "rule": "invite/profile"
   },
   {

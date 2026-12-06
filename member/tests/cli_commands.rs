@@ -1178,25 +1178,31 @@ fn pairing_by_a_home_window() {
     for part in ["Pairing code: 654 321", "scan this QR code", "A device did not pair", "laptop joined the group"] {
         assert!(r.stdout.contains(part), "{part}: {:?}", r.stdout);
     }
-    // A window for an admin phone says what the phone may do; one the
-    // service names no address for gives its line alone; and the root that
-    // is the group's only admin hears that it should make another.
-    let window = group_then("g1", |s| match s.op() {
-        "pair" if s.b("admins") => vec![
-            (
-                json!({"kind": "home-window", "code": "654321", "expires": 300, "invite": WINDOW_LINK.trim()}),
-                Vec::new(),
-            ),
-            done(json!({"name": "phone"})),
-        ],
-        "devices" => {
-            vec![done(json!({"devices": [{"name": "desk", "id": "d1", "self": true, "root": true, "admin": true}]}))]
-        }
-        _ => vec![done(json!({"error": "not an admin window"}))],
-    });
-    let r = run_with(&dir, &["pair", "-admin"], "", window, &[]);
-    want("admin window", &r, 0, "becomes an admin of the group", "");
-    for part in ["type this line instead of the code:", "phone joined the group", "the group's only admin"] {
+    // A window the service names no address for gives its line alone,
+    // and the root that is the group's only admin hears that it should
+    // make another. No window admits an admin (D-148): -admin is gone.
+    let window = || {
+        group_then("g1", |s| match s.op() {
+            "pair" => vec![
+                (
+                    json!({"kind": "home-window", "code": "654321", "expires": 300, "invite": WINDOW_LINK.trim()}),
+                    Vec::new(),
+                ),
+                done(json!({"name": "phone"})),
+            ],
+            "devices" => {
+                vec![done(
+                    json!({"devices": [{"name": "desk", "id": "d1", "self": true, "root": true, "admin": true}]}),
+                )]
+            }
+            _ => vec![done(json!({"error": "not a window"}))],
+        })
+    };
+    let r = run_with(&dir, &["pair", "-admin"], "", window(), &[]);
+    want("pair -admin", &r, 2, "", "usage: cbb pair [-app FILE]");
+    let r = run_with(&dir, &["pair"], "", window(), &[]);
+    want("window without an address", &r, 0, "phone joined the group", "");
+    for part in ["type this line instead of the code:", "the group's only admin"] {
         assert!(r.stdout.contains(part), "{part}: {:?}", r.stdout);
     }
     assert!(!r.stdout.contains("scan this QR code"), "no QR code without an address: {:?}", r.stdout);
@@ -3847,15 +3853,17 @@ fn at_a_terminal() {
     let r = run_tty(&dir, &["pair", "-invite", "-"], "not one\n", none());
     want("pair -invite -", &r, 1, "Paste the invitation: ", "this is not an invitation");
     use cbb_core::join::invitation::{Invitation, Path as Way, PathKind, Profile};
-    let member = Profile { role: 1, rights: 3, home_only: false, guarded: false };
+    let member = Profile { rights: 3, home_only: false, guarded: false };
     let guest = Way {
         kind: PathKind::Guest,
         endpoints: vec!["203.0.113.7:51820".into()],
         hub_key: Some([1; 32]),
         guest: Some(([2; 32], [3; 32])),
         obfuscation: None,
+        vless: None,
     };
-    let home = Way { kind: PathKind::Home, endpoints: Vec::new(), hub_key: None, guest: None, obfuscation: None };
+    let home =
+        Way { kind: PathKind::Home, endpoints: Vec::new(), hub_key: None, guest: None, obfuscation: None, vless: None };
     let file = dir.join("guest.cbb");
     std::fs::write(&file, Invitation::new(vec![home.clone()], member).text()).unwrap();
     let r = run_tty(&dir, &["pair", "-invite", file.to_str().unwrap()], "yes\n", none());

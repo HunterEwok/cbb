@@ -21,3 +21,6 @@ const adminSocketName = "admin.sock"
 
 // adminHint tells a user without access to the admin socket what to do.
 const adminHint = "run it with sudo"
+
+// readPoll is zero: a read here sees the other end close (wakeConn).
+const readPoll = 0

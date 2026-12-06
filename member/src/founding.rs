@@ -136,7 +136,8 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("cbb-found-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let me = Me { name: "desk", os: 1, caps: cbb_core::records::body::CAP_ADMIN };
+        let me =
+            Me { name: "desk", os: 1, caps: cbb_core::records::body::CAP_DIALS | cbb_core::records::body::CAP_HUB };
         let f = found_with(&dir, &me, 1_700_000_000_000, &|| None).unwrap();
         let st = f.set.state();
         let own = Own::load_with(&dir, &crate::keys::open, &|| None).unwrap();
