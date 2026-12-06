@@ -421,6 +421,16 @@ mod tests {
         assert_eq!(matches("cannot read {}: {}", "cannot read /a: b: c"), Some(vec!["/a".into(), "b: c".into()]));
         assert_eq!(matches("{1} before {0}", "b before a"), Some(vec!["a".into(), "b".into()]));
         assert_eq!(matches("cannot read {}", "cannot write /a"), None);
+        // {{ and }} are the braces themselves, as in format!.
+        assert_eq!(matches("{{{}}} is set", "{x} is set"), Some(vec!["x".into()]));
+        // Two places side by side cannot be told apart, and a place takes
+        // at least one character.
+        assert_eq!(matches("{}{}", "ab"), None);
+        assert_eq!(matches("cannot read {}: {}", "cannot read : b"), None);
+        // With no places the message is the template, all of it.
+        assert_eq!(matches("no key", "no key"), Some(Vec::new()));
+        assert_eq!(matches("no key", "no key here"), None);
+        assert_eq!(matches("{x} here", "a here"), None, "a place is {{}} or {{N}}");
         let ru = &tables()["ru"];
         let (k, t) = ru
             .iter()

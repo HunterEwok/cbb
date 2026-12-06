@@ -1655,3 +1655,74 @@ fn a_new_group_is_a_process_that_shows_its_recovery_sheet() {
     live.close();
     std::fs::remove_dir_all(&base).unwrap();
 }
+
+/// An answer to a confirm state carries that state's version: one for
+/// another version is refused with process/stale, so a late answer never
+/// admits the next device (docs/api.md, processes); the answer goes to the
+/// stream naming the device that asked.
+#[test]
+fn a_late_consent_is_refused_and_a_current_one_names_the_device() {
+    use std::io::BufRead;
+    let base = std::env::temp_dir().join(format!("cbb-svc-api-consent-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    std::fs::create_dir_all(&base).unwrap();
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
+    let svc = Service::new(&config(&base, Vec::new()), log, false);
+    let c = Conn {
+        svc: svc.clone(),
+        caller: Caller { out: None, admin: true, accepted: 0, auth: String::new(), owner: None },
+    };
+    let id = "cd".repeat(16);
+    let confirm = Ps::Confirm(ps::Confirm { name: "pi".into(), ..Default::default() });
+    let (r, w) = std::io::pipe().unwrap();
+    let (name, st) = add(&svc, None, confirm.clone(), Waits::Confirm, Work::Asking(id.clone()), Some(w));
+    let consent = |version: u64, yes: bool| api::ProcessAnswer {
+        process: name.clone(),
+        version,
+        answer: Some(api::process_answer::Answer::Confirm(yes)),
+    };
+    let e = c.answer(consent(st.version + 1, true)).unwrap_err();
+    assert_eq!(e.code, "process/stale");
+    assert!(matches!(c.answer(consent(st.version, true)), Ok(R::Done(_))));
+    let mut line = String::new();
+    std::io::BufReader::new(r).read_line(&mut line).unwrap();
+    let said: Value = serde_json::from_str(&line).unwrap();
+    assert_eq!(said, json!({ "op": "answer", "args": { "consent": true, "device": id } }));
+    let p = svc.api.procs.lock().unwrap().get(&name).cloned().unwrap();
+    assert!(matches!(p.state().state, Some(Ps::Connecting(_))));
+    // Answered once, the process waits for nothing more.
+    assert_eq!(c.answer(consent(p.state().version, false)).unwrap_err().code, "process/answer");
+
+    // A process with no stream to answer takes no answer.
+    let (name, st) = add(&svc, None, confirm, Waits::Confirm, Work::Nothing, None);
+    let a = api::ProcessAnswer {
+        process: name,
+        version: st.version,
+        answer: Some(api::process_answer::Answer::Confirm(false)),
+    };
+    assert_eq!(c.answer(a).unwrap_err().code, "process/answer");
+    std::fs::remove_dir_all(&base).unwrap();
+}
+
+/// group.leave: without remove_all, the main device of a group with other
+/// devices is refused with group/root_leaves, whose details name them, one
+/// per line (api/src/v1.rs, GroupLeave), and it stays in the group.
+#[cfg(unix)]
+#[test]
+fn the_main_device_with_others_is_refused_its_leave() {
+    let (da, db) = crate::mesh::tests::two_dirs_own_b("svc-api-root-leave", &crate::mesh::tests::own);
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
+    let a = Service::new(&config(&da, Vec::new()), log, false);
+    let la = a.start_live(&config(&da, Vec::new())).unwrap();
+    let mut admin = App::new(&a, true);
+    let e = admin.error(Op::GroupLeave(Default::default()));
+    assert_eq!(e.code, "group/root_leaves");
+    // The fixture's group holds b and c beside the main device.
+    let mut named: Vec<&str> = e.details.lines().collect();
+    named.sort();
+    assert_eq!(named, ["b", "c"]);
+    assert!(on_live::in_group(&da), "a refused leave leaves nothing");
+    la.close();
+    let _ = std::fs::remove_dir_all(&da);
+    let _ = std::fs::remove_dir_all(&db);
+}
