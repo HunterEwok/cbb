@@ -190,7 +190,7 @@ Response order when the check alerts:
 
 1. **Check for abuse from one source**: Inspect provider metrics and firewall counters; if a source
    loads the servers intentionally, block it at its network or provider level per the
-   [terms](https://cbb.tools/terms.html) ("What is not allowed").
+   [terms](https://cbb.tools/en/terms.html) ("What is not allowed").
 2. **Scale for legitimate growth**: Add a second forwarder or relay server (distributed to devices
    via signed entry points without a release) or upgrade the server plan ([Roadmap](roadmap.md),
    items 54 and 56).
@@ -199,7 +199,7 @@ Response order when the check alerts:
 
 ## Abuse reports
 
-Abuse reports go to `abuse@cbb.tools` ([terms](https://cbb.tools/terms.html), "Reports and
+Abuse reports go to `abuse@cbb.tools` ([terms](https://cbb.tools/en/terms.html), "Reports and
 changes"). Because the servers inspect no clipboard content, keep no traffic logs, and store no
 group names, enforcement is scoped strictly to refusing the reported group tag:
 
