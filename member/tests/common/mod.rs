@@ -304,8 +304,8 @@ impl Svc {
 
     /// Opens a home window here: its six digits, and the link of its QR
     /// code with this member's loopback address, for a joiner here.
-    pub fn window(&self, admins: bool) -> (UnixStream, BufReader<UnixStream>, String, String) {
-        let (wconn, mut r) = self.open(true, &json!({"op": "pair", "admins": admins}), b"");
+    pub fn window(&self) -> (UnixStream, BufReader<UnixStream>, String, String) {
+        let (wconn, mut r) = self.open(true, &json!({"op": "pair"}), b"");
         let opened = read(&mut r).unwrap_or_else(|| panic!("no window:\n{}", self.log()));
         assert!(opened.error().is_empty(), "the window: {}\n{}", opened.error(), self.log());
         assert_eq!(opened.s("kind"), "home-window", "{:?}", opened.h);
@@ -320,8 +320,8 @@ impl Svc {
     /// Admits joiner through a home window here, the joiner dialing this
     /// member's port with the window's link (its six digits, ID and key);
     /// returns the name the window reports.
-    pub fn admit(&self, joiner: &Svc, admins: bool) -> String {
-        let (_wconn, mut r, _, link) = self.window(admins);
+    pub fn admit(&self, joiner: &Svc) -> String {
+        let (_wconn, mut r, _, link) = self.window();
         let (_jconn, mut jr) = joiner.open(true, &json!({"op": "join", "code": link}), b"");
         let joined = read(&mut jr).unwrap_or_else(|| panic!("the join did not end:\n{}", joiner.log()));
         assert!(
@@ -456,7 +456,7 @@ pub fn group_with(names: &[&str], env: &[(&str, &str)]) -> Vec<Svc> {
     for name in &names[1..] {
         let addr = all[0].addr();
         let m = Svc::start(name, &["-peer", &addr], env);
-        let got = all[0].admit(&m, false);
+        let got = all[0].admit(&m);
         assert_eq!(got, *name);
         all.push(m);
     }

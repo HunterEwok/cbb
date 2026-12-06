@@ -221,7 +221,7 @@ fn computers(env: &[(&str, &str)]) -> Vec<Svc> {
     let root = Svc::start("root", &[], env);
     root.new_group();
     let lap = Svc::start("lap", &["-peer", &root.addr()], env);
-    assert_eq!(root.admit(&lap, false), "lap");
+    assert_eq!(root.admit(&lap), "lap");
     root.wait_peer("lap");
     lap.wait_peer("root");
     let all = vec![root, lap];
@@ -271,7 +271,7 @@ fn a_phone_registers_and_gets_a_copy_and_a_renewal_by_push() {
     let phone_dir = phone_dir.to_str().unwrap();
     let (root_addr, lap_addr) = (g[0].addr(), g[1].addr());
     let (mut phone, device) = {
-        let (_w, mut r, _, link) = g[0].window(false);
+        let (_w, mut r, _, link) = g[0].window();
         let p = Phone::start(
             &bin,
             &[

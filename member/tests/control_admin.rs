@@ -157,7 +157,7 @@ fn makes_an_admin_and_hands_the_group_over() {
     // It admits a device through its own window, and renames it: its own
     // record of that device is the one that counts.
     let pad = Svc::start("pad", &["-peer", &desk.addr()], &[]);
-    assert_eq!(desk.admit(&pad, false), "pad");
+    assert_eq!(desk.admit(&pad), "pad");
     root.wait("the root learns of pad", |_| root.find("pad").is_some());
     let m = desk.ok(true, json!({"op": "rename", "device": "pad", "name": "tablet"}));
     assert_eq!(m.s("name"), "pad");
@@ -370,7 +370,7 @@ fn pairing_one_at_a_time() {
     // Outside a group nothing admits.
     assert!(!root.err(true, json!({"op": "pair"})).is_empty());
     root.new_group();
-    let (wconn, mut r, digits, link) = root.window(false);
+    let (wconn, mut r, digits, link) = root.window();
     has(&root.err(true, json!({"op": "pair"})), "already open");
     has(&root.err(true, json!({"op": "join", "address": "127.0.0.1:9", "code": "123456"})), "already in a group");
     let other = Svc::start("other", &[], &[]);
@@ -480,9 +480,9 @@ fn recovers_the_group_with_its_sheet() {
     let sheet = sheet["sheet"].as_str().unwrap().to_string();
     root.port();
     let mut desk = Svc::start("desk", &["-peer", &root.addr()], &[]);
-    assert_eq!(root.admit(&desk, false), "desk");
+    assert_eq!(root.admit(&desk), "desk");
     let lap = Svc::start("lap", &["-peer", &root.addr()], &[]);
-    assert_eq!(root.admit(&lap, false), "lap");
+    assert_eq!(root.admit(&lap), "lap");
     desk.wait("desk learns of lap", |_| desk.find("lap").is_some());
     root.stop();
 
@@ -522,9 +522,9 @@ fn recovers_without_the_lost_root() {
     let sheet = sheet["sheet"].as_str().unwrap().to_string();
     root.port();
     let mut desk = Svc::start("desk", &["-peer", &root.addr()], &[]);
-    assert_eq!(root.admit(&desk, false), "desk");
+    assert_eq!(root.admit(&desk), "desk");
     let lap = Svc::start("lap", &["-peer", &root.addr()], &[]);
-    assert_eq!(root.admit(&lap, false), "lap");
+    assert_eq!(root.admit(&lap), "lap");
     desk.wait("desk learns of lap", |_| desk.find("lap").is_some());
     root.stop();
 
@@ -611,7 +611,7 @@ fn a_closed_window_refuses_the_joiner() {
     // Another group's window link, with this root's address.
     let elsewhere = Svc::start("elsewhere", &[], &[]);
     elsewhere.new_group();
-    let (_wconn, _r, _, link) = elsewhere.window(false);
+    let (_wconn, _r, _, link) = elsewhere.window();
     let mut l = cbb_core::join::invitation::WindowLink::parse(&link).unwrap();
     l.addrs = vec![root.addr()];
     let wrong = l.text();
@@ -619,7 +619,7 @@ fn a_closed_window_refuses_the_joiner() {
     // The same while this root's window is open: the connection, which
     // sends nothing to pair with, ends before it reaches the window, whose
     // next word is the device that paired, not a try.
-    let (_rconn, mut r, _, link) = root.window(false);
+    let (_rconn, mut r, _, link) = root.window();
     has(&other.err(true, json!({"op": "join", "code": wrong})), "is not the window's member");
     wait_for(
         "the connection ends before the window",

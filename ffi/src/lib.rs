@@ -419,10 +419,10 @@ pub unsafe extern "C" fn cbb_member_set_web(web: *const web::CWeb) -> i32 {
 }
 
 /// Makes a remote invitation as an admin of the group (src/invite.rs):
-/// `request` is `{"public", "admin_ca", "expires", "hub", "kind"}` and
-/// `sign` with `ctx` signs with the key `public` names until
-/// `cbb_invite_free`; a member of 0.6 needs no `admin_ca` and invites a
-/// `kind` of device, "computer" (or empty) or "phone". Writes
+/// `request` is `{"public", "admin_ca", "expires", "hub"}` and `sign` with
+/// `ctx` signs with the key `public` names until `cbb_invite_free`; a
+/// member of 0.6 needs no `admin_ca`, and the invitation names no kind of
+/// device (D-148). Writes
 /// the answer, `{"invite", "expires", "modules"}`, to `answer` and
 /// `answer_len` and returns the invitation, or null when the answer is an
 /// error. It waits for the hub's answer, so the app calls it off its main

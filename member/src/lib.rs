@@ -191,7 +191,6 @@ Guide: https://cbb.tools/docs/
 /// The commands of cbb help advanced, in cbb help all too.
 fn help_advanced() -> &'static str {
     tr!("Admins (on the group's main device or an admin)
-  pair -admin             Open a pairing window whose new device becomes an admin.
   admin <name or ID>      Make a phone or a computer an admin (on the main device).
   keys [proven|hardware|files]
                           Show or set which keys may be the main device, an admin or a hub
@@ -206,9 +205,9 @@ fn help_advanced() -> &'static str {
                           Keep a device's copies from the group for a while, or until
                           another admin's cbb unmute -on.
   unmute -on DEVICE       End a device's mute.
-  freeze <name or ID>     Stop an admin computer, such as a stolen one, until the main
-                          device decides.
-  unfreeze <name or ID>   Make a frozen admin computer an admin again (on the main device).
+  freeze <name or ID>     Stop an admin, such as a stolen computer, until an admin
+                          unfreezes or removes it.
+  unfreeze <name or ID>   Make a frozen admin an admin again.
   recovery [-yubikey] [-leave <name or ID>]...
                           Make this computer the group's main device with the recovery
                           key, typed from the sheet or sealed on a YubiKey, when the main

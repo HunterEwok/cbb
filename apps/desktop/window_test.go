@@ -990,8 +990,8 @@ func (w *window) switches(t *testing.T) {
 
 // add: + opens a pairing window with cbb pair -app as the administrator
 // and shows its six digits and QR code; closing the dialog closes the
-// window, a device that joins closes the dialog, and on the root the box
-// below opens it again for an admin phone (cbb pair -admin).
+// window, and a device that joins closes the dialog; no box makes the
+// device an admin as it joins (D-148).
 func (w *window) add(t *testing.T) {
 	w.t = t
 	old := adminRun

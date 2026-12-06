@@ -292,7 +292,7 @@ fn keys_in_the_hardware() {
     assert_eq!(svc.ok(false, json!({"op": "paste"})).payload, b"after the restart");
     // A member whose keys the hardware holds.
     let desk = Svc::start("desk", &["-peer", &svc.addr()], &env);
-    assert_eq!(svc.admit(&desk, false), "desk");
+    assert_eq!(svc.admit(&desk), "desk");
     svc.wait_peer("desk");
     settle(std::slice::from_ref(&svc));
     let d = svc.find("desk").unwrap();

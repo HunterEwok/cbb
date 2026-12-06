@@ -115,7 +115,7 @@ pub fn remove(
         && admin_powers(&st, signer).is_some_and(|p| p & cbb_core::records::body::POWER_REMOVE_ADMINS == 0)
     {
         return Err(Error::msg(cbb_core::en!(
-            "{} is an admin, and only the group's root removes an admin: run cbb remove on the root computer",
+            "{} is an admin, and this device's admin rights, given before 0.7, do not remove admins: run cbb remove on the root computer",
             d.name
         )));
     }
@@ -224,7 +224,7 @@ pub fn freeze(
                     != (cbb_core::records::body::POWER_THAW | cbb_core::records::body::POWER_REMOVE_ADMINS) =>
         {
             return Err(Error::msg(cbb_core::en!(
-                "only the group's root unfreezes {}: run cbb unfreeze on the root computer",
+                "this device's admin rights, given before 0.7, do not unfreeze {}: run cbb unfreeze on the root computer",
                 d.name
             )));
         }

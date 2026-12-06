@@ -188,11 +188,11 @@ uint8_t *cbb_group_new(const uint8_t *request, size_t len, cbb_sign_fn sign, voi
 
 /*
  * A remote invitation an admin phone makes (src/invite.rs): request is
- * {"public","expires","hub","kind"}, public the point of the key sign holds
- * (the phone's admin key, or the root's key), expires in seconds (an hour
- * when 0, a day at most), hub a device ID or empty for any connected hub,
- * and kind the device invited, "computer" (or empty) or "phone"; sign with
- * ctx signs until cbb_invite_free. The answer is {"invite","expires",
+ * {"public","expires","hub"}, public the point of the key sign holds (the
+ * phone's admin key, or the root's key), expires in seconds (an hour when
+ * 0, a day at most), and hub a device ID or empty for any connected hub;
+ * the invitation names no kind of device (D-148); sign with ctx signs
+ * until cbb_invite_free. The answer is {"invite","expires",
  * "modules"}; it waits for the hub, so the app calls it off its main
  * thread. cbb_invite_next waits up to timeout_ms for a
  * state past version and answers {"version","state","joining","name",
