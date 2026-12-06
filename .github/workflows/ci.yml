@@ -3016,6 +3016,7 @@ jobs:
           clippy -p cbb-ffi --features member,tunnel --all-targets
           clippy -p cbb-ffi --features tunnel --all-targets
           clippy -p cbb-core --features fuzzing # the fuzz targets' readers, without std
+          clippy -p cbb-core --features sim # the simulator in its fuzz target's build
           if grep '^warning' "$log"; then exit 1; fi
       - name: the core's timed tests, in a build no coverage slows
         # cbb (Rust) runs the core's tests under coverage, which slows the

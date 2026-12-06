@@ -37,6 +37,11 @@ func TestCheck(t *testing.T) {
 			want: []string{"a.txt:1:", "a.txt:3:"},
 		},
 		{name: "binary file", file: "logo.png", content: "\x89PNG\x00\x00" + cyrillicWord},
+		{name: "a kept fuzz input", file: "core/fuzz/kept/sim/2f29500f", content: "\x8b" + cyrillicWord},
+		{
+			name: "text beside the kept fuzz inputs", file: "core/fuzz/sim.md", content: cyrillicWord,
+			want: []string{"core/fuzz/sim.md:1: Cyrillic letter"},
+		},
 		{name: "an ELF program", file: "forge", content: "\x7fELF\x02\x01\x01\x00", want: []string{"forge:1: a compiled program (ELF)"}},
 		{name: "a Mach-O program", file: "cbb", content: "\xcf\xfa\xed\xfe\x0c\x00\x00\x01", want: []string{"cbb:1: a compiled program (Mach-O)"}},
 		{name: "a universal Mach-O program", file: "cbb", content: "\xca\xfe\xba\xbe\x00\x00\x00\x02", want: []string{"cbb:1: a compiled program (Mach-O)"}},

@@ -254,8 +254,8 @@ member must never act on state it has not finished saving:
 ## The simulation
 
 `core/src/sim` runs a deterministic multi-member simulation of 3 to 12 members in one process. Every
-network event, clock offset, and group action derives from a single numeric seed so any failure
-replays deterministically.
+network event, clock offset, and group action is drawn from one source, so any failure replays
+from that source alone: a numeric seed, or a schedule of bytes that a guided search chose.
 
 - **Faults and actions**: The simulated network delivers, drops, duplicates, delays, and reorders
   messages, partitions the group, and heals. Members crash mid-message and restart from persisted
@@ -269,12 +269,84 @@ replays deterministically.
   quiescent, all group members hold identical record digests (or all halt on the same fork), removed
   members know they were removed, restarted members match their saved state, and in non-halted
   groups a final copy reaches and opens on every reader.
-- **Running locally and nightly**: `cargo test -p cbb-core --lib sim::` runs 16 seeds of 300 steps
-  by default. Configure runs with `SIM_SEEDS`, `SIM_FIRST`, `SIM_STEPS`, `SIM_SEED` (single seed),
-  and `SIM_ALL=1` (report all failing seeds instead of stopping at the first). Failures shrink to
-  the minimum failing step count and print the exact replay command:
-  `SIM_SEED=… SIM_STEPS=… cargo test -p cbb-core --lib sim::`. The nightly `the group simulation,
-  a thousand fresh seeds` job runs 1,000 fresh seeds.
+- **Seeds**: a seed draws every decision from a seeded generator, with the fixed shares of
+  `World::act` and `World::fault` and the modes the environment sets (`SIM_SMALL`, `SIM_ROOMS`,
+  `SIM_CAP`, `SIM_ROOT_LOST`, `SIM_ROOT_DEVIATES`, `SIM_ADMIN_TWIN`, `SIM_TWINS`, `SIM_WHOLE`,
+  `SIM_REAL`). `SIM_SEED=…` runs one seed, `SIM_SEEDS` and `SIM_FIRST` a range, `SIM_STEPS` the
+  steps of each (300), `SIM_ALL=1` reports every failing seed. A failure shrinks to the fewest
+  failing steps and prints its replay: `SIM_SEED=… SIM_STEPS=… cargo test -p cbb-core --lib sim::`.
+  `tools/sim/seeds.sh` runs many seeds in batches on a server.
+- **Schedules**: a schedule is a head of 32 bytes and then 8 bytes for each step (`sim::Rng`,
+  `sim::Plan`). The head chooses the group's size, its modes (small rooms, a lost root, a deviating
+  root, an admin twin, root twins, whole sessions) and the share of each of 16 kinds of action and 8
+  kinds of fault, a kind left out at all in about half the runs, so that each run has its own mix
+  (swarm testing). Each draw of step k takes one byte of step k's own bytes (two for a wider
+  range), so a changed byte changes one decision and leaves the other steps as they were. A
+  schedule runs 300 steps, or up to 400 when its bytes hold more; steps past its end draw from the
+  whole input. `SIM_BYTES=FILE` (or a folder) replays schedules:
+  `SIM_BYTES=… cargo test -p cbb-core --lib sim::`.
+- **The guided search**: the cargo fuzz target `sim` (core/fuzz, feature `sim` of the core, which no
+  release builds) runs a schedule and panics on a failed check. Besides the code it runs, libFuzzer
+  sees the kinds of group state a run reached (`sim::Outcome::facts`: roots, devices frozen, admin
+  keys frozen and thawed, admins, checkpoints, changes, conflicts, a stop, forks, members away, the
+  rare events' counters, each bucketed), as its extra counters, so it keeps a schedule that reaches
+  a new kind of state even when it runs no new code. `sh tools/sim/fuzz.sh run OUT SECONDS JOBS` searches from the
+  kept schedules; it builds the target as cargo fuzz does, except that only the core and the
+  target are instrumented (`tools/sim/rustc-sancov.sh`): SHA-256 inside SLH-DSA's signing of a
+  change of root took most of an instrumented run. A failure the simulator expects
+  (`sim::KNOWN`: the stated limit N-1 of a deviating root, an admin key's twin after its removal)
+  is not one.
+- **Kept cases**: `sh tools/sim/fuzz.sh keep OUT [JOBS]` merges a search's inputs with the kept ones into the
+  fewest that keep all their coverage (libFuzzer's `-merge=1`, cargo fuzz's `cmin`) in
+  `core/fuzz/kept/sim`, at most 400 files and 512 KiB (`kept_schedules_stay_small`). Beside them,
+  `KEPT_SEEDS` in `core/src/sim/mod.rs` lists every seed that ever found a failure, with its steps
+  and mode. With no `SIM_SEED`, `SIM_SEEDS` or `SIM_FIRST`, `cargo test -p cbb-core --lib sim::`
+  runs all of them, in parallel: that is what a pull request runs.
+- **Nightly**: the `the group simulation, a guided search` job searches for an hour and a half on four
+  cores, fails with each failing input, uploads the kept schedules merged with what it found
+  (`sim-kept`, for a later commit) and prints whether the search was enough.
+- **Enough**: a search is enough when it ran at least 30 minutes and neither the code it covers
+  nor the code and group states together grew in its last third; `go run ./tools/simcov enough
+  LOG` says so from the search's log (`-require` exits 1 otherwise). Before a release the long
+  search must have reached it.
+- **Measuring**: `sh tools/sim/measure.sh OUT SET...` builds the core's tests with coverage
+  (nightly Rust, branches too, the core alone instrumented), runs seeds (`plain:0:1000`,
+  `small:0:1000:SIM_SMALL=1`) or schedules (`kept:bytes:core/fuzz/kept/sim`, or `kept:each:DIR`
+  one process each) and prints lines, regions and branches of each file of `core/src/records`,
+  `core/src/copies`, `core/src/join` and `core/src/commands`, the counters summed and the
+  failures. With `SPLIT=1 … kept:each:core/fuzz/kept/sim`, `go run ./tools/simcov rules -coverage
+  OUT/coverage.json -cases OUT/cases -o docs/simulation-rules.md` writes
+  [the record rules against the simulation](simulation-rules.md).
+
+The baseline and the kept cases, measured on 2026-12-06 with `tools/sim/measure.sh` on four
+cores: the baseline is 4,000 seeds (`plain:0:1000 small:0:1000:SIM_SMALL=1
+lost:0:1000:SIM_ROOT_LOST=1 deviates:0:1000:SIM_ROOT_DEVIATES=1`, 454 s); the kept cases are the
+330 schedules that two guided searches left (one hour, then an hour and a half, 4 jobs each),
+merged, one process each (367 s). Each cell is lines, regions or branches covered: baseline /
+kept.
+
+| File | Lines | Regions | Branches |
+|---|---|---|---|
+| `records/eval.rs` | 81.31% / 84.50% | 79.39% / 82.85% | 59.04% / 65.30% |
+| `records/set.rs` | 71.68% / 73.25% | 70.76% / 72.50% | 59.37% / 62.75% |
+| `records/keep.rs` | 38.29% / 38.29% | 29.88% / 29.88% | 61.76% / 61.76% |
+| `records/body.rs` | 65.60% / 65.60% | 59.59% / 59.59% | 37.37% / 37.88% |
+| `records/key.rs` | 66.67% / 66.67% | 57.69% / 57.69% | 25.00% / 25.00% |
+| `records/mod.rs` | 53.30% / 53.30% | 50.00% / 50.00% | 29.69% / 29.69% |
+| `records/statement.rs` | 48.41% / 48.41% | 48.59% / 48.59% | 41.67% / 41.67% |
+| `records/pq.rs` | 49.23% / 47.69% | 51.25% / 50.00% | 50.00% / 37.50% |
+| `copies/mod.rs` | 56.86% / 57.43% | 49.80% / 50.40% | 39.81% / 41.67% |
+| `copies/fresh.rs` | 42.14% / 42.14% | 40.58% / 40.58% | 30.56% / 30.56% |
+
+`join/*`, `commands/*`, `records/sync.rs` and `records/set/notice.rs` stay at 0% in both: the
+simulator does not run them. The one line of `records/pq.rs` only the baseline covers is the unit
+tests' cache of signatures, which a process running many seeds hits and one running a single
+schedule does not; it is no rule. The kept cases cover at least what the baseline covers in each
+record file with a twelfth of its runs, and a pull request runs them in about 80 s (debug build,
+four cores). Finding them cost more machine time than the baseline: an instrumented run of the
+fuzz target takes about 2 s, most of it SLH-DSA's signing of a change of root, against about
+0.45 s for a seed in the coverage build. A freeze of an admin key and its thaw, which the seeds
+reach and code coverage alone did not lead the search to, are among its extra counters.
 
 ## Recovery drills
 

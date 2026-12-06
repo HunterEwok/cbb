@@ -72,6 +72,7 @@ implementers, and security reviewers.
 | [The app API](api.md) | The Protobuf messages between an app's screens and its engine (in the `cbb` service, in the app through `ffi/`, or a fake), errors, compatibility, and the contract vectors. |
 | [Cryptography](cryptography.md) | Every cryptographic primitive, library, key type, size, lifetime, and storage location. |
 | [Testing](testing.md) | Test levels, interoperability vectors, cross-implementation tests, and the test bench. |
+| [The record rules against the simulation](simulation-rules.md) | Generated: each record rule of the protocol and each refusal, whether the simulation's kept cases reach its code, and which case does first. |
 | [Differential fuzzing](differential.md) | How CI compares the three parser implementations (Go, Rust core, Kotlin kit), runs native fuzzers, and promotes failures to test vectors. |
 | [Platform parity](parity.md) | Capability matrix by device class (computers, phones, small devices) and real-hardware testing status. |
 | [App specification](apps.md) | Behavior and user interface specification for the phone and desktop apps. |

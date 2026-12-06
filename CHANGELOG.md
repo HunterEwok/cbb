@@ -10,6 +10,14 @@ All notable changes to cbb are documented in this file. The format follows
 - `tools/devtpm` gives `cbb` a TPM for development and tests on a machine without one (swtpm
   and `cbb-helper` built with the test hooks), and the Rust tests now keep keys in it and prove
   a member key in a TPM to the group's root through the real helper.
+- The group simulator is guided by coverage: a run is either a seed, as before, or a schedule of
+  bytes whose head chooses the group's size, its modes and the share of each kind of action and
+  fault; libFuzzer searches the schedules (core/fuzz, target `sim`) and keeps those that reach
+  new code of the core or a new kind of group state. Pull requests run the kept schedules and
+  every seed that ever failed in place of 16 seeds, the nightly job searches for an hour and a half in
+  place of 1,000 seeds and says whether the search was enough, and `tools/sim/measure.sh` and
+  `go run ./tools/simcov rules` measure what the runs reach (docs/testing.md, "The simulation";
+  the generated docs/simulation-rules.md). `repocheck` reads the kept schedules as bytes.
 - `prcheck` fails a pull request with a commit whose signature GitHub did not verify, which
   main's ruleset would refuse at the merge.
 - A phone offers the main device its admin key as it joins, after one Face ID or fingerprint
@@ -228,6 +236,9 @@ All notable changes to cbb are documented in this file. The format follows
   recovery sheet comes first, so the HarmonyOS app makes a group on it too.
 - HarmonyOS: ticking a device in the "who stays" list of a change of the main device shows the
   list again, instead of failing and ending the change.
+- The group simulator knows the writer's refusal of a change of root that does not fit the new
+  root's room again; since the refusal's text changed in 0.6 it took that refusal for a failure,
+  and the nightly simulation failed on it.
 - The Bluetooth keyboard of `cbb-helper` on Linux no longer stops the helper when it closes after
   the system bus connection has ended.
 - A remote paste of images or files ends its permission to press keys when the desktop answers,
