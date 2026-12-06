@@ -277,6 +277,7 @@
     <string name="leave_remove_all_question">Remove every device and leave?</string>
     <string name="leave_remove_all_text">This device is the group\'s main device, so leaving removes every other device first: %1$s. Devices that are on and connected learn it now and stop syncing. Devices that are off keep the group until each one leaves it. Nothing undoes this.</string>
     <string name="leave_text">This phone\'s keys and the group\'s data here are deleted; the settings stay. It can then join this group again or another one. The group keeps listing it until an admin removes it.</string>
+    <string name="leaving_now">Leaving the group…</string>
     <string name="left_removing_all">Left the group. Every other device was removed.</string>
     <string name="left_removing_missed">Left the group. These devices were not connected and keep the group until each one leaves it: %1$s.</string>
     <string name="lost_phone_note">Make a second phone an admin: on it, tap Join a group, then scan its code here with + and make it an admin.</string>

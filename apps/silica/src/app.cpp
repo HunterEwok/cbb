@@ -1033,6 +1033,21 @@ void App::leave(bool removingAll)
         return;
     if (removingAll && askPin([this]() { leave(true); }))
         return;
+    if (m_leavingNow)
+        return;
+    // The cover goes up first and paints before the engine's call, which
+    // holds this thread while the phone tells its group.
+    m_leavingNow = true;
+    emit leavingChanged();
+    QTimer::singleShot(50, this, [this, removingAll]() {
+        leaveHere(removingAll);
+        m_leavingNow = false;
+        emit leavingChanged();
+    });
+}
+
+void App::leaveHere(bool removingAll)
+{
     m_leaveRemoves.clear();
     emit leaveRemovesChanged();
     Failure failure;

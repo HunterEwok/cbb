@@ -21,7 +21,6 @@ struct DeviceDetail: View {
     @State private var thawing = false
     @State private var hubbing = false
     @State private var unhubbing = false
-    @State private var leaving = false
     @State private var renaming = false
     @State private var newName = ""
     @State private var more = false
@@ -347,9 +346,8 @@ struct DeviceDetail: View {
         } else if d.may("freeze") {
             rows.append(AnyView(action("snowflake", "Freeze", danger: true) { freezing = true }))
         }
-        if d.isSelf {
-            rows.append(AnyView(leaveAction))
-        } else if d.may("remove") {
+        // This Mac leaves its group in Settings, as the phones do.
+        if !d.isSelf, d.may("remove") {
             rows.append(AnyView(action("xmark.circle", "Remove", danger: true) { removing = true }))
         }
         return rows
@@ -366,13 +364,6 @@ struct DeviceDetail: View {
         .padding(.horizontal, Tokens.spacingMedium)
         .padding(.vertical, 6)
         .accessibilityElement(children: .combine)
-    }
-
-    /// This Mac leaves its group; the root only when it is alone, which
-    /// the service checks.
-    private var leaveAction: some View {
-        action("rectangle.portrait.and.arrow.right", "Leave the group", danger: true) { leaving = true }
-            .leaveDialog(isPresented: $leaving)
     }
 
     private func action(_ symbol: String, _ title: LocalizedStringKey, danger: Bool = false, perform: @escaping () -> Void) -> some View {

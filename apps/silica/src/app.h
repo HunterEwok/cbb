@@ -36,6 +36,9 @@ class App : public QObject
     // not answered yet: its card says whom it waits for (docs/apps.md,
     // "Waiting for a device").
     Q_PROPERTY(QString waitingFor READ waitingFor NOTIFY waitingChanged)
+    // True while the phone leaves: the pages show "Leaving the group…" over
+    // everything instead of the old screen.
+    Q_PROPERTY(bool leavingNow READ leavingNow NOTIFY leavingChanged)
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
     Q_PROPERTY(QString group READ group NOTIFY groupChanged)
     Q_PROPERTY(QString device READ device NOTIFY groupChanged)
@@ -98,6 +101,7 @@ public:
     QString keyFingerprint() const { return m_keyFingerprint; }
     bool busy() const { return m_busy; }
     QString waitingFor() const { return m_waitingFor; }
+    bool leavingNow() const { return m_leavingNow; }
     // The last error as shown (with its details when Errors::showDetails()).
     QString error() const { return m_error; }
 
@@ -258,6 +262,7 @@ signals:
     // ok: the change is in the group's records or the device took the command.
     void managed(const QString &action, const QString &device, bool ok);
     void waitingChanged();
+    void leavingChanged();
     void changePreviewed(bool ok, const QVariantList &rows, bool waiting);
     void rootChangedHere(bool ok);
     void cardOpened(bool ok);
@@ -286,6 +291,8 @@ private:
     void refreshAdminPin();
     void setAdminPin(const QString &state);
     void show(const QString &error);
+    // The leave itself, under the cover leave() put up.
+    void leaveHere(bool removingAll);
     // Sends an admin's request (request's op set), signed with the admin
     // key off the GUI thread, after the PIN; done gets the answer when it
     // worked, and managed(action, device, ok) tells either way.
@@ -322,6 +329,7 @@ private:
     BleKeyboard m_keyboard;
     bool m_busy = false;
     QString m_waitingFor;
+    bool m_leavingNow = false;
     bool m_showcase = false;
     QString m_error;
     QString m_startLanguage;

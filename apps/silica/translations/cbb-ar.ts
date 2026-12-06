@@ -2306,4 +2306,11 @@
         <translation>هذا الهاتف</translation>
     </message>
 </context>
+<context>
+    <name>tools.cbb.aurora</name>
+    <message>
+        <source>Leaving the group…</source>
+        <translation>جارٍ مغادرة المجموعة…</translation>
+    </message>
+</context>
 </TS>

@@ -274,6 +274,7 @@
     <string name="leave_remove_all_question">移除所有设备并退出？</string>
     <string name="leave_remove_all_text">这台设备是群组的主设备，所以退出时会先移除所有其他设备：%1$s。已开机并连接的设备会立即得知并停止同步。关机的设备会保留群组，直到它们各自退出。此操作无法撤销。</string>
     <string name="leave_text">这部手机的密钥和这里的群组数据会被删除；设置保留。之后它可以重新加入此群组或其他群组。在管理员将它移除之前，群组仍会列出它。</string>
+    <string name="leaving_now">正在退出群组…</string>
     <string name="left_removing_all">已退出群组。所有其他设备都已移除。</string>
     <string name="left_removing_missed">已退出群组。这些设备当时未连接，会保留群组，直到它们各自退出：%1$s。</string>
     <string name="lost_phone_note">让第二部手机成为管理员：在那部手机上点按“加入群组”，然后在这里用 + 扫描它的二维码并设为管理员。</string>

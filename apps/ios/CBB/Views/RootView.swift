@@ -19,6 +19,19 @@ struct RootView: View {
             case .joining: JoinView()
             case .home: HomeView()
             }
+            // While a change of the whole screen runs, such as leaving,
+            // the old screen goes at once: the step and a spinner cover it.
+            if let cover = model.covering {
+                ZStack {
+                    AppBackground()
+                    VStack(spacing: Tokens.spacingMedium) {
+                        ProgressView()
+                        Text(verbatim: cover).font(.headline)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+                .transition(.opacity)
+            }
         }
         .environment(\.palette, palette)
         .environment(\.themeStyle, ThemeChoice.theme(theme).style)

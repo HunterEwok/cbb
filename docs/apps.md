@@ -253,11 +253,14 @@ In the user interface, the device that holds the group's root key is called the 
    - **Leave the group** (D-83; [design.md](design.md), "Leaving the group"): Asks once, stops
      syncing, deletes all device keys, group files, and tunnel state, keeps UI preferences, and
      returns to **Start**. When the phone is the group's main device and other devices remain, its
-     watch among them, every app asks a second time, naming them: **Remove every device and
-     leave?** (D-138). The phone removes them all with its root key (Face ID, BiometricPrompt, the
+     watch among them, the one question names them instead: **Remove every device and leave?**
+     (D-138); one dialog either way, since a second one opened from the first does not show on
+     every system. The phone removes them all with its root key (Face ID, BiometricPrompt, the
      HarmonyOS prompt or the Aurora admin PIN), the devices connected at that moment learn it, and
      the app says which devices were off and keep the group until each one leaves it. The Mac app
-     and the tray app ask the same. If leaving fails, the app shows why. When group
+     and the tray app ask the same, in their Settings. From the answer until it is done,
+     **Leaving the group…** with a spinner covers the whole window, so the old screen never
+     stays in sight. If leaving fails, the app shows why. When group
      records revoke this phone, the app leaves the group by itself once two reads in a row show it
      (D-141), and the start screen says **This phone was removed from the group. It can join a
      group again.** Only when that leave fails does Home display **This phone was removed from the
@@ -733,7 +736,7 @@ polls status and devices every 4 seconds.
   copies, away from home, last seen, device ID), and the buttons the service lists for the device
   (`Device.actions`, [The reference apps](#the-reference-apps)): **Rename**, **Make it an admin**
   or **Remove admin rights** (`cbb admin -revoke`), **Make it a hub** or **Stop being a hub**,
-  **Freeze** or **Unfreeze**, **Remove** (or **Leave the group** on this Mac's own card).
+  **Freeze** or **Unfreeze**, **Remove**. This Mac leaves in **Settings**, as the phones do.
 - **Hub controls:** **Stop being a hub** runs `cbb global hub off -yes`, with `-on <id>` for
   another device, after a question. **Make it a hub**
   (`cbb global hub -firewall no` with `-away-on` if away sync is off on this Mac; or

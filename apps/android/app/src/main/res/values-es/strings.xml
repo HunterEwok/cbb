@@ -274,6 +274,7 @@
     <string name="leave_remove_all_question">¿Quitar todos los dispositivos y salir?</string>
     <string name="leave_remove_all_text">Este dispositivo es el dispositivo principal del grupo, así que al salir quita antes todos los demás dispositivos: %1$s. Los dispositivos encendidos y conectados se enteran ahora y dejan de sincronizar. Los apagados conservan el grupo hasta que cada uno lo abandone. Nada lo deshace.</string>
     <string name="leave_text">Se borran las claves de este teléfono y los datos del grupo que hay aquí; los ajustes se mantienen. Después puede volver a unirse a este grupo o a otro. El grupo lo sigue mostrando hasta que un administrador lo quite.</string>
+    <string name="leaving_now">Saliendo del grupo…</string>
     <string name="left_removing_all">Abandonaste el grupo. Se quitaron todos los demás dispositivos.</string>
     <string name="left_removing_missed">Abandonaste el grupo. Estos dispositivos no estaban conectados y conservan el grupo hasta que cada uno lo abandone: %1$s.</string>
     <string name="lost_phone_note">Haz administrador a un segundo teléfono: en él, toca Unirse a un grupo, escanea aquí su código con + y hazlo administrador.</string>

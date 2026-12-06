@@ -101,8 +101,9 @@ export struct SettingsBody {
     });
   }
 
-  // Leaves; the main device of a group with other devices asks once more,
-  // naming them, and removes them all.
+  // Leaves; the main device of a group with other devices named them in
+  // its one question and removes them all; if the engine names devices the
+  // list did not show, it asks about them.
   async leave(removingAll: boolean = false): Promise<void> {
     if (await app.leave(removingAll)) {
       router.clear();
@@ -279,9 +280,16 @@ export struct SettingsBody {
             .fontColor($r('app.color.error'))
             .enabled(!app.busy)
             .onClick(() => {
-              this.confirm(app.isRoot() ? t('settings_leave_root_confirm') : t('settings_leave_confirm'), t('settings_leave'), () => {
-                this.leave();
-              });
+              const names = app.leaveNames();
+              if (names.length > 0) {
+                this.confirm(t('leave_remove_all_text', names.join(', ')), t('leave_remove_all'), () => {
+                  this.leave(true);
+                });
+              } else {
+                this.confirm(app.isRoot() ? t('settings_leave_root_confirm') : t('settings_leave_confirm'), t('settings_leave'), () => {
+                  this.leave();
+                });
+              }
             })
         }
 

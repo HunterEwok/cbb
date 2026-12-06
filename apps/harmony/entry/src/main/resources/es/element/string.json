@@ -209,6 +209,7 @@
     {"name": "last_secret", "value": "Un secreto"},
     {"name": "leave_remove_all", "value": "Quitar todos y salir"},
     {"name": "leave_remove_all_text", "value": "Este dispositivo es el dispositivo principal del grupo, así que al salir quita antes todos los demás dispositivos: %1$s. Los dispositivos encendidos y conectados se enteran ahora y dejan de sincronizar. Los apagados conservan el grupo hasta que cada uno lo abandone. Nada lo deshace."},
+    {"name": "leaving_now", "value": "Saliendo del grupo…"},
     {"name": "left_removing_missed", "value": "Abandonaste el grupo. Estos dispositivos no estaban conectados y conservan el grupo hasta que cada uno lo abandone: %1$s."},
     {"name": "live_added", "value": "El dispositivo está en el grupo."},
     {"name": "live_adding", "value": "Añadiendo un dispositivo…"},

@@ -2306,4 +2306,11 @@
         <translation>este teléfono</translation>
     </message>
 </context>
+<context>
+    <name>tools.cbb.aurora</name>
+    <message>
+        <source>Leaving the group…</source>
+        <translation>Saliendo del grupo…</translation>
+    </message>
+</context>
 </TS>

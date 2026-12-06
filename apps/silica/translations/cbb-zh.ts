@@ -2306,4 +2306,11 @@
         <translation>本机</translation>
     </message>
 </context>
+<context>
+    <name>tools.cbb.aurora</name>
+    <message>
+        <source>Leaving the group…</source>
+        <translation>正在退出群组…</translation>
+    </message>
+</context>
 </TS>

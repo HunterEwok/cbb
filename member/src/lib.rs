@@ -1338,13 +1338,15 @@ Leave the group? [y/N] ",
 }
 
 /// The other devices a running service's leave removes, by its device
-/// list: every device the records list when this device is the root.
+/// list: every other device when this device is the root, as the
+/// service's own rule counts them (`leave::others_of_root`), so that the
+/// question names the devices the leave removes.
 fn others_by_service(g: &Global) -> Result<Vec<String>> {
     let m =
         request(g, &control::Message::new(control::Header { op: "devices".into(), ..Default::default() }, Vec::new()))?;
     let root = m.header.devices.iter().any(|d| d.this && d.root);
     Ok(if root {
-        m.header.devices.iter().filter(|d| !d.this && d.listed).map(|d| d.name.clone()).collect()
+        m.header.devices.iter().filter(|d| !d.this).map(|d| d.name.clone()).collect()
     } else {
         Vec::new()
     })
@@ -2685,14 +2687,17 @@ mod tests {
             let h = control::Header::default;
             match m.header.op.as_str() {
                 "devices" => {
-                    let d = |name: &str, this, root| control::Device {
+                    let d = |name: &str, this, root, listed| control::Device {
                         name: name.into(),
                         this,
                         root,
-                        listed: true,
+                        listed,
                         ..Default::default()
                     };
-                    let devices = vec![d("desk", true, true), d("phone", false, false), d("tv", false, false)];
+                    // The tv shows unlisted: the service's leave removes it
+                    // all the same, so the question names it too.
+                    let devices =
+                        vec![d("desk", true, true, true), d("phone", false, false, true), d("tv", false, false, false)];
                     vec![control::reply(control::Header { devices, ..h() }, Vec::new())]
                 }
                 "leave" => {

@@ -794,7 +794,20 @@ class AppModel(private val app: Context) {
     /** The other devices that the main device's leave removes first, as the engine named them when it refused a leave without removingAll; LeaveButton asks about them. */
     var leaveRemoves by mutableStateOf(emptyList<String>())
 
+    /** True while the phone leaves: Root shows "Leaving the group…" over everything instead of the old screen. */
+    var leavingNow by mutableStateOf(false)
+        private set
+
     suspend fun leave(removingAll: Boolean = false): Boolean {
+        leavingNow = true
+        try {
+            return leaveHere(removingAll)
+        } finally {
+            leavingNow = false
+        }
+    }
+
+    private suspend fun leaveHere(removingAll: Boolean): Boolean {
         busy = true
         leaveRemoves = emptyList()
         // Push off in this group while the phone still reaches its members.

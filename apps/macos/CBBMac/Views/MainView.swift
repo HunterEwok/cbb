@@ -116,6 +116,19 @@ struct MainView: View {
             }
         }
         .background(AppBackground())
+        // While a change of the whole window runs, such as leaving, the
+        // old screen goes at once: the step and a spinner cover it.
+        .overlay {
+            if let cover = model.covering {
+                VStack(spacing: Tokens.spacingMedium) {
+                    ProgressView()
+                    Text(verbatim: cover).font(.title3.weight(.semibold)).foregroundStyle(palette.text)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(AppBackground())
+                .accessibilityElement(children: .combine)
+            }
+        }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { windowHeight = $0 }
         .animation(.snappy, value: selected)
         .toolbar {
@@ -441,23 +454,34 @@ private struct LeaveDialog: ViewModifier {
     @Binding var isPresented: Bool
     @EnvironmentObject private var model: MacModel
 
+    /// The other devices this leave removes first: the main device of a
+    /// group names them from its list before asking, or the service named
+    /// them when it refused a leave without removingAll. One dialog asks
+    /// either way: a second dialog opened from the first never shows.
+    private var removes: [String] {
+        if !model.leaveRemoves.isEmpty { return model.leaveRemoves }
+        return model.isRoot ? model.others.map(\.name) : []
+    }
+
     func body(content: Content) -> some View {
-        content.confirmationDialog(Text("Leave the group?"), isPresented: $isPresented) {
-            Button(role: .destructive) { Task { await model.leave() } } label: { Text("Leave") }
+        let names = removes
+        return content.confirmationDialog(names.isEmpty ? Text("Leave the group?") : Text("Remove every device and leave?"), isPresented: shown) {
+            if names.isEmpty {
+                Button(role: .destructive) { Task { await model.leave() } } label: { Text("Leave") }
+            } else {
+                Button(role: .destructive) { Task { await model.leave(removingAll: true) } } label: { Text("Remove all and leave") }
+            }
         } message: {
-            Text("This Mac's keys and the group's files here are deleted, and remote paste and the quick actions are turned off; the rest of the settings stay. It can then join this group or another one. The group lists it until an admin removes it.")
-        }
-        // The main device of a group with other devices: the service named
-        // them, and the person says whether all go.
-        .confirmationDialog(Text("Remove every device and leave?"), isPresented: removing) {
-            Button(role: .destructive) { Task { await model.leave(removingAll: true) } } label: { Text("Remove all and leave") }
-        } message: {
-            Text("This device is the group's main device, so leaving removes every other device first: \(model.leaveRemoves.formatted(.list(type: .and))). Devices that are on and connected learn it now and stop syncing. Devices that are off keep the group until each one leaves it. Nothing undoes this.")
+            if names.isEmpty {
+                Text("This Mac's keys and the group's files here are deleted, and remote paste and the quick actions are turned off; the rest of the settings stay. It can then join this group or another one. The group lists it until an admin removes it.")
+            } else {
+                Text("This device is the group's main device, so leaving removes every other device first: \(names.formatted(.list(type: .and))). Devices that are on and connected learn it now and stop syncing. Devices that are off keep the group until each one leaves it. Nothing undoes this.")
+            }
         }
     }
 
-    private var removing: Binding<Bool> {
-        Binding(get: { !model.leaveRemoves.isEmpty }, set: { if !$0 { model.leaveRemoves = [] } })
+    private var shown: Binding<Bool> {
+        Binding(get: { isPresented || !model.leaveRemoves.isEmpty }, set: { if !$0 { isPresented = false; model.leaveRemoves = [] } })
     }
 }
 

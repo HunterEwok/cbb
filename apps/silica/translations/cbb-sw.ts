@@ -2306,4 +2306,11 @@
         <translation>simu hii</translation>
     </message>
 </context>
+<context>
+    <name>tools.cbb.aurora</name>
+    <message>
+        <source>Leaving the group…</source>
+        <translation>Inaondoka kwenye kikundi…</translation>
+    </message>
+</context>
 </TS>

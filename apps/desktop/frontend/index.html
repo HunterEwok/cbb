@@ -31,6 +31,8 @@
     </div>
   </header>
   <section id="alerts" hidden></section>
+  <!-- While this computer leaves, the old window goes at once. -->
+  <div id="leaving" class="cover" role="status" hidden><div class="spinner"></div><h2 data-t>Leaving the group…</h2></div>
   <main>
     <section id="devices"></section>
     <aside id="detail" hidden></aside>
@@ -215,6 +217,11 @@
             <p class="dim small" data-t>Only a device whose maker proves that its key is in hardware may be the main device or an admin. Admins already in the group stay.</p>
           </div>
         </div>
+      </div>
+      <div id="leave-box" hidden>
+        <h3 data-t>Leave the group</h3>
+        <p class="dim small" id="leave-footer"></p>
+        <button type="button" class="glass danger" id="settings-leave" data-t>Leave the group</button>
       </div>
       <h3 data-t>About</h3>
       <button type="button" class="link dim small mono" id="version"></button>

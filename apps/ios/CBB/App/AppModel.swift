@@ -1287,6 +1287,11 @@ final class AppModel: ObservableObject {
     /// otherwise. LeaveButton asks about them.
     @Published var leaveRemoves: [String] = []
 
+    /// What runs while a change of the whole screen runs, as "Leaving the
+    /// group…": RootView shows it over everything instead of the old
+    /// screen; nil otherwise.
+    @Published private(set) var covering: String?
+
     /// Takes this phone out of its group (D-83) and goes back to the Start
     /// screen, with a new key of its own for the next group. True when it
     /// left. The main device of a group with other devices leaves only
@@ -1294,7 +1299,11 @@ final class AppModel: ObservableObject {
     /// which of them were not connected.
     func leave(removingAll: Bool = false) async -> Bool {
         busy = true
-        defer { busy = false }
+        covering = String(localized: "Leaving the group…", bundle: .app)
+        defer {
+            busy = false
+            covering = nil
+        }
         leaveRemoves = []
         // Push off in this group while the phone still reaches its members.
         PushSetup.shared.leaving()

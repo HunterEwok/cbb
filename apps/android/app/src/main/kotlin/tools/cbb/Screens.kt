@@ -121,6 +121,20 @@ fun Root(model: AppModel) {
                     AppModel.Phase.BEFORE_06 -> Before06Screen(model)
                 }
             }
+            // While the phone leaves, the old screen goes at once.
+            if (model.leavingNow) LeavingScreen()
+        }
+    }
+}
+
+/** "Leaving the group…" with a spinner, over the whole screen while the phone leaves. */
+@Composable
+private fun LeavingScreen() {
+    val palette = LocalPalette.current
+    Box(Modifier.fillMaxSize().background(palette.background).semantics(mergeDescendants = true) {}, contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Tokens.spacingMedium)) {
+            CircularProgressIndicator(color = palette.accent)
+            Text(stringResource(R.string.leaving_now), style = MaterialTheme.typography.titleMedium, color = palette.text)
         }
     }
 }

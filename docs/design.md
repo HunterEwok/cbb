@@ -743,13 +743,13 @@ sync away from home, the admins, and remote paste.
   group until it leaves, or until it takes the group with the recovery sheet (`cbb recovery`
   makes it the root of what is left), since no record reached it; a device that took its
   removal cannot take the group, as recovery refuses a removed device. Without the service
-  `cbb leave -force` warns that no device learns it. The apps ask the same second question,
+  `cbb leave -force` warns that no device learns it. The apps ask the same, in one question that names the devices,
   and `group.leave` takes `remove_all` (`group.proto`, docs/api.md). A removed device and one whose group file is damaged leave the same way; a removed
   device need not learn that it was removed, since the group refuses it and gives it no
   records (protocol section 10, "Exchange in the member protocol").
   `cbb leave` does it through the service, or by
   itself when the service does not run. The phones, the tray app and the Mac app have a
-  "Leave the group" button (docs/apps.md). The group keeps the device's entry until an admin removes it.
+  "Leave the group" button in their Settings (docs/apps.md). The group keeps the device's entry until an admin removes it.
   Every device deletes its member key when it leaves, and the next group knows it by a new
   one: removing its old entry revoked the old key, and a group never takes a removed key
   back. An admitter refuses a removed key before it writes anything, and the joiner hears

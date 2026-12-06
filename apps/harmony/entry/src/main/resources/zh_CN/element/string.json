@@ -209,6 +209,7 @@
     {"name": "last_secret", "value": "机密"},
     {"name": "leave_remove_all", "value": "全部移除并退出"},
     {"name": "leave_remove_all_text", "value": "这台设备是群组的主设备，所以退出时会先移除所有其他设备：%1$s。已开机并连接的设备会立即得知并停止同步。关机的设备会保留群组，直到它们各自退出。此操作无法撤销。"},
+    {"name": "leaving_now", "value": "正在退出群组…"},
     {"name": "left_removing_missed", "value": "已退出群组。这些设备当时未连接，会保留群组，直到它们各自退出：%1$s。"},
     {"name": "live_added", "value": "设备已在群组中。"},
     {"name": "live_adding", "value": "正在添加设备…"},

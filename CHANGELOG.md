@@ -319,6 +319,11 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- Leaving the group asks one question in every app: the group's main device names the devices
+  it removes in that question, where the Mac app's second question never showed. **Leaving the
+  group…** covers the window until it is done, instead of the old screen standing still. The Mac
+  and tray apps leave in Settings, as the phones do. `cbb leave` names every device the
+  service's leave removes.
 - A change asked of a device (hub, admin, freeze, name) shows **Waiting for … to confirm** on its
   card until the device answers, and cannot be sent twice meanwhile, in every app.
 - The Mac app, the tray, Aurora and HarmonyOS say an engine's or the service's error in their own

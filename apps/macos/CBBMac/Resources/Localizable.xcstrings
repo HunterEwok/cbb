@@ -4969,6 +4969,52 @@
         }
       }
     },
+    "Deletes this device's keys and the group's files here; the settings stay.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يحذف مفاتيح هذا الجهاز وملفات المجموعة هنا؛ وتبقى الإعدادات."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borra aquí las claves de este dispositivo y los archivos del grupo; los ajustes se mantienen."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מוחק כאן את המפתחות של המכשיר הזה ואת קובצי הקבוצה; ההגדרות נשארות."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यहाँ इस डिवाइस की कुंजियाँ और समूह की फ़ाइलें मिटाता है; सेटिंग्स बनी रहती हैं।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удаляет ключи этого устройства и файлы группы на нём, настройки остаются."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hufuta funguo za kifaa hiki na faili za kikundi hapa; mipangilio inabaki."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除这里的本设备密钥和群组文件；设置会保留。"
+          }
+        }
+      }
+    },
     "Device": {
       "localizations": {
         "ar": {
@@ -8231,6 +8277,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "退出群组？"
+          }
+        }
+      }
+    },
+    "Leaving the group…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ مغادرة المجموعة…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saliendo del grupo…"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עוזבים את הקבוצה…"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह छोड़ा जा रहा है…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выходим из группы…"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inaondoka kwenye kikundi…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在退出群组…"
           }
         }
       }
@@ -19271,6 +19363,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "这台设备是群组的主设备，所以退出时会先移除所有其他设备：%@。已开机并连接的设备会立即得知并停止同步。关机的设备会保留群组，直到它们各自退出。此操作无法撤销。"
+          }
+        }
+      }
+    },
+    "This device is the group's main device: leaving removes every other device first.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذا الجهاز هو الجهاز الرئيسي للمجموعة: تزيل المغادرة أولًا كل الأجهزة الأخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este dispositivo es el principal del grupo: al salir quita antes todos los demás dispositivos."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המכשיר הזה הוא המכשיר הראשי של הקבוצה: העזיבה מסירה קודם את כל שאר המכשירים."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह डिवाइस समूह का मुख्य डिवाइस है: छोड़ने पर पहले बाकी सभी डिवाइस हट जाते हैं।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это устройство — главное устройство группы: при выходе оно сначала удаляет все остальные устройства."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa hiki ndicho kifaa kikuu cha kikundi: kuondoka kunaondoa kwanza vifaa vingine vyote."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此设备是群组的主设备：退出时会先移除所有其他设备。"
           }
         }
       }

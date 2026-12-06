@@ -91,6 +91,9 @@ export class AppModel {
   // The other devices the main device's leave removes first, as the engine
   // named them; the page asks about them (leave).
   @Trace leaveRemoves: string[] = [];
+  // True while the phone leaves: the pages show "Leaving the group…" over
+  // everything instead of the old screen (LeavingCover).
+  @Trace leavingNow: boolean = false;
   // The device (hex ID) asked to change (hub, admin, freeze, name) that
   // has not answered yet: its card says whom it waits for, and app.busy
   // keeps every button from sending again (docs/apps.md, "Waiting for a
@@ -838,10 +841,25 @@ export class AppModel {
   // The main device of a group with other devices leaves only removingAll:
   // a leave without it fills leaveRemoves with the devices the engine named,
   // which the page asks about.
+  // The other devices the main device's leave removes first, named in the
+  // one question before it leaves; empty on any other device.
+  leaveNames(): string[] {
+    return this.isRoot() ? this.devices.filter((d: Device) => !d.self).map((d: Device) => d.name) : [];
+  }
+
   async leave(removingAll: boolean = false): Promise<boolean> {
     if (this.busy) {
       return false;
     }
+    this.leavingNow = true;
+    try {
+      return await this.leaveHere(removingAll);
+    } finally {
+      this.leavingNow = false;
+    }
+  }
+
+  private async leaveHere(removingAll: boolean): Promise<boolean> {
     this.leaveRemoves = [];
     const left = await this.member.leave(removingAll);
     if (left.others.length > 0) {

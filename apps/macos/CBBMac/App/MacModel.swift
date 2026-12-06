@@ -428,6 +428,11 @@ final class MacModel: ObservableObject {
     /// empty otherwise. LeaveDialog asks about them.
     @Published var leaveRemoves: [String] = []
 
+    /// What runs while a change of the whole window runs, as "Leaving the
+    /// group…": the window shows it over everything instead of the old
+    /// screen; nil otherwise.
+    @Published private(set) var covering: String?
+
     /// Takes this Mac out of its group (D-83): its keys and the group's
     /// files go, its settings stay, and it may join again. The main device
     /// of a group with other devices leaves only removingAll, after the
@@ -435,6 +440,8 @@ final class MacModel: ObservableObject {
     /// connected: they keep the group until each one leaves it.
     func leave(removingAll: Bool = false) async {
         leaveRemoves = []
+        covering = String(localized: "Leaving the group…")
+        defer { covering = nil }
         var l = Cbb_Api_V1_GroupLeave()
         l.removeAll = removingAll
         await act { [self] in

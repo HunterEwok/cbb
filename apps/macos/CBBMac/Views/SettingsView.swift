@@ -34,6 +34,7 @@ struct SettingsView: View {
     @State private var language = AppLanguage.chosen
     @State private var versionClicks = 0
     @State private var recovering = false
+    @State private var leaving = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -198,6 +199,20 @@ struct SettingsView: View {
                 }
                 if model.inGroup, model.isAdmin {
                     groupSection
+                }
+            }
+            // Leaving is here, as on the phones (D-83); the main device of
+            // a group with other devices removes them first, and the
+            // dialog names them.
+            if model.inGroup {
+                Section {
+                    Button(role: .destructive) { leaving = true } label: { Text("Leave the group") }
+                        .disabled(model.busy)
+                        .leaveDialog(isPresented: $leaving)
+                } footer: {
+                    (model.isRoot ? Text("This device is the group's main device: leaving removes every other device first.") : Text("Deletes this device's keys and the group's files here; the settings stay."))
+                        .foregroundStyle(palette.textDim)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             Section {
