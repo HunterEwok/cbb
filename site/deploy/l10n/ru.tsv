@@ -10,3 +10,4 @@ service.cbb-traffic-file	счётчик трафика
 service.cbb-attest-file	зеркало списка отзыва
 service.cbb.tools	сайт, форвардер, ретранслятор и push
 service.dl.cbb.tools	зеркало релизов
+service.cbb-net	скорость сети

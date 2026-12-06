@@ -209,8 +209,9 @@ installs and changes it; nothing here does it by itself.
    [`deploy/monit-cbb.conf`](deploy/monit-cbb.conf) watches load, memory, swap and the disk,
    every failed `cbb-*` or nginx unit and every enabled `cbb-*` service that stopped
    ([`deploy/cbb-units.sh`](deploy/cbb-units.sh)), `traffic.json` and `attest-status.json`
-   growing old, the certificates of `cbb.tools` and `dl.cbb.tools`, and the ports 8764, 8765
-   and 8767. It only alerts, it restarts nothing. An alert comes when a check fails, once a
+   growing old, a burst of traffic over 25 MB/s on `ens3` (change the interface in the file
+   when the server's is another), the certificates of `cbb.tools` and `dl.cbb.tools`, and the
+   ports 8764, 8765 and 8767. It only alerts, it restarts nothing. An alert comes when a check fails, once a
    day while it fails, and when it passes again, in `CBB_ALERT_LANG` (English or Russian,
    [`deploy/l10n`](deploy/l10n)); a send that Telegram refuses is in `journalctl -t
    cbb-alert`, with Telegram's answer when `CBB_ALERT_DEBUG=1` is in `alert.env`.

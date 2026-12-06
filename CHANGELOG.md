@@ -8,9 +8,9 @@ All notable changes to cbb are documented in this file. The format follows
 
 ### Added
 - cbb.tools is watched from inside by Monit (`site/deploy/monit-cbb.conf`): load, memory, disk,
-  failed or stopped services and timers, old status files, certificates and ports. Its alerts,
-  and those of the `monitor` workflow, go to the maintainer's Telegram chat in English or
-  Russian (`site/deploy/cbb-alert.sh`). The workflow now runs every hour, checks the push
+  failed or stopped services and timers, old status files, bursts of traffic, certificates and
+  ports. Its alerts, and those of the `monitor` workflow, go to the maintainer's Telegram chat in
+  English or Russian (`site/deploy/cbb-alert.sh`). The workflow now runs every hour, checks the push
   service's port too, and fails on a missing signed file.
 - `prcheck` fails a pull request with a commit whose signature GitHub did not verify, which
   main's ruleset would refuse at the merge.

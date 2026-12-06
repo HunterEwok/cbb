@@ -737,8 +737,8 @@ from inside the server, one from outside, which also notices the server gone as 
 From inside, Monit with [`site/deploy/monit-cbb.conf`](../../site/deploy/monit-cbb.conf)
 (installed as in [site/README.md](../../site/README.md), "The server", step 9) checks every two
 minutes the load, memory, swap and disk, the `cbb-*` and nginx units (a failed timer's run
-included), the age of `traffic.json` and `attest-status.json`, the certificates, and the ports
-8764, 8765 and 8767. `sudo monit summary` shows the state.
+included), the age of `traffic.json` and `attest-status.json`, a burst of traffic over 25 MB/s
+for ten minutes, the certificates, and the ports 8764, 8765 and 8767. `sudo monit summary` shows the state.
 
 From outside, [`.github/workflows/monitor.yml`](../../.github/workflows/monitor.yml) runs
 `go run ./tools/monitor` every hour from GitHub Actions. It sends an alert when its result

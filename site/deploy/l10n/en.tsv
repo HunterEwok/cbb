@@ -10,3 +10,4 @@ service.cbb-traffic-file	traffic counter
 service.cbb-attest-file	revocation list mirror
 service.cbb.tools	website, forwarder, relay and push
 service.dl.cbb.tools	release mirror
+service.cbb-net	network speed
