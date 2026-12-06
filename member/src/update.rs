@@ -1087,12 +1087,26 @@ mod tests {
     /// "cbb VERSION", signed under root 1; prog overrides the hash
     /// release.json lists for it.
     fn publish(dir: &Path, version: &str, seq: u64, prog: Option<&str>) {
+        publish_with(dir, version, seq, prog, |_| {}, |_| {});
+    }
+
+    /// publish, with the archive's tree and release.json's body changed
+    /// first, as the release workflow might get them wrong.
+    fn publish_with(
+        dir: &Path,
+        version: &str,
+        seq: u64,
+        prog: Option<&str>,
+        tree_as: impl FnOnce(&Path),
+        release_as: impl FnOnce(&mut serde_json::Value),
+    ) {
         let tree = dir.join("tree");
         let _ = fs::remove_dir_all(&tree);
         fs::create_dir_all(tree.join("cbb/packaging/linux")).unwrap();
         let body = format!("cbb {version}");
         fs::write(tree.join("cbb/cbb"), &body).unwrap();
         fs::write(tree.join("cbb/packaging/linux/install.sh"), "#!/bin/sh\n").unwrap();
+        tree_as(&tree);
         let st =
             Command::new("tar").arg("-czf").arg(dir.join(ARCHIVE)).arg("-C").arg(&tree).arg("cbb").status().unwrap();
         assert!(st.success());
@@ -1104,13 +1118,12 @@ mod tests {
                 "keys": rel.keys("test", "")}),
             &root,
         );
-        let r = sign(
-            serde_json::json!({"v": 1, "type": "release", "version": version, "channel": CHANNEL, "time_ms": at,
-                "files": [{"name": ARCHIVE, "size": data.len(), "sha256": hex(&sha256(&data)),
-                    "binaries": [{"name": "cbb/cbb",
-                        "sha256": prog.map(String::from).unwrap_or_else(|| hex(&sha256(body.as_bytes())))}]}]}),
-            &rel,
-        );
+        let mut body_json = serde_json::json!({"v": 1, "type": "release", "version": version, "channel": CHANNEL,
+            "time_ms": at, "files": [{"name": ARCHIVE, "size": data.len(), "sha256": hex(&sha256(&data)),
+                "binaries": [{"name": "cbb/cbb",
+                    "sha256": prog.map(String::from).unwrap_or_else(|| hex(&sha256(body.as_bytes())))}]}]});
+        release_as(&mut body_json);
+        let r = sign(body_json, &rel);
         let ch = sign(
             serde_json::json!({"v": 1, "type": "channel", "channel": CHANNEL, "seq": seq, "time_ms": at,
                 "expires_ms": at + 86_400_000, "release": version, "release_sha256": hex(&r.hash())}),
@@ -1472,6 +1485,37 @@ mod tests {
         fs::write(first.join("release.json"), serde_json::to_vec(&data).unwrap()).unwrap();
         let err = check_from(&[&first, &second], &State::default()).err().expect("a bad signature was passed over");
         assert!(err.is_answer() && err.for_log().contains("signature"), "{}", err.for_log());
+    }
+
+    /// A release that is not for this device is refused before anything is
+    /// downloaded or installed: one that updates only from a later version,
+    /// one with no archive for this device, one whose archive lists no cbb;
+    /// an archive that does not unpack is refused, and so is a program in it
+    /// that is not the one release.json signs.
+    #[test]
+    fn a_release_not_for_this_device_is_refused() {
+        let refused = |name: &str, tree_as: fn(&Path), release_as: fn(&mut serde_json::Value)| {
+            let dir = tmp(name);
+            publish_with(&dir, "0.6.1", 1, None, tree_as, release_as);
+            let (res, installs, running) = run(&dir, "0.6.0", "", &mut State::default());
+            assert!(installs.is_empty() && running == "0.6.0", "{name}: {installs:?}");
+            res.unwrap_err().for_user()
+        };
+        let e = refused("min-from", |_| {}, |r| r["min_from"] = "0.6.1".into());
+        assert!(e.contains("updates only from 0.6.1 or later"), "{e}");
+        let e = refused("no-archive", |_| {}, |r| r["files"][0]["name"] = "cbb_0.6.1_plan9_mips.tar.gz".into());
+        assert!(e.contains("has no"), "{e}");
+        let e = refused("no-cbb", |_| {}, |r| r["files"][0]["binaries"][0]["name"] = "cbb/cbb-helper".into());
+        assert!(e.contains("lists no cbb"), "{e}");
+        let e = refused(
+            "two-programs",
+            |t| fs::write(t.join("cbb/cbb-helper"), "helper").unwrap(),
+            |r| {
+                let b = r["files"][0]["binaries"].as_array_mut().unwrap();
+                b.push(serde_json::json!({"name": "cbb/cbb-helper", "sha256": "00".repeat(32)}));
+            },
+        );
+        assert!(e.contains("cbb/cbb-helper in") && e.contains("does not match release.json"), "{e}");
     }
 
     /// A download stops at its limit and leaves no more on the disk.
