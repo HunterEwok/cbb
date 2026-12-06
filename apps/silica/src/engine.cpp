@@ -90,6 +90,27 @@ QString hex(const pb_bytes_array_t *b)
     return QString::fromLatin1(bytes(b).toHex());
 }
 
+// The app's text for an engine's error, by its code and kind; the core
+// tells some failures in words only.
+static QString ownText(const QString &code, int kind, const QString &words)
+{
+    if (words.trimmed().isEmpty())
+        return QCoreApplication::translate("Errors", "This build of CBB is broken.");
+    if (words.contains(QLatin1String("the device is not connected")))
+        return QCoreApplication::translate("Errors", "The device is not connected. Try again when it shows as connected.");
+    if (code == QLatin1String("join/not_invite"))
+        return QCoreApplication::translate("Errors", "This is not a CBB invitation.");
+    if (code.startsWith(QLatin1String("rights/")))
+        return QCoreApplication::translate("Errors", "Only an admin can do this.");
+    if (code == QLatin1String("group/refused"))
+        return QCoreApplication::translate("Errors", "The group does not allow this now.");
+    if (kind == cbb_api_v1_Error_Kind_UNAVAILABLE)
+        return QCoreApplication::translate("Errors", "This device cannot do this yet.");
+    if (kind == cbb_api_v1_Error_Kind_BUG)
+        return QCoreApplication::translate("Errors", "This build of CBB is broken.");
+    return QCoreApplication::translate("Errors", "Something went wrong. Try again.");
+}
+
 Failure failure(const cbb_api_v1_Error &e)
 {
     static const char *const kinds[] = {"unspecified", "refused", "failed", "unavailable", "bug"};
@@ -98,10 +119,13 @@ Failure failure(const cbb_api_v1_Error &e)
     const QString more = text(e.details);
     if (!more.isEmpty())
         details += QLatin1Char('\n') + more;
-    QString message = text(e.message);
-    if (message.isEmpty())
-        message = QCoreApplication::translate("Errors", "This build of CBB is broken.");
-    return Failure{message, details, text(e.code), more};
+    // The app's own words by the error's code, as the iPhone's and
+    // Android's (docs/api.md, "Errors and logs"): the engine's English goes
+    // to the details.
+    const QString english = text(e.message);
+    if (!english.isEmpty())
+        details += QLatin1Char('\n') + english;
+    return Failure{ownText(text(e.code), k, english + QLatin1Char(' ') + more), details, text(e.code), more};
 }
 
 QVariantMap device(const cbb_api_v1_Device &d)

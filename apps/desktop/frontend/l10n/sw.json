@@ -297,6 +297,7 @@
   "The main device's records wait for records no device has passed on.": "Rekodi za kifaa kikuu zinasubiri rekodi ambazo hakuna kifaa kimezipitisha.",
   "The recovery key's text, as on the sheet": "Maandishi ya ufunguo wa urejeshaji, kama yalivyo kwenye karatasi",
   "The relay does not answer.": "Relei haijibu.",
+  "The service could not do it. Try again.": "Huduma haikuweza kufanya hivyo. Jaribu tena.",
   "The service does not answer": "Huduma haijibu",
   "The tiles stay as they were: that change does not fit.": "Vigae vinabaki kama vilivyokuwa: badiliko hilo halifai.",
   "The tunnel to the hub %s does not get through.": "Handaki kwenda kitovu %s halipiti.",
@@ -380,5 +381,6 @@
   "muted": "imenyamazishwa",
   "none": "hakuna",
   "online": "mtandaoni",
+  "pkexec is not installed: run the command with sudo in a terminal instead.": "pkexec haijasakinishwa: endesha amri hiyo kwa sudo kwenye terminal badala yake.",
   "through the tunnel": "kupitia handaki"
 }

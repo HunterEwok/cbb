@@ -22268,6 +22268,52 @@
         }
       }
     },
+    "The device is not connected. Try again when it shows as connected.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الجهاز غير متصل. حاول مرة أخرى عندما يظهر متصلًا."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El dispositivo no está conectado. Inténtalo de nuevo cuando aparezca como conectado."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המכשיר אינו מחובר. נסו שוב כשיופיע כמחובר."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "डिवाइस कनेक्ट नहीं है। जब वह कनेक्ट दिखे, तब फिर से कोशिश करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Устройство не подключено. Попробуйте ещё раз, когда оно будет на связи."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa hakijaunganishwa. Jaribu tena kitakapoonekana kimeunganishwa."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该设备未连接。请在它显示为已连接时重试。"
+          }
+        }
+      }
+    },
     "The device is unmuted.": {
       "localizations": {
         "ar": {

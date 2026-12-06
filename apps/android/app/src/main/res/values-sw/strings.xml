@@ -117,6 +117,7 @@
     <string name="error_copy_unread">Nakala hii haikufungwa kwa ajili ya simu hii, kwa hivyo haiwezi kusomwa hapa. Inakili tena kwenye kifaa hicho.</string>
     <string name="error_details_body">Ujumbe wa hitilafu huonyesha hitilafu chini yake, ili kujua kilichoshindwa. Gusa toleo mara saba ili kuona swichi hii.</string>
     <string name="error_details_switch">Onyesha maelezo ya hitilafu</string>
+    <string name="error_device_not_connected">Kifaa hakijaunganishwa. Jaribu tena kitakapoonekana kimeunganishwa.</string>
     <string name="error_file_key">Kifaa hiki huweka funguo zake kwenye faili, kwa hiyo hakiwezi kuwa msimamizi. Bado kinaweza kuwa kitovu.</string>
     <string name="error_generic">Hitilafu imetokea. Jaribu tena.</string>
     <string name="error_group_refused">Kikundi hakiruhusu hili sasa.</string>

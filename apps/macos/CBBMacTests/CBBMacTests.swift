@@ -205,6 +205,19 @@ final class CBBMacTests: XCTestCase {
         XCTAssertTrue(MacModel.refusal("a later word", on: "").contains(String(localized: "The device")))
     }
 
+    /// An engine's error shows in the app's own words by its code, its
+    /// English only in the details.
+    func testEngineErrorsInOwnWords() {
+        let rights = ApiFailure(code: "rights/admin", kind: .refused, message: "only an admin does this")
+        let (text, detail) = MacModel.summary(rights)
+        XCTAssertEqual(text, String(localized: "Only an admin can do this."))
+        XCTAssertTrue(detail.contains("only an admin does this"), detail)
+        let gone = ApiFailure(code: "core/failed", kind: .failed, message: "MacBook: the device is not connected")
+        XCTAssertEqual(MacModel.summary(gone).0, String(localized: "The device is not connected. Try again when it shows as connected."))
+        XCTAssertEqual(MacModel.summary(ApiFailure(code: "core/failed", kind: .failed, message: "something")).0,
+                       String(localized: "The service could not do it. Try again."))
+    }
+
     /// The pairing window shows its six digits in two groups, and its QR
     /// code draws.
     func testPairingWindow() throws {

@@ -577,6 +577,10 @@
         <translation>%1 पर केवल टेक्स्ट कंसोल खुला है, और वहाँ कंसोल में पेस्ट बंद है।</translation>
     </message>
     <message>
+        <source>Only an admin can do this.</source>
+        <translation>यह केवल एडमिन कर सकता है।</translation>
+    </message>
+    <message>
         <source>Only an admin makes an invitation: an admin phone here, or cbb invite on an admin computer.</source>
         <translation>निमंत्रण केवल एडमिन बनाता है: यहाँ एक एडमिन फ़ोन, या एडमिन कंप्यूटर पर cbb invite।</translation>
     </message>
@@ -609,6 +613,10 @@
         <translation>CBB में कुछ टूट गया। यह फिर से शुरू हो रहा है।</translation>
     </message>
     <message>
+        <source>Something went wrong. Try again.</source>
+        <translation>कुछ गड़बड़ हो गई। दोबारा कोशिश करें।</translation>
+    </message>
+    <message>
         <source>The YubiKey did not answer as expected. Plug it in again and try again.</source>
         <translation>YubiKey ने अपेक्षित जवाब नहीं दिया। उसे फिर से लगाएँ और दोबारा कोशिश करें।</translation>
     </message>
@@ -635,6 +643,14 @@
     <message>
         <source>The device did not take the command.</source>
         <translation>डिवाइस ने आदेश स्वीकार नहीं किया।</translation>
+    </message>
+    <message>
+        <source>The device is not connected. Try again when it shows as connected.</source>
+        <translation>डिवाइस कनेक्ट नहीं है। जब वह कनेक्ट दिखे, तब फिर से कोशिश करें।</translation>
+    </message>
+    <message>
+        <source>The group does not allow this now.</source>
+        <translation>समूह अभी इसकी अनुमति नहीं देता।</translation>
     </message>
     <message>
         <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
@@ -735,6 +751,10 @@
     <message>
         <source>This build of CBB is broken.</source>
         <translation>CBB का यह बिल्ड खराब है।</translation>
+    </message>
+    <message>
+        <source>This device cannot do this yet.</source>
+        <translation>यह डिवाइस अभी यह नहीं कर सकता।</translation>
     </message>
     <message>
         <source>This is not a CBB invitation.</source>

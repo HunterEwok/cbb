@@ -297,6 +297,7 @@
   "The main device's records wait for records no device has passed on.": "主设备的记录在等待尚无设备转发的记录。",
   "The recovery key's text, as on the sheet": "恢复密钥的文字，与纸上一致",
   "The relay does not answer.": "中继没有响应。",
+  "The service could not do it. Try again.": "服务无法完成此操作。请重试。",
   "The service does not answer": "服务没有响应",
   "The tiles stay as they were: that change does not fit.": "磁贴保持原样：该更改不适用。",
   "The tunnel to the hub %s does not get through.": "通往中心节点 %s 的隧道无法连通。",
@@ -380,5 +381,6 @@
   "muted": "已静音",
   "none": "无",
   "online": "在线",
+  "pkexec is not installed: run the command with sudo in a terminal instead.": "未安装 pkexec：请改为在终端中用 sudo 运行该命令。",
   "through the tunnel": "通过隧道"
 }

@@ -319,6 +319,11 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- The Mac app, the tray, Aurora and HarmonyOS say an engine's or the service's error in their own
+  words, by its code, as the iPhone and Android do, with the English the engine gives in the
+  error's details; an iPhone and an Android phone say that a device is not connected instead of a
+  general text. `cbb next link` answers in the user's language, and the tray's text for a missing
+  pkexec is translated.
 - A computer made a hub no longer drops the connections of the devices at home a few seconds
   later, when its forwarder answers or its next key is made: it sends them its new offer on the
   connections they have. The hub's log shows each client's tunnel as it begins and when it goes

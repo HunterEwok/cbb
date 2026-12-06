@@ -297,6 +297,7 @@
   "The main device's records wait for records no device has passed on.": "سجلات الجهاز الرئيسي تنتظر سجلات لم يمرّرها أي جهاز بعد.",
   "The recovery key's text, as on the sheet": "نص مفتاح الاسترداد كما في الورقة",
   "The relay does not answer.": "المُرحِّل لا يستجيب.",
+  "The service could not do it. Try again.": "تعذّر على الخدمة تنفيذ ذلك. حاول مرة أخرى.",
   "The service does not answer": "الخدمة لا تُجيب",
   "The tiles stay as they were: that change does not fit.": "تبقى المربعات كما كانت: ذلك التغيير غير مناسب.",
   "The tunnel to the hub %s does not get through.": "النفق إلى المحور %s لا يمر.",
@@ -380,5 +381,6 @@
   "muted": "مكتوم",
   "none": "لا شيء",
   "online": "متصل",
+  "pkexec is not installed: run the command with sudo in a terminal instead.": "لم يُثبَّت pkexec: شغّل الأمر باستخدام sudo في الطرفية بدلًا من ذلك.",
   "through the tunnel": "عبر النفق"
 }

@@ -297,6 +297,7 @@
   "The main device's records wait for records no device has passed on.": "הרשומות של המכשיר הראשי ממתינות לרשומות שאף מכשיר עוד לא העביר.",
   "The recovery key's text, as on the sheet": "הטקסט של מפתח השחזור, כמו בדף",
   "The relay does not answer.": "הממסר לא עונה.",
+  "The service could not do it. Try again.": "השירות לא הצליח לעשות זאת. נסו שוב.",
   "The service does not answer": "השירות לא עונה",
   "The tiles stay as they were: that change does not fit.": "האריחים נשארים כמו שהיו: השינוי הזה לא מתאים.",
   "The tunnel to the hub %s does not get through.": "המנהרה לרכזת %s לא עוברת.",
@@ -380,5 +381,6 @@
   "muted": "מושתק",
   "none": "אין",
   "online": "מחובר",
+  "pkexec is not installed: run the command with sudo in a terminal instead.": "pkexec אינו מותקן: הריצו את הפקודה עם sudo במסוף במקום זאת.",
   "through the tunnel": "דרך המנהרה"
 }

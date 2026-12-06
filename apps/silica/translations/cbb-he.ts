@@ -577,6 +577,10 @@
         <translation>ב־%1 פתוח רק מסוף טקסט, וההדבקה למסופים כבויה שם.</translation>
     </message>
     <message>
+        <source>Only an admin can do this.</source>
+        <translation>רק מנהל יכול לעשות זאת.</translation>
+    </message>
+    <message>
         <source>Only an admin makes an invitation: an admin phone here, or cbb invite on an admin computer.</source>
         <translation>רק מנהל יוצר הזמנה: טלפון מנהל כאן, או cbb invite במחשב מנהל.</translation>
     </message>
@@ -609,6 +613,10 @@
         <translation>משהו ב-CBB נשבר. הוא מופעל מחדש.</translation>
     </message>
     <message>
+        <source>Something went wrong. Try again.</source>
+        <translation>משהו השתבש. נסו שוב.</translation>
+    </message>
+    <message>
         <source>The YubiKey did not answer as expected. Plug it in again and try again.</source>
         <translation>ה-YubiKey לא ענה כמצופה. חברו אותו מחדש ונסו שוב.</translation>
     </message>
@@ -635,6 +643,14 @@
     <message>
         <source>The device did not take the command.</source>
         <translation>המכשיר לא קיבל את הפקודה.</translation>
+    </message>
+    <message>
+        <source>The device is not connected. Try again when it shows as connected.</source>
+        <translation>המכשיר אינו מחובר. נסו שוב כשיופיע כמחובר.</translation>
+    </message>
+    <message>
+        <source>The group does not allow this now.</source>
+        <translation>הקבוצה לא מאפשרת זאת כרגע.</translation>
     </message>
     <message>
         <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
@@ -735,6 +751,10 @@
     <message>
         <source>This build of CBB is broken.</source>
         <translation>גרסת ה-CBB הזו פגומה.</translation>
+    </message>
+    <message>
+        <source>This device cannot do this yet.</source>
+        <translation>המכשיר הזה עדיין לא יכול לעשות זאת.</translation>
     </message>
     <message>
         <source>This is not a CBB invitation.</source>

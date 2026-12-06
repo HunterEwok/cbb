@@ -117,6 +117,7 @@
     <string name="error_copy_unread">Esta copia no se selló para este teléfono, así que no se puede leer aquí. Vuelve a copiarla en ese dispositivo.</string>
     <string name="error_details_body">Los mensajes de error muestran el error debajo, para averiguar qué falló. Toca la versión siete veces para ver este interruptor.</string>
     <string name="error_details_switch">Mostrar detalles de los errores</string>
+    <string name="error_device_not_connected">El dispositivo no está conectado. Inténtalo de nuevo cuando aparezca como conectado.</string>
     <string name="error_file_key">Este dispositivo guarda sus claves en un archivo, así que no puede ser administrador. Sí puede ser un hub.</string>
     <string name="error_generic">Algo salió mal. Vuelve a intentarlo.</string>
     <string name="error_group_refused">El grupo no lo permite ahora.</string>

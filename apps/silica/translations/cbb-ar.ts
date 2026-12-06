@@ -577,6 +577,10 @@
         <translation>على %1 وحدة تحكم نصية مفتوحة فقط، واللصق في وحدات التحكم متوقف هناك.</translation>
     </message>
     <message>
+        <source>Only an admin can do this.</source>
+        <translation>لا يستطيع ذلك إلا مشرف.</translation>
+    </message>
+    <message>
         <source>Only an admin makes an invitation: an admin phone here, or cbb invite on an admin computer.</source>
         <translation>لا ينشئ الدعوة إلا مشرف: هاتف مشرف هنا، أو cbb invite على حاسوب مشرف.</translation>
     </message>
@@ -609,6 +613,10 @@
         <translation>حدث عطل في CBB. يُعاد تشغيله الآن.</translation>
     </message>
     <message>
+        <source>Something went wrong. Try again.</source>
+        <translation>حدث خطأ ما. حاول مرة أخرى.</translation>
+    </message>
+    <message>
         <source>The YubiKey did not answer as expected. Plug it in again and try again.</source>
         <translation>لم يستجب YubiKey كما هو متوقع. أعد توصيله وحاول مرة أخرى.</translation>
     </message>
@@ -635,6 +643,14 @@
     <message>
         <source>The device did not take the command.</source>
         <translation>لم يقبل الجهاز الأمر.</translation>
+    </message>
+    <message>
+        <source>The device is not connected. Try again when it shows as connected.</source>
+        <translation>الجهاز غير متصل. حاول مرة أخرى عندما يظهر متصلًا.</translation>
+    </message>
+    <message>
+        <source>The group does not allow this now.</source>
+        <translation>لا تسمح المجموعة بهذا الآن.</translation>
     </message>
     <message>
         <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
@@ -735,6 +751,10 @@
     <message>
         <source>This build of CBB is broken.</source>
         <translation>هذا الإصدار من CBB معطوب.</translation>
+    </message>
+    <message>
+        <source>This device cannot do this yet.</source>
+        <translation>لا يستطيع هذا الجهاز فعل ذلك بعد.</translation>
     </message>
     <message>
         <source>This is not a CBB invitation.</source>

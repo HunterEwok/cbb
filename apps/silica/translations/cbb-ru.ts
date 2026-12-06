@@ -577,6 +577,10 @@
         <translation>На %1 открыта только текстовая консоль, а вставка в консоли там выключена.</translation>
     </message>
     <message>
+        <source>Only an admin can do this.</source>
+        <translation>Это может сделать только администратор.</translation>
+    </message>
+    <message>
         <source>Only an admin makes an invitation: an admin phone here, or cbb invite on an admin computer.</source>
         <translation>Приглашение делает только администратор: телефон-администратор здесь или cbb invite на компьютере-администраторе.</translation>
     </message>
@@ -609,6 +613,10 @@
         <translation>Что-то в CBB сломалось. Запускаем заново.</translation>
     </message>
     <message>
+        <source>Something went wrong. Try again.</source>
+        <translation>Что-то пошло не так. Попробуйте ещё раз.</translation>
+    </message>
+    <message>
         <source>The YubiKey did not answer as expected. Plug it in again and try again.</source>
         <translation>YubiKey ответил не так, как ожидалось. Подключите его заново и попробуйте снова.</translation>
     </message>
@@ -635,6 +643,14 @@
     <message>
         <source>The device did not take the command.</source>
         <translation>Устройство не приняло команду.</translation>
+    </message>
+    <message>
+        <source>The device is not connected. Try again when it shows as connected.</source>
+        <translation>Устройство не подключено. Попробуйте ещё раз, когда оно будет на связи.</translation>
+    </message>
+    <message>
+        <source>The group does not allow this now.</source>
+        <translation>Группа сейчас этого не разрешает.</translation>
     </message>
     <message>
         <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
@@ -735,6 +751,10 @@
     <message>
         <source>This build of CBB is broken.</source>
         <translation>Эта сборка CBB повреждена.</translation>
+    </message>
+    <message>
+        <source>This device cannot do this yet.</source>
+        <translation>Это устройство пока не умеет это делать.</translation>
     </message>
     <message>
         <source>This is not a CBB invitation.</source>

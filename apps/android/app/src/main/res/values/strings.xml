@@ -119,6 +119,7 @@
     <string name="error_copy_unread">This copy was not sealed to this phone, so it cannot be read here. Copy it again on that device.</string>
     <string name="error_details_body">Error messages show the error underneath them, to find out what failed. Tap the version seven times to see this switch.</string>
     <string name="error_details_switch">Show error details</string>
+    <string name="error_device_not_connected">The device is not connected. Try again when it shows as connected.</string>
     <string name="error_file_key">This device keeps its keys in a file, so it cannot be an admin. It can still be a hub.</string>
     <string name="error_generic">Something went wrong. Try again.</string>
     <string name="error_group_refused">The group does not allow this now.</string>

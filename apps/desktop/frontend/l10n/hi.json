@@ -297,6 +297,7 @@
   "The main device's records wait for records no device has passed on.": "मुख्य डिवाइस के रिकॉर्ड ऐसे रिकॉर्ड की प्रतीक्षा कर रहे हैं जिन्हें किसी डिवाइस ने आगे नहीं भेजा।",
   "The recovery key's text, as on the sheet": "रिकवरी कुंजी का पाठ, जैसा शीट पर है",
   "The relay does not answer.": "रिले जवाब नहीं दे रहा।",
+  "The service could not do it. Try again.": "सेवा यह नहीं कर सकी। फिर से कोशिश करें।",
   "The service does not answer": "सेवा जवाब नहीं देती",
   "The tiles stay as they were: that change does not fit.": "टाइलें जैसी थीं वैसी ही रहती हैं: वह बदलाव फ़िट नहीं होता।",
   "The tunnel to the hub %s does not get through.": "हब %s तक सुरंग नहीं पहुँच रही।",
@@ -380,5 +381,6 @@
   "muted": "म्यूट",
   "none": "कोई नहीं",
   "online": "ऑनलाइन",
+  "pkexec is not installed: run the command with sudo in a terminal instead.": "pkexec इंस्टॉल नहीं है: इसके बजाय कमांड को टर्मिनल में sudo के साथ चलाएँ।",
   "through the tunnel": "सुरंग के ज़रिए"
 }

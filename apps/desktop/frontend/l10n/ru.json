@@ -297,6 +297,7 @@
   "The main device's records wait for records no device has passed on.": "Записи главного устройства ждут записей, которые ещё ни одно устройство не передало.",
   "The recovery key's text, as on the sheet": "Текст ключа восстановления, как на листе",
   "The relay does not answer.": "Ретранслятор не отвечает.",
+  "The service could not do it. Try again.": "Служба не смогла это сделать. Попробуйте ещё раз.",
   "The service does not answer": "Служба не отвечает",
   "The tiles stay as they were: that change does not fit.": "Плитки остались как были: такое изменение не подходит.",
   "The tunnel to the hub %s does not get through.": "Туннель к хабу %s не проходит.",
@@ -380,5 +381,6 @@
   "muted": "заглушено",
   "none": "нет",
   "online": "в сети",
+  "pkexec is not installed: run the command with sudo in a terminal instead.": "pkexec не установлен: выполните команду через sudo в терминале.",
   "through the tunnel": "через туннель"
 }

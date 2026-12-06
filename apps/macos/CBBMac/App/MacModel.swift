@@ -1062,6 +1062,27 @@ final class MacModel: ObservableObject {
         }
     }
 
+    /// The app's own text for an engine's error, by its code and kind.
+    nonisolated static func ownText(_ f: ApiFailure) -> String {
+        // The core tells some failures in words only.
+        let words = f.error.message + " " + f.error.details
+        if words.contains("the device is not connected") {
+            return String(localized: "The device is not connected. Try again when it shows as connected.")
+        }
+        if words.contains("wrong code") {
+            return String(localized: "The code did not match. Check the digits and try again.")
+        }
+        if f.code == "host/authorize" { return String(localized: "macOS did not confirm it.") }
+        if f.code == "join/not_invite" { return String(localized: "This is not a CBB invitation.") }
+        if f.code.hasPrefix("rights/") { return String(localized: "Only an admin can do this.") }
+        if f.code == "group/refused" { return String(localized: "The group does not allow this now.") }
+        switch f.error.kind {
+        case .unavailable: return String(localized: "This device cannot do this yet.")
+        case .bug: return String(localized: "The service answered something unexpected.")
+        default: return String(localized: "The service could not do it. Try again.")
+        }
+    }
+
     nonisolated static func summary(_ error: Error) -> (String, String) {
         switch error {
         case Control.Failure.notRunning(let why):
@@ -1073,7 +1094,10 @@ final class MacModel: ObservableObject {
         case let r as CommandRefused:
             return (refusal(r.why, on: r.device), "\(r.why): \(r.reason)")
         case let f as ApiFailure:
-            return (f.message.isEmpty ? String(localized: "The service answered something unexpected.") : f.message, f.description)
+            // The app's own words by the error's code, as the iPhone's: the
+            // service's English goes to the details (docs/api.md, "Errors
+            // and logs").
+            return (f.message.isEmpty ? String(localized: "The service answered something unexpected.") : ownText(f), f.description)
         case Admin.Failure.noCommand:
             return (String(localized: "cbb is not installed in /usr/local/bin or /opt/homebrew/bin."), String(reflecting: error))
         case Admin.Failure.failed(let text, let detail):

@@ -117,6 +117,7 @@
     <string name="error_copy_unread">此副本未针对这部手机加密封装，因此无法在此读取。请在那台设备上重新复制。</string>
     <string name="error_details_body">错误消息下方会显示错误本身，便于找出失败原因。点按版本号七次即可看到此开关。</string>
     <string name="error_details_switch">显示错误详情</string>
+    <string name="error_device_not_connected">该设备未连接。请在它显示为已连接时重试。</string>
     <string name="error_file_key">此设备将密钥保存在文件中，因此不能成为管理员，但仍可以作为中枢。</string>
     <string name="error_generic">出了点问题。请重试。</string>
     <string name="error_group_refused">群组目前不允许此操作。</string>

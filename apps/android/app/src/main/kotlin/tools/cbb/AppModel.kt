@@ -1372,6 +1372,8 @@ class AppModel(private val app: Context) {
             is LiveGroup.Muted -> R.string.error_muted
             is LiveGroup.Unavailable, is LiveGroup.NotConnected -> R.string.error_image_unavailable
             is Engine.Failure -> when {
+                // The core tells this one in words only.
+                e.error.message.contains("the device is not connected") -> R.string.error_device_not_connected
                 e.code == "join/not_invite" -> R.string.invitation_not_one
                 e.code.startsWith("rights/") -> R.string.error_not_admin
                 e.code == "group/refused" -> R.string.error_group_refused

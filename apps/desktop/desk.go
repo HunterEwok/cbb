@@ -143,6 +143,17 @@ func NewDesk() *Desk {
 }
 
 // T translates an English text into the user's language.
+// translated is s in the window's language, and whether the window can
+// show it: its catalog has s, or the window is in English.
+func (d *Desk) translated(s string) (string, bool) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if t, ok := d.tr[s]; ok {
+		return t, true
+	}
+	return s, d.lang == "" || d.lang == "en"
+}
+
 func (d *Desk) T(s string) string {
 	d.mu.Lock()
 	t, ok := d.tr[s]
@@ -627,7 +638,14 @@ func (d *Desk) summary(err error) (string, string) {
 	case errors.As(err, &dial):
 		return d.T("The CBB service is not running on this computer."), fmt.Sprint(dial.Err)
 	case errors.As(err, &req):
-		return req.Msg, req.Detail
+		// The service answers in English: a text the window's catalog has
+		// shows translated, any other as the window's own general text,
+		// with the service's English in the details (docs/api.md, "Errors
+		// and logs").
+		if t, ok := d.translated(req.Msg); ok {
+			return t, req.Detail
+		}
+		return d.T("The service could not do it. Try again."), strings.TrimSuffix(req.Msg+": "+req.Detail, ": ")
 	case errors.As(err, &adm):
 		return d.T(adm.msg), adm.detail
 	}

@@ -577,6 +577,10 @@
         <translation>%1 上只打开了文本控制台，而那里关闭了向控制台粘贴。</translation>
     </message>
     <message>
+        <source>Only an admin can do this.</source>
+        <translation>只有管理员才能执行此操作。</translation>
+    </message>
+    <message>
         <source>Only an admin makes an invitation: an admin phone here, or cbb invite on an admin computer.</source>
         <translation>只有管理员可以创建邀请：这里的管理员手机，或管理员电脑上的 cbb invite。</translation>
     </message>
@@ -609,6 +613,10 @@
         <translation>CBB 出了点问题，正在重新启动。</translation>
     </message>
     <message>
+        <source>Something went wrong. Try again.</source>
+        <translation>出了点问题。请重试。</translation>
+    </message>
+    <message>
         <source>The YubiKey did not answer as expected. Plug it in again and try again.</source>
         <translation>YubiKey 的响应不符合预期。请重新插入后重试。</translation>
     </message>
@@ -635,6 +643,14 @@
     <message>
         <source>The device did not take the command.</source>
         <translation>设备未接受该命令。</translation>
+    </message>
+    <message>
+        <source>The device is not connected. Try again when it shows as connected.</source>
+        <translation>该设备未连接。请在它显示为已连接时重试。</translation>
+    </message>
+    <message>
+        <source>The group does not allow this now.</source>
+        <translation>群组目前不允许此操作。</translation>
     </message>
     <message>
         <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
@@ -735,6 +751,10 @@
     <message>
         <source>This build of CBB is broken.</source>
         <translation>此 CBB 版本已损坏。</translation>
+    </message>
+    <message>
+        <source>This device cannot do this yet.</source>
+        <translation>此设备暂时无法执行此操作。</translation>
     </message>
     <message>
         <source>This is not a CBB invitation.</source>

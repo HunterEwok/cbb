@@ -11179,6 +11179,52 @@
         }
       }
     },
+    "Only an admin can do this.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يستطيع ذلك إلا مشرف."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo un administrador puede hacerlo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רק מנהל יכול לעשות זאת."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह केवल एडमिन कर सकता है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это может сделать только администратор."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ni msimamizi pekee anayeweza kufanya hivi."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有管理员才能执行此操作。"
+          }
+        }
+      }
+    },
     "Only with it can the group move to another main device if this Mac is lost. It is shown only now.": {
       "localizations": {
         "ar": {
@@ -16055,6 +16101,52 @@
         }
       }
     },
+    "The code did not match. Check the digits and try again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يتطابق الرمز. تحقّق من الأرقام وحاول مرة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El código no coincide. Comprueba los dígitos e inténtalo de nuevo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקוד לא תאם. בדקו את הספרות ונסו שוב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कोड मेल नहीं खाया। अंक जाँचें और फिर से कोशिश करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Код не совпал. Проверьте цифры и попробуйте ещё раз."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Msimbo haukulingana. Kagua tarakimu kisha ujaribu tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代码不匹配。请检查数字后重试。"
+          }
+        }
+      }
+    },
     "The code is valid for %lld more min.": {
       "localizations": {
         "ar": {
@@ -16193,6 +16285,52 @@
         }
       }
     },
+    "The device is not connected. Try again when it shows as connected.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الجهاز غير متصل. حاول مرة أخرى عندما يظهر متصلًا."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El dispositivo no está conectado. Inténtalo de nuevo cuando aparezca como conectado."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המכשיר אינו מחובר. נסו שוב כשיופיע כמחובר."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "डिवाइस कनेक्ट नहीं है। जब वह कनेक्ट दिखे, तब फिर से कोशिश करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Устройство не подключено. Попробуйте ещё раз, когда оно будет на связи."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa hakijaunganishwa. Jaribu tena kitakapoonekana kimeunganishwa."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该设备未连接。请在它显示为已连接时重试。"
+          }
+        }
+      }
+    },
     "The device joined the group; it appears in the list once it connects.": {
       "localizations": {
         "ar": {
@@ -16327,6 +16465,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "被冻结的管理员 %@ 阻碍了移除操作：请解冻或移除它。"
+          }
+        }
+      }
+    },
+    "The group does not allow this now.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا تسمح المجموعة بهذا الآن."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El grupo no lo permite ahora."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקבוצה לא מאפשרת זאת כרגע."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह अभी इसकी अनुमति नहीं देता।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Группа сейчас этого не разрешает."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kikundi hakiruhusu hili sasa."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群组目前不允许此操作。"
           }
         }
       }
@@ -17987,6 +18171,52 @@
         }
       }
     },
+    "The service could not do it. Try again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر على الخدمة تنفيذ ذلك. حاول مرة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servicio no ha podido hacerlo. Inténtalo de nuevo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השירות לא הצליח לעשות זאת. נסו שוב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सेवा यह नहीं कर सकी। फिर से कोशिश करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Служба не смогла это сделать. Попробуйте ещё раз."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Huduma haikuweza kufanya hivyo. Jaribu tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "服务无法完成此操作。请重试。"
+          }
+        }
+      }
+    },
     "The service does not answer": {
       "localizations": {
         "ar": {
@@ -18719,6 +18949,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "此设备与群组对哪台设备是主设备意见不一。"
+          }
+        }
+      }
+    },
+    "This device cannot do this yet.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يستطيع هذا الجهاز فعل ذلك بعد."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este dispositivo todavía no puede hacerlo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המכשיר הזה עדיין לא יכול לעשות זאת."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह डिवाइस अभी यह नहीं कर सकता।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это устройство пока не умеет это делать."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa hiki bado hakiwezi kufanya hivi."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此设备暂时无法执行此操作。"
           }
         }
       }
@@ -22307,6 +22583,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "中心节点"
+          }
+        }
+      }
+    },
+    "macOS did not confirm it.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يؤكد macOS ذلك."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS no lo ha confirmado."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS לא אישרה זאת."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS ने इसकी पुष्टि नहीं की।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS не подтвердила действие."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS haikuthibitisha."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS 未确认此操作。"
           }
         }
       }

@@ -297,6 +297,7 @@
   "The main device's records wait for records no device has passed on.": "Los registros del dispositivo principal esperan registros que ningún dispositivo ha transmitido.",
   "The recovery key's text, as on the sheet": "El texto de la clave de recuperación, como en la hoja",
   "The relay does not answer.": "El relé no responde.",
+  "The service could not do it. Try again.": "El servicio no ha podido hacerlo. Inténtalo de nuevo.",
   "The service does not answer": "El servicio no responde",
   "The tiles stay as they were: that change does not fit.": "Los mosaicos se quedan como estaban: ese cambio no encaja.",
   "The tunnel to the hub %s does not get through.": "El túnel al hub %s no consigue pasar.",
@@ -380,5 +381,6 @@
   "muted": "silenciado",
   "none": "ninguno",
   "online": "en línea",
+  "pkexec is not installed: run the command with sudo in a terminal instead.": "pkexec no está instalado: ejecuta el comando con sudo en una terminal.",
   "through the tunnel": "por el túnel"
 }

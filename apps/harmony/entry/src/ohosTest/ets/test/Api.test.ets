@@ -9,6 +9,7 @@
 import { describe, expect, it } from '@ohos/hypium';
 import { cbb } from '../../../main/ets/api/cbb';
 import { failureOf, hex, unhex } from '../../../main/ets/core/Engine';
+import { t } from '../../../main/ets/core/Text';
 import { arrangeOf, deviceOf, levelName, levelOf } from '../../../main/ets/model/Member';
 
 // The change as it reaches the engine: encoded and decoded again.
@@ -31,8 +32,9 @@ export default function apiTest() {
     it('shows_the_engines_errors', 0, () => {
       const f = failureOf({ code: 'group/not_admin', kind: cbb.api.v1.Error.Kind.REFUSED, message: 'Only an admin can.',
         details: 'the key is a member\'s' }, 'manage');
-      expect(f.message).assertEqual('Only an admin can.');
-      expect(f.details).assertEqual('manage: group/not_admin (REFUSED)\nthe key is a member\'s');
+      // The app's own words by the code; the engine's English in the details.
+      expect(f.message).assertEqual(t('error_generic'));
+      expect(f.details).assertEqual('manage: group/not_admin (REFUSED)\nOnly an admin can.\nthe key is a member\'s');
       const bare = failureOf({}, 'call');
       expect(bare.message).assertEqual('This build of CBB is broken.');
       expect(bare.details).assertEqual('call:  (KIND_UNSPECIFIED)');

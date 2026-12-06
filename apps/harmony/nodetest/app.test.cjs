@@ -587,7 +587,9 @@ describe('the app on a scripted engine', () => {
     let open = () => ({ processOpen: { process: 'p1', state: { process: 'p1', failed: { error: { code: 'group/x', message: 'No group.' } } } } });
     a.member.engine = scripted({ hostGroupKey: () => done(), processOpen: () => open(), processClose: () => done(), engineStatus: () => ({ engineStatus: {} }) });
     assert.strictEqual(await a.makeGroup(), false);
-    assert.match(a.error, /^No group\./);
+    // The app's own words, the engine's English in the details.
+    assert.match(a.error, /^error_generic\n/);
+    assert.match(a.error, /\nNo group\.$/);
     open = () => ({ processOpen: { process: 'p1', state: { process: 'p1', failed: {} } } });
     assert.strictEqual(await a.makeGroup(), false);
     assert.match(a.error, /^error_broken/);
@@ -628,7 +630,8 @@ describe('the app on a scripted engine', () => {
     a.membership = Membership.of06(ME, GROUP, false);
     a.membership.member.admin06 = true;
     assert.strictEqual(await a.changeRoot({ text: 'x' }, [], false), false);
-    assert.match(a.error, /^Root failed\./);
+    assert.match(a.error, /^error_generic\n/);
+    assert.match(a.error, /\nRoot failed\.$/);
     // An admin gets its admin key back.
     assert.ok(keys.at(-1) > 0);
   });

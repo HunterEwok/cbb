@@ -117,6 +117,7 @@
     <string name="error_copy_unread">ההעתקה הזו לא הוצפנה עבור הטלפון הזה, ולכן אי אפשר לקרוא אותה כאן. העתיקו אותה שוב במכשיר ההוא.</string>
     <string name="error_details_body">הודעות שגיאה מציגות את השגיאה מתחתיהן, כדי לברר מה נכשל. הקישו על הגרסה שבע פעמים כדי לראות את המתג הזה.</string>
     <string name="error_details_switch">הצגת פרטי שגיאות</string>
+    <string name="error_device_not_connected">המכשיר אינו מחובר. נסו שוב כשיופיע כמחובר.</string>
     <string name="error_file_key">המכשיר הזה שומר את המפתחות שלו בקובץ, ולכן אינו יכול להיות מנהל. הוא עדיין יכול להיות רכזת.</string>
     <string name="error_generic">משהו השתבש. נסו שוב.</string>
     <string name="error_group_refused">הקבוצה לא מאפשרת זאת כרגע.</string>

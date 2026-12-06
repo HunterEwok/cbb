@@ -69,6 +69,18 @@ func TestDescribe(t *testing.T) {
 	if got := d.describe(&control.RequestError{Msg: "refused", Detail: "why"}); got != "refused\n\nwhy" {
 		t.Errorf("refused: %q", got)
 	}
+	// In another language, a service's text the catalog has shows
+	// translated, and any other as the window's general text, with the
+	// service's English in the details.
+	d.lang = "ru"
+	d.tr = map[string]string{"refused": "R", "The service could not do it. Try again.": "G"}
+	if got := d.describe(&control.RequestError{Msg: "refused", Detail: "why"}); got != "R\n\nwhy" {
+		t.Errorf("translated: %q", got)
+	}
+	if got := d.describe(&control.RequestError{Msg: "the hub needs a forwarder", Detail: "x"}); got != "G\n\nthe hub needs a forwarder: x" {
+		t.Errorf("general: %q", got)
+	}
+	d.lang = ""
 	d.tr = map[string]string{"Something failed on this computer.": "X"}
 	if got := d.describe(errors.New("boom")); got != "X\n\nboom" {
 		t.Errorf("other: %q", got)
@@ -110,7 +122,7 @@ func TestTranslations(t *testing.T) {
 	}
 	var missing []string
 	for k := range keys {
-		if _, ok := ru[k]; !ok && !strings.HasPrefix(k, "pkexec is not installed") {
+		if _, ok := ru[k]; !ok {
 			missing = append(missing, k)
 		}
 	}

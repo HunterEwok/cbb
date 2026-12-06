@@ -117,6 +117,7 @@
     <string name="error_copy_unread">لم تُختم هذه النسخة لهذا الهاتف، لذا لا يمكن قراءتها هنا. انسخها مرة أخرى على ذلك الجهاز.</string>
     <string name="error_details_body">تعرض رسائل الخطأ الخطأَ تحتها، لمعرفة ما الذي فشل. اضغط على الإصدار سبع مرات لرؤية هذا المفتاح.</string>
     <string name="error_details_switch">عرض تفاصيل الأخطاء</string>
+    <string name="error_device_not_connected">الجهاز غير متصل. حاول مرة أخرى عندما يظهر متصلًا.</string>
     <string name="error_file_key">يحفظ هذا الجهاز مفاتيحه في ملف، لذا لا يمكن أن يكون مشرفًا. لكن يمكن أن يكون مركزًا.</string>
     <string name="error_generic">حدث خطأ ما. حاول مرة أخرى.</string>
     <string name="error_group_refused">لا تسمح المجموعة بهذا الآن.</string>

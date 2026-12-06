@@ -577,6 +577,10 @@
         <translation>Kwenye %1 kiweko cha maandishi pekee ndicho kimefunguliwa, na kubandika kwenye viweko kumezimwa huko.</translation>
     </message>
     <message>
+        <source>Only an admin can do this.</source>
+        <translation>Ni msimamizi pekee anayeweza kufanya hivi.</translation>
+    </message>
+    <message>
         <source>Only an admin makes an invitation: an admin phone here, or cbb invite on an admin computer.</source>
         <translation>Ni msimamizi pekee anayeunda mwaliko: simu ya msimamizi hapa, au cbb invite kwenye kompyuta ya msimamizi.</translation>
     </message>
@@ -609,6 +613,10 @@
         <translation>Kuna kitu kimeharibika katika CBB. Kinaanza upya.</translation>
     </message>
     <message>
+        <source>Something went wrong. Try again.</source>
+        <translation>Hitilafu imetokea. Jaribu tena.</translation>
+    </message>
+    <message>
         <source>The YubiKey did not answer as expected. Plug it in again and try again.</source>
         <translation>YubiKey haikujibu kama ilivyotarajiwa. Ichomeke tena na ujaribu tena.</translation>
     </message>
@@ -635,6 +643,14 @@
     <message>
         <source>The device did not take the command.</source>
         <translation>Kifaa hakikukubali amri.</translation>
+    </message>
+    <message>
+        <source>The device is not connected. Try again when it shows as connected.</source>
+        <translation>Kifaa hakijaunganishwa. Jaribu tena kitakapoonekana kimeunganishwa.</translation>
+    </message>
+    <message>
+        <source>The group does not allow this now.</source>
+        <translation>Kikundi hakiruhusu hili sasa.</translation>
     </message>
     <message>
         <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
@@ -735,6 +751,10 @@
     <message>
         <source>This build of CBB is broken.</source>
         <translation>Muundo huu wa CBB umeharibika.</translation>
+    </message>
+    <message>
+        <source>This device cannot do this yet.</source>
+        <translation>Kifaa hiki bado hakiwezi kufanya hivi.</translation>
     </message>
     <message>
         <source>This is not a CBB invitation.</source>
