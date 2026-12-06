@@ -1257,10 +1257,11 @@ sources what is new and keeps it as records of one shape for 90 days in
   (`packaging/linux/nginx-digest.conf`) and passes the posts to its loopback port 8793.
 - **Crash reports**: `cbb-bug`'s sealed reports from its feed, which it opens with the robot's
   secret.
-- **Mails** to `*@cbb.tools` from their database, read by `psql` with a role that may only
-  read, through the query of `-mail-query FILE` (the default in `member/src/digestd/sources.rs`
-  names the columns it expects: `id`, `at` in ms, `sender`, `recipient`, `subject`, `body`).
-  Only the sender's domain is kept, never the whole address.
+- **Mails** to `*@cbb.tools` from the `cbb_mail` database (`incoming_emails`), read by `psql`
+  as the role `cbb_digest`, which may read only the columns the query takes (the default in
+  `member/src/digestd/sources.rs`; `-mail-query FILE` gives another, whose columns are `id`,
+  `at` in ms, `sender`, `recipient`, `subject` and `body`). Only the sender's domain is kept,
+  never the whole address.
 
 It mails at once a red run of any source, a crash fingerprint that reached ten reports in a day,
 and a source that failed six rounds in a row; on Monday at 07:00 UTC (`-weekly-hour`) it mails
@@ -1277,19 +1278,30 @@ Mail goes out through the Cloudflare Worker in `packaging/cloudflare/digest-mail
 sends them from `digest@cbb.tools` to the one address its `send_email` binding allows.
 
 Its secrets are encrypted by `systemd-creds` in `/etc/cbb/digest/` (`robot.cred`,
-`github.cred`, `ai.cred`, `mail.cred`); a secret left empty turns its part off. The other
+`github.cred`, `ai.cred`, `mail.cred`, and `pgpass.cred`, the database role's password as a
+`pgpass` line); a secret left empty turns its part off. The other
 settings go in `/etc/cbb/digest.env` as `CBB_DIGEST_FLAGS`. To set it up, from a release whose
 Linux archive carries `cbb-digest`:
 
 ```sh
 sudo install -m 755 -o root -g root cbb-digest /usr/local/bin/cbb-digest
 sudo install -d -m 700 /etc/cbb/digest
+# The mail database's role, which reads only the columns the collector takes.
+pw=$(openssl rand -hex 24)
+sudo -u postgres psql -d cbb_mail -v pw="$pw" <<'SQL'
+CREATE ROLE cbb_digest LOGIN PASSWORD :'pw';
+GRANT CONNECT ON DATABASE cbb_mail TO cbb_digest;
+GRANT USAGE ON SCHEMA public TO cbb_digest;
+GRANT SELECT (id, sender_email, recipient_email, subject, body_text, received_at) ON incoming_emails TO cbb_digest;
+SQL
+printf '127.0.0.1:5432:cbb_mail:cbb_digest:%s\n' "$pw" | sudo systemd-creds encrypt --name=pgpass - /etc/cbb/digest/pgpass.cred
+unset pw
 # Each secret from a file of its own, then the file goes.
 sudo systemd-creds encrypt --name=robot.secret robot.secret /etc/cbb/digest/robot.cred
 sudo systemd-creds encrypt --name=github.token github.token /etc/cbb/digest/github.cred
 sudo systemd-creds encrypt --name=ai.key ai.key /etc/cbb/digest/ai.cred
 sudo systemd-creds encrypt --name=mail.token mail.token /etc/cbb/digest/mail.cred
-echo 'CBB_DIGEST_FLAGS="-ai-url URL -ai-model MODEL -mail-url WORKER_URL -mail-db CONNINFO"' | sudo tee /etc/cbb/digest.env
+echo 'CBB_DIGEST_FLAGS="-ai-url URL -ai-model MODEL -mail-url WORKER_URL -mail-db postgresql://cbb_digest@127.0.0.1/cbb_mail"' | sudo tee /etc/cbb/digest.env
 sudo install -m 644 -o root -g root cbb-digest.service /etc/systemd/system/cbb-digest.service
 sudo systemctl daemon-reload && sudo systemctl enable --now cbb-digest
 sudo install -m 644 -o root -g root nginx-digest.conf /etc/nginx/conf.d/digest.cbb.tools.conf

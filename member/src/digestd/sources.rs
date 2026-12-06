@@ -178,7 +178,7 @@ fn crash(id: &str, at_ms: i64, post: &str, secret: &[u8]) -> Record {
 /// database names its own in the file of `-mail-query`.
 pub const MAIL_QUERY: &str = "SELECT coalesce(json_agg(t ORDER BY t.at), '[]') FROM (\
 SELECT id::text AS id, (extract(epoch FROM received_at) * 1000)::bigint AS at, \
-from_address AS sender, to_address AS recipient, subject, left(coalesce(text_body, ''), 4000) AS body \
+sender_email AS sender, recipient_email AS recipient, subject, left(coalesce(body_text, ''), 4000) AS body \
 FROM incoming_emails WHERE received_at >= to_timestamp({since} / 1000.0)) t";
 
 /// The domain of a mail's sender, never its whole address.
@@ -188,7 +188,7 @@ pub fn domain(sender: &str) -> String {
 }
 
 /// The mails at or after since_ms, as psql gives them for query with the
-/// database connection db (`service=cbb_mail_digest`, a role that may only
+/// database connection db (`postgresql://cbb_digest@127.0.0.1/cbb_mail`, a role that may only
 /// read).
 pub fn mails(db: &str, query: &str, since_ms: i64) -> Result<Vec<Record>> {
     let sql = query.replace("{since}", &since_ms.to_string());

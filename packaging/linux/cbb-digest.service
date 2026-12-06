@@ -18,7 +18,7 @@ Type=simple
 # the service by systemd's credentials: the robot's secret, GitHub's
 # read-only token, the AI service's key and the mail Worker's token. The
 # rest in /etc/cbb/digest.env, for example
-# CBB_DIGEST_FLAGS="-ai-url https://... -ai-model ... -mail-url https://... -mail-db service=cbb_mail_digest".
+# CBB_DIGEST_FLAGS="-ai-url https://... -ai-model ... -mail-url https://... -mail-db postgresql://cbb_digest@127.0.0.1/cbb_mail".
 # Its mails are in Russian; CBB_LANG=en for English.
 Environment=CBB_LANG=ru
 Environment=CBB_DIGEST_FLAGS=
@@ -27,6 +27,10 @@ LoadCredentialEncrypted=robot.secret:/etc/cbb/digest/robot.cred
 LoadCredentialEncrypted=github.token:/etc/cbb/digest/github.cred
 LoadCredentialEncrypted=ai.key:/etc/cbb/digest/ai.cred
 LoadCredentialEncrypted=mail.token:/etc/cbb/digest/mail.cred
+# The mail database's password for its role that may only read, as a
+# pgpass line (127.0.0.1:5432:cbb_mail:cbb_digest:PASSWORD).
+LoadCredentialEncrypted=pgpass:/etc/cbb/digest/pgpass.cred
+Environment=PGPASSFILE=%d/pgpass
 ExecStart=/usr/local/bin/cbb-digest -dir /var/lib/cbb-digest -listen 127.0.0.1:8793 -machines /etc/cbb/digest/machines.json -robot-secret ${CREDENTIALS_DIRECTORY}/robot.secret -github-token ${CREDENTIALS_DIRECTORY}/github.token -ai-key ${CREDENTIALS_DIRECTORY}/ai.key -mail-token ${CREDENTIALS_DIRECTORY}/mail.token $CBB_DIGEST_FLAGS
 DynamicUser=yes
 StateDirectory=cbb-digest
