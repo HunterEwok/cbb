@@ -235,6 +235,9 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- The way over VLESS no longer drops the tunnel's first packet now and then: the kernel hands its
+  table of UDP sockets over in pieces, and a socket opened elsewhere meanwhile could hide the
+  tunnel's own, so its sender is now looked for again before the packet is refused.
 - The Bluetooth keyboard of `cbb-helper` on Linux no longer stops the helper when it closes after
   the system bus connection has ended.
 - A remote paste of images or files ends its permission to press keys when the desktop answers,

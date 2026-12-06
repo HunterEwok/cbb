@@ -69,7 +69,7 @@ export class Invite {
       return;
     }
     this.state = 'opening';
-    const opened = await member.openProcess({ invite: { expiresS: seconds, phone: false } }, 'invite',
+    const opened = await member.openProcess({ invite: { expiresS: seconds } }, 'invite',
       (s: cbb.api.v1.ProcessState) => this.step(s));
     if (opened.ok === undefined) {
       this.fail(opened.failure as Failure);

@@ -79,11 +79,7 @@ windows-gro = []
 
 [lib]
 name = "gotatun"
-crate-type = [
-    "cdylib",
-    "rlib",
-    "staticlib",
-]
+crate-type = ["rlib"]
 path = "src/lib.rs"
 
 [dependencies.aead]

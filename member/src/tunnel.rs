@@ -1877,6 +1877,15 @@ pub(crate) fn udp_table() -> String {
     t
 }
 
+/// Reports whether this process's user's socket sent from `from`, by the
+/// kernel's tables as they are now (own_udp). The kernel hands a table
+/// over in pieces, and a socket opened or closed between two pieces shifts
+/// the lines after it, so a line can be missed: a socket not found is
+/// looked for twice more before the datagram counts as another user's.
+pub(crate) fn own_udp_now(from: SocketAddr) -> bool {
+    (0..3).any(|_| own_udp(&udp_table(), from))
+}
+
 /// Reports whether the UDP socket that sent from `from`, a loopback
 /// address, belongs to this process's user by table, the text of
 /// /proc/net/udp and /proc/net/udp6: a socket bound to that address, or
@@ -1908,6 +1917,14 @@ pub(crate) fn own_udp(table: &str, from: SocketAddr) -> bool {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+
+    /// A socket of this process is found in the kernel's tables as they
+    /// are now.
+    #[test]
+    fn a_udp_sender_of_this_process_is_found_now() {
+        let u = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+        assert!(own_udp_now(u.local_addr().unwrap()));
+    }
 
     /// A datagram's sender counts as this user's only by a socket of this
     /// user at its port, bound to its address or to every address.

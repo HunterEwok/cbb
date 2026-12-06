@@ -785,7 +785,7 @@ fn receive(ctx: &Ctx, buf: &mut [u8], queue: &mut VecDeque<Vec<u8>>, until: Opti
             if from.ip().is_loopback()
                 && match *peer.lock().unwrap() {
                     Some(p) => p == from,
-                    None => crate::tunnel::own_udp(&crate::tunnel::udp_table(), from),
+                    None => crate::tunnel::own_udp_now(from),
                 } =>
         {
             *peer.lock().unwrap() = Some(from);

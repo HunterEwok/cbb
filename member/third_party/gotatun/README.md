@@ -18,5 +18,9 @@ Changes, so that it builds for watchOS (an Apple Watch's own network, D-146):
 - `Cargo.toml`: `constant_time_eq` 0.6.2 instead of 0.4.2, whose NEON code does
   not build for `arm64_32-apple-watchos` (the 32-bit pointer watches); the two
   functions GotaTun calls are the same in both.
+- `Cargo.toml`: the library builds as an `rlib` only, not also as a `cdylib`
+  and a `staticlib`: `cbb` links it as a Rust crate, and a `cdylib` warns on the
+  static Linux builds (`x86_64-unknown-linux-musl`), whose clippy fails on a
+  warning.
 
-Drop the copy once a GotaTun release carries both.
+Drop the copy once a GotaTun release carries the first two.
