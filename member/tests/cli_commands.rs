@@ -2655,11 +2655,47 @@ fn copy_files() {
         ("-type of a stranger", vec!["copy", "-type", "webp", &notes], 2, "-type is png, jpeg, gif or html"),
         ("-type of a folder", vec!["copy", "-type", "html", &photos], 1, "is not a file"),
         ("-type of nothing", vec!["copy", "-type", "png", "none"], 1, ""),
+        ("a special file", vec!["copy", "/dev/null"], 1, "/dev/null is not a file or a folder"),
     ] {
         let r = run_with(&dir, &args, "", copy_service(""), &[]);
         want(what, &r, code, "", stderr);
         assert!(r.sent.is_empty(), "{what}: sent {:?}", ops(&r));
     }
+
+    // A link in a folder is neither followed nor sent, and cbb says so.
+    std::os::unix::fs::symlink(&notes, dir.join("photos/link.txt")).unwrap();
+    let r = run_with(&dir, &["copy", &photos], "", copy_service(""), &[]);
+    want("a folder with a link", &r, 0, "Copied 2 files", "left out 1 links and special files");
+    let (_, parts) = copied(&r);
+    assert!(!parts.iter().any(|(h, _)| h["path"] == "photos/link.txt"), "{parts:?}");
+
+    // cbb paste -on DEVICE -image FILE copies the image, then pastes the
+    // group's copy there; -image takes a .png or .jpg file alone.
+    let shot = write("shot.PNG", "png bytes");
+    let paste_on = || {
+        handler(|s| match (s.op(), s.b("done")) {
+            ("part", true) | ("paste_on", _) => vec![done(json!({}))],
+            _ => vec![],
+        })
+    };
+    let r = run_with(&dir, &["paste", "-on", "desk", "-image", &shot], "", paste_on(), &[]);
+    want("paste -on -image", &r, 0, "Pasted on desk.", "");
+    let (_, parts) = copied(&r);
+    assert!(parts.len() == 1 && parts[0].0["type"] == "image/png" && parts[0].1 == b"png bytes", "{parts:?}");
+    let pasted = r.sent.iter().find(|s| s.op() == "paste_on").expect("a paste_on");
+    assert!(pasted.s("kind") == "media" && pasted.s("device") == "desk", "{:?}", pasted.h);
+    let r = run_with(&dir, &["paste", "-on", "desk", "-image", &notes], "", paste_on(), &[]);
+    want("paste -on -image of a text", &r, 1, "", "-image takes a .png or .jpg file");
+    assert!(r.sent.is_empty(), "sent {:?}", ops(&r));
+    // At a terminal cbb pastes this device's clipboard there, a secret as one.
+    let clipboard = handler(|s| match s.op() {
+        "paste" => vec![(json!({"kind": "secret", "done": true}), b"pw".to_vec())],
+        _ => vec![done(json!({}))],
+    });
+    let r = run_tty(&dir, &["paste", "-on", "desk"], "", clipboard);
+    want("paste -on at a terminal", &r, 0, "Pasted on desk.", "");
+    let pasted = r.sent.iter().find(|s| s.op() == "paste_on").expect("a paste_on");
+    assert!(pasted.s("kind") == "secret" && pasted.payload == b"pw", "{:?}", pasted.h);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
