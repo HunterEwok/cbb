@@ -525,3 +525,39 @@ fn a_roots_leave_names_the_others_from_its_files() {
     std::fs::write(dir.join(crate::set::LOCAL_FILE), b"{").unwrap();
     assert!(crate::leave::others_in(&dir).is_empty(), "a damaged local key names none");
 }
+
+/// The root removes an admin whose key signed two histories with the
+/// removal that names what it has seen (`write_removal`), so that both
+/// histories end with it.
+#[test]
+fn the_root_removes_an_admin_with_two_histories() {
+    let (o, mut set) = group("remove-fork");
+    let root = o.root.clone().unwrap();
+    let dir = temp("remove-fork-admin");
+    let admin = own(&dir).make(&dir, Which::Admin).unwrap();
+    make_admin(&mut set, &*root, "laptop", &admin.public(), T + 2).unwrap();
+    let device = |name: &str, seed: u8| {
+        let k = SigningKey::from_slice(&[seed; 32]).unwrap();
+        let mut d =
+            Device::new(Key::es256(k.verifying_key().to_sec1_point(false).as_bytes().to_vec()), name, ROLE_MEMBER);
+        d.rights = body::RIGHT_READ | body::RIGHT_SEND;
+        d
+    };
+    let st = set.state();
+    let first = set.write_record(&st, &*admin, Kind::device(device("attic", 20)), T + 4).unwrap();
+    let b = first[0].body().clone();
+    let twin = Record::sign(
+        cbb_core::records::Body { kind: Kind::device(device("cellar", 21)), time_ms: T + 5, ..b },
+        &*admin,
+    )
+    .unwrap();
+    set.insert_all([twin]);
+    assert_eq!(two_histories(&set.state()), vec!["laptop".to_string()]);
+
+    let (gone, recs) = remove(&mut set, &*root, "laptop", T + 6).unwrap();
+    assert_eq!(gone.name, "laptop");
+    assert!(!recs.is_empty());
+    let st = set.state();
+    assert!(find(&st, "laptop").is_err(), "the admin is gone");
+    assert!(!st.may_command(&Key::es256(admin.public()).hash()), "its admin key signs nothing");
+}

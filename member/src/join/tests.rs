@@ -262,3 +262,31 @@ fn a_declined_device_ends_its_attempt() {
     assert!(!open.used && open.failures == 1 && open.attempt.is_none());
     assert!(open.begin(Network::Guest, NOW).is_ok(), "the next attempt is taken at once");
 }
+
+/// Every pairing error names its number as message 69 carries it
+/// (docs/protocol.md, section 11: 1 wrong-code to 8 taken), each with its
+/// own words; the joiner reads what to do for those it can act on, and the
+/// caller's words for a refusal.
+#[test]
+fn every_pairing_error_says_its_number() {
+    let all = [
+        (PairError::WrongCode, 1),
+        (PairError::Closed, 2),
+        (PairError::Busy, 3),
+        (PairError::Expired, 4),
+        (PairError::TooMany, 5),
+        (PairError::Refused, 6),
+        (PairError::Declined, 7),
+        (PairError::Taken, 8),
+    ];
+    let mut words = std::collections::HashSet::new();
+    for (e, n) in all {
+        let text = Failure(e).to_string();
+        assert!(text.ends_with(&format!("(pairing error {n})")), "{text}");
+        assert!(words.insert(text), "two errors with the same words");
+        let why = joiner_why(e, "other");
+        assert_eq!(why == "other", e == PairError::Refused, "{e:?}: {why}");
+        let err = failed("the pairing did not go on", e);
+        assert!(err.for_log().contains(&format!("pairing error {n}")), "{}", err.for_log());
+    }
+}
