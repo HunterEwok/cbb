@@ -198,3 +198,70 @@ fn bytes_through_the_esp_and_back() {
     let status = child.wait().unwrap();
     assert!(status.success());
 }
+
+/// `.cbb paste` and `.cbb copy` while the network runs (docs/roadmap.md,
+/// cbb.drv 0.2): the driver types the command line in a CBB_OUT frame and
+/// the link runs `cbb next` as NextPi's shell would, with the command's
+/// input from the frames that follow; its output and the shell's prompt
+/// come back in CBB_IN frames. Here no service runs, so each says so on
+/// its status line.
+#[test]
+fn cbbs_commands_through_the_driver() {
+    let dir = std::env::temp_dir().join(format!("cbb-next-link-cmd-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    let mut child = Command::new(bin::cbb())
+        .env("CBB_LANG", "en")
+        .env("CBB_STATE", dir.join("state"))
+        .env("CBB_SOCKET", dir.join("none.sock"))
+        .args(["next", "link", "-to", "127.0.0.1:9", "-port", &port.to_string()])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut to_link = child.stdin.take().unwrap();
+    let mut from_link = BufReader::new(child.stdout.take().unwrap());
+    let mut ready = [0u8; 9];
+    from_link.read_exact(&mut ready).unwrap();
+    assert_eq!(&ready, b"CBBLINK\r\n");
+    to_link.write_all(&frame(b'H', b"cbb.drv 0.2")).unwrap();
+    let (frames_tx, frames) = mpsc::channel::<(u8, Vec<u8>, u16)>();
+    std::thread::spawn(move || {
+        let mut taken = 0u16;
+        loop {
+            let (kind, data) = read_frame(&mut from_link, &mut taken);
+            if frames_tx.send((kind, data, taken)).is_err() {
+                break;
+            }
+        }
+    });
+    // What the command wrote, up to the shell's prompt; every frame is
+    // acknowledged, as the driver does.
+    let mut output = |to_link: &mut std::process::ChildStdin| -> String {
+        let mut got = Vec::new();
+        let deadline = std::time::Instant::now() + Duration::from_secs(60);
+        while !got.ends_with(b"SUP>") {
+            let left = deadline.saturating_duration_since(std::time::Instant::now());
+            let (kind, data, taken) = frames.recv_timeout(left).expect("the command's output");
+            to_link.write_all(&frame(b'A', &taken.to_le_bytes())).unwrap();
+            if kind == b'c' {
+                got.extend(data);
+            }
+        }
+        String::from_utf8_lossy(&got).into_owned()
+    };
+    to_link.write_all(&frame(b'C', b"cbb next paste -max 64\n")).unwrap();
+    let out = output(&mut to_link);
+    assert!(out.starts_with("CBBERR ") && out.ends_with("\r\r\nSUP>"), "{out:?}");
+    to_link.write_all(&frame(b'C', b"cbb next copy 5 3610a686\n")).unwrap();
+    to_link.write_all(&frame(b'C', b"hello")).unwrap();
+    let out = output(&mut to_link);
+    assert!(out.contains("CBBERR ") && out.ends_with("SUP>"), "{out:?}");
+    to_link.write_all(&frame(b'C', b"ls\n")).unwrap();
+    let out = output(&mut to_link);
+    assert!(out.starts_with("CBBERR the network runs only cbb next paste, image and copy"), "{out:?}");
+    to_link.write_all(&frame(b'Q', b"")).unwrap();
+    assert!(child.wait().unwrap().success());
+    let _ = std::fs::remove_dir_all(&dir);
+}
