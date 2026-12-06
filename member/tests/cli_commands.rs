@@ -3832,6 +3832,12 @@ fn at_a_terminal() {
         want("pair -app through a link", &r, 1, "", "is not a regular file");
     }
 
+    // cbb next copy on the Pi's serial line, a terminal it reads raw: the
+    // bytes as the Next sends them, without the line's own editing.
+    let r = run_tty(&dir, &["next", "copy", "5", "3610a686"], "hello", none());
+    want("next copy at a terminal", &r, 0, "CBBGO\rCBBOK\r", "");
+    assert!(r.sent.iter().any(|s| s.op() == "copy" && s.payload == b"hello"), "{:?}", ops(&r));
+
     let r = run_tty(&dir, &["remote", "code"], "A1B2C3\n", handler(|_| vec![done(json!({}))]));
     want("remote code", &r, 0, "Code the TV shows: ", "");
     assert!(r.sent.iter().any(|s| s.s("code") == "A1B2C3"), "{:?}", ops(&r));
