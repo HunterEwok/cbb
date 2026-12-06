@@ -1116,10 +1116,12 @@ Each message is a JSON header on one line ending in `\n`, at most 64 KiB, follow
 `len` bytes of raw payload (at most 1 MiB + 64 bytes), usually a clipboard text in UTF-8.
 The header is the envelope of the core's requests (docs/core-api.md, "Requests and answers"): a
 request or a watcher's message is `{"op", "args", "len", "seq"}`, an answer `{"ok", "len",
-"seq", "done"}` or, failed, `{"error", "detail", "seq", "done"}`; `len` and `seq` are omitted
-when 0. The operations, what goes in `args` and what comes back in `ok`, are in
-[core-api.md](core-api.md), "The member's operations": one list for this socket and the phones'
-`cbb_member_call`, with the same names and bodies. On the socket a text or other bytes travel as
+"seq", "done"}` or, failed, `{"error", "detail", "why", "seq", "done"}`, where `why` is the word of
+the catalogue a device refused with (`cbb_core::wire::why`), for which `cbb` says what to turn
+on there; `len`, `seq` and `why` are omitted when empty. The operations, what goes in `args`
+and what comes back in `ok`, are in [core-api.md](core-api.md), "The member's operations": one
+list for this socket and the phones' `cbb_member_call`, with the same names and bodies. On the
+socket a text or other bytes travel as
 the payload after the header, `len` bytes, and `done` marks the last answer to a request. A client
 reads an answer as op `reply`; `copy_media`, `copied_media` and `release_file` send their
 parts as `part` messages and their bytes as `data` messages, and `paste_media` and

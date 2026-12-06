@@ -224,6 +224,9 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- `cbb` says again what to turn on when a device refuses a command with a word of the
+  catalogue (remote paste off, Enter not allowed, locked, busy): the service's answer lost the
+  word on the control socket, so only the device's own message showed.
 - The service's coverage counts the code that the tests run in `cbb` as a separate program
   again: CI copies the tested programs under a name that `cargo llvm-cov` reads.
 - The fake engine makes a new group as the real one does: the group runs from the start and the

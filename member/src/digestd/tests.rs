@@ -529,3 +529,75 @@ fn a_request_goes_only_to_https_or_this_host() {
     let e = net::send(&net::Req::get("http://127.0.0.1:1/").header("X: a\nb")).unwrap_err();
     assert!(e.to_string().contains("line break"), "{e}");
 }
+
+/// The service as its unit starts it: it takes its parts from the flags,
+/// asks its sources at once (here a feed and a mail database that do not
+/// answer), sends the weekly mail that -weekly-now asks for through the
+/// Worker, and takes a machine's run on its loopback port, which mails at
+/// once when red (maintaining.md, "The collector"). It serves until the
+/// tests end.
+#[test]
+fn the_service_asks_its_sources_mails_the_week_and_takes_a_machines_run() {
+    let dir = tmp("serve");
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = |name: &str, body: &str| {
+        let p = dir.join(name);
+        std::fs::write(&p, body).unwrap();
+        p.display().to_string()
+    };
+    let (tx, mails) = std::sync::mpsc::channel::<String>();
+    let tx = Mutex::new(tx);
+    let (url, took) = fake(move |path, body| {
+        if path == "/ai" {
+            return (200, r#"{"choices":[{"message":{"content":"A quiet week."}}]}"#.into());
+        }
+        let _ = tx.lock().unwrap().send(body.to_string());
+        (200, "{}".into())
+    });
+    let machines_file = dir.join("machines.json");
+    let token = machines::add(&machines_file, "laptop").unwrap();
+    let closed = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap();
+    let listen = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap();
+    use base64::Engine as _;
+    let args: Vec<String> = [
+        "-dir",
+        dir.join("state").to_str().unwrap(),
+        "-listen",
+        &listen.to_string(),
+        "-machines",
+        machines_file.to_str().unwrap(),
+        "-robot-secret",
+        &file("robot", &base64::engine::general_purpose::STANDARD.encode([7u8; 32])),
+        "-feed",
+        &format!("http://{closed}"),
+        "-mail-db",
+        &format!("postgresql://cbb_digest@{closed}/cbb_mail"),
+        "-mail-spam-above",
+        "5",
+        "-ai-url",
+        &format!("{url}/ai"),
+        "-ai-model",
+        "m",
+        "-ai-key",
+        &file("ai", "k\n"),
+        "-mail-url",
+        &format!("{url}/mail"),
+        "-mail-token",
+        &file("mail", "w\n"),
+        "-weekly-hour",
+        "7",
+        "-weekly-now",
+    ]
+    .iter()
+    .map(ToString::to_string)
+    .collect();
+    std::thread::spawn(move || command(&args, &mut std::io::sink()));
+    let wait = || mails.recv_timeout(Duration::from_secs(120)).expect("a mail");
+    let weekly: serde_json::Value = serde_json::from_str(&wait()).unwrap();
+    assert!(weekly["text"].as_str().unwrap().starts_with("A quiet week.\n\n"), "{weekly}");
+    assert!(took.lock().unwrap().iter().any(|(_, path, token, _)| path == "/ai" && token == "k"));
+    machines::send(&format!("http://{listen}/v1/runs"), &token, "tests", false, "https://ci.example/9", None).unwrap();
+    let red: serde_json::Value = serde_json::from_str(&wait()).unwrap();
+    assert!(red["text"].as_str().unwrap().contains("https://ci.example/9"), "{red}");
+    assert!(took.lock().unwrap().iter().all(|(_, path, token, _)| path == "/ai" || token == "w"));
+}

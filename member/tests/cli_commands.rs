@@ -104,7 +104,7 @@ fn answer_envelope(a: Value) -> Value {
     let mut fields = a.as_object().cloned().unwrap_or_default();
     fields.remove("op");
     let mut out = serde_json::Map::new();
-    for k in ["error", "detail", "details", "done", "len", "seq"] {
+    for k in ["error", "detail", "details", "why", "done", "len", "seq"] {
         if let Some(x) = fields.remove(k) {
             out.insert(k.into(), x);
         }
@@ -3463,5 +3463,126 @@ fn recovery_takes_the_key_from_standard_input() {
     let handler: Handler = Arc::new(|_: &Sent| vec![(json!({}), Vec::new())]);
     let r = run_with(&dir, &["recovery"], "ABCD\n", handler, &[]);
     want("not done", &r, 1, "", "the service did not make this device the group's root");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The commands' usage and the refusals they make before or after asking
+/// the service, each as its usage line or message says.
+#[test]
+fn usage_and_refusals() {
+    let refused = || json!({"error": "remote paste is off", "why": "paste_off", "details": "settings: paste.on false"});
+    run_cases(
+        "usage",
+        vec![
+            Case {
+                name: "agent with an argument",
+                args: &["agent", "now"],
+                code: 1,
+                stderr: "cbb agent takes no arguments",
+                ..Case::default()
+            },
+            Case {
+                name: "install is for Windows",
+                args: &["install"],
+                code: 2,
+                stderr: "cbb install is for Windows",
+                ..Case::default()
+            },
+            Case {
+                name: "a server program that is not beside cbb",
+                args: &["forward", "-listen", "[::]:443"],
+                code: 1,
+                stderr: "cbb forward runs cbb-forward, which is not beside this cbb",
+                ..Case::default()
+            },
+            Case {
+                name: "copy, an unknown flag",
+                args: &["copy", "-bogus"],
+                code: 2,
+                stderr: "cbb copy [-secret]",
+                ..Case::default()
+            },
+            Case {
+                name: "copy, -type without its value",
+                args: &["copy", "-type"],
+                code: 2,
+                stderr: "cbb copy [-secret]",
+                ..Case::default()
+            },
+            Case {
+                name: "paste, an unknown flag",
+                args: &["paste", "-bogus"],
+                code: 2,
+                stderr: "cbb paste [-terminal [-lines] [-secret]]",
+                ..Case::default()
+            },
+            Case {
+                name: "paste, -o without its folder",
+                args: &["paste", "-o"],
+                code: 2,
+                stderr: "-o takes a folder",
+                ..Case::default()
+            },
+            Case {
+                name: "paste, -o with a text's flags",
+                args: &["paste", "-o", "out", "-terminal"],
+                code: 2,
+                stderr: "-o saves images or files",
+                ..Case::default()
+            },
+            Case {
+                name: "status, an extra word",
+                args: &["status", "now"],
+                code: 2,
+                stderr: "cbb status [-relay]",
+                ..Case::default()
+            },
+            Case {
+                name: "status -relay in no group",
+                args: &["status", "-relay"],
+                answer: status(json!({})),
+                code: 1,
+                stderr: "this device is in no group",
+                ..Case::default()
+            },
+            Case {
+                name: "leave, an unknown flag",
+                args: &["leave", "-now"],
+                code: 2,
+                stderr: "cbb leave [-force] [-yes]",
+                ..Case::default()
+            },
+            Case {
+                name: "leave in no group",
+                args: &["leave", "-yes"],
+                code: 1,
+                stderr: "no group",
+                ..Case::default()
+            },
+            Case {
+                name: "paste-receive on without the lock check",
+                args: &["paste-receive", "on", "-no-lock-check"],
+                answer: json!({"status": {"device": "d1", "role": "full", "version": "0.6.0", "port": 0, "paste": {"on": true}}}),
+                sent: Some(("paste_receive", Some(|s| s.s("name") == "on" && s.b("no_lock_check")))),
+                ..Case::default()
+            },
+            // A refusal of the catalogue says what to turn on; -debug
+            // shows the device's own words under it.
+            Case {
+                name: "a refusal of the catalogue, in debug mode",
+                args: &["-debug", "status"],
+                answer: refused(),
+                code: 1,
+                stderr: "Remote paste is off on that device. Turn it on there",
+                ..Case::default()
+            },
+        ],
+    );
+    let dir = tempdir("refusal");
+    let r = run_in(&dir, &["-debug", "status"], "", refused(), b"");
+    assert!(r.stderr.contains("remote paste is off") && r.stderr.contains("settings: paste.on false"), "{}", r.stderr);
+    let r = run_with(&dir, &["status"], "", always(refused(), b""), &[("CBB_DEBUG", "0")]);
+    assert!(r.stderr.contains("Remote paste is off on that device"), "release mode: {}", r.stderr);
+    assert!(!r.stderr.contains("settings: paste.on false"), "release mode: {}", r.stderr);
     let _ = std::fs::remove_dir_all(&dir);
 }
