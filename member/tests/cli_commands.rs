@@ -99,9 +99,22 @@ fn flatten(v: Value) -> Value {
 }
 
 /// A flat answer put in its envelope: error, detail, done, len and seq
-/// beside, the rest in ok unless it failed.
+/// beside, the rest in ok unless it failed; one marked pushed goes as a
+/// message of the service's own.
 fn answer_envelope(a: Value) -> Value {
     let mut fields = a.as_object().cloned().unwrap_or_default();
+    // A message the service sends on its own (an inject to a watcher) has
+    // the shape of a request: its op, its args, and len and seq beside.
+    if fields.remove("pushed").is_some() {
+        let mut out = serde_json::Map::new();
+        for k in ["op", "len", "seq"] {
+            if let Some(x) = fields.remove(k) {
+                out.insert(k.into(), x);
+            }
+        }
+        out.insert("args".into(), Value::Object(fields));
+        return Value::Object(out);
+    }
     fields.remove("op");
     let mut out = serde_json::Map::new();
     for k in ["error", "detail", "details", "why", "done", "len", "seq"] {
@@ -3252,6 +3265,33 @@ fn next_image() {
     want("next image too long a part", &r, 1, "CBBERR the copy's parts did not come as said", "");
     let r = run_with(&dir, &["next", "image"], "g", serve(vec![data(b"abc")]), &[]);
     want("next image without a part", &r, 1, "CBBERR the copy's parts did not come as said", "");
+    // -tape plays the image through the Pi's sound (aplay), then answers
+    // with a lone CR; a byte 3 from the Next stops it early.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let bin = dir.join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        let heard = dir.join("heard");
+        let aplay = bin.join("aplay");
+        std::fs::write(&aplay, format!("#!/bin/sh\necho \"$*\" > '{}'\nexec /bin/cat > /dev/null\n", heard.display()))
+            .unwrap();
+        std::fs::set_permissions(&aplay, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let path = bin.display().to_string();
+        let png_part = || serve(vec![part(json!({"type": "image/png", "size": n})), data(img)]);
+        for (stdin, name) in [("g", "played through"), ("g\u{3}", "stopped")] {
+            let r = run_with(&dir, &["next", "image", "-tape"], stdin, png_part(), &[("PATH", &path)]);
+            want(&format!("next image -tape {name}"), &r, 0, "CBBI ", "");
+            assert!(r.stdout.ends_with("\r\rCBBOK\r"), "{name}: {:?}", &r.stdout[r.stdout.len().saturating_sub(20)..]);
+            let args = std::fs::read_to_string(&heard).unwrap();
+            assert_eq!(args.trim(), "-q -t raw -f S16_LE -c 2 -r 44100 -");
+            std::fs::remove_file(&heard).unwrap();
+        }
+        let empty = dir.join("empty");
+        std::fs::create_dir_all(&empty).unwrap();
+        let r = run_with(&dir, &["next", "image", "-tape"], "g", png_part(), &[("PATH", empty.to_str().unwrap())]);
+        want("next image -tape without aplay", &r, 1, "CBBERR the Pi cannot play sound (aplay)", "");
+    }
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -3841,5 +3881,83 @@ fn at_a_terminal() {
     let r = run_tty(&dir, &["remote", "code"], "A1B2C3\n", handler(|_| vec![done(json!({}))]));
     want("remote code", &r, 0, "Code the TV shows: ", "");
     assert!(r.sent.iter().any(|s| s.s("code") == "A1B2C3"), "{:?}", ops(&r));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// cbb paste-helper tmux, as cbb's tmux.conf starts it inside a tmux
+/// server: one helper for each server, which watches the service for the
+/// tmux target, answers each inject, logs into the user's state folder,
+/// and ends once its server is gone.
+#[cfg(unix)]
+#[test]
+fn paste_helper_for_tmux() {
+    if Command::new("tmux").arg("-V").output().is_err() {
+        eprintln!("no tmux here");
+        return;
+    }
+    let dir = tempdir("paste-helper-tmux");
+    let sock = dir.join("t.sock").display().to_string();
+    let tmux = |args: &[&str]| Command::new("tmux").args(["-S", &sock, "-f", "/dev/null"]).args(args).status().unwrap();
+    assert!(tmux(&["new-session", "-d", "-x", "80", "-y", "24", "cat > /dev/null"]).success());
+    let env_tmux = format!("{sock},1,0");
+    // Under root, tmux's target is the text console's (cbb-console runs tmux).
+    // SAFETY: geteuid only reads.
+    let target = if unsafe { libc::geteuid() } == 0 { "console" } else { "tmux" };
+    let state = dir.join("xdg-state");
+    let env: Vec<(String, String)> = vec![
+        ("TMUX".into(), env_tmux),
+        ("XDG_RUNTIME_DIR".into(), dir.display().to_string()),
+        ("XDG_STATE_HOME".into(), state.display().to_string()),
+    ];
+    let first = {
+        let (dir, sock, env) = (dir.clone(), sock.clone(), env.clone());
+        std::thread::spawn(move || {
+            let sock = sock.clone();
+            let h: Handler = Arc::new(move |s: &Sent| match s.op() {
+                "watch" => vec![
+                    (json!({}), Vec::new()),
+                    (json!({"pushed": true, "op": "inject", "seq": 7, "method": "paste"}), b"hello".to_vec()),
+                ],
+                "injected" => {
+                    // The answer came: the server goes, and the helper with it.
+                    let _ = Command::new("tmux").args(["-S", &sock, "kill-server"]).status();
+                    vec![]
+                }
+                _ => vec![],
+            });
+            let env: Vec<(&str, &str)> = env.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+            run_with(&dir, &["paste-helper", "tmux"], "", h, &env)
+        })
+    };
+    // A second helper of the same server leaves it to the first.
+    let log = state.join("cbb").join("paste-helper.log");
+    let started = (0..200).any(|_| {
+        std::thread::sleep(Duration::from_millis(50));
+        std::fs::read_to_string(&log).is_ok_and(|l| l.contains("cbb: pasting as the "))
+    });
+    assert!(started, "the helper did not start");
+    let second = dir.join("second");
+    std::fs::create_dir_all(&second).unwrap();
+    let env2: Vec<(&str, &str)> = env.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+    let r = run_with(&second, &["paste-helper", "tmux"], "", handler(|_| vec![]), &env2);
+    want("a second helper", &r, 0, "", "");
+    assert!(r.sent.is_empty(), "{:?}", r.sent.len());
+    let r = first.join().unwrap();
+    want("the helper", &r, 0, "", "");
+    let answer = r.sent.iter().find(|s| s.op() == "injected").expect("an injected answer");
+    assert_eq!(answer.h["seq"], 7);
+    // No one is attached to the server, so the paste is refused.
+    assert_eq!(answer.h["error"], "no one is attached to tmux here", "{}", answer.h);
+    let logged = std::fs::read_to_string(&log).unwrap();
+    assert!(logged.contains(&format!("pasting into tmux at {sock} as the {target} target")), "{logged}");
+    assert!(r.sent.iter().any(|s| s.op() == "watch" && s.h["inject"] == target), "{:?}", ops(&r));
+    // Outside tmux there is no server to paste into.
+    let r = run_with(&second, &["paste-helper", "tmux"], "", handler(|_| vec![]), &[("TMUX", "")]);
+    want("outside tmux", &r, 1, "", "not inside tmux: start it from tmux, as cbb's tmux.conf does");
+    // The text console's helper runs only as root, from its unit.
+    if target == "tmux" {
+        let r = run_with(&second, &["paste-helper", "console"], "", handler(|_| vec![]), &[]);
+        want("console as a user", &r, 1, "", "the console helper runs as root, from the cbb-console unit");
+    }
     let _ = std::fs::remove_dir_all(&dir);
 }

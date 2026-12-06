@@ -265,3 +265,153 @@ fn cbbs_commands_through_the_driver() {
     assert!(child.wait().unwrap().success());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A fake service on a control socket for the link: it answers every
+/// request, and to the Next's watch it sends an image's arrival and a text
+/// to type; what it was asked goes to got.
+#[cfg(unix)]
+fn fake_service(sock: &std::path::Path, got: mpsc::Sender<serde_json::Value>) {
+    // The admin socket beside it takes the requests only root may make.
+    for path in [sock.to_path_buf(), sock.with_file_name("admin.sock")] {
+        let l = std::os::unix::net::UnixListener::bind(path).unwrap();
+        let got = got.clone();
+        std::thread::spawn(move || {
+            for conn in l.incoming() {
+                let Ok(conn) = conn else { return };
+                let got = got.clone();
+                std::thread::spawn(move || answer_link(conn, got));
+            }
+        });
+    }
+}
+
+/// Answers one connection of the link as fake_service does.
+#[cfg(unix)]
+fn answer_link(conn: std::os::unix::net::UnixStream, got: mpsc::Sender<serde_json::Value>) {
+    use std::io::BufRead;
+    let mut w = conn.try_clone().unwrap();
+    let mut r = BufReader::new(conn);
+    loop {
+        let mut line = String::new();
+        if r.read_line(&mut line).unwrap_or(0) == 0 {
+            return;
+        }
+        let Ok(h) = serde_json::from_str::<serde_json::Value>(&line) else { return };
+        let mut body = vec![0u8; h["len"].as_u64().unwrap_or(0) as usize];
+        if r.read_exact(&mut body).is_err() {
+            return;
+        }
+        let answer: &[u8] = match h["op"].as_str().unwrap_or("") {
+            "watch" => b"{\"ok\":{}}\n{\"op\":\"write\",\"args\":{\"kind\":\"media\"},\"seq\":1}\n{\"op\":\"inject\",\"args\":{\"method\":\"type\",\"enter\":true},\"seq\":2,\"len\":2}\nhi",
+            "paste_media" => b"{\"error\":\"the group holds no copy\",\"done\":true}\n",
+            "injected" => b"",
+            _ => b"{\"ok\":{},\"done\":true}\n",
+        };
+        let _ = got.send(h);
+        if w.write_all(answer).is_err() {
+            return;
+        }
+    }
+}
+
+/// The link's own flags: -log keeps what it does, -trace the ESP's bytes,
+/// -udp a UDP port for the tunnel, -paste the Next's remote paste, which it
+/// sets once the service answers; the Next's target types what the group
+/// pastes, and an image's arrival makes the image for the Next. An empty
+/// CBB_OUT frame stops the command that runs.
+#[cfg(unix)]
+#[test]
+fn the_links_flags_and_the_next_as_a_paste_target() {
+    let dir = std::env::temp_dir().join(format!("cbb-next-link-flags-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let sock = dir.join("control.sock");
+    let (got_tx, got) = mpsc::channel();
+    fake_service(&sock, got_tx);
+    let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    let udp = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+    let udp_port = udp.local_addr().unwrap().port();
+    drop(udp);
+    let log = dir.join("link.log");
+    let mut child = Command::new(bin::cbb())
+        .env("CBB_LANG", "en")
+        .env("CBB_STATE", dir.join("state"))
+        .env("CBB_SOCKET", &sock)
+        .args(["next", "link", "-to", "127.0.0.1:9", "-port", &port.to_string(), "-trace", "-zone", "+01:00"])
+        .args(["-log", log.to_str().unwrap(), "-udp", &format!("{udp_port}:127.0.0.1:9"), "-paste", "on-enter"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut to_link = child.stdin.take().unwrap();
+    let mut from_link = BufReader::new(child.stdout.take().unwrap());
+    let mut ready = [0u8; 9];
+    from_link.read_exact(&mut ready).unwrap();
+    assert_eq!(&ready, b"CBBLINK\r\n");
+    to_link.write_all(&frame(b'H', b"cbb.drv 0.2")).unwrap();
+    // A clock that is no date: the service starts after its wait instead.
+    to_link.write_all(&frame(b'T', &[0, 0, 0, 0])).unwrap();
+    let (frames_tx, frames) = mpsc::channel::<(u8, Vec<u8>, u16)>();
+    std::thread::spawn(move || {
+        let mut taken = 0u16;
+        loop {
+            let (kind, data) = read_frame(&mut from_link, &mut taken);
+            if frames_tx.send((kind, data, taken)).is_err() {
+                break;
+            }
+        }
+    });
+    // A datagram for the tunnel comes to the link's UDP port.
+    let sender = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+    sender.send_to(b"tunnel", ("127.0.0.1", udp_port)).unwrap();
+    // The Next's target watches, types the pasted text with Enter, and
+    // asks for the image that arrived.
+    let mut ops = Vec::new();
+    let deadline = std::time::Instant::now() + Duration::from_secs(60);
+    while !(ops.contains(&"paste_receive".to_string())
+        && ops.contains(&"injected".to_string())
+        && ops.contains(&"paste_media".to_string()))
+    {
+        let left = deadline.saturating_duration_since(std::time::Instant::now());
+        let h: serde_json::Value = got.recv_timeout(left).unwrap_or_else(|_| panic!("asked only {ops:?}"));
+        let op = h["op"].as_str().unwrap_or("").to_string();
+        match op.as_str() {
+            "watch" => assert_eq!(h["args"]["inject"], "next", "{h}"),
+            "injected" => {
+                assert_eq!(h["seq"], 2, "{h}");
+                assert!(h["args"].get("error").is_none_or(|e| e == ""), "{h}");
+            }
+            "paste_receive" => {
+                assert_eq!(h["args"]["name"], "on", "{h}");
+                assert_eq!(h["args"]["enter"], true, "{h}");
+            }
+            _ => {}
+        }
+        ops.push(op);
+    }
+    // The pasted text goes to the Next as keys, Enter after it.
+    let keys = (0..200).find_map(|_| {
+        let (kind, data, taken) = frames.recv_timeout(Duration::from_secs(30)).expect("the keys");
+        to_link.write_all(&frame(b'A', &taken.to_le_bytes())).unwrap();
+        (kind == b'K').then_some(data)
+    });
+    assert_eq!(keys.as_deref(), Some(&b"hi\r"[..]));
+    // A command that waits for its input stops on an empty frame, and no
+    // prompt follows it.
+    to_link.write_all(&frame(b'C', b"cbb next copy 5 3610a686\n")).unwrap();
+    std::thread::sleep(Duration::from_millis(500));
+    to_link.write_all(&frame(b'C', b"")).unwrap();
+    std::thread::sleep(Duration::from_millis(500));
+    to_link.write_all(&frame(b'Q', b"")).unwrap();
+    assert!(child.wait().unwrap().success());
+    let logged = std::fs::read_to_string(&log).unwrap();
+    for want in [
+        "the Next's driver: cbb.drv 0.2",
+        "the Next's clock gave no valid time",
+        "remote paste is on here (enter true)",
+        "no image for the Next: the group holds no copy",
+    ] {
+        assert!(logged.contains(want), "{want:?} not in {logged}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}

@@ -596,7 +596,26 @@ fn the_service_asks_its_sources_mails_the_week_and_takes_a_machines_run() {
     let weekly: serde_json::Value = serde_json::from_str(&wait()).unwrap();
     assert!(weekly["text"].as_str().unwrap().starts_with("A quiet week.\n\n"), "{weekly}");
     assert!(took.lock().unwrap().iter().any(|(_, path, token, _)| path == "/ai" && token == "k"));
-    machines::send(&format!("http://{listen}/v1/runs"), &token, "tests", false, "https://ci.example/9", None).unwrap();
+    // cbb-digest send takes the machine's token only from its environment.
+    let send: Vec<String> = [
+        "send",
+        "-url",
+        &format!("http://{listen}/v1/runs"),
+        "-job",
+        "tests",
+        "-failed",
+        "-link",
+        "https://ci.example/9",
+    ]
+    .iter()
+    .map(ToString::to_string)
+    .collect();
+    let mut err = Vec::new();
+    assert_eq!(command(&send, &mut err), 1);
+    assert_eq!(String::from_utf8(err).unwrap(), "cbb-digest: CBB_DIGEST_TOKEN holds no token\n");
+    // SAFETY: no other test reads or writes CBB_DIGEST_TOKEN.
+    unsafe { std::env::set_var("CBB_DIGEST_TOKEN", format!("{token}\n")) };
+    assert_eq!(command(&send, &mut std::io::sink()), 0);
     let red: serde_json::Value = serde_json::from_str(&wait()).unwrap();
     assert!(red["text"].as_str().unwrap().contains("https://ci.example/9"), "{red}");
     assert!(took.lock().unwrap().iter().all(|(_, path, token, _)| path == "/ai" || token == "w"));
