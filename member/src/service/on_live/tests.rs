@@ -823,3 +823,25 @@ fn conflicts_by_their_kinds_and_signers() {
     .collect();
     assert_eq!(got, want);
 }
+
+/// What only an admin does on the records of 0.6: a write of the devices
+/// list (rename, remove, freeze, thaw, a conflict's resolution, the hubs)
+/// and the copy lifetime set, whoever it is for; this device's own sync,
+/// mute, away, actions and remote paste only when they are for another
+/// device; a read never.
+#[test]
+fn an_admin_alone_writes_the_records_and_commands_another_device() {
+    let h = |op: &str, value: &str| Header { op: op.into(), value: value.into(), ..Default::default() };
+    for op in ["rename", "remove", "freeze", "thaw", "resolve", "hubs"] {
+        assert!(super::writes(&h(op, ""), false), "{op}");
+    }
+    assert!(super::writes(&h("ttl", "10m"), false), "a lifetime set");
+    assert!(!super::writes(&h("ttl", ""), false), "the lifetime read");
+    for op in ["mute", "unmute", "sync", "away", "action_on", "actions_off", "paste_receive", "paste_on"] {
+        assert!(super::writes(&h(op, ""), true), "{op} for another device");
+        assert!(!super::writes(&h(op, ""), false), "{op} for this device");
+    }
+    for op in ["status", "devices", "paste", "copy"] {
+        assert!(!super::writes(&h(op, ""), true), "{op}");
+    }
+}

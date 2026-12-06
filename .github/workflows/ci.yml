@@ -2765,10 +2765,20 @@ jobs:
           mkdir -p target
           # The phone's member on Linux first: tests/phone_push.rs runs it.
           cargo build --locked --release -p cbb-ffi --features member,tunnel,testhooks --example phone-on-linux
-          cargo test --locked --release -p cbb-member --features testhooks --no-run --message-format=json |
-            jq -r 'select(.profile.test == true and .executable != null) | .executable' >target/own-tests.txt
+          cargo test --locked --release -p cbb-member --features testhooks --no-run --message-format=json >target/own-build.json
+          jq -r 'select(.profile.test == true and .executable != null) | .executable' target/own-build.json >target/own-tests.txt
           CBB_PHONE_ON_LINUX="$GITHUB_WORKSPACE/target/release/examples/phone-on-linux" \
             cargo test --locked --release -p cbb-member --features testhooks
+          # The programs these tests ran (cbb for tests/cli_commands.rs, say)
+          # are built with the tests' features; the build below makes them
+          # again without those, so llvm-cov reads the profiles they wrote
+          # only from these copies.
+          mkdir -p target/own-programs
+          jq -r 'select(.profile.test == false and .executable != null and (.target.kind | index("bin"))) | .executable' target/own-build.json |
+            while read -r f; do
+              cp "$f" "target/own-programs/$(basename "$f")-under-tests"
+              echo "target/own-programs/$(basename "$f")-under-tests" >>target/own-tests.txt
+            done
       - name: the Rust cbb, the phone's member on Linux, cbb-helper, and the Go tests' binaries
         run: |
           # testhooks: the tests below steer both through their hooks, CBB_TEST_* (never a release's build).
