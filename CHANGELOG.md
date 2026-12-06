@@ -7,6 +7,9 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
+- `tools/devtpm` gives `cbb` a TPM for development and tests on a machine without one (swtpm
+  and `cbb-helper` built with the test hooks), and the Rust tests now keep keys in it and prove
+  a member key in a TPM to the group's root through the real helper.
 - `prcheck` fails a pull request with a commit whose signature GitHub did not verify, which
   main's ruleset would refuse at the merge.
 - A phone offers the main device its admin key as it joins, after one Face ID or fingerprint
@@ -152,6 +155,8 @@ All notable changes to cbb are documented in this file. The format follows
 - The Android build's lint and Gradle plugin tools use fixed releases of Guava, Commons Lang,
   HttpClient, Bouncy Castle, jose4j, JDOM and the Kotlin Gradle plugin, and the CI tools use
   tar 8, so the dependency scan finds no known vulnerabilities.
+- The HarmonyOS app's message generator (`apps/harmony/api`) takes glob 14.0.7 in place of the
+  glob 8 that protobufjs-cli 1.3.3 asks for; the generated files are the same.
 - The roadmap's 0.7 says when the core's code moves onto the bus (after its gate G2), what the
   admins and the pairing become, and what comes beside it: the reference apps first, the new
   desktop apps and updates that keep the group.
@@ -219,6 +224,10 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- The fake engine makes a new group as the real one does: the group runs from the start and the
+  recovery sheet comes first, so the HarmonyOS app makes a group on it too.
+- HarmonyOS: ticking a device in the "who stays" list of a change of the main device shows the
+  list again, instead of failing and ending the change.
 - The Bluetooth keyboard of `cbb-helper` on Linux no longer stops the helper when it closes after
   the system bus connection has ended.
 - A remote paste of images or files ends its permission to press keys when the desktop answers,

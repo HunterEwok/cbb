@@ -158,6 +158,33 @@ fn an_app_runs_on_the_service_socket() {
     };
     assert_eq!(arrived.text, "over");
     assert_eq!(arrived.origin.unwrap().id, lb.mesh.device().0.to_vec());
+    // A copy of images, of files or a secret arrives as what it is, with
+    // its parts and a secret's time in the clipboard.
+    let part = |kind: &str, path: &str| cbb_core::media::Part {
+        kind: kind.into(),
+        path: path.into(),
+        size: 3,
+        ..Default::default()
+    };
+    let copies = [
+        (Some(vec![part("image/png", "")]), Kind::Text, None, api::CopyKind::Media),
+        (Some(vec![part("", "/tmp/a.txt")]), Kind::Text, None, api::CopyKind::Files),
+        (None, Kind::Secret, Some(Duration::from_secs(60)), api::CopyKind::Secret),
+    ];
+    for (parts, kind, ttl, want) in copies {
+        let media = parts.map(|parts| cbb_core::media::Manifest { size: 3, parts });
+        let w =
+            crate::live::Write { id: [7; 16], text: "x".into(), kind, media, blob: None, from: lb.mesh.device(), ttl };
+        a.api_arrived(&w);
+        let c = loop {
+            if let Some(E::ClipArrived(c)) = events.event().event {
+                break c;
+            }
+        };
+        assert_eq!(c.kind, want as i32, "{c:?}");
+        assert_eq!(c.ttl_ms, ttl.map_or(0, |t| t.as_millis() as u64));
+        assert!(c.media.iter().all(|p| p.size == 3), "{c:?}");
+    }
     let R::ClipCurrent(c) = app.ok(Op::ClipCurrent(Default::default())) else { panic!() };
     assert_eq!(c.copy.unwrap().text, "over");
     let R::ClipSend(sent) = app.ok(Op::ClipSend(api::ClipSend { text: "mine".into(), secret: false })) else {
@@ -277,6 +304,21 @@ fn the_pairing_window_is_a_process() {
     let Some(Ps::Failed(f)) = s.state else { panic!("{s:?}") };
     assert!(f.retry);
     assert!(matches!(root.ok(leave(Vec::new())), R::Done(_)), "the list may change before another try");
+    // The key on a YubiKey: none here, so it fails and may be tried again.
+    let answer = |a: Option<api::process_answer::Answer>| {
+        Op::ProcessAnswer(api::ProcessAnswer { process: p.process.clone(), answer: a, ..Default::default() })
+    };
+    let card =
+        api::process_answer::Answer::Card(api::process_answer::Card { pin: "123456".into(), ..Default::default() });
+    assert!(matches!(root.ok(answer(Some(card))), R::Done(_)));
+    let next = Op::ProcessNext(api::ProcessNext { process: p.process.clone(), version: 0, timeout_ms: 10_000 });
+    let R::ProcessState(s) = root.ok(next) else { panic!() };
+    assert!(matches!(s.state, Some(Ps::Failed(ps::Failed { retry: true, .. }))), "{s:?}");
+    // No sheet, no answer, or an answer this step does not take: refused.
+    let no_sheet = api::process_answer::Answer::Sheet(api::process_answer::Sheet { sheet: None });
+    assert_eq!(root.error(answer(Some(no_sheet))).code, "api/args");
+    assert_eq!(root.error(answer(None)).code, "api/args");
+    assert_eq!(root.error(answer(Some(api::process_answer::Answer::Confirm(true)))).code, "process/answer");
 
     la.close();
 }
@@ -520,6 +562,28 @@ fn operations_run_as_the_json_tables_requests() {
     assert_eq!(h["kind"].as_str(), Some("computer"));
     assert!(request_of(&open(Pk::AdmitRequest(Default::default()))).unwrap().is_none());
     assert_eq!(refusal(Op::ProcessOpen(api::ProcessOpen { kind: None })).code, "api/args");
+    // A new group: `new`, with no fields.
+    let (h, _) = request(open(Pk::CreateGroup(Default::default())));
+    assert_eq!(h["op"].as_str(), Some("new"));
+
+    // The admins' operations: `freeze` and `thaw` name the device,
+    // `resolve` nothing.
+    let (h, _) = request(Op::AdminsFreeze(api::AdminsFreeze { device: dev.clone() }));
+    assert_eq!((h["op"].as_str(), h["device"].as_str()), (Some("freeze"), Some(hexdev.as_str())));
+    let (h, _) = request(Op::AdminsThaw(api::AdminsThaw { device: dev.clone() }));
+    assert_eq!((h["op"].as_str(), h["device"].as_str()), (Some("thaw"), Some(hexdev.as_str())));
+    let (h, _) = request(Op::AdminsResolve(api::AdminsResolve {}));
+    assert_eq!((h["op"].as_str(), h["device"].as_str()), (Some("resolve"), None));
+
+    // Quick actions: `action_on` with `name` and `device`, `action_remove`
+    // with `name`.
+    let (h, _) = request(send(C::Action(api::command_send::Action { id: "lock".into() })));
+    assert_eq!(
+        (h["op"].as_str(), h["name"].as_str(), h["device"].as_str()),
+        (Some("action_on"), Some("lock"), Some(hexdev.as_str()))
+    );
+    let (h, _) = request(Op::ActionsRemove(api::ActionsRemove { id: "lock".into() }));
+    assert_eq!((h["op"].as_str(), h["name"].as_str()), (Some("action_remove"), Some("lock")));
 
     // The group's settings.
     let (h, _) = request(Op::GroupLifetimes(api::GroupLifetimes { copy_ms: Some(300_000), secret_ms: None }));
@@ -588,6 +652,16 @@ fn an_app_reads_and_sets_a_devices_settings() {
     assert!(matches!(app.ok(Op::DevicesView(Default::default())), R::DevicesView(_)));
     assert!(matches!(app.ok(Op::GroupNotices(Default::default())), R::GroupNotices(_)));
     assert!(matches!(app.ok(Op::GroupRootChangeSeen(Default::default())), R::Done(_)));
+
+    // The release files (docs/core-api.md): none held yet, release nor
+    // entry points; a device that is no hub wants no archives; the way to
+    // update answers; a channel file that does not read names no release.
+    app.error(Op::HostReleaseHeld(api::HostReleaseHeld { entries: false }));
+    app.error(Op::HostReleaseHeld(api::HostReleaseHeld { entries: true }));
+    let R::HostReleaseWanted(w) = app.ok(Op::HostReleaseWanted(Default::default())) else { panic!("no wanted") };
+    assert!(w.names.is_empty(), "{w:?}");
+    assert!(matches!(app.ok(Op::HostReleaseUpdateWay(Default::default())), R::HostReleaseUpdateWay(_)));
+    app.error(Op::HostReleaseNamed(api::HostReleaseNamed { channel: b"not a channel".to_vec() }));
 }
 
 /// A quick action goes to CBB's agent in the user's session, and the first
@@ -1276,6 +1350,19 @@ fn the_root_alone_refuses_what_its_requests_cannot_do() {
     refused(op("arrange"), "which change");
     refused(Header { arrange: Some(json!({ "op": "sideways" })), ..op("arrange") }, "does not read");
     refused(op("paste"), "empty");
+
+    // In a group the user lets admins make this computer a hub, and takes
+    // it back (docs/reference/cli.md, cbb global hub allow).
+    for (name, on) in [("on", true), ("off", false)] {
+        let m = ask(Header { name: name.into(), ..op("hub_allow") }).unwrap();
+        assert_eq!(m.header.status.unwrap().hub_allow, on, "{name}");
+        assert_eq!(crate::huballow::on(&base), on, "{name} saved");
+    }
+    // No bug report waits (docs/core-api.md, "Bug reports"): bug answers
+    // with nothing, and bug_allow with "always" still goes through.
+    assert!(ask(op("bug")).unwrap().payload.is_empty(), "no report waits");
+    let allow = Message::new(op("bug_allow"), br#"{"always":true}"#.to_vec());
+    assert!(a.request(&allow).is_ok());
     la.close();
     std::fs::remove_dir_all(&base).unwrap();
 }
@@ -1313,6 +1400,13 @@ fn an_app_reads_the_root_alone() {
 
     let R::ClipCurrent(c) = app.ok(Op::ClipCurrent(Default::default())) else { panic!() };
     assert_eq!(c.copy, None, "an empty clipboard is no copy");
+    // A secret copied here is the current copy, of its kind.
+    let secret =
+        Message::new(Header { op: "copy".into(), kind: "secret".into(), ..Default::default() }, b"pin".to_vec());
+    a.request(&secret).unwrap();
+    let R::ClipCurrent(c) = app.ok(Op::ClipCurrent(Default::default())) else { panic!() };
+    let c = c.copy.unwrap();
+    assert_eq!((c.kind, c.text.as_str()), (api::CopyKind::Secret as i32, "pin"));
 
     let reset = api::DevicesArrange { op: Some(api::devices_arrange::Op::Reset(Default::default())) };
     let R::DevicesView(v) = app.ok(Op::DevicesArrange(reset)) else { panic!() };
@@ -1442,6 +1536,8 @@ fn a_watcher_takes_the_writes_and_reports_its_clipboard() {
     served.join().unwrap();
     assert!(said("which it does not send"));
     assert_eq!(la.board.local().map(|l| l.0).as_deref(), Some("hello"));
+    // The group stops before its files go: it may still be writing them.
+    la.close();
     std::fs::remove_dir_all(&base).unwrap();
 }
 
@@ -1519,4 +1615,112 @@ fn a_streams_answers_become_the_process_states() {
     assert_eq!(f.error.unwrap().code, "process/ended");
     followed.join().unwrap();
     std::fs::remove_dir_all(&base).unwrap();
+}
+
+/// A new group through the app API (docs/api.md, processes): the process
+/// opens on the recovery sheet, which the person saves, and ends naming
+/// this device and the group; the service then runs in the group, and a
+/// second new group is refused.
+#[test]
+fn a_new_group_is_a_process_that_shows_its_recovery_sheet() {
+    let base = std::env::temp_dir().join(format!("cbb-svc-api-new-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    std::fs::create_dir_all(&base).unwrap();
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
+    let a = Service::new(&config(&base, Vec::new()), log, false);
+    let mut admin = App::new(&a, true);
+    let open =
+        || Op::ProcessOpen(api::ProcessOpen { kind: Some(api::process_open::Kind::CreateGroup(Default::default())) });
+    let R::ProcessOpen(p) = admin.ok(open()) else { panic!() };
+    let Some(Ps::ShowRecovery(sheet)) = p.state.unwrap().state else { panic!("not the recovery sheet") };
+    assert!(sheet.text.len() >= 4, "{:?}", sheet.text);
+    // The QR code is text in QR's alphanumeric mode that starts with CBBR
+    // (docs/protocol.md, "The QR code, version 1").
+    assert!(sheet.qr.starts_with("CBBR"), "{}", sheet.qr);
+    let answer = |a: api::process_answer::Answer| {
+        Op::ProcessAnswer(api::ProcessAnswer { process: p.process.clone(), answer: Some(a), ..Default::default() })
+    };
+    assert_eq!(admin.error(answer(api::process_answer::Answer::Confirm(true))).code, "process/answer");
+    assert!(matches!(admin.ok(answer(api::process_answer::Answer::Saved(true))), R::Done(_)));
+    let next = Op::ProcessNext(api::ProcessNext { process: p.process.clone(), version: 0, timeout_ms: 10_000 });
+    let R::ProcessState(s) = admin.ok(next) else { panic!() };
+    let Some(Ps::Done(d)) = s.state else { panic!("{s:?}") };
+    assert!(!d.group.is_empty() && d.device.is_some(), "{d:?}");
+    assert!(on_live::in_group(&base));
+    let live = a.start_live(&config(&base, Vec::new())).unwrap();
+    let e = a.request(&Message::new(Header { op: "new".into(), ..Default::default() }, Vec::new())).unwrap_err();
+    assert!(e.message().contains("already in a group"), "{}", e.message());
+    live.close();
+    std::fs::remove_dir_all(&base).unwrap();
+}
+
+/// An answer to a confirm state carries that state's version: one for
+/// another version is refused with process/stale, so a late answer never
+/// admits the next device (docs/api.md, processes); the answer goes to the
+/// stream naming the device that asked.
+#[test]
+fn a_late_consent_is_refused_and_a_current_one_names_the_device() {
+    use std::io::BufRead;
+    let base = std::env::temp_dir().join(format!("cbb-svc-api-consent-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    std::fs::create_dir_all(&base).unwrap();
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
+    let svc = Service::new(&config(&base, Vec::new()), log, false);
+    let c = Conn {
+        svc: svc.clone(),
+        caller: Caller { out: None, admin: true, accepted: 0, auth: String::new(), owner: None },
+    };
+    let id = "cd".repeat(16);
+    let confirm = Ps::Confirm(ps::Confirm { name: "pi".into(), ..Default::default() });
+    let (r, w) = std::io::pipe().unwrap();
+    let (name, st) = add(&svc, None, confirm.clone(), Waits::Confirm, Work::Asking(id.clone()), Some(w));
+    let consent = |version: u64, yes: bool| api::ProcessAnswer {
+        process: name.clone(),
+        version,
+        answer: Some(api::process_answer::Answer::Confirm(yes)),
+    };
+    let e = c.answer(consent(st.version + 1, true)).unwrap_err();
+    assert_eq!(e.code, "process/stale");
+    assert!(matches!(c.answer(consent(st.version, true)), Ok(R::Done(_))));
+    let mut line = String::new();
+    std::io::BufReader::new(r).read_line(&mut line).unwrap();
+    let said: Value = serde_json::from_str(&line).unwrap();
+    assert_eq!(said, json!({ "op": "answer", "args": { "consent": true, "device": id } }));
+    let p = svc.api.procs.lock().unwrap().get(&name).cloned().unwrap();
+    assert!(matches!(p.state().state, Some(Ps::Connecting(_))));
+    // Answered once, the process waits for nothing more.
+    assert_eq!(c.answer(consent(p.state().version, false)).unwrap_err().code, "process/answer");
+
+    // A process with no stream to answer takes no answer.
+    let (name, st) = add(&svc, None, confirm, Waits::Confirm, Work::Nothing, None);
+    let a = api::ProcessAnswer {
+        process: name,
+        version: st.version,
+        answer: Some(api::process_answer::Answer::Confirm(false)),
+    };
+    assert_eq!(c.answer(a).unwrap_err().code, "process/answer");
+    std::fs::remove_dir_all(&base).unwrap();
+}
+
+/// group.leave: without remove_all, the main device of a group with other
+/// devices is refused with group/root_leaves, whose details name them, one
+/// per line (api/src/v1.rs, GroupLeave), and it stays in the group.
+#[cfg(unix)]
+#[test]
+fn the_main_device_with_others_is_refused_its_leave() {
+    let (da, db) = crate::mesh::tests::two_dirs_own_b("svc-api-root-leave", &crate::mesh::tests::own);
+    let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(|_| {});
+    let a = Service::new(&config(&da, Vec::new()), log, false);
+    let la = a.start_live(&config(&da, Vec::new())).unwrap();
+    let mut admin = App::new(&a, true);
+    let e = admin.error(Op::GroupLeave(Default::default()));
+    assert_eq!(e.code, "group/root_leaves");
+    // The fixture's group holds b and c beside the main device.
+    let mut named: Vec<&str> = e.details.lines().collect();
+    named.sort();
+    assert_eq!(named, ["b", "c"]);
+    assert!(on_live::in_group(&da), "a refused leave leaves nothing");
+    la.close();
+    let _ = std::fs::remove_dir_all(&da);
+    let _ = std::fs::remove_dir_all(&db);
 }

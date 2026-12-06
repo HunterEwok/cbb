@@ -911,4 +911,72 @@ mod tests {
         }
         assert_eq!(os_name("plan9"), "?");
     }
+
+    /// The table's admin column (root above frozen above admin), where the
+    /// keys live (proven hardware, a rootless file), when a device was seen
+    /// and a clock in step.
+    #[test]
+    fn the_tables_columns_say_each_state() {
+        let d = |id: &str, f: &dyn Fn(&mut Device)| {
+            let mut d =
+                Device { id: id.into(), name: id.into(), os: "linux".into(), listed: true, ..Default::default() };
+            f(&mut d);
+            d
+        };
+        let now = 100 * 24 * 3_600_000;
+        let devs = [
+            d("frozen", &|d| (d.frozen, d.admin, d.store) = (true, true, "proven".into())),
+            d("admin", &|d| (d.admin, d.store, d.last_seen_ms) = (true, "rootless".into(), now - 30_000)),
+            d("away", &|d| d.last_seen_ms = now - 5 * 60_000),
+            d("gone", &|d| d.last_seen_ms = now - 3 * 24 * 3_600_000),
+            d("never", &|_| {}),
+        ];
+        let peers = [Device { id: "admin".into(), skew_ms: 1_000, ..Default::default() }];
+        let mut w = String::new();
+        write_devices(&mut w, &devs, &peers, "", now);
+        let line = |id: &str| w.lines().find(|l| l.starts_with(id)).unwrap_or_default().to_string();
+        assert!(line("frozen").contains(" frozen ") && line("frozen").contains("proven hardware"), "{w}");
+        let admin = line("admin");
+        assert!(admin.contains(" admin ") && admin.contains("in a file, rootless"), "{w}");
+        assert!(admin.contains("just now") && admin.contains(" ok "), "{w}");
+        assert!(line("away").contains("5 min ago"), "{w}");
+        assert!(line("gone").contains("3 days ago"), "{w}");
+        assert!(line("never").contains("not seen here"), "{w}");
+    }
+
+    /// The key level the group's root set is said under the device's line;
+    /// a hub whose forwarder's list of entry points is out of date says
+    /// what to do; two admins that admitted one device differently are
+    /// named.
+    #[test]
+    fn the_key_level_a_stale_list_and_two_admissions_are_said() {
+        let base = Status {
+            version: "cbb dev".into(),
+            device: "me".into(),
+            group: "g".into(),
+            role: "member".into(),
+            os: "linux".into(),
+            ..Default::default()
+        };
+        let w = |st: &Status| write_status(st, &[], 0, "");
+        assert!(w(&Status { key_level: "hardware".into(), ..base.clone() }).contains("Key level hardware"));
+        let away = crate::control::Away {
+            hub: true,
+            forwarder: Some(crate::control::Forwarder {
+                endpoint: "fwd.example:8764".into(),
+                entries_stale: true,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let text = w(&Status { away: Some(away), ..base.clone() });
+        assert!(text.contains("Registering with the forwarder at fwd.example:8764"), "{text}");
+        assert!(text.contains("entry points is out of date"), "{text}");
+        let two = Status {
+            stop: "full".into(),
+            conflicts: vec![crate::control::Conflict { kind: "admits".into(), devices: vec!["tab".into()] }],
+            ..base
+        };
+        assert!(w(&two).contains("Two admins admitted one device differently (tab)"), "{}", w(&two));
+    }
 }

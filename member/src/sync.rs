@@ -193,4 +193,36 @@ mod tests {
         assert!(parse("on").unwrap() && !parse("off").unwrap() && parse("shared").is_err());
         std::fs::remove_dir_all(&dir).unwrap();
     }
+
+    /// The switches work the same through an Arc, as the service holds the
+    /// board; where sync and the mute stand and the log's line follow them;
+    /// a sync file that is a folder cannot be read or removed.
+    #[test]
+    fn standing_and_the_line_follow_the_switches() {
+        let b: std::sync::Arc<Board> = std::sync::Arc::new(Board::new(Box::new(crate::uptime::wall_ms)));
+        let s: &dyn Switches = &b;
+        assert_eq!(standing(s), Standing::default());
+        assert!(line(s).contains("sync is on"));
+        s.set_sync(false, 0);
+        assert_eq!(s.sync(), (false, 0));
+        assert!(line(s).contains("until it is turned on"));
+        let st = standing(s);
+        assert!(st.sync_off && st.sync_off_ms == 0, "{st:?}");
+        s.set_sync(false, crate::uptime::wall_ms() + 120_000);
+        assert!(line(s).contains("for 2 min more"), "{}", line(s));
+        assert!(standing(s).sync_off_ms > 0);
+        s.set_mute(0);
+        assert_eq!(s.mute_left(), Some(0));
+        assert!(standing(s).muted);
+        s.unmute();
+        assert_eq!(s.mute_left(), None);
+
+        let dir = std::env::temp_dir().join(format!("cbb-sync-folder-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join(FILE_NAME).join("inside")).unwrap();
+        assert!(load(&dir, s).unwrap_err().to_string().contains("cannot read"));
+        s.set_sync(true, 0);
+        assert!(save(&dir, s).unwrap_err().to_string().contains("cannot remove"));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }

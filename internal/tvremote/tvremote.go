@@ -89,6 +89,12 @@ func Load(dir string) (State, error) {
 	var s State
 	b, err := os.ReadFile(filepath.Join(dir, stateFile))
 	if errors.Is(err, os.ErrNotExist) {
+		// Windows says a file is not there also when the folder is a file,
+		// which Unix refuses as not a directory: a folder that is no folder
+		// is an error on both, never a list of no TVs.
+		if fi, serr := os.Stat(dir); serr == nil && !fi.IsDir() {
+			return s, fmt.Errorf("%s is not a folder", dir)
+		}
 		return s, nil
 	}
 	if err != nil {

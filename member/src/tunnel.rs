@@ -1903,6 +1903,17 @@ pub(crate) mod tests {
 
     /// A datagram's sender counts as this user's only by a socket of this
     /// user at its port, bound to its address or to every address.
+    /// The keys a hub holds and those toward a hub show in a log as how
+    /// many there are, never the keys.
+    #[test]
+    fn held_keys_show_as_counts() {
+        let side = cbb_core::hubkey::HubSide { received: vec![[7; 32], [8; 32]], handshaked: vec![[9; 32]] };
+        let held = Held::of([6; 32], &side);
+        assert_eq!(format!("{held:?}"), "Held { received: 2, .. }");
+        let toward = Toward { sent: vec![vec![7; 32]], ..Default::default() };
+        assert_eq!(format!("{toward:?}"), "Toward { sent: 1, .. }");
+    }
+
     #[test]
     fn a_udp_sender_is_this_users_by_the_table() {
         let me = sys::euid();

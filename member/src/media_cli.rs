@@ -480,6 +480,54 @@ mod tests {
         assert!(saved_name(&p("", "CON.txt")).is_err());
         assert!(saved_name(&p("", "../x")).is_err());
         assert!(saved_name(&p("image/bmp", "")).is_err());
+        // Every type -type names, and the names of what each saves as.
+        for (t, want) in [("png", "image/png"), ("gif", "image/gif"), ("HTML", "text/html"), ("image/gif", "image/gif")]
+        {
+            assert_eq!(media_type(t).unwrap(), want);
+        }
+        for (kind, want) in [("image/jpeg", "image.jpg"), ("image/gif", "image.gif"), ("text/html", "clipboard.html")] {
+            assert_eq!(saved_name(&p(kind, "")).unwrap(), want);
+        }
+    }
+
+    /// A copy holds at most MAX_PARTS parts, MAX_PATHS bytes of names
+    /// together and MAX_PATH bytes in one path (docs/format.md, the media
+    /// manifest), as Go's mediafile.Collect checks; a name with bytes that
+    /// are no UTF-8 reads them as "_"; the description of one file names
+    /// it, of several counts them.
+    #[test]
+    fn a_copy_keeps_to_the_manifests_limits() {
+        let part = |path: String| Part { path, ..Default::default() };
+        let mut c = Collector::default();
+        for n in 0..MAX_PARTS {
+            c.add(part(format!("f{n}")), None).unwrap();
+        }
+        let e = c.add(part("one more".into()), None).unwrap_err();
+        assert!(e.to_string().contains(&format!("at most {MAX_PARTS}")), "{e}");
+
+        let mut c = Collector::default();
+        let e = c.add(part("a".repeat(MAX_PATH + 1)), None).unwrap_err();
+        assert!(e.to_string().contains("is too long"), "{e}");
+        let mut c = Collector::default();
+        let mut n = 0;
+        let e = loop {
+            match c.add(part(format!("{n}{}", "b".repeat(MAX_PATH - 8))), None) {
+                Ok(()) => n += 1,
+                Err(e) => break e,
+            }
+        };
+        assert!(e.to_string().contains("too long together"), "{e}");
+        assert_eq!(c.parts.len(), MAX_PATHS / (MAX_PATH - 7));
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::ffi::OsStrExt;
+            assert_eq!(os_name(std::ffi::OsStr::from_bytes(b"caf\xff.txt")), "caf_.txt");
+        }
+        let one = vec![(Part { path: "a.pdf".into(), size: 3, ..Default::default() }, None)];
+        assert_eq!(describe(&one, 3), "a.pdf (3 bytes)");
+        let two = vec![one[0].clone(), (Part { path: "b.pdf".into(), size: 2, ..Default::default() }, None)];
+        assert_eq!(describe(&two, 5), "2 files (5 bytes)");
     }
 
     /// Saves what `parts` sends into dir, as cbb paste -o does.

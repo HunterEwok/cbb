@@ -383,14 +383,6 @@ review = 2027-03-01
 
 [[exception]]
 kind = "rust-ignore"
-file = "member/src/nextimage.rs"
-what = "preview"
-reason = "draws what the Next would show, for a look by eye"
-runs = "by hand: CBB_IMAGE=in.jpg CBB_PREVIEW=out.png cargo test -p cbb preview -- --ignored"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-ignore"
 file = "member/src/pushd/tests.rs"
 what = "live_apple_sandbox_answers_without_a_token"
 reason = "reaches Apple's push sandbox on the internet"

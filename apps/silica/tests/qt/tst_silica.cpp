@@ -547,15 +547,15 @@ private slots:
         connect(&p, &Process::state, this, [&](const cbb_api_v1_ProcessState &st) { states.append(int(st.which_state)); });
         QSignalSpy refused(&p, &Process::refused);
 
-        // Making a group: starting, then the sheet once asked again.
+        // Making a group: it runs from the start, and the recovery sheet
+        // comes first (process.proto, CreateGroup).
         Api::Arena a;
         cbb_api_v1_Request open = Api::request(cbb_api_v1_Request_process_open_tag);
         open.op.process_open.which_kind = cbb_api_v1_ProcessOpen_create_group_tag;
         p.open(e, open);
         QVERIFY(p.active());
-        QTRY_COMPARE_WITH_TIMEOUT(states.size(), 2, 2000);
-        QCOMPARE(states.at(0), int(cbb_api_v1_ProcessState_starting_tag));
-        QCOMPARE(states.at(1), int(cbb_api_v1_ProcessState_show_recovery_tag));
+        QTRY_COMPARE_WITH_TIMEOUT(states.size(), 1, 2000);
+        QCOMPARE(states.at(0), int(cbb_api_v1_ProcessState_show_recovery_tag));
 
         // A wrong answer is refused; the right one ends it.
         cbb_api_v1_Request wrong = Api::request(cbb_api_v1_Request_process_answer_tag);
@@ -567,8 +567,8 @@ private slots:
         saved.op.process_answer.which_answer = cbb_api_v1_ProcessAnswer_saved_tag;
         saved.op.process_answer.answer.saved = true;
         p.answer(saved);
-        QTRY_COMPARE_WITH_TIMEOUT(states.size(), 3, 2000);
-        QCOMPARE(states.at(2), int(cbb_api_v1_ProcessState_done_tag));
+        QTRY_COMPARE_WITH_TIMEOUT(states.size(), 2, 2000);
+        QCOMPARE(states.at(1), int(cbb_api_v1_ProcessState_done_tag));
         QVERIFY(!p.active());
         p.answer(saved); // ended: nothing goes
 
@@ -609,16 +609,14 @@ private slots:
         QVERIFY(!p.active());
 
         const EngineRef other = share(fake(QStringLiteral("no_group")));
-        cbb_api_v1_Request make = Api::request(cbb_api_v1_Request_process_open_tag);
-        make.op.process_open.which_kind = cbb_api_v1_ProcessOpen_create_group_tag;
         states.clear();
-        p.open(other, make);
+        p.open(other, join);
         p.close();
         QVERIFY(!p.active());
         QTest::qWait(100);
         QVERIFY(states.isEmpty());
-        // The engine closed it: a new group can still be made.
-        p.open(other, make);
+        // The engine closed it: joining can start again.
+        p.open(other, join);
         QTRY_VERIFY_WITH_TIMEOUT(!states.isEmpty(), 2000);
     }
 

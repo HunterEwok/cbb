@@ -320,6 +320,19 @@ fn new_key_by(helper: Option<Arc<Helper>>) -> (Option<Arc<dyn ExternalKey>>, Str
     }
 }
 
+/// [`open`] through helper, for the tests of the code that keeps a key in
+/// a TPM (which run where the helper's simulator does, on Unix).
+#[cfg(all(test, unix))]
+pub(crate) fn open_by_for_tests(held: &HeldKey, helper: Arc<Helper>) -> Result<Arc<dyn ExternalKey>> {
+    open_by(held, || Some(helper))
+}
+
+/// [`new_device_key`] through helper, for the same tests.
+#[cfg(all(test, unix))]
+pub(crate) fn new_key_for_tests(helper: Arc<Helper>) -> Option<Arc<dyn ExternalKey>> {
+    new_key_by(Some(helper)).0
+}
+
 #[cfg(test)]
 mod sealed_tests {
     use super::*;
@@ -373,6 +386,42 @@ mod sealed_tests {
         #[cfg(not(target_os = "macos"))]
         assert!(unseal_by(&se("AQ=="), || None).err().unwrap().message().contains("Mac"));
         assert_eq!(base64_decode("b3BlbmVk").unwrap(), b"opened");
+    }
+
+    /// A key cbb-helper makes in a real TPM (tools/devtpm's swtpm) is a
+    /// P-256 key (docs/design.md, "Keys in hardware"): its public point is
+    /// uncompressed, 65 bytes from 04, and its signature of a digest is
+    /// ECDSA's, which the point verifies; opened again from what the
+    /// identity file keeps, it is the same key. A secret sealed in the TPM
+    /// is not kept in the file and opens to what was sealed.
+    #[cfg(unix)]
+    #[test]
+    fn keys_and_secrets_in_a_real_tpm() {
+        use p256::ecdsa::signature::hazmat::PrehashVerifier as _;
+        let log = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let Some(tpm) = crate::helper::tests::tpm(Arc::clone(&log)) else { return };
+        let (key, why) = new_key_by(Some(Arc::clone(&tpm.helper)));
+        let key = key.unwrap_or_else(|| panic!("no key in the TPM: {why}"));
+        let public = key.public();
+        assert_eq!((public.len(), public[0]), (65, 4));
+        let held = key.held().expect("a key in the TPM is held");
+        assert!(matches!(held, HeldKey::Tpm(_)));
+        let digest = [0x5a; 32];
+        let der = key.sign_digest(&digest).unwrap();
+        let point = p256::ecdsa::VerifyingKey::from_sec1_bytes(&public).unwrap();
+        let sig = p256::ecdsa::Signature::from_der(&der).unwrap();
+        assert!(point.verify_prehash(&digest, &sig).is_ok(), "the TPM's signature verifies");
+        assert!(point.verify_prehash(&[0xa5; 32], &sig).is_err(), "and only of its digest");
+
+        let opened = open_by(&held, || Some(Arc::clone(&tpm.helper))).unwrap();
+        assert_eq!(opened.public(), public);
+        let sig = p256::ecdsa::Signature::from_der(&opened.sign_digest(&digest).unwrap()).unwrap();
+        assert!(point.verify_prehash(&digest, &sig).is_ok());
+
+        let sealed = seal_by(Some(Arc::clone(&tpm.helper)), b"the tunnel's key").unwrap().expect("sealed in the TPM");
+        assert!(sealed.is_sealed() && sealed.secret.is_empty(), "{sealed:?}");
+        assert_eq!(unseal_by(&sealed, || Some(Arc::clone(&tpm.helper))).unwrap(), b"the tunnel's key");
+        assert!(log.lock().unwrap().iter().any(|l| l.contains("cbb-helper runs")), "{:?}", log.lock().unwrap());
     }
 
     /// A Sealed printed shows how long its secret is, never the secret.

@@ -215,6 +215,28 @@ with in every program it publishes, and the `hooks` job checks that the same scr
 line in a hooks build. A new hook that changes whom they trust or their clock goes into the
 list in `.github/release-ignores-hooks.sh`.
 
+#### A TPM for the tests
+
+`tools/devtpm` gives `cbb` a TPM where the machine has none: swtpm with an EK certificate of
+a test maker in it, and `cbb-helper` built with the test hooks on it, the only build that reads
+`CBB_TPM_SIMULATOR` and `CBB_TEST_TPM_ROOTS`. `devtpm run` runs a command with the helper and the
+TPM, so that a `cbb` built with the test hooks keeps its keys in that TPM and proves them to its
+group's root; it stops the TPM and removes its state when the command ends:
+
+```sh
+go run ./tools/devtpm run -- cargo run -p cbb-member --features testhooks -- service
+```
+
+The Rust tests of the keys in a TPM (`member/src/keys.rs`, `member/src/live/evidence.rs`) run
+the real helper on a TPM of each test's own, which `devtpm swtpm` starts, when
+`CBB_TEST_HELPER` names a helper built with the test hooks and `CBB_DEVTPM` names devtpm; CI's
+Rust tests set both, with `CBB_TPM_REQUIRED=1`:
+
+```sh
+go build -o /tmp/devtpm ./tools/devtpm && mkdir -p /tmp/cbb-th && go build -tags testhooks -o /tmp/cbb-th/cbb-helper ./cmd/cbb-helper
+CBB_DEVTPM=/tmp/devtpm CBB_TEST_HELPER=/tmp/cbb-th/cbb-helper cargo test -p cbb-member --lib tpm
+```
+
 The Android app (`apps/android`, Gradle 9 with JDK 17 or later): the protocol core `kit` has
 no Android dependencies and builds anywhere with Rust, whose core its tests build (see below);
 the app needs the Android SDK with the NDK of `cbb.ndk` in `apps/android/gradle.properties`,
@@ -340,8 +362,21 @@ phone in no group; outside mainland China DevEco offers only a watch emulator, w
 or the emulator, and on the computer under Node (`nodetest/run.sh`): TypeScript turns the
 model, core and common ArkTS into JavaScript, `nodetest/shim.cjs` plays Hypium, ArkUI's
 decorators and the kits, and the native module's `call` goes to the real core built for the
-computer. Beside them, `nodetest/watch.test.cjs` tests the watch's link to its phone, with a
-fake Wear Engine and admin key. CI runs them in its `Aurora and HarmonyOS apps' code on the computer` job.
+computer. The engine (`engineOpen`, `engineCall`) runs the core's fake engine through
+`core-call engine`, in the scenario a test puts in `globalThis.cbbScenario` (`no_group`,
+`member` or `root`), with device keys kept in memory. Beside them, `nodetest/member.test.cjs` tests the phone's
+model of its group on that fake engine and on a scripted one, and `nodetest/app.test.cjs` the app's
+model around it (joining, inviting, a pairing window, notifications, bug reports, the Share menu);
+`nodetest/keyboard.test.cjs` the phone as a Bluetooth keyboard, `nodetest/yubikey.test.cjs` its
+YubiKey, `nodetest/phone-watch.test.cjs` the phone's side of its watch,
+`nodetest/pieces.test.cjs` the smaller pieces (devices, widgets, keys, sharing, errors in debug
+and release) and `nodetest/plumbing.test.cjs` the network, the bug reports, the group's file and
+the engine. `nodetest/watch.test.cjs` tests the watch's link to its phone, with a
+fake Wear Engine and admin key, and `nodetest/wear.test.cjs` the pieces below it (Wear Engine's
+P2P link, the HUKS admin key, the watch's messages and errors). The stand-in kits of
+`nodetest/kits.cjs` (the pasteboard, files, crypto, HTTP, networks, notifications, preferences)
+go in `globalThis.cbbKits` for `shim.cjs`, and `shim.cjs` lets a test swap the native module's
+functions and the build's DEBUG flag. CI runs them in its `Aurora and HarmonyOS apps' code on the computer` job.
 
 ```sh
 apps/harmony/build.sh             # the core for arm64-v8a, into apps/harmony/core/ffi

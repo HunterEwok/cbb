@@ -276,35 +276,39 @@ fn play_tape(bytes: &[u8]) -> Result<()> {
         });
     }
     let mut pipe = player.stdin.take().ok_or_else(|| Error::msg(cbb_core::en!("the Pi cannot play sound")))?;
-    let mut sound = TapeSound { high: false, t: 0 };
-    // Half a second first, for the Next to start listening.
-    let mut buf = vec![0u8; TAPE_GAP * 4];
-    let res = (|| -> Result<()> {
-        for (i, block) in bytes.chunks(8192).enumerate() {
-            let halves = tape_block(i as u8, block);
-            for part in halves.chunks(4096) {
-                if stop.load(std::sync::atomic::Ordering::SeqCst) {
-                    return Ok(());
-                }
-                sound.add(part, &mut buf);
-                pipe.write_all(&buf).context(cbb_core::en!("the Pi's sound stopped"))?;
-                buf.clear();
-            }
-            let v: i16 = if sound.high { 20_000 } else { -20_000 };
-            for _ in 0..TAPE_GAP {
-                buf.extend(v.to_le_bytes());
-                buf.extend(v.to_le_bytes());
-            }
-        }
-        pipe.write_all(&buf).context(cbb_core::en!("the Pi's sound stopped"))?;
-        Ok(())
-    })();
+    let res = write_tape(bytes, &mut pipe, &stop);
     drop(pipe);
     if stop.load(std::sync::atomic::Ordering::SeqCst) {
         let _ = player.kill();
     }
     let _ = player.wait();
     res
+}
+
+/// Writes the sound of the tape of bytes into out, as play_tape plays it,
+/// until stop is set.
+fn write_tape(bytes: &[u8], out: &mut impl Write, stop: &std::sync::atomic::AtomicBool) -> Result<()> {
+    let mut sound = TapeSound { high: false, t: 0 };
+    // Half a second first, for the Next to start listening.
+    let mut buf = vec![0u8; TAPE_GAP * 4];
+    for (i, block) in bytes.chunks(8192).enumerate() {
+        let halves = tape_block(i as u8, block);
+        for part in halves.chunks(4096) {
+            if stop.load(std::sync::atomic::Ordering::SeqCst) {
+                return Ok(());
+            }
+            sound.add(part, &mut buf);
+            out.write_all(&buf).context(cbb_core::en!("the Pi's sound stopped"))?;
+            buf.clear();
+        }
+        let v: i16 = if sound.high { 20_000 } else { -20_000 };
+        for _ in 0..TAPE_GAP {
+            buf.extend(v.to_le_bytes());
+            buf.extend(v.to_le_bytes());
+        }
+    }
+    out.write_all(&buf).context(cbb_core::en!("the Pi's sound stopped"))?;
+    Ok(())
 }
 
 /// The speeds `cbb next speed` takes, as termios names them: the Pi's
@@ -693,6 +697,46 @@ mod tests {
         let mut s = TapeSound { high: false, t: 0 };
         s.add(&vec![3500; 1000], &mut out); // a second in all
         assert!((44_099..=44_100).contains(&(out.len() / 4)), "{}", out.len() / 4);
+    }
+
+    /// The tape's sound: half a second of silence, then each 8K bank as a
+    /// block, half a second of its last level after each; stereo samples
+    /// at one of two levels. A stop before it starts plays nothing, and a
+    /// player that went away stops it with why.
+    #[test]
+    fn the_tape_plays_each_bank_as_a_block() {
+        use std::sync::atomic::AtomicBool;
+        let image = vec![0x55u8; 8192 + 10];
+        let mut out = Vec::new();
+        write_tape(&image, &mut out, &AtomicBool::new(false)).unwrap();
+        assert_eq!(out.len() % 4, 0);
+        let samples: Vec<i16> = out.chunks(2).map(|b| i16::from_le_bytes([b[0], b[1]])).collect();
+        assert!(samples[..TAPE_GAP * 2].iter().all(|&v| v == 0), "no silence first");
+        assert!(samples[TAPE_GAP * 2..].iter().all(|&v| v == 20_000 || v == -20_000));
+        assert!(samples.chunks(2).all(|c| c[0] == c[1]), "not the same on both channels");
+        let halves: u64 = [tape_block(0, &image[..8192]), tape_block(1, &image[8192..])]
+            .iter()
+            .flatten()
+            .map(|&h| u64::from(h))
+            .sum();
+        let want = (halves * TAPE_RATE / 3_500_000) as usize + 3 * TAPE_GAP;
+        assert!(out.len() / 4 >= want - 2 && out.len() / 4 <= want + 2, "{} frames, want {want}", out.len() / 4);
+
+        let mut none = Vec::new();
+        write_tape(&image, &mut none, &AtomicBool::new(true)).unwrap();
+        assert!(none.is_empty());
+
+        struct Gone;
+        impl Write for Gone {
+            fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
+                Err(std::io::ErrorKind::BrokenPipe.into())
+            }
+            fn flush(&mut self) -> std::io::Result<()> {
+                Ok(())
+            }
+        }
+        let err = write_tape(&image, &mut Gone, &AtomicBool::new(false)).unwrap_err();
+        assert!(err.to_string().contains("sound stopped"), "{err}");
     }
 
     #[test]

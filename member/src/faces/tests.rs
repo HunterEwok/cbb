@@ -102,6 +102,14 @@ fn the_root_starts_a_period_and_members_add_their_keys() {
     let (pa, pb) = (kept.server_of(&hash_of(&a.public())).unwrap(), kept.server_of(&hash_of(&b.public())).unwrap());
     assert_ne!(pa, pb);
 
+    // Where the periods stand: one live and not due for S; a server with
+    // no period is both due and overdue.
+    let now = crate::uptime::wall_ms() as u64;
+    assert_eq!(ra.periods(&state, &[server(7)], now), (false, false));
+    assert_eq!(ra.periods(&state, &[server(7), server(8)], now), (true, true));
+    assert_eq!(ra.periods(&state, &[], now), (false, false));
+    assert!(ra.changes() > 0, "the root's periods and keys changed its credentials");
+
     // b leaves: its key goes, and the root starts a new period at once.
     assert!(!kept.period_due(&state, crate::uptime::wall_ms() as u64));
     assert!(kept.period_due(&without_b, crate::uptime::wall_ms() as u64));

@@ -6,6 +6,7 @@
 package tpmtest
 
 import (
+	"errors"
 	"fmt"
 	"math/rand/v2"
 	"net"
@@ -20,27 +21,58 @@ import (
 // installed, unless CBB_TPM_REQUIRED is set, as in CI.
 func Start(t testing.TB) {
 	t.Helper()
-	path, err := exec.LookPath("swtpm")
-	if err != nil {
+	if _, err := exec.LookPath("swtpm"); err != nil {
 		if os.Getenv("CBB_TPM_REQUIRED") != "" {
 			t.Fatal("swtpm is not installed")
 		}
 		t.Skip("swtpm is not installed")
 	}
-	dir := t.TempDir()
+	sim, err := Launch(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(sim.Stop)
+	t.Setenv("CBB_TPM_SIMULATOR", sim.Addr)
+}
+
+// A Sim is a swtpm that Launch started.
+type Sim struct {
+	// Addr is its command port, "127.0.0.1:port", as CBB_TPM_SIMULATOR
+	// takes it; its control port is the next one.
+	Addr   string
+	cmd    *exec.Cmd
+	exited chan struct{}
+}
+
+// Stop stops the swtpm and waits until it exited.
+func (s *Sim) Stop() {
+	_ = s.cmd.Process.Kill()
+	<-s.exited
+}
+
+// Launch starts swtpm with its state in dir, for a program that is not a
+// test too (tools/devtpm).
+func Launch(dir string) (*Sim, error) {
+	path, err := exec.LookPath("swtpm")
+	if err != nil {
+		return nil, err
+	}
 	// Ports found free can be taken before swtpm binds them, by another
 	// test's listener or connection when many run at once: they are taken
 	// from below the systems' ranges of ephemeral ports, and swtpm is
 	// started again on other ports when it cannot bind them.
 	for try := 0; ; try++ {
-		port := freePorts(t)
+		port, err := freePorts()
+		if err != nil {
+			return nil, err
+		}
 		cmd := exec.Command(path, "socket", "--tpm2", "--tpmstate", "dir="+dir,
 			"--server", fmt.Sprintf("type=tcp,port=%d,bindaddr=127.0.0.1", port),
 			"--ctrl", fmt.Sprintf("type=tcp,port=%d,bindaddr=127.0.0.1", port+1),
 			"--flags", "not-need-init,startup-clear")
 		cmd.Stderr = os.Stderr
 		if err := cmd.Start(); err != nil {
-			t.Fatal(err)
+			return nil, err
 		}
 		exited := make(chan struct{})
 		go func() {
@@ -49,17 +81,12 @@ func Start(t testing.TB) {
 		}()
 		addr := fmt.Sprintf("127.0.0.1:%d", port)
 		if listening(addr, exited) {
-			t.Cleanup(func() {
-				_ = cmd.Process.Kill()
-				<-exited
-			})
-			t.Setenv("CBB_TPM_SIMULATOR", addr)
-			return
+			return &Sim{Addr: addr, cmd: cmd, exited: exited}, nil
 		}
 		_ = cmd.Process.Kill()
 		<-exited
 		if try == 10 {
-			t.Fatalf("swtpm does not listen on %s", addr)
+			return nil, fmt.Errorf("swtpm does not listen on %s", addr)
 		}
 	}
 }
@@ -92,7 +119,7 @@ func listening(addr string, exited <-chan struct{}) bool {
 // to 29999: below the ranges the systems take ephemeral ports from (49152
 // on macOS and Windows, 32768 on Linux), where other tests' listeners and
 // connections land.
-func freePorts(t testing.TB) int {
+func freePorts() (int, error) {
 	for range 200 {
 		p := 20000 + rand.IntN(9999)
 		a, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", p))
@@ -103,9 +130,8 @@ func freePorts(t testing.TB) int {
 		_ = a.Close()
 		if err == nil {
 			_ = b.Close()
-			return p
+			return p, nil
 		}
 	}
-	t.Fatal("no two free ports")
-	return 0
+	return 0, errors.New("no two free ports")
 }

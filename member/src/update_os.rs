@@ -32,11 +32,16 @@ fn arch() -> Option<&'static str> {
     if let Some(a) = option_env!("CBB_ARCH").filter(|a| !a.is_empty()) {
         return Some(a);
     }
-    Some(match std::env::consts::ARCH {
+    arch_of(std::env::consts::ARCH, cfg!(target_endian = "little"))
+}
+
+/// The release's name of Rust's architecture name, little endian or not.
+fn arch_of(rust: &str, little: bool) -> Option<&'static str> {
+    Some(match rust {
         "x86_64" => "amd64",
         "aarch64" => "arm64",
         "arm" => "armv6",
-        "mips" if cfg!(target_endian = "little") => "mipsle",
+        "mips" if little => "mipsle",
         "mips" => "mips",
         _ => return None,
     })
@@ -47,8 +52,12 @@ fn arch() -> Option<&'static str> {
 /// helper where the release builds one; None for a system the release does
 /// not build for.
 pub fn archive_name() -> Option<String> {
-    let arch = arch()?;
-    Some(match std::env::consts::OS {
+    archive_of(std::env::consts::OS, arch()?)
+}
+
+/// The archive of Rust's system name os and the release's architecture.
+fn archive_of(os: &str, arch: &str) -> Option<String> {
+    Some(match os {
         "macos" => format!("cbb-darwin-{arch}.tar.gz"),
         "windows" => format!("cbb-windows-{arch}.zip"),
         os @ ("linux" | "freebsd") => format!("cbb-{os}-{arch}.tar.gz"),
@@ -392,6 +401,24 @@ mod tests {
             "copying failed: no space"
         );
         assert_eq!(failure("one\n\ntwo\nthree\nfour\n", "install.sh"), "two / three / four");
+    }
+
+    /// The archives as packaging/archive.sh names them, cbb-OS-ARCH, with
+    /// darwin for macOS and a zip on Windows; a system or architecture the
+    /// release does not build for has none.
+    #[test]
+    fn archives_of_each_system() {
+        assert_eq!(arch_of("x86_64", true), Some("amd64"));
+        assert_eq!(arch_of("aarch64", true), Some("arm64"));
+        assert_eq!(arch_of("arm", true), Some("armv6"));
+        assert_eq!(arch_of("mips", true), Some("mipsle"));
+        assert_eq!(arch_of("mips", false), Some("mips"));
+        assert_eq!(arch_of("riscv64", true), None);
+        assert_eq!(archive_of("macos", "arm64").as_deref(), Some("cbb-darwin-arm64.tar.gz"));
+        assert_eq!(archive_of("windows", "amd64").as_deref(), Some("cbb-windows-amd64.zip"));
+        assert_eq!(archive_of("linux", "armv6").as_deref(), Some("cbb-linux-armv6.tar.gz"));
+        assert_eq!(archive_of("freebsd", "amd64").as_deref(), Some("cbb-freebsd-amd64.tar.gz"));
+        assert_eq!(archive_of("openbsd", "amd64"), None);
     }
 
     #[test]

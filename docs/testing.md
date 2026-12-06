@@ -43,7 +43,8 @@ protection; skipped jobs count as passed because `main` already tested those unc
   race-detector issues can surface on only one platform.
 - **Clock injection**: Go code takes time from the caller (`now time.Time`), so unit tests exercise
   lifetimes and renewals at exact boundaries without sleeping.
-- **System integrations**: TPM tests run against `swtpm` (`internal/tpmkey`), the `ei` remote-input
+- **System integrations**: TPM tests run against `swtpm` (`internal/tpmkey`; the Rust tests through
+  `tools/devtpm`, CONTRIBUTING, "A TPM for the tests"), the `ei` remote-input
   protocol runs against a test EIS server (`internal/ei/eitest`), and Linux clipboard tests run
   against `wl-clipboard` under headless Sway and `xclip` under Xvfb.
 - **Rust core and firmware**: `cbb_core` is `no_std`. Its unit tests run on the host, and the
@@ -139,7 +140,9 @@ across runners instead:
 
 - `service tests on the Rust cbb, the build`: Builds instrumented binaries once (`cbb`,
   `phone-on-linux`, `cbb-helper` with `-cover`, and the `service.test` and `connector.test` Go test
-  binaries), runs the Rust member's own tests, and uploads one archive (`service-build`).
+  binaries), runs the Rust member's own tests, and uploads one archive (`service-build`). The
+  programs those tests ran are built with the tests' features, so the archive keeps copies of them
+  (`*-under-tests`) for the profiles they wrote.
 - `service tests on the Rust cbb (1)` to `(3)`: Each job runs one shard of `internal/service`;
   shard `3` also runs `internal/connector` and `TestPreviousRelease`. Each shard uploads its Go
   coverage (`cover-go-service-PART.out`) and Rust `.profraw` profiles.
@@ -494,7 +497,7 @@ Below the coverage table, `tools/coverage` enforces three hard gates that fail C
 | `js-tray` | Lines in `apps/desktop/frontend` scripts | Browser coverage under `TestWindow` (`CBB_JS_COVERAGE`, LCOV) in `tray app (ubuntu-latest)` |
 | `cpp-aurora` | Lines in headless Aurora C++ sources (`apps/silica/src`: `errors.cpp`, `events.cpp`, `membership.cpp`, `core.cpp`, `platform/keystore_file.cpp`) | `apps/silica/tests/qt/run.sh` (Qt 5 + `gcovr` LCOV) in `Aurora and HarmonyOS apps' code on the computer` |
 | `ets-harmony` | Lines in HarmonyOS phone model, core, and common ArkTS (`apps/harmony/entry/src/main/ets`) | `apps/harmony/nodetest/run.sh` (compiled TypeScript + Node test runner against host `libcbb_ffi.a`) in `Aurora and HarmonyOS apps' code on the computer` |
-| `ets-harmony-watch` | Lines in HarmonyOS watch ArkTS (`apps/harmony/wearable/src/main/ets`) | `apps/harmony/nodetest/run.sh` with `watch.test.cjs` in `Aurora and HarmonyOS apps' code on the computer` |
+| `ets-harmony-watch` | Lines in HarmonyOS watch ArkTS (`apps/harmony/wearable/src/main/ets`) | `apps/harmony/nodetest/run.sh` with `watch.test.cjs` and `wear.test.cjs` in `Aurora and HarmonyOS apps' code on the computer` |
 
 Tests that compare their own execution time against cryptographic operations are skipped under
 `cfg(coverage)` because instrumentation slows only the measured crate:

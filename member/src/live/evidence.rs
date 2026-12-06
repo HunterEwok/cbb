@@ -37,7 +37,8 @@ use serde_json::{Value as Json, json};
 use super::{Live, id_text4};
 use crate::discovery::Peers as _;
 use crate::error::{Context, Error, Result};
-use crate::evidence::{Attestations, Challenge, Proven, b64_value, call};
+use crate::evidence::{Attestations, Challenge, Proven, b64_value, call_by};
+use crate::helper::Helper;
 use crate::writers::{self, Shown};
 
 /// The credential the root sent a device, and what it expects back.
@@ -65,6 +66,15 @@ pub(super) struct Attest {
     /// On a phone, the peers whose last evidence was checked under the
     /// list held.
     checked: Mutex<HashSet<DeviceId>>,
+    /// The helper that checks and makes the evidence: none on a phone.
+    helper: Option<Arc<Helper>>,
+}
+
+impl Attest {
+    /// Asks the helper to do op with req.
+    fn call(&self, op: &str, req: &impl serde::Serialize) -> Result<Vec<u8>> {
+        call_by(self.helper.clone(), op, req)
+    }
 }
 
 /// The `evidence` message of format, attesting the key `key`, with data.
@@ -212,10 +222,15 @@ impl Live {
     /// the group's root keeps the revocation list of Android attestations
     /// current. Nothing without cbb-helper.
     pub fn with_attestations(self: &Arc<Self>) {
-        if crate::helper::shared().is_none() {
+        self.with_attestations_by(crate::helper::shared());
+    }
+
+    /// [`Live::with_attestations`] through helper.
+    fn with_attestations_by(self: &Arc<Self>, helper: Option<Arc<Helper>>) {
+        if helper.is_none() {
             return;
         }
-        if !self.start_attest(false) {
+        if !self.start_attest(false, helper) {
             return;
         }
         let w: Weak<Live> = Arc::downgrade(self);
@@ -241,7 +256,7 @@ impl Live {
     /// takes no TPM's; the evidence of its own key its app made
     /// ([`Live::set_own_evidence`]) goes to each peer that connects.
     pub fn with_phone_attestations(self: &Arc<Self>) {
-        if !self.start_attest(true) {
+        if !self.start_attest(true, None) {
             return;
         }
         let w: Weak<Live> = Arc::downgrade(self);
@@ -269,7 +284,7 @@ impl Live {
 
     /// Sets the attestations up and takes the peers' evidence; false when
     /// they were already.
-    fn start_attest(self: &Arc<Self>, phone: bool) -> bool {
+    fn start_attest(self: &Arc<Self>, phone: bool, helper: Option<Arc<Helper>>) -> bool {
         let a = Attest {
             list: Attestations::new(self.mesh.dir()),
             own: Mutex::new(Vec::new()),
@@ -278,6 +293,7 @@ impl Live {
             opening: AtomicBool::new(false),
             phone,
             checked: Mutex::new(HashSet::new()),
+            helper,
         };
         if self.attest.set(a).is_err() {
             return false;
@@ -315,7 +331,7 @@ impl Live {
         }
         let Some(HeldKey::Tpm(blob)) = self.mesh.own().member.held() else { return };
         let req = json!({"held": {"key_tpm": blob}, "tag": self.tag()});
-        let e: Result<Json> = call("tpm-evidence", &req).and_then(|b| {
+        let e: Result<Json> = a.call("tpm-evidence", &req).and_then(|b| {
             serde_json::from_slice(&b).context(cbb_core::en!("the helper's TPM evidence is not understood"))
         });
         match e {
@@ -386,7 +402,7 @@ impl Live {
                     return self.check_android(peer, &key, &spki, &e);
                 }
                 let req = json!({"evidence": e, "spki": b64_value(&spki), "tag": self.tag()});
-                let c: Challenge = serde_json::from_slice(&call("attest-tpm", &req)?)
+                let c: Challenge = serde_json::from_slice(&a.call("attest-tpm", &req)?)
                     .context(cbb_core::en!("the helper's answer about an attestation is not understood"))?;
                 let (format, data) = to_wire(&c.evidence)
                     .ok_or_else(|| Error::msg(cbb_core::en!("the helper's TPM credential does not fit the format")))?;
@@ -404,7 +420,7 @@ impl Live {
                 let Some(_opening) = Opening::start(&a.opening) else {
                     return Err(Error::msg(cbb_core::en!("a TPM credential while the TPM opens another")));
                 };
-                let back: Json = serde_json::from_slice(&call("tpm-activate", &e)?)
+                let back: Json = serde_json::from_slice(&a.call("tpm-activate", &e)?)
                     .context(cbb_core::en!("the helper's answer about a TPM credential is not understood"))?;
                 let (format, data) = to_wire(&back)
                     .ok_or_else(|| Error::msg(cbb_core::en!("the TPM's answer does not fit the format")))?;
@@ -430,7 +446,7 @@ impl Live {
     fn check_android(&self, peer: &DeviceId, key: &KeyHash, spki: &[u8], e: &Json) -> Result<()> {
         let Some(a) = self.attest.get() else { return Ok(()) };
         let req = json!({"evidence": e, "spki": b64_value(spki), "tag": self.tag(), "revoked": a.list.revoked()});
-        let p: Proven = serde_json::from_slice(&call("attest-android", &req)?)
+        let p: Proven = serde_json::from_slice(&a.call("attest-android", &req)?)
             .context(cbb_core::en!("the helper's answer about an attestation is not understood"))?;
         self.record(peer, key, shown(&p), &p.why)
     }
@@ -583,7 +599,7 @@ fn status_loop(w: &Weak<Live>) {
             if l.mesh.is_root()
                 && let Some(a) = l.attest.get()
             {
-                match a.list.fetch_status_with(&|s| l.logf(s)) {
+                match a.list.fetch_status_by(a.helper.clone(), &|s| l.logf(s)) {
                     Ok(true) => {
                         let again: Vec<(DeviceId, Vec<u8>)> =
                             a.last.lock().unwrap().iter().map(|(k, v)| (*k, v.clone())).collect();
@@ -690,8 +706,8 @@ mod tests {
         assert!(l.evidence_from(&peer, b"").is_ok());
         assert!(l.set_own_evidence(&[]).is_err(), "no attestations yet");
         assert_eq!(l.attest_pending(), 0);
-        assert!(l.start_attest(false));
-        assert!(!l.start_attest(false), "the attestations start once");
+        assert!(l.start_attest(false, None));
+        assert!(!l.start_attest(false, None), "the attestations start once");
 
         let b64 = |n: u8, len: usize| STANDARD.encode(vec![n; len]);
         let android = to_wire(&json!({"format": "android-key", "salt": b64(1, 16), "chain": [b64(2, 300)]})).unwrap();
@@ -725,6 +741,74 @@ mod tests {
         assert!(l.set_own_evidence(&[json!({"format": "later"})]).is_err());
         l.send_own_evidence(Some(&peer));
         l.close();
+    }
+
+    /// A computer whose member key is in a TPM with its maker's EK
+    /// certificate proves it to the group's root over their connection
+    /// (docs/protocol.md, section 17): it sends its TPM's evidence (format
+    /// 2), the root answers with a credential (format 3) that only that
+    /// TPM opens, the computer answers with what it opened (format 4), and
+    /// the root records the key as `proven` with `proof` 3 `tpm`. Both use
+    /// cbb-helper on a real TPM (tools/devtpm), the root's under its
+    /// maker's certificates; a credential the computer opened again, which
+    /// the root no longer waits for, is refused.
+    #[cfg(unix)]
+    #[test]
+    fn a_key_in_a_tpm_proven_to_the_root() {
+        use crate::own::Own;
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let Some(tpm) = crate::helper::tests::tpm(Arc::clone(&log)) else { return };
+        let h = Arc::clone(&tpm.helper);
+        let opener = move |held: &HeldKey| crate::keys::open_by_for_tests(held, Arc::clone(&h));
+        let h = Arc::clone(&tpm.helper);
+        let maker = move || crate::keys::new_key_for_tests(Arc::clone(&h));
+        let own_b = |dir: &std::path::Path| Own::load_with(dir, &opener, &maker).unwrap();
+        let (da, db) = crate::mesh::tests::two_dirs_own_b("evidence-tpm", &own_b);
+        let ob = own_b(&db);
+        assert!(matches!(ob.member.held(), Some(HeldKey::Tpm(_))), "b's member key is in the TPM");
+        let mut oa = crate::mesh::tests::own(&da);
+        oa.root = Some(Arc::new(crate::mesh::tests::root()));
+        let logs = |who: &'static str| -> Arc<dyn Fn(&str) + Send + Sync> {
+            let log = Arc::clone(&log);
+            Arc::new(move |s: &str| {
+                log.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push(format!("{who}: {s}"));
+            })
+        };
+        let a = Live::open(&da, oa, logs("a")).unwrap();
+        let b = Live::open(&db, ob, logs("b")).unwrap();
+        assert!(a.start_attest(false, Some(Arc::clone(&tpm.helper))));
+        b.with_attestations_by(Some(Arc::clone(&tpm.helper)));
+        // A helper of none starts nothing.
+        let (dc, _) = crate::mesh::tests::two_dirs("evidence-tpm-none");
+        let c = Live::open(&dc, crate::mesh::tests::own(&dc), Arc::new(|_| {})).unwrap();
+        c.with_attestations_by(None);
+        assert!(c.attest.get().is_none());
+        c.close();
+
+        let port = crate::discovery::listen(a.clone(), 0, logs("a")).unwrap();
+        let addr = std::net::SocketAddr::from(([127, 0, 0, 1], port));
+        crate::discovery::start(b.clone(), b.tag(), vec![addr], false, None, logs("b"));
+        let bid = b.mesh.device();
+        let store = || a.mesh.state().devices.iter().find(|d| d.id == bid).map(|d| (d.store, d.proof));
+        let end = std::time::Instant::now() + Duration::from_secs(60);
+        while store() != Some((STORE_PROVEN, 3)) {
+            assert!(std::time::Instant::now() < end, "b's key never proven: {:?}\n{:#?}", store(), log.lock().unwrap());
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        assert!(
+            log.lock()
+                .unwrap()
+                .iter()
+                .any(|l| l.starts_with("a: ") && l.contains("shows its keys") && l.contains("(tpm)")),
+            "{:#?}",
+            log.lock().unwrap()
+        );
+        // b's answer again: the root sent no credential that waits for it.
+        let activated = to_wire(&json!({"format": "tpm-activated", "secret": STANDARD.encode([1u8; 32])})).unwrap();
+        let err = a.evidence_from(&bid, &message(activated.0, &b.mesh.own().hash(), &activated.1)[4..]).unwrap_err();
+        assert!(err.message().contains("did not send"), "{}", err.message());
+        b.close();
+        a.close();
     }
 
     /// A phone keeps Android evidence only while it is the group's root;
