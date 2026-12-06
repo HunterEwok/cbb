@@ -882,12 +882,20 @@ pub(crate) mod tests {
         assert_eq!(one_piv(Vec::new()).err().unwrap().message(), NO_CARD);
     }
 
+    /// Yubico's factory management key: 0102030405060708 three times
+    /// (Yubico, "PIV: default values").
+    #[test]
+    fn factory_management_key_is_yubicos() {
+        let hex: String = factory_management_key().iter().map(|b| format!("{b:02x}")).collect();
+        assert_eq!(hex, "010203040506070801020304050607080102030405060708");
+    }
+
     /// The root phone's steps once the management key is proven: a key in
     /// a free slot and its admin CA as the slot's certificate, which a new
     /// phone then finds and signs with; a card that has not proven the key
     /// takes no certificate.
     #[test]
-    fn a_recovery_key_put_on_the_card_is_found_and_signs() {
+    fn makes_a_recovery_key() {
         let mut card = new_card(14);
         let k = key(83);
         let point = public(&k);
