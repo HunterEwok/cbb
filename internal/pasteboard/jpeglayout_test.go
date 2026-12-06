@@ -4,19 +4,24 @@
 package pasteboard
 
 import (
+	"encoding/binary"
 	"slices"
 	"testing"
 )
 
 // sof is a baseline frame header (ITU-T T.81, B.2.2) of h by w with the
 // components' sampling factors hv.
-func sof(marker byte, h, w int, hv ...byte) []byte {
-	seg := []byte{8, byte(h >> 8), byte(h), byte(w >> 8), byte(w), byte(len(hv))}
-	for i, f := range hv {
-		seg = append(seg, byte(i+1), f, 0)
+func sof(marker byte, h, w uint16, hv ...byte) []byte {
+	seg := binary.BigEndian.AppendUint16(binary.BigEndian.AppendUint16([]byte{8}, h), w)
+	seg = append(seg, 0)
+	for _, f := range hv {
+		seg[5]++
+		seg = append(seg, seg[5], f, 0)
 	}
-	n := len(seg) + 2
-	return append([]byte{0xFF, marker, byte(n >> 8), byte(n)}, seg...)
+	// The length counts itself, the six bytes before the components and
+	// three bytes for each.
+	n := 2 + 6 + 3*uint16(seg[5])
+	return append(binary.BigEndian.AppendUint16([]byte{0xFF, marker}, n), seg...)
 }
 
 // TestReadJPEGLayoutMarkers checks the reading of the markers before the
