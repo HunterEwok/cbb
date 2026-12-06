@@ -58,6 +58,13 @@ A variable set in the process environment takes precedence over the same key in 
 
 | Variable | Read by | Meaning |
 |---|---|---|
+| `CBB_ALERT_CHAT` | `site/deploy/cbb-alert.sh` | The Telegram chat that gets the alerts about cbb.tools ([Maintaining](../maintainers/maintaining.md#watching-cbbtools)); read from `/etc/cbb/alert.env` on the server, a secret in the `monitor` workflow. |
+| `CBB_ALERT_DEBUG` | `site/deploy/cbb-alert.sh` | `1` writes Telegram's whole answer to the system log when it refuses an alert. |
+| `CBB_ALERT_ENV` | `site/deploy/cbb-alert.sh` | The file the alert settings are read from (`/etc/cbb/alert.env` by default). |
+| `CBB_ALERT_L10N` | `site/deploy/cbb-alert.sh` | The directory of the alerts' texts, `<language>.tsv` (`/usr/local/share/cbb/alert` by default). |
+| `CBB_ALERT_LANG` | `site/deploy/cbb-alert.sh` | The alerts' language, `en` or `ru`; the locale's when unset, else English. |
+| `CBB_ALERT_TOKEN` | `site/deploy/cbb-alert.sh` | The Telegram bot's token that sends the alerts; kept like `CBB_ALERT_CHAT`. |
+| `CBB_ALERT_WWW` | `site/deploy/cbb-alert-bot.sh` | The site's directory whose `status/traffic.json` and signed files `/status` reads (`/srv/cbb.tools` by default). |
 | `CBB_FORWARD_FLAGS` | `cbb-forward.service` | Command-line flags passed to `cbb-forward` (for example `-vless-xhttp vpn.example.org`). |
 | `CBB_PUSH_FLAGS` | `cbb-push.service` | Command-line flags passed to `cbb-push` (`-apns-team`, `-apns-key-id`, `-apns-sandbox-key-id`, and `-new-state` on first start only; platform keys come from systemd credentials). |
 | `CBB_DIGEST_FLAGS` | `cbb-digest.service` | Command-line flags passed to `cbb-digest` (`-ai-url`, `-ai-model`, `-mail-url`, `-mail-db`, `-mail-query`, `-github-workflows`, `-weekly-hour`; its secrets come from systemd credentials). |
