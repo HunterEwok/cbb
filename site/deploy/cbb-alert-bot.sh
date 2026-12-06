@@ -104,7 +104,7 @@ body() {
 	printf '%s %s: %s %s %s %s\n' "$(mark "$(level "$l5" "$cores" $((cores * 2)))")" "$(text status.load)" "$l1" \
 		"$(text status.of)" "$cores" "$(text status.cores)"
 	mem=$(free | awk '/^Mem:/ { printf "%d", ($2 - $7) * 100 / $2 }')
-	swap=$(free | awk '/^Swap:/ { printf "%d", $2 > 0 ? $3 * 100 / $2 : 0 }')
+	swap=$(free | awk '/^Swap:/ { printf "%d", ($2 > 0) ? $3 * 100 / $2 : 0 }')
 	printf '%s %s: %s%%' "$(mark "$(level "$mem" 80 90)")" "$(text status.memory)" "$mem"
 	[ "$(free | awk '/^Swap:/ { print $2 }')" -gt 0 ] && printf ', %s %s%%' "$(text status.swap)" "$swap"
 	echo
@@ -190,6 +190,21 @@ esc_text() {
 	esc | sed 's|^&lt;b&gt;\(.*\)&lt;/b&gt;$|<b>\1</b>|'
 }
 
+# send COMMAND TEXT sends the answer to COMMAND; when Telegram refuses it,
+# says why in the journal and sends it again as plain text.
+send() {
+	a=$(call sendMessage --data-urlencode "chat_id=$CBB_ALERT_CHAT" --data-urlencode parse_mode=HTML \
+		--data-urlencode "text=$2") || a=
+	[ "$(printf '%s' "$a" | jq -r .ok 2>/dev/null)" = true ] && return 0
+	say "Telegram refused the answer to $1: $(printf '%s' "$a" | jq -r '.description // "no answer"' 2>/dev/null)"
+	if [ "${CBB_ALERT_DEBUG:-0}" = 1 ]; then
+		say "the answer was: $2"
+	fi
+	plain=$(printf '%s' "$2" | sed 's/<[^>]*>//g; s/&lt;/</g; s/&gt;/>/g; s/&amp;/\&/g')
+	call sendMessage -o /dev/null --data-urlencode "chat_id=$CBB_ALERT_CHAT" --data-urlencode "text=$plain" ||
+		say "Telegram did not take the plain answer to $1 either"
+}
+
 # The commands Telegram offers as the maintainer types "/", in English
 # and in the alerts' language.
 for l in en "$lang"; do
@@ -225,12 +240,11 @@ while :; do
 			[ "$chat" = "$CBB_ALERT_CHAT" ] || continue
 			now=$(date +%s)
 			case $cmd in
-			/status) reply=$(status) ;;
+			/status) reply=$(status) || true ;;
 			/help | /start) reply=$(printf '%b' "$(text bot.help)" | esc) ;;
 			*) continue ;;
 			esac
-			call sendMessage -o /dev/null --data-urlencode "chat_id=$CBB_ALERT_CHAT" \
-				--data-urlencode parse_mode=HTML --data-urlencode "text=$reply" || say "Telegram did not take the answer to $cmd"
-		done
+			send "$cmd" "$reply"
+		done || say "a message could not be answered"
 	offset=$(cat "$STATE" 2>/dev/null || echo "$offset")
 done
