@@ -831,6 +831,10 @@
         <translation>%1 הוא עכשיו המכשיר הראשי של הקבוצה, במקום %2.</translation>
     </message>
     <message>
+        <source>%1 left the group.</source>
+        <translation>%1 עזב את הקבוצה.</translation>
+    </message>
+    <message>
         <source>%1 was removed before the main device changed, and counts again now: remove it again if it should not be in the group.</source>
         <translation>%1 הוסר לפני שהמכשיר הראשי השתנה, ועכשיו הוא נספר שוב: הסירו אותו שוב אם הוא לא אמור להיות בקבוצה.</translation>
     </message>

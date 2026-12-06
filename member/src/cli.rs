@@ -626,7 +626,8 @@ mod tests {
                         key_problem: "the TPM refused".into(),
                         ..Default::default()
                     };
-                    let sheet = br#"{"sheet":"AAAA BBBB\nCCCC DDDD","qr":"cbb-recovery:x","root_in_file":true}"#.to_vec();
+                    let sheet =
+                        br#"{"sheet":"AAAA BBBB\nCCCC DDDD","qr":"cbb-recovery:x","root_in_file":true}"#.to_vec();
                     vec![control::reply(Header { status: Some(s), ..Default::default() }, sheet)]
                 }
                 _ => vec![control::reply(named, Vec::new())],

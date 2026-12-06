@@ -255,10 +255,10 @@ type Release struct {
 
 // Notice is one of the member's notices about the group: its ID, its kind
 // (change_arriving, removals_waiting, root_room_waiting, ack_owed,
-// frozen_holding, checkpoint_stuck, returned_after_removal, or refused: a
-// command this device refused for a switch its user can turn on, with why,
-// by and at_ms) with its arguments (device, devices, percent, removals,
-// days_left), and whether the user may hide it.
+// frozen_holding, checkpoint_stuck, device_left, returned_after_removal, or
+// refused: a command this device refused for a switch its user can turn on,
+// with why, by and at_ms) with its arguments (device, devices, name, percent,
+// removals, days_left), and whether the user may hide it.
 type Notice struct {
 	ID          string         `json:"id"`
 	Kind        string         `json:"kind"`

@@ -320,6 +320,7 @@
     <string name="notice_admins_silent_now">管理员 %1$s 已很久没有消息：其管理员权限现在结束。</string>
     <string name="notice_change_arriving">群组主设备的更换即将生效。</string>
     <string name="notice_checkpoint_stuck">主设备的记录在等待尚无设备转发的记录。</string>
+    <string name="notice_device_left">%1$s 已退出群组。</string>
     <string name="notice_frozen_holding">被冻结的管理员 %1$s 阻碍了移除操作：请解冻或移除它。</string>
     <string name="notice_hide">隐藏</string>
     <string name="notice_recovery_not_saved">群组的恢复密钥尚未保存：没有它，丢失这部手机就意味着要重新建立群组。</string>

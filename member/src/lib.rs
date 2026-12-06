@@ -1349,11 +1349,7 @@ fn others_by_service(g: &Global) -> Result<Vec<String>> {
     let m =
         request(g, &control::Message::new(control::Header { op: "devices".into(), ..Default::default() }, Vec::new()))?;
     let root = m.header.devices.iter().any(|d| d.this && d.root);
-    Ok(if root {
-        m.header.devices.iter().filter(|d| !d.this).map(|d| d.name.clone()).collect()
-    } else {
-        Vec::new()
-    })
+    Ok(if root { m.header.devices.iter().filter(|d| !d.this).map(|d| d.name.clone()).collect() } else { Vec::new() })
 }
 
 /// cbb leave (D-83): through the service, or by itself when the service

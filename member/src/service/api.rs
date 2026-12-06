@@ -312,10 +312,7 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
             }
             (header("rename", json!({ "device": dev(&d.device), "name": d.name }))?, none())
         }
-        Op::AdminsMake(a) => (
-            header(control::op::MAKE_ADMIN, json!({ "device": dev(&a.device) }))?,
-            none(),
-        ),
+        Op::AdminsMake(a) => (header(control::op::MAKE_ADMIN, json!({ "device": dev(&a.device) }))?, none()),
         Op::AdminsTake(a) => (header(control::op::TAKE_ADMIN, json!({ "device": dev(&a.device) }))?, none()),
         Op::AdminsFreeze(a) => (header("freeze", json!({ "device": dev(&a.device) }))?, none()),
         Op::AdminsThaw(a) => (header("thaw", json!({ "device": dev(&a.device) }))?, none()),

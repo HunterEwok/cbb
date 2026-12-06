@@ -5,6 +5,7 @@
   "%s (%s) used the invitation. Admit it only if the device shows the same fingerprint:": "%s (%s) ने निमंत्रण का उपयोग किया। केवल तभी शामिल करें जब डिवाइस वही फ़िंगरप्रिंट दिखाए:",
   "%s asked for a quick action that is off here. Turn it on with sudo cbb action enable.": "%s ने एक त्वरित क्रिया माँगी जो यहाँ बंद है। उसे sudo cbb action enable से चालू करें।",
   "%s asked for a quick action that runs here only for devices whose keys are in hardware.": "%s ने एक त्वरित क्रिया माँगी जो यहाँ केवल उन डिवाइसों के लिए चलती है जिनकी कुंजियाँ हार्डवेयर में हैं।",
+  "%s left the group.": "%s ने समूह छोड़ दिया।",
   "%s signed two histories with one key, as a stolen key or a restore from a backup would.": "%s ने एक ही कुंजी से दो इतिहास हस्ताक्षरित किए, जैसा कोई चोरी हुई कुंजी या बैकअप से बहाली करती है।",
   "%s tried to make this computer a hub, and admins may not do that here yet.": "%s ने इस कंप्यूटर को हब बनाने की कोशिश की, और यहाँ एडमिन को अभी इसकी अनुमति नहीं है।",
   "%s tried to paste here while the CBB app was closed. Keep it open to take pastes.": "%s ने यहाँ पेस्ट करने की कोशिश की जब CBB ऐप बंद था। पेस्ट लेने के लिए उसे खुला रखें।",

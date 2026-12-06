@@ -1769,5 +1769,6 @@
  "Admins keep their keys in hardware (a TPM, the Secure Enclave, a phone's keystore); cbb keys proven requires attestation of them too.": "एडमिन अपनी कुंजियाँ हार्डवेयर में रखते हैं (TPM, Secure Enclave, फ़ोन का कीस्टोर); cbb keys proven उनका सत्यापन भी माँगता है।",
  "the key level is proven or hardware": "कुंजी स्तर proven या hardware है",
  "cbb admin [-revoke] <name or device ID>; cbb status lists them": "cbb admin [-revoke] <नाम या डिवाइस ID>; cbb status उनकी सूची दिखाता है",
- "cbb: remote paste will not press Enter in this session: {}": "cbb: रिमोट पेस्ट इस सत्र में Enter नहीं दबाएगा: {}"
+ "cbb: remote paste will not press Enter in this session: {}": "cbb: रिमोट पेस्ट इस सत्र में Enter नहीं दबाएगा: {}",
+ "cannot sign the word that this device leaves: {}": "इस डिवाइस के समूह छोड़ने की सूचना पर हस्ताक्षर नहीं हो सका: {}"
 }

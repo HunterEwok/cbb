@@ -41,6 +41,9 @@ export function noticeText(n: Notice): string {
       return t('notice_frozen_holding', device);
     case 'checkpoint_stuck':
       return t('notice_checkpoint_stuck');
+    case 'device_left':
+      // The device is gone from the list: its name comes with the notice.
+      return t('notice_device_left', args['name'] ?? device);
     case 'returned_after_removal':
       return t('notice_returned_after_removal', device);
     case 'recovery_not_saved':

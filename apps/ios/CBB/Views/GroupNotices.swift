@@ -70,6 +70,10 @@ struct NoticesCard: View {
             return String(localized: "The frozen admin \(device) holds removals back: unfreeze it or remove it.", bundle: .app)
         case "checkpoint_stuck":
             return String(localized: "The main device's records wait for records no device has passed on.", bundle: .app)
+        case "device_left":
+            // The device is gone from the list: its name comes with the notice.
+            let name = n.args["name"] ?? device
+            return String(localized: "\(name) left the group.", bundle: .app)
         case "returned_after_removal":
             return String(localized: "\(device) was removed before the main device changed, and counts again now: remove it again if it should not be in the group.", bundle: .app)
         case "recovery_not_saved":

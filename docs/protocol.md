@@ -1251,7 +1251,8 @@ has a root of the same form, which the computer holds in a file (section 10, "Ad
   "The window and who dials").
 - **Finding the members.** The app finds members through mDNS browsing (section 3), and TLS
   checks each peer by its member key in the group's records (section 4).
-- **Removal.** A device leaves the group by a removal record (section 10); a lost root phone
+- **Removal.** A device leaves the group by a removal record, or by its own word that it left
+  (section 10, "A device that leaves"); a lost root phone
   is replaced with the recovery key ("The recovery sheet (0.6)", section 10, "The recovery
   key").
 
@@ -1509,6 +1510,24 @@ revoked), leaves the group by itself: it deletes the group's keys and files, mak
 is ready to join again, as after `cbb leave` (D-141). A phone's app leaves once two reads in a
 row show it removed and says so on its start screen; a hub that was removed joins again as a
 member like any other device.
+
+#### A device that leaves
+
+A device other than the root's that leaves by itself (`cbb leave`, Leave in an app) first says so
+(D-153): it signs a word with its member key (format.md, section 9.7) and sends it in message
+`left` (t 32) to every peer connected then, and waits until each has sent the word back or hung
+up, for at most 10 seconds (`Mesh::say_left`); only then does it delete its keys and files. The
+word is the one thing a member key signs about the group, and only of its own device: it is no
+record, so it takes no room and enters no evaluation. A member takes a word that checks against its
+records (`RecordSet::take_left`), keeps it with the set (set file, field 12), sends it back to the
+peer it came from, passes it on to its other peers and to each peer that connects later, and leaves
+the device out of the group's state after the evaluation: the device goes from the list, its member
+and admin keys count as revoked (so nothing is sealed to it, no peer takes its connection, and its
+admin key commands no more), and it is no hub. A word stays while the records list its device, and
+goes with it once a removal does. The person sees once that the device left (docs/apps.md,
+"Notices", `device_left`). A device that leaves while no peer is connected tells nobody: the group
+lists it until an admin removes it, as before. A member of a version before the word ignores the
+message.
 
 #### Rooms and units
 

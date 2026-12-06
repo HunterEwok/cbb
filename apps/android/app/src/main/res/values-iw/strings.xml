@@ -320,6 +320,7 @@
     <string name="notice_admins_silent_now">אין חדשות מהמנהל %1$s כבר זמן רב: הרשאות הניהול שלו מסתיימות עכשיו.</string>
     <string name="notice_change_arriving">החלפה של המכשיר הראשי של הקבוצה בדרך.</string>
     <string name="notice_checkpoint_stuck">הרשומות של המכשיר הראשי ממתינות לרשומות שאף מכשיר עוד לא העביר.</string>
+    <string name="notice_device_left">%1$s עזב את הקבוצה.</string>
     <string name="notice_frozen_holding">המנהל המוקפא %1$s מעכב הסרות: הפשירו אותו או הסירו אותו.</string>
     <string name="notice_hide">הסתרה</string>
     <string name="notice_recovery_not_saved">מפתח השחזור של הקבוצה עדיין לא נשמר: בלעדיו, אובדן הטלפון הזה פירושו ליצור את הקבוצה מחדש.</string>

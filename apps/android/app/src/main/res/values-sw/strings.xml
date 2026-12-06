@@ -320,6 +320,7 @@
     <string name="notice_admins_silent_now">Hakuna habari kutoka kwa msimamizi %1$s kwa muda mrefu: haki zake za msimamizi zinaisha sasa.</string>
     <string name="notice_change_arriving">Mabadiliko ya kifaa kikuu cha kikundi yako njiani.</string>
     <string name="notice_checkpoint_stuck">Rekodi za kifaa kikuu zinasubiri rekodi ambazo hakuna kifaa kimezipitisha.</string>
+    <string name="notice_device_left">%1$s ameondoka kwenye kikundi.</string>
     <string name="notice_frozen_holding">Msimamizi aliyegandishwa %1$s anazuia uondoaji: kiyeyushe au kiondoe.</string>
     <string name="notice_hide">Ficha</string>
     <string name="notice_recovery_not_saved">Ufunguo wa urejeshaji wa kikundi bado haujahifadhiwa: bila huo, kupoteza simu hii kunamaanisha kuunda kikundi upya.</string>

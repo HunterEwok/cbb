@@ -217,22 +217,12 @@ fn an_admin_does_not_take_the_group_over() {
     has(&g[0].err(true, json!({"op": "takeover_delay", "value": "0s"})), "changes only with its recovery key");
     wait_for(
         "the root makes desk an admin",
-        || {
-            g[0].ask(true, json!({"op": "make_admin", "device": "desk"}), b"")
-                .error()
-                .is_empty()
-                .then_some(())
-        },
+        || g[0].ask(true, json!({"op": "make_admin", "device": "desk"}), b"").error().is_empty().then_some(()),
         || g[0].log(),
     );
     wait_for(
         "the root makes lap an admin",
-        || {
-            g[0].ask(true, json!({"op": "make_admin", "device": "lap"}), b"")
-                .error()
-                .is_empty()
-                .then_some(())
-        },
+        || g[0].ask(true, json!({"op": "make_admin", "device": "lap"}), b"").error().is_empty().then_some(()),
         || g[0].log(),
     );
     let desk_id = g[1].device();

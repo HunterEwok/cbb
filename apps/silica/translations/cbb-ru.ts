@@ -831,6 +831,10 @@
         <translation>%1 теперь главное устройство группы вместо %2.</translation>
     </message>
     <message>
+        <source>%1 left the group.</source>
+        <translation>%1 вышел из группы.</translation>
+    </message>
+    <message>
         <source>%1 was removed before the main device changed, and counts again now: remove it again if it should not be in the group.</source>
         <translation>%1 был удалён до смены главного устройства и теперь снова считается: удалите его снова, если ему не место в группе.</translation>
     </message>

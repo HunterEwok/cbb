@@ -1919,8 +1919,9 @@ impl Service {
         };
         // The recovery sheet goes to the person who made the group, once:
         // the service keeps no copy.
-        let sheet = serde_json::to_vec(&serde_json::json!({ "sheet": &*f.sheet, "qr": &*f.qr, "root_in_file": !f.root_held }))
-            .context(cbb_core::en!("cannot encode the recovery sheet"))?;
+        let sheet =
+            serde_json::to_vec(&serde_json::json!({ "sheet": &*f.sheet, "qr": &*f.qr, "root_in_file": !f.root_held }))
+                .context(cbb_core::en!("cannot encode the recovery sheet"))?;
         Ok(control::reply(Header { status: Some(status), done: true, ..Default::default() }, sheet))
     }
 

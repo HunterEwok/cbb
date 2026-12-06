@@ -977,6 +977,7 @@ impl Service {
         let st = live.mesh.state();
         let me = live.mesh.device();
         let others = crate::leave::others_of_root(&st, &me);
+        let alone_or_member = others.is_empty();
         let mut answer = Header::default();
         if !others.is_empty() {
             if !force {
@@ -1004,6 +1005,19 @@ impl Service {
                     format!("not connected, they keep the group until each leaves it: {}", missed.join(", "))
                 }
             ));
+        }
+        if alone_or_member {
+            // Not the root: the group learns that it left (D-153).
+            match live.mesh.say_left(crate::leave::FAREWELL_WAIT) {
+                Ok(told) if !told.is_empty() => (self.log)(&cbb_core::said!(
+                    "cbb: this device told the group that it leaves: {} connected devices took the word",
+                    told.len()
+                )),
+                Ok(_) => (self.log)(
+                    "cbb: this device told no device that it leaves: none took the word, so the group lists it until an admin removes it",
+                ),
+                Err(e) => (self.log)(&cbb_core::said!("cbb: {}", e.for_log())),
+            }
         }
         live.close();
         let res = crate::leave::leave_group(&self.state_dir);

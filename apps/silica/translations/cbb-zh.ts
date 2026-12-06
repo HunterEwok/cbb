@@ -831,6 +831,10 @@
         <translation>%1 现在是群组的主设备，取代了 %2。</translation>
     </message>
     <message>
+        <source>%1 left the group.</source>
+        <translation>%1 已退出群组。</translation>
+    </message>
+    <message>
         <source>%1 was removed before the main device changed, and counts again now: remove it again if it should not be in the group.</source>
         <translation>%1 在主设备更换前已被移除，现在又被计入：如果它不该在群组里，请再次移除。</translation>
     </message>

@@ -749,7 +749,7 @@ sync away from home, the admins, and remote paste.
   records (protocol section 10, "Exchange in the member protocol").
   `cbb leave` does it through the service, or by
   itself when the service does not run. The phones, the tray app and the Mac app have a
-  "Leave the group" button in their Settings (docs/apps.md). The group keeps the device's entry until an admin removes it.
+  "Leave the group" button in their Settings (docs/apps.md). A device other than the main one first tells the devices connected then that it leaves, with a word signed by its member key, and they pass it on and drop the device from their lists (D-153); one that leaves with none connected stays listed until an admin removes it.
   Every device deletes its member key when it leaves, and the next group knows it by a new
   one: removing its old entry revoked the old key, and a group never takes a removed key
   back. An admitter refuses a removed key before it writes anything, and the joiner hears

@@ -289,6 +289,14 @@
     "needed": true
    }
   ],
+  "left": [
+   {
+    "n": 2,
+    "rule": "left/envelope",
+    "type": "envelope",
+    "needed": true
+   }
+  ],
   "evidence/android": [
    {
     "n": 1,
@@ -394,7 +402,8 @@
   "19": "evidence",
   "25": "entries",
   "30": "want",
-  "31": "admin-offer"
+  "31": "admin-offer",
+  "32": "left"
  },
  "take": [
   {
@@ -458,6 +467,12 @@
    "t": 31,
    "message": "a300181f0282015841040b9e5110a460bd98b9ac83a8164d8eb15cbe1730b57901a36d15659eb372717f78cad22a453140f281f0b079e0c097af1966316f3e8c1c83c3892f1445ef79ae03584042bc3f3eb914f697fe804d48f00b832d3462b68562ff546a9c82429f3159b80b5f7489691c21f450a714bc89c7ef4876647ef9f5ee46d77006ac90d84275e346",
    "note": "the laptop's new admin key, its proof over the group, the laptop's ID and the key"
+  },
+  {
+   "name": "left",
+   "t": 32,
+   "message": "a200182002825842a40101025089cb7e6367ac75d7c5f7dc4322205bb9035820045def2f245a5625e0c7ae93b6f18e22bda367421c82c884d650ca0538e82264061b000001a17720ca0058403b6b16a1adea5b3578c92f760c3f3d88957bd78c90217ec4d149a9a7c1290db75c8e83f0d6c098a0dc938b194231fab7b93ffa611d3455d14010c095d0a08c48",
+   "note": "the laptop's word that it left the group, signed with its member key"
   },
   {
    "name": "release",
@@ -607,6 +622,16 @@
    "name": "admin-offer without its key",
    "rule": "admin-offer/admin",
    "message": "a200181f03584042bc3f3eb914f697fe804d48f00b832d3462b68562ff546a9c82429f3159b80b5f7489691c21f450a714bc89c7ef4876647ef9f5ee46d77006ac90d84275e346"
+  },
+  {
+   "name": "left without its word",
+   "rule": "left/envelope",
+   "message": "a1001820"
+  },
+  {
+   "name": "left, a word that is no envelope",
+   "rule": "left/envelope",
+   "message": "a2001820024178"
   },
   {
    "name": "release without its channel file",

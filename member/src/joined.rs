@@ -25,7 +25,10 @@ pub const AWAY_ON: &str = "away-on-start";
 /// device that has just joined; the user's own quick actions keep their
 /// commands and are turned on as well.
 pub fn allow_all(dir: &Path) -> Result<()> {
-    remotepaste::save(dir, remotepaste::Settings { on: true, enter: true, console: !crate::rootless::is(), no_lock_check: false })?;
+    remotepaste::save(
+        dir,
+        remotepaste::Settings { on: true, enter: true, console: !crate::rootless::is(), no_lock_check: false },
+    )?;
     huballow::save(dir, huballow::Settings { on: true })?;
     let mut set = actions::load(dir).unwrap_or_default();
     for p in actions::PRESETS {

@@ -255,6 +255,7 @@
     {"name": "notice_admins_silent_now", "value": "Hakuna habari kutoka kwa msimamizi %1$s kwa muda mrefu: haki zake za msimamizi zinaisha sasa."},
     {"name": "notice_change_arriving", "value": "Mabadiliko ya kifaa kikuu cha kikundi yako njiani."},
     {"name": "notice_checkpoint_stuck", "value": "Rekodi za kifaa kikuu zinasubiri rekodi ambazo hakuna kifaa kimezipitisha."},
+    {"name": "notice_device_left", "value": "%1$s ameondoka kwenye kikundi."},
     {"name": "notice_frozen_holding", "value": "Msimamizi aliyegandishwa %1$s anazuia uondoaji: kiyeyushe au kiondoe."},
     {"name": "notice_hide", "value": "Ficha"},
     {"name": "notice_recovery_not_saved", "value": "Ufunguo wa urejeshaji wa kikundi bado haujahifadhiwa: bila huo, kupoteza simu hii kunamaanisha kuunda kikundi upya."},

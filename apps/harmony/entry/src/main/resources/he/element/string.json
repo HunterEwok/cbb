@@ -255,6 +255,7 @@
     {"name": "notice_admins_silent_now", "value": "אין חדשות מהמנהל %1$s כבר זמן רב: הרשאות הניהול שלו מסתיימות עכשיו."},
     {"name": "notice_change_arriving", "value": "החלפה של המכשיר הראשי של הקבוצה בדרך."},
     {"name": "notice_checkpoint_stuck", "value": "הרשומות של המכשיר הראשי ממתינות לרשומות שאף מכשיר עוד לא העביר."},
+    {"name": "notice_device_left", "value": "%1$s עזב את הקבוצה."},
     {"name": "notice_frozen_holding", "value": "המנהל המוקפא %1$s מעכב הסרות: הפשירו אותו או הסירו אותו."},
     {"name": "notice_hide", "value": "הסתרה"},
     {"name": "notice_recovery_not_saved", "value": "מפתח השחזור של הקבוצה עדיין לא נשמר: בלעדיו, אובדן הטלפון הזה פירושו ליצור את הקבוצה מחדש."},

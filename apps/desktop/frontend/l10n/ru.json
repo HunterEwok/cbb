@@ -5,6 +5,7 @@
   "%s (%s) used the invitation. Admit it only if the device shows the same fingerprint:": "%s (%s) воспользовался приглашением. Принимайте его, только если устройство показывает такой же отпечаток:",
   "%s asked for a quick action that is off here. Turn it on with sudo cbb action enable.": "%s запросил быстрое действие, которое здесь выключено. Включите его командой sudo cbb action enable.",
   "%s asked for a quick action that runs here only for devices whose keys are in hardware.": "%s запросил быстрое действие, которое здесь выполняется только для устройств с аппаратными ключами.",
+  "%s left the group.": "%s вышел из группы.",
   "%s signed two histories with one key, as a stolen key or a restore from a backup would.": "%s: две истории, подписанные одним ключом. Так бывает при краже ключа или после восстановления из резервной копии.",
   "%s tried to make this computer a hub, and admins may not do that here yet.": "%s пытался сделать этот компьютер хабом, а администраторам здесь это пока не разрешено.",
   "%s tried to paste here while the CBB app was closed. Keep it open to take pastes.": "%s пытался вставить сюда, когда приложение CBB было закрыто. Держите его открытым, чтобы принимать вставки.",

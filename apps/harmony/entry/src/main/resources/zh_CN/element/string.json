@@ -255,6 +255,7 @@
     {"name": "notice_admins_silent_now", "value": "管理员 %1$s 已很久没有消息：其管理员权限现在结束。"},
     {"name": "notice_change_arriving", "value": "群组主设备的更换即将生效。"},
     {"name": "notice_checkpoint_stuck", "value": "主设备的记录在等待尚无设备转发的记录。"},
+    {"name": "notice_device_left", "value": "%1$s 已退出群组。"},
     {"name": "notice_frozen_holding", "value": "被冻结的管理员 %1$s 阻碍了移除操作：请解冻或移除它。"},
     {"name": "notice_hide", "value": "隐藏"},
     {"name": "notice_recovery_not_saved", "value": "群组的恢复密钥尚未保存：没有它，丢失这部手机就意味着要重新建立群组。"},

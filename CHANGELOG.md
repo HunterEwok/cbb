@@ -7,6 +7,9 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
+- A device that leaves the group by itself tells the devices that are on, signed with its own
+  key; they drop it from their lists, pass the word on to the devices that were off, and the apps
+  say once "X left the group".
 - The installers warn of another `cbb` on `PATH`, such as an old Homebrew copy, that the `cbb`
   command may run instead of the one just installed.
 - The nightly backup of cbb.tools is in the repository: the server's copy (`site/deploy/cbb-backup-prepare.sh`,

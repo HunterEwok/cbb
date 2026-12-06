@@ -87,6 +87,8 @@ private fun noticeText(n: Notice, names: Map<String, String>): String? {
         "ack_owed" -> stringResource(R.string.notice_ack_owed)
         "frozen_holding" -> stringResource(R.string.notice_frozen_holding, device)
         "checkpoint_stuck" -> stringResource(R.string.notice_checkpoint_stuck)
+        // The device is gone from the list: its name comes with the notice.
+        "device_left" -> stringResource(R.string.notice_device_left, n.args["name"] ?: device)
         "returned_after_removal" -> stringResource(R.string.notice_returned_after_removal, device)
         "recovery_not_saved" -> stringResource(R.string.notice_recovery_not_saved)
         else -> null

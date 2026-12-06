@@ -1021,7 +1021,9 @@ impl Phone {
 
     /// The rule of a leave (`leave::others_of_root`): the other devices,
     /// by name, that the root's leave removes (`others`); none when this
-    /// device is not the root or is alone. With `force` the root removes
+    /// device is not the root or is alone. A device that is not the root
+    /// tells the group that it leaves (`Mesh::say_left`, D-153): `told`
+    /// counts the devices that took the word. With `force` the root removes
     /// them, signed with the app's root key, and the devices connected then
     /// take their removal (`Mesh::farewell`): `removed` and `reached` name
     /// them. The app stops the member and clears its files then.
@@ -1031,10 +1033,16 @@ impl Phone {
         let others: Vec<String> =
             cbb_member::leave::others_of_root(&st, &mesh.device()).iter().map(|d| d.name.clone()).collect();
         drop(st);
-        if others.is_empty() || !a.force {
+        let wait = if a.wait_ms == 0 { cbb_member::leave::FAREWELL_WAIT } else { Duration::from_millis(a.wait_ms) };
+        if others.is_empty() {
+            // Not the root: the group learns that it left (D-153); a word
+            // that no device took leaves it listed until an admin removes it.
+            let told = mesh.say_left(wait)?;
+            return Ok(json!({ "others": others, "removed": [], "reached": [], "told": told.len() }));
+        }
+        if !a.force {
             return Ok(json!({ "others": others, "removed": [], "reached": [] }));
         }
-        let wait = if a.wait_ms == 0 { cbb_member::leave::FAREWELL_WAIT } else { Duration::from_millis(a.wait_ms) };
         let (removed, reached) = mesh.farewell(Some(key), |set, k| writers::remove_all(set, k, now), wait)?;
         let names = |only: &dyn Fn(&cbb_core::records::DeviceId) -> bool| -> Vec<String> {
             removed.iter().filter(|d| only(&d.id)).map(|d| d.name.clone()).collect()
@@ -1646,7 +1654,6 @@ fn deliver(ev: &Events, w: &Write) {
         }),
     });
 }
-
 
 /// The file in the member's folder that keeps a phone's signed
 /// `admin-offer`: the key's point, then the frame.

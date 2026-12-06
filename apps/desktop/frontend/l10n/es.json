@@ -5,6 +5,7 @@
   "%s (%s) used the invitation. Admit it only if the device shows the same fingerprint:": "%s (%s) usó la invitación. Admítelo solo si el dispositivo muestra la misma huella:",
   "%s asked for a quick action that is off here. Turn it on with sudo cbb action enable.": "%s pidió una acción rápida que está desactivada aquí. Actívala con sudo cbb action enable.",
   "%s asked for a quick action that runs here only for devices whose keys are in hardware.": "%s pidió una acción rápida que aquí solo se ejecuta para dispositivos cuyas claves están en hardware.",
+  "%s left the group.": "%s salió del grupo.",
   "%s signed two histories with one key, as a stolen key or a restore from a backup would.": "%s firmó dos historiales con una misma clave, como haría una clave robada o una restauración desde una copia de seguridad.",
   "%s tried to make this computer a hub, and admins may not do that here yet.": "%s intentó convertir este ordenador en hub, y los administradores aún no pueden hacerlo aquí.",
   "%s tried to paste here while the CBB app was closed. Keep it open to take pastes.": "%s intentó pegar aquí mientras la app CBB estaba cerrada. Mantenla abierta para recibir pegados.",

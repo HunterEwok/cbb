@@ -1769,5 +1769,6 @@
  "Admins keep their keys in hardware (a TPM, the Secure Enclave, a phone's keystore); cbb keys proven requires attestation of them too.": "Los administradores guardan sus claves en hardware (un TPM, el Secure Enclave, el almacén de claves de un teléfono); cbb keys proven exige además su atestación.",
  "the key level is proven or hardware": "el nivel de claves es proven o hardware",
  "cbb admin [-revoke] <name or device ID>; cbb status lists them": "cbb admin [-revoke] <nombre o ID de dispositivo>; cbb status los lista",
- "cbb: remote paste will not press Enter in this session: {}": "cbb: el pegado remoto no pulsará Intro en esta sesión: {}"
+ "cbb: remote paste will not press Enter in this session: {}": "cbb: el pegado remoto no pulsará Intro en esta sesión: {}",
+ "cannot sign the word that this device leaves: {}": "no se puede firmar el aviso de que este dispositivo sale del grupo: {}"
 }

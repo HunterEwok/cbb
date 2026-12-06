@@ -831,6 +831,10 @@
         <translation>%1 es ahora el dispositivo principal del grupo, en lugar de %2.</translation>
     </message>
     <message>
+        <source>%1 left the group.</source>
+        <translation>%1 salió del grupo.</translation>
+    </message>
+    <message>
         <source>%1 was removed before the main device changed, and counts again now: remove it again if it should not be in the group.</source>
         <translation>%1 se quitó antes de que cambiara el dispositivo principal y ahora vuelve a contar: quítalo de nuevo si no debe estar en el grupo.</translation>
     </message>

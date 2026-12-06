@@ -320,6 +320,7 @@
     <string name="notice_admins_silent_now">एडमिन %1$s से बहुत समय से कोई खबर नहीं: उसके एडमिन अधिकार अभी खत्म होते हैं।</string>
     <string name="notice_change_arriving">समूह के मुख्य डिवाइस का बदलाव आ रहा है।</string>
     <string name="notice_checkpoint_stuck">मुख्य डिवाइस के रिकॉर्ड ऐसे रिकॉर्ड की प्रतीक्षा कर रहे हैं जिन्हें किसी डिवाइस ने आगे नहीं भेजा।</string>
+    <string name="notice_device_left">%1$s ने समूह छोड़ दिया।</string>
     <string name="notice_frozen_holding">फ़्रीज़ किया गया एडमिन %1$s हटाने को रोक रहा है: उसे अनफ़्रीज़ करें या हटाएँ।</string>
     <string name="notice_hide">छिपाएँ</string>
     <string name="notice_recovery_not_saved">समूह की रिकवरी कुंजी अभी सहेजी नहीं गई है: इसके बिना यह फ़ोन खोने का मतलब है समूह फिर से बनाना।</string>

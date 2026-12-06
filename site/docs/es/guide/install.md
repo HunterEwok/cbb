@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 828b5f066a08 -->
+<!-- source: f9abeeb245e1 -->
 # Instalación
 
 Para cualquiera que instale, actualice, verifique o desinstale Connect Beyond Borders en un ordenador, un router o un servidor doméstico. Para las apps de teléfono, tableta, reloj y televisor, consulta [Las apps](apps.md).
@@ -287,3 +287,4 @@ Al desinstalar se eliminan el programa, el servicio en segundo plano, el agente 
 
 - **Borrar también las claves y el estado del grupo:** Añade `--purge` en sistemas Unix, o ejecuta `uninstall.ps1 -Purge` en un PowerShell de administrador en Windows. Después, quita el dispositivo del grupo desde un dispositivo administrador (`sudo cbb remove NAME` o en la app del teléfono).
 - **Abandonar el grupo sin desinstalar:** Ejecuta `sudo cbb leave` (sin `sudo` en Linux sin root, o `cbb leave` en una terminal de administrador en Windows). Esto borra las claves del dispositivo y los archivos del grupo mientras mantiene instalado Connect Beyond Borders para que el dispositivo pueda volver a unirse a un grupo. En el dispositivo principal, mientras queden otros dispositivos, añade `-force`: primero los quita a todos.
+  Los dispositivos del grupo que están encendidos lo quitan de sus listas al instante.

@@ -256,6 +256,7 @@
     {"name": "notice_admins_silent_now", "value": "No word from the admin %1$s for a long time: its admin rights end now."},
     {"name": "notice_change_arriving", "value": "A change of the group's main device is on its way."},
     {"name": "notice_checkpoint_stuck", "value": "The main device's records wait for records no device has passed on."},
+    {"name": "notice_device_left", "value": "%1$s left the group."},
     {"name": "notice_frozen_holding", "value": "The frozen admin %1$s holds removals back: unfreeze it or remove it."},
     {"name": "notice_hide", "value": "Hide"},
     {"name": "notice_recovery_not_saved", "value": "The group's recovery key is not saved yet: without it, losing this phone means making the group again."},

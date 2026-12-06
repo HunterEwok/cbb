@@ -323,6 +323,7 @@
     <string name="notice_admins_silent_now">No word from the admin %1$s for a long time: its admin rights end now.</string>
     <string name="notice_change_arriving">A change of the group\'s main device is on its way.</string>
     <string name="notice_checkpoint_stuck">The main device\'s records wait for records no device has passed on.</string>
+    <string name="notice_device_left">%1$s left the group.</string>
     <string name="notice_frozen_holding">The frozen admin %1$s holds removals back: unfreeze it or remove it.</string>
     <string name="notice_hide">Hide</string>
     <string name="notice_recovery_not_saved">The group\'s recovery key is not saved yet: without it, losing this phone means making the group again.</string>

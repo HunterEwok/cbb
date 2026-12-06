@@ -320,6 +320,7 @@
     <string name="notice_admins_silent_now">لا أخبار من المشرف %1$s منذ وقت طويل: تنتهي صلاحياته كمشرف الآن.</string>
     <string name="notice_change_arriving">تغيير الجهاز الرئيسي للمجموعة في الطريق.</string>
     <string name="notice_checkpoint_stuck">سجلات الجهاز الرئيسي تنتظر سجلات لم يمرّرها أي جهاز بعد.</string>
+    <string name="notice_device_left">غادر %1$s المجموعة.</string>
     <string name="notice_frozen_holding">المشرف المجمّد %1$s يؤخر عمليات الإزالة: ألغِ تجميده أو أزله.</string>
     <string name="notice_hide">إخفاء</string>
     <string name="notice_recovery_not_saved">لم يُحفظ مفتاح استرداد المجموعة بعد: بدونه، فقدان هذا الهاتف يعني إنشاء المجموعة من جديد.</string>

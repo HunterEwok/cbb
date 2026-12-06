@@ -5,6 +5,7 @@
   "%s (%s) used the invitation. Admit it only if the device shows the same fingerprint:": "استخدم %s (%s) الدعوة. اقبله فقط إن عرض الجهاز البصمة نفسها:",
   "%s asked for a quick action that is off here. Turn it on with sudo cbb action enable.": "طلب %s إجراءً سريعًا متوقفًا هنا. شغّله بـsudo cbb action enable.",
   "%s asked for a quick action that runs here only for devices whose keys are in hardware.": "طلب %s إجراءً سريعًا لا يُنفَّذ هنا إلا للأجهزة التي مفاتيحها في العتاد.",
+  "%s left the group.": "غادر %s المجموعة.",
   "%s signed two histories with one key, as a stolen key or a restore from a backup would.": "وقّع %s سجلين بمفتاح واحد، كما يحدث مع مفتاح مسروق أو استعادة من نسخة احتياطية.",
   "%s tried to make this computer a hub, and admins may not do that here yet.": "حاول %s جعل هذا الحاسوب محورًا، ولا يُسمح للمشرفين بذلك هنا بعد.",
   "%s tried to paste here while the CBB app was closed. Keep it open to take pastes.": "حاول %s اللصق هنا بينما كان تطبيق CBB مغلقًا. أبقِه مفتوحًا لاستقبال اللصق.",

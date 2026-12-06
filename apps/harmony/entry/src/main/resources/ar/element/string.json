@@ -255,6 +255,7 @@
     {"name": "notice_admins_silent_now", "value": "لا أخبار من المشرف %1$s منذ وقت طويل: تنتهي صلاحياته كمشرف الآن."},
     {"name": "notice_change_arriving", "value": "تغيير الجهاز الرئيسي للمجموعة في الطريق."},
     {"name": "notice_checkpoint_stuck", "value": "سجلات الجهاز الرئيسي تنتظر سجلات لم يمرّرها أي جهاز بعد."},
+    {"name": "notice_device_left", "value": "غادر %1$s المجموعة."},
     {"name": "notice_frozen_holding", "value": "المشرف المجمّد %1$s يؤخر عمليات الإزالة: ألغِ تجميده أو أزله."},
     {"name": "notice_hide", "value": "إخفاء"},
     {"name": "notice_recovery_not_saved", "value": "لم يُحفظ مفتاح استرداد المجموعة بعد: بدونه، فقدان هذا الهاتف يعني إنشاء المجموعة من جديد."},

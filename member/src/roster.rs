@@ -365,7 +365,11 @@ mod tests {
         assert_eq!(acts(&list[3]), ["rename", "remove", "mute"], "a phone is never a hub");
         list[1].store = "file".into();
         actions(&mut list);
-        assert_eq!(acts(&list[1]), ["rename", "remove", "mute", "make_hub"], "a key in a file is a hub's, never an admin's");
+        assert_eq!(
+            acts(&list[1]),
+            ["rename", "remove", "mute", "make_hub"],
+            "a key in a file is a hub's, never an admin's"
+        );
         list[1].store = "hardware".into();
         actions(&mut list);
 

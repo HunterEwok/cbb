@@ -159,6 +159,10 @@ struct GroupNotices: View {
             return String(localized: "The main device's records wait for records no device has passed on.")
         case "refused":
             return Refusals.text(n, names: names)
+        case "device_left":
+            // The device is gone from the list: its name comes with the notice.
+            let name = n.args["name"] ?? device
+            return String(localized: "\(name) left the group.")
         case "returned_after_removal":
             return String(localized: "\(device) was removed before the main device changed, and counts again now: remove it again if it should not be in the group.")
         default:

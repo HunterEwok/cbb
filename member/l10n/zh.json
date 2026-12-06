@@ -1769,5 +1769,6 @@
  "Admins keep their keys in hardware (a TPM, the Secure Enclave, a phone's keystore); cbb keys proven requires attestation of them too.": "管理员的密钥保存在硬件中（TPM、安全隔区、手机的密钥库）；cbb keys proven 还要求对其进行认证。",
  "the key level is proven or hardware": "密钥级别为 proven 或 hardware",
  "cbb admin [-revoke] <name or device ID>; cbb status lists them": "cbb admin [-revoke] <名称或设备 ID>；cbb status 会列出它们",
- "cbb: remote paste will not press Enter in this session: {}": "cbb：远程粘贴不会在此会话中按回车键：{}"
+ "cbb: remote paste will not press Enter in this session: {}": "cbb：远程粘贴不会在此会话中按回车键：{}",
+ "cannot sign the word that this device leaves: {}": "无法签署此设备退出群组的声明：{}"
 }

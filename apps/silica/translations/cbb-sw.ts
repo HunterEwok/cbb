@@ -831,6 +831,10 @@
         <translation>%1 sasa ni kifaa kikuu cha kikundi, mahali pa %2.</translation>
     </message>
     <message>
+        <source>%1 left the group.</source>
+        <translation>%1 ameondoka kwenye kikundi.</translation>
+    </message>
+    <message>
         <source>%1 was removed before the main device changed, and counts again now: remove it again if it should not be in the group.</source>
         <translation>%1 kiliondolewa kabla kifaa kikuu hakijabadilika, na sasa kinahesabiwa tena: kiondoe tena ikiwa hakipaswi kuwa kwenye kikundi.</translation>
     </message>

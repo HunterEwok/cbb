@@ -831,6 +831,10 @@
         <translation>%1 अब %2 की जगह समूह का मुख्य डिवाइस है।</translation>
     </message>
     <message>
+        <source>%1 left the group.</source>
+        <translation>%1 ने समूह छोड़ दिया।</translation>
+    </message>
+    <message>
         <source>%1 was removed before the main device changed, and counts again now: remove it again if it should not be in the group.</source>
         <translation>%1 को मुख्य डिवाइस बदलने से पहले हटाया गया था, और अब फिर गिना जाता है: अगर इसे समूह में नहीं होना चाहिए तो फिर से हटाएँ।</translation>
     </message>

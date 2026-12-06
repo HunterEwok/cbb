@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 18e444852f2d -->
+<!-- source: 3de5c34cdcbc -->
 # Las apps
 
 Para cualquiera que use las apps de Connect Beyond Borders en un teléfono, una tableta, un reloj, un televisor o un ordenador. Para instalar el servicio en segundo plano en ordenadores, routers y servidores, consulta [Instalación](install.md). Para los detalles técnicos, consulta [Especificación de las apps](../apps.md).
@@ -103,7 +103,7 @@ Los ajustes básicos aparecen primero en la pantalla **Ajustes**:
 - **Idioma:** Seguir el idioma del sistema o elegir entre ocho idiomas: inglés, chino (simplificado), español, ruso, árabe, suajili, hebreo e hindi. El árabe y el hebreo muestran la interfaz de derecha a izquierda.
 - **Notificaciones:** Activa o desactiva interruptores individuales para dispositivos que se unen o salen, cambios de administrador, congelaciones, cambios del dispositivo principal y problemas de conexión del hub (en iPhone, en **Ajustes avanzados**, **Avisarme cuando**). En Android, **Avisarme cuando la app esté cerrada**, y en iPhone **Notificaciones push**, desactivado hasta que lo actives, activa avisos push sellados que despiertan el teléfono sin revelar tus copias; el interruptor indica qué llegan a saber Apple o Google y el servicio push del proyecto. En iPhone, **Ajustes de notificaciones en iOS** abre los ajustes del sistema para los sonidos y los banners de la app.
 - **Clave de recuperación** (en el dispositivo principal) o **Mover el grupo a este teléfono** (en otros teléfonos).
-- **Abandonar el grupo:** Borra las claves de este teléfono y los datos del grupo manteniendo tus preferencias. Si este teléfono es el dispositivo principal y quedan otros dispositivos, vuelve a preguntar y los nombra, luego los quita a todos y abandona el grupo. Los dispositivos encendidos se enteran al momento; los apagados conservan el grupo hasta que lo abandones en cada uno.
+- **Abandonar el grupo:** Borra las claves de este teléfono y los datos del grupo manteniendo tus preferencias. Los dispositivos del grupo que están encendidos quitan este teléfono de sus listas al instante. Si este teléfono es el dispositivo principal y quedan otros dispositivos, vuelve a preguntar y los nombra, luego los quita a todos y abandona el grupo. Los dispositivos encendidos se enteran al momento; los apagados conservan el grupo hasta que lo abandones en cada uno.
 - **Acerca de y detalles de errores:** Toca la fila **Versión** siete veces para mostrar **Mostrar detalles de los errores**, que muestra la causa subyacente debajo de los mensajes de error cortos cuando informas de un problema. En Android (APK completo de la versión), **Acerca de** también incluye comprobación de actualizaciones y ajustes de actualización automática.
 
 Activa **Ajustes avanzados** para acceder a:

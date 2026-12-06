@@ -831,6 +831,10 @@
         <translation>أصبح %1 الآن الجهاز الرئيسي للمجموعة بدلًا من %2.</translation>
     </message>
     <message>
+        <source>%1 left the group.</source>
+        <translation>غادر %1 المجموعة.</translation>
+    </message>
+    <message>
         <source>%1 was removed before the main device changed, and counts again now: remove it again if it should not be in the group.</source>
         <translation>أُزيل %1 قبل تغيير الجهاز الرئيسي، وصار يُحسب مجددًا الآن: أزله مرة أخرى إن لم يكن مكانه في المجموعة.</translation>
     </message>

@@ -320,6 +320,7 @@
     <string name="notice_admins_silent_now">No hay noticias del administrador %1$s desde hace mucho: sus derechos de administrador terminan ahora.</string>
     <string name="notice_change_arriving">Está en camino un cambio del dispositivo principal del grupo.</string>
     <string name="notice_checkpoint_stuck">Los registros del dispositivo principal esperan registros que ningún dispositivo ha transmitido.</string>
+    <string name="notice_device_left">%1$s salió del grupo.</string>
     <string name="notice_frozen_holding">El administrador congelado %1$s retiene las eliminaciones: descongélalo o quítalo.</string>
     <string name="notice_hide">Ocultar</string>
     <string name="notice_recovery_not_saved">La clave de recuperación del grupo aún no está guardada: sin ella, perder este teléfono significa crear el grupo de nuevo.</string>

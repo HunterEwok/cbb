@@ -1769,5 +1769,6 @@
  "Admins keep their keys in hardware (a TPM, the Secure Enclave, a phone's keystore); cbb keys proven requires attestation of them too.": "מנהלים שומרים את המפתחות שלהם בחומרה (TPM, ‏Secure Enclave, מאגר המפתחות של טלפון); cbb keys proven דורש גם את אימותם.",
  "the key level is proven or hardware": "רמת המפתחות היא proven או hardware",
  "cbb admin [-revoke] <name or device ID>; cbb status lists them": "cbb admin [-revoke] <שם או מזהה מכשיר>; cbb status מציג רשימה שלהם",
- "cbb: remote paste will not press Enter in this session: {}": "cbb: הדבקה מרחוק לא תלחץ על Enter בהפעלה זו: {}"
+ "cbb: remote paste will not press Enter in this session: {}": "cbb: הדבקה מרחוק לא תלחץ על Enter בהפעלה זו: {}",
+ "cannot sign the word that this device leaves: {}": "לא ניתן לחתום על ההודעה שמכשיר זה עוזב את הקבוצה: {}"
 }

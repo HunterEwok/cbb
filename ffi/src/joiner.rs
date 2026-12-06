@@ -246,9 +246,7 @@ impl Joiner {
                     Ok(())
                 };
                 let got = if invite.is_empty() {
-                    code.or_else(|digits| find(&digits)).and_then(|t| {
-                        run(t, key, admin, info, &sh, &Opts::HOME, &keep)
-                    })
+                    code.or_else(|digits| find(&digits)).and_then(|t| run(t, key, admin, info, &sh, &Opts::HOME, &keep))
                 } else {
                     by_invite(&invite, &dir, key, admin, info, &sh, &keep)
                 };

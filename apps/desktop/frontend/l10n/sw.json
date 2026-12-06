@@ -5,6 +5,7 @@
   "%s (%s) used the invitation. Admit it only if the device shows the same fingerprint:": "%s (%s) kimetumia mwaliko. Kikubali tu ikiwa kifaa kinaonyesha alama ileile:",
   "%s asked for a quick action that is off here. Turn it on with sudo cbb action enable.": "%s iliomba kitendo cha haraka ambacho kimezimwa hapa. Kiwashe kwa sudo cbb action enable.",
   "%s asked for a quick action that runs here only for devices whose keys are in hardware.": "%s iliomba kitendo cha haraka ambacho hapa huendeshwa kwa vifaa ambavyo funguo zake ziko kwenye maunzi tu.",
+  "%s left the group.": "%s ameondoka kwenye kikundi.",
   "%s signed two histories with one key, as a stolen key or a restore from a backup would.": "%s kilitia sahihi historia mbili kwa ufunguo mmoja, kama ufunguo ulioibiwa au urejeshaji kutoka nakala rudufu ungefanya.",
   "%s tried to make this computer a hub, and admins may not do that here yet.": "%s ilijaribu kufanya kompyuta hii kuwa kitovu, na wasimamizi bado hawaruhusiwi kufanya hivyo hapa.",
   "%s tried to paste here while the CBB app was closed. Keep it open to take pastes.": "%s ilijaribu kubandika hapa wakati programu ya CBB ilikuwa imefungwa. Iache wazi ili kupokea ubandikaji.",

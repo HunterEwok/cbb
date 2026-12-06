@@ -283,6 +283,7 @@ each notice above the device list (under alerts on macOS and the tray app):
 | `ack_owed` | `removals`, `days_left` | no | This admin device has a removal to confirm on its next admin action. |
 | `frozen_holding` | `device` | no | A frozen admin is holding removals back until unfrozen or removed. |
 | `checkpoint_stuck` | none | no | A checkpoint is waiting for records that no peer has offered. |
+| `device_left` | `device`, `name` | yes | The device left the group by itself and is gone from the list (D-153): "X left the group.", by the name that comes with the notice. |
 | `returned_after_removal` | `device`, `devices` | yes | A device removed before a main-device change counts again and can be removed again. |
 | `refused` | `why`, `by`, `at_ms`, `action` | yes | On a computer: it refused a command for a switch its user can turn on here ([Refused commands](#refused-commands)). |
 

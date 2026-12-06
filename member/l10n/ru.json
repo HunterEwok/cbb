@@ -1769,5 +1769,6 @@
  "Admins keep their keys in hardware (a TPM, the Secure Enclave, a phone's keystore); cbb keys proven requires attestation of them too.": "Ключи администраторов аппаратные (TPM, Secure Enclave, хранилище ключей телефона); cbb keys proven требует ещё и их аттестации.",
  "the key level is proven or hardware": "уровень ключа: proven или hardware",
  "cbb admin [-revoke] <name or device ID>; cbb status lists them": "cbb admin [-revoke] <имя или ID устройства>; их список показывает cbb status",
- "cbb: remote paste will not press Enter in this session: {}": "cbb: удалённая вставка не будет нажимать Enter в этом сеансе: {}"
+ "cbb: remote paste will not press Enter in this session: {}": "cbb: удалённая вставка не будет нажимать Enter в этом сеансе: {}",
+ "cannot sign the word that this device leaves: {}": "не удалось подписать сообщение о выходе этого устройства из группы: {}"
 }

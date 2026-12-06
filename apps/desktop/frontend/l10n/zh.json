@@ -5,6 +5,7 @@
   "%s (%s) used the invitation. Admit it only if the device shows the same fingerprint:": "%s（%s）使用了邀请。仅当该设备显示相同的指纹时才接纳：",
   "%s asked for a quick action that is off here. Turn it on with sudo cbb action enable.": "%s 请求了一个在这里已关闭的快捷操作。用 sudo cbb action enable 打开它。",
   "%s asked for a quick action that runs here only for devices whose keys are in hardware.": "%s 请求了一个快捷操作，而这里只为密钥存放在硬件中的设备执行它。",
+  "%s left the group.": "%s 已退出群组。",
   "%s signed two histories with one key, as a stolen key or a restore from a backup would.": "%s 用同一个密钥签署了两份历史，就像被盗密钥或从备份恢复时那样。",
   "%s tried to make this computer a hub, and admins may not do that here yet.": "%s 尝试把这台电脑设为中心节点，但这里还不允许管理员这样做。",
   "%s tried to paste here while the CBB app was closed. Keep it open to take pastes.": "%s 尝试粘贴到这里时，CBB 应用已关闭。请保持它打开，以便接收粘贴。",

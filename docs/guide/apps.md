@@ -182,7 +182,7 @@ Basic settings appear first on the **Settings** screen:
   the project's push service learn. On iPhone, **Notification settings in iOS** opens the
   system's settings for the app's sounds and banners.
 - **Recovery key** (on the main device) or **Move the group to this phone** (on other phones).
-- **Leave the group:** Deletes this phone's keys and group data while keeping your preferences.
+- **Leave the group:** Deletes this phone's keys and group data while keeping your preferences. Devices of the group that are on drop this phone from their lists at once.
   If this phone is the main device and other devices remain, it asks again and names them, then
   removes them all and leaves. Devices that are on learn it at once; devices that are off keep
   the group until you leave it on each one.

@@ -524,6 +524,8 @@ function noticeText(n) {
     case "frozen_holding": return t("The frozen admin %s holds removals back: unfreeze it or remove it.", device);
     case "checkpoint_stuck": return t("The main device's records wait for records no device has passed on.");
     case "refused": return refusalText(a);
+    // The device is gone from the list: its name comes with the notice.
+    case "device_left": return t("%s left the group.", a.name ?? device);
     case "returned_after_removal": return t("%s was removed before the main device changed, and counts again now: remove it again if it should not be in the group.", device);
     default: return null;
   }
