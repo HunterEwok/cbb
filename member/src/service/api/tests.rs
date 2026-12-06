@@ -1400,6 +1400,13 @@ fn an_app_reads_the_root_alone() {
 
     let R::ClipCurrent(c) = app.ok(Op::ClipCurrent(Default::default())) else { panic!() };
     assert_eq!(c.copy, None, "an empty clipboard is no copy");
+    // A secret copied here is the current copy, of its kind.
+    let secret =
+        Message::new(Header { op: "copy".into(), kind: "secret".into(), ..Default::default() }, b"pin".to_vec());
+    a.request(&secret).unwrap();
+    let R::ClipCurrent(c) = app.ok(Op::ClipCurrent(Default::default())) else { panic!() };
+    let c = c.copy.unwrap();
+    assert_eq!((c.kind, c.text.as_str()), (api::CopyKind::Secret as i32, "pin"));
 
     let reset = api::DevicesArrange { op: Some(api::devices_arrange::Op::Reset(Default::default())) };
     let R::DevicesView(v) = app.ok(Op::DevicesArrange(reset)) else { panic!() };
@@ -1429,6 +1436,10 @@ fn an_app_reads_the_root_alone() {
     assert_eq!(e.code, "api/decode");
     let Some(R::Error(e)) = confirm(&mut app, api::Request::default().encode_to_vec()).result else { panic!() };
     assert_eq!(e.code, "api/args");
+    // The root alone leaves as any device does: no other device to name.
+    let R::GroupLeave(l) = admin.ok(Op::GroupLeave(Default::default())) else { panic!() };
+    assert!(l.removed.is_empty(), "{l:?}");
+    assert!(!on_live::in_group(&base));
     la.close();
     std::fs::remove_dir_all(&base).unwrap();
 }
