@@ -238,7 +238,7 @@ fn cbbs_commands_through_the_driver() {
     });
     // What the command wrote, up to the shell's prompt; every frame is
     // acknowledged, as the driver does.
-    let mut output = |to_link: &mut std::process::ChildStdin| -> String {
+    let output = |to_link: &mut std::process::ChildStdin| -> String {
         let mut got = Vec::new();
         let deadline = std::time::Instant::now() + Duration::from_secs(60);
         while !got.ends_with(b"SUP>") {
