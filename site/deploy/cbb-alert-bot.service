@@ -3,9 +3,11 @@
 #
 # Answers the maintainer's /status in the alerts' Telegram chat
 # (site/deploy/cbb-alert-bot.sh; site/README.md, "The server"):
-# /etc/systemd/system/cbb-alert-bot.service. No root: it gets the alerts'
-# settings as a credential and reads only what the site serves and what
-# systemd tells any user.
+# /etc/systemd/system/cbb-alert-bot.service. No root: it runs as the
+# system user cbb-alert-bot, gets the alerts' settings as a credential and
+# reads only what the site serves and what systemd tells any user. Not a
+# DynamicUser: Ubuntu's dbus-daemon does not let such a user ask systemd
+# about units ("Transport endpoint is not connected").
 
 [Unit]
 Description=Answer /status in the cbb.tools alerts chat
@@ -14,7 +16,8 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-DynamicUser=yes
+User=cbb-alert-bot
+Group=cbb-alert-bot
 StateDirectory=cbb-alert-bot
 LoadCredential=alert.env:/etc/cbb/alert.env
 ExecStart=/usr/local/lib/cbb/cbb-alert-bot.sh

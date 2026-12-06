@@ -224,6 +224,7 @@ installs and changes it; nothing here does it by itself.
 
    ```sh
    sudo apt install jq
+   sudo useradd --system --no-create-home --shell /usr/sbin/nologin cbb-alert-bot
    sudo install -m 755 site/deploy/cbb-alert-bot.sh /usr/local/lib/cbb/cbb-alert-bot.sh
    sudo cp site/deploy/cbb-alert-bot.service /etc/systemd/system/
    sudo systemctl daemon-reload && sudo systemctl enable --now cbb-alert-bot
