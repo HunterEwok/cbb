@@ -107,6 +107,8 @@ All notable changes to cbb are documented in this file. The format follows
   Cloudflare Worker (`packaging/cloudflare/digest-mail`).
 
 ### Changed
+- Every part's coverage floor in CI is 90% of its lines now (`tools/coverage/floor.json`):
+  each part reached the target, and a part that falls back fails CI.
 - A bug report's log lines are the templates of the lines logged last, without the values put
   into them (`cannot reach <...>: <...>`): every line of the service and the engines is made
   with `cbb_core::said!`, which keeps only its literal for the report, and `tools/repocheck`
