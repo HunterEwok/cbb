@@ -173,7 +173,7 @@ private fun DeviceMenu(model: AppModel, d: LiveGroup.Device) {
                 )
             }
             item(R.string.rename) { renaming = true }()
-            if (d.frozen) item(R.string.unfreeze) { thawing = true }()
+            if ("thaw" in d.may) item(R.string.unfreeze) { thawing = true }()
             if (d.canMakeAdmin) item(R.string.make_admin) { promoting = true }()
             // A hub is a computer, a router or a board, never a phone (D-134);
             // an admin phone makes an admin computer one, as cbb global hub -on does.
@@ -184,8 +184,8 @@ private fun DeviceMenu(model: AppModel, d: LiveGroup.Device) {
             } else if ("make_hub" in d.may) {
                 item(R.string.make_hub) { hubbing = true }()
             }
-            // A stolen admin computer: an admin freezes it, the root unfreezes it.
-            if (model.isAdmin && !d.isSelf && d.role == "member" && d.admin && !d.isRoot && !d.frozen) {
+            // A stolen admin: any admin freezes it and unfreezes it (D-148).
+            if ("freeze" in d.may) {
                 item(R.string.freeze, danger = true) { freezing = true }()
             }
             // The main device is never removed: it changes only with the recovery key (D-117).

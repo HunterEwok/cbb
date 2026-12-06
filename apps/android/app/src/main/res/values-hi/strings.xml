@@ -170,7 +170,7 @@
     <string name="files_sent">कंप्यूटरों पर भेजा गया, जो अब इसे इस फ़ोन से ला रहे हैं।</string>
     <string name="filter_online">ऑनलाइन</string>
     <string name="freeze">फ़्रीज़ करें</string>
-    <string name="freeze_body">चोरी हुए एडमिन कंप्यूटर के लिए: वह आगे कुछ नहीं बदलता और बाकी उसे तब तक ठुकराते हैं जब तक मुख्य डिवाइस उसे अनफ़्रीज़ न करे या हटा न दे।</string>
+    <string name="freeze_body">चोरी हुए एडमिन के लिए: वह आगे कुछ नहीं बदलता और बाकी उसे तब तक ठुकराते हैं जब तक कोई एडमिन उसे अनफ़्रीज़ न करे या हटा न दे।</string>
     <string name="freeze_title">%1$s को फ़्रीज़ करें?</string>
     <string name="frozen">फ़्रीज़</string>
     <string name="frozen_done">फ़्रीज़ किया गया।</string>

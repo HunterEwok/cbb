@@ -126,7 +126,7 @@ struct DeviceDetailView: View {
                 Task { await model.freeze(id) }
             } label: { Text("Freeze") }
         } message: {
-            Text("For a stolen admin computer: it changes nothing more and the others refuse it until the main device unfreezes or removes it.")
+            Text("For a stolen admin: it changes nothing more and the others refuse it until an admin unfreezes or removes it.")
         }
         .confirmationDialog(Text("Remove admin rights from \(device?.name ?? "")?"), isPresented: $demoting, titleVisibility: .visible) {
             Button(role: .destructive) {

@@ -273,6 +273,10 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- Any admin, not only the main device, is offered Remove on another admin and Unfreeze on a frozen
+  one, and any admin, a phone included, may be frozen, in every app (D-148); the Android, HarmonyOS,
+  Aurora and tray apps show these actions from the device list as the Apple apps do, and the freeze
+  texts say that an admin unfreezes.
 - `cbb` says again what to turn on when a device refuses a command with a word of the
   catalogue (remote paste off, Enter not allowed, locked, busy): the service's answer lost the
   word on the control socket, so only the device's own message showed.

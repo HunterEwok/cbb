@@ -198,7 +198,7 @@ impl State {
         if admin {
             out.push("rename");
         }
-        if !this && admin && !d.root && (!d.admin || root) {
+        if !this && admin && !d.root {
             out.push("remove");
         }
         if this || admin {
@@ -216,9 +216,7 @@ impl State {
         }
         if admin && !this && !d.root {
             if d.frozen {
-                if root {
-                    out.push("thaw");
-                }
+                out.push("thaw");
             } else if d.admin {
                 out.push("freeze");
             }
@@ -875,14 +873,14 @@ impl Fake {
                 st.admin()?;
                 let i = st.other(&a.device)?;
                 if st.devices[i].root || !st.devices[i].admin {
-                    return Err(error::refused("rights/freeze", "Only an admin computer can be frozen."));
+                    return Err(error::refused("rights/freeze", "Only an admin can be frozen."));
                 }
                 st.devices[i].frozen = true;
                 changed = true;
                 R::AdminsFreeze(api::AdminsFreezeResult { device: Some(st.devices[i].r()) })
             }
             Op::AdminsThaw(a) => {
-                st.root()?;
+                st.admin()?;
                 let i = st.other(&a.device)?;
                 st.devices[i].frozen = false;
                 changed = true;

@@ -170,7 +170,7 @@
     <string name="files_sent">Imetumwa kwenye kompyuta, ambazo zinaileta kutoka simu hii sasa.</string>
     <string name="filter_online">Mtandaoni</string>
     <string name="freeze">Gandisha</string>
-    <string name="freeze_body">Kwa kompyuta ya msimamizi iliyoibiwa: haibadilishi chochote tena na vingine huikataa hadi kifaa kikuu kiiyeyushe au kiiondoe.</string>
+    <string name="freeze_body">Kwa msimamizi aliyeibiwa: haibadilishi chochote tena na vingine humkataa hadi msimamizi amyeyushe au amwondoe.</string>
     <string name="freeze_title">Gandisha %1$s?</string>
     <string name="frozen">imegandishwa</string>
     <string name="frozen_done">Imegandishwa.</string>
