@@ -130,11 +130,11 @@ pub struct State {
     /// The user agreed to sync away from home with the keys in files.
     #[serde(default, skip_serializing_if = "is_false")]
     pub keys_in_file: bool,
-    /// Sync away from home, turned on once with the user's consent, is off
-    /// here again, but the device keeps its keys and the hubs' offers: it
+    /// Sync away from home is off here, but the device has its keys and
+    /// the hubs' offers, from its start or from when it was on: it
     /// still sends `tunnel` to the hubs it meets and keeps what they offer,
     /// so that it knows its hubs and reaches them as soon as its user turns
-    /// sync away from home on again; it only does not go through them
+    /// sync away from home on; it only does not go through them
     /// (docs/protocol.md, section 11).
     #[serde(default, skip_serializing_if = "is_false")]
     pub paused: bool,

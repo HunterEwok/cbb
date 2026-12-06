@@ -1907,19 +1907,20 @@ tunnel" below). `cbb` runs GotaTun's WireGuard and smoltcp's TCP in its process
 (`member/src/tunnel.rs`), with AmneziaWG (`member/src/awg.rs`) and VLESS over XHTTP
 (`member/src/vless.rs`).
 
-- Sync away from home is off by default; nothing in this section happens on a device until
-  the user turns it on there (`cbb global on`, the control operation `away`). A device whose
+- Sync away from home is off by default; until the user turns it on there (`cbb global on`,
+  the control operation `away`) a device goes through no hub, but it makes its tunnel keys as it
+  starts (`paused` in `tunnel.json`) and asks the hubs it meets for their offers (D-150). A device whose
   tunnel secret sits in a file (every one but a Linux computer with a TPM, which seals it,
   section 17) MUST ask for the user's consent first (`consent` in the request). The device
   keeps this section's state in `tunnel.json` next to the group's records (mode 0600); a
-  device that moves to another group turns sync away from home off and deletes it. Turned off
-  again, sync away from home keeps the keys and the hubs' offers (`paused` in `tunnel.json`):
-  the device goes on sending `tunnel` and keeping offers, so that it knows its hubs and
-  reaches them as soon as its user turns it on again, but goes through no hub and reports
+  device that moves to another group turns sync away from home off and deletes it. Off, from
+  the start or turned off again, sync away from home keeps the keys and the hubs' offers
+  (`paused` in `tunnel.json`): the device sends `tunnel` and keeps offers, so that it knows its
+  hubs and reaches them as soon as its user turns it on, but goes through no hub and reports
   sync away from home as off.
 - A device sends no key in its hello. On each member connection with a device that may be its
-  hub (the records give it an admin key or the root's hubs record names it), while it holds
-  its tunnel keys (sync away from home on, or turned off again), it sends `tunnel` (t 15): field 2 its WireGuard key toward that hub,
+  hub (the records give it an admin key or the root's hubs record names it), with sync away
+  from home on or off, it sends `tunnel` (t 15): field 2 its WireGuard key toward that hub,
   derived from its tunnel secret and the hub's ID, field 3 the confirmation tag of the
   pre-shared key both ends export from that connection's TLS (`hubkey`). It keeps, per hub,
   the last 8 keys it sent, the one the hub confirmed and the one of its last handshake

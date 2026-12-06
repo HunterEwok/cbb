@@ -181,6 +181,23 @@ impl Away {
         Ok(())
     }
 
+    /// Makes the keys of a device with no tunnel state yet, with sync away
+    /// from home off, so that it asks the hubs it meets for their offers
+    /// from the start and knows its hubs before its user turns sync away
+    /// from home on (State::paused, D-150). A state that did not read stays
+    /// as it is, and cbb global says why.
+    pub fn prepare(&self) -> Result<()> {
+        let mut st = self.st.lock().unwrap();
+        if st.is_some() || self.error.lock().unwrap().is_some() {
+            return Ok(());
+        }
+        let mut next = State::new(&self.group)?;
+        next.paused = true;
+        next.save(&self.dir)?;
+        *st = Some(next);
+        Ok(())
+    }
+
     /// Forgets the offer of the hub `hub`, which said it is no hub any
     /// more; true when one was kept.
     pub fn forget_hub(&self, hub: &DeviceId) -> bool {
@@ -574,9 +591,9 @@ mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
-    /// Sync away from home turned off keeps the keys and the hubs' offers,
-    /// and goes on keeping new ones, but is not on, and its status says
-    /// off; a hub that said it stopped is forgotten; turning it on again
+    /// A device gets its keys at the start with sync away from home off,
+    /// and turned off it keeps them and the hubs' offers, and goes on
+    /// keeping new ones, but is not on, and its status says off; a hub that said it stopped is forgotten; turning it on again
     /// keeps the keys and the offers.
     #[test]
     fn keys_and_offers_are_kept_with_sync_away_off() {
@@ -587,10 +604,14 @@ mod tests {
         let (me, pi) = (id('d'), id('a'));
         let away = Away::new(dir.clone(), "g".into(), me.clone(), Arc::new(|_: &str| {}));
         assert!(!away.has_keys());
-        away.turn_on().unwrap();
+        away.prepare().unwrap();
+        assert!(away.has_keys() && !away.is_on() && away.live_status().is_none(), "keys from the start, off");
         let key = away.key();
+        away.prepare().unwrap();
+        assert_eq!(away.key(), key, "prepared again: the same keys");
+        away.turn_on().unwrap();
         away.turn_off().unwrap();
-        assert!(away.has_keys() && !away.is_on() && away.live_status().is_none());
+        assert!(away.has_keys() && !away.is_on() && away.key() == key);
         let offer = serde_json::to_value(TunnelOffer {
             hub_key: vec![1; 32],
             psk: vec![9; 32],

@@ -66,7 +66,14 @@ impl Live {
     ) -> crate::error::Result<()> {
         let me = cbb_core::certs::DeviceId::parse(&super::id_text(&self.mesh.device()))
             .map_err(|_| crate::error::Error::msg(cbb_core::en!("this device's ID does not read")))?;
-        self.with_away(Arc::new(Away::new(dir, self.tag(), me, log).via(via)));
+        let away = Arc::new(Away::new(dir, self.tag(), me, log.clone()).via(via));
+        // The keys are there from the start, with sync away from home off,
+        // so that the device learns its hubs' offers whenever it meets them
+        // (D-150).
+        if let Err(e) = away.prepare() {
+            log(&cbb_core::said!("cbb: the tunnel's keys: {}", e.for_log()));
+        }
+        self.with_away(away);
         Ok(())
     }
 

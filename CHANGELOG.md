@@ -154,6 +154,10 @@ All notable changes to cbb are documented in this file. The format follows
   -obfuscate`, `-vless`, or **Strict networks** in the Mac and tray apps), and making it a hub
   again, from a phone or another computer too, keeps what was chosen: before, every hub request
   without the off switches turned both back on (D-149).
+- Every device makes its tunnel keys as it starts and learns its hubs at home with **Everywhere**
+  off too, and turning **Everywhere** off (`cbb global off`) keeps the keys and the hubs' offers:
+  the device reaches its hub at once when it is turned on, even a computer made a hub meanwhile;
+  it only goes through no hub while off (D-150).
 - Turning **Everywhere** (`cbb global off`) off keeps the tunnel keys and the hubs' offers: the
   device goes on learning its hubs at home and reaches them at once when it is turned on again,
   even a computer made a hub meanwhile; it only goes through no hub while off (D-150).

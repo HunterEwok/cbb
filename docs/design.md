@@ -1193,11 +1193,13 @@ Every widening of what the group exposes is the user's own choice, made in turn:
    the device from anywhere until it is removed, and gives the measures: encrypt the disk
    (LUKS, BitLocker, FileVault), keep the state directory out of unencrypted backups, and
    remove the device at once when it is lost or its root may be taken. `cbb devices` shows
-   where each device keeps its keys.
+   where each device keeps its keys. The tunnel keys exist from the device's start, so that it
+   learns its hubs at home with the switch off (D-150): what the consent warns of holds from
+   then on, and the switch only decides whether the device itself goes through a hub.
 4. **Remote invitations**, possible only once sync away from home is on at the hub.
 
-Each step can be turned off again. Sync away from home turned off keeps its keys and the
-hubs' offers, so that the device still learns its hubs at home and reaches them as soon as
+Each step can be turned off again. Sync away from home, off from the start or turned off,
+keeps its keys and the hubs' offers, so that the device still learns its hubs at home and reaches them as soon as
 it is turned on again; it only goes through no hub. The documentation and the apps
 explain each step where it is turned on, in the same words.
 

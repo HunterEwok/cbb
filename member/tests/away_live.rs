@@ -92,6 +92,15 @@ fn a_member_syncs_through_its_hub_away_from_home() {
         json!({"op": "away", "name": "hub", "consent": true, "obfuscate_on": true, "addrs": [format!("127.0.0.1:{port}")], "port": port}),
     );
     g[0].wait("the root is a hub", |st| away(st)["hub"] == true);
+    // With sync away from home never turned on, the member has its keys,
+    // asks the hub for its offer and keeps it, but goes through no hub, and
+    // its status says off.
+    wait_for(
+        "the member keeps the hub's offer with sync away from home off",
+        || (kept(&g[1].state()) == [root_id.clone()]).then_some(()),
+        || g[1].log(),
+    );
+    assert!(away(&g[1].status()).is_null(), "off shows as off");
     g[1].ok(true, json!({"op": "away", "name": "on", "consent": true}));
     g[1].wait("the member keeps the hub's offer", |st| away(st)["hub_device"] == root_id.as_str());
     let tunnel: Value = serde_json::from_slice(&std::fs::read(g[1].state().join("tunnel.json")).unwrap()).unwrap();
