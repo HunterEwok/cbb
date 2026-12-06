@@ -189,6 +189,47 @@ installs and changes it; nothing here does it by itself.
    nginx serves the file with the `location = /status/traffic.json` of
    [`deploy/nginx.conf`](deploy/nginx.conf), and `status/` stays open while the site is
    closed.
+9. The watch from inside, [Monit](https://mmonit.com/monit/), which sends its alerts to the
+   maintainer's Telegram chat (maintaining, "Watching cbb.tools"). Make a bot with
+   [@BotFather](https://t.me/BotFather), write to it once, and read the chat's id from
+   `https://api.telegram.org/bot<TOKEN>/getUpdates`; then:
+
+   ```sh
+   sudo apt install monit
+   sudo install -D -m 755 site/deploy/cbb-alert.sh /usr/local/lib/cbb/cbb-alert.sh
+   sudo install -m 755 site/deploy/cbb-units.sh /usr/local/lib/cbb/cbb-units.sh
+   sudo install -D -m 644 -t /usr/local/share/cbb/alert site/deploy/l10n/*.tsv
+   sudo install -D -m 600 /dev/null /etc/cbb/alert.env
+   sudoedit /etc/cbb/alert.env   # CBB_ALERT_TOKEN=..., CBB_ALERT_CHAT=..., CBB_ALERT_LANG=ru
+   sudo /usr/local/lib/cbb/cbb-units.sh
+   sudo install -m 644 site/deploy/monit-cbb.conf /etc/monit/conf.d/cbb.conf
+   sudo monit -t && sudo systemctl enable --now monit && sudo monit reload
+   ```
+
+   [`deploy/monit-cbb.conf`](deploy/monit-cbb.conf) watches load, memory, swap and the disk,
+   every failed `cbb-*` or nginx unit and every enabled `cbb-*` service that stopped
+   ([`deploy/cbb-units.sh`](deploy/cbb-units.sh)), `traffic.json` and `attest-status.json`
+   growing old, a burst of traffic over 25 MB/s on `ens3` (change the interface in the file
+   when the server's is another), the certificates of `cbb.tools` and `dl.cbb.tools`, and the
+   ports 8764, 8765 and 8767. It only alerts, it restarts nothing. An alert comes when a check fails, once a
+   day while it fails, and when it passes again, in `CBB_ALERT_LANG` (English or Russian,
+   [`deploy/l10n`](deploy/l10n)); a send that Telegram refuses is in `journalctl -t
+   cbb-alert`, with Telegram's answer when `CBB_ALERT_DEBUG=1` is in `alert.env`.
+
+   The same bot answers `/status` with the state of the server at that moment: load, memory,
+   disk, traffic, services that do not run, the timers' last runs, and the days left to the
+   certificates and the signed files ([`deploy/cbb-alert-bot.sh`](deploy/cbb-alert-bot.sh)).
+   Each line carries a mark, green, yellow close to a limit or red past it, and the title the
+   worst of them; Telegram offers `/status` and `/help` as the maintainer types `/`. It answers
+   only `CBB_ALERT_CHAT`, runs without root, and polls Telegram, so it opens no port:
+
+   ```sh
+   sudo apt install jq
+   sudo useradd --system --no-create-home --shell /usr/sbin/nologin cbb-alert-bot
+   sudo install -m 755 site/deploy/cbb-alert-bot.sh /usr/local/lib/cbb/cbb-alert-bot.sh
+   sudo cp site/deploy/cbb-alert-bot.service /etc/systemd/system/
+   sudo systemctl daemon-reload && sudo systemctl enable --now cbb-alert-bot
+   ```
 
 Each change of the pages is step 6 again.
 

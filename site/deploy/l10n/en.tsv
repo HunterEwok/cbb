@@ -1,0 +1,39 @@
+down	Problem
+up	Back to normal
+monitor.down	The outside check of cbb.tools failed
+monitor.still	The outside check of cbb.tools still fails
+monitor.up	The outside check of cbb.tools passes again
+service.cbb-system	load, memory and swap
+service.cbb-disk	disk
+service.cbb-units	cbb services
+service.cbb-traffic-file	traffic counter
+service.cbb-attest-file	revocation list mirror
+service.cbb.tools	website, forwarder, relay and push
+service.dl.cbb.tools	release mirror
+service.cbb-net	network speed
+status.resources	Resources
+status.load	Load
+status.of	of
+status.cores	cores
+status.memory	Memory
+status.swap	swap
+status.disk	Disk
+status.free	free
+status.traffic	Traffic in 24 h
+status.budget	of the budget
+status.services	Services
+status.all-running	all running
+status.stopped	not running
+status.timers	Timers, last run
+status.ago	ago
+status.expiry	Expiry
+status.good	All is well
+status.warn	Close to a limit
+status.bad	Needs attention
+unit.min	min
+unit.h	h
+unit.d	d
+unit.gb	GB
+bot.status	State of cbb.tools now
+bot.help-short	What the bot can do
+bot.help	/status: the state of cbb.tools now\n/help: this list
