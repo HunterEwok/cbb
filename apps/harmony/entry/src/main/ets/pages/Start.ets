@@ -3,15 +3,70 @@
 
 // Start, the same on every phone (docs/apps.md, "Start"): no group yet. It
 // makes a new group, joins one by a group's window, or joins by a remote
-// invitation.
+// invitation. Before either way in, a notice says what the phone allows
+// once it joins (D-152), until Don't show again is ticked.
 
 import { router } from '@kit.ArkUI';
 import { app } from '../model/AppModel';
 import { BusyLine, EMPHASIZED_BUTTON, ErrorText, KeyGuardNote, NORMAL_BUTTON } from '../components/Common';
 
+// The tip's name under which Don't show again is kept.
+const JOIN_NOTICE: string = 'join_notice';
+
 @Entry
 @ComponentV2
 struct Start {
+  // The page the notice waits to open, '' while none is shown.
+  @Local noticeFor: string = '';
+  @Local hide: boolean = false;
+
+  join(url: string): void {
+    if (app.tipClosed(JOIN_NOTICE)) {
+      router.pushUrl({ url: url });
+    } else {
+      this.hide = false;
+      this.noticeFor = url;
+    }
+  }
+
+  @Builder
+  notice() {
+    Column({ space: 12 }) {
+      Text($r('app.string.join_notice_title')).fontSize(20).fontWeight(FontWeight.Medium).fontColor($r('app.color.text'))
+      Text($r('app.string.join_notice')).fontSize(15).fontColor($r('app.color.secondary'))
+      Row({ space: 8 }) {
+        Checkbox().select(this.hide).onChange((on: boolean) => {
+          this.hide = on;
+        })
+        Text($r('app.string.dont_show_again')).fontSize(15).fontColor($r('app.color.text'))
+      }
+      Row({ space: 12 }) {
+        Button($r('app.string.cancel'), { type: ButtonType.Capsule, buttonStyle: ButtonStyleMode.NORMAL })
+          .attributeModifier(NORMAL_BUTTON)
+          .layoutWeight(1)
+          .onClick(() => {
+            this.noticeFor = '';
+          })
+        Button($r('app.string.join_notice_go'), { type: ButtonType.Capsule, buttonStyle: ButtonStyleMode.EMPHASIZED })
+          .attributeModifier(EMPHASIZED_BUTTON)
+          .layoutWeight(1)
+          .onClick(() => {
+            if (this.hide) {
+              app.closeTip(JOIN_NOTICE);
+            }
+            const url = this.noticeFor;
+            this.noticeFor = '';
+            router.pushUrl({ url: url });
+          })
+      }
+      .width('100%')
+    }
+    .padding(16)
+    .borderRadius(16)
+    .backgroundColor($r('app.color.surface'))
+    .alignItems(HorizontalAlign.Start)
+    .width('100%')
+  }
   async makeGroup(): Promise<void> {
     if (await app.makeGroup()) {
       router.replaceUrl({ url: 'pages/Main' });
@@ -46,12 +101,16 @@ struct Start {
           this.makeGroup();
         })
         KeyGuardNote({ hint: true })
-        this.choice($r('app.string.start_join'), $r('app.string.start_join_note'), false, () => {
-          router.pushUrl({ url: 'pages/JoinWindow' });
-        })
-        this.choice($r('app.string.start_invitation'), $r('app.string.start_invitation_note'), false, () => {
-          router.pushUrl({ url: 'pages/Invitation' });
-        })
+        if (this.noticeFor.length > 0) {
+          this.notice()
+        } else {
+          this.choice($r('app.string.start_join'), $r('app.string.start_join_note'), false, () => {
+            this.join('pages/JoinWindow');
+          })
+          this.choice($r('app.string.start_invitation'), $r('app.string.start_invitation_note'), false, () => {
+            this.join('pages/Invitation');
+          })
+        }
         BusyLine({ busy: app.busy })
         ErrorText({ text: app.error })
       }

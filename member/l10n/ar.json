@@ -1768,5 +1768,6 @@
  "Attestation required: only keys that attestation proves are in hardware may be the group's root or an admin.": "الإثبات مطلوب: لا يكون الجهاز الرئيسي للمجموعة أو مشرفًا إلا مفتاحٌ يُثبت الإثبات أنه في العتاد.",
  "Admins keep their keys in hardware (a TPM, the Secure Enclave, a phone's keystore); cbb keys proven requires attestation of them too.": "يحفظ المشرفون مفاتيحهم في العتاد (TPM أو Secure Enclave أو مخزن مفاتيح الهاتف)؛ ويطلب cbb keys proven إثباتها أيضًا.",
  "the key level is proven or hardware": "مستوى المفاتيح هو proven أو hardware",
- "cbb admin [-revoke] <name or device ID>; cbb status lists them": "cbb admin [-revoke] <الاسم أو معرّف الجهاز>؛ يسردها cbb status"
+ "cbb admin [-revoke] <name or device ID>; cbb status lists them": "cbb admin [-revoke] <الاسم أو معرّف الجهاز>؛ يسردها cbb status",
+ "cbb: remote paste will not press Enter in this session: {}": "cbb: لن يضغط اللصق عن بُعد على Enter في هذه الجلسة: {}"
 }

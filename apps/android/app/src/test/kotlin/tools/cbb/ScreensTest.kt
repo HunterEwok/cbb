@@ -72,6 +72,18 @@ class ScreensTest {
         compose.onNodeWithContentDescription(str(R.string.settings)).assertExists()
     }
 
+    /** D-152: Join a group says first what the phone allows once it joins; Cancel goes back to the start. */
+    @Test
+    fun joinNotice() {
+        show()
+        compose.onNodeWithText(str(R.string.join_group)).performClick()
+        compose.onNodeWithText(str(R.string.join_notice)).assertExists()
+        compose.onNodeWithText(str(R.string.dont_show_again)).assertExists()
+        compose.onNodeWithText(str(R.string.cancel)).performClick()
+        compose.onNodeWithText(str(R.string.join_notice)).assertDoesNotExist()
+        compose.onNodeWithText(str(R.string.join_group)).assertExists()
+    }
+
     /** A15, A14: Settings before a group; each colour and theme chosen is the one kept. */
     @Test
     fun coloursAndThemes() {

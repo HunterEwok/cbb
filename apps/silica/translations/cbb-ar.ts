@@ -990,6 +990,25 @@
     </message>
 </context>
 <context>
+    <name>JoinNoticeDialog</name>
+    <message>
+        <source>All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and admins can manage it. You can turn any of this off in Settings.</source>
+        <translation>كل الأجهزة في مجموعتك لك، لذا يسمح هذا الجهاز بكل شيء منذ البداية: المزامنة عبر الإنترنت مُفعّلة، ويمكن للمسؤولين إدارته. يمكنك إيقاف أي من ذلك في الإعدادات.</translation>
+    </message>
+    <message>
+        <source>Before you join</source>
+        <translation>قبل الانضمام</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>متابعة</translation>
+    </message>
+    <message>
+        <source>Don't show again</source>
+        <translation>عدم الإظهار مرة أخرى</translation>
+    </message>
+</context>
+<context>
     <name>JoinPage</name>
     <message>
         <source>Connecting to the group's hub…</source>

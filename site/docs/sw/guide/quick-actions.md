@@ -1,10 +1,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 2424dc0d0064 -->
+<!-- source: 20575065f2c6 -->
 # Vitendo vya haraka
 
 Kwa yeyote anayetaka kufunga, kulaza, kuwasha upya, kuzima, au kuendesha programu maalum kwenye kompyuta kutoka kwenye simu ya msimamizi au kompyuta nyingine ya msimamizi katika kikundi.
 
-**Msimamizi** huendesha kitendo cha haraka kwa mguso mmoja au amri moja, na kompyuta lengwa hukiendesha tu ikiwa mtumiaji wa kompyuta hiyo mwenyewe aliwasha kitendo hicho hapo. Kila kitendo cha haraka huanza kikiwa kimezimwa kwa chaguo-msingi, na hakuna anayeweza kuwasha kitendo ukiwa mbali.
+**Msimamizi** huendesha kitendo cha haraka kwa mguso mmoja au amri moja, na kompyuta lengwa hukiendesha tu wakati kitendo hicho kimewashwa kwake. Kila kitendo cha haraka kimewashwa tangu kompyuta inapojiunga na kikundi chako; mtumiaji wake mwenyewe huzima chochote kati yake kwenye kompyuta hiyo, na hakuna anayeweza kuwasha kitendo kwa mbali.
 
 ## Vitendo vilivyojengwa ndani
 
@@ -22,9 +22,9 @@ Kuchelewa kwa dakika 1 kabla ya `reboot` au `shutdown` humpa yeyote aliye kwenye
 
 Kwenye macOS na Windows, vitendo vya kipindi (`lock`, `sleep`, na vitendo maalum) huendeshwa kupitia wakala wa ubao wa kunakili wa mtumiaji aliyeingia, kwa hiyo lazima mtu awe ameingia. Kwenye macOS, `lock` inahitaji **Mipangilio ya Mfumo > Skrini ya Kufunga > Hitaji nywila baada ya kiokoa skrini kuanza au onyesho kuzimwa** iwekwe kuwa **Mara moja**.
 
-## 1. Washa kitendo kilichojengwa ndani
+## 1. Zima au washa kitendo kilichojengewa ndani
 
-Endesha amri hizi kwenye kompyuta lengwa (tumia `sudo` kwenye Linux, macOS, na FreeBSD; tumia terminal ya msimamizi wa mfumo bila `sudo` kwenye Windows):
+Kompyuta inayojiunga na kikundi chako ina vitendo vyote vilivyojengewa ndani vimewashwa. Ili kuviona, au kuwasha tena kimoja kilichozimwa, endesha amri hizi kwenye kompyuta lengwa (tumia `sudo` kwenye Linux, macOS na FreeBSD; tumia terminal ya msimamizi bila `sudo` kwenye Windows):
 
 1. Orodhesha vitendo vyote na uone ni nani anayeruhusiwa kuendesha kila kimoja:
 

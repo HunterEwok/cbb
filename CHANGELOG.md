@@ -152,6 +152,14 @@ All notable changes to cbb are documented in this file. The format follows
   Cloudflare Worker (`packaging/cloudflare/digest-mail`).
 
 ### Changed
+- Everything is on when a device joins a group: remote paste with Enter and the text consoles,
+  every quick action, being made a hub, and sync over the internet on every device that joins,
+  phones and watches too. Each is turned off in the device's Settings; an admin still turns them
+  off from afar and never on. **Before you join** says so once in every app, with **Don't show
+  again**; the Linux installer writes the polkit rule for every preset. Devices already in a
+  group keep their settings.
+- `cbb paste-receive` run through the tray app (pkexec) now writes the session's own consent for
+  the user who ran it, as under sudo.
 - The tray app, Android, HarmonyOS and Aurora OS offer the blind relay as **Off**, **Project
   server** or **Your own server**, as the iPhone and the Mac do; the tray app's hub settings
   (strict networks, the forwarder as the project's or your own) move to its Settings.

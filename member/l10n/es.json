@@ -1768,5 +1768,6 @@
  "Attestation required: only keys that attestation proves are in hardware may be the group's root or an admin.": "Atestación obligatoria: solo las claves que la atestación demuestra que están en hardware pueden ser el dispositivo principal del grupo o un administrador.",
  "Admins keep their keys in hardware (a TPM, the Secure Enclave, a phone's keystore); cbb keys proven requires attestation of them too.": "Los administradores guardan sus claves en hardware (un TPM, el Secure Enclave, el almacén de claves de un teléfono); cbb keys proven exige además su atestación.",
  "the key level is proven or hardware": "el nivel de claves es proven o hardware",
- "cbb admin [-revoke] <name or device ID>; cbb status lists them": "cbb admin [-revoke] <nombre o ID de dispositivo>; cbb status los lista"
+ "cbb admin [-revoke] <name or device ID>; cbb status lists them": "cbb admin [-revoke] <nombre o ID de dispositivo>; cbb status los lista",
+ "cbb: remote paste will not press Enter in this session: {}": "cbb: el pegado remoto no pulsará Intro en esta sesión: {}"
 }

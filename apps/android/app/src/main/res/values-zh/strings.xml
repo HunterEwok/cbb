@@ -110,6 +110,7 @@
     <string name="device_keys_hardware">硬件密钥</string>
     <string name="device_keys_proven">经认证的硬件密钥</string>
     <string name="devices">设备</string>
+    <string name="dont_show_again">不再显示</string>
     <string name="error_action_refused">设备未运行该操作。</string>
     <string name="error_arrangement">磁贴保持原样：该更改不适用。</string>
     <string name="error_clipboard_unreadable">剪贴板里的内容 CBB 不会从剪贴板发送，因此保持原样。请复制文字或图片，文件请通过“分享”发给 CBB。</string>
@@ -211,6 +212,9 @@
     <string name="join_digits">六位数字或码的文本</string>
     <string name="join_go">加入</string>
     <string name="join_group">加入群组</string>
+    <string name="join_notice">群组中的所有设备都是你的，因此此设备从一开始就允许一切：通过互联网同步已开启，管理员可以管理它。你可以在设置中关闭其中任何一项。</string>
+    <string name="join_notice_go">继续</string>
+    <string name="join_notice_title">加入之前</string>
     <string name="join_qr_label">加入群组的二维码</string>
     <string name="join_scan_hint">在群组中的一部手机上点按 +，扫描它显示的码，或输入码下方的六位数字。请让两部手机连接同一网络。</string>
     <string name="join_title">加入群组</string>

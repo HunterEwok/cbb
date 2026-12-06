@@ -1506,9 +1506,27 @@ async function recovery() {
   if (secret) await act("Recover", secret, leave, card);
 }
 
+// Before joining, what this computer allows once it joins (D-152): a
+// notice, not a list of consents, until Don't show again is ticked. It
+// resolves whether to go on.
+async function joinNotice() {
+  if (state.settings?.join_notice_hidden) return true;
+  const dlg = $("join-notice");
+  $("join-notice-hide").checked = false;
+  const answer = await new Promise((resolve) => {
+    dlg.onclose = () => { if (!dlg.open) resolve(dlg.returnValue); };
+    dlg.returnValue = "";
+    dlg.showModal();
+  });
+  if (answer !== "ok") return false;
+  if ($("join-notice-hide").checked) await saveSettings({ join_notice_hidden: true });
+  return true;
+}
+
 // Joining a group: the six digits of a pairing window open on a device
 // of the group, which cbb pair -code takes as the administrator (join.go).
 async function joinGroup() {
+  if (!(await joinNotice())) return;
   const code = await ask(t("Join a group"), t("On a device of the group, open a pairing window: tap + there. Then type the six digits it shows."), t("Join"), "");
   if (code?.trim()) await act("JoinGroup", code.trim());
 }
@@ -1519,6 +1537,7 @@ async function joinGroup() {
 let joiningByInvite = false;
 async function joinInvite() {
   if (joiningByInvite) return;
+  if (!(await joinNotice())) return;
   const dlg = $("join-invite-dialog");
   const text = $("join-invite-text");
   text.value = "";

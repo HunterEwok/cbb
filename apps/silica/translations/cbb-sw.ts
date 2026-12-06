@@ -990,6 +990,25 @@
     </message>
 </context>
 <context>
+    <name>JoinNoticeDialog</name>
+    <message>
+        <source>All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and admins can manage it. You can turn any of this off in Settings.</source>
+        <translation>Vifaa vyote katika kikundi chako ni vyako, kwa hivyo hiki kinaruhusu kila kitu tangu mwanzo: usawazishaji kupitia intaneti umewashwa, na wasimamizi wanaweza kukisimamia. Unaweza kuzima chochote kati ya hivi katika Mipangilio.</translation>
+    </message>
+    <message>
+        <source>Before you join</source>
+        <translation>Kabla ya kujiunga</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Endelea</translation>
+    </message>
+    <message>
+        <source>Don't show again</source>
+        <translation>Usionyeshe tena</translation>
+    </message>
+</context>
+<context>
     <name>JoinPage</name>
     <message>
         <source>Connecting to the group's hub…</source>

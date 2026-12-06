@@ -110,6 +110,7 @@
     <string name="device_keys_hardware">कुंजियाँ हार्डवेयर में</string>
     <string name="device_keys_proven">कुंजियाँ प्रमाणित हार्डवेयर में</string>
     <string name="devices">डिवाइस</string>
+    <string name="dont_show_again">फिर से न दिखाएँ</string>
     <string name="error_action_refused">डिवाइस ने क्रिया नहीं चलाई।</string>
     <string name="error_arrangement">टाइलें जैसी थीं वैसी ही रहती हैं: वह बदलाव फ़िट नहीं होता।</string>
     <string name="error_clipboard_unreadable">क्लिपबोर्ड में कुछ ऐसा है जिसे CBB क्लिपबोर्ड से नहीं भेजता, इसलिए उसे वैसे ही छोड़ दिया गया। कोई टेक्स्ट या इमेज कॉपी करें, या फ़ाइलें CBB से साझा करें।</string>
@@ -211,6 +212,9 @@
     <string name="join_digits">छह अंक या कोड का टेक्स्ट</string>
     <string name="join_go">जुड़ें</string>
     <string name="join_group">समूह से जुड़ें</string>
+    <string name="join_notice">आपके समूह के सभी डिवाइस आपके हैं, इसलिए यह डिवाइस शुरू से ही सब कुछ अनुमति देता है: इंटरनेट पर सिंक चालू है, और व्यवस्थापक इसे प्रबंधित कर सकते हैं। आप इनमें से कुछ भी सेटिंग्स में बंद कर सकते हैं।</string>
+    <string name="join_notice_go">जारी रखें</string>
+    <string name="join_notice_title">शामिल होने से पहले</string>
     <string name="join_qr_label">समूह से जुड़ने का QR कोड</string>
     <string name="join_scan_hint">समूह के किसी फ़ोन पर + टैप करें और दिखाया गया कोड स्कैन करें, या उसके नीचे के छह अंक लिखें। दोनों फ़ोन एक ही नेटवर्क पर रखें।</string>
     <string name="join_title">समूह से जुड़ें</string>

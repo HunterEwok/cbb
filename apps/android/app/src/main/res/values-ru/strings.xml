@@ -110,6 +110,7 @@
     <string name="device_keys_hardware">Аппаратные ключи</string>
     <string name="device_keys_proven">Проверенные аппаратные ключи</string>
     <string name="devices">Устройства</string>
+    <string name="dont_show_again">Больше не показывать</string>
     <string name="error_action_refused">Устройство не выполнило действие.</string>
     <string name="error_arrangement">Плитки остались как были: такое изменение не подходит.</string>
     <string name="error_clipboard_unreadable">В буфере обмена то, что CBB из буфера не отправляет, поэтому он оставлен как есть. Скопируйте текст или картинку, а файлы отправьте в CBB через «Поделиться».</string>
@@ -211,6 +212,9 @@
     <string name="join_digits">Шесть цифр или текст кода</string>
     <string name="join_go">Вступить</string>
     <string name="join_group">Вступить в группу</string>
+    <string name="join_notice">Все устройства в группе ваши, поэтому это устройство с самого начала разрешает всё: синхронизация через интернет включена, а администраторы могут им управлять. Любое из этого можно выключить в настройках.</string>
+    <string name="join_notice_go">Продолжить</string>
+    <string name="join_notice_title">Перед вступлением</string>
     <string name="join_qr_label">QR-код для вступления в группу</string>
     <string name="join_scan_hint">На телефоне группы нажмите + и отсканируйте показанный код или введите шесть цифр под ним. Оба телефона должны быть в одной сети.</string>
     <string name="join_title">Вступить в группу</string>

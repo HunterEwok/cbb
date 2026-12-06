@@ -6,13 +6,16 @@ the focused app on another computer—for example, a password into a login field
 terminal, or a screenshot into a chat.
 
 An admin signs the paste request, and the target computer puts the content where its keyboard
-focus is by pasting or typing key by key. Remote paste is off on every computer until that
-computer's own user turns it on locally; nobody can enable it remotely. Phones send remote pastes
+focus is by pasting or typing key by key. Remote paste is on, with Enter and the text
+console, from the moment a computer joins your group; that computer's own user turns it off
+locally, and nobody can turn it on remotely. Phones send remote pastes
 to computers and do not receive remote pastes.
 
-## 1. Turn remote paste on at the target computer
+## 1. Set up the target computer
 
-Run the setup for the target computer's operating system:
+A computer that joined your group has remote paste on already, and the macOS row's
+Accessibility permission is the only step left there. After it was turned off, turn it on again
+for the target computer's operating system:
 
 | Target system | Setup steps | Where pastes land |
 |---|---|---|
@@ -34,8 +37,9 @@ Optional flags for `cbb paste-receive on`:
 `-enter` and `-no-lock-check` are also saved in your own user settings (`paste-consent.json`),
 as you, even under `sudo`. The part of Connect Beyond Borders that types into your session
 presses Enter or skips the lock check only when your own settings allow it too, so run
-`cbb paste-receive on` as the user whose session takes the pastes. After an update from an
-earlier version, run it once more with the flags you use.
+`cbb paste-receive on` as the user whose session takes the pastes; `cbb pair` allows Enter there
+for the user who joins the computer. After an update from an earlier version, run it once more
+with the flags you use.
 
 **Result:** Run `cbb paste-receive` with no arguments to confirm that remote paste is on and see
 which options are active.
@@ -127,7 +131,7 @@ The error returned to the sender names the reason.
 ## Safety and turning remote paste off
 
 - **Limit your admins:** Any admin in your group can type into a computer while remote paste is on.
-  Enable remote paste only on computers where you need it, and keep your list of admins short.
+  Turn remote paste off on computers where you do not need it, and keep your list of admins short.
 - **Paste audit log:** Each target records its last 100 paste requests (sender, timestamp, length,
   method, and result—never the pasted text). Secrets leave no trace in the target's clipboard
   after pasting.

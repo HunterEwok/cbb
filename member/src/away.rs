@@ -184,17 +184,25 @@ impl Away {
     /// Makes the keys of a device with no tunnel state yet, with sync away
     /// from home off, so that it asks the hubs it meets for their offers
     /// from the start and knows its hubs before its user turns sync away
-    /// from home on (State::paused, D-150). A state that did not read stays
-    /// as it is, and cbb global says why.
+    /// from home on (State::paused, D-150); on at once on a device that has
+    /// just joined (D-152). A state that did not read stays as it is, and
+    /// cbb global says why.
     pub fn prepare(&self) -> Result<()> {
         let mut st = self.st.lock().unwrap();
         if st.is_some() || self.error.lock().unwrap().is_some() {
             return Ok(());
         }
         let mut next = State::new(&self.group)?;
-        next.paused = true;
+        // A device that has just joined starts with sync over the internet
+        // on (D-152); any other start keeps it off until its user or an
+        // admin turns it on.
+        let on = crate::joined::take_away_on(&self.dir);
+        next.paused = !on;
         next.save(&self.dir)?;
         *st = Some(next);
+        if on {
+            (self.log)(&cbb_core::said!("cbb: sync away from home is on"));
+        }
         Ok(())
     }
 
@@ -595,6 +603,25 @@ mod tests {
     /// and turned off it keeps them and the hubs' offers, and goes on
     /// keeping new ones, but is not on, and its status says off; a hub that said it stopped is forgotten; turning it on again
     /// keeps the keys and the offers.
+    #[test]
+    fn a_device_that_has_just_joined_starts_on() {
+        let dir = std::env::temp_dir().join(format!("cbb-away-joined-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        crate::joined::away_on_start(&dir).unwrap();
+        let me = DeviceId::parse(&"e".repeat(32)).unwrap();
+        let away = Away::new(dir.clone(), "g".into(), me.clone(), Arc::new(|_: &str| {}));
+        away.prepare().unwrap();
+        assert!(away.is_on(), "on from the start");
+        assert!(!dir.join(crate::joined::AWAY_ON).exists(), "the mark is used up");
+        // Turned off by its user, it stays off when the member starts again.
+        away.turn_off().unwrap();
+        let again = Away::new(dir.clone(), "g".into(), me, Arc::new(|_: &str| {}));
+        again.prepare().unwrap();
+        assert!(!again.is_on());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     #[test]
     fn keys_and_offers_are_kept_with_sync_away_off() {
         let dir = std::env::temp_dir().join(format!("cbb-away-paused-{}", std::process::id()));

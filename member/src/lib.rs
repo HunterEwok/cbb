@@ -69,6 +69,7 @@ mod identity;
 mod interfaces;
 mod inviter;
 pub mod join;
+pub mod joined;
 pub mod joining;
 mod keys;
 pub mod leave;
@@ -681,6 +682,7 @@ fn join(g: &Global, args: &[String]) -> Result<()> {
             m = check(admit_cli::next(&mut r)?)?;
         }
         println!("{}", tr!("Joined the group."));
+        session_allows_all();
         return Ok(());
     }
     // With an address and no service running, cbb joins itself, into its
@@ -695,6 +697,7 @@ fn join(g: &Global, args: &[String]) -> Result<()> {
         let addr = addrs.first().copied().ok_or_else(|| Error::msg(tr!("no address to dial")))?;
         joining::at_home(&g.state, addr, &me, invitation, fp)?;
         println!("{}", tr!("Joined the group."));
+        session_allows_all();
         return Ok(());
     }
     let invite = match invite {
@@ -710,6 +713,7 @@ fn join(g: &Global, args: &[String]) -> Result<()> {
             let _ = std::fs::remove_file(path);
         }
         println!("{}", tr!("Joined the group."));
+        session_allows_all();
         wait_for_hub(g);
         return Ok(());
     }
@@ -1771,6 +1775,16 @@ fn own_command(name: &str, command: &[String]) -> Result<()> {
         };
     }
     actions::set_own_command(&dir.join("cbb"), name, command)
+}
+
+/// After a join, the session of the user who ran cbb pair allows Enter
+/// too, as the service does now (D-152): the user's own word, written as
+/// that user, beside the service's switch.
+fn session_allows_all() {
+    #[cfg(unix)]
+    if let Err(e) = own_paste_consent(actions::PasteConsent { enter: true, no_lock_check: false }) {
+        eprintln!("{}", tr!("cbb: remote paste will not press Enter in this session: {}", crate::l10n::error_text(&e)));
+    }
 }
 
 /// Writes what the user who runs cbb allows a remote paste in the user's

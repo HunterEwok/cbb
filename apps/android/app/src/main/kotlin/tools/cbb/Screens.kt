@@ -166,6 +166,12 @@ private fun StartScreen(model: AppModel) {
     var adding by rememberSaveable { mutableStateOf(false) }
     var settings by rememberSaveable { mutableStateOf(false) }
     var invited by rememberSaveable { mutableStateOf(false) }
+    val join = rememberJoinNotice { way ->
+        when (way) {
+            JoinWay.CODE -> model.startJoining()
+            JoinWay.INVITATION -> invited = true
+        }
+    }
     LaunchedEffect(Unit) { model.prepare() }
     model.pendingInvite?.let { p ->
         InvitationAnswerScreen(model, p)
@@ -207,7 +213,7 @@ private fun StartScreen(model: AppModel) {
             // A TV has no camera to scan a code: it types the six digits a
             // pairing window shows.
             Spacer(Modifier.heightIn(min = Tokens.spacingLarge))
-            AccentButton(stringResource(R.string.join_tv), onClick = { model.startJoining() }, modifier = Modifier.widthIn(max = 480.dp))
+            AccentButton(stringResource(R.string.join_tv), onClick = { join(JoinWay.CODE) }, modifier = Modifier.widthIn(max = 480.dp))
             Text(stringResource(R.string.join_tv_hint), textAlign = TextAlign.Center, color = palette.textDim)
             model.message?.let { NoteText(it) }
             return@Column
@@ -215,8 +221,8 @@ private fun StartScreen(model: AppModel) {
         Spacer(Modifier.heightIn(min = Tokens.spacingLarge))
         AccentButton(stringResource(R.string.create_group), onClick = { adding = true }, modifier = Modifier.widthIn(max = 480.dp))
         MainKeyNote(model)
-        QuietButton(stringResource(R.string.join_group), onClick = { model.startJoining() })
-        QuietButton(stringResource(R.string.invitation_join), onClick = { invited = true })
+        QuietButton(stringResource(R.string.join_group), onClick = { join(JoinWay.CODE) })
+        QuietButton(stringResource(R.string.invitation_join), onClick = { join(JoinWay.INVITATION) })
         model.message?.let { NoteText(it) }
     }
 }

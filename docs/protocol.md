@@ -1907,11 +1907,14 @@ tunnel" below). `cbb` runs GotaTun's WireGuard and smoltcp's TCP in its process
 (`member/src/tunnel.rs`), with AmneziaWG (`member/src/awg.rs`) and VLESS over XHTTP
 (`member/src/vless.rs`).
 
-- Sync away from home is off by default; until the user turns it on there (`cbb global on`,
-  the control operation `away`) a device goes through no hub, but it makes its tunnel keys as it
-  starts (`paused` in `tunnel.json`) and asks the hubs it meets for their offers (D-150). A device whose
-  tunnel secret sits in a file (every one but a Linux computer with a TPM, which seals it,
-  section 17) MUST ask for the user's consent first (`consent` in the request). The device
+- Sync away from home is on from the start on a device that joins (D-152): the join leaves
+  the mark `away-on-start` beside the records, and the first start makes the tunnel keys with
+  sync away from home on and removes the mark. Anywhere else it is off until the user turns it
+  on there (`cbb global on`, the control operation `away`): the device goes through no hub, but
+  it makes its tunnel keys as it starts (`paused` in `tunnel.json`) and asks the hubs it meets
+  for their offers (D-150). A device whose tunnel secret sits in a file (every one but a Linux
+  computer with a TPM, which seals it, section 17) MUST ask for the user's consent before it
+  turns it on later (`consent` in the request). The device
   keeps this section's state in `tunnel.json` next to the group's records (mode 0600); a
   device that moves to another group turns sync away from home off and deletes it. Off, from
   the start or turned off again, sync away from home keeps the keys and the hubs' offers

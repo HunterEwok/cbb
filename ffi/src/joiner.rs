@@ -237,12 +237,20 @@ impl Joiner {
         std::thread::Builder::new()
             .name("pair-join".into())
             .spawn(move || {
+                // The set, then sync over the internet on from the phone's
+                // first start in the group (D-152); the join stands even
+                // when the mark is not written.
+                let keep = |a: &cbb_core::join::session::Admitted| {
+                    cbb_member::set::save(&dir, &a.set, &local)?;
+                    let _ = cbb_member::joined::away_on_start(&dir);
+                    Ok(())
+                };
                 let got = if invite.is_empty() {
                     code.or_else(|digits| find(&digits)).and_then(|t| {
-                        run(t, key, admin, info, &sh, &Opts::HOME, &|a| cbb_member::set::save(&dir, &a.set, &local))
+                        run(t, key, admin, info, &sh, &Opts::HOME, &keep)
                     })
                 } else {
-                    by_invite(&invite, &dir, key, admin, info, &sh, &|a| cbb_member::set::save(&dir, &a.set, &local))
+                    by_invite(&invite, &dir, key, admin, info, &sh, &keep)
                 };
                 match got {
                     Ok((group, device, name)) => sh.set(|s| {

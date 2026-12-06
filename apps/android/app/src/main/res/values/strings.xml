@@ -112,6 +112,7 @@
     <string name="device_keys_hardware">Keys in hardware</string>
     <string name="device_keys_proven">Keys in proven hardware</string>
     <string name="devices">Devices</string>
+    <string name="dont_show_again">Don\'t show again</string>
     <string name="error_action_refused">The device did not run the action.</string>
     <string name="error_arrangement">The tiles stay as they were: that change does not fit.</string>
     <string name="error_clipboard_unreadable">The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB.</string>
@@ -214,6 +215,9 @@
     <string name="join_digits">Six digits or the code\'s text</string>
     <string name="join_go">Join</string>
     <string name="join_group">Join a group</string>
+    <string name="join_notice">All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and admins can manage it. You can turn any of this off in Settings.</string>
+    <string name="join_notice_go">Continue</string>
+    <string name="join_notice_title">Before you join</string>
     <string name="join_qr_label">QR code to join the group</string>
     <string name="join_scan_hint">On a phone of the group, tap + and scan the code it shows, or type the six digits under it. Keep both phones on the same network.</string>
     <string name="join_title">Join a group</string>

@@ -122,6 +122,9 @@ type Settings struct {
 	// Advanced shows the advanced settings: why the computer does not
 	// sync, making a device the hub and the hub's tunnel.
 	Advanced bool `json:"advanced,omitempty"`
+	// JoinNoticeHidden skips the notice of what this computer allows once
+	// it joins (D-152), which Don't show again ticked hides.
+	JoinNoticeHidden bool `json:"join_notice_hidden,omitempty"`
 }
 
 // NewDesk reads the settings and the language; it reaches the service only

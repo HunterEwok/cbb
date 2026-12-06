@@ -990,6 +990,25 @@
     </message>
 </context>
 <context>
+    <name>JoinNoticeDialog</name>
+    <message>
+        <source>All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and admins can manage it. You can turn any of this off in Settings.</source>
+        <translation>Todos los dispositivos de tu grupo son tuyos, así que este lo permite todo desde el principio: la sincronización por internet está activada y los administradores pueden gestionarlo. Puedes desactivar cualquiera de estas opciones en Ajustes.</translation>
+    </message>
+    <message>
+        <source>Before you join</source>
+        <translation>Antes de unirte</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Continuar</translation>
+    </message>
+    <message>
+        <source>Don't show again</source>
+        <translation>No volver a mostrar</translation>
+    </message>
+</context>
+<context>
     <name>JoinPage</name>
     <message>
         <source>Connecting to the group's hub…</source>

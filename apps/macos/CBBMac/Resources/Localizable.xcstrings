@@ -1979,6 +1979,52 @@
         }
       }
     },
+    "All devices in your group are yours, so this one allows everything from the start: admins can paste here and press Enter, run quick actions such as restart and shut down, and make it a hub. Sync over the internet is on too. You can turn any of this off in Settings.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كل الأجهزة في مجموعتك لك، لذا يسمح هذا الجهاز بكل شيء منذ البداية: يمكن للمسؤولين اللصق هنا والضغط على Enter، وتشغيل إجراءات سريعة مثل إعادة التشغيل وإيقاف التشغيل، وجعله محورًا. المزامنة عبر الإنترنت مُفعّلة أيضًا. يمكنك إيقاف أي من ذلك في الإعدادات."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos los dispositivos de tu grupo son tuyos, así que este lo permite todo desde el principio: los administradores pueden pegar aquí y pulsar Intro, ejecutar acciones rápidas como reiniciar y apagar, y convertirlo en un hub. La sincronización por internet también está activada. Puedes desactivar cualquiera de estas opciones en Ajustes."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כל המכשירים בקבוצה שלך הם שלך, ולכן המכשיר הזה מתיר הכול מההתחלה: מנהלים יכולים להדביק כאן וללחוץ על Enter, להפעיל פעולות מהירות כמו הפעלה מחדש וכיבוי, ולהפוך אותו לרכזת. גם הסנכרון דרך האינטרנט פועל. אפשר לכבות כל אחד מאלה בהגדרות."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपके समूह के सभी डिवाइस आपके हैं, इसलिए यह डिवाइस शुरू से ही सब कुछ अनुमति देता है: व्यवस्थापक यहाँ पेस्ट कर सकते हैं और Enter दबा सकते हैं, पुनः आरंभ और बंद करने जैसी त्वरित क्रियाएँ चला सकते हैं, और इसे हब बना सकते हैं। इंटरनेट पर सिंक भी चालू है। आप इनमें से कुछ भी सेटिंग्स में बंद कर सकते हैं।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Все устройства в группе ваши, поэтому это устройство с самого начала разрешает всё: администраторы могут вставлять сюда текст и нажимать Enter, выполнять быстрые действия, например перезагрузку и выключение, и делать его хабом. Синхронизация через интернет тоже включена. Любое из этого можно выключить в настройках."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vifaa vyote katika kikundi chako ni vyako, kwa hivyo hiki kinaruhusu kila kitu tangu mwanzo: wasimamizi wanaweza kubandika hapa na kubonyeza Enter, kuendesha vitendo vya haraka kama kuwasha upya na kuzima, na kukifanya kitovu. Usawazishaji kupitia intaneti pia umewashwa. Unaweza kuzima chochote kati ya hivi katika Mipangilio."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群组中的所有设备都是你的，因此此设备从一开始就允许一切：管理员可以在这里粘贴并按回车键、运行重启和关机等快捷操作，并将其设为中心节点。通过互联网同步也已开启。你可以在设置中关闭其中任何一项。"
+          }
+        }
+      }
+    },
     "Allow": {
       "localizations": {
         "ar": {
@@ -3263,6 +3309,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "恢复群组的顺序"
+          }
+        }
+      }
+    },
+    "Before you join": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قبل الانضمام"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antes de unirte"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לפני ההצטרפות"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "शामिल होने से पहले"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перед вступлением"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kabla ya kujiunga"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入之前"
           }
         }
       }
@@ -4647,6 +4739,52 @@
         }
       }
     },
+    "Continue": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متابعة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuar"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המשך"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "जारी रखें"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Продолжить"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endelea"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续"
+          }
+        }
+      }
+    },
     "Copied": {
       "localizations": {
         "ar": {
@@ -5333,6 +5471,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "你保存好那张纸了吗？"
+          }
+        }
+      }
+    },
+    "Don't show again": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عدم الإظهار مرة أخرى"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No volver a mostrar"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אל תציג שוב"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फिर से न दिखाएँ"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Больше не показывать"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usionyeshe tena"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不再显示"
           }
         }
       }

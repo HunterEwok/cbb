@@ -268,14 +268,18 @@ Page {
                     anchors.horizontalCenter: parent.horizontalCenter
                     preferredWidth: Theme.buttonWidthLarge
                     text: qsTr("Join a group")
-                    onClicked: pageStack.push(Qt.resolvedUrl("JoinWindowPage.qml"))
+                    onClicked: app.tipClosed("join_notice")
+                        ? pageStack.push(Qt.resolvedUrl("JoinWindowPage.qml"))
+                        : pageStack.push(Qt.resolvedUrl("JoinNoticeDialog.qml"), { next: "JoinWindowPage.qml" })
                 }
                 Button {
                     visible: app.keyLevel !== "none"
                     anchors.horizontalCenter: parent.horizontalCenter
                     preferredWidth: Theme.buttonWidthLarge
                     text: qsTr("Join with an invitation")
-                    onClicked: pageStack.push(Qt.resolvedUrl("InvitationPage.qml"))
+                    onClicked: app.tipClosed("join_notice")
+                        ? pageStack.push(Qt.resolvedUrl("InvitationPage.qml"))
+                        : pageStack.push(Qt.resolvedUrl("JoinNoticeDialog.qml"), { next: "InvitationPage.qml" })
                 }
                 Label {
                     textFormat: Text.PlainText

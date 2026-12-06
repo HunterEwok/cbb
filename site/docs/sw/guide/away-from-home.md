@@ -1,12 +1,12 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: fa317a86c953 -->
+<!-- source: 28ac9df1d940 -->
 # Mbali na nyumbani
 
 Kwa yeyote anayetaka vifaa vyake viendelee kusawazisha nje ya mtandao wake wa nyumbani. Kwenye ukurasa huu, unaweka kompyuta nyumbani kama **kitovu**, unawasha usawazishaji ukiwa mbali na nyumbani kwenye vifaa vyako vingine, kwa hiari unasanidi **kisambazaji** au **relei pofu**, na unaalika vifaa ambavyo haviko nyumbani.
 
 Nyumbani, vifaa vyako huunganishwa moja kwa moja kwenye mtandao wako wa ndani. Ukiwa mbali na nyumbani, vinafikia kitovu nyumbani kupitia handaki la WireGuard lililosimbwa la kikundi chako chenyewe. Kwa jinsi vitovu, visambazaji, na relei pofu vinavyofanya kazi, tazama [Jinsi inavyofanya kazi](how-it-works.md#away-from-home-the-hub). Kwa kile ambacho kila seva inaweza kuona, tazama [Faragha: nani anaona nini](privacy.md).
 
-Usawazishaji ukiwa mbali na nyumbani hubaki umezimwa hadi uuwashe kwenye kitovu na kwenye kila kifaa kinachouhitaji. Uusanidi **wakati vifaa vyote viko kwenye mtandao wako wa nyumbani**, kwa sababu vifaa hubadilishana funguo za handaki ndani ya mtandao wa nyumbani na kitovu.
+Kifaa kinachojiunga na kikundi chako kina usawazishaji ukiwa mbali na nyumbani umewashwa tangu mwanzo. Kwenye kifaa kilichojiunga awali, au ulipouzima, uwashe kama ilivyo hapa chini, na uweke kitovu nyumbani. Uandae **wakati vifaa vyote viko kwenye mtandao wako wa nyumbani**, kwa sababu vifaa hubadilishana funguo za handaki na kitovu ndani ya mtandao huo.
 
 ## 1. Chagua kitovu
 

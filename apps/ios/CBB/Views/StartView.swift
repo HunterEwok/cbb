@@ -14,6 +14,14 @@ struct StartView: View {
     @State private var adding = false
     @State private var invited = false
     @State private var settings = false
+    /// The way in that waits for the notice of what a device allows.
+    @State private var notice: Way?
+    @AppStorage(JoinNotice.key) private var noticeHidden = false
+
+    private enum Way: Identifiable {
+        case code, invitation
+        var id: Self { self }
+    }
     @Environment(\.horizontalSizeClass) private var sizeClass
     @AppStorage(LanguageChoice.key) private var language = LanguageChoice.system
 
@@ -34,12 +42,29 @@ struct StartView: View {
         .task { model.prepare() }
         .sheet(isPresented: $adding) { AddDeviceView() }
         .sheet(isPresented: $invited) { InvitationView() }
+        .sheet(item: $notice) { way in
+            JoinNotice(go: { notice = nil; enter(way) }, cancel: { notice = nil })
+        }
         .sheet(item: $model.pendingInvite) { p in InvitationAnswerView(invite: p) }
         // Settings cover the whole screen on an iPad, as a sheet does on a
         // phone: a sheet in the middle of an iPad's screen cut its list's
         // last row at its lower edge, in view.
         .sheet(isPresented: Binding(get: { settings && sizeClass != .regular }, set: { settings = $0 })) { settingsPage }
         .fullScreenCover(isPresented: Binding(get: { settings && sizeClass == .regular }, set: { settings = $0 })) { settingsPage }
+    }
+
+    /// Joins the way chosen, after the notice unless it was hidden.
+    private func join(_ way: Way) {
+        if noticeHidden { enter(way) } else { notice = way }
+    }
+
+    private func enter(_ way: Way) {
+        switch way {
+        case .code: model.startJoining()
+        case .invitation:
+            // The notice's sheet goes first; the invitation's opens after.
+            DispatchQueue.main.async { invited = true }
+        }
     }
 
     private var settingsPage: some View {
@@ -102,9 +127,9 @@ struct StartView: View {
                     // Wraps instead of standing on one clipped line.
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Button { model.startJoining() } label: { Text("Join a group") }
+            Button { join(.code) } label: { Text("Join a group") }
                 .buttonStyle(GlassButtonStyle())
-            Button { invited = true } label: { Text("Join with an invitation") }
+            Button { join(.invitation) } label: { Text("Join with an invitation") }
                 .buttonStyle(GlassButtonStyle())
             // Why the phone is here again, as when the group removed it.
             if let message = model.message {

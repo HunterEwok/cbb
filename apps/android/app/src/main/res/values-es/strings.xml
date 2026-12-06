@@ -110,6 +110,7 @@
     <string name="device_keys_hardware">Claves en hardware</string>
     <string name="device_keys_proven">Claves en hardware verificado</string>
     <string name="devices">Dispositivos</string>
+    <string name="dont_show_again">No volver a mostrar</string>
     <string name="error_action_refused">El dispositivo no ejecutó la acción.</string>
     <string name="error_arrangement">Los mosaicos se quedan como estaban: ese cambio no encaja.</string>
     <string name="error_clipboard_unreadable">El portapapeles contiene algo que CBB no envía desde el portapapeles, así que se dejó como estaba. Copia un texto o una imagen, o comparte los archivos con CBB.</string>
@@ -211,6 +212,9 @@
     <string name="join_digits">Seis dígitos o el texto del código</string>
     <string name="join_go">Unirse</string>
     <string name="join_group">Unirse a un grupo</string>
+    <string name="join_notice">Todos los dispositivos de tu grupo son tuyos, así que este lo permite todo desde el principio: la sincronización por internet está activada y los administradores pueden gestionarlo. Puedes desactivar cualquiera de estas opciones en Ajustes.</string>
+    <string name="join_notice_go">Continuar</string>
+    <string name="join_notice_title">Antes de unirte</string>
     <string name="join_qr_label">Código QR para unirse al grupo</string>
     <string name="join_scan_hint">En un teléfono del grupo, toca + y escanea el código que muestra, o escribe los seis dígitos que hay debajo. Mantén ambos teléfonos en la misma red.</string>
     <string name="join_title">Unirse a un grupo</string>

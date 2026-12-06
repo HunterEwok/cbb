@@ -5,8 +5,8 @@ For anyone who wants to lock, sleep, restart, shut down, or run a fixed program 
 an admin phone or another admin computer in the group.
 
 An **admin** runs a quick action with one tap or one command, and the target computer runs it only
-if that computer's own user turned that action on locally. Every quick action starts off by
-default, and nobody can turn an action on remotely.
+while that action is on there. Every quick action is on from the moment the computer joins your
+group; its own user turns any of them off locally, and nobody can turn an action on remotely.
 
 ## Built-in actions
 
@@ -28,9 +28,10 @@ signed-in user's clipboard agent, so someone must be signed in. On macOS, `lock`
 **System Settings > Lock Screen > Require password after screen saver begins or display is turned
 off** to be set to **Immediately**.
 
-## 1. Turn a built-in action on
+## 1. Turn a built-in action off or on
 
-Run these commands on the target computer (use `sudo` on Linux, macOS, and FreeBSD; use an
+A computer that joins your group has every built-in action on. To see them, or to turn one on again
+after it was turned off, run these commands on the target computer (use `sudo` on Linux, macOS, and FreeBSD; use an
 administrator terminal without `sudo` on Windows):
 
 1. List all actions and see who is allowed to run each one:

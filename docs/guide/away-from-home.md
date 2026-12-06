@@ -10,7 +10,8 @@ home through your group's own encrypted WireGuard tunnel. For how hubs, forwarde
 relays work, see [How it works](how-it-works.md#away-from-home-the-hub). For what each server can
 see, see [Privacy: who sees what](privacy.md).
 
-Syncing away from home stays off until you turn it on at the hub and on each device that needs it.
+A device that joins your group has syncing away from home on from the start. On a device that
+joined before, or where you turned it off, turn it on as below, and make a hub at home.
 Set it up **while all devices are on your home network**, because devices exchange tunnel keys
 locally with the hub.
 

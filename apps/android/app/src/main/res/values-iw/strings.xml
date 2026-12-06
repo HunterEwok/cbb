@@ -110,6 +110,7 @@
     <string name="device_keys_hardware">מפתחות בחומרה</string>
     <string name="device_keys_proven">מפתחות בחומרה מאומתת</string>
     <string name="devices">מכשירים</string>
+    <string name="dont_show_again">אל תציג שוב</string>
     <string name="error_action_refused">המכשיר לא הפעיל את הפעולה.</string>
     <string name="error_arrangement">האריחים נשארים כמו שהיו: השינוי הזה לא מתאים.</string>
     <string name="error_clipboard_unreadable">בלוח ההעתקה יש משהו ש-CBB לא שולחת מלוח ההעתקה, ולכן הוא נשאר כמו שהוא. העתיקו טקסט או תמונה, או שתפו קבצים עם CBB.</string>
@@ -211,6 +212,9 @@
     <string name="join_digits">שש ספרות או הטקסט של הקוד</string>
     <string name="join_go">הצטרפות</string>
     <string name="join_group">הצטרפות לקבוצה</string>
+    <string name="join_notice">כל המכשירים בקבוצה שלך הם שלך, ולכן המכשיר הזה מתיר הכול מההתחלה: הסנכרון דרך האינטרנט פועל, ומנהלים יכולים לנהל אותו. אפשר לכבות כל אחד מאלה בהגדרות.</string>
+    <string name="join_notice_go">המשך</string>
+    <string name="join_notice_title">לפני ההצטרפות</string>
     <string name="join_qr_label">קוד QR להצטרפות לקבוצה</string>
     <string name="join_scan_hint">בטלפון של הקבוצה, הקישו על + וסרקו את הקוד שהוא מציג, או הקלידו את שש הספרות שמתחתיו. השאירו את שני הטלפונים באותה רשת.</string>
     <string name="join_title">הצטרפות לקבוצה</string>

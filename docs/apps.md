@@ -291,6 +291,18 @@ Dismissable notices show a **Hide** button that sends `dismiss` over the member 
 without administrator elevation; non-dismissable notices stay until the condition clears. Unknown
 notice kinds are ignored.
 
+### Before you join
+
+**Join a group** and **Join with an invitation** first show **Before you join**, in every app that
+joins (iPhone and iPad, Mac, Android, HarmonyOS, Aurora OS, the tray): one notice that the device
+allows everything from the moment it joins (D-152), and that each part is turned off in Settings.
+On a computer it names remote paste with Enter, the quick actions such as restart and shut down,
+and being made a hub; on a phone, that admins can manage it. Both say that sync over the internet
+is on. It is a notice, not a list of consents: **Continue** goes on to the code, the digits or the
+invitation, **Cancel** stays on Start, and **Don't show again** keeps it away on that device
+(`JoinNoticeHidden` in the Apple apps, the `tips` preferences on Android, HarmonyOS and Aurora OS,
+`join_notice_hidden` in the tray's `desktop.json`).
+
 ### Waiting for a device
 
 A change that a device must take before it holds (**Make it a hub**, **Stop being a hub**, **Make

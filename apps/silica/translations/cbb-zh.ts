@@ -990,6 +990,25 @@
     </message>
 </context>
 <context>
+    <name>JoinNoticeDialog</name>
+    <message>
+        <source>All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and admins can manage it. You can turn any of this off in Settings.</source>
+        <translation>群组中的所有设备都是你的，因此此设备从一开始就允许一切：通过互联网同步已开启，管理员可以管理它。你可以在设置中关闭其中任何一项。</translation>
+    </message>
+    <message>
+        <source>Before you join</source>
+        <translation>加入之前</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>继续</translation>
+    </message>
+    <message>
+        <source>Don't show again</source>
+        <translation>不再显示</translation>
+    </message>
+</context>
+<context>
     <name>JoinPage</name>
     <message>
         <source>Connecting to the group's hub…</source>

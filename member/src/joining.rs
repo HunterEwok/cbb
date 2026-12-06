@@ -181,7 +181,11 @@ pub fn over_with(
     let now = || crate::uptime::wall_ms().max(0) as u64;
     let got = join::joiner(&mut stream, j, &now, &mut |a| {
         before(a)?;
-        crate::set::save(dir, &a.set, &local)
+        crate::set::save(dir, &a.set, &local)?;
+        // Everything is on from the start, the device's user turns off
+        // what they will (D-152); the join stands either way.
+        crate::joined::allow_all_logged(dir, &|s| eprintln!("{s}"));
+        Ok(())
     });
     // A member with no window open ends the connection at once: an end of
     // the stream, or a reset when the joiner's first message was still
@@ -241,6 +245,7 @@ mod tests {
         assert!(e.message().contains("not the window's"), "{e:?}");
         assert!(!rx.recv_timeout(Duration::from_secs(10)).unwrap());
         assert!(crate::set::load(&dir, &crate::set::local_key(&dir).unwrap()).unwrap().is_none());
+        assert!(!crate::huballow::on(&dir), "a refused join turns nothing on");
         // Another key than the window announces: refused before CPace.
         let typed = || Invitation::typed(id, &digits).unwrap();
         let e = at_home(&dir, addr, &me, typed(), Some(KeyHash([7; 32]))).err().unwrap();
@@ -255,6 +260,11 @@ mod tests {
         assert_eq!(kept.digest(), a.set.digest());
         let own = Own::load(&dir).unwrap();
         assert!(kept.state().device_by_key(&own.hash()).is_some());
+        // Everything is on from the start (D-152).
+        assert!(crate::remotepaste::load(&dir).unwrap().enter);
+        assert!(crate::huballow::on(&dir));
+        assert_eq!(crate::actions::load(&dir).unwrap().on().len(), crate::actions::PRESETS.len());
+        assert!(dir.join(crate::joined::AWAY_ON).exists());
         // Joined once, it does not join again.
         assert!(at_home(&dir, addr, &me, typed(), None).is_err());
         desk.close();

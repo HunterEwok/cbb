@@ -990,6 +990,25 @@
     </message>
 </context>
 <context>
+    <name>JoinNoticeDialog</name>
+    <message>
+        <source>All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and admins can manage it. You can turn any of this off in Settings.</source>
+        <translation>Все устройства в группе ваши, поэтому это устройство с самого начала разрешает всё: синхронизация через интернет включена, а администраторы могут им управлять. Любое из этого можно выключить в настройках.</translation>
+    </message>
+    <message>
+        <source>Before you join</source>
+        <translation>Перед вступлением</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Продолжить</translation>
+    </message>
+    <message>
+        <source>Don't show again</source>
+        <translation>Больше не показывать</translation>
+    </message>
+</context>
+<context>
     <name>JoinPage</name>
     <message>
         <source>Connecting to the group's hub…</source>

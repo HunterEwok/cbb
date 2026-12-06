@@ -1768,5 +1768,6 @@
  "Attestation required: only keys that attestation proves are in hardware may be the group's root or an admin.": "Uthibitisho unahitajika: funguo tu ambazo uthibitisho unaonyesha ziko kwenye maunzi zinaweza kuwa kifaa kikuu cha kikundi au msimamizi.",
  "Admins keep their keys in hardware (a TPM, the Secure Enclave, a phone's keystore); cbb keys proven requires attestation of them too.": "Wasimamizi huweka funguo zao kwenye maunzi (TPM, Secure Enclave, hifadhi ya funguo ya simu); cbb keys proven inahitaji pia uthibitisho wake.",
  "the key level is proven or hardware": "kiwango cha funguo ni proven au hardware",
- "cbb admin [-revoke] <name or device ID>; cbb status lists them": "cbb admin [-revoke] <jina au kitambulisho cha kifaa>; cbb status huviorodhesha"
+ "cbb admin [-revoke] <name or device ID>; cbb status lists them": "cbb admin [-revoke] <jina au kitambulisho cha kifaa>; cbb status huviorodhesha",
+ "cbb: remote paste will not press Enter in this session: {}": "cbb: kubandika kwa mbali hakutabonyeza Enter katika kipindi hiki: {}"
 }

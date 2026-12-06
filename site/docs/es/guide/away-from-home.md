@@ -1,12 +1,12 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: fa317a86c953 -->
+<!-- source: 28ac9df1d940 -->
 # Fuera de casa
 
 Para cualquiera que quiera que sus dispositivos sigan sincronizando fuera de su red doméstica. En esta página configuras un ordenador de casa como **hub**, activas la sincronización fuera de casa en tus demás dispositivos, configuras opcionalmente un **reenviador** o un **relé ciego** e invitas dispositivos que no están en casa.
 
 En casa, tus dispositivos se conectan directamente en tu red local. Fuera de casa, llegan a un hub en casa mediante el túnel cifrado WireGuard propio de tu grupo. Para saber cómo funcionan los hubs, los reenviadores y los relés ciegos, consulta [Cómo funciona](how-it-works.md#away-from-home-the-hub). Para ver qué puede ver cada servidor, consulta [Privacidad: quién ve qué](privacy.md).
 
-La sincronización fuera de casa permanece desactivada hasta que la actives en el hub y en cada dispositivo que la necesite. Configúrala **mientras todos los dispositivos están en tu red doméstica**, porque los dispositivos intercambian las claves del túnel localmente con el hub.
+Un dispositivo que se une a tu grupo tiene la sincronización fuera de casa activada desde el principio. En un dispositivo que se unió antes, o donde la desactivaste, actívala como se indica abajo y crea un hub en casa. Configúrala **mientras todos los dispositivos están en tu red doméstica**, porque los dispositivos intercambian las claves del túnel localmente con el hub.
 
 ## 1. Elige el hub
 

@@ -1768,5 +1768,6 @@
  "Attestation required: only keys that attestation proves are in hardware may be the group's root or an admin.": "सत्यापन आवश्यक: केवल वही कुंजियाँ समूह का मुख्य डिवाइस या एडमिन हो सकती हैं जिनके हार्डवेयर में होने का सत्यापन प्रमाण देता है।",
  "Admins keep their keys in hardware (a TPM, the Secure Enclave, a phone's keystore); cbb keys proven requires attestation of them too.": "एडमिन अपनी कुंजियाँ हार्डवेयर में रखते हैं (TPM, Secure Enclave, फ़ोन का कीस्टोर); cbb keys proven उनका सत्यापन भी माँगता है।",
  "the key level is proven or hardware": "कुंजी स्तर proven या hardware है",
- "cbb admin [-revoke] <name or device ID>; cbb status lists them": "cbb admin [-revoke] <नाम या डिवाइस ID>; cbb status उनकी सूची दिखाता है"
+ "cbb admin [-revoke] <name or device ID>; cbb status lists them": "cbb admin [-revoke] <नाम या डिवाइस ID>; cbb status उनकी सूची दिखाता है",
+ "cbb: remote paste will not press Enter in this session: {}": "cbb: रिमोट पेस्ट इस सत्र में Enter नहीं दबाएगा: {}"
 }

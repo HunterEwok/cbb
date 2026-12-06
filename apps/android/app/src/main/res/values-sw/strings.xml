@@ -110,6 +110,7 @@
     <string name="device_keys_hardware">Funguo kwenye maunzi</string>
     <string name="device_keys_proven">Funguo kwenye maunzi yaliyothibitishwa</string>
     <string name="devices">Vifaa</string>
+    <string name="dont_show_again">Usionyeshe tena</string>
     <string name="error_action_refused">Kifaa hakikuendesha kitendo.</string>
     <string name="error_arrangement">Vigae vinabaki kama vilivyokuwa: badiliko hilo halifai.</string>
     <string name="error_clipboard_unreadable">Ubao wa kunakili una kitu ambacho CBB haitumi kutoka ubao wa kunakili, kwa hiyo umeachwa kama ulivyo. Nakili maandishi au picha, au shiriki faili na CBB.</string>
@@ -211,6 +212,9 @@
     <string name="join_digits">Tarakimu sita au maandishi ya msimbo</string>
     <string name="join_go">Jiunge</string>
     <string name="join_group">Jiunge na kikundi</string>
+    <string name="join_notice">Vifaa vyote katika kikundi chako ni vyako, kwa hivyo hiki kinaruhusu kila kitu tangu mwanzo: usawazishaji kupitia intaneti umewashwa, na wasimamizi wanaweza kukisimamia. Unaweza kuzima chochote kati ya hivi katika Mipangilio.</string>
+    <string name="join_notice_go">Endelea</string>
+    <string name="join_notice_title">Kabla ya kujiunga</string>
     <string name="join_qr_label">Msimbo wa QR wa kujiunga na kikundi</string>
     <string name="join_scan_hint">Kwenye simu ya kikundi, gusa + kisha changanua msimbo inaoonyesha, au andika tarakimu sita zilizo chini yake. Weka simu zote mbili kwenye mtandao mmoja.</string>
     <string name="join_title">Jiunge na kikundi</string>

@@ -104,6 +104,29 @@ struct StartView: View {
     @Binding var joiningByInvite: Bool
     @EnvironmentObject private var model: MacModel
     @Environment(\.palette) private var palette
+    /// The way in that waits for the notice of what this Mac allows.
+    @State private var notice: Way?
+    @AppStorage(JoinNotice.key) private var noticeHidden = false
+
+    private enum Way: Identifiable {
+        case code, invitation
+        var id: Self { self }
+    }
+
+    /// Joins the way chosen, after the notice unless it was hidden.
+    private func join(_ way: Way) {
+        if noticeHidden { enter(way) } else { notice = way }
+    }
+
+    private func enter(_ way: Way) {
+        // The notice's sheet goes first; the next one opens after.
+        DispatchQueue.main.async {
+            switch way {
+            case .code: joining = true
+            case .invitation: joiningByInvite = true
+            }
+        }
+    }
 
     var body: some View {
         VStack(spacing: Tokens.spacingLarge) {
@@ -115,9 +138,9 @@ struct StartView: View {
             VStack(spacing: Tokens.spacingMedium) {
                 Button { Task { await model.createGroup() } } label: { Text("Create a group").frame(maxWidth: .infinity) }
                     .buttonStyle(AccentButtonStyle())
-                Button { joining = true } label: { Text("Join a group").frame(maxWidth: .infinity) }
+                Button { join(.code) } label: { Text("Join a group").frame(maxWidth: .infinity) }
                     .buttonStyle(GlassButtonStyle())
-                Button { joiningByInvite = true } label: { Text("Join with an invitation").frame(maxWidth: .infinity) }
+                Button { join(.invitation) } label: { Text("Join with an invitation").frame(maxWidth: .infinity) }
                     .buttonStyle(GlassButtonStyle())
             }
             .frame(width: 260)
@@ -132,6 +155,9 @@ struct StartView: View {
         }
         .frame(maxWidth: 420)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .sheet(item: $notice) { way in
+            JoinNotice(go: { notice = nil; enter(way) }, cancel: { notice = nil }).modifier(Themed())
+        }
     }
 }
 

@@ -110,6 +110,7 @@
     <string name="device_keys_hardware">المفاتيح في العتاد</string>
     <string name="device_keys_proven">المفاتيح في عتاد موثَّق</string>
     <string name="devices">الأجهزة</string>
+    <string name="dont_show_again">عدم الإظهار مرة أخرى</string>
     <string name="error_action_refused">لم يشغّل الجهاز الإجراء.</string>
     <string name="error_arrangement">تبقى المربعات كما كانت: ذلك التغيير غير مناسب.</string>
     <string name="error_clipboard_unreadable">تحتوي الحافظة على شيء لا يرسله CBB من الحافظة، فتُركت كما هي. انسخ نصًا أو صورة، أو شارك الملفات مع CBB.</string>
@@ -211,6 +212,9 @@
     <string name="join_digits">ستة أرقام أو نص الرمز</string>
     <string name="join_go">انضمام</string>
     <string name="join_group">الانضمام إلى مجموعة</string>
+    <string name="join_notice">كل الأجهزة في مجموعتك لك، لذا يسمح هذا الجهاز بكل شيء منذ البداية: المزامنة عبر الإنترنت مُفعّلة، ويمكن للمسؤولين إدارته. يمكنك إيقاف أي من ذلك في الإعدادات.</string>
+    <string name="join_notice_go">متابعة</string>
+    <string name="join_notice_title">قبل الانضمام</string>
     <string name="join_qr_label">رمز QR للانضمام إلى المجموعة</string>
     <string name="join_scan_hint">على هاتف من المجموعة، اضغط + وامسح الرمز الذي يعرضه، أو اكتب الأرقام الستة التي تحته. أبقِ الهاتفين على الشبكة نفسها.</string>
     <string name="join_title">الانضمام إلى مجموعة</string>

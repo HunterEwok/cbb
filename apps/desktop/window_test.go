@@ -784,8 +784,17 @@ func (w *window) joinGroup(t *testing.T) {
 		t.Error("the switches or + show on the start window")
 	}
 
+	// The notice of what the computer allows once it joins comes first
+	// (D-152); cancelled there, nothing more is asked.
+	w.eval(`$click("#join")`, nil)
+	w.wait(`$q("#join-notice").open && $q("#join-notice").textContent.includes("allows everything")`)
+	w.eval(`$clickText("#join-notice menu button", "Cancel")`, nil)
+	w.wait(`!$q("#join-notice").open && !$q("#confirm").open`)
+
 	// Cancelled: nothing runs, and the window says nothing.
 	w.eval(`$click("#join")`, nil)
+	w.wait(`$q("#join-notice").open`)
+	w.eval(`$clickText("#join-notice menu button", "Continue")`, nil)
 	w.wait(`$q("#confirm").open && !$q("#confirm-input").hidden && $q("#confirm-text").textContent.includes("six digits")`)
 	w.eval(`$clickText("#confirm menu button", "Cancel")`, nil)
 	w.wait(`!$q("#confirm").open && $q("#message").textContent === ""`)
@@ -796,7 +805,10 @@ func (w *window) joinGroup(t *testing.T) {
 	}
 
 	// Joined: the digits go on standard input, never the command line.
+	// Don't show again keeps the notice away from then on.
 	w.eval(`$click("#join")`, nil)
+	w.wait(`$q("#join-notice").open`)
+	w.eval(`$click("#join-notice-hide"); $clickText("#join-notice menu button", "Continue"); true`, nil)
 	w.wait(`$q("#confirm").open`)
 	w.eval(`$q("#confirm-input").value = " 123 456 "; $click("#confirm-ok"); true`, nil)
 	w.wait(`$q("#message").textContent === "Joined the group."`)
