@@ -91,19 +91,22 @@ impl Service {
             Order::Unmute => self.live_mute(live, false, 0, &by.id),
             Order::Mode(m) => {
                 crate::sync::set(&self.state_dir, &live.board, m == Mode::Shared, 0)?;
-                (self.log)(&format!("cbb: {who} turned sync {} here", if m == Mode::Own { "off" } else { "on" }));
+                (self.log)(&cbb_core::said!(
+                    "cbb: {who} turned sync {} here",
+                    if m == Mode::Own { "off" } else { "on" }
+                ));
                 self.live_hello(live);
                 Ok(())
             }
             Order::PasteOff => {
                 remotepaste::save(&self.state_dir, remotepaste::Settings::default())
                     .map_err(|e| e.context(cbb_core::en!("turning remote paste off")))?;
-                (self.log)(&format!("cbb: {who} turned remote paste off here"));
+                (self.log)(&cbb_core::said!("cbb: {who} turned remote paste off here"));
                 Ok(())
             }
             Order::ActionsOff => {
                 self.live_actions_off(live)?;
-                (self.log)(&format!("cbb: {who} turned the quick actions off here"));
+                (self.log)(&cbb_core::said!("cbb: {who} turned the quick actions off here"));
                 Ok(())
             }
             Order::Paste { way, enter, what } => {
@@ -149,14 +152,14 @@ impl Service {
             }
             Order::AwayOff => {
                 live.away_off(Duration::from_millis(500))?;
-                (self.log)(&format!("cbb: {who} turned sync away from home off here"));
+                (self.log)(&cbb_core::said!("cbb: {who} turned sync away from home off here"));
                 Ok(())
             }
             Order::Hub(h) => self.live_take_hub(live, who, &h),
             // A computer or a Pi defines no commands of its own: the
             // small devices that do (the leaves) come with 0.7.
             Order::Device { name, .. } => {
-                (self.log)(&format!("cbb: {who} sent the command {name:?}, which this device does not have"));
+                (self.log)(&cbb_core::said!("cbb: {who} sent the command {name:?}, which this device does not have"));
                 Err(refuse_as(cbb_core::wire::why::NO_COMMAND, format!("this device has no command {name}")))
             }
         }
@@ -174,7 +177,7 @@ impl Service {
                 return Err(refuse("this device is no hub of the group"));
             }
             live.stop_being_hub()?;
-            (self.log)(&format!("cbb: {who} stopped this device being a hub of the group"));
+            (self.log)(&cbb_core::said!("cbb: {who} stopped this device being a hub of the group"));
             return Ok(());
         }
         if let Some((_, k)) = &h.hub
@@ -217,7 +220,7 @@ impl Service {
             ..Default::default()
         };
         away.make_hub(&hdr).map_err(|e| refuse(e.message().to_string()))?;
-        (self.log)(&format!("cbb: {who} made this device one of the group's hubs"));
+        (self.log)(&cbb_core::said!("cbb: {who} made this device one of the group's hubs"));
         Ok(())
     }
 
@@ -276,7 +279,7 @@ impl Service {
                 let o = self.hub_order_for(live, &h.device, &h.addrs, (&h.forwarder, &h.forwarder_key))?;
                 let name = self.live_order_after_records(live, &h.device, &o)?;
                 note_forwarders(live, &h.device, &o)?;
-                (self.log)(&format!("cbb: {name} is one of the group's hubs now"));
+                (self.log)(&cbb_core::said!("cbb: {name} is one of the group's hubs now"));
                 Ok(name)
             }
             "hub-off" => {
@@ -304,7 +307,7 @@ impl Service {
                     let o = Order::Hub(crate::orders::Hub { stop: true, ..Default::default() });
                     let name = self.live_order(live, &h.device, &o)?;
                     note_forwarders(live, &h.device, &o)?;
-                    (self.log)(&format!("cbb: {name} is no hub of the group any more"));
+                    (self.log)(&cbb_core::said!("cbb: {name} is no hub of the group any more"));
                     Ok(name)
                 } else {
                     live.stop_being_hub()?;
@@ -334,7 +337,7 @@ impl Service {
                     .filter(|a| std::ptr::eq(&**a, live))
                     .ok_or_else(|| Error::msg(cbb_core::en!("the group stopped")))?;
                 arc.hand_hub_to(to)?;
-                (self.log)(&format!("cbb: the hub moves to {name} once it serves"));
+                (self.log)(&cbb_core::said!("cbb: the hub moves to {name} once it serves"));
                 Ok(name)
             }
         }
@@ -476,7 +479,7 @@ impl Service {
                 }
                 let o = Order::Mode(if on { Mode::Shared } else { Mode::Own });
                 self.live_order(live, &h.device, &o).map(|name| {
-                    (self.log)(&format!("cbb: turned sync {} on {name}", if on { "on" } else { "off" }));
+                    (self.log)(&cbb_core::said!("cbb: turned sync {} on {name}", if on { "on" } else { "off" }));
                     control::reply(Header { name, done: true, ..Default::default() }, Vec::new())
                 })
             }
@@ -565,10 +568,10 @@ impl Service {
             if paste {
                 remotepaste::save(&self.state_dir, remotepaste::Settings::default())
                     .map_err(|e| e.context(cbb_core::en!("saving the remote paste settings")))?;
-                (self.log)("cbb: remote paste is off here");
+                (self.log)(&cbb_core::said!("cbb: remote paste is off here"));
             } else {
                 self.live_actions_off(live)?;
-                (self.log)("cbb: the quick actions are off here");
+                (self.log)(&cbb_core::said!("cbb: the quick actions are off here"));
             }
         }
         let o = if paste { Order::PasteOff } else { Order::ActionsOff };

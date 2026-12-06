@@ -472,8 +472,6 @@ private slots:
         failure = Failure();
         QVERIFY(!fake(QStringLiteral("nope"), 0, &failure));
         QVERIFY2(failure.details.startsWith(QStringLiteral("engine: engine/scenario (refused)")), qPrintable(failure.details));
-
-        QVERIFY(member->recentLog().isEmpty() || !member->recentLog().first().isEmpty());
     }
 
     // The main device's leave: refused while the group has other devices,
@@ -659,10 +657,6 @@ private slots:
 
         Engine::onLog(e->m_host, reinterpret_cast<const uint8_t *>("hello"), 5);
         Engine::onLog(e->m_host, nullptr, 0);
-        QCOMPARE(e->recentLog(), QStringList{QStringLiteral("hello")});
-        for (int i = 0; i < 310; ++i)
-            Engine::onLog(e->m_host, reinterpret_cast<const uint8_t *>("x"), 1);
-        QCOMPARE(e->recentLog().size(), 300);
 
         QSignalSpy arrived(e.data(), &Engine::arrived);
         Engine::onEvent(e->m_host, reinterpret_cast<const uint8_t *>("ev"), 2);

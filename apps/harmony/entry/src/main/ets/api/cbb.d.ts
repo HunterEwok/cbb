@@ -1499,7 +1499,6 @@ export namespace cbb {
                 build?: (string|null);
                 model?: (string|null);
                 arch?: (string|null);
-                log?: (string[]|null);
                 app?: (string|null);
                 names?: (string[]|null);
             }
@@ -1511,7 +1510,6 @@ export namespace cbb {
                 public build: string;
                 public model: string;
                 public arch: string;
-                public log: string[];
                 public app: string;
                 public names: string[];
                 public static create(properties?: cbb.api.v1.IEngineBugReport): cbb.api.v1.EngineBugReport;

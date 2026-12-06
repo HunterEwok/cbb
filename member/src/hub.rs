@@ -691,7 +691,7 @@ impl Pump {
         self.sources = self.peers.values().map(|s| (s.peer.addr, s.peer.source)).collect();
         if gone > 0 {
             self.cut_off();
-            (self.log)(&format!("cbb: the hub cut off {gone} client(s)"));
+            (self.log)(&cbb_core::said!("cbb: the hub cut off {gone} client(s)"));
         }
     }
 
@@ -1169,14 +1169,16 @@ impl Pump {
                 continue;
             };
             let Some(port) = (self.target)(from) else {
-                (self.log)(&format!("cbb: the hub closed a connection from {from}, which it does not know"));
+                (self.log)(&cbb_core::said!("cbb: the hub closed a connection from {from}, which it does not know"));
                 self.drop_listening(l.handle);
                 continue;
             };
             let local = match dial_noted(port, from, &self.dialed) {
                 Ok(c) if c.set_nonblocking(true).is_ok() => c,
                 Ok(_) | Err(_) => {
-                    (self.log)(&format!("cbb: the hub: a connection from {from} cannot reach the app on port {port}"));
+                    (self.log)(&cbb_core::said!(
+                        "cbb: the hub: a connection from {from} cannot reach the app on port {port}"
+                    ));
                     self.drop_listening(l.handle);
                     continue;
                 }

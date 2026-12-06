@@ -584,7 +584,7 @@ impl Updater<'_> {
             });
             match held {
                 Ok((r, seen)) => {
-                    (self.log)("No update server answered; the release comes from the group.");
+                    (self.log)(&cbb_core::said!("No update server answered; the release comes from the group."));
                     return Ok(self.found(st, r, seen, FROM_GROUP));
                 }
                 Err(e) if e.is_answer() => return Err(e),
@@ -624,7 +624,7 @@ impl Updater<'_> {
                 });
             match res {
                 Ok(()) => g.keep(&a.sha256, a.size, &file),
-                Err(e) => (self.log)(&format!("Not every archive for the group came: {}", e.message())),
+                Err(e) => (self.log)(&cbb_core::said!("Not every archive for the group came: {}", e.message())),
             }
             let _ = fs::remove_file(&file);
         }
@@ -657,7 +657,7 @@ impl Updater<'_> {
         let new = self.work.join("new");
         let _ = fs::remove_dir_all(&new);
         work_dir(&new)?;
-        (self.log)(&format!("Downloading {} ({})...", asset.name, r.version));
+        (self.log)(&cbb_core::said!("Downloading {} ({})...", asset.name, r.version));
         let file = self.work.join(&asset.name);
         let max = MAX_ARCHIVE.min(asset.size.max(0) as u64);
         match (source, self.group) {
@@ -722,7 +722,7 @@ impl Updater<'_> {
             }
         }
 
-        (self.log)(&format!("Installing {}...", r.version));
+        (self.log)(&cbb_core::said!("Installing {}...", r.version));
         let mut res = (self.install)(&root, &bin);
         if res.is_ok() {
             res = (self.healthy)(&r.version, HEALTH).map_err(|e| {
@@ -733,7 +733,7 @@ impl Updater<'_> {
             Ok(()) => {
                 st.failed.retain(|v| v != &r.version);
                 st.available.clear();
-                (self.log)(&format!("CBB {} is installed.", r.version));
+                (self.log)(&cbb_core::said!("CBB {} is installed.", r.version));
                 if let Some(g) = self.group {
                     g.keep(&asset.sha256, asset.size, &file);
                 }
@@ -746,7 +746,7 @@ impl Updater<'_> {
         }
         st.available.clear();
         let why = err.message().to_string();
-        (self.log)(&format!("Putting {} back: {why}", self.installed));
+        (self.log)(&cbb_core::said!("Putting {} back: {why}", self.installed));
         if let Err(e) = (self.install)(&root, &saved) {
             return Err(err.context(cbb_core::en!(
                 "{}; and putting {} back failed too: {}",

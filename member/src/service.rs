@@ -285,7 +285,6 @@ pub(crate) fn request_stop() {
 /// Logs to the service's log file where it has one (crate::logfile), else
 /// to standard error, which systemd or procd keeps.
 pub fn log_line(s: &str) {
-    crate::bugs::remember(s);
     if !crate::logfile::line(s) {
         eprintln!("{s}");
     }
@@ -349,7 +348,7 @@ pub fn run(cfg: Config) -> Result<()> {
     let log: Arc<dyn Fn(&str) + Send + Sync> = Arc::new(log_line);
     let note = crate::testbuild::version_note();
     if !note.is_empty() {
-        log(&format!("cbb: a build for tests{note}: it reads the test hooks; never install it"));
+        log(&cbb_core::said!("cbb: a build for tests{note}: it reads the test hooks; never install it"));
     }
     // A panic ends the service (panic = "abort"); the hook keeps what broke
     // for the bug report after the restart (src/bugs.rs).
@@ -361,7 +360,7 @@ pub fn run(cfg: Config) -> Result<()> {
         && ["identity.json", "records.json"].iter().any(|n| dir.join(n).exists())
         && crate::set::leave_group_before_0_6(dir)?;
     if left_old {
-        log(&format!(
+        log(&cbb_core::said!(
             "cbb: this device's group was made before 0.6, which this version no longer runs, so it left that group (its files are in {}); make a new group and join it with the phone's QR code",
             crate::set::OLD_GROUP_DIR
         ));
@@ -378,7 +377,7 @@ pub fn run(cfg: Config) -> Result<()> {
         let log = log.clone();
         std::thread::spawn(move || {
             if let Err(e) = h.hello() {
-                log(&format!("cbb: {}", e.for_log()));
+                log(&cbb_core::said!("cbb: {}", e.for_log()));
             }
         });
     }
@@ -388,7 +387,7 @@ pub fn run(cfg: Config) -> Result<()> {
     crate::files::sweep(&cfg.state_dir);
     let only = crate::interfaces::only();
     if !only.is_empty() {
-        log(&format!("cbb: the member port and mDNS work only on {} (CBB_INTERFACES)", only.join(", ")));
+        log(&cbb_core::said!("cbb: the member port and mDNS work only on {} (CBB_INTERFACES)", only.join(", ")));
     }
     // Out of a group the member port is the one cbb pair waits on for the
     // phone (its firewall rule opens it, OpenWrt's init script passes it),
@@ -422,7 +421,7 @@ pub fn run(cfg: Config) -> Result<()> {
         }
         *svc.broken.lock().unwrap() = None;
         if !said {
-            log("cbb: this device is in no group yet; run cbb pair");
+            log(&cbb_core::said!("cbb: this device is in no group yet; run cbb pair"));
             said = true;
         }
         wait_unless_stopping(Duration::from_secs(2));
@@ -443,7 +442,7 @@ fn run_live(svc: &Arc<Service>, cfg: &Config, sockets: &[Socket]) -> Result<()> 
         Err(e) => {
             // The group's files do not open: the service keeps answering,
             // with why, until it stops; cbb leave still works.
-            (svc.log)(&format!("cbb: {BROKEN_LIVE} ({})", e.for_log()));
+            (svc.log)(&cbb_core::said!("cbb: {BROKEN_LIVE} ({})", e.for_log()));
             *svc.broken.lock().unwrap() = Some(e.for_log());
             None
         }
@@ -451,7 +450,7 @@ fn run_live(svc: &Arc<Service>, cfg: &Config, sockets: &[Socket]) -> Result<()> 
     while !STOP.load(Ordering::SeqCst) {
         std::thread::sleep(Duration::from_millis(200));
     }
-    (svc.log)("cbb: stopping");
+    (svc.log)(&cbb_core::said!("cbb: stopping"));
     if let Some(l) = live {
         l.close();
     }
@@ -631,7 +630,7 @@ impl Service {
             latest: Mutex::new(0),
             fetch_failed: Mutex::new(String::new()),
             limits: Mutex::new(copies::Limits::load(&cfg.state_dir).unwrap_or_else(|e| {
-                log(&format!("cbb: {}; the largest copy is the default", e.for_log()));
+                log(&cbb_core::said!("cbb: {}; the largest copy is the default", e.for_log()));
                 copies::Limits::default()
             })),
             state_dir: cfg.state_dir.clone(),
@@ -762,9 +761,9 @@ impl Service {
             }
         }
         if res.status == "done" {
-            (self.log)(&format!("cbb: {} ran the action {} here", from.who(body), body.action));
+            (self.log)(&cbb_core::said!("cbb: {} ran the action {} here", from.who(body), body.action));
         } else {
-            (self.log)(&format!(
+            (self.log)(&cbb_core::said!(
                 "cbb: the action {} from {}: {}: {}",
                 body.action,
                 from.who(body),
@@ -782,7 +781,7 @@ impl Service {
             reason: res.reason.clone(),
         };
         if let Err(e) = actions::append(&self.state_dir, e) {
-            (self.log)(&format!("cbb: keeping the action log: {}", e.for_log()));
+            (self.log)(&cbb_core::said!("cbb: keeping the action log: {}", e.for_log()));
         }
         res
     }
@@ -903,7 +902,7 @@ impl Service {
         set.set(actions::Action { name: a.name.clone(), on: a.on, by: by.clone(), any_key: a.any_key, command });
         actions::save(&self.state_dir, &set).map_err(|e| e.context(cbb_core::en!("saving the quick actions")))?;
         self.announce_actions();
-        (self.log)(&format!(
+        (self.log)(&cbb_core::said!(
             "cbb: the action {} is {} here (by {by:?}, any key {})",
             a.name,
             if a.on { "on" } else { "off" },
@@ -931,7 +930,7 @@ impl Service {
         }
         actions::save(&self.state_dir, &set).map_err(|e| e.context(cbb_core::en!("saving the quick actions")))?;
         self.announce_actions();
-        (self.log)(&format!("cbb: the action {} is removed here", h.name));
+        (self.log)(&cbb_core::said!("cbb: the action {} is removed here", h.name));
         Ok(self.action_reply(&set))
     }
 
@@ -1009,11 +1008,11 @@ impl Service {
             }
         }
         if res.status == "done" && body.paste_kind == "media" {
-            (self.log)(&format!("cbb: {} pasted the group's copy {} here", from.who(body), body.text));
+            (self.log)(&cbb_core::said!("cbb: {} pasted the group's copy {} here", from.who(body), body.text));
         } else if res.status == "done" {
-            (self.log)(&format!("cbb: {} pasted {} bytes here", from.who(body), body.text.len()));
+            (self.log)(&cbb_core::said!("cbb: {} pasted {} bytes here", from.who(body), body.text.len()));
         } else {
-            (self.log)(&format!("cbb: a paste from {}: {}: {}", from.who(body), res.status, res.reason));
+            (self.log)(&cbb_core::said!("cbb: a paste from {}: {}: {}", from.who(body), res.status, res.reason));
         }
         if body.paste_kind != "secret" {
             let e = remotepaste::Entry {
@@ -1028,7 +1027,7 @@ impl Service {
                 reason: res.reason.clone(),
             };
             if let Err(e) = remotepaste::append(&self.state_dir, e) {
-                (self.log)(&format!("cbb: keeping the paste log: {}", e.for_log()));
+                (self.log)(&cbb_core::said!("cbb: keeping the paste log: {}", e.for_log()));
             }
         }
         res
@@ -1332,7 +1331,10 @@ impl Service {
                 if on {
                     self.refusals.lifted(cbb_core::wire::why::HUB_OFF);
                 }
-                (self.log)(&format!("cbb: admins may {}make this computer a hub", if on { "" } else { "not " }));
+                (self.log)(&cbb_core::said!(
+                    "cbb: admins may {}make this computer a hub",
+                    if on { "" } else { "not " }
+                ));
             }
             n => return Err(Error::msg(format!("admins may make this computer a hub on or off, not {n:?}"))),
         }
@@ -1373,9 +1375,12 @@ impl Service {
                 self.refusals.lifted(cbb_core::wire::why::CONSOLE_OFF);
             }
         }
-        (self.log)(&format!(
+        (self.log)(&cbb_core::said!(
             "cbb: remote paste is {} here (enter {}, console {}, no lock check {})",
-            h.name, set.enter, set.console, set.no_lock_check
+            h.name,
+            set.enter,
+            set.console,
+            set.no_lock_check
         ));
         let status = Status { paste: self.paste_status(), ..Default::default() };
         Ok(control::reply(Header { status: Some(status), ..Default::default() }, Vec::new()))
@@ -1452,7 +1457,7 @@ impl Service {
             )))
         };
         res?;
-        (self.log)(&format!("cbb: {} confirmed by the user {user} at the screen", crate::confirm::action(h)));
+        (self.log)(&cbb_core::said!("cbb: {} confirmed by the user {user} at the screen", crate::confirm::action(h)));
         Ok(())
     }
 
@@ -1531,7 +1536,7 @@ impl Service {
             let answer = match self.copy_media(&m, &mut r) {
                 Ok(()) => control::reply(Header::default(), Vec::new()),
                 Err(e) => {
-                    (self.log)(&format!("cbb: {}: {}", m.header.op, e.for_log()));
+                    (self.log)(&cbb_core::said!("cbb: {}: {}", m.header.op, e.for_log()));
                     // What the client still sends is read before the
                     // answer, so that closing the socket does not reset it.
                     if let Ok(c) = out.try_clone() {
@@ -1550,7 +1555,7 @@ impl Service {
             if let Err(e) =
                 self.started(|| self.live()).and_then(|live| self.live_pair_window(&live, m.header.admins, r, &mut out))
             {
-                (self.log)(&format!("cbb: pair: {}", e.for_log()));
+                (self.log)(&cbb_core::said!("cbb: pair: {}", e.for_log()));
                 let _ = control::write(&mut out, &control::failure(&e));
             }
             return;
@@ -1561,7 +1566,7 @@ impl Service {
             && !m.header.listen
         {
             if let Err(e) = self.live_join(&m, &mut out) {
-                (self.log)(&format!("cbb: join: {}", e.for_log()));
+                (self.log)(&cbb_core::said!("cbb: join: {}", e.for_log()));
                 let _ = control::write(&mut out, &control::failure(&e));
             }
             return;
@@ -1586,7 +1591,7 @@ impl Service {
         }
         if m.header.op == "invite" {
             if let Err(e) = self.started(|| self.live()).and_then(|live| self.live_invite(&live, &m, r, &mut out)) {
-                (self.log)(&format!("cbb: invite: {}", e.for_log()));
+                (self.log)(&cbb_core::said!("cbb: invite: {}", e.for_log()));
                 let _ = control::write(&mut out, &control::failure(&e));
             }
             return;
@@ -1595,7 +1600,7 @@ impl Service {
             let answer = match self.receive_release_file(&m, &mut r) {
                 Ok(()) => control::reply(Header::default(), Vec::new()),
                 Err(e) => {
-                    (self.log)(&format!("cbb: release-file: {}", e.for_log()));
+                    (self.log)(&cbb_core::said!("cbb: release-file: {}", e.for_log()));
                     if let Ok(c) = out.try_clone() {
                         let _ = c.set_read_timeout(Some(Duration::from_secs(5)));
                     }
@@ -1608,7 +1613,7 @@ impl Service {
         }
         if m.header.op == "release_get" {
             if let Err(e) = self.send_release_file(&m.header.value, &mut out) {
-                (self.log)(&format!("cbb: release-get: {}", e.for_log()));
+                (self.log)(&cbb_core::said!("cbb: release-get: {}", e.for_log()));
                 let _ = control::write(&mut out, &control::failure(&e));
             }
             return;
@@ -1622,7 +1627,7 @@ impl Service {
         let answer = match self.request(&m) {
             Ok(a) => a,
             Err(e) => {
-                (self.log)(&format!("cbb: {}: {}", m.header.op, e.for_log()));
+                (self.log)(&cbb_core::said!("cbb: {}: {}", m.header.op, e.for_log()));
                 control::failure(&e)
             }
         };
@@ -1775,7 +1780,7 @@ impl Service {
                     if let Some(live) = self.live() {
                         live.mesh.set_away_limit(u64::try_from(l.away).unwrap_or(0));
                     }
-                    (self.log)(&format!(
+                    (self.log)(&cbb_core::said!(
                         "cbb: the largest copy is {} at home and {} away from home now",
                         copies::size_text(l.home),
                         copies::size_text(l.away)
@@ -1889,7 +1894,7 @@ impl Service {
         let f = crate::founding::found(&self.state_dir, &me, uptime::wall_ms().max(0) as u64)?;
         let st = f.set.state();
         let tag = crate::live::tag(&st);
-        (self.log)(&format!("cbb: created a new group {tag} on the records of 0.6"));
+        (self.log)(&cbb_core::said!("cbb: created a new group {tag} on the records of 0.6"));
         let status = Status {
             device: st.root_device.as_ref().map(crate::roster::id_text).unwrap_or_default(),
             group: tag,
@@ -1921,7 +1926,7 @@ impl Service {
         let mut target = match m.header.inject.as_str() {
             t @ ("" | DESKTOP | TMUX | CONSOLE | NEXT) => t.to_string(),
             t => {
-                (self.log)(&format!("cbb: a watcher offers the paste target {t:?}, which is not known"));
+                (self.log)(&cbb_core::said!("cbb: a watcher offers the paste target {t:?}, which is not known"));
                 String::new()
             }
         };
@@ -1932,7 +1937,7 @@ impl Service {
         let uid = if target.is_empty() && !act { None } else { peer::uid(&out) };
         let keyboard = target == CONSOLE || target == NEXT;
         if !target.is_empty() && (uid.is_none() || keyboard && !uid.is_some_and(peer::privileged)) {
-            (self.log)(&format!(
+            (self.log)(&cbb_core::said!(
                 "cbb: a watcher offers the paste target {target} as a user that may not take it; it gets no remote pastes"
             ));
             target.clear();
@@ -1942,7 +1947,7 @@ impl Service {
         if (!target.is_empty() || act)
             && let Err(why) = crate::clients::check(&out)
         {
-            (self.log)(&format!(
+            (self.log)(&cbb_core::said!(
                 "cbb: a watcher offers remote pastes or quick actions from a program that is not CBB's own ({why}); it gets neither"
             ));
             target.clear();
@@ -2059,25 +2064,29 @@ impl Service {
                 continue;
             }
             if !board {
-                (self.log)(&format!("cbb: the {target} paste target sent {:?}, which it does not send", m.header.op));
+                (self.log)(&cbb_core::said!(
+                    "cbb: the {target} paste target sent {:?}, which it does not send",
+                    m.header.op
+                ));
                 continue;
             }
             let text = String::from_utf8(m.payload).unwrap_or_default();
             let (Ok(kind), Ok(via)) = (kind_of(&m.header.kind), via_of(&m.header.via)) else {
-                (self.log)(&format!(
+                (self.log)(&cbb_core::said!(
                     "cbb: a watcher reported an unknown kind {:?} or via {:?}",
-                    m.header.kind, m.header.via
+                    m.header.kind,
+                    m.header.via
                 ));
                 continue;
             };
             match m.header.op.as_str() {
                 "copied" => {
                     if let Err(e) = group.copied(&text, kind, via) {
-                        (self.log)(&format!("cbb: a copy from a watcher: {}", e.for_log()));
+                        (self.log)(&cbb_core::said!("cbb: a copy from a watcher: {}", e.for_log()));
                     }
                 }
                 "clipboard" => group.clipboard_is(&text, kind),
-                op => (self.log)(&format!("cbb: a watcher sent {op:?}")),
+                op => (self.log)(&cbb_core::said!("cbb: a watcher sent {op:?}")),
             }
         }
         // Its sender goes, so the writer ends; the pastes waiting hear that

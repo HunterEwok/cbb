@@ -648,6 +648,17 @@ In release mode, the app prompts: *"Oops, something broke. Sorry! Allow us to se
 with **Allow**, **Cancel**, and **Technical details** (showing the filtered report as it will be
 sent). After two allowed reports, the dialog offers **Always allow** (off by default).
 
+### The log lines
+
+A report carries the code's own words of the lines logged last, never what was put into them.
+Every line the service and the engines log is made with `said!` (`core/src/lib.rs`), which takes
+a literal template and its values as `format!` does: the log on the device gets the whole line,
+and `cbb_core::bug::remember` keeps the template, each value as `<...>`, among the last
+`MAX_LINES`. `remember` takes only a `&'static str`, so text made at run time cannot reach a
+report; `tools/repocheck` refuses a `format!` passed to a log. The engines add these lines
+(`cbb_core::bug::recent`) to every report, the service's panic hook as well; an app sends none
+of its own. `cannot reach {who}: {why}` goes out as `cannot reach <...>: <...>`.
+
 ### Filtering and sealing
 
 `bug_report` builds a JSON report capped at 160 KiB (`MAX_REPORT`), keeping up to 300 log lines
@@ -667,8 +678,9 @@ sealing, the filter scrubs every field and log line:
   `called Result::unwrap() on an Err value`) and replace custom panic messages with `"a panic"`,
   while preserving file, line, column, and thread name.
 
-Because filtering matches text patterns, programs log user-supplied names only under named fields
-and pass all known device names in `input.names`. Clipboard text never enters logs.
+The filter is a second layer: the log lines are templates already, but the details of an error
+are its text. Programs pass all known device names in `input.names`. Clipboard text never enters
+logs.
 
 The filtered report is sealed to `cbb_core::bug::ROBOT_KEY_B64` using `crate::seal` (HPKE with
 X-Wing, HKDF-SHA256, and ChaCha20-Poly1305; associated data `cbb bug report v1`). When

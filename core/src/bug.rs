@@ -139,6 +139,62 @@ fn cut(s: &str, max: usize) -> String {
     s.get(..end).unwrap_or_default().to_string()
 }
 
+/// The template of a log line as a report keeps it: the literal of
+/// said!, each `{...}` replaced by `<...>` and `{{` and `}}` read as
+/// braces, at most MAX_LINE bytes.
+pub fn template(s: &'static str) -> String {
+    let mut out = String::new();
+    let mut chars = s.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '{' if chars.peek() == Some(&'{') => {
+                chars.next();
+                out.push('{');
+            }
+            '}' if chars.peek() == Some(&'}') => {
+                chars.next();
+                out.push('}');
+            }
+            '{' => {
+                for c in chars.by_ref() {
+                    if c == '}' {
+                        break;
+                    }
+                }
+                out.push_str("<...>");
+            }
+            c => out.push(c),
+        }
+    }
+    cut(&out, MAX_LINE)
+}
+
+/// The templates of the lines logged last, oldest first, for a report:
+/// only said!'s literals reach them, so no value a line was given can.
+#[cfg(feature = "std")]
+static RECENT: std::sync::Mutex<alloc::collections::VecDeque<String>> =
+    std::sync::Mutex::new(alloc::collections::VecDeque::new());
+
+/// Keeps the template of a line said! makes, the newest of MAX_LINES.
+/// It takes only a literal (`&'static str`): text made at run time cannot
+/// reach a report.
+#[cfg(feature = "std")]
+pub fn remember(s: &'static str) {
+    // try_lock: a panic hook reads them, and a line logged meanwhile may go.
+    if let Ok(mut r) = RECENT.try_lock() {
+        if r.len() >= MAX_LINES {
+            r.pop_front();
+        }
+        r.push_back(template(s));
+    }
+}
+
+/// The templates of the lines logged last, oldest first.
+#[cfg(feature = "std")]
+pub fn recent() -> Vec<String> {
+    RECENT.try_lock().map(|r| r.iter().cloned().collect()).unwrap_or_default()
+}
+
 /// A character that a word of the filter is made of.
 fn word_char(c: char) -> bool {
     c.is_alphanumeric() || matches!(c, '+' | '/' | '=' | '_' | '-' | '.' | ':' | '@' | '%' | '[' | ']')
@@ -820,6 +876,33 @@ mod tests {
     /// What must never leave the device does not, in any field or line:
     /// clipboard texts are never logged, and the filter catches what a
     /// line might still carry.
+    #[test]
+    fn a_template_keeps_the_words_and_no_value() {
+        assert_eq!(template("cbb: cannot reach {who}: {why}"), "cbb: cannot reach <...>: <...>");
+        assert_eq!(template("request {}: {:?} ({kind:>4})"), "request <...>: <...> (<...>)");
+        assert_eq!(template("a {{literal}} brace"), "a {literal} brace");
+        assert_eq!(template("no values"), "no values");
+        assert_eq!(template("an open {brace"), "an open <...>");
+        let long: &'static str = alloc::boxed::Box::leak("x".repeat(MAX_LINE * 2).into_boxed_str());
+        assert_eq!(template(long).len(), MAX_LINE);
+    }
+
+    /// said! gives the whole line and keeps only its template, the newest
+    /// MAX_LINES of them.
+    #[cfg(feature = "std")]
+    #[test]
+    fn said_keeps_the_template_only() {
+        let line = crate::said!("dialed {} for {name}", "10.0.0.2:8764", name = "Kitchen");
+        assert_eq!(line, "dialed 10.0.0.2:8764 for Kitchen");
+        let r = recent();
+        assert!(r.iter().any(|l| l == "dialed <...> for <...>"), "{r:?}");
+        assert!(!r.iter().any(|l| l.contains("Kitchen") || l.contains("10.0.0.2")), "{r:?}");
+        for _ in 0..MAX_LINES + 5 {
+            remember("again {}");
+        }
+        assert!(recent().len() <= MAX_LINES);
+    }
+
     #[test]
     fn nothing_private_leaves() {
         let mut i = input();

@@ -58,6 +58,21 @@ macro_rules! en {
 #[doc(hidden)]
 pub use alloc::format as __en_format;
 
+/// A line for the log, as format! makes it, whose template (the literal,
+/// each value as `<...>`) goes to the bug report's recent lines
+/// (bug::remember): a report takes the code's own words of a line, never
+/// what was put into them (docs/core-api.md, "Bug reports"). Every line
+/// the service and the engines log goes through it; tools/repocheck
+/// refuses `format!` passed to a log.
+#[cfg(feature = "std")]
+#[macro_export]
+macro_rules! said {
+    ($s:literal $($a:tt)*) => {{
+        $crate::bug::remember($s);
+        $crate::__en_format!($s $($a)*)
+    }};
+}
+
 /// The text of en! without values, refused at build time when it holds a
 /// place for one.
 #[doc(hidden)]

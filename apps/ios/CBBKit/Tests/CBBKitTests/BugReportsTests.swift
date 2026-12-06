@@ -17,7 +17,6 @@ final class BugReportsTests: XCTestCase {
         })
         var i = BugReports.Input(kind: "panic", name: "app/panic", message: "Something in CBB broke.",
                                  details: "panic: boom at LiveGroup.swift:1 for Pixel")
-        i.log = ["dialed 192.168.0.2:8764 for Pixel"]
         i.names = ["Pixel"]
         // The builds carry the robot's key: the person is asked, and the
         // report they allow is posted once.

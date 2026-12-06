@@ -1198,13 +1198,35 @@ fails. The secret lies only on the maintainer's Mac, at
 `~/.config/cbb-release/bug/robot.secret` (mode `0600`), with a copy in the encrypted backup of
 the release keys; never on `cbb.tools`. Without it no report opens, ever.
 
-On `cbb.tools`, nginx serves `bug.cbb.tools` (`packaging/linux/nginx-bug.conf`, with its own
-Let's Encrypt certificate) and passes the posts to `cbb-bug` (`packaging/linux/cbb-bug.service`,
-from the Linux release archive), which keeps the sealed reports in `/var/lib/cbb-bug` by day for
-30 days. To read them, copy the folder to the Mac and open it there:
+On `cbb.tools`, nginx serves `bug.cbb.tools` (`packaging/linux/nginx-bug.conf`, installed as
+`/etc/nginx/conf.d/bug.cbb.tools.conf`) and passes the posts to `cbb-bug`
+(`packaging/linux/cbb-bug.service`, from the Linux release archive), which keeps the sealed
+reports by day for 30 days. `bug.cbb.tools` has the server's IPv4 address and an IPv6 address of
+its own (`…:2cbb`, like `mail.cbb.tools`' `…:1cbb`, which the server never sends from). Its DNS
+records stay unproxied (DNS only): nginx limits each client address, which a proxy would hide.
+nginx's ACME module gets the certificate from the `letsencrypt` issuer that `cbb.tools.conf`
+declares, as for `dl.cbb.tools`, so no certbot runs.
+
+To set the receiver up, from a release whose Linux archive carries `cbb-bug`:
 
 ```sh
-scp -r cbb.tools:/var/lib/cbb-bug ~/cbb-bugs
+sudo install -m 755 -o root -g root cbb-bug /usr/local/bin/cbb-bug
+sudo install -m 644 -o root -g root cbb-bug.service /etc/systemd/system/cbb-bug.service
+sudo systemctl daemon-reload && sudo systemctl enable --now cbb-bug
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8791/        # 405
+sudo install -m 644 -o root -g root nginx-bug.conf /etc/nginx/conf.d/bug.cbb.tools.conf
+sudo nginx -t && sudo systemctl reload nginx
+curl -s -o /dev/null -w '%{http_code}\n' https://bug.cbb.tools/          # 403, from anywhere
+curl -s -o /dev/null -w '%{http_code}\n' -X POST -d x https://bug.cbb.tools/   # 400
+```
+
+A later release replaces the binary with the same `install` line and `sudo systemctl restart
+cbb-bug`. The reports lie in `/var/lib/private/cbb-bug` (`DynamicUser`, readable by root only).
+To read them, copy the folder to the Mac and open it there:
+
+```sh
+ssh cbb.tools 'sudo tar -C /var/lib/private -czf - cbb-bug' > ~/cbb-bugs.tgz
+mkdir -p ~/cbb-bugs && tar -xzf ~/cbb-bugs.tgz -C ~/cbb-bugs
 cbb-bug read ~/.config/cbb-release/bug/robot.secret ~/cbb-bugs
 ```
 

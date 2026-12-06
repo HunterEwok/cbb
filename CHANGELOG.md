@@ -92,6 +92,18 @@ All notable changes to cbb are documented in this file. The format follows
   MASVS self-check.
 
 ### Changed
+- A bug report's log lines are the templates of the lines logged last, without the values put
+  into them (`cannot reach <...>: <...>`): every line of the service and the engines is made
+  with `cbb_core::said!`, which keeps only its literal for the report, and `tools/repocheck`
+  refuses a `format!` handed to a log. The apps no longer send their own lines
+  (`EngineBugReport.log` is reserved); the engine adds its own.
+- The privacy page opens with what the project's servers can see, and the bug report receiver's
+  row lists what a report holds and that opened reports may go to an AI service that does not
+  train on them, for a summary.
+- The bug report receiver's nginx server block (`packaging/linux/nginx-bug.conf`) takes its
+  certificate from nginx's ACME module, as `cbb.tools`' other sites do, and answers the ACME
+  challenge on port 80; the maintainers' guide gives the steps to set the receiver up from a
+  release and where its reports lie.
 - A device that the group removed leaves the group by itself: it deletes the group's keys and
   files and is ready to join again (a computer's service, and the iPhone, Android, Aurora and
   HarmonyOS apps, which say so on their start screen).

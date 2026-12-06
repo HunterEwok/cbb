@@ -162,7 +162,7 @@ impl Live {
                             t.conns.insert(*conn, c);
                         }
                         Err(e) => {
-                            self.logf(&format!("cbb: a pairing through the hub: {}", e.for_log()));
+                            self.logf(&cbb_core::said!("cbb: a pairing through the hub: {}", e.for_log()));
                             return true;
                         }
                     }
@@ -232,7 +232,7 @@ impl Live {
                         let _ = p.sock.shutdown(Shutdown::Both);
                     }
                 }
-                Err(e) => l.logf(&format!("cbb: a pairing through the hub: {}", e.for_log())),
+                Err(e) => l.logf(&cbb_core::said!("cbb: a pairing through the hub: {}", e.for_log())),
             }
         });
         Ok(near)

@@ -569,7 +569,7 @@ fn dial_loop_as<P: Peers>(node: Arc<P>, addrs: Addrs, peer: Option<DeviceId>, la
         if known.is_some_and(|p| !node.may_dial(p)) {
             if last_failure != NOT_A_DEVICE {
                 let who = known.map(ToString::to_string).unwrap_or_default();
-                node.logf(&format!("cbb: stops dialing {who}: it is no device of the group"));
+                node.logf(&cbb_core::said!("cbb: stops dialing {who}: it is no device of the group"));
                 last_failure = NOT_A_DEVICE.to_string();
             }
             node.nap(NOT_A_DEVICE_WAIT);
@@ -600,7 +600,7 @@ fn dial_loop_as<P: Peers>(node: Arc<P>, addrs: Addrs, peer: Option<DeviceId>, la
         if why != last_failure {
             if !why.is_empty() && !node.is_closed() {
                 let who = peer.as_ref().map_or_else(|| "the member".to_string(), ToString::to_string);
-                node.logf(&format!("cbb: cannot reach {who}: {why}"));
+                node.logf(&cbb_core::said!("cbb: cannot reach {who}: {why}"));
             }
             last_failure = why;
         }
@@ -670,7 +670,7 @@ pub fn listen_until<P: Peers>(
     let ln = match bound {
         Ok(ln) => ln,
         Err(e) => {
-            log(&format!(
+            log(&cbb_core::said!(
                 "cbb: cannot listen on port {port}: {e}; phones reach this device only through a computer \
                  until the port is free (-port to change it)"
             ));
@@ -692,7 +692,7 @@ pub fn listen_until<P: Peers>(
             if let Ok(local) = sock.local_addr()
                 && !node.takes_on(local, addr)
             {
-                log(&format!(
+                log(&cbb_core::said!(
                     "cbb: a connection from {} to {local}, on a network this device has not met its group on; closed",
                     addr.ip()
                 ));
@@ -716,7 +716,7 @@ pub fn listen_until<P: Peers>(
                 let res = node.accept_checked(sock, addr, &mut release, admit.as_ref());
                 release();
                 if let Err(e) = res {
-                    log(&format!("cbb: connection from {addr}: {}", e.for_log()));
+                    log(&cbb_core::said!("cbb: connection from {addr}: {}", e.for_log()));
                 }
             });
         }
@@ -847,7 +847,7 @@ pub fn start<P: Peers>(
     }
     std::thread::spawn(move || {
         if let Err(e) = browse(node, &tag, port, false, &*log) {
-            log(&format!("cbb: finding the members failed: {e}; give them with -peer"));
+            log(&cbb_core::said!("cbb: finding the members failed: {e}; give them with -peer"));
         }
     });
 }
@@ -858,7 +858,7 @@ pub fn start<P: Peers>(
 pub fn start_as_phone<P: Peers>(node: Arc<P>, tag: String, log: Arc<dyn Fn(&str) + Send + Sync>) {
     std::thread::spawn(move || {
         if let Err(e) = browse(node, &tag, None, true, &*log) {
-            log(&format!("cbb: finding the members failed: {e}"));
+            log(&cbb_core::said!("cbb: finding the members failed: {e}"));
         }
     });
 }
@@ -1061,7 +1061,7 @@ fn browse<P: Peers>(
             return Ok(());
         }
         if !said {
-            log(&format!(
+            log(&cbb_core::said!(
                 "cbb: the mDNS cache holds more than {MAX_CACHED} records, or mDNS is too busy to answer, which \
                  another device on the network causes; it starts again empty, and pauses while that lasts (said once)"
             ));
@@ -1079,7 +1079,7 @@ fn browse<P: Peers>(
             match mdns_sd::ServiceDaemon::new() {
                 Ok(d) => break d,
                 Err(e) => {
-                    log(&format!("cbb: cannot start mDNS again: {e}; trying again in 10 s"));
+                    log(&cbb_core::said!("cbb: cannot start mDNS again: {e}; trying again in 10 s"));
                     node.nap(Duration::from_secs(10));
                 }
             }
@@ -1144,9 +1144,10 @@ fn browse_with<P: Peers>(
             while let Ok(ev) = events.recv() {
                 trace(&format!("daemon: {ev:?}"));
                 if let mdns_sd::DaemonEvent::NameChange(c) = ev {
-                    n.logf(&format!(
+                    n.logf(&cbb_core::said!(
                         "cbb: mDNS renamed {} to {}: another device answers for the name",
-                        c.original, c.new_name
+                        c.original,
+                        c.new_name
                     ));
                 }
             }
@@ -1223,7 +1224,7 @@ fn browse_with<P: Peers>(
         registered = Some(info.get_fullname().to_string());
         // Each change of what is published, so that a member nobody finds
         // can be told from its log.
-        log(&format!(
+        log(&cbb_core::said!(
             "cbb: publishing this device by mDNS at {}{}",
             match at {
                 Some(a) => a.iter().map(ToString::to_string).collect::<Vec<_>>().join(", "),
@@ -1294,13 +1295,15 @@ fn browse_with<P: Peers>(
                 (window, wid, at) = (node.window_open(), node.window_id(), now);
                 published = Instant::now();
                 if let Err(e) = publish(window, &at) {
-                    log(&format!("cbb: announcing this device failed: {e}"));
+                    log(&cbb_core::said!("cbb: announcing this device failed: {e}"));
                 }
             }
         }
         let Ok(ev) = ev else {
             if events.is_disconnected() {
-                log("cbb: looking for the members by mDNS ended: the mDNS daemon stopped sending what it finds");
+                log(&cbb_core::said!(
+                    "cbb: looking for the members by mDNS ended: the mDNS daemon stopped sending what it finds"
+                ));
                 break;
             }
             continue;
@@ -1316,7 +1319,7 @@ fn browse_with<P: Peers>(
                 // again rather than taken for another group's.
                 if info.get_properties().is_empty() {
                     if id != me && untold.add(&info.fullname, Instant::now()) {
-                        log(&format!("cbb: found {id} by mDNS without its TXT record; asking for it again"));
+                        log(&cbb_core::said!("cbb: found {id} by mDNS without its TXT record; asking for it again"));
                     }
                     continue;
                 }
@@ -1344,7 +1347,7 @@ fn browse_with<P: Peers>(
                 let later = dials_later(as_phone, port.is_some(), r, &id, &me);
                 let addrs = order(dial_addrs(&info).into_iter());
                 if addrs.is_empty() {
-                    log(&format!(
+                    log(&cbb_core::said!(
                         "cbb: found {id} by mDNS with no address of a home network ({}); not dialed",
                         info.get_addresses().iter().map(|a| a.to_ip_addr().to_string()).collect::<Vec<_>>().join(", ")
                     ));
@@ -1392,7 +1395,7 @@ fn browse_with<P: Peers>(
                     }
                     None => {
                         node.found(&id, true);
-                        log(&format!("cbb: found {id} at {}", addrs[0]));
+                        log(&cbb_core::said!("cbb: found {id} at {}", addrs[0]));
                         let cur: Addrs = Arc::new(Mutex::new(Some(addrs)));
                         found.insert(id.clone(), cur.clone());
                         let node = node.clone();

@@ -94,13 +94,13 @@ impl Away {
         st.save(&self.dir)?;
         let keys = (st.public_key(), st.psk.clone());
         if cur.is_none() {
-            (self.log)("cbb: sync away from home is on");
+            (self.log)(&cbb_core::said!("cbb: sync away from home is on"));
         }
         *cur = Some(st);
         drop(cur);
         // It serves again with the new settings once the loop sees them.
         *self.error.lock().unwrap() = None;
-        (self.log)("cbb: this device is one of the group's hubs for sync away from home");
+        (self.log)(&cbb_core::said!("cbb: this device is one of the group's hubs for sync away from home"));
         Ok(keys)
     }
 
@@ -118,7 +118,7 @@ impl Away {
         let (changed, switched) = match next.rotate(period, crate::uptime::wall_ms(), ahead) {
             Ok(r) => r,
             Err(e) => {
-                (self.log)(&format!("cbb: {}", e.for_log()));
+                (self.log)(&cbb_core::said!("cbb: {}", e.for_log()));
                 return (false, false);
             }
         };
@@ -126,11 +126,13 @@ impl Away {
             return (false, false);
         }
         if let Err(e) = next.save(&self.dir) {
-            (self.log)(&format!("cbb: saving the tunnel state: {}", e.for_log()));
+            (self.log)(&cbb_core::said!("cbb: saving the tunnel state: {}", e.for_log()));
             return (false, false);
         }
         if switched {
-            (self.log)("cbb: the hub serves with its key and settings for the new period from now on");
+            (self.log)(&cbb_core::said!(
+                "cbb: the hub serves with its key and settings for the new period from now on"
+            ));
         }
         *st = next;
         (true, switched)

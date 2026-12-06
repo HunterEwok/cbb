@@ -16,7 +16,6 @@
 //! app posts nothing itself: a report to send waits in the state's queue,
 //! which the app takes (`outbox`), posts and answers (`sent`).
 
-use std::collections::VecDeque;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -31,25 +30,6 @@ use crate::error::{Context, Error, Result};
 const PANIC_FILE: &str = "panic.json";
 /// The core's bug report state.
 const STATE_FILE: &str = "bug.json";
-/// The log lines kept for a report.
-const LINES: usize = cbb_core::bug::MAX_LINES;
-
-static RECENT: Mutex<VecDeque<String>> = Mutex::new(VecDeque::new());
-
-/// Keeps a line of the service's log for a report.
-pub fn remember(line: &str) {
-    if let Ok(mut r) = RECENT.try_lock() {
-        if r.len() >= LINES {
-            r.pop_front();
-        }
-        let mut end = cbb_core::bug::MAX_LINE.min(line.len());
-        while !line.is_char_boundary(end) {
-            end -= 1;
-        }
-        r.push_back(line[..end].to_string());
-    }
-}
-
 /// What broke and where, as the ffi's guard says it.
 fn describe(info: &std::panic::PanicHookInfo<'_>) -> String {
     let p = info.payload();
@@ -71,7 +51,7 @@ pub fn install(dir: &Path) {
     let earlier = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         let details = describe(info);
-        let log: Vec<String> = RECENT.try_lock().map(|r| r.iter().cloned().collect()).unwrap_or_default();
+        let log = cbb_core::bug::recent();
         let body = json!({ "details": details, "log": log, "at_ms": crate::uptime::wall_ms() });
         write_panic(&dir, &body);
         earlier(info);
@@ -252,13 +232,15 @@ impl Bugs {
                     self.send_offer(&o);
                 }
                 Some("skip") => {
-                    log("cbb: the service broke and started again; this break was reported for this version before");
+                    log(&cbb_core::said!(
+                        "cbb: the service broke and started again; this break was reported for this version before"
+                    ));
                     let _ = std::fs::remove_file(self.dir.join(PANIC_FILE));
                 }
-                _ => log("cbb: the service broke and started again; the app asks to send a report"),
+                _ => log(&cbb_core::said!("cbb: the service broke and started again; the app asks to send a report")),
             },
             Ok(None) => {}
-            Err(e) => log(&format!("cbb: no bug report: {}", e.for_log())),
+            Err(e) => log(&cbb_core::said!("cbb: no bug report: {}", e.for_log())),
         }
         if !self.posts {
             return;
@@ -405,8 +387,8 @@ mod tests {
     use super::*;
 
     /// The tests that keep log lines or set the panic hook run one at a
-    /// time: RECENT and the hook are the process's, and cargo test runs the
-    /// tests of a binary on threads side by side.
+    /// time: the recent lines and the hook are the process's, and cargo
+    /// test runs the tests of a binary on threads side by side.
     static SERIAL: Mutex<()> = Mutex::new(());
 
     fn serial() -> std::sync::MutexGuard<'static, ()> {
@@ -484,8 +466,6 @@ mod tests {
         std::fs::write(dir.join(PANIC_FILE), r#"{"details":"panic: again"}"#).unwrap();
         b.cancel();
         assert!(!b.waiting());
-        remember("a line");
-        assert!(RECENT.lock().unwrap().iter().any(|l| l == "a line"));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -496,30 +476,29 @@ mod tests {
         dir
     }
 
+    /// The service's lines reach a report as their templates, cut at a
+    /// character, the last of them only.
     #[test]
     fn remember_keeps_the_last_lines_cut_at_a_character() {
         let _serial = serial();
-        let long = "\u{e9}".repeat(cbb_core::bug::MAX_LINE);
-        remember(&long);
-        {
-            let r = RECENT.lock().unwrap();
-            let kept = r.iter().find(|l| l.starts_with('\u{e9}')).unwrap();
-            assert!(kept.len() <= cbb_core::bug::MAX_LINE && kept.chars().all(|c| c == '\u{e9}'));
+        let line = cbb_core::said!("\u{e9}{}", "\u{e9}".repeat(cbb_core::bug::MAX_LINE));
+        assert!(line.len() > cbb_core::bug::MAX_LINE);
+        let r = cbb_core::bug::recent();
+        let kept = r.iter().rfind(|l| l.starts_with('\u{e9}')).unwrap();
+        assert_eq!(kept, "\u{e9}<...>");
+        for i in 0..cbb_core::bug::MAX_LINES + 3 {
+            let _ = cbb_core::said!("line {i}");
         }
-        for i in 0..LINES + 3 {
-            remember(&format!("line {i}"));
-        }
-        let r = RECENT.lock().unwrap();
-        assert!(r.len() <= LINES);
-        assert!(r.iter().any(|l| l == &format!("line {}", LINES + 2)));
-        assert!(!r.iter().any(|l| l == "line 0"));
+        let r = cbb_core::bug::recent();
+        assert!(r.len() <= cbb_core::bug::MAX_LINES);
+        assert!(r.iter().all(|l| l == "line <...>" || !l.starts_with("line ")), "{r:?}");
     }
 
     #[test]
     fn the_hook_writes_what_broke_and_where() {
         let _serial = serial();
         let dir = fresh("hook");
-        remember("before the panic");
+        let _ = cbb_core::said!("before the panic {}", "a value");
         install(&dir);
         let r = std::thread::Builder::new()
             .name("breaker".into())
@@ -532,7 +511,8 @@ mod tests {
         let details = v["details"].as_str().unwrap();
         assert!(details.starts_with("panic: the test breaks at "), "{details}");
         assert!(details.ends_with(" in thread breaker"), "{details}");
-        assert!(v["log"].as_array().unwrap().iter().any(|l| l == "before the panic"), "{v}");
+        assert!(v["log"].as_array().unwrap().iter().any(|l| l == "before the panic <...>"), "{v}");
+        assert!(!v.to_string().contains("a value"), "{v}");
         let b = Bugs::new(&dir);
         assert!(b.waiting());
         assert_eq!(b.pending().unwrap()["details"], details);
@@ -629,17 +609,17 @@ mod tests {
     }
 
     /// The recent lines stay within their bounds however many come: a
-    /// service up for months keeps at most LINES lines of MAX_LINE bytes.
+    /// service up for months keeps at most MAX_LINES lines of MAX_LINE bytes,
+    /// none with a value.
     #[test]
     fn the_recent_lines_stay_bounded() {
         let _serial = serial();
         let long = "\u{2}\u{436}\"".repeat(cbb_core::bug::MAX_LINE);
-        for i in 0..LINES * 4 {
-            remember(&format!("{i} {long}"));
+        for i in 0..cbb_core::bug::MAX_LINES * 4 {
+            let _ = cbb_core::said!("{i} {long}");
         }
-        let r = RECENT.lock().unwrap();
-        assert!(r.len() <= LINES, "{} lines", r.len());
-        assert!(r.iter().all(|l| l.len() <= cbb_core::bug::MAX_LINE));
-        assert!(r.iter().map(String::len).sum::<usize>() <= LINES * cbb_core::bug::MAX_LINE);
+        let r = cbb_core::bug::recent();
+        assert!(r.len() <= cbb_core::bug::MAX_LINES, "{} lines", r.len());
+        assert!(r.iter().all(|l| l.len() <= cbb_core::bug::MAX_LINE && !l.contains('\u{436}')));
     }
 }

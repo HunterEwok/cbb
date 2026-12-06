@@ -182,8 +182,6 @@ public:
     void resetPinNeeded() { m_pinNeeded.store(false); }
     bool pinNeeded() const { return m_pinNeeded.load(); }
 
-    // The engine's recent log lines, oldest first, for a bug report.
-    QStringList recentLog() const;
 
 signals:
     // Each event of the engine, on the GUI thread, encoded.
