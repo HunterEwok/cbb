@@ -156,7 +156,7 @@ impl Away {
         if let Some(c) = &offer.confirm
             && !self.confirmed_by(hub, c)?
         {
-            (self.log)(&format!(
+            (self.log)(&cbb_core::said!(
                 "cbb: the offer of hub {} confirms no key this device sent it",
                 cbb_core::bytes::hex(&hub.0[..4])
             ));

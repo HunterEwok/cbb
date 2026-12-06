@@ -92,11 +92,11 @@ impl Service {
             );
         }
         if let Err(e) = crate::sync::load(&cfg.state_dir, &live.board) {
-            log(&format!("cbb: sync on or off: {}; sync is on", e.for_log()));
+            log(&cbb_core::said!("cbb: sync on or off: {}; sync is on", e.for_log()));
         }
         log(&crate::sync::line(&live.board));
         if let Err(e) = crate::mute::load(&cfg.state_dir, &live.board) {
-            log(&format!("cbb: the mute: {}; not muted", e.for_log()));
+            log(&cbb_core::said!("cbb: the mute: {}; not muted", e.for_log()));
         }
         {
             let svc = self.clone();
@@ -127,14 +127,14 @@ impl Service {
         live.mesh.set_away_limit(u64::try_from(self.limits.lock().unwrap().away).unwrap_or(0));
         *self.live.write().unwrap() = Some(live.clone());
         let tag = live.tag();
-        log(&format!(
+        log(&cbb_core::said!(
             "cbb: device {} in group {tag} on the records of 0.6, version {VERSION}",
             id_text(&live.mesh.device())
         ));
         let port = cfg.port.and_then(|p| discovery::listen(live.clone(), p, log.clone()));
         *self.port.lock().unwrap() = port;
         if let Some(p) = port {
-            log(&format!("cbb: listening on port {p}"));
+            log(&cbb_core::said!("cbb: listening on port {p}"));
         }
         discovery::start(live.clone(), tag, cfg.peers.clone(), cfg.mdns, port, log.clone());
         // The address this device joined at, given by hand (an SSH forward,
@@ -172,14 +172,14 @@ impl Service {
                 }
                 let now = uptime::wall_ms().max(0) as u64;
                 match l.mesh.write(|set, k| writers::store_from_hello(set, k, peer, store, now)) {
-                    Ok(Some(d)) => log(&format!(
+                    Ok(Some(d)) => log(&cbb_core::said!(
                         "cbb: {} ({}) keeps its keys {}, as its hello says",
                         d.name,
                         id_text(&d.id),
                         crate::roster::store_name(store)
                     )),
                     Ok(None) => {}
-                    Err(e) => log(&format!("cbb: {}", e.for_log())),
+                    Err(e) => log(&cbb_core::said!("cbb: {}", e.for_log())),
                 }
             }));
         }
@@ -213,7 +213,7 @@ impl Service {
                                     l.renew_own(own);
                                 }
                             }
-                            Err(e) => log(&format!("cbb: {}", e.for_log())),
+                            Err(e) => log(&cbb_core::said!("cbb: {}", e.for_log())),
                         }
                     }
                     live::OwnNews::Removed => {
@@ -222,12 +222,12 @@ impl Service {
                         }
                         match crate::leave::leave_group(&dir) {
                             Ok(()) => {
-                                log("cbb: this device was removed from the group: it left it, its keys and the group's files are deleted; it restarts in no group, ready to join again");
+                                log(&cbb_core::said!("cbb: this device was removed from the group: it left it, its keys and the group's files are deleted; it restarts in no group, ready to join again"));
                                 std::thread::sleep(RESTART_AFTER);
                                 LEFT.store(true, Ordering::SeqCst);
                                 STOP.store(true, Ordering::SeqCst);
                             }
-                            Err(e) => log(&format!("cbb: {}", e.for_log())),
+                            Err(e) => log(&cbb_core::said!("cbb: {}", e.for_log())),
                         }
                     }
                 });
@@ -239,7 +239,7 @@ impl Service {
                 while !l.is_closed() && !STOP.load(Ordering::SeqCst) {
                     wait_unless_stopping(rotate_every());
                     if let Err(e) = l.mesh.rotate() {
-                        log(&format!("cbb: {}", e.for_log()));
+                        log(&cbb_core::said!("cbb: {}", e.for_log()));
                     }
                 }
             });
@@ -331,10 +331,10 @@ impl Service {
                 match &fetched {
                     Ok(()) => {
                         failed.clear();
-                        (svc.log)(&format!("cbb: fetched a copy of {}", copies::size_text(size as i64)));
+                        (svc.log)(&cbb_core::said!("cbb: fetched a copy of {}", copies::size_text(size as i64)));
                     }
                     Err(e) => {
-                        (svc.log)(&format!("cbb: fetching a copy's images or files: {}", e.for_log()));
+                        (svc.log)(&cbb_core::said!("cbb: fetching a copy's images or files: {}", e.for_log()));
                         *failed = e.message().to_string();
                     }
                 }
@@ -585,7 +585,9 @@ impl Service {
                 if let Some(n) = live.networks()
                     && n.learn_all()
                 {
-                    (self.log)("cbb: the networks this device is on now are known; it publishes itself on them");
+                    (self.log)(&cbb_core::said!(
+                        "cbb: the networks this device is on now are known; it publishes itself on them"
+                    ));
                 }
                 let status = self.live_status(live);
                 Ok(control::reply(Header { status: Some(status), done: true, ..Default::default() }, Vec::new()))
@@ -631,7 +633,7 @@ impl Service {
             "resolve" => {
                 let now = uptime::wall_ms().max(0) as u64;
                 live.mesh.write(|set, k| writers::resolve(set, k, now)).map(|(who, _)| {
-                    (self.log)(&format!("cbb: voided both histories of {}", who.join(", ")));
+                    (self.log)(&cbb_core::said!("cbb: voided both histories of {}", who.join(", ")));
                     control::reply(Header { name: who.join(", "), done: true, ..Default::default() }, Vec::new())
                 })
             }
@@ -795,7 +797,7 @@ impl Service {
         // The default, hardware, is written as no level at all (format 4.4).
         let kept = if level == LEVEL_HARDWARE { 0 } else { level };
         live.mesh.write(|set, k| writers::set_settings(set, k, |s| s.key_level = kept, now))?;
-        (self.log)(&format!("cbb: the group's key level is {value} now"));
+        (self.log)(&cbb_core::said!("cbb: the group's key level is {value} now"));
         let st = live.mesh.state();
         let me = live.mesh.device();
         let below = self
@@ -881,7 +883,7 @@ impl Service {
         )?;
         let now = uptime::wall_ms().max(0) as u64;
         let (d, _) = live.mesh.write(|set, k| writers::make_admin(set, k, &h.device, &point, now))?;
-        (self.log)(&format!("cbb: made {} ({}) an admin of the group", d.name, id_text(&d.id)));
+        (self.log)(&cbb_core::said!("cbb: made {} ({}) an admin of the group", d.name, id_text(&d.id)));
         Ok(control::reply(Header { name: d.name, done: true, ..Default::default() }, Vec::new()))
     }
 
@@ -898,13 +900,13 @@ impl Service {
             .is_some_and(|k| st.roots.last() == Some(&cbb_core::records::Key::es256(k.public()).hash()));
         if !root {
             let why = cbb_core::en!("only the group's root makes admins");
-            (self.log)(&format!("cbb: the device that joined is no admin: {why}"));
+            (self.log)(&cbb_core::said!("cbb: the device that joined is no admin: {why}"));
             return why.to_string();
         }
         match self.live_make_admin(live, &Header { device: id.to_string(), ..Default::default() }) {
             Ok(_) => String::new(),
             Err(e) => {
-                (self.log)(&format!("cbb: the device that joined is no admin: {}", e.for_log()));
+                (self.log)(&cbb_core::said!("cbb: the device that joined is no admin: {}", e.for_log()));
                 e.to_string()
             }
         }
@@ -918,7 +920,7 @@ impl Service {
         // The key is never an admin's again: the device offers a new one,
         // and until then nothing makes it an admin.
         crate::offered::forget(&self.state_dir, &id_text(&d.id))?;
-        (self.log)(&format!("cbb: took the admin rights of {} ({}) back", d.name, id_text(&d.id)));
+        (self.log)(&cbb_core::said!("cbb: took the admin rights of {} ({}) back", d.name, id_text(&d.id)));
         Ok(control::reply(Header { name: d.name, done: true, ..Default::default() }, Vec::new()))
     }
 
@@ -986,7 +988,7 @@ impl Service {
         } else {
             format!("these left the group: {}", h.leave.join(", "))
         };
-        (self.log)(&format!(
+        (self.log)(&cbb_core::said!(
             "cbb: this device is the group's root now, by the group's recovery key; {left}; it restarts to sign with its new root key"
         ));
         std::thread::spawn(|| {
@@ -1005,7 +1007,7 @@ impl Service {
         let now = uptime::wall_ms().max(0) as u64;
         live.mesh.write(|set, k| writers::set_ttl(set, k, ttl_ms, secret_ttl_ms, now))?;
         let st = live.mesh.state();
-        (self.log)(&format!(
+        (self.log)(&cbb_core::said!(
             "cbb: a copy now lives {} in the group, a secret {}",
             crate::cli::go_duration(st.ttl_ms.unwrap_or(DEFAULT_COPY_TTL_MS) as i64),
             crate::cli::go_duration(st.secret_ttl_ms.unwrap_or(DEFAULT_SECRET_TTL_MS) as i64)
@@ -1037,7 +1039,7 @@ impl Service {
             answer.reached = removed.iter().filter(|d| reached.contains(&d.id)).map(|d| d.name.clone()).collect();
             let missed: Vec<&str> =
                 removed.iter().filter(|d| !reached.contains(&d.id)).map(|d| d.name.as_str()).collect();
-            (self.log)(&format!(
+            (self.log)(&cbb_core::said!(
                 "cbb: this device, the group's root, removed every other device to leave: {}; {}",
                 if answer.reached.is_empty() {
                     "none was connected to take its removal".to_string()
@@ -1057,7 +1059,7 @@ impl Service {
             Ok(()) => (self.log)(
                 "cbb: this device left its group: its keys and the group's files are deleted; it restarts in no group",
             ),
-            Err(e) => (self.log)(&format!("cbb: {}", e.for_log())),
+            Err(e) => (self.log)(&cbb_core::said!("cbb: {}", e.for_log())),
         }
         std::thread::spawn(|| {
             std::thread::sleep(RESTART_AFTER);
@@ -1165,7 +1167,7 @@ impl Service {
         control::write(out, &control::partial(opened))?;
         loop {
             if hung.load(Ordering::SeqCst) {
-                (self.log)("cbb: the pairing window closed: its cbb pair ended");
+                (self.log)(&cbb_core::said!("cbb: the pairing window closed: its cbb pair ended"));
                 return Ok(());
             }
             let left = end.saturating_sub(crate::uptime::now());
@@ -1194,10 +1196,13 @@ impl Service {
                     // found another window's key here) tried nothing: it is
                     // logged, and the window is not told of a try.
                     Err(e) if open.next_attempt == attempts => {
-                        (self.log)(&format!("cbb: a connection to the pairing window tried nothing: {}", e.for_log()));
+                        (self.log)(&cbb_core::said!(
+                            "cbb: a connection to the pairing window tried nothing: {}",
+                            e.for_log()
+                        ));
                     }
                     Ok(info) => {
-                        (self.log)(&format!("cbb: {} joined the group", info.name));
+                        (self.log)(&cbb_core::said!("cbb: {} joined the group", info.name));
                         let mut done = Header { name: info.name, done: true, ..Default::default() };
                         if let (true, Some(id)) = (admins, joined) {
                             done.detail = self.admin_at_join(live, &id_text(&id));
@@ -1205,7 +1210,7 @@ impl Service {
                         return control::write(out, &control::reply(done, Vec::new()));
                     }
                     Err(e) => {
-                        (self.log)(&format!("cbb: a device did not pair: {}", e.for_log()));
+                        (self.log)(&cbb_core::said!("cbb: a device did not pair: {}", e.for_log()));
                         if let Err(closed) = open.may_use(cbb_core::join::invitation::Network::Home, now()) {
                             let why = match closed {
                                 cbb_core::join::PairError::TooMany => {
@@ -1268,7 +1273,7 @@ impl Service {
         };
         let mut o = live.open_invitation(named, role, expires)?;
         if let Some(hub) = o.through {
-            (self.log)(&format!("cbb: the invitation goes through the hub {}", id_text(&hub)));
+            (self.log)(&cbb_core::said!("cbb: the invitation goes through the hub {}", id_text(&hub)));
         }
         // However it ends, the guest goes, unless a device was admitted.
         let mut admitted = None;
@@ -1309,7 +1314,7 @@ impl Service {
                 hung.store(true, Ordering::SeqCst);
             });
         }
-        (self.log)(&format!("cbb: an invitation is open for {} minutes", lifetime.as_secs() / 60));
+        (self.log)(&cbb_core::said!("cbb: an invitation is open for {} minutes", lifetime.as_secs() / 60));
         let text = Header { invite: open.invitation.text(), expires: lifetime.as_secs() as i64, ..Default::default() };
         control::write(out, &control::partial(text))?;
         let end = Instant::now() + lifetime;
@@ -1361,12 +1366,12 @@ impl Service {
             match crate::admitting::admit(&live.mesh, p, way, &mut confirm) {
                 Ok(info) => {
                     *admitted = device;
-                    (self.log)(&format!("cbb: {} joined the group with an invitation", info.name));
+                    (self.log)(&cbb_core::said!("cbb: {} joined the group with an invitation", info.name));
                     let done = Header { name: info.name, done: true, ..Default::default() };
                     return control::write(out, &control::reply(done, Vec::new()));
                 }
                 Err(e) => {
-                    (self.log)(&format!("cbb: a device did not join with the invitation: {}", e.for_log()));
+                    (self.log)(&cbb_core::said!("cbb: a device did not join with the invitation: {}", e.for_log()));
                     if let Err(closed) = open.may_use(Network::Guest, now()) {
                         let why = match closed {
                             cbb_core::join::PairError::TooMany => {
@@ -1425,7 +1430,7 @@ impl Service {
             };
             control::write(out, &control::partial(shown))?;
             crate::live::invite::join(&self.state_dir, &me, &h.invite, self.log.clone())?;
-            (self.log)(&format!("cbb: joined a group of 0.6 with an invitation as {name}"));
+            (self.log)(&cbb_core::said!("cbb: joined a group of 0.6 with an invitation as {name}"));
             return control::write(out, &control::reply(Header { done: true, ..Default::default() }, Vec::new()));
         }
         let at = if h.address.is_empty() { None } else { Some(crate::resolve(&h.address)?) };
@@ -1436,7 +1441,7 @@ impl Service {
                 Ok(_) => {
                     // The new member dials first the address it joined at.
                     *self.joined_at.lock().unwrap() = Some((a, fp.map(|f| f.id())));
-                    (self.log)(&format!("cbb: joined a group of 0.6 as {name}"));
+                    (self.log)(&cbb_core::said!("cbb: joined a group of 0.6 as {name}"));
                     return control::write(
                         out,
                         &control::reply(Header { done: true, ..Default::default() }, Vec::new()),
@@ -1619,7 +1624,7 @@ fn keep_joined(
             }
             let start = Instant::now();
             if let Err(e) = l.mesh.dial(addr, first) {
-                log(&format!("cbb: connection at {addr}, where this device joined: {}", e.for_log()));
+                log(&cbb_core::said!("cbb: connection at {addr}, where this device joined: {}", e.for_log()));
             }
             drop(l);
             if start.elapsed() > MAX {

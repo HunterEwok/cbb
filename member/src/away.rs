@@ -72,22 +72,24 @@ impl Away {
                 match st.save(&dir) {
                     Ok(()) => Some(st),
                     Err(e) => {
-                        log(&format!("cbb: sync away from home is off: {}", e.for_log()));
+                        log(&cbb_core::said!("cbb: sync away from home is off: {}", e.for_log()));
                         None
                     }
                 }
             }
             Ok(Some(_)) => {
                 match State::remove(&dir) {
-                    Ok(()) => log("cbb: sync away from home is off, since this device is in another group now"),
-                    Err(e) => log(&format!("cbb: sync away from home is off: {}", e.for_log())),
+                    Ok(()) => log(&cbb_core::said!(
+                        "cbb: sync away from home is off, since this device is in another group now"
+                    )),
+                    Err(e) => log(&cbb_core::said!("cbb: sync away from home is off: {}", e.for_log())),
                 }
                 None
             }
             Ok(None) => None,
             Err(e) => {
                 // Fails closed: off, and cbb global says why.
-                log(&format!("cbb: sync away from home is off: {}", e.for_log()));
+                log(&cbb_core::said!("cbb: sync away from home is off: {}", e.for_log()));
                 error = Some((e.message().to_string(), e.details()));
                 None
             }
@@ -134,7 +136,7 @@ impl Away {
             let mut next = State::new(&self.group)?;
             next.save(&self.dir)?;
             *st = Some(next);
-            (self.log)("cbb: sync away from home is on");
+            (self.log)(&cbb_core::said!("cbb: sync away from home is on"));
         }
         *self.error.lock().unwrap() = None;
         let st = st.as_ref().unwrap();
@@ -146,7 +148,7 @@ impl Away {
         let mut st = self.st.lock().unwrap();
         State::remove(&self.dir)?;
         if st.take().is_some() {
-            (self.log)("cbb: sync away from home is off");
+            (self.log)(&cbb_core::said!("cbb: sync away from home is off"));
         }
         *self.error.lock().unwrap() = None;
         Ok(())
@@ -167,7 +169,7 @@ impl Away {
             Ok(o) => o,
             Err(e) => {
                 let e = Error::with(cbb_core::en!("the hub's offer does not decode"), e);
-                (self.log)(&format!("cbb: ignored a tunnel offer from {from}: {}", e.for_log()));
+                (self.log)(&cbb_core::said!("cbb: ignored a tunnel offer from {from}: {}", e.for_log()));
                 *self.error.lock().unwrap() = Some((e.message().to_string(), e.details()));
                 return None;
             }
@@ -178,7 +180,7 @@ impl Away {
                 Ok(id) if id == self.me => return None,
                 Ok(id) if may_host(id.as_str()) => id,
                 _ => {
-                    (self.log)(&format!(
+                    (self.log)(&cbb_core::said!(
                         "cbb: ignored the tunnel offer from {from}: it names {h} as a hub, which is not the group's root or an admin"
                     ));
                     return None;
@@ -188,7 +190,7 @@ impl Away {
         let hub = match tunnel::hub_from_offer(&hub_id, &offer) {
             Ok(h) => h,
             Err(e) => {
-                (self.log)(&format!("cbb: ignored a tunnel offer from {from}: {}", e.for_log()));
+                (self.log)(&cbb_core::said!("cbb: ignored a tunnel offer from {from}: {}", e.for_log()));
                 *self.error.lock().unwrap() = Some((e.message().to_string(), e.details()));
                 return None;
             }
@@ -212,13 +214,13 @@ impl Away {
         next.hubs.retain(|h| h.device != hub_id.as_str());
         next.hubs.push(hub);
         if let Err(e) = next.save(&self.dir) {
-            (self.log)(&format!("cbb: {}", e.for_log()));
+            (self.log)(&cbb_core::said!("cbb: {}", e.for_log()));
             return None;
         }
         if forgot {
-            (self.log)(&format!("cbb: {from} is no hub any more; the group's hub is {hub_id}"));
+            (self.log)(&cbb_core::said!("cbb: {from} is no hub any more; the group's hub is {hub_id}"));
         } else if !known {
-            (self.log)(&format!("cbb: {hub_id} is one of the group's hubs for sync away from home"));
+            (self.log)(&cbb_core::said!("cbb: {hub_id} is one of the group's hubs for sync away from home"));
         }
         *cur = next;
         if keeps_link { None } else { Some(hub_id) }
@@ -244,7 +246,7 @@ impl Away {
     fn fail(&self, e: &Error) {
         let mut cur = self.error.lock().unwrap();
         if cur.as_ref().is_none_or(|(m, _)| m != e.message()) {
-            (self.log)(&format!("cbb: away from home: {}", e.for_log()));
+            (self.log)(&cbb_core::said!("cbb: away from home: {}", e.for_log()));
         }
         *cur = Some((e.message().to_string(), e.details()));
     }
@@ -331,6 +333,73 @@ mod tests {
         assert_eq!(away.offered(&pi, &offer(3, 0, 8765), &admins), Some(pi.clone()), "another key");
         *away.link_up.lock().unwrap() = None;
         assert_eq!(away.offered(&pi, &offer(3, 4, 8765), &admins), Some(pi.clone()), "no link up");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// A hub with a forwarder offers VLESS (docs/protocol.md, section 11,
+    /// "VLESS"): its offer waits for the forwarder's VLESS settings, then
+    /// carries them (field 4); a VLESS user ID another group registered is
+    /// replaced; a forwarder that registers the hub without VLESS takes
+    /// VLESS out of the offer.
+    #[test]
+    fn a_hubs_offer_follows_its_forwarders_vless() {
+        let dir = std::env::temp_dir().join(format!("cbb-away-vless-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let me = DeviceId::parse(&"d".repeat(32)).unwrap();
+        let logged = Arc::new(Mutex::new(Vec::<String>::new()));
+        let l = logged.clone();
+        let away = Away::new(dir.clone(), "g".into(), me, Arc::new(move |s: &str| l.lock().unwrap().push(s.into())));
+        let said = |what: &str| logged.lock().unwrap().iter().any(|l| l.contains(what));
+        let h = crate::control::Header {
+            forwarder: "192.0.2.9:8764".into(),
+            forwarder_key: "default".into(),
+            consent: true,
+            ..Default::default()
+        };
+        away.make_hub(&h).unwrap();
+        let confirm = [5u8; 32];
+        assert!(away.offer_encoding(&confirm).is_none(), "the offer waits for the forwarder's VLESS settings");
+        let id = || {
+            let st = away.st.lock().unwrap();
+            st.as_ref().unwrap().forwarder.as_ref().unwrap().vless_id.clone()
+        };
+        let first = id();
+        assert!(cbb_core::vless::parse_id(&first).is_ok(), "{first:?}");
+        let vless = serde_json::json!({
+            "id": first, "endpoint": "192.0.2.9:443", "server_name": "fw.example", "path": "/cbb"
+        });
+        let report = |vless: Option<serde_json::Value>, registered: bool, error: Option<&str>| crate::forward::Report {
+            registered,
+            vless,
+            error: error.map(str::to_string),
+            ..Default::default()
+        };
+        assert!(away.hub_learned(&report(Some(vless.clone()), true, None)));
+        assert!(said("come over VLESS to its forwarder"));
+        assert!(!away.hub_learned(&report(Some(vless.clone()), true, None)), "the same settings again");
+        assert!(!away.hub_learned(&report(None, false, None)), "not registered: nothing changes");
+        let offer = away.offer_encoding(&confirm).unwrap();
+        let v = cbb_core::format::cbor::decode(&offer).unwrap();
+        let way = v.get(4).expect("the VLESS way");
+        assert_eq!(way.get(2).and_then(|p| p.as_uint()), Some(443));
+        assert!(matches!(way.get(3), Some(cbb_core::format::cbor::Value::Text("fw.example"))));
+        assert!(matches!(way.get(4), Some(cbb_core::format::cbor::Value::Text("/cbb"))));
+        assert!(matches!(v.get(8), Some(cbb_core::format::cbor::Value::Bytes(b)) if *b == confirm));
+
+        // Another group's ID: a new one, and only for that error.
+        assert!(!away.hub_vless_taken(&report(None, false, Some("the forwarder is busy"))));
+        assert!(away.hub_vless_taken(&report(None, false, Some(crate::forward::VLESS_ID_TAKEN))));
+        assert_ne!(id(), first, "a new VLESS user ID");
+        assert!(said("the hub takes a new one"));
+
+        // Registered without VLESS: the offer goes on without it.
+        assert!(away.hub_learned(&report(None, true, None)));
+        assert!(said("over UDP alone"));
+        assert!(id().is_empty());
+        let offer = away.offer_encoding(&confirm).unwrap();
+        assert!(cbb_core::format::cbor::decode(&offer).unwrap().get(4).is_none());
+        assert!(!away.hub_vless_taken(&report(None, false, Some(crate::forward::VLESS_ID_TAKEN))), "no ID to replace");
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

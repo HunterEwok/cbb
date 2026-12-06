@@ -48,12 +48,12 @@ fn id_text(id: &RecordId) -> String {
 fn load(dir: &Path, log: &dyn Fn(&str)) -> Log {
     match std::fs::read(dir.join(FILE_NAME)) {
         Ok(data) => serde_json::from_slice(&data).unwrap_or_else(|e| {
-            log(&format!("the log of the records this device signed does not read: {e}"));
+            log(&cbb_core::said!("the log of the records this device signed does not read: {e}"));
             Log::default()
         }),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Log::default(),
         Err(e) => {
-            log(&format!("cannot read the log of the records this device signed: {e}"));
+            log(&cbb_core::said!("cannot read the log of the records this device signed: {e}"));
             Log::default()
         }
     }
@@ -67,7 +67,7 @@ fn save(dir: &Path, mut l: Log, log: &dyn Fn(&str)) {
         .map_err(|e| crate::error::Error::with(cbb_core::en!("cannot encode the log"), e))
         .and_then(|data| crate::files::write_atomic(&dir.join(FILE_NAME), &data, 0o600));
     if let Err(e) = res {
-        log(&format!("cannot save the log of the records this device signed: {}", e.for_log()));
+        log(&cbb_core::said!("cannot save the log of the records this device signed: {}", e.for_log()));
     }
 }
 
@@ -154,7 +154,7 @@ impl Mesh {
                     }
                 }
                 Err(e) => {
-                    log(&format!("cbb: signing a voided record again: {}", e.for_log()));
+                    log(&cbb_core::said!("cbb: signing a voided record again: {}", e.for_log()));
                     break;
                 }
             }
@@ -168,12 +168,12 @@ impl Mesh {
             save(&self.dir, cur, &log);
         }
         if n > 0 {
-            log(&format!(
+            log(&cbb_core::said!(
                 "cbb: the group's root voided both histories of this device's key; signed {n} of its records again"
             ));
         }
         if !others.is_empty() {
-            log(&format!(
+            log(&cbb_core::said!(
                 "cbb: {} voided records of this device's key were not signed on this device since its last backup, or were a thief's; they stay void, so do again what was yours (cbb status lists the devices)",
                 others.len()
             ));

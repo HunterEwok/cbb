@@ -648,6 +648,28 @@ In release mode, the app prompts: *"Oops, something broke. Sorry! Allow us to se
 with **Allow**, **Cancel**, and **Technical details** (showing the filtered report as it will be
 sent). After two allowed reports, the dialog offers **Always allow** (off by default).
 
+### The log lines
+
+A report carries the code's own words of the lines logged last, never what was put into them.
+Every line the service and the engines log is made with `said!` (`core/src/lib.rs`), which takes
+a literal template and its values as `format!` does: the log on the device gets the whole line,
+and `cbb_core::bug::remember` keeps the template, each value as `<...>`, among the last
+`MAX_LINES`. `remember` takes only a `&'static str`, so text made at run time cannot reach a
+report; `tools/repocheck` refuses a `format!` passed to a log. The engines add these lines
+(`cbb_core::bug::recent`) to every report, the service's panic hook as well; an app sends none
+of its own. `cannot reach {who}: {why}` goes out as `cannot reach <...>: <...>`.
+
+### The error's text
+
+An error's or a panic's message and details are text made at run time, so they go the same way
+(`bugs::anonymous`, `member/src/bugs.rs`): each line becomes the template of the sources it was
+made from (the English catalog's keys, the `en!` texts) with each value as `<...>`, or `<...>`
+when no template makes it. A cause that `Error::details` writes as `message (Type: Debug)` keeps
+its type when it is a path of the code, such as `std::io::error::Error`, and drops the rest. A
+panic's line keeps its place in the code (`at file.rs:line:column`) and its thread's name, and its
+message only as one of Rust's own panic templates (``called `Result::unwrap()` on an `Err` value:
+<...>``) or a template of the sources. **Technical details** shows the text as it goes.
+
 ### Filtering and sealing
 
 `bug_report` builds a JSON report capped at 160 KiB (`MAX_REPORT`), keeping up to 300 log lines
@@ -667,8 +689,9 @@ sealing, the filter scrubs every field and log line:
   `called Result::unwrap() on an Err value`) and replace custom panic messages with `"a panic"`,
   while preserving file, line, column, and thread name.
 
-Because filtering matches text patterns, programs log user-supplied names only under named fields
-and pass all known device names in `input.names`. Clipboard text never enters logs.
+The filter is a second layer: the log lines and an error's text reach it as templates already.
+Programs pass all known device names in `input.names`. Clipboard text never enters
+logs.
 
 The filtered report is sealed to `cbb_core::bug::ROBOT_KEY_B64` using `crate::seal` (HPKE with
 X-Wing, HKDF-SHA256, and ChaCha20-Poly1305; associated data `cbb bug report v1`). When
@@ -700,7 +723,10 @@ limiting each IPv4 address or IPv6 `/64` to 6 requests/minute) forwards POSTs to
   (`PER_SOURCE`), or an IPv6 `/48` reaches 500 reports/day (`PER_WIDE`), tracked in memory per day
   via nginx prefix headers.
 - Deletes day directories older than 30 days (`KEEP_DAYS`).
-- Offline key generation and decryption: `cbb-bug keygen SECRET` creates the robot keypair;
+- Gives the sealed reports to the collector `cbb-digest` on a second loopback port (`-feed`),
+  which opens them with the robot's secret ([Maintaining: The
+  collector](maintainers/maintaining.md#the-collector)).
+- Key generation and decryption by hand: `cbb-bug keygen SECRET` creates the robot keypair;
   `cbb-bug read SECRET FOLDER...` decrypts copied reports.
 
 ## The group (records v3)

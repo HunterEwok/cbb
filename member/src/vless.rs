@@ -236,7 +236,7 @@ fn carry(ctx: &Arc<Ctx>, tcp: &TcpStream) {
         while !queue.is_empty() {
             if let Err(e) = session.send(ctx, &mut queue) {
                 if !ctx.stop.load(Ordering::SeqCst) {
-                    (ctx.log)(&format!("cbb: the stream over VLESS: {}", e.for_log()));
+                    (ctx.log)(&cbb_core::said!("cbb: the stream over VLESS: {}", e.for_log()));
                 }
                 break 'run;
             }
@@ -432,7 +432,7 @@ impl Session {
                     && !ctx.stop.load(Ordering::SeqCst)
                     && !ended.load(Ordering::SeqCst)
                 {
-                    (ctx.log)(&format!("cbb: the way over VLESS: {}", e.for_log()));
+                    (ctx.log)(&cbb_core::said!("cbb: the way over VLESS: {}", e.for_log()));
                 }
                 ended.store(true, Ordering::SeqCst);
                 // A stream ends with its one session.
@@ -619,7 +619,7 @@ fn upload(ctx: &Arc<Ctx>) {
                 }
                 Err(e) => {
                     if !said {
-                        (ctx.log)(&format!("cbb: the way over VLESS: {}", e.for_log()));
+                        (ctx.log)(&cbb_core::said!("cbb: the way over VLESS: {}", e.for_log()));
                         said = true;
                     }
                     session = None;

@@ -223,7 +223,7 @@ impl Mesh {
             match self.fetch_from(&p, &blob.sha256, blob.size, &part, &rx) {
                 Ok(()) => return self.content.finish(&blob.sha256, blob.size),
                 Err(e) => {
-                    self.logf(&format!("fetching a blob from {} failed: {}", hex(&p.0[..4]), e.for_log()));
+                    self.logf(&cbb_core::said!("fetching a blob from {} failed: {}", hex(&p.0[..4]), e.for_log()));
                     last = e;
                 }
             }
@@ -313,7 +313,7 @@ impl Mesh {
             match self.fetch_from(&p, &sum, size, &part, &rx).and_then(|()| r.keep_file(sha, &part, now)) {
                 Ok(()) => {
                     let name = hellos.get(&p).map(|h| h.name.clone()).unwrap_or_default();
-                    self.logf(&format!("fetched {} from {name} for cbb update", a.name));
+                    self.logf(&cbb_core::said!("fetched {} from {name} for cbb update", a.name));
                     return Ok(());
                 }
                 Err(e) => last = e.context(cbb_core::en!("from {}", hex(&p.0[..4]))),

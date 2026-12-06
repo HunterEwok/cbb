@@ -450,7 +450,7 @@ pub fn install(log: &dyn Fn(&str), state: &std::path::Path) {
     win::install(state);
     #[cfg(target_os = "macos")]
     if let Err(e) = mac::install() {
-        log(&format!("cbb: the rights that confirm admin actions: {}", e.for_log()));
+        log(&cbb_core::said!("cbb: the rights that confirm admin actions: {}", e.for_log()));
     }
     #[cfg(target_os = "linux")]
     if let Some(line) =

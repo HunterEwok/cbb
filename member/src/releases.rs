@@ -71,13 +71,13 @@ impl Releases {
                 {
                     Ok(v) => match r.check(&v, now_ms, &Seen::default()) {
                         Ok(h) => *r.held.lock().unwrap() = Some(h),
-                        Err(err) => log(&format!("cbb: the release kept in {FILE}: {}", err.for_log())),
+                        Err(err) => log(&cbb_core::said!("cbb: the release kept in {FILE}: {}", err.for_log())),
                     },
-                    Err(err) => log(&format!("cbb: the release kept in {FILE}: {}", err.for_log())),
+                    Err(err) => log(&cbb_core::said!("cbb: the release kept in {FILE}: {}", err.for_log())),
                 }
             }
             Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
-            Err(err) => log(&format!("cbb: cannot read {}: {err}", dir.join(FILE).display())),
+            Err(err) => log(&cbb_core::said!("cbb: cannot read {}: {err}", dir.join(FILE).display())),
         }
         r
     }
@@ -391,5 +391,60 @@ mod tests {
         assert_eq!(dropped.version(now), None);
         assert!(lines.lock().unwrap().iter().any(|l| l.contains("does not decode")), "{:?}", lines.lock().unwrap());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The same release again is not newer, and taking one deletes the
+    /// archives it does not list; a build that pins no release keys takes
+    /// none, and a release past the size any can have is refused unread.
+    #[test]
+    fn a_release_is_taken_once_and_prunes_what_it_does_not_list() {
+        let dir = std::env::temp_dir().join(format!("cbb-releases-prune-{}", std::process::id()));
+        let (r, now) = held_vector(&dir);
+        let set = RawValue::from_string(std::fs::read_to_string(dir.join(FILE)).unwrap()).unwrap();
+        assert!(!r.take(&set, now).unwrap(), "the release held already");
+
+        let fresh = Releases::open(&dir.join("other"), r.roots.clone(), now, &|_| {});
+        std::fs::create_dir_all(dir.join("other").join(FILES_DIR)).unwrap();
+        let stray2 = dir.join("other").join(FILES_DIR).join("stray");
+        std::fs::write(&stray2, b"x").unwrap();
+        assert!(fresh.take(&set, now).unwrap());
+        assert!(!stray2.exists(), "an archive the release does not list goes");
+
+        let none = Releases::open(&dir.join("no-roots"), Vec::new(), now, &|_| {});
+        assert!(none.take(&set, now).unwrap_err().to_string().contains("pins no release keys"));
+        let big = RawValue::from_string(format!("\"{}\"", "a".repeat(MAX))).unwrap();
+        assert!(r.take(&big, now).unwrap_err().to_string().contains("too large"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A release file the folder holds but cannot be read is said, and no
+    /// release is held.
+    #[test]
+    fn an_unreadable_release_file_is_said() {
+        let dir = std::env::temp_dir().join(format!("cbb-releases-unreadable-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join(FILE)).unwrap();
+        let lines = std::sync::Mutex::new(Vec::<String>::new());
+        let r = Releases::open(&dir, Vec::new(), 0, &|l| lines.lock().unwrap().push(l.into()));
+        assert_eq!(r.version(0), None);
+        assert!(lines.lock().unwrap().iter().any(|l| l.contains("cannot read")), "{:?}", lines.lock().unwrap());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Hex reads both cases and refuses an odd length, a letter that is not
+    /// a digit and text that is not ASCII; a development build is offered
+    /// no release (cbb update installs over releases only).
+    #[test]
+    fn hex_is_read_back_and_a_development_build_is_offered_nothing() {
+        assert_eq!(unhex("00aBff"), Some(vec![0, 0xab, 0xff]));
+        assert_eq!(unhex(&hex(&[1, 2, 254])), Some(vec![1, 2, 254]));
+        for bad in ["abc", "zz", "é"] {
+            assert_eq!(unhex(bad), None, "{bad}");
+        }
+        if crate::service::VERSION == "dev" {
+            assert!(!offered("99.0.0") && !offered("0.0.1"));
+        } else {
+            assert!(offered("999.0.0") && !offered("0.0.1"));
+        }
     }
 }

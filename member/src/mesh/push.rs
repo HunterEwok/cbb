@@ -136,7 +136,7 @@ impl PushFaces {
                 },
             };
             if let Err(e) = res {
-                mesh.logf(&format!("cbb: keeping the push service's previous face: {}", e.for_log()));
+                mesh.logf(&cbb_core::said!("cbb: keeping the push service's previous face: {}", e.for_log()));
             }
         }
         out
@@ -200,7 +200,7 @@ fn current(mesh: &Mesh, state: &State) -> Option<Held> {
     let member = mesh.own().member.public();
     let (server, shown) = mesh.faces.for_relay(state, &member, &pins, now.max(0) as u64)?;
     let Some(addr) = resolve(&server.address) else {
-        mesh.logf(&format!("cbb: the push service {} could not be looked up", server.address));
+        mesh.logf(&cbb_core::said!("cbb: the push service {} could not be looked up", server.address));
         return None;
     };
     Some(Held {
@@ -287,10 +287,10 @@ impl PushSaved {
                         regs.insert(d, f);
                     }
                 }
-                None => log(&format!("cbb: {FILE} is damaged; the phones register again")),
+                None => log(&cbb_core::said!("cbb: {FILE} is damaged; the phones register again")),
             },
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            Err(e) => log(&format!("cbb: cannot read {FILE}: {e}")),
+            Err(e) => log(&cbb_core::said!("cbb: cannot read {FILE}: {e}")),
         }
         (PushSaved { path, regs: Mutex::new(regs), log }, loaded)
     }
@@ -327,7 +327,7 @@ impl pusher::Saved for PushSaved {
             Value::Array(regs.iter().map(|(d, f)| Value::Array(vec![Value::Bytes(&d.0), Value::Bytes(f)])).collect())
                 .encode();
         if let Err(e) = files::write_atomic(&self.path, &b, 0o600) {
-            (self.log)(&format!("cbb: saving the phones' push registrations: {}", e.for_log()));
+            (self.log)(&cbb_core::said!("cbb: saving the phones' push registrations: {}", e.for_log()));
         }
     }
 }

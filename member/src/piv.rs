@@ -194,152 +194,10 @@ pub fn sign(c: &mut dyn Card, slot: u8, public: &[u8], digest: &[u8; 32]) -> Res
     Ok(sig.to_vec())
 }
 
-/// The management key's slot.
-const MANAGEMENT_SLOT: u8 = 0x9b;
-
-/// The recovery key's policies: the PIN and a touch before each signature.
-const PIN_ALWAYS: u8 = 0x03;
-const TOUCH_ALWAYS: u8 = 0x02;
-
-pub const MANAGEMENT_KEY: &str =
-    cbb_core::en!("this YubiKey's management key is not the factory one, so a key cannot be put on it");
-pub const OLD_FIRMWARE: &str =
-    "this YubiKey's management key is 3DES, as before firmware 5.7: a key cannot be put on it";
 pub const NO_FREE_SLOT: &str = cbb_core::en!("every retired PIV slot of this YubiKey is in use");
 
-/// A slot's metadata (YubiKey 5.3 and later): its algorithm, None when the
-/// card keeps none for it or has no metadata.
-fn metadata_alg(c: &mut dyn Card, slot: u8) -> Result<Option<u8>> {
-    let (data, sw) = command(c, 0xf7, 0x00, slot, &[])?;
-    if sw != 0x9000 {
-        return Ok(None);
-    }
-    let mut rest = data.as_slice();
-    while let Some(&tag) = rest.first() {
-        let Some((v, next)) = read_tlv(rest, tag) else { break };
-        if tag == 0x01 && v.len() == 1 {
-            return Ok(v.first().copied());
-        }
-        rest = next;
-    }
-    Ok(None)
-}
-
-/// Whether a retired slot is free: no certificate and no key, as the card's
-/// metadata says; a card without metadata counts a slot without a
-/// certificate as free.
-fn is_free(c: &mut dyn Card, slot: u8) -> Result<bool> {
-    if certificate_der(c, slot)?.is_some() {
-        return Ok(false);
-    }
-    // YubiKey firmware 5.x answers 6A88 for an empty slot's metadata.
-    Ok(matches!(command(c, 0xf7, 0x00, slot, &[])?.1, 0x6a82 | 0x6a88 | 0x6d00 | 0x6a81))
-}
-
-/// The first free retired slot.
-pub fn free_slot(c: &mut dyn Card) -> Result<u8> {
-    for slot in FIRST_SLOT..=LAST_SLOT {
-        if is_free(c, slot)? {
-            return Ok(slot);
-        }
-    }
-    Err(Error::msg(NO_FREE_SLOT))
-}
-
-/// One AES block with the management key: CBC with a zero IV, which on one
-/// block is the block cipher itself.
-fn crypt(key: &[u8], block: &[u8], encrypt: bool) -> Result<[u8; 16]> {
-    use aes::cipher::{Array, BlockCipherDecrypt as _, BlockCipherEncrypt as _, KeyInit as _};
-    let mut b: [u8; 16] =
-        block.try_into().map_err(|_| Error::msg(cbb_core::en!("the YubiKey's challenge is not one block")))?;
-    let bad = || Error::msg(MANAGEMENT_KEY);
-    macro_rules! run {
-        ($c:ty) => {{
-            let c = <$c>::new_from_slice(key).map_err(|_| bad())?;
-            let mut blk: Array<u8, _> = b.into();
-            if encrypt {
-                c.encrypt_block(&mut blk)
-            } else {
-                c.decrypt_block(&mut blk)
-            }
-            b = blk.into();
-        }};
-    }
-    match key.len() {
-        16 => run!(aes::Aes128),
-        24 => run!(aes::Aes192),
-        32 => run!(aes::Aes256),
-        _ => return Err(bad()),
-    }
-    Ok(b)
-}
-
-/// Authenticates with the management key, which making a key and storing
-/// its certificate need; the algorithm is the one the card's metadata
-/// names, AES only: a card with a 3DES key, or without metadata (firmware
-/// before 5.3), is refused with OLD_FIRMWARE.
-pub fn authenticate(c: &mut dyn Card, key: &[u8]) -> Result<()> {
-    let alg = metadata_alg(c, MANAGEMENT_SLOT)?.unwrap_or(0);
-    let len = match alg {
-        0x0a => 16,
-        0x0b => 24,
-        0x0c => 32,
-        0x03 | 0 => return Err(Error::msg(OLD_FIRMWARE)),
-        _ => return Err(Error::msg(cbb_core::en!("the YubiKey's management key has an unknown algorithm"))),
-    };
-    if key.len() != len {
-        return Err(Error::msg(MANAGEMENT_KEY));
-    }
-    let (w, sw) = command(c, 0x87, alg, MANAGEMENT_SLOT, &tlv(0x7c, &tlv(0x80, &[])))?;
-    if sw != 0x9000 {
-        return Err(refused(sw));
-    }
-    let bad = || Error::msg(cbb_core::en!("the YubiKey's answer to the management key does not parse"));
-    let (inner, _) = read_tlv(&w, 0x7c).ok_or_else(bad)?;
-    let (witness, _) = read_tlv(inner, 0x80).ok_or_else(bad)?;
-    let challenge: [u8; 16] = cbb_core::bytes::random_bytes();
-    let decrypted = crypt(key, witness, false)?;
-    let data = tlv(0x7c, &[tlv(0x80, &decrypted), tlv(0x81, &challenge)].concat());
-    let (r, sw) = command(c, 0x87, alg, MANAGEMENT_SLOT, &data)?;
-    match sw {
-        0x9000 => {}
-        0x6982 | 0x6a80 => return Err(Error::msg(MANAGEMENT_KEY)),
-        sw => return Err(refused(sw)),
-    }
-    let (inner, _) = read_tlv(&r, 0x7c).ok_or_else(bad)?;
-    let (answer, _) = read_tlv(inner, 0x82).ok_or_else(bad)?;
-    if answer != crypt(key, &challenge, true)? {
-        return Err(Error::msg(cbb_core::en!("the YubiKey did not prove the management key")));
-    }
-    Ok(())
-}
-
-/// Has the card make a P-256 key in slot, which asks for the PIN and a
-/// touch before each signature, and returns its point, uncompressed;
-/// authenticate must come first.
-pub fn generate(c: &mut dyn Card, slot: u8) -> Result<Vec<u8>> {
-    if !(FIRST_SLOT..=LAST_SLOT).contains(&slot) {
-        return Err(Error::msg(cbb_core::en!("not a retired PIV slot")));
-    }
-    let spec = tlv(0xac, &[tlv(0x80, &[ALG_ECC_P256]), tlv(0xaa, &[PIN_ALWAYS]), tlv(0xab, &[TOUCH_ALWAYS])].concat());
-    let data = match command(c, 0x47, 0x00, slot, &spec)? {
-        (_, 0x6982) => return Err(Error::msg(cbb_core::en!("the YubiKey wants its management key first"))),
-        (d, 0x9000) => d,
-        (_, sw) => return Err(refused(sw)),
-    };
-    let bad = || Error::msg(cbb_core::en!("the YubiKey's new key does not parse"));
-    // 7F49 is a two-byte tag.
-    let inner = match data.as_slice() {
-        [0x7f, rest @ ..] => read_tlv(rest, 0x49).ok_or_else(bad)?.0,
-        _ => return Err(bad()),
-    };
-    let (point, _) = read_tlv(inner, 0x86).ok_or_else(bad)?;
-    p256::ecdsa::VerifyingKey::from_sec1_bytes(point)
-        .map_err(|_| Error::msg(cbb_core::en!("the YubiKey's new key is not P-256")))?;
-    Ok(point.to_vec())
-}
-
-/// Stores cert, DER, as slot's certificate; authenticate must come first.
+/// Stores cert, DER, as slot's certificate; the management key must be
+/// authenticated first (`recovery`).
 pub fn put_certificate(c: &mut dyn Card, slot: u8, cert: &[u8]) -> Result<()> {
     if !(FIRST_SLOT..=LAST_SLOT).contains(&slot) {
         return Err(Error::msg(cbb_core::en!("not a retired PIV slot")));
@@ -766,11 +624,9 @@ pub(crate) mod tests {
         verified: bool,
         chain: Vec<u8>,
         pending: Vec<u8>,
-        /// The management key's algorithm in its metadata (0 for none) and
-        /// key; the witness sent and whether it was proven.
-        pub management: (u8, Vec<u8>),
-        witness: Option<[u8; 16]>,
-        authed: bool,
+        /// Whether the management key was proven, which writing a
+        /// certificate needs.
+        pub authed: bool,
     }
 
     /// A shared fake, so that a test sees it after find took the card.
@@ -872,47 +728,6 @@ pub(crate) mod tests {
                     self.tries -= 1;
                     Ok(sw(vec![], 0x63c0 | u16::from(self.tries)))
                 }
-                0xf7 => {
-                    if p2 == MANAGEMENT_SLOT {
-                        if self.management.0 == 0 {
-                            return Ok(sw(vec![], 0x6d00));
-                        }
-                        return Ok(self.send(tlv(0x01, &[self.management.0])));
-                    }
-                    match self.slots.get(&p2) {
-                        Some(_) => Ok(self.send(tlv(0x01, &[ALG_ECC_P256]))),
-                        None => Ok(sw(vec![], 0x6a82)),
-                    }
-                }
-                0x87 if p2 == MANAGEMENT_SLOT => {
-                    let (outer, _) = read_tlv(&data, 0x7c).unwrap();
-                    let key = self.management.1.clone();
-                    let (first, rest) = read_tlv(outer, 0x80).unwrap();
-                    if first.is_empty() {
-                        let w: [u8; 16] = cbb_core::bytes::random_bytes();
-                        self.witness = Some(w);
-                        let enc = crypt(&key, &w, true).unwrap();
-                        return Ok(self.send(tlv(0x7c, &tlv(0x80, &enc))));
-                    }
-                    if Some(first) != self.witness.as_ref().map(|w| &w[..]) {
-                        return Ok(sw(vec![], 0x6982));
-                    }
-                    let (challenge, _) = read_tlv(rest, 0x81).unwrap();
-                    self.authed = true;
-                    let enc = crypt(&key, challenge, true).unwrap();
-                    Ok(self.send(tlv(0x7c, &tlv(0x82, &enc))))
-                }
-                0x47 => {
-                    if !self.authed {
-                        return Ok(sw(vec![], 0x6982));
-                    }
-                    let k = SigningKey::from_bytes(&cbb_core::bytes::random_bytes::<32>().into()).unwrap();
-                    let point = public(&k);
-                    self.slots.insert(p2, (k, None));
-                    let mut out = vec![0x7f];
-                    out.extend(tlv(0x49, &tlv(0x86, &point)));
-                    Ok(self.send(out))
-                }
                 0xdb => {
                     if !self.authed {
                         return Ok(sw(vec![], 0x6982));
@@ -963,7 +778,7 @@ pub(crate) mod tests {
     /// A card whose slot 84 holds a key and its certificate; 82 holds a key
     /// of something else.
     pub fn new_card(n: u8) -> Shared {
-        let mut f = Fake { tries: 3, management: (0x0b, factory_management_key().to_vec()), ..Fake::default() };
+        let mut f = Fake { tries: 3, ..Fake::default() };
         let k = key(n);
         let c = cert(&k);
         f.slots.insert(0x84, (k, Some(c)));
@@ -1067,30 +882,25 @@ pub(crate) mod tests {
         assert_eq!(one_piv(Vec::new()).err().unwrap().message(), NO_CARD);
     }
 
-    /// The factory key is Yubico's published one.
+    /// Yubico's factory management key: 0102030405060708 three times
+    /// (Yubico, "PIV: default values").
     #[test]
     fn factory_management_key_is_yubicos() {
         let hex: String = factory_management_key().iter().map(|b| format!("{b:02x}")).collect();
         assert_eq!(hex, "010203040506070801020304050607080102030405060708");
     }
 
-    /// The root phone's steps: the PIN, the management key, a free slot, a
-    /// new key there and its admin CA as the slot's certificate, which a new
-    /// phone then finds and signs with.
+    /// The root phone's steps once the management key is proven: a key in
+    /// a free slot and its admin CA as the slot's certificate, which a new
+    /// phone then finds and signs with; a card that has not proven the key
+    /// takes no certificate.
     #[test]
     fn makes_a_recovery_key() {
         let mut card = new_card(14);
+        let k = key(83);
+        let point = public(&k);
+        card.0.lock().unwrap().slots.insert(0x83, (k, None));
         select(&mut card).unwrap();
-        verify(&mut card, "123456").unwrap();
-        assert_eq!(generate(&mut card, 0x83).unwrap_err().message(), "the YubiKey wants its management key first");
-        // The factory key with its last byte changed is refused.
-        let mut wrong = factory_management_key();
-        wrong[23] ^= 1;
-        assert_eq!(authenticate(&mut card, &wrong).unwrap_err().message(), MANAGEMENT_KEY);
-        authenticate(&mut card, &factory_management_key()).unwrap();
-        let slot = free_slot(&mut card).unwrap();
-        assert_eq!(slot, 0x83, "82 and 84 are taken");
-        let point = generate(&mut card, slot).unwrap();
         let now = crate::uptime::wall_ms() / 1000;
         let root = key(60);
         let root_ca = Cert::parse(
@@ -1107,31 +917,83 @@ pub(crate) mod tests {
             Ok(p256::ecdsa::signature::Signer::<p256::ecdsa::Signature>::sign(&root, b).to_der().as_bytes().to_vec())
         })
         .unwrap();
-        put_certificate(&mut card, slot, &ca).unwrap();
+        assert!(put_certificate(&mut card, 0x83, &ca).unwrap_err().to_string().contains("status 6982"));
+        card.0.lock().unwrap().authed = true;
+        put_certificate(&mut card, 0x83, &ca).unwrap();
         let keys = recovery_keys(&mut card).unwrap();
         assert_eq!(
             keys.iter().map(|(s, _)| *s).collect::<Vec<_>>(),
-            vec![slot],
+            vec![0x83],
             "self-signed certificates are no recovery keys"
         );
         let digest = cbb_core::bytes::sha256(b"a claim");
         verify(&mut card, "123456").unwrap();
-        sign(&mut card, slot, &point, &digest).unwrap();
+        sign(&mut card, 0x83, &point, &digest).unwrap();
+    }
 
-        // A YubiKey before 5.7, and one without metadata.
-        for alg in [0x03, 0] {
-            let mut old = new_card(15);
-            old.0.lock().unwrap().management.0 = alg;
-            select(&mut old).unwrap();
-            assert_eq!(authenticate(&mut old, &factory_management_key()).unwrap_err().message(), OLD_FIRMWARE);
+    /// A card that gives the answers it was given, in order, and records
+    /// the commands it took.
+    struct Script(std::collections::VecDeque<Vec<u8>>, Vec<Vec<u8>>);
+
+    impl Card for Script {
+        fn transmit(&mut self, apdu: &[u8]) -> Result<Vec<u8>> {
+            self.1.push(apdu.to_vec());
+            Ok(self.0.pop_front().unwrap_or_else(|| sw(vec![], 0x6d00)))
         }
-        // Every slot taken.
-        let mut full = new_card(16);
-        for s in FIRST_SLOT..=LAST_SLOT {
-            full.0.lock().unwrap().slots.entry(s).or_insert_with(|| (key(s), None));
-        }
-        select(&mut full).unwrap();
-        assert_eq!(free_slot(&mut full).unwrap_err().message(), NO_FREE_SLOT);
+    }
+
+    fn script(answers: Vec<Vec<u8>>) -> Script {
+        Script(answers.into(), Vec::new())
+    }
+
+    /// What a card's answers that are not as PIV says (NIST SP 800-73-4)
+    /// give: no status word, more than any answer, a chain the card
+    /// refuses midway, and a status word each command does not expect,
+    /// which names its four hex digits.
+    #[test]
+    fn answers_that_are_not_as_piv_says_are_refused() {
+        let err = |r: Result<()>| r.unwrap_err().to_string();
+        let mut c = script(vec![vec![0x90]]);
+        assert!(err(select(&mut c)).contains("without a status word"));
+        let big = sw(vec![0; 250], 0x61ff);
+        let mut c = script(vec![big; MAX_ANSWER / 250 + 2]);
+        assert!(err(select(&mut c)).contains("too long"));
+        let mut c = script(vec![sw(vec![], 0x6a80)]);
+        assert_eq!(command(&mut c, 0xdb, 0x3f, 0xff, &[0; 300]).unwrap(), (Vec::new(), 0x6a80), "the chain stops");
+        assert_eq!(c.1.len(), 1, "no command after the refused part");
+
+        let mut c = script(vec![sw(vec![], 0x6982)]);
+        assert!(err(certificate(&mut c, 0x84).map(|_| ())).contains("status 6982"));
+        let mut c = script(vec![sw(vec![1, 2, 3], 0x9000)]);
+        assert!(err(certificate(&mut c, 0x84).map(|_| ())).contains("does not parse"));
+        let mut c = script(vec![sw([tlv(0x53, &tlv(0x70, &[1])), vec![0]].concat(), 0x9000)]);
+        assert!(err(certificate(&mut c, 0x84).map(|_| ())).contains("does not parse"), "bytes after the object");
+        let mut c = script(vec![sw(tlv(0x53, &[1]), 0x9000)]);
+        assert!(err(certificate(&mut c, 0x84).map(|_| ())).contains("holds no certificate"));
+        let compressed = tlv(0x53, &[tlv(0x70, &[1]), tlv(0x71, &[1])].concat());
+        let mut c = script(vec![sw(compressed, 0x9000)]);
+        assert!(err(certificate(&mut c, 0x84).map(|_| ())).contains("is compressed"));
+        assert!(err(certificate(&mut script(vec![]), 0x9a).map(|_| ())).contains("not a retired PIV slot"));
+
+        assert!(err(verify(&mut script(vec![sw(vec![], 0x6a80)]), "123456")).contains("status 6a80"));
+        assert!(err(verify(&mut script(vec![sw(vec![], 0x63c0)]), "123456")).contains("blocked"));
+        assert!(err(verify(&mut script(vec![]), "123")).contains("6 to 8"));
+
+        let pk = public(&key(1));
+        let digest = [7; 32];
+        let sign_with = |answer: Vec<u8>, public: &[u8]| sign(&mut script(vec![answer]), 0x84, public, &digest);
+        assert!(sign_with(sw(vec![], 0x6a80), &pk).unwrap_err().to_string().contains("status 6a80"));
+        assert!(sign_with(sw(vec![], 0x6982), &pk).unwrap_err().to_string().contains("PIN first"));
+        assert!(sign_with(sw(vec![1], 0x9000), &pk).unwrap_err().to_string().contains("does not parse"));
+        let not_der = tlv(0x7c, &tlv(0x82, &[1, 2]));
+        assert!(sign_with(sw(not_der.clone(), 0x9000), &[4; 65]).unwrap_err().to_string().contains("not a P-256 key"));
+        assert!(sign_with(sw(not_der, 0x9000), &pk).unwrap_err().to_string().contains("does not parse"));
+    }
+
+    /// A certificate goes only in a retired slot.
+    #[test]
+    fn a_certificate_goes_only_in_a_retired_slot() {
+        assert!(put_certificate(&mut script(vec![]), 0x9a, &[1]).unwrap_err().to_string().contains("not a retired"));
     }
 
     #[test]

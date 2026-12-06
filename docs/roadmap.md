@@ -392,6 +392,17 @@ documentation describes them.
   real, so crash reports and Google Play's reports need no mapping file. Keep rules for JNA,
   the core's JNI entry points, kotlinx.serialization and the protobuf messages; the release's
   UI tests and the reproducible F-Droid build run on the shrunk build.
+- **76.** **Planned for the next release.** The bug report receiver on `cbb.tools`. Done: the
+  robot's key (its public half in `core/src/bug.rs`), `cbb-bug` in the Linux archives,
+  `bug.cbb.tools` with its own IPv6 address and DNS records, the nginx server block on nginx's
+  ACME module, reports whose log lines and error texts are templates without their values, and
+  the collector `cbb-digest`, which gathers the scheduled runs, the machines' runs, the reports
+  and the project's mail and mails a red run at once and a summary weekly. Remaining: once a
+  release carries `cbb-bug` and `cbb-digest`, install them, their services and server blocks
+  from that release, the mail Worker on Cloudflare, and check them from outside ([Maintaining:
+  Bug reports](maintainers/maintaining.md#bug-reports), [The
+  collector](maintainers/maintaining.md#the-collector)). Until the receiver answers, the apps keep allowed reports for up to
+  seven days and send them when it does.
 
 ## Devices that are hard to type into
 

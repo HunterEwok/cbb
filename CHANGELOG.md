@@ -13,6 +13,9 @@ All notable changes to cbb are documented in this file. The format follows
   English or Russian (`site/deploy/cbb-alert.sh`). The workflow now runs every hour, checks the
   push service's port too, and fails on a missing signed file. The bot answers `/status` with
   the server's state at that moment (`site/deploy/cbb-alert-bot.sh`).
+- `tools/devtpm` gives `cbb` a TPM for development and tests on a machine without one (swtpm
+  and `cbb-helper` built with the test hooks), and the Rust tests now keep keys in it and prove
+  a member key in a TPM to the group's root through the real helper.
 - `prcheck` fails a pull request with a commit whose signature GitHub did not verify, which
   main's ruleset would refuse at the merge.
 - A phone offers the main device its admin key as it joins, after one Face ID or fingerprint
@@ -96,8 +99,29 @@ All notable changes to cbb are documented in this file. The format follows
   app's APK is 44% smaller, the watch's 78%. CI scans the release APKs with MobSF and fails on a
   finding of high severity that `exceptions.toml` does not list; `docs/testing.md` has the app's
   MASVS self-check.
+- `cbb-digest`, the collector on `cbb.tools`: it gathers the scheduled GitHub runs, the runs
+  the maintainer's machines send with `cbb-digest send`, the crash reports, which it takes
+  sealed from `cbb-bug -feed` and opens itself, and the mail to `cbb.tools`; it mails a red run,
+  a crash spike or a failing source at once, and once a week a table with an AI service's
+  summary, or the table alone when the service does not answer. Mail goes out through a
+  Cloudflare Worker (`packaging/cloudflare/digest-mail`).
 
 ### Changed
+- A bug report's log lines are the templates of the lines logged last, without the values put
+  into them (`cannot reach <...>: <...>`): every line of the service and the engines is made
+  with `cbb_core::said!`, which keeps only its literal for the report, and `tools/repocheck`
+  refuses a `format!` handed to a log. The apps no longer send their own lines
+  (`EngineBugReport.log` is reserved); the engine adds its own.
+- A bug report's error message and details go as templates too: each line the template of the
+  sources it was made from, with a cause's type and a panic's place in the code and thread, and
+  `<...>` for every value and for a line no template makes.
+- The privacy page opens with what the project's servers can see, and the bug report receiver's
+  row lists what a report holds and that opened reports may go to an AI service that does not
+  train on them, for a summary.
+- The bug report receiver's nginx server block (`packaging/linux/nginx-bug.conf`) takes its
+  certificate from nginx's ACME module, as `cbb.tools`' other sites do, and answers the ACME
+  challenge on port 80; the maintainers' guide gives the steps to set the receiver up from a
+  release and where its reports lie.
 - A device that the group removed leaves the group by itself: it deletes the group's keys and
   files and is ready to join again (a computer's service, and the iPhone, Android, Aurora and
   HarmonyOS apps, which say so on their start screen).
@@ -137,6 +161,8 @@ All notable changes to cbb are documented in this file. The format follows
 - The Android build's lint and Gradle plugin tools use fixed releases of Guava, Commons Lang,
   HttpClient, Bouncy Castle, jose4j, JDOM and the Kotlin Gradle plugin, and the CI tools use
   tar 8, so the dependency scan finds no known vulnerabilities.
+- The HarmonyOS app's message generator (`apps/harmony/api`) takes glob 14.0.7 in place of the
+  glob 8 that protobufjs-cli 1.3.3 asks for; the generated files are the same.
 - The roadmap's 0.7 says when the core's code moves onto the bus (after its gate G2), what the
   admins and the pairing become, and what comes beside it: the reference apps first, the new
   desktop apps and updates that keep the group.
@@ -204,6 +230,10 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 
 ### Fixed
+- The fake engine makes a new group as the real one does: the group runs from the start and the
+  recovery sheet comes first, so the HarmonyOS app makes a group on it too.
+- HarmonyOS: ticking a device in the "who stays" list of a change of the main device shows the
+  list again, instead of failing and ending the change.
 - The Bluetooth keyboard of `cbb-helper` on Linux no longer stops the helper when it closes after
   the system bus connection has ended.
 - A remote paste of images or files ends its permission to press keys when the desktop answers,

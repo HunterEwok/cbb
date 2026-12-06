@@ -1549,7 +1549,7 @@ impl Pump {
         if let Err(e) = self.udp.send_to(data, ep)
             && !self.said
         {
-            (self.log)(&format!("cbb: sending to the hub at {ep}: {e}"));
+            (self.log)(&cbb_core::said!("cbb: sending to the hub at {ep}: {e}"));
             self.said = true;
         }
     }
@@ -1595,7 +1595,7 @@ impl Pump {
         if was.is_ipv4() != ep.is_ipv4() {
             match udp_for(&ep) {
                 Ok(s) => self.udp = s,
-                Err(e) => (self.log)(&format!("cbb: {}", e.for_log())),
+                Err(e) => (self.log)(&cbb_core::said!("cbb: {}", e.for_log())),
             }
         }
         if let Some(p) = self.tunn.format_handshake_initiation(true) {
@@ -1903,6 +1903,17 @@ pub(crate) mod tests {
 
     /// A datagram's sender counts as this user's only by a socket of this
     /// user at its port, bound to its address or to every address.
+    /// The keys a hub holds and those toward a hub show in a log as how
+    /// many there are, never the keys.
+    #[test]
+    fn held_keys_show_as_counts() {
+        let side = cbb_core::hubkey::HubSide { received: vec![[7; 32], [8; 32]], handshaked: vec![[9; 32]] };
+        let held = Held::of([6; 32], &side);
+        assert_eq!(format!("{held:?}"), "Held { received: 2, .. }");
+        let toward = Toward { sent: vec![vec![7; 32]], ..Default::default() };
+        assert_eq!(format!("{toward:?}"), "Toward { sent: 1, .. }");
+    }
+
     #[test]
     fn a_udp_sender_is_this_users_by_the_table() {
         let me = sys::euid();

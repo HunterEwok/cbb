@@ -834,6 +834,19 @@ mod tests {
         }
     }
 
+    /// cbb recovery takes only -yubikey and -leave NAME
+    /// (docs/reference/cli.md): any other argument, or -leave without a
+    /// name, is a usage error before the service is asked or a key read.
+    #[test]
+    fn recovery_refuses_arguments_out_of_its_usage() {
+        let g = Global::at(std::env::temp_dir().join("cbb-recovery-usage"), "/nonexistent/cbb.sock".into());
+        let a = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        for args in [a(&["-pin"]), a(&["-leave"]), a(&["-leave", "-yubikey"]), a(&["pi"]), a(&["-yubikey", "-leave"])] {
+            let r = recovery(&g, &args);
+            assert!(r.as_ref().is_err_and(is_usage), "{args:?}: {:?}", r.err());
+        }
+    }
+
     #[test]
     fn usage_errors_are_told_apart() {
         assert!(is_usage(&usage("cbb network")));

@@ -264,6 +264,12 @@ pub fn run(name: &str) -> std::result::Result<(), Failure> {
     if let Some(dir) = crate::testbuild::env_os("CBB_TEST_ACTIONS") {
         return run_in_test(Path::new(&dir), name);
     }
+    run_from(name, &["/usr/bin", "/bin", "/usr/sbin", "/sbin"])
+}
+
+/// As run, with logind's tools looked for in dirs, in order: the system's
+/// folders, never PATH, and a test's own.
+fn run_from(name: &str, dirs: &[&str]) -> std::result::Result<(), Failure> {
     let (tool, args): (&str, &[&str]) = match name {
         LOCK => ("loginctl", &["lock-sessions"]),
         SLEEP => ("systemctl", &["suspend"]),
@@ -272,10 +278,7 @@ pub fn run(name: &str) -> std::result::Result<(), Failure> {
         CANCEL => ("shutdown", &["-c"]),
         n => return Err(Failure::Refused(format!("this device has no action {n:?}"))),
     };
-    let bin = ["/usr/bin", "/bin", "/usr/sbin", "/sbin"]
-        .into_iter()
-        .map(|d| format!("{d}/{tool}"))
-        .find(|p| Path::new(p).exists());
+    let bin = dirs.iter().map(|d| format!("{d}/{tool}")).find(|p| Path::new(p).exists());
     let Some(bin) = bin else {
         return Err(Failure::Failed(Error::msg(cbb_core::en!(
             "this system has no {}, so CBB cannot {} it; the action needs systemd's logind",
@@ -811,5 +814,55 @@ mod own_tests {
         assert!(set_own_command(&dir, "a", &cmd).is_err());
         assert_eq!(std::fs::read(elsewhere.join("keep")).unwrap(), b"keep");
         std::fs::remove_dir_all(&top).unwrap();
+    }
+
+    /// Each preset runs its logind tool with the arguments of
+    /// docs/reference/actions.md, polkit's no is a refusal the user fixes
+    /// there, any other failure says what the tool said, and a system
+    /// without the tool or a preset this device does not have runs nothing.
+    #[cfg(unix)]
+    #[test]
+    fn presets_run_their_logind_tools() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("cbb-actions-tools-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let d = dir.to_str().unwrap();
+        let tool = |name: &str, body: &str| {
+            let p = dir.join(name);
+            std::fs::write(&p, format!("#!/bin/sh\necho \"$0 $*\" >> {d}/ran\n{body}\n")).unwrap();
+            std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o755)).unwrap();
+        };
+        tool("loginctl", "exit 0");
+        tool("systemctl", "echo 'Interactive authentication required.' >&2; exit 1");
+        tool("shutdown", "echo 'no such thing' >&2; exit 3");
+        assert!(run_from(LOCK, &["/nonexistent", d]).is_ok());
+        match run_from(SLEEP, &[d]) {
+            Err(Failure::Refused(r)) => assert!(r.contains("cbb action enable sleep"), "{r}"),
+            other => panic!("sleep: {other:?}"),
+        }
+        match run_from(REBOOT, &[d]) {
+            Err(Failure::Failed(e)) => {
+                assert!(e.to_string().contains("-r +1") && e.to_string().contains("no such thing"), "{e}")
+            }
+            other => panic!("reboot: {other:?}"),
+        }
+        let _ = run_from(SHUTDOWN, &[d]);
+        let _ = run_from(CANCEL, &[d]);
+        let ran = std::fs::read_to_string(dir.join("ran")).unwrap();
+        let want = [
+            format!("{d}/loginctl lock-sessions"),
+            format!("{d}/systemctl suspend"),
+            format!("{d}/shutdown -r +1"),
+            format!("{d}/shutdown -P +1"),
+            format!("{d}/shutdown -c"),
+        ];
+        assert_eq!(ran.lines().collect::<Vec<_>>(), want);
+        match run_from(LOCK, &["/nonexistent"]) {
+            Err(Failure::Failed(e)) => assert!(e.to_string().contains("no loginctl"), "{e}"),
+            other => panic!("no tool: {other:?}"),
+        }
+        assert!(matches!(run_from("dance", &[d]), Err(Failure::Refused(r)) if r.contains("no action")));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

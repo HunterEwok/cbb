@@ -450,7 +450,7 @@ impl Faces {
         let mut faces = BTreeMap::new();
         let now = crate::uptime::wall_ms().max(0) as u64;
         if let Some(b) = read_or_none(&dir.join(FILE)).unwrap_or_else(|e| {
-            log(&format!("cbb: the server credentials: {}", e.for_log()));
+            log(&cbb_core::said!("cbb: the server credentials: {}", e.for_log()));
             None
         }) {
             match cbor::decode(&b) {
@@ -469,7 +469,7 @@ impl Faces {
                         faces.insert(pin, face);
                     }
                 }
-                Err(r) => log(&format!("cbb: the server credentials: {FILE} breaks {r}")),
+                Err(r) => log(&cbb_core::said!("cbb: the server credentials: {FILE} breaks {r}")),
             }
         }
         // The root's period keys, each the face's pin, tag and scalar.
@@ -575,7 +575,7 @@ impl Faces {
         )
         .encode();
         if let Err(e) = files::write_atomic(&self.dir.join(FILE), &b, 0o600) {
-            (self.log)(&format!("cbb: saving the server credentials: {}", e.for_log()));
+            (self.log)(&cbb_core::said!("cbb: saving the server credentials: {}", e.for_log()));
         }
     }
 
@@ -587,7 +587,9 @@ impl Faces {
         let now = crate::uptime::wall_ms().max(0) as u64;
         let mut faces = self.faces.lock().unwrap();
         if !faces.contains_key(&server.pin) && faces.len() >= MAX_FACES {
-            (self.log)(&format!("cbb: dropped the server credentials of another server from {from}: {MAX_FACES} kept"));
+            (self.log)(&cbb_core::said!(
+                "cbb: dropped the server credentials of another server from {from}: {MAX_FACES} kept"
+            ));
             return Vec::new();
         }
         let face = faces.entry(server.pin).or_default();
@@ -596,7 +598,7 @@ impl Faces {
             match face.kept.add(state, env, now) {
                 Ok(true) => fresh.push(env.clone()),
                 Ok(false) => {}
-                Err(e) => (self.log)(&format!("cbb: dropped a server credential from {from}: {}", e.for_log())),
+                Err(e) => (self.log)(&cbb_core::said!("cbb: dropped a server credential from {from}: {}", e.for_log())),
             }
         }
         if !fresh.is_empty() && plain_address(&server.address) {

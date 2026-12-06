@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 HunterEwok
+
+# The collector's mail Worker (worker.js). The maintainer's address is not
+# in the repository: before `wrangler deploy`, put it in place of
+# MAINTAINER_ADDRESS below and in TO (`wrangler secret put TO`), and the
+# collector's token in TOKEN (`wrangler secret put TOKEN`); the binding
+# sends to that one address only (docs/maintainers/maintaining.md, "The
+# collector").
+name = "cbb-digest-mail"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[[send_email]]
+name = "MAIL"
+destination_address = "MAINTAINER_ADDRESS"

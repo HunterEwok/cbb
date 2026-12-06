@@ -92,7 +92,7 @@ impl AcceptErrors {
     pub(super) fn note(&mut self, log: &Arc<dyn Fn(&str) + Send + Sync>, what: &str, e: &std::io::Error) {
         self.since += 1;
         if self.logged.is_none_or(|t| t.elapsed() >= Duration::from_secs(60)) {
-            log(&format!("cbb relay: cannot accept {what} ({} times): {e}", self.since));
+            log(&cbb_core::said!("cbb relay: cannot accept {what} ({} times): {e}", self.since));
             (self.logged, self.since) = (Some(Instant::now()), 0);
         }
         std::thread::sleep(ACCEPT_BACKOFF);
@@ -495,11 +495,11 @@ impl Inner {
             Ok(true) => {}
             Ok(false) => return,
             Err(e) => {
-                self.log(&format!("cbb relay: the list of refused groups, kept as it was: {e}"));
+                self.log(&cbb_core::said!("cbb relay: the list of refused groups, kept as it was: {e}"));
                 return;
             }
         }
-        self.log(&format!("cbb relay: the list of refused groups has {} now", list.len()));
+        self.log(&cbb_core::said!("cbb relay: the list of refused groups has {} now", list.len()));
         let mut st = self.lock();
         let gone: Vec<Arc<Member>> =
             st.groups.iter().filter(|(tag, _)| list.refused(tag)).flat_map(|(_, g)| g.values().cloned()).collect();
@@ -731,7 +731,7 @@ impl Inner {
             }
         }
         if self.set_peers_locked(st).is_err() {
-            self.log("cbb relay: cannot set the tunnels");
+            self.log(&cbb_core::said!("cbb relay: cannot set the tunnels"));
         }
         self.announce_locked(st, &m.tag);
     }

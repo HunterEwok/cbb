@@ -127,7 +127,7 @@ pub(crate) fn serve(socket: &Path, target: &dyn Target, log: &dyn Fn(&str)) -> !
         if start.elapsed() > MAX_BACKOFF {
             backoff = MIN_BACKOFF;
         }
-        log(&format!("cbb: the service connection ended: {}; trying again in {:?}", err.for_log(), backoff));
+        log(&cbb_core::said!("cbb: the service connection ended: {}; trying again in {:?}", err.for_log(), backoff));
         std::thread::sleep(backoff);
         backoff = (backoff * 2).min(MAX_BACKOFF);
     }
@@ -145,7 +145,7 @@ fn session(socket: &Path, target: &dyn Target, log: &dyn Fn(&str)) -> Result<()>
     if !first.header.error.is_empty() {
         return Err(Error::msg(first.header.error));
     }
-    log(&format!("cbb: pasting as the {} target", target.name()));
+    log(&cbb_core::said!("cbb: pasting as the {} target", target.name()));
     while let Some(m) = r.read()? {
         if m.header.op == "write" && m.header.kind == "media" {
             target.image();
@@ -172,7 +172,7 @@ fn answer(target: &str, seq: u64, res: std::result::Result<(), Fail>, log: &dyn 
             h.refused = true;
         }
         Err(Fail::Failed(e)) => {
-            log(&format!("cbb: a remote paste failed: {}", e.for_log()));
+            log(&cbb_core::said!("cbb: a remote paste failed: {}", e.for_log()));
             h.error = format!("the {target} target could not paste");
             h.detail = e.for_log();
         }
@@ -210,7 +210,7 @@ fn run_tmux(socket: &Path) -> Result<()> {
             }
         });
     }
-    log(&format!("cbb: pasting into tmux at {sock} as the {} target", tm.name()));
+    log(&cbb_core::said!("cbb: pasting into tmux at {sock} as the {} target", tm.name()));
     serve(socket, &tm, &log)
 }
 
@@ -449,7 +449,7 @@ fn run_console(socket: &Path) -> Result<()> {
         return Err(Error::msg(cbb_core::en!("the console helper runs as root, from the cbb-console unit")));
     }
     let log = |s: &str| eprintln!("{s}");
-    log("cbb: pasting into the active text console");
+    log(&cbb_core::said!("cbb: pasting into the active text console"));
     serve(socket, &Console, &log)
 }
 

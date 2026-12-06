@@ -441,4 +441,41 @@ mod tests {
         assert!(text.ends_with("A router in front of this device must forward UDP 9000 to it as well.\n"), "{text}");
         assert_eq!(f.opened(), 9000);
     }
+
+    /// The system's firewalls as cbb drives them: on Linux and FreeBSD the
+    /// installer's firewall.sh, which a device without it does not have,
+    /// so nothing is open, nothing filters and nothing opens; on Windows
+    /// Windows Firewall, always on, whose rule cbb-hub allows the port's
+    /// UDP to cbb.exe and is named the same when it is given by hand.
+    #[test]
+    fn the_systems_firewalls() {
+        #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+        {
+            let fw = system().expect("a firewall on this system");
+            assert_eq!(fw.name(), "the firewall");
+            if !std::path::Path::new(firewall_script()).exists() {
+                assert!(!fw.active());
+                assert_eq!(fw.opened(), 0);
+                assert!(fw.open(9000).is_err());
+                assert!(fw.close().is_err());
+                assert!(fw.commands(9000).is_empty());
+            }
+            assert!(close_hint().contains("hub-close"), "{}", close_hint());
+        }
+        let w = WindowsFirewall;
+        assert_eq!(w.name(), "Windows Firewall");
+        assert!(w.active());
+        let cmds = w.commands(9000);
+        assert_eq!(cmds.len(), 1);
+        let c = &cmds[0];
+        assert!(c.starts_with("  New-NetFirewallRule -Name 'cbb-hub' -Group 'cbb'"), "{c}");
+        assert!(c.contains("-Direction Inbound -Action Allow -Protocol UDP -LocalPort 9000"), "{c}");
+        assert!(c.contains("cbb\\cbb.exe"), "{c}");
+        if !cfg!(windows) {
+            // No PowerShell here: nothing is open, and nothing opens.
+            assert_eq!(w.opened(), 0);
+            assert!(w.open(9000).is_err());
+            assert!(w.close().is_err());
+        }
+    }
 }

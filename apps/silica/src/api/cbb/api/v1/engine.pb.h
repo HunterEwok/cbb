@@ -104,9 +104,6 @@ typedef struct _cbb_api_v1_EngineBugReport {
     char *build;
     char *model;
     char *arch;
-    /* The app's recent log lines, oldest first. */
-    pb_size_t log_count;
-    char **log;
     /* Which app: "ios", "android", "aurora", "harmonyos", "mac" or "tray". */
     char *app;
     /* Names that must not leave the device, besides the group's devices the
@@ -277,7 +274,7 @@ extern "C" {
 #define cbb_api_v1_EngineHelloResult_init_default {0, NULL, NULL, NULL, NULL, _cbb_api_v1_ErrorMode_MIN, 0, NULL, 0, _cbb_api_v1_EngineHelloResult_Role_MIN}
 #define cbb_api_v1_EngineStatus_init_default     {0}
 #define cbb_api_v1_EngineStatusResult_init_default {false, cbb_api_v1_DeviceRef_init_default, _cbb_api_v1_EngineHelloResult_Role_MIN, NULL, false, cbb_api_v1_Standing_init_default, 0, 0, NULL, NULL, 0, NULL, false, cbb_api_v1_ComputerPasteReceive_init_default, 0}
-#define cbb_api_v1_EngineBugReport_init_default  {NULL, false, cbb_api_v1_Error_init_default, NULL, NULL, NULL, 0, NULL, NULL, 0, NULL}
+#define cbb_api_v1_EngineBugReport_init_default  {NULL, false, cbb_api_v1_Error_init_default, NULL, NULL, NULL, NULL, 0, NULL}
 #define cbb_api_v1_EngineBug_init_default        {0}
 #define cbb_api_v1_EngineBugResult_init_default  {NULL, NULL, NULL, 0, NULL}
 #define cbb_api_v1_EngineBugAnswer_init_default  {0, 0}
@@ -293,7 +290,7 @@ extern "C" {
 #define cbb_api_v1_EngineHelloResult_init_zero   {0, NULL, NULL, NULL, NULL, _cbb_api_v1_ErrorMode_MIN, 0, NULL, 0, _cbb_api_v1_EngineHelloResult_Role_MIN}
 #define cbb_api_v1_EngineStatus_init_zero        {0}
 #define cbb_api_v1_EngineStatusResult_init_zero  {false, cbb_api_v1_DeviceRef_init_zero, _cbb_api_v1_EngineHelloResult_Role_MIN, NULL, false, cbb_api_v1_Standing_init_zero, 0, 0, NULL, NULL, 0, NULL, false, cbb_api_v1_ComputerPasteReceive_init_zero, 0}
-#define cbb_api_v1_EngineBugReport_init_zero     {NULL, false, cbb_api_v1_Error_init_zero, NULL, NULL, NULL, 0, NULL, NULL, 0, NULL}
+#define cbb_api_v1_EngineBugReport_init_zero     {NULL, false, cbb_api_v1_Error_init_zero, NULL, NULL, NULL, NULL, 0, NULL}
 #define cbb_api_v1_EngineBug_init_zero           {0}
 #define cbb_api_v1_EngineBugResult_init_zero     {NULL, NULL, NULL, 0, NULL}
 #define cbb_api_v1_EngineBugAnswer_init_zero     {0, 0}
@@ -335,7 +332,6 @@ extern "C" {
 #define cbb_api_v1_EngineBugReport_build_tag     3
 #define cbb_api_v1_EngineBugReport_model_tag     4
 #define cbb_api_v1_EngineBugReport_arch_tag      5
-#define cbb_api_v1_EngineBugReport_log_tag       6
 #define cbb_api_v1_EngineBugReport_app_tag       7
 #define cbb_api_v1_EngineBugReport_names_tag     8
 #define cbb_api_v1_EngineBugResult_report_tag    1
@@ -425,7 +421,6 @@ X(a, STATIC,   OPTIONAL, MESSAGE,  error,             2) \
 X(a, POINTER,  SINGULAR, STRING,   build,             3) \
 X(a, POINTER,  SINGULAR, STRING,   model,             4) \
 X(a, POINTER,  SINGULAR, STRING,   arch,              5) \
-X(a, POINTER,  REPEATED, STRING,   log,               6) \
 X(a, POINTER,  SINGULAR, STRING,   app,               7) \
 X(a, POINTER,  REPEATED, STRING,   names,             8)
 #define cbb_api_v1_EngineBugReport_CALLBACK NULL
