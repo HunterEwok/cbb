@@ -226,6 +226,7 @@ fn a_round_counts_the_sources_that_do_not_answer_and_keeps_what_did_not_go() {
             api: format!("http://{closed}"),
         }),
         feed: Some((format!("http://{closed}"), vec![1; 32])),
+        mail: Some((format!("postgresql://cbb_digest@{closed}/cbb_mail"), sources::MAIL_QUERY.into(), None)),
         ..Config::default()
     };
     let c = Mutex::new(Collector::new(&dir, cfg).unwrap());
@@ -233,6 +234,7 @@ fn a_round_counts_the_sources_that_do_not_answer_and_keeps_what_did_not_go() {
     let g = c.lock().unwrap();
     assert_eq!(g.state.fails.get("github"), Some(&1));
     assert_eq!(g.state.fails.get("crash"), Some(&1));
+    assert_eq!(g.state.fails.get("mail"), Some(&1));
     assert!(!g.state.cursors.contains_key("github"), "a failed source keeps its cursor");
     assert_eq!(g.state.outbox.len(), 1, "the weekly summary waits: {:?}", g.state.outbox);
     let kept = g.store.state();
@@ -619,4 +621,91 @@ fn the_service_asks_its_sources_mails_the_week_and_takes_a_machines_run() {
     let red: serde_json::Value = serde_json::from_str(&wait()).unwrap();
     assert!(red["text"].as_str().unwrap().contains("https://ci.example/9"), "{red}");
     assert!(took.lock().unwrap().iter().all(|(_, path, token, _)| path == "/ai" || token == "w"));
+}
+
+/// A source asks from its cursor, or a week back when it has none or the
+/// cursor kept does not read.
+#[test]
+fn a_source_asks_from_its_cursor_or_a_week_back() {
+    let dir = tmp("cursor");
+    let mut c = Collector::new(&dir, Config::default()).unwrap();
+    let now = 20_000 * DAY_MS;
+    assert_eq!(c.cursor("github", now), now - 7 * DAY_MS);
+    c.state.cursors.insert("github".into(), "12345".into());
+    assert_eq!(c.cursor("github", now), 12345);
+    c.state.cursors.insert("github".into(), "soon".into());
+    assert_eq!(c.cursor("github", now), now - 7 * DAY_MS);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The weekly summary goes from its hour on, and counts the runs of the
+/// last seven days only.
+#[test]
+fn the_weekly_summary_counts_the_last_seven_days() {
+    let dir = tmp("weekly-days");
+    let mut c = Collector::new(&dir, Config { weekly_hour: 7, ..Config::default() }).unwrap();
+    let at = sources::ms_of("2026-12-07T07:00:00Z").unwrap();
+    let green = |id: &str, days: i64| run(id, true, at - days * DAY_MS);
+    c.take("github", Ok((vec![green("old", 8), green("new", 6)], at)), at).unwrap();
+    c.weekly(at, false);
+    assert_eq!(c.state.outbox.len(), 1, "at its hour itself");
+    let text = &c.state.outbox[0].text;
+    assert!(text.contains("github / nightly.yml: 1 / 0"), "{text}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The crashes of a spike are today's, from midnight on.
+#[test]
+fn a_spike_counts_the_crashes_since_midnight() {
+    let dir = tmp("spike-day");
+    let mut c = Collector::new(&dir, Config::default()).unwrap();
+    let midnight = 20_000 * DAY_MS;
+    let now = midnight + 20 * 3_600_000;
+    let crash = |i: usize, at_ms: i64| Record {
+        id: format!("c{i}"),
+        source: "crash".into(),
+        kind: "crash".into(),
+        key: "fp1".into(),
+        title: "panic".into(),
+        ok: false,
+        at_ms,
+        ..Default::default()
+    };
+    // Yesterday's crashes do not count; this morning's do.
+    let yesterday: Vec<Record> = (0..report::SPIKE).map(|i| crash(i, midnight - 60_000)).collect();
+    c.take("crash", Ok((yesterday, now)), now).unwrap();
+    assert!(c.state.outbox.is_empty(), "yesterday's crashes: {:?}", c.state.outbox);
+    let morning: Vec<Record> = (0..report::SPIKE - 1).map(|i| crash(100 + i, midnight + 60_000)).collect();
+    c.take("crash", Ok((morning, now)), now).unwrap();
+    assert!(c.state.outbox.is_empty(), "below the spike");
+    c.take("crash", Ok((vec![crash(200, now)], now)), now).unwrap();
+    assert_eq!(c.state.outbox.len(), 1, "this morning's crashes count");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// GitHub is asked from an hour before its cursor, for a run updated while
+/// the last round asked; runs updated before that are not taken again.
+#[test]
+fn github_is_asked_from_an_hour_before_its_cursor() {
+    let cursor = sources::ms_of("2026-12-06T12:00:00Z").unwrap();
+    let (url, _took) = fake(move |_, _| {
+        let run = |id: u64, at: &str| {
+            serde_json::json!({"id": id, "name": "nightly", "path": ".github/workflows/nightly.yml",
+                "event": "schedule", "conclusion": "success", "updated_at": at, "html_url": format!("https://ci.example/{id}")})
+        };
+        let runs = vec![run(1, "2026-12-06T11:30:00Z"), run(2, "2026-12-06T10:30:00Z")];
+        (200, serde_json::json!({ "workflow_runs": runs }).to_string())
+    });
+    let cfg = Config {
+        github: Some(GitHub { repo: "o/n".into(), token: "t".into(), workflows: Vec::new(), api: url }),
+        ..Config::default()
+    };
+    let cursors: BTreeMap<String, i64> = [("github".to_string(), cursor)].into_iter().collect();
+    let answers = ask(&cfg, &cursors);
+    assert_eq!(answers.len(), 1);
+    let (name, got) = &answers[0];
+    assert_eq!(*name, "github");
+    let ids: Vec<String> = got.as_ref().unwrap().0.iter().map(|r| r.id.clone()).collect();
+    assert_eq!(ids.len(), 1, "{ids:?}");
+    assert!(ids[0].contains('1'), "{ids:?}");
 }

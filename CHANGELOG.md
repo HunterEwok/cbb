@@ -151,6 +151,8 @@ All notable changes to cbb are documented in this file. The format follows
   decision says why and links to the text it shaped, and `repocheck` checks each page against
   its row. The maintainer's guide is one page per procedure in `docs/maintainers/`, from its
   README.
+- Every part's coverage floor in CI is 90% of its lines now (`tools/coverage/floor.json`):
+  each part reached the target, and a part that falls back fails CI.
 - The guide for a lost or stolen device says that any admin removes, freezes and unfreezes another
   admin, and that a freeze, unlike a removal, can be undone (D-148).
 - Invitations and pairing windows no longer name a kind of device: every device joins as a plain

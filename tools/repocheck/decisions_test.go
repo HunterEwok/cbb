@@ -10,7 +10,7 @@ import (
 
 // decision is the file of one decision, with its ID, title and status.
 func decision(id, title, status string) []byte {
-	return []byte("<!-- SPDX-License-Identifier: AGPL-3.0-only -->\n# " + id + ": " + title + "\n\n- Status: " + status + "\n\n## Decision\n\nText.\n")
+	return []byte("# " + id + ": " + title + "\n\n- Status: " + status + "\n\n## Decision\n\nText.\n")
 }
 
 func TestCheckDecisions(t *testing.T) {
