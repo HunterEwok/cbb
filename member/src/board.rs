@@ -456,4 +456,59 @@ mod tests {
         secret.ttl = 0;
         assert_eq!(b.received(&arrived(secret, peer, SECRET_TTL_MS)), Verdict::SecretGone);
     }
+
+    /// The group's current copy is dropped only when it is the copy that no
+    /// longer counts; images and files never go as text; a copy from a
+    /// phone or the universal clipboard says so; a mode set by hand starts
+    /// with no end; and a deliberate send of media goes out unless muted,
+    /// a watcher's only while this device sends.
+    #[test]
+    fn the_current_copy_is_forgotten_and_media_follow_the_mode() {
+        let (b, _) = board();
+        assert!(!b.forget(&[3; 16]), "no current copy yet");
+        let peer = DeviceId([1; 16]);
+        b.received(&arrived(Content::text("now", false), peer, 0));
+        assert!(!b.forget(&[4; 16]), "another copy");
+        assert!(b.forget(&[3; 16]));
+        assert!(b.current().is_none());
+
+        assert!(b.send("x", Kind::Media, Via::Copy).is_err());
+        assert_eq!(b.send("from a phone", Kind::Text, Via::Phone).unwrap().0.via, 1);
+        assert_eq!(b.send("from the universal clipboard", Kind::Text, Via::Universal).unwrap().0.via, 2);
+        assert_eq!(b.send("typed", Kind::Text, Via::Copy).unwrap().0.via, 0);
+
+        b.set_sync(false, 2_000_000);
+        b.set_mode(Mode::Own);
+        assert_eq!(b.sync(), (false, 0), "a mode set by hand has no end");
+        assert!(b.sends_media(true).unwrap(), "a deliberate send goes out whatever the mode");
+        assert!(!b.sends_media(false).unwrap(), "a watcher's copy stays home");
+        b.set_mode(Mode::Shared);
+        assert!(b.sends_media(false).unwrap());
+        b.set_mute(0);
+        assert!(b.sends_media(true).is_err(), "muted");
+        assert!(!b.sends_media(false).unwrap());
+    }
+
+    /// Images or files a peer copied are the clipboard's content once
+    /// written, and the member keeps only the last writes it made to know
+    /// its own echo.
+    #[test]
+    fn a_peers_media_is_written_and_old_writes_are_let_go() {
+        let (b, _) = board();
+        b.set_takes_media(true);
+        let peer = DeviceId([1; 16]);
+        let mut c = Content::text("a picture", false);
+        c.manifest = Some(Manifest { size: 3, parts: Vec::new() });
+        assert_eq!(b.received(&arrived(c, peer, 0)), Verdict::Write);
+        assert_eq!(b.local_media().map(|l| l.1), Some("a picture".into()));
+        for n in 0..=WRITTEN {
+            b.send(&format!("copy {n}"), Kind::Text, Via::Copy).unwrap();
+            b.received(&arrived(Content::text(&format!("peer {n}"), false), peer, 0));
+        }
+        // The first writes were let go: their echo is a copy of its own.
+        assert!(b.copied("copy 0", Kind::Text, Via::Copy).unwrap().is_some());
+        let last = format!("peer {WRITTEN}");
+        b.clipboard_is("something else", Kind::Text);
+        assert!(b.copied(&last, Kind::Text, Via::Copy).unwrap().is_none(), "the last write is still known");
+    }
 }

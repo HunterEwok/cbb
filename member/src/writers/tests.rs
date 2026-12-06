@@ -471,3 +471,57 @@ fn the_root_names_a_hub_whose_admin_key_it_took_back() {
     assert!(st.hubs.contains(&id), "{:?}", st.hubs);
     assert!(name_hub(&mut set, &*root, "laptop", T + 8).unwrap().is_empty(), "the laptop has no cap hub");
 }
+
+/// The notices a group gives (docs/apps.md, "Notices"): a removal the root
+/// signs while an admin has not confirmed it waits, the admin's device owes
+/// the confirmation, and a frozen admin holds the removal back; a group with
+/// nothing waiting has no notices.
+#[test]
+fn a_removal_an_admin_has_not_confirmed_gives_its_notices() {
+    let (o, mut set) = group("notices");
+    let root = o.root.clone().unwrap();
+    let me = set.state().root_device.unwrap();
+    assert!(crate::notices::of(&set, &me, T).is_empty(), "nothing waits yet");
+    let dir = temp("notices-admin");
+    let admin = own(&dir).make(&dir, Which::Admin).unwrap();
+    let (laptop, _) = make_admin(&mut set, &*root, "laptop", &admin.public(), T + 2).unwrap();
+    remove(&mut set, &*root, "old laptop", T + 3).unwrap();
+
+    let kinds = |n: &[serde_json::Value]| n.iter().map(|v| v["kind"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+    let on_root = crate::notices::of(&set, &me, T + 4);
+    assert!(kinds(&on_root).contains(&"removals_waiting".to_string()), "{on_root:?}");
+    assert!(!kinds(&on_root).contains(&"ack_owed".to_string()), "the root owes no confirmation");
+    assert!(on_root.iter().all(|v| v["dismissable"] == false), "these stay until they are over");
+
+    let on_admin = crate::notices::of(&set, &laptop.id, T + 4);
+    let owed = on_admin.iter().find(|v| v["kind"] == "ack_owed").unwrap_or_else(|| panic!("{on_admin:?}"));
+    assert_eq!(owed["args"]["removals"], 1);
+    assert!(owed["args"]["days_left"].as_u64().is_some_and(|d| d > 0), "{owed}");
+
+    freeze(&mut set, &*root, "laptop", true, T + 5).unwrap();
+    let frozen = crate::notices::of(&set, &me, T + 6);
+    let held = frozen.iter().find(|v| v["kind"] == "frozen_holding").unwrap_or_else(|| panic!("{frozen:?}"));
+    let id = crate::roster::id_text(&laptop.id);
+    assert_eq!(held["id"], format!("frozen_holding:{id}"));
+    assert_eq!(held["args"]["device"], id);
+}
+
+/// The leave of a root while the service does not run names the devices it
+/// removes from the device's own files (`leave::others_in`); a folder with
+/// no group, or a damaged one, names none, and the group leaves as it is.
+#[test]
+fn a_roots_leave_names_the_others_from_its_files() {
+    let (_, set) = group("others-in");
+    let dir = std::env::temp_dir().join(format!("cbb-writers-others-in-{}", std::process::id()));
+    assert!(crate::leave::others_in(&dir).is_empty(), "no group in the folder yet");
+    let local = crate::set::local_key(&dir).unwrap();
+    crate::set::save(&dir, &set, &local).unwrap();
+    let mut names = crate::leave::others_in(&dir);
+    names.sort_unstable();
+    assert_eq!(names, ["laptop", "old laptop"]);
+
+    std::fs::write(dir.join(crate::set::FILE_NAME), b"not a group").unwrap();
+    assert!(crate::leave::others_in(&dir).is_empty(), "a damaged group names none");
+    std::fs::write(dir.join(crate::set::LOCAL_FILE), b"{").unwrap();
+    assert!(crate::leave::others_in(&dir).is_empty(), "a damaged local key names none");
+}

@@ -270,6 +270,11 @@ mod tests {
         assert!(e.current(now).is_some());
         // The vectors list no push service: none is pinned.
         assert!(e.push_keys("cbb.tools:8767", now).is_empty());
+        // Nor a relay: no key and no endpoint for one, while the list
+        // lives or after it.
+        assert!(e.relay_keys("cbb.tools:8765", now).is_empty());
+        assert!(e.relay_endpoints("cbb.tools:8765", now).is_empty());
+        assert!(e.relay_endpoints("cbb.tools:8765", i64::MAX).is_empty());
         // It is kept across a restart, and not used once it has expired.
         let again = Entries::open(&dir, roots(&v), now, &log);
         assert_eq!(again.order(now), (3, 5));
